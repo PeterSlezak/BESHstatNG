@@ -1,3 +1,13 @@
+# Additive owner-authority successor
+
+**Revision 2.25 - 16 November 2026 - 04A47 post-recovery SAFE SOFTWARE accepted and integrated; restricted04A48 exit review authorized**
+
+Actual owner-integrated main is `01706b1c52c5af52f5a939c9c9b714e877da1223`, directly after accepted46. The owner accepts the v2 software deliverable with all historical failures and now approves existing Git tracking of the original SPC23 payload. Its prior loss, untracked recovery and source-scope FAIL remain dated history. See the append-only47 acceptance-v3 record. Exact merged2.24 bytes are frozen separately. All226 original roadmap IDs and detailed2.12 charter remain unchanged below. No native/scientific correction, original-control discharge, C2 approval, release or04A49 authority follows.04A48 itself remains uncommitted/unmerged until owner review.
+
+P=NO; N1=NO GO; N2=NO; C2=UNMET; C3=UNAPPROVED; NOT_GOLDEN;04A49_NOT_AUTHORIZED.
+
+## Historical merged Revision2.24 (exact bytes retained below)
+
 # BESHStatNG — Cross-platform development master plan
 
 **Revision 2.24 · 16 November 2026 · 04A.46 safe software milestone accepted/merged; 04A.47 safe long-running GUI wiring in progress**
