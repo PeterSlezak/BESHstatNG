@@ -72,9 +72,8 @@ Namespace ExcelCommon
 
         Public Shared Function TryBinaryPrepared(value As Double?, logicalValue As Boolean?, ByRef result As Integer) As Boolean
             If value.HasValue Then
-                Dim integerValue As Integer = CInt(Math.Truncate(value.Value))
-                If integerValue = 0 OrElse integerValue = 1 Then
-                    result = integerValue
+                If value.Value = 0.0R OrElse value.Value = 1.0R Then
+                    result = CInt(value.Value)
                     Return True
                 End If
                 Return False

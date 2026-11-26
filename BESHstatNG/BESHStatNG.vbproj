@@ -149,6 +149,7 @@
     <Compile Include="src\ExcelUDFs\ContingencyTableUDFs.vb" />
     <Compile Include="src\ExcelUDFs\PropensityScoreUDFs.vb" />
     <Compile Include="src\ExcelUDFs\Regression\CoxUDFs.vb" />
+    <Compile Include="src\ExcelUDFs\Regression\CsExplicitInputUdfsC10.vb" />
     <Compile Include="src\ExcelUDFs\DistributionUDFs.vb" />
     <Compile Include="src\ExcelUDFs\ExcelArgModules.vb" />
     <Compile Include="src\ExcelUDFs\Regression\GeeUDFs.vb" />

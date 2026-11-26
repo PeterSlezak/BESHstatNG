@@ -109,7 +109,7 @@ Dim written As Integer = 1
 Dim groupIndex As Integer = group
                             Dim plotUpper As Integer = plotData.SurvivalProbability.GetUpperBound(0)
                             ReDim upCI(plotUpper + 1)
-                            ReDim time(plotData.SurvivalTime.Length)
+                            ReDim time(plotUpper + 1)
                             upCI(0) = 1
                             time(0) = 0
 

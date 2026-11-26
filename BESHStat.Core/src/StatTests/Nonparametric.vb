@@ -408,8 +408,8 @@ Namespace nonparametric
                         Dim Uval As Double = If(smallerGroupLabel = 1,
                                         kvp.Key.Item2 - smallerSize * (smallerSize + 1) / 2.0,
                                         largerSize * smallerSize - (kvp.Key.Item2 - smallerSize * (smallerSize + 1) / 2.0))
-                        If Uval <= Uobs Then pLower += kvp.Value
-                        If Uval > Uobs Then pUpper += kvp.Value
+                        If Uval <= U1 Then pLower += kvp.Value
+                        If Uval >= U1 Then pUpper += kvp.Value
                     End If
 
                     If progress IsNot Nothing Then
@@ -778,7 +778,7 @@ Namespace nonparametric
             End If
 
             ' Step 2: Rank absolute difference
-            Ranks = ComputeAvgRanks(nonZeroDiffs)
+            Ranks = ComputeAvgRanks(nonZeroDiffs.Select(Function(value) Math.Abs(value)).ToArray())
 
             ' Step 3: Compute observed W (sum of positive ranks)
             For i = 0 To Me.pNact - 1
@@ -888,7 +888,7 @@ Namespace nonparametric
 
             Dim min As Double = Math.Min(Npoz, Nneg)
 
-            Me.pSignTestResults.Pvalue = 2.0 * distributions.BinomDist(min, Npoz + Nneg, 0.5, True)
+            Me.pSignTestResults.Pvalue = Math.Min(1.0, 2.0 * distributions.BinomDist(min, Npoz + Nneg, 0.5, True))
             Me.pSignTestResults.TestStatistics1 = Npoz
 
             Return Me.pSignTestResults

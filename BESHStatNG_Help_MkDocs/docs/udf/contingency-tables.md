@@ -1,6 +1,6 @@
 # Contingency Tables UDFs
 
-_This page is auto-generated from XML doc comments in the VB files under the add-in `udfs/` folder._
+_Generated from the current ExcelUDFs VB declarations and authored numerical documentation notes._
 ## Related dialog documentation
 
 - [2X2 Table](../methods/2x2-table.md)
@@ -175,16 +175,20 @@ Returns `#NUM!` when `alpha` is invalid or when the quantities cannot be evaluat
 
 ### Notes
 
-Suppose there are strata `k = 1,…,K`, each contributing a `2×2` table with cells `a_k,b_k,c_k,d_k` and total `n_k`.
-The Mantel-Haenszel approach combines the stratum-specific information while conditioning on the stratum margins.
-The common odds-ratio estimator is
-`OR_MH = [Σ_k a_k d_k / n_k] / [Σ_k b_k c_k / n_k]`.
+For stratum `k`, let `E_k=(a_k+b_k)*(a_k+c_k)/n_k`,
+`S=sum(a_k-E_k)` and
+`V=sum((a_k+b_k)*(a_k+c_k)*(b_k+d_k)*(c_k+d_k)/(n_k^2*(n_k-1)))`.
+For `V > 0` the implemented continuity-corrected statistic is
+`max(0,abs(S)-0.5)^2/V`. Thus `S=0` and `0<abs(S)<0.5` give chi-square zero.
+This deliberately differs from R `mantelhaen.test(correct=TRUE)`, which can use
+a positive uncorrected statistic for a nonzero absolute score below 0.5.
 
-The accompanying chi-square statistic is a one-degree-of-freedom test of the null hypothesis that the common odds ratio equals 1 across strata.
-It is commonly used for stratified case-control data or when combining several matched `2×2` tables while adjusting for a categorical confounder.
-
-If any stratum contains a zero cell,
-a small continuity adjustment is applied internally before effect-size estimation to stabilize the pooled odds-ratio calculations.
+Separately, the existing stratum policy floors counts and adds 0.5 to all four
+cells if any cell is zero. The pooled odds ratio remains
+`[sum(a_k*d_k/n_k)]/[sum(b_k*c_k/n_k)]`, with the existing log-scale interval.
+Undefined denominators and sparse/empty-data limitations remain. This statistic
+correction does not repair small representable p-values lost by `1-CDF`,
+prove common-OR homogeneity or establish interval coverage.
 
 ### Example
 
@@ -287,10 +291,10 @@ These measures summarize association strength but do not indicate direction for 
 
 ## BESH.CT.ODDS_RATIO
 
-Odds ratio for an independent `2×2` contingency table,
-with both large-sample and exact-style confidence intervals.
+Sample cross-product odds ratio for an independent `2x2` table, with Woolf
+log-normal and conditional mid-p (Cornfield) confidence intervals.
 
-**Function wizard:** Odds ratio for a 2×2 table with Woolf and Cornfield confidence intervals.
+**Function wizard:** Sample cross-product odds ratio with Woolf and Conditional mid-p (Cornfield) confidence intervals.
 
 ### Syntax
 
@@ -308,26 +312,32 @@ The default is `0.05`.
 
 A labeled result table containing the odds-ratio estimate,
 a Woolf log-normal confidence interval,
-and a Cornfield confidence interval.
+and a conditional mid-p (Cornfield) confidence interval.
 Returns `#VALUE!` when the supplied range is not a valid `2×2` count table.
-Returns `#NUM!` when `alpha` is invalid or when the estimates are not numerically defined.
+Returns `#NUM!` when `alpha` is invalid or an entire result cannot be prepared.
+Undefined sample estimates are labeled `Undefined (degenerate margins)`;
+interval unavailability is reported explicitly in the result table.
 
 ### Notes
 
-For a `2×2` table written as
-`[[a,b],[c,d]]`,
-the odds ratio is
-`OR = ad/(bc)`.
-It compares the odds of the row-1 outcome across the two column groups,
-or equivalently the odds of the column-1 outcome across the two row groups.
-Values greater than 1 indicate positive association and values smaller than 1 indicate negative association.
+For `[[a,b],[c,d]]`, the point estimate is `OR=ad/(bc)`, the sample
+cross-product ratio rather than a conditional likelihood estimate.
+The Woolf interval retains its separate log-normal definition.
 
-The Woolf interval uses the normal approximation on the log scale:
-`log(OR) ± z_{1-α/2} · √(1/a + 1/b + 1/c + 1/d)`.
-The Cornfield interval is more exact in spirit and is obtained by inverting the conditional test using iterative calculations.
+Conditional mid-p endpoints invert fixed-margin noncentral hypergeometric
+mid-p tails. This method does not guarantee uniform nominal conditional
+coverage. All original endpoint-budget and characterization nonpasses remain.
 
-The odds ratio is the natural effect measure for case-control studies and for logistic-type modeling,
-whereas the risk ratio is usually more interpretable in prospective cohort settings.
+Each cell must be a finite nonnegative integer at most `Int32.MaxValue`.
+Margins use checked wider integer arithmetic. Conditional support is limited
+to 4096 values and tail work to 2,000,000 units. Numerical failures are
+explicitly unavailable, without a substituted finite confidence limit.
+
+Supported boundaries can have zero or infinite endpoints. A positive
+numerator with zero denominator gives an infinite sample estimate.
+Degenerate margins, including an empty table, give an undefined sample
+estimate and an explicitly uninformative conditional interval from zero
+to infinity. The Woolf interval is unavailable when cells are not positive.
 
 ### Example
 

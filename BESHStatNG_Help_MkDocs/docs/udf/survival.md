@@ -1,6 +1,6 @@
 # Survival UDFs
 
-_This page is auto-generated from XML doc comments in the VB files under the add-in `udfs/` folder._
+_Generated from the current ExcelUDFs VB declarations and authored numerical documentation notes._
 ## Related dialog documentation
 
 - [Cox Regression](../methods/cox-regression.md)
@@ -214,6 +214,50 @@ Strong extrapolation beyond the observed predictor region should be interpreted 
 
 =BESH.SURV.COX_PRED(F2,H2:I6,"risk")
 ```
+
+## BESH.SURV.COX_PRED_STRATA
+
+Opt-in subject-owned stratum survival and cumulative hazard prediction.
+Keeps exact fitted labels and supplied time order, including duplicate times.
+Existing COX_PRED defaults and multistratum rejection are unchanged.
+
+**Function wizard:** Predicts survival and cumulative hazard using an explicit stratum for each subject.
+
+### Notes
+
+Opt-in explicit-stratum prediction from a converged fitted Cox model. The
+existing BESH.SURV.COX_PRED entrypoint and its single-stratum survival/cumhaz
+domain are unchanged.
+
+Supply newX as a complete rectangular matrix of raw predictor columns in the
+fitted order. Formula expansion reuses the fitted design specification. Each
+subject owns one explicit label in the single-column strata range. Labels
+must exactly match fitted labels, including case and whitespace; no trimming,
+conversion of numbers to text, default stratum or cross-stratum pooling is
+performed. Missing, blank or unknown labels are invalid. Any predictor row
+filtering is rejected to preserve ownership of labels by their source rows.
+
+Supply a nonempty single-column timeGrid of finite nonnegative times. Input
+time order and duplicates are retained. Output has a header and five columns:
+Subject, Stratum, Time, CumHazard, Survival. Rows are ordered by subject then
+supplied time slot. Before the first event H is zero and survival is one;
+after the last event the last cumulative hazard is held constant.
+
+The baseline H0_s(t) is computed using fitted beta and covariates referenced
+to x=0, without mean centering. Prediction is H_s(t|x)=H0_s(t)*exp(x beta) and
+S_s(t|x)=exp(-H_s(t|x)). Breslow and Efron increments retain the fitted tie
+policy, including censors in risk sets at their observed time. Exact fits
+retain the existing Breslow baseline increment approximation. A fitted
+event-free stratum returns zero cumulative hazard and survival one. A fit
+with no events in any stratum remains unavailable.
+
+The Core snapshot copies beta and baseline arrays and remains detached from
+later model/input/result mutations after capture. Portable callers must keep
+fitted model inputs unchanged until capture; the worksheet cache owns its
+imported fit records. A dropped or unknown worksheet handle returns #N/A.
+Invalid requests return #VALUE!. Nonfinite or unrepresentable positive risk
+or cumulative-hazard arithmetic is invalid. Native registration and workbook
+lifetime remain separate gates.
 
 ## BESH.SURV.COX_RESID
 

@@ -1,8 +1,9 @@
-﻿Option Explicit On
+Option Explicit On
 Option Strict On
 
 Imports System
 Imports System.Linq
+Imports System.Numerics
 Imports BESHStatNG.AppInfrastructure
 Imports BESHStatNG.Matrix
 
@@ -89,8 +90,8 @@ Namespace assumptions
 
             Select Case n
                 Case Is = 3
-                    a(1) = 0.70711
-                Case Is < 5 ' statsdirect doesn't have this option
+                    a(1) = 1.0 / Math.Sqrt(2.0)
+                Case Is <= 5 ' AS R94 small-sample coefficients: correct only the first weight
                     AN25 = an + 0.25
                     SUMM2 = 0.0
                     For i = 1 To n2
@@ -102,10 +103,9 @@ Namespace assumptions
                     SSUMM2 = Math.Sqrt(SUMM2)
                     RSN = 1 / (an ^ 0.5)
                     a1 = ((0.221157 * RSN) - 0.147981 * RSN ^ 2 - 2.07119 * RSN ^ 3 + 4.434685 * RSN ^ 4 - 2.706056 * RSN ^ 5) - (a(1) / SSUMM2)
-                    a2 = -a(2) / SSUMM2 + (0.042981 * RSN - 0.293762 * RSN ^ 2 - 1.752461 * RSN ^ 3 + 5.682633 * RSN ^ 4 - 3.582633 * RSN ^ 5)
-                    i1 = 3
-                    fac = ((SUMM2 - 2.0 * a(1) ^ 2) / (1.0 - 2.0 * a1 ^ 2)) ^ 2
-                    a(1) = a1 : a(2) = a2
+                    i1 = 2
+                    fac = Math.Sqrt((SUMM2 - 2.0 * a(1) ^ 2) / (1.0 - 2.0 * a1 ^ 2))
+                    a(1) = a1
                     For i = i1 To nn2
                         a(i) = -a(i) / fac
                     Next
@@ -195,7 +195,7 @@ Namespace assumptions
             ' Fit significance level for W (exact for N=3)
             Select Case n ' neriesi n<3 to treba vyriesit na zaciatku
                 Case Is = 3
-                    PW = 1.909859 * (Math.Asin(Math.Sqrt(W)) - 1.047198)
+                    PW = Math.Max(0.0, Math.Min(1.0, (6.0 / Math.PI) * (Math.Asin(Math.Sqrt(Math.Max(0.0, Math.Min(1.0, W)))) - Math.PI / 3.0)))
 
                     'outputs
                     out.Pvalue = PW
@@ -276,7 +276,7 @@ Namespace assumptions
             'get number of valid values
             'ignore - Empty cells, logical values, text, or error values
 
-            Dim n As Integer = Values.Length
+            Dim n As Double = CDbl(Values.Length)
 
             ' According (American Statistician, 44,3 16-321) the hypothesis based on this test is justiafable only if n >= 9.
             If n < 9 Then
@@ -284,8 +284,18 @@ Namespace assumptions
                 Return Nothing
             End If
 
-            Dim Skew As Double = Skewness(Values)
-            Dim Kurt As Double = Kurtosis(Values)
+            If Values.All(Function(value) value = Values(0)) Then
+                out.TestStatistics1 = Double.NaN
+                out.Pvalue = Double.NaN
+                Return out
+            End If
+
+            Dim Skew As Double, Kurt As Double
+            If Not DaStableBiasedMoments(Values, Skew, Kurt) Then
+                out.TestStatistics1 = Double.NaN
+                out.Pvalue = Double.NaN
+                Return out
+            End If
 
             ' compute test statistics for skewness
             Dim y As Double = Skew * Math.Sqrt(((n + 1) * (n + 3)) / (6 * (n - 2)))
@@ -302,13 +312,64 @@ Namespace assumptions
             Dim x As Double = (Kurt - Eb2) / Math.Sqrt(varb2)
             Dim j As Double = (6 * (n ^ 2 - 5.0 * n + 2.0)) / ((n + 7.0) * (n + 9.0)) * Math.Sqrt((6.0 * (n + 3.0) * (n + 5.0)) / (n * (n - 2.0) * (n - 3.0)))
             Dim a As Double = 6.0 + (8.0 / j) * ((2.0 / j) + Math.Sqrt(1.0 + 4.0 / (j ^ 2)))
-            Dim Zkurtosis As Double = (((1.0 - 2.0 / (9.0 * a)) - ((1.0 - 2.0 / a) / (1.0 + x * Math.Sqrt(2.0 / (a - 4.0)))) ^ (1 / 3))) / Math.Sqrt(2.0 / (9.0 * a))
+            Dim cubeArgument As Double = (1.0 - 2.0 / a) / (1.0 + x * Math.Sqrt(2.0 / (a - 4.0)))
+            Dim cubeRoot As Double = If(Double.IsNaN(cubeArgument), Double.NaN, Math.Sign(cubeArgument) * Math.Pow(Math.Abs(cubeArgument), 1.0 / 3.0))
+            Dim Zkurtosis As Double = ((1.0 - 2.0 / (9.0 * a)) - cubeRoot) / Math.Sqrt(2.0 / (9.0 * a))
 
             ' compute test statistics K2 and p-value
             out.TestStatistics1 = (Zskewness * Zskewness) + (Zkurtosis * Zkurtosis)
-            out.Pvalue = 1.0 - distributions.ChiSquareCDF(out.TestStatistics1, 2) 'two sided test
+            out.Pvalue = Math.Exp(-out.TestStatistics1 / 2.0R) 'two sided test
 
             Return out
+        End Function
+
+        Private Sub DaCompensatedAdd(value As Double, ByRef total As Double, ByRef correction As Double)
+            Dim updated As Double = total + value
+            correction += If(Math.Abs(total) >= Math.Abs(value), (total - updated) + value, (value - updated) + total)
+            total = updated
+        End Sub
+
+        Private Function DaPowerScale(value As Double) As Double
+            Dim exponent As Long = (BitConverter.DoubleToInt64Bits(value) >> 52) And &H7FFL
+            Return BitConverter.Int64BitsToDouble(If(exponent = 0, 1L, exponent) << 52)
+        End Function
+
+        Private Function DaStableBiasedMoments(values As Double(), ByRef skew As Double, ByRef kurt As Double) As Boolean
+            ' Isolated fifth-policy proposal: local affine normalization, no shared moment helper edits.
+            Dim maximum As Double = 0.0R
+            For Each value As Double In values
+                If Double.IsNaN(value) OrElse Double.IsInfinity(value) Then Return False
+                maximum = Math.Max(maximum, Math.Abs(value))
+            Next
+            If maximum = 0.0R Then Return False
+            Dim firstScale As Double = DaPowerScale(maximum), pivot As Double = values(0) / firstScale
+            Dim shifted(values.Length - 1) As Double, range As Double = 0.0R
+            For i As Integer = 0 To values.Length - 1
+                Dim normalized As Double = values(i) / firstScale
+                ' Explicit unsupported boundary if the power-of-two scaling itself loses input bits.
+                If normalized * firstScale <> values(i) Then Return False
+                shifted(i) = normalized - pivot
+                range = Math.Max(range, Math.Abs(shifted(i)))
+            Next
+            If range = 0.0R Then Return False
+            Dim secondScale As Double = DaPowerScale(range), total As Double = 0.0R, correction As Double = 0.0R
+            For i As Integer = 0 To shifted.Length - 1
+                shifted(i) /= secondScale
+                DaCompensatedAdd(shifted(i), total, correction)
+            Next
+            Dim count As Double = CDbl(values.Length), mean As Double = (total + correction) / count
+            Dim s2 As Double = 0.0R, c2 As Double = 0.0R, s3 As Double = 0.0R, c3 As Double = 0.0R, s4 As Double = 0.0R, c4 As Double = 0.0R
+            For Each value As Double In shifted
+                Dim d As Double = value - mean, square As Double = d * d
+                DaCompensatedAdd(square, s2, c2)
+                DaCompensatedAdd(square * d, s3, c3)
+                DaCompensatedAdd(square * square, s4, c4)
+            Next
+            Dim m2 As Double = (s2 + c2) / count
+            If m2 <= 0.0R Then Return False
+            skew = ((s3 + c3) / count) / (m2 * Math.Sqrt(m2))
+            kurt = ((s4 + c4) / count) / (m2 * m2)
+            Return Not (Double.IsNaN(skew) OrElse Double.IsInfinity(skew) OrElse Double.IsNaN(kurt) OrElse Double.IsInfinity(kurt))
         End Function
 
         ''' <summary>
@@ -338,41 +399,300 @@ Namespace assumptions
         ''' Console.WriteLine("p-value: "  result.Pvalue)
         ''' </example>
         Public Function AndersonDarlingTEST(x() As Double) As TestResult
-            Dim S As Double, P_value As Double
-            Dim out = New TestResult
-            Dim n As Integer = x.Length
-            Dim F1(n - 1) As Double, F2(n - 1) As Double
-            Dim Mean As Double = x.Average()
-            Dim sd As Double = stDev(x)
-            Array.Sort(x)
-
-            For i = 0 To n - 1
-                F1(i) = distributions.PNorm(x(i), Mean, sd)
-            Next
-
-
-            For i = 0 To n - 1
-                F2(i) = 1 - F1(n - 1 - i)
-                S += ((2.0 * (i + 1) - 1) * (Math.Log(F1(i)) + Math.Log(F2(i))))
-            Next
-
-            Dim AD As Double = -n - S / n
-            Dim AD2 As Double = AD * (1.0 + 0.75 / n + 2.25 / n ^ 2)
-
-            If AD2 >= 0.6 Then
-                P_value = Math.Exp(1.2937 - 5.709 * AD2 + 0.0186 * AD2 ^ 2)
-            ElseIf (AD2 < 0.6 And AD2 >= 0.34) Then
-                P_value = Math.Exp(0.9177 - 4.279 * AD2 - 1.38 * AD2 ^ 2)
-            ElseIf (AD2 < 0.34 And AD2 >= 0.2) Then
-                P_value = 1 - Math.Exp(-8.318 + 42.796 * AD2 - 59.938 * AD2 ^ 2)
-            ElseIf AD2 < 0.2 Then
-                P_value = 1 - Math.Exp(-13.436 + 101.14 * AD2 - 223.73 * AD2 ^ 2)
-            End If
-
-            out.TestStatistics1 = AD2
-            out.Pvalue = P_value
-            Return out
+            ' NONSHIPPING proposal: a certified bounded statistic, with calibrated p unavailable.
+            Dim result As New TestResult With {.TestStatistics1 = Double.NaN, .Pvalue = Double.NaN}
+            If x Is Nothing OrElse x.Length < 8 OrElse x.Length > 8192 Then Return result
+            Try
+                result.TestStatistics1 = (New AdBoundedArithmeticV3()).Statistic(x)
+            Catch ex As ArithmeticException
+                ' Availability is deliberate. Never substitute a p floor, clipping, or a partial statistic.
+            End Try
+            Return result
         End Function
+
+        Private ReadOnly AdFixedScaleV3 As BigInteger = BigInteger.One << 256
+
+        Private Function AdFloorV3(n As BigInteger, d As BigInteger) As BigInteger
+            Dim r As BigInteger, q As BigInteger = BigInteger.DivRem(n, d, r)
+            If Not r.IsZero AndAlso n.Sign <> d.Sign Then q -= BigInteger.One
+            Return q
+        End Function
+        Private Function AdCeilV3(n As BigInteger, d As BigInteger) As BigInteger
+            Return -AdFloorV3(-n, d)
+        End Function
+
+        Private Structure AdIntervalV3
+            Public ReadOnly Lower As BigInteger
+            Public ReadOnly Upper As BigInteger
+            Public Sub New(lo As BigInteger, hi As BigInteger)
+                If lo > hi Then Throw New ArithmeticException("AD_INTERVAL_ORDER")
+                Lower = lo : Upper = hi
+            End Sub
+            Public Shared Function IntegerValue(value As Integer) As AdIntervalV3
+                Dim v As BigInteger = New BigInteger(value) * AdFixedScaleV3
+                Return New AdIntervalV3(v, v)
+            End Function
+            Public Shared Operator +(a As AdIntervalV3, b As AdIntervalV3) As AdIntervalV3
+                Return New AdIntervalV3(a.Lower + b.Lower, a.Upper + b.Upper)
+            End Operator
+            Public Shared Operator -(a As AdIntervalV3) As AdIntervalV3
+                Return New AdIntervalV3(-a.Upper, -a.Lower)
+            End Operator
+            Public Shared Operator -(a As AdIntervalV3, b As AdIntervalV3) As AdIntervalV3
+                Return a + (-b)
+            End Operator
+            Public Shared Operator *(a As AdIntervalV3, b As AdIntervalV3) As AdIntervalV3
+                Dim aa() As BigInteger = {a.Lower * b.Lower, a.Lower * b.Upper, a.Upper * b.Lower, a.Upper * b.Upper}
+                Return New AdIntervalV3(AdFloorV3(aa.Min(), AdFixedScaleV3), AdCeilV3(aa.Max(), AdFixedScaleV3))
+            End Operator
+            Public Shared Operator /(a As AdIntervalV3, b As AdIntervalV3) As AdIntervalV3
+                If b.Lower <= BigInteger.Zero AndAlso b.Upper >= BigInteger.Zero Then Throw New ArithmeticException("AD_INTERVAL_ZERO_DIVISOR")
+                Dim lower(3) As BigInteger, upper(3) As BigInteger, j As Integer = 0
+                For Each n As BigInteger In New BigInteger() {a.Lower, a.Upper}
+                    For Each d As BigInteger In New BigInteger() {b.Lower, b.Upper}
+                        lower(j) = AdFloorV3(n * AdFixedScaleV3, d)
+                        upper(j) = AdCeilV3(n * AdFixedScaleV3, d)
+                        j += 1
+                    Next
+                Next
+                Return New AdIntervalV3(lower.Min(), upper.Max())
+            End Operator
+        End Structure
+
+        Private NotInheritable Class AdBoundedArithmeticV3
+            Private ReadOnly one As AdIntervalV3 = AdIntervalV3.IntegerValue(1)
+            Private ReadOnly two As AdIntervalV3 = AdIntervalV3.IntegerValue(2)
+            Private ReadOnly logTwo As AdIntervalV3
+            Private ReadOnly logTwoPi As AdIntervalV3
+            Private ReadOnly inverseSqrtTwoPi As AdIntervalV3
+            Private ReadOnly tiny As BigInteger = BigInteger.One << 64
+            Private work As Integer
+            Private Sub Tick()
+                work += 1
+                If work > 12000000 Then Throw New ArithmeticException("AD_INTERVAL_WORK_BOUND")
+            End Sub
+            Public Sub New()
+                logTwo = LogUnit(two)
+                Dim pi As AdIntervalV3 = I(16) * AtanReciprocal(5) - I(4) * AtanReciprocal(239)
+                logTwoPi = LogInterval(two * pi)
+                inverseSqrtTwoPi = one / SqrtInterval(two * pi)
+            End Sub
+            Private Shared Function I(value As Integer) As AdIntervalV3
+                Return AdIntervalV3.IntegerValue(value)
+            End Function
+            Private Shared Function AbsMax(a As AdIntervalV3) As BigInteger
+                Return BigInteger.Max(BigInteger.Abs(a.Lower), BigInteger.Abs(a.Upper))
+            End Function
+            Private Shared Function HullWithZero(a As AdIntervalV3) As AdIntervalV3
+                Return New AdIntervalV3(BigInteger.Min(BigInteger.Zero, a.Lower), BigInteger.Max(BigInteger.Zero, a.Upper))
+            End Function
+            Private Function AtanReciprocal(divisor As Integer) As AdIntervalV3
+                Dim total As AdIntervalV3 = I(0), power As BigInteger = New BigInteger(divisor)
+                For k As Integer = 0 To 1023
+                    Tick()
+                    Dim denominator As BigInteger = power * New BigInteger(2 * k + 1)
+                    Dim term As New AdIntervalV3(AdFloorV3(AdFixedScaleV3, denominator), AdCeilV3(AdFixedScaleV3, denominator))
+                    If (k And 1) = 1 Then term = -term
+                    total = total + term
+                    power *= New BigInteger(divisor * divisor)
+                    Dim nextDenominator As BigInteger = power * New BigInteger(2 * k + 3)
+                    Dim nextTerm As New AdIntervalV3(AdFloorV3(AdFixedScaleV3, nextDenominator), AdCeilV3(AdFixedScaleV3, nextDenominator))
+                    If (k And 1) = 0 Then nextTerm = -nextTerm
+                    If AbsMax(nextTerm) <= BigInteger.One Then Return total + HullWithZero(nextTerm)
+                Next
+                Throw New ArithmeticException("AD_ATAN_WORK_BOUND")
+            End Function
+            Private Shared Function IntegerSqrt(value As BigInteger) As BigInteger
+                If value.Sign < 0 Then Throw New ArithmeticException("AD_NEGATIVE_SQRT")
+                If value.IsZero Then Return BigInteger.Zero
+                Dim bits As Integer = value.ToByteArray().Length * 8
+                Dim estimate As BigInteger = BigInteger.One << ((bits + 1) \ 2)
+                For k As Integer = 0 To 1023
+                    Dim nextEstimate As BigInteger = (estimate + value / estimate) / New BigInteger(2)
+                    If nextEstimate >= estimate Then Return estimate
+                    estimate = nextEstimate
+                Next
+                Throw New ArithmeticException("AD_SQRT_WORK_BOUND")
+            End Function
+            Private Shared Function SqrtInterval(a As AdIntervalV3) As AdIntervalV3
+                If a.Lower.Sign < 0 Then Throw New ArithmeticException("AD_SQRT_INTERVAL_DOMAIN")
+                Dim lo As BigInteger = IntegerSqrt(a.Lower * AdFixedScaleV3)
+                Dim hi As BigInteger = IntegerSqrt(a.Upper * AdFixedScaleV3)
+                If hi * hi < a.Upper * AdFixedScaleV3 Then hi += BigInteger.One
+                Return New AdIntervalV3(lo, hi)
+            End Function
+            Private Function LogUnit(a As AdIntervalV3) As AdIntervalV3
+                Dim y As AdIntervalV3 = (a - one) / (a + one)
+                If y.Lower.Sign < 0 OrElse y.Upper >= AdFixedScaleV3 Then Throw New ArithmeticException("AD_LOG_UNIT_DOMAIN")
+                Dim square As AdIntervalV3 = y * y, power As AdIntervalV3 = y, total As AdIntervalV3 = y
+                For k As Integer = 1 To 1023
+                    Tick()
+                    power = power * square
+                    total = total + power / I(2 * k + 1)
+                    Dim remainder As AdIntervalV3 = two * power * square / (I(2 * k + 3) * (one - square))
+                    If remainder.Upper <= tiny Then Return two * total + New AdIntervalV3(BigInteger.Zero, remainder.Upper)
+                Next
+                Throw New ArithmeticException("AD_LOG_WORK_BOUND")
+            End Function
+            Private Function LogPoint(value As BigInteger) As AdIntervalV3
+                If value.Sign <= 0 Then Throw New ArithmeticException("AD_LOG_DOMAIN")
+                Dim exponent As Integer = 0, lo As BigInteger = value, hi As BigInteger = value
+                While lo < AdFixedScaleV3
+                    lo <<= 1 : hi <<= 1 : exponent -= 1
+                End While
+                While hi > 2 * AdFixedScaleV3
+                    lo = AdFloorV3(lo, New BigInteger(2)) : hi = AdCeilV3(hi, New BigInteger(2)) : exponent += 1
+                End While
+                If lo < AdFixedScaleV3 Then Throw New ArithmeticException("AD_LOG_NORMALIZATION")
+                Return LogUnit(New AdIntervalV3(lo, hi)) + I(exponent) * logTwo
+            End Function
+            Private Function LogInterval(a As AdIntervalV3) As AdIntervalV3
+                Return New AdIntervalV3(LogPoint(a.Lower).Lower, LogPoint(a.Upper).Upper)
+            End Function
+            Private Function ExpNegativePoint(value As BigInteger) As AdIntervalV3
+                If value.Sign > 0 Then Throw New ArithmeticException("AD_EXP_POSITIVE_DOMAIN")
+                Dim exponent As Integer = 0, reduced As New AdIntervalV3(-value, -value)
+                While reduced.Upper > AdFixedScaleV3 / New BigInteger(8)
+                    reduced = reduced / two : exponent += 1
+                    If exponent > 32 Then Throw New ArithmeticException("AD_EXP_RANGE_BOUND")
+                End While
+                Dim term As AdIntervalV3 = one, total As AdIntervalV3 = one
+                For k As Integer = 1 To 1023
+                    Tick()
+                    term = -term * reduced / I(k)
+                    total = total + term
+                    Dim nextTerm As AdIntervalV3 = -term * reduced / I(k + 1)
+                    If AbsMax(nextTerm) <= tiny Then
+                        total = total + HullWithZero(nextTerm)
+                        For j As Integer = 1 To exponent
+                            total = total * total
+                        Next
+                        Return total
+                    End If
+                Next
+                Throw New ArithmeticException("AD_EXP_WORK_BOUND")
+            End Function
+            Private Function ExpNegativeInterval(a As AdIntervalV3) As AdIntervalV3
+                Return New AdIntervalV3(ExpNegativePoint(a.Lower).Lower, ExpNegativePoint(a.Upper).Upper)
+            End Function
+            Private Function MillsLogTail(t As AdIntervalV3) As AdIntervalV3
+                Dim term As AdIntervalV3 = one, total As AdIntervalV3 = one, square As AdIntervalV3 = t * t
+                For k As Integer = 1 To 4095
+                    Tick()
+                    term = -term * I(2 * k - 1) / square
+                    total = total + term
+                    Dim nextTerm As AdIntervalV3 = -term * I(2 * k + 1) / square
+                    If AbsMax(nextTerm) >= AbsMax(term) OrElse AbsMax(nextTerm) <= tiny Then
+                        Dim series As AdIntervalV3 = total + HullWithZero(nextTerm)
+                        Return -square / two - LogInterval(t) - logTwoPi / two + LogInterval(series)
+                    End If
+                Next
+                Throw New ArithmeticException("AD_MILLS_WORK_BOUND")
+            End Function
+            Private Function NegativeCdf(t As AdIntervalV3) As AdIntervalV3
+                Dim term As AdIntervalV3 = t, total As AdIntervalV3 = t, square As AdIntervalV3 = t * t
+                For k As Integer = 1 To 4095
+                    Tick()
+                    term = -term * square / I(2 * k)
+                    total = total + term / I(2 * k + 1)
+                    Dim nextTerm As AdIntervalV3 = -term * square / (I(2 * k + 2) * I(2 * k + 3))
+                    If AbsMax(nextTerm) <= tiny AndAlso k > 32 Then Return one / two - inverseSqrtTwoPi * (total + HullWithZero(nextTerm))
+                Next
+                Throw New ArithmeticException("AD_CDF_WORK_BOUND")
+            End Function
+            Private Function LogCdfPoint(value As BigInteger) As AdIntervalV3
+                Dim t As New AdIntervalV3(BigInteger.Abs(value), BigInteger.Abs(value))
+                If t.Lower >= 8 * AdFixedScaleV3 Then
+                    Dim tail As AdIntervalV3 = MillsLogTail(t)
+                    If value.Sign < 0 Then Return tail
+                    Return LogInterval(one - ExpNegativeInterval(tail))
+                End If
+                Dim probability As AdIntervalV3 = NegativeCdf(t)
+                If value.Sign > 0 Then probability = one - probability
+                Return LogInterval(probability)
+            End Function
+            Private Function LogCdf(a As AdIntervalV3) As AdIntervalV3
+                Return New AdIntervalV3(LogCdfPoint(a.Lower).Lower, LogCdfPoint(a.Upper).Upper)
+            End Function
+            Private Shared Function ExactFixed(value As Double, scaleExponent As Integer, ByRef ok As Boolean) As BigInteger
+                If Double.IsNaN(value) OrElse Double.IsInfinity(value) Then
+                    ok = False : Return BigInteger.Zero
+                End If
+                Dim raw As Long = BitConverter.DoubleToInt64Bits(value), exponent As Integer = CInt((raw >> 52) And &H7FFL)
+                Dim mantissa As BigInteger = New BigInteger(raw And &HFFFFFFFFFFFFFL)
+                Dim shift As Integer
+                If exponent = 0 Then
+                    shift = -1074 - scaleExponent + 256
+                Else
+                    mantissa += BigInteger.One << 52
+                    shift = exponent - 1023 - 52 - scaleExponent + 256
+                End If
+                If shift >= 0 Then
+                    mantissa <<= shift
+                Else
+                    Dim divisor As BigInteger = BigInteger.One << (-shift), remainder As BigInteger
+                    mantissa = BigInteger.DivRem(mantissa, divisor, remainder)
+                    If Not remainder.IsZero Then ok = False
+                End If
+                Return If(raw < 0, -mantissa, mantissa)
+            End Function
+            Public Function Statistic(values As Double()) As Double
+                Dim copy As Double() = DirectCast(values.Clone(), Double()), maximum As Double = 0.0R
+                For Each value As Double In copy
+                    If Double.IsNaN(value) OrElse Double.IsInfinity(value) Then Return Double.NaN
+                    maximum = Math.Max(maximum, Math.Abs(value))
+                Next
+                If maximum = 0.0R Then Return Double.NaN
+                Array.Sort(copy)
+                Dim raw As Long = BitConverter.DoubleToInt64Bits(maximum)
+                Dim exponent As Integer = CInt((raw >> 52) And &H7FFL)
+                exponent = If(exponent = 0, -1022, exponent - 1023)
+                Dim normalized(copy.Length - 1) As AdIntervalV3, total As AdIntervalV3 = I(0), ok As Boolean = True
+                For j As Integer = 0 To copy.Length - 1
+                    Dim fixed As BigInteger = ExactFixed(copy(j), exponent, ok)
+                    If Not ok Then Return Double.NaN
+                    normalized(j) = New AdIntervalV3(fixed, fixed)
+                    total = total + normalized(j)
+                Next
+                Dim n As Integer = copy.Length, mean As AdIntervalV3 = total / I(n), variance As AdIntervalV3 = I(0)
+                For j As Integer = 0 To n - 1
+                    normalized(j) = normalized(j) - mean
+                    Dim square As AdIntervalV3 = normalized(j) * normalized(j)
+                    If square.Lower.Sign < 0 Then square = New AdIntervalV3(BigInteger.Zero, square.Upper)
+                    variance = variance + square
+                Next
+                variance = variance / I(n - 1)
+                If variance.Lower.Sign <= 0 Then Return Double.NaN
+                Dim sd As AdIntervalV3 = SqrtInterval(variance), logs(n - 1) As AdIntervalV3, reverseLogs(n - 1) As AdIntervalV3
+                Dim cache As New Dictionary(Of String, AdIntervalV3)(StringComparer.Ordinal)
+                For j As Integer = 0 To n - 1
+                    Dim z As AdIntervalV3 = normalized(j) / sd
+                    Dim key As String = z.Lower.ToString(Globalization.CultureInfo.InvariantCulture) & ":" & z.Upper.ToString(Globalization.CultureInfo.InvariantCulture)
+                    If Not cache.TryGetValue(key, logs(j)) Then
+                        logs(j) = LogCdf(z) : cache.Add(key, logs(j))
+                    End If
+                    Dim negative As AdIntervalV3 = -z
+                    key = negative.Lower.ToString(Globalization.CultureInfo.InvariantCulture) & ":" & negative.Upper.ToString(Globalization.CultureInfo.InvariantCulture)
+                    If Not cache.TryGetValue(key, reverseLogs(j)) Then
+                        reverseLogs(j) = LogCdf(negative) : cache.Add(key, reverseLogs(j))
+                    End If
+                Next
+                total = I(0)
+                For j As Integer = 0 To n - 1
+                    total = total + I(2 * j + 1) * (logs(j) + reverseLogs(n - 1 - j))
+                Next
+                Dim statisticInterval As AdIntervalV3 = (-I(n) - total / I(n)) * (one + I(3) / (I(4) * I(n)) + I(9) / (I(4) * I(n) * I(n)))
+                If statisticInterval.Lower.Sign < 0 Then Return Double.NaN
+                Dim midpoint As BigInteger = (statisticInterval.Lower + statisticInterval.Upper) / New BigInteger(2)
+                Dim answer As Double = CType(midpoint, Double) / CType(AdFixedScaleV3, Double)
+                Dim exactAnswer As BigInteger = ExactFixed(answer, 0, ok)
+                If Not ok OrElse Double.IsNaN(answer) OrElse Double.IsInfinity(answer) Then Return Double.NaN
+                Dim errorBound As BigInteger = BigInteger.Max(BigInteger.Abs(exactAnswer - statisticInterval.Lower), BigInteger.Abs(exactAnswer - statisticInterval.Upper))
+                Dim budget As BigInteger = AdFloorV3(AdFixedScaleV3 + statisticInterval.Lower, New BigInteger(10000000000L))
+                If errorBound > budget Then Return Double.NaN
+                Return answer
+            End Function
+        End Class
 
         ''' <summary>
         ''' Performs Box's M test for equality of covariance matrices across multiple groups.
@@ -865,6 +1185,8 @@ Namespace assumptions
         ''' Console.WriteLine("p-value: "  result.Pvalue)
         ''' </example>
         Public Function MauchlyTest(arData(,) As Double) As TestResult
+            If arData IsNot Nothing AndAlso arData.GetLength(1) = 3 Then Return MauchlyQ2GaussianC6(arData)
+            If arData IsNot Nothing AndAlso arData.GetLength(1) > 3 Then Return MauchlyQGreaterTwoR451C7(arData)
             Dim out = New TestResult, i As Integer, Den As Double
 
             Dim NoSub As Integer = arData.GetLength(0)
@@ -887,6 +1209,235 @@ Namespace assumptions
             out.TestStatistics1 = -(1.0 - F) * (NoSub - 1) * Math.Log(W)
             out.Pvalue = 1.0 - distributions.ChiSquareCDF(out.TestStatistics1, 0.5 * NoGroups * (NoGroups - 1))
 
+            Return out
+        End Function
+
+        ' NONSHIPPING C7: independently derived one-way complete Gaussian subject route.
+        ' R 4.5.1 second-order approximation; not exact generic q>2 null calibration.
+        Private Structure MauchlyR451WorkspaceC7
+            Public W As Double, LogW As Double, Rho As Double, Z As Double, Df As Double
+            Public W2 As Double, P1 As Double, P2 As Double, P As Double, LogP As Double
+            Public Condition As Double, LogWErrorBudget As Double
+            Public Nu As Integer, Q As Integer, K As Integer
+            Public Status As String
+        End Structure
+
+        Friend Function MauchlyR451DetailsC7(data(,) As Double) As Object(,)
+            Dim r As MauchlyR451WorkspaceC7 = MauchlyR451Workspace(data)
+            Return New Object(,) {{"Status", r.Status}, {"W", r.W}, {"logW", r.LogW},
+                {"rho", r.Rho}, {"z", r.Z}, {"df", r.Df}, {"w2", r.W2},
+                {"p1", r.P1}, {"p2", r.P2}, {"p", r.P}, {"logP", r.LogP},
+                {"nu", r.Nu}, {"q", r.Q}, {"k", r.K}, {"condition", r.Condition},
+                {"logW_error_budget", r.LogWErrorBudget}}
+        End Function
+
+        Private Function MauchlyQGreaterTwoR451C7(data(,) As Double) As TestResult
+            Dim r As MauchlyR451WorkspaceC7 = MauchlyR451Workspace(data)
+            Return New TestResult With {.TestStatistics1 = r.Z, .Pvalue = r.P}
+        End Function
+
+        Private Function MauchlyR451Workspace(data(,) As Double) As MauchlyR451WorkspaceC7
+            Dim r As New MauchlyR451WorkspaceC7 With {.W = Double.NaN, .LogW = Double.NaN,
+                .Rho = Double.NaN, .Z = Double.NaN, .Df = Double.NaN, .W2 = Double.NaN,
+                .P1 = Double.NaN, .P2 = Double.NaN, .P = Double.NaN, .LogP = Double.NaN,
+                .Condition = Double.NaN, .LogWErrorBudget = Double.NaN, .Status = "UNAVAILABLE_INPUT_DOMAIN"}
+            If data Is Nothing Then Return r
+            Dim n As Integer = data.GetLength(0), k As Integer = data.GetLength(1), q As Integer = k - 1
+            r.Nu = n - 1 : r.Q = q : r.K = k
+            If q < 3 OrElse q > 32 OrElse n > 10001 OrElse n - 1 < q Then Return r
+            Dim maxInput As Double = 0.0R
+            For Each value As Double In data
+                If Double.IsNaN(value) OrElse Double.IsInfinity(value) Then
+                    r.Status = "UNAVAILABLE_COMPLETE_FINITE_SUBJECT_ROWS_REQUIRED" : Return r
+                End If
+                maxInput = Math.Max(maxInput, Math.Abs(value))
+            Next
+            If maxInput = 0.0R Then Return r
+            Dim inputScale As Double = DaPowerScale(maxInput), normalized(n - 1, k - 1) As Double
+            For row As Integer = 0 To n - 1
+                For col As Integer = 0 To k - 1
+                    normalized(row, col) = data(row, col) / inputScale
+                    If normalized(row, col) * inputScale <> data(row, col) Then
+                        r.Status = "UNAVAILABLE_INPUT_SCALE_LOSS" : Return r
+                    End If
+                Next
+            Next
+            ' Orthonormal Helmert basis, formed before covariance. Row-common shifts cancel.
+            Dim contrasts(n - 1, q - 1) As Double, maxContrast As Double = 0.0R
+            For row As Integer = 0 To n - 1
+                For col As Integer = 0 To q - 1
+                    Dim total As Double = 0.0R, correction As Double = 0.0R, count As Integer = col + 1
+                    For j As Integer = 0 To count - 1
+                        DaCompensatedAdd(normalized(row, j) - normalized(row, count), total, correction)
+                    Next
+                    contrasts(row, col) = (total + correction) / Math.Sqrt(CDbl(count) * (count + 1))
+                    maxContrast = Math.Max(maxContrast, Math.Abs(contrasts(row, col)))
+                Next
+            Next
+            If maxContrast = 0.0R Then Return r
+            Dim contrastScale As Double = DaPowerScale(maxContrast), means(q - 1) As Double
+            For col As Integer = 0 To q - 1
+                Dim pivot As Double = contrasts(0, col) / contrastScale, total As Double = 0.0R, correction As Double = 0.0R
+                For row As Integer = 0 To n - 1
+                    Dim value As Double = contrasts(row, col) / contrastScale
+                    If value * contrastScale <> contrasts(row, col) Then
+                        r.Status = "UNAVAILABLE_CONTRAST_SCALE_LOSS" : Return r
+                    End If
+                    contrasts(row, col) = value - pivot
+                    DaCompensatedAdd(contrasts(row, col), total, correction)
+                Next
+                means(col) = (total + correction) / n
+            Next
+            Dim covariance(q - 1, q - 1) As Double, trace As Double = 0.0R, traceCorrection As Double = 0.0R
+            For j As Integer = 0 To q - 1
+                For l As Integer = 0 To j
+                    Dim total As Double = 0.0R, correction As Double = 0.0R
+                    For row As Integer = 0 To n - 1
+                        DaCompensatedAdd((contrasts(row, j) - means(j)) * (contrasts(row, l) - means(l)), total, correction)
+                    Next
+                    covariance(j, l) = (total + correction) / (n - 1)
+                    covariance(l, j) = covariance(j, l)
+                Next
+                DaCompensatedAdd(covariance(j, j), trace, traceCorrection)
+            Next
+            trace += traceCorrection
+            If trace <= 0.0R OrElse Double.IsInfinity(trace) OrElse Double.IsNaN(trace) Then Return r
+            Dim meanVariance As Double = trace / q
+            For j As Integer = 0 To q - 1
+                For l As Integer = 0 To q - 1 : covariance(j, l) /= meanVariance : Next
+            Next
+            Dim fault As Integer = 0, lower As Double(,) = MatrixFactorizationCore.Cholesky(covariance, fault, False)
+            If fault <> 0 Then
+                r.Status = "UNAVAILABLE_NONPOSITIVE_CONTRAST_COVARIANCE" : Return r
+            End If
+            Dim singular As Double() = MatrixDecompositionCore.DecomposeSvd(covariance).SingularValues
+            Dim smallest As Double = singular.Min(), largest As Double = singular.Max()
+            If smallest <= 0.0R OrElse Double.IsNaN(smallest) OrElse Double.IsInfinity(largest) Then Return r
+            r.Condition = largest / smallest
+            ' Relative precision guard, not an absolute eigenvalue cutoff or regularization.
+            r.LogWErrorBudget = 128.0R * 2.2204460492503131E-16R * q * q * r.Condition
+            If Double.IsInfinity(r.Condition) OrElse r.LogWErrorBudget > 0.000001R OrElse
+                (n - 1) * r.LogWErrorBudget > 0.0001R Then
+                r.Status = "UNAVAILABLE_LOGDETERMINANT_PRECISION" : Return r
+            End If
+            Dim logW As Double = 0.0R, logCorrection As Double = 0.0R
+            For j As Integer = 0 To q - 1
+                DaCompensatedAdd(2.0R * Math.Log(lower(j, j)), logW, logCorrection)
+            Next
+            logW += logCorrection
+            If logW > r.LogWErrorBudget Then
+                r.Status = "UNAVAILABLE_AMGM_VIOLATION" : Return r
+            End If
+            If logW > 0.0R Then logW = 0.0R
+            r.LogW = logW : r.W = Math.Exp(logW)
+            r.Rho = 1.0R - (2.0R * q * q + q + 2.0R) / (6.0R * q * r.Nu)
+            r.Df = q * (q + 1.0R) / 2.0R - 1.0R
+            If r.Rho <= 0.0R Then Return r
+            r.W2 = (q + 2.0R) * (q - 1.0R) * (q - 2.0R) *
+                (2.0R * q * q * q + 6.0R * q * q + 3.0R * k + 2.0R) /
+                (288.0R * (r.Nu * q * r.Rho) ^ 2)
+            If r.W2 < 0.0R OrElse r.W2 > 1.0R OrElse Double.IsNaN(r.W2) Then
+                r.Status = "UNAVAILABLE_NONCONVEX_SECOND_ORDER_APPROXIMATION" : Return r
+            End If
+            Dim z As Double = -r.Nu * r.Rho * logW
+            If Double.IsInfinity(z) OrElse Double.IsNaN(z) Then Return r
+            Dim logP1 As Double = MauchlyLogChiSquareSfC7(z, r.Df)
+            Dim logP2 As Double = MauchlyLogChiSquareSfC7(z, r.Df + 4.0R)
+            If Double.IsNaN(logP1) OrElse Double.IsNaN(logP2) Then
+                r.Status = "UNAVAILABLE_UPPER_GAMMA" : Return r
+            End If
+            r.P1 = Math.Exp(logP1) : r.P2 = Math.Exp(logP2)
+            Dim lo As Double = logP1 + Math.Log(1.0R - r.W2), hi As Double = logP2 + Math.Log(r.W2)
+            Dim maximum As Double = Math.Max(lo, hi), logP As Double = maximum + Math.Log(Math.Exp(lo - maximum) + Math.Exp(hi - maximum))
+            If r.W2 = 0.0R Then logP = logP1
+            If r.W2 = 1.0R Then logP = logP2
+            Dim probability As Double = Math.Exp(logP)
+            If Double.IsNaN(probability) OrElse probability < 0.0R OrElse probability > 1.0R Then
+                r.Status = "UNAVAILABLE_PROBABILITY_RANGE" : Return r
+            End If
+            If probability = 0.0R Then
+                Dim a As Double = (r.Df + 4.0R) / 2.0R, x As Double = z / 2.0R
+                ' Gamma Chernoff bound: the convex mixture is <= its larger SF.
+                If x <= a OrElse -x + a + a * Math.Log(x / a) >= -1075.0R * Math.Log(2.0R) - 0.0001R Then
+                    r.Status = "UNAVAILABLE_UNCERTIFIED_ZERO_TAIL" : Return r
+                End If
+            End If
+            r.Z = z : r.P = probability : r.LogP = logP
+            r.Status = If(probability = 0.0R, "AVAILABLE_R451_APPROXIMATION_GENUINE_UNDERFLOW", "AVAILABLE_R451_SECOND_ORDER_APPROXIMATION")
+            Return r
+        End Function
+
+        Private Function MauchlyLogChiSquareSfC7(z As Double, df As Double) As Double
+            If z = 0.0R Then Return 0.0R
+            Dim a As Double = df / 2.0R, x As Double = z / 2.0R
+            Dim probability As Double = Global.BESHStatNG.StatisticalSpecialFunctions.UpperIncompleteGamma(a, x)
+            If probability > 1.0E-280R Then Return Math.Log(probability)
+            ' Only the difficult extreme tail uses an independent integration-by-parts
+            ' expansion. For half-integer a and x>=2a, the remainder beyond floor(a)
+            ' alternates and is bounded by the next term; integer a terminates exactly.
+            If x < 600.0R OrElse x < 2.0R * a Then Return Double.NaN
+            Dim term As Double = 1.0R, total As Double = 1.0R, correction As Double = 0.0R
+            For j As Integer = 1 To 512
+                term *= (a - j) / x
+                DaCompensatedAdd(term, total, correction)
+                If term = 0.0R OrElse (j > a AndAlso Math.Abs(term) <= 0.0000000000000002R * Math.Abs(total)) Then
+                    Dim series As Double = total + correction
+                    If series <= 0.0R Then Return Double.NaN
+                    Return Global.BESHStatNG.StatisticalSpecialFunctions.GammaLogPrefactor(a, x) - Math.Log(x) + Math.Log(series)
+                End If
+            Next
+            Return Double.NaN
+        End Function
+
+        Private Function MauchlyQ2GaussianC6(arData(,) As Double) As TestResult
+            Dim out As New TestResult With {.TestStatistics1 = Double.NaN, .Pvalue = Double.NaN}
+            Dim n As Integer = arData.GetLength(0), p As Integer = arData.GetLength(1) - 1
+            If p <> 2 OrElse n <= p Then Return out
+            ' Orthonormal Helmert contrasts. Form subject contrasts before covariance to avoid cancellation.
+            Dim contrasts(n - 1, p - 1) As Double
+            For row As Integer = 0 To n - 1
+                For col As Integer = 0 To p - 1
+                    Dim count As Integer = col + 1
+                    Dim sum As Double = 0.0R
+                    For j As Integer = 0 To count - 1
+                        sum += arData(row, j) - arData(row, count)
+                    Next
+                    contrasts(row, col) = sum / Math.Sqrt(CDbl(count) * (count + 1))
+                Next
+            Next
+            Dim covariance = MatrixStatisticsCore.SampleCovariance(contrasts)
+            Dim scale As Double = 0.0R
+            For i As Integer = 0 To p - 1
+                scale = Math.Max(scale, Math.Abs(covariance(i, i)))
+            Next
+            If Double.IsNaN(scale) OrElse Double.IsInfinity(scale) OrElse scale <= 0.0R Then Return out
+            Dim normalized(p - 1, p - 1) As Double, trace As Double = 0.0R
+            For i As Integer = 0 To p - 1
+                For j As Integer = 0 To p - 1
+                    normalized(i, j) = covariance(i, j) / scale
+                Next
+                trace += normalized(i, i)
+            Next
+            Dim singular = MatrixDecompositionCore.DecomposeSvd(normalized).SingularValues
+            Dim maximum As Double = singular.Max(), minimum As Double = singular.Min()
+            Dim rankBudget As Double = 64.0R * 2.2204460492503131E-16R * p * maximum
+            If Double.IsNaN(maximum) OrElse Double.IsInfinity(maximum) OrElse maximum <= 0.0R OrElse minimum <= rankBudget Then Return out
+            Dim fault As Integer = 0
+            Dim lower = MatrixFactorizationCore.Cholesky(normalized, fault, False)
+            If fault <> 0 Then Return out
+            Dim logW As Double = -p * Math.Log(trace / p)
+            For i As Integer = 0 To p - 1
+                logW += 2.0R * Math.Log(lower(i, i))
+            Next
+            If logW > 64.0R * 2.2204460492503131E-16R * p Then Return out
+            logW = Math.Min(0.0R, logW)
+            Dim correction As Double = 1.0R - (2.0R * p * p + p + 2.0R) / (6.0R * p * (n - 1))
+            Dim df As Double = p * (p + 1.0R) / 2.0R - 1.0R
+            If correction <= 0.0R Then Return out
+            out.TestStatistics1 = -correction * (n - 1) * logW
+            ' Under spherical Gaussian subjects, nu=n-1 and W~Beta((nu-1)/2,1).
+            ' This lower CDF is the small-W sphericity p, not its complement.
+            out.Pvalue = Math.Exp((CDbl(n) - 2.0R) * 0.5R * logW)
             Return out
         End Function
 

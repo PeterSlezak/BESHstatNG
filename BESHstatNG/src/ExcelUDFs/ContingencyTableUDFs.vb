@@ -334,8 +334,8 @@ Namespace WorksheetFunctions
         End Function
 
         ''' <summary>
-        ''' Odds ratio for an independent <c>2×2</c> contingency table,
-        ''' with both large-sample and exact-style confidence intervals.
+        ''' Sample cross-product odds ratio for an independent <c>2×2</c> table,
+        ''' with Woolf log-normal and conditional mid-p (Cornfield) confidence intervals.
         ''' </summary>
         ''' <param name="table">
         ''' A <c>2×2</c> matrix of non-negative counts in the layout
@@ -349,9 +349,11 @@ Namespace WorksheetFunctions
         ''' <returns>
         ''' A labeled result table containing the odds-ratio estimate,
         ''' a Woolf log-normal confidence interval,
-        ''' and a Cornfield confidence interval.
+        ''' and a conditional mid-p (Cornfield) confidence interval.
         ''' Returns <c>#VALUE!</c> when the supplied range is not a valid <c>2×2</c> count table.
-        ''' Returns <c>#NUM!</c> when <paramref name="alpha"/> is invalid or when the estimates are not numerically defined.
+        ''' Returns <c>#NUM!</c> when <paramref name="alpha"/> is invalid or an entire result cannot be prepared.
+        ''' Undefined sample estimates are labeled <c>Undefined (degenerate margins)</c>;
+        ''' interval unavailability is reported explicitly in the result table.
         ''' </returns>
         ''' <remarks>
         ''' <para>
@@ -366,7 +368,8 @@ Namespace WorksheetFunctions
         ''' <para>
         ''' The Woolf interval uses the normal approximation on the log scale:
         ''' <c>log(OR) ± z_{1-α/2} · √(1/a + 1/b + 1/c + 1/d)</c>.
-        ''' The Cornfield interval is more exact in spirit and is obtained by inverting the conditional test using iterative calculations.
+        ''' The conditional mid-p (Cornfield) interval inverts fixed-margin mid-p tails;
+        ''' it does not guarantee uniform nominal conditional coverage.
         ''' </para>
         ''' <para>
         ''' The odds ratio is the natural effect measure for case-control studies and for logistic-type modeling,
@@ -381,19 +384,28 @@ Namespace WorksheetFunctions
         <ExcelFunction(
             Name:="BESH.CT.ODDS_RATIO",
             Category:="BESHStatNG - Contingency Tables",
-            Description:="Odds ratio for a 2×2 table with Woolf and Cornfield confidence intervals.",
+            Description:="Sample cross-product odds ratio with Woolf and Conditional mid-p (Cornfield) confidence intervals.",
             HelpTopic:=HelpLinks.BaseUrlRoot & "/latest/udf/contingency-tables/")>
         Public Function CT_ODDS_RATIO(
             <ExcelArgument(Name:="table", Description:="2×2 contingency table of non-negative counts. A single top header row may be included.")> table As Object,
             <ExcelArgument(Name:="alpha", Description:="Two-sided significance level for the confidence intervals. Default 0.05.")> Optional alpha As Object = Nothing
         ) As Object
             Try
-                Dim tab(,) As Integer = Nothing
-                If Not Global.BESHStatNG.UdfDataImport.TryGetContingencyTable(table, tab) Then Return ExcelError.ExcelErrorValue
-                If Not Is2x2(tab) Then Return ExcelError.ExcelErrorValue
+                ' C8 nonshipping: retain the existing host numeric grammar, require exact integer counts here.
+                Dim raw(,) As Double = Nothing, rows As Integer = 0, cols As Integer = 0
+                If Not Global.BESHStatNG.UdfDataImport.TryGetNumericMatrix(table, raw, rows, cols) Then Return ExcelError.ExcelErrorValue
+                If rows <> 2 OrElse cols <> 2 Then Return ExcelError.ExcelErrorValue
+                Dim tab(1, 1) As Integer
+                For i As Integer = 0 To 1
+                    For j As Integer = 0 To 1
+                        Dim count As Double = raw(i, j)
+                        If Double.IsNaN(count) OrElse Double.IsInfinity(count) OrElse count < 0.0R OrElse count > Integer.MaxValue OrElse count <> Math.Truncate(count) Then Return ExcelError.ExcelErrorValue
+                        tab(i, j) = CInt(count)
+                    Next
+                Next
 
                 Dim alphaValue As Double = GetOptionalDouble(alpha, 0.05R)
-                If alphaValue <= 0.0R OrElse alphaValue >= 1.0R Then Return ExcelError.ExcelErrorNum
+                If Double.IsNaN(alphaValue) OrElse Double.IsInfinity(alphaValue) OrElse alphaValue <= 0.0R OrElse alphaValue >= 1.0R Then Return ExcelError.ExcelErrorNum
 
                 Dim body As Object(,) = Global.BESHStatNG.ExcelCommon.UdfContingencyPreparation38.OddsRatioBody(tab, alphaValue, AddressOf IsFinite)
                 If body Is Nothing Then Return ExcelError.ExcelErrorNum

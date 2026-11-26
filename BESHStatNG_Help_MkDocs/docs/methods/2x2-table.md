@@ -20,7 +20,7 @@ R2 & 60 & 42
 \end{array}
 \]
 
-## Screenshots
+## Screenshots (historical captures)
 
 ### Input tab
 ![2×2 Table – Input](../assets/images/0262x2/0262x2_input.png)
@@ -84,7 +84,7 @@ Select a 2×2 range in the worksheet that contains the four **counts** (no total
 - **Cramer's V, Phi, Pearson**  
   Adds nominal association measures derived from Pearson’s chi-squared statistic.
 - **Odds Ratio**  
-  Adds \(OR\) with Woolf (log Wald) and Cornfield (exact/conditional) confidence intervals at the selected level.
+  Adds \(OR\) with Woolf (log Wald) and Cornfield fixed-margin score confidence intervals at the selected level.
 - **Risk Ratio**  
   Adds \(RR\) with a log-scale (Wald) confidence interval at the selected level.
 - **Paired Data**  
@@ -255,11 +255,28 @@ SE\big(\log(\widehat{OR})\big)=\sqrt{\frac{1}{a}+\frac{1}{b}+\frac{1}{c}+\frac{1
 \left[\exp(L),\exp(U)\right]
 \]
 
-#### Cornfield confidence interval at level \(1-\alpha\) (exact/conditional)
+#### Cornfield confidence interval at level \(1-\alpha\) (fixed-margin score)
 
-BESHStatNG also reports a Cornfield-type CI obtained by inverting the conditional (fixed-margins) distribution. In R, this is closely matched by:
+BESHStatNG's current positive-cell Cornfield routine inverts a continuity-corrected
+fixed-margin **score equation**. With r=a+b, c=a+c and N=a+b+c+d, it solves
 
-- `fisher.test(tab, conf.int=TRUE)$conf.int`
+\[
+(|a-t|-0.5)^2\left(1/t+1/(r-t)+1/(c-t)+1/(N-r-c+t)\right)=z_{1-\alpha/2}^2
+\]
+
+on the feasible lower/upper expected-cell intervals, then maps t to an odds ratio.
+This is not Fisher's exact conditional interval. `fisher.test(tab)$conf.int` is a
+distinct comparison, not an exact reproduction or an interval-coverage guarantee.
+
+**Development-source arithmetic (22 November 2026):** supported integer a,b,c,d are
+promoted to Double before products and sums. This avoids early Int32-product overflow;
+`[[50000,100000],[150000,200000]]` has OR=2/3. It does not raise the existing input-count
+domain or certify all large-count interval calculations.
+
+Four known highly unequal endpoint comparisons still fail their original precision
+budgets; the earlier Core/S7 Cornfield characterization nonpasses also remain genuine.
+Zero-cell/empty-table limitations and existing availability behavior are unchanged.
+No Cornfield solver correction or exact confidence-interval coverage claim is included.
 
 Small differences can occur due to tail definitions and rounding.
 
@@ -373,10 +390,10 @@ z <- qnorm(1 - alpha/2)
 se_or <- sqrt(1/a + 1/b + 1/c + 1/d)
 ci_or_woolf <- exp(log(OR) + c(-1,1) * z * se_or)
 
-# Cornfield / exact conditional CI (very close to BESHStatNG Cornfield CI)
-ci_or_exact <- fisher.test(tab)$conf.int
+# Distinct Fisher exact conditional reference; not the BESHStatNG score interval
+ci_fisher_reference <- fisher.test(tab)$conf.int
 
-list(OR = OR, woolf = ci_or_woolf, exact = ci_or_exact)
+list(OR = OR, woolf = ci_or_woolf, fisher_reference = ci_fisher_reference)
 
 # --- Risk ratio + CI (RR scale) ---
 RR <- (a/(a+c)) / (b/(b+d))
@@ -401,7 +418,7 @@ list(ratio = b/c, CI = ci_ratio)
 
 - **One-sided Fisher p-value:** BESHStatNG reports the *minimum* of the two one-sided tails. In R, `fisher.test(..., alternative=...)` returns one specific tail.
 - **Mid-p:** Base R does not report mid-p by default; the code above computes it by enumeration.
-- **Cornfield CI:** `fisher.test(tab)$conf.int` typically matches closely; tiny differences can occur due to rounding and method details.
+- **Cornfield CI:** the implemented fixed-margin score inversion differs from Fisher exact conditional inversion; accuracy/coverage is not established by a close example.
 
 ## See also
 

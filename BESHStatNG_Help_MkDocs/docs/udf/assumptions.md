@@ -1,6 +1,6 @@
 # Assumptions UDFs
 
-_This page is auto-generated from XML doc comments in the VB files under the add-in `udfs/` folder._
+_Generated from the current ExcelUDFs VB declarations and authored numerical documentation notes._
 ## Related dialog documentation
 
 - [Univariate Outliers](../methods/univariate-outliers.md)

@@ -512,9 +512,11 @@ Namespace WorksheetCompatibility
         End Function
 
         Public Shared Function PrepareStudentizedRangeTail(q As Double, v As Double, r As Double) As Double?
-            Dim cdf As Double? = PrepareStudentizedRangeCdf(q, v, r)
-            If Not cdf.HasValue Then Return Nothing
-            Dim tail As Double = 1.0 - cdf.Value
+            If Double.IsNaN(q) OrElse Double.IsNaN(v) OrElse Double.IsNaN(r) Then Return Nothing
+            If q < 0 OrElse v <= 0 OrElse r < 2 Then Return Nothing
+            Dim fault As Integer = 0
+            Dim tail As Double = distributions.Distributions.StudentizedRangeUpperTail(q, v, r, fault)
+            If fault <> 0 OrElse Double.IsNaN(tail) OrElse Double.IsInfinity(tail) Then Return Nothing
             If tail < 0 Then tail = 0.0
             If tail > 1 Then tail = 1.0
             Return tail
@@ -522,6 +524,7 @@ Namespace WorksheetCompatibility
 
         Public Shared Function PrepareFDistributionDensity(x As Double, df1 As Double, df2 As Double) As Double?
             If Double.IsNaN(x) OrElse Double.IsNaN(df1) OrElse Double.IsNaN(df2) Then Return Nothing
+            If Double.IsInfinity(x) Then Return Nothing
             If x < 0 OrElse df1 <= 0 OrElse df2 <= 0 Then Return Nothing
             If x = 0 Then
                 If df1 > 2 Then Return 0.0

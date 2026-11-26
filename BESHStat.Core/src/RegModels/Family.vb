@@ -680,6 +680,109 @@ Namespace regression
             pdAlpha = alpha
         End Sub
 
+        ' Exact integer-count identities in the finite positive-alpha near-Poisson
+        ' region. The finite-product cap bounds work; other historical extensions
+        ' keep their original path. Alpha=0 policy is deliberately unchanged.
+        Private Const NearPoissonCountCap As Integer = 4096
+        Private Const NearPoissonAlphaCap As Double = 0.0001
+
+        Private Shared Function NearPoissonIntegerPoint(y As Double, mu As Double, alpha As Double) As Boolean
+            Return Not Double.IsNaN(y) AndAlso Not Double.IsInfinity(y) AndAlso y >= 0.0 AndAlso y <= NearPoissonCountCap AndAlso y = Math.Floor(y) AndAlso
+                   Not Double.IsNaN(mu) AndAlso Not Double.IsInfinity(mu) AndAlso mu >= 0.0 AndAlso
+                   Not Double.IsNaN(alpha) AndAlso Not Double.IsInfinity(alpha) AndAlso alpha > 0.0 AndAlso alpha <= NearPoissonAlphaCap AndAlso
+                   alpha * Math.Max(y, mu) <= 0.125
+        End Function
+
+        Private Shared Function NearPoissonLog1p(x As Double) As Double
+            Dim rounded As Double = 1.0 + x
+            If rounded = 1.0 Then Return x
+            ' Correct the rounded addition. The remaining correction error is O(eps^2).
+            Return Math.Log(rounded) - ((rounded - 1.0) - x) / rounded
+        End Function
+
+        Private Shared Function NearPoissonLog1pRatio(x As Double) As Double
+            If x = 0.0 Then Return 1.0
+            Return NearPoissonLog1p(x) / x
+        End Function
+
+        Private Shared Function NearPoissonDevianceRatio(x As Double) As Double
+            If x = 0.0 Then Return 0.0
+            ' |x|<=1/8 on all calls. The absolute series tail is below 5e-26.
+            Dim value As Double = 0.0, correction As Double = 0.0, power As Double = -1.0
+            For j As Integer = 1 To 24
+                power *= -x
+                NearPoissonAdd(value, correction, power / (j * (j + 1.0)))
+            Next
+            Return value
+        End Function
+
+        Private Shared Sub NearPoissonAdd(ByRef sum As Double, ByRef correction As Double, value As Double)
+            Dim adjusted As Double = value - correction
+            Dim updated As Double = sum + adjusted
+            correction = (updated - sum) - adjusted : sum = updated
+        End Sub
+
+        Private Shared Function TryNearPoissonIntegerLikelihood(y As Double, mu As Double, alpha As Double,
+                                                               ByRef logDensity As Double, ByRef deviance As Double) As Boolean
+            If Not NearPoissonIntegerPoint(y, mu, alpha) Then Return False
+            If mu = 0.0 Then
+                logDensity = If(y = 0.0, 0.0, Double.NegativeInfinity)
+                deviance = If(y = 0.0, 0.0, Double.PositiveInfinity)
+                Return True
+            End If
+            Dim count As Integer = Convert.ToInt32(y), sum As Double = 0.0, compensation As Double = 0.0
+            For k As Integer = 1 To count - 1 : NearPoissonAdd(sum, compensation, NearPoissonLog1p(k * alpha)) : Next
+            Dim x As Double = alpha * mu, logMean As Double = NearPoissonLog1p(x)
+            logDensity = sum - If(y <= 1.0, 0.0, Global.BESHStatNG.StatFunc.LogGamma(y + 1.0))
+            If y > 0.0 Then logDensity += y * Math.Log(mu)
+            logDensity -= y * logMean + mu * NearPoissonLog1pRatio(x)
+
+            Dim delta As Double = y - mu
+            If delta = 0.0 Then
+                deviance = 0.0
+            Else
+                ' D/2=delta*(h(delta/mu)-h(alpha*delta/(1+alpha*mu))),
+                ' h(v)=((1+v)*log1p(v)-v)/v. Near the mode this avoids
+                ' subtracting two O(delta) terms to recover O(delta^2).
+                Dim u As Double = delta / mu, z As Double = alpha * (delta / (1.0 + x))
+                Dim firstRatio As Double
+                If y = 0.0 Then
+                    firstRatio = -1.0
+                ElseIf Math.Abs(u) <= 0.125 Then
+                    firstRatio = NearPoissonDevianceRatio(u)
+                Else
+                    firstRatio = (y / delta) * (Math.Log(y) - Math.Log(mu)) - 1.0
+                End If
+                deviance = 2.0 * delta * (firstRatio - NearPoissonDevianceRatio(z))
+            End If
+            Return True
+        End Function
+
+        Friend Shared Function TryNearPoissonThetaScaled(y As Double, mu As Double, theta As Double,
+                                                        ByRef scaledScore As Double, ByRef scaledInformation As Double) As Boolean
+            If Double.IsNaN(theta) OrElse Double.IsInfinity(theta) OrElse theta <= 0.0 Then Return False
+            Dim alpha As Double = 1.0 / theta
+            If Not NearPoissonIntegerPoint(y, mu, alpha) Then Return False
+            Dim count As Integer = Convert.ToInt32(y), firstSum As Double = 0.0, secondSum As Double = 0.0
+            Dim firstCorrection As Double = 0.0, secondCorrection As Double = 0.0
+            For k As Integer = 1 To count - 1
+                Dim value As Double = k * alpha, denominator As Double = 1.0 + value
+                NearPoissonAdd(firstSum, firstCorrection, k / denominator)
+                NearPoissonAdd(secondSum, secondCorrection, k * (2.0 + value) / (denominator * denominator))
+            Next
+            Dim x As Double = alpha * mu, remainderRatio As Double = 0.5, power As Double = 1.0, correction As Double = 0.0
+            ' F(x)=(x-log1p(x))/x^2 = sum (-x)^j/(j+2).
+            ' x<=1/8, so the 24-term truncation remainder is below 1e-24.
+            For j As Integer = 1 To 24
+                power *= -x : NearPoissonAdd(remainderRatio, correction, power / (j + 2.0))
+            Next
+            Dim denominatorMean As Double = 1.0 + x
+            scaledScore = mu * mu * remainderRatio - firstSum - mu * (mu - y) / denominatorMean
+            scaledInformation = (2.0 * y * mu - mu * mu + alpha * y * mu * mu) / (denominatorMean * denominatorMean) - secondSum
+            Return Not Double.IsNaN(scaledScore) AndAlso Not Double.IsInfinity(scaledScore) AndAlso
+                   Not Double.IsNaN(scaledInformation) AndAlso Not Double.IsInfinity(scaledInformation)
+        End Function
+
         ''' <summary>
         ''' Variance function <c>V(μ) = μ + α μ²</c>.
         ''' </summary>
@@ -698,6 +801,8 @@ Namespace regression
         ''' GEE quasi‑likelihood for Negative Binomial responses.
         ''' </summary>
         Public Overrides Function geeQuasiLike(y As Double, mu As Double) As Double
+            Dim stableDensity As Double = 0.0, unusedDeviance As Double = 0.0
+            If TryNearPoissonIntegerLikelihood(y, mu, Me.pdAlpha, stableDensity, unusedDeviance) Then Return stableDensity + If(y <= 1.0, 0.0, Global.BESHStatNG.StatFunc.LogGamma(y + 1.0))
             Dim tmpqq As Double
             tmpqq = Global.BESHStatNG.StatFunc.LogGamma(y + 1.0 / Me.pdAlpha)
             tmpqq -= Global.BESHStatNG.StatFunc.LogGamma(1.0 / Me.pdAlpha)
@@ -737,6 +842,8 @@ Namespace regression
             ' If mu=0 and y>0 then log(alpha*mu)=log(0) => -Inf (valid limiting behavior)
             If mu = 0.0 AndAlso y > 0.0 Then Return Double.NegativeInfinity
 
+            Dim stableDensity As Double = 0.0, unusedDeviance As Double = 0.0
+            If TryNearPoissonIntegerLikelihood(y, mu, alpha, stableDensity, unusedDeviance) Then Return stableDensity / scaleCoef
             Dim ll_obs As Double = 0.0
 
             ' First term: y * log(alpha*mu). For y=0, this term is exactly 0 by limit.
@@ -785,6 +892,8 @@ Namespace regression
             Dim numer As Double = 1.0 + Me.pdAlpha * Math.Max(y, 0.0)
             If numer <= 0.0 OrElse Double.IsNaN(numer) Then Return Double.PositiveInfinity
 
+            Dim unusedDensity As Double = 0.0, stableDeviance As Double = 0.0
+            If TryNearPoissonIntegerLikelihood(y, mu, Me.pdAlpha, unusedDensity, stableDeviance) Then Return stableDeviance
             dev2 = (Math.Max(y, 0.0) + 1.0 / Me.pdAlpha) * Math.Log(numer / denom)
             Return 2.0 * (dev1 - dev2)
         End Function

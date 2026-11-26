@@ -184,7 +184,76 @@ Namespace distributions
         ''' </code>
         ''' </example>
         ''' </remarks>
+        ' NONSHIPPING C9 request-owned immutable coefficient storage.
+        ' Arrays are private, never returned or mutated; no shared cache/state.
+        Friend NotInheritable Class ErrorFunctionCoefficientWorkspaceC9
+            Private ReadOnly T() As Double = {
+        9.6049737398705162,
+        90.026019720384269,
+        2232.0053459468431,
+        7003.3251411280507,
+        55592.301301039493
+    }
+            Private ReadOnly U() As Double = {
+        33.561714164750313,
+        521.35794978015269,
+        4594.3238297098014,
+        22629.000061389095,
+        49267.394260863592
+    }
+            Private ReadOnly Pcoef() As Double = {
+        0.00000000024619698147353052,
+        0.56418956483106886,
+        7.4632105644226989,
+        48.637197098568137,
+        196.5208329560771,
+        526.44519499547732,
+        934.52852717195765,
+        1027.5518868951572,
+        557.53533536939938}
+            Private ReadOnly Qcoef() As Double = {
+        13.228195115474499,
+        86.707214088598974,
+        354.93777888781989,
+        975.70850174320549,
+        1823.9091668790973,
+        2246.3376081871097,
+        1656.6630919416134,
+        557.53534081772773}
+            Private ReadOnly Rcoef() As Double = {
+        0.56418958354775506,
+        1.275366707599781,
+        5.0190504225118051,
+        6.160210979930536,
+        7.4097426995044895,
+        2.9788666537210022}
+            Private ReadOnly Scoef() As Double = {
+        2.2605286322011726,
+        9.3960352493800148,
+        12.048953980809666,
+        17.081445074756591,
+        9.6089680906328585,
+        3.3690764510008151}
+            Friend Function ErfNumerator(z As Double) As Double
+                Return Polevl(z, T, 4)
+            End Function
+            Friend Function ErfDenominator(z As Double) As Double
+                Return P1evl(z, U, 5)
+            End Function
+            Friend Function ErfcNumerator(x As Double) As Double
+                If x < 8.0 Then Return Polevl(x, Pcoef, 8)
+                Return Polevl(x, Rcoef, 5)
+            End Function
+            Friend Function ErfcDenominator(x As Double) As Double
+                If x < 8.0 Then Return P1evl(x, Qcoef, 8)
+                Return P1evl(x, Scoef, 6)
+            End Function
+        End Class
+
         Private Function Erf(x As Double) As Double
+            Return ErfCoreC9(x, Nothing)
+        End Function
+        Private Function ErfCoreC9(x As Double, coefficients As ErrorFunctionCoefficientWorkspaceC9) As Double
             ' Cephes erf from ndtr.c
             If Double.IsNaN(x) Then Return Double.NaN
             If x = 0.0 Then Return 0.0
@@ -192,8 +261,12 @@ Namespace distributions
             If Double.IsNegativeInfinity(x) Then Return -1.0
 
             Dim ax As Double = Math.Abs(x)
-            If ax > 1.0 Then Return 1.0 - Erfc(x)
+            If ax > 1.0 Then Return 1.0 - ErfcCoreC9(x, coefficients)
 
+            If coefficients IsNot Nothing Then
+                Dim zWorkspace As Double = x * x
+                Return x * coefficients.ErfNumerator(zWorkspace) / coefficients.ErfDenominator(zWorkspace)
+            End If
             Dim T() As Double = {
         9.6049737398705162,
         90.026019720384269,
@@ -247,7 +320,14 @@ Namespace distributions
         ''' </code>
         ''' </example>
         ''' </remarks>
-        Private Function Erfc(a As Double) As Double
+        Friend Function Erfc(a As Double) As Double
+            Return ErfcCoreC9(a, Nothing)
+        End Function
+        Friend Function ErfcWithCoefficientWorkspaceC9(a As Double, coefficients As ErrorFunctionCoefficientWorkspaceC9) As Double
+            If coefficients Is Nothing Then Throw New ArgumentNullException(NameOf(coefficients))
+            Return ErfcCoreC9(a, coefficients)
+        End Function
+        Private Function ErfcCoreC9(a As Double, coefficients As ErrorFunctionCoefficientWorkspaceC9) As Double
             ' Cephes erfc
             If Double.IsNaN(a) Then Return Double.NaN
             If a = 0.0 Then Return 1.0
@@ -256,11 +336,19 @@ Namespace distributions
 
             Dim x As Double = Math.Abs(a)
 
-            If x < 1.0 Then Return 1.0 - Erf(a)
+            If x < 1.0 Then Return 1.0 - ErfCoreC9(a, coefficients)
 
             ' exp(-a*a) underflows for large |a|
             If x * x > 745.0 Then Return If(a < 0.0, 2.0, 0.0)
 
+            If coefficients IsNot Nothing Then
+                Dim zWorkspace As Double = Math.Exp(-a * a)
+                Dim numWorkspace As Double = coefficients.ErfcNumerator(x)
+                Dim denWorkspace As Double = coefficients.ErfcDenominator(x)
+                Dim yWorkspace As Double = (zWorkspace * numWorkspace) / denWorkspace
+                If a < 0.0 Then yWorkspace = 2.0 - yWorkspace
+                Return yWorkspace
+            End If
             Dim Pcoef() As Double = {
         0.00000000024619698147353052,
         0.56418956483106886,
@@ -534,6 +622,7 @@ Namespace distributions
 
         Public Function ChiSquarePDF(x As Double, df As Double) As Double
             If x < 0.0 OrElse df <= 0.0 Then Return Double.NaN
+            If Double.IsPositiveInfinity(x) AndAlso Not Double.IsNaN(df) AndAlso Not Double.IsInfinity(df) Then Return 0.0
             If x = 0.0 AndAlso df = 2.0 Then Return 0.5
 
             ' PDF = 1/(2^(k/2) Γ(k/2)) * x^(k/2 - 1) * exp(-x/2)
@@ -595,10 +684,6 @@ Namespace distributions
             If x < 0.0 OrElse df <= 0.0 Then Return Double.NaN
             If x = 0.0 Then Return 0.0
             If Double.IsInfinity(x) Then Return 1.0
-
-            ' For extremely large x, CDF is effectively 1 (prevents numerical issues).
-            If x > 1000000000000.0 Then Return 1.0
-
             Return Global.BESHStatNG.StatisticalSpecialFunctions.LowerIncompleteGamma(df / 2.0, x / 2.0)
         End Function
 
@@ -619,9 +704,9 @@ Namespace distributions
         ''' </returns>
         ''' <remarks>
         ''' <para>
-        ''' This function uses the Wilson–Hilferty transformation for an initial approximation,
-        ''' followed by several Newton–Raphson refinement steps. It matches R's <c>qchisq</c>
-        ''' to approximately 1e-12 across the full probability range.
+        ''' This function uses a positive bracket with safeguarded Newton and bisection.
+        ''' Direct lower or upper gamma probabilities supply the appropriate tail.
+        ''' Finite iterations return NaN on nonconvergence; representable tails are retained.
         ''' </para>
         ''' <para>
         ''' Relation to Excel:
@@ -654,21 +739,55 @@ Namespace distributions
             If p < 0.0 OrElse p > 1.0 OrElse df <= 0.0 Then Return Double.NaN
             If p = 0.0 Then Return 0.0
             If p = 1.0 Then Return Double.PositiveInfinity
+            If Double.IsNaN(p) OrElse Double.IsNaN(df) OrElse Double.IsInfinity(df) Then Return Double.NaN
 
-            ' Wilson–Hilferty approximation
-            Dim k As Double = df
-            Dim z As Double = NormSInv(p)
-            Dim x As Double = k * Math.Pow(1.0 - 2.0 / (9 * k) + z * Math.Sqrt(2.0 / (9.0 * k)), 3.0)
-
-            ' Newton refinement
-            For i As Integer = 1 To 5
-                Dim f As Double = ChiSquareCDF(x, df) - p
-                Dim fp As Double = ChiSquarePDF(x, df)
-                x -= f / fp
-                If x <= 0.0 Then x = 0.5 * x
+            Dim upperTail As Boolean = p > 0.5
+            Dim target As Double = If(upperTail, 1.0 - p, p)
+            Dim low As Double = 0.0
+            Dim high As Double = Math.Max(1.0, df)
+            Dim bracketed As Boolean = False
+            For iteration As Integer = 0 To 1023
+                Dim probability As Double = GammaQuantileProbability(high, df, upperTail)
+                If Double.IsNaN(probability) Then Return Double.NaN
+                If If(upperTail, probability <= target, probability >= target) Then
+                    bracketed = True
+                    Exit For
+                End If
+                low = high
+                If high >= Double.MaxValue / 2.0 Then Return Double.NaN
+                high *= 2.0
             Next
+            If Not bracketed Then Return Double.NaN
 
-            Return x
+            Dim z As Double = NormSInv(p)
+            Dim seed As Double = df * Math.Pow(1.0 - 2.0 / (9.0 * df) + z * Math.Sqrt(2.0 / (9.0 * df)), 3.0)
+            If Not upperTail AndAlso (seed <= 0.0 OrElse Double.IsNaN(seed)) Then
+                Dim shape As Double = df / 2.0
+                Dim logSeed As Double = Math.Log(2.0) + (Math.Log(p) + Global.BESHStatNG.StatisticalSpecialFunctions.LogGamma(shape + 1.0)) / shape
+                seed = Math.Exp(logSeed)
+                If seed = 0.0 Then Return 0.0
+            End If
+            Dim x As Double = If(seed > low AndAlso seed < high, seed, low + (high - low) / 2.0)
+            For iteration As Integer = 0 To 2047
+                Dim probability As Double = GammaQuantileProbability(x, df, upperTail)
+                If Double.IsNaN(probability) Then Return Double.NaN
+                Dim errorValue As Double = probability - target
+                If Math.Abs(errorValue) <= 0.000000000000008 * target Then Return x
+                If If(upperTail, probability > target, probability < target) Then
+                    low = x
+                Else
+                    high = x
+                End If
+                If high - low <= 0.000000000000002 * Math.Max(x, Double.Epsilon) Then Return low + (high - low) / 2.0
+                Dim density As Double = ChiSquarePDF(x, df)
+                Dim candidate As Double = If(upperTail, x + errorValue / density, x - errorValue / density)
+                If Double.IsNaN(candidate) OrElse Double.IsInfinity(candidate) OrElse candidate <= low OrElse candidate >= high Then
+                    candidate = low + (high - low) / 2.0
+                End If
+                If candidate = x Then Return x
+                x = candidate
+            Next
+            Return Double.NaN
         End Function
 
         ''' <summary>
@@ -686,9 +805,9 @@ Namespace distributions
         ''' </returns>
         ''' <remarks>
         ''' <para>
-        ''' This function computes the inverse CDF (quantile) of the Student-t distribution.
-        ''' It uses a normal approximation for the initial estimate followed by several
-        ''' Newton–Raphson refinement steps using the PDF and CDF for convergence.
+        ''' This function computes the Student-t quantile through the incomplete-beta identity.
+        ''' Both beta-coordinate logarithms are retained through safeguarded inversion;
+        ''' near-centre and extreme-tail transforms retain both beta-coordinate logarithms.
         ''' </para>
         ''' 
         ''' <para>
@@ -725,46 +844,13 @@ Namespace distributions
             If p <= 0.0 Then Return Double.NegativeInfinity
             If p >= 1.0 Then Return Double.PositiveInfinity
             If df <= 0.0 Then Return Double.NaN
-
-            ' Symmetry: use central region for accuracy
-            Dim neg As Boolean = False
-            Dim pp As Double = p
-            If p < 0.5 Then
-                pp = 1.0 - p
-                neg = True
-            End If
-
-            ' --------------------------------------------------------------------
-            ' 1. High-precision initial approximation (Hill + 5 correction terms)
-            ' --------------------------------------------------------------------
-            Dim z As Double = NormSInv(pp)  ' your high-precision normal inverse
-            Dim z2 As Double = z * z
-
-            ' Hill approximation with corrections
-            Dim a As Double = (z2 + 1.0) / (4 * df)
-            Dim b As Double = ((5.0 * z2 + 16.0) * z2 + 3.0) / (96.0 * df * df)
-            Dim c As Double = (((3.0 * z2 + 19.0) * z2 + 17.0) * z2 - 15.0) / (384.0 * df * df * df)
-            Dim d As Double = ((((79.0 * z2 + 776.0) * z2 + 1482.0) * z2 - 1920.0) * z2 - 945.0) / (92160.0 * df * df * df * df)
-
-            Dim t As Double = z + z * a + z * b + z * c + z * d
-
-            ' --------------------------------------------------------------------
-            ' 2. Newton refinement using exact t-CDF and t-PDF
-            ' --------------------------------------------------------------------
-            For i As Integer = 1 To 10
-                Dim f As Double = T_CDF(t, df) - pp
-                Dim fp As Double = T_PDF(t, df)
-
-                Dim stepSize As Double = f / fp
-                t -= stepSize
-
-                ' Safeguard: if Newton step is too large, dampen it
-                If Math.Abs(stepSize) > 1 Then t += stepSize * 0.5
-                If Math.Abs(stepSize) < 0.00000000000001 Then Exit For
-            Next
-
-            If neg Then t = -t
-            Return t
+            If Double.IsNaN(p) OrElse Double.IsNaN(df) OrElse Double.IsInfinity(df) Then Return Double.NaN
+            If p = 0.5 Then Return 0.0
+            Dim tail As Double = If(p < 0.5, p, 1.0 - p)
+            Dim logBeta As Double, logComplement As Double
+            InverseBetaWithLogs(2.0 * tail, df / 2.0, 0.5, logBeta, logComplement)
+            Dim result As Double = Math.Exp(0.5 * (Math.Log(df) + logComplement - logBeta))
+            Return If(p < 0.5, -result, result)
         End Function
 
 
@@ -801,7 +887,9 @@ Namespace distributions
         ''' </remarks>
         Public Function T_Inv_2T(p As Double, df As Double) As Double
             If p <= 0.0 OrElse p >= 1.0 Then Return Double.NaN
-            Return Math.Abs(T_Inv(1.0 - p / 2.0, df))
+            Dim logValue As Double, logComplement As Double
+            InverseBetaWithLogs(p, df / 2.0, 0.5, logValue, logComplement)
+            Return Math.Exp(0.5 * (Math.Log(df) + logComplement - logValue))
         End Function
 
         ''' <summary>
@@ -810,10 +898,10 @@ Namespace distributions
         ''' </summary>
         Public Function T_PDF(x As Double, df As Double) As Double
             If df <= 0.0 Then Return Double.NaN
-
-            Dim lg As Double = Global.BESHStatNG.StatisticalSpecialFunctions.LogGamma((df + 1.0) / 2.0) - Global.BESHStatNG.StatisticalSpecialFunctions.LogGamma(df / 2.0)
-            Dim c As Double = Math.Exp(lg) / (Math.Sqrt(df * Math.PI))
-            Return c * Math.Pow(1.0 + (x * x) / df, -(df + 1.0) / 2.0)
+            Dim logScale As Double = Math.Log(df)
+            Dim logPower As Double = LogSumExp(0.0, 2.0 * Math.Log(Math.Abs(x)) - logScale)
+            Dim logDensity As Double = Global.BESHStatNG.StatisticalSpecialFunctions.LogGamma((df + 1.0) / 2.0) - Global.BESHStatNG.StatisticalSpecialFunctions.LogGamma(df / 2.0) - 0.5 * (logScale + Math.Log(Math.PI)) - ((df + 1.0) / 2.0) * logPower
+            Return Math.Exp(logDensity)
         End Function
 
         ''' <summary>
@@ -821,16 +909,9 @@ Namespace distributions
         ''' and R pt(x, df). Supports non-integer df.
         ''' </summary>
         Public Function T_CDF(x As Double, df As Double) As Double
-            If df <= 0 Then Return Double.NaN
-
-            Dim t As Double = df / (df + x * x)
-            Dim ib As Double = RegularizedIncompleteBeta(t, df / 2.0, 0.5)
-
-            If x >= 0 Then
-                Return 1.0 - 0.5 * ib
-            Else
-                Return 0.5 * ib
-            End If
+            If df <= 0.0 Then Return Double.NaN
+            Dim tail As Double = TPositiveTail(Math.Abs(x), df)
+            Return If(x >= 0.0, 1.0 - tail, tail)
         End Function
 
         ''' <summary>
@@ -838,7 +919,9 @@ Namespace distributions
         ''' and R pt(x,df,lower.tail=FALSE).
         ''' </summary>
         Public Function T_RT(x As Double, df As Double) As Double
-            Return 1.0 - T_CDF(x, df)
+            If df <= 0.0 Then Return Double.NaN
+            Dim tail As Double = TPositiveTail(Math.Abs(x), df)
+            Return If(x >= 0.0, tail, 1.0 - tail)
         End Function
 
         ''' <summary>
@@ -907,8 +990,8 @@ Namespace distributions
         ''' <remarks>
         ''' <para>
         ''' This implementation uses:
-        ''' - An AS109-style initial approximation based on the normal quantile
-        ''' - Newton-Raphson refinement using the beta PDF and CDF
+        ''' - Monotone endpoint log-coordinate brackets with safeguarded Newton steps
+        ''' - Direct small-tail log probabilities and positive analytic derivatives
         ''' - Stable handling of extreme p values
         ''' </para>
         ''' <para>
@@ -922,48 +1005,8 @@ Namespace distributions
         ''' </para>
         ''' </remarks>
         Public Function InverseRegularizedIncompleteBeta(p As Double, a As Double, b As Double) As Double
-            If p <= 0 Then Return 0.0
-            If p >= 1 Then Return 1.0
-            If a <= 0 OrElse b <= 0 Then Return Double.NaN
-
-            ' Symmetry transform for better convergence:
-            ' I_x(a,b) = 1 - I_(1-x)(b,a)
-            Dim flip As Boolean = False
-            Dim pp As Double = p
-            Dim aa As Double = a
-            Dim bb As Double = b
-
-            If p > 0.5 Then
-                pp = 1.0 - p
-                aa = b
-                bb = a
-                flip = True
-            End If
-
-            ' Initial approximation using normal quantile
-            Dim t As Double = Math.Sqrt(-2.0 * Math.Log(pp))
-            Dim x As Double = (2.30753 + t * 0.27061) / (1.0 + t * (0.99229 + t * 0.04481)) - t
-            If pp < 0.5 Then x = -x   ' IMPORTANT: use pp, not p
-
-            Dim al As Double = (x * x - 3) / 6
-            Dim h As Double = 2 / (1 / (2 * aa - 1) + 1 / (2 * bb - 1))
-            Dim w As Double = x * Math.Sqrt(h + al) / h - (1 / (2 * bb - 1) - 1 / (2 * aa - 1)) * (al + 5 / 6 - 2 / (3 * h))
-            Dim x0 As Double = aa / (aa + bb * Math.Exp(2.0 * w))
-
-            ' Newton refinement
-            Dim x1 As Double = x0
-            For i As Integer = 1 To 12
-                Dim f As Double = RegularizedIncompleteBeta(x1, aa, bb) - pp
-                Dim pdf As Double = Math.Exp((aa - 1) * Math.Log(x1) + (bb - 1) * Math.Log(1 - x1) - LogBeta(aa, bb))
-                Dim dx As Double = f / pdf
-                x1 -= dx
-
-                If x1 <= 0 Then x1 = x1 / 2.0
-                If x1 >= 1 Then x1 = (x1 + 1) / 2.0
-                If Math.Abs(dx) < 0.00000000000001 * x1 Then Exit For
-            Next
-
-            Return If(flip, 1.0 - x1, x1)
+            Dim logValue As Double, logComplement As Double
+            Return InverseBetaWithLogs(p, a, b, logValue, logComplement)
         End Function
 
 
@@ -1017,46 +1060,37 @@ Namespace distributions
         ''' </para>
         ''' </remarks>
         Private Function BetaContinuedFraction(x As Double, a As Double, b As Double) As Double
-            Const eps As Double = 0.00000000000001
-            Const maxIter As Integer = 200
-            Const FPMIN As Double = 1.0E-300
-
+            Const maxIterations As Integer = 10000
+            Const minimum As Double = 1.0E-300
             Dim qab As Double = a + b
             Dim qap As Double = a + 1.0
             Dim qam As Double = a - 1.0
-
             Dim c As Double = 1.0
             Dim d As Double = 1.0 - qab * x / qap
-            If Math.Abs(d) < FPMIN Then d = FPMIN
+            If Math.Abs(d) < minimum Then d = If(d < 0.0, -minimum, minimum)
             d = 1.0 / d
             Dim h As Double = d
-
-            For m As Integer = 1 To maxIter
-                Dim m2 As Integer = 2 * m
-
-                ' First step
-                Dim aa As Double = m * (b - m) * x / ((qam + m2) * (a + m2))
-                d = 1.0 + aa * d
-                If Math.Abs(d) < FPMIN Then d = FPMIN
-                c = 1.0 + aa / c
-                If Math.Abs(c) < FPMIN Then c = FPMIN
+            For index As Integer = 1 To maxIterations
+                Dim twice As Double = 2.0 * index
+                Dim coefficient As Double = index * (b - index) * x / ((qam + twice) * (a + twice))
+                d = 1.0 + coefficient * d
+                If Math.Abs(d) < minimum Then d = If(d < 0.0, -minimum, minimum)
+                c = 1.0 + coefficient / c
+                If Math.Abs(c) < minimum Then c = If(c < 0.0, -minimum, minimum)
                 d = 1.0 / d
                 h *= d * c
-
-                ' Second step
-                aa = -(a + m) * (qab + m) * x / ((a + m2) * (qap + m2))
-                d = 1.0 + aa * d
-                If Math.Abs(d) < FPMIN Then d = FPMIN
-                c = 1.0 + aa / c
-                If Math.Abs(c) < FPMIN Then c = FPMIN
+                coefficient = -(a + index) * (qab + index) * x / ((a + twice) * (qap + twice))
+                d = 1.0 + coefficient * d
+                If Math.Abs(d) < minimum Then d = If(d < 0.0, -minimum, minimum)
+                c = 1.0 + coefficient / c
+                If Math.Abs(c) < minimum Then c = If(c < 0.0, -minimum, minimum)
                 d = 1.0 / d
                 Dim delta As Double = d * c
                 h *= delta
-
-                If Math.Abs(delta - 1.0) < eps Then Exit For
+                If Double.IsNaN(h) OrElse Double.IsInfinity(h) Then Return Double.NaN
+                If Math.Abs(delta - 1.0) <= 0.000000000000002 Then Return h
             Next
-
-            Return h
+            Return Double.NaN
         End Function
 
 
@@ -1084,14 +1118,18 @@ Namespace distributions
         ''' </para>
         ''' </remarks>
         Public Function F_PDF(x As Double, df1 As Double, df2 As Double) As Double
-            If x < 0 OrElse df1 <= 0 OrElse df2 <= 0 Then Return Double.NaN
-
+            If x < 0.0 OrElse df1 <= 0.0 OrElse df2 <= 0.0 Then Return Double.NaN
+            If Double.IsNaN(df1) OrElse Double.IsNaN(df2) OrElse Double.IsInfinity(df1) OrElse Double.IsInfinity(df2) Then Return Double.NaN
+            If x = 0.0 Then
+                If df1 < 2.0 Then Return Double.PositiveInfinity
+                Return If(df1 = 2.0, 1.0, 0.0)
+            End If
+            If Double.IsPositiveInfinity(x) Then Return 0.0
             Dim a As Double = df1 / 2.0
             Dim b As Double = df2 / 2.0
-            Dim num As Double = Math.Sqrt(Math.Pow(df1 * x, df1) * Math.Pow(df2, df2))
-            Dim den As Double = Math.Sqrt(Math.Pow(df1 * x + df2, df1 + df2)) * x * Math.Exp(LogBeta(a, b))
-
-            Return num / den
+            Dim logRatio As Double = Math.Log(df1) + Math.Log(x) - Math.Log(df2)
+            Dim logDenominator As Double = LogSumExp(0.0, logRatio)
+            Return Math.Exp(a * (Math.Log(df1) - Math.Log(df2)) + (a - 1.0) * Math.Log(x) - (a + b) * logDenominator - LogBeta(a, b))
         End Function
 
         ''' <summary>
@@ -1100,12 +1138,12 @@ Namespace distributions
         ''' </summary>
         Public Function F_CDF(x As Double, df1 As Double, df2 As Double) As Double
             If x < 0.0 OrElse df1 <= 0.0 OrElse df2 <= 0.0 Then Return Double.NaN
-
-            Dim a As Double = df1 / 2.0
-            Dim b As Double = df2 / 2.0
-            Dim t As Double = (df1 * x) / (df1 * x + df2)
-
-            Return RegularizedIncompleteBeta(t, a, b)
+            If Double.IsNaN(df1) OrElse Double.IsNaN(df2) OrElse Double.IsInfinity(df1) OrElse Double.IsInfinity(df2) Then Return Double.NaN
+            If x = 0.0 Then Return 0.0
+            If Double.IsPositiveInfinity(x) Then Return 1.0
+            Dim logRatio As Double = Math.Log(df1) + Math.Log(x) - Math.Log(df2)
+            Dim denominator As Double = LogSumExp(0.0, logRatio)
+            Return Math.Exp(LogBetaProbability(logRatio - denominator, -denominator, df1 / 2.0, df2 / 2.0))
         End Function
 
         ''' <summary>
@@ -1113,7 +1151,13 @@ Namespace distributions
         ''' equivalent to Excel F.DIST.RT(x, df1, df2) and R pf(x, df1, df2, lower.tail=FALSE).
         ''' </summary>
         Public Function F_RT(x As Double, df1 As Double, df2 As Double) As Double
-            Return 1.0 - F_CDF(x, df1, df2)
+            If x < 0.0 OrElse df1 <= 0.0 OrElse df2 <= 0.0 Then Return Double.NaN
+            If Double.IsNaN(df1) OrElse Double.IsNaN(df2) OrElse Double.IsInfinity(df1) OrElse Double.IsInfinity(df2) Then Return Double.NaN
+            If x = 0.0 Then Return 1.0
+            If Double.IsPositiveInfinity(x) Then Return 0.0
+            Dim logRatio As Double = Math.Log(df1) + Math.Log(x) - Math.Log(df2)
+            Dim denominator As Double = LogSumExp(0.0, logRatio)
+            Return Math.Exp(LogBetaProbability(-denominator, logRatio - denominator, df2 / 2.0, df1 / 2.0))
         End Function
 
         ''' <summary>
@@ -1132,12 +1176,9 @@ Namespace distributions
             If p <= 0.0 Then Return 0.0
             If p >= 1.0 Then Return Double.PositiveInfinity
             If df1 <= 0.0 OrElse df2 <= 0.0 Then Return Double.NaN
-
-            Dim a As Double = df1 / 2.0
-            Dim b As Double = df2 / 2.0
-
-            Dim t As Double = InverseRegularizedIncompleteBeta(p, a, b)
-            Return df2 * t / (df1 * (1.0 - t))
+            Dim logValue As Double, logComplement As Double
+            InverseBetaWithLogs(p, df1 / 2.0, df2 / 2.0, logValue, logComplement)
+            Return Math.Exp(Math.Log(df2) - Math.Log(df1) + logValue - logComplement)
         End Function
 
         ''' <summary>
@@ -1145,7 +1186,12 @@ Namespace distributions
         ''' equivalent to Excel F.INV.RT(p, df1, df2) and R qf(p, df1, df2, lower.tail=FALSE).
         ''' </summary>
         Public Function F_Inv_RT(p As Double, df1 As Double, df2 As Double) As Double
-            Return F_Inv(1.0 - p, df1, df2)
+            If p <= 0.0 Then Return Double.PositiveInfinity
+            If p >= 1.0 Then Return 0.0
+            If df1 <= 0.0 OrElse df2 <= 0.0 Then Return Double.NaN
+            Dim logValue As Double, logComplement As Double
+            InverseBetaWithLogs(p, df2 / 2.0, df1 / 2.0, logValue, logComplement)
+            Return Math.Exp(Math.Log(df2) - Math.Log(df1) + logComplement - logValue)
         End Function
 
         ''' <summary>
@@ -1226,24 +1272,18 @@ Namespace distributions
         ''' <remarks>
         ''' <para>
         ''' Hybrid strategy:
-        ''' - Direct summation for λ ≤ 20
-        ''' - Recursive PMF walk for 20 .lt. λ ≤ 200
-        ''' - Gamma CDF identity for λ > 200
+        ''' - Regularized upper-gamma identity for every finite nonnegative rate
+        ''' - Direct lower gamma supplies small complementary probabilities
+        ''' - One implementation across the former rate20 and200 branch seams
         ''' </para>
         ''' </remarks>
         Public Function PoissonCDF(x As Double, lambda As Double) As Double
             If lambda < 0.0 Then Return Double.NaN
-
             Dim k As Integer = Convert.ToInt32(Math.Floor(x))
             If k < 0 Then Return 0.0
-
-            If lambda <= 20.0 Then
-                Return PoissonCDF_Direct(k, lambda)
-            ElseIf lambda <= 200.0 Then
-                Return PoissonCDF_Recursive(k, lambda)
-            Else
-                Return PoissonCDF_Gamma(k, lambda)
-            End If
+            ' Preserve the existing out-of-domain infinite-rate policy; no new policy is selected here.
+            If Double.IsPositiveInfinity(lambda) Then Return 1.0
+            Return Global.BESHStatNG.StatisticalSpecialFunctions.UpperIncompleteGamma(k + 1.0, lambda)
         End Function
 
         ''' <summary>
@@ -1272,9 +1312,11 @@ Namespace distributions
         ''' </para>
         ''' </remarks>
         Public Function PoissonUpperTail(x As Double, lambda As Double) As Double
-            Dim lower As Double = PoissonCDF(x, lambda)
-            If Double.IsNaN(lower) Then Return Double.NaN
-            Return 1.0 - lower
+            If lambda < 0.0 Then Return Double.NaN
+            Dim k As Integer = Convert.ToInt32(Math.Floor(x))
+            If k < 0 Then Return 1.0
+            If Double.IsPositiveInfinity(lambda) Then Return 0.0
+            Return Global.BESHStatNG.StatisticalSpecialFunctions.LowerIncompleteGamma(k + 1.0, lambda)
         End Function
 
         ''' <summary>
@@ -1289,10 +1331,10 @@ Namespace distributions
         ''' <remarks>
         ''' <para>
         ''' Hybrid strategy:
-        ''' - Normal approximation seed
-        ''' - Local monotone search
-        ''' - Newton refinement
-        ''' - Uses PoissonCDF (which itself is hybrid)
+        ''' - Normal seed only initializes a finite integer bracket
+        ''' - Bounded expansion then binary search over the Int32 result domain
+        ''' - Direct small-tail comparisons preserve extreme upper probabilities
+        ''' - At most 32 bracket and 32 binary-search iterations; no unbounded walk
         ''' </para>
         ''' </remarks>
         Public Function PoissonInv(p As Double, lambda As Double) As Integer
@@ -1309,43 +1351,10 @@ Namespace distributions
         '   INTERNAL: HYBRID CDF IMPLEMENTATION
         ' ====================================================================
 
-        Private Function PoissonCDF_Direct(k As Integer, lambda As Double) As Double
-            Dim sum As Double = 0.0
-            For i As Integer = 0 To k
-                sum += PoissonPMF(i, lambda)
-            Next
-            Return sum
-        End Function
 
 
-        Private Function PoissonCDF_Recursive(k As Integer, lambda As Double) As Double
-            Dim mode As Integer = Convert.ToInt32(Math.Floor(lambda))
-            Dim pm As Double = PoissonPMF(mode, lambda)
-            Dim sum As Double = pm
-            Dim p As Double = pm
-
-            Dim i As Integer = mode - 1
-            While i >= 0
-                p *= (i + 1) / lambda
-                sum += p
-                i -= 1
-            End While
-
-            p = pm
-            i = mode + 1
-            While i <= k
-                p *= lambda / i
-                sum += p
-                i += 1
-            End While
-
-            Return sum
-        End Function
 
 
-        Private Function PoissonCDF_Gamma(k As Integer, lambda As Double) As Double
-            Return Global.BESHStatNG.StatisticalSpecialFunctions.LowerIncompleteGamma(k + 1, lambda)
-        End Function
 
 
 
@@ -1354,20 +1363,33 @@ Namespace distributions
         ' ====================================================================
 
         Private Function PoissonInv_Hybrid(p As Double, lambda As Double) As Integer
-            Dim z As Double = NormSInv(p)
-            Dim guess As Double = lambda + z * Math.Sqrt(lambda)
-
-            Dim k As Integer = Math.Max(0, Convert.ToInt32(Math.Floor(guess)))
-
-            While PoissonCDF(k, lambda) >= p AndAlso k > 0
-                k -= 1
-            End While
-
-            While PoissonCDF(k, lambda) < p
-                k += 1
-            End While
-
-            Return k
+            Dim guess As Double = lambda + NormSInv(p) * Math.Sqrt(lambda)
+            ' Retain existing invalid/nonrepresentable normal-seed conversion exceptions.
+            Dim seed As Integer = Math.Max(0, Convert.ToInt32(Math.Floor(guess)))
+            If PoissonQuantileReached(0, p, lambda) Then Return 0
+            Dim low As Integer = 0
+            Dim high As Integer = Math.Max(1, seed)
+            Dim bracketed As Boolean = False
+            For iteration As Integer = 0 To 31
+                If PoissonQuantileReached(high, p, lambda) Then
+                    bracketed = True
+                    Exit For
+                End If
+                low = high
+                If high = Integer.MaxValue Then Throw New OverflowException("The Poisson quantile is outside the Int32 result domain.")
+                high = If(high > (Integer.MaxValue - 1) \ 2, Integer.MaxValue, 2 * high + 1)
+            Next
+            If Not bracketed Then Throw New ArithmeticException("The Poisson quantile could not be bracketed.")
+            For iteration As Integer = 0 To 31
+                If high - low <= 1 Then Return high
+                Dim middle As Integer = low + (high - low) \ 2
+                If PoissonQuantileReached(middle, p, lambda) Then
+                    high = middle
+                Else
+                    low = middle
+                End If
+            Next
+            Throw New ArithmeticException("The Poisson quantile did not converge within the integer bracket.")
         End Function
 
 
@@ -1541,61 +1563,38 @@ Namespace distributions
             Return Math.Exp(logP)
         End Function
 
-        ''' <summary>
-        ''' Computes the cumulative probability from 0 to <paramref name="q"/> for the 
-        ''' Studentized range distribution (the distribution of the maximum minus minimum 
-        ''' among <paramref name="r"/> normally distributed samples), with 
-        ''' <paramref name="V"/> degrees of freedom.
-        ''' </summary>
-        ''' <param name="q">
-        ''' The upper limit of integration for the Studentized range distribution. For q &lt;= 0,
-        ''' the legacy AS 190 behavior is to return 0 without setting a fault code.
-        ''' </param>
-        ''' <param name="V">
-        ''' The degrees of freedom (must be ≥ 1). Values greater than 120 use an asymptotic 
-        ''' approximation.
-        ''' </param>
-        ''' <param name="r">
-        ''' The number of samples (must be ≥ 2).
-        ''' </param>
-        ''' <param name="iFault">
-        ''' Returns 0 on success, including q &lt;= 0.
-        ''' Returns 1 if V &lt; 1 or r &lt; 2.
-        ''' </param>
-        ''' <returns>
-        ''' The probability P(0 ≤ R ≤ q), where R is the Studentized range statistic.
-        ''' Returns 0 for q &lt;= 0 and for invalid V or r.
-        ''' </returns>
-        ''' <remarks>
-        ''' <para>
-        ''' This function implements **Algorithm AS 190** from:
-        ''' </para>
-        ''' <para>
-        ''' R.W. G. Hunt (1983), "Algorithm AS 190: The Distribution of a Studentized Range Statistic,"  
-        ''' <i>Applied Statistics</i>, Vol. 32, No. 2.
-        ''' </para>
-        ''' 
-        ''' <para>
-        ''' The method evaluates the integral using adaptive quadrature on grids determined by 
-        ''' parameters JMIN, JMAX, KMIN, KMAX, and STEP_.  
-        ''' Arrays <c>VW</c> and <c>QW</c> store intermediate values for quadrature evaluation.  
-        ''' </para>
-        ''' 
-        ''' <para>
-        ''' Numerical shortcuts and termination rules are governed by PCUTJ and PCUTK to reduce 
-        ''' computation time when contributions fall below precision thresholds.
-        ''' </para>
-        ''' 
-        ''' <para>
-        ''' For V &gt; 120, an asymptotic approximation is used to reduce computational load.
-        ''' </para>
-        ''' 
-        ''' <para>
-        ''' If <paramref name="iFault"/> is set to 1, the function returns 0 without attempting 
-        ''' the computation.
-        ''' </para>
-        ''' </remarks>
+        ''' <summary>Studentized-range lower CDF using exact finite-degree scale mixing.</summary>
+        ''' <remarks>Uses analytic two-/three-group identities and bounded adaptive quadrature.
+        ''' Positive infinity alone selects the infinite-df limit. Existing invalid-domain
+        ''' sentinels are retained; numerical nonconvergence returns0 with iFault9.</remarks>
         Function PRTRNG(q As Double, V As Double, r As Double, ByRef iFault As Integer) As Double
+            iFault = 0
+            If V < 1.0 OrElse r < 2.0 Then iFault = 1
+            If q <= 0.0 OrElse iFault = 1 Then Return 0.0
+            If Double.IsNaN(q) OrElse Double.IsNaN(V) OrElse Double.IsNaN(r) OrElse Double.IsInfinity(r) Then
+                Return PRTRNGInvalidDomainLegacy(q, V, r, iFault)
+            End If
+            StudentizedRangeIntegration.CheckCancellation()
+            If Double.IsPositiveInfinity(q) Then Return 1.0
+            If r = 2.0 AndAlso V <= 120.0 Then
+                Dim logRatio As Double = 2.0 * Math.Log(q) - Math.Log(2.0 * V)
+                Dim logDenominator As Double = LogSumExp(0.0, logRatio)
+                Dim candidate As Double = Math.Exp(LogBetaProbability(logRatio - logDenominator, -logDenominator, 0.5, V / 2.0))
+                If Double.IsNaN(candidate) OrElse Double.IsInfinity(candidate) Then
+                    iFault = 9
+                    Return 0.0
+                End If
+                Return candidate
+            End If
+            Dim result As StudentizedRangeIntegration.Result = StudentizedRangeIntegration.EvaluateProbability(q, V, r, False)
+            If Not result.Converged Then
+                iFault = 9
+                Return 0.0
+            End If
+            Return result.Value
+        End Function
+
+        Private Function PRTRNGInvalidDomainLegacy(q As Double, V As Double, r As Double, ByRef iFault As Integer) As Double
             'ALGORITHM AS 190 APPL. STATIST. (1983) VOL.32, NO.2
             'EVALUATES THE PROBABILITY FROM 0 TO Q FOR A STUDENTIZED RANGE HAVING V DEGREES OF FREEDOM AND R SAMPLES.
             'ARRAYS VW AND QW STORE TRANSIENT VALUES USED IN THE QUADRATURE SUMMATION.
@@ -1611,13 +1610,25 @@ Namespace distributions
             Const PCUTJ As Double = 0.0000000001, PCUTK As Double = 0.0000000001
             Const STEP_ As Double = 0.125, VMAX As Double = 120.0
             Dim VW(2 * jmax) As Double, QW(2 * jmax) As Double
-            Const CV1 As Double = 0.193064705, CV2 As Double = 0.293525326, CVMAX As Double = 0.39894228
-            Dim CV() As Double = {0, 0.318309886, -0.00268132716, 0.00347222222, 0.0833333333}
+            Const CVMAX As Double = 0.3989422804014327
 
             'CHECK INITIAL VALUES.
-            PRTRNG = 0 : iFault = 0
+            PRTRNGInvalidDomainLegacy = 0 : iFault = 0
             If V < 1 Or r < 2 Then iFault = 1
             If q <= 0 Or iFault = 1 Then Exit Function
+            ' For two groups the range is sqrt(2)*abs(Student-t); evaluate
+            ' its beta CDF directly, avoiding low-df quadrature truncation.
+            If r = 2.0 AndAlso V <= VMAX AndAlso Not Double.IsNaN(q) Then
+                If Double.IsPositiveInfinity(q) Then Return 1.0
+                Dim logRatio As Double = 2.0 * Math.Log(q) - Math.Log(2.0 * V)
+                Dim logDenominator As Double = LogSumExp(0.0, logRatio)
+                Dim candidate As Double = Math.Exp(LogBetaProbability(logRatio - logDenominator, -logDenominator, 0.5, V / 2.0))
+                If Double.IsNaN(candidate) OrElse Double.IsInfinity(candidate) Then
+                    iFault = 9
+                    Return 0.0
+                End If
+                Return candidate
+            End If
 
             'COMPUTING CONSTANTS, LOCATING MIDPOINT, ADJUSTING STEPS.
             Dim G As Double = STEP_ * r ^ (-0.2)
@@ -1628,10 +1639,8 @@ Namespace distributions
             If Not (V > VMAX) Then
                 H = STEP_ * V ^ (-0.5)
                 V2 = V * 0.5
-                If V = 1 Then c = CV1
-                If V = 2 Then c = CV2
-                If Not (V = 1 Or V = 2) Then c = Math.Sqrt(V2) * CV(1) / (1 + ((CV(2) / V2 + CV(3)) / V2 + CV(4)) / V2)
-                c = Math.Log(c * r * G * H)
+                ' Exact density normalization in the existing log-scale quadrature.
+                c = Math.Log(2.0 * r * G * H) - 0.5 * Math.Log(2.0 * Math.PI) + V2 * Math.Log(V2) - V2 - Global.BESHStatNG.StatisticalSpecialFunctions.LogGamma(V2)
             End If
 
             'Computing integral
@@ -1682,7 +1691,7 @@ Namespace distributions
                     End If
                 End If
 
-                PRTRNG += pK
+                PRTRNGInvalidDomainLegacy += pK
                 If k > KMIN And pK <= PCUTK And pk1 <= PCUTK Then Exit Function
                 pk2 = pk1
                 pk1 = pK
@@ -1690,62 +1699,21 @@ Namespace distributions
             Next k
         End Function
 
-        ''' <summary>
-        ''' Computes the quantile (inverse CDF) of the Studentized range distribution for a 
-        ''' given probability <paramref name="p"/>, degrees of freedom <paramref name="V"/>, 
-        ''' and number of samples <paramref name="r"/>.  
-        ''' Implements Algorithm AS 190.1 from *Applied Statistics* (1983).
-        ''' </summary>
-        ''' <param name="p">
-        ''' The cumulative probability, required to satisfy 0.90 ≤ p ≤ 0.99.
-        ''' </param>
-        ''' <param name="V">
-        ''' The degrees of freedom (V ≥ 1).
-        ''' </param>
-        ''' <param name="r">
-        ''' The number of samples (r ≥ 2).
-        ''' </param>
-        ''' <param name="iFault">
-        ''' Returns 0 on success.  
-        ''' Returns:
-        ''' <list type="table">
-        '''   <item><description>1 — Invalid V or r</description></item>
-        '''   <item><description>2 — p is outside the allowed range [0.90, 0.99]</description></item>
-        '''   <item><description>9 — Failure in subsidiary routines (QTRNG0 or PRTRNG)</description></item>
-        ''' </list>
-        ''' </param>
-        ''' <returns>
-        ''' The quantile q such that P(R ≤ q) = p for the Studentized range statistic R.  
-        ''' Returns 0 if the computation fails.
-        ''' </returns>
-        ''' <remarks>
-        ''' <para>
-        ''' This algorithm uses a combination of:
-        ''' </para>
-        ''' <list type="bullet">
-        '''   <item><description><c>QTRNG0</c> — initial quantile approximation (Algorithm AS 190.2)</description></item>
-        '''   <item><description><c>PRTRNG</c> — cumulative probability (Algorithm AS 190)</description></item>
-        ''' </list>
-        ''' 
-        ''' <para>
-        ''' After obtaining an initial approximation, the method iteratively refines the estimate 
-        ''' using a secant-like update step:
-        ''' </para>
-        ''' <code>
-        ''' q ← (e₂·Q₁ − e₁·Q₂) / (e₂ − e₁)
-        ''' </code>
-        ''' 
-        ''' <para>
-        ''' Iteration stops early if |P(q) − p| falls below a tolerance threshold.
-        ''' </para>
-        ''' 
-        ''' <para>
-        ''' See:  
-        ''' "Algorithm AS 190.1: Approximating the Percentage Points of the Studentized Range,"  
-        ''' *Applied Statistics*, 32(2), 1983.
-        ''' </para>
-        ''' </remarks>
+        ''' <summary>Studentized-range quantile preserving the public0.90..0.99 probability domain.</summary>
+        ''' <remarks>Uses a bounded monotone log-tail inversion with posterior uncertainty
+        ''' estimates and strict q-minus/q-plus accuracy checks. Invalid-domain faults1/2
+        ''' and the numerical-failure fault9/zero sentinel are retained.</remarks>
         Function QTRNG(p As Double, V As Double, r As Double, ByRef iFault As Integer) As Double
+            iFault = 0
+            If V < 1.0 OrElse r < 2.0 Then iFault = 1
+            If p < 0.9 OrElse p > 0.99 Then iFault = 2
+            If iFault <> 0 Then Return 0.0
+            If Double.IsNaN(p) OrElse Double.IsNaN(V) OrElse Double.IsNaN(r) OrElse Double.IsInfinity(r) Then
+                Return QTRNGInvalidDomainLegacy(p, V, r, iFault)
+            End If
+            Return StudentizedRangeCriticalValue(1.0 - p, V, r, iFault)
+        End Function
+        Private Function QTRNGInvalidDomainLegacy(p As Double, V As Double, r As Double, ByRef iFault As Integer) As Double
             Dim P2 As Double, e1 As Double, e2 As Double, d As Double, j As Integer, nfault As Integer
 
             Const jmax As Integer = 20
@@ -1765,7 +1733,7 @@ Namespace distributions
                 If nfault <> 0 Then GoTo 99
                 Dim P1 As Double = PRTRNG(Q1, V, r, nfault)
                 If nfault <> 0 Then GoTo 99
-                QTRNG = Q1
+                QTRNGInvalidDomainLegacy = Q1
                 If Math.Abs(P1 - p) < tolP Then GoTo 99
                 If P1 > p Then P1 = 1.75 * p - 0.75 * P1
                 If P1 < p Then P2 = p + (p - P1) * (1.0 - p) / (1.0 - P1) * 0.75
@@ -1782,19 +1750,19 @@ Namespace distributions
                     e2 = P2 - p
 
                     ' Secant (fallback to midpoint if nearly flat)
-                    QTRNG = (Q1 + q2) / 2.0
+                    QTRNGInvalidDomainLegacy = (Q1 + q2) / 2.0
                     d = e2 - e1
-                    If Math.Abs(d) > eps Then QTRNG = (e2 * Q1 - e1 * q2) / d
+                    If Math.Abs(d) > eps Then QTRNGInvalidDomainLegacy = (e2 * Q1 - e1 * q2) / d
 
                     ' Evaluate at new point
-                    Dim Pnew As Double = PRTRNG(QTRNG, V, r, nfault)
+                    Dim Pnew As Double = PRTRNG(QTRNGInvalidDomainLegacy, V, r, nfault)
                     If nfault <> 0 Then GoTo 99
 
                     ' Replace the worse endpoint with the new point
                     If Math.Abs(P1 - p) > Math.Abs(P2 - p) Then
-                        Q1 = QTRNG : P1 = Pnew
+                        Q1 = QTRNGInvalidDomainLegacy : P1 = Pnew
                     Else
-                        q2 = QTRNG : P2 = Pnew
+                        q2 = QTRNGInvalidDomainLegacy : P2 = Pnew
                     End If
 
                     If Math.Abs(P1 - p) < tolP OrElse Math.Abs(P2 - p) < tolP Then Exit For
@@ -1802,11 +1770,11 @@ Namespace distributions
                 Next
 
                 ' Return best of the two
-                QTRNG = If(Math.Abs(P1 - p) <= Math.Abs(P2 - p), Q1, q2)
+                QTRNGInvalidDomainLegacy = If(Math.Abs(P1 - p) <= Math.Abs(P2 - p), Q1, q2)
             End If
 
 99:         If nfault <> 0 Then iFault = 9
-            Return QTRNG
+            Return QTRNGInvalidDomainLegacy
         End Function
 
         ''' <summary>
@@ -1863,6 +1831,197 @@ Namespace distributions
             Dim q As Double = 0.8843 - 0.2368 * t
             If V < VMAX Then q = q - 1.214 / V + 1.208 * t / V
             Return t * (q * Math.Log(r - 1.0) + 1.4142)
+        End Function
+        Private Function GammaQuantileProbability(x As Double, df As Double, upperTail As Boolean) As Double
+            If upperTail Then Return Global.BESHStatNG.StatisticalSpecialFunctions.UpperIncompleteGamma(df / 2.0, x / 2.0)
+            Return ChiSquareCDF(x, df)
+        End Function
+
+        Private Function PoissonQuantileReached(k As Integer, p As Double, lambda As Double) As Boolean
+            Dim probability As Double = If(p > 0.5, PoissonUpperTail(k, lambda), PoissonCDF(k, lambda))
+            If Double.IsNaN(probability) Then Throw New ArithmeticException("The Poisson probability calculation did not converge.")
+            Return If(p > 0.5, probability <= 1.0 - p, probability >= p)
+        End Function
+
+        Private Function TPositiveTail(x As Double, df As Double) As Double
+            If Double.IsNaN(x) OrElse Double.IsNaN(df) OrElse Double.IsInfinity(df) Then Return Double.NaN
+            If x = 0.0 Then Return 0.5
+            If Double.IsPositiveInfinity(x) Then Return 0.0
+            Dim logDf As Double = Math.Log(df)
+            Dim logSquare As Double = 2.0 * Math.Log(x)
+            Dim denominator As Double = LogSumExp(logDf, logSquare)
+            Return Math.Exp(LogBetaProbability(logDf - denominator, logSquare - denominator, df / 2.0, 0.5) - Math.Log(2.0))
+        End Function
+
+        Private Function InverseBetaWithLogs(p As Double, a As Double, b As Double,
+                                             ByRef logValue As Double, ByRef logComplement As Double) As Double
+            logValue = Double.NaN
+            logComplement = Double.NaN
+            If p <= 0.0 Then
+                logValue = Double.NegativeInfinity
+                logComplement = 0.0
+                Return 0.0
+            End If
+            If p >= 1.0 Then
+                logValue = 0.0
+                logComplement = Double.NegativeInfinity
+                Return 1.0
+            End If
+            If a <= 0.0 OrElse b <= 0.0 OrElse Double.IsNaN(p) OrElse Double.IsNaN(a) OrElse Double.IsNaN(b) OrElse Double.IsInfinity(a) OrElse Double.IsInfinity(b) Then Return Double.NaN
+
+            Dim atHalf As Double = RegularizedIncompleteBeta(0.5, a, b)
+            If Double.IsNaN(atHalf) Then Return Double.NaN
+            Dim flip As Boolean = p > atHalf
+            Dim aa As Double = If(flip, b, a)
+            Dim bb As Double = If(flip, a, b)
+            Dim targetLog As Double = If(flip, LogOnePlus(-p), Math.Log(p))
+            Dim logNormalizing As Double = LogBeta(aa, bb)
+            Dim seed As Double = (targetLog + Math.Log(aa) + logNormalizing) / aa
+            Dim high As Double = -Math.Log(2.0)
+            Dim span As Double = 1.0
+            Dim low As Double = high - span
+            Dim bracketed As Boolean = False
+            For iteration As Integer = 0 To 1023
+                Dim lowerLogProbability As Double = LogBetaProbability(low, LogOnePlus(-Math.Exp(low)), aa, bb)
+                If Double.IsNaN(lowerLogProbability) Then Return Double.NaN
+                If lowerLogProbability <= targetLog Then
+                    bracketed = True
+                    Exit For
+                End If
+                span *= 2.0
+                If Double.IsInfinity(span) Then Return Double.NaN
+                low = high - span
+            Next
+            If Not bracketed Then Return Double.NaN
+            Dim coordinate As Double = If(seed > low AndAlso seed < high, seed, low + (high - low) / 2.0)
+            Dim converged As Boolean = False
+            For iteration As Integer = 0 To 2047
+                Dim logOther As Double = LogOnePlus(-Math.Exp(coordinate))
+                Dim logProbability As Double = LogBetaProbability(coordinate, logOther, aa, bb)
+                If Double.IsNaN(logProbability) Then Return Double.NaN
+                Dim difference As Double = logProbability - targetLog
+                If Math.Abs(difference) <= 0.000000000000008 * Math.Min(1.0, Math.Abs(targetLog)) Then
+                    converged = True
+                    Exit For
+                End If
+                If difference < 0.0 Then
+                    low = coordinate
+                Else
+                    high = coordinate
+                End If
+                If high - low <= 0.000000000000002 * Math.Max(1.0, Math.Abs(coordinate)) Then
+                    coordinate = low + (high - low) / 2.0
+                    converged = True
+                    Exit For
+                End If
+                Dim derivative As Double = Math.Exp(aa * coordinate + (bb - 1.0) * logOther - logNormalizing - logProbability)
+                Dim candidate As Double = coordinate - difference / derivative
+                If Double.IsNaN(candidate) OrElse Double.IsInfinity(candidate) OrElse candidate <= low OrElse candidate >= high Then candidate = low + (high - low) / 2.0
+                If candidate = coordinate Then
+                    converged = True
+                    Exit For
+                End If
+                coordinate = candidate
+            Next
+            If Not converged Then Return Double.NaN
+            Dim complementCoordinate As Double = LogOnePlus(-Math.Exp(coordinate))
+            logValue = If(flip, complementCoordinate, coordinate)
+            logComplement = If(flip, coordinate, complementCoordinate)
+            Return If(flip, -ExpMinusOne(coordinate), Math.Exp(coordinate))
+        End Function
+
+        Private Function LogBetaProbability(logX As Double, logOneMinusX As Double, a As Double, b As Double) As Double
+            If Double.IsNegativeInfinity(logX) Then Return Double.NegativeInfinity
+            If Double.IsNegativeInfinity(logOneMinusX) Then Return 0.0
+            Dim logFront As Double = a * logX + b * logOneMinusX - LogBeta(a, b)
+            If logX < Math.Log((a + 1.0) / (a + b + 2.0)) Then
+                Dim fraction As Double = BetaContinuedFraction(Math.Exp(logX), a, b)
+                Return logFront + Math.Log(fraction) - Math.Log(a)
+            End If
+            Dim complementFraction As Double = BetaContinuedFraction(Math.Exp(logOneMinusX), b, a)
+            Dim logUpper As Double = logFront + Math.Log(complementFraction) - Math.Log(b)
+            If logUpper > 0.0 Then Return Double.NaN
+            Return LogOneMinusExp(logUpper)
+        End Function
+
+        Friend Function LogOnePlus(value As Double) As Double
+            Dim rounded As Double = 1.0 + value
+            If rounded = 1.0 Then Return value
+            Return Math.Log(rounded) * value / (rounded - 1.0)
+        End Function
+
+        Friend Function ExpMinusOne(value As Double) As Double
+            If Math.Abs(value) > 0.5 Then Return Math.Exp(value) - 1.0
+            Dim term As Double = value
+            Dim sum As Double = value
+            For index As Integer = 2 To 64
+                term *= value / index
+                sum += term
+                If Math.Abs(term) <= 0.0000000000000002 * Math.Abs(sum) Then Exit For
+            Next
+            Return sum
+        End Function
+
+        Friend Function LogOneMinusExp(value As Double) As Double
+            If value < -Math.Log(2.0) Then Return LogOnePlus(-Math.Exp(value))
+            Return Math.Log(-ExpMinusOne(value))
+        End Function
+
+        Friend Function LogSumExp(first As Double, second As Double) As Double
+            Dim larger As Double = Math.Max(first, second)
+            Return larger + LogOnePlus(Math.Exp(Math.Min(first, second) - larger))
+        End Function
+        Friend Function StudentizedRangeUpperTail(q As Double, V As Double, r As Double, ByRef iFault As Integer) As Double
+            iFault = 0
+            If V < 1.0 OrElse r < 2.0 Then
+                iFault = 1
+                Return 0.0
+            End If
+            If q <= 0.0 Then Return 1.0
+            If Double.IsNaN(q) OrElse Double.IsNaN(V) OrElse Double.IsNaN(r) OrElse Double.IsInfinity(r) Then
+                Return 1.0 - PRTRNGInvalidDomainLegacy(q, V, r, iFault)
+            End If
+            StudentizedRangeIntegration.CheckCancellation()
+            If Double.IsPositiveInfinity(q) Then Return 0.0
+            If r = 2.0 AndAlso V <= 120.0 Then
+                Dim candidate As Double = 2.0 * T_RT(q / Math.Sqrt(2.0), V)
+                If Double.IsNaN(candidate) OrElse Double.IsInfinity(candidate) Then
+                    iFault = 9
+                    Return 0.0
+                End If
+                Return candidate
+            End If
+            Dim result As StudentizedRangeIntegration.Result = StudentizedRangeIntegration.EvaluateProbability(q, V, r, True)
+            If Not result.Converged Then
+                iFault = 9
+                Return 0.0
+            End If
+            Return result.Value
+        End Function
+
+        Friend Function StudentizedRangeCriticalValue(alpha As Double, V As Double, r As Double, ByRef iFault As Integer) As Double
+            iFault = 0
+            If V < 1.0 OrElse r < 2.0 Then iFault = 1
+            If Double.IsNaN(alpha) OrElse Double.IsInfinity(alpha) OrElse alpha <= 0.0 OrElse alpha >= 1.0 Then iFault = 2
+            If iFault <> 0 Then Return 0.0
+            If Double.IsNaN(V) OrElse Double.IsNaN(r) OrElse Double.IsInfinity(r) Then
+                Return QTRNGInvalidDomainLegacy(1.0 - alpha, V, r, iFault)
+            End If
+            StudentizedRangeIntegration.CheckCancellation()
+            If r = 2.0 AndAlso V <= 120.0 Then
+                Dim candidate As Double = Math.Sqrt(2.0) * T_Inv_2T(alpha, V)
+                If Double.IsNaN(candidate) OrElse Double.IsInfinity(candidate) OrElse candidate <= 0.0 Then
+                    iFault = 9
+                    Return 0.0
+                End If
+                Return candidate
+            End If
+            Dim result As StudentizedRangeIntegration.Result = StudentizedRangeIntegration.EvaluateCriticalValue(alpha, V, r)
+            If Not result.Converged Then
+                iFault = 9
+                Return 0.0
+            End If
+            Return result.Value
         End Function
     End Module
 End Namespace

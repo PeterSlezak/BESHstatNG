@@ -165,8 +165,8 @@ Namespace graphics
         ''' The default is <c>0.05</c>, corresponding to a 95% confidence interval.
         ''' </param>
         Public Sub compute(Optional alpha As Double = 0.05)
-            'Keep the legacy accumulator and the Hanley-before-DeLong state/error order.
-            Dim result = RocDataCore.ComputeCurve(data, alpha, pAUC)
+            'Reset the AUC accumulator for each call; preserve Hanley-before-DeLong state/error order.
+            Dim result = RocDataCore.ComputeCurve(data, alpha, 0.0R)
             Dim series = New RocPlotSeriesData(result)
             pAUC = result.Auc
             pseAUC = result.StandardError

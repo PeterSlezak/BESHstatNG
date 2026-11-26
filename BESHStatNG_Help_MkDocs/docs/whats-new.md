@@ -1,6 +1,21 @@
 # What's New
 
-## version 1.x.0.0 (2026-xx-xx)
+## Development source (unreleased; 22 November 2026)
+
+- Mann–Whitney exact tails now use oriented group-1 U1 and inclusive lower/upper tails;
+  indexed pooled labels and midranks define the tie-conditioned reference. The existing
+  normal branch remains unchanged, including its zero-tie-variance limitations.
+- Mantel–Haenszel clips the continuity-adjusted absolute score at zero before squaring;
+  this intentionally differs from R below a nonzero half score. Stratum +0.5 and pooled
+  OR/CI policies remain separate.
+- Odds-ratio counts are promoted before products; known Cornfield endpoint accuracy
+  limitations remain.
+- Rosenbaum matched-pair sign sensitivity uses the approved directional/conservative
+  envelope and unit-dependent abs(d)<=1e-12 tie rule. Sixteen tiny-tail relative
+  discrepancies remain known limitations; no broader tail/grid repair is included.
+
+These source/documentation changes do not constitute a released or published version.
+No native/host/phase acceptance is implied.
 
 
 ## version 1.2.5.0 (2026-10-06)

@@ -1,3 +1,155 @@
+# BESHStatNG — Cross-platform development master plan
+
+**Revision 2.27 · 16 November 2026 · Phase 04A.48 restricted source-owner review v2 (NOT_READY)**
+
+**Current-status authority.** This new revision updates the execution and review handoff **without changing the 226-batch roadmap, its original Revision 2.12 detailed charter, or the historical Revision 2.26 text retained below**. Superseded statuses inside that retained history (including older accepted-batch totals, former Phase 04A handoffs and references to 04A.43/04A.47 as pending) are **historical statements, not current instructions**. The latest position is that **04A.01–04A.47 are owner-accepted** and their 04A.47 acceptance addendum is integrated locally; **04A.48 is in progress and NOT_READY, not accepted or merged; 04A.49 is NOT AUTHORIZED**. Publication and review of a 04A.48 evidence checkpoint do not constitute approval of its remaining proposals.
+
+**Architecture and restrictions remain unchanged:** two Excel hosts, one statistical engine: `BESHStat.Core` and `BESHStat.Excel.Common` (`netstandard2.0`), Windows `BESHStatNG` Excel-DNA (`net48`) retaining COM/WinForms/RefEdit/chart rendering, and the future `BESHStat.OfficeAddin` Office.js/WASM host. A source inventory, Common/Core delegation, fake-host test or frozen same-Core comparison is **not** a native Excel tour, independent R/statistical golden, Office/Mac implementation or scientific correction authorization.
+
+## A. Current roadmap status — authoritative for this revision
+
+| Measure | Current status |
+|---|---:|
+| Original numbered roadmap batches | **226** (unchanged) |
+| Numbered batches outside Phase 04A | **151**: 40 accepted, 111 not accepted |
+| Phase 04A numbered batches | **75** |
+| Phase 04A owner-accepted | **47/75** (`04A.01–04A.47`; acceptance scope only) |
+| Phase 04A remaining | **28** (`04A.48` plus `04A.49–04A.75`) |
+| All owner-accepted batches | **87/226** (40 from Phases 00–04 and 47 from 04A) |
+| All batches not yet accepted | **139/226** (including 04A.48 in progress) |
+| Current batch | **04A.48 — `NOT_READY_04A48_RESTRICTED_EXIT_REVIEW`** |
+| Immediate continuation | 04A.48 same-branch, source-owner/equivalence evidence; proposed v3 continuation **not yet executed** |
+| Downstream authority | `04A49_NOT_AUTHORIZED`; no release/retention cleanup authorization |
+
+**Acceptance versus merge.** The most recent reported local `main`/`codex/04A-48`/merge-base is `3d3b0406fbd27fb7485a7268c0f225c25bad5ca3`, the bounded four-path 04A.47 acceptance/plan integration commit (fast-forward only). 04A.47 safe software was accepted with restrictions and the later authenticated recovered-SPC23 successor; 04A.48 itself has **no commit, merge or push**. The owner-machine receipt reports empty stage, `git diff --check` exit 0, and unchanged index SHA-256 `e97572529a96506b558858488f7eeb300338b142e3ccaa8802032869ea081618`. The living-plan working-tree edit and untracked versioned 04A.48 audit files are not a release. These Git findings are reported from the owner-local evidence; reverify live Git on entry to any further Codex run.
+
+### Accepted Phase 04A software progression and non-discharges
+
+| Batch(s) | Owner-accepted software scope | Boundaries that remain |
+|---|---|---|
+| **04A.01–04A.37** | Earlier Windows method census, portable statistical/report input, graphics/geometry, SPC, PSM, survival, multivariate and Windows adapter migrations | Original scientific/native control and defect obligations continue |
+| **04A.38** | W2/W3/overall accepted and merged; 704/704 historical, 726/726 current and 303/303 supporting *04A.38-specific* software identities closed; 268 UDF exports and 29,424 frozen comparisons/configuration preserved | This does **not** close the distinct original 04A.48 source census, C2 or 1,514 original obligations |
+| **04A.39–04A.41** | UDF/source provenance and original issue-register review; regression/mixed/survival; statistics/contingency/agreement/assumptions | Investigations and restricted dispositions do not authorize dormant native/scientific fixes |
+| **04A.42–04A.44** | Multivariate/PSM/plot sources; model-handle/cache seams; portable settings, Help, faults and progress policies | Workbook/session/cache and Windows updater/native boundaries remain host-owned |
+| **04A.45** | Safe Windows/COM risk harness and software evidence | `MayRunNative=False`; no validated Excel HWND/PID/loaded-XLL identity or independent native approval |
+| **04A.46** | Test-only safe GUI-wiring projections and fake-host evidence | Native controls, form activation and actual event/RefEdit operations untested |
+| **04A.47** | Test-only long-running GUI-state/wiring; 101 source-derived methods and 141 new managed tests; post-recovery SPC23 evidence accepted by owner | No live Excel/native test; inherited failures preserved, no scientific approval |
+| **04A.48** | **NOT ACCEPTED.** v1 restricted exit register and v2 complete per-ID proposal inventories delivered; independent review recommends accepting v2 **as an evidence-completeness checkpoint only**, not migration exit | Unreviewed portable routines, missing full-file authority, original controls, native tour and C2 remain open |
+
+## B. Phase 04A.48 — current source-exit register
+
+**Original Revision 2.12 charter:** full Windows extraction/retained-defect/obligation exit must compare the per-method source ledger, actual Core/Common API ownership, reference outputs, UDF/GUI parity and retained COM/WinForms-only files. It requires no unreviewed portable Windows routines; any exception needs exact owner disposition. This charter remains controlling even though portions of earlier 04A software were accepted.
+
+### B1. Distinct source-review universes
+
+The accepted 04A.48 v1 source census enumerates **3,866 original historical source identities** and **14,302 current Core/Common/Windows declarations** (4,029 Windows; 10,273 Core/Common, including accessors/lambdas/initializers). These are source declaration identities, **not** 14,302 independently executed GUI methods or 14,302 original defects.
+
+The **original-member** reconciliation is:
+
+| Crosswalk class | Original IDs | Status |
+|---|---:|---|
+| Exact signature | 3,627 | Recorded crosswalk match; not an independent native/scientific approval |
+| Unique original body match | 78 | Recorded source match, qualifying ownership as the underlying evidence supports |
+| Unmapped | **53** | Per-ID semantic and owner decision OPEN |
+| Ambiguous | **61** | Per-ID semantic and owner decision OPEN |
+| Changed signature | **35** | Per-ID equivalence/owner decision OPEN |
+| Header-only candidate | **12** | No automatic equivalence; per-ID semantic and owner decision OPEN |
+| **Total** | **3,866** | **161 explicitly unresolved originals** (53+61+35+12) |
+
+The **current portable Windows** candidate inventory is distinct: **1,111/1,111** source records match the 4,029-declaration Windows census, with source path, body/signature/hash and candidates for typed/compiled call binding. It is **not** 1,111 verified migrations. Composition: Graphics **553**, UI **251**, ExcelUDFs **152**, DM **125**, RegModels **27**, Update **2**, Help **1**. The v2 proposals are **791** `PORTABLE_EXTRACTION_REQUIRED_OWNER_DECISION`, **163** `UNRESOLVED_NEEDS_EVIDENCE`, and **157** `RETAINED_PORTABLE_EXCEPTION_AWAITING_OWNER_APPROVAL`. **All 1,111 proposals remain individually open; zero were approved as a blanket extraction or exception.** The 161 historical and 1,111 current counts describe *different populations*, not 1,272 distinct routines that can be summed into a new implementation census.
+
+**What v2 actually resolved:** v1 explicitly listed only 149 original decisions; the v2 addendum restored the **12 header-only** entries and added completeness tests preventing omissions, invented/duplicated IDs and silent reclassification. The v2 records contain original/candidate source excerpts, hashes, caller/overload candidates and bounded header observations; they do **not** prove equivalence for unresolved members. The original v1 ZIP and receipt remain immutable.
+
+### B2. Missing original whole-file authority — bounded provenance limitation
+
+The exact frozen original **`BESHstatNG/src/UI/UiTwoInputRefedits.vb`** whole-file bytes are **NOT VERIFIED/NOT AVAILABLE**. Required full-file SHA-256:
+
+`a0723dd14664d79a2fd630533bb44f734eb5f726d4d0d4b6db978aea1296afcc`
+
+Two available later full-file copies in older review packages have SHA-256 `292827fbd8595dcbe1b1504b59d21866be7ad16c7c1b694c65bc8fab8ac15970`; **neither is the frozen original**. Of **31** relevant whole-source-file authorities, 12 match direct historical Git bytes, 18 match only a declared *in-memory CRLF analysis rendering* of historical Git text (not physical-byte recovery), and this one remains unverified. Frozen method excerpts do not establish missing class/closure context.
+
+This affects **one of the 161 historical IDs and 11 of the 1,111 current candidate IDs** (5 extraction proposals, 4 context gaps, 2 proposed exceptions). The other **160 historical IDs and 1,100 current candidates** can proceed on independent source evidence. **Do not demand repeated broad searches, fabricate/reconstruct an original, substitute a newer copy, waive the hash, claim equivalent native behavior, or classify all affected methods as host-only.** Keep the exact source exception open until a separate specific owner disposition is supported and approved; source-level progress on unrelated entries is permitted.
+
+### B3. Explicit non-equivalence and missing semantic proof
+
+The v2 bounded header tests support four GEE/MMRM default-property scenarios and narrow `Row`/`YesNo` helper behavior only. They **do not** establish full request/instance/UI behavior, actual host wiring or scientific equivalence. Retain at least these candidate differences:
+
+- `Clamp` may canonicalize a noncanonical NaN bit pattern; finite-case equivalence does not establish all-bit equivalence.
+- `MaxFiniteAbs` original null-array path returns NaN, whereas the current lookalike throws `NullReferenceException`; no original non-null loop or predicate equivalence is thereby proved.
+- `ChartTypeText` changes visible labels/descriptions; outputs must not be treated as equal by name alone.
+- Different `getDataMultipleGroups` candidates use different RefEdit controls, workbook/selection sources and owner contexts (`Ui82x2` versus `Ui3XYZplot`); this is not a valid cross-owner match.
+- SPC phase/text and other apparently matching helpers may still differ in closure, caller, field, workbook or UI lifecycle context.
+
+The separate Roslyn source selection covers **1,529 declarations**, with **four retained setup/My diagnostics**; it is *not* a fully successful shipping build. Source-level typed calls and similar headers do not alone prove whole-body delegation, exact overload, error timing or original native controls.
+
+### B4. Original issue and control register (no discharge)
+
+All **1,169** original canonical issues carry source/owner/evidence-backed *proposed* `RETAINED_RESTRICTED` dispositions; none is a blanket waiver or an actual original scientific/native completion. All **1,514** original obligations, **802** restricted controls and **2,967** mappings are preserved; **zero original controls/obligations are discharged**. These populations overlap and are not additive. Prior original-source/scientific/privacy failures, historical drifts, the orphan PSM interrupt, dormant LM/C09/C11/C12 fixes, survival/SPC/PSM/graphics/locale/row-identity issues and native constraints retain their original evidence and re-review triggers.
+
+## C. Verification evidence — distinguish fresh, inherited and not run
+
+| Evidence family | Most recent recorded status | Qualification |
+|---|---|---|
+| Phase 04A.48 v2 source/register audits | **47 PASS** (21 earlier + 26 new) | Executed on owner machine, independently reviewed by reported individual outcomes; NOT an extra 47 managed Windows identities |
+| Bounded source helper observations | **186** across Invariant/en-US/sk-SK; **93 asserted** and 93 observational | No live forms, Excel/COM, renderer or independent scientific golden |
+| Managed full Debug | **21,881 PASS / 14 inherited FAIL** | Last full campaign v1; v2 **inherited/receipt-verified, NOT_RERUN** |
+| Managed targeted Release | **15,885 PASS / 10 inherited FAIL** | Previously executed selected tests; v2 **inherited/receipt-verified, NOT_RERUN**; full Release **NOT_RUN** |
+| Excel-DNA UDF exports | **268 per configuration** | Accepted compiled/ABI metadata inherited and verified; no new registration/Excel launch |
+| Frozen compatibility | **29,424 exact cases/configuration** = 28,966 original + 458 separately approved late supplement | Preserved as inherited/receipt-verified, not newly recaptured and not statistical goldens |
+| Focused original Python | **SPC23 PASS / SPC24 inherited FAIL / 04A.05 PASS** | Fresh focused owner-local tests in v2; 04A.05's earlier accepted47 v2 FAIL and original missing-file ERRORs remain historical |
+| Full Python 956-parent campaign | **NOT_RERUN in 04A.48 v1/v2** | Latest actually executed full run from 04A.47 recovery v2: **833 PASS / 112 FAIL / 11 ERROR**, including source-scope 04A.05 FAIL at that time; no invented new composite total |
+| Node / Office tests | **916 PASS, inherited NOT_RERUN** | No new JS/Office host product edit |
+| Strict/profile/MkDocs | Earlier **1 / 1 / 0** | Inherited, first two nonpassing; no current green gate claim |
+| Native Excel/COM/UIA/RefEdit | **NOT_RUN** | Actual HWND/PID/XLL identity, loader, registration and manual tour NOT_VERIFIED; independent approval NOT_GRANTED |
+| Independent R/statistical golden | **NOT_GOLDEN** | Same-Core compatibility and fake-host fixtures are not independent inferential reference validation |
+
+**SPC23 historical chronology:** original `evidence/04A23/multivariate-spc-same-core-comparisons-v1.json` was temporarily unavailable for the 04A.47 v1 review; owner accepted 04A.47 safe software with an explicit evidence-loss exception; authentic original (57,758,738 bytes; SHA-256 `7f20addb9177a48e95b81330aa55acccde4bb6ed8b808cdbad42e09f2b790643`) was later recovered and owner-accepted in v2. After a bounded additional 04A.47 owner-authorized local integration, the file is **tracked in the local Git history at current main**; it remains excluded from the *public review ZIP*. Previous v1 missing-file errors, v2 Python 04A.05 `.gitignore` FAIL and the owner acceptance-with-loss remain authentic chronological evidence, not deleted or retrospectively relabeled. A remote push or owner-independent remote checkout is not asserted.
+
+## D. Evidence preservation, publication and Git control
+
+| Publication artifact | Exact byte count | SHA-256 |
+|---|---:|---|
+| 04A.48 original v1 restricted exit ZIP | 8,832,443 | `5bdb7f9cef980b0ac0a07930c2dde9d932998d90b06b835760ca1aaa88096da4` |
+| v1 separate external receipt | 86,725 | `16da633d84dc528908dc39a0d58c8d6c71869a2c18e454c816dc27799c89d243` |
+| **04A.48 v2 source-owner successor ZIP** | **10,374,512** | `711c1588284498b87987d95b61a40ffa490aff4b0204210b0307561adb553d07` |
+| **v2 separate external receipt** | **122,979** | `dc2cb669d7d8be56645fc4c88ba9aca155234bd2ce0f6b95b5e83a64545e80f8` |
+
+The v2 publication was **independently authenticated**: **141 physical members / 140 indexed members**, all per-member SHA-256/size/CRC exact; all **95 v1 indexed payloads retained byte-identically**, original v1 index and receipt preserved as history, v2 standalone reader `PASS_EXTERNAL_AND_SEMANTIC` while preserving `NOT_READY`, and **all 51/51 adverse physical archive mutations independently replayed and rejected** (37 retained original controls plus 14 new). Both unchanged 04A.13/04A.14 privacy scanners were independently *neutrally* replayed on all 141 physical members with zero findings and synthetic positives/negative; owner-machine **136/135** Git candidate scans, supplementary tracked-SPC23 scans and owner private controls remain receipt-supported, not independently reexecuted against their private local set. Full historical repository privacy findings and older nonpass records remain unwaived; a clean derivative scan is not a waiver of original repository-scope deficiencies.
+
+Archive integrity and test-receipt authentication do not establish source-semantic approval, complete physical W3 preservation readback, native session identity or readiness. Preserve v1/v2 source files, original failed campaigns, hashes, immutable reference data, source pins and controlled retention boundaries. **No deletion, cache prune, evidence rewrite, old fixture rebaseline, or parent status relabeling** is authorized by this plan revision.
+
+## E. Exact next work and stopping conditions
+
+1. **Remain on Phase 04A.48.** Authenticate actual branch/index, the unchanged 04A.48 v1 and v2 archives/receipts, source snapshots, canonical register, and version precedence before new work. The prepared *v3 same-branch source-owner continuation* is a proposal for further safe audit evidence; it has **not** been executed, committed or accepted. Do not auto-commit/merge/release 04A.48.
+2. **Progress source decisions on available originals.** Review the **160** original lineages outside the frozen-file limitation and the **1,100** current candidates outside it. For each, decide with source/typed-call/compiled semantic proof whether the method is fully delegated, genuinely Windows-only, still portable or requires an explicitly proposed exception. Keep a per-ID explanation, owner, source/input/output/row/locale/edge behavior, evidence tier and re-review trigger. A high-level proposed split alone is not a decision.
+3. **Retain the bounded `UiTwoInputRefedits` exception.** Continue the **one original + 11 current** affected records as `ORIGINAL_FULL_FILE_NOT_VERIFIED`; do not reconstruct the source, silently accept cross-owner/header similarities, or block unrelated audit work. A specific limited exception can be proposed, **not automatically approved**.
+4. **Treat actual extraction/correction as a separate permission boundary.** The v1/v2 deliverables are audits, not authority for the **791** proposed production extractions or **157** proposed retained exceptions. Any shipping change, numerical/locale/source-identity adjustment, disabled control activation, UI lifecycle correction or native experiment needs exact scope and separate owner approval, with authentic original-behavior evidence and compatibility checks appropriate to that change.
+5. **Revalidate proportionately after real changes.** Continue focused source/audit/Debug checks during substantial safe audit work; at the next genuine source freeze rerun the required full Debug campaign, selected Release/ABI/CIL, both-config 268-export and 29,424-case continuity, and privacy/report-reader controls. Full Python should be reported as fresh only when all 956 parents are actually rerun (at most six Python processes on owner hardware); no new baseline regeneration or unconditional full Release run. Test results and `NOT_RUN` labels must remain explicit.
+6. **Separate native and scientific authorization.** Original `AutoOpen→AutoUpdate` network/update conflict must be resolved before any proposed Excel start; then an independently approved, time-bounded native packet would need exact machine/Excel/version/bitness/workbook, process PID/start time, HWND/thread owner, loaded XLL/assembly identity (SHA/MVID), registration, operator/stop/recovery and expiry. **No such permission exists now**. Native launch, COM, UIA, RefEdit and manual chart/Excel tour stay prohibited. Scientific-golden and original-control discharges require their own independent evidence.
+7. **Exit only by owner decision on concrete evidence.** If all genuine portable Windows routines have either actually migrated or individually documented/approved exceptions and the original charter's remaining evidence is complete, issue an independent restricted-readiness dossier for owner review. Otherwise retain `NOT_READY_04A48_RESTRICTED_EXIT_REVIEW`. **Do not begin 04A.49** or claim Gate C2 complete by creating this status update.
+
+## F. Status hierarchy, preservation authority and unchanged roadmap
+
+**Precedence (newest current status first):** this Revision 2.27 current-status layer → independently reviewed 04A.48 v2 owner dossier/ZIP/receipt and v1 source census → 04A.47 acceptance-v3 and post-recovery evidence → historical Revision 2.26/2.25/merged 2.24 and earlier plan snapshots → original **Revision 2.12 detailed per-batch charter** and immutable method/source/control evidence for each individual technical requirement. Current live Git, verified at the time of action, remains authoritative for actual HEAD/index/tree. Where a later current-status note conflicts with an older dated *status*, use the later note; **never use status precedence to rewrite historical source bytes, original issue controls, per-batch methods, numeric fixtures or acceptance evidence**.
+
+**Historical source identity:** the entire preceding uploaded living-plan Revision 2.26 is retained **byte-for-byte** after the separator below, SHA-256 `06adc198d277ca2b681ea7a3cd3497b4733e504442d691a3d653344f5cccbd21`, **95,569 bytes**. The separate uploaded original detailed Revision 2.12 remains SHA-256 `3b998b5f004a071d4ce797ee51903773616c42053e594ee419ddb12ea739eed7`, **209,612 bytes**. The complete 226-ID roadmap in the retained living plan must remain intact; no batch has been inserted, deleted, renumbered or silently designated as new production functionality. The 04A.38–04A.47 checkmarks or absent checkmarks in the *historical table* are no longer authoritative for current acceptance; use Section A above for current accepted scope.
+
+**Binding gates:** `P=NO; N1=NO GO; N2=NO; C2=UNMET; C3=UNAPPROVED; NOT_GOLDEN; MayRunNative=False; 04A49_NOT_AUTHORIZED`.
+
+---
+
+# Historical living-plan Revision 2.26 — exact retained source (superseded as to current status)
+
+# Additive restricted source-exit review successor
+
+**Revision2.26 - 16 November2026 -04A48 restricted exit review in progress;no original native/scientific discharge**
+
+Accepted47 software/payload-tracking authority and finite local47 integration are preserved in the exact2.25 snapshot and acceptance-v3 records. Current48 source census and proposed1169-issue register retain all1514 obligations/802 controls/2967 mappings. Source ownership ambiguities and unreviewed portable candidates are explicit blockers, not omitted methods or native waivers. Consolidated verification is pending at this freeze. The original2.12 charter and all226 roadmap IDs remain verbatim below. No04A48 commit/merge, native tour, dormant correction, C2 approval or04A49 work is authorized.
+
+P=NO;N1=NO GO;N2=NO;C2=UNMET;C3=UNAPPROVED;NOT_GOLDEN;04A49_NOT_AUTHORIZED.
+
+## Historical exactRevision2.25
+
 # Additive owner-authority successor
 
 **Revision 2.25 - 16 November 2026 - 04A47 post-recovery SAFE SOFTWARE accepted and integrated; restricted04A48 exit review authorized**
@@ -237,15 +389,15 @@ P=NO; N1=NO GO; N2=NO; C2=UNMET; C3=UNAPPROVED; NOT_GOLDEN;04A49_NOT_AUTHORIZED.
 | **04A.36** **✓** | Accepted/merged: portable KM censor/step/CI, Cox baseline/deferred residual payloads and univariate/multivariate SPC chart/limit/annotation data with Windows consumers; native rendering and disabled Cox residual UI preserved. | 04A.35 | Frozen KM/Cox/SPC compatibility and source/row/phase geometry obligations retained; no scientific/native activation or Mac parity. | High |
 | **04A.37** **✓** | Accepted/merged: portable PCA/factor/cluster/CA plot geometry, axes, score/loadings/biplot/dendrogram labels; final late archived-entry supplement/correction evidence retained. | 04A.36 | Original/late coverage authority distinguished; source and native-only rendering boundaries preserved; no scientific-golden promotion. | High |
 | **04A.38** **✓** | Accepted controlled extraction across268 Excel-DNA UDF exports; Windows registration/cache/native session ownership retained. | 04A.01,01.09 | W2 accepted13Nov; W3 software/overall accepted14Nov; verified main `22da2214da6bb1cad4f2934d0b36276324a1432f`.704/726/303 closed,zeroOPEN; Debug/Release21080PASS/14 inheritedFAIL each;29424 exact/config. Native/scientific restrictions retained. | High |
-| **04A.39** **ACCEPTED / MERGED** | Reconcile UDF argument/data-import policies, row provenance, nested numeric-text precision and paired positional/source-row differences; establish single defect register. | 04A.38 | Exact source-row/positional equivalence; issue-register entry and triage; no blanket scientific fix. | High |
-| **04A.40** **ACCEPTED / MERGED** | Regression, mixed, GEE, Cox, log-rank and formula UDF request/result parity; investigate LM alpha, QIC, cluster/prediction identities and controlled scientific corrections. | 04A.39 | Independent numerical/GUI/UDF cases; candidate decisions and unchanged gate unless specifically authorized. | High |
-| **04A.41** **ACCEPTED / MERGED** | Basic statistics, contingency, agreement, assumptions and sample-size UDF reconciliation; Shapiro, D’Agostino, nested labels, Liddell and scientific candidates. | 04A.39 | Independent p-value/CI/assumption reference; explicit policy and native decision for any behavior change. | High |
-| **04A.42** **ACCEPTED / MERGED** | Multivariate/classification/PSM and plot-source UDF payloads, row mapping and arrays. | 04A.39 | PCA, clustering, PSM and plotted data output snapshots → Typed portable result contracts and row order preserved | High |
-| **04A.43** **ACCEPTED / MERGED** | Shared UDF model-handle semantics, cache ownership, invalidation and recalculation; Windows session cache stays host-owned. | 04A.40–04A.42 | Handle invalidation, workbook lifecycle, parallel access and no stale cache leakage → Shared model result semantics without Windows `ConcurrentDictionary` dependency | High |
-| **04A.44** **IN PROGRESS** | Portable settings, defaults, Help, errors and progress from Windows infrastructure; keep OS/UI/updater actions native. | 03.01–03.06,04A.01 | Alpha/help/locale/runtime fault behavior; no-host dependencies → Neutral policy shared; files, registry, UI controls, updater remain Windows | Medium |
-| **04A.45** | Windows UI/Ribbon/RefEdit wiring and safe harness; verify actual Excel session/HWND/PID/XLL attribution and obtain separate COM risk approval before native observation. | 04A.03–04A.44 | Host/session and loaded-build attribution, negative tests, independent COM risk approval before live execution. | High |
-| **04A.46** | GUI wiring and validation of grouped, paired, categorical, normality, nested ANOVA, sample-size and plot options. | 04A.45 | Executed or safely isolated UI wiring; original restricted native controls remain OPEN without approval. | High |
-| **04A.47** | Regression/mixed/multivariate/SPC/PSM/Cox GUI wiring, cancellation and faults; gated LM/GEE/other native activations only with exact authorization. | 04A.46 | Event/state/error/Cancel evidence; gated correction activation only after case-specific approval. | High |
+| **04A.39** **✓** | Reconcile UDF argument/data-import policies, row provenance, nested numeric-text precision and paired positional/source-row differences; establish single defect register. | 04A.38 | Exact source-row/positional equivalence; issue-register entry and triage; no blanket scientific fix. | High |
+| **04A.40** **✓** | Regression, mixed, GEE, Cox, log-rank and formula UDF request/result parity; investigate LM alpha, QIC, cluster/prediction identities and controlled scientific corrections. | 04A.39 | Independent numerical/GUI/UDF cases; candidate decisions and unchanged gate unless specifically authorized. | High |
+| **04A.41** **✓** | Basic statistics, contingency, agreement, assumptions and sample-size UDF reconciliation; Shapiro, D’Agostino, nested labels, Liddell and scientific candidates. | 04A.39 | Independent p-value/CI/assumption reference; explicit policy and native decision for any behavior change. | High |
+| **04A.42** **✓** | Multivariate/classification/PSM and plot-source UDF payloads, row mapping and arrays. | 04A.39 | PCA, clustering, PSM and plotted data output snapshots → Typed portable result contracts and row order preserved | High |
+| **04A.43** **✓** | Shared UDF model-handle semantics, cache ownership, invalidation and recalculation; Windows session cache stays host-owned. | 04A.40–04A.42 | Handle invalidation, workbook lifecycle, parallel access and no stale cache leakage → Shared model result semantics without Windows `ConcurrentDictionary` dependency | High |
+| **04A.44** **✓** | Portable settings, defaults, Help, errors and progress from Windows infrastructure; keep OS/UI/updater actions native. | 03.01–03.06,04A.01 | Alpha/help/locale/runtime fault behavior; no-host dependencies → Neutral policy shared; files, registry, UI controls, updater remain Windows | Medium |
+| **04A.45** **✓** | Windows UI/Ribbon/RefEdit wiring and safe harness; verify actual Excel session/HWND/PID/XLL attribution and obtain separate COM risk approval before native observation. | 04A.03–04A.44 | Host/session and loaded-build attribution, negative tests, independent COM risk approval before live execution. | High |
+| **04A.46** **✓** | GUI wiring and validation of grouped, paired, categorical, normality, nested ANOVA, sample-size and plot options. | 04A.45 | Executed or safely isolated UI wiring; original restricted native controls remain OPEN without approval. | High |
+| **04A.47** **✓** | Regression/mixed/multivariate/SPC/PSM/Cox GUI wiring, cancellation and faults; gated LM/GEE/other native activations only with exact authorization. | 04A.46 | Event/state/error/Cancel evidence; gated correction activation only after case-specific approval. | High |
 | **04A.48** | Windows migration and deferred-issue exit register: Core/Common ownership, UDF/GUI parity, original obligations and restricted exceptions. | 04A.01–04A.47 | Every original issue exactly one FIXED_AND_VERIFIED / RETAINED_RESTRICTED / DEFERRED_OWNER_APPROVED; Gate C2 not auto-promoted. | High |
 | **04A.49** | Violin connect-means/min/max lines with independently configurable options and portable data/spec. | 04A.30,04A.48 | Unequal/empty groups; mean/min/max, missing/ordering and chart data snapshots → Independent toggles and Excel chart matching neutral spec | Medium |
 | **04A.50** | Friedman tie-aware sum-rank column alongside existing mean ranks; no change to test statistics. | 04A.04,04A.48 | Rank totals = blocks * means; ties, identical groups and missing blocks → Adds Sum Rank column without changing legacy statistics | Low |

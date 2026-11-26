@@ -705,8 +705,6 @@ Namespace graphics
             'COMPUTE VALUES FOR NEW BOX and WHISKERS CHARTS ACCORDING TO JOHN PELTIER
             'http://peltiertech.com/excel-box-and-whisker-diagrams-box-plots/
 
-            Dim j As Long
-
             ReDim pPlotBlank(pNoGroups - 1), pPlotMedian(pNoGroups - 1), pPlotQ3(pNoGroups - 1)
             ReDim pPlotQ3Minus(pNoGroups - 1), pPlotMedianMinus(pNoGroups - 1), pWhiskerQ3(pNoGroups - 1)
             ReDim pWhiskerQ1(pNoGroups - 1), pQ1(pNoGroups - 1), pQ3(pNoGroups - 1), pPlotMeans(pNoGroups - 1)

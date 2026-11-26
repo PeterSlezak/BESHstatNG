@@ -1106,10 +1106,10 @@ Namespace Agreement
 
         Private Shared Sub ValidateOptions(opts As DemingOptions)
             If opts Is Nothing Then CoreServices.Errors.LogAndThrow(New ArgumentNullException(NameOf(opts)))
-            If opts.Alpha <= 0.0 OrElse opts.Alpha >= 1.0 Then
+            If Double.IsNaN(opts.Alpha) OrElse Double.IsInfinity(opts.Alpha) OrElse opts.Alpha <= 0.0 OrElse opts.Alpha >= 1.0 Then
                 CoreServices.Errors.LogAndThrow(New ArgumentOutOfRangeException(NameOf(opts.Alpha), "Alpha must be in (0,1)."))
             End If
-            If opts.BootstrapReplicates < 50 Then
+            If (opts.CiMethod = AgreementCiMethod.BootstrapPercentile OrElse opts.CiMethod = AgreementCiMethod.BootstrapBCa) AndAlso opts.BootstrapReplicates < 50 Then
                 CoreServices.Errors.LogAndThrow(New ArgumentOutOfRangeException(NameOf(opts.BootstrapReplicates), "BootstrapReplicates must be at least 50."))
             End If
             If opts.VarianceModel = DemingVarianceModel.ConstantLambda Then

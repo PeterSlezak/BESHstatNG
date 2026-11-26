@@ -46,6 +46,9 @@ Download:
 ![Mann-Whitney – Options](../assets/images/018mannwhitney/018mannwhitney_options.png)
 
 ### Results
+
+The image is a historical capture; it is not a fresh host validation of the corrected exact tails.
+
 ![Mann-Whitney – Results](../assets/images/018mannwhitney/018mannwhitney_result.png)
 
 ---
@@ -115,12 +118,20 @@ BESHStatNG writes a “Mann-Whitney test” table containing:
 - **Two sided p-value**: normal approximation (ties + continuity corrected)
 - **Exact p-values** (when available): two-sided, low-side (“Group 1 smaller”), upper-side (“Group 1 larger”)
 
-**Example interpretation (from the screenshots):**
+**Historical screenshot example (numeric values are checked separately against the current development source):**
 
 - U₁ = 9, U₂ = 27 (n₁ = n₂ = 6)
 - Normal-approx two-sided p = 0.171979
 - Exact two-sided p = 0.162338
 - The direction suggests Group 1 tends to be **smaller**, but p > 0.05 means the evidence is not strong at the 5% level.
+
+### Recomputed development-source example (Debug; 22 November 2026)
+
+The downloadable first two columns produce U1=9, U2=27; the preserved normal
+two-sided p=0.17197868192455812. Corrected exact lower=0.081168831168831168, upper=0.92748917748917747,
+two-sided=0.16233766233766234. Both tails are inclusive. The optional shift is -14
+with limits -38 to 19 at alpha=.05. These values were computed
+through the actual compiled Core postimage in both cultures, without running Excel.
 
 ### Hodges–Lehmann shift table (optional)
 
@@ -155,30 +166,38 @@ U_1 = R_1 - \frac{n_1(n_1+1)}{2},
 U_2 = n_1n_2 - U_1
 \]
 
-BESHStatNG reports both \(U_1\) and \(U_2\), and uses:
+BESHStatNG reports both \(U_1\) and \(U_2\). The preserved normal approximation uses:
 
 \[
 U_{\text{obs}} = \min(U_1, U_2)
 \]
 
-### Exact p-values (tie-aware; computed by the add-in)
+### Exact p-values (oriented group 1; inclusive, tie-conditioned)
 
-The add-in can compute **exact** Mann–Whitney p-values **even when ties are present**.  
-For total sample size **n = n₁ + n₂ ≤ 50**, it uses a **fast exact algorithm** to evaluate the null distribution of the test statistic (based on the exact distribution of the rank-sum / U statistic under all permissible allocations of ranks, including ties).
+In the development source approved on 22 November 2026, nonempty finite samples with
+total \(n=n_1+n_2\le50\) use the conditional distribution over **all indexed pooled-label
+allocations**. Tied observations retain their midranks; equal values at different
+indices remain distinct allocations. Dynamic programming counts this same distribution.
 
-Because ties slightly change the set of possible rank-sum outcomes (and their probabilities), some software falls back to an asymptotic approximation when ties occur. In contrast, the add-in remains **exact (tie-aware)** within the above sample-size limit.
+For the observed group-1 statistic \(u_{1,\mathrm{obs}}\):
 
-BESHStatNG reports:
+\[
+p_{\mathrm{lower}}=P(U_1\le u_{1,\mathrm{obs}}),\qquad
+p_{\mathrm{upper}}=P(U_1\ge u_{1,\mathrm{obs}}),\qquad
+p_{\mathrm{two}}=\min\{1,2\min(p_{\mathrm{lower}},p_{\mathrm{upper}})\}.
+\]
 
-- **Exact low-side p-value:** \(p_\text{low}=P(U \le U_{\text{obs}})\)
-- **Exact upper-side p-value:** \(p_\text{up}=P(U > U_{\text{obs}})\)
-- **Exact two-sided p-value:** \(p_{2\text{s}}=\min\{1, 2\min(p_\text{low},p_\text{up})\}\)
-
-This matches the “low-side” and “upper-side” textual interpretations in the output table.
+Both tails include the observed value. Lower corresponds to group 1 tending smaller,
+upper to group 1 tending larger. Swapping the samples swaps these tails and preserves
+the two-sided result. This is the twice-min convention, **not** probability-ordering.
+SciPy's ordinary untied exact routine is not a tied-data oracle; use indexed-label
+permutations when comparing tied data. For \(n\ge51\), the exact result remains unavailable
+and the historical normal branch is unchanged. These local source changes have not
+been published or released by updating this documentation.
 
 ### Normal approximation (standard; tie- and continuity-corrected)
 
-The add-in uses the **standard asymptotic normal approximation** for the Mann–Whitney (Wilcoxon rank-sum) statistic, including the **usual tie correction** in the variance and an optional **continuity correction**.  
+The add-in uses the **standard asymptotic normal approximation** for the Mann–Whitney (Wilcoxon rank-sum) statistic, including the **usual tie correction** in the variance and the implemented **continuity correction** (the fixed +0.5 formula below; no separate switch in this procedure).
 Minor differences versus other software can occur due to different defaults for the continuity correction and slightly different two-sided p-value conventions.
 
 BESHStatNG always reports an asymptotic (normal) p-value using:
@@ -199,7 +218,7 @@ where \(t_k\) are the sizes of tied groups in the *combined* sample.
 \sigma_U^2 = \frac{n_1n_2(n+1)}{12}\,(1-C)
 \]
 
-- Continuity-corrected Z (BESHStatNG uses \(U_{\text{obs}}\), so Z is negative):
+- Continuity-corrected Z (preserved formula using \(U_{\text{obs}}\)):
 
 \[
 Z = \frac{U_{\text{obs}} - \mu_U + 0.5}{\sigma_U}
@@ -251,7 +270,7 @@ For larger samples, or for other confidence levels, BESHStatNG uses a normal-app
 
 ## R code (reference using standard R functions)
 
-R’s built-in `stats::wilcox.test()` performs the same test (it reports the **rank-sum statistic W**, which can be converted to **U**).
+R’s `stats::wilcox.test()` provides a useful rank-test reference, with its own tie and approximation policies. In its two-sample interface the statistic labelled `W` is already the group-1 U statistic; it is not the unadjusted rank sum.
 It can also return the **Hodges–Lehmann location shift** and a confidence interval via `conf.int = TRUE`.
 
 ```r
@@ -290,9 +309,9 @@ p_exact_2s <- wt_2s$p.value
 p_low      <- wt_low$p.value
 p_up       <- wt_up$p.value
 
-# --- Convert W (rank-sum) to U to match BESHStatNG output ---
-W  <- as.numeric(wt_2s$statistic)               # Wilcoxon rank-sum statistic (sum of ranks for Group 1)
-U1 <- W - n1 * (n1 + 1) / 2
+# --- Compute pooled raw rank sum R1 and derive group-1 U ---
+R1 <- sum(rank(c(x,y), ties.method="average")[seq_along(x)])
+U1 <- R1 - n1 * (n1 + 1) / 2
 U2 <- n1 * n2 - U1
 
 # --- Hodges–Lehmann shift estimate + CI (package method) ---
@@ -308,13 +327,29 @@ hl    <- unname(wt_hl$estimate)                 # HL (pseudo-median) shift (Grou
 hl_ci <- unname(wt_hl$conf.int)                 # CI for HL shift
 ```
 
+### Small independent conditional reference, including ties
+
+This enumeration is for small examples only; enumerating all combinations at n=50 is impractical.
+
+```r
+pooled <- c(x,y)
+ranks <- rank(pooled, ties.method="average")
+stopifnot(choose(length(pooled), length(x)) <= 1e6)
+u <- combn(seq_along(pooled), length(x),
+           FUN=function(i) sum(ranks[i])-length(x)*(length(x)+1)/2)
+u_obs <- sum(ranks[seq_along(x)])-length(x)*(length(x)+1)/2
+p_lower <- mean(u <= u_obs)
+p_upper <- mean(u >= u_obs)
+p_two <- min(1,2*min(p_lower,p_upper))
+```
+
 ### Why R results may be slightly different from BESHStatNG
 
 - **Exact p-values with ties:** `wilcox.test(..., exact = TRUE)` computes an exact p-value only when there are **no ties** in the pooled data.  
   If ties are present, R will typically issue a warning and return an **asymptotic** p-value instead, while BESHStatNG may still report its own “exact” result for small \(n\) (based on its internal algorithm).
 
 - **Continuity correction details:** both use a continuity correction, but implementations can differ subtly (e.g., whether the correction is applied to \(W\) vs \(U\), and how the sign is chosen for two-sided tests).  
-  These differences usually change p-values only in the **third or later decimal place**.
+  No universal numerical agreement is implied. The exact conditional tails and preserved normal approximation are separate routes.
 
 - **Hodges–Lehmann CI method:** BESHStatNG’s small-sample CI uses Conover’s tabulated critical values (and an internal index conversion), whereas R inverts the Wilcoxon distribution as implemented in `wilcox.test()`.  
   The HL **point estimate** is typically the same, but the **CI bounds** can differ by one step in the ordered pairwise differences.
@@ -326,6 +361,8 @@ hl_ci <- unname(wt_hl$conf.int)                 # CI for HL shift
 ---
 
 ## Notes
+
+- **All-equal samples:** corrected exact tails and two-sided p are 1. The unchanged zero-tie-variance normal branch can return p=0; that legacy approximation output is not valid evidence of a difference. No normal-branch repair is included here.
 
 - **Invalid / missing cells:** empty cells, text, logical values, and Excel error values are ignored during data import (only numeric values are used).
 - **Exact results availability:** BESHStatNG computes exact p-values when the total sample size \(n \le 50\). Otherwise it reports the normal approximation.

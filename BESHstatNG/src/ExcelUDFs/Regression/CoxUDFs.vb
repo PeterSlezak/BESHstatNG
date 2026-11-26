@@ -833,6 +833,71 @@ Namespace WorksheetFunctions
             Return _coxCache.TryRemove(key, removed)
         End Function
 
+        ''' <summary>Opt-in subject-owned stratum survival and cumulative hazard prediction.
+        ''' Keeps exact fitted labels and supplied time order, including duplicate times.
+        ''' Existing COX_PRED defaults and multistratum rejection are unchanged.
+        ''' </summary>
+        <ExcelFunction(Name:="BESH.SURV.COX_PRED_STRATA", Category:="BESHStatNG - Survival",
+                       Description:="Predicts survival and cumulative hazard using an explicit stratum for each subject.",
+                       HelpTopic:=HelpLinks.FallbackBaseUrl & "/udf/survival/")>
+        Public Function COX_PRED_STRATA(handle As Object, newX As Object, strata As Object, timeGrid As Object) As Object
+            Try
+                Dim h As CoxModelHandle = Nothing
+                If Not UdfCacheHelpers.TryGetCachedHandle(handle, _coxCache, h) Then Return ExcelError.ExcelErrorNA
+                Dim rawX = TryCast(newX, Object(,))
+                Dim labels = TryCast(strata, Object(,))
+                Dim grid = TryCast(timeGrid, Object(,))
+                If rawX Is Nothing OrElse labels Is Nothing OrElse grid Is Nothing Then Return ExcelError.ExcelErrorValue
+                If labels.GetLength(1) <> 1 OrElse labels.GetLength(0) <> rawX.GetLength(0) OrElse grid.GetLength(1) <> 1 OrElse grid.GetLength(0) = 0 Then Return ExcelError.ExcelErrorValue
+                Dim rawPredictorKeys As String() = If(h.RawPredictorKeys, h.RawVarNames)
+                If rawPredictorKeys Is Nothing OrElse rawPredictorKeys.Length < 1 Then Return ExcelError.ExcelErrorValue
+
+                Dim imported As glmData = Nothing
+                If Not Global.BESHStatNG.UdfDataImport.TryGetPredictorData(newX, rawPredictorKeys, Nothing, False, imported) Then Return ExcelError.ExcelErrorValue
+
+                If imported.nCols <> rawPredictorKeys.Length Then Return ExcelError.ExcelErrorValue
+
+                Dim xMat As Double(,) = imported.DataDbl
+                Dim predNames As String() = rawPredictorKeys
+
+                If h.DesignSpec IsNot Nothing AndAlso rawPredictorKeys.Length > 0 Then
+                    Dim expandedX(,) As Double = Nothing
+                    Dim expandedNames() As String = Nothing
+                    Dim designErr As String = Nothing
+                    If Not RegressionFormulaDesignService.TryBuildExpandedPredictorMatrixFromDesignSpec(rawX:=imported.DataDbl,
+                                                                                                fullRawPredictorKeys:=rawPredictorKeys,
+                                                                                                designSpec:=h.DesignSpec,
+                                                                                                expandedX:=expandedX,
+                                                                                                expandedPredictorNames:=expandedNames,
+                                                                                                errorMessage:=designErr,
+                                                                                                omitCategoricalReference:=h.OmitCategoricalReference) Then
+                        Return ExcelError.ExcelErrorValue
+                    End If
+                    xMat = expandedX
+                    predNames = expandedNames
+                End If
+
+                Dim p As Integer = If(predNames Is Nothing, 0, predNames.Length)
+                If xMat Is Nothing OrElse p < 1 OrElse h.Result Is Nothing OrElse h.Result.Coefficients Is Nothing Then Return ExcelError.ExcelErrorValue
+
+                If imported.nRows <> rawX.GetLength(0) Then Return ExcelError.ExcelErrorValue
+                Dim subjectStrata(imported.nRows - 1) As String
+                For i As Integer = 0 To subjectStrata.Length - 1
+                    subjectStrata(i) = TryCast(labels(i, 0), String)
+                    If String.IsNullOrWhiteSpace(subjectStrata(i)) Then Return ExcelError.ExcelErrorValue
+                Next
+                Dim requestedTimes As List(Of Double) = Nothing
+                If Not Global.BESHStatNG.UdfDataImport.TryGetNumericColumn(timeGrid, requestedTimes) OrElse requestedTimes.Count <> grid.GetLength(0) Then Return ExcelError.ExcelErrorValue
+                Return Global.BESHStatNG.ExcelCommon.CoxStratifiedPredictionReportC13.Create(h.Model.CreateStratifiedPredictionSnapshotC13(), xMat, subjectStrata, requestedTimes.ToArray())
+            Catch ex As ArgumentException
+                Return ExcelError.ExcelErrorValue
+            Catch ex As InvalidOperationException
+                Return ExcelError.ExcelErrorValue
+            Catch ex As Exception
+                Return LoggedUdfExceptionText("BESH.SURV.COX_PRED_STRATA", ex)
+            End Try
+        End Function
+
         Private Function EnsureResiduals(h As CoxModelHandle) As Boolean
             Try
                 Dim d = h.Model.Residuals(ResidualType.Martingale)

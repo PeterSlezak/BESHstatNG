@@ -21,6 +21,9 @@ TestResults/
 # Restored NuGet packages
 packages/
 
+# Vibe AI settings
+.vibe/
+
 # Local archives / working material
 Release_archive/
 Tutorials_workbooks/
@@ -40,6 +43,7 @@ BESHStatNG_Help_MkDocs/process.txt
 # project implementation plan
 docs/
 tools/
+evidence/
 
 # files that are too large
 evidence/04A22/spc-postfit-same-core-comparisons-v1.json

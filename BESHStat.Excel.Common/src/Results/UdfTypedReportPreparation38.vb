@@ -297,10 +297,20 @@ Namespace ExcelCommon
 
         Public Shared Function PrepareAndersonDarling(x() As Double) As UdfReportProjection38
             Dim res As TestResult = assumptions.AndersonDarlingTEST(x)
-            If res Is Nothing OrElse Not IsFinite(res.TestStatistics1) OrElse Not IsFinite(res.Pvalue) Then
-                Return UdfReportProjection38.FromFault(UdfReportFault38.InvalidNumber)
+            If res Is Nothing OrElse Not IsFinite(res.TestStatistics1) Then Return UdfReportProjection38.FromFault(UdfReportFault38.InvalidNumber)
+            If Double.IsNaN(res.Pvalue) Then
+                Dim projection = UdfSpillPreparation38.TwoValueTable("Anderson-Darling Test", "Adjusted AD²", res.TestStatistics1, "Calibrated p-value", Double.NaN)
+                Dim model = projection.ToOutputModel()
+                For row As Integer = model.Values.GetLowerBound(0) To model.Values.GetUpperBound(0)
+                    For column As Integer = model.Values.GetLowerBound(1) To model.Values.GetUpperBound(1)
+                        If TypeOf model.Values(row, column) Is Double AndAlso Double.IsNaN(DirectCast(model.Values(row, column), Double)) Then
+                            model.Values(row, column) = "Unavailable: fitted-normal calibration"
+                        End If
+                    Next
+                Next
+                Return New UdfReportProjection38(model, projection.Preparation)
             End If
-
+            If Not IsFinite(res.Pvalue) OrElse res.Pvalue < 0.0R OrElse res.Pvalue > 1.0R Then Return UdfReportProjection38.FromFault(UdfReportFault38.InvalidNumber)
             Return UdfSpillPreparation38.TwoValueTable("Anderson-Darling Test", "Adjusted AD²", res.TestStatistics1, "Approximate p-value", res.Pvalue)
         End Function
 
@@ -350,6 +360,9 @@ Namespace ExcelCommon
                 Return UdfReportProjection38.FromFault(UdfReportFault38.InvalidNumber)
             End If
 
+            If mat.GetLength(1) > 3 Then
+                Return UdfSpillPreparation38.TwoValueTable("Mauchly Sphericity (R 4.5.1 second-order approximation)", "Approximate chi-square statistic", res.TestStatistics1, "Approximate p-value", res.Pvalue)
+            End If
             Return UdfSpillPreparation38.TwoValueTable("Mauchly's Test of Sphericity", "Chi-square statistic", res.TestStatistics1, "P-value", res.Pvalue)
         End Function
 
@@ -1229,7 +1242,11 @@ Namespace ExcelCommon
                 Case "", "TUKEY", "TUKEYKRAMER", "TUKEY-KRAMER", "TK"
                     mdl.TukeyKramer(alphaValue)
                 Case "GAMESHOWELL", "GAMES-HOWELL", "GH", "GAMES"
-                    mdl.GamesHowell(alphaValue)
+                    Try
+                        mdl.GamesHowell(alphaValue)
+                    Catch ex As ArithmeticException
+                        Return GamesHowellUnavailableTablesC9(mdl.wrapResults()(0), ex.Message)
+                    End Try
                 Case "LSD", "FISHER", "FISHERLSD", "FISHER-LSD"
                     mdl.FisherLSD(False, alphaValue)
                 Case "BONF", "BONFERRONI"
@@ -1238,12 +1255,28 @@ Namespace ExcelCommon
                     mdl.FisherLSD(False, alphaValue)
                     mdl.FisherLSD(True, alphaValue)
                     mdl.TukeyKramer(alphaValue)
-                    mdl.GamesHowell(alphaValue)
+                    Try
+                        mdl.GamesHowell(alphaValue)
+                    Catch ex As ArithmeticException
+                        Return GamesHowellUnavailableTablesC9(mdl.wrapResults()(0), ex.Message)
+                    End Try
                     stackAll = True
                 Case Else
                     Return Nothing
             End Select
             Return mdl.wrapResults()
+        End Function
+
+        ' NONSHIPPING C9 optional presentation policy. Never publishes partial GH pairs.
+        Private Shared Function GamesHowellUnavailableTablesC9(summary As Global.BESHStatNG.ResultTable, reason As String) As List(Of Global.BESHStatNG.ResultTable)
+            Dim table As New Global.BESHStatNG.ResultTable()
+            Dim values(2, 1) As Object
+            values(0, 0) = "Availability" : values(0, 1) = "Unavailable"
+            values(1, 0) = "Reason" : values(1, 1) = reason
+            values(2, 0) = "Policy" : values(2, 1) = "Bounded Games-Howell numerical/work policy; no partial pair grid."
+            table.SetBody(values)
+            table.AddHeaderTopRow({"Games-Howell status", "Value"})
+            Return New List(Of Global.BESHStatNG.ResultTable) From {summary, table}
         End Function
     End Class
 End Namespace

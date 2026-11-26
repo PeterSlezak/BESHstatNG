@@ -1,6 +1,6 @@
 # Regression Models UDFs
 
-_This page is auto-generated from XML doc comments in the VB files under the add-in `udfs/` folder._
+_Generated from the current ExcelUDFs VB declarations and authored numerical documentation notes._
 ## Related dialog documentation
 
 - [Regression Formula Syntax](regression-formula-syntax.md)
@@ -902,6 +902,10 @@ If `formulaAddressing="absolute"` is used, the `x` argument should be supplied a
 =BESH.REGR.GLMNB_FIT(A2:A101,B2:C101,"X1,X2","power",,,,TRUE,,,0.5)
 ```
 
+## BESH.REGR.GLMNB_INFERENCE_V1
+
+**Function wizard:** Explicit version 1 policy report; retains legacy report entry points.
+
 ## BESH.REGR.GLMNB_PRED
 
 Returns predicted means and linear predictors for new data under a fitted Negative Binomial regression model.
@@ -934,6 +938,10 @@ For each new row, the worksheet function reconstructs the fitted design columns,
 Under the default log link, the output therefore satisfies
 `μ_new = exp(η_new)`,
 which is the fitted conditional mean count for the supplied covariate pattern and offset.
+
+## BESH.REGR.GLMNB_REPORT_V1
+
+**Function wizard:** Explicit version 1 policy report; retains legacy report entry points.
 
 ## BESH.REGR.GLMNB_RESID
 
@@ -1277,6 +1285,10 @@ If `formulaAddressing="absolute"` is used, the predictor argument should be a di
 =BESH.REGR.GLM_FIT(A2:A101,B2:C101,"X1,X2","negative binomial","log",, ,TRUE,,,0.75)
 ```
 
+## BESH.REGR.GLM_INFERENCE_V1
+
+**Function wizard:** Explicit version 1 policy report; retains legacy report entry points.
+
 ## BESH.REGR.GLM_PRED
 
 Returns predicted responses and linear predictors for new data under a fitted generalized linear model.
@@ -1316,6 +1328,10 @@ and a fitted mean outcome for Gaussian identity-link models.
 
 Intercept-only models can be predicted without supplying `newX`.
 In that case, a single prediction row is returned unless a new offset vector is supplied, in which case one prediction is returned for each offset value.
+
+## BESH.REGR.GLM_REPORT_V1
+
+**Function wizard:** Explicit version 1 policy report; retains legacy report entry points.
 
 ## BESH.REGR.GLM_RESID
 

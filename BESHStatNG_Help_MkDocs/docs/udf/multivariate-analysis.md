@@ -1,6 +1,6 @@
 # Multivariate Analysis UDFs
 
-_This page is auto-generated from XML doc comments in the VB files under the add-in `udfs/` folder._
+_Generated from the current ExcelUDFs VB declarations and authored numerical documentation notes._
 ## Related dialog documentation
 
 - [Correspondence Analysis](../methods/correspondence-analysis.md)
@@ -792,11 +792,44 @@ to retrieve the specific output needed for reporting, interpretation, or downstr
 
 ### Notes
 
-Unlike PCA, exploratory factor analysis focuses on shared variance and separates common variance from uniqueness.
-Rotation choices influence interpretability, and oblique rotation additionally allows the retained factors to correlate.
+For extractionMethod="gls", the fixed working sample covariance or
+correlation matrix S defines the joint common-factor criterion
+F = 0.5*trace(S^-1*(S-Sigma)*S^-1*(S-Sigma)), with
+Sigma = L*L' + diag(psi). The implementation uses equivalent Cholesky
+whitening. Each uniqueness psi_i is at least 1e-8*S_ii, with no artificial
+upper bound. This criterion is distinct from a loading-only residual fit.
 
-The returned handle is especially useful when you want to inspect several tables from the same fitted solution,
-such as communalities, the rotated pattern matrix, factor correlations, and factor scores.
+The bounded GLS domain requires a finite symmetric positive definite S,
+2 to 64 variables, 1 <= factors < variables, and nonnegative nominal degrees
+of freedom after removing orthogonal rotation freedom. The infinity-norm
+condition estimate must be at most 1e12 and the required arithmetic must
+remain finite and representable. Unsupported or unavailable inputs are
+explicitly rejected; nominal degrees of freedom do not prove local
+identifiability or justify chi-square/model-fit inference.
+
+Four deterministic starts are attempted, each with the requested iteration
+cap. Numerical convergence requires the projected gradient in normalized
+uniqueness coordinates to be <= min(requested epsilon, 1e-7), the selected
+final state's spectral gap to be > 1e-8, and finite tested free curvature
+>= -1e-5. The curvature threshold is a numerical allowance, not exact
+positive semidefiniteness, a minimum proof or a global optimum certificate.
+A gap <= 1e-8 remains unresolved/nonconverged. Failed backtracking and the
+iteration cap retain explicit nonconvergence. Known ill-conditioned
+nonconvergence and huge-unit arithmetic unavailability remain limitations.
+
+Reference comparisons distinguish estimator definitions. The archived
+lavaan 0.7-3 covariance-GLS objective uses this half-trace criterion with
+correlation=FALSE, meanstructure=FALSE and sample.cov.rescale=FALSE, with
+matched uniqueness bounds for the comparison. The archived psych 2.6.9
+fa(..., fm="gls") path uses squared elements of a left-weighted residual
+and its own diagonal/profile and parameter-bound conventions. Its method
+name does not make it an identical objective or fitted-result oracle.
+Reference optimizer success flags alone do not establish convergence or
+unrestricted Factor-family acceptance. R is not a production dependency.
+
+Other extraction methods, rotations, factorability statistics and existing
+numerical/report policies keep their established behavior. These GLS
+limitations do not establish native worksheet registration or GUI acceptance.
 
 ### Example
 
@@ -906,6 +939,15 @@ Returns a compact settings and convergence summary for a fitted factor-analysis 
 
 A spilled two-column table describing the working matrix, extraction and rotation choices,
 sample size after missing-data handling, retained factors, convergence flags, and RMSR.
+
+### Notes
+
+For GLS, interpret the objective, projected gradient, selected spectral gap
+and tested free curvature together with the explicit convergence reason.
+The finite curvature allowance >= -1e-5 is not an exact PSD or global
+minimum certificate. The GLS domain, uniqueness convention and distinction
+between the archived lavaan and psych definitions are described under
+BESH.MULTI.FA_FIT. Existing factorability output is unchanged.
 
 ## BESH.MULTI.HCLUST_AGGLOM
 

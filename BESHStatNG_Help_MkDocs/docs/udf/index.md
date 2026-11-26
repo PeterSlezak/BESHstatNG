@@ -1,6 +1,6 @@
 # User Defined Functions (UDFs)
 
-_This page is auto-generated from XML doc comments in the VB files under the add-in `udfs/` folder._
+_Generated from the current ExcelUDFs VB declarations and authored numerical documentation notes._
 
 The pages below document the worksheet functions exposed by the add-in. Each group corresponds to the
 Excel Function Wizard category (e.g. `BESHStatNG - Nonparametric`).
@@ -18,9 +18,10 @@ Excel Function Wizard category (e.g. `BESHStatNG - Nonparametric`).
 | [Nonparametric](nonparametric.md) | Rank-based and other nonparametric hypothesis tests and related statistics. | 14 | [Friedman Test](../methods/friedman-test.md), [Kendalls Rank Correlation](../methods/kendalls-rank-correlation.md), [Kruskal Wallis Test](../methods/kruskal-wallis-test.md), [Mann Whitney Test](../methods/mann-whitney-test.md), [Spearman Rank Correlation](../methods/spearman-rank-correlation.md), [Wilcoxon Signed Rank Test](../methods/wilcoxon-signed-rank-test.md) |
 | [Parametric](parametric.md) | Worksheet functions in this category. | 10 | [One Way Anova](../methods/one-way-anova.md), [Two Way Nested Anova](../methods/two-way-nested-anova.md), [One Way Repeated Measures Anova](../methods/one-way-repeated-measures-anova.md), [Paired T Tests](../methods/paired-t-tests.md), [Unpaired Two Sample T Tests](../methods/unpaired-two-sample-t-tests.md) |
 | [Plot Data](plot-data.md) | Worksheet functions in this category. | 6 | [Histogram](../methods/histogram.md), [Roc Curve](../methods/roc-curve.md) |
-| [Regression Models](regression-models.md) | Worksheet functions in this category. | 92 | [Regression Formula Syntax](regression-formula-syntax.md), [Generalized Estimating Equations Gee](../methods/generalized-estimating-equations-gee.md), [Negative Binomial Regression Nb2](../methods/negative-binomial-regression-nb2.md), [Generalized Linear Models Glm](../methods/generalized-linear-models-glm.md), [Linear Mixed Models Lmm](../methods/linear-mixed-models-lmm.md), [Multiple Linear Regression Lm](../methods/multiple-linear-regression-lm.md), [Mixed Models For Repeated Measures Mmrm](../methods/mixed-models-for-repeated-measures-mmrm.md), [Multinomial Logistic Regression](../methods/multinomial-logistic-regression.md), [Ordinal Logistic Regression](../methods/ordinal-logistic-regression.md), [Zero Inflated Poisson Regression](../methods/zero-inflated-poisson-regression.md) |
+| [Regression](regression.md) | Worksheet functions in this category. | 1 | [Mixed Models For Repeated Measures Mmrm](../methods/mixed-models-for-repeated-measures-mmrm.md) |
+| [Regression Models](regression-models.md) | Worksheet functions in this category. | 96 | [Regression Formula Syntax](regression-formula-syntax.md), [Generalized Estimating Equations Gee](../methods/generalized-estimating-equations-gee.md), [Negative Binomial Regression Nb2](../methods/negative-binomial-regression-nb2.md), [Generalized Linear Models Glm](../methods/generalized-linear-models-glm.md), [Linear Mixed Models Lmm](../methods/linear-mixed-models-lmm.md), [Multiple Linear Regression Lm](../methods/multiple-linear-regression-lm.md), [Mixed Models For Repeated Measures Mmrm](../methods/mixed-models-for-repeated-measures-mmrm.md), [Multinomial Logistic Regression](../methods/multinomial-logistic-regression.md), [Ordinal Logistic Regression](../methods/ordinal-logistic-regression.md), [Zero Inflated Poisson Regression](../methods/zero-inflated-poisson-regression.md) |
 | [Sample Size](sample-size.md) | Worksheet functions in this category. | 9 | [Sample Size Bland Altman](../methods/sample-size-bland-altman.md), [Sample Size Cox Regression](../methods/sample-size-cox-regression.md), [Sample Size Icc](../methods/sample-size-icc.md), [Sample Size Log Rank](../methods/sample-size-log-rank.md), [Sample Size Independent Proportions](../methods/sample-size-independent-proportions.md), [Sample Size Single Proportion](../methods/sample-size-single-proportion.md), [Sample Size Paired T Test](../methods/sample-size-paired-t-test.md), [Sample Size Unpaired T Test](../methods/sample-size-unpaired-t-test.md) |
-| [Survival](survival.md) | Worksheet functions in this category. | 11 | [Cox Regression](../methods/cox-regression.md), [Regression Formula Syntax](regression-formula-syntax.md), [Logrank Test](../methods/logrank-test.md), [Kaplan Meier Plot](../methods/kaplan-meier-plot.md) |
+| [Survival](survival.md) | Worksheet functions in this category. | 12 | [Cox Regression](../methods/cox-regression.md), [Regression Formula Syntax](regression-formula-syntax.md), [Logrank Test](../methods/logrank-test.md), [Kaplan Meier Plot](../methods/kaplan-meier-plot.md) |
 
 ## Function index
 
@@ -85,7 +86,7 @@ See: [Causal Inference UDFs](causal-inference.md)
 - `BESH.CT.MANTEL_HAENSZEL` — Mantel-Haenszel pooled test and common odds ratio across stacked 2×2 strata.
 - `BESH.CT.MCNEMAR_EXACT` — Exact paired 2×2 analysis: McNemar/Liddell p-value and matched-pairs odds-ratio interval.
 - `BESH.CT.NOMINAL_ASSOC` — Cramér's V, Pearson's contingency coefficient, and Phi for an r×c table.
-- `BESH.CT.ODDS_RATIO` — Odds ratio for a 2×2 table with Woolf and Cornfield confidence intervals.
+- `BESH.CT.ODDS_RATIO` — Sample cross-product odds ratio with Woolf and Conditional mid-p (Cornfield) confidence intervals.
 - `BESH.CT.ORDINAL_ASSOC` — Ordinal association measures: Kendall tau-b, tau-c, gamma, and Somers' D.
 - `BESH.CT.PAIRED_PROPORTIONS` — Estimate the difference between two paired proportions and return a confidence interval.
 - `BESH.CT.RISK_RATIO` — Risk ratio (relative risk) for a 2×2 contingency table.
@@ -225,6 +226,12 @@ See: [Parametric UDFs](parametric.md)
 
 See: [Plot Data UDFs](plot-data.md)
 
+### Regression
+
+- `BESH.REGR.MMRM_CS_INFERENCE_V1` — Opt-in explicit-input residual-CS REML report with approximate expected-affine Kenward-Roger inference.
+
+See: [Regression UDFs](regression.md)
+
 ### Regression Models
 
 - `BESH.CLASS.BRIER` — Returns the Brier score for observed binary outcomes and predicted probabilities.
@@ -247,7 +254,9 @@ See: [Plot Data UDFs](plot-data.md)
 - `BESH.REGR.GEE_WCORR` — Returns the fitted working correlation matrix for a generalized estimating equation handle.
 - `BESH.REGR.GLMNB_DROP` — Removes a fitted Negative Binomial regression handle from memory.
 - `BESH.REGR.GLMNB_FIT` — Fits a Negative Binomial regression model with estimated overdispersion and returns a reusable handle.
+- `BESH.REGR.GLMNB_INFERENCE_V1` — Explicit version 1 policy report; retains legacy report entry points.
 - `BESH.REGR.GLMNB_PRED` — Returns predicted means and linear predictors for new data under a fitted Negative Binomial regression model.
+- `BESH.REGR.GLMNB_REPORT_V1` — Explicit version 1 policy report; retains legacy report entry points.
 - `BESH.REGR.GLMNB_RESID` — Returns residual diagnostics for a fitted Negative Binomial regression handle.
 - `BESH.REGR.GLMNB_SUMMARY` — Returns the coefficient summary table for a fitted Negative Binomial regression handle.
 - `BESH.REGR.GLMNB_TESTS` — Returns model-level diagnostics and fit statistics for a fitted Negative Binomial regression handle.
@@ -256,7 +265,9 @@ See: [Plot Data UDFs](plot-data.md)
 - `BESH.REGR.GLM_CLASS` — Returns a threshold-based classification report for a fitted binomial generalized linear model.
 - `BESH.REGR.GLM_DROP` — Removes a fitted generalized linear model handle from memory.
 - `BESH.REGR.GLM_FIT` — Fits a generalized linear model and returns a reusable handle.
+- `BESH.REGR.GLM_INFERENCE_V1` — Explicit version 1 policy report; retains legacy report entry points.
 - `BESH.REGR.GLM_PRED` — Returns predicted responses and linear predictors for new data under a fitted generalized linear model.
+- `BESH.REGR.GLM_REPORT_V1` — Explicit version 1 policy report; retains legacy report entry points.
 - `BESH.REGR.GLM_RESID` — Returns residual diagnostics for a fitted generalized linear model handle.
 - `BESH.REGR.GLM_SUMMARY` — Returns the coefficient summary table for a fitted generalized linear model handle.
 - `BESH.REGR.GLM_TESTS` — Returns model-level diagnostics and fit statistics for a fitted generalized linear model handle.
@@ -342,6 +353,7 @@ See: [Sample Size UDFs](sample-size.md)
 - `BESH.SURV.COX_DROP` — Removes a fitted Cox model handle from memory.
 - `BESH.SURV.COX_FIT` — Fits a Cox proportional hazards model and returns a handle for use with other COX_* functions.
 - `BESH.SURV.COX_PRED` — Computes predictions from a fitted Cox model (linear predictor, risk, survival, or cumulative hazard).
+- `BESH.SURV.COX_PRED_STRATA` — Predicts survival and cumulative hazard using an explicit stratum for each subject.
 - `BESH.SURV.COX_RESID` — Returns residual diagnostics for a fitted Cox model.
 - `BESH.SURV.COX_SUMMARY` — Returns coefficient table (beta, SE, z, p, HR, CI) for a fitted Cox model handle.
 - `BESH.SURV.COX_TESTS` — Returns global tests (LR, Wald) and fit statistics for a fitted Cox model handle.

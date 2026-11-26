@@ -290,23 +290,9 @@ Namespace survival
             'ascending order of Time
             Dim sortedRec As List(Of SurvivalRecord) = pRecords.OrderBy(Function(r) r.Time).ToList()
 
-            'If at the smallest survival time are any censored observation then omitt them and redim arrays accordingly
+            'Include censoring tied with the first event in its risk set.
             Dim i As Integer = 0
             Dim j As Integer = 0
-            Dim itemsToDelete = New List(Of Integer)
-            Do While (sortedRec(i).Time = sortedRec(i + 1).Time) Or sortedRec(i).Censorship = 0
-                If sortedRec(i).Censorship = 0 Then
-                    j += 1 'will be the # of deleted subjects
-                    itemsToDelete.Add(i) 'delete current subject
-                End If
-                i += 1
-            Loop
-            If j > 0 Then
-                For i = j - 1 To 0
-                    sortedRec.RemoveAt(itemsToDelete(i))
-                Next
-            End If
-
             Dim strata = sortedRec.Select(Function(r) r.Stratum).Distinct()
             Dim n As Integer = sortedRec.Count
 
@@ -1239,10 +1225,9 @@ Namespace survival
                                                            .Select(Function(g) g.Max(Function(r) r.Time)).ToArray()
 
             'Get number of censored subjects by group
-            Dim censoredCount() As Integer = Me.pSortedRecords.Where(Function(r) r.Censorship = 0) _
-                                                              .GroupBy(Function(r) r.Group) _
+            Dim censoredCount() As Integer = Me.pSortedRecords.GroupBy(Function(r) r.Group) _
                                                               .OrderBy(Function(g) g.Key) _
-                                                              .Select(Function(g) g.Count()).ToArray()
+                                                              .Select(Function(g) g.Count(Function(r) r.Censorship = 0)).ToArray()
 
 
 
@@ -1314,10 +1299,9 @@ Namespace survival
                                                            .OrderBy(Function(g) g.Key) _
                                                            .Select(Function(g) g.Max(Function(r) r.Time)).ToList().ToArray()
             'Get number of censored subjects by group
-            Dim CensoredNo() As Integer = Me.pSortedRecords.Where(Function(r) r.Censorship = 0) _
-                                                              .GroupBy(Function(r) r.Group) _
+            Dim CensoredNo() As Integer = Me.pSortedRecords.GroupBy(Function(r) r.Group) _
                                                               .OrderBy(Function(g) g.Key) _
-                                                              .Select(Function(g) g.Count()).ToArray()
+                                                              .Select(Function(g) g.Count(Function(r) r.Censorship = 0)).ToArray()
 
             Dim z As Double = distributions.ZCritTwoSided(Me.pAlpha)
             Dim LogSE = Me.SurvivalCurveLogSE()

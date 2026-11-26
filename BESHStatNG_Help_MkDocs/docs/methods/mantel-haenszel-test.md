@@ -34,7 +34,7 @@ This example compares coffee consumption (>5 cups/day vs <5) between myocardial 
 
 ---
 
-## Screenshots (BESHStatNG)
+## Screenshots (historical BESHStatNG captures)
 
 ### Input tab
 ![Mantel–Haenszel – Input](../assets/images/028mantelhaenszel/028mantelhaenszel_input.png)
@@ -116,11 +116,11 @@ BESHStatNG writes:
    - **pooled Or**: the Mantel–Haenszel common odds ratio estimate  
    - **CI**: log-scale normal approximation interval, exponentiated back
 
-For the example dataset:
+For the example dataset (recomputed in the current compiled Debug source; screenshot images remain historical):
 
 - \(\chi^2_{\mathrm{MH}} \approx 3.1517085\), p ≈ 0.0758475  
 - pooled OR ≈ 1.2746098  
-- 95% CI ≈ 0.9727002 to 1.6702270 (default `alpha = 0.05` in the screenshot example)
+- 95% CI ≈ 0.9727051 to 1.6702187 (default `alpha = 0.05` in the screenshot example)
 
 ---
 
@@ -137,7 +137,7 @@ c_k & d_k
 n_k = a_k + b_k + c_k + d_k.
 \]
 
-### 1) Zero-cell correction (continuity correction)
+### 1) Separate stratum zero-cell adjustment
 
 If **any** cell in a stratum is zero, BESHStatNG applies a Haldane–Anscombe correction to that stratum to avoid infinite OR/undefined SE:
 
@@ -178,8 +178,18 @@ and reports the (continuity-corrected) MH statistic:
 
 \[
 \chi^2_{\mathrm{MH}} =
-\frac{\left(|S| - 0.5\right)^2}{V}.
+\frac{\left[\max\{0,|S| - 0.5\}\right]^2}{V},\qquad V>0.
 \]
+
+The development source approved on 22 November 2026 deliberately clips before squaring.
+Thus S=0 and 0<|S|<0.5 give a zero statistic and p=1 when V>0. This is independent
+of the separate zero-cell +0.5 adjustment. Undefined denominators remain unavailable.
+The existing 1-CDF p-value calculation can still lose very small representable tails;
+this statistic correction does not repair that numerical limitation.
+
+For example, the authenticated positive-cell test table `[[1,2],[1,4]]` has
+S=1/4 and V=45/112. The clipped statistic is 0; R's below-half-score convention gives
+the positive uncorrected statistic 7/45. The distinction is intentional.
 
 The p-value is computed from a chi-square distribution with 1 degree of freedom:
 
@@ -249,35 +259,35 @@ In the current production UI, **Alpha** is user-selectable. The screenshots show
 
 ---
 
-## R code (reference implementation)
+## R code (reference with intentional convention differences)
 
 ### A) Using `stats::mantelhaen.test`
 
-This reproduces the MH chi-square, p-value, pooled OR and CI for the same stacked-table layout.
+This is a reference for the same stacked-table layout. Its continuity convention, zero-cell policy and common-OR interval can differ; it is not an exact reproduction of every BESHStatNG output.
 
 ```r
 # Read the CSV (contains labels + counts)
-dat <- read.csv("029mantelhaenszel.csv")
+dat <- read.csv("029mantelhaenszel.csv", fileEncoding = "CP1252")
 
 # Extract the stacked 2-column count matrix (control, case)
 counts <- as.matrix(dat[, c("control", "case")])
 
 # Convert stacked rows into a 2x2xK array
 K <- nrow(counts) / 2
-x <- array(NA, dim = c(2, 2, K))
+x <- array(NA_real_, dim = c(2, 2, K))
 for (k in 1:K) {
   x[1, , k] <- counts[2*k - 1, ]  # row 1: a, b
   x[2, , k] <- counts[2*k, ]      # row 2: c, d
 }
 
-# Mantel–Haenszel test (with continuity correction to match BESHStatNG)
+# R continuity convention; deliberately differs below a nonzero half score
 res <- stats::mantelhaen.test(x, correct = TRUE)
 res
 res$estimate      # common odds ratio
 res$conf.int      # CI at the selected level (95% when alpha = 0.05)
 ```
 
-### B) Matching BESHStatNG exactly (including zero-cell correction)
+### B) Apply the same zero-cell adjustment before comparing
 
 If any stratum contains a zero cell, BESHStatNG adds 0.5 to all four cells in that stratum before computing OR/CI. The code below applies the same rule:
 
@@ -285,13 +295,23 @@ If any stratum contains a zero cell, BESHStatNG adds 0.5 to all four cells in th
 for (k in 1:K) {
   if (any(x[, , k] == 0)) x[, , k] <- x[, , k] + 0.5
 }
-stats::mantelhaen.test(x, correct = TRUE)
+stats::mantelhaen.test(x, correct = TRUE) # still uses R's score convention
+# BESHStatNG clipped statistic, independently computed:
+S <- V <- 0
+for(k in seq_len(K)) {
+  a <- x[1,1,k]; b <- x[1,2,k]; c <- x[2,1,k]; d <- x[2,2,k]
+  n <- a+b+c+d
+  S <- S + a-(a+b)*(a+c)/n
+  V <- V + (a+b)*(a+c)*(b+d)*(c+d)/(n*n*(n-1))
+}
+chi_clipped <- max(0,abs(S)-0.5)^2/V
 ```
 
 ### Expected differences vs R
 
-- **Continuity correction:** BESHStatNG uses the continuity-corrected statistic \((|S|-0.5)^2/V\).  
-  In R, set `correct=TRUE` (default) to match; `correct=FALSE` will give a slightly different chi-square/p-value.
+- **Continuity correction:** BESHStatNG uses `[max(0,abs(S)-0.5)]^2/V`.
+  R `correct=TRUE` can omit the subtraction for `0<abs(S)<0.5`, giving a positive
+  uncorrected statistic there. R `correct=FALSE` is a different baseline as well.
 - **Zero cells:** if any stratum has a zero count, BESHStatNG applies a 0.5 correction to that whole stratum for OR/CI. Some R workflows do not do this automatically (or use different corrections), so OR/CI may differ in sparse tables.
 
 ---

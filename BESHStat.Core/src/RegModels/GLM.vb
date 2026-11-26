@@ -1,4 +1,4 @@
-﻿Option Explicit On
+Option Explicit On
 Option Strict On
 
 Imports System.Diagnostics
@@ -43,12 +43,12 @@ Imports BESHStatNG.regression
 '''
 ''' <h3>Deviance, convergence, and step-halving</h3>
 ''' <para>
-''' After each update, the fitted means are recomputed and the model deviance <c>D(y, μ)</c> is evaluated.
+''' After each update, the fitted means are recomputed and the prior-weight deviance <c>Σᵢ wBaseᵢ Dᵢ(yᵢ, μᵢ)</c> is evaluated.
 ''' If the deviance increases or fitted means become invalid (e.g., out of bounds), the code performs step-halving:
 ''' </para>
 ''' <para><c>β ← (β + β_old)/2</c> repeatedly (up to <c>pInnerLoopMaxIter</c>) until the issue is resolved.</para>
 ''' <para>
-''' Convergence is declared when the absolute change in deviance is below <c>pEps</c>:
+''' Convergence is declared when the absolute change in prior-weight deviance is below <c>pEps</c>:
 ''' <c>|D_t − D_{t−1}| &lt; pEps</c>.
 ''' </para>
 '''
@@ -67,7 +67,10 @@ Imports BESHStatNG.regression
 ''' <para>
 ''' Parameter covariance is computed as <c>(Xᵀ W X)⁻¹</c> (see <see cref="VarCovar"/>).
 ''' Standard errors reported in <c>results</c> are scaled in the code as:
-''' <c>SE = SE_WLS / sqrt(phi) * sqrt(ScaleSECoef)</c>.
+''' <c>SEᵢ = sqrt(coefficientScale * (Xᵀ W_final X)⁻¹ᵢᵢ)</c>.
+''' For continuous families, coefficientScale uses prior-weight Pearson or deviance dispersion.
+''' Public deviance, likelihood and dispersion reports retain their unweighted row-sum definitions.
+''' For positive ridge, the existing penalized-information covariance convention is retained.
 ''' </para>
 ''' </remarks>
 Public Class GLM
@@ -280,6 +283,56 @@ Public Class GLM
         End Get
     End Property
 
+    Protected pBoundaryReportV1 As Reporting.BoundaryInferenceV1
+
+    ' This maps completed report uncertainty only. Estimation continues to use
+    ' raw internal information and the original likelihood/objective fields.
+    Protected Sub FinalizeNbInferenceV1()
+        pBoundaryReportV1 = GetBoundaryInferenceV1()
+        Dim status As String = pBoundaryReportV1.MeanStatus
+        If status = "NOT_APPLICABLE" OrElse status = "NOT_FITTED" Then Return
+        Dim boundary As Boolean = status <> "INTERIOR_MEAN_INFERENCE_CONDITIONAL_ON_MODEL"
+        Dim alphaBoundary As Boolean = pBoundaryReportV1.AlphaStatus.StartsWith("POISSON_DISPERSION_BOUNDARY", StringComparison.Ordinal)
+        If Not boundary AndAlso Not alphaBoundary Then Return
+        If boundary Then
+            For j As Integer = 0 To Me.results.Coeffs_est.Length - 1
+                If pBoundaryReportV1.CoefficientSupported Is Nothing OrElse Not pBoundaryReportV1.CoefficientSupported(j) Then
+                    Me.results.Coeffs_SEs(j) = Double.NaN
+                    Me.results.Coeffs_SEsT(j) = Double.NaN
+                End If
+            Next
+        End If
+        Dim count As Integer = Me.results.ModelTableLabels.Length
+        Dim labels(count) As String, values(count, 2) As Object
+        Array.Copy(Me.results.ModelTableLabels, labels, count)
+        For i As Integer = 0 To count - 1
+            For j As Integer = 0 To 2 : values(i, j) = Me.results.ModelTableVals(i, j) : Next
+        Next
+        labels(count) = "NB inference status (v1)"
+        values(count, 0) = status : values(count, 1) = pBoundaryReportV1.AlphaStatus
+        values(count, 2) = "Unsupported uncertainty unavailable; supported tangent inference is asymptotic"
+        Me.results.ModelTableLabels = labels : Me.results.ModelTableVals = values
+    End Sub
+
+    Private Function PublicCovarianceV1(raw As Double(,)) As Double(,)
+        If pBoundaryReportV1 Is Nothing OrElse pBoundaryReportV1.MeanStatus = "NOT_APPLICABLE" OrElse pBoundaryReportV1.MeanStatus = "INTERIOR_MEAN_INFERENCE_CONDITIONAL_ON_MODEL" Then Return raw
+        Dim mapped( Me.results.Coeffs_est.Length - 1, Me.results.Coeffs_est.Length - 1) As Double
+        For i As Integer = 0 To mapped.GetLength(0) - 1
+            For j As Integer = 0 To mapped.GetLength(1) - 1
+                mapped(i, j) = If(pBoundaryReportV1.TangentCovariance IsNot Nothing AndAlso pBoundaryReportV1.CoefficientSupported(i) AndAlso pBoundaryReportV1.CoefficientSupported(j), If(pBoundaryReportV1.TangentCovariance Is Nothing, Double.NaN, pBoundaryReportV1.TangentCovariance(i, j)), Double.NaN)
+            Next
+        Next
+        Return mapped
+    End Function
+
+    Public Overridable Function GetPriorWeightReportV1(meaning As Reporting.WeightMeaningV1) As Reporting.PriorWeightReportV1
+        Return Reporting.PriorWeightReportV1.Create(Me, Me.pFamily, meaning, False)
+    End Function
+
+    Public Overridable Function GetBoundaryInferenceV1() As Reporting.BoundaryInferenceV1
+        Return Reporting.BoundaryInferenceV1.Create(Me, Me.pFamily, False)
+    End Function
+
     Public ReadOnly Property ObservedResponses() As Double()
         Get
             Return Me.y
@@ -306,7 +359,7 @@ Public Class GLM
     ''' </remarks>
     Public ReadOnly Property VarCovar() As Double(,)
         Get
-            If Me.pbVarCovarComputed Then Return pVarCovar Else Return computeVarCovar()
+            If Me.pbVarCovarComputed Then Return PublicCovarianceV1(pVarCovar) Else Return PublicCovarianceV1(computeVarCovar())
         End Get
     End Property
 
@@ -531,7 +584,7 @@ Public Class GLM
     End Property
 
     ''' <summary>
-    ''' Scale factor used for scaling deviance-based statistics and (optionally) standard errors.
+    ''' Reporting scale used for deviance-based statistics. Coefficient standard errors use prior-weight dispersion separately.
     ''' </summary>
     ''' <remarks>
     ''' Returns:
@@ -791,7 +844,7 @@ Public Class GLM
         'Return covariance
         If Me.bReturnCov Then
             t = New ResultTable
-            t.SetBody(Me.computeVarCovar())
+            t.SetBody(Me.VarCovar)
             Dim vars = If(Me.pVarNames Is Nothing, Array.Empty(Of String)(), DirectCast(Me.pVarNames.Clone(), String()))
             Dim h(Math.Max(1, vars.Length) - 1) As String
             h(0) = "Covariance matrix of parameters"
@@ -903,9 +956,13 @@ Public Class GLM
         ' Only these Binomial links naturally produce mu in (0,1).
         ' For Binomial+Log and Binomial+Identity we MUST NOT clamp; we must step-half back in-bounds instead.
         Dim boundedBinomialLink As Boolean = (TypeOf pFamily Is regression.Binomial) AndAlso (TypeOf pLink Is regression.Logit OrElse TypeOf pLink Is regression.Probit)
+        Dim power2Mode As Boolean = IsBuiltInPower2Fit()
 
         Dim stopwatch As Stopwatch = Stopwatch.StartNew()
         Me.results = New LMresult
+        Me.pBoundaryReportV1 = Nothing
+        Me.pbVarCovarComputed = False
+        Me.pVarCovar = Nothing
 
         ' Reset report/fit-lifecycle state so an early exit cannot expose an earlier run's
         ' optional test, covariance or residual payload. No estimator formula changes.
@@ -1002,7 +1059,14 @@ Public Class GLM
 
         'initial values
         y_mean = y.Average()
-        If Not bStartParams Then
+        If power2Mode Then
+            If bStartParams AndAlso Me.startParams Is Nothing Then Throw New ArgumentException("Power(2) supplied starting coefficients are required when requested.", NameOf(startParams))
+            Dim seed As Double() = Power2StartingCoefficients(x, Me.pbIntercept, If(bStartParams, Me.startParams, Nothing))
+            If Not TryPower2Prediction(x, seed, pLin_pred, mu) Then Throw New InvalidOperationException("Power(2) interior initialization became unavailable.")
+            seed.CopyTo(old_params, 0) : seed.CopyTo(Me.results.Coeffs_est, 0)
+            hold = FitObjectiveDeviance(mu)
+            If Double.IsNaN(hold) OrElse Double.IsInfinity(hold) Then Throw New InvalidOperationException("Power(2) initial weighted objective is not finite.")
+        ElseIf Not bStartParams Then
             For i = 0 To Me.n - 1
                 Me.mu(i) = pFamily.startingMu(Me.y(i), y_mean)
                 pLin_pred(i, 0) = pLink.transform(mu(i))
@@ -1040,6 +1104,9 @@ Public Class GLM
                 StdErr(i) = params(i, 1)
             Next
 
+            If power2Mode Then
+                Me.results.Coeffs_est = AcceptPower2Step(x, old_params, Me.results.Coeffs_est, hold, pLin_pred, mu)
+            Else
             pLin_pred = Matrix.MatrixArithmeticCore.Multiply(x, Me.results.Coeffs_est)
             pLin_pred = Matrix.MatrixArithmeticCore.Add(pLin_pred, pOffset)
 
@@ -1118,6 +1185,8 @@ Public Class GLM
                 End If
             End If
 
+            End If
+
             'TODO: update the checkresponse function and do step halving when fit is outside of meaningfull range
             If CheckMu(mu) And TypeOf pFamily Is regression.Binomial Then
 
@@ -1153,7 +1222,7 @@ Public Class GLM
                         AppInfrastructure.CoreServices.Log("IRLS - Step size truncated: out of bounds. Inner loop 2; cannot correct step size.", AppInfrastructure.LogMsgType.Warn)
                         Me.strError += " IRLS - Step size truncated: out of bounds. Inner loop 2; cannot correct step size."
                     Else
-                        dev = pFamily.Deviance(y, mu)
+                        dev = FitObjectiveDeviance(mu)
                         AppInfrastructure.CoreServices.Log($" Step halved: new deviance ={dev} ii ={ii}")
                     End If
                 End If
@@ -1168,8 +1237,8 @@ Public Class GLM
                 Next
             End If
 
-            dev = pFamily.Deviance(y, mu)
-            If ((dev - hold) / (0.1 + Math.Abs(dev)) >= 0.00000001) And (pIRLSiterations > 0) Then
+            dev = FitObjectiveDeviance(mu)
+            If Not power2Mode AndAlso (((dev - hold) / (0.1 + Math.Abs(dev)) >= 0.00000001) And (pIRLSiterations > 0)) Then
                 ii = 0
 
                 AppInfrastructure.CoreServices.Log(" step size truncated due to increasing deviance")
@@ -1197,7 +1266,7 @@ Public Class GLM
                         End If
                     Next
 
-                    dev = pFamily.Deviance(y, mu)
+                    dev = FitObjectiveDeviance(mu)
                     AppInfrastructure.CoreServices.Log($"inner loop 3; ii={ii} dev={dev} hold={hold}")
                 Loop
                 If ii > pInnerLoopMaxIter Then
@@ -1211,7 +1280,7 @@ Public Class GLM
             'save iteration info
             If Me.bIterationDetails Then
                 For i = 0 To Me.p
-                    pItInfo(i, pIRLSiterations) = If(i = p, dev, Me.results.Coeffs_est(i))
+                    pItInfo(i, pIRLSiterations) = If(i = p, pFamily.Deviance(y, mu), Me.results.Coeffs_est(i))
                 Next
             End If
 
@@ -1225,7 +1294,7 @@ Public Class GLM
                                     $"Elapsed Time: {Math.Round(stopwatch.Elapsed.TotalSeconds, 2)}[s]   Iterations: {Me.pIRLSiterations + 1}   LogLikelihood change = {pLastIterLLchange}")
                 End If
 
-                If pLastIterLLchange < pEps Then 'AndAlso (maxDelta < pEps) Then
+                If pLastIterLLchange < pEps AndAlso (Not power2Mode OrElse Power2ScaledScore(x, mu) <= pEps) Then
                     pbConverged = True
                     Exit For
                 End If
@@ -1236,9 +1305,12 @@ Public Class GLM
             hold = dev
         Next pIRLSiterations
 
-        Me.pFinalDeviance = dev
+        ' Preserve the public unweighted reporting definition; fitting uses prior weights.
+        Me.pFinalDeviance = pFamily.Deviance(y, mu)
         ReDim Me.pFinalWeights(weights.Length - 1)
-        For i = 0 To weights.Length - 1 : Me.pFinalWeights(i) = weights(i) : Next
+        For i = 0 To weights.Length - 1
+            Me.pFinalWeights(i) = pWeights(i) / (pLink.deriv(mu(i)) ^ 2 * pFamily.Variance(mu(i)))
+        Next
 
         'Test for convergence or divergence and warn user
         If pIRLSiterations >= pMaxiter + 1 Then 'Too many iterations
@@ -1255,9 +1327,10 @@ Public Class GLM
 
         'Fit model coefficient estimates, standard errors, pZ and Chi2
         'statistics, and upper and lower confidence intervals for parameters
+        Dim finalInformationInverse(,) As Double = Me.computeVarCovar(True)
         For i = 0 To Me.p - 1
-            Me.results.Coeffs_SEs(i) = (StdErr(i) / Math.Sqrt(DispestionParameterPhi)) * Math.Sqrt(ScaleSECoef) ': SE
-            Me.results.Coeffs_SEsT(i) = StdErr(i)                             ': SE
+            Me.results.Coeffs_SEs(i) = Math.Sqrt(finalInformationInverse(i, i) * CoefficientInferenceScale())
+            Me.results.Coeffs_SEsT(i) = Me.results.Coeffs_SEs(i)
         Next
 
         AppInfrastructure.CoreServices.Log($"pCoefs{ArrayToString(Me.results.CoeffsZ_vals)} {MethodBase.GetCurrentMethod().Name}")
@@ -1287,6 +1360,7 @@ Public Class GLM
                                     {Me.pLastIterLLchange, "", ""},
                                     {Me.pbConverged.ToString(), "", ""}}
 
+        If Me.pFamily.GetType() Is GetType(regression.NegativeBinomial) Then FinalizeNbInferenceV1()
         stopwatch.Stop()
         Me.CompTime = stopwatch.Elapsed.TotalSeconds
         CoreServices.Logger.Debug($"GLM.Fit completed. converged={Me.pbConverged}; iterations={Me.pIRLSiterations}; finalDeviance={Me.pFinalDeviance}; logLikelihood={Me.LogLikelihood()}; compTime={Me.CompTime}")
@@ -1301,6 +1375,7 @@ Public Class GLM
     Private Function ComputeNullDevianceByIRLS(ByRef mu0() As Double) As Double
 
         Dim n As Integer = Me.n
+        Dim power2Mode As Boolean = IsBuiltInPower2Fit(), power2NullConverged As Boolean = False
         ReDim mu0(n - 1)
 
         ' --- constants/flags matching the main IRLS routine ---
@@ -1338,6 +1413,13 @@ Public Class GLM
         Dim devNew As Double = Double.PositiveInfinity
         Dim betaOld As Double = 0.0
         Dim betaNew As Double = 0.0
+        If power2Mode Then
+            Dim seed As Double() = Power2StartingCoefficients(x0, True, Nothing)
+            betaOld = seed(0)
+            If Not TryPower2Prediction(x0, seed, eta0, mu0) Then Throw New InvalidOperationException("Power(2) null-model interior initialization became unavailable.")
+            devOld = FitObjectiveDeviance(mu0)
+            If Double.IsNaN(devOld) OrElse Double.IsInfinity(devOld) Then Throw New InvalidOperationException("Power(2) null-model initial objective is not finite.")
+        End If
 
         For iter As Integer = 0 To Me.pMaxiter
 
@@ -1351,6 +1433,10 @@ Public Class GLM
             Dim params0 As Double(,) = FitIrlsWeightedLeastSquares(wlsendog0, x0, weights0)
             betaNew = params0(0, 0)
 
+            If power2Mode Then
+                Dim accepted As Double() = AcceptPower2Step(x0, New Double() {betaOld}, New Double() {betaNew}, devOld, eta0, mu0)
+                betaNew = accepted(0)
+            Else
             ' --- Update eta and mu under the null: eta = beta0 + offset ---
             For i As Integer = 0 To n - 1
                 Dim off As Double = If(Me.pbOffset AndAlso Me.pOffset IsNot Nothing, Me.pOffset(i), 0.0)
@@ -1384,6 +1470,8 @@ Public Class GLM
 
                 eta0(i, 0) = eta
             Next
+
+            End If
 
             ' --- Non-finite mu safeguard (matches main fit behavior) ---
             If HasNonFinite(mu0) Then
@@ -1455,10 +1543,10 @@ Public Class GLM
                 Next
             End If
 
-            devNew = pFamily.Deviance(Me.y, mu0)
+            devNew = FitObjectiveDeviance(mu0)
 
             ' --- Step-halving if deviance increases (same style as main fit) ---
-            If (iter > 0) AndAlso (((devNew - devOld) / (0.1 + Math.Abs(devNew))) > 0.00000001) Then
+            If Not power2Mode AndAlso (iter > 0) AndAlso (((devNew - devOld) / (0.1 + Math.Abs(devNew))) > 0.00000001) Then
                 Dim ii As Integer = 0
                 Do While ((devNew - devOld) / (0.1 + Math.Abs(devNew))) > 0.00000001 AndAlso ii < Me.pInnerLoopMaxIter
                     ii += 1
@@ -1498,13 +1586,14 @@ Public Class GLM
                         Next
                     End If
 
-                    devNew = pFamily.Deviance(Me.y, mu0)
+                    devNew = FitObjectiveDeviance(mu0)
                 Loop
             End If
 
             ' Convergence: deviance change (same criterion as main fit)
-            If Math.Abs(devOld - devNew) < Me.pEps Then
+            If Math.Abs(devOld - devNew) < Me.pEps AndAlso (Not power2Mode OrElse Power2ScaledScore(x0, mu0) <= Me.pEps) Then
                 devOld = devNew
+                power2NullConverged = True
                 Exit For
             End If
 
@@ -1512,10 +1601,201 @@ Public Class GLM
             betaOld = betaNew
         Next
 
-        Return devOld
+        If power2Mode AndAlso Not power2NullConverged Then Throw New InvalidOperationException("Power(2) null model did not establish an interior stationary fit within the existing iteration limit; boundary inference is not validated.")
+        Return pFamily.Deviance(Me.y, mu0)
     End Function
 
 
+
+    ' Prior-weight deviance is the objective whose score is solved by weighted IRLS.
+    ' Keep public deviance/likelihood/dispersion reports on their existing row-sum convention.
+    Private Function FitObjectiveDeviance(fitted() As Double) As Double
+        Dim objective As Double = 0.0
+        For i As Integer = 0 To Me.n - 1
+            If Me.pWeights(i) <> 0.0 Then objective += Me.pWeights(i) * Me.pFamily.residDev_(Me.y(i), fitted(i))
+        Next
+        Return objective
+    End Function
+
+    ' Coefficient inference retains weighted continuous-family dispersion, independently
+    ' of the historical unweighted public reporting scale. Fixed-unit families use 1.
+    Friend Function CoefficientInferenceScale() As Double
+        If TypeOf pFamily Is regression.Binomial OrElse TypeOf pFamily Is regression.Poisson OrElse TypeOf pFamily Is regression.NegativeBinomial Then Return 1.0
+        If pScaleEstimation = "Pearson chisq" Then
+            Dim pearson As Double = 0.0
+            For i As Integer = 0 To Me.n - 1
+                If pWeights(i) <> 0.0 Then pearson += pWeights(i) * (y(i) - mu(i)) ^ 2 / pFamily.Variance(mu(i))
+            Next
+            Return pearson / Me.DFresid
+        ElseIf pScaleEstimation = "Deviance" Then
+            Return FitObjectiveDeviance(mu) / Me.DFresid
+        End If
+        Return ScaleSECoef
+    End Function
+
+    ' Power(2) is fitted on the differentiable interior eta > 0. These helpers
+    ' implement feasible initialization, step acceptance and a stationarity check
+    ' only for this named path; public report definitions remain unchanged.
+    Private Function IsBuiltInPower2Fit() As Boolean
+        If Me.WlsRidgePenalty > 0.0 OrElse Me.pLink.GetType() IsNot GetType(regression.Power) Then Return False
+        If DirectCast(Me.pLink, regression.Power).pwr <> 2.0 Then Return False
+        Dim familyType As Type = Me.pFamily.GetType()
+        Return familyType Is GetType(regression.Gaussian) OrElse familyType Is GetType(regression.Gamma) OrElse
+               familyType Is GetType(regression.Poisson) OrElse familyType Is GetType(regression.NegativeBinomial)
+    End Function
+
+    Private Function TryPower2Prediction(design As Double(,), beta As Double(),
+                                         ByRef eta As Double(,), ByRef means As Double()) As Boolean
+        ReDim eta(design.GetLength(0) - 1, 0), means(design.GetLength(0) - 1)
+        For i As Integer = 0 To design.GetLength(0) - 1
+            Dim value As Double = If(Me.pbOffset, Me.pOffset(i), 0.0)
+            For j As Integer = 0 To design.GetLength(1) - 1 : value += design(i, j) * beta(j) : Next
+            If Double.IsNaN(value) OrElse Double.IsInfinity(value) OrElse value <= 0.0 Then Return False
+            eta(i, 0) = value : means(i) = Math.Sqrt(value)
+            Dim variance As Double = Me.pFamily.Variance(means(i))
+            Dim derivative As Double = 2.0 * means(i)
+            Dim denominator As Double = derivative * derivative * variance
+            If Double.IsNaN(denominator) OrElse Double.IsInfinity(denominator) OrElse denominator <= 0.0 Then Return False
+            Dim workingWeight As Double = Me.pWeights(i) / denominator
+            If Double.IsNaN(workingWeight) OrElse Double.IsInfinity(workingWeight) Then Return False
+        Next
+        Return True
+    End Function
+
+    Private Function Power2StartingCoefficients(design As Double(,), hasIntercept As Boolean,
+                                                supplied As Double()) As Double()
+        Dim columns As Integer = design.GetLength(1)
+        Dim beta(columns - 1) As Double, eta(,) As Double = Nothing, means() As Double = Nothing
+        Dim validatedWeight As Double = 0.0
+        For i As Integer = 0 To Me.n - 1
+            If Double.IsNaN(Me.pWeights(i)) OrElse Double.IsInfinity(Me.pWeights(i)) OrElse Me.pWeights(i) < 0.0 Then Throw New ArgumentException("Power(2) prior weights must be finite and nonnegative.")
+            validatedWeight += Me.pWeights(i)
+            If Me.pbOffset AndAlso (Double.IsNaN(Me.pOffset(i)) OrElse Double.IsInfinity(Me.pOffset(i))) Then Throw New ArgumentException("Power(2) offsets must be finite.")
+            For j As Integer = 0 To columns - 1
+                If Double.IsNaN(design(i, j)) OrElse Double.IsInfinity(design(i, j)) Then Throw New ArgumentException("Power(2) design entries must be finite.")
+            Next
+        Next
+        If validatedWeight <= 0.0 OrElse Double.IsInfinity(validatedWeight) Then Throw New ArgumentException("Power(2) requires a finite positive total prior weight.")
+        If supplied IsNot Nothing Then
+            If supplied.Length <> columns OrElse supplied.Any(Function(v) Double.IsNaN(v) OrElse Double.IsInfinity(v)) Then
+                Throw New ArgumentException("Power(2) starting coefficients must be finite and match the design.", NameOf(supplied))
+            End If
+            beta = DirectCast(supplied.Clone(), Double())
+            If Not TryPower2Prediction(design, beta, eta, means) Then
+                Throw New ArgumentException("Power(2) starting coefficients must define finite differentiable predictions with eta > 0 for every retained source row.", NameOf(supplied))
+            End If
+            Return beta
+        End If
+
+        Dim weightSum As Double = 0.0, targetMean As Double = 0.0
+        For i As Integer = 0 To Me.n - 1
+            Dim weight As Double = Me.pWeights(i)
+            If Double.IsNaN(weight) OrElse Double.IsInfinity(weight) OrElse weight < 0.0 Then
+                Throw New ArgumentException("Power(2) prior weights must be finite and nonnegative.")
+            End If
+            If weight > 0.0 Then
+                Dim nextSum As Double = weightSum + weight
+                targetMean += (weight / nextSum) * (Math.Abs(Me.y(i)) - targetMean)
+                weightSum = nextSum
+            End If
+        Next
+        If weightSum <= 0.0 OrElse Double.IsInfinity(weightSum) Then
+            Throw New ArgumentException("Power(2) requires a finite positive total prior weight.")
+        End If
+        If targetMean = 0.0 Then targetMean = 1.0 ' An interior seed, never a fitted-mean floor.
+        Dim targetEta As Double = targetMean * targetMean
+        If Double.IsNaN(targetEta) OrElse Double.IsInfinity(targetEta) OrElse targetEta <= 0.0 Then
+            Throw New InvalidOperationException("Power(2) cannot represent a finite interior initialization for this response scale.")
+        End If
+        If hasIntercept Then
+            Dim minimumOffset As Double = 0.0
+            If Me.pbOffset Then minimumOffset = Me.pOffset.Min()
+            beta(0) = targetEta - minimumOffset
+            If TryPower2Prediction(design, beta, eta, means) Then Return beta
+        End If
+
+        ' First test exact feasible candidates; a numerical phase-I margin is not
+        ' a model restriction and cannot exclude an already feasible narrow interval.
+        Array.Clear(beta, 0, beta.Length)
+        If TryPower2Prediction(design, beta, eta, means) Then Return beta
+        Dim target(Me.n - 1) As Double
+        For i As Integer = 0 To Me.n - 1 : target(i) = targetEta - If(Me.pbOffset, Me.pOffset(i), 0.0) : Next
+        Try
+            Dim leastSquares As Double(,) = FitIrlsWeightedLeastSquares(target, design, Me.pWeights)
+            For j As Integer = 0 To columns - 1 : beta(j) = leastSquares(j, 0) : Next
+            If TryPower2Prediction(design, beta, eta, means) Then Return beta
+        Catch ex As ApplicationException
+            ' A singular least-squares seed does not prove domain infeasibility.
+        End Try
+
+        ' Deterministic cyclic halfspace projections, with bounded shrinking margin.
+        ' Every accepted result is checked against the actual eta > 0 constraints.
+        Const machineEpsilon As Double = 0.00000000000000022204460492503131
+        Dim margin As Double = 32.0 * machineEpsilon * Math.Max(1.0, targetEta)
+        Array.Clear(beta, 0, beta.Length)
+        For marginAttempt As Integer = 0 To 31
+            For sweep As Integer = 0 To Me.pInnerLoopMaxIter - 1
+                CoreServices.Regression.ThrowIfCancellationRequested("Power(2) initialization cancelled.")
+                For i As Integer = 0 To Me.n - 1
+                    Dim value As Double = If(Me.pbOffset, Me.pOffset(i), 0.0), rowScale As Double = 0.0
+                    For j As Integer = 0 To columns - 1
+                        value += design(i, j) * beta(j) : rowScale = Math.Max(rowScale, Math.Abs(design(i, j)))
+                    Next
+                    If rowScale = 0.0 Then
+                        If value <= 0.0 Then Throw New InvalidOperationException("Power(2) has no strictly positive-eta prediction for a zero design row with nonpositive offset.")
+                        Continue For
+                    End If
+                    If value < margin Then
+                        Dim squaredNorm As Double = 0.0
+                        For j As Integer = 0 To columns - 1 : squaredNorm += (design(i, j) / rowScale) ^ 2 : Next
+                        Dim correction As Double = ((margin - value) / rowScale) / squaredNorm
+                        For j As Integer = 0 To columns - 1 : beta(j) += correction * (design(i, j) / rowScale) : Next
+                    End If
+                Next
+                If TryPower2Prediction(design, beta, eta, means) Then Return beta
+            Next
+            margin *= 0.5
+        Next
+        Throw New InvalidOperationException("Power(2) could not certify an interior starting point within bounded phase I. This is not a proof of infeasibility; supply valid starting coefficients. Zero-weight rows do not contribute to the objective, but their retained predictions still require a defined link.")
+    End Function
+
+    Private Function Power2ScaledScore(design As Double(,), means As Double()) As Double
+        Dim maximum As Double = 0.0
+        For j As Integer = 0 To design.GetLength(1) - 1
+            Dim score As Double = 0.0, bound As Double = 0.0
+            For i As Integer = 0 To Me.n - 1
+                If Me.pWeights(i) = 0.0 Then Continue For
+                Dim factor As Double = Me.pWeights(i) * design(i, j) / (2.0 * means(i) * Me.pFamily.Variance(means(i)))
+                score += factor * (Me.y(i) - means(i))
+                bound += Math.Abs(factor) * (Math.Abs(Me.y(i)) + Math.Abs(means(i)))
+            Next
+            If Double.IsNaN(score) OrElse Double.IsInfinity(score) OrElse Double.IsNaN(bound) OrElse Double.IsInfinity(bound) Then Return Double.PositiveInfinity
+            Dim relative As Double = If(bound > 0.0, Math.Abs(score) / bound, If(score = 0.0, 0.0, Double.PositiveInfinity))
+            maximum = Math.Max(maximum, relative)
+        Next
+        Return maximum
+    End Function
+
+    Private Function AcceptPower2Step(design As Double(,), accepted As Double(), proposed As Double(),
+                                      previousObjective As Double, ByRef eta As Double(,),
+                                      ByRef means As Double()) As Double()
+        Dim fraction As Double = 1.0
+        Const machineEpsilon As Double = 0.00000000000000022204460492503131
+        Dim roundingBudget As Double = 32.0 * machineEpsilon * Me.n * Math.Max(1.0, Math.Abs(previousObjective))
+        For attempt As Integer = 0 To Me.pInnerLoopMaxIter
+            CoreServices.Regression.ThrowIfCancellationRequested("Power(2) line search cancelled.")
+            Dim candidate(accepted.Length - 1) As Double, candidateEta(,) As Double = Nothing, candidateMeans() As Double = Nothing
+            For j As Integer = 0 To candidate.Length - 1 : candidate(j) = accepted(j) + fraction * (proposed(j) - accepted(j)) : Next
+            If TryPower2Prediction(design, candidate, candidateEta, candidateMeans) Then
+                Dim objective As Double = FitObjectiveDeviance(candidateMeans)
+                If Not Double.IsNaN(objective) AndAlso Not Double.IsInfinity(objective) AndAlso objective <= previousObjective + roundingBudget Then
+                    eta = candidateEta : means = candidateMeans : Return candidate
+                End If
+            End If
+            fraction *= 0.5
+        Next
+        Throw New InvalidOperationException("Power(2) could not accept a finite in-domain weighted-objective step within the bounded line search; convergence is unavailable.")
+    End Function
 
     Private Shared Function HasNonFinite(vals() As Double) As Boolean
         If vals Is Nothing Then Return True
@@ -1627,7 +1907,49 @@ Public Class GLM
     End Function
 
     Private Function hessian(x(,) As Double, V() As Double) As Double(,)
-        'compute inverse of X'VX, or inverse of the penalized information matrix when ridge is enabled
+        ' For finite full-rank unpenalized designs, invert information through the
+        ' weighted-design singular values rather than squaring its conditioning in X'VX.
+        If Me.WlsRidgePenalty <= 0.0 Then
+            Dim weightedDesign(x.GetLength(0) - 1, x.GetLength(1) - 1) As Double
+            Dim finiteNonnegative As Boolean = True
+            For i As Integer = 0 To x.GetLength(0) - 1
+                If V(i) < 0.0 OrElse Double.IsNaN(V(i)) OrElse Double.IsInfinity(V(i)) Then finiteNonnegative = False
+                Dim rootWeight As Double = Math.Sqrt(Math.Max(0.0, V(i)))
+                For j As Integer = 0 To x.GetLength(1) - 1
+                    weightedDesign(i, j) = rootWeight * x(i, j)
+                    If Double.IsNaN(weightedDesign(i, j)) OrElse Double.IsInfinity(weightedDesign(i, j)) Then finiteNonnegative = False
+                Next
+            Next
+            If finiteNonnegative Then
+                Try
+                    Dim svd = Matrix.MatrixDecompositionCore.DecomposeSvd(weightedDesign)
+                    Dim largest As Double = svd.SingularValues.Max()
+                    Const machineEpsilon As Double = 0.00000000000000022204460492503131
+                    Dim threshold As Double = machineEpsilon * Math.Max(x.GetLength(0), x.GetLength(1)) * largest
+                    Dim fullRank As Boolean = largest > 0.0 AndAlso Not Double.IsInfinity(largest)
+                    For Each singular As Double In svd.SingularValues
+                        If Double.IsNaN(singular) OrElse Double.IsInfinity(singular) OrElse singular <= threshold Then fullRank = False
+                    Next
+                    If fullRank Then
+                        Dim covariance(x.GetLength(1) - 1, x.GetLength(1) - 1) As Double
+                        Dim finiteCovariance As Boolean = True
+                        For i As Integer = 0 To covariance.GetLength(0) - 1
+                            For j As Integer = 0 To covariance.GetLength(1) - 1
+                                For k As Integer = 0 To svd.SingularValues.Length - 1
+                                    covariance(i, j) += (svd.V(i, k) / svd.SingularValues(k)) * (svd.V(j, k) / svd.SingularValues(k))
+                                Next
+                                If Double.IsNaN(covariance(i, j)) OrElse Double.IsInfinity(covariance(i, j)) Then finiteCovariance = False
+                            Next
+                        Next
+                        If finiteCovariance Then Return covariance
+                    End If
+                Catch ex As ApplicationException
+                    ' Retain the historical information inversion fallback if this
+                    ' mathematical factorization fails; cancellation and other failures propagate.
+                End Try
+            End If
+        End If
+        ' Existing ridge and rank-deficient/pseudoinverse policy is unchanged.
         Dim xtwx As Double(,) = BuildWeightedCrossProduct(x, V)
         ApplyWlsRidgePenalty(xtwx)
         Return Matrix.MatrixDecompositionCore.InvertMatrix(xtwx, "CHOL")
@@ -1729,9 +2051,16 @@ Public Class GLM
                 xv(i, j) = Math.Sqrt(Me.pFinalWeights(i)) * x(i, j)
             Next
         Next
-        Dim temp_db2 = Matrix.MatrixArithmeticCore.Multiply(Matrix.MatrixArithmeticCore.Multiply(xv, VarCovar), Matrix.MatrixArithmeticCore.Transpose(xv))
+        ' NONSHIPPING: only diag(Xv Cov Xv') is needed. Preserve the original
+        ' first Multiply and each diagonal dot-product summation order exactly.
+        ' O(n*p) storage and O(n*p^2) work; never materialize an n-by-n matrix.
+        Dim weightedCovariance = Matrix.MatrixArithmeticCore.Multiply(xv, VarCovar)
         For i = 0 To n - 1
-            pLeverage(i) = temp_db2(i, i) 'Leverage
+            Dim diagonal As Double = 0.0R
+            For k As Integer = 0 To p - 1
+                diagonal += weightedCovariance(i, k) * xv(i, k)
+            Next
+            pLeverage(i) = diagonal 'Leverage
             pStPearsChisq_res(i) = pPearsChisq_res(i) / Math.Sqrt(1.0 - pLeverage(i)) 'Std Pearson
             pStDeviance_res(i) = pDeviance_res(i) / Math.Sqrt(1.0 - pLeverage(i)) 'Std Deviance
             pCookDistance(i) = ((1.0 / p) * (pLeverage(i) / (1.0 - pLeverage(i))) * pStPearsChisq_res(i) ^ 2) / ScaleSECoef

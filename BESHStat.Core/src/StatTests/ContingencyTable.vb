@@ -88,7 +88,7 @@ Namespace contingencytable
             Next i
 
             Dim out = New TestResult
-            out.TestStatistics1 = (Math.Abs(SumNum) - 0.5) ^ 2 / SumDenom
+            out.TestStatistics1 = Math.Max(0.0R, Math.Abs(SumNum) - 0.5R) ^ 2 / SumDenom
             out.Pvalue = 1.0 - distributions.ChiSquareCDF(out.TestStatistics1, 1)
 
             Dim ci As New ConfidenceIntervalResult
@@ -589,7 +589,7 @@ Namespace contingencytable
         ''' </returns>
         ''' <remarks>
         ''' - Woolf CI is based on the log odds ratio and its standard error.  
-        ''' - Cornfield CI is computed iteratively using F-distribution quantiles for exact bounds.  
+        ''' - C8 prospective interval inverts conditional mid-p tails (epiR-compatible definition). The sample cross-product odds ratio remains the point estimate.
         ''' - Both intervals provide measures of uncertainty around the odds ratio estimate.  
         ''' </remarks>
         ''' <example>
@@ -604,90 +604,33 @@ Namespace contingencytable
         ''' Console.WriteLine("Cornfield CI: "  result.Item2.strConfidenceInterval)
         ''' </example>
         Public Function OddsRatio(table(,) As Integer, Optional alpha As Double = 0.05) As (ConfidenceIntervalResult, ConfidenceIntervalResult)
-
-            Dim t As Double, u As Double, V As Double
-
-            Dim a As Integer = table(0, 0)
-            Dim b As Integer = table(0, 1)
-            Dim c As Integer = table(1, 0)
-            Dim d As Integer = table(1, 1)
-            Dim sum As Double = a + b + c + d
-            Dim q = distributions.NormSInv(1.0 - alpha / 2.0)
-            Dim out As New ConfidenceIntervalResult
-            out.alpha = alpha
-            'Woolf confidence interval
-            out.Estimate = a * d / (b * c)
-            Dim SE As Double = Math.Sqrt(1.0 / a + 1 / b + 1 / c + 1 / d)
-            Dim y As Double = Math.Log(out.Estimate) - (q * SE)
-            Dim z As Double = Math.Log(out.Estimate) + (q * SE)
-            out.LowerLimit = Math.Exp(y)
-            out.UpperLimit = Math.Exp(z)
-
-            'Cornfield confidence intervals
-            'lower confidence limit
-            Dim OmegaL As Double = out.LowerLimit
-            Dim AA As Double = OmegaL * (2 * a + b + c) + (c + d - a - c)
-            Dim BB As Double = Math.Sqrt(AA ^ 2 - 4 * (a + b) * (a + c) * OmegaL * (OmegaL - 1))
-            Dim n11 As Double = (AA - BB) / (2.0 * (OmegaL - 1.0))
-            Dim n12 As Double = a + b - n11
-            Dim N21 As Double = a + c - n11
-            Dim N22 As Double = n11 - (a + b) - (a + c) + sum
-            Dim W As Double = 1 / n11 + 1 / n12 + 1 / N21 + 1 / N22
-            Dim Chi2L As Double = (a - n11 - 0.5) ^ 2 * W
-            Dim F As Double = Chi2L - q ^ 2
-            Do While Math.Abs(F) > 0.0001
-                u = (1 / n12 ^ 2) + (1 / N21 ^ 2) - (1 / n11 ^ 2) - 1 / N22 ^ 2
-                t = 1 / (2 * (OmegaL - 1) ^ 2) * (BB - sum - (OmegaL - 1) / BB *
-                (AA * (2 * a + b + c) - 2 * (a + b) * (a + c) * (2 * OmegaL - 1)))
-                V = t * (((a - n11 - 0.5) ^ 2) * u - 2 * W * (a - n11 - 0.5))
-                OmegaL = OmegaL - F / V
-                AA = OmegaL * (2 * a + b + c) + (c + d - a - c)
-                BB = Math.Sqrt(AA ^ 2 - 4 * (a + b) * (a + c) * OmegaL * (OmegaL - 1))
-                n11 = (AA - BB) / (2 * (OmegaL - 1))
-                n12 = a + b - n11
-                N21 = a + c - n11
-                N22 = n11 - (a + b) - (a + c) + sum
-                W = 1 / n11 + 1 / n12 + 1 / N21 + 1 / N22
-                Chi2L = (a - n11 - 0.5) ^ 2 * W
-                F = Chi2L - q ^ 2
-            Loop
-
-            'upper confidence limit
-            Dim OmegaU As Double = out.UpperLimit
-            AA = OmegaU * (2 * a + b + c) + (c + d - a - c)
-            BB = Math.Sqrt(AA ^ 2 - 4 * (a + b) * (a + c) * OmegaU * (OmegaU - 1))
-            n11 = (AA - BB) / (2 * (OmegaU - 1))
-            n12 = a + b - n11
-            N21 = a + c - n11
-            N22 = n11 - (a + b) - (a + c) + sum
-            W = 1.0 / n11 + 1 / n12 + 1 / N21 + 1 / N22
-            Chi2L = (a - n11 + 0.5) ^ 2 * W
-            F = Chi2L - q ^ 2
-            Do While Math.Abs(F) > 0.0001
-                u = (1.0 / n12 ^ 2) + (1.0 / N21 ^ 2) - (1.0 / n11 ^ 2) - 1 / N22 ^ 2
-                t = 1 / (2 * (OmegaU - 1) ^ 2) * (BB - sum - (OmegaU - 1) / BB *
-                (AA * (2 * a + b + c) - 2 * (a + b) * (a + c) * (2 * OmegaU - 1)))
-                V = t * (((a - n11 + 0.5) ^ 2) * u - 2 * W * (a - n11 + 0.5))
-                OmegaU = OmegaU - F / V
-                AA = OmegaU * (2 * a + b + c) + (c + d - a - c)
-                BB = Math.Sqrt(AA ^ 2 - 4 * (a + b) * (a + c) * OmegaU * (OmegaU - 1))
-                n11 = (AA - BB) / (2 * (OmegaU - 1))
-                n12 = a + b - n11
-                N21 = a + c - n11
-                N22 = n11 - (a + b) - (a + c) + sum
-                W = 1 / n11 + 1 / n12 + 1 / N21 + 1 / N22
-                Chi2L = (a - n11 + 0.5) ^ 2 * W
-                F = Chi2L - q ^ 2
-            Loop
-
-            Dim out2 As New ConfidenceIntervalResult
-            out2.alpha = alpha
-            out2.Estimate = out.Estimate
-            out2.LowerLimit = OmegaL
-            out2.UpperLimit = OmegaU
-
-            Return (out, out2)
+            If table Is Nothing OrElse table.GetLength(0) <> 2 OrElse table.GetLength(1) <> 2 Then Throw New ArgumentException("A 2x2 integer table is required.")
+            If Double.IsNaN(alpha) OrElse Double.IsInfinity(alpha) OrElse alpha <= 0.0R OrElse alpha >= 1.0R Then Throw New ArgumentException("Significance alpha must be finite and strictly between zero and one.")
+            For Each count As Integer In table
+                If count < 0 Then Throw New ArgumentException("Counts must be nonnegative integers.")
+            Next
+            ' NONSHIPPING C8 policy: independently derived conditional tail inversion.
+            ' Sample cross-product OR is retained; no conditional-MLE substitution.
+            Dim conditional = ConditionalOddsIntervalCandidateC8.Compute(table, alpha, False)
+            Dim a As Double = table(0, 0), b As Double = table(0, 1), c As Double = table(1, 0), d As Double = table(1, 1)
+            Dim woolf As New ConfidenceIntervalResult With {.alpha = alpha, .Estimate = conditional.Estimate,
+                .LowerLimit = Double.NaN, .UpperLimit = Double.NaN}
+            If a > 0.0R AndAlso b > 0.0R AndAlso c > 0.0R AndAlso d > 0.0R Then
+                ' Preserve the existing positive-cell Woolf arithmetic and order.
+                Dim q As Double = distributions.NormSInv(1.0R - alpha / 2.0R)
+                Dim se As Double = Math.Sqrt(1.0R / a + 1.0R / b + 1.0R / c + 1.0R / d)
+                woolf.LowerLimit = Math.Exp(Math.Log(woolf.Estimate) - q * se)
+                woolf.UpperLimit = Math.Exp(Math.Log(woolf.Estimate) + q * se)
+            Else
+                woolf.strConfidenceInterval = "Unavailable: Woolf interval requires positive cells."
+            End If
+            Dim interval As New ConfidenceIntervalResult With {.alpha = alpha, .Estimate = conditional.Estimate,
+                .LowerLimit = conditional.Lower, .UpperLimit = conditional.Upper}
+            If conditional.Status = "DEGENERATE_CONDITIONAL_MODEL_NO_INFORMATION" Then interval.strConfidenceInterval = "Uninformative conditional interval: 0 to Infinity (degenerate margins)."
+            If Not conditional.Available Then interval.strConfidenceInterval = "Unavailable: " & conditional.Status
+            Return (woolf, interval)
         End Function
+
 
         ''' <summary>
         ''' Computes the risk ratio (relative risk) from a 2×2 contingency table and its confidence interval.

@@ -588,11 +588,7 @@ Public Class Ui01LadderPlot
     End Function
 
     Private Shared Function DropFirstVectorItem(values As Object()) As Object()
-        If values Is Nothing OrElse values.Length <= 1 Then Return Array.Empty(Of Object)()
-
-        Dim result(values.Length - 2) As Object
-        Array.Copy(values, 1, result, 0, result.Length)
-        Return result
+        Return Global.BESHStatNG.ExcelCommon.VectorHeaderTailPolicy.DropFirstOrEmpty(values)
     End Function
 
     Private Shared Function HeaderText(rawValue As Object, fallback As String) As String

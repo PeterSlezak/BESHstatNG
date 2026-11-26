@@ -23,6 +23,13 @@ The YAML describes **documented methods**, not proof that the Office.js applicat
 
 Windows generated `HelpLinks.vb`/`HelpContext.vb` are produced by tooling under `../BESHstatNG/tools/` and should not become a second hand-edited catalog.
 
+Current UDF reference generation reads `../BESHstatNG/src/ExcelUDFs`, plus the
+authored prose-only `docs/_meta/udf_numerical_notes.yml` corrections. The notes
+cannot add exported names, syntax, parameters, return types or host availability.
+Use `generate_udf_docs_v2.py --check` with the normal source/output/metadata
+arguments, or `update_udf_docs.ps1 -Check -PythonExe <existing-python>`, to verify
+regeneration without writing pages. A local build is not a publication.
+
 ## Build and preview
 
 Install Python, MkDocs and the configured theme/extensions. From this directory:

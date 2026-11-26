@@ -49,7 +49,7 @@ Namespace ExcelCommon
         Public Sub New(observationCount As Integer)
             Shapiro = observationCount > 3 AndAlso observationCount < 5000
             DAgostino = observationCount >= 9
-            AndersonDarling = observationCount > 1
+            AndersonDarling = observationCount >= 8 AndAlso observationCount <= 8192
         End Sub
         Public ReadOnly Property Shapiro As Boolean
         Public ReadOnly Property DAgostino As Boolean
@@ -327,17 +327,41 @@ Namespace ExcelCommon
                 End If
                 If eligible.DAgostino Then
                     Dim current = groups(g)
-                    PutTest(body, 3, g + 1, CoreTest(Function() assumptions.DAgostino(current, errorText), issues, g, "dagostino"))
+                    Dim daResult = CoreTest(Function() assumptions.DAgostino(current, errorText), issues, g, "dagostino")
+                    If Double.IsNaN(daResult.TestStatistics1) OrElse Double.IsInfinity(daResult.TestStatistics1) OrElse
+                       Double.IsNaN(daResult.Pvalue) OrElse Double.IsInfinity(daResult.Pvalue) Then
+                        PutNA(body, 3, g + 1, "Unavailable: D'Agostino numerical domain or normalization loss.")
+                        Issue(issues, "NORMALITY_DA_NUMERICAL_UNAVAILABLE", SpreadsheetValidationSeverity.Warning,
+                              "D'Agostino returned unavailable; no finite statistic, probability or decision is inferred.",
+                              "groups[" & g.ToString(Globalization.CultureInfo.InvariantCulture) & "].dagostino")
+                    Else
+                        PutTest(body, 3, g + 1, daResult)
+                    End If
                 Else
                     PutNA(body, 3, g + 1, "NA n<9")
                     Issue(issues, "NORMALITY_DA_NOT_APPLICABLE", SpreadsheetValidationSeverity.Information, "NA n<9", "groups[" & g.ToString(Globalization.CultureInfo.InvariantCulture) & "].dagostino")
                 End If
                 If eligible.AndersonDarling Then
                     Dim current = groups(g)
-                    PutTest(body, 6, g + 1, CoreTest(Function() assumptions.AndersonDarlingTEST(current), issues, g, "anderson"))
+                    Dim adResult = CoreTest(Function() assumptions.AndersonDarlingTEST(current), issues, g, "anderson")
+                    body(6, g + 1) = ""
+                    If Double.IsNaN(adResult.TestStatistics1) OrElse Double.IsInfinity(adResult.TestStatistics1) Then
+                        body(7, g + 1) = "Unavailable: fitted-normal AD statistic numerical domain."
+                        Issue(issues, "NORMALITY_AD_STATISTIC_UNAVAILABLE", SpreadsheetValidationSeverity.Warning,
+                              "No finite AD statistic is certified for this input.",
+                              "groups[" & g.ToString(Globalization.CultureInfo.InvariantCulture) & "].anderson")
+                    Else
+                        body(7, g + 1) = adResult.TestStatistics1
+                    End If
+                    body(8, g + 1) = "Unavailable: fitted-normal calibration is not certified."
+                    Issue(issues, "NORMALITY_AD_CALIBRATION_UNAVAILABLE", SpreadsheetValidationSeverity.Warning,
+                          "AD statistic only: calibrated p-value and significance decision are unavailable.",
+                          "groups[" & g.ToString(Globalization.CultureInfo.InvariantCulture) & "].anderson")
                 Else
-                    PutNA(body, 6, g + 1, "NA")
-                    Issue(issues, "NORMALITY_AD_NOT_APPLICABLE", SpreadsheetValidationSeverity.Information, "NA", "groups[" & g.ToString(Globalization.CultureInfo.InvariantCulture) & "].anderson")
+                    PutNA(body, 6, g + 1, "Unavailable: AD statistic requires 8 <= n <= 8192; calibration unavailable.")
+                    Issue(issues, "NORMALITY_AD_NOT_APPLICABLE", SpreadsheetValidationSeverity.Warning,
+                          "AD statistic requires 8 <= n <= 8192; no calibrated p-value or decision is available.",
+                          "groups[" & g.ToString(Globalization.CultureInfo.InvariantCulture) & "].anderson")
                 End If
                 For Each row In {3, 6, 9}
                     pvalues.Add(New ResultTableCellAddress(row, g + 2))

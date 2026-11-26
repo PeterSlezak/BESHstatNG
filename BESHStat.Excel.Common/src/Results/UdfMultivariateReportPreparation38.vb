@@ -58,7 +58,8 @@ Namespace ExcelCommon
         End Function
 
         Public Shared Function BuildFactorSummary(model As Multivariate.FactorAnalysis, variableNames() As String, matrixLabel As String, extractionLabel As String, rotationLabel As String, scoreLabel As String, hdr As Boolean) As Object(,)
-            Dim dataRowCount As Integer = 13
+            Dim diagnostics = model.GeneralizedLeastSquaresDiagnostics
+            Dim dataRowCount As Integer = If(diagnostics Is Nothing, 13, 27)
 
             ' VB array bounds are inclusive, so the upper bound must be:
             '   header row + data rows - 1
@@ -99,6 +100,15 @@ Namespace ExcelCommon
             out(r0 + 11, 1) = model.RotationIterations
             out(r0 + 12, 0) = "RMSR"
             out(r0 + 12, 1) = model.RMSR
+            If diagnostics IsNot Nothing Then
+                out(r0 + 10, 0) = "GLS total iterations across all starts"
+                Dim labels() As String = {"GLS criterion", "GLS objective", "GLS projected gradient (relative uniqueness)", "GLS tested minimum curvature", "GLS termination", "GLS starts attempted", "GLS iteration cap per start", "GLS requested tolerance", "GLS effective tolerance", "GLS minimum uniqueness", "GLS nominal model degrees of freedom", "GLS identification", "GLS model test", "GLS numerical domain"}
+                Dim values() As Object = {"0.5 trace(S^-1 (S-Sigma) S^-1 (S-Sigma)); Sigma=Lambda Lambda' + diag(psi)", diagnostics.Objective, diagnostics.ProjectedGradient, If(Double.IsNaN(diagnostics.MinimumFreeCurvature), CObj("Not established"), CObj(diagnostics.MinimumFreeCurvature)), diagnostics.Termination, diagnostics.StartsAttempted, diagnostics.MaximumIterationsPerStart, diagnostics.RequestedTolerance, diagnostics.EffectiveTolerance, "1e-8 times each sample variance; no upper bound", diagnostics.NominalModelDegreesOfFreedom, diagnostics.Identification, "Objective only; no GLS model chi-square or fit-index inference reported", "2..64 variables; nominal df >=0; sample infinity-norm condition <=1e12; representable finite arithmetic. Local certificate only."}
+                For i As Integer = 0 To labels.Length - 1
+                    out(r0 + 13 + i, 0) = labels(i)
+                    out(r0 + 13 + i, 1) = values(i)
+                Next
+            End If
             Return out
         End Function
 
@@ -178,7 +188,7 @@ Namespace ExcelCommon
         End Function
 
         Public Shared Function BuildFactorability(model As Multivariate.FactorAnalysis, hdr As Boolean) As Object(,)
-            Dim out(If(hdr, 5, 4), 1) As Object
+            Dim out(If(hdr, 6, 5), 1) As Object
             Dim r0 As Integer = 0
             If hdr Then
                 out(0, 0) = "Statistic"

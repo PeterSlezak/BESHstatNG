@@ -58,6 +58,8 @@ Namespace regression
 
         Private ReadOnly pRequest As MixedModelFitRequest
         Private pResult As MixedModelResult = Nothing
+        Private pIidRemlClosedForm As Boolean = False
+        Private pIidPreparedAffineWorkspace As MixedModelKrWorkspace = Nothing
         Private pStrTrace As String = String.Empty
         Private pPerformanceDiagnostics As MixedModelPerformanceDiagnostics = New MixedModelPerformanceDiagnostics()
         Private pRestartDiagnostics As MixedModelRestartDiagnostics = New MixedModelRestartDiagnostics()
@@ -98,6 +100,8 @@ Namespace regression
         Public Function Fit() As MixedModelResult
             Dim sw As System.Diagnostics.Stopwatch = System.Diagnostics.Stopwatch.StartNew()
             pFitStopwatch = sw
+            pIidRemlClosedForm = False
+            pIidPreparedAffineWorkspace = Nothing
             Dim startedUtc As DateTime = DateTime.UtcNow
             pPerformanceDiagnostics = New MixedModelPerformanceDiagnostics()
             pPerformanceDiagnostics.SelectedCovarianceGradientMode = pRequest.Control.CovarianceGradientMode
@@ -128,7 +132,14 @@ Namespace regression
                 Dim optState As MixedModelOptimizationState
                 Dim optimizationStopwatch As System.Diagnostics.Stopwatch = System.Diagnostics.Stopwatch.StartNew()
 
-                If startTheta.Length = 0 Then
+                If TryIidRemlClosedForm(optState) Then
+                    ReportProgress("Exact iid Gaussian REML reduction", 90)
+                ElseIf pRequest.IsMMRM() AndAlso pRequest.FitMethod = MixedModelFitMethod.REML AndAlso
+                       ResolveFixedInferenceMethod() = MixedModelFixedInferenceMethod.KenwardRoger AndAlso
+                       pRequest.ResidualStruct IsNot Nothing AndAlso pRequest.ResidualStruct.GetType() Is GetType(IdentityR) AndAlso
+                       pRequest.Data.Q = 0 AndAlso (ActiveGStruct() Is Nothing OrElse ActiveGStruct().IsDegenerateZeroG()) Then
+                    Throw New InvalidOperationException("IID affine variance t/F reduction unavailable: request failed selected scalar/rank/RSS/nu or complete finite-workspace preflight; no legacy KR fallback was used.")
+                ElseIf startTheta.Length = 0 Then
                     ReportProgress("Evaluating model", 40)
 
                     AppendTrace("MixedModelEngine.Fit zero covariance-parameter case; optimization skipped.")
@@ -210,6 +221,377 @@ Namespace regression
         ''' <summary>
         ''' Evaluates the profiled objective and returns only the scalar criterion.
         ''' </summary>
+        ' Isolated owner option: exact iid Gaussian REML reduction for KR requests only.
+        Private Function TryIidRemlClosedForm(ByRef state As MixedModelOptimizationState) As Boolean
+            If Not pRequest.IsMMRM() OrElse pRequest.FitMethod <> MixedModelFitMethod.REML Then Return False
+            If ResolveFixedInferenceMethod() <> MixedModelFixedInferenceMethod.KenwardRoger Then Return False
+            If pRequest.ResidualStruct Is Nothing OrElse pRequest.ResidualStruct.GetType() IsNot GetType(IdentityR) Then Return False
+            If pRequest.Data.Q <> 0 OrElse (ActiveGStruct() IsNot Nothing AndAlso Not ActiveGStruct().IsDegenerateZeroG()) Then Return False
+            If pRequest.Data.P < 1 OrElse pRequest.Data.P > 8 OrElse pRequest.Data.Nobs > 10008 Then Return False
+            Dim nu As Integer = pRequest.Data.Nobs - pRequest.Data.P
+            If nu <= 4 OrElse nu > 10000 Then Return False
+            ' Do not infer rank from a covariance pseudo-condition estimate.
+            Dim design(pRequest.Data.Nobs - 1, pRequest.Data.P - 1) As Double
+            Dim rowIndex As Integer = 0, yScale As Double = 0.0R
+            For Each block As MixedModelSubjectBlock In pRequest.Data.Blocks
+                For i As Integer = 0 To block.Nobs - 1
+                    yScale = Math.Max(yScale, Math.Abs(block.Y(i)))
+                    For j As Integer = 0 To pRequest.Data.P - 1
+                        design(rowIndex, j) = block.X(i, j)
+                    Next
+                    rowIndex += 1
+                Next
+            Next
+            Dim singular = MatrixDecompositionCore.DecomposeSvd(design).SingularValues
+            If singular.Length < pRequest.Data.P Then Return False
+            Dim maximum As Double = 0.0R, minimum As Double = Double.PositiveInfinity
+            For Each value As Double In singular
+                maximum = Math.Max(maximum, value)
+                minimum = Math.Min(minimum, value)
+            Next
+            If Not IsFinite(maximum) OrElse Not IsFinite(minimum) OrElse maximum <= 0.0R OrElse minimum <= 0.0001R * maximum Then Return False
+            Dim unit = EvaluateProfileCriterion(New Double() {0.0R}, throwOnFailure:=False)
+            If Not unit.Success OrElse unit.VarBeta Is Nothing OrElse unit.Beta Is Nothing Then Return False
+            ' A positive scalar change of units cannot change mathematical condition.
+            ' Normalize BEFORE the existing SVD estimator's absolute tolerance is used.
+            Dim unitCovarianceScale As Double = 0.0R
+            For Each value As Double In unit.VarBeta
+                If Not IsFinite(value) Then Return False
+                unitCovarianceScale = Math.Max(unitCovarianceScale, Math.Abs(value))
+            Next
+            If Not IsFinite(unitCovarianceScale) OrElse unitCovarianceScale <= 0.0R Then Return False
+            Dim normalizedUnitCovariance(unit.VarBeta.GetLength(0) - 1, unit.VarBeta.GetLength(1) - 1) As Double
+            For i As Integer = 0 To unit.VarBeta.GetLength(0) - 1
+                For j As Integer = 0 To unit.VarBeta.GetLength(1) - 1
+                    normalizedUnitCovariance(i, j) = unit.VarBeta(i, j) / unitCovarianceScale
+                Next
+            Next
+            If Not IidFiniteArray(normalizedUnitCovariance) Then Return False
+            Dim condition As Double = MixedModelNumericalDiagnostics.EstimateConditionNumberBySvd(normalizedUnitCovariance)
+            If Not IsFinite(condition) OrElse condition > 1.0E+8R Then Return False
+            Dim ss As Double = 0.0R, compensation As Double = 0.0R
+            For Each block As MixedModelSubjectBlock In pRequest.Data.Blocks
+                ThrowIfCancellationRequested()
+                Dim fitted = MixedModelCovariance.ComputeMarginalMean(block, unit.Beta)
+                For i As Integer = 0 To block.Nobs - 1
+                    Dim residual As Double = block.Y(i) - fitted(i)
+                    Dim term As Double = residual * residual
+                    If Not IsFinite(term) Then Return False
+                    Dim adjusted As Double = term - compensation
+                    Dim updated As Double = ss + adjusted
+                    compensation = (updated - ss) - adjusted
+                    ss = updated
+                Next
+            Next
+            ' A numerical near-zero RSS cannot independently establish positive variance.
+            Dim normalizedRss As Double = (ss / yScale) / yScale
+            If Not IsFinite(normalizedRss) OrElse normalizedRss <= 1.0E-24R * pRequest.Data.Nobs Then Return False
+            Dim variance As Double = ss / nu
+            If Not IsFinite(variance) OrElse variance < 1.0E-100R OrElse variance > 1.0E+100R Then Return False
+            Dim theta() As Double = {Math.Log(variance)}
+            Dim terminal = EvaluateProfileCriterion(theta, throwOnFailure:=False)
+            If Not terminal.Success OrElse Not IsFinite(terminal.Criterion) Then Return False
+            ' Prepare and validate the entire coordinate packet before selecting this route.
+            ' A declined packet must leave the original legacy optimizer/result path intact.
+            Dim trial As New MixedModelResult With {.Nobs = pRequest.Data.Nobs, .P = pRequest.Data.P,
+                .VarBeta = terminal.VarBeta, .ThetaR = theta}
+            Dim prepared As MixedModelKrWorkspace = Nothing
+            Try
+                prepared = CreateIidAffineVarianceWorkspace(trial)
+            Catch ex As InvalidOperationException
+                AppendWarn("IID affine workspace preflight declined; legacy route remains eligible: " & ex.Message)
+                Return False
+            Catch ex As ArithmeticException
+                AppendWarn("IID affine workspace arithmetic preflight declined; legacy route remains eligible: " & ex.Message)
+                Return False
+            End Try
+            state = New MixedModelOptimizationState With {
+                .Theta = theta, .Objective = terminal.Criterion, .Iterations = 0,
+                .Converged = True, .GradNorm = 0.0R,
+                .Status = MixedModelOptimizationStatus.NotStarted,
+                .GradientProviderName = "Closed-form iid Gaussian REML",
+                .Message = "Exact iid Gaussian REML reduction selected; frozen local affine-variance KR workspace gives classical n-p t/F inference."}
+            pIidPreparedAffineWorkspace = prepared
+            pIidRemlClosedForm = True
+            AppendWarn(state.Message)
+            Return True
+        End Function
+
+        ' Analytic one-free-variance iid workspace, with genuine subject derivative blocks.
+        ' Bounded exact arithmetic for the selected small iid Gaussian design only.
+        Private Structure IidRationalC5
+            Public N As System.Numerics.BigInteger
+            Public D As System.Numerics.BigInteger
+            Public Sub New(numerator As System.Numerics.BigInteger, denominator As System.Numerics.BigInteger)
+                If denominator.IsZero Then Throw New ArithmeticException("IID exact rational zero denominator.")
+                If denominator.Sign < 0 Then
+                    numerator = -numerator
+                    denominator = -denominator
+                End If
+                If numerator.IsZero Then
+                    N = System.Numerics.BigInteger.Zero
+                    D = System.Numerics.BigInteger.One
+                Else
+                    Dim divisor = System.Numerics.BigInteger.GreatestCommonDivisor(System.Numerics.BigInteger.Abs(numerator), denominator)
+                    N = numerator / divisor
+                    D = denominator / divisor
+                End If
+                If IidIntegerBitsC5(N) > 32768 OrElse IidIntegerBitsC5(D) > 32768 Then
+                    Throw New InvalidOperationException("IID exact rational 32768-bit work domain exceeded.")
+                End If
+            End Sub
+        End Structure
+
+        Private Shared Function IidIntegerBitsC5(value As System.Numerics.BigInteger) As Integer
+            If value.IsZero Then Return 0
+            Dim bytes() As Byte = System.Numerics.BigInteger.Abs(value).ToByteArray()
+            Dim last As Integer = bytes.Length - 1
+            While last > 0 AndAlso bytes(last) = 0
+                last -= 1
+            End While
+            Dim top As Integer = bytes(last), count As Integer = 0
+            While top > 0
+                count += 1
+                top >>= 1
+            End While
+            Return last * 8 + count
+        End Function
+
+        Private Shared Function IidRationalFromDoubleC5(value As Double) As IidRationalC5
+            If Double.IsNaN(value) OrElse Double.IsInfinity(value) Then Throw New ArithmeticException("IID exact input is non-finite.")
+            Dim bits As Long = BitConverter.DoubleToInt64Bits(value)
+            Dim exponent As Integer = CInt((bits >> 52) And &H7FFL)
+            Dim significand As Long = bits And &HFFFFFFFFFFFFFL
+            Dim power As Integer = -1074
+            If exponent <> 0 Then
+                significand = significand Or &H10000000000000L
+                power = exponent - 1023 - 52
+            End If
+            Dim numerator As New System.Numerics.BigInteger(significand)
+            If bits < 0 Then numerator = -numerator
+            If power >= 0 Then Return New IidRationalC5(numerator << power, System.Numerics.BigInteger.One)
+            Return New IidRationalC5(numerator, System.Numerics.BigInteger.One << -power)
+        End Function
+
+        Private Shared Function IidAddC5(a As IidRationalC5, b As IidRationalC5) As IidRationalC5
+            Return New IidRationalC5(a.N * b.D + b.N * a.D, a.D * b.D)
+        End Function
+        Private Shared Function IidSubtractC5(a As IidRationalC5, b As IidRationalC5) As IidRationalC5
+            Return New IidRationalC5(a.N * b.D - b.N * a.D, a.D * b.D)
+        End Function
+        Private Shared Function IidMultiplyC5(a As IidRationalC5, b As IidRationalC5) As IidRationalC5
+            Return New IidRationalC5(a.N * b.N, a.D * b.D)
+        End Function
+        Private Shared Function IidDivideC5(a As IidRationalC5, b As IidRationalC5) As IidRationalC5
+            Return New IidRationalC5(a.N * b.D, a.D * b.N)
+        End Function
+
+        ' Correct round-to-nearest, ties-to-even of a rational to binary64.
+        ' Nonzero underflow preserves its sign; exact zero is canonical positive zero.
+        Private Shared Function IidRationalToDoubleC5(value As IidRationalC5) As Double
+            If value.N.IsZero Then Return 0.0R
+            Dim numerator = System.Numerics.BigInteger.Abs(value.N), denominator = value.D
+            Dim power As Integer = IidIntegerBitsC5(numerator) - IidIntegerBitsC5(denominator)
+            If power >= 0 Then
+                If numerator < (denominator << power) Then power -= 1
+            Else
+                If (numerator << -power) < denominator Then power -= 1
+            End If
+            If power > 1023 Then Throw New ArithmeticException("IID exact rational rounds outside finite binary64.")
+            Dim shift As Integer = If(power >= -1022, 52 - power, 1074)
+            Dim scaledNumerator = numerator, scaledDenominator = denominator
+            If shift >= 0 Then
+                scaledNumerator <<= shift
+            Else
+                scaledDenominator <<= -shift
+            End If
+            Dim remainder As System.Numerics.BigInteger
+            Dim rounded = System.Numerics.BigInteger.DivRem(scaledNumerator, scaledDenominator, remainder)
+            Dim twice = remainder << 1
+            If twice > scaledDenominator OrElse (twice = scaledDenominator AndAlso Not rounded.IsEven) Then rounded += System.Numerics.BigInteger.One
+            Dim raw As Long
+            If power >= -1022 Then
+                If rounded >= (System.Numerics.BigInteger.One << 53) Then
+                    rounded >>= 1
+                    power += 1
+                End If
+                If power > 1023 Then Throw New ArithmeticException("IID exact rational rounding overflows binary64.")
+                raw = (CLng(power + 1023) << 52) Or CLng(rounded - (System.Numerics.BigInteger.One << 52))
+            Else
+                raw = CLng(rounded)
+            End If
+            If value.N.Sign < 0 Then raw = raw Or Long.MinValue
+            Return BitConverter.Int64BitsToDouble(raw)
+        End Function
+
+        Private Sub BuildIidExactAffineMatricesC5(scale0 As Double, ByRef covariance As Double(,),
+                                                 ByRef first As Double(,,), ByRef second As Double(,,,),
+                                                 ByRef curvature As Double(,,,))
+            Dim p As Integer = pRequest.Data.P
+            If p < 1 OrElse p > 8 OrElse pRequest.Data.Nobs > 10008 Then
+                Throw New InvalidOperationException("IID exact matrix domain requires p1..8 and n<=10008.")
+            End If
+            Dim zero As New IidRationalC5(System.Numerics.BigInteger.Zero, System.Numerics.BigInteger.One)
+            Dim one As New IidRationalC5(System.Numerics.BigInteger.One, System.Numerics.BigInteger.One)
+            Dim gram(p - 1, p - 1) As IidRationalC5
+            For i As Integer = 0 To p - 1
+                For j As Integer = 0 To p - 1
+                    gram(i, j) = zero
+                Next
+            Next
+            For Each block As MixedModelSubjectBlock In pRequest.Data.Blocks
+                ThrowIfCancellationRequested()
+                For row As Integer = 0 To block.Nobs - 1
+                    Dim x(p - 1) As IidRationalC5
+                    For i As Integer = 0 To p - 1
+                        x(i) = IidRationalFromDoubleC5(block.X(row, i))
+                    Next
+                    For i As Integer = 0 To p - 1
+                        For j As Integer = i To p - 1
+                            gram(i, j) = IidAddC5(gram(i, j), IidMultiplyC5(x(i), x(j)))
+                            gram(j, i) = gram(i, j)
+                        Next
+                    Next
+                Next
+            Next
+            Dim augmented(p - 1, 2 * p - 1) As IidRationalC5
+            For i As Integer = 0 To p - 1
+                For j As Integer = 0 To p - 1
+                    augmented(i, j) = gram(i, j)
+                    augmented(i, p + j) = If(i = j, one, zero)
+                Next
+            Next
+            For k As Integer = 0 To p - 1
+                ThrowIfCancellationRequested()
+                Dim pivot As Integer = k
+                While pivot < p AndAlso augmented(pivot, k).N.IsZero
+                    pivot += 1
+                End While
+                If pivot = p Then Throw New InvalidOperationException("IID exact Gram is singular.")
+                If pivot <> k Then
+                    For j As Integer = 0 To 2 * p - 1
+                        Dim swap = augmented(k, j)
+                        augmented(k, j) = augmented(pivot, j)
+                        augmented(pivot, j) = swap
+                    Next
+                End If
+                Dim divisor = augmented(k, k)
+                For j As Integer = 0 To 2 * p - 1
+                    augmented(k, j) = IidDivideC5(augmented(k, j), divisor)
+                Next
+                For i As Integer = 0 To p - 1
+                    If i = k Then Continue For
+                    Dim factor = augmented(i, k)
+                    For j As Integer = 0 To 2 * p - 1
+                        augmented(i, j) = IidSubtractC5(augmented(i, j), IidMultiplyC5(factor, augmented(k, j)))
+                    Next
+                Next
+            Next
+            Dim scale = IidRationalFromDoubleC5(scale0)
+            ReDim covariance(p - 1, p - 1), first(0, p - 1, p - 1), second(0, 0, p - 1, p - 1), curvature(0, 0, p - 1, p - 1)
+            For i As Integer = 0 To p - 1
+                For j As Integer = 0 To p - 1
+                    Dim value As Double = IidRationalToDoubleC5(IidDivideC5(gram(i, j), scale))
+                    first(0, i, j) = value
+                    second(0, 0, i, j) = value
+                    covariance(i, j) = IidRationalToDoubleC5(IidMultiplyC5(scale, augmented(i, p + j)))
+                Next
+            Next
+            If Not IidFiniteArray(covariance) OrElse Not IidFiniteArray(first) OrElse Not IidFiniteArray(second) Then
+                Throw New InvalidOperationException("IID exact matrix rounds outside finite support.")
+            End If
+            Dim chol(,) As Double = Nothing, diagnostic As String = Nothing
+            If Not MixedModelCovariance.TryCholesky(covariance, chol, diagnostic) Then
+                Throw New InvalidOperationException("IID exact rounded Phi failed positive-definiteness preflight: " & diagnostic)
+            End If
+        End Sub
+
+        Private Shared Function IidFiniteArray(values As Array) As Boolean
+            If values Is Nothing Then Return False
+            For Each value As Double In values
+                If Double.IsNaN(value) OrElse Double.IsInfinity(value) Then Return False
+            Next
+            Return True
+        End Function
+
+        ' Local numerical chart: sigma2=s0*tau with s0 frozen at this fitted point.
+        ' The plug-in physical covariance is transformed by a constant Jacobian.
+        ' This is not a sampling-variance claim about adaptively always-one tau estimates.
+        Private Function CreateIidAffineVarianceWorkspace(res As MixedModelResult) As MixedModelKrWorkspace
+            Dim scale0 As Double = Math.Exp(res.ThetaR(0))
+            Dim nu As Integer = res.Nobs - res.P
+            If nu <= 4 OrElse nu > 10000 OrElse Not IsFinite(scale0) OrElse scale0 < 1.0E-100R OrElse scale0 > 1.0E+100R Then
+                Throw New InvalidOperationException("IID affine variance workspace is outside selected scalar support.")
+            End If
+            If Not IidFiniteArray(res.VarBeta) Then Throw New InvalidOperationException("IID Phi is non-finite.")
+            Dim blocks As New List(Of MixedModelKrBlock)()
+            For Each block As MixedModelSubjectBlock In pRequest.Data.Blocks
+                ThrowIfCancellationRequested()
+                Dim inverse(block.Nobs - 1, block.Nobs - 1) As Double
+                Dim derivative(0, block.Nobs - 1, block.Nobs - 1) As Double
+                Dim second(0, 0, block.Nobs - 1, block.Nobs - 1) As Double
+                For i As Integer = 0 To block.Nobs - 1
+                    inverse(i, i) = 1.0R / scale0
+                    derivative(0, i, i) = scale0
+                Next
+                Dim xcopy = DirectCast(block.X.Clone(), Double(,))
+                If Not IidFiniteArray(xcopy) OrElse Not IidFiniteArray(inverse) OrElse Not IidFiniteArray(derivative) OrElse Not IidFiniteArray(second) Then
+                    Throw New InvalidOperationException("IID affine derivative block is non-finite.")
+                End If
+                blocks.Add(New MixedModelKrBlock With {.X = xcopy, .VInv = inverse, .DV = derivative, .D2V = second})
+            Next
+            Dim covariance(0, 0) As Double
+            covariance(0, 0) = 2.0R / nu
+            Dim ws As New MixedModelKrWorkspace With {.P = res.P, .K = 1,
+                .VarBeta = res.VarBeta, .Theta = New Double() {1.0R}, .ThetaCovariance = covariance,
+                .Blocks = blocks, .ParameterScale = MixedModelKrParameterScale.Covariance,
+                .CovarianceParameterNames = New String() {"tau_sigma2_over_frozen_s0"},
+                .AdjustmentKind = MixedModelKenwardRogerAdjustmentKind.Full,
+                .AllowLinearFallback = False, .CancellationRequested = pRequest.CancellationRequested}
+            If Not IidFiniteArray(ws.Theta) OrElse Not IidFiniteArray(ws.ThetaCovariance) Then
+                Throw New InvalidOperationException("IID affine parameter packet is non-finite.")
+            End If
+            Dim exactCovariance(,) As Double = Nothing, first(,,) As Double = Nothing
+            Dim exactSecond(,,,) As Double = Nothing, curvature(,,,) As Double = Nothing
+            BuildIidExactAffineMatricesC5(scale0, exactCovariance, first, exactSecond, curvature)
+            ws.VarBeta = exactCovariance
+            ws.Pmats = first
+            ws.Qmats = exactSecond
+            ws.Rmats = curvature
+            ' For this one-free-variance affine iid model the covariance adjustment is ZERO
+            ' symbolically; do not recover zero by subtracting rounded large products.
+            ws.AdjustedVarBeta = DirectCast(exactCovariance.Clone(), Double(,))
+            ws.AdjustmentUsed = MixedModelKenwardRogerAdjustmentKind.Full
+            ws.VinvCachedBlockCount = blocks.Count
+            ws.PqrPairDiagnostics.Enabled = False
+            ws.PqrDesignPatternCache.Enabled = False
+            ws.DiagnosticMessage = "Analytic iid local chart sigma2=s0*tau, tau=1, frozen s0=" &
+                scale0.ToString("R", Global.System.Globalization.CultureInfo.InvariantCulture) &
+                "; transformed plug-in covariance Wtau=2/nu; genuine Gaussian t/F reduction."
+            Return ws
+        End Function
+
+        Private Sub PublishIidPreparedAffineWorkspace(res As MixedModelResult)
+            ' All numerical construction/finite checks succeeded on a temporary result.
+            ' Pure profile reevaluation at the same frozen data/theta supplies the same Phi.
+            Dim ws As MixedModelKrWorkspace = pIidPreparedAffineWorkspace
+            If ws Is Nothing Then Throw New InvalidOperationException("IID affine workspace publication invariant failed.")
+            res.VarBeta = DirectCast(ws.VarBeta.Clone(), Double(,))
+            ws.VarBeta = res.VarBeta
+            ws.AdjustedVarBeta = DirectCast(res.VarBeta.Clone(), Double(,))
+            res.KenwardRogerAdjustedVarBeta = ws.AdjustedVarBeta
+            res.KenwardRogerWorkspace = ws
+            res.KenwardRogerStatusMessage = ws.DiagnosticMessage
+            SyncKenwardRogerWorkspaceToInferenceWorkspace(res, ws)
+            Dim gradient(0, res.P - 1, res.P - 1) As Double
+            For i As Integer = 0 To res.P - 1
+                For j As Integer = 0 To res.P - 1
+                    gradient(0, i, j) = res.VarBeta(i, j)
+                Next
+            Next
+            res.InferenceWorkspace.VarBetaGradient = gradient
+        End Sub
+
         Private Function SafeObjective(theta() As Double) As Double
             Try
                 ThrowIfCancellationRequested()
@@ -477,7 +859,9 @@ Namespace regression
 
             Dim needsKrBeforeFixedDiagnostics As Boolean = Not skipKenwardRoger AndAlso (pRequest.BuildKenwardRogerWorkspace OrElse
                                                             pRequest.FixedInferenceMethod = MixedModelFixedInferenceMethod.KenwardRoger)
-            If needsKrBeforeFixedDiagnostics Then
+            If pIidRemlClosedForm Then
+                PublishIidPreparedAffineWorkspace(res)
+            ElseIf needsKrBeforeFixedDiagnostics Then
                 ReportProgress("Building KR derivative workspace", 97)
                 PopulateKenwardRogerWorkspace(res)
             ElseIf skipKenwardRoger AndAlso (pRequest.BuildKenwardRogerWorkspace OrElse pRequest.FixedInferenceMethod = MixedModelFixedInferenceMethod.KenwardRoger) Then
@@ -501,6 +885,7 @@ Namespace regression
             If res.Beta Is Nothing OrElse res.Beta.Length <> p OrElse res.VarBeta Is Nothing Then Exit Sub
 
             Dim inference As MixedModelFixedInferenceMethod = ResolveFixedInferenceMethod()
+            If pIidRemlClosedForm Then inference = MixedModelFixedInferenceMethod.KenwardRoger
 
             If inference = MixedModelFixedInferenceMethod.KenwardRoger AndAlso (res.KenwardRogerWorkspace Is Nothing OrElse
                     MixedModelKenwardRogerInference.ResolveAdjustedVarBeta(res) Is Nothing) Then
@@ -549,7 +934,7 @@ Namespace regression
                         If se(j) > 0.0 AndAlso IsFinite(se(j)) Then
                             stat(j) = res.Beta(j) / se(j)
                             z(j) = stat(j)
-                            pv(j) = 2.0 * (1.0 - Global.BESHStatNG.distributions.Distributions.PNorm(Math.Abs(stat(j))))
+                            pv(j) = Global.BESHStatNG.distributions.Distributions.Erfc(Math.Abs(stat(j)) / Math.Sqrt(2.0R))
                             If pv(j) < 0.0 Then pv(j) = 0.0
                             If pv(j) > 1.0 Then pv(j) = 1.0
                         Else
@@ -561,7 +946,7 @@ Namespace regression
                 Next
 
             Else
-                df = ComputeFixedEffectDenominatorDFs(res)
+                df = If(pIidRemlClosedForm, ComputeResidualDenominatorDFs(p), ComputeFixedEffectDenominatorDFs(res))
 
                 For j As Integer = 0 To p - 1
                     Dim v As Double = res.VarBeta(j, j)
@@ -576,7 +961,7 @@ Namespace regression
                         z(j) = stat(j)
 
                         If inference = MixedModelFixedInferenceMethod.WaldNormal OrElse df Is Nothing OrElse j >= df.Length OrElse Not IsFinite(df(j)) OrElse df(j) <= 0.0 Then
-                            pv(j) = 2.0 * (1.0 - Global.BESHStatNG.distributions.Distributions.PNorm(Math.Abs(stat(j))))
+                            pv(j) = Global.BESHStatNG.distributions.Distributions.Erfc(Math.Abs(stat(j)) / Math.Sqrt(2.0R))
                         Else
                             pv(j) = Global.BESHStatNG.distributions.Distributions.T_2T(Math.Abs(stat(j)), df(j))
                         End If

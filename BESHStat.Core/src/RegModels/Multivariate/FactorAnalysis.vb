@@ -260,6 +260,13 @@ Namespace Multivariate
         Private pRotationTransform(,) As Double
         Private pCommunalities() As Double
         Private pInitialCommunalities() As Double
+        Public ReadOnly Property GeneralizedLeastSquaresDiagnostics As JointCovarianceGlsC11.FitDiagnostics
+            Get
+                Return If(pGlsDiagnostics Is Nothing, Nothing, New JointCovarianceGlsC11.FitDiagnostics(pGlsDiagnostics))
+            End Get
+        End Property
+
+        Private pGlsDiagnostics As JointCovarianceGlsC11.FitResult
         Private pUniquenesses() As Double
         Private pCommonVarianceMatrix(,) As Double
         Private pReproducedMatrix(,) As Double
@@ -735,6 +742,7 @@ Namespace Multivariate
         ''' </para>
         ''' </remarks>
         Public Sub Calculate()
+            pGlsDiagnostics = Nothing
             ValidateSettings()
             PrepareAnalysisDataset()
             BuildWorkingRepresentations()
@@ -794,6 +802,32 @@ Namespace Multivariate
             summary(14, 1) = pBartlettPValue
             summary(15, 0) = "RMSR"
             summary(15, 1) = pRmsr
+            If pGlsDiagnostics IsNot Nothing Then
+                Dim extended(25, 1) As Object
+                Array.Copy(summary, extended, summary.Length)
+                summary = extended
+                summary(16, 0) = "GLS criterion"
+                summary(16, 1) = "0.5 trace(S^-1 (S-Sigma) S^-1 (S-Sigma)); Sigma=Lambda Lambda' + diag(psi)"
+                summary(17, 0) = "GLS objective"
+                summary(17, 1) = pGlsDiagnostics.Objective
+                summary(18, 0) = "GLS projected gradient (relative uniqueness)"
+                summary(18, 1) = pGlsDiagnostics.ProjectedGradient
+                summary(19, 0) = "GLS termination"
+                summary(19, 1) = pGlsDiagnostics.Termination
+                summary(9, 0) = "GLS total iterations across all starts"
+                summary(20, 0) = "GLS starts / iteration cap per start"
+                summary(20, 1) = pGlsDiagnostics.StartsAttempted.ToString() & " / " & pGlsDiagnostics.MaximumIterationsPerStart.ToString()
+                summary(21, 0) = "GLS requested / effective projected-gradient tolerance"
+                summary(21, 1) = pGlsDiagnostics.RequestedTolerance.ToString("R") & " / " & pGlsDiagnostics.EffectiveTolerance.ToString("R")
+                summary(22, 0) = "GLS minimum uniqueness"
+                summary(22, 1) = "1e-8 times each sample variance; no upper bound"
+                summary(23, 0) = "GLS nominal model degrees of freedom"
+                summary(23, 1) = pGlsDiagnostics.NominalModelDegreesOfFreedom
+                summary(24, 0) = "GLS identification"
+                summary(24, 1) = pGlsDiagnostics.Identification
+                summary(25, 0) = "GLS curvature / numerical domain"
+                summary(25, 1) = "Signed profile Hessian on free and weakly active uniqueness coordinates; sample condition <=1e12. Local check only, no global minimum certificate."
+            End If
             t.SetBody(summary)
             t.AddPvalueCellToFormat(15, 2)
             out.Add(t)
@@ -1268,6 +1302,7 @@ Namespace Multivariate
             pExtractionEigenvalues = If(adv.ExtractionEigenvalues Is Nothing, Nothing, CType(adv.ExtractionEigenvalues.Clone(), Double()))
             pIterationsUsed = adv.Iterations
             pConverged = adv.Converged
+            pGlsDiagnostics = adv.GlsDiagnostics
         End Sub
 
         ''' <summary>
@@ -1521,9 +1556,14 @@ Namespace Multivariate
             ReDim pCommunalities(pp - 1)
             ReDim pUniquenesses(pp - 1)
             For i As Integer = 0 To pp - 1
-                pCommunalities(i) = MultivariateShared.Clamp(pCommonVarianceMatrix(i, i), 0.0, pWorkingMatrix(i, i))
-                pCommonVarianceMatrix(i, i) = pCommunalities(i)
-                pUniquenesses(i) = Math.Max(0.0, pWorkingMatrix(i, i) - pCommunalities(i))
+                If pGlsDiagnostics IsNot Nothing Then
+                    pCommunalities(i) = pCommonVarianceMatrix(i, i)
+                    pUniquenesses(i) = pGlsDiagnostics.Uniquenesses(i)
+                Else
+                    pCommunalities(i) = MultivariateShared.Clamp(pCommonVarianceMatrix(i, i), 0.0, pWorkingMatrix(i, i))
+                    pCommonVarianceMatrix(i, i) = pCommunalities(i)
+                    pUniquenesses(i) = Math.Max(0.0, pWorkingMatrix(i, i) - pCommunalities(i))
+                End If
             Next
 
             pReproducedMatrix = DirectCast(pCommonVarianceMatrix.Clone(), Double(,))
@@ -1768,6 +1808,8 @@ Namespace Multivariate
         ''' </summary>
         Public Property MethodLabel As String
 
+        Public Property GlsDiagnostics As JointCovarianceGlsC11.FitResult
+
         ''' <summary>
         ''' Gets or sets the unrotated loading matrix on the metric of the supplied analysis matrix.
         ''' </summary>
@@ -1835,7 +1877,7 @@ Namespace Multivariate
     ''' </para>
     ''' <list type="bullet">
     '''   <item><description>Maximum-likelihood extraction follows the classic uniqueness optimization used by <c>factanal</c> and related implementations.</description></item>
-    '''   <item><description>Generalized-least-squares extraction minimizes a weighted residual criterion close to the one used by the <c>psych</c> package.</description></item>
+    '''   <item><description>Generalized-least-squares extraction minimizes the normal-theory joint covariance criterion including uniqueness; it does not use psych's distinct GLS profile.</description></item>
     '''   <item><description>Image and alpha factoring are implemented on the correlation scale and are then rescaled back to the metric of the supplied analysis matrix.</description></item>
     '''   <item><description>All methods rely only on the matrix algebra already present in the project.</description></item>
     ''' </list>
@@ -1982,41 +2024,22 @@ Namespace Multivariate
             Dim diagS() As Double = MultivariateShared.DiagonalValues(analysisMatrix)
             Dim h2Start() As Double = GetStartingCommunalities(analysisMatrix, correlationMatrix, initialCommunalities)
             Dim psiStart() As Double = BuildUniquenessVector(diagS, h2Start, epsilon)
-            Dim lower() As Double = BuildLowerUniquenessBounds(diagS, epsilon)
-            Dim upper() As Double = BuildUpperUniquenessBounds(diagS, epsilon)
-            Dim sInv(,) As Double = MultivariateShared.SafeInverse(analysisMatrix, preferCholesky:=True)
-
-            Dim opt = OptimizeUniqueVariances(psiStart,
-                                              lower,
-                                              upper,
-                                              Function(psi) GeneralizedLeastSquaresObjective(psi, analysisMatrix, sInv, numberOfFactors),
-                                              Function(psi) NumericalGradient(Function(v) GeneralizedLeastSquaresObjective(v, analysisMatrix, sInv, numberOfFactors), psi, epsilon),
-                                              maxIterations,
-                                              epsilon)
-
-            Dim loadings(,) As Double = BuildReducedMatrixLoadings(opt.Psi, analysisMatrix, numberOfFactors)
-            Dim communalities() As Double = RowSumsOfSquares(loadings)
-            communalities = ClampCommunalities(communalities, diagS, epsilon)
-
+            Dim fit = JointCovarianceGlsC11.Fit(analysisMatrix, numberOfFactors, psiStart, maxIterations, epsilon)
             Dim result As New AdvancedFactorExtractionResult With {
                 .Method = AdvancedFactorExtractionFamily.GeneralizedLeastSquares,
-                .MethodLabel = "Generalized Least Squares",
-                .Loadings = loadings,
-                .ExtractionEigenvalues = ColumnSumsOfSquares(loadings),
+                .MethodLabel = "Normal-theory joint covariance GLS",
+                .Loadings = fit.Loadings,
+                .ExtractionEigenvalues = ColumnSumsOfSquares(fit.Loadings),
                 .InitialCommunalities = h2Start,
-                .Communalities = communalities,
-                .Uniquenesses = BuildUniquenessVector(diagS, communalities, epsilon),
-                .ObjectiveValue = opt.ObjectiveValue,
-                .Iterations = opt.Iterations,
-                .Converged = opt.Converged,
+                .Communalities = RowSumsOfSquares(fit.Loadings),
+                .Uniquenesses = fit.Uniquenesses,
+                .ObjectiveValue = fit.Objective,
+                .Iterations = fit.Iterations,
+                .Converged = fit.Converged,
+                .GlsDiagnostics = fit,
                 .CorrelationScaleWorkingMatrix = DirectCast(correlationMatrix.Clone(), Double(,)),
                 .MetricScaleWorkingMatrix = DirectCast(analysisMatrix.Clone(), Double(,))
             }
-
-            If Not result.Converged Then
-                CoreServices.Log("Generalized-least-squares factor extraction did not satisfy the convergence tolerance before the iteration limit.", AppInfrastructure.LogMsgType.Warn)
-            End If
-
             Return result
         End Function
 
@@ -2042,25 +2065,47 @@ Namespace Multivariate
                                             Optional epsilon As Double = 0.000001) As AdvancedFactorExtractionResult
 
             ValidateCommonInputs(analysisMatrix, correlationMatrix, numberOfFactors, maxIterations, epsilon)
+            ImageDomainPolicyV1.Validate(analysisMatrix, correlationMatrix)
 
             Dim diagS() As Double = MultivariateShared.DiagonalValues(analysisMatrix)
-            Dim h2Start() As Double = GetStartingCommunalities(analysisMatrix, correlationMatrix, initialCommunalities)
 
-            Dim invR(,) As Double = MultivariateShared.SafeInverse(correlationMatrix, preferCholesky:=True)
+            Dim invR(,) As Double
+            Try
+                invR = MatrixDecompositionCore.InvertMatrix(correlationMatrix, "CHOL", allowPseudoinverse:=False)
+            Catch ex As ApplicationException
+                Throw New ImageDomainExceptionV1("UNCERTIFIED_INVERSE")
+            End Try
+            ImageDomainPolicyV1.ValidateInverse(correlationMatrix, invR)
+            Dim h2Start(diagS.Length - 1) As Double
+            If initialCommunalities IsNot Nothing Then
+                h2Start = GetStartingCommunalities(analysisMatrix, correlationMatrix, initialCommunalities)
+            Else
+                For i As Integer = 0 To diagS.Length - 1
+                    h2Start(i) = MultivariateShared.Clamp(1 - 1 / invR(i, i), 0, 0.999999) * diagS(i)
+                Next
+            End If
             Dim u2(invR.GetLength(0) - 1) As Double
             For i As Integer = 0 To u2.Length - 1
-                u2(i) = 1.0 / Math.Max(invR(i, i), epsilon)
+                u2(i) = 1.0 / invR(i, i)
             Next
 
             Dim antiImageCov(,) As Double = MatrixArithmeticCore.Multiply(MatrixArithmeticCore.Multiply(MultivariateShared.DiagonalMatrix(u2), invR), MultivariateShared.DiagonalMatrix(u2))
             Dim imageCov(,) As Double = DirectCast(correlationMatrix.Clone(), Double(,))
             For i As Integer = 0 To imageCov.GetLength(0) - 1
                 For j As Integer = 0 To imageCov.GetLength(1) - 1
-                    imageCov(i, j) -= antiImageCov(i, j)
+                    imageCov(i, j) += antiImageCov(i, j)
+                    If i = j Then imageCov(i, j) -= 2.0 * u2(i)
                 Next
             Next
 
-            Dim imageCorr(,) As Double = CovarianceToCorrelation(imageCov, epsilon)
+            ImageDomainPolicyV1.ValidateProjectedCovariance(imageCov)
+            Dim imageCorr(imageCov.GetLength(0) - 1, imageCov.GetLength(1) - 1) As Double
+            For i As Integer = 0 To imageCov.GetLength(0) - 1
+                For j As Integer = 0 To imageCov.GetLength(1) - 1
+                    imageCorr(i, j) = imageCov(i, j) / (Math.Sqrt(imageCov(i, i)) * Math.Sqrt(imageCov(j, j)))
+                Next
+                imageCorr(i, i) = 1.0
+            Next
             Dim sorted = SortedEigen(imageCorr)
             Dim loadCorr(,) As Double = MultivariateShared.BuildLoadingsFromEigenpairs(sorted.Item1, sorted.Item2, numberOfFactors)
             Dim loadings(,) As Double = RescaleLoadingsToMetric(loadCorr, diagS)

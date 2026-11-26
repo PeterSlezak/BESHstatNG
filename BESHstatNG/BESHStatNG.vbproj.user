@@ -4,6 +4,7 @@
     <StartAction>Program</StartAction>
     <StartProgram>C:\Program Files\Microsoft Office\root\Office16\EXCEL.EXE</StartProgram>
     <StartArguments>/x "BESHStatNG-AddIn64.xll"</StartArguments>
+    <StartWorkingDirectory>C:\Users\peter\source\repos\BESHstatNG\BESHstatNG\bin\Debug</StartWorkingDirectory>
   </PropertyGroup>
   <PropertyGroup>
     <ProjectView>ShowAllFiles</ProjectView>

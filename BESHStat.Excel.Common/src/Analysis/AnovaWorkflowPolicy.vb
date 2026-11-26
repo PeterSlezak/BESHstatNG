@@ -357,7 +357,11 @@ Namespace ExcelCommon
                 If options.Mauchly Then
                     calls.Add("MauchlyTest")
                     Dim test = assumptions.MauchlyTest(working), table As New ResultTable
+                    If working.GetLength(1) > 3 Then
+                        table.SetBody(New Object(,) {{"Approximate Chi2 (R 4.5.1)", test.TestStatistics1}, {"Approximate p-value", test.Pvalue}})
+                    Else
                     table.SetBody(New Object(,) {{"Chi2", test.TestStatistics1}, {"P-value", test.Pvalue}})
+                    End If
                     table.AddHeaderTopRow({"Mauchly 's Test of Sphericity", ""})
                     table.AddPvalueCellToFormat(2, 2) : tables.Add(table)
                 End If

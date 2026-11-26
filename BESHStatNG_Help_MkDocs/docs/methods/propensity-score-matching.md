@@ -346,11 +346,40 @@ For weighting methods, review:
 
 Low ESS or extreme weights can indicate poor overlap or an unstable target estimand.
 
-### Rosenbaum-style sensitivity analysis
+### Rosenbaum matched-pair sign sensitivity
 
-For matched-pair analyses, BESH Stat NG reports a Rosenbaum-style sensitivity summary. This examines how strong an unmeasured confounder would need to be, expressed through a sensitivity parameter \(\Gamma\), to affect the matched-pair conclusion.
+The Windows GUI diagnostics report can include the **sign-test** matched-pair sensitivity
+summary for sets with exactly one treated and one control observation. It is not a
+signed-rank sensitivity analysis. The existing report uses Gamma=1 through 3 in steps
+of 0.1 and the conservative two-sided choice. No new menu or worksheet option is added.
+There is no dedicated exported Rosenbaum UDF or Rosenbaum table key in `BESH.PS.TABLE`.
 
-This analysis does not prove that unmeasured confounding is absent. It is a robustness diagnostic.
+For d=treated outcome minus control outcome, differences with `abs(d)<=1e-12` are
+counted as ties and excluded. This threshold is **unit dependent**: rescaling outcomes
+can change the informative-pair count. Let n be informative pairs and k positive signs.
+For a finite sensitivity parameter \(\Gamma\ge1\), the biased-coin probabilities are
+\(p_-=1/(1+\Gamma)\) and \(p_+=\Gamma/(1+\Gamma)\).
+
+Under the sign model, for \(B_p\sim\mathrm{Binomial}(n,p)\):
+
+- Greater (treated larger): \([P(B_{p_-}\ge k),P(B_{p_+}\ge k)]\).
+- Less (treated smaller): the same upper-tail calculation on the negative-sign count n-k.
+- Two-sided: twice the smaller of separately optimized one-sided tails, capped at 1.
+  This is a conservative twice-min envelope, not a simultaneously sharp two-sided bound.
+
+Gamma=1 is the no-hidden-bias benchmark. Increasing Gamma allows larger within-pair
+assignment-odds imbalance. This diagnostic does not establish absence of unmeasured
+confounding or whole-PSM causal identification. For all tied pairs no informative
+sign sensitivity result is available.
+
+**Retained numerical limits:** 16 recorded representable extreme-tail comparisons still
+fail their relative precision budget. These are known bounded-source limitations, not
+scientific PASS results or a claim that all ordinary-domain p-values are wrong. Tiny
+positive tails can round to zero through the existing CDF subtraction. The low-level
+helper normalizes some invalid settings but has no comprehensive finite/advancing-grid
+safety gate; infinite or stagnating arbitrary Gamma grids must not be assumed supported.
+No extra tail/grid repair is included in the approved source.
+
 
 ---
 

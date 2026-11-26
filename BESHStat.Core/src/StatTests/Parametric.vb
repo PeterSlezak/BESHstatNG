@@ -20,6 +20,24 @@ Namespace parametric
     End Class
 
     Public Module Parametric
+        Private Function StudentizedCriticalForMcp(alpha As Double, degreesOfFreedom As Double, groups As Double) As Double
+            Dim fault As Integer = 0
+            Dim value As Double = distributions.StudentizedRangeCriticalValue(alpha, degreesOfFreedom, groups, fault)
+            If fault <> 0 OrElse Double.IsNaN(value) OrElse Double.IsInfinity(value) OrElse value <= 0.0 Then
+                Throw New ArithmeticException("Studentized-range critical value is unavailable within the required numerical precision.")
+            End If
+            Return value
+        End Function
+
+        Private Function StudentizedTailForMcp(q As Double, degreesOfFreedom As Double, groups As Double) As Double
+            Dim fault As Integer = 0
+            Dim value As Double = distributions.StudentizedRangeUpperTail(q, degreesOfFreedom, groups, fault)
+            If fault <> 0 OrElse Double.IsNaN(value) OrElse Double.IsInfinity(value) OrElse value < 0.0 OrElse value > 1.0 Then
+                Throw New ArithmeticException("Studentized-range probability is unavailable within the required numerical precision.")
+            End If
+            Return value
+        End Function
+
 
         Private Function AppendColumns(left(,) As Object, right(,) As Object) As Object(,)
             If left.GetUpperBound(0) <> right.GetUpperBound(0) Then
@@ -86,6 +104,7 @@ Namespace parametric
             Private pANOVAtable(3, 5) As Object
             Private pANOVAtabSW(3, 4) As Object
             Private pbBalanced As Boolean = False
+            Private pNestedScientificStatusV1 As String = "NOT_COMPUTED"
 
             ''' <summary>
             ''' Indicates whether the nested ANOVA design is balanced. A design is
@@ -149,7 +168,13 @@ Namespace parametric
                 Dim t = New ResultTable
                 t.SetBody(Me.pANOVAtable)
                 t.AddPvalueToFormat(5)
-                t.AddHeaderLeftRow({"Between Groups", "Subgroups within Groups", "Within SubGroups", "Total"})
+                Dim aCaption As String = "Between Groups"
+                If Me.pNestedScientificStatusV1.StartsWith("UNCALIBRATED_", StringComparison.Ordinal) Then
+                    aCaption = "Between Groups (uncalibrated MS ratio; A P unavailable)"
+                ElseIf Me.pNestedScientificStatusV1.StartsWith("UNAVAILABLE_", StringComparison.Ordinal) Then
+                    aCaption = "Between Groups (A inference unavailable)"
+                End If
+                t.AddHeaderLeftRow({aCaption, "Subgroups within Groups", "Within SubGroups", "Total"})
                 t.AddHeaderTopRow({"Source of Variation", "SS", "df", "MS", "F", "P-value", "Variance Compontent %"})
                 out.Add(t)
 
@@ -324,59 +349,9 @@ Namespace parametric
                 pANOVAtable(0, 4) = distributions.F_RT(pANOVAtable(0, 3), DFgroup, dfBA) : pANOVAtable(1, 4) = distributions.F_RT(F, dfBA, dfError)
                 pANOVAtabSW(0, 4) = -9 : pANOVAtabSW(1, 4) = distributions.F_RT(F, dfBA, dfError)
 
-                'Satterthwaite approximation compute only when DF subgroups within groups dfBA <= 100 and DFsubwgroup < 2*dfError (within subgroup)
-                'D. W. Gaylor and F. N. Hopper, Estimating the Degrees of Freedom for Linear Combinations of Mean Squares by Satterthwaite's Formula. Technometrics, Vol. 11, No. 4 (Nov., 1969), pp. 691-706
-                For Each g In crosstab.Keys.OrderBy(Function(k) k)
-                    Dim tmp2 As Double = 0
-                    tmp = 0
-                    For Each s In crosstab(g).Keys.OrderBy(Function(k) k)
-                        'Debug.Print($"Group {g}, Subgroup {s}: {crosstab(g)(s)}")
-                        tmp += crosstab(g)(s) * crosstab(g)(s)
-                        tmp2 += crosstab(g)(s)
-                    Next
-                    n0 += (tmp / tmp2)
-                Next
-
-
-                n0p = (n0 - (SumSq(Me.parSubGroupFrq) / Me.parGroupFrq.Sum())) / DFgroup
-                n0 = (Me.parGroupFrq.Sum() - n0) / dfBA
-                If n0p <> n0 Then
-                    r = (n0p / (n0p - n0)) * (F)
-                    c = distributions.F_Inv(0.025, dfError, dfBA) * distributions.F_Inv(0.5, dfError, dfBA)
-                End If
-
-
-                If dfBA <= 100 And dfBA < 2 * dfError Then
-                    If r > c Then 'it's safe to use approximation
-                        w2 = n0p / n0
-                        w1 = 1.0 - w2
-
-                        Dim SW_MS As Double = w1 * msError + w2 * msBA
-                        Dim SW_DF As Double = (SW_MS * SW_MS) / (((w1 * msError) ^ 2 / dfError) + ((w2 * msBA) ^ 2 / dfBA))
-                        Dim SW_F As Double = MSgroup / SW_MS
-
-                        pANOVAtabSW(1, 1) = SW_DF
-                        pANOVAtabSW(1, 2) = SW_MS
-                        pANOVAtabSW(0, 3) = SW_F
-
-                        'Excel Fdist truncates non-integer DF values so approximate F distribution by beta distribution.
-                        pANOVAtabSW(0, 4) = 1.0 - distributions.F_CDF(pANOVAtabSW(0, 3), pANOVAtabSW(0, 1), pANOVAtabSW(1, 1))
-                    End If
-                End If
-
-                'variance components
-                var_raw_group = (MSgroup - msError - n0p * msBA) / ((Me.parGroupFrq.Sum() - SumSq(Me.parGroupFrq) / Me.parGroupFrq.Sum()) / DFgroup)
-                var_raw_subwgroup = (msBA - msError) / n0
-                var_raw_subgroup = msError
-                If var_raw_group <= 0.0 Then var_raw_group = 0.0
-                If var_raw_subwgroup <= 0.0 Then var_raw_subwgroup = 0.0
-                If var_raw_subgroup <= 0.0 Then var_raw_subgroup = 0.0
-                var_tot = var_raw_group + var_raw_subwgroup + var_raw_subgroup
-
-                pANOVAtable(0, 5) = Math.Round(100 * var_raw_group / var_tot, 2)
-                pANOVAtable(1, 5) = Math.Round(100 * var_raw_subwgroup / var_tot, 2)
-                pANOVAtable(2, 5) = Math.Round(100 * var_raw_subgroup / var_tot, 2)
-                pANOVAtable(3, 5) = 100
+                ' ISOLATED_PROPOSAL_NOT_CURRENT_PRODUCT: exact owner policy choice required.
+                Dim countsByGroup As Integer()() = Me.parGroupID.Select(Function(g) crosstab(g).Values.ToArray()).ToArray()
+                Me.pNestedScientificStatusV1 = NestedAnovaScienceProposalV1.Apply(Me.pANOVAtable, Me.pANOVAtabSW, Me.parGroupFrq, countsByGroup)
 
                 Return pANOVAtable
             End Function
@@ -571,6 +546,7 @@ Namespace parametric
                     t.AddPvalueToFormat(6)
                     t.AddHeaderTopRow({"Games-Howell multiple comparisons", "Mean difference (CI)", "SE difference", "q", "DF", "P-value"})
                     t.AddFootnote(BuildMcpCiFootnote(Me.MCP_GamesHowell_Alpha))
+                    t.AddFootnote("Bounded Games-Howell numerical route: direct studentized-range survival, fractional Welch DF; unavailable outside the declared numerical/work domain. No additional multiplicity correction.")
                     out.Add(t)
                 End If
 
@@ -818,7 +794,7 @@ Namespace parametric
                 Next
 
                 Dim df As Integer = pNs.Sum() - pNoGroups
-                Dim Qcrit As Double = distributions.QTRNG(1.0 - alpha, Convert.ToDouble(df), Convert.ToDouble(pNoGroups), iFault)
+                Dim Qcrit As Double = StudentizedCriticalForMcp(alpha, Convert.ToDouble(df), Convert.ToDouble(pNoGroups))
 
                 Dim ii As Integer = 0
                 For i = 0 To pNoGroups - 1
@@ -827,7 +803,7 @@ Namespace parametric
                         Dim seDiff As Double = Math.Sqrt(MSerr * (1.0 / pNs(i) + 1.0 / pNs(j)))
                         Dim seQ As Double = seDiff / Math.Sqrt(2.0)
                         Dim qStat As Double = Math.Abs(diff) / seQ
-                        Dim pVal As Double = 1.0 - distributions.PRTRNG(qStat, Convert.ToDouble(df), Convert.ToDouble(pNoGroups), iFault)
+                        Dim pVal As Double = StudentizedTailForMcp(qStat, Convert.ToDouble(df), Convert.ToDouble(pNoGroups))
                         Dim margin As Double = Qcrit * seQ
 
                         arDiffs(ii, 0) = seDiff
@@ -873,65 +849,28 @@ Namespace parametric
             ''' are not sorted by effect size or p-value.
             ''' </remarks>
             Public Function GamesHowell(Optional alpha As Double = 0.05) As Object(,)
-                ' Games-Howell post hoc test after 1-way ANOVA
                 ValidateAlpha(alpha)
-                Dim out(,) As Object
-                Dim iFault As Integer = 0
-                Dim arTemp() As Double
-                Dim nContrasts As Integer = (pNoGroups * (pNoGroups - 1)) / 2
-                ReDim out(nContrasts - 1, 5)
-
-                Dim arMean(pNoGroups - 1) As Double
-                Dim arVars(pNoGroups - 1) As Double
-                Dim arDiffs(nContrasts - 1, 8) As Object
-
-                For i = 0 To pNoGroups - 1
-                    arTemp = data(i)
-                    arMean(i) = arTemp.Average()
-                    arVars(i) = variance(arTemp)
+                ' C8 NONSHIPPING: one detached bounded calculation; publish only a complete pair grid.
+                Dim packet As GamesHowellBoundedC8.Packet = GamesHowellBoundedC8.Compute(data, alpha)
+                Dim count As Integer = packet.Pairs.Count
+                Dim output(count - 1, 5) As Object, arDiffs(count - 1, 8) As Object
+                Dim culture As System.Globalization.CultureInfo = System.Globalization.CultureInfo.CurrentCulture
+                For row As Integer = 0 To count - 1
+                    Dim pair As GamesHowellBoundedC8.Pair = packet.Pairs(row)
+                    arDiffs(row, 0) = pair.StandardError : arDiffs(row, 1) = pair.Difference : arDiffs(row, 2) = pair.Q
+                    arDiffs(row, 3) = pair.I : arDiffs(row, 4) = pair.J : arDiffs(row, 5) = pair.P
+                    arDiffs(row, 6) = pair.Lower : arDiffs(row, 7) = pair.Upper : arDiffs(row, 8) = pair.DegreesOfFreedom
+                    output(row, 0) = varNames(pair.I) & " vs. " & varNames(pair.J)
+                    output(row, 1) = pair.Difference.ToString("G17", culture) & " (" & pair.Lower.ToString("G17", culture) & " to " & pair.Upper.ToString("G17", culture) & ")"
+                    output(row, 2) = pair.StandardError.ToString("G17", culture)
+                    output(row, 3) = pair.Q.ToString("G17", culture)
+                    output(row, 4) = pair.DegreesOfFreedom.ToString("G17", culture)
+                    output(row, 5) = pair.P
                 Next
-
-                Dim ii As Integer = 0
-                For i = 0 To pNoGroups - 1
-                    Dim VarNi As Double = arVars(i) / pNs(i)
-
-                    For j = i + 1 To pNoGroups - 1
-                        Dim VarNj As Double = arVars(j) / pNs(j)
-                        Dim diff As Double = arMean(i) - arMean(j)
-                        Dim seDiff As Double = Math.Sqrt(VarNi + VarNj)
-                        Dim seQ As Double = seDiff / Math.Sqrt(2.0)
-                        Dim qStat As Double = Math.Abs(diff) / seQ
-                        Dim df As Double = ((VarNi + VarNj) ^ 2) / (((VarNi ^ 2) / (pNs(i) - 1)) + ((VarNj ^ 2) / (pNs(j) - 1)))
-                        Dim pVal As Double = 1.0 - distributions.PRTRNG(qStat, df, Convert.ToDouble(pNoGroups), iFault)
-                        Dim qCrit As Double = distributions.QTRNG(1.0 - alpha, df, Convert.ToDouble(pNoGroups), iFault)
-                        Dim margin As Double = qCrit * seQ
-
-                        arDiffs(ii, 0) = seDiff
-                        arDiffs(ii, 1) = diff
-                        arDiffs(ii, 2) = qStat
-                        arDiffs(ii, 3) = i
-                        arDiffs(ii, 4) = j
-                        arDiffs(ii, 5) = pVal
-                        arDiffs(ii, 6) = diff - margin
-                        arDiffs(ii, 7) = diff + margin
-                        arDiffs(ii, 8) = df
-                        ii += 1
-                    Next
-                Next
-
-                For i = 0 To ii - 1
-                    out(i, 0) = varNames(Convert.ToInt32(arDiffs(i, 3))) & " vs. " & varNames(Convert.ToInt32(arDiffs(i, 4)))
-                    out(i, 1) = Convert.ToSingle(arDiffs(i, 1)) & " (" & Convert.ToSingle(arDiffs(i, 6)) & " to " & Convert.ToSingle(arDiffs(i, 7)) & ")"
-                    out(i, 2) = Convert.ToString(Convert.ToSingle(arDiffs(i, 0)))
-                    out(i, 3) = Convert.ToString(Convert.ToSingle(arDiffs(i, 2)))
-                    out(i, 4) = Convert.ToString(Convert.ToSingle(arDiffs(i, 8)))
-                    out(i, 5) = Convert.ToDouble(arDiffs(i, 5))
-                Next
-
-                Me.MCP_GamesHowell = out
+                Me.MCP_GamesHowell = output
                 Me.MCP_GamesHowell_Alpha = alpha
-                Me.MCP_GamesHowell_PlotData = BuildMcpPlotData(arDiffs, ii, "Games-Howell", alpha)
-                Return out
+                Me.MCP_GamesHowell_PlotData = BuildMcpPlotData(arDiffs, count, "Games-Howell", alpha)
+                Return output
             End Function
         End Class
 
@@ -1264,7 +1203,7 @@ Namespace parametric
 
                 Dim arDiffs(((NoGroups * (NoGroups - 1)) / 2 - 1), 7) As Object
                 Dim df As Integer = NoBlocks - 1
-                Dim Qcrit As Double = distributions.QTRNG(1.0 - alpha, Convert.ToDouble(df), Convert.ToDouble(NoGroups), iFault)
+                Dim Qcrit As Double = StudentizedCriticalForMcp(alpha, Convert.ToDouble(df), Convert.ToDouble(NoGroups))
 
                 Dim ii As Integer = 0
                 Dim arTemp(NoBlocks - 1) As Double
@@ -1278,7 +1217,7 @@ Namespace parametric
                         Dim diff As Double = arTemp.Average()
                         Dim seDiff As Double = stDev(arTemp) / Math.Sqrt(NoBlocks)
                         Dim qStat As Double = Math.Abs(diff) / ((1.0 / Math.Sqrt(2.0)) * seDiff)
-                        Dim pVal As Double = 1.0 - distributions.PRTRNG(qStat, Convert.ToDouble(df), Convert.ToDouble(NoGroups), iFault)
+                        Dim pVal As Double = StudentizedTailForMcp(qStat, Convert.ToDouble(df), Convert.ToDouble(NoGroups))
                         Dim margin As Double = (Qcrit / Math.Sqrt(2.0)) * seDiff
 
                         arDiffs(ii, 0) = qStat
@@ -1338,14 +1277,14 @@ Namespace parametric
                 Next
 
                 Dim df As Integer = (NoGroups * NoBlocks) + 1 - NoGroups - NoBlocks
-                Dim Qcrit As Double = distributions.QTRNG(1.0 - alpha, Convert.ToDouble(df), Convert.ToDouble(NoGroups), iFault)
+                Dim Qcrit As Double = StudentizedCriticalForMcp(alpha, Convert.ToDouble(df), Convert.ToDouble(NoGroups))
 
                 Dim ii As Integer = 0
                 For i = 0 To NoGroups - 1
                     For j = i + 1 To NoGroups - 1
                         Dim diff As Double = arMean(i) - arMean(j)
                         Dim qStat As Double = Math.Abs(diff) / Math.Sqrt(0.5 * MSerr * (1.0 / NoBlocks + 1.0 / NoBlocks))
-                        Dim pVal As Double = 1.0 - distributions.PRTRNG(qStat, Convert.ToDouble(df), Convert.ToDouble(NoGroups), iFault)
+                        Dim pVal As Double = StudentizedTailForMcp(qStat, Convert.ToDouble(df), Convert.ToDouble(NoGroups))
                         Dim margin As Double = (Qcrit / Math.Sqrt(2.0)) * Math.Sqrt(MSerr) * Math.Sqrt(1.0 / NoBlocks + 1.0 / NoBlocks)
 
                         arDiffs(ii, 1) = diff

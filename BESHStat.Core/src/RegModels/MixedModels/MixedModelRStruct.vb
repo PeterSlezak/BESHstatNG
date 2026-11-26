@@ -359,9 +359,11 @@ Namespace regression
                         phi(k, j) = phi(k - 1, j) - pacf * phi(k - 1, k - j)
                     Next
                 End If
+                Dim nextRho As Double = 0.0
                 For j As Integer = 1 To k
-                    rho(j) = phi(k, j)
+                    nextRho += phi(k, j) * rho(k - j)
                 Next
+                rho(k) = nextRho
             Next
 
             Return rho

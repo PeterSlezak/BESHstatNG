@@ -1,6 +1,6 @@
 # Causal Inference UDFs
 
-_This page is auto-generated from XML doc comments in the VB files under the add-in `udfs/` folder._
+_Generated from the current ExcelUDFs VB declarations and authored numerical documentation notes._
 
 ## BESH.PS.BALANCE
 
@@ -274,9 +274,12 @@ The requested spill table. If the table name is not recognized, a one-cell expla
 
 ### Notes
 
-This convenience function is useful when building dashboards or documentation examples where the desired
-output table is selected from a cell. It can return all major outputs available through the dedicated worksheet
-functions, plus additional diagnostic and method-specific tables.
+This convenience function selects the named tables actually supported by
+the existing dispatcher. It does not add a Rosenbaum sensitivity table or
+Gamma option. The matched-pair sign-sensitivity output is included in the
+Windows GUI diagnostics report where applicable; see the
+PSM method guide linked in the related dialog documentation for its bounds,
+unit-dependent tie convention and retained extreme-tail limitations.
 
 ## BESH.PS.WEIGHTS
 

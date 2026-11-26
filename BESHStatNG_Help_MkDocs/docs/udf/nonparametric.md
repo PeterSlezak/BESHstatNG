@@ -1,6 +1,6 @@
 # Nonparametric UDFs
 
-_This page is auto-generated from XML doc comments in the VB files under the add-in `udfs/` folder._
+_Generated from the current ExcelUDFs VB declarations and authored numerical documentation notes._
 ## Related dialog documentation
 
 - [Friedman Test](../methods/friedman-test.md)
@@ -357,12 +357,19 @@ available (total sample size > 50).
 
 ### Notes
 
-This worksheet function computes an exact p‑value for the Mann–Whitney U statistic by enumerating
-its sampling distribution using a dynamic‑programming approach. Exact p‑values are most useful for small
-sample sizes and discrete data.
+The exact calculation conditions on all indexed pooled-label allocations, including
+ties represented by midranks. It is available for nonempty numeric samples with
+total `n = n1 + n2 <= 50`; invalid worksheet cells are handled by the existing importer.
+The observed statistic is oriented to group 1:
+`U1 = R1 - n1*(n1+1)/2`, `U2 = n1*n2 - U1`.
 
-Exact computation is performed only when `n = n1 + n2 ≤ 50`
-For larger samples use MW_P_NORM.
+`side="lower"` returns the inclusive `P(U1 <= u1_observed)` (group 1 smaller);
+`side="upper"` returns the inclusive `P(U1 >= u1_observed)` (group 1 larger).
+Swapping the samples swaps the two tails. The two-sided convention is
+`min(1, 2*min(p_lower,p_upper))`, not probability-ordering.
+SciPy's ordinary untied exact routine is not an exact tied-data oracle.
+For `n >= 51`, this exact UDF retains its existing unavailability outcome;
+use `BESH.NP.MW_P_NORM` for the preserved normal approximation.
 
 ### Example
 

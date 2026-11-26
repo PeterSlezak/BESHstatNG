@@ -1,0 +1,32 @@
+# Phase 04A.48 v15 next owner action
+
+**Review and authorize only the exact prepared guest missing-boundary/readiness operation below.** It remains PREPARED_NOT_AUTHORIZED. S0/S1 are unproven, independent B denies S2, and MayRunNative=False. The new checkpoint is authenticated; no new generic Excel approval, Office install, password rotation or routine checkpoint is requested.
+
+The authority is the physical `evidence/04A48/v15/environment/guest-missing-metadata-operation-manifest-v5.json` plus B's independent source review/decision/seal. Earlier manifests remain historical preparation; B's later separate review gives the actual source-readiness decision. Source approval is not S0/S1/S2 or a native lease.
+
+| Exact unexecuted source | SHA-256 |
+|---|---|
+| environment/guest-private-directories-PREPARED-v2.ps1 | `f35a0592883c6d8848def43871352c8ea324c362e9d752ff47f64d41ed594b04` |
+| environment/guest-missing-boundary-readiness-PREPARED-v2.ps1 | `8f1527e0e6b8a7882464659758690e7b963a7007f9990c9c93fbac02a1513511` |
+
+The provisioning source is 4310 bytes; the metadata source is 15499 bytes. Rehash both on the owner side immediately before use. If B's later review vetoes either exact source, stop and follow that veto; do not use an earlier source as a fallback.
+
+For privacy-cleared public display, GUEST_FIXED_DRIVE_C means the fixed guest drive letter C and its volume separator; append the shown root-relative suffix to recover the exact local path. It is not an environment-selected drive. The first rejected literal-path variants remain excluded and superseded.
+
+The proposed operation is owner-operated in the existing Win10 interactive guest terminal. Only A coordinates it; no PowerShell Direct session or credential entry is needed. The supplied VM GUID is an association parameter, not independent physical guest identity. The owner must correlate the actual VMConnect console to the freshly authenticated Win10 VMId `59b08d88-bc7a-4dcf-9f26-6b6e4f23d071`. Stop on identity/checkpoint drift, an unexpected user workbook or concurrent controller. No execution-policy exception is included in this proposed scope; a policy block stops the affected step.
+
+1. If specifically authorized, run the exact reviewed provisioning text in that guest terminal with AssociatedVMId equal to the fixed GUID and ExpectedInteractiveSessionId equal to the actual current terminal process SessionId. It creates only `GUEST_FIXED_DRIVE_C\BESHStatNG04A48v15`, `controller` and `private`; only those new directories receive protected DACLs for the current guest operator, SYSTEM and Administrators. If the root already exists, stop without changing it. No account/policy change or automatic deletion is allowed. Partial creation failure stops and preserves the new paths for review.
+2. If separately authorized within the same explicit operation, copy only the pinned metadata source to `GUEST_FIXED_DRIVE_C\BESHStatNG04A48v15\controller\guest-missing-boundary-readiness-PREPARED-v2.ps1` using an owner-chosen existing approved local transfer channel. This packet does not authorize enabling a new channel or broad clipboard/drive sharing. Rehash the actual guest file before executing it; reject any difference.
+3. Run that exact file in the same owner guest terminal with AssociatedVMId=`59b08d88-bc7a-4dcf-9f26-6b6e4f23d071`, ExpectedInteractiveSessionId equal to that terminal's actual nonzero SessionId, and ApprovedExistingPrivateOutputDirectory=`GUEST_FIXED_DRIVE_C\BESHStatNG04A48v15\private`. It reads only missing ACL/share/redirection/alternate-channel/network/effective-policy/observer-readiness metadata; it does not repeat the completed Excel inventory.
+
+The only metadata receipt writes are `private\missing-boundary-readiness-private-attempt-01.json` and `private\missing-boundary-readiness-sanitized-attempt-01.json` beneath that exact guest root. The source refuses existing outputs, unprotected/extra-principal ACLs, nonlocal/reparse paths, wrong source location or session; inaccessible optional metadata is UNPROVEN with a null count, never a successful zero. Any unexpected UI/process/network/write effect, policy block, output/hash failure or ACL drift stops the operation. Do not grant broader access or retry automatically.
+
+Receipt retrieval is a separate exact transfer scope requiring owner approval before copying. If later approved, the two corresponding destinations are only `evidence/04A48/v15/local-only.tmp/owner-guest-private/missing-boundary-readiness-private-attempt-01.json` and `evidence/04A48/v15/local-only.tmp/owner-guest-private/missing-boundary-readiness-sanitized-attempt-01.json` in the owner repository. Both remain excluded until B independently rehashes and reviews their actual bytes. Do not paste raw receipts into Codex, Git or a public archive. No username/home path, credential or license string is needed in the authorization or public report.
+
+This single next decision concerns three narrow, reviewable components: new guest-private directories, one exact source copy, and one metadata invocation. Each component needs explicit scope authorization; elapsed time and prior conditional Excel permission grant none. The owner may authorize them together as the exact manifest operation. Receipt retrieval remains separate. Missing transfer-channel approval is a stop condition, not permission to create a channel.
+
+No listener, socket canary, WFP filter, firewall/AppLocker/registry change, trace activation, dedicated account, Excel/COM/UIA/XLL action or native case is included. Readiness success would supply metadata only. Any actual containment implementation must subsequently receive exact source/binary/path/privilege/cleanup review and owner approval, followed by independent positive/negative boundary and full lifecycle evidence. The exact in-process UI/COM enforcement gap remains. A shipping-XLL bootstrap experiment needs an original-charter ruling and independent experiment-specific decision; this packet grants neither.
+
+Manual smoke remains conditional NOT_RUN: first RefEdit Enter/Leave/SheetActivate/cancel/disposal and loaded assembly identities under an exclusive interactive controller; chart/Chart.Axes/UDF/recalculation only afterward in the original authorized N1/N2 order. WASM manual smoke is NOT_RUN. Every native ID remains blocked; no test/reference/phase closure follows from this preparation.
+
+`NOT_READY_04A48_RESTRICTED_EXIT_REVIEW; P=NO; N1=NO GO; N2=NO; C2=UNMET; C3=UNAPPROVED; NOT_GOLDEN; 04A49_NOT_AUTHORIZED; S2_DENY; MayRunNative=False`

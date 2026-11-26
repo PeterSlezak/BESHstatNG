@@ -2,17 +2,18 @@
 """Generate MkDocs markdown pages for Excel-exposed UDFs.
 
 Design goals (for BESHStatNG):
-- Only functions defined in VB files under a *project-local* `udfs/` folder are documented.
+- Functions come from the supplied VB source folder (currently `BESHstatNG/src/ExcelUDFs`).
 - Documentation is produced from the VB XML doc comments (''' <summary>...</summary> etc.) that live
-  immediately above each exported UDF.
+  immediately above each exported UDF, with authored numerical prose corrections in
+  `docs/_meta/udf_numerical_notes.yml`. The prose catalog cannot change exports or parameters.
 - Export selection is based on the presence of Excel-DNA attributes: <ExcelFunction(...)>.
 - Output is grouped by Excel category into `docs/udf/<slug>.md`.
 - Additionally generates an overview page `docs/udf/index.md` listing all UDF groups and links to
   related "main" (Windows Forms) documentation pages under `docs/methods/`, when available.
 
 Usage (run from the MkDocs repository root):
-  python tools/generate_udf_docs.py \
-    --udfs-dir "../BESHStatNG/udfs" \
+  python generate_udf_docs_v2.py \
+    --udfs-dir "../BESHstatNG/src/ExcelUDFs" \
     --output-dir "docs/udf"
 
 This script overwrites generated files.
@@ -84,6 +85,30 @@ DEFAULT_GROUP_SUMMARIES: Dict[str, str] = {
     "Distributions": "Probability distribution helper functions (PDF/CDF/quantiles and related utilities).",
     "Nonparametric": "Rank-based and other nonparametric hypothesis tests and related statistics.",
 }
+
+
+def _apply_numerical_notes(docs: List[UdfDoc], path: Path) -> None:
+    """Apply authored documentation corrections without editing frozen VB source.
+
+    This catalog changes prose only. Actual ExcelFunction declarations still
+    determine names, syntax, parameters, availability and exported functions.
+    """
+    if not path.is_file():
+        return
+    import yaml
+    entries = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+    if not isinstance(entries, dict):
+        raise ValueError("UDF numerical notes must be keyed by exported function name")
+    by_name = {doc.excel_name: doc for doc in docs}
+    for name, fields in entries.items():
+        if name not in by_name:
+            raise ValueError(f"UDF numerical notes reference an unknown export: {name}")
+        if not isinstance(fields, dict) or set(fields) - {"summary", "remarks"}:
+            raise ValueError(f"UDF numerical notes may only replace summary/remarks: {name}")
+        for field, value in fields.items():
+            if not isinstance(value, str):
+                raise ValueError(f"UDF numerical note must be text: {name}/{field}")
+            setattr(by_name[name], field, value.strip())
 
 
 def _load_method_links_yaml(path: Optional[Path]) -> Tuple[List[Tuple[str, str]], Dict[str, str]]:
@@ -516,7 +541,7 @@ def _render_overview(
     header = [
         "# User Defined Functions (UDFs)",
         "",
-        "_This page is auto-generated from XML doc comments in the VB files under the add-in `udfs/` folder._",
+        "_Generated from the current ExcelUDFs VB declarations and authored numerical documentation notes._",
         "",
         "The pages below document the worksheet functions exposed by the add-in. Each group corresponds to the",
         "Excel Function Wizard category (e.g. `BESHStatNG - Nonparametric`).",
@@ -583,6 +608,7 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--udfs-dir", required=True, help="Path to the VB project udfs/ folder")
     ap.add_argument("--output-dir", required=True, help="Output docs folder (e.g. docs/udf)")
+    ap.add_argument("--check", action="store_true", help="Verify canonical output without writing files")
     ap.add_argument(
         "--docs-root",
         default=None,
@@ -619,6 +645,10 @@ def main() -> int:
     for f in vb_files:
         all_docs.extend(parse_udfs_from_vb(f))
 
+    _apply_numerical_notes(
+        all_docs, Path(__file__).resolve().parent / "docs/_meta/udf_numerical_notes.yml"
+    )
+
     names = [doc.excel_name for doc in all_docs]
     if len(set(names)) != len(names):
         from collections import Counter
@@ -635,7 +665,9 @@ def main() -> int:
     for d in all_docs:
         by_cat.setdefault(d.category or "BESHStatNG - UDF", []).append(d)
 
-    out_dir.mkdir(parents=True, exist_ok=True)
+    if not args.check:
+        out_dir.mkdir(parents=True, exist_ok=True)
+    mismatches: List[str] = []
 
     # Keep track of output page per category for linking from overview.
     cat_to_page: Dict[str, Path] = {}
@@ -664,19 +696,32 @@ def main() -> int:
         header = [
             f"# {title} UDFs",
             "",
-            "_This page is auto-generated from XML doc comments in the VB files under the add-in `udfs/` folder._",
+            "_Generated from the current ExcelUDFs VB declarations and authored numerical documentation notes._",
             "",
         ]
         related_section = _render_related_section(out_path, docs_root, related_rel_unique)
 
         body = "\n".join(header) + related_section + "\n" + "\n".join(render_udf(d) for d in docs)
-        out_path.write_text(body, encoding="utf-8")
-        print(f"Wrote {out_path} ({len(docs)} functions)")
+        if args.check:
+            if not out_path.is_file() or out_path.read_text(encoding="utf-8") != body:
+                mismatches.append(str(out_path))
+        else:
+            out_path.write_text(body, encoding="utf-8")
+            print(f"Wrote {out_path} ({len(docs)} functions)")
 
     # Write overview page
     overview = _render_overview(out_dir, docs_root, by_cat, cat_to_page, method_patterns, group_links_override, named_method_links)
-    (out_dir / "index.md").write_text(overview, encoding="utf-8")
-    print(f"Wrote {out_dir / 'index.md'}")
+    index_path = out_dir / "index.md"
+    if args.check:
+        if not index_path.is_file() or index_path.read_text(encoding="utf-8") != overview:
+            mismatches.append(str(index_path))
+        if mismatches:
+            print("Out-of-date generated documentation:\n" + "\n".join(mismatches))
+            return 1
+        print(f"Verified {len(cat_to_page) + 1} generated pages ({len(all_docs)} exports)")
+    else:
+        index_path.write_text(overview, encoding="utf-8")
+        print(f"Wrote {index_path}")
 
     return 0
 

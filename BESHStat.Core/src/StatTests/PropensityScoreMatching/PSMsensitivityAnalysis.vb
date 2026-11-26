@@ -1,10 +1,11 @@
-﻿Option Explicit On
+Option Explicit On
 Option Strict On
 Option Infer On
 
 Imports System
 Imports System.Collections.Generic
 Imports System.Linq
+Imports System.Numerics
 
 Namespace CausalInference
 
@@ -94,6 +95,9 @@ Namespace CausalInference
             If input Is Nothing Then Throw New ArgumentNullException("input")
             If matches Is Nothing Then Throw New ArgumentNullException("matches")
             If input.Outcome Is Nothing OrElse input.Outcome.Length <> input.RowCount Then Throw New ArgumentException("Outcome is required and must match the input row count.")
+            If Not AppInfrastructure.IsFinite(maxGamma) OrElse maxGamma < 1.0R Then Throw New ArgumentOutOfRangeException(NameOf(maxGamma))
+            If Not AppInfrastructure.IsFinite(gammaStep) OrElse gammaStep <= 0.0R OrElse 1.0R + gammaStep = 1.0R Then Throw New ArgumentOutOfRangeException(NameOf(gammaStep))
+            If (maxGamma - 1.0R) / gammaStep > 1000.0R Then Throw New ArgumentException("Isolated proposal permits at most 1001 Gamma rows.")
             If maxGamma < 1.0 OrElse Double.IsNaN(maxGamma) Then maxGamma = 1.0
             If gammaStep <= 0.0 OrElse Double.IsNaN(gammaStep) Then gammaStep = 0.1
             If alpha <= 0.0 OrElse alpha >= 1.0 OrElse Double.IsNaN(alpha) Then alpha = 0.05
@@ -111,8 +115,8 @@ Namespace CausalInference
 
             result.MeanDifference = diffs.Average()
             result.MedianDifference = PsmMath.Quantile(diffs, 0.5)
-            result.PositiveDifferences = System.Linq.Enumerable.Count(diffs, Function(d) d > 0.0)
-            result.NegativeDifferences = System.Linq.Enumerable.Count(diffs, Function(d) d < 0.0)
+            result.PositiveDifferences = System.Linq.Enumerable.Count(diffs, Function(d) d > 0.000000000001)
+            result.NegativeDifferences = System.Linq.Enumerable.Count(diffs, Function(d) d < -0.000000000001)
             result.TiedDifferences = System.Linq.Enumerable.Count(diffs, Function(d) Math.Abs(d) <= 0.000000000001)
             result.InformativePairs = result.PositiveDifferences + result.NegativeDifferences
 
@@ -122,10 +126,19 @@ Namespace CausalInference
             End If
 
             Dim statistic As Integer = StatisticForAlternative(result.PositiveDifferences, result.NegativeDifferences, alternative)
+            ' Refuse a request exceeding the exact arithmetic work envelope before
+            ' constructing any rows. The conservative grid bound includes one spare row.
+            Dim gridBound As Long = Math.Min(1001L, CLng(Math.Ceiling((maxGamma - 1.0R) / gammaStep)) + 1L)
+            Dim tailsPerRow As Long = If(alternative = PsmSensitivityAlternative.TwoSided, 4L, 2L)
+            If result.InformativePairs > 4096 OrElse (CLng(result.InformativePairs) + 1L) * gridBound * tailsPerRow > 1000000L Then
+                Throw New InvalidOperationException("Exact sensitivity request exceeds bounded pair/grid work; no partial result.")
+            End If
+            Dim exactWorkRemaining As Integer = 1000000
             Dim gamma As Double = 1.0
             Do While gamma <= maxGamma + gammaStep * 0.5
                 Dim cappedGamma As Double = Math.Min(gamma, maxGamma)
-                result.Rows.Add(BuildGammaRow(cappedGamma, result.InformativePairs, statistic, diffs, alternative, alpha))
+                If result.Rows.Count >= 1001 Then Throw New InvalidOperationException("Gamma grid exceeded the isolated 1001-row limit before publication.")
+                result.Rows.Add(BuildGammaRow(cappedGamma, result.InformativePairs, statistic, diffs, alternative, alpha, exactWorkRemaining))
                 gamma += gammaStep
                 If cappedGamma >= maxGamma Then Exit Do
             Loop
@@ -197,54 +210,130 @@ Namespace CausalInference
             End Select
         End Function
 
-        Private Shared Function BuildGammaRow(gamma As Double, informativePairs As Integer, statistic As Integer, diffs As Double(), alternative As PsmSensitivityAlternative, alpha As Double) As PsmRosenbaumGammaRow
-            Dim lowerP As Double = 1.0 / (1.0 + gamma)
-            Dim upperP As Double = gamma / (1.0 + gamma)
-            Dim lowerBound As Double
-            Dim upperBound As Double
+        Private Shared Function RosenBits(value As BigInteger) As Integer
+            Dim bytes As Byte() = value.ToByteArray(), last As Integer = bytes.Length - 1
+            While last > 0 AndAlso bytes(last) = 0
+                last -= 1
+            End While
+            Dim top As Integer = bytes(last), bits As Integer = last * 8
+            While top > 0
+                bits += 1 : top >>= 1
+            End While
+            Return bits
+        End Function
 
-            Select Case alternative
-                Case PsmSensitivityAlternative.Less
-                    lowerBound = LowerTail(statistic, informativePairs, lowerP)
-                    upperBound = LowerTail(statistic, informativePairs, upperP)
-                Case PsmSensitivityAlternative.TwoSided
-                    Dim lowerGreater As Double = UpperTail(statistic, informativePairs, lowerP)
-                    Dim upperGreater As Double = UpperTail(statistic, informativePairs, upperP)
-                    Dim lowerLess As Double = LowerTail(informativePairs - statistic, informativePairs, lowerP)
-                    Dim upperLess As Double = LowerTail(informativePairs - statistic, informativePairs, upperP)
-                    lowerBound = Math.Min(1.0, 2.0 * Math.Min(lowerGreater, lowerLess))
-                    upperBound = Math.Min(1.0, 2.0 * Math.Min(upperGreater, upperLess))
-                Case Else
-                    lowerBound = UpperTail(statistic, informativePairs, lowerP)
-                    upperBound = UpperTail(statistic, informativePairs, upperP)
-            End Select
+        Private Shared Function RosenRoundRatio(numerator As BigInteger, denominator As BigInteger) As Double
+            If numerator.Sign < 0 OrElse denominator.Sign <= 0 OrElse numerator > denominator Then Throw New InvalidOperationException("Invalid exact probability.")
+            If numerator.IsZero Then Return 0.0R
+            If numerator = denominator Then Return 1.0R
+            Dim exponent As Integer = RosenBits(numerator) - RosenBits(denominator)
+            If (numerator << (-exponent)) < denominator Then exponent -= 1
+            If exponent < -1075 Then Return 0.0R
+            Dim shift As Integer = If(exponent < -1022, 1074, 52 - exponent)
+            Dim remainder As BigInteger, mantissa As BigInteger = BigInteger.DivRem(numerator << shift, denominator, remainder)
+            Dim compare As Integer = (2 * remainder).CompareTo(denominator)
+            If compare > 0 OrElse (compare = 0 AndAlso Not mantissa.IsEven) Then mantissa += 1
+            If exponent < -1022 Then Return BitConverter.Int64BitsToDouble(CLng(mantissa))
+            If mantissa = (BigInteger.One << 53) Then
+                mantissa >>= 1 : exponent += 1
+            End If
+            Dim bits As Long = (CLng(exponent + 1023) << 52) Or CLng(mantissa - (BigInteger.One << 52))
+            Return BitConverter.Int64BitsToDouble(bits)
+        End Function
 
-            Dim flag As String = If(upperBound <= alpha, "Robust at alpha", "Not robust at alpha")
+        Private Shared Sub RosenExactGamma(gamma As Double, ByRef numerator As BigInteger, ByRef denominator As BigInteger)
+            If Double.IsNaN(gamma) OrElse Double.IsInfinity(gamma) OrElse gamma < 1.0R Then Throw New ArgumentOutOfRangeException(NameOf(gamma))
+            Dim bits As Long = BitConverter.DoubleToInt64Bits(gamma)
+            Dim exponent As Integer = CInt((bits >> 52) And &H7FFL) - 1075
+            numerator = New BigInteger(bits And &HFFFFFFFFFFFFFL) + (BigInteger.One << 52)
+            denominator = BigInteger.One
+            If exponent < 0 Then denominator <<= -exponent Else numerator <<= exponent
+            Dim common As BigInteger = BigInteger.GreatestCommonDivisor(numerator, denominator)
+            numerator /= common : denominator /= common
+        End Sub
+
+        Private Shared Function RosenCdfNumerator(x As Integer, n As Integer, a As BigInteger, b As BigInteger, total As BigInteger, ByRef work As Integer) As BigInteger
+            work -= n + 1
+            If work < 0 Then Throw New InvalidOperationException("Exact sensitivity arithmetic work limit exceeded; no partial result.")
+            If x < 0 Then Return BigInteger.Zero
+            If x >= n Then Return total
+            ' Endpoint and shorter-side recurrences avoid needlessly summing almost
+            ' all n terms for representable positive tails near probability zero.
+            If x = 0 Then Return BigInteger.Pow(b, n)
+            If x >= n \ 2 Then
+                Dim complement As BigInteger = BigInteger.Pow(a, n), termHigh As BigInteger = complement
+                For j As Integer = n - 1 To x + 1 Step -1
+                    Dim remainderHigh As BigInteger
+                    termHigh = BigInteger.DivRem(termHigh * (j + 1) * b, New BigInteger(n - j) * a, remainderHigh)
+                    If Not remainderHigh.IsZero Then Throw New InvalidOperationException("Binomial reverse recurrence was not exact.")
+                    complement += termHigh
+                Next
+                Return total - complement
+            End If
+            Dim term As BigInteger = BigInteger.Pow(b, n), sum As BigInteger = term
+            For j As Integer = 1 To x
+                Dim remainder As BigInteger
+                term = BigInteger.DivRem(term * (n - j + 1) * a, New BigInteger(j) * b, remainder)
+                If Not remainder.IsZero Then Throw New InvalidOperationException("Binomial integer recurrence was not exact.")
+                sum += term
+            Next
+            Return sum
+        End Function
+
+        Private Shared Function BuildGammaRow(gamma As Double, informativePairs As Integer, statistic As Integer, diffs As Double(), alternative As PsmSensitivityAlternative, alpha As Double, ByRef work As Integer) As PsmRosenbaumGammaRow
+            If informativePairs < 1 OrElse informativePairs > 4096 Then Throw New ArgumentOutOfRangeException(NameOf(informativePairs), "Isolated exact-tail domain is 1..4096 informative pairs.")
+            ' Routine exact dyadic case: Pascal additions are exact integers <=2^52.
+            ' Difficult/nondyadic/large-n cases escalate to the exact rational route.
+            If gamma = 1.0R AndAlso informativePairs <= 52 Then
+                Dim coefficients(informativePairs) As Double
+                coefficients(0) = 1.0R
+                For degree As Integer = 1 To informativePairs
+                    For j As Integer = degree To 1 Step -1
+                        coefficients(j) += coefficients(j - 1)
+                    Next
+                Next
+                Dim threshold As Integer = If(alternative = PsmSensitivityAlternative.TwoSided,
+                    Math.Max(System.Linq.Enumerable.Count(diffs, Function(value) value > 0.000000000001),
+                             System.Linq.Enumerable.Count(diffs, Function(value) value < -0.000000000001)), statistic)
+                Dim numerator As Double = 0.0R
+                For j As Integer = threshold To informativePairs : numerator += coefficients(j) : Next
+                Dim probability As Double = numerator / Math.Pow(2.0R, informativePairs)
+                If alternative = PsmSensitivityAlternative.TwoSided Then probability = Math.Min(1.0R, 2.0R * probability)
+                Return New PsmRosenbaumGammaRow With {
+                    .Gamma = gamma, .LowerTailProbability = 0.5R, .UpperTailProbability = 0.5R,
+                    .LowerBoundPValue = probability, .UpperBoundPValue = probability,
+                    .HodgesLehmannShift = PsmMath.Quantile(diffs, 0.5),
+                    .Flag = If(probability <= alpha, "Robust at alpha", "Not robust at alpha")
+                }
+            End If
+            Dim g As BigInteger, unit As BigInteger
+            RosenExactGamma(gamma, g, unit)
+            Dim denominator As BigInteger = g + unit
+            If CLng(RosenBits(denominator)) * informativePairs > 262144L Then Throw New InvalidOperationException("Exact probability bit budget exceeded; no partial result.")
+            Dim total As BigInteger = BigInteger.Pow(denominator, informativePairs)
+            Dim lower As BigInteger, upper As BigInteger
+            If alternative = PsmSensitivityAlternative.TwoSided Then
+                Dim positive As Integer = System.Linq.Enumerable.Count(diffs, Function(value) value > 0.000000000001)
+                Dim lowGreater As BigInteger = total - RosenCdfNumerator(positive - 1, informativePairs, unit, g, total, work)
+                Dim highGreater As BigInteger = total - RosenCdfNumerator(positive - 1, informativePairs, g, unit, total, work)
+                Dim lowLess As BigInteger = RosenCdfNumerator(positive, informativePairs, g, unit, total, work)
+                Dim highLess As BigInteger = RosenCdfNumerator(positive, informativePairs, unit, g, total, work)
+                lower = BigInteger.Min(total, 2 * BigInteger.Min(lowGreater, lowLess))
+                upper = BigInteger.Min(total, 2 * BigInteger.Min(highGreater, highLess))
+            Else
+                lower = total - RosenCdfNumerator(statistic - 1, informativePairs, unit, g, total, work)
+                upper = total - RosenCdfNumerator(statistic - 1, informativePairs, g, unit, total, work)
+            End If
+            Dim lowerBound As Double = RosenRoundRatio(lower, total), upperBound As Double = RosenRoundRatio(upper, total)
             Return New PsmRosenbaumGammaRow With {
                 .Gamma = gamma,
-                .LowerTailProbability = lowerP,
-                .UpperTailProbability = upperP,
+                .LowerTailProbability = RosenRoundRatio(unit, denominator),
+                .UpperTailProbability = RosenRoundRatio(g, denominator),
                 .LowerBoundPValue = lowerBound,
                 .UpperBoundPValue = upperBound,
                 .HodgesLehmannShift = PsmMath.Quantile(diffs, 0.5),
-                .Flag = flag
+                .Flag = If(upperBound <= alpha, "Robust at alpha", "Not robust at alpha")
             }
-        End Function
-
-        Private Shared Function UpperTail(x As Integer, n As Integer, p As Double) As Double
-            If x <= 0 Then Return 1.0
-            If x > n Then Return 0.0
-            Dim lower As Double = Global.BESHStatNG.distributions.Distributions.BinomDist(x - 1, n, p, True)
-            If Not AppInfrastructure.IsFinite(lower) Then Return Double.NaN
-            Return PsmMath.Clamp(1.0 - lower, 0.0, 1.0)
-        End Function
-
-        Private Shared Function LowerTail(x As Integer, n As Integer, p As Double) As Double
-            If x < 0 Then Return 0.0
-            If x >= n Then Return 1.0
-            Dim lower As Double = Global.BESHStatNG.distributions.Distributions.BinomDist(x, n, p, True)
-            If Not AppInfrastructure.IsFinite(lower) Then Return Double.NaN
-            Return PsmMath.Clamp(lower, 0.0, 1.0)
         End Function
 
         Private Shared Function FindTippingPointGamma(rows As List(Of PsmRosenbaumGammaRow), alpha As Double) As Double

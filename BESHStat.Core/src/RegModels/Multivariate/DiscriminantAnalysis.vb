@@ -1315,8 +1315,8 @@ Namespace Multivariate
                     End If
                     Dim priorMap As New Dictionary(Of String, Double)(StringComparer.Ordinal)
                     For i As Integer = 0 To pUserPriorLabels.Length - 1
-                        If pUserPriorValues(i) <= 0 Then
-                            CoreServices.Errors.LogAndThrow(New ArgumentException("All user-specified prior probabilities must be positive."))
+                        If Not AppInfrastructure.IsFinite(pUserPriorValues(i)) OrElse pUserPriorValues(i) <= 0 Then
+                            CoreServices.Errors.LogAndThrow(New ArgumentException("All user-specified prior probabilities must be finite and positive."))
                         End If
                         priorMap(pUserPriorLabels(i)) = pUserPriorValues(i)
                     Next
@@ -1327,9 +1327,12 @@ Namespace Multivariate
                         priors(i) = priorMap(groupLabels(i))
                     Next
                     Dim s As Double = priors.Sum()
-                    If s <= 0 Then CoreServices.Errors.LogAndThrow(New ArgumentException("The user-specified priors must sum to a positive value."))
+                    If Not AppInfrastructure.IsFinite(s) OrElse s <= 0 Then CoreServices.Errors.LogAndThrow(New ArgumentException("The user-specified priors must sum to a finite positive value."))
                     For i As Integer = 0 To g - 1
                         priors(i) /= s
+                        If Not AppInfrastructure.IsFinite(priors(i)) OrElse priors(i) <= 0.0 Then
+                            CoreServices.Errors.LogAndThrow(New ArgumentException("Normalized user priors must be representable finite positive probabilities."))
+                        End If
                     Next
             End Select
             Return priors

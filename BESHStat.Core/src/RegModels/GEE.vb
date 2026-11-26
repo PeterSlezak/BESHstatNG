@@ -1,4 +1,4 @@
-﻿Option Explicit On
+Option Explicit On
 Option Strict On
 
 Imports System
@@ -135,6 +135,36 @@ Public Class GEE
     Private pQIC As Double 'A QIC that can be used to compare the mean and covariance structures of the model.
     Private pQICu As Double 'A simplified QIC that can be used to compare mean structures but not covariance structures
     Private pIndependenceNaiveVarCovar(,) As Double 'needed for QIC
+    Private pClusterScoreRankC6 As Integer = 0
+
+    Public ReadOnly Property ClusterScoreNumericRankC6 As Integer
+        Get
+            Return pClusterScoreRankC6
+        End Get
+    End Property
+
+    Public ReadOnly Property StationaryRobustRankUpperBoundC6 As Integer
+        Get
+            Return Math.Max(0, Math.Min(p, pNoGroup - 1))
+        End Get
+    End Property
+
+    Public ReadOnly Property FullRankRobustJointInferenceAvailableC6 As Boolean
+        Get
+            Return pConverged AndAlso pNoGroup > p AndAlso pClusterScoreRankC6 = p AndAlso
+                pCovRobust IsNot Nothing AndAlso Matrix.MatrixArithmeticCore.MatrixIsFinite(pCovRobust)
+        End Get
+    End Property
+
+    ' A raw sandwich may be useful for a scalar estimable contrast even when the
+    ' full p-dimensional Wald system is singular. Never silently pseudoinvert it.
+    Public Function TryGetFullRankRobustJointCovarianceC6(ByRef covariance As Double(,)) As Boolean
+        covariance = Nothing
+        If Not FullRankRobustJointInferenceAvailableC6 Then Return False
+        covariance = DirectCast(pCovRobust.Clone(), Double(,))
+        Return True
+    End Function
+
     Private pCovRobust(,) As Double
     Private pCovNaive(,) As Double
     Private pCovBiasCorr(,) As Double
@@ -173,6 +203,7 @@ Public Class GEE
     ''' If not provided (or if <c>bStartParams</c> is False), starting values are obtained by fitting
     ''' a corresponding GLM under independence via <c>GetStartParams</c>.
     ''' </remarks>
+    Private pSuppliedStartReportSnapshot() As Double = Nothing
     Public startParams() As Double = Nothing 'Starting parameter values
 
     Private Const VAR_EPS As Double = 0.000000000001
@@ -257,6 +288,7 @@ Public Class GEE
     ''' </para>
     ''' </remarks>
     Public Sub settingInputs(dAlpha As Double, lMaxiter As Integer, dEps As Double, bUseP As Boolean)
+        If Not AppInfrastructure.IsFinite(dEps) OrElse dEps <= 0.0R Then Throw New ArgumentOutOfRangeException(NameOf(dEps), "GEE convergence epsilon must be finite and positive; no controls or fitted state were changed.")
         pAlpha = dAlpha
         pMaxiter = lMaxiter
         pEps = dEps
@@ -865,7 +897,7 @@ Public Class GEE
         t.AddPvalueToFormat(4)
         If Me.pOffsetVarName IsNot Nothing Then t.AddFootnote($"Offset Variable: {Me.pOffsetVarName}")
         If Me.pWeightsVarName IsNot Nothing Then t.AddFootnote($"Weights Variable: {Me.pWeightsVarName}")
-        If Me.startParams IsNot Nothing Then t.AddFootnote($"Starting values: {regression.GEECoreFormatting.ArrayToString(Me.startParams)}")
+        If Me.pSuppliedStartReportSnapshot IsNot Nothing Then t.AddFootnote($"Starting values: {regression.GEECoreFormatting.ArrayToString(Me.pSuppliedStartReportSnapshot)}")
         'If Me.bSeparation Then
         '    t.AddFootnote("Complete separation of data points. Maximum likelihood estimates may not exist.")
         'ElseIf Me.bQuasiSeparation Then
@@ -981,16 +1013,27 @@ Public Class GEE
     Public Sub Fit(bStartParams As Boolean,
                          Optional scalingFactor As Double = 1.0#,
                          Optional progress As IProgressReporter = Nothing)
+        If Not AppInfrastructure.IsFinite(scalingFactor) OrElse scalingFactor <= 0.0R Then Throw New ArgumentOutOfRangeException(NameOf(scalingFactor), "GEE covariance scaling factor must be finite and positive; no fit state was changed.")
+        If bStartParams AndAlso (Me.startParams Is Nothing OrElse Me.startParams.Length <> p OrElse
+                                Not Matrix.MatrixArithmeticCore.VectorIsFinite(Me.startParams)) Then
+            Throw New ArgumentException("GEE supplied starting parameters must be finite and match the coefficient count.", NameOf(startParams))
+        End If
+        Me.pSuppliedStartReportSnapshot = If(bStartParams, DirectCast(Me.startParams.Clone(), Double()), Nothing)
         CoreServices.Logger.Debug($"GEE.Fit start. family={pFamily.GetType().Name}; link={pLink.GetType().Name}; startParams={bStartParams}; maxIter={pMaxiter}; eps={pEps}; dataShape={pData.GetLength(0)}x{pData.GetLength(1)}; offset={pbOffset}")
         Dim update() As Double = Nothing, score() As Double = Nothing, del_params As Double, strTmpTrace As String = String.Empty
         Dim stopwatch As Stopwatch = Stopwatch.StartNew()
         Me.pScalingFactor = scalingFactor
+        Dim power2Mode As Boolean = IsBuiltInPower2GEE(), power2Score As Double = Double.PositiveInfinity
+        If power2Mode Then Me.pConverged = False
         Me.results = New LMresult
         Me.results.varNames = DataManagement.ArrayUtilities.Slice(pVarNames, 1)
         ReDim pItInfo(p, pMaxiter)
 
-        'starting parameters
-        Dim meanParams() As Double = If(bStartParams, Me.startParams, GetStartParams())
+        'Initialize the independence covariance used by QIC for either start policy.
+        'A supplied vector remains the GEE starting vector; it is not replaced by the GLM fit.
+        Dim suppliedStarts() As Double = If(bStartParams, DirectCast(Me.startParams.Clone(), Double()), Nothing)
+        Dim independenceStarts() As Double = GetStartParams(suppliedStarts)
+        Dim meanParams() As Double = If(bStartParams, suppliedStarts, independenceStarts)
         Me.UpdateCachedMeans(meanParams)
 
         Dim prevParams() As Double = CType(meanParams.Clone(), Double())
@@ -1009,8 +1052,12 @@ Public Class GEE
             AppInfrastructure.CoreServices.Log($"Iteration={pItration + 1} update:{regression.GEECoreFormatting.ArrayToString(update)} score: {regression.GEECoreFormatting.ArrayToString(score)}")
 
             'Apply step (same as your current code)
-            meanParams = Matrix.MatrixArithmeticCore.Add(meanParams, update)
-            Me.UpdateCachedMeans(meanParams)
+            If power2Mode Then
+                meanParams = AcceptQuasiMeanStep(meanParams, update, pCovStruct, power2Score)
+            Else
+                meanParams = Matrix.MatrixArithmeticCore.Add(meanParams, update)
+                Me.UpdateCachedMeans(meanParams)
+            End If
 
             '--- SAS-style convergence criterion: max change in beta (abs or relative) ---
             del_params = 0.0
@@ -1038,7 +1085,7 @@ Public Class GEE
 
             'check for convergence (SAS: two successive iterations)
             'keep your rule: don't exit until assoc updated at least once
-            If (consecOK >= 2) AndAlso (pItration > 0) Then
+            If (consecOK >= 2) AndAlso (pItration > 0) AndAlso (Not power2Mode OrElse power2Score <= pEps) Then
                 pConverged = True
                 Exit For
             End If
@@ -1088,7 +1135,7 @@ Public Class GEE
         Me.results.ModelTableLabels = {"Dep.Variable", "Family", "Link Function", "Dependence Structure", "Covariance Type",
                 "# observations", "# clusters", "Min. Cluster Size", "Max. Cluster Size", "Mean Cluster Size",
                 "Correlation MatrixType Dimension", "Scale", "QIC", "QICu", "Quasi Likelihood", "Number of Iterations",
-                "Relative Parameter Values Change", "Converged?"}
+                "Relative Parameter Values Change", "Converged?", "Cluster score numeric rank", "Stationary sandwich rank upper bound", "Full-rank robust joint inference available?"}
         Me.results.ModelTableTopRow = {"Model Analysis", "", "df"}
         Me.results.ModelTableVals = {{Me.pVarNames(0), ""},
                                      {Me.pFamily.ToString(), ""},
@@ -1107,7 +1154,10 @@ Public Class GEE
                                      {Me.pQL, ""},
                                      {Me.pItration, ""},
                                      {del_params, ""},
-                                     {Me.pConverged.ToString(), ""}}
+                                     {Me.pConverged.ToString(), ""},
+                                     {Me.pClusterScoreRankC6, ""},
+                                     {Me.StationaryRobustRankUpperBoundC6, ""},
+                                     {Me.FullRankRobustJointInferenceAvailableC6.ToString(), ""}}
 
         stopwatch.Stop()
         Me.CompTime = stopwatch.Elapsed.TotalSeconds
@@ -1154,7 +1204,7 @@ Public Class GEE
     ''' </para>
     ''' <para>
     ''' and forms adjusted residual-like quantities involving <c>(I − Hᵢ)</c>.
-    ''' Your code constructs a Cholesky factor of <c>(I − Hᵢ)</c> and transforms residuals accordingly before
+    ''' The generally nonsymmetric <c>(I − Hᵢ)</c> system is solved with strict rank/conditioning checks before
     ''' recomputing cluster score contributions, and finally returns:
     ''' </para>
     ''' <para>
@@ -1175,6 +1225,9 @@ Public Class GEE
 
         cnaive = Matrix.MatrixArithmeticCore.Multiply(cnaive, 1.0 / pScalingFactor)
         If pScale = 0 Then pScale = EstimateScale()
+        If Not AppInfrastructure.IsFinite(pScale) OrElse pScale <= 0.0 Then
+            Throw New InvalidOperationException("GEE bias-reduced covariance requires a finite positive residual scale.")
+        End If
 
         Dim bcm(p - 1, p - 1) As Double
         For i = 0 To pNoGroup - 1
@@ -1199,8 +1252,7 @@ Public Class GEE
             hmat = Matrix.MatrixArithmeticCore.Transpose(hmat)
 
             Dim tmp2 = Matrix.MatrixArithmeticCore.Subtract(Matrix.MatrixArithmeticCore.IdentityMatrix(resid.GetUpperBound(0)), hmat)
-            Dim tmp = Matrix.MatrixFactorizationCore.Cholesky(tmp2)
-            Dim aresid = Matrix.MatrixFactorizationCore.CholeskySolve(tmp, resid)
+            Dim aresid() As Double = SolveBiasReducedResidualSystem(tmp2, resid)
             strTmpTrace = String.Empty
             pCovStruct.covarianceMatrixSolve(expval, i, Me, sdev, dmat, aresid, tmp2, srt, strTmpTrace) ' tmp2, srt - are results (reusing tmp2)
             If strTmpTrace <> String.Empty Then AppInfrastructure.CoreServices.Log($"strTmpTrace= {strTmpTrace}")
@@ -1217,6 +1269,70 @@ Public Class GEE
         Me.pCovBiasCorr = Matrix.MatrixArithmeticCore.Multiply(Me.pCovBiasCorr, pScalingFactor)
 
         Return pCovBiasCorr
+    End Function
+
+    ''' <summary>
+    ''' Solves the generally nonsymmetric Mancl-DeRouen system without symmetrizing
+    ''' I-H, substituting tiny pivots, or returning a generalized-inverse variance.
+    ''' Rank, conditioning, finite values, and backward error are checked explicitly.
+    ''' </summary>
+    Private Shared Function SolveBiasReducedResidualSystem(system(,) As Double, rhs() As Double) As Double()
+        Const MachineEpsilon As Double = 0.00000000000000022204460492503131R
+        If system Is Nothing OrElse rhs Is Nothing OrElse rhs.Length = 0 OrElse
+           system.GetLength(0) <> rhs.Length OrElse system.GetLength(1) <> rhs.Length OrElse
+           Not Matrix.MatrixArithmeticCore.MatrixIsFinite(system) OrElse
+           Not Matrix.MatrixArithmeticCore.VectorIsFinite(rhs) Then
+            Throw New InvalidOperationException("GEE bias-reduced residual system must be square, finite, and nonempty.")
+        End If
+
+        Dim inverse(,) As Double
+        Try
+            'The existing strict SVD inverse rejects numerical rank deficiency.
+            'It never uses the legacy LU tiny-pivot substitution or a pseudoinverse.
+            inverse = Matrix.MatrixDecompositionCore.InvertMatrix(system, method:="SVD", allowPseudoinverse:=False)
+        Catch ex As ApplicationException
+            Throw New InvalidOperationException("GEE bias-reduced covariance unavailable: I-H is singular or numerically rank-deficient.", ex)
+        End Try
+        If Not Matrix.MatrixArithmeticCore.MatrixIsFinite(inverse) Then
+            Throw New InvalidOperationException("GEE bias-reduced covariance unavailable: the residual-system inverse is non-finite.")
+        End If
+
+        Dim normSystem As Double = 0.0, normInverse As Double = 0.0, normRhs As Double = 0.0
+        For i As Integer = 0 To rhs.Length - 1
+            Dim rowSystem As Double = 0.0, rowInverse As Double = 0.0
+            For j As Integer = 0 To rhs.Length - 1
+                rowSystem += Math.Abs(system(i, j))
+                rowInverse += Math.Abs(inverse(i, j))
+            Next
+            normSystem = Math.Max(normSystem, rowSystem)
+            normInverse = Math.Max(normInverse, rowInverse)
+            normRhs = Math.Max(normRhs, Math.Abs(rhs(i)))
+        Next
+        'The normwise forward-error bound must retain at least half of double precision.
+        Dim conditioningBound As Double = rhs.Length * MachineEpsilon * normSystem * normInverse
+        If Not AppInfrastructure.IsFinite(conditioningBound) OrElse conditioningBound > Math.Sqrt(MachineEpsilon) Then
+            Throw New InvalidOperationException("GEE bias-reduced covariance unavailable: I-H is too ill-conditioned for a reliable residual correction.")
+        End If
+
+        Dim solution() As Double = DataManagement.ArrayUtilities.GetColumn(Matrix.MatrixArithmeticCore.Multiply(inverse, rhs), 0)
+        If Not Matrix.MatrixArithmeticCore.VectorIsFinite(solution) Then
+            Throw New InvalidOperationException("GEE bias-reduced covariance unavailable: the residual correction is non-finite.")
+        End If
+        Dim normSolution As Double = 0.0, normResidual As Double = 0.0
+        For i As Integer = 0 To rhs.Length - 1
+            normSolution = Math.Max(normSolution, Math.Abs(solution(i)))
+            Dim fitted As Double = 0.0
+            For j As Integer = 0 To rhs.Length - 1
+                fitted += system(i, j) * solution(j)
+            Next
+            normResidual = Math.Max(normResidual, Math.Abs(fitted - rhs(i)))
+        Next
+        Dim residualScale As Double = normSystem * normSolution + normRhs
+        Dim residualTolerance As Double = 64.0 * rhs.Length * MachineEpsilon * Math.Max(1.0, residualScale)
+        If Not AppInfrastructure.IsFinite(normResidual) OrElse Not AppInfrastructure.IsFinite(residualTolerance) OrElse normResidual > residualTolerance Then
+            Throw New InvalidOperationException("GEE bias-reduced covariance unavailable: the residual-system solve failed its backward-error check.")
+        End If
+        Return solution
     End Function
 
     ''' <summary>
@@ -1238,7 +1354,7 @@ Public Class GEE
     ''' </para>
     ''' <list type="bullet">
     ''' <item><description>accumulates <c>B</c> and <c>C = Σ uᵢuᵢᵀ</c> cluster-by-cluster,</description></item>
-    ''' <item><description>computes <c>B⁻¹</c> via Cholesky-based inversion with pseudoinverse fallback,</description></item>
+    ''' <item><description>computes <c>B⁻¹</c> from the finite full-rank weighted design for built-in Independence; otherwise retains Cholesky-based inversion with pseudoinverse fallback,</description></item>
     ''' <item><description>sets <c>Var_robust = B⁻¹ C B⁻¹</c>,</description></item>
     ''' <item><description>sets <c>Var_naive = (B⁻¹) * φ</c>, then applies <c>pScalingFactor</c>.</description></item>
     ''' </list>
@@ -1249,6 +1365,14 @@ Public Class GEE
         Dim strTmpTrace As String = String.Empty
 
         Dim bmat(p - 1, p - 1) As Double, cmat(p - 1, p - 1) As Double
+        Dim clusterScores(pNoGroup - 1, p - 1) As Double
+        pClusterScoreRankC6 = 0
+        ' Independence has diagonal working covariance. Preserve its weighted design
+        ' so full-rank bread inversion need not square the design conditioning.
+        Dim independentDesign(,) As Double = Nothing
+        If pCovStruct.GetType() Is GetType(regression.Independence) AndAlso n >= p Then ReDim independentDesign(n - 1, p - 1)
+        Dim designRow As Integer = 0
+        Dim finiteIndependentDesign As Boolean = True
         For i = 0 To pNoGroup - 1
             Dim expval = pCachedMeans(i).Item1
             Dim lin_pred = pCachedMeans(i).Item2
@@ -1262,6 +1386,16 @@ Public Class GEE
                 sdev(j) = SafeStDevFromMu(expval(j))
             Next
 
+            If independentDesign IsNot Nothing Then
+                For row As Integer = 0 To dmat.GetLength(0) - 1
+                    For column As Integer = 0 To p - 1
+                        Dim entry As Double = dmat(row, column) / sdev(row)
+                        independentDesign(designRow, column) = entry
+                        If Double.IsNaN(entry) OrElse Double.IsInfinity(entry) Then finiteIndependentDesign = False
+                    Next
+                    designRow += 1
+                Next
+            End If
             Dim wresid = resid
             Dim wdmat = dmat
             Dim vinv_d(,) As Double = Nothing, vinv_resid() As Double = Nothing
@@ -1269,15 +1403,19 @@ Public Class GEE
             If strTmpTrace <> String.Empty Then AppInfrastructure.CoreServices.Log($"strTmpTrace= {strTmpTrace}")
             bmat = Matrix.MatrixArithmeticCore.Add(bmat, Matrix.MatrixArithmeticCore.Multiply(Matrix.MatrixArithmeticCore.Transpose(dmat), vinv_d))
             Dim dvinv_resid = Matrix.MatrixArithmeticCore.Multiply(Matrix.MatrixArithmeticCore.Transpose(dmat), vinv_resid)
+            For j As Integer = 0 To p - 1 : clusterScores(i, j) = dvinv_resid(j, 0) : Next
             cmat = Matrix.MatrixArithmeticCore.Add(cmat, Matrix.MatrixArithmeticCore.OuterProduct(DataManagement.ArrayUtilities.GetColumn(dvinv_resid, 0), DataManagement.ArrayUtilities.GetColumn(dvinv_resid, 0)))
         Next
 
+        pClusterScoreRankC6 = regression.MixedModelNumericalDiagnostics.NumericRankBySvd(clusterScores)
         If pScale = 0 Then pScale = EstimateScale()
         AppInfrastructure.CoreServices.Log($"bmatfull={regression.GEECoreFormatting.ArrayToString(bmat)}")
         ReDim pCovNaive(p - 1, p - 1), pCovRobust(p - 1, p - 1)
         'compute matrix inversion
 
-        Dim bmatInv(,) As Double = Matrix.MatrixDecompositionCore.InvertMatrix(bmat, method:="CHOL", allowPseudoinverse:=True)
+        Dim bmatInv(,) As Double = Nothing
+        If independentDesign IsNot Nothing AndAlso finiteIndependentDesign AndAlso designRow = n Then bmatInv = TryIndependentBreadInverse(independentDesign)
+        If bmatInv Is Nothing Then bmatInv = Matrix.MatrixDecompositionCore.InvertMatrix(bmat, method:="CHOL", allowPseudoinverse:=True)
         Me.pCovRobust = Matrix.MatrixArithmeticCore.Multiply(bmatInv, Matrix.MatrixArithmeticCore.Multiply(cmat, bmatInv))
 
         For i = 0 To p - 1
@@ -1371,12 +1509,18 @@ Public Class GEE
     ''' <c>B += Dᵢᵀ (Vᵢ⁻¹ Dᵢ)</c> and <c>U += Dᵢᵀ (Vᵢ⁻¹ (yᵢ − μᵢ))</c>.
     ''' Finally, it returns <c>Δβ = B⁻¹ U</c>.
     ''' </remarks>
-    Private Sub updateMeanParams(ByRef update() As Double, ByRef score() As Double)
+    Private Sub updateMeanParams(ByRef update() As Double, ByRef score() As Double,
+                                 Optional ByRef scoreBound() As Double = Nothing,
+                                 Optional ByRef bread(,) As Double = Nothing,
+                                 Optional working As regression.GEEcovStruct = Nothing,
+                                 Optional scoreOnly As Boolean = False)
         'update and score is the output
 
         Dim strTmpTrace As String, bmat(p - 1, p - 1) As Double, score_(p - 1, 0) As Double
         AppInfrastructure.CoreServices.Log("proc started: gee.updateMeanParams")
         For i = 0 To p - 1 : score_(i, 0) = 0 : Next
+        Dim workingStructure As regression.GEEcovStruct = If(working, pCovStruct)
+        If scoreBound IsNot Nothing Then Array.Clear(scoreBound, 0, scoreBound.Length)
 
         For i = 0 To pNoGroup - 1
             Dim expval = pCachedMeans(i).Item1
@@ -1386,7 +1530,7 @@ Public Class GEE
 
             Dim resid(expval.GetUpperBound(0)) As Double, sdev(expval.GetUpperBound(0)) As Double
             resid = Matrix.MatrixArithmeticCore.Subtract(endog, expval)
-            Dim dmat(,) As Double = MeanDeriv(exog, lin_pred, i)
+            Dim dmat(,) As Double = MeanDeriv(exog, lin_pred, i, False)
             For j = 0 To expval.GetUpperBound(0)
                 sdev(j) = SafeStDevFromMu(expval(j))
             Next
@@ -1395,16 +1539,30 @@ Public Class GEE
             Dim wdmat = dmat
             Dim vinv_d(,) As Double = Nothing, vinv_resid() As Double = Nothing
             strTmpTrace = String.Empty
-            pCovStruct.covarianceMatrixSolve(expval, i, Me, sdev, wdmat, wresid, vinv_d, vinv_resid, strTmpTrace) ' vinv_d, vinv_resid - are results
+            workingStructure.covarianceMatrixSolve(expval, i, Me, sdev, wdmat, wresid, vinv_d, vinv_resid, strTmpTrace) ' vinv_d, vinv_resid - are results
             If strTmpTrace <> String.Empty Then AppInfrastructure.CoreServices.Log($"strTmpTrace= {strTmpTrace}")
 
             bmat = Matrix.MatrixArithmeticCore.Add(bmat, Matrix.MatrixArithmeticCore.Multiply(Matrix.MatrixArithmeticCore.Transpose(dmat), vinv_d))
             score_ = Matrix.MatrixArithmeticCore.Add(score_, Matrix.MatrixArithmeticCore.Multiply(Matrix.MatrixArithmeticCore.Transpose(dmat), vinv_resid))
+            If scoreBound IsNot Nothing Then
+                Dim inverseWorking(,) As Double = Nothing, ignored() As Double = Nothing
+                Dim identity As Double(,) = Matrix.MatrixArithmeticCore.IdentityMatrix(resid.GetUpperBound(0))
+                workingStructure.covarianceMatrixSolve(expval, i, Me, sdev, identity, resid, inverseWorking, ignored, strTmpTrace)
+                For row As Integer = 0 To endog.Length - 1
+                    Dim signal As Double = 0.0
+                    For column As Integer = 0 To endog.Length - 1
+                        signal += Math.Abs(inverseWorking(row, column)) * (Math.Abs(endog(column)) + Math.Abs(expval(column)))
+                    Next
+                    For j As Integer = 0 To p - 1 : scoreBound(j) += Math.Abs(dmat(row, j)) * signal : Next
+                Next
+            End If
         Next
 
         score = DataManagement.ArrayUtilities.GetColumn(score_, 0)
         AppInfrastructure.CoreServices.Log($"bmatfull= {regression.GEECoreFormatting.ArrayToString(bmat)} scorefull={regression.GEECoreFormatting.ArrayToString(score)}")
 
+        bread = bmat
+        If scoreOnly Then Return
         Dim tmp = Matrix.MatrixDecompositionCore.InvertMatrix(bmat, method:="CHOL", allowPseudoinverse:=True)
         update = DataManagement.ArrayUtilities.GetColumn(Matrix.MatrixArithmeticCore.Multiply(tmp, score_), 0)
 
@@ -1438,7 +1596,12 @@ Public Class GEE
         Dim idl(lin_pred.GetUpperBound(0)) As Double, dmat(exog.GetUpperBound(0), exog.GetUpperBound(1)) As Double
         For i = 0 To lin_pred.GetUpperBound(0)
             If pbOffset And bUseOffset Then lin_pred(i, 0) += pOffsetLi(idx)(i)
-            idl(i) = pLink.inverseDeriv(lin_pred(i, 0))
+            If IsBuiltInPower2GEE() Then
+                If Not AppInfrastructure.IsFinite(lin_pred(i, 0)) OrElse lin_pred(i, 0) <= 0.0 Then Throw New InvalidOperationException("Power(2) GEE derivative requires finite eta > 0.")
+                idl(i) = 1.0 / (2.0 * Math.Sqrt(lin_pred(i, 0)))
+            Else
+                idl(i) = pLink.inverseDeriv(lin_pred(i, 0))
+            End If
         Next
 
         For i = 0 To exog.GetUpperBound(0)
@@ -1485,21 +1648,232 @@ Public Class GEE
         Next
     End Sub
 
+    Private Function TryIndependentBreadInverse(independentDesign As Double(,)) As Double(,)
+        If independentDesign Is Nothing OrElse independentDesign.GetLength(0) <> n OrElse independentDesign.GetLength(1) <> p OrElse n < p OrElse
+           Not Matrix.MatrixArithmeticCore.MatrixIsFinite(independentDesign) Then Return Nothing
+        Dim bmatInv(,) As Double = Nothing
+            Try
+                Dim svd = Matrix.MatrixDecompositionCore.DecomposeSvd(independentDesign)
+                Dim largest As Double = svd.SingularValues.Max()
+                Const machineEpsilon As Double = 0.00000000000000022204460492503131
+                Dim threshold As Double = machineEpsilon * Math.Max(n, p) * largest
+                Dim fullRank As Boolean = largest > 0.0 AndAlso Not Double.IsInfinity(largest)
+                For Each singular As Double In svd.SingularValues
+                    If Double.IsNaN(singular) OrElse Double.IsInfinity(singular) OrElse singular <= threshold Then fullRank = False
+                Next
+                If fullRank Then
+                    ' Existing Core left-inverse engine; full rank is certified above,
+                    ' so no new rank-deficient pseudoinverse policy is introduced.
+                    Dim leftInverse = Matrix.MatrixDecompositionCore.ComputePseudoInverse(independentDesign, threshold)
+                    Dim covariance = Matrix.MatrixArithmeticCore.Multiply(leftInverse, Matrix.MatrixArithmeticCore.Transpose(leftInverse))
+                    Dim finiteCovariance As Boolean = True
+                    For Each entry As Double In covariance
+                        If Double.IsNaN(entry) OrElse Double.IsInfinity(entry) Then finiteCovariance = False
+                    Next
+                    If finiteCovariance Then bmatInv = covariance
+                End If
+            Catch ex As ApplicationException
+                ' Preserve the historical path after mathematical factorization failure.
+                ' Cancellation and other unexpected failures continue to propagate.
+            End Try
+        Return bmatInv
+    End Function
+
+    Private Function IsBuiltInPower2GEE() As Boolean
+        If pLink.GetType() IsNot GetType(regression.Power) OrElse DirectCast(pLink, regression.Power).pwr <> 2.0 Then Return False
+        Dim familyType As Type = pFamily.GetType()
+        Return familyType Is GetType(regression.Gaussian) OrElse familyType Is GetType(regression.Gamma) OrElse
+               familyType Is GetType(regression.Poisson) OrElse familyType Is GetType(regression.NegativeBinomial)
+    End Function
+
+    Private Function CanUseIndependentQuasiFallback() As Boolean
+        If IsBuiltInPower2GEE() Then Return True
+        If pFamily.GetType() IsNot GetType(regression.Gamma) Then Return False
+        If pLink.GetType() IsNot GetType(regression.Inverse) AndAlso pLink.GetType() IsNot GetType(regression.Log) Then Return False
+        For i As Integer = 0 To n - 1
+            If Not AppInfrastructure.IsFinite(pData(i, 0)) OrElse pData(i, 0) < 0.0 Then Return False
+        Next
+        Return True
+    End Function
+
+    Private Function TrySetQuasiMeanCache(beta As Double(), Optional ByRef floorActive As Boolean = False) As Boolean
+        floorActive = False
+        If beta Is Nothing OrElse beta.Length <> p OrElse Not Matrix.MatrixArithmeticCore.VectorIsFinite(beta) Then Return False
+        Dim proposed As New List(Of (Double(), Double(,)))
+        For g As Integer = 0 To pNoGroup - 1
+            Dim exog As Double(,) = pExogLi(g)
+            Dim eta(exog.GetLength(0) - 1, 0) As Double, means(exog.GetLength(0) - 1) As Double
+            For i As Integer = 0 To exog.GetLength(0) - 1
+                Dim value As Double = If(pbOffset, pOffsetLi(g)(i), 0.0)
+                For j As Integer = 0 To p - 1 : value += exog(i, j) * beta(j) : Next
+                If Not AppInfrastructure.IsFinite(value) Then Return False
+                If IsBuiltInPower2GEE() Then
+                    If value <= 0.0 Then Return False
+                    means(i) = Math.Sqrt(value)
+                Else
+                    If pLink.GetType() Is GetType(regression.Inverse) AndAlso value < 0.000000000001 Then Return False
+                    means(i) = pLink.inverse(value)
+                End If
+                eta(i, 0) = value
+                If Not AppInfrastructure.IsFinite(means(i)) OrElse means(i) <= 0.0 Then Return False
+                Dim variance As Double = pFamily.Variance(means(i))
+                If Not AppInfrastructure.IsFinite(variance) OrElse variance < 0.0 Then Return False
+                If variance < 0.000000000001 Then floorActive = True : Return False
+            Next
+            proposed.Add((means, eta))
+        Next
+        pCachedMeans = proposed
+        Return True
+    End Function
+
+    Private Shared Function QuasiScoreMeasure(score As Double(), bound As Double(), ByRef squared As Double) As Double
+        Dim maximum As Double = 0.0 : squared = 0.0
+        For j As Integer = 0 To score.Length - 1
+            If Not AppInfrastructure.IsFinite(score(j)) OrElse Not AppInfrastructure.IsFinite(bound(j)) Then Return Double.PositiveInfinity
+            Dim value As Double = If(bound(j) > 0.0, Math.Abs(score(j)) / bound(j), If(score(j) = 0.0, 0.0, Double.PositiveInfinity))
+            maximum = Math.Max(maximum, value) : squared += value * value
+        Next
+        Return maximum
+    End Function
+
+    Private Function IndependenceQuasiObjective() As Double
+        Dim value As Double = 0.0
+        For g As Integer = 0 To pNoGroup - 1
+            For i As Integer = 0 To pEndogLi(g).Length - 1
+                value -= 2.0 * pFamily.geeQuasiLike(pEndogLi(g)(i), pCachedMeans(g).Item1(i))
+            Next
+        Next
+        Return value
+    End Function
+
+    Private Function AcceptQuasiMeanStep(accepted As Double(), direction As Double(), working As regression.GEEcovStruct,
+                                         ByRef acceptedScore As Double) As Double()
+        Dim activeFloor As Boolean = False
+        If Not TrySetQuasiMeanCache(accepted, activeFloor) Then
+            If activeFloor Then Throw New InvalidOperationException("GEE numerical certification is unavailable in the retained 1e-12 variance-floor region; this is not mathematical domain infeasibility.")
+            Throw New InvalidOperationException("GEE quasi step requires a finite in-domain accepted mean.")
+        End If
+        Dim unused() As Double = Nothing, score() As Double = Nothing, bound(p - 1) As Double, bread(,) As Double = Nothing
+        updateMeanParams(unused, score, bound, bread, working, True)
+        Dim oldMerit As Double = 0.0, oldScore As Double = QuasiScoreMeasure(score, bound, oldMerit)
+        If Not AppInfrastructure.IsFinite(oldScore) OrElse Not AppInfrastructure.IsFinite(oldMerit) Then Throw New InvalidOperationException("GEE quasi mean score is not finite at the accepted point.")
+        Dim independence As Boolean = working.GetType() Is GetType(regression.Independence)
+        Dim oldObjective As Double = If(independence, IndependenceQuasiObjective(), 0.0)
+        Const machineEpsilon As Double = 0.00000000000000022204460492503131
+        Dim budget As Double = 32.0 * machineEpsilon * n * Math.Max(1.0, Math.Abs(oldObjective))
+        Dim fraction As Double = 1.0
+        For attempt As Integer = 0 To 100
+            CoreServices.Regression.ThrowIfCancellationRequested("GEE quasi line search cancelled.")
+            Dim candidate(p - 1) As Double
+            For j As Integer = 0 To p - 1 : candidate(j) = accepted(j) + fraction * direction(j) : Next
+            If TrySetQuasiMeanCache(candidate) Then
+                updateMeanParams(unused, score, bound, bread, working, True)
+                Dim merit As Double = 0.0, measure As Double = QuasiScoreMeasure(score, bound, merit)
+                Dim good As Boolean = AppInfrastructure.IsFinite(measure)
+                If independence Then
+                    Dim objective As Double = IndependenceQuasiObjective()
+                    good = good AndAlso AppInfrastructure.IsFinite(objective) AndAlso AppInfrastructure.IsFinite(oldObjective) AndAlso objective <= oldObjective + budget
+                Else
+                    ' A correlated GEE generally has no scalar GLM likelihood merit.
+                    ' Hold association fixed, recompute D and working variance, and
+                    ' require decrease in the actual estimating-equation residual.
+                    good = good AndAlso (merit < oldMerit OrElse measure <= pEps)
+                End If
+                If good Then acceptedScore = measure : Return candidate
+            End If
+            fraction *= 0.5
+        Next
+        TrySetQuasiMeanCache(accepted)
+        Throw New InvalidOperationException("GEE quasi mean step did not establish a finite above-floor working point and decreasing merit within bounded backtracking; convergence is unavailable. This is not a proof of mathematical infeasibility.")
+    End Function
+
+    Private Function SolveIndependentQuasiReference(supplied As Double(), auxiliary As Double()) As Double()
+        Dim beta(p - 1) As Double
+        If supplied IsNot Nothing Then
+            beta = DirectCast(supplied.Clone(), Double())
+            Dim activeFloor As Boolean = False
+            If Not TrySetQuasiMeanCache(beta, activeFloor) Then
+                If activeFloor Then Throw New InvalidOperationException("GEE numerical certification is unavailable in the retained 1e-12 variance-floor region for the supplied starting point; coefficients were not changed and mathematical domain infeasibility is not claimed.")
+                Throw New ArgumentException("Supplied GEE starts do not define a finite differentiable working-mean point.", NameOf(supplied))
+            End If
+        ElseIf auxiliary IsNot Nothing AndAlso TrySetQuasiMeanCache(auxiliary) Then
+            beta = DirectCast(auxiliary.Clone(), Double()) ' A candidate only; score and information are certified below.
+        Else
+            Dim meanMagnitude As Double = 0.0, minimumOffset As Double = 0.0, maximumOffset As Double = 0.0
+            For i As Integer = 0 To n - 1 : meanMagnitude += Math.Abs(pData(i, 0)) / n : Next
+            If meanMagnitude = 0.0 Then meanMagnitude = 1.0
+            If pbOffset Then minimumOffset = pOffset.Min() : maximumOffset = pOffset.Max()
+            If IsBuiltInPower2GEE() Then
+                beta(0) = meanMagnitude * meanMagnitude - minimumOffset
+            ElseIf pLink.GetType() Is GetType(regression.Inverse) Then
+                beta(0) = 1.0 / meanMagnitude - minimumOffset
+            Else
+                beta(0) = Math.Log(meanMagnitude) - (minimumOffset / 2.0 + maximumOffset / 2.0)
+            End If
+            Dim initialFloorActive As Boolean = False
+            If Not TrySetQuasiMeanCache(beta, initialFloorActive) Then
+                If initialFloorActive Then Throw New InvalidOperationException("GEE independence-reference numerical certification is unavailable in the retained 1e-12 variance-floor region; mathematical domain infeasibility is not claimed.")
+                Throw New InvalidOperationException("GEE could not establish a numerically certified finite independence working-mean initialization.")
+            End If
+        End If
+        Dim independent As New regression.Independence(), consecutive As Integer = 0
+        For iteration As Integer = 0 To pMaxiter
+            CoreServices.Regression.ThrowIfCancellationRequested("GEE independence reference cancelled.")
+            Dim direction() As Double = Nothing, score() As Double = Nothing, bound(p - 1) As Double, bread(,) As Double = Nothing
+            updateMeanParams(direction, score, bound, bread, independent)
+            Dim measure As Double = 0.0, previous As Double() = DirectCast(beta.Clone(), Double())
+            beta = AcceptQuasiMeanStep(beta, direction, independent, measure)
+            Dim change As Double = 0.0
+            For j As Integer = 0 To p - 1
+                Dim value As Double = Math.Abs(beta(j) - previous(j))
+                If Math.Abs(beta(j)) > 0.08 Then value /= Math.Abs(beta(j))
+                change = Math.Max(change, value)
+            Next
+            consecutive = If(change < pEps AndAlso measure <= pEps, consecutive + 1, 0)
+            If consecutive >= 2 Then
+                Dim design(n - 1, p - 1) As Double, row As Integer = 0
+                For g As Integer = 0 To pNoGroup - 1
+                    Dim dmat As Double(,) = MeanDeriv(pExogLi(g), pCachedMeans(g).Item2, g, False)
+                    For i As Integer = 0 To dmat.GetLength(0) - 1
+                        Dim sdev As Double = SafeStDevFromMu(pCachedMeans(g).Item1(i))
+                        For j As Integer = 0 To p - 1 : design(row, j) = dmat(i, j) / sdev : Next
+                        row += 1
+                    Next
+                Next
+                Dim inverse As Double(,) = TryIndependentBreadInverse(design)
+                If inverse Is Nothing Then Throw New InvalidOperationException("GEE independence reference information is not finite full rank; QIC is unavailable.")
+                pIndependenceNaiveVarCovar = inverse ' Unscaled B_ind^-1, never Pearson/scaling-factor covariance.
+                Return beta
+            End If
+        Next
+        Throw New InvalidOperationException("GEE independence estimating equations did not establish a stationary reference within the existing iteration limit; QIC is unavailable.")
+    End Function
+
+    Private Function StartIndependentQuasiFallback(auxiliary As GLM, supplied As Double()) As Double()
+        Dim candidate() As Double = Nothing
+        If auxiliary.results IsNot Nothing AndAlso auxiliary.results.Coeffs_est IsNot Nothing Then candidate = auxiliary.results.Coeffs_est
+        ' Auxiliary coefficients are only a seed. No unconverged covariance is reused.
+        Return SolveIndependentQuasiReference(supplied, candidate)
+    End Function
+
     ''' <summary>
     ''' Estimates starting values for <c>β</c> by fitting a corresponding independence GLM.
     ''' </summary>
     ''' <returns>Initial coefficient vector suitable for starting the GEE iteration.</returns>
     ''' <remarks>
     ''' This method fits a GLM using the same family/link (and offset, if present),
-    ''' stores the resulting independence (naive) covariance for later QIC calculations,
-    ''' and returns the GLM coefficient estimates as the initial <c>β</c>.
+    ''' stores the resulting unscaled independence information inverse for later QIC calculations.
+    ''' A named Power(2) or Gamma inverse/log auxiliary failure instead triggers a separately
+    ''' stationary independent quasi-equation solve; an unconverged GLM covariance is never reused,
+    ''' and returns the certified independence coefficient estimates as the initial <c>β</c>.
     ''' </remarks>
-    Private Function GetStartParams() As Double()
+    Private Function GetStartParams(Optional suppliedStarts() As Double = Nothing) As Double()
         'estimate starting parameters using the GLM fit
 
         AppInfrastructure.CoreServices.Log("proc started: gee.getStartParams")
 
         Dim glm As New GLM(pFamily, pLink)
+        Try
         With glm
             If pbOffset Then
                 .data(Me.pData, Me.pRowNums, Me.pOffset)
@@ -1509,9 +1883,28 @@ Public Class GEE
             .bHosmerLemeshow = False
             .settingInputs(pAlpha, pMaxiter, pEps)
             .setVarNames(Me.pVarNames)
-            .Fit(1)
-            pIndependenceNaiveVarCovar = .VarCovar
+            If suppliedStarts Is Nothing Then
+                .Fit(1)
+            Else
+                .startParams = DirectCast(suppliedStarts.Clone(), Double())
+                .Fit(1, True)
+            End If
+            If Not .Converged Then
+                Throw New InvalidOperationException("GEE independence reference fit did not converge; QIC cannot be initialized.")
+            End If
+            Dim independenceCovariance(,) As Double = .VarCovar
+            If Not Matrix.MatrixArithmeticCore.MatrixIsFinite(independenceCovariance) Then
+                Throw New InvalidOperationException("GEE independence reference covariance is non-finite; QIC cannot be initialized.")
+            End If
+            pIndependenceNaiveVarCovar = DirectCast(independenceCovariance.Clone(), Double(,))
         End With
+        Catch ex As InvalidOperationException When CanUseIndependentQuasiFallback()
+            Return StartIndependentQuasiFallback(glm, suppliedStarts)
+        Catch ex As ApplicationException When CanUseIndependentQuasiFallback()
+            Return StartIndependentQuasiFallback(glm, suppliedStarts)
+        Catch ex As ArgumentException When CanUseIndependentQuasiFallback()
+            Return StartIndependentQuasiFallback(glm, suppliedStarts)
+        End Try
         AppInfrastructure.CoreServices.Log($"start params: {regression.GEECoreFormatting.ArrayToString(glm.results.Coeffs_est)}")
 
         Return glm.results.Coeffs_est
@@ -1540,6 +1933,8 @@ Public Class GEE
         'Returns quasi-information criteria and quasi-likelihood values.
         'W. Pan (2001).  Akaike's information criterion in generalized estimating equations.  Biometrics (57) 1.
         Dim Trace As Double
+        'A new QIC evaluation must not retain quasi-likelihood from a prior Fit.
+        Me.pQL = 0.0
         AppInfrastructure.CoreServices.Log("proc started: gee.estimateQIC")
 
         For i = 0 To pNoGroup - 1
@@ -1553,7 +1948,8 @@ Public Class GEE
         Dim tmp = Matrix.MatrixArithmeticCore.Multiply(NaiveInv, pCovRobust)
 
         For i = 0 To tmp.GetUpperBound(0)
-            Trace += tmp(i, i)
+            ' Q uses the unscaled variance function. Remove presentation-only covariance scaling.
+            Trace += tmp(i, i) / pScalingFactor
         Next
         pQICu = -2.0 * pQL + 2.0 * Me.p
         pQIC = -2.0 * pQL + 2.0 * Trace

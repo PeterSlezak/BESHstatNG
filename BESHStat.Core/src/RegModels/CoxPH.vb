@@ -572,6 +572,8 @@ Public Class CoxPH
     ''' </returns>
     Public Function Fit(Optional method As TieMethod = TieMethod.Breslow,
                         Optional progress As IProgressReporter = Nothing) As CoxResult
+        If Me.pRecords Is Nothing OrElse Me.pRecords.Count = 0 Then Throw New ArgumentException("Empty data")
+        If Not Me.pRecords.Any(Function(r) r.Censorship = 1) Then Throw New ArgumentException("Cox fitting requires at least one event; no coefficient fit is available.")
         CoreServices.Logger.Debug($"COX.Fit start. method={method.ToString}; startParams={startParams}; maxIter={pmaxIter}; eps={pEps}; dataShape={Me.pRecords.Count}x{Me.pRecords(0).Covariates.Length}")
         Me.pMethod = method
         Dim stopwatch As Stopwatch = Stopwatch.StartNew()
@@ -1944,27 +1946,36 @@ Public Class CoxPH
                     xbar(k) = num(k) / denom
                 Next
 
-                ' Baseline hazard increment ΔΛ0(t) in this stratum at time t
-                Dim dH As Double = 0.0
-
-                If method = TieMethod.Efron Then
-                    ' Efron increment: sum over d pseudo-steps
+                If method = TieMethod.Efron AndAlso d > 1 Then
+                    Dim efronEventIds As New HashSet(Of Integer)(events.Select(Function(ev) ev.Index))
                     Dim sumExpEvents As Double = 0.0
+                    Dim sumCovEvents(p - 1) As Double
                     For Each ev In events
-                        Dim gpos As Integer = idxToPos(ev.Index)
-                        sumExpEvents += exb(gpos)
+                        Dim eventWeight As Double = exb(idxToPos(ev.Index))
+                        sumExpEvents += eventWeight
+                        For k As Integer = 0 To p - 1
+                            sumCovEvents(k) += eventWeight * ev.Covariates(k)
+                        Next
                     Next
-
                     For l As Integer = 0 To d - 1
                         Dim frac As Double = l / Convert.ToDouble(d)
                         Dim denomL As Double = denom - frac * sumExpEvents
-                        dH += 1.0 / denomL
+                        For Each rr In risk
+                            Dim isEvent As Double = If(efronEventIds.Contains(rr.Index), 1.0, 0.0)
+                            Dim riskWeight As Double = exb(idxToPos(rr.Index)) * (1.0 - frac * isEvent)
+                            Dim increment As Double = isEvent / Convert.ToDouble(d) - riskWeight / denomL
+                            Dim resVec As Double() = result(rr.Index)
+                            For k As Integer = 0 To p - 1
+                                Dim meanL As Double = (num(k) - frac * sumCovEvents(k)) / denomL
+                                resVec(k) += (rr.Covariates(k) - meanL) * increment
+                            Next
+                        Next
                     Next
-                Else
-                    ' Breslow-style increment (used for Breslow and as a reasonable
-                    ' approximation for Exact baseline)
-                    dH = d / denom
+                    Continue For
                 End If
+
+                'Preserve the original Breslow and untied-Efron arithmetic exactly.
+                Dim dH As Double = d / denom
 
                 ' Prepare a quick lookup for which subjects fail at time t
                 Dim eventIds As New HashSet(Of Integer)(
@@ -2649,6 +2660,9 @@ Public Class CoxPH
 
                 baseline.Add(New BaselinePoint With {.Time = t, .CumHazard = cumHaz, .Survival = surv})
             Next
+            If baseline.Count = 0 Then
+                baseline.Add(New BaselinePoint With {.Time = maxTimeByStratum(stratumId), .CumHazard = 0.0R, .Survival = 1.0R})
+            End If
             'add point for the very last time if not already present
             If baseline(baseline.Count - 1).Time <> maxTimeByStratum(stratumId) Then
                 Dim bp = New BaselinePoint With {.Time = maxTimeByStratum(stratumId),
@@ -2677,6 +2691,15 @@ Public Class CoxPH
     ''' <returns>
     ''' Array of survival time, porbability, and hazard formated for step plot output.
     ''' </returns>
+    ''' <summary>Captures this fitted model's uncentered x=0, stratum-specific baseline
+    ''' and fitted beta. The detached snapshot owns its arrays and survives refits.
+    ''' Caller must retain the fitted model input unchanged until capture.
+    ''' </summary>
+    Public Function CreateStratifiedPredictionSnapshotC13() As CoxStratifiedPredictionC13
+        If Me.pCoefficients Is Nothing OrElse Not Me.pConverged Then Throw New InvalidOperationException("A converged fitted model is required.")
+        Return New CoxStratifiedPredictionC13(Me.pCoefficients, Me.ComputeBaseline(False))
+    End Function
+
     Public Function BaseSurvivalForPloting(inX(,) As Double) As Double(,)
         Dim n As Integer = inX.GetLength(0) - 1
         Dim inX_(n + 1, 2) As Double

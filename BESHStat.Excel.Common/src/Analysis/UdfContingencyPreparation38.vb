@@ -79,12 +79,12 @@ Namespace ExcelCommon
 
         Public Shared Function OddsRatioBody(tab(,) As Integer, alphaValue As Double, isFinite As Func(Of Double, Boolean)) As Object(,)
             Dim res = contingencytable.OddsRatio(tab, alphaValue)
-            If res.Item1 Is Nothing OrElse res.Item2 Is Nothing OrElse Not IsFinite(res.Item1.Estimate) Then Return Nothing
+            If res.Item1 Is Nothing OrElse res.Item2 Is Nothing Then Return Nothing
 
             Dim body As Object(,) = {
-                {"Odds ratio", res.Item1.Estimate},
+                {"Odds ratio (sample cross-product)", If(Double.IsNaN(res.Item1.Estimate), DirectCast("Undefined (degenerate margins)", Object), If(Double.IsPositiveInfinity(res.Item1.Estimate), DirectCast("Infinity", Object), DirectCast(res.Item1.Estimate, Object)))},
                 {res.Item1.CIlabel & " (Woolf)", res.Item1.strConfidenceInterval(CIformat.LL_to_UL)},
-                {res.Item2.CIlabel & " (Cornfield)", res.Item2.strConfidenceInterval(CIformat.LL_to_UL)}
+                {res.Item2.CIlabel & " (Conditional mid-p (Cornfield))", res.Item2.strConfidenceInterval(CIformat.LL_to_UL)}
             }
             Return body
         End Function

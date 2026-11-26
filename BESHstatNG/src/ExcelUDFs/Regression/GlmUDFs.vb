@@ -1077,6 +1077,30 @@ Namespace WorksheetFunctions
 
         End Function
 
+
+        <ExcelFunction(Name:="BESH.REGR.GLM_REPORT_V1", Category:="BESHStatNG - Regression Models", Description:="Explicit version 1 policy report; retains legacy report entry points.")>
+        Public Function GLM_REPORT_V1(handle As Object, weightMeaning As String) As Object
+            Try
+                Dim h As GlmHandle = Nothing
+                If Not UdfCacheHelpers.TryGetCachedHandle(handle, _glmCache, h) Then Return ExcelError.ExcelErrorNA
+                Dim meaning As Reporting.WeightMeaningV1
+                If Not [Enum].TryParse(Of Reporting.WeightMeaningV1)(weightMeaning, True, meaning) OrElse Not [Enum].IsDefined(GetType(Reporting.WeightMeaningV1), meaning) Then Return ExcelError.ExcelErrorValue
+                Return Global.BESHStatNG.ExcelCommon.PriorWeightReportTablesV1.Build(h.Model, meaning)
+            Catch ex As Exception
+                Return LoggedUdfExceptionText("BESH.REGR.GLM_REPORT_V1", ex)
+            End Try
+        End Function
+
+        <ExcelFunction(Name:="BESH.REGR.GLM_INFERENCE_V1", Category:="BESHStatNG - Regression Models", Description:="Explicit version 1 policy report; retains legacy report entry points.")>
+        Public Function GLM_INFERENCE_V1(handle As Object) As Object
+            Try
+                Dim h As GlmHandle = Nothing
+                If Not UdfCacheHelpers.TryGetCachedHandle(handle, _glmCache, h) Then Return ExcelError.ExcelErrorNA
+                Return Global.BESHStatNG.ExcelCommon.PriorWeightReportTablesV1.BuildInference(h.Model)
+            Catch ex As Exception
+                Return LoggedUdfExceptionText("BESH.REGR.GLM_INFERENCE_V1", ex)
+            End Try
+        End Function
     End Module
 
 End Namespace

@@ -134,9 +134,9 @@ Namespace ExcelCommon
                 End If
                 If options.OddsRatio Then
                     Dim value = contingencytable.OddsRatio(tab, alpha)
-                    tables.Add(Table("Odds Ratio", {{"OR", value.Item1.Estimate},
+                    tables.Add(Table("Odds Ratio", {{"OR (sample cross-product)", If(Double.IsNaN(value.Item1.Estimate), DirectCast("Undefined (degenerate margins)", Object), If(Double.IsPositiveInfinity(value.Item1.Estimate), DirectCast("Infinity", Object), DirectCast(value.Item1.Estimate, Object)))},
                         {value.Item1.CIlabel & " (Woolf)", value.Item1.strConfidenceInterval(CIformat.LL_to_UL)},
-                        {value.Item2.CIlabel & " (Cornfield)", value.Item2.strConfidenceInterval(CIformat.LL_to_UL)}}))
+                        {value.Item2.CIlabel & " (Conditional mid-p (Cornfield))", value.Item2.strConfidenceInterval(CIformat.LL_to_UL)}}))
                     CI(metrics, "or.woolf", value.Item1) : CI(metrics, "or.cornfield", value.Item2)
                 End If
                 If options.RiskRatio Then

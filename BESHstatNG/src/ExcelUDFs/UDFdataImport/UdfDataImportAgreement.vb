@@ -239,6 +239,10 @@ Partial Friend Module UdfDataImport
     ''' Parses an agreement-method alpha argument, returning the supplied default when the worksheet argument is missing.
     ''' </summary>
     Friend Function ParseAlphaOrDefault(arg As Object, defaultValue As Double) As Double
+        If Global.BESHStatNG.WorksheetFunctions.ExcelArgPredicates.IsMissingArg(arg) Then
+            If Not Global.BESHStatNG.ExcelCommon.UdfScalarChoice38.IsOpenProbability(defaultValue) Then Throw New ArgumentException("alpha must be in the open interval (0, 1).")
+            Return defaultValue
+        End If
         Dim a As Double = defaultValue
         If TryParseAlpha(arg, a) Then Return a
         Throw New ArgumentException("alpha must be in the open interval (0, 1).")

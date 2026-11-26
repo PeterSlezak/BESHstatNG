@@ -857,7 +857,8 @@ Public Class UiGLM
             ss = regression.TermSumOfSquaresType.TypeIII
         End If
 
-        Dim intent = LinearBinomialRegressionPolicy.Project(request, ss, customGroups, codingNotes, LinearFitAlphaMode.NativeLegacyDefault)
+        Dim intent = LinearBinomialRegressionPolicy.Project(request, ss, customGroups, codingNotes, LinearFitAlphaMode.Requested)
+        LinearBinomialRegressionPolicy.ConfigureUdfFit(lm, options)
         lm.Data(intent.Request.Primary.Data, intent.Request.Primary.Names, intent.Request.Primary.RowIds,
                 If(intent.Request.Weights Is Nothing, Nothing, intent.Request.Weights.Values))
         lm.SetPredictorCodingFootnotes(If(intent.PredictorCodingFootnotes Is Nothing, Nothing, intent.PredictorCodingFootnotes.ToList()))

@@ -90,7 +90,6 @@ Namespace graphics
             pMargin = dMargin
             Me.wb = wb
 
-            pMargin = 0.1 'fraction of 1
             pbDisplayCorrCoef = True
             pbDisplayRegLines = True
         End Sub
@@ -337,8 +336,6 @@ Namespace graphics
         ''' </para>
         ''' </summary>
         Sub transformData()
-            Dim tmp() As Double, tmp2() As Double
-
             ReDim ScaledData(n - 1, p - 1), x_corr_labels(p * p - 1), y_corr_labels(p * p - 1), x_var_labels(p - 1)
             Dim intercepts_scaled(p - 1, p - 1) As Double, slopes_scaled(p - 1, p - 1) As Double
             ReDim x_regline((p * (p - 1) * 3) - 1), y_regline((p * (p - 1) * 3) - 1)
