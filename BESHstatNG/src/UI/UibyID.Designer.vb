@@ -28,12 +28,15 @@ Partial Class UibyID
         Me.TabControl1 = New System.Windows.Forms.TabControl()
         Me.TabPage1 = New System.Windows.Forms.TabPage()
         Me.grpOutput = New System.Windows.Forms.GroupBox()
+        Me.RefEditOutput = New BESHStatNG.Excel2007RefEdit()
         Me.optWorkbook = New System.Windows.Forms.RadioButton()
         Me.optWorksheet = New System.Windows.Forms.RadioButton()
         Me.optOutputRange = New System.Windows.Forms.RadioButton()
         Me.grpInput = New System.Windows.Forms.GroupBox()
         Me.lblRefedit2 = New System.Windows.Forms.Label()
         Me.lblRefedit1 = New System.Windows.Forms.Label()
+        Me.RefEdit1 = New BESHStatNG.Excel2007RefEdit()
+        Me.RefEdit2 = New BESHStatNG.Excel2007RefEdit()
         Me.optByID = New System.Windows.Forms.RadioButton()
         Me.optByColumn = New System.Windows.Forms.RadioButton()
         Me.TabPage_Options = New System.Windows.Forms.TabPage()
@@ -141,11 +144,11 @@ Partial Class UibyID
         Me.optCatHistSturges = New System.Windows.Forms.RadioButton()
         Me.TabPage_OptionsViolin = New System.Windows.Forms.TabPage()
         Me.grpScalingDisplay = New System.Windows.Forms.GroupBox()
-        Me.cmdViolinTrimDensity = New System.Windows.Forms.CheckBox()
-        Me.cmdViolinIndividualObs = New System.Windows.Forms.CheckBox()
         Me.cbViolinConnectMeans = New System.Windows.Forms.CheckBox()
         Me.cbViolinConnectMinima = New System.Windows.Forms.CheckBox()
         Me.cbViolinConnectMaxima = New System.Windows.Forms.CheckBox()
+        Me.cmdViolinTrimDensity = New System.Windows.Forms.CheckBox()
+        Me.cmdViolinIndividualObs = New System.Windows.Forms.CheckBox()
         Me.cmdViolinMean = New System.Windows.Forms.CheckBox()
         Me.cmdViolinMedian = New System.Windows.Forms.CheckBox()
         Me.cbViolinInnerBoxPlot = New System.Windows.Forms.CheckBox()
@@ -186,28 +189,29 @@ Partial Class UibyID
         Me.lblBoxPalette = New System.Windows.Forms.Label()
         Me.nudBoxFillTransparency = New System.Windows.Forms.NumericUpDown()
         Me.lblBoxFillTransparency = New System.Windows.Forms.Label()
-        Me.progressBarExactCalc = New System.Windows.Forms.ProgressBar()
         Me.TabPage_CDFplot = New System.Windows.Forms.TabPage()
-        Me.RefEditOutput = New BESHStatNG.Excel2007RefEdit()
-        Me.RefEdit1 = New BESHStatNG.Excel2007RefEdit()
-        Me.RefEdit2 = New BESHStatNG.Excel2007RefEdit()
-        Me.grpCDFPlot = New System.Windows.Forms.GroupBox()
-        Me.cmbCDFPlotType = New System.Windows.Forms.ComboBox()
-        Me.lblCDFPlotType = New System.Windows.Forms.Label()
-        Me.cmbCDFDistribution = New System.Windows.Forms.ComboBox()
-        Me.lblCDFDistribution = New System.Windows.Forms.Label()
-        Me.cmbCDFYScale = New System.Windows.Forms.ComboBox()
-        Me.lblCDFYScale = New System.Windows.Forms.Label()
-        Me.cmbCDFEmpiricalMethod = New System.Windows.Forms.ComboBox()
-        Me.lblCDFEmpiricalMethod = New System.Windows.Forms.Label()
         Me.grpCDFReference = New System.Windows.Forms.GroupBox()
+        Me.ckCDFExtendEmpirical = New System.Windows.Forms.CheckBox()
+        Me.ckCDFPercentileLabels = New System.Windows.Forms.CheckBox()
+        Me.txtCDFPercentiles = New System.Windows.Forms.TextBox()
         Me.lblCDFPercentiles = New System.Windows.Forms.Label()
         Me.ckCDFPercentileLines = New System.Windows.Forms.CheckBox()
-        Me.txtCDFPercentiles = New System.Windows.Forms.TextBox()
-        Me.ckCDFPercentileLabels = New System.Windows.Forms.CheckBox()
-        Me.ckCDFExtendEmpirical = New System.Windows.Forms.CheckBox()
+        Me.grpCDFPlot = New System.Windows.Forms.GroupBox()
+        Me.cmbCDFEmpiricalMethod = New System.Windows.Forms.ComboBox()
+        Me.lblCDFEmpiricalMethod = New System.Windows.Forms.Label()
+        Me.cmbCDFYScale = New System.Windows.Forms.ComboBox()
+        Me.lblCDFYScale = New System.Windows.Forms.Label()
+        Me.cmbCDFDistribution = New System.Windows.Forms.ComboBox()
+        Me.lblCDFDistribution = New System.Windows.Forms.Label()
+        Me.cmbCDFPlotType = New System.Windows.Forms.ComboBox()
+        Me.lblCDFPlotType = New System.Windows.Forms.Label()
         Me.TabPage_CDFplotAppearance = New System.Windows.Forms.TabPage()
         Me.grpCDFAppearance = New System.Windows.Forms.GroupBox()
+        Me.cmbCDFLegendMode = New System.Windows.Forms.ComboBox()
+        Me.lblCDFLegendMode = New System.Windows.Forms.Label()
+        Me.ckCDFShowLegend = New System.Windows.Forms.CheckBox()
+        Me.optCDFSeparate = New System.Windows.Forms.RadioButton()
+        Me.optCDFOverlay = New System.Windows.Forms.RadioButton()
         Me.nudCDFChartHeight = New System.Windows.Forms.NumericUpDown()
         Me.lblCDFChartHeight = New System.Windows.Forms.Label()
         Me.nudCDFChartWidth = New System.Windows.Forms.NumericUpDown()
@@ -216,11 +220,7 @@ Partial Class UibyID
         Me.ckCDFVerticalGridlines = New System.Windows.Forms.CheckBox()
         Me.cmbCDFPalette = New System.Windows.Forms.ComboBox()
         Me.lblCDFPalette = New System.Windows.Forms.Label()
-        Me.optCDFOverlay = New System.Windows.Forms.RadioButton()
-        Me.optCDFSeparate = New System.Windows.Forms.RadioButton()
-        Me.ckCDFShowLegend = New System.Windows.Forms.CheckBox()
-        Me.cmbCDFLegendMode = New System.Windows.Forms.ComboBox()
-        Me.lblCDFLegendMode = New System.Windows.Forms.Label()
+        Me.progressBarExactCalc = New System.Windows.Forms.ProgressBar()
         Me.TabControl1.SuspendLayout()
         Me.TabPage1.SuspendLayout()
         Me.grpOutput.SuspendLayout()
@@ -267,8 +267,8 @@ Partial Class UibyID
         CType(Me.nudBoxChartWidth, System.ComponentModel.ISupportInitialize).BeginInit()
         CType(Me.nudBoxFillTransparency, System.ComponentModel.ISupportInitialize).BeginInit()
         Me.TabPage_CDFplot.SuspendLayout()
-        Me.grpCDFPlot.SuspendLayout()
         Me.grpCDFReference.SuspendLayout()
+        Me.grpCDFPlot.SuspendLayout()
         Me.TabPage_CDFplotAppearance.SuspendLayout()
         Me.grpCDFAppearance.SuspendLayout()
         CType(Me.nudCDFChartHeight, System.ComponentModel.ISupportInitialize).BeginInit()
@@ -308,10 +308,10 @@ Partial Class UibyID
         Me.TabControl1.Controls.Add(Me.TabPage_OptionsBoxPlot)
         Me.TabControl1.Controls.Add(Me.TabPage_CDFplot)
         Me.TabControl1.Controls.Add(Me.TabPage_CDFplotAppearance)
-        Me.TabControl1.Location = New System.Drawing.Point(9, 7)
+        Me.TabControl1.Location = New System.Drawing.Point(5, 7)
         Me.TabControl1.Name = "TabControl1"
         Me.TabControl1.SelectedIndex = 0
-        Me.TabControl1.Size = New System.Drawing.Size(462, 364)
+        Me.TabControl1.Size = New System.Drawing.Size(466, 364)
         Me.TabControl1.TabIndex = 3
         '
         'TabPage1
@@ -321,7 +321,7 @@ Partial Class UibyID
         Me.TabPage1.Location = New System.Drawing.Point(4, 25)
         Me.TabPage1.Name = "TabPage1"
         Me.TabPage1.Padding = New System.Windows.Forms.Padding(3)
-        Me.TabPage1.Size = New System.Drawing.Size(454, 335)
+        Me.TabPage1.Size = New System.Drawing.Size(458, 335)
         Me.TabPage1.TabIndex = 0
         Me.TabPage1.Text = "Input"
         Me.TabPage1.UseVisualStyleBackColor = True
@@ -338,6 +338,21 @@ Partial Class UibyID
         Me.grpOutput.TabIndex = 4
         Me.grpOutput.TabStop = False
         Me.grpOutput.Text = "Output"
+        '
+        'RefEditOutput
+        '
+        Me.RefEditOutput.Address = ""
+        Me.RefEditOutput.BackColor = System.Drawing.Color.Transparent
+        Me.RefEditOutput.Enabled = False
+        Me.RefEditOutput.ExcelConnector = Nothing
+        Me.RefEditOutput.ImageMaximized = Global.BESHStatNG.My.Resources.Resources.imgMaximized
+        Me.RefEditOutput.ImageMinimized = CType(resources.GetObject("RefEditOutput.ImageMinimized"), System.Drawing.Image)
+        Me.RefEditOutput.Location = New System.Drawing.Point(168, 16)
+        Me.RefEditOutput.Margin = New System.Windows.Forms.Padding(4)
+        Me.RefEditOutput.Name = "RefEditOutput"
+        Me.RefEditOutput.RefEditFont = New System.Drawing.Font("Microsoft Sans Serif", 7.8!, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, CType(0, Byte))
+        Me.RefEditOutput.Size = New System.Drawing.Size(267, 32)
+        Me.RefEditOutput.TabIndex = 3
         '
         'optWorkbook
         '
@@ -402,6 +417,34 @@ Partial Class UibyID
         Me.lblRefedit1.TabIndex = 2
         Me.lblRefedit1.Text = "Group ID:"
         '
+        'RefEdit1
+        '
+        Me.RefEdit1.Address = ""
+        Me.RefEdit1.BackColor = System.Drawing.Color.Transparent
+        Me.RefEdit1.ExcelConnector = Nothing
+        Me.RefEdit1.ImageMaximized = Global.BESHStatNG.My.Resources.Resources.imgMaximized
+        Me.RefEdit1.ImageMinimized = Global.BESHStatNG.My.Resources.Resources.imgMinimized
+        Me.RefEdit1.Location = New System.Drawing.Point(159, 64)
+        Me.RefEdit1.Margin = New System.Windows.Forms.Padding(4)
+        Me.RefEdit1.Name = "RefEdit1"
+        Me.RefEdit1.RefEditFont = New System.Drawing.Font("Microsoft Sans Serif", 7.8!, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, CType(0, Byte))
+        Me.RefEdit1.Size = New System.Drawing.Size(283, 32)
+        Me.RefEdit1.TabIndex = 4
+        '
+        'RefEdit2
+        '
+        Me.RefEdit2.Address = ""
+        Me.RefEdit2.BackColor = System.Drawing.Color.Transparent
+        Me.RefEdit2.ExcelConnector = Nothing
+        Me.RefEdit2.ImageMaximized = Global.BESHStatNG.My.Resources.Resources.imgMaximized
+        Me.RefEdit2.ImageMinimized = Global.BESHStatNG.My.Resources.Resources.imgMinimized
+        Me.RefEdit2.Location = New System.Drawing.Point(159, 104)
+        Me.RefEdit2.Margin = New System.Windows.Forms.Padding(4)
+        Me.RefEdit2.Name = "RefEdit2"
+        Me.RefEdit2.RefEditFont = New System.Drawing.Font("Microsoft Sans Serif", 7.8!, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, CType(0, Byte))
+        Me.RefEdit2.Size = New System.Drawing.Size(283, 32)
+        Me.RefEdit2.TabIndex = 5
+        '
         'optByID
         '
         Me.optByID.AutoSize = True
@@ -437,7 +480,7 @@ Partial Class UibyID
         Me.TabPage_Options.Location = New System.Drawing.Point(4, 25)
         Me.TabPage_Options.Name = "TabPage_Options"
         Me.TabPage_Options.Padding = New System.Windows.Forms.Padding(3)
-        Me.TabPage_Options.Size = New System.Drawing.Size(454, 335)
+        Me.TabPage_Options.Size = New System.Drawing.Size(458, 335)
         Me.TabPage_Options.TabIndex = 1
         Me.TabPage_Options.Text = "Options"
         Me.TabPage_Options.UseVisualStyleBackColor = True
@@ -659,7 +702,7 @@ Partial Class UibyID
         Me.TabPage_OptionsDescriptive.Controls.Add(Me.ckBoxPlot_Descriptive)
         Me.TabPage_OptionsDescriptive.Location = New System.Drawing.Point(4, 25)
         Me.TabPage_OptionsDescriptive.Name = "TabPage_OptionsDescriptive"
-        Me.TabPage_OptionsDescriptive.Size = New System.Drawing.Size(454, 335)
+        Me.TabPage_OptionsDescriptive.Size = New System.Drawing.Size(458, 335)
         Me.TabPage_OptionsDescriptive.TabIndex = 2
         Me.TabPage_OptionsDescriptive.Text = "Options"
         Me.TabPage_OptionsDescriptive.UseVisualStyleBackColor = True
@@ -919,7 +962,7 @@ Partial Class UibyID
         Me.TabPage_OptionsHistogram.Controls.Add(Me.ckDescriptive_Histogram)
         Me.TabPage_OptionsHistogram.Location = New System.Drawing.Point(4, 25)
         Me.TabPage_OptionsHistogram.Name = "TabPage_OptionsHistogram"
-        Me.TabPage_OptionsHistogram.Size = New System.Drawing.Size(454, 335)
+        Me.TabPage_OptionsHistogram.Size = New System.Drawing.Size(458, 335)
         Me.TabPage_OptionsHistogram.TabIndex = 3
         Me.TabPage_OptionsHistogram.Text = "Options"
         Me.TabPage_OptionsHistogram.UseVisualStyleBackColor = True
@@ -1027,7 +1070,7 @@ Partial Class UibyID
         Me.TabPage_OptionsNormalPlot.Controls.Add(Me.grpNormalScores)
         Me.TabPage_OptionsNormalPlot.Location = New System.Drawing.Point(4, 25)
         Me.TabPage_OptionsNormalPlot.Name = "TabPage_OptionsNormalPlot"
-        Me.TabPage_OptionsNormalPlot.Size = New System.Drawing.Size(454, 335)
+        Me.TabPage_OptionsNormalPlot.Size = New System.Drawing.Size(458, 335)
         Me.TabPage_OptionsNormalPlot.TabIndex = 4
         Me.TabPage_OptionsNormalPlot.Text = "Options"
         Me.TabPage_OptionsNormalPlot.UseVisualStyleBackColor = True
@@ -1147,7 +1190,7 @@ Partial Class UibyID
         Me.TabPage_OptionsSymmetry.Controls.Add(Me.grpSymmetryTest)
         Me.TabPage_OptionsSymmetry.Location = New System.Drawing.Point(4, 25)
         Me.TabPage_OptionsSymmetry.Name = "TabPage_OptionsSymmetry"
-        Me.TabPage_OptionsSymmetry.Size = New System.Drawing.Size(454, 335)
+        Me.TabPage_OptionsSymmetry.Size = New System.Drawing.Size(458, 335)
         Me.TabPage_OptionsSymmetry.TabIndex = 5
         Me.TabPage_OptionsSymmetry.Text = "Options"
         Me.TabPage_OptionsSymmetry.UseVisualStyleBackColor = True
@@ -1220,7 +1263,7 @@ Partial Class UibyID
         Me.TabPage_OptionsOutliers.Font = New System.Drawing.Font("Microsoft Sans Serif", 7.8!, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, CType(0, Byte))
         Me.TabPage_OptionsOutliers.Location = New System.Drawing.Point(4, 25)
         Me.TabPage_OptionsOutliers.Name = "TabPage_OptionsOutliers"
-        Me.TabPage_OptionsOutliers.Size = New System.Drawing.Size(454, 335)
+        Me.TabPage_OptionsOutliers.Size = New System.Drawing.Size(458, 335)
         Me.TabPage_OptionsOutliers.TabIndex = 6
         Me.TabPage_OptionsOutliers.Text = "Options"
         Me.TabPage_OptionsOutliers.UseVisualStyleBackColor = True
@@ -1324,7 +1367,7 @@ Partial Class UibyID
         Me.TabPage_OptionsUTT.Controls.Add(Me.ckDescriptiveStatistics_UTT)
         Me.TabPage_OptionsUTT.Location = New System.Drawing.Point(4, 25)
         Me.TabPage_OptionsUTT.Name = "TabPage_OptionsUTT"
-        Me.TabPage_OptionsUTT.Size = New System.Drawing.Size(454, 335)
+        Me.TabPage_OptionsUTT.Size = New System.Drawing.Size(458, 335)
         Me.TabPage_OptionsUTT.TabIndex = 7
         Me.TabPage_OptionsUTT.Text = "Options"
         Me.TabPage_OptionsUTT.UseVisualStyleBackColor = True
@@ -1495,7 +1538,7 @@ Partial Class UibyID
         Me.TabPage_OptionsCategoricalHistogram.Controls.Add(Me.grpCatHistBinSize)
         Me.TabPage_OptionsCategoricalHistogram.Location = New System.Drawing.Point(4, 25)
         Me.TabPage_OptionsCategoricalHistogram.Name = "TabPage_OptionsCategoricalHistogram"
-        Me.TabPage_OptionsCategoricalHistogram.Size = New System.Drawing.Size(454, 335)
+        Me.TabPage_OptionsCategoricalHistogram.Size = New System.Drawing.Size(458, 335)
         Me.TabPage_OptionsCategoricalHistogram.TabIndex = 8
         Me.TabPage_OptionsCategoricalHistogram.Text = "Options"
         Me.TabPage_OptionsCategoricalHistogram.UseVisualStyleBackColor = True
@@ -1710,13 +1753,13 @@ Partial Class UibyID
         '
         'TabPage_OptionsViolin
         '
+        Me.TabPage_OptionsViolin.AutoScroll = True
         Me.TabPage_OptionsViolin.Controls.Add(Me.grpScalingDisplay)
         Me.TabPage_OptionsViolin.Controls.Add(Me.grpViolinDensity)
         Me.TabPage_OptionsViolin.Controls.Add(Me.grpAppearnceViolin)
-        Me.TabPage_OptionsViolin.AutoScroll = True
         Me.TabPage_OptionsViolin.Location = New System.Drawing.Point(4, 25)
         Me.TabPage_OptionsViolin.Name = "TabPage_OptionsViolin"
-        Me.TabPage_OptionsViolin.Size = New System.Drawing.Size(454, 335)
+        Me.TabPage_OptionsViolin.Size = New System.Drawing.Size(458, 335)
         Me.TabPage_OptionsViolin.TabIndex = 9
         Me.TabPage_OptionsViolin.Text = "Options"
         Me.TabPage_OptionsViolin.UseVisualStyleBackColor = True
@@ -1734,51 +1777,46 @@ Partial Class UibyID
         Me.grpScalingDisplay.Controls.Add(Me.cmdViolinScaling)
         Me.grpScalingDisplay.Controls.Add(Me.lblViolinScaling)
         Me.grpScalingDisplay.Font = New System.Drawing.Font("Microsoft Sans Serif", 7.8!, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, CType(0, Byte))
-        Me.grpScalingDisplay.Location = New System.Drawing.Point(3, 95)
+        Me.grpScalingDisplay.Location = New System.Drawing.Point(3, 82)
         Me.grpScalingDisplay.Name = "grpScalingDisplay"
         Me.grpScalingDisplay.Size = New System.Drawing.Size(446, 123)
         Me.grpScalingDisplay.TabIndex = 12
         Me.grpScalingDisplay.TabStop = False
         Me.grpScalingDisplay.Text = "Scaling and Display"
         '
-        '
         'cbViolinConnectMeans
         '
         Me.cbViolinConnectMeans.AutoSize = True
-        Me.cbViolinConnectMeans.Checked = False
         Me.cbViolinConnectMeans.Font = New System.Drawing.Font("Microsoft Sans Serif", 7.8!, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, CType(0, Byte))
-        Me.cbViolinConnectMeans.Location = New System.Drawing.Point(11, 97)
+        Me.cbViolinConnectMeans.Location = New System.Drawing.Point(11, 92)
         Me.cbViolinConnectMeans.Name = "cbViolinConnectMeans"
-        Me.cbViolinConnectMeans.Size = New System.Drawing.Size(130, 20)
+        Me.cbViolinConnectMeans.Size = New System.Drawing.Size(122, 20)
         Me.cbViolinConnectMeans.TabIndex = 15
         Me.cbViolinConnectMeans.Text = "Connect means"
         Me.cbViolinConnectMeans.UseVisualStyleBackColor = True
-
         '
         'cbViolinConnectMinima
         '
         Me.cbViolinConnectMinima.AutoSize = True
-        Me.cbViolinConnectMinima.Checked = False
         Me.cbViolinConnectMinima.Font = New System.Drawing.Font("Microsoft Sans Serif", 7.8!, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, CType(0, Byte))
-        Me.cbViolinConnectMinima.Location = New System.Drawing.Point(156, 97)
+        Me.cbViolinConnectMinima.Location = New System.Drawing.Point(183, 92)
         Me.cbViolinConnectMinima.Name = "cbViolinConnectMinima"
-        Me.cbViolinConnectMinima.Size = New System.Drawing.Size(130, 20)
+        Me.cbViolinConnectMinima.Size = New System.Drawing.Size(102, 20)
         Me.cbViolinConnectMinima.TabIndex = 16
-        Me.cbViolinConnectMinima.Text = "Connect minima"
+        Me.cbViolinConnectMinima.Text = "Connect min"
         Me.cbViolinConnectMinima.UseVisualStyleBackColor = True
-
         '
         'cbViolinConnectMaxima
         '
         Me.cbViolinConnectMaxima.AutoSize = True
-        Me.cbViolinConnectMaxima.Checked = False
         Me.cbViolinConnectMaxima.Font = New System.Drawing.Font("Microsoft Sans Serif", 7.8!, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, CType(0, Byte))
-        Me.cbViolinConnectMaxima.Location = New System.Drawing.Point(301, 97)
+        Me.cbViolinConnectMaxima.Location = New System.Drawing.Point(327, 92)
         Me.cbViolinConnectMaxima.Name = "cbViolinConnectMaxima"
-        Me.cbViolinConnectMaxima.Size = New System.Drawing.Size(130, 20)
+        Me.cbViolinConnectMaxima.Size = New System.Drawing.Size(106, 20)
         Me.cbViolinConnectMaxima.TabIndex = 17
-        Me.cbViolinConnectMaxima.Text = "Connect maxima"
+        Me.cbViolinConnectMaxima.Text = "Connect max"
         Me.cbViolinConnectMaxima.UseVisualStyleBackColor = True
+        '
         'cmdViolinTrimDensity
         '
         Me.cmdViolinTrimDensity.AutoSize = True
@@ -1871,7 +1909,7 @@ Partial Class UibyID
         Me.grpViolinDensity.Font = New System.Drawing.Font("Microsoft Sans Serif", 7.8!, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, CType(0, Byte))
         Me.grpViolinDensity.Location = New System.Drawing.Point(3, 3)
         Me.grpViolinDensity.Name = "grpViolinDensity"
-        Me.grpViolinDensity.Size = New System.Drawing.Size(446, 86)
+        Me.grpViolinDensity.Size = New System.Drawing.Size(446, 77)
         Me.grpViolinDensity.TabIndex = 7
         Me.grpViolinDensity.TabStop = False
         Me.grpViolinDensity.Text = "Density"
@@ -1880,7 +1918,7 @@ Partial Class UibyID
         '
         Me.nudViolinDensityPoints.Font = New System.Drawing.Font("Microsoft Sans Serif", 7.8!, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, CType(0, Byte))
         Me.nudViolinDensityPoints.Increment = New Decimal(New Integer() {5, 0, 0, 0})
-        Me.nudViolinDensityPoints.Location = New System.Drawing.Point(377, 52)
+        Me.nudViolinDensityPoints.Location = New System.Drawing.Point(377, 46)
         Me.nudViolinDensityPoints.Maximum = New Decimal(New Integer() {1000, 0, 0, 0})
         Me.nudViolinDensityPoints.Minimum = New Decimal(New Integer() {32, 0, 0, 0})
         Me.nudViolinDensityPoints.Name = "nudViolinDensityPoints"
@@ -1892,7 +1930,7 @@ Partial Class UibyID
         '
         Me.lblViolinDensityPoints.AutoSize = True
         Me.lblViolinDensityPoints.Font = New System.Drawing.Font("Microsoft Sans Serif", 7.8!, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, CType(0, Byte))
-        Me.lblViolinDensityPoints.Location = New System.Drawing.Point(261, 54)
+        Me.lblViolinDensityPoints.Location = New System.Drawing.Point(261, 48)
         Me.lblViolinDensityPoints.Name = "lblViolinDensityPoints"
         Me.lblViolinDensityPoints.Size = New System.Drawing.Size(94, 16)
         Me.lblViolinDensityPoints.TabIndex = 14
@@ -1903,7 +1941,7 @@ Partial Class UibyID
         Me.nudViolinBandwidthAdjustment.DecimalPlaces = 2
         Me.nudViolinBandwidthAdjustment.Font = New System.Drawing.Font("Microsoft Sans Serif", 7.8!, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, CType(0, Byte))
         Me.nudViolinBandwidthAdjustment.Increment = New Decimal(New Integer() {1, 0, 0, 65536})
-        Me.nudViolinBandwidthAdjustment.Location = New System.Drawing.Point(155, 50)
+        Me.nudViolinBandwidthAdjustment.Location = New System.Drawing.Point(155, 44)
         Me.nudViolinBandwidthAdjustment.Name = "nudViolinBandwidthAdjustment"
         Me.nudViolinBandwidthAdjustment.Size = New System.Drawing.Size(54, 22)
         Me.nudViolinBandwidthAdjustment.TabIndex = 13
@@ -1913,7 +1951,7 @@ Partial Class UibyID
         '
         Me.lblViolinBandwidthAdjustment.AutoSize = True
         Me.lblViolinBandwidthAdjustment.Font = New System.Drawing.Font("Microsoft Sans Serif", 7.8!, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, CType(0, Byte))
-        Me.lblViolinBandwidthAdjustment.Location = New System.Drawing.Point(8, 52)
+        Me.lblViolinBandwidthAdjustment.Location = New System.Drawing.Point(8, 46)
         Me.lblViolinBandwidthAdjustment.Name = "lblViolinBandwidthAdjustment"
         Me.lblViolinBandwidthAdjustment.Size = New System.Drawing.Size(141, 16)
         Me.lblViolinBandwidthAdjustment.TabIndex = 12
@@ -1924,7 +1962,7 @@ Partial Class UibyID
         Me.cmbViolinBandwidth.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList
         Me.cmbViolinBandwidth.Font = New System.Drawing.Font("Microsoft Sans Serif", 7.8!, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, CType(0, Byte))
         Me.cmbViolinBandwidth.FormattingEnabled = True
-        Me.cmbViolinBandwidth.Location = New System.Drawing.Point(155, 21)
+        Me.cmbViolinBandwidth.Location = New System.Drawing.Point(155, 16)
         Me.cmbViolinBandwidth.Name = "cmbViolinBandwidth"
         Me.cmbViolinBandwidth.Size = New System.Drawing.Size(200, 24)
         Me.cmbViolinBandwidth.TabIndex = 11
@@ -1933,7 +1971,7 @@ Partial Class UibyID
         '
         Me.lblViolinBandwidth.AutoSize = True
         Me.lblViolinBandwidth.Font = New System.Drawing.Font("Microsoft Sans Serif", 7.8!, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, CType(0, Byte))
-        Me.lblViolinBandwidth.Location = New System.Drawing.Point(8, 24)
+        Me.lblViolinBandwidth.Location = New System.Drawing.Point(8, 19)
         Me.lblViolinBandwidth.Name = "lblViolinBandwidth"
         Me.lblViolinBandwidth.Size = New System.Drawing.Size(72, 16)
         Me.lblViolinBandwidth.TabIndex = 10
@@ -1952,9 +1990,9 @@ Partial Class UibyID
         Me.grpAppearnceViolin.Controls.Add(Me.nudViolinFillTransparency)
         Me.grpAppearnceViolin.Controls.Add(Me.lblViolinFillTransparency)
         Me.grpAppearnceViolin.Font = New System.Drawing.Font("Microsoft Sans Serif", 7.8!, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, CType(0, Byte))
-        Me.grpAppearnceViolin.Location = New System.Drawing.Point(3, 224)
+        Me.grpAppearnceViolin.Location = New System.Drawing.Point(3, 208)
         Me.grpAppearnceViolin.Name = "grpAppearnceViolin"
-        Me.grpAppearnceViolin.Size = New System.Drawing.Size(446, 134)
+        Me.grpAppearnceViolin.Size = New System.Drawing.Size(446, 120)
         Me.grpAppearnceViolin.TabIndex = 6
         Me.grpAppearnceViolin.TabStop = False
         Me.grpAppearnceViolin.Text = "Appearance"
@@ -1963,7 +2001,7 @@ Partial Class UibyID
         '
         Me.nudViolinChartHeight.Font = New System.Drawing.Font("Microsoft Sans Serif", 7.8!, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, CType(0, Byte))
         Me.nudViolinChartHeight.Increment = New Decimal(New Integer() {5, 0, 0, 0})
-        Me.nudViolinChartHeight.Location = New System.Drawing.Point(155, 110)
+        Me.nudViolinChartHeight.Location = New System.Drawing.Point(155, 89)
         Me.nudViolinChartHeight.Maximum = New Decimal(New Integer() {5000, 0, 0, 0})
         Me.nudViolinChartHeight.Minimum = New Decimal(New Integer() {10, 0, 0, 0})
         Me.nudViolinChartHeight.Name = "nudViolinChartHeight"
@@ -1975,7 +2013,7 @@ Partial Class UibyID
         '
         Me.lblViolinChartHeight.AutoSize = True
         Me.lblViolinChartHeight.Font = New System.Drawing.Font("Microsoft Sans Serif", 7.8!, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, CType(0, Byte))
-        Me.lblViolinChartHeight.Location = New System.Drawing.Point(37, 112)
+        Me.lblViolinChartHeight.Location = New System.Drawing.Point(37, 91)
         Me.lblViolinChartHeight.Name = "lblViolinChartHeight"
         Me.lblViolinChartHeight.Size = New System.Drawing.Size(83, 16)
         Me.lblViolinChartHeight.TabIndex = 14
@@ -1985,7 +2023,7 @@ Partial Class UibyID
         '
         Me.nudViolinChartWidth.Font = New System.Drawing.Font("Microsoft Sans Serif", 7.8!, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, CType(0, Byte))
         Me.nudViolinChartWidth.Increment = New Decimal(New Integer() {5, 0, 0, 0})
-        Me.nudViolinChartWidth.Location = New System.Drawing.Point(155, 82)
+        Me.nudViolinChartWidth.Location = New System.Drawing.Point(155, 66)
         Me.nudViolinChartWidth.Maximum = New Decimal(New Integer() {5000, 0, 0, 0})
         Me.nudViolinChartWidth.Minimum = New Decimal(New Integer() {10, 0, 0, 0})
         Me.nudViolinChartWidth.Name = "nudViolinChartWidth"
@@ -1997,7 +2035,7 @@ Partial Class UibyID
         '
         Me.lblViolinChartWidth.AutoSize = True
         Me.lblViolinChartWidth.Font = New System.Drawing.Font("Microsoft Sans Serif", 7.8!, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, CType(0, Byte))
-        Me.lblViolinChartWidth.Location = New System.Drawing.Point(42, 84)
+        Me.lblViolinChartWidth.Location = New System.Drawing.Point(42, 68)
         Me.lblViolinChartWidth.Name = "lblViolinChartWidth"
         Me.lblViolinChartWidth.Size = New System.Drawing.Size(78, 16)
         Me.lblViolinChartWidth.TabIndex = 12
@@ -2009,7 +2047,7 @@ Partial Class UibyID
         Me.cbViolinHorizontalGridlines.Checked = True
         Me.cbViolinHorizontalGridlines.CheckState = System.Windows.Forms.CheckState.Checked
         Me.cbViolinHorizontalGridlines.Font = New System.Drawing.Font("Microsoft Sans Serif", 7.8!, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, CType(0, Byte))
-        Me.cbViolinHorizontalGridlines.Location = New System.Drawing.Point(286, 57)
+        Me.cbViolinHorizontalGridlines.Location = New System.Drawing.Point(286, 45)
         Me.cbViolinHorizontalGridlines.Name = "cbViolinHorizontalGridlines"
         Me.cbViolinHorizontalGridlines.Size = New System.Drawing.Size(145, 20)
         Me.cbViolinHorizontalGridlines.TabIndex = 11
@@ -2022,7 +2060,7 @@ Partial Class UibyID
         Me.cbViolinOutline.Checked = True
         Me.cbViolinOutline.CheckState = System.Windows.Forms.CheckState.Checked
         Me.cbViolinOutline.Font = New System.Drawing.Font("Microsoft Sans Serif", 7.8!, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, CType(0, Byte))
-        Me.cbViolinOutline.Location = New System.Drawing.Point(286, 83)
+        Me.cbViolinOutline.Location = New System.Drawing.Point(286, 71)
         Me.cbViolinOutline.Name = "cbViolinOutline"
         Me.cbViolinOutline.Size = New System.Drawing.Size(70, 20)
         Me.cbViolinOutline.TabIndex = 10
@@ -2034,7 +2072,7 @@ Partial Class UibyID
         Me.cmbViolinPalette.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList
         Me.cmbViolinPalette.Font = New System.Drawing.Font("Microsoft Sans Serif", 7.8!, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, CType(0, Byte))
         Me.cmbViolinPalette.FormattingEnabled = True
-        Me.cmbViolinPalette.Location = New System.Drawing.Point(155, 21)
+        Me.cmbViolinPalette.Location = New System.Drawing.Point(155, 16)
         Me.cmbViolinPalette.Name = "cmbViolinPalette"
         Me.cmbViolinPalette.Size = New System.Drawing.Size(200, 24)
         Me.cmbViolinPalette.TabIndex = 9
@@ -2043,7 +2081,7 @@ Partial Class UibyID
         '
         Me.lblViolinPalette.AutoSize = True
         Me.lblViolinPalette.Font = New System.Drawing.Font("Microsoft Sans Serif", 7.8!, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, CType(0, Byte))
-        Me.lblViolinPalette.Location = New System.Drawing.Point(6, 25)
+        Me.lblViolinPalette.Location = New System.Drawing.Point(6, 20)
         Me.lblViolinPalette.Name = "lblViolinPalette"
         Me.lblViolinPalette.Size = New System.Drawing.Size(124, 16)
         Me.lblViolinPalette.TabIndex = 8
@@ -2053,7 +2091,7 @@ Partial Class UibyID
         '
         Me.nudViolinFillTransparency.Font = New System.Drawing.Font("Microsoft Sans Serif", 7.8!, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, CType(0, Byte))
         Me.nudViolinFillTransparency.Increment = New Decimal(New Integer() {5, 0, 0, 0})
-        Me.nudViolinFillTransparency.Location = New System.Drawing.Point(155, 55)
+        Me.nudViolinFillTransparency.Location = New System.Drawing.Point(155, 43)
         Me.nudViolinFillTransparency.Name = "nudViolinFillTransparency"
         Me.nudViolinFillTransparency.Size = New System.Drawing.Size(78, 22)
         Me.nudViolinFillTransparency.TabIndex = 7
@@ -2063,7 +2101,7 @@ Partial Class UibyID
         '
         Me.lblViolinFillTransparency.AutoSize = True
         Me.lblViolinFillTransparency.Font = New System.Drawing.Font("Microsoft Sans Serif", 7.8!, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, CType(0, Byte))
-        Me.lblViolinFillTransparency.Location = New System.Drawing.Point(6, 57)
+        Me.lblViolinFillTransparency.Location = New System.Drawing.Point(6, 45)
         Me.lblViolinFillTransparency.Name = "lblViolinFillTransparency"
         Me.lblViolinFillTransparency.Size = New System.Drawing.Size(114, 16)
         Me.lblViolinFillTransparency.TabIndex = 6
@@ -2076,7 +2114,7 @@ Partial Class UibyID
         Me.TabPage_OptionsBoxPlot.Controls.Add(Me.grpAppearnceBox)
         Me.TabPage_OptionsBoxPlot.Location = New System.Drawing.Point(4, 25)
         Me.TabPage_OptionsBoxPlot.Name = "TabPage_OptionsBoxPlot"
-        Me.TabPage_OptionsBoxPlot.Size = New System.Drawing.Size(454, 335)
+        Me.TabPage_OptionsBoxPlot.Size = New System.Drawing.Size(458, 335)
         Me.TabPage_OptionsBoxPlot.TabIndex = 10
         Me.TabPage_OptionsBoxPlot.Text = "Options"
         Me.TabPage_OptionsBoxPlot.UseVisualStyleBackColor = True
@@ -2273,164 +2311,16 @@ Partial Class UibyID
         Me.lblBoxFillTransparency.TabIndex = 6
         Me.lblBoxFillTransparency.Text = "Fill Transparency:"
         '
-        'progressBarExactCalc
-        '
-        Me.progressBarExactCalc.Location = New System.Drawing.Point(9, 376)
-        Me.progressBarExactCalc.Name = "progressBarExactCalc"
-        Me.progressBarExactCalc.Size = New System.Drawing.Size(296, 23)
-        Me.progressBarExactCalc.TabIndex = 4
-        '
         'TabPage_CDFplot
         '
         Me.TabPage_CDFplot.Controls.Add(Me.grpCDFReference)
         Me.TabPage_CDFplot.Controls.Add(Me.grpCDFPlot)
         Me.TabPage_CDFplot.Location = New System.Drawing.Point(4, 25)
         Me.TabPage_CDFplot.Name = "TabPage_CDFplot"
-        Me.TabPage_CDFplot.Size = New System.Drawing.Size(454, 335)
+        Me.TabPage_CDFplot.Size = New System.Drawing.Size(458, 335)
         Me.TabPage_CDFplot.TabIndex = 11
         Me.TabPage_CDFplot.Text = "Options"
         Me.TabPage_CDFplot.UseVisualStyleBackColor = True
-        '
-        'RefEditOutput
-        '
-        Me.RefEditOutput.Address = ""
-        Me.RefEditOutput.BackColor = System.Drawing.Color.Transparent
-        Me.RefEditOutput.Enabled = False
-        Me.RefEditOutput.ExcelConnector = Nothing
-        Me.RefEditOutput.ImageMaximized = Global.BESHStatNG.My.Resources.Resources.imgMaximized
-        Me.RefEditOutput.ImageMinimized = CType(resources.GetObject("RefEditOutput.ImageMinimized"), System.Drawing.Image)
-        Me.RefEditOutput.Location = New System.Drawing.Point(168, 16)
-        Me.RefEditOutput.Margin = New System.Windows.Forms.Padding(4)
-        Me.RefEditOutput.Name = "RefEditOutput"
-        Me.RefEditOutput.RefEditFont = New System.Drawing.Font("Microsoft Sans Serif", 7.8!, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, CType(0, Byte))
-        Me.RefEditOutput.Size = New System.Drawing.Size(267, 32)
-        Me.RefEditOutput.TabIndex = 3
-        '
-        'RefEdit1
-        '
-        Me.RefEdit1.Address = ""
-        Me.RefEdit1.BackColor = System.Drawing.Color.Transparent
-        Me.RefEdit1.ExcelConnector = Nothing
-        Me.RefEdit1.ImageMaximized = Global.BESHStatNG.My.Resources.Resources.imgMaximized
-        Me.RefEdit1.ImageMinimized = Global.BESHStatNG.My.Resources.Resources.imgMinimized
-        Me.RefEdit1.Location = New System.Drawing.Point(159, 64)
-        Me.RefEdit1.Margin = New System.Windows.Forms.Padding(4)
-        Me.RefEdit1.Name = "RefEdit1"
-        Me.RefEdit1.RefEditFont = New System.Drawing.Font("Microsoft Sans Serif", 7.8!, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, CType(0, Byte))
-        Me.RefEdit1.Size = New System.Drawing.Size(283, 32)
-        Me.RefEdit1.TabIndex = 4
-        '
-        'RefEdit2
-        '
-        Me.RefEdit2.Address = ""
-        Me.RefEdit2.BackColor = System.Drawing.Color.Transparent
-        Me.RefEdit2.ExcelConnector = Nothing
-        Me.RefEdit2.ImageMaximized = Global.BESHStatNG.My.Resources.Resources.imgMaximized
-        Me.RefEdit2.ImageMinimized = Global.BESHStatNG.My.Resources.Resources.imgMinimized
-        Me.RefEdit2.Location = New System.Drawing.Point(159, 104)
-        Me.RefEdit2.Margin = New System.Windows.Forms.Padding(4)
-        Me.RefEdit2.Name = "RefEdit2"
-        Me.RefEdit2.RefEditFont = New System.Drawing.Font("Microsoft Sans Serif", 7.8!, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, CType(0, Byte))
-        Me.RefEdit2.Size = New System.Drawing.Size(283, 32)
-        Me.RefEdit2.TabIndex = 5
-        '
-        'grpCDFPlot
-        '
-        Me.grpCDFPlot.Controls.Add(Me.cmbCDFEmpiricalMethod)
-        Me.grpCDFPlot.Controls.Add(Me.lblCDFEmpiricalMethod)
-        Me.grpCDFPlot.Controls.Add(Me.cmbCDFYScale)
-        Me.grpCDFPlot.Controls.Add(Me.lblCDFYScale)
-        Me.grpCDFPlot.Controls.Add(Me.cmbCDFDistribution)
-        Me.grpCDFPlot.Controls.Add(Me.lblCDFDistribution)
-        Me.grpCDFPlot.Controls.Add(Me.cmbCDFPlotType)
-        Me.grpCDFPlot.Controls.Add(Me.lblCDFPlotType)
-        Me.grpCDFPlot.Font = New System.Drawing.Font("Microsoft Sans Serif", 7.8!, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, CType(0, Byte))
-        Me.grpCDFPlot.Location = New System.Drawing.Point(3, 3)
-        Me.grpCDFPlot.Name = "grpCDFPlot"
-        Me.grpCDFPlot.Size = New System.Drawing.Size(446, 144)
-        Me.grpCDFPlot.TabIndex = 14
-        Me.grpCDFPlot.TabStop = False
-        Me.grpCDFPlot.Text = "Plot"
-        '
-        'cmbCDFPlotType
-        '
-        Me.cmbCDFPlotType.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList
-        Me.cmbCDFPlotType.Font = New System.Drawing.Font("Microsoft Sans Serif", 7.8!, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, CType(0, Byte))
-        Me.cmbCDFPlotType.FormattingEnabled = True
-        Me.cmbCDFPlotType.Location = New System.Drawing.Point(157, 21)
-        Me.cmbCDFPlotType.Name = "cmbCDFPlotType"
-        Me.cmbCDFPlotType.Size = New System.Drawing.Size(237, 24)
-        Me.cmbCDFPlotType.TabIndex = 16
-        '
-        'lblCDFPlotType
-        '
-        Me.lblCDFPlotType.AutoSize = True
-        Me.lblCDFPlotType.Font = New System.Drawing.Font("Microsoft Sans Serif", 7.8!, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, CType(0, Byte))
-        Me.lblCDFPlotType.Location = New System.Drawing.Point(8, 25)
-        Me.lblCDFPlotType.Name = "lblCDFPlotType"
-        Me.lblCDFPlotType.Size = New System.Drawing.Size(62, 16)
-        Me.lblCDFPlotType.TabIndex = 15
-        Me.lblCDFPlotType.Text = "Plot type:"
-        '
-        'cmbCDFDistribution
-        '
-        Me.cmbCDFDistribution.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList
-        Me.cmbCDFDistribution.Font = New System.Drawing.Font("Microsoft Sans Serif", 7.8!, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, CType(0, Byte))
-        Me.cmbCDFDistribution.FormattingEnabled = True
-        Me.cmbCDFDistribution.Location = New System.Drawing.Point(157, 51)
-        Me.cmbCDFDistribution.Name = "cmbCDFDistribution"
-        Me.cmbCDFDistribution.Size = New System.Drawing.Size(237, 24)
-        Me.cmbCDFDistribution.TabIndex = 18
-        '
-        'lblCDFDistribution
-        '
-        Me.lblCDFDistribution.AutoSize = True
-        Me.lblCDFDistribution.Font = New System.Drawing.Font("Microsoft Sans Serif", 7.8!, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, CType(0, Byte))
-        Me.lblCDFDistribution.Location = New System.Drawing.Point(8, 55)
-        Me.lblCDFDistribution.Name = "lblCDFDistribution"
-        Me.lblCDFDistribution.Size = New System.Drawing.Size(76, 16)
-        Me.lblCDFDistribution.TabIndex = 17
-        Me.lblCDFDistribution.Text = "Distribution:"
-        '
-        'cmbCDFYScale
-        '
-        Me.cmbCDFYScale.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList
-        Me.cmbCDFYScale.Font = New System.Drawing.Font("Microsoft Sans Serif", 7.8!, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, CType(0, Byte))
-        Me.cmbCDFYScale.FormattingEnabled = True
-        Me.cmbCDFYScale.Location = New System.Drawing.Point(157, 81)
-        Me.cmbCDFYScale.Name = "cmbCDFYScale"
-        Me.cmbCDFYScale.Size = New System.Drawing.Size(237, 24)
-        Me.cmbCDFYScale.TabIndex = 20
-        '
-        'lblCDFYScale
-        '
-        Me.lblCDFYScale.AutoSize = True
-        Me.lblCDFYScale.Font = New System.Drawing.Font("Microsoft Sans Serif", 7.8!, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, CType(0, Byte))
-        Me.lblCDFYScale.Location = New System.Drawing.Point(8, 85)
-        Me.lblCDFYScale.Name = "lblCDFYScale"
-        Me.lblCDFYScale.Size = New System.Drawing.Size(55, 16)
-        Me.lblCDFYScale.TabIndex = 19
-        Me.lblCDFYScale.Text = "Y scale:"
-        '
-        'cmbCDFEmpiricalMethod
-        '
-        Me.cmbCDFEmpiricalMethod.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList
-        Me.cmbCDFEmpiricalMethod.Font = New System.Drawing.Font("Microsoft Sans Serif", 7.8!, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, CType(0, Byte))
-        Me.cmbCDFEmpiricalMethod.FormattingEnabled = True
-        Me.cmbCDFEmpiricalMethod.Location = New System.Drawing.Point(157, 111)
-        Me.cmbCDFEmpiricalMethod.Name = "cmbCDFEmpiricalMethod"
-        Me.cmbCDFEmpiricalMethod.Size = New System.Drawing.Size(237, 24)
-        Me.cmbCDFEmpiricalMethod.TabIndex = 22
-        '
-        'lblCDFEmpiricalMethod
-        '
-        Me.lblCDFEmpiricalMethod.AutoSize = True
-        Me.lblCDFEmpiricalMethod.Font = New System.Drawing.Font("Microsoft Sans Serif", 7.8!, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, CType(0, Byte))
-        Me.lblCDFEmpiricalMethod.Location = New System.Drawing.Point(8, 115)
-        Me.lblCDFEmpiricalMethod.Name = "lblCDFEmpiricalMethod"
-        Me.lblCDFEmpiricalMethod.Size = New System.Drawing.Size(114, 16)
-        Me.lblCDFEmpiricalMethod.TabIndex = 21
-        Me.lblCDFEmpiricalMethod.Text = "Empirical method:"
         '
         'grpCDFReference
         '
@@ -2446,6 +2336,41 @@ Partial Class UibyID
         Me.grpCDFReference.TabIndex = 23
         Me.grpCDFReference.TabStop = False
         Me.grpCDFReference.Text = "Reference lines"
+        '
+        'ckCDFExtendEmpirical
+        '
+        Me.ckCDFExtendEmpirical.AutoSize = True
+        Me.ckCDFExtendEmpirical.Checked = True
+        Me.ckCDFExtendEmpirical.CheckState = System.Windows.Forms.CheckState.Checked
+        Me.ckCDFExtendEmpirical.Font = New System.Drawing.Font("Microsoft Sans Serif", 7.8!, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, CType(0, Byte))
+        Me.ckCDFExtendEmpirical.Location = New System.Drawing.Point(6, 114)
+        Me.ckCDFExtendEmpirical.Name = "ckCDFExtendEmpirical"
+        Me.ckCDFExtendEmpirical.Size = New System.Drawing.Size(198, 20)
+        Me.ckCDFExtendEmpirical.TabIndex = 18
+        Me.ckCDFExtendEmpirical.Text = "Extend ECDF to axis bounds"
+        Me.ckCDFExtendEmpirical.UseVisualStyleBackColor = True
+        '
+        'ckCDFPercentileLabels
+        '
+        Me.ckCDFPercentileLabels.AutoSize = True
+        Me.ckCDFPercentileLabels.Checked = True
+        Me.ckCDFPercentileLabels.CheckState = System.Windows.Forms.CheckState.Checked
+        Me.ckCDFPercentileLabels.Font = New System.Drawing.Font("Microsoft Sans Serif", 7.8!, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, CType(0, Byte))
+        Me.ckCDFPercentileLabels.Location = New System.Drawing.Point(6, 88)
+        Me.ckCDFPercentileLabels.Name = "ckCDFPercentileLabels"
+        Me.ckCDFPercentileLabels.Size = New System.Drawing.Size(164, 20)
+        Me.ckCDFPercentileLabels.TabIndex = 17
+        Me.ckCDFPercentileLabels.Text = "Show percentile labels"
+        Me.ckCDFPercentileLabels.UseVisualStyleBackColor = True
+        '
+        'txtCDFPercentiles
+        '
+        Me.txtCDFPercentiles.Font = New System.Drawing.Font("Microsoft Sans Serif", 7.8!, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, CType(0, Byte))
+        Me.txtCDFPercentiles.Location = New System.Drawing.Point(157, 51)
+        Me.txtCDFPercentiles.Name = "txtCDFPercentiles"
+        Me.txtCDFPercentiles.Size = New System.Drawing.Size(237, 22)
+        Me.txtCDFPercentiles.TabIndex = 16
+        Me.txtCDFPercentiles.Text = "25; 50; 75"
         '
         'lblCDFPercentiles
         '
@@ -2468,47 +2393,110 @@ Partial Class UibyID
         Me.ckCDFPercentileLines.Text = "Show percentile reference lines"
         Me.ckCDFPercentileLines.UseVisualStyleBackColor = True
         '
-        'txtCDFPercentiles
+        'grpCDFPlot
         '
-        Me.txtCDFPercentiles.Font = New System.Drawing.Font("Microsoft Sans Serif", 7.8!, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, CType(0, Byte))
-        Me.txtCDFPercentiles.Location = New System.Drawing.Point(157, 51)
-        Me.txtCDFPercentiles.Name = "txtCDFPercentiles"
-        Me.txtCDFPercentiles.Size = New System.Drawing.Size(237, 22)
-        Me.txtCDFPercentiles.TabIndex = 16
-        Me.txtCDFPercentiles.Text = "25; 50; 75"
+        Me.grpCDFPlot.Controls.Add(Me.cmbCDFEmpiricalMethod)
+        Me.grpCDFPlot.Controls.Add(Me.lblCDFEmpiricalMethod)
+        Me.grpCDFPlot.Controls.Add(Me.cmbCDFYScale)
+        Me.grpCDFPlot.Controls.Add(Me.lblCDFYScale)
+        Me.grpCDFPlot.Controls.Add(Me.cmbCDFDistribution)
+        Me.grpCDFPlot.Controls.Add(Me.lblCDFDistribution)
+        Me.grpCDFPlot.Controls.Add(Me.cmbCDFPlotType)
+        Me.grpCDFPlot.Controls.Add(Me.lblCDFPlotType)
+        Me.grpCDFPlot.Font = New System.Drawing.Font("Microsoft Sans Serif", 7.8!, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, CType(0, Byte))
+        Me.grpCDFPlot.Location = New System.Drawing.Point(3, 3)
+        Me.grpCDFPlot.Name = "grpCDFPlot"
+        Me.grpCDFPlot.Size = New System.Drawing.Size(446, 144)
+        Me.grpCDFPlot.TabIndex = 14
+        Me.grpCDFPlot.TabStop = False
+        Me.grpCDFPlot.Text = "Plot"
         '
-        'ckCDFPercentileLabels
+        'cmbCDFEmpiricalMethod
         '
-        Me.ckCDFPercentileLabels.AutoSize = True
-        Me.ckCDFPercentileLabels.Checked = True
-        Me.ckCDFPercentileLabels.CheckState = System.Windows.Forms.CheckState.Checked
-        Me.ckCDFPercentileLabels.Font = New System.Drawing.Font("Microsoft Sans Serif", 7.8!, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, CType(0, Byte))
-        Me.ckCDFPercentileLabels.Location = New System.Drawing.Point(6, 88)
-        Me.ckCDFPercentileLabels.Name = "ckCDFPercentileLabels"
-        Me.ckCDFPercentileLabels.Size = New System.Drawing.Size(164, 20)
-        Me.ckCDFPercentileLabels.TabIndex = 17
-        Me.ckCDFPercentileLabels.Text = "Show percentile labels"
-        Me.ckCDFPercentileLabels.UseVisualStyleBackColor = True
+        Me.cmbCDFEmpiricalMethod.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList
+        Me.cmbCDFEmpiricalMethod.Font = New System.Drawing.Font("Microsoft Sans Serif", 7.8!, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, CType(0, Byte))
+        Me.cmbCDFEmpiricalMethod.FormattingEnabled = True
+        Me.cmbCDFEmpiricalMethod.Location = New System.Drawing.Point(157, 111)
+        Me.cmbCDFEmpiricalMethod.Name = "cmbCDFEmpiricalMethod"
+        Me.cmbCDFEmpiricalMethod.Size = New System.Drawing.Size(237, 24)
+        Me.cmbCDFEmpiricalMethod.TabIndex = 22
         '
-        'ckCDFExtendEmpirical
+        'lblCDFEmpiricalMethod
         '
-        Me.ckCDFExtendEmpirical.AutoSize = True
-        Me.ckCDFExtendEmpirical.Checked = True
-        Me.ckCDFExtendEmpirical.CheckState = System.Windows.Forms.CheckState.Checked
-        Me.ckCDFExtendEmpirical.Font = New System.Drawing.Font("Microsoft Sans Serif", 7.8!, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, CType(0, Byte))
-        Me.ckCDFExtendEmpirical.Location = New System.Drawing.Point(6, 114)
-        Me.ckCDFExtendEmpirical.Name = "ckCDFExtendEmpirical"
-        Me.ckCDFExtendEmpirical.Size = New System.Drawing.Size(198, 20)
-        Me.ckCDFExtendEmpirical.TabIndex = 18
-        Me.ckCDFExtendEmpirical.Text = "Extend ECDF to axis bounds"
-        Me.ckCDFExtendEmpirical.UseVisualStyleBackColor = True
+        Me.lblCDFEmpiricalMethod.AutoSize = True
+        Me.lblCDFEmpiricalMethod.Font = New System.Drawing.Font("Microsoft Sans Serif", 7.8!, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, CType(0, Byte))
+        Me.lblCDFEmpiricalMethod.Location = New System.Drawing.Point(8, 115)
+        Me.lblCDFEmpiricalMethod.Name = "lblCDFEmpiricalMethod"
+        Me.lblCDFEmpiricalMethod.Size = New System.Drawing.Size(114, 16)
+        Me.lblCDFEmpiricalMethod.TabIndex = 21
+        Me.lblCDFEmpiricalMethod.Text = "Empirical method:"
+        '
+        'cmbCDFYScale
+        '
+        Me.cmbCDFYScale.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList
+        Me.cmbCDFYScale.Font = New System.Drawing.Font("Microsoft Sans Serif", 7.8!, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, CType(0, Byte))
+        Me.cmbCDFYScale.FormattingEnabled = True
+        Me.cmbCDFYScale.Location = New System.Drawing.Point(157, 81)
+        Me.cmbCDFYScale.Name = "cmbCDFYScale"
+        Me.cmbCDFYScale.Size = New System.Drawing.Size(237, 24)
+        Me.cmbCDFYScale.TabIndex = 20
+        '
+        'lblCDFYScale
+        '
+        Me.lblCDFYScale.AutoSize = True
+        Me.lblCDFYScale.Font = New System.Drawing.Font("Microsoft Sans Serif", 7.8!, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, CType(0, Byte))
+        Me.lblCDFYScale.Location = New System.Drawing.Point(8, 85)
+        Me.lblCDFYScale.Name = "lblCDFYScale"
+        Me.lblCDFYScale.Size = New System.Drawing.Size(55, 16)
+        Me.lblCDFYScale.TabIndex = 19
+        Me.lblCDFYScale.Text = "Y scale:"
+        '
+        'cmbCDFDistribution
+        '
+        Me.cmbCDFDistribution.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList
+        Me.cmbCDFDistribution.Font = New System.Drawing.Font("Microsoft Sans Serif", 7.8!, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, CType(0, Byte))
+        Me.cmbCDFDistribution.FormattingEnabled = True
+        Me.cmbCDFDistribution.Location = New System.Drawing.Point(157, 51)
+        Me.cmbCDFDistribution.Name = "cmbCDFDistribution"
+        Me.cmbCDFDistribution.Size = New System.Drawing.Size(237, 24)
+        Me.cmbCDFDistribution.TabIndex = 18
+        '
+        'lblCDFDistribution
+        '
+        Me.lblCDFDistribution.AutoSize = True
+        Me.lblCDFDistribution.Font = New System.Drawing.Font("Microsoft Sans Serif", 7.8!, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, CType(0, Byte))
+        Me.lblCDFDistribution.Location = New System.Drawing.Point(8, 55)
+        Me.lblCDFDistribution.Name = "lblCDFDistribution"
+        Me.lblCDFDistribution.Size = New System.Drawing.Size(76, 16)
+        Me.lblCDFDistribution.TabIndex = 17
+        Me.lblCDFDistribution.Text = "Distribution:"
+        '
+        'cmbCDFPlotType
+        '
+        Me.cmbCDFPlotType.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList
+        Me.cmbCDFPlotType.Font = New System.Drawing.Font("Microsoft Sans Serif", 7.8!, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, CType(0, Byte))
+        Me.cmbCDFPlotType.FormattingEnabled = True
+        Me.cmbCDFPlotType.Location = New System.Drawing.Point(157, 21)
+        Me.cmbCDFPlotType.Name = "cmbCDFPlotType"
+        Me.cmbCDFPlotType.Size = New System.Drawing.Size(237, 24)
+        Me.cmbCDFPlotType.TabIndex = 16
+        '
+        'lblCDFPlotType
+        '
+        Me.lblCDFPlotType.AutoSize = True
+        Me.lblCDFPlotType.Font = New System.Drawing.Font("Microsoft Sans Serif", 7.8!, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, CType(0, Byte))
+        Me.lblCDFPlotType.Location = New System.Drawing.Point(8, 25)
+        Me.lblCDFPlotType.Name = "lblCDFPlotType"
+        Me.lblCDFPlotType.Size = New System.Drawing.Size(62, 16)
+        Me.lblCDFPlotType.TabIndex = 15
+        Me.lblCDFPlotType.Text = "Plot type:"
         '
         'TabPage_CDFplotAppearance
         '
         Me.TabPage_CDFplotAppearance.Controls.Add(Me.grpCDFAppearance)
         Me.TabPage_CDFplotAppearance.Location = New System.Drawing.Point(4, 25)
         Me.TabPage_CDFplotAppearance.Name = "TabPage_CDFplotAppearance"
-        Me.TabPage_CDFplotAppearance.Size = New System.Drawing.Size(454, 335)
+        Me.TabPage_CDFplotAppearance.Size = New System.Drawing.Size(458, 335)
         Me.TabPage_CDFplotAppearance.TabIndex = 12
         Me.TabPage_CDFplotAppearance.Text = "Appearance"
         Me.TabPage_CDFplotAppearance.UseVisualStyleBackColor = True
@@ -2535,6 +2523,63 @@ Partial Class UibyID
         Me.grpCDFAppearance.TabIndex = 8
         Me.grpCDFAppearance.TabStop = False
         Me.grpCDFAppearance.Text = "Appearance"
+        '
+        'cmbCDFLegendMode
+        '
+        Me.cmbCDFLegendMode.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList
+        Me.cmbCDFLegendMode.Font = New System.Drawing.Font("Microsoft Sans Serif", 7.8!, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, CType(0, Byte))
+        Me.cmbCDFLegendMode.FormattingEnabled = True
+        Me.cmbCDFLegendMode.Location = New System.Drawing.Point(155, 88)
+        Me.cmbCDFLegendMode.Name = "cmbCDFLegendMode"
+        Me.cmbCDFLegendMode.Size = New System.Drawing.Size(200, 24)
+        Me.cmbCDFLegendMode.TabIndex = 20
+        '
+        'lblCDFLegendMode
+        '
+        Me.lblCDFLegendMode.AutoSize = True
+        Me.lblCDFLegendMode.Font = New System.Drawing.Font("Microsoft Sans Serif", 7.8!, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, CType(0, Byte))
+        Me.lblCDFLegendMode.Location = New System.Drawing.Point(6, 92)
+        Me.lblCDFLegendMode.Name = "lblCDFLegendMode"
+        Me.lblCDFLegendMode.Size = New System.Drawing.Size(99, 16)
+        Me.lblCDFLegendMode.TabIndex = 19
+        Me.lblCDFLegendMode.Text = "Legend entries:"
+        '
+        'ckCDFShowLegend
+        '
+        Me.ckCDFShowLegend.AutoSize = True
+        Me.ckCDFShowLegend.Checked = True
+        Me.ckCDFShowLegend.CheckState = System.Windows.Forms.CheckState.Checked
+        Me.ckCDFShowLegend.Font = New System.Drawing.Font("Microsoft Sans Serif", 7.8!, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, CType(0, Byte))
+        Me.ckCDFShowLegend.Location = New System.Drawing.Point(9, 59)
+        Me.ckCDFShowLegend.Name = "ckCDFShowLegend"
+        Me.ckCDFShowLegend.Size = New System.Drawing.Size(107, 20)
+        Me.ckCDFShowLegend.TabIndex = 18
+        Me.ckCDFShowLegend.Text = "Show legend"
+        Me.ckCDFShowLegend.UseVisualStyleBackColor = True
+        '
+        'optCDFSeparate
+        '
+        Me.optCDFSeparate.AutoSize = True
+        Me.optCDFSeparate.Font = New System.Drawing.Font("Microsoft Sans Serif", 7.8!, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, CType(0, Byte))
+        Me.optCDFSeparate.Location = New System.Drawing.Point(213, 21)
+        Me.optCDFSeparate.Name = "optCDFSeparate"
+        Me.optCDFSeparate.Size = New System.Drawing.Size(123, 20)
+        Me.optCDFSeparate.TabIndex = 17
+        Me.optCDFSeparate.Text = "Separate charts"
+        Me.optCDFSeparate.UseVisualStyleBackColor = True
+        '
+        'optCDFOverlay
+        '
+        Me.optCDFOverlay.AutoSize = True
+        Me.optCDFOverlay.Checked = True
+        Me.optCDFOverlay.Font = New System.Drawing.Font("Microsoft Sans Serif", 7.8!, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, CType(0, Byte))
+        Me.optCDFOverlay.Location = New System.Drawing.Point(28, 21)
+        Me.optCDFOverlay.Name = "optCDFOverlay"
+        Me.optCDFOverlay.Size = New System.Drawing.Size(130, 20)
+        Me.optCDFOverlay.TabIndex = 16
+        Me.optCDFOverlay.TabStop = True
+        Me.optCDFOverlay.Text = "Overlay samples"
+        Me.optCDFOverlay.UseVisualStyleBackColor = True
         '
         'nudCDFChartHeight
         '
@@ -2624,62 +2669,12 @@ Partial Class UibyID
         Me.lblCDFPalette.TabIndex = 8
         Me.lblCDFPalette.Text = "Color palette:"
         '
-        'optCDFOverlay
+        'progressBarExactCalc
         '
-        Me.optCDFOverlay.AutoSize = True
-        Me.optCDFOverlay.Checked = True
-        Me.optCDFOverlay.Font = New System.Drawing.Font("Microsoft Sans Serif", 7.8!, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, CType(0, Byte))
-        Me.optCDFOverlay.Location = New System.Drawing.Point(28, 21)
-        Me.optCDFOverlay.Name = "optCDFOverlay"
-        Me.optCDFOverlay.Size = New System.Drawing.Size(130, 20)
-        Me.optCDFOverlay.TabIndex = 16
-        Me.optCDFOverlay.TabStop = True
-        Me.optCDFOverlay.Text = "Overlay samples"
-        Me.optCDFOverlay.UseVisualStyleBackColor = True
-        '
-        'optCDFSeparate
-        '
-        Me.optCDFSeparate.AutoSize = True
-        Me.optCDFSeparate.Font = New System.Drawing.Font("Microsoft Sans Serif", 7.8!, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, CType(0, Byte))
-        Me.optCDFSeparate.Location = New System.Drawing.Point(213, 21)
-        Me.optCDFSeparate.Name = "optCDFSeparate"
-        Me.optCDFSeparate.Size = New System.Drawing.Size(123, 20)
-        Me.optCDFSeparate.TabIndex = 17
-        Me.optCDFSeparate.Text = "Separate charts"
-        Me.optCDFSeparate.UseVisualStyleBackColor = True
-        '
-        'ckCDFShowLegend
-        '
-        Me.ckCDFShowLegend.AutoSize = True
-        Me.ckCDFShowLegend.Checked = True
-        Me.ckCDFShowLegend.CheckState = System.Windows.Forms.CheckState.Checked
-        Me.ckCDFShowLegend.Font = New System.Drawing.Font("Microsoft Sans Serif", 7.8!, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, CType(0, Byte))
-        Me.ckCDFShowLegend.Location = New System.Drawing.Point(9, 59)
-        Me.ckCDFShowLegend.Name = "ckCDFShowLegend"
-        Me.ckCDFShowLegend.Size = New System.Drawing.Size(107, 20)
-        Me.ckCDFShowLegend.TabIndex = 18
-        Me.ckCDFShowLegend.Text = "Show legend"
-        Me.ckCDFShowLegend.UseVisualStyleBackColor = True
-        '
-        'cmbCDFLegendMode
-        '
-        Me.cmbCDFLegendMode.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList
-        Me.cmbCDFLegendMode.Font = New System.Drawing.Font("Microsoft Sans Serif", 7.8!, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, CType(0, Byte))
-        Me.cmbCDFLegendMode.FormattingEnabled = True
-        Me.cmbCDFLegendMode.Location = New System.Drawing.Point(155, 88)
-        Me.cmbCDFLegendMode.Name = "cmbCDFLegendMode"
-        Me.cmbCDFLegendMode.Size = New System.Drawing.Size(200, 24)
-        Me.cmbCDFLegendMode.TabIndex = 20
-        '
-        'lblCDFLegendMode
-        '
-        Me.lblCDFLegendMode.AutoSize = True
-        Me.lblCDFLegendMode.Font = New System.Drawing.Font("Microsoft Sans Serif", 7.8!, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, CType(0, Byte))
-        Me.lblCDFLegendMode.Location = New System.Drawing.Point(6, 92)
-        Me.lblCDFLegendMode.Name = "lblCDFLegendMode"
-        Me.lblCDFLegendMode.Size = New System.Drawing.Size(99, 16)
-        Me.lblCDFLegendMode.TabIndex = 19
-        Me.lblCDFLegendMode.Text = "Legend entries:"
+        Me.progressBarExactCalc.Location = New System.Drawing.Point(9, 376)
+        Me.progressBarExactCalc.Name = "progressBarExactCalc"
+        Me.progressBarExactCalc.Size = New System.Drawing.Size(296, 23)
+        Me.progressBarExactCalc.TabIndex = 4
         '
         'UibyID
         '
@@ -2770,10 +2765,10 @@ Partial Class UibyID
         CType(Me.nudBoxChartWidth, System.ComponentModel.ISupportInitialize).EndInit()
         CType(Me.nudBoxFillTransparency, System.ComponentModel.ISupportInitialize).EndInit()
         Me.TabPage_CDFplot.ResumeLayout(False)
-        Me.grpCDFPlot.ResumeLayout(False)
-        Me.grpCDFPlot.PerformLayout()
         Me.grpCDFReference.ResumeLayout(False)
         Me.grpCDFReference.PerformLayout()
+        Me.grpCDFPlot.ResumeLayout(False)
+        Me.grpCDFPlot.PerformLayout()
         Me.TabPage_CDFplotAppearance.ResumeLayout(False)
         Me.grpCDFAppearance.ResumeLayout(False)
         Me.grpCDFAppearance.PerformLayout()
