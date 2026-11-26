@@ -2,33 +2,11 @@
 
 ## 04A.49 development source (unreleased; 26 November 2026)
 
-The Windows [Violin Plot](methods/violin-plot.md#three-group-connecting-lines)
-adds independent **Connect means**, **Connect minima**, and **Connect maxima**
-controls, all initially cleared, for long/by-ID and wide/by-column data. Lines join
-existing group statistics in displayed order. **Mean** crosses remain independent.
-A portable Core/Common specification records coordinates, group identity, row
-ordinals and unavailable-value breaks; no Office.js, Mac or Excel Online UI is
-released by this change. Native Excel rendering, screenshots and manual Help
-navigation remain **NOT_RUN** pending separate authorization. See the reproducible
-[three-group example](methods/violin-plot.md#three-group-connecting-lines).
-
-
-## Development source (unreleased; 22 November 2026)
-
-- Mann–Whitney exact tails now use oriented group-1 U1 and inclusive lower/upper tails;
-  indexed pooled labels and midranks define the tie-conditioned reference. The existing
-  normal branch remains unchanged, including its zero-tie-variance limitations.
-- Mantel–Haenszel clips the continuity-adjusted absolute score at zero before squaring;
-  this intentionally differs from R below a nonzero half score. Stratum +0.5 and pooled
-  OR/CI policies remain separate.
-- Odds-ratio counts are promoted before products; known Cornfield endpoint accuracy
-  limitations remain.
-- Rosenbaum matched-pair sign sensitivity uses the approved directional/conservative
-  envelope and unit-dependent abs(d)<=1e-12 tie rule. Sixteen tiny-tail relative
-  discrepancies remain known limitations; no broader tail/grid repair is included.
-
-These source/documentation changes do not constitute a released or published version.
-No native/host/phase acceptance is implied.
+- The Windows [Violin Plot](methods/violin-plot.md#three-group-connecting-lines) adds independent **Connect means**, **Connect minima**, and **Connect maxima** controls.
+- Mann–Whitney exact tails now use oriented group-1 U1 and inclusive lower/upper tails; indexed pooled labels and midranks define the tie-conditioned reference.
+- Mantel–Haenszel clips the continuity-adjusted absolute score at zero before squaring; this intentionally differs from R below a nonzero half score. Stratum +0.5 and pooled OR/CI policies remain separate.
+- Odds-ratio counts are promoted before products; known Cornfield endpoint accuracy limitations remain.
+- Rosenbaum matched-pair sign sensitivity uses the approved directional/conservative envelope and unit-dependent abs(d)<=1e-12 tie rule. Sixteen tiny-tail relative discrepancies remain known limitations; no broader tail/grid repair is included.
 
 
 ## version 1.2.5.0 (2026-10-06)
