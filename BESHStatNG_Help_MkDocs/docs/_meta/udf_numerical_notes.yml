@@ -1,0 +1,180 @@
+# Authored development-source corrections. ExcelFunction attributes remain export authority.
+BESH.NP.MW_P_EXACT:
+  remarks: |
+    The exact calculation conditions on all indexed pooled-label allocations, including
+    ties represented by midranks. It is available for nonempty numeric samples with
+    total `n = n1 + n2 <= 50`; invalid worksheet cells are handled by the existing importer.
+    The observed statistic is oriented to group 1:
+    `U1 = R1 - n1*(n1+1)/2`, `U2 = n1*n2 - U1`.
+
+    `side="lower"` returns the inclusive `P(U1 <= u1_observed)` (group 1 smaller);
+    `side="upper"` returns the inclusive `P(U1 >= u1_observed)` (group 1 larger).
+    Swapping the samples swaps the two tails. The two-sided convention is
+    `min(1, 2*min(p_lower,p_upper))`, not probability-ordering.
+    SciPy's ordinary untied exact routine is not an exact tied-data oracle.
+    For `n >= 51`, this exact UDF retains its existing unavailability outcome;
+    use `BESH.NP.MW_P_NORM` for the preserved normal approximation.
+BESH.CT.MANTEL_HAENSZEL:
+  remarks: |
+    For stratum `k`, let `E_k=(a_k+b_k)*(a_k+c_k)/n_k`,
+    `S=sum(a_k-E_k)` and
+    `V=sum((a_k+b_k)*(a_k+c_k)*(b_k+d_k)*(c_k+d_k)/(n_k^2*(n_k-1)))`.
+    For `V > 0` the implemented continuity-corrected statistic is
+    `max(0,abs(S)-0.5)^2/V`. Thus `S=0` and `0<abs(S)<0.5` give chi-square zero.
+    This deliberately differs from R `mantelhaen.test(correct=TRUE)`, which can use
+    a positive uncorrected statistic for a nonzero absolute score below 0.5.
+
+    Separately, the existing stratum policy floors counts and adds 0.5 to all four
+    cells if any cell is zero. The pooled odds ratio remains
+    `[sum(a_k*d_k/n_k)]/[sum(b_k*c_k/n_k)]`, with the existing log-scale interval.
+    Undefined denominators and sparse/empty-data limitations remain. This statistic
+    correction does not repair small representable p-values lost by `1-CDF`,
+    prove common-OR homogeneity or establish interval coverage.
+BESH.CT.ODDS_RATIO:
+  summary: |
+    Sample cross-product odds ratio for an independent `2x2` table, with Woolf
+    log-normal and conditional mid-p (Cornfield) confidence intervals.
+  remarks: |
+    For `[[a,b],[c,d]]`, the point estimate is `OR=ad/(bc)`, the sample
+    cross-product ratio rather than a conditional likelihood estimate.
+    The Woolf interval retains its separate log-normal definition.
+
+    Conditional mid-p endpoints invert fixed-margin noncentral hypergeometric
+    mid-p tails. This method does not guarantee uniform nominal conditional
+    coverage. All original endpoint-budget and characterization nonpasses remain.
+
+    Each cell must be a finite nonnegative integer at most `Int32.MaxValue`.
+    Margins use checked wider integer arithmetic. Conditional support is limited
+    to 4096 values and tail work to 2,000,000 units. Numerical failures are
+    explicitly unavailable, without a substituted finite confidence limit.
+
+    Supported boundaries can have zero or infinite endpoints. A positive
+    numerator with zero denominator gives an infinite sample estimate.
+    Degenerate margins, including an empty table, give an undefined sample
+    estimate and an explicitly uninformative conditional interval from zero
+    to infinity. The Woolf interval is unavailable when cells are not positive.
+BESH.PS.TABLE:
+  remarks: |
+    This convenience function selects the named tables actually supported by
+    the existing dispatcher. It does not add a Rosenbaum sensitivity table or
+    Gamma option. The matched-pair sign-sensitivity output is included in the
+    Windows GUI diagnostics report where applicable; see the
+    PSM method guide linked in the related dialog documentation for its bounds,
+    unit-dependent tie convention and retained extreme-tail limitations.
+BESH.REGR.MMRM_CS_INFERENCE_V1:
+  remarks: |
+    This specialized opt-in report performs one fresh Gaussian REML fit with no
+    random effects and residual compound symmetry `V=(v-c)I+cJ`. It preserves the
+    default LMM/MMRM and fitted-handle inference routes.
+
+    Supply 7 to 128 observations from 2 to 64 subjects at exactly three distinct
+    scheduled visit values, ordered to define visits 1, 2 and 3. Each subject has
+    at most one row per visit. Missing visits are permitted when the resulting
+    six-column design is estimable; remove missing/nonfinite observations before
+    calling and retain distinct source-row identities.
+
+    The fixed design must have exactly these six columns in this order:
+    intercept (all ones), binary treatment (0/1), visit-2 indicator, visit-3
+    indicator, treatment-by-visit-2 and treatment-by-visit-3. Treatment is constant
+    within subject. This is not an arbitrary six-column regression design.
+
+    Response and visit values and every fixed-design entry must be finite.
+    Subject IDs and source-row IDs must be finite exact Int32 values; source-row
+    IDs are distinct. All input axes have the same observation count. Alpha is
+    finite with `0 < alpha < 1` and defaults to 0.05.
+
+    The nine inference rows cover six coefficients and three visit-specific
+    treatment contrasts. Covariance adjustment and denominator degrees of freedom
+    use natural-affine expected information and approximate Kenward-Roger
+    inference from that same REML fit. Confidence intervals and p-values are
+    approximate; there is no exact t-law or guaranteed nominal coverage.
+
+    Invalid, unsupported, interrupted, cancelled, nonconverged or numerically
+    unavailable requests return an explicit status table rather than a partial
+    inference table. Inputs belong to this request and are copied; no model handle
+    or retained workspace is consumed. Native registration is a separate gate.
+
+BESH.SURV.COX_PRED_STRATA:
+  remarks: |
+    Opt-in explicit-stratum prediction from a converged fitted Cox model. The
+    existing BESH.SURV.COX_PRED entrypoint and its single-stratum survival/cumhaz
+    domain are unchanged.
+
+    Supply newX as a complete rectangular matrix of raw predictor columns in the
+    fitted order. Formula expansion reuses the fitted design specification. Each
+    subject owns one explicit label in the single-column strata range. Labels
+    must exactly match fitted labels, including case and whitespace; no trimming,
+    conversion of numbers to text, default stratum or cross-stratum pooling is
+    performed. Missing, blank or unknown labels are invalid. Any predictor row
+    filtering is rejected to preserve ownership of labels by their source rows.
+
+    Supply a nonempty single-column timeGrid of finite nonnegative times. Input
+    time order and duplicates are retained. Output has a header and five columns:
+    Subject, Stratum, Time, CumHazard, Survival. Rows are ordered by subject then
+    supplied time slot. Before the first event H is zero and survival is one;
+    after the last event the last cumulative hazard is held constant.
+
+    The baseline H0_s(t) is computed using fitted beta and covariates referenced
+    to x=0, without mean centering. Prediction is H_s(t|x)=H0_s(t)*exp(x beta) and
+    S_s(t|x)=exp(-H_s(t|x)). Breslow and Efron increments retain the fitted tie
+    policy, including censors in risk sets at their observed time. Exact fits
+    retain the existing Breslow baseline increment approximation. A fitted
+    event-free stratum returns zero cumulative hazard and survival one. A fit
+    with no events in any stratum remains unavailable.
+
+    The Core snapshot copies beta and baseline arrays and remains detached from
+    later model/input/result mutations after capture. Portable callers must keep
+    fitted model inputs unchanged until capture; the worksheet cache owns its
+    imported fit records. A dropped or unknown worksheet handle returns #N/A.
+    Invalid requests return #VALUE!. Nonfinite or unrepresentable positive risk
+    or cumulative-hazard arithmetic is invalid. Native registration and workbook
+    lifetime remain separate gates.
+
+BESH.MULTI.FA_FIT:
+  remarks: |
+    For extractionMethod="gls", the fixed working sample covariance or
+    correlation matrix S defines the joint common-factor criterion
+    F = 0.5*trace(S^-1*(S-Sigma)*S^-1*(S-Sigma)), with
+    Sigma = L*L' + diag(psi). The implementation uses equivalent Cholesky
+    whitening. Each uniqueness psi_i is at least 1e-8*S_ii, with no artificial
+    upper bound. This criterion is distinct from a loading-only residual fit.
+
+    The bounded GLS domain requires a finite symmetric positive definite S,
+    2 to 64 variables, 1 <= factors < variables, and nonnegative nominal degrees
+    of freedom after removing orthogonal rotation freedom. The infinity-norm
+    condition estimate must be at most 1e12 and the required arithmetic must
+    remain finite and representable. Unsupported or unavailable inputs are
+    explicitly rejected; nominal degrees of freedom do not prove local
+    identifiability or justify chi-square/model-fit inference.
+
+    Four deterministic starts are attempted, each with the requested iteration
+    cap. Numerical convergence requires the projected gradient in normalized
+    uniqueness coordinates to be <= min(requested epsilon, 1e-7), the selected
+    final state's spectral gap to be > 1e-8, and finite tested free curvature
+    >= -1e-5. The curvature threshold is a numerical allowance, not exact
+    positive semidefiniteness, a minimum proof or a global optimum certificate.
+    A gap <= 1e-8 remains unresolved/nonconverged. Failed backtracking and the
+    iteration cap retain explicit nonconvergence. Known ill-conditioned
+    nonconvergence and huge-unit arithmetic unavailability remain limitations.
+
+    Reference comparisons distinguish estimator definitions. The archived
+    lavaan 0.7-3 covariance-GLS objective uses this half-trace criterion with
+    correlation=FALSE, meanstructure=FALSE and sample.cov.rescale=FALSE, with
+    matched uniqueness bounds for the comparison. The archived psych 2.6.9
+    fa(..., fm="gls") path uses squared elements of a left-weighted residual
+    and its own diagonal/profile and parameter-bound conventions. Its method
+    name does not make it an identical objective or fitted-result oracle.
+    Reference optimizer success flags alone do not establish convergence or
+    unrestricted Factor-family acceptance. R is not a production dependency.
+
+    Other extraction methods, rotations, factorability statistics and existing
+    numerical/report policies keep their established behavior. These GLS
+    limitations do not establish native worksheet registration or GUI acceptance.
+BESH.MULTI.FA_SUMMARY:
+  remarks: |
+    For GLS, interpret the objective, projected gradient, selected spectral gap
+    and tested free curvature together with the explicit convergence reason.
+    The finite curvature allowance >= -1e-5 is not an exact PSD or global
+    minimum certificate. The GLS domain, uniqueness convention and distinction
+    between the archived lavaan and psych definitions are described under
+    BESH.MULTI.FA_FIT. Existing factorability output is unchanged.
