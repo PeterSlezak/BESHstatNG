@@ -7,6 +7,7 @@ Imports System.Collections.Generic
 Imports System.Globalization
 Imports System.Linq
 Imports Microsoft.Office.Interop.Excel
+Imports BESHStatNG.ExcelCommon
 
 ''' <summary>
 ''' Windows compatibility entry point for the portable violin KDE and plot geometry.
@@ -71,6 +72,10 @@ Public Class ViolinPlotAppearance
 
     ''' <summary>Draws a small cross at the group mean. Default: False.</summary>
     Public Property ShowMean As Boolean = False
+
+    Public Property ConnectMeans As Boolean = False
+    Public Property ConnectMinima As Boolean = False
+    Public Property ConnectMaxima As Boolean = False
 
     ''' <summary>Plots the original observations with deterministic horizontal jitter.</summary>
     Public Property ShowIndividualObservations As Boolean = False
@@ -414,6 +419,11 @@ Public NotInheritable Class ViolinPlotExcel
         Dim chartShapes As Object = chartObject.Shapes
         Dim allSeries As ViolinPlotSeries() = result.Series
 
+        'Lines share the chart-shape transform and resize convention. Violin fills
+        'are sent behind them; observations and inner summaries are drawn above.
+        DrawConnectionPaths(chartShapes, CreateConnectionSpec(result, axisContext.Domain, appearance),
+                            axisContext, insideLeft, insideTop, insideWidth, insideHeight, appearance)
+
         For groupIndex As Integer = 0 To allSeries.Length - 1
             Dim source As ViolinPlotSeries = allSeries(groupIndex)
             Dim style As ResolvedSeriesStyle = ResolveStyle(source.Name, groupIndex, appearance)
@@ -463,6 +473,41 @@ Public NotInheritable Class ViolinPlotExcel
                                  appearance,
                                  groupIndex)
             End If
+        Next
+    End Sub
+
+    ''' <summary>Actual host-free appearance-to-neutral-spec path, shared by both
+    ''' input modes. The renderer never computes group statistics.</summary>
+    Public Shared Function CreateConnectionSpec(result As ViolinPlotResult, domain As ViolinPlotDomainData,
+                                                appearance As ViolinPlotAppearance) As ViolinConnectionSpec
+        If appearance Is Nothing Then Throw New ArgumentNullException(NameOf(appearance))
+        Return New ViolinConnectionSpec(result, domain, New ViolinConnectionOptions With {
+            .ConnectMeans = appearance.ConnectMeans, .ConnectMinima = appearance.ConnectMinima,
+            .ConnectMaxima = appearance.ConnectMaxima})
+    End Function
+
+    Private Shared Sub DrawConnectionPaths(chartShapes As Object, spec As ViolinConnectionSpec,
+                                           axisContext As AxisContext, insideLeft As Double, insideTop As Double,
+                                           insideWidth As Double, insideHeight As Double, appearance As ViolinPlotAppearance)
+        For Each path In spec.Series
+            Dim paletteIndex As Integer = If(path.Role = "mean", 0, If(path.Role = "minimum", 1, 2))
+            Dim edgeIndex As Integer = 0
+            For Each edge In path.VisibleEdges(axisContext.YMinimum, axisContext.YMaximum)
+                Dim xs = edge.X, ys = edge.Y
+                Dim line As Object = chartShapes.AddLine(
+                    CSng(DataXToPlotX(xs(0), axisContext, insideLeft, insideWidth)),
+                    CSng(DataYToPlotY(ys(0), axisContext, insideTop, insideHeight)),
+                    CSng(DataXToPlotX(xs(1), axisContext, insideLeft, insideWidth)),
+                    CSng(DataYToPlotY(ys(1), axisContext, insideTop, insideHeight)))
+                edgeIndex += 1
+                line.Name = "BESH_Violin_" & path.Name & "_" & edgeIndex.ToString(CultureInfo.InvariantCulture)
+                line.AlternativeText = path.Name
+                line.Line.Visible = True
+                line.Line.ForeColor.RGB = appearance.SeriesColors(paletteIndex Mod appearance.SeriesColors.Length)
+                line.Line.Weight = appearance.InnerLineWeight
+                'Office msoLineSolid / msoLineDash / msoLineRoundDot.
+                line.Line.DashStyle = If(paletteIndex = 0, 1, If(paletteIndex = 1, 4, 3))
+            Next
         Next
     End Sub
 

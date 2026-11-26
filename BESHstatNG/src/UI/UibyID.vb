@@ -435,21 +435,8 @@ Public Class UibyID
             Dim groupName As String = ResolveGroupedColumnName(sourceRange, firstRowIsTextLabel)
             groupName = MakeUniqueGroupedColumnName(groupName, usedGroupNames)
 
-            Dim columnValues() As Double = Matrix.GetColumnFrom2Darray(columnData.DataDbl, 0)
-            Dim firstValueIndex As Integer = 0
-
-            'A numeric-looking text header (for example "0") is accepted by DataObj
-            'as numeric data. If that first worksheet row was explicitly text, remove
-            'it from the plotted observations while retaining it as the group label.
-            If firstRowIsTextLabel AndAlso columnData.RowIds IsNot Nothing AndAlso
-               columnData.RowIds.Length > 0 AndAlso columnData.RowIds(0) = sourceRange.Row Then
-                firstValueIndex = 1
-            End If
-
-            For valueIndex As Integer = firstValueIndex To columnValues.Length - 1
-                values.Add(columnValues(valueIndex))
-                groups.Add(groupName)
-            Next
+            AppendGroupedColumnObservations(columnData, firstRowIsTextLabel,
+                                            If(firstRowIsTextLabel, sourceRange.Row, 0), groupName, values, groups)
         Next
 
         If values.Count = 0 Then
@@ -464,6 +451,28 @@ Public Class UibyID
             .GroupName = "Group"
         }
     End Function
+
+    'Pure post-import preparation seam: the real wide path and managed tests use
+    'the same existing header/missing-value behavior without worksheet activation.
+    Private Shared Sub AppendGroupedColumnObservations(columnData As DataObj, firstRowIsTextLabel As Boolean,
+                                                        sourceFirstRow As Integer, groupName As String,
+                                                        values As List(Of Double), groups As List(Of Object))
+        Dim columnValues() As Double = Matrix.GetColumnFrom2Darray(columnData.DataDbl, 0)
+        Dim firstValueIndex As Integer = 0
+
+        'A numeric-looking text header (for example "0") is accepted by DataObj
+        'as numeric data. If that first worksheet row was explicitly text, remove
+        'it from the plotted observations while retaining it as the group label.
+        If firstRowIsTextLabel AndAlso columnData.RowIds IsNot Nothing AndAlso
+           columnData.RowIds.Length > 0 AndAlso columnData.RowIds(0) = sourceFirstRow Then
+            firstValueIndex = 1
+        End If
+
+        For valueIndex As Integer = firstValueIndex To columnValues.Length - 1
+            values.Add(columnValues(valueIndex))
+            groups.Add(groupName)
+        Next
+    End Sub
 
     Private Shared Function ResolveGroupedColumnName(sourceRange As Range, ByRef firstRowIsTextLabel As Boolean) As String
         firstRowIsTextLabel = False
@@ -553,6 +562,11 @@ Public Class UibyID
             Return Nothing
         End If
 
+        Return PrepareGroupedContinuousById(imported)
+    End Function
+
+    'Pure post-import preparation seam; no range acquisition or UI execution.
+    Private Shared Function PrepareGroupedContinuousById(imported As DataObj) As GroupedContinuousInputData
         Dim out As New GroupedContinuousInputData With {
             .ContinuousName = imported.varNames(1),
             .GroupName = imported.varNames(0)
@@ -1066,6 +1080,9 @@ Public Class UibyID
             .ShowInnerBox = Me.cbViolinInnerBoxPlot.Checked,
             .ShowMedian = Me.cmdViolinMedian.Checked,
             .ShowMean = Me.cmdViolinMean.Checked,
+            .ConnectMeans = Me.cbViolinConnectMeans.Checked,
+            .ConnectMinima = Me.cbViolinConnectMinima.Checked,
+            .ConnectMaxima = Me.cbViolinConnectMaxima.Checked,
             .ShowIndividualObservations = Me.cmdViolinIndividualObs.Checked
         }
 

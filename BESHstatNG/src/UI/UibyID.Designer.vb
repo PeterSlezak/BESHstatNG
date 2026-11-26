@@ -143,6 +143,9 @@ Partial Class UibyID
         Me.grpScalingDisplay = New System.Windows.Forms.GroupBox()
         Me.cmdViolinTrimDensity = New System.Windows.Forms.CheckBox()
         Me.cmdViolinIndividualObs = New System.Windows.Forms.CheckBox()
+        Me.cbViolinConnectMeans = New System.Windows.Forms.CheckBox()
+        Me.cbViolinConnectMinima = New System.Windows.Forms.CheckBox()
+        Me.cbViolinConnectMaxima = New System.Windows.Forms.CheckBox()
         Me.cmdViolinMean = New System.Windows.Forms.CheckBox()
         Me.cmdViolinMedian = New System.Windows.Forms.CheckBox()
         Me.cbViolinInnerBoxPlot = New System.Windows.Forms.CheckBox()
@@ -1710,6 +1713,7 @@ Partial Class UibyID
         Me.TabPage_OptionsViolin.Controls.Add(Me.grpScalingDisplay)
         Me.TabPage_OptionsViolin.Controls.Add(Me.grpViolinDensity)
         Me.TabPage_OptionsViolin.Controls.Add(Me.grpAppearnceViolin)
+        Me.TabPage_OptionsViolin.AutoScroll = True
         Me.TabPage_OptionsViolin.Location = New System.Drawing.Point(4, 25)
         Me.TabPage_OptionsViolin.Name = "TabPage_OptionsViolin"
         Me.TabPage_OptionsViolin.Size = New System.Drawing.Size(454, 335)
@@ -1719,6 +1723,9 @@ Partial Class UibyID
         '
         'grpScalingDisplay
         '
+        Me.grpScalingDisplay.Controls.Add(Me.cbViolinConnectMeans)
+        Me.grpScalingDisplay.Controls.Add(Me.cbViolinConnectMinima)
+        Me.grpScalingDisplay.Controls.Add(Me.cbViolinConnectMaxima)
         Me.grpScalingDisplay.Controls.Add(Me.cmdViolinTrimDensity)
         Me.grpScalingDisplay.Controls.Add(Me.cmdViolinIndividualObs)
         Me.grpScalingDisplay.Controls.Add(Me.cmdViolinMean)
@@ -1729,11 +1736,49 @@ Partial Class UibyID
         Me.grpScalingDisplay.Font = New System.Drawing.Font("Microsoft Sans Serif", 7.8!, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, CType(0, Byte))
         Me.grpScalingDisplay.Location = New System.Drawing.Point(3, 95)
         Me.grpScalingDisplay.Name = "grpScalingDisplay"
-        Me.grpScalingDisplay.Size = New System.Drawing.Size(446, 97)
+        Me.grpScalingDisplay.Size = New System.Drawing.Size(446, 123)
         Me.grpScalingDisplay.TabIndex = 12
         Me.grpScalingDisplay.TabStop = False
         Me.grpScalingDisplay.Text = "Scaling and Display"
         '
+        '
+        'cbViolinConnectMeans
+        '
+        Me.cbViolinConnectMeans.AutoSize = True
+        Me.cbViolinConnectMeans.Checked = False
+        Me.cbViolinConnectMeans.Font = New System.Drawing.Font("Microsoft Sans Serif", 7.8!, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, CType(0, Byte))
+        Me.cbViolinConnectMeans.Location = New System.Drawing.Point(11, 97)
+        Me.cbViolinConnectMeans.Name = "cbViolinConnectMeans"
+        Me.cbViolinConnectMeans.Size = New System.Drawing.Size(130, 20)
+        Me.cbViolinConnectMeans.TabIndex = 15
+        Me.cbViolinConnectMeans.Text = "Connect means"
+        Me.cbViolinConnectMeans.UseVisualStyleBackColor = True
+
+        '
+        'cbViolinConnectMinima
+        '
+        Me.cbViolinConnectMinima.AutoSize = True
+        Me.cbViolinConnectMinima.Checked = False
+        Me.cbViolinConnectMinima.Font = New System.Drawing.Font("Microsoft Sans Serif", 7.8!, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, CType(0, Byte))
+        Me.cbViolinConnectMinima.Location = New System.Drawing.Point(156, 97)
+        Me.cbViolinConnectMinima.Name = "cbViolinConnectMinima"
+        Me.cbViolinConnectMinima.Size = New System.Drawing.Size(130, 20)
+        Me.cbViolinConnectMinima.TabIndex = 16
+        Me.cbViolinConnectMinima.Text = "Connect minima"
+        Me.cbViolinConnectMinima.UseVisualStyleBackColor = True
+
+        '
+        'cbViolinConnectMaxima
+        '
+        Me.cbViolinConnectMaxima.AutoSize = True
+        Me.cbViolinConnectMaxima.Checked = False
+        Me.cbViolinConnectMaxima.Font = New System.Drawing.Font("Microsoft Sans Serif", 7.8!, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, CType(0, Byte))
+        Me.cbViolinConnectMaxima.Location = New System.Drawing.Point(301, 97)
+        Me.cbViolinConnectMaxima.Name = "cbViolinConnectMaxima"
+        Me.cbViolinConnectMaxima.Size = New System.Drawing.Size(130, 20)
+        Me.cbViolinConnectMaxima.TabIndex = 17
+        Me.cbViolinConnectMaxima.Text = "Connect maxima"
+        Me.cbViolinConnectMaxima.UseVisualStyleBackColor = True
         'cmdViolinTrimDensity
         '
         Me.cmdViolinTrimDensity.AutoSize = True
@@ -1907,7 +1952,7 @@ Partial Class UibyID
         Me.grpAppearnceViolin.Controls.Add(Me.nudViolinFillTransparency)
         Me.grpAppearnceViolin.Controls.Add(Me.lblViolinFillTransparency)
         Me.grpAppearnceViolin.Font = New System.Drawing.Font("Microsoft Sans Serif", 7.8!, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, CType(0, Byte))
-        Me.grpAppearnceViolin.Location = New System.Drawing.Point(3, 198)
+        Me.grpAppearnceViolin.Location = New System.Drawing.Point(3, 224)
         Me.grpAppearnceViolin.Name = "grpAppearnceViolin"
         Me.grpAppearnceViolin.Size = New System.Drawing.Size(446, 134)
         Me.grpAppearnceViolin.TabIndex = 6
@@ -2874,6 +2919,9 @@ Partial Class UibyID
     Friend WithEvents cbViolinInnerBoxPlot As Windows.Forms.CheckBox
     Friend WithEvents cmdViolinScaling As Windows.Forms.ComboBox
     Friend WithEvents lblViolinScaling As Windows.Forms.Label
+    Friend WithEvents cbViolinConnectMeans As Windows.Forms.CheckBox
+    Friend WithEvents cbViolinConnectMinima As Windows.Forms.CheckBox
+    Friend WithEvents cbViolinConnectMaxima As Windows.Forms.CheckBox
     Friend WithEvents cmdViolinMean As Windows.Forms.CheckBox
     Friend WithEvents cmdViolinTrimDensity As Windows.Forms.CheckBox
     Friend WithEvents cmdViolinIndividualObs As Windows.Forms.CheckBox

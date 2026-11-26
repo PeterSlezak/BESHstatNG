@@ -990,7 +990,7 @@ methods:
 - key: ViolinPlot
   title: Violin Plot
   slug: violin-plot
-  short: "**Includes:** Multi-group categorical violin plots, Gaussian kernel-density estimation, Silverman/Scott/manual bandwidths, bandwidth adjustment, configurable density resolution, equal-width/equal-area/sample-size scaling."
+  short: "**Includes:** Multi-group categorical violin plots, Gaussian kernel-density estimation, Silverman/Scott/manual bandwidths, bandwidth adjustment, configurable density resolution, equal-width/equal-area/sample-size scaling; independent Connect means, Connect minima and Connect maxima lines (all cleared by default, Windows development source)."
   ribbonIds:
   - btm2_12Violin
   onActions:

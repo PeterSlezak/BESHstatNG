@@ -82,3 +82,12 @@ If a column is intended to be numeric but contains text, BESHStatNG will typical
 - **You changed sheet data**: click **Reload** in regression dialogs to refresh the variable list.
 
 If you still get stuck, see **Logs and error messages** in [Getting started](getting-started.md).
+
+
+### Violin summary connecting lines
+
+For [Violin Plot](methods/violin-plot.md#connect-means-connect-minima-connect-maxima),
+**Connect means**, **Connect minima** and **Connect maxima** are independent and
+initially cleared for both Group by ID and Group by Column. Lines follow displayed
+group order; omitted empty groups add no category slot. A single displayed group
+has no connecting line. Try the [long and wide three-group example](methods/violin-plot.md#three-group-connecting-lines).

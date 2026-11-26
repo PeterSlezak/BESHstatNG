@@ -1,5 +1,18 @@
 # What's New
 
+## 04A.49 development source (unreleased; 26 November 2026)
+
+The Windows [Violin Plot](methods/violin-plot.md#three-group-connecting-lines)
+adds independent **Connect means**, **Connect minima**, and **Connect maxima**
+controls, all initially cleared, for long/by-ID and wide/by-column data. Lines join
+existing group statistics in displayed order. **Mean** crosses remain independent.
+A portable Core/Common specification records coordinates, group identity, row
+ordinals and unavailable-value breaks; no Office.js, Mac or Excel Online UI is
+released by this change. Native Excel rendering, screenshots and manual Help
+navigation remain **NOT_RUN** pending separate authorization. See the reproducible
+[three-group example](methods/violin-plot.md#three-group-connecting-lines).
+
+
 ## Development source (unreleased; 22 November 2026)
 
 - Mann–Whitney exact tails now use oriented group-1 U1 and inclusive lower/upper tails;

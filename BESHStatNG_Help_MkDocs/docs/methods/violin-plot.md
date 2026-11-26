@@ -1,9 +1,16 @@
 # Violin Plot
 
-**Includes:** Multi-group categorical violin plots, Gaussian kernel-density estimation, Silverman/Scott/manual bandwidths, bandwidth adjustment, configurable density resolution, equal-width/equal-area/sample-size scaling, long-format **Group by ID** and wide-format **Group by Column** input, optional inner box plots, median and mean markers, jittered individual observations, density trimming, selectable colour palettes, transparency, outlines, horizontal gridlines, configurable chart width and height, and selectable chart destination.  
+**Includes:** Multi-group categorical violin plots, Gaussian kernel-density estimation, Silverman/Scott/manual bandwidths, bandwidth adjustment, configurable density resolution, equal-width/equal-area/sample-size scaling, long-format **Group by ID** and wide-format **Group by Column** input, independent connecting lines for group means/minima/maxima, optional inner box plots, median and mean markers, jittered individual observations, density trimming, selectable colour palettes, transparency, outlines, horizontal gridlines, configurable chart width and height, and selectable chart destination.<br>
 **Purpose:** Compare the shape, location, spread, and other distributional features of one continuous variable across categorical groups.
 
 ---
+
+!!! note "04A.49 development source"
+    The three connecting-line controls below are implemented in the Windows source
+    under review. Native Excel rendering, new screenshots and manual Help navigation
+    are **NOT_RUN** pending separate authorization. Existing screenshots predate these
+    controls. Core/Common provide a host-free data contract; this does not provide
+    a released Mac, Excel Online or Office.js user interface.
 
 ## Overview
 
@@ -135,6 +142,9 @@ Use:
 | Inner box plot | Selected |
 | Median | Selected |
 | Mean | Cleared |
+| Connect means | Cleared |
+| Connect minima | Cleared |
+| Connect maxima | Cleared |
 | Individual observations | Cleared |
 | Trim density to data range | Selected |
 | Group color palette | **Tableau 10** |
@@ -179,6 +189,9 @@ Use:
 | Inner box plot | Selected |
 | Median | Selected |
 | Mean | Selected |
+| Connect means | Cleared |
+| Connect minima | Cleared |
+| Connect maxima | Cleared |
 | Individual observations | Selected |
 | Trim density to data range | Selected |
 | Group color palette | **Okabe-Ito** |
@@ -213,6 +226,9 @@ Use:
 | Inner box plot | Selected |
 | Median | Selected |
 | Mean | Selected |
+| Connect means | Cleared |
+| Connect minima | Cleared |
+| Connect maxima | Cleared |
 | Individual observations | Selected |
 | Trim density to data range | Selected |
 | Group color palette | **Okabe-Ito** |
@@ -457,6 +473,55 @@ Draws an **×** at the arithmetic mean. It is cleared by default.
 
 Comparing mean and median can be useful when looking for skewness, but the KDE and raw data should also be considered.
 
+#### Connect means / Connect minima / Connect maxima
+
+These three checkboxes are **cleared by default** and work independently in both
+**Group by ID** and **Group by Column** mode. They join consecutive displayed group
+centres with straight lines using the groups' existing arithmetic means, observed
+minima or observed maxima. They do not use a KDE peak, smoothed tail, quartile or
+Tukey whisker. They add no worksheet helper table and do not change density estimates.
+
+| Connect means | Connect minima | Connect maxima | Connecting paths |
+|---|---|---|---|
+| Cleared | Cleared | Cleared | None (default) |
+| Selected | Cleared | Cleared | Group means |
+| Cleared | Selected | Cleared | Group minima |
+| Cleared | Cleared | Selected | Group maxima |
+| Selected | Selected | Cleared | Group means and Group minima |
+| Selected | Cleared | Selected | Group means and Group maxima |
+| Cleared | Selected | Selected | Group minima and Group maxima |
+| Selected | Selected | Selected | All three |
+
+**Mean** draws an individual mean cross; **Connect means** draws a line between
+means. Either can be used alone or together. The three connecting-line controls
+also work independently of **Median**, **Inner box plot** and **Individual observations**.
+Means use a solid line, minima a dashed line, and maxima a dotted line; colours
+follow the first three entries of the selected palette (cycling for a shorter
+backend palette). Chart shape names and alternative text identify **Group means**,
+**Group minima** and **Group maxima**. These controls do not add legend entries.
+The violin options tab can be scrolled to reach the appearance settings.
+
+Group order is the existing displayed order: first admitted occurrence in long
+input, or selected-column order in wide input. Labels and values are never sorted
+for these lines. An empty or all-missing group omitted by the existing input policy
+does not reserve a category slot; the neighbouring displayed groups connect.
+A singleton contributes its one value to all three paths; a constant group has
+identical mean/minimum/maximum anchors. A chart with only one displayed group has
+no connecting line. If no usable observations remain, the existing input error is
+reported rather than drawing a chart. A nonfinite existing summary is represented
+as unavailable, retaining its position and breaking both adjacent edges; no zero
+or interpolated value is substituted. The current violin contract does not reserve
+additional empty slots.
+
+Lines share the chart-contained shape layer and its resize convention, with
+observations and inner summaries drawn above them. With custom backend Y bounds,
+line segments are clipped at their true intersections with the plot boundary;
+segments entirely outside are omitted. Raw values in the portable specification
+remain unchanged. A line across categories is a visual guide, not interpolation
+between observations or evidence of a continuous trend.
+
+See the [three-group worked example](#three-group-connecting-lines).
+
 #### Individual observations
 
 Displays each original continuous value as a small point with deterministic horizontal jitter around the group's centre.
@@ -547,6 +612,9 @@ When Violin Plot is opened, the current defaults are:
 | Inner box plot | Selected |
 | Median | Selected |
 | Mean | Cleared |
+| Connect means | Cleared |
+| Connect minima | Cleared |
+| Connect maxima | Cleared |
 | Individual observations | Cleared |
 | Trim density to data range | Selected |
 | Group color palette | **Tableau 10** |
@@ -556,6 +624,36 @@ When Violin Plot is opened, the current defaults are:
 | Chart Width | `720` points |
 | Chart Height | `440` points |
 | Output | **New Worksheet** |
+
+---
+
+## Three-group connecting lines
+
+Use the [long CSV](../assets/data/114violinplot/violin-connections-long.csv) or
+[wide CSV](../assets/data/114violinplot/violin-connections-wide.csv). The deliberately
+nonsorted display order is **Z, A, M** and sample sizes are unequal.
+
+| Group (centre X) | Observations | n | Mean | Minimum | Maximum |
+|---|---|---:|---:|---:|---:|
+| Z (1) | 1, 3 | 2 | 2 | 1 | 3 |
+| A (2) | 10, 12, 14 | 3 | 12 | 10 | 14 |
+| M (3) | -4, 0 | 2 | -2 | -4 | 0 |
+
+1. For long input, select **Group by ID**, Group ID `A1:A8`, Data `B1:B8`.
+   For wide input, select **Group by Column** and Data `A1:C4`, including headings.
+2. Leave all three connecting controls cleared for the default chart.
+3. Select **Connect means** alone: the path is `(1,2) → (2,12) → (3,-2)`.
+4. Select **Connect minima** alone: the path is `(1,1) → (2,10) → (3,-4)`.
+5. Select **Connect maxima** alone: the path is `(1,3) → (2,14) → (3,0)`.
+6. Select any pair, or all three, to overlay those paths. Toggle **Mean** independently
+   to compare its crosses with the mean path. Ordinary worksheet `AVERAGE`, `MIN`
+   and `MAX` calculations on each group's observations reproduce this table.
+
+Blank cells in the wide CSV are missing observations, not zeroes. Removing all
+values from the A column omits A; Z and M then connect at the displayed centres
+1 and 2. Keeping only Z leaves one violin and no connecting line. No native
+screenshot of this example is claimed; native rendering/navigation checks are
+**NOT_RUN**.
 
 ---
 
@@ -878,7 +976,7 @@ When the sample is small, a box plot or raw observations may communicate the ava
 - Quartiles are calculated using BESHStatNG's CDF/SAS Method 5 convention.
 - Inner whiskers follow Tukey's 1.5-IQR rule.
 - The raw-point jitter is deterministic rather than random.
-- Violin bodies, inner summaries, means, and raw observations are chart-contained shapes.
+- Violin bodies, inner summaries, means, connecting paths, and raw observations are chart-contained shapes.
 - The chart uses one common Y axis for every group.
 - No worksheet helper data are created.
 - The current dialog does not expose manual Y-axis limits, maximum violin width, point size/jitter width, outline weight, or per-series appearance overrides, although the rendering backend contains additional appearance properties.

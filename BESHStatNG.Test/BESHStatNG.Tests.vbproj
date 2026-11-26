@@ -196,6 +196,7 @@
     <Compile Include="src\Charts\PolarPlotFacadeTests.vb" />
     <Compile Include="src\Charts\SankeyPlotFacadeTests.vb" />
     <Compile Include="src\Charts\ViolinPlotFacadeTests.vb" />
+    <Compile Include="src\Charts\ViolinConnections49AdapterTests.vb" />
     <Compile Include="src\CoreUtilityForwarderTests.vb" />
     <Compile Include="src\CumulativeDistributionPlotTests.vb" />
     <Compile Include="src\DataManagement\DataObjPreparationTests.vb" />
