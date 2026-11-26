@@ -142,3 +142,6 @@ venv/
 # other files
 sign_xll2.bat
 release_process.txt
+
+# Local verification and development evidence
+/evidence/

@@ -1,3 +1,0 @@
-Friend Function TryGetOptionalThresholdVector(arg As Object, ByRef thresholds() As Double) As Boolean
-            Return Global.BESHStatNG.UdfDataImport.TryGetOptionalProbabilityThresholds(arg, thresholds)
-        End Function

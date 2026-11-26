@@ -1,3 +1,0 @@
-Private Function ClampProbabilityValue(value As Double) As Double
-        Return Global.BESHStatNG.WorksheetCompatibility.UdfNumericPreparation38.ClampProbabilityValue(value)
-    End Function

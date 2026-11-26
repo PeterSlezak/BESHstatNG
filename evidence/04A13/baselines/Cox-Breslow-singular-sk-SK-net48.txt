@@ -1,3 +1,0 @@
-04A13-Core-NOT_GOLDEN
-Cox|Breslow|singular
-CORE_FAILURE|System.ArithmeticException

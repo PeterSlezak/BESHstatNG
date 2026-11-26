@@ -1,3 +1,0 @@
-    ''' </summary>
-    Friend Function NormalizeText(v As Object) As String
-        Return NormalizeMatchToken(AsString(v), toUpper:=True, removeUnderscore

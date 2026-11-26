@@ -1,8 +1,0 @@
-alse
-
-        values.Add(ClampProbabilityValue(d))
-        Return True
-    End Function
-
-    Private Function IsValidProbability(value As Double) As Boolean
-        Return Not Double.IsNaN(valu

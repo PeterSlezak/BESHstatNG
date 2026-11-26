@@ -1,3 +1,0 @@
-Friend Function TryGetNumericColumn(input As Object, ByRef values As List(Of Double)) As Boolean
-        Return TryReadNumericColumn(input, values)
-    End Function
