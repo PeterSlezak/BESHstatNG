@@ -1,5 +1,19 @@
 # What's New
 
+## Post-acceptance 04A.52 visual follow-up (development source)
+
+- [Friedman–Nemenyi plots](methods/friedman-test.md#critical-difference-diagram-and-mean-rank-plot-04a52)
+  now use a single publication-style appearance: white background, left labels,
+  filled points, lighter gridlines and a clearly labeled Critical Difference.
+  Mean-rank row spans are `mean rank ± CD/2` visual guides, **not confidence
+  intervals**. Span overlap is not an equivalence claim or a substitute for
+  stored pair decisions; overlapping maximal groups remain separate.
+- This is a bounded style replacement after merged 04A.52, not a new roadmap
+  batch, inference method or theme option. Numerical results, typed inference
+  and group contracts, tables, unchecked controls and renderer limits remain.
+  Illustrations are actual portable SVG output, not native screenshots. Native
+  Excel, browser/WASM and Release validation remain **NOT_RUN**.
+
 ## 04A.52 development source (unreleased; 27 November 2026)
 
 - [Friedman CD diagram and mean-rank plot](methods/friedman-test.md#critical-difference-diagram-and-mean-rank-plot-04a52)

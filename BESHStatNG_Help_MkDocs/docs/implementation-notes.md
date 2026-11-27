@@ -108,6 +108,24 @@ while retaining rank ticks 1..k. SVG examples are generated from this actual
 scene, not screenshots. Portable bounds are 200 treatments/16000×12000 points;
 Excel initial drawings additionally require ≤60 treatments/6000×6000 points.
 
+The **post-acceptance 04A.52 visual follow-up** changes scene layout and appearance,
+leaving `FriedmanPlotSpec52`, its version-1 typed contract, source fingerprint,
+group builder, Core result and all report tables unchanged. Left label lanes,
+filled markers and a bottom numeric axis replace the former leaders. Mean-rank
+rows have full `mean rank ± CD/2` **visual CD spans**, not confidence intervals.
+Only the scene's display domain extends to include their endpoints; neither
+the stored mean ranks nor rank ticks are altered. CD group bars still use the
+exact maximal memberships/endpoints/lanes from the accepted spec. Overlapping
+groups remain separate; non-rejection is not equivalence.
+
+`FriedmanPublicationStyle52` supplies the single Arial/monochrome appearance
+policy to SVG and Windows. The actual Windows `ApplyPrimitiveAppearance52`
+boundary is exercised with managed recording shapes, including fonts, point
+fills, group/span/grid stroke styles and weights. Scene/SVG snapshots and the
+independent maximal-clique oracle check the new spans and unchanged science.
+The renderer limits, unchecked controls, stacking/overwrite and cleanup policy
+are retained; native Excel, browser/WASM and Release remain **NOT_RUN**.
+
 `FriedmanPlotRenderer52` dispatches those scenes through
 `IFriedmanPlotSurface52` only after a successful report write/overwrite choice.
 The actual Excel surface uses chart-contained vector shapes and resize events,

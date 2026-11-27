@@ -12,6 +12,60 @@ Imports Microsoft.VisualStudio.TestTools.UnitTesting
 
 <TestClass>
 Public Class FriedmanPlots52AdapterTests
+    Public Class StyleColor52
+        Public Property RGB As Integer
+    End Class
+    Public Class StyleFill52
+        Public Property Visible As Integer = -1
+        Public Property ForeColor As New StyleColor52
+    End Class
+    Public Class StyleLine52
+        Public Property Visible As Integer = -1
+        Public Property ForeColor As New StyleColor52
+        Public Property Weight As Single
+        Public Property DashStyle As Integer
+    End Class
+    Public Class StyleFont52
+        Public Property Name As String = ""
+        Public Property Size As Double
+        Public Property Bold As Integer
+        Public Property Fill As New StyleFill52
+    End Class
+    Public Class StyleRange52
+        Public Property Text As String = ""
+        Public Property Font As New StyleFont52
+    End Class
+    Public Class StyleFrame52
+        Public Property MarginLeft As Double = 1
+        Public Property MarginRight As Double = 1
+        Public Property MarginTop As Double = 1
+        Public Property MarginBottom As Double = 1
+        Public Property WordWrap As Integer = -1
+        Public Property TextRange As New StyleRange52
+    End Class
+    Public Class StyleShape52
+        Public Property Line As New StyleLine52
+        Public Property Fill As New StyleFill52
+        Public Property TextFrame2 As New StyleFrame52
+    End Class
+    Private Shared Function AppliedAppearance(p As FriedmanPrimitive52) As StyleShape52
+        Dim shape As New StyleShape52
+        FriedmanExcelSurface52.ApplyPrimitiveAppearance52(shape, p)
+        If p.Kind = "text" Then
+            Assert.AreEqual("Arial", shape.TextFrame2.TextRange.Font.Name)
+            Assert.AreEqual(FriedmanPublicationStyle52.FontSize(p.Role), shape.TextFrame2.TextRange.Font.Size)
+            Assert.AreEqual(p.Text, shape.TextFrame2.TextRange.Text)
+            Assert.AreEqual(0, shape.Line.Visible) : Assert.AreEqual(0, shape.Fill.Visible)
+            Assert.AreEqual(0, shape.TextFrame2.WordWrap)
+            Assert.AreEqual(FriedmanPublicationStyle52.TextColor(p.Role), shape.TextFrame2.TextRange.Font.Fill.ForeColor.RGB)
+        Else
+            Assert.AreEqual(FriedmanPublicationStyle52.Stroke(p.Role), shape.Line.ForeColor.RGB)
+            Assert.AreEqual(CSng(p.Weight), shape.Line.Weight)
+            Assert.AreEqual(If(p.Dashed, 4, 1), shape.Line.DashStyle)
+            If p.Kind = "circle" OrElse p.Kind = "diamond" Then Assert.AreEqual(FriedmanPublicationStyle52.Fill(p.Kind), shape.Fill.ForeColor.RGB)
+        End If
+        Return shape
+    End Function
     Private Class Recorder
         Implements IFriedmanPlotSurface52
         Public ReadOnly Roles As New List(Of String)
@@ -30,6 +84,9 @@ Public Class FriedmanPlots52AdapterTests
         End Function
         Public Sub Draw(id As String, scene As FriedmanPlotScene52) Implements IFriedmanPlotSurface52.Draw
             Scenes.Add(scene)
+            For Each p In scene.Primitives
+                AppliedAppearance(p) ' Calls the actual Windows styling boundary on managed recording shapes.
+            Next
             If Scenes.Count = FailDraw Then Throw New InvalidOperationException("draw fault")
         End Sub
         Public Function CreateBox(left As Double, top As Double, width As Double, height As Double) As String Implements IFriedmanPlotSurface52.CreateBox
@@ -168,7 +225,9 @@ Public Class FriedmanPlots52AdapterTests
             Dim item As New XElement("container", New XAttribute("role", r.Roles(i)), New XAttribute("left", r.Lefts(i).ToString("R", CultureInfo.InvariantCulture)), New XAttribute("top", r.Tops(i).ToString("R", CultureInfo.InvariantCulture)), New XAttribute("height", r.Heights(i).ToString("R", CultureInfo.InvariantCulture)))
             If i < r.Scenes.Count Then
                 For Each v In r.Scenes(i).Primitives
-                    item.Add(New XElement("primitive", New XAttribute("id", v.Id), New XAttribute("kind", v.Kind), New XAttribute("role", v.Role), New XAttribute("x", v.X), New XAttribute("y", v.Y), New XAttribute("x2", v.X2), New XAttribute("y2", v.Y2), New XAttribute("weight", v.Weight), New XAttribute("dashed", v.Dashed), v.Text))
+                    Dim appearance = AppliedAppearance(v)
+                    item.Add(New XElement("primitive", New XAttribute("id", v.Id), New XAttribute("kind", v.Kind), New XAttribute("role", v.Role), New XAttribute("x", v.X), New XAttribute("y", v.Y), New XAttribute("x2", v.X2), New XAttribute("y2", v.Y2), New XAttribute("weight", v.Weight), New XAttribute("dashed", v.Dashed),
+                        New XAttribute("font", appearance.TextFrame2.TextRange.Font.Name), New XAttribute("font-size", appearance.TextFrame2.TextRange.Font.Size), New XAttribute("font-bold", appearance.TextFrame2.TextRange.Font.Bold), New XAttribute("text-color", appearance.TextFrame2.TextRange.Font.Fill.ForeColor.RGB), New XAttribute("stroke", appearance.Line.ForeColor.RGB), New XAttribute("fill", appearance.Fill.ForeColor.RGB), v.Text))
                 Next
             End If
             xml.Add(item)
@@ -197,5 +256,17 @@ Public Class FriedmanPlots52AdapterTests
             Assert.AreEqual(If(alpha = 0.01, 2, 3), p.Plots.Groups.Length)
             Assert.AreEqual(If(alpha = 0.01, 3, 2), p.Plots.Groups(0).Members.Length)
         End If
+    End Sub
+
+    <TestMethod>
+    Public Sub PublicationAppearanceUsesActualWindowsBoundaryWithoutOffice()
+        Dim title = AppliedAppearance(New FriedmanPrimitive52("title", "text", "title", 0, 0, 100, 26, "Mean ranks"))
+        Assert.AreEqual(18.0, title.TextFrame2.TextRange.Font.Size) : Assert.AreEqual(-1, title.TextFrame2.TextRange.Font.Bold)
+        Dim dot = AppliedAppearance(New FriedmanPrimitive52("marker-1", "circle", "treatment-marker", 40, 100, 40, 100, weight:=2))
+        Assert.AreEqual(&H242424, dot.Fill.ForeColor.RGB)
+        Dim span = AppliedAppearance(New FriedmanPrimitive52("span-1", "line", "visual-cd-span", 40, 100, 90, 100, weight:=2))
+        Assert.AreEqual(&H888888, span.Line.ForeColor.RGB)
+        Dim grid = AppliedAppearance(New FriedmanPrimitive52("grid-1", "line", "rank-grid", 40, 100, 40, 200, weight:=0.5))
+        Assert.AreEqual(&HE4E4E4, grid.Line.ForeColor.RGB)
     End Sub
 End Class

@@ -18,6 +18,9 @@ class FriedmanPlots52HelpTests(unittest.TestCase):
                      'ABC, BCD, CDE', 'ABC, CD', '60 treatments', '200 treatments',
                      'no-within-block-discrimination', 'NOT_RUN', 'not native Excel screenshots']:
             self.assertIn(term, text)
+        for term in ['publication-style', 'visual CD span', 'mean rank - CD/2',
+                     'mean rank + CD/2', 'Span overlap does not replace', 'rank ticks remain 1..k']:
+            self.assertIn(term, text)
         for page in ['data-selection.md','implementation-notes.md','whats-new.md']:
             self.assertIn('04A.52' if page!='data-selection.md' else 'initially unchecked',
                           (HELP/'docs'/page).read_text(encoding='utf-8-sig'))
@@ -33,6 +36,7 @@ class FriedmanPlots52HelpTests(unittest.TestCase):
             self.assertEqual(svg.read_bytes(), (ROOT/'BESHStat.Excel.Common.Tests/TestData/Friedman52'/filename).read_bytes())
             scene = next(c for c in cases if c['key']==key)
             xml = ET.parse(svg).getroot()
+            self.assertEqual('04A52-publication-refresh', xml.attrib['data-style'])
             self.assertEqual(scene['spec']['SourceIdentity'], xml.attrib['data-source'])
             primitives = {p['Id']:p for p in scene[chart]['Primitives']}
             elements = {e.attrib['id']:e for e in xml if 'id' in e.attrib}

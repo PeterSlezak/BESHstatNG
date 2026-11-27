@@ -157,6 +157,7 @@ Public Class FriedmanPlots52Tests
         Dim scene = FriedmanPlotScene52.Build(s, False)
         Assert.AreEqual(200, scene.Primitives.Count(Function(p) p.Role = "treatment-marker"))
         Assert.IsTrue(scene.Primitives.All(Function(p) Not Double.IsNaN(p.X) AndAlso Not Double.IsInfinity(p.X)))
+        Assert.IsTrue(scene.Primitives.Where(Function(p) p.Role = "rank-tick-label").All(Function(p) p.X2 >= 7 * p.Text.Length AndAlso p.X + p.X2 <= scene.Width))
     End Sub
 
     <TestMethod>
@@ -203,5 +204,44 @@ Public Class FriedmanPlots52Tests
         Dim enormousLabel = FriedmanReportPolicy.Prepare(Matrix51("four"), {New String("x"c, 2000), "B", "C", "D"}, 0.05, New FriedmanPlotOptions52(True))
         Assert.IsFalse(enormousLabel.Plots.IsAvailable)
         Assert.IsTrue(enormousLabel.Plots.Diagnostic.Contains("no labels/groups are truncated"))
+    End Sub
+
+    <DataTestMethod> <DataRow("")> <DataRow("sk-SK")>
+    Public Sub PublicationStyleRetainsTrueCdSpansAndLeftLabels(culture As String)
+        Dim saved = CultureInfo.CurrentCulture
+        Try
+            CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo(culture)
+            For Each spec In New FriedmanPlotSpec52() {Model("four").Plots, Model("identical").Plots, FriedmanPlotSpec52.Create(Synthetic({1, 2, 3}, 8))}
+                For Each mean In New Boolean() {False, True}
+                    Dim scene = FriedmanPlotScene52.Build(spec, mean), ps = scene.Primitives
+                    Dim axis = ps.Single(Function(p) p.Id = "rank-axis"), scale = (axis.X2 - axis.X) / (spec.TreatmentCount - 1)
+                    Assert.IsTrue(ps.Single(Function(p) p.Id = "cd-label").Text.StartsWith("Critical Difference = ", StringComparison.Ordinal))
+                    Assert.AreEqual(If(mean, spec.TreatmentCount, 0), ps.Count(Function(p) p.Role = "visual-cd-span"))
+                    Assert.AreEqual(0, ps.Count(Function(p) p.Role = "rank-leader" OrElse p.Role = "label-leader"))
+                    For Each point In spec.Points
+                        Dim marker = ps.Single(Function(p) p.Id = "marker-" & point.Ordinal)
+                        Dim label = ps.Single(Function(p) p.Id = "label-" & point.Ordinal)
+                        Assert.IsTrue(label.X + label.X2 < axis.X)
+                        Assert.AreEqual(axis.X + (point.MeanRank - 1) * scale, marker.X, 1.0E-12)
+                        Assert.AreEqual(5.0, FriedmanPublicationStyle52.Radius(marker.Kind))
+                        If mean Then
+                            Dim span = ps.Single(Function(p) p.Id = "span-" & point.Ordinal)
+                            Assert.AreEqual(spec.CD.Value, (span.X2 - span.X) / scale, 1.0E-13)
+                            Assert.AreEqual(marker.X, (span.X + span.X2) / 2, 1.0E-12)
+                            Assert.AreEqual(marker.Y, span.Y)
+                            Assert.IsTrue(span.X >= label.X + label.X2 AndAlso span.X2 <= scene.Width - 39)
+                            Assert.IsTrue(span.Text.Contains("not a confidence interval"))
+                        End If
+                    Next
+                    Assert.IsTrue(ps.Where(Function(p) p.Kind = "text").All(Function(p) p.Y >= 0 AndAlso p.Y + p.Y2 <= scene.Height))
+                    Dim svg = scene.ToSvg()
+                    Assert.IsTrue(svg.Contains("data-style=""04A52-publication-refresh"""))
+                    Assert.IsTrue(svg.Contains("font-family=""Arial"""))
+                    Assert.IsTrue(svg.Contains("r=""5"" fill=""#242424"""))
+                Next
+            Next
+        Finally
+            CultureInfo.CurrentCulture = saved
+        End Try
     End Sub
 End Class

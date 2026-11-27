@@ -347,6 +347,13 @@ If enabled, the add-in outputs descriptive statistics per group and a box-and-wh
 
 ### Critical-difference diagram and mean-rank plot (04A.52)
 
+The post-acceptance **04A.52 visual follow-up** replaces the original appearance
+with a publication-style figure: white background, left-aligned treatment labels,
+filled dark points, lighter gridlines, clearer type sizes and a prominent
+**Critical Difference** reference. It adds no theme selector or scientific method.
+The SVG illustrations below are regenerated portable schematics, not native
+Excel screenshots. Native rendering/navigation remain **NOT_RUN**.
+
 The Friedman **Options** tab has two independent, initially unchecked controls:
 **Critical-difference diagram** and **Mean-rank plot**. Either or both can be
 selected independently of descriptive statistics and box plot. Both off keeps
@@ -358,17 +365,18 @@ admitted blocks, unrounded mean ranks, CD and strict pair decisions. The numeric
 rank axis ascends from 1 to k: smaller ranks mean smaller responses, not a
 universal preference. Treatments are sorted by mean rank, then sum rank and
 stable ordinal for ties. Labels include `Label [ordinal]`; duplicate/blank
-labels remain distinct. Separate label rows and leaders retain exact equal or
+labels remain distinct. Separate label rows retain exact equal or
 near-equal coordinates without jitter.
 
-The dashed **CD ruler** spans the actual CD in mean-rank units, using the same
+The **CD ruler** spans the actual CD in mean-rank units, using the same
 scale as the rank axis. When CD exceeds k−1 the plotting domain extends for the
 ruler; rank ticks remain only 1..k. The ruler is a comparison guide, **not a
 confidence interval**. Alpha and CD appear as numbers. The nominal familywise
 level is 1−alpha for the classical asymptotic procedure, not exact confidence
-coverage. No per-treatment CI, rank SE or CD/2 error bars are implied.
+coverage. The printed alpha/CD values are rounded for readability; placement
+uses the full stored values. No per-treatment CI or rank SE is implied.
 
-Each thick group bar is a **maximal set whose every pair is not rejected** by
+Each horizontal group bar is a **maximal set whose every pair is not rejected** by
 the stored Nemenyi decision at alpha. Groups can overlap; non-rejection is not
 transitive, an equivalence claim or a partition. Membership ordinals are shown
 beside each bar in separate lanes. A coincident-rank group has a diamond at its
@@ -377,8 +385,15 @@ Strict equality with CD is not rejected; neither rounded p-values nor plotted
 distances reclassify the stored table decisions.
 
 The separate mean-rank plot is a horizontal dot plot with one labelled row per
-treatment and the same CD ruler, method and alpha annotation. It has no trend
-line or invented uncertainty intervals. Neither plot requires omnibus rejection.
+treatment and the same CD ruler, method and alpha annotation. Each row now has
+a **visual CD span**, from `mean rank - CD/2` to `mean rank + CD/2`. Its total
+width is CD, calibrated on the same numeric axis. It is a reference guide,
+**not a confidence interval**, standard-error estimate or simultaneous CI.
+Span overlap does not replace the stored pairwise decisions or maximal group
+bars; non-rejection is not equivalence. Guides can extend beyond 1..k: these
+extensions are not additional possible mean ranks. The display domain expands
+to show the complete guides while rank ticks remain 1..k. The plot has no trend
+line. Neither plot requires omnibus rejection.
 Average ties, no extra tie-variance correction and small-block asymptotic
 limitations remain those of Nemenyi. All-tied available data retain equal-rank
 markers/group and an explicit no-within-block-discrimination warning; equal

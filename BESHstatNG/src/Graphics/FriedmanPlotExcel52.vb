@@ -83,6 +83,25 @@ Public NotInheritable Class FriedmanExcelSurface52
     Public Sub New(ws As Worksheet, optionalBox As graphics.BoxPlot)
         worksheet = ws : box = optionalBox
     End Sub
+    ''' <summary>Actual late-bound styling boundary, also executable with managed recording shapes.</summary>
+    Friend Shared Sub ApplyPrimitiveAppearance52(shape As Object, p As FriedmanPrimitive52)
+        If p.Kind = "text" Then
+            shape.Line.Visible = 0 : shape.Fill.Visible = 0
+            With shape.TextFrame2
+                .MarginLeft = 0 : .MarginRight = 0 : .MarginTop = 0 : .MarginBottom = 0
+                .WordWrap = 0
+                .TextRange.Text = p.Text : .TextRange.Font.Name = FriedmanPublicationStyle52.FontFamily
+                .TextRange.Font.Size = FriedmanPublicationStyle52.FontSize(p.Role)
+                .TextRange.Font.Bold = If(FriedmanPublicationStyle52.Bold(p.Role), -1, 0)
+                .TextRange.Font.Fill.ForeColor.RGB = FriedmanPublicationStyle52.TextColor(p.Role)
+            End With
+        Else
+            If p.Kind = "circle" OrElse p.Kind = "diamond" Then shape.Fill.ForeColor.RGB = FriedmanPublicationStyle52.Fill(p.Kind)
+            shape.Line.ForeColor.RGB = FriedmanPublicationStyle52.Stroke(p.Role)
+            shape.Line.Weight = CSng(p.Weight)
+            shape.Line.DashStyle = If(p.Dashed, 4, 1)
+        End If
+    End Sub
     Public Function Create(role As String, left As Double, top As Double, width As Double, height As Double, caption As String) As String Implements IFriedmanPlotSurface52.Create
         Dim id = "BESH.Friedman52." & Guid.NewGuid().ToString("N") & "." & role
         Dim shape As Shape = Nothing
@@ -101,7 +120,9 @@ Public NotInheritable Class FriedmanExcelSurface52
             chart.HasAxis(XlAxisType.xlCategory) = False : chart.HasAxis(XlAxisType.xlValue) = False
             chart.ChartArea.AutoScaleFont = False
             Dim chartArea As Object = chart.ChartArea, plotArea As Object = chart.PlotArea
-            chartArea.Format.Fill.Visible = 0
+            chartArea.Format.Fill.Visible = -1
+            chartArea.Format.Fill.Solid()
+            chartArea.Format.Fill.ForeColor.RGB = FriedmanPublicationStyle52.Background
             chartArea.Format.Line.Visible = 0
             plotArea.Format.Fill.Visible = 0
             Return id
@@ -227,22 +248,13 @@ Public NotInheritable Class FriedmanExcelSurface52
                     If p.Kind = "text" Then
                         ' Stable Office enum values through late binding, as in BulletChartExcel.
                         shape = chartShapes.AddTextbox(1, CSng(p.X), CSng(p.Y), CSng(p.X2), CSng(p.Y2))
-                        shape.Line.Visible = 0 : shape.Fill.Visible = 0
-                        With shape.TextFrame2
-                            .MarginLeft = 0 : .MarginRight = 0 : .MarginTop = 0 : .MarginBottom = 0
-                            .WordWrap = 0
-                            .TextRange.Text = p.Text : .TextRange.Font.Name = "Consolas" : .TextRange.Font.Size = 12
-                            .TextRange.Font.Fill.ForeColor.RGB = 0
-                        End With
                     ElseIf p.Kind = "circle" OrElse p.Kind = "diamond" Then
-                        Dim radius = If(p.Kind = "diamond", 5.0F, 3.0F)
+                        Dim radius = CSng(FriedmanPublicationStyle52.Radius(p.Kind))
                         shape = chartShapes.AddShape(If(p.Kind = "diamond", 4, 9), CSng(p.X) - radius, CSng(p.Y) - radius, 2 * radius, 2 * radius)
-                        shape.Fill.ForeColor.RGB = &HFFFFFF : shape.Line.ForeColor.RGB = 0 : shape.Line.Weight = CSng(p.Weight)
                     Else
                         shape = chartShapes.AddLine(CSng(p.X), CSng(p.Y), CSng(p.X2), CSng(p.Y2))
-                        shape.Line.ForeColor.RGB = 0 : shape.Line.Weight = CSng(p.Weight)
-                        shape.Line.DashStyle = If(p.Dashed, 4, 1)
                     End If
+                    ApplyPrimitiveAppearance52(shape, p)
                     shape.Name = "Friedman52." & p.Id
                     shape.AlternativeText = p.Role & "; id=" & p.Id & "; " & p.Text & "; source=" & spec.SourceIdentity
                 Next

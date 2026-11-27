@@ -114,3 +114,10 @@ The CD ruler is a comparison guide, not a confidence interval; overlapping
 bars mean all members are pairwise not rejected, not equivalent. Missing blocks
 are excluded before either table or plot is prepared. An unavailable chart adds
 a diagnostic while retaining existing results and optional box output.
+
+The post-acceptance 04A.52 visual follow-up uses publication-style plots with
+left labels and filled points. Mean-rank rows include `mean rank ± CD/2`
+**visual CD spans**, not confidence intervals. Their overlap does not override
+the table; overlapping maximal non-rejection groups remain separate, not
+equivalent or transitive. Both options stay initially unchecked, independently
+selectable, and use the same complete blocks and stored Nemenyi result.
