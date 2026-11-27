@@ -129,7 +129,7 @@ Namespace regression
                 startingStopwatch.Stop()
                 pPerformanceDiagnostics.StartingValuesTimeMs = startingStopwatch.Elapsed.TotalMilliseconds
 
-                Dim optState As MixedModelOptimizationState
+                Dim optState As MixedModelOptimizationState = Nothing
                 Dim optimizationStopwatch As System.Diagnostics.Stopwatch = System.Diagnostics.Stopwatch.StartNew()
 
                 If TryIidRemlClosedForm(optState) Then

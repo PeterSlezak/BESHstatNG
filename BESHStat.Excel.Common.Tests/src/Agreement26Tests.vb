@@ -148,7 +148,7 @@ Public Class Agreement26Tests
                         fitResult = ci : tables = engine.wrapResults(ci, intent.Label(3))
                 End Select
             End Sub)
-            Dim reference As (Result As Object, Tables As List(Of ResultTable), Options As Object)
+            Dim reference As (Result As Object, Tables As List(Of ResultTable), Options As Object) = Nothing
             Dim originalFailure = Planning26Tests.Failure(Sub() reference = Agreement26Reference.Run(kind, profile, x, y, rows, subjects))
             Assert.AreEqual(If(originalFailure Is Nothing, "", originalFailure.GetType().FullName), If(failure Is Nothing, "", failure.GetType().FullName))
             Assert.AreEqual(If(originalFailure Is Nothing, "", originalFailure.Message), If(failure Is Nothing, "", failure.Message))

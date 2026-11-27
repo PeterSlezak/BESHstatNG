@@ -243,10 +243,6 @@ Namespace parametric
 
                 'ANOVA table
                 Dim SSgroup As Double
-                'variance components
-                Dim var_raw_group As Double, var_raw_subwgroup As Double, var_raw_subgroup As Double, var_tot As Double
-                'Satterthwaite approximation
-                Dim tmp As Double, n0 As Double, n0p As Double, w2 As Double, w1 As Double, r As Double, c As Double
 
                 Dim arAll(data.GetUpperBound(0), 2) As Double
                 Dim grandMean As Double = Me.parRes.Average()

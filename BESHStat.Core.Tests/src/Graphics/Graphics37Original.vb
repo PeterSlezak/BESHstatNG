@@ -327,8 +327,8 @@ Return New Object(){If(bRow,model.RowFactors(0),model.ColFactors(0)), If(bRow,mo
 End Function
 
 Public Shared Function CaLabels(model As CA, bRow As Boolean) As Object
-Return model.PlotLabels(bRow, vbNewLine)
-End Function
+            Return model.PlotLabels(bRow, vbCrLf)
+        End Function
 
 Public Shared Function CaCaptions(model As CA) As Object
 Dim pct As Double(,) = model.Percents

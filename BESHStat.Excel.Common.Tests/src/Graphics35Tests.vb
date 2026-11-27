@@ -87,14 +87,15 @@ Public Sub IndependentFrozenAgreementEndpointsAndOrder(culture As String)
 Dim saved=CultureInfo.CurrentCulture
 Try
 CultureInfo.CurrentCulture=CultureInfo.GetCultureInfo(culture)
-For i As Integer=0 To 279
-Dim nums=Cases35.Numbers(i),a=nums(0),b=If(i Mod 3=0,a,3.0),intercept=If(i Mod 2=0,-0.0,2.0),slope=If(i Mod 3=0,Double.NaN,-1.2)
-Assert.AreEqual(Result(Function() Original35.Regression(a,b,intercept,slope)),Result(Function() Series(AgreementPlotPolicy35.Regression(a,b,intercept,slope))))
-Assert.AreEqual(Result(Function() Original35.Identity(a,b)),Result(Function() Series(AgreementPlotPolicy35.Identity(a,b))))
-Dim x As Double()=If(i Mod 17=0,Nothing,If(i Mod 13=0,New Double(){},nums)),sx As Double()=If(i Mod 5=0,Nothing,nums),sy As Double()=If(i Mod 7=0,Nothing,New Double(){1.0})
-Assert.AreEqual(Result(Function() Original35.Bland(x,a,b,-b,i Mod 2=0,sx,sy)),Result(Function() Series(AgreementPlotPolicy35.Bland(x,a,b,-b,i Mod 2=0,sx,sy))),"Bland" & i)
-Next
-Finally
+            For i As Integer = 0 To 279
+                Dim ii As Integer = i
+                Dim nums = Cases35.Numbers(i), a = nums(0), b = If(i Mod 3 = 0, a, 3.0), intercept = If(i Mod 2 = 0, -0.0, 2.0), slope = If(i Mod 3 = 0, Double.NaN, -1.2)
+                Assert.AreEqual(Result(Function() Original35.Regression(a, b, intercept, slope)), Result(Function() Series(AgreementPlotPolicy35.Regression(a, b, intercept, slope))))
+                Assert.AreEqual(Result(Function() Original35.Identity(a, b)), Result(Function() Series(AgreementPlotPolicy35.Identity(a, b))))
+                Dim x As Double() = If(i Mod 17 = 0, Nothing, If(i Mod 13 = 0, New Double() {}, nums)), sx As Double() = If(i Mod 5 = 0, Nothing, nums), sy As Double() = If(i Mod 7 = 0, Nothing, New Double() {1.0})
+                Assert.AreEqual(Result(Function() Original35.Bland(x, a, b, -b, ii Mod 2 = 0, sx, sy)), Result(Function() Series(AgreementPlotPolicy35.Bland(x, a, b, -b, ii Mod 2 = 0, sx, sy))), "Bland" & i)
+            Next
+        Finally
 CultureInfo.CurrentCulture=saved
 End Try
 End Sub
@@ -103,10 +104,11 @@ Public Sub IndependentFrozenLoveProjectionAndChartAdmission(culture As String)
 Dim saved=CultureInfo.CurrentCulture
 Try
 CultureInfo.CurrentCulture=CultureInfo.GetCultureInfo(culture)
-For i As Integer=0 To 279
-Assert.AreEqual(Result(Function() Original35.Love(Cases35.Rows(i))),Result(Function() Love(Cases35.Rows(i))),"Love" & i)
-Next
-Finally
+            For i As Integer = 0 To 279
+                Dim ii As Integer = i
+                Assert.AreEqual(Result(Function() Original35.Love(Cases35.Rows(ii))), Result(Function() Love(Cases35.Rows(ii))), "Love" & ii)
+            Next
+        Finally
 CultureInfo.CurrentCulture=saved
 End Try
 End Sub

@@ -68,9 +68,10 @@ Public Class Psm25Tests
                     CollectionAssert.AreEqual({link.SetId, link.FocalRowIndex, link.MatchedRowIndex, link.TreatedRowIndex, link.ControlRowIndex}, {mapped.SetId, mapped.FocalOrdinal, mapped.MatchedOrdinal, mapped.TreatedOrdinal, mapped.ControlOrdinal})
                 Next
                 For i = 0 To input.RowCount - 1
+                    Dim ii As Integer = i
                     If result.Result.MatchingWeights IsNot Nothing Then Assert.AreEqual(Spc23Fixture.Bits(result.Result.MatchingWeights(i)), Spc23Fixture.Bits(presentation.Rows(i).MatchingWeight.Value))
                     If result.Result.BalancingWeights IsNot Nothing Then Assert.AreEqual(Spc23Fixture.Bits(result.Result.BalancingWeights(i)), Spc23Fixture.Bits(presentation.Rows(i).BalancingWeight.Value))
-                    Dim observation = result.Result.Observations.FirstOrDefault(Function(o) o.RowIndex = i)
+                    Dim observation = result.Result.Observations.FirstOrDefault(Function(o) o.RowIndex = ii)
                     If observation IsNot Nothing Then
                         Assert.AreEqual(observation.IncludedByCommonSupport, presentation.Rows(i).IncludedBySupport.Value)
                         Assert.AreEqual(observation.IncludedByTrimming, presentation.Rows(i).IncludedByTrimming.Value)

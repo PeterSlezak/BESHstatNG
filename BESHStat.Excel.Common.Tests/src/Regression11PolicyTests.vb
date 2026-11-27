@@ -95,7 +95,8 @@ Public Class Regression11PolicyTests
             If f.Categories IsNot Nothing Then
                 CollectionAssert.AreEqual(f.Categories, report.Rows.Categories)
                 For i = 0 To f.Ids.Length - 1
-                    Assert.AreEqual(1.0, Enumerable.Range(0, f.Categories.Length).Sum(Function(j) f.Fitted(i, j)), 0.000000001)
+                    Dim ii As Integer = i
+                    Assert.AreEqual(1.0, Enumerable.Range(0, f.Categories.Length).Sum(Function(j) f.Fitted(ii, j)), 0.000000001)
                 Next
             End If
             Assert.AreNotEqual(RegressionConvergence.Unknown, report.Convergence)
@@ -216,7 +217,8 @@ Public Class Regression11PolicyTests
         Dim expected = If(kind = "Ordinal" AndAlso first, {100, 10, -7}, {-7, 10, 100})
         CollectionAssert.AreEqual(expected, plan.Rows.Categories)
         For i = 0 To rows.Length - 1
-            Assert.AreEqual(1.0, Enumerable.Range(0, expected.Length).Sum(Function(j) plan.Rows.Fitted(i, j)), 0.000000001)
+            Dim ii As Integer = i
+            Assert.AreEqual(1.0, Enumerable.Range(0, expected.Length).Sum(Function(j) plan.Rows.Fitted(ii, j)), 0.000000001)
         Next
         Dim snapshot = plan.Report.ToContractSnapshot()
         CollectionAssert.AreEqual(expected, snapshot.Categories)

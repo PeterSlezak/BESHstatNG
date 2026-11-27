@@ -80,7 +80,8 @@ Public Class FriedmanReport50Tests
         Dim x = MatrixFor("worked")
         Dim input As New SpreadsheetRangeData With {.RowCount = 4, .ColumnCount = 3, .StartRow = 20, .StartColumn = 1}
         For r = 0 To 3
-            input.Rows.Add(Enumerable.Range(0, 3).Select(Function(c) SpreadsheetCellValue.NumberCell(x(r, c))).ToList())
+            Dim ii As Integer = r
+            input.Rows.Add(Enumerable.Range(0, 3).Select(Function(c) SpreadsheetCellValue.NumberCell(x(ii, c))).ToList())
         Next
         Return input
     End Function

@@ -76,7 +76,7 @@ Public Class Planning26Tests
                 Dim legacy = GetType(Planning26LegacyText).GetMethod(request.Method.ToString()).Invoke(Nothing, New Object() {request, report.CoreResult})
                 Dim text = GetType(SampleSizeTextProjection).GetMethod(request.Method.ToString()).Invoke(Nothing, New Object() {request, report.CoreResult})
                 Assert.AreEqual(CStr(legacy), CStr(text)) : Assert.AreEqual(CStr(legacy), report.Text)
-                CollectionAssert.AreEqual(report.Text.Split({vbNewLine}, StringSplitOptions.None), report.Lines.ToArray())
+                CollectionAssert.AreEqual(report.Text.Split({vbCrLf}, StringSplitOptions.None), report.Lines.ToArray())
                 node.Add(New XAttribute("classification", "POSITIVE_PARITY"), New XElement("result_sha256", Spc23Fixture.Hash(report.CoreResult)), New XElement("text_sha256", Spc23Fixture.Hash(report.Text)), New XElement("text", report.Text), New XElement("line_count", report.Lines.Count))
             End If
             Emit(node)

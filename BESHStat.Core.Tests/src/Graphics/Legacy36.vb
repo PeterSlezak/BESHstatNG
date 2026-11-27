@@ -10,9 +10,8 @@ Imports BESHStatNG.StatisticalProcessControl
 Namespace Global.Legacy36
 Public Module Original36
 Public Function KM0(plotData As survival.KaplanMeierPlotData, group As Integer) As Object()
-Dim probability(),time(),upCI(),lowCI(),cenProbability(),cenTimes() As Double
-Dim bCen As Boolean
-Dim plotUpper As Integer = plotData.SurvivalProbability.GetUpperBound(0)
+            Dim probability(), time() As Double
+            Dim plotUpper As Integer = plotData.SurvivalProbability.GetUpperBound(0)
                         ReDim probability(plotUpper + 1)
                         ReDim time(plotUpper + 1)
                         probability(0) = 1
@@ -32,8 +31,8 @@ Dim plotUpper As Integer = plotData.SurvivalProbability.GetUpperBound(0)
 Return New Object(){time,probability,True}
 End Function
 Public Function KM1(plotData As survival.KaplanMeierPlotData, group As Integer) As Object()
-Dim probability(),time(),upCI(),lowCI(),cenProbability(),cenTimes() As Double
-Dim bCen As Boolean
+            Dim cenProbability(), cenTimes() As Double
+            Dim bCen As Boolean
 Dim groupIndex As Integer = group
                         If plotData.CensoredCountByGroup(groupIndex) > 0 Then
                             ReDim cenProbability(plotData.CensoredCountByGroup(groupIndex) - 1)
@@ -53,9 +52,8 @@ Dim groupIndex As Integer = group
 Return New Object(){cenTimes,cenProbability,bCen}
 End Function
 Public Function KM2(plotData As survival.KaplanMeierPlotData, group As Integer) As Object()
-Dim probability(),time(),upCI(),lowCI(),cenProbability(),cenTimes() As Double
-Dim bCen As Boolean
-Dim groupIndex As Integer = group
+            Dim time(), upCI() As Double
+            Dim groupIndex As Integer = group
                             Dim plotUpper As Integer = plotData.SurvivalProbability.GetUpperBound(0)
                             ReDim upCI(plotUpper + 1)
                             ReDim time(plotData.SurvivalTime.Length)
@@ -76,9 +74,8 @@ Dim groupIndex As Integer = group
     Return New Object(){time,upCI,True}
 End Function
 Public Function KM3(plotData As survival.KaplanMeierPlotData, group As Integer) As Object()
-Dim probability(),time(),upCI(),lowCI(),cenProbability(),cenTimes() As Double
-Dim bCen As Boolean
-Dim groupIndex As Integer = group
+            Dim time(), lowCI() As Double
+            Dim groupIndex As Integer = group
                             Dim plotUpper As Integer = plotData.SurvivalProbability.GetUpperBound(0)
                             ReDim lowCI(plotUpper + 1)
                             ReDim time(plotData.SurvivalTime.Length)
