@@ -141,3 +141,26 @@ rerun or repaired. No blanket suite PASS is claimed.
 S0/S1 UNPROVEN; S2 DENY; MayRunNative=False;
 N1/N2 NOT_RELEASED_NOT_EXECUTED. No campaigns, ballots, reconciliation or
 restricted controls reopened. No merge, push, release or owner acceptance.
+
+## Generated-metadata reproducibility correction
+
+Owner-authorized bounded follow-up to reviewed feature commit
+`b723aa52449365a3a5efb9d41053e06b980e2014`. The physical methods.yml used CRLF,
+so its generated checksum differed from the unchanged canonical LF blob.
+Restored exact committed LF bytes for methods.yml, geometry.json and the form
+designer; these physical normalizations introduce no tracked content changes.
+Normal generators changed only five hash occurrences in four generated files:
+canonical SHA-256 `a91ba44e3a51fc138759bd53f19967f6d1e2433830abddc0a6ae2d8612828d06`
+replaces CRLF SHA-256 `c683cc476fa4d4fb865afa504675d9661cc483cb9158710c4bc462517ddd8924`.
+The metadata blob, generator algorithms, attributes, chart/UI and inference
+semantics remain unchanged. Only those four artifacts and this appended note
+are included in the additive local correction commit on 04A.52.
+
+From actual LF source: catalog and four generation/UDF-doc checks PASS; affected
+metadata/catalog/Help metadata tests 20 PASS; strict latest and v1.2.6.0 MkDocs
+builds PASS. Help remains 27 PASS / 4 inherited FAIL (same IDs/assertions above).
+Successor-blob readback, repeated read-only checks, all 32 feature physical/blob
+identities and compact command/EOL/hash receipts are in the private correction
+delivery. Prior managed/geometry/legacy results above are historical, not rerun.
+No executable algorithm changes, native/Release run, new acceptance or gate
+promotion. All retained restrictions above remain binding.
