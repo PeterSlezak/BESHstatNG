@@ -1,5 +1,17 @@
 # What's New
 
+## 04A.52 development source (unreleased; 27 November 2026)
+
+- [Friedman CD diagram and mean-rank plot](methods/friedman-test.md#critical-difference-diagram-and-mean-rank-plot-04a52)
+  are independent, initially unchecked display options. Both use one stored
+  Nemenyi result with the report: exact rank coordinates, ordinal labels,
+  calibrated CD ruler and overlapping maximal pairwise non-rejection groups.
+  Bars are not equivalence groups or confidence intervals.
+- Portable versioned geometry/SVG and managed Windows vector rendering are
+  implemented with bounded layout diagnostics and owned-chart cleanup. Native
+  Excel, resize/navigation smoke checks, Mac/Online, browser/WASM and Release
+  remain **NOT_RUN**. Both options off preserves the previous report behavior.
+
 ## 04A.51 development source (unreleased; 27 November 2026)
 
 - [Friedman–Nemenyi](methods/friedman-test.md#four-treatment-worked-example)

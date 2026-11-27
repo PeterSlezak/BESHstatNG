@@ -188,6 +188,7 @@
     <Compile Include="src\Graphics\3Dobjects.vb" />
     <Compile Include="src\Graphics\AgreementPlotExcel.vb" />
     <Compile Include="src\Graphics\BoxPlot.vb" />
+    <Compile Include="src\Graphics\FriedmanPlotExcel52.vb" />
     <Compile Include="src\Graphics\BulletChart.vb" />
     <Compile Include="src\Graphics\BulletChartExcel.vb" />
     <Compile Include="src\Graphics\CalibrationPlot.vb" />

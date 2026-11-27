@@ -89,6 +89,7 @@
     <Compile Include="src\PairedBlockAdapterTests.vb" />
     <Compile Include="src\FriedmanReport50AdapterTests.vb" />
     <Compile Include="src\FriedmanNemenyi51AdapterTests.vb" />
+    <Compile Include="src\FriedmanPlots52AdapterTests.vb" />
     <Compile Include="..\BESHStat.Core.Tests\src\StatTests\Friedman51Cases.vb"><Link>TestSupport\Friedman51Cases.vb</Link></Compile>
     <Content Include="..\BESHStat.Core.Tests\TestData\Friedman51\*.tsv"><Link>TestData\Friedman51\%(Filename)%(Extension)</Link><CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory></Content>
     <Compile Include="..\BESHStat.Core.Tests\src\StatTests\Friedman50Cases.vb"><Link>TestSupport\Friedman50Cases.vb</Link></Compile>

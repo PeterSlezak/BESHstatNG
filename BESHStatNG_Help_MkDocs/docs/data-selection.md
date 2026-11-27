@@ -105,3 +105,12 @@ uses four matched treatments and two alpha settings. Nemenyi requires at least
 two admitted complete blocks and three treatments; it uses exactly the same
 within-row average ranks and excludes the same incomplete blocks. Its adjusted
 p-values and CD decisions are reported separately from Conover/Dunn.
+
+On Friedman's Options tab, **Critical-difference diagram** and **Mean-rank
+plot** are independent and initially unchecked. They use the same admitted
+blocks and Nemenyi result as the table, with ordinal-qualified labels and
+ascending numeric ranks. See the [worked groups and portable schematics](methods/friedman-test.md#worked-diagram-groups).
+The CD ruler is a comparison guide, not a confidence interval; overlapping
+bars mean all members are pairwise not rejected, not equivalent. Missing blocks
+are excluded before either table or plot is prepared. An unavailable chart adds
+a diagnostic while retaining existing results and optional box output.

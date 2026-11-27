@@ -34,6 +34,7 @@ Public Class Ui0OneRefeditMulticol
         Me.TabPage_Options.Parent = Nothing
         Me.TabPage_OptionsRxC.Parent = Nothing
         Me.TabPage_OptionsICC.Parent = Nothing
+        ConfigureFriedmanControls52(Me.ckFriedmanCD, Me.ckFriedmanMeanRank, Me.Tag = HelpTopic.FriedmanTest)
 
         If Me.Tag = HelpTopic.FriedmanTest Then
             Me.TabPage_Options.Parent = Me.TabMultipage
@@ -799,20 +800,39 @@ Public Class Ui0OneRefeditMulticol
         Return Global.BESHStatNG.ExcelCommon.FriedmanReportPolicy.CreateWithNemenyi(data.X, data.varNames, alpha)
     End Function
 
+    Friend Shared Sub ConfigureFriedmanControls52(cd As System.Windows.Forms.CheckBox, mean As System.Windows.Forms.CheckBox, enabled As Boolean)
+        cd.Text = "Critical-difference diagram" : mean.Text = "Mean-rank plot"
+        cd.SetBounds(15, 75, 300, 23) : mean.SetBounds(15, 102, 300, 23)
+        cd.Checked = False : mean.Checked = False
+        cd.Visible = enabled : mean.Visible = enabled
+        cd.Enabled = enabled : mean.Enabled = enabled
+    End Sub
+
+    Friend Shared Function CreateFriedmanPreparation52(data As MultiGroupsPairedData, alpha As Double, options As FriedmanPlotOptions52) As FriedmanPreparation52
+        Return FriedmanReportPolicy.Prepare(data.X, data.varNames, alpha, options)
+    End Function
+
+    Friend Shared Function PrepareFriedmanBox52(data As MultiGroupsPairedData) As graphics.BoxPlot
+        Dim box As New graphics.BoxPlot(data.X, data.varNames)
+        box.Calculate()
+        box.CalcForPlotting()
+        Return box
+    End Function
+
     Private Sub RunFriedman(data As MultiGroupsPairedData)
         Dim box As graphics.BoxPlot = Nothing
 
         'Compute test
-        Dim res = CreateFriedmanReports(data, AppGlobals.DefaultAlpha)
+        Dim runAlpha As Double = AppGlobals.DefaultAlpha
+        Dim prepared = CreateFriedmanPreparation52(data, runAlpha, New FriedmanPlotOptions52(Me.ckFriedmanCD.Checked, Me.ckFriedmanMeanRank.Checked))
+        Dim res As New List(Of ResultTable)(prepared.Tables)
 
         'Compute descriptive statistics
         If Me.ckDescriptiveStatistics.Checked Then res.Add(ComputeDescriptiveStatistics(data))
 
         'box plot if requested
         If Me.ckBoxPlot.Checked Then
-            box = New graphics.BoxPlot(data.X, data.varNames)
-            box.Calculate()
-            box.CalcForPlotting()
+            box = PrepareFriedmanBox52(data)
             res.Add(box.wrapResults())
         End If
 
@@ -828,6 +848,14 @@ Public Class Ui0OneRefeditMulticol
         End If
 
         rr.writeToSheet(WriteRes, True)
+
+        If prepared.Plots IsNot Nothing AndAlso prepared.Plots.NativeAvailable Then
+            Dim origin As Range = CType(WriteRes.ws.Cells(WriteRes.RowID + 1, WriteRes.ColID), Range)
+            Dim surface As New FriedmanExcelSurface52(WriteRes.ws, box)
+            FriedmanPlotRenderer52.Render(prepared, CDbl(origin.Left), CDbl(origin.Top), surface, Me.ckBoxPlot.Checked,
+                Function() CoreServices.Regression.IsCancellationRequested())
+            Exit Sub
+        End If
 
         If Me.ckBoxPlot.Checked Then
             box.SetWs = WriteRes.ws

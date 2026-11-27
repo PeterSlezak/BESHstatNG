@@ -1,0 +1,2554 @@
+[
+  {
+    "key": "four-0.05",
+    "result": {
+      "Status": 0,
+      "MethodIdentifier": "Friedman-Nemenyi-Classical-InfiniteDf-51",
+      "ConventionDescription": "Full normal range Q(k, +Infinity); classical untied-null variance; single-step all-pairs",
+      "Diagnostic": "Asymptotic single-step all-pairs inference; interpret with the omnibus test. Non-rejection is not equivalence.",
+      "IsAvailable": true,
+      "BlockCount": 12,
+      "TreatmentCount": 4,
+      "Alpha": 0.05,
+      "Treatments": [
+        {
+          "Ordinal": 1,
+          "Label": "Treatment 1",
+          "SumRank": 12,
+          "MeanRank": 1
+        },
+        {
+          "Ordinal": 2,
+          "Label": "Treatment 2",
+          "SumRank": 24,
+          "MeanRank": 2
+        },
+        {
+          "Ordinal": 3,
+          "Label": "Treatment 3",
+          "SumRank": 36,
+          "MeanRank": 3
+        },
+        {
+          "Ordinal": 4,
+          "Label": "Treatment 4",
+          "SumRank": 48,
+          "MeanRank": 4
+        }
+      ],
+      "Comparisons": [
+        {
+          "FirstTreatment": {
+            "Ordinal": 1,
+            "Label": "Treatment 1",
+            "SumRank": 12,
+            "MeanRank": 1
+          },
+          "SecondTreatment": {
+            "Ordinal": 2,
+            "Label": "Treatment 2",
+            "SumRank": 24,
+            "MeanRank": 2
+          },
+          "MeanRankDifference": -1,
+          "AbsoluteMeanRankDifference": 1,
+          "Q": 2.6832815729997477,
+          "AdjustedPValue": 0.2291035369381518,
+          "Reject": false,
+          "PValueDecisionDisagreement": false
+        },
+        {
+          "FirstTreatment": {
+            "Ordinal": 1,
+            "Label": "Treatment 1",
+            "SumRank": 12,
+            "MeanRank": 1
+          },
+          "SecondTreatment": {
+            "Ordinal": 3,
+            "Label": "Treatment 3",
+            "SumRank": 36,
+            "MeanRank": 3
+          },
+          "MeanRankDifference": -2,
+          "AbsoluteMeanRankDifference": 2,
+          "Q": 5.366563145999495,
+          "AdjustedPValue": 0.0008510440561938001,
+          "Reject": true,
+          "PValueDecisionDisagreement": false
+        },
+        {
+          "FirstTreatment": {
+            "Ordinal": 1,
+            "Label": "Treatment 1",
+            "SumRank": 12,
+            "MeanRank": 1
+          },
+          "SecondTreatment": {
+            "Ordinal": 4,
+            "Label": "Treatment 4",
+            "SumRank": 48,
+            "MeanRank": 4
+          },
+          "MeanRankDifference": -3,
+          "AbsoluteMeanRankDifference": 3,
+          "Q": 8.049844718999243,
+          "AdjustedPValue": 7.517926919163432e-08,
+          "Reject": true,
+          "PValueDecisionDisagreement": false
+        },
+        {
+          "FirstTreatment": {
+            "Ordinal": 2,
+            "Label": "Treatment 2",
+            "SumRank": 24,
+            "MeanRank": 2
+          },
+          "SecondTreatment": {
+            "Ordinal": 3,
+            "Label": "Treatment 3",
+            "SumRank": 36,
+            "MeanRank": 3
+          },
+          "MeanRankDifference": -1,
+          "AbsoluteMeanRankDifference": 1,
+          "Q": 2.6832815729997477,
+          "AdjustedPValue": 0.2291035369381518,
+          "Reject": false,
+          "PValueDecisionDisagreement": false
+        },
+        {
+          "FirstTreatment": {
+            "Ordinal": 2,
+            "Label": "Treatment 2",
+            "SumRank": 24,
+            "MeanRank": 2
+          },
+          "SecondTreatment": {
+            "Ordinal": 4,
+            "Label": "Treatment 4",
+            "SumRank": 48,
+            "MeanRank": 4
+          },
+          "MeanRankDifference": -2,
+          "AbsoluteMeanRankDifference": 2,
+          "Q": 5.366563145999495,
+          "AdjustedPValue": 0.0008510440561938001,
+          "Reject": true,
+          "PValueDecisionDisagreement": false
+        },
+        {
+          "FirstTreatment": {
+            "Ordinal": 3,
+            "Label": "Treatment 3",
+            "SumRank": 36,
+            "MeanRank": 3
+          },
+          "SecondTreatment": {
+            "Ordinal": 4,
+            "Label": "Treatment 4",
+            "SumRank": 48,
+            "MeanRank": 4
+          },
+          "MeanRankDifference": -1,
+          "AbsoluteMeanRankDifference": 1,
+          "Q": 2.6832815729997477,
+          "AdjustedPValue": 0.2291035369381518,
+          "Reject": false,
+          "PValueDecisionDisagreement": false
+        }
+      ],
+      "HasTies": false,
+      "NoWithinBlockDiscrimination": false,
+      "LegacyOmnibusAvailable": true,
+      "Scale": 0.37267799624996495,
+      "StandardErrorDifference": 0.5270462766947299,
+      "QCritical": 3.6331595745150675,
+      "CriticalDifference": 1.3539986302866507,
+      "QuantileRelativeUncertainty": 2e-10
+    },
+    "spec": {
+      "Version": 1,
+      "SourceStatus": 0,
+      "AxisMinimum": 1,
+      "AxisMaximum": 4,
+      "RulerStartRank": 1,
+      "RulerEndRank": 2.3539986302866507,
+      "IsAvailable": true,
+      "Diagnostic": "Asymptotic single-step all-pairs inference; interpret with the omnibus test. Non-rejection is not equivalence.",
+      "MethodIdentifier": "Friedman-Nemenyi-Classical-InfiniteDf-51",
+      "SourceIdentity": "659f8c08e7bc37e93e66b80bff7338986e2ffc0e85b0a667130194bd5cbfc66a",
+      "Alpha": 0.05,
+      "CD": 1.3539986302866507,
+      "TreatmentCount": 4,
+      "BlockCount": 12,
+      "DomainMaximum": 4,
+      "Points": [
+        {
+          "Ordinal": 1,
+          "Label": "Treatment 1 [1]",
+          "MeanRank": 1,
+          "SumRank": 12,
+          "NormalizedX": 0
+        },
+        {
+          "Ordinal": 2,
+          "Label": "Treatment 2 [2]",
+          "MeanRank": 2,
+          "SumRank": 24,
+          "NormalizedX": 0.3333333333333333
+        },
+        {
+          "Ordinal": 3,
+          "Label": "Treatment 3 [3]",
+          "MeanRank": 3,
+          "SumRank": 36,
+          "NormalizedX": 0.6666666666666666
+        },
+        {
+          "Ordinal": 4,
+          "Label": "Treatment 4 [4]",
+          "MeanRank": 4,
+          "SumRank": 48,
+          "NormalizedX": 1
+        }
+      ],
+      "Groups": [
+        {
+          "Members": [
+            1,
+            2
+          ],
+          "LeftRank": 1,
+          "RightRank": 2,
+          "Lane": 0
+        },
+        {
+          "Members": [
+            2,
+            3
+          ],
+          "LeftRank": 2,
+          "RightRank": 3,
+          "Lane": 1
+        },
+        {
+          "Members": [
+            3,
+            4
+          ],
+          "LeftRank": 3,
+          "RightRank": 4,
+          "Lane": 2
+        }
+      ],
+      "NoWithinBlockDiscrimination": false,
+      "HasTies": false,
+      "PValueDecisionDisagreement": false,
+      "NativeAvailable": true,
+      "NativeDiagnostic": "Asymptotic single-step all-pairs inference; interpret with the omnibus test. Non-rejection is not equivalence."
+    },
+    "cd": {
+      "Width": 1020,
+      "Height": 484,
+      "Primitives": [
+        {
+          "Id": "title",
+          "Kind": "text",
+          "Role": "title",
+          "X": 40,
+          "Y": 16,
+          "X2": 960,
+          "Y2": 18,
+          "Text": "Friedman\u2013Nemenyi critical-difference diagram",
+          "Weight": 1,
+          "Dashed": false
+        },
+        {
+          "Id": "method",
+          "Kind": "text",
+          "Role": "method",
+          "X": 40,
+          "Y": 36,
+          "X2": 960,
+          "Y2": 18,
+          "Text": "Friedman-Nemenyi-Classical-InfiniteDf-51",
+          "Weight": 1,
+          "Dashed": false
+        },
+        {
+          "Id": "alpha",
+          "Kind": "text",
+          "Role": "nominal-level",
+          "X": 40,
+          "Y": 56,
+          "X2": 960,
+          "Y2": 18,
+          "Text": "alpha=0.050000000000000003; nominal familywise level 1-alpha (asymptotic, not exact coverage or a CI)",
+          "Weight": 1,
+          "Dashed": false
+        },
+        {
+          "Id": "cd-label",
+          "Kind": "text",
+          "Role": "cd-ruler-label",
+          "X": 40,
+          "Y": 76,
+          "X2": 960,
+          "Y2": 18,
+          "Text": "CD=1.3539986302866507 mean-rank units; ruler is a comparison guide, not a CI",
+          "Weight": 1,
+          "Dashed": false
+        },
+        {
+          "Id": "cd-ruler",
+          "Kind": "line",
+          "Role": "cd-ruler",
+          "X": 40,
+          "Y": 104,
+          "X2": 310.79972605733013,
+          "Y2": 104,
+          "Text": "",
+          "Weight": 2,
+          "Dashed": true
+        },
+        {
+          "Id": "cd-cap-1",
+          "Kind": "line",
+          "Role": "cd-ruler-cap",
+          "X": 40,
+          "Y": 100,
+          "X2": 40,
+          "Y2": 108,
+          "Text": "",
+          "Weight": 2,
+          "Dashed": false
+        },
+        {
+          "Id": "cd-cap-2.3539986302866507",
+          "Kind": "line",
+          "Role": "cd-ruler-cap",
+          "X": 310.79972605733013,
+          "Y": 100,
+          "X2": 310.79972605733013,
+          "Y2": 108,
+          "Text": "",
+          "Weight": 2,
+          "Dashed": false
+        },
+        {
+          "Id": "group-0",
+          "Kind": "line",
+          "Role": "non-rejected-group",
+          "X": 40,
+          "Y": 130,
+          "X2": 240,
+          "Y2": 130,
+          "Text": "",
+          "Weight": 3,
+          "Dashed": false
+        },
+        {
+          "Id": "group-label-0",
+          "Kind": "text",
+          "Role": "group-membership",
+          "X": 660,
+          "Y": 122,
+          "X2": 340,
+          "Y2": 18,
+          "Text": "G1 [1\u20132]",
+          "Weight": 1,
+          "Dashed": false
+        },
+        {
+          "Id": "group-1",
+          "Kind": "line",
+          "Role": "non-rejected-group",
+          "X": 240,
+          "Y": 154,
+          "X2": 440,
+          "Y2": 154,
+          "Text": "",
+          "Weight": 3,
+          "Dashed": false
+        },
+        {
+          "Id": "group-label-1",
+          "Kind": "text",
+          "Role": "group-membership",
+          "X": 660,
+          "Y": 146,
+          "X2": 340,
+          "Y2": 18,
+          "Text": "G2 [2\u20133]",
+          "Weight": 1,
+          "Dashed": false
+        },
+        {
+          "Id": "group-2",
+          "Kind": "line",
+          "Role": "non-rejected-group",
+          "X": 440,
+          "Y": 178,
+          "X2": 640,
+          "Y2": 178,
+          "Text": "",
+          "Weight": 3,
+          "Dashed": false
+        },
+        {
+          "Id": "group-label-2",
+          "Kind": "text",
+          "Role": "group-membership",
+          "X": 660,
+          "Y": 170,
+          "X2": 340,
+          "Y2": 18,
+          "Text": "G3 [3\u20134]",
+          "Weight": 1,
+          "Dashed": false
+        },
+        {
+          "Id": "rank-axis",
+          "Kind": "line",
+          "Role": "rank-axis",
+          "X": 40,
+          "Y": 217,
+          "X2": 640,
+          "Y2": 217,
+          "Text": "",
+          "Weight": 1,
+          "Dashed": false
+        },
+        {
+          "Id": "tick-1",
+          "Kind": "line",
+          "Role": "rank-tick",
+          "X": 40,
+          "Y": 213,
+          "X2": 40,
+          "Y2": 221,
+          "Text": "",
+          "Weight": 1,
+          "Dashed": false
+        },
+        {
+          "Id": "tick-label-1",
+          "Kind": "text",
+          "Role": "rank-tick-label",
+          "X": 35,
+          "Y": 195,
+          "X2": 965,
+          "Y2": 18,
+          "Text": "1",
+          "Weight": 1,
+          "Dashed": false
+        },
+        {
+          "Id": "tick-2",
+          "Kind": "line",
+          "Role": "rank-tick",
+          "X": 240,
+          "Y": 213,
+          "X2": 240,
+          "Y2": 221,
+          "Text": "",
+          "Weight": 1,
+          "Dashed": false
+        },
+        {
+          "Id": "tick-label-2",
+          "Kind": "text",
+          "Role": "rank-tick-label",
+          "X": 235,
+          "Y": 195,
+          "X2": 765,
+          "Y2": 18,
+          "Text": "2",
+          "Weight": 1,
+          "Dashed": false
+        },
+        {
+          "Id": "tick-3",
+          "Kind": "line",
+          "Role": "rank-tick",
+          "X": 440,
+          "Y": 213,
+          "X2": 440,
+          "Y2": 221,
+          "Text": "",
+          "Weight": 1,
+          "Dashed": false
+        },
+        {
+          "Id": "tick-label-3",
+          "Kind": "text",
+          "Role": "rank-tick-label",
+          "X": 435,
+          "Y": 195,
+          "X2": 565,
+          "Y2": 18,
+          "Text": "3",
+          "Weight": 1,
+          "Dashed": false
+        },
+        {
+          "Id": "tick-4",
+          "Kind": "line",
+          "Role": "rank-tick",
+          "X": 640,
+          "Y": 213,
+          "X2": 640,
+          "Y2": 221,
+          "Text": "",
+          "Weight": 1,
+          "Dashed": false
+        },
+        {
+          "Id": "tick-label-4",
+          "Kind": "text",
+          "Role": "rank-tick-label",
+          "X": 635,
+          "Y": 195,
+          "X2": 365,
+          "Y2": 18,
+          "Text": "4",
+          "Weight": 1,
+          "Dashed": false
+        },
+        {
+          "Id": "leader-vertical-1",
+          "Kind": "line",
+          "Role": "rank-leader",
+          "X": 40,
+          "Y": 217,
+          "X2": 40,
+          "Y2": 249,
+          "Text": "",
+          "Weight": 1,
+          "Dashed": true
+        },
+        {
+          "Id": "leader-label-1",
+          "Kind": "line",
+          "Role": "label-leader",
+          "X": 40,
+          "Y": 249,
+          "X2": 652,
+          "Y2": 249,
+          "Text": "",
+          "Weight": 1,
+          "Dashed": true
+        },
+        {
+          "Id": "marker-1",
+          "Kind": "circle",
+          "Role": "treatment-marker",
+          "X": 40,
+          "Y": 249,
+          "X2": 40,
+          "Y2": 249,
+          "Text": "",
+          "Weight": 2,
+          "Dashed": false
+        },
+        {
+          "Id": "label-1",
+          "Kind": "text",
+          "Role": "treatment-label",
+          "X": 660,
+          "Y": 241,
+          "X2": 340,
+          "Y2": 18,
+          "Text": "Treatment 1 [1]",
+          "Weight": 1,
+          "Dashed": false
+        },
+        {
+          "Id": "leader-vertical-2",
+          "Kind": "line",
+          "Role": "rank-leader",
+          "X": 240,
+          "Y": 217,
+          "X2": 240,
+          "Y2": 273,
+          "Text": "",
+          "Weight": 1,
+          "Dashed": true
+        },
+        {
+          "Id": "leader-label-2",
+          "Kind": "line",
+          "Role": "label-leader",
+          "X": 240,
+          "Y": 273,
+          "X2": 652,
+          "Y2": 273,
+          "Text": "",
+          "Weight": 1,
+          "Dashed": true
+        },
+        {
+          "Id": "marker-2",
+          "Kind": "circle",
+          "Role": "treatment-marker",
+          "X": 240,
+          "Y": 273,
+          "X2": 240,
+          "Y2": 273,
+          "Text": "",
+          "Weight": 2,
+          "Dashed": false
+        },
+        {
+          "Id": "label-2",
+          "Kind": "text",
+          "Role": "treatment-label",
+          "X": 660,
+          "Y": 265,
+          "X2": 340,
+          "Y2": 18,
+          "Text": "Treatment 2 [2]",
+          "Weight": 1,
+          "Dashed": false
+        },
+        {
+          "Id": "leader-vertical-3",
+          "Kind": "line",
+          "Role": "rank-leader",
+          "X": 440,
+          "Y": 217,
+          "X2": 440,
+          "Y2": 297,
+          "Text": "",
+          "Weight": 1,
+          "Dashed": true
+        },
+        {
+          "Id": "leader-label-3",
+          "Kind": "line",
+          "Role": "label-leader",
+          "X": 440,
+          "Y": 297,
+          "X2": 652,
+          "Y2": 297,
+          "Text": "",
+          "Weight": 1,
+          "Dashed": true
+        },
+        {
+          "Id": "marker-3",
+          "Kind": "circle",
+          "Role": "treatment-marker",
+          "X": 440,
+          "Y": 297,
+          "X2": 440,
+          "Y2": 297,
+          "Text": "",
+          "Weight": 2,
+          "Dashed": false
+        },
+        {
+          "Id": "label-3",
+          "Kind": "text",
+          "Role": "treatment-label",
+          "X": 660,
+          "Y": 289,
+          "X2": 340,
+          "Y2": 18,
+          "Text": "Treatment 3 [3]",
+          "Weight": 1,
+          "Dashed": false
+        },
+        {
+          "Id": "leader-vertical-4",
+          "Kind": "line",
+          "Role": "rank-leader",
+          "X": 640,
+          "Y": 217,
+          "X2": 640,
+          "Y2": 321,
+          "Text": "",
+          "Weight": 1,
+          "Dashed": true
+        },
+        {
+          "Id": "leader-label-4",
+          "Kind": "line",
+          "Role": "label-leader",
+          "X": 640,
+          "Y": 321,
+          "X2": 652,
+          "Y2": 321,
+          "Text": "",
+          "Weight": 1,
+          "Dashed": true
+        },
+        {
+          "Id": "marker-4",
+          "Kind": "circle",
+          "Role": "treatment-marker",
+          "X": 640,
+          "Y": 321,
+          "X2": 640,
+          "Y2": 321,
+          "Text": "",
+          "Weight": 2,
+          "Dashed": false
+        },
+        {
+          "Id": "label-4",
+          "Kind": "text",
+          "Role": "treatment-label",
+          "X": 660,
+          "Y": 313,
+          "X2": 340,
+          "Y2": 18,
+          "Text": "Treatment 4 [4]",
+          "Weight": 1,
+          "Dashed": false
+        },
+        {
+          "Id": "note-0",
+          "Kind": "text",
+          "Role": "diagnostic",
+          "X": 40,
+          "Y": 353,
+          "X2": 960,
+          "Y2": 18,
+          "Text": "Mean rank: ascending; smaller ranks mean smaller responses, not",
+          "Weight": 1,
+          "Dashed": false
+        },
+        {
+          "Id": "note-1",
+          "Kind": "text",
+          "Role": "diagnostic",
+          "X": 40,
+          "Y": 371,
+          "X2": 960,
+          "Y2": 18,
+          "Text": "universal preference. Bar = every displayed member pairwise not",
+          "Weight": 1,
+          "Dashed": false
+        },
+        {
+          "Id": "note-2",
+          "Kind": "text",
+          "Role": "diagnostic",
+          "X": 40,
+          "Y": 389,
+          "X2": 960,
+          "Y2": 18,
+          "Text": "rejected by Nemenyi at alpha. Overlapping groups are not transitive",
+          "Weight": 1,
+          "Dashed": false
+        },
+        {
+          "Id": "note-3",
+          "Kind": "text",
+          "Role": "diagnostic",
+          "X": 40,
+          "Y": 407,
+          "X2": 960,
+          "Y2": 18,
+          "Text": "or equivalence. Asymptotic single-step all-pairs inference;",
+          "Weight": 1,
+          "Dashed": false
+        },
+        {
+          "Id": "note-4",
+          "Kind": "text",
+          "Role": "diagnostic",
+          "X": 40,
+          "Y": 425,
+          "X2": 960,
+          "Y2": 18,
+          "Text": "interpret with the omnibus test. Non-rejection is not equivalence.",
+          "Weight": 1,
+          "Dashed": false
+        }
+      ]
+    },
+    "mean": {
+      "Width": 1020,
+      "Height": 484,
+      "Primitives": [
+        {
+          "Id": "title",
+          "Kind": "text",
+          "Role": "title",
+          "X": 40,
+          "Y": 16,
+          "X2": 960,
+          "Y2": 18,
+          "Text": "Friedman\u2013Nemenyi mean-rank plot",
+          "Weight": 1,
+          "Dashed": false
+        },
+        {
+          "Id": "method",
+          "Kind": "text",
+          "Role": "method",
+          "X": 40,
+          "Y": 36,
+          "X2": 960,
+          "Y2": 18,
+          "Text": "Friedman-Nemenyi-Classical-InfiniteDf-51",
+          "Weight": 1,
+          "Dashed": false
+        },
+        {
+          "Id": "alpha",
+          "Kind": "text",
+          "Role": "nominal-level",
+          "X": 40,
+          "Y": 56,
+          "X2": 960,
+          "Y2": 18,
+          "Text": "alpha=0.050000000000000003; nominal familywise level 1-alpha (asymptotic, not exact coverage or a CI)",
+          "Weight": 1,
+          "Dashed": false
+        },
+        {
+          "Id": "cd-label",
+          "Kind": "text",
+          "Role": "cd-ruler-label",
+          "X": 40,
+          "Y": 76,
+          "X2": 960,
+          "Y2": 18,
+          "Text": "CD=1.3539986302866507 mean-rank units; ruler is a comparison guide, not a CI",
+          "Weight": 1,
+          "Dashed": false
+        },
+        {
+          "Id": "cd-ruler",
+          "Kind": "line",
+          "Role": "cd-ruler",
+          "X": 40,
+          "Y": 104,
+          "X2": 310.79972605733013,
+          "Y2": 104,
+          "Text": "",
+          "Weight": 2,
+          "Dashed": true
+        },
+        {
+          "Id": "cd-cap-1",
+          "Kind": "line",
+          "Role": "cd-ruler-cap",
+          "X": 40,
+          "Y": 100,
+          "X2": 40,
+          "Y2": 108,
+          "Text": "",
+          "Weight": 2,
+          "Dashed": false
+        },
+        {
+          "Id": "cd-cap-2.3539986302866507",
+          "Kind": "line",
+          "Role": "cd-ruler-cap",
+          "X": 310.79972605733013,
+          "Y": 100,
+          "X2": 310.79972605733013,
+          "Y2": 108,
+          "Text": "",
+          "Weight": 2,
+          "Dashed": false
+        },
+        {
+          "Id": "rank-axis",
+          "Kind": "line",
+          "Role": "rank-axis",
+          "X": 40,
+          "Y": 145,
+          "X2": 640,
+          "Y2": 145,
+          "Text": "",
+          "Weight": 1,
+          "Dashed": false
+        },
+        {
+          "Id": "tick-1",
+          "Kind": "line",
+          "Role": "rank-tick",
+          "X": 40,
+          "Y": 141,
+          "X2": 40,
+          "Y2": 149,
+          "Text": "",
+          "Weight": 1,
+          "Dashed": false
+        },
+        {
+          "Id": "tick-label-1",
+          "Kind": "text",
+          "Role": "rank-tick-label",
+          "X": 35,
+          "Y": 123,
+          "X2": 965,
+          "Y2": 18,
+          "Text": "1",
+          "Weight": 1,
+          "Dashed": false
+        },
+        {
+          "Id": "tick-2",
+          "Kind": "line",
+          "Role": "rank-tick",
+          "X": 240,
+          "Y": 141,
+          "X2": 240,
+          "Y2": 149,
+          "Text": "",
+          "Weight": 1,
+          "Dashed": false
+        },
+        {
+          "Id": "tick-label-2",
+          "Kind": "text",
+          "Role": "rank-tick-label",
+          "X": 235,
+          "Y": 123,
+          "X2": 765,
+          "Y2": 18,
+          "Text": "2",
+          "Weight": 1,
+          "Dashed": false
+        },
+        {
+          "Id": "tick-3",
+          "Kind": "line",
+          "Role": "rank-tick",
+          "X": 440,
+          "Y": 141,
+          "X2": 440,
+          "Y2": 149,
+          "Text": "",
+          "Weight": 1,
+          "Dashed": false
+        },
+        {
+          "Id": "tick-label-3",
+          "Kind": "text",
+          "Role": "rank-tick-label",
+          "X": 435,
+          "Y": 123,
+          "X2": 565,
+          "Y2": 18,
+          "Text": "3",
+          "Weight": 1,
+          "Dashed": false
+        },
+        {
+          "Id": "tick-4",
+          "Kind": "line",
+          "Role": "rank-tick",
+          "X": 640,
+          "Y": 141,
+          "X2": 640,
+          "Y2": 149,
+          "Text": "",
+          "Weight": 1,
+          "Dashed": false
+        },
+        {
+          "Id": "tick-label-4",
+          "Kind": "text",
+          "Role": "rank-tick-label",
+          "X": 635,
+          "Y": 123,
+          "X2": 365,
+          "Y2": 18,
+          "Text": "4",
+          "Weight": 1,
+          "Dashed": false
+        },
+        {
+          "Id": "leader-label-1",
+          "Kind": "line",
+          "Role": "label-leader",
+          "X": 40,
+          "Y": 177,
+          "X2": 652,
+          "Y2": 177,
+          "Text": "",
+          "Weight": 1,
+          "Dashed": true
+        },
+        {
+          "Id": "marker-1",
+          "Kind": "circle",
+          "Role": "treatment-marker",
+          "X": 40,
+          "Y": 177,
+          "X2": 40,
+          "Y2": 177,
+          "Text": "",
+          "Weight": 2,
+          "Dashed": false
+        },
+        {
+          "Id": "label-1",
+          "Kind": "text",
+          "Role": "treatment-label",
+          "X": 660,
+          "Y": 169,
+          "X2": 340,
+          "Y2": 18,
+          "Text": "Treatment 1 [1]",
+          "Weight": 1,
+          "Dashed": false
+        },
+        {
+          "Id": "leader-label-2",
+          "Kind": "line",
+          "Role": "label-leader",
+          "X": 240,
+          "Y": 201,
+          "X2": 652,
+          "Y2": 201,
+          "Text": "",
+          "Weight": 1,
+          "Dashed": true
+        },
+        {
+          "Id": "marker-2",
+          "Kind": "circle",
+          "Role": "treatment-marker",
+          "X": 240,
+          "Y": 201,
+          "X2": 240,
+          "Y2": 201,
+          "Text": "",
+          "Weight": 2,
+          "Dashed": false
+        },
+        {
+          "Id": "label-2",
+          "Kind": "text",
+          "Role": "treatment-label",
+          "X": 660,
+          "Y": 193,
+          "X2": 340,
+          "Y2": 18,
+          "Text": "Treatment 2 [2]",
+          "Weight": 1,
+          "Dashed": false
+        },
+        {
+          "Id": "leader-label-3",
+          "Kind": "line",
+          "Role": "label-leader",
+          "X": 440,
+          "Y": 225,
+          "X2": 652,
+          "Y2": 225,
+          "Text": "",
+          "Weight": 1,
+          "Dashed": true
+        },
+        {
+          "Id": "marker-3",
+          "Kind": "circle",
+          "Role": "treatment-marker",
+          "X": 440,
+          "Y": 225,
+          "X2": 440,
+          "Y2": 225,
+          "Text": "",
+          "Weight": 2,
+          "Dashed": false
+        },
+        {
+          "Id": "label-3",
+          "Kind": "text",
+          "Role": "treatment-label",
+          "X": 660,
+          "Y": 217,
+          "X2": 340,
+          "Y2": 18,
+          "Text": "Treatment 3 [3]",
+          "Weight": 1,
+          "Dashed": false
+        },
+        {
+          "Id": "leader-label-4",
+          "Kind": "line",
+          "Role": "label-leader",
+          "X": 640,
+          "Y": 249,
+          "X2": 652,
+          "Y2": 249,
+          "Text": "",
+          "Weight": 1,
+          "Dashed": true
+        },
+        {
+          "Id": "marker-4",
+          "Kind": "circle",
+          "Role": "treatment-marker",
+          "X": 640,
+          "Y": 249,
+          "X2": 640,
+          "Y2": 249,
+          "Text": "",
+          "Weight": 2,
+          "Dashed": false
+        },
+        {
+          "Id": "label-4",
+          "Kind": "text",
+          "Role": "treatment-label",
+          "X": 660,
+          "Y": 241,
+          "X2": 340,
+          "Y2": 18,
+          "Text": "Treatment 4 [4]",
+          "Weight": 1,
+          "Dashed": false
+        },
+        {
+          "Id": "note-0",
+          "Kind": "text",
+          "Role": "diagnostic",
+          "X": 40,
+          "Y": 281,
+          "X2": 960,
+          "Y2": 18,
+          "Text": "Mean rank: ascending; smaller ranks mean smaller responses, not",
+          "Weight": 1,
+          "Dashed": false
+        },
+        {
+          "Id": "note-1",
+          "Kind": "text",
+          "Role": "diagnostic",
+          "X": 40,
+          "Y": 299,
+          "X2": 960,
+          "Y2": 18,
+          "Text": "universal preference. Separate treatment dots; no trend or",
+          "Weight": 1,
+          "Dashed": false
+        },
+        {
+          "Id": "note-2",
+          "Kind": "text",
+          "Role": "diagnostic",
+          "X": 40,
+          "Y": 317,
+          "X2": 960,
+          "Y2": 18,
+          "Text": "per-treatment CI. Asymptotic single-step all-pairs inference;",
+          "Weight": 1,
+          "Dashed": false
+        },
+        {
+          "Id": "note-3",
+          "Kind": "text",
+          "Role": "diagnostic",
+          "X": 40,
+          "Y": 335,
+          "X2": 960,
+          "Y2": 18,
+          "Text": "interpret with the omnibus test. Non-rejection is not equivalence.",
+          "Weight": 1,
+          "Dashed": false
+        }
+      ]
+    }
+  },
+  {
+    "key": "five-0.05",
+    "result": {
+      "Status": 0,
+      "MethodIdentifier": "Friedman-Nemenyi-Classical-InfiniteDf-51",
+      "ConventionDescription": "Full normal range Q(k, +Infinity); classical untied-null variance; single-step all-pairs",
+      "Diagnostic": "Asymptotic single-step all-pairs inference; interpret with the omnibus test. Non-rejection is not equivalence.",
+      "IsAvailable": true,
+      "BlockCount": 8,
+      "TreatmentCount": 5,
+      "Alpha": 0.05,
+      "Treatments": [
+        {
+          "Ordinal": 1,
+          "Label": "A",
+          "SumRank": 8,
+          "MeanRank": 1
+        },
+        {
+          "Ordinal": 2,
+          "Label": "B",
+          "SumRank": 16,
+          "MeanRank": 2
+        },
+        {
+          "Ordinal": 3,
+          "Label": "C",
+          "SumRank": 24,
+          "MeanRank": 3
+        },
+        {
+          "Ordinal": 4,
+          "Label": "D",
+          "SumRank": 32,
+          "MeanRank": 4
+        },
+        {
+          "Ordinal": 5,
+          "Label": "E",
+          "SumRank": 40,
+          "MeanRank": 5
+        }
+      ],
+      "Comparisons": [
+        {
+          "FirstTreatment": {
+            "Ordinal": 1,
+            "Label": "A",
+            "SumRank": 8,
+            "MeanRank": 1
+          },
+          "SecondTreatment": {
+            "Ordinal": 2,
+            "Label": "B",
+            "SumRank": 16,
+            "MeanRank": 2
+          },
+          "MeanRankDifference": -1,
+          "AbsoluteMeanRankDifference": 1,
+          "Q": 1.7888543819998317,
+          "AdjustedPValue": 0.7128224955669342,
+          "Reject": false,
+          "PValueDecisionDisagreement": false
+        },
+        {
+          "FirstTreatment": {
+            "Ordinal": 1,
+            "Label": "A",
+            "SumRank": 8,
+            "MeanRank": 1
+          },
+          "SecondTreatment": {
+            "Ordinal": 3,
+            "Label": "C",
+            "SumRank": 24,
+            "MeanRank": 3
+          },
+          "MeanRankDifference": -2,
+          "AbsoluteMeanRankDifference": 2,
+          "Q": 3.5777087639996634,
+          "AdjustedPValue": 0.08410076889953773,
+          "Reject": false,
+          "PValueDecisionDisagreement": false
+        },
+        {
+          "FirstTreatment": {
+            "Ordinal": 1,
+            "Label": "A",
+            "SumRank": 8,
+            "MeanRank": 1
+          },
+          "SecondTreatment": {
+            "Ordinal": 4,
+            "Label": "D",
+            "SumRank": 32,
+            "MeanRank": 4
+          },
+          "MeanRankDifference": -3,
+          "AbsoluteMeanRankDifference": 3,
+          "Q": 5.366563145999495,
+          "AdjustedPValue": 0.0013914627750411745,
+          "Reject": true,
+          "PValueDecisionDisagreement": false
+        },
+        {
+          "FirstTreatment": {
+            "Ordinal": 1,
+            "Label": "A",
+            "SumRank": 8,
+            "MeanRank": 1
+          },
+          "SecondTreatment": {
+            "Ordinal": 5,
+            "Label": "E",
+            "SumRank": 40,
+            "MeanRank": 5
+          },
+          "MeanRankDifference": -4,
+          "AbsoluteMeanRankDifference": 4,
+          "Q": 7.155417527999327,
+          "AdjustedPValue": 4.168612734882729e-06,
+          "Reject": true,
+          "PValueDecisionDisagreement": false
+        },
+        {
+          "FirstTreatment": {
+            "Ordinal": 2,
+            "Label": "B",
+            "SumRank": 16,
+            "MeanRank": 2
+          },
+          "SecondTreatment": {
+            "Ordinal": 3,
+            "Label": "C",
+            "SumRank": 24,
+            "MeanRank": 3
+          },
+          "MeanRankDifference": -1,
+          "AbsoluteMeanRankDifference": 1,
+          "Q": 1.7888543819998317,
+          "AdjustedPValue": 0.7128224955669342,
+          "Reject": false,
+          "PValueDecisionDisagreement": false
+        },
+        {
+          "FirstTreatment": {
+            "Ordinal": 2,
+            "Label": "B",
+            "SumRank": 16,
+            "MeanRank": 2
+          },
+          "SecondTreatment": {
+            "Ordinal": 4,
+            "Label": "D",
+            "SumRank": 32,
+            "MeanRank": 4
+          },
+          "MeanRankDifference": -2,
+          "AbsoluteMeanRankDifference": 2,
+          "Q": 3.5777087639996634,
+          "AdjustedPValue": 0.08410076889953773,
+          "Reject": false,
+          "PValueDecisionDisagreement": false
+        },
+        {
+          "FirstTreatment": {
+            "Ordinal": 2,
+            "Label": "B",
+            "SumRank": 16,
+            "MeanRank": 2
+          },
+          "SecondTreatment": {
+            "Ordinal": 5,
+            "Label": "E",
+            "SumRank": 40,
+            "MeanRank": 5
+          },
+          "MeanRankDifference": -3,
+          "AbsoluteMeanRankDifference": 3,
+          "Q": 5.366563145999495,
+          "AdjustedPValue": 0.0013914627750411745,
+          "Reject": true,
+          "PValueDecisionDisagreement": false
+        },
+        {
+          "FirstTreatment": {
+            "Ordinal": 3,
+            "Label": "C",
+            "SumRank": 24,
+            "MeanRank": 3
+          },
+          "SecondTreatment": {
+            "Ordinal": 4,
+            "Label": "D",
+            "SumRank": 32,
+            "MeanRank": 4
+          },
+          "MeanRankDifference": -1,
+          "AbsoluteMeanRankDifference": 1,
+          "Q": 1.7888543819998317,
+          "AdjustedPValue": 0.7128224955669342,
+          "Reject": false,
+          "PValueDecisionDisagreement": false
+        },
+        {
+          "FirstTreatment": {
+            "Ordinal": 3,
+            "Label": "C",
+            "SumRank": 24,
+            "MeanRank": 3
+          },
+          "SecondTreatment": {
+            "Ordinal": 5,
+            "Label": "E",
+            "SumRank": 40,
+            "MeanRank": 5
+          },
+          "MeanRankDifference": -2,
+          "AbsoluteMeanRankDifference": 2,
+          "Q": 3.5777087639996634,
+          "AdjustedPValue": 0.08410076889953773,
+          "Reject": false,
+          "PValueDecisionDisagreement": false
+        },
+        {
+          "FirstTreatment": {
+            "Ordinal": 4,
+            "Label": "D",
+            "SumRank": 32,
+            "MeanRank": 4
+          },
+          "SecondTreatment": {
+            "Ordinal": 5,
+            "Label": "E",
+            "SumRank": 40,
+            "MeanRank": 5
+          },
+          "MeanRankDifference": -1,
+          "AbsoluteMeanRankDifference": 1,
+          "Q": 1.7888543819998317,
+          "AdjustedPValue": 0.7128224955669342,
+          "Reject": false,
+          "PValueDecisionDisagreement": false
+        }
+      ],
+      "HasTies": false,
+      "NoWithinBlockDiscrimination": false,
+      "LegacyOmnibusAvailable": true,
+      "Scale": 0.5590169943749475,
+      "StandardErrorDifference": 0.7905694150420949,
+      "QCritical": 3.857655510378617,
+      "CriticalDifference": 2.1564949887458083,
+      "QuantileRelativeUncertainty": 2e-10
+    },
+    "spec": {
+      "Version": 1,
+      "SourceStatus": 0,
+      "AxisMinimum": 1,
+      "AxisMaximum": 5,
+      "RulerStartRank": 1,
+      "RulerEndRank": 3.1564949887458083,
+      "IsAvailable": true,
+      "Diagnostic": "Asymptotic single-step all-pairs inference; interpret with the omnibus test. Non-rejection is not equivalence.",
+      "MethodIdentifier": "Friedman-Nemenyi-Classical-InfiniteDf-51",
+      "SourceIdentity": "a18f0efc6eba2fab74e0380c24c784b5ea891a5dc5eab8ea3978aefb37296430",
+      "Alpha": 0.05,
+      "CD": 2.1564949887458083,
+      "TreatmentCount": 5,
+      "BlockCount": 8,
+      "DomainMaximum": 5,
+      "Points": [
+        {
+          "Ordinal": 1,
+          "Label": "A [1]",
+          "MeanRank": 1,
+          "SumRank": 8,
+          "NormalizedX": 0
+        },
+        {
+          "Ordinal": 2,
+          "Label": "B [2]",
+          "MeanRank": 2,
+          "SumRank": 16,
+          "NormalizedX": 0.25
+        },
+        {
+          "Ordinal": 3,
+          "Label": "C [3]",
+          "MeanRank": 3,
+          "SumRank": 24,
+          "NormalizedX": 0.5
+        },
+        {
+          "Ordinal": 4,
+          "Label": "D [4]",
+          "MeanRank": 4,
+          "SumRank": 32,
+          "NormalizedX": 0.75
+        },
+        {
+          "Ordinal": 5,
+          "Label": "E [5]",
+          "MeanRank": 5,
+          "SumRank": 40,
+          "NormalizedX": 1
+        }
+      ],
+      "Groups": [
+        {
+          "Members": [
+            1,
+            2,
+            3
+          ],
+          "LeftRank": 1,
+          "RightRank": 3,
+          "Lane": 0
+        },
+        {
+          "Members": [
+            2,
+            3,
+            4
+          ],
+          "LeftRank": 2,
+          "RightRank": 4,
+          "Lane": 1
+        },
+        {
+          "Members": [
+            3,
+            4,
+            5
+          ],
+          "LeftRank": 3,
+          "RightRank": 5,
+          "Lane": 2
+        }
+      ],
+      "NoWithinBlockDiscrimination": false,
+      "HasTies": false,
+      "PValueDecisionDisagreement": false,
+      "NativeAvailable": true,
+      "NativeDiagnostic": "Asymptotic single-step all-pairs inference; interpret with the omnibus test. Non-rejection is not equivalence."
+    },
+    "cd": {
+      "Width": 1020,
+      "Height": 508,
+      "Primitives": [
+        {
+          "Id": "title",
+          "Kind": "text",
+          "Role": "title",
+          "X": 40,
+          "Y": 16,
+          "X2": 960,
+          "Y2": 18,
+          "Text": "Friedman\u2013Nemenyi critical-difference diagram",
+          "Weight": 1,
+          "Dashed": false
+        },
+        {
+          "Id": "method",
+          "Kind": "text",
+          "Role": "method",
+          "X": 40,
+          "Y": 36,
+          "X2": 960,
+          "Y2": 18,
+          "Text": "Friedman-Nemenyi-Classical-InfiniteDf-51",
+          "Weight": 1,
+          "Dashed": false
+        },
+        {
+          "Id": "alpha",
+          "Kind": "text",
+          "Role": "nominal-level",
+          "X": 40,
+          "Y": 56,
+          "X2": 960,
+          "Y2": 18,
+          "Text": "alpha=0.050000000000000003; nominal familywise level 1-alpha (asymptotic, not exact coverage or a CI)",
+          "Weight": 1,
+          "Dashed": false
+        },
+        {
+          "Id": "cd-label",
+          "Kind": "text",
+          "Role": "cd-ruler-label",
+          "X": 40,
+          "Y": 76,
+          "X2": 960,
+          "Y2": 18,
+          "Text": "CD=2.1564949887458083 mean-rank units; ruler is a comparison guide, not a CI",
+          "Weight": 1,
+          "Dashed": false
+        },
+        {
+          "Id": "cd-ruler",
+          "Kind": "line",
+          "Role": "cd-ruler",
+          "X": 40,
+          "Y": 104,
+          "X2": 363.47424831187124,
+          "Y2": 104,
+          "Text": "",
+          "Weight": 2,
+          "Dashed": true
+        },
+        {
+          "Id": "cd-cap-1",
+          "Kind": "line",
+          "Role": "cd-ruler-cap",
+          "X": 40,
+          "Y": 100,
+          "X2": 40,
+          "Y2": 108,
+          "Text": "",
+          "Weight": 2,
+          "Dashed": false
+        },
+        {
+          "Id": "cd-cap-3.1564949887458083",
+          "Kind": "line",
+          "Role": "cd-ruler-cap",
+          "X": 363.47424831187124,
+          "Y": 100,
+          "X2": 363.47424831187124,
+          "Y2": 108,
+          "Text": "",
+          "Weight": 2,
+          "Dashed": false
+        },
+        {
+          "Id": "group-0",
+          "Kind": "line",
+          "Role": "non-rejected-group",
+          "X": 40,
+          "Y": 130,
+          "X2": 340,
+          "Y2": 130,
+          "Text": "",
+          "Weight": 3,
+          "Dashed": false
+        },
+        {
+          "Id": "group-label-0",
+          "Kind": "text",
+          "Role": "group-membership",
+          "X": 660,
+          "Y": 122,
+          "X2": 340,
+          "Y2": 18,
+          "Text": "G1 [1\u20133]",
+          "Weight": 1,
+          "Dashed": false
+        },
+        {
+          "Id": "group-1",
+          "Kind": "line",
+          "Role": "non-rejected-group",
+          "X": 190,
+          "Y": 154,
+          "X2": 490,
+          "Y2": 154,
+          "Text": "",
+          "Weight": 3,
+          "Dashed": false
+        },
+        {
+          "Id": "group-label-1",
+          "Kind": "text",
+          "Role": "group-membership",
+          "X": 660,
+          "Y": 146,
+          "X2": 340,
+          "Y2": 18,
+          "Text": "G2 [2\u20134]",
+          "Weight": 1,
+          "Dashed": false
+        },
+        {
+          "Id": "group-2",
+          "Kind": "line",
+          "Role": "non-rejected-group",
+          "X": 340,
+          "Y": 178,
+          "X2": 640,
+          "Y2": 178,
+          "Text": "",
+          "Weight": 3,
+          "Dashed": false
+        },
+        {
+          "Id": "group-label-2",
+          "Kind": "text",
+          "Role": "group-membership",
+          "X": 660,
+          "Y": 170,
+          "X2": 340,
+          "Y2": 18,
+          "Text": "G3 [3\u20135]",
+          "Weight": 1,
+          "Dashed": false
+        },
+        {
+          "Id": "rank-axis",
+          "Kind": "line",
+          "Role": "rank-axis",
+          "X": 40,
+          "Y": 217,
+          "X2": 640,
+          "Y2": 217,
+          "Text": "",
+          "Weight": 1,
+          "Dashed": false
+        },
+        {
+          "Id": "tick-1",
+          "Kind": "line",
+          "Role": "rank-tick",
+          "X": 40,
+          "Y": 213,
+          "X2": 40,
+          "Y2": 221,
+          "Text": "",
+          "Weight": 1,
+          "Dashed": false
+        },
+        {
+          "Id": "tick-label-1",
+          "Kind": "text",
+          "Role": "rank-tick-label",
+          "X": 35,
+          "Y": 195,
+          "X2": 965,
+          "Y2": 18,
+          "Text": "1",
+          "Weight": 1,
+          "Dashed": false
+        },
+        {
+          "Id": "tick-2",
+          "Kind": "line",
+          "Role": "rank-tick",
+          "X": 190,
+          "Y": 213,
+          "X2": 190,
+          "Y2": 221,
+          "Text": "",
+          "Weight": 1,
+          "Dashed": false
+        },
+        {
+          "Id": "tick-label-2",
+          "Kind": "text",
+          "Role": "rank-tick-label",
+          "X": 185,
+          "Y": 195,
+          "X2": 815,
+          "Y2": 18,
+          "Text": "2",
+          "Weight": 1,
+          "Dashed": false
+        },
+        {
+          "Id": "tick-3",
+          "Kind": "line",
+          "Role": "rank-tick",
+          "X": 340,
+          "Y": 213,
+          "X2": 340,
+          "Y2": 221,
+          "Text": "",
+          "Weight": 1,
+          "Dashed": false
+        },
+        {
+          "Id": "tick-label-3",
+          "Kind": "text",
+          "Role": "rank-tick-label",
+          "X": 335,
+          "Y": 195,
+          "X2": 665,
+          "Y2": 18,
+          "Text": "3",
+          "Weight": 1,
+          "Dashed": false
+        },
+        {
+          "Id": "tick-4",
+          "Kind": "line",
+          "Role": "rank-tick",
+          "X": 490,
+          "Y": 213,
+          "X2": 490,
+          "Y2": 221,
+          "Text": "",
+          "Weight": 1,
+          "Dashed": false
+        },
+        {
+          "Id": "tick-label-4",
+          "Kind": "text",
+          "Role": "rank-tick-label",
+          "X": 485,
+          "Y": 195,
+          "X2": 515,
+          "Y2": 18,
+          "Text": "4",
+          "Weight": 1,
+          "Dashed": false
+        },
+        {
+          "Id": "tick-5",
+          "Kind": "line",
+          "Role": "rank-tick",
+          "X": 640,
+          "Y": 213,
+          "X2": 640,
+          "Y2": 221,
+          "Text": "",
+          "Weight": 1,
+          "Dashed": false
+        },
+        {
+          "Id": "tick-label-5",
+          "Kind": "text",
+          "Role": "rank-tick-label",
+          "X": 635,
+          "Y": 195,
+          "X2": 365,
+          "Y2": 18,
+          "Text": "5",
+          "Weight": 1,
+          "Dashed": false
+        },
+        {
+          "Id": "leader-vertical-1",
+          "Kind": "line",
+          "Role": "rank-leader",
+          "X": 40,
+          "Y": 217,
+          "X2": 40,
+          "Y2": 249,
+          "Text": "",
+          "Weight": 1,
+          "Dashed": true
+        },
+        {
+          "Id": "leader-label-1",
+          "Kind": "line",
+          "Role": "label-leader",
+          "X": 40,
+          "Y": 249,
+          "X2": 652,
+          "Y2": 249,
+          "Text": "",
+          "Weight": 1,
+          "Dashed": true
+        },
+        {
+          "Id": "marker-1",
+          "Kind": "circle",
+          "Role": "treatment-marker",
+          "X": 40,
+          "Y": 249,
+          "X2": 40,
+          "Y2": 249,
+          "Text": "",
+          "Weight": 2,
+          "Dashed": false
+        },
+        {
+          "Id": "label-1",
+          "Kind": "text",
+          "Role": "treatment-label",
+          "X": 660,
+          "Y": 241,
+          "X2": 340,
+          "Y2": 18,
+          "Text": "A [1]",
+          "Weight": 1,
+          "Dashed": false
+        },
+        {
+          "Id": "leader-vertical-2",
+          "Kind": "line",
+          "Role": "rank-leader",
+          "X": 190,
+          "Y": 217,
+          "X2": 190,
+          "Y2": 273,
+          "Text": "",
+          "Weight": 1,
+          "Dashed": true
+        },
+        {
+          "Id": "leader-label-2",
+          "Kind": "line",
+          "Role": "label-leader",
+          "X": 190,
+          "Y": 273,
+          "X2": 652,
+          "Y2": 273,
+          "Text": "",
+          "Weight": 1,
+          "Dashed": true
+        },
+        {
+          "Id": "marker-2",
+          "Kind": "circle",
+          "Role": "treatment-marker",
+          "X": 190,
+          "Y": 273,
+          "X2": 190,
+          "Y2": 273,
+          "Text": "",
+          "Weight": 2,
+          "Dashed": false
+        },
+        {
+          "Id": "label-2",
+          "Kind": "text",
+          "Role": "treatment-label",
+          "X": 660,
+          "Y": 265,
+          "X2": 340,
+          "Y2": 18,
+          "Text": "B [2]",
+          "Weight": 1,
+          "Dashed": false
+        },
+        {
+          "Id": "leader-vertical-3",
+          "Kind": "line",
+          "Role": "rank-leader",
+          "X": 340,
+          "Y": 217,
+          "X2": 340,
+          "Y2": 297,
+          "Text": "",
+          "Weight": 1,
+          "Dashed": true
+        },
+        {
+          "Id": "leader-label-3",
+          "Kind": "line",
+          "Role": "label-leader",
+          "X": 340,
+          "Y": 297,
+          "X2": 652,
+          "Y2": 297,
+          "Text": "",
+          "Weight": 1,
+          "Dashed": true
+        },
+        {
+          "Id": "marker-3",
+          "Kind": "circle",
+          "Role": "treatment-marker",
+          "X": 340,
+          "Y": 297,
+          "X2": 340,
+          "Y2": 297,
+          "Text": "",
+          "Weight": 2,
+          "Dashed": false
+        },
+        {
+          "Id": "label-3",
+          "Kind": "text",
+          "Role": "treatment-label",
+          "X": 660,
+          "Y": 289,
+          "X2": 340,
+          "Y2": 18,
+          "Text": "C [3]",
+          "Weight": 1,
+          "Dashed": false
+        },
+        {
+          "Id": "leader-vertical-4",
+          "Kind": "line",
+          "Role": "rank-leader",
+          "X": 490,
+          "Y": 217,
+          "X2": 490,
+          "Y2": 321,
+          "Text": "",
+          "Weight": 1,
+          "Dashed": true
+        },
+        {
+          "Id": "leader-label-4",
+          "Kind": "line",
+          "Role": "label-leader",
+          "X": 490,
+          "Y": 321,
+          "X2": 652,
+          "Y2": 321,
+          "Text": "",
+          "Weight": 1,
+          "Dashed": true
+        },
+        {
+          "Id": "marker-4",
+          "Kind": "circle",
+          "Role": "treatment-marker",
+          "X": 490,
+          "Y": 321,
+          "X2": 490,
+          "Y2": 321,
+          "Text": "",
+          "Weight": 2,
+          "Dashed": false
+        },
+        {
+          "Id": "label-4",
+          "Kind": "text",
+          "Role": "treatment-label",
+          "X": 660,
+          "Y": 313,
+          "X2": 340,
+          "Y2": 18,
+          "Text": "D [4]",
+          "Weight": 1,
+          "Dashed": false
+        },
+        {
+          "Id": "leader-vertical-5",
+          "Kind": "line",
+          "Role": "rank-leader",
+          "X": 640,
+          "Y": 217,
+          "X2": 640,
+          "Y2": 345,
+          "Text": "",
+          "Weight": 1,
+          "Dashed": true
+        },
+        {
+          "Id": "leader-label-5",
+          "Kind": "line",
+          "Role": "label-leader",
+          "X": 640,
+          "Y": 345,
+          "X2": 652,
+          "Y2": 345,
+          "Text": "",
+          "Weight": 1,
+          "Dashed": true
+        },
+        {
+          "Id": "marker-5",
+          "Kind": "circle",
+          "Role": "treatment-marker",
+          "X": 640,
+          "Y": 345,
+          "X2": 640,
+          "Y2": 345,
+          "Text": "",
+          "Weight": 2,
+          "Dashed": false
+        },
+        {
+          "Id": "label-5",
+          "Kind": "text",
+          "Role": "treatment-label",
+          "X": 660,
+          "Y": 337,
+          "X2": 340,
+          "Y2": 18,
+          "Text": "E [5]",
+          "Weight": 1,
+          "Dashed": false
+        },
+        {
+          "Id": "note-0",
+          "Kind": "text",
+          "Role": "diagnostic",
+          "X": 40,
+          "Y": 377,
+          "X2": 960,
+          "Y2": 18,
+          "Text": "Mean rank: ascending; smaller ranks mean smaller responses, not",
+          "Weight": 1,
+          "Dashed": false
+        },
+        {
+          "Id": "note-1",
+          "Kind": "text",
+          "Role": "diagnostic",
+          "X": 40,
+          "Y": 395,
+          "X2": 960,
+          "Y2": 18,
+          "Text": "universal preference. Bar = every displayed member pairwise not",
+          "Weight": 1,
+          "Dashed": false
+        },
+        {
+          "Id": "note-2",
+          "Kind": "text",
+          "Role": "diagnostic",
+          "X": 40,
+          "Y": 413,
+          "X2": 960,
+          "Y2": 18,
+          "Text": "rejected by Nemenyi at alpha. Overlapping groups are not transitive",
+          "Weight": 1,
+          "Dashed": false
+        },
+        {
+          "Id": "note-3",
+          "Kind": "text",
+          "Role": "diagnostic",
+          "X": 40,
+          "Y": 431,
+          "X2": 960,
+          "Y2": 18,
+          "Text": "or equivalence. Asymptotic single-step all-pairs inference;",
+          "Weight": 1,
+          "Dashed": false
+        },
+        {
+          "Id": "note-4",
+          "Kind": "text",
+          "Role": "diagnostic",
+          "X": 40,
+          "Y": 449,
+          "X2": 960,
+          "Y2": 18,
+          "Text": "interpret with the omnibus test. Non-rejection is not equivalence.",
+          "Weight": 1,
+          "Dashed": false
+        }
+      ]
+    },
+    "mean": {
+      "Width": 1020,
+      "Height": 508,
+      "Primitives": [
+        {
+          "Id": "title",
+          "Kind": "text",
+          "Role": "title",
+          "X": 40,
+          "Y": 16,
+          "X2": 960,
+          "Y2": 18,
+          "Text": "Friedman\u2013Nemenyi mean-rank plot",
+          "Weight": 1,
+          "Dashed": false
+        },
+        {
+          "Id": "method",
+          "Kind": "text",
+          "Role": "method",
+          "X": 40,
+          "Y": 36,
+          "X2": 960,
+          "Y2": 18,
+          "Text": "Friedman-Nemenyi-Classical-InfiniteDf-51",
+          "Weight": 1,
+          "Dashed": false
+        },
+        {
+          "Id": "alpha",
+          "Kind": "text",
+          "Role": "nominal-level",
+          "X": 40,
+          "Y": 56,
+          "X2": 960,
+          "Y2": 18,
+          "Text": "alpha=0.050000000000000003; nominal familywise level 1-alpha (asymptotic, not exact coverage or a CI)",
+          "Weight": 1,
+          "Dashed": false
+        },
+        {
+          "Id": "cd-label",
+          "Kind": "text",
+          "Role": "cd-ruler-label",
+          "X": 40,
+          "Y": 76,
+          "X2": 960,
+          "Y2": 18,
+          "Text": "CD=2.1564949887458083 mean-rank units; ruler is a comparison guide, not a CI",
+          "Weight": 1,
+          "Dashed": false
+        },
+        {
+          "Id": "cd-ruler",
+          "Kind": "line",
+          "Role": "cd-ruler",
+          "X": 40,
+          "Y": 104,
+          "X2": 363.47424831187124,
+          "Y2": 104,
+          "Text": "",
+          "Weight": 2,
+          "Dashed": true
+        },
+        {
+          "Id": "cd-cap-1",
+          "Kind": "line",
+          "Role": "cd-ruler-cap",
+          "X": 40,
+          "Y": 100,
+          "X2": 40,
+          "Y2": 108,
+          "Text": "",
+          "Weight": 2,
+          "Dashed": false
+        },
+        {
+          "Id": "cd-cap-3.1564949887458083",
+          "Kind": "line",
+          "Role": "cd-ruler-cap",
+          "X": 363.47424831187124,
+          "Y": 100,
+          "X2": 363.47424831187124,
+          "Y2": 108,
+          "Text": "",
+          "Weight": 2,
+          "Dashed": false
+        },
+        {
+          "Id": "rank-axis",
+          "Kind": "line",
+          "Role": "rank-axis",
+          "X": 40,
+          "Y": 145,
+          "X2": 640,
+          "Y2": 145,
+          "Text": "",
+          "Weight": 1,
+          "Dashed": false
+        },
+        {
+          "Id": "tick-1",
+          "Kind": "line",
+          "Role": "rank-tick",
+          "X": 40,
+          "Y": 141,
+          "X2": 40,
+          "Y2": 149,
+          "Text": "",
+          "Weight": 1,
+          "Dashed": false
+        },
+        {
+          "Id": "tick-label-1",
+          "Kind": "text",
+          "Role": "rank-tick-label",
+          "X": 35,
+          "Y": 123,
+          "X2": 965,
+          "Y2": 18,
+          "Text": "1",
+          "Weight": 1,
+          "Dashed": false
+        },
+        {
+          "Id": "tick-2",
+          "Kind": "line",
+          "Role": "rank-tick",
+          "X": 190,
+          "Y": 141,
+          "X2": 190,
+          "Y2": 149,
+          "Text": "",
+          "Weight": 1,
+          "Dashed": false
+        },
+        {
+          "Id": "tick-label-2",
+          "Kind": "text",
+          "Role": "rank-tick-label",
+          "X": 185,
+          "Y": 123,
+          "X2": 815,
+          "Y2": 18,
+          "Text": "2",
+          "Weight": 1,
+          "Dashed": false
+        },
+        {
+          "Id": "tick-3",
+          "Kind": "line",
+          "Role": "rank-tick",
+          "X": 340,
+          "Y": 141,
+          "X2": 340,
+          "Y2": 149,
+          "Text": "",
+          "Weight": 1,
+          "Dashed": false
+        },
+        {
+          "Id": "tick-label-3",
+          "Kind": "text",
+          "Role": "rank-tick-label",
+          "X": 335,
+          "Y": 123,
+          "X2": 665,
+          "Y2": 18,
+          "Text": "3",
+          "Weight": 1,
+          "Dashed": false
+        },
+        {
+          "Id": "tick-4",
+          "Kind": "line",
+          "Role": "rank-tick",
+          "X": 490,
+          "Y": 141,
+          "X2": 490,
+          "Y2": 149,
+          "Text": "",
+          "Weight": 1,
+          "Dashed": false
+        },
+        {
+          "Id": "tick-label-4",
+          "Kind": "text",
+          "Role": "rank-tick-label",
+          "X": 485,
+          "Y": 123,
+          "X2": 515,
+          "Y2": 18,
+          "Text": "4",
+          "Weight": 1,
+          "Dashed": false
+        },
+        {
+          "Id": "tick-5",
+          "Kind": "line",
+          "Role": "rank-tick",
+          "X": 640,
+          "Y": 141,
+          "X2": 640,
+          "Y2": 149,
+          "Text": "",
+          "Weight": 1,
+          "Dashed": false
+        },
+        {
+          "Id": "tick-label-5",
+          "Kind": "text",
+          "Role": "rank-tick-label",
+          "X": 635,
+          "Y": 123,
+          "X2": 365,
+          "Y2": 18,
+          "Text": "5",
+          "Weight": 1,
+          "Dashed": false
+        },
+        {
+          "Id": "leader-label-1",
+          "Kind": "line",
+          "Role": "label-leader",
+          "X": 40,
+          "Y": 177,
+          "X2": 652,
+          "Y2": 177,
+          "Text": "",
+          "Weight": 1,
+          "Dashed": true
+        },
+        {
+          "Id": "marker-1",
+          "Kind": "circle",
+          "Role": "treatment-marker",
+          "X": 40,
+          "Y": 177,
+          "X2": 40,
+          "Y2": 177,
+          "Text": "",
+          "Weight": 2,
+          "Dashed": false
+        },
+        {
+          "Id": "label-1",
+          "Kind": "text",
+          "Role": "treatment-label",
+          "X": 660,
+          "Y": 169,
+          "X2": 340,
+          "Y2": 18,
+          "Text": "A [1]",
+          "Weight": 1,
+          "Dashed": false
+        },
+        {
+          "Id": "leader-label-2",
+          "Kind": "line",
+          "Role": "label-leader",
+          "X": 190,
+          "Y": 201,
+          "X2": 652,
+          "Y2": 201,
+          "Text": "",
+          "Weight": 1,
+          "Dashed": true
+        },
+        {
+          "Id": "marker-2",
+          "Kind": "circle",
+          "Role": "treatment-marker",
+          "X": 190,
+          "Y": 201,
+          "X2": 190,
+          "Y2": 201,
+          "Text": "",
+          "Weight": 2,
+          "Dashed": false
+        },
+        {
+          "Id": "label-2",
+          "Kind": "text",
+          "Role": "treatment-label",
+          "X": 660,
+          "Y": 193,
+          "X2": 340,
+          "Y2": 18,
+          "Text": "B [2]",
+          "Weight": 1,
+          "Dashed": false
+        },
+        {
+          "Id": "leader-label-3",
+          "Kind": "line",
+          "Role": "label-leader",
+          "X": 340,
+          "Y": 225,
+          "X2": 652,
+          "Y2": 225,
+          "Text": "",
+          "Weight": 1,
+          "Dashed": true
+        },
+        {
+          "Id": "marker-3",
+          "Kind": "circle",
+          "Role": "treatment-marker",
+          "X": 340,
+          "Y": 225,
+          "X2": 340,
+          "Y2": 225,
+          "Text": "",
+          "Weight": 2,
+          "Dashed": false
+        },
+        {
+          "Id": "label-3",
+          "Kind": "text",
+          "Role": "treatment-label",
+          "X": 660,
+          "Y": 217,
+          "X2": 340,
+          "Y2": 18,
+          "Text": "C [3]",
+          "Weight": 1,
+          "Dashed": false
+        },
+        {
+          "Id": "leader-label-4",
+          "Kind": "line",
+          "Role": "label-leader",
+          "X": 490,
+          "Y": 249,
+          "X2": 652,
+          "Y2": 249,
+          "Text": "",
+          "Weight": 1,
+          "Dashed": true
+        },
+        {
+          "Id": "marker-4",
+          "Kind": "circle",
+          "Role": "treatment-marker",
+          "X": 490,
+          "Y": 249,
+          "X2": 490,
+          "Y2": 249,
+          "Text": "",
+          "Weight": 2,
+          "Dashed": false
+        },
+        {
+          "Id": "label-4",
+          "Kind": "text",
+          "Role": "treatment-label",
+          "X": 660,
+          "Y": 241,
+          "X2": 340,
+          "Y2": 18,
+          "Text": "D [4]",
+          "Weight": 1,
+          "Dashed": false
+        },
+        {
+          "Id": "leader-label-5",
+          "Kind": "line",
+          "Role": "label-leader",
+          "X": 640,
+          "Y": 273,
+          "X2": 652,
+          "Y2": 273,
+          "Text": "",
+          "Weight": 1,
+          "Dashed": true
+        },
+        {
+          "Id": "marker-5",
+          "Kind": "circle",
+          "Role": "treatment-marker",
+          "X": 640,
+          "Y": 273,
+          "X2": 640,
+          "Y2": 273,
+          "Text": "",
+          "Weight": 2,
+          "Dashed": false
+        },
+        {
+          "Id": "label-5",
+          "Kind": "text",
+          "Role": "treatment-label",
+          "X": 660,
+          "Y": 265,
+          "X2": 340,
+          "Y2": 18,
+          "Text": "E [5]",
+          "Weight": 1,
+          "Dashed": false
+        },
+        {
+          "Id": "note-0",
+          "Kind": "text",
+          "Role": "diagnostic",
+          "X": 40,
+          "Y": 305,
+          "X2": 960,
+          "Y2": 18,
+          "Text": "Mean rank: ascending; smaller ranks mean smaller responses, not",
+          "Weight": 1,
+          "Dashed": false
+        },
+        {
+          "Id": "note-1",
+          "Kind": "text",
+          "Role": "diagnostic",
+          "X": 40,
+          "Y": 323,
+          "X2": 960,
+          "Y2": 18,
+          "Text": "universal preference. Separate treatment dots; no trend or",
+          "Weight": 1,
+          "Dashed": false
+        },
+        {
+          "Id": "note-2",
+          "Kind": "text",
+          "Role": "diagnostic",
+          "X": 40,
+          "Y": 341,
+          "X2": 960,
+          "Y2": 18,
+          "Text": "per-treatment CI. Asymptotic single-step all-pairs inference;",
+          "Weight": 1,
+          "Dashed": false
+        },
+        {
+          "Id": "note-3",
+          "Kind": "text",
+          "Role": "diagnostic",
+          "X": 40,
+          "Y": 359,
+          "X2": 960,
+          "Y2": 18,
+          "Text": "interpret with the omnibus test. Non-rejection is not equivalence.",
+          "Weight": 1,
+          "Dashed": false
+        }
+      ]
+    }
+  }
+]

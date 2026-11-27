@@ -73,6 +73,9 @@ Namespace graphics
     ''' </list>
     ''' </summary>
     Public Class BoxPlot
+        ' Optional scoped ownership notification for the Friedman chart transaction.
+        ' Nothing preserves every existing caller's creation/placement behavior.
+        Friend Property CreatedChart52 As Action(Of Shape)
         ''' <summary>Grouped input data (each group is a separate array).</summary>
         Private pData()() As Double
 
@@ -254,6 +257,7 @@ Namespace graphics
             udBoxPlotAxis = New CHARTscale With {.Min = axis.Min, .Max = axis.Max, .Scale = axis.Scale}
 
             Dim chartShape As Object = Me.pWS.Shapes.AddChart
+            If CreatedChart52 IsNot Nothing Then CreatedChart52.Invoke(CType(chartShape, Shape))
             If chartWidth.HasValue Then chartShape.Width = CSng(chartWidth.Value)
             If chartHeight.HasValue Then chartShape.Height = CSng(chartHeight.Value)
 

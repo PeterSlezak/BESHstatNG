@@ -86,6 +86,38 @@ establish native, Mac/Online or WASM availability. Native/manual Help, browser/W
 and Release validation remain **NOT_RUN**. See the
 [assumptions, numerical limits and reproducible example](methods/friedman-test.md#classical-friedmannemenyi-all-pairs-inference).
 
+## Diagram preparation and rendering (04A.52 development source)
+
+`FriedmanReportPolicy.Prepare` returns a `FriedmanPreparation52` containing one
+immutable Core inference object, its existing tables and requested plot spec.
+`Create` stays the legacy/UDF route; `CreateWithNemenyi` delegates to preparation
+with plots off. The GUI captures global alpha once. No Core solver, ranking,
+admission or inference arithmetic changes for diagrams.
+
+`FriedmanPlotSpec52` copies rank identities and creates maximal contiguous
+non-rejection windows using stored `Reject` decisions. It verifies every
+internal pair and complete coverage; an inconsistent graph is unavailable.
+Overlapping groups have deterministic separate lanes, and equal coordinates
+are not jittered. The version-1 DataContract retains exact numeric ranks, CD,
+alpha, group memberships and a source snapshot fingerprint. Arrays are copied.
+
+`FriedmanPlotScene52` measures shared vector primitives for Excel and SVG. It
+reuses 04A.34 `BulletMeasuredGeometryCore.MapX` and
+`ComparisonCoordinatesCore.OrdinalY`, extending the domain for a long CD ruler
+while retaining rank ticks 1..k. SVG examples are generated from this actual
+scene, not screenshots. Portable bounds are 200 treatments/16000×12000 points;
+Excel initial drawings additionally require ≤60 treatments/6000×6000 points.
+
+`FriedmanPlotRenderer52` dispatches those scenes through
+`IFriedmanPlotSurface52` only after a successful report write/overwrite choice.
+The actual Excel surface uses chart-contained vector shapes and resize events,
+following the 04A.34 bullet overlay convention without adding an Office.Core
+reference. Owned chart containers are stacked below tables, optional box last;
+rollback removes only current-run creations. Managed recordings test placement,
+primitives, controls and failure cleanup; native execution is **NOT_RUN**.
+The [method page](methods/friedman-test.md#critical-difference-diagram-and-mean-rank-plot-04a52)
+documents rank direction, nominal alpha, ties, unavailable states and limitations.
+
 ## Performance notes
 
 - **Large ranges:** iterative models (Cox/GLM/GEE) will naturally take longer on large datasets.

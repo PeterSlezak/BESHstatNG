@@ -43,6 +43,8 @@ Partial Class Ui0OneRefeditMulticol
         Me.ckMauchly = New System.Windows.Forms.CheckBox()
         Me.ckBoxPlot = New System.Windows.Forms.CheckBox()
         Me.ckDescriptiveStatistics = New System.Windows.Forms.CheckBox()
+        Me.ckFriedmanCD = New System.Windows.Forms.CheckBox()
+        Me.ckFriedmanMeanRank = New System.Windows.Forms.CheckBox()
         Me.TabPage_OptionsRxC = New System.Windows.Forms.TabPage()
         Me.ckFFH = New System.Windows.Forms.CheckBox()
         Me.ckCochranArmitage = New System.Windows.Forms.CheckBox()
@@ -211,6 +213,9 @@ Partial Class Ui0OneRefeditMulticol
         Me.TabPage_Options.Controls.Add(Me.grpRmANOVAsphericity)
         Me.TabPage_Options.Controls.Add(Me.ckBoxPlot)
         Me.TabPage_Options.Controls.Add(Me.ckDescriptiveStatistics)
+        Me.TabPage_Options.Controls.Add(Me.ckFriedmanCD)
+        Me.TabPage_Options.Controls.Add(Me.ckFriedmanMeanRank)
+        Me.TabPage_Options.AutoScroll = True
         Me.TabPage_Options.Location = New System.Drawing.Point(4, 25)
         Me.TabPage_Options.Name = "TabPage_Options"
         Me.TabPage_Options.Padding = New System.Windows.Forms.Padding(3)
@@ -322,6 +327,23 @@ Partial Class Ui0OneRefeditMulticol
         Me.ckDescriptiveStatistics.Text = "Full Descriptive Statistics"
         Me.ckDescriptiveStatistics.UseVisualStyleBackColor = True
         Me.ckDescriptiveStatistics.Visible = False
+        '
+        'Friedman display options (method visibility/defaults also set by shared state seam)
+        '
+        Me.ckFriedmanCD.AutoSize = True
+        Me.ckFriedmanCD.Checked = False
+        Me.ckFriedmanCD.Location = New System.Drawing.Point(15, 75)
+        Me.ckFriedmanCD.Name = "ckFriedmanCD"
+        Me.ckFriedmanCD.TabIndex = 3
+        Me.ckFriedmanCD.Text = "Critical-difference diagram"
+        Me.ckFriedmanCD.Visible = False
+        Me.ckFriedmanMeanRank.AutoSize = True
+        Me.ckFriedmanMeanRank.Checked = False
+        Me.ckFriedmanMeanRank.Location = New System.Drawing.Point(15, 102)
+        Me.ckFriedmanMeanRank.Name = "ckFriedmanMeanRank"
+        Me.ckFriedmanMeanRank.TabIndex = 4
+        Me.ckFriedmanMeanRank.Text = "Mean-rank plot"
+        Me.ckFriedmanMeanRank.Visible = False
         '
         'TabPage_OptionsRxC
         '
@@ -594,6 +616,8 @@ Partial Class Ui0OneRefeditMulticol
     Friend WithEvents TabPage_Options As Windows.Forms.TabPage
     Friend WithEvents ckBoxPlot As Windows.Forms.CheckBox
     Friend WithEvents ckDescriptiveStatistics As Windows.Forms.CheckBox
+    Friend WithEvents ckFriedmanCD As Windows.Forms.CheckBox
+    Friend WithEvents ckFriedmanMeanRank As Windows.Forms.CheckBox
     Friend WithEvents progressBarExactCalc As Windows.Forms.ProgressBar
     Friend WithEvents btnHelp As Windows.Forms.Button
     Friend WithEvents btCompute As Windows.Forms.Button

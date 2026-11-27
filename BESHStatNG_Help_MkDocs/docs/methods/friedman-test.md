@@ -1,6 +1,6 @@
 # Friedman Test
 
-**Includes:** Friedman test (T1 chi-square, T2 Iman–Davenport F), Mean Rank and Sum Rank table, Conover and Dunn comparisons, separate classical Nemenyi critical difference and all-pairs table, Descriptive stats (optional), Box and Whiskers plot (optional).
+**Includes:** Friedman test (T1 chi-square, T2 Iman–Davenport F), Mean Rank and Sum Rank table, Conover and Dunn comparisons, separate classical Nemenyi critical difference and all-pairs table, optional CD diagram and mean-rank plot, Descriptive stats (optional), Box and Whiskers plot (optional).
 **Purpose:** Nonparametric repeated-measures alternative to one-way repeated-measures ANOVA.
 
 ## Overview
@@ -23,6 +23,10 @@ The screenshots use columns **A–D** from:
 The dataset contains some missing values; the Friedman test uses **complete blocks only**, so only rows with all four values are analyzed.
 
 ## Screenshots
+
+These native screenshots predate Sum Rank, Nemenyi and the two 04A.52 plot
+options. The portable schematics below show the new geometry; they are not
+native Excel screenshots.
 
 ### Input
 ![](../assets/images/021friedman/021friedman_input.png)
@@ -341,6 +345,81 @@ bounded software evidence, not a claim of exact inference or release validation.
 ### Descriptive statistics and plot (optional)
 If enabled, the add-in outputs descriptive statistics per group and a box-and-whiskers plot.
 
+### Critical-difference diagram and mean-rank plot (04A.52)
+
+The Friedman **Options** tab has two independent, initially unchecked controls:
+**Critical-difference diagram** and **Mean-rank plot**. Either or both can be
+selected independently of descriptive statistics and box plot. Both off keeps
+the existing report and box-chart behavior. The Nemenyi tables are still
+reported regardless of these display options; there is no inference checkbox.
+
+Both plots use the same stored Nemenyi result as the tables, including alpha,
+admitted blocks, unrounded mean ranks, CD and strict pair decisions. The numeric
+rank axis ascends from 1 to k: smaller ranks mean smaller responses, not a
+universal preference. Treatments are sorted by mean rank, then sum rank and
+stable ordinal for ties. Labels include `Label [ordinal]`; duplicate/blank
+labels remain distinct. Separate label rows and leaders retain exact equal or
+near-equal coordinates without jitter.
+
+The dashed **CD ruler** spans the actual CD in mean-rank units, using the same
+scale as the rank axis. When CD exceeds k−1 the plotting domain extends for the
+ruler; rank ticks remain only 1..k. The ruler is a comparison guide, **not a
+confidence interval**. Alpha and CD appear as numbers. The nominal familywise
+level is 1−alpha for the classical asymptotic procedure, not exact confidence
+coverage. No per-treatment CI, rank SE or CD/2 error bars are implied.
+
+Each thick group bar is a **maximal set whose every pair is not rejected** by
+the stored Nemenyi decision at alpha. Groups can overlap; non-rejection is not
+transitive, an equivalence claim or a partition. Membership ordinals are shown
+beside each bar in separate lanes. A coincident-rank group has a diamond at its
+true zero-length span. An isolated treatment has a marker but no group bar.
+Strict equality with CD is not rejected; neither rounded p-values nor plotted
+distances reclassify the stored table decisions.
+
+The separate mean-rank plot is a horizontal dot plot with one labelled row per
+treatment and the same CD ruler, method and alpha annotation. It has no trend
+line or invented uncertainty intervals. Neither plot requires omnibus rejection.
+Average ties, no extra tie-variance correction and small-block asymptotic
+limitations remain those of Nemenyi. All-tied available data retain equal-rank
+markers/group and an explicit no-within-block-discrimination warning; equal
+aggregate ranks from varying blocks are distinguished by that diagnostic.
+
+Unavailable inference or invalid geometry suppresses both new plots and adds
+a concise diagnostic without blocking the old tables or optional box plot.
+The portable spec supports up to 200 treatments without dropping labels or
+groups. Bounded layouts exceeding 16000×12000 points are unavailable. The
+managed Excel renderer additionally limits initial drawings to 60 treatments
+and 6000 points per dimension; inference and portable geometry are retained
+when that renderer limit is exceeded. Charts are stacked below all written
+sections at the output origin, with a 24-point gap and the optional box plot
+after them. Resizing retains minimum label space and reflows owned charts;
+creation failure/cancellation removes only that run's new chart objects.
+
+#### Worked diagram groups
+
+Reuse the [four-treatment download](../assets/data/021friedman/friedman-nemenyi-four.csv)
+and [mixed-tie download](../assets/data/021friedman/friedman-nemenyi-mixed.csv)
+from the Nemenyi example. The four-treatment b=12 ranks [1,2,3,4] give **AB,
+BC, CD** at both .05 (CD=1.3539986304310878) and .01
+(CD=1.6408270029323284), never ABCD. A–C, A–D and B–D are rejected.
+The mixed-tie example gives **AB, BC, CD** at .05 and **ABC, CD** at .01;
+the A–C decision changes with alpha while its adjusted p remains
+0.022956481312534898.
+
+Those CD numbers are the independent reference values from 04A.51. The
+current managed result stores 1.3539986302866507 and 1.6408270029318968
+respectively; this small existing numerical difference is retained. Geometry
+uses those exact stored table values, not the rounded/reference numbers here.
+
+The [five-treatment, eight-block example](../assets/data/021friedman/friedman-cd-five.csv)
+has ascending ranks [1,2,3,4,5] in each block. At .05 its CD is between 2 and
+3: the overlapping maximal groups are **ABC, BCD, CDE**. Single-linkage merging
+would incorrectly imply ABCDE.
+
+![Portable schematic of overlapping maximal groups, not a native Excel screenshot](../assets/images/021friedman/friedman-cd-five.svg)
+
+![Portable schematic of the separate four-treatment mean-rank plot, not a native Excel screenshot](../assets/images/021friedman/friedman-mean-four.svg)
+
 ## How to interpret (quick guide)
 - **Small p-values** for T1/T2 suggest at least one group tends to have systematically higher/lower values than others.
 - **Mean ranks** indicate ordering: larger mean rank means larger values on average within blocks.
@@ -392,7 +471,8 @@ if (requireNamespace("PMCMRplus", quietly = TRUE)) {
   consumes the last successfully computed rank snapshot. Common's explicit
   `CreateWithNemenyi` route supplies the managed Windows GUI's appended report.
   The legacy `Create` route, Conover/Dunn tables and all existing UDF exports/spills
-  retain their contracts. No new worksheet function or dialog control is added.
+  retain their contracts. 04A.51 added no worksheet function or dialog control;
+  04A.52 adds only the two Friedman display controls described above.
 - **04A.50 development source (unreleased):** portable Core (`netstandard2.0`)
   exposes copy-safe `Friedman.SumRanks`; shared Common reporting supplies the
   managed Windows (`net48`) output by default, without a new option.
@@ -402,11 +482,14 @@ if (requireNamespace("PMCMRplus", quietly = TRUE)) {
   failed computation, or for empty/nonfinite matrices.
 - `BESH.NP.FRIEDMAN_STAT`, `BESH.NP.FRIEDMAN_P` and the Conover/Dunn-only
   `BESH.NP.FRIEDMAN_MCP` spills keep their existing contracts. No new export or
-  post-hoc method is added.
+  worksheet export is added by the plot enhancement.
 - Managed implementation and tests do not establish released Mac/Excel Online
   availability. Native Excel/COM/UIA/RefEdit, screenshots, manual Help navigation,
   browser/WASM and Release checks are **NOT_RUN** for this batch. The screenshots
-  above predate Sum Rank and Nemenyi; the worked tables document the additions.
+  above predate Sum Rank, Nemenyi and plot controls; the worked tables and
+  portable schematics document the additions. Portable Core/Common geometry
+  and managed Windows rendering are implemented; native chart behavior and
+  manual navigation remain untested, not Mac/Online availability claims.
 - Friedman assumes a complete block design. If you have missing values within blocks, consider **Skillings–Mack**.
 - Like all rank-based methods, the test is most interpretable when the group distributions have similar shapes.
 
