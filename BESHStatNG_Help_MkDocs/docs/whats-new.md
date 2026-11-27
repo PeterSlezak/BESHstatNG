@@ -2,16 +2,7 @@
 
 ## 04A.50 development source (unreleased; 27 November 2026)
 
-- [Friedman](methods/friedman-test.md#worked-example-ties-and-an-excluded-block)
-  adds numeric **Sum Rank** after **Mean Rank** by default. It sums within-block
-  average ranks across the same admitted complete blocks; ties can give fractional
-  sums. Existing Friedman inference, Conover/Dunn results and UDF spills are unchanged.
-- Portable Core/Common and the managed Windows report are implemented. Native
-  Excel, Mac/Online, browser/WASM and Release operation have not been validated
-  for this enhancement; native/manual checks remain **NOT_RUN**.
-
-## 04A.49 development source (unreleased; 26 November 2026)
-
+- [Friedman](methods/friedman-test.md#worked-example-ties-and-an-excluded-block) adds numeric **Sum Rank** after **Mean Rank** by default.
 - The Windows [Violin Plot](methods/violin-plot.md#three-group-connecting-lines) adds independent **Connect means**, **Connect minima**, and **Connect maxima** controls.
 - Mann–Whitney exact tails now use oriented group-1 U1 and inclusive lower/upper tails; indexed pooled labels and midranks define the tie-conditioned reference.
 - Mantel–Haenszel clips the continuity-adjusted absolute score at zero before squaring; this intentionally differs from R below a nonzero half score. Stratum +0.5 and pooled OR/CI policies remain separate.
