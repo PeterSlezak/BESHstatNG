@@ -1,0 +1,127 @@
+# Frozen 04A.50 pre-change capture: 5e4a9cc331d2b76f4c0e89a07344bef724fcbe3b; D = IEEE754 bits; no tolerance.
+worked.statistics	D:3FC999999999999A	D:3FB3B13B13B13B15	D:3FECF46D99D52B3A	D:3FEDA8D4FDF3B646
+worked.mcp	S:Conover multiple comparison test	S:Mean rank diff.	S:T	S:Two sided P-value	S:A vs B	D:3FE0000000000000	D:3FC91A556151761C	D:3FEB3B557E1A12D8	S:A vs C	D:3FF0000000000000	D:3FD91A556151761C	D:3FE6AB8B595E01B7	S:B vs C	D:3FE0000000000000	D:3FC91A556151761C	D:3FEB3B557E1A12D8	S:	S:	S:	S:	S:Dunn's multiple comparison test	S:Mean rank diff.	S:Z	S:Two sided P-value	S:A vs B	D:3FE0000000000000	D:3FC6A09E667F3BCC	D:3FF0000000000000	S:A vs C	D:3FF0000000000000	D:3FD6A09E667F3BCC	D:3FF0000000000000	S:B vs C	D:3FE0000000000000	D:3FC6A09E667F3BCC	D:3FF0000000000000
+worked.t0.shape	7	2
+worked.t0.cells	S:Friedman Test	S:	S:Number of blocks	I:4	S:Number of groups	I:3	S:Test statistics T1(Chi-square)	D:3FC999999999999A	S:Two sided P-value	D:3FECF46D99D52B3A	S:Test statistics T2(F)	D:3FB3B13B13B13B15	S:Two sided p-value	D:3FEDA8D4FDF3B646
+worked.t0.pcols	<empty>
+worked.t0.pcells	4,2;6,2
+worked.t1.shape	4	2
+worked.t1.cells	S:Group	S:Mean Rank	S:A	D:4001000000000000	S:B	D:4000000000000000	S:C	D:3FFE000000000000
+worked.t1.pcols	<empty>
+worked.t1.pcells	<empty>
+worked.t2.shape	4	4
+worked.t2.cells	S:Conover multiple comparison test	S:Mean rank diff.	S:T	S:Two sided P-value	S:A vs B	D:3FE0000000000000	D:3FC91A556151761C	D:3FEB3B557E1A12D8	S:A vs C	D:3FF0000000000000	D:3FD91A556151761C	D:3FE6AB8B595E01B7	S:B vs C	D:3FE0000000000000	D:3FC91A556151761C	D:3FEB3B557E1A12D8
+worked.t2.pcols	4
+worked.t2.pcells	<empty>
+worked.t3.shape	4	4
+worked.t3.cells	S:Dunn's multiple comparison test	S:Mean rank diff.	S:Z	S:Two sided P-value	S:A vs B	D:3FE0000000000000	D:3FC6A09E667F3BCC	D:3FF0000000000000	S:A vs C	D:3FF0000000000000	D:3FD6A09E667F3BCC	D:3FF0000000000000	S:B vs C	D:3FE0000000000000	D:3FC6A09E667F3BCC	D:3FF0000000000000
+worked.t3.pcols	4
+worked.t3.pcells	<empty>
+untied.statistics	D:3FD9999999999A00	D:3FC55555555555AE	D:3FEA330AD6166143	D:3FEB2DD8D6457167
+untied.mcp	S:Conover multiple comparison test	S:Mean rank diff.	S:T	S:Two sided P-value	S:A vs B	D:BFF0000000000000	D:3FD279A74590331D	D:3FE8F72444282461	S:A vs C	D:C000000000000000	D:3FE279A74590331D	D:3FE28BF3BEA91D97	S:B vs C	D:BFF0000000000000	D:3FD279A74590331D	D:3FE8F72444282461	S:	S:	S:	S:	S:Dunn's multiple comparison test	S:Mean rank diff.	S:Z	S:Two sided P-value	S:A vs B	D:BFF0000000000000	D:3FD43D136248490F	D:3FF0000000000000	S:A vs C	D:C000000000000000	D:3FE43D136248490F	D:3FF0000000000000	S:B vs C	D:BFF0000000000000	D:3FD43D136248490F	D:3FF0000000000000
+untied.t0.shape	7	2
+untied.t0.cells	S:Friedman Test	S:	S:Number of blocks	I:5	S:Number of groups	I:3	S:Test statistics T1(Chi-square)	D:3FD9999999999A00	S:Two sided P-value	D:3FEA330AD6166143	S:Test statistics T2(F)	D:3FC55555555555AE	S:Two sided p-value	D:3FEB2DD8D6457167
+untied.t0.pcols	<empty>
+untied.t0.pcells	4,2;6,2
+untied.t1.shape	4	2
+untied.t1.cells	S:Group	S:Mean Rank	S:A	D:3FFCCCCCCCCCCCCD	S:B	D:4000000000000000	S:C	D:400199999999999A
+untied.t1.pcols	<empty>
+untied.t1.pcells	<empty>
+untied.t2.shape	4	4
+untied.t2.cells	S:Conover multiple comparison test	S:Mean rank diff.	S:T	S:Two sided P-value	S:A vs B	D:BFF0000000000000	D:3FD279A74590331D	D:3FE8F72444282461	S:A vs C	D:C000000000000000	D:3FE279A74590331D	D:3FE28BF3BEA91D97	S:B vs C	D:BFF0000000000000	D:3FD279A74590331D	D:3FE8F72444282461
+untied.t2.pcols	4
+untied.t2.pcells	<empty>
+untied.t3.shape	4	4
+untied.t3.cells	S:Dunn's multiple comparison test	S:Mean rank diff.	S:Z	S:Two sided P-value	S:A vs B	D:BFF0000000000000	D:3FD43D136248490F	D:3FF0000000000000	S:A vs C	D:C000000000000000	D:3FE43D136248490F	D:3FF0000000000000	S:B vs C	D:BFF0000000000000	D:3FD43D136248490F	D:3FF0000000000000
+untied.t3.pcols	4
+untied.t3.pcells	<empty>
+missing.statistics	D:3FD2492492492525	D:3FB9999999999A71	D:3FEBBD76B8A1AB78	D:3FED0662AF4F8729
+missing.mcp	S:Conover multiple comparison test	S:Mean rank diff.	S:T	S:Two sided P-value	S:A vs B	D:3FE0000000000000	D:3FCC9F25C5BFEDDF	D:3FEAB0490AE2DA69	S:A vs C	D:BFE0000000000000	D:3FCC9F25C5BFEDDF	D:3FEAB0490AE2DA69	S:B vs C	D:BFF0000000000000	D:3FDC9F25C5BFEDDF	D:3FE5B119F847B714	S:	S:	S:	S:	S:Dunn's multiple comparison test	S:Mean rank diff.	S:Z	S:Two sided P-value	S:A vs B	D:3FE0000000000000	D:3FCA20BD700C2C3E	D:3FF0000000000000	S:A vs C	D:BFE0000000000000	D:3FCA20BD700C2C3E	D:3FF0000000000000	S:B vs C	D:BFF0000000000000	D:3FDA20BD700C2C3E	D:3FF0000000000000
+missing.t0.shape	7	2
+missing.t0.cells	S:Friedman Test	S:	S:Number of blocks	I:3	S:Number of groups	I:3	S:Test statistics T1(Chi-square)	D:3FD2492492492525	S:Two sided P-value	D:3FEBBD76B8A1AB78	S:Test statistics T2(F)	D:3FB9999999999A71	S:Two sided p-value	D:3FED0662AF4F8729
+missing.t0.pcols	<empty>
+missing.t0.pcells	4,2;6,2
+missing.t1.shape	4	2
+missing.t1.cells	S:Group	S:Mean Rank	S:A	D:4000000000000000	S:B	D:3FFD555555555555	S:C	D:4001555555555555
+missing.t1.pcols	<empty>
+missing.t1.pcells	<empty>
+missing.t2.shape	4	4
+missing.t2.cells	S:Conover multiple comparison test	S:Mean rank diff.	S:T	S:Two sided P-value	S:A vs B	D:3FE0000000000000	D:3FCC9F25C5BFEDDF	D:3FEAB0490AE2DA69	S:A vs C	D:BFE0000000000000	D:3FCC9F25C5BFEDDF	D:3FEAB0490AE2DA69	S:B vs C	D:BFF0000000000000	D:3FDC9F25C5BFEDDF	D:3FE5B119F847B714
+missing.t2.pcols	4
+missing.t2.pcells	<empty>
+missing.t3.shape	4	4
+missing.t3.cells	S:Dunn's multiple comparison test	S:Mean rank diff.	S:Z	S:Two sided P-value	S:A vs B	D:3FE0000000000000	D:3FCA20BD700C2C3E	D:3FF0000000000000	S:A vs C	D:BFE0000000000000	D:3FCA20BD700C2C3E	D:3FF0000000000000	S:B vs C	D:BFF0000000000000	D:3FDA20BD700C2C3E	D:3FF0000000000000
+missing.t3.pcols	4
+missing.t3.pcells	<empty>
+identical.statistics	D:FFF8000000000000	D:FFF8000000000000	D:FFF8000000000000	D:FFF8000000000000
+identical.mcp	S:Conover multiple comparison test	S:Mean rank diff.	S:T	S:Two sided P-value	S:A vs B	D:0000000000000000	D:FFF8000000000000	D:FFF8000000000000	S:A vs C	D:0000000000000000	D:FFF8000000000000	D:FFF8000000000000	S:B vs C	D:0000000000000000	D:FFF8000000000000	D:FFF8000000000000	S:	S:	S:	S:	S:Dunn's multiple comparison test	S:Mean rank diff.	S:Z	S:Two sided P-value	S:A vs B	D:0000000000000000	D:0000000000000000	D:3FF0000000000000	S:A vs C	D:0000000000000000	D:0000000000000000	D:3FF0000000000000	S:B vs C	D:0000000000000000	D:0000000000000000	D:3FF0000000000000
+identical.t0.shape	7	2
+identical.t0.cells	S:Friedman Test	S:	S:Number of blocks	I:3	S:Number of groups	I:3	S:Test statistics T1(Chi-square)	D:FFF8000000000000	S:Two sided P-value	D:FFF8000000000000	S:Test statistics T2(F)	D:FFF8000000000000	S:Two sided p-value	D:FFF8000000000000
+identical.t0.pcols	<empty>
+identical.t0.pcells	4,2;6,2
+identical.t1.shape	4	2
+identical.t1.cells	S:Group	S:Mean Rank	S:A	D:4000000000000000	S:B	D:4000000000000000	S:C	D:4000000000000000
+identical.t1.pcols	<empty>
+identical.t1.pcells	<empty>
+identical.t2.shape	4	4
+identical.t2.cells	S:Conover multiple comparison test	S:Mean rank diff.	S:T	S:Two sided P-value	S:A vs B	D:0000000000000000	D:FFF8000000000000	D:FFF8000000000000	S:A vs C	D:0000000000000000	D:FFF8000000000000	D:FFF8000000000000	S:B vs C	D:0000000000000000	D:FFF8000000000000	D:FFF8000000000000
+identical.t2.pcols	4
+identical.t2.pcells	<empty>
+identical.t3.shape	4	4
+identical.t3.cells	S:Dunn's multiple comparison test	S:Mean rank diff.	S:Z	S:Two sided P-value	S:A vs B	D:0000000000000000	D:0000000000000000	D:3FF0000000000000	S:A vs C	D:0000000000000000	D:0000000000000000	D:3FF0000000000000	S:B vs C	D:0000000000000000	D:0000000000000000	D:3FF0000000000000
+identical.t3.pcols	4
+identical.t3.pcells	<empty>
+one.statistics	D:4000000000000000	D:FFF8000000000000	D:3FD78B56362CEF2E	D:FFF8000000000000
+one.mcp	S:Conover multiple comparison test	S:Mean rank diff.	S:T	S:Two sided P-value	S:A vs B	D:BFF0000000000000	D:FFF8000000000000	D:FFF8000000000000	S:A vs C	D:C000000000000000	D:FFF8000000000000	D:FFF8000000000000	S:B vs C	D:BFF0000000000000	D:FFF8000000000000	D:FFF8000000000000	S:	S:	S:	S:	S:Dunn's multiple comparison test	S:Mean rank diff.	S:Z	S:Two sided P-value	S:A vs B	D:BFF0000000000000	D:3FE6A09E667F3BCC	D:3FF0000000000000	S:A vs C	D:C000000000000000	D:3FF6A09E667F3BCC	D:3FDE33921479CCC4	S:B vs C	D:BFF0000000000000	D:3FE6A09E667F3BCC	D:3FF0000000000000
+one.t0.shape	7	2
+one.t0.cells	S:Friedman Test	S:	S:Number of blocks	I:1	S:Number of groups	I:3	S:Test statistics T1(Chi-square)	D:4000000000000000	S:Two sided P-value	D:3FD78B56362CEF2E	S:Test statistics T2(F)	D:FFF8000000000000	S:Two sided p-value	D:FFF8000000000000
+one.t0.pcols	<empty>
+one.t0.pcells	4,2;6,2
+one.t1.shape	4	2
+one.t1.cells	S:Group	S:Mean Rank	S:A	D:3FF0000000000000	S:B	D:4000000000000000	S:C	D:4008000000000000
+one.t1.pcols	<empty>
+one.t1.pcells	<empty>
+one.t2.shape	4	4
+one.t2.cells	S:Conover multiple comparison test	S:Mean rank diff.	S:T	S:Two sided P-value	S:A vs B	D:BFF0000000000000	D:FFF8000000000000	D:FFF8000000000000	S:A vs C	D:C000000000000000	D:FFF8000000000000	D:FFF8000000000000	S:B vs C	D:BFF0000000000000	D:FFF8000000000000	D:FFF8000000000000
+one.t2.pcols	4
+one.t2.pcells	<empty>
+one.t3.shape	4	4
+one.t3.cells	S:Dunn's multiple comparison test	S:Mean rank diff.	S:Z	S:Two sided P-value	S:A vs B	D:BFF0000000000000	D:3FE6A09E667F3BCC	D:3FF0000000000000	S:A vs C	D:C000000000000000	D:3FF6A09E667F3BCC	D:3FDE33921479CCC4	S:B vs C	D:BFF0000000000000	D:3FE6A09E667F3BCC	D:3FF0000000000000
+one.t3.pcols	4
+one.t3.pcells	<empty>
+empty.statistics	D:FFF8000000000000	D:FFF8000000000000	D:FFF8000000000000	D:FFF8000000000000
+empty.mcp	S:Conover multiple comparison test	S:Mean rank diff.	S:T	S:Two sided P-value	S:A vs B	D:FFF8000000000000	D:7FF8000000000000	D:FFF8000000000000	S:A vs C	D:FFF8000000000000	D:7FF8000000000000	D:FFF8000000000000	S:B vs C	D:FFF8000000000000	D:7FF8000000000000	D:FFF8000000000000	S:	S:	S:	S:	S:Dunn's multiple comparison test	S:Mean rank diff.	S:Z	S:Two sided P-value	S:A vs B	D:FFF8000000000000	D:7FF8000000000000	D:FFF8000000000000	S:A vs C	D:FFF8000000000000	D:7FF8000000000000	D:FFF8000000000000	S:B vs C	D:FFF8000000000000	D:7FF8000000000000	D:FFF8000000000000
+empty.t0.shape	7	2
+empty.t0.cells	S:Friedman Test	S:	S:Number of blocks	I:0	S:Number of groups	I:3	S:Test statistics T1(Chi-square)	D:FFF8000000000000	S:Two sided P-value	D:FFF8000000000000	S:Test statistics T2(F)	D:FFF8000000000000	S:Two sided p-value	D:FFF8000000000000
+empty.t0.pcols	<empty>
+empty.t0.pcells	4,2;6,2
+empty.t1.shape	4	2
+empty.t1.cells	S:Group	S:Mean Rank	S:A	D:FFF8000000000000	S:B	D:FFF8000000000000	S:C	D:FFF8000000000000
+empty.t1.pcols	<empty>
+empty.t1.pcells	<empty>
+empty.t2.shape	4	4
+empty.t2.cells	S:Conover multiple comparison test	S:Mean rank diff.	S:T	S:Two sided P-value	S:A vs B	D:FFF8000000000000	D:7FF8000000000000	D:FFF8000000000000	S:A vs C	D:FFF8000000000000	D:7FF8000000000000	D:FFF8000000000000	S:B vs C	D:FFF8000000000000	D:7FF8000000000000	D:FFF8000000000000
+empty.t2.pcols	4
+empty.t2.pcells	<empty>
+empty.t3.shape	4	4
+empty.t3.cells	S:Dunn's multiple comparison test	S:Mean rank diff.	S:Z	S:Two sided P-value	S:A vs B	D:FFF8000000000000	D:7FF8000000000000	D:FFF8000000000000	S:A vs C	D:FFF8000000000000	D:7FF8000000000000	D:FFF8000000000000	S:B vs C	D:FFF8000000000000	D:7FF8000000000000	D:FFF8000000000000
+empty.t3.pcols	4
+empty.t3.pcells	<empty>
+nan.statistics	D:4010000000000000	D:7FF0000000000000	D:3FC152AAA3BF81D0	D:0000000000000000
+nan.mcp	S:Conover multiple comparison test	S:Mean rank diff.	S:T	S:Two sided P-value	S:A vs B	D:C000000000000000	D:7FF0000000000000	D:0000000000000000	S:A vs C	D:C010000000000000	D:7FF0000000000000	D:0000000000000000	S:B vs C	D:C000000000000000	D:7FF0000000000000	D:0000000000000000	S:	S:	S:	S:	S:Dunn's multiple comparison test	S:Mean rank diff.	S:Z	S:Two sided P-value	S:A vs B	D:C000000000000000	D:3FF0000000000000	D:3FEE7639193B0B12	S:A vs C	D:C010000000000000	D:4000000000000000	D:3FC178DBA2176248	S:B vs C	D:C000000000000000	D:3FF0000000000000	D:3FEE7639193B0B12
+nan.t0.shape	7	2
+nan.t0.cells	S:Friedman Test	S:	S:Number of blocks	I:2	S:Number of groups	I:3	S:Test statistics T1(Chi-square)	D:4010000000000000	S:Two sided P-value	D:3FC152AAA3BF81D0	S:Test statistics T2(F)	D:7FF0000000000000	S:Two sided p-value	D:0000000000000000
+nan.t0.pcols	<empty>
+nan.t0.pcells	4,2;6,2
+nan.t1.shape	4	2
+nan.t1.cells	S:Group	S:Mean Rank	S:A	D:3FF0000000000000	S:B	D:4000000000000000	S:C	D:4008000000000000
+nan.t1.pcols	<empty>
+nan.t1.pcells	<empty>
+nan.t2.shape	4	4
+nan.t2.cells	S:Conover multiple comparison test	S:Mean rank diff.	S:T	S:Two sided P-value	S:A vs B	D:C000000000000000	D:7FF0000000000000	D:0000000000000000	S:A vs C	D:C010000000000000	D:7FF0000000000000	D:0000000000000000	S:B vs C	D:C000000000000000	D:7FF0000000000000	D:0000000000000000
+nan.t2.pcols	4
+nan.t2.pcells	<empty>
+nan.t3.shape	4	4
+nan.t3.cells	S:Dunn's multiple comparison test	S:Mean rank diff.	S:Z	S:Two sided P-value	S:A vs B	D:C000000000000000	D:3FF0000000000000	D:3FEE7639193B0B12	S:A vs C	D:C010000000000000	D:4000000000000000	D:3FC178DBA2176248	S:B vs C	D:C000000000000000	D:3FF0000000000000	D:3FEE7639193B0B12
+nan.t3.pcols	4
+nan.t3.pcells	<empty>

@@ -91,3 +91,11 @@ For [Violin Plot](methods/violin-plot.md#connect-means-connect-minima-connect-ma
 initially cleared for both Group by ID and Group by Column. Lines follow displayed
 group order; omitted empty groups add no category slot. A single displayed group
 has no connecting line. Try the [long and wide three-group example](methods/violin-plot.md#three-group-connecting-lines).
+
+### Friedman complete blocks and rank summaries
+
+[Friedman](methods/friedman-test.md#worked-example-ties-and-an-excluded-block)
+ranks treatments within each row, retaining complete blocks only. **Mean Rank**
+and **Sum Rank** use the same reported Number of blocks. A blank in one treatment
+excludes that entire block from both summaries. The downloadable tied and missing
+examples show fractional sums and preserve the treatment labels and order.

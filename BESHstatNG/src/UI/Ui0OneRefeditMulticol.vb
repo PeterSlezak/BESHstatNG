@@ -798,10 +798,7 @@ Public Class Ui0OneRefeditMulticol
         Dim box As graphics.BoxPlot = Nothing
 
         'Compute test
-        Dim F = New nonparametric.Friedman(data.X, data.varNames)
-        F.compute()
-        F.MCP(AppGlobals.DefaultAlpha)
-        Dim res = F.wrapResults()
+        Dim res = Global.BESHStatNG.ExcelCommon.FriedmanReportPolicy.Create(data.X, data.varNames, AppGlobals.DefaultAlpha)
 
         'Compute descriptive statistics
         If Me.ckDescriptiveStatistics.Checked Then res.Add(ComputeDescriptiveStatistics(data))

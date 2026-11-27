@@ -7,13 +7,17 @@ param(
     [switch]$Python,
     [string]$PythonExe = $env:PythonExe,
     [ValidateSet('Debug','Release')][string]$Configuration = 'Debug',
-    [ValidateSet('2022','2026')][string]$VisualStudio = '2022'
+    [ValidateSet('2022','2026')][string]$VisualStudio = '2022',
+    [string]$TestFilter = '',
+    [switch]$NoRestore,
+    [string]$ResultsDirectory = '',
+    [string[]]$LegacyBuildArguments = @()
 )
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 Set-Location $root
-$results = Join-Path $root 'TestResults\Codex'
+$results = if ($ResultsDirectory) { $ResultsDirectory } else { Join-Path $root 'TestResults\Codex' }
 New-Item -ItemType Directory -Path $results -Force | Out-Null
 
 function Invoke-Checked([string]$Exe,[string[]]$Arguments) {
@@ -23,8 +27,11 @@ function Invoke-Checked([string]$Exe,[string[]]$Arguments) {
 }
 
 Write-Host 'BESHStatNG portable regression validation' -ForegroundColor Green
-Invoke-Checked 'dotnet' @('test', '.\BESHStat.Core.Tests\BESHStat.Core.Tests.vbproj', '-c', $Configuration, '--logger', 'trx;LogFileName=Core.trx', '--results-directory', $results)
-Invoke-Checked 'dotnet' @('test', '.\BESHStat.Excel.Common.Tests\BESHStat.Excel.Common.Tests.vbproj', '-c', $Configuration, '--logger', 'trx;LogFileName=Common.trx', '--results-directory', $results)
+$focusedArguments = @()
+if ($TestFilter) { $focusedArguments += @('--filter', $TestFilter) }
+if ($NoRestore) { $focusedArguments += '--no-restore' }
+Invoke-Checked 'dotnet' (@('test', '.\BESHStat.Core.Tests\BESHStat.Core.Tests.vbproj', '-c', $Configuration, '--logger', 'trx;LogFileName=Core.trx', '--results-directory', $results) + $focusedArguments)
+Invoke-Checked 'dotnet' (@('test', '.\BESHStat.Excel.Common.Tests\BESHStat.Excel.Common.Tests.vbproj', '-c', $Configuration, '--logger', 'trx;LogFileName=Common.trx', '--results-directory', $results) + $focusedArguments)
 
 if ($Python) {
     $resolvedPython = & (Join-Path $PSScriptRoot 'resolve-beshstatng-python.ps1') -PythonExe $PythonExe
@@ -68,13 +75,16 @@ if ($Legacy) {
     if (-not $vsroot) { throw "Visual Studio $VisualStudio installation not found" }
     # Legacy project uses packages.config; restore packages once in VS or via nuget restore beforehand.
     $legacyArguments = @('.\BESHStatNG.Test\BESHStatNG.Tests.vbproj', '/t:Build', "/p:Configuration=$Configuration", '/m')
+    $legacyArguments += $LegacyBuildArguments
     if ($PythonExe) { $legacyArguments += "/p:PythonExe=$PythonExe" }
     Invoke-Checked $msbuild $legacyArguments
     $dll = Join-Path $root "BESHStatNG.Test\bin\$Configuration\BESHStatNG.Test.dll"
     if (-not (Test-Path $dll)) { throw "Expected legacy test assembly missing: $dll" }
     $vstest = Join-Path $vsroot 'Common7\IDE\Extensions\TestPlatform\vstest.console.exe'
     if (-not (Test-Path $vstest)) { throw "vstest.console.exe not found: $vstest" }
-    Invoke-Checked $vstest @($dll, '/Logger:trx;LogFileName=Legacy.trx', "/ResultsDirectory:$results")
+    $legacyTestArguments = @($dll, '/Logger:trx;LogFileName=Legacy.trx', "/ResultsDirectory:$results")
+    if ($TestFilter) { $legacyTestArguments += "/TestCaseFilter:$TestFilter" }
+    Invoke-Checked $vstest $legacyTestArguments
 }
 
 Write-Host "Validation commands completed. TRX reports: $results" -ForegroundColor Green

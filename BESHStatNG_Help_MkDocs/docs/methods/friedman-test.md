@@ -1,6 +1,6 @@
 # Friedman Test
 
-**Includes:** Friedman test (T1 chi-square, T2 Iman–Davenport F), Mean ranks table, Post-hoc multiple comparisons (Conover and Dunn), Descriptive stats (optional), Box and Whiskers plot (optional).  
+**Includes:** Friedman test (T1 chi-square, T2 Iman–Davenport F), Mean Rank and Sum Rank table, Post-hoc multiple comparisons (Conover and Dunn), Descriptive stats (optional), Box and Whiskers plot (optional).
 **Purpose:** Nonparametric repeated-measures alternative to one-way repeated-measures ANOVA.
 
 ## Overview
@@ -59,6 +59,11 @@ Main requirements:
 Rows with missing / non-numeric values in **any** group are excluded.  
 The output reports the remaining **Number of blocks**.
 
+Both **Mean Rank** and **Sum Rank** use these same admitted complete blocks, in
+the selected treatment order. Do not use the original worksheet row count as the
+denominator. Invalid native errors or nonfinite numbers can fail validation;
+they are not an instruction to impute or retain a partial block.
+
 ## Steps in the add-in
 1. Open **Friedman Test**.
 2. Select the **Data** range (all groups/columns).
@@ -88,6 +93,50 @@ The output also shows the mean rank:
 \[
 \bar r_j = \frac{R_j}{n}
 \]
+
+The treatment table reports **Group | Mean Rank | Sum Rank**. Sum Rank is
+\(R_j\), the sum of within-block average ranks, with full numeric precision.
+It can be fractional when values tie. Thus \(R_j=n\bar r_j\) on unrounded
+values, and \(\sum_j R_j=nk(k+1)/2\). Adding this column does not change the
+existing mean ranks, tie correction, T1/T2, degrees of freedom, p-values,
+Conover/Dunn comparisons or alpha behavior.
+
+### Worked example: ties and an excluded block
+
+Download [friedman-sum-ranks.csv](../assets/data/021friedman/friedman-sum-ranks.csv).
+Import it and select the three treatment columns **A–C**, including their headers.
+Each row is one block. Ranks are ascending: the smallest value receives rank 1; tied values share the
+average of their occupied ranks.
+
+| Block | A | B | C | Within-block ranks (A, B, C) |
+|---|---:|---:|---:|---|
+| 1 | 1 | 2 | 3 | 1, 2, 3 |
+| 2 | 4 | 4 | 1 | 2.5, 2.5, 1 |
+| 3 | 9 | 2 | 2 | 3, 1.5, 1.5 |
+| 4 | 5 | 5 | 5 | 2, 2, 2 |
+
+The output reports **Number of blocks = 4** and:
+
+| Group | Mean Rank | Sum Rank |
+|---|---:|---:|
+| A | 2.125 | 8.5 |
+| B | 2 | 8 |
+| C | 1.875 | 7.5 |
+
+The sum ranks total **24**, equal to \(4\times3\times4/2\). An all-tied
+block contributes rank 2 to each treatment; it does not disappear.
+
+In [friedman-sum-ranks-missing.csv](../assets/data/021friedman/friedman-sum-ranks-missing.csv),
+block 2 has a blank B cell. The entire block is excluded. **Number of blocks = 3**;
+the sums are **6, 5.5, 6.5**, and the means are **2, 1.8333333333333333,
+2.1666666666666665**. The totals sum to **18**. A displayed rounded mean
+multiplied by 3 may not reproduce the stored sum exactly; use the numeric cells.
+
+If every treatment is identical in every block, the within-block ranks and their
+sums remain defined, but the existing test statistics/p-values can be unavailable
+(NaN, written as `#N/A`). Rank summaries alone do not imply valid inference.
+The existing GUI and UDF minimum-block rules differ; this reporting enhancement
+does not change their validation or degenerate-input behavior.
 
 ### Test statistic T1 (chi-square approximation)
 The Friedman chi-square statistic is:
@@ -167,6 +216,7 @@ apply a correction (Bonferroni/Holm/FDR) to the p-values.
 - **T1 (Chi-square)** and p-value
 - **T2 (F)** and p-value
 - **Mean Rank** per group
+- **Sum Rank** immediately after Mean Rank, across the reported Number of blocks
 
 ### Post-hoc tables
 - **Conover multiple comparisons:** difference in rank sums (shown as “Mean ran” in the sheet), \(T\), and two-sided p-value
@@ -204,9 +254,9 @@ Fstat <- ((n - 1) * Q) / (n * (k - 1) - Q)
 pF <- pf(Fstat, df1 = k - 1, df2 = (k - 1) * (n - 1), lower.tail = FALSE)
 Fstat; pF
 
-# Mean ranks (matches the "Mean Rank" table)
-mean_ranks <- colMeans(t(apply(X, 1, rank)))
-mean_ranks
+# Ascending average ranks within each admitted block; preserve treatment order
+ranks <- t(apply(X, 1, rank, ties.method = "average"))
+data.frame(Group = colnames(X), MeanRank = colMeans(ranks), SumRank = colSums(ranks))
 
 # Optional: Conover and Dunn post-hoc tests
 # (PMCMRplus provides these; set p.adjust to match add-in output)
@@ -222,6 +272,20 @@ if (requireNamespace("PMCMRplus", quietly = TRUE)) {
 - If you do not drop incomplete blocks, R’s `friedman.test()` will error or behave differently; the add-in uses **complete cases**.
 
 ## Notes and limitations
+- **04A.50 development source (unreleased):** portable Core (`netstandard2.0`)
+  exposes copy-safe `Friedman.SumRanks`; shared Common reporting supplies the
+  managed Windows (`net48`) output by default, without a new option.
+  The existing Core `MeanRanks` storage is private; the Mean Rank report remains
+  its public reporting surface. Direct Core callers must supply already-admitted
+  complete finite blocks. SumRanks is unavailable before computation, after a
+  failed computation, or for empty/nonfinite matrices.
+- `BESH.NP.FRIEDMAN_STAT`, `BESH.NP.FRIEDMAN_P` and the Conover/Dunn-only
+  `BESH.NP.FRIEDMAN_MCP` spills keep their existing contracts. No new export or
+  post-hoc method is added.
+- Managed implementation and tests do not establish released Mac/Excel Online
+  availability. Native Excel/COM/UIA/RefEdit, screenshots, manual Help navigation,
+  browser/WASM and Release checks are **NOT_RUN** for this batch. The screenshots
+  above predate Sum Rank; the worked table documents the added column.
 - Friedman assumes a complete block design. If you have missing values within blocks, consider **Skillings–Mack**.
 - Like all rank-based methods, the test is most interpretable when the group distributions have similar shapes.
 

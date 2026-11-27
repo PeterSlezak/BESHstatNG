@@ -1970,6 +1970,21 @@ Namespace nonparametric
         ''' <summary>Mean ranks for each treatment.</summary>
         Private MeanRanks() As Double
 
+        Private computedSumRanks() As Double
+
+        ''' <summary>
+        ''' Sum of ascending within-block average ranks, in treatment order.
+        ''' Returns a copy, or Nothing before computation, after a failed computation,
+        ''' or when the supplied matrix is empty or nonfinite. All-tied finite blocks
+        ''' have defined ranks even when the existing inference is unavailable.
+        ''' Callers must supply the same complete blocks used for inference.
+        ''' </summary>
+        Public ReadOnly Property SumRanks As Double()
+            Get
+                Return If(computedSumRanks Is Nothing, Nothing, CType(computedSumRanks.Clone(), Double()))
+            End Get
+        End Property
+
         ''' <summary>Conover post‑hoc comparison table.</summary>
         Private Conover(,) As Object = Nothing
 
@@ -1994,7 +2009,7 @@ Namespace nonparametric
         '''   <item><description>Friedman chi‑square statistic T₁</description></item>
         '''   <item><description>F‑approximation statistic T₂</description></item>
         '''   <item><description>Corresponding p‑values</description></item>
-        '''   <item><description>Mean ranks for each treatment</description></item>
+        '''   <item><description>Mean and sum ranks for each treatment</description></item>
         '''   <item><description>Conover and Dunn post‑hoc comparisons (if computed)</description></item>
         ''' </list>
         '''
@@ -2023,13 +2038,14 @@ Namespace nonparametric
 
             'Mean Rank output -------------------------------
             t = New ResultTable
-            Dim Mranks(NoGroups - 1, 1) As Object
+            Dim Mranks(NoGroups - 1, 2) As Object
             For i = 0 To NoGroups - 1
                 Mranks(i, 0) = Me.varNames(i)
                 Mranks(i, 1) = Me.MeanRanks(i)
+                If computedSumRanks IsNot Nothing Then Mranks(i, 2) = computedSumRanks(i)
             Next
             t.SetBody(Mranks)
-            t.AddHeaderTopRow({"Group", "Mean Rank"})
+            t.AddHeaderTopRow({"Group", "Mean Rank", "Sum Rank"})
             out.Add(t)
 
             'Multiple comparisons-------------------------------
@@ -2166,8 +2182,10 @@ Namespace nonparametric
         ''' </summary>
         ''' <returns>A <see cref="TestResult"/> containing T₁, T₂, and p-values.</returns>
         Public Function compute() As TestResult
+            Me.computedSumRanks = Nothing
             Me.FriedmanResult = New TestResult
             Dim MrankSUM As Double, SumRanksSQ As Double
+            Dim ranksAvailable As Boolean = NoBlocks > 0 AndAlso NoGroups > 0
 
             ' Step 1: Rank treatments within each block
             Dim ranks = New Double(NoBlocks - 1, NoGroups - 1) {}
@@ -2175,6 +2193,7 @@ Namespace nonparametric
                 Dim block(NoGroups - 1) As Double
                 For j = 0 To NoGroups - 1
                     block(j) = data(i, j)
+                    If Not NumericGuards.IsFinite(block(j)) Then ranksAvailable = False
                 Next
                 Dim ranked = ComputeAvgRanks(block)
                 For j = 0 To NoGroups - 1
@@ -2203,6 +2222,8 @@ Namespace nonparametric
             Me.FriedmanResult.TestStatistics2 = T2
             Me.FriedmanResult.Pvalue = 1.0 - distributions.ChiSquareCDF(T1, (NoGroups - 1))
             Me.FriedmanResult.Pvalue2 = distributions.F_RT(T2, NoGroups - 1, (NoBlocks - 1) * (NoGroups - 1))
+
+            If ranksAvailable Then Me.computedSumRanks = CType(rankSums.Clone(), Double())
 
             Return Me.FriedmanResult
 

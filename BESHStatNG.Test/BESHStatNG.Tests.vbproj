@@ -87,6 +87,9 @@
     <Compile Include="src\MigrationRefEditBoundary09Tests.vb" />
     <Compile Include="src\UnivariateSelectionAdapterTests.vb" />
     <Compile Include="src\PairedBlockAdapterTests.vb" />
+    <Compile Include="src\FriedmanReport50AdapterTests.vb" />
+    <Compile Include="..\BESHStat.Core.Tests\src\StatTests\Friedman50Cases.vb"><Link>TestSupport\Friedman50Cases.vb</Link></Compile>
+    <Content Include="..\BESHStat.Excel.Common.Tests\TestData\Friedman50\legacy.tsv"><Link>TestData\Friedman50\legacy.tsv</Link><CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory></Content>
     <Compile Include="src\ContingencyAdapterTests.vb" />
     <Compile Include="src\AssumptionReport06AdapterTests.vb" />
     <Compile Include="src\AnovaWorkflow07AdapterTests.vb" />

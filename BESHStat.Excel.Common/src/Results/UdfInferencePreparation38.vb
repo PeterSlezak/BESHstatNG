@@ -170,11 +170,7 @@ Namespace ExcelCommon
         End Function
 
         Public Shared Function BuildFriedmanMcpTables(mat(,) As Double, names() As String, alphaValue As Double) As List(Of Global.BESHStatNG.ResultTable)
-                Dim test = New Friedman(mat, names)
-                test.compute()
-                test.MCP(alphaValue)
-
-            Return test.wrapResults()
+            Return FriedmanReportPolicy.Create(mat, names, alphaValue)
         End Function
 
         ''' <summary>Retains compute-before-option-read ordering used by the Windows UDF.</summary>

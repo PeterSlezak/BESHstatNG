@@ -51,6 +51,17 @@ Internally, most analyses:
 3. Convert outputs into a set of **ResultTable** objects.
 4. Write tables (and optional charts) back to Excel in a consistent layout.
 
+## Friedman rank summaries (04A.50 development source)
+
+Core's `Friedman.SumRanks` copies the existing accumulator of ascending,
+within-block average ranks. Common's `FriedmanReportPolicy` supplies the shared
+report used by managed Windows. The treatment table gains numeric **Sum Rank**
+after **Mean Rank**; inference and existing UDF spill layouts are unchanged.
+See the [worked tied/missing-block example](methods/friedman-test.md#worked-example-ties-and-an-excluded-block).
+Core/Common retain `netstandard2.0`; Windows retains `net48`. This is portable
+report support, not a released Mac or Excel Online feature. Native Excel,
+browser/WASM, manual Help navigation and Release validation are **NOT_RUN**.
+
 ## Performance notes
 
 - **Large ranges:** iterative models (Cox/GLM/GEE) will naturally take longer on large datasets.
