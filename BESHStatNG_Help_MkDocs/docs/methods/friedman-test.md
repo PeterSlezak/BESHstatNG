@@ -1,6 +1,6 @@
 # Friedman Test
 
-**Includes:** Friedman test (T1 chi-square, T2 Iman–Davenport F), Mean Rank and Sum Rank table, Post-hoc multiple comparisons (Conover and Dunn), Descriptive stats (optional), Box and Whiskers plot (optional).
+**Includes:** Friedman test (T1 chi-square, T2 Iman–Davenport F), Mean Rank and Sum Rank table, Conover and Dunn comparisons, separate classical Nemenyi critical difference and all-pairs table, Descriptive stats (optional), Box and Whiskers plot (optional).
 **Purpose:** Nonparametric repeated-measures alternative to one-way repeated-measures ANOVA.
 
 ## Overview
@@ -168,7 +168,7 @@ This is reported as **Test statistics T2 (F)** and its p-value.
 
 When the omnibus Friedman test is significant, it is common to examine which pairs of groups differ.
 
-BESHStatNG reports two post-hoc procedures:
+The existing Conover and Dunn tables retain their output. The GUI also appends a separate classical Nemenyi report.
 
 ### Dunn’s multiple comparison test (Z)
 For each pair of groups \(a,b\), using rank sums \(R_a, R_b\):
@@ -208,6 +208,120 @@ df=(n-1)(k-1)
 **Note:** in BESHStatNG’s output, Conover p-values are shown **unadjusted** (pairwise). If you need multiplicity control,
 apply a correction (Bonferroni/Holm/FDR) to the p-values.
 
+### Classical Friedman–Nemenyi all-pairs inference
+
+The **04A.51 development source (unreleased)** adds a separate summary and
+pairwise table after Conover/Dunn, using the global alpha setting without a new
+dialog option. It compares every unordered pair, retaining original treatment
+order. Ordinals distinguish treatments with identical labels.
+
+This asymptotic procedure assumes independent matched blocks, complete
+unreplicated observations for all treatments, and ordinal/numeric responses.
+It requires **at least 2 admitted complete blocks and 3 treatments**. Existing
+Friedman admission is unchanged: an undersized input can still have legacy
+output followed by an unavailable Nemenyi diagnostic. Missing blocks are excluded
+as a whole before ranking; invalid/nonfinite input follows existing validation.
+
+Let \(b\) be admitted blocks, \(k\) treatments, \(S_i\) the unrounded Sum Rank
+and \(R_i=S_i/b\) the mean rank. The full studentized range \(Q(k,\infty)\)
+is the range of \(k\) independent standard normals. The convention is:
+
+\[
+s=\sqrt{\frac{k(k+1)}{12b}},\qquad
+SE_{difference}=\sqrt{2}s,\qquad
+q_{critical}=Q^{-1}(1-\alpha;k,\infty),\qquad CD=q_{critical}s.
+\]
+
+For each \(i<j\), report the signed **mean-rank** contrast
+\(D_{ij}=(S_i-S_j)/b\), \(q_{ij}=|D_{ij}|/s\), and the single-step all-pairs
+adjusted p-value \(P(Q\ge q_{ij})\). No additional Bonferroni/Holm adjustment is
+applied. Equivalently, the Demšar convention multiplies
+\(q_{critical}/\sqrt2\) by \(SE_{difference}\); the factor is used once.
+See [Demšar (2006)](https://www.jmlr.org/papers/v7/demsar06a.html),
+[PMCMRplus's blocked Nemenyi convention](https://github.com/cran/PMCMRplus/blob/master/R/frdAllPairsNemenyiTest.R)
+and [scikit-posthocs](https://scikit-posthocs.readthedocs.io/en/stable/generated/scikit_posthocs.posthoc_nemenyi_friedman.html).
+
+The decision is strictly **\(|D_{ij}|>CD\)** on full stored values. Equality
+is not rejected. Report rounding never determines significance. The CD decision
+is authoritative; a p/CD classification differing within the range solver's
+reported inverse precision is flagged, without adding a decision epsilon.
+A disagreement outside that numerical bracket makes Nemenyi unavailable.
+
+Average ranks handle ties, but the variance above remains the **classical
+untied-null variance**, without another tie correction or rescaling by the
+Friedman omnibus tie factor. Ties can make the approximation conservative/inexact.
+Small block counts do not give exact or permutation inference. All-tied finite
+blocks have equal ranks, zero differences, conventional p=1 and a defined CD;
+the report flags **no within-block discrimination** and the unavailable legacy
+chi-square omnibus. Equal aggregate ranks with variation within blocks are
+valid zero contrasts and do not imply that diagnostic.
+
+Nemenyi is typically interpreted after a significant omnibus Friedman test.
+The separate table is calculated without requiring either legacy omnibus
+approximation to reject. **A non-rejected pair is not evidence of equivalence.**
+This is blocked Nemenyi inference, distinct from Conover/Dunn and their legacy
+rank-sum-difference columns; the Nemenyi difference column uses mean-rank units.
+
+#### Four-treatment worked example
+
+Download [friedman-nemenyi-four.csv](../assets/data/021friedman/friedman-nemenyi-four.csv).
+Select its four columns A–D with headers. Its 12 complete rows have ranks
+\([1,2,3,4]\); sums are \([12,24,36,48]\) and means \([1,2,3,4]\).
+Here \(s=0.37267799624996495\).
+
+| Alpha | Full-range critical q | CD (mean-rank units) |
+|---:|---:|---:|
+| 0.05 | 3.633159574902633 | 1.3539986304310878 |
+| 0.01 | 4.4028008614487195 | 1.6408270029323284 |
+
+The independently integrated reference gives the following values; the actual
+stored solver values can differ in their last digits within validated precision.
+The all-pairs p-value does not change when alpha changes.
+
+| Pair | Signed mean-rank difference | Full-range q | Adjusted p | Reject at 0.05 | Reject at 0.01 |
+|---|---:|---:|---:|---|---|
+| A–B | -1 | 2.6832815729997477 | 0.22910353693815685 | No | No |
+| A–C | -2 | 5.366563145999495 | 0.0008510440561939051 | Yes | Yes |
+| A–D | -3 | 8.049844718999243 | 7.517926919163645e-8 | Yes | Yes |
+| B–C | -1 | 2.6832815729997477 | 0.22910353693815685 | No | No |
+| B–D | -2 | 5.366563145999495 | 0.0008510440561939051 | Yes | Yes |
+| C–D | -1 | 2.6832815729997477 | 0.22910353693815685 | No | No |
+
+The [mixed-tie variant](../assets/data/021friedman/friedman-nemenyi-mixed.csv)
+alternates \([1,1,3,4]\) and \([1,2,2,4]\) six times. Mean ranks are
+\([1.25,2,2.75,4]\). The same classical CD applies: A–C has difference -1.5,
+q=4.024922359499621 and adjusted p=0.022956481312534898, so it rejects at
+0.05 and does not reject at 0.01. Download the
+[full reference results](../assets/data/021friedman/friedman-nemenyi-reference.csv)
+for both examples and the earlier three-treatment tied/missing examples. The
+missing variant admits only blocks 1,3,4; Nemenyi uses b=3 and sums [6,5.5,6.5].
+
+Reproduce the four-treatment example with installed base R, without packages:
+
+```r
+X <- as.matrix(read.csv("friedman-nemenyi-four.csv"))
+r <- t(apply(X, 1, rank, ties.method="average"))
+b <- nrow(r); k <- ncol(r); S <- colSums(r)
+s <- sqrt(k*(k+1)/(12*b))
+for (alpha in c(.05,.01)) {
+  qc <- qtukey(1-alpha,k,Inf); CD <- qc*s
+  print(c(alpha=alpha,qcritical=qc,CD=CD))
+  for (i in 1:(k-1)) for (j in (i+1):k) {
+    D <- (S[i]-S[j])/b; q <- abs(D)/s
+    print(c(i=i,j=j,D=D,q=q,p=ptukey(q,k,Inf,lower.tail=FALSE),reject=abs(D)>CD))
+  }
+}
+```
+
+The supported bounded implementation has 3–200 treatments, b≥2, finite
+0<alpha<1, and bounded per-call quadrature work. An unresolved quantile/tail or
+a positive tail below normal Double representation produces a diagnostic
+summary with no Nemenyi pairs or fabricated zero CD/p-value. The independent
+checks cover k=3 through 200, b=2 through 120, ordinary/tiny tails and endpoint
+alphas. Base R `qtukey`/`ptukey` can lose accuracy at extreme probabilities;
+direct normal-range integrals were used to adjudicate those cases. This is
+bounded software evidence, not a claim of exact inference or release validation.
+
 ## Output (what BESHStatNG writes)
 
 ### Friedman test table
@@ -221,6 +335,8 @@ apply a correction (Bonferroni/Holm/FDR) to the p-values.
 ### Post-hoc tables
 - **Conover multiple comparisons:** difference in rank sums (shown as “Mean ran” in the sheet), \(T\), and two-sided p-value
 - **Dunn’s multiple comparisons:** difference in rank sums, \(Z\), and two-sided p-value (Bonferroni adjusted)
+- **Nemenyi summary:** method/convention, admitted counts, alpha, full-range critical q, CD, status and diagnostics.
+- **Nemenyi all-pairs table:** ordinal-qualified treatments, signed/absolute mean-rank difference, full-range q, single-step adjusted p-value and strict CD decision. An unavailable result has a summary only.
 
 ### Descriptive statistics and plot (optional)
 If enabled, the add-in outputs descriptive statistics per group and a box-and-whiskers plot.
@@ -272,6 +388,11 @@ if (requireNamespace("PMCMRplus", quietly = TRUE)) {
 - If you do not drop incomplete blocks, R’s `friedman.test()` will error or behave differently; the add-in uses **complete cases**.
 
 ## Notes and limitations
+- **04A.51 development source:** Core's immutable `Friedman.Nemenyi(alpha)`
+  consumes the last successfully computed rank snapshot. Common's explicit
+  `CreateWithNemenyi` route supplies the managed Windows GUI's appended report.
+  The legacy `Create` route, Conover/Dunn tables and all existing UDF exports/spills
+  retain their contracts. No new worksheet function or dialog control is added.
 - **04A.50 development source (unreleased):** portable Core (`netstandard2.0`)
   exposes copy-safe `Friedman.SumRanks`; shared Common reporting supplies the
   managed Windows (`net48`) output by default, without a new option.
@@ -285,7 +406,7 @@ if (requireNamespace("PMCMRplus", quietly = TRUE)) {
 - Managed implementation and tests do not establish released Mac/Excel Online
   availability. Native Excel/COM/UIA/RefEdit, screenshots, manual Help navigation,
   browser/WASM and Release checks are **NOT_RUN** for this batch. The screenshots
-  above predate Sum Rank; the worked table documents the added column.
+  above predate Sum Rank and Nemenyi; the worked tables document the additions.
 - Friedman assumes a complete block design. If you have missing values within blocks, consider **Skillings–Mack**.
 - Like all rank-based methods, the test is most interpretable when the group distributions have similar shapes.
 

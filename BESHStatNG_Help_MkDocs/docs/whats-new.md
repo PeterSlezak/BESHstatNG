@@ -1,5 +1,16 @@
 # What's New
 
+## 04A.51 development source (unreleased; 27 November 2026)
+
+- [Friedman–Nemenyi](methods/friedman-test.md#four-treatment-worked-example)
+  adds a separate classical asymptotic CD and all-pairs report after the existing
+  Friedman/Mean Rank/Sum Rank/Conover/Dunn tables. It uses admitted complete
+  blocks, average ties, mean-rank contrasts and single-step range p-values.
+  Legacy inference and worksheet-function contracts are unchanged.
+- Portable Core/Common and managed Windows report support are implemented.
+  Native Excel, manual Help navigation, browser/WASM, Mac/Online and Release
+  operation are unvalidated for this enhancement; native/manual checks are **NOT_RUN**.
+
 ## 04A.50 development source (unreleased; 27 November 2026)
 
 - [Friedman](methods/friedman-test.md#worked-example-ties-and-an-excluded-block) adds numeric **Sum Rank** after **Mean Rank** by default.

@@ -62,6 +62,30 @@ Core/Common retain `netstandard2.0`; Windows retains `net48`. This is portable
 report support, not a released Mac or Excel Online feature. Native Excel,
 browser/WASM, manual Help navigation and Release validation are **NOT_RUN**.
 
+## Classical blocked Nemenyi (04A.51 development source)
+
+`Friedman.Nemenyi(alpha)` consumes immutable copies of the completed rank
+snapshot. The existing infinite-df normal-range evaluator supplies a direct
+upper tail and inverse; legacy distribution outputs are unchanged. The full
+range convention uses `s = sqrt(k*(k+1)/(12*b))`, `q = abs(D)/s` and
+`CD = qcritical*s`, with signed mean-rank difference `D=(S_i-S_j)/b`.
+No extra tie variance or multiplicity adjustment is applied.
+
+The per-call q cache reuses equal contrasts without mutable global state. The
+implementation caps k at 200 and cumulative quadrature evaluations at 4 million
+(an individual existing evaluator invocation also has its own 4-million bound).
+An unresolved/subnormal positive tail gives an explicit unavailable result,
+without partial comparisons. Decisions use the strict stored CD; reported
+inverse uncertainty only diagnoses near-boundary p/CD disagreements.
+
+Common appends a separate summary and pair table through `CreateWithNemenyi`.
+Legacy callers and UDF spills retain `Create`. The managed Windows report seam
+is exercised with recording writers, without constructing a form or native
+Excel objects. Portable Core/Common support and managed net48 tests do not
+establish native, Mac/Online or WASM availability. Native/manual Help, browser/WASM
+and Release validation remain **NOT_RUN**. See the
+[assumptions, numerical limits and reproducible example](methods/friedman-test.md#classical-friedmannemenyi-all-pairs-inference).
+
 ## Performance notes
 
 - **Large ranges:** iterative models (Cox/GLM/GEE) will naturally take longer on large datasets.

@@ -794,11 +794,16 @@ Public Class Ui0OneRefeditMulticol
         End If
     End Sub
 
+    ''' <summary>Managed report seam used by the actual GUI dispatch and recording tests.</summary>
+    Friend Shared Function CreateFriedmanReports(data As MultiGroupsPairedData, alpha As Double) As List(Of ResultTable)
+        Return Global.BESHStatNG.ExcelCommon.FriedmanReportPolicy.CreateWithNemenyi(data.X, data.varNames, alpha)
+    End Function
+
     Private Sub RunFriedman(data As MultiGroupsPairedData)
         Dim box As graphics.BoxPlot = Nothing
 
         'Compute test
-        Dim res = Global.BESHStatNG.ExcelCommon.FriedmanReportPolicy.Create(data.X, data.varNames, AppGlobals.DefaultAlpha)
+        Dim res = CreateFriedmanReports(data, AppGlobals.DefaultAlpha)
 
         'Compute descriptive statistics
         If Me.ckDescriptiveStatistics.Checked Then res.Add(ComputeDescriptiveStatistics(data))

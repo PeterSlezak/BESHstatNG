@@ -246,7 +246,7 @@ methods:
 - key: FriedmanTest
   title: Friedman Test
   slug: friedman-test
-  short: "**Includes:** Friedman test, Mean Rank and Sum Rank (within-block average ranks over admitted complete blocks), Post-hoc multiple comparisons (MCP), Descriptive stats (optional), Box plot (optional).  \nNonparametric repeated-measures alternative to one-way RM ANOVA for ranked data across conditions."
+  short: "**Includes:** Friedman test, Mean Rank and Sum Rank (within-block average ranks over admitted complete blocks), Conover/Dunn and separate classical Nemenyi all-pairs comparisons (critical difference, single-step adjusted p), Descriptive stats (optional), Box plot (optional).  \nNonparametric repeated-measures alternative to one-way RM ANOVA for ranked data across conditions."
   ribbonIds:
   - btm4_4Friedman
   onActions:

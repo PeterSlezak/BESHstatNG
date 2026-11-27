@@ -99,3 +99,9 @@ ranks treatments within each row, retaining complete blocks only. **Mean Rank**
 and **Sum Rank** use the same reported Number of blocks. A blank in one treatment
 excludes that entire block from both summaries. The downloadable tied and missing
 examples show fractional sums and preserve the treatment labels and order.
+
+The separate [Friedman–Nemenyi worked example](methods/friedman-test.md#four-treatment-worked-example)
+uses four matched treatments and two alpha settings. Nemenyi requires at least
+two admitted complete blocks and three treatments; it uses exactly the same
+within-row average ranks and excludes the same incomplete blocks. Its adjusted
+p-values and CD decisions are reported separately from Conover/Dunn.

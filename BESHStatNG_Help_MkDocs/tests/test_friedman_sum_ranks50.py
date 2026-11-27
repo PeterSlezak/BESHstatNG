@@ -34,7 +34,13 @@ class FriedmanSumRanks50DocumentationTests(unittest.TestCase):
     def test_actual_gui_and_udf_consumers_use_shared_report_without_new_exports(self):
         ui = (ROOT / 'BESHstatNG/src/UI/Ui0OneRefeditMulticol.vb').read_text(encoding='utf-8-sig')
         method = ui.split('Private Sub RunFriedman(')[1].split('End Sub')[0]
-        self.assertIn('FriedmanReportPolicy.Create(data.X, data.varNames, AppGlobals.DefaultAlpha)', method)
+        self.assertIn('CreateFriedmanReports(data, AppGlobals.DefaultAlpha)', method)
+        seam = ui.split('Friend Shared Function CreateFriedmanReports(')[1].split('End Function')[0]
+        self.assertIn('FriedmanReportPolicy.CreateWithNemenyi(data.X, data.varNames, alpha)', seam)
+        policy = (ROOT / 'BESHStat.Excel.Common/src/Results/FriedmanReportPolicy.vb').read_text()
+        legacy = policy.split('Public Shared Function Create(')[1].split('End Function')[0]
+        self.assertIn('test.wrapResults()', legacy)
+        self.assertNotIn('Nemenyi', legacy)
         self.assertIn('rr.writeToSheet(WriteRes, True)', method)
         self.assertIn('rr.TotCols', method)
         udf = (ROOT / 'BESHstatNG/src/ExcelUDFs/NonparametricUDFs.vb').read_text(encoding='utf-8-sig')

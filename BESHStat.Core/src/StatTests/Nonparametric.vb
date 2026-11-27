@@ -1971,6 +1971,10 @@ Namespace nonparametric
         Private MeanRanks() As Double
 
         Private computedSumRanks() As Double
+        Private computedNemenyiNames() As String
+        Private computedHasTies As Boolean?
+        Private computedNoDiscrimination As Boolean?
+        Private computedOmnibusAvailable As Boolean?
 
         ''' <summary>
         ''' Sum of ascending within-block average ranks, in treatment order.
@@ -1984,6 +1988,13 @@ Namespace nonparametric
                 Return If(computedSumRanks Is Nothing, Nothing, CType(computedSumRanks.Clone(), Double()))
             End Get
         End Property
+
+        ''' <summary>Separate classical asymptotic blocked Nemenyi result from the last
+        ''' completed rank snapshot. Does not recompute ranks or alter MCP/legacy tables.</summary>
+        Public Function Nemenyi(Optional alpha As Double = 0.05) As FriedmanNemenyiResult
+            Return FriedmanNemenyi51.Compute(computedSumRanks, computedNemenyiNames, NoBlocks, NoGroups,
+                alpha, computedHasTies, computedNoDiscrimination, computedOmnibusAvailable)
+        End Function
 
         ''' <summary>Conover post‑hoc comparison table.</summary>
         Private Conover(,) As Object = Nothing
@@ -2183,9 +2194,14 @@ Namespace nonparametric
         ''' <returns>A <see cref="TestResult"/> containing T₁, T₂, and p-values.</returns>
         Public Function compute() As TestResult
             Me.computedSumRanks = Nothing
+            Me.computedNemenyiNames = Nothing
+            Me.computedHasTies = Nothing
+            Me.computedNoDiscrimination = Nothing
+            Me.computedOmnibusAvailable = Nothing
             Me.FriedmanResult = New TestResult
             Dim MrankSUM As Double, SumRanksSQ As Double
             Dim ranksAvailable As Boolean = NoBlocks > 0 AndAlso NoGroups > 0
+            Dim hasTies As Boolean = False, noDiscrimination As Boolean = True
 
             ' Step 1: Rank treatments within each block
             Dim ranks = New Double(NoBlocks - 1, NoGroups - 1) {}
@@ -2196,7 +2212,10 @@ Namespace nonparametric
                     If Not NumericGuards.IsFinite(block(j)) Then ranksAvailable = False
                 Next
                 Dim ranked = ComputeAvgRanks(block)
+                Dim distinctRanks As New HashSet(Of Double)
                 For j = 0 To NoGroups - 1
+                    If Not distinctRanks.Add(ranked(j)) Then hasTies = True
+                    If ranked(j) <> ranked(0) Then noDiscrimination = False
                     ranks(i, j) = ranked(j)
                     SumRanksSQ += ranked(j) ^ 2
                 Next
@@ -2223,7 +2242,14 @@ Namespace nonparametric
             Me.FriedmanResult.Pvalue = 1.0 - distributions.ChiSquareCDF(T1, (NoGroups - 1))
             Me.FriedmanResult.Pvalue2 = distributions.F_RT(T2, NoGroups - 1, (NoBlocks - 1) * (NoGroups - 1))
 
-            If ranksAvailable Then Me.computedSumRanks = CType(rankSums.Clone(), Double())
+            If ranksAvailable Then
+                Me.computedSumRanks = CType(rankSums.Clone(), Double())
+                If varNames IsNot Nothing Then Me.computedNemenyiNames = CType(varNames.Clone(), String())
+                Me.computedHasTies = hasTies
+                Me.computedNoDiscrimination = noDiscrimination
+                Me.computedOmnibusAvailable = NumericGuards.IsFinite(FriedmanResult.TestStatistics1) AndAlso
+                    NumericGuards.IsFinite(FriedmanResult.Pvalue)
+            End If
 
             Return Me.FriedmanResult
 

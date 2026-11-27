@@ -29,6 +29,7 @@
 
   <ItemGroup>
     <Compile Include="..\BESHStat.Core.Tests\src\StatTests\Friedman50Cases.vb" Link="TestSupport\Friedman50Cases.vb" />
+    <Compile Include="..\BESHStat.Core.Tests\src\StatTests\Friedman51Cases.vb" Link="TestSupport\Friedman51Cases.vb" />
     <None Update="TestData\Friedman50\legacy.tsv" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\BESHStat.WasmSmoke\tests\fixtures\composite-output\*.json" Link="TestData\CompositeOutput\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\BESHStat.WasmSmoke\tests\fixtures\output-plans\*.json" Link="TestData\OfficeOutput\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />

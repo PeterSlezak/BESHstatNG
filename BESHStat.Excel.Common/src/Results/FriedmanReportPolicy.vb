@@ -18,5 +18,16 @@ Namespace ExcelCommon
             test.MCP(alpha)
             Return test.wrapResults()
         End Function
+
+        ''' <summary>Explicit GUI report route. Legacy Create and UDF callers retain four tables.
+        ''' An unavailable Nemenyi result adds its diagnostic summary without pairwise output.</summary>
+        Public Shared Function CreateWithNemenyi(data As Double(,), names As String(), alpha As Double) As List(Of ResultTable)
+            Dim test As New Friedman(data, names)
+            test.compute()
+            test.MCP(alpha)
+            Dim output = test.wrapResults()
+            output.AddRange(FriedmanNemenyiReport51.Create(test.Nemenyi(alpha)))
+            Return output
+        End Function
     End Class
 End Namespace
