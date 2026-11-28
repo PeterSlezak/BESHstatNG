@@ -45,6 +45,8 @@ Public Class HsuMcb56Tests
                 Assert.AreEqual(Number(expected(6)),row.Upper,1e-7*scale+1e-6*Math.Abs(Number(expected(6))))
                 Assert.AreEqual(Boolean.Parse(expected(7)),row.Retained)
                 CollectionAssert.AreEqual(expected(9).Split(";"c),row.BestOtherIds.ToArray())
+                CollectionAssert.AreEqual(expected(12).Split(";"c),row.LowerCandidateIds.ToArray())
+                CollectionAssert.AreEqual(expected(13).Split(";"c),row.UpperCandidateIds.ToArray())
             Next
             If key="imbalance" AndAlso direction=BestDirection.HighestMean Then
                 Assert.IsTrue(result.Comparisons.Any(Function(row) row.LowerCandidateIds.Contains("g0")),"Non-observed-best feasible partition must drive a lower endpoint.")
@@ -91,7 +93,7 @@ Public Class HsuMcb56Tests
             root.Add(New XElement("calibration",New XAttribute("id",c.GroupId),New XAttribute("lower",c.Lower),New XAttribute("upper",c.Upper),New XAttribute("tail",c.Probability.Value),New XAttribute("error",c.Probability.ErrorBound),New XAttribute("work",c.Work),New XAttribute("reused",c.Reused)))
         Next
         For Each row In result.Comparisons
-            root.Add(New XElement("row",New XAttribute("id",row.Group.Id),New XAttribute("referenceMean",row.BestOtherMean),New XAttribute("references",String.Join(",",row.BestOtherIds)),New XAttribute("estimate",row.Estimate),New XAttribute("lower",row.Lower),New XAttribute("upper",row.Upper),New XAttribute("retained",row.Retained),New XAttribute("boundary",row.Boundary),New XAttribute("margin",row.CandidateMargin),New XAttribute("lowerDrivers",String.Join(",",row.LowerCandidateIds)),New XAttribute("marginDrivers",String.Join(",",row.MarginCompetitorIds))))
+            root.Add(New XElement("row",New XAttribute("id",row.Group.Id),New XAttribute("referenceMean",row.BestOtherMean),New XAttribute("references",String.Join(",",row.BestOtherIds)),New XAttribute("estimate",row.Estimate),New XAttribute("lower",row.Lower),New XAttribute("upper",row.Upper),New XAttribute("retained",row.Retained),New XAttribute("boundary",row.Boundary),New XAttribute("margin",row.CandidateMargin),New XAttribute("lowerDrivers",String.Join(",",row.LowerCandidateIds)),New XAttribute("upperDrivers",String.Join(",",row.UpperCandidateIds)),New XAttribute("marginDrivers",String.Join(",",row.MarginCompetitorIds))))
         Next
         Dim document As New XDocument(root) : document.Save(IO.Path.Combine(directory,key & ".xml"))
     End Sub
@@ -114,10 +116,16 @@ Public Class HsuMcb56Tests
         Dim groups={New DunnettGroup53("a","",1,1,0),New DunnettGroup53("b","",2,0,1)}
         Dim result=HsuMcb56.Analyze(groups,BestDirection.HighestMean)
         Assert.IsTrue(result.Available,result.Diagnostic)
-        Assert.AreEqual(BESHStatNG.distributions.T_Inv_2T(.1,1),result.Calibrations(0).Upper)
+        Dim c=result.Calibrations(0)
+        Assert.AreEqual(BESHStatNG.distributions.T_Inv_2T(.1,1),c.Upper,1e-7)
+        Assert.IsTrue(c.Lower<c.Upper AndAlso c.Probability.Value+c.Probability.ErrorBound<=.05)
         Dim half=HsuMcb56.Analyze({New DunnettGroup53("a","same",2,0,1),New DunnettGroup53("b","same",2,0,1)},BestDirection.LowestMean,.5)
         Assert.IsTrue(half.Available,half.Diagnostic)
         Assert.IsTrue(half.Comparisons.All(Function(r) r.Retained AndAlso r.Boundary AndAlso r.Lower=0 AndAlso r.Upper=0))
+        For Each row In half.Comparisons
+            CollectionAssert.AreEqual(New String(){"a","b"},row.LowerCandidateIds.ToArray())
+            CollectionAssert.AreEqual(New String(){"a","b"},row.UpperCandidateIds.ToArray())
+        Next
         Capture("single-boundary",half)
     End Sub
     <TestMethod>
@@ -151,7 +159,9 @@ Public Class HsuMcb56Tests
     End Sub
     <TestMethod>
     Public Sub ExactBoundaryAdjacentValuesAndRepresentableAffineInvariance()
-        Dim d=BESHStatNG.distributions.T_Inv_2T(.1,2)
+        Dim seed=HsuMcb56.Analyze({New DunnettGroup53("a","same",2,0,1),New DunnettGroup53("b","same",2,0,1)},BestDirection.HighestMean)
+        Assert.IsTrue(seed.Available,seed.Diagnostic)
+        Dim d=seed.Calibrations(0).Upper
         Dim atBoundary={New DunnettGroup53("a","same",2,0,1),New DunnettGroup53("b","same",2,d,1)}
         Dim exact=HsuMcb56.Analyze(atBoundary,BestDirection.HighestMean)
         Assert.IsTrue(exact.Available,exact.Diagnostic)
@@ -178,5 +188,121 @@ Public Class HsuMcb56Tests
         Assert.IsFalse(HsuMcb56.Analyze({New DunnettGroup53("a","A",1,0,1),baseline(1)},BestDirection.HighestMean).Available)
         Assert.IsFalse(HsuMcb56.Analyze({baseline(0),baseline(0)},BestDirection.HighestMean).Available)
         Assert.IsFalse(HsuMcb56.Analyze(baseline,BestDirection.HighestMean,admittedAnovaMse:=2).Available)
+    End Sub
+    <TestMethod>
+    Public Sub MonotonicOneSidedTailsZeroRankIdentityAndInverseBracket()
+        Dim tails={0.0,1.0,3.0}.Select(Function(q) HsuMcb56.Tail(q,{3,3},3,5)).ToArray()
+        Assert.IsTrue(tails.All(Function(p) p.Available))
+        Assert.AreEqual(2.0/3,tails(0).Value,1e-9)
+        Assert.IsTrue(tails(0).Value>tails(1).Value AndAlso tails(1).Value>tails(2).Value)
+        Dim twenty=HsuMcb56.Tail(0,Enumerable.Repeat(3,19).ToArray(),3,1)
+        Assert.IsTrue(twenty.Available,twenty.Diagnostic) : Assert.AreEqual(.95,twenty.Value,1e-9)
+        Dim result=HsuMcb56.Analyze({New DunnettGroup53("a","",3,0,2),New DunnettGroup53("b","",3,0,2),New DunnettGroup53("c","",3,0,2)},BestDirection.HighestMean)
+        Assert.IsTrue(result.Available,result.Diagnostic)
+        For Each row In result.Comparisons
+            Dim other=result.Groups.Where(Function(g) g.Id<>row.Group.Id).Select(Function(g) g.Id).ToArray()
+            Assert.IsTrue(row.ObservedBest)
+            CollectionAssert.AreEqual(other,row.BestOtherIds.ToArray())
+            CollectionAssert.AreEqual(other,row.LowerCandidateIds.ToArray())
+            CollectionAssert.AreEqual(New String(){row.Group.Id},row.UpperCandidateIds.ToArray())
+            CollectionAssert.AreEqual(other,row.MarginCompetitorIds.ToArray())
+        Next
+        Dim c=result.Calibrations(0),lo=HsuMcb56.Tail(c.Lower,{3,3},3,6),hi=HsuMcb56.Tail(c.Upper,{3,3},3,6)
+        Assert.IsTrue(lo.Available AndAlso hi.Available)
+        Assert.IsTrue(lo.Value-lo.ErrorBound>.05 AndAlso hi.Value+hi.ErrorBound<=.05)
+        Assert.IsFalse(HsuMcb56.Tail(-1,{3},3,6).Available)
+        Assert.IsFalse(HsuMcb56.Tail(Double.NaN,{3},3,6).Available)
+        Assert.IsFalse(HsuMcb56.Analyze({},BestDirection.HighestMean).Available)
+        Assert.IsFalse(HsuMcb56.Analyze({New DunnettGroup53("a","",2,Double.NaN,1),New DunnettGroup53("b","",2,0,1)},BestDirection.HighestMean).Available)
+    End Sub
+    <TestMethod>
+    Public Sub ActiveQuadratureCancellationAndIndependentWorkTimeDomainLimits()
+        Dim groups={New DunnettGroup53("a","",1,0,0),New DunnettGroup53("b","",1,1,0),New DunnettGroup53("c","",1,2,0),New DunnettGroup53("d","",2,3,1)}
+        Using cancel As New Threading.CancellationTokenSource()
+            cancel.CancelAfter(10)
+            Dim watch=Diagnostics.Stopwatch.StartNew()
+            Assert.ThrowsException(Of OperationCanceledException)(Sub() HsuMcb56.Analyze(groups,BestDirection.HighestMean,cancellation:=cancel.Token))
+            Assert.IsTrue(watch.ElapsedMilliseconds<5000)
+        End Using
+        For Each limited In {HsuMcb56.Analyze(groups,BestDirection.HighestMean,perSolveWork:=1),HsuMcb56.Analyze(groups,BestDirection.HighestMean,maximumMilliseconds:=.000001)}
+            Assert.IsFalse(limited.Available) : Assert.AreEqual(0,limited.Comparisons.Count)
+            StringAssert.Contains(limited.Diagnostic,"HSU_MCB_WORK_LIMIT")
+        Next
+        For Each alpha In {Double.NaN,.0000001,.500001}
+            Assert.IsFalse(HsuMcb56.Analyze(groups,BestDirection.HighestMean,alpha).Available)
+        Next
+        Assert.IsFalse(HsuMcb56.Analyze({New DunnettGroup53("a","",1,0,0),New DunnettGroup53("b","",10001,1,10000)},BestDirection.HighestMean).Available)
+        Assert.IsFalse(HsuMcb56.Analyze({New DunnettGroup53("a","",2,0,Double.MaxValue),New DunnettGroup53("b","",2,1,Double.MaxValue)},BestDirection.HighestMean).Available)
+        Assert.IsFalse(HsuMcb56.Analyze({New DunnettGroup53("a","",2,Double.MaxValue,1),New DunnettGroup53("b","",2,-Double.MaxValue,1)},BestDirection.HighestMean).Available)
+        Assert.IsFalse(HsuMcb56.Analyze(Enumerable.Range(0,21).Select(Function(i) New DunnettGroup53("id" & i,"",2,i,1)),BestDirection.HighestMean).Available)
+    End Sub
+    <DataTestMethod> <DataRow(0)> <DataRow(1)> <DataRow(2)> <DataRow(3)> <DataRow(4)> <DataRow(5)> <DataRow(6)>
+    Public Sub ConservativeStudentBracketsAgainstDirectUpperTailRQuantiles(index As Integer)
+        Dim row=Rows("student-reference.tsv")(index),n1=Integer.Parse(row(1)),n2=Integer.Parse(row(2)),alpha=Number(row(3)),reference=Number(row(6))
+        Dim result=HsuMcb56.Analyze({New DunnettGroup53("domain:0","A",n1,0,n1-1.0),New DunnettGroup53("domain:1","B",n2,.5,n2-1.0)},BestDirection.HighestMean,alpha)
+        Assert.IsTrue(result.Available,result.Diagnostic)
+        For Each c In result.Calibrations
+            Assert.IsTrue(c.Lower<=reference AndAlso c.Upper>=reference,"Independent Student quantile must lie inside the computational bracket.")
+            Assert.AreEqual(reference,c.Upper,1e-7+1e-6*Math.Abs(reference))
+            Assert.IsTrue(c.Probability.Value+c.Probability.ErrorBound<=alpha)
+            Dim counts=If(c.GroupId="domain:0",New Integer(){n2},New Integer(){n1}),nc=If(c.GroupId="domain:0",n1,n2)
+            Dim p=HsuMcb56.Tail(reference,counts,nc,result.DegreesOfFreedom)
+            Assert.IsTrue(p.Available)
+            Assert.IsTrue(Math.Abs(p.Value-alpha)<=p.ErrorBound,"Student tail computational allowance must cover independent pt/qt discrepancy.")
+        Next
+        Capture(If(Integer.Parse(row(4))>=0,"domain-" & row(4),"student-" & index),result)
+    End Sub
+    <TestMethod>
+    Public Sub LargeRepresentableRawTranslationAndReflectionPreserveInference()
+        Dim original=HsuMcb56.Analyze(RawFixture("balanced"),BestDirection.HighestMean)
+        Assert.IsTrue(original.Available,original.Diagnostic)
+        Dim reference=Rows("r-calibrations.tsv").Single(Function(v) v(0)="balanced" AndAlso Number(v(1))=.05 AndAlso v(2)="g0")
+        Assert.AreEqual(Number(reference(8)),original.Calibrations(0).Upper,1e-7+1e-6*Math.Abs(Number(reference(8))))
+        Dim raw=IO.File.ReadAllLines(FixturePath("raw.csv")).Skip(1).Select(Function(line) line.Split(","c)).Where(Function(v) v(0)="balanced").GroupBy(Function(v) v(1)).ToArray(),offset=Math.Pow(2,40)
+        For Each factor In {1.0,-2.0}
+            Dim groups=raw.Select(Function(g) Dunnett53.Summarize(g.Key,"",g.Select(Function(v) offset+factor*Number(v(2))).ToArray())).ToArray()
+            Dim transformed=HsuMcb56.Analyze(groups,If(factor>0,BestDirection.HighestMean,BestDirection.LowestMean))
+            Assert.IsTrue(transformed.Available,transformed.Diagnostic)
+            Assert.AreEqual(8*factor*factor,transformed.WithinSse)
+            For i=0 To 3
+                Dim a=original.Comparisons(i),b=transformed.Comparisons(i)
+                Assert.AreEqual(a.Estimate*factor,b.Estimate)
+                Assert.AreEqual(If(factor>0,a.Lower*factor,a.Upper*factor),b.Lower)
+                Assert.AreEqual(If(factor>0,a.Upper*factor,a.Lower*factor),b.Upper)
+                Assert.AreEqual(a.Retained,b.Retained)
+            Next
+        Next
+    End Sub
+    <TestMethod>
+    Public Sub UnequalGroupPermutationRetainsIdentityAlignedIndependentBounds()
+        Dim input=RawFixture("unequal"),ordered={input(3),input(1),input(0),input(2)}
+        Dim result=HsuMcb56.Analyze(ordered,BestDirection.HighestMean)
+        Assert.IsTrue(result.Available,result.Diagnostic)
+        CollectionAssert.AreEqual(New String(){"g3","g1","g0","g2"},result.Groups.Select(Function(g) g.Id).ToArray())
+        Dim rowsReference=Rows("r-rows.tsv").Where(Function(v) v(0)="unequal" AndAlso Number(v(1))=.05 AndAlso Number(v(2))=1).ToArray()
+        Dim cals=Rows("r-calibrations.tsv").Where(Function(v) v(0)="unequal" AndAlso Number(v(1))=.05).ToArray()
+        For Each row In result.Comparisons
+            Dim expected=rowsReference.Single(Function(v) v(3)=row.Group.Id),cal=cals.Single(Function(v) v(2)=row.Group.Id)
+            Dim scale=Math.Max(1,Math.Max(Math.Abs(row.Estimate),Math.Max(Math.Abs(row.Lower),Math.Abs(row.Upper))))
+            Assert.AreEqual(Number(expected(4)),row.Estimate,1e-10)
+            Assert.AreEqual(Number(expected(5)),row.Lower,1e-7*scale+1e-6*Math.Abs(Number(expected(5))))
+            Assert.AreEqual(Number(expected(6)),row.Upper,1e-7*scale+1e-6*Math.Abs(Number(expected(6))))
+            Assert.AreEqual(Boolean.Parse(expected(7)),row.Retained)
+            CollectionAssert.AreEquivalent(expected(12).Split(";"c),row.LowerCandidateIds.ToArray())
+            CollectionAssert.AreEquivalent(expected(13).Split(";"c),row.UpperCandidateIds.ToArray())
+            Dim actualCal=result.Calibrations.Single(Function(c) c.GroupId=row.Group.Id)
+            Assert.AreEqual(Number(cal(8)),actualCal.Upper,1e-7+1e-6*Math.Abs(Number(cal(8))))
+        Next
+        Capture("permuted-unequal",result)
+    End Sub
+    <DataTestMethod> <DataRow(0)> <DataRow(1)>
+    Public Sub JointCalibrationSupportedAlphaExtremesUseIndependentOneSidedReference(index As Integer)
+        Dim row=Rows("joint-extreme-reference.tsv")(index),alpha=Number(row(0)),reference=Number(row(1))
+        Dim result=HsuMcb56.Analyze(Balanced(),BestDirection.HighestMean,alpha)
+        Assert.IsTrue(result.Available,result.Diagnostic)
+        Assert.IsTrue(result.Calibrations(0).Upper>0,"At alpha .5 only a single comparison has critical zero.")
+        Assert.AreEqual(reference,result.Calibrations(0).Upper,1e-7+1e-6*Math.Abs(reference))
+        Assert.IsTrue(result.Calibrations(0).Probability.Value+result.Calibrations(0).Probability.ErrorBound<=alpha)
+        Capture("joint-extreme-" & index,result)
     End Sub
 End Class

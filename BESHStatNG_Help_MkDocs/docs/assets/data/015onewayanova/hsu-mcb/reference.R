@@ -67,8 +67,8 @@ for(key in unique(raw$fixture)){
     references<-which(seq_along(n)!=i & y==max(y[-i]));e<-means[i]-means[references[1]]
     L<-min(c(0,-h[setdiff(B,i),i]));U<-if(i%in%B)m[i] else 0
     lower<-if(direction==1)L else -U;upper<-if(direction==1)U else -L
-    drivers<-setdiff(B,i)[-h[setdiff(B,i),i]==L]
-    out[[length(out)+1]]<-data.frame(fixture=key,alpha=alpha,direction=direction,id=names(n)[i],estimate=e,lower=lower,upper=upper,retained=i%in%B,margin=m[i],reference_ids=paste(names(n)[references],collapse=";"),oriented_lower_drivers=paste(names(n)[drivers],collapse=";"),margin_drivers=paste(names(n)[which(h[i,]==m[i])],collapse=";"))
+    drivers<-if(L==0)B else setdiff(B,i)[-h[setdiff(B,i),i]==L]; upperDrivers<-if(U==0)B else i
+    out[[length(out)+1]]<-data.frame(fixture=key,alpha=alpha,direction=direction,id=names(n)[i],estimate=e,lower=lower,upper=upper,retained=i%in%B,margin=m[i],reference_ids=paste(names(n)[references],collapse=";"),oriented_lower_drivers=paste(names(n)[drivers],collapse=";"),margin_drivers=paste(names(n)[which(h[i,]==m[i])],collapse=";"),lower_candidates=paste(names(n)[if(direction==1)drivers else upperDrivers],collapse=";"),upper_candidates=paste(names(n)[if(direction==1)upperDrivers else drivers],collapse=";"))
    }
   }
   write.csv(do.call(rbind,cals),file.path(root,"verification/r-calibrations.csv"),row.names=FALSE)

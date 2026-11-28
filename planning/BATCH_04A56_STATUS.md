@@ -38,3 +38,28 @@ in the same authorized task; no intermediate owner acceptance is claimed.
 S0/S1 UNPROVEN, S2 DENY, MayRunNative=False, N1/N2 NOT_RELEASED_NOT_EXECUTED.
 Native Excel/COM/UIA/RefEdit, browser/WASM, Mac/Online, Release, installers,
 signing/deployment/publication and manual acceptance remain NOT_RUN.
+
+## Bounded follow-up within the same 04A.56–58 task
+
+Integrated boundary/plot verification exposed two audit details in the new MCB
+code, resolved additively without changing any accepted shared solver. A zero
+projected endpoint is attained by every feasible partition; all such identities
+are now recorded (also independently checked by gap-box corner enumeration).
+Estimates, criticals, bounds and membership of the four-group worked fixtures
+remain bit-for-bit unchanged after that identity-only correction.
+
+For two groups, independent high-df Student checks showed the initially assigned
+8e-15 relative tail-error estimate was too small (observed error about 2e-10
+relative). MCB now applies its 5e-9 relative computational allowance, already
+used by the isolated one-factor method, and expands a binary64-ULP bracket
+until evaluated lower/upper tails resolve both sides of alpha. The upper
+endpoint constructs intervals; alpha=.5 remains exactly zero. Shared Student
+and Dunnett source/arithmetic/defaults are untouched. This changes the new
+MCB uncertainty guard, not the frozen probability/critical/endpoint acceptance
+budgets. Direct upper-tail R qt/pt avoids reference cancellation from 1-alpha.
+Seven fixed Student cases cover df 1,2,4,1,000,000 and alpha .1/.05/.01/.001/
+1e-6/.5. Unresolved brackets remain explicitly unavailable. Active quadrature
+cancellation, per-solve/cumulative/time budgets, exact adjacent boundary values,
+and raw 2^40 translation/reflection receive targeted managed checks. This
+follow-up is a narrow additive local numerical commit before the final 04A.58
+commit, not a separate owner-review gate or a reopened 04A.48 campaign.

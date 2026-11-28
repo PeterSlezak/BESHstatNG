@@ -99,7 +99,11 @@ Namespace parametric
             End If
             Dim marginal = distributions.T_2T(q, df)/2
             If marginal <= 0 OrElse Not Dunnett53.Finite(marginal) Then Return New HsuMcbProbability56(Double.NaN, Double.NaN, False, "HSU_MCB_TAIL_UNDERFLOW: positive finite-df marginal tail is not representable.", evaluations)
-            If a.Length = 1 Then Return New HsuMcbProbability56(marginal, Math.Max(Double.Epsilon, 8.0E-15 * marginal), True, "", evaluations)
+            'The shared Student routine is unchanged. Independent high-df checks
+            'show cancellation in its special-function arithmetic beyond 8e-15
+            'relative. Use this method's validated 5e-9 relative computational
+            'allowance; this is not a formal distribution error certificate.
+            If a.Length = 1 Then Return New HsuMcbProbability56(marginal, Math.Max(Double.Epsilon, 5.0E-9 * marginal), True, "", evaluations)
             Dim scale = Math.Sqrt(2 * df), low As Double = -1, high As Double = 1
             While df / 2 * (Math.Exp(2 * low) - 1 - 2 * low) < 85
                 low *= 2

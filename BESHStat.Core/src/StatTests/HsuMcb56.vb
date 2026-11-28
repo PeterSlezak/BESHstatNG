@@ -119,7 +119,7 @@ Namespace parametric
             Try
                 Return New HsuMcbIntegrator56(competitorCounts,candidateCount,df,cancellation,maximumWork,work).Tail(q)
             Catch ex As HsuMcbWorkLimit56
-                Return New HsuMcbProbability56(Double.NaN,Double.NaN,False,"HSU_MCB_WORK_LIMIT: probability work/time limit.",work.Used)
+                Return New HsuMcbProbability56(Double.NaN,Double.NaN,False,"HSU_MCB_WORK_LIMIT: probability work, subdivision or time limit.",work.Used)
             End Try
         End Function
         Private Shared Function Calibrate(counts As Integer(), nc As Integer, df As Double, alpha As Double, work As HsuMcbWork56,
@@ -128,7 +128,22 @@ Namespace parametric
             If counts.Length=1 Then
                 Dim critical=If(alpha=0.5,0,distributions.T_Inv_2T(2*alpha,df)), p=evaluator.Tail(critical)
                 If Not p.Available Then Throw New ArithmeticException(p.Diagnostic)
-                Return New HsuMcbCalibration56("",critical,critical,p,work.Used-before,False)
+                If alpha=0.5 Then Return New HsuMcbCalibration56("",0,0,p,work.Used-before,False)
+                If critical<=0 OrElse Not Dunnett53.Finite(critical) Then Throw New ArithmeticException("HSU_MCB_CRITICAL: Student inverse did not resolve a positive critical.")
+                Dim unit=BitConverter.Int64BitsToDouble(BitConverter.DoubleToInt64Bits(critical)+1)-critical
+                Dim lower=critical,upper=critical,pl=p,pu=p,delta=unit
+                For expansion=0 To 63
+                    If pl.Value-pl.ErrorBound>alpha AndAlso pu.Value+pu.ErrorBound<=alpha Then Exit For
+                    lower=Math.Max(0,critical-delta) : upper=critical+delta
+                    If Not Dunnett53.Finite(upper) Then Throw New ArithmeticException("HSU_MCB_CRITICAL: nonrepresentable Student bracket.")
+                    If work.Used-before+2>perSolve Then Throw New HsuMcbWorkLimit56()
+                    work.Charge() : pl=evaluator.Tail(lower)
+                    work.Charge() : pu=evaluator.Tail(upper)
+                    If Not pl.Available OrElse Not pu.Available Then Throw New ArithmeticException("HSU_MCB_CRITICAL: Student tail unresolved.")
+                    delta*=2
+                Next
+                If pl.Value-pl.ErrorBound<=alpha OrElse pu.Value+pu.ErrorBound>alpha OrElse upper-lower>1e-7*Math.Max(1,upper) Then Throw New ArithmeticException("HSU_MCB_CRITICAL: unresolved Student bracket; no approximate/zero fallback.")
+                Return New HsuMcbCalibration56("",lower,upper,pu,work.Used-before,False)
             End If
             Dim lo=If(alpha=0.5,0,distributions.T_Inv_2T(2*alpha,df)), hi=distributions.T_Inv_2T(2*alpha/counts.Length,df)
             Dim pHi=evaluator.Tail(hi)
@@ -190,7 +205,7 @@ Namespace parametric
                     cancellation.ThrowIfCancellationRequested()
                     Dim candidate=all(b)
                     Dim competitors=all.Where(Function(g) g.Id<>candidate.Id).Select(Function(g) g.Count).OrderBy(Function(n) n).ToArray()
-                    Dim key="Hsu56-v1:" & all(b).Count & ":" & String.Join(",",competitors) & ":" & df.ToString("R",CultureInfo.InvariantCulture) & ":" & alpha.ToString("R",CultureInfo.InvariantCulture)
+                    Dim key="Hsu56-v2:" & all(b).Count & ":" & String.Join(",",competitors) & ":" & df.ToString("R",CultureInfo.InvariantCulture) & ":" & alpha.ToString("R",CultureInfo.InvariantCulture)
                     Dim value As HsuMcbCalibration56=Nothing,reused=cache.TryGetValue(key,value)
                     If Not reused Then value=Calibrate(competitors,all(b).Count,df,alpha,work,cancellation,perSolveWork) : cache.Add(key,value)
                     calibrations.Add(New HsuMcbCalibration56(all(b).Id,value.Lower,value.Upper,value.Probability,If(reused,0,value.Work),reused))
@@ -224,11 +239,15 @@ Namespace parametric
                     Dim originalLower=If(direction=BestDirection.HighestMean,lower,-upper),originalUpper=If(direction=BestDirection.HighestMean,upper,-lower)
                     If Not Dunnett53.Finite(estimate) OrElse originalLower>estimate OrElse originalUpper<estimate OrElse originalLower>0 OrElse originalUpper<0 Then Return unavailable("HSU_MCB_PROJECTION: finite ordered zero-containing bounds must enclose the stored estimate.")
                     Dim ownPartition=If(retained(i),New String(){all(i).Id},New String(){})
-                    rows.Add(New HsuMcbComparison56(all(i),referenceMean,references,estimate,originalLower,originalUpper,retained(i),boundary(i),margins(i),If(direction=BestDirection.HighestMean,lowerIds,ownPartition),drivers,If(direction=BestDirection.HighestMean,ownPartition,lowerIds),s*estimate>=0))
+                    'Every feasible partition attains a projected zero endpoint.
+                    'For nonzero extrema retain only the exact attaining partitions.
+                    Dim feasibleIds=Enumerable.Range(0,k).Where(Function(b) retained(b)).Select(Function(b) all(b).Id).ToArray()
+                    Dim lowerCandidates=If(lower=0,feasibleIds,lowerIds),upperCandidates=If(upper=0,feasibleIds,ownPartition)
+                    rows.Add(New HsuMcbComparison56(all(i),referenceMean,references,estimate,originalLower,originalUpper,retained(i),boundary(i),margins(i),If(direction=BestDirection.HighestMean,lowerCandidates,upperCandidates),drivers,If(direction=BestDirection.HighestMean,upperCandidates,lowerCandidates),s*estimate>=0))
                 Next
                 Return New HsuMcbResult56(all,direction,alpha,df,mse,sse,calibrations.ToArray(),rows.ToArray(),"",work.Used,work.Elapsed)
             Catch ex As HsuMcbWorkLimit56
-                Return unavailable("HSU_MCB_WORK_LIMIT: cumulative/per-solve work or elapsed-time budget exhausted; no partial family.")
+                Return unavailable("HSU_MCB_WORK_LIMIT: cumulative/per-solve work, subdivision depth or elapsed-time budget exhausted; no partial family.")
             Catch ex As ArithmeticException
                 Return unavailable(ex.Message)
             End Try
