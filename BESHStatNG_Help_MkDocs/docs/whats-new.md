@@ -2,24 +2,9 @@
 
 ## Cochran C point plot and integration 04A.61 (development source, unreleased)
 
-- Default-off Designer Cochran C selection adds separate numeric reports and an automatic standard variance point chart in standalone homogeneity and independent one-way ANOVA. One typed result supplies unjoined variance points, an overall full-sample descriptive line and a separately labelled dashed critical-variance threshold; flags follow strict stored decisions. Legacy All mask, defaults and numerical methods remain unchanged. GEAR.DAT .05/.01 portable illustrations and long/wide reference downloads are included. Native execution NOT_RUN.
-
-## Cochran C 04A.60 (development source, unreleased)
-
-- Classical equal-replication upper-tail variance-outlier inference adds typed maximum identities, strict decisions and explicit exact-disjoint/conservative p-bound and critical calibration. The independently checked ten-batch NIST GEAR.DAT example distinguishes raw variance sum, within SSE, pooled MSE and full-sample variance. No Q/G/trend, unequal-n, deletion or UDF changes.
-
-## Mann–Whitney rank histogram 04A.59 (development source, unreleased)
-
-- The automatic comparative pooled-rank histogram (no separate checkbox) reuses the existing comparative-vertical Group Histogram renderer: distinct pooled midranks, explicit zero counts and independent within-group percentages, first group up/second down. Numerical MW outputs are unchanged. Full-column inputs use the accepted physical-row importer. Native validation NOT_RUN.
-
-## Hsu MCB 04A.56–58 (development source, unreleased)
-
-- Constrained single-step Hsu MCB adds both best directions, one row per group versus the best of its other groups, candidate-specific one-sided finite-df calibration and explicit unequal-size partition-projected bounds. All constrained intervals contain zero; retained candidates and weak zero endpoints do not establish equivalence or strict uniqueness.
-- The automatic standard MCP-style bound chart reuses the accepted scatter/error-bar pipeline, including asymmetric/zero errors, direction title, all-group identity labels, transactional cleanup and 24-point stacking. Portable SVG examples are not native screenshots.
-- The Designer-defined Hsu MCB option is off by default, with a visible highest/lowest best-direction chooser. It shares admitted data and pooled ANOVA error with separate numeric report/audit tables, and remains independent of Dunnett's explicit control selection. No UDF/export changes. Native Excel and release acceptance remain NOT_RUN.
-
-## Dunnett 04A.53–55 (development source, unreleased)
-
+- Cochran C - Classical equal-replication upper-tail variance-outlier inference adds typed maximum identities, strict decisions and explicit exact-disjoint/conservative p-bound and critical calibration. The independently checked ten-batch NIST GEAR.DAT example distinguishes raw variance sum, within SSE, pooled MSE and full-sample variance. No Q/G/trend, unequal-n, deletion or UDF changes.
+- Mann–Whitney rank histogram - The automatic comparative pooled-rank histogram (no separate checkbox) reuses the existing comparative-vertical Group Histogram renderer: distinct pooled midranks, explicit zero counts and independent within-group percentages, first group up/second down. Numerical MW outputs are unchanged. Full-column inputs use the accepted physical-row importer. Native validation NOT_RUN.
+- Constrained single-step Hsu MCB adds both best directions, one row per group versus the best of its other groups, candidate-specific one-sided finite-df calibration and explicit unequal-size partition-projected bounds.
 - [Two-sided single-step Dunnett comparisons](methods/one-way-anova.md#dunnett-multiple-comparisons-versus-a-prespecified-control-04a53) add unequal-n, finite pooled-df adjusted p-values and simultaneous intervals versus one prespecified control in one-way ANOVA. 
 - The Windows Designer supplies Dunnett, **Load control choices** and an explicit control chooser. Dunnett is off by default; enable it, load admitted groups, explicitly select the control and Run. A successful available run produces the report and CI chart automatically, with no separate plot option. Failed loads clear stale choices and allow retry. Windows now uses the existing standard Excel MCP chart (blue circles, capped horizontal error bars, labels and zero line), while portable SVG retains the 04A.52 publication-style conventions. Native Excel, browser/WASM, Mac/Online and Release remain **NOT_RUN**.
 - Whole-column selections now work in ordinary one-way ANOVA and Dunnett control loading/Compute. Selected-column occupancy bounds reads, paired inputs retain worksheet rows, and existing admission and size limits remain in force. A synthetic screenshot-equivalent tutorial compares whole columns with bounded input.
