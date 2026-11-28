@@ -419,6 +419,74 @@ games_howell_test(long, y ~ group)
 
 ## References
 
+## Dunnett multiple comparisons versus a prespecified control (04A.53)
+
+The portable `Dunnett53` contract implements **two-sided single-step** inference
+for every admitted non-control group versus one explicit control identity.
+Differences are always **treatment minus control**, in the original units.
+There is no prerequisite that the omnibus F test reject.
+
+The model assumes independent normally distributed errors, one-way fixed group
+means and a common positive variance. The entire admitted family's within-group
+SSE and residual df `N-g` provide the pooled MSE. This does not cover unequal
+variances, paired observations or repeated measures. A singleton contributes its
+mean and zero within-group SSE if the family's residual df and variance remain
+positive; existing host admission restrictions still apply.
+
+For treatment j, `SE=sqrt(MSE*(1/n_j+1/n_control))`. The shared-control
+multivariate t scale has unit diagonal and off-diagonal
+`(1/n_control)/sqrt((1/n_i+1/n_control)*(1/n_j+1/n_control))`.
+Balanced counts give 0.5; unequal counts generally do not. The denominator is
+one shared chi-square variable with finite pooled df, including df 1 and 2 where
+Pearson covariance need not exist. One contrast reduces to the ordinary pooled
+two-sided Student t procedure.
+
+One common critical value d solves `P(max |T_j| > d)=alpha`. Each adjusted
+p-value uses that same full family. Simultaneous confidence intervals are
+`difference +/- d*SE`; their family confidence is `1-alpha`. They are not
+individual t intervals. The authoritative stored decision is the strict,
+unrounded comparison `abs(t)>d`; equality does not reject. Boundary uncertainty
+and endpoint rounding disagreements are diagnosed explicitly. A displayed
+rounded zero or p-value must not replace the stored decision.
+
+The bounded numerical domain is 1--20 treatment contrasts, residual df
+1--1,000,000, positive integer counts with treatment/control ratios between
+1/10,000 and 10,000, and alpha 0.000001--0.5. These are software limits rather
+than certification of every point in that domain. Deterministic nested
+quadrature, estimated integration error, a critical bracket, marginal/union
+bounds, cancellation and a finite work budget govern availability. Invalid
+identities, missing controls, invalid summaries, zero pooled variance,
+nonrepresentable contrasts/endpoints or unresolved integration make the entire
+Dunnett family unavailable. There is no independent-t, normal, range-distribution
+or partial-family substitute.
+
+### Reproducible unequal-n example
+
+Use groups A=[11,12,13,14], **C=[8,9,10,11,12]** (control),
+B=[7,8,9,10,11,12], D=[13,14,15,16,17,18,19].
+The admitted order is A,C,B,D; the control is deliberately not first.
+Residual df=18, SSE=60.5 and MSE=3.36111111111111.
+Executed independent base-R direct-radius quadrature gives d=2.55726956849
+at alpha=.05:
+
+| Treatment | Difference | SE | Adjusted p | Simultaneous lower | Simultaneous upper | Decision |
+|---|---:|---:|---:|---:|---:|---|
+| A | 2.5 | 1.22983738762 | .136056477208 | -.64502572556 | 5.64502572556 | Do not reject |
+| B | -.5 | 1.11013846317 | .940489978730 | -3.33892330867 | 2.33892330867 | Do not reject |
+| D | 6 | 1.07349008024 | .0000747700748703 | 3.25479648572 | 8.74520351428 | Reject |
+
+At alpha=.01 the common d is 3.32657010776 (see the reproducible reference
+outputs for full precision). Non-rejection does not establish equivalence.
+The independent standard-library Python reference uses fixed-order
+Gauss-Legendre radius quadrature with order refinement; production uses adaptive
+Gauss-Kronrod quadrature in standardized log radius.
+
+Reference specifications: [Dunnett (1955)](https://doi.org/10.1080/01621459.1955.10501294),
+[SciPy Dunnett](https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.dunnett.html),
+[R multcomp](https://cran.r-project.org/web/packages/multcomp/refman/multcomp.html),
+[R mvtnorm](https://cran.r-project.org/web/packages/mvtnorm/refman/mvtnorm.html).
+Optional reference packages are test tools only, never runtime dependencies.
+
 -   Welch B.L. (1951) On the Comparison of Several Mean Values: An Alternative Approach. Biometrika 38(3/4), 330-336.
 
 ## See also

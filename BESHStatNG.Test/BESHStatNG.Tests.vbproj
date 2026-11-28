@@ -97,6 +97,8 @@
     <Compile Include="src\ContingencyAdapterTests.vb" />
     <Compile Include="src\AssumptionReport06AdapterTests.vb" />
     <Compile Include="src\AnovaWorkflow07AdapterTests.vb" />
+    <Compile Include="..\BESHStat.Core.Tests\src\StatTests\Dunnett53Tests.vb"><Link>Dunnett\Dunnett53Tests.vb</Link></Compile>
+    <Content Include="..\BESHStat.Core.Tests\TestData\Dunnett53\probabilities.tsv"><Link>TestData\Dunnett53\probabilities.tsv</Link><CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory></Content>
     <Compile Include="src\LegacyAnovaWorkflow07.vb" />
     <Compile Include="src\LegacyRegressionEffects08.vb" />
     <Compile Include="src\LegacyRegressionRemoval08.vb" />
