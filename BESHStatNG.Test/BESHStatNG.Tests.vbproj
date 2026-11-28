@@ -101,6 +101,7 @@
     <Compile Include="..\BESHStat.Core.Tests\src\StatTests\HsuMcb56Tests.vb"><Link>HsuMcb\HsuMcb56Tests.vb</Link></Compile>
     <Compile Include="src\HsuMcb57AdapterTests.vb" />
     <Compile Include="src\HsuMcb58AdapterTests.vb" />
+    <Compile Include="src\MannWhitney59AdapterTests.vb" />
     <Compile Include="..\BESHStat.Excel.Common.Tests\src\HsuMcb58Tests.vb"><Link>HsuMcb\HsuMcb58Tests.vb</Link></Compile>
     <Compile Include="..\BESHStat.Excel.Common.Tests\src\HsuMcb57Tests.vb"><Link>HsuMcb\HsuMcb57Tests.vb</Link></Compile>
     <Content Include="..\BESHStat.Excel.Common.Tests\TestData\HsuMcb58\*"><Link>TestData\HsuMcb58\%(Filename)%(Extension)</Link><CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory></Content>
@@ -213,6 +214,7 @@
     </Content>
     <Compile Include="src\Charts\BulletChartFacadeTests.vb" />
     <Compile Include="src\Charts\CategoricalHistogramFacadeTests.vb" />
+    <Compile Include="..\BESHStat.Core.Tests\src\Graphics\MannWhitney59Tests.vb"><Link>Graphics59\MannWhitney59Tests.vb</Link></Compile>
     <Compile Include="src\Charts\ChartAxisScalingFacadeTests.vb" />
     <Compile Include="src\Charts\ConvexHullPlotFacadeTests.vb" />
     <Compile Include="src\Charts\DumbbellPlotFacadeTests.vb" />

@@ -1,0 +1,22 @@
+<svg viewBox="0 0 720 440" role="img" xmlns="http://www.w3.org/2000/svg">
+  <title>Portable illustration: Mann–Whitney comparative pooled-rank histogram (vertical)</title>
+  <line x1="70" x2="690" y1="200" y2="200" stroke="gray" />
+  <rect data-id="group-1" data-rank="1" data-count="1" data-percent="25" x="82.4" y="165" width="99.2" height="35" fill="#1f77b4" />
+  <rect data-id="group-1" data-rank="3" data-count="2" data-percent="50" x="206.4" y="130" width="99.2" height="70" fill="#1f77b4" />
+  <rect data-id="group-1" data-rank="5" data-count="0" data-percent="0" x="330.40000000000003" y="200" width="99.2" height="0" fill="#1f77b4" />
+  <rect data-id="group-1" data-rank="6" data-count="1" data-percent="25" x="454.40000000000003" y="165" width="99.2" height="35" fill="#1f77b4" />
+  <rect data-id="group-1" data-rank="7" data-count="0" data-percent="0" x="578.4" y="200" width="99.2" height="0" fill="#1f77b4" />
+  <text x="70" y="25">A [group-1] — up</text>
+  <rect data-id="group-2" data-rank="1" data-count="0" data-percent="0" x="82.4" y="200" width="99.2" height="0" fill="#ff7f0e" />
+  <rect data-id="group-2" data-rank="3" data-count="1" data-percent="33.333333333333336" x="206.4" y="200" width="99.2" height="46.666666666666664" fill="#ff7f0e" />
+  <rect data-id="group-2" data-rank="5" data-count="1" data-percent="33.333333333333336" x="330.40000000000003" y="200" width="99.2" height="46.666666666666664" fill="#ff7f0e" />
+  <rect data-id="group-2" data-rank="6" data-count="0" data-percent="0" x="454.40000000000003" y="200" width="99.2" height="0" fill="#ff7f0e" />
+  <rect data-id="group-2" data-rank="7" data-count="1" data-percent="33.333333333333336" x="578.4" y="200" width="99.2" height="46.666666666666664" fill="#ff7f0e" />
+  <text x="70" y="45">B [group-2] — down</text>
+  <text x="132" y="365" text-anchor="middle">1</text>
+  <text x="256" y="365" text-anchor="middle">3</text>
+  <text x="380" y="365" text-anchor="middle">5</text>
+  <text x="504" y="365" text-anchor="middle">6</text>
+  <text x="628" y="365" text-anchor="middle">7</text>
+  <text x="70" y="405">Pooled midrank; within-group percentage (presentation sign only). Portable rendering.</text>
+</svg>

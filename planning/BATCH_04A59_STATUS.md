@@ -1,0 +1,3 @@
+# 04A.59 — Mann–Whitney comparative pooled-rank histogram
+
+Scope: original 04A.59; owner v2 elects the existing Comparative histogram vertical mode only. Portable immutable snapshot from completed existing MW ranks; no statistical arithmetic, UDF/export or shift changes. Minimal categorical renderer interface, same actual Excel commands as Group Histogram. Default-off Designer option, successful-write gating, existing physical-row/full-column importer, plot-only limits/diagnostics and owned-object cleanup. Actual Help/data-selection/implementation/metadata/examples included. Managed verification and final independent receipts are consolidated in the private 04A59–61 report. Native Excel/browser/WASM/Mac/Online/Release NOT_RUN. All 04A.48 gates retained. No 62/76 work.

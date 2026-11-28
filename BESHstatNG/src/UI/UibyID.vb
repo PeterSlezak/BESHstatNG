@@ -1,4 +1,4 @@
-﻿Imports System.Runtime.InteropServices.ComTypes
+Imports System.Runtime.InteropServices.ComTypes
 Imports System.Security.Cryptography
 Imports BESHStatNG.AppInfrastructure
 Imports Microsoft.Office.Interop.Excel
@@ -215,6 +215,9 @@ Public Class UibyID
         InitializeComponent()
         Me.Tag = tagn
         InitializeDunnett54(tagn = HelpTopic.OneWayANOVA)
+        Me.ckMannWhitneyRankHistogram.Checked = False
+        Me.ckMannWhitneyRankHistogram.Enabled = tagn = HelpTopic.MannWhitneyTest
+        Me.ckMannWhitneyRankHistogram.Visible = tagn = HelpTopic.MannWhitneyTest
     End Sub
 
     Sub New(analysis As String, tagn As Integer)
@@ -250,6 +253,8 @@ Public Class UibyID
                 "Cancellation is observed at the next checkpoint. Synchronous calculations and writes cannot be interrupted.")
             AddHandler Me.Disposed, Sub() executionToolTip.Dispose()
         End If
+        Me.ckMannWhitneyRankHistogram.Checked = False
+        Me.ckMannWhitneyRankHistogram.Visible = Me.Tag = HelpTopic.MannWhitneyTest
         Me.spinBtnAlpha.Value = AppGlobals.GetDefaultAlphaDecimal(Me.spinBtnAlpha.Minimum, Me.spinBtnAlpha.Maximum)
         Me.spinBtnAlphaOutliers.Value = AppGlobals.GetDefaultAlphaDecimal(Me.spinBtnAlphaOutliers.Minimum, Me.spinBtnAlphaOutliers.Maximum)
 
@@ -452,6 +457,7 @@ Public Class UibyID
     End Function
 
     Private Function getData2Groups(ByRef strErr As String) As TwoGroupsData
+        If Me.Tag = HelpTopic.MannWhitneyTest Then Return AcquireMannWhitneyInput59(strErr)
         Dim out = New TwoGroupsData
         Dim columData = New DataObj, columData2 = New DataObj
         'for by ID declarations
@@ -493,6 +499,25 @@ Public Class UibyID
         End If
 
         Return out
+    End Function
+
+    Friend Function AcquireMannWhitneyInput59(ByRef errorText As String) As TwoGroupsData
+        'Use the accepted selected-column Find/physical-row importer, including full columns.
+        Dim first=Me.RefEdit1.InputAddress55(),second=Me.RefEdit2.InputAddress55()
+        Dim reader=GroupedRangeReader55
+        If reader Is Nothing Then reader=New ExcelGroupedRangeReader55(DirectCast(WorksheetFromRefAdress(second,Me.RefEdit2.ExcelWorkBook).Parent,Workbook),Sub() EnsurePilotAcquisition())
+        Dim admitted As MultiGroupsUnpairedData
+        If Me.optByID.Checked Then
+            admitted=WindowsInputRanges55.AcquireGrouped(True,first,second,reader.WorkbookName,AddressOf reader.Read,errorText)
+        Else
+            If WindowsInputRanges55.Columns(first).Length<>1 OrElse WindowsInputRanges55.Columns(second).Length<>1 Then Throw New ArgumentException("Mann–Whitney requires one column per sample.")
+            admitted=WindowsInputRanges55.AcquireGrouped(False,"",first & "," & second,reader.WorkbookName,AddressOf reader.Read,errorText)
+        End If
+        If admitted Is Nothing OrElse admitted.X.Length<>2 Then
+            errorText="Mann–Whitney requires exactly two admitted nonempty groups."
+            Return Nothing
+        End If
+        Return New TwoGroupsData With {.X1=admitted.X(0),.X2=admitted.X(1),.name1=admitted.varNames(0),.name2=admitted.varNames(1)}
     End Function
 
     Friend Property GroupedRangeReader55 As IGroupedRangeReader55
@@ -1757,6 +1782,8 @@ Public Class UibyID
         MW.Compute(New AppInfrastructure.WinFormsProgressReporter(Me.progressBarExactCalc))
         If Me.ckEstimateOfShift.Checked Then MW.ComputeShift(alphaValue)
         Dim res = MW.wrapResults()
+        Dim rankPlot = If(Me.ckMannWhitneyRankHistogram.Checked, MW.RankHistogram, Nothing)
+        If rankPlot IsNot Nothing AndAlso Not rankPlot.Available Then res(0).AddFootnote(rankPlot.Diagnostic)
 
         'Compute descriptive statistics
         If Me.ckDescriptiveStatistics.Checked Then res.Add(Me.ComputeDescriptiveStats(data))
@@ -1782,9 +1809,19 @@ Public Class UibyID
 
         rr.writeToSheet(WriteRes, True)
 
+        Dim plotBottom As Double = CDbl(WriteRes.ws.Cells(WriteRes.RowID + 1, WriteRes.ColID).Top)
         If Me.ckBoxPlot.Checked Then
             box.SetWs = WriteRes.ws
-            box.AddBoxPlot()
+            If rankPlot IsNot Nothing Then box.CreatedChart52 = Sub(shape) plotBottom = Math.Max(plotBottom, CDbl(shape.Top) + CDbl(shape.Height))
+            Try
+                box.AddBoxPlot()
+            Finally
+                box.CreatedChart52 = Nothing
+            End Try
+        End If
+        If rankPlot IsNot Nothing AndAlso rankPlot.Available Then
+            executionRun.Lifecycle.EnsureCurrent()
+            CategoricalHistogramExcel.AddRankChart(WriteRes.ws, rankPlot, CDbl(WriteRes.ws.Cells(WriteRes.RowID, WriteRes.ColID).Left), plotBottom + 24, Function() executionRun.Execution.Snapshot.IsCancellationRequested)
         End If
     End Sub
 
@@ -2097,7 +2134,7 @@ Public Class UibyID
             Me.lblMarginHint_UTT.Visible = True
         ElseIf Me.optHypothesisEquivalence_UTT.Checked Then
             Me.lblAlpha_UTT.Text = "One-sided alpha:"
-            Me.lblMargin_UTT.Text = "Equivalence margin (±):"
+            Me.lblMargin_UTT.Text = "Equivalence margin (Â±):"
             Me.lblMargin_UTT.Visible = True
             Me.tbMargin_UTT.Visible = True
             Me.lblMarginHint_UTT.Visible = True

@@ -1,5 +1,9 @@
 # What's New
 
+## Mann–Whitney rank histogram 04A.59 (development source, unreleased)
+
+- The initially unchecked comparative pooled-rank histogram reuses the existing comparative-vertical Group Histogram renderer: distinct pooled midranks, explicit zero counts and independent within-group percentages, first group up/second down. Numerical MW outputs are unchanged. Full-column inputs use the accepted physical-row importer. Native validation NOT_RUN.
+
 ## Hsu MCB 04A.56–58 (development source, unreleased)
 
 - Constrained single-step Hsu MCB adds both best directions, one row per group versus the best of its other groups, candidate-specific one-sided finite-df calibration and explicit unequal-size partition-projected bounds. All constrained intervals contain zero; retained candidates and weak zero endpoints do not establish equivalence or strict uniqueness.

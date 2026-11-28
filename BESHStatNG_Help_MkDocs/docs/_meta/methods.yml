@@ -467,7 +467,7 @@ methods:
 - key: MannWhitneyTest
   title: Mann-Whitney Test
   slug: mann-whitney-test
-  short: "**Includes:** Exact p-values (when available), Normal approximation (ties + continuity correction), Hodges–Lehmann shift estimate (optional).  \nNonparametric alternative to the two-sample t-test for comparing two independent groups."
+  short: "**Includes:** Exact p-values (when available), Normal approximation (ties + continuity correction), Hodges–Lehmann shift estimate (optional).  \nNonparametric alternative to the two-sample t-test for comparing two independent groups. Optional comparative pooled-rank histogram (vertical), off by default: within-group percentages, first group up and second down."
   ribbonIds:
   - btm4_1MannWhiteny
   onActions:

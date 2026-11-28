@@ -91,7 +91,23 @@ Public NotInheritable Class CategoricalHistogramExcel
                                     Optional height As Double = 440.0R) As Chart
         If ws Is Nothing Then Throw New ArgumentNullException(NameOf(ws))
         If result Is Nothing Then Throw New ArgumentNullException(NameOf(result))
-        If result.Series.Length > 255 Then
+        Return CType(Render(result, appearance, left, top, width, height, Function(kind, x, y, w, h) ws.Shapes.AddChart(kind, x, y, w, h)), Chart)
+    End Function
+
+    Public Shared Function AddRankChart(ws As Worksheet, ranks As MannWhitneyRankHistogram59, left As Double, top As Double, Optional cancellation As Func(Of Boolean)=Nothing) As Chart
+        If ws Is Nothing Then Throw New ArgumentNullException(NameOf(ws))
+        If ranks Is Nothing OrElse Not ranks.Available Then Throw New ArgumentException("A completed available pooled-rank snapshot is required.")
+        Return CType(Render(ranks, RankAppearance(), left, top, 720, 440, Function(kind, x, y, w, h) ws.Shapes.AddChart(kind,x,y,w,h), cancellation), Chart)
+    End Function
+    Friend Shared Function RankAppearance() As CategoricalHistogramAppearance
+        Return New CategoricalHistogramAppearance With {.ChartTitle="Mann–Whitney U / comparative rank histogram",.XAxisTitle="Pooled midrank",.YAxisTitle="Within-group percentage"}
+    End Function
+    Friend Shared Function Render(result As ICategoricalHistogramData, appearance As CategoricalHistogramAppearance, left As Double, top As Double, width As Double, height As Double, create As Func(Of Integer,Double,Double,Double,Double,Object), Optional cancellation As Func(Of Boolean)=Nothing) As Object
+        If result Is Nothing Then Throw New ArgumentNullException(NameOf(result))
+        Dim checkpoint As System.Action=Sub()
+                                    If cancellation IsNot Nothing AndAlso cancellation() Then Throw New OperationCanceledException()
+                                End Sub
+        If result.RenderSeries.Length > 255 Then
             Throw New ArgumentException("Excel charts support at most 255 data series for this chart.", NameOf(result))
         End If
         If Not IsFinite(left) OrElse Not IsFinite(top) Then
@@ -106,22 +122,24 @@ Public NotInheritable Class CategoricalHistogramExcel
 
         Dim chartType As XlChartType = ResolveChartType(result.Options)
 
-        Dim chartShape As Shape = Nothing
+        Dim chartShape As Object = Nothing
         Try
-            chartShape = ws.Shapes.AddChart(chartType, left, top, width, height)
-            Dim chart As Chart = chartShape.Chart
+            checkpoint()
+            chartShape = create(chartType, left, top, width, height)
+            checkpoint()
+            Dim chart As Object = chartShape.Chart
             chart.ChartType = chartType
             chart.PlotVisibleOnly = False
             chart.ChartArea.AutoScaleFont = False
 
-            Dim seriesCollection As SeriesCollection = DirectCast(chart.SeriesCollection(), SeriesCollection)
+            Dim seriesCollection As Object = chart.SeriesCollection()
             DeleteAllSeries(seriesCollection)
 
             Dim binMidpoints As Double() = result.BinMidpoints
-            Dim histogramSeries As CategoricalHistogramSeries() = result.Series
+            Dim histogramSeries As ICategoricalHistogramSeries() = result.RenderSeries
 
             For seriesIndex As Integer = 0 To histogramSeries.Length - 1
-                Dim sourceSeries As CategoricalHistogramSeries = histogramSeries(seriesIndex)
+                Dim sourceSeries As ICategoricalHistogramSeries = histogramSeries(seriesIndex)
                 Dim style As ResolvedSeriesStyle = ResolveStyle(sourceSeries.Name,
                                                                 seriesIndex,
                                                                 resolvedAppearance)
@@ -136,6 +154,7 @@ Public NotInheritable Class CategoricalHistogramExcel
 
             ConfigureChart(chart, result, resolvedAppearance)
             chart.Refresh()
+            checkpoint()
             Return chart
         Catch
             If chartShape IsNot Nothing Then
@@ -148,8 +167,8 @@ Public NotInheritable Class CategoricalHistogramExcel
         End Try
     End Function
 
-    Private Shared Sub ConfigureChart(chart As Chart,
-                                      result As CategoricalHistogramResult,
+    Private Shared Sub ConfigureChart(chart As Object,
+                                      result As ICategoricalHistogramData,
                                       appearance As CategoricalHistogramAppearance)
         chart.HasTitle = Not String.IsNullOrWhiteSpace(appearance.ChartTitle)
         If chart.HasTitle Then chart.ChartTitle.Text = appearance.ChartTitle
@@ -157,11 +176,11 @@ Public NotInheritable Class CategoricalHistogramExcel
         chart.HasLegend = appearance.ShowLegend
         If chart.HasLegend Then chart.Legend.Position = appearance.LegendPosition
 
-        Dim categoryAxis As Axis = DirectCast(chart.Axes(XlAxisType.xlCategory, XlAxisGroup.xlPrimary), Axis)
+        Dim categoryAxis As Object = chart.Axes(XlAxisType.xlCategory, XlAxisGroup.xlPrimary)
         categoryAxis.HasTitle = Not String.IsNullOrWhiteSpace(appearance.XAxisTitle)
         If categoryAxis.HasTitle Then categoryAxis.AxisTitle.Text = appearance.XAxisTitle
 
-        Dim valueAxis As Object = DirectCast(chart.Axes(XlAxisType.xlValue, XlAxisGroup.xlPrimary), Axis)
+        Dim valueAxis As Object = chart.Axes(XlAxisType.xlValue, XlAxisGroup.xlPrimary)
         valueAxis.HasTitle = True
         valueAxis.AxisTitle.Text = ResolveYAxisTitle(result, appearance)
 
@@ -179,7 +198,7 @@ Public NotInheritable Class CategoricalHistogramExcel
             End If
         End If
 
-        Dim chartGroup As ChartGroup = DirectCast(chart.ChartGroups(1), ChartGroup)
+        Dim chartGroup As Object = chart.ChartGroups(1)
         chartGroup.GapWidth = appearance.GapWidth
         If result.Options.PlotType = CategoricalHistogramPlotType.Comparative Then
             'The two groups must occupy the same bin position and extend in opposite
@@ -190,7 +209,7 @@ Public NotInheritable Class CategoricalHistogramExcel
         End If
     End Sub
 
-    Private Shared Function ResolveYAxisTitle(result As CategoricalHistogramResult,
+    Private Shared Function ResolveYAxisTitle(result As ICategoricalHistogramData,
                                                appearance As CategoricalHistogramAppearance) As String
         If Not String.IsNullOrWhiteSpace(appearance.YAxisTitle) Then Return appearance.YAxisTitle
 
@@ -220,7 +239,7 @@ Public NotInheritable Class CategoricalHistogramExcel
     End Function
 
     Private Shared Function ResolvePlottedValues(options As CategoricalHistogramOptions,
-                                                 sourceSeries As CategoricalHistogramSeries,
+                                                 sourceSeries As ICategoricalHistogramSeries,
                                                  seriesIndex As Integer) As Double()
         Dim values As Double() = sourceSeries.PlotValues
         If options.PlotType <> CategoricalHistogramPlotType.Comparative Then Return values
@@ -243,9 +262,9 @@ Public NotInheritable Class CategoricalHistogramExcel
         Return values
     End Function
 
-    Private Shared Sub ConfigureComparativeAxes(categoryAxis As Axis,
-                                                valueAxis As Axis,
-                                                result As CategoricalHistogramResult)
+    Private Shared Sub ConfigureComparativeAxes(categoryAxis As Object,
+                                                valueAxis As Object,
+                                                result As ICategoricalHistogramData)
         Dim axisLimit As Double = ResolveComparativeAxisLimit(result)
         valueAxis.MinimumScale = -axisLimit
         valueAxis.MaximumScale = axisLimit
@@ -264,10 +283,10 @@ Public NotInheritable Class CategoricalHistogramExcel
         valueAxis.CrossesAt = 0.0R
     End Sub
 
-    Private Shared Function ResolveComparativeAxisLimit(result As CategoricalHistogramResult) As Double
+    Private Shared Function ResolveComparativeAxisLimit(result As ICategoricalHistogramData) As Double
         Dim maximumPercent As Double = 0.0R
 
-        For Each item As CategoricalHistogramSeries In result.Series
+        For Each item As ICategoricalHistogramSeries In result.RenderSeries
             For Each value As Double In item.PerGroupPercent
                 maximumPercent = Math.Max(maximumPercent, Math.Abs(value))
             Next
@@ -308,7 +327,7 @@ Public NotInheritable Class CategoricalHistogramExcel
         Return niceFraction * scale
     End Function
 
-    Private Shared Sub AddColumnSeries(seriesCollection As SeriesCollection,
+    Private Shared Sub AddColumnSeries(seriesCollection As Object,
                                        seriesName As String,
                                        categories As Double(),
                                        values As Double(),
@@ -335,9 +354,9 @@ Public NotInheritable Class CategoricalHistogramExcel
         End With
     End Sub
 
-    Private Shared Sub DeleteAllSeries(seriesCollection As SeriesCollection)
+    Private Shared Sub DeleteAllSeries(seriesCollection As Object)
         Do While seriesCollection.Count > 0
-            DirectCast(seriesCollection.Item(1), Series).Delete()
+            seriesCollection.Item(1).Delete()
         Loop
     End Sub
 

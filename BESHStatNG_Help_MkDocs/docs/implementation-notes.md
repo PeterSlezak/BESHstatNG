@@ -324,3 +324,8 @@ including ties. No accepted shared distribution/ANOVA/Dunnett source is changed.
 Portable label row bands reserve complete wrapped-line height and conservative
 UTF-16 em widths; wide Latin, Unicode/surrogate, 20-row and scale cases are
 checked independently. Actual native font/DPI/resize behavior remains NOT_RUN.
+
+
+### 04A.59 source-to-chart contract
+
+`nonparametric.MannWhitney.Compute` clears the new snapshot before work and publishes `MannWhitneyRankHistogram59` only at successful completion, using its existing sorted ranks and group membership. Legacy rank/U/exact/asymptotic/shift arithmetic remains unchanged. `ICategoricalHistogramData`/`ICategoricalHistogramSeries` are minimal renderer inputs without invented density/bin widths. Existing `CategoricalHistogramResult` implements this additive interface. The old public `AddChart` and new `AddRankChart` both delegate to `CategoricalHistogramExcel.Render`; comparative-vertical commands, palette, gap 30, overlap 100 and symmetric percentage axes are shared. `MannWhitneyRankSvg59` is portable illustration support only. No UDF/export shape changes or native execution claim.
