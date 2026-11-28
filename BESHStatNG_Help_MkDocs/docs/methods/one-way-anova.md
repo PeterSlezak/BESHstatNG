@@ -1,6 +1,6 @@
 # One-Way ANOVA
 
-**Includes:** Classic one-way ANOVA, Welch ANOVA, Post-hoc: LSD, Bonferroni, Tukey--Kramer, Games--Howell, and optional two-sided single-step Dunnett comparisons versus a prespecified control.
+**Includes:** Classic one-way ANOVA, Welch ANOVA, Post-hoc: LSD, Bonferroni, Tukey--Kramer, Games--Howell, optional two-sided single-step Dunnett comparisons versus a prespecified control, and constrained Hsu MCB in either best direction.
 
 **Purpose:** Compare means across multiple independent groups and run common post-hoc procedures when differences are detected.
 
@@ -20,6 +20,7 @@ BESHStatNG provides:
     -   **Bonferroni** adjusted pairwise tests
     -   **Tukey--Kramer**
     -   **Games--Howell**
+    -   **Hsu MCB** (initially off): highest/lowest best direction, all-group constrained simultaneous bounds and an automatic standard MCP bound chart
     -   **Dunnett versus an explicit control** (initially off), with adjusted p-values and an automatic simultaneous CI chart on a successful available Windows run
 -   Optional:
     -   **Homogeneity of variances** tests (Fligner--Killeen, Levene, squared-ranks, Bartlett)
@@ -634,7 +635,8 @@ Choose **Highest mean is best** or **Lowest mean is best** before analysis.
 This is single-step **constrained** MCB, with candidate-specific one-sided
 calibration and an explicit unequal-n partition projection. It is not Dunnett
 with the observed winner chosen as control, Tukey, Welch, a stepwise method or
-unconstrained MCB. No adjusted p-value, nonlinear-estimand SE or ordinary
+unconstrained MCB. Paired/repeated, nested, ANCOVA and unequal-variance models
+are outside this method. No adjusted p-value, nonlinear-estimand SE or ordinary
 interval-excludes-zero rejection is reported.
 
 There is one row for **every** group, including each observed best. Its signed
@@ -645,10 +647,22 @@ Near ties use unrounded values without an epsilon tie rule.
 
 For each possible population best b, calibrate d_b from the **one-sided**
 maximum of its finite-df, common-denominator Student t contrasts at alpha.
-The correlation between competitors i,j is
-`(1/n_b)/sqrt((1/n_i+1/n_b)*(1/n_j+1/n_b))`. Balanced counts give .5 and
+The off-diagonal t scale-matrix entry for competitors i,j is
+`(1/n_b)/sqrt((1/n_i+1/n_b)*(1/n_j+1/n_b))`. At df 1 or 2 this scale entry does not assert that Pearson covariance exists.
+Balanced counts give .5 and
 identical criticals; unequal counts use a separate count-signature calibration.
 For two groups this is `t(1-alpha,df)`, including zero at alpha=.5.
+The numerical implementation encloses that Student target using direct upper
+tails and a 5e-9 relative computational allowance, then uses its resolved upper
+critical endpoint. This small numerical conservatism is not an extra family
+correction. It covers the observed high-df special-function rounding in the
+independent checks; neither it nor the other estimated errors is a formal
+integration certificate. Alpha=.5 remains exactly zero for two groups. Any
+unresolved Student bracket is explicitly unavailable, with no zero/normal
+fallback. [Direct upper-tail R qt/pt script](../assets/data/015onewayanova/hsu-mcb/student-reference.R)
+and [seven fixed reference cases](../assets/data/015onewayanova/hsu-mcb/student-reference.csv)
+include df 1,2,4,1,000,000 and the supported endpoint alpha.
+
 
 With y_i=s*mean_i (s=1 highest, s=-1 lowest), define
 `H_bj=y_b-y_j+d_b*sqrt(MSE*(1/n_b+1/n_j))`, `m_b=min(H_bj)` over j!=b.
@@ -702,6 +716,52 @@ output; numerical unavailability retains valid legacy and Dunnett sections.
 The existing cancellable worker/lifecycle path applies even when MCB alone is
 enabled; a changed document or cancellation prevents stale output.
 
+### Automatic standard MCP bound chart
+
+Enabling Hsu MCB requests its chart automatically on a successful available
+Windows Run. There is **no separate plot checkbox**. It uses the same standard
+Excel XY scatter/error-bar mechanism as Tukey and Dunnett: dark-blue circular
+estimates, capped horizontal custom errors, labels above estimates, hidden
+numeric Y labels, dashed grey vertical zero reference and no legend clutter.
+The title states Hsu MCB, actual simultaneous confidence and highest/lowest
+direction; the horizontal axis is **Mean minus best of other means**, in the
+original units. Every admitted group is plotted, including observed best/ties.
+Labels include stable identities, `vs best of others` and candidate status;
+the report lists every tied reference explicitly.
+
+The asymmetric errors are exactly `upper-estimate` and `estimate-lower` from
+the same stored result used by the table. Zero-length intervals and zero error
+amounts are intentional. The zero line and all endpoints are in the axis domain.
+There is no symmetric substitute, value jitter, selected-best t interval,
+zero-exclusion significance marker or inference from rounded text. Highest
+positive / lowest negative is favorable; a weak zero endpoint does not prove
+strict superiority, uniqueness or equivalence.
+
+The report writer and overwrite decision complete before chart creation.
+The bound chart follows existing comparison charts, Dunnett and box extents
+with a 24-point gap, on the actual output worksheet and origin. Cancellation
+or a drawing fault removes only the newly owned incomplete chart. Declined or
+failed output creates no chart. Existing charts remain. Standard Excel chart
+resizing applies; no vector redraw surface is active for MCB.
+
+The portable spec and Windows adapter support up to 20 rows, labels/identities
+of 240 UTF-16 units (valid Unicode, no control characters) and dimensions at
+most 6000 points. Unrepresentable numeric axes/errors or labels produce an
+explicit chart-only diagnostic while retaining available tables. Portable spec
+availability means it can be rendered; it does not claim a native chart was
+drawn. Common programmatic `SimultaneousBoundPlot` defaults false and remains
+independently selectable. Windows GUI policy requests it automatically.
+
+![Portable highest-is-best MCB bound illustration](../assets/images/015onewayanova/hsu-mcb-high.svg)
+
+This is an SVG generated by the tested neutral spec, **not a native Excel
+screenshot**. [Lowest-is-best portable illustration](../assets/images/015onewayanova/hsu-mcb-low.svg)
+reflects the original-unit direction. The existing screenshots predate these
+MCB controls. Actual availability is portable Core/Common contracts plus the
+implemented Windows Designer/report/standard MCP route, verified through managed
+recordings. Native Excel/COM/UIA/RefEdit, browser/WASM, Mac/Online and Release
+remain NOT_RUN; no new Office-host availability is claimed.
+
 ### Numerical limits and reproducible MCB examples
 
 The initial engineering domain is 2--20 admitted groups, df 1--1,000,000,
@@ -727,11 +787,28 @@ The exact-tie example replaces D by [6,7,8].
 Unequal example A=[11,12,13,14], B=[7,8,9,10,11,12],
 C=[8,9,10,11,12], D=[13,14,15,16,17,18,19] has df=18,
 SSE=60.5 and MSE=60.5/18. There are four rows and **no control**.
+Reference IDs g0–g3 correspond to A–D in the downloadable worksheets.
 The downloadable reference contains both directions and alpha .05/.01,
 including every bound, retained status, tied reference and endpoint driver.
 Criticals and endpoints are derived independently from raw input, not from the
 production result. The explicitly elected unequal-size construction need not
 match proprietary variants.
+
+
+Independent unequal-size reference at alpha .05 (original units):
+
+| Direction | Group | Estimate | Lower | Upper | Candidate |
+|---|---|---:|---:|---:|---|
+| Highest | A | -3.5 | -6.06231453 | 0 | Excluded |
+| Highest | B | -6.5 | -8.77437537 | 0 | Excluded |
+| Highest | C | -6 | -8.39371099 | 0 | Excluded |
+| Highest | D | 3.5 | 0 | 6.06231453 | Retained |
+| Lowest | A | 3 | 0 | 5.62444479 | Excluded |
+| Lowest | B | -0.5 | -2.96194744 | 1.94323814 | Retained |
+| Lowest | C | 0.5 | -1.94323814 | 2.96194744 | Retained |
+| Lowest | D | 6.5 | 0 | 8.76198693 | Excluded |
+
+The full-precision .01 rows and calibration/driver audit are in the downloads.
 
 Downloads (portable data/reference evidence):
 

@@ -213,6 +213,7 @@
     <Compile Include="src\Graphics\LadderPlotExcel.vb" />
     <Compile Include="src\Graphics\MultipleComparisonPlotExcel.vb" />
     <Compile Include="src\Graphics\DunnettMcp55.vb" />
+    <Compile Include="src\Graphics\HsuMcbMcp58.vb" />
     <Compile Include="src\Graphics\DunnettPlotExcel55.vb" />
     <Compile Include="src\Graphics\NormalPlot.vb" />
     <Compile Include="src\Graphics\PcaPlotExcel.vb" />

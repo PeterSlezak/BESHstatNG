@@ -1,0 +1,7 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<spec key="help-low" alpha="0.05" direction="-1" min="-4" max="10" major="2" height="320" width="900">
+  <row id="g0" label="A [g0]&#xA;vs best of others; excluded candidate" estimate="3" lower="-0" upper="5.6244448884850025" retained="false" boundary="false" />
+  <row id="g1" label="B [g1]&#xA;vs best of others; retained candidate" estimate="-0.5" lower="-2.9619475331476197" upper="1.943238210592614" retained="true" boundary="false" />
+  <row id="g2" label="C [g2]&#xA;vs best of others; retained candidate" estimate="0.5" lower="-1.943238210592614" upper="2.9619475331476197" retained="true" boundary="false" />
+  <row id="g3" label="D [g3]&#xA;vs best of others; excluded candidate" estimate="6.5" lower="-0" upper="8.761987023393822" retained="false" boundary="false" />
+</spec>

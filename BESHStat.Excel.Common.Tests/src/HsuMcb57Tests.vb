@@ -14,14 +14,18 @@ Public Class HsuMcb57Tests
         Return DirectCast(Activator.CreateInstance(GetType(T), Reflection.BindingFlags.Instance Or Reflection.BindingFlags.NonPublic, Nothing, args, CultureInfo.InvariantCulture), T)
     End Function
     'Frozen actual Core execution facts; no calibration or bounds calculator in presentation tests.
-    Public Shared Function Replay(key As String, direction As BestDirection, alpha As Double) As HsuMcbResult56
+    Public Shared Function Replay(key As String, direction As BestDirection, alpha As Double, Optional labels As String()=Nothing) As HsuMcbResult56
         Dim path=IO.Path.Combine(AppContext.BaseDirectory,"TestData","HsuMcb58","retained-results.xml")
-        Dim x=XDocument.Load(path).Root.Elements("mcb").Single(Function(v) CStr(v.Attribute("key"))=key & "-" & CInt(direction) & "-" & alpha.ToString(CultureInfo.InvariantCulture))
-        Dim groups=x.Elements("group").Select(Function(g) New DunnettGroup53(CStr(g.Attribute("id")),CStr(g.Attribute("label")),CInt(g.Attribute("n")),CDbl(g.Attribute("mean")),CDbl(g.Attribute("sse")))).ToArray()
+        Dim x=XDocument.Load(path).Root.Elements("mcb").Single(Function(v) CStr(v.Attribute("key"))=If(key.StartsWith("domain-",StringComparison.Ordinal),key,key & "-" & CInt(direction) & "-" & alpha.ToString(CultureInfo.InvariantCulture)))
+        Dim groups=x.Elements("group").Select(Function(g,i) New DunnettGroup53(CStr(g.Attribute("id")),If(labels Is Nothing,CStr(g.Attribute("label")),labels(i)),CInt(g.Attribute("n")),CDbl(g.Attribute("mean")),CDbl(g.Attribute("sse")))).ToArray()
         Dim cals=x.Elements("calibration").Select(Function(c) Rehydrate(Of HsuMcbCalibration56)(CStr(c.Attribute("id")),CDbl(c.Attribute("lower")),CDbl(c.Attribute("upper")),Rehydrate(Of HsuMcbProbability56)(CDbl(c.Attribute("tail")),CDbl(c.Attribute("error")),True,"",CInt(c.Attribute("work"))),CInt(c.Attribute("work")),CBool(c.Attribute("reused")))).ToArray()
         Dim rows=x.Elements("row").Select(Function(c)
                                                Dim id=CStr(c.Attribute("id")), retained=CBool(c.Attribute("retained"))
-                                               Dim upper=If(c.Attribute("upperDrivers") Is Nothing,If(retained,New String(){id},New String(){}),Ids(CStr(c.Attribute("upperDrivers"))))
+                                               'The max-family replay predates the audit-only zero-driver
+                                               'enrichment. Its missing driver field is recovered from the
+                                               'stored closed endpoint and retained IDs, never recalibrated.
+                                               Dim feasible=x.Elements("row").Where(Function(v) CBool(v.Attribute("retained"))).Select(Function(v) CStr(v.Attribute("id"))).ToArray()
+                                               Dim upper=If(c.Attribute("upperDrivers") Is Nothing,If(CDbl(c.Attribute("upper"))=0,feasible,New String(){id}),Ids(CStr(c.Attribute("upperDrivers"))))
                                                Return Rehydrate(Of HsuMcbComparison56)(groups.Single(Function(g) g.Id=id),CDbl(c.Attribute("referenceMean")),Ids(CStr(c.Attribute("references"))),CDbl(c.Attribute("estimate")),CDbl(c.Attribute("lower")),CDbl(c.Attribute("upper")),retained,CBool(c.Attribute("boundary")),CDbl(c.Attribute("margin")),Ids(CStr(c.Attribute("lowerDrivers"))),Ids(CStr(c.Attribute("marginDrivers"))),upper,CInt(direction)*CDbl(c.Attribute("estimate"))>=0)
                                            End Function).ToArray()
         Return Rehydrate(Of HsuMcbResult56)(groups,direction,alpha,CDbl(x.Attribute("df")),CDbl(x.Attribute("mse")),CDbl(x.Attribute("sse")),cals,rows,"",CInt(x.Attribute("work")),CDbl(x.Attribute("milliseconds")))

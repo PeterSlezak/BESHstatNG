@@ -306,3 +306,21 @@ positions are preserved; one extra row expands only the MCP group within its
 existing tab. UI-thread options and immutable admitted capture enter the same
 cancellable worker as Dunnett; COM/WinForms stay on the owning thread. Public
 Common chart opt-in remains false by default, independently of Windows policy.
+
+Hsu MCB automatically requests the **standard Excel MCP bound chart** on a
+successful available Windows Run, with the same circles, capped horizontal
+errors, point labels and zero reference as Tukey/Dunnett. Its constrained bounds
+all include zero; candidate status is not ordinary interval-excludes-zero
+significance. Chart-only unavailability retains tables. Common's programmatic
+plot flag stays optional/default false. Native Excel, browser/WASM, Mac/Online
+and Release remain NOT_RUN. The Help SVG is a portable illustration.
+
+The two-group MCB calibration also stores a resolved conservative Student
+critical bracket. Its 5e-9 relative tail allowance covers the observed high-df
+rounding of the unchanged shared Student helper; fixed acceptance budgets are
+unchanged. R checks use qt(alpha, df, lower.tail=FALSE), avoiding cancellation
+from forming 1-alpha. All exact zero-bound attaining partitions are recorded,
+including ties. No accepted shared distribution/ANOVA/Dunnett source is changed.
+Portable label row bands reserve complete wrapped-line height and conservative
+UTF-16 em widths; wide Latin, Unicode/surrogate, 20-row and scale cases are
+checked independently. Actual native font/DPI/resize behavior remains NOT_RUN.

@@ -24,10 +24,17 @@ Namespace ExcelCommon
 
     Public NotInheritable Class HsuMcbPrepared57
         Friend Sub New(result As HsuMcbResult56)
+            Me.New(result, False)
+        End Sub
+        Friend Sub New(result As HsuMcbResult56, plot As Boolean)
             Me.Result = result
-            Tables = Array.AsReadOnly(BuildTables(result).Select(Function(t, i) New AnovaReportTable(i, t)).ToArray())
+            If plot Then BoundSpec = HsuMcbBoundSpec58.Build(result)
+            Dim output = BuildTables(result)
+            If plot Then output(0).AddFootnote("Hsu MCB bound plot: " & If(BoundSpec.Available, "neutral spec available; Windows standard MCP chart requested after successful report write (native validation NOT_RUN)", BoundSpec.Diagnostic))
+            Tables = Array.AsReadOnly(output.Select(Function(t, i) New AnovaReportTable(i, t)).ToArray())
         End Sub
         Public ReadOnly Property Result As HsuMcbResult56
+        Public ReadOnly Property BoundSpec As HsuMcbBoundSpec58
         Public ReadOnly Property Tables As IReadOnlyList(Of AnovaReportTable)
         Public Shared Function DirectionText(direction As BestDirection) As String
             Return If(direction = BestDirection.HighestMean, "Highest mean is best", "Lowest mean is best")
@@ -49,7 +56,7 @@ Namespace ExcelCommon
             summary.SetBody(New Object(,) {
                 {"Method / unequal-n construction", result.Method}, {"Best direction", DirectionText(result.Direction)},
                 {"Family size", result.Groups.Count}, {"Alpha", result.Alpha}, {"Simultaneous confidence", 1 - result.Alpha},
-                {"Pooled error df", Numeric(result.DegreesOfFreedom)}, {"Pooled SSE", Numeric(result.WithinSse)}, {"Pooled MSE", Numeric(result.MeanSquareError)},
+                {"Pooled error df", If(result.DegreesOfFreedom>0,Numeric(result.DegreesOfFreedom),Nothing)}, {"Pooled SSE", Numeric(result.WithinSse)}, {"Pooled MSE", Numeric(result.MeanSquareError)},
                 {"Retained candidate count", If(result.Available, CType(result.CandidateIds.Count, Object), Nothing)},
                 {"Availability", If(result.Available, "Available", "Unavailable")}, {"Diagnostic", result.Diagnostic},
                 {"Checked work", result.Work}, {"Elapsed milliseconds", result.ElapsedMilliseconds}})
@@ -97,7 +104,7 @@ Namespace ExcelCommon
             Dim df = Convert.ToDouble(cells(residual, table.HeaderLeftColumns + 1), CultureInfo.InvariantCulture)
             Dim mse = Convert.ToDouble(cells(residual, table.HeaderLeftColumns + 2), CultureInfo.InvariantCulture)
             If df <> summaries.Sum(Function(g) CDbl(g.Count) - 1) Then Throw New InvalidOperationException("HSU_MCB_DF: admitted ANOVA residual df disagrees with group family.")
-            Return New HsuMcbPrepared57(HsuMcb56.Analyze(summaries, options.Direction, alpha, cancellation, admittedAnovaMse:=mse))
+            Return New HsuMcbPrepared57(HsuMcb56.Analyze(summaries, options.Direction, alpha, cancellation, admittedAnovaMse:=mse), options.SimultaneousBoundPlot)
         End Function
     End Class
 End Namespace

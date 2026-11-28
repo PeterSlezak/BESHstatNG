@@ -1619,18 +1619,22 @@ Public Class UibyID
             Dim offset = If(workflow.Dunnett Is Nothing, 0, workflow.Dunnett.Tables.Count)
             res.InsertRange(offset, workflow.HsuMcb.Tables.Select(Function(t) t.ToLegacyTable()).ToList())
         End If
+        Dim mcbChartDiagnostic As String=""
+        Dim mcbChart=HsuMcbMcp58.Prepare(workflow.HsuMcb,mcbChartDiagnostic)
         If Not RunSharedOutput(Global.BESHStatNG.ExcelCommon.AnalysisIds.OneWayAnova, analysisResult, res, alpha,
             Function(writer, totalColumns)
                 Dim charts As New List(Of System.Action)()
                 Dim dunnettPlot = dunnettChart IsNot Nothing
+                Dim mcbPlot = mcbChart IsNot Nothing
+                Dim trackBox = dunnettPlot OrElse mcbPlot
                 Dim boxBottom As Double? = Nothing
                 If Me.ckBoxPlot.Checked Then charts.Add(Sub()
                                                            box.SetWs = writer.ws
-                                                           If dunnettPlot Then box.CreatedChart52 = Sub(shape) boxBottom = CDbl(shape.Top) + CDbl(shape.Height)
+                                                           If trackBox Then box.CreatedChart52 = Sub(shape) boxBottom = CDbl(shape.Top) + CDbl(shape.Height)
                                                            Try
                                                                box.AddBoxPlot()
                                                            Finally
-                                                               If dunnettPlot Then box.CreatedChart52 = Nothing
+                                                               If trackBox Then box.CreatedChart52 = Nothing
                                                            End Try
                                                        End Sub)
                 Dim chartTop As Double? = Nothing
@@ -1648,7 +1652,14 @@ Public Class UibyID
                                                    Dim bottom = CDbl(writer.ws.Cells(writer.RowID + 1, writer.ColID).Top)
                                                    Dim top = DunnettPlotRenderer55.NextTop(bottom, If(chartTop.HasValue, chartTop.Value, bottom), If(boxBottom.HasValue, boxBottom.Value, bottom))
                                                    graphics.MultipleComparisonPlotExcel.AddDunnettData55(writer.ws, dunnettChart, left, top, Function() executionRun.Execution.Snapshot.IsCancellationRequested)
+                                                   chartTop = top + graphics.MultipleComparisonPlotExcel.SuggestedHeight(dunnettChart)
                                                End Sub)
+                If mcbPlot Then charts.Add(Sub()
+                                               Dim left = CDbl(writer.ws.Cells(writer.RowID, writer.ColID + totalColumns + 2).Left)
+                                               Dim bottom = CDbl(writer.ws.Cells(writer.RowID + 1, writer.ColID).Top)
+                                               Dim top = DunnettPlotRenderer55.NextTop(bottom, If(chartTop.HasValue, chartTop.Value, bottom), If(boxBottom.HasValue, boxBottom.Value, bottom))
+                                               graphics.MultipleComparisonPlotExcel.AddHsuMcbData58(writer.ws, mcbChart, left, top, Function() executionRun.Execution.Snapshot.IsCancellationRequested)
+                                           End Sub)
                 Return charts
             End Function, diagnostic) Then Return
     End Function

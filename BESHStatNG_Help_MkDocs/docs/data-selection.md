@@ -166,3 +166,11 @@ best of its other groups. Blank/duplicate display labels retain separate stable
 identities; ties do not select an arbitrary winner. Dunnett remains independent
 and still needs its explicitly loaded control. Whole-column/bounded inputs share
 admission, headers, missing rows and the existing finite acquisition limits.
+
+Hsu MCB automatically requests the **standard Excel MCP bound chart** on a
+successful available Windows Run, with the same circles, capped horizontal
+errors, point labels and zero reference as Tukey/Dunnett. Its constrained bounds
+all include zero; candidate status is not ordinary interval-excludes-zero
+significance. Chart-only unavailability retains tables. Common's programmatic
+plot flag stays optional/default false. Native Excel, browser/WASM, Mac/Online
+and Release remain NOT_RUN. The Help SVG is a portable illustration.

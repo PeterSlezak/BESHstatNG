@@ -28,6 +28,11 @@ Namespace graphics
             RenderMcp55(data,left,top,560,Function() ws.Shapes.AddChart(),cancellation)
             Return 1
         End Function
+        Friend Shared Function AddHsuMcbData58(ws As Worksheet, data As parametric.MultipleComparisonPlotData, left As Double, top As Double, cancellation As Func(Of Boolean)) As Integer
+            If ws Is Nothing Then Throw New ArgumentNullException(NameOf(ws))
+            RenderMcp55(data,left,top,560,Function() ws.Shapes.AddChart(),cancellation)
+            Return 1
+        End Function
 
         ''' <summary>
         ''' Adds a multiple-comparison confidence-interval chart to an Excel worksheet.
@@ -81,7 +86,7 @@ Namespace graphics
             ch.SeriesCollection.NewSeries()
             'Dim estimateSeries As Series = CType(ch.SeriesCollection(1), Series)
             With ch.SeriesCollection(1)
-                .Name = "Difference of means"
+                .Name = ExcelCommon.ComparisonChartPolicy35.AxisTitle(data)
                 .XValues = data.Estimates
                 .Values = y
                 .ChartType = XlChartType.xlXYScatter
@@ -123,7 +128,7 @@ Namespace graphics
             'Attach comparison labels to the actual mean-difference points, not to
             'the two-point zero-reference series. This keeps each comparison name
             'visually associated with its estimate and CI.
-            AddComparisonLabels(ch.SeriesCollection(1), data.Labels, strict:=data.ProcedureName="Dunnett")
+            AddComparisonLabels(ch.SeriesCollection(1), data.Labels, strict:=data.ProcedureName="Dunnett" OrElse ExcelCommon.ComparisonChartPolicy35.IsHsuMcb(data))
             check()
 
             ch.HasLegend = False
@@ -146,6 +151,7 @@ Namespace graphics
 
         Public Shared Function SuggestedHeight(data As parametric.MultipleComparisonPlotData) As Double
             If data IsNot Nothing AndAlso data.ProcedureName="Dunnett" Then Return DunnettMcp55.Height(data)
+            If ExcelCommon.ComparisonChartPolicy35.IsHsuMcb(data) Then Return HsuMcbMcp58.Height(data)
             Return ExcelCommon.Chart34.ComparisonSeries.ComparisonSeriesPreparation34.SuggestedHeight(data)
         End Function
 
@@ -158,7 +164,7 @@ Namespace graphics
                 .MajorUnit = xScale.Scale
                 .CrossesAt = xScale.Min
                 .HasTitle = True
-                .AxisTitle.Text = "Difference of means"
+                .AxisTitle.Text = ExcelCommon.ComparisonChartPolicy35.AxisTitle(data)
             End With
 
             With ch.Axes(XlAxisType.xlValue, XlAxisGroup.xlPrimary)

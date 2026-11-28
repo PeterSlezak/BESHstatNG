@@ -3,6 +3,7 @@
 ## Hsu MCB 04A.56–58 (development source, unreleased)
 
 - Constrained single-step Hsu MCB adds both best directions, one row per group versus the best of its other groups, candidate-specific one-sided finite-df calibration and explicit unequal-size partition-projected bounds. All constrained intervals contain zero; retained candidates and weak zero endpoints do not establish equivalence or strict uniqueness.
+- The automatic standard MCP-style bound chart reuses the accepted scatter/error-bar pipeline, including asymmetric/zero errors, direction title, all-group identity labels, transactional cleanup and 24-point stacking. Portable SVG examples are not native screenshots.
 - The Designer-defined Hsu MCB option is off by default, with a visible highest/lowest best-direction chooser. It shares admitted data and pooled ANOVA error with separate numeric report/audit tables, and remains independent of Dunnett's explicit control selection. No UDF/export changes. Native Excel and release acceptance remain NOT_RUN.
 
 ## Dunnett 04A.53–55 (development source, unreleased)

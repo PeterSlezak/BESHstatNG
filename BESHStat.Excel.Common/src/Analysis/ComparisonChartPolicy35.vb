@@ -32,6 +32,10 @@ Public Module ComparisonChartPolicy35
 
         Public Function BuildTitle(data As parametric.MultipleComparisonPlotData) As String
             Dim confidenceLevel As Double = (1.0 - data.Alpha) * 100.0
+            If IsHsuMcb(data) Then
+                Return "Hsu MCB Simultaneous " & confidenceLevel.ToString("0.####", Globalization.CultureInfo.InvariantCulture) & "% Bounds" & Convert.ToChar(10).ToString() &
+                    If(data.ProcedureName="Hsu MCB (highest)","Highest mean is best","Lowest mean is best")
+            End If
             Dim qualifier As String
             Select Case data.ProcedureName
                 Case "Tukey-Kramer", "Bonferroni", "Games-Howell", "Dunnett"
@@ -41,6 +45,12 @@ Public Module ComparisonChartPolicy35
             End Select
             Return data.ProcedureName & qualifier & confidenceLevel.ToString("0.##") & "% CIs" & Convert.ToChar(10).ToString() &
                    "Differences of Means"
+        End Function
+        Public Function IsHsuMcb(data As parametric.MultipleComparisonPlotData) As Boolean
+            Return data IsNot Nothing AndAlso (data.ProcedureName="Hsu MCB (highest)" OrElse data.ProcedureName="Hsu MCB (lowest)")
+        End Function
+        Public Function AxisTitle(data As parametric.MultipleComparisonPlotData) As String
+            Return If(IsHsuMcb(data),"Mean minus best of other means","Difference of means")
         End Function
 Public Function LabelOrdinals(pointCount As Integer,labelCount As Integer) As Integer()
 Dim result As New List(Of Integer)

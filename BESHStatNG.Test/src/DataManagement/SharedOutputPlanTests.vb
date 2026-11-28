@@ -790,6 +790,36 @@ Public Class SharedOutputPlanTests
         Assert.AreEqual(mode="chart-failure",shape.Deleted)
     End Sub
 
+    <DataTestMethod> <DataRow("success")> <DataRow("decline")> <DataRow("write-failure")> <DataRow("chart-failure")> <DataRow("cancel")>
+    Public Sub HsuMcbStandardChartFollowsActualSharedWriteAndPreservesTablesOnChartFault(mode As String)
+        Dim recording As New WorkflowRecordingHost("anova-base",SpreadsheetOutputDestination.CurrentWorksheet) With {.DistantInput=True}
+        Dim prepared=HsuMcb58Tests.Prepared(HsuMcb57Tests.Replay("unequal",parametric.BestDirection.HighestMean,.05)),diagnostic="",data=HsuMcbMcp58.Prepare(prepared,diagnostic)
+        For Each table In prepared.Tables : recording.Extras.Add(table.ToLegacyTable()) : Next
+        If mode="decline" Then recording.OccupiedId="table-0"
+        If mode="write-failure" Then recording.NativeWriter.FailAt=1
+        Dim creates=0,shape As New DunnettMcpFollowupTests.Shape55,existing As New DunnettMcpFollowupTests.Shape55
+        shape.Chart.Collection.FailLabel=(mode="chart-failure")
+        recording.Host.Charts=Function(writer,columns) New Action(){
+            Sub()
+                Assert.IsTrue(recording.NativeWriter.Blocks.Count>=recording.Analysis.Tables.Count+prepared.Tables.Count)
+                graphics.MultipleComparisonPlotExcel.RenderMcp55(data,314,DunnettPlotRenderer55.NextTop(987,1300,1600),560,Function()
+                                                                                                                                 creates+=1 : Return shape
+                                                                                                                             End Function,Function() mode="cancel")
+            End Sub}
+        Dim outcome=recording.Execute()
+        Assert.AreEqual(If(mode="success" OrElse mode="chart-failure",1,0),creates)
+        If mode="success" Then
+            Assert.AreEqual(OutputWriteState.Completed,outcome.State)
+        ElseIf mode="decline" Then
+            Assert.AreEqual(OutputWriteState.CancelledByUser,outcome.State)
+            Assert.AreEqual(0,recording.NativeWriter.Blocks.Count)
+        Else
+            Assert.AreNotEqual(OutputWriteState.Completed,outcome.State)
+        End If
+        Assert.AreEqual(mode="chart-failure",shape.Deleted)
+        Assert.IsFalse(existing.Deleted)
+    End Sub
+
     <DataTestMethod>
     <DataRow("anova-all-posthoc", False)> <DataRow("anova-all-posthoc", True)>
     <DataRow("kw-dunn", False)> <DataRow("kw-dunn", True)>

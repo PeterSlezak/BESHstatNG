@@ -1,6 +1,6 @@
 <?xml version='1.0' encoding='utf-8'?>
-<retained provenance="Numeric records: actual Core Debug execution; missing upper-driver audit identities: independent R projection">
-  <mcb key="balanced-1-0.05" available="true" diagnostic="" direction="1" alpha="0.05" df="8" mse="1" sse="8" work="1526428" milliseconds="5815.6335">
+<retained provenance="Raw numeric and complete audit records: actual corrected Core56 final run. Twenty-group numerical record: original Core56 domain run; missing upper-driver field resolved from stored closed endpoint/candidate IDs by replay helper.">
+  <mcb key="balanced-1-0.05" available="true" diagnostic="" direction="1" alpha="0.05" df="8" mse="1" sse="8" work="1526428" milliseconds="4620.2611">
     <group id="g0" label="duplicate" n="3" mean="2" sse="2" />
     <group id="g1" label="" n="3" mean="3" sse="2" />
     <group id="g2" label="duplicate" n="3" mean="7" sse="2" />
@@ -9,12 +9,12 @@
     <calibration id="g1" lower="2.416455077152073" upper="2.4164552455879766" tail="0.04999999712239445" error="2.500273021772954E-10" work="0" reused="true" />
     <calibration id="g2" lower="2.416455077152073" upper="2.4164552455879766" tail="0.04999999712239445" error="2.500273021772954E-10" work="0" reused="true" />
     <calibration id="g3" lower="2.416455077152073" upper="2.4164552455879766" tail="0.04999999712239445" error="2.500273021772954E-10" work="0" reused="true" />
-    <row id="g0" referenceMean="7.25" references="g3" estimate="-5.25" lower="-7.2230274459874515" upper="0" retained="false" boundary="false" margin="-3.2769725540125485" lowerDrivers="g3" marginDrivers="g3" upperDrivers="" />
-    <row id="g1" referenceMean="7.25" references="g3" estimate="-4.25" lower="-6.2230274459874515" upper="0" retained="false" boundary="false" margin="-2.2769725540125485" lowerDrivers="g3" marginDrivers="g3" upperDrivers="" />
-    <row id="g2" referenceMean="7.25" references="g3" estimate="-0.25" lower="-2.2230274459874515" upper="1.7230274459874515" retained="true" boundary="false" margin="1.7230274459874515" lowerDrivers="g3" marginDrivers="g3" upperDrivers="g2" />
-    <row id="g3" referenceMean="7" references="g2" estimate="0.25" lower="-1.7230274459874515" upper="2.2230274459874515" retained="true" boundary="false" margin="2.2230274459874515" lowerDrivers="g2" marginDrivers="g2" upperDrivers="g3" />
+    <row id="g0" referenceMean="7.25" references="g3" estimate="-5.25" lower="-7.2230274459874515" upper="0" retained="false" boundary="false" margin="-3.2769725540125485" lowerDrivers="g3" upperDrivers="g2,g3" marginDrivers="g3" />
+    <row id="g1" referenceMean="7.25" references="g3" estimate="-4.25" lower="-6.2230274459874515" upper="0" retained="false" boundary="false" margin="-2.2769725540125485" lowerDrivers="g3" upperDrivers="g2,g3" marginDrivers="g3" />
+    <row id="g2" referenceMean="7.25" references="g3" estimate="-0.25" lower="-2.2230274459874515" upper="1.7230274459874515" retained="true" boundary="false" margin="1.7230274459874515" lowerDrivers="g3" upperDrivers="g2" marginDrivers="g3" />
+    <row id="g3" referenceMean="7" references="g2" estimate="0.25" lower="-1.7230274459874515" upper="2.2230274459874515" retained="true" boundary="false" margin="2.2230274459874515" lowerDrivers="g2" upperDrivers="g3" marginDrivers="g2" />
   </mcb>
-  <mcb key="balanced-1-0.01" available="true" diagnostic="" direction="1" alpha="0.01" df="8" mse="1" sse="8" work="1518508" milliseconds="5771.3188">
+  <mcb key="balanced-1-0.01" available="true" diagnostic="" direction="1" alpha="0.01" df="8" mse="1" sse="8" work="1518508" milliseconds="4647.2832">
     <group id="g0" label="duplicate" n="3" mean="2" sse="2" />
     <group id="g1" label="" n="3" mean="3" sse="2" />
     <group id="g2" label="duplicate" n="3" mean="7" sse="2" />
@@ -23,12 +23,12 @@
     <calibration id="g1" lower="3.509274014847184" upper="3.5092743655325247" tail="0.00999999864166797" error="5.0004657125845806E-11" work="0" reused="true" />
     <calibration id="g2" lower="3.509274014847184" upper="3.5092743655325247" tail="0.00999999864166797" error="5.0004657125845806E-11" work="0" reused="true" />
     <calibration id="g3" lower="3.509274014847184" upper="3.5092743655325247" tail="0.00999999864166797" error="5.0004657125845806E-11" work="0" reused="true" />
-    <row id="g0" referenceMean="7.25" references="g3" estimate="-5.25" lower="-8.115310520994623" upper="0" retained="false" boundary="false" margin="-2.3846894790053783" lowerDrivers="g3" marginDrivers="g3" upperDrivers="" />
-    <row id="g1" referenceMean="7.25" references="g3" estimate="-4.25" lower="-7.115310520994622" upper="0" retained="false" boundary="false" margin="-1.3846894790053783" lowerDrivers="g3" marginDrivers="g3" upperDrivers="" />
-    <row id="g2" referenceMean="7.25" references="g3" estimate="-0.25" lower="-3.1153105209946217" upper="2.6153105209946217" retained="true" boundary="false" margin="2.6153105209946217" lowerDrivers="g3" marginDrivers="g3" upperDrivers="g2" />
-    <row id="g3" referenceMean="7" references="g2" estimate="0.25" lower="-2.6153105209946217" upper="3.1153105209946217" retained="true" boundary="false" margin="3.1153105209946217" lowerDrivers="g2" marginDrivers="g2" upperDrivers="g3" />
+    <row id="g0" referenceMean="7.25" references="g3" estimate="-5.25" lower="-8.115310520994623" upper="0" retained="false" boundary="false" margin="-2.3846894790053783" lowerDrivers="g3" upperDrivers="g2,g3" marginDrivers="g3" />
+    <row id="g1" referenceMean="7.25" references="g3" estimate="-4.25" lower="-7.115310520994622" upper="0" retained="false" boundary="false" margin="-1.3846894790053783" lowerDrivers="g3" upperDrivers="g2,g3" marginDrivers="g3" />
+    <row id="g2" referenceMean="7.25" references="g3" estimate="-0.25" lower="-3.1153105209946217" upper="2.6153105209946217" retained="true" boundary="false" margin="2.6153105209946217" lowerDrivers="g3" upperDrivers="g2" marginDrivers="g3" />
+    <row id="g3" referenceMean="7" references="g2" estimate="0.25" lower="-2.6153105209946217" upper="3.1153105209946217" retained="true" boundary="false" margin="3.1153105209946217" lowerDrivers="g2" upperDrivers="g3" marginDrivers="g2" />
   </mcb>
-  <mcb key="balanced--1-0.05" available="true" diagnostic="" direction="-1" alpha="0.05" df="8" mse="1" sse="8" work="1526428" milliseconds="5006.1972">
+  <mcb key="balanced--1-0.05" available="true" diagnostic="" direction="-1" alpha="0.05" df="8" mse="1" sse="8" work="1526428" milliseconds="4697.5221">
     <group id="g0" label="duplicate" n="3" mean="2" sse="2" />
     <group id="g1" label="" n="3" mean="3" sse="2" />
     <group id="g2" label="duplicate" n="3" mean="7" sse="2" />
@@ -37,12 +37,12 @@
     <calibration id="g1" lower="2.416455077152073" upper="2.4164552455879766" tail="0.04999999712239445" error="2.500273021772954E-10" work="0" reused="true" />
     <calibration id="g2" lower="2.416455077152073" upper="2.4164552455879766" tail="0.04999999712239445" error="2.500273021772954E-10" work="0" reused="true" />
     <calibration id="g3" lower="2.416455077152073" upper="2.4164552455879766" tail="0.04999999712239445" error="2.500273021772954E-10" work="0" reused="true" />
-    <row id="g0" referenceMean="3" references="g1" estimate="-1" lower="-2.9730274459874515" upper="0.9730274459874515" retained="true" boundary="false" margin="2.9730274459874515" lowerDrivers="g0" marginDrivers="g1" upperDrivers="g1" />
-    <row id="g1" referenceMean="2" references="g0" estimate="1" lower="-0.9730274459874515" upper="2.9730274459874515" retained="true" boundary="false" margin="0.9730274459874515" lowerDrivers="g1" marginDrivers="g0" upperDrivers="g0" />
-    <row id="g2" referenceMean="2" references="g0" estimate="5" lower="-0" upper="6.9730274459874515" retained="false" boundary="false" margin="-3.0269725540125485" lowerDrivers="" marginDrivers="g0" upperDrivers="g0" />
-    <row id="g3" referenceMean="2" references="g0" estimate="5.25" lower="-0" upper="7.2230274459874515" retained="false" boundary="false" margin="-3.2769725540125485" lowerDrivers="" marginDrivers="g0" upperDrivers="g0" />
+    <row id="g0" referenceMean="3" references="g1" estimate="-1" lower="-2.9730274459874515" upper="0.9730274459874515" retained="true" boundary="false" margin="2.9730274459874515" lowerDrivers="g0" upperDrivers="g1" marginDrivers="g1" />
+    <row id="g1" referenceMean="2" references="g0" estimate="1" lower="-0.9730274459874515" upper="2.9730274459874515" retained="true" boundary="false" margin="0.9730274459874515" lowerDrivers="g1" upperDrivers="g0" marginDrivers="g0" />
+    <row id="g2" referenceMean="2" references="g0" estimate="5" lower="-0" upper="6.9730274459874515" retained="false" boundary="false" margin="-3.0269725540125485" lowerDrivers="g0,g1" upperDrivers="g0" marginDrivers="g0" />
+    <row id="g3" referenceMean="2" references="g0" estimate="5.25" lower="-0" upper="7.2230274459874515" retained="false" boundary="false" margin="-3.2769725540125485" lowerDrivers="g0,g1" upperDrivers="g0" marginDrivers="g0" />
   </mcb>
-  <mcb key="balanced--1-0.01" available="true" diagnostic="" direction="-1" alpha="0.01" df="8" mse="1" sse="8" work="1518508" milliseconds="5019.1683">
+  <mcb key="balanced--1-0.01" available="true" diagnostic="" direction="-1" alpha="0.01" df="8" mse="1" sse="8" work="1518508" milliseconds="4740.0061">
     <group id="g0" label="duplicate" n="3" mean="2" sse="2" />
     <group id="g1" label="" n="3" mean="3" sse="2" />
     <group id="g2" label="duplicate" n="3" mean="7" sse="2" />
@@ -51,12 +51,12 @@
     <calibration id="g1" lower="3.509274014847184" upper="3.5092743655325247" tail="0.00999999864166797" error="5.0004657125845806E-11" work="0" reused="true" />
     <calibration id="g2" lower="3.509274014847184" upper="3.5092743655325247" tail="0.00999999864166797" error="5.0004657125845806E-11" work="0" reused="true" />
     <calibration id="g3" lower="3.509274014847184" upper="3.5092743655325247" tail="0.00999999864166797" error="5.0004657125845806E-11" work="0" reused="true" />
-    <row id="g0" referenceMean="3" references="g1" estimate="-1" lower="-3.8653105209946217" upper="1.8653105209946217" retained="true" boundary="false" margin="3.8653105209946217" lowerDrivers="g0" marginDrivers="g1" upperDrivers="g1" />
-    <row id="g1" referenceMean="2" references="g0" estimate="1" lower="-1.8653105209946217" upper="3.8653105209946217" retained="true" boundary="false" margin="1.8653105209946217" lowerDrivers="g1" marginDrivers="g0" upperDrivers="g0" />
-    <row id="g2" referenceMean="2" references="g0" estimate="5" lower="-0" upper="7.865310520994622" retained="false" boundary="false" margin="-2.1346894790053783" lowerDrivers="" marginDrivers="g0" upperDrivers="g0" />
-    <row id="g3" referenceMean="2" references="g0" estimate="5.25" lower="-0" upper="8.115310520994623" retained="false" boundary="false" margin="-2.3846894790053783" lowerDrivers="" marginDrivers="g0" upperDrivers="g0" />
+    <row id="g0" referenceMean="3" references="g1" estimate="-1" lower="-3.8653105209946217" upper="1.8653105209946217" retained="true" boundary="false" margin="3.8653105209946217" lowerDrivers="g0" upperDrivers="g1" marginDrivers="g1" />
+    <row id="g1" referenceMean="2" references="g0" estimate="1" lower="-1.8653105209946217" upper="3.8653105209946217" retained="true" boundary="false" margin="1.8653105209946217" lowerDrivers="g1" upperDrivers="g0" marginDrivers="g0" />
+    <row id="g2" referenceMean="2" references="g0" estimate="5" lower="-0" upper="7.865310520994622" retained="false" boundary="false" margin="-2.1346894790053783" lowerDrivers="g0,g1" upperDrivers="g0" marginDrivers="g0" />
+    <row id="g3" referenceMean="2" references="g0" estimate="5.25" lower="-0" upper="8.115310520994623" retained="false" boundary="false" margin="-2.3846894790053783" lowerDrivers="g0,g1" upperDrivers="g0" marginDrivers="g0" />
   </mcb>
-  <mcb key="unequal-1-0.05" available="true" diagnostic="" direction="1" alpha="0.05" df="18" mse="3.361111111111111" sse="60.5" work="8233756" milliseconds="49762.3355">
+  <mcb key="unequal-1-0.05" available="true" diagnostic="" direction="1" alpha="0.05" df="18" mse="3.361111111111111" sse="60.5" work="8233756" milliseconds="46975.8448">
     <group id="g0" label="duplicate" n="4" mean="12.5" sse="5" />
     <group id="g1" label="" n="6" mean="9.5" sse="17.5" />
     <group id="g2" label="duplicate" n="5" mean="10" sse="10" />
@@ -65,12 +65,12 @@
     <calibration id="g1" lower="2.217693975918716" upper="2.217694111885439" tail="0.04999999179160258" error="2.5002080415273094E-10" work="1820640" reused="false" />
     <calibration id="g2" lower="2.200840832661616" upper="2.200840968628339" tail="0.04999999383557633" error="2.50021480463389E-10" work="2201472" reused="false" />
     <calibration id="g3" lower="2.2298397472872344" upper="2.229839883253957" tail="0.04999999913114587" error="2.500203725667799E-10" work="1792176" reused="false" />
-    <row id="g0" referenceMean="16" references="g3" estimate="-3.5" lower="-6.062314538292153" upper="0" retained="false" boundary="false" margin="-0.9989522813672043" lowerDrivers="g3" marginDrivers="g3" upperDrivers="" />
-    <row id="g1" referenceMean="16" references="g3" estimate="-6.5" lower="-8.774375376267852" upper="0" retained="false" boundary="false" margin="-4.2380129766061785" lowerDrivers="g3" marginDrivers="g3" upperDrivers="" />
-    <row id="g2" referenceMean="16" references="g3" estimate="-6" lower="-8.393710995204195" upper="0" retained="false" boundary="false" margin="-3.6374190519842324" lowerDrivers="g3" marginDrivers="g3" upperDrivers="" />
-    <row id="g3" referenceMean="12.5" references="g0" estimate="3.5" lower="0" upper="6.062314538292153" retained="true" boundary="false" margin="6.062314538292153" lowerDrivers="" marginDrivers="g0" upperDrivers="g3" />
+    <row id="g0" referenceMean="16" references="g3" estimate="-3.5" lower="-6.062314538292153" upper="0" retained="false" boundary="false" margin="-0.9989522813672043" lowerDrivers="g3" upperDrivers="g3" marginDrivers="g3" />
+    <row id="g1" referenceMean="16" references="g3" estimate="-6.5" lower="-8.774375376267852" upper="0" retained="false" boundary="false" margin="-4.2380129766061785" lowerDrivers="g3" upperDrivers="g3" marginDrivers="g3" />
+    <row id="g2" referenceMean="16" references="g3" estimate="-6" lower="-8.393710995204195" upper="0" retained="false" boundary="false" margin="-3.6374190519842324" lowerDrivers="g3" upperDrivers="g3" marginDrivers="g3" />
+    <row id="g3" referenceMean="12.5" references="g0" estimate="3.5" lower="0" upper="6.062314538292153" retained="true" boundary="false" margin="6.062314538292153" lowerDrivers="g3" upperDrivers="g3" marginDrivers="g0" />
   </mcb>
-  <mcb key="unequal-1-0.01" available="true" diagnostic="" direction="1" alpha="0.01" df="18" mse="3.361111111111111" sse="60.5" work="7595100" milliseconds="46474.3484">
+  <mcb key="unequal-1-0.01" available="true" diagnostic="" direction="1" alpha="0.01" df="18" mse="3.361111111111111" sse="60.5" work="7595100" milliseconds="43700.5913">
     <group id="g0" label="duplicate" n="4" mean="12.5" sse="5" />
     <group id="g1" label="" n="6" mean="9.5" sse="17.5" />
     <group id="g2" label="duplicate" n="5" mean="10" sse="10" />
@@ -79,12 +79,12 @@
     <calibration id="g1" lower="3.0147021592966388" upper="3.0147024038582924" tail="0.009999997511819445" error="5.00038918517194E-11" work="1858048" reused="false" />
     <calibration id="g2" lower="3.0020869355231525" upper="3.002087180084806" tail="0.009999996433227392" error="5.0003998404525295E-11" work="1936912" reused="false" />
     <calibration id="g3" lower="3.023450618766331" upper="3.0234508633279846" tail="0.009999996399242261" error="5.0003811278551854E-11" work="1822816" reused="false" />
-    <row id="g0" referenceMean="16" references="g3" estimate="-3.5" lower="-6.974254883095991" upper="0" retained="false" boundary="false" margin="-0.07208215526390971" lowerDrivers="g3" marginDrivers="g3" upperDrivers="" />
-    <row id="g1" referenceMean="16" references="g3" estimate="-6.5" lower="-9.583836757316528" upper="0" retained="false" boundary="false" margin="-3.4250864308224838" lowerDrivers="g3" marginDrivers="g3" upperDrivers="" />
-    <row id="g2" referenceMean="16" references="g3" estimate="-6" lower="-9.245644509885894" upper="0" retained="false" boundary="false" margin="-2.7772891921531198" lowerDrivers="g3" marginDrivers="g3" upperDrivers="" />
-    <row id="g3" referenceMean="12.5" references="g0" estimate="3.5" lower="0" upper="6.974254883095991" retained="true" boundary="false" margin="6.974254883095991" lowerDrivers="" marginDrivers="g0" upperDrivers="g3" />
+    <row id="g0" referenceMean="16" references="g3" estimate="-3.5" lower="-6.974254883095991" upper="0" retained="false" boundary="false" margin="-0.07208215526390971" lowerDrivers="g3" upperDrivers="g3" marginDrivers="g3" />
+    <row id="g1" referenceMean="16" references="g3" estimate="-6.5" lower="-9.583836757316528" upper="0" retained="false" boundary="false" margin="-3.4250864308224838" lowerDrivers="g3" upperDrivers="g3" marginDrivers="g3" />
+    <row id="g2" referenceMean="16" references="g3" estimate="-6" lower="-9.245644509885894" upper="0" retained="false" boundary="false" margin="-2.7772891921531198" lowerDrivers="g3" upperDrivers="g3" marginDrivers="g3" />
+    <row id="g3" referenceMean="12.5" references="g0" estimate="3.5" lower="0" upper="6.974254883095991" retained="true" boundary="false" margin="6.974254883095991" lowerDrivers="g3" upperDrivers="g3" marginDrivers="g0" />
   </mcb>
-  <mcb key="unequal--1-0.05" available="true" diagnostic="" direction="-1" alpha="0.05" df="18" mse="3.361111111111111" sse="60.5" work="8233756" milliseconds="40211.3847">
+  <mcb key="unequal--1-0.05" available="true" diagnostic="" direction="-1" alpha="0.05" df="18" mse="3.361111111111111" sse="60.5" work="8233756" milliseconds="38607.4725">
     <group id="g0" label="duplicate" n="4" mean="12.5" sse="5" />
     <group id="g1" label="" n="6" mean="9.5" sse="17.5" />
     <group id="g2" label="duplicate" n="5" mean="10" sse="10" />
@@ -93,12 +93,12 @@
     <calibration id="g1" lower="2.217693975918716" upper="2.217694111885439" tail="0.04999999179160258" error="2.5002080415273094E-10" work="1820640" reused="false" />
     <calibration id="g2" lower="2.200840832661616" upper="2.200840968628339" tail="0.04999999383557633" error="2.50021480463389E-10" work="2201472" reused="false" />
     <calibration id="g3" lower="2.2298397472872344" upper="2.229839883253957" tail="0.04999999913114587" error="2.500203725667799E-10" work="1792176" reused="false" />
-    <row id="g0" referenceMean="9.5" references="g1" estimate="3" lower="-0" upper="5.6244448884850025" retained="false" boundary="false" margin="-0.4242777465943419" lowerDrivers="" marginDrivers="g1" upperDrivers="g1" />
-    <row id="g1" referenceMean="10" references="g2" estimate="-0.5" lower="-2.9619475331476197" upper="1.943238210592614" retained="true" boundary="false" margin="2.9619475331476197" lowerDrivers="g1" marginDrivers="g2" upperDrivers="g2" />
-    <row id="g2" referenceMean="9.5" references="g1" estimate="0.5" lower="-1.943238210592614" upper="2.9619475331476197" retained="true" boundary="false" margin="1.943238210592614" lowerDrivers="g2" marginDrivers="g1" upperDrivers="g1" />
-    <row id="g3" referenceMean="9.5" references="g1" estimate="6.5" lower="-0" upper="8.761987023393822" retained="false" boundary="false" margin="-4.225624623732148" lowerDrivers="" marginDrivers="g1" upperDrivers="g1" />
+    <row id="g0" referenceMean="9.5" references="g1" estimate="3" lower="-0" upper="5.6244448884850025" retained="false" boundary="false" margin="-0.4242777465943419" lowerDrivers="g1,g2" upperDrivers="g1" marginDrivers="g1" />
+    <row id="g1" referenceMean="10" references="g2" estimate="-0.5" lower="-2.9619475331476197" upper="1.943238210592614" retained="true" boundary="false" margin="2.9619475331476197" lowerDrivers="g1" upperDrivers="g2" marginDrivers="g2" />
+    <row id="g2" referenceMean="9.5" references="g1" estimate="0.5" lower="-1.943238210592614" upper="2.9619475331476197" retained="true" boundary="false" margin="1.943238210592614" lowerDrivers="g2" upperDrivers="g1" marginDrivers="g1" />
+    <row id="g3" referenceMean="9.5" references="g1" estimate="6.5" lower="-0" upper="8.761987023393822" retained="false" boundary="false" margin="-4.225624623732148" lowerDrivers="g1,g2" upperDrivers="g1" marginDrivers="g1" />
   </mcb>
-  <mcb key="unequal--1-0.01" available="true" diagnostic="" direction="-1" alpha="0.01" df="18" mse="3.361111111111111" sse="60.5" work="7595100" milliseconds="40325.7574">
+  <mcb key="unequal--1-0.01" available="true" diagnostic="" direction="-1" alpha="0.01" df="18" mse="3.361111111111111" sse="60.5" work="7595100" milliseconds="38361.5504">
     <group id="g0" label="duplicate" n="4" mean="12.5" sse="5" />
     <group id="g1" label="" n="6" mean="9.5" sse="17.5" />
     <group id="g2" label="duplicate" n="5" mean="10" sse="10" />
@@ -107,12 +107,12 @@
     <calibration id="g1" lower="3.0147021592966388" upper="3.0147024038582924" tail="0.009999997511819445" error="5.00038918517194E-11" work="1858048" reused="false" />
     <calibration id="g2" lower="3.0020869355231525" upper="3.002087180084806" tail="0.009999996433227392" error="5.0003998404525295E-11" work="1936912" reused="false" />
     <calibration id="g3" lower="3.023450618766331" upper="3.0234508633279846" tail="0.009999996399242261" error="5.0003811278551854E-11" work="1822816" reused="false" />
-    <row id="g0" referenceMean="9.5" references="g1" estimate="3" lower="-0.530266219934302" upper="6.567633728973915" retained="true" boundary="false" margin="0.530266219934302" lowerDrivers="g0" marginDrivers="g1" upperDrivers="g1" />
-    <row id="g1" referenceMean="10" references="g2" estimate="-0.5" lower="-3.8467370935313765" upper="2.8327324483989447" retained="true" boundary="false" margin="3.8467370935313765" lowerDrivers="g1" marginDrivers="g2" upperDrivers="g2" />
-    <row id="g2" referenceMean="9.5" references="g1" estimate="0.5" lower="-2.8327324483989447" upper="3.8467370935313765" retained="true" boundary="false" margin="2.8327324483989447" lowerDrivers="g2" marginDrivers="g1" upperDrivers="g1" />
-    <row id="g3" referenceMean="9.5" references="g1" estimate="6.5" lower="-0" upper="9.574913569177516" retained="false" boundary="false" margin="-3.4161632426834725" lowerDrivers="" marginDrivers="g1" upperDrivers="g1" />
+    <row id="g0" referenceMean="9.5" references="g1" estimate="3" lower="-0.530266219934302" upper="6.567633728973915" retained="true" boundary="false" margin="0.530266219934302" lowerDrivers="g0" upperDrivers="g1" marginDrivers="g1" />
+    <row id="g1" referenceMean="10" references="g2" estimate="-0.5" lower="-3.8467370935313765" upper="2.8327324483989447" retained="true" boundary="false" margin="3.8467370935313765" lowerDrivers="g1" upperDrivers="g2" marginDrivers="g2" />
+    <row id="g2" referenceMean="9.5" references="g1" estimate="0.5" lower="-2.8327324483989447" upper="3.8467370935313765" retained="true" boundary="false" margin="2.8327324483989447" lowerDrivers="g2" upperDrivers="g1" marginDrivers="g1" />
+    <row id="g3" referenceMean="9.5" references="g1" estimate="6.5" lower="-0" upper="9.574913569177516" retained="false" boundary="false" margin="-3.4161632426834725" lowerDrivers="g0,g1,g2" upperDrivers="g1" marginDrivers="g1" />
   </mcb>
-  <mcb key="imbalance-1-0.05" available="true" diagnostic="" direction="1" alpha="0.05" df="128" mse="1.015625" sse="130" work="6109532" milliseconds="36484.4324">
+  <mcb key="imbalance-1-0.05" available="true" diagnostic="" direction="1" alpha="0.05" df="128" mse="1.015625" sse="130" work="6109532" milliseconds="34610.5093">
     <group id="g0" label="duplicate" n="2" mean="0.5" sse="2" />
     <group id="g1" label="" n="25" mean="0.25" sse="24" />
     <group id="g2" label="duplicate" n="5" mean="0.75" sse="4" />
@@ -121,12 +121,12 @@
     <calibration id="g1" lower="2.122991528903729" upper="2.122991646782979" tail="0.04999999509684243" error="2.5001814098575974E-10" work="1487888" reused="false" />
     <calibration id="g2" lower="2.0169751752587572" upper="2.016975293138007" tail="0.049999993481087274" error="2.50023203626501E-10" work="1664544" reused="false" />
     <calibration id="g3" lower="2.139933370447934" upper="2.139933488327184" tail="0.04999999549653468" error="2.5001742472564424E-10" work="1041056" reused="false" />
-    <row id="g0" referenceMean="1.0000000000000004" references="g3" estimate="-0.5000000000000004" lower="-2.0401111127604494" upper="0.8737351222317604" retained="true" boundary="false" margin="0.8737351222317604" lowerDrivers="g3" marginDrivers="g3" upperDrivers="g0" />
-    <row id="g1" referenceMean="1.0000000000000004" references="g3" estimate="-0.7500000000000004" lower="-1.6635617789399104" upper="0" retained="false" boundary="false" margin="-0.27159029750889013" lowerDrivers="g0" marginDrivers="g3" upperDrivers="" />
-    <row id="g2" referenceMean="1.0000000000000004" references="g3" estimate="-0.25000000000000044" lower="-1.3594108837155034" upper="0.6814872549887361" retained="true" boundary="false" margin="0.6814872549887361" lowerDrivers="g0" marginDrivers="g3" upperDrivers="g2" />
-    <row id="g3" referenceMean="0.75" references="g2" estimate="0.25000000000000044" lower="-0.8737351222317604" upper="1.2322274948903869" retained="true" boundary="false" margin="1.2322274948903869" lowerDrivers="g0" marginDrivers="g1" upperDrivers="g3" />
+    <row id="g0" referenceMean="1.0000000000000004" references="g3" estimate="-0.5000000000000004" lower="-2.0401111127604494" upper="0.8737351222317604" retained="true" boundary="false" margin="0.8737351222317604" lowerDrivers="g3" upperDrivers="g0" marginDrivers="g3" />
+    <row id="g1" referenceMean="1.0000000000000004" references="g3" estimate="-0.7500000000000004" lower="-1.6635617789399104" upper="0" retained="false" boundary="false" margin="-0.27159029750889013" lowerDrivers="g0" upperDrivers="g0,g2,g3" marginDrivers="g3" />
+    <row id="g2" referenceMean="1.0000000000000004" references="g3" estimate="-0.25000000000000044" lower="-1.3594108837155034" upper="0.6814872549887361" retained="true" boundary="false" margin="0.6814872549887361" lowerDrivers="g0" upperDrivers="g2" marginDrivers="g3" />
+    <row id="g3" referenceMean="0.75" references="g2" estimate="0.25000000000000044" lower="-0.8737351222317604" upper="1.2322274948903869" retained="true" boundary="false" margin="1.2322274948903869" lowerDrivers="g0" upperDrivers="g3" marginDrivers="g1" />
   </mcb>
-  <mcb key="imbalance-1-0.01" available="true" diagnostic="" direction="1" alpha="0.01" df="128" mse="1.015625" sse="130" work="6278476" milliseconds="37497.3068">
+  <mcb key="imbalance-1-0.01" available="true" diagnostic="" direction="1" alpha="0.01" df="128" mse="1.015625" sse="130" work="6278476" milliseconds="35342.5369">
     <group id="g0" label="duplicate" n="2" mean="0.5" sse="2" />
     <group id="g1" label="" n="25" mean="0.25" sse="24" />
     <group id="g2" label="duplicate" n="5" mean="0.75" sse="4" />
@@ -135,12 +135,12 @@
     <calibration id="g1" lower="2.748552178748745" upper="2.7485523705347075" tail="0.00999999801063272" error="5.000346553849574E-11" work="1516304" reused="false" />
     <calibration id="g2" lower="2.676178677086772" upper="2.676178868872735" tail="0.009999995849761559" error="5.000424255004972E-11" work="1767312" reused="false" />
     <calibration id="g3" lower="2.755511324197211" upper="2.755511515983174" tail="0.009999998342440057" error="5.000339840745215E-11" work="1022288" reused="false" />
-    <row id="g0" referenceMean="1.0000000000000004" references="g3" estimate="-0.5000000000000004" lower="-2.5064766745143277" upper="1.3658227257471205" retained="true" boundary="false" margin="1.3658227257471205" lowerDrivers="g2" marginDrivers="g3" upperDrivers="g0" />
-    <row id="g1" referenceMean="1.0000000000000004" references="g3" estimate="-0.7500000000000004" lower="-2.1699157455542233" upper="0" retained="false" boundary="false" margin="-0.1306220934211889" lowerDrivers="g0" marginDrivers="g3" upperDrivers="" />
-    <row id="g2" referenceMean="1.0000000000000004" references="g3" estimate="-0.25000000000000044" lower="-1.9359202354983047" upper="0.9859231751157393" retained="true" boundary="false" margin="0.9859231751157393" lowerDrivers="g0" marginDrivers="g3" upperDrivers="g2" />
-    <row id="g3" referenceMean="0.75" references="g2" estimate="0.25000000000000044" lower="-1.3658227257471205" upper="1.370946128813053" retained="true" boundary="false" margin="1.370946128813053" lowerDrivers="g0" marginDrivers="g1" upperDrivers="g3" />
+    <row id="g0" referenceMean="1.0000000000000004" references="g3" estimate="-0.5000000000000004" lower="-2.5064766745143277" upper="1.3658227257471205" retained="true" boundary="false" margin="1.3658227257471205" lowerDrivers="g2" upperDrivers="g0" marginDrivers="g3" />
+    <row id="g1" referenceMean="1.0000000000000004" references="g3" estimate="-0.7500000000000004" lower="-2.1699157455542233" upper="0" retained="false" boundary="false" margin="-0.1306220934211889" lowerDrivers="g0" upperDrivers="g0,g2,g3" marginDrivers="g3" />
+    <row id="g2" referenceMean="1.0000000000000004" references="g3" estimate="-0.25000000000000044" lower="-1.9359202354983047" upper="0.9859231751157393" retained="true" boundary="false" margin="0.9859231751157393" lowerDrivers="g0" upperDrivers="g2" marginDrivers="g3" />
+    <row id="g3" referenceMean="0.75" references="g2" estimate="0.25000000000000044" lower="-1.3658227257471205" upper="1.370946128813053" retained="true" boundary="false" margin="1.370946128813053" lowerDrivers="g0" upperDrivers="g3" marginDrivers="g1" />
   </mcb>
-  <mcb key="imbalance--1-0.05" available="true" diagnostic="" direction="-1" alpha="0.05" df="128" mse="1.015625" sse="130" work="6109532" milliseconds="33344.1796">
+  <mcb key="imbalance--1-0.05" available="true" diagnostic="" direction="-1" alpha="0.05" df="128" mse="1.015625" sse="130" work="6109532" milliseconds="31852.2938">
     <group id="g0" label="duplicate" n="2" mean="0.5" sse="2" />
     <group id="g1" label="" n="25" mean="0.25" sse="24" />
     <group id="g2" label="duplicate" n="5" mean="0.75" sse="4" />
@@ -149,12 +149,12 @@
     <calibration id="g1" lower="2.122991528903729" upper="2.122991646782979" tail="0.04999999509684243" error="2.5001814098575974E-10" work="1487888" reused="false" />
     <calibration id="g2" lower="2.0169751752587572" upper="2.016975293138007" tail="0.049999993481087274" error="2.50023203626501E-10" work="1664544" reused="false" />
     <calibration id="g3" lower="2.139933370447934" upper="2.139933488327184" tail="0.04999999549653468" error="2.5001742472564424E-10" work="1041056" reused="false" />
-    <row id="g0" referenceMean="0.25" references="g1" estimate="0.25" lower="-1.1635617789399104" upper="1.8222147147022993" retained="true" boundary="false" margin="1.1635617789399104" lowerDrivers="g0" marginDrivers="g1" upperDrivers="g1" />
-    <row id="g1" referenceMean="0.5" references="g0" estimate="-0.25" lower="-1.2284097024911107" upper="1.1635617789399104" retained="true" boundary="false" margin="1.2284097024911107" lowerDrivers="g1" marginDrivers="g3" upperDrivers="g0" />
-    <row id="g2" referenceMean="0.25" references="g1" estimate="0.5" lower="-0.4958017623755394" upper="1.8594108837155034" retained="true" boundary="false" margin="0.4958017623755394" lowerDrivers="g2" marginDrivers="g1" upperDrivers="g0" />
-    <row id="g3" referenceMean="0.25" references="g1" estimate="0.7500000000000004" lower="-0" upper="1.8737351222317613" retained="false" boundary="false" margin="-0.26777250510961403" lowerDrivers="" marginDrivers="g1" upperDrivers="g0" />
+    <row id="g0" referenceMean="0.25" references="g1" estimate="0.25" lower="-1.1635617789399104" upper="1.8222147147022993" retained="true" boundary="false" margin="1.1635617789399104" lowerDrivers="g0" upperDrivers="g1" marginDrivers="g1" />
+    <row id="g1" referenceMean="0.5" references="g0" estimate="-0.25" lower="-1.2284097024911107" upper="1.1635617789399104" retained="true" boundary="false" margin="1.2284097024911107" lowerDrivers="g1" upperDrivers="g0" marginDrivers="g3" />
+    <row id="g2" referenceMean="0.25" references="g1" estimate="0.5" lower="-0.4958017623755394" upper="1.8594108837155034" retained="true" boundary="false" margin="0.4958017623755394" lowerDrivers="g2" upperDrivers="g0" marginDrivers="g1" />
+    <row id="g3" referenceMean="0.25" references="g1" estimate="0.7500000000000004" lower="-0" upper="1.8737351222317613" retained="false" boundary="false" margin="-0.26777250510961403" lowerDrivers="g0,g1,g2" upperDrivers="g0" marginDrivers="g1" />
   </mcb>
-  <mcb key="imbalance--1-0.01" available="true" diagnostic="" direction="-1" alpha="0.01" df="128" mse="1.015625" sse="130" work="6278476" milliseconds="34295.4804">
+  <mcb key="imbalance--1-0.01" available="true" diagnostic="" direction="-1" alpha="0.01" df="128" mse="1.015625" sse="130" work="6278476" milliseconds="32453.9953">
     <group id="g0" label="duplicate" n="2" mean="0.5" sse="2" />
     <group id="g1" label="" n="25" mean="0.25" sse="24" />
     <group id="g2" label="duplicate" n="5" mean="0.75" sse="4" />
@@ -163,9 +163,71 @@
     <calibration id="g1" lower="2.748552178748745" upper="2.7485523705347075" tail="0.00999999801063272" error="5.000346553849574E-11" work="1516304" reused="false" />
     <calibration id="g2" lower="2.676178677086772" upper="2.676178868872735" tail="0.009999995849761559" error="5.000424255004972E-11" work="1767312" reused="false" />
     <calibration id="g3" lower="2.755511324197211" upper="2.755511515983174" tail="0.009999998342440057" error="5.000339840745215E-11" work="1022288" reused="false" />
-    <row id="g0" referenceMean="0.25" references="g1" estimate="0.25" lower="-1.669915745554223" upper="2.2854835063212553" retained="true" boundary="false" margin="1.669915745554223" lowerDrivers="g0" marginDrivers="g1" upperDrivers="g1" />
-    <row id="g1" referenceMean="0.5" references="g0" estimate="-0.25" lower="-1.369377906578812" upper="1.669915745554223" retained="true" boundary="false" margin="1.369377906578812" lowerDrivers="g1" marginDrivers="g3" upperDrivers="g0" />
-    <row id="g2" referenceMean="0.25" references="g1" estimate="0.5" lower="-0.8212574507591175" upper="2.4359202354983047" retained="true" boundary="false" margin="0.8212574507591175" lowerDrivers="g2" marginDrivers="g1" upperDrivers="g0" />
-    <row id="g3" referenceMean="0.25" references="g1" estimate="0.7500000000000004" lower="-0" upper="2.3658227257471216" retained="false" boundary="false" margin="-0.12905387118694778" lowerDrivers="" marginDrivers="g1" upperDrivers="g0" />
+    <row id="g0" referenceMean="0.25" references="g1" estimate="0.25" lower="-1.669915745554223" upper="2.2854835063212553" retained="true" boundary="false" margin="1.669915745554223" lowerDrivers="g0" upperDrivers="g1" marginDrivers="g1" />
+    <row id="g1" referenceMean="0.5" references="g0" estimate="-0.25" lower="-1.369377906578812" upper="1.669915745554223" retained="true" boundary="false" margin="1.369377906578812" lowerDrivers="g1" upperDrivers="g0" marginDrivers="g3" />
+    <row id="g2" referenceMean="0.25" references="g1" estimate="0.5" lower="-0.8212574507591175" upper="2.4359202354983047" retained="true" boundary="false" margin="0.8212574507591175" lowerDrivers="g2" upperDrivers="g0" marginDrivers="g1" />
+    <row id="g3" referenceMean="0.25" references="g1" estimate="0.7500000000000004" lower="-0" upper="2.3658227257471216" retained="false" boundary="false" margin="-0.12905387118694778" lowerDrivers="g0,g1,g2" upperDrivers="g0" marginDrivers="g1" />
+  </mcb>
+  <mcb key="domain-8" available="true" diagnostic="" direction="1" alpha="0.05" df="615" mse="1" sse="615" work="8310140" milliseconds="35908.1162">
+    <group id="domain:0" label="group 0" n="2" mean="0" sse="1" />
+    <group id="domain:1" label="group 1" n="2" mean="0.05" sse="1" />
+    <group id="domain:2" label="group 2" n="2" mean="0.1" sse="1" />
+    <group id="domain:3" label="group 3" n="2" mean="0.15" sse="1" />
+    <group id="domain:4" label="group 4" n="2" mean="0.2" sse="1" />
+    <group id="domain:5" label="group 5" n="5" mean="0.25" sse="4" />
+    <group id="domain:6" label="group 6" n="5" mean="0.3" sse="4" />
+    <group id="domain:7" label="group 7" n="5" mean="0.35" sse="4" />
+    <group id="domain:8" label="group 8" n="5" mean="0.4" sse="4" />
+    <group id="domain:9" label="group 9" n="5" mean="0.45" sse="4" />
+    <group id="domain:10" label="group 10" n="20" mean="0.5" sse="19" />
+    <group id="domain:11" label="group 11" n="20" mean="0.55" sse="19" />
+    <group id="domain:12" label="group 12" n="20" mean="0.6" sse="19" />
+    <group id="domain:13" label="group 13" n="20" mean="0.65" sse="19" />
+    <group id="domain:14" label="group 14" n="20" mean="0.7" sse="19" />
+    <group id="domain:15" label="group 15" n="100" mean="0.75" sse="99" />
+    <group id="domain:16" label="group 16" n="100" mean="0.8" sse="99" />
+    <group id="domain:17" label="group 17" n="100" mean="0.85" sse="99" />
+    <group id="domain:18" label="group 18" n="100" mean="0.9" sse="99" />
+    <group id="domain:19" label="group 19" n="100" mean="0.95" sse="99" />
+    <calibration id="domain:0" lower="2.3924549609410013" upper="2.3924550984054327" tail="0.049999991120920774" error="2.500091879022234E-10" work="2447712" reused="false" />
+    <calibration id="domain:1" lower="2.3924549609410013" upper="2.3924550984054327" tail="0.049999991120920774" error="2.500091879022234E-10" work="0" reused="true" />
+    <calibration id="domain:2" lower="2.3924549609410013" upper="2.3924550984054327" tail="0.049999991120920774" error="2.500091879022234E-10" work="0" reused="true" />
+    <calibration id="domain:3" lower="2.3924549609410013" upper="2.3924550984054327" tail="0.049999991120920774" error="2.500091879022234E-10" work="0" reused="true" />
+    <calibration id="domain:4" lower="2.3924549609410013" upper="2.3924550984054327" tail="0.049999991120920774" error="2.500091879022234E-10" work="0" reused="true" />
+    <calibration id="domain:5" lower="2.543356128008979" upper="2.5433562654734105" tail="0.049999999312073586" error="2.500063218189541E-10" work="2309760" reused="false" />
+    <calibration id="domain:6" lower="2.543356128008979" upper="2.5433562654734105" tail="0.049999999312073586" error="2.500063218189541E-10" work="0" reused="true" />
+    <calibration id="domain:7" lower="2.543356128008979" upper="2.5433562654734105" tail="0.049999999312073586" error="2.500063218189541E-10" work="0" reused="true" />
+    <calibration id="domain:8" lower="2.543356128008979" upper="2.5433562654734105" tail="0.049999999312073586" error="2.500063218189541E-10" work="0" reused="true" />
+    <calibration id="domain:9" lower="2.543356128008979" upper="2.5433562654734105" tail="0.049999999312073586" error="2.500063218189541E-10" work="0" reused="true" />
+    <calibration id="domain:10" lower="2.6901626420617766" upper="2.690162779526208" tail="0.04999999924803253" error="2.5000437623033786E-10" work="2065584" reused="false" />
+    <calibration id="domain:11" lower="2.6901626420617766" upper="2.690162779526208" tail="0.04999999924803253" error="2.5000437623033786E-10" work="0" reused="true" />
+    <calibration id="domain:12" lower="2.6901626420617766" upper="2.690162779526208" tail="0.04999999924803253" error="2.5000437623033786E-10" work="0" reused="true" />
+    <calibration id="domain:13" lower="2.6901626420617766" upper="2.690162779526208" tail="0.04999999924803253" error="2.5000437623033786E-10" work="0" reused="true" />
+    <calibration id="domain:14" lower="2.6901626420617766" upper="2.690162779526208" tail="0.04999999924803253" error="2.5000437623033786E-10" work="0" reused="true" />
+    <calibration id="domain:15" lower="2.771126580274192" upper="2.771126855203055" tail="0.049999988922020844" error="2.5000351952472837E-10" work="1486704" reused="false" />
+    <calibration id="domain:16" lower="2.771126580274192" upper="2.771126855203055" tail="0.049999988922020844" error="2.5000351952472837E-10" work="0" reused="true" />
+    <calibration id="domain:17" lower="2.771126580274192" upper="2.771126855203055" tail="0.049999988922020844" error="2.5000351952472837E-10" work="0" reused="true" />
+    <calibration id="domain:18" lower="2.771126580274192" upper="2.771126855203055" tail="0.049999988922020844" error="2.5000351952472837E-10" work="0" reused="true" />
+    <calibration id="domain:19" lower="2.771126580274192" upper="2.771126855203055" tail="0.049999988922020844" error="2.5000351952472837E-10" work="0" reused="true" />
+    <row id="domain:0" referenceMean="0.95" references="domain:19" estimate="-0.95" lower="-2.928980410284564" upper="0.758554685376484" retained="true" boundary="false" margin="0.758554685376484" lowerDrivers="domain:19" marginDrivers="domain:19" />
+    <row id="domain:1" referenceMean="0.95" references="domain:19" estimate="-0.8999999999999999" lower="-2.878980410284564" upper="0.808554685376484" retained="true" boundary="false" margin="0.808554685376484" lowerDrivers="domain:19" marginDrivers="domain:19" />
+    <row id="domain:2" referenceMean="0.95" references="domain:19" estimate="-0.85" lower="-2.828980410284564" upper="0.8585546853764839" retained="true" boundary="false" margin="0.8585546853764839" lowerDrivers="domain:19" marginDrivers="domain:19" />
+    <row id="domain:3" referenceMean="0.95" references="domain:19" estimate="-0.7999999999999999" lower="-2.778980410284564" upper="0.908554685376484" retained="true" boundary="false" margin="0.908554685376484" lowerDrivers="domain:19" marginDrivers="domain:19" />
+    <row id="domain:4" referenceMean="0.95" references="domain:19" estimate="-0.75" lower="-2.728980410284564" upper="0.9585546853764839" retained="true" boundary="false" margin="0.9585546853764839" lowerDrivers="domain:19" marginDrivers="domain:19" />
+    <row id="domain:5" referenceMean="0.95" references="domain:19" estimate="-0.7" lower="-1.9698898574292931" upper="0.4655122605772106" retained="true" boundary="false" margin="0.4655122605772106" lowerDrivers="domain:19" marginDrivers="domain:19" />
+    <row id="domain:6" referenceMean="0.95" references="domain:19" estimate="-0.6499999999999999" lower="-1.919889857429293" upper="0.5155122605772107" retained="true" boundary="false" margin="0.5155122605772107" lowerDrivers="domain:19" marginDrivers="domain:19" />
+    <row id="domain:7" referenceMean="0.95" references="domain:19" estimate="-0.6" lower="-1.869889857429293" upper="0.5655122605772106" retained="true" boundary="false" margin="0.5655122605772106" lowerDrivers="domain:19" marginDrivers="domain:19" />
+    <row id="domain:8" referenceMean="0.95" references="domain:19" estimate="-0.5499999999999999" lower="-1.8198898574292932" upper="0.6155122605772106" retained="true" boundary="false" margin="0.6155122605772106" lowerDrivers="domain:19" marginDrivers="domain:19" />
+    <row id="domain:9" referenceMean="0.95" references="domain:19" estimate="-0.49999999999999994" lower="-1.7698898574292932" upper="0.6655122605772106" retained="true" boundary="false" margin="0.6655122605772106" lowerDrivers="domain:19" marginDrivers="domain:19" />
+    <row id="domain:10" referenceMean="0.95" references="domain:19" estimate="-0.44999999999999996" lower="-1.4742921881238675" upper="0.20895261348665317" retained="true" boundary="false" margin="0.20895261348665317" lowerDrivers="domain:4" marginDrivers="domain:19" />
+    <row id="domain:11" referenceMean="0.95" references="domain:19" estimate="-0.3999999999999999" lower="-1.4242921881238675" upper="0.2589526134866532" retained="true" boundary="false" margin="0.2589526134866532" lowerDrivers="domain:4" marginDrivers="domain:19" />
+    <row id="domain:12" referenceMean="0.95" references="domain:19" estimate="-0.35" lower="-1.3742921881238677" upper="0.30895261348665315" retained="true" boundary="false" margin="0.30895261348665315" lowerDrivers="domain:4" marginDrivers="domain:19" />
+    <row id="domain:13" referenceMean="0.95" references="domain:19" estimate="-0.29999999999999993" lower="-1.3242921881238676" upper="0.3589526134866532" retained="true" boundary="false" margin="0.3589526134866532" lowerDrivers="domain:4" marginDrivers="domain:19" />
+    <row id="domain:14" referenceMean="0.95" references="domain:19" estimate="-0.25" lower="-1.2742921881238676" upper="0.4089526134866531" retained="true" boundary="false" margin="0.4089526134866531" lowerDrivers="domain:4" marginDrivers="domain:19" />
+    <row id="domain:15" referenceMean="0.95" references="domain:19" estimate="-0.19999999999999996" lower="-1.1585546853764839" upper="0.19189651816844644" retained="true" boundary="false" margin="0.19189651816844644" lowerDrivers="domain:4" marginDrivers="domain:19" />
+    <row id="domain:16" referenceMean="0.95" references="domain:19" estimate="-0.1499999999999999" lower="-1.1085546853764838" upper="0.24189651816844648" retained="true" boundary="false" margin="0.24189651816844648" lowerDrivers="domain:4" marginDrivers="domain:19" />
+    <row id="domain:17" referenceMean="0.95" references="domain:19" estimate="-0.09999999999999998" lower="-1.058554685376484" upper="0.2918965181684464" retained="true" boundary="false" margin="0.2918965181684464" lowerDrivers="domain:4" marginDrivers="domain:19" />
+    <row id="domain:18" referenceMean="0.95" references="domain:19" estimate="-0.04999999999999993" lower="-1.008554685376484" upper="0.34189651816844646" retained="true" boundary="false" margin="0.34189651816844646" lowerDrivers="domain:4" marginDrivers="domain:19" />
+    <row id="domain:19" referenceMean="0.9" references="domain:18" estimate="0.04999999999999993" lower="-0.9585546853764839" upper="0.44189651816844633" retained="true" boundary="false" margin="0.44189651816844633" lowerDrivers="domain:4" marginDrivers="domain:18" />
   </mcb>
 </retained>
