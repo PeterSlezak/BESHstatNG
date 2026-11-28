@@ -224,6 +224,8 @@ Partial Class UibyID
         Me.ckDunnett = New System.Windows.Forms.CheckBox()
         Me.cmbDunnettControl = New System.Windows.Forms.ComboBox()
         Me.btDunnettChoices = New System.Windows.Forms.Button()
+        Me.ckHsuMcb = New System.Windows.Forms.CheckBox()
+        Me.cmbHsuMcbBest = New System.Windows.Forms.ComboBox()
         Me.TabControl1.SuspendLayout()
         Me.TabPage1.SuspendLayout()
         Me.grpOutput.SuspendLayout()
@@ -595,6 +597,8 @@ Partial Class UibyID
         '
         'grpANOVA1MCP
         '
+        Me.grpANOVA1MCP.Controls.Add(Me.ckHsuMcb)
+        Me.grpANOVA1MCP.Controls.Add(Me.cmbHsuMcbBest)
         Me.grpANOVA1MCP.Controls.Add(Me.btDunnettChoices)
         Me.grpANOVA1MCP.Controls.Add(Me.cmbDunnettControl)
         Me.grpANOVA1MCP.Controls.Add(Me.ckDunnett)
@@ -605,7 +609,7 @@ Partial Class UibyID
         Me.grpANOVA1MCP.Font = New System.Drawing.Font("Microsoft Sans Serif", 7.8!, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, CType(0, Byte))
         Me.grpANOVA1MCP.Location = New System.Drawing.Point(5, 186)
         Me.grpANOVA1MCP.Name = "grpANOVA1MCP"
-        Me.grpANOVA1MCP.Size = New System.Drawing.Size(447, 116)
+        Me.grpANOVA1MCP.Size = New System.Drawing.Size(447, 147)
         Me.grpANOVA1MCP.TabIndex = 3
         Me.grpANOVA1MCP.TabStop = False
         Me.grpANOVA1MCP.Text = "Multiple Comparisons"
@@ -2715,6 +2719,31 @@ Partial Class UibyID
         Me.btDunnettChoices.Text = "Load control choices"
         Me.btDunnettChoices.UseVisualStyleBackColor = True
         '
+        'ckHsuMcb
+        '
+        Me.ckHsuMcb.AutoSize = True
+        Me.ckHsuMcb.Font = New System.Drawing.Font("Microsoft Sans Serif", 7.8!, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, CType(0, Byte))
+        Me.ckHsuMcb.Location = New System.Drawing.Point(13, 113)
+        Me.ckHsuMcb.Name = "ckHsuMcb"
+        Me.ckHsuMcb.Size = New System.Drawing.Size(88, 20)
+        Me.ckHsuMcb.TabIndex = 13
+        Me.ckHsuMcb.Text = "Hsu MCB"
+        Me.ckHsuMcb.AccessibleDescription = "Constrained multiple comparisons with the best, with automatic simultaneous bound chart"
+        Me.ckHsuMcb.UseVisualStyleBackColor = True
+        '
+        'cmbHsuMcbBest
+        '
+        Me.cmbHsuMcbBest.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList
+        Me.cmbHsuMcbBest.Enabled = False
+        Me.cmbHsuMcbBest.Font = New System.Drawing.Font("Microsoft Sans Serif", 7.8!, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, CType(0, Byte))
+        Me.cmbHsuMcbBest.FormattingEnabled = True
+        Me.cmbHsuMcbBest.Items.AddRange(New Object() {"Highest mean is best", "Lowest mean is best"})
+        Me.cmbHsuMcbBest.Location = New System.Drawing.Point(166, 110)
+        Me.cmbHsuMcbBest.Name = "cmbHsuMcbBest"
+        Me.cmbHsuMcbBest.Size = New System.Drawing.Size(269, 24)
+        Me.cmbHsuMcbBest.TabIndex = 14
+        Me.cmbHsuMcbBest.AccessibleName = "Hsu MCB best direction"
+        '
         'UibyID
         '
         Me.AutoScaleDimensions = New System.Drawing.SizeF(8.0!, 16.0!)
@@ -3017,4 +3046,6 @@ Partial Class UibyID
     Friend WithEvents ckDunnett As Windows.Forms.CheckBox
     Friend WithEvents cmbDunnettControl As Windows.Forms.ComboBox
     Friend WithEvents btDunnettChoices As Windows.Forms.Button
+    Friend WithEvents ckHsuMcb As Windows.Forms.CheckBox
+    Friend WithEvents cmbHsuMcbBest As Windows.Forms.ComboBox
 End Class

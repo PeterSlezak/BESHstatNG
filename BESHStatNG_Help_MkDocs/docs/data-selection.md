@@ -155,3 +155,14 @@ left labels and filled points. Mean-rank rows include `mean rank ± CD/2`
 the table; overlapping maximal non-rejection groups remain separate, not
 equivalent or transitive. Both options stay initially unchecked, independently
 selectable, and use the same complete blocks and stored Nemenyi result.
+
+### Hsu MCB best direction
+
+In [one-way ANOVA](methods/one-way-anova.md#hsu-multiple-comparisons-with-the-best-mcb),
+**Hsu MCB** starts off. Select long/by-ID or wide/by-column data, enable it,
+and choose Highest mean is best (visible default) or Lowest mean is best.
+There is no selected control for MCB: each admitted group is compared with the
+best of its other groups. Blank/duplicate display labels retain separate stable
+identities; ties do not select an arbitrary winner. Dunnett remains independent
+and still needs its explicitly loaded control. Whole-column/bounded inputs share
+admission, headers, missing rows and the existing finite acquisition limits.

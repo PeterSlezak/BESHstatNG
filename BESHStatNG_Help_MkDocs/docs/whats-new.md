@@ -1,5 +1,10 @@
 # What's New
 
+## Hsu MCB 04A.56–58 (development source, unreleased)
+
+- Constrained single-step Hsu MCB adds both best directions, one row per group versus the best of its other groups, candidate-specific one-sided finite-df calibration and explicit unequal-size partition-projected bounds. All constrained intervals contain zero; retained candidates and weak zero endpoints do not establish equivalence or strict uniqueness.
+- The Designer-defined Hsu MCB option is off by default, with a visible highest/lowest best-direction chooser. It shares admitted data and pooled ANOVA error with separate numeric report/audit tables, and remains independent of Dunnett's explicit control selection. No UDF/export changes. Native Excel and release acceptance remain NOT_RUN.
+
 ## Dunnett 04A.53–55 (development source, unreleased)
 
 - [Two-sided single-step Dunnett comparisons](methods/one-way-anova.md#dunnett-multiple-comparisons-versus-a-prespecified-control-04a53) add unequal-n, finite pooled-df adjusted p-values and simultaneous intervals versus one prespecified control in one-way ANOVA. 

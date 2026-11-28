@@ -679,6 +679,29 @@ or a positive minimum advantage. With tied true bests the guarantee covers the
 mean vector and retention of a designated true best; it does not promise
 simultaneous retention of every tied best.
 
+### Windows selection and report workflow
+
+Select the normal long/by-ID or wide/by-column data ranges. Bounded and
+whole-column references use the same admitted input and original row identities;
+existing header/missing-row handling and 10,000-cell acquisition limits remain.
+MCB has **no control loader**. On Options enable **Hsu MCB** (initially off),
+then explicitly use the visible **Highest mean is best** default or change to
+**Lowest mean is best**. Direction is disabled when MCB is off. No computation
+occurs when toggling or changing direction. The global analysis alpha is captured
+once at Run. Dunnett's independent explicit control chooser remains required
+only when Dunnett is enabled. Neither, either or both methods can be requested.
+
+One admitted snapshot and one ANOVA calculation supply the optional methods.
+Separate MCB summary, bound and calibration-audit tables follow any Dunnett tables
+and precede descriptive/homogeneity/box supplements. Every group has an
+identity-qualified row, count/mean, all tied best-other references, original-unit
+estimate and bounds, candidate status and observed-best indication. Candidate
+critical brackets and bound-driving IDs appear in the audit table. There is no
+new UDF or changed UDF spill. Invalid enabled direction/alpha is validated before
+output; numerical unavailability retains valid legacy and Dunnett sections.
+The existing cancellable worker/lifecycle path applies even when MCB alone is
+enabled; a changed document or cancellation prevents stale output.
+
 ### Numerical limits and reproducible MCB examples
 
 The initial engineering domain is 2--20 admitted groups, df 1--1,000,000,

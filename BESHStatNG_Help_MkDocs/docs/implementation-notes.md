@@ -288,3 +288,21 @@ These are the numerical “engines” behind **t**, **F**, and **beta-family** d
   - **R (F):** `df/pf/qf` → https://stat.ethz.ch/R-manual/R-devel/library/stats/html/Fdist.html
   - **Python (SciPy):** `scipy.stats.f` → https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.f.html
 
+
+## Hsu MCB 04A.56–58
+
+Core uses isolated one-sided common-factor quadrature and conservative critical
+brackets, leaving Dunnett53 and every legacy solver unchanged. Common options
+preserve prior constructor signatures and default-off behavior. The grouped
+workflow admits once, calculates ANOVA once, reads its pooled MSE/df and prepares
+one immutable MCB result for report/plot consumers. Its unequal-n method is the
+explicit candidate gap-box partition projection documented in the method Help,
+not a claim of parity with proprietary unequal-size variants. See the
+[derivation, bounds and reference downloads](methods/one-way-anova.md#hsu-multiple-comparisons-with-the-best-mcb).
+
+Designer ckHsuMcb/cmbHsuMcbBest use one named event handler; no runtime controls,
+control loader or separate chart checkbox are created. Existing Dunnett control
+positions are preserved; one extra row expands only the MCP group within its
+existing tab. UI-thread options and immutable admitted capture enter the same
+cancellable worker as Dunnett; COM/WinForms stay on the owning thread. Public
+Common chart opt-in remains false by default, independently of Windows policy.

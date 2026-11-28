@@ -1,4 +1,4 @@
-ï»¿"""Independent stdlib fixed GL linear-radius reference, with order refinement."""
+"""Independent stdlib fixed GL linear-radius reference, with order refinement."""
 from pathlib import Path
 import math,json,csv,time,collections,importlib.util,sys
 r=Path(sys.argv[1]).resolve() if len(sys.argv)>1 else Path(__file__).resolve().parents[1];config=json.loads((r/'verification/prespecified.json').read_text());start=time.time()

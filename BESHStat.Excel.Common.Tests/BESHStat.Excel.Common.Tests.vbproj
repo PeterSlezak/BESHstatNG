@@ -33,6 +33,7 @@
     <None Update="TestData\Friedman50\legacy.tsv" CopyToOutputDirectory="PreserveNewest" />
     <None Update="TestData\Friedman52\*" CopyToOutputDirectory="PreserveNewest" />
     <None Update="TestData\Dunnett55\retained-worked-results.xml" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="TestData\HsuMcb58\retained-results.xml" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\BESHStat.WasmSmoke\tests\fixtures\composite-output\*.json" Link="TestData\CompositeOutput\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\BESHStat.WasmSmoke\tests\fixtures\output-plans\*.json" Link="TestData\OfficeOutput\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Update="TestData\Violin49\*.json" CopyToOutputDirectory="PreserveNewest" />

@@ -28,7 +28,27 @@ Public Class UibyID
         AddHandler Me.RefEdit2.txtAddress.TextChanged, Sub() ClearDunnettSelection54()
         dunnettInitialized = True
         UpdateDunnettState54()
+        ckHsuMcb.Checked = False
+        ckHsuMcb.Visible = isAnova : ckHsuMcb.Enabled = isAnova
+        cmbHsuMcbBest.Visible = isAnova
+        cmbHsuMcbBest.SelectedIndex = 0
+        UpdateHsuMcbState()
     End Sub
+
+    Private Sub HsuMcbCheckedChanged(sender As Object, e As System.EventArgs) Handles ckHsuMcb.CheckedChanged
+        If dunnettInitialized Then UpdateHsuMcbState()
+    End Sub
+
+    Private Sub UpdateHsuMcbState()
+        cmbHsuMcbBest.Enabled = dunnettIsAnova AndAlso ckHsuMcb.Checked
+    End Sub
+
+    'UI-thread policy only. No inference or acquisition on option changes.
+    Friend Function CreateHsuMcbGuiOptions() As HsuMcbOptions57
+        If Not dunnettIsAnova OrElse Not ckHsuMcb.Checked Then Return Nothing
+        If cmbHsuMcbBest.SelectedIndex < 0 OrElse cmbHsuMcbBest.SelectedIndex > 1 Then Throw New ArgumentException("HSU_MCB_DIRECTION: explicitly choose highest or lowest mean as best.")
+        Return New HsuMcbOptions57(If(cmbHsuMcbBest.SelectedIndex = 0, parametric.BestDirection.HighestMean, parametric.BestDirection.LowestMean), simultaneousBoundPlot:=True)
+    End Function
 
     Private Sub DunnettCheckedChanged54(sender As Object, e As System.EventArgs) Handles ckDunnett.CheckedChanged
         If Not dunnettInitialized Then Return
@@ -1564,11 +1584,12 @@ Public Class UibyID
             bonferroni:=Me.ckBonferroni.Checked, tukey:=Me.ckTukey.Checked, gamesHowell:=Me.ckGamesHowell.Checked,
             homogeneity:=GetHomogeneityMethods(), descriptive:=Me.ckDescriptiveStatistics.Checked,
             boxSummary:=Me.ckBoxPlot.Checked,
-            dunnett:=CreateDunnettGuiOptions54())
+            dunnett:=CreateDunnettGuiOptions54(), hsuMcb:=CreateHsuMcbGuiOptions())
         Dim workflow As AnovaGroupedWorkflowResult
-        If options.Dunnett IsNot Nothing Then
+        If options.Dunnett IsNot Nothing OrElse options.HsuMcb IsNot Nothing Then
             Dim captured = WindowsAnovaWorkflowAdapter.CaptureDunnettInput54(data)
-            ValidateDunnettGuiRequest54(options.Dunnett, captured, alpha)
+            If options.Dunnett IsNot Nothing Then ValidateDunnettGuiRequest54(options.Dunnett, captured, alpha)
+            If options.HsuMcb IsNot Nothing Then options.HsuMcb.Validate(alpha)
             Dim token = executionRun.Execution.Token
             workflow = Await System.Threading.Tasks.Task.Run(Function() WindowsAnovaWorkflowAdapter.AnalyzeCapturedGrouped54(captured, options, token))
             executionRun.Lifecycle.EnsureCurrent()
@@ -1593,6 +1614,10 @@ Public Class UibyID
             Dim tables=workflow.Dunnett.Tables.Select(Function(t) t.ToLegacyTable()).ToList()
             tables(0).AddFootnote("Windows standard Dunnett MCP chart: " & If(dunnettChart Is Nothing,chartDiagnostic,"available after successful report write; native validation NOT_RUN") & ". Portable scene availability is separate.")
             res.InsertRange(0,tables)
+        End If
+        If workflow.HsuMcb IsNot Nothing Then
+            Dim offset = If(workflow.Dunnett Is Nothing, 0, workflow.Dunnett.Tables.Count)
+            res.InsertRange(offset, workflow.HsuMcb.Tables.Select(Function(t) t.ToLegacyTable()).ToList())
         End If
         If Not RunSharedOutput(Global.BESHStatNG.ExcelCommon.AnalysisIds.OneWayAnova, analysisResult, res, alpha,
             Function(writer, totalColumns)
