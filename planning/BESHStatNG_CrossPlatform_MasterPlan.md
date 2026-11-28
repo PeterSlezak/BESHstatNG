@@ -1,5 +1,154 @@
 # BESHStatNG — Cross-platform development master plan
 
+**Revision 2.28 · 28 November 2026 · Current-source reconciliation through 04A.58; 04A.48 stopped incomplete; proposed independent Vibe task 04A.68**
+
+## A. Current status and authority
+
+This revision replaces obsolete *current-status and sequencing statements* in Revision 2.27, not its historical evidence, original scope, dependencies or scientific/native gates. It is an independent snapshot-based planning update for owner review, not a new acceptance certificate or a Git operation. The original 226 numbered roadmap rows are retained verbatim in the historical appendix; the detailed Revision 2.12 charter remains controlling. No numbered batch has been added, removed, renumbered, or waived.
+
+**Current position:** Windows enhancement implementation is present through 04A.58. Reconcile the final 04A.56–58 software delivery/owner acceptance and actual Git main before its merge or the next dependent work. Continue the official remaining work at 04A.59, except that a small independent 04A.68 portable-only feature may be assigned out of sequence on a separate local branch when the owner submits the accompanying Vibe prompt. The proposed exception is for 04A.68 only, whose original dependency is 04A.30 (already accepted); it does not authorize 04A.69 or a general change of sequence. It is not approval to resume 04A.48 or to bypass it for other dependent batches.
+
+| Measure | Count / classification |
+|---|---:|
+| Original roadmap | 226 |
+| Historically owner-accepted in Phases 00–04 | 40 |
+| Historically owner-accepted in Phase 04A.01–47 | 47 |
+| Documented historical acceptance subtotal (conservative, not final present-day acceptance count) | 87 |
+| 04A.49–58: later implementation present (varying integration/review status) | 10 |
+| 04A.48: stopped by owner, incomplete | 1 |
+| 04A.59–75: remaining feature/integration/exit batches | 17 |
+| Phases 05–13: future roadmap | 111 |
+| Implementation progress including historically accepted work | 97/226 (42.9%) |
+| Phase 04A implementation progress including historically accepted work | 57/75 (76.0%) |
+| Phase 04A remaining implementation/exit dispositions | 18 (17 later batches plus stopped 48) |
+
+The 87 historical acceptances and 10 later implementation records are disjoint. They do not imply 97 formal owner acceptances, 97 independently verified merges, 97 release-ready batches or a completed 04A.48. Some of 49–58 already have reviewed/merged history reported below. This snapshot cannot authenticate all subsequent owner decisions or current Git ref positions. No count is rounded up to a completed batch on source presence alone.
+
+### Evidence basis and review limits
+
+- Source: owner-uploaded `BESHstatNG(20261128-160723).zip`, 32,799,990 bytes; SHA-256 `ba3f99671ab0e5ebb96455d126a94087cc17a12a561dec334c39ee269e553060`. Independent ZIP CRC check passed; 1,941 files, 161 directories, 371,899,964 uncompressed bytes; no duplicate/case-fold collisions, unsafe traversal paths or symlinks.
+- Canonical predecessor: `planning/BESHStatNG_CrossPlatform_MasterPlan.md`, **Revision 2.27**, 117,566 bytes, SHA-256 `d8b1f1f5cf93325154a2e4b2e8fd4e8973c7d4f4f90c3b48c9f0e1b271a0e766`. This is newer than the separately versioned 2.25 file. The exact predecessor is retained in this appendix and supplied separately as `BESHStatNG_CrossPlatform_MasterPlan2.27.md`.
+- Original detailed charter `planning/BESHStatNG_CrossPlatform_MasterPlan2.12.md` SHA-256 `3b998b5f004a071d4ce797ee51903773616c42053e594ee419ddb12ea739eed7`. Its 226 unique IDs match the 226-row execution index in the canonical predecessor.
+- Review inspected the archive inventory, project files, README boundaries, canonical/detailed roadmap, all ten new status files (49–57 including the 52 style addendum), representative production/test registrations and the relevant remaining-feature seams. It is not a line-by-line scientific audit of the 1,018 VB files. No managed build or test was run here (.NET SDK unavailable); reported counts below are from checked-in status documents, not fresh execution.
+- `.git`, actual authored `BESHStatNG_Help_MkDocs/docs/` including `docs/_meta/methods.yml`, `docs/architecture/`, the installer project, private `evidence/`, external FEATURE_REPORTs and current raw run receipts are absent from this archive. Generated metadata and Help scripts/tests are present. Their references do not authenticate the absent authored docs, private evidence, actual Git ancestry, installer, or owner review. Use the actual live repository and external receipts for those checks. Do not read private evidence or credential files just to fill a planning gap.
+
+## B. Architecture and present implementation
+
+Two Excel hosts, one statistical engine remains the design. The existing released/supported product is Windows Excel-DNA; the Office.js application is a development implementation, not a released Mac/Online version. `Directory.Build.props` records version **1.2.6.0**; this is not a release/publication assertion.
+
+| Component | Source observation | Boundary / next purpose |
+|---|---|---|
+| `BESHStat.Core` | `netstandard2.0`; 192 VB sources; portable numerics and geometry, including recent Friedman/Nemenyi, Dunnett and Hsu MCB | No host APIs, new dependencies or silent scientific changes; reuse exact existing methods |
+| `BESHStat.Excel.Common` | `netstandard2.0`; 192 VB sources; typed input, reports, plot preparations, output placement, registry, lifecycle | Reusable host-neutral code does not itself make an analysis available in Office |
+| `BESHstatNG` | .NET Framework 4.8 legacy project; 189 VB sources; UI, native chart adapters, Excel-DNA exports; HsuMcbMcp58 registered in project | Existing product; retain native ownership and old public behavior; native Excel execution is not authorized by this plan |
+| `BESHStat.Core.Tests` / `BESHStat.Excel.Common.Tests` | .NET 10 MSTest; 141 / 150 VB sources | Focused portable Debug tests for each small batch; full verification only at deliberate checkpoints |
+| `BESHStatNG.Test` | .NET Framework 4.8; 152 VB sources; explicit project links for 56/57/58 and fixtures | Managed adapter evidence is not actual Excel or UIA/COM evidence |
+| `BESHStat.OfficeAddin` | .NET 10 Office.js/Blazor WASM; production-oriented task-pane under development | Actual registry has four typed registrations: range and grouped inputs for one-way ANOVA and Kruskal–Wallis. No new Office dispatch for 49–58 is implied by portable additions |
+| `BESHStat.WasmSmoke` | .NET 10 independent smoke harness | Keep separate; no promotion to permanent production UI |
+| Help/MkDocs | Generator/test sources and generated metadata available, authored docs omitted in snapshot | Canonical `methods.yml`, Ribbon XML, actual `<ExcelFunction>` declarations and generated checks must reconcile in live tree |
+| Build/packaging | Legacy host/project and build props present; MSI installer project absent from this snapshot | Retain net48 / netstandard2.0 and 32/64-bit packaging; no installer/signing/deployment actions |
+
+There are 274 lexical `<ExcelFunction` attribute occurrences in current UDF source (also 274 reported in C14). This is not a freshly compiled XLL export count. Core numerical functions, Windows-only wrappers, generated availability metadata, registered Common handlers and actual Office availability remain distinct.
+
+## C. Phase 04A — status and evidence through 58
+
+### C1. Historical acceptance and stopped exit work
+
+04A.01–47 retain their exact prior owner-accepted software scopes. 04A.38 W2/W3 closes its own 704/726/303 source-ownership universes and recorded 29,424 frozen comparisons; it does not discharge 04A.48's distinct source census/controls. 04A.39–47 preserve original source/privacy, scientific and native restrictions. The accepted 04A.47 recovered SPC23 evidence remains retained. Details and original authority in the unchanged historical appendix.
+
+**04A.48 = `04A48_STOPPED_BY_OWNER_INCOMPLETE`.** On 26 November the owner declined further 04A.48 work and explicitly authorized 04A.49 despite the unfinished dependency (see `BATCH_04A49_STATUS.md`). Preserve all bounded C14-era decisions, failed comparisons, original obligations, historical records and sealed evidence. No Campaign 15, fresh broad 04A.48 rerun, pending ballot campaign, evidence cleanup, retrospective waivers or whole-phase acceptance is requested. The 04A.49 and later task-specific sequencing decisions do not blanket-authorize other batches with a 04A.48 dependency.
+
+Last documented C14 baseline (inherited, not rerun here): Debug **21,160 PASS / 364 FAIL / 21,524**; original recorder **27,564 EXACT / 1,860 STRICT_NONPASS / 29,424**; **274** exports; technical A17/B0, six unelected scientific cases, zero whole original rows closed, sixteen charter votes NULL. Protected 58,262-file byte projection passed, full metadata preservation failed on five ignored `.vs` paths. C5/C11/C12/C14 failures remain history, not rewritten. Refer to the sealed C14 pointers and hashes in `BATCH_04A49_STATUS.md`; they are not included in this archive. The older 04A.48 v1/v2 census numbers in the appendix are distinct dated populations, not a fresh C14 census.
+
+Binding restrictions remain: P=NO; N1=NO GO; N2=NO; C2=UNMET; C3=UNAPPROVED / NOT_GOLDEN; S0/S1 UNPROVEN; S2 DENY; MayRunNative=False; formal N1/N2 NOT_RELEASED_NOT_EXECUTED. Native Excel/COM/UIA/RefEdit, browser/WASM, Mac/Online and release/installation/publication must not be inferred from focused software results. Owner preference for new tests is Debug only; historical Release results remain unchanged. No claim of global all-green compatibility.
+
+### C2. Enhancement delivery register (current status)
+
+| Batch | Actual delivered scope / source evidence | Current software disposition and last reported focused evidence |
+|---|---|---|
+| 04A.49 | Independent violin mean/min/max lines and options; portable `ViolinConnectionSpec.vb`; associated Core/Windows and Help tests | Source present; later 50 status reports 49 reviewed on main (`9ebcd48...`) plus owner Designer/What's New commits. Corrected checkpoint: Core 117 PASS, Common 25 PASS, Windows 98 PASS / 2 inherited FAIL; 38 batch-specific PASS included. Original clipping correction retained. |
+| 04A.50 | Tie-aware Friedman Sum Rank column with unchanged legacy statistics; rank/report tests | Source present; 51 status reports reviewed 50 on main (`e7997bed...`), subsequent owner warning and What's New commits. Distinct final selection 150 PASS / 1 inherited FAIL, Help 22 PASS / 4 inherited FAIL. |
+| 04A.51 | Immutable Friedman–Nemenyi result from existing rank snapshot; separate critical difference, pair inference and typed report | Source present; 52 status reports reviewed 51 on main `ec131a4...`. Distinct final selection 257 PASS / 1 inherited FAIL, Help 25 PASS / 4 inherited FAIL. Independent numerical verification documented; no native/golden promotion. |
+| 04A.52 | CD diagram and mean-rank plot; stored Reject graph/maximal groups; portable scene and Windows chart; accepted-style refresh | Source present; style status explicitly calls this post-acceptance and reports clean merged main/52 `9e139e1...`. The subsequent 53 status records style-refresh ancestry. Latest style distinct managed 430 PASS / 2 inherited FAIL; 22 independent geometry cases PASS; Help 27 PASS / 4 inherited FAIL. CD guides are not confidence intervals. |
+| 04A.53 | `Dunnett53.vb`, isolated finite-df simultaneous multiple-vs-control inference, typed family result | Source present and reported consolidated software checks PASS (25 Core + 25 runtime-qualified net48 identities); part of 53–55 delivery, not a release. |
+| 04A.54 | `DunnettPreparation54`, explicit control identity, one-way ANOVA integration/typed reports/Designer, corrected whole-column acquisition | Source present; final 53–55 shared correction below, no separate addition of repeated totals. |
+| 04A.55 | Simultaneous CI chart and standard automatic Windows MCP renderer, stored signed differences and endpoints | Source present; 53–55 correction record reports 160 unique Debug PASS (Core 4, Common 23, net48 133); Help 32 PASS / 4 inherited FAIL; strict builds/checks reported PASS. Prior 104, 400/8 and 91 results historical, not summed. Final correction review readiness; actual main merge/owner acceptance and native retest not authenticated by this ZIP. |
+| 04A.56 | `HsuMcb56.vb`, `HsuMcbIntegrator56.vb`, constrained candidate-specific MCB, both directions, gap-box projection, tied references, conservative critical brackets | Source, numerical fixtures and tests present; 56 status records bounded zero-driver/Student-tail correction and R/Python references. Final qualified counts and receipts are in absent consolidated FEATURE_REPORT. Do not infer a full pass. |
+| 04A.57 | `HsuMcbPreparation57.vb`, typed options/results, existing pooled ANOVA MSE/df, Designer `ckHsuMcb`/`cmbHsuMcbBest`, independent coexistence with Dunnett | Source/tests and status present; managed execution described but final counts absent. New Hsu MCB controls default off; direction highest by default. No separate plot checkbox. |
+| 04A.58 | `HsuMcbBoundSpec58.vb`, `HsuMcbMcp58.vb`, shared standard MCP chart path, Common/Windows tests, XML/SVG fixtures and Help test `test_hsu_mcb_56_58.py` | Implementation evidenced in current snapshot: Windows host compile item; net48 test links; UibyID dispatch and shared renderer code. No `BATCH_04A58_STATUS.md` in snapshot and no final FEATURE_REPORT/raw run receipt. Classify `IMPLEMENTED_IN_SNAPSHOT — SOFTWARE_ACCEPTANCE_UNVERIFIED`; reconcile final 56–58 owner review before declaring it complete/merged. |
+
+Primary sources: `planning/BATCH_04A49_STATUS.md` through `BATCH_04A57_STATUS.md` and `BATCH_04A52_STYLE_REFRESH_STATUS.md`. The integrated-history assertions for 49–52 above are recorded by later status files, not independently authenticated Git objects. Prior separate conversation reports the final 53–55 correction commit `d90b104bac196bb6e8e84f2b8bf14535881bc9d9` and 160/160 tests; this is context, not a new Git verification or proof of merge. The checked-in 56/57 notes refer to 58 in the same authorized task, not a new authorization. Preserve all exact commits/refs and owner work; record actual `git status`, base and main ref at next local operation.
+
+## D. Remaining Phase 04A implementation and exit plan
+
+All rows retain their original scope, prerequisites and risk. This is a practical execution order, not blanket permission to start any batch. The three original direct 04A.48 dependencies in the later enhancement work (60, 62, 75) require an explicit owner sequencing decision for each or an expressly defined group before implementation. 04A.74 still requires resolution/disposition of 04A.48; stopping it did not satisfy that dependency.
+
+| Batch | Remaining deliverable | Original prerequisites | Practical assignment / gate |
+|---|---|---|---|
+| 04A.59 | Mann–Whitney categorical/rank histogram; optional mirrored plot, portable spec + Excel renderer | 04A.03,04A.30 | Next normal roadmap feature after 56–58 review; moderate cross-layer task, not first Vibe pilot |
+| 04A.60 | Distinct Cochran C variance-outlier inference | 04A.06,04A.48 | Codex/owner scientific review; explicit sequencing decision; no confusion with Q or Armitage |
+| 04A.61 | Cochran C variance chart, critical line, highlighted group | 04A.60,04A.34 | After validated 60 |
+| 04A.62 | One-sample fully specified continuous-CDF KS test, D+, D−, D | 04A.06,04A.48 | Scientific reference work; explicit sequencing decision |
+| 04A.63 | Separate fitted-normal KS/Lilliefors or validated bootstrap calibration | 04A.62 | After 62; high risk; no fitted-null substitution |
+| 04A.64 | KS ECDF/CDF and max-separation geometry | 04A.62–63,04A.34 | After both inference methods |
+| 04A.65 | Grubbs outlier plot with exact flagged observation identity | 04A.06,04A.34 | Not first Vibe task: legacy Core result exposes conclusions/statistics rather than a typed flagged index; row identity and existing numeric quirks require care. No solver correction by chart implication |
+| 04A.66 | OR/RR log-axis forest CIs, null=1 and method-specific intervals | 04A.05,04A.34 | Reuse exact reported intervals; careful zero-cell/finite-tail handling |
+| 04A.67 | Kendall tau-b/c, Gamma and Somers D CI plots, bounded scale | 04A.05,04A.34 | Reuse exact stored estimates and CI orientation, no recomputation |
+| **04A.68** | **Portable detrended normal Q–Q data and neutral specification** | **04A.30** | **Recommended first standalone Vibe branch**. Existing 31 immutable score/line data already supplies required inputs. No native renderer. Owner submission authorizes this one out-of-sequence batch only |
+| 04A.69 | Windows detrended Q–Q option, zero reference and ordinary chart regression | 04A.68,04A.34 | After 68 review/integration. Separate task; do not include in pilot |
+| 04A.70 | Paired t-test difference box plot, row alignment and sign | 04A.04,04A.30 | Moderate UI/paired-input task; preserve tested vector/direction |
+| 04A.75 | PrettyBreaks on/off, ordinary/categorical histograms, all four rules and UDF compatibility | 04A.30,04A.34,04A.48 | Before 71–74; separate sequencing decision; cross-host/UDF semantics high risk |
+| 04A.71 | Cross-feature chart semantics and accessibility | 04A.49–70,04A.75,02.07 | After remaining feature batches including 75 |
+| 04A.72 | Final docs/metadata/Ribbon/Help/screenshots backlog reconciliation | 04A.49–71,04A.75,00.02B | Final audit, not a deferral of ordinary same-batch documentation |
+| 04A.73 | Typed result/chart serialization and .NET 10 WASM contracts | 04A.71–72,04.07 | No Office UI activation; verify compatibility |
+| 04A.74 | Original 04A migration/feature/graphics/documentation exit and handoff | 04A.48,04A.73,04A.75 | Blocked as phase exit while 48 unresolved; owner disposition required. No automatic exit from 57/75 progress |
+
+### Why 04A.68 is the first Vibe task
+
+The detailed 2.12 charter specifies Core/Common only (W=No O=No); the later 69 row owns the native chart/GUI. `BESHStat.Core/src/Graphics/NormalPlotDataCore.vb` already computes legacy Blom, Rankit and Van Der Waerden scores and SPSS, OLS and R-style line endpoints. `NormalPlotSeriesData.vb` already projects immutable `X=observed`, `Y=normal score`, 2×2 reference endpoints, probabilities, score/line method labels, stable `SortedToSource` and `SourceToSorted`. `Graphics31NormalPlotTests.vb` freezes all nine combinations and the legacy fallback behavior; `Graphics31SourceIdentityTests.vb` covers provenance through `OrderedPlotGroups.PointOrder`. No refactoring of the ordinary plot is necessary. A new small additive Core projection and Common typed spec are sufficient.
+
+Proposed explicit new convention for 68: a vertical delta in existing chart coordinates, `residual = existing normal score Y − reference-line Y at the same observed X`. The residual's units are normal-score units, not original measurement units, standardized model residuals, confidence intervals or new test statistics. Use exact stored endpoint coordinates; do not refit or reverse axes. Handle degenerate/invalid snapshots by explicit unavailable result. The ordinary plot and its legacy unknown-method/exception behavior remain untouched. This convention is a recommendation made for clarity; the original row did not prescribe a sign formula. The owner can review it in the accompanying Vibe prompt. 69 will later consume the exact same new portable contract.
+
+By contrast 59,65,66,67,70 involve real chart/workflow/identity changes; 61,64,69 have dependencies not yet met; 60,62,63,75 involve numerical or compatibility risk; 71–74 are cross-feature gates. Do not choose them as the first experiment merely because their descriptions look short.
+
+## E. Phases 05–13 — unchanged future plan
+
+| Phase | Batches | Status and purpose |
+|---|---:|---|
+| 05 | 31 | Future low/medium complexity statistical workflows, reusable Office handlers and UI |
+| 06 | 11 | Regression and advanced categorical models |
+| 07 | 10 | Survival, clustered and mixed models |
+| 08 | 7 | Multivariate analysis |
+| 09 | 6 | SPC and PSM |
+| 10 | 15 | Chart specifications, renderers and export |
+| 11 | 19 | Cross-platform Excel custom functions |
+| 12 | 6 | Office product deployment and version lifecycle |
+| 13 | 6 | Cross-platform verification and release hardening |
+| **Total** | **111** | No new owner authorization or implementation claim |
+
+Use the unchanged detailed roadmap to reconcile reusable work already done in 04A rather than duplicate it. Do not jump into Office workflows or declare Mac/Online release based on Windows source migration. LibreOffice remains a future feasibility consideration only.
+
+## F. Practical execution and verification discipline
+
+1. Owner reconciles the final 56–58 receipt, and actual local main/ref status; review any unresolved 53–55 corrections. Source-level progress is independent of native acceptance. Record only actual evidence; do not repeat expensive historical audits.
+2. For the standalone Vibe experiment, use the normal Windows Vibe CLI directly, not Codex/MCP/VM/relay. Start from the clean local `main` containing the accepted 04A.30/31 seam, even if a separate feature branch 56–58 is awaiting review. No simultaneous modifications by another coding agent in the same checkout. Exact new branch `vibe/04A-68` or stop on conflict. No reset, stash, rebase, merge, push or checkout of dirty work; one local feature commit only if authorized in the submitted prompt. Main and previous branches stay intact. The pilot does not authorize sharing private inputs/evidence/keys with any provider. The owner's act of submitting the standalone prompt permits only normal task-relevant source/documentation use by Vibe, not general source transfer or delegation.
+3. Focused Debug baseline/after tests for relevant Core/Common classes and actual same-batch docs; record exact commands, raw outputs and failing identities. Use installed toolchain only, no package downloads, new dependencies, integration setup, mass evidence recreation or repeated broad campaigns. Existing AGENTS.md rules apply. For the 68 portable-only experiment, use the repository's focused verification wrapper with `-Configuration Debug -NoRestore -TestFilter ...` (portable only); a native/Legacy build or execution is not necessary for this first task, and any omitted wider checks are explicit NOT_RUN. If genuinely blocked, return the actual partial patch and precise blocker; do not commission another infrastructure project.
+4. Standing owner requirement: every enhancement batch delivers actual affected authored Help/MkDocs, tutorials/examples, method/option metadata and deterministic generated artifacts where behavior changes, release/availability notes, code-to-doc crosswalk and actual documentation checks. Portable-only 68 documents what exists without advertising the future 69 UI or Office availability. Preserve existing source checksums and generate from canonical metadata only if changed. 04A.72 remains backlog reconciliation. No false screenshots or manual execution claims.
+5. One compact review ZIP per independent implementation: exact changed/new feature/docs/tests/status files, Git base/head/branch/status/diff and complete patch including new files, raw focused test/build/doc receipts and concise feature report. Do not send full repository, unrelated diffs, old private evidence, `.git`, `.vibe`, secrets, signing keys, logs containing workbook data or compiled binaries. No duplicate extensive proof campaigns. Owner retains merge control.
+6. No routine reopening of the Codex–Vibe integration lab, no Hyper-V work and no assumption that a native agent can be attached. Direct Vibe pilot only. Stop if it cannot complete useful work in the existing environment; do not spend further tokens troubleshooting the earlier bridge.
+
+## G. Precedence and preservation
+
+Current status/next-work precedence: this Revision 2.28 status layer, subsequent exact owner decisions, actual verified Git tree for what is present, checked-in batch notes and authenticated external receipts, historical 2.27 and previous revisions, original Revision 2.12 technical charter. Current source cannot turn a historical failure into acceptance. Prior dated statements such as `04A49_NOT_AUTHORIZED`, 04A.48 in progress, historical accepted counts, previous `main`/branch refs, old C14 inventories and older instructions to resume 04A.48 are **historical only**, superseded by the current status above. The original technical obligations, gate restrictions, roadmap rows/dependencies and frozen evidence remain binding. If a live repo differs from this snapshot, record the difference and do not silently overwrite it.
+
+The exact 117,566-byte Revision 2.27 predecessor follows. The unchanged numbered roadmap is located within its retained `## 4. Complete numbered roadmap (226 batches)` section. Consult section D above for the current 04A status; old checkmarks in the historical execution index are not present-day authority.
+
+---
+
+# Historical Revision 2.27 — exact retained bytes, superseded for current status and sequence
+
+# BESHStatNG — Cross-platform development master plan
+
 **Revision 2.27 · 16 November 2026 · Phase 04A.48 restricted source-owner review v2 (NOT_READY)**
 
 **Current-status authority.** This new revision updates the execution and review handoff **without changing the 226-batch roadmap, its original Revision 2.12 detailed charter, or the historical Revision 2.26 text retained below**. Superseded statuses inside that retained history (including older accepted-batch totals, former Phase 04A handoffs and references to 04A.43/04A.47 as pending) are **historical statements, not current instructions**. The latest position is that **04A.01–04A.47 are owner-accepted** and their 04A.47 acceptance addendum is integrated locally; **04A.48 is in progress and NOT_READY, not accepted or merged; 04A.49 is NOT AUTHORIZED**. Publication and review of a 04A.48 evidence checkpoint do not constitute approval of its remaining proposals.
@@ -398,14 +547,14 @@ P=NO; N1=NO GO; N2=NO; C2=UNMET; C3=UNAPPROVED; NOT_GOLDEN;04A49_NOT_AUTHORIZED.
 | **04A.45** **✓** | Windows UI/Ribbon/RefEdit wiring and safe harness; verify actual Excel session/HWND/PID/XLL attribution and obtain separate COM risk approval before native observation. | 04A.03–04A.44 | Host/session and loaded-build attribution, negative tests, independent COM risk approval before live execution. | High |
 | **04A.46** **✓** | GUI wiring and validation of grouped, paired, categorical, normality, nested ANOVA, sample-size and plot options. | 04A.45 | Executed or safely isolated UI wiring; original restricted native controls remain OPEN without approval. | High |
 | **04A.47** **✓** | Regression/mixed/multivariate/SPC/PSM/Cox GUI wiring, cancellation and faults; gated LM/GEE/other native activations only with exact authorization. | 04A.46 | Event/state/error/Cancel evidence; gated correction activation only after case-specific approval. | High |
-| **04A.48** | Windows migration and deferred-issue exit register: Core/Common ownership, UDF/GUI parity, original obligations and restricted exceptions. | 04A.01–04A.47 | Every original issue exactly one FIXED_AND_VERIFIED / RETAINED_RESTRICTED / DEFERRED_OWNER_APPROVED; Gate C2 not auto-promoted. | High |
-| **04A.49** | Violin connect-means/min/max lines with independently configurable options and portable data/spec. | 04A.30,04A.48 | Unequal/empty groups; mean/min/max, missing/ordering and chart data snapshots → Independent toggles and Excel chart matching neutral spec | Medium |
-| **04A.50** | Friedman tie-aware sum-rank column alongside existing mean ranks; no change to test statistics. | 04A.04,04A.48 | Rank totals = blocks * means; ties, identical groups and missing blocks → Adds Sum Rank column without changing legacy statistics | Low |
-| **04A.51** | Friedman–Nemenyi critical-difference inference and typed report, separately from Conover/Dunn. | 04A.50 | Compare independent reference implementations; small/large k; alpha, ties, critical quantiles → Validated CD, mean rank contrasts and correctly described method | High |
-| **04A.52** | Friedman–Nemenyi CD diagram and mean-rank plot; labels/groups/intervals match the table. | 04A.51,04A.34 | Connected non-significant ranks, overlap, sorted labels and SVG geometry fixtures → Graph agrees with CD table; legends and confidence-level wording correct | High |
-| **04A.53** | Dunnett multiple-vs-control inference with unequal sample sizes and simultaneous critical values/p-values. | 04A.07,04A.48 | Numerical references/MC calibration as needed; equal/unequal n and alpha → Validated familywise inference and control direction; no independent t-test substitution | High |
-| **04A.54** | Typed Dunnett control semantics, options and ANOVA report. | 04A.53,04A.07 | Control matching, blank labels, no-control, multiple-controls and invalid selection → Typed control semantics and result tables shared by future Office host | High |
-| **04A.55** | Dunnett simultaneous CI/difference charts and Windows options. | 04A.54,04A.34 | Simultaneous intervals, reference-zero, direction, alpha label → CI plot and results correspond exactly | Medium |
+| **04A.48** **partially ✓**| Windows migration and deferred-issue exit register: Core/Common ownership, UDF/GUI parity, original obligations and restricted exceptions. | 04A.01–04A.47 | Every original issue exactly one FIXED_AND_VERIFIED / RETAINED_RESTRICTED / DEFERRED_OWNER_APPROVED; Gate C2 not auto-promoted. | High |
+| **04A.49** **✓**| Violin connect-means/min/max lines with independently configurable options and portable data/spec. | 04A.30,04A.48 | Unequal/empty groups; mean/min/max, missing/ordering and chart data snapshots → Independent toggles and Excel chart matching neutral spec | Medium |
+| **04A.50** **✓**| Friedman tie-aware sum-rank column alongside existing mean ranks; no change to test statistics. | 04A.04,04A.48 | Rank totals = blocks * means; ties, identical groups and missing blocks → Adds Sum Rank column without changing legacy statistics | Low |
+| **04A.51** **✓**| Friedman–Nemenyi critical-difference inference and typed report, separately from Conover/Dunn. | 04A.50 | Compare independent reference implementations; small/large k; alpha, ties, critical quantiles → Validated CD, mean rank contrasts and correctly described method | High |
+| **04A.52** **✓**| Friedman–Nemenyi CD diagram and mean-rank plot; labels/groups/intervals match the table. | 04A.51,04A.34 | Connected non-significant ranks, overlap, sorted labels and SVG geometry fixtures → Graph agrees with CD table; legends and confidence-level wording correct | High |
+| **04A.53** **✓**| Dunnett multiple-vs-control inference with unequal sample sizes and simultaneous critical values/p-values. | 04A.07,04A.48 | Numerical references/MC calibration as needed; equal/unequal n and alpha → Validated familywise inference and control direction; no independent t-test substitution | High |
+| **04A.54** **✓**| Typed Dunnett control semantics, options and ANOVA report. | 04A.53,04A.07 | Control matching, blank labels, no-control, multiple-controls and invalid selection → Typed control semantics and result tables shared by future Office host | High |
+| **04A.55** **✓**| Dunnett simultaneous CI/difference charts and Windows options. | 04A.54,04A.34 | Simultaneous intervals, reference-zero, direction, alpha label → CI plot and results correspond exactly | Medium |
 | **04A.56** | Hsu multiple comparisons with the best (MCB), both best directions and simultaneous bounds. | 04A.07,04A.48 | Independent references and least-favorable configuration, ties, unequal n → MCB bounds validated; not relabeled Tukey intervals | High |
 | **04A.57** | Typed Hsu MCB options and best-highest/lowest report. | 04A.56 | Direction, near ties, duplicate labels and alpha validation → Tables show correct best reference and simultaneous comparisons | High |
 | **04A.58** | Hsu MCB bound plot and Windows UI using neutral multiple-comparison spec. | 04A.57,04A.34 | Bounds/endpoint/no-change markers, significance and label tests → Chart supports Excel today and Office renderer later | Medium |
