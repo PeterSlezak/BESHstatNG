@@ -137,7 +137,8 @@ Public Class MannWhitney59AdapterTests
         Assert.AreEqual("0.##;0.##;0",shape.Chart.Y.TickLabels.NumberFormat)
         Assert.AreEqual(-4134,shape.Chart.X.TickLabelPosition)
         Assert.AreEqual(100,shape.Chart.Group.Overlap) : Assert.AreEqual(30,shape.Chart.Group.GapWidth)
-        Assert.IsTrue(shape.Chart.HasLegend AndAlso shape.Chart.Refreshed)
+        Assert.IsTrue(shape.Chart.HasLegend)
+        Assert.IsFalse(shape.Chart.Refreshed,"Configured does not assert native painting; refresh is deferred.")
         Assert.AreEqual("Pooled midrank",shape.Chart.X.AxisTitle.Text)
         Assert.AreEqual("Within-group percentage",shape.Chart.Y.AxisTitle.Text)
         Dim path=Environment.GetEnvironmentVariable("BESH_5961_CAPTURE")
@@ -507,4 +508,204 @@ Public Class MannWhitney59AdapterTests
             End Using
         End Using
     End Sub
+    <TestMethod>
+    Public Sub Redraw61ConfiguredChartMustReturnWithoutInlineRefresh()
+        Dim mw As New nonparametric.MannWhitney({New Double(){1,2,2,5},New Double(){2,4,6}},"q","c")
+        mw.Compute() : Dim shape As New Shape
+        Dim chart=CategoricalHistogramExcel.Render(mw.RankHistogram,CategoricalHistogramExcel.RankAppearance(),314,987,720,440,Function(t,x,y,w,h) shape)
+        Assert.AreSame(shape.Chart,chart)
+        Assert.AreEqual(2,shape.Chart.Series.Count)
+        Assert.IsFalse(shape.Chart.Refreshed,"Ordering contract: final refresh belongs after command return, not inline. This assertion is not a native paint test.")
+    End Sub
+    Public Class RedrawIdentity61
+        Public Id As String
+    End Class
+    Public Class RedrawSheet61
+        Inherits RedrawIdentity61
+        Public Property Parent As RedrawIdentity61
+        Public ReadOnly Members As New Dictionary(Of String,RedrawEmbedded61)
+        Public Lookups As Integer
+        Public Function ChartObjects(name As String) As RedrawEmbedded61
+            Lookups+=1 : Return Members(name)
+        End Function
+    End Class
+    Public Class RedrawEmbedded61
+        Public Property Name As String
+        Public Property Parent As RedrawSheet61
+        Public Property Chart As RedrawChart61
+    End Class
+    Public Class RedrawChart61
+        Inherits Chart
+        Public Id As String="chart"
+        Public Property Parent As RedrawEmbedded61
+        Public RefreshCalls As Integer,InsideCommand As Boolean=True,FailRefresh As Boolean
+        Public ReadOnly Commands As New List(Of String)
+        Public Shadows Sub Refresh()
+            Assert.IsFalse(InsideCommand,"Only ordering is modelled here, never native pixels.")
+            RefreshCalls+=1 : Commands.Add("refresh")
+            If FailRefresh Then Throw New InvalidOperationException("injected Refresh fault")
+            Refreshed=True
+        End Sub
+    End Class
+    Private Shared Function RedrawIdentity(value As Object) As String
+        Return If(TypeOf value Is RedrawChart61,DirectCast(value,RedrawChart61).Id,DirectCast(value,RedrawIdentity61).Id)
+    End Function
+    <DataTestMethod> <DataRow(True,True)> <DataRow(True,False)> <DataRow(False,True)> <DataRow(False,False)>
+    Public Sub Redraw61SyntheticFortyRanksAcquisitionOutputAndDeferredOrdering(wide As Boolean,bounded As Boolean)
+        Dim q=New Double(){1,3,4,5,6,8,11,12,13,17,22,23,24,25,26,28,31,36,37,39},c=Enumerable.Range(1,40).Select(Function(i) CDbl(i)).Except(q).ToArray()
+        For Each box In {False,True}
+            For Each destination In {0,1}
+                Using form As New UibyID(HelpTopic.MannWhitneyTest)
+                    form.OptionalChartLifecycle61=Function() New WindowsDocumentLifecycle
+                    form.optByColumn.Checked=wide : form.optByID.Checked=Not wide
+                    form.optOutputRange.Checked=destination=0 : form.optWorksheet.Checked=destination=1
+                    form.ckEstimateOfShift.Checked=False : form.ckDescriptiveStatistics.Checked=False : form.ckBoxPlot.Checked=box
+                    form.RefEdit1.txtAddress.Text="'Sheet3'!" & If(bounded,"A1:A41","$A:$A")
+                    form.RefEdit2.txtAddress.Text="'Sheet3'!" & If(bounded,"B1:B41","$B:$B")
+                    Dim reader As New BoundedReader
+                    reader.Put(1,1,If(wide,"q","Group")) : reader.Put(1,2,If(wide,"c","Value"))
+                    For j=0 To 19
+                        reader.Put(j+2,1,If(wide,DirectCast(q(j),Object),"q"))
+                        reader.Put(j+2,2,If(wide,c(j),q(j)))
+                        If Not wide Then reader.Put(j+22,1,"c") : reader.Put(j+22,2,c(j))
+                    Next
+                    form.GroupedRangeReader55=reader
+                    Using guard=form.BeginOptionalChartRun61()
+                        Dim message="",input=form.AcquireGuardedMannWhitney61(message)
+                        Assert.AreEqual("",message) : CollectionAssert.AreEqual(q,input.X1) : CollectionAssert.AreEqual(c,input.X2)
+                        Assert.IsTrue(reader.MaxReadRows<=41)
+                        Dim data As New MultiGroupsUnpairedData With {.X={input.X1,input.X2},.varNames={input.name1,input.name2}}
+                        Dim prepared=form.PrepareMannWhitneyGui61(data),noPlot=WindowsMannWhitney59.Prepare(data,False,False,box,False,.05)
+                        For t=0 To noPlot.Tables.Count-1 : AssumptionReport06AdapterTests.Same(noPlot.Tables(t),prepared.Tables(t)) : Next
+                        Dim shape As New Shape,chart As New RedrawChart61,callbacks As New List(Of System.Action),owner As New CategoricalRefreshOwner61,ticket As CategoricalRefreshTicket61=Nothing,cleanups=0,writes=0
+                        shape.Chart=chart
+                        guard.FreezeInput()
+                        form.ExecuteOptionalChart61(guard,Function() True,Sub()
+                            writes+=1 : chart.Commands.Add("write")
+                        End Sub,If(box,DirectCast(Function() 1600.0,Func(Of Double)),Nothing),Sub(top)
+                            chart.Commands.Add("draw") : Assert.AreEqual(If(box,1624.0,1024.0),top)
+                            CategoricalHistogramExcel.Render(prepared.RankHistogram,CategoricalHistogramExcel.RankAppearance(),314,top,720,440,Function(kind,x,y,w,h) shape,AddressOf guard.Checkpoint,Sub(completed)
+                                Assert.AreSame(chart,completed) : chart.Commands.Add("configured")
+                                ticket=CategoricalHistogramExcel.CompleteOwnedChart61(owner,Function() True,Function() True,Sub() chart.Refresh(),Sub() cleanups+=1,Sub(warning) Assert.Fail(warning),Sub(action) callbacks.Add(action))
+                            End Sub)
+                        End Sub,Function() 1000.0,Sub(ex) Assert.Fail(ex.ToString()))
+                        Assert.AreEqual(1,writes) : Assert.AreEqual(1,callbacks.Count) : Assert.AreEqual(0,chart.RefreshCalls)
+                        Assert.AreEqual(2,chart.Series.Created) : Assert.AreEqual(0,chart.Series.InvalidIndexes)
+                        For series=0 To 1
+                            Dim values=DirectCast(chart.Series.Items(series).Values,Double()),ranks=DirectCast(chart.Series.Items(series).XValues,Double())
+                            CollectionAssert.AreEqual(Enumerable.Range(1,40).Select(Function(x) CDbl(x)).ToArray(),ranks)
+                            Assert.AreEqual(40,values.Length) : Assert.AreEqual(20,values.Count(Function(x) x<>0))
+                            Assert.AreEqual(100.0,values.Sum(Function(x) Math.Abs(x)))
+                            For j=0 To 39 : Assert.AreEqual(If(If(series=0,q,c).Contains(j+1),If(series=0,5.0,-5.0),0.0),values(j)) : Next
+                        Next
+                        Assert.AreEqual(51,chart.ChartType) : Assert.AreEqual(-chart.Y.MaximumScale,chart.Y.MinimumScale)
+                        Assert.AreEqual(100,chart.Group.Overlap) : Assert.AreEqual(30,chart.Group.GapWidth)
+                        guard.Dispose() 'The independent output ticket must survive normal source cleanup.
+                        chart.Commands.Add("command-return") : chart.InsideCommand=False
+                        callbacks(0)() : callbacks(0)() : ticket.Queue(Sub(action) Assert.Fail("Duplicate queue"))
+                        Assert.AreEqual(1,chart.RefreshCalls) : Assert.AreEqual(1,cleanups)
+                        Assert.AreEqual("RefreshCommandCompleted",ticket.Outcome)
+                        CollectionAssert.AreEqual(New String(){"write","draw","configured","command-return","refresh"},chart.Commands.ToArray())
+                        Dim folder=Environment.GetEnvironmentVariable("BESH_5961_CAPTURE")
+                        If Not String.IsNullOrEmpty(folder) Then
+                            IO.Directory.CreateDirectory(folder)
+                            Dim record=New Xml.Linq.XElement("managed-order",New Xml.Linq.XAttribute("native-visibility","NOT_VERIFIED"),New Xml.Linq.XAttribute("wide",wide),New Xml.Linq.XAttribute("bounded",bounded),New Xml.Linq.XAttribute("box",box),New Xml.Linq.XAttribute("destination",destination),New Xml.Linq.XAttribute("left",314),New Xml.Linq.XAttribute("top",If(box,1624,1024)),chart.Commands.Select(Function(x) New Xml.Linq.XElement("command",x)),chart.Series.Items.Select(Function(s) New Xml.Linq.XElement("series",New Xml.Linq.XAttribute("name",s.Name),New Xml.Linq.XElement("ranks",String.Join(",",DirectCast(s.XValues,Double()))),New Xml.Linq.XElement("values",String.Join(",",DirectCast(s.Values,Double()))))))
+                            record.Save(IO.Path.Combine(folder,$"redraw-{wide}-{bounded}-{box}-{destination}.xml"))
+                        End If
+                    End Using
+                End Using
+            Next
+        Next
+    End Sub
+    <DataTestMethod> <DataRow("success")> <DataRow("screen-off")> <DataRow("stale")> <DataRow("retired")> <DataRow("refresh-fault")> <DataRow("queue-fault")> <DataRow("closed-target")>
+    Public Sub Redraw61OneShotFaultRetirementAndDisabledState(mode As String)
+        Dim queue As New List(Of System.Action),calls=0,cleanups=0,warnings=0,screen=mode<>"screen-off",events=False,calculation= -4135,owner As New CategoricalRefreshOwner61
+        Dim ticket As New CategoricalRefreshTicket61(Function()
+            If mode="closed-target" Then Throw New DocumentLifecycleException(DocumentInvalidationReason.WorkbookClosed)
+            Return mode<>"stale"
+        End Function,Function() screen,Sub()
+            calls+=1 : If mode="refresh-fault" Then Throw New InvalidOperationException("refresh")
+        End Sub,Sub() cleanups+=1,Sub(message) warnings+=1)
+        owner.Adopt(ticket)
+        ticket.Queue(Sub(action)
+            If mode="queue-fault" Then Throw New InvalidOperationException("queue")
+            queue.Add(action)
+        End Sub)
+        If mode="retired" Then owner.Retire()
+        If queue.Count>0 Then queue(0)() : queue(0)()
+        Assert.AreEqual(If(mode="success" OrElse mode="refresh-fault",1,0),calls)
+        Assert.AreEqual(1,cleanups) : Assert.AreEqual(If({"screen-off","refresh-fault","queue-fault"}.Contains(mode),1,0),warnings)
+        Assert.AreEqual(mode<>"screen-off",screen) : Assert.IsFalse(events) : Assert.AreEqual(-4135,calculation)
+    End Sub
+    <TestMethod>
+    Public Sub Redraw61ExactSessionSheetChartMembershipNotNameOrActiveChart()
+        Dim app As New RedrawIdentity61 With {.Id="session"},book As New RedrawIdentity61 With {.Id="book"},sheet As New RedrawSheet61 With {.Id="sheet",.Parent=book},chart As New RedrawChart61
+        Dim embedded As New RedrawEmbedded61 With {.Name="owned",.Parent=sheet,.Chart=chart}
+        chart.Parent=embedded : sheet.Members.Add("owned",embedded)
+        Dim valid As Func(Of Object,Boolean)=Function(current) CategoricalHistogramExcel.IsOwnedChartCurrent61(app,current,sheet,chart,"session","book","sheet","chart",AddressOf RedrawIdentity)
+        Assert.IsTrue(valid(app))
+        Assert.IsFalse(valid(New RedrawIdentity61 With {.Id="session"})) 'Even identical text does not prove same session object.
+        sheet.Members.Clear() : embedded.Name="renamed" : sheet.Members.Add("renamed",embedded)
+        Assert.IsTrue(valid(app))
+        sheet.Members("renamed")=New RedrawEmbedded61 With {.Name="renamed",.Parent=sheet,.Chart=New RedrawChart61 With {.Id="replacement"}}
+        Assert.IsFalse(valid(app))
+        sheet.Members.Clear() : Assert.IsFalse(valid(app))
+        sheet.Id="replacement-sheet" : Assert.IsFalse(valid(app))
+    End Sub
+    <TestMethod>
+    Public Sub Redraw61FormDisposalAndSupersedingRunRetirePendingWithoutTouchingChart()
+        Dim callbacks As New List(Of System.Action),calls=0,cleanup=0
+        Using form As New UibyID(HelpTopic.MannWhitneyTest)
+            Dim owner=DirectCast(GetType(UibyID).GetField("categoricalRefresh61",Reflection.BindingFlags.NonPublic Or Reflection.BindingFlags.Instance).GetValue(form),CategoricalRefreshOwner61)
+            For i=0 To 1
+                Dim ticket As New CategoricalRefreshTicket61(Function() True,Function() True,Sub() calls+=1,Sub() cleanup+=1,Nothing)
+                owner.Adopt(ticket) : ticket.Queue(Sub(action) callbacks.Add(action))
+            Next
+            form.Dispose()
+        End Using
+        For Each callback In callbacks : callback() : Next
+        Assert.AreEqual(0,calls) : Assert.AreEqual(2,cleanup)
+    End Sub
+    <TestMethod>
+    Public Sub Redraw61CompletionFaultKeepsConfiguredChartAndTablesAndDeclineQueuesNothing()
+        Dim raw=CategoricalHistogramCore.Compute({1.0,2,3,4},New String(){"q","q","c","c"}),owned As New Shape,prior As New Shape,completions=0
+        Assert.ThrowsException(Of InvalidOperationException)(Sub() CategoricalHistogramExcel.Render(raw,Nothing,0,0,720,440,Function(t,x,y,w,h) owned,completed:=Sub(chart)
+            completions+=1 : Throw New InvalidOperationException("finalization setup")
+        End Sub))
+        Assert.AreEqual(1,completions) : Assert.IsFalse(owned.Deleted OrElse prior.Deleted)
+        OptionalChartOutput61.Execute(Function() False,Sub() Assert.Fail("write"),Nothing,Sub(top) Assert.Fail("draw"),Function() 1000.0)
+    End Sub
+    <TestMethod>
+    Public Sub Redraw61NativeEntriesAndShippingRoutesUseTheTestedCompletionSeam()
+        Dim flags=Reflection.BindingFlags.Public Or Reflection.BindingFlags.NonPublic Or Reflection.BindingFlags.Static Or Reflection.BindingFlags.Instance
+        For Each pair In {Tuple.Create(GetType(CategoricalHistogramExcel),"AddChartOwned61","Render"),Tuple.Create(GetType(CategoricalHistogramExcel),"AddRankChartOwned61","Render"),Tuple.Create(GetType(CategoricalHistogramExcel),"QueueFinalRefresh61","CompleteOwnedChart61"),Tuple.Create(GetType(UibyID),"RunMannWhitney","AddRankChartOwned61"),Tuple.Create(GetType(UibyID),"RunCategoricalHistogram","AddChartOwned61")}
+            Assert.IsTrue(HasRedrawCallPath61(pair.Item1.GetMethod(pair.Item2,flags),pair.Item3),pair.Item2 & " -> " & pair.Item3)
+        Next
+    End Sub
+    Private Shared Function HasRedrawCallPath61(root As Reflection.MethodBase,target As String) As Boolean
+        'VB emits the MW draw delegate in a nested closure. Follow its ldftn as
+        'well as calls, bounded to this owning type and its generated closures.
+        Dim pending As New Queue(Of Reflection.MethodBase),seen As New HashSet(Of Integer)
+        pending.Enqueue(root)
+        While pending.Count>0 AndAlso seen.Count<128
+            Dim method=pending.Dequeue()
+            If Not seen.Add(method.MetadataToken) Then Continue While
+            Dim body=method.GetMethodBody()
+            If body Is Nothing Then Continue While
+            Dim bytes=body.GetILAsByteArray()
+            For i=0 To bytes.Length-5
+                Dim tokenAt= -1
+                If bytes(i)=&H28 OrElse bytes(i)=&H6F Then tokenAt=i+1
+                If i<bytes.Length-5 AndAlso bytes(i)=&HFE AndAlso bytes(i+1)=&H6 Then tokenAt=i+2
+                If tokenAt<0 OrElse tokenAt+4>bytes.Length Then Continue For
+                Try
+                    Dim called=method.Module.ResolveMethod(BitConverter.ToInt32(bytes,tokenAt))
+                    If called.Name=target Then Return True
+                    If called.Module Is root.Module AndAlso called.DeclaringType.FullName.StartsWith(root.DeclaringType.FullName,StringComparison.Ordinal) Then pending.Enqueue(called)
+                Catch ex As ArgumentException
+                End Try
+            Next
+        End While
+        Return False
+    End Function
 End Class
