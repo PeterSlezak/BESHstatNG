@@ -3,6 +3,7 @@
 ## Dunnett 04A.53–55 (development source, unreleased)
 
 - [Two-sided single-step Dunnett comparisons](methods/one-way-anova.md#dunnett-multiple-comparisons-versus-a-prespecified-control-04a53) add unequal-n, finite pooled-df adjusted p-values and simultaneous intervals versus one prespecified control in one-way ANOVA. 
+- The Windows Designer supplies Dunnett, **Load control choices** and an explicit control chooser. Dunnett is off by default; enable it, load admitted groups, explicitly select the control and Run. A successful available run produces the report and CI chart automatically, with no separate plot option. Failed loads clear stale choices and allow retry. The chart follows the established 04A.52 publication style, with centered numerical axis labels aligned to the grid and zero line. Native Excel, browser/WASM, Mac/Online and Release remain **NOT_RUN**.
 - [Friedman–Nemenyi plots](methods/friedman-test.md#critical-difference-diagram-and-mean-rank-plot-04a52) are independent, initially unchecked display options. Both use one stored Nemenyi result with the report: exact rank coordinates, ordinal labels, calibrated CD ruler and overlapping maximal pairwise non-rejection groups.
 - [Friedman–Nemenyi](methods/friedman-test.md#four-treatment-worked-example) adds a separate classical asymptotic CD and all-pairs report after the existing Friedman/Mean Rank/Sum Rank/Conover/Dunn tables.
 - [Friedman](methods/friedman-test.md#worked-example-ties-and-an-excluded-block) adds numeric **Sum Rank** after **Mean Rank** by default.

@@ -102,6 +102,7 @@
     <Compile Include="src\Dunnett54AdapterTests.vb" />
     <Compile Include="..\BESHStat.Excel.Common.Tests\src\Dunnett55Tests.vb"><Link>Dunnett\Dunnett55Tests.vb</Link></Compile>
     <Compile Include="src\Dunnett55AdapterTests.vb" />
+    <Content Include="..\BESHStat.Excel.Common.Tests\TestData\Dunnett55\retained-worked-results.xml"><Link>TestData\Dunnett55\retained-worked-results.xml</Link><CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory></Content>
     <Content Include="..\BESHStat.Core.Tests\TestData\Dunnett53\probabilities.tsv"><Link>TestData\Dunnett53\probabilities.tsv</Link><CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory></Content>
     <Content Include="..\BESHStat.Core.Tests\TestData\Dunnett53\single-critical.tsv"><Link>TestData\Dunnett53\single-critical.tsv</Link><CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory></Content>
     <Content Include="..\BESHStat.Core.Tests\TestData\Dunnett53\correlations.tsv"><Link>TestData\Dunnett53\correlations.tsv</Link><CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory></Content>

@@ -10,8 +10,20 @@ Imports Microsoft.VisualStudio.TestTools.UnitTesting
 
 <TestClass>
 Public Class Dunnett55AdapterTests
+    Public Class Paragraph55
+        Public Property Alignment As Integer
+    End Class
+    Public Class Range55
+        Inherits FriedmanPlots52AdapterTests.StyleRange52
+        Public Property ParagraphFormat As New Paragraph55
+    End Class
+    Public Class Frame55
+        Inherits FriedmanPlots52AdapterTests.StyleFrame52
+        Public Shadows Property TextRange As New Range55
+    End Class
     Public Class DrawingShape55
         Inherits FriedmanPlots52AdapterTests.StyleShape52
+        Public Shadows Property TextFrame2 As New Frame55
         Public Property Name As String=""
         Public Property AlternativeText As String=""
         Public Property Kind As String
@@ -58,7 +70,7 @@ Public Class Dunnett55AdapterTests
     End Class
     <TestMethod>
     Public Sub ActualAdapterCommandsMatchTheStoredSceneStylesAndNonDefaultPlacement()
-        Dim scene=DunnettPlotScene55.Build(Dunnett55Tests.SingleFamily(8)), recorder As New Recorder55
+        Dim scene=Dunnett55Tests.RetainedWorked(0.05).Scene, recorder As New Recorder55
         Dim top=DunnettPlotRenderer55.NextTop(987,1300,1600)
         Assert.AreEqual(1624.0,top)
         Assert.AreEqual(1,DunnettPlotRenderer55.Render(scene,314,top,recorder))
@@ -75,18 +87,22 @@ Public Class Dunnett55AdapterTests
                 Assert.AreEqual(p.Text,s.TextFrame2.TextRange.Text)
                 Assert.AreEqual("Arial",s.TextFrame2.TextRange.Font.Name)
                 Assert.AreEqual(p.FontSize,s.TextFrame2.TextRange.Font.Size)
+                Assert.AreEqual(If(p.CenterText,2,1),s.TextFrame2.TextRange.ParagraphFormat.Alignment)
+                Assert.AreEqual(0.0,s.TextFrame2.MarginLeft)
+                Assert.AreEqual(0.0,s.TextFrame2.MarginRight)
+                Assert.AreEqual(CDbl(CSng(p.X))+CDbl(CSng(p.X2))/2,s.Arguments(1)+s.Arguments(3)/2)
             Else
                 Assert.AreEqual(If(p.Filled,&H473424,&HFFFFFF),s.Fill.ForeColor.RGB)
             End If
         Next
-        Dim directory=Environment.GetEnvironmentVariable("BESH_DUNNETT_SCENES")
+        Dim directory=Dunnett55Tests.CaptureDirectory()
         If Not String.IsNullOrEmpty(directory) Then
             Dunnett55Tests.Capture("windows-scene",scene)
             Dim root As New XElement("recording",New XAttribute("left",314),New XAttribute("top",top),New XAttribute("reportBottom",987),New XAttribute("earlierBottom1",1300),New XAttribute("earlierBottom2",1600))
             For Each shape In recorder.Shapes.Items
                 root.Add(New XElement("command",New XAttribute("id",shape.Name),New XAttribute("kind",shape.Kind),
                     New XAttribute("arguments",String.Join(",",shape.Arguments.Select(Function(v) v.ToString("R",CultureInfo.InvariantCulture)))),
-                    New XAttribute("text",shape.TextFrame2.TextRange.Text),New XAttribute("dash",shape.Line.DashStyle),New XAttribute("weight",shape.Line.Weight),New XAttribute("font",shape.TextFrame2.TextRange.Font.Name),
+                    New XAttribute("text",shape.TextFrame2.TextRange.Text),New XAttribute("alignment",shape.TextFrame2.TextRange.ParagraphFormat.Alignment),New XAttribute("marginLeft",shape.TextFrame2.MarginLeft),New XAttribute("marginRight",shape.TextFrame2.MarginRight),New XAttribute("dash",shape.Line.DashStyle),New XAttribute("weight",shape.Line.Weight),New XAttribute("font",shape.TextFrame2.TextRange.Font.Name),
                     New XAttribute("fontSize",shape.TextFrame2.TextRange.Font.Size),New XAttribute("lineColor",shape.Line.ForeColor.RGB),New XAttribute("fillColor",shape.Fill.ForeColor.RGB)))
             Next
             Dim document As New XDocument(root)
@@ -118,23 +134,20 @@ Public Class Dunnett55AdapterTests
         Assert.AreEqual(2,repeated.Created.Count)
         Assert.AreEqual(0,repeated.Deleted.Count)
     End Sub
-    <TestMethod>
-    Public Sub ActualDependentPlotControlCannotRetainAHiddenRequest()
-        Using check As New CheckBox, choices As New ComboBox, plot As New CheckBox
-            plot.Checked=True
-            UibyID.UpdateDunnettPlotState55(check,choices,plot)
-            Assert.IsFalse(plot.Enabled) : Assert.IsFalse(plot.Checked)
-            check.Checked=True
-            UibyID.UpdateDunnettPlotState55(check,choices,plot)
-            Assert.IsFalse(plot.Enabled)
-            choices.Items.Add(DunnettControlSelection54.Choices(New AssumptionReportInput({New Double(){1,2},New Double(){3,4}},{"A","C"}))(1))
-            choices.SelectedIndex=0
-            UibyID.UpdateDunnettPlotState55(check,choices,plot)
-            Assert.IsTrue(plot.Enabled) : Assert.IsFalse(plot.Checked)
-            plot.Checked=True : check.Checked=False
-            UibyID.UpdateDunnettPlotState55(check,choices,plot)
-            Assert.IsFalse(plot.Checked) : Assert.IsFalse(plot.Enabled)
-        End Using
+    <DataTestMethod> <DataRow(-8.0)> <DataRow(0.0)> <DataRow(8.0)> <DataRow(1.0E-150)> <DataRow(1.0E150)>
+    Public Sub ActualExcelParagraphAlignmentMatchesSvgAndMeasuredBoxCenters(value As Double)
+        Dim extreme=value<>0 AndAlso (Math.Abs(value)<1.0E-100 OrElse Math.Abs(value)>1.0E100)
+        Dim scene=DunnettPlotScene55.Build(Dunnett55Tests.SingleFamily(If(extreme,-1,value),If(extreme,value,1),New String("L"c,120)))
+        Assert.IsTrue(scene.Available,scene.Diagnostic)
+        For Each primitive In scene.Primitives.Where(Function(p) p.Kind="text")
+            Dim shapes As New DrawingShapes55
+            DunnettExcelSurface55.DrawPrimitive55(shapes,primitive)
+            Dim shape=shapes.Items.Single()
+            Assert.AreEqual(If(primitive.CenterText,2,1),shape.TextFrame2.TextRange.ParagraphFormat.Alignment)
+            Assert.AreEqual(0.0,shape.TextFrame2.MarginLeft)
+            Assert.AreEqual(0.0,shape.TextFrame2.MarginRight)
+        Next
+        Dunnett55Tests.AssertTextAlignment(scene)
     End Sub
     <TestMethod>
     Public Sub ActualLegacyUdfSpillsAreCapturedWithoutNativeExcel()
@@ -159,7 +172,7 @@ Public Class Dunnett55AdapterTests
             Next
             root.Add(spill)
         Next
-        Dim directory=Environment.GetEnvironmentVariable("BESH_DUNNETT_SCENES")
+        Dim directory=Dunnett55Tests.CaptureDirectory()
         If Not String.IsNullOrEmpty(directory) Then
             Global.System.IO.Directory.CreateDirectory(directory)
             Dim document As New XDocument(root)

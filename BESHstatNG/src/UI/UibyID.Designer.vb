@@ -221,6 +221,9 @@ Partial Class UibyID
         Me.cmbCDFPalette = New System.Windows.Forms.ComboBox()
         Me.lblCDFPalette = New System.Windows.Forms.Label()
         Me.progressBarExactCalc = New System.Windows.Forms.ProgressBar()
+        Me.ckDunnett = New System.Windows.Forms.CheckBox()
+        Me.cmbDunnettControl = New System.Windows.Forms.ComboBox()
+        Me.btDunnettChoices = New System.Windows.Forms.Button()
         Me.TabControl1.SuspendLayout()
         Me.TabPage1.SuspendLayout()
         Me.grpOutput.SuspendLayout()
@@ -517,9 +520,9 @@ Partial Class UibyID
         Me.grpHomogeneityVariances.Controls.Add(Me.ckSquaredRanks)
         Me.grpHomogeneityVariances.Controls.Add(Me.ckFlignerKilleen)
         Me.grpHomogeneityVariances.Font = New System.Drawing.Font("Microsoft Sans Serif", 7.8!, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, CType(0, Byte))
-        Me.grpHomogeneityVariances.Location = New System.Drawing.Point(17, 74)
+        Me.grpHomogeneityVariances.Location = New System.Drawing.Point(5, 75)
         Me.grpHomogeneityVariances.Name = "grpHomogeneityVariances"
-        Me.grpHomogeneityVariances.Size = New System.Drawing.Size(294, 91)
+        Me.grpHomogeneityVariances.Size = New System.Drawing.Size(294, 81)
         Me.grpHomogeneityVariances.TabIndex = 5
         Me.grpHomogeneityVariances.TabStop = False
         Me.grpHomogeneityVariances.Text = "Homogeneity of Variances"
@@ -582,7 +585,7 @@ Partial Class UibyID
         Me.ckWelch.AutoSize = True
         Me.ckWelch.Checked = True
         Me.ckWelch.CheckState = System.Windows.Forms.CheckState.Checked
-        Me.ckWelch.Location = New System.Drawing.Point(17, 171)
+        Me.ckWelch.Location = New System.Drawing.Point(17, 161)
         Me.ckWelch.Name = "ckWelch"
         Me.ckWelch.Size = New System.Drawing.Size(157, 20)
         Me.ckWelch.TabIndex = 4
@@ -592,14 +595,17 @@ Partial Class UibyID
         '
         'grpANOVA1MCP
         '
+        Me.grpANOVA1MCP.Controls.Add(Me.btDunnettChoices)
+        Me.grpANOVA1MCP.Controls.Add(Me.cmbDunnettControl)
+        Me.grpANOVA1MCP.Controls.Add(Me.ckDunnett)
         Me.grpANOVA1MCP.Controls.Add(Me.ckGamesHowell)
         Me.grpANOVA1MCP.Controls.Add(Me.ckBonferroni)
         Me.grpANOVA1MCP.Controls.Add(Me.ckLSD)
         Me.grpANOVA1MCP.Controls.Add(Me.ckTukey)
         Me.grpANOVA1MCP.Font = New System.Drawing.Font("Microsoft Sans Serif", 7.8!, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, CType(0, Byte))
-        Me.grpANOVA1MCP.Location = New System.Drawing.Point(17, 197)
+        Me.grpANOVA1MCP.Location = New System.Drawing.Point(5, 186)
         Me.grpANOVA1MCP.Name = "grpANOVA1MCP"
-        Me.grpANOVA1MCP.Size = New System.Drawing.Size(294, 91)
+        Me.grpANOVA1MCP.Size = New System.Drawing.Size(447, 116)
         Me.grpANOVA1MCP.TabIndex = 3
         Me.grpANOVA1MCP.TabStop = False
         Me.grpANOVA1MCP.Text = "Multiple Comparisons"
@@ -611,7 +617,7 @@ Partial Class UibyID
         Me.ckGamesHowell.Checked = True
         Me.ckGamesHowell.CheckState = System.Windows.Forms.CheckState.Checked
         Me.ckGamesHowell.Font = New System.Drawing.Font("Microsoft Sans Serif", 7.8!, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, CType(0, Byte))
-        Me.ckGamesHowell.Location = New System.Drawing.Point(166, 53)
+        Me.ckGamesHowell.Location = New System.Drawing.Point(13, 53)
         Me.ckGamesHowell.Name = "ckGamesHowell"
         Me.ckGamesHowell.Size = New System.Drawing.Size(117, 20)
         Me.ckGamesHowell.TabIndex = 3
@@ -624,7 +630,7 @@ Partial Class UibyID
         Me.ckBonferroni.Checked = True
         Me.ckBonferroni.CheckState = System.Windows.Forms.CheckState.Checked
         Me.ckBonferroni.Font = New System.Drawing.Font("Microsoft Sans Serif", 7.8!, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, CType(0, Byte))
-        Me.ckBonferroni.Location = New System.Drawing.Point(13, 53)
+        Me.ckBonferroni.Location = New System.Drawing.Point(308, 27)
         Me.ckBonferroni.Name = "ckBonferroni"
         Me.ckBonferroni.Size = New System.Drawing.Size(90, 20)
         Me.ckBonferroni.TabIndex = 2
@@ -2676,6 +2682,39 @@ Partial Class UibyID
         Me.progressBarExactCalc.Size = New System.Drawing.Size(296, 23)
         Me.progressBarExactCalc.TabIndex = 4
         '
+        'ckDunnett
+        '
+        Me.ckDunnett.AutoSize = True
+        Me.ckDunnett.Checked = True
+        Me.ckDunnett.CheckState = System.Windows.Forms.CheckState.Checked
+        Me.ckDunnett.Font = New System.Drawing.Font("Microsoft Sans Serif", 7.8!, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, CType(0, Byte))
+        Me.ckDunnett.Location = New System.Drawing.Point(166, 53)
+        Me.ckDunnett.Name = "ckDunnett"
+        Me.ckDunnett.Size = New System.Drawing.Size(272, 20)
+        Me.ckDunnett.TabIndex = 4
+        Me.ckDunnett.Text = "Dunnett (multiple comparisons vs control)"
+        Me.ckDunnett.UseVisualStyleBackColor = True
+        '
+        'cmbDunnettControl
+        '
+        Me.cmbDunnettControl.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList
+        Me.cmbDunnettControl.Font = New System.Drawing.Font("Microsoft Sans Serif", 7.8!, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, CType(0, Byte))
+        Me.cmbDunnettControl.FormattingEnabled = True
+        Me.cmbDunnettControl.Location = New System.Drawing.Point(13, 79)
+        Me.cmbDunnettControl.Name = "cmbDunnettControl"
+        Me.cmbDunnettControl.Size = New System.Drawing.Size(269, 24)
+        Me.cmbDunnettControl.TabIndex = 11
+        '
+        'btDunnettChoices
+        '
+        Me.btDunnettChoices.Font = New System.Drawing.Font("Microsoft Sans Serif", 7.8!, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, CType(0, Byte))
+        Me.btDunnettChoices.Location = New System.Drawing.Point(288, 79)
+        Me.btDunnettChoices.Name = "btDunnettChoices"
+        Me.btDunnettChoices.Size = New System.Drawing.Size(147, 23)
+        Me.btDunnettChoices.TabIndex = 12
+        Me.btDunnettChoices.Text = "Load control choices"
+        Me.btDunnettChoices.UseVisualStyleBackColor = True
+        '
         'UibyID
         '
         Me.AutoScaleDimensions = New System.Drawing.SizeF(8.0!, 16.0!)
@@ -2975,4 +3014,7 @@ Partial Class UibyID
     Friend WithEvents ckCDFShowLegend As Windows.Forms.CheckBox
     Friend WithEvents cmbCDFLegendMode As Windows.Forms.ComboBox
     Friend WithEvents lblCDFLegendMode As Windows.Forms.Label
+    Friend WithEvents ckDunnett As Windows.Forms.CheckBox
+    Friend WithEvents cmbDunnettControl As Windows.Forms.ComboBox
+    Friend WithEvents btDunnettChoices As Windows.Forms.Button
 End Class

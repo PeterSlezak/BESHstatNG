@@ -61,3 +61,34 @@ changing their tests. Strict latest/versioned builds and catalog/generation
 checks pass. Repeated runs are not summed. Source receipts, independent geometry
 oracle, exact counts/commands, caveats and the one private ZIP are recorded in
 FEATURE_REPORT. This is readiness for software-owner review only.
+
+### Bounded correction v2, 2026-11-28 — B and C
+
+Numerical tick, zero-reference and axis-caption text now derive explicit centered
+alignment from their existing roles. SVG uses the measured box center and
+`text-anchor="middle"`; actual Excel commands set centered paragraphs and zero
+margins. All other text stays left aligned. Boxes, ticks, domain, interval
+endpoints, decisions, chart placement and ownership/cleanup are unchanged.
+The production SVG/XML and actual Help SVG are regenerated from replayed reviewed
+typed results, not manually edited plotted values. The extended independent
+geometry oracle verifies both runtimes and actual Windows recording, including
+grid/zero centers and paragraph alignment. An off-screen SVG-primitives preview
+was inspected; it is not a native Excel/browser screenshot.
+
+The owner's Designer removes the plot checkbox. The Windows GUI automatically
+requests one available chart when Dunnett is enabled with an explicit valid
+control and the report is successfully written. Off, declined/failed output,
+cancellation and unavailable scenes create none. Common programmatic plot
+opt-in/opt-out remains unchanged. Actual placement retains the 24-point gap,
+non-default output origin and preceding comparison/box-plot bounds.
+
+Fresh Debug **91/91** focused identities PASS (the same consolidated run as the
+04A.54 correction, not an additional denominator). Help **31 PASS / 4 unchanged
+inherited FAIL**; strict latest/versioned builds and relevant generator/catalog/
+resolver/UDF-doc checks PASS. The reviewed .05/.01 numeric/report cells and
+legacy UDF captures remain exact; accepted numerical sources are unchanged.
+Actual Help, tutorials, canonical option descriptions and all generated checksum
+annotations now describe the automatic Windows chart policy. Native/Release and
+all other manual checks remain NOT_RUN, with every 04A.48 gate retained. This is
+software correction review readiness only; no owner/native/scientific/release
+acceptance or 04A.56 work is claimed.

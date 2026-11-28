@@ -20,7 +20,7 @@ BESHStatNG provides:
     -   **Bonferroni** adjusted pairwise tests
     -   **Tukey--Kramer**
     -   **Games--Howell**
-    -   **Dunnett versus an explicit control**, with adjusted p-values and optional simultaneous CI plot (both initially off)
+    -   **Dunnett versus an explicit control** (initially off), with adjusted p-values and an automatic simultaneous CI chart on a successful available Windows run
 -   Optional:
     -   **Homogeneity of variances** tests (Fligner--Killeen, Levene, squared-ranks, Bartlett)
     -   **Full descriptive statistics**
@@ -423,11 +423,15 @@ games_howell_test(long, y ~ group)
 
 ### Simultaneous CI plot (04A.55)
 
-**Dunnett simultaneous CI plot** is optional and starts unchecked. It is enabled
-after Dunnett is selected and one admitted control is chosen. Disabling Dunnett
-or clearing/changing the selection clears the dependent request. Tables only
-remain a supported choice. The plot uses exactly the report's stored typed
-result and global alpha; it does not run a second statistical calculation.
+Selecting **Dunnett (multiple comparisons vs control)** in the Windows form
+automatically requests both the report and the **Dunnett simultaneous CI plot**. There is no
+separate plot option. After an explicit valid control and a successful report
+write, one chart is created when its inference and scene are available. No chart
+is created on cancelled/declined output, write failure or unavailable geometry.
+The plot uses exactly the report's stored typed result and global alpha; it does
+not run a second statistical calculation. The programmatic Common options retain
+their independent, optional plot flag (default false); automatic plotting is a
+Windows GUI policy.
 
 Rows follow admitted treatment order. The horizontal axis is **Treatment minus
 control**, in original units. Each marker is the signed difference, with a
@@ -462,8 +466,14 @@ Dunnett UDF or claim of Office Online/Mac availability.
 
 **Dunnett (multiple comparisons vs control)** starts unchecked. Select the data
 using the normal one-way ANOVA input, enable Dunnett, click **Load control
-choices**, and explicitly choose the control from the admitted groups. Loading
-choices does not select a control. With wide/by-column data, include the control
+choices**, explicitly choose the control from the admitted groups, then **Run**.
+The three controls are part of the Windows form's Designer layout. Loading
+choices does not select a control, compute inference, draw charts or write cells,
+and does not require an output destination. A load first clears all old choices.
+Incomplete/invalid references, failed acquisition or fewer than two admitted
+nonempty finite groups leave an empty, unselected chooser with a diagnostic;
+correct the inputs and retry **Load control choices**. Dunnett remains selected.
+With wide/by-column data, include the control
 column once in the same selected family; the chooser's admitted ordinal follows
 the importer's column order. With long/by-ID data, choose the admitted group
 from the existing grouping column. The existing importer alone determines
@@ -475,7 +485,9 @@ disambiguate them. No label such as "Control", sorting rule or extreme mean
 selects the control. A choice is bound to its admitted data/source snapshot.
 Changing ranges, layout, labels or values requires reloading and explicitly
 selecting again; stale choices and absent/ambiguous text choices fail validation
-before output. All admitted groups, including the control exactly once, provide
+before output. Disabling Dunnett or changing input references/layout clears the
+chooser; re-enabling never restores a previous control. A stale snapshot detected
+at Run also clears it. All admitted groups, including the control exactly once, provide
 the same ANOVA pooled error.
 
 The existing global alpha is used. Separate Dunnett summary and numeric
@@ -557,6 +569,13 @@ Downloads:
 - [Base-R reference script](../assets/data/015onewayanova/dunnett-reference.R)
 - [Python standard-library reference script](../assets/data/015onewayanova/dunnett-reference.py)
 - [Frozen reference inputs and budgets](../assets/data/015onewayanova/dunnett-prespecified.json)
+
+For the Windows tutorial, open either dataset, select the normal wide columns
+or long grouping/value columns, enable Dunnett, load choices and select **C
+[admitted group 2]** explicitly. Choose the output destination and Run at global
+alpha .05 (repeat at .01). The report and available simultaneous CI chart are
+requested together; no separate plot checkbox is present. Check the signed
+estimates and intervals against the table above and the .01 reference download.
 
 To reproduce from the repository with existing installed tools, first set
 process `TEMP`, `TMP` and `TMPDIR` to an existing repository-local scratch

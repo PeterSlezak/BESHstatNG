@@ -46,3 +46,36 @@ signature and runs Dunnett's immutable capture on the existing execution worker
 with cancellation; acquisition, lifecycle checks and writes stay on the UI
 thread. These compatibility/cancellation completions are grouped with 04A.55.
 Legacy captures are exact, and no default-off table/UDF shape/value changed.
+
+### Bounded correction v2, 2026-11-28 — A and C
+
+The owner-authored Designer now supplies `ckDunnett`, `cmbDunnettControl` and
+`btDunnettChoices` inside the existing ANOVA comparisons group. Its layout and
+resource bytes are preserved. Managed initialization makes Dunnett initially
+unchecked and the noneditable chooser empty/unselected; no dynamic Dunnett
+controls or separate plot checkbox remain. The owner-authorized Windows policy
+supersedes the earlier dependent plot option: a valid GUI Dunnett request asks
+for both tables and the available simultaneous CI chart. The public Common
+optional-plot constructor/default is unchanged.
+
+The actual Designer button clears old identities before input-only reference
+validation and existing admission, validates the complete family before
+population, and leaves no old/partial choices on failure. Diagnostics have a
+nonempty fallback; unexpected faults use the existing error reporter. Retry
+remains accessible. Input/layout changes, disabling Dunnett, invalidation during
+loading and stale snapshots at Run cannot restore an old control. Loading and
+selection perform no inference, report write or chart drawing.
+
+Fresh bounded Debug verification: **91/91 project/runtime-qualified cases PASS**
+(Core 4, Common 21, net48 66), including actual Designer events, input-only
+validation, both layouts, automatic GUI options, unavailable inference/geometry,
+real writer and drawing/cleanup seams. The .05/.01 reviewed typed facts and all
+report cells are replayed exactly; the engine/contracts and UDF sources are
+pinned unchanged. No expensive numerical matrix or 20-contrast inference rerun.
+Help: **31 PASS / 4 unchanged inherited FAIL**; catalog/generation, qualified
+UDF-doc/resolver checks and both strict builds PASS. See the single successor
+FEATURE_REPORT for exact identities, commands, source-to-doc crosswalk and the
+preserved unrelated generated-version edit. Historical 104/104 and 400 PASS /
+8 reproduced baseline FAIL are retained evidence, not fresh denominators.
+Native Excel/COM/UIA/RefEdit, browser/WASM, Mac/Online and Release remain NOT_RUN;
+all 04A.48 restrictions and the three original roadmap IDs remain unchanged.

@@ -11,9 +11,15 @@ blank display labels. No initial control is inferred. The importer retains its
 existing equality, missing-data and ordering rules. Changing ranges/layout,
 labels or admitted values invalidates the choice; reload it before running.
 The control is part of the same ANOVA family and pooled residual variance.
-The dependent **Dunnett simultaneous CI plot** starts unchecked. Select it only
-after choosing the control; disabling Dunnett or clearing/changing the selection
-clears the plot request. Table and plot alpha come from the same global setting.
+Then **Run**: the Windows GUI automatically requests the report and simultaneous
+CI chart using the same global alpha. There is no separate plot option. Dunnett
+itself starts unchecked. Disabling it or changing either range/layout clears the
+chooser; re-enabling does not restore a control. **Load control choices** requires
+only input ranges, not an output destination. Failed loads clear previous choices,
+show a diagnostic and allow retry without unchecking Dunnett. Loading or choosing
+a control never writes cells, computes ANOVA or draws a chart. A successful report
+write creates one chart if inference/geometry are available; a chart-only limit
+retains the available tables with a diagnostic.
 
 BESHStatNG methods read data directly from the active workbook. From a user perspective there are two main input patterns:
 

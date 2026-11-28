@@ -27,6 +27,12 @@ Namespace ExcelCommon
         Public ReadOnly Property Text As String
         Public ReadOnly Property Dashed As Boolean
         Public ReadOnly Property Filled As Boolean
+        ''' <summary>Alignment is derived from the measured text role; constructor ABI and boxes are unchanged.</summary>
+        Public ReadOnly Property CenterText As Boolean
+            Get
+                Return Role="tick" OrElse Role="zero-label" OrElse Role="axis-label"
+            End Get
+        End Property
         Public ReadOnly Property FontSize As Double
             Get
                 Return If(Role="title",16.0,If(Role="treatment-label" OrElse Role="axis-label",12.0,11.0))
@@ -230,7 +236,7 @@ Namespace ExcelCommon
             For Each p In primitivesData
                 svg.Append("<g id=""").Append(esc(p.Id)).Append(""" data-role=""").Append(p.Role).Append("""><title>").Append(esc(p.Text)).Append("</title>")
                 If p.Kind="text" Then
-                    svg.Append("<text x=""").Append(f(p.X)).Append(""" y=""").Append(f(p.Y+p.FontSize)).Append(""" font-family=""Arial,sans-serif"" font-size=""").Append(f(p.FontSize)).Append(""" fill=""#243447""" & If(p.Role="title"," font-weight=""bold""","") & ">").Append(esc(p.Text)).Append("</text>")
+                    svg.Append("<text x=""").Append(f(If(p.CenterText,p.X+p.X2/2,p.X))).Append(""" y=""").Append(f(p.Y+p.FontSize)).Append(""" text-anchor=""").Append(If(p.CenterText,"middle","start")).Append(""" font-family=""Arial,sans-serif"" font-size=""").Append(f(p.FontSize)).Append(""" fill=""#243447""" & If(p.Role="title"," font-weight=""bold""","") & ">").Append(esc(p.Text)).Append("</text>")
                 ElseIf p.Kind="line" Then
                     svg.Append("<line x1=""").Append(f(p.X)).Append(""" y1=""").Append(f(p.Y)).Append(""" x2=""").Append(f(p.X2)).Append(""" y2=""").Append(f(p.Y2)).Append(""" stroke=""").Append(p.Stroke).Append(""" stroke-width=""").Append(f(p.Weight)).Append("""" & If(p.Dashed," stroke-dasharray=""5 4""","") & "/>")
                 Else

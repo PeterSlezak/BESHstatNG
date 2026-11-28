@@ -1,41 +1,41 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
-<capture key="worked-unequal" available="true" diagnostic="" alpha="0.05" critical="2.5572695553344964" controlId="admitted:1" controlLabel="C" width="948" height="292" minimum="-4.0639709017218" maximum="9.4702511078136826" plotLeft="228" plotWidth="555">
-  <row id="admitted:0" label="A" difference="2.5" se="1.2298373876248831" lower="-0.64502570938522341" upper="5.645025709385223" p="0.13605647720804334" reject="false" boundary="false" />
-  <row id="admitted:2" label="B" difference="-0.5" se="1.1101384631690794" lower="-3.3389232940681128" upper="2.3389232940681128" p="0.94048997873040774" reject="false" boundary="false" />
-  <row id="admitted:3" label="D" difference="6" se="1.0734900802433855" lower="3.2547964998400047" upper="8.7452035001599953" p="7.4770074870302E-05" reject="true" boundary="false" />
-  <primitive id="title" kind="text" role="title" x="24" y="12" x2="900" y2="26" text="Two-sided Dunnett simultaneous 95% confidence intervals" dashed="false" filled="false" />
-  <primitive id="control" kind="text" role="subtitle" x="24" y="44" x2="900" y2="22" text="Control: C [admitted:1]" dashed="false" filled="false" />
-  <primitive id="family" kind="text" role="subtitle" x="24" y="66" x2="900" y2="20" text="Single-step; all 3 treatments; pooled df=18; alpha=0.05" dashed="false" filled="false" />
-  <primitive id="grid:0" kind="line" role="grid" x="228" y="97" x2="228" y2="207" text="" dashed="false" filled="false" />
-  <primitive id="tick:0" kind="text" role="tick" x="178" y="214" x2="100" y2="18" text="-4.064" dashed="false" filled="false" />
-  <primitive id="grid:1" kind="line" role="grid" x="366.75" y="97" x2="366.75" y2="207" text="" dashed="false" filled="false" />
-  <primitive id="grid:2" kind="line" role="grid" x="505.5" y="97" x2="505.5" y2="207" text="" dashed="false" filled="false" />
-  <primitive id="tick:2" kind="text" role="tick" x="455.5" y="214" x2="100" y2="18" text="2.7031" dashed="false" filled="false" />
-  <primitive id="grid:3" kind="line" role="grid" x="644.25" y="97" x2="644.25" y2="207" text="" dashed="false" filled="false" />
-  <primitive id="tick:3" kind="text" role="tick" x="594.25" y="214" x2="100" y2="18" text="6.0867" dashed="false" filled="false" />
-  <primitive id="grid:4" kind="line" role="grid" x="783" y="97" x2="783" y2="207" text="" dashed="false" filled="false" />
-  <primitive id="tick:4" kind="text" role="tick" x="733" y="214" x2="100" y2="18" text="9.4703" dashed="false" filled="false" />
-  <primitive id="zero" kind="line" role="zero" x="394.65190277405623" y="97" x2="394.65190277405623" y2="207" text="Zero difference" dashed="true" filled="false" />
-  <primitive id="zero-label" kind="text" role="zero-label" x="354.65190277405623" y="214" x2="80" y2="18" text="0 (null)" dashed="false" filled="false" />
-  <primitive id="label:admitted:0" kind="text" role="treatment-label" x="20" y="102" x2="192" y2="24" text="A [admitted:0]" dashed="false" filled="false" />
-  <primitive id="interval:admitted:0" kind="line" role="interval" x="368.20123065883752" y="112" x2="626.138372147875" y2="112" text="A [admitted:0]; difference=2.5; simultaneous lower=-0.64502570938522341; upper=5.645025709385223; Do not reject; " dashed="false" filled="false" />
-  <primitive id="lower:admitted:0" kind="line" role="endcap" x="368.20123065883752" y="107" x2="368.20123065883752" y2="117" text="A [admitted:0]; difference=2.5; simultaneous lower=-0.64502570938522341; upper=5.645025709385223; Do not reject; " dashed="false" filled="false" />
-  <primitive id="upper:admitted:0" kind="line" role="endcap" x="626.138372147875" y="107" x2="626.138372147875" y2="117" text="A [admitted:0]; difference=2.5; simultaneous lower=-0.64502570938522341; upper=5.645025709385223; Do not reject; " dashed="false" filled="false" />
-  <primitive id="marker:admitted:0" kind="circle" role="marker" x="497.16980140335625" y="112" x2="5" y2="5" text="A [admitted:0]; difference=2.5; simultaneous lower=-0.64502570938522341; upper=5.645025709385223; Do not reject; " dashed="false" filled="false" />
-  <primitive id="decision:admitted:0" kind="text" role="decision" x="798" y="102" x2="145" y2="24" text="Do not reject" dashed="false" filled="false" />
-  <primitive id="label:admitted:2" kind="text" role="treatment-label" x="20" y="142" x2="192" y2="24" text="B [admitted:2]" dashed="false" filled="false" />
-  <primitive id="interval:admitted:2" kind="line" role="interval" x="257.73214285714289" y="152" x2="490.56450323924958" y2="152" text="B [admitted:2]; difference=-0.5; simultaneous lower=-3.3389232940681128; upper=2.3389232940681128; Do not reject; " dashed="false" filled="false" />
-  <primitive id="lower:admitted:2" kind="line" role="endcap" x="257.73214285714289" y="147" x2="257.73214285714289" y2="157" text="B [admitted:2]; difference=-0.5; simultaneous lower=-3.3389232940681128; upper=2.3389232940681128; Do not reject; " dashed="false" filled="false" />
-  <primitive id="upper:admitted:2" kind="line" role="endcap" x="490.56450323924958" y="147" x2="490.56450323924958" y2="157" text="B [admitted:2]; difference=-0.5; simultaneous lower=-3.3389232940681128; upper=2.3389232940681128; Do not reject; " dashed="false" filled="false" />
-  <primitive id="marker:admitted:2" kind="circle" role="marker" x="374.14832304819618" y="152" x2="5" y2="5" text="B [admitted:2]; difference=-0.5; simultaneous lower=-3.3389232940681128; upper=2.3389232940681128; Do not reject; " dashed="false" filled="false" />
-  <primitive id="decision:admitted:2" kind="text" role="decision" x="798" y="142" x2="145" y2="24" text="Do not reject" dashed="false" filled="false" />
-  <primitive id="label:admitted:3" kind="text" role="treatment-label" x="20" y="182" x2="192" y2="24" text="D [admitted:3]" dashed="false" filled="false" />
-  <primitive id="interval:admitted:3" kind="line" role="interval" x="528.12186182589551" y="192" x2="753.26785714285722" y2="192" text="D [admitted:3]; difference=6; simultaneous lower=3.2547964998400047; upper=8.7452035001599953; Reject; " dashed="false" filled="false" />
-  <primitive id="lower:admitted:3" kind="line" role="endcap" x="528.12186182589551" y="187" x2="528.12186182589551" y2="197" text="D [admitted:3]; difference=6; simultaneous lower=3.2547964998400047; upper=8.7452035001599953; Reject; " dashed="false" filled="false" />
-  <primitive id="upper:admitted:3" kind="line" role="endcap" x="753.26785714285722" y="187" x2="753.26785714285722" y2="197" text="D [admitted:3]; difference=6; simultaneous lower=3.2547964998400047; upper=8.7452035001599953; Reject; " dashed="false" filled="false" />
-  <primitive id="marker:admitted:3" kind="square" role="marker" x="640.69485948437637" y="192" x2="5" y2="5" text="D [admitted:3]; difference=6; simultaneous lower=3.2547964998400047; upper=8.7452035001599953; Reject; " dashed="false" filled="true" />
-  <primitive id="decision:admitted:3" kind="text" role="decision" x="798" y="182" x2="145" y2="24" text="Reject" dashed="false" filled="false" />
-  <primitive id="axis" kind="line" role="axis" x="228" y="207" x2="783" y2="207" text="" dashed="false" filled="false" />
-  <primitive id="axis-label" kind="text" role="axis-label" x="228" y="236" x2="555" y2="22" text="Treatment minus control (original measurement units)" dashed="false" filled="false" />
-  <primitive id="legend" kind="text" role="legend" x="24" y="262" x2="900" y2="22" text="Filled square: reject; open circle: do not reject. * Numerical boundary unresolved. Non-rejection is not equivalence." dashed="false" filled="false" />
+<capture key="worked-unequal" available="true" diagnostic="" alpha="0.05" critical="2.5572695553344964" controlId="admitted:1" controlLabel="C" width="948" height="292" minimum="-4.0639709017218" maximum="9.470251107813683" plotLeft="228" plotWidth="555">
+  <row id="admitted:0" label="A" difference="2.5" se="1.2298373876248831" lower="-0.6450257093852234" upper="5.645025709385223" p="0.13605647720804334" reject="false" boundary="false" />
+  <row id="admitted:2" label="B" difference="-0.5" se="1.1101384631690794" lower="-3.338923294068113" upper="2.338923294068113" p="0.9404899787304077" reject="false" boundary="false" />
+  <row id="admitted:3" label="D" difference="6" se="1.0734900802433855" lower="3.2547964998400047" upper="8.745203500159995" p="7.4770074870302E-05" reject="true" boundary="false" />
+  <primitive id="title" kind="text" role="title" x="24" y="12" x2="900" y2="26" text="Two-sided Dunnett simultaneous 95% confidence intervals" centerText="false" dashed="false" filled="false" />
+  <primitive id="control" kind="text" role="subtitle" x="24" y="44" x2="900" y2="22" text="Control: C [admitted:1]" centerText="false" dashed="false" filled="false" />
+  <primitive id="family" kind="text" role="subtitle" x="24" y="66" x2="900" y2="20" text="Single-step; all 3 treatments; pooled df=18; alpha=0.05" centerText="false" dashed="false" filled="false" />
+  <primitive id="grid:0" kind="line" role="grid" x="228" y="97" x2="228" y2="207" text="" centerText="false" dashed="false" filled="false" />
+  <primitive id="tick:0" kind="text" role="tick" x="178" y="214" x2="100" y2="18" text="-4.064" centerText="true" dashed="false" filled="false" />
+  <primitive id="grid:1" kind="line" role="grid" x="366.75" y="97" x2="366.75" y2="207" text="" centerText="false" dashed="false" filled="false" />
+  <primitive id="grid:2" kind="line" role="grid" x="505.5" y="97" x2="505.5" y2="207" text="" centerText="false" dashed="false" filled="false" />
+  <primitive id="tick:2" kind="text" role="tick" x="455.5" y="214" x2="100" y2="18" text="2.7031" centerText="true" dashed="false" filled="false" />
+  <primitive id="grid:3" kind="line" role="grid" x="644.25" y="97" x2="644.25" y2="207" text="" centerText="false" dashed="false" filled="false" />
+  <primitive id="tick:3" kind="text" role="tick" x="594.25" y="214" x2="100" y2="18" text="6.0867" centerText="true" dashed="false" filled="false" />
+  <primitive id="grid:4" kind="line" role="grid" x="783" y="97" x2="783" y2="207" text="" centerText="false" dashed="false" filled="false" />
+  <primitive id="tick:4" kind="text" role="tick" x="733" y="214" x2="100" y2="18" text="9.4703" centerText="true" dashed="false" filled="false" />
+  <primitive id="zero" kind="line" role="zero" x="394.6519027740562" y="97" x2="394.6519027740562" y2="207" text="Zero difference" centerText="false" dashed="true" filled="false" />
+  <primitive id="zero-label" kind="text" role="zero-label" x="354.6519027740562" y="214" x2="80" y2="18" text="0 (null)" centerText="true" dashed="false" filled="false" />
+  <primitive id="label:admitted:0" kind="text" role="treatment-label" x="20" y="102" x2="192" y2="24" text="A [admitted:0]" centerText="false" dashed="false" filled="false" />
+  <primitive id="interval:admitted:0" kind="line" role="interval" x="368.2012306588375" y="112" x2="626.138372147875" y2="112" text="A [admitted:0]; difference=2.5; simultaneous lower=-0.6450257093852234; upper=5.645025709385223; Do not reject; " centerText="false" dashed="false" filled="false" />
+  <primitive id="lower:admitted:0" kind="line" role="endcap" x="368.2012306588375" y="107" x2="368.2012306588375" y2="117" text="A [admitted:0]; difference=2.5; simultaneous lower=-0.6450257093852234; upper=5.645025709385223; Do not reject; " centerText="false" dashed="false" filled="false" />
+  <primitive id="upper:admitted:0" kind="line" role="endcap" x="626.138372147875" y="107" x2="626.138372147875" y2="117" text="A [admitted:0]; difference=2.5; simultaneous lower=-0.6450257093852234; upper=5.645025709385223; Do not reject; " centerText="false" dashed="false" filled="false" />
+  <primitive id="marker:admitted:0" kind="circle" role="marker" x="497.16980140335625" y="112" x2="5" y2="5" text="A [admitted:0]; difference=2.5; simultaneous lower=-0.6450257093852234; upper=5.645025709385223; Do not reject; " centerText="false" dashed="false" filled="false" />
+  <primitive id="decision:admitted:0" kind="text" role="decision" x="798" y="102" x2="145" y2="24" text="Do not reject" centerText="false" dashed="false" filled="false" />
+  <primitive id="label:admitted:2" kind="text" role="treatment-label" x="20" y="142" x2="192" y2="24" text="B [admitted:2]" centerText="false" dashed="false" filled="false" />
+  <primitive id="interval:admitted:2" kind="line" role="interval" x="257.7321428571429" y="152" x2="490.5645032392496" y2="152" text="B [admitted:2]; difference=-0.5; simultaneous lower=-3.338923294068113; upper=2.338923294068113; Do not reject; " centerText="false" dashed="false" filled="false" />
+  <primitive id="lower:admitted:2" kind="line" role="endcap" x="257.7321428571429" y="147" x2="257.7321428571429" y2="157" text="B [admitted:2]; difference=-0.5; simultaneous lower=-3.338923294068113; upper=2.338923294068113; Do not reject; " centerText="false" dashed="false" filled="false" />
+  <primitive id="upper:admitted:2" kind="line" role="endcap" x="490.5645032392496" y="147" x2="490.5645032392496" y2="157" text="B [admitted:2]; difference=-0.5; simultaneous lower=-3.338923294068113; upper=2.338923294068113; Do not reject; " centerText="false" dashed="false" filled="false" />
+  <primitive id="marker:admitted:2" kind="circle" role="marker" x="374.1483230481962" y="152" x2="5" y2="5" text="B [admitted:2]; difference=-0.5; simultaneous lower=-3.338923294068113; upper=2.338923294068113; Do not reject; " centerText="false" dashed="false" filled="false" />
+  <primitive id="decision:admitted:2" kind="text" role="decision" x="798" y="142" x2="145" y2="24" text="Do not reject" centerText="false" dashed="false" filled="false" />
+  <primitive id="label:admitted:3" kind="text" role="treatment-label" x="20" y="182" x2="192" y2="24" text="D [admitted:3]" centerText="false" dashed="false" filled="false" />
+  <primitive id="interval:admitted:3" kind="line" role="interval" x="528.1218618258955" y="192" x2="753.2678571428572" y2="192" text="D [admitted:3]; difference=6; simultaneous lower=3.2547964998400047; upper=8.745203500159995; Reject; " centerText="false" dashed="false" filled="false" />
+  <primitive id="lower:admitted:3" kind="line" role="endcap" x="528.1218618258955" y="187" x2="528.1218618258955" y2="197" text="D [admitted:3]; difference=6; simultaneous lower=3.2547964998400047; upper=8.745203500159995; Reject; " centerText="false" dashed="false" filled="false" />
+  <primitive id="upper:admitted:3" kind="line" role="endcap" x="753.2678571428572" y="187" x2="753.2678571428572" y2="197" text="D [admitted:3]; difference=6; simultaneous lower=3.2547964998400047; upper=8.745203500159995; Reject; " centerText="false" dashed="false" filled="false" />
+  <primitive id="marker:admitted:3" kind="square" role="marker" x="640.6948594843764" y="192" x2="5" y2="5" text="D [admitted:3]; difference=6; simultaneous lower=3.2547964998400047; upper=8.745203500159995; Reject; " centerText="false" dashed="false" filled="true" />
+  <primitive id="decision:admitted:3" kind="text" role="decision" x="798" y="182" x2="145" y2="24" text="Reject" centerText="false" dashed="false" filled="false" />
+  <primitive id="axis" kind="line" role="axis" x="228" y="207" x2="783" y2="207" text="" centerText="false" dashed="false" filled="false" />
+  <primitive id="axis-label" kind="text" role="axis-label" x="228" y="236" x2="555" y2="22" text="Treatment minus control (original measurement units)" centerText="true" dashed="false" filled="false" />
+  <primitive id="legend" kind="text" role="legend" x="24" y="262" x2="900" y2="22" text="Filled square: reject; open circle: do not reject. * Numerical boundary unresolved. Non-rejection is not equivalence." centerText="false" dashed="false" filled="false" />
 </capture>

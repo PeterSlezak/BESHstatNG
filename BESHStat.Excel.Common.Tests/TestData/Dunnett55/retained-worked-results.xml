@@ -1,0 +1,243 @@
+<?xml version='1.0' encoding='utf-8'?>
+<retainedResults predecessorArchiveSha256="9ba8458e0d0b6c8388c54a0bf30e9ee0da5afe1fd9212fb695c39e41115634ce" provenance="Exact reviewed typed captures, not fresh numerical reference execution">
+  <result alpha="0.05" df="18" mse="3.361111111111105" critical="2.5572695553344964" critical_lower="2.5572695392942077" critical_upper="2.5572695713747855" captureSha256="f18e67d6ead8940ec8754c7013dc01e2b829b5728e6b80d252009dc9cddc7c41" controlId="admitted:1">
+    <group Id="admitted:0" Label="A" Count="4" Mean="12.5" WithinSse="5" />
+    <group Id="admitted:1" Label="C" Count="5" Mean="10" WithinSse="10" />
+    <group Id="admitted:2" Label="B" Count="6" Mean="9.5" WithinSse="17.5" />
+    <group Id="admitted:3" Label="D" Count="7" Mean="16" WithinSse="28" />
+    <comparison Difference="2.5" StandardError="1.2298373876248831" Statistic="2.0327890704543563" Lower="-0.6450257093852234" Upper="5.645025709385223" Reject="false" BoundaryUnresolved="false" Diagnostic="" groupId="admitted:0">
+      <probability Value="0.13605647720804334" ErrorBound="6.803417526296784e-10" Available="true" Diagnostic="" Evaluations="2068368" />
+    </comparison>
+    <comparison Difference="-0.5" StandardError="1.1101384631690794" Statistic="-0.4503942675516933" Lower="-3.338923294068113" Upper="2.338923294068113" Reject="false" BoundaryUnresolved="false" Diagnostic="" groupId="admitted:2">
+      <probability Value="0.9404899787304077" ErrorBound="4.703126578770093e-09" Available="true" Diagnostic="" Evaluations="2137888" />
+    </comparison>
+    <comparison Difference="6" StandardError="1.0734900802433855" Statistic="5.589245872341604" Lower="3.2547964998400047" Upper="8.745203500159995" Reject="true" BoundaryUnresolved="false" Diagnostic="" groupId="admitted:3">
+      <probability Value="7.4770074870302e-05" ErrorBound="3.7387829183121214e-13" Available="true" Diagnostic="" Evaluations="2232208" />
+    </comparison>
+    <table footerRows="2" pvalueColumns="">
+      <cell row="0" column="0" type="System.String" value="Dunnett multiple comparisons versus control" roundtrip="" ieee_hex="" />
+      <cell row="0" column="1" type="System.String" value="Value" roundtrip="" ieee_hex="" />
+      <cell row="1" column="0" type="System.String" value="Method" roundtrip="" ieee_hex="" />
+      <cell row="1" column="1" type="System.String" value="Dunnett two-sided single-step" roundtrip="" ieee_hex="" />
+      <cell row="2" column="0" type="System.String" value="Control" roundtrip="" ieee_hex="" />
+      <cell row="2" column="1" type="System.String" value="C [admitted:1]" roundtrip="" ieee_hex="" />
+      <cell row="3" column="0" type="System.String" value="Control n" roundtrip="" ieee_hex="" />
+      <cell row="3" column="1" type="System.Int32" value="5" roundtrip="" ieee_hex="" />
+      <cell row="4" column="0" type="System.String" value="Control mean" roundtrip="" ieee_hex="" />
+      <cell row="4" column="1" type="System.Double" value="10" roundtrip="10" ieee_hex="4024000000000000" />
+      <cell row="5" column="0" type="System.String" value="Family size" roundtrip="" ieee_hex="" />
+      <cell row="5" column="1" type="System.Int32" value="3" roundtrip="" ieee_hex="" />
+      <cell row="6" column="0" type="System.String" value="Alpha" roundtrip="" ieee_hex="" />
+      <cell row="6" column="1" type="System.Double" value="0.05" roundtrip="0.05" ieee_hex="3FA999999999999A" />
+      <cell row="7" column="0" type="System.String" value="Simultaneous confidence" roundtrip="" ieee_hex="" />
+      <cell row="7" column="1" type="System.Double" value="0.95" roundtrip="0.95" ieee_hex="3FEE666666666666" />
+      <cell row="8" column="0" type="System.String" value="Pooled error df" roundtrip="" ieee_hex="" />
+      <cell row="8" column="1" type="System.Double" value="18" roundtrip="18" ieee_hex="4032000000000000" />
+      <cell row="9" column="0" type="System.String" value="Pooled MSE" roundtrip="" ieee_hex="" />
+      <cell row="9" column="1" type="System.Double" value="3.361111111111105" roundtrip="3.3611111111111049" ieee_hex="400AE38E38E38E2B" />
+      <cell row="10" column="0" type="System.String" value="Common critical d" roundtrip="" ieee_hex="" />
+      <cell row="10" column="1" type="System.Double" value="2.5572695553344964" roundtrip="2.5572695553344964" ieee_hex="40047549BD99BEB8" />
+      <cell row="11" column="0" type="System.String" value="Critical bracket lower" roundtrip="" ieee_hex="" />
+      <cell row="11" column="1" type="System.Double" value="2.5572695392942077" roundtrip="2.5572695392942077" ieee_hex="40047549BB729AD9" />
+      <cell row="12" column="0" type="System.String" value="Critical bracket upper" roundtrip="" ieee_hex="" />
+      <cell row="12" column="1" type="System.Double" value="2.5572695713747855" roundtrip="2.5572695713747855" ieee_hex="40047549BFC0E298" />
+      <cell row="13" column="0" type="System.String" value="Availability" roundtrip="" ieee_hex="" />
+      <cell row="13" column="1" type="System.String" value="Available" roundtrip="" ieee_hex="" />
+      <cell row="14" column="0" type="System.String" value="Diagnostic" roundtrip="" ieee_hex="" />
+      <cell row="14" column="1" type="System.String" value="" roundtrip="" ieee_hex="" />
+      <cell row="15" column="0" type="System.String" value="Decision" roundtrip="" ieee_hex="" />
+      <cell row="15" column="1" type="System.String" value="Strict |t| &gt; unrounded d; equality does not reject" roundtrip="" ieee_hex="" />
+      <cell row="16" column="0" type="System.String" value="Independent normal errors; common positive variance; prespecified control; all admitted non-control groups; no omnibus F rejection prerequisite." roundtrip="" ieee_hex="" />
+      <cell row="16" column="1" type="null" value="" roundtrip="" ieee_hex="" />
+      <cell row="17" column="0" type="System.String" value="Dunnett simultaneous CI plot: available (portable scene; native Excel validation NOT_RUN)" roundtrip="" ieee_hex="" />
+      <cell row="17" column="1" type="null" value="" roundtrip="" ieee_hex="" />
+    </table>
+    <table footerRows="1" pvalueColumns="8">
+      <cell row="0" column="0" type="System.String" value="Dunnett treatment [identity]" roundtrip="" ieee_hex="" />
+      <cell row="0" column="1" type="System.String" value="Control [identity]" roundtrip="" ieee_hex="" />
+      <cell row="0" column="2" type="System.String" value="Treatment n" roundtrip="" ieee_hex="" />
+      <cell row="0" column="3" type="System.String" value="Control n" roundtrip="" ieee_hex="" />
+      <cell row="0" column="4" type="System.String" value="Treatment minus control" roundtrip="" ieee_hex="" />
+      <cell row="0" column="5" type="System.String" value="SE" roundtrip="" ieee_hex="" />
+      <cell row="0" column="6" type="System.String" value="Signed t" roundtrip="" ieee_hex="" />
+      <cell row="0" column="7" type="System.String" value="Adjusted p (single-step)" roundtrip="" ieee_hex="" />
+      <cell row="0" column="8" type="System.String" value="Simultaneous lower" roundtrip="" ieee_hex="" />
+      <cell row="0" column="9" type="System.String" value="Simultaneous upper" roundtrip="" ieee_hex="" />
+      <cell row="0" column="10" type="System.String" value="Stored decision" roundtrip="" ieee_hex="" />
+      <cell row="0" column="11" type="System.String" value="Estimated p error" roundtrip="" ieee_hex="" />
+      <cell row="0" column="12" type="System.String" value="Boundary diagnostic" roundtrip="" ieee_hex="" />
+      <cell row="1" column="0" type="System.String" value="A [admitted:0]" roundtrip="" ieee_hex="" />
+      <cell row="1" column="1" type="System.String" value="C [admitted:1]" roundtrip="" ieee_hex="" />
+      <cell row="1" column="2" type="System.Int32" value="4" roundtrip="" ieee_hex="" />
+      <cell row="1" column="3" type="System.Int32" value="5" roundtrip="" ieee_hex="" />
+      <cell row="1" column="4" type="System.Double" value="2.5" roundtrip="2.5" ieee_hex="4004000000000000" />
+      <cell row="1" column="5" type="System.Double" value="1.2298373876248831" roundtrip="1.2298373876248831" ieee_hex="3FF3AD69F7F3F380" />
+      <cell row="1" column="6" type="System.Double" value="2.0327890704543563" roundtrip="2.0327890704543563" ieee_hex="40004326EA8A2440" />
+      <cell row="1" column="7" type="System.Double" value="0.13605647720804334" roundtrip="0.13605647720804334" ieee_hex="3FC16A4C74023DF3" />
+      <cell row="1" column="8" type="System.Double" value="-0.6450257093852234" roundtrip="-0.64502570938522341" ieee_hex="BFE4A40CF4DC7084" />
+      <cell row="1" column="9" type="System.Double" value="5.645025709385223" roundtrip="5.645025709385223" ieee_hex="401694819E9B8E10" />
+      <cell row="1" column="10" type="System.String" value="Do not reject" roundtrip="" ieee_hex="" />
+      <cell row="1" column="11" type="System.Double" value="6.803417526296784e-10" roundtrip="6.803417526296784E-10" ieee_hex="3E0760596E8B597A" />
+      <cell row="1" column="12" type="System.String" value="" roundtrip="" ieee_hex="" />
+      <cell row="2" column="0" type="System.String" value="B [admitted:2]" roundtrip="" ieee_hex="" />
+      <cell row="2" column="1" type="System.String" value="C [admitted:1]" roundtrip="" ieee_hex="" />
+      <cell row="2" column="2" type="System.Int32" value="6" roundtrip="" ieee_hex="" />
+      <cell row="2" column="3" type="System.Int32" value="5" roundtrip="" ieee_hex="" />
+      <cell row="2" column="4" type="System.Double" value="-0.5" roundtrip="-0.5" ieee_hex="BFE0000000000000" />
+      <cell row="2" column="5" type="System.Double" value="1.1101384631690794" roundtrip="1.1101384631690794" ieee_hex="3FF1C3208C957C81" />
+      <cell row="2" column="6" type="System.Double" value="-0.4503942675516933" roundtrip="-0.45039426755169332" ieee_hex="BFDCD3427A5C2F76" />
+      <cell row="2" column="7" type="System.Double" value="0.9404899787304077" roundtrip="0.94048997873040774" ieee_hex="3FEE187E709B9C5C" />
+      <cell row="2" column="8" type="System.Double" value="-3.338923294068113" roundtrip="-3.3389232940681128" ieee_hex="C00AB61D6A7F0047" />
+      <cell row="2" column="9" type="System.Double" value="2.338923294068113" roundtrip="2.3389232940681128" ieee_hex="4002B61D6A7F0047" />
+      <cell row="2" column="10" type="System.String" value="Do not reject" roundtrip="" ieee_hex="" />
+      <cell row="2" column="11" type="System.Double" value="4.703126578770093e-09" roundtrip="4.7031265787700934E-09" ieee_hex="3E34332471B8D546" />
+      <cell row="2" column="12" type="System.String" value="" roundtrip="" ieee_hex="" />
+      <cell row="3" column="0" type="System.String" value="D [admitted:3]" roundtrip="" ieee_hex="" />
+      <cell row="3" column="1" type="System.String" value="C [admitted:1]" roundtrip="" ieee_hex="" />
+      <cell row="3" column="2" type="System.Int32" value="7" roundtrip="" ieee_hex="" />
+      <cell row="3" column="3" type="System.Int32" value="5" roundtrip="" ieee_hex="" />
+      <cell row="3" column="4" type="System.Double" value="6" roundtrip="6" ieee_hex="4018000000000000" />
+      <cell row="3" column="5" type="System.Double" value="1.0734900802433855" roundtrip="1.0734900802433855" ieee_hex="3FF12D03EF339CB3" />
+      <cell row="3" column="6" type="System.Double" value="5.589245872341604" roundtrip="5.5892458723416043" ieee_hex="40165B63451C0A6D" />
+      <cell row="3" column="7" type="System.Double" value="7.4770074870302e-05" roundtrip="7.4770074870302E-05" ieee_hex="3F1399BC1AEB16CC" />
+      <cell row="3" column="8" type="System.Double" value="3.2547964998400047" roundtrip="3.2547964998400047" ieee_hex="400A09D2BF4F95B0" />
+      <cell row="3" column="9" type="System.Double" value="8.745203500159995" roundtrip="8.7452035001599953" ieee_hex="40217D8B502C1A94" />
+      <cell row="3" column="10" type="System.String" value="Reject" roundtrip="" ieee_hex="" />
+      <cell row="3" column="11" type="System.Double" value="3.7387829183121214e-13" roundtrip="3.7387829183121214E-13" ieee_hex="3D5A4F314A810A9A" />
+      <cell row="3" column="12" type="System.String" value="" roundtrip="" ieee_hex="" />
+      <cell row="4" column="0" type="System.String" value="Two-sided Dunnett simultaneous intervals use one common d and the entire family. Non-rejection is not equivalence. Display rounding never determines significance." roundtrip="" ieee_hex="" />
+      <cell row="4" column="1" type="null" value="" roundtrip="" ieee_hex="" />
+      <cell row="4" column="2" type="null" value="" roundtrip="" ieee_hex="" />
+      <cell row="4" column="3" type="null" value="" roundtrip="" ieee_hex="" />
+      <cell row="4" column="4" type="null" value="" roundtrip="" ieee_hex="" />
+      <cell row="4" column="5" type="null" value="" roundtrip="" ieee_hex="" />
+      <cell row="4" column="6" type="null" value="" roundtrip="" ieee_hex="" />
+      <cell row="4" column="7" type="null" value="" roundtrip="" ieee_hex="" />
+      <cell row="4" column="8" type="null" value="" roundtrip="" ieee_hex="" />
+      <cell row="4" column="9" type="null" value="" roundtrip="" ieee_hex="" />
+      <cell row="4" column="10" type="null" value="" roundtrip="" ieee_hex="" />
+      <cell row="4" column="11" type="null" value="" roundtrip="" ieee_hex="" />
+      <cell row="4" column="12" type="null" value="" roundtrip="" ieee_hex="" />
+    </table>
+  </result>
+  <result alpha="0.01" df="18" mse="3.361111111111105" critical="3.3265701242199617" critical_lower="3.3265700943030967" critical_upper="3.326570154136826" captureSha256="745dfc71a7282795809fe599077f641e8659b837ff63bcec29aaac4204d51516" controlId="admitted:1">
+    <group Id="admitted:0" Label="A" Count="4" Mean="12.5" WithinSse="5" />
+    <group Id="admitted:1" Label="C" Count="5" Mean="10" WithinSse="10" />
+    <group Id="admitted:2" Label="B" Count="6" Mean="9.5" WithinSse="17.5" />
+    <group Id="admitted:3" Label="D" Count="7" Mean="16" WithinSse="28" />
+    <comparison Difference="2.5" StandardError="1.2298373876248831" Statistic="2.0327890704543563" Lower="-1.5911403113216611" Upper="6.591140311321661" Reject="false" BoundaryUnresolved="false" Diagnostic="" groupId="admitted:0">
+      <probability Value="0.13605647720804334" ErrorBound="6.803417526296784e-10" Available="true" Diagnostic="" Evaluations="2120384" />
+    </comparison>
+    <comparison Difference="-0.5" StandardError="1.1101384631690794" Statistic="-0.4503942675516933" Lower="-4.192953445325722" Upper="3.192953445325722" Reject="false" BoundaryUnresolved="false" Diagnostic="" groupId="admitted:2">
+      <probability Value="0.9404899787304077" ErrorBound="4.703126578770093e-09" Available="true" Diagnostic="" Evaluations="2189904" />
+    </comparison>
+    <comparison Difference="6" StandardError="1.0734900802433855" Statistic="5.589245872341604" Lower="2.4289599704158644" Upper="9.571040029584136" Reject="true" BoundaryUnresolved="false" Diagnostic="" groupId="admitted:3">
+      <probability Value="7.4770074870302e-05" ErrorBound="3.7387829183121214e-13" Available="true" Diagnostic="" Evaluations="2284224" />
+    </comparison>
+    <table footerRows="2" pvalueColumns="">
+      <cell row="0" column="0" type="System.String" value="Dunnett multiple comparisons versus control" roundtrip="" ieee_hex="" />
+      <cell row="0" column="1" type="System.String" value="Value" roundtrip="" ieee_hex="" />
+      <cell row="1" column="0" type="System.String" value="Method" roundtrip="" ieee_hex="" />
+      <cell row="1" column="1" type="System.String" value="Dunnett two-sided single-step" roundtrip="" ieee_hex="" />
+      <cell row="2" column="0" type="System.String" value="Control" roundtrip="" ieee_hex="" />
+      <cell row="2" column="1" type="System.String" value="C [admitted:1]" roundtrip="" ieee_hex="" />
+      <cell row="3" column="0" type="System.String" value="Control n" roundtrip="" ieee_hex="" />
+      <cell row="3" column="1" type="System.Int32" value="5" roundtrip="" ieee_hex="" />
+      <cell row="4" column="0" type="System.String" value="Control mean" roundtrip="" ieee_hex="" />
+      <cell row="4" column="1" type="System.Double" value="10" roundtrip="10" ieee_hex="4024000000000000" />
+      <cell row="5" column="0" type="System.String" value="Family size" roundtrip="" ieee_hex="" />
+      <cell row="5" column="1" type="System.Int32" value="3" roundtrip="" ieee_hex="" />
+      <cell row="6" column="0" type="System.String" value="Alpha" roundtrip="" ieee_hex="" />
+      <cell row="6" column="1" type="System.Double" value="0.01" roundtrip="0.01" ieee_hex="3F847AE147AE147B" />
+      <cell row="7" column="0" type="System.String" value="Simultaneous confidence" roundtrip="" ieee_hex="" />
+      <cell row="7" column="1" type="System.Double" value="0.99" roundtrip="0.99" ieee_hex="3FEFAE147AE147AE" />
+      <cell row="8" column="0" type="System.String" value="Pooled error df" roundtrip="" ieee_hex="" />
+      <cell row="8" column="1" type="System.Double" value="18" roundtrip="18" ieee_hex="4032000000000000" />
+      <cell row="9" column="0" type="System.String" value="Pooled MSE" roundtrip="" ieee_hex="" />
+      <cell row="9" column="1" type="System.Double" value="3.361111111111105" roundtrip="3.3611111111111049" ieee_hex="400AE38E38E38E2B" />
+      <cell row="10" column="0" type="System.String" value="Common critical d" roundtrip="" ieee_hex="" />
+      <cell row="10" column="1" type="System.Double" value="3.3265701242199617" roundtrip="3.3265701242199617" ieee_hex="400A9CD0CC1B00CE" />
+      <cell row="11" column="0" type="System.String" value="Critical bracket lower" roundtrip="" ieee_hex="" />
+      <cell row="11" column="1" type="System.Double" value="3.3265700943030967" roundtrip="3.3265700943030967" ieee_hex="400A9CD0C8171147" />
+      <cell row="12" column="0" type="System.String" value="Critical bracket upper" roundtrip="" ieee_hex="" />
+      <cell row="12" column="1" type="System.Double" value="3.326570154136826" roundtrip="3.3265701541368262" ieee_hex="400A9CD0D01EF054" />
+      <cell row="13" column="0" type="System.String" value="Availability" roundtrip="" ieee_hex="" />
+      <cell row="13" column="1" type="System.String" value="Available" roundtrip="" ieee_hex="" />
+      <cell row="14" column="0" type="System.String" value="Diagnostic" roundtrip="" ieee_hex="" />
+      <cell row="14" column="1" type="System.String" value="" roundtrip="" ieee_hex="" />
+      <cell row="15" column="0" type="System.String" value="Decision" roundtrip="" ieee_hex="" />
+      <cell row="15" column="1" type="System.String" value="Strict |t| &gt; unrounded d; equality does not reject" roundtrip="" ieee_hex="" />
+      <cell row="16" column="0" type="System.String" value="Independent normal errors; common positive variance; prespecified control; all admitted non-control groups; no omnibus F rejection prerequisite." roundtrip="" ieee_hex="" />
+      <cell row="16" column="1" type="null" value="" roundtrip="" ieee_hex="" />
+      <cell row="17" column="0" type="System.String" value="Dunnett simultaneous CI plot: available (portable scene; native Excel validation NOT_RUN)" roundtrip="" ieee_hex="" />
+      <cell row="17" column="1" type="null" value="" roundtrip="" ieee_hex="" />
+    </table>
+    <table footerRows="1" pvalueColumns="8">
+      <cell row="0" column="0" type="System.String" value="Dunnett treatment [identity]" roundtrip="" ieee_hex="" />
+      <cell row="0" column="1" type="System.String" value="Control [identity]" roundtrip="" ieee_hex="" />
+      <cell row="0" column="2" type="System.String" value="Treatment n" roundtrip="" ieee_hex="" />
+      <cell row="0" column="3" type="System.String" value="Control n" roundtrip="" ieee_hex="" />
+      <cell row="0" column="4" type="System.String" value="Treatment minus control" roundtrip="" ieee_hex="" />
+      <cell row="0" column="5" type="System.String" value="SE" roundtrip="" ieee_hex="" />
+      <cell row="0" column="6" type="System.String" value="Signed t" roundtrip="" ieee_hex="" />
+      <cell row="0" column="7" type="System.String" value="Adjusted p (single-step)" roundtrip="" ieee_hex="" />
+      <cell row="0" column="8" type="System.String" value="Simultaneous lower" roundtrip="" ieee_hex="" />
+      <cell row="0" column="9" type="System.String" value="Simultaneous upper" roundtrip="" ieee_hex="" />
+      <cell row="0" column="10" type="System.String" value="Stored decision" roundtrip="" ieee_hex="" />
+      <cell row="0" column="11" type="System.String" value="Estimated p error" roundtrip="" ieee_hex="" />
+      <cell row="0" column="12" type="System.String" value="Boundary diagnostic" roundtrip="" ieee_hex="" />
+      <cell row="1" column="0" type="System.String" value="A [admitted:0]" roundtrip="" ieee_hex="" />
+      <cell row="1" column="1" type="System.String" value="C [admitted:1]" roundtrip="" ieee_hex="" />
+      <cell row="1" column="2" type="System.Int32" value="4" roundtrip="" ieee_hex="" />
+      <cell row="1" column="3" type="System.Int32" value="5" roundtrip="" ieee_hex="" />
+      <cell row="1" column="4" type="System.Double" value="2.5" roundtrip="2.5" ieee_hex="4004000000000000" />
+      <cell row="1" column="5" type="System.Double" value="1.2298373876248831" roundtrip="1.2298373876248831" ieee_hex="3FF3AD69F7F3F380" />
+      <cell row="1" column="6" type="System.Double" value="2.0327890704543563" roundtrip="2.0327890704543563" ieee_hex="40004326EA8A2440" />
+      <cell row="1" column="7" type="System.Double" value="0.13605647720804334" roundtrip="0.13605647720804334" ieee_hex="3FC16A4C74023DF3" />
+      <cell row="1" column="8" type="System.Double" value="-1.5911403113216611" roundtrip="-1.5911403113216611" ieee_hex="BFF9754F8B0794A8" />
+      <cell row="1" column="9" type="System.Double" value="6.591140311321661" roundtrip="6.5911403113216611" ieee_hex="401A5D53E2C1E52A" />
+      <cell row="1" column="10" type="System.String" value="Do not reject" roundtrip="" ieee_hex="" />
+      <cell row="1" column="11" type="System.Double" value="6.803417526296784e-10" roundtrip="6.803417526296784E-10" ieee_hex="3E0760596E8B597A" />
+      <cell row="1" column="12" type="System.String" value="" roundtrip="" ieee_hex="" />
+      <cell row="2" column="0" type="System.String" value="B [admitted:2]" roundtrip="" ieee_hex="" />
+      <cell row="2" column="1" type="System.String" value="C [admitted:1]" roundtrip="" ieee_hex="" />
+      <cell row="2" column="2" type="System.Int32" value="6" roundtrip="" ieee_hex="" />
+      <cell row="2" column="3" type="System.Int32" value="5" roundtrip="" ieee_hex="" />
+      <cell row="2" column="4" type="System.Double" value="-0.5" roundtrip="-0.5" ieee_hex="BFE0000000000000" />
+      <cell row="2" column="5" type="System.Double" value="1.1101384631690794" roundtrip="1.1101384631690794" ieee_hex="3FF1C3208C957C81" />
+      <cell row="2" column="6" type="System.Double" value="-0.4503942675516933" roundtrip="-0.45039426755169332" ieee_hex="BFDCD3427A5C2F76" />
+      <cell row="2" column="7" type="System.Double" value="0.9404899787304077" roundtrip="0.94048997873040774" ieee_hex="3FEE187E709B9C5C" />
+      <cell row="2" column="8" type="System.Double" value="-4.192953445325722" roundtrip="-4.1929534453257222" ieee_hex="C010C59596854C4A" />
+      <cell row="2" column="9" type="System.Double" value="3.192953445325722" roundtrip="3.1929534453257218" ieee_hex="40098B2B2D0A9893" />
+      <cell row="2" column="10" type="System.String" value="Do not reject" roundtrip="" ieee_hex="" />
+      <cell row="2" column="11" type="System.Double" value="4.703126578770093e-09" roundtrip="4.7031265787700934E-09" ieee_hex="3E34332471B8D546" />
+      <cell row="2" column="12" type="System.String" value="" roundtrip="" ieee_hex="" />
+      <cell row="3" column="0" type="System.String" value="D [admitted:3]" roundtrip="" ieee_hex="" />
+      <cell row="3" column="1" type="System.String" value="C [admitted:1]" roundtrip="" ieee_hex="" />
+      <cell row="3" column="2" type="System.Int32" value="7" roundtrip="" ieee_hex="" />
+      <cell row="3" column="3" type="System.Int32" value="5" roundtrip="" ieee_hex="" />
+      <cell row="3" column="4" type="System.Double" value="6" roundtrip="6" ieee_hex="4018000000000000" />
+      <cell row="3" column="5" type="System.Double" value="1.0734900802433855" roundtrip="1.0734900802433855" ieee_hex="3FF12D03EF339CB3" />
+      <cell row="3" column="6" type="System.Double" value="5.589245872341604" roundtrip="5.5892458723416043" ieee_hex="40165B63451C0A6D" />
+      <cell row="3" column="7" type="System.Double" value="7.4770074870302e-05" roundtrip="7.4770074870302E-05" ieee_hex="3F1399BC1AEB16CC" />
+      <cell row="3" column="8" type="System.Double" value="2.4289599704158644" roundtrip="2.4289599704158644" ieee_hex="40036E8290A1D589" />
+      <cell row="3" column="9" type="System.Double" value="9.571040029584136" roundtrip="9.571040029584136" ieee_hex="4023245F5BD78A9E" />
+      <cell row="3" column="10" type="System.String" value="Reject" roundtrip="" ieee_hex="" />
+      <cell row="3" column="11" type="System.Double" value="3.7387829183121214e-13" roundtrip="3.7387829183121214E-13" ieee_hex="3D5A4F314A810A9A" />
+      <cell row="3" column="12" type="System.String" value="" roundtrip="" ieee_hex="" />
+      <cell row="4" column="0" type="System.String" value="Two-sided Dunnett simultaneous intervals use one common d and the entire family. Non-rejection is not equivalence. Display rounding never determines significance." roundtrip="" ieee_hex="" />
+      <cell row="4" column="1" type="null" value="" roundtrip="" ieee_hex="" />
+      <cell row="4" column="2" type="null" value="" roundtrip="" ieee_hex="" />
+      <cell row="4" column="3" type="null" value="" roundtrip="" ieee_hex="" />
+      <cell row="4" column="4" type="null" value="" roundtrip="" ieee_hex="" />
+      <cell row="4" column="5" type="null" value="" roundtrip="" ieee_hex="" />
+      <cell row="4" column="6" type="null" value="" roundtrip="" ieee_hex="" />
+      <cell row="4" column="7" type="null" value="" roundtrip="" ieee_hex="" />
+      <cell row="4" column="8" type="null" value="" roundtrip="" ieee_hex="" />
+      <cell row="4" column="9" type="null" value="" roundtrip="" ieee_hex="" />
+      <cell row="4" column="10" type="null" value="" roundtrip="" ieee_hex="" />
+      <cell row="4" column="11" type="null" value="" roundtrip="" ieee_hex="" />
+      <cell row="4" column="12" type="null" value="" roundtrip="" ieee_hex="" />
+    </table>
+  </result>
+</retainedResults>

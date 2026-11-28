@@ -6,64 +6,129 @@ Imports BESHStatNG.ExcelCommon
 Imports System.Windows.Forms
 
 Public Class UibyID
-    Private ckDunnett54 As System.Windows.Forms.CheckBox
-    Private cmbDunnettControl54 As ComboBox
-    Private btDunnettChoices54 As System.Windows.Forms.Button
-    Private ckDunnettPlot55 As System.Windows.Forms.CheckBox
+    Private dunnettInitialized As Boolean
+    Private dunnettIsAnova As Boolean
+    Private dunnettChoiceVersion As Object
+    Friend Delegate Function DunnettAcquisition54(ByRef errorText As String) As AssumptionReportInput
+    Friend Property DunnettChoiceAcquisition54 As DunnettAcquisition54
+    Friend Property DunnettChoiceFault54 As System.Action(Of Exception)
+    Friend Property DunnettInputReferenceCheck54 As Func(Of String, Boolean, Boolean)
 
     Private Sub InitializeDunnett54(isAnova As Boolean)
-        ckDunnett54 = New System.Windows.Forms.CheckBox With {.Text = "Dunnett (multiple comparisons vs control)", .Checked = False, .AutoSize = True, .Location = New System.Drawing.Point(10, 18)}
-        cmbDunnettControl54 = New ComboBox With {.DropDownStyle = ComboBoxStyle.DropDownList, .Location = New System.Drawing.Point(10, 45), .Width = 270, .Enabled = False}
-        btDunnettChoices54 = New System.Windows.Forms.Button With {.Text = "Load control choices", .Location = New System.Drawing.Point(285, 43), .Width = 125, .Enabled = False}
-        ckDunnettPlot55 = New System.Windows.Forms.CheckBox With {.Text = "Dunnett simultaneous CI plot", .Checked = False, .Enabled = False, .AutoSize = True, .Location = New System.Drawing.Point(10, 76)}
-        Dim group As New System.Windows.Forms.GroupBox With {.Text = "Comparisons to one prespecified control", .Location = New System.Drawing.Point(17, 300), .Size = New System.Drawing.Size(420, 110), .Visible = isAnova}
-        group.Controls.AddRange({ckDunnett54, cmbDunnettControl54, btDunnettChoices54, ckDunnettPlot55})
-        Me.TabPage_Options.Controls.Add(group)
-        If isAnova Then Me.TabPage_Options.AutoScroll = True
-        ConfigureDunnettControls54(ckDunnett54, cmbDunnettControl54, btDunnettChoices54, isAnova)
-        AddHandler ckDunnett54.CheckedChanged, Sub()
-                                                 cmbDunnettControl54.Enabled = ckDunnett54.Checked
-                                                 btDunnettChoices54.Enabled = ckDunnett54.Checked
-                                                 cmbDunnettControl54.SelectedIndex = -1
-                                                 UpdateDunnettPlotState55(ckDunnett54, cmbDunnettControl54, ckDunnettPlot55)
-                                             End Sub
-        AddHandler cmbDunnettControl54.SelectedIndexChanged, Sub()
-                                                               ckDunnettPlot55.Checked = False
-                                                               UpdateDunnettPlotState55(ckDunnett54, cmbDunnettControl54, ckDunnettPlot55)
-                                                           End Sub
-        AddHandler btDunnettChoices54.Click, AddressOf LoadDunnettChoices54
+        'Use only the owner's Designer instances. Ignore Designer-time CheckedChanged.
+        dunnettIsAnova = isAnova
+        ckDunnett.Checked = False
+        ckDunnett.Visible = isAnova : ckDunnett.Enabled = isAnova
+        cmbDunnettControl.Visible = isAnova : btDunnettChoices.Visible = isAnova
+        cmbDunnettControl.DropDownStyle = ComboBoxStyle.DropDownList
+        ClearDunnettSelection54()
+        DunnettChoiceAcquisition54 = AddressOf AcquireDunnettChoices54
+        DunnettChoiceFault54 = AddressOf ReportDunnettChoiceFault54
         AddHandler Me.RefEdit1.txtAddress.TextChanged, Sub() ClearDunnettSelection54()
         AddHandler Me.RefEdit2.txtAddress.TextChanged, Sub() ClearDunnettSelection54()
-        AddHandler Me.optByID.CheckedChanged, Sub() ClearDunnettSelection54()
+        dunnettInitialized = True
+        UpdateDunnettState54()
     End Sub
 
-    Friend Shared Sub UpdateDunnettPlotState55(check As System.Windows.Forms.CheckBox, choices As ComboBox, plot As System.Windows.Forms.CheckBox)
-        plot.Enabled = check.Checked AndAlso TypeOf choices.SelectedItem Is DunnettControlSelection54
-        If Not plot.Enabled Then plot.Checked = False
+    Private Sub DunnettCheckedChanged54(sender As Object, e As System.EventArgs) Handles ckDunnett.CheckedChanged
+        If Not dunnettInitialized Then Return
+        ClearDunnettSelection54()
+        UpdateDunnettState54()
     End Sub
 
-    Friend Shared Sub ConfigureDunnettControls54(check As System.Windows.Forms.CheckBox, choices As ComboBox, load As System.Windows.Forms.Button, visible As Boolean)
-        check.Checked = False : choices.Items.Clear() : choices.SelectedIndex = -1
-        check.Visible = visible : choices.Visible = visible : load.Visible = visible
-        choices.Enabled = False : load.Enabled = False
+    Private Sub DunnettLayoutChanged54(sender As Object, e As System.EventArgs) Handles optByID.CheckedChanged, optByColumn.CheckedChanged
+        If dunnettInitialized Then ClearDunnettSelection54()
+    End Sub
+
+    Private Sub UpdateDunnettState54()
+        cmbDunnettControl.Enabled = dunnettIsAnova AndAlso ckDunnett.Checked
+        btDunnettChoices.Enabled = dunnettIsAnova AndAlso ckDunnett.Checked
     End Sub
 
     Private Sub ClearDunnettSelection54()
-        If cmbDunnettControl54 IsNot Nothing Then cmbDunnettControl54.Items.Clear()
+        If cmbDunnettControl Is Nothing Then Return
+        dunnettChoiceVersion = New Object()
+        cmbDunnettControl.SelectedIndex = -1
+        cmbDunnettControl.Items.Clear()
     End Sub
 
-    Private Sub LoadDunnettChoices54(sender As Object, e As System.EventArgs)
-        Dim errorText As String = ""
-        Dim data = getDataMultipleGroups(errorText)
+    Private Sub LoadDunnettChoices54(sender As Object, e As System.EventArgs) Handles btDunnettChoices.Click
+        If Not dunnettInitialized OrElse Not dunnettIsAnova OrElse Not ckDunnett.Checked OrElse Not btDunnettChoices.Enabled Then Return
+        'Invalidate every old identity before validation/acquisition, including faults.
         ClearDunnettSelection54()
-        If errorText <> "" OrElse data Is Nothing Then
-            MsgBox(If(errorText, "Unable to admit groups."), vbExclamation)
-            Return
+        Dim version = dunnettChoiceVersion
+        Try
+            btDunnettChoices.Enabled = False
+            Dim errorText As String = ""
+            Dim input = DunnettChoiceAcquisition54.Invoke(errorText)
+            If input Is Nothing OrElse Not String.IsNullOrWhiteSpace(errorText) Then
+                Throw New ArgumentException(If(String.IsNullOrWhiteSpace(errorText), "Unable to admit groups. Select valid input ranges containing at least two nonempty finite groups, then retry.", errorText))
+            End If
+            'Choices validates the entire family before any item is exposed to the UI.
+            Dim choices = DunnettControlSelection54.Choices(input).ToArray()
+            If Not Object.ReferenceEquals(version, dunnettChoiceVersion) OrElse Not ckDunnett.Checked Then Return
+            cmbDunnettControl.Items.AddRange(choices)
+            cmbDunnettControl.SelectedIndex = -1
+        Catch ex As Exception
+            ClearDunnettSelection54()
+            DunnettChoiceFault54.Invoke(ex)
+        Finally
+            UpdateDunnettState54()
+        End Try
+    End Sub
+
+    Private Function AcquireDunnettChoices54(ByRef errorText As String) As AssumptionReportInput
+        If optByID.Checked = optByColumn.Checked Then Throw New ArgumentException("Select one input layout.")
+        'The same reference validation as Run, deliberately excluding output selection.
+        If ValidateDunnettInputReferences54() Then Throw New ArgumentException("Select valid input ranges, then load control choices again.")
+        Dim activeBook = AppGlobals.app.ActiveWorkbook
+        Dim sourceBook = If(RefEdit2.ExcelWorkBook, activeBook)
+        If ExcelDnaOutputTargetAdapter.TargetIdentity(sourceBook) <> ExcelDnaOutputTargetAdapter.TargetIdentity(activeBook) Then
+            Throw New DocumentLifecycleException(DocumentInvalidationReason.ActiveDocumentSwitched)
         End If
-        For Each choice In DunnettControlSelection54.Choices(WindowsAnovaWorkflowAdapter.CaptureDunnettInput54(data))
-            cmbDunnettControl54.Items.Add(choice)
-        Next
-        cmbDunnettControl54.SelectedIndex = -1
+        If optByID.Checked Then
+            Dim groupBook = If(RefEdit1.ExcelWorkBook, activeBook)
+            If ExcelDnaOutputTargetAdapter.TargetIdentity(groupBook) <> ExcelDnaOutputTargetAdapter.TargetIdentity(sourceBook) Then
+                Throw New DocumentLifecycleException(DocumentInvalidationReason.DocumentChanged)
+            End If
+            If WorksheetNameFromRefAdress(RefEdit1.Address, True) <> WorksheetNameFromRefAdress(RefEdit2.Address, True) Then
+                Throw New ArgumentException("Input reference ranges must be on the same worksheet.")
+            End If
+        End If
+        Dim data = getDataMultipleGroups(errorText)
+        If data Is Nothing OrElse Not String.IsNullOrWhiteSpace(errorText) Then Return Nothing
+        Return WindowsAnovaWorkflowAdapter.CaptureDunnettInput54(data)
+    End Function
+
+    Friend Function ValidateDunnettInputReferences54() As Boolean
+        Return checkInputs(includeOutput:=False, referenceCheck:=DunnettInputReferenceCheck54)
+    End Function
+
+    Private Sub ReportDunnettChoiceFault54(ex As Exception)
+        If TypeOf ex Is ArgumentException Then
+            MsgBox(If(String.IsNullOrWhiteSpace(ex.Message), "Unable to load control choices. Check the input ranges and retry.", ex.Message), vbExclamation)
+        ElseIf TypeOf ex Is SpreadsheetInputValidationException OrElse TypeOf ex Is DocumentLifecycleException OrElse TypeOf ex Is System.Runtime.InteropServices.COMException Then
+            ShowPilotFault(UserFaultMapper.FromException(ex), Nothing)
+        Else
+            CoreServices.Errors.LogAndThrow(ex, False, True)
+        End If
+    End Sub
+
+    'Read on the UI thread before the existing immutable capture/worker boundary.
+    Friend Function CreateDunnettGuiOptions54() As DunnettOptions54
+        If Not dunnettIsAnova OrElse Not ckDunnett.Checked Then Return Nothing
+        Dim control = TryCast(cmbDunnettControl.SelectedItem, DunnettControlSelection54)
+        If control Is Nothing Then Throw New ArgumentException("DUNNETT_CONTROL: load choices and explicitly select one admitted control; no default is inferred.")
+        Return New DunnettOptions54(control, simultaneousCiPlot:=True)
+    End Function
+
+    Friend Sub ValidateDunnettGuiRequest54(options As DunnettOptions54, input As AssumptionReportInput, alpha As Double)
+        Try
+            options.Validate(input, alpha)
+        Catch ex As ArgumentException
+            ClearDunnettSelection54()
+            Throw
+        End Try
     End Sub
     Private Const BoxPlotLegacyPaletteIndex As Integer = 4
     Private ReadOnly executionDispatcher As New WindowsExecutionDispatcher()
@@ -124,16 +189,21 @@ Public Class UibyID
         End If
     End Sub
 
-    Sub New(analysis As String, tagn As Integer)
-        ' This call is required by the designer.
+    'This constructor initializes the actual Designer and managed input-choice policy
+    'without acquiring an Excel connector. The normal constructor uses the same path.
+    Friend Sub New(tagn As Integer)
         InitializeComponent()
+        Me.Tag = tagn
+        InitializeDunnett54(tagn = HelpTopic.OneWayANOVA)
+    End Sub
+
+    Sub New(analysis As String, tagn As Integer)
+        Me.New(tagn)
 
         Me.RefEdit1.ExcelConnector = AppGlobals.app
         Me.RefEdit2.ExcelConnector = AppGlobals.app
         Me.RefEditOutput.ExcelConnector = AppGlobals.app
         Me.Text = analysis
-        Me.Tag = tagn
-        InitializeDunnett54(tagn = HelpTopic.OneWayANOVA)
         If tagn = HelpTopic.OneWayANOVA OrElse tagn = HelpTopic.KruskalWallisTest Then
             ' Real WinForms controls (rather than unbordered ToolStrip text items) make
             ' cancellation discoverable in the Excel-DNA modeless form.
@@ -321,34 +391,35 @@ Public Class UibyID
         Me.WireHelp(Me.btnHelp)
     End Sub
 
-    Private Function checkInputs() As Boolean
+    Private Function checkInputs(Optional includeOutput As Boolean = True, Optional referenceCheck As Func(Of String, Boolean, Boolean) = Nothing) As Boolean
         Dim bOut As Boolean
+        Dim invalidReference = If(referenceCheck, Function(address As String, singleColumn As Boolean) CheckRefEdit(address, singleColumn))
         'check input data------------------------------
         Dim roles = UnivariateSelectionPolicy.InputRoles(
             Me.Tag = HelpTopic.MannWhitneyTest Or Me.Tag = HelpTopic.UnpairedTTest Or Me.Tag = HelpTopic.ROCCurve,
             Me.optByID.Checked)
         If roles.FirstInputRequired Then
-            If CheckRefEdit(Me.RefEdit1.Address, roles.InputsMustBeSingleColumn) Then
+            If invalidReference(Me.RefEdit1.Address, roles.InputsMustBeSingleColumn) Then
                 Me.TabControl1.SelectedIndex = 0
                 RefEditReset(Me.RefEdit1)
                 bOut = True
             End If
 
-            If CheckRefEdit(Me.RefEdit2.Address, roles.InputsMustBeSingleColumn) Then
+            If invalidReference(Me.RefEdit2.Address, roles.InputsMustBeSingleColumn) Then
                 Me.TabControl1.SelectedIndex = 0
                 RefEditReset(Me.RefEdit2)
                 bOut = True
             End If
         Else
-            If CheckRefEdit(Me.RefEdit2.Address) Then
+            If invalidReference(Me.RefEdit2.Address, False) Then
                 Me.TabControl1.SelectedIndex = 0
                 RefEditReset(Me.RefEdit2)
                 bOut = True
             End If
         End If
 
-        If Me.optOutputRange.Checked Then
-            If CheckRefEdit(Me.RefEditOutput.Address) Then
+        If includeOutput AndAlso Me.optOutputRange.Checked Then
+            If invalidReference(Me.RefEditOutput.Address, False) Then
                 Me.TabControl1.SelectedIndex = 0
                 RefEditReset(Me.RefEditOutput)
                 bOut = True
@@ -1509,17 +1580,17 @@ Public Class UibyID
 
     Private Async Function RunOneWayANOVAThroughSharedLayer(data As MultiGroupsUnpairedData, diagnostic As WindowsDiagnosticRun) As System.Threading.Tasks.Task
         Dim alpha As Double = AppGlobals.DefaultAlpha
-        If ckDunnettPlot55.Checked AndAlso Not ckDunnett54.Checked Then Throw New ArgumentException("The Dunnett simultaneous CI plot requires Dunnett comparisons and an explicit control.")
         Dim box As graphics.BoxPlot = Nothing
         Dim options As New AnovaGroupedWorkflowOptions(SpreadsheetAnalysisKind.OneWayAnova,
             alpha:=alpha, welch:=Me.ckWelch.Checked, lsd:=Me.ckLSD.Checked,
             bonferroni:=Me.ckBonferroni.Checked, tukey:=Me.ckTukey.Checked, gamesHowell:=Me.ckGamesHowell.Checked,
             homogeneity:=GetHomogeneityMethods(), descriptive:=Me.ckDescriptiveStatistics.Checked,
             boxSummary:=Me.ckBoxPlot.Checked,
-            dunnett:=If(ckDunnett54.Checked, New DunnettOptions54(TryCast(cmbDunnettControl54.SelectedItem, DunnettControlSelection54), ckDunnettPlot55.Checked), Nothing))
+            dunnett:=CreateDunnettGuiOptions54())
         Dim workflow As AnovaGroupedWorkflowResult
         If options.Dunnett IsNot Nothing Then
             Dim captured = WindowsAnovaWorkflowAdapter.CaptureDunnettInput54(data)
+            ValidateDunnettGuiRequest54(options.Dunnett, captured, alpha)
             Dim token = executionRun.Execution.Token
             workflow = Await System.Threading.Tasks.Task.Run(Function() WindowsAnovaWorkflowAdapter.AnalyzeCapturedGrouped54(captured, options, token))
             executionRun.Lifecycle.EnsureCurrent()

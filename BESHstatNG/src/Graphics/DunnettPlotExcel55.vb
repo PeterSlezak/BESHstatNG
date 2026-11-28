@@ -124,6 +124,7 @@ Public NotInheritable Class DunnettExcelSurface55
             shape.Line.Visible=0 : shape.Fill.Visible=0
             With shape.TextFrame2
                 .MarginLeft=0 : .MarginRight=0 : .MarginTop=0 : .MarginBottom=0 : .WordWrap=0
+                .TextRange.ParagraphFormat.Alignment=If(p.CenterText,2,1)
                 .TextRange.Text=p.Text : .TextRange.Font.Name="Arial" : .TextRange.Font.Size=p.FontSize
                 .TextRange.Font.Bold=If(p.Role="title",-1,0) : .TextRange.Font.Fill.ForeColor.RGB=&H473424
             End With

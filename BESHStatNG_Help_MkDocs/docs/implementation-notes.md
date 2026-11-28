@@ -35,7 +35,7 @@ the Windows drawing adapter. Limits/unavailable geometry are explicit; no
 arbitrary truncation, independent CI calculator or jitter is used.
 
 The actual managed Windows recording boundary executes primitive commands,
-coordinates, text, styles, default/dependent control state, placement, overwrite
+coordinates, text, paragraph alignment, Designer control state, placement, overwrite
 decline and owned-object cleanup. A separate standard-library Python oracle
 checks direct affine coordinates against production scene/SVG/Windows recordings.
 Native font rendering, chart resize events and workbook/Help navigation remain
@@ -46,6 +46,20 @@ worker when Dunnett is enabled, passing the cancellation token into numerical
 checkpoints. Acquisition, lifecycle revalidation, report writes and drawing
 remain on the owning UI thread. Managed worker/cancellation checks pass; the
 native modeless interaction remains on the manual checklist.
+
+The owner's Designer defines `ckDunnett`, `cmbDunnettControl` and
+`btDunnettChoices`; initialization uses these instances without creating controls
+or changing their layout. Dunnett starts unchecked. Its button clears identities
+before input-only validation/acquisition, validates all admitted choices before
+population and leaves no preselection or partial list after a fault. Expected
+input faults receive a diagnostic; unexpected faults follow the existing error
+reporter. Changing ranges/layout or disabling Dunnett clears choices. Run rejects
+and clears stale snapshots before output. The Windows GUI requests both tables
+and one available CI chart automatically; there is no plot checkbox. The public
+Common `DunnettOptions54` optional plot flag still defaults to false for callers.
+Tick, zero-reference and axis-caption text are centered within their unchanged
+measured boxes in both production SVG and Excel paragraph commands. All other
+text stays left aligned; inference and interval coordinates are unchanged.
 
 This page gives a high-level overview of *how BESHStatNG is implemented*, so you can better understand performance, numerical stability, and what is (and isn’t) inside the `.xll`.
 

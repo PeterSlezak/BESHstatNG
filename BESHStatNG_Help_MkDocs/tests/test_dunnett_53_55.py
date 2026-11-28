@@ -32,6 +32,13 @@ class DunnettHelpTests(unittest.TestCase):
         primitives={p.attrib['id']:p.attrib for p in capture.findall('primitive')}
         def x(value):return float(a['plotLeft'])+(value-float(a['minimum']))/(float(a['maximum'])-float(a['minimum']))*float(a['plotWidth'])
         self.assertAlmostEqual(x(0),float(primitives['zero']['x']),places=9)
+        ns={'s':'http://www.w3.org/2000/svg'}
+        labels={e.attrib['id']:e.find('s:text',ns) for e in svg.findall('s:g',ns)}
+        for id,p in primitives.items():
+            if p['kind']!='text':continue
+            centered=p['role'] in ('tick','zero-label','axis-label')
+            self.assertEqual('middle' if centered else 'start',labels[id].attrib['text-anchor'])
+            self.assertAlmostEqual(float(p['x'])+(float(p['x2'])/2 if centered else 0),float(labels[id].attrib['x']),places=9)
         for row in capture.findall('row'):
             id=row.attrib['id'];self.assertAlmostEqual(x(float(row.attrib['lower'])),float(primitives['interval:'+id]['x']),places=9)
             self.assertAlmostEqual(x(float(row.attrib['upper'])),float(primitives['interval:'+id]['x2']),places=9)
@@ -43,5 +50,26 @@ class DunnettHelpTests(unittest.TestCase):
             self.assertIn('Dunnett',(HELP/'docs'/page).read_text(encoding='utf-8-sig'))
         for file in ('dunnett-reference.py','dunnett-reference.R','dunnett-prespecified.json'):
             self.assertTrue((DATA/file).is_file())
+        compact=' '.join(text.replace('**','').split())
+        for term in ('no separate plot option','does not require an output destination','automatically','retry','programmatic Common'):
+            self.assertIn(term,compact)
+        for term in ('plot (both initially off)','plot** is optional and starts unchecked','dependent request'):
+            self.assertNotIn(term,text)
+    def test_designer_event_and_run_use_the_managed_policy_without_dynamic_controls(self):
+        ui=(ROOT/'BESHstatNG/src/UI/UibyID.vb').read_text(encoding='utf-8-sig')
+        designer=(ROOT/'BESHstatNG/src/UI/UibyID.Designer.vb').read_text(encoding='utf-8-sig')
+        for name,kind in [('ckDunnett','CheckBox'),('cmbDunnettControl','ComboBox'),('btDunnettChoices','Button')]:
+            self.assertEqual(1,designer.count(f'Me.{name} = New System.Windows.Forms.{kind}()'))
+            self.assertIn(f'Friend WithEvents {name} As Windows.Forms.{kind}',designer)
+            self.assertNotIn(f'New System.Windows.Forms.{kind}',ui.split('Private Const BoxPlotLegacyPaletteIndex')[0])
+        for obsolete in ('ckDunnett54','cmbDunnettControl54','btDunnettChoices54','ckDunnettPlot55','UpdateDunnettPlotState55'):
+            self.assertNotIn(obsolete,ui+designer)
+        self.assertEqual(1,ui.count('Handles btDunnettChoices.Click'))
+        self.assertEqual(1,ui.count('Handles ckDunnett.CheckedChanged'))
+        self.assertNotIn('AddHandler btDunnettChoices.Click',ui)
+        self.assertIn('dunnett:=CreateDunnettGuiOptions54()',ui)
+        self.assertIn('New DunnettOptions54(control, simultaneousCiPlot:=True)',ui)
+        self.assertIn('checkInputs(includeOutput:=False, referenceCheck:=DunnettInputReferenceCheck54)',ui)
+        self.assertIn('ValidateDunnettGuiRequest54(options.Dunnett, captured, alpha)',ui)
 
 if __name__=='__main__':unittest.main()
