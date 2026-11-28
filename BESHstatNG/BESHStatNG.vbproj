@@ -211,6 +211,7 @@
     <Compile Include="src\Graphics\LadderPlot.vb" />
     <Compile Include="src\Graphics\LadderPlotExcel.vb" />
     <Compile Include="src\Graphics\MultipleComparisonPlotExcel.vb" />
+    <Compile Include="src\Graphics\DunnettPlotExcel55.vb" />
     <Compile Include="src\Graphics\NormalPlot.vb" />
     <Compile Include="src\Graphics\PcaPlotExcel.vb" />
     <Compile Include="src\Graphics\PolarPlot.vb" />

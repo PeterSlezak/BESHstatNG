@@ -37,6 +37,8 @@ Public Class Dunnett54Tests
     End Sub
     <TestMethod>
     Public Sub DefaultOffIsExactlyTheLegacyTableAndNoDunnettResult()
+        Dim signature As Type()={GetType(SpreadsheetAnalysisKind),GetType(Double),GetType(Boolean),GetType(Boolean),GetType(Boolean),GetType(Boolean),GetType(Boolean),GetType(Boolean),GetType(HomogeneityMethods),GetType(Boolean),GetType(Boolean)}
+        Assert.IsNotNull(GetType(AnovaGroupedWorkflowOptions).GetConstructor(signature),"Original binary constructor must remain available.")
         Dim input=Worked()
         Dim expected=OneWayAnovaApplicationService.Run(New GroupedNumericData(input.Names,input.Groups))
         Dim result=AnovaWorkflowPolicy.RunGrouped(input,New AnovaGroupedWorkflowOptions(SpreadsheetAnalysisKind.OneWayAnova))

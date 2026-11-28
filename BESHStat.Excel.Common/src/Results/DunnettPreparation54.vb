@@ -71,10 +71,11 @@ Namespace ExcelCommon
     End Class
 
     Public NotInheritable Class DunnettOptions54
-        Public Sub New(control As DunnettControlSelection54)
-            Me.Control = control
+        Public Sub New(control As DunnettControlSelection54, Optional simultaneousCiPlot As Boolean = False)
+            Me.Control = control : Me.SimultaneousCiPlot = simultaneousCiPlot
         End Sub
         Public ReadOnly Property Control As DunnettControlSelection54
+        Public ReadOnly Property SimultaneousCiPlot As Boolean
         Public Sub Validate(input As AssumptionReportInput, alpha As Double)
             If Control Is Nothing Then Throw New ArgumentException("DUNNETT_CONTROL: select one admitted control; no default control is inferred.")
             If Not Dunnett53.Finite(alpha) OrElse alpha < 0.000001 OrElse alpha > 0.5 Then Throw New ArgumentException("DUNNETT_ALPHA: alpha must be 0.000001..0.5.")
@@ -83,11 +84,15 @@ Namespace ExcelCommon
     End Class
 
     Public NotInheritable Class DunnettPrepared54
-        Friend Sub New(result As DunnettResult53)
+        Friend Sub New(result As DunnettResult53, plot As Boolean)
             Me.Result = result
-            Tables = Array.AsReadOnly(BuildTables(result).Select(Function(t, i) New AnovaReportTable(i, t)).ToArray())
+            If plot Then Scene = DunnettPlotScene55.Build(result)
+            Dim output = BuildTables(result)
+            If plot Then output(0).AddFootnote("Dunnett simultaneous CI plot: " & If(Scene.Available,"available (portable scene; native Excel validation NOT_RUN)",Scene.Diagnostic))
+            Tables = Array.AsReadOnly(output.Select(Function(t, i) New AnovaReportTable(i, t)).ToArray())
         End Sub
         Public ReadOnly Property Result As DunnettResult53
+        Public ReadOnly Property Scene As DunnettPlotScene55
         Public ReadOnly Property Tables As IReadOnlyList(Of AnovaReportTable)
         Private Shared Function Display(group As DunnettGroup53) As String
             Return If(group.Label, "") & " [" & group.Id & "]"
@@ -132,7 +137,7 @@ Namespace ExcelCommon
             Dim residualDf = Convert.ToDouble(valuesTable(residualRow, table.HeaderLeftColumns + 1), CultureInfo.InvariantCulture)
             Dim mse = Convert.ToDouble(valuesTable(residualRow, table.HeaderLeftColumns + 2), CultureInfo.InvariantCulture)
             If residualDf <> summaries.Sum(Function(g) CDbl(g.Count) - 1) Then Throw New InvalidOperationException("DUNNETT_DF: admitted ANOVA residual df disagrees with the group family.")
-            Return New DunnettPrepared54(Dunnett53.Analyze(summaries, options.Control.GroupId, alpha, cancellation, admittedAnovaMse:=mse))
+            Return New DunnettPrepared54(Dunnett53.Analyze(summaries, options.Control.GroupId, alpha, cancellation, admittedAnovaMse:=mse), options.SimultaneousCiPlot)
         End Function
     End Class
 End Namespace

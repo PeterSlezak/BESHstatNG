@@ -13,7 +13,14 @@ Public NotInheritable Class WindowsAnovaWorkflowAdapter
     End Sub
     Public Shared Function AnalyzeGrouped(data As MultiGroupsUnpairedData, options As AnovaGroupedWorkflowOptions,
                                           Optional cancellation As CancellationToken = Nothing) As AnovaGroupedWorkflowResult
-        Dim result = AnovaWorkflowPolicy.RunGrouped(CaptureDunnettInput54(data), options, cancellation)
+        Return AnalyzeCapturedGrouped54(CaptureDunnettInput54(data), options, cancellation)
+    End Function
+
+    ''' <summary>Immutable host-free capture may be analyzed on the execution worker.
+    ''' Acquisition and all subsequent report/chart writes remain on the owning UI thread.</summary>
+    Public Shared Function AnalyzeCapturedGrouped54(input As AssumptionReportInput, options As AnovaGroupedWorkflowOptions,
+                                                   Optional cancellation As CancellationToken = Nothing) As AnovaGroupedWorkflowResult
+        Dim result = AnovaWorkflowPolicy.RunGrouped(input, options, cancellation)
         result.ThrowIfFailed()
         'The existing primary adapter already used cloned groups: DO NOT replay primary scratch into data.
         Return result

@@ -22,6 +22,13 @@ Public Class Dunnett53Tests
         Assert.AreEqual(18.0, result.DegreesOfFreedom)
         Assert.AreEqual(60.5 / 18, result.MeanSquareError, 1.0E-12)
         CollectionAssert.AreEqual(New Double() {2.5, -0.5, 6}, result.Comparisons.Select(Function(r) r.Difference).ToArray())
+        Dim correlationLines=Global.System.IO.File.ReadAllLines(Global.System.IO.Path.Combine(AppContext.BaseDirectory,"TestData","Dunnett53","correlations.tsv"))
+        For i=0 To 2
+            Dim entries=correlationLines(i).Split(ChrW(9))
+            For j=0 To 2
+                Assert.AreEqual(Double.Parse(entries(j),Global.System.Globalization.CultureInfo.InvariantCulture),result.Correlation(i,j),1.0E-10)
+            Next
+        Next
         For Each row In result.Comparisons
             Assert.AreEqual(row.Difference - result.Critical * row.StandardError, row.Lower)
             Assert.AreEqual(Math.Abs(row.Statistic) > result.Critical, row.Reject)
@@ -37,6 +44,11 @@ Public Class Dunnett53Tests
     Public Sub SingleContrastIsFiniteDfPooledStudent(df As Double)
         For Each q In {0.0, 1.0, 5.0, 1000.0}
             Dim p = Dunnett53.Tail(q, {5}, 3, df)
+            If distributions.T_2T(q, df) = 0 Then
+                Assert.IsFalse(p.Available)
+                Assert.IsTrue(p.Diagnostic.Contains("UNDERFLOW"))
+                Continue For
+            End If
             Assert.IsTrue(p.Available, p.Diagnostic)
             Assert.AreEqual(distributions.T_2T(q, df), p.Value)
         Next
@@ -115,5 +127,48 @@ Public Class Dunnett53Tests
         Assert.IsFalse(Dunnett53.Analyze({c, New DunnettGroup53("t", "t", 2, Double.NaN, 1)}, "c").Available)
         Assert.IsFalse(Dunnett53.Analyze({New DunnettGroup53("c", "c", 2, 0, 0), New DunnettGroup53("t", "t", 2, 0, 0)}, "c").Available)
         Assert.IsFalse(Dunnett53.Analyze({c, New DunnettGroup53("t", "t", 2, 1, 1)}, "c", admittedAnovaMse:=2).Available)
+    End Sub
+    <TestMethod>
+    Public Sub IndependentRAnalyticCriticalsTranslationScaleSignAndControlChange()
+        Dim values={New Double(){1,2,3},New Double(){3,4,5,6}}
+        Dim groups={Dunnett53.Summarize("c","C",values(0)),Dunnett53.Summarize("t","T",values(1))}
+        Dim inv=Global.System.Globalization.CultureInfo.InvariantCulture
+        Dim referencePath=Global.System.IO.Path.Combine(AppContext.BaseDirectory,"TestData","Dunnett53","single-critical.tsv")
+        For Each line In Global.System.IO.File.ReadAllLines(referencePath).Skip(1)
+            Dim fields=line.Split(ChrW(9)), alpha=Double.Parse(fields(0),inv), expected=Double.Parse(fields(1),inv)
+            Dim result=Dunnett53.Analyze(groups,"c",alpha)
+            Assert.IsTrue(result.Available,result.Diagnostic)
+            Assert.AreEqual(expected,result.Critical,1.0E-10+1.0E-10*Math.Abs(expected))
+        Next
+        Dim original=Dunnett53.Analyze(groups,"c")
+        For Each scale In {0.125,-2.0,8.0}
+            Dim transformed=values.Select(Function(g,i) Dunnett53.Summarize(If(i=0,"c","t"),"duplicate",g.Select(Function(x) 10000000000.0+scale*x).ToArray())).ToArray()
+            Dim result=Dunnett53.Analyze(transformed,"c"), a=original.Comparisons(0), b=result.Comparisons(0)
+            Assert.IsTrue(result.Available,result.Diagnostic)
+            Assert.AreEqual(scale*a.Difference,b.Difference,1.0E-10)
+            Assert.AreEqual(Math.Abs(scale)*a.StandardError,b.StandardError,1.0E-10)
+            Assert.AreEqual(a.AdjustedProbability.Value,b.AdjustedProbability.Value,1.0E-10)
+            Assert.AreEqual(If(scale>0,scale*a.Lower,scale*a.Upper),b.Lower,1.0E-10)
+        Next
+        Dim reversed=Dunnett53.Analyze(groups,"t")
+        Assert.IsTrue(reversed.Available,reversed.Diagnostic)
+        Assert.AreEqual(-original.Comparisons(0).Difference,reversed.Comparisons(0).Difference)
+        Assert.AreEqual(original.Comparisons(0).AdjustedProbability.Value,reversed.Comparisons(0).AdjustedProbability.Value,1.0E-14)
+    End Sub
+    <TestMethod>
+    Public Sub ProbabilityPermutationScaleMatrixAndInvalidDomains()
+        Dim p=Dunnett53.Tail(3,{5,6,7},4,18), permuted=Dunnett53.Tail(3,{7,5,6},4,18)
+        Assert.IsTrue(p.Available,p.Diagnostic) : Assert.IsTrue(permuted.Available,permuted.Diagnostic)
+        Assert.AreEqual(p.Value,permuted.Value,1.0E-12)
+        For Each alpha In {0.0,1.0,Double.NaN,Double.PositiveInfinity,0.0000001}
+            Assert.IsFalse(Dunnett53.Analyze(WorkedGroups(),"c",alpha).Available)
+        Next
+        Assert.IsFalse(Dunnett53.Tail(Double.NaN,{2,2},2,5).Available)
+        Assert.IsFalse(Dunnett53.Tail(2,{0,2},2,5).Available)
+        Assert.IsFalse(Dunnett53.Tail(2,{2,2},2,0).Available)
+        Assert.IsFalse(Dunnett53.Tail(2,{2,2},2,Double.PositiveInfinity).Available)
+        Dim balanced=Dunnett53.Analyze({New DunnettGroup53("c","C",2,0,1),New DunnettGroup53("t","T",2,1,1)},"c")
+        Dim matrix=balanced.Correlation : matrix(0,0)=99
+        Assert.AreEqual(1.0,balanced.Correlation(0,0))
     End Sub
 End Class

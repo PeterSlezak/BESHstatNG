@@ -1,0 +1,150 @@
+{
+  "frozen_before_candidate": true,
+  "raw": {
+    "A": [
+      11,
+      12,
+      13,
+      14
+    ],
+    "C": [
+      8,
+      9,
+      10,
+      11,
+      12
+    ],
+    "B": [
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+    ],
+    "D": [
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19
+    ]
+  },
+  "control": "C",
+  "alpha": [
+    0.05,
+    0.01
+  ],
+  "probability_cases": [
+    {
+      "counts": [
+        4,
+        5
+      ],
+      "df": 7,
+      "q": 2
+    },
+    {
+      "counts": [
+        2,
+        2,
+        2
+      ],
+      "df": 1,
+      "q": 5
+    },
+    {
+      "counts": [
+        5,
+        5,
+        5,
+        5
+      ],
+      "df": 2,
+      "q": 10
+    },
+    {
+      "counts": [
+        4,
+        5,
+        6,
+        7
+      ],
+      "df": 18,
+      "q": 3
+    },
+    {
+      "counts": [
+        2,
+        1000,
+        3,
+        100
+      ],
+      "df": 5,
+      "q": 4
+    },
+    {
+      "counts": [
+        1000,
+        2,
+        3,
+        100
+      ],
+      "df": 10,
+      "q": 4
+    },
+    {
+      "m": 5,
+      "n": 10,
+      "df": 30,
+      "q": 4
+    },
+    {
+      "m": 10,
+      "n": 10,
+      "df": 100,
+      "q": 5
+    },
+    {
+      "m": 20,
+      "n": 10,
+      "df": 1000,
+      "q": 8
+    },
+    {
+      "m": 3,
+      "n": 10,
+      "df": 100000,
+      "q": 8
+    },
+    {
+      "counts": [
+        2,
+        2,
+        2
+      ],
+      "df": 1,
+      "q": 1000000000000
+    },
+    {
+      "counts": [
+        5,
+        5,
+        5,
+        5
+      ],
+      "df": 30,
+      "q": 14
+    }
+  ],
+  "budgets": {
+    "statistics": "1e-10+1e-10*abs(ref)",
+    "p": "1e-7+1e-6*abs(ref)",
+    "critical": "1e-6+1e-6*abs(ref)",
+    "ci": "1e-6*max(1,abs(D),abs(SE*d))+1e-6*abs(ref)",
+    "tail_le_1e-6_relative": 0.01
+  },
+  "reference_requirements": "R direct radius quadrature; Python independent composite quadrature/libm; optional packages unavailable, no installation"
+}

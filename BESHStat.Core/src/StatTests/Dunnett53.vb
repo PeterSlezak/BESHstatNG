@@ -240,7 +240,8 @@ Namespace parametric
             If evaluations > budget Then Throw New DunnettWorkLimit53()
         End Sub
         Private Function Integral(f As Func(Of Double, Double), left As Double, right As Double, tolerance As Double,
-                                  ByRef errorEstimate As Double, Optional depth As Integer = 0) As Double
+                                  ByRef errorEstimate As Double, Optional depth As Integer = 0,
+                                  Optional absoluteTolerance As Double = 1.0E-32) As Double
             Check()
             Dim mid = left + (right - left) / 2, half = (right - left) / 2, center = f(mid)
             Dim k = weights(7) * center, g = gauss(3) * center
@@ -251,12 +252,12 @@ Namespace parametric
             Next
             k *= half : g *= half
             Dim errorValue = Math.Abs(k - g)
-            If errorValue <= Math.Max(1.0E-32, tolerance * Math.Abs(k)) Then
+            If errorValue <= Math.Max(absoluteTolerance, tolerance * Math.Abs(k)) Then
                 errorEstimate += errorValue
                 Return k
             End If
             If depth >= 20 Then Throw New DunnettWorkLimit53()
-            Return Integral(f, left, mid, tolerance, errorEstimate, depth + 1) + Integral(f, mid, right, tolerance, errorEstimate, depth + 1)
+            Return Integral(f, left, mid, tolerance, errorEstimate, depth + 1, absoluteTolerance / 2) + Integral(f, mid, right, tolerance, errorEstimate, depth + 1, absoluteTolerance / 2)
         End Function
         Private Function ConditionalTail(b As Double) As Double
             If b > 40 Then Return 0
@@ -267,6 +268,7 @@ Namespace parametric
                     For j = 0 To a.Length - 1
                         Dim outside = distributions.PNorm((-b - lambda(j) * z) / a(j)) + distributions.PNorm((lambda(j) * z - b) / a(j))
                         outsideFamily += outside * (1 - outsideFamily)
+                        If outsideFamily = 1 Then Exit For
                     Next
                     Return outsideFamily * 0.7978845608028654 * Math.Exp(-z * z / 2)
                 End Function
@@ -280,8 +282,12 @@ Namespace parametric
                 Next
             Next
             Dim points = breaks.ToArray()
+            'Every marginal numerator is N(0,1). Its tail is a lower bound on the
+            'normal family tail and supplies an absolute error allocation without
+            'over-resolving negligible pieces or weakening tiny-tail accuracy.
+            Dim absoluteBudget = 2 * distributions.PNorm(-b) * 1.0E-10
             For i = 1 To points.Length - 1
-                result += Integral(f, points(i - 1), points(i), 2.0E-9, err)
+                result += Integral(f, points(i - 1), points(i), 2.0E-9, err, absoluteTolerance:=absoluteBudget / (points.Length - 1))
             Next
             Return result
         End Function
@@ -290,7 +296,8 @@ Namespace parametric
             If Not valid OrElse Not Dunnett53.Finite(q) OrElse q < 0 Then Return New DunnettProbability53(Double.NaN, Double.NaN, False, "DUNNETT_DOMAIN: m=1..20, df=1..1000000, positive counts with ratio<=10000 and finite q>=0 required.", evaluations)
             If q = 0 Then Return New DunnettProbability53(1, 0, True, "", evaluations)
             Dim marginal = distributions.T_2T(q, df)
-            If a.Length = 1 Then Return New DunnettProbability53(marginal, 8.0E-15 * marginal, True, "", evaluations)
+            If marginal <= 0 OrElse Not Dunnett53.Finite(marginal) Then Return New DunnettProbability53(Double.NaN, Double.NaN, False, "DUNNETT_TAIL_UNDERFLOW: positive finite-df marginal tail is not representable.", evaluations)
+            If a.Length = 1 Then Return New DunnettProbability53(marginal, Math.Max(Double.Epsilon, 8.0E-15 * marginal), True, "", evaluations)
             Dim scale = Math.Sqrt(2 * df), low As Double = -1, high As Double = 1
             While df / 2 * (Math.Exp(2 * low) - 1 - 2 * low) < 85
                 low *= 2
@@ -299,12 +306,15 @@ Namespace parametric
                 high *= 2
             End While
             Dim logConstant = Math.Log(2.0) + df / 2 * Math.Log(df / 2) - StatisticalSpecialFunctions.LogGamma(df / 2) - Math.Log(scale)
+            Dim negligibleDensity As Double = 0
             Dim integrand As Func(Of Double, Double) =
                 Function(u)
                     Check()
                     Dim t = u / scale, r = Math.Exp(t), b = q * r
                     If b > 40 Then Return 0
-                    Return ConditionalTail(b) * Math.Exp(logConstant + df * t - df / 2 * r * r)
+                    Dim density = Math.Exp(logConstant + df * t - df / 2 * r * r)
+                    If density <= negligibleDensity Then Return 0
+                    Return ConditionalTail(b) * density
                 End Function
             Dim value As Double = 0, errorEstimate As Double = 0
             'At high df truncate to tight Chernoff roots, rather than an arbitrarily wide log interval.
@@ -319,13 +329,16 @@ Namespace parametric
                 If df / 2 * (Math.Exp(2 * mid) - 1 - 2 * mid) > 85 Then upper = mid Else lower = mid
             Next
             high = upper * scale
+            'The skipped integrand is uniformly <= this density; total omitted
+            'probability is bounded by 1e-12 times the marginal tail.
+            negligibleDensity = 1.0E-12 * marginal / (high - low)
             Dim count = CInt(Math.Ceiling(high - low))
             For i = 0 To count - 1
-                value += Integral(integrand, low + (high - low) * i / count, low + (high - low) * (i + 1) / count, 2.0E-9, errorEstimate)
+                value += Integral(integrand, low + (high - low) * i / count, low + (high - low) * (i + 1) / count, 2.0E-9, errorEstimate, absoluteTolerance:=1.0E-10 * marginal / count)
             Next
-            errorEstimate += 5.0E-9 * value + 4.0E-33 + 2 * Math.Exp(-85)
+            errorEstimate += 5.0E-9 * value + 4.0E-33 + 2 * Math.Exp(-85) + 1.0E-12 * marginal
             Dim maxTail = Math.Min(1.0, a.Length * marginal)
-            Dim ok = Dunnett53.Finite(value) AndAlso value >= 0 AndAlso value <= 1 AndAlso value + errorEstimate >= marginal AndAlso value - errorEstimate <= maxTail
+            Dim ok = Dunnett53.Finite(value) AndAlso value > errorEstimate AndAlso value <= 1 AndAlso value + errorEstimate >= marginal AndAlso value - errorEstimate <= maxTail
             Return New DunnettProbability53(value, errorEstimate, ok, If(ok, "", "DUNNETT_PROBABILITY: integration or marginal/union bounds unresolved."), evaluations)
         End Function
     End Class

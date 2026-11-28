@@ -15,13 +15,21 @@ Namespace ExcelCommon
 
     ''' <summary>Immutable view-independent snapshot. Existing analysis options/IDs remain unchanged.</summary>
     Public NotInheritable Class AnovaGroupedWorkflowOptions
+        'Retain the original constructor's binary signature for existing managed callers.
         Public Sub New(kind As SpreadsheetAnalysisKind, Optional alpha As Double = 0.05,
                        Optional welch As Boolean = False, Optional lsd As Boolean = False,
                        Optional bonferroni As Boolean = False, Optional tukey As Boolean = False,
                        Optional gamesHowell As Boolean = False, Optional dunn As Boolean = True,
                        Optional homogeneity As HomogeneityMethods = HomogeneityMethods.None,
-                       Optional descriptive As Boolean = False, Optional boxSummary As Boolean = False,
-                       Optional dunnett As DunnettOptions54 = Nothing)
+                       Optional descriptive As Boolean = False, Optional boxSummary As Boolean = False)
+            Me.New(kind, Nothing, alpha, welch, lsd, bonferroni, tukey, gamesHowell, dunn, homogeneity, descriptive, boxSummary)
+        End Sub
+        Public Sub New(kind As SpreadsheetAnalysisKind, dunnett As DunnettOptions54, Optional alpha As Double = 0.05,
+                       Optional welch As Boolean = False, Optional lsd As Boolean = False,
+                       Optional bonferroni As Boolean = False, Optional tukey As Boolean = False,
+                       Optional gamesHowell As Boolean = False, Optional dunn As Boolean = True,
+                       Optional homogeneity As HomogeneityMethods = HomogeneityMethods.None,
+                       Optional descriptive As Boolean = False, Optional boxSummary As Boolean = False)
             Me.Kind = kind : Me.Alpha = alpha : Me.Welch = welch : Me.Lsd = lsd
             Me.Bonferroni = bonferroni : Me.Tukey = tukey : Me.GamesHowell = gamesHowell
             Me.Dunn = dunn : Me.Homogeneity = homogeneity : Me.Descriptive = descriptive : Me.BoxSummary = boxSummary

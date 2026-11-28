@@ -11,6 +11,9 @@ blank display labels. No initial control is inferred. The importer retains its
 existing equality, missing-data and ordering rules. Changing ranges/layout,
 labels or admitted values invalidates the choice; reload it before running.
 The control is part of the same ANOVA family and pooled residual variance.
+The dependent **Dunnett simultaneous CI plot** starts unchecked. Select it only
+after choosing the control; disabling Dunnett or clearing/changing the selection
+clears the plot request. Table and plot alpha come from the same global setting.
 
 BESHStatNG methods read data directly from the active workbook. From a user perspective there are two main input patterns:
 

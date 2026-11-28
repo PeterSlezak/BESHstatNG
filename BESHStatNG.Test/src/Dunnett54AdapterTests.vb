@@ -74,4 +74,22 @@ Public Class Dunnett54AdapterTests
             Assert.IsFalse(load.Visible)
         End Using
     End Sub
+    <TestMethod>
+    Public Sub ActualCapturedAdapterRunsOnWorkerAndPropagatesCancellation()
+        Dim data As New MultiGroupsUnpairedData With {.X={New Double(){1,2,3},New Double(){3,4,5,6}},.varNames={"C","T"}}
+        Dim captured=WindowsAnovaWorkflowAdapter.CaptureDunnettInput54(data)
+        Dim options=New AnovaGroupedWorkflowOptions(SpreadsheetAnalysisKind.OneWayAnova,dunnett:=New DunnettOptions54(DunnettControlSelection54.Choices(captured)(0)))
+        data.X(0)(0)=1000
+        Dim task=System.Threading.Tasks.Task.Run(Function() WindowsAnovaWorkflowAdapter.AnalyzeCapturedGrouped54(captured,options))
+        Dim result=task.GetAwaiter().GetResult()
+        Assert.IsTrue(result.Dunnett.Result.Available)
+        Assert.AreEqual(2.5,result.Dunnett.Result.Comparisons(0).Difference)
+        Dim token As New System.Threading.CancellationToken(True), cancelled=False
+        Try
+            System.Threading.Tasks.Task.Run(Function() WindowsAnovaWorkflowAdapter.AnalyzeCapturedGrouped54(captured,options,token)).GetAwaiter().GetResult()
+        Catch ex As OperationCanceledException
+            cancelled=True : Assert.AreEqual(token,ex.CancellationToken)
+        End Try
+        Assert.IsTrue(cancelled)
+    End Sub
 End Class

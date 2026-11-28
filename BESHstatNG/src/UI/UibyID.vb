@@ -9,13 +9,15 @@ Public Class UibyID
     Private ckDunnett54 As System.Windows.Forms.CheckBox
     Private cmbDunnettControl54 As ComboBox
     Private btDunnettChoices54 As System.Windows.Forms.Button
+    Private ckDunnettPlot55 As System.Windows.Forms.CheckBox
 
     Private Sub InitializeDunnett54(isAnova As Boolean)
         ckDunnett54 = New System.Windows.Forms.CheckBox With {.Text = "Dunnett (multiple comparisons vs control)", .Checked = False, .AutoSize = True, .Location = New System.Drawing.Point(10, 18)}
         cmbDunnettControl54 = New ComboBox With {.DropDownStyle = ComboBoxStyle.DropDownList, .Location = New System.Drawing.Point(10, 45), .Width = 270, .Enabled = False}
         btDunnettChoices54 = New System.Windows.Forms.Button With {.Text = "Load control choices", .Location = New System.Drawing.Point(285, 43), .Width = 125, .Enabled = False}
-        Dim group As New System.Windows.Forms.GroupBox With {.Text = "Comparisons to one prespecified control", .Location = New System.Drawing.Point(17, 300), .Size = New System.Drawing.Size(420, 84), .Visible = isAnova}
-        group.Controls.AddRange({ckDunnett54, cmbDunnettControl54, btDunnettChoices54})
+        ckDunnettPlot55 = New System.Windows.Forms.CheckBox With {.Text = "Dunnett simultaneous CI plot", .Checked = False, .Enabled = False, .AutoSize = True, .Location = New System.Drawing.Point(10, 76)}
+        Dim group As New System.Windows.Forms.GroupBox With {.Text = "Comparisons to one prespecified control", .Location = New System.Drawing.Point(17, 300), .Size = New System.Drawing.Size(420, 110), .Visible = isAnova}
+        group.Controls.AddRange({ckDunnett54, cmbDunnettControl54, btDunnettChoices54, ckDunnettPlot55})
         Me.TabPage_Options.Controls.Add(group)
         If isAnova Then Me.TabPage_Options.AutoScroll = True
         ConfigureDunnettControls54(ckDunnett54, cmbDunnettControl54, btDunnettChoices54, isAnova)
@@ -23,11 +25,21 @@ Public Class UibyID
                                                  cmbDunnettControl54.Enabled = ckDunnett54.Checked
                                                  btDunnettChoices54.Enabled = ckDunnett54.Checked
                                                  cmbDunnettControl54.SelectedIndex = -1
+                                                 UpdateDunnettPlotState55(ckDunnett54, cmbDunnettControl54, ckDunnettPlot55)
                                              End Sub
+        AddHandler cmbDunnettControl54.SelectedIndexChanged, Sub()
+                                                               ckDunnettPlot55.Checked = False
+                                                               UpdateDunnettPlotState55(ckDunnett54, cmbDunnettControl54, ckDunnettPlot55)
+                                                           End Sub
         AddHandler btDunnettChoices54.Click, AddressOf LoadDunnettChoices54
         AddHandler Me.RefEdit1.txtAddress.TextChanged, Sub() ClearDunnettSelection54()
         AddHandler Me.RefEdit2.txtAddress.TextChanged, Sub() ClearDunnettSelection54()
         AddHandler Me.optByID.CheckedChanged, Sub() ClearDunnettSelection54()
+    End Sub
+
+    Friend Shared Sub UpdateDunnettPlotState55(check As System.Windows.Forms.CheckBox, choices As ComboBox, plot As System.Windows.Forms.CheckBox)
+        plot.Enabled = check.Checked AndAlso TypeOf choices.SelectedItem Is DunnettControlSelection54
+        If Not plot.Enabled Then plot.Checked = False
     End Sub
 
     Friend Shared Sub ConfigureDunnettControls54(check As System.Windows.Forms.CheckBox, choices As ComboBox, load As System.Windows.Forms.Button, visible As Boolean)
@@ -764,7 +776,7 @@ Public Class UibyID
                 ElseIf Me.Tag = HelpTopic.BoxAndWhiskers Then
                     Me.RunBoxAndWhiskers(data)
                 ElseIf Me.Tag = HelpTopic.OneWayANOVA Then
-                    Me.RunOneWayANOVA(data, diagnostic)
+                    Await Me.RunOneWayANOVA(data, diagnostic)
                 ElseIf Me.Tag = HelpTopic.DescriptiveStatistics Then
                     Me.RunDescStat(data)
                 ElseIf Me.Tag = HelpTopic.NormalityTests Then
@@ -1488,23 +1500,32 @@ Public Class UibyID
         Return WindowsAssumptionReportAdapter.Descriptive(data, statsToReturn)
     End Function
 
-    Private Sub RunOneWayANOVA(data As MultiGroupsUnpairedData, diagnostic As WindowsDiagnosticRun)
+    Private Async Function RunOneWayANOVA(data As MultiGroupsUnpairedData, diagnostic As WindowsDiagnosticRun) As System.Threading.Tasks.Task
         'Stage 3.03: all one-way ANOVA variants now cross the generic shared-analysis
         'request/result boundary. Welch and post-hoc procedures are orchestrated once in
         'BESHStat.Excel.Common instead of recreating a second Core ANOVA model in the host.
-        RunOneWayANOVAThroughSharedLayer(data, diagnostic)
-    End Sub
+        Await RunOneWayANOVAThroughSharedLayer(data, diagnostic)
+    End Function
 
-    Private Sub RunOneWayANOVAThroughSharedLayer(data As MultiGroupsUnpairedData, diagnostic As WindowsDiagnosticRun)
+    Private Async Function RunOneWayANOVAThroughSharedLayer(data As MultiGroupsUnpairedData, diagnostic As WindowsDiagnosticRun) As System.Threading.Tasks.Task
         Dim alpha As Double = AppGlobals.DefaultAlpha
+        If ckDunnettPlot55.Checked AndAlso Not ckDunnett54.Checked Then Throw New ArgumentException("The Dunnett simultaneous CI plot requires Dunnett comparisons and an explicit control.")
         Dim box As graphics.BoxPlot = Nothing
         Dim options As New AnovaGroupedWorkflowOptions(SpreadsheetAnalysisKind.OneWayAnova,
             alpha:=alpha, welch:=Me.ckWelch.Checked, lsd:=Me.ckLSD.Checked,
             bonferroni:=Me.ckBonferroni.Checked, tukey:=Me.ckTukey.Checked, gamesHowell:=Me.ckGamesHowell.Checked,
             homogeneity:=GetHomogeneityMethods(), descriptive:=Me.ckDescriptiveStatistics.Checked,
             boxSummary:=Me.ckBoxPlot.Checked,
-            dunnett:=If(ckDunnett54.Checked, New DunnettOptions54(TryCast(cmbDunnettControl54.SelectedItem, DunnettControlSelection54)), Nothing))
-        Dim workflow = WindowsAnovaWorkflowAdapter.AnalyzeGrouped(data, options)
+            dunnett:=If(ckDunnett54.Checked, New DunnettOptions54(TryCast(cmbDunnettControl54.SelectedItem, DunnettControlSelection54), ckDunnettPlot55.Checked), Nothing))
+        Dim workflow As AnovaGroupedWorkflowResult
+        If options.Dunnett IsNot Nothing Then
+            Dim captured = WindowsAnovaWorkflowAdapter.CaptureDunnettInput54(data)
+            Dim token = executionRun.Execution.Token
+            workflow = Await System.Threading.Tasks.Task.Run(Function() WindowsAnovaWorkflowAdapter.AnalyzeCapturedGrouped54(captured, options, token))
+            executionRun.Lifecycle.EnsureCurrent()
+        Else
+            workflow = WindowsAnovaWorkflowAdapter.AnalyzeGrouped(data, options, executionRun.Execution.Token)
+        End If
         Dim analysisResult = workflow.LegacyAnalysis
 
         executionRun.Checkpoint(ExecutionStage.Analysis, 60)
@@ -1521,9 +1542,17 @@ Public Class UibyID
         If Not RunSharedOutput(Global.BESHStatNG.ExcelCommon.AnalysisIds.OneWayAnova, analysisResult, res, alpha,
             Function(writer, totalColumns)
                 Dim charts As New List(Of System.Action)()
+                Dim dunnettScene = workflow.Dunnett?.Scene
+                Dim dunnettPlot = dunnettScene IsNot Nothing AndAlso dunnettScene.Available
+                Dim boxBottom As Double? = Nothing
                 If Me.ckBoxPlot.Checked Then charts.Add(Sub()
                                                            box.SetWs = writer.ws
-                                                           box.AddBoxPlot()
+                                                           If dunnettPlot Then box.CreatedChart52 = Sub(shape) boxBottom = CDbl(shape.Top) + CDbl(shape.Height)
+                                                           Try
+                                                               box.AddBoxPlot()
+                                                           Finally
+                                                               If dunnettPlot Then box.CreatedChart52 = Nothing
+                                                           End Try
                                                        End Sub)
                 Dim chartTop As Double? = Nothing
                 For Each pd As parametric.MultipleComparisonPlotData In plotData
@@ -1535,9 +1564,15 @@ Public Class UibyID
                                    chartTop += graphics.MultipleComparisonPlotExcel.SuggestedHeight(captured) + 15.0
                                End Sub)
                 Next
+                If dunnettPlot Then charts.Add(Sub()
+                                                   Dim left = CDbl(writer.ws.Cells(writer.RowID, writer.ColID + totalColumns + 2).Left)
+                                                   Dim bottom = CDbl(writer.ws.Cells(writer.RowID + 1, writer.ColID).Top)
+                                                   Dim top = DunnettPlotRenderer55.NextTop(bottom, If(chartTop.HasValue, chartTop.Value, bottom), If(boxBottom.HasValue, boxBottom.Value, bottom))
+                                                   graphics.MultipleComparisonPlotExcel.AddDunnettPlot55(writer.ws, dunnettScene, left, top, Function() executionRun.Execution.Snapshot.IsCancellationRequested)
+                                               End Sub)
                 Return charts
-            End Function, diagnostic) Then Exit Sub
-    End Sub
+            End Function, diagnostic) Then Return
+    End Function
 
     Private Sub RunBoxAndWhiskers(data As MultiGroupsUnpairedData)
         Dim res = New List(Of ResultTable)

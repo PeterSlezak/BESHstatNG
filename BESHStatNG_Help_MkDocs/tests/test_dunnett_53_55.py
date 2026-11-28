@@ -1,0 +1,47 @@
+"""Bounded Dunnett Help, executable-data and production-SVG contracts."""
+import csv,math,pathlib,unittest,xml.etree.ElementTree as ET
+ROOT=pathlib.Path(__file__).resolve().parents[2]
+HELP=ROOT/'BESHStatNG_Help_MkDocs'
+DATA=HELP/'docs/assets/data/015onewayanova'
+
+class DunnettHelpTests(unittest.TestCase):
+    def test_downloads_reproduce_admitted_family_and_independent_summaries(self):
+        with (DATA/'dunnett-wide.csv').open() as f:wide=list(csv.DictReader(f))
+        with (DATA/'dunnett-long.csv').open() as f:long=list(csv.DictReader(f))
+        groups={name:[float(row[name]) for row in wide if row[name]] for name in ('A','C','B','D')}
+        self.assertEqual({'A':4,'C':5,'B':6,'D':7},{k:len(v) for k,v in groups.items()})
+        self.assertEqual([(k,y) for k,values in groups.items() for y in values],[(r['Group'],float(r['Value'])) for r in long])
+        means={k:math.fsum(v)/len(v) for k,v in groups.items()}
+        sse=math.fsum((v-means[k])**2 for k,values in groups.items() for v in values)
+        self.assertEqual(60.5,sse)
+        with (DATA/'dunnett-reference.csv').open() as f:refs=list(csv.DictReader(f))
+        self.assertEqual(6,len(refs))
+        for r in refs:
+            self.assertEqual(18,float(r['df']))
+            self.assertAlmostEqual(sse/18,float(r['mse']),places=12)
+            self.assertEqual(means[r['treatment']]-means['C'],float(r['estimate']))
+            se=math.sqrt(sse/18*(1/len(groups[r['treatment']])+1/5))
+            self.assertAlmostEqual(se,float(r['se']),places=12)
+    def test_portable_svg_is_identical_to_production_geometry_fixture(self):
+        asset=HELP/'docs/assets/images/015onewayanova/dunnett-simultaneous-ci.svg'
+        fixture=ROOT/'BESHStat.Excel.Common.Tests/TestData/Dunnett55/worked-unequal.svg'
+        self.assertEqual(asset.read_bytes(),fixture.read_bytes())
+        svg=ET.parse(asset).getroot();self.assertIn('Portable rendering',''.join(svg.itertext()))
+        capture=ET.parse(fixture.with_suffix('.xml')).getroot();a=capture.attrib
+        self.assertEqual('0.05',a['alpha'])
+        primitives={p.attrib['id']:p.attrib for p in capture.findall('primitive')}
+        def x(value):return float(a['plotLeft'])+(value-float(a['minimum']))/(float(a['maximum'])-float(a['minimum']))*float(a['plotWidth'])
+        self.assertAlmostEqual(x(0),float(primitives['zero']['x']),places=9)
+        for row in capture.findall('row'):
+            id=row.attrib['id'];self.assertAlmostEqual(x(float(row.attrib['lower'])),float(primitives['interval:'+id]['x']),places=9)
+            self.assertAlmostEqual(x(float(row.attrib['upper'])),float(primitives['interval:'+id]['x2']),places=9)
+    def test_actual_help_describes_selection_inference_plot_and_unrun_native_scope(self):
+        text=(HELP/'docs/methods/one-way-anova.md').read_text(encoding='utf-8-sig')
+        for term in ('two-sided single-step','treatment minus control','common positive variance','Load control','starts unchecked','zero difference','Non-rejection','NOT_RUN','6000','240','dunnett-wide.csv','dunnett-reference.py'):
+            self.assertIn(term,text)
+        for page in ('data-selection.md','implementation-notes.md','whats-new.md'):
+            self.assertIn('Dunnett',(HELP/'docs'/page).read_text(encoding='utf-8-sig'))
+        for file in ('dunnett-reference.py','dunnett-reference.R','dunnett-prespecified.json'):
+            self.assertTrue((DATA/file).is_file())
+
+if __name__=='__main__':unittest.main()

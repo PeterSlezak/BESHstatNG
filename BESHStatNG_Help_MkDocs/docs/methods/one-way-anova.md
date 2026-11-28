@@ -1,6 +1,7 @@
 # One-Way ANOVA
 
-**Includes:** Classic one-way ANOVA, Welch ANOVA, Post-hoc: LSD, Bonferroni, Tukey--Kramer, Games--Howell.  
+**Includes:** Classic one-way ANOVA, Welch ANOVA, Post-hoc: LSD, Bonferroni, Tukey--Kramer, Games--Howell, and optional two-sided single-step Dunnett comparisons versus a prespecified control.
+
 **Purpose:** Compare means across multiple independent groups and run common post-hoc procedures when differences are detected.
 
 ---
@@ -19,6 +20,7 @@ BESHStatNG provides:
     -   **Bonferroni** adjusted pairwise tests
     -   **Tukey--Kramer**
     -   **Games--Howell**
+    -   **Dunnett versus an explicit control**, with adjusted p-values and optional simultaneous CI plot (both initially off)
 -   Optional:
     -   **Homogeneity of variances** tests (Fligner--Killeen, Levene, squared-ranks, Bartlett)
     -   **Full descriptive statistics**
@@ -417,9 +419,44 @@ games_howell_test(long, y ~ group)
 -   **Missing values**: non-numeric and blank cells are ignored.
 -   For strong non-normality or extreme outliers, consider a nonparametric alternative (e.g., Kruskal--Wallis).
 
-## References
-
 ## Dunnett multiple comparisons versus a prespecified control (04A.53)
+
+### Simultaneous CI plot (04A.55)
+
+**Dunnett simultaneous CI plot** is optional and starts unchecked. It is enabled
+after Dunnett is selected and one admitted control is chosen. Disabling Dunnett
+or clearing/changing the selection clears the dependent request. Tables only
+remain a supported choice. The plot uses exactly the report's stored typed
+result and global alpha; it does not run a second statistical calculation.
+
+Rows follow admitted treatment order. The horizontal axis is **Treatment minus
+control**, in original units. Each marker is the signed difference, with a
+horizontal simultaneous confidence interval and endcaps. The dashed vertical
+**zero difference** line denotes the null contrast. Filled squares identify
+stored rejections; open circles identify non-rejections, with explicit text.
+An asterisk identifies an unresolved numerical/rounding boundary. Non-rejection
+is not equivalence. These are genuine two-sided single-step familywise intervals,
+not individual t intervals or mean-rank critical-difference spans.
+
+All endpoints and zero are included in the scale. Neither estimates nor labels
+are reordered or jittered. Portable and initial Excel layouts support up to
+20 treatment contrasts, readable dimensions through 6000 by 6000 points, and
+display labels (including identity suffix) through 240 UTF-16 units. Multiline
+or control-character labels and nonrepresentable axis margins produce an
+explicit chart-unavailable diagnostic while retaining inference and tables.
+The initial chart is placed after the written report and the newly produced
+comparison/box plots, with a 24-point gap, on the actual output worksheet.
+Resizing redraws the same stored intervals within an owned vector container.
+Creation/drawing/cancellation faults clean up only that newly owned Dunnett
+container; pre-existing user charts/shapes are not deleted.
+
+![Portable rendering of Dunnett simultaneous 95% confidence intervals; C is the control](../assets/images/015onewayanova/dunnett-simultaneous-ci.svg)
+
+This is actual production **portable rendering**, not a native Excel screenshot.
+The implemented availability is portable Core/Common contracts and Windows
+GUI/report/chart integration with managed verification. Native Excel/COM/UIA/
+RefEdit, browser/WASM, Mac/Online and Release are **NOT_RUN**. There is no new
+Dunnett UDF or claim of Office Online/Mac availability.
 
 ### Windows selection and report (04A.54)
 
@@ -512,11 +549,33 @@ The independent standard-library Python reference uses fixed-order
 Gauss-Legendre radius quadrature with order refinement; production uses adaptive
 Gauss-Kronrod quadrature in standardized log radius.
 
+Downloads:
+
+- [Wide/by-column CSV, including control once](../assets/data/015onewayanova/dunnett-wide.csv)
+- [Long/by-ID CSV](../assets/data/015onewayanova/dunnett-long.csv)
+- [Executed base-R reference table at .05 and .01](../assets/data/015onewayanova/dunnett-reference.csv)
+- [Base-R reference script](../assets/data/015onewayanova/dunnett-reference.R)
+- [Python standard-library reference script](../assets/data/015onewayanova/dunnett-reference.py)
+- [Frozen reference inputs and budgets](../assets/data/015onewayanova/dunnett-prespecified.json)
+
+To reproduce from the repository with existing installed tools, first set
+process `TEMP`, `TMP` and `TMPDIR` to an existing repository-local scratch
+directory. Run `Rscript --vanilla <downloaded R script> <repo-local output.csv>`
+and `python -B <downloaded Python script> --output-directory <repo-local output>`.
+Keep the JSON beside the Python script. No optional package is needed. The R
+script independently fits `aov`, constructs raw group summaries, and integrates
+direct tails with reported outer quadrature error and inner tolerance. Python
+independently constructs raw summaries and compares fixed orders 24 and 48.
+Refinement evidence and estimated error are separated from candidate discrepancy;
+neither a rounded zero nor stochastic-package variation is an exact reference.
+
 Reference specifications: [Dunnett (1955)](https://doi.org/10.1080/01621459.1955.10501294),
 [SciPy Dunnett](https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.dunnett.html),
 [R multcomp](https://cran.r-project.org/web/packages/multcomp/refman/multcomp.html),
 [R mvtnorm](https://cran.r-project.org/web/packages/mvtnorm/refman/mvtnorm.html).
 Optional reference packages are test tools only, never runtime dependencies.
+
+## References
 
 -   Welch B.L. (1951) On the Comparison of Several Mean Values: An Alternative Approach. Biometrika 38(3/4), 330-336.
 

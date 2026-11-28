@@ -45,3 +45,13 @@ Retained: `04A48_STOPPED_BY_OWNER_INCOMPLETE`; C2 UNMET; C3 UNAPPROVED/NOT_GOLDE
 S0/S1 UNPROVEN; S2 DENY; MayRunNative=False; N1/N2 NOT_RELEASED_NOT_EXECUTED.
 Excel/COM/UIA/RefEdit, browser/WASM, Mac/Online, Release, installers, signing,
 deployment/publication and manual smoke checks remain NOT_RUN.
+
+Final consolidated outcome: **04A.53 software checks PASS** (25 portable Core
+and the same 25 actual net48 numerical test identities). Frozen independent
+references, R raw-data lm/aov covariance, analytic t quantiles, direct tails,
+critical residual/brackets and simultaneous endpoints satisfy their original
+budgets. Final 04A.55 maximum-family integration motivated marginal-bound
+absolute error allocation and explicit underflow/resolution diagnostics inside
+this isolated evaluator; no shared distribution, legacy ANOVA or prior solver
+changed. The three milestone commits retain the original per-stage crosswalk;
+these final in-scope numerical corrections are grouped with 55 and reverified.

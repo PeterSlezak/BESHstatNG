@@ -38,3 +38,11 @@ implementation notes and canonical OneWayANOVA metadata/generated products.
 Manual/native Excel/COM/UIA/RefEdit, browser/WASM, Mac/Online and Release remain
 NOT_RUN. All 04A.48 gates from BATCH_04A53_STATUS remain restricted; no owner,
 native, scientific-golden, phase-exit or release acceptance is claimed.
+
+Final consolidated outcome: **04A.54 software checks PASS** (10 portable Common,
+the same 10 net48 Common cases, and 4 actual Windows adapter/control/worker
+cases). The final integration retains the original public constructor binary
+signature and runs Dunnett's immutable capture on the existing execution worker
+with cancellation; acquisition, lifecycle checks and writes stay on the UI
+thread. These compatibility/cancellation completions are grouped with 04A.55.
+Legacy captures are exact, and no default-off table/UDF shape/value changed.

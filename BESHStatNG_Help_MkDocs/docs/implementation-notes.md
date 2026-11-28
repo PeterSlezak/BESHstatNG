@@ -10,6 +10,11 @@ chi-square Chernoff omitted-mass bounds exp(-85) on each side. Estimated
 quadrature error includes explicit truncation allowances; it is not a formal
 interval proof. The critical bracket stops when integration accuracy prevents
 further refinement. Work exhaustion yields whole-family unavailability.
+Marginal-tail bounds allocate absolute quadrature error without over-resolving
+negligible pieces. Skipped log-radius density contributes at most `1e-12`
+times the marginal tail; this allowance is recorded explicitly. A finite-df
+tail that underflows, or an integrated positive tail no larger than its error
+allowance, is unavailable rather than reported as exact zero.
 
 Common snapshot-bound control identities and `DunnettPrepared54` share one typed
 inference result with numeric reports. Pooled df/MSE are read from the actual
@@ -18,6 +23,29 @@ the explicit floating-point accumulation bound before the exact ANOVA MSE is
 used. Material disagreement is diagnosed. Windows performs no statistical
 recalculation. No public UDF or serialization contract is replaced. See the
 [method's assumptions, domain and worked example](methods/one-way-anova.md#dunnett-multiple-comparisons-versus-a-prespecified-control-04a53).
+
+### Dunnett simultaneous intervals and rendering (04A.55)
+
+`DunnettPlotScene55` holds the exact report inference and immutable measured
+primitives. A normalized finite affine transform includes every endpoint and
+zero, supporting very small/large representable measurement units without
+changing signs or intervals. Publication-style labels, restrained grid, dark
+markers and non-color decision encodings are shared by actual SVG output and
+the Windows drawing adapter. Limits/unavailable geometry are explicit; no
+arbitrary truncation, independent CI calculator or jitter is used.
+
+The actual managed Windows recording boundary executes primitive commands,
+coordinates, text, styles, default/dependent control state, placement, overwrite
+decline and owned-object cleanup. A separate standard-library Python oracle
+checks direct affine coordinates against production scene/SVG/Windows recordings.
+Native font rendering, chart resize events and workbook/Help navigation remain
+NOT_RUN, alongside browser/WASM, Mac/Online and Release.
+The tested unequal-count 20-treatment case takes minutes near the declared
+limit. The actual ANOVA route analyzes its immutable capture on the execution
+worker when Dunnett is enabled, passing the cancellation token into numerical
+checkpoints. Acquisition, lifecycle revalidation, report writes and drawing
+remain on the owning UI thread. Managed worker/cancellation checks pass; the
+native modeless interaction remains on the manual checklist.
 
 This page gives a high-level overview of *how BESHStatNG is implemented*, so you can better understand performance, numerical stability, and what is (and isn’t) inside the `.xll`.
 

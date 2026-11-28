@@ -15,6 +15,11 @@ Namespace graphics
         Private Sub New()
         End Sub
 
+        Public Shared Function AddDunnettPlot55(ws As Worksheet, scene As ExcelCommon.DunnettPlotScene55, left As Double, top As Double,
+                                               Optional cancellation As Func(Of Boolean)=Nothing) As Integer
+            Return DunnettPlotRenderer55.Render(scene,left,top,New DunnettExcelSurface55(ws),cancellation)
+        End Function
+
         ''' <summary>
         ''' Adds a multiple-comparison confidence-interval chart to an Excel worksheet.
         ''' </summary>
