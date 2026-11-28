@@ -309,3 +309,48 @@ The output typically contains:
 - [Descriptive Statistics](descriptive-statistics.md)
 - [Box and Whiskers](box-and-whiskers.md)
 - [Home](../index.md)
+
+
+## Cochran C variance-outlier test (04A.60)
+
+This distinct, single-step **classical equal-replication upper-tail C** procedure tests the largest unbiased sample variance among independent normally distributed groups under the common-variance null. It is not Cochran Q (binary proportions), Cochran–Armitage, Hartley F-max, Bartlett/Levene, residual testing, an unequal-n G test or iterative deletion. There is no omnibus-F prerequisite or normality gate; normality is an assumption and nonnormal data can invalidate calibration. No observations are deleted. Non-rejection does not establish equal variances.
+
+For k groups with the same n≥2, s²_i=SSE_i/(n−1), S=Σs²_i and C=max(s²_i)/S. Every exact maximum tie retains its identity. With a=(n−1)/2, b=(k−1)a:
+
+```
+p_bound = min(1, k * BetaSF(C; a,b))
+Ccrit = BetaUpperQuantile(alpha/k; a,b)
+F = (k-1)*C/(1-C), df1=n-1, df2=(k-1)*(n-1)
+reject iff C > Ccrit (strict, unrounded; equality does not reject)
+```
+
+This is the conventional F-based Bonferroni/union-tail calibration described by [NIST](https://www.itl.nist.gov/div898/software/dataplot/refman1/auxillar/cochvari.htm). For C≥0.5 (and k=2 on its support), exceedances are disjoint and the reported tail is exact. Below 0.5 it is a **conservative upper bound**, not a general exact Dirichlet-maximum probability. Critical calibration is labelled separately: exact when Ccrit≥0.5 or k=2, conservative otherwise. The p column is explicitly an upper bound. Common variance is the null, not a claim the observed variances already agree. The NIST unequal-size G/lower/two-sided/sequential extensions are outside this implementation.
+
+### NIST GEAR.DAT worked reference
+
+Public [NIST GEAR.DAT](https://www.itl.nist.gov/div898/handbook/datasets/GEAR.DAT), ten ordered batches of ten diameter readings: [wide CSV](../assets/data/cochran60/gear-wide.csv), [long CSV](../assets/data/cochran60/gear-long.csv), [checked reference table](../assets/data/cochran60/gear-reference.tsv). Values are original diameter units, not multiplied integers.
+
+| Batch | Unbiased sample variance |
+|---|---:|
+|1|0.00001888888888888889|
+|2|0.00002721111111111111|
+|3|0.00001582222222222222|
+|4|0.00001484444444444444|
+|5|0.00005743333333333333|
+|6|0.00009773333333333333|
+|7|0.00006205555555555556|
+|8|0.00001315555555555556|
+|9|0.00001712222222222222|
+|10|0.0000284|
+
+S=0.00035266666666666667; within-group SSE=0.003174; pooled within-group MSE=0.00003526666666666667. The full-sample variance of all 100 observations, divisor 99, is **0.00003942464646464646** and includes between-batch variation. These four quantities differ. NIST's printed “Sum of Variance” near 0.00317 is SSE, not S.
+
+C=0.2771266540642722; upper-tail p bound=0.012103905445215026 (**conservative**, C<0.5). At alpha .05, Ccrit=0.24388295216002978 and critical variance Ccrit*S=0.00008600938779510383: reject, flag batch 6. At alpha .01, Ccrit=0.2813869215735419 and critical variance=0.00009923578767493577: do not reject; batch 6 remains the observed maximum, not flagged. Both critical calibrations are conservative. The worksheet picture headed Cochran Q is not this fixture or method.
+
+### Reproduction, limits and diagnostics
+
+Base R 4.5.1: `g <- read.csv("gear-wide.csv"); v <- sapply(g,var); C <- max(v)/sum(v); a <- (nrow(g)-1)/2; b <- (ncol(g)-1)*a; p <- min(1,ncol(g)*pbeta(C,a,b,lower.tail=FALSE)); critical <- qbeta(.05/ncol(g),a,b,lower.tail=FALSE)`. Use alpha .01 likewise. `var(unlist(g))` is the full-sample line. Cross-check with upper-tail `pf/qf` and the F transform above; upper-tail qbeta takes alpha/k, not 1−alpha/k. Python standard-library `Fraction` from the CSV decimal strings independently recovers means, sample variances, S and C exactly; optional SciPy is not required or installed on the verification host.
+
+Analytic check: n=3, variances [1,4,9] yield C=9/14, p=75/196, Ccrit(.05)=1−sqrt(.05/3). For n=3 below .5, the exact uniform-Dirichlet maximum tail follows inclusion–exclusion Σ(-1)^(j+1) choose(k,j)(1−jC)^(k−1) over jC<1; it can be smaller than the reported union bound. Variances [1,1,100] reject at .05/.01. k=2 reduces to the exact two-sided F maximum-ratio test.
+
+Supported engineering domain: 2–200 groups, equal n≥2, total admitted observations≤10,000, alpha 1e−6 through .5, subject to explicit finite numerical resolution. Unequal n, empty/singleton/nonfinite data, all-zero variance or unrepresentable positive variances/tails are unavailable. Some zero variances are allowed. Exactly one positive variance gives C=1, p=0; a positive complement that merely rounds C to 1 is evaluated from the scaled complementary sum, never fabricated zero. Underflowing positive tails remain unavailable (including the frozen k=2,n=5000 variance-ratio design); rounded-zero reference output does not certify accuracy. Shared beta/F solvers are unchanged. Cancellation propagates. A shifted/scaled local variance calculation avoids overflow without changing legacy arithmetic. A stored p/critical decision disagreement is disclosed as an unresolved numerical boundary, never adjusted with an epsilon or display rounding. Inference can remain available when raw-unit chart totals/reference/axes cannot be represented.

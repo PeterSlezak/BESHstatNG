@@ -1,5 +1,9 @@
 # What's New
 
+## Cochran C 04A.60 (development source, unreleased)
+
+- Classical equal-replication upper-tail variance-outlier inference adds typed maximum identities, strict decisions and explicit exact-disjoint/conservative p-bound and critical calibration. The independently checked ten-batch NIST GEAR.DAT example distinguishes raw variance sum, within SSE, pooled MSE and full-sample variance. No Q/G/trend, unequal-n, deletion or UDF changes.
+
 ## Mann–Whitney rank histogram 04A.59 (development source, unreleased)
 
 - The initially unchecked comparative pooled-rank histogram reuses the existing comparative-vertical Group Histogram renderer: distinct pooled midranks, explicit zero counts and independent within-group percentages, first group up/second down. Numerical MW outputs are unchanged. Full-column inputs use the accepted physical-row importer. Native validation NOT_RUN.
