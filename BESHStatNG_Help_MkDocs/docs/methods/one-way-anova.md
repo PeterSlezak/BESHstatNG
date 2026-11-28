@@ -625,6 +625,117 @@ Reference specifications: [Dunnett (1955)](https://doi.org/10.1080/01621459.1955
 [R mvtnorm](https://cran.r-project.org/web/packages/mvtnorm/refman/mvtnorm.html).
 Optional reference packages are test tools only, never runtime dependencies.
 
+## Hsu multiple comparisons with the best (MCB)
+
+Hsu MCB uses independent normal one-way groups with one common positive
+within-group variance. It uses every admitted group's residual SSE and the same
+ANOVA pooled MSE and finite residual df. It requires no omnibus rejection.
+Choose **Highest mean is best** or **Lowest mean is best** before analysis.
+This is single-step **constrained** MCB, with candidate-specific one-sided
+calibration and an explicit unequal-n partition projection. It is not Dunnett
+with the observed winner chosen as control, Tukey, Welch, a stepwise method or
+unconstrained MCB. No adjusted p-value, nonlinear-estimand SE or ordinary
+interval-excludes-zero rejection is reported.
+
+There is one row for **every** group, including each observed best. Its signed
+estimate is its mean minus the best mean among the **other** groups. Highest
+positive / lowest negative is favorable. Exact tied references retain all their
+stable identities; duplicate or blank display labels do not merge groups.
+Near ties use unrounded values without an epsilon tie rule.
+
+For each possible population best b, calibrate d_b from the **one-sided**
+maximum of its finite-df, common-denominator Student t contrasts at alpha.
+The correlation between competitors i,j is
+`(1/n_b)/sqrt((1/n_i+1/n_b)*(1/n_j+1/n_b))`. Balanced counts give .5 and
+identical criticals; unequal counts use a separate count-signature calibration.
+For two groups this is `t(1-alpha,df)`, including zero at alpha=.5.
+
+With y_i=s*mean_i (s=1 highest, s=-1 lowest), define
+`H_bj=y_b-y_j+d_b*sqrt(MSE*(1/n_b+1/n_j))`, `m_b=min(H_bj)` over j!=b.
+Retain partition b when m_b>=0. In each retained partition the oriented true
+gaps independently range from zero to H_bj. Project their union: internal
+`L_i=min({0} union {-H_bi: retained b!=i})`,
+`U_i=m_i` if i is retained, otherwise zero. Lowest-is-best reflects this as
+`[-U_i,-L_i]` in original units. Unequal-size bounds may be asymmetric and a
+partition other than the observed best may drive a bound. Audit fields retain
+candidate critical brackets and the identities driving each endpoint.
+
+For a fixed true best b, the pivotal event `T_j<=d_b` implies
+`0<=true_gap_j<=H_bj`. Its probability is 1-alpha; that one partition contains
+the true mean vector, so projecting the union covers all row targets
+simultaneously at least 1-alpha. There is no extra Bonferroni factor across
+candidate partitions. For nonnegative population gaps the rejection statistic
+is coordinatewise no greater than its all-equal-gap value: this is the
+least-favorable configuration. In balanced samples the projection reduces to
+`[min(0,e-d*sqrt(2*MSE/n)), max(0,e+d*sqrt(2*MSE/n))]` internally.
+
+**Every constrained interval contains zero.** Zero is an informative weak
+directional endpoint, not evidence of equivalence, strict superiority or an
+ordinary nonsignificant two-sided CI. Candidate membership uses the stored
+unrounded partition margin. Exact zero remains retained. A critical-bracket
+sign ambiguity is marked as a conservatively retained numerical boundary.
+An only-retained candidate is not proof of a strictly unique population best
+or a positive minimum advantage. With tied true bests the guarantee covers the
+mean vector and retention of a designated true best; it does not promise
+simultaneous retention of every tied best.
+
+### Numerical limits and reproducible MCB examples
+
+The initial engineering domain is 2--20 admitted groups, df 1--1,000,000,
+count ratios through 1:10,000 and alpha 0.000001--.5. Singletons have zero
+within SSE when admitted; legacy admission is unchanged. Zero pooled variance,
+invalid identities/summaries, overflow, unresolved integration/brackets or
+exhausted work/time return an explicit unavailable whole family, preserving
+other ANOVA results. Cancellation propagates. Defaults cap each distinct
+calibration at 64 million checked evaluations, the family at 256 million and
+elapsed time at 300 seconds. Identical candidate-count signatures share work
+only within that invocation. These are bounded software checks, not universal
+multivariate-t certification. The conservative resolved upper critical bracket
+constructs bounds; integration error estimates are computational diagnostics,
+not formal integration confidence bounds. The two-sided Dunnett solver is
+unchanged; MCB uses a separate one-sided specialization.
+
+Balanced example A=[1,2,3], B=[2,3,4], C=[6,7,8],
+D=[6.25,7.25,8.25] has means 2,3,7,7.25; SSE=8, df=8, MSE=1.
+At alpha=.05 its common one-sided critical is 2.41645520692145; at .01 it
+is 3.50927427070044 (independent base-R reference). C/D are near best.
+The exact-tie example replaces D by [6,7,8].
+
+Unequal example A=[11,12,13,14], B=[7,8,9,10,11,12],
+C=[8,9,10,11,12], D=[13,14,15,16,17,18,19] has df=18,
+SSE=60.5 and MSE=60.5/18. There are four rows and **no control**.
+The downloadable reference contains both directions and alpha .05/.01,
+including every bound, retained status, tied reference and endpoint driver.
+Criticals and endpoints are derived independently from raw input, not from the
+production result. The explicitly elected unequal-size construction need not
+match proprietary variants.
+
+Downloads (portable data/reference evidence):
+
+- [Balanced long CSV](../assets/data/015onewayanova/hsu-mcb/balanced-long.csv), [wide CSV](../assets/data/015onewayanova/hsu-mcb/balanced-wide.csv)
+- [Unequal long CSV](../assets/data/015onewayanova/hsu-mcb/unequal-long.csv), [wide CSV](../assets/data/015onewayanova/hsu-mcb/unequal-wide.csv)
+- [Independent .05/.01 reference rows](../assets/data/015onewayanova/hsu-mcb/r-rows.csv), [candidate calibrations](../assets/data/015onewayanova/hsu-mcb/r-calibrations.csv)
+- [Base-R reference](../assets/data/015onewayanova/hsu-mcb/reference.R), [Python stdlib reference](../assets/data/015onewayanova/hsu-mcb/reference.py)
+- [Raw reference inputs](../assets/data/015onewayanova/hsu-mcb/raw-inputs.csv), [probability inputs](../assets/data/015onewayanova/hsu-mcb/probability-inputs.csv), [frozen budgets](../assets/data/015onewayanova/hsu-mcb/prespecified.json)
+
+To reproduce, create a repository-local output directory with a `verification`
+subdirectory and put raw-inputs.csv/probability-inputs.csv there. Put the frozen
+prespecified.json in its verification subdirectory. Set TEMP/TMP/TMPDIR to a local
+scratch directory. Run `Rscript --vanilla reference.R <output-directory>` and
+`python -B reference.py <output-directory>`. Both scripts write only below that
+directory. R independently fits lm and uses adaptive linear-radius integration;
+Python uses fixed Gauss-Legendre refinement and an independent inverse. Production
+uses adaptive standardized log-radius quadrature. Reference uncertainty remains
+separate from candidate discrepancy. Optional packages are never installed or
+runtime dependencies.
+
+References: [Hsu (1984), constrained simultaneous intervals](https://doi.org/10.1214/aos/1176346732),
+[Hsu (1996), Multiple Comparisons, Chapter 4, constrained MCB §4.1](https://api.pageplace.de/preview/DT0400.9781482221275_A38306808/preview-9781482221275_A38306808.pdf),
+[Hsu handbook §§1.2.2--1.2.4 and balanced equation (1.7)](https://www.asc.ohio-state.edu/hsu.1/PartitioningChapter_September2020_Handbook_Multiple_Comparisons.pdf),
+[Minitab balanced MCB formulas](https://support.minitab.com/en-us/minitab/help-and-how-to/statistical-modeling/anova/how-to/one-way-anova/methods-and-formulas/multiple-comparisons/).
+The handbook supports the partitioning semantics; the unequal-size gap-box
+projection above specifies this implementation precisely.
+
 ## References
 
 -   Welch B.L. (1951) On the Comparison of Several Mean Values: An Alternative Approach. Biometrika 38(3/4), 330-336.
