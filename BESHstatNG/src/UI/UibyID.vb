@@ -6,6 +6,53 @@ Imports BESHStatNG.ExcelCommon
 Imports System.Windows.Forms
 
 Public Class UibyID
+    Private ckDunnett54 As System.Windows.Forms.CheckBox
+    Private cmbDunnettControl54 As ComboBox
+    Private btDunnettChoices54 As System.Windows.Forms.Button
+
+    Private Sub InitializeDunnett54(isAnova As Boolean)
+        ckDunnett54 = New System.Windows.Forms.CheckBox With {.Text = "Dunnett (multiple comparisons vs control)", .Checked = False, .AutoSize = True, .Location = New System.Drawing.Point(10, 18)}
+        cmbDunnettControl54 = New ComboBox With {.DropDownStyle = ComboBoxStyle.DropDownList, .Location = New System.Drawing.Point(10, 45), .Width = 270, .Enabled = False}
+        btDunnettChoices54 = New System.Windows.Forms.Button With {.Text = "Load control choices", .Location = New System.Drawing.Point(285, 43), .Width = 125, .Enabled = False}
+        Dim group As New System.Windows.Forms.GroupBox With {.Text = "Comparisons to one prespecified control", .Location = New System.Drawing.Point(17, 300), .Size = New System.Drawing.Size(420, 84), .Visible = isAnova}
+        group.Controls.AddRange({ckDunnett54, cmbDunnettControl54, btDunnettChoices54})
+        Me.TabPage_Options.Controls.Add(group)
+        If isAnova Then Me.TabPage_Options.AutoScroll = True
+        ConfigureDunnettControls54(ckDunnett54, cmbDunnettControl54, btDunnettChoices54, isAnova)
+        AddHandler ckDunnett54.CheckedChanged, Sub()
+                                                 cmbDunnettControl54.Enabled = ckDunnett54.Checked
+                                                 btDunnettChoices54.Enabled = ckDunnett54.Checked
+                                                 cmbDunnettControl54.SelectedIndex = -1
+                                             End Sub
+        AddHandler btDunnettChoices54.Click, AddressOf LoadDunnettChoices54
+        AddHandler Me.RefEdit1.txtAddress.TextChanged, Sub() ClearDunnettSelection54()
+        AddHandler Me.RefEdit2.txtAddress.TextChanged, Sub() ClearDunnettSelection54()
+        AddHandler Me.optByID.CheckedChanged, Sub() ClearDunnettSelection54()
+    End Sub
+
+    Friend Shared Sub ConfigureDunnettControls54(check As System.Windows.Forms.CheckBox, choices As ComboBox, load As System.Windows.Forms.Button, visible As Boolean)
+        check.Checked = False : choices.Items.Clear() : choices.SelectedIndex = -1
+        check.Visible = visible : choices.Visible = visible : load.Visible = visible
+        choices.Enabled = False : load.Enabled = False
+    End Sub
+
+    Private Sub ClearDunnettSelection54()
+        If cmbDunnettControl54 IsNot Nothing Then cmbDunnettControl54.Items.Clear()
+    End Sub
+
+    Private Sub LoadDunnettChoices54(sender As Object, e As System.EventArgs)
+        Dim errorText As String = ""
+        Dim data = getDataMultipleGroups(errorText)
+        ClearDunnettSelection54()
+        If errorText <> "" OrElse data Is Nothing Then
+            MsgBox(If(errorText, "Unable to admit groups."), vbExclamation)
+            Return
+        End If
+        For Each choice In DunnettControlSelection54.Choices(WindowsAnovaWorkflowAdapter.CaptureDunnettInput54(data))
+            cmbDunnettControl54.Items.Add(choice)
+        Next
+        cmbDunnettControl54.SelectedIndex = -1
+    End Sub
     Private Const BoxPlotLegacyPaletteIndex As Integer = 4
     Private ReadOnly executionDispatcher As New WindowsExecutionDispatcher()
     Private executionRun As WindowsExecutionRun
@@ -74,6 +121,7 @@ Public Class UibyID
         Me.RefEditOutput.ExcelConnector = AppGlobals.app
         Me.Text = analysis
         Me.Tag = tagn
+        InitializeDunnett54(tagn = HelpTopic.OneWayANOVA)
         If tagn = HelpTopic.OneWayANOVA OrElse tagn = HelpTopic.KruskalWallisTest Then
             ' Real WinForms controls (rather than unbordered ToolStrip text items) make
             ' cancellation discoverable in the Excel-DNA modeless form.
@@ -1454,7 +1502,8 @@ Public Class UibyID
             alpha:=alpha, welch:=Me.ckWelch.Checked, lsd:=Me.ckLSD.Checked,
             bonferroni:=Me.ckBonferroni.Checked, tukey:=Me.ckTukey.Checked, gamesHowell:=Me.ckGamesHowell.Checked,
             homogeneity:=GetHomogeneityMethods(), descriptive:=Me.ckDescriptiveStatistics.Checked,
-            boxSummary:=Me.ckBoxPlot.Checked)
+            boxSummary:=Me.ckBoxPlot.Checked,
+            dunnett:=If(ckDunnett54.Checked, New DunnettOptions54(TryCast(cmbDunnettControl54.SelectedItem, DunnettControlSelection54)), Nothing))
         Dim workflow = WindowsAnovaWorkflowAdapter.AnalyzeGrouped(data, options)
         Dim analysisResult = workflow.LegacyAnalysis
 
@@ -1468,6 +1517,7 @@ Public Class UibyID
         Dim res = prepared.Tables
         box = prepared.Box
         Dim plotData = workflow.ComparisonPlots
+        If workflow.Dunnett IsNot Nothing Then res.InsertRange(0, workflow.Dunnett.Tables.Select(Function(t) t.ToLegacyTable()))
         If Not RunSharedOutput(Global.BESHStatNG.ExcelCommon.AnalysisIds.OneWayAnova, analysisResult, res, alpha,
             Function(writer, totalColumns)
                 Dim charts As New List(Of System.Action)()

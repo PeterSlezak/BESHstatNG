@@ -598,7 +598,7 @@ methods:
   - BESH.PAR.ANOVA1_MCP
   title: One-Way ANOVA
   slug: one-way-anova
-  short: "**Includes:** Classic one-way ANOVA, Welch ANOVA, Post-hoc: LSD, Bonferroni, Tukey–Kramer, Games–Howell.  \nCompare means across multiple independent groups and run common post-hoc procedures when differences are detected."
+  short: "**Includes:** Classic one-way ANOVA, Welch ANOVA, LSD, Bonferroni, Tukey-Kramer, Games-Howell and optional two-sided single-step Dunnett comparisons to an explicit control (default off). \nIndependent groups; Dunnett uses pooled error and simultaneous familywise intervals without an omnibus rejection prerequisite."
   ribbonIds:
   - btm3_3OneWayANOVA
   onActions:

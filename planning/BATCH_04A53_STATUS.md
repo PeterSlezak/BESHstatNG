@@ -2,7 +2,10 @@
 
 Owner-authorized consolidated 04A.53–55 task; branch `04A.53-55` in the normal
 `C:\Users\peter\source\repos\BESHstatNG` checkout. Parent/main on entry:
-`2718e4792327914aadb9260b8ed74f6a9a8487c4`. Required 04A.51 and corrected 04A.52
+`6cfbefb28b831e08a649d289fa59ad791427f7b6`. The first read saw style-refresh
+`2718e4792327914aadb9260b8ed74f6a9a8487c4`; before branch creation the owner
+committed `Update whats-new.md`. The captured initial refs, actual feature parent
+and baseline all include that subsequent owner commit. Required 04A.51 and corrected 04A.52
 ancestry verified. No merge, push, framework change, new runtime dependency,
 native execution or later-batch work. The original 226 roadmap IDs are retained.
 

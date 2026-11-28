@@ -20,10 +20,12 @@ Namespace ExcelCommon
                        Optional bonferroni As Boolean = False, Optional tukey As Boolean = False,
                        Optional gamesHowell As Boolean = False, Optional dunn As Boolean = True,
                        Optional homogeneity As HomogeneityMethods = HomogeneityMethods.None,
-                       Optional descriptive As Boolean = False, Optional boxSummary As Boolean = False)
+                       Optional descriptive As Boolean = False, Optional boxSummary As Boolean = False,
+                       Optional dunnett As DunnettOptions54 = Nothing)
             Me.Kind = kind : Me.Alpha = alpha : Me.Welch = welch : Me.Lsd = lsd
             Me.Bonferroni = bonferroni : Me.Tukey = tukey : Me.GamesHowell = gamesHowell
             Me.Dunn = dunn : Me.Homogeneity = homogeneity : Me.Descriptive = descriptive : Me.BoxSummary = boxSummary
+            Me.Dunnett = dunnett
         End Sub
         Public ReadOnly Property Kind As SpreadsheetAnalysisKind
         Public ReadOnly Property Alpha As Double
@@ -36,6 +38,7 @@ Namespace ExcelCommon
         Public ReadOnly Property Homogeneity As HomogeneityMethods
         Public ReadOnly Property Descriptive As Boolean
         Public ReadOnly Property BoxSummary As Boolean
+        Public ReadOnly Property Dunnett As DunnettOptions54
         Public Function ToAnalysisOptions() As SpreadsheetAnalysisOptions
             If Kind = SpreadsheetAnalysisKind.OneWayAnova Then
                 Return New OneWayAnovaAnalysisOptions With {.Alpha = Alpha, .IncludeWelch = Welch, .IncludeFisherLsd = Lsd,
@@ -69,7 +72,8 @@ Namespace ExcelCommon
         Private ReadOnly _plots As parametric.MultipleComparisonPlotData()
         Private ReadOnly _failure As Exception
         Friend Sub New(input As AssumptionReportInput, options As AnovaGroupedWorkflowOptions, analysis As SpreadsheetAnalysisResult,
-                       issues As IEnumerable(Of SpreadsheetValidationIssue), plots As IEnumerable(Of parametric.MultipleComparisonPlotData), failure As Exception)
+                       issues As IEnumerable(Of SpreadsheetValidationIssue), plots As IEnumerable(Of parametric.MultipleComparisonPlotData), failure As Exception,
+                       Optional dunnett As DunnettPrepared54 = Nothing)
             Me.Options = options
             Me.Input = input
             If options IsNot Nothing AndAlso (options.Kind = SpreadsheetAnalysisKind.OneWayAnova OrElse options.Kind = SpreadsheetAnalysisKind.KruskalWallis) Then Me.Plan = New AnovaWorkflowPlan(options)
@@ -77,6 +81,7 @@ Namespace ExcelCommon
             Validation = New SpreadsheetValidationReport(issues)
             _plots = plots.Select(AddressOf CopyPlot).ToArray()
             _failure = failure
+            Me.Dunnett = dunnett
         End Sub
         Public ReadOnly Property Options As AnovaGroupedWorkflowOptions
         Public ReadOnly Property Input As AssumptionReportInput
@@ -84,6 +89,7 @@ Namespace ExcelCommon
         ''' <summary>Existing mutable legacy result, for the established shared Windows writer only.
         ''' New consumers use its immutable Document and this immutable Plan.</summary>
         Public ReadOnly Property LegacyAnalysis As SpreadsheetAnalysisResult
+        Public ReadOnly Property Dunnett As DunnettPrepared54
         Public ReadOnly Property Validation As SpreadsheetValidationReport
         Public ReadOnly Property Success As Boolean
             Get
@@ -257,6 +263,7 @@ Namespace ExcelCommon
                                           Optional cancellation As CancellationToken = Nothing) As AnovaGroupedWorkflowResult
             Dim issues As New List(Of SpreadsheetValidationIssue), plots As New List(Of parametric.MultipleComparisonPlotData)
             Dim result As SpreadsheetAnalysisResult = Nothing, failure As Exception = Nothing
+            Dim dunnett As DunnettPrepared54 = Nothing
             Try
                 cancellation.ThrowIfCancellationRequested()
                 If input Is Nothing OrElse options Is Nothing Then Throw New ArgumentException("Named groups and explicit workflow options are required.")
@@ -273,9 +280,14 @@ Namespace ExcelCommon
                     If Not seenSources.Add(Tuple.Create(source.GroupIndex, source.ObservationIndex)) Then Throw New ArgumentException("An original observation has ambiguous source mappings.")
                 Next
                 'Preserve existing invalid-alpha normalization AND warning policy in the unchanged dispatcher.
+                If options.Dunnett IsNot Nothing Then
+                    If options.Kind <> SpreadsheetAnalysisKind.OneWayAnova Then Throw New ArgumentException("Dunnett requires independent one-way ANOVA groups.")
+                    options.Dunnett.Validate(input, options.Alpha)
+                End If
                 result = SharedAnalysisApplicationService.Run(New SpreadsheetAnalysisRequest(options.Kind, New GroupedNumericData(names, groups), options.ToAnalysisOptions()))
                 Dim detail = TryCast(result.Detail, OneWayAnovaApplicationResult)
                 If detail IsNot Nothing Then
+                    If options.Dunnett IsNot Nothing Then dunnett = DunnettPrepared54.Prepare(input, options.Dunnett, options.Alpha, detail, cancellation)
                     If options.Lsd AndAlso detail.FisherLsdPlotData IsNot Nothing Then plots.Add(detail.FisherLsdPlotData)
                     If options.Bonferroni AndAlso detail.BonferroniPlotData IsNot Nothing Then plots.Add(detail.BonferroniPlotData)
                     If options.Tukey AndAlso detail.TukeyKramerPlotData IsNot Nothing Then plots.Add(detail.TukeyKramerPlotData)
@@ -290,7 +302,7 @@ Namespace ExcelCommon
                 failure = ex : result = Nothing : plots.Clear()
                 Issue(issues, If(TypeOf ex Is OperationCanceledException, "ANOVA_CANCELLED", "ANOVA_GROUPED_FAILURE"), ex.Message, "workflow")
             End Try
-            Return New AnovaGroupedWorkflowResult(input, options, result, issues, plots, failure)
+            Return New AnovaGroupedWorkflowResult(input, options, result, issues, plots, failure, dunnett)
         End Function
 
         Public Shared Function BuildSupplements(input As AssumptionReportInput, options As AnovaGroupedWorkflowOptions,

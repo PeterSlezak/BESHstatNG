@@ -1,5 +1,17 @@
 # How to select data
 
+## Dunnett control selection in one-way ANOVA
+
+[Dunnett comparisons](methods/one-way-anova.md#windows-selection-and-report-04a54)
+are off by default. In wide/by-column layout select all groups, including the
+control column exactly once. In long/by-ID layout select the existing grouping
+and value columns. Enable Dunnett, **Load control choices**, then choose one
+admitted identity explicitly; the admitted ordinal distinguishes duplicate or
+blank display labels. No initial control is inferred. The importer retains its
+existing equality, missing-data and ordering rules. Changing ranges/layout,
+labels or admitted values invalidates the choice; reload it before running.
+The control is part of the same ANOVA family and pooled residual variance.
+
 BESHStatNG methods read data directly from the active workbook. From a user perspective there are two main input patterns:
 
 1. **Select a cell range** using the custom **RefEdit** control (most tests and plots)

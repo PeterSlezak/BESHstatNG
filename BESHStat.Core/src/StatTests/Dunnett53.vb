@@ -128,6 +128,7 @@ Namespace parametric
             cancellation.ThrowIfCancellationRequested()
             Dim all = If(groups, Enumerable.Empty(Of DunnettGroup53)()).ToArray()
             Dim control As DunnettGroup53 = Nothing, df As Double = 0, mse As Double = Double.NaN
+            control = all.FirstOrDefault(Function(g) g IsNot Nothing AndAlso String.Equals(g.Id, controlId, StringComparison.Ordinal))
             Dim unavailable As Func(Of String, DunnettResult53) = Function(reason) New DunnettResult53(all, control, alpha, df, mse, Double.NaN, Double.NaN, Double.NaN, {}, reason)
             If all.Length < 2 OrElse all.Length > 21 OrElse all.Any(Function(g) g Is Nothing) Then Return unavailable("DUNNETT_GROUPS: require 2..21 admitted groups.")
             If Not Finite(alpha) OrElse alpha < 0.000001 OrElse alpha > 0.5 Then Return unavailable("DUNNETT_ALPHA: supported alpha is 0.000001..0.5.")

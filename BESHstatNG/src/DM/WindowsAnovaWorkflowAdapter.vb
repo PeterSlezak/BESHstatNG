@@ -13,6 +13,13 @@ Public NotInheritable Class WindowsAnovaWorkflowAdapter
     End Sub
     Public Shared Function AnalyzeGrouped(data As MultiGroupsUnpairedData, options As AnovaGroupedWorkflowOptions,
                                           Optional cancellation As CancellationToken = Nothing) As AnovaGroupedWorkflowResult
+        Dim result = AnovaWorkflowPolicy.RunGrouped(CaptureDunnettInput54(data), options, cancellation)
+        result.ThrowIfFailed()
+        'The existing primary adapter already used cloned groups: DO NOT replay primary scratch into data.
+        Return result
+    End Function
+
+    Public Shared Function CaptureDunnettInput54(data As MultiGroupsUnpairedData) As AssumptionReportInput
         Dim captured = ExcelDnaSharedApplicationAdapter.ToGroupedNumericData(data)
         Dim original = WindowsUnivariateInputAdapter.GetOriginalSelection(data)
         Dim sources As IEnumerable(Of UnivariateObservationSource) = Nothing
@@ -20,10 +27,7 @@ Public NotInheritable Class WindowsAnovaWorkflowAdapter
             Dim values = original.Groups
             If values.Length = captured.Groups.Length AndAlso Enumerable.Range(0, values.Length).All(Function(g) values(g).SequenceEqual(captured.Groups(g))) Then sources = original.Sources
         End If
-        Dim result = AnovaWorkflowPolicy.RunGrouped(New AssumptionReportInput(captured.Groups, captured.GroupNames, sources), options, cancellation)
-        result.ThrowIfFailed()
-        'The existing primary adapter already used cloned groups: DO NOT replay primary scratch into data.
-        Return result
+        Return New AssumptionReportInput(captured.Groups, captured.GroupNames, sources)
     End Function
 
     Public Shared Function PrepareSupplements(data As MultiGroupsUnpairedData, options As AnovaGroupedWorkflowOptions,

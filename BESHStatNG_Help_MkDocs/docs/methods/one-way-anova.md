@@ -421,6 +421,37 @@ games_howell_test(long, y ~ group)
 
 ## Dunnett multiple comparisons versus a prespecified control (04A.53)
 
+### Windows selection and report (04A.54)
+
+**Dunnett (multiple comparisons vs control)** starts unchecked. Select the data
+using the normal one-way ANOVA input, enable Dunnett, click **Load control
+choices**, and explicitly choose the control from the admitted groups. Loading
+choices does not select a control. With wide/by-column data, include the control
+column once in the same selected family; the chooser's admitted ordinal follows
+the importer's column order. With long/by-ID data, choose the admitted group
+from the existing grouping column. The existing importer alone determines
+group equality, label conversion, missing-value admission and ordering.
+
+Display labels can duplicate or be blank according to that admission policy;
+the `[admitted group n]` chooser suffix and `[admitted:n]` report identity
+disambiguate them. No label such as "Control", sorting rule or extreme mean
+selects the control. A choice is bound to its admitted data/source snapshot.
+Changing ranges, layout, labels or values requires reloading and explicitly
+selecting again; stale choices and absent/ambiguous text choices fail validation
+before output. All admitted groups, including the control exactly once, provide
+the same ANOVA pooled error.
+
+The existing global alpha is used. Separate Dunnett summary and numeric
+comparison tables follow the existing ANOVA/post-hoc tables and precede
+supplementary homogeneity/descriptive tables. The summary gives control,
+family size, alpha/confidence, df/MSE, critical value/bracket and availability.
+Comparison rows give identities, counts, signed difference, SE/t, adjusted p,
+simultaneous endpoints, stored decision and boundary diagnostic. P-value cells
+use the existing writer's presentation policy. A valid request with unavailable
+numerics retains the legacy ANOVA tables and adds a diagnostic summary only.
+Off preserves the old report route and UDF/export shapes. The existing native
+screenshots above predate these controls and are not Dunnett screenshots.
+
 The portable `Dunnett53` contract implements **two-sided single-step** inference
 for every admitted non-control group versus one explicit control identity.
 Differences are always **treatment minus control**, in the original units.
