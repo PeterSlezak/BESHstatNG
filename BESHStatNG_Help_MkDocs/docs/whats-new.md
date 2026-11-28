@@ -2,43 +2,8 @@
 
 ## Post-acceptance 04A.52 visual follow-up (development source)
 
-- [Friedman–Nemenyi plots](methods/friedman-test.md#critical-difference-diagram-and-mean-rank-plot-04a52)
-  now use a single publication-style appearance: white background, left labels,
-  filled points, lighter gridlines and a clearly labeled Critical Difference.
-  Mean-rank row spans are `mean rank ± CD/2` visual guides, **not confidence
-  intervals**. Span overlap is not an equivalence claim or a substitute for
-  stored pair decisions; overlapping maximal groups remain separate.
-- This is a bounded style replacement after merged 04A.52, not a new roadmap
-  batch, inference method or theme option. Numerical results, typed inference
-  and group contracts, tables, unchecked controls and renderer limits remain.
-  Illustrations are actual portable SVG output, not native screenshots. Native
-  Excel, browser/WASM and Release validation remain **NOT_RUN**.
-
-## 04A.52 development source (unreleased; 27 November 2026)
-
-- [Friedman CD diagram and mean-rank plot](methods/friedman-test.md#critical-difference-diagram-and-mean-rank-plot-04a52)
-  are independent, initially unchecked display options. Both use one stored
-  Nemenyi result with the report: exact rank coordinates, ordinal labels,
-  calibrated CD ruler and overlapping maximal pairwise non-rejection groups.
-  Bars are not equivalence groups or confidence intervals.
-- Portable versioned geometry/SVG and managed Windows vector rendering are
-  implemented with bounded layout diagnostics and owned-chart cleanup. Native
-  Excel, resize/navigation smoke checks, Mac/Online, browser/WASM and Release
-  remain **NOT_RUN**. Both options off preserves the previous report behavior.
-
-## 04A.51 development source (unreleased; 27 November 2026)
-
-- [Friedman–Nemenyi](methods/friedman-test.md#four-treatment-worked-example)
-  adds a separate classical asymptotic CD and all-pairs report after the existing
-  Friedman/Mean Rank/Sum Rank/Conover/Dunn tables. It uses admitted complete
-  blocks, average ties, mean-rank contrasts and single-step range p-values.
-  Legacy inference and worksheet-function contracts are unchanged.
-- Portable Core/Common and managed Windows report support are implemented.
-  Native Excel, manual Help navigation, browser/WASM, Mac/Online and Release
-  operation are unvalidated for this enhancement; native/manual checks are **NOT_RUN**.
-
-## 04A.50 development source (unreleased; 27 November 2026)
-
+- [Friedman–Nemenyi plots](methods/friedman-test.md#critical-difference-diagram-and-mean-rank-plot-04a52) are independent, initially unchecked display options. Both use one stored Nemenyi result with the report: exact rank coordinates, ordinal labels, calibrated CD ruler and overlapping maximal pairwise non-rejection groups.
+- [Friedman–Nemenyi](methods/friedman-test.md#four-treatment-worked-example) adds a separate classical asymptotic CD and all-pairs report after the existing Friedman/Mean Rank/Sum Rank/Conover/Dunn tables.
 - [Friedman](methods/friedman-test.md#worked-example-ties-and-an-excluded-block) adds numeric **Sum Rank** after **Mean Rank** by default.
 - The Windows [Violin Plot](methods/violin-plot.md#three-group-connecting-lines) adds independent **Connect means**, **Connect minima**, and **Connect maxima** controls.
 - Mann–Whitney exact tails now use oriented group-1 U1 and inclusive lower/upper tails; indexed pooled labels and midranks define the tie-conditioned reference.
