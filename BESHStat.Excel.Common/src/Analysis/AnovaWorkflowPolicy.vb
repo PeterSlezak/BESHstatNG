@@ -53,7 +53,6 @@ Namespace ExcelCommon
             Me.Dunn = dunn : Me.Homogeneity = homogeneity : Me.Descriptive = descriptive : Me.BoxSummary = boxSummary
             Me.Dunnett = dunnett
             Me.HsuMcb = hsuMcb
-            Me.CochranC=cochranC
         End Sub
         Public ReadOnly Property Kind As SpreadsheetAnalysisKind
         Public ReadOnly Property Alpha As Double
@@ -295,6 +294,9 @@ Namespace ExcelCommon
         End Sub
         Public Shared Function RunGrouped(input As AssumptionReportInput, options As AnovaGroupedWorkflowOptions,
                                           Optional cancellation As CancellationToken = Nothing) As AnovaGroupedWorkflowResult
+            Return RunGroupedWithCochran61(input,options,cancellation,AddressOf CochranCPrepared61.Prepare)
+        End Function
+        Friend Shared Function RunGroupedWithCochran61(input As AssumptionReportInput,options As AnovaGroupedWorkflowOptions,cancellation As CancellationToken,prepareCochran As Func(Of AssumptionReportInput,CochranCOptions61,Double,CancellationToken,CochranCPrepared61)) As AnovaGroupedWorkflowResult
             Dim issues As New List(Of SpreadsheetValidationIssue), plots As New List(Of parametric.MultipleComparisonPlotData)
             Dim result As SpreadsheetAnalysisResult = Nothing, failure As Exception = Nothing
             Dim dunnett As DunnettPrepared54 = Nothing
@@ -322,7 +324,6 @@ Namespace ExcelCommon
                 End If
                 If options.CochranC IsNot Nothing Then
                     If options.Kind<>SpreadsheetAnalysisKind.OneWayAnova Then Throw New ArgumentException("Cochran C requires independent one-way groups.")
-                    cochranC=CochranCPrepared61.Prepare(input,options.CochranC,options.Alpha,cancellation)
                 End If
                 If options.HsuMcb IsNot Nothing Then
                     If options.Kind <> SpreadsheetAnalysisKind.OneWayAnova Then Throw New ArgumentException("Hsu MCB requires independent one-way ANOVA groups.")
@@ -332,11 +333,8 @@ Namespace ExcelCommon
                 Dim detail = TryCast(result.Detail, OneWayAnovaApplicationResult)
                 If detail IsNot Nothing Then
                     If options.Dunnett IsNot Nothing Then dunnett = DunnettPrepared54.Prepare(input, options.Dunnett, options.Alpha, detail, cancellation)
-                    If options.CochranC IsNot Nothing Then
-                    If options.Kind<>SpreadsheetAnalysisKind.OneWayAnova Then Throw New ArgumentException("Cochran C requires independent one-way groups.")
-                    cochranC=CochranCPrepared61.Prepare(input,options.CochranC,options.Alpha,cancellation)
-                End If
-                If options.HsuMcb IsNot Nothing Then hsuMcb = HsuMcbPrepared57.Prepare(input, options.HsuMcb, options.Alpha, detail, cancellation)
+                    If options.CochranC IsNot Nothing Then cochranC=prepareCochran(input,options.CochranC,options.Alpha,cancellation)
+                    If options.HsuMcb IsNot Nothing Then hsuMcb = HsuMcbPrepared57.Prepare(input, options.HsuMcb, options.Alpha, detail, cancellation)
                     If options.Lsd AndAlso detail.FisherLsdPlotData IsNot Nothing Then plots.Add(detail.FisherLsdPlotData)
                     If options.Bonferroni AndAlso detail.BonferroniPlotData IsNot Nothing Then plots.Add(detail.BonferroniPlotData)
                     If options.Tukey AndAlso detail.TukeyKramerPlotData IsNot Nothing Then plots.Add(detail.TukeyKramerPlotData)

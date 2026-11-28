@@ -11,7 +11,9 @@ Public Class MannWhitney59AdapterTests
     Friend Class BoundedReader
         Inherits DunnettInputFollowupTests.GridReader
         Implements IColumnBounds59
+        Public OnBounds As System.Action
         Public Function BoundColumn(address As String) As String Implements IColumnBounds59.BoundColumn
+            OnBounds?.Invoke()
             Return MannWhitneyRangeReader59.ResolveBound(address,Function(qualified)
                 Dim col=WindowsInputRanges55.Columns(qualified)(0).StartColumn
                 Finds.Add(qualified)
@@ -33,6 +35,10 @@ Public Class MannWhitney59AdapterTests
         Public Property Color As Integer
     End Class
     Public Class Series
+        Public Owner As Collection
+        Public Sub Delete()
+            Owner.Items.Remove(Me) : Owner.Deleted+=1
+        End Sub
         Public Property Name As String
         Public Property XValues As Object
         Public Property Values As Object
@@ -47,12 +53,21 @@ Public Class MannWhitney59AdapterTests
                 Return Items.Count
             End Get
         End Property
-        Public Sub NewSeries()
-            Items.Add(New Series)
-        End Sub
+        Public InvalidIndexes As Integer, Created As Integer, Deleted As Integer, FailOnCreate As Integer
+        Public Function NewSeries() As Series
+            Created+=1
+            Dim value=New Series With {.Owner=Me}
+            Items.Add(value)
+            If FailOnCreate=Created Then Throw New InvalidOperationException("injected NewSeries fault")
+            Return value
+        End Function
         Default Public ReadOnly Property Item(index As Integer) As Series
             Get
-                Return Items(index)
+                If index<1 OrElse index>Count Then
+                    InvalidIndexes+=1
+                    Throw New ArgumentOutOfRangeException(NameOf(index),"Excel SeriesCollection is one-based.")
+                End If
+                Return Items(index-1)
             End Get
         End Property
     End Class
@@ -158,13 +173,9 @@ Public Class MannWhitney59AdapterTests
         Assert.IsTrue(owned.Deleted)
     End Sub
     <DataTestMethod> <DataRow(False)> <DataRow(True)>
-    Public Sub ActualTwoGroupAcquisitionWholeBoundedAndDesignerOff(wide As Boolean)
+    Public Sub ActualTwoGroupAcquisitionWholeBoundedAndAutomaticDesignerPolicy(wide As Boolean)
         Using form As New UibyID(HelpTopic.MannWhitneyTest)
-            Assert.IsFalse(form.ckMannWhitneyRankHistogram.Checked)
-            Assert.IsTrue(form.ckMannWhitneyRankHistogram.Enabled)
-            Assert.IsFalse(form.ckMannWhitneyRankHistogram.Bounds.IntersectsWith(form.spinBtnAlpha.Bounds))
-            Assert.IsFalse(form.ckMannWhitneyRankHistogram.Bounds.IntersectsWith(form.lblAlpha.Bounds))
-            Assert.IsTrue(form.ckMannWhitneyRankHistogram.Right<form.TabPage_Options.Width)
+            Assert.IsNull(GetType(UibyID).GetField("ckMannWhitneyRankHistogram",Reflection.BindingFlags.Instance Or Reflection.BindingFlags.NonPublic Or Reflection.BindingFlags.Public))
             Dim reader As New BoundedReader
             reader.Put(1,1,If(wide,"A","Group")) : reader.Put(1,2,If(wide,"B","Value"))
             Dim first As Double()={1,2,2,5},second As Double()={2,4,6}
@@ -192,7 +203,7 @@ Public Class MannWhitney59AdapterTests
             Assert.IsTrue(reader.MaxReadRows<=9)
         End Using
         Using other As New UibyID(HelpTopic.OneWayANOVA)
-            Assert.IsFalse(other.ckMannWhitneyRankHistogram.Visible)
+            Assert.ThrowsException(Of InvalidOperationException)(Sub() other.PrepareMannWhitneyGui61(Nothing))
         End Using
     End Sub
     <DataTestMethod> <DataRow(0)> <DataRow(1)> <DataRow(2)> <DataRow(3)> <DataRow(4)> <DataRow(5)> <DataRow(6)> <DataRow(7)>
@@ -248,7 +259,7 @@ Public Class MannWhitney59AdapterTests
             For i=0 To bytes.Length-5
                 If bytes(i)<>&H28 Then Continue For
                 Try
-                    If method.Module.ResolveMethod(BitConverter.ToInt32(bytes,i+1)).DeclaringType Is GetType(OptionalChartOutput61) Then found=True
+                    If method.Module.ResolveMethod(BitConverter.ToInt32(bytes,i+1)).Name="ExecuteOptionalChart61" Then found=True
                 Catch ex As ArgumentException
                 End Try
             Next
@@ -297,6 +308,202 @@ Public Class MannWhitney59AdapterTests
                 guard.EnsureCurrent()
                 form.RefEdit1.txtAddress.Text="'Sheet7'!C:C"
                 Assert.ThrowsException(Of DocumentLifecycleException)(Sub() guard.EnsureCurrent())
+            End Using
+        End Using
+    End Sub
+    <TestMethod>
+    Public Sub CorrectionStrictSeriesReturnContractDeletionAndFaultOwnership()
+        Dim collection As New Collection,first=collection.NewSeries(),second=collection.NewSeries()
+        Assert.AreSame(first,collection.Item(1)) : Assert.AreSame(second,collection.Item(2))
+        Assert.ThrowsException(Of ArgumentOutOfRangeException)(Sub() collection.Item(0).ToString())
+        Assert.ThrowsException(Of ArgumentOutOfRangeException)(Sub() collection.Item(3).ToString())
+        For Each initial In {0,3}
+            For Each groups In {1,2,3}
+                Dim shape As New Shape,prior As New Shape
+                For j=1 To initial : shape.Chart.Series.NewSeries() : Next
+                Dim spec=CategoricalHistogramCore.Compute(Enumerable.Range(1,groups*3).Select(Function(v) CDbl(v)).ToArray(),Enumerable.Range(0,groups*3).Select(Function(v) "g" & (v Mod groups)).ToArray())
+                CategoricalHistogramExcel.Render(spec,Nothing,314,987,720,440,Function(t,x,y,w,h) shape)
+                Assert.AreEqual(initial,shape.Chart.Series.Deleted)
+                Assert.AreEqual(initial+groups,shape.Chart.Series.Created)
+                Assert.AreEqual(groups,shape.Chart.Series.Count)
+                Assert.AreEqual(0,shape.Chart.Series.InvalidIndexes)
+                Assert.IsFalse(shape.Deleted OrElse prior.Deleted)
+                For j=0 To groups-1
+                    Assert.AreEqual(spec.Series(j).Name,shape.Chart.Series.Items(j).Name)
+                    CollectionAssert.AreEqual(spec.Series(j).PlotValues,DirectCast(shape.Chart.Series.Items(j).Values,Double()))
+                    Assert.AreNotEqual(0,CInt(shape.Chart.Series.Items(j).Format.Fill.Visible))
+                Next
+            Next
+        Next
+        For Each fault In {1,2}
+            Dim owned As New Shape,prior As New Shape
+            owned.Chart.Series.FailOnCreate=fault
+            Dim spec=CategoricalHistogramCore.Compute({1.0,2,3,4},New String(){"A","A","B","B"})
+            Assert.ThrowsException(Of InvalidOperationException)(Sub() CategoricalHistogramExcel.Render(spec,Nothing,0,0,720,440,Function(t,x,y,w,h) owned))
+            Assert.AreEqual(fault,owned.Chart.Series.Created)
+            Assert.IsTrue(owned.Deleted) : Assert.IsFalse(prior.Deleted)
+        Next
+    End Sub
+    <DataTestMethod> <DataRow(0)> <DataRow(1)> <DataRow(2)> <DataRow(3)> <DataRow(4)> <DataRow(5)> <DataRow(6)> <DataRow(7)>
+    Public Sub CorrectionGuiAlwaysRequestsOneRankChartForEveryRemainingFlagCombination(mask As Integer)
+        Using form As New UibyID(HelpTopic.MannWhitneyTest)
+            form.ckEstimateOfShift.Checked=(mask And 1)<>0
+            form.ckDescriptiveStatistics.Checked=(mask And 2)<>0
+            form.ckBoxPlot.Checked=(mask And 4)<>0
+            Dim raw={New Double(){1,2,2,5,7,8},New Double(){2,4,6,9,10,11}}
+            Dim actual=form.PrepareMannWhitneyGui61(New MultiGroupsUnpairedData With {.X=raw,.varNames={"Starch","Cereals"}})
+            Assert.IsNotNull(actual.RankHistogram) : Assert.IsTrue(actual.RankHistogram.Available)
+            Dim optOut=WindowsMannWhitney59.Prepare(New MultiGroupsUnpairedData With {.X=raw,.varNames={"Starch","Cereals"}},form.ckEstimateOfShift.Checked,form.ckDescriptiveStatistics.Checked,form.ckBoxPlot.Checked,False,CDbl(form.spinBtnAlpha.Value))
+            Assert.AreEqual(optOut.Tables.Count,actual.Tables.Count)
+            For t=0 To actual.Tables.Count-1 : AssumptionReport06AdapterTests.Same(optOut.Tables(t),actual.Tables(t)) : Next
+            For Each target In {"range","worksheet","workbook"}
+                form.optOutputRange.Checked=target="range" : form.optWorksheet.Checked=target="worksheet" : form.optWorkbook.Checked=target="workbook"
+                Dim acquired=""
+                OptionalChartOutput61.AcquireTarget(form.SelectedOptionalDestination61(),Sub() acquired="workbook",Sub() acquired="worksheet",Sub() acquired="range")
+                Assert.AreEqual(target,acquired)
+                Dim wrote=0,charts=0,shape As New Shape
+                form.ExecuteOptionalChart61(Nothing,Function() True,Sub() wrote+=1,If(actual.Box Is Nothing,Nothing,DirectCast(Function() 1600.0,Func(Of Double))),Sub(top)
+                    charts+=1 : Assert.AreEqual(1,wrote)
+                    Assert.AreEqual(If(actual.Box Is Nothing,1024.0,1624.0),top)
+                    CategoricalHistogramExcel.Render(actual.RankHistogram,CategoricalHistogramExcel.RankAppearance(),314,top,720,440,Function(t,x,y,w,h) shape)
+                End Sub,Function() 1000.0,Sub(ex) Assert.Fail(ex.ToString()))
+                Assert.AreEqual(1,charts) : Assert.AreEqual(2,shape.Chart.Series.Created)
+                Assert.AreEqual(0,shape.Chart.Series.InvalidIndexes)
+            Next
+        End Using
+    End Sub
+    <TestMethod>
+    Public Sub CorrectionProductionGuardStartsBeforeAcquisitionRejectsReentryAndRetainsDestination()
+        Dim source=New DocumentLifecycleSnapshot("source","data","Sheet7"),target=New DocumentLifecycleSnapshot("target","out","Output")
+        Dim sourceDoc As New WindowsDocumentLifecycle,targetDoc As New WindowsDocumentLifecycle
+        Dim sourceLease=sourceDoc.Watch(Function() source)
+        targetDoc.Watch(Function() target)
+        Using form As New UibyID(HelpTopic.MannWhitneyTest)
+            form.OptionalChartLifecycle61=Function() sourceDoc : form.OptionalChartDestination61=Function() targetDoc
+            form.optByColumn.Checked=True
+            form.RefEdit1.txtAddress.Text="'Sheet7'!A:A" : form.RefEdit2.txtAddress.Text="'Sheet7'!B:B"
+            Dim reader As New BoundedReader
+            reader.Put(1,1,"Starch") : reader.Put(1,2,"Cereals")
+            For r=2 To 7 : reader.Put(r,1,CDbl(r)) : reader.Put(r,2,CDbl(r+2)) : Next
+            form.GroupedRangeReader55=reader
+            Using guard=form.BeginOptionalChartRun61()
+                Assert.ThrowsException(Of InvalidOperationException)(Sub() form.BeginOptionalChartRun61())
+                reader.OnBounds=Sub() sourceLease.Invalidate(DocumentInvalidationReason.DocumentChanged)
+                Dim errorText=""
+                Assert.ThrowsException(Of DocumentLifecycleException)(Sub() form.AcquireGuardedMannWhitney61(errorText))
+            End Using
+        End Using
+        sourceDoc=New WindowsDocumentLifecycle : targetDoc=New WindowsDocumentLifecycle
+        sourceDoc.Watch(Function() source) : targetDoc.Watch(Function() target)
+        Using guard As New OptionalChartInputGuard61(sourceDoc,Function() True,Nothing,targetDoc)
+            guard.FreezeInput() : guard.EnsureCurrent()
+            target=New DocumentLifecycleSnapshot("target","replacement","Output")
+            Assert.ThrowsException(Of DocumentLifecycleException)(Sub() guard.EnsureCurrent())
+        End Using
+        target=New DocumentLifecycleSnapshot("target","out","Output")
+        sourceDoc=New WindowsDocumentLifecycle : targetDoc=New WindowsDocumentLifecycle
+        targetDoc.Watch(Function() target)
+        Using guard As New OptionalChartInputGuard61(sourceDoc,Function() True,Nothing,targetDoc)
+            guard.FreezeInput()
+            Dim wrote=False
+            Using form As New UibyID(HelpTopic.MannWhitneyTest)
+                Assert.ThrowsException(Of DocumentLifecycleException)(Sub() form.ExecuteOptionalChart61(guard,Function()
+                    target=New DocumentLifecycleSnapshot("target","out","Output",available:=False) : Return True
+                End Function,Sub() wrote=True,Nothing,Nothing,Function() 1000.0,Nothing))
+            End Using
+            Assert.IsFalse(wrote)
+            guard.Dispose()
+            Assert.ThrowsException(Of DocumentLifecycleException)(Sub() guard.EnsureCurrent())
+        End Using
+    End Sub
+    Private Class ProgressAction
+        Implements IProgressReporter
+        Friend Work As System.Action
+        Public Sub Report(percent As Integer,Optional message As String=Nothing) Implements IProgressReporter.Report
+            Work()
+        End Sub
+    End Class
+    <TestMethod>
+    Public Sub CorrectionProgressRetirementAndChartOnlyFailureAreDistinctFromWriteFailure()
+        Dim current=True,doc As New WindowsDocumentLifecycle
+        Using guard As New OptionalChartInputGuard61(doc,Function() current)
+            Dim progress=New GuardedChartProgress61(guard,New ProgressAction With {.Work=Sub() current=False})
+            Assert.ThrowsException(Of DocumentLifecycleException)(Sub() progress.Report(50))
+        End Using
+        Dim wrote=False,noticed=False
+        OptionalChartOutput61.Execute(Function() True,Sub() wrote=True,Nothing,Sub(top) Throw New InvalidOperationException("draw"),Function() 987.0,Nothing,Sub(ex) noticed=True)
+        Assert.IsTrue(wrote AndAlso noticed)
+        'No new chart => no report-bottom read. Existing optional box remains.
+        Dim boxes=0
+        OptionalChartOutput61.Execute(Function() True,Sub() wrote=True,Function()
+            boxes+=1 : Return 1600.0
+        End Function,Nothing,Function()
+            Throw New InvalidOperationException("must not read extent")
+            Return 0.0
+        End Function)
+        Assert.AreEqual(1,boxes)
+        Assert.ThrowsException(Of OperationCanceledException)(Sub() OptionalChartOutput61.Execute(Function() True,Sub() wrote=True,Nothing,Sub(top) Throw New OperationCanceledException(),Function() 987.0,Nothing,Sub(ex) Assert.Fail("Cancellation must propagate")))
+    End Sub
+    <DataTestMethod> <DataRow(3,0)> <DataRow(4,1)>
+    Public Sub CorrectionRetirementBeforeAfterSeriesCleansOnlyIncompleteOwnedChart(stopAt As Integer,created As Integer)
+        Dim owned As New Shape,prior As New Shape,checkpoints=0
+        Dim spec=CategoricalHistogramCore.Compute({1.0,2,3,4},New String(){"A","A","B","B"})
+        Assert.ThrowsException(Of DocumentLifecycleException)(Sub() CategoricalHistogramExcel.Render(spec,Nothing,314,987,720,440,Function(t,x,y,w,h) owned,Function()
+            checkpoints+=1
+            If checkpoints=stopAt Then Throw New DocumentLifecycleException(DocumentInvalidationReason.WorkbookClosed)
+            Return False
+        End Function))
+        Assert.AreEqual(created,owned.Chart.Series.Created)
+        Assert.IsTrue(owned.Deleted) : Assert.IsFalse(prior.Deleted)
+    End Sub
+    <TestMethod>
+    Public Sub CorrectionAutomaticGuiLimitKeepsValidReportAndNoChartExtentRead()
+        Using form As New UibyID(HelpTopic.MannWhitneyTest)
+            form.ckEstimateOfShift.Checked=False : form.ckDescriptiveStatistics.Checked=False : form.ckBoxPlot.Checked=False
+            Dim data As New MultiGroupsUnpairedData With {.X={Enumerable.Range(1,130).Select(Function(j) CDbl(j)).ToArray(),Enumerable.Range(131,130).Select(Function(j) CDbl(j)).ToArray()},.varNames={"first","second"}}
+            Dim prepared=form.PrepareMannWhitneyGui61(data)
+            Assert.IsFalse(prepared.RankHistogram.Available)
+            Assert.IsTrue(prepared.Tables.Count>0)
+            Assert.IsFalse(String.IsNullOrWhiteSpace(prepared.RankHistogram.Diagnostic))
+            Dim writes=0
+            form.ExecuteOptionalChart61(Nothing,Function() True,Sub() writes+=1,Nothing,Nothing,Function()
+                Assert.Fail("Unavailable chart must not read chart extents.") : Return 0.0
+            End Function,Sub(ex) Assert.Fail(ex.ToString()))
+            Assert.AreEqual(1,writes)
+        End Using
+    End Sub
+    <TestMethod>
+    Public Sub CorrectionReportedHAndGWholeColumnNewWorksheetAllOptionsRoute()
+        Using form As New UibyID(HelpTopic.MannWhitneyTest)
+            form.OptionalChartLifecycle61=Function() New WindowsDocumentLifecycle
+            form.optByColumn.Checked=True : form.optWorksheet.Checked=True
+            form.ckEstimateOfShift.Checked=True : form.ckDescriptiveStatistics.Checked=True : form.ckBoxPlot.Checked=True
+            form.spinBtnAlpha.Value=.05D
+            form.RefEdit1.txtAddress.Text="'xyz'!$H:$H" : form.RefEdit2.txtAddress.Text="'xyz'!$G:$G"
+            Dim reader As New BoundedReader
+            reader.Put(1,8,"Starch") : reader.Put(1,7,"Cereals")
+            For j=2 To 7 : reader.Put(j,8,CDbl(j)) : reader.Put(j,7,CDbl(j+2)) : Next
+            form.GroupedRangeReader55=reader
+            Using guard=form.BeginOptionalChartRun61()
+                Dim errorText="",input=form.AcquireGuardedMannWhitney61(errorText)
+                Assert.AreEqual("",errorText) : Assert.AreEqual(2,reader.Reads.Count) : Assert.AreEqual(7,reader.MaxReadRows)
+                Dim actual=form.PrepareMannWhitneyGui61(New MultiGroupsUnpairedData With {.X={input.X1,input.X2},.varNames={input.name1,input.name2}})
+                Assert.IsNotNull(actual.Box) : Assert.IsTrue(actual.RankHistogram.Available)
+                Assert.IsTrue(actual.Tables.Count>=3)
+                guard.FreezeInput()
+                Dim acquired="",writes=0,charts=0,shape As New Shape
+                OptionalChartOutput61.AcquireTarget(form.SelectedOptionalDestination61(),Sub() acquired="workbook",Sub() acquired="worksheet",Sub() acquired="range")
+                Assert.AreEqual("worksheet",acquired)
+                form.ExecuteOptionalChart61(guard,Function() True,Sub() writes+=1,Function() 1600.0,Sub(top)
+                    charts+=1 : Assert.AreEqual(1624.0,top)
+                    CategoricalHistogramExcel.Render(actual.RankHistogram,CategoricalHistogramExcel.RankAppearance(),314,top,720,440,Function(t,x,y,w,h) shape,AddressOf guard.Checkpoint)
+                End Sub,Function() 1000.0,Sub(ex) Assert.Fail(ex.ToString()))
+                Assert.AreEqual(1,writes) : Assert.AreEqual(1,charts)
+                Assert.AreEqual(2,shape.Chart.Series.Created) : Assert.AreEqual(0,shape.Chart.Series.InvalidIndexes)
+                StringAssert.Contains(shape.Chart.Series.Items(0).Name,"Starch")
+                StringAssert.Contains(shape.Chart.Series.Items(1).Name,"Cereals")
+                Assert.IsTrue(DirectCast(shape.Chart.Series.Items(0).Values,Double()).All(Function(x) x>=0))
+                Assert.IsTrue(DirectCast(shape.Chart.Series.Items(1).Values,Double()).All(Function(x) x<=0))
             End Using
         End Using
     End Sub

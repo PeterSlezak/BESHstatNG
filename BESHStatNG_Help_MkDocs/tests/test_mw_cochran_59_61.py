@@ -25,7 +25,7 @@ class MannWhitneyCochranHelpTests(unittest.TestCase):
             self.assertEqual(str(alpha==.05).lower(),points[5].attrib['data-flagged'])
     def test_live_option_and_statistical_wording(self):
         mw=(DOCS/'methods/mann-whitney-test.md').read_text(encoding='utf-8');c=(DOCS/'methods/homogeneity-of-variance.md').read_text(encoding='utf-8')
-        for word in ['Comparative pooled-rank histogram (vertical)','within-group percentages','pooled midrank','200','NOT_RUN']:self.assertIn(word,mw)
+        for word in ['Comparative pooled-rank histogram (vertical)','automatically','no histogram checkbox','within-group percentages','pooled midrank','200','NOT_RUN','no user Cancel button']:self.assertIn(word,mw)
         for word in ['equal-replication','conservative upper bound','Overall sample variance','Ccrit × sum','off by default','NOT_RUN','0.00003942464646464646']:self.assertIn(word,c)
         self.assertNotIn('Cochran bar chart',c)
 if __name__=='__main__':unittest.main()

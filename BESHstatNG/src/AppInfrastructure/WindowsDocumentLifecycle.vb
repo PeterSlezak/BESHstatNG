@@ -106,7 +106,7 @@ Namespace AppInfrastructure
             End Try
         End Function
 
-        Friend Shared Function Create(app As Excel.Application) As WindowsDocumentLifecycle
+        Friend Shared Function Create(app As Excel.Application, Optional outputOnly As Boolean=False) As WindowsDocumentLifecycle
             Dim ownerThread = Thread.CurrentThread.ManagedThreadId
             Return New WindowsDocumentLifecycle(Function(notify)
                 Dim events = DirectCast(app, Excel.AppEvents_Event)
@@ -164,8 +164,10 @@ Namespace AppInfrastructure
                 Try
                     AddHandler events.WorkbookBeforeClose, closeHandler
                     AddHandler events.SheetBeforeDelete, deleteHandler
-                    AddHandler events.WorkbookDeactivate, deactivateHandler
-                    AddHandler events.SheetSelectionChange, selectionHandler
+                    If Not outputOnly Then
+                        AddHandler events.WorkbookDeactivate, deactivateHandler
+                        AddHandler events.SheetSelectionChange, selectionHandler
+                    End If
                 Catch
                     detach()
                     ' Full object reconciliation remains mandatory if event hookup is unavailable.

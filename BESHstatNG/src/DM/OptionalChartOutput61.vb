@@ -6,16 +6,38 @@ Imports System
 Friend NotInheritable Class OptionalChartOutput61
     Private Sub New()
     End Sub
-    Friend Shared Sub Execute(approved As Func(Of Boolean),write As System.Action,box As Func(Of Double),draw As Action(Of Double),reportBottom As Func(Of Double),Optional cancellation As Func(Of Boolean)=Nothing)
+    Friend Shared Sub AcquireTarget(kind As Integer,newWorkbook As System.Action,newWorksheet As System.Action,existingRange As System.Action)
+        Select Case kind
+            Case 2 : newWorkbook()
+            Case 1 : newWorksheet()
+            Case 0 : existingRange()
+            Case Else : Throw New ArgumentException("Unsupported output destination.")
+        End Select
+    End Sub
+    Friend Shared Sub Execute(approved As Func(Of Boolean),write As System.Action,box As Func(Of Double),draw As Action(Of Double),reportBottom As Func(Of Double),Optional cancellation As Func(Of Boolean)=Nothing,Optional chartFailure As Action(Of Exception)=Nothing)
         Dim checkpoint As System.Action=Sub()
                                             If cancellation IsNot Nothing AndAlso cancellation() Then Throw New OperationCanceledException()
                                         End Sub
         checkpoint()
         If Not approved() Then Return
         checkpoint() : write()
+        checkpoint()
+        If draw Is Nothing Then
+            If box IsNot Nothing Then box()
+            Return
+        End If
         Dim bottom=reportBottom()
         If box IsNot Nothing Then bottom=Math.Max(bottom,box())
         checkpoint()
-        If draw IsNot Nothing Then draw(bottom+24)
+        Try
+            draw(bottom+24)
+        Catch ex As OperationCanceledException
+            Throw
+        Catch ex As BESHStatNG.ExcelCommon.DocumentLifecycleException
+            Throw
+        Catch ex As Exception
+            If chartFailure Is Nothing Then Throw
+            chartFailure(ex)
+        End Try
     End Sub
 End Class

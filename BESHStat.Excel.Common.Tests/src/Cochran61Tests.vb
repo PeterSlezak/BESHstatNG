@@ -101,7 +101,13 @@ Public Class Cochran61Tests
         Dim input=Cochran61Tests.Input({New Double(){1,2,3},New Double(){2,4,6}}),control=DunnettControlSelection54.Choices(input).Last()
         Dim old=AnovaWorkflowPolicy.RunGrouped(input,New AnovaGroupedWorkflowOptions(SpreadsheetAnalysisKind.OneWayAnova,tukey:=True))
         Dim options As New AnovaGroupedWorkflowOptions(SpreadsheetAnalysisKind.OneWayAnova,New DunnettOptions54(control,True),New HsuMcbOptions57(BestDirection.LowestMean,True),New CochranCOptions61(True),tukey:=True)
-        Dim actual=AnovaWorkflowPolicy.RunGrouped(input,options)
+        Dim computations=0
+        Dim prepare As Func(Of AssumptionReportInput,CochranCOptions61,Double,System.Threading.CancellationToken,CochranCPrepared61)=Function(data,request,alpha,token)
+            computations+=1 : Return CochranCPrepared61.Prepare(data,request,alpha,token)
+        End Function
+        Dim entry=GetType(AnovaWorkflowPolicy).GetMethod("RunGroupedWithCochran61",Reflection.BindingFlags.NonPublic Or Reflection.BindingFlags.Static)
+        Dim actual=DirectCast(entry.Invoke(Nothing,{input,options,Nothing,prepare}),AnovaGroupedWorkflowResult)
+        Assert.AreEqual(1,computations)
         Assert.IsTrue(actual.Success,actual.Validation.ToString())
         Assert.IsTrue(actual.Dunnett.Result.Available AndAlso actual.HsuMcb.Result.Available AndAlso actual.CochranC.Result.Available)
         Assert.AreSame(actual.CochranC.Result,actual.CochranC.Plot.Source)
@@ -157,5 +163,44 @@ Public Class Cochran61Tests
         Assert.AreEqual(off.CochranC.Result.Statistic,onResult.CochranC.Result.Statistic)
         Assert.AreEqual(off.CochranC.Result.ProbabilityBound,onResult.CochranC.Result.ProbabilityBound)
         Compare(off.Tables(1).ToArtifact(1).Model,onResult.Tables(1).ToArtifact(1).Model)
+    End Sub
+    <TestMethod>
+    Public Sub CorrectionExactlyOneCochranPreparationPerSelectedEligibleInvocation()
+        Dim raw={New Double(){1,2,3},New Double(){2,3,4},New Double(){3,4,5}},admittedInput=Cochran61Tests.Input(raw)
+        For Each unavailable In {False,True}
+            Dim admitted=If(unavailable,Cochran61Tests.Input({raw(0),New Double(){2,3,4,5},raw(2)}),admittedInput)
+            For Each selected In {False,True}
+                Dim calls=0
+                Dim prepare As Func(Of AssumptionReportInput,CochranCOptions61,Double,System.Threading.CancellationToken,CochranCPrepared61)=Function(data,optionValue,alpha,cancellation)
+                    calls+=1
+                    Return CochranCPrepared61.Prepare(data,optionValue,alpha,cancellation)
+                End Function
+                Dim method=GetType(AnovaWorkflowPolicy).GetMethod("RunGroupedWithCochran61",Reflection.BindingFlags.NonPublic Or Reflection.BindingFlags.Static)
+                Dim options=New AnovaGroupedWorkflowOptions(SpreadsheetAnalysisKind.OneWayAnova,Nothing,Nothing,If(selected,New CochranCOptions61(True),Nothing),tukey:=True)
+                Dim result=DirectCast(method.Invoke(Nothing,{admitted,options,Nothing,prepare}),AnovaGroupedWorkflowResult)
+                Assert.IsTrue(result.Success)
+                Assert.AreEqual(If(selected,1,0),calls)
+                If selected Then Assert.AreEqual(Not unavailable,result.CochranC.Result.Available)
+                calls=0
+                Dim standalone=GetType(AssumptionReportPolicy).GetMethod("BuildWithCochran61",Reflection.BindingFlags.NonPublic Or Reflection.BindingFlags.Static)
+                Dim report=DirectCast(standalone.Invoke(Nothing,{admitted,New AssumptionReportOptions(AssumptionReportKind.Homogeneity,If(selected,New CochranCOptions61(True),Nothing)),Nothing,prepare}),AssumptionReportResult)
+                Assert.IsTrue(report.Success) : Assert.AreEqual(If(selected,1,0),calls)
+                calls=0
+                Dim forbidden=New AnovaGroupedWorkflowOptions(SpreadsheetAnalysisKind.KruskalWallis,Nothing,Nothing,New CochranCOptions61(True))
+                Dim invalid=DirectCast(method.Invoke(Nothing,{admitted,forbidden,Nothing,prepare}),AnovaGroupedWorkflowResult)
+                Assert.IsFalse(invalid.Success) : Assert.AreEqual(0,calls)
+            Next
+        Next
+        'Public ABI delegates to the exact per-invocation implementation above.
+        For Each item In {Tuple.Create(GetType(AnovaWorkflowPolicy),"RunGrouped","RunGroupedWithCochran61"),Tuple.Create(GetType(AssumptionReportPolicy),"Build","BuildWithCochran61")}
+            Dim method=item.Item1.GetMethod(item.Item2),bytes=method.GetMethodBody().GetILAsByteArray(),found=False
+            For i=0 To bytes.Length-5
+                If bytes(i)<>&H28 Then Continue For
+                Try : If method.Module.ResolveMethod(BitConverter.ToInt32(bytes,i+1)).Name=item.Item3 Then found=True
+                Catch ex As ArgumentException
+                End Try
+            Next
+            Assert.IsTrue(found)
+        Next
     End Sub
 End Class

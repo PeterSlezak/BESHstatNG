@@ -218,6 +218,9 @@ Namespace ExcelCommon
 
         Public Shared Function Build(input As AssumptionReportInput, options As AssumptionReportOptions,
                                      Optional cancellation As CancellationToken = Nothing) As AssumptionReportResult
+            Return BuildWithCochran61(input,options,cancellation,AddressOf CochranCPrepared61.Prepare)
+        End Function
+        Friend Shared Function BuildWithCochran61(input As AssumptionReportInput,options As AssumptionReportOptions,cancellation As CancellationToken,prepareCochran As Func(Of AssumptionReportInput,CochranCOptions61,Double,CancellationToken,CochranCPrepared61)) As AssumptionReportResult
             Dim tables As New List(Of AssumptionTableSpecification)
             Dim issues As New List(Of SpreadsheetValidationIssue)
             Dim stages As New List(Of AssumptionOutputStage)
@@ -231,7 +234,7 @@ Namespace ExcelCommon
                 cancellation.ThrowIfCancellationRequested()
                 If options.CochranC IsNot Nothing Then
                     If options.Kind<>AssumptionReportKind.Homogeneity Then Throw New ArgumentException("Cochran C is only available for independent homogeneity reports.")
-                    cochranC=CochranCPrepared61.Prepare(input,options.CochranC,CDbl(options.Alpha),cancellation)
+                    cochranC=prepareCochran(input,options.CochranC,CDbl(options.Alpha),cancellation)
                 End If
                 Select Case options.Kind
                     Case AssumptionReportKind.Normality

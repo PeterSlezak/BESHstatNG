@@ -6,6 +6,7 @@ Imports System.Threading
 Imports System.Globalization
 Imports System.Text
 Imports System.Security.Cryptography
+Imports System.Numerics
 
 Namespace parametric
     Public Enum CochranCalibration60
@@ -128,17 +129,46 @@ Namespace parametric
             Next
             Return total
         End Function
-        'Existing variance() squares unscaled deviations and can overflow on valid
-        'finite results. This local shifted/scaled two-pass helper changes no legacy path.
-        Private Shared Function Variance(values As Double()) As Double
-            Dim offset=values(0),differences=values.Select(Function(v) v-offset).ToArray()
-            If differences.Any(Function(v) Not Finite(v)) Then Return Double.NaN
-            Dim scale=differences.Select(Function(v) Math.Abs(v)).Max()
-            If scale=0 Then Return 0
-            Dim normalized=differences.Select(Function(v) v/scale).ToArray(),mean=Sum(normalized)/values.Length
-            Dim ss=Sum(normalized.Select(Function(v) (v-mean)*(v-mean)))
-            Dim sd=scale*Math.Sqrt(ss/(values.Length-1)),result=sd*sd
-            If Not Finite(result) OrElse (result=0 AndAlso ss>0) Then Return Double.NaN
+        'Binary64 inputs are exact integers in units 2^-1074. With equal n,
+        'n*sum(x^2)-sum(x)^2 compares variances exactly (no epsilon tie policy).
+        'BigInteger is part of the existing framework, not a runtime package.
+        Private Shared Function VarianceNumerator(values As Double(), cancellation As CancellationToken) As BigInteger
+            Dim total=BigInteger.Zero,squares=BigInteger.Zero
+            For i=0 To values.Length-1
+                If (i And 63)=0 Then cancellation.ThrowIfCancellationRequested()
+                Dim bits=BitConverter.DoubleToInt64Bits(values(i)),exponent=CInt((bits >> 52) And &H7FFL)
+                Dim mantissa=New BigInteger(bits And &HFFFFFFFFFFFFFL)
+                If exponent<>0 Then mantissa=(mantissa+BigInteger.Pow(2,52)) << (exponent-1)
+                If bits<0 Then mantissa= -mantissa
+                total+=mantissa : squares+=mantissa*mantissa
+            Next
+            Return values.Length*squares-total*total
+        End Function
+        Private Shared Function BitLength(value As BigInteger) As Integer
+            Dim bytes=value.ToByteArray(),last=bytes.Length-1
+            While last>0 AndAlso bytes(last)=0 : last-=1 : End While
+            Dim top=CInt(bytes(last)),bits=last*8
+            While top>0 : bits+=1 : top=top >> 1 : End While
+            Return bits
+        End Function
+        Private Shared Function VarianceValue(numerator As BigInteger,n As Integer) As Double
+            If numerator.IsZero Then Return 0
+            Dim denominator=New BigInteger(CLng(n)*(n-1)),binaryExponent=BitLength(numerator)-BitLength(denominator)
+            If binaryExponent>=0 Then
+                If numerator<(denominator << binaryExponent) Then binaryExponent-=1
+            ElseIf (numerator << -binaryExponent)<denominator Then
+                binaryExponent-=1
+            End If
+            Dim exponent=binaryExponent-2148
+            If exponent>1023 Then Return Double.NaN
+            Dim power=Math.Max(-1074,exponent-52),shift= -2148-power
+            Dim dividend=numerator,divisor=denominator
+            If shift>=0 Then dividend=dividend << shift Else divisor=divisor << -shift
+            Dim remainder As BigInteger,significand=BigInteger.DivRem(dividend,divisor,remainder)
+            Dim rounding=(remainder*2).CompareTo(divisor)
+            If rounding>0 OrElse (rounding=0 AndAlso Not significand.IsEven) Then significand+=1
+            Dim result=CDbl(significand)*Math.Pow(2,power)
+            If Not Finite(result) OrElse result=0 Then Return Double.NaN
             Return result
         End Function
         Public Shared Function Analyze(groups As Double()(),ids As String(),labels As String(),Optional alpha As Double=.05,Optional cancellation As CancellationToken=Nothing) As CochranCResult60
@@ -165,11 +195,15 @@ Namespace parametric
                 sourceIdentity=BitConverter.ToString(hash.ComputeHash(Encoding.UTF8.GetBytes(fingerprint.ToString()))).Replace("-","").ToLowerInvariant()
             End Using
             Dim variances(k-1) As Double
+            Dim numerators(k-1) As BigInteger
             For i=0 To k-1
-                cancellation.ThrowIfCancellationRequested() : variances(i)=Variance(groups(i))
+                cancellation.ThrowIfCancellationRequested()
+                numerators(i)=VarianceNumerator(groups(i),cancellation)
+                variances(i)=VarianceValue(numerators(i),n)
             Next
             If variances.Any(Function(v) Not Finite(v) OrElse v<0) Then Return unavailable("A sample variance cannot be represented safely in original squared units.")
-            Dim maximum=variances.Max()
+            Dim exactMaximum=numerators.Max(),maximum=variances.Max()
+            If Enumerable.Range(0,k).Any(Function(i) numerators(i)<>exactMaximum AndAlso variances(i)=maximum) Then Return unavailable("Distinct maximum variances round to the same binary64 value; maximum identity is unresolved.")
             If maximum=0 Then Return unavailable("Cochran C is undefined when every sample variance is zero.")
             Dim scaled=variances.Select(Function(v) v/maximum).ToArray(),total=Sum(scaled),statistic=1/total
             Dim maxIndex=Array.IndexOf(variances,maximum),others=Sum(scaled.Where(Function(v,i) i<>maxIndex)),complement=others/total
@@ -180,16 +214,17 @@ Namespace parametric
             Dim probability=Math.Min(1,k*marginal)
             Dim criticalComplement=distributions.InverseRegularizedIncompleteBeta(alpha/k,b,a),critical=1-criticalComplement
             Dim residual=k*distributions.RegularizedIncompleteBeta(criticalComplement,b,a)
-            If Not Finite(probability) OrElse probability<0 OrElse Not Finite(critical) OrElse critical<1.0/k OrElse critical>=1 OrElse Math.Abs(residual-alpha)>1E-10+1E-8*alpha Then Return unavailable("Cochran C beta calibration is numerically unresolved.")
+            If Not Finite(residual) OrElse Not Finite(probability) OrElse probability<0 OrElse Not Finite(critical) OrElse critical<1.0/k OrElse critical>=1 OrElse Math.Abs(residual-alpha)>1E-10+1E-8*alpha Then Return unavailable("Cochran C beta calibration is numerically unresolved.")
             If probability=0 AndAlso complement>0 Then Return unavailable("Positive Cochran tail is below representable probability range.")
             cancellation.ThrowIfCancellationRequested()
             Dim reject=statistic>critical,unresolved=(reject<>(probability<alpha))
-            Dim rows=Enumerable.Range(0,k).Select(Function(i) New CochranGroup60(ids(i),labels(i),n,variances(i),scaled(i)/total,variances(i)=maximum,variances(i)=maximum AndAlso reject AndAlso Not unresolved)).ToArray()
+            Dim rows=Enumerable.Range(0,k).Select(Function(i) New CochranGroup60(ids(i),labels(i),n,variances(i),scaled(i)/total,numerators(i)=exactMaximum,numerators(i)=exactMaximum AndAlso reject AndAlso Not unresolved)).ToArray()
             Dim sumVariance=maximum*total
             If Not Finite(sumVariance) Then sumVariance=Double.NaN
             Dim threshold=maximum*(critical*total),pooled=maximum*(total/k)
             If Not Finite(threshold) Then threshold=Double.NaN
-            Dim overall=Variance(groups.SelectMany(Function(g) g).ToArray())
+            Dim allValues=groups.SelectMany(Function(g) g).ToArray()
+            Dim overall=VarianceValue(VarianceNumerator(allValues,cancellation),allValues.Length)
             Dim diagnostic=If(unresolved,"Numerical critical boundary unresolved; strict stored C > critical decision is disclosed, no group is flagged.","")
             If Double.IsNaN(sumVariance) Then diagnostic &= " Raw variance sum is unrepresentable; scaled inference, pooled variance and critical variance are retained where representable."
             Return New CochranCResult60(alpha,diagnostic.Trim(),rows,statistic,critical,probability,sumVariance,overall,complement,unresolved,sourceIdentity,threshold,pooled,maximum,total)

@@ -178,7 +178,7 @@ and Release remain NOT_RUN. The Help SVG is a portable illustration.
 
 ### Mann–Whitney comparative ranks
 
-Both wide/by-column and long/by-ID Mann–Whitney inputs use the accepted physical-row importer, including bounded and whole columns within the existing 10,000-cell transport budget. Enable **Comparative pooled-rank histogram (vertical)** only if desired; it is off by default. It shows completed pooled midrank categories and within-group percentages (first sample up, second down), retaining explicit zero categories. It does not change header/missing-value admission or U statistics. See the [worked rank example](methods/mann-whitney-test.md#comparative-pooled-rank-histogram-04a59).
+Both wide/by-column and long/by-ID Mann–Whitney inputs use the accepted physical-row importer, including bounded and whole columns within the existing 10,000-cell transport budget. Every successful eligible Windows Mann–Whitney GUI run automatically requests **Comparative pooled-rank histogram (vertical)**; there is no separate checkbox. Chart unavailability or drawing failure preserves valid tables and provides a chart-specific diagnostic. Source/selection is guarded before acquisition and destination validity is retained through output; synchronous calls have no user Cancel button. It shows completed pooled midrank categories and within-group percentages (first sample up, second down), retaining explicit zero categories. It does not change header/missing-value admission or U statistics. See the [worked rank example](methods/mann-whitney-test.md#comparative-pooled-rank-histogram-04a59).
 
 
 ### Cochran C equal replication

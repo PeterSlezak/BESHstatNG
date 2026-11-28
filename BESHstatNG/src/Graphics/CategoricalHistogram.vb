@@ -144,12 +144,14 @@ Public NotInheritable Class CategoricalHistogramExcel
                                                                 seriesIndex,
                                                                 resolvedAppearance)
                 Dim plottedValues As Double() = ResolvePlottedValues(result.Options, sourceSeries, seriesIndex)
+                checkpoint()
                 AddColumnSeries(seriesCollection,
                                 sourceSeries.Name,
                                 binMidpoints,
                                 plottedValues,
                                 chartType,
                                 style)
+                checkpoint()
             Next
 
             ConfigureChart(chart, result, resolvedAppearance)
@@ -333,12 +335,10 @@ Public NotInheritable Class CategoricalHistogramExcel
                                        values As Double(),
                                        chartType As XlChartType,
                                        style As ResolvedSeriesStyle)
-        seriesCollection.NewSeries()
-
-        'Keep the same late-bound SeriesCollection access pattern currently used by
-        'BESHStatNG's KiteChart renderer. It avoids the COM type-mismatch observed with
-        'SeriesCollection(SeriesCollection.Count) in affected Excel installations.
-        With seriesCollection(seriesCollection.Count - 1)
+        'Excel NewSeries returns the newly owned Series. Do not use zero-based
+        'default indexing on the one-based COM SeriesCollection.
+        Dim createdSeries As Object = seriesCollection.NewSeries()
+        With createdSeries
             .Name = seriesName
             .ChartType = chartType
             .XValues = categories

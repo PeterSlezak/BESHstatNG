@@ -182,4 +182,26 @@ Public Class Cochran61AdapterTests
         Assert.AreEqual(outputs(0).OverallVariance,outputs(1).OverallVariance)
         CollectionAssert.AreEqual(outputs(0).Groups.Select(Function(g) g.Variance).ToArray(),outputs(1).Groups.Select(Function(g) g.Variance).ToArray())
     End Sub
+    <TestMethod>
+    Public Sub CorrectionTiedMaximumReportsAndMarkersKeepEveryIdentity()
+        For Each extras In {1,18}
+            Dim groups={New Double(){1,2,5},New Double(){2,1,5}}.Concat(Enumerable.Range(0,extras).Select(Function(j) New Double(){0,0,0})).ToArray()
+            Dim result=CochranC60.Analyze(groups,Enumerable.Range(0,groups.Length).Select(Function(j) "g" & j).ToArray(),Enumerable.Repeat("duplicate",groups.Length).ToArray())
+            Assert.IsTrue(result.Available,result.Diagnostic)
+            Assert.AreEqual(extras=18,result.Reject)
+            CollectionAssert.AreEqual(New String(){"g0","g1"},result.MaximumIds.ToArray())
+            Dim prepared As New CochranCPrepared61(result,True),shape As New Shape
+            graphics.CochranVarianceExcel61.Render(prepared.Plot,314,987,Function() shape)
+            Dim data=DirectCast(shape.Chart.Collection.Items(0),Series)
+            For j=0 To 1
+                Assert.IsTrue(result.Groups(j).IsObservedMaximum)
+                Assert.AreEqual(result.Reject,result.Groups(j).IsFlagged)
+                Assert.AreEqual(If(result.Reject,2,1),data.CapturedPoints(j+1).MarkerStyle)
+                Dim report=prepared.Tables(1).ToArtifact(1).Model
+                Assert.AreEqual(True,CBool(report.Values(j+1,5)))
+                Assert.AreEqual(result.Reject,CBool(report.Values(j+1,6)))
+                StringAssert.Contains(CStr(report.Values(j+1,0)),"g" & j)
+            Next
+        Next
+    End Sub
 End Class

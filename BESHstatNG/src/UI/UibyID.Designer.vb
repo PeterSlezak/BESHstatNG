@@ -57,7 +57,6 @@ Partial Class UibyID
         Me.ckBoxPlot = New System.Windows.Forms.CheckBox()
         Me.ckDescriptiveStatistics = New System.Windows.Forms.CheckBox()
         Me.ckEstimateOfShift = New System.Windows.Forms.CheckBox()
-        Me.ckMannWhitneyRankHistogram = New System.Windows.Forms.CheckBox()
         Me.TabPage_OptionsDescriptive = New System.Windows.Forms.TabPage()
         Me.grpDescriptiveStat = New System.Windows.Forms.GroupBox()
         Me.ckRange = New System.Windows.Forms.CheckBox()
@@ -484,7 +483,6 @@ Partial Class UibyID
         Me.TabPage_Options.Controls.Add(Me.ckBoxPlot)
         Me.TabPage_Options.Controls.Add(Me.ckDescriptiveStatistics)
         Me.TabPage_Options.Controls.Add(Me.ckEstimateOfShift)
-        Me.TabPage_Options.Controls.Add(Me.ckMannWhitneyRankHistogram)
         Me.TabPage_Options.Location = New System.Drawing.Point(4, 25)
         Me.TabPage_Options.Name = "TabPage_Options"
         Me.TabPage_Options.Padding = New System.Windows.Forms.Padding(3)
@@ -708,16 +706,6 @@ Partial Class UibyID
         Me.ckDescriptiveStatistics.UseVisualStyleBackColor = True
         Me.ckDescriptiveStatistics.Visible = False
         '
-        'ckMannWhitneyRankHistogram
-        Me.ckMannWhitneyRankHistogram.AutoSize = True
-        Me.ckMannWhitneyRankHistogram.Checked = False
-        Me.ckMannWhitneyRankHistogram.Location = New System.Drawing.Point(18, 80)
-        Me.ckMannWhitneyRankHistogram.Name = "ckMannWhitneyRankHistogram"
-        Me.ckMannWhitneyRankHistogram.Size = New System.Drawing.Size(291, 20)
-        Me.ckMannWhitneyRankHistogram.TabIndex = 40
-        Me.ckMannWhitneyRankHistogram.Text = "Comparative pooled-rank histogram (vertical)"
-        Me.ckMannWhitneyRankHistogram.UseVisualStyleBackColor = True
-        Me.ckMannWhitneyRankHistogram.Visible = False
         'ckEstimateOfShift
         '
         Me.ckEstimateOfShift.AutoSize = True
@@ -2885,7 +2873,6 @@ Partial Class UibyID
     Friend WithEvents ckBoxPlot As Windows.Forms.CheckBox
     Friend WithEvents ckDescriptiveStatistics As Windows.Forms.CheckBox
     Friend WithEvents ckEstimateOfShift As Windows.Forms.CheckBox
-    Friend WithEvents ckMannWhitneyRankHistogram As Windows.Forms.CheckBox
     Friend WithEvents progressBarExactCalc As Windows.Forms.ProgressBar
     Friend WithEvents grpOutput As Windows.Forms.GroupBox
     Friend WithEvents RefEditOutput As Global.BESHStatNG.Excel2007RefEdit

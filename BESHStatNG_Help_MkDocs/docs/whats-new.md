@@ -10,7 +10,7 @@
 
 ## Mann–Whitney rank histogram 04A.59 (development source, unreleased)
 
-- The initially unchecked comparative pooled-rank histogram reuses the existing comparative-vertical Group Histogram renderer: distinct pooled midranks, explicit zero counts and independent within-group percentages, first group up/second down. Numerical MW outputs are unchanged. Full-column inputs use the accepted physical-row importer. Native validation NOT_RUN.
+- The automatic comparative pooled-rank histogram (no separate checkbox) reuses the existing comparative-vertical Group Histogram renderer: distinct pooled midranks, explicit zero counts and independent within-group percentages, first group up/second down. Numerical MW outputs are unchanged. Full-column inputs use the accepted physical-row importer. Native validation NOT_RUN.
 
 ## Hsu MCB 04A.56–58 (development source, unreleased)
 
@@ -149,3 +149,8 @@
 - (Bug fix) Fixed input table dimensions check in 2x2 table by-worksheet-input where (3 x 3 had been actually checked instead of 2 x 2 dimensions)
 - In all inputs containing built-in RefEdit control, the 1st control is selected on Windows form start
 
+
+
+### 04A.59–61 bounded correction (development source)
+
+Windows Mann–Whitney now requests its comparative-vertical pooled-rank chart automatically after valid successful output, independently of the remaining shift/descriptive/box options. The shared categorical renderer uses the Series returned by Excel `NewSeries`, avoiding invalid zero-based collection access. This fixes the source defect identified by the owner's 28 November Excel failure; corrective native retest remains NOT_RUN by Codex. Cochran prepares once per eligible request and preserves all exactly tied maximum identities under row permutations, with no rounding tolerance. Source acquisition and live destination guards, reentry/retirement checks and chart-only failure notices are covered by managed tests. All 04A.48 gates remain unchanged.

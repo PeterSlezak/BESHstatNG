@@ -160,4 +160,39 @@ Public Class Cochran60Tests
         Assert.IsFalse(result.Reject)
         Capture("scaled-sum-overflow",result)
     End Sub
+    <TestMethod>
+    Public Sub CorrectionExactTiedMaximumSurvivesRowAndGroupPermutations()
+        For Each raw In {New Double()(){New Double(){1,2,5},New Double(){2,1,5},New Double(){0,0,0}},New Double()(){New Double(){0,1,5},New Double(){0,4,5},New Double(){0,0,0}}}
+            For Each reverse In {False,True}
+                Dim groups=raw.Select(Function(g) If(reverse,g.Reverse().ToArray(),g)).ToArray()
+                Dim result=Analyze(groups)
+                Assert.IsTrue(result.Available,result.Diagnostic)
+                CollectionAssert.AreEqual(New String(){"id-1","id-2"},result.MaximumIds.ToArray())
+                Assert.AreEqual(result.Groups(0).Variance,result.Groups(1).Variance)
+                Assert.IsFalse(result.Reject)
+                Dim perm=CochranC60.Analyze({groups(2),groups(1),groups(0)},{"id-3","id-2","id-1"},{"C","B","A"})
+                CollectionAssert.AreEquivalent(result.MaximumIds.ToArray(),perm.MaximumIds.ToArray())
+            Next
+        Next
+    End Sub
+    <TestMethod>
+    Public Sub CorrectionExactNearTieFlaggedTieAndUnrepresentableOrdering()
+        Dim a=New Double(){1,2,5},b=New Double(){2,1,5.00000000000001}
+        Dim result=Analyze({a,b,New Double(){0,0,0}})
+        Assert.IsTrue(result.Available,result.Diagnostic)
+        CollectionAssert.AreEqual(New String(){"id-2"},result.MaximumIds.ToArray())
+        Assert.IsTrue(result.Groups(1).Variance>result.Groups(0).Variance)
+        Dim high={New Double(){1,2,5},New Double(){2,1,5}}.Concat(Enumerable.Range(0,18).Select(Function(i) New Double(){0,0,0})).ToArray()
+        Dim flagged=Analyze(high)
+        Assert.IsTrue(flagged.Available AndAlso flagged.Reject,flagged.Diagnostic)
+        CollectionAssert.AreEqual(New String(){"id-1","id-2"},flagged.MaximumIds.ToArray())
+        CollectionAssert.AreEqual(flagged.MaximumIds.ToArray(),flagged.Groups.Where(Function(g) g.IsFlagged).Select(Function(g) g.Id).ToArray())
+        Dim copy=a.ToArray()
+        Analyze({a,b,New Double(){0,0,0}}) : CollectionAssert.AreEqual(copy,a)
+        Dim middle=BitConverter.Int64BitsToDouble(BitConverter.DoubleToInt64Bits(1.0)+1)
+        Dim unresolved=Analyze({New Double(){0,1,2},New Double(){0,middle,2},New Double(){0,0,0}})
+        Assert.IsFalse(unresolved.Available)
+        StringAssert.Contains(unresolved.Diagnostic,"maximum identity is unresolved")
+        Capture("correction-exact-tie",flagged)
+    End Sub
 End Class
