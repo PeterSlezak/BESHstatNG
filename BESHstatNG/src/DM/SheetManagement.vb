@@ -249,34 +249,12 @@ Friend Module SheetManagement
     ''' Console.WriteLine("Worksheet name: " + ws2.Name)
     ''' </example>
     Function WorksheetFromRefAdress(strAddr As String, Optional WB As Excel.Workbook = Nothing) As Worksheet
-        Dim nIndex As Integer, wks As String = String.Empty, countExclm As Integer
-        WorksheetFromRefAdress = Nothing
-        'If the name of the worksheet contains a single apostrophe, there are spaces in the name.
-        'The apostrophe must be added back prior to removing the sheet name from the reference.
-
-        'Try to extract worksheet name from the RefEditValue and create a worksheet object
-        If strAddr = String.Empty Or InStr(1, strAddr, "!") = 0 Then
-            CoreServices.Errors.LogAndThrow(New ApplicationException("Cannot get worksheet name. Probably an invalid reference string. strAddr=" & strAddr))
+        Dim identity=WindowsInputRanges55.Qualifier(strAddr)
+        Dim wks=identity.WorksheetName
+        If identity.WorkbookName<>"" Then
+            If WB IsNot Nothing AndAlso Not String.Equals(WB.Name,identity.WorkbookName,StringComparison.OrdinalIgnoreCase) Then Throw New ArgumentException("Input workbook does not match the selected workbook.")
+            If WB Is Nothing Then WB=AppGlobals.app.Workbooks.Item(identity.WorkbookName)
         End If
-
-        countExclm = Len(strAddr) - Len(Replace(strAddr, "!", String.Empty))
-
-        If InStr(1, strAddr, "'!") > 0 Then 'worksheet name containing space or other special characters
-            nIndex = InStr(1, strAddr, "'!")
-            wks = Mid$(strAddr, 2, nIndex - 2)
-        ElseIf countExclm > 0 And InStr(1, strAddr, "'") = 0 Then
-            nIndex = InStr(1, strAddr, "!")
-            wks = Left$(strAddr, nIndex - 1)
-        ElseIf countExclm > 1 And InStr(1, strAddr, "'") = 0 Then
-            'we should be having apostroph if name contains !
-            CoreServices.Errors.LogAndThrow(New ApplicationException("This should not happen .condition 3.. Unrecognized reference range adress string = " & strAddr))
-        ElseIf countExclm > 1 And InStr(1, strAddr, "'") > 0 Then
-            'This should not happen. In this case string should contain "'!" which is our first condition.
-            CoreServices.Errors.LogAndThrow(New ApplicationException("This should not happen .condition 4.. Unrecognized reference range adress string = " & strAddr))
-        Else
-            CoreServices.Errors.LogAndThrow(New ApplicationException("This should not happen .else condition.. Unrecognized reference range adress string = " & strAddr))
-        End If
-
         If WB Is Nothing Then
             Return AppGlobals.app.ActiveWorkbook.Worksheets(wks)
         Else
@@ -395,7 +373,7 @@ Friend Module SheetManagement
 
         If bIncludeApos Then
             If InStr(1, strAddr, "'") Then
-                strName = "'" & WorksheetFromRefAdress(strAddr, WB).Name & "'"
+                strName = "'" & WorksheetFromRefAdress(strAddr, WB).Name.Replace("'", "''") & "'"
             Else
                 strName = WorksheetFromRefAdress(strAddr, WB).Name
             End If
@@ -434,7 +412,7 @@ Friend Module SheetManagement
         strUpdatedAdrr = String.Empty
         wks = WorksheetNameFromRefAdress(ref, True, WB) & "!"
         ws = WorksheetFromRefAdress(ref, WB)
-        temp = Replace(Replace(ref, wks, String.Empty), "$", String.Empty) 'Remove "Sheet1!" and "$" from string
+        temp = Replace(Replace(ref.Substring(WindowsInputRanges55.QualifierEnd(ref)+1), wks, String.Empty), "$", String.Empty) 'Remove "Sheet1!" and "$" from string
 
         FullString = Split(temp, ",") 'String reference
         For i = 0 To UBound(FullString)

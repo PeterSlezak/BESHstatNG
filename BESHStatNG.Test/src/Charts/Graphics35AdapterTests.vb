@@ -22,7 +22,10 @@ Return result
 End Function
 <TestMethod>
 Public Sub CompiledShippingBodiesConsumeEachNewContract()
-Dim comparison=Calls35(GetType(graphics.MultipleComparisonPlotExcel).GetMethod("AddPlot"))
+Dim host=GetType(graphics.MultipleComparisonPlotExcel)
+Dim entry=Calls35(host.GetMethod("AddPlot"))
+Assert.IsTrue(entry.Exists(Function(m) m.Name="RenderMcp55"),"Both methods use the same shipping MCP pipeline.")
+Dim comparison=Calls35(host.GetMethod("RenderMcp55",BindingFlags.NonPublic Or BindingFlags.Static))
 Assert.IsTrue(comparison.Exists(Function(m) m.DeclaringType Is GetType(MultipleComparisonGeometry35) AndAlso m.IsConstructor))
 For Each method In GetType(AgreementPlotExcelCompatibility).GetMethods(BindingFlags.Public Or BindingFlags.Static)
 If method.Name<>"AddPlot" Then Continue For

@@ -100,6 +100,9 @@
     <Compile Include="..\BESHStat.Core.Tests\src\StatTests\Dunnett53Tests.vb"><Link>Dunnett\Dunnett53Tests.vb</Link></Compile>
     <Compile Include="..\BESHStat.Excel.Common.Tests\src\Dunnett54Tests.vb"><Link>Dunnett\Dunnett54Tests.vb</Link></Compile>
     <Compile Include="src\Dunnett54AdapterTests.vb" />
+    <Compile Include="src\DunnettInputFollowupTests.vb" />
+    <Compile Include="src\DunnettMcpFollowupTests.vb" />
+    <Content Include="TestData\DunnettInputChart\*.csv"><CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory></Content>
     <Compile Include="..\BESHStat.Excel.Common.Tests\src\Dunnett55Tests.vb"><Link>Dunnett\Dunnett55Tests.vb</Link></Compile>
     <Compile Include="src\Dunnett55AdapterTests.vb" />
     <Content Include="..\BESHStat.Excel.Common.Tests\TestData\Dunnett55\retained-worked-results.xml"><Link>TestData\Dunnett55\retained-worked-results.xml</Link><CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory></Content>

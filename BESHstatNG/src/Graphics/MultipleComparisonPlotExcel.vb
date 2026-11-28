@@ -17,7 +17,16 @@ Namespace graphics
 
         Public Shared Function AddDunnettPlot55(ws As Worksheet, scene As ExcelCommon.DunnettPlotScene55, left As Double, top As Double,
                                                Optional cancellation As Func(Of Boolean)=Nothing) As Integer
-            Return DunnettPlotRenderer55.Render(scene,left,top,New DunnettExcelSurface55(ws),cancellation)
+            Dim diagnostic As String=""
+            Dim data=DunnettMcp55.Prepare(scene?.Source,diagnostic)
+            If data Is Nothing Then Return 0
+            Return AddDunnettData55(ws,data,left,top,cancellation)
+        End Function
+
+        Friend Shared Function AddDunnettData55(ws As Worksheet, data As parametric.MultipleComparisonPlotData, left As Double, top As Double, cancellation As Func(Of Boolean)) As Integer
+            If ws Is Nothing Then Throw New ArgumentNullException(NameOf(ws))
+            RenderMcp55(data,left,top,560,Function() ws.Shapes.AddChart(),cancellation)
+            Return 1
         End Function
 
         ''' <summary>
@@ -29,6 +38,13 @@ Namespace graphics
                                        top As Double,
                                        Optional width As Double = 560.0) As Chart
             If ws Is Nothing Then Throw New ArgumentNullException(NameOf(ws))
+            Return CType(RenderMcp55(data,left,top,width,Function() ws.Shapes.AddChart()),Chart)
+        End Function
+
+        ''' <summary>The existing MCP commands, shared by legacy and Dunnett routes.
+        ''' The operation owns only the newly created shape, including on cancellation/fault.</summary>
+        Friend Shared Function RenderMcp55(data As parametric.MultipleComparisonPlotData, left As Double, top As Double, width As Double,
+                                           create As Func(Of Object), Optional cancellation As Func(Of Boolean)=Nothing) As Object
             ValidatePlotData(data)
 
             Dim n As Integer = data.Estimates.Length
@@ -41,13 +57,20 @@ Namespace graphics
             Dim maxCI As Double = prepared.MaximumX
             Dim xScale As CHARTscale = ChartScaling(minCI, maxCI)
 
-            Dim shape As Object = ws.Shapes.AddChart()
+            Dim shape As Object=Nothing
+            Dim check As System.Action=Sub()
+                                    If cancellation IsNot Nothing AndAlso cancellation() Then Throw New OperationCanceledException("MCP chart creation cancelled.")
+                                End Sub
+            Try
+            check()
+            shape=create()
+            check()
             shape.Left = CSng(left)
             shape.Top = CSng(top)
             shape.Width = CSng(width)
             shape.Height = CSng(height)
 
-            Dim ch As Chart = shape.Chart
+            Dim ch As Object = shape.Chart
             ch.ChartType = XlChartType.xlXYScatter
 
             Do Until ch.SeriesCollection.Count = 0
@@ -73,6 +96,7 @@ Namespace graphics
                           Amount:=plusError,
                           MinusValues:=minusError)
                 Try
+                    .ErrorBars.EndStyle = 1 'xlCap
                     .ErrorBars.Format.Line.Weight = 1.25F
                     .ErrorBars.Format.Line.ForeColor.RGB = RGB(31, 78, 121)
                 Catch
@@ -99,21 +123,33 @@ Namespace graphics
             'Attach comparison labels to the actual mean-difference points, not to
             'the two-point zero-reference series. This keeps each comparison name
             'visually associated with its estimate and CI.
-            AddComparisonLabels(ch.SeriesCollection(1), data.Labels)
+            AddComparisonLabels(ch.SeriesCollection(1), data.Labels, strict:=data.ProcedureName="Dunnett")
+            check()
 
             ch.HasLegend = False
             ch.HasTitle = True
             ch.ChartTitle.Text = BuildTitle(data)
             ch.ChartTitle.Font.Size = 12
-
+            check()
             Return ch
+            Catch
+                If shape IsNot Nothing Then
+                    Try
+                        shape.Delete()
+                    Catch
+                        'Preserve the originating fault; never delete another chart.
+                    End Try
+                End If
+                Throw
+            End Try
         End Function
 
         Public Shared Function SuggestedHeight(data As parametric.MultipleComparisonPlotData) As Double
+            If data IsNot Nothing AndAlso data.ProcedureName="Dunnett" Then Return DunnettMcp55.Height(data)
             Return ExcelCommon.Chart34.ComparisonSeries.ComparisonSeriesPreparation34.SuggestedHeight(data)
         End Function
 
-        Private Shared Sub ConfigureAxes(ch As Chart,
+        Private Shared Sub ConfigureAxes(ch As Object,
                                          data As parametric.MultipleComparisonPlotData,
                                          xScale As CHARTscale)
             With ch.Axes(XlAxisType.xlCategory, XlAxisGroup.xlPrimary)
@@ -141,17 +177,18 @@ Namespace graphics
             End Try
         End Sub
 
-        Private Shared Sub AddComparisonLabels(series As Series, labels() As String)
+        Private Shared Sub AddComparisonLabels(series As Object, labels() As String, Optional strict As Boolean=False)
             Try
                 For Each ordinal As Integer In ExcelCommon.ComparisonChartPolicy35.LabelOrdinals(series.Points.Count, labels.Length)
                     Dim i As Integer = ExcelCommon.ComparisonChartPolicy35.PointIndex(ordinal)
-                    Dim point As Point = CType(series.Points(i), Point)
+                    Dim point As Object = series.Points(i)
                     point.HasDataLabel = True
                     point.DataLabel.Text = ExcelCommon.ComparisonChartPolicy35.LabelAt(labels, ordinal).Text
                     point.DataLabel.Position = XlDataLabelPosition.xlLabelPositionAbove
                     point.DataLabel.Font.Size = 8
                 Next
             Catch
+                If strict Then Throw
                 'The chart remains useful even if an older Excel version rejects
                 'individual data-label positioning.
             End Try

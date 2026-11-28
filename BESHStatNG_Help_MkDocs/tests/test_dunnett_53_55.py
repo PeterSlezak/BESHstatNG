@@ -71,5 +71,18 @@ class DunnettHelpTests(unittest.TestCase):
         self.assertIn('New DunnettOptions54(control, simultaneousCiPlot:=True)',ui)
         self.assertIn('checkInputs(includeOutput:=False, referenceCheck:=DunnettInputReferenceCheck54)',ui)
         self.assertIn('ValidateDunnettGuiRequest54(options.Dunnett, captured, alpha)',ui)
+        self.assertIn('AddDunnettData55(writer.ws, dunnettChart',ui)
+        self.assertNotIn('New DunnettExcelSurface55',ui)
+    def test_whole_column_tutorial_and_standard_windows_mcp_policy(self):
+        text=(HELP/'docs/methods/one-way-anova.md').read_text(encoding='utf-8-sig')
+        for term in ('whole-column','10,000','worksheet row','standard Excel MCP','dark blue circular','306238/45','Untreated'):
+            self.assertIn(term,text)
+        with (DATA/'whole-column-long.csv').open() as f: rows=list(csv.DictReader(f))
+        groups={}
+        for row in rows:groups.setdefault(row['Group'],[]).append(float(row['Value']))
+        self.assertEqual([6,6,6],[len(v) for v in groups.values()])
+        means=[math.fsum(v)/len(v) for v in groups.values()]
+        self.assertEqual([212/3,84,-55],means)
+        self.assertAlmostEqual(306238/3,math.fsum((x-m)**2 for v,m in zip(groups.values(),means) for x in v),places=9)
 
 if __name__=='__main__':unittest.main()

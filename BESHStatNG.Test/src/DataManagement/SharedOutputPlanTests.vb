@@ -758,6 +758,38 @@ Public Class SharedOutputPlanTests
         End Function
     End Class
 
+    <DataTestMethod> <DataRow("success")> <DataRow("decline")> <DataRow("write-failure")> <DataRow("chart-failure")>
+    Public Sub DunnettStandardMcpRunsOnlyAfterActualSharedWriteApproval(mode As String)
+        Dim recording As New WorkflowRecordingHost("anova-base",SpreadsheetOutputDestination.CurrentWorksheet) With {.DistantInput=True}
+        Dim prepared=Dunnett55Tests.RetainedWorked(0.05),diagnostic=""
+        Dim data=DunnettMcp55.Prepare(prepared.Result,diagnostic)
+        For Each table In prepared.Tables : recording.Extras.Add(table.ToLegacyTable()) : Next
+        If mode="decline" Then recording.OccupiedId="table-0"
+        If mode="write-failure" Then recording.NativeWriter.FailAt=1
+        Dim creates=0,shape As New DunnettMcpFollowupTests.Shape55
+        shape.Chart.Collection.FailLabel=(mode="chart-failure")
+        recording.Host.Charts=Function(writer,columns) New Action(){
+            Sub()
+                Assert.IsTrue(recording.NativeWriter.Blocks.Count>=recording.Analysis.Tables.Count+prepared.Tables.Count)
+                graphics.MultipleComparisonPlotExcel.RenderMcp55(data,314,DunnettPlotRenderer55.NextTop(987,1300,1600),560,
+                    Function()
+                        creates+=1 : Return shape
+                    End Function)
+            End Sub}
+        Dim outcome=recording.Execute()
+        Assert.AreEqual(If(mode="success" OrElse mode="chart-failure",1,0),creates)
+        If mode="success" Then
+            Assert.AreEqual(OutputWriteState.Completed,outcome.State)
+            Assert.AreEqual(1624.0F,shape.Top)
+        ElseIf mode="decline" Then
+            Assert.AreEqual(OutputWriteState.CancelledByUser,outcome.State)
+            Assert.AreEqual(0,recording.NativeWriter.Blocks.Count)
+        Else
+            Assert.AreEqual(OutputWriteState.PartiallyWritten,outcome.State)
+        End If
+        Assert.AreEqual(mode="chart-failure",shape.Deleted)
+    End Sub
+
     <DataTestMethod>
     <DataRow("anova-all-posthoc", False)> <DataRow("anova-all-posthoc", True)>
     <DataRow("kw-dunn", False)> <DataRow("kw-dunn", True)>

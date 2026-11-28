@@ -79,3 +79,31 @@ preserved unrelated generated-version edit. Historical 104/104 and 400 PASS /
 8 reproduced baseline FAIL are retained evidence, not fresh denominators.
 Native Excel/COM/UIA/RefEdit, browser/WASM, Mac/Online and Release remain NOT_RUN;
 all 04A.48 restrictions and the three original roadmap IDs remain unchanged.
+
+### Whole-column input / shared MCP follow-up, 2026-11-28
+
+The accepted 3e836a07 baseline remains an ancestor on the unmerged 04A.53-55
+branch. Whole-column ANOVA acquisition now captures resolved coordinates rather
+than sending Excel's B:B display address into the cell-only A1 parser. The shared
+physical importer finds occupied bounds in selected columns with explicit Find
+options; paired ID/value columns share a row span before admission. Existing
+headers, missing/error treatment, row identity, ordering and independent wide
+counts are unchanged. Unqualified input uses captured RefEdit worksheet context,
+never a later arbitrary active sheet; quoted/escaped names and workbook checks
+are retained. Malformed input has a typed validation fault. Existing lossless
+10,000-cell limits reject oversized spans before value acquisition, without a
+fixed row cutoff, trailing-million-row read or silent truncation.
+
+The synthetic screenshot fixture, both layouts and whole/bounded variants admit
+three six-observation groups with means 212/3, 84, -55, df 15 and MSE 306238/45.
+Ordinary ANOVA, all selected legacy MCPs, choices and Dunnett comparisons agree.
+Actual Designer load/Compute acquisition seams and empty/one-group retry are
+managed-tested. Debug final verification has 160 unique PASS identities (Core 4,
+Common 23, net48 133), not added to historical denominators. Help has 32 PASS and
+the same four inherited FAIL; strict latest/versioned builds and qualified
+generator/catalog/resolver/UDF-doc checks pass. Exact commands, raw TRX, limits,
+source identities and independent arithmetic/recording checks are in the private
+follow-up FEATURE_REPORT. The accepted inference/contracts and UDF sources remain
+unchanged. Designer/resource bytes and unrelated owner BuildDate dirt are retained.
+All manual/native/Release checks remain NOT_RUN and every 04A.48 restriction stays
+in force. No 04A.56–58 work or acceptance beyond software review readiness.

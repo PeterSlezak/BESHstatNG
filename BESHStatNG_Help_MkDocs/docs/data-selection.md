@@ -21,6 +21,19 @@ a control never writes cells, computes ANOVA or draws a chart. A successful repo
 write creates one chart if inference/geometry are available; a chart-only limit
 retains the available tables with a diagnostic.
 
+One-way ANOVA accepts bounded cells and whole-column inputs, for example
+`'Sheet7'!B:B` for IDs with `'Sheet7'!A:A` for values, or wide `$A:$C`. Whole columns
+are bounded by the last occupied cells in the selected columns, without using
+unrelated UsedRange formatting. Formula-empty cells extend the read span but
+remain missing under existing admission. Paired columns share a row span and
+retain worksheet-row pairing; wide columns keep independent sample sizes.
+Headers and interior missing/error cells follow the existing importer rules.
+The lossless Windows reader retains its 10,000-cell per-range/combined-read
+limits; larger occupied spans are diagnosed before reading, without truncation.
+Whole-column input syntax is separate from output-anchor syntax. Dunnett's
+automatic Windows plot uses the same standard Excel MCP chart as Tukey–Kramer,
+with blue circles and capped custom horizontal error bars.
+
 BESHStatNG methods read data directly from the active workbook. From a user perspective there are two main input patterns:
 
 1. **Select a cell range** using the custom **RefEdit** control (most tests and plots)

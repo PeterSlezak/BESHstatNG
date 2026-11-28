@@ -1,0 +1,241 @@
+Option Strict On
+Imports System
+Imports System.Collections.Generic
+Imports System.Linq
+Imports System.Xml.Linq
+Imports BESHStatNG.ExcelCommon
+Imports BESHStatNG.parametric
+Imports Microsoft.VisualStudio.TestTools.UnitTesting
+
+<TestClass>
+Public Class DunnettMcpFollowupTests
+    <TestMethod>
+    Public Sub BothShippingEntriesDelegateToTheRecordedCommonPipeline()
+        Dim owner=GetType(graphics.MultipleComparisonPlotExcel)
+        For Each name In {"AddPlot","AddDunnettData55"}
+            Dim method=owner.GetMethod(name,Reflection.BindingFlags.Static Or Reflection.BindingFlags.Public Or Reflection.BindingFlags.NonPublic)
+            Dim bytes=method.GetMethodBody().GetILAsByteArray(),found=False
+            For i=0 To bytes.Length-5
+                If bytes(i)<>&H28 Then Continue For
+                Try
+                    If method.Module.ResolveMethod(BitConverter.ToInt32(bytes,i+1)).Name="RenderMcp55" Then found=True
+                Catch ex As ArgumentException
+                End Try
+            Next
+            Assert.IsTrue(found,name & " must use the same command pipeline exercised by managed drawings.")
+        Next
+    End Sub
+    Public Class ErrorBars55
+        Public Property EndStyle As Integer
+        Public Property Format As New Format55
+    End Class
+    Public Class Format55
+        Public Property Line As New FriedmanPlots52AdapterTests.StyleLine52
+    End Class
+    Public Class Title55
+        Public Property Text As String
+        Public Property Font As New FriedmanPlots52AdapterTests.StyleFont52
+    End Class
+    Public Class Point55
+        Public Property HasDataLabel As Boolean
+        Public Property DataLabel As New Label55
+    End Class
+    Public Class Label55
+        Inherits Title55
+        Public Property Position As Integer
+    End Class
+    Public Class Axis55
+        Public Property MinimumScale As Double
+        Public Property MaximumScale As Double
+        Public Property MajorUnit As Double
+        Public Property CrossesAt As Double
+        Public Property HasTitle As Boolean
+        Public Property HasMajorGridlines As Boolean
+        Public Property TickLabelPosition As Integer
+        Public Property AxisTitle As New Title55
+        Public Property MajorGridlines As New Grid55
+    End Class
+    Public Class Grid55
+        Public Deleted As Boolean
+        Public Sub Delete()
+            Deleted=True
+        End Sub
+    End Class
+    Public Class Series55
+        Public Property Name As String
+        Public Property XValues As Object
+        Public Property Values As Object
+        Public Property ChartType As Integer
+        Public Property MarkerStyle As Integer
+        Public Property MarkerSize As Integer
+        Public Property MarkerForegroundColor As Integer
+        Public Property MarkerBackgroundColor As Integer
+        Public Property Format As New Format55
+        Public Property ErrorBars As New ErrorBars55
+        Public Plus As Double(), Minus As Double(), Direction As Integer, Include As Integer, ErrorType As Integer
+        Public FailLabel As Boolean
+        Public ReadOnly Labels As New List(Of Point55)
+        Public Sub ErrorBar(Direction As Integer, Include As Integer, Type As Integer, Amount As Object, MinusValues As Object)
+            Me.Direction=Direction : Me.Include=Include : ErrorType=Type
+            Plus=DirectCast(Amount,Double()) : Minus=DirectCast(MinusValues,Double())
+        End Sub
+        Public Function Points(Optional index As Integer=0) As Object
+            If FailLabel Then Throw New InvalidOperationException("injected label fault")
+            If index=0 Then Return New PointCount55 With {.Count=DirectCast(XValues,Double()).Length}
+            While Labels.Count<index : Labels.Add(New Point55) : End While
+            Return Labels(index-1)
+        End Function
+    End Class
+    Public Class PointCount55
+        Public Property Count As Integer
+    End Class
+    Public Class SeriesCollection55
+        Public ReadOnly Items As New List(Of Series55)
+        Public FailLabel As Boolean
+        Public ReadOnly Property Count As Integer
+            Get
+                Return Items.Count
+            End Get
+        End Property
+        Public Sub NewSeries()
+            Items.Add(New Series55 With {.FailLabel=FailLabel AndAlso Items.Count=0})
+        End Sub
+    End Class
+    Public Class Chart55
+        Public Property ChartType As Integer
+        Public Property HasLegend As Boolean=True
+        Public Property HasTitle As Boolean
+        Public Property ChartTitle As New Title55
+        Public ReadOnly Collection As New SeriesCollection55
+        Public ReadOnly X As New Axis55, Y As New Axis55
+        Public Function SeriesCollection(Optional index As Integer=0) As Object
+            Return If(index=0,DirectCast(Collection,Object),Collection.Items(index-1))
+        End Function
+        Public Function Axes(type As Integer,group As Integer) As Axis55
+            Assert.AreEqual(1,group)
+            Return If(type=1,X,Y)
+        End Function
+    End Class
+    Public Class Shape55
+        Public Property Left As Single
+        Public Property Top As Single
+        Public Property Width As Single
+        Public Property Height As Single
+        Public Property Chart As New Chart55
+        Public Deleted As Boolean
+        Public Sub Delete()
+            Deleted=True
+        End Sub
+    End Class
+    <DataTestMethod> <DataRow(0.05)> <DataRow(0.01)>
+    Public Sub ReviewedStoredIntervalsUseActualSharedMcpCommandsAndAppearance(alpha As Double)
+        Dim prepared=Dunnett55Tests.RetainedWorked(alpha), diagnostic=""
+        Dim data=DunnettMcp55.Prepare(prepared.Result,diagnostic)
+        Assert.IsNotNull(data,diagnostic)
+        Dim shape As New Shape55, top=DunnettPlotRenderer55.NextTop(987,1300,1600)
+        Dim chart=graphics.MultipleComparisonPlotExcel.RenderMcp55(data,314,top,560,Function() shape)
+        Assert.AreSame(shape.Chart,chart)
+        Assert.IsFalse(shape.Deleted)
+        Assert.AreEqual(314.0F,shape.Left) : Assert.AreEqual(1624.0F,shape.Top)
+        Assert.AreEqual(CSng(graphics.MultipleComparisonPlotExcel.SuggestedHeight(data)),shape.Height)
+        Assert.AreEqual(2,shape.Chart.Collection.Count)
+        Dim points=shape.Chart.Collection.Items(0),zero=shape.Chart.Collection.Items(1)
+        Assert.AreEqual(8,points.MarkerStyle) 'xlMarkerStyleCircle
+        Assert.AreEqual(7,points.MarkerSize)
+        Assert.AreEqual(31 Or (78<<8) Or (121<<16),points.MarkerForegroundColor)
+        Assert.AreEqual(points.MarkerForegroundColor,points.MarkerBackgroundColor)
+        Assert.AreEqual(1,points.ErrorBars.EndStyle)
+        Assert.AreEqual(-4168,points.Direction) 'xlX
+        Assert.AreEqual(-4114,points.ErrorType) 'xlErrorBarTypeCustom
+        Assert.AreEqual(1,points.Include) 'xlBoth
+        Assert.AreEqual(4,zero.Format.Line.DashStyle)
+        CollectionAssert.AreEqual(New Double(){0,0},DirectCast(zero.XValues,Double()))
+        Assert.IsFalse(shape.Chart.HasLegend)
+        Assert.AreEqual("Dunnett Simultaneous " & ((1-alpha)*100).ToString("0") & "% CIs" & vbLf & "Differences of Means",shape.Chart.ChartTitle.Text)
+        Assert.AreEqual("Difference of means",shape.Chart.X.AxisTitle.Text)
+        For i=0 To data.Estimates.Length-1
+            Dim row=prepared.Result.Comparisons(i)
+            Assert.AreEqual(row.Difference,DirectCast(points.XValues,Double())(i))
+            Assert.AreEqual(row.Upper-row.Difference,points.Plus(i))
+            Assert.AreEqual(row.Difference-row.Lower,points.Minus(i))
+            Assert.IsTrue(shape.Chart.X.MinimumScale<=row.Lower AndAlso shape.Chart.X.MaximumScale>=row.Upper)
+            Assert.AreEqual(data.Labels(i),points.Labels(i).DataLabel.Text)
+            Assert.IsTrue(points.Labels(i).HasDataLabel)
+            Assert.IsTrue(data.Labels(i).Contains(row.Group.Id) AndAlso data.Labels(i).Contains(prepared.Result.Control.Id))
+            Assert.AreEqual(0,points.Labels(i).DataLabel.Position) 'xlLabelPositionAbove
+        Next
+        Assert.IsTrue(shape.Chart.X.MinimumScale<=0 AndAlso shape.Chart.X.MaximumScale>=0)
+        Dim capture As New XElement("MCP",New XAttribute("title",shape.Chart.ChartTitle.Text),New XAttribute("xTitle",shape.Chart.X.AxisTitle.Text),
+            New XAttribute("left",shape.Left),New XAttribute("top",shape.Top),New XAttribute("width",shape.Width),New XAttribute("height",shape.Height),New XAttribute("min",shape.Chart.X.MinimumScale),New XAttribute("max",shape.Chart.X.MaximumScale),New XAttribute("major",shape.Chart.X.MajorUnit),
+            New XAttribute("markerStyle",points.MarkerStyle),New XAttribute("markerColor",points.MarkerForegroundColor),New XAttribute("markerSize",points.MarkerSize),New XAttribute("errorCap",points.ErrorBars.EndStyle),New XAttribute("errorDirection",points.Direction),New XAttribute("errorType",points.ErrorType),New XAttribute("errorInclude",points.Include),
+            New XAttribute("legend",shape.Chart.HasLegend),New XAttribute("yLabels",shape.Chart.Y.TickLabelPosition),New XAttribute("zeroDash",zero.Format.Line.DashStyle),
+            New XElement("zero",New XAttribute("x",String.Join(",",DirectCast(zero.XValues,Double()))),New XAttribute("y",String.Join(",",DirectCast(zero.Values,Double())))))
+        For i=0 To data.Estimates.Length-1
+            capture.Add(New XElement("row",New XAttribute("label",points.Labels(i).DataLabel.Text),New XAttribute("labelPosition",points.Labels(i).DataLabel.Position),New XAttribute("y",DirectCast(points.Values,Double())(i)),New XAttribute("estimate",DirectCast(points.XValues,Double())(i)),New XAttribute("lower",data.LowerLimits(i)),New XAttribute("upper",data.UpperLimits(i)),New XAttribute("plus",points.Plus(i)),New XAttribute("minus",points.Minus(i))))
+        Next
+        DunnettInputFollowupTests.Capture("MCP-" & alpha.ToString(Globalization.CultureInfo.InvariantCulture),capture)
+        data.Estimates(0)=999
+        Assert.AreNotEqual(999.0,prepared.Result.Comparisons(0).Difference)
+    End Sub
+    <TestMethod>
+    Public Sub ActualPipelineCancelsCleansOnlyOwnedChartAndPropagatesDrawingFault()
+        Dim diagnostic="",data=DunnettMcp55.Prepare(Dunnett55Tests.RetainedWorked(0.05).Result,diagnostic)
+        Dim prior As New Shape55, createCalls=0
+        Assert.ThrowsException(Of OperationCanceledException)(Sub() graphics.MultipleComparisonPlotExcel.RenderMcp55(data,314,987,560,Function()
+                                                                                                                                     createCalls+=1 : Return New Shape55
+                                                                                                                                 End Function,Function() True))
+        Assert.AreEqual(0,createCalls)
+        Dim owned As New Shape55,checks=0
+        Assert.ThrowsException(Of OperationCanceledException)(Sub() graphics.MultipleComparisonPlotExcel.RenderMcp55(data,314,987,560,Function() owned,Function()
+                                                                                                                                                       checks+=1 : Return checks=2
+                                                                                                                                                   End Function))
+        Assert.IsTrue(owned.Deleted) : Assert.IsFalse(prior.Deleted)
+        owned=New Shape55 : owned.Chart.Collection.FailLabel=True
+        Assert.ThrowsException(Of InvalidOperationException)(Sub() graphics.MultipleComparisonPlotExcel.RenderMcp55(data,314,987,560,Function() owned))
+        Assert.IsTrue(owned.Deleted) : Assert.IsFalse(prior.Deleted)
+        Assert.ThrowsException(Of InvalidOperationException)(Sub() graphics.MultipleComparisonPlotExcel.RenderMcp55(data,314,987,560,Function()
+                                                                                                                                     Throw New InvalidOperationException("creation fault")
+                                                                                                                                 End Function))
+        For i=1 To 2
+            Dim repeated As New Shape55
+            graphics.MultipleComparisonPlotExcel.RenderMcp55(data,314,987,560,Function() repeated)
+            Assert.IsFalse(repeated.Deleted)
+        Next
+        Assert.IsFalse(prior.Deleted)
+    End Sub
+    <TestMethod>
+    Public Sub LegacyTukeyUsesSamePipelineWithoutAppearanceOrHeightChange()
+        Dim data As New MultipleComparisonPlotData With {.ProcedureName="Tukey-Kramer",.Alpha=0.05,.Labels={"A vs B"},.Estimates={1.0},.LowerLimits={-2.0},.UpperLimits={5.0}}
+        Dim shape As New Shape55
+        graphics.MultipleComparisonPlotExcel.RenderMcp55(data,314,987,560,Function() shape)
+        Assert.AreEqual(320.0F,shape.Height)
+        Assert.AreEqual("Tukey-Kramer Simultaneous 95% CIs" & vbLf & "Differences of Means",shape.Chart.ChartTitle.Text)
+        CollectionAssert.AreEqual(New Double(){4},shape.Chart.Collection.Items(0).Plus)
+        CollectionAssert.AreEqual(New Double(){3},shape.Chart.Collection.Items(0).Minus)
+        Assert.AreEqual("A vs B",shape.Chart.Collection.Items(0).Labels(0).DataLabel.Text)
+    End Sub
+    <DataTestMethod> <DataRow(-8.0,1.0)> <DataRow(0.0,1.0)> <DataRow(8.0,1.0)> <DataRow(-1.0,1.0E-150)> <DataRow(-1.0,1.0E150)>
+    Public Sub SignedExtremeAndLongUnicodeLabelsUseStoredIntervalsAndReadableHeight(difference As Double,scale As Double)
+        Dim result=Dunnett55Tests.SingleFamily(difference,scale,New String("Ž"c,120)),diagnostic=""
+        Dim data=DunnettMcp55.Prepare(result,diagnostic)
+        Assert.IsNotNull(data,diagnostic)
+        Dim shape As New Shape55
+        graphics.MultipleComparisonPlotExcel.RenderMcp55(data,314,987,560,Function() shape)
+        Assert.AreEqual(result.Comparisons(0).Difference,DirectCast(shape.Chart.Collection.Items(0).XValues,Double())(0))
+        Assert.AreEqual(8,shape.Chart.Collection.Items(0).MarkerStyle)
+        Assert.IsTrue(data.Labels(0).Contains(vbLf))
+        Assert.IsTrue(shape.Height>=320 AndAlso shape.Height<=6000)
+    End Sub
+    <TestMethod>
+    Public Sub WindowsAxisUnavailabilityHasSeparateDiagnosticAndPreservesInference()
+        Dim result=Dunnett55Tests.SingleFamily(1.7E158,1.0E150),diagnostic=""
+        Assert.IsTrue(result.Available)
+        Assert.IsFalse(DunnettPlotScene55.Build(result).Available)
+        Dim data=DunnettMcp55.Prepare(result,diagnostic)
+        Assert.IsNull(data)
+        Assert.IsTrue(diagnostic.StartsWith("Windows Dunnett MCP chart:",StringComparison.Ordinal))
+        Assert.IsTrue(result.Available)
+        Assert.IsNull(DunnettMcp55.Prepare(Dunnett55Tests.SingleFamily(1,label:=New String("x"c,241)),diagnostic))
+        Assert.IsFalse(String.IsNullOrWhiteSpace(diagnostic))
+    End Sub
+End Class

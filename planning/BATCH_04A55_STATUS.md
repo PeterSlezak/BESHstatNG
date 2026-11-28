@@ -92,3 +92,36 @@ annotations now describe the automatic Windows chart policy. Native/Release and
 all other manual checks remain NOT_RUN, with every 04A.48 gate retained. This is
 software correction review readiness only; no owner/native/scientific/release
 acceptance or 04A.56 work is claimed.
+
+### Standard Excel MCP follow-up, 2026-11-28
+
+Windows Dunnett now adapts the report's exact stored differences/endpoints to
+MultipleComparisonPlotData and uses the same factored MCP chart commands as
+Tukey–Kramer: blue circular estimates, capped custom horizontal X error bars,
+labels above estimates, numeric Difference of means axis, dashed grey zero
+series, hidden Y labels, no legend and the method/confidence two-line title.
+There is no parallel active ANOVA vector renderer or new style option. The
+portable scene/SVG contracts are unchanged; old public Windows vector types are
+retained as non-active compatibility support. Standard chart resizing applies.
+
+Error amounts are upper-estimate and estimate-lower, not substituted intervals.
+Order and identity labels are retained, wrapped without truncation; only Dunnett
+height grows with label lines. Legacy MCP geometry, appearance, title cases and
+height remain guarded. Chart creation is transactional around the new chart only,
+with cancellation checkpoints and cleanup on drawing/creation failure. Actual
+shared writer tests gate the chart after approval/success and retain numeric
+tables on a chart fault. The 24-point gap and prior chart/box bounds are preserved.
+Windows chart availability is separate from inference/portable scene status;
+the inherited scaler can overflow its padded axis near Double.MaxValue, yielding
+an explicit chart-only diagnostic. Ordinary and representative large/small scales
+pass; no shared scaler or numerical solver is altered.
+
+The same consolidated 160 Debug PASS identities cited by 04A.54 include actual
+MCP recording, .05/.01 result replay, style/series/error-bar/label/axis/placement
+checks, cleanup, output consent and legacy guards. Independent Python checks
+recorded payloads and raw screenshot arithmetic; legacy UDF captures match exactly.
+Actual Help/tutorial/metadata describe standard automatic Windows charts and
+distinguish the unchanged portable SVG. Help 32 PASS / 4 inherited FAIL; strict
+latest/versioned builds pass. Historical 104, 400/8 and 91 results remain retained
+evidence, not fresh counts. Native Excel/COM/UIA/RefEdit, browser/WASM, Mac/Online,
+Release and all owner manual checks remain NOT_RUN. All 04A.48 gates are retained.

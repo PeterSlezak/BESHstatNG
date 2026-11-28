@@ -12,7 +12,8 @@ Public Interface IDunnettPlotSurface55
     Sub Delete(id As String)
 End Interface
 
-''' <summary>Managed recording seam and actual native adapter share this transaction.</summary>
+''' <summary>Retained vector compatibility support. Windows ANOVA now uses
+''' MultipleComparisonPlotExcel's standard MCP pipeline; it never creates this overlay.</summary>
 Public NotInheritable Class DunnettPlotRenderer55
     Private Sub New()
     End Sub

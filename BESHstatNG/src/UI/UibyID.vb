@@ -91,7 +91,7 @@ Public Class UibyID
             If ExcelDnaOutputTargetAdapter.TargetIdentity(groupBook) <> ExcelDnaOutputTargetAdapter.TargetIdentity(sourceBook) Then
                 Throw New DocumentLifecycleException(DocumentInvalidationReason.DocumentChanged)
             End If
-            If WorksheetNameFromRefAdress(RefEdit1.Address, True) <> WorksheetNameFromRefAdress(RefEdit2.Address, True) Then
+            If WorksheetNameFromRefAdress(RefEdit1.InputAddress55(), True) <> WorksheetNameFromRefAdress(RefEdit2.InputAddress55(), True) Then
                 Throw New ArgumentException("Input reference ranges must be on the same worksheet.")
             End If
         End If
@@ -146,7 +146,7 @@ Public Class UibyID
     Private Sub BindPilotLifecycle(run As WindowsExecutionRun)
         Dim app = AppGlobals.app
         Dim owner As Workbook = app.ActiveWorkbook
-        run.BindInputAddresses(Me.RefEdit2.Address, Me.RefEdit1.Address)
+        run.BindInputAddresses(Me.RefEdit2.InputAddress55(), If(Me.optByID.Checked,Me.RefEdit1.InputAddress55(),Me.RefEdit1.Address))
         run.Lifecycle = WindowsDocumentLifecycle.Create(app)
         Dim sourceSheet = WorksheetFromRefAdress(run.SourceAddress, If(Me.RefEdit2.ExcelWorkBook, owner))
         Dim sourceBook = DirectCast(sourceSheet.Parent, Workbook)
@@ -398,20 +398,23 @@ Public Class UibyID
         Dim roles = UnivariateSelectionPolicy.InputRoles(
             Me.Tag = HelpTopic.MannWhitneyTest Or Me.Tag = HelpTopic.UnpairedTTest Or Me.Tag = HelpTopic.ROCCurve,
             Me.optByID.Checked)
+        Dim groupedPilot = Me.Tag = HelpTopic.OneWayANOVA OrElse Me.Tag = HelpTopic.KruskalWallisTest
+        Dim input1=If(groupedPilot AndAlso roles.FirstInputRequired,Me.RefEdit1.InputAddress55(),Me.RefEdit1.Address)
+        Dim input2=If(groupedPilot,Me.RefEdit2.InputAddress55(),Me.RefEdit2.Address)
         If roles.FirstInputRequired Then
-            If invalidReference(Me.RefEdit1.Address, roles.InputsMustBeSingleColumn) Then
+            If invalidReference(input1, roles.InputsMustBeSingleColumn) Then
                 Me.TabControl1.SelectedIndex = 0
                 RefEditReset(Me.RefEdit1)
                 bOut = True
             End If
 
-            If invalidReference(Me.RefEdit2.Address, roles.InputsMustBeSingleColumn) Then
+            If invalidReference(input2, roles.InputsMustBeSingleColumn) Then
                 Me.TabControl1.SelectedIndex = 0
                 RefEditReset(Me.RefEdit2)
                 bOut = True
             End If
         Else
-            If invalidReference(Me.RefEdit2.Address, False) Then
+            If invalidReference(input2, False) Then
                 Me.TabControl1.SelectedIndex = 0
                 RefEditReset(Me.RefEdit2)
                 bOut = True
@@ -472,44 +475,19 @@ Public Class UibyID
         Return out
     End Function
 
-    Private Function getDataMultipleGroups(ByRef strErr As String) As MultiGroupsUnpairedData
-        EnsurePilotAcquisition()
-        Dim dataAddress = If(executionRun Is Nothing, Me.RefEdit2.Address, executionRun.SourceAddress)
-        Dim groupAddress = If(executionRun Is Nothing, Me.RefEdit1.Address, executionRun.GroupAddress)
-        Dim byIdData = New DataObj
-        'for by ID declarations
-        Dim refId As String, refData As String, refFinal As String
+    Friend Property GroupedRangeReader55 As IGroupedRangeReader55
 
-        If Me.optByColumn.Checked Then
-            'Group by Column. Loop throug each column separately because data are not paired
-            Dim colList() As String = ColumListFromRefAdress(dataAddress)
-            Dim ref As String = prepareRef2D(dataAddress)
-            Dim importedColumns As New List(Of UnivariateImportedColumn)()
-            For i = 0 To colList.Length - 1
+    Friend Function getDataMultipleGroups(ByRef strErr As String) As MultiGroupsUnpairedData
+        EnsurePilotAcquisition()
+        Dim dataAddress = If(executionRun Is Nothing, Me.RefEdit2.InputAddress55(), executionRun.SourceAddress)
+        Dim groupAddress = If(executionRun Is Nothing, If(Me.optByID.Checked,Me.RefEdit1.InputAddress55(),Me.RefEdit1.Address), executionRun.GroupAddress)
+        Dim reader=GroupedRangeReader55
+        If reader Is Nothing Then reader=New ExcelGroupedRangeReader55(DirectCast(WorksheetFromRefAdress(dataAddress,Me.RefEdit2.ExcelWorkBook).Parent,Workbook),
+            Sub()
                 executionRun?.Checkpoint(ExecutionStage.Acquisition)
                 EnsurePilotAcquisition()
-                Dim ref1 As String = WorksheetNameFromRefAdress(ref, True) & "!" & colList(i)
-                'Debug.Print(ref1)
-                Dim columData = New DataObj
-                ExcelDnaDataImporter.ImportInto(columData, ref1, True)
-                importedColumns.Add(WindowsUnivariateInputAdapter.CaptureColumn(columData))
-            Next
-            Return WindowsUnivariateInputAdapter.SelectCapturedColumns(importedColumns, strErr)
-        Else
-            'Group by identifier
-            If WorksheetNameFromRefAdress(groupAddress, True) <> WorksheetNameFromRefAdress(dataAddress, True) Then
-                strErr = "Input reference range adresses are from different sheets. Input can be only from one sheet."
-            End If
-
-            refId = prepareRef2D(groupAddress)
-            refData = prepareRef2D(dataAddress)
-            'join reference address into one (remove sheet name from the second and concatenate).
-            'Data can be only form one sheet because of the above check
-            refFinal = refId & ", " & Replace(refData, WorksheetNameFromRefAdress(refData, True) & "!", String.Empty) 'Remove "Sheet1!" from string
-            ExcelDnaDataImporter.ImportInto(byIdData, refFinal, True, 0)
-
-            Return WindowsUnivariateInputAdapter.SelectById(byIdData, strErr)
-        End If
+            End Sub)
+        Return WindowsInputRanges55.AcquireGrouped(Me.optByID.Checked,groupAddress,dataAddress,reader.WorkbookName,AddressOf reader.Read,strErr)
     End Function
 
     Private NotInheritable Class GroupedContinuousInputData
@@ -1609,12 +1587,17 @@ Public Class UibyID
         Dim res = prepared.Tables
         box = prepared.Box
         Dim plotData = workflow.ComparisonPlots
-        If workflow.Dunnett IsNot Nothing Then res.InsertRange(0, workflow.Dunnett.Tables.Select(Function(t) t.ToLegacyTable()))
+        Dim chartDiagnostic As String=""
+        Dim dunnettChart=If(workflow.Dunnett Is Nothing,Nothing,DunnettMcp55.Prepare(workflow.Dunnett.Result,chartDiagnostic))
+        If workflow.Dunnett IsNot Nothing Then
+            Dim tables=workflow.Dunnett.Tables.Select(Function(t) t.ToLegacyTable()).ToList()
+            tables(0).AddFootnote("Windows standard Dunnett MCP chart: " & If(dunnettChart Is Nothing,chartDiagnostic,"available after successful report write; native validation NOT_RUN") & ". Portable scene availability is separate.")
+            res.InsertRange(0,tables)
+        End If
         If Not RunSharedOutput(Global.BESHStatNG.ExcelCommon.AnalysisIds.OneWayAnova, analysisResult, res, alpha,
             Function(writer, totalColumns)
                 Dim charts As New List(Of System.Action)()
-                Dim dunnettScene = workflow.Dunnett?.Scene
-                Dim dunnettPlot = dunnettScene IsNot Nothing AndAlso dunnettScene.Available
+                Dim dunnettPlot = dunnettChart IsNot Nothing
                 Dim boxBottom As Double? = Nothing
                 If Me.ckBoxPlot.Checked Then charts.Add(Sub()
                                                            box.SetWs = writer.ws
@@ -1639,7 +1622,7 @@ Public Class UibyID
                                                    Dim left = CDbl(writer.ws.Cells(writer.RowID, writer.ColID + totalColumns + 2).Left)
                                                    Dim bottom = CDbl(writer.ws.Cells(writer.RowID + 1, writer.ColID).Top)
                                                    Dim top = DunnettPlotRenderer55.NextTop(bottom, If(chartTop.HasValue, chartTop.Value, bottom), If(boxBottom.HasValue, boxBottom.Value, bottom))
-                                                   graphics.MultipleComparisonPlotExcel.AddDunnettPlot55(writer.ws, dunnettScene, left, top, Function() executionRun.Execution.Snapshot.IsCancellationRequested)
+                                                   graphics.MultipleComparisonPlotExcel.AddDunnettData55(writer.ws, dunnettChart, left, top, Function() executionRun.Execution.Snapshot.IsCancellationRequested)
                                                End Sub)
                 Return charts
             End Function, diagnostic) Then Return

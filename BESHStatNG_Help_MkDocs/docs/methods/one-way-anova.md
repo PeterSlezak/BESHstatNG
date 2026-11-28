@@ -426,37 +426,44 @@ games_howell_test(long, y ~ group)
 Selecting **Dunnett (multiple comparisons vs control)** in the Windows form
 automatically requests both the report and the **Dunnett simultaneous CI plot**. There is no
 separate plot option. After an explicit valid control and a successful report
-write, one chart is created when its inference and scene are available. No chart
+write, one standard Excel MCP chart is created when its inference and Windows chart data are available. No chart
 is created on cancelled/declined output, write failure or unavailable geometry.
 The plot uses exactly the report's stored typed result and global alpha; it does
 not run a second statistical calculation. The programmatic Common options retain
 their independent, optional plot flag (default false); automatic plotting is a
 Windows GUI policy.
 
-Rows follow admitted treatment order. The horizontal axis is **Treatment minus
-control**, in original units. Each marker is the signed difference, with a
-horizontal simultaneous confidence interval and endcaps. The dashed vertical
-**zero difference** line denotes the null contrast. Filled squares identify
-stored rejections; open circles identify non-rejections, with explicit text.
-An asterisk identifies an unresolved numerical/rounding boundary. Non-rejection
-is not equivalence. These are genuine two-sided single-step familywise intervals,
-not individual t intervals or mean-rank critical-difference spans.
+The Windows chart uses the same Excel XY scatter mechanism as Tukey–Kramer and
+the other ANOVA MCP plots: dark blue circular estimates, capped horizontal custom
+error bars, labels above the estimates, hidden numeric Y labels and no legend.
+Its title names **Dunnett Simultaneous** confidence intervals and **Differences of
+Means**. The numeric X axis is **Difference of means**: signed treatment minus
+control, in original units. The dashed grey **zero difference** line is exactly
+zero. Treatment order and disambiguated treatment/control identities are retained;
+long labels wrap and chart height grows with the labels. Every point uses the same
+circle style; stored significance and boundary diagnostics remain in the report.
+Non-rejection is not equivalence. These are genuine two-sided single-step
+familywise intervals, not individual t intervals or mean-rank CD spans.
 
 All endpoints and zero are included in the scale. Neither estimates nor labels
-are reordered or jittered. Portable and initial Excel layouts support up to
+are reordered or jittered. Portable and Windows layouts support up to
 20 treatment contrasts, readable dimensions through 6000 by 6000 points, and
 display labels (including identity suffix) through 240 UTF-16 units. Multiline
 or control-character labels and nonrepresentable axis margins produce an
 explicit chart-unavailable diagnostic while retaining inference and tables.
 The initial chart is placed after the written report and the newly produced
 comparison/box plots, with a 24-point gap, on the actual output worksheet.
-Resizing redraws the same stored intervals within an owned vector container.
+Windows uses ordinary Excel chart resizing, series, error bars and data labels;
+it does not draw a stack of vector shapes or attach the old vector resize hook.
 Creation/drawing/cancellation faults clean up only that newly owned Dunnett
 container; pre-existing user charts/shapes are not deleted.
 
 ![Portable rendering of Dunnett simultaneous 95% confidence intervals; C is the control](../assets/images/015onewayanova/dunnett-simultaneous-ci.svg)
 
 This is actual production **portable rendering**, not a native Excel screenshot.
+Its filled-square/open-circle decision markers and publication-style labels are
+portable scene conventions, distinct from the Windows standard MCP appearance.
+Portable scene availability and Windows chart availability are reported separately.
 The implemented availability is portable Core/Common contracts and Windows
 GUI/report/chart integration with managed verification. Native Excel/COM/UIA/
 RefEdit, browser/WASM, Mac/Online and Release are **NOT_RUN**. There is no new
@@ -500,6 +507,30 @@ use the existing writer's presentation policy. A valid request with unavailable
 numerics retains the legacy ANOVA tables and adds a diagnostic summary only.
 Off preserves the old report route and UDF/export shapes. The existing native
 screenshots above predate these controls and are not Dunnett screenshots.
+
+Whole-column inputs such as `'Sheet7'!$B:$B` (group IDs) and `'Sheet7'!$A:$A`
+(values), or wide `$A:$C`, are supported for both ordinary ANOVA and Dunnett.
+Columns beyond Z and quoted names with escaped apostrophes follow normal Excel
+input syntax. This input support does not make a full column an output anchor.
+Only selected columns are searched for their last occupied row; formulas returning
+empty strings count as occupied for reading, formatting alone does not. Paired
+ID/value selections use one common row span and pair by worksheet row, preserving
+interior missing cells before the existing admission/header rules run. Wide
+groups retain independent counts. Existing lossless acquisition limits remain:
+10,000 cells per range and per combined read (at most 5,000 rows for two paired
+columns). Larger genuinely occupied spans receive a validation diagnostic before
+values are marshaled; no fixed row cutoff or silent truncation is used.
+
+For a synthetic regression tutorial, download the [long screenshot-equivalent
+data](../assets/data/015onewayanova/whole-column-long.csv) or its [wide
+version](../assets/data/015onewayanova/whole-column-wide.csv). In the long version,
+Value is A and Group is B, rows 1–19 including headers. Select B:B and A:A,
+first run ordinary ANOVA with Dunnett off and Tukey on, then enable Dunnett,
+load choices and explicitly select **Untreated** (the third group). Run at .05.
+Compare with B1:B19/A1:A19: group counts are 6 each, means are 212/3, 84 and -55,
+pooled residual df is 15, SSE is 306238/3 and MSE is 306238/45. The wide version
+uses A:C or A1:C7 and must agree numerically. The Windows chart should have the
+standard MCP appearance described above; native execution remains NOT_RUN here.
 
 The portable `Dunnett53` contract implements **two-sided single-step** inference
 for every admitted non-control group versus one explicit control identity.

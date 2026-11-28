@@ -30,14 +30,16 @@ recalculation. No public UDF or serialization contract is replaced. See the
 primitives. A normalized finite affine transform includes every endpoint and
 zero, supporting very small/large representable measurement units without
 changing signs or intervals. Publication-style labels, restrained grid, dark
-markers and non-color decision encodings are shared by actual SVG output and
-the Windows drawing adapter. Limits/unavailable geometry are explicit; no
+markers and non-color decision encodings remain in the portable SVG scene.
+Limits/unavailable geometry are explicit; no
 arbitrary truncation, independent CI calculator or jitter is used.
 
-The actual managed Windows recording boundary executes primitive commands,
-coordinates, text, paragraph alignment, Designer control state, placement, overwrite
-decline and owned-object cleanup. A separate standard-library Python oracle
-checks direct affine coordinates against production scene/SVG/Windows recordings.
+Windows ANOVA now adapts stored Dunnett estimates/endpoints to
+`MultipleComparisonPlotData` and shares the existing `MultipleComparisonPlotExcel`
+MCP pipeline with Tukey–Kramer. Actual managed recordings execute native-chart
+commands for blue circles, capped custom X error bars, labels, axes, title and
+zero series, plus cancellation and owned-chart cleanup. Portable geometry and its
+Python oracle remain independent supported contracts, not the active Windows renderer.
 Native font rendering, chart resize events and workbook/Help navigation remain
 NOT_RUN, alongside browser/WASM, Mac/Online and Release.
 The tested unequal-count 20-treatment case takes minutes near the declared
@@ -57,9 +59,27 @@ reporter. Changing ranges/layout or disabling Dunnett clears choices. Run reject
 and clears stale snapshots before output. The Windows GUI requests both tables
 and one available CI chart automatically; there is no plot checkbox. The public
 Common `DunnettOptions54` optional plot flag still defaults to false for callers.
-Tick, zero-reference and axis-caption text are centered within their unchanged
-measured boxes in both production SVG and Excel paragraph commands. All other
-text stays left aligned; inference and interval coordinates are unchanged.
+The accepted portable scene keeps its centered tick/zero/caption alignment.
+The old public Windows vector adapter is retained as non-active compatibility
+support for existing callers/tests; ANOVA no longer constructs it or attaches
+its resize overlay. Standard MCP charts use ordinary Excel series/error-bar/label
+resizing. Windows availability diagnostics are separate from portable scene
+availability and from inference. The common pipeline owns only the newly created
+chart, deleting it on creation/drawing/cancellation failure without rolling back
+numeric tables or touching existing charts. Dunnett height grows for wrapped
+identity labels; legacy MCP sizing/appearance stays unchanged.
+
+Whole-column input handling captures resolved coordinates rather than passing
+Excel's `B:B` display address into a cell-only A1 parser. The parser's output and
+bounded-cell contracts remain unchanged. The existing physical importer bounds
+whole columns using selected-column `Find` with explicit formulas/search options,
+then reads through the same lossless transport and admission policies. ID/value
+columns share their effective last row before physical intersection; no independent
+compaction or shifted pairing occurs. Formatting-only UsedRange cannot enlarge
+the read. Existing 10,000-cell acquisition/response limits remain in force and are
+checked before payload acquisition. Explicit worksheet/workbook qualifiers and
+escaped apostrophes are preserved. Malformed input gets a typed validation fault;
+this does not change general output anchors or the scientific admission policy.
 
 This page gives a high-level overview of *how BESHStatNG is implemented*, so you can better understand performance, numerical stability, and what is (and isn’t) inside the `.xll`.
 

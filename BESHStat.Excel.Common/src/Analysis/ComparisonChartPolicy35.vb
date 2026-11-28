@@ -34,7 +34,7 @@ Public Module ComparisonChartPolicy35
             Dim confidenceLevel As Double = (1.0 - data.Alpha) * 100.0
             Dim qualifier As String
             Select Case data.ProcedureName
-                Case "Tukey-Kramer", "Bonferroni", "Games-Howell"
+                Case "Tukey-Kramer", "Bonferroni", "Games-Howell", "Dunnett"
                     qualifier = " Simultaneous "
                 Case Else
                     qualifier = " "

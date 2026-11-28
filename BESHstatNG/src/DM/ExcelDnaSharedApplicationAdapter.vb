@@ -26,12 +26,19 @@ Public NotInheritable Class ExcelDnaSharedApplicationAdapter
         If source.Areas.Count <> 1 Then Throw New ArgumentException("Use one rectangular area per range reference.", NameOf(source))
         Dim sheet As Microsoft.Office.Interop.Excel.Worksheet = DirectCast(source.Worksheet, Microsoft.Office.Interop.Excel.Worksheet)
         Dim book As Microsoft.Office.Interop.Excel.Workbook = DirectCast(sheet.Parent, Microsoft.Office.Interop.Excel.Workbook)
-        Dim localAddress As String = CStr(source.Address(False, False))
+        'Excel displays whole-column ranges as B:B. Capture its already-resolved
+        'coordinates; the portable parser deliberately accepts cell rectangles only.
+        Dim localAddress As String = BoundedCoordinateAddress55(source.Row, source.Column, source.Rows.Count, source.Columns.Count)
         Dim result As Global.BESHStatNG.ExcelCommon.SpreadsheetRangeReference =
             Global.BESHStatNG.ExcelCommon.SpreadsheetRangeReference.FromAddress(localAddress, CStr(sheet.Name), CStr(book.Name))
         result.WorksheetId = CStr(sheet.CodeName)
         ' WorkbookId is deliberately unset: Excel COM does not provide a durable universal workbook ID.
         Return result
+    End Function
+
+    Friend Shared Function BoundedCoordinateAddress55(row As Integer, column As Integer, rows As Integer, columns As Integer) As String
+        If row<1 OrElse column<1 OrElse rows<1 OrElse columns<1 OrElse CLng(row)+rows-1>SpreadsheetRangeAddress.ExcelMaxRows OrElse CLng(column)+columns-1>SpreadsheetRangeAddress.ExcelMaxColumns Then Throw New ArgumentException("Input range exceeds worksheet bounds.")
+        Return SpreadsheetRangeAddress.ColumnLetters(column) & row & ":" & SpreadsheetRangeAddress.ColumnLetters(column+columns-1) & (row+rows-1)
     End Function
 
     ''' <summary>Lossless raw acquisition, separate from legacy error-to-missing import.</summary>

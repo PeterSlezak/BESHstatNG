@@ -123,6 +123,7 @@
     <Compile Include="src\AppInfrastructure\WindowsDocumentLifecycle.vb" />
     <Compile Include="src\DM\DataObjContracts.vb" />
     <Compile Include="src\DM\ExcelDnaDataImporter.vb" />
+    <Compile Include="src\DM\WindowsInputRanges55.vb" />
     <Compile Include="src\DM\WindowsUnivariateInputAdapter.vb" />
     <Compile Include="src\DM\WindowsPairedInputAdapter.vb" />
     <Compile Include="src\DM\WindowsSpreadsheetTransport.vb" />
@@ -211,6 +212,7 @@
     <Compile Include="src\Graphics\LadderPlot.vb" />
     <Compile Include="src\Graphics\LadderPlotExcel.vb" />
     <Compile Include="src\Graphics\MultipleComparisonPlotExcel.vb" />
+    <Compile Include="src\Graphics\DunnettMcp55.vb" />
     <Compile Include="src\Graphics\DunnettPlotExcel55.vb" />
     <Compile Include="src\Graphics\NormalPlot.vb" />
     <Compile Include="src\Graphics\PcaPlotExcel.vb" />

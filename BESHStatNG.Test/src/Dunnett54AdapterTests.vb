@@ -50,6 +50,9 @@ Public Class Dunnett54AdapterTests
             Assert.IsTrue(options.SimultaneousCiPlot)
             Dim workflow=WindowsAnovaWorkflowAdapter.AnalyzeGrouped(data,New AnovaGroupedWorkflowOptions(SpreadsheetAnalysisKind.OneWayAnova,dunnett:=options))
             Assert.IsFalse(workflow.Dunnett.Scene.Available)
+            Dim chartDiagnostic=""
+            Assert.IsNull(DunnettMcp55.Prepare(workflow.Dunnett.Result,chartDiagnostic))
+            Assert.IsFalse(String.IsNullOrWhiteSpace(chartDiagnostic))
             Assert.AreEqual(geometryOnly,workflow.Dunnett.Result.Available)
             Assert.AreEqual(If(geometryOnly,2,1),workflow.Dunnett.Tables.Count)
             Assert.IsFalse(String.IsNullOrWhiteSpace(workflow.Dunnett.Scene.Diagnostic))
@@ -112,9 +115,11 @@ Public Class Dunnett54AdapterTests
         Assert.AreEqual(7,writer.Blocks(0).StartColumn)
         Assert.IsTrue(writer.Blocks.Any(Function(b) b.StartRow>31))
         Assert.IsTrue(supplements.Last().returnSelf().Cast(Of Object)().Any(Function(v) If(TryCast(v,String),"").Contains("Mean")))
-        Dim drawing As New Dunnett55AdapterTests.Recorder55
-        Assert.AreEqual(1,DunnettPlotRenderer55.Render(workflow.Dunnett.Scene,314,DunnettPlotRenderer55.NextTop(987,1300,1600),drawing))
-        Assert.AreEqual(1,drawing.Created.Count)
+        Dim drawing As New DunnettMcpFollowupTests.Shape55, diagnostic=""
+        Dim chartData=DunnettMcp55.Prepare(workflow.Dunnett.Result,diagnostic)
+        Assert.IsNotNull(chartData,diagnostic)
+        graphics.MultipleComparisonPlotExcel.RenderMcp55(chartData,314,DunnettPlotRenderer55.NextTop(987,1300,1600),560,Function() drawing)
+        Assert.AreEqual(2,drawing.Chart.Collection.Count)
     End Sub
     'Retains a strongly typed capture of the unchanged primary output without native Excel.
     Private Class AnovaReportTableForTest54

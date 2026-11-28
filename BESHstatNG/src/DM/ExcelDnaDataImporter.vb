@@ -33,12 +33,16 @@ Public Class ExcelDnaDataImporter
     End Function
 
     Public Shared Function Import(ref As String, Optional bStartRow As Boolean = False) As CoreDataTable
+        Return ImportFromBook55(ref,bStartRow,Nothing)
+    End Function
+
+    Friend Shared Function ImportFromBook55(ref As String, bStartRow As Boolean, book As Workbook) As CoreDataTable
         If String.IsNullOrWhiteSpace(ref) Then CoreServices.Errors.LogAndThrow(New ArgumentException("Excel range reference cannot be empty.", NameOf(ref)))
 
-        Dim ws As Worksheet = WorksheetFromRefAdress(ref)
+        Dim ws As Worksheet = WorksheetFromRefAdress(ref,book)
         If ws Is Nothing Then CoreServices.Errors.LogAndThrow(New ArgumentException("Unable to resolve worksheet from reference: " & ref))
 
-        Dim fullString() As String = ColumListFromRefAdress(ref)
+        Dim fullString() As String = ColumListFromRefAdress(ref,book)
         ' Owner-authorized 04A.27 physical-area switch; native obligations remain OPEN.
         If bStartRow Then Return ImportPhysicalAreas(ws, ref, fullString)
         Dim nCols As Integer = 0
@@ -105,7 +109,10 @@ Public Class ExcelDnaDataImporter
     End Function
 
     Private Shared Function ImportPhysicalAreas(ws As Worksheet, original As String, addresses As String()) As CoreDataTable
-        Return ImportPhysicalSelection(original, addresses,
+        Return ImportPhysicalColumns55(original, addresses,
+            Function(address)
+                Return LastOccupiedRow55(ws.Range(address))
+            End Function,
             Function(selected)
                 Dim areas As New List(Of Range)
                 For Each address As String In selected
@@ -116,6 +123,19 @@ Public Class ExcelDnaDataImporter
                 Next
                 Return AcquireRangeSetData(areas)
             End Function)
+    End Function
+
+    Friend Shared Function LastOccupiedRow55(area As Object) As Integer
+        'Explicit Find options avoid inherited Excel search state. Formulas returning
+        'empty strings count as occupied; formatting alone does not. Only this area is searched.
+        Dim found=area.Find(What:="*",After:=area.Cells(1,1),LookIn:=XlFindLookIn.xlFormulas,LookAt:=XlLookAt.xlPart,
+            SearchOrder:=XlSearchOrder.xlByRows,SearchDirection:=XlSearchDirection.xlPrevious,MatchCase:=False,MatchByte:=False,SearchFormat:=False)
+        Return If(found Is Nothing,1,CInt(found.Row))
+    End Function
+
+    Friend Shared Function ImportPhysicalColumns55(original As String, addresses As String(), lastOccupied As Func(Of String,Integer),
+        acquire As Func(Of IReadOnlyList(Of String),Global.BESHStatNG.ExcelCommon.SpreadsheetRangeSetData)) As CoreDataTable
+        Return ImportPhysicalSelection(original,WindowsInputRanges55.BoundColumns(addresses,lastOccupied),acquire)
     End Function
 
     ''' <summary>Operation-local acquisition boundary used by the shipping True path.
