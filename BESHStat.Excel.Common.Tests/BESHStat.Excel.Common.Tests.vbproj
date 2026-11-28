@@ -14,6 +14,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\BESHStat.Excel.Common\BESHStat.Excel.Common.vbproj" />
+    <None Include="..\BESHStat.Core.Tests\TestData\Cochran60\*" Link="TestData\Cochran60\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>

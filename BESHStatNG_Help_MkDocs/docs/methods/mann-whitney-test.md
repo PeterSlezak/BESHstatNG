@@ -393,3 +393,8 @@ Chart-only limits: 200 distinct midranks and 240 UTF-16 units per identified gro
 Independent reproduction: base R `rank(c(g1,g2), ties.method="average")`; Python sort distinct pooled values and use the average of their one-based occupied positions. For each group, sum rank × count and subtract n(n+1)/2 to obtain its existing U orientation. U1+U2=n1*n2.
 
 ![Portable comparative pooled-rank histogram, not a native screenshot](../assets/images/mann-whitney-rank59.svg)
+
+
+Independent wide samples retain their separately selected worksheet/workbook contexts and independently bounded row spans; long/by-ID input retains a common physical-row span on one worksheet. Both rectangles are checked against the existing combined 10,000-cell budget before reads. The optional plot run validates source/selection continuity during progress events and freezes the completed input before owned output creation. For the small frequency-only worked illustration, leave the optional shift estimate unchecked; this batch preserves the existing shift calculation and its small-sample limitations.
+
+The portable illustration labels the first sample A (G1) and the second B (G2); the numerical vectors and admitted group ordinals are the worked example above. The actual Windows legend uses the admitted input labels.

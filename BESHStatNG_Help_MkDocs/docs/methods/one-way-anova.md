@@ -845,3 +845,10 @@ projection above specifies this implementation precisely.
 -   [Kruskal--Wallis](kruskal-wallis-test.md)
 -   [Unpaired t-test](unpaired-two-sample-t-tests.md)
 -   [Home](../index.md)
+
+
+## Optional Cochran C variance-outlier report and point plot (04A.60–61)
+
+The shared **Homogeneity of Variances** group adds **Cochran C / variance outlier**, initially unchecked, only for independent one-way ANOVA and standalone Homogeneity of Variance. It requires equal admitted n≥2 and independent normal groups under the common-variance null. ANOVA, Welch, all existing posthocs, Dunnett and Hsu MCB keep their existing choices/results. One admitted snapshot yields one Cochran result; its separate summary/group tables and automatic marker-only variance plot use the same exact stored values. No control is selected for Cochran C. The existing global captured alpha is shown in its report and threshold legend. Unequal n/all-zero/unresolved data show an unavailable Cochran summary and no Cochran chart, retaining valid other sections. There is no separate plot checkbox or new UDF.
+
+See [Cochran C assumptions and GEAR.DAT worked example](homogeneity-of-variance.md#cochran-c-variance-outlier-test-04a60) and [point-plot interpretation](homogeneity-of-variance.md#cochran-c-selection-and-variance-point-plot-04a61). The solid overall full-sample variance line is descriptive and differs from pooled MSE; the dashed Ccrit×sum(group variances) line is inferential. The p value is a conservative upper bound below C=.5; exact/disjoint and critical calibration are labelled separately. Stored strict C>Ccrit governs maximum flags, never display rounding or crossing the descriptive line. No deletion or non-rejection-as-homogeneity claim. The chart follows report/other MCP/box extents with a 24-point gap and ordinary Excel resizing. Native and non-Windows platform execution remain NOT_RUN.

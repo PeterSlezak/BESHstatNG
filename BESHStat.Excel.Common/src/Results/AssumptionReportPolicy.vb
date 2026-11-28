@@ -108,6 +108,17 @@ Namespace ExcelCommon
             Me.IncludeBoxSummary = boxSummary
             _statistics = If(statistics Is Nothing, Nothing, statistics.ToArray())
         End Sub
+        'Additive explicit option; preserve the old eight-argument constructor ABI.
+        Public Sub New(kind As AssumptionReportKind, cochranC As CochranCOptions61,
+                       Optional outlierMethod As AssumptionOutlierMethod = AssumptionOutlierMethod.None,
+                       Optional alpha As Decimal = 0.05D, Optional homogeneity As HomogeneityMethods = HomogeneityMethods.None,
+                       Optional symmetry As AssumptionSymmetryMethod = AssumptionSymmetryMethod.MiaoGelGastwirth,
+                       Optional descriptive As Boolean = False, Optional boxSummary As Boolean = False,
+                       Optional statistics As IEnumerable(Of String) = Nothing)
+            Me.New(kind,outlierMethod,alpha,homogeneity,symmetry,descriptive,boxSummary,statistics)
+            Me.CochranC=cochranC
+        End Sub
+        Public ReadOnly Property CochranC As CochranCOptions61
         Public ReadOnly Property Kind As AssumptionReportKind
         Public ReadOnly Property OutlierMethod As AssumptionOutlierMethod
         Public ReadOnly Property Alpha As Decimal
@@ -131,15 +142,17 @@ Namespace ExcelCommon
         Private ReadOnly _title As String
         Private ReadOnly _pvalues As ResultTableCellAddress()
         Private ReadOnly _adjust As Boolean
+        Private ReadOnly _footnotes As String()
         Friend Sub New(body As Object(,), headers As String()(), Optional left As String() = Nothing,
                        Optional title As String = Nothing, Optional pvalues As IEnumerable(Of ResultTableCellAddress) = Nothing,
-                       Optional adjust As Boolean = False)
+                       Optional adjust As Boolean = False, Optional footnotes As String() = Nothing)
             _body = If(body Is Nothing, Nothing, DirectCast(body.Clone(), Object(,)))
             _headers = headers.Select(Function(h) DirectCast(h.Clone(), String())).ToArray()
             _left = If(left Is Nothing, Nothing, DirectCast(left.Clone(), String()))
             _title = title
             _pvalues = If(pvalues, Array.Empty(Of ResultTableCellAddress)()).ToArray()
             _adjust = adjust
+            _footnotes = If(footnotes,Array.Empty(Of String)()).ToArray()
         End Sub
         Public Function ToLegacyTable() As ResultTable
             Dim table As New ResultTable
@@ -152,6 +165,7 @@ Namespace ExcelCommon
             For Each cell In _pvalues
                 table.AddPvalueCellToFormat(cell.BodyRow, cell.BodyColumn)
             Next
+            For Each note In _footnotes : table.AddFootnote(note) : Next
             table.bLeftHeaderAdjustUp = _adjust
             Return table
         End Function
@@ -164,13 +178,15 @@ Namespace ExcelCommon
         Private ReadOnly _working As Double()()
         Private ReadOnly _failure As Exception
         Friend Sub New(tables As IEnumerable(Of AssumptionTableSpecification), issues As IEnumerable(Of SpreadsheetValidationIssue),
-                       stages As IEnumerable(Of AssumptionOutputStage), working As Double()(), failure As Exception)
+                       stages As IEnumerable(Of AssumptionOutputStage), working As Double()(), failure As Exception, Optional cochranC As CochranCPrepared61=Nothing)
             Me.Tables = tables.ToList().AsReadOnly()
             Me.Validation = New SpreadsheetValidationReport(issues)
             Me.Stages = stages.ToList().AsReadOnly()
             _working = AssumptionReportInput.CopyGroups(working)
             _failure = failure
+            Me.CochranC=cochranC
         End Sub
+        Public ReadOnly Property CochranC As CochranCPrepared61
         Public ReadOnly Property Tables As IReadOnlyList(Of AssumptionTableSpecification)
         Public ReadOnly Property Validation As SpreadsheetValidationReport
         Public ReadOnly Property Stages As IReadOnlyList(Of AssumptionOutputStage)
@@ -208,10 +224,15 @@ Namespace ExcelCommon
             Dim groups = If(input Is Nothing, Nothing, input.Groups)
             Dim names = If(input Is Nothing, Nothing, input.Names)
             Dim failure As Exception = Nothing
+            Dim cochranC As CochranCPrepared61=Nothing
             Validate(input, options, groups, names, issues)
             If issues.Any(Function(i) i.Severity = SpreadsheetValidationSeverity.Error) Then Return New AssumptionReportResult(tables, issues, stages, groups, Nothing)
             Try
                 cancellation.ThrowIfCancellationRequested()
+                If options.CochranC IsNot Nothing Then
+                    If options.Kind<>AssumptionReportKind.Homogeneity Then Throw New ArgumentException("Cochran C is only available for independent homogeneity reports.")
+                    cochranC=CochranCPrepared61.Prepare(input,options.CochranC,CDbl(options.Alpha),cancellation)
+                End If
                 Select Case options.Kind
                     Case AssumptionReportKind.Normality
                         tables.Add(Normality(groups, names, issues, cancellation))
@@ -219,6 +240,7 @@ Namespace ExcelCommon
                         tables.Add(Outliers(groups, names, options, issues, cancellation))
                     Case AssumptionReportKind.Homogeneity
                         If options.Homogeneity <> HomogeneityMethods.None Then tables.Add(Homogeneity(groups, options.Homogeneity))
+                        If cochranC IsNot Nothing Then tables.AddRange(cochranC.Tables)
                     Case AssumptionReportKind.Descriptive
                         tables.Add(Descriptive(groups, names, options.Statistics, cancellation))
                     Case AssumptionReportKind.Symmetry
@@ -258,7 +280,7 @@ Namespace ExcelCommon
                 tables.Clear()
                 stages.Clear()
             End If
-            Return New AssumptionReportResult(tables, issues, stages, groups, failure)
+            Return New AssumptionReportResult(tables, issues, stages, groups, failure, cochranC)
         End Function
 
         Private Shared Sub Validate(input As AssumptionReportInput, options As AssumptionReportOptions, groups As Double()(), names As String(), issues As List(Of SpreadsheetValidationIssue))

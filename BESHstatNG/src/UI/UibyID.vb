@@ -215,6 +215,9 @@ Public Class UibyID
         InitializeComponent()
         Me.Tag = tagn
         InitializeDunnett54(tagn = HelpTopic.OneWayANOVA)
+        Me.ckCochranC.Checked=False
+        Me.ckCochranC.Enabled=tagn=HelpTopic.OneWayANOVA OrElse tagn=HelpTopic.HomogeneityOfVariance
+        Me.ckCochranC.Visible=Me.ckCochranC.Enabled
         Me.ckMannWhitneyRankHistogram.Checked = False
         Me.ckMannWhitneyRankHistogram.Enabled = tagn = HelpTopic.MannWhitneyTest
         Me.ckMannWhitneyRankHistogram.Visible = tagn = HelpTopic.MannWhitneyTest
@@ -423,7 +426,7 @@ Public Class UibyID
         Dim roles = UnivariateSelectionPolicy.InputRoles(
             Me.Tag = HelpTopic.MannWhitneyTest Or Me.Tag = HelpTopic.UnpairedTTest Or Me.Tag = HelpTopic.ROCCurve,
             Me.optByID.Checked)
-        Dim groupedPilot = Me.Tag = HelpTopic.OneWayANOVA OrElse Me.Tag = HelpTopic.KruskalWallisTest
+        Dim groupedPilot = Me.Tag = HelpTopic.OneWayANOVA OrElse Me.Tag = HelpTopic.KruskalWallisTest OrElse Me.Tag = HelpTopic.MannWhitneyTest OrElse Me.Tag=HelpTopic.HomogeneityOfVariance
         Dim input1=If(groupedPilot AndAlso roles.FirstInputRequired,Me.RefEdit1.InputAddress55(),Me.RefEdit1.Address)
         Dim input2=If(groupedPilot,Me.RefEdit2.InputAddress55(),Me.RefEdit2.Address)
         If roles.FirstInputRequired Then
@@ -505,13 +508,31 @@ Public Class UibyID
         'Use the accepted selected-column Find/physical-row importer, including full columns.
         Dim first=Me.RefEdit1.InputAddress55(),second=Me.RefEdit2.InputAddress55()
         Dim reader=GroupedRangeReader55
-        If reader Is Nothing Then reader=New ExcelGroupedRangeReader55(DirectCast(WorksheetFromRefAdress(second,Me.RefEdit2.ExcelWorkBook).Parent,Workbook),Sub() EnsurePilotAcquisition())
+        If reader Is Nothing Then
+            Dim sourceBook=DirectCast(WorksheetFromRefAdress(second,Me.RefEdit2.ExcelWorkBook).Parent,Workbook)
+            If Me.optByID.Checked AndAlso Me.RefEdit1.ExcelWorkBook IsNot Nothing AndAlso ExcelDnaOutputTargetAdapter.TargetIdentity(Me.RefEdit1.ExcelWorkBook)<>ExcelDnaOutputTargetAdapter.TargetIdentity(sourceBook) Then Throw New ArgumentException("Group IDs and values must belong to the same selected workbook.")
+            reader=New MannWhitneyRangeReader59(sourceBook,Sub() EnsurePilotAcquisition())
+        End If
         Dim admitted As MultiGroupsUnpairedData
         If Me.optByID.Checked Then
             admitted=WindowsInputRanges55.AcquireGrouped(True,first,second,reader.WorkbookName,AddressOf reader.Read,errorText)
         Else
-            If WindowsInputRanges55.Columns(first).Length<>1 OrElse WindowsInputRanges55.Columns(second).Length<>1 Then Throw New ArgumentException("Mann–Whitney requires one column per sample.")
-            admitted=WindowsInputRanges55.AcquireGrouped(False,"",first & "," & second,reader.WorkbookName,AddressOf reader.Read,errorText)
+            Dim firstColumns=WindowsInputRanges55.Columns(first),secondColumns=WindowsInputRanges55.Columns(second)
+            If firstColumns.Length<>1 OrElse secondColumns.Length<>1 Then Throw New ArgumentException("Mann-Whitney requires one column per sample.")
+            Dim firstReader=If(MannWhitneyFirstReader59,GroupedRangeReader55)
+            If firstReader Is Nothing Then firstReader=New MannWhitneyRangeReader59(DirectCast(WorksheetFromRefAdress(first,Me.RefEdit1.ExcelWorkBook).Parent,Workbook),Sub() EnsurePilotAcquisition())
+            If (firstColumns(0).WorkbookName<>"" AndAlso Not String.Equals(firstColumns(0).WorkbookName,firstReader.WorkbookName,StringComparison.OrdinalIgnoreCase)) OrElse (secondColumns(0).WorkbookName<>"" AndAlso Not String.Equals(secondColumns(0).WorkbookName,reader.WorkbookName,StringComparison.OrdinalIgnoreCase)) Then Throw New ArgumentException("Input workbook qualifier does not match its selected workbook.")
+            'Independent wide samples retain their separate worksheet/workbook
+            'contexts and row bounds, as in the original two-import route.
+            Dim firstBounds=TryCast(firstReader,IColumnBounds59),secondBounds=TryCast(reader,IColumnBounds59)
+            If firstBounds Is Nothing OrElse secondBounds Is Nothing Then Throw New ArgumentException("Independent sample acquisition requires a bounded selected-column reader.")
+            Dim budget As New InputAcquisitionBudget()
+            Dim firstBound=firstBounds.BoundColumn(first),secondBound=secondBounds.BoundColumn(second)
+            Dim firstArea=WindowsInputRanges55.Columns(firstBound)(0),secondArea=WindowsInputRanges55.Columns(secondBound)(0)
+            budget.AddRange(CLng(firstArea.EndRow)-firstArea.StartRow+1,1)
+            budget.AddRange(CLng(secondArea.EndRow)-secondArea.StartRow+1,1)
+            budget.Checkpoint()
+            admitted=WindowsUnivariateInputAdapter.SelectCapturedColumns({WindowsUnivariateInputAdapter.CaptureColumn(firstReader.Read(firstBound,-1)),WindowsUnivariateInputAdapter.CaptureColumn(reader.Read(secondBound,-1))},errorText)
         End If
         If admitted Is Nothing OrElse admitted.X.Length<>2 Then
             errorText="Mann–Whitney requires exactly two admitted nonempty groups."
@@ -520,6 +541,78 @@ Public Class UibyID
         Return New TwoGroupsData With {.X1=admitted.X(0),.X2=admitted.X(1),.name1=admitted.varNames(0),.name2=admitted.varNames(1)}
     End Function
 
+    Friend Function CaptureOptionalChartInput61(twoSamples As Boolean) As OptionalChartInputGuard61
+        Dim version=dunnettChoiceVersion,stamp=OptionalChartUiStamp61()
+        Dim document As WindowsDocumentLifecycle=Nothing
+        Dim sources As New List(Of DocumentLifecycleLease)
+        Try
+            If OptionalChartLifecycle61 IsNot Nothing Then
+                document=OptionalChartLifecycle61.Invoke()
+            Else
+                document=WindowsDocumentLifecycle.Create(AppGlobals.app)
+                'The selected controls retain explicit workbook/sheet context.
+                Dim sourceSheet=WorksheetFromRefAdress(Me.RefEdit2.InputAddress55(),Me.RefEdit2.ExcelWorkBook)
+                Dim sourceBook=DirectCast(sourceSheet.Parent,Workbook)
+                sources.Add(document.Watch(Function() WindowsDocumentLifecycle.Observe(AppGlobals.app,sourceBook,sourceSheet)))
+                If twoSamples OrElse Me.optByID.Checked Then
+                    Dim firstSheet=WorksheetFromRefAdress(Me.RefEdit1.InputAddress55(),Me.RefEdit1.ExcelWorkBook)
+                    Dim firstBook=DirectCast(firstSheet.Parent,Workbook)
+                    sources.Add(document.Watch(Function() WindowsDocumentLifecycle.Observe(AppGlobals.app,firstBook,firstSheet)))
+                End If
+                If Not Me.optWorkbook.Checked AndAlso Not Me.optWorksheet.Checked Then
+                    Dim targetSheet=WorksheetFromRefAdress(Me.RefEditOutput.Address,Me.RefEditOutput.ExcelWorkBook)
+                    Dim targetBook=DirectCast(targetSheet.Parent,Workbook)
+                    document.Watch(Function() WindowsDocumentLifecycle.Observe(AppGlobals.app,targetBook,targetSheet))
+                End If
+            End If
+            Dim guard=New OptionalChartInputGuard61(document,Function() Not IsDisposed AndAlso Object.ReferenceEquals(version,dunnettChoiceVersion) AndAlso stamp=OptionalChartUiStamp61(),sources)
+            If OptionalChartLifecycle61 Is Nothing Then
+                Dim events=DirectCast(AppGlobals.app,AppEvents_Event),ownerThread=System.Threading.Thread.CurrentThread.ManagedThreadId
+                Dim notify As System.Action(Of Object)=Sub(changed)
+                    If System.Threading.Thread.CurrentThread.ManagedThreadId<>ownerThread Then
+                        guard.NoticeDataChange(Nothing,Nothing) : Return
+                    End If
+                    Try
+                        Dim sheet=TryCast(changed,Worksheet)
+                        If sheet IsNot Nothing Then guard.NoticeDataChange(ExcelDnaOutputTargetAdapter.TargetIdentity(sheet.Parent),ExcelDnaOutputTargetAdapter.TargetIdentity(sheet))
+                    Catch
+                        guard.NoticeDataChange(Nothing,Nothing)
+                    End Try
+                End Sub
+                Dim changedHandler As AppEvents_SheetChangeEventHandler=Sub(sheet,target) notify(sheet)
+                Dim calculatedHandler As AppEvents_SheetCalculateEventHandler=Sub(sheet) notify(sheet)
+                Dim detach As System.Action=Sub()
+                    Try : RemoveHandler events.SheetChange,changedHandler : Catch : End Try
+                    Try : RemoveHandler events.SheetCalculate,calculatedHandler : Catch : End Try
+                End Sub
+                guard.AttachDetach(detach)
+                Try
+                    AddHandler events.SheetChange,changedHandler
+                    AddHandler events.SheetCalculate,calculatedHandler
+                Catch
+                    guard.Dispose() : Throw New DocumentLifecycleException(DocumentInvalidationReason.Unverifiable)
+                End Try
+            End If
+            Return guard
+        Catch
+            document?.Dispose() : Throw
+        End Try
+    End Function
+    Private Function OptionalChartUiStamp61() As String
+        Return String.Join("|",{Me.RefEdit1.Address,Me.RefEdit2.Address,Me.RefEditOutput.Address,CStr(Me.Tag),CStr(Me.optByID.Checked),CStr(Me.optByColumn.Checked),CStr(Me.optWorksheet.Checked),CStr(Me.optWorkbook.Checked),CStr(Me.ckMannWhitneyRankHistogram.Checked),CStr(Me.ckCochranC.Checked),CStr(Me.ckEstimateOfShift.Checked),CStr(Me.ckDescriptiveStatistics.Checked),CStr(Me.ckBoxPlot.Checked),Me.spinBtnAlpha.Value.ToString(Globalization.CultureInfo.InvariantCulture)})
+    End Function
+    Private Shared Function OptionalChartConsent61(guard As OptionalChartInputGuard61,confirm As Func(Of Boolean)) As Boolean
+        guard?.EnsureCurrent()
+        Dim answer=confirm()
+        guard?.EnsureCurrent()
+        Return answer
+    End Function
+    Private Shared Sub WriteOptionalChartTables61(guard As OptionalChartInputGuard61,write As System.Action)
+        guard?.EnsureCurrent() : write()
+    End Sub
+
+    Friend Property MannWhitneyFirstReader59 As IGroupedRangeReader55
+    Friend Property OptionalChartLifecycle61 As Func(Of WindowsDocumentLifecycle)
     Friend Property GroupedRangeReader55 As IGroupedRangeReader55
 
     Friend Function getDataMultipleGroups(ByRef strErr As String) As MultiGroupsUnpairedData
@@ -1007,29 +1100,42 @@ Public Class UibyID
     End Sub
 
     Private Sub RunHomogeneityVar(data As MultiGroupsUnpairedData)
+        Using inputGuard=If(CreateCochranGuiOptions61() IsNot Nothing,CaptureOptionalChartInput61(False),Nothing)
         Dim prepared = WindowsAssumptionReportAdapter.Prepare(data,
-            New AssumptionReportOptions(AssumptionReportKind.Homogeneity, homogeneity:=GetHomogeneityMethods(),
+            New AssumptionReportOptions(AssumptionReportKind.Homogeneity, cochranC:=CreateCochranGuiOptions61(), alpha:=CDec(AppGlobals.DefaultAlpha), homogeneity:=GetHomogeneityMethods(),
                 descriptive:=Me.ckDescriptiveStatistics.Checked, boxSummary:=Me.ckBoxPlot.Checked))
         Dim res = prepared.Tables
         Dim box = prepared.Box
 
+        inputGuard?.FreezeInput()
         'Dump outputs
         Dim WriteRes = GetResultWriter() 'pass just table from the main test output
         Dim rr = New ProcessListofResultTables(res)
         Dim totrows As Integer = rr.TotRows + res.Count - 1 'one blank row as a separator
         Dim totcols As Integer = rr.TotCols
-        If AreaCheck(WriteRes.RowID, WriteRes.ColID, totrows, totcols, WriteRes.ws) Then
-            If MsgBox("Output range not empty! Overwrite?", vbYesNo + vbExclamation, "Overwrite?") = vbNo Then
-                Exit Sub
-            End If
-        End If
-
-        rr.writeToSheet(WriteRes, True)
-
-        If Me.ckBoxPlot.Checked Then
-            box.SetWs = WriteRes.ws
-            box.AddBoxPlot()
-        End If
+        Dim approved As Func(Of Boolean)=Function() OptionalChartConsent61(inputGuard,Function() Not AreaCheck(WriteRes.RowID,WriteRes.ColID,totrows,totcols,WriteRes.ws) OrElse MsgBox("Output range not empty! Overwrite?",vbYesNo+vbExclamation,"Overwrite?")=vbYes)
+        Dim reportBottom As Func(Of Double)=Function() CDbl(WriteRes.ws.Cells(WriteRes.RowID+1,WriteRes.ColID).Top)
+        Dim rankPlot = prepared.Computation.CochranC?.Plot
+        Dim boxAction As Func(Of Double)=Nothing
+        If box IsNot Nothing Then boxAction=Function()
+            Dim bottom=reportBottom()
+            box.SetWs=WriteRes.ws
+            If rankPlot IsNot Nothing Then box.CreatedChart52=Sub(shape) bottom=Math.Max(bottom,CDbl(shape.Top)+CDbl(shape.Height))
+            Try
+                box.AddBoxPlot()
+            Finally
+                box.CreatedChart52=Nothing
+            End Try
+            Return bottom
+        End Function
+        Dim draw As System.Action(Of Double)=Nothing
+        If rankPlot IsNot Nothing AndAlso rankPlot.Available Then draw=Sub(top)
+            inputGuard?.EnsureCurrent()
+            executionRun?.Lifecycle.EnsureCurrent()
+            graphics.CochranVarianceExcel61.AddPlot(WriteRes.ws,rankPlot,CDbl(WriteRes.ws.Cells(WriteRes.RowID,WriteRes.ColID).Left),top,Function() executionRun IsNot Nothing AndAlso executionRun.Execution.Snapshot.IsCancellationRequested)
+        End Sub
+        OptionalChartOutput61.Execute(approved,Sub() WriteOptionalChartTables61(inputGuard,Sub() rr.writeToSheet(WriteRes,True)),boxAction,draw,reportBottom,Function() executionRun IsNot Nothing AndAlso executionRun.Execution.Snapshot.IsCancellationRequested)
+        End Using
     End Sub
 
     Private Sub RunNormalPlot(data As MultiGroupsUnpairedData)
@@ -1577,6 +1683,10 @@ Public Class UibyID
         End If
     End Sub
 
+    Friend Function CreateCochranGuiOptions61() As CochranCOptions61
+        If (Me.Tag=HelpTopic.OneWayANOVA OrElse Me.Tag=HelpTopic.HomogeneityOfVariance) AndAlso Me.ckCochranC.Checked Then Return New CochranCOptions61(variancePlot:=True)
+        Return Nothing
+    End Function
     Private Function GetHomogeneityMethods() As HomogeneityMethods
         Dim selected As HomogeneityMethods = HomogeneityMethods.None
         If Me.ckFlignerKilleen.Checked Then selected = selected Or HomogeneityMethods.FlignerKilleen
@@ -1609,9 +1719,9 @@ Public Class UibyID
             bonferroni:=Me.ckBonferroni.Checked, tukey:=Me.ckTukey.Checked, gamesHowell:=Me.ckGamesHowell.Checked,
             homogeneity:=GetHomogeneityMethods(), descriptive:=Me.ckDescriptiveStatistics.Checked,
             boxSummary:=Me.ckBoxPlot.Checked,
-            dunnett:=CreateDunnettGuiOptions54(), hsuMcb:=CreateHsuMcbGuiOptions())
+            dunnett:=CreateDunnettGuiOptions54(), hsuMcb:=CreateHsuMcbGuiOptions(), cochranC:=CreateCochranGuiOptions61())
         Dim workflow As AnovaGroupedWorkflowResult
-        If options.Dunnett IsNot Nothing OrElse options.HsuMcb IsNot Nothing Then
+        If options.Dunnett IsNot Nothing OrElse options.HsuMcb IsNot Nothing OrElse options.CochranC IsNot Nothing Then
             Dim captured = WindowsAnovaWorkflowAdapter.CaptureDunnettInput54(data)
             If options.Dunnett IsNot Nothing Then ValidateDunnettGuiRequest54(options.Dunnett, captured, alpha)
             If options.HsuMcb IsNot Nothing Then options.HsuMcb.Validate(alpha)
@@ -1644,6 +1754,7 @@ Public Class UibyID
             Dim offset = If(workflow.Dunnett Is Nothing, 0, workflow.Dunnett.Tables.Count)
             res.InsertRange(offset, workflow.HsuMcb.Tables.Select(Function(t) t.ToLegacyTable()).ToList())
         End If
+        If workflow.CochranC IsNot Nothing Then res.InsertRange(If(workflow.Dunnett Is Nothing,0,workflow.Dunnett.Tables.Count)+If(workflow.HsuMcb Is Nothing,0,workflow.HsuMcb.Tables.Count),workflow.CochranC.Tables.Select(Function(t) t.ToLegacyTable()).ToList())
         Dim mcbChartDiagnostic As String=""
         Dim mcbChart=HsuMcbMcp58.Prepare(workflow.HsuMcb,mcbChartDiagnostic)
         If Not RunSharedOutput(Global.BESHStatNG.ExcelCommon.AnalysisIds.OneWayAnova, analysisResult, res, alpha,
@@ -1651,7 +1762,8 @@ Public Class UibyID
                 Dim charts As New List(Of System.Action)()
                 Dim dunnettPlot = dunnettChart IsNot Nothing
                 Dim mcbPlot = mcbChart IsNot Nothing
-                Dim trackBox = dunnettPlot OrElse mcbPlot
+                Dim cochranPlot=workflow.CochranC?.Plot
+                Dim trackBox = dunnettPlot OrElse mcbPlot OrElse (cochranPlot IsNot Nothing AndAlso cochranPlot.Available)
                 Dim boxBottom As Double? = Nothing
                 If Me.ckBoxPlot.Checked Then charts.Add(Sub()
                                                            box.SetWs = writer.ws
@@ -1684,7 +1796,14 @@ Public Class UibyID
                                                Dim bottom = CDbl(writer.ws.Cells(writer.RowID + 1, writer.ColID).Top)
                                                Dim top = DunnettPlotRenderer55.NextTop(bottom, If(chartTop.HasValue, chartTop.Value, bottom), If(boxBottom.HasValue, boxBottom.Value, bottom))
                                                graphics.MultipleComparisonPlotExcel.AddHsuMcbData58(writer.ws, mcbChart, left, top, Function() executionRun.Execution.Snapshot.IsCancellationRequested)
+                                               chartTop=top+graphics.MultipleComparisonPlotExcel.SuggestedHeight(mcbChart)
                                            End Sub)
+                If cochranPlot IsNot Nothing AndAlso cochranPlot.Available Then charts.Add(Sub()
+                    Dim left=CDbl(writer.ws.Cells(writer.RowID,writer.ColID+totalColumns+2).Left)
+                    Dim bottom=CDbl(writer.ws.Cells(writer.RowID+1,writer.ColID).Top)
+                    Dim top=DunnettPlotRenderer55.NextTop(bottom,If(chartTop.HasValue,chartTop.Value,bottom),If(boxBottom.HasValue,boxBottom.Value,bottom))
+                    graphics.CochranVarianceExcel61.AddPlot(writer.ws,cochranPlot,left,top,Function() executionRun.Execution.Snapshot.IsCancellationRequested)
+                End Sub)
                 Return charts
             End Function, diagnostic) Then Return
     End Function
@@ -1774,55 +1893,39 @@ Public Class UibyID
     End Sub
 
     Private Sub RunMannWhitney(data As MultiGroupsUnpairedData)
-        Dim box As graphics.BoxPlot = Nothing
-        Dim alphaValue As Double = CDbl(Me.spinBtnAlpha.Value)
+        Using inputGuard=If(Me.ckMannWhitneyRankHistogram.Checked,CaptureOptionalChartInput61(True),Nothing)
+        Dim prepared=WindowsMannWhitney59.Prepare(data,Me.ckEstimateOfShift.Checked,Me.ckDescriptiveStatistics.Checked,Me.ckBoxPlot.Checked,
+            Me.Tag=HelpTopic.MannWhitneyTest AndAlso Me.ckMannWhitneyRankHistogram.Checked,CDbl(Me.spinBtnAlpha.Value),New AppInfrastructure.WinFormsProgressReporter(Me.progressBarExactCalc))
+        Dim res=prepared.Tables,box=prepared.Box,rankPlot=prepared.RankHistogram
 
-        'Compute test
-        Dim MW As New nonparametric.MannWhitney(data.X, data.varNames(0), data.varNames(1))
-        MW.Compute(New AppInfrastructure.WinFormsProgressReporter(Me.progressBarExactCalc))
-        If Me.ckEstimateOfShift.Checked Then MW.ComputeShift(alphaValue)
-        Dim res = MW.wrapResults()
-        Dim rankPlot = If(Me.ckMannWhitneyRankHistogram.Checked, MW.RankHistogram, Nothing)
-        If rankPlot IsNot Nothing AndAlso Not rankPlot.Available Then res(0).AddFootnote(rankPlot.Diagnostic)
-
-        'Compute descriptive statistics
-        If Me.ckDescriptiveStatistics.Checked Then res.Add(Me.ComputeDescriptiveStats(data))
-
-        'box plot if requested
-        If Me.ckBoxPlot.Checked Then
-            box = New graphics.BoxPlot(data.X, data.varNames)
-            box.Calculate()
-            box.CalcForPlotting()
-            res.Add(box.wrapResults())
-        End If
-
+        inputGuard?.FreezeInput()
         'Dump outputs
         Dim WriteRes = GetResultWriter() 'pass just table from the main test output
         Dim rr = New ProcessListofResultTables(res)
         Dim totrows As Integer = rr.TotRows + res.Count - 1 'one blank row as a separator
         Dim totcols As Integer = rr.TotCols
-        If AreaCheck(WriteRes.RowID, WriteRes.ColID, totrows, totcols, WriteRes.ws) Then
-            If MsgBox("Output range not empty! Overwrite?", vbYesNo + vbExclamation, "Overwrite?") = vbNo Then
-                Exit Sub
-            End If
-        End If
-
-        rr.writeToSheet(WriteRes, True)
-
-        Dim plotBottom As Double = CDbl(WriteRes.ws.Cells(WriteRes.RowID + 1, WriteRes.ColID).Top)
-        If Me.ckBoxPlot.Checked Then
-            box.SetWs = WriteRes.ws
-            If rankPlot IsNot Nothing Then box.CreatedChart52 = Sub(shape) plotBottom = Math.Max(plotBottom, CDbl(shape.Top) + CDbl(shape.Height))
+        Dim approved As Func(Of Boolean)=Function() OptionalChartConsent61(inputGuard,Function() Not AreaCheck(WriteRes.RowID,WriteRes.ColID,totrows,totcols,WriteRes.ws) OrElse MsgBox("Output range not empty! Overwrite?",vbYesNo+vbExclamation,"Overwrite?")=vbYes)
+        Dim reportBottom As Func(Of Double)=Function() CDbl(WriteRes.ws.Cells(WriteRes.RowID+1,WriteRes.ColID).Top)
+        Dim boxAction As Func(Of Double)=Nothing
+        If box IsNot Nothing Then boxAction=Function()
+            Dim bottom=reportBottom()
+            box.SetWs=WriteRes.ws
+            If rankPlot IsNot Nothing Then box.CreatedChart52=Sub(shape) bottom=Math.Max(bottom,CDbl(shape.Top)+CDbl(shape.Height))
             Try
                 box.AddBoxPlot()
             Finally
-                box.CreatedChart52 = Nothing
+                box.CreatedChart52=Nothing
             End Try
-        End If
-        If rankPlot IsNot Nothing AndAlso rankPlot.Available Then
-            executionRun.Lifecycle.EnsureCurrent()
-            CategoricalHistogramExcel.AddRankChart(WriteRes.ws, rankPlot, CDbl(WriteRes.ws.Cells(WriteRes.RowID, WriteRes.ColID).Left), plotBottom + 24, Function() executionRun.Execution.Snapshot.IsCancellationRequested)
-        End If
+            Return bottom
+        End Function
+        Dim draw As System.Action(Of Double)=Nothing
+        If rankPlot IsNot Nothing AndAlso rankPlot.Available Then draw=Sub(top)
+            inputGuard?.EnsureCurrent()
+            executionRun?.Lifecycle.EnsureCurrent()
+            CategoricalHistogramExcel.AddRankChart(WriteRes.ws,rankPlot,CDbl(WriteRes.ws.Cells(WriteRes.RowID,WriteRes.ColID).Left),top,Function() executionRun IsNot Nothing AndAlso executionRun.Execution.Snapshot.IsCancellationRequested)
+        End Sub
+        OptionalChartOutput61.Execute(approved,Sub() WriteOptionalChartTables61(inputGuard,Sub() rr.writeToSheet(WriteRes,True)),boxAction,draw,reportBottom,Function() executionRun IsNot Nothing AndAlso executionRun.Execution.Snapshot.IsCancellationRequested)
+        End Using
     End Sub
 
     Friend Property LastSharedWriteOutcome As Global.BESHStatNG.ExcelCommon.WriteResult
@@ -2134,7 +2237,7 @@ Public Class UibyID
             Me.lblMarginHint_UTT.Visible = True
         ElseIf Me.optHypothesisEquivalence_UTT.Checked Then
             Me.lblAlpha_UTT.Text = "One-sided alpha:"
-            Me.lblMargin_UTT.Text = "Equivalence margin (Â±):"
+            Me.lblMargin_UTT.Text = "Equivalence margin (±):"
             Me.lblMargin_UTT.Visible = True
             Me.tbMargin_UTT.Visible = True
             Me.lblMarginHint_UTT.Visible = True

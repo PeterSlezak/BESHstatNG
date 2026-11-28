@@ -12,6 +12,9 @@ Namespace ExcelCommon
             Dim root As New XElement(ns+"svg",New XAttribute("viewBox",$"0 0 {w} {h}"),New XAttribute("role","img"))
             root.Add(New XElement(ns+"title","Portable illustration: Mann–Whitney comparative pooled-rank histogram (vertical)"))
             root.Add(New XElement(ns+"line",New XAttribute("x1",70),New XAttribute("x2",w-30),New XAttribute("y1",200),New XAttribute("y2",200),New XAttribute("stroke","gray")))
+            For Each percent In New Integer(){-100,-50,0,50,100}
+                root.Add(New XElement(ns+"text",New XAttribute("x",60),New XAttribute("y",200-percent*1.4),New XAttribute("text-anchor","end"),Math.Abs(percent).ToString(CultureInfo.InvariantCulture)))
+            Next
             Dim band=(w-100.0)/spec.Categories.Count
             For j=0 To 1
                 Dim series=spec.Series(j),values=series.PerGroupPercent

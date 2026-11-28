@@ -71,6 +71,13 @@ Public NotInheritable Class MannWhitneyRankHistogram59
         Dim series={New RankFrequencySeries59("group-1",label1,first.ToArray()),New RankFrequencySeries59("group-2",label2,second.ToArray())}
         Dim reason=If(categories.Count>200,"Rank chart supports at most 200 distinct pooled midranks; inference is retained.","")
         If series.Any(Function(s) s.Name.Length>240 OrElse s.Name.Any(Function(c) Char.IsControl(c))) Then reason="Rank chart labels must be at most 240 UTF-16 units without control characters."
+        For Each item In series
+            Dim label=item.Name
+            For i=0 To label.Length-1
+                If Char.IsHighSurrogate(label(i)) AndAlso (i+1=label.Length OrElse Not Char.IsLowSurrogate(label(i+1))) Then reason="Rank chart label contains invalid Unicode."
+                If Char.IsLowSurrogate(label(i)) AndAlso (i=0 OrElse Not Char.IsHighSurrogate(label(i-1))) Then reason="Rank chart label contains invalid Unicode."
+            Next
+        Next
         Return New MannWhitneyRankHistogram59(categories.ToArray(),series,reason)
     End Function
     Public ReadOnly Property Available As Boolean

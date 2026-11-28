@@ -1,5 +1,9 @@
 # What's New
 
+## Cochran C point plot and integration 04A.61 (development source, unreleased)
+
+- Default-off Designer Cochran C selection adds separate numeric reports and an automatic standard variance point chart in standalone homogeneity and independent one-way ANOVA. One typed result supplies unjoined variance points, an overall full-sample descriptive line and a separately labelled dashed critical-variance threshold; flags follow strict stored decisions. Legacy All mask, defaults and numerical methods remain unchanged. GEAR.DAT .05/.01 portable illustrations and long/wide reference downloads are included. Native execution NOT_RUN.
+
 ## Cochran C 04A.60 (development source, unreleased)
 
 - Classical equal-replication upper-tail variance-outlier inference adds typed maximum identities, strict decisions and explicit exact-disjoint/conservative p-bound and critical calibration. The independently checked ten-batch NIST GEAR.DAT example distinguishes raw variance sum, within SSE, pooled MSE and full-sample variance. No Q/G/trend, unequal-n, deletion or UDF changes.

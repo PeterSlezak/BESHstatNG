@@ -7,6 +7,12 @@ Imports Microsoft.VisualStudio.TestTools.UnitTesting
 
 <TestClass>
 Public Class MannWhitney59Tests
+    Private Class CancelReporter
+        Implements BESHStatNG.AppInfrastructure.IProgressReporter
+        Public Sub Report(percent As Integer,Optional message As String=Nothing) Implements BESHStatNG.AppInfrastructure.IProgressReporter.Report
+            Throw New OperationCanceledException("injected computation cancellation")
+        End Sub
+    End Class
     <TestMethod>
     Public Sub WorkedRanksAreCapturedFromCompletedTestWithZerosAndPercentages()
         Dim mw As New MannWhitney({New Double(){1,2,2,5},New Double(){2,4,6}},"same","same")
@@ -63,5 +69,13 @@ Public Class MannWhitney59Tests
         valid.Compute() : data(0)=Nothing
         Assert.ThrowsException(Of NullReferenceException)(Sub() valid.Compute())
         Assert.IsNull(valid.RankHistogram)
+        Dim cancelled As New MannWhitney({New Double(){1,2,2,5},New Double(){2,4,6}},"x","y")
+        cancelled.Compute()
+        Assert.ThrowsException(Of OperationCanceledException)(Sub() cancelled.Compute(New CancelReporter))
+        Assert.IsNull(cancelled.RankHistogram)
+        Dim unicode As New MannWhitney({New Double(){1,2},New Double(){3,4}},"Žluťoučký " & Char.ConvertFromUtf32(&H1F600),"")
+        unicode.Compute() : Assert.IsTrue(unicode.RankHistogram.Available)
+        Dim invalidLabel As New MannWhitney({New Double(){1,2},New Double(){3,4}},ChrW(&HD800),"")
+        invalidLabel.Compute() : Assert.IsFalse(invalidLabel.RankHistogram.Available)
     End Sub
 End Class

@@ -179,3 +179,11 @@ and Release remain NOT_RUN. The Help SVG is a portable illustration.
 ### Mann–Whitney comparative ranks
 
 Both wide/by-column and long/by-ID Mann–Whitney inputs use the accepted physical-row importer, including bounded and whole columns within the existing 10,000-cell transport budget. Enable **Comparative pooled-rank histogram (vertical)** only if desired; it is off by default. It shows completed pooled midrank categories and within-group percentages (first sample up, second down), retaining explicit zero categories. It does not change header/missing-value admission or U statistics. See the [worked rank example](methods/mann-whitney-test.md#comparative-pooled-rank-histogram-04a59).
+
+
+### Cochran C equal replication
+
+Enable **Cochran C / variance outlier** (default off) in standalone Homogeneity of Variance or independent one-way ANOVA; the variance point chart is automatic when inference/geometry and successful output permit it. No control or separate plot selector is needed. Wide/by-column and long/by-ID, bounded or full columns use the existing shared admission/physical-row importer and selected-column occupancy/10,000-cell transport limit. Every admitted group must have the same n≥2 after existing header/missing/nonfinite handling; unequal n is diagnosed rather than averaged or silently filtered. Blank/duplicate display labels retain distinct admitted identities. See [GEAR.DAT long/wide downloads](methods/homogeneity-of-variance.md#nist-geardat-worked-reference). Standalone uses the existing global/default alpha; ANOVA uses its captured alpha. It does not activate for repeated measures/Kruskal–Wallis.
+
+
+For two-sample MW wide input, each RefEdit retains its selected worksheet/workbook; the two samples are read independently with their own bounds. Long MW group/value columns remain paired on the same worksheet. Selected-column occupancy is found before payload acquisition; both wide rectangles must fit the unchanged combined transport budget. This does not alter the ordinary grouped ANOVA/Dunnett/Hsu acquisition path.

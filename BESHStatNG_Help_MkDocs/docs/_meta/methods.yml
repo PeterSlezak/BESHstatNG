@@ -316,7 +316,7 @@ methods:
 - key: HomogeneityOfVariance
   title: Homogeneity of Variance
   slug: homogeneity-of-variance
-  short: "**Includes:** Fligner–Killeen, Levene (Brown–Forsythe/median), Squared Ranks, Bartlett.  \nTest whether multiple groups have similar variances, which is an important assumption for many parametric comparisons."
+  short: "**Includes:** Fligner–Killeen, Levene (Brown–Forsythe/median), Squared Ranks, Bartlett.  \nTest whether multiple groups have similar variances, which is an important assumption for many parametric comparisons. Optional Cochran C variance outlier (off by default): equal replication, upper-tail p bound and automatic marker-only variance chart with descriptive overall variance and separate critical threshold."
   ribbonIds:
   - btm1_3HomogeneityVar
   onActions:
@@ -598,7 +598,7 @@ methods:
   - BESH.PAR.ANOVA1_MCP
   title: One-Way ANOVA
   slug: one-way-anova
-  short: "**Includes:** Classic one-way ANOVA, Welch ANOVA, LSD, Bonferroni, Tukey-Kramer, Games-Howell and optional Hsu single-step constrained MCB (highest/lowest mean is best, all groups versus best of others, pooled finite-df simultaneous bounds and retained-candidate status; default off; Windows automatically requests its standard MCP bound chart) plus optional two-sided single-step Dunnett comparisons to an explicit control (Dunnett default off; Windows automatically requests the standard Excel MCP simultaneous CI chart, with no separate plot option). \nIndependent groups; bounded and whole-column inputs share admission within existing acquisition limits. Load admitted control choices, explicitly select one, then Run. Dunnett uses pooled error and simultaneous familywise intervals without an omnibus rejection prerequisite; unavailable charts retain available tables."
+  short: "**Includes:** Classic one-way ANOVA, Welch ANOVA, LSD, Bonferroni, Tukey-Kramer, Games-Howell and optional Hsu single-step constrained MCB (highest/lowest mean is best, all groups versus best of others, pooled finite-df simultaneous bounds and retained-candidate status; default off; Windows automatically requests its standard MCP bound chart) plus optional two-sided single-step Dunnett comparisons to an explicit control (Dunnett default off; Windows automatically requests the standard Excel MCP simultaneous CI chart, with no separate plot option). \nIndependent groups; bounded and whole-column inputs share admission within existing acquisition limits. Load admitted control choices, explicitly select one, then Run. Dunnett uses pooled error and simultaneous familywise intervals without an omnibus rejection prerequisite; unavailable charts retain available tables. Optional Cochran C variance outlier (off by default): equal n, separate p-bound report and automatic standard variance point plot, sharing admitted input and alpha."
   ribbonIds:
   - btm3_3OneWayANOVA
   onActions:

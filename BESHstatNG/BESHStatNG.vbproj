@@ -194,6 +194,10 @@
     <Compile Include="src\Graphics\BulletChartExcel.vb" />
     <Compile Include="src\Graphics\CalibrationPlot.vb" />
     <Compile Include="src\Graphics\CategoricalHistogram.vb" />
+    <Compile Include="src\Graphics\CochranVarianceExcel61.vb" />
+    <Compile Include="src\DM\OptionalChartOutput61.vb" />
+    <Compile Include="src\DM\WindowsMannWhitney59.vb" />
+    <Compile Include="src\DM\MannWhitneyRangeReader59.vb" />
     <Compile Include="src\Graphics\ChartExport.vb" />
     <Compile Include="src\Graphics\ChartingFunc.vb" />
     <Compile Include="src\Graphics\ClusterAnalysisPlotExcel.vb" />

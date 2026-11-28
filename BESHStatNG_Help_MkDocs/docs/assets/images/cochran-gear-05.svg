@@ -1,0 +1,75 @@
+<svg viewBox="0 0 720 476" role="img" data-source="d0af3a8387bd044c2f6a85a4029df88160b696267bc3c57822c2215dc4c59cfd" xmlns="http://www.w3.org/2000/svg">
+  <title>Cochran C variance plot
+Equal replication; alpha=0.05; portable illustration, not a native screenshot</title>
+  <circle data-id="admitted:0" data-variance="1.888888888888893E-05" data-maximum="false" data-flagged="false" cx="120" cy="290.8888888888888" r="3.5" fill="#1f4e79" />
+  <text x="120" y="358" text-anchor="middle">
+    <tspan x="120" dy="12">Batch 1 </tspan>
+    <tspan x="120" dy="12">[admitte</tspan>
+    <tspan x="120" dy="12">d:0]</tspan>
+  </text>
+  <circle data-id="admitted:1" data-variance="2.7211111111111164E-05" data-maximum="false" data-flagged="false" cx="180" cy="269.25111111111096" r="3.5" fill="#1f4e79" />
+  <text x="180" y="358" text-anchor="middle">
+    <tspan x="180" dy="12">Batch 2 </tspan>
+    <tspan x="180" dy="12">[admitte</tspan>
+    <tspan x="180" dy="12">d:1]</tspan>
+  </text>
+  <circle data-id="admitted:2" data-variance="1.5822222222222254E-05" data-maximum="false" data-flagged="false" cx="240" cy="298.86222222222216" r="3.5" fill="#1f4e79" />
+  <text x="240" y="358" text-anchor="middle">
+    <tspan x="240" dy="12">Batch 3 </tspan>
+    <tspan x="240" dy="12">[admitte</tspan>
+    <tspan x="240" dy="12">d:2]</tspan>
+  </text>
+  <circle data-id="admitted:3" data-variance="1.4844444444444305E-05" data-maximum="false" data-flagged="false" cx="300" cy="301.40444444444483" r="3.5" fill="#1f4e79" />
+  <text x="300" y="358" text-anchor="middle">
+    <tspan x="300" dy="12">Batch 4 </tspan>
+    <tspan x="300" dy="12">[admitte</tspan>
+    <tspan x="300" dy="12">d:3]</tspan>
+  </text>
+  <circle data-id="admitted:4" data-variance="5.7433333333333426E-05" data-maximum="false" data-flagged="false" cx="360" cy="190.67333333333309" r="3.5" fill="#1f4e79" />
+  <text x="360" y="358" text-anchor="middle">
+    <tspan x="360" dy="12">Batch 5 </tspan>
+    <tspan x="360" dy="12">[admitte</tspan>
+    <tspan x="360" dy="12">d:4]</tspan>
+  </text>
+  <circle data-id="admitted:5" data-variance="9.7733333333332637E-05" data-maximum="true" data-flagged="true" cx="420" cy="85.893333333335164" r="5" fill="#c00000" />
+  <text x="420" y="358" text-anchor="middle">
+    <tspan x="420" dy="12">Batch 6 </tspan>
+    <tspan x="420" dy="12">[admitte</tspan>
+    <tspan x="420" dy="12">d:5]</tspan>
+  </text>
+  <circle data-id="admitted:6" data-variance="6.2055555555555676E-05" data-maximum="false" data-flagged="false" cx="480" cy="178.65555555555525" r="3.5" fill="#1f4e79" />
+  <text x="480" y="358" text-anchor="middle">
+    <tspan x="480" dy="12">Batch 7 </tspan>
+    <tspan x="480" dy="12">[admitte</tspan>
+    <tspan x="480" dy="12">d:6]</tspan>
+  </text>
+  <circle data-id="admitted:7" data-variance="1.315555555555558E-05" data-maximum="false" data-flagged="false" cx="540" cy="305.7955555555555" r="3.5" fill="#1f4e79" />
+  <text x="540" y="358" text-anchor="middle">
+    <tspan x="540" dy="12">Batch 8 </tspan>
+    <tspan x="540" dy="12">[admitte</tspan>
+    <tspan x="540" dy="12">d:7]</tspan>
+  </text>
+  <circle data-id="admitted:8" data-variance="1.7122222222222245E-05" data-maximum="false" data-flagged="false" cx="600" cy="295.48222222222216" r="3.5" fill="#1f4e79" />
+  <text x="600" y="358" text-anchor="middle">
+    <tspan x="600" dy="12">Batch 9 </tspan>
+    <tspan x="600" dy="12">[admitte</tspan>
+    <tspan x="600" dy="12">d:8]</tspan>
+  </text>
+  <circle data-id="admitted:9" data-variance="2.8400000000000043E-05" data-maximum="false" data-flagged="false" cx="660" cy="266.15999999999991" r="3.5" fill="#1f4e79" />
+  <text x="660" y="358" text-anchor="middle">
+    <tspan x="660" dy="12">Batch 10</tspan>
+    <tspan x="660" dy="12"> [admitt</tspan>
+    <tspan x="660" dy="12">ed:9]</tspan>
+  </text>
+  <line data-role="overall" data-value="3.9424646464646423E-05" x1="90" x2="690" y1="237.49591919191931" y2="237.49591919191931" stroke="#888888" stroke-dasharray="none" />
+  <line data-role="critical" data-value="8.6009387795103615E-05" x1="90" x2="690" y1="116.37559173273061" y2="116.37559173273061" stroke="#b06020" stroke-dasharray="6 4" />
+  <text x="82" y="340" text-anchor="end">0</text>
+  <text x="82" y="275" text-anchor="end">2.5E-05</text>
+  <text x="82" y="210" text-anchor="end">5E-05</text>
+  <text x="82" y="145" text-anchor="end">7.5E-05</text>
+  <text x="82" y="80" text-anchor="end">0.0001</text>
+  <text x="90" y="20">Cochran C: sample variances (squared units); marker only</text>
+  <text x="90" y="40">Solid: Overall sample variance (N-1); descriptive</text>
+  <text x="90" y="60">Dashed: Cochran C critical variance (alpha=0.05; ConservativeUpperBound)</text>
+  <text x="90" y="446">Groups [identities]; larger marker = observed maximum, red = flagged; portable rendering</text>
+</svg>

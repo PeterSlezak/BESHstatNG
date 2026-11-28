@@ -39,11 +39,21 @@ Namespace ExcelCommon
                        Optional gamesHowell As Boolean = False, Optional dunn As Boolean = True,
                        Optional homogeneity As HomogeneityMethods = HomogeneityMethods.None,
                        Optional descriptive As Boolean = False, Optional boxSummary As Boolean = False)
+            Me.New(kind,dunnett,hsuMcb,Nothing,alpha,welch,lsd,bonferroni,tukey,gamesHowell,dunn,homogeneity,descriptive,boxSummary)
+        End Sub
+        Public Sub New(kind As SpreadsheetAnalysisKind, dunnett As DunnettOptions54, hsuMcb As HsuMcbOptions57, cochranC As CochranCOptions61, Optional alpha As Double = 0.05,
+                       Optional welch As Boolean = False, Optional lsd As Boolean = False,
+                       Optional bonferroni As Boolean = False, Optional tukey As Boolean = False,
+                       Optional gamesHowell As Boolean = False, Optional dunn As Boolean = True,
+                       Optional homogeneity As HomogeneityMethods = HomogeneityMethods.None,
+                       Optional descriptive As Boolean = False, Optional boxSummary As Boolean = False)
+            Me.CochranC=cochranC
             Me.Kind = kind : Me.Alpha = alpha : Me.Welch = welch : Me.Lsd = lsd
             Me.Bonferroni = bonferroni : Me.Tukey = tukey : Me.GamesHowell = gamesHowell
             Me.Dunn = dunn : Me.Homogeneity = homogeneity : Me.Descriptive = descriptive : Me.BoxSummary = boxSummary
             Me.Dunnett = dunnett
             Me.HsuMcb = hsuMcb
+            Me.CochranC=cochranC
         End Sub
         Public ReadOnly Property Kind As SpreadsheetAnalysisKind
         Public ReadOnly Property Alpha As Double
@@ -58,6 +68,7 @@ Namespace ExcelCommon
         Public ReadOnly Property BoxSummary As Boolean
         Public ReadOnly Property Dunnett As DunnettOptions54
         Public ReadOnly Property HsuMcb As HsuMcbOptions57
+        Public ReadOnly Property CochranC As CochranCOptions61
         Public Function ToAnalysisOptions() As SpreadsheetAnalysisOptions
             If Kind = SpreadsheetAnalysisKind.OneWayAnova Then
                 Return New OneWayAnovaAnalysisOptions With {.Alpha = Alpha, .IncludeWelch = Welch, .IncludeFisherLsd = Lsd,
@@ -92,7 +103,7 @@ Namespace ExcelCommon
         Private ReadOnly _failure As Exception
         Friend Sub New(input As AssumptionReportInput, options As AnovaGroupedWorkflowOptions, analysis As SpreadsheetAnalysisResult,
                        issues As IEnumerable(Of SpreadsheetValidationIssue), plots As IEnumerable(Of parametric.MultipleComparisonPlotData), failure As Exception,
-                       Optional dunnett As DunnettPrepared54 = Nothing, Optional hsuMcb As HsuMcbPrepared57 = Nothing)
+                       Optional dunnett As DunnettPrepared54 = Nothing, Optional hsuMcb As HsuMcbPrepared57 = Nothing, Optional cochranC As CochranCPrepared61=Nothing)
             Me.Options = options
             Me.Input = input
             If options IsNot Nothing AndAlso (options.Kind = SpreadsheetAnalysisKind.OneWayAnova OrElse options.Kind = SpreadsheetAnalysisKind.KruskalWallis) Then Me.Plan = New AnovaWorkflowPlan(options)
@@ -102,6 +113,7 @@ Namespace ExcelCommon
             _failure = failure
             Me.Dunnett = dunnett
             Me.HsuMcb = hsuMcb
+            Me.CochranC=cochranC
         End Sub
         Public ReadOnly Property Options As AnovaGroupedWorkflowOptions
         Public ReadOnly Property Input As AssumptionReportInput
@@ -111,6 +123,7 @@ Namespace ExcelCommon
         Public ReadOnly Property LegacyAnalysis As SpreadsheetAnalysisResult
         Public ReadOnly Property Dunnett As DunnettPrepared54
         Public ReadOnly Property HsuMcb As HsuMcbPrepared57
+        Public ReadOnly Property CochranC As CochranCPrepared61
         Public ReadOnly Property Validation As SpreadsheetValidationReport
         Public ReadOnly Property Success As Boolean
             Get
@@ -286,6 +299,7 @@ Namespace ExcelCommon
             Dim result As SpreadsheetAnalysisResult = Nothing, failure As Exception = Nothing
             Dim dunnett As DunnettPrepared54 = Nothing
             Dim hsuMcb As HsuMcbPrepared57 = Nothing
+            Dim cochranC As CochranCPrepared61=Nothing
             Try
                 cancellation.ThrowIfCancellationRequested()
                 If input Is Nothing OrElse options Is Nothing Then Throw New ArgumentException("Named groups and explicit workflow options are required.")
@@ -306,6 +320,10 @@ Namespace ExcelCommon
                     If options.Kind <> SpreadsheetAnalysisKind.OneWayAnova Then Throw New ArgumentException("Dunnett requires independent one-way ANOVA groups.")
                     options.Dunnett.Validate(input, options.Alpha)
                 End If
+                If options.CochranC IsNot Nothing Then
+                    If options.Kind<>SpreadsheetAnalysisKind.OneWayAnova Then Throw New ArgumentException("Cochran C requires independent one-way groups.")
+                    cochranC=CochranCPrepared61.Prepare(input,options.CochranC,options.Alpha,cancellation)
+                End If
                 If options.HsuMcb IsNot Nothing Then
                     If options.Kind <> SpreadsheetAnalysisKind.OneWayAnova Then Throw New ArgumentException("Hsu MCB requires independent one-way ANOVA groups.")
                     options.HsuMcb.Validate(options.Alpha)
@@ -314,7 +332,11 @@ Namespace ExcelCommon
                 Dim detail = TryCast(result.Detail, OneWayAnovaApplicationResult)
                 If detail IsNot Nothing Then
                     If options.Dunnett IsNot Nothing Then dunnett = DunnettPrepared54.Prepare(input, options.Dunnett, options.Alpha, detail, cancellation)
-                    If options.HsuMcb IsNot Nothing Then hsuMcb = HsuMcbPrepared57.Prepare(input, options.HsuMcb, options.Alpha, detail, cancellation)
+                    If options.CochranC IsNot Nothing Then
+                    If options.Kind<>SpreadsheetAnalysisKind.OneWayAnova Then Throw New ArgumentException("Cochran C requires independent one-way groups.")
+                    cochranC=CochranCPrepared61.Prepare(input,options.CochranC,options.Alpha,cancellation)
+                End If
+                If options.HsuMcb IsNot Nothing Then hsuMcb = HsuMcbPrepared57.Prepare(input, options.HsuMcb, options.Alpha, detail, cancellation)
                     If options.Lsd AndAlso detail.FisherLsdPlotData IsNot Nothing Then plots.Add(detail.FisherLsdPlotData)
                     If options.Bonferroni AndAlso detail.BonferroniPlotData IsNot Nothing Then plots.Add(detail.BonferroniPlotData)
                     If options.Tukey AndAlso detail.TukeyKramerPlotData IsNot Nothing Then plots.Add(detail.TukeyKramerPlotData)
@@ -329,7 +351,7 @@ Namespace ExcelCommon
                 failure = ex : result = Nothing : plots.Clear()
                 Issue(issues, If(TypeOf ex Is OperationCanceledException, "ANOVA_CANCELLED", "ANOVA_GROUPED_FAILURE"), ex.Message, "workflow")
             End Try
-            Return New AnovaGroupedWorkflowResult(input, options, result, issues, plots, failure, dunnett, hsuMcb)
+            Return New AnovaGroupedWorkflowResult(input, options, result, issues, plots, failure, dunnett, hsuMcb, cochranC)
         End Function
 
         Public Shared Function BuildSupplements(input As AssumptionReportInput, options As AnovaGroupedWorkflowOptions,

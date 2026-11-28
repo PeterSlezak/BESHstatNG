@@ -43,6 +43,7 @@ Partial Class UibyID
         Me.lblAlpha = New System.Windows.Forms.Label()
         Me.spinBtnAlpha = New System.Windows.Forms.NumericUpDown()
         Me.grpHomogeneityVariances = New System.Windows.Forms.GroupBox()
+        Me.ckCochranC = New System.Windows.Forms.CheckBox()
         Me.ckLevene = New System.Windows.Forms.CheckBox()
         Me.ckBartlett = New System.Windows.Forms.CheckBox()
         Me.ckSquaredRanks = New System.Windows.Forms.CheckBox()
@@ -519,6 +520,7 @@ Partial Class UibyID
         '
         'grpHomogeneityVariances
         '
+        Me.grpHomogeneityVariances.Controls.Add(Me.ckCochranC)
         Me.grpHomogeneityVariances.Controls.Add(Me.ckLevene)
         Me.grpHomogeneityVariances.Controls.Add(Me.ckBartlett)
         Me.grpHomogeneityVariances.Controls.Add(Me.ckSquaredRanks)
@@ -526,12 +528,23 @@ Partial Class UibyID
         Me.grpHomogeneityVariances.Font = New System.Drawing.Font("Microsoft Sans Serif", 7.8!, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, CType(0, Byte))
         Me.grpHomogeneityVariances.Location = New System.Drawing.Point(5, 75)
         Me.grpHomogeneityVariances.Name = "grpHomogeneityVariances"
-        Me.grpHomogeneityVariances.Size = New System.Drawing.Size(294, 81)
+        Me.grpHomogeneityVariances.Size = New System.Drawing.Size(447, 81)
         Me.grpHomogeneityVariances.TabIndex = 5
         Me.grpHomogeneityVariances.TabStop = False
         Me.grpHomogeneityVariances.Text = "Homogeneity of Variances"
         Me.grpHomogeneityVariances.Visible = False
         '
+        'ckCochranC
+        Me.ckCochranC.AutoSize = True
+        Me.ckCochranC.Checked = False
+        Me.ckCochranC.Font = New System.Drawing.Font("Microsoft Sans Serif", 7.8!, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, CType(0, Byte))
+        Me.ckCochranC.Location = New System.Drawing.Point(306, 27)
+        Me.ckCochranC.Name = "ckCochranC"
+        Me.ckCochranC.Size = New System.Drawing.Size(132, 36)
+        Me.ckCochranC.TabIndex = 4
+        Me.ckCochranC.Text = "Cochran C" & Global.Microsoft.VisualBasic.ChrW(10) & "variance outlier"
+        Me.ckCochranC.UseVisualStyleBackColor = True
+        Me.ckCochranC.Visible = False
         'ckLevene
         '
         Me.ckLevene.AutoSize = True
@@ -698,7 +711,7 @@ Partial Class UibyID
         'ckMannWhitneyRankHistogram
         Me.ckMannWhitneyRankHistogram.AutoSize = True
         Me.ckMannWhitneyRankHistogram.Checked = False
-        Me.ckMannWhitneyRankHistogram.Location = New System.Drawing.Point(213, 47)
+        Me.ckMannWhitneyRankHistogram.Location = New System.Drawing.Point(18, 80)
         Me.ckMannWhitneyRankHistogram.Name = "ckMannWhitneyRankHistogram"
         Me.ckMannWhitneyRankHistogram.Size = New System.Drawing.Size(291, 20)
         Me.ckMannWhitneyRankHistogram.TabIndex = 40
@@ -2886,6 +2899,7 @@ Partial Class UibyID
     Friend WithEvents ckLSD As Windows.Forms.CheckBox
     Friend WithEvents ckTukey As Windows.Forms.CheckBox
     Friend WithEvents grpHomogeneityVariances As Windows.Forms.GroupBox
+    Friend WithEvents ckCochranC As Windows.Forms.CheckBox
     Friend WithEvents ckLevene As Windows.Forms.CheckBox
     Friend WithEvents ckBartlett As Windows.Forms.CheckBox
     Friend WithEvents ckSquaredRanks As Windows.Forms.CheckBox
