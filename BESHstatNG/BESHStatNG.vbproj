@@ -216,6 +216,7 @@
     <Compile Include="src\Graphics\HsuMcbMcp58.vb" />
     <Compile Include="src\Graphics\DunnettPlotExcel55.vb" />
     <Compile Include="src\Graphics\NormalPlot.vb" />
+    <Compile Include="src\Graphics\DetrendedNormalPlotChart69.vb" />
     <Compile Include="src\Graphics\PcaPlotExcel.vb" />
     <Compile Include="src\Graphics\PolarPlot.vb" />
     <Compile Include="src\Graphics\ROC.vb" />
