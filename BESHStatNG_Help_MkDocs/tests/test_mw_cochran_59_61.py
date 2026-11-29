@@ -28,4 +28,15 @@ class MannWhitneyCochranHelpTests(unittest.TestCase):
         for word in ['Comparative pooled-rank histogram (vertical)','automatically','no histogram checkbox','within-group percentages','pooled midrank','200','NOT_RUN','no user Cancel button']:self.assertIn(word,mw)
         for word in ['equal-replication','conservative upper bound','Overall sample variance','Ccrit × sum','off by default','NOT_RUN','0.00003942464646464646']:self.assertIn(word,c)
         self.assertNotIn('Cochran bar chart',c)
+    def test_data_initialization_scope_preserves_native_uncertainty_and_private_trace(self):
+        for name in ['implementation-notes.md','methods/mann-whitney-test.md','methods/categorical-histogram.md']:
+            text=(DOCS/name).read_text(encoding='utf-8')
+            for word in ['Values before','XValues','Both series','zeros and half-integer midranks','inline Refresh','BESHSTAT_CATEGORICAL_TRACE=1','NOT_VERIFIED','MayRunNative=False','have not been read back','Valid readbacks with a blank chart']:
+                self.assertIn(word,text)
+            self.assertNotIn('QueueAsMacro',text)
+        source=(ROOT/'BESHstatNG/src/Graphics/CategoricalHistogram.vb').read_text(encoding='utf-8')
+        self.assertIn('native.Values=value.Clone()',source)
+        self.assertIn('native.XValues=value.Clone()',source)
+        self.assertNotIn('QueueAsMacro',source)
+        self.assertNotIn('.ChartType = chartType',source)
 if __name__=='__main__':unittest.main()

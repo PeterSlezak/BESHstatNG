@@ -924,3 +924,16 @@ Use a box plot when a compact summary across many groups is more important than 
 - [Kite Chart](kite-chart.md)
 - [Export Chart](../export-chart.md)
 - [Home](../index.md)
+
+
+### Shared categorical data initialization correction v5 — 29 November 2026
+
+Following the owner's unsuccessful v3 retest, the deferred redraw approach was reverted to reviewed C1–C5 v2 before this change. The shared ordinary/Mann–Whitney renderer now creates the final chart type, clears auto-created series on that newly owned chart, and retains each `NewSeries` return object. It assigns every series' numeric Values before assigning the complete common numeric XValues arrays. Names, fill/border settings and chart/axis formatting follow successful readback verification. Both series are checked again after formatting; ordinary inline Refresh remains. No deferred redraw is used.
+
+Verification checks owned identity/order, series/point counts, type, primary axis group, and complete numeric category/value arrays, including zeros and half-integer midranks. Numeric SAFEARRAY lower bounds and row/column containers may differ; scalars, placeholders, missing/truncated/coerced data and formatting invalidation fail chart-only creation. Valid statistical tables remain. The existing comparative vertical appearance, opposite signs, absolute percent labels, symmetric scale, overlap 100, gap/defaults and 24-point placement remain.
+
+Optional owner diagnostics: set process environment variable `BESHSTAT_CATEGORICAL_TRACE=1` before starting the owner's Excel session to record bounded binding stages through the existing diagnostic logger. Records contain only series order/count, getter data types/ranks/lengths, match/placeholder flags, chart type/axis group and phase/failure. They omit measurements, ranks, labels, formulas, workbook names and range addresses. Without that setting, only safe failure metadata is logged. Getter-shape failures are reported explicitly. Remove the setting after the retest.
+
+Microsoft documents numeric constant arrays for [Values](https://learn.microsoft.com/en-us/office/vba/api/excel.series.values) and [XValues](https://learn.microsoft.com/en-us/office/vba/api/excel.series.xvalues), and the typed [Series properties](https://learn.microsoft.com/en-us/dotnet/api/microsoft.office.interop.excel.series?view=excel-pia). These APIs do not guarantee that assignment order cures native visibility. Managed ordering/readback tests are contract evidence, not painted pixels. Native visibility is NOT_VERIFIED; Excel/COM/UIA/RefEdit execution remains NOT_RUN by Codex, MayRunNative=False. The actual first-series Formula/XValues in the owner's workbook have not been read back by Codex.
+
+Owner retest: rebuild/load the exact corrected commit's XLL; repeat Eggs/Milk and q/c with box off/on, then standalone Categorical Histogram comparative vertical. Bars and labels must appear immediately after Compute returns without opening Select Data. If still blank, retain safe stage diagnostics and Excel build/bitness; optionally compare first/second series Edit categories/values or selected-series formula bars before and after the triggering action. No workbook or raw values are needed. Valid readbacks with a blank chart mean native visibility remains unresolved.
