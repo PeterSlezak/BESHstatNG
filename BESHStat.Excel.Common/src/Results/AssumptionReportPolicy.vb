@@ -192,6 +192,10 @@ Namespace ExcelCommon
             Me.New(tables,issues,stages,working,failure,cochranC,Nothing)
         End Sub
         Friend Sub New(tables As IEnumerable(Of AssumptionTableSpecification),issues As IEnumerable(Of SpreadsheetValidationIssue),stages As IEnumerable(Of AssumptionOutputStage),working As Double()(),failure As Exception,cochranC As CochranCPrepared61,ks As IReadOnlyList(Of KsGroupResult63))
+            Me.New(tables,issues,stages,working,failure,cochranC,ks,Nothing)
+        End Sub
+        Friend Sub New(tables As IEnumerable(Of AssumptionTableSpecification),issues As IEnumerable(Of SpreadsheetValidationIssue),stages As IEnumerable(Of AssumptionOutputStage),working As Double()(),failure As Exception,cochranC As CochranCPrepared61,ks As IReadOnlyList(Of KsGroupResult63),grubbs As IReadOnlyList(Of GrubbsGroupResult))
+            Me.GrubbsResults=If(grubbs,Array.Empty(Of GrubbsGroupResult)())
             Me.KolmogorovSmirnov=If(ks,Array.Empty(Of KsGroupResult63)())
             Me.Tables = tables.ToList().AsReadOnly()
             Me.Validation = New SpreadsheetValidationReport(issues)
@@ -200,6 +204,7 @@ Namespace ExcelCommon
             _failure = failure
             Me.CochranC=cochranC
         End Sub
+        Public ReadOnly Property GrubbsResults As IReadOnlyList(Of GrubbsGroupResult)
         Public ReadOnly Property KolmogorovSmirnov As IReadOnlyList(Of KsGroupResult63)
         Public ReadOnly Property CochranC As CochranCPrepared61
         Public ReadOnly Property Tables As IReadOnlyList(Of AssumptionTableSpecification)
@@ -244,6 +249,7 @@ Namespace ExcelCommon
             Dim failure As Exception = Nothing
             Dim cochranC As CochranCPrepared61=Nothing
             Dim ks As IReadOnlyList(Of KsGroupResult63)=Array.Empty(Of KsGroupResult63)()
+            Dim grubbs As New List(Of GrubbsGroupResult)
             Validate(input, options, groups, names, issues)
             If issues.Any(Function(i) i.Severity = SpreadsheetValidationSeverity.Error) Then Return New AssumptionReportResult(tables, issues, stages, groups, Nothing)
             Try
@@ -266,7 +272,7 @@ Namespace ExcelCommon
                             tables.AddRange(ks.Select(Function(g) g.Table))
                         End If
                     Case AssumptionReportKind.Outliers
-                        tables.Add(Outliers(groups, names, options, issues, cancellation))
+                        tables.Add(Outliers(groups, names, options, issues, cancellation,grubbs,input.Sources))
                     Case AssumptionReportKind.Homogeneity
                         If options.Homogeneity <> HomogeneityMethods.None Then tables.Add(Homogeneity(groups, options.Homogeneity))
                         If cochranC IsNot Nothing Then tables.AddRange(cochranC.Tables)
@@ -309,7 +315,7 @@ Namespace ExcelCommon
                 tables.Clear()
                 stages.Clear()
             End If
-            Return New AssumptionReportResult(tables, issues, stages, groups, failure, cochranC,ks)
+            Return New AssumptionReportResult(tables, issues, stages, groups, failure, cochranC,ks,grubbs.AsReadOnly())
         End Function
 
         Private Shared Sub Validate(input As AssumptionReportInput, options As AssumptionReportOptions, groups As Double()(), names As String(), issues As List(Of SpreadsheetValidationIssue))
@@ -518,7 +524,7 @@ Namespace ExcelCommon
             Return New AssumptionTableSpecification(body, {New String() {"Homogeneity of Variances", ""}}, pvalues:=pvalues)
         End Function
 
-        Private Shared Function Outliers(groups As Double()(), names As String(), options As AssumptionReportOptions, issues As List(Of SpreadsheetValidationIssue), token As CancellationToken) As AssumptionTableSpecification
+        Private Shared Function Outliers(groups As Double()(), names As String(), options As AssumptionReportOptions, issues As List(Of SpreadsheetValidationIssue), token As CancellationToken,grubbs As List(Of GrubbsGroupResult),sources As IReadOnlyList(Of UnivariateObservationSource)) As AssumptionTableSpecification
             Dim body As Object(,) = Nothing, left As String() = Nothing
             If options.OutlierMethod = AssumptionOutlierMethod.Grubbs Then
                 ReDim body(3, groups.Length - 1)
@@ -530,7 +536,9 @@ Namespace ExcelCommon
             For g = 0 To groups.Length - 1
                 token.ThrowIfCancellationRequested()
                 If options.OutlierMethod = AssumptionOutlierMethod.Grubbs Then
-                    Dim result = assumptions.Grubbs(groups(g), CDbl(options.Alpha))
+                    Dim detailed=assumptions.GrubbsDetailed(groups(g),CDbl(options.Alpha)),index=g
+                    grubbs.Add(New GrubbsGroupResult(g,names(g),detailed,sources.Where(Function(source) source.GroupIndex=index)))
+                    Dim result = detailed.ToLegacyResult()
                     body(0, g) = options.Alpha
                     body(1, g) = result.TestStatistics1
                     body(2, g) = result.TestStatistics2

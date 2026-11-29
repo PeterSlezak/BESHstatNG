@@ -46,4 +46,8 @@ Public NotInheritable Class WindowsUnivariateInputAdapter
         If data IsNot Nothing Then originalSelections.TryGetValue(data, result)
         Return result
     End Function
+    Friend Shared Sub AttachOriginalSelection(data As MultiGroupsUnpairedData,selection As AssumptionReportInput)
+        originalSelections.Remove(data)
+        originalSelections.Add(data,selection)
+    End Sub
 End Class

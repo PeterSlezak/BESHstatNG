@@ -1,5 +1,10 @@
 # What's New
 
+## Grubbs first-observation correction and plot (04A.65, development source)
+
+Every admitted observation now competes in the Grubbs maximum, fixing an omitted index0 that could understate G and miss a first-position outlier. Existing Core/Common/GUI and `BESH.ASM.GRUBBS` receive the corrected statistic/consequent conclusion; unchanged arithmetic, strict critical comparison, table/UDF contracts and Rosner remain. Existing Grubbs selection automatically requests an original-measurement/admitted-ordinal marker plot with mean and Grubbs critical thresholds, exact unique rejected identity and explicit ambiguity/source limitations. Charts use owned create-before-write/move-same-object output. Native owner retest pending; no new checkbox/UDF/Office capability.
+
+
 ## KS exact-repeat approximation correction (29 November 2026, development source)
 
 KS stays default-off. Exact repeated admitted values now request explicitly qualified **approximate continuous-reference** probabilities: fixed nulls use the limiting Kolmogorov law at every N; nonconstant fitted-normal samples reuse the existing refitted Monte Carlo. Numeric p/b/nominal decisions, model-error warnings and chart labels are consistent; no rounding/discrete correction is fitted. Coarse rounding/small fixed-null N can make inference materially inaccurate. Constants in fitted mode remain unavailable; untied numerics/defaults, geometry and renderer are unchanged. Newly eligible tied groups consume the existing shared budget in input order. Owner reports the integrated chart looks correct; correction native retest pending, NOT_RUN by Codex.

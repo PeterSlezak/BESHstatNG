@@ -1549,6 +1549,12 @@ Namespace assumptions
         ''' ' Output: Maximum value (50) is an outlier.
         ''' </example>
         Public Function Grubbs(x() As Double, Optional Alpha As Double = 0.05) As TestResult
+            Return GrubbsDetailed(x,Alpha).ToLegacyResult()
+        End Function
+
+        ''' <summary>Same Grubbs arithmetic; every zero-based observation competes for the maximum.
+        ''' The legacy initializer/short-input policy and max-first conclusion are retained.</summary>
+        Public Function GrubbsDetailed(x() As Double, Optional Alpha As Double = 0.05) As GrubbsResult
 
             Dim out = New TestResult
             Dim G1 As Double
@@ -1561,19 +1567,26 @@ Namespace assumptions
             Dim Gmin As Double = Math.Abs(min - Avg) / sd 'max or min value is an outlier
 
             Dim G As Double = Math.Abs(x(1) - Avg) / sd
-            For i = 1 To n - 1  'find the value of Grubbs' test statistics
+            Dim candidates As New System.Collections.Generic.List(Of Integer)
+            For i = 0 To n - 1  'All admitted observations, including index zero.
                 G1 = Math.Abs(x(i) - Avg) / sd
-                If G1 > G Then G = G1
+                If G1 > G Then
+                    G = G1 : candidates.Clear()
+                End If
+                If G1 = G Then candidates.Add(i)
             Next
 
             Dim Tcrit As Double = distributions.T_Inv((Alpha / (2.0 * n)), n - 2)
             Dim Gcrit As Double = ((n - 1) / Math.Sqrt(n)) * Math.Sqrt(Tcrit ^ 2 / (n - 2 + Tcrit * Tcrit))
 
+            Dim extreme As String=""
             Select Case G 'compare G value with critical value and make conclusion
                 Case Is > Gcrit
                     If G = Gmax Then
+                        extreme="Maximum"
                         out.strSpecialInformation = $"Maximum value {(Max)} Is an outlier."
                     ElseIf G = Gmin Then
+                        extreme="Minimum"
                         out.strSpecialInformation = $"Minimum value {(min)} Is an outlier."
                     End If
                 Case Else
@@ -1583,7 +1596,7 @@ Namespace assumptions
             out.TestStatistics1 = Gcrit
             out.TestStatistics2 = G
 
-            Return out
+            Return New GrubbsResult(x,Avg,sd,G,Gcrit,Alpha,candidates.ToArray(),out.strSpecialInformation,extreme)
         End Function
 
         ''' <summary>

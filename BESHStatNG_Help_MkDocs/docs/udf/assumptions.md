@@ -219,6 +219,7 @@ Returns `#NUM!` if too few usable observations remain or if `alpha` is invalid.
 
 Grubbs' test evaluates whether the most extreme observation is inconsistent with the remainder of the sample under approximate normality.
 It is intended for detecting at most one outlier at a time.
+Every admitted observation, including the first, participates in the maximum; earlier versions omitted index zero.
 
 ### Example
 

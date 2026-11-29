@@ -906,7 +906,7 @@ methods:
 - key: UnivariateOutliers
   title: Univariate Outliers
   slug: univariate-outliers
-  short: "**Includes:** Grubbs’ test (single outlier), Rosner / generalized ESD (multiple outliers).  \nIdentify statistically unusual values in a single variable, with options suited to one or multiple outliers."
+  short: "**Includes:** Grubbs’ test (single outlier), Rosner / generalized ESD (multiple outliers).  \nGrubbs now includes the first admitted observation in its existing statistic; automatic original-measurement/ordinal plots show unique rejected identity and stored critical thresholds. Rosner and other options remain unchanged; chart-first owned output, native owner retest pending."
   ribbonIds:
   - btm1_2Outliers
   onActions:

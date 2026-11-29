@@ -555,4 +555,18 @@
     <Compile Include="src\Ks64RendererTests.vb" />
     <Compile Include="src\Ks64OutputTests.vb" />
   </ItemGroup>
+  <ItemGroup>
+    <Compile Include="src\GrubbsConsumerTests.vb" />
+    <Compile Include="..\BESHStat.Core.Tests\src\StatTests\GrubbsFirstObservationTests.vb"><Link>Grubbs\GrubbsFirstObservationTests.vb</Link></Compile>
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="src\StatisticalPlotAdapterTests.vb" />
+    <Compile Include="src\OwnedStatisticalPlotOutputTests.vb" />
+    <Compile Include="..\BESHStat.Excel.Common.Tests\src\StatisticalPlotTests.vb" />
+    <Compile Include="..\BESHStat.Excel.Common.Tests\src\GrubbsPlotTests.vb" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="src\GrubbsAdmissionTests.vb" />
+    <Compile Include="..\BESHStat.Core.Tests\src\StatTests\GrubbsResultTests.vb" />
+  </ItemGroup>
 </Project>

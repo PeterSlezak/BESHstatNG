@@ -614,6 +614,7 @@ Public Class UibyID
     Private Function OptionalChartUiStamp61() As String
         Dim stamp=String.Join("|", {Me.RefEdit1.Address, Me.RefEdit2.Address, Me.RefEditOutput.Address, CStr(Me.Tag), CStr(Me.optByID.Checked), CStr(Me.optByColumn.Checked), CStr(Me.optWorksheet.Checked), CStr(Me.optWorkbook.Checked), CStr(Me.ckCochranC.Checked), CStr(GetHomogeneityMethods()), If(Me.Tag = HelpTopic.HomogeneityOfVariance, AppGlobals.DefaultAlpha.ToString(Globalization.CultureInfo.InvariantCulture), ""), CStr(Me.ckEstimateOfShift.Checked), CStr(Me.ckDescriptiveStatistics.Checked), CStr(Me.ckBoxPlot.Checked), Me.spinBtnAlpha.Value.ToString(Globalization.CultureInfo.InvariantCulture)})
         If Me.Tag=HelpTopic.NormalityTests AndAlso Me.ckKolmogorovSmirnov.Checked Then stamp &= "|KS|" & String.Join("|",{Me.cmbKsNullMode.SelectedIndex.ToString(),Me.txtKsMean.Text,Me.txtKsStandardDeviation.Text,Me.cmbKsReplicates.SelectedIndex.ToString(),AppGlobals.DefaultAlpha.ToString(Globalization.CultureInfo.InvariantCulture)})
+        If Me.Tag=HelpTopic.UnivariateOutliers AndAlso Me.optGrubbs.Checked Then stamp &= "|Grubbs|" & String.Join("|",{CStr(Me.optGrubbs.Checked),CStr(Me.optRosner.Checked),CStr(Me.ckDescriptive_Outliers.Checked),CStr(Me.ckBoxPlot_Outliers.Checked),Me.spinBtnAlphaOutliers.Value.ToString(Globalization.CultureInfo.InvariantCulture)})
         Return stamp
     End Function
     Private Shared Function OptionalChartConsent61(guard As OptionalChartInputGuard61, confirm As Func(Of Boolean)) As Boolean
@@ -634,7 +635,7 @@ Public Class UibyID
     End Function
     Friend Function BeginOptionalChartRun61() As OptionalChartInputGuard61
         If optionalChartRun61 IsNot Nothing Then Throw New InvalidOperationException("An analysis is already running on this form.")
-        If Me.Tag <> HelpTopic.MannWhitneyTest AndAlso Not (Me.Tag = HelpTopic.HomogeneityOfVariance AndAlso Me.ckCochranC.Checked) AndAlso Not (Me.Tag=HelpTopic.NormalityTests AndAlso Me.ckKolmogorovSmirnov.Checked) Then Return Nothing
+        If Me.Tag <> HelpTopic.MannWhitneyTest AndAlso Not (Me.Tag = HelpTopic.HomogeneityOfVariance AndAlso Me.ckCochranC.Checked) AndAlso Not (Me.Tag=HelpTopic.NormalityTests AndAlso Me.ckKolmogorovSmirnov.Checked) AndAlso Not (Me.Tag=HelpTopic.UnivariateOutliers AndAlso Me.optGrubbs.Checked) Then Return Nothing
         optionalChartRun61 = CaptureOptionalChartInput61(Me.Tag = HelpTopic.MannWhitneyTest)
         Return optionalChartRun61
     End Function
@@ -663,6 +664,7 @@ Public Class UibyID
                 executionRun?.Checkpoint(ExecutionStage.Acquisition)
                 EnsurePilotAcquisition()
             End Sub)
+        If Me.Tag=HelpTopic.UnivariateOutliers AndAlso Me.optGrubbs.Checked Then Return WindowsGrubbsInput.Acquire(Me.optByID.Checked,groupAddress,dataAddress,reader.WorkbookName,AddressOf reader.Read,strErr)
         Return WindowsInputRanges55.AcquireGrouped(Me.optByID.Checked, groupAddress, dataAddress, reader.WorkbookName, AddressOf reader.Read, strErr)
     End Function
 
@@ -1083,6 +1085,9 @@ Public Class UibyID
     End Sub
 
     Private Sub RunOutliers(data As MultiGroupsUnpairedData)
+        If Me.optGrubbs.Checked Then
+            RunGrubbs(data) : Return
+        End If
         Dim method = If(Me.optGrubbs.Checked, AssumptionOutlierMethod.Grubbs,
             If(Me.optRosner.Checked, AssumptionOutlierMethod.Rosner, AssumptionOutlierMethod.None))
         Dim prepared = WindowsAssumptionReportAdapter.Prepare(data,

@@ -16,7 +16,7 @@ Public NotInheritable Class WindowsAssumptionReportAdapter
 
     Public Shared Function Prepare(data As MultiGroupsUnpairedData, options As AssumptionReportOptions,
                                    Optional cancellation As CancellationToken = Nothing) As WindowsPreparedAssumptionReport
-        Dim input = If(data Is Nothing, Nothing, If(options IsNot Nothing AndAlso options.KolmogorovSmirnov IsNot Nothing,WindowsKsNormality63.CaptureInput(data),New AssumptionReportInput(data.X,data.varNames)))
+        Dim input = If(data Is Nothing, Nothing, If(options IsNot Nothing AndAlso (options.KolmogorovSmirnov IsNot Nothing OrElse (options.Kind=AssumptionReportKind.Outliers AndAlso options.OutlierMethod=AssumptionOutlierMethod.Grubbs)),WindowsKsNormality63.CaptureInput(data),New AssumptionReportInput(data.X,data.varNames)))
         Dim result = AssumptionReportPolicy.Build(input, options, cancellation)
         For Each issue In result.Validation.Issues
             Select Case issue.Code
