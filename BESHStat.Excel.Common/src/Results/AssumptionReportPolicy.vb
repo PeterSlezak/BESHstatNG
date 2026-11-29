@@ -118,6 +118,16 @@ Namespace ExcelCommon
             Me.New(kind,outlierMethod,alpha,homogeneity,symmetry,descriptive,boxSummary,statistics)
             Me.CochranC=cochranC
         End Sub
+        'Additive explicit KS constructor; preserve both existing constructor signatures.
+        Public Sub New(kind As AssumptionReportKind,ks As KsNormalityOptions63,descriptive As Boolean,boxSummary As Boolean,alpha As Double)
+            Me.New(kind,descriptive:=descriptive,boxSummary:=boxSummary)
+            'Keep legacy Decimal alpha ABI; the independent KS level retains full Double range.
+            If alpha>=1.0E-28 AndAlso alpha<1 Then Me.Alpha=CDec(alpha)
+            Me.KolmogorovSmirnov=ks
+            Me.KolmogorovSmirnovAlpha=alpha
+        End Sub
+        Public ReadOnly Property KolmogorovSmirnov As KsNormalityOptions63
+        Public ReadOnly Property KolmogorovSmirnovAlpha As Double?
         Public ReadOnly Property CochranC As CochranCOptions61
         Public ReadOnly Property Kind As AssumptionReportKind
         Public ReadOnly Property OutlierMethod As AssumptionOutlierMethod
@@ -179,6 +189,10 @@ Namespace ExcelCommon
         Private ReadOnly _failure As Exception
         Friend Sub New(tables As IEnumerable(Of AssumptionTableSpecification), issues As IEnumerable(Of SpreadsheetValidationIssue),
                        stages As IEnumerable(Of AssumptionOutputStage), working As Double()(), failure As Exception, Optional cochranC As CochranCPrepared61=Nothing)
+            Me.New(tables,issues,stages,working,failure,cochranC,Nothing)
+        End Sub
+        Friend Sub New(tables As IEnumerable(Of AssumptionTableSpecification),issues As IEnumerable(Of SpreadsheetValidationIssue),stages As IEnumerable(Of AssumptionOutputStage),working As Double()(),failure As Exception,cochranC As CochranCPrepared61,ks As IReadOnlyList(Of KsGroupResult63))
+            Me.KolmogorovSmirnov=If(ks,Array.Empty(Of KsGroupResult63)())
             Me.Tables = tables.ToList().AsReadOnly()
             Me.Validation = New SpreadsheetValidationReport(issues)
             Me.Stages = stages.ToList().AsReadOnly()
@@ -186,6 +200,7 @@ Namespace ExcelCommon
             _failure = failure
             Me.CochranC=cochranC
         End Sub
+        Public ReadOnly Property KolmogorovSmirnov As IReadOnlyList(Of KsGroupResult63)
         Public ReadOnly Property CochranC As CochranCPrepared61
         Public ReadOnly Property Tables As IReadOnlyList(Of AssumptionTableSpecification)
         Public ReadOnly Property Validation As SpreadsheetValidationReport
@@ -228,6 +243,7 @@ Namespace ExcelCommon
             Dim names = If(input Is Nothing, Nothing, input.Names)
             Dim failure As Exception = Nothing
             Dim cochranC As CochranCPrepared61=Nothing
+            Dim ks As IReadOnlyList(Of KsGroupResult63)=Array.Empty(Of KsGroupResult63)()
             Validate(input, options, groups, names, issues)
             If issues.Any(Function(i) i.Severity = SpreadsheetValidationSeverity.Error) Then Return New AssumptionReportResult(tables, issues, stages, groups, Nothing)
             Try
@@ -236,9 +252,19 @@ Namespace ExcelCommon
                     If options.Kind<>AssumptionReportKind.Homogeneity Then Throw New ArgumentException("Cochran C is only available for independent homogeneity reports.")
                     cochranC=prepareCochran(input,options.CochranC,CDbl(options.Alpha),cancellation)
                 End If
+                If options.KolmogorovSmirnov IsNot Nothing Then
+                    If options.Kind<>AssumptionReportKind.Normality Then Throw New ArgumentException("KS selection is available only in Normality reports.")
+                    'The original admitted snapshot precedes every legacy in-place sort.
+                    ks=KsNormalityPreparation63.Prepare(input,options.KolmogorovSmirnov,If(options.KolmogorovSmirnovAlpha,CDbl(options.Alpha)),cancellation)
+                End If
                 Select Case options.Kind
                     Case AssumptionReportKind.Normality
-                        tables.Add(Normality(groups, names, issues, cancellation))
+                        If options.KolmogorovSmirnov Is Nothing Then
+                            tables.Add(Normality(groups,names,issues,cancellation))
+                        Else
+                            tables.Add(NormalityKsSelected63(groups,names,issues,cancellation))
+                            tables.AddRange(ks.Select(Function(g) g.Table))
+                        End If
                     Case AssumptionReportKind.Outliers
                         tables.Add(Outliers(groups, names, options, issues, cancellation))
                     Case AssumptionReportKind.Homogeneity
@@ -283,7 +309,7 @@ Namespace ExcelCommon
                 tables.Clear()
                 stages.Clear()
             End If
-            Return New AssumptionReportResult(tables, issues, stages, groups, failure, cochranC)
+            Return New AssumptionReportResult(tables, issues, stages, groups, failure, cochranC,ks)
         End Function
 
         Private Shared Sub Validate(input As AssumptionReportInput, options As AssumptionReportOptions, groups As Double()(), names As String(), issues As List(Of SpreadsheetValidationIssue))
@@ -393,6 +419,32 @@ Namespace ExcelCommon
                 Next
             Next
             Return New AssumptionTableSpecification(body, {New String() {"Normality Tests"}.Concat(names).ToArray()}, pvalues:=pvalues)
+        End Function
+
+        'Only opted-in KS requests isolate a failing legacy group so its independent
+        'KS diagnostic and other valid groups survive. Off retains the original boundary.
+        Private Shared Function NormalityKsSelected63(groups As Double()(),names As String(),issues As List(Of SpreadsheetValidationIssue),token As CancellationToken) As AssumptionTableSpecification
+            Dim labels={"Shapiro-Wilk test","Test statistics","Two-sided P-value","D'Agostino-Pearson K2 test","Test statistics","Two-sided P-value","Anderson Darling test","Test statistics","Two-sided P-value"}
+            Dim body(8,groups.Length) As Object,pvalues As New List(Of ResultTableCellAddress)
+            For row=0 To 8 : body(row,0)=labels(row) : Next
+            For g=0 To groups.Length-1
+                token.ThrowIfCancellationRequested()
+                Dim local As New List(Of SpreadsheetValidationIssue)
+                Try
+                    Dim old=Normality({groups(g)},{names(g)},local,token).ToLegacyTable().ToOutputModel()
+                    For row=0 To 8 : body(row,g+1)=old.Values(row+1,1) : Next
+                    For Each item In local
+                        Issue(issues,item.Code,item.Severity,item.Message,"groups[" & g.ToString(Globalization.CultureInfo.InvariantCulture) & "]")
+                    Next
+                Catch ex As OperationCanceledException
+                    Throw
+                Catch ex As Exception
+                    For row=0 To 8 : body(row,g+1)="Unavailable: legacy normality computation failed for this group; independent KS report retained." : Next
+                    Issue(issues,"KS_LEGACY_NORMALITY_UNAVAILABLE",SpreadsheetValidationSeverity.Warning,"Legacy normality group failed; no numerical repair/calibration is inferred. KS and other groups are independent.","groups[" & g.ToString(Globalization.CultureInfo.InvariantCulture) & "]")
+                End Try
+                For Each row In {3,6,9} : pvalues.Add(New ResultTableCellAddress(row,g+2)) : Next
+            Next
+            Return New AssumptionTableSpecification(body,{New String(){"Normality Tests"}.Concat(names).ToArray()},pvalues:=pvalues)
         End Function
 
         Private Shared Function CoreTest(compute As Func(Of TestResult), issues As List(Of SpreadsheetValidationIssue), group As Integer, method As String) As TestResult

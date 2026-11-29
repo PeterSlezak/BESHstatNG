@@ -579,7 +579,7 @@ methods:
 - key: NormalityTests
   title: Normality Tests
   slug: normality-tests
-  short: "**Includes:** Shapiro–Wilk, D’Agostino–Pearson K², Anderson–Darling. Core/Common: fully specified continuous one-sample KS (04A.62); fitted-normal GUI calibration is separate.  \nCheck whether a sample distribution is consistent with normality—useful before parametric tests."
+  short: "**Includes:** Shapiro–Wilk, D’Agostino–Pearson K², AD statistic-only diagnostics; default-off one-sample KS: fixed specified normal or separately refitted normal Monte Carlo (1999/9999). N is sample size, not df. Exact/asymptotic fixed-null and Monte Carlo fitted calibration are distinct; ties/limits/uncertainty explicit. Windows software only; native owner retest pending."
   ribbonIds:
   - btm1_1Normaility
   onActions:

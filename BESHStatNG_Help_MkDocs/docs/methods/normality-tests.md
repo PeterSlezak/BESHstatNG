@@ -291,3 +291,31 @@ Untied N=1..99 uses the published Durbin/Marsaglia–Tsang–Wang finite-sample 
 Synthetic fixed-uniform examples: [0.1,0.3,0.8] gives D+=11/30, D−=2/15, exact p≈0.6871111111111111; [0.2,0.6] gives D=.4,p=.82; [.25,.75] gives D=.25,p=1. For [.1,.1,.8] the D statistic remains available but p does not. Fixed normal constants are not failed fits: known parameters still allow D, subject to the tie policy.
 
 References: [base R ks.test](https://stat.ethz.ch/R-manual/R-patched/library/stats/html/ks.test.html), [Marsaglia, Tsang & Wang (2003)](https://doi.org/10.18637/jss.v008.i18). Numerical evidence is managed/reference execution only. Native Excel/Mac/Online/WASM execution NOT_RUN; MayRunNative=False. Existing legacy normality scientific diagnostics remain unchanged.
+
+
+## Optional KS normality / fixed normal goodness-of-fit (04A.63)
+
+The Designer-defined **Include KS test** option is **off by default**, only on Normality Tests. With KS off, the original options, tables, types, styles and failure policy are unchanged. Existing screenshots above predate this additional options group.
+
+When selected, choose one distinct null:
+
+- **Normality: mean and SD estimated; Monte Carlo** (default): estimates mean and the unbiased sample SD (N−1 divisor), computes D from that stored fit, then refits both parameters in **every** simulated sample. It never feeds estimated parameters to ordinary KS exact/asymptotic calibration.
+- **Goodness-of-fit: fixed normal mean and SD**: supply a finite mean and positive finite SD, independently of the observations. Text parsing follows the current Windows culture. The fixed fields are enabled only in this mode. Invalid parameters produce a KS-unavailable diagnostic while valid legacy reports remain; they never trigger a fitted substitution.
+
+Both modes use the displayed **effective global/default alpha**. The report gives numeric **N**, mean/SD, D+, D− magnitude, D, both maximizing locations/endpoints, p/status, alpha and stored p<=alpha decision. N is not df. Unavailable fields are explicit strings, not invented zero statistics/p-values. Each admitted group remains independent, in original display order. Real input provenance is retained where supplied; no row IDs are invented and worksheets are not reread.
+
+### Reproducible refitted-normal Monte Carlo
+
+Fitted calibration requires **5<=N<=10000**, finite observations and a resolvable positive spread. Constants/insufficient samples have explicit diagnostics. Exact repeated observations with nonzero spread retain genuine fitted D/geometry, but no continuous-null p or decision without a modeled rounding process. KS option/calibration failure in one group does not remove valid legacy reports or other groups. Only opted-in KS requests isolate a legacy group computation exception into an unavailable diagnostic; this does not repair Shapiro/D’Agostino/AD or alter KS-off behavior.
+
+The default is **B=9999**, with an explicit **B=1999 faster preset**. The versioned generator is `KS63-Xorshift32-13-17-5-BoxMuller-1`, default seed **2731263**. No global random state or data-dependent seed selection is used. Count b=#{D_sim>=D_obs}; report **p=(b+1)/(B+1)**, B, b, seed/version and resolution 1/(B+1). No-exceedance p is positive. This is finite Monte Carlo calibration, **not** classical exact KS, a certified Lilliefors approximation, or a claim of SPSS/nortest p equality/capped formatting.
+
+The named **Wilson 95% binomial interval** describes uncertainty in the simulated exceedance probability. A warning appears when it straddles alpha; the stored p decision is not claimed stable within Monte Carlo uncertainty. Non-rejection is not proof of normality.
+
+One request may consume at most **20,000,000 replicate entries (sum N×B across distinct N/B/seed/version calibrations)**. Identical keys reuse a completed local simulation distribution across groups; there is no global/persistent cache or B×N matrix. The generator may hold one unused Box–Muller spare; the work unit is consumed replicate entries. Memory is bounded by one N-vector and B statistics per completed key (a conservative 32 MB cache bound under the work cap). Unfinished/cancelled calibration is never cached. If a key exceeds the remaining budget, D/fit remain but calibration is unavailable; no faster preset is silently selected.
+
+Managed CLR4.8 timing on the review machine, one serial request: N20/B9999≈0.17s, N195/B9999≈1.33s, N1000/B9999≈7.10s, N4000/B1999≈6.10s. These are measured Core timings, not native/UI latency promises. The GUI remains synchronous, has **no Cancel button**, and adds no DoEvents/background COM. Portable callers can cancel between replicates with the existing token/progress seam.
+
+Download [synthetic long data](../assets/data/kolmogorov-smirnov/normality-long.csv) or [fixed-uniform data](../assets/data/kolmogorov-smirnov/fixed-uniform.csv). In the contaminated five-value example [-.3,-.2,-.1,0,4], the explicit B1999/seed2731263 run gives D≈.442716292712018, b=1, p=.001; independent R refitting matches the count. Parameters and chart consume the same stored fit, not a second estimate.
+
+References: [R nortest lillie.test](https://search.r-project.org/CRAN/refmans/nortest/html/lillie.test.html) explains why estimated parameters require a distinct calibration; [SciPy goodness_of_fit](https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.goodness_of_fit.html) describes refitting/plus-one Monte Carlo. Packages were not installed; actual base R/Python independent evidence is in the private review. ECDF/CDF native plotting is the separate 04A.64 milestone. Native Excel/Mac/Online/WASM NOT_RUN; MayRunNative=False, owner manual retest pending.

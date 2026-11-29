@@ -323,6 +323,8 @@ Public Class UibyID
             Me.TabPage_Options.Parent = Me.TabControl1
             Me.ckDescriptiveStatistics.Visible = True
             Me.ckBoxPlot.Visible = True
+            Me.grpKolmogorovSmirnov.Visible=True
+            UpdateKsControls63()
 
         ElseIf Me.Tag = HelpTopic.Histogram Then
             Me.TabPage_OptionsHistogram.Parent = Me.TabControl1
@@ -610,7 +612,9 @@ Public Class UibyID
         End Try
     End Function
     Private Function OptionalChartUiStamp61() As String
-        Return String.Join("|", {Me.RefEdit1.Address, Me.RefEdit2.Address, Me.RefEditOutput.Address, CStr(Me.Tag), CStr(Me.optByID.Checked), CStr(Me.optByColumn.Checked), CStr(Me.optWorksheet.Checked), CStr(Me.optWorkbook.Checked), CStr(Me.ckCochranC.Checked), CStr(GetHomogeneityMethods()), If(Me.Tag = HelpTopic.HomogeneityOfVariance, AppGlobals.DefaultAlpha.ToString(Globalization.CultureInfo.InvariantCulture), ""), CStr(Me.ckEstimateOfShift.Checked), CStr(Me.ckDescriptiveStatistics.Checked), CStr(Me.ckBoxPlot.Checked), Me.spinBtnAlpha.Value.ToString(Globalization.CultureInfo.InvariantCulture)})
+        Dim stamp=String.Join("|", {Me.RefEdit1.Address, Me.RefEdit2.Address, Me.RefEditOutput.Address, CStr(Me.Tag), CStr(Me.optByID.Checked), CStr(Me.optByColumn.Checked), CStr(Me.optWorksheet.Checked), CStr(Me.optWorkbook.Checked), CStr(Me.ckCochranC.Checked), CStr(GetHomogeneityMethods()), If(Me.Tag = HelpTopic.HomogeneityOfVariance, AppGlobals.DefaultAlpha.ToString(Globalization.CultureInfo.InvariantCulture), ""), CStr(Me.ckEstimateOfShift.Checked), CStr(Me.ckDescriptiveStatistics.Checked), CStr(Me.ckBoxPlot.Checked), Me.spinBtnAlpha.Value.ToString(Globalization.CultureInfo.InvariantCulture)})
+        If Me.Tag=HelpTopic.NormalityTests AndAlso Me.ckKolmogorovSmirnov.Checked Then stamp &= "|KS|" & String.Join("|",{Me.cmbKsNullMode.SelectedIndex.ToString(),Me.txtKsMean.Text,Me.txtKsStandardDeviation.Text,Me.cmbKsReplicates.SelectedIndex.ToString(),AppGlobals.DefaultAlpha.ToString(Globalization.CultureInfo.InvariantCulture)})
+        Return stamp
     End Function
     Private Shared Function OptionalChartConsent61(guard As OptionalChartInputGuard61, confirm As Func(Of Boolean)) As Boolean
         guard?.EnsureCurrent()
@@ -630,7 +634,7 @@ Public Class UibyID
     End Function
     Friend Function BeginOptionalChartRun61() As OptionalChartInputGuard61
         If optionalChartRun61 IsNot Nothing Then Throw New InvalidOperationException("An analysis is already running on this form.")
-        If Me.Tag <> HelpTopic.MannWhitneyTest AndAlso Not (Me.Tag = HelpTopic.HomogeneityOfVariance AndAlso Me.ckCochranC.Checked) Then Return Nothing
+        If Me.Tag <> HelpTopic.MannWhitneyTest AndAlso Not (Me.Tag = HelpTopic.HomogeneityOfVariance AndAlso Me.ckCochranC.Checked) AndAlso Not (Me.Tag=HelpTopic.NormalityTests AndAlso Me.ckKolmogorovSmirnov.Checked) Then Return Nothing
         optionalChartRun61 = CaptureOptionalChartInput61(Me.Tag = HelpTopic.MannWhitneyTest)
         Return optionalChartRun61
     End Function
@@ -1560,6 +1564,9 @@ Public Class UibyID
     End Function
 
     Private Sub RunNormality(data As MultiGroupsUnpairedData)
+        If Me.ckKolmogorovSmirnov.Checked Then
+            RunNormalityKs63(data) : Return
+        End If
         Dim prepared = WindowsAssumptionReportAdapter.Prepare(data,
             New AssumptionReportOptions(AssumptionReportKind.Normality,
                 descriptive:=Me.ckDescriptiveStatistics.Checked, boxSummary:=Me.ckBoxPlot.Checked))

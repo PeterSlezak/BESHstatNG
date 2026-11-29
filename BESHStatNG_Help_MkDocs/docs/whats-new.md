@@ -1,8 +1,8 @@
 # What's New
 
-## One-sample Kolmogorov–Smirnov (04A.62, development source)
+## One-sample Kolmogorov–Smirnov (04A.62–63, development source)
 
-Core/Common adds fixed continuous-null D+/D−/D, deterministic witnesses, finite-sample/asymptotic calibration and explicit tie/numerical unavailability. Fixed parameters are independent of fitting; N is not df. No new UDF or native acceptance. Fitted-normal GUI and ECDF/CDF plots follow in 63–64.
+Fixed continuous-null KS provides D+/D−/D, immutable witnesses and exact/asymptotic calibration. Normality adds a default-off option with separate fixed-normal parameters or reproducible refitted-normal Monte Carlo (B9999/default, explicit faster1999); N is not df, MC uncertainty/ties/limits are explicit. Old workflows stay unchanged with KS off. No new UDF/native acceptance. ECDF/CDF chart integration follows in64.
 
 ## Cochran C point plot and integration 04A.61 (development source, unreleased)
 
