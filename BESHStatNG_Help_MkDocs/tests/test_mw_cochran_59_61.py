@@ -1,4 +1,4 @@
-import csv,unittest,xml.etree.ElementTree as E
+import csv,re,unittest,xml.etree.ElementTree as E
 from fractions import Fraction as F
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[2];DOCS=ROOT/'BESHStatNG_Help_MkDocs/docs'
@@ -41,4 +41,19 @@ class MannWhitneyCochranHelpTests(unittest.TestCase):
             self.assertIn(word,text)
         self.assertNotIn('mann-whitney-rank59.svg',text)
         self.assertNotIn('BESHSTAT_CATEGORICAL_TRACE',text)
+    def test_v8_chart_first_route_and_placement_only(self):
+        ui=(ROOT/'BESHstatNG/src/UI/UibyID.vb').read_text(encoding='utf-8')
+        run=re.search(r'(?ms)^    Private Sub RunMannWhitney\(data As MultiGroupsUnpairedData\).*?^    End Sub',ui).group(0)
+        self.assertEqual(1,run.count('CategoricalHistogramExcel.AddChart('))
+        self.assertIn('ExecuteMannWhitneyChartFirst61(inputGuard,approved,create',run)
+        self.assertIn('CDbl(anchor.Left),CDbl(anchor.Top)',run)
+        self.assertIn('outputRow=WriteRes.RowID,outputColumn=WriteRes.ColID',run)
+        move=run.split('Dim move As Action(Of ChartObject,Double)=Sub(owned,top)')[1]
+        for word in ['owned.Left=','owned.Top=top','If owned.Width<>originalWidth','If owned.Height<>originalHeight']:
+            self.assertIn(word,move)
+        for retired in ['AddChart(','.Refresh(','.Values','.XValues','QueueAsMacro','DoEvents']:
+            self.assertNotIn(retired,move)
+        doc=(DOCS/'methods/mann-whitney-test.md').read_text(encoding='utf-8')
+        for word in ['195 observations in each group','before report writing','same returned chart','owner-selected v8','MayRunNative=False']:
+            self.assertIn(word,doc)
 if __name__=='__main__':unittest.main()

@@ -1945,6 +1945,9 @@ Public Class UibyID
     Friend Sub ExecuteOptionalChart61(guard As OptionalChartInputGuard61,approved As Func(Of Boolean),write As System.Action,box As Func(Of Double),draw As Action(Of Double),reportBottom As Func(Of Double),failure As Action(Of Exception))
         OptionalChartOutput61.Execute(Function() OptionalChartConsent61(guard,approved),Sub() WriteOptionalChartTables61(guard,write),box,draw,reportBottom,Function() If(guard Is Nothing,False,guard.Checkpoint()),failure)
     End Sub
+    Friend Sub ExecuteMannWhitneyChartFirst61(Of T As Class)(guard As OptionalChartInputGuard61,approved As Func(Of Boolean),create As Func(Of T),write As System.Action,box As Func(Of Double),reportBottom As Func(Of Double),move As Action(Of T,Double),discard As Action(Of T),failure As Action(Of Exception))
+        MannWhitneyChartFirst59.Execute(Function() OptionalChartConsent61(guard,approved),create,Sub() WriteOptionalChartTables61(guard,write),box,reportBottom,move,discard,Function() If(guard Is Nothing,False,guard.Checkpoint()),failure)
+    End Sub
     Friend Function PrepareMannWhitneyGui61(data As MultiGroupsUnpairedData,Optional progress As IProgressReporter=Nothing) As WindowsPreparedMannWhitney59
         If Me.Tag<>HelpTopic.MannWhitneyTest Then Throw New InvalidOperationException("Mann-Whitney GUI request requires its own workflow.")
         Return WindowsMannWhitney59.Prepare(data,Me.ckEstimateOfShift.Checked,Me.ckDescriptiveStatistics.Checked,Me.ckBoxPlot.Checked,True,CDbl(Me.spinBtnAlpha.Value),progress)
@@ -1977,23 +1980,34 @@ Public Class UibyID
             End Try
             Return bottom
         End Function
-        Dim draw As System.Action(Of Double)=Sub(top)
-            inputGuard?.EnsureCurrent()
+        Dim outputRow=WriteRes.RowID,outputColumn=WriteRes.ColID
+        Dim originalWidth As Double,originalHeight As Double
+        Dim create As Func(Of ChartObject)=Function()
             If histogram Is Nothing Then Throw New InvalidOperationException(prepared.HistogramDiagnostic)
             Dim appearance As New CategoricalHistogramAppearance With {
                 .ChartTitle="Mann–Whitney U / comparative histogram",
                 .XAxisTitle="Original measurements",
                 .SeriesOverlap=100}
-            Dim created=CategoricalHistogramExcel.AddChart(WriteRes.ws,histogram,appearance,CDbl(WriteRes.ws.Cells(WriteRes.RowID,WriteRes.ColID).Left),top)
+            Dim anchor=DirectCast(WriteRes.ws.Cells(outputRow,outputColumn),Range)
+            Dim created=CategoricalHistogramExcel.AddChart(WriteRes.ws,histogram,appearance,CDbl(anchor.Left),CDbl(anchor.Top))
             Try
-                inputGuard?.EnsureCurrent()
+                Dim owned=DirectCast(created.Parent,ChartObject)
+                originalWidth=owned.Width : originalHeight=owned.Height
+                Return owned
             Catch
-                'Only the chart returned by this request can be removed on retirement.
+                'AddChart cleans incomplete creation; retain ownership after it returns too.
                 Try : DirectCast(created.Parent,ChartObject).Delete() : Catch : End Try
                 Throw
             End Try
+        End Function
+        Dim move As Action(Of ChartObject,Double)=Sub(owned,top)
+            'AutoFit can change an anchored object's size; restore only observed changes.
+            If owned.Width<>originalWidth Then owned.Width=originalWidth
+            If owned.Height<>originalHeight Then owned.Height=originalHeight
+            owned.Left=CDbl(WriteRes.ws.Cells(outputRow,outputColumn).Left)
+            owned.Top=top
         End Sub
-        ExecuteOptionalChart61(inputGuard,approved,Sub() rr.writeToSheet(WriteRes,True),boxAction,draw,reportBottom,AddressOf OptionalChartFailure61)
+        ExecuteMannWhitneyChartFirst61(inputGuard,approved,create,Sub() rr.writeToSheet(WriteRes,True),boxAction,reportBottom,move,Sub(owned) owned.Delete(),AddressOf OptionalChartFailure61)
     End Sub
 
     Friend Property LastSharedWriteOutcome As Global.BESHStatNG.ExcelCommon.WriteResult

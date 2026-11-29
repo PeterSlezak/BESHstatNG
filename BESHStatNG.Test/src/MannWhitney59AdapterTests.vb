@@ -120,7 +120,7 @@ Public Class MannWhitney59AdapterTests
             For i=0 To bytes.Length-5
                 If bytes(i)<>&H28 Then Continue For
                 Try
-                    If method.Module.ResolveMethod(BitConverter.ToInt32(bytes,i+1)).Name="ExecuteOptionalChart61" Then found=True
+                    If method.Module.ResolveMethod(BitConverter.ToInt32(bytes,i+1)).Name=If(methodName="RunMannWhitney","ExecuteMannWhitneyChartFirst61","ExecuteOptionalChart61") Then found=True
                 Catch ex As ArgumentException
                 End Try
             Next
@@ -268,7 +268,7 @@ Public Class MannWhitney59AdapterTests
         Dim root=New Xml.Linq.XElement("ordinary-fd-comparison",New Xml.Linq.XAttribute("native","NOT_RUN"),New Xml.Linq.XAttribute("width",histogram.BinWidth),New Xml.Linq.XAttribute("minimum",histogram.BinMinimum),New Xml.Linq.XAttribute("maximum",histogram.BinMaximum),New Xml.Linq.XElement("observations",values.Select(Function(v,i) New Xml.Linq.XElement("row",New Xml.Linq.XAttribute("group",groups(i)),v))),New Xml.Linq.XElement("midpoints",histogram.BinMidpoints.Select(Function(v) New Xml.Linq.XElement("value",v))),histogram.Series.Select(Function(item) New Xml.Linq.XElement("series",New Xml.Linq.XAttribute("name",item.Name),New Xml.Linq.XAttribute("n",item.SampleSize),New Xml.Linq.XElement("counts",item.Counts.Select(Function(v) New Xml.Linq.XElement("value",v))),New Xml.Linq.XElement("percentages",item.PerGroupPercent.Select(Function(v) New Xml.Linq.XElement("value",v))))))
         root.Save(IO.Path.Combine(folder,id & ".xml"))
     End Sub
-    <DataTestMethod> <DataRow("twenty")> <DataRow("twenty-three")> <DataRow("tied")> <DataRow("negative")> <DataRow("constant")> <DataRow("zero-iqr")> <DataRow("small")> <DataRow("over-old-rank-limit")>
+    <DataTestMethod> <DataRow("twenty")> <DataRow("twenty-three")> <DataRow("one-ninety-five")> <DataRow("tied")> <DataRow("negative")> <DataRow("constant")> <DataRow("zero-iqr")> <DataRow("small")> <DataRow("over-old-rank-limit")>
     Public Sub OrdinaryFdPreparationMatchesDedicatedComputationOnOriginalMeasurements(example As String)
         Dim first As Double(),second As Double()
         Select Case example
@@ -278,6 +278,9 @@ Public Class MannWhitney59AdapterTests
             Case "twenty-three"
                 first=Enumerable.Range(1,23).Select(Function(i) -200.0+i*.125).ToArray()
                 second=Enumerable.Range(1,23).Select(Function(i) 300.0+i*.25).ToArray()
+            Case "one-ninety-five"
+                first=Enumerable.Range(1,195).Select(Function(i) -400.0+i*.75).ToArray()
+                second=Enumerable.Range(1,195).Select(Function(i) 125.0+i*1.125).ToArray()
             Case "tied" : first={1,2,2,5} : second={2,4,6}
             Case "negative" : first={-12,-10,-9,-9} : second={-5,-4,-2}
             Case "constant" : first={7,7,7,7} : second={7,7,7}
@@ -360,15 +363,25 @@ Public Class MannWhitney59AdapterTests
                         Dim pair=WindowsMannWhitney59.HistogramInput(data.X,data.varNames)
                         SameHistogram(CategoricalHistogram.Compute(pair.Item1,pair.Item2,OrdinaryOptions()),prepared.Histogram)
                         guard.FreezeInput()
-                        Dim acquired="",writes=0,draws=0,boxes=0
+                        Dim acquired="",writes=0,draws=0,boxes=0,moves=0
                         OptionalChartOutput61.AcquireTarget(form.SelectedOptionalDestination61(),Sub() acquired="workbook",Sub() acquired="worksheet",Sub() acquired="range")
                         Assert.AreEqual(If(destination=0,"range","worksheet"),acquired)
-                        form.ExecuteOptionalChart61(guard,Function() True,Sub() writes+=1,If(box,DirectCast(Function()
-                            boxes+=1 : Return 1600.0
-                        End Function,Func(Of Double)),Nothing),Sub(top)
-                            guard.EnsureCurrent() : draws+=1 : Assert.AreEqual(1,writes) : Assert.AreEqual(If(box,1624.0,1024.0),top)
-                        End Sub,Function() 1000.0,Sub(ex) Assert.Fail(ex.ToString()))
-                        Assert.AreEqual(1,writes) : Assert.AreEqual(1,draws) : Assert.AreEqual(If(box,1,0),boxes)
+                        Dim owned As New Object,initialLeft=If(destination=0,320.0,20.0),initialTop=If(destination=0,480.0,20.0),left=initialLeft
+                        Dim events As New List(Of String)
+                        form.ExecuteMannWhitneyChartFirst61(guard,Function() True,Function()
+                            events.Add("create") : draws+=1 : Assert.AreEqual(0,writes) : Assert.AreEqual(0,boxes)
+                            Assert.AreEqual(initialLeft,left) : Assert.IsTrue(initialTop>=20)
+                            Return owned
+                        End Function,Sub()
+                            events.Add("write") : writes+=1 : left=777.0 'Post-AutoFit column position.
+                        End Sub,If(box,DirectCast(Function()
+                            events.Add("box") : boxes+=1 : Return 1600.0
+                        End Function,Func(Of Double)),Nothing),Function() 1000.0,Sub(actual,top)
+                            events.Add("move") : guard.EnsureCurrent() : moves+=1 : Assert.AreSame(owned,actual)
+                            Assert.AreEqual(1,writes) : Assert.AreEqual(777.0,left) : Assert.AreEqual(If(box,1624.0,1024.0),top)
+                        End Sub,Sub(actual) Assert.Fail("Completed histogram must not be discarded."),Sub(ex) Assert.Fail(ex.ToString()))
+                        CollectionAssert.AreEqual(If(box,New String(){"create","write","box","move"},New String(){"create","write","move"}),events.ToArray())
+                        Assert.AreEqual(1,writes) : Assert.AreEqual(1,draws) : Assert.AreEqual(1,moves) : Assert.AreEqual(If(box,1,0),boxes)
                     End Using
                 End Using
             Next
@@ -391,6 +404,112 @@ Public Class MannWhitney59AdapterTests
         For Each route In {"RunMannWhitney","RunCategoricalHistogram"}
             Assert.IsTrue(CallsMethod(GetType(UibyID).GetMethod(route,flags),"BESHStatNG.CategoricalHistogramExcel","AddChart"),route)
         Next
+    End Sub
+    <TestMethod>
+    Public Sub OwnerChartFirstSequenceRejectsReportFirstOrder()
+        Dim events As New List(Of String)
+        Using form As New UibyID(HelpTopic.MannWhitneyTest)
+            form.ExecuteOptionalChart61(Nothing,Function() True,Sub() events.Add("write"),Function()
+                events.Add("box") : Return 200.0
+            End Function,Sub(top) events.Add("create"),Function() 100.0,Nothing)
+        End Using
+        Assert.ThrowsException(Of AssertFailedException)(Sub() CollectionAssert.AreEqual(New String(){"create","write","box","move"},events.ToArray()))
+        CollectionAssert.AreEqual(New String(){"write","box","create"},events.ToArray(),"Shared Cochran/default order is unchanged.")
+        CaptureChartFirst("default-report-first",events)
+        events.Clear()
+        Dim owned As New Object
+        Using form As New UibyID(HelpTopic.MannWhitneyTest)
+            form.ExecuteMannWhitneyChartFirst61(Nothing,Function() True,Function()
+                events.Add("create") : Return owned
+            End Function,Sub() events.Add("write"),Function()
+                events.Add("box") : Return 200.0
+            End Function,Function() 100.0,Sub(actual,top)
+                Assert.AreSame(owned,actual) : Assert.AreEqual(224.0,top) : events.Add("move")
+            End Sub,Sub(actual) Assert.Fail("Successful chart discarded"),Nothing)
+        End Using
+        CaptureChartFirst("MW-chart-first",events)
+        CollectionAssert.AreEqual(New String(){"create","write","box","move"},events.ToArray())
+        Assert.IsTrue(CallsMethod(GetType(UibyID).GetMethod("RunMannWhitney",Reflection.BindingFlags.NonPublic Or Reflection.BindingFlags.Instance),"BESHStatNG.UibyID","ExecuteMannWhitneyChartFirst61"))
+    End Sub
+    <DataTestMethod>
+    <DataRow("decline")> <DataRow("unavailable")> <DataRow("create-fault")> <DataRow("create-null")>
+    <DataRow("write-fault")> <DataRow("box-fault")> <DataRow("move-fault")>
+    <DataRow("create-fault-write-fault")> <DataRow("create-fault-box-fault")>
+    <DataRow("retire-before")> <DataRow("retire-create")> <DataRow("retire-write")>
+    <DataRow("retire-before-box")> <DataRow("retire-box")> <DataRow("retire-move")>
+    <DataRow("cancel-create")> <DataRow("cancel-move")> <DataRow("lifecycle-create")> <DataRow("lifecycle-move")>
+    Public Sub ChartFirstFaultsKeepHonestReportAndOwnedCleanupContracts(mode As String)
+        Dim events As New List(Of String),owned As New Object,preexisting As New Object,retained As Object=Nothing
+        Dim current=mode<>"retire-before",writes=0,boxes=0,moves=0,notices=0,deletes=0
+        Dim writeError As New InvalidOperationException("write"),boxError As New InvalidOperationException("box"),caught As Exception=Nothing
+        Using guard As New OptionalChartInputGuard61(New WindowsDocumentLifecycle,Function() current)
+            Using form As New UibyID(HelpTopic.MannWhitneyTest)
+                Try
+                    form.ExecuteMannWhitneyChartFirst61(guard,Function() mode<>"decline",Function()
+                        events.Add("create")
+                        If mode="cancel-create" Then Throw New OperationCanceledException()
+                        If mode="lifecycle-create" Then Throw New DocumentLifecycleException(DocumentInvalidationReason.DocumentChanged)
+                        If mode="create-null" Then Return Nothing
+                        If mode="unavailable" OrElse mode.StartsWith("create-fault",StringComparison.Ordinal) Then Throw New InvalidOperationException("chart unavailable")
+                        retained=owned
+                        If mode="retire-create" Then current=False
+                        Return owned
+                    End Function,Sub()
+                        events.Add("write") : writes+=1
+                        If mode.EndsWith("write-fault",StringComparison.Ordinal) Then Throw writeError
+                        If mode="retire-write" Then current=False
+                    End Sub,Function()
+                        events.Add("box") : boxes+=1
+                        If mode.EndsWith("box-fault",StringComparison.Ordinal) Then Throw boxError
+                        If mode="retire-box" Then current=False
+                        Return 200.0
+                    End Function,Function()
+                        If mode="retire-before-box" Then current=False
+                        Return 250.0 'Report taller than box; never include provisional histogram.
+                    End Function,Sub(actual,top)
+                        events.Add("move") : moves+=1 : Assert.AreSame(owned,actual) : Assert.AreEqual(274.0,top)
+                        If mode="cancel-move" Then Throw New OperationCanceledException()
+                        If mode="lifecycle-move" Then Throw New DocumentLifecycleException(DocumentInvalidationReason.DocumentChanged)
+                        If mode="move-fault" Then Throw New InvalidOperationException("move")
+                        If mode="retire-move" Then current=False
+                    End Sub,Sub(actual)
+                        events.Add("delete") : deletes+=1 : Assert.AreSame(owned,actual) : Assert.AreNotSame(preexisting,actual)
+                    End Sub,Sub(ex)
+                        events.Add("notice") : notices+=1 : Assert.AreEqual(1,writes) : Assert.AreEqual(1,boxes)
+                        If retained IsNot Nothing Then Assert.AreEqual(1,deletes,"Clean provisional histogram before showing the notice.")
+                    End Sub)
+                Catch ex As Exception
+                    caught=ex
+                End Try
+            End Using
+        End Using
+        CaptureChartFirst("fault-" & mode,events)
+        Dim ordinaryNotice={"unavailable","create-fault","create-null","move-fault"}.Contains(mode)
+        Assert.AreEqual(If(ordinaryNotice,1,0),notices)
+        If mode="decline" Then Assert.AreEqual(0,events.Count)
+        If mode.EndsWith("write-fault",StringComparison.Ordinal) Then Assert.AreSame(writeError,caught)
+        If mode.EndsWith("box-fault",StringComparison.Ordinal) Then Assert.AreSame(boxError,caught)
+        If mode.StartsWith("retire-",StringComparison.Ordinal) OrElse mode.StartsWith("lifecycle-",StringComparison.Ordinal) Then Assert.IsInstanceOfType(caught,GetType(DocumentLifecycleException))
+        If mode.StartsWith("cancel-",StringComparison.Ordinal) Then Assert.IsInstanceOfType(caught,GetType(OperationCanceledException))
+        If ordinaryNotice OrElse mode="decline" Then Assert.IsNull(caught)
+        Assert.AreEqual(If(retained IsNot Nothing,1,0),deletes)
+        Assert.IsTrue(writes<=1 AndAlso boxes<=1 AndAlso moves<=1 AndAlso notices<=1)
+        If mode="retire-create" OrElse mode="cancel-create" OrElse mode="lifecycle-create" OrElse mode="retire-before" Then Assert.AreEqual(0,writes)
+        If mode="retire-write" OrElse mode.EndsWith("write-fault",StringComparison.Ordinal) OrElse mode="retire-before-box" Then Assert.AreEqual(0,boxes)
+    End Sub
+    <TestMethod>
+    Public Sub ChartFirstCancellationBeforeConsentDoesNothing()
+        Assert.ThrowsException(Of OperationCanceledException)(Sub() MannWhitneyChartFirst59.Execute(Of Object)(Function()
+            Assert.Fail("Consent reached after cancellation") : Return True
+        End Function,Function()
+            Assert.Fail("Creation reached after cancellation") : Return Nothing
+        End Function,Sub() Assert.Fail("Write"),Nothing,Function() 0.0,Sub(chart,top) Assert.Fail("Move"),Sub(chart) Assert.Fail("Delete"),Function() True))
+    End Sub
+    Private Shared Sub CaptureChartFirst(id As String,events As IEnumerable(Of String))
+        Dim folder=Environment.GetEnvironmentVariable("BESH_5961_CAPTURE")
+        If String.IsNullOrEmpty(folder) Then Return
+        IO.Directory.CreateDirectory(folder)
+        IO.File.WriteAllLines(IO.Path.Combine(folder,id & ".txt"),events)
     End Sub
     Private Shared Function CallsMethod(root As Reflection.MethodBase,targetType As String,target As String) As Boolean
         Dim pending As New Queue(Of Reflection.MethodBase),seen As New HashSet(Of Integer)
