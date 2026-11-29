@@ -157,7 +157,11 @@ origin when no table is requested). Charts are created at the destination before
 report is written and then moved to their final position, so a report write cannot leave
 them blank; a failed report write removes only the charts this run created, and a chart
 that cannot be created or placed is skipped with a notice while the other requested
-outputs are kept.
+outputs are kept. Creation is ownership-tracked from the moment the chart object exists:
+the creation size is validated (two finite, positive dimensions), and if it cannot be
+read the new chart is removed again. If the final placement anchor cannot be read, all
+provisional charts of that run are removed with a placement-only notice and any already
+written table is kept.
 
 The **detrended** chart keeps the ordinary axes orientation (X = observed value,
 Y = normal score) but plots the **signed deviation from the selected reference line**:

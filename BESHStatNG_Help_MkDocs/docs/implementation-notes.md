@@ -21,7 +21,16 @@ early as possible (creation faults delete only the new chart), creation before a
 write, unchanged descriptive write, then movement of the same chart objects to the actual
 post-write anchor with original dimensions restored and 24-point stacking, ordinary then
 detrended per variable; a write fault deletes only this run's provisional charts and a
-move fault only that chart, with notices shown after the valid outputs succeed. The 69
+move fault only that chart, with notices shown after the valid outputs succeed. The owned
+identity is registered immediately on successful creation and the size readback is
+validated (two finite positive coordinates); any failure before transfer to the run list
+releases that identity exactly once. The final anchor is read only when provisional
+charts exist and is validated; if it cannot be read, every provisional chart of the run
+is removed (cleanup continues past individual delete failures) with a placement-only
+notice while written tables are kept. On the combined route the ordinary chart is created
+through `GeneralScatterPlotOwned`, which captures the allocated `Shape` at the allocation
+boundary and deletes exactly that shape if a later initialization step fails; the legacy
+`GeneralScatterPlot` body, signature and all other callers are unchanged. The 69
 plan validates axis scales (finite, ordered, positive major unit, enclosing all points and
 the zero line) and widens locally to the exact extrema when the unchanged legacy scaler
 would clip (e.g. extent 9.99–19.99 legacy-scaled to 10–22); unrepresentable bounds make

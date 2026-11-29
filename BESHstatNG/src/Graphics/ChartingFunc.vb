@@ -172,6 +172,92 @@ Namespace graphics
 
         End Function
 
+        ''' <summary>04A.69 combined-route-only ownership-aware twin of
+        ''' <see cref="GeneralScatterPlot"/>: identical scatter initialization and styling,
+        ''' but the allocated <see cref="Shape"/> is captured at the allocation boundary
+        ''' (returned through <paramref name="ownedShape"/>) and deleted exactly once if any
+        ''' later initialization step throws. The legacy <see cref="GeneralScatterPlot"/> body,
+        ''' signature and all existing callers are unchanged.</summary>
+        ''' <param name="arX">X‑coordinates.</param>
+        ''' <param name="arY">Y‑coordinates.</param>
+        ''' <param name="strYname">Y‑axis label.</param>
+        ''' <param name="strXname">X‑axis label.</param>
+        ''' <param name="ws">Worksheet where the chart will be created.</param>
+        ''' <param name="ownedShape">Receives the allocated Shape; set to Nothing after a
+        ''' failed creation (the shape is deleted before the exception propagates).</param>
+        ''' <returns>An Excel <see cref="Microsoft.Office.Interop.Excel.Chart"/> object.</returns>
+        Public Function GeneralScatterPlotOwned(arX() As Double, arY() As Double,
+                                                strYname As String, strXname As String, ws As Worksheet,
+                                                ByRef ownedShape As Shape,
+                                                Optional strTitle As String = "Theil-Sen nonparametric regression plot") As Microsoft.Office.Interop.Excel.Chart
+            'same optimal scaling as GeneralScatterPlot
+            Dim udPlotAxis As CHARTscale = ChartScaling(arX.Min(), arX.Max())
+
+            'allocation boundary: the shape is owned from this point on
+            Dim shp As Shape = ws.Shapes.AddChart
+            ownedShape = shp
+            Try
+                With shp
+                    With .Chart
+                        .ChartType = XlChartType.xlXYScatter
+
+                        'delete extra series
+                        Do Until .SeriesCollection.Count = 0
+                            .SeriesCollection(1).Delete
+                        Loop
+
+                        .Legend.Delete()
+                        .Axes(XlAxisType.xlValue).MajorGridlines.Delete
+                        .Axes(XlAxisType.xlCategory).MinimumScale = udPlotAxis.Min
+                        .Axes(XlAxisType.xlCategory).MaximumScale = udPlotAxis.Max
+                        .Axes(XlAxisType.xlCategory).MajorUnit = udPlotAxis.Scale
+                        .Axes(XlAxisType.xlValue).CrossesAt = -1.0E+100
+                        .Axes(XlAxisType.xlCategory).CrossesAt = -1.0E+100
+
+                        .SeriesCollection.NewSeries
+                        With .SeriesCollection(1)
+                            .XValues = arX
+                            .Values = arY
+                            .Name = "Data"
+                            .MarkerStyle = 8
+                            .MarkerSize = 5
+                            .MarkerForegroundColor = RGB(100, 100, 100)
+                            .Format.Fill.Visible = False
+                        End With
+                    End With
+                    'title block factored out: a Try block cannot contain On Error statements
+                    ApplyScatterAxisTitles(shp.Chart, strYname, strXname, strTitle)
+                    Return shp.Chart
+                End With
+            Catch
+                'incomplete creation: delete only the shape allocated above, never anything else
+                Try
+                    shp.Delete()
+                Catch
+                End Try
+                ownedShape = Nothing
+                Throw
+            End Try
+        End Function
+
+        ' Separate method because a Try block cannot contain On Error statements.
+        ' Identical title/axis command sequence to the one inside GeneralScatterPlot.
+        Private Sub ApplyScatterAxisTitles(ch As Microsoft.Office.Interop.Excel.Chart, strYname As String, strXname As String, strTitle As String)
+            On Error Resume Next
+            With ch
+                .Axes(XlAxisType.xlValue, XlAxisGroup.xlPrimary).HasTitle = False
+                .Axes(XlAxisType.xlValue, XlAxisGroup.xlPrimary).HasTitle = True
+                .Axes(XlAxisType.xlValue, XlAxisGroup.xlPrimary).AxisTitle.text = strYname
+                .Axes(XlAxisType.xlCategory, XlAxisGroup.xlPrimary).HasTitle = False
+                .Axes(XlAxisType.xlCategory, XlAxisGroup.xlPrimary).HasTitle = True
+                .Axes(XlAxisType.xlCategory, XlAxisGroup.xlPrimary).AxisTitle.text = strXname
+                .HasTitle = False
+                .HasTitle = True
+                .ChartTitle.Text = strTitle
+            End With
+            On Error GoTo 0
+        End Sub
+
         ''' <summary>
         ''' Computes optimal axis limits and major tick spacing for Excel charts using
         ''' the algorithm from:

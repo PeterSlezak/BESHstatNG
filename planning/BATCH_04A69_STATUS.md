@@ -116,3 +116,35 @@ owner-controlled combined merge.
   + focused vstest (`Graphics69*|Graphics31AdapterTests`); Help checks + strict mkdocs
   latest/versioned with the owner Python; methods.yml unchanged this pass, so the five
   checksum occurrences retain `065e7eff…` (re-verified after commit).
+
+## Final narrow ownership correction (C4 exception safety, Vibe)
+
+On top of `7f7d6f5a` (reviewed C1–C4 correction), one additive commit fixes the remaining
+exception-safety gaps only; C1–C3 and the successful C4 behavior are unchanged.
+
+- **A — ownership from creation through size capture:** `NormalPlotChartRun69.Execute`
+  registers the owned identity immediately on successful creation, validates the size
+  readback (two finite positive coordinates) and releases the identity exactly once on any
+  failure before transfer to the run list (no delete-by-count/name/scan). Combined-route
+  ordinary charts are created through the new `GeneralScatterPlotOwned`, which captures the
+  allocated `Shape` at the allocation boundary and deletes exactly that shape on any later
+  initialization failure; legacy `GeneralScatterPlot` and all other callers are untouched.
+  `addChartAt` deletes the owned `ChartObject` (or the allocated shape if the identity was
+  never obtained) on failure.
+- **B — post-write anchor failure:** the final anchor is read only when provisional charts
+  exist and is validated (non-null, two finite coordinates). A throwing/missing/malformed/
+  non-finite final anchor removes all of this run's provisional charts (cleanup continues
+  past individual delete failures) and reports a placement-only notice; written tables are
+  kept and no chart is claimed placed. The descriptive-only/no-chart route no longer reads
+  the final anchor at all.
+
+Pre-fix demonstration (same new tests against reviewed `7f7d6f5a` code, build green):
+61 focused net48 tests, 12 failed = 1 inherited ROC bits failure + 11 gap tests
+(descriptive-only anchor read, 4 size-readback fault modes, malformed detrended size,
+final-anchor throw, 3 malformed final-anchor modes, no-chart route). After the fix:
+61 tests, 60 passed, 1 failed = the same inherited
+`RocActualAdapterSnapshotsSeedStateAndTablesWithoutRendering`
+(4605493568939753472 vs 4604930618986332160, identical on pristine 68 `51745e3e`).
+Portable 68 replay: Core 28/28, Common 17/17 PASS. Help focused checks, generator/catalog
+`--check`s and strict MkDocs latest/versioned all PASS; methods.yml unchanged
+(SHA-256 `065e7eff…`, five occurrences across the four generated outputs re-verified).

@@ -20,9 +20,15 @@ Public Class Graphics69RunSeamTests
         Public AnchorAfter As Double() = {900.0R, 1200.0R}
         Public Consent As Boolean = True
         Public ConsentAsked As Integer
+        Public FailCreateOrdinaryAt As Integer = -1
         Public FailCreateDetrendedAt As Integer = -1
         Public FailMoveAt As Integer = -1
         Public FailWrite As Boolean
+        Public GetSizeFaultOn As Integer = -1 ' 1-based index among successfully created charts
+        Public GetSizeFault As String = "throw" ' throw | short | nonfinite | nonpositive
+        Public AnchorAfterFault As String = "ok" ' ok | throw | nothing | short | nonfinite
+        Public ReadOnly CallbackDeleted As New List(Of Object)
+        Private createdCount As Integer
         Public ReadOnly UserChart As New Object()
 
         Public Sub New()
@@ -32,14 +38,27 @@ Public Class Graphics69RunSeamTests
         Public Function Callbacks() As graphics.NormalPlotChartRun69.Callbacks
             Return New graphics.NormalPlotChartRun69.Callbacks(
                 Function(i As Integer, l As Double, t As Double) As Object
+                    createdCount += 1
+                    If i = FailCreateOrdinaryAt Then
+                        ' failure AFTER allocation: the callback owns and cleans its own object
+                        Log.Add("createOrdinaryFault:" & i)
+                        Dim fo As New Object()
+                        OwnedStore.Add(fo) : Sizes(fo) = {480.0R, 300.0R}
+                        CallbackDeleted.Add(fo)
+                        Throw New InvalidOperationException("ordinary creation fault after allocation")
+                    End If
                     Log.Add("createOrdinary:" & i & ":" & l & ":" & t)
                     Dim o As New Object()
                     OwnedStore.Add(o) : Sizes(o) = {480.0R, 300.0R}
                     Return o
                 End Function,
                 Function(i As Integer, l As Double, t As Double) As Object
+                    createdCount += 1
                     If i = FailCreateDetrendedAt Then
                         Log.Add("createDetrendedFault:" & i)
+                        Dim fo As New Object()
+                        OwnedStore.Add(fo) : Sizes(fo) = {480.0R, 300.0R}
+                        CallbackDeleted.Add(fo)
                         Throw New InvalidOperationException("detrended creation fault after ownership")
                     End If
                     Log.Add("createDetrended:" & i & ":" & l & ":" & t)
@@ -57,9 +76,25 @@ Public Class Graphics69RunSeamTests
                 End Function,
                 Function(afterWrite As Boolean) As Double()
                     Log.Add(If(afterWrite, "anchorAfter", "anchorBefore"))
+                    If afterWrite Then
+                        Select Case AnchorAfterFault
+                            Case "throw" : Throw New InvalidOperationException("final anchor fault")
+                            Case "nothing" : Return Nothing
+                            Case "short" : Return New Double() {900.0R}
+                            Case "nonfinite" : Return New Double() {Double.NaN, 1200.0R}
+                        End Select
+                    End If
                     Return If(afterWrite, AnchorAfter, AnchorBefore)
                 End Function,
                 Function(co As Object) As Double()
+                    If createdCount = GetSizeFaultOn Then
+                        Select Case GetSizeFault
+                            Case "throw" : Throw New InvalidOperationException("size readback fault")
+                            Case "short" : Return New Double() {1.0R}
+                            Case "nonfinite" : Return New Double() {Double.NaN, 300.0R}
+                            Case "nonpositive" : Return New Double() {480.0R, 0.0R}
+                        End Select
+                    End If
                     Return Sizes(co)
                 End Function,
                 Sub(co As Object, l As Double, t As Double, w As Double, h As Double)
@@ -118,7 +153,7 @@ Public Class Graphics69RunSeamTests
         Dim r = graphics.NormalPlotChartRun69.Execute(s, {"v"}, Nothing, rec.Callbacks())
         Assert.IsFalse(r.Declined)
         Assert.AreEqual(0, r.Created.Count) : Assert.AreEqual(0, r.Placed.Count) : Assert.AreEqual(0, r.Notices.Count)
-        CollectionAssert.AreEqual({"consent", "write", "anchorAfter"}, rec.Log.ToArray())
+        CollectionAssert.AreEqual({"consent", "write"}, rec.Log.ToArray()) ' no charts -> final anchor is never read
         Assert.AreEqual(1, rec.ConsentAsked)
         Assert.AreEqual(0, rec.Deleted.Count)
     End Sub
@@ -245,6 +280,94 @@ Public Class Graphics69RunSeamTests
         Assert.AreEqual(2 * logAfterFirst.Count, rec.Log.Count)
         Assert.AreEqual(0, rec.Deleted.Count)
         Assert.IsFalse(rec.Deleted.Contains(rec.UserChart))
+    End Sub
+
+    ' ---------- C4 exception-safety: post-allocation faults, size readback, final anchor ----------
+
+    <TestMethod>
+    Public Sub OrdinaryCreationFaultAfterAllocationIsCallbackOwnedAndNotDoubleDeleted()
+        Dim rec As New RunRecorder() With {.FailCreateOrdinaryAt = 0}
+        Dim s = New graphics.NormalPlotChartSelection69(True, True, False)
+        Dim r = graphics.NormalPlotChartRun69.Execute(s, {"a"}, {Plan("a")}, rec.Callbacks())
+        Assert.IsFalse(r.Declined)
+        Assert.AreEqual(1, r.Created.Count) ' only the detrended chart survived
+        Assert.IsTrue(r.Created(0).IsDetrended)
+        Assert.AreEqual(1, r.Placed.Count)
+        Assert.AreEqual(1, rec.CallbackDeleted.Count) ' the callback cleaned its own incomplete chart
+        Assert.AreEqual(0, rec.Deleted.Count) ' the run never double-deletes a callback-owned fault
+        Assert.AreEqual(1, r.Notices.Count)
+        Assert.IsTrue(r.Notices(0).Contains("a") AndAlso r.Notices(0).Contains("Normal Q-Q Plot") AndAlso Not r.Notices(0).Contains("Detrended"))
+        Assert.IsTrue(rec.Log.Contains("createOrdinaryFault:0"))
+    End Sub
+
+    <DataTestMethod>
+    <DataRow("throw")><DataRow("short")><DataRow("nonfinite")><DataRow("nonpositive")>
+    Public Sub SizeReadbackFaultAfterOrdinaryCreationDeletesOwnedChartOnce(fault As String)
+        Dim rec As New RunRecorder() With {.GetSizeFaultOn = 1, .GetSizeFault = fault}
+        Dim s = New graphics.NormalPlotChartSelection69(True, True, False)
+        Dim r = graphics.NormalPlotChartRun69.Execute(s, {"a"}, {Plan("a")}, rec.Callbacks())
+        Assert.AreEqual(1, r.Created.Count) ' detrended only
+        Assert.IsTrue(r.Created(0).IsDetrended)
+        Assert.AreEqual(1, r.Placed.Count)
+        Assert.AreEqual(1, rec.Deleted.Count) ' the allocated ordinary chart is released exactly once
+        Assert.AreNotSame(rec.UserChart, rec.Deleted(0))
+        Assert.AreEqual(1, r.Notices.Count)
+        Assert.IsTrue(r.Notices(0).Contains("size readback"), r.Notices(0))
+    End Sub
+
+    <TestMethod>
+    Public Sub MalformedSizeOnDetrendedDeletesOnlyThatChartAndKeepsOrdinary()
+        Dim rec As New RunRecorder() With {.GetSizeFaultOn = 2, .GetSizeFault = "short"}
+        Dim s = New graphics.NormalPlotChartSelection69(True, True, False)
+        Dim r = graphics.NormalPlotChartRun69.Execute(s, {"a"}, {Plan("a")}, rec.Callbacks())
+        Assert.AreEqual(1, r.Created.Count)
+        Assert.IsFalse(r.Created(0).IsDetrended)
+        Assert.AreEqual(1, r.Placed.Count)
+        Assert.AreEqual(1, rec.Deleted.Count)
+        Assert.AreNotSame(rec.UserChart, rec.Deleted(0))
+        Assert.IsTrue(r.Notices(0).Contains("Detrended"))
+    End Sub
+
+    <TestMethod>
+    Public Sub FinalAnchorThrowRemovesAllProvisionalChartsAndKeepsWrittenTable()
+        Dim rec As New RunRecorder() With {.AnchorAfterFault = "throw"}
+        Dim s = New graphics.NormalPlotChartSelection69(True, True, True)
+        Dim r = graphics.NormalPlotChartRun69.Execute(s, {"a"}, {Plan("a")}, rec.Callbacks()) ' must not throw
+        Assert.IsFalse(r.Declined)
+        Assert.AreEqual(2, r.Created.Count)
+        Assert.AreEqual(0, r.Placed.Count)
+        Assert.AreEqual(2, rec.Deleted.Count)
+        Assert.IsFalse(rec.Deleted.Contains(rec.UserChart))
+        Assert.IsTrue(rec.Log.Contains("write")) ' the report table was written and preserved
+        Assert.AreEqual(1, r.Notices.Count)
+        Assert.IsTrue(r.Notices(0).Contains("placement"), r.Notices(0))
+        Assert.AreEqual(0, rec.Log.FindAll(Function(x) x.StartsWith("move")).Count)
+    End Sub
+
+    <DataTestMethod>
+    <DataRow("nothing")><DataRow("short")><DataRow("nonfinite")>
+    Public Sub MalformedFinalAnchorRemovesProvisionalChartsWithoutThrowing(fault As String)
+        Dim rec As New RunRecorder() With {.AnchorAfterFault = fault}
+        Dim s = New graphics.NormalPlotChartSelection69(True, False, False)
+        Dim r = graphics.NormalPlotChartRun69.Execute(s, {"a", "b"}, Nothing, rec.Callbacks())
+        Assert.AreEqual(2, r.Created.Count) : Assert.AreEqual(0, r.Placed.Count)
+        Assert.AreEqual(2, rec.Deleted.Count)
+        Assert.IsFalse(rec.Deleted.Contains(rec.UserChart))
+        Assert.AreEqual(1, r.Notices.Count)
+        Assert.IsTrue(r.Notices(0).Contains("placement"), r.Notices(0))
+    End Sub
+
+    <TestMethod>
+    Public Sub NoChartRouteNeverReadsTheFinalAnchor()
+        Dim rec As New RunRecorder()
+        Dim unavailable = graphics.DetrendedNormalPlotPlan69.Build(SpecFromCore({2.0R, 2.0R, 2.0R}, {1, 2, 3}, RefLine(2, 0, 2, 1), "Blom", "OLS"), "b")
+        Dim s = New graphics.NormalPlotChartSelection69(False, True, False) ' detrended-only, plan unavailable -> zero charts
+        Dim r = graphics.NormalPlotChartRun69.Execute(s, {"b"}, {unavailable}, rec.Callbacks())
+        Assert.AreEqual(0, r.Created.Count) : Assert.AreEqual(0, r.Placed.Count)
+        Assert.AreEqual(0, rec.Deleted.Count)
+        Assert.AreEqual(1, r.Notices.Count)
+        Assert.AreEqual(0, rec.Log.FindAll(Function(x) x = "anchorAfter").Count) ' final anchor never read without charts
+        Assert.AreEqual(1, rec.Log.FindAll(Function(x) x = "anchorBefore").Count) ' pre-write anchor still read once
     End Sub
 
     ' ---------- C2: one spec/plan per selected variable ----------

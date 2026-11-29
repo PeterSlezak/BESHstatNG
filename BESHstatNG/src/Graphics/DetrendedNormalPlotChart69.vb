@@ -300,9 +300,14 @@ Namespace graphics
         ''' <summary>Executes the output transaction: consent preflight → create requested owned
         ''' charts at the destination BEFORE any report write → write unchanged descriptive
         ''' output → move the same chart objects to the actual post-write anchor with 24 pt
-        ''' stacking, ordinary then detrended per variable. Write failure deletes only the
-        ''' provisional charts of this invocation and rethrows; creation/movement failure
-        ''' deletes only the incomplete owned chart and records a notice. Declined consent
+        ''' stacking, ordinary then detrended per variable. The owned identity is registered
+        ''' immediately on successful creation and the size readback is validated (two finite
+        ''' positive coordinates); any failure before transfer to the run list releases that
+        ''' identity exactly once. Write failure deletes only the provisional charts of this
+        ''' invocation and rethrows; creation/movement failure deletes only the incomplete owned
+        ''' chart and records a notice. The final anchor is read only when provisional charts
+        ''' exist and is validated; if it cannot be read, every provisional chart is removed and
+        ''' a placement-only notice is reported while written tables are kept. Declined consent
         ''' creates and writes nothing.</summary>
         Public Shared Function Execute(selection As NormalPlotChartSelection69, names As String(), plans As DetrendedNormalPlotPlan69(), cb As Callbacks) As Result69
             If selection Is Nothing Then Throw New ArgumentNullException(NameOf(selection))
@@ -322,23 +327,31 @@ Namespace graphics
                     left = baseAnchor(0) : top = baseAnchor(1) + i * 24.0R
                 End If
                 If selection.Ordinary Then
+                    Dim co As Object = Nothing
                     Try
-                        Dim co = cb.CreateOrdinary(i, left, top)
+                        co = cb.CreateOrdinary(i, left, top)
                         If co Is Nothing Then Throw New InvalidOperationException("Chart ownership is missing.")
-                        Dim sz = cb.GetSize(co)
-                        created.Add(New Entry(i, False, co, sz(0), sz(1)))
+                        Dim w As Double, h As Double
+                        ReadSize(cb.GetSize(co), w, h)
+                        created.Add(New Entry(i, False, co, w, h))
                     Catch ex As Exception
+                        ' the run owns the identity from successful creation: release it exactly
+                        ' once before recording the failure (never delete by count/name/scan)
+                        ReleaseOwned(cb, co, notices, names(i) & " (Normal Q-Q Plot)")
                         notices.Add(names(i) & " (Normal Q-Q Plot): " & ex.Message)
                     End Try
                 End If
                 If selection.Detrended Then
                     If plans IsNot Nothing AndAlso plans(i) IsNot Nothing AndAlso plans(i).Available Then
+                        Dim co As Object = Nothing
                         Try
-                            Dim co = cb.CreateDetrended(i, left, top)
+                            co = cb.CreateDetrended(i, left, top)
                             If co Is Nothing Then Throw New InvalidOperationException("Chart ownership is missing.")
-                            Dim sz = cb.GetSize(co)
-                            created.Add(New Entry(i, True, co, sz(0), sz(1)))
+                            Dim w As Double, h As Double
+                            ReadSize(cb.GetSize(co), w, h)
+                            created.Add(New Entry(i, True, co, w, h))
                         Catch ex As Exception
+                            ReleaseOwned(cb, co, notices, names(i) & " (Detrended Normal Q-Q Plot)")
                             notices.Add(names(i) & " (Detrended Normal Q-Q Plot): " & ex.Message)
                         End Try
                     Else
@@ -353,33 +366,71 @@ Namespace graphics
                     cb.WriteDescriptive()
                 Catch
                     For Each e In created
-                        Try
-                            cb.DeleteChart(e.Owned)
-                        Catch
-                        End Try
+                        ReleaseOwned(cb, e.Owned, notices, names(e.VariableIndex) & If(e.IsDetrended, " (Detrended Normal Q-Q Plot)", " (Normal Q-Q Plot)"))
                     Next
                     Throw
                 End Try
             End If
 
-            Dim anchor2 = cb.ReadAnchor(True)
-            Dim left2 As Double = anchor2(0), topCursor As Double = anchor2(1)
             Dim placed As New List(Of Entry)
-            For Each e In created
+            If created.Count > 0 Then
+                ' The final anchor is only needed when provisional charts exist. Read it
+                ' defensively: a throwing/missing/malformed/nonfinite anchor is a
+                ' placement-only failure that removes this invocation's provisional charts
+                ' (cleanup continues past individual delete failures) and keeps any already
+                ' written tables; no chart is ever claimed placed.
+                Dim anchor2 As Double() = Nothing
+                Dim anchorOk As Boolean = False
                 Try
-                    cb.MoveChart(e.Owned, left2, topCursor, e.Width, e.Height)
-                    placed.Add(e)
-                    topCursor += e.Height + 24.0R
-                Catch ex As Exception
-                    Try
-                        cb.DeleteChart(e.Owned)
-                    Catch
-                    End Try
-                    notices.Add(names(e.VariableIndex) & If(e.IsDetrended, " (Detrended Normal Q-Q Plot)", " (Normal Q-Q Plot)") & " placement: " & ex.Message)
+                    anchor2 = cb.ReadAnchor(True)
+                    anchorOk = anchor2 IsNot Nothing AndAlso anchor2.Length >= 2 AndAlso Finite(anchor2(0)) AndAlso Finite(anchor2(1))
+                Catch
+                    anchorOk = False
                 End Try
-            Next
+                If Not anchorOk Then
+                    For Each e In created
+                        ReleaseOwned(cb, e.Owned, notices, names(e.VariableIndex) & If(e.IsDetrended, " (Detrended Normal Q-Q Plot)", " (Normal Q-Q Plot)"))
+                    Next
+                    notices.Add("Chart placement unavailable: the final destination anchor could not be read; all provisional charts were removed and any written output was kept.")
+                    Return New Result69(False, created, placed, notices)
+                End If
+                Dim left2 As Double = anchor2(0), topCursor As Double = anchor2(1)
+                For Each e In created
+                    Try
+                        cb.MoveChart(e.Owned, left2, topCursor, e.Width, e.Height)
+                        placed.Add(e)
+                        topCursor += e.Height + 24.0R
+                    Catch ex As Exception
+                        ReleaseOwned(cb, e.Owned, notices, names(e.VariableIndex) & If(e.IsDetrended, " (Detrended Normal Q-Q Plot)", " (Normal Q-Q Plot)"))
+                        notices.Add(names(e.VariableIndex) & If(e.IsDetrended, " (Detrended Normal Q-Q Plot)", " (Normal Q-Q Plot)") & " placement: " & ex.Message)
+                    End Try
+                Next
+            End If
             Return New Result69(False, created, placed, notices)
         End Function
+
+        Private Shared Function Finite(value As Double) As Boolean
+            Return Not Double.IsNaN(value) AndAlso Not Double.IsInfinity(value)
+        End Function
+
+        ''' <summary>Validates the creation-time size readback: expected shape (two
+        ''' coordinates) with finite, strictly positive width and height.</summary>
+        Private Shared Sub ReadSize(sz As Double(), ByRef w As Double, ByRef h As Double)
+            If sz Is Nothing OrElse sz.Length < 2 Then Throw New InvalidOperationException("Chart size readback is missing or malformed.")
+            w = sz(0) : h = sz(1)
+            If Not Finite(w) OrElse Not Finite(h) OrElse w <= 0 OrElse h <= 0 Then Throw New InvalidOperationException("Chart size readback is not finite and positive.")
+        End Sub
+
+        ''' <summary>Releases an owned identity exactly once; a failing delete never masks
+        ''' the primary error and is itself reported as a cleanup notice.</summary>
+        Private Shared Sub ReleaseOwned(cb As Callbacks, owned As Object, notices As List(Of String), context As String)
+            If owned Is Nothing Then Return
+            Try
+                cb.DeleteChart(owned)
+            Catch dex As Exception
+                notices.Add(context & " cleanup: " & dex.Message)
+            End Try
+        End Sub
     End Class
 
     ''' <summary>04A.69 native renderer for the detrended normal Q-Q chart: one marker-only

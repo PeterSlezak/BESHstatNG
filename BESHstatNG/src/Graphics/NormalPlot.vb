@@ -209,12 +209,13 @@ Namespace graphics
         Public Function addChartAt(ws As Worksheet, left As Double, top As Double) As ChartObject
             Dim series = PlotSeries()
 
-            Dim ch = GeneralScatterPlot(series.X, series.Y, "Normal Expected Scores", "Observed: " & Me.pvarName, ws)
-
-            ' Capture the owned identity as early as possible; any later failure deletes only
+            ' Capture the owned identity at the allocation boundary; any later failure
+            ' (Chart/Parent conversion, titles, reference line, anchoring) deletes only
             ' this newly created chart, never unrelated objects.
             Dim owned As ChartObject = Nothing
+            Dim allocated As Shape = Nothing
             Try
+                Dim ch = GeneralScatterPlotOwned(series.X, series.Y, "Normal Expected Scores", "Observed: " & Me.pvarName, ws, allocated)
                 owned = DirectCast(ch.Parent, ChartObject)
                 ApplyOrdinaryChartTitles(ch)
                 With ch
@@ -239,6 +240,13 @@ Namespace graphics
                 If owned IsNot Nothing Then
                     Try
                         owned.Delete()
+                    Catch
+                    End Try
+                ElseIf allocated IsNot Nothing Then
+                    ' creation succeeded at the shape level but the ChartObject identity was
+                    ' never obtained: delete the allocated shape itself
+                    Try
+                        allocated.Delete()
                     Catch
                     End Try
                 End If
