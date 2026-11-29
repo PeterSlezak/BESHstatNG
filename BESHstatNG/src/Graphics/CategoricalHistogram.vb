@@ -6,7 +6,6 @@ Imports System
 Imports System.Collections.Generic
 Imports System.Globalization
 Imports System.Linq
-Imports BESHStatNG.AppInfrastructure
 Imports Microsoft.Office.Interop.Excel
 
 ''' <summary>
@@ -92,26 +91,18 @@ Public NotInheritable Class CategoricalHistogramExcel
                                     Optional height As Double = 440.0R) As Chart
         If ws Is Nothing Then Throw New ArgumentNullException(NameOf(ws))
         If result Is Nothing Then Throw New ArgumentNullException(NameOf(result))
-        Return AddChartOwned61(ws,result,appearance,left,top,width,height,Nothing)
+        Return CType(Render(result, appearance, left, top, width, height, Function(kind, x, y, w, h) ws.Shapes.AddChart(kind, x, y, w, h)), Chart)
     End Function
 
     Public Shared Function AddRankChart(ws As Worksheet, ranks As MannWhitneyRankHistogram59, left As Double, top As Double, Optional cancellation As Func(Of Boolean)=Nothing) As Chart
         If ws Is Nothing Then Throw New ArgumentNullException(NameOf(ws))
         If ranks Is Nothing OrElse Not ranks.Available Then Throw New ArgumentException("A completed available pooled-rank snapshot is required.")
-        Return AddRankChartOwned61(ws,ranks,left,top,cancellation,Nothing)
-    End Function
-    Friend Shared Function AddChartOwned61(ws As Worksheet,result As CategoricalHistogramResult,appearance As CategoricalHistogramAppearance,left As Double,top As Double,width As Double,height As Double,owner As CategoricalRefreshOwner61) As Chart
-        Return CType(Render(result,appearance,left,top,width,height,Function(kind,x,y,w,h) ws.Shapes.AddChart(kind,x,y,w,h),completed:=Sub(chart) QueueFinalRefresh61(ws,CType(chart,Chart),owner)),Chart)
-    End Function
-    Friend Shared Function AddRankChartOwned61(ws As Worksheet,ranks As MannWhitneyRankHistogram59,left As Double,top As Double,cancellation As Func(Of Boolean),owner As CategoricalRefreshOwner61) As Chart
-        If ws Is Nothing Then Throw New ArgumentNullException(NameOf(ws))
-        If ranks Is Nothing OrElse Not ranks.Available Then Throw New ArgumentException("A completed available pooled-rank snapshot is required.")
-        Return CType(Render(ranks,RankAppearance(),left,top,720,440,Function(kind,x,y,w,h) ws.Shapes.AddChart(kind,x,y,w,h),cancellation,Sub(chart) QueueFinalRefresh61(ws,CType(chart,Chart),owner)),Chart)
+        Return CType(Render(ranks, RankAppearance(), left, top, 720, 440, Function(kind, x, y, w, h) ws.Shapes.AddChart(kind,x,y,w,h), cancellation), Chart)
     End Function
     Friend Shared Function RankAppearance() As CategoricalHistogramAppearance
         Return New CategoricalHistogramAppearance With {.ChartTitle="Mann–Whitney U / comparative rank histogram",.XAxisTitle="Pooled midrank",.YAxisTitle="Within-group percentage"}
     End Function
-    Friend Shared Function Render(result As ICategoricalHistogramData, appearance As CategoricalHistogramAppearance, left As Double, top As Double, width As Double, height As Double, create As Func(Of Integer,Double,Double,Double,Double,Object), Optional cancellation As Func(Of Boolean)=Nothing,Optional completed As Action(Of Object)=Nothing) As Object
+    Friend Shared Function Render(result As ICategoricalHistogramData, appearance As CategoricalHistogramAppearance, left As Double, top As Double, width As Double, height As Double, create As Func(Of Integer,Double,Double,Double,Double,Object), Optional cancellation As Func(Of Boolean)=Nothing) As Object
         If result Is Nothing Then Throw New ArgumentNullException(NameOf(result))
         Dim checkpoint As System.Action=Sub()
                                     If cancellation IsNot Nothing AndAlso cancellation() Then Throw New OperationCanceledException()
@@ -131,7 +122,7 @@ Public NotInheritable Class CategoricalHistogramExcel
 
         Dim chartType As XlChartType = ResolveChartType(result.Options)
 
-        Dim chartShape As Object = Nothing, completedChart As Object = Nothing
+        Dim chartShape As Object = Nothing
         Try
             checkpoint()
             chartShape = create(chartType, left, top, width, height)
@@ -164,8 +155,9 @@ Public NotInheritable Class CategoricalHistogramExcel
             Next
 
             ConfigureChart(chart, result, resolvedAppearance)
+            chart.Refresh()
             checkpoint()
-            completedChart=chart
+            Return chart
         Catch
             If chartShape IsNot Nothing Then
                 Try
@@ -175,57 +167,7 @@ Public NotInheritable Class CategoricalHistogramExcel
             End If
             Throw
         End Try
-        'Creation/formatting has committed. A finalization fault must not delete
-        'this valid chart; native wrappers queue exactly one UI-thread callback.
-        completed?.Invoke(completedChart)
-        Return completedChart
     End Function
-
-    Friend Shared Function IsOwnedChartCurrent61(expectedApp As Object,currentApp As Object,worksheet As Object,chart As Object,sessionId As String,bookId As String,sheetId As String,chartId As String,identity As Func(Of Object,String)) As Boolean
-        Try
-            If Not Object.ReferenceEquals(expectedApp,currentApp) OrElse identity(currentApp)<>sessionId Then Return False
-            If identity(worksheet)<>sheetId OrElse identity(worksheet.Parent)<>bookId OrElse identity(chart)<>chartId Then Return False
-            'A mutable name is only a lookup hint; exact COM identity and worksheet
-            'membership are checked. Deleted/replaced/same-named charts are skipped.
-            Dim embedded As Object=chart.Parent
-            Dim member As Object=worksheet.ChartObjects(CStr(embedded.Name))
-            Return identity(member.Chart)=chartId AndAlso identity(member.Parent)=sheetId
-        Catch
-            Return False
-        End Try
-    End Function
-    Private Shared Sub FinalizationWarning61(message As String)
-        Try : CoreServices.Logger.Warn(message) : Catch : End Try
-        'Deferred warnings use the existing diagnostic log, not a late modal
-        'dialog that could steal focus after the user moves to another chart.
-    End Sub
-    Friend Shared Function CompleteOwnedChart61(owner As CategoricalRefreshOwner61,valid As Func(Of Boolean),screenEnabled As Func(Of Boolean),refresh As System.Action,cleanup As System.Action,warning As Action(Of String),schedule As Action(Of System.Action)) As CategoricalRefreshTicket61
-        Dim ticket As New CategoricalRefreshTicket61(valid,screenEnabled,refresh,cleanup,warning)
-        owner?.Adopt(ticket)
-        ticket.Queue(schedule)
-        Return ticket
-    End Function
-    Private Shared Sub QueueFinalRefresh61(ws As Worksheet,chart As Chart,owner As CategoricalRefreshOwner61)
-        Dim lifetime As AppInfrastructure.WindowsDocumentLifecycle=Nothing
-        Try
-            Dim app=DirectCast(ws.Application,Application),book=DirectCast(ws.Parent,Workbook)
-            Dim sessionId=ExcelDnaOutputTargetAdapter.TargetIdentity(app),bookId=ExcelDnaOutputTargetAdapter.TargetIdentity(book),sheetId=ExcelDnaOutputTargetAdapter.TargetIdentity(ws),chartId=ExcelDnaOutputTargetAdapter.TargetIdentity(chart)
-            Dim thread=System.Threading.Thread.CurrentThread.ManagedThreadId
-            lifetime=AppInfrastructure.WindowsDocumentLifecycle.Create(app,outputOnly:=True)
-            lifetime.Watch(Function() AppInfrastructure.WindowsDocumentLifecycle.Observe(app,book,ws))
-            Dim observation=lifetime
-            CompleteOwnedChart61(owner,Function()
-                If System.Threading.Thread.CurrentThread.ManagedThreadId<>thread Then Return False
-                Dim currentApp=ExcelDna.Integration.ExcelDnaUtil.Application
-                If Not Object.ReferenceEquals(app,currentApp) OrElse ExcelDnaOutputTargetAdapter.TargetIdentity(currentApp)<>sessionId Then Return False
-                observation.EnsureCurrent()
-                Return IsOwnedChartCurrent61(app,currentApp,ws,chart,sessionId,bookId,sheetId,chartId,AddressOf ExcelDnaOutputTargetAdapter.TargetIdentity)
-            End Function,Function() app.ScreenUpdating,Sub() chart.Refresh(),Sub() observation.Dispose(),AddressOf FinalizationWarning61,Sub(action) ExcelDna.Integration.ExcelAsyncUtil.QueueAsMacro(Sub() action()))
-        Catch
-            Try : lifetime?.Dispose() : Catch : End Try
-            FinalizationWarning61("The chart is configured, but final redraw could not be prepared. Native visibility is not verified.")
-        End Try
-    End Sub
 
     Private Shared Sub ConfigureChart(chart As Object,
                                       result As ICategoricalHistogramData,

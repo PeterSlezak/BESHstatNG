@@ -139,8 +139,3 @@
 ### 04A.59–61 bounded correction (development source)
 
 Windows Mann–Whitney now requests its comparative-vertical pooled-rank chart automatically after valid successful output, independently of the remaining shift/descriptive/box options. The shared categorical renderer uses the Series returned by Excel `NewSeries`, avoiding invalid zero-based collection access. This fixes the source defect identified by the owner's 28 November Excel failure; corrective native retest remains NOT_RUN by Codex. Cochran prepares once per eligible request and preserves all exactly tied maximum identities under row permutations, with no rounding tolerance. Source acquisition and live destination guards, reentry/retirement checks and chart-only failure notices are covered by managed tests. All 04A.48 gates remain unchanged.
-
-
-## Mann–Whitney/shared categorical chart redraw correction v3 (development source)
-
-Categorical charts now request one guarded Excel-DNA UI-thread redraw after the initiating command returns, rather than Refresh inline during chart construction. Automatic Mann–Whitney rank data, signs, tables, options and chart style are unchanged. A completed chart survives a finalization warning. Closed/replaced/deleted/retired targets are skipped; screen updating, calculation, events and selection are not changed. Native visibility is NOT_VERIFIED pending owner retest; the owner's prior Select Data observation is not a proven diagnosis or formal native acceptance.

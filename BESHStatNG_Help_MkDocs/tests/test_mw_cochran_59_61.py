@@ -28,11 +28,4 @@ class MannWhitneyCochranHelpTests(unittest.TestCase):
         for word in ['Comparative pooled-rank histogram (vertical)','automatically','no histogram checkbox','within-group percentages','pooled midrank','200','NOT_RUN','no user Cancel button']:self.assertIn(word,mw)
         for word in ['equal-replication','conservative upper bound','Overall sample variance','Ccrit × sum','off by default','NOT_RUN','0.00003942464646464646']:self.assertIn(word,c)
         self.assertNotIn('Cochran bar chart',c)
-    def test_redraw_scope_does_not_claim_native_visibility_or_change_policy(self):
-        for name in ['mann-whitney-test.md','categorical-histogram.md']:
-            text=(DOCS/'methods'/name).read_text(encoding='utf-8')
-            for word in ['Native visibility is NOT_VERIFIED','after the','never selects/activates','state is preserved','not painted pixels']:
-                self.assertIn(word,text)
-        mw=(DOCS/'methods/mann-whitney-test.md').read_text(encoding='utf-8')
-        self.assertIn('no histogram checkbox',mw)
 if __name__=='__main__':unittest.main()

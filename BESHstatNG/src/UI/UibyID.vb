@@ -155,7 +155,6 @@ Public Class UibyID
     Private optionalOutputBook61 As Workbook, optionalOutputSheet61 As Worksheet
     Private optionalOutputKind61 As Integer
     Private optionalOutputAddress61 As String
-    Private ReadOnly categoricalRefresh61 As New CategoricalRefreshOwner61
     Private optionalChartRun61 As OptionalChartInputGuard61
     Private executionRun As WindowsExecutionRun
     Private executionPanel As System.Windows.Forms.TableLayoutPanel
@@ -866,7 +865,6 @@ Public Class UibyID
     End Function
 
     Private Sub ExecutionFormClosing(sender As Object, e As FormClosingEventArgs) Handles Me.FormClosing
-        categoricalRefresh61.Retire()
         optionalChartRun61?.Dispose()
         If executionRun Is Nothing Then Return
         e.Cancel = True
@@ -874,7 +872,6 @@ Public Class UibyID
     End Sub
 
     Private Sub ExecutionFormDisposed(sender As Object, e As System.EventArgs) Handles Me.Disposed
-        categoricalRefresh61.Retire()
         optionalChartRun61?.Dispose()
         executionRun?.Execution.RequestCancellation()
         executionRun?.Lifecycle?.Dispose()
@@ -887,7 +884,6 @@ Public Class UibyID
         Dim priorSynchronizationContext As System.Threading.SynchronizationContext = Nothing
         Dim installedUiContext As Boolean = False
         If optionalChartRun61 IsNot Nothing Then Return
-        categoricalRefresh61.Retire() 'A new/declined/failed attempt supersedes pending finalization.
         Try
             If Me.Tag = HelpTopic.OneWayANOVA OrElse Me.Tag = HelpTopic.KruskalWallisTest Then
                 ' Excel-DNA shows this form modelessly from a Ribbon callback. It may
@@ -1028,11 +1024,9 @@ Public Class UibyID
                 End If
             End If
         Catch ex As OperationCanceledException When run IsNot Nothing AndAlso ex.CancellationToken = run.Execution.Token AndAlso run.Execution.Snapshot.IsCancellationRequested
-            categoricalRefresh61.Retire()
             run.Execution.TryFail(ex)
             If Not IsDisposed Then executionLabel.Text = run.FailureDisplay(ex, LastSharedWriteOutcome, If(diagnostic Is Nothing, Nothing, diagnostic.RunId))
         Catch ex As Exception
-            categoricalRefresh61.Retire()
             If run IsNot Nothing Then run.Execution.TryFail(ex)
             If diagnostic IsNot Nothing Then
                 ' Native exception text can contain workbook paths/values. Retain only
@@ -1341,11 +1335,11 @@ Public Class UibyID
         Dim WriteRes = GetResultWriter()
         Dim chartAnchor As Range = DirectCast(WriteRes.ws.Cells(WriteRes.RowID, WriteRes.ColID), Range)
 
-        CategoricalHistogramExcel.AddChartOwned61(WriteRes.ws,
+        CategoricalHistogramExcel.AddChart(WriteRes.ws,
                                            result,
                                            appearance,
                                            CDbl(chartAnchor.Left),
-                                           CDbl(chartAnchor.Top),720,440,categoricalRefresh61)
+                                           CDbl(chartAnchor.Top))
     End Sub
 
     Private Sub RunViolinPlot(data As GroupedContinuousInputData)
@@ -1986,7 +1980,7 @@ Public Class UibyID
         Dim draw As System.Action(Of Double)=Nothing
         If rankPlot IsNot Nothing AndAlso rankPlot.Available Then draw=Sub(top)
             inputGuard?.EnsureCurrent()
-            CategoricalHistogramExcel.AddRankChartOwned61(WriteRes.ws,rankPlot,CDbl(WriteRes.ws.Cells(WriteRes.RowID,WriteRes.ColID).Left),top,Function() If(inputGuard Is Nothing,False,inputGuard.Checkpoint()),categoricalRefresh61)
+            CategoricalHistogramExcel.AddRankChart(WriteRes.ws,rankPlot,CDbl(WriteRes.ws.Cells(WriteRes.RowID,WriteRes.ColID).Left),top,Function() If(inputGuard Is Nothing,False,inputGuard.Checkpoint()))
         End Sub
         ExecuteOptionalChart61(inputGuard,approved,Sub() rr.writeToSheet(WriteRes,True),boxAction,draw,reportBottom,AddressOf OptionalChartFailure61)
     End Sub
