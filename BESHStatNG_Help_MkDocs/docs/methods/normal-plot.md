@@ -244,6 +244,47 @@ abline(a = -mean(x)/sd(x), b = 1/sd(x))
 
 ---
 
+## Portable detrended residual data (04A.68, unreleased)
+
+A portable, renderer-neutral data contract for a **detrended** normal Q–Q series is
+available in the development source: Core (`netstandard2.0`) class
+`DetrendedNormalPlot68` and Common spec `DetrendedNormalPlotSpec68`. It is derived
+from the existing ordinary snapshot (`NormalPlotSeriesData`) and its already stored
+reference line — no new scoring, ranking, quantile or fitting is introduced.
+
+**Fixed convention.** The ordinary axes are kept: X = sorted observed value \(x\),
+Y = normal score \(z\). For the two stored line endpoints \((x_0, z_0)\) and
+\((x_1, z_1)\) (2×2 matrix, rows = endpoints, columns = X/Y):
+
+\[
+z_{ref}(x) = z_0 + (z_1 - z_0)\,\frac{x - x_0}{x_1 - x_0},
+\qquad
+\delta(x) = z - z_{ref}(x)
+\]
+
+\(\delta(x)\) is the **vertical difference in normal-score units** — not a new
+inference, confidence interval, z-standardized regression residual, or a different
+R Q–Q orientation. At the endpoints themselves the stored reference values are
+reused exactly (\(x=x_0 \Rightarrow z_{ref}=z_0\), \(x=x_1 \Rightarrow z_{ref}=z_1\)).
+Interpolation is only evaluated inside the line span; observations outside it, invalid
+spans, non-finite or non-representable coordinates make the whole series
+**unavailable with an explicit diagnostic** instead of extrapolating, clamping or
+inventing values. One slot per observation is kept and the source-order permutation
+(`SortedToSource`) is preserved unchanged; no physical worksheet row is inferred.
+
+**Worked example** (also asserted by the portable tests): sorted
+\(x = 1, 2, 3\), line endpoints \((1, 3)\) and \((3, 7)\), normal scores
+\(z = 4, 4, 8\). Then \(z_{ref} = 3,\, 5,\, 7\) and the signed deltas are
+\(\delta = +1, -1, +1\). For the future detrended chart, the neutral spec exposes an
+explicit zero-reference line from min to max X at \(Y = 0\).
+
+**Availability.** The existing Windows Normal Plot is unchanged; this batch adds
+**no** dialog option, ribbon control, worksheet function, Office/Excel Online add-in
+command or Mac availability. A Windows detrended chart option is planned separately
+(04A.69) and is not implemented here.
+
+---
+
 ## See also
 
 - [Normality Tests](normality-tests.md)
