@@ -1028,6 +1028,14 @@ Public Class UibyID
             lineMethod = "R"
         End If
 
+        '04A.69: chart selection is validated before any destination creation.
+        Dim selection = New graphics.NormalPlotChartSelection69(Me.ckNormalPlot.Checked, Me.ckDetrendedNormalPlot.Checked, Me.ckDescriptive_NormalPlot.Checked)
+        Dim selectionError = selection.Validate()
+        If selectionError <> String.Empty Then
+            MsgBox(selectionError, vbExclamation, "Normal Plot")
+            Exit Sub
+        End If
+
         For i = 0 To data.X.Length - 1
             Dim np = New graphics.NormalPlot(data.X(i), data.varNames(i))
             np.compute(rankMethod)
@@ -1035,27 +1043,140 @@ Public Class UibyID
             normList.Add(np)
         Next
 
-        Dim WriteRes = GetResultWriter() 'pass just table from the main test output
+        If Not selection.Detrended Then
+            ' ===== existing ordinary-only/default path, unchanged =====
+            Dim WriteRes = GetResultWriter() 'pass just table from the main test output
 
-        'descriptive statistics
+            'descriptive statistics
+            If Me.ckDescriptive_NormalPlot.Checked Then
+                res.Add(Me.ComputeDescriptiveStats(data))
+
+                'Dump outputs
+                Dim rr = New ProcessListofResultTables(res)
+                Dim totrows As Integer = rr.TotRows + res.Count - 1 'one blank row as a separator
+                Dim totcols As Integer = rr.TotCols
+                If AreaCheck(WriteRes.RowID, WriteRes.ColID, totrows, totcols, WriteRes.ws) Then
+                    If MsgBox("Output range not empty! Overwrite?", vbYesNo + vbExclamation, "Overwrite?") = vbNo Then
+                        Exit Sub
+                    End If
+                End If
+                If Me.ckDescriptive_NormalPlot.Checked Then rr.writeToSheet(WriteRes, True)
+            End If
+
+            For i = 0 To normList.Count - 1
+                normList(i).addChart(WriteRes.ws)
+            Next
+            Exit Sub
+        End If
+
+        ' ===== 04A.69 detrended-enabled path =====
+        ' Build each reviewed 68 spec once from the completed legacy snapshot (no second
+        ' score/line computation). Legacy computation exceptions are not swallowed.
+        Dim specs As New List(Of ExcelCommon.DetrendedNormalPlotSpec68)
+        Dim unavailable As New List(Of String)
+        For i = 0 To normList.Count - 1
+            Dim spec = normList(i).DetrendedSpec()
+            specs.Add(spec)
+            If Not spec.Available Then unavailable.Add(data.varNames(i) & ": " & spec.Diagnostic)
+        Next
+
+        Dim WriteRes2 = GetResultWriter() 'pass just table from the main test output
+        Dim rr2 As ProcessListofResultTables = Nothing
+        Dim totcols2 As Integer = 0
+
+        ' Preflight overwrite consent BEFORE any chart creation or write: a declined
+        ' output creates and writes nothing.
         If Me.ckDescriptive_NormalPlot.Checked Then
             res.Add(Me.ComputeDescriptiveStats(data))
-
-            'Dump outputs
-            Dim rr = New ProcessListofResultTables(res)
-            Dim totrows As Integer = rr.TotRows + res.Count - 1 'one blank row as a separator
-            Dim totcols As Integer = rr.TotCols
-            If AreaCheck(WriteRes.RowID, WriteRes.ColID, totrows, totcols, WriteRes.ws) Then
+            rr2 = New ProcessListofResultTables(res)
+            Dim totrows2 As Integer = rr2.TotRows + res.Count - 1 'one blank row as a separator
+            totcols2 = rr2.TotCols
+            If AreaCheck(WriteRes2.RowID, WriteRes2.ColID, totrows2, totcols2, WriteRes2.ws) Then
                 If MsgBox("Output range not empty! Overwrite?", vbYesNo + vbExclamation, "Overwrite?") = vbNo Then
                     Exit Sub
                 End If
             End If
-            If Me.ckDescriptive_NormalPlot.Checked Then rr.writeToSheet(WriteRes, True)
         End If
 
+        ' Create the requested owned charts on the actual destination BEFORE any
+        ' descriptive table write/AutoFit (04A.59 v8 lesson: charts created after report
+        ' writes can come out blank in real Excel).
+        Dim ws = WriteRes2.ws
+        Dim anchor As Range = DirectCast(ws.Cells(WriteRes2.RowID, WriteRes2.ColID), Range)
+        Dim owned As New List(Of List(Of ChartObject))
+        Dim creationFaults As New List(Of String)
         For i = 0 To normList.Count - 1
-            normList(i).addChart(WriteRes.ws)
+            Dim perVariable As New List(Of ChartObject)
+            Dim left As Double = CDbl(anchor.Left), top As Double = CDbl(anchor.Top) + i * 24
+            If selection.Ordinary Then
+                Dim co As ChartObject = Nothing
+                Try
+                    co = normList(i).addChartAt(ws, left, top)
+                    perVariable.Add(co)
+                Catch ex As Exception
+                    Try
+                        If co IsNot Nothing Then co.Delete()
+                    Catch
+                    End Try
+                    creationFaults.Add(data.varNames(i) & " (Normal Q-Q Plot): " & ex.Message)
+                End Try
+            End If
+            If specs(i).Available Then
+                Dim co As ChartObject = Nothing
+                Try
+                    co = normList(i).addDetrendedChart(ws, left, top)
+                    perVariable.Add(co)
+                Catch ex As Exception
+                    Try
+                        If co IsNot Nothing Then co.Delete()
+                    Catch
+                    End Try
+                    creationFaults.Add(data.varNames(i) & " (Detrended Normal Q-Q Plot): " & ex.Message)
+                End Try
+            End If
+            owned.Add(perVariable)
         Next
+
+        ' Write the unchanged descriptive output if requested. On write failure remove only
+        ' the provisional owned charts created by this run, never unrelated objects/cells.
+        If Me.ckDescriptive_NormalPlot.Checked Then
+            Try
+                rr2.writeToSheet(WriteRes2, True)
+            Catch ex As Exception
+                For Each perVariable In owned
+                    For Each co In perVariable
+                        Try
+                            co.Delete()
+                        Catch
+                        End Try
+                    Next
+                Next
+                Throw
+            End Try
+        End If
+
+        ' Position the same chart objects after the final report extent, using the actual
+        ' post-AutoFit column position (selected origin when no table), 24 pt spacing and
+        ' deterministic per-variable ordering (ordinary then detrended when both selected).
+        Dim chartCol As Integer = WriteRes2.ColID
+        If Me.ckDescriptive_NormalPlot.Checked Then chartCol += totcols2 + 1
+        Dim chartAnchor As Range = DirectCast(ws.Cells(WriteRes2.RowID, chartCol), Range)
+        Dim topCursor As Double = CDbl(chartAnchor.Top)
+        For i = 0 To normList.Count - 1
+            For Each co In owned(i)
+                co.Left = CDbl(chartAnchor.Left)
+                co.Top = topCursor
+                topCursor += CDbl(co.Height) + 24
+            Next
+        Next
+
+        ' Plot-specific diagnostics never suppress the other valid requested outputs.
+        Dim notices As New List(Of String)
+        notices.AddRange(unavailable)
+        notices.AddRange(creationFaults)
+        If notices.Count > 0 Then
+            MsgBox("Normal Plot output notice:" & vbCrLf & String.Join(vbCrLf, notices), vbExclamation, "Normal Plot")
+        End If
     End Sub
 
     Private Sub RunHistogram(data As MultiGroupsUnpairedData)

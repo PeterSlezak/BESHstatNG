@@ -141,6 +141,52 @@ Adds a descriptive statistics table for each dataset (mean, SD, quartiles, etc.)
 
 ---
 
+## Chart outputs: Normal Q-Q and Detrended Q-Q (04A.69, development source)
+
+The Normal Plot **Options** tab has a **Charts** group with two independent checkboxes:
+
+- **Normal Q-Q Plot** — checked by default (the existing ordinary plot, unchanged)
+- **Detrended Normal Q-Q Plot** — unchecked by default
+
+Select either chart, both, or neither (with **Full Descriptive Statistics** you can get a
+descriptive-only report; selecting no output at all is rejected before anything is
+created). For each input dataset, the requested charts are created per variable —
+ordinary first, then detrended — stacked with 24-point spacing to the right of the
+descriptive table (or at the selected origin when no table is requested).
+
+The **detrended** chart keeps the ordinary axes orientation (X = observed value,
+Y = normal score) but plots the **signed deviation from the selected reference line**:
+
+\[
+\delta_i = z_i - z_{ref}(x_i),\qquad
+z_{ref}(x) = z_0 + (z_1 - z_0)\,\frac{x - x_0}{x_1 - x_0}
+\]
+
+using the same stored reference-line endpoints \((x_0,z_0)\), \((x_1,z_1)\) as the
+ordinary plot (no new fit). \(\delta_i\) is the vertical difference in normal-score
+units. The chart shows **unconnected marker points** of \((x_i, \delta_i)\) and a
+**horizontal zero reference line** at \(Y = 0\) spanning min to max observed X. Its
+title is “Detrended Normal Q-Q Plot” with the variable name and the selected
+score/line methods; the Y axis reads “Deviation from normal (signed delta,
+normal-score units)”. Points above zero lie above the reference line, points below it
+lie below — the sign is the vertical residual, not a p-value or standardized residual.
+
+**Worked example** (same numbers as the portable 04A.68 contract): sorted
+\(x = 1, 2, 3\), reference endpoints \((1, 3)\) and \((3, 7)\), normal scores
+\(z = 4, 4, 8\) → \(z_{ref} = 3, 5, 7\) → detrended points \((1,+1), (2,-1), (3,+1)\).
+
+If the detrended values cannot be represented for a dataset (for example constant
+input, non-finite values, or a degenerate reference line), that dataset’s detrended
+chart is skipped with an explicit notice while the other requested outputs are still
+produced. The ordinary Normal Plot result, score methods, reference lines and
+descriptive output are unchanged whether or not the detrended chart is selected.
+
+**Availability:** this option exists in the Windows development source only
+(unreleased). It is not available in the Office add-in, Excel Online or Excel for Mac,
+adds no worksheet function, and native-Excel rendering is pending owner manual retest.
+
+---
+
 ## Output
 
 The output worksheet contains:
@@ -148,6 +194,8 @@ The output worksheet contains:
 - (optional) a **Full Descriptive Statistics** table for each dataset
 - one **Normal Plot** chart per dataset (scatter plot)
 - a **Reference Line** overlaid on each plot (red line)
+- (optional, 04A.69) one **Detrended Normal Q-Q Plot** chart per dataset: marker-only
+  deviation points and a red horizontal **zero reference** line
 
 ![Normal Plot output](../assets/images/010normalplot/010normalplot_results.png)
 
@@ -278,10 +326,12 @@ inventing values. One slot per observation is kept and the source-order permutat
 \(\delta = +1, -1, +1\). For the future detrended chart, the neutral spec exposes an
 explicit zero-reference line from min to max X at \(Y = 0\).
 
-**Availability.** The existing Windows Normal Plot is unchanged; this batch adds
-**no** dialog option, ribbon control, worksheet function, Office/Excel Online add-in
-command or Mac availability. A Windows detrended chart option is planned separately
-(04A.69) and is not implemented here.
+**Availability (historical 04A.68 note, superseded by 04A.69 below).** At the 04A.68
+batch the existing Windows Normal Plot was unchanged and added no dialog option,
+ribbon control, worksheet function, Office/Excel Online add-in command or Mac
+availability. The Windows detrended chart option itself was delivered separately as
+04A.69 (see “Chart outputs: Normal Q-Q and Detrended Q-Q” above); the portable
+Core/Common contract documented here is unchanged.
 
 ---
 

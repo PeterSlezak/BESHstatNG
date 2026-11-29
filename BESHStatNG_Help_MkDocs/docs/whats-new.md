@@ -1,5 +1,11 @@
 # What's New
 
+## Normal Plot 04A.68–69 (development source, unreleased)
+
+- The Normal Plot **Options** tab gains a **Charts** group: **Normal Q-Q Plot** (checked by default, unchanged behavior) and **Detrended Normal Q-Q Plot** (unchecked by default). Either chart, both, or descriptive-only output can be selected; choosing no output at all is rejected before anything is created.
+- The detrended chart plots each observation as an unconnected point at (observed value, signed deviation from the selected reference line) in normal-score units, with a horizontal zero reference line from min to max observed X; the title carries the variable and the selected score/line methods. The ordinary plot, score methods, reference lines and descriptive output are unchanged.
+- The portable Core/Common 04A.68 contract (`DetrendedNormalPlot68`, `DetrendedNormalPlotSpec68`) supplies the values; Windows performs no second score/line computation. No UDF/export changes. The Office add-in, Excel Online and Mac remain unavailable; native Excel rendering is pending owner manual retest (NOT_RUN in the development checks).
+
 ## Hsu MCB 04A.56–58 (development source, unreleased)
 
 - Constrained single-step Hsu MCB adds both best directions, one row per group versus the best of its other groups, candidate-specific one-sided finite-df calibration and explicit unequal-size partition-projected bounds. All constrained intervals contain zero; retained candidates and weak zero endpoints do not establish equivalence or strict uniqueness.

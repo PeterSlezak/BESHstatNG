@@ -86,6 +86,9 @@ Partial Class UibyID
         Me.ckDescriptive_Histogram = New System.Windows.Forms.CheckBox()
         Me.TabPage_OptionsNormalPlot = New System.Windows.Forms.TabPage()
         Me.ckDescriptive_NormalPlot = New System.Windows.Forms.CheckBox()
+        Me.grpCharts_NormalPlot = New System.Windows.Forms.GroupBox()
+        Me.ckDetrendedNormalPlot = New System.Windows.Forms.CheckBox()
+        Me.ckNormalPlot = New System.Windows.Forms.CheckBox()
         Me.grpReferenceLine = New System.Windows.Forms.GroupBox()
         Me.optR = New System.Windows.Forms.RadioButton()
         Me.optOLS = New System.Windows.Forms.RadioButton()
@@ -239,6 +242,7 @@ Partial Class UibyID
         Me.TabPage_OptionsHistogram.SuspendLayout()
         Me.grpBinSize.SuspendLayout()
         Me.TabPage_OptionsNormalPlot.SuspendLayout()
+        Me.grpCharts_NormalPlot.SuspendLayout()
         Me.grpReferenceLine.SuspendLayout()
         Me.grpNormalScores.SuspendLayout()
         Me.TabPage_OptionsSymmetry.SuspendLayout()
@@ -1076,6 +1080,7 @@ Partial Class UibyID
         'TabPage_OptionsNormalPlot
         '
         Me.TabPage_OptionsNormalPlot.Controls.Add(Me.ckDescriptive_NormalPlot)
+        Me.TabPage_OptionsNormalPlot.Controls.Add(Me.grpCharts_NormalPlot)
         Me.TabPage_OptionsNormalPlot.Controls.Add(Me.grpReferenceLine)
         Me.TabPage_OptionsNormalPlot.Controls.Add(Me.grpNormalScores)
         Me.TabPage_OptionsNormalPlot.Location = New System.Drawing.Point(4, 25)
@@ -1096,6 +1101,40 @@ Partial Class UibyID
         Me.ckDescriptive_NormalPlot.TabIndex = 8
         Me.ckDescriptive_NormalPlot.Text = "Full Descriptive Statistics"
         Me.ckDescriptive_NormalPlot.UseVisualStyleBackColor = True
+        '
+        'grpCharts_NormalPlot
+        '
+        Me.grpCharts_NormalPlot.Controls.Add(Me.ckDetrendedNormalPlot)
+        Me.grpCharts_NormalPlot.Controls.Add(Me.ckNormalPlot)
+        Me.grpCharts_NormalPlot.Location = New System.Drawing.Point(29, 275)
+        Me.grpCharts_NormalPlot.Name = "grpCharts_NormalPlot"
+        Me.grpCharts_NormalPlot.Size = New System.Drawing.Size(339, 48)
+        Me.grpCharts_NormalPlot.TabIndex = 9
+        Me.grpCharts_NormalPlot.TabStop = False
+        Me.grpCharts_NormalPlot.Text = "Charts"
+        '
+        'ckNormalPlot
+        '
+        Me.ckNormalPlot.AutoSize = True
+        Me.ckNormalPlot.Checked = True
+        Me.ckNormalPlot.CheckState = System.Windows.Forms.CheckState.Checked
+        Me.ckNormalPlot.Location = New System.Drawing.Point(12, 22)
+        Me.ckNormalPlot.Name = "ckNormalPlot"
+        Me.ckNormalPlot.Size = New System.Drawing.Size(115, 20)
+        Me.ckNormalPlot.TabIndex = 0
+        Me.ckNormalPlot.TabStop = True
+        Me.ckNormalPlot.Text = "Normal Q-Q Plot"
+        Me.ckNormalPlot.UseVisualStyleBackColor = True
+        '
+        'ckDetrendedNormalPlot
+        '
+        Me.ckDetrendedNormalPlot.AutoSize = True
+        Me.ckDetrendedNormalPlot.Location = New System.Drawing.Point(135, 22)
+        Me.ckDetrendedNormalPlot.Name = "ckDetrendedNormalPlot"
+        Me.ckDetrendedNormalPlot.Size = New System.Drawing.Size(185, 20)
+        Me.ckDetrendedNormalPlot.TabIndex = 1
+        Me.ckDetrendedNormalPlot.Text = "Detrended Normal Q-Q Plot"
+        Me.ckDetrendedNormalPlot.UseVisualStyleBackColor = True
         '
         'grpReferenceLine
         '
@@ -2786,6 +2825,8 @@ Partial Class UibyID
         Me.grpReferenceLine.PerformLayout()
         Me.grpNormalScores.ResumeLayout(False)
         Me.grpNormalScores.PerformLayout()
+        Me.grpCharts_NormalPlot.ResumeLayout(False)
+        Me.grpCharts_NormalPlot.PerformLayout()
         Me.TabPage_OptionsSymmetry.ResumeLayout(False)
         Me.TabPage_OptionsSymmetry.PerformLayout()
         Me.grpSymmetryTest.ResumeLayout(False)
@@ -2928,6 +2969,9 @@ Partial Class UibyID
     Friend WithEvents spinBtnAlphaOutliers As Windows.Forms.NumericUpDown
     Friend WithEvents ckBoxPlot_Outliers As Windows.Forms.CheckBox
     Friend WithEvents ckDescriptive_NormalPlot As Windows.Forms.CheckBox
+    Friend WithEvents grpCharts_NormalPlot As Windows.Forms.GroupBox
+    Friend WithEvents ckNormalPlot As Windows.Forms.CheckBox
+    Friend WithEvents ckDetrendedNormalPlot As Windows.Forms.CheckBox
     Friend WithEvents lblAlpha As Windows.Forms.Label
     Friend WithEvents spinBtnAlpha As Windows.Forms.NumericUpDown
     Friend WithEvents TabPage_OptionsUTT As Windows.Forms.TabPage

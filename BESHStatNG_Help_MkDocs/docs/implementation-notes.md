@@ -1,5 +1,23 @@
 # Implementation notes
 
+## Normal Plot detrended Q-Q (04A.68–69)
+
+`DetrendedNormalPlot68` (portable Core) derives the signed delta `y - yRef(x)` from the
+stored 2×2 reference endpoints of the existing `NormalPlotSeriesData` snapshot, reusing
+the endpoint y values exactly and never extrapolating; `DetrendedNormalPlotSpec68`
+(Common) is the neutral renderer-facing spec (points, source ordinals, zero line, axis
+text). Windows `graphics.NormalPlot.DetrendedSpec()/DetrendedPlan()` build them once per
+completed legacy instance after `compute`/`computeRefLIne`; no second score/line
+computation happens. `ExcelDetrendedChartSurface69` renders the marker-only XY scatter
+plus the two-point zero-reference series with finite axis bounds that always include zero
+and all points, and returns the owned `ChartObject`. `RunNormalPlot` keeps the
+ordinary-only default path unchanged; the detrended-enabled path validates the selection,
+preflights overwrite consent, creates the requested owned charts before any report write,
+writes the unchanged descriptive table, then positions the same chart objects after the
+final report extent with 24-point stacking (04A.59 v8 lesson). An unavailable spec skips
+only that chart with an explicit notice while other requested outputs are preserved. See
+the [Normal Plot chart outputs](methods/normal-plot.md#chart-outputs-normal-q-q-and-detrended-q-q-04a69-development-source).
+
 ## Dunnett 04A.53–54
 
 `Dunnett53` in portable Core adds isolated, deterministic common-control
