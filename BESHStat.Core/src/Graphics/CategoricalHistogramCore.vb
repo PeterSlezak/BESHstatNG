@@ -84,7 +84,6 @@ End Class
 ''' Histogram values for one categorical level.
 ''' </summary>
 Public NotInheritable Class CategoricalHistogramSeries
-    Implements ICategoricalHistogramSeries
     Private ReadOnly _name As String
     Private ReadOnly _groupValue As Object
     Private ReadOnly _sampleSize As Integer
@@ -112,7 +111,7 @@ Public NotInheritable Class CategoricalHistogramSeries
         _plotValues = DirectCast(plotValues.Clone(), Double())
     End Sub
 
-    Public ReadOnly Property Name As String Implements ICategoricalHistogramSeries.Name
+    Public ReadOnly Property Name As String
         Get
             Return _name
         End Get
@@ -162,7 +161,7 @@ Public NotInheritable Class CategoricalHistogramSeries
     ''' sum to 100 (apart from floating-point round-off) and are used by comparative
     ''' histograms so groups with different sample sizes remain directly comparable.
     ''' </summary>
-    Public ReadOnly Property PerGroupPercent As Double() Implements ICategoricalHistogramSeries.PerGroupPercent
+    Public ReadOnly Property PerGroupPercent As Double()
         Get
             Return DirectCast(_perGroupPercent.Clone(), Double())
         End Get
@@ -170,7 +169,7 @@ Public NotInheritable Class CategoricalHistogramSeries
 
 
     ''' <summary>Values selected by the requested plot type and supplied to Excel.</summary>
-    Public ReadOnly Property PlotValues As Double() Implements ICategoricalHistogramSeries.PlotValues
+    Public ReadOnly Property PlotValues As Double()
         Get
             Return DirectCast(_plotValues.Clone(), Double())
         End Get
@@ -181,12 +180,6 @@ End Class
 ''' Immutable numerical result returned by <see cref="CategoricalHistogramCore.Compute"/>.
 ''' </summary>
 Public NotInheritable Class CategoricalHistogramResult
-    Implements ICategoricalHistogramData
-    Public ReadOnly Property RenderSeries As ICategoricalHistogramSeries() Implements ICategoricalHistogramData.RenderSeries
-        Get
-            Return _series.Cast(Of ICategoricalHistogramSeries).ToArray()
-        End Get
-    End Property
     Private ReadOnly _binMidpoints As Double()
     Private ReadOnly _series As CategoricalHistogramSeries()
     Private ReadOnly _options As CategoricalHistogramOptions
@@ -217,7 +210,7 @@ Public NotInheritable Class CategoricalHistogramResult
         _excludedObservationCount = excludedObservationCount
     End Sub
 
-    Public ReadOnly Property BinMidpoints As Double() Implements ICategoricalHistogramData.BinMidpoints
+    Public ReadOnly Property BinMidpoints As Double()
         Get
             Return DirectCast(_binMidpoints.Clone(), Double())
         End Get
@@ -229,7 +222,7 @@ Public NotInheritable Class CategoricalHistogramResult
         End Get
     End Property
 
-    Public ReadOnly Property Options As CategoricalHistogramOptions Implements ICategoricalHistogramData.Options
+    Public ReadOnly Property Options As CategoricalHistogramOptions
         Get
             Return _options.Copy()
         End Get

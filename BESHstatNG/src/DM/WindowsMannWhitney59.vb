@@ -72,28 +72,26 @@ Friend NotInheritable Class GuardedChartProgress61
 End Class
 
 Friend NotInheritable Class WindowsPreparedMannWhitney59
-    Friend Sub New(tables As List(Of ResultTable),box As graphics.BoxPlot,snapshot As MannWhitneyRankHistogram59)
-        Me.Tables=tables : Me.Box=box : Me.RankHistogram=snapshot
+    Friend Sub New(tables As List(Of ResultTable),box As graphics.BoxPlot)
+        Me.Tables=tables : Me.Box=box
     End Sub
     Friend ReadOnly Property Tables As List(Of ResultTable)
     Friend ReadOnly Property Box As graphics.BoxPlot
-    Friend ReadOnly Property RankHistogram As MannWhitneyRankHistogram59
 End Class
 Friend NotInheritable Class WindowsMannWhitney59
     Private Sub New()
     End Sub
-    Friend Shared Function Prepare(data As MultiGroupsUnpairedData,shift As Boolean,descriptive As Boolean,boxSummary As Boolean,rankHistogram As Boolean,alpha As Double,Optional progress As IProgressReporter=Nothing) As WindowsPreparedMannWhitney59
+    Friend Shared Function Prepare(data As MultiGroupsUnpairedData,shift As Boolean,descriptive As Boolean,boxSummary As Boolean,createHistogram As Boolean,alpha As Double,Optional progress As IProgressReporter=Nothing) As WindowsPreparedMannWhitney59
         Dim mw As New nonparametric.MannWhitney(data.X,data.varNames(0),data.varNames(1))
         mw.Compute(progress)
         If shift Then mw.ComputeShift(alpha)
-        Dim tables=mw.wrapResults(),snapshot=If(rankHistogram,mw.RankHistogram,Nothing)
-        If snapshot IsNot Nothing AndAlso Not snapshot.Available Then tables(0).AddFootnote(snapshot.Diagnostic)
+        Dim tables=mw.wrapResults()
         If descriptive Then tables.Add(WindowsAssumptionReportAdapter.Descriptive(data))
         Dim box As graphics.BoxPlot=Nothing
         If boxSummary Then
             box=New graphics.BoxPlot(data.X,data.varNames) : box.Calculate() : box.CalcForPlotting()
             tables.Add(box.wrapResults())
         End If
-        Return New WindowsPreparedMannWhitney59(tables,box,snapshot)
+        Return New WindowsPreparedMannWhitney59(tables,box)
     End Function
 End Class

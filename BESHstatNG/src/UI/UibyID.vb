@@ -1953,7 +1953,7 @@ Public Class UibyID
         Dim inputGuard=optionalChartRun61
         inputGuard.EnsureCurrent()
         Dim prepared=PrepareMannWhitneyGui61(data,New GuardedChartProgress61(inputGuard,New AppInfrastructure.WinFormsProgressReporter(Me.progressBarExactCalc)))
-        Dim res=prepared.Tables,box=prepared.Box,rankPlot=prepared.RankHistogram
+        Dim res=prepared.Tables,box=prepared.Box
 
         inputGuard?.FreezeInput()
         'Dump outputs
@@ -1965,24 +1965,13 @@ Public Class UibyID
         Dim totcols As Integer = rr.TotCols
         Dim approved As Func(Of Boolean)=Function() OptionalChartConsent61(inputGuard,Function() Not AreaCheck(WriteRes.RowID,WriteRes.ColID,totrows,totcols,WriteRes.ws) OrElse MsgBox("Output range not empty! Overwrite?",vbYesNo+vbExclamation,"Overwrite?")=vbYes)
         Dim reportBottom As Func(Of Double)=Function() CDbl(WriteRes.ws.Cells(WriteRes.RowID+1,WriteRes.ColID).Top)
-        Dim boxAction As Func(Of Double)=Nothing
+        Dim boxAction As Func(Of Double) = Nothing
         If box IsNot Nothing Then boxAction=Function()
-            Dim bottom=If(rankPlot IsNot Nothing AndAlso rankPlot.Available,reportBottom(),0.0)
             box.SetWs=WriteRes.ws
-            If rankPlot IsNot Nothing AndAlso rankPlot.Available Then box.CreatedChart52=Sub(shape) bottom=Math.Max(bottom,CDbl(shape.Top)+CDbl(shape.Height))
-            Try
-                box.AddBoxPlot()
-            Finally
-                box.CreatedChart52=Nothing
-            End Try
-            Return bottom
+            box.AddBoxPlot()
+            Return 0.0
         End Function
-        Dim draw As System.Action(Of Double)=Nothing
-        If rankPlot IsNot Nothing AndAlso rankPlot.Available Then draw=Sub(top)
-            inputGuard?.EnsureCurrent()
-            CategoricalHistogramExcel.AddRankChart(WriteRes.ws,rankPlot,CDbl(WriteRes.ws.Cells(WriteRes.RowID,WriteRes.ColID).Left),top,Function() If(inputGuard Is Nothing,False,inputGuard.Checkpoint()))
-        End Sub
-        ExecuteOptionalChart61(inputGuard,approved,Sub() rr.writeToSheet(WriteRes,True),boxAction,draw,reportBottom,AddressOf OptionalChartFailure61)
+        ExecuteOptionalChart61(inputGuard,approved,Sub() rr.writeToSheet(WriteRes,True),boxAction,Nothing,reportBottom,AddressOf OptionalChartFailure61)
     End Sub
 
     Friend Property LastSharedWriteOutcome As Global.BESHStatNG.ExcelCommon.WriteResult

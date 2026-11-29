@@ -6,7 +6,6 @@ Imports System
 Imports System.Collections.Generic
 Imports System.Globalization
 Imports System.Linq
-Imports BESHStatNG.AppInfrastructure
 Imports Microsoft.Office.Interop.Excel
 
 ''' <summary>
@@ -92,23 +91,7 @@ Public NotInheritable Class CategoricalHistogramExcel
                                     Optional height As Double = 440.0R) As Chart
         If ws Is Nothing Then Throw New ArgumentNullException(NameOf(ws))
         If result Is Nothing Then Throw New ArgumentNullException(NameOf(result))
-        Return CType(Render(result, appearance, left, top, width, height, Function(kind, x, y, w, h) ws.Shapes.AddChart(kind, x, y, w, h), trace:=NativeBindingTrace()), Chart)
-    End Function
-
-    Public Shared Function AddRankChart(ws As Worksheet, ranks As MannWhitneyRankHistogram59, left As Double, top As Double, Optional cancellation As Func(Of Boolean)=Nothing) As Chart
-        If ws Is Nothing Then Throw New ArgumentNullException(NameOf(ws))
-        If ranks Is Nothing OrElse Not ranks.Available Then Throw New ArgumentException("A completed available pooled-rank snapshot is required.")
-        Return CType(Render(ranks, RankAppearance(), left, top, 720, 440, Function(kind, x, y, w, h) ws.Shapes.AddChart(kind,x,y,w,h), cancellation, NativeBindingTrace()), Chart)
-    End Function
-    Friend Shared Function RankAppearance() As CategoricalHistogramAppearance
-        Return New CategoricalHistogramAppearance With {.ChartTitle="Mann–Whitney U / comparative rank histogram",.XAxisTitle="Pooled midrank",.YAxisTitle="Within-group percentage"}
-    End Function
-    Friend Shared Function Render(result As ICategoricalHistogramData, appearance As CategoricalHistogramAppearance, left As Double, top As Double, width As Double, height As Double, create As Func(Of Integer,Double,Double,Double,Double,Object), Optional cancellation As Func(Of Boolean)=Nothing, Optional trace As Action(Of String)=Nothing) As Object
-        If result Is Nothing Then Throw New ArgumentNullException(NameOf(result))
-        Dim checkpoint As System.Action=Sub()
-                                    If cancellation IsNot Nothing AndAlso cancellation() Then Throw New OperationCanceledException()
-                                End Sub
-        If result.RenderSeries.Length > 255 Then
+        If result.Series.Length > 255 Then
             Throw New ArgumentException("Excel charts support at most 255 data series for this chart.", NameOf(result))
         End If
         If Not IsFinite(left) OrElse Not IsFinite(top) Then
@@ -123,75 +106,38 @@ Public NotInheritable Class CategoricalHistogramExcel
 
         Dim chartType As XlChartType = ResolveChartType(result.Options)
 
-        'Freeze independent data/style descriptors before the first host write.
-        Dim categories=DirectCast(result.BinMidpoints.Clone(),Double())
-        If categories.Length=0 OrElse categories.Any(Function(v) Not IsFinite(v)) Then Throw New ArgumentException("Chart categories must be nonempty and finite.")
-        Dim sources=result.RenderSeries
-        Dim bindings As New List(Of SeriesBinding)
-        For i=0 To sources.Length-1
-            Dim values=ResolvePlottedValues(result.Options,sources(i),i)
-            If values.Length<>categories.Length OrElse values.Any(Function(v) Not IsFinite(v)) Then Throw New ArgumentException("Chart category/value lengths must match and all values must be finite.")
-            bindings.Add(New SeriesBinding(sources(i).Name,values,ResolveStyle(sources(i).Name,i,resolvedAppearance)))
-        Next
-        If bindings.Count=0 Then Throw New ArgumentException("Chart requires at least one series.")
-        Dim owned As New List(Of BoundSeries)
-        Dim phase="create"
-
-        Dim chartShape As Object = Nothing
+        Dim chartShape As Shape = Nothing
         Try
-            checkpoint()
-            chartShape = create(chartType, left, top, width, height)
-            checkpoint()
-            Dim chart As Object = chartShape.Chart
-            'The factory creates the final supported type. No later type writes.
-            If CInt(chart.ChartType)<>CInt(chartType) Then Throw New InvalidOperationException("Chart factory returned an unexpected type.")
-            Dim seriesCollection As Object = chart.SeriesCollection()
-            DeleteAllSeries(seriesCollection) 'Only the newly owned chart.
-
-            phase="series"
-            For i=0 To bindings.Count-1
-                checkpoint()
-                Dim created=New BoundSeries(NewSeries(seriesCollection))
-                If owned.Any(Function(item) SameSeries(item.Identity,created.Identity)) Then Throw New InvalidOperationException("NewSeries returned a duplicate identity.")
-                owned.Add(created)
-                created.UsePrimaryAxis()
-                checkpoint()
-                If trace IsNot Nothing Then ObserveBindings("after-create-" & (i+1),owned,bindings,categories,chartType,trace,False)
-            Next
-            phase="values"
-            For i=0 To owned.Count-1
-                checkpoint()
-                owned(i).SetValues(bindings(i).Values)
-                If trace IsNot Nothing Then ObserveBindings("after-values-" & (i+1),owned,bindings,categories,chartType,trace,False)
-            Next
-            phase="categories"
-            For Each item In owned
-                checkpoint()
-                item.SetCategories(categories)
-            Next
-            phase="bound"
-            VerifyBindings(phase,chart,owned,bindings,categories,chartType,trace)
-            checkpoint()
-
-            phase="style"
+            chartShape = ws.Shapes.AddChart(chartType, left, top, width, height)
+            Dim chart As Chart = chartShape.Chart
+            chart.ChartType = chartType
             chart.PlotVisibleOnly = False
             chart.ChartArea.AutoScaleFont = False
-            For i=0 To owned.Count-1
-                checkpoint()
-                ApplySeriesStyle(owned(i).Identity,bindings(i).Label,bindings(i).Style)
+
+            Dim seriesCollection As SeriesCollection = DirectCast(chart.SeriesCollection(), SeriesCollection)
+            DeleteAllSeries(seriesCollection)
+
+            Dim binMidpoints As Double() = result.BinMidpoints
+            Dim histogramSeries As CategoricalHistogramSeries() = result.Series
+
+            For seriesIndex As Integer = 0 To histogramSeries.Length - 1
+                Dim sourceSeries As CategoricalHistogramSeries = histogramSeries(seriesIndex)
+                Dim style As ResolvedSeriesStyle = ResolveStyle(sourceSeries.Name,
+                                                                seriesIndex,
+                                                                resolvedAppearance)
+                Dim plottedValues As Double() = ResolvePlottedValues(result.Options, sourceSeries, seriesIndex)
+                AddColumnSeries(seriesCollection,
+                                sourceSeries.Name,
+                                binMidpoints,
+                                plottedValues,
+                                chartType,
+                                style)
             Next
-            If trace IsNot Nothing Then ObserveBindings("after-style",owned,bindings,categories,chartType,trace,True)
-            phase="formatted"
+
             ConfigureChart(chart, result, resolvedAppearance)
-            checkpoint()
-            VerifyBindings(phase,chart,owned,bindings,categories,chartType,trace)
-            phase="refresh"
             chart.Refresh()
-            checkpoint()
             Return chart
         Catch
-            'Only stage metadata; never exception text, labels, arrays or formulas.
-            BindingFailureTrace(phase)
             If chartShape IsNot Nothing Then
                 Try
                     chartShape.Delete()
@@ -202,8 +148,8 @@ Public NotInheritable Class CategoricalHistogramExcel
         End Try
     End Function
 
-    Private Shared Sub ConfigureChart(chart As Object,
-                                      result As ICategoricalHistogramData,
+    Private Shared Sub ConfigureChart(chart As Chart,
+                                      result As CategoricalHistogramResult,
                                       appearance As CategoricalHistogramAppearance)
         chart.HasTitle = Not String.IsNullOrWhiteSpace(appearance.ChartTitle)
         If chart.HasTitle Then chart.ChartTitle.Text = appearance.ChartTitle
@@ -211,11 +157,11 @@ Public NotInheritable Class CategoricalHistogramExcel
         chart.HasLegend = appearance.ShowLegend
         If chart.HasLegend Then chart.Legend.Position = appearance.LegendPosition
 
-        Dim categoryAxis As Object = chart.Axes(XlAxisType.xlCategory, XlAxisGroup.xlPrimary)
+        Dim categoryAxis As Axis = DirectCast(chart.Axes(XlAxisType.xlCategory, XlAxisGroup.xlPrimary), Axis)
         categoryAxis.HasTitle = Not String.IsNullOrWhiteSpace(appearance.XAxisTitle)
         If categoryAxis.HasTitle Then categoryAxis.AxisTitle.Text = appearance.XAxisTitle
 
-        Dim valueAxis As Object = chart.Axes(XlAxisType.xlValue, XlAxisGroup.xlPrimary)
+        Dim valueAxis As Object = DirectCast(chart.Axes(XlAxisType.xlValue, XlAxisGroup.xlPrimary), Axis)
         valueAxis.HasTitle = True
         valueAxis.AxisTitle.Text = ResolveYAxisTitle(result, appearance)
 
@@ -233,7 +179,7 @@ Public NotInheritable Class CategoricalHistogramExcel
             End If
         End If
 
-        Dim chartGroup As Object = chart.ChartGroups(1)
+        Dim chartGroup As ChartGroup = DirectCast(chart.ChartGroups(1), ChartGroup)
         chartGroup.GapWidth = appearance.GapWidth
         If result.Options.PlotType = CategoricalHistogramPlotType.Comparative Then
             'The two groups must occupy the same bin position and extend in opposite
@@ -244,7 +190,7 @@ Public NotInheritable Class CategoricalHistogramExcel
         End If
     End Sub
 
-    Private Shared Function ResolveYAxisTitle(result As ICategoricalHistogramData,
+    Private Shared Function ResolveYAxisTitle(result As CategoricalHistogramResult,
                                                appearance As CategoricalHistogramAppearance) As String
         If Not String.IsNullOrWhiteSpace(appearance.YAxisTitle) Then Return appearance.YAxisTitle
 
@@ -274,9 +220,9 @@ Public NotInheritable Class CategoricalHistogramExcel
     End Function
 
     Private Shared Function ResolvePlottedValues(options As CategoricalHistogramOptions,
-                                                 sourceSeries As ICategoricalHistogramSeries,
+                                                 sourceSeries As CategoricalHistogramSeries,
                                                  seriesIndex As Integer) As Double()
-        Dim values As Double() = DirectCast(sourceSeries.PlotValues.Clone(),Double())
+        Dim values As Double() = sourceSeries.PlotValues
         If options.PlotType <> CategoricalHistogramPlotType.Comparative Then Return values
 
         'For vertical comparative histograms group 1 is above zero and group 2 below.
@@ -297,9 +243,9 @@ Public NotInheritable Class CategoricalHistogramExcel
         Return values
     End Function
 
-    Private Shared Sub ConfigureComparativeAxes(categoryAxis As Object,
-                                                valueAxis As Object,
-                                                result As ICategoricalHistogramData)
+    Private Shared Sub ConfigureComparativeAxes(categoryAxis As Axis,
+                                                valueAxis As Axis,
+                                                result As CategoricalHistogramResult)
         Dim axisLimit As Double = ResolveComparativeAxisLimit(result)
         valueAxis.MinimumScale = -axisLimit
         valueAxis.MaximumScale = axisLimit
@@ -318,10 +264,10 @@ Public NotInheritable Class CategoricalHistogramExcel
         valueAxis.CrossesAt = 0.0R
     End Sub
 
-    Private Shared Function ResolveComparativeAxisLimit(result As ICategoricalHistogramData) As Double
+    Private Shared Function ResolveComparativeAxisLimit(result As CategoricalHistogramResult) As Double
         Dim maximumPercent As Double = 0.0R
 
-        For Each item As ICategoricalHistogramSeries In result.RenderSeries
+        For Each item As CategoricalHistogramSeries In result.Series
             For Each value As Double In item.PerGroupPercent
                 maximumPercent = Math.Max(maximumPercent, Math.Abs(value))
             Next
@@ -362,176 +308,22 @@ Public NotInheritable Class CategoricalHistogramExcel
         Return niceFraction * scale
     End Function
 
-    Private NotInheritable Class SeriesBinding
-        Friend ReadOnly Label As String, Values As Double(), Style As ResolvedSeriesStyle
-        Friend Sub New(label As String,values As Double(),style As ResolvedSeriesStyle)
-            Me.Label=label : Me.Values=values : Me.Style=style
-        End Sub
-    End Class
+    Private Shared Sub AddColumnSeries(seriesCollection As SeriesCollection,
+                                       seriesName As String,
+                                       categories As Double(),
+                                       values As Double(),
+                                       chartType As XlChartType,
+                                       style As ResolvedSeriesStyle)
+        seriesCollection.NewSeries()
 
-    'Native data setters/getters use the normal typed PIA properties. The Object
-    'fallback is solely the managed recording seam; it does not change COM marshalling.
-    Private NotInheritable Class BoundSeries
-        Friend ReadOnly Identity As Object
-        Private ReadOnly native As Microsoft.Office.Interop.Excel.Series
-        Friend Sub New(value As Object)
-            If value Is Nothing Then Throw New InvalidOperationException("NewSeries returned no series.")
-            Identity=value : native=TryCast(value,Microsoft.Office.Interop.Excel.Series)
-        End Sub
-        Friend Sub UsePrimaryAxis()
-            If native IsNot Nothing Then
-                native.AxisGroup=XlAxisGroup.xlPrimary
-            Else
-                Identity.AxisGroup=CInt(XlAxisGroup.xlPrimary)
-            End If
-        End Sub
-        Friend Sub SetValues(value As Double())
-            If native IsNot Nothing Then
-                native.Values=value.Clone()
-            Else
-                Identity.Values=value.Clone()
-            End If
-        End Sub
-        Friend Sub SetCategories(value As Double())
-            If native IsNot Nothing Then
-                native.XValues=value.Clone()
-            Else
-                Identity.XValues=value.Clone()
-            End If
-        End Sub
-        Friend Function ReadValues() As Object
-            If native IsNot Nothing Then Return native.Values
-            Return Identity.Values
-        End Function
-        Friend Function ReadCategories() As Object
-            If native IsNot Nothing Then Return native.XValues
-            Return Identity.XValues
-        End Function
-        Friend Function Kind() As Integer
-            If native IsNot Nothing Then Return CInt(native.ChartType)
-            Return CInt(Identity.ChartType)
-        End Function
-        Friend Function Axis() As Integer
-            If native IsNot Nothing Then Return CInt(native.AxisGroup)
-            Return CInt(Identity.AxisGroup)
-        End Function
-        Friend Function Order() As Integer
-            If native IsNot Nothing Then Return native.PlotOrder
-            Return CInt(Identity.PlotOrder)
-        End Function
-        Friend Function PointCount() As Integer
-            If native IsNot Nothing Then Return CType(native.Points(),Points).Count
-            Return CInt(Identity.Points().Count)
-        End Function
-    End Class
-
-    Private Shared Function NewSeries(collection As Object) As Object
-        Dim native=TryCast(collection,Microsoft.Office.Interop.Excel.SeriesCollection)
-        If native IsNot Nothing Then Return native.NewSeries()
-        Return collection.NewSeries()
-    End Function
-
-    Private Shared Function SameSeries(first As Object,second As Object) As Boolean
-        If Object.ReferenceEquals(first,second) Then Return True
-        If TypeOf first Is Microsoft.Office.Interop.Excel.Series AndAlso TypeOf second Is Microsoft.Office.Interop.Excel.Series Then Return ExcelDnaOutputTargetAdapter.TargetIdentity(first)=ExcelDnaOutputTargetAdapter.TargetIdentity(second)
-        Return False
-    End Function
-
-    Private Shared Sub VerifyBindings(phase As String,chart As Object,owned As List(Of BoundSeries),expected As List(Of SeriesBinding),categories As Double(),kind As XlChartType,trace As Action(Of String))
-        Dim actualKind=CInt(chart.ChartType),actualCount=CInt(chart.SeriesCollection().Count)
-        Dim metadata="categorical-binding phase=" & phase & " series-count=" & actualCount & " expected-count=" & expected.Count & " chart-type=" & actualKind
-        If trace IsNot Nothing Then trace(metadata)
-        If actualKind<>CInt(kind) OrElse actualCount<>expected.Count Then
-            Try : CoreServices.Logger.Warn(metadata) : Catch : End Try
-            Throw New InvalidOperationException("Chart binding failed at " & phase & ": chart type/series count.")
-        End If
-        Dim collection As Object=chart.SeriesCollection()
-        Dim native=TryCast(collection,Microsoft.Office.Interop.Excel.SeriesCollection)
-        For i=0 To owned.Count-1
-            'One-based membership read only; assignments always use NewSeries returns.
-            Dim member As Object=If(native Is Nothing,collection.Item(i+1),native.Item(i+1))
-            If Not SameSeries(member,owned(i).Identity) Then Throw New InvalidOperationException("Chart binding failed at " & phase & ", series " & (i+1) & ": owned identity/order changed.")
-        Next
-        ObserveBindings(phase,owned,expected,categories,kind,trace,True)
-    End Sub
-
-    Private Shared Sub ObserveBindings(phase As String,owned As List(Of BoundSeries),expected As List(Of SeriesBinding),categories As Double(),kind As XlChartType,trace As Action(Of String),validate As Boolean)
-        For i=0 To owned.Count-1
-            Dim values As Object=Nothing,x As Object=Nothing
-            Dim observedKind As Integer,axis As Integer,order As Integer,points As Integer
-            Dim getter="Values"
-            Try
-                values=owned(i).ReadValues()
-                getter="XValues" : x=owned(i).ReadCategories()
-                getter="ChartType" : observedKind=owned(i).Kind()
-                getter="AxisGroup" : axis=owned(i).Axis()
-                getter="PlotOrder" : order=owned(i).Order()
-                getter="Points.Count" : points=owned(i).PointCount()
-            Catch ex As Exception
-                Dim failure="categorical-binding phase=" & phase & " series=" & (i+1) & " getter=" & getter & " failure-type=" & ex.GetType().Name
-                If Not validate Then
-                    'Before binding, empty-series getters need not be available.
-                    If trace IsNot Nothing Then trace(failure)
-                    Continue For
-                End If
-                Try : CoreServices.Logger.Warn(failure) : Catch : End Try
-                Throw New InvalidOperationException("Chart binding readback unavailable at " & phase & ", series " & (i+1) & ", getter " & getter & ". Numeric output is retained.")
-            End Try
-            Dim valueMatch=NumericArrayMatches(values,expected(i).Values),categoryMatch=NumericArrayMatches(x,categories)
-            Dim valid=valueMatch AndAlso categoryMatch AndAlso observedKind=CInt(kind) AndAlso axis=CInt(XlAxisGroup.xlPrimary) AndAlso order=i+1 AndAlso points=categories.Length
-            Dim metadata="categorical-binding phase=" & phase & " series=" & (i+1) & "/" & expected.Count & " expected=" & categories.Length & " values=" & ArrayMetadata(values) & " categories=" & ArrayMetadata(x) & " values-match=" & valueMatch & " categories-match=" & categoryMatch & " placeholder=" & HasPlaceholder(x) & " type=" & observedKind & " axis=" & axis & " order=" & order & " points=" & points
-            If trace IsNot Nothing Then trace(metadata)
-            If validate AndAlso Not valid Then
-                Try : CoreServices.Logger.Warn(metadata) : Catch : End Try
-                Throw New InvalidOperationException("Chart binding failed at " & phase & ", series " & (i+1) & "; category/value/type/order verification failed. Numeric output is retained.")
-            End If
-        Next
-    End Sub
-
-    'Excel can return boxed numeric SAFEARRAYs with arbitrary lower bounds, or
-    'row/column vectors. Reject scalars, strings (including "="), and matrices.
-    Friend Shared Function NumericArrayMatches(observed As Object,expected As Double()) As Boolean
-        Dim vector=TryCast(observed,System.Array)
-        If vector Is Nothing OrElse vector.Length<>expected.Length OrElse vector.Length=0 Then Return False
-        If vector.Rank<>1 AndAlso Not (vector.Rank=2 AndAlso (vector.GetLength(0)=1 OrElse vector.GetLength(1)=1)) Then Return False
-        Dim index=0
-        For Each item As Object In vector
-            If item Is Nothing Then Return False
-            Select Case Type.GetTypeCode(item.GetType())
-                Case TypeCode.Byte,TypeCode.SByte,TypeCode.Int16,TypeCode.UInt16,TypeCode.Int32,TypeCode.UInt32,TypeCode.Int64,TypeCode.UInt64,TypeCode.Single,TypeCode.Double,TypeCode.Decimal
-                    Dim number=Convert.ToDouble(item,CultureInfo.InvariantCulture)
-                    If Not IsFinite(number) OrElse number<>expected(index) Then Return False
-                Case Else
-                    Return False
-            End Select
-            index+=1
-        Next
-        Return True
-    End Function
-
-    Private Shared Function ArrayMetadata(value As Object) As String
-        Dim a=TryCast(value,System.Array)
-        If a Is Nothing Then Return If(value Is Nothing,"null",value.GetType().Name) & ":scalar"
-        Return a.GetType().Name & ":rank" & a.Rank & ":length" & a.Length
-    End Function
-    Private Shared Function HasPlaceholder(value As Object) As Boolean
-        If TypeOf value Is String Then Return DirectCast(value,String).Contains("=")
-        Dim a=TryCast(value,System.Array)
-        Return a IsNot Nothing AndAlso a.Cast(Of Object)().Any(Function(item) TypeOf item Is String AndAlso DirectCast(item,String).Contains("="))
-    End Function
-    Private Shared Function NativeBindingTrace() As Action(Of String)
-        If Environment.GetEnvironmentVariable("BESHSTAT_CATEGORICAL_TRACE")<>"1" Then Return Nothing
-        Return Sub(metadata)
-                   Try : CoreServices.Logger.Warn(metadata) : Catch : End Try
-               End Sub
-    End Function
-    Private Shared Sub BindingFailureTrace(phase As String)
-        Try : CoreServices.Logger.Warn("categorical-binding failure phase=" & phase & "; owned incomplete chart cleanup requested; native visibility NOT_VERIFIED") : Catch : End Try
-    End Sub
-
-    Private Shared Sub ApplySeriesStyle(createdSeries As Object, seriesName As String, style As ResolvedSeriesStyle)
-        With createdSeries
+        'Keep the same late-bound SeriesCollection access pattern currently used by
+        'BESHStatNG's KiteChart renderer. It avoids the COM type-mismatch observed with
+        'SeriesCollection(SeriesCollection.Count) in affected Excel installations.
+        With seriesCollection(seriesCollection.Count - 1)
             .Name = seriesName
+            .ChartType = chartType
+            .XValues = categories
+            .Values = values
             .Format.Fill.Visible = True
             .Format.Fill.Solid()
             .Format.Fill.ForeColor.RGB = style.FillColor
@@ -543,9 +335,9 @@ Public NotInheritable Class CategoricalHistogramExcel
         End With
     End Sub
 
-    Private Shared Sub DeleteAllSeries(seriesCollection As Object)
+    Private Shared Sub DeleteAllSeries(seriesCollection As SeriesCollection)
         Do While seriesCollection.Count > 0
-            seriesCollection.Item(1).Delete()
+            DirectCast(seriesCollection.Item(1), Series).Delete()
         Loop
     End Sub
 

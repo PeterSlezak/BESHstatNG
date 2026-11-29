@@ -86,12 +86,6 @@ Namespace nonparametric
     ''' where T is the tie correction factor.
     ''' </summary>
     Public Class MannWhitney
-        Public ReadOnly Property RankHistogram As MannWhitneyRankHistogram59
-            Get
-                Return completedRankHistogram
-            End Get
-        End Property
-        Private completedRankHistogram As MannWhitneyRankHistogram59
         ''' <summary>Two‑sample input data: data(0) = group 1, data(1) = group 2.</summary>
         Private data()() As Double
 
@@ -311,7 +305,6 @@ Namespace nonparametric
         ''' <param name="progress">Optional host-neutral progress reporter for exact computation.</param>
         ''' <returns>A <see cref="TestResult"/> containing U statistics and p‑values.</returns>
         Public Function Compute(Optional progress As IProgressReporter = Nothing) As TestResult
-            completedRankHistogram = Nothing
             'calculate value of U statistics and p-values from group1 and group2 values
 
             Dim P_value As Double, u As Double
@@ -449,7 +442,6 @@ Namespace nonparametric
             Me.MWresult.TestStatistics1 = U1
             Me.MWresult.TestStatistics2 = U2
 
-            completedRankHistogram = MannWhitneyRankHistogram59.Capture(ranks, combined.Select(Function(item) item.Value).ToArray(), Me.var1, Me.var2, combined.All(Function(item) Not Double.IsNaN(item.Key) AndAlso Not Double.IsInfinity(item.Key)))
             Return Me.MWresult
         End Function
 
