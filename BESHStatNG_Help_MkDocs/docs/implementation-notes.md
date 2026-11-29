@@ -11,11 +11,21 @@ completed legacy instance after `compute`/`computeRefLIne`; no second score/line
 computation happens. `ExcelDetrendedChartSurface69` renders the marker-only XY scatter
 plus the two-point zero-reference series with finite axis bounds that always include zero
 and all points, and returns the owned `ChartObject`. `RunNormalPlot` keeps the
-ordinary-only default path unchanged; the detrended-enabled path validates the selection,
-preflights overwrite consent, creates the requested owned charts before any report write,
-writes the unchanged descriptive table, then positions the same chart objects after the
-final report extent with 24-point stacking (04A.59 v8 lesson). An unavailable spec skips
-only that chart with an explicit notice while other requested outputs are preserved. See
+ordinary-only default path unchanged. Selection routes are explicit:
+descriptive-only writes only the report (no chart, no Q-Q scoring), no-output is rejected
+before any destination creation, and the combined detrended route runs through the
+testable `NormalPlotChartRun69.Execute` transaction: consent preflight (decline creates
+and writes nothing), one spec/plan built exactly once per selected variable
+(`BuildPlansOnce` + per-instance `DetrendedSpecBuildCount` seam), owned charts captured as
+early as possible (creation faults delete only the new chart), creation before any report
+write, unchanged descriptive write, then movement of the same chart objects to the actual
+post-write anchor with original dimensions restored and 24-point stacking, ordinary then
+detrended per variable; a write fault deletes only this run's provisional charts and a
+move fault only that chart, with notices shown after the valid outputs succeed. The 69
+plan validates axis scales (finite, ordered, positive major unit, enclosing all points and
+the zero line) and widens locally to the exact extrema when the unchanged legacy scaler
+would clip (e.g. extent 9.99–19.99 legacy-scaled to 10–22); unrepresentable bounds make
+only that plan unavailable. See
 the [Normal Plot chart outputs](methods/normal-plot.md#chart-outputs-normal-q-q-and-detrended-q-q-04a69-development-source).
 
 ## Dunnett 04A.53–54

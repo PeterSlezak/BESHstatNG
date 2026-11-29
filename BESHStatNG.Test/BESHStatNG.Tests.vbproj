@@ -472,6 +472,7 @@
     <Compile Include="..\BESHStat.Core.Tests\src\Graphics\LegacyGraphics32.vb"><Link>Graphics32\LegacyGraphics32.vb</Link></Compile>
     <Compile Include="src\Charts\Graphics31AdapterTests.vb" />
     <Compile Include="src\Charts\Graphics69DetrendedAdapterTests.vb" />
+    <Compile Include="src\Charts\Graphics69RunSeamTests.vb" />
     <Compile Include="..\BESHStat.Core.Tests\src\Graphics\Graphics31RocTests.vb"><Link>Graphics31\Graphics31RocTests.vb</Link></Compile>
     <Compile Include="..\BESHStat.Core.Tests\src\Graphics\Graphics31NormalPlotTests.vb"><Link>Graphics31\Graphics31NormalPlotTests.vb</Link></Compile>
     <Compile Include="..\BESHStat.Core.Tests\src\Graphics\Graphics31Evidence.vb"><Link>Graphics31\Graphics31Evidence.vb</Link></Compile>

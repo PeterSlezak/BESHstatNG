@@ -82,3 +82,37 @@ owner-controlled combined merge.
   note superseded by 04A.69.
 - `whats-new.md` and `implementation-notes.md`: 04A.68–69 sections added.
 - `methods.yml`: only the `NormalPlot` `short` text extended; regenerated outputs committed.
+
+## Correction pass (bounded findings C1–C4, one additive commit)
+
+- **C1 descriptive-only fixed:** `NormalPlotChartSelection69.Route` (Invalid /
+  DescriptiveOnly / OrdinaryOnly / Combined) is the production dispatch used by
+  `RunNormalPlot`; the DescriptiveOnly route writes only the descriptive table through the
+  same `NormalPlotChartRun69.Execute` seam — no chart, no Q-Q scoring. All eight flag
+  combinations are covered by `RouteMappingAllEightCombinations`.
+- **C2 one spec/plan per variable:** `BuildPlansOnce` builds each 68 spec/plan exactly once
+  per selected variable (including unavailable ones) and `addDetrendedChart(ws,left,top,
+  plan)` renders that exact prepared plan; `DetrendedSpecBuildCount` per-instance seam
+  proves once-per-selected / zero-unselected; recorder proves the renderer receives the
+  same plan object.
+- **C3 axis bounds validated in the 69 plan only:** legacy
+  `ChartAxisScalingCore` is unchanged; `BuildScale` retains the legacy scale only when
+  finite/ordered/positive-major/enclosing (all points + zero-line endpoints), else widens
+  locally to the exact extrema (e.g. 9.99–19.99 legacy 10–22 → corrected 9.99–22), else the
+  plan is unavailable with a plot-only diagnostic and no chart. Characterization tests
+  document the legacy clipping; correction, negative, all-zero, signed and extreme-span
+  cases are covered.
+- **C4 bounded ownership/placement/faults:** `NormalPlotChartRun69.Execute` (shipping
+  callbacks from `RunNormalPlot`) does consent preflight → create at destination before any
+  write → write unchanged report → move same owned charts to the actual post-write anchor
+  restoring captured dimensions with 24 pt stacking (ordinary then detrended per variable).
+  `addChartAt` now captures the owned ChartObject immediately and deletes only it on later
+  failure. Write fault deletes only this run's provisional charts and rethrows; move fault
+  deletes only that chart; notices are emitted after valid outputs succeed. Original
+  writer row/column are captured before writing. Recorder seam tests cover ordering,
+  counts, identity, sizes, nondefault anchors, decline, creation/move/write faults,
+  unavailable plans, repeats and existing-object preservation.
+- Verification rerun for the correction: portable 45 (28+17) unchanged; net48 MSBuild Debug
+  + focused vstest (`Graphics69*|Graphics31AdapterTests`); Help checks + strict mkdocs
+  latest/versioned with the owner Python; methods.yml unchanged this pass, so the five
+  checksum occurrences retain `065e7eff…` (re-verified after commit).

@@ -3,22 +3,46 @@ Option Explicit On
 ' because the Office PIA exposes late-bound members; portable Core/Common stay Option Strict On.
 
 Imports System
+Imports System.Collections.Generic
 Imports System.Linq
 Imports Microsoft.Office.Interop.Excel
 
 Namespace graphics
 
+    ''' <summary>04A.68/69 Normal Plot output route derived from the three output flags.</summary>
+    Public Enum NormalPlotRoute69
+        ''' <summary>No output at all: rejected before any destination creation.</summary>
+        Invalid = 0
+        ''' <summary>Descriptive table only: no Q-Q scoring and no charts.</summary>
+        DescriptiveOnly = 1
+        ''' <summary>Ordinary chart only (possibly with descriptive): legacy default path.</summary>
+        OrdinaryOnly = 2
+        ''' <summary>Detrended-enabled combined route (with/without ordinary and/or descriptive).</summary>
+        Combined = 3
+    End Enum
+
     ''' <summary>04A.69 Normal Plot output selection: ordinary chart, detrended chart
-    ''' and/or the existing descriptive table. Pure validation used before any destination
-    ''' creation; descriptive-only is valid when selected, no output at all is rejected.</summary>
+    ''' and/or the existing descriptive table. Pure validation/route used before any
+    ''' destination creation; descriptive-only is valid when selected, no output at all
+    ''' is rejected.</summary>
     Public NotInheritable Class NormalPlotChartSelection69
         Public Sub New(ordinary As Boolean, detrended As Boolean, descriptive As Boolean)
             Me.Ordinary = ordinary : Me.Detrended = detrended : Me.Descriptive = descriptive
+            If Not AnyOutput Then
+                Route = NormalPlotRoute69.Invalid
+            ElseIf Not AnyChart Then
+                Route = NormalPlotRoute69.DescriptiveOnly
+            ElseIf Not Detrended Then
+                Route = NormalPlotRoute69.OrdinaryOnly
+            Else
+                Route = NormalPlotRoute69.Combined
+            End If
         End Sub
 
         Public ReadOnly Property Ordinary As Boolean
         Public ReadOnly Property Detrended As Boolean
         Public ReadOnly Property Descriptive As Boolean
+        Public ReadOnly Property Route As NormalPlotRoute69
 
         Public ReadOnly Property AnyChart As Boolean
             Get
@@ -44,7 +68,12 @@ Namespace graphics
     ''' 68 spec (no second score/line/residual computation). Carries the marker-only data
     ''' series (observed X, signed delta), the two-point horizontal zero reference, titles,
     ''' and finite axis scales whose Y bounds always include zero and all deltas (valid for
-    ''' positive-only, negative-only and all-zero residual series). All getters copy.</summary>
+    ''' positive-only, negative-only and all-zero residual series). Axis scales reuse the
+    ''' legacy <see cref="Global.BESHStatNG.ChartAxisScalingCore"/> result only when it is
+    ''' finite, ordered, positive-major-unit and enclosing all points and the zero-line
+    ''' endpoints; otherwise a narrow deterministic local enclosure correction is applied,
+    ''' and if no safe finite enclosing scale exists the plan is unavailable with a plot-only
+    ''' diagnostic. The shared legacy scaler itself is unchanged. All getters copy.</summary>
     Public NotInheritable Class DetrendedNormalPlotPlan69
         Private ReadOnly seriesXData() As Double, seriesYData() As Double, zeroXData() As Double, zeroYData() As Double
         Private ReadOnly xScaleData As Global.BESHStatNG.ChartAxisScaleResult, yScaleData As Global.BESHStatNG.ChartAxisScaleResult
@@ -64,6 +93,47 @@ Namespace graphics
             Return If(values Is Nothing, Nothing, DirectCast(values.Clone(), Double()))
         End Function
 
+        Private Shared Function Finite(value As Double) As Boolean
+            Return Not Double.IsNaN(value) AndAlso Not Double.IsInfinity(value)
+        End Function
+
+        ''' <summary>True when the scale is finite, ordered, has a positive finite major unit
+        ''' and encloses the whole [lo, hi] extent (all points and zero-line endpoints).</summary>
+        Friend Shared Function ScaleEncloses(scale As Global.BESHStatNG.ChartAxisScaleResult, lo As Double, hi As Double) As Boolean
+            Return scale IsNot Nothing AndAlso Finite(scale.Min) AndAlso Finite(scale.Max) AndAlso Finite(scale.Scale) AndAlso
+                   scale.Min <= lo AndAlso scale.Max >= hi AndAlso scale.Max > scale.Min AndAlso scale.Scale > 0
+        End Function
+
+        ''' <summary>Legacy scale when valid/enclosing; otherwise a narrow deterministic local
+        ''' correction that expands outward to include the exact extremal coordinates (keeping a
+        ''' valid legacy major unit when present, else a finite fallback major unit). Returns
+        ''' Nothing when no safe finite enclosing scale exists.</summary>
+        Friend Shared Function BuildScale(lo As Double, hi As Double) As Global.BESHStatNG.ChartAxisScaleResult
+            If Not Finite(lo) OrElse Not Finite(hi) OrElse lo > hi Then Return Nothing
+            Dim legacy = Global.BESHStatNG.ChartAxisScalingCore.Compute(lo, hi)
+            If ScaleEncloses(legacy, lo, hi) Then Return legacy
+            Dim nMin As Double, nMax As Double, major As Double
+            If legacy IsNot Nothing AndAlso Finite(legacy.Min) AndAlso Finite(legacy.Max) AndAlso Finite(legacy.Scale) AndAlso legacy.Scale > 0 Then
+                nMin = Math.Min(legacy.Min, lo)
+                nMax = Math.Max(legacy.Max, hi)
+                major = legacy.Scale
+            Else
+                nMin = lo
+                nMax = hi
+                Dim span = hi - lo
+                If Finite(span) AndAlso span > 0 Then
+                    major = span / 5.0R
+                Else
+                    major = 1.0R
+                End If
+                If Not Finite(major) OrElse major <= 0 Then major = 1.0R
+            End If
+            If Not Finite(nMin) OrElse Not Finite(nMax) OrElse nMax <= nMin Then Return Nothing
+            Dim corrected = New Global.BESHStatNG.ChartAxisScaleResult(nMin, nMax, major)
+            If Not ScaleEncloses(corrected, lo, hi) Then Return Nothing
+            Return corrected
+        End Function
+
         Public Shared Function Build(spec As ExcelCommon.DetrendedNormalPlotSpec68, varName As String) As DetrendedNormalPlotPlan69
             If spec Is Nothing Then Return New DetrendedNormalPlotPlan69(Array.Empty(Of Double)(), Array.Empty(Of Double)(), Array.Empty(Of Double)(), Array.Empty(Of Double)(), "", "", "", "", Nothing, Nothing, "Detrended normal Q-Q: missing 68 spec.", False)
             If Not spec.Available Then Return New DetrendedNormalPlotPlan69(Array.Empty(Of Double)(), Array.Empty(Of Double)(), Array.Empty(Of Double)(), Array.Empty(Of Double)(), spec.ChartTitle, "", spec.XAxisTitle, spec.YAxisTitle, Nothing, Nothing, spec.Diagnostic, False)
@@ -71,8 +141,9 @@ Namespace graphics
             Dim name = If(varName, "")
             Dim xLo = x(0), xHi = x(x.Length - 1)
             Dim yLo = Math.Min(0.0R, delta.Min()), yHi = Math.Max(0.0R, delta.Max())
-            Dim xScale = Global.BESHStatNG.ChartAxisScalingCore.Compute(xLo, xHi)
-            Dim yScale = Global.BESHStatNG.ChartAxisScalingCore.Compute(yLo, yHi)
+            Dim xScale = BuildScale(xLo, xHi)
+            Dim yScale = BuildScale(yLo, yHi)
+            If xScale Is Nothing OrElse yScale Is Nothing Then Return New DetrendedNormalPlotPlan69(Array.Empty(Of Double)(), Array.Empty(Of Double)(), Array.Empty(Of Double)(), Array.Empty(Of Double)(), spec.ChartTitle, "", spec.XAxisTitle, spec.YAxisTitle, Nothing, Nothing, "Detrended Normal Q-Q Plot: axis bounds are not safely representable for this dataset; no chart is created.", False)
             Dim subtitle = name & " — " & spec.ScoreMethod & " scores / " & spec.LineMethod & " reference line"
             Return New DetrendedNormalPlotPlan69(x, delta, spec.ZeroLineX, spec.ZeroLineY, spec.ChartTitle, subtitle,
                                                  "Observed: " & name, "Deviation from normal (signed delta, normal-score units)",
@@ -134,22 +205,188 @@ Namespace graphics
         Function Render(plan As DetrendedNormalPlotPlan69, left As Double, top As Double, width As Double, height As Double) As Object
     End Interface
 
-    ''' <summary>04A.69 production route: guards availability (an unavailable spec never
-    ''' yields a false empty/zero plot) and delegates rendering to the surface.</summary>
+    ''' <summary>04A.69 production route helpers.</summary>
     Public Module DetrendedNormalPlotChart69
+        ''' <summary>04A.69 production route: guards availability (an unavailable spec never
+        ''' yields a false empty/zero plot) and delegates rendering to the surface with the
+        ''' exact prepared plan (no recomputation).</summary>
         Public Function RenderDetrendedChart(surface As IDetrendedChartSurface69, plan As DetrendedNormalPlotPlan69, left As Double, top As Double) As Object
             If surface Is Nothing Then Throw New ArgumentNullException(NameOf(surface))
             If plan Is Nothing Then Throw New ArgumentNullException(NameOf(plan))
             If Not plan.Available Then Throw New InvalidOperationException(plan.Diagnostic)
             Return surface.Render(plan, left, top, plan.Width, plan.Height)
         End Function
+
+        ''' <summary>Builds one detrended spec/plan per selected variable, exactly once per
+        ''' completed legacy NormalPlot instance (C2 one-spec contract; includes unavailable
+        ''' cases). Unselected variables get a Nothing plan and are never built.</summary>
+        Public Function BuildPlansOnce(normList As IReadOnlyList(Of NormalPlot), names As String(), detrendedSelected As Boolean) As DetrendedNormalPlotPlan69()
+            If normList Is Nothing Then Throw New ArgumentNullException(NameOf(normList))
+            Dim plans(normList.Count - 1) As DetrendedNormalPlotPlan69
+            For i As Integer = 0 To normList.Count - 1
+                If detrendedSelected Then
+                    Dim name = If(names Is Nothing OrElse i >= names.Length, "", names(i))
+                    plans(i) = DetrendedNormalPlotPlan69.Build(normList(i).DetrendedSpec(), name)
+                End If
+            Next
+            Return plans
+        End Function
     End Module
+
+    ''' <summary>04A.69 testable output transaction for the Normal Plot routes that need
+    ''' bounded ownership/placement/fault behavior (descriptive-only and the combined
+    ''' detrended-enabled route). The ordinary-only default route stays in the legacy path.
+    ''' Shipping callbacks are supplied by RunNormalPlot; managed tests record them.</summary>
+    Public NotInheritable Class NormalPlotChartRun69
+
+        ''' <summary>Shipping/recorded callbacks. Create* must return the owned chart identity
+        ''' as early as possible and clean their own incomplete creation on failure; the run
+        ''' only ever deletes identities it created in this invocation.</summary>
+        Public NotInheritable Class Callbacks
+            ''' <summary>variable index, left, top -> owned chart identity.</summary>
+            Public CreateOrdinary As Func(Of Integer, Double, Double, Object)
+            ''' <summary>variable index, left, top -> owned chart identity.</summary>
+            Public CreateDetrended As Func(Of Integer, Double, Double, Object)
+            Public WriteDescriptive As System.Action
+            ''' <summary>Overwrite consent; False = decline (nothing created/written).</summary>
+            Public AskConsent As Func(Of Boolean)
+            ''' <summary>afterWrite -> {left, top} of the destination anchor.</summary>
+            Public ReadAnchor As Func(Of Boolean, Double())
+            ''' <summary>owned -> {width, height} captured at creation.</summary>
+            Public GetSize As Func(Of Object, Double())
+            ''' <summary>owned, left, top, width, height: restore dimensions then move.</summary>
+            Public MoveChart As System.Action(Of Object, Double, Double, Double, Double)
+            Public DeleteChart As System.Action(Of Object)
+
+            Public Sub New(createOrdinary As Func(Of Integer, Double, Double, Object),
+                           createDetrended As Func(Of Integer, Double, Double, Object),
+                           writeDescriptive As System.Action,
+                           askConsent As Func(Of Boolean),
+                           readAnchor As Func(Of Boolean, Double()),
+                           getSize As Func(Of Object, Double()),
+                           moveChart As System.Action(Of Object, Double, Double, Double, Double),
+                           deleteChart As System.Action(Of Object))
+                If createOrdinary Is Nothing OrElse createDetrended Is Nothing OrElse writeDescriptive Is Nothing OrElse
+                   askConsent Is Nothing OrElse readAnchor Is Nothing OrElse getSize Is Nothing OrElse
+                   moveChart Is Nothing OrElse deleteChart Is Nothing Then Throw New ArgumentNullException(NameOf(createOrdinary), "All run callbacks are required.")
+                Me.CreateOrdinary = createOrdinary : Me.CreateDetrended = createDetrended : Me.WriteDescriptive = writeDescriptive
+                Me.AskConsent = askConsent : Me.ReadAnchor = readAnchor : Me.GetSize = getSize : Me.MoveChart = moveChart : Me.DeleteChart = deleteChart
+            End Sub
+        End Class
+
+        ''' <summary>One created chart: variable, kind, owned identity, dimensions at creation.</summary>
+        Public NotInheritable Class Entry
+            Friend Sub New(variableIndex As Integer, isDetrended As Boolean, owned As Object, width As Double, height As Double)
+                Me.VariableIndex = variableIndex : Me.IsDetrended = isDetrended : Me.Owned = owned : Me.Width = width : Me.Height = height
+            End Sub
+            Public ReadOnly Property VariableIndex As Integer
+            Public ReadOnly Property IsDetrended As Boolean
+            Public ReadOnly Property Owned As Object
+            Public ReadOnly Property Width As Double
+            Public ReadOnly Property Height As Double
+        End Class
+
+        Public NotInheritable Class Result69
+            Friend Sub New(declined As Boolean, created As List(Of Entry), placed As List(Of Entry), notices As List(Of String))
+                Me.Declined = declined : Me.Created = New List(Of Entry)(created).AsReadOnly() : Me.Placed = New List(Of Entry)(placed).AsReadOnly() : Me.Notices = New List(Of String)(notices).AsReadOnly()
+            End Sub
+            ''' <summary>True when consent was declined (or selection invalid): nothing was created or written.</summary>
+            Public ReadOnly Property Declined As Boolean
+            Public ReadOnly Property Created As IReadOnlyList(Of Entry)
+            Public ReadOnly Property Placed As IReadOnlyList(Of Entry)
+            Public ReadOnly Property Notices As IReadOnlyList(Of String)
+        End Class
+
+        ''' <summary>Executes the output transaction: consent preflight → create requested owned
+        ''' charts at the destination BEFORE any report write → write unchanged descriptive
+        ''' output → move the same chart objects to the actual post-write anchor with 24 pt
+        ''' stacking, ordinary then detrended per variable. Write failure deletes only the
+        ''' provisional charts of this invocation and rethrows; creation/movement failure
+        ''' deletes only the incomplete owned chart and records a notice. Declined consent
+        ''' creates and writes nothing.</summary>
+        Public Shared Function Execute(selection As NormalPlotChartSelection69, names As String(), plans As DetrendedNormalPlotPlan69(), cb As Callbacks) As Result69
+            If selection Is Nothing Then Throw New ArgumentNullException(NameOf(selection))
+            If cb Is Nothing Then Throw New ArgumentNullException(NameOf(cb))
+            Dim notices As New List(Of String)
+            If selection.Route = NormalPlotRoute69.Invalid Then Return New Result69(True, New List(Of Entry)(), New List(Of Entry)(), New List(Of String)() From {selection.Validate()})
+            Dim count As Integer = If(names Is Nothing, 0, names.Length)
+            If plans IsNot Nothing AndAlso plans.Length <> count Then Throw New ArgumentException("plans must match the variable count.", NameOf(plans))
+
+            If selection.Descriptive AndAlso Not cb.AskConsent() Then Return New Result69(True, New List(Of Entry)(), New List(Of Entry)(), New List(Of String)())
+
+            Dim created As New List(Of Entry)
+            Dim baseAnchor As Double() = If(selection.Ordinary OrElse selection.Detrended, cb.ReadAnchor(False), Nothing)
+            For i As Integer = 0 To count - 1
+                Dim left As Double, top As Double
+                If baseAnchor IsNot Nothing Then
+                    left = baseAnchor(0) : top = baseAnchor(1) + i * 24.0R
+                End If
+                If selection.Ordinary Then
+                    Try
+                        Dim co = cb.CreateOrdinary(i, left, top)
+                        If co Is Nothing Then Throw New InvalidOperationException("Chart ownership is missing.")
+                        Dim sz = cb.GetSize(co)
+                        created.Add(New Entry(i, False, co, sz(0), sz(1)))
+                    Catch ex As Exception
+                        notices.Add(names(i) & " (Normal Q-Q Plot): " & ex.Message)
+                    End Try
+                End If
+                If selection.Detrended Then
+                    If plans IsNot Nothing AndAlso plans(i) IsNot Nothing AndAlso plans(i).Available Then
+                        Try
+                            Dim co = cb.CreateDetrended(i, left, top)
+                            If co Is Nothing Then Throw New InvalidOperationException("Chart ownership is missing.")
+                            Dim sz = cb.GetSize(co)
+                            created.Add(New Entry(i, True, co, sz(0), sz(1)))
+                        Catch ex As Exception
+                            notices.Add(names(i) & " (Detrended Normal Q-Q Plot): " & ex.Message)
+                        End Try
+                    Else
+                        Dim diag = If(plans IsNot Nothing AndAlso plans(i) IsNot Nothing, plans(i).Diagnostic, "no detrended plan")
+                        notices.Add(names(i) & " (Detrended Normal Q-Q Plot): " & diag)
+                    End If
+                End If
+            Next
+
+            If selection.Descriptive Then
+                Try
+                    cb.WriteDescriptive()
+                Catch
+                    For Each e In created
+                        Try
+                            cb.DeleteChart(e.Owned)
+                        Catch
+                        End Try
+                    Next
+                    Throw
+                End Try
+            End If
+
+            Dim anchor2 = cb.ReadAnchor(True)
+            Dim left2 As Double = anchor2(0), topCursor As Double = anchor2(1)
+            Dim placed As New List(Of Entry)
+            For Each e In created
+                Try
+                    cb.MoveChart(e.Owned, left2, topCursor, e.Width, e.Height)
+                    placed.Add(e)
+                    topCursor += e.Height + 24.0R
+                Catch ex As Exception
+                    Try
+                        cb.DeleteChart(e.Owned)
+                    Catch
+                    End Try
+                    notices.Add(names(e.VariableIndex) & If(e.IsDetrended, " (Detrended Normal Q-Q Plot)", " (Normal Q-Q Plot)") & " placement: " & ex.Message)
+                End Try
+            Next
+            Return New Result69(False, created, placed, notices)
+        End Function
+    End Class
 
     ''' <summary>04A.69 native renderer for the detrended normal Q-Q chart: one marker-only
     ''' XY scatter series (no connecting line) plus one two-point horizontal zero reference
-    ''' series (line, no markers), finite axis bounds including zero, explicit anchor, and the
-    ''' owned ChartObject returned for later positioning. Incomplete creations are deleted
-    ''' before the exception propagates; unrelated charts/cells are never touched.</summary>
+    ''' series (line, no markers), finite enclosing axis bounds including zero, explicit
+    ''' anchor, and the owned ChartObject returned for later positioning. Incomplete creations
+    ''' are deleted before the exception propagates; unrelated charts/cells are never touched.</summary>
     Public NotInheritable Class ExcelDetrendedChartSurface69
         Implements IDetrendedChartSurface69
 

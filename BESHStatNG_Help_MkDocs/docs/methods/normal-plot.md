@@ -149,10 +149,15 @@ The Normal Plot **Options** tab has a **Charts** group with two independent chec
 - **Detrended Normal Q-Q Plot** — unchecked by default
 
 Select either chart, both, or neither (with **Full Descriptive Statistics** you can get a
-descriptive-only report; selecting no output at all is rejected before anything is
-created). For each input dataset, the requested charts are created per variable —
-ordinary first, then detrended — stacked with 24-point spacing to the right of the
-descriptive table (or at the selected origin when no table is requested).
+descriptive-only report — no chart and no normal-score computation runs in that case;
+selecting no output at all is rejected before anything is created). For each input
+dataset, the requested charts are created per variable — ordinary first, then detrended —
+stacked with 24-point spacing to the right of the descriptive table (or at the selected
+origin when no table is requested). Charts are created at the destination before the
+report is written and then moved to their final position, so a report write cannot leave
+them blank; a failed report write removes only the charts this run created, and a chart
+that cannot be created or placed is skipped with a notice while the other requested
+outputs are kept.
 
 The **detrended** chart keeps the ordinary axes orientation (X = observed value,
 Y = normal score) but plots the **signed deviation from the selected reference line**:
@@ -176,10 +181,13 @@ lie below — the sign is the vertical residual, not a p-value or standardized r
 \(z = 4, 4, 8\) → \(z_{ref} = 3, 5, 7\) → detrended points \((1,+1), (2,-1), (3,+1)\).
 
 If the detrended values cannot be represented for a dataset (for example constant
-input, non-finite values, or a degenerate reference line), that dataset’s detrended
-chart is skipped with an explicit notice while the other requested outputs are still
-produced. The ordinary Normal Plot result, score methods, reference lines and
-descriptive output are unchanged whether or not the detrended chart is selected.
+input, non-finite values, a degenerate reference line, or axis bounds that cannot be
+safely represented), that dataset’s detrended chart is skipped with an explicit notice
+while the other requested outputs are still produced. Chart axes always enclose every
+plotted point and the zero reference; the legacy axis scaler is used only when its result
+already encloses them, otherwise the bounds are widened locally to the exact extrema.
+The ordinary Normal Plot result, score methods, reference lines and descriptive output
+are unchanged whether or not the detrended chart is selected.
 
 **Availability:** this option exists in the Windows development source only
 (unreleased). It is not available in the Office add-in, Excel Online or Excel for Mac,
