@@ -42,4 +42,16 @@ class KsDocumentationTests(unittest.TestCase):
             svg=E.parse(DOCS/f'assets/images/kolmogorov-smirnov/{name}.svg').getroot()
             self.assertEqual('NOT_RUN',svg.attrib['data-native'])
             self.assertIn('KS', ''.join(svg.itertext()))
+    def test_tied_continuous_reference_policy_and_synthetic_example(self):
+        import csv
+        text=(DOCS/'methods/normality-tests.md').read_text(encoding='utf-8')
+        for phrase in ['unrounded continuous reference','coarse rounding','not guaranteed conservative','b=557, p=.0558','simulation error only','same-key tied and untied','all-equal']:
+            self.assertIn(phrase,text)
+        with (DOCS/'assets/data/kolmogorov-smirnov/synthetic-rounded36.csv').open(encoding='utf-8') as stream:
+            values=[float(row[0]) for row in list(csv.reader(stream))[1:]]
+        self.assertEqual(36,len(values));self.assertLess(len(set(values)),36)
+        svg=E.parse(DOCS/'assets/images/kolmogorov-smirnov/synthetic-rounded36.svg').getroot()
+        self.assertEqual('NOT_RUN',svg.attrib['data-native'])
+        self.assertIn('p (approx.; ties)=0.0558',''.join(svg.itertext()))
+        self.assertNotIn('but no continuous-null p or decision',text)
 if __name__=='__main__':unittest.main()

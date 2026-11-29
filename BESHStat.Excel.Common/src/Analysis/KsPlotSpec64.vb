@@ -190,9 +190,9 @@ Namespace ExcelCommon
                     New KsPlotSeries64("Reference CDF: " & nullMode, New SeriesPayload34(curve.Keys.ToArray(), curve.Values.ToArray()), &H317DED, True, 1.5F, KsPlotSeriesKind64.Reference),
                     New KsPlotSeries64(plusName, New SeriesPayload34({plus.X, plus.X}, {plus.Reference, plus.Empirical}), &H408000, False, If(plus.IsGlobalMaximum, 3.0F, 1.25F), KsPlotSeriesKind64.DPlus),
                     New KsPlotSeries64(minusName, New SeriesPayload34({minus.X, minus.X}, {minus.Empirical, minus.Reference}), &H800080, True, If(minus.IsGlobalMaximum, 3.0F, 1.25F), KsPlotSeriesKind64.DMinus)}
-                Dim probability = If(pValue.HasValue, "p=" & pValue.GetValueOrDefault().ToString("G8", CultureInfo.InvariantCulture), "p unavailable")
+                Dim probability = If(pValue.HasValue, If(statistic.HasTies, "p (approx.; ties)=", "p=") & pValue.GetValueOrDefault().ToString("G8", CultureInfo.InvariantCulture), "p unavailable")
                 Dim title = String.Format(CultureInfo.InvariantCulture, "KS ECDF / reference - {0} [{1}]; {2}; N={3}; D={4:G8}; {5}", groupLabel, groupId, nullMode, statistic.N, statistic.D, probability)
-                Return New KsPlotSpec64(statistic, groupId, groupLabel, nullMode, calibrationLabel, pValue, title, xmin, xmax, lines, True, "Stored KS snapshot; straight sampled reference segments, no refitting or native visibility claim.", fitted)
+                Return New KsPlotSpec64(statistic, groupId, groupLabel, nullMode, calibrationLabel, pValue, title, xmin, xmax, lines, True, "Stored KS snapshot; straight sampled reference segments, no refitting or native visibility claim." & If(statistic.HasTies," " & If(fitted IsNot Nothing,fitted.Diagnostic,statistic.Diagnostic),""), fitted)
             Catch ex As OperationCanceledException
                 Throw
             Catch ex As Exception

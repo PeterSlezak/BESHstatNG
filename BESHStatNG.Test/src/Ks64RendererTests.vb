@@ -44,7 +44,7 @@ Public Class Ks64RendererTests
                 Assert.AreSame(owned, chart) : Assert.AreSame(prepared, snapshot)
                 Assert.IsTrue(snapshot.XMinimum < 0.1 AndAlso snapshot.XMaximum > 0.8)
                 StringAssert.Contains(snapshot.Title, "N=3")
-                StringAssert.Contains(snapshot.Title, If(tied, "p unavailable", "p="))
+                StringAssert.Contains(snapshot.Title, If(tied, "p (approx.; ties)=", "p="))
             End Sub,
             Sub(chart)
                 events.Add("Refresh") : Assert.AreSame(owned, chart)

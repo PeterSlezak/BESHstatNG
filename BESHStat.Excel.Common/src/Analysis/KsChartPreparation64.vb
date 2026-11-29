@@ -30,7 +30,7 @@ Namespace ExcelCommon
                 End If
                 Dim available=plot IsNot Nothing AndAlso plot.Available
                 unavailable=unavailable OrElse Not available
-                rows.Add(New Object(){group.GroupLabel & " [" & group.GroupId & "]",available,If(quota,reason,If(available,"ECDF/reference and D geometry available; " & If(group.PValue.HasValue,"calibration as reported.","p unavailable; statistic-only chart."),plot.Diagnostic))})
+                rows.Add(New Object(){group.GroupLabel & " [" & group.GroupId & "]",available,If(quota,reason,If(available,"ECDF/reference and D geometry available; " & If(group.PValue.HasValue,If(group.Statistic.HasTies,"approximate p and nominal decision use an unrounded continuous reference; ties/rounding/discreteness may materially affect validity. See calibration and diagnostic.","calibration as reported."),"p unavailable; " & group.Diagnostic),plot.Diagnostic))})
             Next
             If rows.Count=0 Then
                 rows.Add(New Object(){"No KS group result",False,"No KS chart geometry was prepared."}) : unavailable=True

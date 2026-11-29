@@ -221,6 +221,7 @@ Public NotInheritable Class KolmogorovSmirnov62
     Public Const MaximumObservations As Integer = 10000
     Public Const MaximumExactN As Integer = 99
     Private Const MaximumMatrixProducts As Long = 12000000
+    Private Const TieWarning As String = "Exact repeated observations (ties) detected. Any p-value and nominal decision use an unrounded continuous reference and are approximate; measurement rounding or discreteness may materially affect validity. No rounding or discrete model has been fitted. The limiting-law approximation can be inaccurate at small N and with all-equal or heavily rounded samples."
     Public Shared Function Compute(request As KsRequest62, Optional cancellation As CancellationToken = Nothing) As KsResult62
         cancellation.ThrowIfCancellationRequested()
         If request Is Nothing Then Return Invalid(Nothing, Double.NaN, Nothing, "A fixed continuous-CDF request is required.")
@@ -285,12 +286,14 @@ Public NotInheritable Class KolmogorovSmirnov62
             Dim negative = New KsWitness62(sorted(negativeStart), negativeStart / CDbl(sorted.Length), f(negativeStart), "-", ordinals.Skip(negativeStart).Take(negativeEnd - negativeStart + 1).ToArray(), minus = d)
             Dim probability As Double? = Nothing, method = "Statistic only", diagnostic = "Calibration was not requested; no ordinary KS p-value is attached to a fitted-null statistic."
             If calibrate Then
-                If ties Then
-                    method = "Unavailable"
-                    diagnostic = "Exact admitted ties are incompatible with calibrated continuous-null KS inference; D and its geometry remain available. Rounding/discrete mechanisms are not modeled."
-                ElseIf saturatedNormal Then
+                If saturatedNormal Then
                     method = "Unavailable"
                     diagnostic = "The normal CDF saturated at zero or one for a finite observation; probability calibration is numerically unresolved."
+                    If ties Then diagnostic &= " " & TieWarning
+                ElseIf ties Then
+                    probability = AsymptoticSurvival(Math.Sqrt(sorted.Length) * d)
+                    method = If(probability.HasValue, "Approximate two-sided KS (continuous Kolmogorov limit; ties)", "Unavailable")
+                    diagnostic = If(probability.HasValue, "The nominal decision uses stored unrounded p <= alpha. ", "Limiting-law probability is numerically unresolved; no p-value or decision is reported. ") & TieWarning
                 Else
                     probability = SurvivalProbability(sorted.Length, d, cancellation)
                     method = If(sorted.Length <= MaximumExactN, "Finite-sample exact two-sided KS (MTW/direct disjoint tail)", "Asymptotic two-sided KS (Kolmogorov limit)")

@@ -65,7 +65,7 @@ Public Class Ks63ReportTests
         Dim result=AssumptionReportPolicy.Build(input,New AssumptionReportOptions(AssumptionReportKind.Normality,New KsNormalityOptions63(replicates:=1999),False,False,0.05D))
         Assert.IsTrue(result.Success,result.Validation.ToString()) : Assert.AreEqual(3,result.KolmogorovSmirnov.Count)
         Assert.AreEqual(4,result.KolmogorovSmirnov(0).N) : Assert.IsFalse(result.KolmogorovSmirnov(0).Fitted.CalibrationAvailable)
-        Assert.IsTrue(result.KolmogorovSmirnov(1).Statistic.HasTies) : Assert.IsNull(result.KolmogorovSmirnov(1).PValue)
+        Assert.IsTrue(result.KolmogorovSmirnov(1).Statistic.HasTies) : Assert.IsTrue(result.KolmogorovSmirnov(1).PValue.HasValue)
         Assert.IsTrue(result.KolmogorovSmirnov(2).Fitted.CalibrationAvailable)
         Dim bad=AssumptionReportPolicy.Build(SampleInput(),New AssumptionReportOptions(AssumptionReportKind.Normality,New KsNormalityOptions63(KsNormalityMode63.FixedNormal,Double.NaN,-1),False,False,0.05D))
         Assert.IsTrue(bad.Success) : Assert.IsTrue(bad.KolmogorovSmirnov.All(Function(g) Not g.Statistic.StatisticAvailable))
@@ -79,5 +79,41 @@ Public Class Ks63ReportTests
             Assert.AreEqual(alpha,group.Alpha) : Assert.AreEqual(alpha,group.Statistic.Alpha)
             Assert.AreEqual(alpha>0,group.Statistic.CalibrationAvailable)
         Next
+    End Sub
+    <DataTestMethod> <DataRow(False)> <DataRow(True)>
+    Public Sub TiedReportsUseTypedStoredProbabilityAndNominalDecisionInBothModes(fixed As Boolean)
+        Dim input As New AssumptionReportInput({New Double(){1,1,2,3,4},New Double(){7,7,7,7,7},New Double(){1,2,3,4,5}}, {"tied","constant","untied"})
+        Dim mode=If(fixed,KsNormalityMode63.FixedNormal,KsNormalityMode63.FittedNormalMonteCarlo)
+        Dim result=AssumptionReportPolicy.Build(input,New AssumptionReportOptions(AssumptionReportKind.Normality,New KsNormalityOptions63(mode,2,2,1999),False,True,0.05))
+        Assert.IsTrue(result.Success) : Assert.AreEqual(3,result.KolmogorovSmirnov.Count)
+        Dim item=result.KolmogorovSmirnov(0),table=item.Table.ToLegacyTable().ToOutputModel()
+        Assert.IsInstanceOfType(table.Values(8,1),GetType(Double)) : Assert.AreEqual(item.PValue.Value,CDbl(table.Values(8,1)))
+        Assert.IsInstanceOfType(table.Values(11,1),GetType(Boolean)) : Assert.AreEqual(item.Reject.Value,CBool(table.Values(11,1)))
+        Assert.AreEqual(1,table.PvalueCells.Count)
+        StringAssert.Contains(CStr(table.Values(9,1)),"Approximate")
+        StringAssert.Contains(CStr(table.Values(12,1)),"unrounded continuous reference")
+        Assert.AreEqual(fixed,result.KolmogorovSmirnov(1).PValue.HasValue)
+        Assert.IsTrue(result.KolmogorovSmirnov(2).PValue.HasValue)
+        Dim charts=KsChartPreparation64.Prepare(result.KolmogorovSmirnov)
+        StringAssert.Contains(charts.Specs(0).Title,"p (approx.; ties)=")
+        StringAssert.Contains(charts.StatusTable.ToLegacyTable().ToOutputModel().Values(1,2).ToString(),"unrounded continuous reference")
+        Assert.IsTrue(result.Stages.Contains(AssumptionOutputStage.WindowsBoxSummaryAndChart))
+    End Sub
+    <TestMethod>
+    Public Sub MixedRequestUsesRealDefaultCapInAdmittedOrderWithoutSilentDowngrade()
+        Dim input As New AssumptionReportInput({New Double(){1,1,2,3,4},Enumerable.Range(0,2000).Select(Function(i) CDbl(i)).ToArray()},{"tied first","different size later"})
+        Dim groups=KsNormalityPreparation63.Prepare(input,New KsNormalityOptions63(),0.05)
+        Assert.IsTrue(groups(0).PValue.HasValue) : Assert.AreEqual(9999,groups(0).Fitted.B)
+        Assert.IsTrue(groups(1).Statistic.StatisticAvailable) : Assert.IsFalse(groups(1).PValue.HasValue)
+        Assert.AreEqual(9999,groups(1).Fitted.B) : StringAssert.Contains(groups(1).Diagnostic,"budget")
+        Assert.AreEqual("group-1",groups(0).GroupId) : Assert.AreEqual("group-2",groups(1).GroupId)
+    End Sub
+    <TestMethod>
+    Public Sub ExistingConstantDescriptiveFaultStillClearsTablesWithoutFalseSuccess()
+        Dim input As New AssumptionReportInput({New Double(){1,1,2,3,4},New Double(){7,7,7,7,7},New Double(){1,2,3,4,5}},{"tied","constant","untied"})
+        Dim result=AssumptionReportPolicy.Build(input,New AssumptionReportOptions(AssumptionReportKind.Normality,New KsNormalityOptions63(replicates:=1999),True,True,0.05))
+        Assert.IsFalse(result.Success) : Assert.AreEqual(0,result.Tables.Count)
+        Assert.IsTrue(result.Validation.Issues.Any(Function(i) i.Code="ASSUMPTION_CORE_FAILURE" AndAlso i.Message="Object reference not set to an instance of an object."))
+        Assert.IsTrue(result.KolmogorovSmirnov(0).PValue.HasValue)
     End Sub
 End Class

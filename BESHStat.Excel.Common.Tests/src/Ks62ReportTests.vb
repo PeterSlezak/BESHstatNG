@@ -21,11 +21,16 @@ Public Class Ks62ReportTests
         Next
     End Sub
     <TestMethod>
-    Public Sub TiedFixedNormalRetainsStatisticAndReportWithoutProbabilityMetadata()
+    Public Sub TiedFixedNormalKeepsNumericApproximateProbabilityAndMetadata()
         Dim prepared=FixedKsPreparation62.Prepare({1.0,1.0,1.0},"constant",New FixedNormalCdf62(0,1),0.01)
         Assert.IsTrue(prepared.Result.StatisticAvailable)
-        Assert.IsFalse(prepared.Result.CalibrationAvailable)
-        Assert.AreEqual(0,prepared.Table.ToLegacyTable().ToOutputModel().PvalueCells.Count)
-        Assert.IsNull(prepared.Result.Reject)
+        Assert.IsTrue(prepared.Result.CalibrationAvailable)
+        Dim table=prepared.Table.ToLegacyTable().ToOutputModel()
+        Assert.AreEqual(1,table.PvalueCells.Count)
+        Assert.IsInstanceOfType(table.Values(9,1),GetType(Double))
+        Assert.IsInstanceOfType(table.Values(12,1),GetType(Boolean))
+        Assert.AreEqual(prepared.Result.PValue.Value,CDbl(table.Values(9,1)))
+        StringAssert.Contains(CStr(table.Values(10,1)),"Approximate")
+        StringAssert.Contains(CStr(table.Values(14,1)),"unrounded continuous reference")
     End Sub
 End Class

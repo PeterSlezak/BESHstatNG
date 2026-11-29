@@ -153,6 +153,9 @@ Public NotInheritable Class FittedNormalKs63Result
     End Property
     Public ReadOnly Property CalibrationMethod As String
         Get
+            If Statistic IsNot Nothing AndAlso Statistic.HasTies Then
+                Return If(CalibrationAvailable, "Approximate refitted-normal Monte Carlo (continuous reference; ties); inclusive exceedance; plus-one p", "Unavailable refitted-normal Monte Carlo (ties)")
+            End If
             Return "Refitted normal parametric Monte Carlo; inclusive exceedance; plus-one p"
         End Get
     End Property
@@ -266,14 +269,14 @@ Public NotInheritable Class FittedNormalKs63
         If fit Is Nothing Then Return New FittedNormalKs63Result(n, Nothing, Nothing, options, alpha, "Fitted normal KS unavailable: observations are nonfinite, constant, or fitted spread/parameters are not finitely resolved.")
         Dim statistic = KolmogorovSmirnov62.ComputeStatistic(snapshot, New SnapshotCdf(fit), alpha, cancellation)
         If Not statistic.StatisticAvailable Then Return New FittedNormalKs63Result(n, statistic, fit, options, alpha, statistic.Diagnostic)
-        If statistic.HasTies Then Return New FittedNormalKs63Result(n, statistic, fit, options, alpha, "Exact repeated admitted values: statistic and geometry only; no continuous fitted-normal calibration without an explicit rounding model.")
+        Dim tieWarning = If(statistic.HasTies, " Exact repeated observations (ties) detected. Any p-value and nominal decision use an unrounded continuous reference and are approximate; measurement rounding or discreteness may materially affect validity. No rounding or discrete model has been fitted. Monte Carlo uncertainty measures simulation error, not the potentially larger model error from ties, rounding or discreteness.", "")
         session = If(session, New FittedNormalKs63Session())
         Dim simulated As Double() = Nothing, diagnostic As String = Nothing
-        If Not session.TryCalibration(n, options, cancellation, simulated, diagnostic) Then Return New FittedNormalKs63Result(n, statistic, fit, options, alpha, diagnostic)
+        If Not session.TryCalibration(n, options, cancellation, simulated, diagnostic) Then Return New FittedNormalKs63Result(n, statistic, fit, options, alpha, diagnostic & tieWarning)
         Dim summary = Summarize(statistic.D, simulated)
         Dim note = "Independent identically distributed continuous normal observations assumed; mean and unbiased SD refitted in every replicate. Monte Carlo p is not an exact/classical KS or SPSS/nortest p."
         If summary.Lower <= alpha AndAlso alpha <= summary.Upper Then note &= " Monte Carlo uncertainty straddles alpha; the stored p decision is not claimed stable."
-        Return New FittedNormalKs63Result(n, statistic, fit, options, alpha, note, summary)
+        Return New FittedNormalKs63Result(n, statistic, fit, options, alpha, note & tieWarning, summary)
     End Function
     Friend Shared Function Summarize(observedD As Double, sortedDistances As Double()) As FittedNormalKs63Summary
         Dim lo = 0, hi = sortedDistances.Length

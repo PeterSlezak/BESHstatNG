@@ -58,8 +58,8 @@ Public Class KsPlot64Tests
             Assert.AreEqual(3.0F, spec.Series(2).Weight) : Assert.AreEqual(3.0F, spec.Series(3).Weight)
             StringAssert.Contains(spec.Series(2).Name, "global D") : StringAssert.Contains(spec.Series(3).Name, "global D")
         ElseIf example = 3 Then
-            Assert.IsFalse(spec.PValue.HasValue)
-            StringAssert.Contains(spec.Title, "p unavailable")
+            Assert.IsTrue(spec.PValue.HasValue)
+            StringAssert.Contains(spec.Title, "p (approx.; ties)=")
         End If
     End Sub
     <TestMethod>
@@ -79,7 +79,7 @@ Public Class KsPlot64Tests
             VerifyGeometry(spec)
             CollectionAssert.AreEqual(New Double() {0, 0, 1, 1}, spec.Series(0).Payload.YValues)
             Assert.AreEqual(0.5, spec.Statistic.D)
-            If values.Length > 1 Then Assert.IsFalse(result.CalibrationAvailable)
+            Assert.IsTrue(result.CalibrationAvailable)
         Next
     End Sub
     <TestMethod>

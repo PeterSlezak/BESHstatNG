@@ -579,7 +579,7 @@ methods:
 - key: NormalityTests
   title: Normality Tests
   slug: normality-tests
-  short: "**Includes:** legacy Shapiro–Wilk/D’Agostino–Pearson/AD statistic-only diagnostics; default-off KS with fixed normal or separately refitted normal Monte Carlo (1999/9999), N not df, explicit ties/limits/uncertainty. Automatic stored-snapshot ECDF/reference and D-segment charts use chart-first owned placement; no extra chart checkbox. Windows software; native owner retest pending."
+  short: "**Includes:** legacy Shapiro–Wilk/D’Agostino–Pearson/AD statistic-only diagnostics; default-off KS with fixed normal or separately refitted normal Monte Carlo (1999/9999), N not df, qualified approximate continuous-reference p with ties, limits/uncertainty. Automatic stored-snapshot ECDF/reference and D-segment charts use chart-first owned placement; no extra chart checkbox. Windows software; native owner retest pending."
   ribbonIds:
   - btm1_1Normaility
   onActions:

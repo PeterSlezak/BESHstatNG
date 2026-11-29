@@ -1,5 +1,10 @@
 # What's New
 
+## KS exact-repeat approximation correction (29 November 2026, development source)
+
+KS stays default-off. Exact repeated admitted values now request explicitly qualified **approximate continuous-reference** probabilities: fixed nulls use the limiting Kolmogorov law at every N; nonconstant fitted-normal samples reuse the existing refitted Monte Carlo. Numeric p/b/nominal decisions, model-error warnings and chart labels are consistent; no rounding/discrete correction is fitted. Coarse rounding/small fixed-null N can make inference materially inaccurate. Constants in fitted mode remain unavailable; untied numerics/defaults, geometry and renderer are unchanged. Newly eligible tied groups consume the existing shared budget in input order. Owner reports the integrated chart looks correct; correction native retest pending, NOT_RUN by Codex.
+
+
 ## Normal Plot 04A.68–69 (development source, unreleased)
 
 - The Normal Plot **Options** tab gains a **Charts** group: **Normal Q-Q Plot** (checked by default, unchanged behavior) and **Detrended Normal Q-Q Plot** (unchecked by default). Either chart, both, or descriptive-only output can be selected; choosing no output at all is rejected before anything is created.

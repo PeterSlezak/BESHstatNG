@@ -106,7 +106,7 @@ Public Class FittedNormalKs63Tests
         Assert.AreSame(fit, result.Fit)
     End Sub
     <TestMethod>
-    Public Sub InvalidConstantInsufficientTieAndWorkLimitRemainDistinct()
+    Public Sub InvalidConstantInsufficientAndWorkLimitRemainDistinctFromApproximateTies()
         Dim options As New FittedNormalKs63Options(1999)
         For Each values In {Nothing, New Double() {}, New Double() {1, 2, 3, 4}, New Double() {7, 7, 7, 7, 7}, New Double() {1, 2, 3, 4, Double.NaN}, New Double() {-Double.MaxValue, -Double.MaxValue, Double.MaxValue, Double.MaxValue, Double.MaxValue}}
             Dim result = FittedNormalKs63.Compute(values, options)
@@ -116,7 +116,9 @@ Public Class FittedNormalKs63Tests
         Next
         Dim tied = FittedNormalKs63.Compute(New Double() {1, 1, 2, 3, 4}, options)
         Assert.IsTrue(tied.StatisticAvailable AndAlso tied.Statistic.HasTies)
-        Assert.IsFalse(tied.CalibrationAvailable OrElse tied.PValue.HasValue OrElse tied.Reject.HasValue)
+        Assert.IsTrue(tied.CalibrationAvailable AndAlso tied.PValue.HasValue AndAlso tied.Reject.HasValue)
+        Assert.AreEqual(1194,tied.Exceedances.Value) : Assert.AreEqual(0.5975,tied.PValue.Value)
+        StringAssert.Contains(tied.CalibrationMethod,"Approximate")
         Dim noWork = FittedNormalKs63.Compute(Five, options, session:=New FittedNormalKs63Session(0))
         Assert.IsTrue(noWork.StatisticAvailable)
         Assert.IsFalse(noWork.CalibrationAvailable)
@@ -170,5 +172,66 @@ Public Class FittedNormalKs63Tests
         StringAssert.Contains(result.Diagnostic, "uncertainty straddles")
         Dim below = FittedNormalKs63.Compute(Five, New FittedNormalKs63Options(1999), 0.0009999999999999998)
         Assert.IsFalse(below.Reject.Value)
+    End Sub
+    <TestMethod>
+    Public Sub SyntheticRounded36DefaultPresetMatchesIndependentAllReplicateReference()
+        Dim x As Double()={.05,.05,.08,.08,.10,.10,.11,.12,.12,.13,.13,.14,.14,.15,.15,.16,.16,.17,.18,.18,.19,.19,.20,.20,.21,.22,.23,.24,.25,.27,.29,.31,.35,.39,.44,.50}
+        Dim result=FittedNormalKs63.Compute(x,alpha:=0.0558)
+        Assert.IsTrue(result.Statistic.HasTies AndAlso result.CalibrationAvailable)
+        Assert.AreEqual(9999,result.B) : Assert.AreEqual(2731263UI,result.Seed)
+        Assert.AreEqual(557,result.Exceedances.Value) : Assert.AreEqual(0.0558,result.PValue.Value)
+        Assert.AreEqual(0.1938888888888889,result.Mean.Value,2E-13)
+        Assert.AreEqual(0.10382066344774608,result.StandardDeviation.Value,2E-13)
+        Assert.AreEqual(0.14319760551916916,result.Statistic.D,2E-13)
+        Assert.AreEqual(0.05137837522248087,result.UncertaintyLower.Value,2E-13)
+        Assert.AreEqual(0.06037401667761873,result.UncertaintyUpper.Value,2E-13)
+        Assert.IsTrue(result.Reject.Value AndAlso result.NearAlpha)
+        StringAssert.Contains(result.Diagnostic,"uncertainty straddles")
+        StringAssert.Contains(result.Diagnostic,"unrounded continuous reference")
+        StringAssert.Contains(result.Diagnostic,"not the potentially larger model error")
+        Assert.IsFalse(result.Statistic.PValue.HasValue)
+    End Sub
+    <DataTestMethod> <DataRow(True)> <DataRow(False)>
+    Public Sub TiedAndUntiedShareCompletedCacheButEachComparesOwnD(tiedFirst As Boolean)
+        Dim tied As Double()={1,1,2,3,4},options As New FittedNormalKs63Options(1999),session As New FittedNormalKs63Session(9995)
+        Dim a=FittedNormalKs63.Compute(If(tiedFirst,tied,Five),options,session:=session)
+        Dim b=FittedNormalKs63.Compute(If(tiedFirst,Five,tied),options,session:=session)
+        Assert.AreEqual(9995L,session.GeneratedObservationCount) : Assert.AreEqual(1,session.CachedCalibrationCount)
+        Assert.AreEqual(If(tiedFirst,1194,1),a.Exceedances.Value)
+        Assert.AreEqual(If(tiedFirst,1,1194),b.Exceedances.Value)
+        Dim exhausted=FittedNormalKs63.Compute({1.0,1,2,3,4,5},options,session:=session)
+        Assert.IsFalse(exhausted.CalibrationAvailable OrElse exhausted.PValue.HasValue)
+        StringAssert.Contains(exhausted.Diagnostic,"budget") : StringAssert.Contains(exhausted.Diagnostic,"ties")
+        Assert.AreEqual("Unavailable refitted-normal Monte Carlo (ties)",exhausted.CalibrationMethod)
+    End Sub
+    <TestMethod>
+    Public Sub NewlyEligibleTiesConsumeBudgetInOriginalGroupOrderAndConstantsDoNot()
+        Dim options As New FittedNormalKs63Options(1999),session As New FittedNormalKs63Session(11994)
+        Dim constant=FittedNormalKs63.Compute({1.0,1,1,1,1},options,session:=session)
+        Assert.IsFalse(constant.StatisticAvailable) : Assert.AreEqual(0L,session.GeneratedObservationCount)
+        Assert.IsTrue(FittedNormalKs63.Compute({1.0,1,2,3,4},options,session:=session).CalibrationAvailable)
+        Dim later=FittedNormalKs63.Compute({1.0,2,3,4,5,6},options,session:=session)
+        Assert.IsFalse(later.CalibrationAvailable) : StringAssert.Contains(later.Diagnostic,"budget")
+        Dim untiedOnly=FittedNormalKs63.Compute({1.0,2,3,4,5,6},options,session:=New FittedNormalKs63Session(11994))
+        Assert.IsTrue(untiedOnly.CalibrationAvailable)
+        Using source As New CancellationTokenSource()
+            Dim progress As New CancelOnce With {.Source=source},cancelled As New FittedNormalKs63Session(progress:=progress)
+            Assert.ThrowsException(Of OperationCanceledException)(Sub() FittedNormalKs63.Compute({1.0,1,2,3,4},options,session:=cancelled,cancellation:=source.Token))
+            Assert.AreEqual(0,cancelled.CachedCalibrationCount)
+            Dim retry=FittedNormalKs63.Compute({1.0,1,2,3,4},options,session:=cancelled)
+            Assert.AreEqual(1194,retry.Exceedances.Value) : Assert.AreEqual(1,cancelled.CachedCalibrationCount)
+        End Using
+    End Sub
+    Private NotInheritable Class FailProgress
+        Implements IProgressReporter
+        Public Sub Report(percent As Integer,Optional message As String=Nothing) Implements IProgressReporter.Report
+            Throw New InvalidOperationException("synthetic progress fault")
+        End Sub
+    End Class
+    <TestMethod>
+    Public Sub TiedFailedRunCannotPublishOrCachePartialCalibration()
+        Dim session As New FittedNormalKs63Session(progress:=New FailProgress())
+        Assert.ThrowsException(Of InvalidOperationException)(Sub() FittedNormalKs63.Compute({1.0,1,2,3,4},New FittedNormalKs63Options(1999),session:=session))
+        Assert.AreEqual(0,session.CachedCalibrationCount) : Assert.AreEqual(160L,session.GeneratedObservationCount)
     End Sub
 End Class

@@ -48,11 +48,14 @@ Public Class KolmogorovSmirnov62Tests
         Near(0.25, equal.PositiveWitness.X) : Near(0.25, equal.NegativeWitness.X)
     End Sub
     <TestMethod>
-    Public Sub TiesRetainBlockGeometryWithoutCalibrationOrDecision()
+    Public Sub TiesRetainBlockGeometryWithQualifiedLimitingProbability()
         Dim result = KolmogorovSmirnov62.Compute({0.1, 0.1, 0.8}, New FixedUniformCdf62(0, 1))
         Assert.IsTrue(result.StatisticAvailable AndAlso result.HasTies)
-        Assert.IsFalse(result.CalibrationAvailable OrElse result.DecisionAvailable)
-        Assert.IsFalse(result.PValue.HasValue OrElse result.Reject.HasValue)
+        Assert.IsTrue(result.CalibrationAvailable AndAlso result.DecisionAvailable)
+        ProbabilityNear(0.29036608835762256, result.PValue)
+        StringAssert.Contains(result.CalibrationMethod, "Approximate")
+        StringAssert.Contains(result.Diagnostic, "unrounded continuous reference")
+        StringAssert.Contains(result.Diagnostic, "small N")
         Near(17.0 / 30, result.DPlus) : Near(2.0 / 15, result.DMinus)
         Near(2.0 / 3, result.PositiveWitness.Empirical) : Near(0.1, result.PositiveWitness.Reference)
         CollectionAssert.AreEqual(New Integer() {1, 2}, result.PositiveWitness.Ordinals)
@@ -60,7 +63,7 @@ Public Class KolmogorovSmirnov62Tests
         Dim constant = KolmogorovSmirnov62.Compute({7.0, 7.0, 7.0}, New FixedNormalCdf62(7, 2))
         Assert.IsTrue(constant.StatisticAvailable)
         Near(0.5, constant.DPlus) : Near(0.5, constant.DMinus)
-        Assert.IsFalse(constant.PValue.HasValue)
+        ProbabilityNear(0.44130555778619707, constant.PValue)
     End Sub
     <DataTestMethod> <DataRow(0.5)> <DataRow(0.01)> <DataRow(0.99)> <DataRow(0.123456789)>
     Public Sub SingleObservationHasAnalyticFiniteTail(x As Double)
@@ -244,5 +247,39 @@ Public Class KolmogorovSmirnov62Tests
             Dim callback As New DeclaredCdf With {.Work = Sub() source.Cancel()}
             Assert.ThrowsException(Of OperationCanceledException)(Sub() KolmogorovSmirnov62.Compute({0.1, 0.3, 0.8}, callback, cancellation:=source.Token))
         End Using
+    End Sub
+    <DataTestMethod> <DataRow(99)> <DataRow(100)>
+    Public Sub TiedSmallAndLargeNAlwaysUseLimitWhileUntiedBranchIsUnchanged(n As Integer)
+        Dim tied = KolmogorovSmirnov62.Compute(Enumerable.Repeat(0.01, n).ToArray(), New FixedUniformCdf62(0, 1))
+        Assert.IsTrue(tied.HasTies AndAlso tied.CalibrationAvailable)
+        ProbabilityNear(If(n=99,1.0517915960323548E-84,1.4812407557735072E-85),tied.PValue)
+        StringAssert.Contains(tied.CalibrationMethod,"continuous Kolmogorov limit; ties")
+        Dim untied=KolmogorovSmirnov62.Compute(Enumerable.Range(0,n).Select(Function(i) (i+0.5)/n).ToArray(),New FixedUniformCdf62(0,1))
+        StringAssert.Contains(untied.CalibrationMethod,If(n=99,"Finite-sample exact","Asymptotic"))
+        Assert.IsFalse(untied.HasTies)
+    End Sub
+    <TestMethod>
+    Public Sub TiedGuardsStatisticOnlyTinyTailAndStoredAlphaStayDistinct()
+        Dim values As Double()={0.1,0.1,0.8},cdf As New FixedUniformCdf62(0,1)
+        Dim first=KolmogorovSmirnov62.Compute(values,cdf)
+        Assert.IsTrue(KolmogorovSmirnov62.Compute(values,cdf,first.PValue.Value).Reject.Value)
+        Assert.IsFalse(KolmogorovSmirnov62.Compute(values,cdf,first.PValue.Value*(1-1.0E-15)).Reject.Value)
+        Dim statistic=KolmogorovSmirnov62.ComputeStatistic(values,cdf)
+        Assert.IsFalse(statistic.PValue.HasValue OrElse statistic.DecisionAvailable)
+        Assert.AreEqual(first.D,statistic.D)
+        CollectionAssert.AreEqual(first.PositiveWitness.Ordinals,statistic.PositiveWitness.Ordinals)
+        Dim saturated=KolmogorovSmirnov62.Compute({100.0,100.0,101.0},New FixedNormalCdf62(0,1))
+        Assert.IsTrue(saturated.StatisticAvailable AndAlso saturated.HasTies)
+        Assert.IsFalse(saturated.PValue.HasValue OrElse saturated.Reject.HasValue)
+        StringAssert.Contains(saturated.Diagnostic,"saturated") : StringAssert.Contains(saturated.Diagnostic,"ties")
+        Dim unresolved=KolmogorovSmirnov62.Compute(Enumerable.Repeat(0.001,10000).ToArray(),cdf)
+        Assert.IsTrue(unresolved.StatisticAvailable AndAlso unresolved.HasTies)
+        Assert.IsFalse(unresolved.PValue.HasValue OrElse unresolved.Reject.HasValue)
+        Assert.AreEqual("Unavailable",unresolved.CalibrationMethod)
+        StringAssert.Contains(unresolved.Diagnostic,"unresolved") : StringAssert.Contains(unresolved.Diagnostic,"ties")
+        For Each alpha In {0.0,1.0,Double.NaN,Double.PositiveInfinity}
+            Assert.IsFalse(KolmogorovSmirnov62.Compute(values,cdf,alpha).StatisticAvailable)
+        Next
+        Assert.ThrowsException(Of OperationCanceledException)(Sub() KolmogorovSmirnov62.Compute(values,cdf,cancellation:=New CancellationToken(True)))
     End Sub
 End Class

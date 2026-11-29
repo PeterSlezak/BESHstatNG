@@ -64,4 +64,52 @@ Public Class Ks63AdapterTests
             End Using
         End Using
     End Sub
+    <DataTestMethod>
+    <DataRow(True,True,False)> <DataRow(True,False,False)> <DataRow(False,True,False)> <DataRow(False,False,False)>
+    <DataRow(True,True,True)> <DataRow(True,False,True)> <DataRow(False,True,True)> <DataRow(False,False,True)>
+    Public Sub TiedMixedGroupsThroughActualWindowsAdmissionAndOptions(wide As Boolean,bounded As Boolean,fixed As Boolean)
+        Using form As New UibyID(HelpTopic.NormalityTests)
+            form.ckKolmogorovSmirnov.Checked=True : form.cmbKsReplicates.SelectedIndex=0
+            form.cmbKsNullMode.SelectedIndex=If(fixed,1,0)
+            form.txtKsMean.Text="6" : form.txtKsStandardDeviation.Text="10"
+            form.ckDescriptiveStatistics.Checked=False : form.ckBoxPlot.Checked=True
+            form.optByColumn.Checked=wide : form.optByID.Checked=Not wide
+            form.OptionalChartLifecycle61=Function() New WindowsDocumentLifecycle
+            Dim reader As New MannWhitney59AdapterTests.BoundedReader
+            Dim samples={New Double(){1,1,2,3,4,5},New Double(){7,7,7,7,7,7},New Double(){10,11,12,13,14,15}}
+            If wide Then
+                For g=0 To 2
+                    reader.Put(1,g+1,"Sample" & g)
+                    For i=0 To 5 : reader.Put(i+2,g+1,samples(g)(i)) : Next
+                Next
+            Else
+                reader.Put(1,1,"Group") : reader.Put(1,2,"Value")
+                For g=0 To 2 : For i=0 To 5
+                    reader.Put(g*6+i+2,1,"Sample" & g) : reader.Put(g*6+i+2,2,samples(g)(i))
+                Next : Next
+            End If
+            form.GroupedRangeReader55=reader
+            form.RefEdit1.txtAddress.Text="'Sheet7'!" & If(bounded,"A1:A19","A:A")
+            form.RefEdit2.txtAddress.Text="'Sheet7'!" & If(wide,If(bounded,"A1:C7","A:C"),If(bounded,"B1:B19","B:B"))
+            Using guard=form.BeginOptionalChartRun61()
+                Dim errorText="",data=form.getDataMultipleGroups(errorText)
+                Assert.AreEqual("",errorText)
+                Dim prepared=form.PrepareNormalityKs63(data),groups=prepared.Computation.KolmogorovSmirnov
+                Assert.IsTrue(prepared.Computation.Success) : Assert.AreEqual(3,groups.Count)
+                Assert.IsTrue(groups(0).PValue.HasValue AndAlso groups(0).Statistic.HasTies)
+                Assert.AreEqual(fixed,groups(1).PValue.HasValue) : Assert.IsTrue(groups(2).PValue.HasValue)
+                StringAssert.Contains(groups(0).Diagnostic,"unrounded continuous reference")
+                StringAssert.Contains(groups(0).CalibrationMethod,"Approximate")
+                For g=0 To 2
+                    CollectionAssert.AreEqual(samples(g),data.X(g))
+                    Assert.AreEqual("group-" & (g+1),groups(g).GroupId)
+                    Assert.AreEqual(6,groups(g).Sources.Count)
+                    Assert.IsTrue(groups(g).Sources.All(Function(s) s.WorksheetRow>0))
+                Next
+                Dim charts=KsChartPreparation64.Prepare(groups)
+                StringAssert.Contains(charts.Specs(0).Title,"p (approx.; ties)=")
+                guard.EnsureCurrent()
+            End Using
+        End Using
+    End Sub
 End Class
