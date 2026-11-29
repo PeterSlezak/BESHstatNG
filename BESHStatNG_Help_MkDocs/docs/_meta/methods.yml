@@ -565,7 +565,7 @@ methods:
 - key: NormalPlot
   title: Normal Plot
   slug: normal-plot
-  short: "**Includes:** Rank methods: Blom, Rankit, Van der Waerden, Line fits: SPSS, OLS, R-style, Optional descriptive stats.  \nCreate a normal probability plot to visually assess normality and identify deviations such as skewness or heavy tails."
+  short: "**Includes:** Rank methods: Blom, Rankit, Van der Waerden, Line fits: SPSS, OLS, R-style, Optional descriptive stats, selectable Normal Q-Q and Detrended Q-Q charts (development source, 04A.69).  \nCreate a normal probability plot to visually assess normality and identify deviations such as skewness or heavy tails."
   ribbonIds:
   - btm2_5Normal
   onActions:

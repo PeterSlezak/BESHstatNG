@@ -141,6 +141,64 @@ Adds a descriptive statistics table for each dataset (mean, SD, quartiles, etc.)
 
 ---
 
+## Chart outputs: Normal Q-Q and Detrended Q-Q (04A.69, development source)
+
+The Normal Plot **Options** tab has a **Charts** group with two independent checkboxes:
+
+- **Normal Q-Q Plot** — checked by default (the existing ordinary plot, unchanged)
+- **Detrended Normal Q-Q Plot** — unchecked by default
+
+Select either chart, both, or neither (with **Full Descriptive Statistics** you can get a
+descriptive-only report — no chart and no normal-score computation runs in that case;
+selecting no output at all is rejected before anything is created). For each input
+dataset, the requested charts are created per variable — ordinary first, then detrended —
+stacked with 24-point spacing to the right of the descriptive table (or at the selected
+origin when no table is requested). Charts are created at the destination before the
+report is written and then moved to their final position, so a report write cannot leave
+them blank; a failed report write removes only the charts this run created, and a chart
+that cannot be created or placed is skipped with a notice while the other requested
+outputs are kept. Creation is ownership-tracked from the moment the chart object exists:
+the creation size is validated (two finite, positive dimensions), and if it cannot be
+read the new chart is removed again. If the final placement anchor cannot be read, all
+provisional charts of that run are removed with a placement-only notice and any already
+written table is kept.
+
+The **detrended** chart keeps the ordinary axes orientation (X = observed value,
+Y = normal score) but plots the **signed deviation from the selected reference line**:
+
+\[
+\delta_i = z_i - z_{ref}(x_i),\qquad
+z_{ref}(x) = z_0 + (z_1 - z_0)\,\frac{x - x_0}{x_1 - x_0}
+\]
+
+using the same stored reference-line endpoints \((x_0,z_0)\), \((x_1,z_1)\) as the
+ordinary plot (no new fit). \(\delta_i\) is the vertical difference in normal-score
+units. The chart shows **unconnected marker points** of \((x_i, \delta_i)\) and a
+**horizontal zero reference line** at \(Y = 0\) spanning min to max observed X. Its
+title is “Detrended Normal Q-Q Plot” with the variable name and the selected
+score/line methods; the Y axis reads “Deviation from normal (signed delta,
+normal-score units)”. Points above zero lie above the reference line, points below it
+lie below — the sign is the vertical residual, not a p-value or standardized residual.
+
+**Worked example** (same numbers as the portable 04A.68 contract): sorted
+\(x = 1, 2, 3\), reference endpoints \((1, 3)\) and \((3, 7)\), normal scores
+\(z = 4, 4, 8\) → \(z_{ref} = 3, 5, 7\) → detrended points \((1,+1), (2,-1), (3,+1)\).
+
+If the detrended values cannot be represented for a dataset (for example constant
+input, non-finite values, a degenerate reference line, or axis bounds that cannot be
+safely represented), that dataset’s detrended chart is skipped with an explicit notice
+while the other requested outputs are still produced. Chart axes always enclose every
+plotted point and the zero reference; the legacy axis scaler is used only when its result
+already encloses them, otherwise the bounds are widened locally to the exact extrema.
+The ordinary Normal Plot result, score methods, reference lines and descriptive output
+are unchanged whether or not the detrended chart is selected.
+
+**Availability:** this option exists in the Windows development source only
+(unreleased). It is not available in the Office add-in, Excel Online or Excel for Mac,
+adds no worksheet function, and native-Excel rendering is pending owner manual retest.
+
+---
+
 ## Output
 
 The output worksheet contains:
@@ -148,6 +206,8 @@ The output worksheet contains:
 - (optional) a **Full Descriptive Statistics** table for each dataset
 - one **Normal Plot** chart per dataset (scatter plot)
 - a **Reference Line** overlaid on each plot (red line)
+- (optional, 04A.69) one **Detrended Normal Q-Q Plot** chart per dataset: marker-only
+  deviation points and a red horizontal **zero reference** line
 
 ![Normal Plot output](../assets/images/010normalplot/010normalplot_results.png)
 
@@ -241,6 +301,49 @@ abline(a = -mean(x)/sd(x), b = 1/sd(x))
 # b <- diff(zQ) / diff(Q); a <- zQ[1] - b * Q[1]
 # abline(a = a, b = b)
 ```
+
+---
+
+## Portable detrended residual data (04A.68, unreleased)
+
+A portable, renderer-neutral data contract for a **detrended** normal Q–Q series is
+available in the development source: Core (`netstandard2.0`) class
+`DetrendedNormalPlot68` and Common spec `DetrendedNormalPlotSpec68`. It is derived
+from the existing ordinary snapshot (`NormalPlotSeriesData`) and its already stored
+reference line — no new scoring, ranking, quantile or fitting is introduced.
+
+**Fixed convention.** The ordinary axes are kept: X = sorted observed value \(x\),
+Y = normal score \(z\). For the two stored line endpoints \((x_0, z_0)\) and
+\((x_1, z_1)\) (2×2 matrix, rows = endpoints, columns = X/Y):
+
+\[
+z_{ref}(x) = z_0 + (z_1 - z_0)\,\frac{x - x_0}{x_1 - x_0},
+\qquad
+\delta(x) = z - z_{ref}(x)
+\]
+
+\(\delta(x)\) is the **vertical difference in normal-score units** — not a new
+inference, confidence interval, z-standardized regression residual, or a different
+R Q–Q orientation. At the endpoints themselves the stored reference values are
+reused exactly (\(x=x_0 \Rightarrow z_{ref}=z_0\), \(x=x_1 \Rightarrow z_{ref}=z_1\)).
+Interpolation is only evaluated inside the line span; observations outside it, invalid
+spans, non-finite or non-representable coordinates make the whole series
+**unavailable with an explicit diagnostic** instead of extrapolating, clamping or
+inventing values. One slot per observation is kept and the source-order permutation
+(`SortedToSource`) is preserved unchanged; no physical worksheet row is inferred.
+
+**Worked example** (also asserted by the portable tests): sorted
+\(x = 1, 2, 3\), line endpoints \((1, 3)\) and \((3, 7)\), normal scores
+\(z = 4, 4, 8\). Then \(z_{ref} = 3,\, 5,\, 7\) and the signed deltas are
+\(\delta = +1, -1, +1\). For the future detrended chart, the neutral spec exposes an
+explicit zero-reference line from min to max X at \(Y = 0\).
+
+**Availability (historical 04A.68 note, superseded by 04A.69 below).** At the 04A.68
+batch the existing Windows Normal Plot was unchanged and added no dialog option,
+ribbon control, worksheet function, Office/Excel Online add-in command or Mac
+availability. The Windows detrended chart option itself was delivered separately as
+04A.69 (see “Chart outputs: Normal Q-Q and Detrended Q-Q” above); the portable
+Core/Common contract documented here is unchanged.
 
 ---
 

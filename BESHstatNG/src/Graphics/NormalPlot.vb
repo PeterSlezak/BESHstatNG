@@ -132,6 +132,32 @@ Namespace graphics
             Return pPlotGroups.PointOrder(0, pObservationOrder.SortedToSource)
         End Function
 
+        Private detrendedSpecBuilds As Integer
+
+        ''' <summary>Per-invocation test seam: how many times <see cref="DetrendedSpec"/> was
+        ''' built on this instance (the one-spec contract expects exactly one per selected
+        ''' variable, zero when unselected).</summary>
+        Friend ReadOnly Property DetrendedSpecBuildCount As Integer
+            Get
+                Return detrendedSpecBuilds
+            End Get
+        End Property
+
+        ''' <summary>04A.68/69: builds the reviewed portable detrended spec from the current
+        ''' completed snapshot (after compute/computeRefLIne). No second scoring, ranking or
+        ''' line fit is performed; the legacy computation is untouched. Counted once per call
+        ''' so callers can prove the spec is built exactly once per variable.</summary>
+        Public Function DetrendedSpec() As ExcelCommon.DetrendedNormalPlotSpec68
+            detrendedSpecBuilds += 1
+            Return ExcelCommon.DetrendedNormalPlotSpec68.Build(DetrendedNormalPlot68.Build(PlotSeries()))
+        End Function
+
+        ''' <summary>04A.69: pure detrended chart plan for the variable, derived from
+        ''' <see cref="DetrendedSpec"/> with no recomputation of residuals.</summary>
+        Public Function DetrendedPlan() As DetrendedNormalPlotPlan69
+            Return DetrendedNormalPlotPlan69.Build(DetrendedSpec(), pvarName)
+        End Function
+
         ''' <summary>
         ''' Creates a normal probability plot (Q–Q plot) in an Excel worksheet.
         ''' 
@@ -175,6 +201,84 @@ Namespace graphics
                 End With
             End With
         End Sub
+
+        ''' <summary>04A.69 combined-mode overload only: identical ordinary chart style to
+        ''' <see cref="addChart"/>, but anchored explicitly and returning the owned
+        ''' <see cref="ChartObject"/> so the caller can position the same object after the
+        ''' report extent. The default <see cref="addChart"/> path is unchanged.</summary>
+        Public Function addChartAt(ws As Worksheet, left As Double, top As Double) As ChartObject
+            Dim series = PlotSeries()
+
+            ' Capture the owned identity at the allocation boundary; any later failure
+            ' (Chart/Parent conversion, titles, reference line, anchoring) deletes only
+            ' this newly created chart, never unrelated objects.
+            Dim owned As ChartObject = Nothing
+            Dim allocated As Shape = Nothing
+            Try
+                Dim ch = GeneralScatterPlotOwned(series.X, series.Y, "Normal Expected Scores", "Observed: " & Me.pvarName, ws, allocated)
+                owned = DirectCast(ch.Parent, ChartObject)
+                ApplyOrdinaryChartTitles(ch)
+                With ch
+                    .SeriesCollection.NewSeries
+                    With .SeriesCollection(2)
+                        .XValues = series.ReferenceX
+                        .Values = series.ReferenceY
+                        .Name = "Reference Line"
+                        .MarkerStyle = XlMarkerStyle.xlMarkerStyleNone
+                        .Border.Color = RGB(255, 0, 0)
+                        With .Format.Line
+                            .Visible = True
+                            .ForeColor.RGB = RGB(255, 0, 0)
+                            .Weight = 1.5
+                        End With
+                    End With
+                End With
+                owned.Left = left
+                owned.Top = top
+                Return owned
+            Catch
+                If owned IsNot Nothing Then
+                    Try
+                        owned.Delete()
+                    Catch
+                    End Try
+                ElseIf allocated IsNot Nothing Then
+                    ' creation succeeded at the shape level but the ChartObject identity was
+                    ' never obtained: delete the allocated shape itself
+                    Try
+                        allocated.Delete()
+                    Catch
+                    End Try
+                End If
+                Throw
+            End Try
+        End Function
+
+        ' Separate method because a Try block cannot contain On Error statements.
+        Private Shared Sub ApplyOrdinaryChartTitles(ch As Chart)
+            With ch
+                On Error Resume Next
+                .Legend.Delete()
+                .HasTitle = False
+                .HasTitle = True
+                .ChartTitle.Text = "Normal Plot"
+                On Error GoTo 0
+            End With
+        End Sub
+
+        ''' <summary>04A.69: creates the detrended normal Q-Q chart (marker-only delta series
+        ''' plus horizontal zero reference) from a freshly built plan at an explicit anchor and
+        ''' returns the owned <see cref="ChartObject"/>. Throws the plan diagnostic instead of
+        ''' creating a false plot when the detrended feature is unavailable.</summary>
+        Public Function addDetrendedChart(ws As Worksheet, left As Double, top As Double) As ChartObject
+            Return addDetrendedChart(ws, left, top, DetrendedPlan())
+        End Function
+
+        ''' <summary>04A.69 one-spec overload: renders the exact prepared plan (built once from
+        ''' the completed legacy snapshot) without rebuilding the spec/plan.</summary>
+        Public Function addDetrendedChart(ws As Worksheet, left As Double, top As Double, plan As DetrendedNormalPlotPlan69) As ChartObject
+            Return DirectCast(RenderDetrendedChart(New ExcelDetrendedChartSurface69(ws), plan, left, top), ChartObject)
+        End Function
 
     End Class
 End Namespace

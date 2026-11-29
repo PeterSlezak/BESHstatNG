@@ -1203,6 +1203,46 @@ Public Class UibyID
             lineMethod = "R"
         End If
 
+        '04A.69: chart selection is validated before any destination creation.
+        Dim selection = New graphics.NormalPlotChartSelection69(Me.ckNormalPlot.Checked, Me.ckDetrendedNormalPlot.Checked, Me.ckDescriptive_NormalPlot.Checked)
+        Dim selectionError = selection.Validate()
+        If selectionError <> String.Empty Then
+            MsgBox(selectionError, vbExclamation, "Normal Plot")
+            Exit Sub
+        End If
+
+        If selection.Route = graphics.NormalPlotRoute69.DescriptiveOnly Then
+            ' ===== 04A.69 correction C1: descriptive-only really is descriptive-only =====
+            ' No normal-score/reference computation and no chart is created or run.
+            Dim WriteResD = GetResultWriter() 'pass just table from the main test output
+            res.Add(Me.ComputeDescriptiveStats(data))
+            Dim rrD = New ProcessListofResultTables(res)
+            Dim totrowsD As Integer = rrD.TotRows + res.Count - 1 'one blank row as a separator
+            Dim totcolsD As Integer = rrD.TotCols
+            Dim cbD = New graphics.NormalPlotChartRun69.Callbacks(
+                Function(i As Integer, l As Double, t As Double)
+                    Throw New InvalidOperationException("No chart is created on the descriptive-only route.")
+                End Function,
+                Function(i As Integer, l As Double, t As Double)
+                    Throw New InvalidOperationException("No chart is created on the descriptive-only route.")
+                End Function,
+                Sub() rrD.writeToSheet(WriteResD, True),
+                Function() As Boolean
+                    Return Not AreaCheck(WriteResD.RowID, WriteResD.ColID, totrowsD, totcolsD, WriteResD.ws) OrElse
+                           MsgBox("Output range not empty! Overwrite?", vbYesNo + vbExclamation, "Overwrite?") = vbYes
+                End Function,
+                Function(afterWrite As Boolean) New Double() {0, 0},
+                Function(co) New Double() {0, 0},
+                Sub(co, l, t, w, h)
+                End Sub,
+                Sub(co)
+                End Sub)
+            Dim runD = graphics.NormalPlotChartRun69.Execute(selection, data.varNames, Nothing, cbD)
+            If runD.Declined Then Exit Sub
+            If runD.Notices.Count > 0 Then MsgBox("Normal Plot output notice:" & vbCrLf & String.Join(vbCrLf, runD.Notices), vbExclamation, "Normal Plot")
+            Exit Sub
+        End If
+
         For i = 0 To data.X.Length - 1
             Dim np = New graphics.NormalPlot(data.X(i), data.varNames(i))
             np.compute(rankMethod)
@@ -1210,27 +1250,102 @@ Public Class UibyID
             normList.Add(np)
         Next
 
-        Dim WriteRes = GetResultWriter() 'pass just table from the main test output
+        If selection.Route = graphics.NormalPlotRoute69.OrdinaryOnly Then
+            ' ===== existing ordinary-only/default path, unchanged =====
+            Dim WriteRes = GetResultWriter() 'pass just table from the main test output
 
-        'descriptive statistics
-        If Me.ckDescriptive_NormalPlot.Checked Then
-            res.Add(Me.ComputeDescriptiveStats(data))
+            'descriptive statistics
+            If Me.ckDescriptive_NormalPlot.Checked Then
+                res.Add(Me.ComputeDescriptiveStats(data))
 
-            'Dump outputs
-            Dim rr = New ProcessListofResultTables(res)
-            Dim totrows As Integer = rr.TotRows + res.Count - 1 'one blank row as a separator
-            Dim totcols As Integer = rr.TotCols
-            If AreaCheck(WriteRes.RowID, WriteRes.ColID, totrows, totcols, WriteRes.ws) Then
-                If MsgBox("Output range not empty! Overwrite?", vbYesNo + vbExclamation, "Overwrite?") = vbNo Then
-                    Exit Sub
+                'Dump outputs
+                Dim rr = New ProcessListofResultTables(res)
+                Dim totrows As Integer = rr.TotRows + res.Count - 1 'one blank row as a separator
+                Dim totcols As Integer = rr.TotCols
+                If AreaCheck(WriteRes.RowID, WriteRes.ColID, totrows, totcols, WriteRes.ws) Then
+                    If MsgBox("Output range not empty! Overwrite?", vbYesNo + vbExclamation, "Overwrite?") = vbNo Then
+                        Exit Sub
+                    End If
                 End If
+                If Me.ckDescriptive_NormalPlot.Checked Then rr.writeToSheet(WriteRes, True)
             End If
-            If Me.ckDescriptive_NormalPlot.Checked Then rr.writeToSheet(WriteRes, True)
+
+            For i = 0 To normList.Count - 1
+                normList(i).addChart(WriteRes.ws)
+            Next
+            Exit Sub
         End If
 
-        For i = 0 To normList.Count - 1
-            normList(i).addChart(WriteRes.ws)
-        Next
+        ' ===== 04A.69 combined (detrended-enabled) path =====
+        ' C2: build each reviewed 68 spec/plan exactly once per variable from the completed
+        ' legacy snapshot (no second score/line/residual computation). Legacy computation
+        ' exceptions are not swallowed.
+        Dim plans = graphics.DetrendedNormalPlotChart69.BuildPlansOnce(normList, data.varNames, True)
+
+        Dim WriteRes2 = GetResultWriter() 'pass just table from the main test output
+        ' Capture the original destination row/column before anything is written; never
+        ' treat a mutable post-write writer pointer as the original origin.
+        Dim ws = WriteRes2.ws
+        Dim outRow As Integer = WriteRes2.RowID, outCol As Integer = WriteRes2.ColID
+        Dim rr2 As ProcessListofResultTables = Nothing
+        Dim totrows2 As Integer = 0, totcols2 As Integer = 0
+        If Me.ckDescriptive_NormalPlot.Checked Then
+            res.Add(Me.ComputeDescriptiveStats(data))
+            rr2 = New ProcessListofResultTables(res)
+            totrows2 = rr2.TotRows + res.Count - 1 'one blank row as a separator
+            totcols2 = rr2.TotCols
+        End If
+        ' Final placement column: beside the report extent when a table is written, else the
+        ' selected origin column. Resolved again after AutoFit for the actual coordinates.
+        Dim chartCol2 As Integer = outCol
+        If Me.ckDescriptive_NormalPlot.Checked Then chartCol2 += totcols2 + 1
+
+        Dim cb = New graphics.NormalPlotChartRun69.Callbacks(
+            Function(i As Integer, l As Double, t As Double)
+                Return normList(i).addChartAt(ws, l, t)
+            End Function,
+            Function(i As Integer, l As Double, t As Double)
+                Return normList(i).addDetrendedChart(ws, l, t, plans(i))
+            End Function,
+            Sub() rr2.writeToSheet(WriteRes2, True),
+            Function() As Boolean
+                Return Not AreaCheck(outRow, outCol, totrows2, totcols2, ws) OrElse
+                       MsgBox("Output range not empty! Overwrite?", vbYesNo + vbExclamation, "Overwrite?") = vbYes
+            End Function,
+            Function(afterWrite As Boolean)
+                Dim c As Integer = If(afterWrite, chartCol2, outCol)
+                Dim a As Range = DirectCast(ws.Cells(outRow, c), Range)
+                Return New Double() {CDbl(a.Left), CDbl(a.Top)}
+            End Function,
+            Function(co)
+                Dim chart = DirectCast(co, ChartObject)
+                Return New Double() {CDbl(chart.Width), CDbl(chart.Height)}
+            End Function,
+            Sub(co, l, t, w, h)
+                Dim chart = DirectCast(co, ChartObject)
+                ' Restore the creation dimensions if cell formatting/AutoFit changed them.
+                If chart.Width <> w Then chart.Width = w
+                If chart.Height <> h Then chart.Height = h
+                chart.Left = l
+                chart.Top = t
+            End Sub,
+            Sub(co)
+                Try
+                    DirectCast(co, ChartObject).Delete()
+                Catch
+                End Try
+            End Sub)
+
+        ' The run performs: consent preflight (decline creates/writes nothing) -> create the
+        ' requested owned charts at the destination BEFORE any report write (04A.59 v8
+        ' lesson) -> write the unchanged descriptive table -> move the same chart objects to
+        ' the actual post-write anchor with 24 pt stacking, ordinary then detrended per
+        ' variable. Faults delete only this invocation's provisional charts.
+        Dim run = graphics.NormalPlotChartRun69.Execute(selection, data.varNames, plans, cb)
+        If run.Declined Then Exit Sub
+        If run.Notices.Count > 0 Then
+            MsgBox("Normal Plot output notice:" & vbCrLf & String.Join(vbCrLf, run.Notices), vbExclamation, "Normal Plot")
+        End If
     End Sub
 
     Private Sub RunHistogram(data As MultiGroupsUnpairedData)
