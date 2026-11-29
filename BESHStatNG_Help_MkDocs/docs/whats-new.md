@@ -1,5 +1,9 @@
 # What's New
 
+## One-sample Kolmogorov–Smirnov (04A.62, development source)
+
+Core/Common adds fixed continuous-null D+/D−/D, deterministic witnesses, finite-sample/asymptotic calibration and explicit tie/numerical unavailability. Fixed parameters are independent of fitting; N is not df. No new UDF or native acceptance. Fitted-normal GUI and ECDF/CDF plots follow in 63–64.
+
 ## Cochran C point plot and integration 04A.61 (development source, unreleased)
 
 - Cochran C - Classical equal-replication upper-tail variance-outlier inference adds typed maximum identities, strict decisions and explicit exact-disjoint/conservative p-bound and critical calibration. The independently checked ten-batch NIST GEAR.DAT example distinguishes raw variance sum, within SSE, pooled MSE and full-sample variance. No Q/G/trend, unequal-n, deletion or UDF changes.

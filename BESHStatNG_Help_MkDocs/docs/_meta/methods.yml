@@ -579,7 +579,7 @@ methods:
 - key: NormalityTests
   title: Normality Tests
   slug: normality-tests
-  short: "**Includes:** Shapiro–Wilk, D’Agostino–Pearson K², Anderson–Darling.  \nCheck whether a sample distribution is consistent with normality—useful before parametric tests."
+  short: "**Includes:** Shapiro–Wilk, D’Agostino–Pearson K², Anderson–Darling. Core/Common: fully specified continuous one-sample KS (04A.62); fitted-normal GUI calibration is separate.  \nCheck whether a sample distribution is consistent with normality—useful before parametric tests."
   ribbonIds:
   - btm1_1Normaility
   onActions:

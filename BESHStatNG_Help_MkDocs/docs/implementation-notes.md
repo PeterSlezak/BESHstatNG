@@ -353,3 +353,8 @@ Every MW GUI run and selected standalone Cochran route uses an operation-owned `
 ### Retained single-result Cochran routing
 
 `AnovaWorkflowPolicy.RunGrouped` validates Cochran eligibility before dispatch, then prepares once in the successful detail branch. Standalone `AssumptionReportPolicy.Build` likewise prepares once. Internal per-invocation delegates measure counts without a global counter or public ABI change. Both consumers reuse the same typed result for report/plot. The owner-observed failure does not imply a rank/U/shift calculation defect; all original MW arithmetic remains unchanged.
+
+
+### 04A.62 fixed continuous-null KS
+
+`KolmogorovSmirnov62` owns a copied admitted snapshot, stable one-based admitted ordinals, tied-block limits and immutable maximizing witnesses. `FixedKsPreparation62` creates a numeric/p-value-metadata-aware Common report. It never fits a null or invokes legacy CDF plotting inference. Exact finite N<100 and limiting N>=100 are separate labels; exact-value ties/saturated-normal/unresolved tails retain statistic-only diagnostics. Existing `Assumptions.vb`, distributions, UDFs, MW and Cochran remain unchanged. Independent R/Fraction/Decimal checks use predeclared error budgets; base R tiny-tail cancellation and asymptotic numerical differences are recorded rather than treated as perfect oracles.

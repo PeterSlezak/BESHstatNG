@@ -278,3 +278,16 @@ Download the example dataset used here: [001Normality.csv](../assets/data/001nor
 - [Box and Whiskers](box-and-whiskers.md)
 - [Normal Plot (Q–Q plot)](normal-plot.md)
 - [Home](../index.md)
+
+
+## Fully specified one-sample Kolmogorov–Smirnov (04A.62)
+
+The portable Core/Common fixed-null API compares an empirical CDF with a fully specified **continuous** CDF, independently of sample fitting. Fixed normal parameters and fixed continuous-uniform bounds are supported; a general evaluator must attest immutable continuous-null identity/provenance. Finite monotone evaluations at observation points do not certify an arbitrary function as a distribution. No Windows executable formulas, new UDF or two-sample/discrete KS are added. Normality GUI integration is the separate 04A.63 milestone.
+
+For sorted observations, D+ is max(i/N − F0(xi)), D− is max(F0(xi) − (i−1)/N), and D=max(D+,D−). D− is a nonnegative magnitude; **N is sample size, not degrees of freedom**. Exact ties retain the genuine statistic/witness geometry but no continuous-null calibrated p or decision. First/last ranks of tied blocks supply left/right ECDF limits. Ordinals refer to admitted observations, never invented worksheet rows. Parameters supplied from a sample fit must not be passed to this calibration.
+
+Untied N=1..99 uses the published Durbin/Marsaglia–Tsang–Wang finite-sample two-sided law, with compensated matrix arithmetic and direct disjoint-event tails where D>=0.5. N>=100 uses the limiting law at sqrt(N)D, labelled asymptotic. Underflow/unresolved numerical domains are unavailable, not invented zero probabilities. Stored unrounded p<=alpha rejects; non-rejection does not prove a null. Statistical “exact” does not certify floating-point arithmetic.
+
+Synthetic fixed-uniform examples: [0.1,0.3,0.8] gives D+=11/30, D−=2/15, exact p≈0.6871111111111111; [0.2,0.6] gives D=.4,p=.82; [.25,.75] gives D=.25,p=1. For [.1,.1,.8] the D statistic remains available but p does not. Fixed normal constants are not failed fits: known parameters still allow D, subject to the tie policy.
+
+References: [base R ks.test](https://stat.ethz.ch/R-manual/R-patched/library/stats/html/ks.test.html), [Marsaglia, Tsang & Wang (2003)](https://doi.org/10.18637/jss.v008.i18). Numerical evidence is managed/reference execution only. Native Excel/Mac/Online/WASM execution NOT_RUN; MayRunNative=False. Existing legacy normality scientific diagnostics remain unchanged.
