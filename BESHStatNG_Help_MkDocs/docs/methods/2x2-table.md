@@ -84,9 +84,9 @@ Select a 2×2 range in the worksheet that contains the four **counts** (no total
 - **Cramer's V, Phi, Pearson**  
   Adds nominal association measures derived from Pearson’s chi-squared statistic.
 - **Odds Ratio**  
-  Adds \(OR\) with Woolf (log Wald) and Cornfield fixed-margin score confidence intervals at the selected level.
+  Adds \(OR\) with Woolf (log Wald) and Conditional mid-p (Cornfield) confidence intervals at the selected level, and automatically requests their eligible forest plot.
 - **Risk Ratio**  
-  Adds \(RR\) with a log-scale (Wald) confidence interval at the selected level.
+  Adds the column-based \(RR\) with its existing log-normal/Wald confidence interval at the selected level, and automatically requests its eligible forest plot.
 - **Paired Data**  
   Treats the 2×2 table as matched-pairs data and reports **Liddell’s exact test** (exact McNemar), a matched-pairs odds-ratio estimate based on discordant pairs, and an exact confidence interval at the selected level.
 - **Alpha**  
@@ -255,18 +255,20 @@ SE\big(\log(\widehat{OR})\big)=\sqrt{\frac{1}{a}+\frac{1}{b}+\frac{1}{c}+\frac{1
 \left[\exp(L),\exp(U)\right]
 \]
 
-#### Cornfield confidence interval at level \(1-\alpha\) (fixed-margin score)
+#### Conditional mid-p (Cornfield) confidence interval at level \(1-\alpha\)
 
-BESHStatNG's current positive-cell Cornfield routine inverts a continuity-corrected
-fixed-margin **score equation**. With r=a+b, c=a+c and N=a+b+c+d, it solves
+The checked-out development calculation supplies the interval labelled **Conditional
+mid-p (Cornfield)**. It inverts the conditional noncentral-hypergeometric mid-p tails
+under fixed margins, using the existing method's availability and numerical policies.
+The point shown for both OR methods remains the sample cross-product ratio
+\(ad/(bc)\), not a conditional maximum-likelihood estimate. This is distinct from
+the Fisher equal-tail interval returned by `fisher.test(tab)$conf.int`; a close
+example is neither an accuracy certificate nor a coverage guarantee.
 
-\[
-(|a-t|-0.5)^2\left(1/t+1/(r-t)+1/(c-t)+1/(N-r-c+t)\right)=z_{1-\alpha/2}^2
-\]
-
-on the feasible lower/upper expected-cell intervals, then maps t to an odds ratio.
-This is not Fisher's exact conditional interval. `fisher.test(tab)$conf.int` is a
-distinct comparison, not an exact reproduction or an interval-coverage guarantee.
+The automatic plot uses the numeric endpoints already returned by that calculation;
+it adds no solver correction, continuity correction, or new inferential method.
+Historical Cornfield characterization and endpoint nonpasses below remain retained;
+this graphical enhancement does not reclassify or rerun that scientific history.
 
 **Development-source arithmetic (22 November 2026):** supported integer a,b,c,d are
 promoted to Double before products and sums. This avoids early Int32-product overflow;
@@ -284,7 +286,7 @@ Small differences can occur due to tail definitions and rounding.
 
 ### 5) Risk ratio (RR) and confidence interval
 
-Define the risk in each row as \(p_1=a/(a+c)\) and \(p_2=b/(b+d)\). Then
+Define the first-row event risk within each column as \(p_1=a/(a+c)\) and \(p_2=b/(b+d)\). The existing risk ratio compares column C1 with column C2, rather than row risks. Then
 
 \[
 \widehat{RR}=\frac{p_1}{p_2}=\frac{a/(a+c)}{b/(b+d)}
@@ -390,7 +392,7 @@ z <- qnorm(1 - alpha/2)
 se_or <- sqrt(1/a + 1/b + 1/c + 1/d)
 ci_or_woolf <- exp(log(OR) + c(-1,1) * z * se_or)
 
-# Distinct Fisher exact conditional reference; not the BESHStatNG score interval
+# Distinct Fisher exact equal-tail reference; not the BESHStatNG conditional mid-p interval
 ci_fisher_reference <- fisher.test(tab)$conf.int
 
 list(OR = OR, woolf = ci_or_woolf, fisher_reference = ci_fisher_reference)
@@ -418,7 +420,69 @@ list(ratio = b/c, CI = ci_ratio)
 
 - **One-sided Fisher p-value:** BESHStatNG reports the *minimum* of the two one-sided tails. In R, `fisher.test(..., alternative=...)` returns one specific tail.
 - **Mid-p:** Base R does not report mid-p by default; the code above computes it by enumeration.
-- **Cornfield CI:** the implemented fixed-margin score inversion differs from Fisher exact conditional inversion; accuracy/coverage is not established by a close example.
+- **Conditional mid-p (Cornfield) CI:** the checked-out development interval differs from the Fisher exact equal-tail interval. Existing solver availability, limits, and historical nonpasses remain; accuracy or coverage is not established by a close example.
+
+## Automatic OR/RR forest plots (development source)
+
+Selecting **Odds Ratio** automatically requests one single-table forest chart, with
+**Woolf** followed by **Conditional mid-p (Cornfield)** rows. Selecting **Risk Ratio**
+requests one chart for the existing **log-normal/Wald** method. When both are selected,
+OR precedes RR. There is no extra plot checkbox, Ribbon command, or worksheet function.
+Other selected tests, table cells, CI labels, and defaults retain their existing behavior.
+The same rule applies to Worksheet Data and Screen Data (four manual counts), and to
+the three existing output destinations. These historical screenshots predate the new plots.
+
+The horizontal value axis is genuinely logarithmic, base 10, with **raw positive
+ratios in original units**, not logarithms of ratios. A dashed vertical line marks
+**null=1**. Horizontal capped bars use the exact numeric endpoints captured from the
+same calculation before legacy display conversion; independent markers show the stored
+estimates. Each row identifies its method and actual confidence level/alpha. The OR
+point is the same sample cross-product estimate for both methods. These are separate
+method-specific intervals for one table, not meta-analysis, pooling, weighting, or a
+simultaneous multiple-comparison family. No new p-value or significance shading is added.
+
+For a table `[[a,b],[c,d]]`, OR is `a*d/(b*c)`, while the existing column-based RR is
+`(a/(a+c))/(b/(b+d))`: first-row event risk in C1 divided by that in C2. Swapping
+columns inverts a finite RR; transposing the table changes the risks being compared.
+Reversing rows changes the event definition and does not generally invert RR.
+
+The plot never repairs the statistical result. A method marked unavailable, or with
+a nonfinite/nonpositive estimate or endpoint, reversed or degenerate interval, or
+unrepresentable log scale, has no graphical row. The title names omitted methods and
+the chart-only diagnostic gives the reason; other eligible rows and the numeric
+reports remain. `[0,+infinity]` is not a finite confidence bar. No epsilon, finite
+infinity cap, arrow, endpoint reordering, or zero-cell continuity correction is added.
+If a positive finite point lies outside its valid interval, its independent marker
+and original endpoint segment remain, with an explicit note rather than negative
+error lengths. If no row is eligible, no chart is created and a diagnostic is given
+after successful report output.
+
+After destination checks and overwrite consent, eligible provisional charts are
+created before report writes and AutoFit, then the **same owned charts** are moved
+below actual completed output with 24-point spacing and original dimensions. Decline
+creates nothing; a report/write or lifecycle fault removes only owned provisional
+charts, preserving pre-existing charts. Chart-only creation or placement failures
+preserve valid tables. No chart activation, Select Data interaction, extra refresh,
+or redraw workaround is used. Managed command recordings establish software order,
+not Excel pixels: native Excel rendering remains **NOT_RUN by Codex**, pending owner
+manual retest. No Mac, Online, or other Office availability is promoted.
+
+### Synthetic positive-count example
+
+Download [the synthetic 2x2 counts](../assets/data/contingency-forest/positive-two-by-two.csv):
+`[[12,8],[6,14]]`, alpha `0.05`. The existing Core capture is:
+
+| Method | Estimate | Lower limit | Upper limit |
+| --- | ---: | ---: | ---: |
+| Woolf OR | 3.5 | 0.9447895704716417 | 12.965850156331387 |
+| Conditional mid-p (Cornfield) OR | 3.5 | 0.9166940208899492 | 13.498577828615455 |
+| Column-risk RR (log-normal/Wald) | 1.8333333333333333 | 0.9646858235973779 | 3.4841510353881877 |
+
+Independent executed Python/base-R arithmetic verifies the ordinary Woolf and RR
+formulas within the predeclared numerical budgets. The conditional endpoints above
+are a preserved actual Core capture, not an independent coverage validation. At alpha
+`0.01`, the independent Woolf interval is approximately `[0.6260748301426851,
+19.56635119352774]` and RR is `[0.7884299906862855, 4.263043200811586]`.
 
 ## See also
 

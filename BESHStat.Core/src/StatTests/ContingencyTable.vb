@@ -604,6 +604,11 @@ Namespace contingencytable
         ''' Console.WriteLine("Cornfield CI: "  result.Item2.strConfidenceInterval)
         ''' </example>
         Public Function OddsRatio(table(,) As Integer, Optional alpha As Double = 0.05) As (ConfidenceIntervalResult, ConfidenceIntervalResult)
+            Return OddsRatioDetailed(table, alpha).ToLegacyResults()
+        End Function
+
+        ''' <summary>One original interval calculation with typed availability captured before display formatting.</summary>
+        Public Function OddsRatioDetailed(table(,) As Integer, Optional alpha As Double = 0.05) As OddsRatioResult
             If table Is Nothing OrElse table.GetLength(0) <> 2 OrElse table.GetLength(1) <> 2 Then Throw New ArgumentException("A 2x2 integer table is required.")
             If Double.IsNaN(alpha) OrElse Double.IsInfinity(alpha) OrElse alpha <= 0.0R OrElse alpha >= 1.0R Then Throw New ArgumentException("Significance alpha must be finite and strictly between zero and one.")
             For Each count As Integer In table
@@ -615,20 +620,23 @@ Namespace contingencytable
             Dim a As Double = table(0, 0), b As Double = table(0, 1), c As Double = table(1, 0), d As Double = table(1, 1)
             Dim woolf As New ConfidenceIntervalResult With {.alpha = alpha, .Estimate = conditional.Estimate,
                 .LowerLimit = Double.NaN, .UpperLimit = Double.NaN}
-            If a > 0.0R AndAlso b > 0.0R AndAlso c > 0.0R AndAlso d > 0.0R Then
+            Dim woolfAvailable = a > 0.0R AndAlso b > 0.0R AndAlso c > 0.0R AndAlso d > 0.0R
+            Dim woolfText As String = String.Empty, conditionalText As String = String.Empty
+            If woolfAvailable Then
                 ' Preserve the existing positive-cell Woolf arithmetic and order.
                 Dim q As Double = distributions.NormSInv(1.0R - alpha / 2.0R)
                 Dim se As Double = Math.Sqrt(1.0R / a + 1.0R / b + 1.0R / c + 1.0R / d)
                 woolf.LowerLimit = Math.Exp(Math.Log(woolf.Estimate) - q * se)
                 woolf.UpperLimit = Math.Exp(Math.Log(woolf.Estimate) + q * se)
             Else
-                woolf.strConfidenceInterval = "Unavailable: Woolf interval requires positive cells."
+                woolfText = "Unavailable: Woolf interval requires positive cells."
             End If
             Dim interval As New ConfidenceIntervalResult With {.alpha = alpha, .Estimate = conditional.Estimate,
                 .LowerLimit = conditional.Lower, .UpperLimit = conditional.Upper}
-            If conditional.Status = "DEGENERATE_CONDITIONAL_MODEL_NO_INFORMATION" Then interval.strConfidenceInterval = "Uninformative conditional interval: 0 to Infinity (degenerate margins)."
-            If Not conditional.Available Then interval.strConfidenceInterval = "Unavailable: " & conditional.Status
-            Return (woolf, interval)
+            If conditional.Status = "DEGENERATE_CONDITIONAL_MODEL_NO_INFORMATION" Then conditionalText = "Uninformative conditional interval: 0 to Infinity (degenerate margins)."
+            If Not conditional.Available Then conditionalText = "Unavailable: " & conditional.Status
+            Return New OddsRatioResult(New RatioIntervalResult(woolf, woolfAvailable, If(woolfAvailable, "", "Woolf interval requires positive cells."), woolfText),
+                New RatioIntervalResult(interval, conditional.Available, conditional.Status, conditionalText))
         End Function
 
 

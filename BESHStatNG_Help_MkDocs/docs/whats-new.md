@@ -1,5 +1,11 @@
 # What's New
 
+## OR/RR method-specific forest plots (04A.66, development source)
+
+- Existing Odds Ratio and Risk Ratio selections automatically request single-table horizontal confidence-interval plots: Woolf and Conditional mid-p (Cornfield) OR rows, then the current column-risk log-normal/Wald RR. Original numeric endpoints, alpha, availability and tables are retained.
+- Raw positive ratios use a genuine base-10 logarithmic axis and null=1. Unavailable/nonpositive/nonfinite or degenerate graphical rows have explicit diagnostics; no clipping, zero-cell correction, finite infinity cap, pooling, or new inferential method is added.
+- Charts follow the accepted create-before-report/move-same-owned-chart order. No new checkbox/UDF or native acceptance is implied; owner Excel rendering retest remains pending.
+
 ## Grubbs first-observation correction and plot (04A.65, development source)
 
 Every admitted observation now competes in the Grubbs maximum, fixing an omitted index0 that could understate G and miss a first-position outlier. Existing Core/Common/GUI and `BESH.ASM.GRUBBS` receive the corrected statistic/consequent conclusion; unchanged arithmetic, strict critical comparison, table/UDF contracts and Rosner remain. Existing Grubbs selection automatically requests an original-measurement/admitted-ordinal marker plot with mean and Grubbs critical thresholds, exact unique rejected identity and explicit ambiguity/source limitations. Charts use owned create-before-write/move-same-object output. Native owner retest pending; no new checkbox/UDF/Office capability.

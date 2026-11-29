@@ -1,0 +1,88 @@
+Option Explicit On
+Option Strict On
+
+Imports System
+Imports System.Collections.Generic
+Imports System.Globalization
+Imports System.Linq
+Imports BESHStatNG.ExcelCommon
+Imports Excel = Microsoft.Office.Interop.Excel
+
+Partial Public Class Ui82x2
+    Private ratioPlotRunning As Boolean
+
+    Friend Shared Function PrepareRatioReport(imported As DataObj, a As Double, b As Double, c As Double, d As Double,
+                                             options As TwoByTwoReportOptions, useWorksheet As Boolean) As ContingencyReportResult
+        If useWorksheet Then
+            Dim input = WindowsContingencyInputAdapter.ParseWorksheet(imported,
+                New SpreadsheetContingencyCountParseOptions With {.HasColumnHeaders = False, .HasRowLabels = False}, True)
+            If Not input.Success Then Return New ContingencyReportResult(Array.Empty(Of ContingencySemanticTable)(), input.Validation.Issues)
+            Return ContingencyReportPolicy.TwoByTwo(input.Data, options)
+        End If
+        Return WindowsContingencyInputAdapter.AnalyzeDialog(a, b, c, d, options)
+    End Function
+
+    Friend Shared Function PrepareRatioPlots(report As ContingencyReportResult, options As TwoByTwoReportOptions) As IReadOnlyList(Of StatisticalPlotSpec)
+        If report Is Nothing Then Throw New ArgumentNullException(NameOf(report))
+        If options Is Nothing Then Throw New ArgumentNullException(NameOf(options))
+        Dim plots As New List(Of StatisticalPlotSpec)
+        If Not report.Success Then Return plots.AsReadOnly()
+        If options.OddsRatio Then plots.Add(WindowsContingencyPlotOutput.Prepare("odds-ratio", "Odds ratio confidence intervals", Function() ContingencyForestPlot.BuildOddsRatio(report.Intervals)))
+        If options.RiskRatio Then plots.Add(WindowsContingencyPlotOutput.Prepare("risk-ratio", "Risk ratio confidence interval", Function() ContingencyForestPlot.BuildRiskRatio(report.Intervals)))
+        Return plots.AsReadOnly()
+    End Function
+
+    Private Function RatioPlotStamp() As String
+        Return String.Join("|", {CStr(Me.Tag), Me.RefEdit1_WorksheetData.Address, Me.RefEditOutput.Address,
+            Me.optWorksheetData.Checked.ToString(), Me.optScreenData.Checked.ToString(),
+            Me.optOutputRange.Checked.ToString(), Me.optWorksheet.Checked.ToString(), Me.optWorkbook.Checked.ToString(),
+            Me.ckFisher.Checked.ToString(), Me.ckChi2.Checked.ToString(), Me.ckAssociation.Checked.ToString(),
+            Me.ckLiddel.Checked.ToString(), Me.ckOR.Checked.ToString(), Me.ckRR.Checked.ToString(),
+            Me.spinBtnAlpha.Value.ToString(CultureInfo.InvariantCulture),
+            Me.spinBtnA.Value.ToString(CultureInfo.InvariantCulture), Me.spinBtnB.Value.ToString(CultureInfo.InvariantCulture),
+            Me.spinBtnC.Value.ToString(CultureInfo.InvariantCulture), Me.spinBtnD.Value.ToString(CultureInfo.InvariantCulture)})
+    End Function
+
+    Private Sub RunRatioPlots(options As TwoByTwoReportOptions)
+        If ratioPlotRunning Then Throw New InvalidOperationException("A ratio-plot analysis is already running on this form.")
+        ratioPlotRunning = True
+        Try
+            If Not Me.optWorksheetData.Checked AndAlso Not Me.optScreenData.Checked Then
+                MsgBox("Select a count input source.", vbOKOnly, "2x2 table analysis") : Return
+            End If
+            Dim stamp = RatioPlotStamp(), sourceAddress = Me.RefEdit1_WorksheetData.Address
+            Dim sourceContext = Me.RefEdit1_WorksheetData.ExcelWorkBook, outputContext = Me.RefEditOutput.ExcelWorkBook
+            Dim sourceSheet As Excel.Worksheet = Nothing
+            If Me.optWorksheetData.Checked Then sourceSheet = WorksheetFromRefAdress(sourceAddress, sourceContext)
+            Dim outputKind = If(Me.optWorkbook.Checked, 2, If(Me.optWorksheet.Checked, 1, 0))
+            Dim current As Func(Of Boolean) = Function() Not Me.IsDisposed AndAlso ratioPlotRunning AndAlso stamp = RatioPlotStamp() AndAlso
+                Object.ReferenceEquals(sourceContext, Me.RefEdit1_WorksheetData.ExcelWorkBook) AndAlso Object.ReferenceEquals(outputContext, Me.RefEditOutput.ExcelWorkBook)
+            Using session = StatisticalOutputSession.Capture(sourceSheet, outputKind, Me.RefEditOutput.Address, outputContext, current)
+                session.EnsureCurrent()
+                Dim imported As DataObj = Nothing
+                If Me.optWorksheetData.Checked Then
+                    Dim sourceBook = DirectCast(sourceSheet.Parent, Excel.Workbook)
+                    Dim reference = prepareRef2D(sourceAddress, sourceBook)
+                    imported = New DataObj
+                    imported.LoadCoreDataTable(ExcelDnaDataImporter.ImportFromBook55(reference, True, sourceBook), cloneTable:=False)
+                End If
+                session.EnsureCurrent()
+                Dim report = PrepareRatioReport(imported, CDbl(Me.spinBtnA.Value), CDbl(Me.spinBtnB.Value),
+                    CDbl(Me.spinBtnC.Value), CDbl(Me.spinBtnD.Value), options, Me.optWorksheetData.Checked)
+                session.EnsureCurrent()
+                For Each issue In report.Validation.Issues
+                    If issue.Severity = SpreadsheetValidationSeverity.Warning Then MsgBox(issue.Message, vbOKOnly, "Fisher's exact test")
+                Next
+                session.EnsureCurrent()
+                If Not report.Success Then
+                    MsgBox(report.Validation.Issues.First(Function(item) item.Severity = SpreadsheetValidationSeverity.Error).Message, vbOKOnly, "2x2 table analysis") : Return
+                End If
+                Dim plots = PrepareRatioPlots(report, options)
+                session.EnsureCurrent()
+                WindowsContingencyPlotOutput.Execute(session, report, plots)
+            End Using
+        Finally
+            ratioPlotRunning = False
+        End Try
+    End Sub
+End Class

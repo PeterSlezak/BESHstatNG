@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <Project ToolsVersion="15.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <Import Project="..\packages\ExcelDna.AddIn.1.9.0\build\ExcelDna.AddIn.props" Condition="Exists('..\packages\ExcelDna.AddIn.1.9.0\build\ExcelDna.AddIn.props')" />
   <Import Project="$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props" Condition="Exists('$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props')" />
@@ -642,5 +642,10 @@ echo ========================================================</PostBuildEvent>
   </ItemGroup>
   <ItemGroup>
     <Compile Include="src\DM\WindowsGrubbsInput.vb" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="src\DM\StatisticalOutputSession.vb" />
+    <Compile Include="src\DM\WindowsContingencyPlotOutput.vb" />
+    <Compile Include="src\UI\RatioPlotForm.vb" />
   </ItemGroup>
 </Project>

@@ -45,10 +45,18 @@ Namespace ExcelCommon
     Public NotInheritable Class ContingencyReportResult
         Public Sub New(tables As IEnumerable(Of ContingencySemanticTable), issues As IEnumerable(Of SpreadsheetValidationIssue),
                        Optional metrics As IEnumerable(Of AnalysisMetricArtifact) = Nothing)
+            Me.New(tables, issues, metrics, Nothing, Nothing)
+        End Sub
+        Public Sub New(tables As IEnumerable(Of ContingencySemanticTable), issues As IEnumerable(Of SpreadsheetValidationIssue),
+                       metrics As IEnumerable(Of AnalysisMetricArtifact), intervals As IEnumerable(Of ConfidenceIntervalSnapshot), input As ContingencyCountSelection)
             Validation = New SpreadsheetValidationReport(issues)
+            Me.Intervals = Array.AsReadOnly(If(Validation.HasErrors OrElse intervals Is Nothing, Array.Empty(Of ConfidenceIntervalSnapshot)(), intervals.ToArray()))
+            Me.Input = input
             Me.Tables = Array.AsReadOnly(If(Validation.HasErrors, Array.Empty(Of ContingencySemanticTable)(), tables.ToArray()))
             Me.Metrics = Array.AsReadOnly(If(Validation.HasErrors OrElse metrics Is Nothing, Array.Empty(Of AnalysisMetricArtifact)(), metrics.ToArray()))
         End Sub
+        Public ReadOnly Property Intervals As IReadOnlyList(Of ConfidenceIntervalSnapshot)
+        Public ReadOnly Property Input As ContingencyCountSelection
         Public ReadOnly Property Tables As IReadOnlyList(Of ContingencySemanticTable)
         Public ReadOnly Property Metrics As IReadOnlyList(Of AnalysisMetricArtifact)
         Public ReadOnly Property Validation As SpreadsheetValidationReport
@@ -108,6 +116,7 @@ Namespace ExcelCommon
             If input IsNot Nothing AndAlso (input.Table.RowCount <> 2 OrElse input.Table.ColumnCount <> 2) Then issues.Add(ContingencyInputPolicy.ErrorIssue("contingency.two-by-two", "Wrong dimensions of input table, 2x2 is expected.", "counts"))
             If Not (options.Fisher OrElse options.ChiSquare OrElse options.Association OrElse options.Liddell OrElse options.OddsRatio OrElse options.RiskRatio) Then issues.Add(ContingencyInputPolicy.ErrorIssue("contingency.options.none", "Select statistic(s) to compute.", "options"))
             If New SpreadsheetValidationReport(issues).HasErrors Then Return New ContingencyReportResult(tables, issues)
+            Dim intervals As New List(Of ConfidenceIntervalSnapshot)
             Dim tab = input.CoreCounts, alpha = options.Alpha
             Try
                 tables.Add(Table("Analyzed 2x2 table", ObjectCounts(tab)))
@@ -133,7 +142,10 @@ Namespace ExcelCommon
                     CI(metrics, "liddell", value.Item2)
                 End If
                 If options.OddsRatio Then
-                    Dim value = contingencytable.OddsRatio(tab, alpha)
+                    Dim detailed = contingencytable.OddsRatioDetailed(tab, alpha)
+                    Dim value = detailed.ToLegacyResults()
+                    intervals.Add(New ConfidenceIntervalSnapshot("or.woolf", "Woolf", detailed.Woolf.Estimate, detailed.Woolf.LowerLimit, detailed.Woolf.UpperLimit, alpha, diagnostic:=detailed.Woolf.Diagnostic, available:=detailed.Woolf.Available))
+                    intervals.Add(New ConfidenceIntervalSnapshot("or.cornfield", "Conditional mid-p (Cornfield)", detailed.Cornfield.Estimate, detailed.Cornfield.LowerLimit, detailed.Cornfield.UpperLimit, alpha, diagnostic:=detailed.Cornfield.Diagnostic, available:=detailed.Cornfield.Available))
                     tables.Add(Table("Odds Ratio", {{"OR (sample cross-product)", If(Double.IsNaN(value.Item1.Estimate), DirectCast("Undefined (degenerate margins)", Object), If(Double.IsPositiveInfinity(value.Item1.Estimate), DirectCast("Infinity", Object), DirectCast(value.Item1.Estimate, Object)))},
                         {value.Item1.CIlabel & " (Woolf)", value.Item1.strConfidenceInterval(CIformat.LL_to_UL)},
                         {value.Item2.CIlabel & " (Conditional mid-p (Cornfield))", value.Item2.strConfidenceInterval(CIformat.LL_to_UL)}}))
@@ -141,6 +153,7 @@ Namespace ExcelCommon
                 End If
                 If options.RiskRatio Then
                     Dim value = contingencytable.RiskRatio(tab, alpha)
+                    intervals.Add(New ConfidenceIntervalSnapshot("rr", "Log-normal/Wald (column risks)", value.Estimate, value.LowerLimit, value.UpperLimit, alpha))
                     tables.Add(Table("Risk Ratio", {{"RR", value.Estimate}, {value.CIlabel, value.strConfidenceInterval(CIformat.LL_to_UL)}}))
                     CI(metrics, "rr", value)
                 End If
@@ -152,7 +165,7 @@ Namespace ExcelCommon
             Catch ex As InvalidOperationException
                 issues.Add(ContingencyInputPolicy.ErrorIssue("contingency.core", ex.Message, "analysis"))
             End Try
-            Return New ContingencyReportResult(tables, issues, metrics)
+            Return New ContingencyReportResult(tables, issues, metrics, intervals, input)
         End Function
 
         Public Shared Function RxC(input As ContingencyCountSelection, options As RxCReportOptions,

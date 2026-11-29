@@ -20,10 +20,15 @@ Public Class Ui82x2
 
     Private Sub btCompute_Click(sender As Object, e As System.EventArgs) Handles btCompute.Click
         Try
+            If ratioPlotRunning Then Throw New InvalidOperationException("A ratio-plot analysis is already running on this form.")
             Dim options As New ExcelCommon.TwoByTwoReportOptions With {
                 .Alpha = CDbl(Me.spinBtnAlpha.Value), .Fisher = Me.ckFisher.Checked,
                 .ChiSquare = Me.ckChi2.Checked, .Association = Me.ckAssociation.Checked,
                 .Liddell = Me.ckLiddel.Checked, .OddsRatio = Me.ckOR.Checked, .RiskRatio = Me.ckRR.Checked}
+            If options.OddsRatio OrElse options.RiskRatio Then
+                RunRatioPlots(options)
+                Return
+            End If
             Dim report As ExcelCommon.ContingencyReportResult
             If Me.optWorksheetData.Checked Then
                 Dim input = WindowsContingencyInputAdapter.ParseWorksheet(Me.getDataMultipleGroups(),

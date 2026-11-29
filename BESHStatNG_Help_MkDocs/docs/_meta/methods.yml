@@ -38,7 +38,7 @@ methods:
 - key: T2x2Table
   title: 2x2 Table
   slug: 2x2-table
-  short: "**Includes:** Pearson chi-square, Fisher’s exact (two-sided, one-sided, mid-p), Odds ratio + CI, Relative risk + CI, McNemar / Liddell test for paired 2×2.  \nAnalyze 2×2 contingency tables with exact tests and common effect-size measures."
+  short: "**Includes:** Pearson chi-square, Fisher’s exact (two-sided, one-sided, mid-p), Odds ratio with Woolf and Conditional mid-p (Cornfield) CIs, column-based Risk ratio with log-normal/Wald CI, and McNemar / Liddell test for paired 2×2.  \nSelected OR/RR results automatically request single-table forest plots on an original-unit base-10 logarithmic axis (null=1); unavailable graphical rows retain their reports."
   ribbonIds:
   - btm5_12x2
   onActions:

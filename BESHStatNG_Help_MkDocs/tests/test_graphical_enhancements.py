@@ -12,6 +12,12 @@ class GraphicalEnhancementDocumentationTests(unittest.TestCase):
         self.assertEqual(6,len(values));self.assertEqual('50',values[1][1])
         udf=(DOCS/'udf/assumptions.md').read_text(encoding='utf-8')
         self.assertIn('including the first',udf)
+    def test_ratio_raw_log_intervals_orientation_and_qualified_history(self):
+        text=(DOCS/'methods/2x2-table.md').read_text(encoding='utf-8')
+        for phrase in ['Conditional mid-p (Cornfield)', 'column-based', '(a/(a+c))/(b/(b+d))', 'raw positive', 'null=1', 'same owned charts', 'no graphical row', 'No epsilon', 'not an independent coverage validation', 'NOT_RUN by Codex']:
+            self.assertIn(phrase,text)
+        self.assertIn('historical',text.lower())
+        self.assertEqual('12,8\n6,14\n',(DOCS/'assets/data/contingency-forest/positive-two-by-two.csv').read_text())
     def test_canonical_catalog_bytes_and_five_generated_hashes(self):
         data=(DOCS/'_meta/methods.yml').read_bytes()
         self.assertFalse(data.startswith(b'\xef\xbb\xbf'));self.assertNotIn(b'\r',data);self.assertFalse(data.endswith(b'\n'))

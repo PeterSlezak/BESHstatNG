@@ -569,4 +569,12 @@
     <Compile Include="src\GrubbsAdmissionTests.vb" />
     <Compile Include="..\BESHStat.Core.Tests\src\StatTests\GrubbsResultTests.vb" />
   </ItemGroup>
+  <ItemGroup>
+    <Compile Include="src\StatisticalOutputSessionTests.vb" />
+    <Compile Include="src\RatioPlotRouteTests.vb" />
+    <Compile Include="..\BESHStat.Core.Tests\src\StatTests\OddsRatioSnapshotTests.vb" />
+    <Compile Include="..\BESHStat.Excel.Common.Tests\src\ConfidenceIntervalSnapshotTests.vb" />
+    <Compile Include="..\BESHStat.Excel.Common.Tests\src\ContingencyForestPlotTests.vb" />
+    <Compile Include="..\BESHStat.Excel.Common.Tests\src\RatioReportPlotTests.vb" />
+  </ItemGroup>
 </Project>
