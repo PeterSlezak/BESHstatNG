@@ -1,4 +1,5 @@
 import hashlib,re,unittest
+import xml.etree.ElementTree as E
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[2]
 DOCS=ROOT/'BESHStatNG_Help_MkDocs/docs'
@@ -27,4 +28,18 @@ class KsDocumentationTests(unittest.TestCase):
         self.assertIn('Me.ckKolmogorovSmirnov.Checked = False',designer)
         for name in ['cmbKsNullMode','txtKsMean','txtKsStandardDeviation','cmbKsReplicates']:
             self.assertIn('Friend WithEvents '+name,designer)
+    def test_precomputed_chart_route_roles_and_portable_examples(self):
+        page=(DOCS/'methods/normality-tests.md').read_text(encoding='utf-8')
+        for phrase in ['20 statistic-available groups','50,000 points','before report writes/AutoFit/box creation','right-continuous','not native Excel screenshots','D− magnitude']:
+            self.assertIn(phrase,page)
+        host=(ROOT/'BESHstatNG/src/UI/UibyID.Ks63.vb').read_text(encoding='utf-8')
+        self.assertIn('CumulativeDistributionPlotExcel.AddKsChart(writer.ws,spec,initialLeft,nextProvisionalTop)',host)
+        self.assertIn('KsChartOutput64.Execute',host)
+        renderer=(ROOT/'BESHstatNG/src/Graphics/CumulativeDistributionPlotExcel.vb').read_text(encoding='utf-8')
+        self.assertIn('prepared.Kind = ExcelCommon.KsPlotSeriesKind64.DPlus',renderer)
+        self.assertNotIn('KolmogorovSmirnov62.Compute(',renderer)
+        for name in ['fixed-uniform','fitted-normal']:
+            svg=E.parse(DOCS/f'assets/images/kolmogorov-smirnov/{name}.svg').getroot()
+            self.assertEqual('NOT_RUN',svg.attrib['data-native'])
+            self.assertIn('KS', ''.join(svg.itertext()))
 if __name__=='__main__':unittest.main()

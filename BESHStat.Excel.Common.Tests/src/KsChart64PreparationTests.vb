@@ -1,0 +1,43 @@
+Option Strict On
+Imports System
+Imports System.Linq
+Imports BESHStatNG
+Imports BESHStatNG.ExcelCommon
+Imports Microsoft.VisualStudio.TestTools.UnitTesting
+
+<TestClass>
+Public Class KsChart64PreparationTests
+    Public Shared Function Groups(count As Integer) As Collections.Generic.IReadOnlyList(Of KsGroupResult63)
+        Dim values=Enumerable.Range(0,count).Select(Function(g) New Double(){-0.3+g*0.01,-0.1+g*0.01,0.2+g*0.01,0.5+g*0.01,1.0+g*0.01}).ToArray()
+        Return KsNormalityPreparation63.Prepare(New AssumptionReportInput(values,Enumerable.Range(1,count).Select(Function(g) "sample " & g).ToArray()),New KsNormalityOptions63(KsNormalityMode63.FixedNormal,0,1),0.05)
+    End Function
+    <TestMethod>
+    Public Sub ExactStoredGroupSnapshotsRemainOrderedAndReported()
+        Dim groups=KsChart64PreparationTests.Groups(3),prepared=KsChartPreparation64.Prepare(groups)
+        Assert.IsFalse(prepared.HasUnavailable) : Assert.AreEqual(3,prepared.Specs.Count)
+        For i=0 To 2
+            Assert.AreSame(groups(i).Statistic,prepared.Specs(i).Statistic)
+            Assert.AreEqual(groups(i).GroupId,prepared.Specs(i).GroupId)
+            Assert.AreEqual(groups(i).PValue,prepared.Specs(i).PValue)
+        Next
+        Assert.AreEqual(5,prepared.StatusTable.ToLegacyTable().ToOutputModel().RowCount) 'Header, three groups, explanatory footnote.
+    End Sub
+    <TestMethod>
+    Public Sub QuotaIsChartOnlyAndDoesNotSilentlyTakeFirstTwenty()
+        Dim groups=KsChart64PreparationTests.Groups(21),prepared=KsChartPreparation64.Prepare(groups)
+        Assert.IsTrue(prepared.HasUnavailable) : Assert.AreEqual(0,prepared.Specs.Count)
+        Assert.IsTrue(groups.All(Function(g) g.Statistic.StatisticAvailable AndAlso g.Table IsNot Nothing))
+        Dim status=prepared.StatusTable.ToLegacyTable().ToOutputModel()
+        Assert.AreEqual(23,status.RowCount) 'Header, all 21 groups, explanatory footnote.
+        For i=1 To 21 : Assert.AreEqual(False,status.Values(i,1)) : StringAssert.Contains(CStr(status.Values(i,2)),"quota") : Next
+    End Sub
+    <TestMethod>
+    Public Sub FittedUnavailableAndValidGroupsUseSameStoredFitAndState()
+        Dim input As New AssumptionReportInput({New Double(){2,2,2,2},New Double(){1,2,3,4,5,6}},{"constant","valid"})
+        Dim groups=KsNormalityPreparation63.Prepare(input,New KsNormalityOptions63(replicates:=1999),0.05)
+        Dim prepared=KsChartPreparation64.Prepare(groups)
+        Assert.IsTrue(prepared.HasUnavailable) : Assert.IsFalse(prepared.Specs(0).Available) : Assert.IsTrue(prepared.Specs(1).Available)
+        Assert.AreSame(groups(1).Fitted,prepared.Specs(1).FittedResult) : Assert.AreSame(groups(1).Fitted.Fit,prepared.Specs(1).Fit)
+        Assert.AreEqual(groups(1).Reject,prepared.Specs(1).Reject)
+    End Sub
+End Class

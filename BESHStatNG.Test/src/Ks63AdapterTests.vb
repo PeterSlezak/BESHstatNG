@@ -6,7 +6,7 @@ Imports BESHStatNG.ExcelCommon
 Imports BESHStatNG.AppInfrastructure
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
 
-<TestClass>
+<TestClass> <DoNotParallelize>
 Public Class Ks63AdapterTests
     <DataTestMethod> <DataRow("en-US")> <DataRow("sk-SK")>
     Public Sub DesignerDefaultOffModesCultureAndEffectiveAlpha(culture As String)

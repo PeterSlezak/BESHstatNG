@@ -793,3 +793,8 @@ Reference lines and labels can become crowded quickly. Use fewer percentiles or 
 - [Normal Plot](normal-plot.md)
 - [Normality Tests](normality-tests.md)
 - [Descriptive Statistics](descriptive-statistics.md)
+
+
+## Separate KS inference charts (04A.64)
+
+The optional [KS block in Normality Tests](normality-tests.md#optional-ks-normality-fixed-normal-goodness-of-fit-04a63) automatically requests a precomputed ECDF/reference-CDF chart with exact stored maximum-separation segments. Its tested fixed/fitted null, sample size N, probability calibration and witness endpoints come from the separate KS inference snapshot. It never treats an ordinary fitted CDF or median ranks as a fixed-null KS engine. The dedicated CDF dialog's 14 distributions, fit/plotting conventions, public results, defaults and existing native renderer paths remain unchanged. KS charts use a narrowly additive precomputed-series route in the same typed CDF renderer, probability0..1, no smoothing/refit/KS recalculation, and chart-first placement after consent. Native KS visibility remains owner-test pending, NOT_RUN by Codex.

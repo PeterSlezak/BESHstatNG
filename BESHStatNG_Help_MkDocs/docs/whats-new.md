@@ -1,8 +1,8 @@
 # What's New
 
-## One-sample Kolmogorov–Smirnov (04A.62–63, development source)
+## One-sample Kolmogorov–Smirnov (04A.62–64, development source)
 
-Fixed continuous-null KS provides D+/D−/D, immutable witnesses and exact/asymptotic calibration. Normality adds a default-off option with separate fixed-normal parameters or reproducible refitted-normal Monte Carlo (B9999/default, explicit faster1999); N is not df, MC uncertainty/ties/limits are explicit. Old workflows stay unchanged with KS off. No new UDF/native acceptance. ECDF/CDF chart integration follows in64.
+Normality adds a default-off KS option with separate fixed-normal parameters or reproducible refitted-normal Monte Carlo (default9999, explicit faster1999), N rather than df, D+/D−/D, immutable witnesses and explicit ties/limits/uncertainty. Selected valid geometry automatically requests ECDF/reference and actual D-segment charts, created before report/box and moved afterward without recreation. Old options/results/CDF/Normal Plot/MW/Cochran paths remain unchanged; no new UDF or native acceptance. Owner manual review/retest pending.
 
 ## Cochran C point plot and integration 04A.61 (development source, unreleased)
 

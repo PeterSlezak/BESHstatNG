@@ -26,6 +26,8 @@ Partial Public Class UibyID
         Dim guard=optionalChartRun61
         guard.EnsureCurrent()
         Dim prepared=PrepareNormalityKs63(data),tables=prepared.Tables,box=prepared.Box
+        Dim charts=KsChartPreparation64.Prepare(prepared.Computation.KolmogorovSmirnov)
+        tables.Add(charts.StatusTable.ToLegacyTable())
         guard.EnsureCurrent() : guard.FreezeInput()
         Dim writer=GetResultWriter()
         BindOptionalOutput61(guard,writer)
@@ -44,6 +46,24 @@ Partial Public Class UibyID
             End Try
             Return bottom
         End Function
-        ExecuteOptionalChart61(guard,approved,Sub() report.writeToSheet(writer,True),boxAction,Nothing,reportBottom,AddressOf OptionalChartFailure61)
+        Dim outputRow=writer.RowID,outputColumn=writer.ColID
+        Dim initialLeft As Double,nextProvisionalTop As Double
+        Dim create As Func(Of KsPlotSpec64,Integer,KsOwnedChart64)=Function(spec,index)
+            If index=0 Then
+                Dim anchor=DirectCast(writer.ws.Cells(outputRow,outputColumn),Range)
+                initialLeft=CDbl(anchor.Left) : nextProvisionalTop=CDbl(anchor.Top)
+            End If
+            Dim owned=KsOwnedChart64.Capture(CumulativeDistributionPlotExcel.AddKsChart(writer.ws,spec,initialLeft,nextProvisionalTop))
+            nextProvisionalTop+=owned.Height+24
+            Return owned
+        End Function
+        KsChartOutput64.Execute(guard,charts,approved,create,Sub() report.writeToSheet(writer,True),boxAction,reportBottom,Function(owned,top) owned.Move(CDbl(DirectCast(writer.ws.Cells(outputRow,outputColumn),Range).Left),top),Sub(owned) owned.Shape.Delete(),AddressOf KsChartFailure64)
+    End Sub
+    Private Sub KsChartFailure64(failure As Exception)
+        Try
+            CoreServices.Logger.Warn("Numeric tables written; one or more KS charts unavailable/incomplete. Code " & UserFaultMapper.FromException(failure).Code)
+        Catch
+        End Try
+        MsgBox("The statistical tables were written successfully. One or more KS charts could not be completed; see the KS chart-status table for geometry limits. Existing charts were preserved.",MsgBoxStyle.Exclamation,"KS chart only failure")
     End Sub
 End Class

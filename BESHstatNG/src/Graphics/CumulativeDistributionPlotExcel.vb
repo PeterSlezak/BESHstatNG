@@ -317,6 +317,122 @@ Public NotInheritable Class CumulativeDistributionPlotExcel
         Return charts
     End Function
 
+    ''' <summary>Adds a KS chart from its exact precomputed inference snapshot.
+    ''' This is an additive CDF renderer route; it never fits or recomputes KS.</summary>
+    Public Shared Function AddKsChart(ws As Worksheet,
+                                      spec As ExcelCommon.KsPlotSpec64,
+                                      Optional left As Double = 20.0R,
+                                      Optional top As Double = 20.0R,
+                                      Optional width As Double = 700.0R,
+                                      Optional height As Double = 460.0R) As Chart
+        If ws Is Nothing Then Throw New ArgumentNullException(NameOf(ws))
+        If Not IsFinite(left) OrElse Not IsFinite(top) Then Throw New ArgumentOutOfRangeException(NameOf(left), "Chart position must be finite.")
+        If Not IsFinitePositive(width) OrElse Not IsFinitePositive(height) Then Throw New ArgumentOutOfRangeException(NameOf(width), "Chart dimensions must be finite and positive.")
+        Dim appearance As New CumulativeDistributionPlotAppearance With {
+            .XAxisTitle = "Original measurement",
+            .LegendMode = CumulativeDistributionLegendMode.AllCurves,
+            .ShowHorizontalGridlines = True}
+        ValidateAppearance(appearance)
+        Dim factory As Func(Of Integer, Chart) = Function(chartType)
+            Dim shape As Shape = Nothing
+            Try
+                shape = ws.Shapes.AddChart(CType(chartType, XlChartType), left, top, width, height)
+                Dim owned As Chart = shape.Chart
+                owned.ChartType = CType(chartType, XlChartType)
+                owned.DisplayBlanksAs = XlDisplayBlanksAs.xlNotPlotted
+                owned.PlotVisibleOnly = False
+                owned.ChartArea.AutoScaleFont = False
+                DeleteAllSeries(DirectCast(owned.SeriesCollection(), SeriesCollection))
+                Return owned
+            Catch
+                'Before the factory returns, ownership has not reached RenderKs64.
+                If shape IsNot Nothing Then
+                    Try : shape.Delete() : Catch : End Try
+                End If
+                Throw
+            End Try
+        End Function
+        Return RenderKs64(spec, factory,
+            Sub(owned, prepared)
+                Dim series As Series = DirectCast(owned.SeriesCollection(), SeriesCollection).NewSeries()
+                series.Name = prepared.Name
+                series.XValues = prepared.Payload.XValues
+                series.Values = prepared.Payload.YValues
+                series.MarkerStyle = XlMarkerStyle.xlMarkerStyleNone
+                series.Smooth = False
+            Dim seriesFormat As Object = series.Format
+            Dim line As Object = seriesFormat.Line
+                line.Visible = True
+                line.ForeColor.RGB = prepared.Color
+                line.Weight = prepared.Weight
+                line.Transparency = 0.0F
+                line.DashStyle = ToMsoDashStyle(If(prepared.Dashed, CumulativeDistributionLineStyle.Dash, CumulativeDistributionLineStyle.Solid))
+                If prepared.Kind = ExcelCommon.KsPlotSeriesKind64.DPlus OrElse prepared.Kind = ExcelCommon.KsPlotSeriesKind64.DMinus Then
+                    'Use the typed role: narrow reference curves may also have two points. Label the
+                    'upper endpoint, without moving/jittering any tested coordinate.
+                    Dim point As Microsoft.Office.Interop.Excel.Point = DirectCast(series.Points(2), Microsoft.Office.Interop.Excel.Point)
+                    point.HasDataLabel = True
+                    point.DataLabel.Text = prepared.Name
+                    point.DataLabel.Font.Name = appearance.FontName
+                    point.DataLabel.Font.Size = appearance.LegendFontSize
+                End If
+            End Sub,
+            Sub(owned, prepared)
+                Dim major = (prepared.XMaximum - prepared.XMinimum) / 5.0R
+                If Not IsFinitePositive(major) Then Throw New InvalidOperationException("KS chart axis interval cannot be represented; statistical output is retained.")
+                Dim axes As New AxisContext With {
+                    .XMinimum = prepared.XMinimum, .XMaximum = prepared.XMaximum,
+                    .XMajorUnit = major, .XNumberFormat = "General",
+                    .YMinimum = 0.0R, .YMaximum = 1.0R, .YMajorUnit = 0.2R,
+                    .YNumberFormat = "0.0", .YAxisTitle = "Probability"}
+                ConfigureBackground(owned, appearance)
+                ConfigureTitle(owned, prepared.Title, appearance)
+                ConfigureAxes(owned, axes, appearance)
+                ConfigureLegend(owned, New List(Of Integer) From {1, 2, 3, 4}, appearance)
+            End Sub,
+            Sub(owned) owned.Refresh(),
+            Sub(owned) DirectCast(owned.Parent, ChartObject).Delete())
+    End Function
+
+    'A recording seam for this actual native route, not another chart implementation.
+    'Typed native Chart/Series operations stay in AddKsChart; all data are prepared.
+    Friend Shared Function RenderKs64(Of T As Class)(spec As ExcelCommon.KsPlotSpec64,
+                                                     create As Func(Of Integer, T),
+                                                     addSeries As Action(Of T, ExcelCommon.KsPlotSeries64),
+                                                     configure As Action(Of T, ExcelCommon.KsPlotSpec64),
+                                                     finish As Action(Of T), discard As Action(Of T)) As T
+        If spec Is Nothing Then Throw New ArgumentNullException(NameOf(spec))
+        If Not spec.Available Then Throw New InvalidOperationException(spec.Diagnostic)
+        If Not IsFinite(spec.XMinimum) OrElse Not IsFinite(spec.XMaximum) OrElse spec.XMaximum <= spec.XMinimum Then Throw New ArgumentException("KS chart requires finite ordered measurement axes.", NameOf(spec))
+        If spec.Series.Count <> 4 Then Throw New ArgumentException("KS chart requires the empirical, reference and two maximum-separation series.", NameOf(spec))
+        Dim pointCount As Integer = 0
+        For Each prepared In spec.Series
+            Dim x = prepared.Payload.XValues, y = prepared.Payload.YValues
+            If x.Length = 0 OrElse x.Length <> y.Length Then Throw New ArgumentException("KS chart coordinates must have matching nonempty lengths.", NameOf(spec))
+            pointCount += x.Length
+            If pointCount > ExcelCommon.KsPlotSpec64.MaximumPoints Then Throw New ArgumentException("KS chart point budget exceeded.", NameOf(spec))
+            For i = 0 To x.Length - 1
+                If Not IsFinite(x(i)) OrElse Not IsFinite(y(i)) OrElse y(i) < 0.0R OrElse y(i) > 1.0R Then Throw New ArgumentException("KS chart coordinates must be finite probabilities on [0,1].", NameOf(spec))
+            Next
+        Next
+        Dim owned As T = Nothing
+        Try
+            owned = create(CInt(XlChartType.xlXYScatterLinesNoMarkers))
+            If owned Is Nothing Then Throw New InvalidOperationException("KS chart factory returned no owned chart.")
+            For Each prepared In spec.Series
+                addSeries(owned, prepared)
+            Next
+            configure(owned, spec)
+            finish(owned)
+            Return owned
+        Catch
+            If owned IsNot Nothing Then
+                Try : discard(owned) : Catch : End Try
+            End If
+            Throw
+        End Try
+    End Function
+
     Private Shared Function AddChartCore(ws As Worksheet,
                                          results() As CumulativeDistributionPlotResult,
                                          appearance As CumulativeDistributionPlotAppearance,

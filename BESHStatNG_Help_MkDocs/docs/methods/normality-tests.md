@@ -7,7 +7,7 @@
 
 ## Overview
 
-The Normality dialog runs up to three normality tests for each selected dataset (each **column** / **group**).  
+The legacy Normality options retain their three tests, with a separately selected default-off KS block for each dataset (each **column** / **group**).
 For each dataset, the null hypothesis is:
 
 **H₀:** the data come from a normal distribution.
@@ -318,4 +318,27 @@ Managed CLR4.8 timing on the review machine, one serial request: N20/B9999≈0.1
 
 Download [synthetic long data](../assets/data/kolmogorov-smirnov/normality-long.csv) or [fixed-uniform data](../assets/data/kolmogorov-smirnov/fixed-uniform.csv). In the contaminated five-value example [-.3,-.2,-.1,0,4], the explicit B1999/seed2731263 run gives D≈.442716292712018, b=1, p=.001; independent R refitting matches the count. Parameters and chart consume the same stored fit, not a second estimate.
 
-References: [R nortest lillie.test](https://search.r-project.org/CRAN/refmans/nortest/html/lillie.test.html) explains why estimated parameters require a distinct calibration; [SciPy goodness_of_fit](https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.goodness_of_fit.html) describes refitting/plus-one Monte Carlo. Packages were not installed; actual base R/Python independent evidence is in the private review. ECDF/CDF native plotting is the separate 04A.64 milestone. Native Excel/Mac/Online/WASM NOT_RUN; MayRunNative=False, owner manual retest pending.
+References: [R nortest lillie.test](https://search.r-project.org/CRAN/refmans/nortest/html/lillie.test.html) explains why estimated parameters require a distinct calibration; [SciPy goodness_of_fit](https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.goodness_of_fit.html) describes refitting/plus-one Monte Carlo. Packages were not installed; actual base R/Python independent evidence is in the private review. Selected KS results now automatically request the 04A.64 ECDF/reference-CDF charts described below (no additional chart checkbox). Native Excel/Mac/Online/WASM NOT_RUN; MayRunNative=False, owner manual retest pending.
+
+
+## Automatic ECDF/reference-CDF and D plot (04A.64)
+
+With KS selected, one chart is automatically requested per group with valid statistic/geometry, in admitted display order. X is the **original measurement**, Y is **probability 0..1**. The right-continuous empirical step retains both endpoints at each distinct observation, with 0 below the first and 1 above the last. The reference line uses the exact stored fixed parameters or observed fitted snapshot, never a second fit. Straight sampled segments (including normal-scale knots and every observation/witness x) avoid spline overshoot; they are a curve illustration, not an additional numerical KS calculation.
+
+Blue solid empirical and orange dashed reference lines are distinguished by text/style as well as color. The vertical **D+** segment compares ECDF right limit to the reference; the **D− magnitude** segment compares the reference to ECDF left limit. Green solid/purple dashed labels identify directions, and the global D segment is emphasized. Exact equal maxima retain both directions without jitter or an invented extra distance. Titles identify group label/identity, fixed vs fitted null, N, D and p availability. There is no histogram/PDF comparison, confidence/critical line or implicit calibrated p for ties.
+
+There is a chart-only limit of **20 statistic-available groups per request** and **50,000 points per chart**. All observations/witnesses are retained or the chart is unavailable; groups/points are not silently dropped. Impossible finite axes or absent fitted spread are chart-only unavailability. A separate **KS chart-status** table explains prepared geometry, quota and unavailable groups. Geometry availability is not confirmation that Excel displayed pixels. Tied statistic-only cases may have a chart labelled **p unavailable**.
+
+The native route follows the working chart-first pattern: after destination preflight/overwrite consent and lease checks, create provisional owned charts on the actual target sheet **before report writes/AutoFit/box creation**. Move those same charts after the report and optional box, at the actual post-AutoFit output-column left and 24-point spacing below actual extents. Restore dimensions only when worksheet formatting changed them. There is no recreation, data rebinding, extra refresh, forced selection, deferred callback or message-pumping experiment. Decline creates/writes nothing. Report/box/retirement faults remove only provisional owned KS charts; cells are not rolled back. Chart-only failures keep valid tables and produce a distinct notice. Existing charts, working MW/Cochran order, ordinary CDF/ECDF and Normal Plot remain unchanged.
+
+### Tested portable illustrations
+
+These SVGs are generated from actual immutable specs, **not native Excel screenshots**. The fixed-uniform illustration is a Core/API validation example; Windows Normality's fixed mode supports normal mean/SD only.
+
+![Fixed-uniform KS ECDF/reference and exact D segments, portable illustration](../assets/images/kolmogorov-smirnov/fixed-uniform.svg)
+
+![Fitted-normal KS with refitted Monte Carlo p, portable illustration](../assets/images/kolmogorov-smirnov/fitted-normal.svg)
+
+### Owner manual test (not run by Codex)
+
+Load the exact Debug build; compare KS off/on, fixed normal specified vs fitted normal on the same samples, N/D+/D−/D/p/status/parameters, normal/non-normal/ties/constant/insufficient groups, both layouts, whole/bounded input, explicit origin/new worksheet and box off/on. Confirm actual ECDF/CDF lines and D labels (bars are not applicable) appear immediately after Compute without clicking the chart. Confirm final placement and legacy tables, and ordinary CDF/ECDF/Normal Plot. Native Excel/COM/UIA/RefEdit/browser/WASM/Mac/Online NOT_RUN by Codex, MayRunNative=False; software evidence is not native acceptance.

@@ -130,7 +130,10 @@
     <Compile Include="src\DM\WindowsContingencyInputAdapter.vb" />
     <Compile Include="src\DM\WindowsAssumptionReportAdapter.vb" />
     <Compile Include="src\DM\WindowsKsNormality63.vb" />
-    <Compile Include="src\UI\UibyID.Ks63.vb" />
+    <Compile Include="src\DM\WindowsKsChartOutput64.vb" />
+    <Compile Include="src\UI\UibyID.Ks63.vb">
+      <SubType>Form</SubType>
+    </Compile>
     <Compile Include="src\DM\WindowsAnovaWorkflowAdapter.vb" />
     <Compile Include="src\DM\WindowsRegressionRequestAdapter.vb" />
     <Compile Include="src\DM\WindowsGeeWorkflowAdapter.vb" />
@@ -600,7 +603,8 @@
   <PropertyGroup>
     <!-- Override with /p:PythonExe=... or the PythonExe environment variable.
          Empty means discover Python on PATH, then the Windows Python launcher. -->
-    <PythonExe Condition="'$(PythonExe)' == ''"></PythonExe>
+    <PythonExe Condition="'$(PythonExe)' == ''">
+    </PythonExe>
     <HelpMethodsYml>$(MSBuildProjectDirectory)\..\BESHStatNG_Help_MkDocs\docs\_meta\methods.yml</HelpMethodsYml>
   </PropertyGroup>
   <PropertyGroup>
