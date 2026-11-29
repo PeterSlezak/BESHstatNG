@@ -6,6 +6,10 @@
 - The detrended chart plots each observation as an unconnected point at (observed value, signed deviation from the selected reference line) in normal-score units, with a horizontal zero reference line from min to max observed X; the title carries the variable and the selected score/line methods. The ordinary plot, score methods, reference lines and descriptive output are unchanged.
 - The portable Core/Common 04A.68 contract (`DetrendedNormalPlot68`, `DetrendedNormalPlotSpec68`) supplies the values; Windows performs no second score/line computation. No UDF/export changes. The Office add-in, Excel Online and Mac remain unavailable; native Excel rendering is pending owner manual retest (NOT_RUN in the development checks).
 
+## One-sample Kolmogorov–Smirnov (04A.62–64, development source)
+
+Normality adds a default-off KS option with separate fixed-normal parameters or reproducible refitted-normal Monte Carlo (default9999, explicit faster1999), N rather than df, D+/D−/D, immutable witnesses and explicit ties/limits/uncertainty. Selected valid geometry automatically requests ECDF/reference and actual D-segment charts, created before report/box and moved afterward without recreation. Old options/results/CDF/Normal Plot/MW/Cochran paths remain unchanged; no new UDF or native acceptance. Owner manual review/retest pending.
+
 ## Cochran C point plot and integration 04A.61 (development source, unreleased)
 
 - Cochran C - Classical equal-replication upper-tail variance-outlier inference adds typed maximum identities, strict decisions and explicit exact-disjoint/conservative p-bound and critical calibration. The independently checked ten-batch NIST GEAR.DAT example distinguishes raw variance sum, within SSE, pooled MSE and full-sample variance. No Q/G/trend, unequal-n, deletion or UDF changes.

@@ -40,6 +40,16 @@ Partial Class UibyID
         Me.optByID = New System.Windows.Forms.RadioButton()
         Me.optByColumn = New System.Windows.Forms.RadioButton()
         Me.TabPage_Options = New System.Windows.Forms.TabPage()
+        Me.grpKolmogorovSmirnov = New System.Windows.Forms.GroupBox()
+        Me.ckKolmogorovSmirnov = New System.Windows.Forms.CheckBox()
+        Me.cmbKsNullMode = New System.Windows.Forms.ComboBox()
+        Me.txtKsMean = New System.Windows.Forms.TextBox()
+        Me.txtKsStandardDeviation = New System.Windows.Forms.TextBox()
+        Me.cmbKsReplicates = New System.Windows.Forms.ComboBox()
+        Me.lblKsMean = New System.Windows.Forms.Label()
+        Me.lblKsStandardDeviation = New System.Windows.Forms.Label()
+        Me.lblKsReplicates = New System.Windows.Forms.Label()
+        Me.lblKsAlpha = New System.Windows.Forms.Label()
         Me.lblAlpha = New System.Windows.Forms.Label()
         Me.spinBtnAlpha = New System.Windows.Forms.NumericUpDown()
         Me.grpHomogeneityVariances = New System.Windows.Forms.GroupBox()
@@ -479,6 +489,64 @@ Partial Class UibyID
         '
         'TabPage_Options
         '
+        'Normality-only KS selection; all controls are Designer instances.
+        Me.grpKolmogorovSmirnov.Location = New System.Drawing.Point(12, 84)
+        Me.grpKolmogorovSmirnov.Size = New System.Drawing.Size(430, 210)
+        Me.grpKolmogorovSmirnov.Name = "grpKolmogorovSmirnov"
+        Me.grpKolmogorovSmirnov.Text = "One-sample Kolmogorov-Smirnov"
+        Me.grpKolmogorovSmirnov.Visible = False
+        Me.ckKolmogorovSmirnov.AutoSize = True
+        Me.ckKolmogorovSmirnov.Location = New System.Drawing.Point(12, 20)
+        Me.ckKolmogorovSmirnov.Name = "ckKolmogorovSmirnov"
+        Me.ckKolmogorovSmirnov.Text = "Include KS test (automatic ECDF/CDF chart)"
+        Me.ckKolmogorovSmirnov.Checked = False
+        Me.cmbKsNullMode.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList
+        Me.cmbKsNullMode.Location = New System.Drawing.Point(12, 50)
+        Me.cmbKsNullMode.Size = New System.Drawing.Size(405, 24)
+        Me.cmbKsNullMode.Name = "cmbKsNullMode"
+        Me.cmbKsNullMode.Items.AddRange(New Object() {"Normality: mean and SD estimated; Monte Carlo", "Goodness-of-fit: fixed normal mean and SD"})
+        Me.cmbKsNullMode.SelectedIndex = 0
+        Me.cmbKsNullMode.Enabled = False
+        Me.lblKsMean.Location = New System.Drawing.Point(12, 90)
+        Me.lblKsMean.Size = New System.Drawing.Size(45, 20)
+        Me.lblKsMean.Text = "Mean"
+        Me.txtKsMean.Location = New System.Drawing.Point(65, 86)
+        Me.txtKsMean.Size = New System.Drawing.Size(85, 22)
+        Me.txtKsMean.Name = "txtKsMean"
+        Me.txtKsMean.Text = "0"
+        Me.txtKsMean.Enabled = False
+        Me.lblKsStandardDeviation.Location = New System.Drawing.Point(175, 90)
+        Me.lblKsStandardDeviation.Size = New System.Drawing.Size(40, 20)
+        Me.lblKsStandardDeviation.Text = "SD"
+        Me.txtKsStandardDeviation.Location = New System.Drawing.Point(215, 86)
+        Me.txtKsStandardDeviation.Size = New System.Drawing.Size(85, 22)
+        Me.txtKsStandardDeviation.Name = "txtKsStandardDeviation"
+        Me.txtKsStandardDeviation.Text = "1"
+        Me.txtKsStandardDeviation.Enabled = False
+        Me.lblKsReplicates.Location = New System.Drawing.Point(12, 126)
+        Me.lblKsReplicates.Size = New System.Drawing.Size(105, 20)
+        Me.lblKsReplicates.Text = "MC replicates B"
+        Me.cmbKsReplicates.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList
+        Me.cmbKsReplicates.Location = New System.Drawing.Point(125, 122)
+        Me.cmbKsReplicates.Size = New System.Drawing.Size(175, 24)
+        Me.cmbKsReplicates.Name = "cmbKsReplicates"
+        Me.cmbKsReplicates.Items.AddRange(New Object() {"1999 (faster preset)", "9999 (default)"})
+        Me.cmbKsReplicates.SelectedIndex = 1
+        Me.cmbKsReplicates.Enabled = False
+        Me.lblKsAlpha.Location = New System.Drawing.Point(12, 164)
+        Me.lblKsAlpha.Size = New System.Drawing.Size(390, 28)
+        Me.lblKsAlpha.Name = "lblKsAlpha"
+        Me.lblKsAlpha.Text = "Effective alpha: global default"
+        Me.grpKolmogorovSmirnov.Controls.Add(Me.ckKolmogorovSmirnov)
+        Me.grpKolmogorovSmirnov.Controls.Add(Me.cmbKsNullMode)
+        Me.grpKolmogorovSmirnov.Controls.Add(Me.txtKsMean)
+        Me.grpKolmogorovSmirnov.Controls.Add(Me.txtKsStandardDeviation)
+        Me.grpKolmogorovSmirnov.Controls.Add(Me.cmbKsReplicates)
+        Me.grpKolmogorovSmirnov.Controls.Add(Me.lblKsMean)
+        Me.grpKolmogorovSmirnov.Controls.Add(Me.lblKsStandardDeviation)
+        Me.grpKolmogorovSmirnov.Controls.Add(Me.lblKsReplicates)
+        Me.grpKolmogorovSmirnov.Controls.Add(Me.lblKsAlpha)
+        Me.TabPage_Options.Controls.Add(Me.grpKolmogorovSmirnov)
         Me.TabPage_Options.Controls.Add(Me.lblAlpha)
         Me.TabPage_Options.Controls.Add(Me.spinBtnAlpha)
         Me.TabPage_Options.Controls.Add(Me.grpHomogeneityVariances)
@@ -2928,6 +2996,17 @@ Partial Class UibyID
     Friend WithEvents ckTukey As Windows.Forms.CheckBox
     Friend WithEvents grpHomogeneityVariances As Windows.Forms.GroupBox
     Friend WithEvents ckCochranC As Windows.Forms.CheckBox
+    Friend WithEvents grpKolmogorovSmirnov As Windows.Forms.GroupBox
+    Friend WithEvents ckKolmogorovSmirnov As Windows.Forms.CheckBox
+    Friend WithEvents cmbKsNullMode As Windows.Forms.ComboBox
+    Friend WithEvents txtKsMean As Windows.Forms.TextBox
+    Friend WithEvents txtKsStandardDeviation As Windows.Forms.TextBox
+    Friend WithEvents cmbKsReplicates As Windows.Forms.ComboBox
+    Friend WithEvents lblKsMean As Windows.Forms.Label
+    Friend WithEvents lblKsStandardDeviation As Windows.Forms.Label
+    Friend WithEvents lblKsReplicates As Windows.Forms.Label
+    Friend WithEvents lblKsAlpha As Windows.Forms.Label
+
     Friend WithEvents ckLevene As Windows.Forms.CheckBox
     Friend WithEvents ckBartlett As Windows.Forms.CheckBox
     Friend WithEvents ckSquaredRanks As Windows.Forms.CheckBox

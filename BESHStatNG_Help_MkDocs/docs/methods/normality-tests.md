@@ -7,7 +7,7 @@
 
 ## Overview
 
-The Normality dialog runs up to three normality tests for each selected dataset (each **column** / **group**).  
+The legacy Normality options retain their three tests, with a separately selected default-off KS block for each dataset (each **column** / **group**).
 For each dataset, the null hypothesis is:
 
 **H₀:** the data come from a normal distribution.
@@ -278,3 +278,67 @@ Download the example dataset used here: [001Normality.csv](../assets/data/001nor
 - [Box and Whiskers](box-and-whiskers.md)
 - [Normal Plot (Q–Q plot)](normal-plot.md)
 - [Home](../index.md)
+
+
+## Fully specified one-sample Kolmogorov–Smirnov (04A.62)
+
+The portable Core/Common fixed-null API compares an empirical CDF with a fully specified **continuous** CDF, independently of sample fitting. Fixed normal parameters and fixed continuous-uniform bounds are supported; a general evaluator must attest immutable continuous-null identity/provenance. Finite monotone evaluations at observation points do not certify an arbitrary function as a distribution. No Windows executable formulas, new UDF or two-sample/discrete KS are added. Normality GUI integration is the separate 04A.63 milestone.
+
+For sorted observations, D+ is max(i/N − F0(xi)), D− is max(F0(xi) − (i−1)/N), and D=max(D+,D−). D− is a nonnegative magnitude; **N is sample size, not degrees of freedom**. Exact ties retain the genuine statistic/witness geometry but no continuous-null calibrated p or decision. First/last ranks of tied blocks supply left/right ECDF limits. Ordinals refer to admitted observations, never invented worksheet rows. Parameters supplied from a sample fit must not be passed to this calibration.
+
+Untied N=1..99 uses the published Durbin/Marsaglia–Tsang–Wang finite-sample two-sided law, with compensated matrix arithmetic and direct disjoint-event tails where D>=0.5. N>=100 uses the limiting law at sqrt(N)D, labelled asymptotic. Underflow/unresolved numerical domains are unavailable, not invented zero probabilities. Stored unrounded p<=alpha rejects; non-rejection does not prove a null. Statistical “exact” does not certify floating-point arithmetic.
+
+Synthetic fixed-uniform examples: [0.1,0.3,0.8] gives D+=11/30, D−=2/15, exact p≈0.6871111111111111; [0.2,0.6] gives D=.4,p=.82; [.25,.75] gives D=.25,p=1. For [.1,.1,.8] the D statistic remains available but p does not. Fixed normal constants are not failed fits: known parameters still allow D, subject to the tie policy.
+
+References: [base R ks.test](https://stat.ethz.ch/R-manual/R-patched/library/stats/html/ks.test.html), [Marsaglia, Tsang & Wang (2003)](https://doi.org/10.18637/jss.v008.i18). Numerical evidence is managed/reference execution only. Native Excel/Mac/Online/WASM execution NOT_RUN; MayRunNative=False. Existing legacy normality scientific diagnostics remain unchanged.
+
+
+## Optional KS normality / fixed normal goodness-of-fit (04A.63)
+
+The Designer-defined **Include KS test** option is **off by default**, only on Normality Tests. With KS off, the original options, tables, types, styles and failure policy are unchanged. Existing screenshots above predate this additional options group.
+
+When selected, choose one distinct null:
+
+- **Normality: mean and SD estimated; Monte Carlo** (default): estimates mean and the unbiased sample SD (N−1 divisor), computes D from that stored fit, then refits both parameters in **every** simulated sample. It never feeds estimated parameters to ordinary KS exact/asymptotic calibration.
+- **Goodness-of-fit: fixed normal mean and SD**: supply a finite mean and positive finite SD, independently of the observations. Text parsing follows the current Windows culture. The fixed fields are enabled only in this mode. Invalid parameters produce a KS-unavailable diagnostic while valid legacy reports remain; they never trigger a fitted substitution.
+
+Both modes use the displayed **effective global/default alpha**. The report gives numeric **N**, mean/SD, D+, D− magnitude, D, both maximizing locations/endpoints, p/status, alpha and stored p<=alpha decision. N is not df. Unavailable fields are explicit strings, not invented zero statistics/p-values. Each admitted group remains independent, in original display order. Real input provenance is retained where supplied; no row IDs are invented and worksheets are not reread.
+
+### Reproducible refitted-normal Monte Carlo
+
+Fitted calibration requires **5<=N<=10000**, finite observations and a resolvable positive spread. Constants/insufficient samples have explicit diagnostics. Exact repeated observations with nonzero spread retain genuine fitted D/geometry, but no continuous-null p or decision without a modeled rounding process. KS option/calibration failure in one group does not remove valid legacy reports or other groups. Only opted-in KS requests isolate a legacy group computation exception into an unavailable diagnostic; this does not repair Shapiro/D’Agostino/AD or alter KS-off behavior.
+
+The default is **B=9999**, with an explicit **B=1999 faster preset**. The versioned generator is `KS63-Xorshift32-13-17-5-BoxMuller-1`, default seed **2731263**. No global random state or data-dependent seed selection is used. Count b=#{D_sim>=D_obs}; report **p=(b+1)/(B+1)**, B, b, seed/version and resolution 1/(B+1). No-exceedance p is positive. This is finite Monte Carlo calibration, **not** classical exact KS, a certified Lilliefors approximation, or a claim of SPSS/nortest p equality/capped formatting.
+
+The named **Wilson 95% binomial interval** describes uncertainty in the simulated exceedance probability. A warning appears when it straddles alpha; the stored p decision is not claimed stable within Monte Carlo uncertainty. Non-rejection is not proof of normality.
+
+One request may consume at most **20,000,000 replicate entries (sum N×B across distinct N/B/seed/version calibrations)**. Identical keys reuse a completed local simulation distribution across groups; there is no global/persistent cache or B×N matrix. The generator may hold one unused Box–Muller spare; the work unit is consumed replicate entries. Memory is bounded by one N-vector and B statistics per completed key (a conservative 32 MB cache bound under the work cap). Unfinished/cancelled calibration is never cached. If a key exceeds the remaining budget, D/fit remain but calibration is unavailable; no faster preset is silently selected.
+
+Managed CLR4.8 timing on the review machine, one serial request: N20/B9999≈0.17s, N195/B9999≈1.33s, N1000/B9999≈7.10s, N4000/B1999≈6.10s. These are measured Core timings, not native/UI latency promises. The GUI remains synchronous, has **no Cancel button**, and adds no DoEvents/background COM. Portable callers can cancel between replicates with the existing token/progress seam.
+
+Download [synthetic long data](../assets/data/kolmogorov-smirnov/normality-long.csv) or [fixed-uniform data](../assets/data/kolmogorov-smirnov/fixed-uniform.csv). In the contaminated five-value example [-.3,-.2,-.1,0,4], the explicit B1999/seed2731263 run gives D≈.442716292712018, b=1, p=.001; independent R refitting matches the count. Parameters and chart consume the same stored fit, not a second estimate.
+
+References: [R nortest lillie.test](https://search.r-project.org/CRAN/refmans/nortest/html/lillie.test.html) explains why estimated parameters require a distinct calibration; [SciPy goodness_of_fit](https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.goodness_of_fit.html) describes refitting/plus-one Monte Carlo. Packages were not installed; actual base R/Python independent evidence is in the private review. Selected KS results now automatically request the 04A.64 ECDF/reference-CDF charts described below (no additional chart checkbox). Native Excel/Mac/Online/WASM NOT_RUN; MayRunNative=False, owner manual retest pending.
+
+
+## Automatic ECDF/reference-CDF and D plot (04A.64)
+
+With KS selected, one chart is automatically requested per group with valid statistic/geometry, in admitted display order. X is the **original measurement**, Y is **probability 0..1**. The right-continuous empirical step retains both endpoints at each distinct observation, with 0 below the first and 1 above the last. The reference line uses the exact stored fixed parameters or observed fitted snapshot, never a second fit. Straight sampled segments (including normal-scale knots and every observation/witness x) avoid spline overshoot; they are a curve illustration, not an additional numerical KS calculation.
+
+Blue solid empirical and orange dashed reference lines are distinguished by text/style as well as color. The vertical **D+** segment compares ECDF right limit to the reference; the **D− magnitude** segment compares the reference to ECDF left limit. Green solid/purple dashed labels identify directions, and the global D segment is emphasized. Exact equal maxima retain both directions without jitter or an invented extra distance. Titles identify group label/identity, fixed vs fitted null, N, D and p availability. There is no histogram/PDF comparison, confidence/critical line or implicit calibrated p for ties.
+
+There is a chart-only limit of **20 statistic-available groups per request** and **50,000 points per chart**. All observations/witnesses are retained or the chart is unavailable; groups/points are not silently dropped. Impossible finite axes or absent fitted spread are chart-only unavailability. A separate **KS chart-status** table explains prepared geometry, quota and unavailable groups. Geometry availability is not confirmation that Excel displayed pixels. Tied statistic-only cases may have a chart labelled **p unavailable**.
+
+The native route follows the working chart-first pattern: after destination preflight/overwrite consent and lease checks, create provisional owned charts on the actual target sheet **before report writes/AutoFit/box creation**. Move those same charts after the report and optional box, at the actual post-AutoFit output-column left and 24-point spacing below actual extents. Restore dimensions only when worksheet formatting changed them. There is no recreation, data rebinding, extra refresh, forced selection, deferred callback or message-pumping experiment. Decline creates/writes nothing. Report/box/retirement faults remove only provisional owned KS charts; cells are not rolled back. Chart-only failures keep valid tables and produce a distinct notice. Existing charts, working MW/Cochran order, ordinary CDF/ECDF and Normal Plot remain unchanged.
+
+### Tested portable illustrations
+
+These SVGs are generated from actual immutable specs, **not native Excel screenshots**. The fixed-uniform illustration is a Core/API validation example; Windows Normality's fixed mode supports normal mean/SD only.
+
+![Fixed-uniform KS ECDF/reference and exact D segments, portable illustration](../assets/images/kolmogorov-smirnov/fixed-uniform.svg)
+
+![Fitted-normal KS with refitted Monte Carlo p, portable illustration](../assets/images/kolmogorov-smirnov/fitted-normal.svg)
+
+### Owner manual test (not run by Codex)
+
+Load the exact Debug build; compare KS off/on, fixed normal specified vs fitted normal on the same samples, N/D+/D−/D/p/status/parameters, normal/non-normal/ties/constant/insufficient groups, both layouts, whole/bounded input, explicit origin/new worksheet and box off/on. Confirm actual ECDF/CDF lines and D labels (bars are not applicable) appear immediately after Compute without clicking the chart. Confirm final placement and legacy tables, and ordinary CDF/ECDF/Normal Plot. Native Excel/COM/UIA/RefEdit/browser/WASM/Mac/Online NOT_RUN by Codex, MayRunNative=False; software evidence is not native acceptance.

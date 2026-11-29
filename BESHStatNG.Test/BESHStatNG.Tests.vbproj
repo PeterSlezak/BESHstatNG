@@ -540,4 +540,19 @@
     <Compile Include="..\BESHStat.Excel.Common.Tests\src\Graphics37PresentationTests.vb"><Link>Graphics37\Graphics37PresentationTests.vb</Link></Compile>
     <Compile Include="src\Charts\Graphics37AdapterTests.vb"><Link>Graphics37\Graphics37AdapterTests.vb</Link></Compile>
   </ItemGroup>
+  <ItemGroup>
+    <Compile Include="..\BESHStat.Core.Tests\src\StatTests\KolmogorovSmirnov62Tests.vb"><Link>KS62\KolmogorovSmirnov62Tests.vb</Link></Compile>
+    <Compile Include="..\BESHStat.Excel.Common.Tests\src\Ks62ReportTests.vb"><Link>KS62\Ks62ReportTests.vb</Link></Compile>
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="..\BESHStat.Core.Tests\src\StatTests\FittedNormalKs63Tests.vb"><Link>KS63\FittedNormalKs63Tests.vb</Link></Compile>
+    <Compile Include="..\BESHStat.Excel.Common.Tests\src\Ks63ReportTests.vb"><Link>KS63\Ks63ReportTests.vb</Link></Compile>
+    <Compile Include="src\Ks63AdapterTests.vb" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="..\BESHStat.Excel.Common.Tests\src\KsPlot64Tests.vb"><Link>KS64\KsPlot64Tests.vb</Link></Compile>
+    <Compile Include="..\BESHStat.Excel.Common.Tests\src\KsChart64PreparationTests.vb"><Link>KS64\KsChart64PreparationTests.vb</Link></Compile>
+    <Compile Include="src\Ks64RendererTests.vb" />
+    <Compile Include="src\Ks64OutputTests.vb" />
+  </ItemGroup>
 </Project>
