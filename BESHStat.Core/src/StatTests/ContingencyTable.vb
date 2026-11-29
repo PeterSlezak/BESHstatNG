@@ -832,6 +832,11 @@ Namespace contingencytable
         ''' Console.WriteLine("Somers' D: "  result.Item4.TestStatistics1  " (p="  result.Item4.Pvalue  ")")
         ''' </example>
         Public Function cTableORDINALassoc(table(,) As Integer, Optional alpha As Double = 0.05) As (TestResult, TestResult, TestResult, TestResult)
+            Return OrdinalAssociationDetailed(table, alpha).ToLegacyResults()
+        End Function
+
+        ''' <summary>The original ordinal calculation, with raw endpoints captured at the original arithmetic site.</summary>
+        Public Function OrdinalAssociationDetailed(table(,) As Integer, Optional alpha As Double = 0.05) As OrdinalAssociationResult
             Dim en1 As Double, en2 As Double, m1 As Integer, m2 As Integer, Mm As Integer
             Dim k As Integer, L As Integer, ki As Integer, kj As Integer, li As Integer, lj As Integer, pairs As Double
             Dim Cij As Double, Dij As Double, SumASE0 As Double
@@ -947,17 +952,25 @@ Namespace contingencytable
             SomersD.DF1 = (2.0 / wr_sas ^ 2) * Math.Sqrt(v_sas2)
             'confidence interval at the selected level
             Dim qq = distributions.NormSInv(1.0 - alpha / 2.0)
-            taub.strSpecialInformation = (taub.TestStatistics1 - qq * taub.DF1).ToString("0.#########", CultureInfo.CurrentCulture) & " to " & (taub.TestStatistics1 + qq * taub.DF1).ToString("0.#########", CultureInfo.CurrentCulture)
-            tauC.strSpecialInformation = (tauC.TestStatistics1 - qq * tauC.DF1).ToString("0.#########", CultureInfo.CurrentCulture) & " to " & (tauC.TestStatistics1 + qq * tauC.DF1).ToString("0.#########", CultureInfo.CurrentCulture)
-            Gamma.strSpecialInformation = (Gamma.TestStatistics1 - qq * Gamma.DF1).ToString("0.#########", CultureInfo.CurrentCulture) & " to " & (Gamma.TestStatistics1 + qq * Gamma.DF1).ToString("0.#########", CultureInfo.CurrentCulture)
-            SomersD.strSpecialInformation = (SomersD.TestStatistics1 - qq * SomersD.DF1).ToString("0.#########", CultureInfo.CurrentCulture) & " to " & (SomersD.TestStatistics1 + qq * SomersD.DF1).ToString("0.#########", CultureInfo.CurrentCulture)
+            Dim taubLower = taub.TestStatistics1 - qq * taub.DF1, taubUpper = taub.TestStatistics1 + qq * taub.DF1
+            taub.strSpecialInformation = taubLower.ToString("0.#########", CultureInfo.CurrentCulture) & " to " & taubUpper.ToString("0.#########", CultureInfo.CurrentCulture)
+            Dim tauCLower = tauC.TestStatistics1 - qq * tauC.DF1, tauCUpper = tauC.TestStatistics1 + qq * tauC.DF1
+            tauC.strSpecialInformation = tauCLower.ToString("0.#########", CultureInfo.CurrentCulture) & " to " & tauCUpper.ToString("0.#########", CultureInfo.CurrentCulture)
+            Dim GammaLower = Gamma.TestStatistics1 - qq * Gamma.DF1, GammaUpper = Gamma.TestStatistics1 + qq * Gamma.DF1
+            Gamma.strSpecialInformation = GammaLower.ToString("0.#########", CultureInfo.CurrentCulture) & " to " & GammaUpper.ToString("0.#########", CultureInfo.CurrentCulture)
+            Dim SomersDLower = SomersD.TestStatistics1 - qq * SomersD.DF1, SomersDUpper = SomersD.TestStatistics1 + qq * SomersD.DF1
+            SomersD.strSpecialInformation = SomersDLower.ToString("0.#########", CultureInfo.CurrentCulture) & " to " & SomersDUpper.ToString("0.#########", CultureInfo.CurrentCulture)
             'two-sided P-values
             taub.Pvalue = (1.0 - distributions.PNorm(Math.Abs(taub.TestStatistics1 / taub.DF1))) * 2.0
             tauC.Pvalue = (1.0 - distributions.PNorm(Math.Abs(tauC.TestStatistics1 / tauC.DF1))) * 2.0
             Gamma.Pvalue = (1.0 - distributions.PNorm(Math.Abs(Gamma.TestStatistics1 / Gamma.DF1))) * 2.0
             SomersD.Pvalue = (1.0 - distributions.PNorm(Math.Abs(SomersD.TestStatistics1 / SomersD.DF1))) * 2.0
 
-            Return (taub, tauC, Gamma, SomersD)
+            Return New OrdinalAssociationResult({
+                New OrdinalAssociationMeasure("ordinal.tau-b", "Kendall's tau-b", taub, taubLower, taubUpper, alpha),
+                New OrdinalAssociationMeasure("ordinal.tau-c", "Kendall's tau-c", tauC, tauCLower, tauCUpper, alpha),
+                New OrdinalAssociationMeasure("ordinal.gamma", "Goodman-Kruskal's Gamma", Gamma, GammaLower, GammaUpper, alpha),
+                New OrdinalAssociationMeasure("ordinal.somers", "Somers' D (columns as dependent var.)", SomersD, SomersDLower, SomersDUpper, alpha)}, en1 > 0 AndAlso en2 > 0)
         End Function
 
     End Module

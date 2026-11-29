@@ -173,6 +173,7 @@ Namespace ExcelCommon
             If options Is Nothing Then Return New ContingencyReportResult(Array.Empty(Of ContingencySemanticTable)(), {ContingencyInputPolicy.ErrorIssue("contingency.options", "Options are required.", "options")})
             Dim issues = ValidateInput(input, options.Alpha), tables As New List(Of ContingencySemanticTable)
             If New SpreadsheetValidationReport(issues).HasErrors Then Return New ContingencyReportResult(tables, issues)
+            Dim intervals As New List(Of ConfidenceIntervalSnapshot)
             Dim tab = input.CoreCounts
             Try
                 Dim head(tab.GetLength(1) - 1) As String
@@ -196,7 +197,11 @@ Namespace ExcelCommon
                     tables.Add(Table("Fisher-Freeman-Halton Exact Test", {{"two-sided P-value", p}}, 1))
                 End If
                 If options.Ordinal Then
-                    Dim ordinal = contingencytable.cTableORDINALassoc(tab, options.Alpha)
+                    Dim detailed = contingencytable.OrdinalAssociationDetailed(tab, options.Alpha)
+                    Dim ordinal = detailed.ToLegacyResults()
+                    For Each measure In detailed.Measures
+                        intervals.Add(New ConfidenceIntervalSnapshot(measure.Id, measure.Label, measure.Estimate, measure.LowerLimit, measure.UpperLimit, measure.Alpha, measure.StandardError, detailed.PlotDiagnostic, detailed.PlotAvailable))
+                    Next
                     Dim ciLabel = $"{(1.0 - options.Alpha) * 100.0:0.##}% CI"
                     tables.Add(Table("Measures of Ordinal Association", {
                         {"Kendall's tau-b", ordinal.Item1.TestStatistics1}, {"Std.Err.", ordinal.Item1.DF1}, {ciLabel, ordinal.Item1.strSpecialInformation}, {"two-sided P-value", ordinal.Item1.Pvalue},
@@ -222,7 +227,7 @@ Namespace ExcelCommon
             Catch ex As InvalidOperationException
                 issues.Add(ContingencyInputPolicy.ErrorIssue("contingency.core", ex.Message, "analysis"))
             End Try
-            Return New ContingencyReportResult(tables, issues)
+            Return New ContingencyReportResult(tables, issues, Nothing, intervals, input)
         End Function
 
         Private Shared Function Nominal(v As Double, coefficient As Double, phi As Double) As ContingencySemanticTable

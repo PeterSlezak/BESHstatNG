@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 390" role="img" aria-labelledby="title description">
+<title id="title">Gamma: original untruncated Wald interval</title>
+<desc id="description">Portable illustration from the actual tested immutable spec. Not an Excel screenshot. The upper interval endpoint exceeds the theoretical parameter bound +1; the full interval is displayed.</desc>
+<rect width="840" height="390" fill="white"/>
+<g font-family="sans-serif" fill="#222"><text x="28" y="34" font-size="20">Gamma: original untruncated 95% Wald interval</text>
+<text x="28" y="61" font-size="14">Synthetic ordered 3 x 4 table, N=59; portable spec illustration, not native pixels</text>
+<polyline data-series="Goodman-Kruskal&#x27;s Gamma interval" points="666.87716382,184.60000000 666.87716382,205.40000000 666.87716382,195.00000000 750.00000000,195.00000000 750.00000000,184.60000000 750.00000000,205.40000000" fill="none" stroke="#4a647a" stroke-width="2"/>
+<circle cx="708.43858191" cy="195.00000000" r="6" fill="#1f658a" data-estimate="0.90853658536585369"/>
+<polyline data-series="Null association = 0" points="414.03810682,260.00000000 414.03810682,130.00000000" fill="none" stroke="#4a647a" stroke-width="2" stroke-dasharray="7 5"/>
+<polyline data-series="Theoretical lower parameter bound" points="90.00000000,260.00000000 90.00000000,130.00000000" fill="none" stroke="#4a647a" stroke-width="2" stroke-dasharray="7 5"/>
+<polyline data-series="Theoretical upper parameter bound" points="738.07621363,260.00000000 738.07621363,130.00000000" fill="none" stroke="#4a647a" stroke-width="2" stroke-dasharray="7 5"/>
+<line x1="90" y1="282" x2="750" y2="282" stroke="#444"/>
+<text x="90.00000000" y="299" text-anchor="middle" font-size="12">-1</text>
+<text x="414.03810682" y="299" text-anchor="middle" font-size="12">0 (null)</text>
+<text x="738.07621363" y="299" text-anchor="middle" font-size="12">+1 (theoretical bound)</text>
+<text x="750.00000000" y="315" text-anchor="middle" font-size="12">1.036797</text>
+<text x="90" y="346" font-size="14">Association coefficient; common scale includes [-1,1] and every eligible endpoint</text>
+<text x="90" y="372" font-size="13">Endpoint beyond +1 is original approximation output, not a possible parameter value.</text></g></svg>

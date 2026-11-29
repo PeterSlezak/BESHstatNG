@@ -18,6 +18,11 @@ class GraphicalEnhancementDocumentationTests(unittest.TestCase):
             self.assertIn(phrase,text)
         self.assertIn('historical',text.lower())
         self.assertEqual('12,8\n6,14\n',(DOCS/'assets/data/contingency-forest/positive-two-by-two.csv').read_text())
+    def test_ordinal_stored_untruncated_intervals_and_orientation(self):
+        text=(DOCS/'methods/rxc-table.md').read_text(encoding='utf-8')
+        for phrase in ['four separate', 'association coefficient', 'null=0', 'columns-as-dependent', 'full untruncated interval', '0.#########', 'not possible parameter values', 'zero SE', 'constant row or column', 'same owned charts', 'NOT_RUN by Codex']:
+            self.assertIn(phrase.casefold(),' '.join(text.split()).casefold())
+        self.assertEqual('12,4,1,0\n3,10,4,1\n0,2,8,14\n',(DOCS/'assets/data/ordinal-association/ordered-three-by-four.csv').read_text())
     def test_canonical_catalog_bytes_and_five_generated_hashes(self):
         data=(DOCS/'_meta/methods.yml').read_bytes()
         self.assertFalse(data.startswith(b'\xef\xbb\xbf'));self.assertNotIn(b'\r',data);self.assertFalse(data.endswith(b'\n'))

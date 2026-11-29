@@ -1,5 +1,11 @@
 # What's New
 
+## Ordinal-association confidence-interval plots (04A.67, development source)
+
+- Existing RxC Ordinal Association selection automatically requests separate Kendall tau-b, tau-c, Goodman–Kruskal Gamma, and columns-dependent Somers D coefficient plots in report order, with null=0 and the selected confidence level.
+- Original calculation-site Double estimates/SE/endpoints feed both unchanged legacy formatting and the new charts; no CI parsing, second statistical calculation, clipping, significance shading, or new inferential method is added.
+- Common linear scales enclose [-1,1] and every eligible original untruncated Wald endpoint, explicitly distinguishing approximation endpoints outside theoretical bounds. Unavailable measures retain original reports and named diagnostics; chart-first ownership/placement is preserved. Native owner rendering retest remains pending.
+
 ## OR/RR method-specific forest plots (04A.66, development source)
 
 - Existing Odds Ratio and Risk Ratio selections automatically request single-table horizontal confidence-interval plots: Woolf and Conditional mid-p (Cornfield) OR rows, then the current column-risk log-normal/Wald RR. Original numeric endpoints, alpha, availability and tables are retained.

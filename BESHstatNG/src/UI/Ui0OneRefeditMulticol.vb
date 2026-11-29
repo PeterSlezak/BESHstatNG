@@ -227,6 +227,7 @@ Public Class Ui0OneRefeditMulticol
 
     Private Sub btCompute_Click(sender As Object, e As System.EventArgs) Handles btCompute.Click
         Try
+            If ordinalPlotRunning Then Throw New InvalidOperationException("An ordinal-association plot analysis is already running on this form.")
             Dim errText As String = String.Empty
             Dim data As MultiGroupsPairedData = Nothing, CAdata As DataObj = Nothing
 
@@ -636,6 +637,10 @@ Public Class Ui0OneRefeditMulticol
     End Sub
 
     Private Sub RunRxC()
+        If Me.ckOrdinal.Checked Then
+            RunOrdinalPlots()
+            Return
+        End If
         Dim imported As New DataObj
         Dim reference As String = prepareRef2D(Me.RefEdit1.Address, Me.RefEdit1.ExcelWorkBook)
         ExcelDnaDataImporter.ImportInto(imported, reference, True)

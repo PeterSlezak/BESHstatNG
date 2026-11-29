@@ -577,4 +577,10 @@
     <Compile Include="..\BESHStat.Excel.Common.Tests\src\ContingencyForestPlotTests.vb" />
     <Compile Include="..\BESHStat.Excel.Common.Tests\src\RatioReportPlotTests.vb" />
   </ItemGroup>
+  <ItemGroup>
+    <Compile Include="src\OrdinalPlotRouteTests.vb" />
+    <Compile Include="..\BESHStat.Core.Tests\src\StatTests\OrdinalResultTests.vb" />
+    <Compile Include="..\BESHStat.Excel.Common.Tests\src\OrdinalAssociationPlotTests.vb" />
+    <Compile Include="..\BESHStat.Excel.Common.Tests\src\OrdinalReportPlotTests.vb" />
+  </ItemGroup>
 </Project>

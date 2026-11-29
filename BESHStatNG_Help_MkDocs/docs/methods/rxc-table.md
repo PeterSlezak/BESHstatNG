@@ -97,7 +97,7 @@ Cells that are missing or non-numeric are not valid for this analysis. Ensure th
 The **Options** tab lets you include additional analyses:
 
 - **Ordinal Association**  
-  Adds Kendall’s tau-b / tau-c, Goodman–Kruskal’s Gamma, Somers’ D (columns as dependent variable).
+  Adds Kendall’s tau-b / tau-c, Goodman–Kruskal’s Gamma, Somers’ D (columns as dependent variable). Automatically requests four separate confidence-interval plots in that report order, using the existing selected alpha and stored intervals; there is no additional plot checkbox.
 - **Cramer's V, Phi, Pearson**  
   Adds nominal association measures derived from Pearson’s chi-squared statistic.
 - **Cochran–Armitage Test (2×K Table)**  
@@ -552,6 +552,97 @@ Expected differences vs. R:
 - Exact-test p-values can differ across implementations because “two-sided” exact p-values are not uniquely defined for \(r\times c\) tables; `fisher.test()` uses a common probability-ordering definition that typically matches spreadsheet outputs.
 
 ---
+
+## Automatic ordinal-association CI plots (development source)
+
+When **Ordinal Association** is selected, four separate horizontal confidence-interval
+plots are automatically requested in the existing report order: **Kendall's tau-b**,
+**Kendall's tau-c**, **Goodman–Kruskal's Gamma**, then **Somers' D (columns as dependent
+variable)**. No extra plot checkbox, method selection, Ribbon command, or worksheet
+function is added. Other selected analyses and their reports are unchanged. The existing
+**Alpha** applies to each original two-sided normal/Wald interval; these are not
+simultaneous intervals or an added multiple-comparison procedure.
+
+The horizontal axis is the signed **association coefficient**, not its standard error.
+A dashed vertical line marks **null=0**. Each plot shows the stored estimate as a marker
+and its original lower/upper endpoints as a horizontal capped bar, labelled with its
+actual method and confidence level. Ordered categories remain in their admitted row
+and column order; they are not sorted or rearranged for a preferred sign. Somers' D
+retains the existing **columns-as-dependent** orientation. Transposing an asymmetric
+table changes that orientation; reversing one category order reverses the sign.
+
+The four parameters have theoretical range **[-1,1]**. The plots use a common linear
+[-1,1] scale when it encloses every eligible stored interval. An original normal/Wald
+interval may extend outside that parameter domain: the common finite scale is then
+expanded to display its **full untruncated interval**, with theoretical boundary
+references at -1 and +1. Such endpoints are output from the original approximation,
+not possible parameter values. Neither the numeric table nor plot is clipped,
+transformed, recomputed, or substituted with a different variance/CI method. No new
+significance shading or rejection rule is inferred from the drawing.
+
+The original calculation captures numeric estimates, standard errors, p-values,
+alpha, and raw endpoints at the existing expression
+\(\widehat\theta \pm z_{1-\alpha/2}SE\). The same stored endpoints retain the legacy
+current-culture `0.#########` CI text and feed the plot before formatting. The chart
+does not parse that text, call the statistic again, or calculate a replacement interval.
+This graphical enhancement does not correct or revalidate historical ordinal inference.
+
+A measure is graphically unavailable if the original status is unavailable, the
+estimate is nonfinite or outside [-1,1], the SE/CI is missing or nonfinite, the SE is
+negative, the interval is reversed or inconsistent with its stored point/SE, or a
+finite enclosing axis cannot be represented. A zero SE with exactly coincident valid
+stored point/endpoints may remain a point and coincident caps, without an added precision
+claim. A positive-SE interval collapsed at stored precision is unavailable. The named
+chart-only diagnostic preserves the original table and any other eligible plots; no
+finite endpoint or replacement coefficient is manufactured. All-unavailable results
+produce diagnostics rather than empty or fabricated plots.
+
+Constant row or column margins have no varying ordinal comparison. Their plots are unavailable even if the legacy calculation returns a finite tau-c zero/zero SE; that original table value, CI text and p-value policy remain unchanged. This chart-only availability check uses the same calculation's existing pair counts, not a replacement statistic.
+
+For each existing output destination (range, new worksheet, or new workbook), after
+input/results and overwrite consent are checked, eligible provisional charts are
+created **before report writes/AutoFit and any existing optional outputs**. Those same
+owned charts are then moved below actual completed output in report order with 24-point
+spacing and their original dimensions. Decline creates nothing; report/lifecycle faults
+clean only provisional owned charts, preserving user charts. Chart-only creation or
+placement failure preserves valid tables and other plots. No chart activation, Select
+Data interaction, redraw retry, or extra refresh is introduced.
+
+These software contracts and managed command recordings do not prove native pixels.
+Native Excel rendering is **NOT_RUN by Codex**, pending owner manual retest; no Mac,
+Online, or other Office capability is promoted. The screenshots above predate these
+automatic interval plots.
+
+![Portable illustration from the tested stored Gamma spec; not an Excel screenshot](../assets/plots/ordinal-gamma-untruncated.svg)
+
+### Synthetic ordered examples
+
+Download the synthetic [ordered 3x4 counts](../assets/data/ordinal-association/ordered-three-by-four.csv)
+and [ordered 3x3 counts](../assets/data/ordinal-association/ordered-three-by-three.csv).
+Rows and columns appear in their intended increasing category order; no source workbook
+or private observations are used.
+
+For `[[12,4,1,0],[3,10,4,1],[0,2,8,14]]`, N=59 and alpha=0.05, the preserved actual Core capture is:
+
+| Measure | Estimate | SE | Original lower limit | Original upper limit |
+| --- | ---: | ---: | ---: | ---: |
+| Kendall's tau-b | 0.7315988297622367 | 0.05269589219904361 | 0.628316778918906 | 0.8348808806055673 |
+| Kendall's tau-c | 0.7704682562482046 | 0.055495594747240515 | 0.6616988892429829 | 0.8792376232534262 |
+| Goodman–Kruskal's Gamma | 0.9085365853658537 | 0.06544043540485917 | 0.7802756888397099 | 1.0367974818919974 |
+| Somers' D, columns dependent | 0.7801047120418848 | 0.05757088017212084 | 0.6672678603462568 | 0.8929415637375128 |
+
+Gamma's upper endpoint exceeds 1. Every eligible plot therefore uses the same expanded
+scale that includes this full endpoint and [-1,1], and marks the theoretical bounds.
+This preserves the original untruncated approximation, not a proposed parameter value
+above 1. Independent executed pair-count arithmetic gives P=939, Q=45, row-only ties=319,
+and column-only ties=162, and agrees with these coefficient estimates. It is not an
+independent validation of all legacy SEs, p-values, or Wald coverage.
+
+For `[[10,2,1],[3,12,2],[1,4,15]]`, N=50, the independent coefficients are tau-b
+0.6682898296869517, tau-c 0.6612, Gamma 0.8463901689708141, and columns-dependent
+Somers' D 0.6711327649208283. Transposing the 3x4 table leaves the first three estimates
+unchanged but gives columns-dependent Somers' D 0.6861089792785878, demonstrating why
+orientation is retained rather than inferred from a plot label.
 
 ## See also
 

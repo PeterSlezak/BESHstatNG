@@ -766,7 +766,7 @@ methods:
 - key: RxCTable
   title: RxC Table
   slug: rxc-table
-  short: "**Includes:** Pearson chi-square test of independence, Nominal association (Cramer's V, Phi, contingency coefficient), Fisher–Freeman–Halton exact test (optional), Ordinal association (tau-b/tau-c, gamma, Somers’ D), Cochran–Armitage trend test (when applicable).  \nAnalyze general contingency tables and report association measures and exact/trend tests where applicable."
+  short: "**Includes:** Pearson chi-square test of independence, Nominal association (Cramer's V, Phi, contingency coefficient), Fisher–Freeman–Halton exact test (optional), Ordinal association (tau-b/tau-c, gamma, Somers’ D with columns dependent), Cochran–Armitage trend test (when applicable).  \nSelecting Ordinal Association automatically requests four coefficient CI plots from the original untruncated Wald intervals, on a shared linear scale including theoretical [-1,1] and all eligible endpoints; invalid plots retain their reports."
   ribbonIds:
   - btm5_2RxC
   onActions:
