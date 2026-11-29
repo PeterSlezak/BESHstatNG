@@ -8,6 +8,8 @@ This revision updates the current-status layer of Revision 2.28 in the owner-upl
 
 **Current position:** Windows enhancement implementation is present through 04A.58. The consolidated 56–58 delivery at `992314c37b9c7890472c1bd6bb8ac9c89b2de70b` has been independently reviewed and recommended for software acceptance; final focused Debug 399 PASS, Help 36 PASS / 4 inherited FAIL. The present snapshot contains the 58 status record, but no live Git refs; confirm owner acceptance/merge and actual main ancestry before starting the next implementation. The next proposed consolidated Codex task is 04A.59–61 (one branch, distinct milestones, one final review); submission of its accompanying prompt explicitly elects the bounded sequencing override for 04A.60 only. No blanket override of other 04A.48 dependencies. The previously proposed independent 04A.68 portable-only Vibe exception remains available on its separate branch only under the owner’s existing task-specific authorization; do not assume completion or run simultaneous agents in one checkout. 04A.76 is planned for the end of Phase 04A, not part of this next task. No reopening of 04A.48.
 
+Owner decision, 29 November 2026 (v6): the active 04A.59 chart scope is replaced by the existing ordinary raw-data Freedman–Diaconis comparative vertical histogram. The failed pooled-rank implementation and experiments are retired, with historical evidence retained. This is a source replacement pending software review/native owner retest, not acceptance or progress on another batch. 04A.60–61 substantive scope/status and all 04A.48/62/75/76 gates remain unchanged.
+
 | Measure | Count / classification |
 |---|---:|
 | Original historical roadmap (unchanged) | 226 |
@@ -91,7 +93,7 @@ All original rows retain their original scope, prerequisites and risk. The new 0
 
 | Batch | Remaining deliverable | Original prerequisites | Practical assignment / gate |
 |---|---|---|---|
-| 04A.59 | Mann–Whitney categorical/rank histogram; optional mirrored plot, portable spec + Excel renderer | 04A.03,04A.30 | Next consolidated 59–61 task after 56–58 acceptance/merge; medium risk; not first Vibe pilot |
+| 04A.59 | Owner v6 replacement: automatic ordinary raw-data comparative vertical histogram, existing Freedman–Diaconis calculation and typed categorical renderer | 04A.03,04A.30 | Bounded replacement on 04A.59-61; software review and native owner retest pending; original historical row retained below |
 | 04A.60 | Distinct Cochran C variance-outlier inference | 04A.06,04A.48 | High risk; within consolidated 59–61 task only after owner submission of the explicit sequencing override; no confusion with Q or Armitage |
 | 04A.61 | Cochran C variance chart, critical line, highlighted group | 04A.60,04A.34 | Medium risk; after validated 60 within the same branch |
 | 04A.62 | One-sample fully specified continuous-CDF KS test, D+, D−, D | 04A.06,04A.48 | Scientific reference work; explicit sequencing decision |

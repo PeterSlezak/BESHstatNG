@@ -84,6 +84,9 @@ Public Class MannWhitney59AdapterTests
                     Dim actual=WindowsMannWhitney59.Prepare(New MultiGroupsUnpairedData With {.X=raw.Select(Function(g) DirectCast(g.Clone(),Double())).ToArray(),.varNames=names},shift,desc,box,plot,alpha)
                     Assert.AreEqual(expected.Count,actual.Tables.Count)
                     For t=0 To expected.Count-1 : AssumptionReport06AdapterTests.Same(expected(t),actual.Tables(t)) : Next
+                    Assert.AreEqual(plot,actual.Histogram IsNot Nothing)
+                    Assert.AreEqual("",actual.HistogramDiagnostic)
+                    Assert.AreEqual(box,actual.Box IsNot Nothing)
                 Next
             Next
         Next
@@ -234,4 +237,183 @@ Public Class MannWhitney59AdapterTests
         Assert.AreEqual(1,boxes)
         Assert.ThrowsException(Of OperationCanceledException)(Sub() OptionalChartOutput61.Execute(Function() True,Sub() wrote=True,Nothing,Sub(top) Throw New OperationCanceledException(),Function() 987.0,Nothing,Sub(ex) Assert.Fail("Cancellation must propagate")))
     End Sub
+    Private Shared Function OrdinaryOptions() As CategoricalHistogramOptions
+        Return New CategoricalHistogramOptions With {.PlotType=CategoricalHistogramPlotType.Comparative,.ComparativeOrientation=CategoricalHistogramComparativeOrientation.Vertical,.BinningRule=CategoricalHistogramBinningRule.FreedmanDiaconis}
+    End Function
+    Private Shared Sub SameHistogram(expected As CategoricalHistogramResult,actual As CategoricalHistogramResult)
+        Assert.IsNotNull(actual)
+        CollectionAssert.AreEqual(expected.BinMidpoints,actual.BinMidpoints)
+        Assert.AreEqual(expected.BinWidth,actual.BinWidth) : Assert.AreEqual(expected.BinMinimum,actual.BinMinimum) : Assert.AreEqual(expected.BinMaximum,actual.BinMaximum)
+        Assert.AreEqual(expected.SourceObservationCount,actual.SourceObservationCount)
+        Assert.AreEqual(expected.UsableObservationCount,actual.UsableObservationCount) : Assert.AreEqual(expected.ExcludedObservationCount,actual.ExcludedObservationCount)
+        Assert.AreEqual(expected.Options.PlotType,actual.Options.PlotType) : Assert.AreEqual(expected.Options.BinningRule,actual.Options.BinningRule) : Assert.AreEqual(expected.Options.ComparativeOrientation,actual.Options.ComparativeOrientation)
+        Assert.AreEqual(2,actual.Series.Length)
+        Dim plot=GetType(CategoricalHistogramExcel).GetMethod("ResolvePlottedValues",Reflection.BindingFlags.Static Or Reflection.BindingFlags.NonPublic)
+        For i=0 To 1
+            Dim a=expected.Series(i),b=actual.Series(i)
+            Assert.AreEqual(a.Name,b.Name) : Assert.AreEqual(a.SampleSize,b.SampleSize)
+            CollectionAssert.AreEqual(a.Counts,b.Counts) : CollectionAssert.AreEqual(a.PerGroupPercent,b.PerGroupPercent)
+            CollectionAssert.AreEqual(a.PlotValues,b.PlotValues) : CollectionAssert.AreEqual(a.PerGroupDensity,b.PerGroupDensity) : CollectionAssert.AreEqual(a.PooledDensityContribution,b.PooledDensityContribution)
+            Assert.AreEqual(CDbl(b.SampleSize),b.Counts.Sum()) : Assert.AreEqual(100.0,b.PerGroupPercent.Sum(),1E-10)
+            Dim rendered=DirectCast(plot.Invoke(Nothing,New Object(){actual.Options,b,i}),Double())
+            Dim direct=DirectCast(plot.Invoke(Nothing,New Object(){expected.Options,a,i}),Double())
+            CollectionAssert.AreEqual(direct,rendered)
+            CollectionAssert.AreEqual(If(i=0,b.PlotValues,b.PlotValues.Select(Function(v) -v).ToArray()),rendered)
+        Next
+    End Sub
+    Private Shared Sub Capture(id As String,values As Double(),groups As String(),histogram As CategoricalHistogramResult)
+        Dim folder=Environment.GetEnvironmentVariable("BESH_5961_CAPTURE")
+        If String.IsNullOrEmpty(folder) Then Return
+        IO.Directory.CreateDirectory(folder)
+        Dim root=New Xml.Linq.XElement("ordinary-fd-comparison",New Xml.Linq.XAttribute("native","NOT_RUN"),New Xml.Linq.XAttribute("width",histogram.BinWidth),New Xml.Linq.XAttribute("minimum",histogram.BinMinimum),New Xml.Linq.XAttribute("maximum",histogram.BinMaximum),New Xml.Linq.XElement("observations",values.Select(Function(v,i) New Xml.Linq.XElement("row",New Xml.Linq.XAttribute("group",groups(i)),v))),New Xml.Linq.XElement("midpoints",histogram.BinMidpoints.Select(Function(v) New Xml.Linq.XElement("value",v))),histogram.Series.Select(Function(item) New Xml.Linq.XElement("series",New Xml.Linq.XAttribute("name",item.Name),New Xml.Linq.XAttribute("n",item.SampleSize),New Xml.Linq.XElement("counts",item.Counts.Select(Function(v) New Xml.Linq.XElement("value",v))),New Xml.Linq.XElement("percentages",item.PerGroupPercent.Select(Function(v) New Xml.Linq.XElement("value",v))))))
+        root.Save(IO.Path.Combine(folder,id & ".xml"))
+    End Sub
+    <DataTestMethod> <DataRow("twenty")> <DataRow("twenty-three")> <DataRow("tied")> <DataRow("negative")> <DataRow("constant")> <DataRow("zero-iqr")> <DataRow("small")> <DataRow("over-old-rank-limit")>
+    Public Sub OrdinaryFdPreparationMatchesDedicatedComputationOnOriginalMeasurements(example As String)
+        Dim first As Double(),second As Double()
+        Select Case example
+            Case "twenty"
+                first=Enumerable.Range(1,20).Select(Function(i) 100.0+i*7.0).ToArray()
+                second=Enumerable.Range(1,20).Select(Function(i) 200.0+i*9.0).ToArray()
+            Case "twenty-three"
+                first=Enumerable.Range(1,23).Select(Function(i) -200.0+i*.125).ToArray()
+                second=Enumerable.Range(1,23).Select(Function(i) 300.0+i*.25).ToArray()
+            Case "tied" : first={1,2,2,5} : second={2,4,6}
+            Case "negative" : first={-12,-10,-9,-9} : second={-5,-4,-2}
+            Case "constant" : first={7,7,7,7} : second={7,7,7}
+            Case "zero-iqr" : first={0,0,0,0,0,0,0,0,1} : second={0,0,0,0,0,0,0,0,2}
+            Case "small" : first={-2} : second={3}
+            Case Else
+                first=Enumerable.Range(1,130).Select(Function(i) CDbl(i)).ToArray()
+                second=Enumerable.Range(131,130).Select(Function(i) CDbl(i)).ToArray()
+        End Select
+        Dim input=WindowsMannWhitney59.HistogramInput({first,second},{"A","B"})
+        CollectionAssert.AreEqual(first.Concat(second).ToArray(),input.Item1)
+        If example="constant" OrElse example="zero-iqr" Then
+            'The exact restored engine is authority: these fixtures currently
+            'throw rather than supply an FD fallback. Do not change its algorithm.
+            Assert.ThrowsException(Of OverflowException)(Sub() CategoricalHistogram.Compute(input.Item1,input.Item2,OrdinaryOptions()))
+            Dim noChart=WindowsMannWhitney59.Prepare(New MultiGroupsUnpairedData With {.X={first,second},.varNames={"A","B"}},False,False,False,False,.05)
+            Dim unavailable=WindowsMannWhitney59.Prepare(New MultiGroupsUnpairedData With {.X={first,second},.varNames={"A","B"}},False,False,False,True,.05)
+            Assert.IsNull(unavailable.Histogram) : Assert.IsFalse(String.IsNullOrEmpty(unavailable.HistogramDiagnostic))
+            For t=0 To noChart.Tables.Count-1 : AssumptionReport06AdapterTests.Same(noChart.Tables(t),unavailable.Tables(t)) : Next
+            Return
+        End If
+        Dim direct=CategoricalHistogram.Compute(input.Item1,input.Item2,OrdinaryOptions())
+        Dim prepared=WindowsMannWhitney59.Prepare(New MultiGroupsUnpairedData With {.X={DirectCast(first.Clone(),Double()),DirectCast(second.Clone(),Double())},.varNames={"A","B"}},False,False,False,True,.05)
+        SameHistogram(direct,prepared.Histogram)
+        Assert.AreEqual(first.Length,prepared.Histogram.Series(0).SampleSize) : Assert.AreEqual(second.Length,prepared.Histogram.Series(1).SampleSize)
+        Capture(example,input.Item1,input.Item2,prepared.Histogram)
+        first(0)=99999 : second(0)=99998
+        Assert.AreNotEqual(99999.0,input.Item1(0),"The input adapter owns a snapshot; it must not expose admitted arrays.")
+    End Sub
+    <DataTestMethod> <DataRow("same","same")> <DataRow("","")> <DataRow(" ","Group 1")> <DataRow("A [sample 2]","A [sample 1]")> <DataRow("1","1.0")> <DataRow("Žluťoučký","Žluťoučký")>
+    Public Sub OrdinaryLabelsRemainTwoDistinctLevelsIncludingGeneratedSuffixCollisions(firstName As String,secondName As String)
+        Dim input=WindowsMannWhitney59.HistogramInput({New Double(){1,2,3},New Double(){4,5}},{firstName,secondName})
+        Assert.AreEqual(2,input.Item2.Distinct().Count())
+        Dim result=CategoricalHistogram.Compute(input.Item1,input.Item2,OrdinaryOptions())
+        Assert.AreEqual(2,result.Series.Length) : Assert.AreEqual(3,result.Series(0).SampleSize) : Assert.AreEqual(2,result.Series(1).SampleSize)
+        If Not String.IsNullOrWhiteSpace(firstName) Then StringAssert.Contains(result.Series(0).Name,firstName.Trim())
+        If Not String.IsNullOrWhiteSpace(secondName) Then StringAssert.Contains(result.Series(1).Name,secondName.Trim())
+        CollectionAssert.AreEqual(New String(){input.Item2(0),input.Item2(3)},result.Series.Select(Function(item) item.Name).ToArray())
+    End Sub
+    <TestMethod>
+    Public Sub OrdinaryLabelsHaveNoRetiredRankLengthLimitAndHistogramFailureKeepsTables()
+        Dim longName=New String("x"c,300)
+        Dim prepared=WindowsMannWhitney59.Prepare(New MultiGroupsUnpairedData With {.X={New Double(){1,2,3},New Double(){4,5,6}},.varNames={longName,longName}},False,False,False,True,.05)
+        Assert.IsNotNull(prepared.Histogram) : Assert.AreEqual("",prepared.HistogramDiagnostic)
+        'A deliberately unsupported direct-producer chart input tests the plot-only
+        'boundary; GUI admission still rejects nonfinite observations as before.
+        Dim data As New MultiGroupsUnpairedData With {.X={New Double(){1,2,Double.PositiveInfinity},New Double(){3,4,5}},.varNames={"A","B"}}
+        Dim without=WindowsMannWhitney59.Prepare(data,False,False,False,False,.05)
+        Dim failed=WindowsMannWhitney59.Prepare(data,False,False,False,True,.05)
+        Assert.IsNull(failed.Histogram) : Assert.IsFalse(String.IsNullOrEmpty(failed.HistogramDiagnostic))
+        For t=0 To without.Tables.Count-1 : AssumptionReport06AdapterTests.Same(without.Tables(t),failed.Tables(t)) : Next
+        Dim writes=0,notices=0
+        OptionalChartOutput61.Execute(Function() True,Sub() writes+=1,Nothing,Sub(top) Throw New InvalidOperationException(failed.HistogramDiagnostic),Function() 1000.0,Nothing,Sub(ex) notices+=1)
+        Assert.AreEqual(1,writes) : Assert.AreEqual(1,notices)
+    End Sub
+    <DataTestMethod> <DataRow(True,True)> <DataRow(True,False)> <DataRow(False,True)> <DataRow(False,False)>
+    Public Sub OrdinaryAutomaticGuiAcquisitionAndPlacementUseBothLayoutsAndDestinations(wide As Boolean,bounded As Boolean)
+        For Each box In {False,True}
+            For Each destination In {0,1}
+                Using form As New UibyID(HelpTopic.MannWhitneyTest)
+                    form.OptionalChartLifecycle61=Function() New WindowsDocumentLifecycle
+                    form.optByColumn.Checked=wide : form.optByID.Checked=Not wide
+                    form.optOutputRange.Checked=destination=0 : form.optWorksheet.Checked=destination=1
+                    form.ckEstimateOfShift.Checked=False : form.ckDescriptiveStatistics.Checked=False : form.ckBoxPlot.Checked=box
+                    form.RefEdit1.txtAddress.Text="'Sheet3'!" & If(bounded,"A1:A47","$A:$A")
+                    form.RefEdit2.txtAddress.Text="'Sheet3'!" & If(bounded,"B1:B47","$B:$B")
+                    Dim reader As New BoundedReader
+                    reader.Put(1,1,If(wide,"A","Group")) : reader.Put(1,2,If(wide,"B","Value"))
+                    For j=1 To 23
+                        reader.Put(j+1,1,If(wide,DirectCast(100.0+j*2,Object),"A")) : reader.Put(j+1,2,If(wide,300.0+j*3,100.0+j*2))
+                        If Not wide Then reader.Put(j+24,1,"B") : reader.Put(j+24,2,300.0+j*3)
+                    Next
+                    form.GroupedRangeReader55=reader
+                    Using guard=form.BeginOptionalChartRun61()
+                        Dim message="",input=form.AcquireGuardedMannWhitney61(message)
+                        Assert.AreEqual("",message) : Assert.IsTrue(reader.MaxReadRows<=47)
+                        Dim data As New MultiGroupsUnpairedData With {.X={input.X1,input.X2},.varNames={input.name1,input.name2}}
+                        Dim prepared=form.PrepareMannWhitneyGui61(data)
+                        Assert.IsNotNull(prepared.Histogram) : Assert.AreEqual(23,prepared.Histogram.Series(0).SampleSize) : Assert.AreEqual(23,prepared.Histogram.Series(1).SampleSize)
+                        Dim pair=WindowsMannWhitney59.HistogramInput(data.X,data.varNames)
+                        SameHistogram(CategoricalHistogram.Compute(pair.Item1,pair.Item2,OrdinaryOptions()),prepared.Histogram)
+                        guard.FreezeInput()
+                        Dim acquired="",writes=0,draws=0,boxes=0
+                        OptionalChartOutput61.AcquireTarget(form.SelectedOptionalDestination61(),Sub() acquired="workbook",Sub() acquired="worksheet",Sub() acquired="range")
+                        Assert.AreEqual(If(destination=0,"range","worksheet"),acquired)
+                        form.ExecuteOptionalChart61(guard,Function() True,Sub() writes+=1,If(box,DirectCast(Function()
+                            boxes+=1 : Return 1600.0
+                        End Function,Func(Of Double)),Nothing),Sub(top)
+                            guard.EnsureCurrent() : draws+=1 : Assert.AreEqual(1,writes) : Assert.AreEqual(If(box,1624.0,1024.0),top)
+                        End Sub,Function() 1000.0,Sub(ex) Assert.Fail(ex.ToString()))
+                        Assert.AreEqual(1,writes) : Assert.AreEqual(1,draws) : Assert.AreEqual(If(box,1,0),boxes)
+                    End Using
+                End Using
+            Next
+        Next
+    End Sub
+    <DataTestMethod> <DataRow(0)> <DataRow(1)> <DataRow(2)> <DataRow(3)> <DataRow(4)> <DataRow(5)> <DataRow(6)> <DataRow(7)>
+    Public Sub OrdinaryAutomaticRequestIsIndependentOfAllRemainingOptions(mask As Integer)
+        Using form As New UibyID(HelpTopic.MannWhitneyTest)
+            form.ckEstimateOfShift.Checked=(mask And 1)<>0 : form.ckDescriptiveStatistics.Checked=(mask And 2)<>0 : form.ckBoxPlot.Checked=(mask And 4)<>0
+            Dim actual=form.PrepareMannWhitneyGui61(New MultiGroupsUnpairedData With {.X={New Double(){1,2,2,5,7,8},New Double(){2,4,6,9,10,11}},.varNames={"A","B"}})
+            Assert.IsNotNull(actual.Histogram)
+            Assert.AreEqual(CategoricalHistogramBinningRule.FreedmanDiaconis,actual.Histogram.Options.BinningRule)
+            Assert.AreEqual((mask And 4)<>0,actual.Box IsNot Nothing)
+        End Using
+    End Sub
+    <TestMethod>
+    Public Sub ProductionRoutesCallOrdinaryComputeAndAddChartWithoutASecondMwCalculation()
+        Dim flags=Reflection.BindingFlags.NonPublic Or Reflection.BindingFlags.Public Or Reflection.BindingFlags.Static Or Reflection.BindingFlags.Instance
+        Assert.IsTrue(CallsMethod(GetType(WindowsMannWhitney59).GetMethod("Prepare",flags),"BESHStatNG.CategoricalHistogram","Compute"))
+        For Each route In {"RunMannWhitney","RunCategoricalHistogram"}
+            Assert.IsTrue(CallsMethod(GetType(UibyID).GetMethod(route,flags),"BESHStatNG.CategoricalHistogramExcel","AddChart"),route)
+        Next
+    End Sub
+    Private Shared Function CallsMethod(root As Reflection.MethodBase,targetType As String,target As String) As Boolean
+        Dim pending As New Queue(Of Reflection.MethodBase),seen As New HashSet(Of Integer)
+        pending.Enqueue(root)
+        While pending.Count>0 AndAlso seen.Count<128
+            Dim method=pending.Dequeue()
+            If Not seen.Add(method.MetadataToken) Then Continue While
+            Dim body=method.GetMethodBody()
+            If body Is Nothing Then Continue While
+            Dim bytes=body.GetILAsByteArray()
+            For i=0 To bytes.Length-5
+                Dim at= -1
+                If bytes(i)=&H28 OrElse bytes(i)=&H6F Then at=i+1
+                If i<bytes.Length-5 AndAlso bytes(i)=&HFE AndAlso bytes(i+1)=&H6 Then at=i+2
+                If at<0 OrElse at+4>bytes.Length Then Continue For
+                Try
+                    Dim called=method.Module.ResolveMethod(BitConverter.ToInt32(bytes,at))
+                    If called.Name=target AndAlso called.DeclaringType.FullName=targetType Then Return True
+                    If called.Module Is root.Module AndAlso called.DeclaringType.FullName.StartsWith(root.DeclaringType.FullName,StringComparison.Ordinal) Then pending.Enqueue(called)
+                Catch ex As ArgumentException
+                End Try
+            Next
+        End While
+        Return False
+    End Function
 End Class

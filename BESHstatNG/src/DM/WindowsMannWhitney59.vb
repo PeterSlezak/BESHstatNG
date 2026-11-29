@@ -72,16 +72,32 @@ Friend NotInheritable Class GuardedChartProgress61
 End Class
 
 Friend NotInheritable Class WindowsPreparedMannWhitney59
-    Friend Sub New(tables As List(Of ResultTable),box As graphics.BoxPlot)
-        Me.Tables=tables : Me.Box=box
+    Friend Sub New(tables As List(Of ResultTable),box As graphics.BoxPlot,histogram As CategoricalHistogramResult,diagnostic As String)
+        Me.Tables=tables : Me.Box=box : Me.Histogram=histogram : Me.HistogramDiagnostic=diagnostic
     End Sub
     Friend ReadOnly Property Tables As List(Of ResultTable)
     Friend ReadOnly Property Box As graphics.BoxPlot
+    Friend ReadOnly Property Histogram As CategoricalHistogramResult
+    Friend ReadOnly Property HistogramDiagnostic As String
 End Class
 Friend NotInheritable Class WindowsMannWhitney59
     Private Sub New()
     End Sub
     Friend Shared Function Prepare(data As MultiGroupsUnpairedData,shift As Boolean,descriptive As Boolean,boxSummary As Boolean,createHistogram As Boolean,alpha As Double,Optional progress As IProgressReporter=Nothing) As WindowsPreparedMannWhitney59
+        'Capture original admitted measurements before any in-place statistical work.
+        'The ordinary engine owns FD/PrettyBreaks and all fallback behavior.
+        Dim histogram As CategoricalHistogramResult=Nothing,diagnostic As String=""
+        If createHistogram Then
+            Try
+                Dim input=HistogramInput(data.X,data.varNames)
+                histogram=CategoricalHistogram.Compute(input.Item1,input.Item2,New CategoricalHistogramOptions With {
+                    .PlotType=CategoricalHistogramPlotType.Comparative,
+                    .ComparativeOrientation=CategoricalHistogramComparativeOrientation.Vertical,
+                    .BinningRule=CategoricalHistogramBinningRule.FreedmanDiaconis})
+            Catch ex As Exception
+                diagnostic="The comparative histogram could not be prepared; numerical results are retained."
+            End Try
+        End If
         Dim mw As New nonparametric.MannWhitney(data.X,data.varNames(0),data.varNames(1))
         mw.Compute(progress)
         If shift Then mw.ComputeShift(alpha)
@@ -92,6 +108,19 @@ Friend NotInheritable Class WindowsMannWhitney59
             box=New graphics.BoxPlot(data.X,data.varNames) : box.Calculate() : box.CalcForPlotting()
             tables.Add(box.wrapResults())
         End If
-        Return New WindowsPreparedMannWhitney59(tables,box)
+        Return New WindowsPreparedMannWhitney59(tables,box,histogram,diagnostic)
+    End Function
+    'A tiny input adapter only: concatenate once and attach opaque distinct labels.
+    'Fixed different suffixes prevent numeric-name coercion or suffix collisions
+    'from merging levels, while retaining each original nonblank sample name.
+    Friend Shared Function HistogramInput(samples As Double()(),names As String()) As Tuple(Of Double(),String())
+        If samples Is Nothing OrElse samples.Length<>2 OrElse names Is Nothing OrElse names.Length<>2 Then Throw New ArgumentException("Two admitted samples and names are required.")
+        Dim labels(1) As String
+        For i=0 To 1
+            labels(i)=If(String.IsNullOrWhiteSpace(names(i)),"Group " & (i+1),names(i)) & " [sample " & (i+1) & "]"
+        Next
+        Dim values=samples(0).Concat(samples(1)).ToArray()
+        Dim groups=Enumerable.Repeat(labels(0),samples(0).Length).Concat(Enumerable.Repeat(labels(1),samples(1).Length)).ToArray()
+        Return Tuple.Create(values,groups)
     End Function
 End Class

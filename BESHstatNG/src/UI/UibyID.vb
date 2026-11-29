@@ -1953,7 +1953,7 @@ Public Class UibyID
         Dim inputGuard=optionalChartRun61
         inputGuard.EnsureCurrent()
         Dim prepared=PrepareMannWhitneyGui61(data,New GuardedChartProgress61(inputGuard,New AppInfrastructure.WinFormsProgressReporter(Me.progressBarExactCalc)))
-        Dim res=prepared.Tables,box=prepared.Box
+        Dim res=prepared.Tables,box=prepared.Box, histogram = prepared.Histogram
 
         inputGuard?.FreezeInput()
         'Dump outputs
@@ -1967,11 +1967,33 @@ Public Class UibyID
         Dim reportBottom As Func(Of Double)=Function() CDbl(WriteRes.ws.Cells(WriteRes.RowID+1,WriteRes.ColID).Top)
         Dim boxAction As Func(Of Double) = Nothing
         If box IsNot Nothing Then boxAction=Function()
+            Dim bottom=reportBottom()
             box.SetWs=WriteRes.ws
-            box.AddBoxPlot()
-            Return 0.0
+            box.CreatedChart52=Sub(shape) bottom=Math.Max(bottom,CDbl(shape.Top)+CDbl(shape.Height))
+            Try
+                box.AddBoxPlot()
+            Finally
+                box.CreatedChart52=Nothing
+            End Try
+            Return bottom
         End Function
-        ExecuteOptionalChart61(inputGuard,approved,Sub() rr.writeToSheet(WriteRes,True),boxAction,Nothing,reportBottom,AddressOf OptionalChartFailure61)
+        Dim draw As System.Action(Of Double)=Sub(top)
+            inputGuard?.EnsureCurrent()
+            If histogram Is Nothing Then Throw New InvalidOperationException(prepared.HistogramDiagnostic)
+            Dim appearance As New CategoricalHistogramAppearance With {
+                .ChartTitle="Mann–Whitney U / comparative histogram",
+                .XAxisTitle="Original measurements",
+                .SeriesOverlap=100}
+            Dim created=CategoricalHistogramExcel.AddChart(WriteRes.ws,histogram,appearance,CDbl(WriteRes.ws.Cells(WriteRes.RowID,WriteRes.ColID).Left),top)
+            Try
+                inputGuard?.EnsureCurrent()
+            Catch
+                'Only the chart returned by this request can be removed on retirement.
+                Try : DirectCast(created.Parent,ChartObject).Delete() : Catch : End Try
+                Throw
+            End Try
+        End Sub
+        ExecuteOptionalChart61(inputGuard,approved,Sub() rr.writeToSheet(WriteRes,True),boxAction,draw,reportBottom,AddressOf OptionalChartFailure61)
     End Sub
 
     Friend Property LastSharedWriteOutcome As Global.BESHStatNG.ExcelCommon.WriteResult

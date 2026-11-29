@@ -176,10 +176,9 @@ plot flag stays optional/default false. Native Excel, browser/WASM, Mac/Online
 and Release remain NOT_RUN. The Help SVG is a portable illustration.
 
 
-### Mann–Whitney comparative ranks
+### Mann–Whitney automatic comparative histogram
 
-Both wide/by-column and long/by-ID Mann–Whitney inputs use the accepted physical-row importer, including bounded and whole columns within the existing 10,000-cell transport budget. Every successful eligible Windows Mann–Whitney GUI run automatically requests **Comparative pooled-rank histogram (vertical)**; there is no separate checkbox. Chart unavailability or drawing failure preserves valid tables and provides a chart-specific diagnostic. Source/selection is guarded before acquisition and destination validity is retained through output; synchronous calls have no user Cancel button. It shows completed pooled midrank categories and within-group percentages (first sample up, second down), retaining explicit zero categories. It does not change header/missing-value admission or U statistics. See the [worked rank example](methods/mann-whitney-test.md#comparative-pooled-rank-histogram-04a59).
-
+By-column and by-ID input, whole/bounded columns, independent sample counts and the existing physical-row/10,000-cell budget are unchanged. After successful MW GUI output, the existing **Comparative histogram vertical** is requested automatically with **Freedman–Diaconis** binning of the original admitted measurements. There is no histogram checkbox. Both groups use common bins and separate within-group percentages, group 1 up/group 2 down. Duplicate/empty names remain separate via sample suffixes; box and numerical report labels are unchanged. There is no worksheet reread or pooled-rank chart. The existing guard/consent/write/box/chart boundary and 24-point placement remain. Chart-only unavailability or failure retains valid numerical output. See the [worked raw-data comparison and owner retest](methods/mann-whitney-test.md#automatic-comparative-histogram-04a59-owner-v6). Native v6 retest is pending; MayRunNative=False.
 
 ### Cochran C equal replication
 
