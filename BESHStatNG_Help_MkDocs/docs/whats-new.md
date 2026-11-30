@@ -1,11 +1,9 @@
 # What's New
 
-- Ordinary and Categorical Histogram add independent default-On Pretty bin boundaries checkboxes. Off uses stored unsnapped edges for all four rules, pooled grouped bins, exact raw widths and overlay/box alignment. Existing BESH.PLOT.HIST_BINS and BESH.PLOT.HIST_NORMAL gain a trailing optional prettyBreaks argument; omitted/TRUE retains previous output and FALSE selects raw bins. Explicit small-sample/fallback/10,000-bin limits are documented. Automatic MW defaults remain; native owner retest pending.
 
-- Paired T-test adds an independent, initially unchecked Box and Whiskers Plot of Differences. It plots the exact tested first-minus-second differences with standard quartiles/outliers and a zero reference; missing pairs and signed source order are preserved. Full Descriptive Statistics remains independent. Native owner retest pending.
 
-## Ordinal-association confidence-interval plots (04A.67, development source)
-
+- Ordinary and Categorical Histogram add independent default-On Pretty bin boundaries checkboxes. Off uses stored unsnapped edges for all four rules, pooled grouped bins, exact raw widths and overlay/box alignment.
+- Paired T-test adds an independent, initially unchecked Box and Whiskers Plot of Differences. It plots the exact tested first-minus-second differences with standard quartiles/outliers and a zero reference.
 - Ordinal-association confidence-interval plots
 - Existing Odds Ratio and Risk Ratio selections automatically request single-table horizontal confidence-interval plots
 - New Grubbs first-observation correction and plot 
