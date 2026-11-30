@@ -49,7 +49,7 @@ Public Class MixedModelKenwardRogerPerformanceAndNumericalHardeningTests
         Assert.IsNotNull(inv)
         Assert.IsTrue(detail.UsedPseudoInverse, "Rank-deficient symmetric matrix should use SVD pseudoinverse fallback.")
         Assert.AreEqual(1, detail.Rank)
-        Assert.IsTrue(Matrix.MatrixIsFinite(inv))
+        Assert.IsTrue(Global.BESHStatNG.Matrix.MatrixArithmeticCore.MatrixIsFinite(inv))
     End Sub
 
     <TestMethod()>
@@ -685,7 +685,7 @@ Public Class MixedModelKenwardRogerPerformanceAndNumericalHardeningTests
         Assert.IsNotNull(res.KenwardRogerWorkspace.Pmats, label & ": KR P matrices should be cached.")
         Assert.IsNotNull(res.KenwardRogerWorkspace.Qmats, label & ": KR Q matrices should be cached.")
         Assert.IsNotNull(res.KenwardRogerAdjustedVarBeta, label & ": KR adjusted Var(beta) should be available.")
-        Assert.IsTrue(Matrix.MatrixIsFinite(res.KenwardRogerAdjustedVarBeta),
+        Assert.IsTrue(Global.BESHStatNG.Matrix.MatrixArithmeticCore.MatrixIsFinite(res.KenwardRogerAdjustedVarBeta),
                       label & ": KR adjusted Var(beta) should be finite.")
 
         If res.KenwardRogerWorkspace.NumericalWarnings IsNot Nothing Then

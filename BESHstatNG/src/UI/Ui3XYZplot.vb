@@ -384,18 +384,18 @@ Public Class Ui3XYZplot
 
         'check if we have groups data input
         If Me.RefEdit4_Group.Address <> String.Empty Then 'We have only One group
-            grpData = Global.BESHStatNG.DataManagement.ArrayUtilities.Array2strArray(Matrix.GetColumnFrom2Darray(d, 0))
+            grpData = Global.BESHStatNG.DataManagement.ArrayUtilities.Array2strArray(Global.BESHStatNG.DataManagement.ArrayUtilities.GetColumn(d, 0))
             colId += 1
         End If
         'check if we have data lebels data input
         If Me.RefEdit5_Labels.Address <> String.Empty Then 'We have only One group
-            labelData = Global.BESHStatNG.DataManagement.ArrayUtilities.Array2strArray(Matrix.GetColumnFrom2Darray(d, colId))
+            labelData = Global.BESHStatNG.DataManagement.ArrayUtilities.Array2strArray(Global.BESHStatNG.DataManagement.ArrayUtilities.GetColumn(d, colId))
             colId += 1
         End If
 
-        Dim Xdata = Matrix.Array2dblArray(Matrix.GetColumnFrom2Darray(d, colId))
-        Dim Ydata = Matrix.Array2dblArray(Matrix.GetColumnFrom2Darray(d, colId + 1))
-        Dim Zdata = Matrix.Array2dblArray(Matrix.GetColumnFrom2Darray(d, colId + 2))
+        Dim Xdata = Global.BESHStatNG.DataManagement.ArrayUtilities.Array2dblArray(Global.BESHStatNG.DataManagement.ArrayUtilities.GetColumn(d, colId))
+        Dim Ydata = Global.BESHStatNG.DataManagement.ArrayUtilities.Array2dblArray(Global.BESHStatNG.DataManagement.ArrayUtilities.GetColumn(d, colId + 1))
+        Dim Zdata = Global.BESHStatNG.DataManagement.ArrayUtilities.Array2dblArray(Global.BESHStatNG.DataManagement.ArrayUtilities.GetColumn(d, colId + 2))
         Dim xlbl = data.varNames(colId)
         Dim ylbl = data.varNames(colId + 1)
         Dim zlbl = data.varNames(colId + 2)
@@ -627,18 +627,18 @@ Public Class Ui3XYZplot
 
         'check if we have groups data input
         If Me.RefEdit4_Group.Address <> String.Empty Then 'We have only One group
-            grpData = Global.BESHStatNG.DataManagement.ArrayUtilities.Array2strArray(Matrix.GetColumnFrom2Darray(d, 0))
+            grpData = Global.BESHStatNG.DataManagement.ArrayUtilities.Array2strArray(Global.BESHStatNG.DataManagement.ArrayUtilities.GetColumn(d, 0))
             colId += 1
         End If
         'check if we have data lebels data input
         If Me.RefEdit5_Labels.Address <> String.Empty Then 'We have only One group
-            labelData = Global.BESHStatNG.DataManagement.ArrayUtilities.Array2strArray(Matrix.GetColumnFrom2Darray(d, colId))
+            labelData = Global.BESHStatNG.DataManagement.ArrayUtilities.Array2strArray(Global.BESHStatNG.DataManagement.ArrayUtilities.GetColumn(d, colId))
             colId += 1
         End If
 
-        Dim Xdata = Matrix.Array2dblArray(Matrix.GetColumnFrom2Darray(d, colId))
-        Dim Ydata = Matrix.Array2dblArray(Matrix.GetColumnFrom2Darray(d, colId + 1))
-        Dim Zdata = Matrix.Array2dblArray(Matrix.GetColumnFrom2Darray(d, colId + 2))
+        Dim Xdata = Global.BESHStatNG.DataManagement.ArrayUtilities.Array2dblArray(Global.BESHStatNG.DataManagement.ArrayUtilities.GetColumn(d, colId))
+        Dim Ydata = Global.BESHStatNG.DataManagement.ArrayUtilities.Array2dblArray(Global.BESHStatNG.DataManagement.ArrayUtilities.GetColumn(d, colId + 1))
+        Dim Zdata = Global.BESHStatNG.DataManagement.ArrayUtilities.Array2dblArray(Global.BESHStatNG.DataManagement.ArrayUtilities.GetColumn(d, colId + 2))
         Dim xlbl = data.varNames(colId)
         Dim ylbl = data.varNames(colId + 1)
         Dim zlbl = data.varNames(colId + 2)

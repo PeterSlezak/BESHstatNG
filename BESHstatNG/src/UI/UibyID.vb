@@ -473,8 +473,8 @@ Public Class UibyID
             ExcelDnaDataImporter.ImportInto(columData, prepareRef2D(Me.RefEdit1.Address), True)
             ExcelDnaDataImporter.ImportInto(columData2, prepareRef2D(Me.RefEdit2.Address), True)
 
-            out.X1 = Matrix.GetColumnFrom2Darray(columData.DataDbl, 0)
-            out.X2 = Matrix.GetColumnFrom2Darray(columData2.DataDbl, 0)
+            out.X1 = Global.BESHStatNG.DataManagement.ArrayUtilities.GetColumn(columData.DataDbl, 0)
+            out.X2 = Global.BESHStatNG.DataManagement.ArrayUtilities.GetColumn(columData2.DataDbl, 0)
             out.name1 = columData.varNames(0)
             out.name2 = columData2.varNames(0)
         Else
@@ -492,7 +492,7 @@ Public Class UibyID
 
             'get unique group IDs
 
-            groupIDs = Matrix.GetColumnFrom2Darray(columData.FinalData, 0).Distinct().ToArray()
+            groupIDs = Global.BESHStatNG.DataManagement.ArrayUtilities.GetColumn(columData.FinalData, 0).Distinct().ToArray()
             If groupIDs.Length <> 2 Then strErr = "Number Of groups must be eq 2"
 
             Dim coljagged()() As Double = columData.DataByID2ByColumn()
@@ -813,7 +813,7 @@ Public Class UibyID
     Private Shared Sub AppendGroupedColumnObservations(columnData As DataObj, firstRowIsTextLabel As Boolean,
                                                         sourceFirstRow As Integer, groupName As String,
                                                         values As List(Of Double), groups As List(Of Object))
-        Dim columnValues() As Double = Matrix.GetColumnFrom2Darray(columnData.DataDbl, 0)
+        Dim columnValues() As Double = Global.BESHStatNG.DataManagement.ArrayUtilities.GetColumn(columnData.DataDbl, 0)
         Dim firstValueIndex As Integer = 0
 
         'A numeric-looking text header (for example "0") is accepted by DataObj

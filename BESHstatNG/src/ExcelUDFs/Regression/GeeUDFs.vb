@@ -1287,7 +1287,7 @@ Namespace WorksheetFunctions
                 Dim zCrit As Double = distributions.NormSInv(1.0R - alphaValue / 2.0R)
                 For r As Integer = 0 To labels.Count - 1
                     Dim lRow() As Double = lByLabel(labels(r))
-                    Dim eta As Double = Matrix.DotProduct(lRow, beta)
+                    Dim eta As Double = Global.BESHStatNG.Matrix.MatrixArithmeticCore.DotProduct(lRow, beta)
                     Dim v As Double = Global.BESHStatNG.Matrix.MatrixArithmeticCore.QuadraticForm(lRow, cov)
                     If v < 0.0R AndAlso v > -0.0000000001R Then v = 0.0R
                     Dim seLink As Double = If(v >= 0.0R, Math.Sqrt(v), Double.NaN)

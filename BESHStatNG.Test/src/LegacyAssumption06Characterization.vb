@@ -47,7 +47,7 @@ Friend NotInheritable Class LegacyAssumption06Characterization
                 ad_r = {{"NA"}, {"NA"}, {"NA"}}
             End If
 
-            results = Matrix.VerticalStackArrays(results, Matrix.HorizontalStackArrays(Matrix.HorizontalStackArrays(sw_r, da_r), ad_r))
+            results = Global.BESHStatNG.DataManagement.ArrayUtilities.VerticalStackArrays(results, Global.BESHStatNG.DataManagement.ArrayUtilities.HorizontalStackArrays(Global.BESHStatNG.DataManagement.ArrayUtilities.HorizontalStackArrays(sw_r, da_r), ad_r))
         Next
         rTable.SetBody(results)
         For i = 0 To data.X.Length - 1
@@ -143,7 +143,7 @@ Friend NotInheritable Class LegacyAssumption06Characterization
                 If o Is Nothing Then
                     o = {{"Levene", ""}, {"Test statistics", varResult.TestStatistics1}, {"P-value", varResult.Pvalue}}
                 Else
-                    o = Matrix.HorizontalStackArrays(o, {{"Levene", ""}, {"Test statistics", varResult.TestStatistics1}, {"P-value", varResult.Pvalue}})
+                    o = Global.BESHStatNG.DataManagement.ArrayUtilities.HorizontalStackArrays(o, {{"Levene", ""}, {"Test statistics", varResult.TestStatistics1}, {"P-value", varResult.Pvalue}})
                 End If
             End If
             If squared Then
@@ -151,7 +151,7 @@ Friend NotInheritable Class LegacyAssumption06Characterization
                 If o Is Nothing Then
                     o = {{"Squared Ranks", ""}, {"Test statistics", varResult.TestStatistics1}, {"P-value", varResult.Pvalue}}
                 Else
-                    o = Matrix.HorizontalStackArrays(o, {{"Squared Ranks", ""}, {"Test statistics", varResult.TestStatistics1}, {"P-value", varResult.Pvalue}})
+                    o = Global.BESHStatNG.DataManagement.ArrayUtilities.HorizontalStackArrays(o, {{"Squared Ranks", ""}, {"Test statistics", varResult.TestStatistics1}, {"P-value", varResult.Pvalue}})
                 End If
             End If
 
@@ -160,7 +160,7 @@ Friend NotInheritable Class LegacyAssumption06Characterization
                 If o Is Nothing Then
                     o = {{"Bartlett", ""}, {"Test statistics", varResult.TestStatistics1}, {"P-value", varResult.Pvalue}}
                 Else
-                    o = Matrix.HorizontalStackArrays(o, {{"Bartlett", ""}, {"Test statistics", varResult.TestStatistics1}, {"P-value", varResult.Pvalue}})
+                    o = Global.BESHStatNG.DataManagement.ArrayUtilities.HorizontalStackArrays(o, {{"Bartlett", ""}, {"Test statistics", varResult.TestStatistics1}, {"P-value", varResult.Pvalue}})
                 End If
             End If
             t.AddHeaderTopRow({"Homogeneity of Variances", ""})
@@ -183,7 +183,7 @@ Friend NotInheritable Class LegacyAssumption06Characterization
         For i = 1 To data.X.Length - 1
             Dim ds2 = New DescriptiveStat(data.X(i))
             ds2.compute()
-            tableBody = Matrix.VerticalStackArrays(tableBody, ds2.wrapSelf(False, statsToReturn))
+            tableBody = Global.BESHStatNG.DataManagement.ArrayUtilities.VerticalStackArrays(tableBody, ds2.wrapSelf(False, statsToReturn))
         Next
         descTable.SetBody(tableBody)
         For rowIndex = 0 To tableBody.GetLength(0) - 1

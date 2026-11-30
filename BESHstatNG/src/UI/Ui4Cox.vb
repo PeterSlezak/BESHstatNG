@@ -191,9 +191,9 @@ Public Class Ui4Cox
 
             For Each strId In bh.Keys
                 Dim curve = CoxReportPolicy.Curve(cox, CStr(strId), bh(strId))
-                Dim x(,) As Object = Matrix.Array2objArray(curve.StepValues)
+                Dim x(,) As Object = Global.BESHStatNG.DataManagement.ArrayUtilities.Array2objArray(curve.StepValues)
                 Dim tit(,) As Object = {{$"Time_{strId}", $"Baseline Survival_{strId}", $"Baseline Cumulative Hazard_{strId}"}}
-                WriteRes.write(Matrix.HorizontalStackArrays(tit, x))
+                WriteRes.write(Global.BESHStatNG.DataManagement.ArrayUtilities.HorizontalStackArrays(tit, x))
                 WriteRes.setRowPointer(1)
                 WriteRes.shiftColumnPointer(3)
 
@@ -213,7 +213,7 @@ Public Class Ui4Cox
 
             'Adjusted curve
             WriteRes.shiftColumnPointer()
-            WriteRes.write(Matrix.HorizontalStackArrays({{"Adjusted Survival"}}, strCellAddress))
+            WriteRes.write(Global.BESHStatNG.DataManagement.ArrayUtilities.HorizontalStackArrays({{"Adjusted Survival"}}, strCellAddress))
             WriteRes.setRowPointer(1)
             WriteRes.shiftColumnPointer(1)
 

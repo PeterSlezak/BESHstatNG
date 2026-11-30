@@ -526,7 +526,7 @@ Public Class MMRMOrthodontPostEstimationTests
         ' Group difference at visit 1: Female - Male, using the observed design rows.
         Dim lMaleVisit1() As Double = MixedModelPostEstimation.AverageDesignRowForProfile(x, dat.Visit, dat.SexCode, 1.0, 0.0, Nothing)
         Dim lFemaleVisit1() As Double = MixedModelPostEstimation.AverageDesignRowForProfile(x, dat.Visit, dat.SexCode, 1.0, 1.0, Nothing)
-        Dim diffRow() As Double = Matrix.M_SUB(lFemaleVisit1, lMaleVisit1)
+        Dim diffRow() As Double = Global.BESHStatNG.Matrix.MatrixArithmeticCore.Subtract(lFemaleVisit1, lMaleVisit1)
 
         Dim diffEstimate As Double = MixedModelPostEstimation.LinearEstimate(diffRow, res.Beta)
 

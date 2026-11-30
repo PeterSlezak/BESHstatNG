@@ -88,6 +88,7 @@
     <Import Include="Microsoft.VisualStudio.TestTools.UnitTesting" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="src\DirectMatrixContractTests.vb" />
     <Compile Include="src\StandardBoxPlotCommandTests.vb" />
     <Compile Include="src\UDFs\HistogramUdfOptionTests.vb" />
     <Compile Include="src\HistogramBoundaryAdapterTests.vb" />

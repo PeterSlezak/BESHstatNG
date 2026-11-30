@@ -180,7 +180,7 @@ Public Class Ui11PCA
     Private Sub RunDiscriminantAnalysis(MyData As DataObj)
         Dim predictorData(,) As Double = Me.ExtractDiscriminantPredictorData(MyData)
         Dim predictorNames() As String = Me.ExtractDiscriminantPredictorNames(MyData)
-        Dim groupLabels() As Object = Matrix.GetColumnFrom2Darray(MyData.FinalData, 0)
+        Dim groupLabels() As Object = Global.BESHStatNG.DataManagement.ArrayUtilities.GetColumn(MyData.FinalData, 0)
         Dim rowLabels() As String = Me.GetSelectedDiscriminantRowLabels(MyData)
 
         Dim intent = WindowsMultivariateWorkflowAdapter.Capture(MultivariateAnalysisKind.Discriminant, MyData, rowLabels, selectedKeys:=(New String() {Me.GetSelectedDiscriminantGroupingKey()}).Concat(Me.lbXs.Items.Cast(Of Object)().Select(Function(v) CStr(v)).ToArray()).ToArray())

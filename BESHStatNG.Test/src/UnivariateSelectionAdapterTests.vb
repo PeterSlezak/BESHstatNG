@@ -24,7 +24,7 @@ Public Class UnivariateSelectionAdapterTests
         Dim names As New List(Of String)()
         For Each column In columns
             If column.FinalData IsNot Nothing Then
-                groups.Add(Matrix.GetColumnFrom2Darray(column.DataDbl, 0))
+                groups.Add(Global.BESHStatNG.DataManagement.ArrayUtilities.GetColumn(column.DataDbl, 0))
                 names.Add(column.varNames(0))
             End If
         Next
@@ -39,7 +39,7 @@ Public Class UnivariateSelectionAdapterTests
         Return New MultiGroupsUnpairedData With {
             .X = imported.DataByID2ByColumn(),
             .varNames = Global.BESHStatNG.DataManagement.ArrayUtilities.Array2strArray(
-                Matrix.GetColumnFrom2Darray(imported.FinalData, 0).Distinct().ToArray())}
+                Global.BESHStatNG.DataManagement.ArrayUtilities.GetColumn(imported.FinalData, 0).Distinct().ToArray())}
     End Function
 
     Private Shared Sub Same(before As MultiGroupsUnpairedData, after As MultiGroupsUnpairedData)

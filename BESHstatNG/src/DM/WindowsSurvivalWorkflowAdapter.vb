@@ -20,8 +20,8 @@ Public NotInheritable Class WindowsSurvivalWorkflowAdapter
         Dim ids = data.RowIds, values = data.FinalData
         ' Preserve the raw numeric status for diagnostic observation, before the historical
         ' KM Array2intArray rounding. The already converted Core records execute unchanged.
-        Dim input As New SurvivalInput(New RegressionVector("time", Matrix.Array2dblArray(Matrix.GetColumnFrom2Darray(values, timeColumn)), ids),
-            New RegressionVector("status", Matrix.Array2dblArray(Matrix.GetColumnFrom2Darray(values, timeColumn + 1)), ids),
+        Dim input As New SurvivalInput(New RegressionVector("time", Global.BESHStatNG.DataManagement.ArrayUtilities.Array2dblArray(Global.BESHStatNG.DataManagement.ArrayUtilities.GetColumn(values, timeColumn)), ids),
+            New RegressionVector("status", Global.BESHStatNG.DataManagement.ArrayUtilities.Array2dblArray(Global.BESHStatNG.DataManagement.ArrayUtilities.GetColumn(values, timeColumn + 1)), ids),
             If(hasGroup, New SurvivalLabels("group", groups, ids), Nothing),
             If(hasStrata, New SurvivalLabels("stratum", strata, ids), Nothing), Provenance(data),
             New SurvivalRoleColumns(timeColumn, timeColumn + 1, If(hasGroup, 0, -1), If(hasStrata, If(hasGroup, 1, 0), -1)))

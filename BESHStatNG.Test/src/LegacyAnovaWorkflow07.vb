@@ -42,13 +42,13 @@ Friend NotInheritable Class LegacyAnovaWorkflow07
 
     Public Shared Function ComputeDescriptiveStatistics(data As MultiGroupsPairedData) As ResultTable
         Dim descTable = New ResultTable
-        Dim ds1 = New DescriptiveStat(Matrix.GetColumnFrom2Darray(data.X, 0))
+        Dim ds1 = New DescriptiveStat(Global.BESHStatNG.DataManagement.ArrayUtilities.GetColumn(data.X, 0))
         ds1.compute()
         Dim tableBody = ds1.wrapSelf(True)
         For i = 1 To UBound(data.X, 2)
-            Dim ds2 = New DescriptiveStat(Matrix.GetColumnFrom2Darray(data.X, i))
+            Dim ds2 = New DescriptiveStat(Global.BESHStatNG.DataManagement.ArrayUtilities.GetColumn(data.X, i))
             ds2.compute()
-            tableBody = Matrix.VerticalStackArrays(tableBody, ds2.wrapSelf(False))
+            tableBody = Global.BESHStatNG.DataManagement.ArrayUtilities.VerticalStackArrays(tableBody, ds2.wrapSelf(False))
         Next
         descTable.SetBody(tableBody)
         For rowIndex = 0 To tableBody.GetLength(0) - 1

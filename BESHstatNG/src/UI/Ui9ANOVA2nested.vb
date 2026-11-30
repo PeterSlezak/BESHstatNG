@@ -177,12 +177,12 @@ Public Class Ui9ANOVA2nested
 
         Dim hasSubjectIds As Boolean = (d.X.GetLength(1) = 3)
         If hasSubjectIds Then
-            subIds = Matrix.GetColumnFrom2Darray(d.X, 0)
-            x = Matrix.Array2dblArray(Matrix.GetColumnFrom2Darray(d.X, 1))
-            y = Matrix.Array2dblArray(Matrix.GetColumnFrom2Darray(d.X, 2))
+            subIds = Global.BESHStatNG.DataManagement.ArrayUtilities.GetColumn(d.X, 0)
+            x = Global.BESHStatNG.DataManagement.ArrayUtilities.Array2dblArray(Global.BESHStatNG.DataManagement.ArrayUtilities.GetColumn(d.X, 1))
+            y = Global.BESHStatNG.DataManagement.ArrayUtilities.Array2dblArray(Global.BESHStatNG.DataManagement.ArrayUtilities.GetColumn(d.X, 2))
         Else
-            x = Matrix.Array2dblArray(Matrix.GetColumnFrom2Darray(d.X, 0))
-            y = Matrix.Array2dblArray(Matrix.GetColumnFrom2Darray(d.X, 1))
+            x = Global.BESHStatNG.DataManagement.ArrayUtilities.Array2dblArray(Global.BESHStatNG.DataManagement.ArrayUtilities.GetColumn(d.X, 0))
+            y = Global.BESHStatNG.DataManagement.ArrayUtilities.Array2dblArray(Global.BESHStatNG.DataManagement.ArrayUtilities.GetColumn(d.X, 1))
         End If
 
         Dim lowerAllowable As Double = Double.NaN
@@ -272,14 +272,14 @@ Public Class Ui9ANOVA2nested
         End If
 
         If bGrouped Then
-            grp = Matrix.GetColumnFrom2Darray(d.X, 0)
-            x = Matrix.Array2dblArray(Matrix.GetColumnFrom2Darray(d.X, 1))
-            y = Matrix.Array2dblArray(Matrix.GetColumnFrom2Darray(d.X, 2))
+            grp = Global.BESHStatNG.DataManagement.ArrayUtilities.GetColumn(d.X, 0)
+            x = Global.BESHStatNG.DataManagement.ArrayUtilities.Array2dblArray(Global.BESHStatNG.DataManagement.ArrayUtilities.GetColumn(d.X, 1))
+            y = Global.BESHStatNG.DataManagement.ArrayUtilities.Array2dblArray(Global.BESHStatNG.DataManagement.ArrayUtilities.GetColumn(d.X, 2))
             pb = New Agreement.PassinbBablok(x, y, d.varNames(1), d.varNames(2), grp, d.varNames(0))
             pb.GroupedBlockPassingBablok()
         Else
-            x = Matrix.Array2dblArray(Matrix.GetColumnFrom2Darray(d.X, 0))
-            y = Matrix.Array2dblArray(Matrix.GetColumnFrom2Darray(d.X, 1))
+            x = Global.BESHStatNG.DataManagement.ArrayUtilities.Array2dblArray(Global.BESHStatNG.DataManagement.ArrayUtilities.GetColumn(d.X, 0))
+            y = Global.BESHStatNG.DataManagement.ArrayUtilities.Array2dblArray(Global.BESHStatNG.DataManagement.ArrayUtilities.GetColumn(d.X, 1))
             pb = New Agreement.PassinbBablok(x, y, d.varNames(0), d.varNames(1))
             pb.PassingBablokCI()
         End If

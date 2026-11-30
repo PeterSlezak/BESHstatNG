@@ -47,7 +47,7 @@ Public Class ContingencyAdapterTests
             Case "nonfinite": raw(0,0)=Double.NaN
         End Select
         Dim data=Imported(raw,{"A","B"})
-        If kind="fraction" Then Assert.AreEqual(2,Matrix.Array2intArray(data.DataDbl)(0,0),"Frozen coercion candidate, not approved strict behavior")
+        If kind="fraction" Then Assert.AreEqual(2,Global.BESHStatNG.DataManagement.ArrayUtilities.Array2intArray(data.DataDbl)(0,0),"Frozen coercion candidate, not approved strict behavior")
         Dim result=WindowsContingencyInputAdapter.AnalyzeRxC(data,New RxCReportOptions)
         Assert.IsFalse(result.Success)
         Assert.AreEqual(0,result.Tables.Count)

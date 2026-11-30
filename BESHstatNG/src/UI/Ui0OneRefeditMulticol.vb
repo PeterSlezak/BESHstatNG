@@ -531,7 +531,7 @@ Public Class Ui0OneRefeditMulticol
         Dim projection As MultivariateComponentProjection = Nothing
 
         If Me.ckLabels.Checked Then
-            Dim RowLabels() As String = Global.BESHStatNG.DataManagement.ArrayUtilities.Array2strArray(Matrix.GetColumnFrom2Darray(data.FinalData, 0))
+            Dim RowLabels() As String = Global.BESHStatNG.DataManagement.ArrayUtilities.Array2strArray(Global.BESHStatNG.DataManagement.ArrayUtilities.GetColumn(data.FinalData, 0))
             countInput = WindowsMultivariateWorkflowAdapter.CaptureLabelledCa(data, RowLabels)
             TableData = WindowsMultivariateWorkflowAdapter.ConvertLabelledCaCounts(data, countInput)
             ca.data(TableData, RowLabels, data.varNames.Skip(1).ToArray())
@@ -683,7 +683,7 @@ Public Class Ui0OneRefeditMulticol
         End If
 
         Dim t = New ResultTable
-        t.SetBody(Matrix.Array2intArray(data.X))
+        t.SetBody(Global.BESHStatNG.DataManagement.ArrayUtilities.Array2intArray(data.X))
         t.AddHeaderTopRow({"Analyzed contingency tables", ""})
         res.Add(t)
 
@@ -870,13 +870,13 @@ Public Class Ui0OneRefeditMulticol
 
     Private Function ComputeDescriptiveStatistics(data As MultiGroupsPairedData) As ResultTable
         Dim descTable = New ResultTable
-        Dim ds1 = New DescriptiveStat(Matrix.GetColumnFrom2Darray(data.X, 0))
+        Dim ds1 = New DescriptiveStat(Global.BESHStatNG.DataManagement.ArrayUtilities.GetColumn(data.X, 0))
         ds1.compute()
         Dim tableBody = ds1.wrapSelf(True)
         For i = 1 To UBound(data.X, 2)
-            Dim ds2 = New DescriptiveStat(Matrix.GetColumnFrom2Darray(data.X, i))
+            Dim ds2 = New DescriptiveStat(Global.BESHStatNG.DataManagement.ArrayUtilities.GetColumn(data.X, i))
             ds2.compute()
-            tableBody = Matrix.VerticalStackArrays(tableBody, ds2.wrapSelf(False))
+            tableBody = Global.BESHStatNG.DataManagement.ArrayUtilities.VerticalStackArrays(tableBody, ds2.wrapSelf(False))
         Next
         descTable.SetBody(tableBody)
         For rowIndex = 0 To tableBody.GetLength(0) - 1

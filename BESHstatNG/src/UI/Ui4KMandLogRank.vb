@@ -84,7 +84,7 @@ Public Class Ui4KMandLogRank
                 grpData(i) = "0"
             Next
         Else
-            grpData = Global.BESHStatNG.DataManagement.ArrayUtilities.Array2strArray(Matrix.GetColumnFrom2Darray(d, 0))
+            grpData = Global.BESHStatNG.DataManagement.ArrayUtilities.Array2strArray(Global.BESHStatNG.DataManagement.ArrayUtilities.GetColumn(d, 0))
             colId += 1
         End If
         Dim NoGroups As Integer = grpData.Distinct().Count()
@@ -96,12 +96,12 @@ Public Class Ui4KMandLogRank
                 strataData(i) = "0"
             Next
         Else
-            strataData = Global.BESHStatNG.DataManagement.ArrayUtilities.Array2strArray(Matrix.GetColumnFrom2Darray(d, colId))
+            strataData = Global.BESHStatNG.DataManagement.ArrayUtilities.Array2strArray(Global.BESHStatNG.DataManagement.ArrayUtilities.GetColumn(d, colId))
             colId += 1
         End If
 
-        Dim SurvD = survival.CreatSurvivalData(Matrix.Array2dblArray(Matrix.GetColumnFrom2Darray(d, colId)),
-                                      Matrix.Array2intArray(Matrix.GetColumnFrom2Darray(d, colId + 1)),
+        Dim SurvD = survival.CreatSurvivalData(Global.BESHStatNG.DataManagement.ArrayUtilities.Array2dblArray(Global.BESHStatNG.DataManagement.ArrayUtilities.GetColumn(d, colId)),
+                                      Global.BESHStatNG.DataManagement.ArrayUtilities.Array2intArray(Global.BESHStatNG.DataManagement.ArrayUtilities.GetColumn(d, colId + 1)),
                                       grpData, strataData, strErr)
 
         If strErr <> String.Empty Then

@@ -181,7 +181,7 @@ Public Class Gee12AdapterTests
             Dim plan = GeeContrastPolicy.Project(design, {"Intercept", "x"}, {
                 New GeeContrastComponent("change", -1, Nothing, 0), New GeeContrastComponent("CHANGE", 1, Nothing, 1)}, raw.TimeData)
             Dim row = Enumerable.Range(0, 2).Select(Function(j) plan.Contrast(0, j)).ToArray()
-            Assert.AreEqual(BESHStatNG.Matrix.DotProduct(row, fit.results.Coeffs_est), CDbl(contrast(1, 1)), 0.000000001)
+            Assert.AreEqual(Global.BESHStatNG.Matrix.MatrixArithmeticCore.DotProduct(row, fit.results.Coeffs_est), CDbl(contrast(1, 1)), 0.000000001)
             Assert.AreEqual("90% CI Lower", CStr(contrast(0, 5)))
             Assert.AreEqual("Link", CStr(contrast(1, 7)))
             Assert.AreEqual("NO_SHIPPING_GUI_CONTRAST_PATH", plan.ShippingGuiPath)

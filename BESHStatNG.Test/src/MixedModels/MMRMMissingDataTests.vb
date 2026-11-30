@@ -169,7 +169,7 @@ Public Class MMRMMulticovariateMissingReferenceTests
             Assert.IsNotNull(lControl, "Expected control LS-mean row for " & one.Label)
             Assert.IsNotNull(lActive, "Expected active LS-mean row for " & one.Label)
 
-            Dim lDiff() As Double = Matrix.M_SUB(lActive, lControl)
+            Dim lDiff() As Double = Global.BESHStatNG.Matrix.MatrixArithmeticCore.Subtract(lActive, lControl)
             Dim estimate As Double = MixedModelPostEstimation.LinearEstimate(lDiff, result.Beta)
             Dim variance As Double = MixedModelPostEstimation.LinearCombinationVariance(lDiff, result.VarBeta)
             Dim se As Double = Math.Sqrt(Math.Max(0.0, variance))

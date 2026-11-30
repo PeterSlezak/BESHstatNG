@@ -77,8 +77,8 @@ Public Class CoreUtilityForwarderTests
         Dim data() As Integer = {10, 20, 30, 40, 50}
 
         CollectionAssert.AreEqual(
-            ArrayUtilities.Slice(data, 1, 3),
-            SubsetArray(data, 1, 3))
+            New Integer() {20, 30, 40},
+            Global.BESHStatNG.DataManagement.ArrayUtilities.Slice(data, 1, 3))
     End Sub
 
     <TestMethod()>
@@ -90,8 +90,8 @@ Public Class CoreUtilityForwarderTests
         }
 
         CollectionAssert.AreEqual(
-            ArrayUtilities.GetColumn(data, 1),
-            GetColumnFrom2Darray(data, 1))
+            New Integer() {2, 4, 6},
+            Global.BESHStatNG.DataManagement.ArrayUtilities.GetColumn(data, 1))
     End Sub
 
     Private Shared Sub AssertMatrixEqual(Of T)(expected(,) As T, actual(,) As T)

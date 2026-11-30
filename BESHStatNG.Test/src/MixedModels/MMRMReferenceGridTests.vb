@@ -133,7 +133,7 @@ Public Class MixedModelReferenceGridTests
         Assert.IsTrue(contrastTable.PvalColumns.Contains(5), "Raw p-value final column should be marked.")
         Assert.IsTrue(contrastTable.PvalColumns.Contains(6), "Adjusted p-value final column should be marked.")
 
-        Dim contrast() As Double = Matrix.M_SUB(rows(1).L, rows(0).L)
+        Dim contrast() As Double = Global.BESHStatNG.Matrix.MatrixArithmeticCore.Subtract(rows(1).L, rows(0).L)
         Dim est As Double = MixedModelPostEstimation.LinearEstimate(contrast, result.Beta)
 
         Assert.AreEqual(3.0, est, 0.000000001)
@@ -426,7 +426,7 @@ Public Class MMRMReferenceGridAugmentedCsvTests
             Dim control As MixedModelReferenceGridRow = FindRow(rows, v, 0.0)
             Dim active As MixedModelReferenceGridRow = FindRow(rows, v, 1.0)
 
-            Dim lDiff() As Double = Matrix.M_SUB(active.L, control.L)
+            Dim lDiff() As Double = Global.BESHStatNG.Matrix.MatrixArithmeticCore.Subtract(active.L, control.L)
             Dim est As Double = MixedModelPostEstimation.LinearEstimate(lDiff, result.Beta)
             Dim varEst As Double = MixedModelPostEstimation.LinearCombinationVariance(lDiff, result.VarBeta)
 
@@ -494,7 +494,7 @@ Public Class MMRMReferenceGridAugmentedCsvTests
 
                 Dim control As MixedModelReferenceGridRow = FindRow(rows, expected.Visit, 0.0)
                 Dim active As MixedModelReferenceGridRow = FindRow(rows, expected.Visit, 1.0)
-                Dim lDiff() As Double = Matrix.M_SUB(active.L, control.L)
+                Dim lDiff() As Double = Global.BESHStatNG.Matrix.MatrixArithmeticCore.Subtract(active.L, control.L)
 
                 AssertLinearInferenceMatchesReference(result,
                                                       expected.Label,

@@ -90,16 +90,16 @@ Namespace graphics
             Dim bins = binned.Bins
             pBins = DirectCast(bins.Clone(), Object(,))
             pClassificationEdges = binned.Edges
-            Me.arBinMidVal = Matrix.Array2dblArray(Matrix.GetColumnFrom2Darray(bins, 0))
-            Me.arFreq = Matrix.Array2intArray(Matrix.GetColumnFrom2Darray(bins, 1))
+            Me.arBinMidVal = Global.BESHStatNG.DataManagement.ArrayUtilities.Array2dblArray(Global.BESHStatNG.DataManagement.ArrayUtilities.GetColumn(bins, 0))
+            Me.arFreq = Global.BESHStatNG.DataManagement.ArrayUtilities.Array2intArray(Global.BESHStatNG.DataManagement.ArrayUtilities.GetColumn(bins, 1))
 
             Me.arXi = Nothing
             Me.arGauss = Nothing
 
             If bOveraly Then
                 Dim overlayData = HistogramDataCore.OverlayCopy(Me.data, Me.arBinMidVal)
-                Me.arXi = Matrix.GetColumnFrom2Darray(overlayData, 0)
-                Me.arGauss = Matrix.GetColumnFrom2Darray(overlayData, 1)
+                Me.arXi = Global.BESHStatNG.DataManagement.ArrayUtilities.GetColumn(overlayData, 0)
+                Me.arGauss = Global.BESHStatNG.DataManagement.ArrayUtilities.GetColumn(overlayData, 1)
             End If
 
             Me.pHasBoxSummary = False

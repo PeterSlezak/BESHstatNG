@@ -732,7 +732,7 @@ Namespace WorksheetFunctions
                             row(j) = xMat(i, j)
                         Next
 
-                        Dim lp As Double = Global.BESHStatNG.Matrix.Matrix.DotProduct(row, beta)
+                        Dim lp As Double = Global.BESHStatNG.Matrix.MatrixArithmeticCore.DotProduct(row, beta)
                         out(i + 1, 0) = i + 1
                         out(i + 1, 1) = If(tp = "lp", lp, Math.Exp(lp))
                     Next
@@ -771,7 +771,7 @@ Namespace WorksheetFunctions
                         row(j) = xMat(i, j)
                     Next
 
-                    Dim risk As Double = Math.Exp(Global.BESHStatNG.Matrix.Matrix.DotProduct(row, beta))
+                    Dim risk As Double = Math.Exp(Global.BESHStatNG.Matrix.MatrixArithmeticCore.DotProduct(row, beta))
 
                     For Each tt In times
                         Dim baseCumHaz As Double = LookupStepValue(arr, tt, 2)

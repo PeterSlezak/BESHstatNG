@@ -864,7 +864,7 @@ Namespace WorksheetFunctions
                     .BootstrapReplicates = Math.Max(200, GetOptionalInt(bootstrapReplicates, 2000))
                 }
                 Dim fitResult As Agreement.LinConcordanceResult = Nothing
-                Dim mdl = Global.BESHStatNG.ExcelCommon.UdfAgreementReportPreparation38.FitLinConcordance(Matrix.GetColumnFrom2Darray(mat, 0), Matrix.GetColumnFrom2Darray(mat, 1), names(0), names(1), opts, Function() ParseOptionalSeed(randomSeed), fitResult)
+                Dim mdl = Global.BESHStatNG.ExcelCommon.UdfAgreementReportPreparation38.FitLinConcordance(Global.BESHStatNG.DataManagement.ArrayUtilities.GetColumn(mat, 0), Global.BESHStatNG.DataManagement.ArrayUtilities.GetColumn(mat, 1), names(0), names(1), opts, Function() ParseOptionalSeed(randomSeed), fitResult)
                 Return StackResultTables(mdl.wrapResults())
             Catch ex As Exception
                 Return LoggedUdfError("BESH.AGREE.LINCCC_FIT", ex, ExcelError.ExcelErrorValue)
@@ -914,7 +914,7 @@ Namespace WorksheetFunctions
                     .BootstrapReplicates = Math.Max(200, GetOptionalInt(bootstrapReplicates, 2000))
                 }
                 Dim res As Agreement.LinConcordanceResult = Nothing
-                Dim mdl = Global.BESHStatNG.ExcelCommon.UdfAgreementReportPreparation38.FitLinConcordance(Matrix.GetColumnFrom2Darray(mat, 0), Matrix.GetColumnFrom2Darray(mat, 1), "Reference", "Test", opts, Function() ParseOptionalSeed(randomSeed), res)
+                Dim mdl = Global.BESHStatNG.ExcelCommon.UdfAgreementReportPreparation38.FitLinConcordance(Global.BESHStatNG.DataManagement.ArrayUtilities.GetColumn(mat, 0), Global.BESHStatNG.DataManagement.ArrayUtilities.GetColumn(mat, 1), "Reference", "Test", opts, Function() ParseOptionalSeed(randomSeed), res)
                 Return res.ConcordanceCI.Estimate
             Catch ex As Exception
                 Return LoggedUdfError("BESH.AGREE.LINCCC_VALUE", ex, ExcelError.ExcelErrorValue)

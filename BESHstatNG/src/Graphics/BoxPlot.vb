@@ -171,7 +171,7 @@ Namespace graphics
             pData = New Double(pNoGroups - 1)() {}
             For i = 0 To pNoGroups - 1
                 pNs(i) = UBound(arrData, 1) + 1
-                pData(i) = Matrix.GetColumnFrom2Darray(arrData, i)
+                pData(i) = Global.BESHStatNG.DataManagement.ArrayUtilities.GetColumn(arrData, i)
             Next
             pGroupNames = varNames
             pWS = ws

@@ -62,7 +62,7 @@ Public Class Multivariate18AdapterTests
             For Each culture In {"", "sk-SK"}
                 CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo(culture)
                 Dim data = Multivariate18Fixture.CaData(caseNumber), before(,) As Integer = Nothing, after(,) As Integer = Nothing
-                Dim labels = Global.BESHStatNG.DataManagement.ArrayUtilities.Array2strArray(Matrix.GetColumnFrom2Darray(data.FinalData, 0))
+                Dim labels = Global.BESHStatNG.DataManagement.ArrayUtilities.Array2strArray(Global.BESHStatNG.DataManagement.ArrayUtilities.GetColumn(data.FinalData, 0))
                 Dim input = WindowsMultivariateWorkflowAdapter.CaptureLabelledCa(data, labels), oldError As Exception = Nothing, newError As Exception = Nothing
                 Try : before = LegacyMultivariate18Layout.LabelledCounts(data) : Catch ex As Exception : oldError = ex : End Try
                 Try : after = WindowsMultivariateWorkflowAdapter.ConvertLabelledCaCounts(data, input) : Catch ex As Exception : newError = ex : End Try
