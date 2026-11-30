@@ -79,8 +79,9 @@ Public Class OrdinalAssociationPlotTests
             New ConfidenceIntervalSnapshot("ordinal.somers", "Somers", 0.5, 0.5, 0.5, 0.01, 0)}
         Dim plots = OrdinalAssociationPlot.Build(snapshots)
         For index = 0 To plots.Count - 1
+            Dim inindex As Integer = index
             Assert.IsTrue(plots(index).Available, plots(index).Diagnostic)
-            Assert.IsTrue(plots(index).Series(0).XValues.All(Function(value) value = snapshots(index).Estimate))
+            Assert.IsTrue(plots(index).Series(0).XValues.All(Function(value) value = snapshots(inindex).Estimate))
             Assert.AreEqual(snapshots(index).Estimate, plots(index).Series.Single(Function(item) item.Markers).XValues.Single())
             StringAssert.Contains(plots(index).Title, "99% CI")
         Next

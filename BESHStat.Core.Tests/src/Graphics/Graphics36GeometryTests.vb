@@ -27,21 +27,22 @@ End Function
 Public Sub FrozenOriginalKMLoopsAndExceptions(role As Integer)
 Dim old=GetType(Original36).GetMethod("KM" & role)
 For i=0 To 151
-For group=0 To 3
-Dim data=Cases36.KM(i)
-Dim expected=Result(Function()
-Try
-Return old.Invoke(Nothing,New Object(){data,group})
-Catch ex As Reflection.TargetInvocationException
-Throw ex.InnerException
-End Try
-End Function)
-Dim actual=Result(Function()
-Dim p=Project(data,group,role)
-Return New Object(){p.XValues,p.YValues,p.AssignValues}
-End Function)
-Assert.AreEqual(expected,actual,"case " & i & " group " & group & " role " & role)
-Next:Next
+            For group = 0 To 3
+                Dim ingroup As Integer = group
+                Dim data = Cases36.KM(i)
+                Dim expected = Result(Function()
+                                          Try
+                                              Return old.Invoke(Nothing, New Object() {data, ingroup})
+                                          Catch ex As Reflection.TargetInvocationException
+                                              Throw ex.InnerException
+                                          End Try
+                                      End Function)
+                Dim actual = Result(Function()
+                                        Dim p = Project(data, ingroup, role)
+                                        Return New Object() {p.XValues, p.YValues, p.AssignValues}
+                                    End Function)
+                Assert.AreEqual(expected, actual, "case " & i & " group " & group & " role " & role)
+            Next : Next
 End Sub
 <DataTestMethod><DataRow(0)><DataRow(1)><DataRow(2)><DataRow(3)>
 Public Sub EveryKMVectorSnapshotAndLiveNextRead(role As Integer)

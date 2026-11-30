@@ -157,7 +157,7 @@ Public Class MigrationRefEditBoundary10Tests
     End Sub
 
     <TestMethod> Public Sub ClearDuringSubscribeInvalidatesSavedCallback()
-        Dim lease As New RefEditEventLease(Of Integer), saved As Action(Of Integer), calls As Integer
+        Dim lease As New RefEditEventLease(Of Integer), saved As Action(Of Integer) = Nothing, calls As Integer
         Assert.ThrowsException(Of InvalidOperationException)(Sub() lease.Rebind(Function(cb)
                                                                                   saved = cb
                                                                                   lease.Clear()
@@ -183,7 +183,7 @@ Public Class MigrationRefEditBoundary10Tests
 
     <TestMethod> Public Sub InvalidateBothSourcesBeforeAnyDetach()
         Dim first As New RefEditEventLease(Of Integer), second As New RefEditEventLease(Of Integer)
-        Dim one As Action(Of Integer), two As Action(Of Integer), calls As Integer
+        Dim one As Action(Of Integer) = Nothing, two As Action(Of Integer) = Nothing, calls As Integer
         first.Rebind(Function(cb)
                          one = cb
                          Return Sub() two(2)
@@ -197,7 +197,7 @@ Public Class MigrationRefEditBoundary10Tests
     End Sub
 
     <TestMethod> Public Sub NullEventTargetCanBeHandledWithoutWriting()
-        Dim lease As New RefEditEventLease(Of Object), saved As Action(Of Object), writes As Integer
+        Dim lease As New RefEditEventLease(Of Object), saved As Action(Of Object) = Nothing, writes As Integer
         lease.Rebind(Function(cb)
                          saved = cb
                          Return Sub() Return

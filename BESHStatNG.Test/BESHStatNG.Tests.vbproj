@@ -88,13 +88,18 @@
     <Import Include="Microsoft.VisualStudio.TestTools.UnitTesting" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="src\Charts\Graphics37AdapterTests.vb" />
     <Compile Include="src\DirectMatrixContractTests.vb" />
     <Compile Include="src\StandardBoxPlotCommandTests.vb" />
     <Compile Include="src\UDFs\HistogramUdfOptionTests.vb" />
     <Compile Include="src\HistogramBoundaryAdapterTests.vb" />
     <Compile Include="src\HistogramRenderCommandTests.vb" />
-    <Compile Include="..\BESHStat.Core.Tests\src\Graphics\RawHistogramTests.vb"><Link>Graphics\RawHistogramTests.vb</Link></Compile>
-    <Compile Include="..\BESHStat.Excel.Common.Tests\src\HistogramUdfPreparationTests.vb"><Link>Results\HistogramUdfPreparationTests.vb</Link></Compile>
+    <Compile Include="..\BESHStat.Core.Tests\src\Graphics\RawHistogramTests.vb">
+      <Link>Graphics\RawHistogramTests.vb</Link>
+    </Compile>
+    <Compile Include="..\BESHStat.Excel.Common.Tests\src\HistogramUdfPreparationTests.vb">
+      <Link>Results\HistogramUdfPreparationTests.vb</Link>
+    </Compile>
     <Compile Include="src\PairedRangeAcquisitionTests.vb" />
     <Compile Include="src\PairedDifferencePlotAdapterTests.vb" />
     <Compile Include="..\BESHStat.Core.Tests\src\Graphics\PairedDifferencePlotTests.vb" />
@@ -104,37 +109,86 @@
     <Compile Include="src\FriedmanReport50AdapterTests.vb" />
     <Compile Include="src\FriedmanNemenyi51AdapterTests.vb" />
     <Compile Include="src\FriedmanPlots52AdapterTests.vb" />
-    <Compile Include="..\BESHStat.Core.Tests\src\StatTests\Friedman51Cases.vb"><Link>TestSupport\Friedman51Cases.vb</Link></Compile>
-    <Content Include="..\BESHStat.Core.Tests\TestData\Friedman51\*.tsv"><Link>TestData\Friedman51\%(Filename)%(Extension)</Link><CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory></Content>
-    <Compile Include="..\BESHStat.Core.Tests\src\StatTests\Friedman50Cases.vb"><Link>TestSupport\Friedman50Cases.vb</Link></Compile>
-    <Content Include="..\BESHStat.Excel.Common.Tests\TestData\Friedman50\legacy.tsv"><Link>TestData\Friedman50\legacy.tsv</Link><CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory></Content>
+    <Compile Include="..\BESHStat.Core.Tests\src\StatTests\Friedman51Cases.vb">
+      <Link>TestSupport\Friedman51Cases.vb</Link>
+    </Compile>
+    <Content Include="..\BESHStat.Core.Tests\TestData\Friedman51\*.tsv">
+      <Link>TestData\Friedman51\%(Filename)%(Extension)</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Compile Include="..\BESHStat.Core.Tests\src\StatTests\Friedman50Cases.vb">
+      <Link>TestSupport\Friedman50Cases.vb</Link>
+    </Compile>
+    <Content Include="..\BESHStat.Excel.Common.Tests\TestData\Friedman50\legacy.tsv">
+      <Link>TestData\Friedman50\legacy.tsv</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
     <Compile Include="src\ContingencyAdapterTests.vb" />
     <Compile Include="src\AssumptionReport06AdapterTests.vb" />
     <Compile Include="src\AnovaWorkflow07AdapterTests.vb" />
-    <Compile Include="..\BESHStat.Core.Tests\src\StatTests\Dunnett53Tests.vb"><Link>Dunnett\Dunnett53Tests.vb</Link></Compile>
-    <Compile Include="..\BESHStat.Core.Tests\src\StatTests\HsuMcb56Tests.vb"><Link>HsuMcb\HsuMcb56Tests.vb</Link></Compile>
+    <Compile Include="..\BESHStat.Core.Tests\src\StatTests\Dunnett53Tests.vb">
+      <Link>Dunnett\Dunnett53Tests.vb</Link>
+    </Compile>
+    <Compile Include="..\BESHStat.Core.Tests\src\StatTests\HsuMcb56Tests.vb">
+      <Link>HsuMcb\HsuMcb56Tests.vb</Link>
+    </Compile>
     <Compile Include="src\HsuMcb57AdapterTests.vb" />
     <Compile Include="src\HsuMcb58AdapterTests.vb" />
     <Compile Include="src\MannWhitney59AdapterTests.vb" />
     <Compile Include="src\Cochran61AdapterTests.vb" />
-    <Compile Include="..\BESHStat.Excel.Common.Tests\src\Cochran61Tests.vb"><Link>Cochran61\Cochran61Tests.vb</Link></Compile>
-    <Compile Include="..\BESHStat.Core.Tests\src\StatTests\Cochran60Tests.vb"><Link>Cochran60\Cochran60Tests.vb</Link></Compile>
-    <Content Include="..\BESHStat.Core.Tests\TestData\Cochran60\*"><Link>TestData\Cochran60\%(Filename)%(Extension)</Link><CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory></Content>
-    <Compile Include="..\BESHStat.Excel.Common.Tests\src\HsuMcb58Tests.vb"><Link>HsuMcb\HsuMcb58Tests.vb</Link></Compile>
-    <Compile Include="..\BESHStat.Excel.Common.Tests\src\HsuMcb57Tests.vb"><Link>HsuMcb\HsuMcb57Tests.vb</Link></Compile>
-    <Content Include="..\BESHStat.Excel.Common.Tests\TestData\HsuMcb58\*"><Link>TestData\HsuMcb58\%(Filename)%(Extension)</Link><CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory></Content>
-    <Content Include="..\BESHStat.Core.Tests\TestData\HsuMcb56\*"><Link>TestData\HsuMcb56\%(Filename)%(Extension)</Link><CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory></Content>
-    <Compile Include="..\BESHStat.Excel.Common.Tests\src\Dunnett54Tests.vb"><Link>Dunnett\Dunnett54Tests.vb</Link></Compile>
+    <Compile Include="..\BESHStat.Excel.Common.Tests\src\Cochran61Tests.vb">
+      <Link>Cochran61\Cochran61Tests.vb</Link>
+    </Compile>
+    <Compile Include="..\BESHStat.Core.Tests\src\StatTests\Cochran60Tests.vb">
+      <Link>Cochran60\Cochran60Tests.vb</Link>
+    </Compile>
+    <Content Include="..\BESHStat.Core.Tests\TestData\Cochran60\*">
+      <Link>TestData\Cochran60\%(Filename)%(Extension)</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Compile Include="..\BESHStat.Excel.Common.Tests\src\HsuMcb58Tests.vb">
+      <Link>HsuMcb\HsuMcb58Tests.vb</Link>
+    </Compile>
+    <Compile Include="..\BESHStat.Excel.Common.Tests\src\HsuMcb57Tests.vb">
+      <Link>HsuMcb\HsuMcb57Tests.vb</Link>
+    </Compile>
+    <Content Include="..\BESHStat.Excel.Common.Tests\TestData\HsuMcb58\*">
+      <Link>TestData\HsuMcb58\%(Filename)%(Extension)</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="..\BESHStat.Core.Tests\TestData\HsuMcb56\*">
+      <Link>TestData\HsuMcb56\%(Filename)%(Extension)</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Compile Include="..\BESHStat.Excel.Common.Tests\src\Dunnett54Tests.vb">
+      <Link>Dunnett\Dunnett54Tests.vb</Link>
+    </Compile>
     <Compile Include="src\Dunnett54AdapterTests.vb" />
     <Compile Include="src\DunnettInputFollowupTests.vb" />
     <Compile Include="src\DunnettMcpFollowupTests.vb" />
-    <Content Include="TestData\DunnettInputChart\*.csv"><CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory></Content>
-    <Compile Include="..\BESHStat.Excel.Common.Tests\src\Dunnett55Tests.vb"><Link>Dunnett\Dunnett55Tests.vb</Link></Compile>
+    <Content Include="TestData\DunnettInputChart\*.csv">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Compile Include="..\BESHStat.Excel.Common.Tests\src\Dunnett55Tests.vb">
+      <Link>Dunnett\Dunnett55Tests.vb</Link>
+    </Compile>
     <Compile Include="src\Dunnett55AdapterTests.vb" />
-    <Content Include="..\BESHStat.Excel.Common.Tests\TestData\Dunnett55\retained-worked-results.xml"><Link>TestData\Dunnett55\retained-worked-results.xml</Link><CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory></Content>
-    <Content Include="..\BESHStat.Core.Tests\TestData\Dunnett53\probabilities.tsv"><Link>TestData\Dunnett53\probabilities.tsv</Link><CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory></Content>
-    <Content Include="..\BESHStat.Core.Tests\TestData\Dunnett53\single-critical.tsv"><Link>TestData\Dunnett53\single-critical.tsv</Link><CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory></Content>
-    <Content Include="..\BESHStat.Core.Tests\TestData\Dunnett53\correlations.tsv"><Link>TestData\Dunnett53\correlations.tsv</Link><CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory></Content>
+    <Content Include="..\BESHStat.Excel.Common.Tests\TestData\Dunnett55\retained-worked-results.xml">
+      <Link>TestData\Dunnett55\retained-worked-results.xml</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="..\BESHStat.Core.Tests\TestData\Dunnett53\probabilities.tsv">
+      <Link>TestData\Dunnett53\probabilities.tsv</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="..\BESHStat.Core.Tests\TestData\Dunnett53\single-critical.tsv">
+      <Link>TestData\Dunnett53\single-critical.tsv</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="..\BESHStat.Core.Tests\TestData\Dunnett53\correlations.tsv">
+      <Link>TestData\Dunnett53\correlations.tsv</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
     <Compile Include="src\LegacyAnovaWorkflow07.vb" />
     <Compile Include="src\LegacyRegressionEffects08.vb" />
     <Compile Include="src\LegacyRegressionRemoval08.vb" />
@@ -151,8 +205,12 @@
       <Link>src\Gee12SemanticTests.vb</Link>
     </Compile>
     <Compile Include="src\Gee12AdapterTests.vb" />
-    <Compile Include="..\BESHStat.Excel.Common.Tests\src\Survival13Baselines.vb"><Link>src\Survival13Baselines.vb</Link></Compile>
-    <Compile Include="..\BESHStat.Excel.Common.Tests\src\Survival13WorkflowTests.vb"><Link>src\Survival13WorkflowTests.vb</Link></Compile>
+    <Compile Include="..\BESHStat.Excel.Common.Tests\src\Survival13Baselines.vb">
+      <Link>src\Survival13Baselines.vb</Link>
+    </Compile>
+    <Compile Include="..\BESHStat.Excel.Common.Tests\src\Survival13WorkflowTests.vb">
+      <Link>src\Survival13WorkflowTests.vb</Link>
+    </Compile>
     <Compile Include="src\Survival13AdapterTests.vb" />
     <Compile Include="src\Mixed14AdapterTests.vb" />
     <Compile Include="src\Mixed15AdapterTests.vb" />
@@ -161,38 +219,94 @@
     <Compile Include="src\Multivariate18AdapterTests.vb" />
     <Compile Include="src\Multivariate19AdapterTests.vb" />
     <Compile Include="src\Spc24AdapterTests.vb" />
-    <Compile Include="..\BESHStat.Excel.Common.Tests\src\Spc24Tests.vb"><Link>src\Spc24Tests.vb</Link></Compile>
-    <Compile Include="..\BESHStat.Excel.Common.Tests\src\Spc24Fixture.vb"><Link>src\Spc24Fixture.vb</Link></Compile>
-    <Compile Include="..\BESHStat.Excel.Common.Tests\src\Spc24LegacyProjection.vb"><Link>src\Spc24LegacyProjection.vb</Link></Compile>
-    <Compile Include="..\BESHStat.Excel.Common.Tests\src\Spc24ExpectedRejections.vb"><Link>src\Spc24ExpectedRejections.vb</Link></Compile>
+    <Compile Include="..\BESHStat.Excel.Common.Tests\src\Spc24Tests.vb">
+      <Link>src\Spc24Tests.vb</Link>
+    </Compile>
+    <Compile Include="..\BESHStat.Excel.Common.Tests\src\Spc24Fixture.vb">
+      <Link>src\Spc24Fixture.vb</Link>
+    </Compile>
+    <Compile Include="..\BESHStat.Excel.Common.Tests\src\Spc24LegacyProjection.vb">
+      <Link>src\Spc24LegacyProjection.vb</Link>
+    </Compile>
+    <Compile Include="..\BESHStat.Excel.Common.Tests\src\Spc24ExpectedRejections.vb">
+      <Link>src\Spc24ExpectedRejections.vb</Link>
+    </Compile>
     <Compile Include="src\Spc23AdapterTests.vb" />
-    <Compile Include="..\BESHStat.Excel.Common.Tests\src\Spc23Tests.vb"><Link>src\Spc23Tests.vb</Link></Compile>
-    <Compile Include="..\BESHStat.Excel.Common.Tests\src\Spc23Fixture.vb"><Link>src\Spc23Fixture.vb</Link></Compile>
-    <Compile Include="..\BESHStat.Excel.Common.Tests\src\Spc23Data.vb"><Link>src\Spc23Data.vb</Link></Compile>
-    <Compile Include="..\BESHStat.Excel.Common.Tests\src\Spc23LegacyPreparation.vb"><Link>src\Spc23LegacyPreparation.vb</Link></Compile>
+    <Compile Include="..\BESHStat.Excel.Common.Tests\src\Spc23Tests.vb">
+      <Link>src\Spc23Tests.vb</Link>
+    </Compile>
+    <Compile Include="..\BESHStat.Excel.Common.Tests\src\Spc23Fixture.vb">
+      <Link>src\Spc23Fixture.vb</Link>
+    </Compile>
+    <Compile Include="..\BESHStat.Excel.Common.Tests\src\Spc23Data.vb">
+      <Link>src\Spc23Data.vb</Link>
+    </Compile>
+    <Compile Include="..\BESHStat.Excel.Common.Tests\src\Spc23LegacyPreparation.vb">
+      <Link>src\Spc23LegacyPreparation.vb</Link>
+    </Compile>
     <Compile Include="src\Spc22AdapterTests.vb" />
-    <Compile Include="..\BESHStat.Excel.Common.Tests\src\Spc22Tests.vb"><Link>src\Spc22Tests.vb</Link></Compile>
-    <Compile Include="..\BESHStat.Excel.Common.Tests\src\Spc22LegacyRenderer.vb"><Link>src\Spc22LegacyRenderer.vb</Link></Compile>
+    <Compile Include="..\BESHStat.Excel.Common.Tests\src\Spc22Tests.vb">
+      <Link>src\Spc22Tests.vb</Link>
+    </Compile>
+    <Compile Include="..\BESHStat.Excel.Common.Tests\src\Spc22LegacyRenderer.vb">
+      <Link>src\Spc22LegacyRenderer.vb</Link>
+    </Compile>
     <Compile Include="src\Spc21AdapterTests.vb" />
-    <Compile Include="..\BESHStat.Excel.Common.Tests\src\Spc21Tests.vb"><Link>src\Spc21Tests.vb</Link></Compile>
-    <Compile Include="..\BESHStat.Excel.Common.Tests\src\Spc21Fixture.vb"><Link>src\Spc21Fixture.vb</Link></Compile>
-    <Compile Include="..\BESHStat.Excel.Common.Tests\src\Spc21LegacyPreparation.vb"><Link>src\Spc21LegacyPreparation.vb</Link></Compile>
+    <Compile Include="..\BESHStat.Excel.Common.Tests\src\Spc21Tests.vb">
+      <Link>src\Spc21Tests.vb</Link>
+    </Compile>
+    <Compile Include="..\BESHStat.Excel.Common.Tests\src\Spc21Fixture.vb">
+      <Link>src\Spc21Fixture.vb</Link>
+    </Compile>
+    <Compile Include="..\BESHStat.Excel.Common.Tests\src\Spc21LegacyPreparation.vb">
+      <Link>src\Spc21LegacyPreparation.vb</Link>
+    </Compile>
     <Compile Include="src\Multivariate20AdapterTests.vb" />
-    <Compile Include="..\BESHStat.Excel.Common.Tests\src\Multivariate20Tests.vb"><Link>src\Multivariate20Tests.vb</Link></Compile>
-    <Compile Include="..\BESHStat.Excel.Common.Tests\src\Multivariate19Tests.vb"><Link>src\Multivariate19Tests.vb</Link></Compile>
-    <Compile Include="..\BESHStat.Excel.Common.Tests\src\LegacyMultivariate18Layout.vb"><Link>src\LegacyMultivariate18Layout.vb</Link></Compile>
-    <Compile Include="..\BESHStat.Excel.Common.Tests\src\Multivariate18Tests.vb"><Link>src\Multivariate18Tests.vb</Link></Compile>
-    <Compile Include="..\BESHStat.Excel.Common.Tests\src\LegacyMultivariate17Selection.vb"><Link>src\LegacyMultivariate17Selection.vb</Link></Compile>
-    <Compile Include="..\BESHStat.Excel.Common.Tests\src\Multivariate17Tests.vb"><Link>src\Multivariate17Tests.vb</Link></Compile>
-    <Compile Include="..\BESHStat.Excel.Common.Tests\src\LegacyMixed16Selection.vb"><Link>src\LegacyMixed16Selection.vb</Link></Compile>
-    <Compile Include="..\BESHStat.Excel.Common.Tests\src\Mixed16PostEstimationTests.vb"><Link>src\Mixed16PostEstimationTests.vb</Link></Compile>
-    <Compile Include="..\BESHStat.Excel.Common.Tests\src\Mixed15FittingTests.vb"><Link>src\Mixed15FittingTests.vb</Link></Compile>
-    <Compile Include="..\BESHStat.Excel.Common.Tests\src\Mixed15FitParityTests.vb"><Link>src\Mixed15FitParityTests.vb</Link></Compile>
-    <Compile Include="..\BESHStat.Excel.Common.Tests\src\Mixed14Baselines.vb"><Link>src\Mixed14Baselines.vb</Link></Compile>
-    <Compile Include="..\BESHStat.Excel.Common.Tests\src\Mixed14ReportTests.vb"><Link>src\Mixed14ReportTests.vb</Link></Compile>
-    <Compile Include="..\BESHStat.Excel.Common.Tests\src\Mixed14WorkflowTests.vb"><Link>src\Mixed14WorkflowTests.vb</Link></Compile>
-    <Compile Include="..\BESHStat.Excel.Common.Tests\src\LegacyMixed14Options.vb"><Link>src\LegacyMixed14Options.vb</Link></Compile>
-    <Compile Include="..\BESHStat.Excel.Common.Tests\src\Survival13ReferenceTests.vb"><Link>src\Survival13ReferenceTests.vb</Link></Compile>
+    <Compile Include="..\BESHStat.Excel.Common.Tests\src\Multivariate20Tests.vb">
+      <Link>src\Multivariate20Tests.vb</Link>
+    </Compile>
+    <Compile Include="..\BESHStat.Excel.Common.Tests\src\Multivariate19Tests.vb">
+      <Link>src\Multivariate19Tests.vb</Link>
+    </Compile>
+    <Compile Include="..\BESHStat.Excel.Common.Tests\src\LegacyMultivariate18Layout.vb">
+      <Link>src\LegacyMultivariate18Layout.vb</Link>
+    </Compile>
+    <Compile Include="..\BESHStat.Excel.Common.Tests\src\Multivariate18Tests.vb">
+      <Link>src\Multivariate18Tests.vb</Link>
+    </Compile>
+    <Compile Include="..\BESHStat.Excel.Common.Tests\src\LegacyMultivariate17Selection.vb">
+      <Link>src\LegacyMultivariate17Selection.vb</Link>
+    </Compile>
+    <Compile Include="..\BESHStat.Excel.Common.Tests\src\Multivariate17Tests.vb">
+      <Link>src\Multivariate17Tests.vb</Link>
+    </Compile>
+    <Compile Include="..\BESHStat.Excel.Common.Tests\src\LegacyMixed16Selection.vb">
+      <Link>src\LegacyMixed16Selection.vb</Link>
+    </Compile>
+    <Compile Include="..\BESHStat.Excel.Common.Tests\src\Mixed16PostEstimationTests.vb">
+      <Link>src\Mixed16PostEstimationTests.vb</Link>
+    </Compile>
+    <Compile Include="..\BESHStat.Excel.Common.Tests\src\Mixed15FittingTests.vb">
+      <Link>src\Mixed15FittingTests.vb</Link>
+    </Compile>
+    <Compile Include="..\BESHStat.Excel.Common.Tests\src\Mixed15FitParityTests.vb">
+      <Link>src\Mixed15FitParityTests.vb</Link>
+    </Compile>
+    <Compile Include="..\BESHStat.Excel.Common.Tests\src\Mixed14Baselines.vb">
+      <Link>src\Mixed14Baselines.vb</Link>
+    </Compile>
+    <Compile Include="..\BESHStat.Excel.Common.Tests\src\Mixed14ReportTests.vb">
+      <Link>src\Mixed14ReportTests.vb</Link>
+    </Compile>
+    <Compile Include="..\BESHStat.Excel.Common.Tests\src\Mixed14WorkflowTests.vb">
+      <Link>src\Mixed14WorkflowTests.vb</Link>
+    </Compile>
+    <Compile Include="..\BESHStat.Excel.Common.Tests\src\LegacyMixed14Options.vb">
+      <Link>src\LegacyMixed14Options.vb</Link>
+    </Compile>
+    <Compile Include="..\BESHStat.Excel.Common.Tests\src\Survival13ReferenceTests.vb">
+      <Link>src\Survival13ReferenceTests.vb</Link>
+    </Compile>
     <Compile Include="..\BESHStat.Excel.Common.Tests\src\Gee12FailureAndProvenanceTests.vb">
       <Link>src\Gee12FailureAndProvenanceTests.vb</Link>
     </Compile>
@@ -232,7 +346,9 @@
     </Content>
     <Compile Include="src\Charts\BulletChartFacadeTests.vb" />
     <Compile Include="src\Charts\CategoricalHistogramFacadeTests.vb" />
-    <Compile Include="..\BESHStat.Core.Tests\src\Graphics\MannWhitney59Tests.vb"><Link>Graphics59\MannWhitney59Tests.vb</Link></Compile>
+    <Compile Include="..\BESHStat.Core.Tests\src\Graphics\MannWhitney59Tests.vb">
+      <Link>Graphics59\MannWhitney59Tests.vb</Link>
+    </Compile>
     <Compile Include="src\Charts\ChartAxisScalingFacadeTests.vb" />
     <Compile Include="src\Charts\ConvexHullPlotFacadeTests.vb" />
     <Compile Include="src\Charts\DumbbellPlotFacadeTests.vb" />
@@ -275,9 +391,15 @@
     <Compile Include="src\Multivariate\FactorAnalysisTests.vb" />
     <Compile Include="src\PsmCapabilityContractTests.vb" />
     <Compile Include="src\Psm25AdapterTests.vb" />
-    <Compile Include="..\BESHStat.Excel.Common.Tests\src\Psm25Tests.vb"><Link>Common\Psm25Tests.vb</Link></Compile>
-    <Compile Include="..\BESHStat.Excel.Common.Tests\src\Psm25Fixture.vb"><Link>Common\Psm25Fixture.vb</Link></Compile>
-    <Compile Include="..\BESHStat.Excel.Common.Tests\src\Psm25Legacy.vb"><Link>Common\Psm25Legacy.vb</Link></Compile>
+    <Compile Include="..\BESHStat.Excel.Common.Tests\src\Psm25Tests.vb">
+      <Link>Common\Psm25Tests.vb</Link>
+    </Compile>
+    <Compile Include="..\BESHStat.Excel.Common.Tests\src\Psm25Fixture.vb">
+      <Link>Common\Psm25Fixture.vb</Link>
+    </Compile>
+    <Compile Include="..\BESHStat.Excel.Common.Tests\src\Psm25Legacy.vb">
+      <Link>Common\Psm25Legacy.vb</Link>
+    </Compile>
     <Compile Include="My Project\AssemblyInfo.vb" />
     <Compile Include="My Project\Application.Designer.vb">
       <AutoGen>True</AutoGen>
@@ -305,17 +427,29 @@
     <Compile Include="src\StatFuncTests.vb" />
     <Compile Include="src\StatisticalProcessControl\SpcCapabilityTests.vb" />
     <Compile Include="src\StatisticalProcessControl\SpcModelsStatisticsEngineTests.vb" />
-    <Compile Include="..\BESHStat.Core.Tests\src\StatisticalProcessControl\SpcMultivariateTests.vb"><Link>src\StatisticalProcessControl\SpcMultivariateTests.vb</Link></Compile>
-    <Compile Include="..\BESHStat.Core.Tests\src\StatisticalProcessControl\SpcResultTablesAndDispatchTests.vb"><Link>src\StatisticalProcessControl\SpcResultTablesAndDispatchTests.vb</Link></Compile>
-    <Compile Include="..\BESHStat.Core.Tests\src\StatisticalProcessControl\SpcRuleEvaluatorTests.vb"><Link>src\StatisticalProcessControl\SpcRuleEvaluatorTests.vb</Link></Compile>
-    <Compile Include="..\BESHStat.Core.Tests\src\StatisticalProcessControl\SpcShewhartChartTests.vb"><Link>src\StatisticalProcessControl\SpcShewhartChartTests.vb</Link></Compile>
+    <Compile Include="..\BESHStat.Core.Tests\src\StatisticalProcessControl\SpcMultivariateTests.vb">
+      <Link>src\StatisticalProcessControl\SpcMultivariateTests.vb</Link>
+    </Compile>
+    <Compile Include="..\BESHStat.Core.Tests\src\StatisticalProcessControl\SpcResultTablesAndDispatchTests.vb">
+      <Link>src\StatisticalProcessControl\SpcResultTablesAndDispatchTests.vb</Link>
+    </Compile>
+    <Compile Include="..\BESHStat.Core.Tests\src\StatisticalProcessControl\SpcRuleEvaluatorTests.vb">
+      <Link>src\StatisticalProcessControl\SpcRuleEvaluatorTests.vb</Link>
+    </Compile>
+    <Compile Include="..\BESHStat.Core.Tests\src\StatisticalProcessControl\SpcShewhartChartTests.vb">
+      <Link>src\StatisticalProcessControl\SpcShewhartChartTests.vb</Link>
+    </Compile>
     <Compile Include="src\StatisticalProcessControl\SpcTestFixtures.vb" />
-    <Compile Include="..\BESHStat.Core.Tests\src\StatisticalProcessControl\SpcTimeWeightedChartTests.vb"><Link>src\StatisticalProcessControl\SpcTimeWeightedChartTests.vb</Link></Compile>
+    <Compile Include="..\BESHStat.Core.Tests\src\StatisticalProcessControl\SpcTimeWeightedChartTests.vb">
+      <Link>src\StatisticalProcessControl\SpcTimeWeightedChartTests.vb</Link>
+    </Compile>
     <Compile Include="src\UDFs\UdfBatch2Tests.vb" />
     <Compile Include="src\UDFs\UdfBatch3Tests.vb" />
     <Compile Include="src\UDFs\UdfImportFacadeTests.vb" />
     <Compile Include="src\UDFs\UdfInputBoundary39Tests.vb" />
-    <Compile Include="..\BESHStat.Excel.Common.Tests\src\UdfInputPolicy39Tests.vb"><Link>UDFs\UdfInputPolicy39Tests.vb</Link></Compile>
+    <Compile Include="..\BESHStat.Excel.Common.Tests\src\UdfInputPolicy39Tests.vb">
+      <Link>UDFs\UdfInputPolicy39Tests.vb</Link>
+    </Compile>
     <Compile Include="src\UDFs\UdfPreparation38AdapterTests.vb" />
     <Compile Include="src\UDFs\UdfHandleSessionTests.vb" />
     <Compile Include="src\InfrastructurePolicy44AdapterTests.vb" />
@@ -467,111 +601,233 @@
   <ItemGroup>
     <Compile Include="src\Charts\Graphics34AdapterTests.vb" />
     <Compile Include="src\Charts\LegacyCompletionShapes34.vb" />
-    <Compile Include="..\BESHStat.Core.Tests\src\Graphics\LegacyCompletionExtras34.vb"><Link>Graphics34\LegacyCompletionExtras34.vb</Link></Compile>
-    <Compile Include="..\BESHStat.Core.Tests\src\Graphics\LegacyCompletionPolicies34.vb"><Link>Graphics34\LegacyCompletionPolicies34.vb</Link></Compile>
-    <Compile Include="..\BESHStat.Core.Tests\src\Graphics\CompletionPolicyCases34.vb"><Link>Graphics34\CompletionPolicyCases34.vb</Link></Compile>
-    <Compile Include="..\BESHStat.Core.Tests\src\Graphics\LegacySpcBasis34.vb"><Link>Graphics34\LegacySpcBasis34.vb</Link></Compile>
-    <Compile Include="..\BESHStat.Core.Tests\src\Graphics\Graphics34CompletionBoundsTests.vb"><Link>Graphics34\Graphics34CompletionBoundsTests.vb</Link></Compile>
-    <Compile Include="..\BESHStat.Excel.Common.Tests\src\Graphics34CompletionLegendTests.vb"><Link>Graphics34\Graphics34CompletionLegendTests.vb</Link></Compile>
+    <Compile Include="..\BESHStat.Core.Tests\src\Graphics\LegacyCompletionExtras34.vb">
+      <Link>Graphics34\LegacyCompletionExtras34.vb</Link>
+    </Compile>
+    <Compile Include="..\BESHStat.Core.Tests\src\Graphics\LegacyCompletionPolicies34.vb">
+      <Link>Graphics34\LegacyCompletionPolicies34.vb</Link>
+    </Compile>
+    <Compile Include="..\BESHStat.Core.Tests\src\Graphics\CompletionPolicyCases34.vb">
+      <Link>Graphics34\CompletionPolicyCases34.vb</Link>
+    </Compile>
+    <Compile Include="..\BESHStat.Core.Tests\src\Graphics\LegacySpcBasis34.vb">
+      <Link>Graphics34\LegacySpcBasis34.vb</Link>
+    </Compile>
+    <Compile Include="..\BESHStat.Core.Tests\src\Graphics\Graphics34CompletionBoundsTests.vb">
+      <Link>Graphics34\Graphics34CompletionBoundsTests.vb</Link>
+    </Compile>
+    <Compile Include="..\BESHStat.Excel.Common.Tests\src\Graphics34CompletionLegendTests.vb">
+      <Link>Graphics34\Graphics34CompletionLegendTests.vb</Link>
+    </Compile>
     <Compile Include="src\Charts\LegacyCompletionPreparation34.vb" />
     <Compile Include="src\Charts\CompletionPreparationCases34.vb" />
     <Compile Include="src\Charts\LegacyCompletionSeries34.vb" />
     <Compile Include="src\Charts\CompletionSeriesCases34.vb" />
-    <Compile Include="..\BESHStat.Excel.Common.Tests\src\Graphics34CompletionSeriesTests.vb"><Link>Graphics34\Graphics34CompletionSeriesTests.vb</Link></Compile>
+    <Compile Include="..\BESHStat.Excel.Common.Tests\src\Graphics34CompletionSeriesTests.vb">
+      <Link>Graphics34\Graphics34CompletionSeriesTests.vb</Link>
+    </Compile>
     <Compile Include="src\Charts\Graphics34CompletionPreparationTests.vb" />
-    <Compile Include="..\BESHStat.Core.Tests\src\Graphics\Completion34Cases.vb"><Link>Graphics34\Completion34Cases.vb</Link></Compile>
-    <Compile Include="..\BESHStat.Core.Tests\src\Graphics\Graphics34CompletionGeometryTests.vb"><Link>Graphics34\Graphics34CompletionGeometryTests.vb</Link></Compile>
+    <Compile Include="..\BESHStat.Core.Tests\src\Graphics\Completion34Cases.vb">
+      <Link>Graphics34\Completion34Cases.vb</Link>
+    </Compile>
+    <Compile Include="..\BESHStat.Core.Tests\src\Graphics\Graphics34CompletionGeometryTests.vb">
+      <Link>Graphics34\Graphics34CompletionGeometryTests.vb</Link>
+    </Compile>
     <Compile Include="src\Charts\LegacyLayouts34.vb" />
-    <Compile Include="..\BESHStat.Core.Tests\src\Graphics\Graphics34Tests.vb"><Link>Graphics34\Graphics34Tests.vb</Link></Compile>
-    <Compile Include="..\BESHStat.Core.Tests\src\Graphics\LegacySpecialty34.vb"><Link>Graphics34\LegacySpecialty34.vb</Link></Compile>
-    <Compile Include="..\BESHStat.Core.Tests\src\Graphics\LegacyReference34.vb"><Link>Graphics34\LegacyReference34.vb</Link></Compile>
-    <Compile Include="..\BESHStat.Excel.Common.Tests\src\Graphics34LoveTests.vb"><Link>Graphics34\Graphics34LoveTests.vb</Link></Compile>
+    <Compile Include="..\BESHStat.Core.Tests\src\Graphics\Graphics34Tests.vb">
+      <Link>Graphics34\Graphics34Tests.vb</Link>
+    </Compile>
+    <Compile Include="..\BESHStat.Core.Tests\src\Graphics\LegacySpecialty34.vb">
+      <Link>Graphics34\LegacySpecialty34.vb</Link>
+    </Compile>
+    <Compile Include="..\BESHStat.Core.Tests\src\Graphics\LegacyReference34.vb">
+      <Link>Graphics34\LegacyReference34.vb</Link>
+    </Compile>
+    <Compile Include="..\BESHStat.Excel.Common.Tests\src\Graphics34LoveTests.vb">
+      <Link>Graphics34\Graphics34LoveTests.vb</Link>
+    </Compile>
     <Compile Include="src\Charts\Graphics32AdapterTests.vb" />
-    <Compile Include="..\BESHStat.Core.Tests\src\Graphics\Graphics32Tests.vb"><Link>Graphics32\Graphics32Tests.vb</Link></Compile>
-    <Compile Include="..\BESHStat.Core.Tests\src\Graphics\Graphics32ViolinTests.vb"><Link>Graphics32\Graphics32ViolinTests.vb</Link></Compile>
-    <Compile Include="..\BESHStat.Core.Tests\src\Graphics\LegacyGraphics32.vb"><Link>Graphics32\LegacyGraphics32.vb</Link></Compile>
+    <Compile Include="..\BESHStat.Core.Tests\src\Graphics\Graphics32Tests.vb">
+      <Link>Graphics32\Graphics32Tests.vb</Link>
+    </Compile>
+    <Compile Include="..\BESHStat.Core.Tests\src\Graphics\Graphics32ViolinTests.vb">
+      <Link>Graphics32\Graphics32ViolinTests.vb</Link>
+    </Compile>
+    <Compile Include="..\BESHStat.Core.Tests\src\Graphics\LegacyGraphics32.vb">
+      <Link>Graphics32\LegacyGraphics32.vb</Link>
+    </Compile>
     <Compile Include="src\Charts\Graphics31AdapterTests.vb" />
     <Compile Include="src\Charts\Graphics69DetrendedAdapterTests.vb" />
     <Compile Include="src\Charts\Graphics69RunSeamTests.vb" />
-    <Compile Include="..\BESHStat.Core.Tests\src\Graphics\Graphics31RocTests.vb"><Link>Graphics31\Graphics31RocTests.vb</Link></Compile>
-    <Compile Include="..\BESHStat.Core.Tests\src\Graphics\Graphics31NormalPlotTests.vb"><Link>Graphics31\Graphics31NormalPlotTests.vb</Link></Compile>
-    <Compile Include="..\BESHStat.Core.Tests\src\Graphics\Graphics31Evidence.vb"><Link>Graphics31\Graphics31Evidence.vb</Link></Compile>
-    <Compile Include="..\BESHStat.Excel.Common.Tests\src\Graphics31SourceIdentityTests.vb"><Link>Graphics31\Graphics31SourceIdentityTests.vb</Link></Compile>
+    <Compile Include="..\BESHStat.Core.Tests\src\Graphics\Graphics31RocTests.vb">
+      <Link>Graphics31\Graphics31RocTests.vb</Link>
+    </Compile>
+    <Compile Include="..\BESHStat.Core.Tests\src\Graphics\Graphics31NormalPlotTests.vb">
+      <Link>Graphics31\Graphics31NormalPlotTests.vb</Link>
+    </Compile>
+    <Compile Include="..\BESHStat.Core.Tests\src\Graphics\Graphics31Evidence.vb">
+      <Link>Graphics31\Graphics31Evidence.vb</Link>
+    </Compile>
+    <Compile Include="..\BESHStat.Excel.Common.Tests\src\Graphics31SourceIdentityTests.vb">
+      <Link>Graphics31\Graphics31SourceIdentityTests.vb</Link>
+    </Compile>
     <Compile Include="src\Charts\Graphics30AdapterTests.vb" />
-    <Compile Include="..\BESHStat.Core.Tests\src\Graphics\Graphics30Tests.vb"><Link>Graphics30\Graphics30Tests.vb</Link></Compile>
-    <Compile Include="..\BESHStat.Core.Tests\src\Graphics\LegacyGraphics30.vb"><Link>Graphics30\LegacyGraphics30.vb</Link></Compile>
-    <Compile Include="..\BESHStat.Core.Tests\src\Graphics\LegacyBoxBounds30.vb"><Link>Graphics30\LegacyBoxBounds30.vb</Link></Compile>
-    <Compile Include="..\BESHStat.Excel.Common.Tests\src\OrderedPlotGroups30Tests.vb"><Link>Graphics30\OrderedPlotGroups30Tests.vb</Link></Compile>
+    <Compile Include="..\BESHStat.Core.Tests\src\Graphics\Graphics30Tests.vb">
+      <Link>Graphics30\Graphics30Tests.vb</Link>
+    </Compile>
+    <Compile Include="..\BESHStat.Core.Tests\src\Graphics\LegacyGraphics30.vb">
+      <Link>Graphics30\LegacyGraphics30.vb</Link>
+    </Compile>
+    <Compile Include="..\BESHStat.Core.Tests\src\Graphics\LegacyBoxBounds30.vb">
+      <Link>Graphics30\LegacyBoxBounds30.vb</Link>
+    </Compile>
+    <Compile Include="..\BESHStat.Excel.Common.Tests\src\OrderedPlotGroups30Tests.vb">
+      <Link>Graphics30\OrderedPlotGroups30Tests.vb</Link>
+    </Compile>
   </ItemGroup>
   <Import Project="packages\MSTest.TestAdapter.2.2.10\build\net46\MSTest.TestAdapter.targets" Condition="Exists('packages\MSTest.TestAdapter.2.2.10\build\net46\MSTest.TestAdapter.targets')" />
   <ItemGroup>
-    <Compile Include="..\BESHStat.Excel.Common.Tests\src\Planning26Tests.vb"><Link>Common\Planning26Tests.vb</Link></Compile>
-    <Compile Include="..\BESHStat.Excel.Common.Tests\src\Planning26LegacyText.vb"><Link>Common\Planning26LegacyText.vb</Link></Compile>
-    <Compile Include="..\BESHStat.Excel.Common.Tests\src\Planning26LegacyCore.vb"><Link>Common\Planning26LegacyCore.vb</Link></Compile>
-    <Compile Include="..\BESHStat.Excel.Common.Tests\src\Agreement26Tests.vb"><Link>Common\Agreement26Tests.vb</Link></Compile>
-    <Compile Include="..\BESHStat.Excel.Common.Tests\src\Agreement26Legacy.vb"><Link>Common\Agreement26Legacy.vb</Link></Compile>
-    <Compile Include="..\BESHStat.Excel.Common.Tests\src\Agreement26Reference.vb"><Link>Common\Agreement26Reference.vb</Link></Compile>
+    <Compile Include="..\BESHStat.Excel.Common.Tests\src\Planning26Tests.vb">
+      <Link>Common\Planning26Tests.vb</Link>
+    </Compile>
+    <Compile Include="..\BESHStat.Excel.Common.Tests\src\Planning26LegacyText.vb">
+      <Link>Common\Planning26LegacyText.vb</Link>
+    </Compile>
+    <Compile Include="..\BESHStat.Excel.Common.Tests\src\Planning26LegacyCore.vb">
+      <Link>Common\Planning26LegacyCore.vb</Link>
+    </Compile>
+    <Compile Include="..\BESHStat.Excel.Common.Tests\src\Agreement26Tests.vb">
+      <Link>Common\Agreement26Tests.vb</Link>
+    </Compile>
+    <Compile Include="..\BESHStat.Excel.Common.Tests\src\Agreement26Legacy.vb">
+      <Link>Common\Agreement26Legacy.vb</Link>
+    </Compile>
+    <Compile Include="..\BESHStat.Excel.Common.Tests\src\Agreement26Reference.vb">
+      <Link>Common\Agreement26Reference.vb</Link>
+    </Compile>
     <Compile Include="src\Agreement26AdapterTests.vb" />
   </ItemGroup>
   <ItemGroup>
-    <Compile Include="..\BESHStat.Excel.Common.Tests\src\Output28PresentationTests.vb"><Link>Common\Output28PresentationTests.vb</Link></Compile>
-    <Compile Include="..\BESHStat.Excel.Common.Tests\src\Output28SafetyAndAxisTests.vb"><Link>Common\Output28SafetyAndAxisTests.vb</Link></Compile>
+    <Compile Include="..\BESHStat.Excel.Common.Tests\src\Output28PresentationTests.vb">
+      <Link>Common\Output28PresentationTests.vb</Link>
+    </Compile>
+    <Compile Include="..\BESHStat.Excel.Common.Tests\src\Output28SafetyAndAxisTests.vb">
+      <Link>Common\Output28SafetyAndAxisTests.vb</Link>
+    </Compile>
     <Compile Include="src\DataManagement\Output28AdapterTests.vb" />
   </ItemGroup>
   <ItemGroup>
-    <Compile Include="..\BESHStat.Core.Tests\src\Graphics\LegacyXyz33.vb"><Link>Graphics33\LegacyXyz33.vb</Link></Compile>
-    <Compile Include="..\BESHStat.Core.Tests\src\Graphics\LegacyScatter33.vb"><Link>Graphics33\LegacyScatter33.vb</Link></Compile>
-    <Compile Include="..\BESHStat.Core.Tests\src\Graphics\LegacyWire33.vb"><Link>Graphics33\LegacyWire33.vb</Link></Compile>
-    <Compile Include="..\BESHStat.Core.Tests\src\Graphics\Graphics33Tests.vb"><Link>Graphics33\Graphics33Tests.vb</Link></Compile>
+    <Compile Include="..\BESHStat.Core.Tests\src\Graphics\LegacyXyz33.vb">
+      <Link>Graphics33\LegacyXyz33.vb</Link>
+    </Compile>
+    <Compile Include="..\BESHStat.Core.Tests\src\Graphics\LegacyScatter33.vb">
+      <Link>Graphics33\LegacyScatter33.vb</Link>
+    </Compile>
+    <Compile Include="..\BESHStat.Core.Tests\src\Graphics\LegacyWire33.vb">
+      <Link>Graphics33\LegacyWire33.vb</Link>
+    </Compile>
+    <Compile Include="..\BESHStat.Core.Tests\src\Graphics\Graphics33Tests.vb">
+      <Link>Graphics33\Graphics33Tests.vb</Link>
+    </Compile>
     <Compile Include="src\Charts\Graphics33AdapterTests.vb" />
   </ItemGroup>
-  <ItemGroup><Compile Include="src\Charts\LegacyCompletionNativeState34.vb" /></ItemGroup>
-  <ItemGroup><Compile Include="src\Charts\Graphics34CompletionNativeStateTests.vb" /></ItemGroup>
   <ItemGroup>
-    <Compile Include="..\BESHStat.Excel.Common.Tests\src\Legacy35.vb"><Link>Charts35\Legacy35.vb</Link></Compile>
-    <Compile Include="..\BESHStat.Excel.Common.Tests\src\LegacyLoveProjection35.vb"><Link>Charts35\LegacyLoveProjection35.vb</Link></Compile>
-    <Compile Include="..\BESHStat.Excel.Common.Tests\src\Cases35.vb"><Link>Charts35\Cases35.vb</Link></Compile>
-    <Compile Include="..\BESHStat.Excel.Common.Tests\src\Graphics35Tests.vb"><Link>Charts35\Graphics35Tests.vb</Link></Compile>
-    <Compile Include="..\BESHStat.Core.Tests\src\Graphics\Graphics35GeometryTests.vb"><Link>Charts35\Graphics35GeometryTests.vb</Link></Compile>
-    <Compile Include="src\Charts\Graphics35AdapterTests.vb"/>
+    <Compile Include="src\Charts\LegacyCompletionNativeState34.vb" />
   </ItemGroup>
   <ItemGroup>
-    <Compile Include="..\BESHStat.Core.Tests\src\Graphics\Legacy36.vb"><Link>Graphics36\Legacy36.vb</Link></Compile>
-    <Compile Include="..\BESHStat.Core.Tests\src\Graphics\Cases36.vb"><Link>Graphics36\Cases36.vb</Link></Compile>
-    <Compile Include="..\BESHStat.Core.Tests\src\Graphics\Graphics36GeometryTests.vb"><Link>Graphics36\Graphics36GeometryTests.vb</Link></Compile>
-    <Compile Include="..\BESHStat.Excel.Common.Tests\src\LegacyPresentation36.vb"><Link>Graphics36\LegacyPresentation36.vb</Link></Compile>
-    <Compile Include="..\BESHStat.Excel.Common.Tests\src\Graphics36PresentationTests.vb"><Link>Graphics36\Graphics36PresentationTests.vb</Link></Compile>
-    <Compile Include="..\BESHStat.Excel.Common.Tests\src\LegacyPresentation36V2.vb"><Link>Graphics36\LegacyPresentation36V2.vb</Link></Compile>
+    <Compile Include="src\Charts\Graphics34CompletionNativeStateTests.vb" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="..\BESHStat.Excel.Common.Tests\src\Legacy35.vb">
+      <Link>Charts35\Legacy35.vb</Link>
+    </Compile>
+    <Compile Include="..\BESHStat.Excel.Common.Tests\src\LegacyLoveProjection35.vb">
+      <Link>Charts35\LegacyLoveProjection35.vb</Link>
+    </Compile>
+    <Compile Include="..\BESHStat.Excel.Common.Tests\src\Cases35.vb">
+      <Link>Charts35\Cases35.vb</Link>
+    </Compile>
+    <Compile Include="..\BESHStat.Excel.Common.Tests\src\Graphics35Tests.vb">
+      <Link>Charts35\Graphics35Tests.vb</Link>
+    </Compile>
+    <Compile Include="..\BESHStat.Core.Tests\src\Graphics\Graphics35GeometryTests.vb">
+      <Link>Charts35\Graphics35GeometryTests.vb</Link>
+    </Compile>
+    <Compile Include="src\Charts\Graphics35AdapterTests.vb" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="..\BESHStat.Core.Tests\src\Graphics\Legacy36.vb">
+      <Link>Graphics36\Legacy36.vb</Link>
+    </Compile>
+    <Compile Include="..\BESHStat.Core.Tests\src\Graphics\Cases36.vb">
+      <Link>Graphics36\Cases36.vb</Link>
+    </Compile>
+    <Compile Include="..\BESHStat.Core.Tests\src\Graphics\Graphics36GeometryTests.vb">
+      <Link>Graphics36\Graphics36GeometryTests.vb</Link>
+    </Compile>
+    <Compile Include="..\BESHStat.Excel.Common.Tests\src\LegacyPresentation36.vb">
+      <Link>Graphics36\LegacyPresentation36.vb</Link>
+    </Compile>
+    <Compile Include="..\BESHStat.Excel.Common.Tests\src\Graphics36PresentationTests.vb">
+      <Link>Graphics36\Graphics36PresentationTests.vb</Link>
+    </Compile>
+    <Compile Include="..\BESHStat.Excel.Common.Tests\src\LegacyPresentation36V2.vb">
+      <Link>Graphics36\LegacyPresentation36V2.vb</Link>
+    </Compile>
     <Compile Include="src\Charts\Graphics36AdapterTests.vb" />
   </ItemGroup>
-
   <ItemGroup>
-    <Compile Include="..\BESHStat.Core.Tests\src\Graphics\Graphics37Original.vb"><Link>Graphics37\Graphics37Original.vb</Link></Compile>
-    <Compile Include="..\BESHStat.Core.Tests\src\Graphics\Graphics37Cases.vb"><Link>Graphics37\Graphics37Cases.vb</Link></Compile>
-    <Compile Include="..\BESHStat.Core.Tests\src\Graphics\Graphics37OriginalSeries.vb"><Link>Graphics37\Graphics37OriginalSeries.vb</Link></Compile>
-    <Compile Include="..\BESHStat.Core.Tests\src\Graphics\Graphics37GeometryTests.vb"><Link>Graphics37\Graphics37GeometryTests.vb</Link></Compile>
-    <Compile Include="..\BESHStat.Excel.Common.Tests\src\Graphics37CurrentPrefixes.vb"><Link>Graphics37\Graphics37CurrentPrefixes.vb</Link></Compile>
-    <Compile Include="..\BESHStat.Excel.Common.Tests\src\Graphics37PresentationTests.vb"><Link>Graphics37\Graphics37PresentationTests.vb</Link></Compile>
-    <Compile Include="src\Charts\Graphics37AdapterTests.vb"><Link>Graphics37\Graphics37AdapterTests.vb</Link></Compile>
+    <Compile Include="..\BESHStat.Core.Tests\src\Graphics\Graphics37Original.vb">
+      <Link>Graphics37\Graphics37Original.vb</Link>
+    </Compile>
+    <Compile Include="..\BESHStat.Core.Tests\src\Graphics\Graphics37Cases.vb">
+      <Link>Graphics37\Graphics37Cases.vb</Link>
+    </Compile>
+    <Compile Include="..\BESHStat.Core.Tests\src\Graphics\Graphics37OriginalSeries.vb">
+      <Link>Graphics37\Graphics37OriginalSeries.vb</Link>
+    </Compile>
+    <Compile Include="..\BESHStat.Core.Tests\src\Graphics\Graphics37GeometryTests.vb">
+      <Link>Graphics37\Graphics37GeometryTests.vb</Link>
+    </Compile>
+    <Compile Include="..\BESHStat.Excel.Common.Tests\src\Graphics37CurrentPrefixes.vb">
+      <Link>Graphics37\Graphics37CurrentPrefixes.vb</Link>
+    </Compile>
+    <Compile Include="..\BESHStat.Excel.Common.Tests\src\Graphics37PresentationTests.vb">
+      <Link>Graphics37\Graphics37PresentationTests.vb</Link>
+    </Compile>
   </ItemGroup>
   <ItemGroup>
-    <Compile Include="..\BESHStat.Core.Tests\src\StatTests\KolmogorovSmirnov62Tests.vb"><Link>KS62\KolmogorovSmirnov62Tests.vb</Link></Compile>
-    <Compile Include="..\BESHStat.Excel.Common.Tests\src\Ks62ReportTests.vb"><Link>KS62\Ks62ReportTests.vb</Link></Compile>
+    <Compile Include="..\BESHStat.Core.Tests\src\StatTests\KolmogorovSmirnov62Tests.vb">
+      <Link>KS62\KolmogorovSmirnov62Tests.vb</Link>
+    </Compile>
+    <Compile Include="..\BESHStat.Excel.Common.Tests\src\Ks62ReportTests.vb">
+      <Link>KS62\Ks62ReportTests.vb</Link>
+    </Compile>
   </ItemGroup>
   <ItemGroup>
-    <Compile Include="..\BESHStat.Core.Tests\src\StatTests\FittedNormalKs63Tests.vb"><Link>KS63\FittedNormalKs63Tests.vb</Link></Compile>
-    <Compile Include="..\BESHStat.Excel.Common.Tests\src\Ks63ReportTests.vb"><Link>KS63\Ks63ReportTests.vb</Link></Compile>
+    <Compile Include="..\BESHStat.Core.Tests\src\StatTests\FittedNormalKs63Tests.vb">
+      <Link>KS63\FittedNormalKs63Tests.vb</Link>
+    </Compile>
+    <Compile Include="..\BESHStat.Excel.Common.Tests\src\Ks63ReportTests.vb">
+      <Link>KS63\Ks63ReportTests.vb</Link>
+    </Compile>
     <Compile Include="src\Ks63AdapterTests.vb" />
   </ItemGroup>
   <ItemGroup>
-    <Compile Include="..\BESHStat.Excel.Common.Tests\src\KsPlot64Tests.vb"><Link>KS64\KsPlot64Tests.vb</Link></Compile>
-    <Compile Include="..\BESHStat.Excel.Common.Tests\src\KsChart64PreparationTests.vb"><Link>KS64\KsChart64PreparationTests.vb</Link></Compile>
+    <Compile Include="..\BESHStat.Excel.Common.Tests\src\KsPlot64Tests.vb">
+      <Link>KS64\KsPlot64Tests.vb</Link>
+    </Compile>
+    <Compile Include="..\BESHStat.Excel.Common.Tests\src\KsChart64PreparationTests.vb">
+      <Link>KS64\KsChart64PreparationTests.vb</Link>
+    </Compile>
     <Compile Include="src\Ks64RendererTests.vb" />
     <Compile Include="src\Ks64OutputTests.vb" />
   </ItemGroup>
   <ItemGroup>
     <Compile Include="src\GrubbsConsumerTests.vb" />
-    <Compile Include="..\BESHStat.Core.Tests\src\StatTests\GrubbsFirstObservationTests.vb"><Link>Grubbs\GrubbsFirstObservationTests.vb</Link></Compile>
+    <Compile Include="..\BESHStat.Core.Tests\src\StatTests\GrubbsFirstObservationTests.vb">
+      <Link>Grubbs\GrubbsFirstObservationTests.vb</Link>
+    </Compile>
   </ItemGroup>
   <ItemGroup>
     <Compile Include="src\StatisticalPlotAdapterTests.vb" />

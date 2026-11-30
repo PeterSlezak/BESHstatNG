@@ -829,7 +829,7 @@ Public Class UdfPreparation38AdapterTests
         Public Function ToSingle(provider As IFormatProvider) As Single Implements IConvertible.ToSingle
             Throw New NotSupportedException()
         End Function
-        Public Function ToString(provider As IFormatProvider) As String Implements IConvertible.ToString
+        Public Overloads Function ToString(provider As IFormatProvider) As String Implements IConvertible.ToString
             Throw New NotSupportedException()
         End Function
         Public Function ToUInt16(provider As IFormatProvider) As UShort Implements IConvertible.ToUInt16

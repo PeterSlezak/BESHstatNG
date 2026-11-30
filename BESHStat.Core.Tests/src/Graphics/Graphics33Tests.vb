@@ -89,13 +89,14 @@ Public Class Graphics33Tests
                 Next
                 Dim before = DirectCast(data.Clone(), Double(,)), old As New LegacyScatter33(data, Enumerable.Repeat("same", p).ToArray(), Nothing, 0.37)
                 old.settingInputs((mode And 1) <> 0, (mode And 2) <> 0)
+                Dim inmode As Integer = mode
                 For repeat As Integer = 0 To 1
                     Dim e = Graphics30Tests.ExceptionType(Sub() old.transformData()), actual As ScatterMatrixPanelData = Nothing
                     Dim a = Graphics30Tests.ExceptionType(Sub()
                                                             Dim normalized = ScatterMatrixDataCore.Normalize(data, 0.1)
-                                                            If (mode And 1) <> 0 Then Graphics31Evidence.EqualBits(Field(Of Double(,))(old, "CorrMatrix").Cast(Of Double)().ToArray(), ScatterMatrixSeriesCore.Correlations(data).Cast(Of Double)().ToArray())
-                                                            actual = ScatterMatrixSeriesCore.PanelCoordinates(normalized.Values, 0.1, (mode And 2) <> 0)
-                                                        End Sub)
+                                                              If (inmode And 1) <> 0 Then Graphics31Evidence.EqualBits(Field(Of Double(,))(old, "CorrMatrix").Cast(Of Double)().ToArray(), ScatterMatrixSeriesCore.Correlations(data).Cast(Of Double)().ToArray())
+                                                              actual = ScatterMatrixSeriesCore.PanelCoordinates(normalized.Values, 0.1, (inmode And 2) <> 0)
+                                                          End Sub)
                     Assert.AreEqual(e, a)
                     If e Is Nothing Then
                         Graphics31Evidence.EqualBits(Field(Of Double(,))(old, "ScaledData").Cast(Of Double)().ToArray(), actual.Values.Cast(Of Double)().ToArray())
