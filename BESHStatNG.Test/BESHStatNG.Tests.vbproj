@@ -172,7 +172,6 @@
     <Compile Include="src\Dunnett54AdapterTests.vb" />
     <Compile Include="src\DunnettInputFollowupTests.vb" />
     <Compile Include="src\DunnettMcpFollowupTests.vb" />
-    <Content Include="test.runsettings.xml" />
     <Content Include="TestData\DunnettInputChart\*.csv">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
