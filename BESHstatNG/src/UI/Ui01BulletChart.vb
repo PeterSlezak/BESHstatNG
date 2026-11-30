@@ -700,10 +700,6 @@ Public Class Ui01BulletChart
         Return numericBoundaries >= 2
     End Function
 
-    Private Shared Function DropFirstVectorItem(values As Object()) As Object()
-        Return Global.BESHStatNG.ExcelCommon.VectorHeaderTailPolicy.DropFirstPreservingNothing(values)
-    End Function
-
     Private Shared Function DropFirstMatrixRow(values As Object(,)) As Object(,)
         If values Is Nothing Then Return Nothing
 
@@ -825,18 +821,18 @@ Public Class Ui01BulletChart
             'Accept the common Excel workflow where users select the column headings together
             'with the data.  The detection deliberately ignores the text measure-label column.
             If HasLeadingHeader(actualValues, targetValues, qualitativeRanges) Then
-                measureLabels = DropFirstVectorItem(measureLabels)
-                actualValues = DropFirstVectorItem(actualValues)
-                targetValues = DropFirstVectorItem(targetValues)
+                measureLabels = Global.BESHStatNG.ExcelCommon.VectorHeaderTailPolicy.DropFirstPreservingNothing(measureLabels)
+                actualValues = Global.BESHStatNG.ExcelCommon.VectorHeaderTailPolicy.DropFirstPreservingNothing(actualValues)
+                targetValues = Global.BESHStatNG.ExcelCommon.VectorHeaderTailPolicy.DropFirstPreservingNothing(targetValues)
                 qualitativeRanges = DropFirstMatrixRow(qualitativeRanges)
-                subtitles = DropFirstVectorItem(subtitles)
-                directions = DropFirstVectorItem(directions)
-                scaleMaximums = DropFirstVectorItem(scaleMaximums)
-                majorIntervals = DropFirstVectorItem(majorIntervals)
+                subtitles = Global.BESHStatNG.ExcelCommon.VectorHeaderTailPolicy.DropFirstPreservingNothing(subtitles)
+                directions = Global.BESHStatNG.ExcelCommon.VectorHeaderTailPolicy.DropFirstPreservingNothing(directions)
+                scaleMaximums = Global.BESHStatNG.ExcelCommon.VectorHeaderTailPolicy.DropFirstPreservingNothing(scaleMaximums)
+                majorIntervals = Global.BESHStatNG.ExcelCommon.VectorHeaderTailPolicy.DropFirstPreservingNothing(majorIntervals)
             End If
 
             Dim options As BulletChartOptions = Me.GetPlotOptions()
-            Dim result As BulletChartResult = BulletChart.Compute(measureLabels,
+            Dim result As BulletChartResult = Global.BESHStatNG.BulletChartCore.Compute(measureLabels,
                                                                   actualValues,
                                                                   targetValues,
                                                                   qualitativeRanges,

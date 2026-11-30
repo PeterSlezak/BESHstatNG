@@ -17,15 +17,16 @@ Public Class CategoricalHistogramFacadeTests
         Dim options As New CategoricalHistogramOptions With {
             .PlotType = CategoricalHistogramPlotType.StackedBar,
             .BinningRule = CategoricalHistogramBinningRule.Sturges}
-        Dim actual = CategoricalHistogram.Compute(values, groups, options)
-        Dim expected = CategoricalHistogramCore.Compute(values, groups, options)
-        Assert.AreEqual(expected.GroupCount, actual.GroupCount)
-        Assert.AreEqual(expected.BinCount, actual.BinCount)
-        Assert.AreEqual(expected.BinWidth, actual.BinWidth)
-        CollectionAssert.AreEqual(expected.BinMidpoints, actual.BinMidpoints)
-        For i As Integer = 0 To expected.GroupCount - 1
-            Assert.AreEqual(expected.Series(i).Name, actual.Series(i).Name)
-            CollectionAssert.AreEqual(expected.Series(i).PlotValues, actual.Series(i).PlotValues)
+        Dim actual = Global.BESHStatNG.CategoricalHistogramCore.Compute(values, groups, options)
+        Dim expectedNames As String() = {"A", "B"}
+        Dim expectedPlotValues As Double() = {0.0625R, 0.0625R, 0.0625R, 0.0625R}
+        Assert.AreEqual(2, actual.GroupCount)
+        Assert.AreEqual(4, actual.BinCount)
+        Assert.AreEqual(2.0R, actual.BinWidth)
+        CollectionAssert.AreEqual(New Double() {1.0R, 3.0R, 5.0R, 7.0R}, actual.BinMidpoints)
+        For i As Integer = 0 To 1
+            Assert.AreEqual(expectedNames(i), actual.Series(i).Name)
+            CollectionAssert.AreEqual(expectedPlotValues, actual.Series(i).PlotValues)
         Next
     End Sub
 
@@ -37,11 +38,10 @@ Public Class CategoricalHistogramFacadeTests
         Dim options As New CategoricalHistogramOptions With {
             .PlotType = CategoricalHistogramPlotType.Comparative,
             .ComparativeOrientation = CategoricalHistogramComparativeOrientation.Horizontal}
-        Dim actual = CategoricalHistogram.Compute(values, groups, options)
-        Dim expected = CategoricalHistogramCore.Compute(values, groups, options)
-        Assert.AreEqual(expected.ExcludedObservationCount, actual.ExcludedObservationCount)
-        Assert.AreEqual(expected.UsableObservationCount, actual.UsableObservationCount)
-        Assert.AreEqual(expected.Options.ComparativeOrientation, actual.Options.ComparativeOrientation)
-        CollectionAssert.AreEqual(expected.Series(1).PerGroupPercent, actual.Series(1).PerGroupPercent)
+        Dim actual = Global.BESHStatNG.CategoricalHistogramCore.Compute(values, groups, options)
+        Assert.AreEqual(2, actual.ExcludedObservationCount)
+        Assert.AreEqual(3, actual.UsableObservationCount)
+        Assert.AreEqual(CategoricalHistogramComparativeOrientation.Horizontal, actual.Options.ComparativeOrientation)
+        CollectionAssert.AreEqual(New Double() {50.0R, 50.0R}, actual.Series(1).PerGroupPercent)
     End Sub
 End Class

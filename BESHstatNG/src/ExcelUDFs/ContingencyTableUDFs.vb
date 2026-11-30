@@ -85,7 +85,7 @@ Namespace WorksheetFunctions
                 Dim tab(,) As Integer = Nothing
                 If Not Global.BESHStatNG.UdfDataImport.TryGetContingencyTable(table, tab) Then Return ExcelError.ExcelErrorValue
                 If tab.GetLength(0) < 2 OrElse tab.GetLength(1) < 2 Then Return ExcelError.ExcelErrorNum
-                If TableTotal(tab) <= 0 Then Return ExcelError.ExcelErrorNum
+                If Global.BESHStatNG.WorksheetCompatibility.UdfNumericPreparation38.TableTotal(tab) <= 0 Then Return ExcelError.ExcelErrorNum
 
                 Dim body As Object(,) = Global.BESHStatNG.ExcelCommon.UdfContingencyPreparation38.ChiSquaredBody(tab, AddressOf IsFinite)
                 If body Is Nothing Then Return ExcelError.ExcelErrorNum
@@ -141,7 +141,7 @@ Namespace WorksheetFunctions
                 Dim tab(,) As Integer = Nothing
                 If Not Global.BESHStatNG.UdfDataImport.TryGetContingencyTable(table, tab) Then Return ExcelError.ExcelErrorValue
                 If tab.GetLength(0) < 2 OrElse tab.GetLength(1) < 2 Then Return ExcelError.ExcelErrorNum
-                If TableTotal(tab) <= 0 Then Return ExcelError.ExcelErrorNum
+                If Global.BESHStatNG.WorksheetCompatibility.UdfNumericPreparation38.TableTotal(tab) <= 0 Then Return ExcelError.ExcelErrorNum
 
                 Dim body As Object(,) = Global.BESHStatNG.ExcelCommon.UdfContingencyPreparation38.NominalAssociationBody(tab)
                 If body Is Nothing Then Return ExcelError.ExcelErrorNum
@@ -200,7 +200,7 @@ Namespace WorksheetFunctions
             Try
                 Dim tab(,) As Integer = Nothing
                 If Not Global.BESHStatNG.UdfDataImport.TryGetContingencyTable(table, tab) Then Return ExcelError.ExcelErrorValue
-                If Not Is2x2(tab) Then Return ExcelError.ExcelErrorValue
+                If Not Global.BESHStatNG.WorksheetCompatibility.UdfNumericPreparation38.Is2x2(tab) Then Return ExcelError.ExcelErrorValue
 
                 Dim body As Object(,) = Global.BESHStatNG.ExcelCommon.UdfContingencyPreparation38.Fisher2x2Body(tab, AddressOf IsFinite)
                 If body Is Nothing Then Return ExcelError.ExcelErrorNum
@@ -255,7 +255,7 @@ Namespace WorksheetFunctions
                 Dim tab(,) As Integer = Nothing
                 If Not Global.BESHStatNG.UdfDataImport.TryGetContingencyTable(table, tab) Then Return ExcelError.ExcelErrorValue
                 If tab.GetLength(0) < 2 OrElse tab.GetLength(1) < 2 Then Return ExcelError.ExcelErrorNum
-                If TableTotal(tab) <= 0 Then Return ExcelError.ExcelErrorNum
+                If Global.BESHStatNG.WorksheetCompatibility.UdfNumericPreparation38.TableTotal(tab) <= 0 Then Return ExcelError.ExcelErrorNum
 
                 Dim body As Object(,) = Global.BESHStatNG.ExcelCommon.UdfContingencyPreparation38.FreemanHaltonBody(tab, AddressOf IsFinite)
                 If body Is Nothing Then Return ExcelError.ExcelErrorNum
@@ -319,7 +319,7 @@ Namespace WorksheetFunctions
             Try
                 Dim tab(,) As Integer = Nothing
                 If Not Global.BESHStatNG.UdfDataImport.TryGetContingencyTable(table, tab) Then Return ExcelError.ExcelErrorValue
-                If Not Is2x2(tab) Then Return ExcelError.ExcelErrorValue
+                If Not Global.BESHStatNG.WorksheetCompatibility.UdfNumericPreparation38.Is2x2(tab) Then Return ExcelError.ExcelErrorValue
 
                 Dim alphaValue As Double = GetOptionalDouble(alpha, 0.05R)
                 If alphaValue <= 0.0R OrElse alphaValue >= 1.0R Then Return ExcelError.ExcelErrorNum
@@ -472,7 +472,7 @@ Namespace WorksheetFunctions
             Try
                 Dim tab(,) As Integer = Nothing
                 If Not Global.BESHStatNG.UdfDataImport.TryGetContingencyTable(table, tab) Then Return ExcelError.ExcelErrorValue
-                If Not Is2x2(tab) Then Return ExcelError.ExcelErrorValue
+                If Not Global.BESHStatNG.WorksheetCompatibility.UdfNumericPreparation38.Is2x2(tab) Then Return ExcelError.ExcelErrorValue
 
                 Dim alphaValue As Double = GetOptionalDouble(alpha, 0.05R)
                 If alphaValue <= 0.0R OrElse alphaValue >= 1.0R Then Return ExcelError.ExcelErrorNum
@@ -1162,26 +1162,6 @@ Namespace WorksheetFunctions
             Catch ex As Exception
                 Return LoggedUdfError("BESH.CT.TWO_INDEPENDENT_PROPORTIONS_EQUIV", ex, ExcelError.ExcelErrorValue)
             End Try
-        End Function
-
-        ' -------------------------------------------------------------------------------------------------------------
-        ' Helpers
-        ' -------------------------------------------------------------------------------------------------------------
-
-        Private Function Is2x2(table(,) As Integer) As Boolean
-            Return Global.BESHStatNG.WorksheetCompatibility.UdfNumericPreparation38.Is2x2(table)
-        End Function
-
-        Private Function TableTotal(table(,) As Integer) As Integer
-            Return Global.BESHStatNG.WorksheetCompatibility.UdfNumericPreparation38.TableTotal(table)
-        End Function
-
-        Private Function EffectiveDf(table(,) As Integer) As Integer
-            Return Global.BESHStatNG.WorksheetCompatibility.UdfNumericPreparation38.EffectiveDf(table)
-        End Function
-
-        Private Function TransposeIntMatrix(table(,) As Integer) As Integer(,)
-            Return Global.BESHStatNG.WorksheetCompatibility.UdfNumericPreparation38.TransposeIntMatrix(table)
         End Function
 
 

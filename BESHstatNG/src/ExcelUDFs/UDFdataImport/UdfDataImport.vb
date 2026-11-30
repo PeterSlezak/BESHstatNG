@@ -18,14 +18,6 @@ Partial Friend Module UdfDataImport
     End Function
 
     ''' <summary>
-    ''' Returns True when every supplied value is finite; optionally requires strictly positive values.
-    ''' A Nothing array is treated as valid to preserve optional offset/weight semantics.
-    ''' </summary>
-    Friend Function HasOnlyFinite(values() As Double, Optional requirePositive As Boolean = False) As Boolean
-        Return Global.BESHStatNG.WorksheetCompatibility.UdfNumericPreparation38.HasOnlyFinite(values, requirePositive)
-    End Function
-
-    ''' <summary>
     ''' Parses an optional Cox ties-method argument.
     ''' </summary>
     Friend Function GetCoxTieMethod(arg As Object, defaultValue As TieMethod) As TieMethod
@@ -42,14 +34,6 @@ Partial Friend Module UdfDataImport
         If data Is Nothing OrElse data.nRows < 1 OrElse data.nCols < 1 Then Return False
 
         Return Global.BESHStatNG.ExcelCommon.UdfW2CompletionPreparation38.ReadIntegerOutcomes(data, values, AddressOf Microsoft.VisualBasic.CompilerServices.Conversions.ToDouble)
-    End Function
-
-    ''' <summary>
-    ''' Extracts a non-negative integer response vector from the first column of a numeric data matrix.
-    ''' Used by count-model UDFs where the response must be a valid count.
-    ''' </summary>
-    Friend Function TryGetNonnegativeIntegerResponse(data(,) As Double, ByRef response() As Integer) As Boolean
-        Return Global.BESHStatNG.WorksheetCompatibility.UdfNumericPreparation38.TryGetNonnegativeIntegerResponse(data, response)
     End Function
 
     ''' <summary>
@@ -137,7 +121,7 @@ Partial Friend Module UdfDataImport
         If values Is Nothing OrElse values.Count < 1 Then Return False
 
         offsetVals = values.ToArray()
-        If Not UdfDataImport.HasOnlyFinite(offsetVals) Then Return False
+        If Not Global.BESHStatNG.WorksheetCompatibility.UdfNumericPreparation38.HasOnlyFinite(offsetVals) Then Return False
 
         nRows = offsetVals.Length
         Return True
@@ -203,7 +187,7 @@ Partial Friend Module UdfDataImport
             If Not TryGetNumericColumn(newOffset, values) Then Return False
             If values Is Nothing OrElse values.Count < 1 Then Return False
             offsetVals = values.ToArray()
-            If Not UdfDataImport.HasOnlyFinite(offsetVals) Then Return False
+            If Not Global.BESHStatNG.WorksheetCompatibility.UdfNumericPreparation38.HasOnlyFinite(offsetVals) Then Return False
             nRows = offsetVals.Length
             Return True
         End If
@@ -353,10 +337,6 @@ Partial Friend Module UdfDataImport
             AddressOf Global.BESHStatNG.WorksheetFunctions.ExcelArgNumeric.TryGetDouble, data, names)
     End Function
 
-    Private Function RowsToMatrix(rows As List(Of Double()), cols As Integer) As Double(,)
-        Return Global.BESHStatNG.WorksheetCompatibility.UdfNumericPreparation38.RowsToMatrix(rows, cols)
-    End Function
-
     ''' <summary>
     ''' Imports response, predictor, optional offset, and optional weight inputs into a GLM-ready data object.
     ''' </summary>
@@ -461,8 +441,8 @@ Partial Friend Module UdfDataImport
         zeroOut.DataImportRawMatrix(rawZero, zeroNames)
         If zeroOut.bZeroValid OrElse zeroOut.nRows < 1 Then Return False
 
-        Dim keepCount As Dictionary(Of Integer, Integer) = CommonItems(countOut.RowIds, zeroOut.RowIds)
-        Dim keepZero As Dictionary(Of Integer, Integer) = CommonItems(zeroOut.RowIds, countOut.RowIds)
+        Dim keepCount As Dictionary(Of Integer, Integer) = Global.BESHStatNG.DataManagement.RowArrayUtilities.FindCommonItems(countOut.RowIds, zeroOut.RowIds)
+        Dim keepZero As Dictionary(Of Integer, Integer) = Global.BESHStatNG.DataManagement.RowArrayUtilities.FindCommonItems(zeroOut.RowIds, countOut.RowIds)
         If keepCount Is Nothing OrElse keepZero Is Nothing Then Return False
         If keepCount.Count < 1 OrElse keepZero.Count < 1 Then Return False
         If keepCount.Count <> keepZero.Count Then Return False
@@ -475,7 +455,7 @@ Partial Friend Module UdfDataImport
         If Not ResponseColumnsMatchObjects(countOut.FinalData, zeroOut.FinalData) Then Return False
         Dim response() As Integer = Nothing
         If Not TryExtractNonnegativeIntegerResponseObjects(countOut.FinalData, response) Then Return False
-        If hasOffset AndAlso Not UdfDataImport.HasOnlyFinite(countOut.OffsetData) Then Return False
+        If hasOffset AndAlso Not Global.BESHStatNG.WorksheetCompatibility.UdfNumericPreparation38.HasOnlyFinite(countOut.OffsetData) Then Return False
 
         countData = countOut
         zeroData = zeroOut

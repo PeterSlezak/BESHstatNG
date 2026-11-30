@@ -35,7 +35,7 @@ Public Module GifAnimator
         ' Convert delays to centiseconds (1/100 sec)
         Dim delaysCs(totalFrames - 1) As Integer
         For i = 0 To totalFrames - 1
-            delaysCs(i) = MsToCentiseconds(frameDelaysMs(i))
+            delaysCs(i) = Global.BESHStatNG.AnimationFrameTimingCore.MsToCentiseconds(frameDelaysMs(i))
         Next
 
         ' 2) Determine output size from the first output frame
@@ -132,10 +132,6 @@ Public Module GifAnimator
         pb.Invoke(Sub() pb.Value = pct)
         System.Windows.Forms.Application.DoEvents()
     End Sub
-
-    Private Function MsToCentiseconds(ms As Integer) As Integer
-        Return AnimationFrameTimingCore.MsToCentiseconds(ms)
-    End Function
 
     Private Function GetEncoder(fmt As ImageFormat) As ImageCodecInfo
         Return ImageCodecInfo.GetImageDecoders().FirstOrDefault(Function(c) c.FormatID = fmt.Guid)

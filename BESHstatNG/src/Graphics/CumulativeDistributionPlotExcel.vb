@@ -39,7 +39,7 @@ End Enum
 
 ''' <summary>
 ''' Excel-specific display settings for <see cref="CumulativeDistributionPlotExcel"/>.
-''' Numerical preparation remains in <see cref="CumulativeDistributionPlot"/>.
+''' Numerical preparation remains in <see cref="CumulativeDistributionPlotCore"/>.
 ''' </summary>
 Public Class CumulativeDistributionPlotAppearance
     ''' <summary>
@@ -725,10 +725,10 @@ Public NotInheritable Class CumulativeDistributionPlotExcel
         Dim intent = ExcelCommon.Chart34.SpecialtyLegendPolicy34.CdfLegendChoice(True, appearance.LegendMode = CumulativeDistributionLegendMode.AllCurves, empiricalSeries IsNot Nothing, fittedSeries IsNot Nothing)
         If intent.RenameRepresentative Then
             If intent.KeepFitted Then
-                fittedSeries.Name = ResolveGroupLegendName(result)
+                fittedSeries.Name = Global.BESHStatNG.ExcelCommon.Chart34.CdfChartPreparation34.ResolveGroupLegendName(result)
                 legendSeriesIndices.Add(fittedSeries.PlotOrder)
             ElseIf intent.KeepEmpirical Then
-                empiricalSeries.Name = ResolveGroupLegendName(result)
+                empiricalSeries.Name = Global.BESHStatNG.ExcelCommon.Chart34.CdfChartPreparation34.ResolveGroupLegendName(result)
                 legendSeriesIndices.Add(empiricalSeries.PlotOrder)
             End If
         Else
@@ -963,18 +963,6 @@ Public NotInheritable Class CumulativeDistributionPlotExcel
         Return ExcelCommon.Chart34.CdfChartPreparation34.ResolveFittedSeriesName(result, SnapshotCdfSettings34(appearance), resultCount)
     End Function
 
-    Private Shared Function ResolveGroupLegendName(result As CumulativeDistributionPlotResult) As String
-        Return ExcelCommon.Chart34.CdfChartPreparation34.ResolveGroupLegendName(result)
-    End Function
-
-    Private Shared Function DistributionShortName(kind As CumulativeDistributionKind) As String
-        Return ExcelCommon.Chart34.CdfChartPreparation34.DistributionShortName(kind)
-    End Function
-
-    Private Shared Function AutomaticNumberFormat(majorUnit As Double) As String
-        Return ExcelCommon.Chart34.CdfChartPreparation34.AutomaticNumberFormat(majorUnit)
-    End Function
-
     Private Shared Sub ValidateResults(results() As CumulativeDistributionPlotResult)
         If results Is Nothing OrElse results.Length = 0 Then
             Throw New ArgumentException("At least one cumulative-distribution result is required.", NameOf(results))
@@ -1007,23 +995,23 @@ Public NotInheritable Class CumulativeDistributionPlotExcel
 
             If options.Mode = CumulativeDistributionPlotMode.EmpiricalOnly Then
                 If result.EmpiricalX.Length = 0 Then
-                    failures.Add(ResolveGroupLegendName(result) & ": empirical coordinates are unavailable.")
+                    failures.Add(Global.BESHStatNG.ExcelCommon.Chart34.CdfChartPreparation34.ResolveGroupLegendName(result) & ": empirical coordinates are unavailable.")
                 End If
             ElseIf options.Mode = CumulativeDistributionPlotMode.FittedDistributionOnly Then
                 If result.FittedX.Length = 0 Then
                     Dim fitMessage As String = If(result.Fit Is Nothing,
                                                   "fitted coordinates are unavailable.",
                                                   result.Fit.Message)
-                    failures.Add(ResolveGroupLegendName(result) & ": " & fitMessage)
+                    failures.Add(Global.BESHStatNG.ExcelCommon.Chart34.CdfChartPreparation34.ResolveGroupLegendName(result) & ": " & fitMessage)
                 End If
             Else
                 If result.EmpiricalX.Length = 0 Then
-                    failures.Add(ResolveGroupLegendName(result) & ": empirical coordinates are unavailable.")
+                    failures.Add(Global.BESHStatNG.ExcelCommon.Chart34.CdfChartPreparation34.ResolveGroupLegendName(result) & ": empirical coordinates are unavailable.")
                 ElseIf result.FittedX.Length = 0 Then
                     Dim fitMessage As String = If(result.Fit Is Nothing,
                                                   "fitted coordinates are unavailable.",
                                                   result.Fit.Message)
-                    failures.Add(ResolveGroupLegendName(result) & ": " & fitMessage)
+                    failures.Add(Global.BESHStatNG.ExcelCommon.Chart34.CdfChartPreparation34.ResolveGroupLegendName(result) & ": " & fitMessage)
                 End If
             End If
         Next

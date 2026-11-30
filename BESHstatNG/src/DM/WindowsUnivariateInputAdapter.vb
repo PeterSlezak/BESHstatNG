@@ -16,10 +16,6 @@ Public NotInheritable Class WindowsUnivariateInputAdapter
         Return ToWindowsData(UnivariateSelectionPolicy.SelectImportedColumns(columns), errorText)
     End Function
 
-    Public Shared Function CaptureColumn(imported As DataObj) As UnivariateImportedColumn
-        Return UnivariateSelectionPolicy.CaptureImportedColumn(imported)
-    End Function
-
     Public Shared Function SelectCapturedColumns(columns As IReadOnlyList(Of UnivariateImportedColumn), ByRef errorText As String) As MultiGroupsUnpairedData
         Return ToWindowsData(UnivariateSelectionPolicy.SelectCapturedColumns(columns), errorText)
     End Function

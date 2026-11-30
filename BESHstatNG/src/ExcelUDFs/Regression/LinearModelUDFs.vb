@@ -217,8 +217,8 @@ Namespace WorksheetFunctions
                 If fitData Is Nothing OrElse fitVarNames Is Nothing OrElse fitVarNames.Length < 2 Then
                     Return ExcelError.ExcelErrorValue
                 End If
-                If Not UdfDataImport.HasOnlyFinite(fitOffset) Then Return ExcelError.ExcelErrorValue
-                If Not UdfDataImport.HasOnlyFinite(fitWeights, True) Then Return ExcelError.ExcelErrorValue
+                If Not Global.BESHStatNG.WorksheetCompatibility.UdfNumericPreparation38.HasOnlyFinite(fitOffset) Then Return ExcelError.ExcelErrorValue
+                If Not Global.BESHStatNG.WorksheetCompatibility.UdfNumericPreparation38.HasOnlyFinite(fitWeights, True) Then Return ExcelError.ExcelErrorValue
 
                 Dim fitDataAdjusted(,) As Double = DirectCast(fitData.Clone(), Double(,))
                 If fitOffset IsNot Nothing Then
@@ -355,7 +355,7 @@ Namespace WorksheetFunctions
                 Dim noteCount As Integer = If(h.PredictorCodingFootnotes Is Nothing, 0, h.PredictorCodingFootnotes.Length)
                 Dim out As Object(,) = Global.BESHStatNG.ExcelCommon.UdfRegressionFamilyReportPreparation38.BuildLmCoefficientTable(h.Model, coef, se, dfResid, q, hdr, noteCount, alphaValue)
 
-                AppendFootnotesInPlace(out, q + If(hdr, 1, 0), h.PredictorCodingFootnotes)
+                Global.BESHStatNG.ExcelCommon.UdfRegressionFamilyReportPreparation38.AppendFootnotesInPlace(out, q + If(hdr, 1, 0), h.PredictorCodingFootnotes)
                 Return PreparePValueTableForUdf(out, 6)
 
             Catch ex As Exception
@@ -401,7 +401,7 @@ Namespace WorksheetFunctions
                 Dim noteCount As Integer = If(h.PredictorCodingFootnotes Is Nothing, 0, h.PredictorCodingFootnotes.Length)
                 Dim out As Object(,) = Global.BESHStatNG.ExcelCommon.UdfRegressionFamilyReportPreparation38.BuildLmTestsTable(labels, vals, n, hdr, noteCount)
 
-                AppendFootnotesInPlace(out, n + If(hdr, 1, 0), h.PredictorCodingFootnotes)
+                Global.BESHStatNG.ExcelCommon.UdfRegressionFamilyReportPreparation38.AppendFootnotesInPlace(out, n + If(hdr, 1, 0), h.PredictorCodingFootnotes)
                 Return PreparePValueTableForUdf(out, 4)
 
             Catch ex As Exception
@@ -456,13 +456,13 @@ Namespace WorksheetFunctions
 
                 If table Is Nothing Then Return ExcelError.ExcelErrorNA
 
-                table = AppendFootnotes(table, h.PredictorCodingFootnotes)
+                table = Global.BESHStatNG.ExcelCommon.UdfRegressionFamilyReportPreparation38.AppendFootnotes(table, h.PredictorCodingFootnotes)
                 Dim hdr As Boolean = GetOptionalBool(includeHeader, True)
                 If Not hdr Then
-                    table = DropTopRows(table, If(which = "overall" OrElse which = "type1" OrElse which = "type3", titleRows + 1, 1))
+                    table = Global.BESHStatNG.ExcelCommon.UdfRegressionFamilyReportPreparation38.DropTopRows(table, If(which = "overall" OrElse which = "type1" OrElse which = "type3", titleRows + 1, 1))
                 End If
 
-                Return PrepareResultTableForUdf(table)
+                Return Global.BESHStatNG.ExcelCommon.UdfSpillPreparation38.NormalizeBlanks(table)
 
             Catch ex As Exception
                 Return LoggedUdfExceptionText("BESH.REGR.LM_ANOVA", ex)
@@ -501,13 +501,13 @@ Namespace WorksheetFunctions
                 Dim table As Object(,) = PrepareResultTableForUdf(h.Model.VIF_toPrint)
                 If table Is Nothing Then Return ExcelError.ExcelErrorNA
 
-                table = AppendFootnotes(table, h.PredictorCodingFootnotes)
+                table = Global.BESHStatNG.ExcelCommon.UdfRegressionFamilyReportPreparation38.AppendFootnotes(table, h.PredictorCodingFootnotes)
                 Dim hdr As Boolean = GetOptionalBool(includeHeader, True)
                 If Not hdr Then
-                    table = DropTopRows(table, 2)
+                    table = Global.BESHStatNG.ExcelCommon.UdfRegressionFamilyReportPreparation38.DropTopRows(table, 2)
                 End If
 
-                Return PrepareResultTableForUdf(table)
+                Return Global.BESHStatNG.ExcelCommon.UdfSpillPreparation38.NormalizeBlanks(table)
 
             Catch ex As Exception
                 Return LoggedUdfExceptionText("BESH.REGR.LM_VIF", ex)
@@ -551,14 +551,14 @@ Namespace WorksheetFunctions
                 Dim h As LinearModelHandle = Nothing
                 If Not UdfCacheHelpers.TryGetCachedHandle(handle, _lmCache, h) Then Return ExcelError.ExcelErrorNA
 
-                Dim fullTable As Object(,) = PrepareResultTableForUdf(h.Model.AllResiduals_toPrint)
+                Dim fullTable As Object(,) = Global.BESHStatNG.ExcelCommon.UdfSpillPreparation38.NormalizeBlanks(h.Model.AllResiduals_toPrint)
                 If fullTable Is Nothing Then Return ExcelError.ExcelErrorNA
 
                 Dim selector As String = ParseLmResidualType(residType)
                 Dim hdr As Boolean = GetOptionalBool(includeHeader, True)
 
                 If selector = "all" Then
-                    Return If(hdr, fullTable, DropTopRows(fullTable, 1))
+                    Return If(hdr, fullTable, Global.BESHStatNG.ExcelCommon.UdfRegressionFamilyReportPreparation38.DropTopRows(fullTable, 1))
                 End If
 
                 Dim colIndex As Integer
@@ -580,7 +580,7 @@ Namespace WorksheetFunctions
 
                 Dim out As Object(,) = Global.BESHStatNG.ExcelCommon.UdfRegressionFamilyReportPreparation38.BuildLmResidualColumn(fullTable, hdr, colIndex, colName)
 
-                Return PrepareResultTableForUdf(out)
+                Return Global.BESHStatNG.ExcelCommon.UdfSpillPreparation38.NormalizeBlanks(out)
 
             Catch ex As Exception
                 Return LoggedUdfExceptionText("BESH.REGR.LM_RESID", ex)
@@ -648,7 +648,7 @@ Namespace WorksheetFunctions
                 If expandedNames.Length <> h.PredictorCount Then Return ExcelError.ExcelErrorValue
 
                 Dim offsetVals() As Double = If(imported.bOffset, imported.OffsetData, Nothing)
-                If Not UdfDataImport.HasOnlyFinite(offsetVals) Then Return ExcelError.ExcelErrorValue
+                If Not Global.BESHStatNG.WorksheetCompatibility.UdfNumericPreparation38.HasOnlyFinite(offsetVals) Then Return ExcelError.ExcelErrorValue
 
                 Dim beta() As Double = h.Model.results.Coeffs_est
                 If beta Is Nothing Then Return ExcelError.ExcelErrorNA
@@ -722,30 +722,6 @@ Namespace WorksheetFunctions
         Private Function ParseLmResidualType(v As Object) As String
             Return Global.BESHStatNG.ExcelCommon.LinearModelUDFsOptions38.ParseLmResidualType(Global.BESHStatNG.WorksheetFunctions.ExcelArgReaders.AsString(v))
         End Function
-
-        ''' <summary>
-        ''' Returns a copy of the supplied table with a specified number of top rows removed.
-        ''' </summary>
-        Private Function DropTopRows(arr As Object(,), rowsToDrop As Integer) As Object(,)
-            Return Global.BESHStatNG.ExcelCommon.UdfRegressionFamilyReportPreparation38.DropTopRows(arr, rowsToDrop)
-
-        End Function
-
-        ''' <summary>
-        ''' Appends footnote rows to a table and returns the expanded array.
-        ''' </summary>
-        Private Function AppendFootnotes(arr As Object(,), notes As String()) As Object(,)
-            Return Global.BESHStatNG.ExcelCommon.UdfRegressionFamilyReportPreparation38.AppendFootnotes(arr, notes)
-
-        End Function
-
-        ''' <summary>
-        ''' Writes footnote rows into an already-sized output matrix starting at the supplied row index.
-        ''' </summary>
-        Private Sub AppendFootnotesInPlace(arr As Object(,), startRow As Integer, notes As String())
-            Global.BESHStatNG.ExcelCommon.UdfRegressionFamilyReportPreparation38.AppendFootnotesInPlace(arr, startRow, notes)
-
-        End Sub
 
     End Module
 End Namespace

@@ -311,9 +311,9 @@ Namespace WorksheetFunctions
 
                 If fitData Is Nothing OrElse fitVarNames Is Nothing OrElse fitVarNames.Length < 1 Then Return ExcelError.ExcelErrorValue
                 If fitCluster Is Nothing OrElse fitCluster.Length <> fitData.GetLength(0) Then Return ExcelError.ExcelErrorValue
-                If Not UdfDataImport.HasOnlyFinite(fitOffset) Then Return ExcelError.ExcelErrorValue
-                If Not UdfDataImport.HasOnlyFinite(fitWeights, True) Then Return ExcelError.ExcelErrorValue
-                If Not UdfDataImport.HasOnlyFinite(fitTime) Then Return ExcelError.ExcelErrorValue
+                If Not Global.BESHStatNG.WorksheetCompatibility.UdfNumericPreparation38.HasOnlyFinite(fitOffset) Then Return ExcelError.ExcelErrorValue
+                If Not Global.BESHStatNG.WorksheetCompatibility.UdfNumericPreparation38.HasOnlyFinite(fitWeights, True) Then Return ExcelError.ExcelErrorValue
+                If Not Global.BESHStatNG.WorksheetCompatibility.UdfNumericPreparation38.HasOnlyFinite(fitTime) Then Return ExcelError.ExcelErrorValue
 
                 Dim alphaValue As Double = 0.05R
                 If Not IsMissingArg(alpha) Then
@@ -394,20 +394,20 @@ Namespace WorksheetFunctions
                     .Handle = handleKey,
                     .Model = mdl,
                     .LinkObject = lnk,
-                    .VarNames = CloneStringArray(If(mdl.results.varNames, New String() {})),
-                    .ExpandedPredictorNames = CloneStringArray(fitPredictorNames),
-                    .RawVarNames = CloneStringArray(If(designBuild.FullRawPredictorNames, New String() {})),
-                    .RawPredictorKeys = CloneStringArray(If(designBuild.FullRawPredictorKeys, New String() {})),
-                    .RawPredictorAbsoluteLetters = CloneStringArray(If(designBuild.FullRawPredictorAbsoluteLetters, New String() {})),
-                    .RequiredRawVarNames = CloneStringArray(If(designBuild.RequiredRawPredictorNames, New String() {})),
-                    .RequiredRawPredictorKeys = CloneStringArray(If(designBuild.RequiredRawPredictorKeys, New String() {})),
+                    .VarNames = Global.BESHStatNG.ExcelCommon.UdfScalarUtilitiesMetadata38.CloneStringArray(If(mdl.results.varNames, New String() {})),
+                    .ExpandedPredictorNames = Global.BESHStatNG.ExcelCommon.UdfScalarUtilitiesMetadata38.CloneStringArray(fitPredictorNames),
+                    .RawVarNames = Global.BESHStatNG.ExcelCommon.UdfScalarUtilitiesMetadata38.CloneStringArray(If(designBuild.FullRawPredictorNames, New String() {})),
+                    .RawPredictorKeys = Global.BESHStatNG.ExcelCommon.UdfScalarUtilitiesMetadata38.CloneStringArray(If(designBuild.FullRawPredictorKeys, New String() {})),
+                    .RawPredictorAbsoluteLetters = Global.BESHStatNG.ExcelCommon.UdfScalarUtilitiesMetadata38.CloneStringArray(If(designBuild.FullRawPredictorAbsoluteLetters, New String() {})),
+                    .RequiredRawVarNames = Global.BESHStatNG.ExcelCommon.UdfScalarUtilitiesMetadata38.CloneStringArray(If(designBuild.RequiredRawPredictorNames, New String() {})),
+                    .RequiredRawPredictorKeys = Global.BESHStatNG.ExcelCommon.UdfScalarUtilitiesMetadata38.CloneStringArray(If(designBuild.RequiredRawPredictorKeys, New String() {})),
                     .DesignSpec = designBuild.DesignSpec,
                     .OmitCategoricalReference = True,
                     .HasOffset = (fitOffset IsNot Nothing),
                     .HasWeights = (fitWeights IsNot Nothing),
                     .HasTime = imported.bTime,
-                    .FittedDesign = BuildGeeFittedDesignWithIntercept(fitData),
- .FittedTimeValues = CloneDoubleArray(fitTime),
+                    .FittedDesign = Global.BESHStatNG.WorksheetCompatibility.UdfNumericPreparation38.BuildGeeFittedDesignWithIntercept(fitData),
+ .FittedTimeValues = Global.BESHStatNG.WorksheetCompatibility.UdfNumericPreparation38.CloneDoubleArray(fitTime),
                     .ClusterVarName = imported.ClusterIdVarName,
                     .FamilyName = fam.ToString(),
                     .LinkName = lnk.ToString(),
@@ -477,7 +477,7 @@ Namespace WorksheetFunctions
                 If beta Is Nothing OrElse se Is Nothing Then Return ExcelError.ExcelErrorNA
                 If beta.Length <> se.Length Then Return ExcelError.ExcelErrorNA
 
-                Dim names() As String = BuildParameterNames(h.VarNames, beta.Length)
+                Dim names() As String = Global.BESHStatNG.ExcelCommon.GEEUDFsMetadata38.BuildParameterNames(h.VarNames, beta.Length)
                 Dim hdr As Boolean = GetOptionalBool(includeHeader, True)
                 Dim out As Object(,) = Global.BESHStatNG.ExcelCommon.UdfCoxGeeReportPreparation38.BuildGeeSummaryTable(beta, se, names, hdr, alphaValue)
 
@@ -595,7 +595,7 @@ Namespace WorksheetFunctions
                 Dim mat(,) As Double = h.Model.WorkingCorrelationMatrix
                 If mat Is Nothing Then Return ExcelError.ExcelErrorNA
 
-                Dim labels() As String = BuildGeeTimeLabels(h.Model, mat.GetLength(0))
+                Dim labels() As String = Global.BESHStatNG.ExcelCommon.GEEUDFsMetadata38.BuildGeeTimeLabels(h.Model, mat.GetLength(0))
                 Dim hdr As Boolean = GetOptionalBool(includeHeader, True)
 
                 Return BuildLabeledMatrixOutput(mat, labels, labels, hdr)
@@ -676,7 +676,7 @@ Namespace WorksheetFunctions
                 Dim mat(,) As Double = h.Model.GetParameterCovarianceMatrix(covName)
                 If mat Is Nothing Then Return ExcelError.ExcelErrorNA
 
-                Dim names() As String = BuildParameterNames(h.VarNames, mat.GetLength(0))
+                Dim names() As String = Global.BESHStatNG.ExcelCommon.GEEUDFsMetadata38.BuildParameterNames(h.VarNames, mat.GetLength(0))
                 Dim hdr As Boolean = GetOptionalBool(includeHeader, True)
 
                 Return BuildLabeledMatrixOutput(mat, names, names, hdr)
@@ -867,7 +867,7 @@ Namespace WorksheetFunctions
                 Dim out As Object(,) = Global.BESHStatNG.ExcelCommon.UdfCoxGeeReportPreparation38.CreateGeePredictionTable(nRows, hdr, r0)
 
                 For i As Integer = 0 To nRows - 1
-                    Dim eta As Double = ComputeLinearPredictor(expandedX, i, beta, True, offsetVals)
+                    Dim eta As Double = Global.BESHStatNG.WorksheetCompatibility.UdfNumericPreparation38.ComputeLinearPredictor(expandedX, i, beta, True, offsetVals)
                     Dim mu As Double = h.LinkObject.inverse(eta)
 
                     out(r0 + i, 0) = SafeExcelNumber(mu)
@@ -946,7 +946,7 @@ Namespace WorksheetFunctions
                 Dim p() As Double = h.Model.PredictedResponses
                 Dim w() As Double = h.Model.ObservationWeights
 
-                Dim summary As regression.BinaryClassificationSummary = regression.BinaryClassificationReporting.ComputeBinarySummary(y, p, cutoff, w)
+                Dim summary As regression.BinaryClassificationSummary = Global.BESHStatNG.regression.BinaryClassificationCore.ComputeBinarySummary(y, p, cutoff, w)
 
                 Return ConvertBinaryClassificationOutputForExcel(BinaryClassificationReporting.BuildBinaryCrosstabUdfOutput(summary, hdr))
 
@@ -1013,7 +1013,7 @@ Namespace WorksheetFunctions
                 Dim p() As Double = h.Model.PredictedResponses
                 Dim w() As Double = h.Model.ObservationWeights
 
-                Dim rows As List(Of regression.BinaryThresholdRow) = regression.BinaryClassificationReporting.BuildThresholdTable(y, p, thresholdVector, w)
+                Dim rows As List(Of regression.BinaryThresholdRow) = Global.BESHStatNG.regression.BinaryClassificationCore.BuildThresholdTable(y, p, thresholdVector, w)
 
                 Return ConvertBinaryClassificationOutputForExcel(BinaryClassificationReporting.BuildThresholdTableUdfOutput(rows, hdr))
 
@@ -1086,7 +1086,7 @@ Namespace WorksheetFunctions
                 Dim p() As Double = h.Model.PredictedResponses
                 Dim w() As Double = h.Model.ObservationWeights
 
-                Dim rows As List(Of regression.CalibrationBinSummary) = regression.BinaryClassificationReporting.BuildCalibrationBins(y, p, binCount, w, methodName)
+                Dim rows As List(Of regression.CalibrationBinSummary) = Global.BESHStatNG.regression.BinaryClassificationCore.BuildCalibrationBins(y, p, binCount, w, methodName)
 
                 Return ConvertBinaryClassificationOutputForExcel(BinaryClassificationReporting.BuildCalibrationTableUdfOutput(rows, hdr))
 
@@ -1141,8 +1141,8 @@ Namespace WorksheetFunctions
                 Dim p() As Double = h.Model.PredictedResponses
                 Dim w() As Double = h.Model.ObservationWeights
 
-                Dim score As Double = regression.BinaryClassificationReporting.ComputeBrierScore(y, p, w)
-                Dim eventRate As Double = ComputeBinaryEventRate(y, w)
+                Dim score As Double = Global.BESHStatNG.regression.BinaryClassificationCore.ComputeBrierScore(y, p, w)
+                Dim eventRate As Double = Global.BESHStatNG.WorksheetCompatibility.UdfNumericPreparation38.ComputeBinaryEventRate(y, w)
 
                 Return ConvertBinaryClassificationOutputForExcel(BinaryClassificationReporting.BuildBrierScoreUdfOutput(score, y.Length, eventRate, hdr))
 
@@ -1234,7 +1234,7 @@ Namespace WorksheetFunctions
                 End If
 
                 Dim responseScale As Boolean = ParseGeeLsmEstimateScale(scale)
-                Dim parameterNames() As String = BuildParameterNames(h.VarNames, beta.Length)
+                Dim parameterNames() As String = Global.BESHStatNG.ExcelCommon.GEEUDFsMetadata38.BuildParameterNames(h.VarNames, beta.Length)
 
                 If h.FittedDesign Is Nothing OrElse h.FittedDesign.GetLength(1) <> beta.Length Then
                     Return "BESH.REGR.GEE_LSMESTIMATE error: the fit does not contain usable fitted design rows and names."
@@ -1347,14 +1347,6 @@ Namespace WorksheetFunctions
             Return _geeCache.TryRemove(key, removed)
         End Function
 
-        Private Function BuildGeeFittedDesignWithIntercept(fitData(,) As Double) As Double(,)
-            Return Global.BESHStatNG.WorksheetCompatibility.UdfNumericPreparation38.BuildGeeFittedDesignWithIntercept(fitData)
-        End Function
-
-        Private Function CloneDoubleArray(values() As Double) As Double()
-            Return Global.BESHStatNG.WorksheetCompatibility.UdfNumericPreparation38.CloneDoubleArray(values)
-        End Function
-
         Private Function ParseGeeLsmEstimateScale(v As Object) As Boolean
             Return Global.BESHStatNG.ExcelCommon.GEEUDFsOptions38.ParseGeeLsmEstimateScale(Global.BESHStatNG.WorksheetFunctions.ExcelArgReaders.AsString(v))
         End Function
@@ -1416,30 +1408,7 @@ Namespace WorksheetFunctions
             Return Global.BESHStatNG.WorksheetCompatibility.UdfProfilePreparation38.AverageDesign(
                 h.FittedDesign, h.FittedTimeValues, component.TimeSpecified, component.TimeValue,
                 component.ProfileValues, Function(profile) profile.ColumnIndex, Function(profile) profile.Value,
-                AddressOf NearlyEqual, matchedCount)
-        End Function
-
-        Private Function GeeFindHeaderIndex(headers() As String, ParamArray acceptedNames() As String) As Integer
-            Return Global.BESHStatNG.ExcelCommon.GEEUDFsMetadata38.GeeFindHeaderIndex(headers, acceptedNames)
-        End Function
-
-        Private Function GeeFindDesignColumnIndex(names() As String, requestedName As String) As Integer
-            Return Global.BESHStatNG.ExcelCommon.GEEUDFsMetadata38.GeeFindDesignColumnIndex(names, requestedName)
-        End Function
-
-        Private Function GeeNormalizeDesignColumnName(s As String) As String
-            Return Global.BESHStatNG.ExcelCommon.GEEUDFsMetadata38.GeeNormalizeDesignColumnName(s)
-        End Function
-
-
-
-
-        Private Function NearlyEqual(a As Double, b As Double) As Boolean
-            Return Global.BESHStatNG.WorksheetCompatibility.UdfNumericPreparation38.NearlyEqual(a, b)
-        End Function
-
-        Private Function BuildGeeTimeLabels(model As GEE, size As Integer) As String()
-            Return Global.BESHStatNG.ExcelCommon.GEEUDFsMetadata38.BuildGeeTimeLabels(model, size)
+                AddressOf Global.BESHStatNG.WorksheetCompatibility.UdfNumericPreparation38.NearlyEqual, matchedCount)
         End Function
 
         Private Function BuildLabeledMatrixOutput(matrix(,) As Double,
@@ -1460,10 +1429,6 @@ Namespace WorksheetFunctions
 
         Private Function ParseGeeResidualType(v As Object) As String
             Return Global.BESHStatNG.ExcelCommon.GEEUDFsOptions38.ParseGeeResidualType(Global.BESHStatNG.WorksheetFunctions.ExcelArgReaders.AsString(v))
-        End Function
-
-        Private Function BuildParameterNames(predictorNames() As String, coefficientCount As Integer) As String()
-            Return Global.BESHStatNG.ExcelCommon.GEEUDFsMetadata38.BuildParameterNames(predictorNames, coefficientCount)
         End Function
 
         Private Function MaterializeRows(rows As List(Of Object()), includeHeader As Boolean, headers() As String) As Object

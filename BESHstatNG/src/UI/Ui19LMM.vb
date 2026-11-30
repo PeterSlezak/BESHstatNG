@@ -490,8 +490,8 @@ Public Class Ui19LMM
                                                         sortWithinSubjectByVisit:=(visit IsNot Nothing),
                                                         rowNumbers:=raw.RowIds)
 
-        Dim rStruct As regression.MixedModelRStruct = WindowsMixedModelWorkflowAdapter.CreateResidualStructure(CStr(Me.cbCovarStruct.SelectedItem))
-        Dim gStruct As regression.MixedModelGStruct = WindowsMixedModelWorkflowAdapter.CreateRandomStructure(CStr(Me.cbRandomCovarStruct.SelectedItem))
+        Dim rStruct As regression.MixedModelRStruct = Global.BESHStatNG.ExcelCommon.MixedModelFittingOptions.CreateResidualStructure(CStr(Me.cbCovarStruct.SelectedItem))
+        Dim gStruct As regression.MixedModelGStruct = Global.BESHStatNG.ExcelCommon.MixedModelFittingOptions.CreateRandomStructure(CStr(Me.cbRandomCovarStruct.SelectedItem))
 
         Dim selectedInferenceMethod As String = CStr(Me.cbInferenceMethod.SelectedItem)
         Dim selectedFitMethod As String = CStr(Me.cbFitMethod.SelectedItem)
@@ -839,7 +839,7 @@ Public Class Ui19LMM
     End Function
 
     Private Function CombineNamesWithIntercept(expandedNames() As String) As String()
-        Return regression.MixedModelFrontEndHelpers.AddInterceptName(expandedNames)
+        Return Global.BESHStatNG.ExcelCommon.UdfLmmInputPreparation38.AddInterceptName(expandedNames)
     End Function
 
     Private Sub AppendLMMClassInfoTable(result As regression.MixedModelResult, lmmGuiData As LmmGuiData)
@@ -1102,9 +1102,9 @@ Public Class Ui19LMM
             End If
 
             Dim convergenceParts As New List(Of String)
-            If AppInfrastructure.IsFinite(info.Objective) Then convergenceParts.Add("f=" & UIprocedures.FormatProgressDouble(info.Objective))
-            If AppInfrastructure.IsFinite(info.FunctionChange) Then convergenceParts.Add("Δf=" & UIprocedures.FormatProgressDouble(info.FunctionChange))
-            If AppInfrastructure.IsFinite(info.GradNorm) Then convergenceParts.Add("|g|=" & UIprocedures.FormatProgressDouble(info.GradNorm))
+            If AppInfrastructure.IsFinite(info.Objective) Then convergenceParts.Add("f=" & Global.BESHStatNG.ExcelCommon.NumberTextPolicy.FormatProgressDouble(info.Objective))
+            If AppInfrastructure.IsFinite(info.FunctionChange) Then convergenceParts.Add("Δf=" & Global.BESHStatNG.ExcelCommon.NumberTextPolicy.FormatProgressDouble(info.FunctionChange))
+            If AppInfrastructure.IsFinite(info.GradNorm) Then convergenceParts.Add("|g|=" & Global.BESHStatNG.ExcelCommon.NumberTextPolicy.FormatProgressDouble(info.GradNorm))
 
             If convergenceParts.Count > 0 Then
                 msg &= " | " & String.Join("; ", convergenceParts.ToArray())

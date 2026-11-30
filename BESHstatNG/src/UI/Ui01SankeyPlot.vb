@@ -599,7 +599,7 @@ Public Class Ui01SankeyPlot
             weights = Me.ToWeightVector(weightMatrix, "Weight / frequency")
         End If
 
-        Return SankeyPlot.ComputeStaged(stages,
+        Return Global.BESHStatNG.SankeyPlotCore.ComputeStaged(stages,
                                         weights,
                                         stageNames,
                                         options)
@@ -672,7 +672,7 @@ Public Class Ui01SankeyPlot
                                             "Target stage")
         End If
 
-        Return SankeyPlot.Compute(sourceValues,
+        Return Global.BESHStatNG.SankeyPlotCore.Compute(sourceValues,
                                   targetValues,
                                   weights,
                                   sourceStages,

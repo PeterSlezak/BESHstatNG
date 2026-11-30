@@ -11,12 +11,8 @@ Public NotInheritable Class ExcelDnaHostCapabilities
     Private Sub New()
     End Sub
 
-    Public Shared Function GetSnapshot() As HostCapabilitySnapshot
-        Return HostCapabilityProfiles.WindowsExcelDna()
-    End Function
-
     ''' <summary>Validate output before the first shared output write.</summary>
     Public Shared Sub EnsureCanWrite(analysisId As String, target As SpreadsheetOutputTarget)
-        HostCapabilityPreflight.CheckRunAndWrite(analysisId, GetSnapshot(), target, False).EnsureSupported()
+        HostCapabilityPreflight.CheckRunAndWrite(analysisId, Global.BESHStatNG.ExcelCommon.HostCapabilityProfiles.WindowsExcelDna(), target, False).EnsureSupported()
     End Sub
 End Class

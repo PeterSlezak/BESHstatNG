@@ -23,27 +23,6 @@ Public Enum ConvexHullGroupStyleMode
     ColorMarkerAndLineStyle = Color Or Marker Or LineStyle
 End Enum
 
-''' <summary>
-''' Windows compatibility forwarding layer for the portable convex-hull calculations.
-''' Geometry, options and result DTOs are owned by BESHStat.Core.
-''' </summary>
-Public Module ConvexHullPlot
-    ''' <summary>Computes an ungrouped or optionally grouped convex hull.</summary>
-    Public Function Compute(xValues As Double(),
-                            yValues As Double(),
-                            Optional options As ConvexHullPlotOptions = Nothing,
-                            Optional groupingValues As Array = Nothing) As ConvexHullPlotResult
-        Return ConvexHullPlotCore.Compute(xValues, yValues, options, groupingValues)
-    End Function
-
-    ''' <summary>Computes grouped convex hulls, preserving the original argument order.</summary>
-    Public Function ComputeGrouped(xValues As Double(),
-                                   yValues As Double(),
-                                   groupingValues As Array,
-                                   Optional options As ConvexHullPlotOptions = Nothing) As ConvexHullPlotResult
-        Return ConvexHullPlotCore.ComputeGrouped(xValues, yValues, groupingValues, options)
-    End Function
-End Module
 
 ''' <summary>
 ''' Optional per-group display override. Set only the properties that should differ from the plot defaults.

@@ -49,7 +49,7 @@ Friend Module UdfOutputTables
         Next
         Select Case projection.Preparation
             Case Global.BESHStatNG.ExcelCommon.UdfReportPreparation38.NormalizeBlanks
-                Dim prepared As Object(,) = PrepareResultTableForUdf(values)
+                Dim prepared As Object(,) = Global.BESHStatNG.ExcelCommon.UdfSpillPreparation38.NormalizeBlanks(values)
                 For Each address In Global.BESHStatNG.ExcelCommon.UdfSpillPreparation38.PvalueCells(model, prepared.GetLength(0), prepared.GetLength(1))
                     prepared(address.RowOrdinal, address.ColumnOrdinal) = FormatPValueForUdf(prepared(address.RowOrdinal, address.ColumnOrdinal))
                 Next
@@ -58,14 +58,6 @@ Friend Module UdfOutputTables
                 Return PreparePValueRowsForUdf(values)
         End Select
         Return values
-    End Function
-
-    Friend Function SafeCiLabel(ci As ConfidenceIntervalResult) As String
-        Return Global.BESHStatNG.ExcelCommon.UdfOutputTablesReports38.SafeCiLabel(ci)
-    End Function
-
-    Friend Function SafeCiText(ci As ConfidenceIntervalResult) As String
-        Return Global.BESHStatNG.ExcelCommon.UdfOutputTablesReports38.SafeCiText(ci)
     End Function
 
     Friend Function BuildResultTable(title As String, body As Object(,)) As Object(,)
@@ -144,7 +136,7 @@ Friend Module UdfOutputTables
         If tableWithTitle Is Nothing Then Return ExcelError.ExcelErrorNA
         Dim totalRows As Integer = tableWithTitle.GetLength(0)
         Dim totalCols As Integer = tableWithTitle.GetLength(1)
-        If totalRows <= 1 Then Return PrepareResultTableForUdf(tableWithTitle)
+        If totalRows <= 1 Then Return Global.BESHStatNG.ExcelCommon.UdfSpillPreparation38.NormalizeBlanks(tableWithTitle)
         Dim layout = Global.BESHStatNG.ExcelCommon.UdfSpillLayout38.WrappedTable(totalRows, totalCols, includeHeader)
         Dim startRow As Integer = layout.SourceStartRow
         Dim out(layout.RowCount - 1, layout.ColumnCount - 1) As Object
@@ -153,7 +145,7 @@ Friend Module UdfOutputTables
                 out(i - startRow, j) = tableWithTitle(i, j)
             Next
         Next
-        Return PrepareResultTableForUdf(out)
+        Return Global.BESHStatNG.ExcelCommon.UdfSpillPreparation38.NormalizeBlanks(out)
     End Function
 
     ''' <summary>
@@ -170,11 +162,11 @@ Friend Module UdfOutputTables
     ''' </returns>
     Friend Function PrepareExistingObjectTableForUdf(table As Object(,), includeHeader As Boolean) As Object
         If table Is Nothing Then Return ExcelError.ExcelErrorNA
-        If includeHeader Then Return PrepareResultTableForUdf(table)
+        If includeHeader Then Return Global.BESHStatNG.ExcelCommon.UdfSpillPreparation38.NormalizeBlanks(table)
 
         Dim totalRows As Integer = table.GetLength(0)
         Dim totalCols As Integer = table.GetLength(1)
-        If totalRows <= 1 Then Return PrepareResultTableForUdf(table)
+        If totalRows <= 1 Then Return Global.BESHStatNG.ExcelCommon.UdfSpillPreparation38.NormalizeBlanks(table)
 
         Dim layout = Global.BESHStatNG.ExcelCommon.UdfSpillLayout38.ExistingTable(totalRows, totalCols, includeHeader)
         Dim out(layout.RowCount - 1, layout.ColumnCount - 1) As Object
@@ -183,7 +175,7 @@ Friend Module UdfOutputTables
                 out(i - 1, j) = table(i, j)
             Next
         Next
-        Return PrepareResultTableForUdf(out)
+        Return Global.BESHStatNG.ExcelCommon.UdfSpillPreparation38.NormalizeBlanks(out)
     End Function
 
     ''' <summary>
@@ -199,23 +191,6 @@ Friend Module UdfOutputTables
     End Function
 
     ''' <summary>
-    ''' Converts a result table object into a 2D object array suitable for returning
-    ''' from an Excel-DNA UDF.
-    ''' </summary>
-    ''' <param name="table">
-    ''' The source table object, expected to be a two-dimensional <see cref="Object"/> array.
-    ''' </param>
-    ''' <returns>
-    ''' A two-dimensional <see cref="Object"/> array with <c>Nothing</c> and
-    ''' <see cref="DBNull"/> values converted to empty strings.
-    ''' Returns <c>Nothing</c> if <paramref name="table"/> cannot be cast to
-    ''' a two-dimensional object array.
-    ''' </returns>
-    Friend Function PrepareResultTableForUdf(table As Object) As Object(,)
-        Return Global.BESHStatNG.ExcelCommon.UdfSpillPreparation38.NormalizeBlanks(table)
-    End Function
-
-    ''' <summary>
     ''' Converts a metadata-bearing result table into a worksheet spill range and applies
     ''' the common p-value presentation rules to its marked body cells.
     ''' </summary>
@@ -227,7 +202,7 @@ Friend Module UdfOutputTables
         If table Is Nothing Then Return Nothing
 
         Dim model As ResultTableOutputModel = table.ToOutputModel()
-        Dim out As Object(,) = PrepareResultTableForUdf(model.Values)
+        Dim out As Object(,) = Global.BESHStatNG.ExcelCommon.UdfSpillPreparation38.NormalizeBlanks(model.Values)
         If out Is Nothing Then Return Nothing
 
         For Each address In Global.BESHStatNG.ExcelCommon.UdfSpillPreparation38.PvalueCells(model, out.GetLength(0), out.GetLength(1))
@@ -241,7 +216,7 @@ Friend Module UdfOutputTables
     ''' Prepares a plain object table and formats the supplied one-based p-value columns.
     ''' </summary>
     Friend Function PreparePValueTableForUdf(table As Object, ParamArray pvalueColumns() As Integer) As Object(,)
-        Dim out As Object(,) = PrepareResultTableForUdf(table)
+        Dim out As Object(,) = Global.BESHStatNG.ExcelCommon.UdfSpillPreparation38.NormalizeBlanks(table)
         If out Is Nothing OrElse pvalueColumns Is Nothing Then Return out
 
         For Each columnNumber As Integer In pvalueColumns
@@ -261,7 +236,7 @@ Friend Module UdfOutputTables
     ''' first-column label identifies a p-value.
     ''' </summary>
     Friend Function PreparePValueRowsForUdf(table As Object) As Object(,)
-        Dim out As Object(,) = PrepareResultTableForUdf(table)
+        Dim out As Object(,) = Global.BESHStatNG.ExcelCommon.UdfSpillPreparation38.NormalizeBlanks(table)
         If out Is Nothing OrElse out.GetLength(1) < 2 Then Return out
 
         For rowIndex As Integer = 0 To out.GetLength(0) - 1
@@ -324,7 +299,7 @@ Friend Module UdfOutputTables
         Dim stacked As Object(,) = Nothing
         For Each t In tables
             Dim arr As Object(,) = PrepareResultTableForUdf(t)
-            stacked = PrepareResultTableForUdf(ParametricUDFs.StackWithBlankRow(stacked, arr))
+            stacked = Global.BESHStatNG.ExcelCommon.UdfSpillPreparation38.NormalizeBlanks(Global.BESHStatNG.ExcelCommon.UdfSpillPreparation38.StackWithBlankRow(stacked, arr))
         Next
         Return stacked
     End Function
@@ -339,7 +314,7 @@ Friend Module UdfOutputTables
     ''' </returns>
     Friend Function FindResultTableByTitle(tables As List(Of ResultTable), title As String) As ResultTable
         If tables Is Nothing OrElse String.IsNullOrWhiteSpace(title) Then Return Nothing
-        Dim wanted As String = NormalizeResultTableTitle(title)
+        Dim wanted As String = Global.BESHStatNG.ExcelCommon.UdfOutputTablesOptions38.NormalizeResultTableTitle(title)
 
         For Each t As ResultTable In tables
             If t Is Nothing Then Continue For
@@ -347,7 +322,7 @@ Friend Module UdfOutputTables
             If arr Is Nothing OrElse arr.GetLength(0) = 0 OrElse arr.GetLength(1) = 0 Then Continue For
 
             Dim first As String = Convert.ToString(arr(0, 0), CultureInfo.InvariantCulture)
-            If NormalizeResultTableTitle(first) = wanted Then Return t
+            If Global.BESHStatNG.ExcelCommon.UdfOutputTablesOptions38.NormalizeResultTableTitle(first) = wanted Then Return t
         Next
 
         For Each t As ResultTable In tables
@@ -356,20 +331,11 @@ Friend Module UdfOutputTables
             If arr Is Nothing OrElse arr.GetLength(0) = 0 OrElse arr.GetLength(1) = 0 Then Continue For
 
             Dim first As String = Convert.ToString(arr(0, 0), CultureInfo.InvariantCulture)
-            Dim normalizedFirst As String = NormalizeResultTableTitle(first)
+            Dim normalizedFirst As String = Global.BESHStatNG.ExcelCommon.UdfOutputTablesOptions38.NormalizeResultTableTitle(first)
             If normalizedFirst.Contains(wanted) OrElse wanted.Contains(normalizedFirst) Then Return t
         Next
 
         Return Nothing
-    End Function
-
-    ''' <summary>
-    ''' Normalizes a result-table title for case-insensitive and punctuation-insensitive matching.
-    ''' </summary>
-    ''' <param name="title">Table title text.</param>
-    ''' <returns>Uppercase title text containing only letters and digits.</returns>
-    Friend Function NormalizeResultTableTitle(title As String) As String
-        Return Global.BESHStatNG.ExcelCommon.UdfOutputTablesOptions38.NormalizeResultTableTitle(title)
     End Function
 
 End Module

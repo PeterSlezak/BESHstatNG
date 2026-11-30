@@ -25,10 +25,10 @@ Public Class UdfPreparation38AdapterTests
     <DataRow("BESHStatNG.UdfDataImport", "TryExtractNumericGroupsFromMatrix", "BESHStatNG.ExcelCommon.UdfNumericImportPreparation38")>
     <DataRow("BESHStatNG.UdfLinearAlgebra", "TryInvertMatrix", "BESHStatNG.WorksheetCompatibility.UdfNumericPreparation38")>
     <DataRow("BESHStatNG.WorksheetFunctions.AssumptionsUDFs", "BuildTwoValueTable", "BESHStatNG.ExcelCommon.UdfSpillPreparation38")>
-    <DataRow("BESHStatNG.WorksheetFunctions.PropensityScoreUDFs", "ApplyOption", "BESHStatNG.ExcelCommon.UdfPsmPreparation38")>
+    <DataRow("BESHStatNG.WorksheetFunctions.PropensityScoreUDFs", "BuildFitOptions", "BESHStatNG.ExcelCommon.UdfPsmPreparation38")>
     <DataRow("BESHStatNG.WorksheetFunctions.GEEUDFs", "AverageGeeFittedDesignRowForLsmProfile", "BESHStatNG.WorksheetCompatibility.UdfProfilePreparation38")>
     <DataRow("BESHStatNG.WorksheetFunctions.MixedModelUDFs", "AverageFittedDesignRowForLsmProfile", "BESHStatNG.WorksheetCompatibility.UdfProfilePreparation38")>
-    <DataRow("BESHStatNG.WorksheetFunctions.RegressionFormulaUDFs", "BuildValidationFailureMessage", "BESHStatNG.ExcelCommon.RegressionFormulaUDFsMetadata38")>
+    <DataRow("BESHStatNG.WorksheetFunctions.RegressionFormulaUDFs", "FORMULA_VALIDATE", "BESHStatNG.ExcelCommon.UdfW2CompletionPreparation38")>
     <DataRow("BESHStatNG.UdfOutputTables", "PrepareWrappedResultTableForUdf", "BESHStatNG.ExcelCommon.UdfSpillLayout38")>
     <DataRow("BESHStatNG.UdfDataImport", "TryGetGroupedCompleteMatrix", "BESHStatNG.ExcelCommon.UdfNumericImportPreparation38")>
     <DataRow("BESHStatNG.UdfDataImport", "TryGetNestedThreeColumnData", "BESHStatNG.ExcelCommon.UdfNumericImportPreparation38")>
@@ -42,7 +42,7 @@ Public Class UdfPreparation38AdapterTests
     <DataRow("BESHStatNG.WorksheetFunctions.DistributionUDFs", "PRTRNG", "BESHStatNG.WorksheetCompatibility.UdfNumericPreparation38")>
     <DataRow("BESHStatNG.WorksheetFunctions.DistributionUDFs", "PRTRNG_TAIL", "BESHStatNG.WorksheetCompatibility.UdfNumericPreparation38")>
     <DataRow("BESHStatNG.WorksheetFunctions.DistributionUDFs", "F_PDF", "BESHStatNG.WorksheetCompatibility.UdfNumericPreparation38")>
-    <DataRow("BESHStatNG.WorksheetFunctions.ParametricUDFs", "StackWithBlankRow", "BESHStatNG.ExcelCommon.UdfSpillPreparation38")>
+    <DataRow("BESHStatNG.WorksheetFunctions.ParametricUDFs", "ANOVA2_NESTED", "BESHStatNG.ExcelCommon.UdfSpillPreparation38")>
     <DataRow("BESHStatNG.WorksheetFunctions.ParametricUDFs", "ResolveNames", "BESHStatNG.ExcelCommon.UdfNamePreparation38")>
     <DataRow("BESHStatNG.UdfDataImport", "GetVariableNames", "BESHStatNG.ExcelCommon.UdfNamePreparation38")>
     Public Sub CompiledShippingAdapterCallsItsPortablePreparation(owner As String, member As String, portableOwner As String)
@@ -388,10 +388,10 @@ Public Class UdfPreparation38AdapterTests
     <TestMethod>
     Public Sub ShippingSpillRoutesRetainCellIdentityBoundsAndExcelErrors()
         Dim host = GetType(DistributionUDFs).Assembly
-        Dim method = host.GetType("BESHStatNG.UdfOutputTables", True).GetMethod("PrepareResultTableForUdf", BindingFlags.NonPublic Or BindingFlags.Static, Nothing, {GetType(Object)}, Nothing)
-        Assert.IsTrue(Calls(method).Any(Function(target) target.DeclaringType Is GetType(UdfSpillPreparation38)))
+        Dim method = GetType(Global.BESHStatNG.ExcelCommon.UdfSpillPreparation38).GetMethod("NormalizeBlanks", BindingFlags.Public Or BindingFlags.NonPublic Or BindingFlags.Static, Nothing, {GetType(Object)}, Nothing)
+        Assert.IsTrue(Calls(host.GetType("BESHStatNG.UdfOutputTables", True).GetMethod("PrepareExistingObjectTableForUdf", BindingFlags.NonPublic Or BindingFlags.Static)).Any(Function(target) target.DeclaringType Is GetType(UdfSpillPreparation38) AndAlso target.Name = "NormalizeBlanks"))
         Dim project = DirectCast([Delegate].CreateDelegate(GetType(BlankProjector), method), BlankProjector)
-        Dim stackMethod = GetType(ParametricUDFs).GetMethod("StackWithBlankRow", BindingFlags.NonPublic Or BindingFlags.Static)
+        Dim stackMethod = GetType(Global.BESHStatNG.ExcelCommon.UdfSpillPreparation38).GetMethod("StackWithBlankRow", BindingFlags.Public Or BindingFlags.NonPublic Or BindingFlags.Static)
         Dim stack = DirectCast([Delegate].CreateDelegate(GetType(StackProjector), stackMethod), StackProjector)
         Dim errorCell As Object = ExcelError.ExcelErrorNA, marker As New Object()
         Dim a As Object(,) = {{Nothing, errorCell, marker}}, b As Object(,) = {{DBNull.Value}}
@@ -2110,6 +2110,13 @@ Public Class UdfPreparation38AdapterTests
 
 
     Private Shared Function Continuation16PrivateMember(owner As String, name As String) As MethodInfo
+        Select Case owner & "." & name
+            Case "GEEUDFs.GeeNormalizeDesignColumnName" : Return GetType(Global.BESHStatNG.ExcelCommon.GEEUDFsMetadata38).GetMethod("GeeNormalizeDesignColumnName", BindingFlags.Public Or BindingFlags.NonPublic Or BindingFlags.Static)
+            Case "LinearModelUDFs.AppendFootnotes" : Return GetType(Global.BESHStatNG.ExcelCommon.UdfRegressionFamilyReportPreparation38).GetMethod("AppendFootnotes", BindingFlags.Public Or BindingFlags.NonPublic Or BindingFlags.Static)
+            Case "LinearModelUDFs.AppendFootnotesInPlace" : Return GetType(Global.BESHStatNG.ExcelCommon.UdfRegressionFamilyReportPreparation38).GetMethod("AppendFootnotesInPlace", BindingFlags.Public Or BindingFlags.NonPublic Or BindingFlags.Static)
+            Case "LinearModelUDFs.DropTopRows" : Return GetType(Global.BESHStatNG.ExcelCommon.UdfRegressionFamilyReportPreparation38).GetMethod("DropTopRows", BindingFlags.Public Or BindingFlags.NonPublic Or BindingFlags.Static)
+            Case "LmmUDFs.TryBuildLmmExpandedDesign" : Return GetType(Global.BESHStatNG.ExcelCommon.UdfLmmInputPreparation38).GetMethod("TryBuildExpandedDesign", BindingFlags.Public Or BindingFlags.NonPublic Or BindingFlags.Static)
+        End Select
         Return GetType(LmmUDFs).Assembly.GetType("BESHStatNG.WorksheetFunctions." & owner, True).
             GetMethod(name, BindingFlags.Public Or BindingFlags.NonPublic Or BindingFlags.Static)
     End Function

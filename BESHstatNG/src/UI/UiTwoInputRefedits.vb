@@ -206,8 +206,8 @@ Public Class UiTwoInputRefedits
                 Me.RefEdit1.ExcelWorkBook.FullName, WorksheetNameFromRefAdress(refGr1, True, Me.RefEdit1.ExcelWorkBook),
                 Me.RefEdit2.ExcelWorkBook.FullName, WorksheetNameFromRefAdress(refGr2, True, Me.RefEdit2.ExcelWorkBook), strErr)
             If commonRows Is Nothing Then Return (Nothing, Nothing)
-            Gr1Data.SubsetByRowIdValues(CommonItems(Gr1Data.RowIds, commonRows))
-            Gr2Data.SubsetByRowIdValues(CommonItems(Gr2Data.RowIds, commonRows))
+            Gr1Data.SubsetByRowIdValues(Global.BESHStatNG.DataManagement.RowArrayUtilities.FindCommonItems(Gr1Data.RowIds, commonRows))
+            Gr2Data.SubsetByRowIdValues(Global.BESHStatNG.DataManagement.RowArrayUtilities.FindCommonItems(Gr2Data.RowIds, commonRows))
         End If
 
         Return (Gr1Data, Gr2Data)

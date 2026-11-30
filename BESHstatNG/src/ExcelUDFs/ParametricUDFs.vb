@@ -265,7 +265,7 @@ Namespace WorksheetFunctions
 
                 Select Case Global.BESHStatNG.ExcelCommon.UdfInferencePreparation38.NestedTableSelection(which)
                     Case 0
-                        Return StackWithBlankRow(PrepareResultTableForUdf(tables(0)), PrepareResultTableForUdf(tables(1)))
+                        Return Global.BESHStatNG.ExcelCommon.UdfSpillPreparation38.StackWithBlankRow(PrepareResultTableForUdf(tables(0)), PrepareResultTableForUdf(tables(1)))
                     Case 1
                         Return PrepareResultTableForUdf(tables(0))
                     Case 2
@@ -341,9 +341,9 @@ Namespace WorksheetFunctions
                 If Not stackAll Then Return PrepareResultTableForUdf(tables(1))
                 Dim stacked As Object(,) = PrepareResultTableForUdf(tables(1))
                 For i As Integer = 2 To tables.Count - 1
-                    stacked = StackWithBlankRow(stacked, PrepareResultTableForUdf(tables(i)))
+                    stacked = Global.BESHStatNG.ExcelCommon.UdfSpillPreparation38.StackWithBlankRow(stacked, PrepareResultTableForUdf(tables(i)))
                 Next
-                Return PrepareResultTableForUdf(stacked)
+                Return Global.BESHStatNG.ExcelCommon.UdfSpillPreparation38.NormalizeBlanks(stacked)
             Catch ex As Exception
                 Return LoggedUdfError("BESH.PAR.ANOVA1_MCP", ex, ExcelError.ExcelErrorValue)
             End Try
@@ -408,9 +408,9 @@ Namespace WorksheetFunctions
                 If Not stackAll Then Return PrepareResultTableForUdf(tables(1))
                 Dim stacked As Object(,) = PrepareResultTableForUdf(tables(1))
                 For i As Integer = 2 To tables.Count - 1
-                    stacked = StackWithBlankRow(stacked, PrepareResultTableForUdf(tables(i)))
+                    stacked = Global.BESHStatNG.ExcelCommon.UdfSpillPreparation38.StackWithBlankRow(stacked, PrepareResultTableForUdf(tables(i)))
                 Next
-                Return PrepareResultTableForUdf(stacked)
+                Return Global.BESHStatNG.ExcelCommon.UdfSpillPreparation38.NormalizeBlanks(stacked)
             Catch ex As Exception
                 Return LoggedUdfError("BESH.PAR.RMANOVA1_MCP", ex, ExcelError.ExcelErrorValue)
             End Try
@@ -508,7 +508,7 @@ Namespace WorksheetFunctions
                 Dim which As String = NormalizeText(outputType)
                 Select Case Global.BESHStatNG.ExcelCommon.UdfInferencePreparation38.IndependentTTableSelection(which)
                     Case 0
-                        Return StackWithBlankRow(PrepareResultTableForUdf(tables(0)), PrepareResultTableForUdf(tables(1)))
+                        Return Global.BESHStatNG.ExcelCommon.UdfSpillPreparation38.StackWithBlankRow(PrepareResultTableForUdf(tables(0)), PrepareResultTableForUdf(tables(1)))
                     Case 1
                         Return PrepareResultTableForUdf(tables(0))
                     Case 2
@@ -815,20 +815,6 @@ Namespace WorksheetFunctions
                 Return Global.BESHStatNG.ExcelCommon.UdfNamePreparation38.FillExplicitNames(names, prefix)
             End If
             Return Global.BESHStatNG.ExcelCommon.UdfNamePreparation38.ResolveDetectedNames(detectedNames, expectedCount, prefix)
-        End Function
-
-        ''' <summary>
-        ''' Vertically stacks two 2D object arrays with a blank separator row between them.
-        ''' </summary>
-        ''' <param name="a">The first table.</param>
-        ''' <param name="b">The second table.</param>
-        ''' <returns>
-        ''' A new 2D object array containing <paramref name="a"/>, followed by one blank row,
-        ''' followed by <paramref name="b"/>.
-        ''' If either input is <c>Nothing</c>, the other input is returned unchanged.
-        ''' </returns>
-        Friend Function StackWithBlankRow(a As Object(,), b As Object(,)) As Object(,)
-            Return Global.BESHStatNG.ExcelCommon.UdfSpillPreparation38.StackWithBlankRow(a, b)
         End Function
 
         Private Function ParseEqualVarianceMode(arg As Object, defaultEqual As Boolean) As Boolean

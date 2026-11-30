@@ -530,12 +530,12 @@ Public Class Ui01ConvexHullPlot
 
             Dim result As ConvexHullPlotResult
             If hasGrouping Then
-                result = ConvexHullPlot.ComputeGrouped(xValues.ToArray(),
+                result = Global.BESHStatNG.ConvexHullPlotCore.ComputeGrouped(xValues.ToArray(),
                                                        yValues.ToArray(),
                                                        groupValues.ToArray(),
                                                        Me.GetPlotOptions())
             Else
-                result = ConvexHullPlot.Compute(xValues.ToArray(),
+                result = Global.BESHStatNG.ConvexHullPlotCore.Compute(xValues.ToArray(),
                                                 yValues.ToArray(),
                                                 Me.GetPlotOptions())
             End If

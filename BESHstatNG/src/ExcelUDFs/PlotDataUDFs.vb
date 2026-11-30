@@ -99,7 +99,7 @@ Namespace WorksheetFunctions
                 Dim resolvedRule As String = Global.BESHStatNG.UdfDataImport.GetHistogramBinRule(binRule)
                 Dim parts As List(Of Object(,))
                 If usePretty Then
-                    parts = Global.BESHStatNG.ExcelCommon.PlotDataUDFsReports38.BuildHistogramPartsPrepared(groups, names, resolvedRule, AddressOf graphics.HistogramBinsComputation)
+                    parts = Global.BESHStatNG.ExcelCommon.PlotDataUDFsReports38.BuildHistogramPartsPrepared(groups, names, resolvedRule, AddressOf Global.BESHStatNG.HistogramBinningCore.HistogramBinsComputation)
                 Else
                     parts = Global.BESHStatNG.ExcelCommon.PlotDataUDFsReports38.BuildHistogramPartsPrepared(groups, names, resolvedRule, False)
                 End If
@@ -178,7 +178,7 @@ Namespace WorksheetFunctions
                 Dim resolvedRule As String = Global.BESHStatNG.UdfDataImport.GetHistogramBinRule(binRule)
                 Dim parts As List(Of Object(,))
                 If usePretty Then
-                    parts = Global.BESHStatNG.ExcelCommon.PlotDataUDFsReports38.BuildHistogramNormalPartsPrepared(groups, names, resolvedRule, AddressOf graphics.HistogramBinsComputation, AddressOf graphics.GaussOverlayComputation)
+                    parts = Global.BESHStatNG.ExcelCommon.PlotDataUDFsReports38.BuildHistogramNormalPartsPrepared(groups, names, resolvedRule, AddressOf Global.BESHStatNG.HistogramBinningCore.HistogramBinsComputation, AddressOf Global.BESHStatNG.HistogramBinningCore.GaussOverlayComputation)
                 Else
                     parts = Global.BESHStatNG.ExcelCommon.PlotDataUDFsReports38.BuildHistogramNormalPartsPrepared(groups, names, resolvedRule, False)
                 End If

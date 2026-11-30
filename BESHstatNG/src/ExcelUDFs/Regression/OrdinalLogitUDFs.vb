@@ -223,10 +223,10 @@ Namespace WorksheetFunctions
                 If fitData Is Nothing OrElse fitVarNames Is Nothing OrElse fitVarNames.Length < 2 Then
                     Return ExcelError.ExcelErrorValue
                 End If
-                If Not UdfDataImport.HasOnlyFinite(fitOffset) Then Return ExcelError.ExcelErrorValue
-                If Not UdfDataImport.HasOnlyFinite(fitWeights, True) Then Return ExcelError.ExcelErrorValue
+                If Not Global.BESHStatNG.WorksheetCompatibility.UdfNumericPreparation38.HasOnlyFinite(fitOffset) Then Return ExcelError.ExcelErrorValue
+                If Not Global.BESHStatNG.WorksheetCompatibility.UdfNumericPreparation38.HasOnlyFinite(fitWeights, True) Then Return ExcelError.ExcelErrorValue
 
-                Dim distinctCats As Integer = Global.BESHStatNG.UdfDataImport.CountDistinctOutcomeCategories(fitData)
+                Dim distinctCats As Integer = Global.BESHStatNG.WorksheetCompatibility.UdfNumericPreparation38.CountDistinctOutcomeCategories(fitData)
                 If distinctCats < 2 Then Return ExcelError.ExcelErrorNum
 
                 Dim alphaValue As Double = 0.05
@@ -484,19 +484,19 @@ Namespace WorksheetFunctions
                         Return BuildAllResidualOutput(res, hdr)
 
                     Case "fittedmean"
-                        Return BuildResidualMatrixOutput(res.FittedMeans, CategoryHeaders("FittedMean", res.Categories), hdr)
+                        Return BuildResidualMatrixOutput(res.FittedMeans, Global.BESHStatNG.ExcelCommon.UdfRegressionOutputReports38.CategoryHeaders("FittedMean", res.Categories), hdr)
 
                     Case "prob"
-                        Return BuildResidualMatrixOutput(res.Probabilities, CategoryHeaders("Prob", res.Categories), hdr)
+                        Return BuildResidualMatrixOutput(res.Probabilities, Global.BESHStatNG.ExcelCommon.UdfRegressionOutputReports38.CategoryHeaders("Prob", res.Categories), hdr)
 
                     Case "response"
-                        Return BuildResidualMatrixOutput(res.ResponseResiduals, CategoryHeaders("Response", res.Categories), hdr)
+                        Return BuildResidualMatrixOutput(res.ResponseResiduals, Global.BESHStatNG.ExcelCommon.UdfRegressionOutputReports38.CategoryHeaders("Response", res.Categories), hdr)
 
                     Case "pearson"
-                        Return BuildResidualMatrixOutput(res.PearsonResiduals, CategoryHeaders("Pearson", res.Categories), hdr)
+                        Return BuildResidualMatrixOutput(res.PearsonResiduals, Global.BESHStatNG.ExcelCommon.UdfRegressionOutputReports38.CategoryHeaders("Pearson", res.Categories), hdr)
 
                     Case "stdpearson"
-                        Return BuildResidualMatrixOutput(res.StdPearsonResiduals, CategoryHeaders("StdPearson", res.Categories), hdr)
+                        Return BuildResidualMatrixOutput(res.StdPearsonResiduals, Global.BESHStatNG.ExcelCommon.UdfRegressionOutputReports38.CategoryHeaders("StdPearson", res.Categories), hdr)
 
                     Case "deviance"
                         Return BuildResidualVectorOutput(res.DevianceResiduals, "DevianceResidual", hdr)
@@ -591,7 +591,7 @@ Namespace WorksheetFunctions
                 If expandedNames.Length <> h.PredictorCount Then Return ExcelError.ExcelErrorValue
 
                 Dim offsetVals() As Double = If(imported.bOffset, imported.OffsetData, Nothing)
-                If Not UdfDataImport.HasOnlyFinite(offsetVals) Then Return ExcelError.ExcelErrorValue
+                If Not Global.BESHStatNG.WorksheetCompatibility.UdfNumericPreparation38.HasOnlyFinite(offsetVals) Then Return ExcelError.ExcelErrorValue
 
                 Dim b() As Double = h.Model.results.Coeffs_est
                 Dim cats() As Integer = h.CategoriesInModelOrder
@@ -629,21 +629,6 @@ Namespace WorksheetFunctions
             If String.IsNullOrWhiteSpace(key) Then Return ExcelError.ExcelErrorValue
             Dim removed As OrdinalLogitHandle = Nothing
             Return _ordCache.TryRemove(key, removed)
-        End Function
-
-        ''' <summary>
-        ''' Computes fitted category probabilities for a single row from the estimated slope and threshold parameters.
-        ''' </summary>
-        ''' <param name="b">Full parameter vector [β, α].</param>
-        ''' <param name="p">Number of slope parameters.</param>
-        ''' <param name="k">Number of ordered outcome categories.</param>
-        ''' <param name="eta">Linear predictor value for the row.</param>
-        ''' <returns>A probability vector of length <paramref name="k"/> in the model's internal category order.</returns>
-        Private Function ComputeOrdinalProbabilities(b() As Double,
-                                                     p As Integer,
-                                                     k As Integer,
-                                                     eta As Double) As Double()
-            Return Global.BESHStatNG.WorksheetCompatibility.UdfNumericPreparation38.ComputeOrdinalProbabilities(b, p, k, eta)
         End Function
 
         ''' <summary>

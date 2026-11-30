@@ -1120,7 +1120,7 @@ Public Class Ui21ControlCharts
         row.Cells(colStageFirstPoint.Index).Value = firstPoint
         row.Cells(colStageLastPoint.Index).Value = lastPoint
         row.Cells(colStagePhase.Index).Value = If(phase = SpcPhase.PhaseI, "Phase I", "Phase II")
-        row.Cells(colStageLimitMode.Index).Value = StageLimitModeText(limitMode)
+        row.Cells(colStageLimitMode.Index).Value = Global.BESHStatNG.ExcelCommon.SpcDialogOptionTextPolicy.StageLimitModeText(limitMode)
         row.Cells(colStageReferenceID.Index).Value = referenceStageId
     End Sub
 
@@ -1183,7 +1183,7 @@ Public Class Ui21ControlCharts
             Dim imported = SpcExclusionPolicy.Import(context.PointMap, flags, reasons)
 
             dgvExclusions.Rows.Clear()
-            Dim scopeText As String = ExclusionScopeText(SelectedComboValue(Of SpcExclusionScope)(cbImportedExclusionScope))
+            Dim scopeText As String = Global.BESHStatNG.ExcelCommon.SpcDialogOptionTextPolicy.ExclusionScopeText(SelectedComboValue(Of SpcExclusionScope)(cbImportedExclusionScope))
             For Each item In imported
                 Dim rowIndex As Integer = dgvExclusions.Rows.Add()
                 Dim row As DataGridViewRow = dgvExclusions.Rows(rowIndex)
@@ -1295,12 +1295,12 @@ Public Class Ui21ControlCharts
         row.Cells(colRuleNumber.Index).Value = rule.RuleNumber
         row.Cells(colRuleCode.Index).Value = rule.RuleCode
         row.Cells(colRuleName.Index).Value = rule.DisplayName
-        row.Cells(colRuleKind.Index).Value = RuleKindText(rule.Kind)
+        row.Cells(colRuleKind.Index).Value = Global.BESHStatNG.ExcelCommon.SpcDialogOptionTextPolicy.RuleKindText(rule.Kind)
         row.Cells(colRuleWindow.Index).Value = rule.WindowSize
         row.Cells(colRuleMinimumPoints.Index).Value = rule.MinimumPoints
         row.Cells(colRuleSigma.Index).Value = rule.SigmaThreshold
-        row.Cells(colRuleSide.Index).Value = RuleSideText(rule.Side)
-        row.Cells(colRuleScope.Index).Value = RuleScopeText(rule.Scope)
+        row.Cells(colRuleSide.Index).Value = Global.BESHStatNG.ExcelCommon.SpcDialogOptionTextPolicy.RuleSideText(rule.Side)
+        row.Cells(colRuleScope.Index).Value = Global.BESHStatNG.ExcelCommon.SpcDialogOptionTextPolicy.RuleScopeText(rule.Scope)
         row.Tag = rule.Description
     End Sub
 
@@ -1538,15 +1538,15 @@ Public Class Ui21ControlCharts
 
     Private Function BuildStagesFromGrid(input As SpcInputData) As SpcStageDefinition()
         Dim stages As New List(Of SpcStageDefinition)()
-        Dim logicalPointCount As Integer = GetLogicalPointCount(input)
+        Dim logicalPointCount As Integer = Global.BESHStatNG.ExcelCommon.SpcInputPointPolicy.LogicalPointCount(input)
         For Each row As DataGridViewRow In dgvStages.Rows
             If row.IsNewRow OrElse GridRowIsBlank(row) Then Continue For
             Dim stageId As String = CellText(row, colStageID.Index)
             Dim displayName As String = CellText(row, colStageDisplayName.Index)
             Dim firstPoint As Integer = RequiredIntegerCell(row, colStageFirstPoint.Index, "First point")
             Dim lastPoint As Integer = RequiredIntegerCell(row, colStageLastPoint.Index, "Last point")
-            Dim phase As SpcPhase = ParsePhaseText(CellText(row, colStagePhase.Index))
-            Dim limitMode As SpcStageLimitMode = ParseStageLimitMode(CellText(row, colStageLimitMode.Index))
+            Dim phase As SpcPhase = Global.BESHStatNG.ExcelCommon.SpcPhaseStagePolicy.ParsePhaseText(CellText(row, colStagePhase.Index))
+            Dim limitMode As SpcStageLimitMode = Global.BESHStatNG.ExcelCommon.SpcDialogOptionTextPolicy.ParseStageLimitMode(CellText(row, colStageLimitMode.Index))
             Dim referenceId As String = CellText(row, colStageReferenceID.Index)
             stages.Add(SpcPhaseStagePolicy.Manual(New SpcStageRowIntent(stageId, displayName, firstPoint, lastPoint, phase, limitMode, referenceId), logicalPointCount))
         Next
@@ -1556,12 +1556,12 @@ Public Class Ui21ControlCharts
 
     Private Function BuildExclusionsFromGrid(input As SpcInputData) As SpcExclusionDefinition()
         Dim exclusions As New List(Of SpcExclusionDefinition)()
-        Dim logicalPointCount As Integer = GetLogicalPointCount(input)
+        Dim logicalPointCount As Integer = Global.BESHStatNG.ExcelCommon.SpcInputPointPolicy.LogicalPointCount(input)
         For Each row As DataGridViewRow In dgvExclusions.Rows
             If row.IsNewRow OrElse GridRowIsBlank(row) Then Continue For
             Dim point As Integer = RequiredIntegerCell(row, colExclusionPoint.Index, "Exclusion point")
             Dim pointIndex = SpcExclusionPolicy.CoreIndex(point, logicalPointCount)
-            Dim scope As SpcExclusionScope = ParseExclusionScope(CellText(row, colExclusionScope.Index))
+            Dim scope As SpcExclusionScope = Global.BESHStatNG.ExcelCommon.SpcDialogOptionTextPolicy.ParseExclusionScope(CellText(row, colExclusionScope.Index))
             exclusions.Add(New SpcExclusionDefinition(pointIndex, scope, CellText(row, colExclusionReason.Index)))
         Next
         Return exclusions.ToArray()
@@ -1586,10 +1586,6 @@ Public Class Ui21ControlCharts
             If value IsNot Nothing Then values.Add(value)
         Next
         Return values.ToArray()
-    End Function
-
-    Private Shared Function GetLogicalPointCount(input As SpcInputData) As Integer
-        Return SpcInputPointPolicy.LogicalPointCount(input)
     End Function
 
     Private Function BuildSpecificationLimits(chartType As SpcChartType) As SpcSpecificationLimits
@@ -1998,15 +1994,11 @@ Public Class Ui21ControlCharts
         Return If(String.IsNullOrWhiteSpace(text), Nothing, text.Trim())
     End Function
 
-    Private Shared Function ParsePhaseText(text As String) As SpcPhase
-        Return SpcPhaseStagePolicy.ParsePhaseText(text)
-    End Function
-
     Private Shared Function ParseCollapsedPhase(values As String(), pointIndices As Integer(), point As Integer) As SpcPhase
         Dim found As Nullable(Of SpcPhase) = Nothing
         For i As Integer = 0 To values.Length - 1
             If pointIndices(i) <> point Then Continue For
-            Dim current As SpcPhase = ParsePhaseText(values(i))
+            Dim current As SpcPhase = Global.BESHStatNG.ExcelCommon.SpcPhaseStagePolicy.ParsePhaseText(values(i))
             If found.HasValue AndAlso found.Value <> current Then
                 Throw New ArgumentException("Rows belonging to chart point " & (point + 1).ToString() & " contain inconsistent phase values.")
             End If
@@ -2034,22 +2026,6 @@ Public Class Ui21ControlCharts
         Return If(found, String.Empty)
     End Function
 
-    Private Shared Function ParseStageLimitMode(text As String) As SpcStageLimitMode
-        Return Global.BESHStatNG.ExcelCommon.SpcDialogOptionTextPolicy.ParseStageLimitMode(text)
-    End Function
-
-    Private Shared Function StageLimitModeText(mode As SpcStageLimitMode) As String
-        Return Global.BESHStatNG.ExcelCommon.SpcDialogOptionTextPolicy.StageLimitModeText(mode)
-    End Function
-
-    Private Shared Function ParseExclusionScope(text As String) As SpcExclusionScope
-        Return Global.BESHStatNG.ExcelCommon.SpcDialogOptionTextPolicy.ParseExclusionScope(text)
-    End Function
-
-    Private Shared Function ExclusionScopeText(scope As SpcExclusionScope) As String
-        Return Global.BESHStatNG.ExcelCommon.SpcDialogOptionTextPolicy.ExclusionScopeText(scope)
-    End Function
-
     Private Shared Function IsExclusionIndicator(value As Object) As Boolean
         If value Is Nothing Then Return False
         If TypeOf value Is Boolean Then Return DirectCast(value, Boolean)
@@ -2066,24 +2042,12 @@ Public Class Ui21ControlCharts
         Return Global.BESHStatNG.ExcelCommon.SpcDialogOptionTextPolicy.ParseRuleKind(text)
     End Function
 
-    Private Shared Function RuleKindText(kind As SpcRuleKind) As String
-        Return Global.BESHStatNG.ExcelCommon.SpcDialogOptionTextPolicy.RuleKindText(kind)
-    End Function
-
     Private Shared Function ParseRuleSide(text As String) As SpcRuleSide
         Return Global.BESHStatNG.ExcelCommon.SpcDialogOptionTextPolicy.ParseRuleSide(text)
     End Function
 
-    Private Shared Function RuleSideText(side As SpcRuleSide) As String
-        Return Global.BESHStatNG.ExcelCommon.SpcDialogOptionTextPolicy.RuleSideText(side)
-    End Function
-
     Private Shared Function ParseRuleScope(text As String) As SpcRuleScope
         Return Global.BESHStatNG.ExcelCommon.SpcDialogOptionTextPolicy.ParseRuleScope(text)
-    End Function
-
-    Private Shared Function RuleScopeText(scope As SpcRuleScope) As String
-        Return Global.BESHStatNG.ExcelCommon.SpcDialogOptionTextPolicy.RuleScopeText(scope)
     End Function
 
     Private Shared Function MakeUniqueWorksheetName(workbook As Excel.Workbook,

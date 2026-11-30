@@ -350,9 +350,5 @@ Namespace WorksheetFunctions
             End Try
         End Function
 
-        Friend Function ComputeWeightedEventRate(y() As Double, weights() As Double) As Double
-            Return Global.BESHStatNG.WorksheetCompatibility.UdfNumericPreparation38.ComputeWeightedEventRate(y, weights)
-        End Function
-
     End Module
 End Namespace

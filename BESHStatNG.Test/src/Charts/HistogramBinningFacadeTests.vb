@@ -13,8 +13,8 @@ Public Class HistogramBinningFacadeTests
     <TestCategory("Histogram-Compatibility")>
     Public Sub HistogramBinsComputation_ForwardsSameBinTable()
         Dim sample As Double() = {0, 1, 2, 3, 4, 5, 6, 7}
-        Dim actual As Object(,) = graphics.ChartingFunc.HistogramBinsComputation(DirectCast(sample.Clone(), Double()), "(Sturges)")
-        Dim expected As Object(,) = HistogramBinningCore.HistogramBinsComputation(DirectCast(sample.Clone(), Double()), "(Sturges)")
+        Dim actual As Object(,) = Global.BESHStatNG.HistogramBinningCore.HistogramBinsComputation(DirectCast(sample.Clone(), Double()), "(Sturges)")
+        Dim expected As Object(,) = {{1.0R, 2}, {3.0R, 2}, {5.0R, 2}, {7.0R, 2}}
         Assert.AreEqual(expected.GetLength(0), actual.GetLength(0))
         Assert.AreEqual(expected.GetLength(1), actual.GetLength(1))
         For i As Integer = 0 To actual.GetLength(0) - 1
@@ -28,8 +28,16 @@ Public Class HistogramBinningFacadeTests
     Public Sub GaussOverlayComputation_ForwardsSameCoordinates()
         Dim sample As Double() = {1, 2, 3, 4, 5, 6, 7, 8}
         Dim mids As Double() = {1, 3, 5, 7}
-        Dim actual As Double(,) = graphics.ChartingFunc.GaussOverlayComputation(DirectCast(sample.Clone(), Double()), mids)
-        Dim expected As Double(,) = HistogramBinningCore.GaussOverlayComputation(DirectCast(sample.Clone(), Double()), mids)
+        Dim actual As Double(,) = Global.BESHStatNG.HistogramBinningCore.GaussOverlayComputation(DirectCast(sample.Clone(), Double()), mids)
+        Dim expected(99, 1) As Double
+        ' Independent formula for this fixed fixture: Q1=2.5, Q3=6.5, n=8, bin width=2.
+        Dim spread As Double = 4.0R / 1.34898R
+        For referenceIndex As Integer = 0 To 99
+            Dim coordinate As Double = 1.0R + 7.0R * referenceIndex / 99.0R
+            Dim standardized As Double = (coordinate - 4.5R) / spread
+            expected(referenceIndex, 0) = coordinate
+            expected(referenceIndex, 1) = Math.Exp(-0.5R * standardized * standardized) * 16.0R / (spread * Math.Sqrt(2.0R * Math.PI))
+        Next
         Assert.AreEqual(expected.GetLength(0), actual.GetLength(0))
         Assert.AreEqual(expected.GetLength(1), actual.GetLength(1))
         For i As Integer = 0 To expected.GetLength(0) - 1

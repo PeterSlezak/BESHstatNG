@@ -8,20 +8,6 @@ Imports System.Globalization
 Imports System.Linq
 Imports Microsoft.Office.Interop.Excel
 
-''' <summary>
-''' Backwards-compatible Windows entry point for categorical histogram calculations.
-''' The options, series and numerical result contracts live in BESHStat.Core.
-''' </summary>
-Public NotInheritable Class CategoricalHistogram
-    Private Sub New()
-    End Sub
-
-    Public Shared Function Compute(values As Double(),
-                                   groups As Array,
-                                   Optional options As CategoricalHistogramOptions = Nothing) As CategoricalHistogramResult
-        Return CategoricalHistogramCore.Compute(values, groups, options)
-    End Function
-End Class
 
 ''' <summary>
 ''' Optional appearance override for one categorical level.

@@ -213,7 +213,7 @@ Namespace WorksheetFunctions
                 Dim info As New PcaHandle With {
                     .Handle = handleKey,
                     .Model = fit,
-                    .VariableNames = CloneStringArray(imported.varNames),
+                    .VariableNames = Global.BESHStatNG.ExcelCommon.UdfScalarUtilitiesMetadata38.CloneStringArray(imported.varNames),
                     .RowIds = DirectCast(imported.RowIds.Clone(), Integer()),
                     .MatrixType = matrixLabel,
                     .RetentionMethod = retentionLabel,
@@ -250,7 +250,7 @@ Namespace WorksheetFunctions
                 Dim hdr As Boolean = GetOptionalBool(includeHeader, True)
                 Dim out As Object(,) = Global.BESHStatNG.ExcelCommon.UdfMultivariateReportPreparation38.BuildPcaSummary(h.Model, h.RowIds, h.VariableNames, h.MatrixType, h.RetentionMethod, h.RetentionValue, hdr)
 
-                Return PrepareResultTableForUdf(out)
+                Return Global.BESHStatNG.ExcelCommon.UdfSpillPreparation38.NormalizeBlanks(out)
             Catch ex As Exception
                 Return LoggedUdfExceptionText("BESH.MULTI.PCA_SUMMARY", ex)
             End Try
@@ -315,7 +315,7 @@ Namespace WorksheetFunctions
                 Dim hdr As Boolean = GetOptionalBool(includeHeader, True)
                 Dim out As Object(,) = Global.BESHStatNG.ExcelCommon.UdfMultivariateReportPreparation38.BuildPcaEigen(eigen, pct, cum, h.Model, hdr)
 
-                Return PrepareResultTableForUdf(out)
+                Return Global.BESHStatNG.ExcelCommon.UdfSpillPreparation38.NormalizeBlanks(out)
             Catch ex As Exception
                 Return LoggedUdfExceptionText("BESH.MULTI.PCA_EIGEN", ex)
             End Try
@@ -543,7 +543,7 @@ Namespace WorksheetFunctions
                 Dim info As New FactorAnalysisHandle With {
                     .Handle = handleKey,
                     .Model = fit,
-                    .VariableNames = CloneStringArray(imported.varNames),
+                    .VariableNames = Global.BESHStatNG.ExcelCommon.UdfScalarUtilitiesMetadata38.CloneStringArray(imported.varNames),
                     .MatrixType = matrixChoice.ToString(),
                     .ExtractionMethod = extractionChoice.ToString(),
                     .RotationMethod = rotationChoice.ToString(),
@@ -582,7 +582,7 @@ Namespace WorksheetFunctions
                 Dim hdr As Boolean = GetOptionalBool(includeHeader, True)
                 Dim out As Object(,) = Global.BESHStatNG.ExcelCommon.UdfMultivariateReportPreparation38.BuildFactorSummary(h.Model, h.VariableNames, h.MatrixType, h.ExtractionMethod, h.RotationMethod, h.ScoreMethod, hdr)
 
-                Return PrepareResultTableForUdf(out)
+                Return Global.BESHStatNG.ExcelCommon.UdfSpillPreparation38.NormalizeBlanks(out)
             Catch ex As Exception
                 Return LoggedUdfExceptionText("BESH.MULTI.FA_SUMMARY", ex)
             End Try
@@ -638,7 +638,7 @@ Namespace WorksheetFunctions
 
                 Dim out As Object(,) = Global.BESHStatNG.ExcelCommon.UdfMultivariateReportPreparation38.BuildFactorEigen(h.Model, includeHeader, AddressOf Global.BESHStatNG.Matrix.MatrixArithmeticCore.Trace, AddressOf GetOptionalBool)
 
-                Return PrepareResultTableForUdf(out)
+                Return Global.BESHStatNG.ExcelCommon.UdfSpillPreparation38.NormalizeBlanks(out)
             Catch ex As Exception
                 Return LoggedUdfExceptionText("BESH.MULTI.FA_EIGEN", ex)
             End Try
@@ -753,7 +753,7 @@ Namespace WorksheetFunctions
                 If Not TryGetFaHandle(handle, h) Then Return ExcelError.ExcelErrorNA
 
                 Dim out(,) As Object = Global.BESHStatNG.ExcelCommon.UdfMultivariateReportPreparation38.BuildFactorCommunalities(h.Model, h.VariableNames, Function() GetOptionalBool(includeHeader, True))
-                Return PrepareResultTableForUdf(out)
+                Return Global.BESHStatNG.ExcelCommon.UdfSpillPreparation38.NormalizeBlanks(out)
             Catch ex As Exception
                 Return LoggedUdfExceptionText("BESH.MULTI.FA_COMMUNALITIES", ex)
             End Try
@@ -976,8 +976,8 @@ Namespace WorksheetFunctions
                 Dim info As New KMeansHandle With {
                     .Handle = handleKey,
                     .Model = fit,
-                    .VariableNames = CloneStringArray(imported.varNames),
-                    .RowLabels = CloneStringArray(labels),
+                    .VariableNames = Global.BESHStatNG.ExcelCommon.UdfScalarUtilitiesMetadata38.CloneStringArray(imported.varNames),
+                    .RowLabels = Global.BESHStatNG.ExcelCommon.UdfScalarUtilitiesMetadata38.CloneStringArray(labels),
                     .NumberOfClusters = k,
                     .InitializationMethod = initChoice.ToString(),
                     .DistanceMetric = ParseKMeansDistanceMetric(distanceMetric).ToString(),
@@ -1021,7 +1021,7 @@ Namespace WorksheetFunctions
 
                 Dim hdr As Boolean = GetOptionalBool(includeHeader, True)
                 Dim out(,) As Object = Global.BESHStatNG.ExcelCommon.UdfMultivariateReportPreparation38.BuildKMeansSummary(h.Model, h.VariableNames, h.InitializationMethod, h.DistanceMetric, h.Standardization, h.MissingValuePolicy, h.EmptyClusterHandling, h.MaxIterations, h.Tolerance, hdr)
-                Return PrepareResultTableForUdf(out)
+                Return Global.BESHStatNG.ExcelCommon.UdfSpillPreparation38.NormalizeBlanks(out)
             Catch ex As Exception
                 Return LoggedUdfExceptionText("BESH.MULTI.KMEANS_SUMMARY", ex)
             End Try
@@ -1266,8 +1266,8 @@ Namespace WorksheetFunctions
                 Dim info As New HierarchicalHandle With {
                     .Handle = handleKey,
                     .Model = fit,
-                    .VariableNames = CloneStringArray(imported.varNames),
-                    .RowLabels = CloneStringArray(labels),
+                    .VariableNames = Global.BESHStatNG.ExcelCommon.UdfScalarUtilitiesMetadata38.CloneStringArray(imported.varNames),
+                    .RowLabels = Global.BESHStatNG.ExcelCommon.UdfScalarUtilitiesMetadata38.CloneStringArray(labels),
                     .Linkage = linkageChoice.ToString(),
                     .DistanceMetric = distanceChoice.ToString(),
                     .MinkowskiPower = GetOptionalDouble(minkowskiPower, 2.0R),
@@ -1309,7 +1309,7 @@ Namespace WorksheetFunctions
 
                 Dim hdr As Boolean = GetOptionalBool(includeHeader, True)
                 Dim out(,) As Object = Global.BESHStatNG.ExcelCommon.UdfMultivariateReportPreparation38.BuildHierarchicalSummary(h.Model, h.VariableNames, h.Linkage, h.DistanceMetric, h.MinkowskiPower, h.Standardization, h.MissingValuePolicy, mergeSteps, finalHeight, hdr)
-                Return PrepareResultTableForUdf(out)
+                Return Global.BESHStatNG.ExcelCommon.UdfSpillPreparation38.NormalizeBlanks(out)
             Catch ex As Exception
                 Return LoggedUdfExceptionText("BESH.MULTI.HCLUST_SUMMARY", ex)
             End Try
@@ -1569,8 +1569,8 @@ Namespace WorksheetFunctions
                 Dim info As New CorrespondenceHandle With {
                     .Handle = handleKey,
                     .Model = fit,
-                    .RowNames = CloneStringArray(rows),
-                    .ColumnNames = CloneStringArray(cols)
+                    .RowNames = Global.BESHStatNG.ExcelCommon.UdfScalarUtilitiesMetadata38.CloneStringArray(rows),
+                    .ColumnNames = Global.BESHStatNG.ExcelCommon.UdfScalarUtilitiesMetadata38.CloneStringArray(cols)
                 }
                 _caCache(handleKey) = info
                 Return handleKey
@@ -1605,7 +1605,7 @@ Namespace WorksheetFunctions
                 Dim eigen() As Double = h.Model.Eigenvalues
                 Dim hdr As Boolean = GetOptionalBool(includeHeader, True)
                 Dim out(,) As Object = Global.BESHStatNG.ExcelCommon.UdfMultivariateReportPreparation38.BuildCaSummary(h.Model, eigen, hdr)
-                Return PrepareResultTableForUdf(out)
+                Return Global.BESHStatNG.ExcelCommon.UdfSpillPreparation38.NormalizeBlanks(out)
             Catch ex As Exception
                 Return LoggedUdfExceptionText("BESH.MULTI.CA_SUMMARY", ex)
             End Try
@@ -1959,7 +1959,7 @@ Namespace WorksheetFunctions
                 Dim info As New MultipleCorrespondenceHandle With {
                     .Handle = handleKey,
                     .Model = fit,
-                    .VariableNames = CloneStringArray(names),
+                    .VariableNames = Global.BESHStatNG.ExcelCommon.UdfScalarUtilitiesMetadata38.CloneStringArray(names),
                     .ObservationCount = raw.GetLength(0)
                 }
                 _mcaCache(handleKey) = info
@@ -1995,7 +1995,7 @@ Namespace WorksheetFunctions
                 Dim eigen() As Double = h.Model.Eigenvalues
                 Dim hdr As Boolean = GetOptionalBool(includeHeader, True)
                 Dim out(,) As Object = Global.BESHStatNG.ExcelCommon.UdfMultivariateReportPreparation38.BuildMcaSummary(h.Model, h.ObservationCount, h.VariableNames, eigen, hdr)
-                Return PrepareResultTableForUdf(out)
+                Return Global.BESHStatNG.ExcelCommon.UdfSpillPreparation38.NormalizeBlanks(out)
             Catch ex As Exception
                 Return LoggedUdfExceptionText("BESH.MULTI.MCA_SUMMARY", ex)
             End Try
@@ -2396,7 +2396,7 @@ Namespace WorksheetFunctions
                 Dim info As New DiscriminantHandle With {
                     .Handle = handleKey,
                     .Model = fit,
-                    .VariableNames = CloneStringArray(imported.varNames),
+                    .VariableNames = Global.BESHStatNG.ExcelCommon.UdfScalarUtilitiesMetadata38.CloneStringArray(imported.varNames),
                     .GroupVariableName = If(String.IsNullOrWhiteSpace(inferredGroupName), "Group", inferredGroupName),
                     .Method = methodChoice.ToString(),
                     .Standardization = standardizationChoice.ToString(),
@@ -3063,18 +3063,6 @@ Namespace WorksheetFunctions
             Return DirectCast(MaterializePortableReport38(Global.BESHStatNG.ExcelCommon.MultivariateAnalysisUDFsReports38.BuildHierarchicalLeafOrderTable(result)), Object(,))
         End Function
 
-        Private Function PercentOfTotal(values() As Double, total As Double) As Double()
-            Return Global.BESHStatNG.WorksheetCompatibility.UdfNumericPreparation38.PercentOfTotal(values, total)
-        End Function
-
-        Private Function Cumulative(values() As Double) As Double()
-            Return Global.BESHStatNG.WorksheetCompatibility.UdfNumericPreparation38.Cumulative(values)
-        End Function
-
-        Private Function ColumnSumsOfSquares(pattern(,) As Double, strctre(,) As Double) As Double()
-            Return Global.BESHStatNG.WorksheetCompatibility.UdfNumericPreparation38.ColumnSumsOfSquares(pattern, strctre)
-        End Function
-
         Private Function BuildCaEigenOutput(model As Multivariate.CA, includeHeader As Boolean) As Object
             Return MaterializePortableReport38(Global.BESHStatNG.ExcelCommon.MultivariateAnalysisUDFsReports38.BuildCaEigenOutput(model, includeHeader))
         End Function
@@ -3087,35 +3075,6 @@ Namespace WorksheetFunctions
                                                inertia() As Double,
                                                includeHeader As Boolean) As Object
             Return MaterializePortableReport38(Global.BESHStatNG.ExcelCommon.MultivariateAnalysisUDFsReports38.BuildCaOverviewOutput(idHeader, names, quality, mass, distance, inertia, includeHeader))
-        End Function
-
-        ''' <summary>
-        ''' Determines how many axes are actually available from a metric selector.
-        ''' </summary>
-        ''' <param name="preferredAxisCount">
-        ''' The nominal number of axes requested by the caller, usually <c>model.Eigenvalues.Length</c>.
-        ''' </param>
-        ''' <param name="valueSelector">
-        ''' Function that returns the metric vector for a zero-based axis index.
-        ''' </param>
-        ''' <returns>
-        ''' The number of axes that can actually be retrieved without error.
-        ''' </returns>
-        ''' <remarks>
-        ''' <para>
-        ''' This helper protects the UDF output builders from mismatches between
-        ''' the number of stored eigenvalues and the number of metric arrays
-        ''' that are actually available in the model.
-        ''' </para>
-        ''' <para>
-        ''' Example:
-        ''' coordinates may be available for all axes, while cos² or contributions
-        ''' may only be available for a subset of axes. In that case the output
-        ''' should stop at the last retrievable axis instead of throwing.
-        ''' </para>
-        ''' </remarks>
-        Private Function ResolveAvailableAxisCount(preferredAxisCount As Integer, valueSelector As Func(Of Integer, Double())) As Integer
-            Return Global.BESHStatNG.ExcelCommon.MultivariateAnalysisUDFsReports38.ResolveAvailableAxisCount(preferredAxisCount, valueSelector)
         End Function
 
         Private Function BuildCaAxisMetricOutput(idHeader As String, names() As String, axisPrefix As String,
@@ -3137,10 +3096,6 @@ Namespace WorksheetFunctions
         Private Function BuildMcaCategoryAxisMetricOutput(varNames() As String, categories() As String, axisPrefix As String, axisCount As Integer,
                                                           valueSelector As Func(Of Integer, Double()), includeHeader As Boolean) As Object
             Return MaterializePortableReport38(Global.BESHStatNG.ExcelCommon.MultivariateAnalysisUDFsReports38.BuildMcaCategoryAxisMetricOutput(varNames, categories, axisPrefix, axisCount, valueSelector, includeHeader))
-        End Function
-
-        Private Function CombinedCategoryHeaders(varNames() As String, categories() As String) As String()
-            Return Global.BESHStatNG.ExcelCommon.MultivariateAnalysisUDFsReports38.CombinedCategoryHeaders(varNames, categories)
         End Function
 
         Private Function BuildMcaBurtOutput(model As Multivariate.CA, includeHeader As Boolean) As Object

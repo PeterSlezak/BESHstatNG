@@ -93,7 +93,7 @@ Partial Friend Module UdfDataImport
 
         If requiredRawPredictorKeys IsNot Nothing AndAlso requiredRawPredictorKeys.Length > 0 Then
             Dim addRequired As Boolean = True
-            If candidateKeySets.Count > 0 AndAlso SequenceEqualStrings(candidateKeySets(0), requiredRawPredictorKeys) Then addRequired = False
+            If candidateKeySets.Count > 0 AndAlso Global.BESHStatNG.ExcelCommon.UdfDataImportMetadata38.SequenceEqualStrings(candidateKeySets(0), requiredRawPredictorKeys) Then addRequired = False
             If addRequired Then candidateKeySets.Add(requiredRawPredictorKeys)
         End If
 
@@ -119,7 +119,7 @@ Partial Friend Module UdfDataImport
             If expectedExpandedPredictorNames IsNot Nothing AndAlso expandedNames.Length <> expectedExpandedPredictorNames.Length Then Continue For
 
             Dim candidateOffset() As Double = If(imported.bOffset, imported.OffsetData, Nothing)
-            If Not UdfDataImport.HasOnlyFinite(candidateOffset) Then Continue For
+            If Not Global.BESHStatNG.WorksheetCompatibility.UdfNumericPreparation38.HasOnlyFinite(candidateOffset) Then Continue For
 
             nRows = imported.nRows
             offsetVals = candidateOffset
@@ -128,10 +128,6 @@ Partial Friend Module UdfDataImport
         Next
 
         Return False
-    End Function
-
-    Private Function SequenceEqualStrings(left As String(), right As String()) As Boolean
-        Return Global.BESHStatNG.ExcelCommon.UdfDataImportMetadata38.SequenceEqualStrings(left, right)
     End Function
 
 End Module

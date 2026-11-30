@@ -15,15 +15,16 @@ Public Class SankeyPlotFacadeTests
         Dim sources As String() = {"A", "A", "B"}
         Dim targets As String() = {"B", "B", "C"}
         Dim weights As Double() = {2, 3, 1}
-        Dim expected As SankeyPlotResult = SankeyPlotCore.Compute(sources, targets, weights)
-        Dim actual As SankeyPlotResult = SankeyPlot.Compute(sources, targets, weights)
-        Assert.AreEqual(expected.NodeCount, actual.NodeCount)
-        Assert.AreEqual(expected.LinkCount, actual.LinkCount)
-        Assert.AreEqual(expected.StageCount, actual.StageCount)
-        Assert.AreEqual(expected.WeightScale, actual.WeightScale)
+        Dim expectedValues As Double() = {5.0R, 1.0R}
+        Dim expectedSourceTops As Double() = {0.0R, 0.4R}
+        Dim actual As SankeyPlotResult = Global.BESHStatNG.SankeyPlotCore.Compute(sources, targets, weights)
+        Assert.AreEqual(3, actual.NodeCount)
+        Assert.AreEqual(2, actual.LinkCount)
+        Assert.AreEqual(3, actual.StageCount)
+        Assert.AreEqual(0.2R, actual.WeightScale)
         For i As Integer = 0 To actual.Links.Length - 1
-            Assert.AreEqual(expected.Links(i).Value, actual.Links(i).Value)
-            Assert.AreEqual(expected.Links(i).SourceTop, actual.Links(i).SourceTop)
+            Assert.AreEqual(expectedValues(i), actual.Links(i).Value)
+            Assert.AreEqual(expectedSourceTops(i), actual.Links(i).SourceTop)
         Next
     End Sub
 
@@ -34,11 +35,10 @@ Public Class SankeyPlotFacadeTests
         Dim options As New SankeyPlotOptions With {.ConnectAcrossMissingStages = True,
                                                    .NodeOrder = SankeyNodeOrderMode.FirstAppearance}
         Dim names As String() = {"Before", "Middle", "After"}
-        Dim actual As SankeyPlotResult = SankeyPlot.ComputeStaged(stages, stageNames:=names, options:=options)
-        Dim expected As SankeyPlotResult = SankeyPlotCore.ComputeStaged(stages, stageNames:=names, options:=options)
-        Assert.AreEqual(expected.LinkCount, actual.LinkCount)
-        Assert.AreEqual(expected.RawLinkCount, actual.RawLinkCount)
-        Assert.AreEqual(expected.UsableObservationCount, actual.UsableObservationCount)
+        Dim actual As SankeyPlotResult = Global.BESHStatNG.SankeyPlotCore.ComputeStaged(stages, stageNames:=names, options:=options)
+        Assert.AreEqual(3, actual.LinkCount)
+        Assert.AreEqual(3, actual.RawLinkCount)
+        Assert.AreEqual(2, actual.UsableObservationCount)
         CollectionAssert.AreEqual(names, actual.StageNames)
     End Sub
 End Class

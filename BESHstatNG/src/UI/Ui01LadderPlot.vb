@@ -587,10 +587,6 @@ Public Class Ui01LadderPlot
                Not IsNumericDataValue(secondValues(0))
     End Function
 
-    Private Shared Function DropFirstVectorItem(values As Object()) As Object()
-        Return Global.BESHStatNG.ExcelCommon.VectorHeaderTailPolicy.DropFirstOrEmpty(values)
-    End Function
-
     Private Shared Function HeaderText(rawValue As Object, fallback As String) As String
         If rawValue Is Nothing OrElse Convert.IsDBNull(rawValue) Then Return fallback
         Dim text As String = Convert.ToString(rawValue, CultureInfo.CurrentCulture)
@@ -770,14 +766,14 @@ Public Class Ui01LadderPlot
             If HasLeadingValueHeader(firstValues, secondValues) Then
                 firstAxisLabel = HeaderText(firstValues(0), firstAxisLabel)
                 secondAxisLabel = HeaderText(secondValues(0), secondAxisLabel)
-                firstValues = DropFirstVectorItem(firstValues)
-                secondValues = DropFirstVectorItem(secondValues)
-                If recordLabels IsNot Nothing Then recordLabels = DropFirstVectorItem(recordLabels)
-                If groupingValues IsNot Nothing Then groupingValues = DropFirstVectorItem(groupingValues)
+                firstValues = Global.BESHStatNG.ExcelCommon.VectorHeaderTailPolicy.DropFirstOrEmpty(firstValues)
+                secondValues = Global.BESHStatNG.ExcelCommon.VectorHeaderTailPolicy.DropFirstOrEmpty(secondValues)
+                If recordLabels IsNot Nothing Then recordLabels = Global.BESHStatNG.ExcelCommon.VectorHeaderTailPolicy.DropFirstOrEmpty(recordLabels)
+                If groupingValues IsNot Nothing Then groupingValues = Global.BESHStatNG.ExcelCommon.VectorHeaderTailPolicy.DropFirstOrEmpty(groupingValues)
             End If
 
             Dim options As LadderPlotOptions = Me.GetPlotOptions()
-            Dim result As LadderPlotResult = LadderPlot.Compute(firstValues,
+            Dim result As LadderPlotResult = Global.BESHStatNG.LadderPlotCore.Compute(firstValues,
                                                                 secondValues,
                                                                 recordLabels,
                                                                 groupingValues,

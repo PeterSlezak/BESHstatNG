@@ -38,7 +38,7 @@ Public Class Gee12AdapterTests
                 End If
                 fit.Fit(False)
                 Dim residuals = GeeReportPolicy.Residuals(intent, fit.AllResiduals)
-                Dim report = WindowsGeeWorkflowAdapter.Report(intent, fit.wrapResults(), fit.PredictedResponses, residuals,
+                Dim report = Global.BESHStatNG.ExcelCommon.GeeReportPolicy.Compose(intent, fit.wrapResults(), fit.PredictedResponses, residuals,
                     fit.ObservedResponses, fit.ObservationWeights, fit.WorkingCorrelationMatrix)
                 Gee12PolicyTests.SameTables(fit.wrapResults(), report.LegacyTables())
                 Dim before As New MemoryWriter, after As New MemoryWriter
@@ -100,17 +100,17 @@ Public Class Gee12AdapterTests
         Dim key = "Binomial|Logit|Independence|Robust|time", raw = Gee12Fixture.Raw(key), initial = Gee12PolicyTests.Request(key, raw)
         Dim intent = WindowsGeeWorkflowAdapter.Capture("y", raw, initial.MeanRequest.Primary.Data, raw.varNames, initial.MeanRequest.Primary.Effects, initial.MeanRequest.Options, initial.Options)
         Dim fit = intent.CreateCoreModel() : fit.Fit(False)
-        Dim report = WindowsGeeWorkflowAdapter.Report(intent, fit.wrapResults(), fit.PredictedResponses, fit.AllResiduals, fit.ObservedResponses, fit.ObservationWeights)
+        Dim report = Global.BESHStatNG.ExcelCommon.GeeReportPolicy.Compose(intent, fit.wrapResults(), fit.PredictedResponses, fit.AllResiduals, fit.ObservedResponses, fit.ObservationWeights)
         Dim postFit As New RegressionOptions With {.Family = RegressionFamily.Binomial, .Classification = True,
             .Threshold = 0.25, .ThresholdTable = True, .Calibration = True, .CalibrationBins = 4, .Brier = True}
         Dim y = fit.ObservedResponses, p = fit.PredictedResponses, w = fit.ObservationWeights
-        Dim eventRate = BESHStatNG.WorksheetFunctions.ComputeWeightedEventRate(y, w)
+        Dim eventRate = Global.BESHStatNG.WorksheetCompatibility.UdfNumericPreparation38.ComputeWeightedEventRate(y, w)
         Dim cls = GeeReportPolicy.Classification(report, postFit, eventRate)
-        Dim original = regression.BinaryClassificationReporting.WrapResults(
-            regression.BinaryClassificationReporting.ComputeBinarySummary(y, p, 0.25, w),
-            regression.BinaryClassificationReporting.BuildThresholdTable(y, p, Nothing, w),
-            regression.BinaryClassificationReporting.BuildCalibrationBins(y, p, 4, w, "quantile"),
-            regression.BinaryClassificationReporting.ComputeBrierScore(y, p, w), eventRate, "GEE Binary Classification")
+        Dim original = Global.BESHStatNG.regression.BinaryClassificationCore.WrapResults(
+            Global.BESHStatNG.regression.BinaryClassificationCore.ComputeBinarySummary(y, p, 0.25, w),
+            Global.BESHStatNG.regression.BinaryClassificationCore.BuildThresholdTable(y, p, Nothing, w),
+            Global.BESHStatNG.regression.BinaryClassificationCore.BuildCalibrationBins(y, p, 4, w, "quantile"),
+            Global.BESHStatNG.regression.BinaryClassificationCore.ComputeBrierScore(y, p, w), eventRate, "GEE Binary Classification")
         Gee12PolicyTests.SameTables(original, cls.LegacyTables())
         Dim before As New MemoryWriter, after As New MemoryWriter
         Dim originalProcessor As New ProcessListofResultTables(original), projectedProcessor As New ProcessListofResultTables(cls.LegacyTables())
@@ -128,12 +128,12 @@ Public Class Gee12AdapterTests
         Dim raw = Gee12Fixture.Raw("Binomial|Logit|Independence|Robust|time")
         Dim request = Gee12PolicyTests.Request("Gaussian|Identity|Independence|Robust|time", raw)
         Dim fit = request.CreateCoreModel() : fit.Fit(False)
-        Dim report = WindowsGeeWorkflowAdapter.Report(request, fit.wrapResults(), fit.PredictedResponses, fit.AllResiduals, fit.ObservedResponses, fit.ObservationWeights)
+        Dim report = Global.BESHStatNG.ExcelCommon.GeeReportPolicy.Compose(request, fit.wrapResults(), fit.PredictedResponses, fit.AllResiduals, fit.ObservedResponses, fit.ObservationWeights)
         Dim selectedAfterFit As New RegressionOptions With {.Family = RegressionFamily.Binomial, .Classification = True, .ThresholdTable = True}
         Assert.AreEqual(0, GeeReportPolicy.Classification(report, selectedAfterFit).LegacyTables().Count, "Changing a selection does not change the fitted family.")
-        Dim old = regression.BinaryClassificationReporting.WrapResults(
-            regression.BinaryClassificationReporting.ComputeBinarySummary(fit.ObservedResponses, fit.PredictedResponses, 0.5, fit.ObservationWeights),
-            regression.BinaryClassificationReporting.BuildThresholdTable(fit.ObservedResponses, fit.PredictedResponses, Nothing, fit.ObservationWeights),
+        Dim old = Global.BESHStatNG.regression.BinaryClassificationCore.WrapResults(
+            Global.BESHStatNG.regression.BinaryClassificationCore.ComputeBinarySummary(fit.ObservedResponses, fit.PredictedResponses, 0.5, fit.ObservationWeights),
+            Global.BESHStatNG.regression.BinaryClassificationCore.BuildThresholdTable(fit.ObservedResponses, fit.PredictedResponses, Nothing, fit.ObservationWeights),
             analysisLabel:="GEE Binary Classification")
         Dim legacy = WindowsGeeWorkflowAdapter.DeferredPostFitFamilyReport(report, selectedAfterFit, Double.NaN)
         Gee12PolicyTests.SameTables(old, legacy.LegacyTables())

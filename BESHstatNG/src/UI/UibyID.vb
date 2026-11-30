@@ -533,7 +533,7 @@ Public Class UibyID
             budget.AddRange(CLng(firstArea.EndRow) - firstArea.StartRow + 1, 1)
             budget.AddRange(CLng(secondArea.EndRow) - secondArea.StartRow + 1, 1)
             budget.Checkpoint()
-            admitted = WindowsUnivariateInputAdapter.SelectCapturedColumns({WindowsUnivariateInputAdapter.CaptureColumn(firstReader.Read(firstBound, -1)), WindowsUnivariateInputAdapter.CaptureColumn(reader.Read(secondBound, -1))}, errorText)
+            admitted = WindowsUnivariateInputAdapter.SelectCapturedColumns({Global.BESHStatNG.ExcelCommon.UnivariateSelectionPolicy.CaptureImportedColumn(firstReader.Read(firstBound, -1)), Global.BESHStatNG.ExcelCommon.UnivariateSelectionPolicy.CaptureImportedColumn(reader.Read(secondBound, -1))}, errorText)
         End If
         If admitted Is Nothing OrElse admitted.X.Length <> 2 Then
             errorText = "Mann–Whitney requires exactly two admitted nonempty groups."
@@ -1545,7 +1545,7 @@ Public Class UibyID
 
     Friend Function PrepareCategoricalHistogram(data As GroupedContinuousInputData) As CategoricalHistogramResult
         If data Is Nothing Then Throw New ArgumentNullException(NameOf(data))
-        Return CategoricalHistogram.Compute(data.Values, data.Groups, CategoricalHistogramSelection())
+        Return Global.BESHStatNG.CategoricalHistogramCore.Compute(data.Values, data.Groups, CategoricalHistogramSelection())
     End Function
 
     Private Sub RunCategoricalHistogram(data As GroupedContinuousInputData)
@@ -1616,7 +1616,7 @@ Public Class UibyID
                 options.ScaleMode = ViolinScaleMode.EqualMaximumWidth
         End Select
 
-        Dim result As ViolinPlotResult = ViolinPlot.Compute(data.Values, data.Groups, options)
+        Dim result As ViolinPlotResult = Global.BESHStatNG.ViolinPlotCore.Compute(data.Values, data.Groups, options)
 
         Dim appearance As New ViolinPlotAppearance With {
             .ChartTitle = "Violin plot - " & data.ContinuousName & " by " & data.GroupName,
@@ -1695,7 +1695,7 @@ Public Class UibyID
                 seriesName = data.varNames(i)
             End If
 
-            results(i) = CumulativeDistributionPlot.Compute(data.X(i), seriesName, options)
+            results(i) = Global.BESHStatNG.CumulativeDistributionPlotCore.Compute(data.X(i), seriesName, options)
         Next
 
         Dim resultSet As New CumulativeDistributionPlotSetResult(results)
@@ -2329,7 +2329,7 @@ Public Class UibyID
         Dim bounds = ExcelDnaOutputTargetAdapter.Preflight(target, facts,
             document, extras)
         If worksheet IsNot Nothing Then
-            Global.BESHStatNG.ExcelCommon.TargetPlanner.Create(target, ExcelDnaHostCapabilities.GetSnapshot(),
+            Global.BESHStatNG.ExcelCommon.TargetPlanner.Create(target, Global.BESHStatNG.ExcelCommon.HostCapabilityProfiles.WindowsExcelDna(),
                 ExcelDnaOutputTargetAdapter.Inspect(workbook, worksheet, target.Destination, bounds)).EnsureSupported()
         End If
         activeSharedOutputRun.RequestedTarget = target

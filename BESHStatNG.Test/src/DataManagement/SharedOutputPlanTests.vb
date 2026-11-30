@@ -501,7 +501,7 @@ Public Class SharedOutputPlanTests
     Public Sub TargetPreflight_KnownInvalidRequestDoesNotReachMutationOrConfirmation(reason As String)
         Dim requested = Target()
         Dim facts As New OutputTargetFacts()
-        Dim host = ExcelDnaHostCapabilities.GetSnapshot()
+        Dim host = Global.BESHStatNG.ExcelCommon.HostCapabilityProfiles.WindowsExcelDna()
         Dim extras As IEnumerable(Of ResultTableOutputModel) = Nothing
         Select Case reason
             Case "protected" : facts = New OutputTargetFacts(protectedSheet:=True)

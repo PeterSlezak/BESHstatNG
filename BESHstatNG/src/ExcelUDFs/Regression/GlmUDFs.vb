@@ -270,8 +270,8 @@ Namespace WorksheetFunctions
                 Dim rowIds() As Integer = imported.RowIds
 
                 If fitData Is Nothing OrElse fitVarNames Is Nothing OrElse fitVarNames.Length < 1 Then Return ExcelError.ExcelErrorValue
-                If Not UdfDataImport.HasOnlyFinite(fitOffset) Then Return ExcelError.ExcelErrorValue
-                If Not UdfDataImport.HasOnlyFinite(fitWeights, True) Then Return ExcelError.ExcelErrorValue
+                If Not Global.BESHStatNG.WorksheetCompatibility.UdfNumericPreparation38.HasOnlyFinite(fitOffset) Then Return ExcelError.ExcelErrorValue
+                If Not Global.BESHStatNG.WorksheetCompatibility.UdfNumericPreparation38.HasOnlyFinite(fitWeights, True) Then Return ExcelError.ExcelErrorValue
 
                 Dim interceptFlag As Boolean = GetOptionalBool(includeIntercept, True)
                 If Not interceptFlag AndAlso fitVarNames.Length < 2 Then Return ExcelError.ExcelErrorNum
@@ -333,11 +333,11 @@ Namespace WorksheetFunctions
                 Dim h As New GlmHandle With {
                     .Handle = handleKey,
                     .Model = mdl,
-                    .VarNames = CloneStringArray(If(mdl.results.varNames, New String() {})),
-                    .ExpandedPredictorNames = CloneStringArray(fitPredictorNames),
-                    .RawVarNames = CloneStringArray(If(designBuild.FullRawPredictorNames, New String() {})),
-                    .RawPredictorKeys = CloneStringArray(If(designBuild.FullRawPredictorKeys, New String() {})),
-                    .RawPredictorAbsoluteLetters = CloneStringArray(If(designBuild.FullRawPredictorAbsoluteLetters, New String() {})),
+                    .VarNames = Global.BESHStatNG.ExcelCommon.UdfScalarUtilitiesMetadata38.CloneStringArray(If(mdl.results.varNames, New String() {})),
+                    .ExpandedPredictorNames = Global.BESHStatNG.ExcelCommon.UdfScalarUtilitiesMetadata38.CloneStringArray(fitPredictorNames),
+                    .RawVarNames = Global.BESHStatNG.ExcelCommon.UdfScalarUtilitiesMetadata38.CloneStringArray(If(designBuild.FullRawPredictorNames, New String() {})),
+                    .RawPredictorKeys = Global.BESHStatNG.ExcelCommon.UdfScalarUtilitiesMetadata38.CloneStringArray(If(designBuild.FullRawPredictorKeys, New String() {})),
+                    .RawPredictorAbsoluteLetters = Global.BESHStatNG.ExcelCommon.UdfScalarUtilitiesMetadata38.CloneStringArray(If(designBuild.FullRawPredictorAbsoluteLetters, New String() {})),
                     .DesignSpec = designBuild.DesignSpec,
                     .OmitCategoricalReference = True,
                     .HasOffset = (fitOffset IsNot Nothing),
@@ -684,7 +684,7 @@ Namespace WorksheetFunctions
 
                     nRows = imported.nRows
                     offsetVals = If(imported.bOffset, imported.OffsetData, Nothing)
-                    If Not UdfDataImport.HasOnlyFinite(offsetVals) Then Return ExcelError.ExcelErrorValue
+                    If Not Global.BESHStatNG.WorksheetCompatibility.UdfNumericPreparation38.HasOnlyFinite(offsetVals) Then Return ExcelError.ExcelErrorValue
                 End If
 
                 Dim beta() As Double = h.Model.results.Coeffs_est
@@ -695,7 +695,7 @@ Namespace WorksheetFunctions
                 Dim out As Object(,) = Global.BESHStatNG.ExcelCommon.UdfCoxGeeReportPreparation38.CreateGeePredictionTable(nRows, hdr, r0)
 
                 For i As Integer = 0 To nRows - 1
-                    Dim eta As Double = ComputeLinearPredictor(expandedX, i, beta, h.InterceptIncluded, offsetVals)
+                    Dim eta As Double = Global.BESHStatNG.WorksheetCompatibility.UdfNumericPreparation38.ComputeLinearPredictor(expandedX, i, beta, h.InterceptIncluded, offsetVals)
                     Dim mu As Double = h.Model.pLink.inverse(eta)
 
                     out(r0 + i, 0) = SafeExcelNumber(mu)
@@ -785,7 +785,7 @@ Namespace WorksheetFunctions
                 Dim p() As Double = h.Model.PredictedResponses
                 Dim w() As Double = h.Model.ObservationWeights
 
-                Dim summary As regression.BinaryClassificationSummary = regression.BinaryClassificationReporting.ComputeBinarySummary(y, p, cutoff, w)
+                Dim summary As regression.BinaryClassificationSummary = Global.BESHStatNG.regression.BinaryClassificationCore.ComputeBinarySummary(y, p, cutoff, w)
 
                 Return ConvertBinaryClassificationOutputForExcel(BinaryClassificationReporting.BuildBinaryCrosstabUdfOutput(summary, hdr))
 
@@ -858,7 +858,7 @@ Namespace WorksheetFunctions
                 Dim p() As Double = h.Model.PredictedResponses
                 Dim w() As Double = h.Model.ObservationWeights
 
-                Dim rows As List(Of regression.BinaryThresholdRow) = regression.BinaryClassificationReporting.BuildThresholdTable(y, p, thresholdVector, w)
+                Dim rows As List(Of regression.BinaryThresholdRow) = Global.BESHStatNG.regression.BinaryClassificationCore.BuildThresholdTable(y, p, thresholdVector, w)
 
                 Return ConvertBinaryClassificationOutputForExcel(BinaryClassificationReporting.BuildThresholdTableUdfOutput(rows, hdr))
 
@@ -938,7 +938,7 @@ Namespace WorksheetFunctions
                 Dim p() As Double = h.Model.PredictedResponses
                 Dim w() As Double = h.Model.ObservationWeights
 
-                Dim rows As List(Of regression.CalibrationBinSummary) = regression.BinaryClassificationReporting.BuildCalibrationBins(y, p, binCount, w, methodName)
+                Dim rows As List(Of regression.CalibrationBinSummary) = Global.BESHStatNG.regression.BinaryClassificationCore.BuildCalibrationBins(y, p, binCount, w, methodName)
 
                 Return ConvertBinaryClassificationOutputForExcel(BinaryClassificationReporting.BuildCalibrationTableUdfOutput(rows, hdr))
 
@@ -995,8 +995,8 @@ Namespace WorksheetFunctions
                 Dim p() As Double = h.Model.PredictedResponses
                 Dim w() As Double = h.Model.ObservationWeights
 
-                Dim score As Double = regression.BinaryClassificationReporting.ComputeBrierScore(y, p, w)
-                Dim eventRate As Double = ComputeBinaryEventRate(y, w)
+                Dim score As Double = Global.BESHStatNG.regression.BinaryClassificationCore.ComputeBrierScore(y, p, w)
+                Dim eventRate As Double = Global.BESHStatNG.WorksheetCompatibility.UdfNumericPreparation38.ComputeBinaryEventRate(y, w)
 
                 Return ConvertBinaryClassificationOutputForExcel(BinaryClassificationReporting.BuildBrierScoreUdfOutput(score, y.Length, eventRate, hdr))
 
@@ -1030,22 +1030,6 @@ Namespace WorksheetFunctions
             If String.IsNullOrWhiteSpace(key) Then Return ExcelError.ExcelErrorValue
             Dim removed As GlmHandle = Nothing
             Return _glmCache.TryRemove(key, removed)
-        End Function
-
-        ' ---------------------------------------------------------------------
-        ' Helpers
-        ' ---------------------------------------------------------------------
-
-        ''' <summary>
-        ''' Computes the event rate for a binary outcome vector.
-        ''' </summary>
-        ''' <param name="y">Observed binary outcomes coded as 0/1.</param>
-        ''' <param name="weights">Optional nonnegative observation weights.</param>
-        ''' <returns>
-        ''' The unweighted or weighted mean of <paramref name="y"/>. Returns <see cref="Double.NaN"/> when no valid denominator is available.
-        ''' </returns>
-        Friend Function ComputeBinaryEventRate(y() As Double, Optional weights() As Double = Nothing) As Double
-            Return Global.BESHStatNG.WorksheetCompatibility.UdfNumericPreparation38.ComputeBinaryEventRate(y, weights)
         End Function
 
         Private Function BuildParameterNames(h As GlmHandle, coefficientCount As Integer) As String()

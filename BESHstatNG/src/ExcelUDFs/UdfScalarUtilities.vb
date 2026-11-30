@@ -6,14 +6,6 @@ Imports BESHStatNG.WorksheetFunctions
 Module UdfScalarUtilities
 
     ''' <summary>
-    ''' Normalizes a string for token or key matching by trimming whitespace, optionally changing case,
-    ''' and removing selected separator characters.
-    ''' </summary>
-    Friend Function NormalizeMatchToken(value As String, Optional toUpper As Boolean = True, Optional removeUnderscore As Boolean = False) As String
-        Return Global.BESHStatNG.ExcelCommon.UdfScalarUtilitiesOptions38.NormalizeMatchToken(value, toUpper, removeUnderscore)
-    End Function
-
-    ''' <summary>
     ''' Normalizes an optional text argument for case-insensitive method matching.
     ''' </summary>
     Friend Function NormalizeText(v As Object) As String
@@ -25,13 +17,6 @@ Module UdfScalarUtilities
     ''' </summary>
     Friend Function NormalizeToken(arg As Object) As String
         Return Global.BESHStatNG.ExcelCommon.UdfScalarUtilitiesOptions38.NormalizeToken(Global.BESHStatNG.WorksheetFunctions.ExcelArgReaders.AsString(arg))
-    End Function
-
-    ''' <summary>
-    ''' Normalizes a key for case-insensitive dictionary or option matching.
-    ''' </summary>
-    Friend Function NormalizeKey(value As String) As String
-        Return Global.BESHStatNG.ExcelCommon.UdfScalarUtilitiesOptions38.NormalizeKey(value)
     End Function
 
 
@@ -104,10 +89,6 @@ Module UdfScalarUtilities
         Dim canonical As String = Nothing
         If Global.BESHStatNG.ExcelCommon.UdfScalarUtilitiesOptions38.TryClassifyMixedModelResidualCovarianceName(Global.BESHStatNG.WorksheetFunctions.ExcelArgReaders.AsString(arg), defaultValue, canonical) Then Return canonical
         Return Global.BESHStatNG.WorksheetFunctions.ExcelArgReaders.AsString(arg)
-    End Function
-
-    Friend Function CloneStringArray(values() As String) As String()
-        Return Global.BESHStatNG.ExcelCommon.UdfScalarUtilitiesMetadata38.CloneStringArray(values)
     End Function
 
 End Module

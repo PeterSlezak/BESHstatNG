@@ -90,7 +90,7 @@ Friend NotInheritable Class WindowsMannWhitney59
         If createHistogram Then
             Try
                 Dim input=HistogramInput(data.X,data.varNames)
-                histogram=CategoricalHistogram.Compute(input.Item1,input.Item2,New CategoricalHistogramOptions With {
+                histogram=Global.BESHStatNG.CategoricalHistogramCore.Compute(input.Item1,input.Item2,New CategoricalHistogramOptions With {
                     .PlotType=CategoricalHistogramPlotType.Comparative,
                     .ComparativeOrientation=CategoricalHistogramComparativeOrientation.Vertical,
                     .BinningRule=CategoricalHistogramBinningRule.FreedmanDiaconis})

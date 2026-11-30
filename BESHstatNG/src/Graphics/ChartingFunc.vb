@@ -295,16 +295,6 @@ Namespace graphics
             }
         End Function
 
-        ''' <summary>Preserves the legacy histogram UDF and chart helper API.</summary>
-        Public Function HistogramBinsComputation(arInput() As Double, strType As String) As Object(,)
-            Return Global.BESHStatNG.HistogramBinningCore.HistogramBinsComputation(arInput, strType)
-        End Function
-
-        ''' <summary>Preserves the legacy histogram Gaussian overlay API.</summary>
-        Function GaussOverlayComputation(arData() As Double, arBinMidVal() As Double) As Double(,)
-            Return Global.BESHStatNG.HistogramBinningCore.GaussOverlayComputation(arData, arBinMidVal)
-        End Function
-
     End Module
 
 End Namespace

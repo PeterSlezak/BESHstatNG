@@ -42,27 +42,9 @@ Friend Module UdfRegressionOutput
         Return MaterializePortableReport38(Global.BESHStatNG.ExcelCommon.UdfRegressionOutputReports38.BuildResidualVectorOutput(vec, header, includeHeader))
     End Function
 
-    Friend Function ComputeLinearPredictor(expandedX(,) As Double,
-                                            rowIndex As Integer,
-                                            beta() As Double,
-                                            includeIntercept As Boolean,
-                                            offsetVals() As Double) As Double
-        Return Global.BESHStatNG.WorksheetCompatibility.UdfNumericPreparation38.ComputeLinearPredictor(expandedX, rowIndex, beta, includeIntercept, offsetVals)
-    End Function
-
     Friend Function SafeExcelNumber(value As Double) As Object
         If Double.IsNaN(value) OrElse Double.IsInfinity(value) Then Return ExcelError.ExcelErrorNum
         Return value
-    End Function
-
-    ''' <summary>
-    ''' Builds category-specific column headers for residual or probability outputs.
-    ''' </summary>
-    ''' <param name="prefix">Prefix describing the quantity shown in each category column.</param>
-    ''' <param name="categories">Outcome categories in model order.</param>
-    ''' <returns>An array of column labels aligned with the category-specific matrix.</returns>
-    Friend Function CategoryHeaders(prefix As String, categories() As Integer) As String()
-        Return Global.BESHStatNG.ExcelCommon.UdfRegressionOutputReports38.CategoryHeaders(prefix, categories)
     End Function
 
     ''' <summary>

@@ -266,7 +266,7 @@ Public NotInheritable Class DumbbellPlotExcel
             Dim firstSeries As Series = AddEndpointSeries(seriesCollection,
                                                           categories,
                                                           True,
-                                                          ResolveSeriesName(resolvedAppearance.FirstSeriesName, "First"),
+                                                          Global.BESHStatNG.ExcelCommon.Chart34.DumbbellChartPreparation34.ResolveSeriesName(resolvedAppearance.FirstSeriesName, "First"),
                                                           resolvedAppearance.FirstMarkerStyle,
                                                           resolvedAppearance.FirstMarkerSize,
                                                           resolvedAppearance.FirstMarkerColor)
@@ -275,7 +275,7 @@ Public NotInheritable Class DumbbellPlotExcel
             Dim secondSeries As Series = AddEndpointSeries(seriesCollection,
                                                            categories,
                                                            False,
-                                                           ResolveSeriesName(resolvedAppearance.SecondSeriesName, "Second"),
+                                                           Global.BESHStatNG.ExcelCommon.Chart34.DumbbellChartPreparation34.ResolveSeriesName(resolvedAppearance.SecondSeriesName, "Second"),
                                                            resolvedAppearance.SecondMarkerStyle,
                                                            resolvedAppearance.SecondMarkerSize,
                                                            resolvedAppearance.SecondMarkerColor)
@@ -285,7 +285,7 @@ Public NotInheritable Class DumbbellPlotExcel
             If resolvedAppearance.ShowAuxiliaryObservations AndAlso result.HasAuxiliaryObservations Then
                 auxiliarySeries = AddAuxiliarySeries(seriesCollection,
                                                      result.AuxiliaryObservations,
-                                                     ResolveSeriesName(resolvedAppearance.AuxiliarySeriesName, "Observations"),
+                                                     Global.BESHStatNG.ExcelCommon.Chart34.DumbbellChartPreparation34.ResolveSeriesName(resolvedAppearance.AuxiliarySeriesName, "Observations"),
                                                      resolvedAppearance)
                 legendSeriesIndices.Add(seriesCollection.Count)
             End If
@@ -325,14 +325,6 @@ Public NotInheritable Class DumbbellPlotExcel
             End If
             Throw
         End Try
-    End Function
-
-    ''' <summary>
-    ''' Suggests a chart height that keeps category rows readable. The caller may
-    ''' override this and pass an explicit height to <see cref="AddChart"/>.
-    ''' </summary>
-    Public Shared Function SuggestedHeight(result As DumbbellPlotResult) As Double
-        Return ExcelCommon.Chart34.DumbbellChartPreparation34.SuggestedHeight(result)
     End Function
 
     Private Shared Sub AddConnectorSeries(seriesCollection As SeriesCollection,
@@ -681,27 +673,6 @@ Public NotInheritable Class DumbbellPlotExcel
         }
     End Function
 
-    ''' <summary>
-    ''' Returns a human-friendly 1-2-5 step greater than or equal to the requested
-    ''' raw interval. This mirrors the rule already used by the histogram bin logic.
-    ''' </summary>
-    Private Shared Function NiceStep125(rawStep As Double) As Double
-        Return ExcelCommon.Chart34.DumbbellChartPreparation34.NiceStep125(rawStep)
-    End Function
-
-    Private Shared Function FloorToStep(value As Double, stepSize As Double) As Double
-        Return ExcelCommon.Chart34.DumbbellChartPreparation34.FloorToStep(value, stepSize)
-    End Function
-
-    Private Shared Function CeilingToStep(value As Double, stepSize As Double) As Double
-        Return ExcelCommon.Chart34.DumbbellChartPreparation34.CeilingToStep(value, stepSize)
-    End Function
-
-    Private Shared Function ResolveXAxisNumberFormat(axisValueKind As DumbbellAxisValueKind,
-                                                     requestedFormat As String) As String
-        Return ExcelCommon.Chart34.DumbbellChartPreparation34.ResolveXAxisNumberFormat(axisValueKind, requestedFormat)
-    End Function
-
     Private Shared Function FormatEndpointValue(value As Double,
                                                 axisValueKind As DumbbellAxisValueKind,
                                                 requestedFormat As String) As String
@@ -831,10 +802,6 @@ Public NotInheritable Class DumbbellPlotExcel
             Case Else
                 Return MsoLineSolid
         End Select
-    End Function
-
-    Private Shared Function ResolveSeriesName(value As String, fallback As String) As String
-        Return ExcelCommon.Chart34.DumbbellChartPreparation34.ResolveSeriesName(value, fallback)
     End Function
 
     Private Shared Sub ValidateAppearance(appearance As DumbbellPlotAppearance)

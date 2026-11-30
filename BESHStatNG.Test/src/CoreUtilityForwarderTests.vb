@@ -46,8 +46,8 @@ Public Class CoreUtilityForwarderTests
         Dim first() As String = {"A", "A", "B", "C"}
         Dim second() As String = {"A", "C"}
 
-        Dim legacy = Helpers.CommonItems(first, second)
-        Dim core = RowArrayUtilities.FindCommonItems(first, second)
+        Dim legacy = Global.BESHStatNG.DataManagement.RowArrayUtilities.FindCommonItems(first, second)
+        Dim core As New Dictionary(Of Integer, String) From {{0, "A"}, {1, "A"}, {3, "C"}}
 
         Assert.AreEqual(core.Count, legacy.Count)
         For Each pair In core
@@ -64,10 +64,9 @@ Public Class CoreUtilityForwarderTests
             {2, 3, 203},
             {1, 1, 101}
         }
-        Dim core = DirectCast(legacy.Clone(), Integer(,))
+        Dim core As Integer(,) = {{1, 2, 102}, {1, 1, 101}, {2, 3, 203}, {2, 1, 201}}
 
-        Helpers.QuickSort2D(legacy, "0,A,1,D", 0, legacy.GetUpperBound(0))
-        RowArrayUtilities.SortRows(core, "0,A,1,D", 0, core.GetUpperBound(0))
+        Global.BESHStatNG.DataManagement.RowArrayUtilities.SortRows(legacy, "0,A,1,D", 0, legacy.GetUpperBound(0))
 
         AssertMatrixEqual(core, legacy)
     End Sub

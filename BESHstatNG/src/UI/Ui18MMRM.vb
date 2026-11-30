@@ -322,7 +322,7 @@ Public Class Ui18MMRM
         If expandedNames Is Nothing Then expandedNames = New String() {}
 
         If Me.cbIntercept.Checked Then
-            x = regression.MixedModelFrontEndHelpers.AddInterceptColumn(expandedX, nRows)
+            x = Global.BESHStatNG.ExcelCommon.UdfLmmInputPreparation38.AddInterceptColumn(expandedX, nRows)
             fixedNames = CombineNamesWithIntercept(expandedNames)
         Else
             If expandedX Is Nothing OrElse expandedNames.Length = 0 Then
@@ -388,7 +388,7 @@ Public Class Ui18MMRM
                                                       rowNumbers:=raw.RowIds)
 
         Dim rStruct As regression.MixedModelRStruct =
-            WindowsMixedModelWorkflowAdapter.CreateResidualStructure(CStr(Me.cbCovarStruct.SelectedItem))
+            Global.BESHStatNG.ExcelCommon.MixedModelFittingOptions.CreateResidualStructure(CStr(Me.cbCovarStruct.SelectedItem))
 
         Dim selectedInferenceMethod As String = CStr(Me.cbInferenceMethod.SelectedItem)
         Dim selectedFitMethod As String = CStr(Me.cbFitMethod.SelectedItem)
@@ -793,7 +793,7 @@ Public Class Ui18MMRM
     End Function
 
     Private Function CombineNamesWithIntercept(expandedNames() As String) As String()
-        Return regression.MixedModelFrontEndHelpers.AddInterceptName(expandedNames)
+        Return Global.BESHStatNG.ExcelCommon.UdfLmmInputPreparation38.AddInterceptName(expandedNames)
     End Function
 
     ' Fresh post-fit snapshot, after the existing data-dependent level refresh.
@@ -1305,11 +1305,11 @@ Public Class Ui18MMRM
 
     Private Function ParseMMRMCovarianceOptimizerMode(selection As String) As regression.MixedModelCovarianceOptimizerMode
         If String.IsNullOrWhiteSpace(selection) Then Return regression.MixedModelCovarianceOptimizerMode.AverageInformationReml
-        Return regression.MixedModelFrontEndHelpers.ParseCovarianceOptimizerMode(selection, regression.MixedModelCovarianceOptimizerMode.ProjectedBfgs)
+        Return Global.BESHStatNG.ExcelCommon.MixedModelOptionPolicy.ParseCovarianceOptimizerMode(selection, regression.MixedModelCovarianceOptimizerMode.ProjectedBfgs)
     End Function
 
     Private Function ParseMMRMCovarianceGradientMode(selection As String) As regression.MixedModelCovarianceGradientMode
-        Return regression.MixedModelFrontEndHelpers.ParseCovarianceGradientMode(selection, regression.MixedModelCovarianceGradientMode.Auto)
+        Return Global.BESHStatNG.ExcelCommon.MixedModelOptionPolicy.ParseCovarianceGradientMode(selection, regression.MixedModelCovarianceGradientMode.Auto)
     End Function
 
     Private Function SelectedComboText(cb As Windows.Forms.ComboBox, fallback As String) As String
@@ -1801,9 +1801,9 @@ Public Class Ui18MMRM
             End If
 
             Dim convergenceParts As New List(Of String)
-            If IsFinite(info.Objective) Then convergenceParts.Add("f=" & FormatProgressDouble(info.Objective))
-            If IsFinite(info.FunctionChange) Then convergenceParts.Add("Δf=" & FormatProgressDouble(info.FunctionChange))
-            If IsFinite(info.GradNorm) Then convergenceParts.Add("|g|=" & FormatProgressDouble(info.GradNorm))
+            If IsFinite(info.Objective) Then convergenceParts.Add("f=" & Global.BESHStatNG.ExcelCommon.NumberTextPolicy.FormatProgressDouble(info.Objective))
+            If IsFinite(info.FunctionChange) Then convergenceParts.Add("Δf=" & Global.BESHStatNG.ExcelCommon.NumberTextPolicy.FormatProgressDouble(info.FunctionChange))
+            If IsFinite(info.GradNorm) Then convergenceParts.Add("|g|=" & Global.BESHStatNG.ExcelCommon.NumberTextPolicy.FormatProgressDouble(info.GradNorm))
 
             If convergenceParts.Count > 0 Then
                 msg &= " | " & String.Join("; ", convergenceParts.ToArray())

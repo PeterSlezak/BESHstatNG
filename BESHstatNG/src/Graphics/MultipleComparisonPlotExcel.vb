@@ -50,7 +50,7 @@ Namespace graphics
         ''' The operation owns only the newly created shape, including on cancellation/fault.</summary>
         Friend Shared Function RenderMcp55(data As parametric.MultipleComparisonPlotData, left As Double, top As Double, width As Double,
                                            create As Func(Of Object), Optional cancellation As Func(Of Boolean)=Nothing) As Object
-            ValidatePlotData(data)
+            Global.BESHStatNG.ExcelCommon.ComparisonChartPolicy35.ValidatePlotData(data)
 
             Dim n As Integer = data.Estimates.Length
             Dim height As Double = SuggestedHeight(data)
@@ -133,7 +133,7 @@ Namespace graphics
 
             ch.HasLegend = False
             ch.HasTitle = True
-            ch.ChartTitle.Text = BuildTitle(data)
+            ch.ChartTitle.Text = Global.BESHStatNG.ExcelCommon.ComparisonChartPolicy35.BuildTitle(data)
             ch.ChartTitle.Font.Size = 12
             check()
             Return ch
@@ -198,12 +198,6 @@ Namespace graphics
                 'The chart remains useful even if an older Excel version rejects
                 'individual data-label positioning.
             End Try
-        End Sub
-        Private Shared Function BuildTitle(data As parametric.MultipleComparisonPlotData) As String
-            Return ExcelCommon.ComparisonChartPolicy35.BuildTitle(data)
-        End Function
-        Private Shared Sub ValidatePlotData(data As parametric.MultipleComparisonPlotData)
-            ExcelCommon.ComparisonChartPolicy35.ValidatePlotData(data)
         End Sub
 
     End Class

@@ -76,7 +76,7 @@ Public Class Regression11AdapterTests
         Dim rawData As New glmData With {.RowIds = Enumerable.Range(0, 24).Select(Function(i) 91 - 3 * i).ToArray()}
         Dim request = WindowsRegressionRequestAdapter.Capture(RegressionAnalysisKind.GeneralizedLinearModel, "y", rawData, data, {"y", "x"}, Regression09PolicyTests.Effects(),
             New RegressionOptions With {.Family = RegressionFamily.Binomial, .Link = RegressionLink.Logit, .Residuals = True, .Classification = True, .ThresholdTable = True, .Calibration = True, .Brier = True})
-        Dim report = WindowsRegressionRequestAdapter.Report(LinearBinomialRegressionPolicy.Project(request), model.wrapResults(Nothing, Nothing), model.PredictedResponses, model.AllResiduals, model.Converged)
+        Dim report = Global.BESHStatNG.ExcelCommon.LinearBinomialRegressionPolicy.Compose(LinearBinomialRegressionPolicy.Project(request), model.wrapResults(Nothing, Nothing), model.PredictedResponses, model.AllResiduals, model.Converged)
         Assert.AreEqual(RegressionConvergence.NotConverged, report.Convergence)
         Assert.IsNull(report.Rows.Fitted) : Assert.IsNull(report.Rows.Residuals)
         Assert.IsTrue(report.Intent.Request.Options.Classification, "A requested classification section cannot manufacture data for an unavailable fit.")

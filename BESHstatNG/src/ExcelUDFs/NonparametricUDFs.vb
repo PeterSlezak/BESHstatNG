@@ -1001,8 +1001,8 @@ Namespace WorksheetFunctions
 
                     Case "ALL", "BOTH"
                         Dim stacked As Object(,) = PrepareResultTableForUdf(tables(2))
-                        stacked = ParametricUDFs.StackWithBlankRow(stacked, PrepareResultTableForUdf(tables(3)))
-                        Return PrepareResultTableForUdf(stacked)
+                        stacked = Global.BESHStatNG.ExcelCommon.UdfSpillPreparation38.StackWithBlankRow(stacked, PrepareResultTableForUdf(tables(3)))
+                        Return Global.BESHStatNG.ExcelCommon.UdfSpillPreparation38.NormalizeBlanks(stacked)
 
                     Case Else
                         Return ExcelError.ExcelErrorValue

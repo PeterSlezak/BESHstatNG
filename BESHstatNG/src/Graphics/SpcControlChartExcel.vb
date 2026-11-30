@@ -122,8 +122,8 @@ Namespace graphics
                 .ChartWidth = ChartWidth,
                 .PanelHeight = PanelHeight,
                 .PanelSpacing = PanelSpacing,
-                .ChartTitle = NormalizeText(ChartTitle),
-                .HorizontalAxisTitle = NormalizeText(HorizontalAxisTitle),
+                .ChartTitle = Global.BESHStatNG.ExcelCommon.Chart34.SpcChartPreparation34.NormalizeText(ChartTitle),
+                .HorizontalAxisTitle = Global.BESHStatNG.ExcelCommon.Chart34.SpcChartPreparation34.NormalizeText(HorizontalAxisTitle),
                 .UseSequenceValuesForHorizontalAxis = UseSequenceValuesForHorizontalAxis,
                 .ShowHorizontalAxisOnEveryPanel = ShowHorizontalAxisOnEveryPanel,
                 .HorizontalTickLabelOrientation = HorizontalTickLabelOrientation,
@@ -165,7 +165,7 @@ Namespace graphics
                 .AxisTitleFontSize = AxisTitleFontSize,
                 .TickLabelFontSize = TickLabelFontSize,
                 .DataLabelFontSize = DataLabelFontSize,
-                .ValueNumberFormat = NormalizeNumberFormat(ValueNumberFormat)
+                .ValueNumberFormat = Global.BESHStatNG.ExcelCommon.Chart34.SpcChartPreparation34.NormalizeNumberFormat(ValueNumberFormat)
             }
         End Function
 
@@ -174,14 +174,6 @@ Namespace graphics
                                     blue As Integer) As Integer
             Return Microsoft.VisualBasic.RGB(red, green, blue)
         End Function
-
-        Private Shared Function NormalizeText(value As String) As String
-        Return ExcelCommon.Chart34.SpcChartPreparation34.NormalizeText(value)
-    End Function
-
-        Private Shared Function NormalizeNumberFormat(value As String) As String
-        Return ExcelCommon.Chart34.SpcChartPreparation34.NormalizeNumberFormat(value)
-    End Function
 
         Private Shared Sub ValidateFinitePositive(value As Double,
                                                   parameterName As String)
@@ -611,7 +603,7 @@ Namespace graphics
             valueAxis.MinimumScale = bounds.Minimum
             valueAxis.MaximumScale = bounds.Maximum
             valueAxis.HasTitle = True
-            valueAxis.AxisTitle.Text = ResolveValueAxisTitle(result, panel)
+            valueAxis.AxisTitle.Text = Global.BESHStatNG.ExcelCommon.Chart34.SpcChartPreparation34.ResolveValueAxisTitle(result, panel)
             valueAxis.AxisTitle.Font.Size = options.AxisTitleFontSize
             valueAxis.TickLabels.Font.Size = options.TickLabelFontSize
             valueAxis.TickLabels.NumberFormat = options.ValueNumberFormat
@@ -781,12 +773,6 @@ Namespace graphics
         End Function
 
 
-        Private Shared Function PanelSupportsSpecificationLimits(
-            panelType As SpcPanelType) As Boolean
-        Return ExcelCommon.Chart34.SpcChartPreparation34.PanelSupportsSpecificationLimits(panelType)
-    End Function
-
-
 
         Private Shared Function ResolveChartTitle(
             result As SpcFitResult,
@@ -795,21 +781,6 @@ Namespace graphics
             panelCount As Integer) As String
         Return ExcelCommon.Chart34.SpcChartPreparation34.ResolveChartTitle(result, panel, SnapshotSpcSettings34(options), panelCount)
     End Function
-
-        Private Shared Function ResolveValueAxisTitle(
-            result As SpcFitResult,
-            panel As SpcPanelResult) As String
-        Return ExcelCommon.Chart34.SpcChartPreparation34.ResolveValueAxisTitle(result, panel)
-    End Function
-
-
-
-
-
-
-        Private Shared Function HasValidZones(point As SpcPointResult) As Boolean
-            Return SpcZoneBands36.HasValidZones(point)
-        End Function
 
         Private Shared Function MissingChartValue() As Object
             'Nothing marshals as a blank VARIANT and is accepted by Series.Values.

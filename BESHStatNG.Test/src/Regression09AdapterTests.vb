@@ -44,7 +44,7 @@ Public Class Regression09AdapterTests
             Dim request = WindowsRegressionRequestAdapter.Capture(kind, "y", rawData, f.Data, f.Names, Model(f, Not (kindName = "LM" AndAlso alternate)), options,
                 logisticRaw:=If(z Is Nothing, Nothing, Raw(z, False)), logisticExpanded:=If(z Is Nothing, Nothing, z.Data),
                 logisticNames:=If(z Is Nothing, Nothing, z.Names), logisticEffects:=If(z Is Nothing, Nothing, Model(z, Not alternate)))
-            Assert.IsTrue(WindowsRegressionRequestAdapter.Validate(request).IsValid, String.Join(";", WindowsRegressionRequestAdapter.Validate(request).Diagnostics.Select(Function(d) d.Message)))
+            Assert.IsTrue(Global.BESHStatNG.ExcelCommon.RegressionRequestPolicy.Validate(request).IsValid, String.Join(";", Global.BESHStatNG.ExcelCommon.RegressionRequestPolicy.Validate(request).Diagnostics.Select(Function(d) d.Message)))
             Dim plan = WindowsRegressionRequestAdapter.Report(request, f.Tables, f.Fitted, f.Residual, f.Converged, categories:=f.Categories, fittedRowIds:=f.Ids)
             Regression09PolicyTests.AssertTables(f.Tables, plan.Document)
             CollectionAssert.AreEqual(f.Ids, plan.Rows.RowIds)
@@ -77,13 +77,13 @@ Public Class Regression09AdapterTests
         Dim missing = BinaryClassificationReporting.BuildThresholdTableUdfOutput(Nothing)
         Assert.IsTrue(BinaryClassificationReporting.IsMissingOutputValue(missing))
         Assert.AreEqual(ExcelError.ExcelErrorNA, UDFhelpers.ConvertBinaryClassificationOutputForExcel(missing))
-        Dim summary = BinaryClassificationReporting.ComputeBinarySummary({0.0, 0}, {0.2, 0.1})
+        Dim summary = Global.BESHStatNG.regression.BinaryClassificationCore.ComputeBinarySummary({0.0, 0}, {0.2, 0.1})
         Dim spill = DirectCast(BinaryClassificationReporting.BuildBinaryCrosstabUdfOutput(summary), Object(,))
         Assert.IsTrue(spill.Cast(Of Object)().Any(Function(v) BinaryClassificationReporting.IsMissingOutputValue(v)))
         Dim converted = DirectCast(UDFhelpers.ConvertBinaryClassificationOutputForExcel(spill), Object(,))
         Assert.IsTrue(converted.Cast(Of Object)().Any(Function(v) TypeOf v Is ExcelError))
         Dim o As New RegressionOptions With {.Family = RegressionFamily.Binomial, .Classification = True, .Brier = True}
-        Dim report = BinaryClassificationReporting.ComposeGlmReport({0.0, 0}, {0.2, 0.1}, Nothing, o, WorksheetFunctions.ComputeWeightedEventRate({0.0, 0}, Nothing))
+        Dim report = BinaryClassificationReporting.ComposeGlmReport({0.0, 0}, {0.2, 0.1}, Nothing, o, Global.BESHStatNG.WorksheetCompatibility.UdfNumericPreparation38.ComputeWeightedEventRate({0.0, 0}, Nothing))
         Assert.IsFalse(report.Document.Tables.SelectMany(Function(t) t.Model.Values.Cast(Of Object)()).Any(Function(v) TypeOf v Is ExcelError OrElse BinaryClassificationReporting.IsMissingOutputValue(v)))
         Assert.ThrowsException(Of ArgumentException)(Sub() GC.KeepAlive(New RegressionRowOutput({11}, Nothing, New Object(,) {{"header"}, {ExcelError.ExcelErrorNA}})))
     End Sub
@@ -94,7 +94,7 @@ Public Class Regression09AdapterTests
         rawData.DataImportRawMatrix(New Object(,) {{1, 2, 0.1, 1}, {2, Nothing, 0.2, 2}, {3, 4, 0.3, 3}}, {"y", "x", "offset", "weight"}, firstSourceRow:=47)
         Dim expanded = New Double(,) {{1, 2}, {3, 4}}
         Dim request = WindowsRegressionRequestAdapter.Capture(RegressionAnalysisKind.GeneralizedLinearModel, "y", rawData, expanded, {"y", "x"}, Regression09PolicyTests.Effects(), Regression09PolicyTests.Options(RegressionAnalysisKind.GeneralizedLinearModel))
-        Assert.IsTrue(WindowsRegressionRequestAdapter.Validate(request).IsValid)
+        Assert.IsTrue(Global.BESHStatNG.ExcelCommon.RegressionRequestPolicy.Validate(request).IsValid)
         CollectionAssert.AreEqual({47, 49}, request.Primary.RowIds)
         CollectionAssert.AreEqual({0.1, 0.3}, request.Offset.Values)
         CollectionAssert.AreEqual({1.0, 3.0}, request.Weights.Values)
@@ -113,7 +113,7 @@ Public Class Regression09AdapterTests
         Dim rawData As New glmData
         rawData.LoadCoreDataTable(table, cloneTable:=False)
         Dim request = WindowsRegressionRequestAdapter.Capture(RegressionAnalysisKind.LinearModel, "y", rawData, New Double(,) {{1, 2}, {3, 4}}, {"y", "x"}, Regression09PolicyTests.Effects(), New RegressionOptions)
-        Assert.IsTrue(WindowsRegressionRequestAdapter.Validate(request).IsValid)
+        Assert.IsTrue(Global.BESHStatNG.ExcelCommon.RegressionRequestPolicy.Validate(request).IsValid)
         Assert.AreEqual(2, request.Primary.ResponseSources.Count)
         Assert.AreEqual(17, request.Primary.ResponseSources(0).WorksheetRow)
         Assert.AreEqual(19, request.Primary.ResponseSources(1).WorksheetRow)
@@ -127,11 +127,11 @@ Public Class Regression09AdapterTests
         Dim before = RegressionEffectSerialization.Serialize(primary)
         Dim failed = WindowsRegressionRequestAdapter.Capture(RegressionAnalysisKind.ZeroInflatedPoisson, "y", data, x, {"y", "x"}, primary, New RegressionOptions,
             initial:={0.0, 0}, logisticRaw:=data, logisticExpanded:=New Double(,) {{0}, {2}}, logisticNames:={"y"}, logisticEffects:=logistic, logisticInitial:={})
-        Assert.IsFalse(WindowsRegressionRequestAdapter.Validate(failed).IsValid)
+        Assert.IsFalse(Global.BESHStatNG.ExcelCommon.RegressionRequestPolicy.Validate(failed).IsValid)
         logistic = RegressionEffectAuthoringPolicy.Apply({"z"}, {0}, logistic, RegressionEffectOperation.ContinuousMain).Model
         Dim current = WindowsRegressionRequestAdapter.Capture(RegressionAnalysisKind.ZeroInflatedPoisson, "y", data, x, {"y", "x"}, primary, New RegressionOptions,
             initial:={0.0, 0}, logisticRaw:=data, logisticExpanded:=x, logisticNames:={"y", "z"}, logisticEffects:=logistic, logisticInitial:={0.0})
-        Assert.IsTrue(WindowsRegressionRequestAdapter.Validate(current).IsValid)
+        Assert.IsTrue(Global.BESHStatNG.ExcelCommon.RegressionRequestPolicy.Validate(current).IsValid)
         Assert.AreEqual(before, RegressionEffectSerialization.Serialize(primary))
         Assert.AreEqual("x", current.Primary.Effects.Effects.Single().Key) : Assert.AreEqual("z", current.Logistic.Effects.Effects.Single().Key)
     End Sub

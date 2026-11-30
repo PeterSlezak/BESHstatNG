@@ -29,7 +29,7 @@ Public Class InfrastructurePolicy44AdapterTests
             Assert.AreEqual("Cannot parse test field: ""bad"".", failure.Message)
             Assert.AreEqual("", UIprocedures.FormatProgressElapsedSeconds(Nothing))
             Assert.AreEqual("0.00 s", UIprocedures.FormatProgressElapsedSeconds(New Diagnostics.Stopwatch()))
-            Assert.AreEqual("1E-5", UIprocedures.FormatProgressDouble(0.00001))
+            Assert.AreEqual("1E-5", Global.BESHStatNG.ExcelCommon.NumberTextPolicy.FormatProgressDouble(0.00001))
             Assert.AreEqual(1.25.ToString("G", UIprocedures.GetExcelNumberCulture()), UIprocedures.FormatUiDouble(1.25))
         Finally
             CultureInfo.CurrentCulture = previous

@@ -384,7 +384,7 @@ Public Class Ui0OneRefeditMulticol
             .AddZeroEndpoints = True
         }
 
-        Dim result As KiteChartResult = KiteChart.Compute(input.Values,
+        Dim result As KiteChartResult = Global.BESHStatNG.KiteChartCore.Compute(input.Values,
                                                           input.SeriesNames,
                                                           input.CategoryLabels,
                                                           options)

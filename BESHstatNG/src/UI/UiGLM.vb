@@ -740,8 +740,8 @@ Public Class UiGLM
 
                 'Get Common Poisson and Logistic model records only
                 Dim commonRows() As Integer = LogisticData.RowIds.Intersect(MyData.RowIds).ToArray()
-                LogisticData.SubsetByRowIdValues(CommonItems(LogisticData.RowIds, commonRows))
-                MyData.SubsetByRowIdValues(CommonItems(MyData.RowIds, commonRows))
+                LogisticData.SubsetByRowIdValues(Global.BESHStatNG.DataManagement.RowArrayUtilities.FindCommonItems(LogisticData.RowIds, commonRows))
+                MyData.SubsetByRowIdValues(Global.BESHStatNG.DataManagement.RowArrayUtilities.FindCommonItems(MyData.RowIds, commonRows))
             End If
 
             If Me.Tag = HelpTopic.GeneralizedLinearModelsGLM Then
@@ -818,7 +818,7 @@ Public Class UiGLM
         If logisticRaw IsNot Nothing Then logisticEffects = RegressionEffectModel.FromProjection(Me.lbSelectedEffectsListLogistic.Items.Cast(Of String)(), Me.TermSpecsLogistic, Me.ckInterceptLogistic.Checked)
         Dim request = WindowsRegressionRequestAdapter.Capture(kind, CStr(Me.lbY.Items(0)), raw, expanded, names, effects, o, initial,
             logisticRaw, logisticExpanded, logisticNames, logisticEffects, logisticInitial)
-        Dim validation = WindowsRegressionRequestAdapter.Validate(request)
+        Dim validation = Global.BESHStatNG.ExcelCommon.RegressionRequestPolicy.Validate(request)
         For Each diagnostic In validation.Diagnostics
             CoreServices.Log(diagnostic.Code & ": " & diagnostic.Message)
         Next
@@ -865,7 +865,7 @@ Public Class UiGLM
         lm.Fit(intent.IncludeIntercept, intent.TermGroups, intent.SumOfSquares)
 
         Dim res = lm.wrapResults()
-        Dim report = WindowsRegressionRequestAdapter.Report(intent, res, lm.Fitted,
+        Dim report = Global.BESHStatNG.ExcelCommon.LinearBinomialRegressionPolicy.Compose(intent, res, lm.Fitted,
             If(lm.bComputeResiduals, lm.AllResiduals_toPrint, Nothing), actualFitAlpha:=lm.Alpha)
         res = report.LegacyTables()
 
@@ -1340,7 +1340,7 @@ Public Class UiGLM
 
         BuildExpandedRegressionInputs(MyData, fitData, fitVarNames)
         Dim request = CaptureRegressionRequest(RegressionAnalysisKind.GeneralizedLinearModel, MyData, fitData, fitVarNames)
-        Dim requestValidation = WindowsRegressionRequestAdapter.Validate(request)
+        Dim requestValidation = Global.BESHStatNG.ExcelCommon.RegressionRequestPolicy.Validate(request)
         Dim options = request.Options
         Dim intent As LinearBinomialFitIntent = Nothing
         If LinearBinomialRegressionPolicy.Supports(request) Then
@@ -1393,7 +1393,7 @@ Public Class UiGLM
         If intent Is Nothing Then
             report = WindowsRegressionRequestAdapter.Report(request, res, WindowsRegressionRequestAdapter.FittedColumn(fitGlm.PredictedResponses), If(fitGlm.bComputeResiduals, fitGlm.AllResiduals(), Nothing), fitGlm.Converged)
         Else
-            Dim projected = WindowsRegressionRequestAdapter.Report(intent, res, fitGlm.PredictedResponses,
+            Dim projected = Global.BESHStatNG.ExcelCommon.LinearBinomialRegressionPolicy.Compose(intent, res, fitGlm.PredictedResponses,
                 If(fitGlm.bComputeResiduals, fitGlm.AllResiduals(), Nothing), fitGlm.Converged, alphaValue)
             report = projected.Report
             res = projected.LegacyTables()
@@ -1474,7 +1474,7 @@ Public Class UiGLM
             classificationOptions.CalibrationBins = CInt(Me.spinBtnCallibrationBinsN.Value)
             classificationOptions.Brier = Me.cbBrierScore.Checked
             Dim eventRate As Double = Double.NaN
-            If classificationOptions.Brier Then eventRate = BESHStatNG.WorksheetFunctions.ComputeWeightedEventRate(y, weights)
+            If classificationOptions.Brier Then eventRate = Global.BESHStatNG.WorksheetCompatibility.UdfNumericPreparation38.ComputeWeightedEventRate(y, weights)
             Dim classification = regression.BinaryClassificationReporting.ComposeGlmReport(y, p, weights, classificationOptions, eventRate)
             Dim calibrationRows = classification.CalibrationRows
             Dim classificationPlan = New LinearBinomialClassificationPlan(request, classificationOptions, classification)

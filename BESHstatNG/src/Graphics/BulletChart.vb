@@ -17,36 +17,4 @@ Public NotInheritable Class BulletChart
     Private Sub New()
     End Sub
 
-    Public Shared Function Compute(measureLabels As Array,
-                                   actualValues As Array,
-                                   targetValues As Array,
-                                   qualitativeRanges As Array,
-                                   Optional subtitles As Array = Nothing,
-                                   Optional scaleMaximums As Array = Nothing,
-                                   Optional majorIntervals As Array = Nothing,
-                                   Optional directions As Array = Nothing,
-                                   Optional options As BulletChartOptions = Nothing) As BulletChartResult
-        Return BulletChartCore.Compute(measureLabels,
-                                        actualValues,
-                                        targetValues,
-                                        qualitativeRanges,
-                                        subtitles,
-                                        scaleMaximums,
-                                        majorIntervals,
-                                        directions,
-                                        options)
-    End Function
-
-    Public Shared Function ComputeBasic(measureLabels As Array,
-                                        actualValues As Array,
-                                        targetValues As Array,
-                                        qualitativeRanges As Array,
-                                        Optional options As BulletChartOptions = Nothing) As BulletChartResult
-        Return BulletChartCore.ComputeBasic(measureLabels,
-                                            actualValues,
-                                            targetValues,
-                                            qualitativeRanges,
-                                            options)
-    End Function
-
 End Class

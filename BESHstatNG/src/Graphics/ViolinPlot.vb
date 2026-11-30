@@ -9,20 +9,6 @@ Imports System.Linq
 Imports Microsoft.Office.Interop.Excel
 Imports BESHStatNG.ExcelCommon
 
-''' <summary>
-''' Windows compatibility entry point for the portable violin KDE and plot geometry.
-''' Numerical contracts and calculations are owned by BESHStat.Core.
-''' </summary>
-Public NotInheritable Class ViolinPlot
-    Private Sub New()
-    End Sub
-
-    Public Shared Function Compute(values As Double(),
-                                   groups As Array,
-                                   Optional options As ViolinPlotOptions = Nothing) As ViolinPlotResult
-        Return ViolinPlotCore.Compute(values, groups, options)
-    End Function
-End Class
 
 ''' <summary>
 ''' Optional appearance override for one categorical level in a violin chart.
@@ -730,11 +716,6 @@ Public NotInheritable Class ViolinPlotExcel
             End With
         Next
     End Sub
-
-    Private Shared Function DeterministicJitter(index As Integer,
-                                                halfWidth As Double) As Double
-        Return DistributionPlotGeometryCore.DeterministicJitter(index, halfWidth)
-    End Function
 
     Private Shared Function ResolveStyle(seriesName As String,
                                          seriesIndex As Integer,

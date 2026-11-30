@@ -25,7 +25,7 @@ Public Class CumulativeDistributionPlotTests
         }
 
         Dim result As CumulativeDistributionPlotResult =
-            CumulativeDistributionPlot.Compute(values, "Sample", options)
+            Global.BESHStatNG.CumulativeDistributionPlotCore.Compute(values, "Sample", options)
 
         CollectionAssert.AreEqual(New Double() {1.0R, 1.0R, 2.0R, 4.0R}, result.SortedData)
         CollectionAssert.AreEqual(New Double() {1.0R, 1.0R, 2.0R, 2.0R, 4.0R, 4.0R},
@@ -46,7 +46,7 @@ Public Class CumulativeDistributionPlotTests
     <TestCategory("CDF-ECDF")>
     Public Sub ExactEcdf_ProbabilityScaleRunsFromZeroToOne()
         Dim result As CumulativeDistributionPlotResult =
-            CumulativeDistributionPlot.Compute(
+            Global.BESHStatNG.CumulativeDistributionPlotCore.Compute(
                 New Double() {10.0R, 20.0R, 30.0R, 40.0R},
                 options:=New CumulativeDistributionPlotOptions With {
                     .Mode = CumulativeDistributionPlotMode.EmpiricalOnly,
@@ -68,7 +68,7 @@ Public Class CumulativeDistributionPlotTests
         }
 
         Dim result As CumulativeDistributionPlotResult =
-            CumulativeDistributionPlot.Compute(New Double() {1.0R, 2.0R, 3.0R, 4.0R},
+            Global.BESHStatNG.CumulativeDistributionPlotCore.Compute(New Double() {1.0R, 2.0R, 3.0R, 4.0R},
                                                options:=options)
 
         Dim denominator As Double = 4.4R
@@ -94,7 +94,7 @@ Public Class CumulativeDistributionPlotTests
         }
 
         Dim result As CumulativeDistributionPlotResult =
-            CumulativeDistributionPlot.Compute(
+            Global.BESHStatNG.CumulativeDistributionPlotCore.Compute(
                 New Double() {8.0R, 1.0R, 7.0R, 2.0R, 6.0R, 3.0R, 5.0R, 4.0R},
                 options:=options)
 
@@ -121,7 +121,7 @@ Public Class CumulativeDistributionPlotTests
 
         Assert.ThrowsException(Of ArgumentException)(
             Sub()
-                CumulativeDistributionPlot.Compute(
+                Global.BESHStatNG.CumulativeDistributionPlotCore.Compute(
                     values,
                     options:=New CumulativeDistributionPlotOptions With {
                         .Mode = CumulativeDistributionPlotMode.EmpiricalOnly
@@ -129,7 +129,7 @@ Public Class CumulativeDistributionPlotTests
             End Sub)
 
         Dim result As CumulativeDistributionPlotResult =
-            CumulativeDistributionPlot.Compute(
+            Global.BESHStatNG.CumulativeDistributionPlotCore.Compute(
                 values,
                 options:=New CumulativeDistributionPlotOptions With {
                     .Mode = CumulativeDistributionPlotMode.EmpiricalOnly,
@@ -147,11 +147,11 @@ Public Class CumulativeDistributionPlotTests
     Public Sub InputShapeAndOptions_AreValidated()
         Dim matrix As Double(,) = {{1.0R, 2.0R}, {3.0R, 4.0R}}
         Assert.ThrowsException(Of ArgumentException)(
-            Sub() CumulativeDistributionPlot.Compute(matrix))
+            Sub() Global.BESHStatNG.CumulativeDistributionPlotCore.Compute(matrix))
 
         Assert.ThrowsException(Of ArgumentOutOfRangeException)(
             Sub()
-                CumulativeDistributionPlot.Compute(
+                Global.BESHStatNG.CumulativeDistributionPlotCore.Compute(
                     New Double() {1.0R, 2.0R},
                     options:=New CumulativeDistributionPlotOptions With {
                         .FittedCurvePointCount = 49
@@ -160,7 +160,7 @@ Public Class CumulativeDistributionPlotTests
 
         Assert.ThrowsException(Of ArgumentOutOfRangeException)(
             Sub()
-                CumulativeDistributionPlot.Compute(
+                Global.BESHStatNG.CumulativeDistributionPlotCore.Compute(
                     New Double() {1.0R, 2.0R},
                     options:=New CumulativeDistributionPlotOptions With {
                         .Percentiles = New Double() {0.0R}
@@ -169,7 +169,7 @@ Public Class CumulativeDistributionPlotTests
 
         Assert.ThrowsException(Of ArgumentException)(
             Sub()
-                CumulativeDistributionPlot.Compute(
+                Global.BESHStatNG.CumulativeDistributionPlotCore.Compute(
                     New Double() {1.0R, 2.0R},
                     options:=New CumulativeDistributionPlotOptions With {
                         .XMinimum = 10.0R,
@@ -188,7 +188,7 @@ Public Class CumulativeDistributionPlotTests
         }
 
         Dim result As CumulativeDistributionPlotSetResult =
-            CumulativeDistributionPlot.ComputeGrouped(values, groups, "Cycle time", options)
+            Global.BESHStatNG.CumulativeDistributionPlotCore.ComputeGrouped(values, groups, "Cycle time", options)
 
         Assert.AreEqual(3, result.Count)
         Dim series As CumulativeDistributionPlotResult() = result.Series
@@ -207,14 +207,14 @@ Public Class CumulativeDistributionPlotTests
     Public Sub ComputeGrouped_ValidatesRowCountsAndIncompleteRows()
         Assert.ThrowsException(Of ArgumentException)(
             Sub()
-                CumulativeDistributionPlot.ComputeGrouped(
+                Global.BESHStatNG.CumulativeDistributionPlotCore.ComputeGrouped(
                     New Double() {1.0R, 2.0R},
                     New String() {"A"})
             End Sub)
 
         Assert.ThrowsException(Of ArgumentException)(
             Sub()
-                CumulativeDistributionPlot.ComputeGrouped(
+                Global.BESHStatNG.CumulativeDistributionPlotCore.ComputeGrouped(
                     New Object() {1.0R, 2.0R},
                     New Object() {"A", Nothing},
                     options:=New CumulativeDistributionPlotOptions With {
@@ -223,7 +223,7 @@ Public Class CumulativeDistributionPlotTests
             End Sub)
 
         Dim omitted As CumulativeDistributionPlotSetResult =
-            CumulativeDistributionPlot.ComputeGrouped(
+            Global.BESHStatNG.CumulativeDistributionPlotCore.ComputeGrouped(
                 New Object() {1.0R, 2.0R, 3.0R},
                 New Object() {"A", Nothing, "B"},
                 options:=New CumulativeDistributionPlotOptions With {
@@ -245,7 +245,7 @@ Public Class CumulativeDistributionPlotTests
         }
 
         Dim result As CumulativeDistributionPlotResult =
-            CumulativeDistributionPlot.Compute(data, options:=options)
+            Global.BESHStatNG.CumulativeDistributionPlotCore.Compute(data, options:=options)
 
         Assert.IsNotNull(result.Fit)
         Assert.IsTrue(result.Fit.Succeeded)
@@ -261,7 +261,7 @@ Public Class CumulativeDistributionPlotTests
         AssertClose(3.0R, mean)
         AssertClose(Math.Sqrt(2.5R), sd)
 
-        AssertClose(0.5R, CumulativeDistributionPlot.EvaluateFittedCdf(mean, result.Fit),
+        AssertClose(0.5R, Global.BESHStatNG.CumulativeDistributionPlotCore.EvaluateFittedCdf(mean, result.Fit),
                     1.0E-8R)
         AssertMonotoneUnitInterval(result.FittedY)
     End Sub
@@ -271,7 +271,7 @@ Public Class CumulativeDistributionPlotTests
     Public Sub ExponentialFit_UsesSampleMeanAsScale()
         Dim data As Double() = {1.0R, 2.0R, 3.0R, 4.0R}
         Dim result As CumulativeDistributionPlotResult =
-            CumulativeDistributionPlot.Compute(
+            Global.BESHStatNG.CumulativeDistributionPlotCore.Compute(
                 data,
                 options:=New CumulativeDistributionPlotOptions With {
                     .Mode = CumulativeDistributionPlotMode.FittedDistributionOnly,
@@ -287,7 +287,7 @@ Public Class CumulativeDistributionPlotTests
         Assert.IsTrue(result.Fit.TryGetParameter("Scale", scale))
         AssertClose(2.5R, scale)
         AssertClose(1.0R - Math.Exp(-1.0R),
-                    CumulativeDistributionPlot.EvaluateFittedCdf(scale, result.Fit),
+                    Global.BESHStatNG.CumulativeDistributionPlotCore.EvaluateFittedCdf(scale, result.Fit),
                     1.0E-10R)
         AssertMonotoneUnitInterval(result.FittedY)
     End Sub
@@ -297,7 +297,7 @@ Public Class CumulativeDistributionPlotTests
     Public Sub TwoParameterExponential_FindsBoundaryThresholdAndScale()
         Dim data As Double() = {5.0R, 6.0R, 8.0R, 10.0R}
         Dim result As CumulativeDistributionPlotResult =
-            CumulativeDistributionPlot.Compute(
+            Global.BESHStatNG.CumulativeDistributionPlotCore.Compute(
                 data,
                 options:=New CumulativeDistributionPlotOptions With {
                     .Mode = CumulativeDistributionPlotMode.EmpiricalWithFittedDistribution,
@@ -314,8 +314,8 @@ Public Class CumulativeDistributionPlotTests
         AssertClose(5.0R, threshold)
         AssertClose((0.0R + 1.0R + 3.0R + 5.0R) / 4.0R, scale)
 
-        AssertClose(0.0R, CumulativeDistributionPlot.EvaluateFittedCdf(threshold, result.Fit))
-        Assert.IsTrue(CumulativeDistributionPlot.EvaluateFittedCdf(10.0R, result.Fit) > 0.0R)
+        AssertClose(0.0R, Global.BESHStatNG.CumulativeDistributionPlotCore.EvaluateFittedCdf(threshold, result.Fit))
+        Assert.IsTrue(Global.BESHStatNG.CumulativeDistributionPlotCore.EvaluateFittedCdf(10.0R, result.Fit) > 0.0R)
     End Sub
 
     <TestMethod>
@@ -330,7 +330,7 @@ Public Class CumulativeDistributionPlotTests
 
         For Each kind As CumulativeDistributionKind In positiveSupportKinds
             Dim result As CumulativeDistributionPlotResult =
-                CumulativeDistributionPlot.Compute(
+                Global.BESHStatNG.CumulativeDistributionPlotCore.Compute(
                     New Double() {0.0R, 1.0R, 2.0R, 3.0R},
                     options:=New CumulativeDistributionPlotOptions With {
                         .Mode = CumulativeDistributionPlotMode.EmpiricalWithFittedDistribution,
@@ -350,7 +350,7 @@ Public Class CumulativeDistributionPlotTests
     <TestCategory("CDF-Fits")>
     Public Sub ConstantSample_NormalFitFailsGracefullyButEmpiricalCurveRemainsAvailable()
         Dim result As CumulativeDistributionPlotResult =
-            CumulativeDistributionPlot.Compute(
+            Global.BESHStatNG.CumulativeDistributionPlotCore.Compute(
                 New Double() {7.0R, 7.0R, 7.0R, 7.0R},
                 options:=New CumulativeDistributionPlotOptions With {
                     .Mode = CumulativeDistributionPlotMode.EmpiricalWithFittedDistribution,
@@ -390,7 +390,7 @@ Public Class CumulativeDistributionPlotTests
 
         For Each kind As CumulativeDistributionKind In numericalKinds
             Dim result As CumulativeDistributionPlotResult =
-                CumulativeDistributionPlot.Compute(
+                Global.BESHStatNG.CumulativeDistributionPlotCore.Compute(
                     data,
                     options:=New CumulativeDistributionPlotOptions With {
                         .Mode = CumulativeDistributionPlotMode.FittedDistributionOnly,
@@ -424,7 +424,7 @@ Public Class CumulativeDistributionPlotTests
         }
 
         Dim result As CumulativeDistributionPlotResult =
-            CumulativeDistributionPlot.Compute(New Double() {1.0R, 2.0R, 3.0R, 4.0R},
+            Global.BESHStatNG.CumulativeDistributionPlotCore.Compute(New Double() {1.0R, 2.0R, 3.0R, 4.0R},
                                                options:=options)
 
         AssertClose(-10.0R, result.XMinimum)
@@ -443,7 +443,7 @@ Public Class CumulativeDistributionPlotTests
         }
 
         Dim result As CumulativeDistributionPlotResult =
-            CumulativeDistributionPlot.Compute(New Double() {1.0R, 2.0R, 3.0R, 4.0R},
+            Global.BESHStatNG.CumulativeDistributionPlotCore.Compute(New Double() {1.0R, 2.0R, 3.0R, 4.0R},
                                                options:=sourceOptions)
 
         sourceOptions.Percentiles(0) = 99.0R
@@ -470,7 +470,7 @@ Public Class CumulativeDistributionPlotTests
     <TestCategory("CDF-Contracts")>
     Public Sub FitParameterArrays_AreDefensiveAndNamedLookupIsCaseInsensitive()
         Dim result As CumulativeDistributionPlotResult =
-            CumulativeDistributionPlot.Compute(
+            Global.BESHStatNG.CumulativeDistributionPlotCore.Compute(
                 New Double() {1.0R, 2.0R, 3.0R, 4.0R, 5.0R},
                 options:=New CumulativeDistributionPlotOptions With {
                     .Mode = CumulativeDistributionPlotMode.FittedDistributionOnly,

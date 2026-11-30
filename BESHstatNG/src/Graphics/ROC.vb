@@ -235,28 +235,6 @@ Namespace graphics
             Return pdelongSE
         End Function
 
-        ''' <summary>
-        ''' Computes tie-corrected midranks (average ranks) for a numeric vector.
-        ''' </summary>
-        ''' <param name="values">Input values.</param>
-        ''' <returns>
-        ''' An array of ranks in the <b>original input order</b>, using 1-based ranks with ties assigned
-        ''' the average of their occupied ranks (midrank).
-        ''' </returns>
-        ''' <remarks>
-        ''' <para>
-        ''' If values are sorted and a tie block occupies positions <c>k..l</c> (1-based),
-        ''' each tied value receives rank <c>(k+l)/2</c>.
-        ''' </para>
-        ''' <para>
-        ''' Midranks provide a tie-safe way to compute Mann–Whitney/Wilcoxon quantities and are used
-        ''' by DeLong-type algorithms to ensure ties contribute <c>0.5</c> in AUC computations.
-        ''' </para>
-        ''' </remarks>
-        Friend Shared Function MidRanks(values As Double()) As Double()
-            Return RocDataCore.MidRanks(values)
-        End Function
-
 
         ''' <summary>
         ''' Creates an ROC curve plot in Excel based on previously computed

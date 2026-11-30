@@ -625,10 +625,6 @@ Namespace graphics
             End With
         End Sub
 
-        Private Shared Function DeterministicJitter(index As Integer, halfWidth As Double) As Double
-            Return DistributionPlotGeometryCore.DeterministicJitter(index, halfWidth)
-        End Function
-
         Private Shared Function GetSeriesColor(appearance As BoxPlotAppearance, groupIndex As Integer) As Integer
             Return appearance.SeriesColors(groupIndex Mod appearance.SeriesColors.Length)
         End Function

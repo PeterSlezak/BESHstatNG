@@ -26,34 +26,6 @@ Namespace regression
             End Try
         End Function
 
-        Friend Function ParseFitMethod(arg As Object,
-                                       Optional defaultValue As MixedModelFitMethod = MixedModelFitMethod.REML) As MixedModelFitMethod
-            Return ExcelCommon.MixedModelOptionPolicy.ParseFitMethod(arg, defaultValue)
-        End Function
-
-        Friend Function ParseInferenceMethod(arg As Object,
-                                             Optional defaultValue As MixedModelFixedInferenceMethod = MixedModelFixedInferenceMethod.KenwardRoger) As MixedModelFixedInferenceMethod
-            Return ExcelCommon.MixedModelOptionPolicy.ParseInferenceMethod(arg, defaultValue)
-        End Function
-
-        Friend Function ParseCovarianceOptimizerMode(arg As Object,
-                                                      Optional defaultValue As MixedModelCovarianceOptimizerMode = MixedModelCovarianceOptimizerMode.AverageInformationReml) As MixedModelCovarianceOptimizerMode
-            Return ExcelCommon.MixedModelOptionPolicy.ParseCovarianceOptimizerMode(arg, defaultValue)
-        End Function
-
-        Friend Function ParseCovarianceGradientMode(arg As Object,
-                                                     Optional defaultValue As MixedModelCovarianceGradientMode = MixedModelCovarianceGradientMode.Auto) As MixedModelCovarianceGradientMode
-            Return ExcelCommon.MixedModelOptionPolicy.ParseCovarianceGradientMode(arg, defaultValue)
-        End Function
-
-        Friend Function NormalizeToken(s As String) As String
-            Return ExcelCommon.MixedModelOptionPolicy.NormalizeToken(s)
-        End Function
-
-        Friend Function AsString(arg As Object) As String
-            Return ExcelCommon.MixedModelOptionPolicy.AsString(arg)
-        End Function
-
         Friend Function ResolveDataColumnIndex(raw As Global.BESHStatNG.DataObj,
                                                key As String,
                                                role As String,
@@ -158,8 +130,8 @@ Namespace regression
             If expandedNames Is Nothing Then expandedNames = New String() {}
 
             If includeIntercept Then
-                design = AddInterceptColumn(expanded, raw.nRows)
-                designNames = AddInterceptName(expandedNames)
+                design = Global.BESHStatNG.ExcelCommon.UdfLmmInputPreparation38.AddInterceptColumn(expanded, raw.nRows)
+                designNames = Global.BESHStatNG.ExcelCommon.UdfLmmInputPreparation38.AddInterceptName(expandedNames)
             Else
                 If expanded Is Nothing OrElse expandedNames.Length = 0 Then
                     CoreServices.Errors.LogAndThrow(New ApplicationException("The " & role & " design contains no columns. Add at least one " & role & " or enable its intercept."))
@@ -170,23 +142,15 @@ Namespace regression
             End If
         End Sub
 
-        Friend Function AddInterceptColumn(expandedX(,) As Double, nRows As Integer) As Double(,)
-            Return Global.BESHStatNG.ExcelCommon.UdfLmmInputPreparation38.AddInterceptColumn(expandedX, nRows)
-        End Function
-
-        Friend Function AddInterceptName(expandedNames() As String) As String()
-            Return Global.BESHStatNG.ExcelCommon.UdfLmmInputPreparation38.AddInterceptName(expandedNames)
-        End Function
-
         Friend Function AddInterceptIfRequested(x(,) As Double, includeIntercept As Boolean) As Double(,)
             If Not includeIntercept Then Return x
             If x Is Nothing Then CoreServices.Errors.LogAndThrow(New ArgumentNullException(NameOf(x)))
-            Return AddInterceptColumn(x, x.GetLength(0))
+            Return Global.BESHStatNG.ExcelCommon.UdfLmmInputPreparation38.AddInterceptColumn(x, x.GetLength(0))
         End Function
 
         Friend Function AddInterceptNameIfRequested(names() As String, includeIntercept As Boolean) As String()
             If Not includeIntercept Then Return If(names, New String() {})
-            Return AddInterceptName(names)
+            Return Global.BESHStatNG.ExcelCommon.UdfLmmInputPreparation38.AddInterceptName(names)
         End Function
 
         Friend Function DefaultNames(count As Integer, prefix As String) As String()

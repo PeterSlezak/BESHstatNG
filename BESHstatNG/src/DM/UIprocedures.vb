@@ -188,10 +188,6 @@ Public Module UIprocedures
         Return ExcelCommon.NumberTextPolicy.FormatProgressElapsedMilliseconds(elapsedMs)
     End Function
 
-    Public Function FormatProgressDouble(value As Double) As String
-        Return ExcelCommon.NumberTextPolicy.FormatProgressDouble(value)
-    End Function
-
     ''' <summary>
     ''' Adds a single selected item from one ListBox to another, ensuring that:
     ''' <list type="bullet">

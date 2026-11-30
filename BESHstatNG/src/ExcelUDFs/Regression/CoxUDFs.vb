@@ -774,7 +774,7 @@ Namespace WorksheetFunctions
                     Dim risk As Double = Math.Exp(Global.BESHStatNG.Matrix.MatrixArithmeticCore.DotProduct(row, beta))
 
                     For Each tt In times
-                        Dim baseCumHaz As Double = LookupStepValue(arr, tt, 2)
+                        Dim baseCumHaz As Double = Global.BESHStatNG.WorksheetCompatibility.UdfNumericPreparation38.LookupStepValue(arr, tt, 2)
                         out2(r, 0) = i + 1
                         out2(r, 1) = tt
                         If tp = "cumhaz" OrElse tp = "hazard" Then
@@ -917,14 +917,6 @@ Namespace WorksheetFunctions
 
         Private Function ParseResidualType(v As Object) As ResidualType
             Return Global.BESHStatNG.ExcelCommon.CoxUDFsOptions38.ParseResidualType(Global.BESHStatNG.WorksheetFunctions.ExcelArgReaders.AsString(v))
-        End Function
-
-        Private Function ResidualLabel(rt As ResidualType) As String
-            Return Global.BESHStatNG.ExcelCommon.CoxUDFsMetadata38.ResidualLabel(rt)
-        End Function
-
-        Private Function LookupStepValue(arr As Double(,), t As Double, col As Integer) As Double
-            Return Global.BESHStatNG.WorksheetCompatibility.UdfNumericPreparation38.LookupStepValue(arr, t, col)
         End Function
     End Module
 

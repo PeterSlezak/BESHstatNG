@@ -529,7 +529,7 @@ Public NotInheritable Class LadderPlotExcel
                                                                     axisContext,
                                                                     appearance,
                                                                     requestedChartHeight)
-            labelValues = SpreadLabelPositions(actualValues,
+            labelValues = Global.BESHStatNG.LadderLabelGeometryCore.SpreadLabelPositions(actualValues,
                                                axisContext.YMinimum,
                                                axisContext.YMaximum,
                                                separation)
@@ -592,23 +592,10 @@ Public NotInheritable Class LadderPlotExcel
         Return ExcelCommon.Chart34.LadderSeries.LadderSeriesPreparation34.MinimumSeparation(plotHeight, requestedChartHeight, axisContext.YMinimum, axisContext.YMaximum, appearance.EndpointLabelMinimumSeparationPoints, appearance.EndpointLabelFontSize)
     End Function
 
-    ''' <summary>
-    ''' Spreads close label anchors vertically while preserving their data order and keeping
-    ''' them inside the visible Y range. Values that already have sufficient separation are
-    ''' left at their original coordinates whenever possible.
-    ''' </summary>
-    Private Shared Function SpreadLabelPositions(values As Double(), minimum As Double, maximum As Double, requestedSeparation As Double) As Double()
-        Return LadderLabelGeometryCore.SpreadLabelPositions(values, minimum, maximum, requestedSeparation)
-    End Function
-
     Private Shared Function BuildEndpointLabel(observation As LadderPlotObservation,
                                                useFirstSide As Boolean,
                                                appearance As LadderPlotAppearance) As String
         Return ExcelCommon.Chart34.LadderChartPreparation34.BuildEndpointLabel(observation, useFirstSide, SnapshotLadderSettings34(appearance))
-    End Function
-
-    Private Shared Function FormatEndpointValue(value As Double, requestedFormat As String) As String
-        Return ExcelCommon.Chart34.LadderChartPreparation34.FormatEndpointValue(value, requestedFormat)
     End Function
 
     Private Shared Function ResolveObservationColor(observation As LadderPlotObservation,
@@ -651,10 +638,6 @@ Public NotInheritable Class LadderPlotExcel
             .YMajorUnit = geometry.YMajorUnit,
             .YNumberFormat = geometry.YNumberFormat
         }
-    End Function
-
-    Private Shared Function ResolveYAxisNumberFormat(requestedFormat As String) As String
-        Return ExcelCommon.Chart34.LadderChartPreparation34.ResolveYAxisNumberFormat(requestedFormat)
     End Function
 
     Private Shared Sub ConfigureAxes(chart As Chart,
@@ -785,18 +768,6 @@ Public NotInheritable Class LadderPlotExcel
             'Legend cleanup is cosmetic. Do not fail a successfully rendered chart.
         End Try
     End Sub
-
-    Private Shared Function NiceStep125(rawStep As Double) As Double
-        Return ExcelCommon.Chart34.LadderChartPreparation34.NiceStep125(rawStep)
-    End Function
-
-    Private Shared Function FloorToStep(value As Double, stepSize As Double) As Double
-        Return ExcelCommon.Chart34.LadderChartPreparation34.FloorToStep(value, stepSize)
-    End Function
-
-    Private Shared Function CeilingToStep(value As Double, stepSize As Double) As Double
-        Return ExcelCommon.Chart34.LadderChartPreparation34.CeilingToStep(value, stepSize)
-    End Function
 
 
     Private Shared Function ToMsoDashStyle(style As LadderLineStyle) As Integer

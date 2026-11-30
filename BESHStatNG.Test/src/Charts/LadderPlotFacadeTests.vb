@@ -15,12 +15,11 @@ Public Class LadderPlotFacadeTests
         Dim first As Double() = {2, 2, 5}
         Dim second As Double() = {4, 6, 7}
         Dim options As New LadderPlotOptions With {.HorizontalJitterFraction = 0.1R}
-        Dim actual As LadderPlotResult = LadderPlot.Compute(first, second, options)
-        Dim expected As LadderPlotResult = LadderPlotCore.Compute(first, second, options)
-        Assert.AreEqual(expected.ObservationCount, actual.ObservationCount)
-        Assert.AreEqual(expected.FirstCollisionGroupCount, actual.FirstCollisionGroupCount)
-        Assert.AreEqual(expected.Observations(0).FirstXPosition, actual.Observations(0).FirstXPosition)
-        Assert.AreEqual(expected.MaximumValue, actual.MaximumValue)
+        Dim actual As LadderPlotResult = Global.BESHStatNG.LadderPlotCore.Compute(first, second, options)
+        Assert.AreEqual(3, actual.ObservationCount)
+        Assert.AreEqual(1, actual.FirstCollisionGroupCount)
+        Assert.AreEqual(0.9R, actual.Observations(0).FirstXPosition)
+        Assert.AreEqual(7.0R, actual.MaximumValue)
         Assert.AreEqual(LadderPlotCore.FirstBaseXPosition, LadderPlot.FirstBaseXPosition)
     End Sub
 
@@ -31,11 +30,10 @@ Public Class LadderPlotFacadeTests
         Dim second As Double() = {4, 5}
         Dim labels As String() = {"row A", "row B"}
         Dim groups As String() = {"X", "Y"}
-        Dim actual As LadderPlotResult = LadderPlot.ComputeWithGroups(first, second, labels, groups)
-        Dim expected As LadderPlotResult = LadderPlotCore.ComputeWithGroups(first, second, labels, groups)
-        Assert.AreEqual(expected.GroupCount, actual.GroupCount)
-        Assert.AreEqual(expected.GroupLevels(1).GroupKey, actual.GroupLevels(1).GroupKey)
-        Assert.AreEqual(expected.Observations(0).RecordLabel, actual.Observations(0).RecordLabel)
-        Assert.AreEqual("row B", LadderPlot.ComputeWithLabels(first, second, labels).Observations(1).RecordLabel)
+        Dim actual As LadderPlotResult = Global.BESHStatNG.LadderPlotCore.ComputeWithGroups(first, second, labels, groups)
+        Assert.AreEqual(2, actual.GroupCount)
+        Assert.AreEqual("S:Y", actual.GroupLevels(1).GroupKey)
+        Assert.AreEqual("row A", actual.Observations(0).RecordLabel)
+        Assert.AreEqual("row B", Global.BESHStatNG.LadderPlotCore.ComputeWithLabels(first, second, labels).Observations(1).RecordLabel)
     End Sub
 End Class

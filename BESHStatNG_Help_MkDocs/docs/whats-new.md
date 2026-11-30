@@ -1,5 +1,7 @@
 # What's New
 
+- Developer maintenance: Windows callers directly use existing Core and Excel.Common contracts where redundant forwarding methods were removed. Statistical calculations, worksheet function names/options, reports and chart workflows retain their existing behavior.
+
 
 
 - Ordinary and Categorical Histogram add independent default-On Pretty bin boundaries checkboxes. Off uses stored unsnapped edges for all four rules, pooled grouped bins, exact raw widths and overlay/box alignment.

@@ -9,7 +9,7 @@ class MannWhitneyCochranHelpTests(unittest.TestCase):
         self.assertEqual([2,4,6],[int(row['Value']) for row in rows if row['Group']=='G2'])
         self.assertFalse((DOCS/'assets/images/mann-whitney-rank59.svg').exists())
         source=(ROOT/'BESHstatNG/src/DM/WindowsMannWhitney59.vb').read_text(encoding='utf-8')
-        self.assertIn('CategoricalHistogram.Compute',source)
+        self.assertIn('Global.BESHStatNG.CategoricalHistogramCore.Compute',source)
         self.assertIn('CategoricalHistogramBinningRule.FreedmanDiaconis',source)
         self.assertNotIn('RankHistogram',source)
         renderer=(ROOT/'BESHstatNG/src/Graphics/CategoricalHistogram.vb').read_text(encoding='utf-8')

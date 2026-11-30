@@ -135,10 +135,6 @@ Public Class Ui13GEE
         Me.cbSheetsList.SelectedIndex = Me.cbSheetsList.FindStringExact(Me.pWorkbook.activesheet.name)
     End Sub
 
-    Private Shared Function GetFamilyCodeFromDisplayName(familyDisplayName As String) As String
-        Return GeeWorkflowPolicy.FamilyCode(familyDisplayName)
-    End Function
-
     Private Sub RefreshLinkOptionsForSelectedFamily(Optional preferredLink As String = Nothing)
         Dim selectedFamilyName As String = String.Empty
         If Me.cbFamily.SelectedItem IsNot Nothing Then
@@ -150,7 +146,7 @@ Public Class Ui13GEE
             linkToSelect = Me.cbLink.SelectedItem.ToString()
         End If
 
-        Dim familyCode As String = GetFamilyCodeFromDisplayName(selectedFamilyName)
+        Dim familyCode As String = Global.BESHStatNG.ExcelCommon.GeeWorkflowPolicy.FamilyCode(selectedFamilyName)
 
         Me.cbLink.BeginUpdate()
         Try
@@ -518,7 +514,7 @@ Public Class Ui13GEE
     Private Function IsCurrentBinomialGeeFamily() As Boolean
         If Me.Tag <> HelpTopic.GeneralizedEstimatingEquationsGEE Then Return False
         If Me.cbFamily.SelectedItem Is Nothing Then Return False
-        Return String.Equals(GetFamilyCodeFromDisplayName(Me.cbFamily.SelectedItem.ToString()), "Binomial", StringComparison.OrdinalIgnoreCase)
+        Return String.Equals(Global.BESHStatNG.ExcelCommon.GeeWorkflowPolicy.FamilyCode(Me.cbFamily.SelectedItem.ToString()), "Binomial", StringComparison.OrdinalIgnoreCase)
     End Function
 
     ''' <summary>
@@ -728,7 +724,7 @@ Public Class Ui13GEE
             'Create new worksheet in workbook. It will automaticaly be an activesheet
             'We need to start new writer to start writing on this new sheet
             Dim res = fitGEE.wrapResults()
-            Dim report = WindowsGeeWorkflowAdapter.Report(intent, res, corePredictions, residualValues,
+            Dim report = Global.BESHStatNG.ExcelCommon.GeeReportPolicy.Compose(intent, res, corePredictions, residualValues,
                 fitGEE.ObservedResponses(), fitGEE.ObservationWeights(), fitGEE.WorkingCorrelationMatrix)
             res = report.LegacyTables()
             WriteRes = New ExcelDnaResultWriter
@@ -755,7 +751,7 @@ Public Class Ui13GEE
                     .Brier = Me.cbBrierScore.Checked, .PValuePresentation = New OutputPValuePolicy(AppGlobals.PValuePresentation)}
                 Dim eventRate As Double = Double.NaN
                 If postFit.Brier Then
-                    eventRate = BESHStatNG.WorksheetFunctions.ComputeWeightedEventRate(y, weights)
+                    eventRate = Global.BESHStatNG.WorksheetCompatibility.UdfNumericPreparation38.ComputeWeightedEventRate(y, weights)
                 End If
                 Dim calibrationRows As List(Of regression.CalibrationBinSummary)
                 Dim clsRes As List(Of ResultTable)

@@ -212,9 +212,7 @@
     <Compile Include="src\Graphics\ConvexHullPlot.vb" />
     <Compile Include="src\Graphics\CorrespondenceAnalysisPlotExcel.vb" />
     <Compile Include="src\Graphics\CoxSurvivalPlotExcel.vb" />
-    <Compile Include="src\Graphics\CumulativeDistributionPlot.vb" />
     <Compile Include="src\Graphics\CumulativeDistributionPlotExcel.vb" />
-    <Compile Include="src\Graphics\DumbbellPlot.vb" />
     <Compile Include="src\Graphics\DumbbellPlotExcel.vb" />
     <Compile Include="src\Graphics\FactorAnalysisPlotExcel.vb" />
     <Compile Include="src\Graphics\GifAnimator.vb" />
@@ -232,7 +230,6 @@
     <Compile Include="src\Graphics\PcaPlotExcel.vb" />
     <Compile Include="src\Graphics\PolarPlot.vb" />
     <Compile Include="src\Graphics\ROC.vb" />
-    <Compile Include="src\Graphics\SankeyPlot.vb" />
     <Compile Include="src\Graphics\SankeyPlotExcel.vb" />
     <Compile Include="src\Graphics\ScatterPlotMatrix.vb" />
     <Compile Include="src\Graphics\SpcControlChartExcel.vb" />

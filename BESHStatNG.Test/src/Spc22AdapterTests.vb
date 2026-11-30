@@ -37,7 +37,7 @@ Public Class Spc22AdapterTests
         Dim actual = renderer.GetMethod("ComputeYAxisBounds", flags).Invoke(Nothing, New Object() {panel, data, specs, options})
         Assert.AreEqual(BitConverter.DoubleToInt64Bits(expected.Minimum), BitConverter.DoubleToInt64Bits(CDbl(actual.GetType().GetField("Minimum").GetValue(actual))))
         Assert.AreEqual(BitConverter.DoubleToInt64Bits(expected.Maximum), BitConverter.DoubleToInt64Bits(CDbl(actual.GetType().GetField("Maximum").GetValue(actual))))
-        Assert.AreEqual(Spc22LegacyRenderer.HasValidZones(point), CBool(renderer.GetMethod("HasValidZones", flags).Invoke(Nothing, New Object() {point})))
+        Assert.AreEqual(Spc22LegacyRenderer.HasValidZones(point), Global.BESHStatNG.SpcZoneBands36.HasValidZones(point))
     End Sub
     Private Shared Function Bridge(name As String, argument As Object) As Object()
         Dim method = GetType(BESHStatNG.graphics.SpcControlChartExcel).GetMethod(name, BindingFlags.Static Or BindingFlags.NonPublic)

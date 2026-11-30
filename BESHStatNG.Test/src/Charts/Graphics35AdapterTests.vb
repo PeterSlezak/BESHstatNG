@@ -50,7 +50,7 @@ Dim geometry As New MultipleComparisonGeometry35(data.Estimates,data.LowerLimits
 data.Estimates(0)=9:data.Labels(0)="new":data.Alpha=0.1
 Assert.AreEqual(1.0,geometry.Estimates(0))
 Dim host=GetType(graphics.MultipleComparisonPlotExcel)
-Assert.AreEqual(Original35.BuildTitle(data),CStr(host.GetMethod("BuildTitle",BindingFlags.NonPublic Or BindingFlags.Static).Invoke(Nothing,New Object(){data})))
+Assert.AreEqual(Original35.BuildTitle(data),CStr(GetType(Global.BESHStatNG.ExcelCommon.ComparisonChartPolicy35).GetMethod("BuildTitle",BindingFlags.Public Or BindingFlags.NonPublic Or BindingFlags.Static).Invoke(Nothing,New Object(){data})))
 Assert.AreEqual("new",ComparisonChartPolicy35.LabelAt(data.Labels,0).Text)
 End Sub
 <DataTestMethod><DataRow("")><DataRow("sk-SK")>
@@ -60,7 +60,7 @@ Try
 CultureInfo.CurrentCulture=CultureInfo.GetCultureInfo(culture)
 Dim host=GetType(graphics.MultipleComparisonPlotExcel)
 For Each name As String In New String(){"BuildTitle","ValidatePlotData"}
-Dim old=GetType(Original35).GetMethod(name),current=host.GetMethod(name,BindingFlags.Static Or BindingFlags.NonPublic)
+Dim old=GetType(Original35).GetMethod(name),current=GetType(Global.BESHStatNG.ExcelCommon.ComparisonChartPolicy35).GetMethod(name,BindingFlags.Static Or BindingFlags.Public Or BindingFlags.NonPublic)
 For i As Integer=0 To 279
 Dim data=Cases35.Data(i)
 Dim run As Func(Of MethodInfo,String)=Function(m) Execute(m,data)

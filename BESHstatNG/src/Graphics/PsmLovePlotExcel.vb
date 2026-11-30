@@ -172,14 +172,6 @@ Namespace graphics
             End Try
         End Sub
 
-
-
-
-
-    Private Shared Function HasAnyFinite(values As IEnumerable(Of Double)) As Boolean
-        Return PsmLoveSeriesPolicy.HasAnyFinite(values)
-    End Function
-
     End Class
 
 End Namespace

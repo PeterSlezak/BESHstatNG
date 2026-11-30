@@ -350,7 +350,7 @@ Public Class psmData
             Return
         End If
 
-        Me.SubsetByRowIdValues(CommonItems(Me.RowIds, commonRows))
+        Me.SubsetByRowIdValues(Global.BESHStatNG.DataManagement.RowArrayUtilities.FindCommonItems(Me.RowIds, commonRows))
         SubsetChildDataObject(OutcomeData, commonRows)
         SubsetChildDataObject(SuppliedScoreData, commonRows)
         SubsetChildDataObject(IdData, commonRows)
@@ -370,7 +370,7 @@ Public Class psmData
 
     Private Shared Sub SubsetChildDataObject(data As DataObj, commonRows As Integer())
         If data Is Nothing Then Return
-        data.SubsetByRowIdValues(CommonItems(data.RowIds, commonRows))
+        data.SubsetByRowIdValues(Global.BESHStatNG.DataManagement.RowArrayUtilities.FindCommonItems(data.RowIds, commonRows))
     End Sub
 
     Private Sub BuildPsmInput(treatmentKey As String,

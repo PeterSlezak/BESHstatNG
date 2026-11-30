@@ -8,19 +8,6 @@ Imports System.Globalization
 Imports BESHStatNG.AppInfrastructure
 Imports Microsoft.Office.Interop.Excel
 
-''' <summary>
-''' Windows compatibility entry point for portable kite-chart geometry.
-''' Result contracts and calculations now reside in BESHStat.Core.
-''' Appearance, Excel chart construction and the UI remain in Framework.
-''' </summary>
-Public Module KiteChart
-    Public Function Compute(values As Double(,),
-                            Optional seriesNames As String() = Nothing,
-                            Optional categoryLabels As Array = Nothing,
-                            Optional options As KiteChartOptions = Nothing) As KiteChartResult
-        Return KiteChartCore.Compute(values, seriesNames, categoryLabels, options)
-    End Function
-End Module
 
 ''' <summary>
 ''' Optional per-series Excel appearance override. Only populated properties replace

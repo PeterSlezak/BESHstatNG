@@ -168,8 +168,8 @@ Partial Friend Module UdfDataImport
             Return False
         End If
 
-        Dim allNames() As String = If(allInferredNames, DefaultMmrmNames(pAll, "X"))
-        If allNames.Length <> pAll Then allNames = DefaultMmrmNames(pAll, "X")
+        Dim allNames() As String = If(allInferredNames, Global.BESHStatNG.ExcelCommon.UdfDataImportMetadata38.DefaultMmrmNames(pAll, "X"))
+        If allNames.Length <> pAll Then allNames = Global.BESHStatNG.ExcelCommon.UdfDataImportMetadata38.DefaultMmrmNames(pAll, "X")
 
         Dim allAbsoluteLetters() As String = Nothing
         Dim hasAbsoluteLetters As Boolean = TryGetAbsoluteColumnLetters(xArg, pAll, allAbsoluteLetters)
@@ -181,24 +181,16 @@ Partial Friend Module UdfDataImport
     Private Function ResolveMmrmRawPredictorNames(varNames As Object,
                                                   inferredNames() As String,
                                                   expectedCount As Integer) As String()
-        Dim inferred() As String = NormalizeMmrmNameList(inferredNames, expectedCount, "X")
+        Dim inferred() As String = Global.BESHStatNG.ExcelCommon.UdfDataImportMetadata38.NormalizeMmrmNameList(inferredNames, expectedCount, "X")
         If expectedCount <= 0 Then Return New String() {}
         If Global.BESHStatNG.WorksheetFunctions.ExcelArgPredicates.IsMissingArg(varNames) Then Return inferred
 
         Dim suppliedNames() As String = Nothing
         If TryGetMmrmNameList(varNames, suppliedNames) AndAlso suppliedNames IsNot Nothing AndAlso suppliedNames.Length = expectedCount Then
-            Return NormalizeMmrmNameList(suppliedNames, expectedCount, "X")
+            Return Global.BESHStatNG.ExcelCommon.UdfDataImportMetadata38.NormalizeMmrmNameList(suppliedNames, expectedCount, "X")
         End If
 
         Return inferred
-    End Function
-
-    Private Function NormalizeMmrmNameList(inputNames() As String, expectedCount As Integer, fallbackPrefix As String) As String()
-        Return Global.BESHStatNG.ExcelCommon.UdfDataImportMetadata38.NormalizeMmrmNameList(inputNames, expectedCount, fallbackPrefix)
-    End Function
-
-    Private Function DefaultMmrmNames(count As Integer, prefix As String) As String()
-        Return Global.BESHStatNG.ExcelCommon.UdfDataImportMetadata38.DefaultMmrmNames(count, prefix)
     End Function
 
     ''' <summary>
@@ -245,22 +237,6 @@ Partial Friend Module UdfDataImport
             arr, h IsNot Nothing, Function() h.FixedEffectNames,
             AddressOf Global.BESHStatNG.WorksheetFunctions.ExcelArgPredicates.IsBlankCell, AddressOf Global.BESHStatNG.WorksheetFunctions.ExcelArgReaders.CellToTrimmedText,
             AddressOf Global.BESHStatNG.WorksheetFunctions.ExcelArgNumeric.TryGetFiniteDouble, atProfile, errorMessage)
-    End Function
-
-
-
-
-
-    Private Function MmrmFindHeaderIndex(headers() As String, ParamArray acceptedNames() As String) As Integer
-        Return Global.BESHStatNG.ExcelCommon.UdfDataImportMetadata38.MmrmFindHeaderIndex(headers, acceptedNames)
-    End Function
-
-    Private Function MmrmFindDesignColumnIndex(names() As String, requestedName As String) As Integer
-        Return Global.BESHStatNG.ExcelCommon.UdfDataImportMetadata38.MmrmFindDesignColumnIndex(names, requestedName)
-    End Function
-
-    Private Function MmrmNormalizeDesignColumnName(s As String) As String
-        Return Global.BESHStatNG.ExcelCommon.UdfDataImportMetadata38.MmrmNormalizeDesignColumnName(s)
     End Function
 
 End Module

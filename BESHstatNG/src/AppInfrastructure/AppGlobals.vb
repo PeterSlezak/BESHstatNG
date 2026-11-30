@@ -70,14 +70,7 @@ Namespace AppInfrastructure
             Return result
         End Function
 
-        Public Property gLogger As IAppLogger
-            Get
-                Return CoreServices.Logger
-            End Get
-            Set(value As IAppLogger)
-                CoreServices.Logger = value
-            End Set
-        End Property
+
 
         Public ReadOnly Property gAddinVersion As String
             Get

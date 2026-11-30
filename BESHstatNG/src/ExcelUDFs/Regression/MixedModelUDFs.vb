@@ -240,7 +240,7 @@ Namespace WorksheetFunctions
                 End If
 
                 Dim rawNames() As String = ResolveMmrmImportedPredictorNames(varNames, inferredXNames, inferredXAbsoluteLetters)
-                If rawNames Is Nothing OrElse rawNames.Length <> xValues.GetLength(1) Then rawNames = DefaultNames(xValues.GetLength(1), "X")
+                If rawNames Is Nothing OrElse rawNames.Length <> xValues.GetLength(1) Then rawNames = Global.BESHStatNG.ExcelCommon.MixedModelUDFsMetadata38.DefaultNames(xValues.GetLength(1), "X")
 
                 Dim absoluteColumnLetters As String() = Nothing
                 If allowAbsoluteColumnLetters AndAlso Not String.IsNullOrWhiteSpace(formulaText) Then
@@ -272,10 +272,10 @@ Namespace WorksheetFunctions
 
                 Dim designX(,) As Double = designBuild.ExpandedPredictorMatrix
                 Dim designNames() As String = If(designBuild.ExpandedPredictorNames, New String() {})
-                If designNames.Length <> designX.GetLength(1) Then designNames = DefaultNames(designX.GetLength(1), "X")
+                If designNames.Length <> designX.GetLength(1) Then designNames = Global.BESHStatNG.ExcelCommon.MixedModelUDFsMetadata38.DefaultNames(designX.GetLength(1), "X")
 
                 Dim fitX(,) As Double = AddInterceptIfRequested(designX, includeInterceptValue)
-                Dim fitNames() As String = AddInterceptNameIfRequested(designNames, includeInterceptValue)
+                Dim fitNames() As String = Global.BESHStatNG.ExcelCommon.MixedModelUDFsMetadata38.AddInterceptNameIfRequested(designNames, includeInterceptValue)
 
                 Dim data As regression.MixedModelBlockData = regression.MixedModelBlockData.FromArrays(y:=yValues,
                                                                                                         x:=fitX,
@@ -381,7 +381,7 @@ Namespace WorksheetFunctions
                 Dim tableName As String = ExcelArgReaders.AsString(table)
 
                 If String.IsNullOrWhiteSpace(tableName) Then
-                    Return PrepareResultTableForUdf(StackResultTables(tables))
+                    Return Global.BESHStatNG.ExcelCommon.UdfSpillPreparation38.NormalizeBlanks(StackResultTables(tables))
                 End If
 
                 Dim selected As ResultTable = FindResultTableByTitle(tables, tableName)
@@ -1125,10 +1125,6 @@ Return Global.BESHStatNG.ExcelCommon.UdfLmmReportPreparation38.BuildResidualTabl
             Return count
         End Function
 
-        Private Function DefaultNames(count As Integer, prefix As String) As String()
-            Return Global.BESHStatNG.ExcelCommon.MixedModelUDFsMetadata38.DefaultNames(count, prefix)
-        End Function
-
 
         Private Function AddInterceptIfRequested(x(,) As Double, includeIntercept As Boolean) As Double(,)
             If x Is Nothing Then Throw New ArgumentNullException(NameOf(x))
@@ -1142,7 +1138,7 @@ Return Global.BESHStatNG.ExcelCommon.UdfLmmReportPreparation38.BuildResidualTabl
             Dim selectedCount As Integer = If(inferredSelectedNames Is Nothing, 0, inferredSelectedNames.Length)
             If selectedCount <= 0 Then Return New String() {}
 
-            Dim inferred() As String = NormalizeMmrmNameList(inferredSelectedNames, selectedCount, "X")
+            Dim inferred() As String = Global.BESHStatNG.ExcelCommon.MixedModelUDFsMetadata38.NormalizeMmrmNameList(inferredSelectedNames, selectedCount, "X")
             If ExcelArgPredicates.IsMissingArg(varNames) Then Return inferred
 
             Dim suppliedNames() As String = Nothing
@@ -1150,7 +1146,7 @@ Return Global.BESHStatNG.ExcelCommon.UdfLmmReportPreparation38.BuildResidualTabl
             If suppliedNames Is Nothing OrElse suppliedNames.Length = 0 Then Return inferred
 
             If suppliedNames.Length = selectedCount Then
-                Return NormalizeMmrmNameList(suppliedNames, selectedCount, "X")
+                Return Global.BESHStatNG.ExcelCommon.MixedModelUDFsMetadata38.NormalizeMmrmNameList(suppliedNames, selectedCount, "X")
             End If
 
             If selectedAbsoluteLetters IsNot Nothing AndAlso selectedAbsoluteLetters.Length = selectedCount Then
@@ -1163,18 +1159,10 @@ Return Global.BESHStatNG.ExcelCommon.UdfLmmReportPreparation38.BuildResidualTabl
             Return inferred
         End Function
 
-        Private Function NormalizeMmrmNameList(inputNames() As String, expectedCount As Integer, fallbackPrefix As String) As String()
-            Return Global.BESHStatNG.ExcelCommon.MixedModelUDFsMetadata38.NormalizeMmrmNameList(inputNames, expectedCount, fallbackPrefix)
-        End Function
-
         Private Sub EnsureMmrmResultUsesHandleFixedEffectNames(h As MmrmHandle)
             If h Is Nothing OrElse h.Result Is Nothing Then Exit Sub
             Global.BESHStatNG.ExcelCommon.UdfW2CompletionReports38.ApplyMmrmHandleNames(h.Result, h.FixedEffectNames)
         End Sub
-
-        Private Function AddInterceptNameIfRequested(names() As String, includeIntercept As Boolean) As String()
-            Return Global.BESHStatNG.ExcelCommon.MixedModelUDFsMetadata38.AddInterceptNameIfRequested(names, includeIntercept)
-        End Function
 
         Private Sub ApplyMmrmLsmEstimateAtProfile(components As List(Of MmrmLsmEstimateComponent),
                                                   atProfile As MmrmLsmEstimateAtProfile)
@@ -1229,16 +1217,6 @@ Return Global.BESHStatNG.ExcelCommon.UdfLmmReportPreparation38.BuildResidualTabl
 
             Return Global.BESHStatNG.ExcelCommon.UdfModelProfilePreparation38.TryGetMmrmDesignColumnValues(
                 h.FittedDesign, h.FixedEffectNames, requestedName, resolvedName, values, errorMessage)
-        End Function
-
-
-        Private Function FindDesignColumnIndex(names() As String, requestedName As String) As Integer
-            Return Global.BESHStatNG.ExcelCommon.MixedModelUDFsMetadata38.FindDesignColumnIndex(names, requestedName)
-        End Function
-
-
-        Private Function NormalizeDesignColumnName(s As String) As String
-            Return Global.BESHStatNG.ExcelCommon.MixedModelUDFsOptions38.NormalizeDesignColumnName(s)
         End Function
 
 

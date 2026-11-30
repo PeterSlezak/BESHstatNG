@@ -144,7 +144,7 @@ Friend NotInheritable Class WindowsInputRanges55
         End If
         Dim capturedColumns As New List(Of UnivariateImportedColumn)
         For Each column In values
-            capturedColumns.Add(WindowsUnivariateInputAdapter.CaptureColumn(read(Qualified(column),-1)))
+            capturedColumns.Add(Global.BESHStatNG.ExcelCommon.UnivariateSelectionPolicy.CaptureImportedColumn(read(Qualified(column),-1)))
         Next
         Return WindowsUnivariateInputAdapter.SelectCapturedColumns(capturedColumns,errorText)
     End Function

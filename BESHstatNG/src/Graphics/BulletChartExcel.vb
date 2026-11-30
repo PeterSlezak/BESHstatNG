@@ -803,7 +803,7 @@ Public NotInheritable Class BulletChartExcel
         Dim ticks As Double() = item.ScaleTicks
         If ticks Is Nothing OrElse ticks.Length = 0 Then Return
 
-        Dim numberFormat As String = ResolveNumberFormat(item, appearance.ScaleNumberFormat)
+        Dim numberFormat As String = Global.BESHStatNG.ExcelCommon.Chart34.BulletChartPreparation34.ResolveNumberFormat(item, appearance.ScaleNumberFormat)
         Dim nominalWidth As Double = BulletMeasuredGeometryCore.BulletScaleWidth(ticks.Length, layout.PlotWidth).Width
 
         For tickIndex As Integer = 0 To ticks.Length - 1
@@ -835,7 +835,7 @@ Public NotInheritable Class BulletChartExcel
                              ShapePrefix & "ScaleLabel_" &
                              (rowIndex + 1).ToString(CultureInfo.InvariantCulture) & "_" &
                              (tickIndex + 1).ToString(CultureInfo.InvariantCulture),
-                             FormatNumeric(tickValue, numberFormat),
+                             Global.BESHStatNG.ExcelCommon.Chart34.BulletChartPreparation34.FormatNumeric(tickValue, numberFormat),
                              textLeft,
                              rowLayout.ScaleLabelTop,
                              nominalWidth,
@@ -861,10 +861,10 @@ Public NotInheritable Class BulletChartExcel
         Dim labelWidth As Double = geometry.Width
         Dim alignment As Integer = If(geometry.RightAligned, MsoAlignRight, MsoAlignLeft)
 
-        Dim numberFormat As String = ResolveNumberFormat(item, appearance.ValueNumberFormat, item.ActualValue)
+        Dim numberFormat As String = Global.BESHStatNG.ExcelCommon.Chart34.BulletChartPreparation34.ResolveNumberFormat(item, appearance.ValueNumberFormat, item.ActualValue)
         AddTextShape(chartShapes,
                      ShapePrefix & "ActualValue_" & (rowIndex + 1).ToString(CultureInfo.InvariantCulture),
-                     FormatNumeric(item.ActualValue, numberFormat),
+                     Global.BESHStatNG.ExcelCommon.Chart34.BulletChartPreparation34.FormatNumeric(item.ActualValue, numberFormat),
                      left,
                      BulletMeasuredGeometryCore.BulletCenteredLabel(rowLayout.BandCentreY, appearance.ValueLabelHeight).Top,
                      labelWidth,
@@ -887,10 +887,10 @@ Public NotInheritable Class BulletChartExcel
         Dim left As Double = geometry.Left
         Dim labelWidth As Double = geometry.Width
 
-        Dim numberFormat As String = ResolveNumberFormat(item, appearance.ValueNumberFormat, item.TargetValue)
+        Dim numberFormat As String = Global.BESHStatNG.ExcelCommon.Chart34.BulletChartPreparation34.ResolveNumberFormat(item, appearance.ValueNumberFormat, item.TargetValue)
         AddTextShape(chartShapes,
                      ShapePrefix & "TargetValue_" & (rowIndex + 1).ToString(CultureInfo.InvariantCulture),
-                     FormatNumeric(item.TargetValue, numberFormat),
+                     Global.BESHStatNG.ExcelCommon.Chart34.BulletChartPreparation34.FormatNumeric(item.TargetValue, numberFormat),
                      left,
                      rowLayout.TargetValueLabelTop,
                      labelWidth,
@@ -906,31 +906,6 @@ Public NotInheritable Class BulletChartExcel
     Private Shared Function NormalizedToChartX(value As Double,
                                                layout As DrawingLayout) As Double
         Return BulletMeasuredGeometryCore.MapX(value, layout.PlotLeft, layout.PlotWidth)
-    End Function
-
-    Private Shared Function Clip01(value As Double) As Double
-        Return BulletMeasuredGeometryCore.Clip01(value)
-    End Function
-
-    Private Shared Function ResolveNumberFormat(item As BulletChartItem,
-                                                requestedFormat As String,
-                                                Optional additionalValue As Nullable(Of Double) = Nothing) As String
-        Return ExcelCommon.Chart34.BulletChartPreparation34.ResolveNumberFormat(item, requestedFormat, additionalValue)
-    End Function
-
-    Private Shared Function BuildAutomaticNumberFormat(stepValue As Double,
-                                                       scaleMaximum As Double,
-                                                       additionalValue As Nullable(Of Double)) As String
-        Return ExcelCommon.Chart34.BulletChartPreparation34.BuildAutomaticNumberFormat(stepValue, scaleMaximum, additionalValue)
-    End Function
-
-    Private Shared Function RequiredDecimalPlaces(value As Double) As Integer
-        Return ExcelCommon.Chart34.BulletChartPreparation34.RequiredDecimalPlaces(value)
-    End Function
-
-    Private Shared Function FormatNumeric(value As Double,
-                                          format As String) As String
-        Return ExcelCommon.Chart34.BulletChartPreparation34.FormatNumeric(value, format)
     End Function
 
     Private Shared Function AddTextShape(chartShapes As Object,

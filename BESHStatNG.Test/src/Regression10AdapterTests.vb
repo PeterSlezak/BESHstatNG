@@ -33,7 +33,7 @@ Public Class Regression10AdapterTests
             Dim request = WindowsRegressionRequestAdapter.Capture(req.Kind, "y", raw, f.Data, f.Names, req.Primary.Effects, req.Options)
             Dim intent = LinearBinomialRegressionPolicy.Project(request, If(linear AndAlso alternate, TermSumOfSquaresType.TypeI, TermSumOfSquaresType.TypeIII))
             Assert.IsTrue(intent.Validation.IsValid, String.Join("; ", intent.Validation.Diagnostics.Select(Function(d) d.Code & ": " & d.Message)))
-            Dim report = WindowsRegressionRequestAdapter.Report(intent, f.Tables, Enumerable.Range(0, f.Fitted.GetLength(0)).Select(Function(i) f.Fitted(i, 0)).ToArray(), f.Residual, f.Converged, If(linear, 0.05, 0.1))
+            Dim report = Global.BESHStatNG.ExcelCommon.LinearBinomialRegressionPolicy.Compose(intent, f.Tables, Enumerable.Range(0, f.Fitted.GetLength(0)).Select(Function(i) f.Fitted(i, 0)).ToArray(), f.Residual, f.Converged, If(linear, 0.05, 0.1))
             CollectionAssert.AreEqual(f.Ids, report.Rows.RowIds)
             Dim oldWriter As New MemoryWriter, projectedWriter As New MemoryWriter
             Dim originalTables As New ProcessListofResultTables(f.Tables), projectedTables As New ProcessListofResultTables(report.LegacyTables())
@@ -73,7 +73,7 @@ Public Class Regression10AdapterTests
         Dim p = Enumerable.Range(0, f.Data.GetLength(0)).Select(Function(i) f.Fitted(i, 0)).ToArray()
         Dim current = request.Options : current.Classification = True : current.Threshold = 0.7
         current.Calibration = True : current.CalibrationBins = 5 : current.ThresholdTable = True : current.Brier = True
-        Dim classification = BinaryClassificationReporting.ComposeGlmReport(y, p, f.Weights, current, WorksheetFunctions.ComputeWeightedEventRate(y, f.Weights))
+        Dim classification = BinaryClassificationReporting.ComposeGlmReport(y, p, f.Weights, current, Global.BESHStatNG.WorksheetCompatibility.UdfNumericPreparation38.ComputeWeightedEventRate(y, f.Weights))
         Dim plan As New LinearBinomialClassificationPlan(request, current, classification)
         current.Threshold = 0.1 : current.Calibration = False
         Assert.AreEqual(0.7, plan.Options.Threshold) : Assert.IsFalse(request.Options.Classification)

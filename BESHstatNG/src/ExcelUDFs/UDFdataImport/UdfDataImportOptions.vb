@@ -8,14 +8,6 @@ Imports System.Collections.Generic
 Partial Friend Module UdfDataImport
 
     ''' <summary>
-    ''' Normalizes option tokens for worksheet arguments by trimming, lower-casing, and removing common separators.
-    ''' This keeps UDF option parsing independent of case, spaces, hyphens, and underscores.
-    ''' </summary>
-    Private Function NormalizeOptionKey(value As String) As String
-        Return Global.BESHStatNG.ExcelCommon.UdfDataImportOptions38.NormalizeOptionKey(value)
-    End Function
-
-    ''' <summary>
     ''' Converts the histogram bin-rule worksheet argument into the GUI histogram rule label.
     ''' </summary>
     Friend Function GetHistogramBinRule(arg As Object) As String
@@ -33,8 +25,8 @@ Partial Friend Module UdfDataImport
 
         Dim scalarValue As Double
         If Global.BESHStatNG.WorksheetFunctions.ExcelArgNumeric.TryGetFiniteDouble(arg, scalarValue) Then
-            If Not IsValidProbability(scalarValue) Then Return False
-            thresholds = New Double() {ClampProbabilityValue(scalarValue)}
+            If Not Global.BESHStatNG.WorksheetCompatibility.UdfNumericPreparation38.IsValidProbability(scalarValue) Then Return False
+            thresholds = New Double() {Global.BESHStatNG.WorksheetCompatibility.UdfNumericPreparation38.ClampProbabilityValue(scalarValue)}
             Return True
         End If
 
@@ -52,18 +44,10 @@ Partial Friend Module UdfDataImport
 
         Dim d As Double
         If Not Global.BESHStatNG.WorksheetFunctions.ExcelArgNumeric.TryGetFiniteDouble(cell, d) Then Return False
-        If Not IsValidProbability(d) Then Return False
+        If Not Global.BESHStatNG.WorksheetCompatibility.UdfNumericPreparation38.IsValidProbability(d) Then Return False
 
-        values.Add(ClampProbabilityValue(d))
+        values.Add(Global.BESHStatNG.WorksheetCompatibility.UdfNumericPreparation38.ClampProbabilityValue(d))
         Return True
-    End Function
-
-    Private Function IsValidProbability(value As Double) As Boolean
-        Return Global.BESHStatNG.WorksheetCompatibility.UdfNumericPreparation38.IsValidProbability(value)
-    End Function
-
-    Private Function ClampProbabilityValue(value As Double) As Double
-        Return Global.BESHStatNG.WorksheetCompatibility.UdfNumericPreparation38.ClampProbabilityValue(value)
     End Function
 
     Friend Function TryGetEquivalenceMargins(lowerArg As Object, upperArg As Object, ByRef lowerValue As Double, ByRef upperValue As Double) As Boolean

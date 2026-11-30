@@ -142,7 +142,7 @@ Public Class Mixed14AdapterTests
 
     <DataTestMethod><DataRow("unknown")><DataRow("Kenward-Roger")><DataRow("AI/Fisher scoring (default)")><DataRow("BFGS")>
     Public Sub RealWindowsHelperDelegationMatchesFrozenOriginal(token As String)
-        Dim helper = GetType(WindowsMixedModelWorkflowAdapter).Assembly.GetType("BESHStatNG.regression.MixedModelFrontEndHelpers", True)
+        Dim helper = GetType(Global.BESHStatNG.ExcelCommon.MixedModelOptionPolicy)
         For Each method In {"ParseFitMethod", "ParseInferenceMethod", "ParseCovarianceOptimizerMode", "ParseCovarianceGradientMode"}
             Dim functionInfo = helper.GetMethod(method, BindingFlags.Public Or BindingFlags.NonPublic Or BindingFlags.Static)
             Dim fallback As Object

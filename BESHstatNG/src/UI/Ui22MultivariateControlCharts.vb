@@ -1119,7 +1119,7 @@ Public Class Ui22MultivariateControlCharts
         row.Cells(colStageID.Index).Value = stageId
         row.Cells(colStageFirstPoint.Index).Value = firstPoint
         row.Cells(colStageLastPoint.Index).Value = lastPoint
-        row.Cells(colStagePhase.Index).Value = PhaseText(phase)
+        row.Cells(colStagePhase.Index).Value = Global.BESHStatNG.ExcelCommon.SpcMultivariateReportProjection.PhaseText(phase)
     End Sub
 
     Private Sub btImportStages_Click(sender As Object, e As System.EventArgs) Handles btImportStages.Click
@@ -1181,7 +1181,7 @@ Public Class Ui22MultivariateControlCharts
                 imported.IncludeRow(row, IsExclusionIndicator(indicators(row)), reasons)
             Next
             dgvExclusions.Rows.Clear()
-            Dim scopeText As String = ExclusionScopeText(SelectedComboValue(Of SpcExclusionScope)(cbImportedExclusionScope))
+            Dim scopeText As String = Global.BESHStatNG.ExcelCommon.SpcMultivariateReportProjection.ExclusionScopeText(SelectedComboValue(Of SpcExclusionScope)(cbImportedExclusionScope))
             For Each point In imported.Rows()
                 Dim index As Integer = dgvExclusions.Rows.Add()
                 dgvExclusions.Rows(index).Cells(colExclusionPoint.Index).Value = point.DisplayPoint
@@ -1366,7 +1366,7 @@ Public Class Ui22MultivariateControlCharts
             Dim firstPoint As Integer = RequiredIntegerCell(row, colStageFirstPoint.Index, "First point")
             Dim lastPoint As Integer = RequiredIntegerCell(row, colStageLastPoint.Index, "Last point")
             builder.ValidateRange(id, firstPoint, lastPoint)
-            Dim phase As SpcPhase = ParsePhaseText(CellText(row, colStagePhase.Index))
+            Dim phase As SpcPhase = Global.BESHStatNG.ExcelCommon.SpcMultivariatePhasePolicy.ParsePhase(CellText(row, colStagePhase.Index))
             builder.Assign(id, firstPoint, lastPoint, phase)
         Next
         Return builder.Finish()
@@ -1790,10 +1790,6 @@ Public Class Ui22MultivariateControlCharts
         Return Double.TryParse(text, NumberStyles.Float Or NumberStyles.AllowThousands, CultureInfo.InvariantCulture, value)
     End Function
 
-    Private Shared Function ParsePhaseText(text As String) As SpcPhase
-        Return SpcMultivariatePhasePolicy.ParsePhase(text)
-    End Function
-
 
 
 
@@ -1807,10 +1803,6 @@ Public Class Ui22MultivariateControlCharts
         End Select
     End Function
 
-    Private Shared Function ExclusionScopeText(scope As SpcExclusionScope) As String
-        Return SpcMultivariateReportProjection.ExclusionScopeText(scope)
-    End Function
-
     Private Shared Function IsExclusionIndicator(value As Object) As Boolean
         If value Is Nothing Then Return False
         If TypeOf value Is Boolean Then Return DirectCast(value, Boolean)
@@ -1821,10 +1813,6 @@ Public Class Ui22MultivariateControlCharts
             Case "false", "no", "n", "include", "included", "" : Return False
             Case Else : Throw New ArgumentException("Exclusion indicators must be blank/0/No or nonzero/Yes/True/X.")
         End Select
-    End Function
-
-    Private Shared Function PhaseText(value As SpcPhase) As String
-        Return SpcMultivariateReportProjection.PhaseText(value)
     End Function
 
 

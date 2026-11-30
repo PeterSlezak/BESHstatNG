@@ -40,33 +40,6 @@ Namespace regression
             Return ExcelCommon.RegressionClassificationPolicy.Compose(y, p, weights, options, eventRate)
         End Function
 
-        Public Function ComputeBinarySummary(y() As Double,
-                                             p() As Double,
-                                             Optional threshold As Double = 0.5,
-                                             Optional weights() As Double = Nothing) As BinaryClassificationSummary
-            Return BinaryClassificationCore.ComputeBinarySummary(y, p, threshold, weights)
-        End Function
-
-        Public Function BuildThresholdTable(y() As Double,
-                                            p() As Double,
-                                            Optional thresholds() As Double = Nothing,
-                                            Optional weights() As Double = Nothing,
-                                            Optional maxRows As Integer = 500) As List(Of BinaryThresholdRow)
-            Return BinaryClassificationCore.BuildThresholdTable(y, p, thresholds, weights, maxRows)
-        End Function
-
-        Public Function ComputeBrierScore(y() As Double, p() As Double, Optional weights() As Double = Nothing) As Double
-            Return BinaryClassificationCore.ComputeBrierScore(y, p, weights)
-        End Function
-
-        Public Function BuildCalibrationBins(y() As Double,
-                                             p() As Double,
-                                             Optional bins As Integer = 10,
-                                             Optional weights() As Double = Nothing,
-                                             Optional method As String = "quantile") As List(Of CalibrationBinSummary)
-            Return BinaryClassificationCore.BuildCalibrationBins(y, p, bins, weights, method)
-        End Function
-
         ''' <summary>
         ''' Parses and normalizes a calibration-binning method supplied from Excel.
         ''' Supported return values are <c>quantile</c> and <c>equalwidth</c>.
@@ -86,15 +59,6 @@ Namespace regression
                 Case Else
                     Return defaultValue
             End Select
-        End Function
-
-        Public Function WrapResults(summary As BinaryClassificationSummary,
-                                    Optional thresholdRows As IList(Of BinaryThresholdRow) = Nothing,
-                                    Optional calibrationRows As IList(Of CalibrationBinSummary) = Nothing,
-                                    Optional brierScore As Double = Double.NaN,
-                                    Optional eventRate As Double = Double.NaN,
-                                    Optional analysisLabel As String = "Binary Classification") As List(Of ResultTable)
-            Return BinaryClassificationCore.WrapResults(summary, thresholdRows, calibrationRows, brierScore, eventRate, analysisLabel)
         End Function
 
 

@@ -44,7 +44,7 @@ Public Class Mixed15AdapterTests
                 Dim expectedMessages = probe.Messages.ToArray()
                 probe.Messages.Clear()
                 Try
-                    currentType = If(side = "R", WindowsMixedModelWorkflowAdapter.CreateResidualStructure(token).GetType(), WindowsMixedModelWorkflowAdapter.CreateRandomStructure(token).GetType())
+                    currentType = If(side = "R", Global.BESHStatNG.ExcelCommon.MixedModelFittingOptions.CreateResidualStructure(token).GetType(), Global.BESHStatNG.ExcelCommon.MixedModelFittingOptions.CreateRandomStructure(token).GetType())
                 Catch ex As ApplicationException
                     currentError = ex.Message
                 End Try
@@ -73,8 +73,8 @@ Public Class Mixed15AdapterTests
         raw.DataImportRawMatrix(values, {"response"}, firstSourceRow:=101)
         ' Existing accepted capture entry uses actual Windows caption projection.
         Dim workflow = Mixed14AdapterTests.Capture(key, f, original.Data, raw)
-        Dim residual = WindowsMixedModelWorkflowAdapter.CreateResidualStructure(workflow.Options.ResidualStructure)
-        Dim random = If(workflow.Kind = MixedModelWorkflowKind.LMM, WindowsMixedModelWorkflowAdapter.CreateRandomStructure(workflow.Options.RandomStructure), Nothing)
+        Dim residual = Global.BESHStatNG.ExcelCommon.MixedModelFittingOptions.CreateResidualStructure(workflow.Options.ResidualStructure)
+        Dim random = If(workflow.Kind = MixedModelWorkflowKind.LMM, Global.BESHStatNG.ExcelCommon.MixedModelFittingOptions.CreateRandomStructure(workflow.Options.RandomStructure), Nothing)
         Dim req = workflow.CreateAcquiredCoreRequest(residual, random)
         Assert.AreSame(residual, req.ResidualStruct)
         If random IsNot Nothing Then Assert.AreSame(random, req.RandomStruct)

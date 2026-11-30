@@ -25,7 +25,7 @@ Public Class BESHStatAddIn
                 Function(prompt As String, title As String) As Boolean
                     Return MsgBox(Prompt:=prompt, Title:=title) <> vbNo
                 End Function)
-        AppGlobals.gLogger = New SimpleFileLogger(AppGlobals.gXllPath, GetType(BESHStatAddIn).FullName, resetTraceLog:=True)
+        Global.BESHStatNG.AppInfrastructure.CoreServices.Logger = New SimpleFileLogger(AppGlobals.gXllPath, GetType(BESHStatAddIn).FullName, resetTraceLog:=True)
         ExcelDnaHost.Diagnostics = New CoreLoggerDiagnosticSink(CoreServices.Logger)
 
         Global.BESHStatNG.AppInfrastructure.CoreServices.Logger.Info($"AutoOpen starting. Version={AppGlobals.gAddinVersion}; Build={AppGlobals.GetBuildDateIso()}; XllPath={AppGlobals.gXllPath}")
@@ -55,9 +55,9 @@ Public Class BESHStatAddIn
         Try
             Global.BESHStatNG.AppInfrastructure.CoreServices.Logger.Info("AutoClose starting.")
 
-            If AppGlobals.gLogger IsNot Nothing Then
-                AppGlobals.gLogger.Dispose()
-                AppGlobals.gLogger = Nothing
+            If Global.BESHStatNG.AppInfrastructure.CoreServices.Logger IsNot Nothing Then
+                Global.BESHStatNG.AppInfrastructure.CoreServices.Logger.Dispose()
+                Global.BESHStatNG.AppInfrastructure.CoreServices.Logger = Nothing
             End If
         Catch ex As Exception
             Global.BESHStatNG.AppInfrastructure.CoreServices.Logger.Error(ex, "Error while closing the add-in.")

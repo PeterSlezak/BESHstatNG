@@ -553,29 +553,13 @@ Namespace WorksheetFunctions
                                          matchingOptions As Object,
                                          diagnosticOptions As Object) As PsmComprehensiveFitOptions
             Dim fitOptions As PsmComprehensiveFitOptions = Global.BESHStatNG.ExcelCommon.UdfPsmDataPreparation38.CreateFitOptionsPrepared()
-            fitOptions.RunMethod = ParseRunMethod(ExcelArgReaders.AsString(method), PsmBackendRunMethod.StandardNearestNeighbor)
-            fitOptions.StandardOptions.Estimand = ParseEstimand(ExcelArgReaders.AsString(estimand), PsmEstimand.ATT)
-            fitOptions.StandardOptions.ScoreMethod = ParseScoreMethod(ExcelArgReaders.AsString(scoreMethod), PsmScoreMethod.LogisticRegression)
-            ApplyOptionText(fitOptions, ExcelArgReaders.AsString(matchingOptions))
-            ApplyOptionText(fitOptions, ExcelArgReaders.AsString(diagnosticOptions))
+            fitOptions.RunMethod = Global.BESHStatNG.ExcelCommon.PropensityScoreUDFsOptions38.ParseRunMethod(ExcelArgReaders.AsString(method), PsmBackendRunMethod.StandardNearestNeighbor)
+            fitOptions.StandardOptions.Estimand = Global.BESHStatNG.ExcelCommon.UdfPsmPreparation38.ParseEstimand(ExcelArgReaders.AsString(estimand), PsmEstimand.ATT)
+            fitOptions.StandardOptions.ScoreMethod = Global.BESHStatNG.ExcelCommon.PropensityScoreUDFsOptions38.ParseScoreMethod(ExcelArgReaders.AsString(scoreMethod), PsmScoreMethod.LogisticRegression)
+            Global.BESHStatNG.ExcelCommon.UdfPsmPreparation38.ApplyOptionText(fitOptions, ExcelArgReaders.AsString(matchingOptions))
+            Global.BESHStatNG.ExcelCommon.UdfPsmPreparation38.ApplyOptionText(fitOptions, ExcelArgReaders.AsString(diagnosticOptions))
             Return Global.BESHStatNG.ExcelCommon.UdfPsmDataPreparation38.CompleteFitOptionsPrepared(fitOptions)
         End Function
-
-        Private Sub NormalizeFitOptions(fitOptions As PsmComprehensiveFitOptions)
-            Global.BESHStatNG.ExcelCommon.UdfPsmPreparation38.NormalizeFitOptions(fitOptions)
-        End Sub
-
-        Private Sub ApplyOptionText(fitOptions As PsmComprehensiveFitOptions, optionText As String)
-            Global.BESHStatNG.ExcelCommon.UdfPsmPreparation38.ApplyOptionText(fitOptions, optionText)
-        End Sub
-
-        Private Sub ApplyOption(fitOptions As PsmComprehensiveFitOptions, key As String, value As String)
-            Global.BESHStatNG.ExcelCommon.UdfPsmPreparation38.ApplyOption(fitOptions, key, value)
-        End Sub
-
-        Private Sub EnsureCoarseningSpec(fitOptions As PsmComprehensiveFitOptions)
-            Global.BESHStatNG.ExcelCommon.UdfPsmPreparation38.EnsureCoarseningSpec(fitOptions)
-        End Sub
 
         Private Function ResolveNamedTable(h As PsmUdfHandle, requested As String) As Object(,)
             Dim kind As Global.BESHStatNG.ExcelCommon.PsmUdfTableKind38 = Global.BESHStatNG.ExcelCommon.UdfPsmDataPreparation38.ResolveTableKindPrepared(requested)
@@ -597,34 +581,6 @@ Namespace WorksheetFunctions
             Return Global.BESHStatNG.ExcelCommon.UdfPsmDataPreparation38.BuildImportSummaryPrepared(rows)
         End Function
 
-        Private Function ParseRunMethod(value As String, defaultValue As PsmBackendRunMethod) As PsmBackendRunMethod
-            Return Global.BESHStatNG.ExcelCommon.PropensityScoreUDFsOptions38.ParseRunMethod(value, defaultValue)
-        End Function
-
-        Private Function ParseEstimand(value As String, defaultValue As PsmEstimand) As PsmEstimand
-            Return Global.BESHStatNG.ExcelCommon.UdfPsmPreparation38.ParseEstimand(value, defaultValue)
-        End Function
-
-        Private Function ParseScoreMethod(value As String, defaultValue As PsmScoreMethod) As PsmScoreMethod
-            Return Global.BESHStatNG.ExcelCommon.PropensityScoreUDFsOptions38.ParseScoreMethod(value, defaultValue)
-        End Function
-
-        Private Function ParseDistance(value As String, defaultValue As PsmDistanceMetric) As PsmDistanceMetric
-            Return Global.BESHStatNG.ExcelCommon.PropensityScoreUDFsOptions38.ParseDistance(value, defaultValue)
-        End Function
-
-        Private Function ParseCaliperScale(value As String, defaultValue As PsmCaliperScale) As PsmCaliperScale
-            Return Global.BESHStatNG.ExcelCommon.PropensityScoreUDFsOptions38.ParseCaliperScale(value, defaultValue)
-        End Function
-
-        Private Function ParseOrder(value As String, defaultValue As PsmMatchingOrder) As PsmMatchingOrder
-            Return Global.BESHStatNG.ExcelCommon.PropensityScoreUDFsOptions38.ParseOrder(value, defaultValue)
-        End Function
-
-        Private Function ParseSupport(value As String, defaultValue As PsmCommonSupportMode) As PsmCommonSupportMode
-            Return Global.BESHStatNG.ExcelCommon.PropensityScoreUDFsOptions38.ParseSupport(value, defaultValue)
-        End Function
-
         Private Function ParseEnumValue(enumType As Type, value As String, defaultValue As Object) As Object
             If String.IsNullOrWhiteSpace(value) Then Return defaultValue
             Try
@@ -632,22 +588,6 @@ Namespace WorksheetFunctions
             Catch
                 Return defaultValue
             End Try
-        End Function
-
-        Private Function ParseBoolean(value As String, defaultValue As Boolean) As Boolean
-            Return Global.BESHStatNG.ExcelCommon.PropensityScoreUDFsOptions38.ParseBoolean(value, defaultValue)
-        End Function
-
-        Private Function ParseInteger(value As String, defaultValue As Integer) As Integer
-            Return Global.BESHStatNG.ExcelCommon.PropensityScoreUDFsOptions38.ParseInteger(value, defaultValue)
-        End Function
-
-        Private Function ParseDouble(value As String, defaultValue As Double) As Double
-            Return Global.BESHStatNG.ExcelCommon.PropensityScoreUDFsOptions38.ParseDouble(value, defaultValue)
-        End Function
-
-        Private Function NormalizeOptionKey(value As String) As String
-            Return Global.BESHStatNG.ExcelCommon.PropensityScoreUDFsOptions38.NormalizeOptionKey(value)
         End Function
 
     End Module

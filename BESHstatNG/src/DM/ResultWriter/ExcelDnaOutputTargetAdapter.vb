@@ -59,7 +59,7 @@ Friend NotInheritable Class ExcelDnaOutputTargetAdapter
         Dim target As New SpreadsheetOutputTarget With {.Destination = intent.Destination, .WorksheetName = intent.WorksheetName,
             .StartRow = intent.StartRow, .StartColumn = intent.StartColumn}
         Return InspectWriteCore(intent,
-            Sub(region) TargetPlanner.Create(target, ExcelDnaHostCapabilities.GetSnapshot(), Inspect(workbook, worksheet, intent.Destination, region.Bounds)).EnsureSupported(),
+            Sub(region) TargetPlanner.Create(target, Global.BESHStatNG.ExcelCommon.HostCapabilityProfiles.WindowsExcelDna(), Inspect(workbook, worksheet, intent.Destination, region.Bounds)).EnsureSupported(),
             Function(bounds)
                 Dim range As Range = worksheet.Range(worksheet.Cells(bounds.StartRow, bounds.StartColumn), worksheet.Cells(bounds.EndRow, bounds.EndColumn))
                 Return New ExcelDnaOccupancySnapshot(range.Value2, range.Formula)
@@ -195,7 +195,7 @@ Friend NotInheritable Class ExcelDnaOutputTargetAdapter
                                      document As OutputDocument,
                                      supplementary As IEnumerable(Of ResultTableOutputModel),
                                      Optional host As HostCapabilitySnapshot = Nothing) As OutputRectangle
-        Dim decision = TargetPlanner.Create(target, If(host, ExcelDnaHostCapabilities.GetSnapshot()), facts)
+        Dim decision = TargetPlanner.Create(target, If(host, Global.BESHStatNG.ExcelCommon.HostCapabilityProfiles.WindowsExcelDna()), facts)
         decision.EnsureSupported()
         Dim limits As New OutputLayoutOptions(maxRows:=decision.Facts.MaxRows, maxColumns:=decision.Facts.MaxColumns)
         Dim layout = OutputLayoutPlanner.Create(document, decision.ToTarget(), limits)

@@ -23,21 +23,10 @@ Partial Friend Module UdfDataImport
     End Function
 
     ''' <summary>
-    ''' Counts distinct integer response categories in the first column of a fitted regression data matrix.
-    ''' </summary>
-    Friend Function CountDistinctOutcomeCategories(fitData(,) As Double) As Integer
-        Return Global.BESHStatNG.WorksheetCompatibility.UdfNumericPreparation38.CountDistinctOutcomeCategories(fitData)
-    End Function
-
-    ''' <summary>
     ''' Parses the reference-category option supplied to multinomial/ordinal logit fit functions.
     ''' </summary>
     Friend Function GetReferenceCategory(arg As Object) As regression.ReferenceCategory
         Return Global.BESHStatNG.ExcelCommon.UdfW2CompletionPreparation38.GetReferenceCategory(Global.BESHStatNG.WorksheetFunctions.ExcelArgReaders.AsString(arg))
-    End Function
-
-    Private Function NormalizeRegressionOptionKey(value As String) As String
-        Return Global.BESHStatNG.ExcelCommon.UdfDataImportOptions38.NormalizeRegressionOptionKey(value)
     End Function
 
 End Module

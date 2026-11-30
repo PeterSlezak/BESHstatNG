@@ -43,10 +43,6 @@ Public NotInheritable Class WindowsRegressionRequestAdapter
         Return New RegressionComponent(expanded, names, raw.RowIds, effects, keys.ToArray(), initial, sources)
     End Function
 
-    Public Shared Function Validate(request As RegressionRequest) As RegressionValidation
-        Return RegressionRequestPolicy.Validate(request)
-    End Function
-
     Public Shared Function Report(request As RegressionRequest, tables As List(Of ResultTable), fitted(,) As Double,
                                   residuals(,) As Object, Optional converged As Nullable(Of Boolean) = Nothing,
                                   Optional categories() As Integer = Nothing, Optional fittedRowIds() As Integer = Nothing) As RegressionReportPlan
@@ -59,15 +55,6 @@ Public NotInheritable Class WindowsRegressionRequestAdapter
         Dim result(values.Length - 1, 0) As Double
         For i = 0 To values.Length - 1 : result(i, 0) = values(i) : Next
         Return result
-    End Function
-
-    ''' <summary>04A.10 shipping response seam; Core wrapResults and fitted arrays are captured
-    ''' before the existing native writer. The six-family overload remains compatible.</summary>
-    Public Shared Function Report(intent As LinearBinomialFitIntent, tables As List(Of ResultTable),
-                                  fitted() As Double, residuals(,) As Object,
-                                  Optional converged As Nullable(Of Boolean) = Nothing,
-                                  Optional actualFitAlpha As Nullable(Of Double) = Nothing) As LinearBinomialReport
-        Return LinearBinomialRegressionPolicy.Compose(intent, tables, fitted, residuals, converged, actualFitAlpha)
     End Function
 
     Public Shared Function Report(intent As ExtendedRegressionIntent, tables As List(Of ResultTable),

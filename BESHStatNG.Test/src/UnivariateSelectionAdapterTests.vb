@@ -73,7 +73,7 @@ Public Class UnivariateSelectionAdapterTests
                 Imported(New Object(,) {{Nothing}, {Nothing}, {Nothing}}, {"empty"}),
                 Imported(New Object(,) {{"A"}, {1}, {2}, {3}}, {"A"})}
             Dim beforeError As String = String.Empty
-            Dim captured = columns.Select(Function(column) WindowsUnivariateInputAdapter.CaptureColumn(column)).ToArray()
+            Dim captured = columns.Select(Function(column) Global.BESHStatNG.ExcelCommon.UnivariateSelectionPolicy.CaptureImportedColumn(column)).ToArray()
             Same(BeforeColumns(columns, beforeError), WindowsUnivariateInputAdapter.SelectCapturedColumns(captured, errorText))
             Assert.AreEqual(beforeError, errorText)
             Dim selected = UnivariateSelectionPolicy.SelectImportedColumns(columns)
@@ -87,7 +87,7 @@ Public Class UnivariateSelectionAdapterTests
     <TestMethod>
     Public Sub Capture_IsImmutable_AndDoesNotRetainRawImporterMatrices()
         Dim importedData = Imported(New Object(,) {{1}, {Nothing}, {3}}, {"A"})
-        Dim captured = WindowsUnivariateInputAdapter.CaptureColumn(importedData)
+        Dim captured = Global.BESHStatNG.ExcelCommon.UnivariateSelectionPolicy.CaptureImportedColumn(importedData)
         importedData.FinalData(0, 0) = 999
         importedData.varNames(0) = "mutated"
         importedData.RowIds(0) = 999

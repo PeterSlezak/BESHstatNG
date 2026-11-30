@@ -237,10 +237,10 @@ Namespace WorksheetFunctions
                 If fitData Is Nothing OrElse fitVarNames Is Nothing OrElse fitVarNames.Length < 2 Then
                     Return ExcelError.ExcelErrorValue
                 End If
-                If Not UdfDataImport.HasOnlyFinite(fitOffset) Then Return ExcelError.ExcelErrorValue
-                If Not UdfDataImport.HasOnlyFinite(fitWeights, True) Then Return ExcelError.ExcelErrorValue
+                If Not Global.BESHStatNG.WorksheetCompatibility.UdfNumericPreparation38.HasOnlyFinite(fitOffset) Then Return ExcelError.ExcelErrorValue
+                If Not Global.BESHStatNG.WorksheetCompatibility.UdfNumericPreparation38.HasOnlyFinite(fitWeights, True) Then Return ExcelError.ExcelErrorValue
 
-                Dim distinctCats As Integer = Global.BESHStatNG.UdfDataImport.CountDistinctOutcomeCategories(fitData)
+                Dim distinctCats As Integer = Global.BESHStatNG.WorksheetCompatibility.UdfNumericPreparation38.CountDistinctOutcomeCategories(fitData)
                 If distinctCats < 2 Then Return ExcelError.ExcelErrorNum
 
                 Dim alphaValue As Double = 0.05
@@ -267,7 +267,7 @@ Namespace WorksheetFunctions
                         fitWeights)
                 mn.Fit(If(interceptFlag, 1, 0), refCat, False)
 
-                Dim cats() As Integer = GetCategoriesInModelOrder(fitData, refCat)
+                Dim cats() As Integer = Global.BESHStatNG.WorksheetCompatibility.UdfNumericPreparation38.GetCategoriesInModelOrder(fitData, refCat)
                 If cats Is Nothing OrElse cats.Length < 2 Then Return ExcelError.ExcelErrorNum
 
                 Dim handleKey As String = "MNLOGIT:" & Guid.NewGuid().ToString("N")
@@ -493,17 +493,17 @@ Namespace WorksheetFunctions
                     Case "all"
                         Return BuildAllResidualOutput(res, cats, hdr)
                     Case "observed"
-                        Return BuildResidualMatrixOutput(res.Observed, CategoryHeaders("Observed", cats), hdr)
+                        Return BuildResidualMatrixOutput(res.Observed, Global.BESHStatNG.ExcelCommon.UdfRegressionOutputReports38.CategoryHeaders("Observed", cats), hdr)
                     Case "fittedmean"
-                        Return BuildResidualMatrixOutput(res.FittedMeans, CategoryHeaders("FittedMean", cats), hdr)
+                        Return BuildResidualMatrixOutput(res.FittedMeans, Global.BESHStatNG.ExcelCommon.UdfRegressionOutputReports38.CategoryHeaders("FittedMean", cats), hdr)
                     Case "prob"
-                        Return BuildResidualMatrixOutput(res.Probabilities, CategoryHeaders("Prob", cats), hdr)
+                        Return BuildResidualMatrixOutput(res.Probabilities, Global.BESHStatNG.ExcelCommon.UdfRegressionOutputReports38.CategoryHeaders("Prob", cats), hdr)
                     Case "response"
-                        Return BuildResidualMatrixOutput(res.ResponseResiduals, CategoryHeaders("Response", cats), hdr)
+                        Return BuildResidualMatrixOutput(res.ResponseResiduals, Global.BESHStatNG.ExcelCommon.UdfRegressionOutputReports38.CategoryHeaders("Response", cats), hdr)
                     Case "pearson"
-                        Return BuildResidualMatrixOutput(res.PearsonResiduals, CategoryHeaders("Pearson", cats), hdr)
+                        Return BuildResidualMatrixOutput(res.PearsonResiduals, Global.BESHStatNG.ExcelCommon.UdfRegressionOutputReports38.CategoryHeaders("Pearson", cats), hdr)
                     Case "stdpearson"
-                        Return BuildResidualMatrixOutput(res.StdPearsonResiduals, CategoryHeaders("StdPearson", cats), hdr)
+                        Return BuildResidualMatrixOutput(res.StdPearsonResiduals, Global.BESHStatNG.ExcelCommon.UdfRegressionOutputReports38.CategoryHeaders("StdPearson", cats), hdr)
                     Case "deviance"
                         Return BuildResidualVectorOutput(res.DevianceResiduals, "DevianceResidual", hdr)
                     Case "stddeviance"
@@ -588,7 +588,7 @@ Namespace WorksheetFunctions
                 If expandedNames.Length <> h.PredictorCount Then Return ExcelError.ExcelErrorValue
 
                 Dim offsetVals() As Double = If(imported.bOffset, imported.OffsetData, Nothing)
-                If Not UdfDataImport.HasOnlyFinite(offsetVals) Then Return ExcelError.ExcelErrorValue
+                If Not Global.BESHStatNG.WorksheetCompatibility.UdfNumericPreparation38.HasOnlyFinite(offsetVals) Then Return ExcelError.ExcelErrorValue
 
                 Dim b() As Double = h.Model.results.Coeffs_est
                 Dim cats() As Integer = h.CategoriesInModelOrder
@@ -636,48 +636,6 @@ Namespace WorksheetFunctions
                 CoreServices.Logger.Error(ex, "BESH.REGR.MNLOGIT_DROP failed.")
                 Return False
             End Try
-        End Function
-
-        ''' <summary>
-        ''' Returns the response categories in the model's internal order for the requested reference-category convention.
-        ''' </summary>
-        ''' <param name="fitData">Filtered regression matrix whose first column contains the outcome codes.</param>
-        ''' <param name="reference">Requested baseline-category convention.</param>
-        ''' <returns>The category labels in the same order used internally by the fitted model.</returns>
-        Private Function GetCategoriesInModelOrder(fitData(,) As Double,
-                                                   reference As regression.ReferenceCategory) As Integer()
-            Return Global.BESHStatNG.WorksheetCompatibility.UdfNumericPreparation38.GetCategoriesInModelOrder(fitData, reference)
-        End Function
-
-        ''' <summary>
-        ''' Computes the category-specific linear predictors for one new row.
-        ''' </summary>
-        ''' <param name="expandedX">Expanded predictor matrix.</param>
-        ''' <param name="row">Row index to score.</param>
-        ''' <param name="b">Full parameter vector.</param>
-        ''' <param name="equationParameterCount">Number of parameters per non-baseline equation.</param>
-        ''' <param name="interceptIncluded">Whether each non-baseline equation includes an intercept term.</param>
-        ''' <param name="offsetVals">Optional new-data offset vector.</param>
-        ''' <param name="categoryCount">Total number of response categories.</param>
-        ''' <returns>A vector of length K-1 containing the category-specific linear predictors for the non-baseline categories.</returns>
-        Private Function ComputeMultinomialEtas(expandedX(,) As Double,
-                                                row As Integer,
-                                                b() As Double,
-                                                equationParameterCount As Integer,
-                                                interceptIncluded As Boolean,
-                                                offsetVals As IList(Of Double),
-                                                categoryCount As Integer) As Double()
-
-            Return Global.BESHStatNG.WorksheetCompatibility.UdfNumericPreparation38.ComputeMultinomialEtas(expandedX, row, b, equationParameterCount, interceptIncluded, offsetVals, categoryCount)
-        End Function
-
-        ''' <summary>
-        ''' Converts category-specific linear predictors into full-category probabilities using the baseline-category softmax.
-        ''' </summary>
-        ''' <param name="eta">Linear predictors for the non-baseline categories.</param>
-        ''' <returns>A probability vector of length K including the baseline category as the last element.</returns>
-        Private Function ComputeMultinomialProbabilities(eta() As Double) As Double()
-            Return Global.BESHStatNG.WorksheetCompatibility.UdfNumericPreparation38.ComputeMultinomialProbabilities(eta)
         End Function
 
         ''' <summary>

@@ -35,11 +35,6 @@ Public NotInheritable Class WindowsGeeWorkflowAdapter
         Return GeeWorkflowPolicy.Project(mean, New GeeClusterVector(raw.ClusterIdVarName, raw.ClusterIdData, raw.RowIds),
             If(raw.bTime, New RegressionVector(raw.TimeVarName, raw.TimeData, raw.RowIds), Nothing), options)
     End Function
-    Public Shared Function Report(intent As GeeWorkflowIntent, tables As List(Of ResultTable), corePredictions() As Double,
-                                  residuals(,) As Object, observed() As Double, weights() As Double,
-                                  Optional workingCorrelation(,) As Double = Nothing) As GeeReport
-        Return GeeReportPolicy.Compose(intent, tables, corePredictions, residuals, observed, weights, workingCorrelation)
-    End Function
     ''' <summary>C12-NATIVE-CLASSIFICATION-01: quarantine the original post-fit selected-family
     ''' behavior in Windows. Common GEE classification correctly uses the fitted family.
     ''' A source-pinned unapplied guard removes this mismatch path after native timing approval.</summary>
