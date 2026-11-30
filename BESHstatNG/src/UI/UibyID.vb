@@ -668,19 +668,88 @@ Public Class UibyID
         Return WindowsInputRanges55.AcquireGrouped(Me.optByID.Checked, groupAddress, dataAddress, reader.WorkbookName, AddressOf reader.Read, strErr)
     End Function
 
-    Private NotInheritable Class GroupedContinuousInputData
+    Friend NotInheritable Class GroupedContinuousInputData
         Public Values() As Double
         Public Groups() As Object
         Public ContinuousName As String
         Public GroupName As String
     End Class
 
-    Private Function getGroupedContinuousData(ByRef strErr As String) As GroupedContinuousInputData
+    Friend Function getGroupedContinuousData(ByRef strErr As String) As GroupedContinuousInputData
+        If Me.Tag = HelpTopic.CategoricalHistogram Then Return AcquireCategoricalHistogramInput(strErr)
         If Me.optByColumn.Checked Then
             Return Me.getGroupedContinuousDataByColumn(strErr)
         End If
 
         Return Me.getGroupedContinuousDataById(strErr)
+    End Function
+
+    ''' <summary>The categorical histogram alone uses selected-workbook bounded column transport.
+    ''' Existing violin acquisition and its explicit header policy remain separate.</summary>
+    Private Function AcquireCategoricalHistogramInput(ByRef strErr As String) As GroupedContinuousInputData
+        EnsurePilotAcquisition()
+        Dim dataAddress = Me.RefEdit2.InputAddress55(), groupAddress = If(Me.optByID.Checked, Me.RefEdit1.InputAddress55(), "")
+        Dim columns = WindowsInputRanges55.Columns(dataAddress), groupColumns = If(Me.optByID.Checked, WindowsInputRanges55.Columns(groupAddress), New ExcelCommon.SpreadsheetRangeAddress() {})
+        Dim reader = GroupedRangeReader55
+        If reader Is Nothing Then
+            Dim selectedBook = DirectCast(WorksheetFromRefAdress(dataAddress, Me.RefEdit2.ExcelWorkBook).Parent, Workbook)
+            If Me.optByID.Checked Then
+                Dim groupBook = Me.RefEdit1.ExcelWorkBook
+                If groupBook Is Nothing OrElse Not String.Equals(groupBook.FullName, selectedBook.FullName, StringComparison.OrdinalIgnoreCase) Then
+                    strErr = "Categorical and continuous variables must be on the same worksheet in the same workbook." : Return Nothing
+                End If
+            End If
+            reader = New MannWhitneyRangeReader59(selectedBook, Sub() EnsurePilotAcquisition())
+        End If
+        For Each column In columns.Concat(groupColumns)
+            If (column.WorkbookName <> "" AndAlso Not String.Equals(column.WorkbookName, reader.WorkbookName, StringComparison.OrdinalIgnoreCase)) OrElse
+                Not String.Equals(column.WorksheetName, columns(0).WorksheetName, StringComparison.OrdinalIgnoreCase) Then
+                strErr = "Categorical and continuous variables must belong to the selected workbook and worksheet." : Return Nothing
+            End If
+        Next
+        If Me.optByID.Checked Then
+            If columns.Length <> 1 OrElse groupColumns.Length <> 1 Then
+                strErr = "This plot requires one grouping column and one continuous data column." : Return Nothing
+            End If
+            If columns(0).StartRow <> groupColumns(0).StartRow OrElse columns(0).EndRow <> groupColumns(0).EndRow Then
+                strErr = "Categorical and continuous variable ranges must start on the same row and contain the same number of rows." : Return Nothing
+            End If
+            Dim qualifiedData = WindowsInputRanges55.Qualified(columns(0))
+            Dim joined = WindowsInputRanges55.Qualified(groupColumns(0)) & "," & qualifiedData.Substring(qualifiedData.LastIndexOf("!"c) + 1)
+            Dim imported = reader.Read(joined, 0)
+            If imported.bZeroValid OrElse imported.FinalData Is Nothing OrElse imported.nRows = 0 Then
+                strErr = "No valid paired categorical/continuous observations were found." : Return Nothing
+            End If
+            Return PrepareGroupedContinuousById(imported)
+        End If
+        Dim values As New List(Of Double), groups As New List(Of Object), usedNames As New Dictionary(Of String, Integer)(StringComparer.CurrentCultureIgnoreCase)
+        Dim bounds = TryCast(reader, IColumnBounds59), boundedColumns As New List(Of String), budget As New InputAcquisitionBudget()
+        For Each column In columns
+            Dim address = WindowsInputRanges55.Qualified(column)
+            If column.StartRow = 1 AndAlso column.EndRow = ExcelCommon.SpreadsheetRangeAddress.ExcelMaxRows AndAlso bounds Is Nothing Then Throw New ArgumentException("Whole-column categorical acquisition requires a bounded selected-column reader.")
+            If bounds IsNot Nothing Then address = bounds.BoundColumn(address)
+            Dim bounded = WindowsInputRanges55.Columns(address)(0)
+            budget.AddRange(CLng(bounded.EndRow) - bounded.StartRow + 1, 1)
+            boundedColumns.Add(address)
+        Next
+        budget.Checkpoint()
+        For columnIndex = 0 To columns.Length - 1
+            Dim column = columns(columnIndex)
+            budget.Checkpoint()
+            Dim imported = reader.Read(boundedColumns(columnIndex), -1)
+            budget.Checkpoint()
+            If imported.bZeroValid OrElse imported.FinalData Is Nothing OrElse imported.nRows = 0 Then Continue For
+            Dim firstValue As Object = Nothing
+            If imported.CoreTable IsNot Nothing AndAlso imported.CoreTable.FirstSourceRow = column.StartRow AndAlso imported.CoreTable.RowCount > 0 Then firstValue = imported.CoreTable.ObjectMatrix(0, 0)
+            Dim isTextHeader = TypeOf firstValue Is String AndAlso CStr(firstValue).Trim() <> ""
+            Dim name = If(isTextHeader, CStr(firstValue).Trim(), ExcelCommon.SpreadsheetRangeAddress.ColumnLetters(column.StartColumn))
+            name = MakeUniqueGroupedColumnName(name, usedNames)
+            AppendGroupedColumnObservations(imported, isTextHeader, If(isTextHeader, column.StartRow, 0), name, values, groups)
+        Next
+        If values.Count = 0 Then
+            strErr = "No valid continuous observations were found in the selected columns." : Return Nothing
+        End If
+        Return New GroupedContinuousInputData With {.Values = values.ToArray(), .Groups = groups.ToArray(), .ContinuousName = "Value", .GroupName = "Group"}
     End Function
 
     Private Function getGroupedContinuousDataByColumn(ByRef strErr As String) As GroupedContinuousInputData
@@ -1357,12 +1426,8 @@ Public Class UibyID
         End If
     End Sub
 
-    Private Sub RunHistogram(data As MultiGroupsUnpairedData)
-        Dim HisData = New List(Of Object(,))
-        Dim res = New List(Of ResultTable)
+    Friend Function HistogramBinRule() As String
         Dim strBiningTyp As String = String.Empty
-        Dim histList = New List(Of graphics.Histogram)
-
         If Me.optSturges.Checked Then
             strBiningTyp = "(Sturges)"
         ElseIf Me.optDoane.Checked Then
@@ -1373,11 +1438,40 @@ Public Class UibyID
             strBiningTyp = "(Freedman-Diaconis)"
         End If
 
+        Return strBiningTyp
+    End Function
+
+    Friend Function PrepareHistogram(values As Double()) As graphics.Histogram
+        Dim histogram As New graphics.Histogram(values)
+        histogram.compute(Me.ckOverlay.Checked, HistogramBinRule(), Me.ckBoxPlot_Histogram.Checked, Me.ckHistogramPrettyBreaks.Checked)
+        Return histogram
+    End Function
+
+    Private Sub RunHistogram(data As MultiGroupsUnpairedData)
+        Dim HisData = New List(Of Object(,))
+        Dim res = New List(Of ResultTable)
+        Dim strBiningTyp As String = String.Empty
+        Dim histList = New List(Of graphics.Histogram)
+
+        strBiningTyp = HistogramBinRule()
+        Dim notices As New List(Of String)
+
         For i = 0 To data.X.Length - 1
-            Dim hist = New graphics.Histogram(data.X(i))
-            Dim d = hist.compute(Me.ckOverlay.Checked, strBiningTyp, Me.ckBoxPlot_Histogram.Checked)
-            HisData.Add(d)
-            histList.Add(hist)
+            Try
+                Dim hist = PrepareHistogram(data.X(i)), payload = hist.PlotData(Me.ckBoxPlot_Histogram.Checked)
+                HisData.Add(payload.Bins)
+                histList.Add(hist)
+                If payload.Diagnostic <> "" Then notices.Add(data.varNames(i) & ": " & payload.Diagnostic)
+                If payload.OverlayDiagnostic <> "" Then notices.Add(data.varNames(i) & ": " & payload.OverlayDiagnostic)
+                If payload.BoxDiagnostic <> "" Then notices.Add(data.varNames(i) & ": " & payload.BoxDiagnostic)
+            Catch failure As OperationCanceledException
+                Throw
+            Catch failure As DocumentLifecycleException
+                Throw
+            Catch failure As Exception
+                histList.Add(Nothing)
+                notices.Add(data.varNames(i) & ": histogram unavailable (" & failure.GetType().Name & "): " & failure.Message)
+            End Try
         Next
 
         'descriptive statistics
@@ -1397,11 +1491,13 @@ Public Class UibyID
         End If
 
         For i = 0 To histList.Count - 1
+            If histList(i) Is Nothing Then Continue For
             Dim row As Integer = WriteRes.RowID
             Dim col As Integer = WriteRes.ColID
 
             histList(i).SetWs = WriteRes.ws
             Dim strHistogramTitle As String = $"Histogram {strBiningTyp} - {data.varNames(i)}"
+            If Not Me.ckHistogramPrettyBreaks.Checked Then strHistogramTitle &= " [raw bins" & If(histList(i).PlotData().Diagnostic = "", "", If(histList(i).PlotData().RequestedRule <> histList(i).PlotData().EffectiveRule, "; fallback", "; see diagnostic")) & "]"
 
             'Place the chart to the right of the descriptive table (when requested).
             'For multiple variables, stack charts vertically instead of overlapping them.
@@ -1413,11 +1509,10 @@ Public Class UibyID
         Next i
 
         If Me.ckDescriptive_Histogram.Checked Then rr.writeToSheet(WriteRes, True)
+        If notices.Count > 0 Then MsgBox(String.Join(Environment.NewLine, notices), vbExclamation, "Histogram availability")
     End Sub
 
-    Private Sub RunCategoricalHistogram(data As GroupedContinuousInputData)
-        If data Is Nothing Then Throw New ArgumentNullException(NameOf(data))
-
+    Friend Function CategoricalHistogramSelection() As CategoricalHistogramOptions
         Dim options As New CategoricalHistogramOptions
 
         If Me.optCatHistStackedBar.Checked Then
@@ -1444,7 +1539,30 @@ Public Class UibyID
             options.BinningRule = CategoricalHistogramBinningRule.Sturges
         End If
 
-        Dim result As CategoricalHistogramResult = CategoricalHistogram.Compute(data.Values, data.Groups, options)
+        options.PrettyBreaks = Me.ckCategoricalHistogramPrettyBreaks.Checked
+        Return options
+    End Function
+
+    Friend Function PrepareCategoricalHistogram(data As GroupedContinuousInputData) As CategoricalHistogramResult
+        If data Is Nothing Then Throw New ArgumentNullException(NameOf(data))
+        Return CategoricalHistogram.Compute(data.Values, data.Groups, CategoricalHistogramSelection())
+    End Function
+
+    Private Sub RunCategoricalHistogram(data As GroupedContinuousInputData)
+        If data Is Nothing Then Throw New ArgumentNullException(NameOf(data))
+
+        Dim result As CategoricalHistogramResult
+        Try
+            result = PrepareCategoricalHistogram(data)
+        Catch failure As OperationCanceledException
+            Throw
+        Catch failure As DocumentLifecycleException
+            Throw
+        Catch failure As Exception
+            MsgBox("Categorical histogram unavailable (" & failure.GetType().Name & "): " & failure.Message, vbExclamation, "Histogram availability")
+            Return
+        End Try
+        Dim options = result.Options
 
         Dim isComparative As Boolean = (options.PlotType = CategoricalHistogramPlotType.Comparative)
         Dim appearance As New CategoricalHistogramAppearance With {
@@ -1456,6 +1574,8 @@ Public Class UibyID
             .SeriesColors = Me.GetGroupedPlotPalette(Me.cmbCatHistPalette.SelectedIndex)
         }
 
+        If Not options.PrettyBreaks Then appearance.ChartTitle &= " [raw bins" & If(result.Diagnostic = "", "", If(result.RequestedRule <> result.EffectiveRule, "; fallback", "; see diagnostic")) & "]"
+
         Dim WriteRes = GetResultWriter()
         Dim chartAnchor As Range = DirectCast(WriteRes.ws.Cells(WriteRes.RowID, WriteRes.ColID), Range)
 
@@ -1464,6 +1584,7 @@ Public Class UibyID
                                            appearance,
                                            CDbl(chartAnchor.Left),
                                            CDbl(chartAnchor.Top))
+        If result.Diagnostic <> "" Then MsgBox(result.Diagnostic, vbExclamation, "Histogram availability")
     End Sub
 
     Private Sub RunViolinPlot(data As GroupedContinuousInputData)

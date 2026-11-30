@@ -486,3 +486,52 @@ For small datasets, the box plot can provide useful context because the visual a
 - [Histogram - Categorical](categorical-histogram.md)
 - [Univariate Outliers](univariate-outliers.md)
 - [Home](../index.md)
+
+
+## Pretty bin boundaries and raw rules
+
+The **Pretty bin boundaries** checkbox starts **On** in a new Histogram form. On preserves the existing snapped PrettyBreaks calculations, rounded midpoints, counts, normal scaling and one-bin display conventions. Off requests **raw unsnapped** rule boundaries; this is independent of the normal curve, horizontal box and descriptive options. The categorical form has its own default-On selection. It does not change the automatic Mann–Whitney chart. The screenshots above predate this checkbox.
+
+For raw data with n finite admitted values, minimum a and maximum b, the following conventions apply. Counts are nearest integer with ties to even for Sturges and Doane; this deliberately retains the existing target-count convention rather than switching to ceiling.
+
+| Rule | Raw nominal width h and bin count k |
+|---|---|
+| Sturges | k=max(1,roundEven(1+log2(n))); h=(b-a)/k |
+| Doane | k=max(1,roundEven(1+log2(n)+log2(1+abs(g1)/sigma))); sigma=sqrt(6*(n-2)/((n+1)*(n+3))); h=(b-a)/k |
+| Scott | h=3.5*s/n^(1/3), where s uses sample divisor n-1; k is the minimum representable covering count, initially ceil((b-a)/h) |
+| Freedman–Diaconis | h=2*(Q3-Q1)/n^(1/3); k uses the same covering rule as Scott |
+
+Doane uses the existing unadjusted moment skewness g1=m3/m2^(3/2), computed safely in Double. Quartiles use the existing empirical-CDF/SAS convention: an integer n*p rank averages that rank and the next, otherwise take the ceiling rank. Sturges/Doane edges partition [a,b] into k equal nominal widths, with the final edge set to b. Scott/FD retain their theoretical width, anchor the first edge at a and extend the final edge to cover b; they do not squeeze the width back to (b-a)/k. Actual represented boundary coverage removes a spurious extra bin at an integral floating-point ratio, without an arbitrary epsilon.
+
+The stored numeric edges classify every observation using **[left, right)**, with the **last interval closed on the right**. An exact interior edge enters the bin on its right. Binary search compares the stored edges; display labels and rounded midpoint differences never reclassify raw observations. Outside values are rejected rather than silently clamped. Raw numeric midpoints are safe averages of adjacent edges without decimal rounding. The nominal width remains distinct from tiny binary64 differences between adjacent represented widths.
+
+For the [eight-value worked CSV](../assets/data/raw-histogram/eight-values.csv), select Value and Sturges with Pretty bin boundaries Off. n=8 gives k=4 and h=1.75:
+
+| Stored edges | Numeric midpoint | Frequency | Group A | Group B |
+|---|---:|---:|---:|---:|
+| [0,1.75) | 0.875 | 2 | 1 | 1 |
+| [1.75,3.5) | 2.625 | 2 | 1 | 1 |
+| [3.5,5.25) | 4.375 | 2 | 1 | 1 |
+| [5.25,7] | 6.125 | 2 | 1 | 1 |
+
+Doane gives the same partition here. Scott uses sample SD=sqrt(6), h approximately4.286607049870562 and two bins with counts5,3; its last edge is approximately8.573214099741124. FD uses Q1=1.5,Q3=5.5,h=4 and edges0,4,8, with counts4,4. With [0,1,2,3,4], raw Sturges uses **three** bins (nearest target), h=4/3 and counts2,1,2. These are numerical examples, not native screenshots or scientific certification.
+
+### Raw small samples, fallbacks and limits
+
+A finite constant or singleton sample gets one deterministic enclosing bin: width=max(1,abs(value)), with edges value-width/2 and value+width/2, when both finite and strictly ordered. Thus a constant5 has edges2.5,7.5 and midpoint5; it does not inherit a display-width-of1 assumption. If these edges or their midpoint cannot be represented, the raw plot is unavailable.
+
+For a nonconstant sample, undefined small-n Doane skewness/correction, zero-IQR FD or undefined/nonpositive Scott width explicitly falls back to **raw Sturges**. Requested and effective rules and the reason remain available; no hidden PrettyBreaks call or jitter is used. A genuinely nonzero but unrepresentable width/edge/midpoint is an unavailable geometry error, not a zero-spread fallback. An invalid requested rule stays invalid. Nonfinite inputs follow the existing host admission policy; a raw engine request with no usable finite sample is unavailable.
+
+Raw calculations allow at most **10,000 bins**. An excessive request is rejected before allocation; widths are never silently capped or rescaled. Downstream output/range limits still apply. Adjacent edges and midpoints must remain finite and strictly increasing; collapsed geometry is rejected, never coalesced. This new resource limit applies to raw mode; it does not impose a new cap on valid Pretty On results. Legacy invalid Pretty On cases, including constant/zero-IQR FD overflow, retain their established engine/UDF error mapping and are reported through the affected GUI's normal diagnostic handling.
+
+### Raw overlay and horizontal box
+
+The optional normal curve retains the existing quartile-based centre (Q1+Q3)/2, spread (Q3-Q1)/1.34898 and the same100 X coordinates. Raw frequency scaling uses **density*n*h** with the authoritative raw nominal h, including one-bin plots. No renderer refits the curve. Undefined fitted quartile spread can leave valid raw bins: the GUI omits the optional curve and explains why; a requested HIST_NORMAL curve returns the existing UDF error type. A constant histogram is not assigned a fabricated normal curve.
+
+The raw histogram's numeric span, overlay secondary X axis and horizontal box all use the actual first and last edges. Bars retain the standard appearance and numeric midpoint labels. The box's established Tukey calculation is unchanged. Unsafe geometry is diagnosed without globally changing chart scaling. Plot-only failures are distinguished from failures in the original descriptive report. Ordinary chart-first output order remains.
+
+### Excel plot-data formulas
+
+`=BESH.PLOT.HIST_BINS(A2:A9,"sturges",FALSE)` returns the table above with existing Group/BinMidpoint/Frequency headers. `=BESH.PLOT.HIST_NORMAL(A2:A9,"sturges",FALSE)` returns100 curve points on the same frequency scale. Omitted prettyBreaks or TRUE retains the legacy path: `=BESH.PLOT.HIST_BINS(A2:A9,"sturges")`. The trailing option accepts Excel Booleans and the existing Boolean token forms true/t/yes/y/1 and false/f/no/n/0 (case-insensitive); invalid text is an argument error, never silently False. Existing rule aliases/default Sturges, spill shape, numeric types and group stacking remain. See [Plot Data UDFs](../udf/plot-data.md).
+
+Native Excel/COM/UIA/RefEdit/F5/browser/WASM were NOT_RUN by Codex. Owner retest should compare both checkbox states/all four rules, one-bin/degenerate cases, raw labels/counts against omitted/TRUE/FALSE UDF calls, overlay/box alignment, whole/bounded selections and nondefault output origins. No screenshot above proves the new option.

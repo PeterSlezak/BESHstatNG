@@ -62,7 +62,7 @@ Returns histogram bin midpoints and frequencies for one or more numeric input co
 
 ### Syntax
 
-`=BESH.PLOT.HIST_BINS(data, binRule)`
+`=BESH.PLOT.HIST_BINS(data, binRule, prettyBreaks)`
 
 ### Parameters
 
@@ -70,6 +70,9 @@ Returns histogram bin midpoints and frequencies for one or more numeric input co
 treated as a separate series. The first row may contain headers, which are used as group names.
 - **binRule** — Optional binning rule. Accepted values include `sturges`, `doane`, `scott`, and
 `freedman-diaconis`. The default is `sturges`.
+- **prettyBreaks** — Optional Boolean-like flag, default TRUE. TRUE preserves pretty boundaries; FALSE uses raw unsnapped bins.
+Accepted values: TRUE/FALSE, 1/0, or text true/t/yes/y/1 and false/f/no/n/0, ignoring case and outer spaces.
+Missing or empty Excel arguments use TRUE; other values return #VALUE!.
 
 ### Returns
 
@@ -87,6 +90,14 @@ to filter by group or build separate series from the same spill range.
 
 Each input column is processed independently using the requested automatic bin-width rule.
 
+Raw Sturges and Doane use the existing nearest-integer (ties-to-even) target count and range/count width.
+Raw Scott and Freedman-Diaconis retain their sample-SD or established-quartile theoretical width and use
+the minimum representable covering bin count. Stored midpoints are unrounded. Intervals are left closed,
+right open; the last right edge is included and an exact interior edge enters the right bin.
+Finite constant/singleton samples use one finite enclosing bin. Undefined small-sample Doane, zero-IQR
+nonconstant FD, or undefined Scott widths fall back explicitly to raw Sturges. Raw requests exceeding
+10,000 bins or worksheet spill limits, or unrepresentable geometry, return #VALUE! without capping.
+
 ## BESH.PLOT.HIST_NORMAL
 
 Returns the coordinates of the normal overlay curve corresponding to the GUI histogram overlay.
@@ -95,7 +106,7 @@ Returns the coordinates of the normal overlay curve corresponding to the GUI his
 
 ### Syntax
 
-`=BESH.PLOT.HIST_NORMAL(data, binRule)`
+`=BESH.PLOT.HIST_NORMAL(data, binRule, prettyBreaks)`
 
 ### Parameters
 
@@ -103,6 +114,9 @@ Returns the coordinates of the normal overlay curve corresponding to the GUI his
 The first row may contain headers, which are used as group names.
 - **binRule** — Optional automatic binning rule used to determine the effective bin width for scaling the overlay to histogram frequency units.
 Accepted values include `sturges`, `doane`, `scott`, and `freedman-diaconis`.
+- **prettyBreaks** — Optional Boolean-like flag, default TRUE. FALSE scales the curve with the raw partition's actual nominal width,
+including one bin. Accepts TRUE/FALSE, 1/0, or text true/t/yes/y/1 and false/f/no/n/0 (case insensitive).
+Missing or empty Excel arguments use TRUE; invalid tokens return #VALUE!.
 
 ### Returns
 
@@ -118,6 +132,11 @@ The overlay is not a probability density on a unit area scale. Instead, it is sc
 matching the GUI histogram overlay so that the curve can be drawn directly on top of the histogram bars.
 
 The fitted curve uses the same quartile-based center and spread approximation as the GUI histogram overlay.
+
+FALSE uses the same raw rules, fallbacks, interval boundaries and resource limits as BESH.PLOT.HIST_BINS.
+The curve retains 100 X coordinates from the sample minimum to maximum and Y = fitted density times n times
+the authoritative nominal bin width. Undefined quartile spread or unrepresentable raw geometry returns #VALUE!;
+fewer than two usable observations retain #NUM!. Bins may remain valid when the fitted curve is unavailable.
 
 ## BESH.PLOT.KM_CURVE
 

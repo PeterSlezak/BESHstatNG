@@ -89,6 +89,11 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="src\StandardBoxPlotCommandTests.vb" />
+    <Compile Include="src\UDFs\HistogramUdfOptionTests.vb" />
+    <Compile Include="src\HistogramBoundaryAdapterTests.vb" />
+    <Compile Include="src\HistogramRenderCommandTests.vb" />
+    <Compile Include="..\BESHStat.Core.Tests\src\Graphics\RawHistogramTests.vb"><Link>Graphics\RawHistogramTests.vb</Link></Compile>
+    <Compile Include="..\BESHStat.Excel.Common.Tests\src\HistogramUdfPreparationTests.vb"><Link>Results\HistogramUdfPreparationTests.vb</Link></Compile>
     <Compile Include="src\PairedRangeAcquisitionTests.vb" />
     <Compile Include="src\PairedDifferencePlotAdapterTests.vb" />
     <Compile Include="..\BESHStat.Core.Tests\src\Graphics\PairedDifferencePlotTests.vb" />

@@ -924,3 +924,24 @@ Use a box plot when a compact summary across many groups is more important than 
 - [Kite Chart](kite-chart.md)
 - [Export Chart](../export-chart.md)
 - [Home](../index.md)
+
+
+## Pretty bin boundaries and pooled raw bins
+
+The categorical **Pretty bin boundaries** checkbox starts **On**, independently of the ordinary Histogram form. On preserves existing PrettyBreaks output, including legacy midpoint-derived width/bounds. Off uses the [raw rules, interval closure, constant/small-n fallback policy and10,000-bin limit](histogram.md#pretty-bin-boundaries-and-raw-rules). Requested/effective rules and fallback are distinguished in raw diagnostics/title; unchecking this form never changes the default Mann–Whitney FD comparative chart.
+
+Raw bins are calculated **once from pooled admitted values**. Every group is classified against those exact copied edges using [left,right), last interval closed on the right; no group computes a separate partition or reconstructs edges from rounded labels. Group order, IDs/labels, admitted/excluded counts and the existing long/wide input layouts remain. Missing group/value observations follow the existing admission policy and are excluded together.
+
+Use the Group and Value columns of the [eight-value example](../assets/data/raw-histogram/eight-values.csv), Sturges, Pretty Off. Pooled edges0,1.75,3.5,5.25,7 and midpoints0.875,2.625,4.375,6.125 give counts[2,2,2,2]; alternating A/B each has counts[1,1,1,1], n_group=4 and the same h=1.75.
+
+| Mode | Raw portable values |
+|---|---|
+| Grouped bars (density) | count/(n_group*h); each example value1/7, area1 per group |
+| Stacked bars (density) | count/(n_total*h); each example contribution1/14, pooled area1 |
+| Different sample sizes (frequency) | positive counts; example1 per group/bin |
+| Comparative horizontal |100*count/n_group; example25%; the existing renderer mirrors group1 left |
+| Comparative vertical | same positive within-group percentages; existing renderer mirrors group2 below |
+
+All five selections continue through the existing CategoricalHistogramExcel.AddChart path and retain palette/gap/overlap/legend options. Sign changes are rendering only; portable counts/densities/percentages stay positive. Density uses the actual raw nominal width even for one bin. Summing raw group counts equals the pooled ordinary raw histogram. There is no new categorical spill UDF. The legacy categorical series-binding commands are preserved as requested; managed numerical/command receipts are not native pixel acceptance.
+
+Raw excessive/collapsed/nonfinite geometry is unavailable with a clear diagnostic. Pretty On retains its prior invalid-data limitations. Native Excel/COM/browser/WASM NOT_RUN by Codex. Owner should retest all five selections, unequal/missing groups, group swaps, both layouts/whole vs bounded input, nondefault output, all four rules and both pretty settings, while preserving the prior automatic MW chart.

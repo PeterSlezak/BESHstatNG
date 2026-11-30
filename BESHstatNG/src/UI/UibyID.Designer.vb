@@ -88,6 +88,8 @@ Partial Class UibyID
         Me.ckBoxPlot_Descriptive = New System.Windows.Forms.CheckBox()
         Me.TabPage_OptionsHistogram = New System.Windows.Forms.TabPage()
         Me.ckBoxPlot_Histogram = New System.Windows.Forms.CheckBox()
+        Me.ckHistogramPrettyBreaks = New System.Windows.Forms.CheckBox()
+        Me.ckCategoricalHistogramPrettyBreaks = New System.Windows.Forms.CheckBox()
         Me.ckOverlay = New System.Windows.Forms.CheckBox()
         Me.grpBinSize = New System.Windows.Forms.GroupBox()
         Me.optScott = New System.Windows.Forms.RadioButton()
@@ -1052,6 +1054,7 @@ Partial Class UibyID
         'TabPage_OptionsHistogram
         '
         Me.TabPage_OptionsHistogram.Controls.Add(Me.ckBoxPlot_Histogram)
+        Me.TabPage_OptionsHistogram.Controls.Add(Me.ckHistogramPrettyBreaks)
         Me.TabPage_OptionsHistogram.Controls.Add(Me.ckOverlay)
         Me.TabPage_OptionsHistogram.Controls.Add(Me.grpBinSize)
         Me.TabPage_OptionsHistogram.Controls.Add(Me.ckDescriptive_Histogram)
@@ -1061,6 +1064,32 @@ Partial Class UibyID
         Me.TabPage_OptionsHistogram.TabIndex = 3
         Me.TabPage_OptionsHistogram.Text = "Options"
         Me.TabPage_OptionsHistogram.UseVisualStyleBackColor = True
+        '
+        'ckHistogramPrettyBreaks
+        '
+        Me.ckHistogramPrettyBreaks.AutoSize = True
+        Me.ckHistogramPrettyBreaks.Checked = True
+        Me.ckHistogramPrettyBreaks.CheckState = System.Windows.Forms.CheckState.Checked
+        Me.ckHistogramPrettyBreaks.Location = New System.Drawing.Point(22, 270)
+        Me.ckHistogramPrettyBreaks.Name = "ckHistogramPrettyBreaks"
+        Me.ckHistogramPrettyBreaks.Size = New System.Drawing.Size(173, 20)
+        Me.ckHistogramPrettyBreaks.TabIndex = 12
+        Me.ckHistogramPrettyBreaks.Text = "Pretty bin boundaries"
+        Me.ckHistogramPrettyBreaks.AccessibleDescription = "On preserves rounded pretty boundaries. Off uses unsnapped rule-derived bin boundaries. See Help for widths, fallback and interval conventions."
+        Me.ckHistogramPrettyBreaks.UseVisualStyleBackColor = True
+        '
+        'ckCategoricalHistogramPrettyBreaks
+        '
+        Me.ckCategoricalHistogramPrettyBreaks.AutoSize = True
+        Me.ckCategoricalHistogramPrettyBreaks.Checked = True
+        Me.ckCategoricalHistogramPrettyBreaks.CheckState = System.Windows.Forms.CheckState.Checked
+        Me.ckCategoricalHistogramPrettyBreaks.Location = New System.Drawing.Point(3, 151)
+        Me.ckCategoricalHistogramPrettyBreaks.Name = "ckCategoricalHistogramPrettyBreaks"
+        Me.ckCategoricalHistogramPrettyBreaks.Size = New System.Drawing.Size(173, 20)
+        Me.ckCategoricalHistogramPrettyBreaks.TabIndex = 12
+        Me.ckCategoricalHistogramPrettyBreaks.Text = "Pretty bin boundaries"
+        Me.ckCategoricalHistogramPrettyBreaks.AccessibleDescription = "On preserves rounded pretty boundaries. Off uses unsnapped rule-derived bin boundaries. See Help for widths, fallback and interval conventions."
+        Me.ckCategoricalHistogramPrettyBreaks.UseVisualStyleBackColor = True
         '
         'ckBoxPlot_Histogram
         '
@@ -1664,6 +1693,7 @@ Partial Class UibyID
         'TabPage_OptionsCategoricalHistogram
         '
         Me.TabPage_OptionsCategoricalHistogram.Controls.Add(Me.grpCatHistAppearance)
+        Me.TabPage_OptionsCategoricalHistogram.Controls.Add(Me.ckCategoricalHistogramPrettyBreaks)
         Me.TabPage_OptionsCategoricalHistogram.Controls.Add(Me.grpCatHistPlotType)
         Me.TabPage_OptionsCategoricalHistogram.Controls.Add(Me.grpCatHistBinSize)
         Me.TabPage_OptionsCategoricalHistogram.Location = New System.Drawing.Point(4, 25)
@@ -3129,6 +3159,8 @@ Partial Class UibyID
     Friend WithEvents lblViolinChartHeight As Windows.Forms.Label
     Friend WithEvents nudViolinChartWidth As Windows.Forms.NumericUpDown
     Friend WithEvents lblViolinChartWidth As Windows.Forms.Label
+    Friend WithEvents ckHistogramPrettyBreaks As Windows.Forms.CheckBox
+    Friend WithEvents ckCategoricalHistogramPrettyBreaks As Windows.Forms.CheckBox
     Friend WithEvents ckBoxPlot_Histogram As Windows.Forms.CheckBox
     Friend WithEvents optCatHistComparativeHorizontal As Windows.Forms.RadioButton
     Friend WithEvents optCatHistComparativeVertical As Windows.Forms.RadioButton

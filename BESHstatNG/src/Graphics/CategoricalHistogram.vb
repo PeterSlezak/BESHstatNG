@@ -117,22 +117,11 @@ Public NotInheritable Class CategoricalHistogramExcel
             Dim seriesCollection As SeriesCollection = DirectCast(chart.SeriesCollection(), SeriesCollection)
             DeleteAllSeries(seriesCollection)
 
-            Dim binMidpoints As Double() = result.BinMidpoints
-            Dim histogramSeries As CategoricalHistogramSeries() = result.Series
-
-            For seriesIndex As Integer = 0 To histogramSeries.Length - 1
-                Dim sourceSeries As CategoricalHistogramSeries = histogramSeries(seriesIndex)
-                Dim style As ResolvedSeriesStyle = ResolveStyle(sourceSeries.Name,
-                                                                seriesIndex,
-                                                                resolvedAppearance)
-                Dim plottedValues As Double() = ResolvePlottedValues(result.Options, sourceSeries, seriesIndex)
-                AddColumnSeries(seriesCollection,
-                                sourceSeries.Name,
-                                binMidpoints,
-                                plottedValues,
-                                chartType,
-                                style)
-            Next
+            BindPreparedSeries(result, resolvedAppearance,
+                Sub(seriesName, categories, values, chartKind, fill, transparency, outline, weight)
+                    AddColumnSeries(seriesCollection, seriesName, categories, values, CType(chartKind, XlChartType),
+                        New ResolvedSeriesStyle With {.FillColor = fill, .FillTransparency = transparency, .OutlineColor = outline, .OutlineWeight = weight})
+                End Sub)
 
             ConfigureChart(chart, result, resolvedAppearance)
             chart.Refresh()
@@ -148,11 +137,28 @@ Public NotInheritable Class CategoricalHistogramExcel
         End Try
     End Function
 
+    ''' <summary>The same pooled prepared categories, mode signs and style arguments used by AddChart.
+    ''' The existing native collection-binding operation below is deliberately retained.</summary>
+    Friend Shared Sub BindPreparedSeries(result As CategoricalHistogramResult, appearance As CategoricalHistogramAppearance,
+        bind As Action(Of String, Double(), Double(), Integer, Integer, Single, Integer, Single))
+        Dim chartType = ResolveChartType(result.Options), midpoints = result.BinMidpoints
+        Dim series = result.Series
+        For index = 0 To series.Length - 1
+            Dim style = ResolveStyle(series(index).Name, index, appearance)
+            bind(series(index).Name, midpoints, ResolvePlottedValues(result.Options, series(index), index),
+                 CInt(chartType), style.FillColor, style.FillTransparency, style.OutlineColor, style.OutlineWeight)
+        Next
+    End Sub
+
     Private Shared Sub ConfigureChart(chart As Chart,
                                       result As CategoricalHistogramResult,
                                       appearance As CategoricalHistogramAppearance)
         chart.HasTitle = Not String.IsNullOrWhiteSpace(appearance.ChartTitle)
-        If chart.HasTitle Then chart.ChartTitle.Text = appearance.ChartTitle
+        If chart.HasTitle Then
+            Dim title = appearance.ChartTitle
+            If Not result.Options.PrettyBreaks AndAlso title.IndexOf("[raw bins", StringComparison.OrdinalIgnoreCase) < 0 Then title &= " [raw bins" & If(result.Diagnostic = "", "", If(result.RequestedRule <> result.EffectiveRule, "; fallback", "; see diagnostic")) & "]"
+            chart.ChartTitle.Text = title
+        End If
 
         chart.HasLegend = appearance.ShowLegend
         If chart.HasLegend Then chart.Legend.Position = appearance.LegendPosition

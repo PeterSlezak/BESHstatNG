@@ -46,6 +46,11 @@ Namespace WorksheetFunctions
         ''' Optional binning rule. Accepted values include <c>sturges</c>, <c>doane</c>, <c>scott</c>, and
         ''' <c>freedman-diaconis</c>. The default is <c>sturges</c>.
         ''' </param>
+        ''' <param name="prettyBreaks">
+        ''' Optional Boolean-like flag, default TRUE. TRUE preserves pretty boundaries; FALSE uses raw unsnapped bins.
+        ''' Accepted values: TRUE/FALSE, 1/0, or text true/t/yes/y/1 and false/f/no/n/0, ignoring case and outer spaces.
+        ''' Missing or empty Excel arguments use TRUE; other values return #VALUE!.
+        ''' </param>
         ''' <returns>
         ''' A spill range with columns:
         ''' <list type="bullet">
@@ -63,6 +68,15 @@ Namespace WorksheetFunctions
         ''' <para>
         ''' Each input column is processed independently using the requested automatic bin-width rule.
         ''' </para>
+        ''' <para>
+        ''' Raw Sturges and Doane use the existing nearest-integer (ties-to-even) target count and range/count width.
+        ''' Raw Scott and Freedman-Diaconis retain their sample-SD or established-quartile theoretical width and use
+        ''' the minimum representable covering bin count. Stored midpoints are unrounded. Intervals are left closed,
+        ''' right open; the last right edge is included and an exact interior edge enters the right bin.
+        ''' Finite constant/singleton samples use one finite enclosing bin. Undefined small-sample Doane, zero-IQR
+        ''' nonconstant FD, or undefined Scott widths fall back explicitly to raw Sturges. Raw requests exceeding
+        ''' 10,000 bins or worksheet spill limits, or unrepresentable geometry, return #VALUE! without capping.
+        ''' </para>
         ''' </remarks>
         <ExcelFunction(
             Name:="BESH.PLOT.HIST_BINS",
@@ -71,21 +85,37 @@ Namespace WorksheetFunctions
             HelpTopic:=HelpLinks.BaseUrlRoot & "/latest/udf/plot-data/")>
         Public Function HIST_BINS(
             <ExcelArgument(AllowReference:=True, Name:="data", Description:="One numeric column or a multi-column numeric range. First row may be headers.")> data As Object,
-            <ExcelArgument(Name:="binRule", Description:="Optional rule: sturges | doane | scott | freedman-diaconis.")> Optional binRule As Object = Nothing
+            <ExcelArgument(Name:="binRule", Description:="Optional rule: sturges | doane | scott | freedman-diaconis.")> Optional binRule As Object = Nothing,
+            <ExcelArgument(Name:="prettyBreaks", Description:="Optional TRUE (pretty boundaries, default) or FALSE (raw bins). Also accepts 1/0 or true/t/yes/y/1 and false/f/no/n/0.")> Optional prettyBreaks As Object = Nothing
             ) As Object
             Try
+                Dim usePretty As Boolean
+                If Not TryParseHistogramPrettyBreaks(prettyBreaks, usePretty) Then Return ExcelError.ExcelErrorValue
                 Dim groups()() As Double = Nothing
                 Dim names() As String = Nothing
                 If Not Global.BESHStatNG.UdfDataImport.TryGetGroupedNumericColumns(data, groups, names) Then Return ExcelError.ExcelErrorValue
                 If groups Is Nothing OrElse names Is Nothing Then Return ExcelError.ExcelErrorNum
 
                 Dim resolvedRule As String = Global.BESHStatNG.UdfDataImport.GetHistogramBinRule(binRule)
-                Dim parts As List(Of Object(,)) = Global.BESHStatNG.ExcelCommon.PlotDataUDFsReports38.BuildHistogramPartsPrepared(groups, names, resolvedRule, AddressOf graphics.HistogramBinsComputation)
+                Dim parts As List(Of Object(,))
+                If usePretty Then
+                    parts = Global.BESHStatNG.ExcelCommon.PlotDataUDFsReports38.BuildHistogramPartsPrepared(groups, names, resolvedRule, AddressOf graphics.HistogramBinsComputation)
+                Else
+                    parts = Global.BESHStatNG.ExcelCommon.PlotDataUDFsReports38.BuildHistogramPartsPrepared(groups, names, resolvedRule, False)
+                End If
                 If parts.Count = 0 Then Return ExcelError.ExcelErrorNum
                 Return StackHomogeneousTables(parts)
             Catch ex As Exception
                 Return LoggedUdfError("BESH.PLOT.HIST_BINS", ex, ExcelError.ExcelErrorValue)
             End Try
+        End Function
+
+        'Retain the existing CLR call/delegate signature. ExplicitExports in the
+        'shipping DNA file registers only the attributed three-argument overload.
+        'Require binRule here to avoid ambiguous one-argument VB calls; the
+        'attributed overload retains the original omitted-binRule default.
+        Public Function HIST_BINS(data As Object, binRule As Object) As Object
+            Return HIST_BINS(data, binRule, Nothing)
         End Function
 
         ''' <summary>
@@ -98,6 +128,11 @@ Namespace WorksheetFunctions
         ''' <param name="binRule">
         ''' Optional automatic binning rule used to determine the effective bin width for scaling the overlay to histogram frequency units.
         ''' Accepted values include <c>sturges</c>, <c>doane</c>, <c>scott</c>, and <c>freedman-diaconis</c>.
+        ''' </param>
+        ''' <param name="prettyBreaks">
+        ''' Optional Boolean-like flag, default TRUE. FALSE scales the curve with the raw partition's actual nominal width,
+        ''' including one bin. Accepts TRUE/FALSE, 1/0, or text true/t/yes/y/1 and false/f/no/n/0 (case insensitive).
+        ''' Missing or empty Excel arguments use TRUE; invalid tokens return #VALUE!.
         ''' </param>
         ''' <returns>
         ''' A spill range with columns:
@@ -115,6 +150,12 @@ Namespace WorksheetFunctions
         ''' <para>
         ''' The fitted curve uses the same quartile-based center and spread approximation as the GUI histogram overlay.
         ''' </para>
+        ''' <para>
+        ''' FALSE uses the same raw rules, fallbacks, interval boundaries and resource limits as BESH.PLOT.HIST_BINS.
+        ''' The curve retains 100 X coordinates from the sample minimum to maximum and Y = fitted density times n times
+        ''' the authoritative nominal bin width. Undefined quartile spread or unrepresentable raw geometry returns #VALUE!;
+        ''' fewer than two usable observations retain #NUM!. Bins may remain valid when the fitted curve is unavailable.
+        ''' </para>
         ''' </remarks>
         <ExcelFunction(
             Name:="BESH.PLOT.HIST_NORMAL",
@@ -123,21 +164,51 @@ Namespace WorksheetFunctions
             HelpTopic:=HelpLinks.BaseUrlRoot & "/latest/udf/plot-data/")>
         Public Function HIST_NORMAL(
             <ExcelArgument(AllowReference:=True, Name:="data", Description:="One numeric column or a multi-column numeric range. First row may be headers.")> data As Object,
-            <ExcelArgument(Name:="binRule", Description:="Optional rule: sturges | doane | scott | freedman-diaconis.")> Optional binRule As Object = Nothing
+            <ExcelArgument(Name:="binRule", Description:="Optional rule: sturges | doane | scott | freedman-diaconis.")> Optional binRule As Object = Nothing,
+            <ExcelArgument(Name:="prettyBreaks", Description:="Optional TRUE (pretty boundaries, default) or FALSE (raw bin width). Accepts the same Boolean-like tokens as HIST_BINS.")> Optional prettyBreaks As Object = Nothing
             ) As Object
             Try
+                Dim usePretty As Boolean
+                If Not TryParseHistogramPrettyBreaks(prettyBreaks, usePretty) Then Return ExcelError.ExcelErrorValue
                 Dim groups()() As Double = Nothing
                 Dim names() As String = Nothing
                 If Not Global.BESHStatNG.UdfDataImport.TryGetGroupedNumericColumns(data, groups, names) Then Return ExcelError.ExcelErrorValue
                 If groups Is Nothing OrElse names Is Nothing Then Return ExcelError.ExcelErrorNum
 
                 Dim resolvedRule As String = Global.BESHStatNG.UdfDataImport.GetHistogramBinRule(binRule)
-                Dim parts As List(Of Object(,)) = Global.BESHStatNG.ExcelCommon.PlotDataUDFsReports38.BuildHistogramNormalPartsPrepared(groups, names, resolvedRule, AddressOf graphics.HistogramBinsComputation, AddressOf graphics.GaussOverlayComputation)
+                Dim parts As List(Of Object(,))
+                If usePretty Then
+                    parts = Global.BESHStatNG.ExcelCommon.PlotDataUDFsReports38.BuildHistogramNormalPartsPrepared(groups, names, resolvedRule, AddressOf graphics.HistogramBinsComputation, AddressOf graphics.GaussOverlayComputation)
+                Else
+                    parts = Global.BESHStatNG.ExcelCommon.PlotDataUDFsReports38.BuildHistogramNormalPartsPrepared(groups, names, resolvedRule, False)
+                End If
                 If parts.Count = 0 Then Return ExcelError.ExcelErrorNum
                 Return StackHomogeneousTables(parts)
             Catch ex As Exception
                 Return LoggedUdfError("BESH.PLOT.HIST_NORMAL", ex, ExcelError.ExcelErrorValue)
             End Try
+        End Function
+
+        Public Function HIST_NORMAL(data As Object, binRule As Object) As Object
+            Return HIST_NORMAL(data, binRule, Nothing)
+        End Function
+
+        Private Function TryParseHistogramPrettyBreaks(value As Object, ByRef prettyBreaks As Boolean) As Boolean
+            prettyBreaks = True
+            If IsMissingArg(value) Then Return True
+            If TypeOf value Is Boolean Then
+                prettyBreaks = CBool(value) : Return True
+            End If
+            'Validate the accepted shared Boolean tokens before using its conversion.
+            'Do not let an invalid string silently become the optional default.
+            If Not TypeOf value Is String AndAlso Not ExcelArgNumeric.TryGetDouble(value).HasValue Then Return False
+            Dim token = Convert.ToString(value, CultureInfo.InvariantCulture).Trim().ToLowerInvariant()
+            Select Case token
+                Case "true", "t", "yes", "y", "1", "false", "f", "no", "n", "0"
+                    prettyBreaks = GetOptionalBool(value, True) : Return True
+                Case Else
+                    Return False
+            End Select
         End Function
 
         ''' <summary>

@@ -64,6 +64,7 @@ End Enum
 ''' Numerical options for a categorical histogram.
 ''' </summary>
 Public Class CategoricalHistogramOptions
+    Public Property PrettyBreaks As Boolean = True
     Public Property PlotType As CategoricalHistogramPlotType = CategoricalHistogramPlotType.BarsWithLegend
     Public Property BinningRule As CategoricalHistogramBinningRule = CategoricalHistogramBinningRule.Sturges
     Public Property ComparativeOrientation As CategoricalHistogramComparativeOrientation = CategoricalHistogramComparativeOrientation.Vertical
@@ -73,6 +74,7 @@ Public Class CategoricalHistogramOptions
     ''' </summary>
     Friend Function Copy() As CategoricalHistogramOptions
         Return New CategoricalHistogramOptions With {
+            .PrettyBreaks = PrettyBreaks,
             .PlotType = PlotType,
             .BinningRule = BinningRule,
             .ComparativeOrientation = ComparativeOrientation
@@ -190,6 +192,12 @@ Public NotInheritable Class CategoricalHistogramResult
     Private ReadOnly _usableObservationCount As Integer
     Private ReadOnly _excludedObservationCount As Integer
 
+    Private ReadOnly partitionData As HistogramBinningData
+    Friend Sub New(binMidpoints As Double(), series As CategoricalHistogramSeries(), options As CategoricalHistogramOptions,
+                   binWidth As Double, binMinimum As Double, binMaximum As Double, sourceObservationCount As Integer,
+                   usableObservationCount As Integer, excludedObservationCount As Integer)
+        Me.New(binMidpoints, series, options, binWidth, binMinimum, binMaximum, sourceObservationCount, usableObservationCount, excludedObservationCount, Nothing)
+    End Sub
     Friend Sub New(binMidpoints As Double(),
                    series As CategoricalHistogramSeries(),
                    options As CategoricalHistogramOptions,
@@ -198,7 +206,9 @@ Public NotInheritable Class CategoricalHistogramResult
                    binMaximum As Double,
                    sourceObservationCount As Integer,
                    usableObservationCount As Integer,
-                   excludedObservationCount As Integer)
+                   excludedObservationCount As Integer,
+                   partition As HistogramBinningData)
+        partitionData = partition
         _binMidpoints = DirectCast(binMidpoints.Clone(), Double())
         _series = DirectCast(series.Clone(), CategoricalHistogramSeries())
         _options = options.Copy()
@@ -210,6 +220,26 @@ Public NotInheritable Class CategoricalHistogramResult
         _excludedObservationCount = excludedObservationCount
     End Sub
 
+    Public ReadOnly Property Edges As Double()
+        Get
+            Return If(partitionData Is Nothing, Nothing, partitionData.Edges)
+        End Get
+    End Property
+    Public ReadOnly Property RequestedRule As String
+        Get
+            Return If(partitionData Is Nothing, CategoricalHistogramCore.BinningRuleToLegacyText(_options.BinningRule), partitionData.RequestedRule)
+        End Get
+    End Property
+    Public ReadOnly Property EffectiveRule As String
+        Get
+            Return If(partitionData Is Nothing, RequestedRule, partitionData.EffectiveRule)
+        End Get
+    End Property
+    Public ReadOnly Property Diagnostic As String
+        Get
+            Return If(partitionData Is Nothing, String.Empty, partitionData.Diagnostic)
+        End Get
+    End Property
     Public ReadOnly Property BinMidpoints As Double()
         Get
             Return DirectCast(_binMidpoints.Clone(), Double())
@@ -371,8 +401,14 @@ Public NotInheritable Class CategoricalHistogramCore
         End If
 
         Dim pooled() As Double = pooledValues.ToArray()
-        Dim binTable As Object(,) = HistogramBinningCore.HistogramBinsComputation(pooled,
-                                                                      BinningRuleToLegacyText(resolvedOptions.BinningRule))
+        Dim partition As HistogramBinningData = Nothing
+        Dim binTable As Object(,)
+        If resolvedOptions.PrettyBreaks Then
+            binTable = HistogramBinningCore.HistogramBinsComputation(pooled, BinningRuleToLegacyText(resolvedOptions.BinningRule))
+        Else
+            partition = HistogramBinningCore.ComputeWithEdges(pooled, BinningRuleToLegacyText(resolvedOptions.BinningRule), False)
+            binTable = partition.Bins
+        End If
         Dim binCount As Integer = binTable.GetLength(0)
         If binCount < 1 Then Throw New InvalidOperationException("Histogram binning returned no bins.")
 
@@ -381,23 +417,38 @@ Public NotInheritable Class CategoricalHistogramCore
             midpoints(binIndex) = Convert.ToDouble(binTable(binIndex, 0), CultureInfo.InvariantCulture)
         Next
 
-        Dim binWidth As Double = ResolveBinWidth(midpoints, pooled)
-        Dim binMinimum As Double = midpoints(0) - binWidth / 2.0R
-        Dim binMaximum As Double = midpoints(midpoints.Length - 1) + binWidth / 2.0R
+        Dim binWidth As Double = If(partition Is Nothing, ResolveBinWidth(midpoints, pooled), partition.BinWidth)
+        Dim binMinimum As Double = If(partition Is Nothing, midpoints(0) - binWidth / 2.0R, partition.Edges(0))
+        Dim binMaximum As Double = If(partition Is Nothing, midpoints(midpoints.Length - 1) + binWidth / 2.0R, partition.Edges(partition.Edges.Length - 1))
+        Dim rawEdges = If(partition Is Nothing, Nothing, partition.Edges)
         Dim totalN As Integer = pooled.Length
 
         Dim outputSeries(orderedGroups.Count - 1) As CategoricalHistogramSeries
         For groupIndex As Integer = 0 To orderedGroups.Count - 1
             Dim working As WorkingGroup = orderedGroups(groupIndex)
-            Dim counts As Double() = CountBins(working.Values, binMinimum, binMaximum, binWidth, binCount)
+            Dim counts As Double()
+            If partition Is Nothing Then
+                counts = CountBins(working.Values, binMinimum, binMaximum, binWidth, binCount)
+            Else
+                ReDim counts(binCount - 1)
+                For Each value In working.Values
+                    counts(HistogramBinningCore.FindBinInValidatedEdges(value, rawEdges)) += 1.0R
+                Next
+            End If
             Dim perGroupDensity(binCount - 1) As Double
             Dim pooledDensityContribution(binCount - 1) As Double
             Dim perGroupPercent(binCount - 1) As Double
             Dim plotValues(binCount - 1) As Double
 
             For binIndex As Integer = 0 To binCount - 1
-                perGroupDensity(binIndex) = counts(binIndex) / (Convert.ToDouble(working.Values.Count) * binWidth)
-                pooledDensityContribution(binIndex) = counts(binIndex) / (Convert.ToDouble(totalN) * binWidth)
+                If partition Is Nothing Then
+                    perGroupDensity(binIndex) = counts(binIndex) / (Convert.ToDouble(working.Values.Count) * binWidth)
+                    pooledDensityContribution(binIndex) = counts(binIndex) / (Convert.ToDouble(totalN) * binWidth)
+                Else
+                    perGroupDensity(binIndex) = counts(binIndex) / working.Values.Count / binWidth
+                    pooledDensityContribution(binIndex) = counts(binIndex) / totalN / binWidth
+                    If Not IsFiniteNonnegative(perGroupDensity(binIndex)) OrElse Not IsFiniteNonnegative(pooledDensityContribution(binIndex)) Then Throw New InvalidOperationException("Raw categorical histogram densities are not representable for the stored theoretical width.")
+                End If
                 perGroupPercent(binIndex) = 100.0R * counts(binIndex) / Convert.ToDouble(working.Values.Count)
 
                 Select Case resolvedOptions.PlotType
@@ -435,7 +486,12 @@ Public NotInheritable Class CategoricalHistogramCore
                                               binMaximum,
                                               values.Length,
                                               totalN,
-                                              excludedCount)
+                                              excludedCount,
+                                              partition)
+    End Function
+
+    Private Shared Function IsFiniteNonnegative(value As Double) As Boolean
+        Return Not Double.IsNaN(value) AndAlso Not Double.IsInfinity(value) AndAlso value >= 0.0R
     End Function
 
     Private Shared Sub ValidateOptions(options As CategoricalHistogramOptions)
@@ -450,7 +506,7 @@ Public NotInheritable Class CategoricalHistogramCore
         End If
     End Sub
 
-    Private Shared Function BinningRuleToLegacyText(rule As CategoricalHistogramBinningRule) As String
+    Friend Shared Function BinningRuleToLegacyText(rule As CategoricalHistogramBinningRule) As String
         Select Case rule
             Case CategoricalHistogramBinningRule.Sturges
                 Return "(Sturges)"

@@ -1792,7 +1792,14 @@ Public Class UdfPreparation38AdapterTests
     <DataRow("BESHStatNG.UdfDataImport", "TryGetSurvivalRecords", "BESHStatNG.ExcelCommon.UdfPlotDataPreparation38")>
     Public Sub Continuation13ShippingBodiesBindActualPreparedOwners(owner As String, name As String, portable As String)
         Dim assembly = GetType(MultivariateAnalysisUDFs).Assembly
-        Dim method = assembly.GetType(owner, True).GetMethod(name, BindingFlags.Static Or BindingFlags.Public Or BindingFlags.NonPublic)
+        Dim declaringType = assembly.GetType(owner, True)
+        Dim method As MethodInfo
+        If owner = GetType(PlotDataUDFs).FullName AndAlso (name = "HIST_BINS" OrElse name = "HIST_NORMAL") Then
+            method = declaringType.GetMethods(BindingFlags.Static Or BindingFlags.Public).
+                Single(Function(candidate) candidate.Name = name AndAlso candidate.IsDefined(GetType(ExcelFunctionAttribute), False))
+        Else
+            method = declaringType.GetMethod(name, BindingFlags.Static Or BindingFlags.Public Or BindingFlags.NonPublic)
+        End If
         Assert.IsTrue(Calls(method).Any(Function(target) target.DeclaringType.FullName = portable), name)
         Assert.IsTrue(GetType(UdfPlotFiniteDoubleReader38).GetMethod("Invoke").GetParameters()(1).ParameterType.IsByRef)
         Assert.IsTrue(GetType(UdfPlotStatusReader38).GetMethod("Invoke").GetParameters()(1).ParameterType.IsByRef)

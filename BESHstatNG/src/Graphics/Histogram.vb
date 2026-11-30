@@ -23,6 +23,7 @@ Namespace graphics
         Private data() As Double
         Private pBins(,) As Object
         Private pClassificationEdges() As Double
+        Private preparedRawPlot As HistogramPlotSeriesData
 
         ''' <summary>Worksheet used for chart output.</summary>
         Private pWs As Worksheet
@@ -84,6 +85,7 @@ Namespace graphics
                                 Optional strType As String = "",
                                 Optional bBoxPlot As Boolean = False) As Object(,)
 
+            preparedRawPlot = Nothing
             Dim binned = HistogramDataCore.BinsAndEdgesCopy(Me.data, strType)
             Dim bins = binned.Bins
             pBins = DirectCast(bins.Clone(), Object(,))
@@ -114,6 +116,22 @@ Namespace graphics
             End If
 
             Return bins
+        End Function
+
+        ''' <summary>Explicit raw boundaries reuse the portable partition, fitted curve and box summary.</summary>
+        Public Function compute(bOverlay As Boolean, strType As String, bBoxPlot As Boolean, prettyBreaks As Boolean) As Object(,)
+            If prettyBreaks Then Return compute(bOverlay, strType, bBoxPlot)
+            preparedRawPlot = Nothing : pBins = Nothing : pClassificationEdges = Nothing
+            arBinMidVal = Nothing : arFreq = Nothing : arXi = Nothing : arGauss = Nothing
+            pHasBoxSummary = False : arOutliers = Nothing
+            preparedRawPlot = HistogramPlotDataCore.Compute(Me.data, bOverlay, strType, bBoxPlot, False)
+            pBins = preparedRawPlot.Bins : pClassificationEdges = preparedRawPlot.ClassificationEdges
+            arBinMidVal = preparedRawPlot.Midpoints : arFreq = preparedRawPlot.Frequencies
+            arXi = preparedRawPlot.NormalX : arGauss = preparedRawPlot.NormalY
+            pHasBoxSummary = preparedRawPlot.HasBoxSummary : arOutliers = preparedRawPlot.Outliers
+            pQ1 = preparedRawPlot.Q1 : pMedian = preparedRawPlot.Median : pQ3 = preparedRawPlot.Q3
+            pWhiskerLow = preparedRawPlot.WhiskerLow : pWhiskerHigh = preparedRawPlot.WhiskerHigh
+            Return preparedRawPlot.Bins
         End Function
 
         ''' <summary>
@@ -152,8 +170,24 @@ Namespace graphics
             chartShape.Width = 480.0F
             chartShape.Height = If(bDrawBoxPlot, 340.0F, 300.0F)
 
-            Dim ch As Chart = chartShape.Chart
-            With ch
+            RenderAllocatedChart(chartShape.Chart, strTitle, bBoxPlot,
+                Sub(chart, q1, median, q3, low, high, outliers, xmin, xmax, ymin, ymax, centre, halfHeight)
+                    AttachBoxPlotOverlay(DirectCast(chart, Chart), q1, median, q3, low, high, outliers,
+                                         xmin, xmax, ymin, ymax, centre, halfHeight, preparedRawPlot IsNot Nothing)
+                End Sub)
+        End Sub
+
+        ''' <summary>Actual histogram bar/XY/box command preparation on an allocated chart.</summary>
+        Friend Sub RenderAllocatedChart(chartObject As Object, title As String, drawBox As Boolean,
+            attachBox As Action(Of Object, Double, Double, Double, Double, Double, Double(), Double, Double, Double, Double, Double, Double))
+            Dim bOverlay As Boolean = (arGauss IsNot Nothing AndAlso arXi IsNot Nothing)
+            Dim bDrawBoxPlot = drawBox AndAlso pHasBoxSummary
+            Dim bNeedsSecondaryAxes = bOverlay
+            Dim numeric = PlotData(drawBox).Axis
+            Dim dXMin = numeric.XMinimum, dXMax = numeric.XMaximum
+            Dim dYMin = numeric.YMinimum, dYMax = numeric.YMaximum, dYMajor = numeric.YMajorUnit
+            Dim dBoxY = numeric.BoxCentreY, dBoxHalfHeight = numeric.BoxHalfHeight
+            With chartObject
                 .ChartType = XlChartType.xlColumnClustered
 
                 Do Until .SeriesCollection.Count = 0
@@ -184,7 +218,9 @@ Namespace graphics
 
                 .HasLegend = False
                 .HasTitle = True
-                .ChartTitle.Text = strTitle
+                Dim chartTitle = title
+                If preparedRawPlot IsNot Nothing AndAlso chartTitle.IndexOf("[raw bins", StringComparison.OrdinalIgnoreCase) < 0 Then chartTitle &= " [raw bins" & If(preparedRawPlot.Diagnostic = "", "", If(preparedRawPlot.RequestedRule <> preparedRawPlot.EffectiveRule, "; fallback", "; see diagnostic")) & "]"
+                .ChartTitle.Text = chartTitle
 
                 With .Axes(XlAxisType.xlValue, XlAxisGroup.xlPrimary)
                     .HasTitle = True
@@ -247,7 +283,7 @@ Namespace graphics
                 'That keeps the grey fill exactly inside the Q1-Q3 outline and gives the
                 'box genuinely square ends at every chart size.
                 If bDrawBoxPlot Then
-                    AttachBoxPlotOverlay(ch,
+                    attachBox(chartObject,
                                          Me.pQ1,
                                          Me.pMedian,
                                          Me.pQ3,
@@ -268,8 +304,23 @@ Namespace graphics
         'Keep embedded-chart event sinks alive for as long as their charts are usable.
         'Closed/deleted charts are pruned whenever another histogram overlay is attached.
         Public Function PlotData(Optional drawBox As Boolean = False) As HistogramPlotSeriesData
+            If preparedRawPlot IsNot Nothing Then Return preparedRawPlot.WithBoxDrawing(drawBox)
             Return New HistogramPlotSeriesData(pBins, pClassificationEdges, arBinMidVal, arFreq, arXi, arGauss, pHasBoxSummary,
                                                {pQ1, pMedian, pQ3, pWhiskerLow, pWhiskerHigh}, arOutliers, drawBox)
+        End Function
+
+        ''' <summary>Raw-only projection: form the unit interval before multiplying by pixel width.
+        ''' Scaling also handles finite endpoints whose complete span overflows Double.</summary>
+        Friend Shared Function MapRawHorizontalCoordinate(value As Double, minimum As Double, maximum As Double,
+                                                         insideLeft As Double, insideWidth As Double) As Double
+            Dim span = maximum - minimum, fraction As Double
+            If Double.IsInfinity(span) Then
+                Dim scale = Math.Max(Math.Abs(minimum), Math.Abs(maximum))
+                fraction = (value / scale - minimum / scale) / (maximum / scale - minimum / scale)
+            Else
+                fraction = (value - minimum) / span
+            End If
+            Return insideLeft + fraction * insideWidth
         End Function
 
         Private Shared ReadOnly pBoxPlotOverlays As New List(Of HistogramBoxPlotOverlay)
@@ -286,7 +337,8 @@ Namespace graphics
                                                 yMinimum As Double,
                                                 yMaximum As Double,
                                                 boxY As Double,
-                                                boxHalfHeight As Double)
+                                                boxHalfHeight As Double,
+                                                Optional safeCoordinates As Boolean = False)
             For i As Integer = pBoxPlotOverlays.Count - 1 To 0 Step -1
                 If Not pBoxPlotOverlays(i).IsChartAvailable Then
                     pBoxPlotOverlays(i).Detach()
@@ -306,7 +358,7 @@ Namespace graphics
                                                        yMinimum,
                                                        yMaximum,
                                                        boxY,
-                                                       boxHalfHeight)
+                                                       boxHalfHeight, safeCoordinates)
             overlay.Draw()
             pBoxPlotOverlays.Add(overlay)
         End Sub
@@ -335,6 +387,7 @@ Namespace graphics
             Private ReadOnly pYMaximum As Double
             Private ReadOnly pBoxY As Double
             Private ReadOnly pBoxHalfHeight As Double
+            Private ReadOnly pSafeCoordinates As Boolean
 
             Private pWhiskerLine As Object
             Private pWhiskerLowCap As Object
@@ -355,7 +408,7 @@ Namespace graphics
                            yMinimum As Double,
                            yMaximum As Double,
                            boxY As Double,
-                           boxHalfHeight As Double)
+                           boxHalfHeight As Double, safeCoordinates As Boolean)
                 pChart = chart
                 pQ1 = q1
                 pMedian = median
@@ -369,6 +422,7 @@ Namespace graphics
                 pYMaximum = yMaximum
                 pBoxY = boxY
                 pBoxHalfHeight = boxHalfHeight
+                pSafeCoordinates = safeCoordinates
             End Sub
 
             Friend ReadOnly Property IsChartAvailable As Boolean
@@ -528,6 +582,7 @@ Namespace graphics
                                           insideWidth As Double) As Double
                 Dim span As Double = pXMaximum - pXMinimum
                 If span <= 0.0R Then Return insideLeft + insideWidth / 2.0R
+                If pSafeCoordinates Then Return MapRawHorizontalCoordinate(value, pXMinimum, pXMaximum, insideLeft, insideWidth)
                 Return insideLeft + (value - pXMinimum) * insideWidth / span
             End Function
 

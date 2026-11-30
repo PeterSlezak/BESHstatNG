@@ -161,6 +161,49 @@ Namespace ExcelCommon
             Return parts
         End Function
 
+        ''' <summary>Additive bin-mode path. The existing delegate contract and successful
+        ''' pretty results remain unchanged; raw spill cells use the stored partition.</summary>
+        Public Shared Function BuildHistogramPartsPrepared(groups()() As Double, names() As String, resolvedRule As String, prettyBreaks As Boolean) As List(Of Object(,))
+            If prettyBreaks Then Return BuildHistogramPartsPrepared(groups, names, resolvedRule, AddressOf HistogramBinningCore.HistogramBinsComputation)
+            Dim parts As New List(Of Object(,)), rows As Long = 1
+            For i = 0 To groups.Length - 1
+                Dim values = groups(i)
+                If values Is Nothing OrElse values.Length = 0 Then Continue For
+                Dim bins = HistogramBinningCore.ComputeWithEdges(values, resolvedRule, False).Bins
+                rows += bins.GetLength(0)
+                If rows > SpreadsheetRangeAddress.ExcelMaxRows Then Throw New InvalidOperationException("Raw histogram data exceed the worksheet spill row limit.")
+                Dim part(bins.GetLength(0), 2) As Object
+                part(0, 0) = "Group" : part(0, 1) = "BinMidpoint" : part(0, 2) = "Frequency"
+                For row = 0 To bins.GetLength(0) - 1
+                    part(row + 1, 0) = names(i) : part(row + 1, 1) = bins(row, 0) : part(row + 1, 2) = bins(row, 1)
+                Next
+                parts.Add(part)
+            Next
+            Return parts
+        End Function
+
+        ''' <summary>Raw normal coordinates use the authoritative nominal width, including
+        ''' one bin. Undefined optional fits propagate to the established UDF error policy.</summary>
+        Public Shared Function BuildHistogramNormalPartsPrepared(groups()() As Double, names() As String, resolvedRule As String, prettyBreaks As Boolean) As List(Of Object(,))
+            If prettyBreaks Then Return BuildHistogramNormalPartsPrepared(groups, names, resolvedRule, AddressOf HistogramBinningCore.HistogramBinsComputation, AddressOf HistogramBinningCore.GaussOverlayComputation)
+            Dim parts As New List(Of Object(,)), rows As Long = 1
+            For i = 0 To groups.Length - 1
+                Dim values = groups(i)
+                If values Is Nothing OrElse values.Length < 2 Then Continue For
+                Dim partition = HistogramBinningCore.ComputeWithEdges(values, resolvedRule, False)
+                Dim overlay = HistogramBinningCore.GaussOverlayComputation(DirectCast(values.Clone(), Double()), partition.BinWidth)
+                rows += overlay.GetLength(0)
+                If rows > SpreadsheetRangeAddress.ExcelMaxRows Then Throw New InvalidOperationException("Raw normal-overlay data exceed the worksheet spill row limit.")
+                Dim part(overlay.GetLength(0), 2) As Object
+                part(0, 0) = "Group" : part(0, 1) = "X" : part(0, 2) = "NormalFrequency"
+                For row = 0 To overlay.GetLength(0) - 1
+                    part(row + 1, 0) = names(i) : part(row + 1, 1) = overlay(row, 0) : part(row + 1, 2) = overlay(row, 1)
+                Next
+                parts.Add(part)
+            Next
+            Return parts
+        End Function
+
         Public Shared Function BuildKaplanMeierStepTablePrepared(rawCurves As Object(), countRecord As Func(Of Object, survival.SurvivalTableRecord), fillRecord As Func(Of Object, survival.SurvivalTableRecord), noteTable As Func(Of String, String, Object(,))) As Object(,)
             Dim totalRows As Integer = 1 'header
 

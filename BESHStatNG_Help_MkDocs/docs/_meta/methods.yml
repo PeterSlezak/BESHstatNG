@@ -80,7 +80,7 @@ methods:
 - key: CategoricalHistogram
   title: Histogram - Categorical
   slug: categorical-histogram
-  short: "**Includes:** Grouped density histograms, stacked density histograms, grouped frequency histograms for unequal sample sizes."
+  short: "**Includes:** Grouped density histograms, stacked density histograms, grouped frequency histograms for unequal sample sizes. Independent default-On Pretty bin boundaries; raw mode shares pooled exact edges and widths across groups and all five presentations."
   ribbonIds:
   - btm2_11CatHistogram
   onActions:
@@ -302,7 +302,7 @@ methods:
 - key: Histogram
   title: Histogram
   slug: histogram
-  short: "**Includes:** Automatic bin rules (Sturges, Doane, Scott, Freedman–Diaconis), Overlay multiple groups (optional).  \nCreate publication-friendly histograms with sensible bin-width heuristics and optional overlays."
+  short: "**Includes:** Automatic bin rules (Sturges, Doane, Scott, Freedman–Diaconis), Overlay multiple groups (optional).  \nCreate publication-friendly histograms with sensible bin-width heuristics and optional overlays. Pretty bin boundaries defaults On; Off uses raw unsnapped stored edges and authoritative widths for all four rules, overlays and box alignment."
   ribbonIds:
   - btm2_1Histogram
   onActions:
