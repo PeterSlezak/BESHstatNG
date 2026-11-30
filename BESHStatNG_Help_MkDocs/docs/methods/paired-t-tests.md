@@ -51,7 +51,7 @@ Wilcoxon signed-rank test (if available in your add-in).
 - **Data: Group 1:** first measurement (e.g., baseline).
 - **Data: Group 2:** second measurement (e.g., follow-up).
 
-**Important:** pairing is by **row order**. Row *i* in Group 1 is paired with row *i* in Group 2.
+**Important:** select aligned physical rows on the same worksheet and workbook. Incomplete pairs are excluded together; compacted columns are never independently zipped.
 
 ### Missing values
 Rows with missing / non-numeric values in either group are excluded from the analysis (only complete pairs are used).
@@ -108,17 +108,11 @@ with degrees of freedom:
 df = n - 1
 \]
 
-### P-value and confidence interval
+### P-value
 The two-sided p-value tests \(H_0: \mu_d = 0\):
 
 \[
 p = 2\,P\left(T_{df} \ge |t|\right)
-\]
-
-A \(100(1-\alpha)\%\) confidence interval for the mean difference is:
-
-\[
-\bar d \pm t_{1-\alpha/2,\,df}\,SE
 \]
 
 ## Options (what each checkbox does)
@@ -150,9 +144,6 @@ A side-by-side table for A, B, and A − B. The most important normality check f
 ## How to interpret (quick guide)
 - **Mean of differences (A − B):** the estimated average change from Group 2 to Group 1 (sign depends on column order).
 - **t and p-value:** evidence against \(H_0: \mu_d = 0\). Small p-values suggest a non-zero mean difference.
-- **Confidence interval:** a range of plausible values for the true mean difference at the selected level.  
-  With the default \(\alpha=0.05\), this is a 95% confidence interval. If the interval excludes 0, the result is statistically significant at the corresponding two-sided level.
-
 ## Relationship to R (how to reproduce)
 Below is an R snippet that reproduces the paired t-test and the key descriptive checks using the same example dataset.
 
@@ -188,3 +179,16 @@ shapiro.test(d)
 - [Normality Tests](normality-tests.md)
 - [Home](../index.md)
 
+
+
+## Box and Whiskers Plot of Differences
+
+The independent **Box and Whiskers Plot of Differences** option starts **unchecked**. It is available only in the paired t-test form and works with Full Descriptive Statistics off or on. Leaving it off preserves the report-only default. The chart uses a defensive copy of the exact completed test vector **first input minus second input**, before optional descriptive calculations can sort it. It does not plot the two original groups or a difference of group means. Duplicate names retain first/second identity.
+
+Download [the worked missing-pair CSV](../assets/data/paired-differences/missing-pairs.csv). With Before selected first and After second, complete data rows 1,4,5,6 produce differences **[3, -2, 5, 2]**, n=4, mean=2, sample SD=sqrt(26/3), t=1.358732440973515, df=3 and two-sided p approximately 0.2673. Missing rows are excluded as pairs. If the header is in worksheet row20, the admitted source rows are21,24,25,26. Swapping the inputs gives [-3,2,-5,-2], mean=-2 and the opposite t sign, with the same p-value. Moving/reversing rows preserves the actual admitted order and physical source identities, rather than matching values or duplicate labels.
+
+The standard box uses the established SAS CDF quartile convention: integer n*p ranks average adjacent observations, otherwise use the next rank; median uses the ordinary middle value(s). For [3,-2,5,2], Q1=0, median=2.5, Q3=4; whiskers end at -2 and5. Tukey outliers lie strictly beyond Q1-1.5*IQR or Q3+1.5*IQR; whiskers end at the most extreme admitted values inside the fences. For [1,2,3,4,50], Q1=2, median=3, Q3=4, whiskers1 and4, and50 is an outlier. The mean marker follows the existing box style. Original measurement units and actual subtraction direction label the Y axis. Zero is enclosed and a subtle **No difference (0)** reference is a visual origin, not a confidence interval or rejection threshold.
+
+Representability is checked locally. Nonfinite differences or unsafe box/axis geometry give a plot-only diagnostic; existing inference/error policies remain. A valid constant-difference box can have coincident quartiles/whiskers. Small samples retain the existing test policy; a chart never fabricates a valid inference after an analysis failure. A failure in the original optional descriptive report is reported as an analysis/output failure, not as successful table output.
+
+After output/overwrite consent, the chart is created first, then the original report and optional descriptive table are written. The same owned chart moves24 points below the actual report extent after AutoFit, at the selected output left coordinate. Allocation/init/placement failures clean only the owned provisional shape; cleanup failure is reported separately. Valid tables survive a plot-only fault. No helper cells or new UDF are added. Existing screenshots above predate this option. Native Excel/COM/RefEdit/browser/WASM were NOT_RUN by Codex; owner manual retest is required.

@@ -52,6 +52,10 @@
     <OptionInfer>On</OptionInfer>
   </PropertyGroup>
   <ItemGroup>
+    <Reference Include="Microsoft.Office.Interop.Excel, Version=15.0.0.0, Culture=neutral, PublicKeyToken=71e9bce111e9429c, processorArchitecture=MSIL">
+      <HintPath>..\packages\Microsoft.Office.Interop.Excel.15.0.4795.1001\lib\net20\Microsoft.Office.Interop.Excel.dll</HintPath>
+      <EmbedInteropTypes>True</EmbedInteropTypes>
+    </Reference>
     <Reference Include="ExcelDna.Integration">
       <HintPath>..\packages\ExcelDna.Integration.1.9.0\lib\net462\ExcelDna.Integration.dll</HintPath>
     </Reference>
@@ -84,6 +88,10 @@
     <Import Include="Microsoft.VisualStudio.TestTools.UnitTesting" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="src\StandardBoxPlotCommandTests.vb" />
+    <Compile Include="src\PairedRangeAcquisitionTests.vb" />
+    <Compile Include="src\PairedDifferencePlotAdapterTests.vb" />
+    <Compile Include="..\BESHStat.Core.Tests\src\Graphics\PairedDifferencePlotTests.vb" />
     <Compile Include="src\MigrationRefEditBoundary09Tests.vb" />
     <Compile Include="src\UnivariateSelectionAdapterTests.vb" />
     <Compile Include="src\PairedBlockAdapterTests.vb" />

@@ -21,6 +21,27 @@ Friend NotInheritable Class OwnedStatisticalPlotOutput
         createOne As Func(Of StatisticalPlotSpec, Integer, T), write As System.Action, box As Func(Of Double),
         reportBottom As Func(Of Double), moveOne As Func(Of T, Double, Double), discardOne As Action(Of T),
         checkpoint As System.Action, notice As Action(Of Exception), Optional cleanupFailure As Action(Of Exception) = Nothing)
+        ExecutePrepared(specs, Function(spec) If(spec Is Nothing, "statistical chart", spec.Key),
+            Function(spec) spec IsNot Nothing AndAlso spec.Available,
+            Function(spec) If(spec Is Nothing, "Missing statistical chart specification.", spec.Diagnostic),
+            approved, createOne, write, box, reportBottom, moveOne, discardOne, checkpoint, notice, cleanupFailure)
+    End Sub
+
+    ''' <summary>One prepared standard plot, without manufacturing a CI/scatter specification.</summary>
+    Friend Shared Sub ExecuteSingle(Of TPrepared As Class, TOwned As Class)(prepared As TPrepared, key As String,
+        available As Func(Of TPrepared, Boolean), diagnosticText As Func(Of TPrepared, String), approved As Func(Of Boolean),
+        create As Func(Of TPrepared, Integer, TOwned), write As System.Action, reportBottom As Func(Of Double),
+        move As Func(Of TOwned, Double, Double), discard As Action(Of TOwned), checkpoint As System.Action,
+        notice As Action(Of Exception), Optional cleanupFailure As Action(Of Exception) = Nothing)
+        ExecutePrepared(New TPrepared() {prepared}, Function(item) key, available, diagnosticText,
+            approved, create, write, Nothing, reportBottom, move, discard, checkpoint, notice, cleanupFailure)
+    End Sub
+
+    Private Shared Sub ExecutePrepared(Of TPrepared As Class, T As Class)(specs As IReadOnlyList(Of TPrepared),
+        key As Func(Of TPrepared, String), available As Func(Of TPrepared, Boolean), diagnosticText As Func(Of TPrepared, String),
+        approved As Func(Of Boolean), createOne As Func(Of TPrepared, Integer, T), write As System.Action, box As Func(Of Double),
+        reportBottom As Func(Of Double), moveOne As Func(Of T, Double, Double), discardOne As Action(Of T),
+        checkpoint As System.Action, notice As Action(Of Exception), cleanupFailure As Action(Of Exception))
         If specs Is Nothing Then Throw New ArgumentNullException(NameOf(specs))
         If approved Is Nothing OrElse createOne Is Nothing OrElse write Is Nothing OrElse reportBottom Is Nothing OrElse moveOne Is Nothing OrElse discardOne Is Nothing Then
             Throw New ArgumentNullException(NameOf(approved), "Consent, creation, write, placement and discard callbacks are required.")
@@ -45,20 +66,20 @@ Friend NotInheritable Class OwnedStatisticalPlotOutput
             For index = 0 To specs.Count - 1
                 check()
                 Dim spec = specs(index)
-                If spec Is Nothing OrElse Not spec.Available Then
-                    pending.Add(New InvalidOperationException(If(spec Is Nothing, "Missing statistical chart specification.", spec.Key & ": " & spec.Diagnostic)))
+                If spec Is Nothing OrElse Not available(spec) Then
+                    pending.Add(New InvalidOperationException(If(spec Is Nothing, "Missing statistical chart specification.", key(spec) & ": " & diagnosticText(spec))))
                     Continue For
                 End If
                 Try
                     Dim value = createOne(spec, index)
                     If value Is Nothing Then Throw New InvalidOperationException("Chart creation returned no owned identity.")
-                    owned.Add(New OwnedItem(Of T) With {.Value = value, .Key = spec.Key})
+                    owned.Add(New OwnedItem(Of T) With {.Value = value, .Key = key(spec)})
                 Catch failure As OperationCanceledException
                     Throw
                 Catch failure As DocumentLifecycleException
                     Throw
                 Catch failure As Exception
-                    pending.Add(New InvalidOperationException(spec.Key & ": chart creation failed.", failure))
+                    pending.Add(New InvalidOperationException(key(spec) & ": chart creation failed.", failure))
                 End Try
                 check()
             Next

@@ -186,3 +186,8 @@ Enable **Cochran C / variance outlier** (default off) in standalone Homogeneity 
 
 
 For two-sample MW wide input, each RefEdit retains its selected worksheet/workbook; the two samples are read independently with their own bounds. Long MW group/value columns remain paired on the same worksheet. Selected-column occupancy is found before payload acquisition; both wide rectangles must fit the unchanged combined transport budget. This does not alter the ordinary grouped ANOVA/Dunnett/Hsu acquisition path.
+
+
+### Paired t-test difference plot input
+
+Select the two paired inputs in their intended subtraction order, on the same workbook/worksheet and aligned physical rows. Both bounded selections and whole-column selections use the existing selected-column occupancy resolver before reading values; the unchanged10,000-cell combined transport budget applies. Headers, numeric coercion and incomplete-pair exclusion retain the existing paired policy. Missing values exclude both members together; selections from different owners or sheets are rejected rather than joined by ordinal. The optional default-off difference box uses the exact admitted first-minus-second vector, including true source rows when acquisition supplies them. See the [worked missing-pair example](methods/paired-t-tests.md#box-and-whiskers-plot-of-differences).

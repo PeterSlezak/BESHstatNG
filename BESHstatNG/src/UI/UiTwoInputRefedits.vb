@@ -6,6 +6,8 @@ Imports Microsoft.Office.Interop.Excel
 
 
 Public Class UiTwoInputRefedits
+    Friend Property PairedRangeReader As IGroupedRangeReader55
+    Private pairedPlotRunning As Boolean
     Private ReadOnly agreementSourceRows As New System.Runtime.CompilerServices.ConditionalWeakTable(Of TwoGroupsPairedData, Integer())
 
 
@@ -33,6 +35,8 @@ Public Class UiTwoInputRefedits
         Me.TabPageOptionsDeming.Parent = Nothing
         Me.ckFirstRow.Visible = False
         Me.SetDemingExtendedControlsVisible(False)
+        Me.ckPairedDifferenceBoxPlot.Visible = False
+        Me.ckPairedDifferenceBoxPlot.Enabled = False
 
         If Me.Tag = HelpTopic.HotellingSTSquaredTest Then
             Me.TabPageOptionsHotteling.Parent = Me.TabMultipage
@@ -60,6 +64,8 @@ Public Class UiTwoInputRefedits
             Me.ckSignTest.Visible = True
 
         ElseIf Me.Tag = HelpTopic.PairedSingleSampleTTests Then
+            Me.ckPairedDifferenceBoxPlot.Visible = True
+            Me.ckPairedDifferenceBoxPlot.Enabled = True
             Me.TabPageOptions.Parent = Me.TabMultipage
             Me.ckSignTest.Visible = False
             Me.lblAlphaGlobal.Visible = False
@@ -84,7 +90,13 @@ Public Class UiTwoInputRefedits
         Me.WireHelp(Me.btnHelp)
     End Sub
 
-    Private Function getData(ByRef strErr As String) As TwoGroupsPairedData
+    Friend Function getData(ByRef strErr As String, Optional checkpoint As System.Action = Nothing) As TwoGroupsPairedData
+        If Me.Tag = HelpTopic.PairedSingleSampleTTests OrElse Me.Tag = HelpTopic.WilcoxonSignedRankTest Then
+            If PairedRangeReader IsNot Nothing Then Return WindowsPairedRangeReader.Acquire(Me.RefEdit1.InputAddress55(), Me.RefEdit2.InputAddress55(),
+                PairedRangeReader.WorkbookName, PairedRangeReader, strErr)
+            Return WindowsPairedRangeReader.Acquire(Me.RefEdit1.InputAddress55(), Me.RefEdit2.InputAddress55(),
+                Me.RefEdit1.ExcelWorkBook, Me.RefEdit2.ExcelWorkBook, checkpoint, strErr)
+        End If
         Dim out = New TwoGroupsPairedData
         Dim columData = New DataObj
         'for by ID declarations
@@ -101,10 +113,6 @@ Public Class UiTwoInputRefedits
         'Data can be only form one sheet because of the above check
         refFinal = refId & ", " & Replace(refData, WorksheetNameFromRefAdress(refData, True, Me.RefEdit2.ExcelWorkBook) & "!", String.Empty) 'Remove "Sheet1!" from string
         ExcelDnaDataImporter.ImportInto(columData, refFinal, True)
-
-        If Me.Tag = HelpTopic.PairedSingleSampleTTests OrElse Me.Tag = HelpTopic.WilcoxonSignedRankTest Then
-            Return WindowsPairedInputAdapter.SelectPairs(columData, strErr)
-        End If
 
         'get unique group IDs
         out.X = columData.DataDbl
@@ -217,6 +225,11 @@ Public Class UiTwoInputRefedits
                     MsgBox(errText, vbExclamation)
                     Exit Sub
                 End If
+            End If
+
+            If Me.Tag = HelpTopic.PairedSingleSampleTTests AndAlso Me.ckPairedDifferenceBoxPlot.Checked Then
+                Me.RunPairedDifferencePlot()
+                Return
             End If
 
             'Get Data
@@ -508,6 +521,40 @@ Public Class UiTwoInputRefedits
     End Sub
 
 
+    Private Function PairedPlotStamp() As String
+        Return String.Join("|", {CStr(Me.Tag), Me.RefEdit1.InputAddress55(), Me.RefEdit2.InputAddress55(), Me.RefEditOutput.Address,
+            Me.optWorkbook.Checked.ToString(), Me.optWorksheet.Checked.ToString(), Me.optOutputRange.Checked.ToString(),
+            Me.ckDescriptiveStatistics.Checked.ToString(), Me.ckPairedDifferenceBoxPlot.Checked.ToString()})
+    End Function
+
+    Private Sub RunPairedDifferencePlot()
+        If pairedPlotRunning Then Throw New InvalidOperationException("A paired difference plot request is already running.")
+        pairedPlotRunning = True
+        Try
+            Dim stamp = PairedPlotStamp(), firstContext = Me.RefEdit1.ExcelWorkBook, secondContext = Me.RefEdit2.ExcelWorkBook
+            Dim outputContext = Me.RefEditOutput.ExcelWorkBook
+            Dim sourceSheet = WorksheetFromRefAdress(Me.RefEdit1.InputAddress55(), firstContext)
+            Dim outputKind = If(Me.optWorkbook.Checked, 2, If(Me.optWorksheet.Checked, 1, 0))
+            Dim current As Func(Of Boolean) = Function() Not Me.IsDisposed AndAlso pairedPlotRunning AndAlso stamp = PairedPlotStamp() AndAlso
+                Object.ReferenceEquals(firstContext, Me.RefEdit1.ExcelWorkBook) AndAlso Object.ReferenceEquals(secondContext, Me.RefEdit2.ExcelWorkBook) AndAlso
+                Object.ReferenceEquals(outputContext, Me.RefEditOutput.ExcelWorkBook)
+            Using session = StatisticalOutputSession.Capture(sourceSheet, outputKind, Me.RefEditOutput.Address, outputContext, current)
+                Dim errorText As String = "", data = Me.getData(errorText, AddressOf session.EnsureCurrent)
+                session.EnsureCurrent()
+                If errorText <> "" Then
+                    MsgBox(errorText, vbExclamation) : Return
+                End If
+                Dim descriptive As Func(Of TwoGroupsPairedData, Double(), ResultTable) = Nothing
+                If Me.ckDescriptiveStatistics.Checked Then descriptive = Function(input, differences) Me.ComputeDescriptiveStatistics(input, differences)
+                Dim prepared = WindowsPairedTtest.Prepare(data, True, descriptive)
+                session.EnsureCurrent()
+                WindowsPairedPlotOutput.Execute(session, prepared)
+            End Using
+        Finally
+            pairedPlotRunning = False
+        End Try
+    End Sub
+
     Private Sub RunPairedTtest(data As TwoGroupsPairedData)
         Dim WriteRes = New ExcelDnaResultWriter
         Dim tt = New parametric.PairedTtest(data.X, {data.name1, data.name2})
@@ -657,7 +704,7 @@ Public Class UiTwoInputRefedits
         Return bOut
     End Function
 
-    Private Function ComputeDescriptiveStatistics(data As TwoGroupsPairedData, Optional diffs() As Double = Nothing) As ResultTable
+    Friend Function ComputeDescriptiveStatistics(data As TwoGroupsPairedData, Optional diffs() As Double = Nothing) As ResultTable
         Dim descTable = New ResultTable
         Dim ds1 = New DescriptiveStat(Matrix.GetColumnFrom2Darray(data.X, 0))
         Dim ds2 = New DescriptiveStat(Matrix.GetColumnFrom2Darray(data.X, 1))

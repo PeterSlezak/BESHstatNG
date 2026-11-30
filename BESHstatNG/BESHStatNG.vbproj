@@ -98,6 +98,9 @@
     <Import Include="System.Threading.Tasks" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="src\DM\WindowsPairedRangeReader.vb" />
+    <Compile Include="src\DM\WindowsPairedTtest.vb" />
+    <Compile Include="src\DM\WindowsPairedPlotOutput.vb" />
     <Compile Include="BESHStatAddIn.vb" />
     <Compile Include="My Project\AssemblyInfo.vb" />
     <Compile Include="My Project\Application.Designer.vb">

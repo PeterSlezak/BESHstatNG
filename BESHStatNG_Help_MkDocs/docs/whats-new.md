@@ -1,5 +1,7 @@
 # What's New
 
+- Paired T-test adds an independent, initially unchecked Box and Whiskers Plot of Differences. It plots the exact tested first-minus-second differences with standard quartiles/outliers and a zero reference; missing pairs and signed source order are preserved. Full Descriptive Statistics remains independent. Native owner retest pending.
+
 ## Ordinal-association confidence-interval plots (04A.67, development source)
 
 - Ordinal-association confidence-interval plots

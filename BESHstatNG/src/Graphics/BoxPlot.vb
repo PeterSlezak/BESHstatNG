@@ -77,6 +77,10 @@ Namespace graphics
         ' Nothing preserves every existing caller's creation/placement behavior.
         Friend Property CreatedChart52 As Action(Of Shape)
         ''' <summary>Grouped input data (each group is a separate array).</summary>
+        Private pPrepared As BoxPlotSeriesData
+        Friend Property AxisOverride As ChartAxisScaleResult
+        Friend Property ChartTitle As String = "Box and Whiskers plot"
+        Friend Property ShowZeroReference As Boolean
         Private pData()() As Double
 
         ''' <summary>Sample sizes for each group.</summary>
@@ -175,9 +179,13 @@ Namespace graphics
             pYName = strYname
         End Sub
 
-        ''' <summary>
-        ''' Assigns the worksheet used for plotting and stores its parent workbook.
-        ''' </summary>
+        ''' <summary>Reuse the already prepared ordinary box summary without recalculating quartiles.</summary>
+        Friend Sub New(prepared As BoxPlotSeriesData, strYname As String)
+            Me.New(prepared.Groups.Select(Function(group) group.Aggregate.RawValues).ToArray(), prepared.Labels, strYname:=strYname)
+            pPrepared = prepared
+        End Sub
+
+        ''' <summary>Assigns the worksheet used for plotting and stores its parent workbook.</summary>
         Public WriteOnly Property SetWs() As Worksheet
             Set(ws As Worksheet)
                 pWS = ws
@@ -237,8 +245,6 @@ Namespace graphics
         Sub AddBoxPlot(Optional appearance As BoxPlotAppearance = Nothing,
                        Optional chartWidth As Nullable(Of Double) = Nothing,
                        Optional chartHeight As Nullable(Of Double) = Nothing)
-            Dim i As Long, j As Long
-            Dim udBoxPlotAxis As CHARTscale 'for axis scaling
             Dim useLegacyAppearance As Boolean = (appearance Is Nothing)
 
             If Me.pWS Is Nothing Then Throw New InvalidOperationException("A worksheet must be assigned before creating a box plot.")
@@ -253,11 +259,21 @@ Namespace graphics
             End If
 
             'compute optimal axis borders and scale
-            Dim axis = BoxPlotDataCore.Axis(pMins, pMaxs)
-            udBoxPlotAxis = New CHARTscale With {.Min = axis.Min, .Max = axis.Max, .Scale = axis.Scale}
+            Dim axis = If(AxisOverride, BoxPlotDataCore.Axis(pMins, pMaxs))
 
             Dim chartShape As Object = Me.pWS.Shapes.AddChart
             If CreatedChart52 IsNot Nothing Then CreatedChart52.Invoke(CType(chartShape, Shape))
+            RenderAllocatedBox(chartShape, appearance, axis, chartWidth, chartHeight)
+        End Sub
+
+        ''' <summary>The shipping standard box command stream on its allocated identity.
+        ''' Managed recorders model Excel's one-based collections; native allocation remains above.</summary>
+        Friend Sub RenderAllocatedBox(chartShape As Object, appearance As BoxPlotAppearance, axis As ChartAxisScaleResult,
+                                      Optional chartWidth As Nullable(Of Double) = Nothing,
+                                      Optional chartHeight As Nullable(Of Double) = Nothing)
+            Dim i As Long, j As Long
+            Dim useLegacyAppearance As Boolean = (appearance Is Nothing)
+            Dim udBoxPlotAxis As New CHARTscale With {.Min = axis.Min, .Max = axis.Max, .Scale = axis.Scale}
             If chartWidth.HasValue Then chartShape.Width = CSng(chartWidth.Value)
             If chartHeight.HasValue Then chartShape.Height = CSng(chartHeight.Value)
 
@@ -436,7 +452,7 @@ Namespace graphics
                 .Legend.Delete()
                 .HasTitle = False
                 .HasTitle = True
-                .ChartTitle.Text = "Box and Whiskers plot"
+                .ChartTitle.Text = ChartTitle
                 If Me.pYName <> String.Empty Then
                     .Axes(XlAxisType.xlValue, XlAxisGroup.xlPrimary).HasTitle = False
                     .Axes(XlAxisType.xlValue, XlAxisGroup.xlPrimary).HasTitle = True
@@ -454,6 +470,23 @@ Namespace graphics
                         .HasMajorGridlines = True
                     End If
                 End With
+
+                If ShowZeroReference Then
+                    Dim reference As Object = .SeriesCollection.NewSeries()
+                    reference.Name = "No difference (0)"
+                    reference.ChartType = XlChartType.xlXYScatter
+                    reference.AxisGroup = XlAxisGroup.xlPrimary
+                    reference.XValues = New Double() {1.0R}
+                    reference.Values = New Double() {0.0R}
+                    reference.MarkerStyle = XlMarkerStyle.xlMarkerStyleNone
+                    reference.Format.Line.Visible = False
+                    reference.HasErrorBars = True
+                    reference.ErrorBar(Direction:=XlErrorBarDirection.xlX, Include:=Constants.xlBoth,
+                                       Type:=XlErrorBarType.xlErrorBarTypeFixedValue, amount:=0.45R)
+                    reference.ErrorBars.EndStyle = XlEndStyleCap.xlNoCap
+                    reference.ErrorBars.Format.Line.ForeColor.RGB = RGB(160, 160, 160)
+                    reference.ErrorBars.Format.Line.Weight = 0.75R
+                End If
 
                 'Raw observations use scatter series so the points remain tied to the
                 'chart axes when the chart is resized. The jitter is deterministic.
@@ -569,7 +602,7 @@ Namespace graphics
             Next
         End Sub
 
-        Private Shared Sub AddOutlierSeries(seriesCollection As SeriesCollection,
+        Private Shared Sub AddOutlierSeries(seriesCollection As Object,
                                             value As Double,
                                             xValue As Double,
                                             markerColor As Integer)
@@ -663,7 +696,7 @@ Namespace graphics
                 'DescriptiveStat.QuartilesComp sorts its input in place. Work on a
                 'clone so the original observation order remains available for the
                 'optional jittered raw-point layer.
-                Dim aggregate = BoxPlotDataCore.Aggregate(pData(i))
+                Dim aggregate = If(pPrepared Is Nothing, BoxPlotDataCore.Aggregate(pData(i)), pPrepared.Groups(CInt(i)).Aggregate)
                 Dim arTemporal() As Double = aggregate.SortedValues
                 Dim smallFlags = aggregate.SmallOutlierFlags, largeFlags = aggregate.LargeOutlierFlags
 
@@ -719,15 +752,15 @@ Namespace graphics
                 With DirectCast(Me.pDSCollection.Item(i + 1), BoxGroupAggregateData) 'DescriptiveS
                     'Plot Blank
 
-                    Dim segments = BoxSegmentsCore.Compute(.LQuartile, .Median, .UQuartile)
+                    Dim segments = If(pPrepared Is Nothing, BoxSegmentsCore.Compute(.LQuartile, .Median, .UQuartile), pPrepared.Groups(CInt(i)).Segments)
                     pPlotBlank(i) = segments.Blank
                     pPlotMedian(i) = segments.Median
                     pPlotQ3(i) = segments.Q3
                     pPlotQ3Minus(i) = segments.Q3Minus
                     pPlotMedianMinus(i) = segments.MedianMinus
 
-                    pWhiskerQ3(i) = BoxPlotDataCore.UpperWhisker(DirectCast(pDSCollection.Item(i + 1), BoxGroupAggregateData), pData(i), CInt(pNs(i)), pArNOutliersBig(i))
-                    pWhiskerQ1(i) = BoxPlotDataCore.LowerWhisker(DirectCast(pDSCollection.Item(i + 1), BoxGroupAggregateData), pData(i), CInt(pNs(i)), pArNOutliersSmall(i))
+                    pWhiskerQ3(i) = If(pPrepared Is Nothing, BoxPlotDataCore.UpperWhisker(DirectCast(pDSCollection.Item(i + 1), BoxGroupAggregateData), pData(i), CInt(pNs(i)), pArNOutliersBig(i)), pPrepared.Groups(CInt(i)).UpperWhiskerLength)
+                    pWhiskerQ1(i) = If(pPrepared Is Nothing, BoxPlotDataCore.LowerWhisker(DirectCast(pDSCollection.Item(i + 1), BoxGroupAggregateData), pData(i), CInt(pNs(i)), pArNOutliersSmall(i)), pPrepared.Groups(CInt(i)).LowerWhiskerLength)
 
                     pQ1(i) = .LQuartile
                     pQ3(i) = .UQuartile

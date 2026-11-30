@@ -682,7 +682,7 @@ methods:
 - key: PairedSingleSampleTTests
   title: Paired (single sample) T tests
   slug: paired-t-tests
-  short: "**Includes:** Paired t-test (matched pairs).  \nCompare two paired measurements on the same subjects by testing the mean of differences."
+  short: "**Includes:** Paired t-test (matched pairs).  \nCompare two paired measurements on the same subjects by testing the mean of differences. Optional default-off difference box uses the exact tested first-minus-second vector, standard Tukey summary and zero reference; descriptive output remains independent."
   ribbonIds:
   - btm3_1PairedT
   onActions:

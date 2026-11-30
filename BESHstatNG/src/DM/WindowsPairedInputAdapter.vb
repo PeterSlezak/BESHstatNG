@@ -10,6 +10,7 @@ Imports BESHStatNG.ExcelCommon
 Public NotInheritable Class WindowsPairedInputAdapter
     ' Operation-keyed immutable parser evidence. No synthetic IDs or native object ownership.
     Private Shared ReadOnly blockEvidence As New System.Runtime.CompilerServices.ConditionalWeakTable(Of MultiGroupsPairedData, SpreadsheetNumericBlocks)
+    Private Shared ReadOnly pairEvidence As New System.Runtime.CompilerServices.ConditionalWeakTable(Of TwoGroupsPairedData, SpreadsheetPairedNumericInput)
     Private Shared ReadOnly nestedEvidence As New System.Runtime.CompilerServices.ConditionalWeakTable(Of MultiGroupsPairedDataObj, NestedSelectionEvidence)
     Private NotInheritable Class NestedSelectionEvidence
         Public Sub New(original As SpreadsheetNestedInput, coreInput As SpreadsheetNestedInput)
@@ -63,7 +64,29 @@ Public NotInheritable Class WindowsPairedInputAdapter
             values(i, 0) = result.Data.Pairs(i).First.Value
             values(i, 1) = result.Data.Pairs(i).Second.Value
         Next
-        Return New TwoGroupsPairedData With {.X = values, .name1 = imported.varNames(0), .name2 = imported.varNames(1)}
+        Dim admitted = New TwoGroupsPairedData With {.X = values, .name1 = imported.varNames(0), .name2 = imported.varNames(1)}
+        Dim physical = ExcelDnaDataImporter.GetPhysicalImportEvidence(imported.CoreTable)
+        Dim pairs As New List(Of SpreadsheetNumericPair)
+        For Each pair In result.Data.Pairs
+            Dim first = pair.First, second = pair.Second
+            If physical IsNot Nothing AndAlso physical.Success Then
+                Dim firstSource = physical.Data.SourceAt(first.SelectedRow - 1, 0)
+                Dim secondSource = physical.Data.SourceAt(second.SelectedRow - 1, 1)
+                first = New SpreadsheetNumericObservation(first.Value, firstSource.SelectedRow, firstSource.SelectedColumn, firstSource.WorksheetRow, firstSource.WorksheetColumn)
+                second = New SpreadsheetNumericObservation(second.Value, secondSource.SelectedRow, secondSource.SelectedColumn, secondSource.WorksheetRow, secondSource.WorksheetColumn)
+            End If
+            pairs.Add(New SpreadsheetNumericPair(first, second))
+        Next
+        pairEvidence.Add(admitted, New SpreadsheetPairedNumericInput(admitted.name1, admitted.name2, pairs))
+        Return admitted
+    End Function
+
+    ''' <summary>Immutable parser evidence for these admitted pairs. Unknown columns remain zero.
+    ''' No source cells are read and no mutable input array is returned.</summary>
+    Public Shared Function GetPairEvidence(data As TwoGroupsPairedData) As SpreadsheetPairedNumericInput
+        Dim result As SpreadsheetPairedNumericInput = Nothing
+        If data IsNot Nothing Then pairEvidence.TryGetValue(data, result)
+        Return result
     End Function
 
     Public Shared Function SelectBlocks(imported As DataObj, ByRef errorText As String) As MultiGroupsPairedData

@@ -40,6 +40,7 @@ Partial Class UiTwoInputRefedits
         Me.lblAlphaGlobal = New System.Windows.Forms.Label()
         Me.spinBtnAlphaGlobal = New System.Windows.Forms.NumericUpDown()
         Me.ckSignTest = New System.Windows.Forms.CheckBox()
+        Me.ckPairedDifferenceBoxPlot = New System.Windows.Forms.CheckBox()
         Me.ckDescriptiveStatistics = New System.Windows.Forms.CheckBox()
         Me.TabPageOptionsHotteling = New System.Windows.Forms.TabPage()
         Me.lblAlphaHottelings = New System.Windows.Forms.Label()
@@ -290,6 +291,7 @@ Partial Class UiTwoInputRefedits
         Me.TabPageOptions.Controls.Add(Me.lblAlphaGlobal)
         Me.TabPageOptions.Controls.Add(Me.spinBtnAlphaGlobal)
         Me.TabPageOptions.Controls.Add(Me.ckSignTest)
+        Me.TabPageOptions.Controls.Add(Me.ckPairedDifferenceBoxPlot)
         Me.TabPageOptions.Controls.Add(Me.ckDescriptiveStatistics)
         Me.TabPageOptions.Location = New System.Drawing.Point(4, 25)
         Me.TabPageOptions.Name = "TabPageOptions"
@@ -333,6 +335,19 @@ Partial Class UiTwoInputRefedits
         Me.ckSignTest.TabIndex = 4
         Me.ckSignTest.Text = "Sign Test"
         Me.ckSignTest.UseVisualStyleBackColor = True
+        '
+        'ckPairedDifferenceBoxPlot
+        '
+        Me.ckPairedDifferenceBoxPlot.AutoSize = True
+        Me.ckPairedDifferenceBoxPlot.Checked = False
+        Me.ckPairedDifferenceBoxPlot.CheckState = System.Windows.Forms.CheckState.Unchecked
+        Me.ckPairedDifferenceBoxPlot.Location = New System.Drawing.Point(19, 43)
+        Me.ckPairedDifferenceBoxPlot.Name = "ckPairedDifferenceBoxPlot"
+        Me.ckPairedDifferenceBoxPlot.Size = New System.Drawing.Size(298, 20)
+        Me.ckPairedDifferenceBoxPlot.TabIndex = 7
+        Me.ckPairedDifferenceBoxPlot.Text = "Box and Whiskers Plot of Differences"
+        Me.ckPairedDifferenceBoxPlot.UseVisualStyleBackColor = True
+        Me.ckPairedDifferenceBoxPlot.Visible = False
         '
         'ckDescriptiveStatistics
         '
@@ -1105,6 +1120,7 @@ Partial Class UiTwoInputRefedits
     Friend WithEvents btCompute As Windows.Forms.Button
     Friend WithEvents ckDescriptiveStatistics As Windows.Forms.CheckBox
     Friend WithEvents ckSignTest As Windows.Forms.CheckBox
+    Friend WithEvents ckPairedDifferenceBoxPlot As Windows.Forms.CheckBox
     Friend WithEvents progressBarExactCalc As Windows.Forms.ProgressBar
     Friend WithEvents grpOutput As Windows.Forms.GroupBox
     Friend WithEvents RefEditOutput As Global.BESHStatNG.Excel2007RefEdit
