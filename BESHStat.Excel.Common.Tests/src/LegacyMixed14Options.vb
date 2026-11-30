@@ -3,7 +3,7 @@ Option Strict On
 Imports System
 Imports System.Linq
 Imports System.Globalization
-Imports BESHStatNG.regression
+Imports BESHStatNG.Core.regression
 
 ' Source-derived unchanged merged helper. Only declaration visibility/static ownership adapted.
 Public NotInheritable Class LegacyMixed14Options

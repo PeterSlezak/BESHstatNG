@@ -1,8 +1,9 @@
 ﻿Option Explicit On
 Option Strict On
+Imports BESHStatNG.Core
 
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
-Imports SF = BESHStatNG.StatFunc
+Imports SF = BESHStatNG.Core.StatFunc
 
 <TestClass>
 Public Class StatFuncCoreTests
@@ -122,7 +123,7 @@ Public Class StatFuncCoreTests
         Assert.AreEqual(30.0R, SF.SumSq(values), 0.0R)
 
         Dim quartileInput() As Double = {8.0R, 1.0R, 6.0R, 3.0R, 5.0R, 2.0R, 7.0R, 4.0R}
-        Dim quartiles As BESHStatNG.udQuartiles = SF.QuartilesComp(quartileInput)
+        Dim quartiles As Global.BESHStatNG.Core.udQuartiles = SF.QuartilesComp(quartileInput)
         Assert.AreEqual(2.5R, quartiles.Q1, 0.0R)
         Assert.AreEqual(4.5R, quartiles.Median, 0.0R)
         Assert.AreEqual(6.5R, quartiles.Q3, 0.0R)

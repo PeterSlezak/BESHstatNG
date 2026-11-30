@@ -1,11 +1,12 @@
 Option Explicit On
 Option Strict On
 Option Infer On
+Imports BESHStatNG.Core
 Imports System
 Imports System.Collections.Generic
 Imports System.Linq
 
-Namespace ExcelCommon
+
     Public Enum AgreementMethod
         Deming
         LinConcordance
@@ -67,4 +68,3 @@ Namespace ExcelCommon
             End Select
         End Function
     End Class
-End Namespace

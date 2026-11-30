@@ -5,7 +5,7 @@ Imports System
 Imports System.Collections.Generic
 Imports System.Linq
 
-Namespace ExcelCommon
+
     ''' <summary>Post-conversion observation axis. Never parses, filters, coerces, sorts or re-pairs.
     ''' Cell/subject values are detached primitive host values; arrays are copied without string conversion.</summary>
     Public NotInheritable Class AgreementInputAxis
@@ -65,4 +65,3 @@ Namespace ExcelCommon
             Return New AgreementInputAxis(blocks.Blocks.Count, blocks.Names, blocks.Blocks.Select(Function(b) b(0).WorksheetRow))
         End Function
     End Class
-End Namespace

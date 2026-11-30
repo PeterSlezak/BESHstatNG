@@ -4,9 +4,9 @@ Option Infer On
 Imports System
 Imports System.Linq
 Imports System.Collections.Generic
-Imports BESHStatNG
-Imports BESHStatNG.ExcelCommon
-Imports BESHStatNG.StatisticalProcessControl
+Imports BESHStatNG.Core, BESHStatNG
+Imports BESHStatNG.Excel.Common
+Imports BESHStatNG.Core.StatisticalProcessControl
 Namespace Global.Legacy36
 ' Source-slice transcription of the untouched RenderPanel/AddReferenceLine/
 ' AddZoneLine/AddConstantReferenceLine admission and native call order.

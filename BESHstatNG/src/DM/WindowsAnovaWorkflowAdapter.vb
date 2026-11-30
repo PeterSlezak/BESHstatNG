@@ -1,10 +1,11 @@
 Option Explicit On
 Option Strict On
+Imports BESHStatNG.Core
 Imports System
 Imports System.Collections.Generic
 Imports System.Linq
 Imports System.Threading
-Imports BESHStatNG.ExcelCommon
+Imports BESHStatNG.Excel.Common
 
 ''' <summary>Host-free data/result adaptation. Native acquisition, controls, charts and writes
 ''' are outside this bridge. Existing Core sorting effects are replayed only for legacy callers.</summary>

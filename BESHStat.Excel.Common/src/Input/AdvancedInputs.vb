@@ -4,7 +4,7 @@ Option Strict On
 Imports System
 Imports System.Collections.Generic
 
-Namespace ExcelCommon
+
     ''' <summary>Common row policy; indices are zero-based in the selected rectangle.</summary>
     Public Class SpreadsheetMatrixParseOptions
         Public Property Header As SpreadsheetHeaderMode = SpreadsheetHeaderMode.Required
@@ -155,4 +155,3 @@ Namespace ExcelCommon
             MyBase.New(matrix.Source, matrix.Columns, matrix.Rows, matrix.DateSerialOrigin)
         End Sub
     End Class
-End Namespace

@@ -1,10 +1,11 @@
 Option Explicit On
 Option Strict On
+Imports BESHStatNG.Core
 Imports System
 Imports System.Collections.Generic
 Imports System.Linq
 
-Namespace ExcelCommon
+
     Public Enum MultivariateModelAxis
         InputObservations
         ActiveObservations
@@ -62,4 +63,3 @@ Namespace ExcelCommon
         Public ReadOnly Property Request As MultivariatePlotIntent
         Public ReadOnly Property Shape As MultivariateArrayShape
     End Class
-End Namespace

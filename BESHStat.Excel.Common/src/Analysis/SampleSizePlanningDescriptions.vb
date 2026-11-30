@@ -2,9 +2,9 @@ Option Explicit On
 Option Strict On
 Option Infer On
 Imports System
-Imports BESHStatNG.SampleSizeCalc
+Imports BESHStatNG.Core.SampleSizeCalc
 
-Namespace ExcelCommon
+
     Public NotInheritable Class SampleSizePlanningDescriptions
         Private Sub New()
         End Sub
@@ -27,4 +27,3 @@ Namespace ExcelCommon
             End Select
         End Function
     End Class
-End Namespace

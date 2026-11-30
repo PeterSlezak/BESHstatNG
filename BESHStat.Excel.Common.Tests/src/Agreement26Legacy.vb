@@ -2,8 +2,8 @@ Option Explicit On
 Option Strict On
 Option Infer On
 Imports System
-Imports BESHStatNG.Agreement
-Imports BESHStatNG.ExcelCommon
+Imports BESHStatNG.Core.Agreement
+Imports BESHStatNG.Excel.Common
 
 ''' <summary>Inert original Windows option/dispatch derivative. No estimator or native object.</summary>
 Public NotInheritable Class Agreement26Legacy

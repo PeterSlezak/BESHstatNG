@@ -1,11 +1,12 @@
 Option Explicit On
 Option Strict On
 Option Infer On
+Imports BESHStatNG.Core
 Imports System
 Imports System.Linq
 Imports System.Collections.Generic
-Imports BESHStatNG.StatisticalProcessControl
-Namespace ExcelCommon
+Imports BESHStatNG.Core.StatisticalProcessControl
+
 Public Enum SpcSeriesRole36
     Statistic
     Center
@@ -53,7 +54,7 @@ Public NotInheritable Class SpcPanelPresentation36
                 minimum=nextBounds.Min : maximum=nextBounds.Max
             Next
         Next
-        If Chart34.SpcChartPreparation34.PanelSupportsSpecificationLimits(panel.Panel.PanelType) Then
+        If Global.BESHStatNG.Excel.Common.Chart34.SpcChartPreparation34.PanelSupportsSpecificationLimits(panel.Panel.PanelType) Then
             If showSpecs Then
                 Dim lower=SpcAxisBoundsCore.SpcOptionalExtent(specifications.LowerSpecificationLimit,minimum,maximum)
                 minimum=lower.Min : maximum=lower.Max
@@ -85,7 +86,7 @@ Public NotInheritable Class SpcPanelPresentation36
             add(SpcSeriesRole36.Zone,"+1 sigma",c(CInt(SpcChartChannel.UpperOneSigma)),False,Not showZoneLegend)
             add(SpcSeriesRole36.Zone,"+2 sigma",c(CInt(SpcChartChannel.UpperTwoSigma)),False,Not showZoneLegend)
         End If
-        If Chart34.SpcChartPreparation34.PanelSupportsSpecificationLimits(panel.Panel.PanelType) Then
+        If Global.BESHStatNG.Excel.Common.Chart34.SpcChartPreparation34.PanelSupportsSpecificationLimits(panel.Panel.PanelType) Then
             Dim count=c(0).Count
             Dim constant As Func(Of Double,Double?())=Function(v) SpcAxisBoundsCore.SpcConstantReference(count,v).Select(Function(x) CType(x,Double?)).ToArray()
             If showSpecs Then
@@ -99,4 +100,3 @@ Public NotInheritable Class SpcPanelPresentation36
         Series=result.AsReadOnly()
     End Sub
 End Class
-End Namespace

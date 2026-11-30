@@ -1,13 +1,14 @@
 Option Explicit On
 Option Strict On
+Imports BESHStatNG.Core
 
 Imports System
 Imports System.Collections.Generic
 Imports System.Globalization
 Imports System.Linq
-Imports BESHStatNG.AppInfrastructure
-Imports BESHStatNG.ExcelCommon
-Imports Excel = Microsoft.Office.Interop.Excel
+Imports BESHStatNG.Core.AppInfrastructure, BESHStatNG.AppInfrastructure
+Imports BESHStatNG.Excel.Common
+Imports InteropExcel = Microsoft.Office.Interop.Excel
 
 Partial Public Class Ui0OneRefeditMulticol
     Private ordinalPlotRunning As Boolean
@@ -50,7 +51,7 @@ Partial Public Class Ui0OneRefeditMulticol
                 Object.ReferenceEquals(sourceContext, Me.RefEdit1.ExcelWorkBook) AndAlso Object.ReferenceEquals(outputContext, Me.RefEditOutput.ExcelWorkBook)
             Using session = StatisticalOutputSession.Capture(sourceSheet, outputKind, Me.RefEditOutput.Address, outputContext, current)
                 session.EnsureCurrent()
-                Dim sourceBook = DirectCast(sourceSheet.Parent, Excel.Workbook)
+                Dim sourceBook = DirectCast(sourceSheet.Parent, InteropExcel.Workbook)
                 Dim reference = prepareRef2D(sourceAddress, sourceBook)
                 Dim imported As New DataObj
                 imported.LoadCoreDataTable(ExcelDnaDataImporter.ImportFromBook55(reference, True, sourceBook), cloneTable:=False)

@@ -2,8 +2,8 @@ Option Strict On
 Option Explicit On
 Imports System
 Imports BESHStatNG.Test.Harness45
-Imports BESHStatNG.AppInfrastructure
-Imports BESHStatNG.ExcelCommon
+Imports BESHStatNG.Core.AppInfrastructure, BESHStatNG.AppInfrastructure
+Imports BESHStatNG.Excel.Common
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
 
 <TestClass, DoNotParallelize>

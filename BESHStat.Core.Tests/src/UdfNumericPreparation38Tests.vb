@@ -1,10 +1,11 @@
 Option Explicit On
 Option Strict On
+Imports BESHStatNG.Core.distributions
 
 Imports System
 Imports System.Threading.Tasks
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
-Imports BESHStatNG.WorksheetCompatibility
+Imports BESHStatNG.Core.WorksheetCompatibility
 
 <TestClass>
 Public Class UdfNumericPreparation38Tests
@@ -109,7 +110,7 @@ Public Class UdfNumericPreparation38Tests
     Public Sub DistributionPreparationRetainsEngineBitsAndTailOrder()
         For Each tuple As Double() In New Double()() {New Double() {0.0, 20.0, 5.0}, New Double() {3.5, 20.0, 5.0}, New Double() {0.2, 2.5, 2.0}}
             Dim fault As Integer
-            Dim raw As Double = BESHStatNG.distributions.Distributions.PRTRNG(tuple(0), tuple(1), tuple(2), fault)
+            Dim raw As Double = Global.BESHStatNG.Core.distributions.Distributions.PRTRNG(tuple(0), tuple(1), tuple(2), fault)
             Assert.AreEqual(0, fault)
             Dim cdf = UdfNumericPreparation38.PrepareStudentizedRangeCdf(tuple(0), tuple(1), tuple(2))
             Assert.IsTrue(cdf.HasValue)
@@ -119,7 +120,7 @@ Public Class UdfNumericPreparation38Tests
             If expected > 1 Then expected = 1.0
             Assert.AreEqual(BitConverter.DoubleToInt64Bits(expected), BitConverter.DoubleToInt64Bits(UdfNumericPreparation38.PrepareStudentizedRangeTail(tuple(0), tuple(1), tuple(2)).Value))
         Next
-        Dim density = BESHStatNG.distributions.Distributions.F_PDF(1.25, 5.0, 10.0)
+        Dim density = Global.BESHStatNG.Core.distributions.Distributions.F_PDF(1.25, 5.0, 10.0)
         Assert.AreEqual(BitConverter.DoubleToInt64Bits(density), BitConverter.DoubleToInt64Bits(UdfNumericPreparation38.PrepareFDistributionDensity(1.25, 5.0, 10.0).Value))
     End Sub
 

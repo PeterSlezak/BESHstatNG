@@ -1,11 +1,12 @@
 Option Explicit On
 Option Strict On
+Imports BESHStatNG.Excel.Common.Chart34
 Imports System
 Imports System.Linq
 Imports System.Globalization
 Imports System.Reflection
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
-Imports BESHStatNG
+Imports BESHStatNG.Core, BESHStatNG
 Imports Batch34PreparationFixtures
 <TestClass>
 Public Class Graphics34CompletionPreparationTests
@@ -53,30 +54,30 @@ Public Class Graphics34CompletionPreparationTests
                 Dim owner = If(family = "Spc" AndAlso (method.Name = "NormalizeText" OrElse method.Name = "NormalizeNumberFormat"), adapter.Assembly.GetType("BESHStatNG.graphics.SpcControlChartAppearanceOptions", True), adapter)
                 Dim currentName = method.Name
                 Select Case family & "." & method.Name
-                    Case "Bullet.BuildAutomaticNumberFormat" : owner = GetType(Global.BESHStatNG.ExcelCommon.Chart34.BulletChartPreparation34) : currentName = "BuildAutomaticNumberFormat"
-                    Case "Bullet.Clip01" : owner = GetType(Global.BESHStatNG.BulletMeasuredGeometryCore) : currentName = "Clip01"
-                    Case "Bullet.FormatNumeric" : owner = GetType(Global.BESHStatNG.ExcelCommon.Chart34.BulletChartPreparation34) : currentName = "FormatNumeric"
-                    Case "Bullet.RequiredDecimalPlaces" : owner = GetType(Global.BESHStatNG.ExcelCommon.Chart34.BulletChartPreparation34) : currentName = "RequiredDecimalPlaces"
-                    Case "Bullet.ResolveNumberFormat" : owner = GetType(Global.BESHStatNG.ExcelCommon.Chart34.BulletChartPreparation34) : currentName = "ResolveNumberFormat"
-                    Case "Cdf.AutomaticNumberFormat" : owner = GetType(Global.BESHStatNG.ExcelCommon.Chart34.CdfChartPreparation34) : currentName = "AutomaticNumberFormat"
-                    Case "Cdf.DistributionShortName" : owner = GetType(Global.BESHStatNG.ExcelCommon.Chart34.CdfChartPreparation34) : currentName = "DistributionShortName"
-                    Case "Cdf.ResolveGroupLegendName" : owner = GetType(Global.BESHStatNG.ExcelCommon.Chart34.CdfChartPreparation34) : currentName = "ResolveGroupLegendName"
-                    Case "Dumbbell.CeilingToStep" : owner = GetType(Global.BESHStatNG.ExcelCommon.Chart34.DumbbellChartPreparation34) : currentName = "CeilingToStep"
-                    Case "Dumbbell.FloorToStep" : owner = GetType(Global.BESHStatNG.ExcelCommon.Chart34.DumbbellChartPreparation34) : currentName = "FloorToStep"
-                    Case "Dumbbell.NiceStep125" : owner = GetType(Global.BESHStatNG.ExcelCommon.Chart34.DumbbellChartPreparation34) : currentName = "NiceStep125"
-                    Case "Dumbbell.ResolveSeriesName" : owner = GetType(Global.BESHStatNG.ExcelCommon.Chart34.DumbbellChartPreparation34) : currentName = "ResolveSeriesName"
-                    Case "Dumbbell.ResolveXAxisNumberFormat" : owner = GetType(Global.BESHStatNG.ExcelCommon.Chart34.DumbbellChartPreparation34) : currentName = "ResolveXAxisNumberFormat"
-                    Case "Dumbbell.SuggestedHeight" : owner = GetType(Global.BESHStatNG.ExcelCommon.Chart34.DumbbellChartPreparation34) : currentName = "SuggestedHeight"
-                    Case "Ladder.CeilingToStep" : owner = GetType(Global.BESHStatNG.ExcelCommon.Chart34.LadderChartPreparation34) : currentName = "CeilingToStep"
-                    Case "Ladder.FloorToStep" : owner = GetType(Global.BESHStatNG.ExcelCommon.Chart34.LadderChartPreparation34) : currentName = "FloorToStep"
-                    Case "Ladder.FormatEndpointValue" : owner = GetType(Global.BESHStatNG.ExcelCommon.Chart34.LadderChartPreparation34) : currentName = "FormatEndpointValue"
-                    Case "Ladder.NiceStep125" : owner = GetType(Global.BESHStatNG.ExcelCommon.Chart34.LadderChartPreparation34) : currentName = "NiceStep125"
-                    Case "Ladder.ResolveYAxisNumberFormat" : owner = GetType(Global.BESHStatNG.ExcelCommon.Chart34.LadderChartPreparation34) : currentName = "ResolveYAxisNumberFormat"
-                    Case "Ladder.SpreadLabelPositions" : owner = GetType(Global.BESHStatNG.LadderLabelGeometryCore) : currentName = "SpreadLabelPositions"
-                    Case "Spc.NormalizeNumberFormat" : owner = GetType(Global.BESHStatNG.ExcelCommon.Chart34.SpcChartPreparation34) : currentName = "NormalizeNumberFormat"
-                    Case "Spc.NormalizeText" : owner = GetType(Global.BESHStatNG.ExcelCommon.Chart34.SpcChartPreparation34) : currentName = "NormalizeText"
-                    Case "Spc.PanelSupportsSpecificationLimits" : owner = GetType(Global.BESHStatNG.ExcelCommon.Chart34.SpcChartPreparation34) : currentName = "PanelSupportsSpecificationLimits"
-                    Case "Spc.ResolveValueAxisTitle" : owner = GetType(Global.BESHStatNG.ExcelCommon.Chart34.SpcChartPreparation34) : currentName = "ResolveValueAxisTitle"
+                    Case "Bullet.BuildAutomaticNumberFormat" : owner = GetType(Global.BESHStatNG.Excel.Common.Chart34.BulletChartPreparation34) : currentName = "BuildAutomaticNumberFormat"
+                    Case "Bullet.Clip01" : owner = GetType(Global.BESHStatNG.Core.BulletMeasuredGeometryCore) : currentName = "Clip01"
+                    Case "Bullet.FormatNumeric" : owner = GetType(Global.BESHStatNG.Excel.Common.Chart34.BulletChartPreparation34) : currentName = "FormatNumeric"
+                    Case "Bullet.RequiredDecimalPlaces" : owner = GetType(Global.BESHStatNG.Excel.Common.Chart34.BulletChartPreparation34) : currentName = "RequiredDecimalPlaces"
+                    Case "Bullet.ResolveNumberFormat" : owner = GetType(Global.BESHStatNG.Excel.Common.Chart34.BulletChartPreparation34) : currentName = "ResolveNumberFormat"
+                    Case "Cdf.AutomaticNumberFormat" : owner = GetType(Global.BESHStatNG.Excel.Common.Chart34.CdfChartPreparation34) : currentName = "AutomaticNumberFormat"
+                    Case "Cdf.DistributionShortName" : owner = GetType(Global.BESHStatNG.Excel.Common.Chart34.CdfChartPreparation34) : currentName = "DistributionShortName"
+                    Case "Cdf.ResolveGroupLegendName" : owner = GetType(Global.BESHStatNG.Excel.Common.Chart34.CdfChartPreparation34) : currentName = "ResolveGroupLegendName"
+                    Case "Dumbbell.CeilingToStep" : owner = GetType(Global.BESHStatNG.Excel.Common.Chart34.DumbbellChartPreparation34) : currentName = "CeilingToStep"
+                    Case "Dumbbell.FloorToStep" : owner = GetType(Global.BESHStatNG.Excel.Common.Chart34.DumbbellChartPreparation34) : currentName = "FloorToStep"
+                    Case "Dumbbell.NiceStep125" : owner = GetType(Global.BESHStatNG.Excel.Common.Chart34.DumbbellChartPreparation34) : currentName = "NiceStep125"
+                    Case "Dumbbell.ResolveSeriesName" : owner = GetType(Global.BESHStatNG.Excel.Common.Chart34.DumbbellChartPreparation34) : currentName = "ResolveSeriesName"
+                    Case "Dumbbell.ResolveXAxisNumberFormat" : owner = GetType(Global.BESHStatNG.Excel.Common.Chart34.DumbbellChartPreparation34) : currentName = "ResolveXAxisNumberFormat"
+                    Case "Dumbbell.SuggestedHeight" : owner = GetType(Global.BESHStatNG.Excel.Common.Chart34.DumbbellChartPreparation34) : currentName = "SuggestedHeight"
+                    Case "Ladder.CeilingToStep" : owner = GetType(Global.BESHStatNG.Excel.Common.Chart34.LadderChartPreparation34) : currentName = "CeilingToStep"
+                    Case "Ladder.FloorToStep" : owner = GetType(Global.BESHStatNG.Excel.Common.Chart34.LadderChartPreparation34) : currentName = "FloorToStep"
+                    Case "Ladder.FormatEndpointValue" : owner = GetType(Global.BESHStatNG.Excel.Common.Chart34.LadderChartPreparation34) : currentName = "FormatEndpointValue"
+                    Case "Ladder.NiceStep125" : owner = GetType(Global.BESHStatNG.Excel.Common.Chart34.LadderChartPreparation34) : currentName = "NiceStep125"
+                    Case "Ladder.ResolveYAxisNumberFormat" : owner = GetType(Global.BESHStatNG.Excel.Common.Chart34.LadderChartPreparation34) : currentName = "ResolveYAxisNumberFormat"
+                    Case "Ladder.SpreadLabelPositions" : owner = GetType(Global.BESHStatNG.Core.LadderLabelGeometryCore) : currentName = "SpreadLabelPositions"
+                    Case "Spc.NormalizeNumberFormat" : owner = GetType(Global.BESHStatNG.Excel.Common.Chart34.SpcChartPreparation34) : currentName = "NormalizeNumberFormat"
+                    Case "Spc.NormalizeText" : owner = GetType(Global.BESHStatNG.Excel.Common.Chart34.SpcChartPreparation34) : currentName = "NormalizeText"
+                    Case "Spc.PanelSupportsSpecificationLimits" : owner = GetType(Global.BESHStatNG.Excel.Common.Chart34.SpcChartPreparation34) : currentName = "PanelSupportsSpecificationLimits"
+                    Case "Spc.ResolveValueAxisTitle" : owner = GetType(Global.BESHStatNG.Excel.Common.Chart34.SpcChartPreparation34) : currentName = "ResolveValueAxisTitle"
                 End Select
                 Dim current = owner.GetMethod(currentName, BindingFlags.Public Or BindingFlags.NonPublic Or BindingFlags.Static)
                 Assert.IsNotNull(current, family & method.Name)

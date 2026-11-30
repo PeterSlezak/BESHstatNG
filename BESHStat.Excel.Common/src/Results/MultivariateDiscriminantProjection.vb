@@ -1,11 +1,12 @@
 Option Explicit On
 Option Strict On
+Imports BESHStatNG.Core
 Imports System
 Imports System.Collections.Generic
 Imports System.Linq
-Imports BESHStatNG.Multivariate
+Imports BESHStatNG.Core.Multivariate
 
-Namespace ExcelCommon
+
     Public NotInheritable Class MultivariateDiscriminantObservation
         Friend Sub New(inputOrdinal As Integer, sourceRowId As Integer?, activeOrdinal As Integer?, removedOrdinal As Integer?, sourceLabel As String, displayLabel As String, actualClass As String)
             Me.InputOrdinal = inputOrdinal : Me.SourceRowId = sourceRowId : Me.ActiveOrdinal = activeOrdinal
@@ -183,4 +184,3 @@ Namespace ExcelCommon
             Return New MultivariateDiscriminantProjection(request, validation, priors, model)
         End Function
     End Class
-End Namespace

@@ -2,7 +2,7 @@ Option Explicit On
 Option Strict On
 
 Imports System.Threading
-Imports BESHStatNG.ExcelCommon
+Imports BESHStatNG.Excel.Common
 
 Namespace AppInfrastructure
     ''' <summary>Form-owned repeat/reentrancy guard, independent of all other forms/runs.</summary>

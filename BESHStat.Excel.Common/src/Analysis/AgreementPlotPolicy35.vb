@@ -4,8 +4,8 @@ Option Infer On
 Imports System
 Imports System.Linq
 Imports System.Collections.Generic
-Imports BESHStatNG
-Namespace ExcelCommon
+Imports BESHStatNG.Core
+
 Public NotInheritable Class AgreementPlotSeries35
 Private ReadOnly xData As Double(),yData As Double()
 Public Sub New(name As String,x As Double(),y As Double())
@@ -33,7 +33,7 @@ Dim line=ChartReferenceSeries.Identity(minimum,maximum)
 Return Array.AsReadOnly(New AgreementPlotSeries35(){New AgreementPlotSeries35("Identity",line.XValues,line.XValues)})
 End Function
 Public Function Bland(x As Double(),bias As Double,lower As Double,upper As Double,show As Boolean,sx As Double(),sy As Double()) As IReadOnlyList(Of AgreementPlotSeries35)
-Dim span=Chart34.AgreementSeries.AgreementSeriesPreparation34.BaseSpan(x)
+Dim span=Global.BESHStatNG.Excel.Common.Chart34.AgreementSeries.AgreementSeriesPreparation34.BaseSpan(x)
 Dim result As New List(Of AgreementPlotSeries35)
 Dim values As Double()={bias,lower,upper},names As String()={"Bias","Lower LoA","Upper LoA"}
 For i As Integer=0 To 2
@@ -44,4 +44,3 @@ If show AndAlso sx IsNot Nothing AndAlso sy IsNot Nothing Then result.Add(New Ag
 Return result.AsReadOnly()
 End Function
 End Module
-End Namespace

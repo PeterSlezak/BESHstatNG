@@ -1,11 +1,12 @@
 Option Explicit On
 Option Strict On
+Imports BESHStatNG.Core
 
 Imports System
 Imports System.Collections.Generic
 Imports System.Linq
 Imports System.Windows.Forms
-Imports BESHStatNG.ExcelCommon
+Imports BESHStatNG.Excel.Common
 
 ''' <summary>Windows snapshot, projection and message boundary for the portable authoring policy.</summary>
 Friend Class RegressionEffectsController

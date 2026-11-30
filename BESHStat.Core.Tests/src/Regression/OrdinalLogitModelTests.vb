@@ -1,10 +1,12 @@
 ﻿Option Explicit On
+Imports BESHStatNG.Core.distributions
+Imports BESHStatNG.Core.regression
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
 Imports System
 Imports System.IO
 Imports System.Globalization
 Imports System.Linq
-Imports BESHStatNG
+Imports BESHStatNG, BESHStatNG.Core
 
 <TestClass()>
 Public Class OrdinalLogitModel_Tests
@@ -363,13 +365,13 @@ Public Class OrdinalLogitModel_Tests
         Dim offs() As Double = loaded.Item3
         Dim w() As Double = loaded.Item4
 
-        Dim m As New regression.OrdinalLogitModel() With {
+        Dim m As New Global.BESHStatNG.Core.regression.OrdinalLogitModel() With {
             .bComputeResiduals = True,
             .bReturnCov = True,
             .bIterationDetails = True
         }
         m.Data(data, names, offset:=offs, weights:=w)
-        m.Fit(regression.ReferenceCategory.Last)
+        m.Fit(Global.BESHStatNG.Core.regression.ReferenceCategory.Last)
 
         AssertVectorAlmostEqual(expCoeffs, m.results.Coeffs_est, TOL_COEF, "Coefficients")
         AssertVectorAlmostEqual(expSE, m.results.Coeffs_SEs, 0.00001, "Std. errors")
@@ -393,10 +395,10 @@ Public Class OrdinalLogitModel_Tests
         Assert.AreEqual(expBIC, CDbl(mv(9, 0)), 0.000001, "BIC")
 
         ' P-values are computed via ChiSquareCDF in the library; compare against expected stat/df.
-        Dim expModelP As Double = 1.0 - distributions.ChiSquareCDF(expModelChi2, expModelDF)
+        Dim expModelP As Double = 1.0 - Global.BESHStatNG.Core.distributions.ChiSquareCDF(expModelChi2, expModelDF)
         Assert.AreEqual(expModelP, CDbl(mv(3, 2)), 0.0000001, "LR p-value")
 
-        Dim expGofP As Double = 1.0 - distributions.ChiSquareCDF(expGOF, expGOFDF)
+        Dim expGofP As Double = 1.0 - Global.BESHStatNG.Core.distributions.ChiSquareCDF(expGOF, expGOFDF)
         Assert.AreEqual(expGofP, CDbl(mv(4, 2)), 0.0000001, "GOF p-value")
 
         ' Residuals / probabilities matrix match reference
@@ -426,11 +428,11 @@ Public Class OrdinalLogitModel_Tests
         Dim offs() As Double = loaded.Item3
         Dim w() As Double = loaded.Item4
 
-        Dim m As New regression.OrdinalLogitModel() With {.bComputeResiduals = True}
+        Dim m As New Global.BESHStatNG.Core.regression.OrdinalLogitModel() With {.bComputeResiduals = True}
         m.Data(data, names, offset:=offs, weights:=w)
-        m.Fit(regression.ReferenceCategory.Last)
+        m.Fit(Global.BESHStatNG.Core.regression.ReferenceCategory.Last)
 
-        Dim res As regression.MultinomialResiduals = m.Residuals
+        Dim res As Global.BESHStatNG.Core.regression.MultinomialResiduals = m.Residuals
         Assert.IsNotNull(res)
         Assert.AreEqual(3, res.Categories.Length, "K categories")
 
@@ -461,7 +463,7 @@ Public Class OrdinalLogitModel_Tests
         Next
 
         ' Column names match category ordering
-        Dim probNames() As String = m.GetResidualColumnNames(regression.ResidualColumnType.FittedProbability)
+        Dim probNames() As String = m.GetResidualColumnNames(Global.BESHStatNG.Core.regression.ResidualColumnType.FittedProbability)
         Assert.AreEqual(3, probNames.Length)
         Assert.IsTrue(probNames(0).IndexOf("cat=1", StringComparison.OrdinalIgnoreCase) >= 0)
         Assert.IsTrue(probNames(1).IndexOf("cat=2", StringComparison.OrdinalIgnoreCase) >= 0)
@@ -483,18 +485,18 @@ Public Class OrdinalLogitModel_Tests
         Dim w() As Double = loaded.Item4
 
         ' weighted fit
-        Dim mW As New regression.OrdinalLogitModel()
+        Dim mW As New Global.BESHStatNG.Core.regression.OrdinalLogitModel()
         mW.Data(dataW, names, offset:=offsW, weights:=w)
-        mW.Fit(regression.ReferenceCategory.Last)
+        mW.Fit(Global.BESHStatNG.Core.regression.ReferenceCategory.Last)
 
         ' expanded fit (unweighted)
         Dim expanded = ExpandWeightedRows(dataW, offsW, w)
         Dim dataU(,) As Double = expanded.Item1
         Dim offsU() As Double = expanded.Item2
 
-        Dim mU As New regression.OrdinalLogitModel()
+        Dim mU As New Global.BESHStatNG.Core.regression.OrdinalLogitModel()
         mU.Data(dataU, names, offset:=offsU)
-        mU.Fit(regression.ReferenceCategory.Last)
+        mU.Fit(Global.BESHStatNG.Core.regression.ReferenceCategory.Last)
 
         AssertVectorAlmostEqual(mW.results.Coeffs_est, mU.results.Coeffs_est, 0.00001, "Coeffs weighted vs expanded")
         Assert.AreEqual(mW.results.ModelTableVals(1, 0), mU.results.ModelTableVals(1, 0), 0.00001, "LL weighted vs expanded")
@@ -514,9 +516,9 @@ Public Class OrdinalLogitModel_Tests
         Dim w() As Double = loaded.Item4
 
         ' Fit with Last on original labels
-        Dim mLast As New regression.OrdinalLogitModel()
+        Dim mLast As New Global.BESHStatNG.Core.regression.OrdinalLogitModel()
         mLast.Data(data, names, offset:=offs, weights:=w)
-        mLast.Fit(regression.ReferenceCategory.Last)
+        mLast.Fit(Global.BESHStatNG.Core.regression.ReferenceCategory.Last)
 
         ' Reverse the observed labels (1<->3) and fit with First
         Dim n As Integer = UBound(data, 1) + 1
@@ -528,9 +530,9 @@ Public Class OrdinalLogitModel_Tests
             dataRev(i, 0) = 4 - y
         Next
 
-        Dim mFirst As New regression.OrdinalLogitModel()
+        Dim mFirst As New Global.BESHStatNG.Core.regression.OrdinalLogitModel()
         mFirst.Data(dataRev, names, offset:=offs, weights:=w)
-        mFirst.Fit(regression.ReferenceCategory.First)
+        mFirst.Fit(Global.BESHStatNG.Core.regression.ReferenceCategory.First)
 
         AssertVectorAlmostEqual(mLast.results.Coeffs_est, mFirst.results.Coeffs_est, 0.00001, "Reversal equivalence")
 
@@ -557,9 +559,9 @@ Public Class OrdinalLogitModel_Tests
             data(i, 0) = raw(i, 0)
         Next
 
-        Dim m As New regression.OrdinalLogitModel()
+        Dim m As New Global.BESHStatNG.Core.regression.OrdinalLogitModel()
         m.Data(data, New String() {"y"}, offset:=offs, weights:=w)
-        m.Fit(regression.ReferenceCategory.Last)
+        m.Fit(Global.BESHStatNG.Core.regression.ReferenceCategory.Last)
 
         Assert.AreEqual(2, m.results.Coeffs_est.Length, "Intercept-only should return K-1 thresholds")
 
@@ -585,7 +587,7 @@ Public Class OrdinalLogitModel_Tests
     <TestCategory("OrdinalLogitModel")>
     <TestMethod()>
     Public Sub Calculate_throws_if_Data_not_called()
-        Dim m As New regression.OrdinalLogitModel()
+        Dim m As New Global.BESHStatNG.Core.regression.OrdinalLogitModel()
         Assert.ThrowsException(Of NullReferenceException)(Sub() m.Fit())
     End Sub
 
@@ -597,7 +599,7 @@ Public Class OrdinalLogitModel_Tests
             data(i, 0) = 1 ' single category
             data(i, 1) = i
         Next
-        Dim m As New regression.OrdinalLogitModel()
+        Dim m As New Global.BESHStatNG.Core.regression.OrdinalLogitModel()
         m.Data(data, New String() {"y", "x1"})
         Assert.ThrowsException(Of ArgumentException)(Sub() m.Fit())
     End Sub
@@ -611,7 +613,7 @@ Public Class OrdinalLogitModel_Tests
         Dim offs() As Double = loaded.Item3
         Dim w() As Double = loaded.Item4
 
-        Dim m As New regression.OrdinalLogitModel()
+        Dim m As New Global.BESHStatNG.Core.regression.OrdinalLogitModel()
         m.Data(data, names, offset:=offs, weights:=w)
         m.startParams = New Double() {0.0, 0.0} ' wrong length
         Assert.ThrowsException(Of ArgumentException)(Sub() m.Fit())
@@ -620,8 +622,8 @@ Public Class OrdinalLogitModel_Tests
     <TestCategory("OrdinalLogitModel")>
     <TestMethod()>
     Public Sub GetResidualColumnNames_throws_if_model_not_fit()
-        Dim m As New regression.OrdinalLogitModel()
-        Assert.ThrowsException(Of InvalidOperationException)(Sub() m.GetResidualColumnNames(regression.ResidualColumnType.FittedProbability))
+        Dim m As New Global.BESHStatNG.Core.regression.OrdinalLogitModel()
+        Assert.ThrowsException(Of InvalidOperationException)(Sub() m.GetResidualColumnNames(Global.BESHStatNG.Core.regression.ResidualColumnType.FittedProbability))
     End Sub
 
     <TestCategory("OrdinalLogitModel")>
@@ -633,9 +635,9 @@ Public Class OrdinalLogitModel_Tests
         Dim offs() As Double = loaded.Item3
         Dim w() As Double = loaded.Item4
 
-        Dim m As New regression.OrdinalLogitModel() With {.bComputeResiduals = False}
+        Dim m As New Global.BESHStatNG.Core.regression.OrdinalLogitModel() With {.bComputeResiduals = False}
         m.Data(data, names, offset:=offs, weights:=w)
-        m.Fit(reference:=regression.ReferenceCategory.Last)
+        m.Fit(reference:=Global.BESHStatNG.Core.regression.ReferenceCategory.Last)
 
         Assert.ThrowsException(Of NullReferenceException)(Sub() m.wrapResiduals())
     End Sub
@@ -650,13 +652,13 @@ Public Class OrdinalLogitModel_Tests
         Dim offs() As Double = loaded.Item3
         Dim w() As Double = loaded.Item4
 
-        Dim m As New regression.OrdinalLogitModel() With {
+        Dim m As New Global.BESHStatNG.Core.regression.OrdinalLogitModel() With {
         .bComputeResiduals = True,
         .bReturnCov = True
     }
 
         m.Data(data, names, offset:=offs, weights:=w)
-        m.Fit(reference:=regression.ReferenceCategory.Last)
+        m.Fit(reference:=Global.BESHStatNG.Core.regression.ReferenceCategory.Last)
 
         ' Converged? is stored in ModelTableVals row 12, col 0
         Dim convStr As String = CStr(m.results.ModelTableVals(12, 0))
@@ -721,9 +723,9 @@ Public Class OrdinalLogitModel_Tests
         wMod(12) = -1.0
 
         ' Fit with the modified weights (rows with w<=0 are skipped internally)
-        Dim mAll As New regression.OrdinalLogitModel()
+        Dim mAll As New Global.BESHStatNG.Core.regression.OrdinalLogitModel()
         mAll.Data(data, names, offset:=offs, weights:=wMod)
-        mAll.Fit(reference:=regression.ReferenceCategory.Last)
+        mAll.Fit(reference:=Global.BESHStatNG.Core.regression.ReferenceCategory.Last)
 
         ' Fit on filtered dataset where those rows are physically removed
         Dim filtered = FilterRowsByPositiveWeights(data, offs, wMod)
@@ -731,9 +733,9 @@ Public Class OrdinalLogitModel_Tests
         Dim offKeep() As Double = filtered.Item2
         Dim wKeep() As Double = filtered.Item3
 
-        Dim mDrop As New regression.OrdinalLogitModel()
+        Dim mDrop As New Global.BESHStatNG.Core.regression.OrdinalLogitModel()
         mDrop.Data(dataKeep, names, offset:=offKeep, weights:=wKeep)
-        mDrop.Fit(reference:=regression.ReferenceCategory.Last)
+        mDrop.Fit(reference:=Global.BESHStatNG.Core.regression.ReferenceCategory.Last)
 
         AssertVectorAlmostEqual(mDrop.results.Coeffs_est, mAll.results.Coeffs_est, 0.00001,
                            "Coefficients should match when dropping w<=0 rows.")
@@ -759,12 +761,12 @@ Public Class OrdinalLogitModel_Tests
         wMod(0) = 0.0
         wMod(5) = -2.0
 
-        Dim m As New regression.OrdinalLogitModel() With {
+        Dim m As New Global.BESHStatNG.Core.regression.OrdinalLogitModel() With {
         .bComputeResiduals = True,
         .bReturnCov = False
     }
         m.Data(data, names, offset:=offs, weights:=wMod)
-        m.Fit(reference:=regression.ReferenceCategory.Last)
+        m.Fit(reference:=Global.BESHStatNG.Core.regression.ReferenceCategory.Last)
 
         Dim res = m.Residuals
         Assert.IsNotNull(res)

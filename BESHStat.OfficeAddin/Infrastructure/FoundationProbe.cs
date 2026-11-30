@@ -1,5 +1,5 @@
-using BESHStatNG.ExcelCommon;
-using BESHStatNG.distributions;
+using BESHStatNG.Excel.Common;
+using BESHStatNG.Core.distributions;
 
 namespace BESHStat.OfficeAddin.Infrastructure;
 

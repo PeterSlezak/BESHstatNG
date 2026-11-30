@@ -1,10 +1,11 @@
 Option Explicit On
 Option Strict On
+Imports BESHStatNG.Core
 Imports System
 Imports System.Collections.Generic
 Imports System.Linq
 
-Namespace ExcelCommon
+
     ''' <summary>Immutable response and ordered table snapshot. All numeric/section authority is
     ''' Core wrapResults. Fresh legacy tables bridge the existing native table writer.</summary>
     Public NotInheritable Class LinearBinomialReport
@@ -102,4 +103,3 @@ Namespace ExcelCommon
             Return Document.Tables.Select(Function(t) LinearBinomialReport.Rehydrate(t.Model)).ToList()
         End Function
     End Class
-End Namespace

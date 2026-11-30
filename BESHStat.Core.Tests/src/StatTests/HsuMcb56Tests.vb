@@ -1,9 +1,10 @@
 Option Strict On
+Imports BESHStatNG.Core.distributions
 Imports System
 Imports System.Linq
 Imports System.Globalization
 Imports System.Xml.Linq
-Imports BESHStatNG.parametric
+Imports BESHStatNG.Core.parametric
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
 
 <TestClass>
@@ -117,7 +118,7 @@ Public Class HsuMcb56Tests
         Dim result=HsuMcb56.Analyze(groups,BestDirection.HighestMean)
         Assert.IsTrue(result.Available,result.Diagnostic)
         Dim c=result.Calibrations(0)
-        Assert.AreEqual(BESHStatNG.distributions.T_Inv_2T(.1,1),c.Upper,1e-7)
+        Assert.AreEqual(Global.BESHStatNG.Core.distributions.T_Inv_2T(.1,1),c.Upper,1e-7)
         Assert.IsTrue(c.Lower<c.Upper AndAlso c.Probability.Value+c.Probability.ErrorBound<=.05)
         Dim half=HsuMcb56.Analyze({New DunnettGroup53("a","same",2,0,1),New DunnettGroup53("b","same",2,0,1)},BestDirection.LowestMean,.5)
         Assert.IsTrue(half.Available,half.Diagnostic)
@@ -151,8 +152,8 @@ Public Class HsuMcb56Tests
         Assert.IsTrue(result.Available,result.Diagnostic)
         Assert.IsTrue(result.Work<=256000000 AndAlso result.ElapsedMilliseconds<=300000)
         For Each c In result.Calibrations
-            Dim marginal=BESHStatNG.distributions.T_Inv_2T(2*alphas(index),result.DegreesOfFreedom)
-            Dim bonf=BESHStatNG.distributions.T_Inv_2T(2*alphas(index)/(n.Length-1),result.DegreesOfFreedom)
+            Dim marginal=Global.BESHStatNG.Core.distributions.T_Inv_2T(2*alphas(index),result.DegreesOfFreedom)
+            Dim bonf=Global.BESHStatNG.Core.distributions.T_Inv_2T(2*alphas(index)/(n.Length-1),result.DegreesOfFreedom)
             Assert.IsTrue(c.Upper>=marginal AndAlso c.Upper<=bonf+2e-6*Math.Max(1,bonf))
             Assert.IsTrue(c.Upper>=c.Lower)
         Next

@@ -1,5 +1,9 @@
 Option Explicit On
 Option Strict On
+Imports BESHStatNG.Core
+Imports BESHStatNG.Core.Matrix
+Imports BESHStatNG.Core.Multivariate
+Imports BESHStatNG.Excel.Common
 
 Imports System
 Imports System.Collections.Concurrent
@@ -36,7 +40,7 @@ Namespace WorksheetFunctions
 
         Private Class PcaHandle
             Public Property Handle As String
-            Public Property Model As Multivariate.PCA
+            Public Property Model As Global.BESHStatNG.Core.Multivariate.PCA
             Public Property VariableNames As String()
             Public Property RowIds As Integer()
             Public Property MatrixType As String
@@ -46,7 +50,7 @@ Namespace WorksheetFunctions
 
         Private Class FactorAnalysisHandle
             Public Property Handle As String
-            Public Property Model As Multivariate.FactorAnalysis
+            Public Property Model As Global.BESHStatNG.Core.Multivariate.FactorAnalysis
             Public Property VariableNames As String()
             Public Property MatrixType As String
             Public Property ExtractionMethod As String
@@ -56,7 +60,7 @@ Namespace WorksheetFunctions
 
         Private Class KMeansHandle
             Public Property Handle As String
-            Public Property Model As Multivariate.KMeans
+            Public Property Model As Global.BESHStatNG.Core.Multivariate.KMeans
             Public Property VariableNames As String()
             Public Property RowLabels As String()
             Public Property NumberOfClusters As Integer
@@ -73,7 +77,7 @@ Namespace WorksheetFunctions
 
         Private Class HierarchicalHandle
             Public Property Handle As String
-            Public Property Model As Multivariate.HierarchicalClustering
+            Public Property Model As Global.BESHStatNG.Core.Multivariate.HierarchicalClustering
             Public Property VariableNames As String()
             Public Property RowLabels As String()
             Public Property Linkage As String
@@ -85,21 +89,21 @@ Namespace WorksheetFunctions
 
         Private Class CorrespondenceHandle
             Public Property Handle As String
-            Public Property Model As Multivariate.CA
+            Public Property Model As Global.BESHStatNG.Core.Multivariate.CA
             Public Property RowNames As String()
             Public Property ColumnNames As String()
         End Class
 
         Private Class MultipleCorrespondenceHandle
             Public Property Handle As String
-            Public Property Model As Multivariate.CA
+            Public Property Model As Global.BESHStatNG.Core.Multivariate.CA
             Public Property VariableNames As String()
             Public Property ObservationCount As Integer
         End Class
 
         Private Class DiscriminantHandle
             Public Property Handle As String
-            Public Property Model As Multivariate.DiscriminantAnalysis
+            Public Property Model As Global.BESHStatNG.Core.Multivariate.DiscriminantAnalysis
             Public Property VariableNames As String()
             Public Property GroupVariableName As String
             Public Property Method As String
@@ -203,7 +207,7 @@ Namespace WorksheetFunctions
                 Dim iter As Integer = GetOptionalInt(maxIterations, 250)
                 Dim eps As Double = GetOptionalDouble(epsilon, 0.000001R)
 
-                Dim fit As New Multivariate.PCA()
+                Dim fit As New Global.BESHStatNG.Core.Multivariate.PCA()
                 fit.dataInputs(imported.DataDbl, imported.RowIds, imported.varNames,
                                String.Format(CultureInfo.InvariantCulture, "{0}={1}", retentionLabel, keepValue))
                 fit.settingsInputs(iter, eps, matrixLabel)
@@ -213,7 +217,7 @@ Namespace WorksheetFunctions
                 Dim info As New PcaHandle With {
                     .Handle = handleKey,
                     .Model = fit,
-                    .VariableNames = Global.BESHStatNG.ExcelCommon.UdfScalarUtilitiesMetadata38.CloneStringArray(imported.varNames),
+                    .VariableNames = Global.BESHStatNG.Excel.Common.UdfScalarUtilitiesMetadata38.CloneStringArray(imported.varNames),
                     .RowIds = DirectCast(imported.RowIds.Clone(), Integer()),
                     .MatrixType = matrixLabel,
                     .RetentionMethod = retentionLabel,
@@ -248,9 +252,9 @@ Namespace WorksheetFunctions
                 If Not TryGetPcaHandle(handle, h) Then Return ExcelError.ExcelErrorNA
 
                 Dim hdr As Boolean = GetOptionalBool(includeHeader, True)
-                Dim out As Object(,) = Global.BESHStatNG.ExcelCommon.UdfMultivariateReportPreparation38.BuildPcaSummary(h.Model, h.RowIds, h.VariableNames, h.MatrixType, h.RetentionMethod, h.RetentionValue, hdr)
+                Dim out As Object(,) = Global.BESHStatNG.Excel.Common.UdfMultivariateReportPreparation38.BuildPcaSummary(h.Model, h.RowIds, h.VariableNames, h.MatrixType, h.RetentionMethod, h.RetentionValue, hdr)
 
-                Return Global.BESHStatNG.ExcelCommon.UdfSpillPreparation38.NormalizeBlanks(out)
+                Return Global.BESHStatNG.Excel.Common.UdfSpillPreparation38.NormalizeBlanks(out)
             Catch ex As Exception
                 Return LoggedUdfExceptionText("BESH.MULTI.PCA_SUMMARY", ex)
             End Try
@@ -313,9 +317,9 @@ Namespace WorksheetFunctions
                 Dim pct() As Double = h.Model.PercentExpl
                 Dim cum() As Double = h.Model.PercentExplCum
                 Dim hdr As Boolean = GetOptionalBool(includeHeader, True)
-                Dim out As Object(,) = Global.BESHStatNG.ExcelCommon.UdfMultivariateReportPreparation38.BuildPcaEigen(eigen, pct, cum, h.Model, hdr)
+                Dim out As Object(,) = Global.BESHStatNG.Excel.Common.UdfMultivariateReportPreparation38.BuildPcaEigen(eigen, pct, cum, h.Model, hdr)
 
-                Return Global.BESHStatNG.ExcelCommon.UdfSpillPreparation38.NormalizeBlanks(out)
+                Return Global.BESHStatNG.Excel.Common.UdfSpillPreparation38.NormalizeBlanks(out)
             Catch ex As Exception
                 Return LoggedUdfExceptionText("BESH.MULTI.PCA_EIGEN", ex)
             End Try
@@ -393,7 +397,7 @@ Namespace WorksheetFunctions
         ) As Object
             Try
                 Dim key As String = AsString(handle)
-                If Not Global.BESHStatNG.ExcelCommon.UdfModelHandlePolicy.HasLookupKey(key) Then Return False
+                If Not Global.BESHStatNG.Excel.Common.UdfModelHandlePolicy.HasLookupKey(key) Then Return False
                 Dim removed As PcaHandle = Nothing
                 Return _pcaCache.TryRemove(key.Trim(), removed)
             Catch ex As Exception
@@ -514,15 +518,15 @@ Namespace WorksheetFunctions
                 If Not Global.BESHStatNG.UdfDataImport.TryGetNumericData(x, varNames, True, imported) Then Return ExcelError.ExcelErrorValue
                 If imported.nRows < 2 OrElse imported.nCols < 2 Then Return ExcelError.ExcelErrorNum
 
-                Dim matrixChoice As Multivariate.FactorAnalysisMatrixType = ParseFaMatrixType(matrixType)
-                Dim extractionChoice As Multivariate.FactorAnalysisExtractionMethod = ParseFaExtractionMethod(extractionMethod)
-                Dim retentionChoice As Multivariate.FactorAnalysisRetentionMethod = ParseFaRetentionMethod(retentionMethod)
-                Dim rotationChoice As Multivariate.FactorAnalysisRotationMethod = ParseFaRotationMethod(rotationMethod)
-                Dim scoreChoice As Multivariate.FactorAnalysisScoreMethod = ParseFaScoreMethod(scoreMethod)
-                Dim communalityChoice As Multivariate.FactorAnalysisCommunalityInitialization = ParseFaCommunalityInitialization(communalityInitialization)
-                Dim missingChoice As Multivariate.FactorAnalysisMissingValuePolicy = ParseFaMissingPolicy(missingValuePolicy)
+                Dim matrixChoice As Global.BESHStatNG.Core.Multivariate.FactorAnalysisMatrixType = ParseFaMatrixType(matrixType)
+                Dim extractionChoice As Global.BESHStatNG.Core.Multivariate.FactorAnalysisExtractionMethod = ParseFaExtractionMethod(extractionMethod)
+                Dim retentionChoice As Global.BESHStatNG.Core.Multivariate.FactorAnalysisRetentionMethod = ParseFaRetentionMethod(retentionMethod)
+                Dim rotationChoice As Global.BESHStatNG.Core.Multivariate.FactorAnalysisRotationMethod = ParseFaRotationMethod(rotationMethod)
+                Dim scoreChoice As Global.BESHStatNG.Core.Multivariate.FactorAnalysisScoreMethod = ParseFaScoreMethod(scoreMethod)
+                Dim communalityChoice As Global.BESHStatNG.Core.Multivariate.FactorAnalysisCommunalityInitialization = ParseFaCommunalityInitialization(communalityInitialization)
+                Dim missingChoice As Global.BESHStatNG.Core.Multivariate.FactorAnalysisMissingValuePolicy = ParseFaMissingPolicy(missingValuePolicy)
 
-                Dim fit As New Multivariate.FactorAnalysis()
+                Dim fit As New Global.BESHStatNG.Core.Multivariate.FactorAnalysis()
                 fit.dataInputs(imported.DataDbl, imported.RowIds, imported.varNames)
                 fit.settingsInputs(
                     maximumIteration:=GetOptionalInt(maxIterations, 250),
@@ -543,7 +547,7 @@ Namespace WorksheetFunctions
                 Dim info As New FactorAnalysisHandle With {
                     .Handle = handleKey,
                     .Model = fit,
-                    .VariableNames = Global.BESHStatNG.ExcelCommon.UdfScalarUtilitiesMetadata38.CloneStringArray(imported.varNames),
+                    .VariableNames = Global.BESHStatNG.Excel.Common.UdfScalarUtilitiesMetadata38.CloneStringArray(imported.varNames),
                     .MatrixType = matrixChoice.ToString(),
                     .ExtractionMethod = extractionChoice.ToString(),
                     .RotationMethod = rotationChoice.ToString(),
@@ -580,9 +584,9 @@ Namespace WorksheetFunctions
                 If Not TryGetFaHandle(handle, h) Then Return ExcelError.ExcelErrorNA
 
                 Dim hdr As Boolean = GetOptionalBool(includeHeader, True)
-                Dim out As Object(,) = Global.BESHStatNG.ExcelCommon.UdfMultivariateReportPreparation38.BuildFactorSummary(h.Model, h.VariableNames, h.MatrixType, h.ExtractionMethod, h.RotationMethod, h.ScoreMethod, hdr)
+                Dim out As Object(,) = Global.BESHStatNG.Excel.Common.UdfMultivariateReportPreparation38.BuildFactorSummary(h.Model, h.VariableNames, h.MatrixType, h.ExtractionMethod, h.RotationMethod, h.ScoreMethod, hdr)
 
-                Return Global.BESHStatNG.ExcelCommon.UdfSpillPreparation38.NormalizeBlanks(out)
+                Return Global.BESHStatNG.Excel.Common.UdfSpillPreparation38.NormalizeBlanks(out)
             Catch ex As Exception
                 Return LoggedUdfExceptionText("BESH.MULTI.FA_SUMMARY", ex)
             End Try
@@ -636,9 +640,9 @@ Namespace WorksheetFunctions
                 Dim h As FactorAnalysisHandle = Nothing
                 If Not TryGetFaHandle(handle, h) Then Return ExcelError.ExcelErrorNA
 
-                Dim out As Object(,) = Global.BESHStatNG.ExcelCommon.UdfMultivariateReportPreparation38.BuildFactorEigen(h.Model, includeHeader, AddressOf Global.BESHStatNG.Matrix.MatrixArithmeticCore.Trace, AddressOf GetOptionalBool)
+                Dim out As Object(,) = Global.BESHStatNG.Excel.Common.UdfMultivariateReportPreparation38.BuildFactorEigen(h.Model, includeHeader, AddressOf Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Trace, AddressOf GetOptionalBool)
 
-                Return Global.BESHStatNG.ExcelCommon.UdfSpillPreparation38.NormalizeBlanks(out)
+                Return Global.BESHStatNG.Excel.Common.UdfSpillPreparation38.NormalizeBlanks(out)
             Catch ex As Exception
                 Return LoggedUdfExceptionText("BESH.MULTI.FA_EIGEN", ex)
             End Try
@@ -752,8 +756,8 @@ Namespace WorksheetFunctions
                 Dim h As FactorAnalysisHandle = Nothing
                 If Not TryGetFaHandle(handle, h) Then Return ExcelError.ExcelErrorNA
 
-                Dim out(,) As Object = Global.BESHStatNG.ExcelCommon.UdfMultivariateReportPreparation38.BuildFactorCommunalities(h.Model, h.VariableNames, Function() GetOptionalBool(includeHeader, True))
-                Return Global.BESHStatNG.ExcelCommon.UdfSpillPreparation38.NormalizeBlanks(out)
+                Dim out(,) As Object = Global.BESHStatNG.Excel.Common.UdfMultivariateReportPreparation38.BuildFactorCommunalities(h.Model, h.VariableNames, Function() GetOptionalBool(includeHeader, True))
+                Return Global.BESHStatNG.Excel.Common.UdfSpillPreparation38.NormalizeBlanks(out)
             Catch ex As Exception
                 Return LoggedUdfExceptionText("BESH.MULTI.FA_COMMUNALITIES", ex)
             End Try
@@ -784,7 +788,7 @@ Namespace WorksheetFunctions
                 If Not TryGetFaHandle(handle, h) Then Return ExcelError.ExcelErrorNA
 
                 Dim hdr As Boolean = GetOptionalBool(includeHeader, True)
-                Dim out(,) As Object = Global.BESHStatNG.ExcelCommon.UdfMultivariateReportPreparation38.BuildFactorability(h.Model, hdr)
+                Dim out(,) As Object = Global.BESHStatNG.Excel.Common.UdfMultivariateReportPreparation38.BuildFactorability(h.Model, hdr)
                 Return PreparePValueRowsForUdf(out)
             Catch ex As Exception
                 Return LoggedUdfExceptionText("BESH.MULTI.FA_FACTORABILITY", ex)
@@ -837,7 +841,7 @@ Namespace WorksheetFunctions
         ) As Object
             Try
                 Dim key As String = AsString(handle)
-                If Not Global.BESHStatNG.ExcelCommon.UdfModelHandlePolicy.HasLookupKey(key) Then Return False
+                If Not Global.BESHStatNG.Excel.Common.UdfModelHandlePolicy.HasLookupKey(key) Then Return False
                 Dim removed As FactorAnalysisHandle = Nothing
                 Return _faCache.TryRemove(key.Trim(), removed)
             Catch ex As Exception
@@ -941,10 +945,10 @@ Namespace WorksheetFunctions
                 If Not TryResolveOptionalClusterRowLabels(rowLabels, imported.nRows, labels) Then Return ExcelError.ExcelErrorValue
 
                 Dim k As Integer = GetOptionalInt(numberOfClusters, 3)
-                Dim initChoice As Multivariate.KMeansInitializationMethod = ParseKMeansInitialization(initializationMethod)
+                Dim initChoice As Global.BESHStatNG.Core.Multivariate.KMeansInitializationMethod = ParseKMeansInitialization(initializationMethod)
                 Dim userCentersProvided As Boolean = Not (startingCenters Is Nothing OrElse TypeOf startingCenters Is ExcelEmpty OrElse TypeOf startingCenters Is ExcelMissing)
 
-                Dim fit As New Multivariate.KMeans()
+                Dim fit As New Global.BESHStatNG.Core.Multivariate.KMeans()
                 fit.dataInputs(imported.DataDbl, labels, imported.varNames)
 
                 If userCentersProvided Then
@@ -953,7 +957,7 @@ Namespace WorksheetFunctions
                     If centersData.nCols <> imported.nCols Then Throw New ArgumentException("startingCenters must have the same number of columns as x.")
                     If centersData.nRows <> k Then Throw New ArgumentException("startingCenters must have exactly numberOfClusters rows.")
                     fit.startingCentersInputs(centersData.DataDbl)
-                    initChoice = Multivariate.KMeansInitializationMethod.UserSpecifiedCenters
+                    initChoice = Global.BESHStatNG.Core.Multivariate.KMeansInitializationMethod.UserSpecifiedCenters
                 End If
 
                 Dim seed As Integer = If(randomSeed Is Nothing OrElse TypeOf randomSeed Is ExcelEmpty OrElse TypeOf randomSeed Is ExcelMissing,
@@ -976,15 +980,15 @@ Namespace WorksheetFunctions
                 Dim info As New KMeansHandle With {
                     .Handle = handleKey,
                     .Model = fit,
-                    .VariableNames = Global.BESHStatNG.ExcelCommon.UdfScalarUtilitiesMetadata38.CloneStringArray(imported.varNames),
-                    .RowLabels = Global.BESHStatNG.ExcelCommon.UdfScalarUtilitiesMetadata38.CloneStringArray(labels),
+                    .VariableNames = Global.BESHStatNG.Excel.Common.UdfScalarUtilitiesMetadata38.CloneStringArray(imported.varNames),
+                    .RowLabels = Global.BESHStatNG.Excel.Common.UdfScalarUtilitiesMetadata38.CloneStringArray(labels),
                     .NumberOfClusters = k,
                     .InitializationMethod = initChoice.ToString(),
                     .DistanceMetric = ParseKMeansDistanceMetric(distanceMetric).ToString(),
                     .Standardization = ParseClusterStandardizationMode(standardization).ToString(),
                     .MissingValuePolicy = ParseClusterMissingValuePolicy(missingValuePolicy).ToString(),
                     .EmptyClusterHandling = ParseEmptyClusterHandling(emptyClusterHandling).ToString(),
-                    .RandomStarts = If(initChoice = Multivariate.KMeansInitializationMethod.UserSpecifiedCenters, 1, GetOptionalInt(nStarts, 10)),
+                    .RandomStarts = If(initChoice = Global.BESHStatNG.Core.Multivariate.KMeansInitializationMethod.UserSpecifiedCenters, 1, GetOptionalInt(nStarts, 10)),
                     .MaxIterations = GetOptionalInt(maxIterations, 100),
                     .Tolerance = GetOptionalDouble(tolerance, 0.000001R),
                     .RequestedRandomSeed = seed
@@ -1020,8 +1024,8 @@ Namespace WorksheetFunctions
                 If Not TryGetKMeansHandle(handle, h) Then Return ExcelError.ExcelErrorNA
 
                 Dim hdr As Boolean = GetOptionalBool(includeHeader, True)
-                Dim out(,) As Object = Global.BESHStatNG.ExcelCommon.UdfMultivariateReportPreparation38.BuildKMeansSummary(h.Model, h.VariableNames, h.InitializationMethod, h.DistanceMetric, h.Standardization, h.MissingValuePolicy, h.EmptyClusterHandling, h.MaxIterations, h.Tolerance, hdr)
-                Return Global.BESHStatNG.ExcelCommon.UdfSpillPreparation38.NormalizeBlanks(out)
+                Dim out(,) As Object = Global.BESHStatNG.Excel.Common.UdfMultivariateReportPreparation38.BuildKMeansSummary(h.Model, h.VariableNames, h.InitializationMethod, h.DistanceMetric, h.Standardization, h.MissingValuePolicy, h.EmptyClusterHandling, h.MaxIterations, h.Tolerance, hdr)
+                Return Global.BESHStatNG.Excel.Common.UdfSpillPreparation38.NormalizeBlanks(out)
             Catch ex As Exception
                 Return LoggedUdfExceptionText("BESH.MULTI.KMEANS_SUMMARY", ex)
             End Try
@@ -1168,7 +1172,7 @@ Namespace WorksheetFunctions
         ) As Object
             Try
                 Dim key As String = AsString(handle)
-                If Not Global.BESHStatNG.ExcelCommon.UdfModelHandlePolicy.HasLookupKey(key) Then Return False
+                If Not Global.BESHStatNG.Excel.Common.UdfModelHandlePolicy.HasLookupKey(key) Then Return False
                 Dim removed As KMeansHandle = Nothing
                 Return _kmeansCache.TryRemove(key.Trim(), removed)
             Catch ex As Exception
@@ -1251,9 +1255,9 @@ Namespace WorksheetFunctions
                 Dim labels() As String = Nothing
                 If Not TryResolveOptionalClusterRowLabels(rowLabels, imported.nRows, labels) Then Return ExcelError.ExcelErrorValue
 
-                Dim linkageChoice As Multivariate.HierarchicalLinkageMethod = ParseHierarchicalLinkage(linkage)
-                Dim distanceChoice As Multivariate.HierarchicalDistanceMetric = ParseHierarchicalDistanceMetric(distanceMetric)
-                Dim fit As New Multivariate.HierarchicalClustering()
+                Dim linkageChoice As Global.BESHStatNG.Core.Multivariate.HierarchicalLinkageMethod = ParseHierarchicalLinkage(linkage)
+                Dim distanceChoice As Global.BESHStatNG.Core.Multivariate.HierarchicalDistanceMetric = ParseHierarchicalDistanceMetric(distanceMetric)
+                Dim fit As New Global.BESHStatNG.Core.Multivariate.HierarchicalClustering()
                 fit.dataInputs(imported.DataDbl, labels, imported.varNames)
                 fit.settingsInputs(linkage:=linkageChoice,
                                    distanceMetric:=distanceChoice,
@@ -1266,8 +1270,8 @@ Namespace WorksheetFunctions
                 Dim info As New HierarchicalHandle With {
                     .Handle = handleKey,
                     .Model = fit,
-                    .VariableNames = Global.BESHStatNG.ExcelCommon.UdfScalarUtilitiesMetadata38.CloneStringArray(imported.varNames),
-                    .RowLabels = Global.BESHStatNG.ExcelCommon.UdfScalarUtilitiesMetadata38.CloneStringArray(labels),
+                    .VariableNames = Global.BESHStatNG.Excel.Common.UdfScalarUtilitiesMetadata38.CloneStringArray(imported.varNames),
+                    .RowLabels = Global.BESHStatNG.Excel.Common.UdfScalarUtilitiesMetadata38.CloneStringArray(labels),
                     .Linkage = linkageChoice.ToString(),
                     .DistanceMetric = distanceChoice.ToString(),
                     .MinkowskiPower = GetOptionalDouble(minkowskiPower, 2.0R),
@@ -1308,8 +1312,8 @@ Namespace WorksheetFunctions
                 Dim finalHeight As Object = If(mergeSteps > 0, CType(h.Model.Result.MergeHeights(mergeSteps - 1), Object), CType(Nothing, Object))
 
                 Dim hdr As Boolean = GetOptionalBool(includeHeader, True)
-                Dim out(,) As Object = Global.BESHStatNG.ExcelCommon.UdfMultivariateReportPreparation38.BuildHierarchicalSummary(h.Model, h.VariableNames, h.Linkage, h.DistanceMetric, h.MinkowskiPower, h.Standardization, h.MissingValuePolicy, mergeSteps, finalHeight, hdr)
-                Return Global.BESHStatNG.ExcelCommon.UdfSpillPreparation38.NormalizeBlanks(out)
+                Dim out(,) As Object = Global.BESHStatNG.Excel.Common.UdfMultivariateReportPreparation38.BuildHierarchicalSummary(h.Model, h.VariableNames, h.Linkage, h.DistanceMetric, h.MinkowskiPower, h.Standardization, h.MissingValuePolicy, mergeSteps, finalHeight, hdr)
+                Return Global.BESHStatNG.Excel.Common.UdfSpillPreparation38.NormalizeBlanks(out)
             Catch ex As Exception
                 Return LoggedUdfExceptionText("BESH.MULTI.HCLUST_SUMMARY", ex)
             End Try
@@ -1403,8 +1407,8 @@ Namespace WorksheetFunctions
                 Dim h As HierarchicalHandle = Nothing
                 If Not TryGetHierarchicalHandle(handle, h) Then Return ExcelError.ExcelErrorNA
 
-                Dim cutMode As Multivariate.HierarchicalMembershipDisplayMode = ParseHierarchicalMembershipDisplayMode(mode)
-                Dim table As Object(,) = Global.BESHStatNG.ExcelCommon.UdfMultivariateReportPreparation38.BuildHierarchicalMembership(h.Model.Result, cutMode, Function() GetOptionalDouble(value, 0.0R), Function() GetOptionalInt(value, 3))
+                Dim cutMode As Global.BESHStatNG.Core.Multivariate.HierarchicalMembershipDisplayMode = ParseHierarchicalMembershipDisplayMode(mode)
+                Dim table As Object(,) = Global.BESHStatNG.Excel.Common.UdfMultivariateReportPreparation38.BuildHierarchicalMembership(h.Model.Result, cutMode, Function() GetOptionalDouble(value, 0.0R), Function() GetOptionalInt(value, 3))
 
                 Return PrepareExistingObjectTableForUdf(table, GetOptionalBool(includeHeader, True))
             Catch ex As Exception
@@ -1489,7 +1493,7 @@ Namespace WorksheetFunctions
         ) As Object
             Try
                 Dim key As String = AsString(handle)
-                If Not Global.BESHStatNG.ExcelCommon.UdfModelHandlePolicy.HasLookupKey(key) Then Return False
+                If Not Global.BESHStatNG.Excel.Common.UdfModelHandlePolicy.HasLookupKey(key) Then Return False
                 Dim removed As HierarchicalHandle = Nothing
                 Return _hclustCache.TryRemove(key.Trim(), removed)
             Catch ex As Exception
@@ -1561,7 +1565,7 @@ Namespace WorksheetFunctions
                 If Not Global.BESHStatNG.UdfDataImport.TryGetCorrespondenceInput(table, rowNames, colNames, counts, rows, cols) Then Return ExcelError.ExcelErrorValue
                 If counts.GetLength(0) < 2 OrElse counts.GetLength(1) < 2 Then Return ExcelError.ExcelErrorNum
 
-                Dim fit As New Multivariate.CA()
+                Dim fit As New Global.BESHStatNG.Core.Multivariate.CA()
                 fit.data(counts, rows, cols)
                 fit.Calculate()
 
@@ -1569,8 +1573,8 @@ Namespace WorksheetFunctions
                 Dim info As New CorrespondenceHandle With {
                     .Handle = handleKey,
                     .Model = fit,
-                    .RowNames = Global.BESHStatNG.ExcelCommon.UdfScalarUtilitiesMetadata38.CloneStringArray(rows),
-                    .ColumnNames = Global.BESHStatNG.ExcelCommon.UdfScalarUtilitiesMetadata38.CloneStringArray(cols)
+                    .RowNames = Global.BESHStatNG.Excel.Common.UdfScalarUtilitiesMetadata38.CloneStringArray(rows),
+                    .ColumnNames = Global.BESHStatNG.Excel.Common.UdfScalarUtilitiesMetadata38.CloneStringArray(cols)
                 }
                 _caCache(handleKey) = info
                 Return handleKey
@@ -1604,8 +1608,8 @@ Namespace WorksheetFunctions
 
                 Dim eigen() As Double = h.Model.Eigenvalues
                 Dim hdr As Boolean = GetOptionalBool(includeHeader, True)
-                Dim out(,) As Object = Global.BESHStatNG.ExcelCommon.UdfMultivariateReportPreparation38.BuildCaSummary(h.Model, eigen, hdr)
-                Return Global.BESHStatNG.ExcelCommon.UdfSpillPreparation38.NormalizeBlanks(out)
+                Dim out(,) As Object = Global.BESHStatNG.Excel.Common.UdfMultivariateReportPreparation38.BuildCaSummary(h.Model, eigen, hdr)
+                Return Global.BESHStatNG.Excel.Common.UdfSpillPreparation38.NormalizeBlanks(out)
             Catch ex As Exception
                 Return LoggedUdfExceptionText("BESH.MULTI.CA_SUMMARY", ex)
             End Try
@@ -1881,7 +1885,7 @@ Namespace WorksheetFunctions
         ) As Object
             Try
                 Dim key As String = AsString(handle)
-                If Not Global.BESHStatNG.ExcelCommon.UdfModelHandlePolicy.HasLookupKey(key) Then Return False
+                If Not Global.BESHStatNG.Excel.Common.UdfModelHandlePolicy.HasLookupKey(key) Then Return False
                 Dim removed As CorrespondenceHandle = Nothing
                 Return _caCache.TryRemove(key.Trim(), removed)
             Catch ex As Exception
@@ -1951,7 +1955,7 @@ Namespace WorksheetFunctions
                 If Not Global.BESHStatNG.UdfDataImport.TryGetCategoricalMatrix(x, varNames, hasHeader, raw, names) Then Return ExcelError.ExcelErrorValue
                 If raw.GetLength(0) < 1 OrElse raw.GetLength(1) < 2 Then Return ExcelError.ExcelErrorNum
 
-                Dim fit As New Multivariate.CA()
+                Dim fit As New Global.BESHStatNG.Core.Multivariate.CA()
                 fit.DataMultiple(raw, names)
                 fit.Calculate()
 
@@ -1959,7 +1963,7 @@ Namespace WorksheetFunctions
                 Dim info As New MultipleCorrespondenceHandle With {
                     .Handle = handleKey,
                     .Model = fit,
-                    .VariableNames = Global.BESHStatNG.ExcelCommon.UdfScalarUtilitiesMetadata38.CloneStringArray(names),
+                    .VariableNames = Global.BESHStatNG.Excel.Common.UdfScalarUtilitiesMetadata38.CloneStringArray(names),
                     .ObservationCount = raw.GetLength(0)
                 }
                 _mcaCache(handleKey) = info
@@ -1994,8 +1998,8 @@ Namespace WorksheetFunctions
 
                 Dim eigen() As Double = h.Model.Eigenvalues
                 Dim hdr As Boolean = GetOptionalBool(includeHeader, True)
-                Dim out(,) As Object = Global.BESHStatNG.ExcelCommon.UdfMultivariateReportPreparation38.BuildMcaSummary(h.Model, h.ObservationCount, h.VariableNames, eigen, hdr)
-                Return Global.BESHStatNG.ExcelCommon.UdfSpillPreparation38.NormalizeBlanks(out)
+                Dim out(,) As Object = Global.BESHStatNG.Excel.Common.UdfMultivariateReportPreparation38.BuildMcaSummary(h.Model, h.ObservationCount, h.VariableNames, eigen, hdr)
+                Return Global.BESHStatNG.Excel.Common.UdfSpillPreparation38.NormalizeBlanks(out)
             Catch ex As Exception
                 Return LoggedUdfExceptionText("BESH.MULTI.MCA_SUMMARY", ex)
             End Try
@@ -2212,7 +2216,7 @@ Namespace WorksheetFunctions
         ) As Object
             Try
                 Dim key As String = AsString(handle)
-                If Not Global.BESHStatNG.ExcelCommon.UdfModelHandlePolicy.HasLookupKey(key) Then Return False
+                If Not Global.BESHStatNG.Excel.Common.UdfModelHandlePolicy.HasLookupKey(key) Then Return False
                 Dim removed As MultipleCorrespondenceHandle = Nothing
                 Return _mcaCache.TryRemove(key.Trim(), removed)
             Catch ex As Exception
@@ -2357,14 +2361,14 @@ Namespace WorksheetFunctions
                     groupValues(i) = groupCol(i, 0)
                 Next
 
-                Dim methodChoice As Multivariate.DiscriminantAnalysisMethod = ParseDiscriminantMethod(method)
-                Dim standardizationChoice As Multivariate.ClusterStandardizationMode = ParseClusterStandardizationMode(standardization)
-                Dim missingChoice As Multivariate.ClusterMissingValuePolicy = ParseClusterMissingValuePolicy(missingValuePolicy)
-                Dim priorChoice As Multivariate.DiscriminantPriorMode = ParseDiscriminantPriorMode(priorMode)
-                Dim validationChoice As Multivariate.DiscriminantValidationMode = ParseDiscriminantValidationMode(validationMode)
+                Dim methodChoice As Global.BESHStatNG.Core.Multivariate.DiscriminantAnalysisMethod = ParseDiscriminantMethod(method)
+                Dim standardizationChoice As Global.BESHStatNG.Core.Multivariate.ClusterStandardizationMode = ParseClusterStandardizationMode(standardization)
+                Dim missingChoice As Global.BESHStatNG.Core.Multivariate.ClusterMissingValuePolicy = ParseClusterMissingValuePolicy(missingValuePolicy)
+                Dim priorChoice As Global.BESHStatNG.Core.Multivariate.DiscriminantPriorMode = ParseDiscriminantPriorMode(priorMode)
+                Dim validationChoice As Global.BESHStatNG.Core.Multivariate.DiscriminantValidationMode = ParseDiscriminantValidationMode(validationMode)
                 Dim requestedSeed As Integer = If(IsMissingArg(randomSeed), Integer.MinValue, GetOptionalInt(randomSeed, Integer.MinValue))
 
-                Dim fit As New Multivariate.DiscriminantAnalysis()
+                Dim fit As New Global.BESHStatNG.Core.Multivariate.DiscriminantAnalysis()
                 fit.dataInputs(imported.DataDbl, groupValues, labels, imported.varNames)
                 fit.settingsInputs(method:=methodChoice,
                                    standardization:=standardizationChoice,
@@ -2372,7 +2376,7 @@ Namespace WorksheetFunctions
                                    priorMode:=priorChoice,
                                    covarianceRegularization:=GetOptionalDouble(covarianceRegularization, 0.00000001R))
 
-                If priorChoice = Multivariate.DiscriminantPriorMode.UserSpecified Then
+                If priorChoice = Global.BESHStatNG.Core.Multivariate.DiscriminantPriorMode.UserSpecified Then
                     Dim parsedLabels() As String = Nothing
                     Dim parsedProbabilities() As Double = Nothing
                     If Not Global.BESHStatNG.UdfDataImport.TryGetStringVector(priorLabels, parsedLabels) Then Throw New ArgumentException("priorLabels must be supplied when priorMode=user.")
@@ -2396,7 +2400,7 @@ Namespace WorksheetFunctions
                 Dim info As New DiscriminantHandle With {
                     .Handle = handleKey,
                     .Model = fit,
-                    .VariableNames = Global.BESHStatNG.ExcelCommon.UdfScalarUtilitiesMetadata38.CloneStringArray(imported.varNames),
+                    .VariableNames = Global.BESHStatNG.Excel.Common.UdfScalarUtilitiesMetadata38.CloneStringArray(imported.varNames),
                     .GroupVariableName = If(String.IsNullOrWhiteSpace(inferredGroupName), "Group", inferredGroupName),
                     .Method = methodChoice.ToString(),
                     .Standardization = standardizationChoice.ToString(),
@@ -2439,11 +2443,11 @@ Namespace WorksheetFunctions
                 Dim h As DiscriminantHandle = Nothing
                 If Not TryGetDaHandle(handle, h) Then Return ExcelError.ExcelErrorNA
                 Dim model = h.Model
-                Dim out(,) As Object = Global.BESHStatNG.ExcelCommon.UdfMultivariateReportPreparation38.BuildDiscriminantSummary(model, h.Method, h.GroupVariableName, h.VariableNames, h.Standardization, h.MissingValuePolicy, h.PriorMode, h.ValidationMode, h.CovarianceRegularization)
+                Dim out(,) As Object = Global.BESHStatNG.Excel.Common.UdfMultivariateReportPreparation38.BuildDiscriminantSummary(model, h.Method, h.GroupVariableName, h.VariableNames, h.Standardization, h.MissingValuePolicy, h.PriorMode, h.ValidationMode, h.CovarianceRegularization)
                 Select Case ParseDiscriminantValidationMode(h.ValidationMode)
-                    Case Multivariate.DiscriminantValidationMode.KFold
+                    Case Global.BESHStatNG.Core.Multivariate.DiscriminantValidationMode.KFold
                         out(14, 1) = h.NumberOfFolds.ToString(CultureInfo.InvariantCulture) & " folds; Stratified=" & h.Stratified.ToString()
-                    Case Multivariate.DiscriminantValidationMode.Holdout
+                    Case Global.BESHStatNG.Core.Multivariate.DiscriminantValidationMode.Holdout
                         out(14, 1) = "Test fraction=" & h.HoldoutFraction.ToString(CultureInfo.InvariantCulture) & "; Stratified=" & h.Stratified.ToString()
                     Case Else
                         out(14, 1) = h.ValidationMode
@@ -2573,14 +2577,14 @@ Namespace WorksheetFunctions
                 If Not TryGetDaHandle(handle, h) Then Return ExcelError.ExcelErrorNA
                 Dim requested As String = CellToTrimmedText(groupLabel)
                 If String.IsNullOrWhiteSpace(requested) Then
-                    If ParseDiscriminantMethod(h.Method) = Multivariate.DiscriminantAnalysisMethod.Quadratic Then
+                    If ParseDiscriminantMethod(h.Method) = Global.BESHStatNG.Core.Multivariate.DiscriminantAnalysisMethod.Quadratic Then
                         Return PrepareExistingObjectTableForUdf(BuildSimpleNoteTable("Message", "For quadratic discriminant analysis, supply groupLabel to choose one of the group-specific covariance matrices."), GetOptionalBool(includeHeader, True))
                     End If
                     Dim pooled As Object(,) = FindWrappedDiscriminantTable(h.Model, "Pooled Covariance Matrix (Working Scale)")
                     If pooled Is Nothing Then Return ExcelError.ExcelErrorNA
                     Return PrepareWrappedResultTableForUdf(pooled, GetOptionalBool(includeHeader, True))
                 End If
-                Dim gs As Multivariate.DiscriminantGroupStatistics = Global.BESHStatNG.ExcelCommon.MultivariateAnalysisUDFsReports38.FindDiscriminantGroupPrepared(h.Model.GroupStatistics, requested)
+                Dim gs As Global.BESHStatNG.Core.Multivariate.DiscriminantGroupStatistics = Global.BESHStatNG.Excel.Common.MultivariateAnalysisUDFsReports38.FindDiscriminantGroupPrepared(h.Model.GroupStatistics, requested)
                 If gs Is Nothing Then Throw New ArgumentException("groupLabel was not found in the fitted model.")
                 Return BuildNamedMatrixOutput("Variable", h.VariableNames, h.VariableNames, gs.CovarianceWorking, GetOptionalBool(includeHeader, True))
             Catch ex As Exception
@@ -2743,7 +2747,7 @@ Namespace WorksheetFunctions
             Try
                 Dim h As DiscriminantHandle = Nothing
                 If Not TryGetDaHandle(handle, h) Then Return ExcelError.ExcelErrorNA
-                Dim result As Multivariate.DiscriminantPredictionResult = GetDiscriminantPredictionResult(h.Model, source)
+                Dim result As Global.BESHStatNG.Core.Multivariate.DiscriminantPredictionResult = GetDiscriminantPredictionResult(h.Model, source)
                 If result Is Nothing OrElse result.Confusion Is Nothing Then
                     Return PrepareExistingObjectTableForUdf(BuildSimpleNoteTable("Message", "The requested classification table is not available. Validation output exists only when validationMode was requested during DA_FIT."), GetOptionalBool(includeHeader, True))
                 End If
@@ -2782,7 +2786,7 @@ Namespace WorksheetFunctions
             Try
                 Dim h As DiscriminantHandle = Nothing
                 If Not TryGetDaHandle(handle, h) Then Return ExcelError.ExcelErrorNA
-                Dim result As Multivariate.DiscriminantPredictionResult = GetDiscriminantPredictionResult(h.Model, source)
+                Dim result As Global.BESHStatNG.Core.Multivariate.DiscriminantPredictionResult = GetDiscriminantPredictionResult(h.Model, source)
                 If result Is Nothing Then
                     Return PrepareExistingObjectTableForUdf(BuildSimpleNoteTable("Message", "The requested casewise table is not available. Validation output exists only when validationMode was requested during DA_FIT."), GetOptionalBool(includeHeader, True))
                 End If
@@ -2835,7 +2839,7 @@ Namespace WorksheetFunctions
                         actualObjects(i) = actualCol(i, 0)
                     Next
                 End If
-                Dim result As Multivariate.DiscriminantPredictionResult = h.Model.PredictDetailed(imported.DataDbl, labels, actualObjects)
+                Dim result As Global.BESHStatNG.Core.Multivariate.DiscriminantPredictionResult = h.Model.PredictDetailed(imported.DataDbl, labels, actualObjects)
                 Return PrepareExistingObjectTableForUdf(result.ToCasewiseTable(h.Model.GroupLabels), GetOptionalBool(includeHeader, True))
             Catch ex As Exception
                 Return LoggedUdfExceptionText("BESH.MULTI.DA_PREDICT", ex)
@@ -2887,7 +2891,7 @@ Namespace WorksheetFunctions
         ) As Object
             Try
                 Dim key As String = AsString(handle)
-                If Not Global.BESHStatNG.ExcelCommon.UdfModelHandlePolicy.HasLookupKey(key) Then Return False
+                If Not Global.BESHStatNG.Excel.Common.UdfModelHandlePolicy.HasLookupKey(key) Then Return False
                 Dim removed As DiscriminantHandle = Nothing
                 Return _daCache.TryRemove(key.Trim(), removed)
             Catch ex As Exception
@@ -2901,49 +2905,49 @@ Namespace WorksheetFunctions
         Private Function TryGetKMeansHandle(handle As Object, ByRef found As KMeansHandle) As Boolean
             found = Nothing
             Dim key As String = AsString(handle)
-            If Not Global.BESHStatNG.ExcelCommon.UdfModelHandlePolicy.HasLookupKey(key) Then Return False
+            If Not Global.BESHStatNG.Excel.Common.UdfModelHandlePolicy.HasLookupKey(key) Then Return False
             Return _kmeansCache.TryGetValue(key.Trim(), found)
         End Function
 
         Private Function TryGetHierarchicalHandle(handle As Object, ByRef found As HierarchicalHandle) As Boolean
             found = Nothing
             Dim key As String = AsString(handle)
-            If Not Global.BESHStatNG.ExcelCommon.UdfModelHandlePolicy.HasLookupKey(key) Then Return False
+            If Not Global.BESHStatNG.Excel.Common.UdfModelHandlePolicy.HasLookupKey(key) Then Return False
             Return _hclustCache.TryGetValue(key.Trim(), found)
         End Function
 
         Private Function TryGetPcaHandle(handle As Object, ByRef found As PcaHandle) As Boolean
             found = Nothing
             Dim key As String = AsString(handle)
-            If Not Global.BESHStatNG.ExcelCommon.UdfModelHandlePolicy.HasLookupKey(key) Then Return False
+            If Not Global.BESHStatNG.Excel.Common.UdfModelHandlePolicy.HasLookupKey(key) Then Return False
             Return _pcaCache.TryGetValue(key.Trim(), found)
         End Function
 
         Private Function TryGetFaHandle(handle As Object, ByRef found As FactorAnalysisHandle) As Boolean
             found = Nothing
             Dim key As String = AsString(handle)
-            If Not Global.BESHStatNG.ExcelCommon.UdfModelHandlePolicy.HasLookupKey(key) Then Return False
+            If Not Global.BESHStatNG.Excel.Common.UdfModelHandlePolicy.HasLookupKey(key) Then Return False
             Return _faCache.TryGetValue(key.Trim(), found)
         End Function
 
         Private Function TryGetCaHandle(handle As Object, ByRef found As CorrespondenceHandle) As Boolean
             found = Nothing
             Dim key As String = AsString(handle)
-            If Not Global.BESHStatNG.ExcelCommon.UdfModelHandlePolicy.HasLookupKey(key) Then Return False
+            If Not Global.BESHStatNG.Excel.Common.UdfModelHandlePolicy.HasLookupKey(key) Then Return False
             Return _caCache.TryGetValue(key.Trim(), found)
         End Function
 
         Private Function TryGetMcaHandle(handle As Object, ByRef found As MultipleCorrespondenceHandle) As Boolean
             found = Nothing
             Dim key As String = AsString(handle)
-            If Not Global.BESHStatNG.ExcelCommon.UdfModelHandlePolicy.HasLookupKey(key) Then Return False
+            If Not Global.BESHStatNG.Excel.Common.UdfModelHandlePolicy.HasLookupKey(key) Then Return False
             Return _mcaCache.TryGetValue(key.Trim(), found)
         End Function
 
         Private Function TryGetDaHandle(handle As Object, ByRef found As DiscriminantHandle) As Boolean
             found = Nothing
             Dim key As String = AsString(handle)
-            If Not Global.BESHStatNG.ExcelCommon.UdfModelHandlePolicy.HasLookupKey(key) Then Return False
+            If Not Global.BESHStatNG.Excel.Common.UdfModelHandlePolicy.HasLookupKey(key) Then Return False
             Return _daCache.TryGetValue(key.Trim(), found)
         End Function
 
@@ -2967,104 +2971,104 @@ Namespace WorksheetFunctions
         End Function
 
         Private Function ParsePcaMatrixType(v As Object) As String
-            Return Global.BESHStatNG.ExcelCommon.MultivariateAnalysisUDFsOptions38.ParsePcaMatrixType(Global.BESHStatNG.WorksheetFunctions.ExcelArgReaders.AsString(v))
+            Return Global.BESHStatNG.Excel.Common.MultivariateAnalysisUDFsOptions38.ParsePcaMatrixType(Global.BESHStatNG.WorksheetFunctions.ExcelArgReaders.AsString(v))
         End Function
 
         Private Function ParsePcaRetentionMethod(v As Object) As String
-            Return Global.BESHStatNG.ExcelCommon.MultivariateAnalysisUDFsOptions38.ParsePcaRetentionMethod(Global.BESHStatNG.WorksheetFunctions.ExcelArgReaders.AsString(v))
+            Return Global.BESHStatNG.Excel.Common.MultivariateAnalysisUDFsOptions38.ParsePcaRetentionMethod(Global.BESHStatNG.WorksheetFunctions.ExcelArgReaders.AsString(v))
         End Function
 
-        Private Function ParseFaMatrixType(v As Object) As Multivariate.FactorAnalysisMatrixType
-            Return Global.BESHStatNG.ExcelCommon.MultivariateAnalysisUDFsOptions38.ParseFaMatrixType(Global.BESHStatNG.WorksheetFunctions.ExcelArgReaders.AsString(v))
+        Private Function ParseFaMatrixType(v As Object) As Global.BESHStatNG.Core.Multivariate.FactorAnalysisMatrixType
+            Return Global.BESHStatNG.Excel.Common.MultivariateAnalysisUDFsOptions38.ParseFaMatrixType(Global.BESHStatNG.WorksheetFunctions.ExcelArgReaders.AsString(v))
         End Function
 
-        Private Function ParseFaExtractionMethod(v As Object) As Multivariate.FactorAnalysisExtractionMethod
-            Return Global.BESHStatNG.ExcelCommon.MultivariateAnalysisUDFsOptions38.ParseFaExtractionMethod(Global.BESHStatNG.WorksheetFunctions.ExcelArgReaders.AsString(v))
+        Private Function ParseFaExtractionMethod(v As Object) As Global.BESHStatNG.Core.Multivariate.FactorAnalysisExtractionMethod
+            Return Global.BESHStatNG.Excel.Common.MultivariateAnalysisUDFsOptions38.ParseFaExtractionMethod(Global.BESHStatNG.WorksheetFunctions.ExcelArgReaders.AsString(v))
         End Function
 
-        Private Function ParseFaRetentionMethod(v As Object) As Multivariate.FactorAnalysisRetentionMethod
-            Return Global.BESHStatNG.ExcelCommon.MultivariateAnalysisUDFsOptions38.ParseFaRetentionMethod(Global.BESHStatNG.WorksheetFunctions.ExcelArgReaders.AsString(v))
+        Private Function ParseFaRetentionMethod(v As Object) As Global.BESHStatNG.Core.Multivariate.FactorAnalysisRetentionMethod
+            Return Global.BESHStatNG.Excel.Common.MultivariateAnalysisUDFsOptions38.ParseFaRetentionMethod(Global.BESHStatNG.WorksheetFunctions.ExcelArgReaders.AsString(v))
         End Function
 
-        Private Function ParseFaRotationMethod(v As Object) As Multivariate.FactorAnalysisRotationMethod
-            Return Global.BESHStatNG.ExcelCommon.MultivariateAnalysisUDFsOptions38.ParseFaRotationMethod(Global.BESHStatNG.WorksheetFunctions.ExcelArgReaders.AsString(v))
+        Private Function ParseFaRotationMethod(v As Object) As Global.BESHStatNG.Core.Multivariate.FactorAnalysisRotationMethod
+            Return Global.BESHStatNG.Excel.Common.MultivariateAnalysisUDFsOptions38.ParseFaRotationMethod(Global.BESHStatNG.WorksheetFunctions.ExcelArgReaders.AsString(v))
         End Function
 
-        Private Function ParseFaScoreMethod(v As Object) As Multivariate.FactorAnalysisScoreMethod
-            Return Global.BESHStatNG.ExcelCommon.MultivariateAnalysisUDFsOptions38.ParseFaScoreMethod(Global.BESHStatNG.WorksheetFunctions.ExcelArgReaders.AsString(v))
+        Private Function ParseFaScoreMethod(v As Object) As Global.BESHStatNG.Core.Multivariate.FactorAnalysisScoreMethod
+            Return Global.BESHStatNG.Excel.Common.MultivariateAnalysisUDFsOptions38.ParseFaScoreMethod(Global.BESHStatNG.WorksheetFunctions.ExcelArgReaders.AsString(v))
         End Function
 
-        Private Function ParseFaCommunalityInitialization(v As Object) As Multivariate.FactorAnalysisCommunalityInitialization
-            Return Global.BESHStatNG.ExcelCommon.MultivariateAnalysisUDFsOptions38.ParseFaCommunalityInitialization(Global.BESHStatNG.WorksheetFunctions.ExcelArgReaders.AsString(v))
+        Private Function ParseFaCommunalityInitialization(v As Object) As Global.BESHStatNG.Core.Multivariate.FactorAnalysisCommunalityInitialization
+            Return Global.BESHStatNG.Excel.Common.MultivariateAnalysisUDFsOptions38.ParseFaCommunalityInitialization(Global.BESHStatNG.WorksheetFunctions.ExcelArgReaders.AsString(v))
         End Function
 
-        Private Function ParseFaMissingPolicy(v As Object) As Multivariate.FactorAnalysisMissingValuePolicy
-            Return Global.BESHStatNG.ExcelCommon.MultivariateAnalysisUDFsOptions38.ParseFaMissingPolicy(Global.BESHStatNG.WorksheetFunctions.ExcelArgReaders.AsString(v))
+        Private Function ParseFaMissingPolicy(v As Object) As Global.BESHStatNG.Core.Multivariate.FactorAnalysisMissingValuePolicy
+            Return Global.BESHStatNG.Excel.Common.MultivariateAnalysisUDFsOptions38.ParseFaMissingPolicy(Global.BESHStatNG.WorksheetFunctions.ExcelArgReaders.AsString(v))
         End Function
 
-        Private Function ParseClusterStandardizationMode(v As Object) As Multivariate.ClusterStandardizationMode
-            Return Global.BESHStatNG.ExcelCommon.MultivariateAnalysisUDFsOptions38.ParseClusterStandardizationMode(Global.BESHStatNG.WorksheetFunctions.ExcelArgReaders.AsString(v))
+        Private Function ParseClusterStandardizationMode(v As Object) As Global.BESHStatNG.Core.Multivariate.ClusterStandardizationMode
+            Return Global.BESHStatNG.Excel.Common.MultivariateAnalysisUDFsOptions38.ParseClusterStandardizationMode(Global.BESHStatNG.WorksheetFunctions.ExcelArgReaders.AsString(v))
         End Function
 
-        Private Function ParseClusterMissingValuePolicy(v As Object) As Multivariate.ClusterMissingValuePolicy
-            Return Global.BESHStatNG.ExcelCommon.MultivariateAnalysisUDFsOptions38.ParseClusterMissingValuePolicy(Global.BESHStatNG.WorksheetFunctions.ExcelArgReaders.AsString(v))
+        Private Function ParseClusterMissingValuePolicy(v As Object) As Global.BESHStatNG.Core.Multivariate.ClusterMissingValuePolicy
+            Return Global.BESHStatNG.Excel.Common.MultivariateAnalysisUDFsOptions38.ParseClusterMissingValuePolicy(Global.BESHStatNG.WorksheetFunctions.ExcelArgReaders.AsString(v))
         End Function
 
-        Private Function ParseKMeansInitialization(v As Object) As Multivariate.KMeansInitializationMethod
-            Return Global.BESHStatNG.ExcelCommon.MultivariateAnalysisUDFsOptions38.ParseKMeansInitialization(Global.BESHStatNG.WorksheetFunctions.ExcelArgReaders.AsString(v))
+        Private Function ParseKMeansInitialization(v As Object) As Global.BESHStatNG.Core.Multivariate.KMeansInitializationMethod
+            Return Global.BESHStatNG.Excel.Common.MultivariateAnalysisUDFsOptions38.ParseKMeansInitialization(Global.BESHStatNG.WorksheetFunctions.ExcelArgReaders.AsString(v))
         End Function
 
-        Private Function ParseKMeansDistanceMetric(v As Object) As Multivariate.KMeansDistanceMetric
-            Return Global.BESHStatNG.ExcelCommon.MultivariateAnalysisUDFsOptions38.ParseKMeansDistanceMetric(Global.BESHStatNG.WorksheetFunctions.ExcelArgReaders.AsString(v))
+        Private Function ParseKMeansDistanceMetric(v As Object) As Global.BESHStatNG.Core.Multivariate.KMeansDistanceMetric
+            Return Global.BESHStatNG.Excel.Common.MultivariateAnalysisUDFsOptions38.ParseKMeansDistanceMetric(Global.BESHStatNG.WorksheetFunctions.ExcelArgReaders.AsString(v))
         End Function
 
-        Private Function ParseEmptyClusterHandling(v As Object) As Multivariate.EmptyClusterHandlingStrategy
-            Return Global.BESHStatNG.ExcelCommon.MultivariateAnalysisUDFsOptions38.ParseEmptyClusterHandling(Global.BESHStatNG.WorksheetFunctions.ExcelArgReaders.AsString(v))
+        Private Function ParseEmptyClusterHandling(v As Object) As Global.BESHStatNG.Core.Multivariate.EmptyClusterHandlingStrategy
+            Return Global.BESHStatNG.Excel.Common.MultivariateAnalysisUDFsOptions38.ParseEmptyClusterHandling(Global.BESHStatNG.WorksheetFunctions.ExcelArgReaders.AsString(v))
         End Function
 
-        Private Function ParseHierarchicalLinkage(v As Object) As Multivariate.HierarchicalLinkageMethod
-            Return Global.BESHStatNG.ExcelCommon.MultivariateAnalysisUDFsOptions38.ParseHierarchicalLinkage(Global.BESHStatNG.WorksheetFunctions.ExcelArgReaders.AsString(v))
+        Private Function ParseHierarchicalLinkage(v As Object) As Global.BESHStatNG.Core.Multivariate.HierarchicalLinkageMethod
+            Return Global.BESHStatNG.Excel.Common.MultivariateAnalysisUDFsOptions38.ParseHierarchicalLinkage(Global.BESHStatNG.WorksheetFunctions.ExcelArgReaders.AsString(v))
         End Function
 
-        Private Function ParseHierarchicalDistanceMetric(v As Object) As Multivariate.HierarchicalDistanceMetric
-            Return Global.BESHStatNG.ExcelCommon.MultivariateAnalysisUDFsOptions38.ParseHierarchicalDistanceMetric(Global.BESHStatNG.WorksheetFunctions.ExcelArgReaders.AsString(v))
+        Private Function ParseHierarchicalDistanceMetric(v As Object) As Global.BESHStatNG.Core.Multivariate.HierarchicalDistanceMetric
+            Return Global.BESHStatNG.Excel.Common.MultivariateAnalysisUDFsOptions38.ParseHierarchicalDistanceMetric(Global.BESHStatNG.WorksheetFunctions.ExcelArgReaders.AsString(v))
         End Function
 
-        Private Function ParseHierarchicalMembershipDisplayMode(v As Object) As Multivariate.HierarchicalMembershipDisplayMode
-            Return Global.BESHStatNG.ExcelCommon.MultivariateAnalysisUDFsOptions38.ParseHierarchicalMembershipDisplayMode(Global.BESHStatNG.WorksheetFunctions.ExcelArgReaders.AsString(v))
+        Private Function ParseHierarchicalMembershipDisplayMode(v As Object) As Global.BESHStatNG.Core.Multivariate.HierarchicalMembershipDisplayMode
+            Return Global.BESHStatNG.Excel.Common.MultivariateAnalysisUDFsOptions38.ParseHierarchicalMembershipDisplayMode(Global.BESHStatNG.WorksheetFunctions.ExcelArgReaders.AsString(v))
         End Function
 
         Private Function ParseOutputScaleUseOriginal(v As Object) As Boolean
-            Return Global.BESHStatNG.ExcelCommon.MultivariateAnalysisUDFsOptions38.ParseOutputScaleUseOriginal(Global.BESHStatNG.WorksheetFunctions.ExcelArgReaders.AsString(v))
+            Return Global.BESHStatNG.Excel.Common.MultivariateAnalysisUDFsOptions38.ParseOutputScaleUseOriginal(Global.BESHStatNG.WorksheetFunctions.ExcelArgReaders.AsString(v))
         End Function
 
-        Private Function ParseDiscriminantMethod(v As Object) As Multivariate.DiscriminantAnalysisMethod
-            Return Global.BESHStatNG.ExcelCommon.MultivariateAnalysisUDFsOptions38.ParseDiscriminantMethod(Global.BESHStatNG.WorksheetFunctions.ExcelArgReaders.AsString(v))
+        Private Function ParseDiscriminantMethod(v As Object) As Global.BESHStatNG.Core.Multivariate.DiscriminantAnalysisMethod
+            Return Global.BESHStatNG.Excel.Common.MultivariateAnalysisUDFsOptions38.ParseDiscriminantMethod(Global.BESHStatNG.WorksheetFunctions.ExcelArgReaders.AsString(v))
         End Function
 
-        Private Function ParseDiscriminantPriorMode(v As Object) As Multivariate.DiscriminantPriorMode
-            Return Global.BESHStatNG.ExcelCommon.MultivariateAnalysisUDFsOptions38.ParseDiscriminantPriorMode(Global.BESHStatNG.WorksheetFunctions.ExcelArgReaders.AsString(v))
+        Private Function ParseDiscriminantPriorMode(v As Object) As Global.BESHStatNG.Core.Multivariate.DiscriminantPriorMode
+            Return Global.BESHStatNG.Excel.Common.MultivariateAnalysisUDFsOptions38.ParseDiscriminantPriorMode(Global.BESHStatNG.WorksheetFunctions.ExcelArgReaders.AsString(v))
         End Function
 
-        Private Function ParseDiscriminantValidationMode(v As Object) As Multivariate.DiscriminantValidationMode
-            Return Global.BESHStatNG.ExcelCommon.MultivariateAnalysisUDFsOptions38.ParseDiscriminantValidationMode(Global.BESHStatNG.WorksheetFunctions.ExcelArgReaders.AsString(v))
+        Private Function ParseDiscriminantValidationMode(v As Object) As Global.BESHStatNG.Core.Multivariate.DiscriminantValidationMode
+            Return Global.BESHStatNG.Excel.Common.MultivariateAnalysisUDFsOptions38.ParseDiscriminantValidationMode(Global.BESHStatNG.WorksheetFunctions.ExcelArgReaders.AsString(v))
         End Function
 
         Private Function BuildClusterPreprocessingTable(varNames() As String, locations() As Double, scales() As Double,
-                                                        mode As Multivariate.ClusterStandardizationMode) As Object(,)
-            Return DirectCast(MaterializePortableReport38(Global.BESHStatNG.ExcelCommon.MultivariateAnalysisUDFsReports38.BuildClusterPreprocessingTable(varNames, locations, scales, mode)), Object(,))
+                                                        mode As Global.BESHStatNG.Core.Multivariate.ClusterStandardizationMode) As Object(,)
+            Return DirectCast(MaterializePortableReport38(Global.BESHStatNG.Excel.Common.MultivariateAnalysisUDFsReports38.BuildClusterPreprocessingTable(varNames, locations, scales, mode)), Object(,))
         End Function
 
         Private Function BuildRemovedRowsOutput(rowIds() As Integer, rowLabels() As String) As Object(,)
-            Return DirectCast(MaterializePortableReport38(Global.BESHStatNG.ExcelCommon.MultivariateAnalysisUDFsReports38.BuildRemovedRowsOutput(rowIds, rowLabels)), Object(,))
+            Return DirectCast(MaterializePortableReport38(Global.BESHStatNG.Excel.Common.MultivariateAnalysisUDFsReports38.BuildRemovedRowsOutput(rowIds, rowLabels)), Object(,))
         End Function
 
-        Private Function BuildHierarchicalLeafOrderTable(result As Multivariate.HierarchicalClusterResult) As Object(,)
-            Return DirectCast(MaterializePortableReport38(Global.BESHStatNG.ExcelCommon.MultivariateAnalysisUDFsReports38.BuildHierarchicalLeafOrderTable(result)), Object(,))
+        Private Function BuildHierarchicalLeafOrderTable(result As Global.BESHStatNG.Core.Multivariate.HierarchicalClusterResult) As Object(,)
+            Return DirectCast(MaterializePortableReport38(Global.BESHStatNG.Excel.Common.MultivariateAnalysisUDFsReports38.BuildHierarchicalLeafOrderTable(result)), Object(,))
         End Function
 
-        Private Function BuildCaEigenOutput(model As Multivariate.CA, includeHeader As Boolean) As Object
-            Return MaterializePortableReport38(Global.BESHStatNG.ExcelCommon.MultivariateAnalysisUDFsReports38.BuildCaEigenOutput(model, includeHeader))
+        Private Function BuildCaEigenOutput(model As Global.BESHStatNG.Core.Multivariate.CA, includeHeader As Boolean) As Object
+            Return MaterializePortableReport38(Global.BESHStatNG.Excel.Common.MultivariateAnalysisUDFsReports38.BuildCaEigenOutput(model, includeHeader))
         End Function
 
         Private Function BuildCaOverviewOutput(idHeader As String,
@@ -3074,13 +3078,13 @@ Namespace WorksheetFunctions
                                                distance() As Double,
                                                inertia() As Double,
                                                includeHeader As Boolean) As Object
-            Return MaterializePortableReport38(Global.BESHStatNG.ExcelCommon.MultivariateAnalysisUDFsReports38.BuildCaOverviewOutput(idHeader, names, quality, mass, distance, inertia, includeHeader))
+            Return MaterializePortableReport38(Global.BESHStatNG.Excel.Common.MultivariateAnalysisUDFsReports38.BuildCaOverviewOutput(idHeader, names, quality, mass, distance, inertia, includeHeader))
         End Function
 
         Private Function BuildCaAxisMetricOutput(idHeader As String, names() As String, axisPrefix As String,
                                                  axisCount As Integer, valueSelector As Func(Of Integer, Double()),
                                                  includeHeader As Boolean) As Object
-            Return MaterializePortableReport38(Global.BESHStatNG.ExcelCommon.MultivariateAnalysisUDFsReports38.BuildCaAxisMetricOutput(idHeader, names, axisPrefix, axisCount, valueSelector, includeHeader))
+            Return MaterializePortableReport38(Global.BESHStatNG.Excel.Common.MultivariateAnalysisUDFsReports38.BuildCaAxisMetricOutput(idHeader, names, axisPrefix, axisCount, valueSelector, includeHeader))
         End Function
 
         Private Function BuildMcaCategoryOverviewOutput(varNames() As String,
@@ -3090,44 +3094,44 @@ Namespace WorksheetFunctions
                                                         distance() As Double,
                                                         inertia() As Double,
                                                         includeHeader As Boolean) As Object
-            Return MaterializePortableReport38(Global.BESHStatNG.ExcelCommon.MultivariateAnalysisUDFsReports38.BuildMcaCategoryOverviewOutput(varNames, categories, quality, mass, distance, inertia, includeHeader))
+            Return MaterializePortableReport38(Global.BESHStatNG.Excel.Common.MultivariateAnalysisUDFsReports38.BuildMcaCategoryOverviewOutput(varNames, categories, quality, mass, distance, inertia, includeHeader))
         End Function
 
         Private Function BuildMcaCategoryAxisMetricOutput(varNames() As String, categories() As String, axisPrefix As String, axisCount As Integer,
                                                           valueSelector As Func(Of Integer, Double()), includeHeader As Boolean) As Object
-            Return MaterializePortableReport38(Global.BESHStatNG.ExcelCommon.MultivariateAnalysisUDFsReports38.BuildMcaCategoryAxisMetricOutput(varNames, categories, axisPrefix, axisCount, valueSelector, includeHeader))
+            Return MaterializePortableReport38(Global.BESHStatNG.Excel.Common.MultivariateAnalysisUDFsReports38.BuildMcaCategoryAxisMetricOutput(varNames, categories, axisPrefix, axisCount, valueSelector, includeHeader))
         End Function
 
-        Private Function BuildMcaBurtOutput(model As Multivariate.CA, includeHeader As Boolean) As Object
-            Return MaterializePortableReport38(Global.BESHStatNG.ExcelCommon.MultivariateAnalysisUDFsReports38.BuildMcaBurtOutput(model, includeHeader))
+        Private Function BuildMcaBurtOutput(model As Global.BESHStatNG.Core.Multivariate.CA, includeHeader As Boolean) As Object
+            Return MaterializePortableReport38(Global.BESHStatNG.Excel.Common.MultivariateAnalysisUDFsReports38.BuildMcaBurtOutput(model, includeHeader))
         End Function
 
-        Private Function BuildMcaIndicatorOutput(model As Multivariate.CA, includeHeader As Boolean) As Object
-            Return MaterializePortableReport38(Global.BESHStatNG.ExcelCommon.MultivariateAnalysisUDFsReports38.BuildMcaIndicatorOutput(model, includeHeader))
+        Private Function BuildMcaIndicatorOutput(model As Global.BESHStatNG.Core.Multivariate.CA, includeHeader As Boolean) As Object
+            Return MaterializePortableReport38(Global.BESHStatNG.Excel.Common.MultivariateAnalysisUDFsReports38.BuildMcaIndicatorOutput(model, includeHeader))
         End Function
 
-        Private Function FindWrappedDiscriminantTable(model As Multivariate.DiscriminantAnalysis,
+        Private Function FindWrappedDiscriminantTable(model As Global.BESHStatNG.Core.Multivariate.DiscriminantAnalysis,
                                                       title As String,
                                                       Optional startsWith As Boolean = False) As Object(,)
             If model Is Nothing Then Return Nothing
             Dim tables As List(Of ResultTable) = model.wrapResults()
             If tables Is Nothing Then Return Nothing
-            Return Global.BESHStatNG.ExcelCommon.MultivariateAnalysisUDFsReports38.FindWrappedDiscriminantTablePrepared(tables, title, startsWith, AddressOf CellToTrimmedText)
+            Return Global.BESHStatNG.Excel.Common.MultivariateAnalysisUDFsReports38.FindWrappedDiscriminantTablePrepared(tables, title, startsWith, AddressOf CellToTrimmedText)
         End Function
 
-        Private Function BuildDiscriminantGroupSummaryTable(model As Multivariate.DiscriminantAnalysis) As Object(,)
-            Return DirectCast(MaterializePortableReport38(Global.BESHStatNG.ExcelCommon.MultivariateAnalysisUDFsReports38.BuildDiscriminantGroupSummaryTable(model)), Object(,))
+        Private Function BuildDiscriminantGroupSummaryTable(model As Global.BESHStatNG.Core.Multivariate.DiscriminantAnalysis) As Object(,)
+            Return DirectCast(MaterializePortableReport38(Global.BESHStatNG.Excel.Common.MultivariateAnalysisUDFsReports38.BuildDiscriminantGroupSummaryTable(model)), Object(,))
         End Function
 
-        Private Function BuildDiscriminantMeansTable(model As Multivariate.DiscriminantAnalysis,
+        Private Function BuildDiscriminantMeansTable(model As Global.BESHStatNG.Core.Multivariate.DiscriminantAnalysis,
                                                      useOriginalScale As Boolean) As Object(,)
-            Return DirectCast(MaterializePortableReport38(Global.BESHStatNG.ExcelCommon.MultivariateAnalysisUDFsReports38.BuildDiscriminantMeansTable(model, useOriginalScale)), Object(,))
+            Return DirectCast(MaterializePortableReport38(Global.BESHStatNG.Excel.Common.MultivariateAnalysisUDFsReports38.BuildDiscriminantMeansTable(model, useOriginalScale)), Object(,))
         End Function
 
-        Private Function GetDiscriminantPredictionResult(model As Multivariate.DiscriminantAnalysis,
-                                                         source As Object) As Multivariate.DiscriminantPredictionResult
+        Private Function GetDiscriminantPredictionResult(model As Global.BESHStatNG.Core.Multivariate.DiscriminantAnalysis,
+                                                         source As Object) As Global.BESHStatNG.Core.Multivariate.DiscriminantPredictionResult
             If model Is Nothing Then Return Nothing
-            Return Global.BESHStatNG.ExcelCommon.UdfMultivariateReportPreparation38.SelectDiscriminantPrediction(model, NormalizeToken(source))
+            Return Global.BESHStatNG.Excel.Common.UdfMultivariateReportPreparation38.SelectDiscriminantPrediction(model, NormalizeToken(source))
         End Function
 
     End Module

@@ -1,13 +1,14 @@
 Option Explicit On
 Option Strict On
+Imports BESHStatNG.Core
 Imports System
 Imports System.Collections.Generic
 Imports System.Globalization
 Imports System.Linq
 Imports System.Threading
-Imports BESHStatNG.parametric
+Imports BESHStatNG.Core.parametric
 
-Namespace ExcelCommon
+
     ''' <summary>Opt-in independent-group constrained MCB; no control selection.
     ''' Programmatic chart request is independent and defaults off.</summary>
     Public NotInheritable Class HsuMcbOptions57
@@ -107,4 +108,3 @@ Namespace ExcelCommon
             Return New HsuMcbPrepared57(HsuMcb56.Analyze(summaries, options.Direction, alpha, cancellation, admittedAnovaMse:=mse), options.SimultaneousBoundPlot)
         End Function
     End Class
-End Namespace

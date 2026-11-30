@@ -5,8 +5,8 @@ Option Infer On
 Imports System
 Imports System.Linq
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
-Imports BESHStatNG
-Imports BESHStatNG.Multivariate
+Imports BESHStatNG, BESHStatNG.Core
+Imports BESHStatNG.Core.Multivariate
 
 ''' <summary>
 ''' Direct .NET 8 reference tests for Core k-means and hierarchical clustering.

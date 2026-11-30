@@ -5,9 +5,9 @@ Imports System
 Imports System.Collections.Generic
 Imports System.Globalization
 Imports System.Linq
-Imports BESHStatNG
-Imports BESHStatNG.StatisticalProcessControl
-Namespace ExcelCommon
+Imports BESHStatNG.Core
+Imports BESHStatNG.Core.StatisticalProcessControl
+
     ''' <summary>Selected sections over one immutable Core fit. Fresh ResultTable objects belong to the caller.</summary>
     Public NotInheritable Class SpcMultivariateReportProjection
         Private ReadOnly _result As SpcMultivariateFitResult
@@ -470,4 +470,3 @@ Namespace ExcelCommon
             End Select
         End Function
     End Class
-End Namespace

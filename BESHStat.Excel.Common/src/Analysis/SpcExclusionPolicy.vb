@@ -4,9 +4,9 @@ Imports System
 Imports System.Collections.Generic
 Imports System.Globalization
 Imports System.Linq
-Imports BESHStatNG.StatisticalProcessControl
+Imports BESHStatNG.Core.StatisticalProcessControl
 
-Namespace ExcelCommon
+
     Public NotInheritable Class SpcImportedExclusion
         Friend Sub New(index As Integer, reason As String)
             DisplayPoint = index + 1 : Me.Reason = reason
@@ -40,4 +40,3 @@ Namespace ExcelCommon
             Return displayPoint - 1
         End Function
     End Class
-End Namespace

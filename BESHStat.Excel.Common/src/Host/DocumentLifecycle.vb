@@ -3,7 +3,7 @@ Option Strict On
 
 Imports System
 
-Namespace ExcelCommon
+
     Public Enum DocumentInvalidationReason
         None = 0
         Unverifiable
@@ -159,4 +159,3 @@ Namespace ExcelCommon
             End SyncLock
         End Sub
     End Class
-End Namespace

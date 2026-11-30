@@ -3,7 +3,7 @@ Option Explicit On
 Imports System
 Imports System.Collections.Generic
 Imports System.Globalization
-Imports BESHStatNG.StatisticalProcessControl
+Imports BESHStatNG.Core.StatisticalProcessControl
 
 ' Frozen source-derived host-free 04A.22 characterization. NOT_GOLDEN.
 Public Class Spc22LegacyLabel

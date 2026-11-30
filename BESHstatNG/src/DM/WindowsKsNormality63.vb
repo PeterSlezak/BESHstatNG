@@ -2,7 +2,7 @@ Option Strict On
 Imports System
 Imports System.Linq
 Imports System.Globalization
-Imports BESHStatNG.ExcelCommon
+Imports BESHStatNG.Excel.Common
 
 Friend NotInheritable Class WindowsKsNormality63
     Private Sub New()

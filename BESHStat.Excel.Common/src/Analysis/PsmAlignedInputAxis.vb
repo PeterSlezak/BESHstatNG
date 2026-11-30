@@ -4,9 +4,9 @@ Option Infer On
 Imports System
 Imports System.Collections.Generic
 Imports System.Linq
-Imports BESHStatNG.CausalInference
+Imports BESHStatNG.Core.CausalInference
 
-Namespace ExcelCommon
+
     ''' <summary>Detached post-alignment row. Source row, input ordinal, display ID and match set
     ''' identity are distinct. Nothing source row records unavailable provenance, never a fabricated row.</summary>
     Public NotInheritable Class PsmAlignedRow
@@ -65,4 +65,3 @@ Namespace ExcelCommon
             Return If(sourceRows Is Nothing, Nothing, CType(sourceRows.Clone(), Integer()))
         End Function
     End Class
-End Namespace

@@ -1,3 +1,4 @@
+Imports BESHStatNG.Core.Multivariate
 
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
 Imports System
@@ -225,7 +226,7 @@ Public Class PcaTests
         Dim path = GetTestDataPath("PCA_r_reference_10x3.csv")
         Dim loaded = LoadCsvMatrix(path)
 
-        Dim pca = New Multivariate.PCA ' CreatePcaInstance()
+        Dim pca = New Global.BESHStatNG.Core.Multivariate.PCA ' CreatePcaInstance()
         InvokeMethod(pca, "dataInputs", loaded.data, loaded.rowIds, loaded.varNames, "UnitTest")
         InvokeMethod(pca, "settingsInputs", 2000, 0.000000000001, "Correlation")
 
@@ -264,7 +265,7 @@ Public Class PcaTests
         Dim path = GetTestDataPath("PCA_r_reference_10x3.csv")
         Dim loaded = LoadCsvMatrix(path)
 
-        Dim pca = New Multivariate.PCA
+        Dim pca = New Global.BESHStatNG.Core.Multivariate.PCA
         InvokeMethod(pca, "dataInputs", loaded.data, loaded.rowIds, loaded.varNames, "UnitTest")
         InvokeMethod(pca, "settingsInputs", 2000, 0.000000000001, "Covariance")
 
@@ -290,7 +291,7 @@ Public Class PcaTests
 
         ' Covariance PCA: eigenvalues ~ [10.926, 0.819, 0.022]
         ' Eigenvalue threshold 1.0 => k=1
-        Dim pca1 = New Multivariate.PCA
+        Dim pca1 = New Global.BESHStatNG.Core.Multivariate.PCA
         InvokeMethod(pca1, "dataInputs", loaded.data, loaded.rowIds, loaded.varNames, "UnitTest")
         InvokeMethod(pca1, "settingsInputs", 2000, 0.000000000001, "Covariance")
         InvokeMethod(pca1, "Calculate", "Eigenvalue", 1.0)
@@ -298,7 +299,7 @@ Public Class PcaTests
         Assert.AreEqual(1, k1, "Eigenvalue threshold extraction should keep 1 component for this dataset (covariance).")
 
         ' Variance threshold 95% => k=2 (92.86% then 99.82%)
-        Dim pca2 = New Multivariate.PCA
+        Dim pca2 = New Global.BESHStatNG.Core.Multivariate.PCA
         InvokeMethod(pca2, "dataInputs", loaded.data, loaded.rowIds, loaded.varNames, "UnitTest")
         InvokeMethod(pca2, "settingsInputs", 2000, 0.000000000001, "Covariance")
         InvokeMethod(pca2, "Calculate", "Variance", 95.0)
@@ -306,7 +307,7 @@ Public Class PcaTests
         Assert.AreEqual(2, k2, "Variance threshold extraction (95%) should keep 2 components for this dataset (covariance).")
 
         ' Fixed extraction
-        Dim pca3 = New Multivariate.PCA
+        Dim pca3 = New Global.BESHStatNG.Core.Multivariate.PCA
         InvokeMethod(pca3, "dataInputs", loaded.data, loaded.rowIds, loaded.varNames, "UnitTest")
         InvokeMethod(pca3, "settingsInputs", 2000, 0.000000000001, "Covariance")
         InvokeMethod(pca3, "Calculate", "Fixed", 2.0)
@@ -319,7 +320,7 @@ Public Class PcaTests
         Dim path = GetTestDataPath("PCA_collinear_5x2.csv")
         Dim loaded = LoadCsvMatrix(path)
 
-        Dim pca = New Multivariate.PCA
+        Dim pca = New Global.BESHStatNG.Core.Multivariate.PCA
         InvokeMethod(pca, "dataInputs", loaded.data, loaded.rowIds, loaded.varNames, "UnitTest")
         InvokeMethod(pca, "settingsInputs", 2000, 0.000000000001, "Correlation")
 
@@ -330,7 +331,7 @@ Public Class PcaTests
         AssertClose(0.0, eig(1), absTol:=0.000005, msg:="Second eigenvalue for perfect correlation should be ~0.")
 
         ' Kaiser rule: eigenvalue >= 1 => 1 component
-        Dim pcaK = New Multivariate.PCA
+        Dim pcaK = New Global.BESHStatNG.Core.Multivariate.PCA
         InvokeMethod(pcaK, "dataInputs", loaded.data, loaded.rowIds, loaded.varNames, "UnitTest")
         InvokeMethod(pcaK, "settingsInputs", 2000, 0.000000000001, "Correlation")
         InvokeMethod(pcaK, "Calculate", "Eigenvalue", 1.0)
@@ -343,7 +344,7 @@ Public Class PcaTests
         Dim path = GetTestDataPath("PCA_near_collinear_20x3.csv")
         Dim loaded = LoadCsvMatrix(path)
 
-        Dim pca = New Multivariate.PCA
+        Dim pca = New Global.BESHStatNG.Core.Multivariate.PCA
         InvokeMethod(pca, "dataInputs", loaded.data, loaded.rowIds, loaded.varNames, "UnitTest")
         InvokeMethod(pca, "settingsInputs", 5000, 0.000000000001, "Correlation")
         InvokeMethod(pca, "Calculate", "Fixed", 3.0)
@@ -383,7 +384,7 @@ Public Class PcaTests
         Dim path = GetTestDataPath("PCA_constant_column_5x3.csv")
         Dim loaded = LoadCsvMatrix(path)
 
-        Dim pca = New Multivariate.PCA
+        Dim pca = New Global.BESHStatNG.Core.Multivariate.PCA
         InvokeMethod(pca, "dataInputs", loaded.data, loaded.rowIds, loaded.varNames, "UnitTest")
         InvokeMethod(pca, "settingsInputs", 2000, 0.000000000001, "Correlation")
 
@@ -405,7 +406,7 @@ Public Class PcaTests
         Dim path = GetTestDataPath("PCA_r_reference_10x3.csv")
         Dim loaded = LoadCsvMatrix(path)
 
-        Dim pca = New Multivariate.PCA
+        Dim pca = New Global.BESHStatNG.Core.Multivariate.PCA
         InvokeMethod(pca, "dataInputs", loaded.data, loaded.rowIds, loaded.varNames, "UnitTest")
         InvokeMethod(pca, "settingsInputs", 2000, 0.000000000001, "Correlation")
         InvokeMethod(pca, "Calculate", "Fixed", 3.0)
@@ -425,7 +426,7 @@ Public Class PcaTests
 
     <TestMethod>
     Public Sub StandardizedVarNames_AddsPrefix()
-        Dim pca As New Multivariate.PCA()
+        Dim pca As New Global.BESHStatNG.Core.Multivariate.PCA()
 
         Dim input() As String = {"A", "B", "C"}
         Dim output() As String = pca.StandardizedVarNames(input)
@@ -444,7 +445,7 @@ Public Class PcaTests
         Dim loaded = LoadCsvMatrix(path)
 
         ' Correlation PCA: scores = StandardizedData * Loadings
-        Dim pcaCor = New Multivariate.PCA
+        Dim pcaCor = New Global.BESHStatNG.Core.Multivariate.PCA
         InvokeMethod(pcaCor, "dataInputs", loaded.data, loaded.rowIds, loaded.varNames, "UnitTest")
         InvokeMethod(pcaCor, "settingsInputs", 2000, 0.000000000001, "Correlation")
         InvokeMethod(pcaCor, "Calculate", "Fixed", 3.0)
@@ -456,7 +457,7 @@ Public Class PcaTests
         AssertMatrixClose(Z2, Z, absTol:=0.000001, relTol:=0.000001, msg:="Scores mismatch for correlation PCA.")
 
         ' Covariance PCA: scores = CenteredData * Loadings (CenteredData isn't stored; compute it here)
-        Dim pcaCov = New Multivariate.PCA
+        Dim pcaCov = New Global.BESHStatNG.Core.Multivariate.PCA
         InvokeMethod(pcaCov, "dataInputs", loaded.data, loaded.rowIds, loaded.varNames, "UnitTest")
         InvokeMethod(pcaCov, "settingsInputs", 2000, 0.000000000001, "Covariance")
         InvokeMethod(pcaCov, "Calculate", "Fixed", 3.0)

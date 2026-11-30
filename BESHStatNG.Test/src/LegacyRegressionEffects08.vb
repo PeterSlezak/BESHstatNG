@@ -1,4 +1,6 @@
 Option Explicit On
+Imports BESHStatNG.Core
+Imports BESHStatNG.Excel.Common
 
 Imports System
 Imports System.Collections.Generic
@@ -393,7 +395,7 @@ Friend Class LegacyRegressionEffects08
     Public ReadOnly MessageModels As New List(Of String)
     Private Sub RecordMessage(message As String, style As Object, title As String)
         Messages.Add(message)
-        MessageModels.Add(ExcelCommon.RegressionEffectSerialization.Serialize(ExcelCommon.RegressionEffectModel.FromProjection(
+        MessageModels.Add(Global.BESHStatNG.Excel.Common.RegressionEffectSerialization.Serialize(Global.BESHStatNG.Excel.Common.RegressionEffectModel.FromProjection(
             _selectedEffects.Items.Cast(Of String)().ToArray(), _termSpecs)))
     End Sub
 End Class

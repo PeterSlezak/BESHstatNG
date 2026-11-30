@@ -6,8 +6,8 @@ Imports System.Collections.Generic
 Imports System.Globalization
 Imports System.Reflection
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
-Imports BESHStatNG
-Imports BESHStatNG.ExcelCommon
+Imports BESHStatNG.Core, BESHStatNG
+Imports BESHStatNG.Excel.Common
 Imports BESHStatNG.TestFixtures34
 
 <TestClass>
@@ -25,7 +25,7 @@ Public Class Graphics34AdapterTests
         For Each gap In New Double() {-1, 0, 0.5, 20, Double.NaN, Double.PositiveInfinity}
             Dim expected As Double() = Nothing, actual As Double() = Nothing
             Dim oldError = Graphics34Tests.ErrorIdentity(Sub() expected = LegacySpecialty34.SpreadLabelPositions(Graphics34Tests.Inputs(index), -2, 4, gap))
-            Dim newError = Graphics34Tests.ErrorIdentity(Sub() actual = DirectCast(InvokeStatic(GetType(Global.BESHStatNG.LadderLabelGeometryCore), "SpreadLabelPositions", New Object() {Graphics34Tests.Inputs(index), -2.0R, 4.0R, gap}), Double()))
+            Dim newError = Graphics34Tests.ErrorIdentity(Sub() actual = DirectCast(InvokeStatic(GetType(Global.BESHStatNG.Core.LadderLabelGeometryCore), "SpreadLabelPositions", New Object() {Graphics34Tests.Inputs(index), -2.0R, 4.0R, gap}), Double()))
             Assert.AreEqual(oldError, newError)
             If oldError = "None" Then Graphics34Tests.EqualBits(expected, actual)
         Next
@@ -124,11 +124,11 @@ Public Class Graphics34AdapterTests
     <TestMethod>
     Public Sub ActualTimingAndLoveAdmissionDelegates()
         For Each milliseconds In New Integer() {Integer.MinValue, -1, 0, 5, 15, 25, Integer.MaxValue}
-            Assert.AreEqual(LegacySpecialty34.MsToCentiseconds(milliseconds), CInt(InvokeStatic(GetType(Global.BESHStatNG.AnimationFrameTimingCore), "MsToCentiseconds", New Object() {milliseconds})))
+            Assert.AreEqual(LegacySpecialty34.MsToCentiseconds(milliseconds), CInt(InvokeStatic(GetType(Global.BESHStatNG.Core.AnimationFrameTimingCore), "MsToCentiseconds", New Object() {milliseconds})))
         Next
         For i As Integer = 0 To 9
             Dim values = Graphics34Tests.Inputs(i)
-            Assert.AreEqual(LegacyReference34.HasAnyFinite(values), CBool(InvokeStatic(GetType(Global.BESHStatNG.ExcelCommon.PsmLoveSeriesPolicy), "HasAnyFinite", New Object() {values})))
+            Assert.AreEqual(LegacyReference34.HasAnyFinite(values), CBool(InvokeStatic(GetType(Global.BESHStatNG.Excel.Common.PsmLoveSeriesPolicy), "HasAnyFinite", New Object() {values})))
         Next
     End Sub
 End Class

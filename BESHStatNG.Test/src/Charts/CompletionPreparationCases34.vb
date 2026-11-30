@@ -3,8 +3,8 @@ Option Strict On
 Imports System
 Imports System.Linq
 Imports System.Reflection
-Imports BESHStatNG
-Imports BESHStatNG.StatisticalProcessControl
+Imports BESHStatNG.Core, BESHStatNG
+Imports BESHStatNG.Core.StatisticalProcessControl
 Namespace Global.Batch34PreparationFixtures
 Public Module CompletionPreparationCases34
     Private Function Cdf() As CumulativeDistributionPlotResult

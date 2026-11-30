@@ -1,10 +1,11 @@
 ﻿Option Explicit On
+Imports BESHStatNG.Core.regression
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
 Imports System
 Imports System.IO
 Imports System.Globalization
 Imports System.Linq
-Imports BESHStatNG
+Imports BESHStatNG, BESHStatNG.Core
 
 <TestClass()>
 Public Class LinearModel_Tests
@@ -300,9 +301,9 @@ Public Class LinearModel_Tests
         Dim loaded = LoadLmCsv("lm_dataset_basic.csv")
         Dim data(,) As Double = loaded.Item1
 
-        Dim lm As New regression.LinearModel()
+        Dim lm As New Global.BESHStatNG.Core.regression.LinearModel()
         lm.Data(data, New String() {"y", "x1", "x2"})
-        lm.Fit(includeIntercept:=True, computeTermAnova:=regression.TermSumOfSquaresType.TypeIII)
+        lm.Fit(includeIntercept:=True, computeTermAnova:=Global.BESHStatNG.Core.regression.TermSumOfSquaresType.TypeIII)
 
         AssertVectorAlmostEqual(expBetaOLS, lm.results.Coeffs_est, TOL_COEF, "beta (OLS)")
         AssertVectorAlmostEqual(expSeOLS, lm.results.Coeffs_SEs, 0.000000001, "SE (OLS)")
@@ -358,9 +359,9 @@ Public Class LinearModel_Tests
         Dim data(,) As Double = loaded.Item1
         Dim w() As Double = loaded.Item2
 
-        Dim lm As New regression.LinearModel()
+        Dim lm As New Global.BESHStatNG.Core.regression.LinearModel()
         lm.Data(data, New String() {"y", "x1", "x2"}, weights:=w)
-        lm.Fit(includeIntercept:=True, computeTermAnova:=regression.TermSumOfSquaresType.TypeIII)
+        lm.Fit(includeIntercept:=True, computeTermAnova:=Global.BESHStatNG.Core.regression.TermSumOfSquaresType.TypeIII)
 
         AssertVectorAlmostEqual(expBetaWLS, lm.results.Coeffs_est, TOL_COEF, "beta (WLS)")
         AssertVectorAlmostEqual(expSeWLS, lm.results.Coeffs_SEs, 0.00000001, "SE (WLS)")
@@ -418,9 +419,9 @@ Public Class LinearModel_Tests
         Dim loaded = LoadLmCsv("lm_dataset_basic.csv")
         Dim data(,) As Double = loaded.Item1
 
-        Dim lm As New regression.LinearModel()
+        Dim lm As New Global.BESHStatNG.Core.regression.LinearModel()
         lm.Data(data, New String() {"y", "x1", "x2"})
-        lm.Fit(includeIntercept:=True, computeTermAnova:=regression.TermSumOfSquaresType.TypeI)
+        lm.Fit(includeIntercept:=True, computeTermAnova:=Global.BESHStatNG.Core.regression.TermSumOfSquaresType.TypeI)
 
         Dim rt As ResultTable = lm.AnovaTypeI_toPrint
         Dim a(,) As Object = rt.returnSelf()
@@ -456,9 +457,9 @@ Public Class LinearModel_Tests
         Dim data(,) As Double = loaded.Item1
         Dim w() As Double = loaded.Item2
 
-        Dim lm As New regression.LinearModel()
+        Dim lm As New Global.BESHStatNG.Core.regression.LinearModel()
         lm.Data(data, New String() {"y", "x1", "x2"}, weights:=w)
-        lm.Fit(includeIntercept:=True, computeTermAnova:=regression.TermSumOfSquaresType.TypeIII)
+        lm.Fit(includeIntercept:=True, computeTermAnova:=Global.BESHStatNG.Core.regression.TermSumOfSquaresType.TypeIII)
 
         Dim rt As ResultTable = lm.AnovaTypeIII_toPrint
         Dim a(,) As Object = rt.returnSelf()
@@ -511,9 +512,9 @@ Public Class LinearModel_Tests
         Dim loaded = LoadLmCsv("lm_dataset_basic.csv")
         Dim data(,) As Double = loaded.Item1
 
-        Dim lm As New regression.LinearModel()
+        Dim lm As New Global.BESHStatNG.Core.regression.LinearModel()
         lm.Data(data, New String() {"y", "x1", "x2"})
-        lm.Fit(includeIntercept:=False, computeTermAnova:=regression.TermSumOfSquaresType.TypeI)
+        lm.Fit(includeIntercept:=False, computeTermAnova:=Global.BESHStatNG.Core.regression.TermSumOfSquaresType.TypeI)
 
         AssertVectorAlmostEqual(expBetaNoIntercept, lm.results.Coeffs_est, 0.000000001, "beta (no intercept)")
         Dim mv As Object(,) = lm.results.ModelTableVals
@@ -528,7 +529,7 @@ Public Class LinearModel_Tests
     <TestCategory("LinearModel")>
     <TestMethod()>
     Public Sub Fit_throws_if_Data_not_called()
-        Dim lm As New regression.LinearModel()
+        Dim lm As New Global.BESHStatNG.Core.regression.LinearModel()
         Assert.ThrowsException(Of InvalidOperationException)(Sub() lm.Fit())
     End Sub
 
@@ -537,7 +538,7 @@ Public Class LinearModel_Tests
     Public Sub Data_throws_if_varNames_length_mismatch()
         Dim loaded = LoadLmCsv("lm_dataset_basic.csv")
         Dim data(,) As Double = loaded.Item1
-        Dim lm As New regression.LinearModel()
+        Dim lm As New Global.BESHStatNG.Core.regression.LinearModel()
         Assert.ThrowsException(Of ArgumentException)(Sub() lm.Data(data, New String() {"y", "x1"}))
     End Sub
 
@@ -546,7 +547,7 @@ Public Class LinearModel_Tests
     Public Sub Data_throws_if_weights_length_mismatch()
         Dim loaded = LoadLmCsv("lm_dataset_basic.csv")
         Dim data(,) As Double = loaded.Item1
-        Dim lm As New regression.LinearModel()
+        Dim lm As New Global.BESHStatNG.Core.regression.LinearModel()
         Dim badW() As Double = New Double() {1, 1, 1}
         Assert.ThrowsException(Of ArgumentException)(Sub() lm.Data(data, New String() {"y", "x1", "x2"}, weights:=badW))
     End Sub
@@ -558,7 +559,7 @@ Public Class LinearModel_Tests
         Dim data(,) As Double = loaded.Item1
         Dim w() As Double = loaded.Item2
         w(0) = 0.0
-        Dim lm As New regression.LinearModel()
+        Dim lm As New Global.BESHStatNG.Core.regression.LinearModel()
         lm.Data(data, New String() {"y", "x1", "x2"}, weights:=w)
         Assert.ThrowsException(Of ArgumentException)(Sub() lm.Fit())
     End Sub

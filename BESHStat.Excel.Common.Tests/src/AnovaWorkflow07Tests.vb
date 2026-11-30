@@ -1,13 +1,14 @@
 Option Explicit On
 Option Strict On
+Imports BESHStatNG.Core.parametric
 Imports System
 Imports System.Collections.Generic
 Imports System.Globalization
 Imports System.Linq
 Imports System.Threading
 Imports System.Threading.Tasks
-Imports BESHStatNG
-Imports BESHStatNG.ExcelCommon
+Imports BESHStatNG.Core, BESHStatNG
+Imports BESHStatNG.Excel.Common
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
 
 <TestClass>
@@ -51,7 +52,7 @@ Public Class AnovaWorkflow07Tests
             Assert.AreEqual(legacy.Tables.Count, result.LegacyAnalysis.Tables.Count)
             Assert.AreEqual(legacy.HasWelch, (bits And 1) <> 0)
             If legacy.HasWelch Then Assert.AreEqual(legacy.WelchDenominatorDf, result.LegacyAnalysis.Metrics(AnalysisMetricNames.WelchDenominatorDf), 1.0E-12)
-            Dim expectedPlots = New parametric.MultipleComparisonPlotData() {legacy.FisherLsdPlotData, legacy.BonferroniPlotData, legacy.TukeyKramerPlotData, legacy.GamesHowellPlotData}.Where(Function(p) p IsNot Nothing).ToArray()
+            Dim expectedPlots = New Global.BESHStatNG.Core.parametric.MultipleComparisonPlotData() {legacy.FisherLsdPlotData, legacy.BonferroniPlotData, legacy.TukeyKramerPlotData, legacy.GamesHowellPlotData}.Where(Function(p) p IsNot Nothing).ToArray()
             Assert.AreEqual(expectedPlots.Length, result.ComparisonPlots.Count)
             Assert.AreEqual(1 + expectedPlots.Length, result.LegacyAnalysis.Tables.Count)
             For p = 0 To expectedPlots.Length - 1

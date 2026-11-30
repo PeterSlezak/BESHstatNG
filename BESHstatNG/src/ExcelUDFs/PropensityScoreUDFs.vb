@@ -1,12 +1,14 @@
 Option Explicit On
 Option Strict On
 Option Infer On
+Imports BESHStatNG.Core
+Imports BESHStatNG.Excel.Common
 
 Imports System
 Imports System.Collections.Concurrent
 Imports System.Collections.Generic
 Imports System.Globalization
-Imports BESHStatNG.CausalInference
+Imports BESHStatNG.Core.CausalInference
 Imports ExcelDna.Integration
 
 Namespace WorksheetFunctions
@@ -530,7 +532,7 @@ Namespace WorksheetFunctions
         Public Function PS_CLEANUP(<ExcelArgument(Name:="handle", Description:="Optional handle returned by BESH.PS.FIT. Blank or ALL clears all PSM handles.")> Optional handle As Object = Nothing) As Object
             Try
                 Dim key As String = ExcelArgReaders.AsString(handle)
-                If Global.BESHStatNG.ExcelCommon.UdfModelHandlePolicy.IsClearAllRequest(key, "ALL") Then
+                If Global.BESHStatNG.Excel.Common.UdfModelHandlePolicy.IsClearAllRequest(key, "ALL") Then
                     Dim n As Integer = _psmCache.Count
                     _psmCache.Clear()
                     Return n
@@ -552,19 +554,19 @@ Namespace WorksheetFunctions
                                          scoreMethod As Object,
                                          matchingOptions As Object,
                                          diagnosticOptions As Object) As PsmComprehensiveFitOptions
-            Dim fitOptions As PsmComprehensiveFitOptions = Global.BESHStatNG.ExcelCommon.UdfPsmDataPreparation38.CreateFitOptionsPrepared()
-            fitOptions.RunMethod = Global.BESHStatNG.ExcelCommon.PropensityScoreUDFsOptions38.ParseRunMethod(ExcelArgReaders.AsString(method), PsmBackendRunMethod.StandardNearestNeighbor)
-            fitOptions.StandardOptions.Estimand = Global.BESHStatNG.ExcelCommon.UdfPsmPreparation38.ParseEstimand(ExcelArgReaders.AsString(estimand), PsmEstimand.ATT)
-            fitOptions.StandardOptions.ScoreMethod = Global.BESHStatNG.ExcelCommon.PropensityScoreUDFsOptions38.ParseScoreMethod(ExcelArgReaders.AsString(scoreMethod), PsmScoreMethod.LogisticRegression)
-            Global.BESHStatNG.ExcelCommon.UdfPsmPreparation38.ApplyOptionText(fitOptions, ExcelArgReaders.AsString(matchingOptions))
-            Global.BESHStatNG.ExcelCommon.UdfPsmPreparation38.ApplyOptionText(fitOptions, ExcelArgReaders.AsString(diagnosticOptions))
-            Return Global.BESHStatNG.ExcelCommon.UdfPsmDataPreparation38.CompleteFitOptionsPrepared(fitOptions)
+            Dim fitOptions As PsmComprehensiveFitOptions = Global.BESHStatNG.Excel.Common.UdfPsmDataPreparation38.CreateFitOptionsPrepared()
+            fitOptions.RunMethod = Global.BESHStatNG.Excel.Common.PropensityScoreUDFsOptions38.ParseRunMethod(ExcelArgReaders.AsString(method), PsmBackendRunMethod.StandardNearestNeighbor)
+            fitOptions.StandardOptions.Estimand = Global.BESHStatNG.Excel.Common.UdfPsmPreparation38.ParseEstimand(ExcelArgReaders.AsString(estimand), PsmEstimand.ATT)
+            fitOptions.StandardOptions.ScoreMethod = Global.BESHStatNG.Excel.Common.PropensityScoreUDFsOptions38.ParseScoreMethod(ExcelArgReaders.AsString(scoreMethod), PsmScoreMethod.LogisticRegression)
+            Global.BESHStatNG.Excel.Common.UdfPsmPreparation38.ApplyOptionText(fitOptions, ExcelArgReaders.AsString(matchingOptions))
+            Global.BESHStatNG.Excel.Common.UdfPsmPreparation38.ApplyOptionText(fitOptions, ExcelArgReaders.AsString(diagnosticOptions))
+            Return Global.BESHStatNG.Excel.Common.UdfPsmDataPreparation38.CompleteFitOptionsPrepared(fitOptions)
         End Function
 
         Private Function ResolveNamedTable(h As PsmUdfHandle, requested As String) As Object(,)
-            Dim kind As Global.BESHStatNG.ExcelCommon.PsmUdfTableKind38 = Global.BESHStatNG.ExcelCommon.UdfPsmDataPreparation38.ResolveTableKindPrepared(requested)
-            If kind = Global.BESHStatNG.ExcelCommon.PsmUdfTableKind38.Unknown Then Return PsmResult.EmptyTable("Unknown PSM table: " & If(requested, String.Empty))
-            Return Global.BESHStatNG.ExcelCommon.UdfPsmDataPreparation38.BuildNamedTable(h.Result, h.FitOptions, Function() h.Data.Input, Function() h.Data.RowIds, requested, Function() DataImportSummaryTable(h))
+            Dim kind As Global.BESHStatNG.Excel.Common.PsmUdfTableKind38 = Global.BESHStatNG.Excel.Common.UdfPsmDataPreparation38.ResolveTableKindPrepared(requested)
+            If kind = Global.BESHStatNG.Excel.Common.PsmUdfTableKind38.Unknown Then Return PsmResult.EmptyTable("Unknown PSM table: " & If(requested, String.Empty))
+            Return Global.BESHStatNG.Excel.Common.UdfPsmDataPreparation38.BuildNamedTable(h.Result, h.FitOptions, Function() h.Data.Input, Function() h.Data.RowIds, requested, Function() DataImportSummaryTable(h))
         End Function
 
         Private Function DataImportSummaryTable(h As PsmUdfHandle) As Object(,)
@@ -578,7 +580,7 @@ Namespace WorksheetFunctions
                 New Object() {"Created UTC", If(h Is Nothing, "", h.CreatedUtc.ToString("u", CultureInfo.InvariantCulture))}
             }
 
-            Return Global.BESHStatNG.ExcelCommon.UdfPsmDataPreparation38.BuildImportSummaryPrepared(rows)
+            Return Global.BESHStatNG.Excel.Common.UdfPsmDataPreparation38.BuildImportSummaryPrepared(rows)
         End Function
 
         Private Function ParseEnumValue(enumType As Type, value As String, defaultValue As Object) As Object

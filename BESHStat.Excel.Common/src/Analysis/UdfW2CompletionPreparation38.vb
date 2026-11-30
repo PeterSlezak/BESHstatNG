@@ -1,11 +1,15 @@
 Option Explicit On
 Option Strict On
 Option Infer On
+Imports BESHStatNG.Core
+Imports BESHStatNG.Core.WorksheetCompatibility
+Imports BESHStatNG.Core.regression
+Imports BESHStatNG.Core.survival
 Imports System
 Imports System.Collections.Generic
 Imports System.Globalization
 Imports System.Linq
-Namespace ExcelCommon
+
     Public Delegate Function UdfReadFiniteDouble38(value As Object, ByRef parsed As Double) As Boolean
     Public Delegate Function UdfReadStatusInteger38(value As Object, ByRef parsed As Integer) As Boolean
     Public NotInheritable Class UdfW2CompletionPreparation38
@@ -158,14 +162,14 @@ Namespace ExcelCommon
         Return True
         End Function
 
-        Public Shared Function GetReferenceCategory(s As String) As Global.BESHStatNG.regression.ReferenceCategory
-If String.IsNullOrWhiteSpace(s) Then Return Global.BESHStatNG.regression.ReferenceCategory.Last
+        Public Shared Function GetReferenceCategory(s As String) As Global.BESHStatNG.Core.regression.ReferenceCategory
+If String.IsNullOrWhiteSpace(s) Then Return Global.BESHStatNG.Core.regression.ReferenceCategory.Last
 
             Dim key As String = s.Trim().ToLowerInvariant()
             If LegacyUdfText38.EqualText(key, "first") OrElse LegacyUdfText38.EqualText(key, "smallest") OrElse LegacyUdfText38.EqualText(key, "min") Then
-                Return Global.BESHStatNG.regression.ReferenceCategory.First
+                Return Global.BESHStatNG.Core.regression.ReferenceCategory.First
             End If
-                Return Global.BESHStatNG.regression.ReferenceCategory.Last
+                Return Global.BESHStatNG.Core.regression.ReferenceCategory.Last
 
         End Function
         Public Shared Function ResponseColumnsMatchObjects(countData(,) As Object, zeroData(,) As Object, readNumber As Func(Of Object, Double?)) As Boolean
@@ -200,10 +204,10 @@ If String.IsNullOrWhiteSpace(s) Then Return Global.BESHStatNG.regression.Referen
         Return True
         End Function
 
-        Public Shared Function PrepareKaplanMeierRecords(tArr(,) As Object, sArr(,) As Object, gArr(,) As Object, hasGroup As Boolean, ByRef records As List(Of survival.SurvivalRecord), readFinite As UdfReadFiniteDouble38, readStatus As UdfReadStatusInteger38, readText As Func(Of Object, String)) As Boolean
+        Public Shared Function PrepareKaplanMeierRecords(tArr(,) As Object, sArr(,) As Object, gArr(,) As Object, hasGroup As Boolean, ByRef records As List(Of Global.BESHStatNG.Core.survival.SurvivalRecord), readFinite As UdfReadFiniteDouble38, readStatus As UdfReadStatusInteger38, readText As Func(Of Object, String)) As Boolean
         Dim map As New Dictionary(Of String, Integer)(StringComparer.OrdinalIgnoreCase)
         Dim nextId As Integer = 0
-        Dim out As New List(Of survival.SurvivalRecord)()
+        Dim out As New List(Of Global.BESHStatNG.Core.survival.SurvivalRecord)()
 
         For i As Integer = 0 To tArr.GetLength(0) - 1
             Dim tVal As Double
@@ -227,7 +231,7 @@ If String.IsNullOrWhiteSpace(s) Then Return Global.BESHStatNG.regression.Referen
                 nextId += 1
             End If
 
-            out.Add(New survival.SurvivalRecord With {
+            out.Add(New Global.BESHStatNG.Core.survival.SurvivalRecord With {
                     .Time = tVal,
                     .Censorship = sVal,
                     .Group = gid,
@@ -270,10 +274,10 @@ If String.IsNullOrWhiteSpace(s) Then Return Global.BESHStatNG.regression.Referen
 
         Dim err As String = Nothing
         Dim stratAll() As String = Enumerable.Repeat("ALL", tList.Count).ToArray()
-        Dim recs = survival.Survival.CreatSurvivalData(tList.ToArray(), sList.ToArray(), gList.ToArray(), stratAll, err)
+        Dim recs = Global.BESHStatNG.Core.survival.Survival.CreatSurvivalData(tList.ToArray(), sList.ToArray(), gList.ToArray(), stratAll, err)
         If recs Is Nothing Then Return False
 
-        Dim lr As New survival.Survival_KM_LR(recs)
+        Dim lr As New Global.BESHStatNG.Core.survival.Survival_KM_LR(recs)
         Dim mci As Object(,) = lr.BrookmeyerCrowleyMedianSurvivalCI(alpha)
         If mci Is Nothing OrElse mci.GetLength(0) < 1 Then Return False
 
@@ -330,13 +334,13 @@ If String.IsNullOrWhiteSpace(s) Then Return Global.BESHStatNG.regression.Referen
         If gList.Distinct().Count() < 2 Then Return False
 
         Dim err As String = Nothing
-        Dim recs = survival.Survival.CreatSurvivalData(tList.ToArray(), sList.ToArray(), gList.ToArray(), stratList.ToArray(), err)
+        Dim recs = Global.BESHStatNG.Core.survival.Survival.CreatSurvivalData(tList.ToArray(), sList.ToArray(), gList.ToArray(), stratList.ToArray(), err)
         If recs Is Nothing Then
             errText = err
             Return False
         End If
 
-        Dim lr As New survival.Survival_KM_LR(recs)
+        Dim lr As New Global.BESHStatNG.Core.survival.Survival_KM_LR(recs)
         result = lr.WeightedLogRankTest(weightMethod)
         Return result IsNot Nothing
         End Function
@@ -361,8 +365,8 @@ If String.IsNullOrWhiteSpace(s) Then Return Global.BESHStatNG.regression.Referen
                 Return Nothing
 
         End Function
-        Public Shared Function CreateMmrmFitRequest(data As Global.BESHStatNG.regression.MixedModelBlockData, rStruct As Global.BESHStatNG.regression.MixedModelRStruct, fit As Global.BESHStatNG.regression.MixedModelFitMethod, fitNames() As String, fixedInference As Global.BESHStatNG.regression.MixedModelFixedInferenceMethod, visitValues() As Double, traceValue As Boolean, optimizerMode As Global.BESHStatNG.regression.MixedModelCovarianceOptimizerMode, gradientMode As Global.BESHStatNG.regression.MixedModelCovarianceGradientMode, ByRef control As Global.BESHStatNG.regression.MixedModelControl) As Global.BESHStatNG.regression.MixedModelFitRequest
-                Dim req As Global.BESHStatNG.regression.MixedModelFitRequest = Global.BESHStatNG.regression.MixedModelFitRequest.CreateMMRM(data, rStruct, fit)
+        Public Shared Function CreateMmrmFitRequest(data As Global.BESHStatNG.Core.regression.MixedModelBlockData, rStruct As Global.BESHStatNG.Core.regression.MixedModelRStruct, fit As Global.BESHStatNG.Core.regression.MixedModelFitMethod, fitNames() As String, fixedInference As Global.BESHStatNG.Core.regression.MixedModelFixedInferenceMethod, visitValues() As Double, traceValue As Boolean, optimizerMode As Global.BESHStatNG.Core.regression.MixedModelCovarianceOptimizerMode, gradientMode As Global.BESHStatNG.Core.regression.MixedModelCovarianceGradientMode, ByRef control As Global.BESHStatNG.Core.regression.MixedModelControl) As Global.BESHStatNG.Core.regression.MixedModelFitRequest
+                Dim req As Global.BESHStatNG.Core.regression.MixedModelFitRequest = Global.BESHStatNG.Core.regression.MixedModelFitRequest.CreateMMRM(data, rStruct, fit)
                 req.FixedEffectNames = fitNames
                 req.FixedInferenceMethod = fixedInference
                 req.ResponseVarName = "y"
@@ -395,7 +399,7 @@ If String.IsNullOrWhiteSpace(s) Then Return Global.BESHStatNG.regression.Referen
 
             nRows = importedRows
             offsetVals = If(importedHasOffset, importedOffset, Nothing)
-            Return Global.BESHStatNG.WorksheetCompatibility.UdfNumericPreparation38.HasOnlyFinite(offsetVals)
+            Return Global.BESHStatNG.Core.WorksheetCompatibility.UdfNumericPreparation38.HasOnlyFinite(offsetVals)
         End Function
 
         Public Shared Function PrepareZipZeroDesign(rawX(,) As Double, rawPredictorKeys() As String, designSpec As RegressionFormulaDesignSpec, omitCategoricalReference As Boolean, expectedNames() As String, importedRows As Integer, ByRef expandedX(,) As Double, ByRef nRows As Integer) As Boolean
@@ -440,11 +444,11 @@ If String.IsNullOrWhiteSpace(s) Then Return Global.BESHStatNG.regression.Referen
                                                      parserOrBuilderMessage:=designErr)
         End Function
 
-        Public Shared Sub ApplyMmrmInference(req As Global.BESHStatNG.regression.MixedModelFitRequest, fixedInference As Global.BESHStatNG.regression.MixedModelFixedInferenceMethod)
+        Public Shared Sub ApplyMmrmInference(req As Global.BESHStatNG.Core.regression.MixedModelFitRequest, fixedInference As Global.BESHStatNG.Core.regression.MixedModelFixedInferenceMethod)
                 Select Case fixedInference
-                    Case Global.BESHStatNG.regression.MixedModelFixedInferenceMethod.KenwardRoger
+                    Case Global.BESHStatNG.Core.regression.MixedModelFixedInferenceMethod.KenwardRoger
                         req.EnableFullKenwardRogerForMmrm()
-                    Case Global.BESHStatNG.regression.MixedModelFixedInferenceMethod.Satterthwaite
+                    Case Global.BESHStatNG.Core.regression.MixedModelFixedInferenceMethod.Satterthwaite
                         req.UseSatterthwaite = True
                         req.UseKenwardRoger = False
                     Case Else
@@ -477,7 +481,7 @@ If String.IsNullOrWhiteSpace(s) Then Return Global.BESHStatNG.regression.Referen
                     If anyMapped Then Return MixedModelUDFsMetadata38.NormalizeMmrmNameList(mapped, selectedCount, "X")
             Return inferred
         End Function
-        Public Shared Function ReadIntegerOutcomes(data As Global.BESHStatNG.DataObj, values As List(Of Integer), convertDouble As Func(Of Object, Double)) As Boolean
+        Public Shared Function ReadIntegerOutcomes(data As Global.BESHStatNG.Core.DataObj, values As List(Of Integer), convertDouble As Func(Of Object, Double)) As Boolean
 For i As Integer = 0 To data.nRows - 1
             Dim d As Double = convertDouble(data.FinalData(i, 0))
             If Double.IsNaN(d) OrElse Double.IsInfinity(d) Then Return False
@@ -530,4 +534,3 @@ For i As Integer = 0 To data.nRows - 1
         Next
         End Sub
     End Class
-End Namespace

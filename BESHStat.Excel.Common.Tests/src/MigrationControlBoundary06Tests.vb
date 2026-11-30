@@ -1,7 +1,7 @@
 Option Explicit On
 Option Strict On
 Imports System
-Imports BESHStatNG.ExcelCommon
+Imports BESHStatNG.Excel.Common
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
 
 ' Real Common policy combinations. No Windows form, Excel adapter or COM activation.

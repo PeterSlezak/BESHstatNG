@@ -1,6 +1,7 @@
 Option Explicit On
 Option Infer On
 Option Strict Off
+Imports BESHStatNG.Core.Matrix
 
 Imports System
 Imports System.Collections.Generic
@@ -8,8 +9,8 @@ Imports System.Globalization
 Imports System.IO
 Imports System.Text
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
-Imports BESHStatNG
-Imports BESHStatNG.regression
+Imports BESHStatNG.Core, BESHStatNG
+Imports BESHStatNG.Core.regression, BESHStatNG.regression
 
 ' -----------------------------------------------------------------------------
 ' Consolidated mixed-model test module.
@@ -169,7 +170,7 @@ Public Class MMRMMulticovariateMissingReferenceTests
             Assert.IsNotNull(lControl, "Expected control LS-mean row for " & one.Label)
             Assert.IsNotNull(lActive, "Expected active LS-mean row for " & one.Label)
 
-            Dim lDiff() As Double = Global.BESHStatNG.Matrix.MatrixArithmeticCore.Subtract(lActive, lControl)
+            Dim lDiff() As Double = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Subtract(lActive, lControl)
             Dim estimate As Double = MixedModelPostEstimation.LinearEstimate(lDiff, result.Beta)
             Dim variance As Double = MixedModelPostEstimation.LinearCombinationVariance(lDiff, result.VarBeta)
             Dim se As Double = Math.Sqrt(Math.Max(0.0, variance))

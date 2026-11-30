@@ -5,7 +5,7 @@ Imports System
 Imports System.Collections.Generic
 Imports System.Globalization
 Imports System.Linq
-Imports BESHStatNG.AppInfrastructure
+Imports BESHStatNG.Core.AppInfrastructure
 
 ''' <summary>
 ''' Contains the intermediate and final artifacts produced when a predictor matrix is expanded from a formula.

@@ -5,7 +5,7 @@ Imports System
 Imports System.Linq
 Imports System.Globalization
 Imports System.Collections.Generic
-Imports BESHStatNG
+Imports BESHStatNG.Core, BESHStatNG
 Namespace Global.Batch34NativeStateFixtures
 Public Module LegacyNativeState34
     Public Function ShouldKeepLegendEntry(observation As LadderPlotObservation,

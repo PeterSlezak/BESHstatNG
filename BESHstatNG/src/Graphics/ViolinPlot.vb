@@ -1,13 +1,14 @@
 Option Explicit On
 Option Strict Off
 Option Infer On
+Imports BESHStatNG.Core
 
 Imports System
 Imports System.Collections.Generic
 Imports System.Globalization
 Imports System.Linq
 Imports Microsoft.Office.Interop.Excel
-Imports BESHStatNG.ExcelCommon
+Imports BESHStatNG.Excel.Common
 
 
 ''' <summary>

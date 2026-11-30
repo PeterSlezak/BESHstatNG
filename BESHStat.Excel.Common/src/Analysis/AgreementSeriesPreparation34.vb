@@ -5,8 +5,8 @@ Imports System
 Imports System.Linq
 Imports System.Globalization
 Imports System.Collections.Generic
-Imports BESHStatNG
-Namespace ExcelCommon.Chart34.AgreementSeries
+Imports BESHStatNG.Core
+Namespace Chart34.AgreementSeries
 Public Module AgreementSeriesPreparation34
 Public Function BaseSpan(values As Double()) As ChartAxisScaleResult
 Dim xMin As Double = values.Min()

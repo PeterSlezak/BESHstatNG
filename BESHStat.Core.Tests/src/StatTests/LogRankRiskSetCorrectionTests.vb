@@ -1,11 +1,12 @@
 Option Strict On
 Option Explicit On
+Imports BESHStatNG.Core
 
 Imports System
 Imports System.Collections.Generic
 Imports System.Globalization
-Imports BESHStatNG.survival
-Imports BESHStatNG.AppInfrastructure
+Imports BESHStatNG.Core.survival
+Imports BESHStatNG.Core.AppInfrastructure
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
 
 <TestClass, DoNotParallelize>

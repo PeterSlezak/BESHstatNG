@@ -5,18 +5,27 @@ Imports System
 Imports System.Collections.Generic
 Imports System.Collections.ObjectModel
 Imports System.Linq
-Imports BESHStatNG.AppInfrastructure
-Imports BESHStatNG.distributions
+Imports BESHStatNG.Core.AppInfrastructure
+Imports BESHStatNG.Core.distributions
 
 Namespace nonparametric
+    <Global.System.Runtime.Serialization.DataContract(Name:="FriedmanNemenyiStatus", Namespace:="http://schemas.datacontract.org/2004/07/BESHStatNG.nonparametric")>
     Public Enum FriedmanNemenyiStatus
+        <Global.System.Runtime.Serialization.EnumMember(Value:="Available")>
         Available
+        <Global.System.Runtime.Serialization.EnumMember(Value:="RanksUnavailable")>
         RanksUnavailable
+        <Global.System.Runtime.Serialization.EnumMember(Value:="InsufficientBlocks")>
         InsufficientBlocks
+        <Global.System.Runtime.Serialization.EnumMember(Value:="InsufficientTreatments")>
         InsufficientTreatments
+        <Global.System.Runtime.Serialization.EnumMember(Value:="InvalidTreatmentIdentities")>
         InvalidTreatmentIdentities
+        <Global.System.Runtime.Serialization.EnumMember(Value:="UnsupportedTreatmentCount")>
         UnsupportedTreatmentCount
+        <Global.System.Runtime.Serialization.EnumMember(Value:="NumericalFailure")>
         NumericalFailure
+        <Global.System.Runtime.Serialization.EnumMember(Value:="WorkLimit")>
         WorkLimit
     End Enum
 

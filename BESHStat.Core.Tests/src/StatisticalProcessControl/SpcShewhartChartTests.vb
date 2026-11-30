@@ -6,7 +6,7 @@ Imports System
 Imports System.Collections.Generic
 Imports System.Linq
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
-Imports BESHStatNG.StatisticalProcessControl
+Imports BESHStatNG.Core.StatisticalProcessControl
 
 <TestClass>
 Public Class SpcShewhartChartTests

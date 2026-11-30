@@ -5,7 +5,7 @@ Imports System
 Imports System.Collections.Generic
 Imports System.Globalization
 
-Namespace ExcelCommon
+
 
     ''' <summary>Nonthrowing, diagnostics-first typed table and category parsers.</summary>
     Public NotInheritable Class RectangularCategoricalParsers
@@ -418,4 +418,3 @@ Namespace ExcelCommon
                 If(input IsNot Nothing AndAlso column > 0, AbsoluteColumn(input, column), 0)))
         End Sub
     End Class
-End Namespace

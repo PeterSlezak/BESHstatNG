@@ -1,9 +1,10 @@
 Option Strict On
+Imports BESHStatNG.Core.contingencytable
 Imports System
 Imports System.Globalization
 Imports System.Threading
 Imports System.Linq
-Imports BESHStatNG
+Imports BESHStatNG, BESHStatNG.Core
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
 
 <TestClass>
@@ -33,7 +34,7 @@ Public Class OrdinalResultTests
         End Try
     End Sub
     Private Shared Sub Verify(table As Integer(,), alpha As Double, expected As Long(), text As String())
-        Dim before=DirectCast(table.Clone(),Integer(,)),result=contingencytable.OrdinalAssociationDetailed(table,alpha)
+        Dim before=DirectCast(table.Clone(),Integer(,)),result=Global.BESHStatNG.Core.contingencytable.OrdinalAssociationDetailed(table,alpha)
         Assert.AreEqual(4,result.Measures.Count)
         For index=0 To 3
             Dim value=result.Measures(index),legacy=value.ToLegacyResult()
@@ -50,7 +51,7 @@ Public Class OrdinalResultTests
     <TestMethod>
     Public Sub OrderedPairReferenceAndColumnsDependentSomersOrientation()
         Dim table As Integer(,)={{12,4,1,0},{3,10,4,1},{0,2,8,14}}
-        Dim result=contingencytable.OrdinalAssociationDetailed(table)
+        Dim result=Global.BESHStatNG.Core.contingencytable.OrdinalAssociationDetailed(table)
         Dim expected={.7315988297622367,.7704682562482046,.9085365853658537,.7801047120418848}
         For index=0 To 3
             Assert.AreEqual(expected(index),result.Measures(index).Estimate,2E-13+1E-11*Math.Abs(expected(index)))
@@ -61,21 +62,21 @@ Public Class OrdinalResultTests
                 transposed(column,row)=table(row,column)
             Next
         Next
-        Assert.AreEqual(.6861089792785878,contingencytable.OrdinalAssociationDetailed(transposed).Measures(3).Estimate,2E-13+1E-11)
+        Assert.AreEqual(.6861089792785878,Global.BESHStatNG.Core.contingencytable.OrdinalAssociationDetailed(transposed).Measures(3).Estimate,2E-13+1E-11)
         Dim reversed(2,3) As Integer
         For row=0 To 2
             For column=0 To 3
                 reversed(row,column)=table(2-row,column)
             Next
         Next
-        Dim negative=contingencytable.OrdinalAssociationDetailed(reversed)
+        Dim negative=Global.BESHStatNG.Core.contingencytable.OrdinalAssociationDetailed(reversed)
         For index=0 To 3
             Assert.AreEqual(-result.Measures(index).Estimate,negative.Measures(index).Estimate,2E-13+1E-11)
         Next
     End Sub
     <TestMethod>
     Public Sub ConstantMarginChartEligibilityDoesNotChangeLegacyZeroOrUndefinedFields()
-        Dim result=contingencytable.OrdinalAssociationDetailed(New Integer(,){{5,0},{0,0}})
+        Dim result=Global.BESHStatNG.Core.contingencytable.OrdinalAssociationDetailed(New Integer(,){{5,0},{0,0}})
         Assert.IsFalse(result.PlotAvailable)
         StringAssert.Contains(result.PlotDiagnostic,"degenerate margins")
         Assert.AreEqual(0.0,result.Measures(1).Estimate)

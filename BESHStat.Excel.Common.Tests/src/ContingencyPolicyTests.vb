@@ -1,12 +1,13 @@
 Option Explicit On
 Option Strict On
+Imports BESHStatNG.Core.contingencytable
 Imports System
 Imports System.Collections.Generic
 Imports System.Globalization
 Imports System.Linq
 Imports System.Threading
-Imports BESHStatNG
-Imports BESHStatNG.ExcelCommon
+Imports BESHStatNG.Core, BESHStatNG
+Imports BESHStatNG.Excel.Common
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
 
 <TestClass>
@@ -42,11 +43,11 @@ Public Class ContingencyPolicyTests
                 Dim report = ContingencyReportPolicy.TwoByTwo(input, options)
                 SameTables(ContingencyLegacyCharacterization.TwoByTwo(input.CoreCounts, options), report)
                 Assert.AreEqual(7, report.Tables.Count)
-                Dim odds = contingencytable.OddsRatio(input.CoreCounts, alpha), risk = contingencytable.RiskRatio(input.CoreCounts, alpha)
+                Dim odds = Global.BESHStatNG.Core.contingencytable.OddsRatio(input.CoreCounts, alpha), risk = Global.BESHStatNG.Core.contingencytable.RiskRatio(input.CoreCounts, alpha)
                 Assert.AreEqual(odds.Item1.LowerLimit, report.Metrics.Single(Function(m) m.Name = "or.woolf.lower").Value)
                 Assert.AreEqual(risk.UpperLimit, report.Metrics.Single(Function(m) m.Name = "rr.upper").Value)
-                Assert.IsTrue(Math.Abs(odds.Item1.Estimate - contingencytable.OddsRatio(New Integer(,) {{7,19},{12,5}}, alpha).Item1.Estimate) > 1)
-                Assert.IsTrue(Math.Abs(risk.Estimate - contingencytable.RiskRatio(New Integer(,) {{12,7},{5,19}}, alpha).Estimate) > 0.01)
+                Assert.IsTrue(Math.Abs(odds.Item1.Estimate - Global.BESHStatNG.Core.contingencytable.OddsRatio(New Integer(,) {{7,19},{12,5}}, alpha).Item1.Estimate) > 1)
+                Assert.IsTrue(Math.Abs(risk.Estimate - Global.BESHStatNG.Core.contingencytable.RiskRatio(New Integer(,) {{12,7},{5,19}}, alpha).Estimate) > 0.01)
             Next
         Finally
             Thread.CurrentThread.CurrentCulture = saved
@@ -121,7 +122,7 @@ Public Class ContingencyPolicyTests
             Dim options As New RxCReportOptions With {.Alpha = alpha, .Nominal = True, .Ordinal = True, .Trend = shape <> 0}
             Dim report = ContingencyReportPolicy.RxC(input, options)
             SameTables(ContingencyLegacyCharacterization.RxC(input.CoreCounts, options), report)
-            Dim ordinal = contingencytable.cTableORDINALassoc(input.CoreCounts, alpha)
+            Dim ordinal = Global.BESHStatNG.Core.contingencytable.cTableORDINALassoc(input.CoreCounts, alpha)
             Assert.AreEqual(ordinal.Item4.TestStatistics1, CDbl(report.Tables(3).Body(12,1)), 0.000000000001)
             CollectionAssert.AreEqual(New Integer() {4,8,12,16}, report.Tables(3).ToCoreTable().ToOutputModel().PvalueCells.Select(Function(p) p.BodyRow).ToArray())
         Next

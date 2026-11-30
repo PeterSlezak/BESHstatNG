@@ -1,7 +1,7 @@
 Option Explicit On
 Option Strict On
 
-Imports BESHStatNG.ExcelCommon
+Imports BESHStatNG.Excel.Common
 
 ''' <summary>
 ''' Windows Excel-DNA host capability adapter. This reports only operations already
@@ -13,6 +13,6 @@ Public NotInheritable Class ExcelDnaHostCapabilities
 
     ''' <summary>Validate output before the first shared output write.</summary>
     Public Shared Sub EnsureCanWrite(analysisId As String, target As SpreadsheetOutputTarget)
-        HostCapabilityPreflight.CheckRunAndWrite(analysisId, Global.BESHStatNG.ExcelCommon.HostCapabilityProfiles.WindowsExcelDna(), target, False).EnsureSupported()
+        HostCapabilityPreflight.CheckRunAndWrite(analysisId, Global.BESHStatNG.Excel.Common.HostCapabilityProfiles.WindowsExcelDna(), target, False).EnsureSupported()
     End Sub
 End Class

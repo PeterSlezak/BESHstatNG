@@ -1,9 +1,10 @@
 Option Strict On
+Imports BESHStatNG.Excel.Common.Chart34.CdfSeries
 Imports System
 Imports System.Linq
 Imports System.Xml.Linq
-Imports BESHStatNG
-Imports BESHStatNG.ExcelCommon
+Imports BESHStatNG.Core, BESHStatNG
+Imports BESHStatNG.Excel.Common
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
 
 <TestClass>
@@ -64,7 +65,7 @@ Public Class KsPlot64Tests
     End Sub
     <TestMethod>
     Public Sub TwoPointReferenceHasExplicitRoleAndOldSeriesConstructorKeepsDefault()
-        Dim payload As New BESHStatNG.ExcelCommon.Chart34.CdfSeries.SeriesPayload34({1.0, 2.0}, {0.0, 1.0})
+        Dim payload As New Global.BESHStatNG.Excel.Common.Chart34.CdfSeries.SeriesPayload34({1.0, 2.0}, {0.0, 1.0})
         Dim reference As New KsPlotSeries64("Reference", payload, 0, True, 1.0F, KsPlotSeriesKind64.Reference)
         Assert.AreEqual(2, reference.Payload.XValues.Length)
         Assert.AreEqual(KsPlotSeriesKind64.Reference, reference.Kind)

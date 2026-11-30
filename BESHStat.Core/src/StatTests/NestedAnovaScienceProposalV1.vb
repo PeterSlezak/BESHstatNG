@@ -35,7 +35,7 @@ Namespace parametric
             main(1, 3) = If(bRatioAvailable, msB / msE, Double.NaN)
             Dim statusA As String = "UNAVAILABLE_DEGENERATE_A"
             If aRatioAvailable AndAlso equalCellReplication Then
-                main(0, 4) = distributions.F_RT(CDbl(main(0, 3)), dfA, dfB)
+                main(0, 4) = Global.BESHStatNG.Core.distributions.F_RT(CDbl(main(0, 3)), dfA, dfB)
                 statusA = "EXACT_EQUAL_CELL_REPLICATION_A_NULL_GAUSSIAN_RANDOM_NESTED"
             Else
                 main(0, 4) = Double.NaN
@@ -43,7 +43,7 @@ Namespace parametric
             End If
             Dim statusB As String = "UNAVAILABLE_DEGENERATE_B"
             If bRatioAvailable Then
-                main(1, 4) = distributions.F_RT(CDbl(main(1, 3)), dfB, dfE)
+                main(1, 4) = Global.BESHStatNG.Core.distributions.F_RT(CDbl(main(1, 3)), dfB, dfE)
                 statusB = "EXACT_B_VARIANCE_ZERO_NULL_GAUSSIAN"
             Else
                 main(1, 4) = Double.NaN

@@ -6,7 +6,7 @@ Imports System.Collections.Generic
 Imports System.Globalization
 Imports System.Reflection
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
-Imports BESHStatNG
+Imports BESHStatNG.Core, BESHStatNG
 Imports Batch34NativeStateFixtures
 <TestClass>
 Public Class Graphics34CompletionNativeStateTests

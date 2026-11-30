@@ -1,12 +1,14 @@
 ﻿Option Explicit On
 Option Infer On
+Imports BESHStatNG.Core
+Imports BESHStatNG.Excel.Common
 
 Imports System
 Imports System.Collections.Generic
 Imports System.Drawing
 Imports System.Globalization
 Imports System.Windows.Forms
-Imports BESHStatNG.AppInfrastructure
+Imports BESHStatNG.Core.AppInfrastructure, BESHStatNG.AppInfrastructure
 Imports Microsoft.Office.Interop.Excel
 
 Public Class Ui01LadderPlot
@@ -766,14 +768,14 @@ Public Class Ui01LadderPlot
             If HasLeadingValueHeader(firstValues, secondValues) Then
                 firstAxisLabel = HeaderText(firstValues(0), firstAxisLabel)
                 secondAxisLabel = HeaderText(secondValues(0), secondAxisLabel)
-                firstValues = Global.BESHStatNG.ExcelCommon.VectorHeaderTailPolicy.DropFirstOrEmpty(firstValues)
-                secondValues = Global.BESHStatNG.ExcelCommon.VectorHeaderTailPolicy.DropFirstOrEmpty(secondValues)
-                If recordLabels IsNot Nothing Then recordLabels = Global.BESHStatNG.ExcelCommon.VectorHeaderTailPolicy.DropFirstOrEmpty(recordLabels)
-                If groupingValues IsNot Nothing Then groupingValues = Global.BESHStatNG.ExcelCommon.VectorHeaderTailPolicy.DropFirstOrEmpty(groupingValues)
+                firstValues = Global.BESHStatNG.Excel.Common.VectorHeaderTailPolicy.DropFirstOrEmpty(firstValues)
+                secondValues = Global.BESHStatNG.Excel.Common.VectorHeaderTailPolicy.DropFirstOrEmpty(secondValues)
+                If recordLabels IsNot Nothing Then recordLabels = Global.BESHStatNG.Excel.Common.VectorHeaderTailPolicy.DropFirstOrEmpty(recordLabels)
+                If groupingValues IsNot Nothing Then groupingValues = Global.BESHStatNG.Excel.Common.VectorHeaderTailPolicy.DropFirstOrEmpty(groupingValues)
             End If
 
             Dim options As LadderPlotOptions = Me.GetPlotOptions()
-            Dim result As LadderPlotResult = Global.BESHStatNG.LadderPlotCore.Compute(firstValues,
+            Dim result As LadderPlotResult = Global.BESHStatNG.Core.LadderPlotCore.Compute(firstValues,
                                                                 secondValues,
                                                                 recordLabels,
                                                                 groupingValues,

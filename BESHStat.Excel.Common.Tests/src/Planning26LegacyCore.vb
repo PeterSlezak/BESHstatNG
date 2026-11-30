@@ -2,8 +2,8 @@ Option Explicit On
 Option Strict On
 Option Infer On
 Imports System
-Imports BESHStatNG.SampleSizeCalc
-Imports BESHStatNG.ExcelCommon
+Imports BESHStatNG.Core.SampleSizeCalc
+Imports BESHStatNG.Excel.Common
 Public NotInheritable Class Planning26LegacyCore
     Public Shared Function Calculate(request As SampleSizePlanningRequest) As Object
         Select Case request.Method

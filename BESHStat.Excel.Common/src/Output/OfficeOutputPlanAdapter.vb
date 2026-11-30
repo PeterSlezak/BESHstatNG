@@ -1,13 +1,14 @@
 Option Explicit On
 Option Strict On
+Imports BESHStatNG.Core
 
 Imports System
 Imports System.Collections.Generic
 Imports System.Globalization
 Imports System.Numerics
-Imports BESHStatNG.AppInfrastructure
+Imports BESHStatNG.Core.AppInfrastructure
 
-Namespace ExcelCommon
+
     ' Prototype adapter wire version, NOT the frozen Common v1 envelope (02.08).
     ' Serialize with camelCase property naming, including null union fields.
     Public NotInheritable Class OfficeOutputValue
@@ -171,7 +172,7 @@ Namespace ExcelCommon
             Dim tables As New List(Of OfficeOutputTable)()
             Dim ordinal As Integer = 0
             Dim policy = semantics.Policy
-            Dim format As String = Global.BESHStatNG.PValuePresentation.BuildExcelNumberFormat(
+            Dim format As String = Global.BESHStatNG.Core.PValuePresentation.BuildExcelNumberFormat(
                 New PValuePresentationSettings With {.DecimalPlaces = policy.DecimalPlaces,
                     .SmallValueDisplay = policy.SmallValueDisplay, .UseUpperBound = policy.UseUpperBound})
             For index As Integer = 0 To document.Artifacts.Count - 1
@@ -247,4 +248,3 @@ Namespace ExcelCommon
             End Select
         End Function
     End Class
-End Namespace

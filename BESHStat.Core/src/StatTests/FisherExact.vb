@@ -2,7 +2,7 @@
 Option Strict On
 
 Imports System.Math
-Imports BESHStatNG.AppInfrastructure
+Imports BESHStatNG.Core.AppInfrastructure
 
 
 Namespace contingencytable

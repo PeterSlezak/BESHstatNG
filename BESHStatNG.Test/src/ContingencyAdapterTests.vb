@@ -1,10 +1,13 @@
 Option Explicit On
 Option Strict On
+Imports BESHStatNG.Core
+Imports BESHStatNG.Core.DataManagement
+Imports BESHStatNG.Core.contingencytable
 Imports System
 Imports System.Globalization
 Imports System.Linq
 Imports System.Threading
-Imports BESHStatNG.ExcelCommon
+Imports BESHStatNG.Excel.Common
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
 
 <TestClass>
@@ -47,7 +50,7 @@ Public Class ContingencyAdapterTests
             Case "nonfinite": raw(0,0)=Double.NaN
         End Select
         Dim data=Imported(raw,{"A","B"})
-        If kind="fraction" Then Assert.AreEqual(2,Global.BESHStatNG.DataManagement.ArrayUtilities.Array2intArray(data.DataDbl)(0,0),"Frozen coercion candidate, not approved strict behavior")
+        If kind="fraction" Then Assert.AreEqual(2,Global.BESHStatNG.Core.DataManagement.ArrayUtilities.Array2intArray(data.DataDbl)(0,0),"Frozen coercion candidate, not approved strict behavior")
         Dim result=WindowsContingencyInputAdapter.AnalyzeRxC(data,New RxCReportOptions)
         Assert.IsFalse(result.Success)
         Assert.AreEqual(0,result.Tables.Count)
@@ -66,7 +69,7 @@ Public Class ContingencyAdapterTests
             Assert.AreEqual(12,input.Data.CoreCounts(0,0))
             Dim report=WindowsContingencyInputAdapter.AnalyzeRxC(data,New RxCReportOptions With {.Ordinal=True})
             Assert.IsTrue(report.Success)
-            Assert.AreEqual(contingencytable.Chi2TESTindependence(input.Data.CoreCounts).Item1.Pvalue,CDbl(report.Tables(1).Body(1,1)))
+            Assert.AreEqual(Global.BESHStatNG.Core.contingencytable.Chi2TESTindependence(input.Data.CoreCounts).Item1.Pvalue,CDbl(report.Tables(1).Body(1,1)))
         Finally
             Thread.CurrentThread.CurrentCulture=saved
         End Try
@@ -85,8 +88,8 @@ Public Class ContingencyAdapterTests
         Dim result=WindowsContingencyInputAdapter.AnalyzeProportions(ProportionsMode.Paired,IndependentProportionsHypothesis.Superiority,100,20,0,15,40,0.1,0)
         Assert.IsTrue(result.Success)
         Dim oldTable As Integer(,)={{-20,40},{105,-25}}
-        Assert.AreEqual(contingencytable.Liddell_McNemar(oldTable).Item1.Pvalue,CDbl(result.Tables(0).Body(8,1)))
-        Assert.AreEqual(contingencytable.PairedProportions(100,20,15,40,0.1).Estimate,CDbl(result.Tables(0).Body(6,1)))
+        Assert.AreEqual(Global.BESHStatNG.Core.contingencytable.Liddell_McNemar(oldTable).Item1.Pvalue,CDbl(result.Tables(0).Body(8,1)))
+        Assert.AreEqual(Global.BESHStatNG.Core.contingencytable.PairedProportions(100,20,15,40,0.1).Estimate,CDbl(result.Tables(0).Body(6,1)))
         Assert.IsFalse(WindowsContingencyInputAdapter.AnalyzeProportions(ProportionsMode.Paired,IndependentProportionsHypothesis.Superiority,100,60,0,50,0,0.05,0).Success)
         Assert.IsFalse(WindowsContingencyInputAdapter.AnalyzeProportions(ProportionsMode.Paired,IndependentProportionsHypothesis.Superiority,1000,100,0,80,300,0.05,0).Success)
     End Sub

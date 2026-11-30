@@ -1,10 +1,12 @@
 Option Explicit On
 Option Strict On
+Imports BESHStatNG.Core
+Imports BESHStatNG.Core.regression
 
 Imports System
 Imports System.Globalization
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
-Imports BESHStatNG.ExcelCommon
+Imports BESHStatNG.Excel.Common
 
 <TestClass>
 Public Class UdfModelProfilePreparation38Tests
@@ -407,8 +409,8 @@ Public Class UdfModelProfilePreparation38Tests
 
     <TestMethod>
     Public Sub CalibrationProjectionKeepsBinTypesBoundsAndLegacyNumericMissingInterval()
-        Dim rows As New Collections.Generic.List(Of BESHStatNG.regression.CalibrationBinSummary) From {
-            New BESHStatNG.regression.CalibrationBinSummary With {.BinIndex = 3, .N = 4.5R, .MeanPredicted = -0.0R, .ObservedRate = 0.25R, .LowerCI = Double.NaN, .UpperCI = Double.PositiveInfinity}}
+        Dim rows As New Collections.Generic.List(Of Global.BESHStatNG.Core.regression.CalibrationBinSummary) From {
+            New Global.BESHStatNG.Core.regression.CalibrationBinSummary With {.BinIndex = 3, .N = 4.5R, .MeanPredicted = -0.0R, .ObservedRate = 0.25R, .LowerCI = Double.NaN, .UpperCI = Double.PositiveInfinity}}
         Dim projection = PlotDataUDFsReports38.BuildCalibrationPointsTable(rows, 42.0R)
         Dim cells = projection.ToOutputModel().Values
         Assert.AreEqual(UdfReportPreparation38.NormalizeBlanks, projection.Preparation)
@@ -426,7 +428,7 @@ Public Class UdfModelProfilePreparation38Tests
 
     <TestMethod>
     Public Sub CalibrationEmptyListKeepsEightHeadersAndNullListStillThrows()
-        Dim cells = PlotDataUDFsReports38.BuildCalibrationPointsTable(New Collections.Generic.List(Of BESHStatNG.regression.CalibrationBinSummary), 42.0R).ToOutputModel().Values
+        Dim cells = PlotDataUDFsReports38.BuildCalibrationPointsTable(New Collections.Generic.List(Of Global.BESHStatNG.Core.regression.CalibrationBinSummary), 42.0R).ToOutputModel().Values
         Assert.AreEqual(1, cells.GetLength(0))
         Assert.AreEqual("ErrorPlus", cells(0, 7))
         Assert.ThrowsException(Of NullReferenceException)(Sub() PlotDataUDFsReports38.BuildCalibrationPointsTable(Nothing, 42.0R))

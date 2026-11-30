@@ -1,5 +1,6 @@
 Option Explicit On
 Option Strict On
+Imports BESHStatNG.Core
 Imports System
 Imports System.Collections.Generic
 Imports System.Globalization
@@ -7,9 +8,9 @@ Imports System.Linq
 Imports System.Security.Cryptography
 Imports System.Text
 Imports System.Threading
-Imports BESHStatNG.parametric
+Imports BESHStatNG.Core.parametric
 
-Namespace ExcelCommon
+
     ''' <summary>Explicit admitted ordinal bound to one immutable data/source snapshot.
     ''' Capturing a choice never guesses from a display label or group position.</summary>
     Public NotInheritable Class DunnettControlSelection54
@@ -140,4 +141,3 @@ Namespace ExcelCommon
             Return New DunnettPrepared54(Dunnett53.Analyze(summaries, options.Control.GroupId, alpha, cancellation, admittedAnovaMse:=mse), options.SimultaneousCiPlot)
         End Function
     End Class
-End Namespace

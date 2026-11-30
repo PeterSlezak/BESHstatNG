@@ -1,8 +1,10 @@
 Option Explicit On
 Option Strict On
+Imports BESHStatNG.Core
+Imports BESHStatNG.Excel.Common
 
 Imports System.Collections.Generic
-Imports BESHStatNG.nonparametric
+Imports BESHStatNG.Core.nonparametric, BESHStatNG.nonparametric
 Imports ExcelDna.Integration
 
 Namespace WorksheetFunctions
@@ -71,7 +73,7 @@ Namespace WorksheetFunctions
                 Return ExcelError.ExcelErrorNum
             End If
 
-            Dim res As TestResult = Global.BESHStatNG.ExcelCommon.UdfInferencePreparation38.ComputeMannWhitney(x1, x2)
+            Dim res As TestResult = Global.BESHStatNG.Excel.Common.UdfInferencePreparation38.ComputeMannWhitney(x1, x2)
 
             Dim p As Double = res.Pvalue
             If Double.IsNaN(p) OrElse Double.IsInfinity(p) OrElse p < 0.0 OrElse p > 1.0 Then
@@ -156,7 +158,7 @@ Namespace WorksheetFunctions
                 Return ExcelError.ExcelErrorNum
             End If
 
-            Dim res As TestResult = Global.BESHStatNG.ExcelCommon.UdfInferencePreparation38.ComputeMannWhitney(x1, x2)
+            Dim res As TestResult = Global.BESHStatNG.Excel.Common.UdfInferencePreparation38.ComputeMannWhitney(x1, x2)
 
             If Not res.bExactAvailable Then
                 Return ExcelError.ExcelErrorNum
@@ -235,7 +237,7 @@ Namespace WorksheetFunctions
                 Return ExcelError.ExcelErrorNum
             End If
 
-            Dim res As TestResult = Global.BESHStatNG.ExcelCommon.UdfInferencePreparation38.ComputeWilcoxon(pairs)
+            Dim res As TestResult = Global.BESHStatNG.Excel.Common.UdfInferencePreparation38.ComputeWilcoxon(pairs)
 
             Dim p As Double = res.Pvalue
             Return ClampProb(p)
@@ -306,7 +308,7 @@ Namespace WorksheetFunctions
                 Return ExcelError.ExcelErrorNum
             End If
 
-            Dim res As TestResult = Global.BESHStatNG.ExcelCommon.UdfInferencePreparation38.ComputeWilcoxon(pairs)
+            Dim res As TestResult = Global.BESHStatNG.Excel.Common.UdfInferencePreparation38.ComputeWilcoxon(pairs)
 
             If Not res.bExactAvailable Then
                 Return ExcelError.ExcelErrorNum
@@ -391,7 +393,7 @@ Namespace WorksheetFunctions
 
             Dim x() As Double = Nothing
             Dim y() As Double = Nothing
-            Global.BESHStatNG.ExcelCommon.UdfInferencePreparation38.SplitCorrelationColumns(pairs, x, y)
+            Global.BESHStatNG.Excel.Common.UdfInferencePreparation38.SplitCorrelationColumns(pairs, x, y)
 
             Dim test = New SpearmanRho(x, y, "X", "Y")
             test.Compute(Nothing, alphaValue)
@@ -458,7 +460,7 @@ Namespace WorksheetFunctions
 
             Dim x() As Double = Nothing
             Dim y() As Double = Nothing
-            Global.BESHStatNG.ExcelCommon.UdfInferencePreparation38.SplitCorrelationColumns(pairs, x, y)
+            Global.BESHStatNG.Excel.Common.UdfInferencePreparation38.SplitCorrelationColumns(pairs, x, y)
 
             Dim test = New SpearmanRho(x, y, "X", "Y")
             test.Compute(Nothing, alphaValue)
@@ -532,7 +534,7 @@ Namespace WorksheetFunctions
 
             Dim x() As Double = Nothing
             Dim y() As Double = Nothing
-            Global.BESHStatNG.ExcelCommon.UdfInferencePreparation38.SplitCorrelationColumns(pairs, x, y)
+            Global.BESHStatNG.Excel.Common.UdfInferencePreparation38.SplitCorrelationColumns(pairs, x, y)
 
             Dim test = New KendallsTau(x, y, "X", "Y")
             test.compute(Nothing, alphaValue)
@@ -592,7 +594,7 @@ Namespace WorksheetFunctions
 
             Dim x() As Double = Nothing
             Dim y() As Double = Nothing
-            Global.BESHStatNG.ExcelCommon.UdfInferencePreparation38.SplitCorrelationColumns(pairs, x, y)
+            Global.BESHStatNG.Excel.Common.UdfInferencePreparation38.SplitCorrelationColumns(pairs, x, y)
 
             Dim test = New KendallsTau(x, y, "X", "Y")
             test.compute(Nothing, alphaValue)
@@ -655,7 +657,7 @@ Namespace WorksheetFunctions
             If err.HasValue Then Return err.Value
             If data Is Nothing OrElse data.Length < 2 Then Return ExcelError.ExcelErrorNum
 
-            Dim names() As String = Global.BESHStatNG.ExcelCommon.UdfInferencePreparation38.KruskalGroupNames(data.Length)
+            Dim names() As String = Global.BESHStatNG.Excel.Common.UdfInferencePreparation38.KruskalGroupNames(data.Length)
 
             Dim which As Integer = ParseKwType(statType, defaultTieCorrected:=True, err:=err)
             If err.HasValue Then Return err.Value
@@ -719,7 +721,7 @@ Namespace WorksheetFunctions
             If err.HasValue Then Return err.Value
             If data Is Nothing OrElse data.Length < 2 Then Return ExcelError.ExcelErrorNum
 
-            Dim names() As String = Global.BESHStatNG.ExcelCommon.UdfInferencePreparation38.KruskalGroupNames(data.Length)
+            Dim names() As String = Global.BESHStatNG.Excel.Common.UdfInferencePreparation38.KruskalGroupNames(data.Length)
 
             Dim which As Integer = ParseKwType(pType, defaultTieCorrected:=True, err:=err)
             If err.HasValue Then Return err.Value
@@ -790,7 +792,7 @@ Namespace WorksheetFunctions
                 If Not Global.BESHStatNG.UdfDataImport.TryGetCompleteNumericMatrixCompleteCases(data, mat, b, k) Then Return ExcelError.ExcelErrorValue
                 If b < 2 OrElse k < 2 Then Return ExcelError.ExcelErrorNum
 
-                Dim names() As String = Global.BESHStatNG.ExcelCommon.UdfInferencePreparation38.FriedmanGroupNames(k)
+                Dim names() As String = Global.BESHStatNG.Excel.Common.UdfInferencePreparation38.FriedmanGroupNames(k)
 
                 Dim test = New Friedman(mat, names)
                 Dim res = test.compute()
@@ -857,7 +859,7 @@ Namespace WorksheetFunctions
                 If Not Global.BESHStatNG.UdfDataImport.TryGetCompleteNumericMatrixCompleteCases(data, mat, b, k) Then Return ExcelError.ExcelErrorValue
                 If b < 2 OrElse k < 2 Then Return ExcelError.ExcelErrorNum
 
-                Dim names() As String = Global.BESHStatNG.ExcelCommon.UdfInferencePreparation38.FriedmanGroupNames(k)
+                Dim names() As String = Global.BESHStatNG.Excel.Common.UdfInferencePreparation38.FriedmanGroupNames(k)
 
                 Dim test = New Friedman(mat, names)
                 Dim res = test.compute()
@@ -926,7 +928,7 @@ Namespace WorksheetFunctions
                 Dim alphaValue As Double = 0.05
                 If Not TryParseAlpha(alpha, alphaValue) Then Return ExcelError.ExcelErrorNum
 
-                Dim tables = Global.BESHStatNG.ExcelCommon.UdfInferencePreparation38.BuildKruskalMcpTables(data, names, alphaValue)
+                Dim tables = Global.BESHStatNG.Excel.Common.UdfInferencePreparation38.BuildKruskalMcpTables(data, names, alphaValue)
                 Return PrepareResultTableForUdf(tables(1))
             Catch
                 Return ExcelError.ExcelErrorValue
@@ -990,7 +992,7 @@ Namespace WorksheetFunctions
                 If Not TryParseAlpha(alpha, alphaValue) Then Return ExcelError.ExcelErrorNum
 
                 Dim which As String = NormalizeText(method)
-                Dim tables = Global.BESHStatNG.ExcelCommon.UdfInferencePreparation38.BuildFriedmanMcpTables(mat, names, alphaValue)
+                Dim tables = Global.BESHStatNG.Excel.Common.UdfInferencePreparation38.BuildFriedmanMcpTables(mat, names, alphaValue)
 
                 Select Case which
                     Case "", "DUNN", "SPSS"
@@ -1001,8 +1003,8 @@ Namespace WorksheetFunctions
 
                     Case "ALL", "BOTH"
                         Dim stacked As Object(,) = PrepareResultTableForUdf(tables(2))
-                        stacked = Global.BESHStatNG.ExcelCommon.UdfSpillPreparation38.StackWithBlankRow(stacked, PrepareResultTableForUdf(tables(3)))
-                        Return Global.BESHStatNG.ExcelCommon.UdfSpillPreparation38.NormalizeBlanks(stacked)
+                        stacked = Global.BESHStatNG.Excel.Common.UdfSpillPreparation38.StackWithBlankRow(stacked, PrepareResultTableForUdf(tables(3)))
+                        Return Global.BESHStatNG.Excel.Common.UdfSpillPreparation38.NormalizeBlanks(stacked)
 
                     Case Else
                         Return ExcelError.ExcelErrorValue
@@ -1040,7 +1042,7 @@ Namespace WorksheetFunctions
             End Try
 
             Dim result As Integer
-            If Not Global.BESHStatNG.ExcelCommon.UdfScalarChoice38.TryKwType(s, defaultTieCorrected, result) Then err = ExcelError.ExcelErrorValue
+            If Not Global.BESHStatNG.Excel.Common.UdfScalarChoice38.TryKwType(s, defaultTieCorrected, result) Then err = ExcelError.ExcelErrorValue
             Return result
         End Function
 
@@ -1051,7 +1053,7 @@ Namespace WorksheetFunctions
                 s = Convert.ToString(selector).Trim().ToUpperInvariant()
             End If
 
-            Return Global.BESHStatNG.ExcelCommon.UdfScalarChoice38.FriedmanType(s, defaultToT1)
+            Return Global.BESHStatNG.Excel.Common.UdfScalarChoice38.FriedmanType(s, defaultToT1)
         End Function
 
     End Module

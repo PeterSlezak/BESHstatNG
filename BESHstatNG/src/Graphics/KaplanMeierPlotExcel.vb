@@ -1,9 +1,11 @@
 Option Explicit On
 Option Strict Off
+Imports BESHStatNG.Core
+Imports BESHStatNG.Core.survival
 
 Imports Microsoft.Office.Interop.Excel
 Imports System.Runtime.CompilerServices
-Imports BESHStatNG.ExcelCommon
+Imports BESHStatNG.Excel.Common
 
 Namespace graphics
 
@@ -16,7 +18,7 @@ Namespace graphics
         Private Sub New()
         End Sub
 
-        Public Shared Sub Plot(analysis As survival.Survival_KM_LR,
+        Public Shared Sub Plot(analysis As Global.BESHStatNG.Core.survival.Survival_KM_LR,
                                ws As Worksheet,
                                bPlotCI As Boolean,
                                bLegend As Boolean,
@@ -29,7 +31,7 @@ Namespace graphics
 
         ' Payload overload only. The shipping renderer below retains its original series
         ' indexing, clipping, markers and native operations; Common performs no rendering.
-        Public Shared Sub Plot(plotData As survival.KaplanMeierPlotData,
+        Public Shared Sub Plot(plotData As Global.BESHStatNG.Core.survival.KaplanMeierPlotData,
                                ws As Worksheet, bPlotCI As Boolean, bLegend As Boolean,
                                sTitle As String, sXaxisUnit As String)
             If ws Is Nothing Then Throw New ArgumentNullException(NameOf(ws))

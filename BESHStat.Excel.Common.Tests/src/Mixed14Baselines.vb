@@ -6,8 +6,8 @@ Imports System.Globalization
 Imports System.IO
 Imports System.Linq
 Imports System.Text
-Imports BESHStatNG
-Imports BESHStatNG.regression
+Imports BESHStatNG.Core, BESHStatNG
+Imports BESHStatNG.Core.regression
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
 
 ' Pre-edit merged Core, original GUI request semantics; reference candidates only.

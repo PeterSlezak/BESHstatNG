@@ -4,7 +4,7 @@ Option Infer On
 
 Imports System
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
-Imports BESHStatNG
+Imports BESHStatNG.Core, BESHStatNG
 
 ''' <summary>Checks the existing Windows entry point forwards correctly to Core.</summary>
 <TestClass>
@@ -17,7 +17,7 @@ Public Class CategoricalHistogramFacadeTests
         Dim options As New CategoricalHistogramOptions With {
             .PlotType = CategoricalHistogramPlotType.StackedBar,
             .BinningRule = CategoricalHistogramBinningRule.Sturges}
-        Dim actual = Global.BESHStatNG.CategoricalHistogramCore.Compute(values, groups, options)
+        Dim actual = Global.BESHStatNG.Core.CategoricalHistogramCore.Compute(values, groups, options)
         Dim expectedNames As String() = {"A", "B"}
         Dim expectedPlotValues As Double() = {0.0625R, 0.0625R, 0.0625R, 0.0625R}
         Assert.AreEqual(2, actual.GroupCount)
@@ -38,7 +38,7 @@ Public Class CategoricalHistogramFacadeTests
         Dim options As New CategoricalHistogramOptions With {
             .PlotType = CategoricalHistogramPlotType.Comparative,
             .ComparativeOrientation = CategoricalHistogramComparativeOrientation.Horizontal}
-        Dim actual = Global.BESHStatNG.CategoricalHistogramCore.Compute(values, groups, options)
+        Dim actual = Global.BESHStatNG.Core.CategoricalHistogramCore.Compute(values, groups, options)
         Assert.AreEqual(2, actual.ExcludedObservationCount)
         Assert.AreEqual(3, actual.UsableObservationCount)
         Assert.AreEqual(CategoricalHistogramComparativeOrientation.Horizontal, actual.Options.ComparativeOrientation)

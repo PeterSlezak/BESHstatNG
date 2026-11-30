@@ -2,7 +2,7 @@
 Option Strict On
 
 Imports System
-Imports BESHStatNG.DataManagement
+Imports BESHStatNG.Core.DataManagement
 
 Namespace Matrix
 
@@ -34,15 +34,15 @@ Namespace Matrix
                                 Dim testStatistic As Double = Math.Abs(
                                     coefficient * Math.Sqrt(rowCount - 2) /
                                     (1.0R - Math.Sqrt(coefficient ^ 2)))
-                                correlationMatrix(i, j) = distributions.T_2T(testStatistic, rowCount)
+                                correlationMatrix(i, j) = Global.BESHStatNG.Core.distributions.T_2T(testStatistic, rowCount)
                             End If
                         ElseIf correlationType = "rho" Then
-                            Dim spearman As New nonparametric.SpearmanRho(firstVariable, secondVariable, "x", "pY")
+                            Dim spearman As New Global.BESHStatNG.Core.nonparametric.SpearmanRho(firstVariable, secondVariable, "x", "pY")
                             spearman.Compute()
                             correlationMatrix(i, j) = spearman.pvalue
                             correlationMatrix(j, i) = spearman.correlCoef
                         ElseIf correlationType = "tau" Then
-                            Dim kendall As New nonparametric.KendallsTau(firstVariable, secondVariable, "x", "pY")
+                            Dim kendall As New Global.BESHStatNG.Core.nonparametric.KendallsTau(firstVariable, secondVariable, "x", "pY")
                             kendall.compute()
                             correlationMatrix(i, j) = kendall.pvalue
                             correlationMatrix(j, i) = kendall.correlCoef

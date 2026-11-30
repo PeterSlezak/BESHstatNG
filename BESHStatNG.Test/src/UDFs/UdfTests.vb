@@ -1,5 +1,6 @@
 Option Explicit On
 Option Strict On
+Imports BESHStatNG.Core.distributions
 
 Imports System
 Imports System.Collections.Generic
@@ -306,7 +307,7 @@ Public Class DistributionUdfTests
     <TestCategory("UDF")>
     Public Sub F_PDF_matches_core_distribution()
         Dim actual As Double = UdfAssert.AsDouble(Udfs.DistributionUDFs.F_PDF(3.2R, 5.0R, 10.0R))
-        Dim expected As Double = distributions.F_PDF(3.2R, 5.0R, 10.0R)
+        Dim expected As Double = Global.BESHStatNG.Core.distributions.F_PDF(3.2R, 5.0R, 10.0R)
 
         Assert.AreEqual(expected, actual, TOL)
     End Sub

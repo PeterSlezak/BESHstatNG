@@ -1,12 +1,13 @@
 Option Explicit On
 Option Strict On
+Imports BESHStatNG.Core.distributions
 Imports System
 Imports System.Collections.Generic
 Imports System.Linq
-Imports BESHStatNG.AppInfrastructure
-Imports BESHStatNG.nonparametric
+Imports BESHStatNG.Core.AppInfrastructure
+Imports BESHStatNG.Core.nonparametric
 Imports BESHStatNG.TestSupport
-Imports I = BESHStatNG.distributions.StudentizedRangeIntegration
+Imports I = BESHStatNG.Core.distributions.StudentizedRangeIntegration
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
 
 <TestClass, DoNotParallelize>

@@ -4,7 +4,7 @@ Option Strict On
 Imports System
 Imports System.Collections.Generic
 
-Namespace ExcelCommon
+
 
     ''' <summary>Explicit compile-time feature catalog of metadata and type contracts.</summary>
     ''' <remarks>Executable handlers live in AnalysisHandlerRegistry; documentation-only
@@ -133,5 +133,3 @@ Namespace ExcelCommon
             Return byKind
         End Function
     End Class
-
-End Namespace

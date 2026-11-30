@@ -1,4 +1,5 @@
-Imports BESHStatNG.AppInfrastructure
+Imports BESHStatNG.Core
+Imports BESHStatNG.Core.AppInfrastructure, BESHStatNG.AppInfrastructure
 Imports Microsoft.Office.Interop.Excel
 
 Namespace graphics

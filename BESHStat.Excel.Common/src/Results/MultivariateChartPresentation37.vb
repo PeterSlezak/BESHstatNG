@@ -1,14 +1,15 @@
 Option Explicit On
 Option Strict On
 Option Infer On
+Imports BESHStatNG.Core
 
 Imports System
 Imports System.Collections.Generic
 Imports System.Globalization
 Imports System.Linq
-Imports BESHStatNG.Multivariate
+Imports BESHStatNG.Core.Multivariate
 
-Namespace ExcelCommon
+
     Public Enum MultivariateOrdinalKind37
         ModelPositionZeroBased
         ClusterSlotZeroBased
@@ -261,4 +262,3 @@ Namespace ExcelCommon
             Return If(Geometry.HeightMode = DendrogramHeightMode.StepLevels, "Distance not in proportion", "Distance")
         End Function
     End Class
-End Namespace

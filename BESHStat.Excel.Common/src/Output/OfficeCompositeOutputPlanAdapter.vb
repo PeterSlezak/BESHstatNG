@@ -5,7 +5,7 @@ Imports System
 Imports System.Collections.Generic
 Imports System.Linq
 
-Namespace ExcelCommon
+
     ''' <summary>Separate composite wire v1. TablePlan remains the unchanged Office table wire v1.</summary>
     Public NotInheritable Class OfficeCompositeOutputItem
         Friend Sub New(placement As CompositeOutputPlacement, source As OutputDocument)
@@ -119,4 +119,3 @@ Namespace ExcelCommon
             Return result
         End Function
     End Class
-End Namespace

@@ -1,10 +1,11 @@
 Option Explicit On
 Option Strict On
+Imports BESHStatNG.Core.AppInfrastructure
 
 Imports System.IO
 Imports System.Threading.Tasks
 Imports System.Xml
-Imports BESHStatNG.ExcelCommon
+Imports BESHStatNG.Excel.Common
 
 Namespace AppInfrastructure
     ''' <summary>Windows-only facade over the unchanged XLL-adjacent XML store.</summary>

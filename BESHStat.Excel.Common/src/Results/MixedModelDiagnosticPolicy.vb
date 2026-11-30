@@ -1,11 +1,12 @@
 Option Explicit On
 Option Strict On
+Imports BESHStatNG.Core
 Imports System
 Imports System.Collections.Generic
 Imports System.Linq
-Imports BESHStatNG.regression
+Imports BESHStatNG.Core.regression
 
-Namespace ExcelCommon
+
     Public Enum MixedModelFitState
         Unavailable
         Converged
@@ -141,4 +142,3 @@ Namespace ExcelCommon
             Return sections.AsReadOnly()
         End Function
     End Class
-End Namespace

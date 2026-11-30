@@ -4,7 +4,7 @@ Imports System
 Imports System.Diagnostics
 Imports System.Drawing
 Imports System.Windows.Forms
-Imports BESHStatNG.AppInfrastructure
+Imports BESHStatNG.Core.AppInfrastructure, BESHStatNG.AppInfrastructure
 
 ''' <summary>
 ''' Simple update prompt dialog used by Update.AutoUpdate.

@@ -1,42 +1,43 @@
 Option Explicit On
 Option Strict On
+Imports BESHStatNG.Core.Multivariate
 
 Imports System
 Imports System.Globalization
 Imports System.Collections.Generic
-Imports BESHStatNG
-Imports BESHStatNG.ExcelCommon
+Imports BESHStatNG.Core, BESHStatNG
+Imports BESHStatNG.Excel.Common
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
 
 <TestClass>
 Public Class UdfContinuation11Tests
-    Private Shared Function Factor() As Multivariate.FactorAnalysis
-        Dim model As New Multivariate.FactorAnalysis
+    Private Shared Function Factor() As Global.BESHStatNG.Core.Multivariate.FactorAnalysis
+        Dim model As New Global.BESHStatNG.Core.Multivariate.FactorAnalysis
         model.dataInputs(New Double(,) {{1, 2, 5}, {2, 1, 7}, {3, 4, 6}, {4, 3, 8}, {5, 6, 9}, {6, 5, 10}, {7, 8, 11}, {8, 7, 12}},
             New Integer() {17, 3, 9, 4, 5, 6, 7, 8}, New String() {"same", "same", "Z"})
-        model.settingsInputs(extractionMethod:=Multivariate.FactorAnalysisExtractionMethod.PrincipalComponents,
-            retentionMethod:=Multivariate.FactorAnalysisRetentionMethod.Fixed, retentionValue:=2)
+        model.settingsInputs(extractionMethod:=Global.BESHStatNG.Core.Multivariate.FactorAnalysisExtractionMethod.PrincipalComponents,
+            retentionMethod:=Global.BESHStatNG.Core.Multivariate.FactorAnalysisRetentionMethod.Fixed, retentionValue:=2)
         model.Calculate()
         Return model
     End Function
 
-    Private Shared Function KMeans() As Multivariate.KMeans
-        Dim model As New Multivariate.KMeans
+    Private Shared Function KMeans() As Global.BESHStatNG.Core.Multivariate.KMeans
+        Dim model As New Global.BESHStatNG.Core.Multivariate.KMeans
         model.dataInputs(New Double(,) {{1, 2}, {Double.NaN, 3}, {2, 1}, {9, 8}, {8, 9}},
             New String() {"A", "removed", "A", "D", "E"}, New String() {"same", "same"})
         model.settingsInputs(numberOfClusters:=2, nStarts:=1, randomSeed:=38,
-            standardization:=Multivariate.ClusterStandardizationMode.ZScores,
-            missingValuePolicy:=Multivariate.ClusterMissingValuePolicy.ListwiseDeletion)
+            standardization:=Global.BESHStatNG.Core.Multivariate.ClusterStandardizationMode.ZScores,
+            missingValuePolicy:=Global.BESHStatNG.Core.Multivariate.ClusterMissingValuePolicy.ListwiseDeletion)
         model.Fit()
         Return model
     End Function
 
-    Private Shared Function Hierarchical() As Multivariate.HierarchicalClustering
-        Dim model As New Multivariate.HierarchicalClustering
+    Private Shared Function Hierarchical() As Global.BESHStatNG.Core.Multivariate.HierarchicalClustering
+        Dim model As New Global.BESHStatNG.Core.Multivariate.HierarchicalClustering
         model.dataInputs(New Double(,) {{1, 2}, {Double.NaN, 3}, {2, 1}, {9, 8}, {8, 9}},
             New String() {"A", "removed", "A", "D", "E"}, New String() {"same", "same"})
-        model.settingsInputs(standardization:=Multivariate.ClusterStandardizationMode.ZScores,
-            missingValuePolicy:=Multivariate.ClusterMissingValuePolicy.ListwiseDeletion)
+        model.settingsInputs(standardization:=Global.BESHStatNG.Core.Multivariate.ClusterStandardizationMode.ZScores,
+            missingValuePolicy:=Global.BESHStatNG.Core.Multivariate.ClusterMissingValuePolicy.ListwiseDeletion)
         model.Fit()
         Return model
     End Function
@@ -102,7 +103,7 @@ Public Class UdfContinuation11Tests
     <TestMethod>
     Public Sub KMeansUnfittedResultRemainsAnError()
         Assert.ThrowsException(Of NullReferenceException)(Sub() UdfMultivariateReportPreparation38.BuildKMeansSummary(
-            New Multivariate.KMeans(), Nothing, Nothing, Nothing, Nothing, Nothing, Nothing, 100, 0.000001R, False))
+            New Global.BESHStatNG.Core.Multivariate.KMeans(), Nothing, Nothing, Nothing, Nothing, Nothing, Nothing, 100, 0.000001R, False))
     End Sub
 
     <DataTestMethod, DataRow(True), DataRow(False)>
@@ -131,7 +132,7 @@ Public Class UdfContinuation11Tests
 
     <DataTestMethod, DataRow(True), DataRow(False)>
     Public Sub CaSummaryKeepsLabelledAxesAndInertia(header As Boolean)
-        Dim model As New Multivariate.CA
+        Dim model As New Global.BESHStatNG.Core.Multivariate.CA
         model.data(New Integer(,) {{8, 2, 1}, {2, 7, 3}, {1, 3, 9}}, New String() {"a", "a", "c"}, New String() {"x", "y", "z"})
         model.Calculate()
         Dim output = UdfMultivariateReportPreparation38.BuildCaSummary(model, model.Eigenvalues, header)
@@ -145,7 +146,7 @@ Public Class UdfContinuation11Tests
 
     <TestMethod>
     Public Sub CaMissingEigenvaluesRemainBlankInSummary()
-        Dim model As New Multivariate.CA
+        Dim model As New Global.BESHStatNG.Core.Multivariate.CA
         model.data(New Integer(,) {{8, 2}, {2, 7}}, New String() {"a", "b"}, New String() {"x", "y"})
         model.Calculate()
         Dim output = UdfMultivariateReportPreparation38.BuildCaSummary(model, Nothing, False)
@@ -177,7 +178,7 @@ Public Class UdfContinuation11Tests
     <TestMethod>
     Public Sub PreprocessingRetainsPartialArrayBlanksAndDuplicateNames()
         Dim body = MultivariateAnalysisUDFsReports38.BuildClusterPreprocessingTable(New String() {"same", "same"},
-            New Double() {2}, Nothing, Multivariate.ClusterStandardizationMode.ZScores).ToOutputModel().Values
+            New Double() {2}, Nothing, Global.BESHStatNG.Core.Multivariate.ClusterStandardizationMode.ZScores).ToOutputModel().Values
         Assert.AreEqual(3, body.GetLength(0))
         Assert.AreEqual(2.0R, body(1, 1))
         Assert.IsNull(body(2, 1))

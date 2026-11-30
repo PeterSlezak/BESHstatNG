@@ -1,275 +1,276 @@
 Option Explicit On
 Option Strict On
+Imports BESHStatNG.Core.Multivariate
 Imports System
 Imports System.Collections.Generic
-Imports BESHStatNG
+Imports BESHStatNG.Core, BESHStatNG
 
 ' Source-derived prechange selection; control reads only replaced by explicit parameters.
 Public NotInheritable Class LegacyMultivariate17Selection
-    Public Shared Function GetSelectedKMeansInitialization(index As Integer) As Multivariate.KMeansInitializationMethod
+    Public Shared Function GetSelectedKMeansInitialization(index As Integer) As Global.BESHStatNG.Core.Multivariate.KMeansInitializationMethod
         Select Case index
             Case 1
-                Return Multivariate.KMeansInitializationMethod.Forgy
+                Return Global.BESHStatNG.Core.Multivariate.KMeansInitializationMethod.Forgy
             Case 2
-                Return Multivariate.KMeansInitializationMethod.RandomPartition
+                Return Global.BESHStatNG.Core.Multivariate.KMeansInitializationMethod.RandomPartition
             Case 3
-                Return Multivariate.KMeansInitializationMethod.UserSpecifiedCenters
+                Return Global.BESHStatNG.Core.Multivariate.KMeansInitializationMethod.UserSpecifiedCenters
             Case Else
-                Return Multivariate.KMeansInitializationMethod.KMeansPlusPlus
+                Return Global.BESHStatNG.Core.Multivariate.KMeansInitializationMethod.KMeansPlusPlus
         End Select
     End Function
 
-    Public Shared Function GetSelectedKMeansDistanceMetric(index As Integer) As Multivariate.KMeansDistanceMetric
+    Public Shared Function GetSelectedKMeansDistanceMetric(index As Integer) As Global.BESHStatNG.Core.Multivariate.KMeansDistanceMetric
         If index = 1 Then
-            Return Multivariate.KMeansDistanceMetric.Euclidean
+            Return Global.BESHStatNG.Core.Multivariate.KMeansDistanceMetric.Euclidean
         End If
-        Return Multivariate.KMeansDistanceMetric.SquaredEuclidean
+        Return Global.BESHStatNG.Core.Multivariate.KMeansDistanceMetric.SquaredEuclidean
     End Function
 
-    Public Shared Function GetSelectedKMeansStandardization(index As Integer) As Multivariate.ClusterStandardizationMode
+    Public Shared Function GetSelectedKMeansStandardization(index As Integer) As Global.BESHStatNG.Core.Multivariate.ClusterStandardizationMode
         Select Case index
             Case 1
-                Return Multivariate.ClusterStandardizationMode.ZScores
+                Return Global.BESHStatNG.Core.Multivariate.ClusterStandardizationMode.ZScores
             Case 2
-                Return Multivariate.ClusterStandardizationMode.RangeZeroToOne
+                Return Global.BESHStatNG.Core.Multivariate.ClusterStandardizationMode.RangeZeroToOne
             Case Else
-                Return Multivariate.ClusterStandardizationMode.None
+                Return Global.BESHStatNG.Core.Multivariate.ClusterStandardizationMode.None
         End Select
     End Function
 
-    Public Shared Function GetSelectedKMeansMissingPolicy(index As Integer) As Multivariate.ClusterMissingValuePolicy
+    Public Shared Function GetSelectedKMeansMissingPolicy(index As Integer) As Global.BESHStatNG.Core.Multivariate.ClusterMissingValuePolicy
         If index = 1 Then
-            Return Multivariate.ClusterMissingValuePolicy.ListwiseDeletion
+            Return Global.BESHStatNG.Core.Multivariate.ClusterMissingValuePolicy.ListwiseDeletion
         End If
-        Return Multivariate.ClusterMissingValuePolicy.ErrorOnMissing
+        Return Global.BESHStatNG.Core.Multivariate.ClusterMissingValuePolicy.ErrorOnMissing
     End Function
 
-    Public Shared Function GetSelectedKMeansEmptyClusterHandling(index As Integer) As Multivariate.EmptyClusterHandlingStrategy
+    Public Shared Function GetSelectedKMeansEmptyClusterHandling(index As Integer) As Global.BESHStatNG.Core.Multivariate.EmptyClusterHandlingStrategy
         Select Case index
             Case 1
-                Return Multivariate.EmptyClusterHandlingStrategy.RandomObservation
+                Return Global.BESHStatNG.Core.Multivariate.EmptyClusterHandlingStrategy.RandomObservation
             Case 2
-                Return Multivariate.EmptyClusterHandlingStrategy.KeepPreviousCenter
+                Return Global.BESHStatNG.Core.Multivariate.EmptyClusterHandlingStrategy.KeepPreviousCenter
             Case Else
-                Return Multivariate.EmptyClusterHandlingStrategy.FarthestObservation
+                Return Global.BESHStatNG.Core.Multivariate.EmptyClusterHandlingStrategy.FarthestObservation
         End Select
     End Function
 
-    Public Shared Function GetSelectedHierarchicalLinkage(index As Integer) As Multivariate.HierarchicalLinkageMethod
+    Public Shared Function GetSelectedHierarchicalLinkage(index As Integer) As Global.BESHStatNG.Core.Multivariate.HierarchicalLinkageMethod
         Select Case index
             Case 1
-                Return Multivariate.HierarchicalLinkageMethod.Complete
+                Return Global.BESHStatNG.Core.Multivariate.HierarchicalLinkageMethod.Complete
             Case 2
-                Return Multivariate.HierarchicalLinkageMethod.Average
+                Return Global.BESHStatNG.Core.Multivariate.HierarchicalLinkageMethod.Average
             Case 3
-                Return Multivariate.HierarchicalLinkageMethod.WeightedAverage
+                Return Global.BESHStatNG.Core.Multivariate.HierarchicalLinkageMethod.WeightedAverage
             Case 4
-                Return Multivariate.HierarchicalLinkageMethod.SingleLinkage
+                Return Global.BESHStatNG.Core.Multivariate.HierarchicalLinkageMethod.SingleLinkage
             Case 5
-                Return Multivariate.HierarchicalLinkageMethod.Centroid
+                Return Global.BESHStatNG.Core.Multivariate.HierarchicalLinkageMethod.Centroid
             Case 6
-                Return Multivariate.HierarchicalLinkageMethod.Median
+                Return Global.BESHStatNG.Core.Multivariate.HierarchicalLinkageMethod.Median
             Case Else
-                Return Multivariate.HierarchicalLinkageMethod.Ward
+                Return Global.BESHStatNG.Core.Multivariate.HierarchicalLinkageMethod.Ward
         End Select
     End Function
 
-    Public Shared Function GetSelectedHierarchicalDistanceMetric(index As Integer) As Multivariate.HierarchicalDistanceMetric
+    Public Shared Function GetSelectedHierarchicalDistanceMetric(index As Integer) As Global.BESHStatNG.Core.Multivariate.HierarchicalDistanceMetric
         Select Case index
             Case 1
-                Return Multivariate.HierarchicalDistanceMetric.Euclidean
+                Return Global.BESHStatNG.Core.Multivariate.HierarchicalDistanceMetric.Euclidean
             Case 2
-                Return Multivariate.HierarchicalDistanceMetric.Manhattan
+                Return Global.BESHStatNG.Core.Multivariate.HierarchicalDistanceMetric.Manhattan
             Case 3
-                Return Multivariate.HierarchicalDistanceMetric.Chebyshev
+                Return Global.BESHStatNG.Core.Multivariate.HierarchicalDistanceMetric.Chebyshev
             Case 4
-                Return Multivariate.HierarchicalDistanceMetric.Minkowski
+                Return Global.BESHStatNG.Core.Multivariate.HierarchicalDistanceMetric.Minkowski
             Case 5
-                Return Multivariate.HierarchicalDistanceMetric.Cosine
+                Return Global.BESHStatNG.Core.Multivariate.HierarchicalDistanceMetric.Cosine
             Case 6
-                Return Multivariate.HierarchicalDistanceMetric.Correlation
+                Return Global.BESHStatNG.Core.Multivariate.HierarchicalDistanceMetric.Correlation
             Case Else
-                Return Multivariate.HierarchicalDistanceMetric.SquaredEuclidean
+                Return Global.BESHStatNG.Core.Multivariate.HierarchicalDistanceMetric.SquaredEuclidean
         End Select
     End Function
 
-    Public Shared Function GetSelectedHierarchicalStandardization(index As Integer) As Multivariate.ClusterStandardizationMode
+    Public Shared Function GetSelectedHierarchicalStandardization(index As Integer) As Global.BESHStatNG.Core.Multivariate.ClusterStandardizationMode
         Select Case index
             Case 1
-                Return Multivariate.ClusterStandardizationMode.ZScores
+                Return Global.BESHStatNG.Core.Multivariate.ClusterStandardizationMode.ZScores
             Case 2
-                Return Multivariate.ClusterStandardizationMode.RangeZeroToOne
+                Return Global.BESHStatNG.Core.Multivariate.ClusterStandardizationMode.RangeZeroToOne
             Case Else
-                Return Multivariate.ClusterStandardizationMode.None
+                Return Global.BESHStatNG.Core.Multivariate.ClusterStandardizationMode.None
         End Select
     End Function
 
-    Public Shared Function GetSelectedHierarchicalMissingPolicy(index As Integer) As Multivariate.ClusterMissingValuePolicy
+    Public Shared Function GetSelectedHierarchicalMissingPolicy(index As Integer) As Global.BESHStatNG.Core.Multivariate.ClusterMissingValuePolicy
         If index = 1 Then
-            Return Multivariate.ClusterMissingValuePolicy.ListwiseDeletion
+            Return Global.BESHStatNG.Core.Multivariate.ClusterMissingValuePolicy.ListwiseDeletion
         End If
-        Return Multivariate.ClusterMissingValuePolicy.ErrorOnMissing
+        Return Global.BESHStatNG.Core.Multivariate.ClusterMissingValuePolicy.ErrorOnMissing
     End Function
 
-    Public Shared Function GetSelectedHierarchicalDendrogramHeightMode(index As Integer) As Multivariate.DendrogramHeightMode
+    Public Shared Function GetSelectedHierarchicalDendrogramHeightMode(index As Integer) As Global.BESHStatNG.Core.Multivariate.DendrogramHeightMode
         If index = 1 Then
-            Return Multivariate.DendrogramHeightMode.StepLevels
+            Return Global.BESHStatNG.Core.Multivariate.DendrogramHeightMode.StepLevels
         End If
-        Return Multivariate.DendrogramHeightMode.MergeDistance
+        Return Global.BESHStatNG.Core.Multivariate.DendrogramHeightMode.MergeDistance
     End Function
 
-    Public Shared Function GetSelectedHierarchicalDendrogramOrientation(index As Integer) As Multivariate.DendrogramOrientation
+    Public Shared Function GetSelectedHierarchicalDendrogramOrientation(index As Integer) As Global.BESHStatNG.Core.Multivariate.DendrogramOrientation
         Select Case index
             Case 1
-                Return Multivariate.DendrogramOrientation.Bottom
+                Return Global.BESHStatNG.Core.Multivariate.DendrogramOrientation.Bottom
             Case 2
-                Return Multivariate.DendrogramOrientation.Left
+                Return Global.BESHStatNG.Core.Multivariate.DendrogramOrientation.Left
             Case 3
-                Return Multivariate.DendrogramOrientation.Right
+                Return Global.BESHStatNG.Core.Multivariate.DendrogramOrientation.Right
             Case Else
-                Return Multivariate.DendrogramOrientation.Top
+                Return Global.BESHStatNG.Core.Multivariate.DendrogramOrientation.Top
         End Select
     End Function
 
-    Public Shared Function GetSelectedHierarchicalDendrogramLabelMode(index As Integer) As Multivariate.DendrogramLabelMode
+    Public Shared Function GetSelectedHierarchicalDendrogramLabelMode(index As Integer) As Global.BESHStatNG.Core.Multivariate.DendrogramLabelMode
         Select Case index
             Case 1
-                Return Multivariate.DendrogramLabelMode.AxisTitle
+                Return Global.BESHStatNG.Core.Multivariate.DendrogramLabelMode.AxisTitle
             Case 2
-                Return Multivariate.DendrogramLabelMode.None
+                Return Global.BESHStatNG.Core.Multivariate.DendrogramLabelMode.None
             Case Else
-                Return Multivariate.DendrogramLabelMode.DataLabels
+                Return Global.BESHStatNG.Core.Multivariate.DendrogramLabelMode.DataLabels
         End Select
     End Function
 
-    Public Shared Function GetSelectedFAExtractionMethod(index As Integer) As Multivariate.FactorAnalysisExtractionMethod
+    Public Shared Function GetSelectedFAExtractionMethod(index As Integer) As Global.BESHStatNG.Core.Multivariate.FactorAnalysisExtractionMethod
         Select Case index
             Case 1
-                Return Multivariate.FactorAnalysisExtractionMethod.PrincipalAxis
+                Return Global.BESHStatNG.Core.Multivariate.FactorAnalysisExtractionMethod.PrincipalAxis
             Case 2
-                Return Multivariate.FactorAnalysisExtractionMethod.MaximumLikelihood ' MaximumLikelihood after enum extension
+                Return Global.BESHStatNG.Core.Multivariate.FactorAnalysisExtractionMethod.MaximumLikelihood ' MaximumLikelihood after enum extension
             Case 3
-                Return Multivariate.FactorAnalysisExtractionMethod.GeneralizedLeastSquares ' GeneralizedLeastSquares after enum extension
+                Return Global.BESHStatNG.Core.Multivariate.FactorAnalysisExtractionMethod.GeneralizedLeastSquares ' GeneralizedLeastSquares after enum extension
             Case 4
-                Return Multivariate.FactorAnalysisExtractionMethod.Image ' Image after enum extension
+                Return Global.BESHStatNG.Core.Multivariate.FactorAnalysisExtractionMethod.Image ' Image after enum extension
             Case 5
-                Return Multivariate.FactorAnalysisExtractionMethod.Alpha ' Alpha after enum extension
+                Return Global.BESHStatNG.Core.Multivariate.FactorAnalysisExtractionMethod.Alpha ' Alpha after enum extension
             Case Else
-                Return Multivariate.FactorAnalysisExtractionMethod.PrincipalComponents
+                Return Global.BESHStatNG.Core.Multivariate.FactorAnalysisExtractionMethod.PrincipalComponents
         End Select
     End Function
 
-    Public Shared Function GetSelectedFARotationMethod(index As Integer) As Multivariate.FactorAnalysisRotationMethod
+    Public Shared Function GetSelectedFARotationMethod(index As Integer) As Global.BESHStatNG.Core.Multivariate.FactorAnalysisRotationMethod
         Select Case index
             Case 1
-                Return Multivariate.FactorAnalysisRotationMethod.Varimax
+                Return Global.BESHStatNG.Core.Multivariate.FactorAnalysisRotationMethod.Varimax
             Case 2
-                Return Multivariate.FactorAnalysisRotationMethod.Quartimax
+                Return Global.BESHStatNG.Core.Multivariate.FactorAnalysisRotationMethod.Quartimax
             Case 3
-                Return Multivariate.FactorAnalysisRotationMethod.Equamax
+                Return Global.BESHStatNG.Core.Multivariate.FactorAnalysisRotationMethod.Equamax
             Case 4
-                Return Multivariate.FactorAnalysisRotationMethod.Promax
+                Return Global.BESHStatNG.Core.Multivariate.FactorAnalysisRotationMethod.Promax
             Case Else
-                Return Multivariate.FactorAnalysisRotationMethod.None
+                Return Global.BESHStatNG.Core.Multivariate.FactorAnalysisRotationMethod.None
         End Select
     End Function
 
-    Public Shared Function GetSelectedFAScoreMethod(index As Integer) As Multivariate.FactorAnalysisScoreMethod
+    Public Shared Function GetSelectedFAScoreMethod(index As Integer) As Global.BESHStatNG.Core.Multivariate.FactorAnalysisScoreMethod
         Select Case index
             Case 1
-                Return Multivariate.FactorAnalysisScoreMethod.Regression
+                Return Global.BESHStatNG.Core.Multivariate.FactorAnalysisScoreMethod.Regression
             Case 2
-                Return Multivariate.FactorAnalysisScoreMethod.Bartlett
+                Return Global.BESHStatNG.Core.Multivariate.FactorAnalysisScoreMethod.Bartlett
             Case Else
-                Return Multivariate.FactorAnalysisScoreMethod.None
+                Return Global.BESHStatNG.Core.Multivariate.FactorAnalysisScoreMethod.None
         End Select
     End Function
 
-    Public Shared Function GetSelectedFACommunalityInitialization(index As Integer) As Multivariate.FactorAnalysisCommunalityInitialization
+    Public Shared Function GetSelectedFACommunalityInitialization(index As Integer) As Global.BESHStatNG.Core.Multivariate.FactorAnalysisCommunalityInitialization
         If index = 1 Then
-            Return Multivariate.FactorAnalysisCommunalityInitialization.One
+            Return Global.BESHStatNG.Core.Multivariate.FactorAnalysisCommunalityInitialization.One
         End If
-        Return Multivariate.FactorAnalysisCommunalityInitialization.SquaredMultipleCorrelation
+        Return Global.BESHStatNG.Core.Multivariate.FactorAnalysisCommunalityInitialization.SquaredMultipleCorrelation
     End Function
 
-    Public Shared Function GetSelectedFAMissingPolicy(index As Integer) As Multivariate.FactorAnalysisMissingValuePolicy
+    Public Shared Function GetSelectedFAMissingPolicy(index As Integer) As Global.BESHStatNG.Core.Multivariate.FactorAnalysisMissingValuePolicy
         If index = 1 Then
-            Return Multivariate.FactorAnalysisMissingValuePolicy.ListwiseDeletion
+            Return Global.BESHStatNG.Core.Multivariate.FactorAnalysisMissingValuePolicy.ListwiseDeletion
         End If
-        Return Multivariate.FactorAnalysisMissingValuePolicy.ErrorOnMissing
+        Return Global.BESHStatNG.Core.Multivariate.FactorAnalysisMissingValuePolicy.ErrorOnMissing
     End Function
 
-    Public Shared Function GetSelectedFAMatrixType(covariance As Boolean) As Multivariate.FactorAnalysisMatrixType
+    Public Shared Function GetSelectedFAMatrixType(covariance As Boolean) As Global.BESHStatNG.Core.Multivariate.FactorAnalysisMatrixType
         If covariance Then
-            Return Multivariate.FactorAnalysisMatrixType.Covariance
+            Return Global.BESHStatNG.Core.Multivariate.FactorAnalysisMatrixType.Covariance
         End If
-        Return Multivariate.FactorAnalysisMatrixType.Correlation
+        Return Global.BESHStatNG.Core.Multivariate.FactorAnalysisMatrixType.Correlation
     End Function
 
-    Public Shared Function GetSelectedHierarchicalMembershipMode(byHeight As Boolean) As Multivariate.HierarchicalMembershipDisplayMode
+    Public Shared Function GetSelectedHierarchicalMembershipMode(byHeight As Boolean) As Global.BESHStatNG.Core.Multivariate.HierarchicalMembershipDisplayMode
         If byHeight Then
-            Return Multivariate.HierarchicalMembershipDisplayMode.ByHeight
+            Return Global.BESHStatNG.Core.Multivariate.HierarchicalMembershipDisplayMode.ByHeight
         End If
-        Return Multivariate.HierarchicalMembershipDisplayMode.ByClusterCount
+        Return Global.BESHStatNG.Core.Multivariate.HierarchicalMembershipDisplayMode.ByClusterCount
     End Function
 
-    Public Shared Function GetSelectedFARetentionMethod(eigen As Boolean, variance As Boolean) As Multivariate.FactorAnalysisRetentionMethod
+    Public Shared Function GetSelectedFARetentionMethod(eigen As Boolean, variance As Boolean) As Global.BESHStatNG.Core.Multivariate.FactorAnalysisRetentionMethod
         If eigen Then
-            Return Multivariate.FactorAnalysisRetentionMethod.Eigenvalue
+            Return Global.BESHStatNG.Core.Multivariate.FactorAnalysisRetentionMethod.Eigenvalue
         End If
         If variance Then
-            Return Multivariate.FactorAnalysisRetentionMethod.Variance
+            Return Global.BESHStatNG.Core.Multivariate.FactorAnalysisRetentionMethod.Variance
         End If
-        Return Multivariate.FactorAnalysisRetentionMethod.Fixed
+        Return Global.BESHStatNG.Core.Multivariate.FactorAnalysisRetentionMethod.Fixed
     End Function
 
-    Public Shared Function GetSelectedDiscriminantMethod(txt As String) As Multivariate.DiscriminantAnalysisMethod
+    Public Shared Function GetSelectedDiscriminantMethod(txt As String) As Global.BESHStatNG.Core.Multivariate.DiscriminantAnalysisMethod
         If txt.IndexOf("quadratic", StringComparison.OrdinalIgnoreCase) >= 0 OrElse txt.IndexOf("qda", StringComparison.OrdinalIgnoreCase) >= 0 Then
-            Return Multivariate.DiscriminantAnalysisMethod.Quadratic
+            Return Global.BESHStatNG.Core.Multivariate.DiscriminantAnalysisMethod.Quadratic
         End If
-        Return Multivariate.DiscriminantAnalysisMethod.Linear
+        Return Global.BESHStatNG.Core.Multivariate.DiscriminantAnalysisMethod.Linear
     End Function
 
-    Public Shared Function GetSelectedDiscriminantMissingPolicy(txt As String) As Multivariate.ClusterMissingValuePolicy
+    Public Shared Function GetSelectedDiscriminantMissingPolicy(txt As String) As Global.BESHStatNG.Core.Multivariate.ClusterMissingValuePolicy
         If txt.IndexOf("listwise", StringComparison.OrdinalIgnoreCase) >= 0 Then
-            Return Multivariate.ClusterMissingValuePolicy.ListwiseDeletion
+            Return Global.BESHStatNG.Core.Multivariate.ClusterMissingValuePolicy.ListwiseDeletion
         End If
-        Return Multivariate.ClusterMissingValuePolicy.ErrorOnMissing
+        Return Global.BESHStatNG.Core.Multivariate.ClusterMissingValuePolicy.ErrorOnMissing
     End Function
 
-    Public Shared Function GetSelectedDiscriminantStandardization(txt As String) As Multivariate.ClusterStandardizationMode
+    Public Shared Function GetSelectedDiscriminantStandardization(txt As String) As Global.BESHStatNG.Core.Multivariate.ClusterStandardizationMode
         If txt.IndexOf("z", StringComparison.OrdinalIgnoreCase) >= 0 Then
-            Return Multivariate.ClusterStandardizationMode.ZScores
+            Return Global.BESHStatNG.Core.Multivariate.ClusterStandardizationMode.ZScores
         End If
         If txt.IndexOf("range", StringComparison.OrdinalIgnoreCase) >= 0 OrElse txt.IndexOf("0 to 1", StringComparison.OrdinalIgnoreCase) >= 0 Then
-            Return Multivariate.ClusterStandardizationMode.RangeZeroToOne
+            Return Global.BESHStatNG.Core.Multivariate.ClusterStandardizationMode.RangeZeroToOne
         End If
-        Return Multivariate.ClusterStandardizationMode.None
+        Return Global.BESHStatNG.Core.Multivariate.ClusterStandardizationMode.None
     End Function
 
-    Public Shared Function GetSelectedDiscriminantPriorMode(txt As String) As Multivariate.DiscriminantPriorMode
+    Public Shared Function GetSelectedDiscriminantPriorMode(txt As String) As Global.BESHStatNG.Core.Multivariate.DiscriminantPriorMode
 
         If txt.IndexOf("user", StringComparison.OrdinalIgnoreCase) >= 0 Then
-            Return Multivariate.DiscriminantPriorMode.UserSpecified
+            Return Global.BESHStatNG.Core.Multivariate.DiscriminantPriorMode.UserSpecified
         End If
         If txt.IndexOf("equal", StringComparison.OrdinalIgnoreCase) >= 0 Then
-            Return Multivariate.DiscriminantPriorMode.Equal
+            Return Global.BESHStatNG.Core.Multivariate.DiscriminantPriorMode.Equal
         End If
-        Return Multivariate.DiscriminantPriorMode.ProportionalToGroupSizes
+        Return Global.BESHStatNG.Core.Multivariate.DiscriminantPriorMode.ProportionalToGroupSizes
     End Function
 
-    Public Shared Function GetSelectedDiscriminantValidationMode(txt As String) As Multivariate.DiscriminantValidationMode
+    Public Shared Function GetSelectedDiscriminantValidationMode(txt As String) As Global.BESHStatNG.Core.Multivariate.DiscriminantValidationMode
 
         If txt.IndexOf("leave", StringComparison.OrdinalIgnoreCase) >= 0 Then
-            Return Multivariate.DiscriminantValidationMode.LeaveOneOut
+            Return Global.BESHStatNG.Core.Multivariate.DiscriminantValidationMode.LeaveOneOut
         End If
         If txt.IndexOf("k-fold", StringComparison.OrdinalIgnoreCase) >= 0 OrElse txt.IndexOf("k fold", StringComparison.OrdinalIgnoreCase) >= 0 OrElse txt.IndexOf("kfold", StringComparison.OrdinalIgnoreCase) >= 0 Then
-            Return Multivariate.DiscriminantValidationMode.KFold
+            Return Global.BESHStatNG.Core.Multivariate.DiscriminantValidationMode.KFold
         End If
         If txt.IndexOf("holdout", StringComparison.OrdinalIgnoreCase) >= 0 Then
-            Return Multivariate.DiscriminantValidationMode.Holdout
+            Return Global.BESHStatNG.Core.Multivariate.DiscriminantValidationMode.Holdout
         End If
-        Return Multivariate.DiscriminantValidationMode.None
+        Return Global.BESHStatNG.Core.Multivariate.DiscriminantValidationMode.None
     End Function
 
     Public Shared Sub ParsePriors(txt As String, ByRef categoryLabels() As Object, ByRef priorProbabilities() As Double)

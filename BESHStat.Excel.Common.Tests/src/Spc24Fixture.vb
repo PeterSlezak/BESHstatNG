@@ -7,9 +7,9 @@ Imports System.Globalization
 Imports System.Linq
 Imports System.Text
 Imports System.Xml.Linq
-Imports BESHStatNG
-Imports BESHStatNG.ExcelCommon
-Imports BESHStatNG.StatisticalProcessControl
+Imports BESHStatNG.Core, BESHStatNG
+Imports BESHStatNG.Excel.Common
+Imports BESHStatNG.Core.StatisticalProcessControl
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
 
 Public NotInheritable Class Spc24Fixture

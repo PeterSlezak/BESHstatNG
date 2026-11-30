@@ -1,9 +1,9 @@
 Option Explicit On
 Option Strict On
 Imports System
-Imports BESHStatNG.Multivariate
+Imports BESHStatNG.Core.Multivariate
 
-Namespace ExcelCommon
+
     Public NotInheritable Class MultivariateClusterDataSection
         Public Sub New(input As MultivariateInputIntent)
             Dim labels = input.RowLabels
@@ -120,4 +120,3 @@ Namespace ExcelCommon
             Return result.CreateDendrogramLayout(HeightMode, Orientation, Cut.Mode, Cut.Clusters, Cut.Height)
         End Function
     End Class
-End Namespace

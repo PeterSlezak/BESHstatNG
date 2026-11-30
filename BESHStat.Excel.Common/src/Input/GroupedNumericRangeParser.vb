@@ -4,7 +4,7 @@ Option Strict On
 Imports System.Collections.Generic
 Imports System.Globalization
 
-Namespace ExcelCommon
+
 
     ''' <summary>
     ''' Parsed grouped numeric input used by one-way ANOVA and other grouped-data workflows.
@@ -132,5 +132,3 @@ Namespace ExcelCommon
             Return "Group " & (columnIndex + 1).ToString(CultureInfo.InvariantCulture)
         End Function
     End Class
-
-End Namespace

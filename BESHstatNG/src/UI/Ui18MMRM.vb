@@ -1,7 +1,9 @@
 ﻿Option Explicit On
+Imports BESHStatNG.Core
+Imports BESHStatNG.Core.regression
 
-Imports BESHStatNG.AppInfrastructure
-Imports BESHStatNG.ExcelCommon
+Imports BESHStatNG.Core.AppInfrastructure, BESHStatNG.AppInfrastructure
+Imports BESHStatNG.Excel.Common
 Imports System.Threading.Tasks
 
 Public Class Ui18MMRM
@@ -322,7 +324,7 @@ Public Class Ui18MMRM
         If expandedNames Is Nothing Then expandedNames = New String() {}
 
         If Me.cbIntercept.Checked Then
-            x = Global.BESHStatNG.ExcelCommon.UdfLmmInputPreparation38.AddInterceptColumn(expandedX, nRows)
+            x = Global.BESHStatNG.Excel.Common.UdfLmmInputPreparation38.AddInterceptColumn(expandedX, nRows)
             fixedNames = CombineNamesWithIntercept(expandedNames)
         Else
             If expandedX Is Nothing OrElse expandedNames.Length = 0 Then
@@ -378,8 +380,8 @@ Public Class Ui18MMRM
         Dim subjectId() As Object = regression.MixedModelFrontEndHelpers.ExtractObjectColumnFromData(raw, subjectCol)
         Dim visit() As Double = ExtractNumericColumnFromData(raw, visitCol)
 
-        Dim blockData As regression.MixedModelBlockData =
-            regression.MixedModelBlockData.FromArrays(y:=y,
+        Dim blockData As Global.BESHStatNG.Core.regression.MixedModelBlockData =
+            Global.BESHStatNG.Core.regression.MixedModelBlockData.FromArrays(y:=y,
                                                       x:=x,
                                                       subjectId:=subjectId,
                                                       z:=Nothing,
@@ -387,8 +389,8 @@ Public Class Ui18MMRM
                                                       sortWithinSubjectByVisit:=True,
                                                       rowNumbers:=raw.RowIds)
 
-        Dim rStruct As regression.MixedModelRStruct =
-            Global.BESHStatNG.ExcelCommon.MixedModelFittingOptions.CreateResidualStructure(CStr(Me.cbCovarStruct.SelectedItem))
+        Dim rStruct As Global.BESHStatNG.Core.regression.MixedModelRStruct =
+            Global.BESHStatNG.Excel.Common.MixedModelFittingOptions.CreateResidualStructure(CStr(Me.cbCovarStruct.SelectedItem))
 
         Dim selectedInferenceMethod As String = CStr(Me.cbInferenceMethod.SelectedItem)
         Dim selectedFitMethod As String = CStr(Me.cbFitMethod.SelectedItem)
@@ -414,7 +416,7 @@ Public Class Ui18MMRM
                 .MaximumIterations = ParseUiInteger(Me.tbMaxIter.Text, "Maximum iterations"), .Epsilon = ParseUiDouble(Me.tbEps.Text, "Convergence epsilon"),
                 .Optimizer = SelectedComboText(Me.cbMMRMCovOptimizerMode, MMRM_OPT_AI), .Gradient = SelectedComboText(Me.cbMMRMCovGradientMode, MMRM_GRAD_AUTO),
                 .Trace = Me.ckTrace.Checked, .IterationDetails = Me.ckIterationsDetails.Checked, .FixedIntercept = Me.cbIntercept.Checked})
-        Dim req As regression.MixedModelFitRequest = workflow.CreateAcquiredCoreRequest(rStruct)
+        Dim req As Global.BESHStatNG.Core.regression.MixedModelFitRequest = workflow.CreateAcquiredCoreRequest(rStruct)
 
         ResetMMRMProgress()
         pMmrmCancelRequested = False
@@ -425,11 +427,11 @@ Public Class Ui18MMRM
         req.CancellationRequested = AddressOf IsMMRMCancellationRequested
         req.InterruptionRequested = AddressOf IsMMRMInterruptionRequested
 
-        Dim model As regression.MMRM = Nothing
-        Dim result As regression.MixedModelResult = Nothing
+        Dim model As Global.BESHStatNG.Core.regression.MMRM = Nothing
+        Dim result As Global.BESHStatNG.Core.regression.MixedModelResult = Nothing
 
         Try
-            model = New regression.MMRM(req)
+            model = New Global.BESHStatNG.Core.regression.MMRM(req)
 
             Try
                 result = Await Task.Run(Function() model.Fit())
@@ -665,7 +667,7 @@ Public Class Ui18MMRM
     ' Helpers
     '--------------------------------------------------------------------------
     Private Sub WriteMMRMResults(mmrmGuiData As MmrmData,
-                                 result As regression.MixedModelResult,
+                                 result As Global.BESHStatNG.Core.regression.MixedModelResult,
                                  y() As Double,
                                  x(,) As Double,
                                  fixedNames() As String,
@@ -688,7 +690,7 @@ Public Class Ui18MMRM
 
     Private Sub WriteMMRMDataSheet(wb As Object,
                                    mmrmGuiData As MmrmData,
-                                   result As regression.MixedModelResult,
+                                   result As Global.BESHStatNG.Core.regression.MixedModelResult,
                                    y() As Double,
                                    x(,) As Double,
                                    fixedNames() As String,
@@ -750,7 +752,7 @@ Public Class Ui18MMRM
 
     End Sub
 
-    Private Sub WriteMMRMModelSheet(wb As Object, result As regression.MixedModelResult, Optional decision As MixedModelFitDecision = Nothing)
+    Private Sub WriteMMRMModelSheet(wb As Object, result As Global.BESHStatNG.Core.regression.MixedModelResult, Optional decision As MixedModelFitDecision = Nothing)
         Dim alphaValue As Double = CDbl(Me.spinBtnAlpha.Value)
         Dim report = MixedModelReportPolicy.Project(MixedModelWorkflowKind.MMRM, result,
             New MixedModelReportOptions With {.Alpha = alphaValue, .IterationDetails = Me.ckIterationsDetails.Checked, .Diagnostics = Me.cbDiagnostic.Checked}, decision)
@@ -793,7 +795,7 @@ Public Class Ui18MMRM
     End Function
 
     Private Function CombineNamesWithIntercept(expandedNames() As String) As String()
-        Return Global.BESHStatNG.ExcelCommon.UdfLmmInputPreparation38.AddInterceptName(expandedNames)
+        Return Global.BESHStatNG.Excel.Common.UdfLmmInputPreparation38.AddInterceptName(expandedNames)
     End Function
 
     ' Fresh post-fit snapshot, after the existing data-dependent level refresh.
@@ -832,7 +834,7 @@ Public Class Ui18MMRM
     ''' </remarks>
 
 
-    Private Sub AppendMMRMEstimatedMeanTables(result As regression.MixedModelResult,
+    Private Sub AppendMMRMEstimatedMeanTables(result As Global.BESHStatNG.Core.regression.MixedModelResult,
                                           x(,) As Double,
                                           fixedNames() As String,
                                           visit() As Double,
@@ -940,7 +942,7 @@ Public Class Ui18MMRM
             Try
                 Dim col As Integer = ResolveDataColumnIndex(mmrmData.Raw, key, "MMRM grouping factor")
                 Dim values() As Double = ExtractNumericColumnFromData(mmrmData.Raw, col)
-                Dim levels() As Double = regression.MixedModelPostEstimation.UniqueSortedFiniteValues(values)
+                Dim levels() As Double = Global.BESHStatNG.Core.regression.MixedModelPostEstimation.UniqueSortedFiniteValues(values)
 
                 If levels IsNot Nothing Then
                     If MixedModelPostEstimationPolicy.BetterGroupingCandidate(levels.Length, bestLevelCount) Then
@@ -1023,7 +1025,7 @@ Public Class Ui18MMRM
         End Try
     End Sub
 
-    Private Function AppendMMRMReferenceGridTables(result As regression.MixedModelResult,
+    Private Function AppendMMRMReferenceGridTables(result As Global.BESHStatNG.Core.regression.MixedModelResult,
                                           fixedNames() As String,
                                           visit() As Double,
                                           mmrmData As MmrmData,
@@ -1059,7 +1061,7 @@ Public Class Ui18MMRM
         Me.cbInferenceMethod.SelectedIndex = 4
 
         Me.cbCovarStruct.Items.Clear()
-        For Each s As String In regression.MixedModelRStruct.RStructsList
+        For Each s As String In Global.BESHStatNG.Core.regression.MixedModelRStruct.RStructsList
             Me.cbCovarStruct.Items.Add(s)
         Next
         Me.cbCovarStruct.SelectedItem = "Unstructured"
@@ -1207,10 +1209,10 @@ Public Class Ui18MMRM
         Me.cbMMRMBaselineVisit.Items.Add(MMRM_BASELINE_SMALLEST)
 
         If visit IsNot Nothing Then
-            Dim visits() As Double = regression.MixedModelPostEstimation.UniqueSortedFiniteValues(visit)
+            Dim visits() As Double = Global.BESHStatNG.Core.regression.MixedModelPostEstimation.UniqueSortedFiniteValues(visit)
             If visits IsNot Nothing Then
                 For Each v As Double In visits
-                    Me.cbMMRMBaselineVisit.Items.Add(regression.MixedModelPostEstimation.FormatProfileValue(v))
+                    Me.cbMMRMBaselineVisit.Items.Add(Global.BESHStatNG.Core.regression.MixedModelPostEstimation.FormatProfileValue(v))
                 Next
             End If
         End If
@@ -1230,10 +1232,10 @@ Public Class Ui18MMRM
         Me.cbMMRMControlLevel.Items.Add(MMRM_CONTROL_FIRST)
 
         If groupValues IsNot Nothing Then
-            Dim groups() As Double = regression.MixedModelPostEstimation.UniqueSortedFiniteValues(groupValues)
+            Dim groups() As Double = Global.BESHStatNG.Core.regression.MixedModelPostEstimation.UniqueSortedFiniteValues(groupValues)
             If groups IsNot Nothing Then
                 For Each g As Double In groups
-                    Me.cbMMRMControlLevel.Items.Add(regression.MixedModelPostEstimation.FormatProfileValue(g))
+                    Me.cbMMRMControlLevel.Items.Add(Global.BESHStatNG.Core.regression.MixedModelPostEstimation.FormatProfileValue(g))
                 Next
             End If
         End If
@@ -1297,19 +1299,19 @@ Public Class Ui18MMRM
 
     End Sub
 
-    Private Sub ApplyMMRMCovarianceOptimizerSelections(ByRef ctl As regression.MixedModelControl)
+    Private Sub ApplyMMRMCovarianceOptimizerSelections(ByRef ctl As Global.BESHStatNG.Core.regression.MixedModelControl)
         MixedModelWorkflowPolicy.ApplyOptimizer(MixedModelWorkflowKind.MMRM, ctl,
             SelectedComboText(Me.cbMMRMCovOptimizerMode, MMRM_OPT_AI),
             SelectedComboText(Me.cbMMRMCovGradientMode, MMRM_GRAD_AUTO))
     End Sub
 
-    Private Function ParseMMRMCovarianceOptimizerMode(selection As String) As regression.MixedModelCovarianceOptimizerMode
-        If String.IsNullOrWhiteSpace(selection) Then Return regression.MixedModelCovarianceOptimizerMode.AverageInformationReml
-        Return Global.BESHStatNG.ExcelCommon.MixedModelOptionPolicy.ParseCovarianceOptimizerMode(selection, regression.MixedModelCovarianceOptimizerMode.ProjectedBfgs)
+    Private Function ParseMMRMCovarianceOptimizerMode(selection As String) As Global.BESHStatNG.Core.regression.MixedModelCovarianceOptimizerMode
+        If String.IsNullOrWhiteSpace(selection) Then Return Global.BESHStatNG.Core.regression.MixedModelCovarianceOptimizerMode.AverageInformationReml
+        Return Global.BESHStatNG.Excel.Common.MixedModelOptionPolicy.ParseCovarianceOptimizerMode(selection, Global.BESHStatNG.Core.regression.MixedModelCovarianceOptimizerMode.ProjectedBfgs)
     End Function
 
-    Private Function ParseMMRMCovarianceGradientMode(selection As String) As regression.MixedModelCovarianceGradientMode
-        Return Global.BESHStatNG.ExcelCommon.MixedModelOptionPolicy.ParseCovarianceGradientMode(selection, regression.MixedModelCovarianceGradientMode.Auto)
+    Private Function ParseMMRMCovarianceGradientMode(selection As String) As Global.BESHStatNG.Core.regression.MixedModelCovarianceGradientMode
+        Return Global.BESHStatNG.Excel.Common.MixedModelOptionPolicy.ParseCovarianceGradientMode(selection, Global.BESHStatNG.Core.regression.MixedModelCovarianceGradientMode.Auto)
     End Function
 
     Private Function SelectedComboText(cb As Windows.Forms.ComboBox, fallback As String) As String
@@ -1356,7 +1358,7 @@ Public Class Ui18MMRM
         Try
             Dim col As Integer = ResolveDataColumnIndex(mmrmData.Raw, sel, "LS-means grouping variable")
             Dim values() As Double = ExtractNumericColumnFromData(mmrmData.Raw, col)
-            Dim levels() As Double = regression.MixedModelPostEstimation.UniqueSortedFiniteValues(values)
+            Dim levels() As Double = Global.BESHStatNG.Core.regression.MixedModelPostEstimation.UniqueSortedFiniteValues(values)
             If levels Is Nothing OrElse Not MixedModelPostEstimationPolicy.HasGroupingLevels(levels.Length) Then Return False
 
             groupKey = sel
@@ -1376,7 +1378,7 @@ Public Class Ui18MMRM
         Return MixedModelPostEstimationPolicy.ResolveLevel(groupValues, SelectedComboText(Me.cbMMRMControlLevel, MMRM_CONTROL_FIRST), MMRM_CONTROL_FIRST)
     End Function
 
-    Private Function BuildMMRMVisitGroupDifferencesTableControlled(result As regression.MixedModelResult,
+    Private Function BuildMMRMVisitGroupDifferencesTableControlled(result As Global.BESHStatNG.Core.regression.MixedModelResult,
                                                                x(,) As Double,
                                                                visit() As Double,
                                                                groupValues() As Double,
@@ -1390,7 +1392,7 @@ Public Class Ui18MMRM
         Return MixedModelPostEstimationPolicy.BuildObservedContrast(result, x, visit, groupValues, groupName, Double.NaN, controlLevel, options, False)
     End Function
 
-    Private Function BuildMMRMDifferenceInChangeFromBaselineTableControlled(result As regression.MixedModelResult,
+    Private Function BuildMMRMDifferenceInChangeFromBaselineTableControlled(result As Global.BESHStatNG.Core.regression.MixedModelResult,
                                                                         x(,) As Double,
                                                                         visit() As Double,
                                                                         groupValues() As Double,
@@ -1405,14 +1407,14 @@ Public Class Ui18MMRM
         Return MixedModelPostEstimationPolicy.BuildObservedContrast(result, x, visit, groupValues, groupName, baseline, controlLevel, options, True)
     End Function
 
-    Private Function BuildMMRMReferenceGridSpec(result As regression.MixedModelResult,
+    Private Function BuildMMRMReferenceGridSpec(result As Global.BESHStatNG.Core.regression.MixedModelResult,
                                             fixedNames() As String,
                                             visit() As Double,
                                             mmrmData As MmrmData,
                                             hasGroup As Boolean,
                                             groupKey As String,
                                             groupValues() As Double,
-                                            alphaValue As Double) As regression.MixedModelReferenceGridSpec
+                                            alphaValue As Double) As Global.BESHStatNG.Core.regression.MixedModelReferenceGridSpec
         If result Is Nothing OrElse mmrmData Is Nothing OrElse mmrmData.Raw Is Nothing Then Return Nothing
 
         Dim referenceOptions As New MixedModelReportOptions With {.Alpha = alphaValue,
@@ -1420,10 +1422,10 @@ Public Class Ui18MMRM
         Dim reference As New MixedModelReferenceIntent(If(fixedNames Is Nothing, result.FixedEffectNames, fixedNames),
             mmrmData.VisitKey, visit, If(hasGroup, groupKey, Nothing), If(hasGroup, groupValues, Nothing), referenceOptions)
         Dim spec = reference.CreateCoreSpec()
-        Dim visitProfileName As String = regression.MixedModelReferenceGridService.NormalizeProfileName(mmrmData.VisitKey)
+        Dim visitProfileName As String = Global.BESHStatNG.Core.regression.MixedModelReferenceGridService.NormalizeProfileName(mmrmData.VisitKey)
         Dim groupProfileName As String = Nothing
         If hasGroup AndAlso Not String.IsNullOrWhiteSpace(groupKey) AndAlso groupValues IsNot Nothing Then
-            groupProfileName = regression.MixedModelReferenceGridService.NormalizeProfileName(groupKey)
+            groupProfileName = Global.BESHStatNG.Core.regression.MixedModelReferenceGridService.NormalizeProfileName(groupKey)
         End If
 
         AddReferenceGridMarginalFactors(spec, mmrmData, visitProfileName, groupProfileName)
@@ -1433,18 +1435,18 @@ Public Class Ui18MMRM
     End Function
 
     Private Function UseObservedMeanReferenceCovariates() As Boolean
-        Return MixedModelReportPolicy.CovariateMode(SelectedComboText(Me.cbMMRMRefGridCovariates, MMRM_RG_COVARIATE_MEANS)) = regression.MixedModelCovariateReferenceMode.ObservedMean
+        Return MixedModelReportPolicy.CovariateMode(SelectedComboText(Me.cbMMRMRefGridCovariates, MMRM_RG_COVARIATE_MEANS)) = Global.BESHStatNG.Core.regression.MixedModelCovariateReferenceMode.ObservedMean
     End Function
 
-    Private Function SelectedMultiplicityAdjustment() As regression.MixedModelMultiplicityAdjustment
+    Private Function SelectedMultiplicityAdjustment() As Global.BESHStatNG.Core.regression.MixedModelMultiplicityAdjustment
         Return MixedModelReportPolicy.Multiplicity(SelectedComboText(Me.cbMMRMMultiplicity, MMRM_MULT_NONE))
     End Function
 
-    Private Function SelectedReferenceGridWeighting() As regression.MixedModelReferenceGridWeighting
+    Private Function SelectedReferenceGridWeighting() As Global.BESHStatNG.Core.regression.MixedModelReferenceGridWeighting
         Return MixedModelReportPolicy.Weighting(SelectedComboText(Me.cbMMRMRefGridWeighting, MMRM_RG_WEIGHT_EQUAL))
     End Function
 
-    Private Sub AddReferenceGridMarginalFactors(spec As regression.MixedModelReferenceGridSpec,
+    Private Sub AddReferenceGridMarginalFactors(spec As Global.BESHStatNG.Core.regression.MixedModelReferenceGridSpec,
                                             mmrmData As MmrmData,
                                             visitProfileName As String,
                                             groupProfileName As String)
@@ -1452,7 +1454,7 @@ Public Class Ui18MMRM
         If factorKeys Is Nothing Then Exit Sub
 
         For Each key As String In factorKeys
-            Dim profileName As String = Global.BESHStatNG.regression.MixedModelReferenceGridService.NormalizeProfileName(key)
+            Dim profileName As String = Global.BESHStatNG.Core.regression.MixedModelReferenceGridService.NormalizeProfileName(key)
 
             If Not MixedModelPostEstimationPolicy.ReferenceColumnIncluded(key, visitProfileName, groupProfileName) Then Continue For
 
@@ -1469,7 +1471,7 @@ Public Class Ui18MMRM
     End Sub
 
 
-    Private Sub AddReferenceGridContinuousCovariates(spec As regression.MixedModelReferenceGridSpec,
+    Private Sub AddReferenceGridContinuousCovariates(spec As Global.BESHStatNG.Core.regression.MixedModelReferenceGridSpec,
                                                  mmrmData As MmrmData,
                                                  visitProfileName As String,
                                                  groupProfileName As String)
@@ -1477,7 +1479,7 @@ Public Class Ui18MMRM
         If covariateKeys Is Nothing Then Exit Sub
 
         For Each key As String In covariateKeys
-            Dim profileName As String = Global.BESHStatNG.regression.MixedModelReferenceGridService.NormalizeProfileName(key)
+            Dim profileName As String = Global.BESHStatNG.Core.regression.MixedModelReferenceGridService.NormalizeProfileName(key)
 
             If Not MixedModelPostEstimationPolicy.ReferenceColumnIncluded(key, visitProfileName, groupProfileName) Then Continue For
 
@@ -1493,9 +1495,9 @@ Public Class Ui18MMRM
         Next
     End Sub
 
-    Private Function BuildMMRMReferenceGridGroupContrastsTable(result As regression.MixedModelResult,
-                                                          rows As List(Of regression.MixedModelReferenceGridRow),
-                                                          spec As regression.MixedModelReferenceGridSpec,
+    Private Function BuildMMRMReferenceGridGroupContrastsTable(result As Global.BESHStatNG.Core.regression.MixedModelResult,
+                                                          rows As List(Of Global.BESHStatNG.Core.regression.MixedModelReferenceGridRow),
+                                                          spec As Global.BESHStatNG.Core.regression.MixedModelReferenceGridSpec,
                                                           groupKey As String,
                                                           contrastMode As String,
                                                           controlLevel As Double,
@@ -1505,8 +1507,8 @@ Public Class Ui18MMRM
         Return MixedModelPostEstimationPolicy.BuildReferenceContrasts(result, rows, spec, groupKey, options)
     End Function
 
-    Private Function IsSameProfileGroupComparisonCandidate(candidate As regression.MixedModelReferenceGridRow,
-                                                       rows As List(Of regression.MixedModelReferenceGridRow),
+    Private Function IsSameProfileGroupComparisonCandidate(candidate As Global.BESHStatNG.Core.regression.MixedModelReferenceGridRow,
+                                                       rows As List(Of Global.BESHStatNG.Core.regression.MixedModelReferenceGridRow),
                                                        groupProfileName As String) As Boolean
         If candidate Is Nothing OrElse candidate.Profile Is Nothing Then Return False
         If Not candidate.Profile.ContainsKey(groupProfileName) Then Return False
@@ -1514,20 +1516,20 @@ Public Class Ui18MMRM
     End Function
 
 
-    Private Function FindMatchingReferenceGridRow(rows As List(Of regression.MixedModelReferenceGridRow),
+    Private Function FindMatchingReferenceGridRow(rows As List(Of Global.BESHStatNG.Core.regression.MixedModelReferenceGridRow),
                                               profile As Dictionary(Of String, Double),
                                               groupProfileName As String,
-                                              targetGroupLevel As Double) As regression.MixedModelReferenceGridRow
-        For Each row As regression.MixedModelReferenceGridRow In rows
+                                              targetGroupLevel As Double) As Global.BESHStatNG.Core.regression.MixedModelReferenceGridRow
+        For Each row As Global.BESHStatNG.Core.regression.MixedModelReferenceGridRow In rows
             If row Is Nothing OrElse row.Profile Is Nothing Then Continue For
             If Not row.Profile.ContainsKey(groupProfileName) Then Continue For
-            If Not regression.MixedModelPostEstimation.NearlyEqual(row.Profile(groupProfileName), targetGroupLevel) Then Continue For
+            If Not Global.BESHStatNG.Core.regression.MixedModelPostEstimation.NearlyEqual(row.Profile(groupProfileName), targetGroupLevel) Then Continue For
 
             Dim same As Boolean = True
             For Each kvp As KeyValuePair(Of String, Double) In profile
                 If String.Equals(kvp.Key, groupProfileName, StringComparison.OrdinalIgnoreCase) Then Continue For
                 If Not row.Profile.ContainsKey(kvp.Key) Then same = False : Exit For
-                If Not regression.MixedModelPostEstimation.NearlyEqual(row.Profile(kvp.Key), kvp.Value) Then same = False : Exit For
+                If Not Global.BESHStatNG.Core.regression.MixedModelPostEstimation.NearlyEqual(row.Profile(kvp.Key), kvp.Value) Then same = False : Exit For
             Next
 
             If same Then Return row
@@ -1537,11 +1539,11 @@ Public Class Ui18MMRM
     End Function
 
 
-    Private Function GetLevelsFromReferenceGridRows(rows As List(Of regression.MixedModelReferenceGridRow),
+    Private Function GetLevelsFromReferenceGridRows(rows As List(Of Global.BESHStatNG.Core.regression.MixedModelReferenceGridRow),
                                                 factorName As String) As Double()
         Dim vals As New List(Of Double)()
 
-        For Each row As regression.MixedModelReferenceGridRow In rows
+        For Each row As Global.BESHStatNG.Core.regression.MixedModelReferenceGridRow In rows
             If row Is Nothing OrElse row.Profile Is Nothing Then Continue For
             If Not row.Profile.ContainsKey(factorName) Then Continue For
 
@@ -1549,7 +1551,7 @@ Public Class Ui18MMRM
             Dim found As Boolean = False
 
             For Each existing As Double In vals
-                If regression.MixedModelPostEstimation.NearlyEqual(existing, v) Then
+                If Global.BESHStatNG.Core.regression.MixedModelPostEstimation.NearlyEqual(existing, v) Then
                     found = True
                     Exit For
                 End If
@@ -1571,7 +1573,7 @@ Public Class Ui18MMRM
 
         For Each kvp As KeyValuePair(Of String, Double) In profile
             If String.Equals(kvp.Key, groupProfileName, StringComparison.OrdinalIgnoreCase) Then Continue For
-            parts.Add(kvp.Key & "=" & regression.MixedModelPostEstimation.FormatProfileValue(kvp.Value))
+            parts.Add(kvp.Key & "=" & Global.BESHStatNG.Core.regression.MixedModelPostEstimation.FormatProfileValue(kvp.Value))
         Next
 
         If parts.Count = 0 Then Return String.Empty
@@ -1588,7 +1590,7 @@ Public Class Ui18MMRM
     ''' Builds and appends one optional MMRM table.  Failures are logged but do not
     ''' stop the rest of the MMRM output pipeline.
     ''' </summary>
-    Private Sub AddOptionalMMRMTable(result As regression.MixedModelResult,
+    Private Sub AddOptionalMMRMTable(result As Global.BESHStatNG.Core.regression.MixedModelResult,
                                  tableFactory As Func(Of ResultTable),
                                  tableLabel As String)
         If result Is Nothing OrElse tableFactory Is Nothing Then Exit Sub
@@ -1623,11 +1625,11 @@ Public Class Ui18MMRM
         Me.cbMMRMComparisonLevel.Items.Add(MMRM_GROUP_AUTO)
 
         If groupLevels IsNot Nothing Then
-            Dim groups() As Double = regression.MixedModelPostEstimation.UniqueSortedFiniteValues(groupLevels)
+            Dim groups() As Double = Global.BESHStatNG.Core.regression.MixedModelPostEstimation.UniqueSortedFiniteValues(groupLevels)
             If groups IsNot Nothing Then
                 For Each g As Double In groups
                     If Double.IsNaN(g) OrElse Double.IsInfinity(g) Then Continue For
-                    Me.cbMMRMComparisonLevel.Items.Add(regression.MixedModelPostEstimation.FormatProfileValue(g))
+                    Me.cbMMRMComparisonLevel.Items.Add(Global.BESHStatNG.Core.regression.MixedModelPostEstimation.FormatProfileValue(g))
                 Next
             End If
         End If
@@ -1770,12 +1772,12 @@ Public Class Ui18MMRM
         End Try
     End Sub
 
-    Private Sub ReportMMRMProgressFromAnyThread(info As regression.MixedModelProgressInfo)
+    Private Sub ReportMMRMProgressFromAnyThread(info As Global.BESHStatNG.Core.regression.MixedModelProgressInfo)
         Try
             If Me.IsDisposed Then Exit Sub
 
             If Me.InvokeRequired Then
-                Me.BeginInvoke(New Action(Of regression.MixedModelProgressInfo)(AddressOf UpdateMMRMProgress), info)
+                Me.BeginInvoke(New Action(Of Global.BESHStatNG.Core.regression.MixedModelProgressInfo)(AddressOf UpdateMMRMProgress), info)
             Else
                 UpdateMMRMProgress(info)
             End If
@@ -1784,7 +1786,7 @@ Public Class Ui18MMRM
         End Try
     End Sub
 
-    Private Sub UpdateMMRMProgress(info As regression.MixedModelProgressInfo)
+    Private Sub UpdateMMRMProgress(info As Global.BESHStatNG.Core.regression.MixedModelProgressInfo)
         Try
             If info Is Nothing Then Exit Sub
 
@@ -1801,9 +1803,9 @@ Public Class Ui18MMRM
             End If
 
             Dim convergenceParts As New List(Of String)
-            If IsFinite(info.Objective) Then convergenceParts.Add("f=" & Global.BESHStatNG.ExcelCommon.NumberTextPolicy.FormatProgressDouble(info.Objective))
-            If IsFinite(info.FunctionChange) Then convergenceParts.Add("Δf=" & Global.BESHStatNG.ExcelCommon.NumberTextPolicy.FormatProgressDouble(info.FunctionChange))
-            If IsFinite(info.GradNorm) Then convergenceParts.Add("|g|=" & Global.BESHStatNG.ExcelCommon.NumberTextPolicy.FormatProgressDouble(info.GradNorm))
+            If IsFinite(info.Objective) Then convergenceParts.Add("f=" & Global.BESHStatNG.Excel.Common.NumberTextPolicy.FormatProgressDouble(info.Objective))
+            If IsFinite(info.FunctionChange) Then convergenceParts.Add("Δf=" & Global.BESHStatNG.Excel.Common.NumberTextPolicy.FormatProgressDouble(info.FunctionChange))
+            If IsFinite(info.GradNorm) Then convergenceParts.Add("|g|=" & Global.BESHStatNG.Excel.Common.NumberTextPolicy.FormatProgressDouble(info.GradNorm))
 
             If convergenceParts.Count > 0 Then
                 msg &= " | " & String.Join("; ", convergenceParts.ToArray())
@@ -1880,7 +1882,7 @@ Public Class Ui18MMRM
         End Try
     End Sub
 
-    Private Sub FinishMMRMProgress(result As regression.MixedModelResult, success As Boolean)
+    Private Sub FinishMMRMProgress(result As Global.BESHStatNG.Core.regression.MixedModelResult, success As Boolean)
         Try
             InvokeMMRMUi(Sub()
                              Me.ProgressBar1.Style = Windows.Forms.ProgressBarStyle.Continuous
@@ -1913,9 +1915,9 @@ Public Class Ui18MMRM
         End Try
     End Sub
 
-    Private Shared Sub ReleaseMMRMLargeRunReferences(result As regression.MixedModelResult,
-                                                    model As regression.MMRM,
-                                                    req As regression.MixedModelFitRequest)
+    Private Shared Sub ReleaseMMRMLargeRunReferences(result As Global.BESHStatNG.Core.regression.MixedModelResult,
+                                                    model As Global.BESHStatNG.Core.regression.MMRM,
+                                                    req As Global.BESHStatNG.Core.regression.MixedModelFitRequest)
         Try
             If req IsNot Nothing Then
                 req.ProgressReporter = Nothing

@@ -1,9 +1,10 @@
 Option Explicit On
 Option Strict On
+Imports BESHStatNG.Core
 
 Imports System.Collections.Generic
 
-Namespace ExcelCommon
+
 
     ''' <summary>
     ''' Identifies an analysis exposed through the shared spreadsheet application boundary.
@@ -131,14 +132,14 @@ Namespace ExcelCommon
 
         ''' <summary>Original four-parameter constructor; retained for binary and source compatibility.</summary>
         Public Sub New(analysisKind As SpreadsheetAnalysisKind,
-                       tables As List(Of Global.BESHStatNG.ResultTableOutputModel),
+                       tables As List(Of Global.BESHStatNG.Core.ResultTableOutputModel),
                        metrics As Dictionary(Of String, Double),
                        detail As Object)
             Me.New(analysisKind, tables, metrics, detail, Nothing)
         End Sub
 
         Public Sub New(analysisKind As SpreadsheetAnalysisKind,
-                       tables As List(Of Global.BESHStatNG.ResultTableOutputModel),
+                       tables As List(Of Global.BESHStatNG.Core.ResultTableOutputModel),
                        metrics As Dictionary(Of String, Double),
                        detail As Object,
                        warnings As IEnumerable(Of AnalysisWarning))
@@ -158,7 +159,7 @@ Namespace ExcelCommon
         End Sub
 
         Public ReadOnly Property AnalysisKind As SpreadsheetAnalysisKind
-        Public ReadOnly Property Tables As List(Of Global.BESHStatNG.ResultTableOutputModel)
+        Public ReadOnly Property Tables As List(Of Global.BESHStatNG.Core.ResultTableOutputModel)
         Public ReadOnly Property Metrics As Dictionary(Of String, Double)
         Public ReadOnly Property Detail As Object
         ''' <summary>Immutable typed v1 document; the existing table/metric/detail APIs remain unchanged.</summary>
@@ -168,7 +169,7 @@ Namespace ExcelCommon
             Return New SpreadsheetAnalysisResult(AnalysisKind, Tables, Metrics, Detail, warnings)
         End Function
 
-        Public ReadOnly Property PrimaryTable As Global.BESHStatNG.ResultTableOutputModel
+        Public ReadOnly Property PrimaryTable As Global.BESHStatNG.Core.ResultTableOutputModel
             Get
                 If Tables.Count = 0 Then Return Nothing
                 Return Tables(0)
@@ -183,5 +184,3 @@ Namespace ExcelCommon
             Return Metrics.TryGetValue(name, value)
         End Function
     End Class
-
-End Namespace

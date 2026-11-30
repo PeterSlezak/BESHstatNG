@@ -8,9 +8,9 @@ Imports System.Globalization
 Imports System.Linq
 Imports System.Text
 Imports System.Text.RegularExpressions
-Imports BESHStatNG
+Imports BESHStatNG.Core
 
-Namespace ExcelCommon
+
     Public NotInheritable Class CoxUDFsMetadata38
         Private Sub New()
         End Sub
@@ -571,4 +571,3 @@ Namespace ExcelCommon
             Return fallback
         End Function
     End Class
-End Namespace

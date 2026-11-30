@@ -1,6 +1,7 @@
-﻿Imports System
+﻿Imports BESHStatNG.Core
+Imports System
 Imports System.Collections.Generic
-Imports BESHStatNG.AppInfrastructure
+Imports BESHStatNG.Core.AppInfrastructure, BESHStatNG.AppInfrastructure
 Imports Microsoft.Office.Interop.Excel
 
 Public Class Ui01PolarPlot

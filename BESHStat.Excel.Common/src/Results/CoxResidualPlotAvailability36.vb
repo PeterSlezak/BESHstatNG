@@ -4,7 +4,7 @@ Option Infer On
 Imports System
 Imports System.Linq
 Imports System.Collections.Generic
-Namespace ExcelCommon
+
 ''' <summary>Existing residual block metadata, with no inferred join from dictionary iteration to input time. Native residual control remains disabled.</summary>
 Public NotInheritable Class CoxResidualBlock36
     Private ReadOnly _raw As Object(,)
@@ -164,4 +164,3 @@ Public NotInheritable Class CoxResidualPlotAvailability36
         End Get
     End Property
 End Class
-End Namespace

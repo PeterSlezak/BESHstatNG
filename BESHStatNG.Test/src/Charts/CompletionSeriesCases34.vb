@@ -1,9 +1,10 @@
 Option Explicit On
 Option Strict On
+Imports BESHStatNG.Core.parametric
 Imports System
 Imports System.Linq
 Imports System.Reflection
-Imports BESHStatNG
+Imports BESHStatNG.Core, BESHStatNG
 Namespace Global.Batch34SeriesFixtures
 Public Module CompletionSeriesCases34
     Public Function Arguments(method As MethodInfo, index As Integer) As Object()
@@ -19,7 +20,7 @@ Public Module CompletionSeriesCases34
                     result(i) = If(t.Name = "LadderPlotObservation[]", CType(data.Observations, Object), CType(data.Observations(0), Object))
                 Case "Double[]" : result(i) = New Double() {-0.0, 1, 1, 4}
                 Case "MultipleComparisonPlotData"
-                    result(i) = New parametric.MultipleComparisonPlotData With {.Estimates = If(index Mod 4 = 0, Nothing, Enumerable.Range(0, index Mod 10).Select(Function(k) CDbl(k)).ToArray())}
+                    result(i) = New Global.BESHStatNG.Core.parametric.MultipleComparisonPlotData With {.Estimates = If(index Mod 4 = 0, Nothing, Enumerable.Range(0, index Mod 10).Select(Function(k) CDbl(k)).ToArray())}
                 Case "String" : result(i) = New String() {Nothing, "", "0.00", "Q", "0.###", "name"}(index Mod 6)
                 Case "Boolean" : result(i) = index Mod 2 = 0
                 Case "Double" : result(i) = New Double() {1, -0.0, 0, -1, 100, Double.NaN, Double.PositiveInfinity, Double.NegativeInfinity}(index Mod 8)

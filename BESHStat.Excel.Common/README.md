@@ -2,6 +2,10 @@
 
 `BESHStat.Excel.Common` is the **.NET Standard 2.0** application layer between [`BESHStat.Core`](../BESHStat.Core/README.md) and spreadsheet hosts. It is shared by the existing .NET Framework 4.8 Excel-DNA add-in and the .NET 10 Office.js/WebAssembly development application. It is a library, not an installable add-in.
 
+## .NET namespace
+
+The project uses `RootNamespace=BESHStatNG.Excel.Common`. The former `ExcelCommon` source wrapper is removed, so `AnalysisIds` is `BESHStatNG.Excel.Common.AnalysisIds` and chart preparation is under `BESHStatNG.Excel.Common.Chart34`. The project/assembly name remains `BESHStat.Excel.Common`. See the [namespace migration note](../docs/architecture/portable-namespace-ownership.md) for the intentional CLR source/binary change, stable wire constraints and managed verification and owner review status.
+
 ## What is implemented
 
 - **Source contracts:** workbook, worksheet, range and selection identity; normalized cell types; explicit error, missing-value and date policies; bounded acquisition limits and host capability/preflight metadata.

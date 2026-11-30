@@ -3,9 +3,9 @@ Option Strict On
 Option Infer On
 Imports System
 Imports System.Collections.Generic
-Imports BESHStatNG.StatisticalProcessControl
+Imports BESHStatNG.Core.StatisticalProcessControl
 
-Namespace ExcelCommon
+
     ''' <summary>Detached presentation strings read by the native caller after Fit.</summary>
     Public NotInheritable Class SpcMultivariateChartIntent
         Public Sub New(chartTitle As String, valueAxisTitle As String, fallbackCaption As String)
@@ -51,4 +51,3 @@ Namespace ExcelCommon
             Return New SpcMultivariateChartPayload(New SpcFitResult(request, panels, result.Warnings, result.ExecutionTimeMilliseconds), report.Family)
         End Function
     End Class
-End Namespace

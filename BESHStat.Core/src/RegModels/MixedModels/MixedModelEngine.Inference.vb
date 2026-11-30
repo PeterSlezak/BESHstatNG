@@ -3,8 +3,8 @@ Option Strict On
 
 Imports System
 Imports System.Collections.Generic
-Imports BESHStatNG.AppInfrastructure
-Imports BESHStatNG.Matrix
+Imports BESHStatNG.Core.AppInfrastructure
+Imports BESHStatNG.Core.Matrix
 
 Namespace regression
 
@@ -300,7 +300,7 @@ Namespace regression
             End If
 
             ' Unified Satterthwaite storage.  The legacy result properties are aliases to this workspace.
-            res.InferenceWorkspace = New regression.MixedModelInferenceWorkspace With {
+            res.InferenceWorkspace = New Global.BESHStatNG.Core.regression.MixedModelInferenceWorkspace With {
                 .P = p,
                 .K = theta.Length,
                 .VarBeta = res.VarBeta,
@@ -313,7 +313,7 @@ Namespace regression
                 l(j) = 1.0
 
                 Dim df As Double = Double.NaN
-                If regression.MixedModelInferenceMath.TrySatterthwaiteDF(l, res.InferenceWorkspace, df) Then
+                If Global.BESHStatNG.Core.regression.MixedModelInferenceMath.TrySatterthwaiteDF(l, res.InferenceWorkspace, df) Then
                     out(j) = df
                 End If
             Next
@@ -2303,7 +2303,7 @@ Namespace regression
             If res Is Nothing OrElse kr Is Nothing Then Exit Sub
 
             If res.InferenceWorkspace Is Nothing Then
-                res.InferenceWorkspace = New regression.MixedModelInferenceWorkspace()
+                res.InferenceWorkspace = New Global.BESHStatNG.Core.regression.MixedModelInferenceWorkspace()
             End If
 
             res.InferenceWorkspace.P = If(res.P > 0, res.P, kr.P)

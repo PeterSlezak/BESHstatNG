@@ -5,7 +5,7 @@ Option Infer On
 Imports System
 Imports System.Collections.Generic
 Imports System.Linq
-Imports BESHStatNG.AppInfrastructure
+Imports BESHStatNG.Core.AppInfrastructure
 
 Namespace CausalInference
 
@@ -24,15 +24,15 @@ Namespace CausalInference
         End Sub
 
         Public Shared Function AnalyzedInputDataTable(input As PsmInputData,
-                                                      Optional sourceRowIds As Integer() = Nothing) As Global.BESHStatNG.ResultTable
+                                                      Optional sourceRowIds As Integer() = Nothing) As Global.BESHStatNG.Core.ResultTable
             Return MatrixToResultTable("Analyzed input data", BuildAnalyzedInputDataMatrix(input, sourceRowIds),
                                        "Rows shown here are the rows retained after the DataObj import/alignment step and used by the PSM backend. Source Row is the original worksheet row number.")
         End Function
 
         Public Shared Function GeneralResultTables(fitResult As PsmComprehensiveResult,
                                                    fitOptions As PsmComprehensiveFitOptions,
-                                                   dataImportSummary As Object(,)) As List(Of Global.BESHStatNG.ResultTable)
-            Dim tables As New List(Of Global.BESHStatNG.ResultTable)()
+                                                   dataImportSummary As Object(,)) As List(Of Global.BESHStatNG.Core.ResultTable)
+            Dim tables As New List(Of Global.BESHStatNG.Core.ResultTable)()
 
             tables.Add(MatrixToResultTable("Propensity score analysis - run summary", PsmComprehensiveTables.RunSummaryTable(fitResult)))
             tables.Add(MatrixToResultTable("Analysis options", PsmFrontEndTables.OptionsTable(fitOptions)))
@@ -48,8 +48,8 @@ Namespace CausalInference
 
         Public Shared Function DiagnosticsTables(input As PsmInputData,
                                                  fitResult As PsmComprehensiveResult,
-                                                 Optional includeDefaultSensitivity As Boolean = True) As List(Of Global.BESHStatNG.ResultTable)
-            Dim tables As New List(Of Global.BESHStatNG.ResultTable)()
+                                                 Optional includeDefaultSensitivity As Boolean = True) As List(Of Global.BESHStatNG.Core.ResultTable)
+            Dim tables As New List(Of Global.BESHStatNG.Core.ResultTable)()
             Dim result As PsmResult = If(fitResult Is Nothing, Nothing, fitResult.Result)
 
             tables.Add(MatrixToResultTable("Balance diagnostics", PsmBackendTables.BalanceTable(result)))
@@ -69,8 +69,8 @@ Namespace CausalInference
 
         Public Shared Function RowAuditTables(input As PsmInputData,
                                               fitResult As PsmComprehensiveResult,
-                                              Optional sourceRowIds As Integer() = Nothing) As List(Of Global.BESHStatNG.ResultTable)
-            Dim tables As New List(Of Global.BESHStatNG.ResultTable)()
+                                              Optional sourceRowIds As Integer() = Nothing) As List(Of Global.BESHStatNG.Core.ResultTable)
+            Dim tables As New List(Of Global.BESHStatNG.Core.ResultTable)()
             tables.Add(MatrixToResultTable("Row-level scores, weights and inclusion audit",
                                            PsmFrontEndTables.RowLevelAuditTable(input, If(fitResult Is Nothing, Nothing, fitResult.Result), sourceRowIds),
                                            "This audit table is useful for checking the exact analysis rows, score estimates, inclusion flags, weights and match status."))
@@ -78,16 +78,16 @@ Namespace CausalInference
         End Function
 
         Public Shared Function MatchedPairsTables(input As PsmInputData,
-                                                  fitResult As PsmComprehensiveResult) As List(Of Global.BESHStatNG.ResultTable)
-            Dim tables As New List(Of Global.BESHStatNG.ResultTable)()
+                                                  fitResult As PsmComprehensiveResult) As List(Of Global.BESHStatNG.Core.ResultTable)
+            Dim tables As New List(Of Global.BESHStatNG.Core.ResultTable)()
             tables.Add(MatrixToResultTable("Matched pairs", PsmBackendTables.MatchesTable(If(fitResult Is Nothing, Nothing, fitResult.Result), input)))
             Return tables
         End Function
 
         Public Shared Function MatchedDatasetTables(input As PsmInputData,
                                                     fitResult As PsmComprehensiveResult,
-                                                    Optional sourceRowIds As Integer() = Nothing) As List(Of Global.BESHStatNG.ResultTable)
-            Dim tables As New List(Of Global.BESHStatNG.ResultTable)()
+                                                    Optional sourceRowIds As Integer() = Nothing) As List(Of Global.BESHStatNG.Core.ResultTable)
+            Dim tables As New List(Of Global.BESHStatNG.Core.ResultTable)()
             tables.Add(MatrixToResultTable("Matched analysis dataset",
                                            PsmFrontEndTables.MatchedDatasetTable(input, If(fitResult Is Nothing, Nothing, fitResult.Result), sourceRowIds),
                                            "Rows with positive matching weights. This table is separated from the general results because it may be large."))
@@ -95,8 +95,8 @@ Namespace CausalInference
         End Function
 
         Public Shared Function CoarsenedExactTables(input As PsmInputData,
-                                                    fitResult As PsmComprehensiveResult) As List(Of Global.BESHStatNG.ResultTable)
-            Dim tables As New List(Of Global.BESHStatNG.ResultTable)()
+                                                    fitResult As PsmComprehensiveResult) As List(Of Global.BESHStatNG.Core.ResultTable)
+            Dim tables As New List(Of Global.BESHStatNG.Core.ResultTable)()
             If fitResult Is Nothing OrElse fitResult.CoarsenedExactResult Is Nothing Then Return tables
 
             tables.Add(MatrixToResultTable("Coarsened exact matching strata", PsmAdvancedMatchingTables.CoarsenedExactStrataTable(fitResult.CoarsenedExactResult)))
@@ -105,8 +105,8 @@ Namespace CausalInference
         End Function
 
         Public Shared Function DefaultSensitivityTables(input As PsmInputData,
-                                                        fitResult As PsmComprehensiveResult) As List(Of Global.BESHStatNG.ResultTable)
-            Dim tables As New List(Of Global.BESHStatNG.ResultTable)()
+                                                        fitResult As PsmComprehensiveResult) As List(Of Global.BESHStatNG.Core.ResultTable)
+            Dim tables As New List(Of Global.BESHStatNG.Core.ResultTable)()
             If fitResult Is Nothing OrElse fitResult.Result Is Nothing OrElse fitResult.Result.Matches Is Nothing OrElse fitResult.Result.Matches.Count = 0 Then Return tables
             If input Is Nothing OrElse input.Outcome Is Nothing Then Return tables
 
@@ -128,8 +128,8 @@ Namespace CausalInference
 
         Public Shared Function MatrixToResultTable(title As String,
                                                    matrix As Object(,),
-                                                   Optional footnote As String = Nothing) As Global.BESHStatNG.ResultTable
-            Dim rt As New Global.BESHStatNG.ResultTable()
+                                                   Optional footnote As String = Nothing) As Global.BESHStatNG.Core.ResultTable
+            Dim rt As New Global.BESHStatNG.Core.ResultTable()
             If Not String.IsNullOrWhiteSpace(title) Then rt.AddTitle(title)
 
             If matrix Is Nothing Then
@@ -176,7 +176,7 @@ Namespace CausalInference
             Return rt
         End Function
 
-        Private Shared Sub AddPValueColumns(table As Global.BESHStatNG.ResultTable, headers As String())
+        Private Shared Sub AddPValueColumns(table As Global.BESHStatNG.Core.ResultTable, headers As String())
             If table Is Nothing OrElse headers Is Nothing Then Return
 
             For c As Integer = 0 To headers.Length - 1

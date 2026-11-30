@@ -1,9 +1,10 @@
 Option Strict On
 Option Explicit On
+Imports BESHStatNG.Core
 
-Imports BESHStatNG.nonparametric
-Imports BESHStatNG.Multivariate
-Imports BESHStatNG.regression
+Imports BESHStatNG.Core.nonparametric
+Imports BESHStatNG.Core.Multivariate
+Imports BESHStatNG.Core.regression
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
 
 <TestClass>

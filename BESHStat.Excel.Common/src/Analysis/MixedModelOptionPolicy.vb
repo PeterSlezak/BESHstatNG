@@ -3,10 +3,10 @@ Option Strict On
 Imports System
 Imports System.Linq
 Imports System.Globalization
-Imports BESHStatNG.regression
+Imports BESHStatNG.Core.regression
 
 ' Portable authority for the original front-end option parsers; exact established aliases.
-Namespace ExcelCommon
+
     Public NotInheritable Class MixedModelOptionPolicy
         Public Shared Function ParseFitMethod(arg As Object,
                                        Optional defaultValue As MixedModelFitMethod = MixedModelFitMethod.REML) As MixedModelFitMethod
@@ -182,4 +182,3 @@ Namespace ExcelCommon
             Return f
         End Function
     End Class
-End Namespace

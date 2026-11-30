@@ -1,16 +1,21 @@
 Option Explicit On
 Option Strict On
 Option Infer On
+Imports BESHStatNG.Core
+Imports BESHStatNG.Core.WorksheetCompatibility
+Imports BESHStatNG.Core.distributions
+Imports BESHStatNG.Core.regression
+Imports BESHStatNG.Core.survival
 Imports System
 Imports System.Collections.Generic
 Imports System.Globalization
 Imports System.Linq
-Namespace ExcelCommon
+
     Public NotInheritable Class UdfW2CompletionReports38
         Private Sub New()
         End Sub
 
-        Public Shared Function BuildMultinomialResidualOutput(res As Global.BESHStatNG.regression.MultinomialResiduals, categories() As Integer, includeHeader As Boolean, unavailable As Object) As Object
+        Public Shared Function BuildMultinomialResidualOutput(res As Global.BESHStatNG.Core.regression.MultinomialResiduals, categories() As Integer, includeHeader As Boolean, unavailable As Object) As Object
             If res Is Nothing Then Return unavailable
             
             Dim cats() As Integer = categories
@@ -70,7 +75,7 @@ Namespace ExcelCommon
             Return out
         End Function
 
-        Public Shared Function BuildOrdinalResidualOutput(res As Global.BESHStatNG.regression.MultinomialResiduals, includeHeader As Boolean, unavailable As Object) As Object
+        Public Shared Function BuildOrdinalResidualOutput(res As Global.BESHStatNG.Core.regression.MultinomialResiduals, includeHeader As Boolean, unavailable As Object) As Object
             If res Is Nothing Then Return unavailable
             
             Dim cats() As Integer = res.Categories
@@ -130,10 +135,10 @@ Namespace ExcelCommon
             If rows Is Nothing OrElse coeffs Is Nothing OrElse ses Is Nothing Then Exit Sub
             If coeffs.Length <> ses.Length Then Exit Sub
             
-            Dim zCrit As Double = distributions.ZCritTwoSided(ciAlpha)
+            Dim zCrit As Double = Global.BESHStatNG.Core.distributions.ZCritTwoSided(ciAlpha)
             For i As Integer = 0 To coeffs.Length - 1
                 Dim z As Double = If(ses(i) > 0.0R, coeffs(i) / ses(i), Double.NaN)
-                Dim pv As Double = If(ses(i) > 0.0R, 2.0R * distributions.PNorm(-Math.Abs(z)), Double.NaN)
+                Dim pv As Double = If(ses(i) > 0.0R, 2.0R * Global.BESHStatNG.Core.distributions.PNorm(-Math.Abs(z)), Double.NaN)
                 rows.Add(New Object() {
                     componentLabel,
                     predictorNames(i),
@@ -176,7 +181,7 @@ Namespace ExcelCommon
                 Dim outRows As Integer = If(hdr, q + 1, q)
                 Dim out(outRows - 1, 8) As Object
 
-                Dim zCrit As Double = distributions.ZCritTwoSided(alphaValue)
+                Dim zCrit As Double = Global.BESHStatNG.Core.distributions.ZCritTwoSided(alphaValue)
                 Dim r0 As Integer = 0
 
                 If hdr Then
@@ -196,7 +201,7 @@ Namespace ExcelCommon
                     Dim beta As Double = result.Coeffs_est(i)
                     Dim se As Double = result.Coeffs_SEs(i)
                     Dim z As Double = If(se > 0.0, beta / se, Double.NaN)
-                    Dim pv As Double = If(se > 0.0, 2.0 * distributions.PNorm(-Math.Abs(z)), Double.NaN)
+                    Dim pv As Double = If(se > 0.0, 2.0 * Global.BESHStatNG.Core.distributions.PNorm(-Math.Abs(z)), Double.NaN)
                     Dim pname As String = names(i)
                     Dim isInterceptParam As Boolean = pname IsNot Nothing AndAlso pname.Trim().EndsWith(": Intercept", StringComparison.OrdinalIgnoreCase)
 
@@ -244,7 +249,7 @@ Namespace ExcelCommon
                 Return out
         End Function
 
-        Public Shared Function BuildMultinomialClassification(cls As Global.BESHStatNG.regression.ClassificationCrosstab, cats() As Integer, k As Integer, hdr As Boolean) As Object(,)
+        Public Shared Function BuildMultinomialClassification(cls As Global.BESHStatNG.Core.regression.ClassificationCrosstab, cats() As Integer, k As Integer, hdr As Boolean) As Object(,)
                 Dim outRows As Integer = If(hdr, k + 2, k + 1)
                 Dim outCols As Integer = k + 2
                 Dim out(outRows - 1, outCols - 1) As Object
@@ -297,9 +302,9 @@ Namespace ExcelCommon
                 End If
 
                 For i As Integer = 0 To nRows - 1
-                    Dim eta() As Double = Global.BESHStatNG.WorksheetCompatibility.UdfNumericPreparation38.ComputeMultinomialEtas(expandedX, i, b, equationParameterCount, interceptIncluded, offsetVals, cats.Length)
-                    Dim probs() As Double = Global.BESHStatNG.WorksheetCompatibility.UdfNumericPreparation38.ComputeMultinomialProbabilities(eta)
-                    Dim predIdx As Integer = Global.BESHStatNG.regression.CategoricalLogitUtils.ArgMax(probs, True)
+                    Dim eta() As Double = Global.BESHStatNG.Core.WorksheetCompatibility.UdfNumericPreparation38.ComputeMultinomialEtas(expandedX, i, b, equationParameterCount, interceptIncluded, offsetVals, cats.Length)
+                    Dim probs() As Double = Global.BESHStatNG.Core.WorksheetCompatibility.UdfNumericPreparation38.ComputeMultinomialProbabilities(eta)
+                    Dim predIdx As Integer = Global.BESHStatNG.Core.regression.CategoricalLogitUtils.ArgMax(probs, True)
 
                     out(r0 + i, 0) = cats(predIdx)
                     Dim c As Integer = 1
@@ -321,7 +326,7 @@ Namespace ExcelCommon
                 Dim outRows As Integer = If(hdr, q + 1, q)
                 Dim out(outRows - 1, 8) As Object
 
-                Dim zCrit As Double = distributions.ZCritTwoSided(alphaValue)
+                Dim zCrit As Double = Global.BESHStatNG.Core.distributions.ZCritTwoSided(alphaValue)
                 Dim r0 As Integer = 0
 
                 If hdr Then
@@ -341,7 +346,7 @@ Namespace ExcelCommon
                     Dim beta As Double = result.Coeffs_est(i)
                     Dim se As Double = result.Coeffs_SEs(i)
                     Dim z As Double = If(se > 0.0, beta / se, Double.NaN)
-                    Dim pv As Double = If(se > 0.0, 2.0 * distributions.PNorm(-Math.Abs(z)), Double.NaN)
+                    Dim pv As Double = If(se > 0.0, 2.0 * Global.BESHStatNG.Core.distributions.PNorm(-Math.Abs(z)), Double.NaN)
 
                     Dim isSlope As Boolean = (i < predictorCount)
 
@@ -389,7 +394,7 @@ Namespace ExcelCommon
                 Return out
         End Function
 
-        Public Shared Function BuildOrdinalClassification(cls As Global.BESHStatNG.regression.ClassificationCrosstab, k As Integer, hdr As Boolean) As Object(,)
+        Public Shared Function BuildOrdinalClassification(cls As Global.BESHStatNG.Core.regression.ClassificationCrosstab, k As Integer, hdr As Boolean) As Object(,)
                 Dim outRows As Integer = If(hdr, k + 3, k + 2)
                 Dim outCols As Integer = k + 2
                 Dim out(outRows - 1, outCols - 1) As Object
@@ -453,8 +458,8 @@ Namespace ExcelCommon
                         eta += offsetVals(i)
                     End If
 
-                    Dim probs() As Double = Global.BESHStatNG.WorksheetCompatibility.UdfNumericPreparation38.ComputeOrdinalProbabilities(b, predictorCount, cats.Length, eta)
-                    Dim predIdx As Integer = Global.BESHStatNG.regression.CategoricalLogitUtils.ArgMax(probs, True)
+                    Dim probs() As Double = Global.BESHStatNG.Core.WorksheetCompatibility.UdfNumericPreparation38.ComputeOrdinalProbabilities(b, predictorCount, cats.Length, eta)
+                    Dim predIdx As Integer = Global.BESHStatNG.Core.regression.CategoricalLogitUtils.ArgMax(probs, True)
 
                     out(r0 + i, 0) = cats(predIdx)
                     out(r0 + i, 1) = eta
@@ -486,7 +491,7 @@ Namespace ExcelCommon
                     If lst Is Nothing Then Continue For
 
                     For Each itemObj In lst
-                        Dim rec As survival.SurvivalTableRecord = CType(itemObj, survival.SurvivalTableRecord)
+                        Dim rec As Global.BESHStatNG.Core.survival.SurvivalTableRecord = CType(itemObj, Global.BESHStatNG.Core.survival.SurvivalTableRecord)
                         result(r, 0) = rec.strGroup
                         result(r, 1) = rec.Time
                         result(r, 2) = rec.AtRisk
@@ -525,7 +530,7 @@ Namespace ExcelCommon
             Return out
         End Function
 
-        Public Shared Sub ApplyMmrmHandleNames(result As Global.BESHStatNG.regression.MixedModelResult, names() As String)
+        Public Shared Sub ApplyMmrmHandleNames(result As Global.BESHStatNG.Core.regression.MixedModelResult, names() As String)
 If names Is Nothing OrElse names.Length = 0 Then Exit Sub
             If result.Beta Is Nothing OrElse result.Beta.Length <> names.Length Then Exit Sub
             result.FixedEffectNames = CType(names.Clone(), String())
@@ -534,10 +539,10 @@ If names Is Nothing OrElse names.Length = 0 Then Exit Sub
         Public Shared Function BuildZipPredictionRows(countExpandedX(,) As Double, zeroExpandedX(,) As Double, betaCount() As Double, betaZero() As Double, countIntercept As Boolean, zeroIntercept As Boolean, offsetVals() As Double, nRows As Integer, safeNumber As Func(Of Double, Object)) As List(Of Object())
                 Dim rows As New List(Of Object())
                 For i As Integer = 0 To nRows - 1
-                    Dim etaCount As Double = Global.BESHStatNG.WorksheetCompatibility.UdfNumericPreparation38.ComputeLinearPredictor(countExpandedX, i, betaCount, countIntercept, offsetVals)
+                    Dim etaCount As Double = Global.BESHStatNG.Core.WorksheetCompatibility.UdfNumericPreparation38.ComputeLinearPredictor(countExpandedX, i, betaCount, countIntercept, offsetVals)
                     Dim lambda As Double = Math.Exp(etaCount)
-                    Dim etaZero As Double = Global.BESHStatNG.WorksheetCompatibility.UdfNumericPreparation38.ComputeLinearPredictor(zeroExpandedX, i, betaZero, zeroIntercept, Nothing)
-                    Dim pi As Double = Global.BESHStatNG.regression.Logit.LogisticStable(etaZero)
+                    Dim etaZero As Double = Global.BESHStatNG.Core.WorksheetCompatibility.UdfNumericPreparation38.ComputeLinearPredictor(zeroExpandedX, i, betaZero, zeroIntercept, Nothing)
+                    Dim pi As Double = Global.BESHStatNG.Core.regression.Logit.LogisticStable(etaZero)
                     Dim mu As Double = (1.0R - pi) * lambda
 
                     rows.Add(New Object() {
@@ -551,4 +556,3 @@ If names Is Nothing OrElse names.Length = 0 Then Exit Sub
             Return rows
         End Function
     End Class
-End Namespace

@@ -1,4 +1,4 @@
-using BESHStatNG.ExcelCommon;
+using BESHStatNG.Excel.Common;
 using System.Text.Json.Serialization;
 
 namespace BESHStat.OfficeAddin.Services;

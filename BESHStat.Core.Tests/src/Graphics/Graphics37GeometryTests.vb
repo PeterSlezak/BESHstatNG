@@ -1,10 +1,11 @@
 Option Explicit On
 Option Strict On
 Option Infer On
+Imports BESHStatNG.Core.Multivariate
 Imports System
 Imports System.Linq
 Imports System.Threading.Tasks
-Imports BESHStatNG
+Imports BESHStatNG, BESHStatNG.Core
 Imports Frozen37
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
 

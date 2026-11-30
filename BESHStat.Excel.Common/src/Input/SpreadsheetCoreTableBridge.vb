@@ -1,10 +1,11 @@
 Option Explicit On
 Option Strict On
+Imports BESHStatNG.Core
 
 Imports System
 Imports System.Collections.Generic
 
-Namespace ExcelCommon
+
 
     ''' <summary>
     ''' Converts a policy-validated raw range snapshot into the existing CoreDataTable.
@@ -17,7 +18,7 @@ Namespace ExcelCommon
 
         Public Shared Function ToCoreDataTable(input As SpreadsheetRangeData,
                                                columnNames As String(),
-                                               Optional options As SpreadsheetCellPolicyOptions = Nothing) As Global.BESHStatNG.CoreDataTable
+                                               Optional options As SpreadsheetCellPolicyOptions = Nothing) As Global.BESHStatNG.Core.CoreDataTable
             If input Is Nothing Then Throw New ArgumentNullException(NameOf(input))
             If columnNames Is Nothing Then Throw New ArgumentNullException(NameOf(columnNames))
             If input.RowCount < 1 OrElse input.ColumnCount < 1 OrElse input.Rows Is Nothing OrElse
@@ -58,15 +59,15 @@ Namespace ExcelCommon
                 Next
             Next
 
-            Dim source As New Global.BESHStatNG.DataSourceInfo With {
+            Dim source As New Global.BESHStatNG.Core.DataSourceInfo With {
                 .SourceKind = "SpreadsheetRange",
                 .Address = input.QualifiedAddress,
                 .SheetName = input.WorksheetName,
                 .FirstSourceRow = If(input.StartRow > 0, input.StartRow, 1),
                 .FirstSourceColumn = If(input.StartColumn > 0, input.StartColumn, 1)
             }
-            Dim table As Global.BESHStatNG.CoreDataTable =
-                Global.BESHStatNG.CoreDataTable.FromObjectMatrix(values, columnNames,
+            Dim table As Global.BESHStatNG.Core.CoreDataTable =
+                Global.BESHStatNG.Core.CoreDataTable.FromObjectMatrix(values, columnNames,
                     source.FirstSourceRow, source, copyValues:=False)
             ' Explicit canonical policy overrides Core's deliberately permissive generic
             ' numeric string conversion, which depends on the current machine culture.
@@ -75,4 +76,3 @@ Namespace ExcelCommon
             Return table
         End Function
     End Class
-End Namespace

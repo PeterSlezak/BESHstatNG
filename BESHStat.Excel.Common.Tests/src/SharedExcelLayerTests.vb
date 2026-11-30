@@ -1,9 +1,11 @@
 Option Explicit On
 Option Strict On
+Imports BESHStatNG.Core
+Imports BESHStatNG.Core.parametric
 
 Imports System.Collections.Generic
-Imports BESHStatNG.AppInfrastructure
-Imports BESHStatNG.ExcelCommon
+Imports BESHStatNG.Core.AppInfrastructure
+Imports BESHStatNG.Excel.Common
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
 
 <TestClass>
@@ -289,7 +291,7 @@ Public Class SharedExcelLayerTests
         Assert.AreEqual(3, request.OutputTarget.StartColumn)
 
         Dim requests As List(Of ResultTableWriteRequest) = ResultTableWriteRequestFactory.CreateMany(
-            New List(Of BESHStatNG.ResultTableOutputModel) From {result.Table, result.Table},
+            New List(Of Global.BESHStatNG.Core.ResultTableOutputModel) From {result.Table, result.Table},
             settings,
             0.01,
             target)

@@ -1,5 +1,7 @@
 ﻿Option Explicit On
 Option Strict On
+Imports BESHStatNG.Core
+Imports BESHStatNG.Core.assumptions
 
 Imports System
 Imports System.Collections.Generic
@@ -11,7 +13,7 @@ Public Class DescriptiveStatCoreTests
     <TestMethod()>
     Public Sub Compute_WithoutShapiro_MatchesReferenceSummary()
         Dim data() As Double = {1.0R, 2.0R, 3.0R, 4.0R}
-        Dim stats As New BESHStatNG.DescriptiveStat(data)
+        Dim stats As New Global.BESHStatNG.Core.DescriptiveStat(data)
 
         stats.compute(False)
 
@@ -38,10 +40,10 @@ Public Class DescriptiveStatCoreTests
                                   -0.1R, 0.22R, 0.45R, -0.55R, 0.78R, 1.05R, -0.95R, 0.6R, -0.4R, 0.12R}
         Dim expectedData() As Double = DirectCast(data.Clone(), Double())
         Dim errorText As String = String.Empty
-        Dim expected As BESHStatNG.TestResult = BESHStatNG.assumptions.Assumptions.ShapiroWilk(expectedData, errorText)
+        Dim expected As Global.BESHStatNG.Core.TestResult = Global.BESHStatNG.Core.assumptions.Assumptions.ShapiroWilk(expectedData, errorText)
         Assert.IsNotNull(expected)
 
-        Dim stats As New BESHStatNG.DescriptiveStat(data)
+        Dim stats As New Global.BESHStatNG.Core.DescriptiveStat(data)
         stats.compute(True)
         Dim wrapped(,) As Object = stats.wrapSelf(True)
 
@@ -51,7 +53,7 @@ Public Class DescriptiveStatCoreTests
 
     <TestMethod()>
     Public Sub WrapSelf_SelectedStatistics_PreservesRequestedOrder()
-        Dim stats As New BESHStatNG.DescriptiveStat(New Double() {1.0R, 2.0R, 3.0R, 4.0R})
+        Dim stats As New Global.BESHStatNG.Core.DescriptiveStat(New Double() {1.0R, 2.0R, 3.0R, 4.0R})
         stats.compute(False)
 
         Dim selected As New List(Of String) From {"max", "mean", "q1"}

@@ -1,11 +1,12 @@
 Option Explicit On
 Option Strict On
+Imports BESHStatNG.Core.parametric
 Imports System
 Imports System.Collections.Generic
 Imports System.Globalization
 Imports System.IO
 Imports System.Linq
-Imports BESHStatNG
+Imports BESHStatNG.Core, BESHStatNG
 Imports BESHStatNG.WorksheetFunctions
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
 
@@ -41,7 +42,7 @@ Public Class PairedDifferencePlotAdapterTests
 
     <DataTestMethod> <DataRow(False, False)> <DataRow(False, True)> <DataRow(True, False)> <DataRow(True, True)>
     Public Sub ShippingPreparationPreservesOriginalReportWithIndependentPlotAndDescriptiveOptions(plotRequested As Boolean, descriptive As Boolean)
-        Dim data = Admitted(), original As New parametric.PairedTtest(data.X, {data.name1, data.name2})
+        Dim data = Admitted(), original As New Global.BESHStatNG.Core.parametric.PairedTtest(data.X, {data.name1, data.name2})
         Dim inference = original.compute(), expected = original.wrapResults()
         Dim form As New UiTwoInputRefedits("Paired T-test", HelpTopic.PairedSingleSampleTTests)
         Try
@@ -124,7 +125,7 @@ Public Class PairedDifferencePlotAdapterTests
             Dim data As New TwoGroupsPairedData With {.X = matrix, .name1 = "First", .name2 = "Second"}
             Dim expected As List(Of ResultTable) = Nothing, originalFault As Exception = Nothing
             Try
-                Dim original As New parametric.PairedTtest(matrix, {data.name1, data.name2})
+                Dim original As New Global.BESHStatNG.Core.parametric.PairedTtest(matrix, {data.name1, data.name2})
                 original.compute() : expected = original.wrapResults()
             Catch failure As Exception
                 originalFault = failure

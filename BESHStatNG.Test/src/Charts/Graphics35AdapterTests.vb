@@ -1,12 +1,13 @@
 Option Explicit On
 Option Strict On
 Option Infer On
+Imports BESHStatNG.Core.parametric
 Imports System
 Imports System.Reflection
 Imports System.Globalization
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
-Imports BESHStatNG
-Imports BESHStatNG.ExcelCommon
+Imports BESHStatNG.Core, BESHStatNG
+Imports BESHStatNG.Excel.Common
 Imports Legacy35
 <TestClass> Public Class Graphics35AdapterTests
 Private Shared Function Calls35(method As MethodBase) As Collections.Generic.List(Of MethodBase)
@@ -45,12 +46,12 @@ Next
 End Sub
 <TestMethod>
 Public Sub MutableComparisonInputRemainsLiveAtOriginalLateReads()
-Dim data As New parametric.MultipleComparisonPlotData With {.Labels=New String(){"old"},.Estimates=New Double(){1},.LowerLimits=New Double(){0},.UpperLimits=New Double(){3},.Alpha=0.05,.ProcedureName="Tukey-Kramer"}
+Dim data As New Global.BESHStatNG.Core.parametric.MultipleComparisonPlotData With {.Labels=New String(){"old"},.Estimates=New Double(){1},.LowerLimits=New Double(){0},.UpperLimits=New Double(){3},.Alpha=0.05,.ProcedureName="Tukey-Kramer"}
 Dim geometry As New MultipleComparisonGeometry35(data.Estimates,data.LowerLimits,data.UpperLimits)
 data.Estimates(0)=9:data.Labels(0)="new":data.Alpha=0.1
 Assert.AreEqual(1.0,geometry.Estimates(0))
 Dim host=GetType(graphics.MultipleComparisonPlotExcel)
-Assert.AreEqual(Original35.BuildTitle(data),CStr(GetType(Global.BESHStatNG.ExcelCommon.ComparisonChartPolicy35).GetMethod("BuildTitle",BindingFlags.Public Or BindingFlags.NonPublic Or BindingFlags.Static).Invoke(Nothing,New Object(){data})))
+Assert.AreEqual(Original35.BuildTitle(data),CStr(GetType(Global.BESHStatNG.Excel.Common.ComparisonChartPolicy35).GetMethod("BuildTitle",BindingFlags.Public Or BindingFlags.NonPublic Or BindingFlags.Static).Invoke(Nothing,New Object(){data})))
 Assert.AreEqual("new",ComparisonChartPolicy35.LabelAt(data.Labels,0).Text)
 End Sub
 <DataTestMethod><DataRow("")><DataRow("sk-SK")>
@@ -60,7 +61,7 @@ Try
 CultureInfo.CurrentCulture=CultureInfo.GetCultureInfo(culture)
 Dim host=GetType(graphics.MultipleComparisonPlotExcel)
 For Each name As String In New String(){"BuildTitle","ValidatePlotData"}
-Dim old=GetType(Original35).GetMethod(name),current=GetType(Global.BESHStatNG.ExcelCommon.ComparisonChartPolicy35).GetMethod(name,BindingFlags.Static Or BindingFlags.Public Or BindingFlags.NonPublic)
+Dim old=GetType(Original35).GetMethod(name),current=GetType(Global.BESHStatNG.Excel.Common.ComparisonChartPolicy35).GetMethod(name,BindingFlags.Static Or BindingFlags.Public Or BindingFlags.NonPublic)
 For i As Integer=0 To 279
 Dim data=Cases35.Data(i)
 Dim run As Func(Of MethodInfo,String)=Function(m) Execute(m,data)
@@ -82,7 +83,7 @@ Finally
 CultureInfo.CurrentCulture=saved
 End Try
 End Sub
-Private Shared Function Execute(method As MethodInfo,data As parametric.MultipleComparisonPlotData) As String
+Private Shared Function Execute(method As MethodInfo,data As Global.BESHStatNG.Core.parametric.MultipleComparisonPlotData) As String
 Try
 Return Cases35.Snapshot(method.Invoke(Nothing,New Object(){data}))
 Catch ex As TargetInvocationException

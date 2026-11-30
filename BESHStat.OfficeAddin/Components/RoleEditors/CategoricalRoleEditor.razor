@@ -17,7 +17,7 @@
 @code {
     [Parameter, EditorRequired] public SpecificationDraft Draft { get; set; } = default!;
     [Parameter] public IReadOnlyList<SpecificationColumn> Columns { get; set; } = [];
-    [Parameter] public IReadOnlyList<BESHStatNG.ExcelCommon.SpreadsheetModelCategoricalColumn> Categories { get; set; } = [];
+    [Parameter] public IReadOnlyList<BESHStatNG.Excel.Common.SpreadsheetModelCategoricalColumn> Categories { get; set; } = [];
     private void SetReference(int column, string? value)
     {
         double? code = string.IsNullOrWhiteSpace(value) ? null : double.TryParse(value, System.Globalization.NumberStyles.Float,

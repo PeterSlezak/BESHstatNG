@@ -3,8 +3,8 @@ Option Explicit On
 Imports System
 Imports System.Collections.Generic
 Imports System.Linq
-Imports BESHStatNG.AppInfrastructure
-Imports BESHStatNG.Resampling
+Imports BESHStatNG.Core.AppInfrastructure
+Imports BESHStatNG.Core.Resampling
 
 Namespace Agreement
 
@@ -578,7 +578,7 @@ Namespace Agreement
             Dim seSlope As Double = ResamplingJackknife.JackknifeStandardError(jackSlope)
             Dim df As Integer = If(dfForTCrit.HasValue, dfForTCrit.Value, x.Length - 2)
             If df < 1 Then df = 1
-            Dim tCrit As Double = distributions.T_Inv(1.0 - Me.pOptions.Alpha / 2.0, df)
+            Dim tCrit As Double = Global.BESHStatNG.Core.distributions.T_Inv(1.0 - Me.pOptions.Alpha / 2.0, df)
 
             Dim interceptCI As New ConfidenceIntervalResult With {
                 .Estimate = pointFit.Intercept,
@@ -724,7 +724,7 @@ Namespace Agreement
                 If sortedBootstrapEstimates(i) < observedEstimate Then countLess += 1
             Next
             Dim p As Double = ClampOpenUnitProbability(countLess / Convert.ToDouble(sortedBootstrapEstimates.Length))
-            Return distributions.NormSInv(p)
+            Return Global.BESHStatNG.Core.distributions.NormSInv(p)
         End Function
 
         Private Shared Function ComputeBcaAcceleration(jackknifeEstimates As Double()) As Double
@@ -749,14 +749,14 @@ Namespace Agreement
         Private Shared Function ComputeBcaAdjustedProbability(tailProbability As Double,
                                                       z0 As Double,
                                                       acceleration As Double) As Double
-            Dim zAlpha As Double = distributions.NormSInv(ClampOpenUnitProbability(tailProbability))
+            Dim zAlpha As Double = Global.BESHStatNG.Core.distributions.NormSInv(ClampOpenUnitProbability(tailProbability))
             Dim denom As Double = 1.0 - acceleration * (z0 + zAlpha)
             If Math.Abs(denom) < 0.000000000001 Then
                 denom = If(denom < 0.0, -0.000000000001, 0.000000000001)
             End If
 
             Dim adjustedZ As Double = z0 + (z0 + zAlpha) / denom
-            Return ClampOpenUnitProbability(distributions.PNorm(adjustedZ))
+            Return ClampOpenUnitProbability(Global.BESHStatNG.Core.distributions.PNorm(adjustedZ))
         End Function
 
         Private Shared Function ClampOpenUnitProbability(p As Double) As Double
@@ -826,7 +826,7 @@ Namespace Agreement
             Dim inv11 As Double = a11 / det
             Dim seIntercept As Double = Math.Sqrt(Math.Max(0.0, s2 * inv00))
             Dim seSlope As Double = Math.Sqrt(Math.Max(0.0, s2 * inv11))
-            Dim tCrit As Double = distributions.T_Inv(1.0 - Me.pOptions.Alpha / 2.0, Math.Max(1, n - 2))
+            Dim tCrit As Double = Global.BESHStatNG.Core.distributions.T_Inv(1.0 - Me.pOptions.Alpha / 2.0, Math.Max(1, n - 2))
 
             Dim interceptCI As New ConfidenceIntervalResult With {
                 .Estimate = intercept,
@@ -880,7 +880,7 @@ Namespace Agreement
 
             Dim seB0 As Double = StatFunc.stDev(pvB0) / Math.Sqrt(n)
             Dim seB1 As Double = StatFunc.stDev(pvB1) / Math.Sqrt(n)
-            Dim tCrit As Double = distributions.T_Inv(1.0 - Me.pOptions.Alpha / 2.0, Math.Max(1, n - 2))
+            Dim tCrit As Double = Global.BESHStatNG.Core.distributions.T_Inv(1.0 - Me.pOptions.Alpha / 2.0, Math.Max(1, n - 2))
 
             Dim interceptCI As New ConfidenceIntervalResult With {
                 .Estimate = b0,

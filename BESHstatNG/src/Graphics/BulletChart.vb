@@ -1,6 +1,7 @@
 Option Explicit On
 Option Strict On
 Option Infer On
+Imports BESHStatNG.Core
 
 Imports System
 

@@ -4,9 +4,9 @@ Option Infer On
 Imports System
 Imports System.Collections.Generic
 Imports System.Linq
-Imports BESHStatNG.StatisticalProcessControl
+Imports BESHStatNG.Core.StatisticalProcessControl
 
-Namespace ExcelCommon
+
     ''' <summary>Detached output-only native choices; Decimal dimensions retain audit cell types.</summary>
     Public NotInheritable Class SpcMultivariateAuditView
         Public Sub New(chartTitle As String, valueAxisTitle As String, horizontalAxisTitle As String, useSequence As Boolean, width As Decimal, height As Decimal)
@@ -175,4 +175,3 @@ Namespace ExcelCommon
             End Get
         End Property
     End Class
-End Namespace

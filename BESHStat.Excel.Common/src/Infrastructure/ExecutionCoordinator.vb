@@ -2,9 +2,9 @@ Option Explicit On
 Option Strict On
 
 Imports System.Threading
-Imports BESHStatNG.AppInfrastructure
+Imports BESHStatNG.Core.AppInfrastructure
 
-Namespace ExcelCommon
+
     Public Enum ExecutionState
         Created
         Running
@@ -212,4 +212,3 @@ Namespace ExcelCommon
             End If
         End Sub
     End Class
-End Namespace

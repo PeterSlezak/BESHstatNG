@@ -1,12 +1,13 @@
 Option Explicit On
 Option Strict On
+Imports BESHStatNG.Core
 
 Imports System.Globalization
 Imports System.IO
 Imports System.Linq
 Imports System.Text.Json
 Imports System.Text.Json.Nodes
-Imports BESHStatNG.ExcelCommon
+Imports BESHStatNG.Excel.Common
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
 
 <TestClass>
@@ -182,7 +183,7 @@ Public Class MigrationFixture04A02Tests
     Public Sub Observe_PreservesEveryServiceCellAndPValueMetadata(id As String)
         Dim f = MigrationFixture04A02.Load(id)
         Dim observation = MigrationFixture04A02.Observe(f)
-        Dim tables As List(Of Global.BESHStatNG.ResultTableOutputModel)
+        Dim tables As List(Of Global.BESHStatNG.Core.ResultTableOutputModel)
         If id = "C30-SYN-ANOVA" Then
             Dim result = OneWayAnovaApplicationService.Run(MigrationFixture04A02.Grouped(f), New OneWayAnovaAnalysisOptions With {
                 .Alpha = 0.05, .IncludeWelch = False, .IncludeFisherLsd = False, .IncludeBonferroni = False,

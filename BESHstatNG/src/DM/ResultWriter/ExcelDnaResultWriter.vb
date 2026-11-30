@@ -1,7 +1,8 @@
 ﻿Option Explicit On
+Imports BESHStatNG.Core
 
-Imports BESHStatNG.AppInfrastructure
-Imports BESHStatNG.ExcelCommon
+Imports BESHStatNG.Core.AppInfrastructure, BESHStatNG.AppInfrastructure
+Imports BESHStatNG.Excel.Common
 Imports Microsoft.Office.Interop.Excel
 
 ''' <summary>
@@ -17,7 +18,7 @@ Public Class ExcelDnaResultWriter
 
     Public wb As Workbook
     Public ws As Worksheet
-    Friend Property LastSharedWriteResult As Global.BESHStatNG.ExcelCommon.WriteResult
+    Friend Property LastSharedWriteResult As Global.BESHStatNG.Excel.Common.WriteResult
     Private ReadOnly presentations As New Runtime.CompilerServices.ConditionalWeakTable(Of ResultTableOutputBlock, ResultTablePresentationIntent)
 
     Public Sub New(Optional row As Integer = 1, Optional col As Integer = 1)
@@ -33,7 +34,7 @@ Public Class ExcelDnaResultWriter
     ''' workbook/worksheet and row/column pointers. This is the Excel-DNA counterpart to
     ''' the Office.js writer used by the WebAssembly host.
     ''' </summary>
-    Public Sub WriteSharedRequest(request As Global.BESHStatNG.ExcelCommon.ResultTableWriteRequest)
+    Public Sub WriteSharedRequest(request As Global.BESHStatNG.Excel.Common.ResultTableWriteRequest)
         If request Is Nothing Then Throw New ArgumentNullException(NameOf(request))
 
         Dim model As ResultTableOutputModel = ToOutputModel(request)
@@ -52,7 +53,7 @@ Public Class ExcelDnaResultWriter
     Friend Sub WritePlannedSharedRequests(prepared As ExcelDnaPreparedSharedOutput)
         If prepared Is Nothing Then Throw New ArgumentNullException(NameOf(prepared))
         If Me.ws Is Nothing Then Throw New InvalidOperationException("ExcelDnaResultWriter.ws must be set before writing.")
-        Dim target As New Global.BESHStatNG.ExcelCommon.SpreadsheetOutputTarget With {
+        Dim target As New Global.BESHStatNG.Excel.Common.SpreadsheetOutputTarget With {
             .Destination = prepared.Layout.Destination, .WorksheetName = CStr(Me.ws.Name),
             .StartRow = Me.RowID, .StartColumn = Me.ColID}
         prepared.Execute(target, CStr(Me.ws.Name),
@@ -83,7 +84,7 @@ Public Class ExcelDnaResultWriter
                                      pvalueNumberFormatOverride As String,
                                      pvalueAlphaOverride As Nullable(Of Double),
                                      autoFit As Boolean,
-                                     Optional plannedBounds As Global.BESHStatNG.ExcelCommon.OutputRectangle = Nothing)
+                                     Optional plannedBounds As Global.BESHStatNG.Excel.Common.OutputRectangle = Nothing)
         If block Is Nothing OrElse block.Model Is Nothing Then Exit Sub
         If block.Model.Values Is Nothing OrElse block.Model.RowCount = 0 OrElse block.Model.ColumnCount = 0 Then Exit Sub
 
@@ -132,7 +133,7 @@ Public Class ExcelDnaResultWriter
         End If
     End Sub
 
-    Private Shared Function ToOutputModel(request As Global.BESHStatNG.ExcelCommon.ResultTableWriteRequest) As ResultTableOutputModel
+    Private Shared Function ToOutputModel(request As Global.BESHStatNG.Excel.Common.ResultTableWriteRequest) As ResultTableOutputModel
         If request.Values Is Nothing OrElse request.Values.Count = 0 Then
             Throw New ArgumentException("The shared result request contains no rows.", NameOf(request))
         End If
@@ -157,7 +158,7 @@ Public Class ExcelDnaResultWriter
 
         Dim pvalueCells As New List(Of ResultTableCellAddress)()
         If request.PvalueCells IsNot Nothing Then
-            For Each address As Global.BESHStatNG.ExcelCommon.ResultTableBodyCellAddress In request.PvalueCells
+            For Each address As Global.BESHStatNG.Excel.Common.ResultTableBodyCellAddress In request.PvalueCells
                 pvalueCells.Add(New ResultTableCellAddress(address.BodyRow, address.BodyColumn))
             Next
         End If

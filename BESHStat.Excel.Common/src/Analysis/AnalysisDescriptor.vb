@@ -4,7 +4,7 @@ Option Strict On
 Imports System
 Imports System.Collections.Generic
 
-Namespace ExcelCommon
+
 
     ''' <summary>Current availability of an analysis at the shared application boundary.</summary>
     Public Enum AnalysisAvailability
@@ -174,5 +174,3 @@ Namespace ExcelCommon
             Return Not precedingSeparator
         End Function
     End Class
-
-End Namespace

@@ -1,6 +1,8 @@
-﻿Imports System.Net
+﻿Imports BESHStatNG.Core
+Imports BESHStatNG.Excel.Common
+Imports System.Net
 Imports System.Security.Cryptography
-Imports BESHStatNG.AppInfrastructure
+Imports BESHStatNG.Core.AppInfrastructure, BESHStatNG.AppInfrastructure
 Imports Microsoft.Office.Interop.Excel
 
 Public Class Ui8Proportions
@@ -36,19 +38,19 @@ Public Class Ui8Proportions
 
     Private Sub btCompute_Click(sender As Object, e As System.EventArgs) Handles btCompute.Click
         Try
-            Dim mode = ExcelCommon.ProportionsInputPolicy.ModeFromChoices(Me.optSingle.Checked, Me.optIndependent.Checked, Me.optPaired.Checked)
-            Dim hypothesis As ExcelCommon.IndependentProportionsHypothesis = ExcelCommon.IndependentProportionsHypothesis.Superiority
+            Dim mode = Global.BESHStatNG.Excel.Common.ProportionsInputPolicy.ModeFromChoices(Me.optSingle.Checked, Me.optIndependent.Checked, Me.optPaired.Checked)
+            Dim hypothesis As Global.BESHStatNG.Excel.Common.IndependentProportionsHypothesis = Global.BESHStatNG.Excel.Common.IndependentProportionsHypothesis.Superiority
             Select Case Me.cbHypothesisType.SelectedItem
-                Case "Noninferiority" : hypothesis = ExcelCommon.IndependentProportionsHypothesis.Noninferiority
-                Case "Equivalence" : hypothesis = ExcelCommon.IndependentProportionsHypothesis.Equivalence
+                Case "Noninferiority" : hypothesis = Global.BESHStatNG.Excel.Common.IndependentProportionsHypothesis.Noninferiority
+                Case "Equivalence" : hypothesis = Global.BESHStatNG.Excel.Common.IndependentProportionsHypothesis.Equivalence
             End Select
-            If mode = ExcelCommon.ProportionsMode.Independent AndAlso Not Me.ValidateIndependentMargin() Then Exit Sub
+            If mode = Global.BESHStatNG.Excel.Common.ProportionsMode.Independent AndAlso Not Me.ValidateIndependentMargin() Then Exit Sub
             Dim report = WindowsContingencyInputAdapter.AnalyzeProportions(mode, hypothesis,
-                CDbl(Me.spinBtnA.Value), CDbl(Me.spinBtnB.Value), If(mode = ExcelCommon.ProportionsMode.Independent, CDbl(Me.spinBtnC.Value), 0.0),
-                If(mode = ExcelCommon.ProportionsMode.SingleSample, 0.0, If(mode = ExcelCommon.ProportionsMode.Independent, CDbl(Me.spinBtnD.Value), CDbl(Me.spinBtnC.Value))),
-                If(mode = ExcelCommon.ProportionsMode.Paired, CDbl(Me.spinBtnD.Value), 0.0), CDbl(Me.spinBtnAlpha.Value), CDbl(Me.spinBtnMargin_IndProp.Value))
+                CDbl(Me.spinBtnA.Value), CDbl(Me.spinBtnB.Value), If(mode = Global.BESHStatNG.Excel.Common.ProportionsMode.Independent, CDbl(Me.spinBtnC.Value), 0.0),
+                If(mode = Global.BESHStatNG.Excel.Common.ProportionsMode.SingleSample, 0.0, If(mode = Global.BESHStatNG.Excel.Common.ProportionsMode.Independent, CDbl(Me.spinBtnD.Value), CDbl(Me.spinBtnC.Value))),
+                If(mode = Global.BESHStatNG.Excel.Common.ProportionsMode.Paired, CDbl(Me.spinBtnD.Value), 0.0), CDbl(Me.spinBtnAlpha.Value), CDbl(Me.spinBtnMargin_IndProp.Value))
             If Not report.Success Then
-                Dim issue = report.Validation.Issues.First(Function(i) i.Severity = ExcelCommon.SpreadsheetValidationSeverity.Error)
+                Dim issue = report.Validation.Issues.First(Function(i) i.Severity = Global.BESHStatNG.Excel.Common.SpreadsheetValidationSeverity.Error)
                 MsgBox(issue.Message, vbOKOnly, "Data input")
                 If issue.FieldPath = "counts.total2" OrElse issue.FieldPath = "counts.responders2" Then
                     Me.spinBtnC.Select()
@@ -174,8 +176,8 @@ Public Class Ui8Proportions
         Dim mode As String = Me.cbHypothesisType.SelectedItem
         If mode <> "Noninferiority" AndAlso mode <> "Equivalence" Then Return True
 
-        Dim hypothesis = If(mode = "Noninferiority", ExcelCommon.IndependentProportionsHypothesis.Noninferiority, ExcelCommon.IndependentProportionsHypothesis.Equivalence)
-        Dim report = ExcelCommon.ProportionsInputPolicy.ValidateMargin(hypothesis, CDbl(Me.spinBtnMargin_IndProp.Value))
+        Dim hypothesis = If(mode = "Noninferiority", Global.BESHStatNG.Excel.Common.IndependentProportionsHypothesis.Noninferiority, Global.BESHStatNG.Excel.Common.IndependentProportionsHypothesis.Equivalence)
+        Dim report = Global.BESHStatNG.Excel.Common.ProportionsInputPolicy.ValidateMargin(hypothesis, CDbl(Me.spinBtnMargin_IndProp.Value))
         If report.HasErrors Then
             MsgBox(report.Issues(0).Message, vbOKOnly, "Data input")
             Me.spinBtnMargin_IndProp.Select()

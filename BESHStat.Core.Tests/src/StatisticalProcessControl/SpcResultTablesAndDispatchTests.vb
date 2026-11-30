@@ -6,8 +6,8 @@ Imports System
 Imports System.Collections.Generic
 Imports System.Linq
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
-Imports BESHStatNG
-Imports BESHStatNG.StatisticalProcessControl
+Imports BESHStatNG, BESHStatNG.Core
+Imports BESHStatNG.Core.StatisticalProcessControl
 
 Friend NotInheritable Class SyntheticRunCalculator
     Implements ISpcChartCalculator

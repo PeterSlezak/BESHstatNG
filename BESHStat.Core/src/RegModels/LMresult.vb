@@ -217,7 +217,7 @@ Public Class LMresult
         Get
             Dim out(Me.Coeffs_est.Length - 1) As Double
             For i = 0 To Me.Coeffs_est.Length - 1
-                out(i) = (1.0 - distributions.PNorm(Math.Abs(Me.Coeffs_Zstat(i)))) * 2.0
+                out(i) = (1.0 - Global.BESHStatNG.Core.distributions.PNorm(Math.Abs(Me.Coeffs_Zstat(i)))) * 2.0
             Next
             Return out
         End Get
@@ -233,7 +233,7 @@ Public Class LMresult
         Get
             Dim out(Me.Coeffs_est.Length - 1) As Double
             For i = 0 To Me.Coeffs_est.Length - 1
-                out(i) = distributions.T_2T(Math.Abs(Coeffs_Tstat(i)), Me.DF_T)
+                out(i) = Global.BESHStatNG.Core.distributions.T_2T(Math.Abs(Coeffs_Tstat(i)), Me.DF_T)
             Next
             Return out
         End Get
@@ -248,7 +248,7 @@ Public Class LMresult
     ReadOnly Property Coeffs_CIlowZ() As Double()
         Get
             Dim out(Me.Coeffs_est.Length - 1) As Double
-            Dim tmp1 As Double = distributions.NormSInv(1.0 - Me.alpha / 2.0)
+            Dim tmp1 As Double = Global.BESHStatNG.Core.distributions.NormSInv(1.0 - Me.alpha / 2.0)
             For i = 0 To Me.Coeffs_est.Length - 1
                 out(i) = Me.Coeffs_est(i) - Me.Coeffs_SEs(i) * tmp1
             Next
@@ -266,7 +266,7 @@ Public Class LMresult
         Get
             Dim out(Me.Coeffs_est.Length - 1) As Double
             For i = 0 To Me.Coeffs_est.Length - 1
-                out(i) = Me.Coeffs_est(i) - Me.Coeffs_SEsT(i) * distributions.T_Inv_2T(Me.alpha, Me.DF_T)
+                out(i) = Me.Coeffs_est(i) - Me.Coeffs_SEsT(i) * Global.BESHStatNG.Core.distributions.T_Inv_2T(Me.alpha, Me.DF_T)
             Next
             Return out
         End Get
@@ -281,7 +281,7 @@ Public Class LMresult
     ReadOnly Property Coeffs_CIhighZ() As Double()
         Get
             Dim out(Me.Coeffs_est.Length - 1) As Double
-            Dim tmp1 As Double = distributions.NormSInv(1.0 - Me.alpha / 2.0)
+            Dim tmp1 As Double = Global.BESHStatNG.Core.distributions.NormSInv(1.0 - Me.alpha / 2.0)
             For i = 0 To Me.Coeffs_est.Length - 1
                 out(i) = Me.Coeffs_est(i) + Me.Coeffs_SEs(i) * tmp1
             Next
@@ -299,7 +299,7 @@ Public Class LMresult
         Get
             Dim out(Me.Coeffs_est.Length - 1) As Double
             For i = 0 To Me.Coeffs_est.Length - 1
-                out(i) = Me.Coeffs_est(i) + Me.Coeffs_SEsT(i) * distributions.T_Inv_2T(Me.alpha, Me.DF_T)
+                out(i) = Me.Coeffs_est(i) + Me.Coeffs_SEsT(i) * Global.BESHStatNG.Core.distributions.T_Inv_2T(Me.alpha, Me.DF_T)
             Next
             Return out
         End Get

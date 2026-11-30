@@ -192,7 +192,7 @@ Namespace CausalInference
                 values = observations.Select(Function(o) o.PropensityScore)
             End If
             Dim sd As Double = PsmMath.StandardDeviation(values)
-            If Not AppInfrastructure.IsFinite(sd) OrElse sd <= 0 Then Return 1.0
+            If Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(sd) OrElse sd <= 0 Then Return 1.0
             Return sd
         End Function
 
@@ -211,12 +211,12 @@ Namespace CausalInference
                 Next
             Next
 
-            Dim cov As Double(,) = Global.BESHStatNG.Matrix.MatrixStatisticsCore.SampleCovariance(covariateMatrix)
+            Dim cov As Double(,) = Global.BESHStatNG.Core.Matrix.MatrixStatisticsCore.SampleCovariance(covariateMatrix)
 
             For j As Integer = 0 To p - 1
                 cov(j, j) += 0.0000001
             Next
-            Return Global.BESHStatNG.Matrix.MatrixDecompositionCore.InvertMatrix(cov, "CHOL")
+            Return Global.BESHStatNG.Core.Matrix.MatrixDecompositionCore.InvertMatrix(cov, "CHOL")
         End Function
 
         Private Shared Function MahalanobisDistance(a As PsmObservation, b As PsmObservation, invCov As Double(,)) As Double
@@ -225,8 +225,8 @@ Namespace CausalInference
             For j As Integer = 0 To p - 1
                 diff(j) = a.Covariates(j) - b.Covariates(j)
             Next
-            Dim q As Double = Global.BESHStatNG.Matrix.MatrixArithmeticCore.QuadraticForm(diff, invCov)
-            If Not AppInfrastructure.IsFinite(q) Then Return Double.PositiveInfinity
+            Dim q As Double = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.QuadraticForm(diff, invCov)
+            If Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(q) Then Return Double.PositiveInfinity
             Return Math.Sqrt(Math.Max(0.0, q))
         End Function
 
@@ -310,7 +310,7 @@ Namespace CausalInference
         End Function
 
         Public Shared Function EstimateEffect(rows As List(Of PsmSubclassRow), options As PsmOptions) As PsmEffectResult
-            Dim usable = rows.Where(Function(r) r.TreatedN > 0 AndAlso r.ControlN > 0 AndAlso AppInfrastructure.IsFinite(r.Effect)).ToList()
+            Dim usable = rows.Where(Function(r) r.TreatedN > 0 AndAlso r.ControlN > 0 AndAlso Global.BESHStatNG.Core.AppInfrastructure.IsFinite(r.Effect)).ToList()
             If usable.Count = 0 Then Return Nothing
             Dim sw As Double = usable.Sum(Function(r) r.Weight)
             Dim est As Double = usable.Sum(Function(r) r.Weight * r.Effect) / sw

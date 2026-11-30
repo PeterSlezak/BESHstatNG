@@ -1,7 +1,13 @@
-﻿Imports BESHStatNG.ExcelCommon
+﻿Imports BESHStatNG.Core
+Imports BESHStatNG.Core.Agreement
+Imports BESHStatNG.Core.DataManagement
+Imports BESHStatNG.Core.Matrix
+Imports BESHStatNG.Core.assumptions
+Imports BESHStatNG.Core.parametric
+Imports BESHStatNG.Excel.Common
 Imports System.Security.Cryptography
-Imports BESHStatNG.AppInfrastructure
-Imports BESHStatNG.nonparametric
+Imports BESHStatNG.Core.AppInfrastructure, BESHStatNG.AppInfrastructure
+Imports BESHStatNG.Core.nonparametric, BESHStatNG.nonparametric
 Imports Microsoft.Office.Interop.Excel
 
 
@@ -153,13 +159,13 @@ Public Class UiTwoInputRefedits
             columData.varNames(1) = "Group 2"
         End If
 
-        Return (Global.BESHStatNG.DataManagement.ArrayUtilities.GetColumn(columData.FinalData, 0),
-                Global.BESHStatNG.DataManagement.ArrayUtilities.GetColumn(columData.FinalData, 1),
+        Return (Global.BESHStatNG.Core.DataManagement.ArrayUtilities.GetColumn(columData.FinalData, 0),
+                Global.BESHStatNG.Core.DataManagement.ArrayUtilities.GetColumn(columData.FinalData, 1),
                 columData.varNames(0),
                 columData.varNames(1),
                 New AgreementInputAxis(columData.FinalData.GetLength(0), columData.varNames, columData.RowIds,
-                    categoricalFirst:=Global.BESHStatNG.DataManagement.ArrayUtilities.GetColumn(columData.FinalData, 0),
-                    categoricalSecond:=Global.BESHStatNG.DataManagement.ArrayUtilities.GetColumn(columData.FinalData, 1), header:=Me.ckFirstRow.Checked))
+                    categoricalFirst:=Global.BESHStatNG.Core.DataManagement.ArrayUtilities.GetColumn(columData.FinalData, 0),
+                    categoricalSecond:=Global.BESHStatNG.Core.DataManagement.ArrayUtilities.GetColumn(columData.FinalData, 1), header:=Me.ckFirstRow.Checked))
     End Function
 
     Private Function getDataHotteling(ByRef strErr As String) As (DataObj, DataObj)
@@ -206,8 +212,8 @@ Public Class UiTwoInputRefedits
                 Me.RefEdit1.ExcelWorkBook.FullName, WorksheetNameFromRefAdress(refGr1, True, Me.RefEdit1.ExcelWorkBook),
                 Me.RefEdit2.ExcelWorkBook.FullName, WorksheetNameFromRefAdress(refGr2, True, Me.RefEdit2.ExcelWorkBook), strErr)
             If commonRows Is Nothing Then Return (Nothing, Nothing)
-            Gr1Data.SubsetByRowIdValues(Global.BESHStatNG.DataManagement.RowArrayUtilities.FindCommonItems(Gr1Data.RowIds, commonRows))
-            Gr2Data.SubsetByRowIdValues(Global.BESHStatNG.DataManagement.RowArrayUtilities.FindCommonItems(Gr2Data.RowIds, commonRows))
+            Gr1Data.SubsetByRowIdValues(Global.BESHStatNG.Core.DataManagement.RowArrayUtilities.FindCommonItems(Gr1Data.RowIds, commonRows))
+            Gr2Data.SubsetByRowIdValues(Global.BESHStatNG.Core.DataManagement.RowArrayUtilities.FindCommonItems(Gr2Data.RowIds, commonRows))
         End If
 
         Return (Gr1Data, Gr2Data)
@@ -220,8 +226,8 @@ Public Class UiTwoInputRefedits
             'Validate Inputs
             If Me.checkInputs() Then Exit Sub
             If Me.Tag = HelpTopic.WilcoxonSignedRankTest OrElse Me.Tag = HelpTopic.HotellingSTSquaredTest Then
-                If Not WindowsPairedInputAdapter.Accept(ExcelCommon.PairedOptionPolicy.Validate(CDbl(Me.spinBtnAlphaGlobal.Value),
-                    ExcelCommon.PairedAlternative.TwoSided, ExcelCommon.PairedDifferenceDirection.FirstMinusSecond), errText) Then
+                If Not WindowsPairedInputAdapter.Accept(Global.BESHStatNG.Excel.Common.PairedOptionPolicy.Validate(CDbl(Me.spinBtnAlphaGlobal.Value),
+                    Global.BESHStatNG.Excel.Common.PairedAlternative.TwoSided, Global.BESHStatNG.Excel.Common.PairedDifferenceDirection.FirstMinusSecond), errText) Then
                     MsgBox(errText, vbExclamation)
                     Exit Sub
                 End If
@@ -280,9 +286,9 @@ Public Class UiTwoInputRefedits
         End If
 
         Dim WriteRes As New ExcelDnaResultWriter
-        Dim tt = New Agreement.WeightedKappaAgreement(catData.axis.FirstCategories(), catData.axis.SecondCategories(), catData.name1, catData.name2)
+        Dim tt = New Global.BESHStatNG.Core.Agreement.WeightedKappaAgreement(catData.axis.FirstCategories(), catData.axis.SecondCategories(), catData.name1, catData.name2)
 
-        Dim opts As New Agreement.KappaOptions With {
+        Dim opts As New Global.BESHStatNG.Core.Agreement.KappaOptions With {
                 .Alpha = CDbl(Me.spinBtnAlphaKappa.Value),
                 .BootstrapReplicates = CInt(Me.spinBtnBootstrapReplicatesKappa.Value)
             }
@@ -327,14 +333,14 @@ Public Class UiTwoInputRefedits
     Private Sub RunLinsCCC(data As TwoGroupsPairedData)
         Dim WriteRes As New ExcelDnaResultWriter
 
-        Dim first = Global.BESHStatNG.DataManagement.ArrayUtilities.GetColumn(data.X, 0)
-        Dim second = Global.BESHStatNG.DataManagement.ArrayUtilities.GetColumn(data.X, 1)
+        Dim first = Global.BESHStatNG.Core.DataManagement.ArrayUtilities.GetColumn(data.X, 0)
+        Dim second = Global.BESHStatNG.Core.DataManagement.ArrayUtilities.GetColumn(data.X, 1)
         Dim physicalRows As Integer() = Nothing
         agreementSourceRows.TryGetValue(data, physicalRows)
         Dim axis As New AgreementInputAxis(first.Length, {data.name1, data.name2}, physicalRows, first, second)
-        Dim tt = New Agreement.LinConcordanceCorrelation(axis.First(), axis.Second(), data.name1, data.name2)
+        Dim tt = New Global.BESHStatNG.Core.Agreement.LinConcordanceCorrelation(axis.First(), axis.Second(), data.name1, data.name2)
 
-        Dim opts As New Agreement.LinConcordanceOptions With {
+        Dim opts As New Global.BESHStatNG.Core.Agreement.LinConcordanceOptions With {
             .Alpha = CDbl(Me.spinBtnAlphaLinCCC.Value),
             .BootstrapReplicates = CInt(Me.spinBtnBootstrapReplicatesLinCCC.Value),
             .NullConcordance = CDbl(Me.spinBtnNullConcordanceLinCCC.Value)
@@ -380,14 +386,14 @@ Public Class UiTwoInputRefedits
 
     Private Sub RunDeming(data As TwoGroupsPairedData)
         Dim WriteRes = New ExcelDnaResultWriter
-        Dim first = Global.BESHStatNG.DataManagement.ArrayUtilities.GetColumn(data.X, 0)
-        Dim second = Global.BESHStatNG.DataManagement.ArrayUtilities.GetColumn(data.X, 1)
+        Dim first = Global.BESHStatNG.Core.DataManagement.ArrayUtilities.GetColumn(data.X, 0)
+        Dim second = Global.BESHStatNG.Core.DataManagement.ArrayUtilities.GetColumn(data.X, 1)
         Dim physicalRows As Integer() = Nothing
         agreementSourceRows.TryGetValue(data, physicalRows)
         Dim axis As New AgreementInputAxis(first.Length, {data.name1, data.name2}, physicalRows, first, second)
-        Dim tt = New Agreement.WeightedDemingRegression(axis.First(), axis.Second(), data.name1, data.name2)
+        Dim tt = New Global.BESHStatNG.Core.Agreement.WeightedDemingRegression(axis.First(), axis.Second(), data.name1, data.name2)
 
-        Dim opts As New Agreement.DemingOptions With {
+        Dim opts As New Global.BESHStatNG.Core.Agreement.DemingOptions With {
                 .Alpha = CDbl(Me.spinBtnAlphaDeming.Value),
                 .BootstrapReplicates = CInt(Me.spinBtnBootstrapReplicatesDeming.Value),
                 .FitIntercept = Me.ckDemingFitIntercept.Checked
@@ -466,23 +472,23 @@ Public Class UiTwoInputRefedits
         Dim res As List(Of ResultTable) = Nothing
 
         If Me.optPaired.Checked Then
-            Dim HT2 = New parametric.HotelingsT_paired(D1.DataDbl, D2.DataDbl, D1.varNames)
+            Dim HT2 = New Global.BESHStatNG.Core.parametric.HotelingsT_paired(D1.DataDbl, D2.DataDbl, D1.varNames)
             HT2.calculate()
             HT2.CI(Me.spinBtnAlphaHottelings.Value)
             res = HT2.wrapResults()
 
         ElseIf Me.optSingle.Checked Then
-            Dim HT2 = New parametric.HotelingsT_single(D1.DataDbl, Matrix.rowFromArray(D2.DataDbl, 0), D1.varNames)
+            Dim HT2 = New Global.BESHStatNG.Core.parametric.HotelingsT_single(D1.DataDbl, Matrix.rowFromArray(D2.DataDbl, 0), D1.varNames)
             HT2.calculate()
             HT2.CI(Me.spinBtnAlphaHottelings.Value)
             res = HT2.wrapResults()
 
         ElseIf Me.optIndependent.Checked Then
-            Dim HT2 = New parametric.HotelingsT_independent(D1.DataDbl, D2.DataDbl, D1.varNames)
+            Dim HT2 = New Global.BESHStatNG.Core.parametric.HotelingsT_independent(D1.DataDbl, D2.DataDbl, D1.varNames)
 
             'Box M test for equality of covariance matrices
-            Dim tmp1(,) As Double = Global.BESHStatNG.Matrix.MatrixStatisticsCore.SampleCovariance(D1.DataDbl)
-            Dim tmp2(,) As Double = Global.BESHStatNG.Matrix.MatrixStatisticsCore.SampleCovariance(D2.DataDbl)
+            Dim tmp1(,) As Double = Global.BESHStatNG.Core.Matrix.MatrixStatisticsCore.SampleCovariance(D1.DataDbl)
+            Dim tmp2(,) As Double = Global.BESHStatNG.Core.Matrix.MatrixStatisticsCore.SampleCovariance(D2.DataDbl)
             Dim p As Integer = UBound(tmp1, 1) + 1
             Dim CovMats(1, p - 1, p - 1) As Double
             For i = 0 To p - 1
@@ -492,7 +498,7 @@ Public Class UiTwoInputRefedits
                 Next
             Next
 
-            Dim BoxStat As TestResult = assumptions.BoxM(CovMats, {D1.nRows, D2.nRows})
+            Dim BoxStat As TestResult = Global.BESHStatNG.Core.assumptions.BoxM(CovMats, {D1.nRows, D2.nRows})
             Dim bEqCov As Boolean = If(BoxStat.Pvalue > AppGlobals.DefaultAlpha, True, False)
             HT2.calculate(True)
             HT2.CI(Me.spinBtnAlphaHottelings.Value)
@@ -557,7 +563,7 @@ Public Class UiTwoInputRefedits
 
     Private Sub RunPairedTtest(data As TwoGroupsPairedData)
         Dim WriteRes = New ExcelDnaResultWriter
-        Dim tt = New parametric.PairedTtest(data.X, {data.name1, data.name2})
+        Dim tt = New Global.BESHStatNG.Core.parametric.PairedTtest(data.X, {data.name1, data.name2})
         tt.compute()
         Dim res = tt.wrapResults()
 
@@ -581,7 +587,7 @@ Public Class UiTwoInputRefedits
     Private Sub RunTheilSen(data As TwoGroupsPairedData)
         Dim WriteRes = New ExcelDnaResultWriter
         Dim alphaValue As Double = CDbl(Me.spinBtnAlphaGlobal.Value)
-        Dim ts = New nonparametric.TheilSen(data.X, {data.name1, data.name2})
+        Dim ts = New Global.BESHStatNG.Core.nonparametric.TheilSen(data.X, {data.name1, data.name2})
         ts.compute(alphaValue)
         Dim res = ts.wrapResults()
 
@@ -606,7 +612,7 @@ Public Class UiTwoInputRefedits
     Private Sub RunKendall(data As TwoGroupsPairedData)
         Dim WriteRes = New ExcelDnaResultWriter
         Dim alphaValue As Double = CDbl(Me.spinBtnAlphaGlobal.Value)
-        Dim kendall = New nonparametric.KendallsTau(Global.BESHStatNG.DataManagement.ArrayUtilities.GetColumn(data.X, 0), Global.BESHStatNG.DataManagement.ArrayUtilities.GetColumn(data.X, 1), data.name1, data.name2)
+        Dim kendall = New Global.BESHStatNG.Core.nonparametric.KendallsTau(Global.BESHStatNG.Core.DataManagement.ArrayUtilities.GetColumn(data.X, 0), Global.BESHStatNG.Core.DataManagement.ArrayUtilities.GetColumn(data.X, 1), data.name1, data.name2)
         kendall.compute(New AppInfrastructure.WinFormsProgressReporter(Me.progressBarExactCalc), alphaValue)
         Dim res = kendall.wrapResults()
 
@@ -631,7 +637,7 @@ Public Class UiTwoInputRefedits
         Dim WriteRes = New ExcelDnaResultWriter
         Dim alphaValue As Double = CDbl(Me.spinBtnAlphaGlobal.Value)
 
-        Dim spearman = New nonparametric.SpearmanRho(Global.BESHStatNG.DataManagement.ArrayUtilities.GetColumn(data.X, 0), Global.BESHStatNG.DataManagement.ArrayUtilities.GetColumn(data.X, 1), data.name1, data.name2)
+        Dim spearman = New Global.BESHStatNG.Core.nonparametric.SpearmanRho(Global.BESHStatNG.Core.DataManagement.ArrayUtilities.GetColumn(data.X, 0), Global.BESHStatNG.Core.DataManagement.ArrayUtilities.GetColumn(data.X, 1), data.name1, data.name2)
         spearman.Compute(New AppInfrastructure.WinFormsProgressReporter(Me.progressBarExactCalc), alphaValue)
         Dim res = spearman.wrapResults()
 
@@ -657,7 +663,7 @@ Public Class UiTwoInputRefedits
         Dim alphaValue As Double = CDbl(Me.spinBtnAlphaGlobal.Value)
 
         'Compute test
-        Dim Wilcoxon = New nonparametric.WilcoxonTest(data.X, data.name1, data.name2)
+        Dim Wilcoxon = New Global.BESHStatNG.Core.nonparametric.WilcoxonTest(data.X, data.name1, data.name2)
         Wilcoxon.Compute(New AppInfrastructure.WinFormsProgressReporter(Me.progressBarExactCalc))
         Wilcoxon.ComputeShift(alphaValue)
         If Me.ckSignTest.Checked Then Wilcoxon.signTest()
@@ -706,8 +712,8 @@ Public Class UiTwoInputRefedits
 
     Friend Function ComputeDescriptiveStatistics(data As TwoGroupsPairedData, Optional diffs() As Double = Nothing) As ResultTable
         Dim descTable = New ResultTable
-        Dim ds1 = New DescriptiveStat(Global.BESHStatNG.DataManagement.ArrayUtilities.GetColumn(data.X, 0))
-        Dim ds2 = New DescriptiveStat(Global.BESHStatNG.DataManagement.ArrayUtilities.GetColumn(data.X, 1))
+        Dim ds1 = New DescriptiveStat(Global.BESHStatNG.Core.DataManagement.ArrayUtilities.GetColumn(data.X, 0))
+        Dim ds2 = New DescriptiveStat(Global.BESHStatNG.Core.DataManagement.ArrayUtilities.GetColumn(data.X, 1))
         ds1.compute()
         ds2.compute()
 
@@ -715,12 +721,12 @@ Public Class UiTwoInputRefedits
         If diffs IsNot Nothing Then
             Dim dsDiff = New DescriptiveStat(diffs)
             dsDiff.compute()
-            tableBody = Global.BESHStatNG.DataManagement.ArrayUtilities.VerticalStackArrays(Global.BESHStatNG.DataManagement.ArrayUtilities.VerticalStackArrays(ds1.wrapSelf(True),
+            tableBody = Global.BESHStatNG.Core.DataManagement.ArrayUtilities.VerticalStackArrays(Global.BESHStatNG.Core.DataManagement.ArrayUtilities.VerticalStackArrays(ds1.wrapSelf(True),
                                                                       ds2.wrapSelf(False)),
                                                   dsDiff.wrapSelf(False))
             descTable.AddHeaderTopRow({"", data.name1, data.name2, "Difference: " & data.name1 & " - " & data.name2})
         Else
-            tableBody = Global.BESHStatNG.DataManagement.ArrayUtilities.VerticalStackArrays(ds1.wrapSelf(True), ds2.wrapSelf(False))
+            tableBody = Global.BESHStatNG.Core.DataManagement.ArrayUtilities.VerticalStackArrays(ds1.wrapSelf(True), ds2.wrapSelf(False))
             descTable.AddHeaderTopRow({"", data.name1, data.name2})
         End If
         descTable.SetBody(tableBody)
@@ -780,7 +786,7 @@ Public Class UiTwoInputRefedits
                 Return Nothing
             End If
 
-            Dim vals As Double() = Global.BESHStatNG.DataManagement.ArrayUtilities.GetColumn(sdData.DataDbl, 0)
+            Dim vals As Double() = Global.BESHStatNG.Core.DataManagement.ArrayUtilities.GetColumn(sdData.DataDbl, 0)
             If vals.Length <> expectedLength Then
                 errText = $"The {labelText} range must contain the same number of rows as the paired X/Y input columns ({expectedLength})."
                 Return Nothing

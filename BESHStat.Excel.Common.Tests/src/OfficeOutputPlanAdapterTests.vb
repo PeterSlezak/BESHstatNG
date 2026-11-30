@@ -4,8 +4,8 @@ Option Strict On
 Imports System.Globalization
 Imports System.IO
 Imports System.Text.Json
-Imports BESHStatNG
-Imports BESHStatNG.ExcelCommon
+Imports BESHStatNG.Core, BESHStatNG
+Imports BESHStatNG.Excel.Common
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
 
 <TestClass>

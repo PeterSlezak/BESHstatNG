@@ -1,5 +1,7 @@
 Option Explicit On
 Option Strict On
+Imports BESHStatNG.Core
+Imports BESHStatNG.Core.distributions
 
 Imports System
 Imports System.Collections.Generic
@@ -193,17 +195,17 @@ Public Class UdfHelpersBatch2Tests
     <TestMethod>
     <TestCategory("UDF")>
     Public Sub GetCoxTieMethod_recognizes_supported_values_and_defaults_unknown()
-        Assert.AreEqual(Global.BESHStatNG.TieMethod.Breslow,
-                        UdfDataImport.GetCoxTieMethod("breslow", Global.BESHStatNG.TieMethod.Exact))
+        Assert.AreEqual(Global.BESHStatNG.Core.TieMethod.Breslow,
+                        UdfDataImport.GetCoxTieMethod("breslow", Global.BESHStatNG.Core.TieMethod.Exact))
 
-        Assert.AreEqual(Global.BESHStatNG.TieMethod.Efron,
-                        UdfDataImport.GetCoxTieMethod("efron", Global.BESHStatNG.TieMethod.Breslow))
+        Assert.AreEqual(Global.BESHStatNG.Core.TieMethod.Efron,
+                        UdfDataImport.GetCoxTieMethod("efron", Global.BESHStatNG.Core.TieMethod.Breslow))
 
-        Assert.AreEqual(Global.BESHStatNG.TieMethod.Exact,
-                        UdfDataImport.GetCoxTieMethod("exact", Global.BESHStatNG.TieMethod.Breslow))
+        Assert.AreEqual(Global.BESHStatNG.Core.TieMethod.Exact,
+                        UdfDataImport.GetCoxTieMethod("exact", Global.BESHStatNG.Core.TieMethod.Breslow))
 
-        Assert.AreEqual(Global.BESHStatNG.TieMethod.Breslow,
-                        UdfDataImport.GetCoxTieMethod("unknown", Global.BESHStatNG.TieMethod.Breslow))
+        Assert.AreEqual(Global.BESHStatNG.Core.TieMethod.Breslow,
+                        UdfDataImport.GetCoxTieMethod("unknown", Global.BESHStatNG.Core.TieMethod.Breslow))
     End Sub
 
 End Class
@@ -224,7 +226,7 @@ Public Class SurvivalUdfBatch2Tests
         Dim stat As Double = UdfAssert.AsDouble(Udfs.SurvivalUDFs.LOGRANK_STAT(time, status, group, strata, "logrank"))
         Dim pval As Double = UdfAssert.AsDouble(Udfs.SurvivalUDFs.LOGRANK_P(time, status, group, strata, "logrank"))
 
-        Dim expectedP As Double = 1.0R - Global.BESHStatNG.distributions.ChiSquareCDF(stat, 1.0R)
+        Dim expectedP As Double = 1.0R - Global.BESHStatNG.Core.distributions.ChiSquareCDF(stat, 1.0R)
 
         Assert.IsTrue(stat >= 0.0R)
         Assert.IsTrue(pval >= 0.0R AndAlso pval <= 1.0R)

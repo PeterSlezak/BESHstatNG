@@ -1,7 +1,8 @@
 Option Explicit On
 Option Strict On
+Imports BESHStatNG.Core
 Imports System
-Imports BESHStatNG.ExcelCommon
+Imports BESHStatNG.Excel.Common
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
 
 <TestClass>

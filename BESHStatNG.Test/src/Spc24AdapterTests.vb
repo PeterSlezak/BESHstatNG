@@ -5,8 +5,8 @@ Imports System
 Imports System.Collections.Generic
 Imports System.Linq
 Imports System.Reflection
-Imports BESHStatNG.ExcelCommon
-Imports BESHStatNG.StatisticalProcessControl
+Imports BESHStatNG.Excel.Common
+Imports BESHStatNG.Core.StatisticalProcessControl
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
 
 <TestClass>

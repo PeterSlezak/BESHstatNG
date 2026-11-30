@@ -1,12 +1,15 @@
 ﻿Option Explicit On
 Option Strict On
+Imports BESHStatNG.Core
+Imports BESHStatNG.Core.regression
+Imports BESHStatNG.Excel.Common
 
 Imports System
 Imports System.Collections
 Imports System.Collections.Generic
 Imports System.Globalization
 Imports System.Linq
-Imports BESHStatNG.AppInfrastructure
+Imports BESHStatNG.Core.AppInfrastructure, BESHStatNG.AppInfrastructure
 
 Namespace regression
 
@@ -26,7 +29,7 @@ Namespace regression
             End Try
         End Function
 
-        Friend Function ResolveDataColumnIndex(raw As Global.BESHStatNG.DataObj,
+        Friend Function ResolveDataColumnIndex(raw As Global.BESHStatNG.Core.DataObj,
                                                key As String,
                                                role As String,
                                                Optional analysisLabel As String = "mixed-model") As Integer
@@ -34,20 +37,20 @@ Namespace regression
             If raw.varNames Is Nothing Then CoreServices.Errors.LogAndThrow(New ApplicationException("Data object has no variable names."))
 
             Dim targetKey As String = If(key, String.Empty).Trim()
-            Dim targetBase As String = Global.BESHStatNG.RegressionDesignCore.GetCoefBaseName(targetKey).Trim()
+            Dim targetBase As String = Global.BESHStatNG.Core.RegressionDesignCore.GetCoefBaseName(targetKey).Trim()
 
             For j As Integer = 0 To raw.varNames.Length - 1
                 Dim candidate As String = If(raw.varNames(j), String.Empty).Trim()
                 If String.Equals(candidate, targetKey, StringComparison.Ordinal) Then Return j
                 If String.Equals(candidate, targetBase, StringComparison.Ordinal) Then Return j
-                If String.Equals(Global.BESHStatNG.RegressionDesignCore.GetCoefBaseName(candidate), targetBase, StringComparison.Ordinal) Then Return j
+                If String.Equals(Global.BESHStatNG.Core.RegressionDesignCore.GetCoefBaseName(candidate), targetBase, StringComparison.Ordinal) Then Return j
             Next
 
             CoreServices.Errors.LogAndThrow(New ApplicationException("Cannot resolve " & role & " variable '" & key & "' in imported " & analysisLabel & " data."))
             Return -1
         End Function
 
-        Friend Function ExtractNumericColumnFromData(raw As Global.BESHStatNG.DataObj,
+        Friend Function ExtractNumericColumnFromData(raw As Global.BESHStatNG.Core.DataObj,
                                                      columnIndex As Integer,
                                                      Optional analysisLabel As String = "mixed-model") As Double()
             If raw Is Nothing Then CoreServices.Errors.LogAndThrow(New ArgumentNullException(NameOf(raw)))
@@ -65,7 +68,7 @@ Namespace regression
             Return out
         End Function
 
-        Friend Function ExtractObjectColumnFromData(raw As Global.BESHStatNG.DataObj,
+        Friend Function ExtractObjectColumnFromData(raw As Global.BESHStatNG.Core.DataObj,
                                                     columnIndex As Integer) As Object()
             If raw Is Nothing Then CoreServices.Errors.LogAndThrow(New ArgumentNullException(NameOf(raw)))
             If raw.FinalData Is Nothing Then CoreServices.Errors.LogAndThrow(New ApplicationException("Data object has no FinalData matrix."))
@@ -79,7 +82,7 @@ Namespace regression
             Return out
         End Function
 
-        Friend Function ExtractRawNumericMatrix(raw As Global.BESHStatNG.DataObj,
+        Friend Function ExtractRawNumericMatrix(raw As Global.BESHStatNG.Core.DataObj,
                                                 rawKeys As List(Of String),
                                                 role As String,
                                                 Optional analysisLabel As String = "mixed-model") As Double(,)
@@ -99,9 +102,9 @@ Namespace regression
             Return out
         End Function
 
-        Friend Sub BuildExpandedDesignFromEffectSpecs(raw As Global.BESHStatNG.DataObj,
+        Friend Sub BuildExpandedDesignFromEffectSpecs(raw As Global.BESHStatNG.Core.DataObj,
                                                       effectItems As IEnumerable,
-                                                      termSpecs As Dictionary(Of String, Global.BESHStatNG.TermSpec),
+                                                      termSpecs As Dictionary(Of String, Global.BESHStatNG.Core.TermSpec),
                                                       includeIntercept As Boolean,
                                                       role As String,
                                                       ByRef design(,) As Double,
@@ -109,16 +112,16 @@ Namespace regression
                                                       Optional analysisLabel As String = "mixed-model")
             If raw Is Nothing Then CoreServices.Errors.LogAndThrow(New ArgumentNullException(NameOf(raw)))
             If effectItems Is Nothing Then CoreServices.Errors.LogAndThrow(New ArgumentNullException(NameOf(effectItems)))
-            If termSpecs Is Nothing Then termSpecs = New Dictionary(Of String, Global.BESHStatNG.TermSpec)(StringComparer.Ordinal)
+            If termSpecs Is Nothing Then termSpecs = New Dictionary(Of String, Global.BESHStatNG.Core.TermSpec)(StringComparer.Ordinal)
 
-            Dim rawKeys As List(Of String) = Global.BESHStatNG.RegressionDesignCore.GetRequiredRawVarKeys(effectItems, termSpecs)
+            Dim rawKeys As List(Of String) = Global.BESHStatNG.Core.RegressionDesignCore.GetRequiredRawVarKeys(effectItems, termSpecs)
             Dim expanded(,) As Double = Nothing
             Dim expandedNames() As String = New String() {}
 
             If rawKeys.Count > 0 Then
                 Dim rawMatrix(,) As Double = ExtractRawNumericMatrix(raw, rawKeys, role, analysisLabel)
 
-                Global.BESHStatNG.RegressionDesignCore.BuildExpandedPredictorMatrix(rawX:=rawMatrix,
+                Global.BESHStatNG.Core.RegressionDesignCore.BuildExpandedPredictorMatrix(rawX:=rawMatrix,
                                                                                     rawXKeys:=rawKeys,
                                                                                     effectItems:=effectItems,
                                                                                     termSpecs:=termSpecs,
@@ -130,8 +133,8 @@ Namespace regression
             If expandedNames Is Nothing Then expandedNames = New String() {}
 
             If includeIntercept Then
-                design = Global.BESHStatNG.ExcelCommon.UdfLmmInputPreparation38.AddInterceptColumn(expanded, raw.nRows)
-                designNames = Global.BESHStatNG.ExcelCommon.UdfLmmInputPreparation38.AddInterceptName(expandedNames)
+                design = Global.BESHStatNG.Excel.Common.UdfLmmInputPreparation38.AddInterceptColumn(expanded, raw.nRows)
+                designNames = Global.BESHStatNG.Excel.Common.UdfLmmInputPreparation38.AddInterceptName(expandedNames)
             Else
                 If expanded Is Nothing OrElse expandedNames.Length = 0 Then
                     CoreServices.Errors.LogAndThrow(New ApplicationException("The " & role & " design contains no columns. Add at least one " & role & " or enable its intercept."))
@@ -145,12 +148,12 @@ Namespace regression
         Friend Function AddInterceptIfRequested(x(,) As Double, includeIntercept As Boolean) As Double(,)
             If Not includeIntercept Then Return x
             If x Is Nothing Then CoreServices.Errors.LogAndThrow(New ArgumentNullException(NameOf(x)))
-            Return Global.BESHStatNG.ExcelCommon.UdfLmmInputPreparation38.AddInterceptColumn(x, x.GetLength(0))
+            Return Global.BESHStatNG.Excel.Common.UdfLmmInputPreparation38.AddInterceptColumn(x, x.GetLength(0))
         End Function
 
         Friend Function AddInterceptNameIfRequested(names() As String, includeIntercept As Boolean) As String()
             If Not includeIntercept Then Return If(names, New String() {})
-            Return Global.BESHStatNG.ExcelCommon.UdfLmmInputPreparation38.AddInterceptName(names)
+            Return Global.BESHStatNG.Excel.Common.UdfLmmInputPreparation38.AddInterceptName(names)
         End Function
 
         Friend Function DefaultNames(count As Integer, prefix As String) As String()
@@ -306,7 +309,7 @@ Namespace regression
             values.Add(value)
         End Sub
 
-        Friend Function RandomAuthoringRequiresGeneralGSideStructure(termSpecs As Dictionary(Of String, Global.BESHStatNG.TermSpec),
+        Friend Function RandomAuthoringRequiresGeneralGSideStructure(termSpecs As Dictionary(Of String, Global.BESHStatNG.Core.TermSpec),
                                                                       authoredRandomEffectCount As Integer,
                                                                       includeRandomIntercept As Boolean) As Boolean
             If authoredRandomEffectCount < 0 Then authoredRandomEffectCount = 0
@@ -315,10 +318,10 @@ Namespace regression
             If authoredRandomEffectCount + If(includeRandomIntercept, 1, 0) > 2 Then Return True
 
             If termSpecs IsNot Nothing Then
-                For Each kvp As KeyValuePair(Of String, Global.BESHStatNG.TermSpec) In termSpecs
-                    Dim spec As Global.BESHStatNG.TermSpec = kvp.Value
+                For Each kvp As KeyValuePair(Of String, Global.BESHStatNG.Core.TermSpec) In termSpecs
+                    Dim spec As Global.BESHStatNG.Core.TermSpec = kvp.Value
                     If spec Is Nothing Then Continue For
-                    If spec.Scale = Global.BESHStatNG.PredictorScale.Categorical Then Return True
+                    If spec.Scale = Global.BESHStatNG.Core.PredictorScale.Categorical Then Return True
                     If Not String.Equals(spec.Kind, "MainEffect", StringComparison.OrdinalIgnoreCase) Then Return True
                     If spec.Degree > 1 Then Return True
                 Next

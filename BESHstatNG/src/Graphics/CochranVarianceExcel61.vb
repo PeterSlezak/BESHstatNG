@@ -1,9 +1,11 @@
 Option Explicit On
 Option Strict Off
+Imports BESHStatNG.Core
+Imports BESHStatNG.Core.parametric
 Imports System
 Imports System.Linq
 Imports Microsoft.Office.Interop.Excel
-Imports BESHStatNG.ExcelCommon
+Imports BESHStatNG.Excel.Common
 
 Namespace graphics
     'Standard Excel marker-only category chart, with two ordinary line series.

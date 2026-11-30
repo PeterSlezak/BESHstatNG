@@ -5,7 +5,7 @@ Imports System.Collections.Generic
 Imports System.Collections.ObjectModel
 Imports System.Threading.Tasks
 
-Namespace ExcelCommon
+
     Public Enum DiagnosticSeverity
         Debug = 0
         Information = 1
@@ -175,4 +175,3 @@ Namespace ExcelCommon
             Return ReportAsync("diagnostic.run.ended", "invocation")
         End Function
     End Class
-End Namespace

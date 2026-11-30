@@ -2,7 +2,7 @@ Option Explicit On
 Option Strict On
 
 Imports System
-Imports BESHStatNG.Matrix
+Imports BESHStatNG.Core.Matrix
 
 Namespace Multivariate
     ''' <summary>Normal-theory joint covariance GLS. No runtime reference-package dependency.</summary>

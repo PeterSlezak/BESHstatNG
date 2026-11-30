@@ -4,7 +4,7 @@ Option Strict On
 Imports System
 Imports System.Collections.Generic
 Imports System.Text
-Imports BESHStatNG.AppInfrastructure
+Imports BESHStatNG.Core.AppInfrastructure
 
 Namespace Resampling
 

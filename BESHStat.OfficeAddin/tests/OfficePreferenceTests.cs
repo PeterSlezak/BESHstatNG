@@ -1,7 +1,7 @@
 using BESHStat.OfficeAddin.Infrastructure;
 using BESHStat.OfficeAddin.Services;
-using BESHStatNG.AppInfrastructure;
-using BESHStatNG.ExcelCommon;
+using BESHStatNG.Core.AppInfrastructure;
+using BESHStatNG.Excel.Common;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 

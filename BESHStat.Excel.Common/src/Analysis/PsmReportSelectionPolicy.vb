@@ -1,12 +1,13 @@
 Option Explicit On
 Option Strict On
 Option Infer On
+Imports BESHStatNG.Core
 Imports System
 Imports System.Collections.Generic
 Imports System.Linq
-Imports BESHStatNG.CausalInference
+Imports BESHStatNG.Core.CausalInference
 
-Namespace ExcelCommon
+
     Public Enum PsmReportSection
         InputData
         Results
@@ -72,4 +73,3 @@ Namespace ExcelCommon
             Return Array.AsReadOnly(If(available, {New PsmReportSheet(PsmReportSection.Cem, "CEM")}, New PsmReportSheet() {}))
         End Function
     End Class
-End Namespace

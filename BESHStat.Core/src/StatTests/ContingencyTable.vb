@@ -2,7 +2,7 @@
 Option Strict On
 
 Imports System.Globalization
-Imports BESHStatNG.AppInfrastructure
+Imports BESHStatNG.Core.AppInfrastructure
 
 Namespace contingencytable
 
@@ -56,7 +56,7 @@ Namespace contingencytable
             Dim a As Double, b As Double, c As Double, d As Double
             Dim SumNum As Double, SumDenom As Double, SumOR1 As Double, SumOR2 As Double, n As Double
             Dim sum1 As Double, sum2 As Double, Sum3 As Double
-            Dim z As Double = distributions.ZCritTwoSided(alpha)
+            Dim z As Double = Global.BESHStatNG.Core.distributions.ZCritTwoSided(alpha)
             Dim rowsNo As Integer = data.GetLength(0)
 
             If (rowsNo Mod 2 <> 0) Or (data.GetUpperBound(1) <> 1) Then 'check imput data dimension
@@ -89,7 +89,7 @@ Namespace contingencytable
 
             Dim out = New TestResult
             out.TestStatistics1 = Math.Max(0.0R, Math.Abs(SumNum) - 0.5R) ^ 2 / SumDenom
-            out.Pvalue = 1.0 - distributions.ChiSquareCDF(out.TestStatistics1, 1)
+            out.Pvalue = 1.0 - Global.BESHStatNG.Core.distributions.ChiSquareCDF(out.TestStatistics1, 1)
 
             Dim ci As New ConfidenceIntervalResult
             ci.alpha = alpha
@@ -138,7 +138,7 @@ Namespace contingencytable
         ''' </example>
         Public Function SingleProportion(NoResp As Integer, TotalN As Integer, Optional alpha As Double = 0.05) As ConfidenceIntervalResult
 
-            Dim z As Double = distributions.ZCritTwoSided(alpha)
+            Dim z As Double = Global.BESHStatNG.Core.distributions.ZCritTwoSided(alpha)
             Dim z2 As Double = z * z
             Dim a As Double = 2.0 * NoResp + z2
             Dim b As Double = z * Math.Sqrt(z2 + 4.0 * NoResp * (1 - NoResp / TotalN))
@@ -193,7 +193,7 @@ Namespace contingencytable
         ''' ' Output: Estimate ≈ 0.15, CI ≈ 0.037 to 0.263
         ''' </example>
         Public Function TwoIndependentProportions(NoResp1 As Integer, TotalN1 As Integer, NoResp2 As Integer, TotalN2 As Integer, Optional alpha As Double = 0.05) As ConfidenceIntervalResult
-            Dim z As Double = distributions.ZCritTwoSided(alpha)
+            Dim z As Double = Global.BESHStatNG.Core.distributions.ZCritTwoSided(alpha)
             Dim z2 As Double = z * z
             Dim out = New ConfidenceIntervalResult
             out.alpha = alpha
@@ -260,7 +260,7 @@ Namespace contingencytable
 
             Dim n As Double = a + b + c + d
             If n > 1000 Then
-                CoreServices.Log("Too large sample size for exact computation.", AppInfrastructure.LogMsgType.Warn)
+                CoreServices.Log("Too large sample size for exact computation.", Global.BESHStatNG.Core.AppInfrastructure.LogMsgType.Warn)
                 Return Nothing
             End If
             Dim min As Integer = Minimum(a, b, c, d)
@@ -348,7 +348,7 @@ Namespace contingencytable
         ''' </example>
         Public Function PairedProportions(TotalN As Integer, NoResp1 As Integer, NoResp2 As Integer, RespBoth As Integer, Optional alpha As Double = 0.05) As ConfidenceIntervalResult
             Dim phi As Double, a As Double, b As Double, c As Double
-            Dim z As Double = distributions.ZCritTwoSided(alpha)
+            Dim z As Double = Global.BESHStatNG.Core.distributions.ZCritTwoSided(alpha)
             Dim z2 As Double = z * z
             Dim out = New ConfidenceIntervalResult
             out.alpha = alpha
@@ -453,27 +453,27 @@ Namespace contingencytable
             If S > 0 Then
                 If r > 0 Then
                     ci.Estimate = r / S
-                    ci.LowerLimit = r / ((S + 1) * distributions.F_Inv_RT(alpha / 2.0, 2.0 * (S + 1), 2.0 * r))
-                    ci.UpperLimit = ((r + 1) * distributions.F_Inv_RT(alpha / 2.0, 2.0 * (r + 1), 2.0 * S)) / S
+                    ci.LowerLimit = r / ((S + 1) * Global.BESHStatNG.Core.distributions.F_Inv_RT(alpha / 2.0, 2.0 * (S + 1), 2.0 * r))
+                    ci.UpperLimit = ((r + 1) * Global.BESHStatNG.Core.distributions.F_Inv_RT(alpha / 2.0, 2.0 * (r + 1), 2.0 * S)) / S
 
                 ElseIf r = 0 Then
                     ci.Estimate = r / S
                     ci.LowerLimit = 0.0
-                    ci.UpperLimit = ((r + 1) * distributions.F_Inv_RT(alpha / 2.0, 2.0 * (r + 1), 2 * S)) / S
+                    ci.UpperLimit = ((r + 1) * Global.BESHStatNG.Core.distributions.F_Inv_RT(alpha / 2.0, 2.0 * (r + 1), 2 * S)) / S
 
                 End If
             ElseIf S = 0 Then
                 ci.Estimate = Double.PositiveInfinity
                 ci.UpperLimit = Double.PositiveInfinity
-                ci.LowerLimit = r / ((S + 1) * distributions.F_Inv_RT(alpha / 2.0, 2.0 * (S + 1), 2.0 * r))
+                ci.LowerLimit = r / ((S + 1) * Global.BESHStatNG.Core.distributions.F_Inv_RT(alpha / 2.0, 2.0 * (S + 1), 2.0 * r))
                 ci.strConfidenceInterval = Convert.ToSingle(ci.LowerLimit).ToString(CultureInfo.CurrentCulture) + " to infinity"
             End If
 
             If r > S Then
                 ' Reciprocal F identity: same upper tail without subtraction from one.
-                tst.Pvalue = 2.0 * distributions.F_CDF((S + 1.0) / r, 2.0 * r, 2.0 * (S + 1.0))
+                tst.Pvalue = 2.0 * Global.BESHStatNG.Core.distributions.F_CDF((S + 1.0) / r, 2.0 * r, 2.0 * (S + 1.0))
             ElseIf r < S Then
-                tst.Pvalue = 2.0 * distributions.F_CDF((r + 1.0) / S, 2.0 * S, 2.0 * (r + 1.0))
+                tst.Pvalue = 2.0 * Global.BESHStatNG.Core.distributions.F_CDF((r + 1.0) / S, 2.0 * S, 2.0 * (r + 1.0))
             Else
                 tst.Pvalue = 1.0
             End If
@@ -556,7 +556,7 @@ Namespace contingencytable
 
             Dim out = New TestResult
             out.TestStatistics1 = chisq
-            out.Pvalue = 1.0 - distributions.ChiSquareCDF(chisq, df)
+            out.Pvalue = 1.0 - Global.BESHStatNG.Core.distributions.ChiSquareCDF(chisq, df)
             Dim cramerv As Double = Math.Sqrt(chisq / (sum * Math.Min(nrows - 1, Ncolumns - 1)))  'Cramer V
             Dim pearson As Double = Math.Sqrt(chisq / (chisq + sum))  'Pearson Contingency Coefficient
             Dim phi As Double = Math.Sqrt(chisq / sum)  'Phi
@@ -624,7 +624,7 @@ Namespace contingencytable
             Dim woolfText As String = String.Empty, conditionalText As String = String.Empty
             If woolfAvailable Then
                 ' Preserve the existing positive-cell Woolf arithmetic and order.
-                Dim q As Double = distributions.NormSInv(1.0R - alpha / 2.0R)
+                Dim q As Double = Global.BESHStatNG.Core.distributions.NormSInv(1.0R - alpha / 2.0R)
                 Dim se As Double = Math.Sqrt(1.0R / a + 1.0R / b + 1.0R / c + 1.0R / d)
                 woolf.LowerLimit = Math.Exp(Math.Log(woolf.Estimate) - q * se)
                 woolf.UpperLimit = Math.Exp(Math.Log(woolf.Estimate) + q * se)
@@ -690,7 +690,7 @@ Namespace contingencytable
             out.alpha = alpha
             out.Estimate = (a / (a + c)) / (b / (b + d))
             Dim SE As Double = Math.Sqrt((c / (a * (a + c))) + (d / (b * (b + d))))
-            Dim q = distributions.NormSInv(1.0 - alpha / 2.0)
+            Dim q = Global.BESHStatNG.Core.distributions.NormSInv(1.0 - alpha / 2.0)
             out.LowerLimit = Math.Exp(Math.Log(out.Estimate) - (q * SE))
             out.UpperLimit = Math.Exp(Math.Log(out.Estimate) + (q * SE))
 
@@ -782,9 +782,9 @@ Namespace contingencytable
 
             Dim out = New TestResult
             out.TestStatistics1 = Chi2CochranA 'Cocharn Armitage test for linearity
-            out.Pvalue = 1.0 - distributions.ChiSquareCDF(out.TestStatistics1, 1)
+            out.Pvalue = 1.0 - Global.BESHStatNG.Core.distributions.ChiSquareCDF(out.TestStatistics1, 1)
             out.TestStatistics2 = Chi2Departure - Chi2CochranA 'departure from linearity (i.e. remaininng non-linearity)
-            out.Pvalue2 = 1.0 - distributions.ChiSquareCDF(out.TestStatistics2, rowsNo - 2)
+            out.Pvalue2 = 1.0 - Global.BESHStatNG.Core.distributions.ChiSquareCDF(out.TestStatistics2, rowsNo - 2)
 
             Return out
         End Function
@@ -951,7 +951,7 @@ Namespace contingencytable
             tauC.DF1 = ((2 * minIJ) / ((minIJ - 1) * points ^ 2)) * Math.Sqrt((SumASE0 - ((p * 2 - q * 2) ^ 2 / points)))
             SomersD.DF1 = (2.0 / wr_sas ^ 2) * Math.Sqrt(v_sas2)
             'confidence interval at the selected level
-            Dim qq = distributions.NormSInv(1.0 - alpha / 2.0)
+            Dim qq = Global.BESHStatNG.Core.distributions.NormSInv(1.0 - alpha / 2.0)
             Dim taubLower = taub.TestStatistics1 - qq * taub.DF1, taubUpper = taub.TestStatistics1 + qq * taub.DF1
             taub.strSpecialInformation = taubLower.ToString("0.#########", CultureInfo.CurrentCulture) & " to " & taubUpper.ToString("0.#########", CultureInfo.CurrentCulture)
             Dim tauCLower = tauC.TestStatistics1 - qq * tauC.DF1, tauCUpper = tauC.TestStatistics1 + qq * tauC.DF1
@@ -961,10 +961,10 @@ Namespace contingencytable
             Dim SomersDLower = SomersD.TestStatistics1 - qq * SomersD.DF1, SomersDUpper = SomersD.TestStatistics1 + qq * SomersD.DF1
             SomersD.strSpecialInformation = SomersDLower.ToString("0.#########", CultureInfo.CurrentCulture) & " to " & SomersDUpper.ToString("0.#########", CultureInfo.CurrentCulture)
             'two-sided P-values
-            taub.Pvalue = (1.0 - distributions.PNorm(Math.Abs(taub.TestStatistics1 / taub.DF1))) * 2.0
-            tauC.Pvalue = (1.0 - distributions.PNorm(Math.Abs(tauC.TestStatistics1 / tauC.DF1))) * 2.0
-            Gamma.Pvalue = (1.0 - distributions.PNorm(Math.Abs(Gamma.TestStatistics1 / Gamma.DF1))) * 2.0
-            SomersD.Pvalue = (1.0 - distributions.PNorm(Math.Abs(SomersD.TestStatistics1 / SomersD.DF1))) * 2.0
+            taub.Pvalue = (1.0 - Global.BESHStatNG.Core.distributions.PNorm(Math.Abs(taub.TestStatistics1 / taub.DF1))) * 2.0
+            tauC.Pvalue = (1.0 - Global.BESHStatNG.Core.distributions.PNorm(Math.Abs(tauC.TestStatistics1 / tauC.DF1))) * 2.0
+            Gamma.Pvalue = (1.0 - Global.BESHStatNG.Core.distributions.PNorm(Math.Abs(Gamma.TestStatistics1 / Gamma.DF1))) * 2.0
+            SomersD.Pvalue = (1.0 - Global.BESHStatNG.Core.distributions.PNorm(Math.Abs(SomersD.TestStatistics1 / SomersD.DF1))) * 2.0
 
             Return New OrdinalAssociationResult({
                 New OrdinalAssociationMeasure("ordinal.tau-b", "Kendall's tau-b", taub, taubLower, taubUpper, alpha),

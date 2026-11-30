@@ -138,7 +138,7 @@ Public NotInheritable Class BoxPlotDataCore
     Public Shared Function Compute(values(,) As Double, labels() As String, Optional jitterHalfWidth As Double = 0.12) As BoxPlotSeriesData
         Dim groups(values.GetLength(1) - 1)() As Double
         For i As Integer = 0 To groups.Length - 1
-            groups(i) = DataManagement.ArrayUtilities.GetColumn(values, i)
+            groups(i) = Global.BESHStatNG.Core.DataManagement.ArrayUtilities.GetColumn(values, i)
         Next
         Return Compute(groups, labels, jitterHalfWidth)
     End Function

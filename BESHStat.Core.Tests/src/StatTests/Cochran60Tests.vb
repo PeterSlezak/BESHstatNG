@@ -5,7 +5,7 @@ Imports System.Globalization
 Imports System.IO
 Imports System.Xml.Linq
 Imports System.Threading
-Imports BESHStatNG.parametric
+Imports BESHStatNG.Core.parametric
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
 
 <TestClass>

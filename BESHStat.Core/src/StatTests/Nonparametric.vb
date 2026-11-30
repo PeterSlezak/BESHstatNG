@@ -5,10 +5,10 @@ Imports System.Collections.ObjectModel
 Imports System.Linq
 Imports System.Text
 Imports System.Globalization
-Imports BESHStatNG.AppInfrastructure
-Imports BESHStatNG.DataManagement
-Imports BESHStatNG.Matrix
-Imports BESHStatNG.Resampling
+Imports BESHStatNG.Core.AppInfrastructure
+Imports BESHStatNG.Core.DataManagement
+Imports BESHStatNG.Core.Matrix
+Imports BESHStatNG.Core.Resampling
 
 
 Namespace nonparametric
@@ -239,7 +239,7 @@ Namespace nonparametric
             Next
 
             Array.Sort(diffs)
-            Dim zCrit As Double = distributions.ZCritTwoSided(alpha)
+            Dim zCrit As Double = Global.BESHStatNG.Core.distributions.ZCritTwoSided(alpha)
 
             If Me.n1 <= 20 And Me.n2 <= 20 AndAlso Math.Abs(alpha - exactAlpha) < 0.0000001 Then
                 Me.Shift.Estimate = Median(diffs)
@@ -435,7 +435,7 @@ Namespace nonparametric
             Dim z As Double = (u - (Me.n1 * Me.n2) / 2.0 + 0.5) / Math.Sqrt(sig)
 
             'we want negative Z, therefore -abs(Z) to obtain one side p-value from distribution function
-            P_value = 2.0 * distributions.PNorm(-Math.Abs(z))
+            P_value = 2.0 * Global.BESHStatNG.Core.distributions.PNorm(-Math.Abs(z))
 
             'output
             Me.MWresult.Pvalue = P_value
@@ -702,7 +702,7 @@ Namespace nonparametric
             Me.Shift.Estimate = Median(MeanOfDiffs)
             Me.Shift.alpha = alpha
             Const exactAlpha As Double = 0.05
-            Dim zCrit As Double = distributions.ZCritTwoSided(alpha)
+            Dim zCrit As Double = Global.BESHStatNG.Core.distributions.ZCritTwoSided(alpha)
 
             If n > 3 And n <= 50 AndAlso Math.Abs(alpha - exactAlpha) < 0.0000001 Then 'exact quantiles
                 Me.Shift.LowerLimit = MeanOfDiffs(W25(n) - 1)
@@ -794,7 +794,7 @@ Namespace nonparametric
 
             With Me.WilcoxonTestresult
                 .TestStatistics1 = z
-                .Pvalue = 2.0 * distributions.PNorm(-Math.Abs(z)) '*2 to obtain two-tail probability
+                .Pvalue = 2.0 * Global.BESHStatNG.Core.distributions.PNorm(-Math.Abs(z)) '*2 to obtain two-tail probability
             End With
 
             ' Exact pvalue using Dynamic programming distribution
@@ -888,7 +888,7 @@ Namespace nonparametric
 
             Dim min As Double = Math.Min(Npoz, Nneg)
 
-            Me.pSignTestResults.Pvalue = Math.Min(1.0, 2.0 * distributions.BinomDist(min, Npoz + Nneg, 0.5, True))
+            Me.pSignTestResults.Pvalue = Math.Min(1.0, 2.0 * Global.BESHStatNG.Core.distributions.BinomDist(min, Npoz + Nneg, 0.5, True))
             Me.pSignTestResults.TestStatistics1 = Npoz
 
             Return Me.pSignTestResults
@@ -1152,13 +1152,13 @@ Namespace nonparametric
             Me.CorrelationResult.TestStatistics1 = rhoObs
             Dim t = rhoObs * Math.Sqrt((n - 2) / (1.0 - rhoObs * rhoObs))
             'two-sided
-            Me.CorrelationResult.Pvalue = distributions.T_2T(Math.Abs(t), n - 2)
+            Me.CorrelationResult.Pvalue = Global.BESHStatNG.Core.distributions.T_2T(Math.Abs(t), n - 2)
             'upper side
-            Me.CorrelationResult.PvalueUpperSide = distributions.T_RT(t, n - 2)
+            Me.CorrelationResult.PvalueUpperSide = Global.BESHStatNG.Core.distributions.T_RT(t, n - 2)
             'lower side
-            Me.CorrelationResult.PvalueLowerSide = distributions.T_CDF(t, n - 2)
+            Me.CorrelationResult.PvalueLowerSide = Global.BESHStatNG.Core.distributions.T_CDF(t, n - 2)
 
-            Dim z As Double = distributions.ZCritTwoSided(alpha)
+            Dim z As Double = Global.BESHStatNG.Core.distributions.ZCritTwoSided(alpha)
 
             Me.correlationCI = New ConfidenceIntervalResult
             Me.correlationCI.alpha = alpha
@@ -1212,7 +1212,7 @@ Namespace nonparametric
             Dim t3 As Double = 0.0131 - 0.00046 * Y
             Dim t4 As Double = 0.0072 - 0.0831 * b + Y * b * t3
             Dim u As Double = x * b * (0.2274 + b * T1 + Y * (-0.0758 + b * T2 - Y * b * (0.0879 + 0.0151 * b - Y * t4)))
-            Dim PRHO As Double = u / Math.Exp(Y / 2.0) + (1.0 - distributions.PNorm(x)) 'Fit probability
+            Dim PRHO As Double = u / Math.Exp(Y / 2.0) + (1.0 - Global.BESHStatNG.Core.distributions.PNorm(x)) 'Fit probability
 
             If PRHO > 1.0 Then
                 Me.CorrelationResult.PvalueExact = 0.5
@@ -1563,11 +1563,11 @@ Namespace nonparametric
             Me.CorrelationResult.TestStatistics1 = tauObs
             Dim z = tauObs / Math.Sqrt((4 * n + 10) / (9 * n * (n - 1)))
             'two-sided
-            Me.CorrelationResult.Pvalue = 2.0 * (1.0 - distributions.PNorm(Math.Abs(z)))
+            Me.CorrelationResult.Pvalue = 2.0 * (1.0 - Global.BESHStatNG.Core.distributions.PNorm(Math.Abs(z)))
             'upper side
-            Me.CorrelationResult.PvalueUpperSide = 1.0 - distributions.PNorm(z)
+            Me.CorrelationResult.PvalueUpperSide = 1.0 - Global.BESHStatNG.Core.distributions.PNorm(z)
             'lower side
-            Me.CorrelationResult.PvalueLowerSide = distributions.PNorm(z)
+            Me.CorrelationResult.PvalueLowerSide = Global.BESHStatNG.Core.distributions.PNorm(z)
 
 
             'Kendall TAU Confidence Interval as described in
@@ -1575,7 +1575,7 @@ Namespace nonparametric
             Me.correlationCI = New ConfidenceIntervalResult
             Me.correlationCI.alpha = alpha
             Me.correlationCI.Estimate = tauObs
-            Dim zz As Double = distributions.ZCritTwoSided(alpha)
+            Dim zz As Double = Global.BESHStatNG.Core.distributions.ZCritTwoSided(alpha)
             Me.correlationCI.LowerLimit = tauObs - Me.pSE * zz
             If Me.correlationCI.LowerLimit < -1.0 Then Me.correlationCI.LowerLimit = -1.0
             Me.correlationCI.UpperLimit = tauObs + Me.pSE * zz
@@ -1626,7 +1626,7 @@ Namespace nonparametric
             Dim c6 As Double = (H(13) * 0.00014878 + H(15) * 0.0000027338)
 
             Dim Sc As Double = r * (H(3) * c1 + r * (H(5) * c2 + H(7) * c3 + r * (H(9) * c4 + H(11) * c5 + r * c6)))
-            Dim P_value As Double = Sc * 0.398942 * Math.Exp(-0.3 * X * X) + (1.0 - distributions.PNorm(X))
+            Dim P_value As Double = Sc * 0.398942 * Math.Exp(-0.3 * X * X) + (1.0 - Global.BESHStatNG.Core.distributions.PNorm(X))
 
             If P_value > 1.0 Then
                 Me.CorrelationResult.PvalueExact = 0.5
@@ -1839,8 +1839,8 @@ Namespace nonparametric
             'output
             KWResult.TestStatistics1 = H
             KWResult.TestStatistics2 = Hcor
-            KWResult.Pvalue = 1.0 - distributions.ChiSquareCDF(H, NoGroups - 1)
-            KWResult.Pvalue2 = 1.0 - distributions.ChiSquareCDF(Hcor, NoGroups - 1)
+            KWResult.Pvalue = 1.0 - Global.BESHStatNG.Core.distributions.ChiSquareCDF(H, NoGroups - 1)
+            KWResult.Pvalue2 = 1.0 - Global.BESHStatNG.Core.distributions.ChiSquareCDF(Hcor, NoGroups - 1)
 
             Return KWResult
         End Function
@@ -1894,7 +1894,7 @@ Namespace nonparametric
                     pMCP(ii, 0) = varNames(i) & " vs " & varNames(j)  'contrast name
                     pMCP(ii, 1) = (Me.rankSums(i) / data(i).Length) - (Me.rankSums(j) / data(j).Length) 'mean rank difference
                     pMCP(ii, 2) = Math.Abs(Convert.ToDouble(pMCP(ii, 1))) / Math.Sqrt(a * (1 / data(i).Length + 1 / data(j).Length))
-                    pMCP(ii, 3) = 2.0 * (1.0 - distributions.PNorm(Convert.ToDouble(pMCP(ii, 2)))) * (NoGroups * (NoGroups - 1) / 2)
+                    pMCP(ii, 3) = 2.0 * (1.0 - Global.BESHStatNG.Core.distributions.PNorm(Convert.ToDouble(pMCP(ii, 2)))) * (NoGroups * (NoGroups - 1) / 2)
                     If Convert.ToDouble(pMCP(ii, 3)) >= 1.0 Then pMCP(ii, 3) = 1.0
                     ii += 1
                 Next
@@ -2150,13 +2150,13 @@ Namespace nonparametric
                     Conover(ii, 0) = varNames(i) & " vs " & varNames(j)  'contrast name
                     Conover(ii, 1) = MeanRanks(i) * NoBlocks - MeanRanks(j) * NoBlocks
                     Conover(ii, 2) = Math.Abs(Convert.ToDouble(Conover(ii, 1))) / CompCrit
-                    Conover(ii, 3) = distributions.T_2T(Convert.ToDouble(Conover(ii, 2)), (NoBlocks - 1) * (NoGroups - 1))
+                    Conover(ii, 3) = Global.BESHStatNG.Core.distributions.T_2T(Convert.ToDouble(Conover(ii, 2)), (NoBlocks - 1) * (NoGroups - 1))
 
                     'MCP according the SPSS
                     SPSS(ii, 0) = Conover(ii, 0)  'contrast name
                     SPSS(ii, 1) = Conover(ii, 1)
                     SPSS(ii, 2) = Math.Abs(Convert.ToDouble(Conover(ii, 1)) / NoBlocks) / Math.Sqrt(SE)
-                    SPSS(ii, 3) = 2.0 * (1.0 - distributions.PNorm(Convert.ToDouble(SPSS(ii, 2))))
+                    SPSS(ii, 3) = 2.0 * (1.0 - Global.BESHStatNG.Core.distributions.PNorm(Convert.ToDouble(SPSS(ii, 2))))
                     SPSS(ii, 3) = Convert.ToDouble(SPSS(ii, 3)) * Ncontrast 'now it is adjusted for MC
                     If Convert.ToDouble(SPSS(ii, 3)) > 1.0 Then SPSS(ii, 3) = 1.0
 
@@ -2239,8 +2239,8 @@ Namespace nonparametric
 
             Me.FriedmanResult.TestStatistics1 = T1
             Me.FriedmanResult.TestStatistics2 = T2
-            Me.FriedmanResult.Pvalue = 1.0 - distributions.ChiSquareCDF(T1, (NoGroups - 1))
-            Me.FriedmanResult.Pvalue2 = distributions.F_RT(T2, NoGroups - 1, (NoBlocks - 1) * (NoGroups - 1))
+            Me.FriedmanResult.Pvalue = 1.0 - Global.BESHStatNG.Core.distributions.ChiSquareCDF(T1, (NoGroups - 1))
+            Me.FriedmanResult.Pvalue2 = Global.BESHStatNG.Core.distributions.F_RT(T2, NoGroups - 1, (NoBlocks - 1) * (NoGroups - 1))
 
             If ranksAvailable Then
                 Me.computedSumRanks = CType(rankSums.Clone(), Double())
@@ -2505,7 +2505,7 @@ Namespace nonparametric
             'will produce a very wide interval including all 10 pairwise slopes when alpha = 0.05.
 
             'if there are less then 5 distinct points, then confidence limits are the min and max calculated slope
-            Dim q As Double = distributions.NormSInv(1.0 - alpha / 2.0)
+            Dim q As Double = Global.BESHStatNG.Core.distributions.NormSInv(1.0 - alpha / 2.0)
             Dim lLLrank As Long = (ii - q * Math.Sqrt((n * (n - 1) * (2 * n + 5)) / 18)) / 2
             If lLLrank < 1 Then lLLrank = 1
             Dim lULrank As Long = (ii + q * Math.Sqrt((n * (n - 1) * (2 * n + 5)) / 18)) / 2
@@ -2797,7 +2797,7 @@ Namespace nonparametric
             Dim CovInv = MatrixDecompositionCore.InvertMatrix(CovMat2, method:="CHOL") 'find inverese using LU decomposition
             Dim TestStatistic = MatrixArithmeticCore.Multiply(MatrixArithmeticCore.Multiply(MatrixArithmeticCore.Transpose(RanksSum2), CovInv), RanksSum2)
 
-            Dim P_value As Double = 1.0 - distributions.ChiSquareCDF(TestStatistic(0, 0), NoColumns - 1)
+            Dim P_value As Double = 1.0 - Global.BESHStatNG.Core.distributions.ChiSquareCDF(TestStatistic(0, 0), NoColumns - 1)
 
             'return outcomes-----------------------------------------------------
             Dim out = New TestResult

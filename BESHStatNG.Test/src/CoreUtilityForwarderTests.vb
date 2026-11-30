@@ -3,9 +3,9 @@ Option Strict On
 
 Imports System.Collections.Generic
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
-Imports BESHStatNG
-Imports BESHStatNG.DataManagement
-Imports BESHStatNG.Matrix
+Imports BESHStatNG.Core, BESHStatNG
+Imports BESHStatNG.Core.DataManagement
+Imports BESHStatNG.Core.Matrix, BESHStatNG.Matrix
 
 <TestClass()>
 Public Class CoreUtilityForwarderTests
@@ -46,7 +46,7 @@ Public Class CoreUtilityForwarderTests
         Dim first() As String = {"A", "A", "B", "C"}
         Dim second() As String = {"A", "C"}
 
-        Dim legacy = Global.BESHStatNG.DataManagement.RowArrayUtilities.FindCommonItems(first, second)
+        Dim legacy = Global.BESHStatNG.Core.DataManagement.RowArrayUtilities.FindCommonItems(first, second)
         Dim core As New Dictionary(Of Integer, String) From {{0, "A"}, {1, "A"}, {3, "C"}}
 
         Assert.AreEqual(core.Count, legacy.Count)
@@ -66,7 +66,7 @@ Public Class CoreUtilityForwarderTests
         }
         Dim core As Integer(,) = {{1, 2, 102}, {1, 1, 101}, {2, 3, 203}, {2, 1, 201}}
 
-        Global.BESHStatNG.DataManagement.RowArrayUtilities.SortRows(legacy, "0,A,1,D", 0, legacy.GetUpperBound(0))
+        Global.BESHStatNG.Core.DataManagement.RowArrayUtilities.SortRows(legacy, "0,A,1,D", 0, legacy.GetUpperBound(0))
 
         AssertMatrixEqual(core, legacy)
     End Sub
@@ -77,7 +77,7 @@ Public Class CoreUtilityForwarderTests
 
         CollectionAssert.AreEqual(
             New Integer() {20, 30, 40},
-            Global.BESHStatNG.DataManagement.ArrayUtilities.Slice(data, 1, 3))
+            Global.BESHStatNG.Core.DataManagement.ArrayUtilities.Slice(data, 1, 3))
     End Sub
 
     <TestMethod()>
@@ -90,7 +90,7 @@ Public Class CoreUtilityForwarderTests
 
         CollectionAssert.AreEqual(
             New Integer() {2, 4, 6},
-            Global.BESHStatNG.DataManagement.ArrayUtilities.GetColumn(data, 1))
+            Global.BESHStatNG.Core.DataManagement.ArrayUtilities.GetColumn(data, 1))
     End Sub
 
     Private Shared Sub AssertMatrixEqual(Of T)(expected(,) As T, actual(,) As T)

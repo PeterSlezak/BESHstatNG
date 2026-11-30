@@ -1,11 +1,12 @@
 ﻿Option Explicit On
 Option Strict On
 Option Infer On
+Imports BESHStatNG.Core
 
 Imports System
 Imports System.Linq
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
-Imports BESHStatNG.Multivariate
+Imports BESHStatNG.Core.Multivariate
 
 ''' <summary>
 ''' Direct .NET 8 tests for the portable PCA model. Independent reference values

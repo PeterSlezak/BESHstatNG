@@ -1,4 +1,5 @@
 Option Strict On
+Imports BESHStatNG.Excel.Common
 Imports System
 
 'Writer/consent/placement boundary used by the legacy MW and standalone
@@ -33,7 +34,7 @@ Friend NotInheritable Class OptionalChartOutput61
             draw(bottom+24)
         Catch ex As OperationCanceledException
             Throw
-        Catch ex As BESHStatNG.ExcelCommon.DocumentLifecycleException
+        Catch ex As Global.BESHStatNG.Excel.Common.DocumentLifecycleException
             Throw
         Catch ex As Exception
             If chartFailure Is Nothing Then Throw
@@ -62,7 +63,7 @@ Friend NotInheritable Class MannWhitneyChartFirst59
                 If owned Is Nothing Then Throw New InvalidOperationException("Histogram creation returned no owned chart.")
             Catch ex As OperationCanceledException
                 Throw
-            Catch ex As BESHStatNG.ExcelCommon.DocumentLifecycleException
+            Catch ex As Global.BESHStatNG.Excel.Common.DocumentLifecycleException
                 Throw
             Catch ex As Exception
                 pending=ex
@@ -82,7 +83,7 @@ Friend NotInheritable Class MannWhitneyChartFirst59
                     checkpoint()
                 Catch ex As OperationCanceledException
                     Throw
-                Catch ex As BESHStatNG.ExcelCommon.DocumentLifecycleException
+                Catch ex As Global.BESHStatNG.Excel.Common.DocumentLifecycleException
                     Throw
                 Catch ex As Exception
                     pending=ex

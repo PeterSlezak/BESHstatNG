@@ -1,17 +1,17 @@
 Option Explicit On
 Option Strict On
 
-Namespace Global.BESHStatCoreSmoke
+Namespace BESHStatCoreSmoke
 
     ''' <summary>
     ''' Host-neutral payload returned by the GLM WebAssembly smoke test.
     ''' </summary>
     Public NotInheritable Class GlmWasmSmokeResult
 
-        Public Sub New(coefficients As Global.BESHStatNG.ResultTableOutputModel,
-                       diagnostics As Global.BESHStatNG.ResultTableOutputModel,
-                       iterationDetails As Global.BESHStatNG.ResultTableOutputModel,
-                       covariance As Global.BESHStatNG.ResultTableOutputModel,
+        Public Sub New(coefficients As Global.BESHStatNG.Core.ResultTableOutputModel,
+                       diagnostics As Global.BESHStatNG.Core.ResultTableOutputModel,
+                       iterationDetails As Global.BESHStatNG.Core.ResultTableOutputModel,
+                       covariance As Global.BESHStatNG.Core.ResultTableOutputModel,
                        residuals As Object(,),
                        coefficientEstimates As Double(),
                        standardErrors As Double(),
@@ -38,10 +38,10 @@ Namespace Global.BESHStatCoreSmoke
             Me.ObservationCount = observationCount
         End Sub
 
-        Public ReadOnly Property Coefficients As Global.BESHStatNG.ResultTableOutputModel
-        Public ReadOnly Property Diagnostics As Global.BESHStatNG.ResultTableOutputModel
-        Public ReadOnly Property IterationDetails As Global.BESHStatNG.ResultTableOutputModel
-        Public ReadOnly Property Covariance As Global.BESHStatNG.ResultTableOutputModel
+        Public ReadOnly Property Coefficients As Global.BESHStatNG.Core.ResultTableOutputModel
+        Public ReadOnly Property Diagnostics As Global.BESHStatNG.Core.ResultTableOutputModel
+        Public ReadOnly Property IterationDetails As Global.BESHStatNG.Core.ResultTableOutputModel
+        Public ReadOnly Property Covariance As Global.BESHStatNG.Core.ResultTableOutputModel
         Public ReadOnly Property Residuals As Object(,)
         Public ReadOnly Property CoefficientEstimates As Double()
         Public ReadOnly Property StandardErrors As Double()
@@ -77,9 +77,9 @@ Namespace Global.BESHStatCoreSmoke
                 offsets(i) = 0.0R
             Next
 
-            Dim model As New Global.BESHStatNG.GLM(
-                New Global.BESHStatNG.regression.Poisson(),
-                New Global.BESHStatNG.regression.Log())
+            Dim model As New Global.BESHStatNG.Core.GLM(
+                New Global.BESHStatNG.Core.regression.Poisson(),
+                New Global.BESHStatNG.Core.regression.Log())
 
             model.bHosmerLemeshow = False
             model.bComputeResiduals = True
@@ -153,7 +153,7 @@ Namespace Global.BESHStatCoreSmoke
                 Next
             Next
 
-            Dim tables As System.Collections.Generic.List(Of Global.BESHStatNG.ResultTable) =
+            Dim tables As System.Collections.Generic.List(Of Global.BESHStatNG.Core.ResultTable) =
                 model.wrapResults(Nothing, Nothing)
 
             If tables Is Nothing OrElse tables.Count <> 4 Then
@@ -162,10 +162,10 @@ Namespace Global.BESHStatCoreSmoke
                     If(tables Is Nothing, "Nothing", tables.Count.ToString(Globalization.CultureInfo.InvariantCulture)) & ".")
             End If
 
-            Dim coefficientTable As Global.BESHStatNG.ResultTableOutputModel = tables(0).ToOutputModel()
-            Dim diagnosticTable As Global.BESHStatNG.ResultTableOutputModel = tables(1).ToOutputModel()
-            Dim iterationTable As Global.BESHStatNG.ResultTableOutputModel = tables(2).ToOutputModel()
-            Dim covarianceTable As Global.BESHStatNG.ResultTableOutputModel = tables(3).ToOutputModel()
+            Dim coefficientTable As Global.BESHStatNG.Core.ResultTableOutputModel = tables(0).ToOutputModel()
+            Dim diagnosticTable As Global.BESHStatNG.Core.ResultTableOutputModel = tables(1).ToOutputModel()
+            Dim iterationTable As Global.BESHStatNG.Core.ResultTableOutputModel = tables(2).ToOutputModel()
+            Dim covarianceTable As Global.BESHStatNG.Core.ResultTableOutputModel = tables(3).ToOutputModel()
 
             If coefficientTable.HeaderTopRows <> 1 OrElse coefficientTable.HeaderLeftColumns <> 1 Then
                 Throw New InvalidOperationException("Unexpected coefficient ResultTable header metadata.")

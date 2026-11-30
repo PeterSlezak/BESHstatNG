@@ -5,7 +5,7 @@ Imports System
 Imports System.Collections.Generic
 Imports System.Text.Json
 Imports System.Text.Json.Nodes
-Imports BESHStatNG.ExcelCommon
+Imports BESHStatNG.Excel.Common
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
 
 ''' <summary>Gate B compatibility assertions; no new production serializer or wire format.</summary>

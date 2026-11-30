@@ -1,13 +1,16 @@
 ﻿Option Explicit On
+Imports BESHStatNG.Core
+Imports BESHStatNG.Core.DataManagement
+Imports BESHStatNG.Core.WorksheetCompatibility
 Imports System
 Imports System.Diagnostics.Tracing
 Imports System.Drawing
 Imports System.IO
 Imports System.Windows.Forms
 Imports System.Windows.Forms.LinkLabel
-Imports BESHStatNG.AppInfrastructure
-Imports BESHStatNG.regression
-Imports BESHStatNG.ExcelCommon
+Imports BESHStatNG.Core.AppInfrastructure, BESHStatNG.AppInfrastructure
+Imports BESHStatNG.Core.regression, BESHStatNG.regression
+Imports BESHStatNG.Excel.Common
 
 Public Class UiGLM
 
@@ -46,7 +49,7 @@ Public Class UiGLM
             Me.TabPageOptions_LinearModel.Parent = Nothing
             Me.grpReference.Visible = False
 
-            For Each sFam In regression.Family.FamiliesList
+            For Each sFam In Global.BESHStatNG.Core.regression.Family.FamiliesList
                 Me.cbFamily.Items.Add(sFam)
             Next
             Me.cbFamily.SelectedIndex = 0
@@ -231,9 +234,9 @@ Public Class UiGLM
                 Return
             End If
 
-            Dim fam As regression.Family = regression.createFamily(familyCode)
+            Dim fam As Global.BESHStatNG.Core.regression.Family = Global.BESHStatNG.Core.regression.createFamily(familyCode)
 
-            For Each sLink As String In regression.Link.LinkList.Values
+            For Each sLink As String In Global.BESHStatNG.Core.regression.Link.LinkList.Values
                 If fam.testLink(sLink) Then
                     Me.cbLink.Items.Add(sLink)
                 End If
@@ -712,7 +715,7 @@ Public Class UiGLM
                 Dim bErr As Boolean = False
                 Dim initVals = GetNumbersFromStrList(Me.tbInitValues.Text, bErr)
                 If bErr Then
-                    AppInfrastructure.CoreServices.Log("Cannot extract initial parameter values. They will be ignored.")
+                    Global.BESHStatNG.Core.AppInfrastructure.CoreServices.Log("Cannot extract initial parameter values. They will be ignored.")
                     MsgBox("Cannot extract initial parameter values. They will be ignored.")
                 Else
                     bInitialValues = True
@@ -731,7 +734,7 @@ Public Class UiGLM
                     Dim bErr As Boolean = False
                     Dim initVals = GetNumbersFromStrList(Me.tbInitValuesLogistic.Text, bErr)
                     If bErr Then
-                        AppInfrastructure.CoreServices.Log("Cannot extract initial parameter values. They will be ignored.")
+                        Global.BESHStatNG.Core.AppInfrastructure.CoreServices.Log("Cannot extract initial parameter values. They will be ignored.")
                         MsgBox("Cannot extract initial parameter values. They will be ignored.")
                     Else
                         bLogisticInitialValues = True
@@ -740,8 +743,8 @@ Public Class UiGLM
 
                 'Get Common Poisson and Logistic model records only
                 Dim commonRows() As Integer = LogisticData.RowIds.Intersect(MyData.RowIds).ToArray()
-                LogisticData.SubsetByRowIdValues(Global.BESHStatNG.DataManagement.RowArrayUtilities.FindCommonItems(LogisticData.RowIds, commonRows))
-                MyData.SubsetByRowIdValues(Global.BESHStatNG.DataManagement.RowArrayUtilities.FindCommonItems(MyData.RowIds, commonRows))
+                LogisticData.SubsetByRowIdValues(Global.BESHStatNG.Core.DataManagement.RowArrayUtilities.FindCommonItems(LogisticData.RowIds, commonRows))
+                MyData.SubsetByRowIdValues(Global.BESHStatNG.Core.DataManagement.RowArrayUtilities.FindCommonItems(MyData.RowIds, commonRows))
             End If
 
             If Me.Tag = HelpTopic.GeneralizedLinearModelsGLM Then
@@ -780,7 +783,7 @@ Public Class UiGLM
             .Covariance = If(kind = RegressionAnalysisKind.LinearModel, Me.ckCovarMatrixLM.Checked, Me.ckCovarMatrix.Checked),
             .Residuals = If(kind = RegressionAnalysisKind.LinearModel, Me.ckResidualsLM.Checked, Me.ckResiduals.Checked),
             .IterationDetails = Me.ckIterationsDetails.Checked,
-            .Reference = If(Me.optFirst.Checked, regression.ReferenceCategory.First, regression.ReferenceCategory.Last),
+            .Reference = If(Me.optFirst.Checked, Global.BESHStatNG.Core.regression.ReferenceCategory.First, Global.BESHStatNG.Core.regression.ReferenceCategory.Last),
             .PValuePresentation = New OutputPValuePolicy(AppGlobals.PValuePresentation)}
         If kind <> RegressionAnalysisKind.LinearModel Then
             o.MaximumIterations = ParseUiInteger(Me.tbMaxIter.Text, "Maximum iterations")
@@ -792,7 +795,7 @@ Public Class UiGLM
             If o.Link = RegressionLink.Power Then o.Power = ParseUiDouble(Me.tbPower.Text, "Power link parameter")
         End If
         If kind = RegressionAnalysisKind.GeneralizedLinearModel Then
-            o.Family = DirectCast([Enum].Parse(GetType(RegressionFamily), regression.Family.FamiliesCodes(Me.cbFamily.SelectedIndex), True), RegressionFamily)
+            o.Family = DirectCast([Enum].Parse(GetType(RegressionFamily), Global.BESHStatNG.Core.regression.Family.FamiliesCodes(Me.cbFamily.SelectedIndex), True), RegressionFamily)
             If o.Family = RegressionFamily.NegativeBinomial AndAlso Me.tbDispersionParameterNB2.Text <> String.Empty Then
                 Try
                     Dim dispersion = ParseUiDouble(Me.tbDispersionParameterNB2.Text, "Dispersion parameter")
@@ -818,7 +821,7 @@ Public Class UiGLM
         If logisticRaw IsNot Nothing Then logisticEffects = RegressionEffectModel.FromProjection(Me.lbSelectedEffectsListLogistic.Items.Cast(Of String)(), Me.TermSpecsLogistic, Me.ckInterceptLogistic.Checked)
         Dim request = WindowsRegressionRequestAdapter.Capture(kind, CStr(Me.lbY.Items(0)), raw, expanded, names, effects, o, initial,
             logisticRaw, logisticExpanded, logisticNames, logisticEffects, logisticInitial)
-        Dim validation = Global.BESHStatNG.ExcelCommon.RegressionRequestPolicy.Validate(request)
+        Dim validation = Global.BESHStatNG.Excel.Common.RegressionRequestPolicy.Validate(request)
         For Each diagnostic In validation.Diagnostics
             CoreServices.Log(diagnostic.Code & ": " & diagnostic.Message)
         Next
@@ -826,7 +829,7 @@ Public Class UiGLM
     End Function
 
     Private Sub RunOLS(MyData As glmData, bInitialValues As Boolean)
-        Dim lm As New regression.LinearModel()
+        Dim lm As New Global.BESHStatNG.Core.regression.LinearModel()
         Dim expanded(,) As Double = Nothing
         Dim expandedNames() As String = Nothing
         Dim customGroups As Dictionary(Of String, Integer()) = Nothing
@@ -850,11 +853,11 @@ Public Class UiGLM
         lm.bReturnCov = options.Covariance
         lm.bComputeResiduals = options.Residuals
 
-        Dim ss As regression.TermSumOfSquaresType
+        Dim ss As Global.BESHStatNG.Core.regression.TermSumOfSquaresType
         If Me.optTypeISS.Checked Then
-            ss = regression.TermSumOfSquaresType.TypeI
+            ss = Global.BESHStatNG.Core.regression.TermSumOfSquaresType.TypeI
         ElseIf Me.optTypeIIISS.Checked Then
-            ss = regression.TermSumOfSquaresType.TypeIII
+            ss = Global.BESHStatNG.Core.regression.TermSumOfSquaresType.TypeIII
         End If
 
         Dim intent = LinearBinomialRegressionPolicy.Project(request, ss, customGroups, codingNotes, LinearFitAlphaMode.Requested)
@@ -865,7 +868,7 @@ Public Class UiGLM
         lm.Fit(intent.IncludeIntercept, intent.TermGroups, intent.SumOfSquares)
 
         Dim res = lm.wrapResults()
-        Dim report = Global.BESHStatNG.ExcelCommon.LinearBinomialRegressionPolicy.Compose(intent, res, lm.Fitted,
+        Dim report = Global.BESHStatNG.Excel.Common.LinearBinomialRegressionPolicy.Compose(intent, res, lm.Fitted,
             If(lm.bComputeResiduals, lm.AllResiduals_toPrint, Nothing), actualFitAlpha:=lm.Alpha)
         res = report.LegacyTables()
 
@@ -914,7 +917,7 @@ Public Class UiGLM
     End Sub
 
     Private Sub RunOrdLogit(MyData As glmData, bInitialValues As Boolean)
-        Dim ordL = New regression.OrdinalLogitModel()
+        Dim ordL = New Global.BESHStatNG.Core.regression.OrdinalLogitModel()
         Dim alphaValue As Double = Me.spinBtnAlpha.Value
         Dim fitData(,) As Double = Nothing
         Dim fitVarNames() As String = Nothing
@@ -1007,7 +1010,7 @@ Public Class UiGLM
     End Sub
 
     Private Sub RunMultiLogit(MyData As glmData, bInitialValues As Boolean)
-        Dim multL = New regression.MultinomialLogitModel()
+        Dim multL = New Global.BESHStatNG.Core.regression.MultinomialLogitModel()
         Dim alphaValue As Double = Me.spinBtnAlpha.Value
         Dim fitData(,) As Double = Nothing
         Dim fitVarNames() As String = Nothing
@@ -1231,7 +1234,7 @@ Public Class UiGLM
     End Sub
 
     Private Sub RunGLMNB2(MyData As glmData, bInitialValues As Boolean)
-        Dim lnk As regression.Link
+        Dim lnk As Global.BESHStatNG.Core.regression.Link
         Dim alphaValue As Double = Me.spinBtnAlpha.Value
         Dim fitData(,) As Double = Nothing
         Dim fitVarNames() As String = Nothing
@@ -1340,7 +1343,7 @@ Public Class UiGLM
 
         BuildExpandedRegressionInputs(MyData, fitData, fitVarNames)
         Dim request = CaptureRegressionRequest(RegressionAnalysisKind.GeneralizedLinearModel, MyData, fitData, fitVarNames)
-        Dim requestValidation = Global.BESHStatNG.ExcelCommon.RegressionRequestPolicy.Validate(request)
+        Dim requestValidation = Global.BESHStatNG.Excel.Common.RegressionRequestPolicy.Validate(request)
         Dim options = request.Options
         Dim intent As LinearBinomialFitIntent = Nothing
         If LinearBinomialRegressionPolicy.Supports(request) Then
@@ -1348,16 +1351,16 @@ Public Class UiGLM
             options = intent.Request.Options
         End If
 
-        Dim fam = If(intent Is Nothing, regression.createFamily(options.Family.Value.ToString()), intent.CreateFamily())
+        Dim fam = If(intent Is Nothing, Global.BESHStatNG.Core.regression.createFamily(options.Family.Value.ToString()), intent.CreateFamily())
         If options.Dispersion.HasValue Then fam.pdAlpha = options.Dispersion.Value
 
-        Dim lnk As regression.Link
+        Dim lnk As Global.BESHStatNG.Core.regression.Link
         If intent IsNot Nothing Then
             lnk = intent.CreateLink()
         ElseIf options.Link = RegressionLink.Power Then
-            lnk = regression.createLink(options.Link.Value.ToString(), options.Power.Value)
+            lnk = Global.BESHStatNG.Core.regression.createLink(options.Link.Value.ToString(), options.Power.Value)
         Else
-            lnk = regression.createLink(options.Link.Value.ToString())
+            lnk = Global.BESHStatNG.Core.regression.createLink(options.Link.Value.ToString())
         End If
 
         fitGlm = New GLM(fam, lnk)
@@ -1393,7 +1396,7 @@ Public Class UiGLM
         If intent Is Nothing Then
             report = WindowsRegressionRequestAdapter.Report(request, res, WindowsRegressionRequestAdapter.FittedColumn(fitGlm.PredictedResponses), If(fitGlm.bComputeResiduals, fitGlm.AllResiduals(), Nothing), fitGlm.Converged)
         Else
-            Dim projected = Global.BESHStatNG.ExcelCommon.LinearBinomialRegressionPolicy.Compose(intent, res, fitGlm.PredictedResponses,
+            Dim projected = Global.BESHStatNG.Excel.Common.LinearBinomialRegressionPolicy.Compose(intent, res, fitGlm.PredictedResponses,
                 If(fitGlm.bComputeResiduals, fitGlm.AllResiduals(), Nothing), fitGlm.Converged, alphaValue)
             report = projected.Report
             res = projected.LegacyTables()
@@ -1474,7 +1477,7 @@ Public Class UiGLM
             classificationOptions.CalibrationBins = CInt(Me.spinBtnCallibrationBinsN.Value)
             classificationOptions.Brier = Me.cbBrierScore.Checked
             Dim eventRate As Double = Double.NaN
-            If classificationOptions.Brier Then eventRate = Global.BESHStatNG.WorksheetCompatibility.UdfNumericPreparation38.ComputeWeightedEventRate(y, weights)
+            If classificationOptions.Brier Then eventRate = Global.BESHStatNG.Core.WorksheetCompatibility.UdfNumericPreparation38.ComputeWeightedEventRate(y, weights)
             Dim classification = regression.BinaryClassificationReporting.ComposeGlmReport(y, p, weights, classificationOptions, eventRate)
             Dim calibrationRows = classification.CalibrationRows
             Dim classificationPlan = New LinearBinomialClassificationPlan(request, classificationOptions, classification)

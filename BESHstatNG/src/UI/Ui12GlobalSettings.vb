@@ -1,4 +1,5 @@
-﻿Imports BESHStatNG.AppInfrastructure
+﻿Imports BESHStatNG.Excel.Common
+Imports BESHStatNG.Core.AppInfrastructure, BESHStatNG.AppInfrastructure
 
 Public Class Ui12GlobalSettings
 
@@ -53,11 +54,11 @@ Public Class Ui12GlobalSettings
 
         Try
             If AppGlobals.gSettingsStore Is Nothing Then
-                AppGlobals.gSettingsStore = New AppInfrastructure.BeshStatNgSettingsStore(AppGlobals.gXllPath)
+                AppGlobals.gSettingsStore = New Global.BESHStatNG.Core.AppInfrastructure.BeshStatNgSettingsStore(AppGlobals.gXllPath)
             End If
 
             Dim saved = AppGlobals.SavePreferences(settings)
-            If saved.Status <> ExcelCommon.PreferenceStatus.Saved Then
+            If saved.Status <> Global.BESHStatNG.Excel.Common.PreferenceStatus.Saved Then
                 Throw New InvalidOperationException("Preferences were not saved (" & saved.Status.ToString() & "). Existing session settings remain active.")
             End If
             CoreServices.Logger.Info("Global settings saved.")

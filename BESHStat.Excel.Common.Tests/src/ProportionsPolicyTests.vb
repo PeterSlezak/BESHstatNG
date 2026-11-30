@@ -1,11 +1,12 @@
 Option Explicit On
 Option Strict On
+Imports BESHStatNG.Core.contingencytable
 Imports System
 Imports System.Globalization
 Imports System.Linq
 Imports System.Threading
-Imports BESHStatNG
-Imports BESHStatNG.ExcelCommon
+Imports BESHStatNG.Core, BESHStatNG
+Imports BESHStatNG.Excel.Common
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
 
 <TestClass>
@@ -15,7 +16,7 @@ Public Class ProportionsPolicyTests
         Dim request = ProportionsInputPolicy.Validate(ProportionsMode.SingleSample, IndependentProportionsHypothesis.Superiority, 100, responders, Double.NaN, Double.NaN, Double.NaN, 0.05, Double.NaN).Data
         Dim result = ProportionsReportPolicy.Analyze(request)
         ContingencyPolicyTests.SameTables(ContingencyLegacyCharacterization.Proportions(request), result)
-        Assert.AreEqual(contingencytable.SingleProportion(responders,100).Estimate, CDbl(result.Tables(0).Body(2,1)))
+        Assert.AreEqual(Global.BESHStatNG.Core.contingencytable.SingleProportion(responders,100).Estimate, CDbl(result.Tables(0).Body(2,1)))
         Assert.IsTrue(CDbl(result.Tables(0).Body(4,1)) <= 1)
         If responders = 50 Then Assert.AreEqual(1.0, CDbl(result.Tables(0).Body(4,1)))
     End Sub
@@ -32,7 +33,7 @@ Public Class ProportionsPolicyTests
                 CollectionAssert.AreEqual(New Integer() {45,52,55,28}, request.IndependentFisherTable().Cast(Of Integer)().ToArray())
                 If hypothesis = 0 Then
                     Assert.AreEqual(-0.2, CDbl(result.Tables(0).Body(6,1)),0.000000000001)
-                    Assert.AreEqual(contingencytable.TwoIndependentProportions(45,100,52,80,alpha).LowerLimit, result.Metrics.Single(Function(m) m.Name="independent.lower").Value)
+                    Assert.AreEqual(Global.BESHStatNG.Core.contingencytable.TwoIndependentProportions(45,100,52,80,alpha).LowerLimit, result.Metrics.Single(Function(m) m.Name="independent.lower").Value)
                 Else
                     Assert.AreEqual(0.2, CDbl(result.Tables(0).Body(6,1)),0.000000000001)
                     Assert.AreEqual($"{100*(1-2*alpha):0.##}% CI for proportion difference", CStr(result.Tables(0).Body(9,0)))
@@ -88,8 +89,8 @@ Public Class ProportionsPolicyTests
         CollectionAssert.AreEqual(New Integer() {both,firstOnly,secondOnly,100-firstOnly-secondOnly-both},input.Data.PairedOutcomeTable().Cast(Of Integer)().ToArray())
         Assert.AreEqual(100,input.Data.PairedOutcomeTable().Cast(Of Integer)().Sum())
         Assert.IsFalse(ProportionsReportPolicy.Analyze(input.Data).Success, "No silent choice between conflicting scientific mappings")
-        Dim interval=contingencytable.PairedProportions(100,firstOnly,secondOnly,both)
-        Dim test As New BESHStatNG.TestResult With {.Pvalue=0.123}
+        Dim interval=Global.BESHStatNG.Core.contingencytable.PairedProportions(100,firstOnly,secondOnly,both)
+        Dim test As New Global.BESHStatNG.Core.TestResult With {.Pvalue=0.123}
         Dim projected=ProportionsReportPolicy.ProjectPaired(input.Data,interval,test)
         Assert.IsTrue(projected.Success)
         Assert.AreEqual(0.123,CDbl(projected.Tables(0).Body(8,1)))
@@ -105,8 +106,8 @@ Public Class ProportionsPolicyTests
         Dim legacy As Integer(,)={{20-40,40},{100-20-15+40,15-40}}
         Assert.AreEqual(-20,legacy(0,0))
         Assert.AreEqual(-25,legacy(1,1))
-        Dim legacyP=contingencytable.Liddell_McNemar(legacy).Item1.Pvalue
-        Dim discordantP=contingencytable.Liddell_McNemar(expectedExclusive).Item1.Pvalue
+        Dim legacyP=Global.BESHStatNG.Core.contingencytable.Liddell_McNemar(legacy).Item1.Pvalue
+        Dim discordantP=Global.BESHStatNG.Core.contingencytable.Liddell_McNemar(expectedExclusive).Item1.Pvalue
         Assert.IsTrue(Math.Abs(legacyP-discordantP)>0.01,"Candidate needs owner correction decision, not parity approval")
         Assert.IsFalse(ProportionsInputPolicy.Validate(ProportionsMode.Paired,IndependentProportionsHypothesis.Superiority,100,60,0,50,0,0.05,0).Success)
         Assert.IsFalse(ProportionsReportPolicy.ProjectPaired(request,Nothing,Nothing).Success)
@@ -121,7 +122,7 @@ Public Class ProportionsPolicyTests
         Assert.AreEqual(0,result.Tables.Count)
         Assert.AreEqual("proportions.core",result.Validation.Issues(0).Code)
         ' Existing Core Integer intermediate overflow, not a new golden or corrected formula.
-        Assert.ThrowsException(Of OverflowException)(Function() contingencytable.PairedProportions(1000,100,80,300))
+        Assert.ThrowsException(Of OverflowException)(Function() Global.BESHStatNG.Core.contingencytable.PairedProportions(1000,100,80,300))
     End Sub
 
     <TestMethod>

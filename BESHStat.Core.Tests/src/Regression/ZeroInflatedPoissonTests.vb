@@ -6,7 +6,7 @@ Imports System.Globalization
 Imports System.Linq
 Imports System.Collections.Generic
 Imports System.Reflection
-Imports BESHStatNG
+Imports BESHStatNG, BESHStatNG.Core
 
 <TestClass()>
 Public Class ZeroInflatedPoisson_Tests

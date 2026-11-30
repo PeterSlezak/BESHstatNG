@@ -1,4 +1,5 @@
 ﻿Option Explicit On
+Imports BESHStatNG.Core
 Imports System.Drawing
 Imports Microsoft.Office
 Imports Microsoft.Office.Interop.Excel

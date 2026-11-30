@@ -236,7 +236,7 @@ Namespace regression
         Public Function BuildTermMultiDfInferenceTable(modelResult As MixedModelResult,
                                                        Optional includeIntercept As Boolean = False,
                                                        Optional alpha As Double = 0.05,
-                                                       Optional title As String = "Kenward-Roger term-level F tests") As Global.BESHStatNG.ResultTable
+                                                       Optional title As String = "Kenward-Roger term-level F tests") As Global.BESHStatNG.Core.ResultTable
             If modelResult Is Nothing OrElse modelResult.FixedEffectNames Is Nothing Then Return Nothing
 
             Dim hyps As List(Of MixedModelMultiDfHypothesis) =

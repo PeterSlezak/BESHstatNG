@@ -4,8 +4,8 @@ Option Infer On
 Imports System
 Imports System.Linq
 Imports System.Collections.Generic
-Imports BESHStatNG
-Namespace ExcelCommon
+Imports BESHStatNG.Core
+
 Public NotInheritable Class PsmLoveChartSpec35
 Private ReadOnly beforeData As Double(),matchingData As Double(),weightingData As Double(),yData As Double(),labelData As String(),sourceData As Integer()
 Private ReadOnly namesData As String(),channelsData As Integer()
@@ -86,4 +86,3 @@ Return DirectCast(yData.Clone(),Double())
 End Get
 End Property
 End Class
-End Namespace

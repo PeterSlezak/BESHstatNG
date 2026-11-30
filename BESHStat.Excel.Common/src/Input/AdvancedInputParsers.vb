@@ -4,7 +4,7 @@ Option Strict On
 Imports System
 Imports System.Collections.Generic
 
-Namespace ExcelCommon
+
     ''' <summary>Input preparation only: no fitting, matching, control limits or chart rendering.</summary>
     Public NotInheritable Class AdvancedInputParsers
         Private Sub New()
@@ -250,4 +250,3 @@ Namespace ExcelCommon
             Return New SpreadsheetTypedParseResult(Of T)(If(report.HasErrors, Nothing, data), report)
         End Function
     End Class
-End Namespace

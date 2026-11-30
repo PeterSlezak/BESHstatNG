@@ -1,9 +1,10 @@
 Option Explicit On
 Option Strict On
+Imports BESHStatNG.Core
 Imports System.Collections.Generic
 Imports System.Linq
 
-Namespace ExcelCommon
+
     ''' <summary>Independent, immutable Core-response/document projection. Class axes are supplied
     ''' by Core, never sorted for display. Dispersion is an actual Core estimate, not CI alpha.</summary>
     Public NotInheritable Class ExtendedRegressionReport
@@ -32,4 +33,3 @@ Namespace ExcelCommon
             Return Document.Tables.Select(Function(t) LinearBinomialReport.Rehydrate(t.Model)).ToList()
         End Function
     End Class
-End Namespace

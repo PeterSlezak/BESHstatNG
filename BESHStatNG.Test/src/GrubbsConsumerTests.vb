@@ -1,6 +1,8 @@
 Option Strict On
+Imports BESHStatNG.Core
+Imports BESHStatNG.Core.assumptions
 Imports System
-Imports BESHStatNG.ExcelCommon
+Imports BESHStatNG.Excel.Common
 Imports BESHStatNG.WorksheetFunctions
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
 
@@ -8,7 +10,7 @@ Imports Microsoft.VisualStudio.TestTools.UnitTesting
 Public Class GrubbsConsumerTests
     <TestMethod>
     Public Sub CoreConsumerIncludesFirstObservation()
-        Assert.AreEqual(1.785094858736063,assumptions.Grubbs({50.0,10,12,11,13}).TestStatistics2,2E-12)
+        Assert.AreEqual(1.785094858736063,Global.BESHStatNG.Core.assumptions.Grubbs({50.0,10,12,11,13}).TestStatistics2,2E-12)
     End Sub
     <TestMethod>
     Public Sub CommonReportIncludesFirstObservation()

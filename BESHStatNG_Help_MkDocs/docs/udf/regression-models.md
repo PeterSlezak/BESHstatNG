@@ -3251,7 +3251,7 @@ pseudo-R² measures, information criteria, iteration count, and convergence info
 ### Notes
 
 These diagnostics are taken from the fitted model object without refitting the model. The exact rows mirror the diagnostic quantities stored
-by regression.OrdinalLogitModel in its shared regression-results container.
+by Global.BESHStatNG.Core.regression.OrdinalLogitModel in its shared regression-results container.
 
 ### Example
 

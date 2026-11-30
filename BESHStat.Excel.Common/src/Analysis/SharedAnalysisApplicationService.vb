@@ -3,7 +3,7 @@ Option Strict On
 
 Imports System.Globalization
 
-Namespace ExcelCommon
+
 
     ''' <summary>
     ''' Stable host-neutral application facade. The legacy enum-based request remains
@@ -59,5 +59,3 @@ Namespace ExcelCommon
             End Try
         End Function
     End Class
-
-End Namespace

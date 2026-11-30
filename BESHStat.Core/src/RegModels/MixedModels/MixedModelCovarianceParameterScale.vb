@@ -5,7 +5,7 @@ Imports System
 Imports System.Collections.Generic
 Imports System.Globalization
 Imports System.Text
-Imports BESHStatNG.Matrix
+Imports BESHStatNG.Core.Matrix
 
 Namespace regression
 
@@ -1075,7 +1075,7 @@ Namespace regression
                         deriv = (baseCovarianceTheta(r) - cMinus(r)) / h
                     End If
 
-                    If Not AppInfrastructure.IsFinite(deriv) Then deriv = 0.0
+                    If Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(deriv) Then deriv = 0.0
                     out(r, j) = deriv
                 Next
             Next
@@ -1355,7 +1355,7 @@ Namespace regression
                     Return False
                 End If
 
-                If covG(0) <= MIN_POSITIVE OrElse Not AppInfrastructure.IsFinite(covG(0)) Then
+                If covG(0) <= MIN_POSITIVE OrElse Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(covG(0)) Then
                     diagnostic = "Random-intercept variance must be positive."
                     Return False
                 End If
@@ -1404,7 +1404,7 @@ Namespace regression
 
                 thetaG = New Double(q - 1) {}
                 For i As Integer = 0 To q - 1
-                    If covG(i) <= MIN_POSITIVE OrElse Not AppInfrastructure.IsFinite(covG(i)) Then
+                    If covG(i) <= MIN_POSITIVE OrElse Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(covG(i)) Then
                         diagnostic = "Variance-components random-effect variances must be positive."
                         Return False
                     End If
@@ -1419,7 +1419,7 @@ Namespace regression
                     diagnostic = "IdentityRandomEffects covariance theta length must be one."
                     Return False
                 End If
-                If covG(0) <= MIN_POSITIVE OrElse Not AppInfrastructure.IsFinite(covG(0)) Then
+                If covG(0) <= MIN_POSITIVE OrElse Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(covG(0)) Then
                     diagnostic = "Identity random-effects variance must be positive."
                     Return False
                 End If
@@ -1433,7 +1433,7 @@ Namespace regression
                     diagnostic = "CompoundSymmetryRandomEffects covariance theta length mismatch."
                     Return False
                 End If
-                If covG(0) <= MIN_POSITIVE OrElse Not AppInfrastructure.IsFinite(covG(0)) Then
+                If covG(0) <= MIN_POSITIVE OrElse Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(covG(0)) Then
                     diagnostic = "Compound-symmetry random-effects variance must be positive."
                     Return False
                 End If
@@ -1441,7 +1441,7 @@ Namespace regression
                 thetaG(0) = Math.Log(covG(0))
                 If q > 1 Then
                     Dim lower As Double = CompoundSymmetryCorrelationLowerBound(q)
-                    If covG(1) <= lower OrElse covG(1) >= MAX_ABS_RHO OrElse Not AppInfrastructure.IsFinite(covG(1)) Then
+                    If covG(1) <= lower OrElse covG(1) >= MAX_ABS_RHO OrElse Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(covG(1)) Then
                         diagnostic = "Compound-symmetry random-effects correlation is outside its positive-definite bounds."
                         Return False
                     End If
@@ -1458,7 +1458,7 @@ Namespace regression
                 End If
                 thetaG = New Double(expected - 1) {}
                 For i As Integer = 0 To q - 1
-                    If covG(i) <= MIN_POSITIVE OrElse Not AppInfrastructure.IsFinite(covG(i)) Then
+                    If covG(i) <= MIN_POSITIVE OrElse Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(covG(i)) Then
                         diagnostic = "Heterogeneous compound-symmetry random-effect variances must be positive."
                         Return False
                     End If
@@ -1467,7 +1467,7 @@ Namespace regression
                 If q > 1 Then
                     Dim rho As Double = covG(q)
                     Dim lower As Double = CompoundSymmetryCorrelationLowerBound(q)
-                    If rho <= lower OrElse rho >= MAX_ABS_RHO OrElse Not AppInfrastructure.IsFinite(rho) Then
+                    If rho <= lower OrElse rho >= MAX_ABS_RHO OrElse Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(rho) Then
                         diagnostic = "Heterogeneous compound-symmetry random-effects correlation is outside its positive-definite bounds."
                         Return False
                     End If
@@ -1482,14 +1482,14 @@ Namespace regression
                     diagnostic = "AutoregressiveRandomEffects covariance theta length mismatch."
                     Return False
                 End If
-                If covG(0) <= MIN_POSITIVE OrElse Not AppInfrastructure.IsFinite(covG(0)) Then
+                If covG(0) <= MIN_POSITIVE OrElse Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(covG(0)) Then
                     diagnostic = "AR1 random-effects variance must be positive."
                     Return False
                 End If
                 thetaG = New Double(expected - 1) {}
                 thetaG(0) = Math.Log(covG(0))
                 If q > 1 Then
-                    If Math.Abs(covG(1)) >= MAX_ABS_RHO OrElse Not AppInfrastructure.IsFinite(covG(1)) Then
+                    If Math.Abs(covG(1)) >= MAX_ABS_RHO OrElse Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(covG(1)) Then
                         diagnostic = "AR1 random-effects correlation outside (-1,1)."
                         Return False
                     End If
@@ -1506,7 +1506,7 @@ Namespace regression
                 End If
                 thetaG = New Double(expected - 1) {}
                 For i As Integer = 0 To q - 1
-                    If covG(i) <= MIN_POSITIVE OrElse Not AppInfrastructure.IsFinite(covG(i)) Then
+                    If covG(i) <= MIN_POSITIVE OrElse Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(covG(i)) Then
                         diagnostic = "ARH1 random-effect variances must be positive."
                         Return False
                     End If
@@ -1514,7 +1514,7 @@ Namespace regression
                 Next
                 If q > 1 Then
                     Dim rho As Double = covG(q)
-                    If Math.Abs(rho) >= MAX_ABS_RHO OrElse Not AppInfrastructure.IsFinite(rho) Then
+                    If Math.Abs(rho) >= MAX_ABS_RHO OrElse Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(rho) Then
                         diagnostic = "ARH1 random-effects correlation outside (-1,1)."
                         Return False
                     End If
@@ -1528,7 +1528,7 @@ Namespace regression
                     diagnostic = "ToeplitzRandomEffects covariance theta length mismatch."
                     Return False
                 End If
-                If covG(0) <= MIN_POSITIVE OrElse Not AppInfrastructure.IsFinite(covG(0)) Then
+                If covG(0) <= MIN_POSITIVE OrElse Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(covG(0)) Then
                     diagnostic = "Toeplitz random-effects variance must be positive."
                     Return False
                 End If
@@ -1538,7 +1538,7 @@ Namespace regression
                     Dim corr(q - 1) As Double
                     corr(0) = 1.0
                     For lag As Integer = 1 To q - 1
-                        If Math.Abs(covG(lag)) >= MAX_ABS_RHO OrElse Not AppInfrastructure.IsFinite(covG(lag)) Then
+                        If Math.Abs(covG(lag)) >= MAX_ABS_RHO OrElse Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(covG(lag)) Then
                             diagnostic = "Toeplitz random-effects lag correlation outside (-1,1)."
                             Return False
                         End If
@@ -1561,7 +1561,7 @@ Namespace regression
                 End If
                 thetaG = New Double(expected - 1) {}
                 For i As Integer = 0 To q - 1
-                    If covG(i) <= MIN_POSITIVE OrElse Not AppInfrastructure.IsFinite(covG(i)) Then
+                    If covG(i) <= MIN_POSITIVE OrElse Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(covG(i)) Then
                         diagnostic = "TOEPH random-effect variances must be positive."
                         Return False
                     End If
@@ -1572,7 +1572,7 @@ Namespace regression
                     corr(0) = 1.0
                     For lag As Integer = 1 To q - 1
                         Dim rho As Double = covG(q + lag - 1)
-                        If Math.Abs(rho) >= MAX_ABS_RHO OrElse Not AppInfrastructure.IsFinite(rho) Then
+                        If Math.Abs(rho) >= MAX_ABS_RHO OrElse Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(rho) Then
                             diagnostic = "TOEPH random-effects lag correlation outside (-1,1)."
                             Return False
                         End If
@@ -1743,7 +1743,7 @@ Namespace regression
 
             If TypeOf rStruct Is IdentityR Then
                 If covR Is Nothing OrElse covR.Length <> 1 Then diagnostic = "IdentityR covariance theta length must be one." : Return False
-                If covR(0) <= MIN_POSITIVE OrElse Not AppInfrastructure.IsFinite(covR(0)) Then diagnostic = "Residual variance must be positive." : Return False
+                If covR(0) <= MIN_POSITIVE OrElse Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(covR(0)) Then diagnostic = "Residual variance must be positive." : Return False
                 thetaR = New Double() {Math.Log(covR(0))}
                 Return True
             End If
@@ -1757,7 +1757,7 @@ Namespace regression
                 If covR Is Nothing OrElse covR.Length <> 2 Then diagnostic = "CompoundSymmetryR covariance theta length must be two." : Return False
                 Dim varR As Double = covR(0)
                 Dim covRho As Double = covR(1)
-                If varR <= MIN_POSITIVE OrElse Not AppInfrastructure.IsFinite(varR) Then diagnostic = "CS variance must be positive." : Return False
+                If varR <= MIN_POSITIVE OrElse Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(varR) Then diagnostic = "CS variance must be positive." : Return False
                 Dim rho As Double = covRho / varR
                 If Math.Abs(rho) >= MAX_ABS_RHO Then diagnostic = "CS covariance implies |rho| >= 1." : Return False
                 thetaR = New Double() {Math.Log(varR), Atanh(rho, False, MAX_ABS_RHO)}
@@ -1768,7 +1768,7 @@ Namespace regression
                 If covR Is Nothing OrElse covR.Length < 2 Then diagnostic = "Heterogeneous CS covariance theta is too short." : Return False
                 ReDim thetaR(covR.Length - 1)
                 For i As Integer = 0 To covR.Length - 2
-                    If covR(i) <= MIN_POSITIVE OrElse Not AppInfrastructure.IsFinite(covR(i)) Then diagnostic = "HCS variance must be positive." : Return False
+                    If covR(i) <= MIN_POSITIVE OrElse Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(covR(i)) Then diagnostic = "HCS variance must be positive." : Return False
                     thetaR(i) = Math.Log(covR(i))
                 Next
                 Dim rho As Double = covR(covR.Length - 1)
@@ -1779,7 +1779,7 @@ Namespace regression
 
             If TypeOf rStruct Is AR1R Then
                 If covR Is Nothing OrElse covR.Length <> 2 Then diagnostic = "AR1R covariance theta length must be two." : Return False
-                If covR(0) <= MIN_POSITIVE OrElse Not AppInfrastructure.IsFinite(covR(0)) Then diagnostic = "AR1 variance must be positive." : Return False
+                If covR(0) <= MIN_POSITIVE OrElse Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(covR(0)) Then diagnostic = "AR1 variance must be positive." : Return False
                 If Math.Abs(covR(1)) >= MAX_ABS_RHO Then diagnostic = "AR1 correlation outside (-1,1)." : Return False
                 thetaR = New Double() {Math.Log(covR(0)), Atanh(covR(1), False, MAX_ABS_RHO)}
                 Return True
@@ -1789,7 +1789,7 @@ Namespace regression
                 If covR Is Nothing OrElse covR.Length < 2 Then diagnostic = "Heterogeneous AR1 covariance theta is too short." : Return False
                 ReDim thetaR(covR.Length - 1)
                 For i As Integer = 0 To covR.Length - 2
-                    If covR(i) <= MIN_POSITIVE OrElse Not AppInfrastructure.IsFinite(covR(i)) Then diagnostic = "HAR1 variance must be positive." : Return False
+                    If covR(i) <= MIN_POSITIVE OrElse Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(covR(i)) Then diagnostic = "HAR1 variance must be positive." : Return False
                     thetaR(i) = Math.Log(covR(i))
                 Next
                 Dim rho As Double = covR(covR.Length - 1)
@@ -1801,7 +1801,7 @@ Namespace regression
             If TypeOf rStruct Is ToeplitzR Then
                 Dim m As Integer = VisitDimension(data)
                 If covR Is Nothing OrElse covR.Length <> m Then diagnostic = "ToeplitzR covariance theta length mismatch." : Return False
-                If covR(0) <= MIN_POSITIVE OrElse Not AppInfrastructure.IsFinite(covR(0)) Then diagnostic = "Toeplitz residual variance must be positive." : Return False
+                If covR(0) <= MIN_POSITIVE OrElse Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(covR(0)) Then diagnostic = "Toeplitz residual variance must be positive." : Return False
                 thetaR = New Double(m - 1) {}
                 thetaR(0) = Math.Log(covR(0))
                 If m > 1 Then
@@ -1809,7 +1809,7 @@ Namespace regression
                     corr(0) = 1.0
                     For lag As Integer = 1 To m - 1
                         Dim rhoLag As Double = covR(lag)
-                        If Math.Abs(rhoLag) >= MAX_ABS_RHO OrElse Not AppInfrastructure.IsFinite(rhoLag) Then
+                        If Math.Abs(rhoLag) >= MAX_ABS_RHO OrElse Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(rhoLag) Then
                             diagnostic = "Toeplitz residual lag correlation outside (-1,1)."
                             Return False
                         End If
@@ -1830,7 +1830,7 @@ Namespace regression
                 If covR Is Nothing OrElse covR.Length <> expected Then diagnostic = "HeterogeneousToeplitzR covariance theta length mismatch." : Return False
                 thetaR = New Double(expected - 1) {}
                 For i As Integer = 0 To m - 1
-                    If covR(i) <= MIN_POSITIVE OrElse Not AppInfrastructure.IsFinite(covR(i)) Then diagnostic = "TOEPH residual variances must be positive." : Return False
+                    If covR(i) <= MIN_POSITIVE OrElse Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(covR(i)) Then diagnostic = "TOEPH residual variances must be positive." : Return False
                     thetaR(i) = Math.Log(covR(i))
                 Next
                 If m > 1 Then
@@ -1838,7 +1838,7 @@ Namespace regression
                     corr(0) = 1.0
                     For lag As Integer = 1 To m - 1
                         Dim rhoLag As Double = covR(m + lag - 1)
-                        If Math.Abs(rhoLag) >= MAX_ABS_RHO OrElse Not AppInfrastructure.IsFinite(rhoLag) Then
+                        If Math.Abs(rhoLag) >= MAX_ABS_RHO OrElse Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(rhoLag) Then
                             diagnostic = "TOEPH residual lag correlation outside (-1,1)."
                             Return False
                         End If
@@ -2113,13 +2113,13 @@ Namespace regression
                     numerator -= phi(k - 1, j) * rho(k - j)
                 Next
 
-                If predictionVar <= MIN_POSITIVE OrElse Not AppInfrastructure.IsFinite(predictionVar) Then
+                If predictionVar <= MIN_POSITIVE OrElse Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(predictionVar) Then
                     diagnostic = "Toeplitz autocorrelation sequence is not positive definite."
                     Return False
                 End If
 
                 Dim pacf As Double = numerator / predictionVar
-                If Math.Abs(pacf) >= MAX_ABS_RHO OrElse Not AppInfrastructure.IsFinite(pacf) Then
+                If Math.Abs(pacf) >= MAX_ABS_RHO OrElse Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(pacf) Then
                     diagnostic = "Toeplitz autocorrelation sequence implies an invalid partial autocorrelation."
                     Return False
                 End If
@@ -2154,7 +2154,7 @@ Namespace regression
                     Next
 
                     If i = j Then
-                        If sum <= MIN_POSITIVE OrElse Not AppInfrastructure.IsFinite(sum) Then Return False
+                        If sum <= MIN_POSITIVE OrElse Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(sum) Then Return False
                         l(i, j) = Math.Sqrt(sum)
                     Else
                         If l(j, j) <= 0.0 Then Return False
@@ -2194,7 +2194,7 @@ Namespace regression
             Dim out(values.Length - 1) As Double
 
             For i As Integer = 0 To values.Length - 1
-                If values(i) <= MIN_POSITIVE OrElse Not AppInfrastructure.IsFinite(values(i)) Then
+                If values(i) <= MIN_POSITIVE OrElse Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(values(i)) Then
                     diagnostic = "Variance/covariance parameter " & i.ToString() & " must be positive."
                     Return Nothing
                 End If

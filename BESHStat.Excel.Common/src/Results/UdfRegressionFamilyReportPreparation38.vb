@@ -1,11 +1,14 @@
 Option Explicit On
 Option Strict On
 Option Infer On
+Imports BESHStatNG.Core
+Imports BESHStatNG.Core.distributions
+Imports BESHStatNG.Core.regression
 
 Imports System
 Imports System.Globalization
 
-Namespace ExcelCommon
+
     Public NotInheritable Class UdfRegressionFamilyReportPreparation38
         Private Sub New()
         End Sub
@@ -37,7 +40,7 @@ Namespace ExcelCommon
         Public Shared Function BuildGlmCoefficientTable(beta As Double(), se As Double(), names As String(), hdr As Boolean, alphaValue As Double, interceptIncluded As Boolean) As Object(,)
             Dim outRows As Integer = If(hdr, beta.Length + 1, beta.Length)
             Dim out(outRows - 1, 7) As Object
-            Dim zCrit As Double = distributions.ZCritTwoSided(alphaValue)
+            Dim zCrit As Double = Global.BESHStatNG.Core.distributions.ZCritTwoSided(alphaValue)
             Dim ciLabel As String = (100.0R * (1.0R - alphaValue)).ToString("0.##", CultureInfo.InvariantCulture) & "%"
             Dim r0 As Integer = 0
 
@@ -55,7 +58,7 @@ Namespace ExcelCommon
 
             For i As Integer = 0 To beta.Length - 1
                 Dim z As Double = If(se(i) > 0.0R, beta(i) / se(i), Double.NaN)
-                Dim pv As Double = If(se(i) > 0.0R, 2.0R * distributions.PNorm(-Math.Abs(z)), Double.NaN)
+                Dim pv As Double = If(se(i) > 0.0R, 2.0R * Global.BESHStatNG.Core.distributions.PNorm(-Math.Abs(z)), Double.NaN)
 
                 out(r0 + i, 0) = names(i)
                 out(r0 + i, 1) = If(interceptIncluded AndAlso i = 0, "Intercept", "Slope")
@@ -139,7 +142,7 @@ Namespace ExcelCommon
             Return out
         End Function
 
-        Public Shared Function BuildLmCoefficientTable(model As regression.LinearModel, coef As Double(), se As Double(), dfResid As Double, q As Integer, hdr As Boolean, noteCount As Integer, alphaValue As Double) As Object(,)
+        Public Shared Function BuildLmCoefficientTable(model As Global.BESHStatNG.Core.regression.LinearModel, coef As Double(), se As Double(), dfResid As Double, q As Integer, hdr As Boolean, noteCount As Integer, alphaValue As Double) As Object(,)
             Dim outRows As Integer = q + If(hdr, 1, 0) + noteCount
             Dim out(outRows - 1, 7) As Object
 
@@ -156,13 +159,13 @@ Namespace ExcelCommon
                 r0 = 1
             End If
 
-            Dim tCrit As Double = distributions.T_Inv_2T(alphaValue, dfResid)
+            Dim tCrit As Double = Global.BESHStatNG.Core.distributions.T_Inv_2T(alphaValue, dfResid)
             For i As Integer = 0 To q - 1
                 Dim pname As String = If(model.results.bIntercept AndAlso i = 0,
                                          "Intercept",
                                          model.results.varNames(i - If(model.results.bIntercept, 1, 0)))
                 Dim tVal As Double = If(se(i) > 0.0, coef(i) / se(i), Double.NaN)
-                Dim pVal As Double = If(se(i) > 0.0, distributions.T_2T(Math.Abs(tVal), dfResid), Double.NaN)
+                Dim pVal As Double = If(se(i) > 0.0, Global.BESHStatNG.Core.distributions.T_2T(Math.Abs(tVal), dfResid), Double.NaN)
 
                 out(r0 + i, 0) = pname
                 out(r0 + i, 1) = If(model.results.bIntercept AndAlso i = 0, "Intercept", "Slope")
@@ -276,4 +279,3 @@ Namespace ExcelCommon
             Return out
         End Function
     End Class
-End Namespace

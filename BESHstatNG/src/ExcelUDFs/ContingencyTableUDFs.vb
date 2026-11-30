@@ -1,10 +1,12 @@
 Option Explicit On
 Option Strict On
+Imports BESHStatNG.Core.WorksheetCompatibility
+Imports BESHStatNG.Excel.Common
 
 Imports System
 Imports ExcelDna.Integration
-Imports BESHStatNG.contingencytable
-Imports BESHStatNG.AppInfrastructure
+Imports BESHStatNG.Core.contingencytable
+Imports BESHStatNG.Core.AppInfrastructure, BESHStatNG.AppInfrastructure
 
 Namespace WorksheetFunctions
 
@@ -85,9 +87,9 @@ Namespace WorksheetFunctions
                 Dim tab(,) As Integer = Nothing
                 If Not Global.BESHStatNG.UdfDataImport.TryGetContingencyTable(table, tab) Then Return ExcelError.ExcelErrorValue
                 If tab.GetLength(0) < 2 OrElse tab.GetLength(1) < 2 Then Return ExcelError.ExcelErrorNum
-                If Global.BESHStatNG.WorksheetCompatibility.UdfNumericPreparation38.TableTotal(tab) <= 0 Then Return ExcelError.ExcelErrorNum
+                If Global.BESHStatNG.Core.WorksheetCompatibility.UdfNumericPreparation38.TableTotal(tab) <= 0 Then Return ExcelError.ExcelErrorNum
 
-                Dim body As Object(,) = Global.BESHStatNG.ExcelCommon.UdfContingencyPreparation38.ChiSquaredBody(tab, AddressOf IsFinite)
+                Dim body As Object(,) = Global.BESHStatNG.Excel.Common.UdfContingencyPreparation38.ChiSquaredBody(tab, AddressOf IsFinite)
                 If body Is Nothing Then Return ExcelError.ExcelErrorNum
                 Return BuildResultTable("Pearson's Chi-squared Test", body)
             Catch ex As Exception
@@ -141,9 +143,9 @@ Namespace WorksheetFunctions
                 Dim tab(,) As Integer = Nothing
                 If Not Global.BESHStatNG.UdfDataImport.TryGetContingencyTable(table, tab) Then Return ExcelError.ExcelErrorValue
                 If tab.GetLength(0) < 2 OrElse tab.GetLength(1) < 2 Then Return ExcelError.ExcelErrorNum
-                If Global.BESHStatNG.WorksheetCompatibility.UdfNumericPreparation38.TableTotal(tab) <= 0 Then Return ExcelError.ExcelErrorNum
+                If Global.BESHStatNG.Core.WorksheetCompatibility.UdfNumericPreparation38.TableTotal(tab) <= 0 Then Return ExcelError.ExcelErrorNum
 
-                Dim body As Object(,) = Global.BESHStatNG.ExcelCommon.UdfContingencyPreparation38.NominalAssociationBody(tab)
+                Dim body As Object(,) = Global.BESHStatNG.Excel.Common.UdfContingencyPreparation38.NominalAssociationBody(tab)
                 If body Is Nothing Then Return ExcelError.ExcelErrorNum
                 Return BuildResultTable("Measures of Nominal Association", body)
             Catch ex As Exception
@@ -200,9 +202,9 @@ Namespace WorksheetFunctions
             Try
                 Dim tab(,) As Integer = Nothing
                 If Not Global.BESHStatNG.UdfDataImport.TryGetContingencyTable(table, tab) Then Return ExcelError.ExcelErrorValue
-                If Not Global.BESHStatNG.WorksheetCompatibility.UdfNumericPreparation38.Is2x2(tab) Then Return ExcelError.ExcelErrorValue
+                If Not Global.BESHStatNG.Core.WorksheetCompatibility.UdfNumericPreparation38.Is2x2(tab) Then Return ExcelError.ExcelErrorValue
 
-                Dim body As Object(,) = Global.BESHStatNG.ExcelCommon.UdfContingencyPreparation38.Fisher2x2Body(tab, AddressOf IsFinite)
+                Dim body As Object(,) = Global.BESHStatNG.Excel.Common.UdfContingencyPreparation38.Fisher2x2Body(tab, AddressOf IsFinite)
                 If body Is Nothing Then Return ExcelError.ExcelErrorNum
                 Return BuildResultTable("Fisher's Exact Test", body)
             Catch ex As Exception
@@ -255,9 +257,9 @@ Namespace WorksheetFunctions
                 Dim tab(,) As Integer = Nothing
                 If Not Global.BESHStatNG.UdfDataImport.TryGetContingencyTable(table, tab) Then Return ExcelError.ExcelErrorValue
                 If tab.GetLength(0) < 2 OrElse tab.GetLength(1) < 2 Then Return ExcelError.ExcelErrorNum
-                If Global.BESHStatNG.WorksheetCompatibility.UdfNumericPreparation38.TableTotal(tab) <= 0 Then Return ExcelError.ExcelErrorNum
+                If Global.BESHStatNG.Core.WorksheetCompatibility.UdfNumericPreparation38.TableTotal(tab) <= 0 Then Return ExcelError.ExcelErrorNum
 
-                Dim body As Object(,) = Global.BESHStatNG.ExcelCommon.UdfContingencyPreparation38.FreemanHaltonBody(tab, AddressOf IsFinite)
+                Dim body As Object(,) = Global.BESHStatNG.Excel.Common.UdfContingencyPreparation38.FreemanHaltonBody(tab, AddressOf IsFinite)
                 If body Is Nothing Then Return ExcelError.ExcelErrorNum
                 Return BuildResultTable("Fisher-Freeman-Halton Exact Test", body)
             Catch ex As Exception
@@ -319,12 +321,12 @@ Namespace WorksheetFunctions
             Try
                 Dim tab(,) As Integer = Nothing
                 If Not Global.BESHStatNG.UdfDataImport.TryGetContingencyTable(table, tab) Then Return ExcelError.ExcelErrorValue
-                If Not Global.BESHStatNG.WorksheetCompatibility.UdfNumericPreparation38.Is2x2(tab) Then Return ExcelError.ExcelErrorValue
+                If Not Global.BESHStatNG.Core.WorksheetCompatibility.UdfNumericPreparation38.Is2x2(tab) Then Return ExcelError.ExcelErrorValue
 
                 Dim alphaValue As Double = GetOptionalDouble(alpha, 0.05R)
                 If alphaValue <= 0.0R OrElse alphaValue >= 1.0R Then Return ExcelError.ExcelErrorNum
 
-                Dim body As Object(,) = Global.BESHStatNG.ExcelCommon.UdfContingencyPreparation38.McNemarBody(tab, alphaValue, AddressOf IsFinite)
+                Dim body As Object(,) = Global.BESHStatNG.Excel.Common.UdfContingencyPreparation38.McNemarBody(tab, alphaValue, AddressOf IsFinite)
                 If body Is Nothing Then Return ExcelError.ExcelErrorNum
 
                 Return BuildResultTable("Exact Paired 2×2 Analysis", body)
@@ -407,7 +409,7 @@ Namespace WorksheetFunctions
                 Dim alphaValue As Double = GetOptionalDouble(alpha, 0.05R)
                 If Double.IsNaN(alphaValue) OrElse Double.IsInfinity(alphaValue) OrElse alphaValue <= 0.0R OrElse alphaValue >= 1.0R Then Return ExcelError.ExcelErrorNum
 
-                Dim body As Object(,) = Global.BESHStatNG.ExcelCommon.UdfContingencyPreparation38.OddsRatioBody(tab, alphaValue, AddressOf IsFinite)
+                Dim body As Object(,) = Global.BESHStatNG.Excel.Common.UdfContingencyPreparation38.OddsRatioBody(tab, alphaValue, AddressOf IsFinite)
                 If body Is Nothing Then Return ExcelError.ExcelErrorNum
 
                 Return BuildResultTable("Odds Ratio", body)
@@ -472,12 +474,12 @@ Namespace WorksheetFunctions
             Try
                 Dim tab(,) As Integer = Nothing
                 If Not Global.BESHStatNG.UdfDataImport.TryGetContingencyTable(table, tab) Then Return ExcelError.ExcelErrorValue
-                If Not Global.BESHStatNG.WorksheetCompatibility.UdfNumericPreparation38.Is2x2(tab) Then Return ExcelError.ExcelErrorValue
+                If Not Global.BESHStatNG.Core.WorksheetCompatibility.UdfNumericPreparation38.Is2x2(tab) Then Return ExcelError.ExcelErrorValue
 
                 Dim alphaValue As Double = GetOptionalDouble(alpha, 0.05R)
                 If alphaValue <= 0.0R OrElse alphaValue >= 1.0R Then Return ExcelError.ExcelErrorNum
 
-                Dim body As Object(,) = Global.BESHStatNG.ExcelCommon.UdfContingencyPreparation38.RiskRatioBody(tab, alphaValue, AddressOf IsFinite)
+                Dim body As Object(,) = Global.BESHStatNG.Excel.Common.UdfContingencyPreparation38.RiskRatioBody(tab, alphaValue, AddressOf IsFinite)
                 If body Is Nothing Then Return ExcelError.ExcelErrorNum
 
                 Return BuildResultTable("Risk Ratio", body)
@@ -544,7 +546,7 @@ Namespace WorksheetFunctions
                 If rows < 2 OrElse cols < 2 Then Return ExcelError.ExcelErrorNum
                 If Not ((rows = 2) OrElse (cols = 2)) OrElse (rows + cols < 5) Then Return ExcelError.ExcelErrorNum
 
-                Dim body As Object(,) = Global.BESHStatNG.ExcelCommon.UdfContingencyPreparation38.TrendBody(tab, rows, cols, AddressOf IsFinite)
+                Dim body As Object(,) = Global.BESHStatNG.Excel.Common.UdfContingencyPreparation38.TrendBody(tab, rows, cols, AddressOf IsFinite)
                 If body Is Nothing Then Return ExcelError.ExcelErrorNum
 
                 Return BuildResultTable("Cochran-Armitage Test for Linear Trend", body)
@@ -618,7 +620,7 @@ Namespace WorksheetFunctions
                 Dim alphaValue As Double = GetOptionalDouble(alpha, 0.05R)
                 If alphaValue <= 0.0R OrElse alphaValue >= 1.0R Then Return ExcelError.ExcelErrorNum
 
-                Dim body As Object(,) = Global.BESHStatNG.ExcelCommon.UdfContingencyPreparation38.OrdinalAssociationBody(tab, alphaValue, AddressOf IsFinite)
+                Dim body As Object(,) = Global.BESHStatNG.Excel.Common.UdfContingencyPreparation38.OrdinalAssociationBody(tab, alphaValue, AddressOf IsFinite)
                 If body Is Nothing Then Return ExcelError.ExcelErrorNum
 
                 Return BuildResultTable("Measures of Ordinal Association", body)
@@ -696,7 +698,7 @@ Namespace WorksheetFunctions
                 Dim alphaValue As Double = GetOptionalDouble(alpha, 0.05R)
                 If alphaValue <= 0.0R OrElse alphaValue >= 1.0R Then Return ExcelError.ExcelErrorNum
 
-                Dim body As Object(,) = Global.BESHStatNG.ExcelCommon.UdfContingencyPreparation38.MantelHaenszelBody(mat, alphaValue, AddressOf IsFinite)
+                Dim body As Object(,) = Global.BESHStatNG.Excel.Common.UdfContingencyPreparation38.MantelHaenszelBody(mat, alphaValue, AddressOf IsFinite)
                 If body Is Nothing Then Return ExcelError.ExcelErrorNum
 
                 Return BuildResultTable("Mantel-Haenszel Stratified 2×2 Analysis", body)
@@ -790,7 +792,7 @@ Namespace WorksheetFunctions
                     Return ExcelError.ExcelErrorNum
                 End If
 
-                Dim body As Object(,) = Global.BESHStatNG.ExcelCommon.UdfContingencyPreparation38.SingleProportionBody(x, n, alphaValue, AddressOf IsFinite)
+                Dim body As Object(,) = Global.BESHStatNG.Excel.Common.UdfContingencyPreparation38.SingleProportionBody(x, n, alphaValue, AddressOf IsFinite)
                 If body Is Nothing Then Return ExcelError.ExcelErrorNum
 
                 Return BuildResultTable("Single Proportion", body)
@@ -891,7 +893,7 @@ Namespace WorksheetFunctions
                     Return ExcelError.ExcelErrorNum
                 End If
 
-                Dim body As Object(,) = Global.BESHStatNG.ExcelCommon.UdfContingencyPreparation38.IndependentProportionsBody(x1, n1, x2, n2, alphaValue, AddressOf IsFinite)
+                Dim body As Object(,) = Global.BESHStatNG.Excel.Common.UdfContingencyPreparation38.IndependentProportionsBody(x1, n1, x2, n2, alphaValue, AddressOf IsFinite)
                 If body Is Nothing Then Return ExcelError.ExcelErrorNum
 
                 Return BuildResultTable("Two Independent Proportions", body)
@@ -1002,7 +1004,7 @@ Namespace WorksheetFunctions
                     Return ExcelError.ExcelErrorNum
                 End If
 
-                Dim body As Object(,) = Global.BESHStatNG.ExcelCommon.UdfContingencyPreparation38.PairedProportionsBody(n, only1, only2, both, alphaValue, AddressOf IsFinite)
+                Dim body As Object(,) = Global.BESHStatNG.Excel.Common.UdfContingencyPreparation38.PairedProportionsBody(n, only1, only2, both, alphaValue, AddressOf IsFinite)
                 If body Is Nothing Then Return ExcelError.ExcelErrorNum
 
                 Return BuildResultTable("Paired Proportions", body)
@@ -1078,7 +1080,7 @@ Namespace WorksheetFunctions
                 If Not TryParseAlpha(alpha, alphaValue) Then Return ExcelError.ExcelErrorNum
                 If n0 <= 0 OrElse n1 <= 0 OrElse x0 < 0 OrElse x0 > n0 OrElse x1 < 0 OrElse x1 > n1 Then Return ExcelError.ExcelErrorNum
 
-                Dim body As Object(,) = Global.BESHStatNG.ExcelCommon.UdfContingencyPreparation38.ProportionsNonInferiorityBody(x0, n0, x1, n1, marginValue, alphaValue)
+                Dim body As Object(,) = Global.BESHStatNG.Excel.Common.UdfContingencyPreparation38.ProportionsNonInferiorityBody(x0, n0, x1, n1, marginValue, alphaValue)
 
                 Return BuildResultTable("Two Independent Proportions Non-Inferiority", body)
             Catch ex As Exception
@@ -1156,7 +1158,7 @@ Namespace WorksheetFunctions
                 If Not TryParseAlpha(alpha, alphaValue) Then Return ExcelError.ExcelErrorNum
                 If n0 <= 0 OrElse n1 <= 0 OrElse x0 < 0 OrElse x0 > n0 OrElse x1 < 0 OrElse x1 > n1 Then Return ExcelError.ExcelErrorNum
 
-                Dim body As Object(,) = Global.BESHStatNG.ExcelCommon.UdfContingencyPreparation38.ProportionsEquivalenceBody(x0, n0, x1, n1, lowerValue, upperValue, alphaValue)
+                Dim body As Object(,) = Global.BESHStatNG.Excel.Common.UdfContingencyPreparation38.ProportionsEquivalenceBody(x0, n0, x1, n1, lowerValue, upperValue, alphaValue)
 
                 Return BuildResultTable("Two Independent Proportions Equivalence (TOST)", body)
             Catch ex As Exception

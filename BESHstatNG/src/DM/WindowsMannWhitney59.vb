@@ -1,9 +1,11 @@
 Option Strict On
+Imports BESHStatNG.Core
+Imports BESHStatNG.Core.nonparametric
 Imports System
 Imports System.Collections.Generic
 Imports System.Linq
-Imports BESHStatNG.AppInfrastructure
-Imports BESHStatNG.ExcelCommon
+Imports BESHStatNG.Core.AppInfrastructure, BESHStatNG.AppInfrastructure
+Imports BESHStatNG.Excel.Common
 
 Friend NotInheritable Class OptionalChartInputGuard61
     Implements IDisposable
@@ -90,7 +92,7 @@ Friend NotInheritable Class WindowsMannWhitney59
         If createHistogram Then
             Try
                 Dim input=HistogramInput(data.X,data.varNames)
-                histogram=Global.BESHStatNG.CategoricalHistogramCore.Compute(input.Item1,input.Item2,New CategoricalHistogramOptions With {
+                histogram=Global.BESHStatNG.Core.CategoricalHistogramCore.Compute(input.Item1,input.Item2,New CategoricalHistogramOptions With {
                     .PlotType=CategoricalHistogramPlotType.Comparative,
                     .ComparativeOrientation=CategoricalHistogramComparativeOrientation.Vertical,
                     .BinningRule=CategoricalHistogramBinningRule.FreedmanDiaconis})
@@ -98,7 +100,7 @@ Friend NotInheritable Class WindowsMannWhitney59
                 diagnostic="The comparative histogram could not be prepared; numerical results are retained."
             End Try
         End If
-        Dim mw As New nonparametric.MannWhitney(data.X,data.varNames(0),data.varNames(1))
+        Dim mw As New Global.BESHStatNG.Core.nonparametric.MannWhitney(data.X,data.varNames(0),data.varNames(1))
         mw.Compute(progress)
         If shift Then mw.ComputeShift(alpha)
         Dim tables=mw.wrapResults()

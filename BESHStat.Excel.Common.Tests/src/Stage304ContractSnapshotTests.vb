@@ -1,13 +1,14 @@
 Option Explicit On
 Option Strict On
+Imports BESHStatNG.Core
 
 Imports System
 Imports System.Collections.Generic
 Imports System.Globalization
 Imports System.IO
 Imports System.Text.Json
-Imports BESHStatNG.AppInfrastructure
-Imports BESHStatNG.ExcelCommon
+Imports BESHStatNG.Core.AppInfrastructure
+Imports BESHStatNG.Excel.Common
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
 
 ''' <summary>
@@ -77,14 +78,14 @@ Public Class Stage304ContractSnapshotTests
 
                 Assert.AreEqual(result.Tables.Count, requests.Count, fileName)
                 For tableIndex As Integer = 0 To requests.Count - 1
-                    Dim model As Global.BESHStatNG.ResultTableOutputModel = result.Tables(tableIndex)
+                    Dim model As Global.BESHStatNG.Core.ResultTableOutputModel = result.Tables(tableIndex)
                     Dim request As ResultTableWriteRequest = requests(tableIndex)
                     Assert.AreEqual(model.RowCount, request.Values.Count, fileName)
                     Assert.AreEqual(model.ColumnCount, request.Values(0).Count, fileName)
                     Assert.AreEqual(model.HeaderTopRows, request.HeaderTopRows, fileName)
                     Assert.AreEqual(model.FooterRows, request.FooterRows, fileName)
                     Assert.AreEqual(0.01, request.PvalueHighlightAlpha, 0.0, fileName)
-                    Assert.AreEqual(Global.BESHStatNG.PValuePresentation.BuildExcelNumberFormat(settings),
+                    Assert.AreEqual(Global.BESHStatNG.Core.PValuePresentation.BuildExcelNumberFormat(settings),
                                     request.PvalueNumberFormat, fileName)
                     Assert.AreEqual(SpreadsheetOutputDestination.NewWorksheet, request.OutputTarget.Destination, fileName)
                     Assert.AreEqual("Parity_Result", request.OutputTarget.WorksheetName, fileName)
@@ -134,7 +135,7 @@ Public Class Stage304ContractSnapshotTests
             {"literal =SUM(A1:A2)", 2.5R, True, Nothing},
             {Double.NaN, Double.PositiveInfinity, Double.NegativeInfinity, "#N/A"}
         }
-        Dim model As New Global.BESHStatNG.ResultTableOutputModel(values, isResultTable:=False)
+        Dim model As New Global.BESHStatNG.Core.ResultTableOutputModel(values, isResultTable:=False)
         Dim request As ResultTableWriteRequest = ResultTableWriteRequestFactory.Create(
             model, New PValuePresentationSettings(), 0.05, New SpreadsheetOutputTarget())
 
@@ -281,7 +282,7 @@ Public Class Stage304ContractSnapshotTests
         Assert.AreEqual(expectedTables.GetArrayLength(), result.Tables.Count, fixtureId & ": table count/order")
         For tableIndex As Integer = 0 To result.Tables.Count - 1
             Dim expected As JsonElement = expectedTables(tableIndex)
-            Dim model As Global.BESHStatNG.ResultTableOutputModel = result.Tables(tableIndex)
+            Dim model As Global.BESHStatNG.Core.ResultTableOutputModel = result.Tables(tableIndex)
             Assert.AreEqual(expected.GetProperty("topLeft").GetString(),
                             Convert.ToString(model.Values(0, 0), CultureInfo.InvariantCulture),
                             fixtureId & ": table " & tableIndex.ToString(CultureInfo.InvariantCulture))
@@ -305,7 +306,7 @@ Public Class Stage304ContractSnapshotTests
         Next
 
         For Each cell As JsonElement In fixture.GetProperty("cells").EnumerateArray()
-            Dim model As Global.BESHStatNG.ResultTableOutputModel = result.Tables(cell.GetProperty("table").GetInt32())
+            Dim model As Global.BESHStatNG.Core.ResultTableOutputModel = result.Tables(cell.GetProperty("table").GetInt32())
             Dim actual As Double = Convert.ToDouble(model.Values(cell.GetProperty("row").GetInt32(),
                                                                 cell.GetProperty("column").GetInt32()),
                                                        CultureInfo.InvariantCulture)

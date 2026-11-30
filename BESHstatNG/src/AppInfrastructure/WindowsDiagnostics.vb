@@ -1,8 +1,9 @@
 Option Explicit On
 Option Strict On
+Imports BESHStatNG.Core.AppInfrastructure
 
 Imports System.Threading.Tasks
-Imports BESHStatNG.ExcelCommon
+Imports BESHStatNG.Excel.Common
 
 Namespace AppInfrastructure
     ''' <summary>Uses only string overloads of the existing logger. Never owns/disposes it.</summary>

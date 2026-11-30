@@ -4,9 +4,9 @@ Imports System
 Imports System.Collections.Generic
 Imports System.Globalization
 Imports System.Linq
-Imports BESHStatNG.StatisticalProcessControl
+Imports BESHStatNG.Core.StatisticalProcessControl
 
-Namespace ExcelCommon
+
     Public NotInheritable Class SpcStageRowIntent
         Public Sub New(id As String, name As String, first As Integer, last As Integer, phase As SpcPhase, mode As SpcStageLimitMode, reference As String)
             StageId = id : DisplayName = name : FirstPoint = first : LastPoint = last
@@ -154,4 +154,3 @@ Namespace ExcelCommon
             Return result
         End Function
     End Class
-End Namespace

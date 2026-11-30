@@ -4,7 +4,7 @@ Option Infer On
 Imports System
 Imports System.Collections.Generic
 Imports System.Linq
-Imports BESHStatNG.CausalInference
+Imports BESHStatNG.Core.CausalInference
 
 Namespace Global.Legacy35
     ''' <summary>One frozen ordered axis for the source table and native chart. Chart missing values

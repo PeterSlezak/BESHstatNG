@@ -4,7 +4,7 @@ Option Strict On
 Imports System
 Imports System.Globalization
 
-Namespace ExcelCommon
+
     ''' <summary>Explicit historical Windows Option Compare Text semantics for normalized UDF options.</summary>
     Public NotInheritable Class LegacyUdfText38
         Private Sub New()
@@ -22,4 +22,3 @@ Namespace ExcelCommon
             Return value
         End Function
     End Class
-End Namespace

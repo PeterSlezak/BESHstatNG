@@ -1,10 +1,11 @@
 Option Explicit On
 Option Strict On
+Imports BESHStatNG.Excel.Common
 Imports System
 Imports System.Linq
 Imports System.Reflection
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
-Imports BESHStatNG
+Imports BESHStatNG.Core, BESHStatNG
 Imports Batch30Fixtures
 
 <TestClass>

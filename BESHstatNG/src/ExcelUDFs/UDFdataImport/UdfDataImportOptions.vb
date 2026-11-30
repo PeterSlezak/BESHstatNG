@@ -1,5 +1,7 @@
 ﻿Option Explicit On
 Option Strict On
+Imports BESHStatNG.Core.WorksheetCompatibility
+Imports BESHStatNG.Excel.Common
 
 Imports System
 Imports System.Collections.Generic
@@ -11,7 +13,7 @@ Partial Friend Module UdfDataImport
     ''' Converts the histogram bin-rule worksheet argument into the GUI histogram rule label.
     ''' </summary>
     Friend Function GetHistogramBinRule(arg As Object) As String
-        Return Global.BESHStatNG.ExcelCommon.UdfDataImportOptions38.GetHistogramBinRule(Global.BESHStatNG.WorksheetFunctions.ExcelArgReaders.AsString(arg))
+        Return Global.BESHStatNG.Excel.Common.UdfDataImportOptions38.GetHistogramBinRule(Global.BESHStatNG.WorksheetFunctions.ExcelArgReaders.AsString(arg))
     End Function
 
     ''' <summary>
@@ -25,8 +27,8 @@ Partial Friend Module UdfDataImport
 
         Dim scalarValue As Double
         If Global.BESHStatNG.WorksheetFunctions.ExcelArgNumeric.TryGetFiniteDouble(arg, scalarValue) Then
-            If Not Global.BESHStatNG.WorksheetCompatibility.UdfNumericPreparation38.IsValidProbability(scalarValue) Then Return False
-            thresholds = New Double() {Global.BESHStatNG.WorksheetCompatibility.UdfNumericPreparation38.ClampProbabilityValue(scalarValue)}
+            If Not Global.BESHStatNG.Core.WorksheetCompatibility.UdfNumericPreparation38.IsValidProbability(scalarValue) Then Return False
+            thresholds = New Double() {Global.BESHStatNG.Core.WorksheetCompatibility.UdfNumericPreparation38.ClampProbabilityValue(scalarValue)}
             Return True
         End If
 
@@ -35,7 +37,7 @@ Partial Friend Module UdfDataImport
 
         Dim rows As Integer = arr.GetLength(0)
         Dim cols As Integer = arr.GetLength(1)
-        Return Global.BESHStatNG.ExcelCommon.UdfNumericImportPreparation38.TryReadProbabilityThresholdsPrepared(
+        Return Global.BESHStatNG.Excel.Common.UdfNumericImportPreparation38.TryReadProbabilityThresholdsPrepared(
             rows, cols, Function(row, column, values) TryAppendProbabilityThreshold(arr(row, column), values), thresholds)
     End Function
 
@@ -44,9 +46,9 @@ Partial Friend Module UdfDataImport
 
         Dim d As Double
         If Not Global.BESHStatNG.WorksheetFunctions.ExcelArgNumeric.TryGetFiniteDouble(cell, d) Then Return False
-        If Not Global.BESHStatNG.WorksheetCompatibility.UdfNumericPreparation38.IsValidProbability(d) Then Return False
+        If Not Global.BESHStatNG.Core.WorksheetCompatibility.UdfNumericPreparation38.IsValidProbability(d) Then Return False
 
-        values.Add(Global.BESHStatNG.WorksheetCompatibility.UdfNumericPreparation38.ClampProbabilityValue(d))
+        values.Add(Global.BESHStatNG.Core.WorksheetCompatibility.UdfNumericPreparation38.ClampProbabilityValue(d))
         Return True
     End Function
 
@@ -89,7 +91,7 @@ Partial Friend Module UdfDataImport
         Try
             If TypeOf arg Is String Then
                 Dim s As String = Convert.ToString(arg).Trim()
-                Return Global.BESHStatNG.ExcelCommon.UdfScalarChoice38.TryAlphaText(s, alpha)
+                Return Global.BESHStatNG.Excel.Common.UdfScalarChoice38.TryAlphaText(s, alpha)
             Else
                 alpha = Convert.ToDouble(arg)
             End If
@@ -97,6 +99,6 @@ Partial Friend Module UdfDataImport
             Return False
         End Try
 
-        Return Global.BESHStatNG.ExcelCommon.UdfScalarChoice38.IsOpenProbability(alpha)
+        Return Global.BESHStatNG.Excel.Common.UdfScalarChoice38.IsOpenProbability(alpha)
     End Function
 End Module

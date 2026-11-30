@@ -1,6 +1,6 @@
 ﻿Option Explicit On
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
-Imports BESHStatNG.Distributions
+Imports BESHStatNG.Core.distributions
 
 <TestClass()>
 Public Class Distributions_Tests

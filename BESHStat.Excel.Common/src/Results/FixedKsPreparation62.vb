@@ -1,9 +1,10 @@
 Option Strict On
+Imports BESHStatNG.Core
 Imports System
 Imports System.Collections.Generic
 Imports System.Threading
 
-Namespace ExcelCommon
+
     ''' <summary>Fixed, independently specified continuous-null KS. No fitting or host reads.</summary>
     Public NotInheritable Class FixedKsPreparation62
         Private Sub New(groupLabel As String, result As KsResult62)
@@ -50,4 +51,3 @@ Namespace ExcelCommon
             Return If(available,CType(value,Object),"Unavailable")
         End Function
     End Class
-End Namespace

@@ -1,10 +1,11 @@
 Option Explicit On
 Option Strict On
+Imports BESHStatNG.Core
 
 Imports System
 Imports System.Collections.Generic
 
-Namespace ExcelCommon
+
     ''' <summary>A zero-based spill-array cell, unrelated to a worksheet address.</summary>
     Public NotInheritable Class UdfSpillCell38
         Public Sub New(rowOrdinal As Integer, columnOrdinal As Integer)
@@ -21,7 +22,7 @@ Namespace ExcelCommon
         End Sub
 
         Public Shared Function TwoValueTable(title As String, firstLabel As String, secondLabel As String) As UdfReportProjection38
-            Dim table As New Global.BESHStatNG.ResultTable()
+            Dim table As New Global.BESHStatNG.Core.ResultTable()
             table.SetBody(New Object(,) {{firstLabel, New UdfSourceCellReference38(0)}, {secondLabel, New UdfSourceCellReference38(1)}})
             table.AddPvalueCellToFormat(2, 2)
             table.AddHeaderTopRow({title, ""})
@@ -44,7 +45,7 @@ Namespace ExcelCommon
         End Function
 
         ''' <summary>Retains column-first then explicit-cell order, including repeated cells.</summary>
-        Public Shared Function PvalueCells(model As Global.BESHStatNG.ResultTableOutputModel,
+        Public Shared Function PvalueCells(model As Global.BESHStatNG.Core.ResultTableOutputModel,
                                           rows As Integer, columns As Integer) As UdfSpillCell38()
             Dim result As New List(Of UdfSpillCell38)()
             Dim firstBodyRow As Integer = model.TitleRows + model.HeaderTopRows
@@ -56,7 +57,7 @@ Namespace ExcelCommon
                     result.Add(New UdfSpillCell38(rowIndex, columnIndex))
                 Next
             Next
-            For Each address As Global.BESHStatNG.ResultTableCellAddress In model.PvalueCells
+            For Each address As Global.BESHStatNG.Core.ResultTableCellAddress In model.PvalueCells
                 Dim rowIndex As Integer = firstBodyRow + address.BodyRow - 1
                 Dim columnIndex As Integer = model.HeaderLeftColumns + address.BodyColumn - 1
                 If rowIndex < firstBodyRow OrElse rowIndex > lastBodyRow Then Continue For
@@ -83,7 +84,7 @@ Namespace ExcelCommon
             Dim colsA As Integer = a.GetLength(1)
             Dim rowsB As Integer = b.GetLength(0)
             Dim colsB As Integer = b.GetLength(1)
-            Dim layout As New Global.BESHStatNG.ExcelCommon.UdfSpillStack38(rowsA, colsA, rowsB, colsB)
+            Dim layout As New Global.BESHStatNG.Excel.Common.UdfSpillStack38(rowsA, colsA, rowsB, colsB)
             Dim out(layout.RowCount - 1, layout.ColumnCount - 1) As Object
 
             For i As Integer = 0 To rowsA - 1
@@ -126,4 +127,3 @@ Namespace ExcelCommon
             Return out
         End Function
     End Class
-End Namespace

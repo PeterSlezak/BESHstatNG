@@ -1,13 +1,14 @@
 Option Explicit On
 Option Strict On
 Option Infer On
+Imports BESHStatNG.Core.survival
 Imports System
 Imports System.Linq
 Imports System.Globalization
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
-Imports BESHStatNG
-Imports BESHStatNG.ExcelCommon
-Imports BESHStatNG.StatisticalProcessControl
+Imports BESHStatNG.Core, BESHStatNG
+Imports BESHStatNG.Excel.Common
+Imports BESHStatNG.Core.StatisticalProcessControl
 Imports Legacy36
 <TestClass> Public Class Graphics36PresentationTests
 Public Shared Function Snapshot(plan As SpcPanelPresentation36) As Object()

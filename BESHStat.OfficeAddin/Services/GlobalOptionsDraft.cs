@@ -1,6 +1,6 @@
 using System.Globalization;
-using BESHStatNG.AppInfrastructure;
-using BESHStatNG.ExcelCommon;
+using BESHStatNG.Core.AppInfrastructure;
+using BESHStatNG.Excel.Common;
 
 namespace BESHStat.OfficeAddin.Services;
 

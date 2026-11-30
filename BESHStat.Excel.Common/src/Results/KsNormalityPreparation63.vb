@@ -1,10 +1,11 @@
 Option Strict On
+Imports BESHStatNG.Core
 Imports System
 Imports System.Linq
 Imports System.Collections.Generic
 Imports System.Threading
 
-Namespace ExcelCommon
+
     Public Enum KsNormalityMode63
         FittedNormalMonteCarlo=0
         FixedNormal=1
@@ -119,4 +120,3 @@ Namespace ExcelCommon
             Return results.AsReadOnly()
         End Function
     End Class
-End Namespace

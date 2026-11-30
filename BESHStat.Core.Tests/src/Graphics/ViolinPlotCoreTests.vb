@@ -6,7 +6,7 @@ Imports System
 Imports System.Globalization
 Imports System.Linq
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
-Imports BESHStatNG
+Imports BESHStatNG, BESHStatNG.Core
 
 ''' <summary>Direct, Excel-independent violin KDE and DTO regression checks.</summary>
 <TestClass>

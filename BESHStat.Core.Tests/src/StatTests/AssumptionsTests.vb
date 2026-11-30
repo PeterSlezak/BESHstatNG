@@ -1,9 +1,11 @@
 ﻿Option Explicit On
 Option Strict On
+Imports BESHStatNG.Core
+Imports BESHStatNG.Core.assumptions
 
 Imports System
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
-Imports AssumptionsApi = BESHStatNG.assumptions.Assumptions
+Imports AssumptionsApi = BESHStatNG.Core.assumptions.Assumptions
 
 
 ' Exact numeric unit tests for Assumptions.vb
@@ -25,7 +27,7 @@ Public Class AssumptionsExactTestHelpers
         End If
     End Sub
 
-    Public Shared Sub AssertTestResult(res As BESHStatNG.TestResult, expectedStat1 As Double, expectedP As Double, tolStat As Double, tolP As Double)
+    Public Shared Sub AssertTestResult(res As Global.BESHStatNG.Core.TestResult, expectedStat1 As Double, expectedP As Double, tolStat As Double, tolP As Double)
         Assert.IsNotNull(res, "TestResult is Nothing.")
         AssertAlmostEqual(expectedStat1, res.TestStatistics1, tolStat, "TestStatistics1 mismatch.")
         AssertAlmostEqual(expectedP, res.Pvalue, tolP, "Pvalue mismatch.")

@@ -1,11 +1,12 @@
 Option Explicit On
 Option Strict On
+Imports BESHStatNG.Core
 
 Imports System
 Imports System.Collections.Generic
 Imports System.Globalization
 
-Namespace ExcelCommon
+
 
     Public Enum OutputArtifactKind
         Table = 1
@@ -41,9 +42,9 @@ Namespace ExcelCommon
     Public NotInheritable Class OutputTableArtifact
         Inherits OutputArtifact
 
-        Private ReadOnly _model As Global.BESHStatNG.ResultTableOutputModel
+        Private ReadOnly _model As Global.BESHStatNG.Core.ResultTableOutputModel
 
-        Public Sub New(id As String, model As Global.BESHStatNG.ResultTableOutputModel,
+        Public Sub New(id As String, model As Global.BESHStatNG.Core.ResultTableOutputModel,
                        Optional caption As String = Nothing)
             MyBase.New(id, OutputArtifactKind.Table, caption)
             If model Is Nothing Then Throw New ArgumentNullException(NameOf(model))
@@ -79,20 +80,20 @@ Namespace ExcelCommon
         ''' order, duplicates and values, including out-of-range entries; no placement is inferred.
         ''' Core ResultTable's AddPvalue* methods already filter invalid/duplicate annotations.
         ''' </summary>
-        Public ReadOnly Property Model As Global.BESHStatNG.ResultTableOutputModel
+        Public ReadOnly Property Model As Global.BESHStatNG.Core.ResultTableOutputModel
             Get
                 Return CopyModel(_model)
             End Get
         End Property
 
-        Public Shared Function FromTable(id As String, table As Global.BESHStatNG.ResultTable,
+        Public Shared Function FromTable(id As String, table As Global.BESHStatNG.Core.ResultTable,
                                          Optional caption As String = Nothing) As OutputTableArtifact
             If table Is Nothing Then Throw New ArgumentNullException(NameOf(table))
             Return New OutputTableArtifact(id, table.ToOutputModel(), caption)
         End Function
 
-        Private Shared Function CopyModel(source As Global.BESHStatNG.ResultTableOutputModel) As Global.BESHStatNG.ResultTableOutputModel
-            Return New Global.BESHStatNG.ResultTableOutputModel(
+        Private Shared Function CopyModel(source As Global.BESHStatNG.Core.ResultTableOutputModel) As Global.BESHStatNG.Core.ResultTableOutputModel
+            Return New Global.BESHStatNG.Core.ResultTableOutputModel(
                 DirectCast(source.Values.Clone(), Object(,)), source.HeaderTopRows, source.HeaderLeftColumns,
                 source.FooterRows, source.PvalueColumns, source.TitleRows, source.IsResultTable, source.PvalueCells)
         End Function
@@ -184,11 +185,11 @@ Namespace ExcelCommon
             End Get
         End Property
 
-        Public Shared Function FromTable(table As Global.BESHStatNG.ResultTable) As OutputDocument
+        Public Shared Function FromTable(table As Global.BESHStatNG.Core.ResultTable) As OutputDocument
             Return New OutputDocument(New OutputArtifact() {OutputTableArtifact.FromTable("table-0", table)})
         End Function
 
-        Public Shared Function FromModel(model As Global.BESHStatNG.ResultTableOutputModel) As OutputDocument
+        Public Shared Function FromModel(model As Global.BESHStatNG.Core.ResultTableOutputModel) As OutputDocument
             Return New OutputDocument(New OutputArtifact() {New OutputTableArtifact("table-0", model)})
         End Function
 
@@ -226,4 +227,3 @@ Namespace ExcelCommon
             Return New OutputDocument(items)
         End Function
     End Class
-End Namespace

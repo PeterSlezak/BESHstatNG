@@ -3,9 +3,9 @@ Option Strict On
 Imports System
 Imports System.Collections.Generic
 Imports System.Linq
-Imports BESHStatNG
-Imports BESHStatNG.ExcelCommon
-Imports BESHStatNG.regression
+Imports BESHStatNG.Core, BESHStatNG
+Imports BESHStatNG.Excel.Common
+Imports BESHStatNG.Core.regression
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
 
 <TestClass>

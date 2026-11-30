@@ -3,8 +3,8 @@ Imports System
 Imports System.Collections.Generic
 Imports System.Linq
 Imports System.Xml.Linq
-Imports BESHStatNG.ExcelCommon
-Imports BESHStatNG.parametric
+Imports BESHStatNG.Excel.Common
+Imports BESHStatNG.Core.parametric
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
 
 <TestClass>

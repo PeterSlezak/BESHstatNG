@@ -7,8 +7,8 @@ Imports System.Globalization
 Imports System.IO
 Imports System.Linq
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
-Imports BESHStatNG
-Imports BESHStatNG.regression
+Imports BESHStatNG.Core, BESHStatNG
+Imports BESHStatNG.Core.regression, BESHStatNG.regression
 Imports Udfs = BESHStatNG.WorksheetFunctions
 
 Friend Module ClassificationReportingTestData
@@ -144,7 +144,7 @@ Public Class BinaryClassificationReportingTests
         Dim y() As Double = {1.0R, 1.0R, 0.0R, 0.0R}
         Dim p() As Double = {0.9R, 0.4R, 0.8R, 0.1R}
 
-        Dim s As BinaryClassificationSummary = Global.BESHStatNG.regression.BinaryClassificationCore.ComputeBinarySummary(y, p, 0.5R)
+        Dim s As BinaryClassificationSummary = Global.BESHStatNG.Core.regression.BinaryClassificationCore.ComputeBinarySummary(y, p, 0.5R)
 
         AssertClose(1.0R, s.TP, 0.000000000001R, "TP")
         AssertClose(1.0R, s.FN, 0.000000000001R, "FN")
@@ -162,7 +162,7 @@ Public Class BinaryClassificationReportingTests
         AssertClose(0.5R, s.Prevalence, 0.000000000001R, "Prevalence")
         AssertClose(4.0R, s.N, 0.000000000001R, "N")
 
-        Dim brier As Double = Global.BESHStatNG.regression.BinaryClassificationCore.ComputeBrierScore(y, p)
+        Dim brier As Double = Global.BESHStatNG.Core.regression.BinaryClassificationCore.ComputeBrierScore(y, p)
         AssertClose(0.255R, brier, 0.000000000001R, "Brier")
     End Sub
 
@@ -173,7 +173,7 @@ Public Class BinaryClassificationReportingTests
         Dim p() As Double = {0.9R, 0.4R, 0.8R, 0.1R}
         Dim w() As Double = {1.0R, 2.0R, 1.0R, 1.0R}
 
-        Dim s As BinaryClassificationSummary = Global.BESHStatNG.regression.BinaryClassificationCore.ComputeBinarySummary(y, p, 0.5R, w)
+        Dim s As BinaryClassificationSummary = Global.BESHStatNG.Core.regression.BinaryClassificationCore.ComputeBinarySummary(y, p, 0.5R, w)
         AssertClose(1.0R, s.TP, 0.000000000001R, "weighted TP")
         AssertClose(2.0R, s.FN, 0.000000000001R, "weighted FN")
         AssertClose(1.0R, s.FP, 0.000000000001R, "weighted FP")
@@ -184,22 +184,22 @@ Public Class BinaryClassificationReportingTests
         AssertClose(0.4R, s.Accuracy, 0.000000000001R, "weighted accuracy")
 
         Dim thresholds() As Double = {0.25R, 0.5R, 0.75R}
-        Dim thrRows As List(Of BinaryThresholdRow) = Global.BESHStatNG.regression.BinaryClassificationCore.BuildThresholdTable(y, p, thresholds, w)
+        Dim thrRows As List(Of BinaryThresholdRow) = Global.BESHStatNG.Core.regression.BinaryClassificationCore.BuildThresholdTable(y, p, thresholds, w)
         Assert.AreEqual(3, thrRows.Count)
         AssertClose(0.25R, thrRows(0).Threshold, 0.000000000001R)
         AssertClose(0.5R, thrRows(1).Threshold, 0.000000000001R)
         AssertClose(0.75R, thrRows(2).Threshold, 0.000000000001R)
 
-        Dim calibRows As List(Of CalibrationBinSummary) = Global.BESHStatNG.regression.BinaryClassificationCore.BuildCalibrationBins(y, p, 2, w, "quantile")
+        Dim calibRows As List(Of CalibrationBinSummary) = Global.BESHStatNG.Core.regression.BinaryClassificationCore.BuildCalibrationBins(y, p, 2, w, "quantile")
         Assert.AreEqual(2, calibRows.Count)
         AssertClose(5.0R, calibRows.Sum(Function(r) r.N), 0.000000000001R, "calibration weighted N")
         Assert.IsTrue(calibRows.All(Function(r) r.MeanPredicted >= 0.0R AndAlso r.MeanPredicted <= 1.0R))
         Assert.IsTrue(calibRows.All(Function(r) r.ObservedRate >= 0.0R AndAlso r.ObservedRate <= 1.0R))
 
-        Dim brier As Double = Global.BESHStatNG.regression.BinaryClassificationCore.ComputeBrierScore(y, p, w)
+        Dim brier As Double = Global.BESHStatNG.Core.regression.BinaryClassificationCore.ComputeBrierScore(y, p, w)
         AssertClose(0.276R, brier, 0.000000000001R, "weighted Brier")
 
-        Dim wrapped As List(Of ResultTable) = Global.BESHStatNG.regression.BinaryClassificationCore.WrapResults(s, thrRows, calibRows, brier, eventRate:=0.6R, analysisLabel:="Unit Test")
+        Dim wrapped As List(Of ResultTable) = Global.BESHStatNG.Core.regression.BinaryClassificationCore.WrapResults(s, thrRows, calibRows, brier, eventRate:=0.6R, analysisLabel:="Unit Test")
         Assert.AreEqual(5, wrapped.Count, "Expected summary, calibration, brier, and threshold tables.")
         Assert.IsTrue(wrapped.All(Function(t) t IsNot Nothing AndAlso t.TotalRows > 0 AndAlso t.TotalCols > 0))
     End Sub

@@ -2,7 +2,7 @@
 Option Strict On
 
 Imports System
-Imports BESHStatNG.AppInfrastructure
+Imports BESHStatNG.Core.AppInfrastructure, BESHStatNG.AppInfrastructure
 
 Module UDFhelpers
     Friend Function LoggedUdfError(functionName As String,

@@ -2,7 +2,7 @@ Option Strict On
 Imports System
 Imports System.Linq
 Imports System.Collections.Generic
-Imports BESHStatNG.ExcelCommon
+Imports BESHStatNG.Excel.Common
 Imports Microsoft.Office.Interop.Excel
 
 ''' <summary>MW's accepted chart-first policy, applied to an explicitly owned KS batch.

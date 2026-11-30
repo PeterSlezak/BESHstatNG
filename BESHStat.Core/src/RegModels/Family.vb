@@ -1,24 +1,24 @@
 ﻿Option Explicit On
 Option Strict On
 
-Imports BESHStatNG.AppInfrastructure
+Imports BESHStatNG.Core.AppInfrastructure
 
 Namespace regression
 
 
     Public Module FamilyUtils
-        Public Function createFamily(type As String, Optional DispersionParam As Double = 1) As regression.Family
+        Public Function createFamily(type As String, Optional DispersionParam As Double = 1) As Global.BESHStatNG.Core.regression.Family
             Dim f As Family
             If type.ToLower = "binomial" Then
-                f = New regression.Binomial
+                f = New Global.BESHStatNG.Core.regression.Binomial
             ElseIf type.ToLower = "poisson" Then
-                f = New regression.Poisson
+                f = New Global.BESHStatNG.Core.regression.Poisson
             ElseIf type.ToLower = "negativebinomial" Then
-                f = New regression.NegativeBinomial(DispersionParam)
+                f = New Global.BESHStatNG.Core.regression.NegativeBinomial(DispersionParam)
             ElseIf type.ToLower = "gaussian" Then
-                f = New regression.Gaussian
+                f = New Global.BESHStatNG.Core.regression.Gaussian
             ElseIf type.ToLower = "gamma" Then
-                f = New regression.Gamma
+                f = New Global.BESHStatNG.Core.regression.Gamma
             Else
                 CoreServices.Errors.LogAndThrow(New ApplicationException("Unsupported family type = " & type))
                 f = Nothing
@@ -339,7 +339,7 @@ Namespace regression
                 Return Double.NegativeInfinity
             End If
 
-            Dim ll As Double = y * Math.Log(mu) - mu - Global.BESHStatNG.StatFunc.LogGamma(y + 1.0)
+            Dim ll As Double = y * Math.Log(mu) - mu - Global.BESHStatNG.Core.StatFunc.LogGamma(y + 1.0)
             Return ll / scaleCoef
         End Function
 
@@ -554,7 +554,7 @@ Namespace regression
         Public Overrides Function loglike_obs(y As Double, mu As Double, scaleCoef As Double) As Double
             Dim ll_obs As Double
             If mu <> 0.0 Then ll_obs = 1.0 / scaleCoef * Math.Log(1.0 / scaleCoef * y / mu) - (1.0 / scaleCoef * y / mu)
-            If y <> 0.0 Then ll_obs = ll_obs - Global.BESHStatNG.StatFunc.LogGamma(1.0 / scaleCoef) - Math.Log(y)
+            If y <> 0.0 Then ll_obs = ll_obs - Global.BESHStatNG.Core.StatFunc.LogGamma(1.0 / scaleCoef) - Math.Log(y)
             Return ll_obs
         End Function
 
@@ -733,7 +733,7 @@ Namespace regression
             Dim count As Integer = Convert.ToInt32(y), sum As Double = 0.0, compensation As Double = 0.0
             For k As Integer = 1 To count - 1 : NearPoissonAdd(sum, compensation, NearPoissonLog1p(k * alpha)) : Next
             Dim x As Double = alpha * mu, logMean As Double = NearPoissonLog1p(x)
-            logDensity = sum - If(y <= 1.0, 0.0, Global.BESHStatNG.StatFunc.LogGamma(y + 1.0))
+            logDensity = sum - If(y <= 1.0, 0.0, Global.BESHStatNG.Core.StatFunc.LogGamma(y + 1.0))
             If y > 0.0 Then logDensity += y * Math.Log(mu)
             logDensity -= y * logMean + mu * NearPoissonLog1pRatio(x)
 
@@ -802,10 +802,10 @@ Namespace regression
         ''' </summary>
         Public Overrides Function geeQuasiLike(y As Double, mu As Double) As Double
             Dim stableDensity As Double = 0.0, unusedDeviance As Double = 0.0
-            If TryNearPoissonIntegerLikelihood(y, mu, Me.pdAlpha, stableDensity, unusedDeviance) Then Return stableDensity + If(y <= 1.0, 0.0, Global.BESHStatNG.StatFunc.LogGamma(y + 1.0))
+            If TryNearPoissonIntegerLikelihood(y, mu, Me.pdAlpha, stableDensity, unusedDeviance) Then Return stableDensity + If(y <= 1.0, 0.0, Global.BESHStatNG.Core.StatFunc.LogGamma(y + 1.0))
             Dim tmpqq As Double
-            tmpqq = Global.BESHStatNG.StatFunc.LogGamma(y + 1.0 / Me.pdAlpha)
-            tmpqq -= Global.BESHStatNG.StatFunc.LogGamma(1.0 / Me.pdAlpha)
+            tmpqq = Global.BESHStatNG.Core.StatFunc.LogGamma(y + 1.0 / Me.pdAlpha)
+            tmpqq -= Global.BESHStatNG.Core.StatFunc.LogGamma(1.0 / Me.pdAlpha)
             tmpqq += (y * Math.Log((Me.pdAlpha * mu) / (1.0 + Me.pdAlpha * mu)))
             tmpqq += (1.0 / Me.pdAlpha * Math.Log(1.0 / (1.0 + Me.pdAlpha * mu)))
             Return tmpqq
@@ -855,9 +855,9 @@ Namespace regression
             ll_obs -= (y + 1.0 / alpha) * Math.Log(denom)
 
             ' Remaining gamma terms (defined for y>=0, alpha>0)
-            ll_obs += Global.BESHStatNG.StatFunc.LogGamma(y + 1.0 / alpha)
-            ll_obs -= Global.BESHStatNG.StatFunc.LogGamma(1.0 / alpha)
-            ll_obs -= Global.BESHStatNG.StatFunc.LogGamma(y + 1.0)
+            ll_obs += Global.BESHStatNG.Core.StatFunc.LogGamma(y + 1.0 / alpha)
+            ll_obs -= Global.BESHStatNG.Core.StatFunc.LogGamma(1.0 / alpha)
+            ll_obs -= Global.BESHStatNG.Core.StatFunc.LogGamma(y + 1.0)
 
             Return ll_obs / scaleCoef
         End Function

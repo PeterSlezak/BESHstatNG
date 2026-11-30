@@ -1,12 +1,15 @@
 Option Explicit On
 Option Strict On
+Imports BESHStatNG.Core.Agreement
+Imports BESHStatNG.Core.WorksheetCompatibility
+Imports BESHStatNG.Core.contingencytable
 
 Imports System
 Imports System.Collections.Generic
 Imports System.Globalization
-Imports BESHStatNG
-Imports BESHStatNG.ExcelCommon
-Imports BESHStatNG.regression
+Imports BESHStatNG.Core, BESHStatNG
+Imports BESHStatNG.Excel.Common
+Imports BESHStatNG.Core.regression
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
 
 <TestClass>
@@ -52,7 +55,7 @@ Public Class UdfContinuation9Tests
 
     <TestMethod>
     Public Sub BlandAltmanStatisticsKeepBlankSpacerCellsAndRowOrder()
-        Dim res As New Agreement.BlandAltmanResult With {.BiasCI = Interval(1), .LowerLoACI = Interval(2), .UpperLoACI = Interval(3), .SdDifference = 4, .RepeatabilityCoefficient = 5}
+        Dim res As New Global.BESHStatNG.Core.Agreement.BlandAltmanResult With {.BiasCI = Interval(1), .LowerLoACI = Interval(2), .UpperLoACI = Interval(3), .SdDifference = 4, .RepeatabilityCoefficient = 5}
         Dim m = UdfAgreementReportPreparation38.BuildBlandAltmanStatistics(res).ToOutputModel()
         Dim r = m.TitleRows + m.HeaderTopRows, c = m.HeaderLeftColumns
         Assert.AreEqual(1.0R, CDbl(m.Values(r, c)))
@@ -164,10 +167,10 @@ Public Class UdfContinuation9Tests
     <TestMethod>
     Public Sub ChiSquaredBodyRetainsCoreStatisticDfAndRawPValue()
         Dim tab As Integer(,) = {{8, 2}, {3, 7}}
-        Dim expected = contingencytable.Chi2TESTindependence(tab)
+        Dim expected = Global.BESHStatNG.Core.contingencytable.Chi2TESTindependence(tab)
         Dim result = UdfContingencyPreparation38.ChiSquaredBody(tab, AddressOf Finite)
         Assert.AreEqual(expected.Item1.TestStatistics1, CDbl(result(0, 1)))
-        Assert.AreEqual(WorksheetCompatibility.UdfNumericPreparation38.EffectiveDf(tab), CInt(result(1, 1)))
+        Assert.AreEqual(Global.BESHStatNG.Core.WorksheetCompatibility.UdfNumericPreparation38.EffectiveDf(tab), CInt(result(1, 1)))
         Assert.AreEqual(expected.Item1.Pvalue, CDbl(result(2, 1)))
         Assert.IsInstanceOfType(result(2, 1), GetType(Double))
     End Sub
@@ -190,7 +193,7 @@ Public Class UdfContinuation9Tests
     <TestMethod>
     Public Sub NominalAssociationKeepsEveryCoreCoefficient()
         Dim tab As Integer(,) = {{8, 2, 1}, {3, 7, 2}}
-        Dim expected = contingencytable.Chi2TESTindependence(tab)
+        Dim expected = Global.BESHStatNG.Core.contingencytable.Chi2TESTindependence(tab)
         Dim result = UdfContingencyPreparation38.NominalAssociationBody(tab)
         Assert.AreEqual(expected.Item2, CDbl(result(0, 1)))
         Assert.AreEqual(expected.Item3, CDbl(result(1, 1)))
@@ -200,7 +203,7 @@ Public Class UdfContinuation9Tests
     <TestMethod>
     Public Sub FisherBodyKeepsOriginalOrientationAndMidPFields()
         Dim tab As Integer(,) = {{2, 7}, {8, 3}}
-        Dim expected = contingencytable.FisherExact2x2(2, 7, 8, 3)
+        Dim expected = Global.BESHStatNG.Core.contingencytable.FisherExact2x2(2, 7, 8, 3)
         Dim result = UdfContingencyPreparation38.Fisher2x2Body(tab, AddressOf Finite)
         Assert.AreEqual(expected.PvalueLowerSide, CDbl(result(0, 1)))
         Assert.AreEqual(expected.Pvalue, CDbl(result(1, 1)))
@@ -211,7 +214,7 @@ Public Class UdfContinuation9Tests
     <TestMethod>
     Public Sub FreemanHaltonUsesTheExistingCoreEngine()
         Dim tab As Integer(,) = {{2, 1, 3}, {1, 4, 2}}
-        Dim expected As New contingencytable.FisherExactEngine(tab)
+        Dim expected As New Global.BESHStatNG.Core.contingencytable.FisherExactEngine(tab)
         expected.Run()
         Dim result = UdfContingencyPreparation38.FreemanHaltonBody(tab, AddressOf Finite)
         Assert.AreEqual(expected.PObserved, CDbl(result(0, 1)))

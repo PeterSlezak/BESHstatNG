@@ -1,11 +1,12 @@
 Option Explicit On
 Option Strict On
+Imports BESHStatNG.Core.assumptions
 Imports System
 Imports System.Globalization
-Imports BESHStatNG
-Imports BESHStatNG.ExcelCommon
-Imports BESHStatNG.parametric
-Imports BESHStatNG.nonparametric
+Imports BESHStatNG.Core, BESHStatNG
+Imports BESHStatNG.Excel.Common
+Imports BESHStatNG.Core.parametric
+Imports BESHStatNG.Core.nonparametric
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
 
 <TestClass>
@@ -100,13 +101,13 @@ Public Class UdfInference41Tests
             CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo(culture)
             Dim sample() As Double = {1, 2, 3, 4, 6, 7, 8, 10, 11, 12, 15, 19}
             Dim message As String = ""
-            Dim expected = assumptions.ShapiroWilk(CType(sample.Clone(), Double()), message)
+            Dim expected = Global.BESHStatNG.Core.assumptions.ShapiroWilk(CType(sample.Clone(), Double()), message)
             Dim actual = AssumptionsUDFsReports38.PrepareShapiroWilk(CType(sample.Clone(), Double()))
             Assert.AreEqual(UdfReportFault38.None, actual.Fault)
             Dim values = actual.ToOutputModel().Values
             Assert.AreEqual(BitConverter.DoubleToInt64Bits(expected.TestStatistics1), BitConverter.DoubleToInt64Bits(CDbl(values(1, 1))))
             Assert.AreEqual(BitConverter.DoubleToInt64Bits(expected.Pvalue), BitConverter.DoubleToInt64Bits(CDbl(values(2, 1))))
-            expected = assumptions.DAgostino(CType(sample.Clone(), Double()), message)
+            expected = Global.BESHStatNG.Core.assumptions.DAgostino(CType(sample.Clone(), Double()), message)
             values = AssumptionsUDFsReports38.PrepareDAgostino(CType(sample.Clone(), Double())).ToOutputModel().Values
             Assert.AreEqual(expected.TestStatistics1, CDbl(values(1, 1)))
             Assert.AreEqual(expected.Pvalue, CDbl(values(2, 1)))

@@ -1,11 +1,12 @@
 Option Strict On
 Option Explicit On
+Imports BESHStatNG.Core.Multivariate
 Imports System
 Imports System.Drawing
 Imports System.Linq
 Imports System.Collections.Generic
-Imports BESHStatNG.regression
-Imports BESHStatNG.ExcelCommon
+Imports BESHStatNG.Core.regression, BESHStatNG.regression
+Imports BESHStatNG.Excel.Common
 Imports BESHStatNG.Test.Harness46
 Namespace Harness47
 Friend Partial Class UiGLMProjection47
@@ -61,9 +62,9 @@ Friend Partial Class UiGLMProjection47
                 Return
             End If
 
-            Dim fam As regression.Family = regression.createFamily(familyCode)
+            Dim fam As Global.BESHStatNG.Core.regression.Family = Global.BESHStatNG.Core.regression.createFamily(familyCode)
 
-            For Each sLink As String In regression.Link.LinkList.Values
+            For Each sLink As String In Global.BESHStatNG.Core.regression.Link.LinkList.Values
                 If fam.testLink(sLink) Then
                     Me.cbLink.Items.Add(sLink)
                 End If
@@ -257,7 +258,7 @@ Friend Partial Class Ui13GEEProjection47
     End Sub
     Private Sub cbFamily_SelectedIndexChanged(sender As Object, e As System.EventArgs) Handles cbFamily.SelectedIndexChanged
         If Me.cbFamily.SelectedItem Is Nothing Then Return
-        RefreshLinkOptionsForSelectedFamily(regression.GetCanonicalLinkFromDisplayName(Me.cbFamily.SelectedItem.ToString()))
+        RefreshLinkOptionsForSelectedFamily(Global.BESHStatNG.Core.regression.GetCanonicalLinkFromDisplayName(Me.cbFamily.SelectedItem.ToString()))
     End Sub
     Private Sub cbLink_SelectedIndexChanged(sender As Object, e As System.EventArgs) Handles cbLink.SelectedIndexChanged
         UpdatePowerLinkState()
@@ -433,14 +434,14 @@ Friend Partial Class Ui18MMRMProjection47
             FakeLogger47.Warn("MMRMContrastControl_CheckedOrSelectedChanged failed: " & ex.Message)
         End Try
     End Sub
-    Private Function ParseMMRMCovarianceOptimizerMode(selection As String) As regression.MixedModelCovarianceOptimizerMode
-        If String.IsNullOrWhiteSpace(selection) Then Return regression.MixedModelCovarianceOptimizerMode.AverageInformationReml
-        Return Global.BESHStatNG.ExcelCommon.MixedModelOptionPolicy.ParseCovarianceOptimizerMode(selection, regression.MixedModelCovarianceOptimizerMode.ProjectedBfgs)
+    Private Function ParseMMRMCovarianceOptimizerMode(selection As String) As Global.BESHStatNG.Core.regression.MixedModelCovarianceOptimizerMode
+        If String.IsNullOrWhiteSpace(selection) Then Return Global.BESHStatNG.Core.regression.MixedModelCovarianceOptimizerMode.AverageInformationReml
+        Return Global.BESHStatNG.Excel.Common.MixedModelOptionPolicy.ParseCovarianceOptimizerMode(selection, Global.BESHStatNG.Core.regression.MixedModelCovarianceOptimizerMode.ProjectedBfgs)
     End Function
-    Private Function ParseMMRMCovarianceGradientMode(selection As String) As regression.MixedModelCovarianceGradientMode
-        Return Global.BESHStatNG.ExcelCommon.MixedModelOptionPolicy.ParseCovarianceGradientMode(selection, regression.MixedModelCovarianceGradientMode.Auto)
+    Private Function ParseMMRMCovarianceGradientMode(selection As String) As Global.BESHStatNG.Core.regression.MixedModelCovarianceGradientMode
+        Return Global.BESHStatNG.Excel.Common.MixedModelOptionPolicy.ParseCovarianceGradientMode(selection, Global.BESHStatNG.Core.regression.MixedModelCovarianceGradientMode.Auto)
     End Function
-    Private Sub ApplyMMRMCovarianceOptimizerSelections(ByRef ctl As regression.MixedModelControl)
+    Private Sub ApplyMMRMCovarianceOptimizerSelections(ByRef ctl As Global.BESHStatNG.Core.regression.MixedModelControl)
         MixedModelWorkflowPolicy.ApplyOptimizer(MixedModelWorkflowKind.MMRM, ctl,
             SelectedComboText(Me.cbMMRMCovOptimizerMode, MMRM_OPT_AI),
             SelectedComboText(Me.cbMMRMCovGradientMode, MMRM_GRAD_AUTO))
@@ -492,7 +493,7 @@ Friend Partial Class Ui19LMMProjection47
         If String.IsNullOrWhiteSpace(s) Then Return fallback
         Return s
     End Function
-    Private Sub ApplyLMMCovarianceOptimizerSelections(ByRef ctl As regression.MixedModelControl)
+    Private Sub ApplyLMMCovarianceOptimizerSelections(ByRef ctl As Global.BESHStatNG.Core.regression.MixedModelControl)
         MixedModelWorkflowPolicy.ApplyOptimizer(MixedModelWorkflowKind.LMM, ctl,
             SelectedComboText(Me.cbLMMCovOptimizerMode, LMM_OPT_AI),
             SelectedComboText(Me.cbLMMCovGradientMode, LMM_GRAD_AUTO))
@@ -545,7 +546,7 @@ AddHandler Me.cbDAPriors.SelectedIndexChanged, AddressOf Me.DiscriminantPriorMod
 AddHandler Me.cbDAValidation.SelectedIndexChanged, AddressOf Me.DiscriminantValidationChanged
  End Sub
     Private Sub HierarchicalDistanceChanged(sender As Object, e As System.EventArgs)
-        Dim useMinkowski As Boolean = (Me.GetSelectedHierarchicalDistanceMetric() = Multivariate.HierarchicalDistanceMetric.Minkowski)
+        Dim useMinkowski As Boolean = (Me.GetSelectedHierarchicalDistanceMetric() = Global.BESHStatNG.Core.Multivariate.HierarchicalDistanceMetric.Minkowski)
         If Me.lblHierarchicalMinkowskiPower IsNot Nothing Then Me.lblHierarchicalMinkowskiPower.Enabled = useMinkowski
         If Me.tbHierarchicalMinkowskiPower IsNot Nothing Then Me.tbHierarchicalMinkowskiPower.Enabled = useMinkowski
     End Sub
@@ -554,19 +555,19 @@ AddHandler Me.cbDAValidation.SelectedIndexChanged, AddressOf Me.DiscriminantVali
         If Me.nudHierarchicalClusters IsNot Nothing Then Me.nudHierarchicalClusters.Enabled = byClusters
         If Me.tbHierarchicalCutHeight IsNot Nothing Then Me.tbHierarchicalCutHeight.Enabled = Not byClusters
     End Sub
-    Private Function GetSelectedHierarchicalDistanceMetric() As Multivariate.HierarchicalDistanceMetric
+    Private Function GetSelectedHierarchicalDistanceMetric() As Global.BESHStatNG.Core.Multivariate.HierarchicalDistanceMetric
         Return MultivariateLegacyChoices.GetSelectedHierarchicalDistanceMetric(Me.cbHierarchicalDistance.SelectedIndex)
     End Function
     Private Sub FactorAnalysisExtractionChanged(sender As Object, e As System.EventArgs)
         Dim method = Me.GetSelectedFAExtractionMethod()
-        Dim needsCommunalityStart As Boolean = (method <> Multivariate.FactorAnalysisExtractionMethod.PrincipalComponents)
+        Dim needsCommunalityStart As Boolean = (method <> Global.BESHStatNG.Core.Multivariate.FactorAnalysisExtractionMethod.PrincipalComponents)
 
         If Me.cbFACommunalityInit IsNot Nothing Then Me.cbFACommunalityInit.Enabled = needsCommunalityStart
     End Sub
     Private Sub FactorAnalysisRotationChanged(sender As Object, e As System.EventArgs)
         Dim rotation = Me.GetSelectedFARotationMethod()
-        Dim hasRotation As Boolean = (rotation <> Multivariate.FactorAnalysisRotationMethod.None)
-        Dim isPromax As Boolean = (rotation = Multivariate.FactorAnalysisRotationMethod.Promax)
+        Dim hasRotation As Boolean = (rotation <> Global.BESHStatNG.Core.Multivariate.FactorAnalysisRotationMethod.None)
+        Dim isPromax As Boolean = (rotation = Global.BESHStatNG.Core.Multivariate.FactorAnalysisRotationMethod.Promax)
 
         If Me.ckFAKaiserNormalization IsNot Nothing Then Me.ckFAKaiserNormalization.Enabled = hasRotation
         If Me.lblFAPromaxPower IsNot Nothing Then Me.lblFAPromaxPower.Enabled = isPromax
@@ -577,13 +578,13 @@ AddHandler Me.cbDAValidation.SelectedIndexChanged, AddressOf Me.DiscriminantVali
         If Me.nudFAEigen IsNot Nothing Then Me.nudFAEigen.Enabled = Me.optFAExtractEigen.Checked
         If Me.nudFAVariance IsNot Nothing Then Me.nudFAVariance.Enabled = Me.optFAExtractVariance.Checked
     End Sub
-    Private Function GetSelectedFAExtractionMethod() As Multivariate.FactorAnalysisExtractionMethod
+    Private Function GetSelectedFAExtractionMethod() As Global.BESHStatNG.Core.Multivariate.FactorAnalysisExtractionMethod
         Return MultivariateLegacyChoices.GetSelectedFAExtractionMethod(Me.cbFAExtraction.SelectedIndex)
     End Function
-    Private Function GetSelectedFARotationMethod() As Multivariate.FactorAnalysisRotationMethod
+    Private Function GetSelectedFARotationMethod() As Global.BESHStatNG.Core.Multivariate.FactorAnalysisRotationMethod
         Return MultivariateLegacyChoices.GetSelectedFARotationMethod(Me.cbFARotation.SelectedIndex)
     End Function
-    Private Function GetSelectedFARetentionMethod() As Multivariate.FactorAnalysisRetentionMethod
+    Private Function GetSelectedFARetentionMethod() As Global.BESHStatNG.Core.Multivariate.FactorAnalysisRetentionMethod
         Return MultivariateLegacyChoices.GetSelectedFARetentionMethod(Me.optFAExtractEigen.Checked, Me.optFAExtractVariance.Checked)
     End Function
     Private Function GetSelectedFARetentionValue() As Double
@@ -596,10 +597,10 @@ AddHandler Me.cbDAValidation.SelectedIndexChanged, AddressOf Me.DiscriminantVali
     Private Sub DiscriminantValidationChanged(sender As Object, e As System.EventArgs)
         Me.UpdateDiscriminantOptionStates()
     End Sub
-    Private Function GetSelectedDiscriminantPriorMode() As Multivariate.DiscriminantPriorMode
+    Private Function GetSelectedDiscriminantPriorMode() As Global.BESHStatNG.Core.Multivariate.DiscriminantPriorMode
         Return MultivariateLegacyChoices.GetSelectedDiscriminantPriorMode(If(Me.cbDAPriors Is Nothing OrElse Me.cbDAPriors.SelectedItem Is Nothing, String.Empty, CStr(Me.cbDAPriors.SelectedItem)))
     End Function
-    Private Function GetSelectedDiscriminantValidationMode() As Multivariate.DiscriminantValidationMode
+    Private Function GetSelectedDiscriminantValidationMode() As Global.BESHStatNG.Core.Multivariate.DiscriminantValidationMode
         Return MultivariateLegacyChoices.GetSelectedDiscriminantValidationMode(If(Me.cbDAValidation Is Nothing OrElse Me.cbDAValidation.SelectedItem Is Nothing, String.Empty, CStr(Me.cbDAValidation.SelectedItem)))
     End Function
     Private Function GetSelectedDiscriminantRandomSeed() As Integer
@@ -615,10 +616,10 @@ AddHandler Me.cbDAValidation.SelectedIndexChanged, AddressOf Me.DiscriminantVali
     Private Sub UpdateDiscriminantOptionStates()
         If Me.Tag <> HelpTopic.DiscriminantAnalysis Then Exit Sub
 
-        Dim priorMode As Multivariate.DiscriminantPriorMode = Me.GetSelectedDiscriminantPriorMode()
-        Dim validationMode As Multivariate.DiscriminantValidationMode = Me.GetSelectedDiscriminantValidationMode()
+        Dim priorMode As Global.BESHStatNG.Core.Multivariate.DiscriminantPriorMode = Me.GetSelectedDiscriminantPriorMode()
+        Dim validationMode As Global.BESHStatNG.Core.Multivariate.DiscriminantValidationMode = Me.GetSelectedDiscriminantValidationMode()
 
-        Dim enableUserPriors As Boolean = (priorMode = Multivariate.DiscriminantPriorMode.UserSpecified)
+        Dim enableUserPriors As Boolean = (priorMode = Global.BESHStatNG.Core.Multivariate.DiscriminantPriorMode.UserSpecified)
         Me.tbDAUserPriors.Enabled = enableUserPriors
         Me.lblDAUserPriors.Enabled = enableUserPriors
 
@@ -627,11 +628,11 @@ AddHandler Me.cbDAValidation.SelectedIndexChanged, AddressOf Me.DiscriminantVali
         Dim enableResamplingOptions As Boolean = False
 
         Select Case validationMode
-            Case Multivariate.DiscriminantValidationMode.KFold
+            Case Global.BESHStatNG.Core.Multivariate.DiscriminantValidationMode.KFold
                 enableFolds = True
                 enableResamplingOptions = True
 
-            Case Multivariate.DiscriminantValidationMode.Holdout
+            Case Global.BESHStatNG.Core.Multivariate.DiscriminantValidationMode.Holdout
                 enableHoldout = True
                 enableResamplingOptions = True
 

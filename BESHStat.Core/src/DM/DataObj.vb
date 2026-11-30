@@ -5,7 +5,7 @@ Option Infer On
 Imports System
 Imports System.Collections.Generic
 Imports System.Globalization
-Imports BESHStatNG.DataManagement
+Imports BESHStatNG.Core.DataManagement
 
 ''' <summary>
 ''' Represents a data container and utility class for importing, cleaning,
@@ -367,7 +367,7 @@ Public Class DataObj
         Next
 
         If count = 0 Then 'zero valid data
-            AppInfrastructure.CoreServices.Log("Zero valid matched data!")
+            Global.BESHStatNG.Core.AppInfrastructure.CoreServices.Log("Zero valid matched data!")
             Me.bZeroValid = True
             Me.nRows = 0
             Me.FinalData = Nothing
@@ -393,7 +393,7 @@ Public Class DataObj
 
         Dim retainedCols As Integer = originalCols - columnsToDrop.Count
         If retainedCols <= 0 Then
-            AppInfrastructure.CoreServices.Log("Zero valid variables after dropping all-missing columns!")
+            Global.BESHStatNG.Core.AppInfrastructure.CoreServices.Log("Zero valid variables after dropping all-missing columns!")
             Me.bZeroValid = True
             Me.nCols = 0
             Me.FinalData = Nothing

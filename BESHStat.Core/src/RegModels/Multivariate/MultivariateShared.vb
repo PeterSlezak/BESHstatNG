@@ -2,8 +2,8 @@
 Option Strict On
 Imports System
 Imports System.Linq
-Imports BESHStatNG.AppInfrastructure
-Imports BESHStatNG.Matrix
+Imports BESHStatNG.Core.AppInfrastructure
+Imports BESHStatNG.Core.Matrix
 
 Namespace Multivariate
 

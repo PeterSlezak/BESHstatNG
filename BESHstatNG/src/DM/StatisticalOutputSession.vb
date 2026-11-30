@@ -4,9 +4,9 @@ Option Strict On
 Imports System
 Imports System.Collections.Generic
 Imports System.Threading
-Imports BESHStatNG.AppInfrastructure
-Imports BESHStatNG.ExcelCommon
-Imports Excel = Microsoft.Office.Interop.Excel
+Imports BESHStatNG.Core.AppInfrastructure, BESHStatNG.AppInfrastructure
+Imports BESHStatNG.Excel.Common
+Imports InteropExcel = Microsoft.Office.Interop.Excel
 
 ''' <summary>A selected statistical-chart run owns one pinned input/destination session.
 ''' Destination creation uses captured owners and returned identities, never a later active sheet.</summary>
@@ -65,16 +65,16 @@ Friend NotInheritable Class StatisticalOutputSession
         Return writer
     End Function
 
-    Friend Shared Function Capture(sourceSheet As Excel.Worksheet, outputKind As Integer,
+    Friend Shared Function Capture(sourceSheet As InteropExcel.Worksheet, outputKind As Integer,
                                    outputAddress As String, outputContext As Object,
                                    isCurrent As Func(Of Boolean)) As StatisticalOutputSession
         If outputKind < 0 OrElse outputKind > 2 Then Throw New ArgumentOutOfRangeException(NameOf(outputKind))
         If isCurrent Is Nothing Then Throw New ArgumentNullException(NameOf(isCurrent))
-        Dim app As Excel.Application = AppGlobals.app
+        Dim app As InteropExcel.Application = AppGlobals.app
         If app Is Nothing Then Throw New DocumentLifecycleException(DocumentInvalidationReason.Unverifiable)
-        Dim capturedBook = TryCast(app.ActiveWorkbook, Excel.Workbook)
-        Dim capturedSheet = TryCast(app.ActiveSheet, Excel.Worksheet)
-        Dim contextBook = TryCast(outputContext, Excel.Workbook)
+        Dim capturedBook = TryCast(app.ActiveWorkbook, InteropExcel.Workbook)
+        Dim capturedSheet = TryCast(app.ActiveSheet, InteropExcel.Worksheet)
+        Dim contextBook = TryCast(outputContext, InteropExcel.Workbook)
         If outputContext IsNot Nothing AndAlso contextBook Is Nothing Then Throw New ArgumentException("The output workbook context is unsupported.", NameOf(outputContext))
         Dim source As WindowsDocumentLifecycle = Nothing, destination As WindowsDocumentLifecycle = Nothing
         Dim guard As OptionalChartInputGuard61 = Nothing
@@ -83,21 +83,21 @@ Friend NotInheritable Class StatisticalOutputSession
             destination = WindowsDocumentLifecycle.Create(app, outputOnly:=True)
             Dim leases As New List(Of DocumentLifecycleLease)
             If sourceSheet IsNot Nothing Then
-                Dim sourceBook = DirectCast(sourceSheet.Parent, Excel.Workbook)
+                Dim sourceBook = DirectCast(sourceSheet.Parent, InteropExcel.Workbook)
                 leases.Add(source.Watch(Function() WindowsDocumentLifecycle.Observe(app, sourceBook, sourceSheet)))
             ElseIf capturedBook IsNot Nothing Then
                 'Four-count dialog input still belongs to the initiating workbook context.
                 Dim originalBook = capturedBook, originalSheet = capturedSheet
                 leases.Add(source.Watch(Function() WindowsDocumentLifecycle.Observe(app, originalBook, originalSheet), requiresWorksheet:=originalSheet IsNot Nothing))
             End If
-            Dim targetBook As Excel.Workbook = capturedBook, targetSheet As Excel.Worksheet = Nothing
+            Dim targetBook As InteropExcel.Workbook = capturedBook, targetSheet As InteropExcel.Worksheet = Nothing
             Dim startRow = 1, startColumn = 1
             Select Case outputKind
                 Case 0
                     If String.IsNullOrWhiteSpace(outputAddress) Then Throw New ArgumentException("An explicit output origin is required.", NameOf(outputAddress))
                     targetSheet = WorksheetFromRefAdress(outputAddress, If(contextBook, capturedBook))
-                    targetBook = DirectCast(targetSheet.Parent, Excel.Workbook)
-                    Dim anchor = DirectCast(targetSheet.Range(outputAddress), Excel.Range)
+                    targetBook = DirectCast(targetSheet.Parent, InteropExcel.Workbook)
+                    Dim anchor = DirectCast(targetSheet.Range(outputAddress), InteropExcel.Range)
                     startRow = anchor.Row : startColumn = anchor.Column
                     Dim originalBook = targetBook, originalSheet = targetSheet
                     destination.Watch(Function() WindowsDocumentLifecycle.Observe(app, originalBook, originalSheet))
@@ -117,11 +117,11 @@ Friend NotInheritable Class StatisticalOutputSession
                         writer.wb = targetBook : writer.ws = targetSheet
                     Case 1
                         writer.wb = targetBook
-                        writer.ws = DirectCast(targetBook.Worksheets.Add(), Excel.Worksheet)
+                        writer.ws = DirectCast(targetBook.Worksheets.Add(), InteropExcel.Worksheet)
                     Case 2
-                        Dim createdBook As Excel.Workbook = app.Workbooks.Add()
+                        Dim createdBook As InteropExcel.Workbook = app.Workbooks.Add()
                         writer.wb = createdBook
-                        writer.ws = DirectCast(createdBook.Worksheets.Item(1), Excel.Worksheet)
+                        writer.ws = DirectCast(createdBook.Worksheets.Item(1), InteropExcel.Worksheet)
                 End Select
                 Return writer
             End Function
@@ -146,8 +146,8 @@ Friend NotInheritable Class StatisticalOutputSession
         End Try
     End Function
 
-    Private Shared Sub AttachSourceNotices(app As Excel.Application, guard As OptionalChartInputGuard61)
-        Dim events = DirectCast(app, Excel.AppEvents_Event), ownerThread = Thread.CurrentThread.ManagedThreadId
+    Private Shared Sub AttachSourceNotices(app As InteropExcel.Application, guard As OptionalChartInputGuard61)
+        Dim events = DirectCast(app, InteropExcel.AppEvents_Event), ownerThread = Thread.CurrentThread.ManagedThreadId
         Dim listening = True
         Dim notify As Action(Of Object) = Sub(changed)
             If Not Volatile.Read(listening) Then Return
@@ -155,14 +155,14 @@ Friend NotInheritable Class StatisticalOutputSession
                 guard.NoticeDataChange(Nothing, Nothing) : Return
             End If
             Try
-                Dim sheet = TryCast(changed, Excel.Worksheet)
+                Dim sheet = TryCast(changed, InteropExcel.Worksheet)
                 If sheet IsNot Nothing Then guard.NoticeDataChange(ExcelDnaOutputTargetAdapter.TargetIdentity(sheet.Parent), ExcelDnaOutputTargetAdapter.TargetIdentity(sheet))
             Catch
                 guard.NoticeDataChange(Nothing, Nothing)
             End Try
         End Sub
-        Dim changedHandler As Excel.AppEvents_SheetChangeEventHandler = Sub(sheet, target) notify(sheet)
-        Dim calculatedHandler As Excel.AppEvents_SheetCalculateEventHandler = Sub(sheet) notify(sheet)
+        Dim changedHandler As InteropExcel.AppEvents_SheetChangeEventHandler = Sub(sheet, target) notify(sheet)
+        Dim calculatedHandler As InteropExcel.AppEvents_SheetCalculateEventHandler = Sub(sheet) notify(sheet)
         Dim detach As System.Action = Sub()
             Volatile.Write(listening, False)
             Try : RemoveHandler events.SheetChange, changedHandler : Catch : End Try

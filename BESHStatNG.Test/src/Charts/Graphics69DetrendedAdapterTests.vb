@@ -4,8 +4,8 @@ Imports System
 Imports System.Collections.Generic
 Imports System.Linq
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
-Imports BESHStatNG
-Imports BESHStatNG.ExcelCommon
+Imports BESHStatNG.Core, BESHStatNG
+Imports BESHStatNG.Excel.Common
 Imports Batch30Fixtures
 
 <TestClass>

@@ -1,4 +1,5 @@
 ﻿Option Explicit On
+Imports BESHStatNG.Core
 
 Public Class TwoGroupsData
     Public X1() As Double

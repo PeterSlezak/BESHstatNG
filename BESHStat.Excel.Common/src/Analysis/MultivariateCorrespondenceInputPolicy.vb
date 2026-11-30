@@ -4,7 +4,7 @@ Imports System
 Imports System.Collections.Generic
 Imports System.Linq
 
-Namespace ExcelCommon
+
     ''' <summary>Count-axis intent only. Excel Object-to-CInt coercion remains in
     ''' Windows. The unlabelled identity mapping is a dormant candidate, not a route
     ''' around C17-CA-NOLABEL-INDEX-01.</summary>
@@ -82,4 +82,3 @@ Namespace ExcelCommon
             Return New MultivariateContingencyInput(rowCount, sourceColumns, False, names, rows, Nothing)
         End Function
     End Class
-End Namespace

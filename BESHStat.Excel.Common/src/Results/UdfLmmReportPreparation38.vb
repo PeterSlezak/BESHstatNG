@@ -1,16 +1,17 @@
 Option Explicit On
 Option Strict On
 Option Infer On
+Imports BESHStatNG.Core.regression
 
 Imports System
 Imports System.Collections.Generic
 
-Namespace ExcelCommon
+
     Public NotInheritable Class UdfLmmReportPreparation38
         Private Sub New()
         End Sub
 
-        Public Shared Sub ApplyHandleNames(result As regression.MixedModelResult, fixedEffectNames As String(), randomEffectNames As String())
+        Public Shared Sub ApplyHandleNames(result As Global.BESHStatNG.Core.regression.MixedModelResult, fixedEffectNames As String(), randomEffectNames As String())
             If fixedEffectNames IsNot Nothing AndAlso fixedEffectNames.Length > 0 Then
                 result.FixedEffectNames = CType(fixedEffectNames.Clone(), String())
             End If
@@ -58,4 +59,3 @@ Namespace ExcelCommon
             Return If(values Is Nothing, 0, values.Length)
         End Function
     End Class
-End Namespace

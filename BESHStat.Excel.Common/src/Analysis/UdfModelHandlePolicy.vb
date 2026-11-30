@@ -3,7 +3,7 @@ Option Strict On
 
 Imports System
 
-Namespace ExcelCommon
+
     Public Enum UdfHandleFamily
         Unknown
         LM
@@ -221,4 +221,3 @@ Namespace ExcelCommon
                 descriptor.Family = observedFamily AndAlso String.Equals(descriptor.ConvertedKey, requestedConvertedKey, StringComparison.OrdinalIgnoreCase)
         End Function
     End Class
-End Namespace

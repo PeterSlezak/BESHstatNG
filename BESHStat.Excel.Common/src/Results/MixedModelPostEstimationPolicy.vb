@@ -1,12 +1,13 @@
 Option Explicit On
 Option Strict On
+Imports BESHStatNG.Core
 Imports System
 Imports System.Collections.Generic
 Imports System.Globalization
 Imports System.Linq
-Imports BESHStatNG.regression
+Imports BESHStatNG.Core.regression
 
-Namespace ExcelCommon
+
     Public NotInheritable Class MixedModelPostEstimationIntent
         Private ReadOnly _rows As Integer()
         Public Sub New(kind As MixedModelWorkflowKind, names() As String, visitKey As String, visits() As Double,
@@ -345,4 +346,3 @@ Namespace ExcelCommon
             Return keys
         End Function
     End Class
-End Namespace

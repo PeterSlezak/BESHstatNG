@@ -1,4 +1,5 @@
 ﻿Option Explicit On
+Imports BESHStatNG.Core
 Imports Microsoft.Office.Interop.Excel
 
 Namespace graphics
@@ -286,8 +287,8 @@ Namespace graphics
         ''' <returns>A <see cref="CHARTscale"/> object.</returns>
         Function ChartScaling(dMin As Double, dMax As Double) As CHARTscale
             'Keep the Framework result contract and all existing Excel chart callers.
-            Dim coreScale As Global.BESHStatNG.ChartAxisScaleResult =
-                Global.BESHStatNG.ChartAxisScalingCore.Compute(dMin, dMax)
+            Dim coreScale As Global.BESHStatNG.Core.ChartAxisScaleResult =
+                Global.BESHStatNG.Core.ChartAxisScalingCore.Compute(dMin, dMax)
             Return New CHARTscale With {
                 .Min = coreScale.Min,
                 .Max = coreScale.Max,

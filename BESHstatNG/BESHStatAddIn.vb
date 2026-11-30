@@ -1,10 +1,12 @@
 ﻿Option Explicit On
+Imports BESHStatNG.Core.regression
+Imports BESHStatNG.Excel.Common
 
 Imports System.IO
 Imports System.Reflection
 Imports System.Runtime.InteropServices 'needed for the <ComVisible(True)>
 Imports System.Windows.Forms
-Imports BESHStatNG.AppInfrastructure
+Imports BESHStatNG.Core.AppInfrastructure, BESHStatNG.AppInfrastructure
 Imports ExcelDna.Integration 'app = ExcelDnaUtil.Application
 Imports ExcelDna.Integration.CustomUI 'needed for the Inherits ExcelRibbon
 Imports Microsoft.Office.Interop.Excel 'Dim app As Application
@@ -21,49 +23,49 @@ Public Class BESHStatAddIn
         AppGlobals.gXllPath = Path.GetDirectoryName(AppGlobals.gXllName)
         AppGlobals.gLogFile = Path.Combine(AppGlobals.gXllPath, "Logs", "all.log")
         ExcelDnaHost.ConfigureCoreServicesForExcelDna(AppGlobals.gsAPP_TITLE)
-        regression.GLMHostInteraction.ConfigureQuasiSeparationDecision(
+        Global.BESHStatNG.Core.regression.GLMHostInteraction.ConfigureQuasiSeparationDecision(
                 Function(prompt As String, title As String) As Boolean
                     Return MsgBox(Prompt:=prompt, Title:=title) <> vbNo
                 End Function)
-        Global.BESHStatNG.AppInfrastructure.CoreServices.Logger = New SimpleFileLogger(AppGlobals.gXllPath, GetType(BESHStatAddIn).FullName, resetTraceLog:=True)
+        Global.BESHStatNG.Core.AppInfrastructure.CoreServices.Logger = New SimpleFileLogger(AppGlobals.gXllPath, GetType(BESHStatAddIn).FullName, resetTraceLog:=True)
         ExcelDnaHost.Diagnostics = New CoreLoggerDiagnosticSink(CoreServices.Logger)
 
-        Global.BESHStatNG.AppInfrastructure.CoreServices.Logger.Info($"AutoOpen starting. Version={AppGlobals.gAddinVersion}; Build={AppGlobals.GetBuildDateIso()}; XllPath={AppGlobals.gXllPath}")
+        Global.BESHStatNG.Core.AppInfrastructure.CoreServices.Logger.Info($"AutoOpen starting. Version={AppGlobals.gAddinVersion}; Build={AppGlobals.GetBuildDateIso()}; XllPath={AppGlobals.gXllPath}")
 
         Try
-            AppGlobals.gSettingsStore = New AppInfrastructure.BeshStatNgSettingsStore(AppGlobals.gXllPath)
+            AppGlobals.gSettingsStore = New Global.BESHStatNG.Core.AppInfrastructure.BeshStatNgSettingsStore(AppGlobals.gXllPath)
             AppGlobals.LoadPreferences()
-            Global.BESHStatNG.AppInfrastructure.CoreServices.Logger.Info("Settings load outcome: " & AppGlobals.PreferenceState.Status.ToString())
+            Global.BESHStatNG.Core.AppInfrastructure.CoreServices.Logger.Info("Settings load outcome: " & AppGlobals.PreferenceState.Status.ToString())
         Catch ex As Exception
-            AppGlobals.ApplySettings(New AppInfrastructure.BeshStatNgSettings())
-            Global.BESHStatNG.AppInfrastructure.CoreServices.Logger.Error(ex, "Failed to load settings. Defaults were applied for this session.")
+            AppGlobals.ApplySettings(New Global.BESHStatNG.Core.AppInfrastructure.BeshStatNgSettings())
+            Global.BESHStatNG.Core.AppInfrastructure.CoreServices.Logger.Error(ex, "Failed to load settings. Defaults were applied for this session.")
         End Try
 
-        Global.BESHStatNG.AppInfrastructure.CoreServices.Logger.Info("Trace execution logging enabled = " & AppGlobals.TraceExecutionLoggingEnabled.ToString())
+        Global.BESHStatNG.Core.AppInfrastructure.CoreServices.Logger.Info("Trace execution logging enabled = " & AppGlobals.TraceExecutionLoggingEnabled.ToString())
 
         Try
             BESHStatUpdate.AutoUpdate.Start(4000)
-            Global.BESHStatNG.AppInfrastructure.CoreServices.Logger.Debug("Background update check scheduled.")
+            Global.BESHStatNG.Core.AppInfrastructure.CoreServices.Logger.Debug("Background update check scheduled.")
         Catch ex As Exception
-            Global.BESHStatNG.AppInfrastructure.CoreServices.Logger.Error(ex, "Failed to schedule background update check.")
+            Global.BESHStatNG.Core.AppInfrastructure.CoreServices.Logger.Error(ex, "Failed to schedule background update check.")
         End Try
 
-        Global.BESHStatNG.AppInfrastructure.CoreServices.Logger.Info("AutoOpen completed.")
+        Global.BESHStatNG.Core.AppInfrastructure.CoreServices.Logger.Info("AutoOpen completed.")
     End Sub
 
     Public Sub AutoClose() Implements IExcelAddIn.AutoClose
         Try
-            Global.BESHStatNG.AppInfrastructure.CoreServices.Logger.Info("AutoClose starting.")
+            Global.BESHStatNG.Core.AppInfrastructure.CoreServices.Logger.Info("AutoClose starting.")
 
-            If Global.BESHStatNG.AppInfrastructure.CoreServices.Logger IsNot Nothing Then
-                Global.BESHStatNG.AppInfrastructure.CoreServices.Logger.Dispose()
-                Global.BESHStatNG.AppInfrastructure.CoreServices.Logger = Nothing
+            If Global.BESHStatNG.Core.AppInfrastructure.CoreServices.Logger IsNot Nothing Then
+                Global.BESHStatNG.Core.AppInfrastructure.CoreServices.Logger.Dispose()
+                Global.BESHStatNG.Core.AppInfrastructure.CoreServices.Logger = Nothing
             End If
         Catch ex As Exception
-            Global.BESHStatNG.AppInfrastructure.CoreServices.Logger.Error(ex, "Error while closing the add-in.")
+            Global.BESHStatNG.Core.AppInfrastructure.CoreServices.Logger.Error(ex, "Error while closing the add-in.")
         Finally
             ExcelDnaHost.Diagnostics = Nothing
-            regression.GLMHostInteraction.ClearQuasiSeparationDecision()
+            Global.BESHStatNG.Core.regression.GLMHostInteraction.ClearQuasiSeparationDecision()
             AppGlobals.app = Nothing
         End Try
     End Sub
@@ -74,13 +76,13 @@ Public Class BESHStatAddIn
             ex = New ApplicationException("Unhandled non-exception object received from Excel-DNA: " & If(exception, "<null>").ToString())
         End If
 
-        Global.BESHStatNG.AppInfrastructure.CoreServices.Logger.Error(ex, "Unhandled Excel-DNA exception")
+        Global.BESHStatNG.Core.AppInfrastructure.CoreServices.Logger.Error(ex, "Unhandled Excel-DNA exception")
 
         Try
             Dim erForm As New Ui10ShowLog(ex)
             erForm.Show()
         Catch uiEx As Exception
-            Global.BESHStatNG.AppInfrastructure.CoreServices.Logger.Error(uiEx, "Failed to show the log window for an unhandled exception.")
+            Global.BESHStatNG.Core.AppInfrastructure.CoreServices.Logger.Error(uiEx, "Failed to show the log window for an unhandled exception.")
             MsgBox("An unhandled error occurred: " & ex.Message & vbCrLf & "Check the log for more information.",
                    MsgBoxStyle.Exclamation,
                    AppGlobals.gsAPP_TITLE)

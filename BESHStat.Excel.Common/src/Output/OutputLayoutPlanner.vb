@@ -5,7 +5,7 @@ Imports System
 Imports System.Collections.Generic
 Imports System.Globalization
 
-Namespace ExcelCommon
+
     ''' <summary>Positive-area worksheet rectangle; all coordinates are one-based, ends inclusive.</summary>
     Public NotInheritable Class OutputRectangle
         Public Sub New(startRow As Integer, startColumn As Integer, endRow As Integer, endColumn As Integer)
@@ -227,4 +227,3 @@ Namespace ExcelCommon
             End If
         End Sub
     End Class
-End Namespace

@@ -1,5 +1,5 @@
 ﻿Imports System.IO
-Imports BESHStatNG.AppInfrastructure
+Imports BESHStatNG.Core.AppInfrastructure, BESHStatNG.AppInfrastructure
 
 Public Class Ui10ShowLog
     Private ex As Exception

@@ -6,7 +6,7 @@ Imports System.Collections.Generic
 Imports System.Collections.ObjectModel
 Imports System.Linq
 
-Namespace ExcelCommon
+
 
     ''' <summary>Identity for one plotted slot. Indices are zero-based; physical row is
     ''' nullable and comes only from an actual UnivariateObservationSource.</summary>
@@ -113,5 +113,3 @@ Namespace ExcelCommon
             Return New ReadOnlyCollection(Of OrderedPlotPoint)(points)
         End Function
     End Class
-End Namespace
-

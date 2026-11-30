@@ -88,6 +88,12 @@
     <Import Include="Microsoft.VisualStudio.TestTools.UnitTesting" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="..\BESHStat.Excel.Common.Tests\src\PortableNamespaceOwnershipTests.vb">
+      <Link>Contracts\PortableNamespaceOwnershipTests.vb</Link>
+    </Compile>
+    <Compile Include="..\BESHStat.Excel.Common.Tests\src\PortableWireIdentityTests.vb">
+      <Link>Contracts\PortableWireIdentityTests.vb</Link>
+    </Compile>
     <Compile Include="src\Charts\Graphics37AdapterTests.vb" />
     <Compile Include="src\DirectMatrixContractTests.vb" />
     <Compile Include="src\StandardBoxPlotCommandTests.vb" />

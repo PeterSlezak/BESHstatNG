@@ -222,7 +222,7 @@ Namespace WorksheetCompatibility
 
         ' Original source: BESHstatNG/src/ExcelUDFs/Regression/MultinomialLogitUDFs.vb / GetCategoriesInModelOrder
         Public Shared Function GetCategoriesInModelOrder(fitData(,) As Double,
-                                                   reference As regression.ReferenceCategory) As Integer()
+                                                   reference As Global.BESHStatNG.Core.regression.ReferenceCategory) As Integer()
             If fitData Is Nothing Then Return Nothing
 
             Dim n As Integer = fitData.GetLength(0)
@@ -234,7 +234,7 @@ Namespace WorksheetCompatibility
             Dim cats As Integer() = setCat.ToArray()
             If cats.Length < 2 Then Return cats
 
-            If reference = regression.ReferenceCategory.First Then
+            If reference = Global.BESHStatNG.Core.regression.ReferenceCategory.First Then
                 Dim out(cats.Length - 1) As Integer
                 Array.Copy(cats, 1, out, 0, cats.Length - 1)
                 out(out.Length - 1) = cats(0)
@@ -290,7 +290,7 @@ Namespace WorksheetCompatibility
 
         ' Original source: BESHstatNG/src/ExcelUDFs/Regression/MultinomialLogitUDFs.vb / ComputeMultinomialProbabilities
         Public Shared Function ComputeMultinomialProbabilities(eta() As Double) As Double()
-            Dim lse As Double = regression.CategoricalLogitUtils.LogSumExpBaselineZero(eta)
+            Dim lse As Double = Global.BESHStatNG.Core.regression.CategoricalLogitUtils.LogSumExpBaselineZero(eta)
             Dim probs(eta.Length) As Double
             probs(eta.Length) = Math.Exp(-lse)
 
@@ -311,7 +311,7 @@ Namespace WorksheetCompatibility
 
             For thr As Integer = 0 To k - 2
                 Dim alpha As Double = b(p + thr)
-                Dim Fk As Double = regression.Logit.LogisticStable(alpha - eta)
+                Dim Fk As Double = Global.BESHStatNG.Core.regression.Logit.LogisticStable(alpha - eta)
                 Dim pk As Double = If(thr = 0, Fk, Fk - prev)
                 probs(thr) = Math.Max(0.0R, pk)
                 prev = Fk
@@ -486,7 +486,7 @@ Namespace WorksheetCompatibility
         ' No new inverse algorithm or numerical policy; exceptions propagate intact.
         Public Shared Function TryInvertPreparedSquareMatrix(a As Double(,), nRows As Integer, nCols As Integer, ByRef inv As Double(,)) As Boolean
             Dim iErr As Integer = 0
-            inv = Global.BESHStatNG.Matrix.MatrixDecompositionCore.InvertMatrix(a, "SVD", iErr, False)
+            inv = Global.BESHStatNG.Core.Matrix.MatrixDecompositionCore.InvertMatrix(a, "SVD", iErr, False)
 
             If iErr <> 0 OrElse inv Is Nothing Then
                 inv = Nothing
@@ -506,7 +506,7 @@ Namespace WorksheetCompatibility
             If Double.IsNaN(q) OrElse Double.IsNaN(v) OrElse Double.IsNaN(r) Then Return Nothing
             If q < 0 OrElse v <= 0 OrElse r < 2 Then Return Nothing
             Dim fault As Integer = 0
-            Dim probability As Double = distributions.Distributions.PRTRNG(q, v, r, fault)
+            Dim probability As Double = Global.BESHStatNG.Core.distributions.Distributions.PRTRNG(q, v, r, fault)
             If fault <> 0 OrElse Double.IsNaN(probability) OrElse Double.IsInfinity(probability) Then Return Nothing
             Return probability
         End Function
@@ -515,7 +515,7 @@ Namespace WorksheetCompatibility
             If Double.IsNaN(q) OrElse Double.IsNaN(v) OrElse Double.IsNaN(r) Then Return Nothing
             If q < 0 OrElse v <= 0 OrElse r < 2 Then Return Nothing
             Dim fault As Integer = 0
-            Dim tail As Double = distributions.Distributions.StudentizedRangeUpperTail(q, v, r, fault)
+            Dim tail As Double = Global.BESHStatNG.Core.distributions.Distributions.StudentizedRangeUpperTail(q, v, r, fault)
             If fault <> 0 OrElse Double.IsNaN(tail) OrElse Double.IsInfinity(tail) Then Return Nothing
             If tail < 0 Then tail = 0.0
             If tail > 1 Then tail = 1.0
@@ -531,7 +531,7 @@ Namespace WorksheetCompatibility
                 If df1 = 2 Then Return 1.0
                 Return Nothing
             End If
-            Dim density As Double = distributions.Distributions.F_PDF(x, df1, df2)
+            Dim density As Double = Global.BESHStatNG.Core.distributions.Distributions.F_PDF(x, df1, df2)
             If Double.IsNaN(density) OrElse Double.IsInfinity(density) Then Return Nothing
             Return density
         End Function
@@ -548,7 +548,7 @@ Namespace WorksheetCompatibility
                 Dim n As Integer = mat.GetLength(0)
                 If n < 2 Then Return False
                 sampleSizes(i) = n
-                Dim cov = Global.BESHStatNG.Matrix.MatrixStatisticsCore.SampleCovariance(mat)
+                Dim cov = Global.BESHStatNG.Core.Matrix.MatrixStatisticsCore.SampleCovariance(mat)
                 For r As Integer = 0 To p - 1
                     For c As Integer = 0 To p - 1
                         covCube(i, r, c) = cov(r, c)

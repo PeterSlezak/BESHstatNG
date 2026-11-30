@@ -1,6 +1,6 @@
 ﻿Option Explicit On
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
-Imports BESHStatNG.SampleSizeCalc
+Imports BESHStatNG.Core.SampleSizeCalc
 
 <TestClass()>
 Public Class SampleSizeCalculator_Tests

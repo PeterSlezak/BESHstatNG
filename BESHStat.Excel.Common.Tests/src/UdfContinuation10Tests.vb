@@ -1,12 +1,13 @@
 Option Explicit On
 Option Strict On
+Imports BESHStatNG.Core.Multivariate
 
 Imports System
 Imports System.Collections.Generic
 Imports System.Globalization
 Imports System.Linq
-Imports BESHStatNG
-Imports BESHStatNG.ExcelCommon
+Imports BESHStatNG.Core, BESHStatNG
+Imports BESHStatNG.Excel.Common
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
 
 <TestClass>
@@ -148,19 +149,19 @@ Public Class UdfContinuation10Tests
         Return New Double(,) {{1, 2, 5}, {2, 1, 7}, {3, 4, 6}, {4, 3, 8}, {5, 6, 9}, {6, 5, 10}, {7, 8, 11}, {8, 7, 12}}
     End Function
 
-    Private Shared Function Continuation10Pca() As Multivariate.PCA
-        Dim model As New Multivariate.PCA
+    Private Shared Function Continuation10Pca() As Global.BESHStatNG.Core.Multivariate.PCA
+        Dim model As New Global.BESHStatNG.Core.Multivariate.PCA
         model.dataInputs(Continuation10Data(), New Integer() {17, 3, 9, 4, 5, 6, 7, 8}, New String() {"duplicate", "duplicate", "Z"})
         model.settingsInputs(250, 0.000001R, "Correlation")
         model.Calculate("Fixed", 2)
         Return model
     End Function
 
-    Private Shared Function Continuation10Factor() As Multivariate.FactorAnalysis
-        Dim model As New Multivariate.FactorAnalysis
+    Private Shared Function Continuation10Factor() As Global.BESHStatNG.Core.Multivariate.FactorAnalysis
+        Dim model As New Global.BESHStatNG.Core.Multivariate.FactorAnalysis
         model.dataInputs(Continuation10Data(), New Integer() {17, 3, 9, 4, 5, 6, 7, 8}, New String() {"duplicate", "duplicate", "Z"})
-        model.settingsInputs(extractionMethod:=Multivariate.FactorAnalysisExtractionMethod.PrincipalComponents,
-                             retentionMethod:=Multivariate.FactorAnalysisRetentionMethod.Fixed, retentionValue:=2)
+        model.settingsInputs(extractionMethod:=Global.BESHStatNG.Core.Multivariate.FactorAnalysisExtractionMethod.PrincipalComponents,
+                             retentionMethod:=Global.BESHStatNG.Core.Multivariate.FactorAnalysisRetentionMethod.Fixed, retentionValue:=2)
         model.Calculate()
         Return model
     End Function
@@ -269,7 +270,7 @@ Public Class UdfContinuation10Tests
         Assert.AreEqual(1, body(0, 0))
     End Sub
     Private Shared Function CurrentCoreTrace() As Func(Of Double(,), Double)
-        Dim owner = GetType(Multivariate.FactorAnalysis).Assembly.GetType("BESHStatNG.Matrix.MatrixArithmeticCore", True)
+        Dim owner = GetType(Global.BESHStatNG.Core.Multivariate.FactorAnalysis).Assembly.GetType("BESHStatNG.Core.Matrix.MatrixArithmeticCore", True)
         Dim method = owner.GetMethod("Trace", System.Reflection.BindingFlags.Public Or System.Reflection.BindingFlags.Static)
         Return DirectCast(method.CreateDelegate(GetType(Func(Of Double(,), Double))), Func(Of Double(,), Double))
     End Function

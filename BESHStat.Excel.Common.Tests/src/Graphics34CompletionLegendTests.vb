@@ -5,8 +5,8 @@ Imports System.Linq
 Imports System.Globalization
 Imports System.Reflection
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
-Imports BESHStatNG
-Imports BESHStatNG.ExcelCommon.Chart34
+Imports BESHStatNG.Core, BESHStatNG
+Imports BESHStatNG.Excel.Common.Chart34
 Imports Batch34PolicyFixtures
 Imports Batch34CompletionFixtures
 <TestClass>

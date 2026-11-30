@@ -2,9 +2,9 @@ Option Explicit On
 Option Strict On
 
 Imports System
-Imports BESHStatNG.SampleSizeCalc
+Imports BESHStatNG.Core.SampleSizeCalc
 
-Namespace ExcelCommon
+
     Public Enum UdfSampleSizeError38
         Value
         Numeric
@@ -412,4 +412,3 @@ Namespace ExcelCommon
             Return SampleSizeUDFsReports38.MakeBlandAltmanPlanningTable(result)
         End Function
     End Class
-End Namespace

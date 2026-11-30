@@ -2,7 +2,7 @@ Option Explicit On
 Option Strict On
 Imports System.Globalization
 
-Namespace ExcelCommon
+
     ''' <summary>Single publication appearance shared by the SVG and Excel adapters.
     ''' Presentation only: no inference, grouping or coordinate decisions.</summary>
     Public NotInheritable Class FriedmanPublicationStyle52
@@ -44,4 +44,3 @@ Namespace ExcelCommon
                 ((oleRgb >> 16) And 255).ToString("x2", CultureInfo.InvariantCulture)
         End Function
     End Class
-End Namespace

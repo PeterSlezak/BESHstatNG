@@ -1,13 +1,14 @@
-﻿Imports BESHStatNG.ExcelCommon
+﻿Imports BESHStatNG.Core
+Imports BESHStatNG.Excel.Common
 Imports System.Windows.Forms
-Imports BESHStatNG.AppInfrastructure
-Imports BESHStatNG.CausalInference
+Imports BESHStatNG.Core.AppInfrastructure, BESHStatNG.AppInfrastructure
+Imports BESHStatNG.Core.CausalInference
 Imports Microsoft.Office.Interop
 Imports System.Threading.Tasks
 
 Public Class Ui20PropensityScoreMatching
-    Private pWorksheet As Excel.Worksheet
-    Private pWorkbook As Excel.Workbook
+    Private pWorksheet As Global.Microsoft.Office.Interop.Excel.Worksheet
+    Private pWorkbook As Global.Microsoft.Office.Interop.Excel.Workbook
     Private pColumnInfo As New Dictionary(Of String, VarColumnInfo)(StringComparer.Ordinal) 'information of variable/column names inported into the input listbox
     Private TermSpecs As Dictionary(Of String, TermSpec)
     Private EffectsController As RegressionEffectsController
@@ -146,11 +147,11 @@ Public Class Ui20PropensityScoreMatching
 
         Dim finalCol As Integer = LastColumnInSheet(pWorksheet)
         Dim maxRows As Integer = MaxRowsInSheet(pWorksheet)
-        Dim varRng As Excel.Range = pWorksheet.Range(pWorksheet.Cells(1, 1), pWorksheet.Cells(1, finalCol))
+        Dim varRng As Global.Microsoft.Office.Interop.Excel.Range = pWorksheet.Range(pWorksheet.Cells(1, 1), pWorksheet.Cells(1, finalCol))
         pColumnInfo = VarNamesToLBox(varRng, maxRows, lbAllColumns, False)
 
         cbSheetsList.Items.Clear()
-        For Each ws As Excel.Worksheet In pWorkbook.Worksheets
+        For Each ws As Global.Microsoft.Office.Interop.Excel.Worksheet In pWorkbook.Worksheets
             cbSheetsList.Items.Add(ws.Name)
         Next
         Dim idx As Integer = cbSheetsList.FindStringExact(pWorksheet.Name)
@@ -222,7 +223,7 @@ Public Class Ui20PropensityScoreMatching
         Try
             Dim fitOptions As PsmComprehensiveFitOptions = BuildFitOptions()
             fitOptions.StandardOptions.Validate()
-            Global.BESHStatNG.CausalInference.PsmMethodCapabilities.ValidateFitOptions(fitOptions)
+            Global.BESHStatNG.Core.CausalInference.PsmMethodCapabilities.ValidateFitOptions(fitOptions)
         Catch ex As Exception
             strWarning = ex.Message
             bWait = True
@@ -685,14 +686,14 @@ Public Class Ui20PropensityScoreMatching
     Private Sub WritePsmResults(myData As PsmGuiData, fitResult As PsmComprehensiveResult)
         'Preserve the original second UI snapshot and each later checkbox-read boundary.
         Dim fitOptions As PsmComprehensiveFitOptions = BuildFitOptions()
-        Dim wb As Excel.Workbook = CreatePsmResultWorkbook()
+        Dim wb As Global.Microsoft.Office.Interop.Excel.Workbook = CreatePsmResultWorkbook()
         Dim presentation As New PsmResultPresentation(myData.Input.RowCount, fitResult)
         Dim sourceRows As Integer() = myData.AlignedAxis.SourceRowIds()
         Dim initial = PsmReportSelectionPolicy.Plan(False, False, False, False, False)
-        Dim inputWs As Excel.Worksheet = CreateOrAddResultSheet(wb, initial(0).SheetName, reuseFirstSheet:=True)
+        Dim inputWs As Global.Microsoft.Office.Interop.Excel.Worksheet = CreateOrAddResultSheet(wb, initial(0).SheetName, reuseFirstSheet:=True)
         WriteResultTablesToWorksheet(wb, inputWs, initial(0).BuildTables(myData.Input, sourceRows, fitResult, fitOptions, Nothing))
 
-        Dim resultWs As Excel.Worksheet = CreateOrAddResultSheet(wb, initial(1).SheetName, reuseFirstSheet:=False)
+        Dim resultWs As Global.Microsoft.Office.Interop.Excel.Worksheet = CreateOrAddResultSheet(wb, initial(1).SheetName, reuseFirstSheet:=False)
         WriteResultTablesToWorksheet(wb, resultWs, initial(1).BuildTables(myData.Input, sourceRows, fitResult, fitOptions, DataImportSummaryTable(myData)))
 
         For Each sheet In PsmReportSelectionPolicy.DiagnosticSheets(Me.chkWriteDiagnostics.Checked)
@@ -713,8 +714,8 @@ Public Class Ui20PropensityScoreMatching
         End Try
     End Sub
 
-    Private Function CreatePsmResultWorkbook() As Excel.Workbook
-        Dim wb As Excel.Workbook = CType(AppGlobals.app.Workbooks.Add(), Excel.Workbook)
+    Private Function CreatePsmResultWorkbook() As Global.Microsoft.Office.Interop.Excel.Workbook
+        Dim wb As Global.Microsoft.Office.Interop.Excel.Workbook = CType(AppGlobals.app.Workbooks.Add(), Global.Microsoft.Office.Interop.Excel.Workbook)
 
         'Excel may be configured to create multiple default sheets.  Remove the
         'extra sheets so the output workbook contains only the intentional PSM
@@ -723,7 +724,7 @@ Public Class Ui20PropensityScoreMatching
         Try
             AppGlobals.app.DisplayAlerts = False
             For i As Integer = wb.Worksheets.Count To 2 Step -1
-                CType(wb.Worksheets(i), Excel.Worksheet).Delete()
+                CType(wb.Worksheets(i), Global.Microsoft.Office.Interop.Excel.Worksheet).Delete()
             Next
         Finally
             AppGlobals.app.DisplayAlerts = oldAlerts
@@ -731,30 +732,30 @@ Public Class Ui20PropensityScoreMatching
         Return wb
     End Function
 
-    Private Function CreateOrAddResultSheet(wb As Excel.Workbook, baseName As String,
-                                            Optional reuseFirstSheet As Boolean = False) As Excel.Worksheet
-        Dim ws As Excel.Worksheet
+    Private Function CreateOrAddResultSheet(wb As Global.Microsoft.Office.Interop.Excel.Workbook, baseName As String,
+                                            Optional reuseFirstSheet As Boolean = False) As Global.Microsoft.Office.Interop.Excel.Worksheet
+        Dim ws As Global.Microsoft.Office.Interop.Excel.Worksheet
         If reuseFirstSheet Then
-            ws = CType(wb.Worksheets(1), Excel.Worksheet)
+            ws = CType(wb.Worksheets(1), Global.Microsoft.Office.Interop.Excel.Worksheet)
             ws.Name = CleanWorksheetName(baseName)
         Else
-            ws = CType(wb.Worksheets.Add(After:=wb.Worksheets(wb.Worksheets.Count)), Excel.Worksheet)
+            ws = CType(wb.Worksheets.Add(After:=wb.Worksheets(wb.Worksheets.Count)), Global.Microsoft.Office.Interop.Excel.Worksheet)
             ws.Name = MakeUniqueWorksheetName(wb, baseName)
         End If
         Return ws
     End Function
 
-    Private Sub WriteResultTablesToNewSheet(wb As Excel.Workbook, sheetName As String, tables As List(Of ResultTable))
+    Private Sub WriteResultTablesToNewSheet(wb As Global.Microsoft.Office.Interop.Excel.Workbook, sheetName As String, tables As List(Of ResultTable))
         If tables Is Nothing OrElse tables.Count = 0 Then Return
-        Dim ws As Excel.Worksheet = CreateOrAddResultSheet(wb, sheetName, reuseFirstSheet:=False)
+        Dim ws As Global.Microsoft.Office.Interop.Excel.Worksheet = CreateOrAddResultSheet(wb, sheetName, reuseFirstSheet:=False)
         WriteResultTablesToWorksheet(wb, ws, tables)
     End Sub
 
-    Private Sub WriteLovePlotSheetIfAvailable(wb As Excel.Workbook, fitResult As PsmComprehensiveResult)
+    Private Sub WriteLovePlotSheetIfAvailable(wb As Global.Microsoft.Office.Interop.Excel.Workbook, fitResult As PsmComprehensiveResult)
         If fitResult Is Nothing OrElse fitResult.LovePlotRows Is Nothing OrElse fitResult.LovePlotRows.Count = 0 Then Return
 
         Dim projection As New PsmLovePlotProjection(fitResult.LovePlotRows)
-        Dim ws As Excel.Worksheet = CreateOrAddResultSheet(wb, "Love Plot", reuseFirstSheet:=False)
+        Dim ws As Global.Microsoft.Office.Interop.Excel.Worksheet = CreateOrAddResultSheet(wb, "Love Plot", reuseFirstSheet:=False)
         Dim sourceTable As ResultTable = PsmFormattedResultTables.MatrixToResultTable(
             "Love plot source data",
             graphics.PsmLovePlotExcel.BuildProjectedDataTable(projection),
@@ -773,7 +774,7 @@ Public Class Ui20PropensityScoreMatching
         End Try
     End Sub
 
-    Private Sub WriteResultTablesToWorksheet(wb As Excel.Workbook, ws As Excel.Worksheet, tables As List(Of ResultTable))
+    Private Sub WriteResultTablesToWorksheet(wb As Global.Microsoft.Office.Interop.Excel.Workbook, ws As Global.Microsoft.Office.Interop.Excel.Worksheet, tables As List(Of ResultTable))
         If tables Is Nothing OrElse tables.Count = 0 Then Return
 
         Dim writeRes As New ExcelDnaResultWriter()
@@ -824,7 +825,7 @@ Public Class Ui20PropensityScoreMatching
     End Function
 
 
-    Private Function MakeUniqueWorksheetName(wb As Excel.Workbook, baseName As String) As String
+    Private Function MakeUniqueWorksheetName(wb As Global.Microsoft.Office.Interop.Excel.Workbook, baseName As String) As String
         Dim cleaned As String = CleanWorksheetName(baseName)
         If cleaned.Length = 0 Then cleaned = "PSM"
         Dim candidate As String = cleaned
@@ -850,9 +851,9 @@ Public Class Ui20PropensityScoreMatching
         Return cleaned
     End Function
 
-    Private Shared Function WorksheetNameExists(wb As Excel.Workbook, sheetName As String) As Boolean
+    Private Shared Function WorksheetNameExists(wb As Global.Microsoft.Office.Interop.Excel.Workbook, sheetName As String) As Boolean
         Try
-            For Each ws As Excel.Worksheet In wb.Worksheets
+            For Each ws As Global.Microsoft.Office.Interop.Excel.Worksheet In wb.Worksheets
                 If String.Equals(ws.Name, sheetName, StringComparison.OrdinalIgnoreCase) Then Return True
             Next
         Catch

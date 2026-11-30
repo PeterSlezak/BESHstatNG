@@ -1,5 +1,6 @@
+using global::BESHStatNG.Core;
 using BESHStat.OfficeAddin.Services;
-using BESHStatNG.ExcelCommon;
+using BESHStatNG.Excel.Common;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
 namespace BESHStat.OfficeAddin.Tests;
@@ -13,7 +14,7 @@ public sealed class WorksheetDiscoveryTests
         return new() {WorkbookId=source.WorkbookId,WorksheetId=source.WorksheetId,WorksheetName=source.WorksheetName,
             SelectionRevision=source.SelectionRevision,DateSystem=source.DateSystem,DateSerialOrigin=source.DateSerialOrigin,
             StartRow=1,StartColumn=first,RowCount=source.Rows.Count,ColumnCount=source.ColumnCount,
-            Address=$"{BESHStatNG.RegressionVariableCatalog.NumberToLetters(first)}1:{BESHStatNG.RegressionVariableCatalog.NumberToLetters(first+source.ColumnCount-1)}{source.RowCount}",
+            Address=$"{BESHStatNG.Core.RegressionVariableCatalog.NumberToLetters(first)}1:{BESHStatNG.Core.RegressionVariableCatalog.NumberToLetters(first+source.ColumnCount-1)}{source.RowCount}",
             Rows=source.Rows.Select(r=>r.Select(c=>new SpreadsheetCellValue {Kind=c.Kind,NumberValue=c.NumberValue,TextValue=c.TextValue,
                 BooleanValue=c.BooleanValue,NumberFormat=c.NumberFormat,NativeErrorCode=c.NativeErrorCode}).ToList()).ToList()};
     }

@@ -3,8 +3,8 @@ Option Strict On
 
 Imports System
 Imports System.Collections.Generic
-Imports BESHStatNG.AppInfrastructure
-Imports BESHStatNG.Matrix
+Imports BESHStatNG.Core.AppInfrastructure
+Imports BESHStatNG.Core.Matrix
 
 Namespace regression
 

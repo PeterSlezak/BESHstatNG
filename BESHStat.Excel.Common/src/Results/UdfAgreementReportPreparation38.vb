@@ -1,9 +1,10 @@
 Option Explicit On
 Option Strict On
+Imports BESHStatNG.Core.Agreement
 
-Imports BESHStatNG
+Imports BESHStatNG.Core
 
-Namespace ExcelCommon
+
     Public NotInheritable Class UdfAgreementReportPreparation38
         Private Sub New()
         End Sub
@@ -20,7 +21,7 @@ Namespace ExcelCommon
                 Return t
         End Function
 
-        Public Shared Function BuildBlandAltmanStatistics(res As Agreement.BlandAltmanResult) As ResultTable
+        Public Shared Function BuildBlandAltmanStatistics(res As Global.BESHStatNG.Core.Agreement.BlandAltmanResult) As ResultTable
                 Dim t As New ResultTable
                 t.AddTitle("Bland–Altman Statistics")
                 t.AddHeaderLeftRow({"Bias", "Lower LoA", "Upper LoA", "SD(diff)", "Repeatability coefficient"})
@@ -48,11 +49,11 @@ Namespace ExcelCommon
 
         ''' <summary>Fitted typed model; host option conversion and its ordering remain at the caller.</summary>
         Public Shared Function FitDeming(first() As Double, second() As Double, firstName As String, secondName As String,
-                                         options As Agreement.DemingOptions, seed As Integer, configureLegacyFields As Boolean) As Agreement.WeightedDemingRegression
-            Dim model As New Agreement.WeightedDemingRegression(first, second, firstName, secondName, options)
+                                         options As Global.BESHStatNG.Core.Agreement.DemingOptions, seed As Integer, configureLegacyFields As Boolean) As Global.BESHStatNG.Core.Agreement.WeightedDemingRegression
+            Dim model As New Global.BESHStatNG.Core.Agreement.WeightedDemingRegression(first, second, firstName, secondName, options)
             If configureLegacyFields Then
                 model.alpha = options.Alpha
-                If options.VarianceModel = Agreement.DemingVarianceModel.ConstantLambda Then model.Lambda = options.Lambda
+                If options.VarianceModel = Global.BESHStatNG.Core.Agreement.DemingVarianceModel.ConstantLambda Then model.Lambda = options.Lambda
             End If
             model.Fit(Nothing, seed)
             Return model
@@ -60,27 +61,26 @@ Namespace ExcelCommon
 
         ''' <summary>Deferred seed readers preserve constructor-before-reader exception precedence.</summary>
         Public Shared Function FitBlandAltman(first() As Double, second() As Double, firstName As String, secondName As String,
-                                             options As Agreement.BlandAltmanOptions, readSeed As Func(Of Integer),
-                                             ByRef result As Agreement.BlandAltmanResult) As Agreement.BlandAltmanAgreement
-            Dim model As New Agreement.BlandAltmanAgreement(first, second, firstName, secondName, options)
+                                             options As Global.BESHStatNG.Core.Agreement.BlandAltmanOptions, readSeed As Func(Of Integer),
+                                             ByRef result As Global.BESHStatNG.Core.Agreement.BlandAltmanResult) As Global.BESHStatNG.Core.Agreement.BlandAltmanAgreement
+            Dim model As New Global.BESHStatNG.Core.Agreement.BlandAltmanAgreement(first, second, firstName, secondName, options)
             result = model.Fit(readSeed())
             Return model
         End Function
 
         Public Shared Function FitLinConcordance(first() As Double, second() As Double, firstName As String, secondName As String,
-                                                 options As Agreement.LinConcordanceOptions, readSeed As Func(Of Integer),
-                                                 ByRef result As Agreement.LinConcordanceResult) As Agreement.LinConcordanceCorrelation
-            Dim model As New Agreement.LinConcordanceCorrelation(first, second, firstName, secondName, options)
+                                                 options As Global.BESHStatNG.Core.Agreement.LinConcordanceOptions, readSeed As Func(Of Integer),
+                                                 ByRef result As Global.BESHStatNG.Core.Agreement.LinConcordanceResult) As Global.BESHStatNG.Core.Agreement.LinConcordanceCorrelation
+            Dim model As New Global.BESHStatNG.Core.Agreement.LinConcordanceCorrelation(first, second, firstName, secondName, options)
             result = model.Fit(Nothing, readSeed())
             Return model
         End Function
 
         Public Shared Function FitKappa(first() As Object, second() As Object, firstName As String, secondName As String,
-                                       options As Agreement.KappaOptions, readSeed As Func(Of Integer),
-                                       ByRef result As Agreement.KappaResult) As Agreement.WeightedKappaAgreement
-            Dim model As New Agreement.WeightedKappaAgreement(first, second, firstName, secondName, options)
+                                       options As Global.BESHStatNG.Core.Agreement.KappaOptions, readSeed As Func(Of Integer),
+                                       ByRef result As Global.BESHStatNG.Core.Agreement.KappaResult) As Global.BESHStatNG.Core.Agreement.WeightedKappaAgreement
+            Dim model As New Global.BESHStatNG.Core.Agreement.WeightedKappaAgreement(first, second, firstName, secondName, options)
             result = model.Fit(Nothing, readSeed())
             Return model
         End Function
     End Class
-End Namespace

@@ -6,7 +6,7 @@ Imports System.Collections.Generic
 Imports System.Runtime.InteropServices
 Imports System.Threading
 Imports ExcelDna.Integration
-Imports BESHStatNG.ExcelCommon
+Imports BESHStatNG.Excel.Common
 Imports BESHStatNG.AcquisitionTestSupport
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
 

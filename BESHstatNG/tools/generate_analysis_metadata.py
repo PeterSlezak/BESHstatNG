@@ -54,7 +54,7 @@ def render_catalog(root: Path) -> str:
         "' </auto-generated>",
         'Option Explicit On', 'Option Strict On', '',
         'Imports System', 'Imports System.Collections.Generic', '',
-        'Namespace ExcelCommon', '',
+
         '    Public NotInheritable Class AnalysisMethodMetadata',
         '        Public Sub New(key As String, analysisId As String, displayName As String, category As String, description As String, helpUrl As String)',
         '            Me.Key = key', '            Me.AnalysisId = analysisId', '            Me.DisplayName = displayName',
@@ -122,7 +122,7 @@ def render_catalog(root: Path) -> str:
         '            For Each item As AnalysisMethodMetadata In items',
         '                If item.AnalysisId IsNot Nothing Then result.Add(item.AnalysisId, item)',
         '            Next', '            Return result', '        End Function',
-        '    End Class', '', 'End Namespace', '',
+        '    End Class', '',
     ]
     return '\n'.join(lines)
 

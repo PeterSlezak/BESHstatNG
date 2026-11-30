@@ -2,7 +2,7 @@
 
 Imports System.Globalization
 Imports System.Linq
-Imports BESHStatNG.AppInfrastructure
+Imports BESHStatNG.Core.AppInfrastructure
 
 Namespace survival
 
@@ -279,7 +279,7 @@ Namespace survival
             Const small As Double = 0.0000000000001
             Me.pWeightMethod = weightMethod
             Me.pAlpha = alpha
-            Dim z As Double = distributions.ZCritTwoSided(alpha)
+            Dim z As Double = Global.BESHStatNG.Core.distributions.ZCritTwoSided(alpha)
             Dim ii As Integer, Events1 As Double, Events2 As Double
             Dim NoTimes As Integer '# of distinct survival times at whitch at least one event occured
 
@@ -430,13 +430,13 @@ Namespace survival
             Next
 
             'Compute test statistic (quadratic form)
-            Dim VarINV(,) As Double = Matrix.MatrixDecompositionCore.InvertMatrix(Var2)
+            Dim VarINV(,) As Double = Global.BESHStatNG.Core.Matrix.MatrixDecompositionCore.InvertMatrix(Var2)
             Dim Zj2(Zj.Length - 2, 0) As Double, Zj2T(0, Zj.Length - 2) As Double
             For i = 0 To Zj2.GetUpperBound(0)
                 Zj2(i, 0) = Zj(i)
                 Zj2T(0, i) = Zj(i)
             Next
-            Dim chi2(,) As Double = Matrix.MatrixArithmeticCore.Multiply(Matrix.MatrixArithmeticCore.Multiply(Zj2T, VarINV), Zj2)
+            Dim chi2(,) As Double = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Multiply(Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Multiply(Zj2T, VarINV), Zj2)
 
             'calculate HR and confidence interval if there are two groups
             If NoGroups = 2 Then
@@ -449,7 +449,7 @@ Namespace survival
 
             Me.LogRankres = New TestResult
             Me.LogRankres.TestStatistics1 = chi2(0, 0)
-            Me.LogRankres.Pvalue = 1.0 - distributions.ChiSquareCDF(Me.LogRankres.TestStatistics1, NoGroups - 1)
+            Me.LogRankres.Pvalue = 1.0 - Global.BESHStatNG.Core.distributions.ChiSquareCDF(Me.LogRankres.TestStatistics1, NoGroups - 1)
 
             Return Me.LogRankres
         End Function
@@ -531,7 +531,7 @@ Namespace survival
         Public Function SurvivalCurveTabularOutput(Optional alpha As Double = 0.05) As Object()
 
             Me.pAlpha = alpha
-            Dim z As Double = distributions.ZCritTwoSided(alpha)
+            Dim z As Double = Global.BESHStatNG.Core.distributions.ZCritTwoSided(alpha)
             Dim LogSE = Me.SurvivalCurveLogSE()
             Dim AtRiskOUT = SurvivalCurveAtRisk()
             Dim n As Integer = Me.pSortedRecords.Count()
@@ -883,7 +883,7 @@ Namespace survival
 
             out.TestStatistics1 = chi2
             out.DF1 = nGroups - 1
-            out.Pvalue = 1.0 - distributions.ChiSquareCDF(chi2, out.DF1)
+            out.Pvalue = 1.0 - Global.BESHStatNG.Core.distributions.ChiSquareCDF(chi2, out.DF1)
             Me.pBrookmeyerCrowleyMedianTestResult = out
             Return out
         End Function
@@ -933,7 +933,7 @@ Namespace survival
         ''' </returns>
         Public Function BrookmeyerCrowleyMedianSurvivalCI(Optional alpha As Double = 0.05) As Object(,)
             Me.pAlpha = alpha
-            Dim z As Double = distributions.ZCritTwoSided(alpha)
+            Dim z As Double = Global.BESHStatNG.Core.distributions.ZCritTwoSided(alpha)
             Dim ii() As Integer, LogSurvProb() As Double, bPrvaMensia() As Boolean, bWasSmaller() As Boolean
             Dim n As Integer = Me.pRecords.Count
             ReDim Me.MedianSurvivalTime(NoGroups - 1), LogSurvProb(NoGroups - 1), bPrvaMensia(NoGroups - 1), bWasSmaller(NoGroups - 1)
@@ -1157,7 +1157,7 @@ Namespace survival
                 out(i, 0) = t(i)
                 chi2 = (Math.Log(-Math.Log(p(0, i))) - Math.Log(-Math.Log(p(1, i)))) ^ 2
                 chi2 = chi2 / ((S(0, i) / (Math.Log(p(0, i))) ^ 2) + (S(1, i) / (Math.Log(p(1, i))) ^ 2))
-                out(i, 2) = 1.0 - distributions.ChiSquareCDF(chi2, 1)
+                out(i, 2) = 1.0 - Global.BESHStatNG.Core.distributions.ChiSquareCDF(chi2, 1)
             Next
             Me.pFixTimePointComparisonResults = out
             Return out
@@ -1303,7 +1303,7 @@ Namespace survival
                                                               .OrderBy(Function(g) g.Key) _
                                                               .Select(Function(g) g.Count(Function(r) r.Censorship = 0)).ToArray()
 
-            Dim z As Double = distributions.ZCritTwoSided(Me.pAlpha)
+            Dim z As Double = Global.BESHStatNG.Core.distributions.ZCritTwoSided(Me.pAlpha)
             Dim LogSE = Me.SurvivalCurveLogSE()
 
             'arrays for plotting

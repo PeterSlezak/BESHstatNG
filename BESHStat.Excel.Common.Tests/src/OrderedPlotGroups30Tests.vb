@@ -4,7 +4,7 @@ Imports System
 Imports System.Linq
 Imports System.Globalization
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
-Imports BESHStatNG.ExcelCommon
+Imports BESHStatNG.Excel.Common
 
 <TestClass>
 Public Class OrderedPlotGroups30Tests

@@ -1,12 +1,15 @@
 Option Explicit On
 Option Strict On
+Imports BESHStatNG.Core
+Imports BESHStatNG.Core.survival
+Imports BESHStatNG.Excel.Common
 
 Imports System
 Imports System.Collections
 Imports System.Collections.Generic
 Imports System.Globalization
 Imports System.Linq
-Imports BESHStatNG.regression
+Imports BESHStatNG.Core.regression, BESHStatNG.regression
 Imports ExcelDna.Integration
 
 Namespace WorksheetFunctions
@@ -99,9 +102,9 @@ Namespace WorksheetFunctions
                 Dim resolvedRule As String = Global.BESHStatNG.UdfDataImport.GetHistogramBinRule(binRule)
                 Dim parts As List(Of Object(,))
                 If usePretty Then
-                    parts = Global.BESHStatNG.ExcelCommon.PlotDataUDFsReports38.BuildHistogramPartsPrepared(groups, names, resolvedRule, AddressOf Global.BESHStatNG.HistogramBinningCore.HistogramBinsComputation)
+                    parts = Global.BESHStatNG.Excel.Common.PlotDataUDFsReports38.BuildHistogramPartsPrepared(groups, names, resolvedRule, AddressOf Global.BESHStatNG.Core.HistogramBinningCore.HistogramBinsComputation)
                 Else
-                    parts = Global.BESHStatNG.ExcelCommon.PlotDataUDFsReports38.BuildHistogramPartsPrepared(groups, names, resolvedRule, False)
+                    parts = Global.BESHStatNG.Excel.Common.PlotDataUDFsReports38.BuildHistogramPartsPrepared(groups, names, resolvedRule, False)
                 End If
                 If parts.Count = 0 Then Return ExcelError.ExcelErrorNum
                 Return StackHomogeneousTables(parts)
@@ -178,9 +181,9 @@ Namespace WorksheetFunctions
                 Dim resolvedRule As String = Global.BESHStatNG.UdfDataImport.GetHistogramBinRule(binRule)
                 Dim parts As List(Of Object(,))
                 If usePretty Then
-                    parts = Global.BESHStatNG.ExcelCommon.PlotDataUDFsReports38.BuildHistogramNormalPartsPrepared(groups, names, resolvedRule, AddressOf Global.BESHStatNG.HistogramBinningCore.HistogramBinsComputation, AddressOf Global.BESHStatNG.HistogramBinningCore.GaussOverlayComputation)
+                    parts = Global.BESHStatNG.Excel.Common.PlotDataUDFsReports38.BuildHistogramNormalPartsPrepared(groups, names, resolvedRule, AddressOf Global.BESHStatNG.Core.HistogramBinningCore.HistogramBinsComputation, AddressOf Global.BESHStatNG.Core.HistogramBinningCore.GaussOverlayComputation)
                 Else
-                    parts = Global.BESHStatNG.ExcelCommon.PlotDataUDFsReports38.BuildHistogramNormalPartsPrepared(groups, names, resolvedRule, False)
+                    parts = Global.BESHStatNG.Excel.Common.PlotDataUDFsReports38.BuildHistogramNormalPartsPrepared(groups, names, resolvedRule, False)
                 End If
                 If parts.Count = 0 Then Return ExcelError.ExcelErrorNum
                 Return StackHomogeneousTables(parts)
@@ -414,11 +417,11 @@ Namespace WorksheetFunctions
                 Dim alphaValue As Double = 0.05R
                 If Not TryParseAlpha(alpha, alphaValue) Then Return ExcelError.ExcelErrorNum
 
-                Dim records As List(Of survival.SurvivalRecord) = Nothing
+                Dim records As List(Of Global.BESHStatNG.Core.survival.SurvivalRecord) = Nothing
                 If Not Global.BESHStatNG.UdfDataImport.TryGetSurvivalRecords(time, status, group, records) Then Return ExcelError.ExcelErrorValue
                 If records Is Nothing OrElse records.Count = 0 Then Return ExcelError.ExcelErrorNum
 
-                Dim rawCurves As Object() = Global.BESHStatNG.ExcelCommon.UdfPlotDataPreparation38.ComputeKaplanMeierCurves(records, alphaValue)
+                Dim rawCurves As Object() = Global.BESHStatNG.Excel.Common.UdfPlotDataPreparation38.ComputeKaplanMeierCurves(records, alphaValue)
                 If rawCurves Is Nothing OrElse rawCurves.Length = 0 Then Return ExcelError.ExcelErrorNA
 
                 Return BuildKaplanMeierStepTable(rawCurves)
@@ -515,7 +518,7 @@ Namespace WorksheetFunctions
                 Dim yy() As Double = yVals.ToArray()
                 Dim pp() As Double = pVals.ToArray()
 
-                Dim rows As List(Of regression.CalibrationBinSummary) = Global.BESHStatNG.ExcelCommon.UdfPlotDataPreparation38.ComputeCalibrationRows(yy, pp, binCount, w, methodName)
+                Dim rows As List(Of Global.BESHStatNG.Core.regression.CalibrationBinSummary) = Global.BESHStatNG.Excel.Common.UdfPlotDataPreparation38.ComputeCalibrationRows(yy, pp, binCount, w, methodName)
                 If rows Is Nothing OrElse rows.Count = 0 Then Return ExcelError.ExcelErrorNA
 
                 Return BuildCalibrationPointsTable(rows)
@@ -535,26 +538,26 @@ Namespace WorksheetFunctions
         ''' <returns>
         ''' A spill range with columns Bin, N, MeanPredicted, ObservedRate, LowerCI, UpperCI, ErrorMinus, ErrorPlus.
         ''' </returns>
-        Private Function BuildCalibrationPointsTable(rows As IList(Of regression.CalibrationBinSummary)) As Object(,)
+        Private Function BuildCalibrationPointsTable(rows As IList(Of Global.BESHStatNG.Core.regression.CalibrationBinSummary)) As Object(,)
             ' The original mixed Enum/Double If expression coerced ExcelErrorNA to Double.
-            Return DirectCast(MaterializePortableReport38(Global.BESHStatNG.ExcelCommon.PlotDataUDFsReports38.BuildCalibrationPointsTable(rows, CDbl(ExcelError.ExcelErrorNA))), Object(,))
+            Return DirectCast(MaterializePortableReport38(Global.BESHStatNG.Excel.Common.PlotDataUDFsReports38.BuildCalibrationPointsTable(rows, CDbl(ExcelError.ExcelErrorNA))), Object(,))
         End Function
 
         Private Function BuildRocPointsTable(cutoffTable As Object(,), isLowerDirection As Boolean) As Object(,)
-            Return Global.BESHStatNG.ExcelCommon.PlotDataUDFsReports38.BuildRocPointsTable(cutoffTable, isLowerDirection, AddressOf TryGetFiniteDoubleFlexible)
+            Return Global.BESHStatNG.Excel.Common.PlotDataUDFsReports38.BuildRocPointsTable(cutoffTable, isLowerDirection, AddressOf TryGetFiniteDoubleFlexible)
         End Function
 
         Private Function BuildRocStatsTable(summaryTable As Object(,)) As Object(,)
             If summaryTable Is Nothing OrElse summaryTable.GetLength(0) < 2 Then
-                Return Global.BESHStatNG.ExcelCommon.PlotDataUDFsReports38.BuildRocStatsTable(summaryTable)
+                Return Global.BESHStatNG.Excel.Common.PlotDataUDFsReports38.BuildRocStatsTable(summaryTable)
             End If
-            Return PreparePValueRowsForUdf(Global.BESHStatNG.ExcelCommon.PlotDataUDFsReports38.BuildRocStatsTable(summaryTable))
+            Return PreparePValueRowsForUdf(Global.BESHStatNG.Excel.Common.PlotDataUDFsReports38.BuildRocStatsTable(summaryTable))
         End Function
 
         Private Function BuildKaplanMeierStepTable(rawCurves As Object()) As Object(,)
-            Return Global.BESHStatNG.ExcelCommon.PlotDataUDFsReports38.BuildKaplanMeierStepTablePrepared(
-                rawCurves, Function(x) CType(x, survival.SurvivalTableRecord),
-                Function(x) CType(x, survival.SurvivalTableRecord), AddressOf BuildSimpleNoteTable)
+            Return Global.BESHStatNG.Excel.Common.PlotDataUDFsReports38.BuildKaplanMeierStepTablePrepared(
+                rawCurves, Function(x) CType(x, Global.BESHStatNG.Core.survival.SurvivalTableRecord),
+                Function(x) CType(x, Global.BESHStatNG.Core.survival.SurvivalTableRecord), AddressOf BuildSimpleNoteTable)
         End Function
 
         Private Function StackHomogeneousTables(tables As List(Of Object(,))) As Object(,)
@@ -564,7 +567,7 @@ Namespace WorksheetFunctions
                 Return empty
             End If
 
-            Return Global.BESHStatNG.ExcelCommon.PlotDataUDFsReports38.StackHomogeneousTablesPrepared(tables)
+            Return Global.BESHStatNG.Excel.Common.PlotDataUDFsReports38.StackHomogeneousTablesPrepared(tables)
         End Function
 
     End Module

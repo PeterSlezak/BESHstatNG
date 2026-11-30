@@ -1,10 +1,11 @@
 Option Explicit On
 Option Strict On
+Imports BESHStatNG.Core
 
 Imports System.Collections.Generic
-Imports BESHStatNG.nonparametric
+Imports BESHStatNG.Core.nonparametric
 
-Namespace ExcelCommon
+
     ''' <summary>Shared Friedman report for the already-admitted complete blocks.
     ''' Number of blocks in the first table is the denominator of Mean Rank and
     ''' the number of within-block average ranks accumulated in Sum Rank.</summary>
@@ -36,4 +37,3 @@ Namespace ExcelCommon
             Return New FriedmanPreparation52(inference, output, If(options, New FriedmanPlotOptions52()))
         End Function
     End Class
-End Namespace

@@ -11,8 +11,8 @@ Imports System.Linq
 Imports System.Runtime.Remoting.Messaging
 Imports System.Runtime.Remoting.Proxies
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
-Imports BESHStatNG
-Imports BESHStatNG.ExcelCommon
+Imports BESHStatNG.Core, BESHStatNG
+Imports BESHStatNG.Excel.Common
 
 <TestClass>
 Public Class ViolinConnections49AdapterTests
@@ -195,7 +195,7 @@ Public Class ViolinConnections49AdapterTests
             Dim data = prepare.Invoke(Nothing, {imported})
             Dim preparedValues = DirectCast(data.GetType().GetField("Values").GetValue(data), Double())
             Dim preparedGroups = DirectCast(data.GetType().GetField("Groups").GetValue(data), Object())
-            Dim longResult = Global.BESHStatNG.ViolinPlotCore.Compute(preparedValues, preparedGroups)
+            Dim longResult = Global.BESHStatNG.Core.ViolinPlotCore.Compute(preparedValues, preparedGroups)
             Dim values As New List(Of Double)(), groups As New List(Of Object)()
             Dim append = GetType(UibyID).GetMethod("AppendGroupedColumnObservations", Flags)
             Dim columns As Object()(,) = {New Object(,) {{"Z"}, {1}, {3}, {Nothing}}, New Object(,) {{"A"}, {10}, {12}, {14}}, New Object(,) {{"M"}, {-4}, {0}, {Nothing}}}
@@ -204,7 +204,7 @@ Public Class ViolinConnections49AdapterTests
                 column.DataImportRawMatrix(columns(i), {"Value"}, firstSourceRow:=10)
                 append.Invoke(Nothing, {column, True, 10, New String() {"Z", "A", "M"}(i), values, groups})
             Next
-            Dim wideResult = Global.BESHStatNG.ViolinPlotCore.Compute(values.ToArray(), groups.ToArray())
+            Dim wideResult = Global.BESHStatNG.Core.ViolinPlotCore.Compute(values.ToArray(), groups.ToArray())
             For i As Integer = 0 To 2
                 Assert.AreEqual(longResult.Series(i).Name, wideResult.Series(i).Name)
                 CollectionAssert.AreEqual(longResult.Series(i).Observations, wideResult.Series(i).Observations)

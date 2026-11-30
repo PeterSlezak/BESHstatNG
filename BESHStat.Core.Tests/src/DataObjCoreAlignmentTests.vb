@@ -4,7 +4,7 @@ Option Strict On
 Imports System
 Imports System.Collections.Generic
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
-Imports BESHStatNG
+Imports BESHStatNG, BESHStatNG.Core
 
 <TestClass>
 Public Class DataObjCoreAlignmentTests

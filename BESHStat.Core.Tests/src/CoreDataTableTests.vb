@@ -4,7 +4,7 @@ Option Strict On
 Imports System
 Imports System.Globalization
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
-Imports BESHStatNG
+Imports BESHStatNG, BESHStatNG.Core
 
 <TestClass>
 Public Class CoreDataTableTests

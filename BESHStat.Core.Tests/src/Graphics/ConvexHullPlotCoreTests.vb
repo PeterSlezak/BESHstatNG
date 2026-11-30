@@ -5,7 +5,7 @@ Option Infer On
 Imports System
 Imports System.Linq
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
-Imports BESHStatNG
+Imports BESHStatNG, BESHStatNG.Core
 
 ''' <summary>Direct, Excel-independent tests of the portable convex-hull engine and DTOs.</summary>
 <TestClass>

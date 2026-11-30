@@ -4,7 +4,7 @@ Option Infer On
 
 Imports System
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
-Imports BESHStatNG
+Imports BESHStatNG.Core, BESHStatNG
 Imports BESHStatNG.graphics
 
 ''' <summary>Preserves the Framework chart scaling API and mutable Excel-scale contract.</summary>

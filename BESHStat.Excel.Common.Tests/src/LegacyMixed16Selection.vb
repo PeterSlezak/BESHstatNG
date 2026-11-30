@@ -2,9 +2,9 @@ Option Explicit On
 Option Strict On
 Imports System
 Imports System.Collections.Generic
-Imports BESHStatNG
-Imports BESHStatNG.ExcelCommon
-Imports regression = BESHStatNG.regression
+Imports BESHStatNG.Core, BESHStatNG
+Imports BESHStatNG.Excel.Common
+Imports regression = BESHStatNG.Core.regression
 
 ' Frozen prechange form methods. Only control reads/visibility are adapted;
 ' original Core calls, parser order, error strings and comparison branches remain.
@@ -47,14 +47,14 @@ Public NotInheritable Class LegacyMixed16Selection
     Private Const MMRM_GRAD_VALIDATE As String = "Analytic score + finite-difference validation"
     Private Const MMRM_GRAD_NUMERICAL As String = "Numerical finite difference"
     Public Function ResolveSelectedBaselineVisit(visit() As Double) As Double
-        Dim visits() As Double = regression.MixedModelPostEstimation.UniqueSortedFiniteValues(visit)
+        Dim visits() As Double = Global.BESHStatNG.Core.regression.MixedModelPostEstimation.UniqueSortedFiniteValues(visit)
         If visits Is Nothing OrElse visits.Length = 0 Then Return Double.NaN
 
         Dim sel As String = SelectedText(_options.BaselineSelection, MMRM_BASELINE_SMALLEST)
         If String.Equals(sel, MMRM_BASELINE_SMALLEST, StringComparison.OrdinalIgnoreCase) Then Return visits(0)
 
         For Each v As Double In visits
-            If String.Equals(regression.MixedModelPostEstimation.FormatProfileValue(v), sel, StringComparison.OrdinalIgnoreCase) Then Return v
+            If String.Equals(Global.BESHStatNG.Core.regression.MixedModelPostEstimation.FormatProfileValue(v), sel, StringComparison.OrdinalIgnoreCase) Then Return v
         Next
 
         Dim parsed As Double
@@ -64,14 +64,14 @@ Public NotInheritable Class LegacyMixed16Selection
         Return visits(0)
     End Function
     Public Function ResolveSelectedControlLevel(groupValues() As Double) As Double
-        Dim groups() As Double = regression.MixedModelPostEstimation.UniqueSortedFiniteValues(groupValues)
+        Dim groups() As Double = Global.BESHStatNG.Core.regression.MixedModelPostEstimation.UniqueSortedFiniteValues(groupValues)
         If groups Is Nothing OrElse groups.Length = 0 Then Return Double.NaN
 
         Dim sel As String = SelectedText(_options.ControlSelection, MMRM_CONTROL_FIRST)
         If String.Equals(sel, MMRM_CONTROL_FIRST, StringComparison.OrdinalIgnoreCase) Then Return groups(0)
 
         For Each g As Double In groups
-            If String.Equals(regression.MixedModelPostEstimation.FormatProfileValue(g), sel, StringComparison.OrdinalIgnoreCase) Then Return g
+            If String.Equals(Global.BESHStatNG.Core.regression.MixedModelPostEstimation.FormatProfileValue(g), sel, StringComparison.OrdinalIgnoreCase) Then Return g
         Next
 
         Dim parsed As Double
@@ -92,7 +92,7 @@ Public NotInheritable Class LegacyMixed16Selection
 
         If selectedText.Length = 0 OrElse selectedText.Equals("(Auto)", StringComparison.OrdinalIgnoreCase) Then
             For Each g As Double In groupLevels
-                If Not regression.MixedModelPostEstimation.NearlyEqual(g, controlLevel) Then
+                If Not Global.BESHStatNG.Core.regression.MixedModelPostEstimation.NearlyEqual(g, controlLevel) Then
                     comparisonLevel = g
                     Return True
                 End If
@@ -104,15 +104,15 @@ Public NotInheritable Class LegacyMixed16Selection
         If Double.TryParse(selectedText, Globalization.NumberStyles.Any, Globalization.CultureInfo.CurrentCulture, parsed) _
            OrElse Double.TryParse(selectedText, Globalization.NumberStyles.Any, Globalization.CultureInfo.InvariantCulture, parsed) Then
 
-            If regression.MixedModelPostEstimation.NearlyEqual(parsed, controlLevel) Then Return False
+            If Global.BESHStatNG.Core.regression.MixedModelPostEstimation.NearlyEqual(parsed, controlLevel) Then Return False
 
             comparisonLevel = parsed
             Return True
         End If
 
         For Each g As Double In groupLevels
-            If String.Equals(regression.MixedModelPostEstimation.FormatProfileValue(g), selectedText, StringComparison.OrdinalIgnoreCase) Then
-                If regression.MixedModelPostEstimation.NearlyEqual(g, controlLevel) Then Return False
+            If String.Equals(Global.BESHStatNG.Core.regression.MixedModelPostEstimation.FormatProfileValue(g), selectedText, StringComparison.OrdinalIgnoreCase) Then
+                If Global.BESHStatNG.Core.regression.MixedModelPostEstimation.NearlyEqual(g, controlLevel) Then Return False
                 comparisonLevel = g
                 Return True
             End If
@@ -120,7 +120,7 @@ Public NotInheritable Class LegacyMixed16Selection
 
         Return False
     End Function
-    Public Function BuildMMRMVisitGroupDifferencesTableControlled(result As regression.MixedModelResult,
+    Public Function BuildMMRMVisitGroupDifferencesTableControlled(result As Global.BESHStatNG.Core.regression.MixedModelResult,
                                                                x(,) As Double,
                                                                visit() As Double,
                                                                groupValues() As Double,
@@ -129,7 +129,7 @@ Public NotInheritable Class LegacyMixed16Selection
                                                                contrastMode As String,
                                                                controlLevel As Double,
                                                                direction As String) As ResultTable
-        Dim groups() As Double = regression.MixedModelPostEstimation.UniqueSortedFiniteValues(groupValues)
+        Dim groups() As Double = Global.BESHStatNG.Core.regression.MixedModelPostEstimation.UniqueSortedFiniteValues(groupValues)
 
         Dim comparisonLevel As Double = Double.NaN
         If String.Equals(contrastMode, MMRM_MODE_SELECTED, StringComparison.OrdinalIgnoreCase) Then
@@ -138,7 +138,7 @@ Public NotInheritable Class LegacyMixed16Selection
             End If
         End If
 
-        Return regression.MMRMPostEstimation.BuildVisitGroupDifferencesTableControlled(result:=result,
+        Return Global.BESHStatNG.Core.regression.MMRMPostEstimation.BuildVisitGroupDifferencesTableControlled(result:=result,
                                                                                    x:=x,
                                                                                    visit:=visit,
                                                                                    groupValues:=groupValues,
@@ -149,7 +149,7 @@ Public NotInheritable Class LegacyMixed16Selection
                                                                                    comparisonLevel:=comparisonLevel,
                                                                                    direction:=direction)
     End Function
-    Public Function BuildMMRMDifferenceInChangeFromBaselineTableControlled(result As regression.MixedModelResult,
+    Public Function BuildMMRMDifferenceInChangeFromBaselineTableControlled(result As Global.BESHStatNG.Core.regression.MixedModelResult,
                                                                         x(,) As Double,
                                                                         visit() As Double,
                                                                         groupValues() As Double,
@@ -159,7 +159,7 @@ Public NotInheritable Class LegacyMixed16Selection
                                                                         contrastMode As String,
                                                                         controlLevel As Double,
                                                                         direction As String) As ResultTable
-        Dim groups() As Double = regression.MixedModelPostEstimation.UniqueSortedFiniteValues(groupValues)
+        Dim groups() As Double = Global.BESHStatNG.Core.regression.MixedModelPostEstimation.UniqueSortedFiniteValues(groupValues)
 
         Dim comparisonLevel As Double = Double.NaN
         If String.Equals(contrastMode, MMRM_MODE_SELECTED, StringComparison.OrdinalIgnoreCase) Then
@@ -168,7 +168,7 @@ Public NotInheritable Class LegacyMixed16Selection
             End If
         End If
 
-        Return regression.MMRMPostEstimation.BuildDifferenceInChangeFromBaselineTableControlled(result:=result,
+        Return Global.BESHStatNG.Core.regression.MMRMPostEstimation.BuildDifferenceInChangeFromBaselineTableControlled(result:=result,
                                                                                            x:=x,
                                                                                            visit:=visit,
                                                                                            groupValues:=groupValues,
@@ -180,19 +180,19 @@ Public NotInheritable Class LegacyMixed16Selection
                                                                                            comparisonLevel:=comparisonLevel,
                                                                                            direction:=direction)
     End Function
-    Public Function BuildMMRMReferenceGridGroupContrastsTable(result As regression.MixedModelResult,
-                                                          rows As List(Of regression.MixedModelReferenceGridRow),
-                                                          spec As regression.MixedModelReferenceGridSpec,
+    Public Function BuildMMRMReferenceGridGroupContrastsTable(result As Global.BESHStatNG.Core.regression.MixedModelResult,
+                                                          rows As List(Of Global.BESHStatNG.Core.regression.MixedModelReferenceGridRow),
+                                                          spec As Global.BESHStatNG.Core.regression.MixedModelReferenceGridSpec,
                                                           groupKey As String,
                                                           contrastMode As String,
                                                           controlLevel As Double,
                                                           contrastDirection As String) As ResultTable
         If rows Is Nothing OrElse rows.Count = 0 Then Return Nothing
 
-        Dim groupProfileName As String = Global.BESHStatNG.regression.MixedModelReferenceGridService.NormalizeProfileName(groupKey)
+        Dim groupProfileName As String = Global.BESHStatNG.Core.regression.MixedModelReferenceGridService.NormalizeProfileName(groupKey)
 
         If String.Equals(contrastMode, MMRM_MODE_PAIRWISE, StringComparison.OrdinalIgnoreCase) Then
-            Return regression.MixedModelReferenceGridService.BuildPairwiseContrastsByFactor(rows,
+            Return Global.BESHStatNG.Core.regression.MixedModelReferenceGridService.BuildPairwiseContrastsByFactor(rows,
                                                                                        result,
                                                                                        spec,
                                                                                        groupProfileName,
@@ -200,7 +200,7 @@ Public NotInheritable Class LegacyMixed16Selection
         End If
 
         Dim groupLevels() As Double =
-        regression.MixedModelReferenceGridService.GetLevelsFromRows(rows, groupProfileName)
+        Global.BESHStatNG.Core.regression.MixedModelReferenceGridService.GetLevelsFromRows(rows, groupProfileName)
 
         Dim comparisonLevel As Double = Double.NaN
         Dim useSingleComparison As Boolean = False
@@ -213,7 +213,7 @@ Public NotInheritable Class LegacyMixed16Selection
             useSingleComparison = True
         End If
 
-        Return regression.MixedModelReferenceGridService.BuildContrastsAgainstControlByFactor(
+        Return Global.BESHStatNG.Core.regression.MixedModelReferenceGridService.BuildContrastsAgainstControlByFactor(
                     rows:=rows,
                     result:=result,
                     spec:=spec,

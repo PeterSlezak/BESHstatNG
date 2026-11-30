@@ -1,11 +1,12 @@
 Option Explicit On
 Option Strict On
+Imports BESHStatNG.Core.distributions
 
 Imports System
 Imports System.Linq
 Imports System.Threading
 Imports System.Reflection
-Imports BESHStatNG
+Imports BESHStatNG, BESHStatNG.Core
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
 
 <TestClass>
@@ -179,7 +180,7 @@ Public Class KolmogorovSmirnov62Tests
             Assert.IsFalse(KolmogorovSmirnov62.Compute(values, null, alpha).StatisticAvailable)
         Next
         Dim huge = New FixedNormalCdf62(-Double.MaxValue, Double.MaxValue)
-        Near(distributions.PNorm(2), huge.Evaluate(Double.MaxValue))
+        Near(Global.BESHStatNG.Core.distributions.PNorm(2), huge.Evaluate(Double.MaxValue))
         Near(0.5, New FixedUniformCdf62(-Double.MaxValue, Double.MaxValue).Evaluate(0))
         Assert.IsFalse(KolmogorovSmirnov62.Compute({1.0}, New FixedNormalCdf62(0, 0)).StatisticAvailable)
         Assert.IsFalse(KolmogorovSmirnov62.Compute({1.0}, New FixedNormalCdf62(Double.NaN, 1)).StatisticAvailable)

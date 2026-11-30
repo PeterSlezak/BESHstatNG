@@ -1,8 +1,9 @@
 Option Explicit On
 Option Strict On
+Imports BESHStatNG.Core
 Imports System
 Imports ExcelDna.Integration
-Imports BESHStatNG.ExcelCommon
+Imports BESHStatNG.Excel.Common
 
 Namespace WorksheetFunctions
     ''' <summary>Opt-in explicit-input residual-CS REML report for the bounded three-visit, six-column design.</summary>

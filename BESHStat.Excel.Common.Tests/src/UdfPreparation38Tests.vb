@@ -1,11 +1,13 @@
 Option Explicit On
 Option Strict On
+Imports BESHStatNG.Core.equivalencetests
+Imports BESHStatNG.Core.regression
 
 Imports System
 Imports System.Globalization
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
-Imports BESHStatNG
-Imports BESHStatNG.ExcelCommon
+Imports BESHStatNG.Core, BESHStatNG
+Imports BESHStatNG.Excel.Common
 
 <TestClass>
 Public Class UdfPreparation38Tests
@@ -27,8 +29,8 @@ Public Class UdfPreparation38Tests
 
     <TestMethod>
     Public Sub MixedOptionStrictnessAndAliasDefaultsRemainDistinct()
-        Assert.AreEqual(Global.BESHStatNG.regression.MixedModelFitMethod.REML, UdfScalarUtilitiesOptions38.ParseMixedModelFitMethodStrict(String.Empty, "MMRM"))
-        Assert.AreEqual(Global.BESHStatNG.regression.MixedModelFitMethod.ML, UdfScalarUtilitiesOptions38.ParseMixedModelFitMethodStrict("maximum likelihood", "MMRM"))
+        Assert.AreEqual(Global.BESHStatNG.Core.regression.MixedModelFitMethod.REML, UdfScalarUtilitiesOptions38.ParseMixedModelFitMethodStrict(String.Empty, "MMRM"))
+        Assert.AreEqual(Global.BESHStatNG.Core.regression.MixedModelFitMethod.ML, UdfScalarUtilitiesOptions38.ParseMixedModelFitMethodStrict("maximum likelihood", "MMRM"))
         Dim errorValue = Assert.ThrowsException(Of ArgumentException)(Sub() UdfScalarUtilitiesOptions38.ParseMixedModelFitMethodStrict("unknown", "MMRM"))
         Assert.AreEqual("Unsupported MMRM fitMethod. Use REML or ML.", errorValue.Message)
     End Sub
@@ -658,7 +660,7 @@ Public Class UdfPreparation38Tests
     Public Sub Inference38MeanReportBodiesKeepLabelsRawNumbersAndCiHelpers()
         Dim a() As Double = {1.0R, 2.0R, 4.0R, 8.0R}
         Dim b() As Double = {2.0R, 4.0R, 7.0R, 11.0R}
-        Dim ni = Global.BESHStatNG.equivalencetests.EquivalenceNonInferiorityMethods.TestUnpairedMeansNonInferiority(a, b, 1.0R, 0.025R, False)
+        Dim ni = Global.BESHStatNG.Core.equivalencetests.EquivalenceNonInferiorityMethods.TestUnpairedMeansNonInferiority(a, b, 1.0R, 0.025R, False)
         Dim body = UdfInferencePreparation38.MeanNonInferiorityBody(ni, {"Control", "Trial"})
         Assert.AreEqual(22, body.GetLength(0))
         Assert.AreEqual(2, body.GetLength(1))
@@ -667,8 +669,8 @@ Public Class UdfPreparation38Tests
         Assert.AreEqual("One-sided p-value", body(14, 0))
         Assert.AreEqual(ni.PValue, body(14, 1))
         Assert.AreEqual(UdfOutputTablesReports38.SafeCiLabel(ni.TwoSidedEquivalentConfidenceInterval), body(16, 0))
-        Assert.ThrowsException(Of ArgumentOutOfRangeException)(Sub() Global.BESHStatNG.equivalencetests.EquivalenceNonInferiorityMethods.TestUnpairedMeansEquivalence(a, b, -2.0R, 2.0R, 0.025R, False))
-        Dim eq = Global.BESHStatNG.equivalencetests.EquivalenceNonInferiorityMethods.TestUnpairedMeansEquivalence(a, b, -4.0R, 4.0R, 0.025R, False)
+        Assert.ThrowsException(Of ArgumentOutOfRangeException)(Sub() Global.BESHStatNG.Core.equivalencetests.EquivalenceNonInferiorityMethods.TestUnpairedMeansEquivalence(a, b, -2.0R, 2.0R, 0.025R, False))
+        Dim eq = Global.BESHStatNG.Core.equivalencetests.EquivalenceNonInferiorityMethods.TestUnpairedMeansEquivalence(a, b, -4.0R, 4.0R, 0.025R, False)
         body = UdfInferencePreparation38.MeanEquivalenceBody(eq, {"Control", "Trial"})
         Assert.AreEqual(25, body.GetLength(0))
         Assert.AreEqual(eq.TostPValue, body(17, 1))

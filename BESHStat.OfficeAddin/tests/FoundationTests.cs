@@ -1,5 +1,5 @@
 using BESHStat.OfficeAddin.Infrastructure;
-using BESHStatNG.ExcelCommon;
+using BESHStatNG.Excel.Common;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.JSInterop;
 using Microsoft.VisualStudio.TestTools.UnitTesting;

@@ -1,8 +1,10 @@
 ﻿Option Explicit On
 Option Strict On
+Imports BESHStatNG.Core.AppInfrastructure
+Imports BESHStatNG.Excel.Common
 
 Imports ExcelDna.Integration
-Imports Excel = Microsoft.Office.Interop.Excel
+Imports InteropExcel = Microsoft.Office.Interop.Excel
 Imports Forms = System.Windows.Forms
 
 Namespace AppInfrastructure
@@ -12,7 +14,7 @@ Namespace AppInfrastructure
     ''' </summary>
     Public Module ExcelDnaHost
         Public Property Diagnostics As CoreLoggerDiagnosticSink
-        Public Property ExcelApplication As Excel.Application
+        Public Property ExcelApplication As InteropExcel.Application
         Public Property XllName As String
         Public Property XllPath As String
 
@@ -74,7 +76,7 @@ Namespace AppInfrastructure
             End If
             If target Is Nothing Then Return
 
-            Dim boundedPercent As Integer = Global.BESHStatNG.ExcelCommon.ExecutionSnapshot.ClampHostReportedPercent(percent)
+            Dim boundedPercent As Integer = Global.BESHStatNG.Excel.Common.ExecutionSnapshot.ClampHostReportedPercent(percent)
             Dim update As Action = Sub()
                                        If _progressBar IsNot Nothing Then _progressBar.Value = boundedPercent
                                        If _label IsNot Nothing AndAlso message IsNot Nothing Then _label.Text = message
@@ -99,11 +101,11 @@ Namespace AppInfrastructure
         Private ReadOnly _applicationTitle As String
 
         Public Sub New(Optional applicationTitle As String = "BESH-Stat-NG")
-            _applicationTitle = Global.BESHStatNG.ExcelCommon.UserFaultMapper.PresentationTitle(applicationTitle, "BESH-Stat-NG")
+            _applicationTitle = Global.BESHStatNG.Excel.Common.UserFaultMapper.PresentationTitle(applicationTitle, "BESH-Stat-NG")
         End Sub
 
         Public Sub ShowError(message As String, title As String) Implements IUserMessageService.ShowError
-            Dim caption = Global.BESHStatNG.ExcelCommon.UserFaultMapper.PresentationTitle(title, _applicationTitle)
+            Dim caption = Global.BESHStatNG.Excel.Common.UserFaultMapper.PresentationTitle(title, _applicationTitle)
             MsgBox(message, MsgBoxStyle.Exclamation, caption)
         End Sub
     End Class

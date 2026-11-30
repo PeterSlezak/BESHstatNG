@@ -1,11 +1,12 @@
 Option Explicit On
 Option Strict On
+Imports BESHStatNG.Core.assumptions
 
 Imports System
 Imports System.Collections.Generic
 Imports System.Linq
-Imports BESHStatNG
-Imports BESHStatNG.ExcelCommon
+Imports BESHStatNG.Core, BESHStatNG
+Imports BESHStatNG.Excel.Common
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
 
 <TestClass>
@@ -16,7 +17,7 @@ Public Class GrubbsPlotTests
     Public Sub UniqueExtremeAtEveryPositionUsesStoredIdentityAndCriticalThresholds(position As Integer, high As Boolean)
         Dim values As New List(Of Double) From {10, 12, 11, 13}
         values.Insert(position, If(high, 50.0, -50.0))
-        Dim result = assumptions.GrubbsDetailed(values.ToArray(), 0.05)
+        Dim result = Global.BESHStatNG.Core.assumptions.GrubbsDetailed(values.ToArray(), 0.05)
         Dim prepared = GrubbsPlotSpec.Build(result, "sample", "synthetic")
         Assert.IsTrue(prepared.Available, prepared.Diagnostic)
         Assert.AreSame(result, prepared.Result)
@@ -47,7 +48,7 @@ Public Class GrubbsPlotTests
     <TestMethod>
     Public Sub MissingRowsAndReorderedSidecarMatchObservationIndexRatherThanOffset()
         Dim values As Double() = {50, 10, 12, 11, 13}
-        Dim result = assumptions.GrubbsDetailed(values)
+        Dim result = Global.BESHStatNG.Core.assumptions.GrubbsDetailed(values)
         Dim rows As Integer() = {19, 23, 28, 31, 40}
         Dim sources = Enumerable.Range(0, values.Length).Reverse().Select(Function(index) New UnivariateObservationSource(2, index, index + 1, 1, rows(index), 3, "source-book", "source-sheet", "Measured", "C19:C40")).ToList()
         Dim prepared = GrubbsPlotSpec.Build(result, "group", "source sample", sources)
@@ -66,7 +67,7 @@ Public Class GrubbsPlotTests
 
     <TestMethod>
     Public Sub PartialUnknownAndDuplicateSourcesDoNotManufactureIdentity()
-        Dim result = assumptions.GrubbsDetailed({50.0, 10, 12, 11, 13})
+        Dim result = Global.BESHStatNG.Core.assumptions.GrubbsDetailed({50.0, 10, 12, 11, 13})
         Dim source As New UnivariateObservationSource(0, 2, 3, 1, 28, 4, "book", "sheet", "Measured", "D19:D40")
         Dim incomplete = GrubbsPlotSpec.Build(result, "group", "partial", {source})
         Assert.IsTrue(incomplete.Available, incomplete.Diagnostic)
@@ -84,7 +85,7 @@ Public Class GrubbsPlotTests
 
     <TestMethod>
     Public Sub NonrejectionNeverFlagsTheMostExtremeObservation()
-        Dim result = assumptions.GrubbsDetailed({4.0, 0, 1, 1, 2})
+        Dim result = Global.BESHStatNG.Core.assumptions.GrubbsDetailed({4.0, 0, 1, 1, 2})
         Dim prepared = GrubbsPlotSpec.Build(result, "group", "no rejection")
         Assert.IsTrue(prepared.Available, prepared.Diagnostic)
         Assert.IsFalse(result.Rejected)
@@ -97,7 +98,7 @@ Public Class GrubbsPlotTests
     <TestMethod>
     Public Sub SignificantDuplicateExtremeIsDrawnWithoutAFabricatedUniqueFlag()
         Dim values = Enumerable.Repeat(0.0, 18).Concat({10.0, 10.0}).ToArray()
-        Dim result = assumptions.GrubbsDetailed(values)
+        Dim result = Global.BESHStatNG.Core.assumptions.GrubbsDetailed(values)
         Dim prepared = GrubbsPlotSpec.Build(result, "group", "ambiguous")
         Assert.IsTrue(result.Rejected)
         Assert.AreEqual(2, result.MaximumCandidateIndices.Length)
@@ -112,7 +113,7 @@ Public Class GrubbsPlotTests
     <TestMethod>
     Public Sub LargeAdmittedSnapshotRetainsOrdinalsWithoutPerPointLabelClutter()
         Dim values = Enumerable.Range(1, 10000).Select(Function(value) CDbl(value)).ToArray()
-        Dim result = assumptions.GrubbsDetailed(values)
+        Dim result = Global.BESHStatNG.Core.assumptions.GrubbsDetailed(values)
         Dim prepared = GrubbsPlotSpec.Build(result, "group", "large synthetic")
         Assert.IsTrue(prepared.Available, prepared.Diagnostic)
         Assert.IsFalse(result.Rejected)
@@ -128,7 +129,7 @@ Public Class GrubbsPlotTests
         Dim absent = GrubbsPlotSpec.Build(Nothing, "group", "missing")
         Assert.IsFalse(absent.Available)
         Assert.AreEqual(0, absent.Plot.Series.Count)
-        Dim constant = assumptions.GrubbsDetailed({7.0, 7, 7, 7, 7})
+        Dim constant = Global.BESHStatNG.Core.assumptions.GrubbsDetailed({7.0, 7, 7, 7, 7})
         Dim prepared = GrubbsPlotSpec.Build(constant, "group", "constant")
         Assert.IsFalse(prepared.Available)
         Assert.AreSame(constant, prepared.Result)

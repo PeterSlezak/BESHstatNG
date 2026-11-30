@@ -39,7 +39,7 @@ Friend NotInheritable Class StatisticalSpecialFunctions
         }
 
         If z <= 0.0 AndAlso z = Math.Floor(z) Then
-            Global.BESHStatNG.AppInfrastructure.CoreServices.Errors.LogAndThrow(
+            Global.BESHStatNG.Core.AppInfrastructure.CoreServices.Errors.LogAndThrow(
                 New ArgumentException("Gamma function is undefined for non-positive integers."))
         End If
 

@@ -1,6 +1,7 @@
 ﻿Option Explicit On
+Imports BESHStatNG.Excel.Common
 
-Imports BESHStatNG.AppInfrastructure
+Imports BESHStatNG.Core.AppInfrastructure, BESHStatNG.AppInfrastructure
 Imports ExcelDna.Integration
 Imports Microsoft.Office.Interop
 Imports Microsoft.Office.Interop.Excel
@@ -248,7 +249,7 @@ Friend Module SheetManagement
     ''' Dim ws2 As Worksheet = WorksheetFromRefAdress("'Data Sheet'!B10")
     ''' Console.WriteLine("Worksheet name: " + ws2.Name)
     ''' </example>
-    Function WorksheetFromRefAdress(strAddr As String, Optional WB As Excel.Workbook = Nothing) As Worksheet
+    Function WorksheetFromRefAdress(strAddr As String, Optional WB As Global.Microsoft.Office.Interop.Excel.Workbook = Nothing) As Worksheet
         Dim identity=WindowsInputRanges55.Qualifier(strAddr)
         Dim wks=identity.WorksheetName
         If identity.WorkbookName<>"" Then
@@ -368,7 +369,7 @@ Friend Module SheetManagement
     ''' Dim wsName2 As String = WorksheetNameFromRefAdress("'Data Sheet'!B10", True)
     ''' ' wsName2 = "'Data Sheet'"
     ''' </example>
-    Function WorksheetNameFromRefAdress(strAddr As String, bIncludeApos As Boolean, Optional WB As Excel.Workbook = Nothing) As String
+    Function WorksheetNameFromRefAdress(strAddr As String, bIncludeApos As Boolean, Optional WB As Global.Microsoft.Office.Interop.Excel.Workbook = Nothing) As String
         Dim strName As String
 
         If bIncludeApos Then
@@ -406,7 +407,7 @@ Friend Module SheetManagement
     ''' Dim refs2() As String = ColumListFromRefAdress("'Data Sheet'!B2:D10")
     ''' ' refs2 = {"$B:$B", "$C:$C", "$D:$D"}
     ''' </example>
-    Function ColumListFromRefAdress(ref As String, Optional WB As Excel.Workbook = Nothing) As String()
+    Function ColumListFromRefAdress(ref As String, Optional WB As Global.Microsoft.Office.Interop.Excel.Workbook = Nothing) As String()
         Dim wks As String, temp As Object, FullString As Object, ws As Worksheet, i As Integer, j As Integer
         Dim rRange As Range, strUpdatedAdrr As String, lastRow As Integer
         strUpdatedAdrr = String.Empty
@@ -489,7 +490,7 @@ Friend Module SheetManagement
     ''' Dim refStr2 As String = prepareRef2D("'Data Sheet'!B2:D10")
     ''' ' refStr2 = "'Data Sheet'!$B:$B, $C:$C, $D:$D"
     ''' </example>
-    Function prepareRef2D(strRefid As String, Optional WB As Excel.Workbook = Nothing) As String
+    Function prepareRef2D(strRefid As String, Optional WB As Global.Microsoft.Office.Interop.Excel.Workbook = Nothing) As String
         'if one range of multiple columns (e.g. for RMANOVA, Hotelling's T2)then update it so we can use standard Reg rutines
         Dim ref As String = WorksheetNameFromRefAdress(strRefid, True, WB) & "!"
         Dim colList() As String = ColumListFromRefAdress(strRefid, WB)

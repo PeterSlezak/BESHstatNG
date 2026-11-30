@@ -1,6 +1,7 @@
 ﻿Option Explicit On
 Option Infer On
 Option Strict Off
+Imports BESHStatNG.Core.Matrix
 
 Imports System
 Imports System.Collections.Generic
@@ -9,8 +10,8 @@ Imports System.IO
 Imports System.Linq
 Imports System.Text
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
-Imports BESHStatNG
-Imports BESHStatNG.regression
+Imports BESHStatNG.Core, BESHStatNG
+Imports BESHStatNG.Core.regression, BESHStatNG.regression
 
 ' -----------------------------------------------------------------------------
 ' Mixed-model Kenward-Roger tests.
@@ -49,7 +50,7 @@ Public Class MixedModelKenwardRogerPerformanceAndNumericalHardeningTests
         Assert.IsNotNull(inv)
         Assert.IsTrue(detail.UsedPseudoInverse, "Rank-deficient symmetric matrix should use SVD pseudoinverse fallback.")
         Assert.AreEqual(1, detail.Rank)
-        Assert.IsTrue(Global.BESHStatNG.Matrix.MatrixArithmeticCore.MatrixIsFinite(inv))
+        Assert.IsTrue(Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.MatrixIsFinite(inv))
     End Sub
 
     <TestMethod()>
@@ -685,7 +686,7 @@ Public Class MixedModelKenwardRogerPerformanceAndNumericalHardeningTests
         Assert.IsNotNull(res.KenwardRogerWorkspace.Pmats, label & ": KR P matrices should be cached.")
         Assert.IsNotNull(res.KenwardRogerWorkspace.Qmats, label & ": KR Q matrices should be cached.")
         Assert.IsNotNull(res.KenwardRogerAdjustedVarBeta, label & ": KR adjusted Var(beta) should be available.")
-        Assert.IsTrue(Global.BESHStatNG.Matrix.MatrixArithmeticCore.MatrixIsFinite(res.KenwardRogerAdjustedVarBeta),
+        Assert.IsTrue(Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.MatrixIsFinite(res.KenwardRogerAdjustedVarBeta),
                       label & ": KR adjusted Var(beta) should be finite.")
 
         If res.KenwardRogerWorkspace.NumericalWarnings IsNot Nothing Then

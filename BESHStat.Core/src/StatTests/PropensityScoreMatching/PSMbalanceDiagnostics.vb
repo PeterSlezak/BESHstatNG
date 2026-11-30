@@ -14,7 +14,7 @@ Namespace CausalInference
 
         Public Shared Function ComputeBalance(input As PsmInputData, weights As Double(), sample As PsmBalanceSample, options As PsmOptions) As List(Of PsmBalanceRow)
             If input Is Nothing Then Throw New ArgumentNullException("input")
-            If weights Is Nothing Then weights = Matrix.MatrixArithmeticCore.ConstantVector(input.RowCount - 1)
+            If weights Is Nothing Then weights = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.ConstantVector(input.RowCount - 1)
             If weights.Length <> input.RowCount Then Throw New ArgumentException("Weights length must match input row count.")
 
             Dim rows As New List(Of PsmBalanceRow)()
@@ -24,7 +24,7 @@ Namespace CausalInference
                 Dim controlValues As New List(Of Double)()
                 Dim controlWeights As New List(Of Double)()
                 For i As Integer = 0 To input.RowCount - 1
-                    If weights(i) <= 0 OrElse Not AppInfrastructure.IsFinite(weights(i)) Then Continue For
+                    If weights(i) <= 0 OrElse Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(weights(i)) Then Continue For
                     If input.Treatment(i) >= 0.5 Then
                         treatedValues.Add(input.Covariates(i, j))
                         treatedWeights.Add(weights(i))
@@ -68,8 +68,8 @@ Namespace CausalInference
 
         Private Shared Function BalanceFlag(smd As Double, varianceRatio As Double, options As PsmOptions) As String
             Dim problems As New List(Of String)()
-            If AppInfrastructure.IsFinite(smd) AndAlso Math.Abs(smd) > options.BalanceSmdThreshold Then problems.Add("SMD")
-            If AppInfrastructure.IsFinite(varianceRatio) AndAlso (varianceRatio < options.BalanceVarianceRatioLower OrElse varianceRatio > options.BalanceVarianceRatioUpper) Then problems.Add("VR")
+            If Global.BESHStatNG.Core.AppInfrastructure.IsFinite(smd) AndAlso Math.Abs(smd) > options.BalanceSmdThreshold Then problems.Add("SMD")
+            If Global.BESHStatNG.Core.AppInfrastructure.IsFinite(varianceRatio) AndAlso (varianceRatio < options.BalanceVarianceRatioLower OrElse varianceRatio > options.BalanceVarianceRatioUpper) Then problems.Add("VR")
             If problems.Count = 0 Then Return "OK"
             Return String.Join(",", problems.ToArray())
         End Function

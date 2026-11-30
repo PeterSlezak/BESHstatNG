@@ -1,5 +1,6 @@
+using global::BESHStatNG.Core;
 using System.Globalization;
-using BESHStatNG.ExcelCommon;
+using BESHStatNG.Excel.Common;
 
 namespace BESHStat.OfficeAddin.Services;
 
@@ -30,7 +31,7 @@ public sealed class WorksheetColumnCatalog
         for (int x=0;x<physical.ColumnCount;x++)
         {
             if (rows.All(r => r[x].Kind == SpreadsheetCellKind.Blank)) continue;
-            var header=rows[0][x]; var letter=BESHStatNG.RegressionVariableCatalog.NumberToLetters(physical.StartColumn+x);
+            var header=rows[0][x]; var letter=global::BESHStatNG.Core.RegressionVariableCatalog.NumberToLetters(physical.StartColumn+x);
             var text=header.Kind switch {
                 SpreadsheetCellKind.Text => header.TextValue,
                 SpreadsheetCellKind.Number => header.NumberValue.ToString(CultureInfo.CurrentCulture),

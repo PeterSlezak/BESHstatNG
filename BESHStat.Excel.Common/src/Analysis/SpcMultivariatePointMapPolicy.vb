@@ -4,9 +4,9 @@ Option Infer On
 
 Imports System
 Imports System.Collections.Generic
-Imports BESHStatNG.StatisticalProcessControl
+Imports BESHStatNG.Core.StatisticalProcessControl
 
-Namespace ExcelCommon
+
     ''' <summary>One logical point, its acquired row ordinals and physical source identities.</summary>
     Public NotInheritable Class SpcMultivariateSourcePoint
         Friend Sub New(index As Integer, id As String, rows As Integer(), sources As Integer())
@@ -174,4 +174,3 @@ Namespace ExcelCommon
             Return New SpcMultivariatePointMap(sourceRows, grouped, subgroupIds)
         End Function
     End Class
-End Namespace

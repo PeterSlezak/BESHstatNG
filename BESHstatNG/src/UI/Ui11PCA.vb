@@ -1,5 +1,8 @@
-﻿Imports BESHStatNG.ExcelCommon
-Imports BESHStatNG.AppInfrastructure
+﻿Imports BESHStatNG.Core
+Imports BESHStatNG.Core.DataManagement
+Imports BESHStatNG.Core.Multivariate
+Imports BESHStatNG.Excel.Common
+Imports BESHStatNG.Core.AppInfrastructure, BESHStatNG.AppInfrastructure
 Imports Microsoft.Office.Interop.Excel
 
 Public Class Ui11PCA
@@ -180,14 +183,14 @@ Public Class Ui11PCA
     Private Sub RunDiscriminantAnalysis(MyData As DataObj)
         Dim predictorData(,) As Double = Me.ExtractDiscriminantPredictorData(MyData)
         Dim predictorNames() As String = Me.ExtractDiscriminantPredictorNames(MyData)
-        Dim groupLabels() As Object = Global.BESHStatNG.DataManagement.ArrayUtilities.GetColumn(MyData.FinalData, 0)
+        Dim groupLabels() As Object = Global.BESHStatNG.Core.DataManagement.ArrayUtilities.GetColumn(MyData.FinalData, 0)
         Dim rowLabels() As String = Me.GetSelectedDiscriminantRowLabels(MyData)
 
         Dim intent = WindowsMultivariateWorkflowAdapter.Capture(MultivariateAnalysisKind.Discriminant, MyData, rowLabels, selectedKeys:=(New String() {Me.GetSelectedDiscriminantGroupingKey()}).Concat(Me.lbXs.Items.Cast(Of Object)().Select(Function(v) CStr(v)).ToArray()).ToArray())
-        Dim fitDA As New Multivariate.DiscriminantAnalysis
+        Dim fitDA As New Global.BESHStatNG.Core.Multivariate.DiscriminantAnalysis
         fitDA.dataInputs(predictorData, groupLabels, rowLabels, predictorNames)
 
-        Dim priorMode As Multivariate.DiscriminantPriorMode = Me.GetSelectedDiscriminantPriorMode()
+        Dim priorMode As Global.BESHStatNG.Core.Multivariate.DiscriminantPriorMode = Me.GetSelectedDiscriminantPriorMode()
         Dim options As New MultivariateDiscriminantOptions With {
             .Method = Me.GetSelectedDiscriminantMethod(), .Standardization = Me.GetSelectedDiscriminantStandardization(),
             .Missing = Me.GetSelectedDiscriminantMissingPolicy(), .Priors = priorMode,
@@ -196,7 +199,7 @@ Public Class Ui11PCA
         request.ConfigureModel(fitDA)
         Dim userPriors As MultivariateUserPriorIntent = Nothing
 
-        If priorMode = Multivariate.DiscriminantPriorMode.UserSpecified Then
+        If priorMode = Global.BESHStatNG.Core.Multivariate.DiscriminantPriorMode.UserSpecified Then
             Dim priorLabels() As Object = Nothing
             Dim priorValues() As Double = Nothing
             Me.GetDiscriminantUserPriors(priorLabels, priorValues)
@@ -229,7 +232,7 @@ Public Class Ui11PCA
 
     Private Sub RunFA(MyData As DataObj)
         Dim intent = WindowsMultivariateWorkflowAdapter.Capture(MultivariateAnalysisKind.Factor, MyData, selectedKeys:=Me.lbXs.Items.Cast(Of Object)().Select(Function(v) CStr(v)).ToArray())
-        Dim fitFA As New Multivariate.FactorAnalysis
+        Dim fitFA As New Global.BESHStatNG.Core.Multivariate.FactorAnalysis
         fitFA.dataInputs(MyData.DataDbl, MyData.RowIds, MyData.varNames)
         Dim options As New MultivariateFactorOptions With {
             .MaximumIterations = CInt(Me.nudFAMaxIter.Value), .Epsilon = ParseUiDouble(Me.tbFAEps.Text, "Convergence tolerance"),
@@ -263,7 +266,7 @@ Public Class Ui11PCA
         Dim rowLabels() As String = Me.GetSelectedKMeansRowLabels(MyData)
 
         Dim intent = WindowsMultivariateWorkflowAdapter.Capture(MultivariateAnalysisKind.Hierarchical, MyData, rowLabels, selectedKeys:=Me.lbXs.Items.Cast(Of Object)().Select(Function(v) CStr(v)).ToArray())
-        Dim fitHierarchical As New Multivariate.HierarchicalClustering
+        Dim fitHierarchical As New Global.BESHStatNG.Core.Multivariate.HierarchicalClustering
         fitHierarchical.dataInputs(MyData.DataDbl, rowLabels, MyData.varNames)
         Dim options As New MultivariateHierarchicalOptions With {
             .Linkage = Me.GetSelectedHierarchicalLinkage(), .Distance = Me.GetSelectedHierarchicalDistanceMetric(),
@@ -314,12 +317,12 @@ Public Class Ui11PCA
         Dim rowLabels() As String = Me.GetSelectedKMeansRowLabels(MyData)
 
         Dim intent = WindowsMultivariateWorkflowAdapter.Capture(MultivariateAnalysisKind.KMeans, MyData, rowLabels, selectedKeys:=Me.lbXs.Items.Cast(Of Object)().Select(Function(v) CStr(v)).ToArray())
-        Dim fitKmeans As New Multivariate.KMeans
+        Dim fitKmeans As New Global.BESHStatNG.Core.Multivariate.KMeans
         fitKmeans.dataInputs(MyData.DataDbl, rowLabels, MyData.varNames)
 
-        Dim initialization As Multivariate.KMeansInitializationMethod = Me.GetSelectedKMeansInitialization()
+        Dim initialization As Global.BESHStatNG.Core.Multivariate.KMeansInitializationMethod = Me.GetSelectedKMeansInitialization()
         Dim centersIntent As MultivariateStartingCentersIntent = Nothing
-        If initialization = Multivariate.KMeansInitializationMethod.UserSpecifiedCenters Then
+        If initialization = Global.BESHStatNG.Core.Multivariate.KMeansInitializationMethod.UserSpecifiedCenters Then
             Dim centers = Me.ImportKMeansStartingCenters(expectedClusters:=CInt(Me.nudKmeansClusters.Value),
                                                          expectedVariables:=MyData.nCols)
             fitKmeans.startingCentersInputs(centers)
@@ -362,7 +365,7 @@ Public Class Ui11PCA
     End Sub
 
     Private Sub RunMCA(MyData As DataObj)
-        Dim mca As New Multivariate.CA
+        Dim mca As New Global.BESHStatNG.Core.Multivariate.CA
 
         If Me.ckFirstRow.Checked Then 'remove first data row
             Dim ids As New Dictionary(Of Integer, Integer)
@@ -373,7 +376,7 @@ Public Class Ui11PCA
         End If
 
         Dim intent = WindowsMultivariateWorkflowAdapter.Capture(MultivariateAnalysisKind.MCA, MyData, selectedKeys:=Me.lbXs.Items.Cast(Of Object)().Select(Function(v) CStr(v)).ToArray())
-        mca.DataMultiple(Global.BESHStatNG.DataManagement.ArrayUtilities.Array2strArray(MyData.FinalData), intent.VariableNames)
+        mca.DataMultiple(Global.BESHStatNG.Core.DataManagement.ArrayUtilities.Array2strArray(MyData.FinalData), intent.VariableNames)
         mca.Calculate()
 
         'Dump results
@@ -406,7 +409,7 @@ Public Class Ui11PCA
             Me.spinBtnExtractEigen.Value, Me.spinBtnExtractComp.Value, Me.spinBtnExtractVariance.Value)
         Dim intent = WindowsMultivariateWorkflowAdapter.Capture(MultivariateAnalysisKind.PCA, MyData, rowLabels, groupLabels, selectedKeys:=Me.lbXs.Items.Cast(Of Object)().Select(Function(v) CStr(v)).ToArray())
 
-        Dim objPCA As New Multivariate.PCA
+        Dim objPCA As New Global.BESHStatNG.Core.Multivariate.PCA
         With objPCA
             .dataInputs(MyData.DataDbl, intent.SourceRowIds, intent.VariableNames, options.Label)
             options.Configure(objPCA, ParseUiInteger(Me.tbMaxIter.Text, "Maximum iterations"),
@@ -811,28 +814,28 @@ Public Class Ui11PCA
     End Function
 
     Private Sub KMeansInitializationChanged(sender As Object, e As System.EventArgs)
-        Dim useUserCenters As Boolean = (Me.GetSelectedKMeansInitialization() = Multivariate.KMeansInitializationMethod.UserSpecifiedCenters)
+        Dim useUserCenters As Boolean = (Me.GetSelectedKMeansInitialization() = Global.BESHStatNG.Core.Multivariate.KMeansInitializationMethod.UserSpecifiedCenters)
         If Me.refKmeansCenters IsNot Nothing Then Me.refKmeansCenters.Enabled = useUserCenters
         If Me.nudKmeansStarts IsNot Nothing Then Me.nudKmeansStarts.Enabled = Not useUserCenters
     End Sub
 
-    Private Function GetSelectedKMeansInitialization() As Multivariate.KMeansInitializationMethod
+    Private Function GetSelectedKMeansInitialization() As Global.BESHStatNG.Core.Multivariate.KMeansInitializationMethod
         Return MultivariateLegacyChoices.GetSelectedKMeansInitialization(Me.cbKmeansInitialization.SelectedIndex)
     End Function
 
-    Private Function GetSelectedKMeansDistanceMetric() As Multivariate.KMeansDistanceMetric
+    Private Function GetSelectedKMeansDistanceMetric() As Global.BESHStatNG.Core.Multivariate.KMeansDistanceMetric
         Return MultivariateLegacyChoices.GetSelectedKMeansDistanceMetric(Me.cbKmeansDistance.SelectedIndex)
     End Function
 
-    Private Function GetSelectedKMeansStandardization() As Multivariate.ClusterStandardizationMode
+    Private Function GetSelectedKMeansStandardization() As Global.BESHStatNG.Core.Multivariate.ClusterStandardizationMode
         Return MultivariateLegacyChoices.GetSelectedKMeansStandardization(Me.cbKmeansStandardization.SelectedIndex)
     End Function
 
-    Private Function GetSelectedKMeansMissingPolicy() As Multivariate.ClusterMissingValuePolicy
+    Private Function GetSelectedKMeansMissingPolicy() As Global.BESHStatNG.Core.Multivariate.ClusterMissingValuePolicy
         Return MultivariateLegacyChoices.GetSelectedKMeansMissingPolicy(Me.cbKmeansMissingPolicy.SelectedIndex)
     End Function
 
-    Private Function GetSelectedKMeansEmptyClusterHandling() As Multivariate.EmptyClusterHandlingStrategy
+    Private Function GetSelectedKMeansEmptyClusterHandling() As Global.BESHStatNG.Core.Multivariate.EmptyClusterHandlingStrategy
         Return MultivariateLegacyChoices.GetSelectedKMeansEmptyClusterHandling(Me.cbKmeansEmptyCluster.SelectedIndex)
     End Function
 
@@ -877,7 +880,7 @@ Public Class Ui11PCA
     End Function
 
     Private Sub HierarchicalDistanceChanged(sender As Object, e As System.EventArgs)
-        Dim useMinkowski As Boolean = (Me.GetSelectedHierarchicalDistanceMetric() = Multivariate.HierarchicalDistanceMetric.Minkowski)
+        Dim useMinkowski As Boolean = (Me.GetSelectedHierarchicalDistanceMetric() = Global.BESHStatNG.Core.Multivariate.HierarchicalDistanceMetric.Minkowski)
         If Me.lblHierarchicalMinkowskiPower IsNot Nothing Then Me.lblHierarchicalMinkowskiPower.Enabled = useMinkowski
         If Me.tbHierarchicalMinkowskiPower IsNot Nothing Then Me.tbHierarchicalMinkowskiPower.Enabled = useMinkowski
     End Sub
@@ -888,35 +891,35 @@ Public Class Ui11PCA
         If Me.tbHierarchicalCutHeight IsNot Nothing Then Me.tbHierarchicalCutHeight.Enabled = Not byClusters
     End Sub
 
-    Private Function GetSelectedHierarchicalLinkage() As Multivariate.HierarchicalLinkageMethod
+    Private Function GetSelectedHierarchicalLinkage() As Global.BESHStatNG.Core.Multivariate.HierarchicalLinkageMethod
         Return MultivariateLegacyChoices.GetSelectedHierarchicalLinkage(Me.cbHierarchicalLinkage.SelectedIndex)
     End Function
 
-    Private Function GetSelectedHierarchicalDistanceMetric() As Multivariate.HierarchicalDistanceMetric
+    Private Function GetSelectedHierarchicalDistanceMetric() As Global.BESHStatNG.Core.Multivariate.HierarchicalDistanceMetric
         Return MultivariateLegacyChoices.GetSelectedHierarchicalDistanceMetric(Me.cbHierarchicalDistance.SelectedIndex)
     End Function
 
-    Private Function GetSelectedHierarchicalStandardization() As Multivariate.ClusterStandardizationMode
+    Private Function GetSelectedHierarchicalStandardization() As Global.BESHStatNG.Core.Multivariate.ClusterStandardizationMode
         Return MultivariateLegacyChoices.GetSelectedHierarchicalStandardization(Me.cbHierarchicalStandardization.SelectedIndex)
     End Function
 
-    Private Function GetSelectedHierarchicalMissingPolicy() As Multivariate.ClusterMissingValuePolicy
+    Private Function GetSelectedHierarchicalMissingPolicy() As Global.BESHStatNG.Core.Multivariate.ClusterMissingValuePolicy
         Return MultivariateLegacyChoices.GetSelectedHierarchicalMissingPolicy(Me.cbHierarchicalMissingPolicy.SelectedIndex)
     End Function
 
-    Private Function GetSelectedHierarchicalMembershipMode() As Multivariate.HierarchicalMembershipDisplayMode
+    Private Function GetSelectedHierarchicalMembershipMode() As Global.BESHStatNG.Core.Multivariate.HierarchicalMembershipDisplayMode
         Return MultivariateLegacyChoices.GetSelectedHierarchicalMembershipMode(Me.optHierarchicalCutByHeight IsNot Nothing AndAlso Me.optHierarchicalCutByHeight.Checked)
     End Function
 
-    Private Function GetSelectedHierarchicalDendrogramHeightMode() As Multivariate.DendrogramHeightMode
+    Private Function GetSelectedHierarchicalDendrogramHeightMode() As Global.BESHStatNG.Core.Multivariate.DendrogramHeightMode
         Return MultivariateLegacyChoices.GetSelectedHierarchicalDendrogramHeightMode(Me.cbHierarchicalHeightMode.SelectedIndex)
     End Function
 
-    Private Function GetSelectedHierarchicalDendrogramOrientation() As Multivariate.DendrogramOrientation
+    Private Function GetSelectedHierarchicalDendrogramOrientation() As Global.BESHStatNG.Core.Multivariate.DendrogramOrientation
         Return MultivariateLegacyChoices.GetSelectedHierarchicalDendrogramOrientation(Me.cbHierarchicalOrientation.SelectedIndex)
     End Function
 
-    Private Function GetSelectedHierarchicalDendrogramLabelMode() As Multivariate.DendrogramLabelMode
+    Private Function GetSelectedHierarchicalDendrogramLabelMode() As Global.BESHStatNG.Core.Multivariate.DendrogramLabelMode
         Return MultivariateLegacyChoices.GetSelectedHierarchicalDendrogramLabelMode(Me.cbHierarchicalLabelMode.SelectedIndex)
     End Function
 
@@ -925,15 +928,15 @@ Public Class Ui11PCA
     '--------------------------------------------------------------------------
     Private Sub FactorAnalysisExtractionChanged(sender As Object, e As System.EventArgs)
         Dim method = Me.GetSelectedFAExtractionMethod()
-        Dim needsCommunalityStart As Boolean = (method <> Multivariate.FactorAnalysisExtractionMethod.PrincipalComponents)
+        Dim needsCommunalityStart As Boolean = (method <> Global.BESHStatNG.Core.Multivariate.FactorAnalysisExtractionMethod.PrincipalComponents)
 
         If Me.cbFACommunalityInit IsNot Nothing Then Me.cbFACommunalityInit.Enabled = needsCommunalityStart
     End Sub
 
     Private Sub FactorAnalysisRotationChanged(sender As Object, e As System.EventArgs)
         Dim rotation = Me.GetSelectedFARotationMethod()
-        Dim hasRotation As Boolean = (rotation <> Multivariate.FactorAnalysisRotationMethod.None)
-        Dim isPromax As Boolean = (rotation = Multivariate.FactorAnalysisRotationMethod.Promax)
+        Dim hasRotation As Boolean = (rotation <> Global.BESHStatNG.Core.Multivariate.FactorAnalysisRotationMethod.None)
+        Dim isPromax As Boolean = (rotation = Global.BESHStatNG.Core.Multivariate.FactorAnalysisRotationMethod.Promax)
 
         If Me.ckFAKaiserNormalization IsNot Nothing Then Me.ckFAKaiserNormalization.Enabled = hasRotation
         If Me.lblFAPromaxPower IsNot Nothing Then Me.lblFAPromaxPower.Enabled = isPromax
@@ -946,15 +949,15 @@ Public Class Ui11PCA
         If Me.nudFAVariance IsNot Nothing Then Me.nudFAVariance.Enabled = Me.optFAExtractVariance.Checked
     End Sub
 
-    Private Function GetSelectedFAMatrixType() As Multivariate.FactorAnalysisMatrixType
+    Private Function GetSelectedFAMatrixType() As Global.BESHStatNG.Core.Multivariate.FactorAnalysisMatrixType
         Return MultivariateLegacyChoices.GetSelectedFAMatrixType(Me.optFACovariance.Checked)
     End Function
 
-    Private Function GetSelectedFAExtractionMethod() As Multivariate.FactorAnalysisExtractionMethod
+    Private Function GetSelectedFAExtractionMethod() As Global.BESHStatNG.Core.Multivariate.FactorAnalysisExtractionMethod
         Return MultivariateLegacyChoices.GetSelectedFAExtractionMethod(Me.cbFAExtraction.SelectedIndex)
     End Function
 
-    Private Function GetSelectedFARetentionMethod() As Multivariate.FactorAnalysisRetentionMethod
+    Private Function GetSelectedFARetentionMethod() As Global.BESHStatNG.Core.Multivariate.FactorAnalysisRetentionMethod
         Return MultivariateLegacyChoices.GetSelectedFARetentionMethod(Me.optFAExtractEigen.Checked, Me.optFAExtractVariance.Checked)
     End Function
 
@@ -963,19 +966,19 @@ Public Class Ui11PCA
             CDbl(Me.nudFAEigen.Value), CDbl(Me.nudFAVariance.Value), CDbl(Me.nudFAFactors.Value))
     End Function
 
-    Private Function GetSelectedFARotationMethod() As Multivariate.FactorAnalysisRotationMethod
+    Private Function GetSelectedFARotationMethod() As Global.BESHStatNG.Core.Multivariate.FactorAnalysisRotationMethod
         Return MultivariateLegacyChoices.GetSelectedFARotationMethod(Me.cbFARotation.SelectedIndex)
     End Function
 
-    Private Function GetSelectedFAScoreMethod() As Multivariate.FactorAnalysisScoreMethod
+    Private Function GetSelectedFAScoreMethod() As Global.BESHStatNG.Core.Multivariate.FactorAnalysisScoreMethod
         Return MultivariateLegacyChoices.GetSelectedFAScoreMethod(Me.cbFAScoreMethod.SelectedIndex)
     End Function
 
-    Private Function GetSelectedFACommunalityInitialization() As Multivariate.FactorAnalysisCommunalityInitialization
+    Private Function GetSelectedFACommunalityInitialization() As Global.BESHStatNG.Core.Multivariate.FactorAnalysisCommunalityInitialization
         Return MultivariateLegacyChoices.GetSelectedFACommunalityInitialization(Me.cbFACommunalityInit.SelectedIndex)
     End Function
 
-    Private Function GetSelectedFAMissingPolicy() As Multivariate.FactorAnalysisMissingValuePolicy
+    Private Function GetSelectedFAMissingPolicy() As Global.BESHStatNG.Core.Multivariate.FactorAnalysisMissingValuePolicy
         Return MultivariateLegacyChoices.GetSelectedFAMissingPolicy(Me.cbFAMissingPolicy.SelectedIndex)
     End Function
 
@@ -1051,11 +1054,11 @@ Public Class Ui11PCA
         Return MultivariateWorkflowPolicy.DiscriminantInputTable(MyData.FinalData, MyData.varNames, groupLabels, rowLabels)
     End Function
 
-    Private Function GetSelectedDiscriminantMethod() As Multivariate.DiscriminantAnalysisMethod
+    Private Function GetSelectedDiscriminantMethod() As Global.BESHStatNG.Core.Multivariate.DiscriminantAnalysisMethod
         Return MultivariateLegacyChoices.GetSelectedDiscriminantMethod(CStr(Me.cbDAMethod.SelectedItem))
     End Function
 
-    Private Function GetSelectedDiscriminantMissingPolicy() As Multivariate.ClusterMissingValuePolicy
+    Private Function GetSelectedDiscriminantMissingPolicy() As Global.BESHStatNG.Core.Multivariate.ClusterMissingValuePolicy
         Return MultivariateLegacyChoices.GetSelectedDiscriminantMissingPolicy(CStr(Me.cbDAMissingPolicy.SelectedItem))
     End Function
 
@@ -1086,7 +1089,7 @@ Public Class Ui11PCA
         MultivariateLegacyChoices.ParsePriors(Me.tbDAUserPriors.Text, categoryLabels, priorProbabilities)
     End Sub
 
-    Private Function GetSelectedDiscriminantStandardization() As Multivariate.ClusterStandardizationMode
+    Private Function GetSelectedDiscriminantStandardization() As Global.BESHStatNG.Core.Multivariate.ClusterStandardizationMode
         Return MultivariateLegacyChoices.GetSelectedDiscriminantStandardization(CStr(Me.cbDAStandardization.SelectedItem))
     End Function
 
@@ -1119,11 +1122,11 @@ Public Class Ui11PCA
         End If
     End Sub
 
-    Private Function GetSelectedDiscriminantPriorMode() As Multivariate.DiscriminantPriorMode
+    Private Function GetSelectedDiscriminantPriorMode() As Global.BESHStatNG.Core.Multivariate.DiscriminantPriorMode
         Return MultivariateLegacyChoices.GetSelectedDiscriminantPriorMode(If(Me.cbDAPriors Is Nothing OrElse Me.cbDAPriors.SelectedItem Is Nothing, String.Empty, CStr(Me.cbDAPriors.SelectedItem)))
     End Function
 
-    Private Function GetSelectedDiscriminantValidationMode() As Multivariate.DiscriminantValidationMode
+    Private Function GetSelectedDiscriminantValidationMode() As Global.BESHStatNG.Core.Multivariate.DiscriminantValidationMode
         Return MultivariateLegacyChoices.GetSelectedDiscriminantValidationMode(If(Me.cbDAValidation Is Nothing OrElse Me.cbDAValidation.SelectedItem Is Nothing, String.Empty, CStr(Me.cbDAValidation.SelectedItem)))
     End Function
 
@@ -1142,10 +1145,10 @@ Public Class Ui11PCA
     Private Sub UpdateDiscriminantOptionStates()
         If Me.Tag <> HelpTopic.DiscriminantAnalysis Then Exit Sub
 
-        Dim priorMode As Multivariate.DiscriminantPriorMode = Me.GetSelectedDiscriminantPriorMode()
-        Dim validationMode As Multivariate.DiscriminantValidationMode = Me.GetSelectedDiscriminantValidationMode()
+        Dim priorMode As Global.BESHStatNG.Core.Multivariate.DiscriminantPriorMode = Me.GetSelectedDiscriminantPriorMode()
+        Dim validationMode As Global.BESHStatNG.Core.Multivariate.DiscriminantValidationMode = Me.GetSelectedDiscriminantValidationMode()
 
-        Dim enableUserPriors As Boolean = (priorMode = Multivariate.DiscriminantPriorMode.UserSpecified)
+        Dim enableUserPriors As Boolean = (priorMode = Global.BESHStatNG.Core.Multivariate.DiscriminantPriorMode.UserSpecified)
         Me.tbDAUserPriors.Enabled = enableUserPriors
         Me.lblDAUserPriors.Enabled = enableUserPriors
 
@@ -1154,11 +1157,11 @@ Public Class Ui11PCA
         Dim enableResamplingOptions As Boolean = False
 
         Select Case validationMode
-            Case Multivariate.DiscriminantValidationMode.KFold
+            Case Global.BESHStatNG.Core.Multivariate.DiscriminantValidationMode.KFold
                 enableFolds = True
                 enableResamplingOptions = True
 
-            Case Multivariate.DiscriminantValidationMode.Holdout
+            Case Global.BESHStatNG.Core.Multivariate.DiscriminantValidationMode.Holdout
                 enableHoldout = True
                 enableResamplingOptions = True
 

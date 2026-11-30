@@ -2,7 +2,7 @@ Option Explicit On
 
 Imports System
 Imports System.Collections.Generic
-Imports BESHStatNG.AppInfrastructure
+Imports BESHStatNG.Core.AppInfrastructure
 
 Namespace Resampling
 

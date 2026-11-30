@@ -1,12 +1,13 @@
 Option Explicit On
 Option Strict On
+Imports BESHStatNG.Core
 
 Imports System
 Imports System.Collections.Generic
 Imports System.Globalization
 Imports System.Linq
-Imports BESHStatNG.ExcelCommon
-Imports Excel = Microsoft.Office.Interop.Excel
+Imports BESHStatNG.Excel.Common
+Imports InteropExcel = Microsoft.Office.Interop.Excel
 
 Partial Public Class Ui82x2
     Private ratioPlotRunning As Boolean
@@ -52,7 +53,7 @@ Partial Public Class Ui82x2
             End If
             Dim stamp = RatioPlotStamp(), sourceAddress = Me.RefEdit1_WorksheetData.Address
             Dim sourceContext = Me.RefEdit1_WorksheetData.ExcelWorkBook, outputContext = Me.RefEditOutput.ExcelWorkBook
-            Dim sourceSheet As Excel.Worksheet = Nothing
+            Dim sourceSheet As InteropExcel.Worksheet = Nothing
             If Me.optWorksheetData.Checked Then sourceSheet = WorksheetFromRefAdress(sourceAddress, sourceContext)
             Dim outputKind = If(Me.optWorkbook.Checked, 2, If(Me.optWorksheet.Checked, 1, 0))
             Dim current As Func(Of Boolean) = Function() Not Me.IsDisposed AndAlso ratioPlotRunning AndAlso stamp = RatioPlotStamp() AndAlso
@@ -61,7 +62,7 @@ Partial Public Class Ui82x2
                 session.EnsureCurrent()
                 Dim imported As DataObj = Nothing
                 If Me.optWorksheetData.Checked Then
-                    Dim sourceBook = DirectCast(sourceSheet.Parent, Excel.Workbook)
+                    Dim sourceBook = DirectCast(sourceSheet.Parent, InteropExcel.Workbook)
                     Dim reference = prepareRef2D(sourceAddress, sourceBook)
                     imported = New DataObj
                     imported.LoadCoreDataTable(ExcelDnaDataImporter.ImportFromBook55(reference, True, sourceBook), cloneTable:=False)

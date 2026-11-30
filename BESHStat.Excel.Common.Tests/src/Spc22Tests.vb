@@ -7,8 +7,8 @@ Imports System.Globalization
 Imports System.Linq
 Imports System.Text
 Imports System.Xml.Linq
-Imports BESHStatNG.ExcelCommon
-Imports BESHStatNG.StatisticalProcessControl
+Imports BESHStatNG.Excel.Common
+Imports BESHStatNG.Core.StatisticalProcessControl
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
 
 ' Same Core snapshot -> frozen entry renderer and shipping Common projection.

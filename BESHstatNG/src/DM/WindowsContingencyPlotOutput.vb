@@ -1,12 +1,13 @@
 Option Explicit On
 Option Strict On
+Imports BESHStatNG.Core
 
 Imports System
 Imports System.Collections.Generic
 Imports System.Linq
-Imports BESHStatNG.AppInfrastructure
-Imports BESHStatNG.ExcelCommon
-Imports Excel = Microsoft.Office.Interop.Excel
+Imports BESHStatNG.Core.AppInfrastructure, BESHStatNG.AppInfrastructure
+Imports BESHStatNG.Excel.Common
+Imports InteropExcel = Microsoft.Office.Interop.Excel
 
 ''' <summary>Selected contingency charts share the prepared report, captured destination
 ''' and owned chart-first output. Existing report-only callers are unchanged.</summary>
@@ -47,17 +48,17 @@ Friend NotInheritable Class WindowsContingencyPlotOutput
         Dim initialLeft As Double? = Nothing, provisionalTop As Double? = Nothing
         Dim create As Func(Of StatisticalPlotSpec, Integer, OwnedStatisticalChart) = Function(spec, index)
             If Not provisionalTop.HasValue Then
-                Dim anchor = DirectCast(writer.ws.Cells(outputRow, outputColumn), Excel.Range)
+                Dim anchor = DirectCast(writer.ws.Cells(outputRow, outputColumn), InteropExcel.Range)
                 initialLeft = CDbl(anchor.Left) : provisionalTop = CDbl(anchor.Top)
             End If
             Dim owned = StatisticalPlotExcel.AddPlot(writer.ws, spec, initialLeft.Value, provisionalTop.Value)
             provisionalTop += owned.Height + 24.0R
             Return owned
         End Function
-        Dim reportBottom As Func(Of Double) = Function() CDbl(DirectCast(writer.ws.Cells(writer.RowID + 1, writer.ColID), Excel.Range).Top)
+        Dim reportBottom As Func(Of Double) = Function() CDbl(DirectCast(writer.ws.Cells(writer.RowID + 1, writer.ColID), InteropExcel.Range).Top)
         OwnedStatisticalPlotOutput.Execute(plots, approved, create,
             Sub() prepared.writeToSheet(writer, True), Nothing, reportBottom,
-            Function(owned, top) owned.Move(CDbl(DirectCast(writer.ws.Cells(outputRow, outputColumn), Excel.Range).Left), top),
+            Function(owned, top) owned.Move(CDbl(DirectCast(writer.ws.Cells(outputRow, outputColumn), InteropExcel.Range).Left), top),
             Sub(owned) owned.Delete(), AddressOf session.EnsureCurrent,
             AddressOf ChartFailure, AddressOf CleanupFailure)
     End Sub

@@ -1,11 +1,13 @@
 Option Explicit On
 Option Strict On
 Option Infer On
+Imports BESHStatNG.Core
+Imports BESHStatNG.Core.DataManagement
 
 Imports System.Collections.Generic
 Imports System.Globalization
 Imports System.Linq
-Imports BESHStatNG.ExcelCommon
+Imports BESHStatNG.Excel.Common
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
 
 <TestClass>
@@ -24,7 +26,7 @@ Public Class UnivariateSelectionAdapterTests
         Dim names As New List(Of String)()
         For Each column In columns
             If column.FinalData IsNot Nothing Then
-                groups.Add(Global.BESHStatNG.DataManagement.ArrayUtilities.GetColumn(column.DataDbl, 0))
+                groups.Add(Global.BESHStatNG.Core.DataManagement.ArrayUtilities.GetColumn(column.DataDbl, 0))
                 names.Add(column.varNames(0))
             End If
         Next
@@ -38,8 +40,8 @@ Public Class UnivariateSelectionAdapterTests
     Private Shared Function BeforeById(imported As DataObj) As MultiGroupsUnpairedData
         Return New MultiGroupsUnpairedData With {
             .X = imported.DataByID2ByColumn(),
-            .varNames = Global.BESHStatNG.DataManagement.ArrayUtilities.Array2strArray(
-                Global.BESHStatNG.DataManagement.ArrayUtilities.GetColumn(imported.FinalData, 0).Distinct().ToArray())}
+            .varNames = Global.BESHStatNG.Core.DataManagement.ArrayUtilities.Array2strArray(
+                Global.BESHStatNG.Core.DataManagement.ArrayUtilities.GetColumn(imported.FinalData, 0).Distinct().ToArray())}
     End Function
 
     Private Shared Sub Same(before As MultiGroupsUnpairedData, after As MultiGroupsUnpairedData)
@@ -73,7 +75,7 @@ Public Class UnivariateSelectionAdapterTests
                 Imported(New Object(,) {{Nothing}, {Nothing}, {Nothing}}, {"empty"}),
                 Imported(New Object(,) {{"A"}, {1}, {2}, {3}}, {"A"})}
             Dim beforeError As String = String.Empty
-            Dim captured = columns.Select(Function(column) Global.BESHStatNG.ExcelCommon.UnivariateSelectionPolicy.CaptureImportedColumn(column)).ToArray()
+            Dim captured = columns.Select(Function(column) Global.BESHStatNG.Excel.Common.UnivariateSelectionPolicy.CaptureImportedColumn(column)).ToArray()
             Same(BeforeColumns(columns, beforeError), WindowsUnivariateInputAdapter.SelectCapturedColumns(captured, errorText))
             Assert.AreEqual(beforeError, errorText)
             Dim selected = UnivariateSelectionPolicy.SelectImportedColumns(columns)
@@ -87,7 +89,7 @@ Public Class UnivariateSelectionAdapterTests
     <TestMethod>
     Public Sub Capture_IsImmutable_AndDoesNotRetainRawImporterMatrices()
         Dim importedData = Imported(New Object(,) {{1}, {Nothing}, {3}}, {"A"})
-        Dim captured = Global.BESHStatNG.ExcelCommon.UnivariateSelectionPolicy.CaptureImportedColumn(importedData)
+        Dim captured = Global.BESHStatNG.Excel.Common.UnivariateSelectionPolicy.CaptureImportedColumn(importedData)
         importedData.FinalData(0, 0) = 999
         importedData.varNames(0) = "mutated"
         importedData.RowIds(0) = 999

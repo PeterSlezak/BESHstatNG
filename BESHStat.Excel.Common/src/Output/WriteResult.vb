@@ -5,7 +5,7 @@ Imports System
 Imports System.Collections.Generic
 Imports System.Linq
 
-Namespace ExcelCommon
+
     Public Enum OutputOccupancy
         Empty = 0
         Occupied = 1
@@ -274,4 +274,3 @@ Namespace ExcelCommon
             End Try
         End Function
     End Class
-End Namespace

@@ -1,11 +1,13 @@
 Option Explicit On
 Option Strict On
+Imports BESHStatNG.Core
+Imports BESHStatNG.Core.DataManagement
 Imports System
 Imports System.Collections.Generic
 Imports System.Globalization
 Imports System.Linq
-Imports BESHStatNG.ExcelCommon
-Imports BESHStatNG.Multivariate
+Imports BESHStatNG.Excel.Common
+Imports BESHStatNG.Core.Multivariate
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
 
 <TestClass>
@@ -41,7 +43,7 @@ Public Class Multivariate18AdapterTests
                 CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo(culture)
                 Dim data = Multivariate18Fixture.McaData(caseNumber), model As New CA
                 Dim input = WindowsMultivariateWorkflowAdapter.Capture(MultivariateAnalysisKind.MCA, data)
-                model.DataMultiple(Global.BESHStatNG.DataManagement.ArrayUtilities.Array2strArray(data.FinalData), input.VariableNames) : model.Calculate()
+                model.DataMultiple(Global.BESHStatNG.Core.DataManagement.ArrayUtilities.Array2strArray(data.FinalData), input.VariableNames) : model.Calculate()
                 Dim projection = MultivariateComponentProjectionPolicy.Mca(New MultivariateMcaTransformIntent(input, caseNumber Mod 2 = 1), model, data.FinalData)
                 Dim before As New Multivariate18Fixture.MemoryWriter, after As New Multivariate18Fixture.MemoryWriter
                 LegacyMultivariate18Layout.McaData(before, data, model)
@@ -62,7 +64,7 @@ Public Class Multivariate18AdapterTests
             For Each culture In {"", "sk-SK"}
                 CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo(culture)
                 Dim data = Multivariate18Fixture.CaData(caseNumber), before(,) As Integer = Nothing, after(,) As Integer = Nothing
-                Dim labels = Global.BESHStatNG.DataManagement.ArrayUtilities.Array2strArray(Global.BESHStatNG.DataManagement.ArrayUtilities.GetColumn(data.FinalData, 0))
+                Dim labels = Global.BESHStatNG.Core.DataManagement.ArrayUtilities.Array2strArray(Global.BESHStatNG.Core.DataManagement.ArrayUtilities.GetColumn(data.FinalData, 0))
                 Dim input = WindowsMultivariateWorkflowAdapter.CaptureLabelledCa(data, labels), oldError As Exception = Nothing, newError As Exception = Nothing
                 Try : before = LegacyMultivariate18Layout.LabelledCounts(data) : Catch ex As Exception : oldError = ex : End Try
                 Try : after = WindowsMultivariateWorkflowAdapter.ConvertLabelledCaCounts(data, input) : Catch ex As Exception : newError = ex : End Try

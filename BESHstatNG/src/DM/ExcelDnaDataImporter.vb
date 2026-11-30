@@ -1,8 +1,10 @@
 ﻿Option Explicit On
 Option Strict Off
 Option Infer On
+Imports BESHStatNG.Core
+Imports BESHStatNG.Excel.Common
 
-Imports BESHStatNG.AppInfrastructure
+Imports BESHStatNG.Core.AppInfrastructure, BESHStatNG.AppInfrastructure
 Imports ExcelDna.Integration
 Imports Microsoft.Office.Interop.Excel
 
@@ -12,23 +14,23 @@ Imports Microsoft.Office.Interop.Excel
 ''' </summary>
 Public Class ExcelDnaDataImporter
     ' Weak-key metadata sidecar: no Excel objects, no public Core schema change.
-    Private Shared ReadOnly physicalEvidence As New System.Runtime.CompilerServices.ConditionalWeakTable(Of CoreDataTable, Global.BESHStatNG.ExcelCommon.SpreadsheetTypedParseResult(Of Global.BESHStatNG.ExcelCommon.SpreadsheetTransportFrame))
+    Private Shared ReadOnly physicalEvidence As New System.Runtime.CompilerServices.ConditionalWeakTable(Of CoreDataTable, Global.BESHStatNG.Excel.Common.SpreadsheetTypedParseResult(Of Global.BESHStatNG.Excel.Common.SpreadsheetTransportFrame))
 
     ''' <summary>Lossless snapshot; COM acquisition remains Windows-owned.</summary>
-    Public Shared Function AcquireRangeData(source As Range) As Global.BESHStatNG.ExcelCommon.SpreadsheetRangeData
+    Public Shared Function AcquireRangeData(source As Range) As Global.BESHStatNG.Excel.Common.SpreadsheetRangeData
         Return ExcelDnaSharedApplicationAdapter.ToRangeData(source)
     End Function
 
-    Public Shared Function AcquireRangeSetData(source As Range) As Global.BESHStatNG.ExcelCommon.SpreadsheetRangeSetData
+    Public Shared Function AcquireRangeSetData(source As Range) As Global.BESHStatNG.Excel.Common.SpreadsheetRangeSetData
         Return ExcelDnaSharedApplicationAdapter.ToRangeSetData(New Range() {source})
     End Function
 
-    Public Shared Function AcquireRangeSetData(sources As IEnumerable(Of Range)) As Global.BESHStatNG.ExcelCommon.SpreadsheetRangeSetData
+    Public Shared Function AcquireRangeSetData(sources As IEnumerable(Of Range)) As Global.BESHStatNG.Excel.Common.SpreadsheetRangeSetData
         Return ExcelDnaSharedApplicationAdapter.ToRangeSetData(sources)
     End Function
 
-    Public Shared Function AcquireRangeSetData(selection As Global.BESHStatNG.ExcelCommon.SpreadsheetRangeSelection,
-                                               book As Workbook) As Global.BESHStatNG.ExcelCommon.SpreadsheetRangeSetData
+    Public Shared Function AcquireRangeSetData(selection As Global.BESHStatNG.Excel.Common.SpreadsheetRangeSelection,
+                                               book As Workbook) As Global.BESHStatNG.Excel.Common.SpreadsheetRangeSetData
         Return ExcelDnaSharedApplicationAdapter.ToRangeSetData(selection, book)
     End Function
 
@@ -134,43 +136,43 @@ Public Class ExcelDnaDataImporter
     End Function
 
     Friend Shared Function ImportPhysicalColumns55(original As String, addresses As String(), lastOccupied As Func(Of String,Integer),
-        acquire As Func(Of IReadOnlyList(Of String),Global.BESHStatNG.ExcelCommon.SpreadsheetRangeSetData)) As CoreDataTable
+        acquire As Func(Of IReadOnlyList(Of String),Global.BESHStatNG.Excel.Common.SpreadsheetRangeSetData)) As CoreDataTable
         Return ImportPhysicalSelection(original,WindowsInputRanges55.BoundColumns(addresses,lastOccupied),acquire)
     End Function
 
     ''' <summary>Operation-local acquisition boundary used by the shipping True path.
     ''' Tests supply snapshots; no global Excel object or mutable host override.</summary>
     Friend Shared Function ImportPhysicalSelection(original As String, addresses As IEnumerable(Of String),
-        acquire As Func(Of IReadOnlyList(Of String), Global.BESHStatNG.ExcelCommon.SpreadsheetRangeSetData)) As CoreDataTable
+        acquire As Func(Of IReadOnlyList(Of String), Global.BESHStatNG.Excel.Common.SpreadsheetRangeSetData)) As CoreDataTable
         If addresses Is Nothing Then Throw New ArgumentNullException(NameOf(addresses))
         If acquire Is Nothing Then Throw New ArgumentNullException(NameOf(acquire))
         Dim selected = addresses.ToArray()
         If selected.Length = 0 OrElse selected.Any(Function(a) String.IsNullOrWhiteSpace(a)) Then Throw New ArgumentException("Selected area addresses are required.")
         Dim snapshots = acquire(Array.AsReadOnly(selected))
-        Dim joined = Global.BESHStatNG.ExcelCommon.SpreadsheetSelectionTransport.JoinColumns(snapshots,
-            Global.BESHStatNG.ExcelCommon.SpreadsheetAreaAlignment.PhysicalIntersection)
-        If Not joined.Success Then Throw New Global.BESHStatNG.ExcelCommon.SpreadsheetInputValidationException(joined.Validation)
+        Dim joined = Global.BESHStatNG.Excel.Common.SpreadsheetSelectionTransport.JoinColumns(snapshots,
+            Global.BESHStatNG.Excel.Common.SpreadsheetAreaAlignment.PhysicalIntersection)
+        If Not joined.Success Then Throw New Global.BESHStatNG.Excel.Common.SpreadsheetInputValidationException(joined.Validation)
         Dim frame = joined.Data
         Dim first = frame.Data
         Dim names(first.ColumnCount - 1) As String
         For c As Integer = 0 To names.Length - 1
             Dim cell = first.Rows(0)(c)
             Select Case cell.Kind
-                Case Global.BESHStatNG.ExcelCommon.SpreadsheetCellKind.Text
+                Case Global.BESHStatNG.Excel.Common.SpreadsheetCellKind.Text
                     names(c) = cell.TextValue
-                Case Global.BESHStatNG.ExcelCommon.SpreadsheetCellKind.Number
+                Case Global.BESHStatNG.Excel.Common.SpreadsheetCellKind.Number
                     names(c) = cell.NumberValue.ToString(Globalization.CultureInfo.CurrentCulture)
-                Case Global.BESHStatNG.ExcelCommon.SpreadsheetCellKind.Bool
+                Case Global.BESHStatNG.Excel.Common.SpreadsheetCellKind.Bool
                     names(c) = cell.BooleanValue.ToString()
                 Case Else
-                    names(c) = "Var" & Global.BESHStatNG.ExcelCommon.SpreadsheetRangeAddress.ColumnLetters(frame.SourceAt(0, c).WorksheetColumn)
+                    names(c) = "Var" & Global.BESHStatNG.Excel.Common.SpreadsheetRangeAddress.ColumnLetters(frame.SourceAt(0, c).WorksheetColumn)
             End Select
         Next
-        Dim policy As New Global.BESHStatNG.ExcelCommon.SpreadsheetCellPolicyOptions With {
-            .Errors = Global.BESHStatNG.ExcelCommon.SpreadsheetErrorPolicy.TreatAsMissing,
-            .MissingText = Global.BESHStatNG.ExcelCommon.SpreadsheetMissingTextPolicy.BlankOrWhitespaceText,
+        Dim policy As New Global.BESHStatNG.Excel.Common.SpreadsheetCellPolicyOptions With {
+            .Errors = Global.BESHStatNG.Excel.Common.SpreadsheetErrorPolicy.TreatAsMissing,
+            .MissingText = Global.BESHStatNG.Excel.Common.SpreadsheetMissingTextPolicy.BlankOrWhitespaceText,
             .NumericText = If(Globalization.CultureInfo.CurrentCulture.Equals(Globalization.CultureInfo.InvariantCulture),
-                Global.BESHStatNG.ExcelCommon.SpreadsheetNumericTextPolicy.Invariant, Global.BESHStatNG.ExcelCommon.SpreadsheetNumericTextPolicy.ExplicitCulture),
+                Global.BESHStatNG.Excel.Common.SpreadsheetNumericTextPolicy.Invariant, Global.BESHStatNG.Excel.Common.SpreadsheetNumericTextPolicy.ExplicitCulture),
             .NumericCultureName = Globalization.CultureInfo.CurrentCulture.Name}
         Dim result = frame.ToCoreDataTable(names, policy)
         result.SourceInfo.Address = original
@@ -184,9 +186,9 @@ Public Class ExcelDnaDataImporter
         If Not TypeOf merged Is Boolean OrElse CBool(merged) Then Throw New ArgumentException("Merged or unverifiable merge regions are not supported by this transport.")
     End Sub
 
-    Friend Shared Function GetPhysicalImportEvidence(table As CoreDataTable) As Global.BESHStatNG.ExcelCommon.SpreadsheetTypedParseResult(Of Global.BESHStatNG.ExcelCommon.SpreadsheetTransportFrame)
+    Friend Shared Function GetPhysicalImportEvidence(table As CoreDataTable) As Global.BESHStatNG.Excel.Common.SpreadsheetTypedParseResult(Of Global.BESHStatNG.Excel.Common.SpreadsheetTransportFrame)
         If table Is Nothing Then Return Nothing
-        Dim evidence As Global.BESHStatNG.ExcelCommon.SpreadsheetTypedParseResult(Of Global.BESHStatNG.ExcelCommon.SpreadsheetTransportFrame) = Nothing
+        Dim evidence As Global.BESHStatNG.Excel.Common.SpreadsheetTypedParseResult(Of Global.BESHStatNG.Excel.Common.SpreadsheetTransportFrame) = Nothing
         If physicalEvidence.TryGetValue(table, evidence) Then Return evidence
         Return Nothing
     End Function

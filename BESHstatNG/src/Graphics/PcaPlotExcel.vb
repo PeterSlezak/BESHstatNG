@@ -1,8 +1,10 @@
 Option Explicit On
+Imports BESHStatNG.Core
+Imports BESHStatNG.Core.Multivariate
 
 Imports System.Linq
-Imports BESHStatNG.ExcelCommon
-Imports BESHStatNG.AppInfrastructure
+Imports BESHStatNG.Excel.Common
+Imports BESHStatNG.Core.AppInfrastructure, BESHStatNG.AppInfrastructure
 Imports Microsoft.Office.Interop.Excel
 
 Namespace graphics
@@ -23,7 +25,7 @@ Namespace graphics
         ''' <summary>
         ''' Creates a 3D scatter plot of variable loadings on PC1, PC2, and PC3.
         ''' </summary>
-        Public Shared Sub LoadingPlot3D(model As Multivariate.PCA)
+        Public Shared Sub LoadingPlot3D(model As Global.BESHStatNG.Core.Multivariate.PCA)
             If model Is Nothing Then Throw New ArgumentNullException(NameOf(model))
             If model.NoExtractComponents < 3 Then Exit Sub
 
@@ -51,7 +53,7 @@ Namespace graphics
         ''' <summary>
         ''' Creates a 2D scatter plot of variable loadings on PC1 vs PC2.
         ''' </summary>
-        Public Shared Sub LoadingPlot2D(model As Multivariate.PCA)
+        Public Shared Sub LoadingPlot2D(model As Global.BESHStatNG.Core.Multivariate.PCA)
             If model Is Nothing Then Throw New ArgumentNullException(NameOf(model))
             If model.NoExtractComponents < 2 Then Exit Sub
 
@@ -112,7 +114,7 @@ Namespace graphics
         ''' <summary>
         ''' Creates a 3D scatter plot of observation scores on PC1, PC2, and PC3.
         ''' </summary>
-        Public Shared Sub ScorePlot3D(model As Multivariate.PCA,
+        Public Shared Sub ScorePlot3D(model As Global.BESHStatNG.Core.Multivariate.PCA,
                                       Optional rowLabels() As String = Nothing,
                                       Optional groupLabels() As String = Nothing)
             If model Is Nothing Then Throw New ArgumentNullException(NameOf(model))
@@ -149,7 +151,7 @@ Namespace graphics
         ''' <summary>
         ''' Creates a 2D scatter plot of observation scores on PC1 vs PC2.
         ''' </summary>
-        Public Shared Sub ScorePlot2D(model As Multivariate.PCA,
+        Public Shared Sub ScorePlot2D(model As Global.BESHStatNG.Core.Multivariate.PCA,
                                       Optional rowLabels() As String = Nothing,
                                       Optional groupLabels() As String = Nothing)
             If model Is Nothing Then Throw New ArgumentNullException(NameOf(model))
@@ -200,7 +202,7 @@ Namespace graphics
         ''' <summary>
         ''' Creates a PCA biplot (scores + loading vectors) in the PC1/PC2 plane.
         ''' </summary>
-        Public Shared Sub Biplot(model As Multivariate.PCA,
+        Public Shared Sub Biplot(model As Global.BESHStatNG.Core.Multivariate.PCA,
                                  Optional c As Double = 1.0,
                                  Optional rowLabels() As String = Nothing,
                                  Optional groupLabels() As String = Nothing)
@@ -284,7 +286,7 @@ Namespace graphics
         ''' <summary>
         ''' Creates a scree plot of eigenvalues versus component index.
         ''' </summary>
-        Public Shared Sub ScreePlot(model As Multivariate.PCA)
+        Public Shared Sub ScreePlot(model As Global.BESHStatNG.Core.Multivariate.PCA)
             If model Is Nothing Then Throw New ArgumentNullException(NameOf(model))
 
             Dim pct() As Double = model.PercentExpl

@@ -4,8 +4,8 @@ Option Strict On
 Imports System
 Imports System.Linq
 Imports System.Numerics
-Imports BESHStatNG.AppInfrastructure
-Imports BESHStatNG.Matrix
+Imports BESHStatNG.Core.AppInfrastructure
+Imports BESHStatNG.Core.Matrix
 
 Namespace assumptions
 
@@ -95,7 +95,7 @@ Namespace assumptions
                     AN25 = an + 0.25
                     SUMM2 = 0.0
                     For i = 1 To n2
-                        a(i) = distributions.NormSInv((i - 0.375) / AN25)
+                        a(i) = Global.BESHStatNG.Core.distributions.NormSInv((i - 0.375) / AN25)
                         SUMM2 += a(i) * a(i)
                     Next
 
@@ -113,7 +113,7 @@ Namespace assumptions
                     AN25 = an + 0.25
                     SUMM2 = 0
                     For i = 1 To n2
-                        a(i) = distributions.NormSInv((i - 0.375) / AN25)
+                        a(i) = Global.BESHStatNG.Core.distributions.NormSInv((i - 0.375) / AN25)
                         SUMM2 += a(i) * a(i)
                     Next
 
@@ -227,7 +227,7 @@ Namespace assumptions
                     S = Math.Exp(-0.4803 - 0.082676 * xx + 0.0030302 * xx ^ 2)
             End Select
 
-            PW = 1.0 - distributions.PNorm((y - m) / S)
+            PW = 1.0 - Global.BESHStatNG.Core.distributions.PNorm((y - m) / S)
             out.Pvalue = PW
             out.TestStatistics1 = W
             Return out
@@ -791,7 +791,7 @@ Namespace assumptions
             Dim F As Double = If(c2 > c ^ 2, F1, F2)
 
             out.TestStatistics1 = test_stat
-            out.Pvalue = distributions.F_RT(F, df, df2)
+            out.Pvalue = Global.BESHStatNG.Core.distributions.F_RT(F, df, df2)
             Return out
         End Function
 
@@ -870,7 +870,7 @@ Namespace assumptions
                         End If
                     End If
                 Next
-                Ranks(ii) = distributions.NormSInv(0.5 + Poradie / (2.0 * (n + 1)))
+                Ranks(ii) = Global.BESHStatNG.Core.distributions.NormSInv(0.5 + Poradie / (2.0 * (n + 1)))
 
                 If ii < j Then
                     ai(jj) += Ranks(ii)
@@ -891,7 +891,7 @@ Namespace assumptions
             Next
 
             out.TestStatistics1 = Numerator / V2
-            out.Pvalue = 1.0 - distributions.ChiSquareCDF(out.TestStatistics1, k - 1)
+            out.Pvalue = 1.0 - Global.BESHStatNG.Core.distributions.ChiSquareCDF(out.TestStatistics1, k - 1)
             Return out
         End Function
 
@@ -1000,10 +1000,10 @@ Namespace assumptions
             Dim Wmedian As Double = (n - k) * SumNominator2 / ((k - 1) * SumDenominator2)
 
             If bW50 Then 'Brown and Forsythe modification of Levene's test
-                out.Pvalue = distributions.F_RT(Wmedian, k - 1, n - k)
+                out.Pvalue = Global.BESHStatNG.Core.distributions.F_RT(Wmedian, k - 1, n - k)
                 out.TestStatistics1 = Wmedian
             Else 'Levene's test
-                out.Pvalue = distributions.F_RT(Wmean, k - 1, n - k)
+                out.Pvalue = Global.BESHStatNG.Core.distributions.F_RT(Wmean, k - 1, n - k)
                 out.TestStatistics1 = Wmean
             End If
 
@@ -1068,7 +1068,7 @@ Namespace assumptions
             Next
 
             out.TestStatistics1 = ((n - k) * Math.Log(Sp) - sum1) / (1 + (1.0 / (3 * (k - 1))) * (sum2 - 1.0 / (n - k)))
-            out.Pvalue = 1.0 - distributions.ChiSquareCDF(out.TestStatistics1, k - 1)
+            out.Pvalue = 1.0 - Global.BESHStatNG.Core.distributions.ChiSquareCDF(out.TestStatistics1, k - 1)
 
             Return out
         End Function
@@ -1130,7 +1130,7 @@ Namespace assumptions
             Next
 
             Dim Si(k - 1) As Double
-            Dim Ranks() As Double = nonparametric.ComputeAvgRanks(diffs)
+            Dim Ranks() As Double = Global.BESHStatNG.Core.nonparametric.ComputeAvgRanks(diffs)
             ii = 0
             For i = 0 To k - 1
                 For j = 0 To arNs(i) - 1
@@ -1145,7 +1145,7 @@ Namespace assumptions
             Dim Saverage As Double = Sum3 / n
             Dim d As Double = 1.0 / (n - 1) * (sum2 - n * Saverage * Saverage)
             out.TestStatistics1 = 1.0 / d * (sum1 - n * Saverage * Saverage)
-            out.Pvalue = 1.0 - distributions.ChiSquareCDF(out.TestStatistics1, k - 1)
+            out.Pvalue = 1.0 - Global.BESHStatNG.Core.distributions.ChiSquareCDF(out.TestStatistics1, k - 1)
 
             Return out
         End Function
@@ -1207,7 +1207,7 @@ Namespace assumptions
             Dim W As Double = Num / Den
             Dim F As Double = (2.0 * ((NoGroups - 1) ^ 2) + NoGroups + 2) / (6.0 * (NoGroups - 1) * (NoSub - 1))
             out.TestStatistics1 = -(1.0 - F) * (NoSub - 1) * Math.Log(W)
-            out.Pvalue = 1.0 - distributions.ChiSquareCDF(out.TestStatistics1, 0.5 * NoGroups * (NoGroups - 1))
+            out.Pvalue = 1.0 - Global.BESHStatNG.Core.distributions.ChiSquareCDF(out.TestStatistics1, 0.5 * NoGroups * (NoGroups - 1))
 
             Return out
         End Function
@@ -1370,7 +1370,7 @@ Namespace assumptions
         Private Function MauchlyLogChiSquareSfC7(z As Double, df As Double) As Double
             If z = 0.0R Then Return 0.0R
             Dim a As Double = df / 2.0R, x As Double = z / 2.0R
-            Dim probability As Double = Global.BESHStatNG.StatisticalSpecialFunctions.UpperIncompleteGamma(a, x)
+            Dim probability As Double = Global.BESHStatNG.Core.StatisticalSpecialFunctions.UpperIncompleteGamma(a, x)
             If probability > 1.0E-280R Then Return Math.Log(probability)
             ' Only the difficult extreme tail uses an independent integration-by-parts
             ' expansion. For half-integer a and x>=2a, the remainder beyond floor(a)
@@ -1383,7 +1383,7 @@ Namespace assumptions
                 If term = 0.0R OrElse (j > a AndAlso Math.Abs(term) <= 0.0000000000000002R * Math.Abs(total)) Then
                     Dim series As Double = total + correction
                     If series <= 0.0R Then Return Double.NaN
-                    Return Global.BESHStatNG.StatisticalSpecialFunctions.GammaLogPrefactor(a, x) - Math.Log(x) + Math.Log(series)
+                    Return Global.BESHStatNG.Core.StatisticalSpecialFunctions.GammaLogPrefactor(a, x) - Math.Log(x) + Math.Log(series)
                 End If
             Next
             Return Double.NaN
@@ -1506,11 +1506,11 @@ Namespace assumptions
             If strType = "Miao-Gel-Gastwirth" Then
                 If SDrobust <> 0.0 Then out.TestStatistics1 = (Mean - Medn) / SDrobust
                 out.TestStatistics1 = out.TestStatistics1 / Math.Sqrt(Math.PI / 2.0 - 1.0)
-                out.Pvalue = 2.0 * (1.0 - distributions.PNorm(Math.Abs(out.TestStatistics1)))
+                out.Pvalue = 2.0 * (1.0 - Global.BESHStatNG.Core.distributions.PNorm(Math.Abs(out.TestStatistics1)))
             ElseIf strType = "Cabilio-Masaro" Then
                 out.TestStatistics1 = (Mean - Medn) / (sd / Math.Sqrt(n))
                 out.TestStatistics1 = out.TestStatistics1 / Math.Sqrt(Math.PI / 2.0 - 1.0)
-                out.Pvalue = 2.0 * (1.0 - distributions.PNorm(Math.Abs(out.TestStatistics1)))
+                out.Pvalue = 2.0 * (1.0 - Global.BESHStatNG.Core.distributions.PNorm(Math.Abs(out.TestStatistics1)))
             End If
 
             Return out
@@ -1576,7 +1576,7 @@ Namespace assumptions
                 If G1 = G Then candidates.Add(i)
             Next
 
-            Dim Tcrit As Double = distributions.T_Inv((Alpha / (2.0 * n)), n - 2)
+            Dim Tcrit As Double = Global.BESHStatNG.Core.distributions.T_Inv((Alpha / (2.0 * n)), n - 2)
             Dim Gcrit As Double = ((n - 1) / Math.Sqrt(n)) * Math.Sqrt(Tcrit ^ 2 / (n - 2 + Tcrit * Tcrit))
 
             Dim extreme As String=""
@@ -1642,11 +1642,11 @@ Namespace assumptions
             Dim n As Integer = x.Length
 
             If n < 15 Then
-                CoreServices.Log("Rosner: Sample size too small for calucalation (n < 15).", AppInfrastructure.LogMsgType.Warn)
+                CoreServices.Log("Rosner: Sample size too small for calucalation (n < 15).", Global.BESHStatNG.Core.AppInfrastructure.LogMsgType.Warn)
                 Return Nothing
             ElseIf n < 25 Then
                 CoreServices.Log("Rosner: Too small sample size for this test (n < 25). Inference done by the test could be incorect. For more information see (Technometrics, 25(2), 165-172).",
-                        AppInfrastructure.LogMsgType.Warn)
+                        Global.BESHStatNG.Core.AppInfrastructure.LogMsgType.Warn)
             End If
 
             Dim fn = n
@@ -1683,7 +1683,7 @@ Namespace assumptions
             'compute the 10 critical values, which coresponds to 10 Ri values
             For i = 1 To Math.Min(10, n)
                 p = 1.0 - (Alpha / (2.0 * (n - i + 1)))
-                Tcrit = distributions.T_Inv(p, (n - i - 1))
+                Tcrit = Global.BESHStatNG.Core.distributions.T_Inv(p, (n - i - 1))
                 Lambda(i - 1) = ((n - 1) * Tcrit) / Math.Sqrt((n - i - 1 + Tcrit ^ 2) * (n - i + 1))
             Next
 

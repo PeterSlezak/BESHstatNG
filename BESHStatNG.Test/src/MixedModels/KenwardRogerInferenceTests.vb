@@ -9,8 +9,8 @@ Imports System.IO
 Imports System.Linq
 Imports System.Text
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
-Imports BESHStatNG
-Imports BESHStatNG.regression
+Imports BESHStatNG.Core, BESHStatNG
+Imports BESHStatNG.Core.regression, BESHStatNG.regression
 
 ' -----------------------------------------------------------------------------
 ' Mixed-model Kenward-Roger tests.

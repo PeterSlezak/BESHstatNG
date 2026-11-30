@@ -4,9 +4,9 @@ Option Explicit On
 Imports System
 Imports System.Collections.Generic
 Imports System.Linq
-Imports BESHStatNG.AppInfrastructure
-Imports BESHStatNG.DataManagement
-Imports BESHStatNG.Matrix
+Imports BESHStatNG.Core.AppInfrastructure
+Imports BESHStatNG.Core.DataManagement
+Imports BESHStatNG.Core.Matrix
 
 Namespace regression
 
@@ -664,7 +664,7 @@ Namespace regression
             'Overall F-test (also shown in overall ANOVA)
             Dim msr As Double = If(dfModel > 0, ssr / dfModel, Double.NaN)
             Dim fStat As Double = If(dfModel > 0 AndAlso mse > 0, msr / mse, Double.NaN)
-            Dim pStat As Double = If(dfModel > 0 AndAlso mse > 0, 1.0 - distributions.F_CDF(fStat, Convert.ToDouble(dfModel), Convert.ToDouble(dfResid)), Double.NaN)
+            Dim pStat As Double = If(dfModel > 0 AndAlso mse > 0, 1.0 - Global.BESHStatNG.Core.distributions.F_CDF(fStat, Convert.ToDouble(dfModel), Convert.ToDouble(dfResid)), Double.NaN)
 
             'Gaussian LL/AIC/BIC (common convention)
             Dim sigma2ML As Double = Math.Max(sse / n, 1.0E-300R)
@@ -919,7 +919,7 @@ Namespace regression
                         Dim dfTerm As Integer = dfNew - dfPrev
                         Dim msTerm As Double = If(dfTerm > 0, ssTerm / dfTerm, Double.NaN)
                         Dim fTerm As Double = If(dfTerm > 0, msTerm / mseFull, Double.NaN)
-                        Dim pTerm As Double = If(dfTerm > 0, 1.0 - distributions.F_CDF(fTerm, Convert.ToDouble(dfTerm), Convert.ToDouble(dfResidFull)), Double.NaN)
+                        Dim pTerm As Double = If(dfTerm > 0, 1.0 - Global.BESHStatNG.Core.distributions.F_CDF(fTerm, Convert.ToDouble(dfTerm), Convert.ToDouble(dfResidFull)), Double.NaN)
 
                         rows.Add(term)
                         vals.Add(New Object() {dfTerm, ssTerm, msTerm, fTerm, pTerm})
@@ -941,7 +941,7 @@ Namespace regression
                         Dim dfTerm As Integer = dropCols.Length
                         Dim msTerm As Double = ssTerm / dfTerm
                         Dim fTerm As Double = msTerm / mseFull
-                        Dim pTerm As Double = 1.0 - distributions.F_CDF(fTerm, Convert.ToDouble(dfTerm), Convert.ToDouble(dfResidFull))
+                        Dim pTerm As Double = 1.0 - Global.BESHStatNG.Core.distributions.F_CDF(fTerm, Convert.ToDouble(dfTerm), Convert.ToDouble(dfResidFull))
 
                         rows.Add(term)
                         vals.Add(New Object() {dfTerm, ssTerm, msTerm, fTerm, pTerm})

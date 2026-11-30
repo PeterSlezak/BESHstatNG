@@ -4,9 +4,9 @@ Imports System
 Imports System.Collections.Generic
 Imports System.Globalization
 Imports System.Linq
-Imports BESHStatNG
-Imports BESHStatNG.ExcelCommon
-Imports BESHStatNG.regression
+Imports BESHStatNG.Core, BESHStatNG
+Imports BESHStatNG.Excel.Common
+Imports BESHStatNG.Core.regression, BESHStatNG.regression
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
 
 <TestClass>
@@ -76,7 +76,7 @@ Public Class Regression11AdapterTests
         Dim rawData As New glmData With {.RowIds = Enumerable.Range(0, 24).Select(Function(i) 91 - 3 * i).ToArray()}
         Dim request = WindowsRegressionRequestAdapter.Capture(RegressionAnalysisKind.GeneralizedLinearModel, "y", rawData, data, {"y", "x"}, Regression09PolicyTests.Effects(),
             New RegressionOptions With {.Family = RegressionFamily.Binomial, .Link = RegressionLink.Logit, .Residuals = True, .Classification = True, .ThresholdTable = True, .Calibration = True, .Brier = True})
-        Dim report = Global.BESHStatNG.ExcelCommon.LinearBinomialRegressionPolicy.Compose(LinearBinomialRegressionPolicy.Project(request), model.wrapResults(Nothing, Nothing), model.PredictedResponses, model.AllResiduals, model.Converged)
+        Dim report = Global.BESHStatNG.Excel.Common.LinearBinomialRegressionPolicy.Compose(LinearBinomialRegressionPolicy.Project(request), model.wrapResults(Nothing, Nothing), model.PredictedResponses, model.AllResiduals, model.Converged)
         Assert.AreEqual(RegressionConvergence.NotConverged, report.Convergence)
         Assert.IsNull(report.Rows.Fitted) : Assert.IsNull(report.Rows.Residuals)
         Assert.IsTrue(report.Intent.Request.Options.Classification, "A requested classification section cannot manufacture data for an unavailable fit.")

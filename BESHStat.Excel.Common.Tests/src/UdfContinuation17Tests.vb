@@ -1,7 +1,8 @@
 Option Explicit On
 Option Strict On
+Imports BESHStatNG.Core.regression
 Imports System
-Imports BESHStatNG.ExcelCommon
+Imports BESHStatNG.Excel.Common
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
 
 <TestClass>
@@ -106,7 +107,7 @@ Public Class UdfContinuation17Tests
 
     <TestMethod>
     Public Sub Categorical17AllResidualBlocksKeepDifferentObservedColumnShapes()
-        Dim res As New Global.BESHStatNG.regression.MultinomialResiduals With {
+        Dim res As New Global.BESHStatNG.Core.regression.MultinomialResiduals With {
             .Categories = New Integer() {1, 4}, .Observed = New Double(,) {{1, 0}}, .FittedMeans = New Double(,) {{0.3, 0.7}},
             .Probabilities = New Double(,) {{0.3, 0.7}}, .ResponseResiduals = New Double(,) {{0.7, -0.7}},
             .PearsonResiduals = New Double(,) {{1, -1}}, .StdPearsonResiduals = New Double(,) {{2, -2}},
@@ -168,7 +169,7 @@ Public Class UdfContinuation17Tests
 
     <TestMethod>
     Public Sub Migrated17SelectorsRetainWindowsTextComparisonForWidthAndCase()
-        Assert.AreEqual(Global.BESHStatNG.regression.ReferenceCategory.First, UdfW2CompletionPreparation38.GetReferenceCategory(Char.ConvertFromUtf32(&HFF26) & Char.ConvertFromUtf32(&HFF29) & Char.ConvertFromUtf32(&HFF32) & Char.ConvertFromUtf32(&HFF33) & Char.ConvertFromUtf32(&HFF34)))
+        Assert.AreEqual(Global.BESHStatNG.Core.regression.ReferenceCategory.First, UdfW2CompletionPreparation38.GetReferenceCategory(Char.ConvertFromUtf32(&HFF26) & Char.ConvertFromUtf32(&HFF29) & Char.ConvertFromUtf32(&HFF32) & Char.ConvertFromUtf32(&HFF33) & Char.ConvertFromUtf32(&HFF34)))
         Assert.AreEqual("logrank", UdfW2CompletionPreparation38.ParseSurvivalWeightText(Char.ConvertFromUtf32(&HFF2C) & Char.ConvertFromUtf32(&HFF32)))
     End Sub
     Private Enum MedianError17

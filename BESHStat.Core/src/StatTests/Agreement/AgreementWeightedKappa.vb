@@ -3,8 +3,8 @@ Option Explicit On
 Imports System
 Imports System.Collections.Generic
 Imports System.Linq
-Imports BESHStatNG.AppInfrastructure
-Imports BESHStatNG.Resampling
+Imports BESHStatNG.Core.AppInfrastructure
+Imports BESHStatNG.Core.Resampling
 
 Namespace Agreement
 
@@ -271,7 +271,7 @@ Namespace Agreement
                     Me.pJackknifeRunInfo = jkResult.RunInfo
                     Dim seJk As Double = ResamplingJackknife.JackknifeStandardError(jkResult.ResampledStatistics)
                     Dim df As Integer = Math.Max(1, jkResult.ResampledStatistics.Length - 1)
-                    Dim tCrit As Double = distributions.T_Inv(1.0 - Me.pOptions.Alpha / 2.0, df)
+                    Dim tCrit As Double = Global.BESHStatNG.Core.distributions.T_Inv(1.0 - Me.pOptions.Alpha / 2.0, df)
                     ci = jkResult.ToConfidenceIntervalResult(Me.pOptions.Alpha,
                                                  metrics.Kappa - tCrit * seJk,
                                                  metrics.Kappa + tCrit * seJk,
@@ -612,7 +612,7 @@ Namespace Agreement
 
         Private Function ComputeAnalyticalConfidenceInterval(table As Double(,), weights As Double(,), kappa As Double, opts As KappaOptions) As ConfidenceIntervalResult
             Dim se As Double = ComputeAnalyticalStandardError(table, weights)
-            Dim z As Double = distributions.ZCritTwoSided(opts.Alpha)
+            Dim z As Double = Global.BESHStatNG.Core.distributions.ZCritTwoSided(opts.Alpha)
             Dim ci As New ConfidenceIntervalResult With {
                     .alpha = opts.Alpha,
                     .Estimate = kappa,
@@ -843,12 +843,12 @@ Namespace Agreement
 
             Dim z As Double = kappa / se
             out.TestStatistics1 = z
-            out.Pvalue = 2.0 * (1.0 - distributions.PNorm(Math.Abs(z), 0, 1))
+            out.Pvalue = 2.0 * (1.0 - Global.BESHStatNG.Core.distributions.PNorm(Math.Abs(z), 0, 1))
             Return out
         End Function
 
         Private Function MatrixToProbabilities(table As Double(,), n As Double) As Double(,)
-            Return Matrix.MatrixArithmeticCore.Divide(table, Convert.ToDouble(n))
+            Return Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Divide(table, Convert.ToDouble(n))
         End Function
 
         Private Function RowMarginals(probs As Double(,)) As Double()

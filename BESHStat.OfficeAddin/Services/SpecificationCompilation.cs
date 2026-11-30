@@ -1,4 +1,5 @@
-using BESHStatNG.ExcelCommon;
+using global::BESHStatNG.Core;
+using BESHStatNG.Excel.Common;
 
 namespace BESHStat.OfficeAddin.Services;
 
@@ -52,10 +53,10 @@ public static class SpecificationCompilation
             if (options.PredictorColumnIndices.Length > 0 && options.PredictorColumnIndices.Distinct().Count() == options.PredictorColumnIndices.Length &&
                 options.PredictorColumnIndices.All(c => c >= 0 && c < columns.Length && c != draft.Response))
             {
-                var catalog = BESHStatNG.RegressionVariableCatalog.Build(options.PredictorColumnIndices.Select(c => columns[c].Name),
+                var catalog = global::BESHStatNG.Core.RegressionVariableCatalog.Build(options.PredictorColumnIndices.Select(c => columns[c].Name),
                     options.PredictorColumnIndices.Select(c => "V" + (c + 1)), allowAbsoluteColumnLetters: false);
-                BESHStatNG.RegressionFormulaDesignSpec spec = null!; string error = "";
-                if (BESHStatNG.RegressionFormulaParser.TryParseFormulaToDesignSpec(options.FormulaText, catalog, ref spec, ref error))
+                global::BESHStatNG.Core.RegressionFormulaDesignSpec spec = null!; string error = "";
+                if (global::BESHStatNG.Core.RegressionFormulaParser.TryParseFormulaToDesignSpec(options.FormulaText, catalog, ref spec, ref error))
                 {
                     if (spec.ParsedTerms.Any(t => t.Degree > 6))
                         return Finish(null, [Issue("spec.polynomial-limit", "This preview limits polynomial powers to 6.", "formula")]);
@@ -65,7 +66,7 @@ public static class SpecificationCompilation
                         long width = 1;
                         foreach (var key in term.BaseVarKeys)
                         {
-                            var isCategorical = term.Scale == BESHStatNG.PredictorScale.Categorical || term.InteractionCategoricalBaseKeys?.Contains(key) == true;
+                            var isCategorical = term.Scale == global::BESHStatNG.Core.PredictorScale.Categorical || term.InteractionCategoricalBaseKeys?.Contains(key) == true;
                             if (!isCategorical) continue;
                             var column = options.PredictorColumnIndices[Array.FindIndex(options.PredictorColumnIndices, c => "V" + (c + 1) == key)];
                             var levels = RectangularCategoricalParsers.ParseCategoricalVector(source, new() {

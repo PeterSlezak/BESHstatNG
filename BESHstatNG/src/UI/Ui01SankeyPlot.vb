@@ -1,11 +1,12 @@
 ﻿Option Explicit On
 Option Strict On
 Option Infer On
+Imports BESHStatNG.Core
 
 Imports System
 Imports System.Globalization
 Imports System.Windows.Forms
-Imports BESHStatNG.AppInfrastructure
+Imports BESHStatNG.Core.AppInfrastructure, BESHStatNG.AppInfrastructure
 Imports Microsoft.Office.Interop.Excel
 
 Public Class Ui01SankeyPlot
@@ -599,7 +600,7 @@ Public Class Ui01SankeyPlot
             weights = Me.ToWeightVector(weightMatrix, "Weight / frequency")
         End If
 
-        Return Global.BESHStatNG.SankeyPlotCore.ComputeStaged(stages,
+        Return Global.BESHStatNG.Core.SankeyPlotCore.ComputeStaged(stages,
                                         weights,
                                         stageNames,
                                         options)
@@ -672,7 +673,7 @@ Public Class Ui01SankeyPlot
                                             "Target stage")
         End If
 
-        Return Global.BESHStatNG.SankeyPlotCore.Compute(sourceValues,
+        Return Global.BESHStatNG.Core.SankeyPlotCore.Compute(sourceValues,
                                   targetValues,
                                   weights,
                                   sourceStages,

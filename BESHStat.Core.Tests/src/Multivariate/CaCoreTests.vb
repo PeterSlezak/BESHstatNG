@@ -1,8 +1,9 @@
-﻿Imports Microsoft.VisualStudio.TestTools.UnitTesting
+﻿Imports BESHStatNG.Core
+Imports Microsoft.VisualStudio.TestTools.UnitTesting
 Imports System
 Imports System.Linq
 Imports System.Reflection
-Imports BESHStatNG.Multivariate
+Imports BESHStatNG.Core.Multivariate
 
 ''' <summary>
 ''' Thorough unit tests for <see cref="CA"/> (Correspondence Analysis / Multiple Correspondence Analysis).
@@ -47,7 +48,7 @@ Public Class CaCoreTests
 
     'The ResultTable body is intentionally private. Reconstruct the body region
     'from the public assembled output and its title/header/footer metadata.
-    Private Shared Function GetTableBody(table As BESHStatNG.ResultTable) As Object(,)
+    Private Shared Function GetTableBody(table As Global.BESHStatNG.Core.ResultTable) As Object(,)
         Dim output = table.ToOutputModel()
         Dim rows As Integer = output.RowCount - output.TitleRows - output.HeaderTopRows - output.FooterRows
         Dim cols As Integer = output.ColumnCount - output.HeaderLeftColumns

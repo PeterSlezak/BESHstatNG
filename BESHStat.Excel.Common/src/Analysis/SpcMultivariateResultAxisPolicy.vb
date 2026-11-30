@@ -3,9 +3,9 @@ Option Strict On
 Option Infer On
 Imports System
 Imports System.Collections.Generic
-Imports BESHStatNG.StatisticalProcessControl
+Imports BESHStatNG.Core.StatisticalProcessControl
 
-Namespace ExcelCommon
+
     ''' <summary>Shallow detached context over immutable Core models; never refits or detects signals.</summary>
     Public NotInheritable Class SpcMultivariateResultContext
         Friend Sub New(result As SpcMultivariateFitResult)
@@ -54,4 +54,3 @@ Namespace ExcelCommon
             Return SpcInputData.FromIndividualSequence(values, labels, sequences, sourceRows, "Statistic")
         End Function
     End Class
-End Namespace

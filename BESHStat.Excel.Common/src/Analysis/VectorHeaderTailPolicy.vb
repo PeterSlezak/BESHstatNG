@@ -1,7 +1,7 @@
 Option Explicit On
 Option Strict On
 Imports System
-Namespace ExcelCommon
+
     Public NotInheritable Class VectorHeaderTailPolicy
         Private Sub New()
         End Sub
@@ -16,4 +16,3 @@ Namespace ExcelCommon
             Return result
         End Function
     End Class
-End Namespace

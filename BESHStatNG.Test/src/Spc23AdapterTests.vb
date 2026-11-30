@@ -3,8 +3,8 @@ Option Strict On
 Imports System
 Imports System.Linq
 Imports System.Reflection
-Imports BESHStatNG.ExcelCommon
-Imports BESHStatNG.StatisticalProcessControl
+Imports BESHStatNG.Excel.Common
+Imports BESHStatNG.Core.StatisticalProcessControl
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
 
 <TestClass>

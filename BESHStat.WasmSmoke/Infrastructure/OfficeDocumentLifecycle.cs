@@ -1,4 +1,4 @@
-using BESHStatNG.ExcelCommon;
+using BESHStatNG.Excel.Common;
 
 namespace BESHStat.WasmSmoke.Infrastructure;
 

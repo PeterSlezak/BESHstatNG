@@ -5,8 +5,8 @@ Option Infer On
 Imports System
 Imports System.Collections.Generic
 Imports System.Linq
-Imports BESHStatNG.DataManagement
-Imports BESHStatNG.Multivariate
+Imports BESHStatNG.Core.DataManagement
+Imports BESHStatNG.Core.Multivariate
 
 ''' <summary>Numerical axes only. The renderer owns axis-setting order and tick appearance.</summary>
 Public NotInheritable Class MultivariateAxes37

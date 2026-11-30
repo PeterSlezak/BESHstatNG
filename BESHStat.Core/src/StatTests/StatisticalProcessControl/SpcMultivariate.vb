@@ -677,7 +677,7 @@ Namespace StatisticalProcessControl
             Dim errorCode As Integer = 0
             Try
                 Dim ignoredInverse As Double(,) =
-                    Global.BESHStatNG.Matrix.MatrixDecompositionCore.InvertMatrix(values, "CHOL", errorCode, False)
+                    Global.BESHStatNG.Core.Matrix.MatrixDecompositionCore.InvertMatrix(values, "CHOL", errorCode, False)
             Catch ex As Exception
                 Throw New ArgumentException(
                     "The historical covariance matrix must be positive definite.",
@@ -1297,7 +1297,7 @@ Namespace StatisticalProcessControl
                 Dim matrix As Double(,) = ObservationsToMatrix(group.Observations)
                 group.MeanVector = ColumnMeans(matrix)
                 group.Covariance = If(group.Observations.Count > 1,
-                                      Global.BESHStatNG.Matrix.MatrixStatisticsCore.SampleCovariance(matrix),
+                                      Global.BESHStatNG.Core.Matrix.MatrixStatisticsCore.SampleCovariance(matrix),
                                       Nothing)
                 group.SourceRowIndices = CollectSourceRows(group.Observations)
                 Dim firstLabel As String = group.Observations(0).Label
@@ -1337,7 +1337,7 @@ Namespace StatisticalProcessControl
                 End If
                 Dim baselineMatrix As Double(,) = ObservationsToMatrix(baseline)
                 mean = ColumnMeans(baselineMatrix)
-                covariance = Global.BESHStatNG.Matrix.MatrixStatisticsCore.SampleCovariance(baselineMatrix)
+                covariance = Global.BESHStatNG.Core.Matrix.MatrixStatisticsCore.SampleCovariance(baselineMatrix)
                 covarianceDf = baseline.Count - 1
             End If
 
@@ -1726,7 +1726,7 @@ Namespace StatisticalProcessControl
             Dim sigmaMultiplier As Double = If(
                 request.GeneralizedVarianceSigmaMultiplier.HasValue,
                 request.GeneralizedVarianceSigmaMultiplier.Value,
-                distributions.NormSInv(1.0 - request.ControlLimitAlpha / 2.0))
+                Global.BESHStatNG.Core.distributions.NormSInv(1.0 - request.ControlLimitAlpha / 2.0))
 
             For i As Integer = 0 To groups.Count - 1
                 CheckCancellationPeriodically(i, cancellationRequested)
@@ -1738,7 +1738,7 @@ Namespace StatisticalProcessControl
                 End If
                 Dim subgroupCovarianceForStatistic As Double(,) =
                     AddDiagonal(group.Covariance, determinantRidge)
-                Dim statistic As Double = Math.Max(0.0, Global.BESHStatNG.Matrix.MatrixFactorizationCore.Determinant(
+                Dim statistic As Double = Math.Max(0.0, Global.BESHStatNG.Core.Matrix.MatrixFactorizationCore.Determinant(
                     subgroupCovarianceForStatistic))
                 Dim moments As DeterminantMoments = GeneralizedVarianceMoments(
                     subgroupSize, request.VariableCount)
@@ -1952,7 +1952,7 @@ Namespace StatisticalProcessControl
             Dim previousPointIndex As Integer = -1
             Dim upper As Double = If(request.MewmaControlLimit.HasValue,
                                      request.MewmaControlLimit.Value,
-                                     distributions.ChiSquareInv(1.0 - request.ControlLimitAlpha,
+                                     Global.BESHStatNG.Core.distributions.ChiSquareInv(1.0 - request.ControlLimitAlpha,
                                                                 model.EffectiveDimension))
             If Not request.MewmaControlLimit.HasValue Then
                 warnings.Add(
@@ -2182,9 +2182,9 @@ Namespace StatisticalProcessControl
             If historical Then
                 Return New LimitPair With {
                     .Lower = If(useLowerLimit,
-                                distributions.ChiSquareInv(tail, dimension),
+                                Global.BESHStatNG.Core.distributions.ChiSquareInv(tail, dimension),
                                 0.0),
-                    .Upper = distributions.ChiSquareInv(1.0 - tail, dimension)
+                    .Upper = Global.BESHStatNG.Core.distributions.ChiSquareInv(1.0 - tail, dimension)
                 }
             End If
             If baselineCount <= dimension + 1 Then
@@ -2199,10 +2199,10 @@ Namespace StatisticalProcessControl
                     baselineCount
                 Return New LimitPair With {
                     .Lower = If(useLowerLimit,
-                                multiplier * distributions.InverseRegularizedIncompleteBeta(
+                                multiplier * Global.BESHStatNG.Core.distributions.InverseRegularizedIncompleteBeta(
                                     tail, shapeA, shapeB),
                                 0.0),
-                    .Upper = multiplier * distributions.InverseRegularizedIncompleteBeta(
+                    .Upper = multiplier * Global.BESHStatNG.Core.distributions.InverseRegularizedIncompleteBeta(
                         1.0 - tail, shapeA, shapeB)
                 }
             End If
@@ -2211,11 +2211,11 @@ Namespace StatisticalProcessControl
                 (baselineCount * (baselineCount - dimension))
             Return New LimitPair With {
                 .Lower = If(useLowerLimit,
-                            factor * distributions.F_Inv(tail,
+                            factor * Global.BESHStatNG.Core.distributions.F_Inv(tail,
                                                          dimension,
                                                          baselineCount - dimension),
                             0.0),
-                .Upper = factor * distributions.F_Inv_RT(tail,
+                .Upper = factor * Global.BESHStatNG.Core.distributions.F_Inv_RT(tail,
                                                          dimension,
                                                          baselineCount - dimension)
             }
@@ -2232,7 +2232,7 @@ Namespace StatisticalProcessControl
             If historical Then
                 Return New LimitPair With {
                     .Lower = 0.0,
-                    .Upper = distributions.ChiSquareInv(1.0 - alpha, dimension)
+                    .Upper = Global.BESHStatNG.Core.distributions.ChiSquareInv(1.0 - alpha, dimension)
                 }
             End If
             If baselineGroupCount < 2 Then
@@ -2260,7 +2260,7 @@ Namespace StatisticalProcessControl
             End If
             Return New LimitPair With {
                 .Lower = 0.0,
-                .Upper = factor * distributions.F_Inv_RT(
+                .Upper = factor * Global.BESHStatNG.Core.distributions.F_Inv_RT(
                     alpha, dimension, denominatorDf)
             }
         End Function
@@ -2340,7 +2340,7 @@ Namespace StatisticalProcessControl
                     .UsedFallback = True
                 }
             End If
-            Dim z As Double = distributions.NormSInv(1.0 - alpha)
+            Dim z As Double = Global.BESHStatNG.Core.distributions.NormSInv(1.0 - alpha)
             Dim bracket As Double = 1.0 +
                 z * Math.Sqrt(2.0 * theta2 * h0 * h0) / theta1 +
                 theta2 * h0 * (h0 - 1.0) / (theta1 * theta1)
@@ -2359,8 +2359,8 @@ Namespace StatisticalProcessControl
         End Function
 
         Private Shared Function ComputeEigenInformation(covariance As Double(,)) As EigenInformation
-            Dim raw = Global.BESHStatNG.Matrix.MatrixStatisticsCore.EigenJk(covariance, 100, 0.000000000001)
-            Dim sorted = Global.BESHStatNG.Matrix.MatrixStatisticsCore.SortEigenpairsDescending(
+            Dim raw = Global.BESHStatNG.Core.Matrix.MatrixStatisticsCore.EigenJk(covariance, 100, 0.000000000001)
+            Dim sorted = Global.BESHStatNG.Core.Matrix.MatrixStatisticsCore.SortEigenpairsDescending(
                 raw.Eigenvalues, raw.Eigenvectors)
             Dim values As Double() = sorted.Item1
             Dim vectors As Double(,) = sorted.Item2
@@ -2403,14 +2403,14 @@ Namespace StatisticalProcessControl
                         "The covariance matrix is singular or numerically rank deficient.")
                 End If
                 Return New InverseInformation With {
-                    .Inverse = Global.BESHStatNG.Matrix.MatrixDecompositionCore.ComputePseudoInverse(covariance, tolerance),
+                    .Inverse = Global.BESHStatNG.Core.Matrix.MatrixDecompositionCore.ComputePseudoInverse(covariance, tolerance),
                     .UsedPseudoInverse = True
                 }
             End If
 
             Dim errorCode As Integer = 0
             Try
-                Dim inverse As Double(,) = Global.BESHStatNG.Matrix.MatrixDecompositionCore.InvertMatrix(
+                Dim inverse As Double(,) = Global.BESHStatNG.Core.Matrix.MatrixDecompositionCore.InvertMatrix(
                     covariance,
                     "CHOL",
                     errorCode,
@@ -2429,7 +2429,7 @@ Namespace StatisticalProcessControl
                     "The covariance matrix is singular or not positive definite.")
             End If
             Return New InverseInformation With {
-                .Inverse = Global.BESHStatNG.Matrix.MatrixDecompositionCore.ComputePseudoInverse(covariance, tolerance),
+                .Inverse = Global.BESHStatNG.Core.Matrix.MatrixDecompositionCore.ComputePseudoInverse(covariance, tolerance),
                 .UsedPseudoInverse = True
             }
         End Function
@@ -2947,7 +2947,7 @@ Namespace StatisticalProcessControl
         End Function
 
         Private Shared Function PositiveDeterminant(values As Double(,)) As Double
-            Dim determinant As Double = Global.BESHStatNG.Matrix.MatrixFactorizationCore.Determinant(CType(values.Clone(), Double(,)))
+            Dim determinant As Double = Global.BESHStatNG.Core.Matrix.MatrixFactorizationCore.Determinant(CType(values.Clone(), Double(,)))
             If determinant <= 0.0 OrElse Not SpcModelGuards.IsFinite(determinant) Then
                 Throw New InvalidOperationException(
                     "The fitted covariance matrix must have a positive determinant.")

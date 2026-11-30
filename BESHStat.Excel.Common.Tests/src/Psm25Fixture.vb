@@ -4,9 +4,9 @@ Option Infer On
 Imports System
 Imports System.Collections.Generic
 Imports System.Linq
-Imports BESHStatNG
-Imports BESHStatNG.CausalInference
-Imports BESHStatNG.ExcelCommon
+Imports BESHStatNG.Core, BESHStatNG
+Imports BESHStatNG.Core.CausalInference
+Imports BESHStatNG.Excel.Common
 
 Public NotInheritable Class Psm25Fixture
     Public Shared Function SourceRows(n As Integer) As Integer()

@@ -4,8 +4,8 @@ Imports System
 Imports System.Linq
 Imports System.Collections.Generic
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
-Imports BESHStatNG
-Imports BESHStatNG.ExcelCommon
+Imports BESHStatNG.Core, BESHStatNG
+Imports BESHStatNG.Excel.Common
 
 <TestClass>
 Public Class Graphics31SourceIdentityTests

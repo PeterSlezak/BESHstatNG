@@ -1,5 +1,7 @@
 # What's New
 
+- Developer maintenance: portable .NET types now use `BESHStatNG.Core` and `BESHStatNG.Excel.Common`. .NET source and reflection consumers must use the new owning namespaces and recompile; assembly names, worksheet functions/options and stable wire contracts are preserved. Managed namespace/compatibility verification is complete; native owner retesting remains pending.
+
 - Developer maintenance: Windows callers directly use existing Core and Excel.Common contracts where redundant forwarding methods were removed. Statistical calculations, worksheet function names/options, reports and chart workflows retain their existing behavior.
 
 

@@ -2,7 +2,7 @@ Option Explicit On
 Option Strict Off
 Imports System
 Imports System.Collections.Generic
-Imports BESHStatNG
+Imports BESHStatNG.Core, BESHStatNG
 ' Frozen b48877406c3c185a992d5dd5c42f951611a52569 source; no native execution.
 Friend Class LegacyRegressionRemoval08
     Private Function IsDerivedEffectKey(effectText As String) As Boolean
@@ -81,7 +81,7 @@ Friend Class LegacyRegressionRemoval08
             Dim expVal As Integer
             If Integer.TryParse(expStr, expVal) Then
                 Dim baseKey As String = Left$(s, pCaret - 1).Trim()
-                out.Add(Global.BESHStatNG.RegressionDesignCore.StripOuterDoubleQuotesPublic(baseKey))
+                out.Add(Global.BESHStatNG.Core.RegressionDesignCore.StripOuterDoubleQuotesPublic(baseKey))
                 Return out
             End If
         End If
@@ -90,7 +90,7 @@ Friend Class LegacyRegressionRemoval08
         If InStr(s, ":") > 0 AndAlso InStr(s, ChrW(34)) > 0 Then
             Dim parts() As String = Split(s, ":")
             For Each p As String In parts
-                Dim k As String = Global.BESHStatNG.RegressionDesignCore.StripOuterDoubleQuotesPublic(p.Trim())
+                Dim k As String = Global.BESHStatNG.Core.RegressionDesignCore.StripOuterDoubleQuotesPublic(p.Trim())
                 If k <> String.Empty Then out.Add(k)
             Next
             If out.Count >= 2 Then Return out

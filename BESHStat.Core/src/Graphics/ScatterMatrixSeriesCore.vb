@@ -4,13 +4,13 @@ Imports System
 Imports System.Linq
 Public Module ScatterMatrixSeriesCore
     Public Function Correlations(data(,) As Double) As Double(,)
-        Return Matrix.CorrelationMatrixCore.Compute(DirectCast(data.Clone(), Double(,)), "r")
+        Return Global.BESHStatNG.Core.Matrix.CorrelationMatrixCore.Compute(DirectCast(data.Clone(), Double(,)), "r")
     End Function
     Public Function GridPosition(index As Integer, variables As Integer) As Double
         Return index * 1 / variables
     End Function
     Public Function PanelValues(data(,) As Double, variableOrdinal As Integer) As Double()
-        Return DataManagement.ArrayUtilities.GetColumn(DirectCast(data.Clone(), Double(,)), variableOrdinal)
+        Return Global.BESHStatNG.Core.DataManagement.ArrayUtilities.GetColumn(DirectCast(data.Clone(), Double(,)), variableOrdinal)
     End Function
     Public Function PanelCoordinates(input(,) As Double, margin As Double, regression As Boolean) As ScatterMatrixPanelData
         Dim ScaledData = DirectCast(input.Clone(), Double(,)), p = input.GetLength(1)
@@ -22,9 +22,9 @@ Public Module ScatterMatrixSeriesCore
         Const gToDeleteGridLineValue As Double = -100
             If pbDisplayRegLines Then
                 For i = 0 To p - 1
-                    tmp = DataManagement.ArrayUtilities.GetColumn(ScaledData, i)
+                    tmp = Global.BESHStatNG.Core.DataManagement.ArrayUtilities.GetColumn(ScaledData, i)
                     For j = 0 To p - 1
-                        tmp2 = DataManagement.ArrayUtilities.GetColumn(ScaledData, j)
+                        tmp2 = Global.BESHStatNG.Core.DataManagement.ArrayUtilities.GetColumn(ScaledData, j)
                         intercepts_scaled(i, j) = Intercept(tmp2, tmp)
                         slopes_scaled(i, j) = Slope(tmp2, tmp)
                     Next

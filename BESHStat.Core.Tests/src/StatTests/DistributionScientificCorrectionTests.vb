@@ -1,7 +1,9 @@
 Option Strict On
 Option Explicit On
+Imports BESHStatNG.Core
+Imports BESHStatNG.Core.distributions
 
-Imports D = BESHStatNG.distributions.Distributions
+Imports D = BESHStatNG.Core.distributions.Distributions
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
 
 <TestClass>
@@ -107,7 +109,7 @@ Public Class DistributionScientificCorrectionTests
     <TestMethod>
     Public Sub SmallShapeGamma_PreservesBothSevereTails()
         ' Independent R pgamma and upper-tail log-probability root.
-        Dim lower As Double = BESHStatNG.StatFunc.LowerIncompleteGamma(0.1, 1.0E-100)
+        Dim lower As Double = Global.BESHStatNG.Core.StatFunc.LowerIncompleteGamma(0.1, 1.0E-100)
         Assert.AreEqual(0.000000000105113700611178, lower, 0.0000000000000000001)
         Assert.AreEqual(0.529474018105229, D.ChiSquareInv(1.0 - 0.00000001, 0.00000002), 0.0000000001)
         For Each df As Double In New Double() {0.1, 1.0, 2.0, 5.5, 1000.0}

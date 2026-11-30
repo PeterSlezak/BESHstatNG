@@ -6,8 +6,8 @@ Imports System.IO
 Imports System.Linq
 Imports System.Text.Json
 Imports System.Text.Json.Nodes
-Imports BESHStatNG
-Imports BESHStatNG.ExcelCommon
+Imports BESHStatNG.Core, BESHStatNG
+Imports BESHStatNG.Excel.Common
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
 
 ' Semantic assertions come from source, never from self-generated numerical references.

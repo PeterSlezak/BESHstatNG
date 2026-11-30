@@ -1,9 +1,10 @@
 Option Strict On
 Option Explicit On
+Imports BESHStatNG.Core
 Imports System
 Imports System.Linq
 Imports System.Collections.Generic
-Imports BESHStatNG.ExcelCommon
+Imports BESHStatNG.Excel.Common
 Imports Control = BESHStatNG.Test.Harness46.FakeControl46
 Imports ExcelDnaResultWriter = BESHStatNG.Test.Harness46.FakeResultWriter46
 Imports Range = BESHStatNG.Test.Harness46.FakeRange46
@@ -619,19 +620,19 @@ Partial Friend Class Ui82x2Projection46
  End Function
     Private Sub btCompute_Click(sender As Object, e As System.EventArgs) Handles btCompute.Click
         Try
-            Dim options As New ExcelCommon.TwoByTwoReportOptions With {
+            Dim options As New Global.BESHStatNG.Excel.Common.TwoByTwoReportOptions With {
                 .Alpha = CDbl(Me.spinBtnAlpha.Value), .Fisher = Me.ckFisher.Checked,
                 .ChiSquare = Me.ckChi2.Checked, .Association = Me.ckAssociation.Checked,
                 .Liddell = Me.ckLiddel.Checked, .OddsRatio = Me.ckOR.Checked, .RiskRatio = Me.ckRR.Checked}
-            Dim report As ExcelCommon.ContingencyReportResult
+            Dim report As Global.BESHStatNG.Excel.Common.ContingencyReportResult
             If Me.optWorksheetData.Checked Then
                 Dim input = WindowsContingencyInputAdapter.ParseWorksheet(Me.getDataMultipleGroups(),
-                    New ExcelCommon.SpreadsheetContingencyCountParseOptions With {.HasColumnHeaders = False, .HasRowLabels = False}, True)
+                    New Global.BESHStatNG.Excel.Common.SpreadsheetContingencyCountParseOptions With {.HasColumnHeaders = False, .HasRowLabels = False}, True)
                 If Not input.Success Then
-                    FakeMessages46.Record(input.Validation.Issues.First(Function(i) i.Severity = ExcelCommon.SpreadsheetValidationSeverity.Error).Message, vbOKOnly, "2x2 table analysis")
+                    FakeMessages46.Record(input.Validation.Issues.First(Function(i) i.Severity = Global.BESHStatNG.Excel.Common.SpreadsheetValidationSeverity.Error).Message, vbOKOnly, "2x2 table analysis")
                     Exit Sub
                 End If
-                report = ExcelCommon.ContingencyReportPolicy.TwoByTwo(input.Data, options)
+                report = Global.BESHStatNG.Excel.Common.ContingencyReportPolicy.TwoByTwo(input.Data, options)
             ElseIf Me.optScreenData.Checked Then
                 report = WindowsContingencyInputAdapter.AnalyzeDialog(CDbl(Me.spinBtnA.Value), CDbl(Me.spinBtnB.Value),
                     CDbl(Me.spinBtnC.Value), CDbl(Me.spinBtnD.Value), options)
@@ -640,12 +641,12 @@ Partial Friend Class Ui82x2Projection46
                 Exit Sub
             End If
             For Each issue In report.Validation.Issues
-                If issue.Severity = ExcelCommon.SpreadsheetValidationSeverity.Warning Then
+                If issue.Severity = Global.BESHStatNG.Excel.Common.SpreadsheetValidationSeverity.Warning Then
                     FakeMessages46.Record(issue.Message, vbOKOnly, "Fisher's exact test")
                 End If
             Next
             If Not report.Success Then
-                FakeMessages46.Record(report.Validation.Issues.First(Function(i) i.Severity = ExcelCommon.SpreadsheetValidationSeverity.Error).Message, vbOKOnly, "2x2 table analysis")
+                FakeMessages46.Record(report.Validation.Issues.First(Function(i) i.Severity = Global.BESHStatNG.Excel.Common.SpreadsheetValidationSeverity.Error).Message, vbOKOnly, "2x2 table analysis")
                 Exit Sub
             End If
             Dim res = report.ToLegacyTables()
@@ -692,19 +693,19 @@ Partial Friend Class Ui8ProportionsProjection46
  Friend WithEvents spinBtnB As New FakeControl46()
     Private Sub btCompute_Click(sender As Object, e As System.EventArgs) Handles btCompute.Click
         Try
-            Dim mode = ExcelCommon.ProportionsInputPolicy.ModeFromChoices(Me.optSingle.Checked, Me.optIndependent.Checked, Me.optPaired.Checked)
-            Dim hypothesis As ExcelCommon.IndependentProportionsHypothesis = ExcelCommon.IndependentProportionsHypothesis.Superiority
+            Dim mode = Global.BESHStatNG.Excel.Common.ProportionsInputPolicy.ModeFromChoices(Me.optSingle.Checked, Me.optIndependent.Checked, Me.optPaired.Checked)
+            Dim hypothesis As Global.BESHStatNG.Excel.Common.IndependentProportionsHypothesis = Global.BESHStatNG.Excel.Common.IndependentProportionsHypothesis.Superiority
             Select Case Me.cbHypothesisType.SelectedItem
-                Case "Noninferiority" : hypothesis = ExcelCommon.IndependentProportionsHypothesis.Noninferiority
-                Case "Equivalence" : hypothesis = ExcelCommon.IndependentProportionsHypothesis.Equivalence
+                Case "Noninferiority" : hypothesis = Global.BESHStatNG.Excel.Common.IndependentProportionsHypothesis.Noninferiority
+                Case "Equivalence" : hypothesis = Global.BESHStatNG.Excel.Common.IndependentProportionsHypothesis.Equivalence
             End Select
-            If mode = ExcelCommon.ProportionsMode.Independent AndAlso Not Me.ValidateIndependentMargin() Then Exit Sub
+            If mode = Global.BESHStatNG.Excel.Common.ProportionsMode.Independent AndAlso Not Me.ValidateIndependentMargin() Then Exit Sub
             Dim report = WindowsContingencyInputAdapter.AnalyzeProportions(mode, hypothesis,
-                CDbl(Me.spinBtnA.Value), CDbl(Me.spinBtnB.Value), If(mode = ExcelCommon.ProportionsMode.Independent, CDbl(Me.spinBtnC.Value), 0.0),
-                If(mode = ExcelCommon.ProportionsMode.SingleSample, 0.0, If(mode = ExcelCommon.ProportionsMode.Independent, CDbl(Me.spinBtnD.Value), CDbl(Me.spinBtnC.Value))),
-                If(mode = ExcelCommon.ProportionsMode.Paired, CDbl(Me.spinBtnD.Value), 0.0), CDbl(Me.spinBtnAlpha.Value), CDbl(Me.spinBtnMargin_IndProp.Value))
+                CDbl(Me.spinBtnA.Value), CDbl(Me.spinBtnB.Value), If(mode = Global.BESHStatNG.Excel.Common.ProportionsMode.Independent, CDbl(Me.spinBtnC.Value), 0.0),
+                If(mode = Global.BESHStatNG.Excel.Common.ProportionsMode.SingleSample, 0.0, If(mode = Global.BESHStatNG.Excel.Common.ProportionsMode.Independent, CDbl(Me.spinBtnD.Value), CDbl(Me.spinBtnC.Value))),
+                If(mode = Global.BESHStatNG.Excel.Common.ProportionsMode.Paired, CDbl(Me.spinBtnD.Value), 0.0), CDbl(Me.spinBtnAlpha.Value), CDbl(Me.spinBtnMargin_IndProp.Value))
             If Not report.Success Then
-                Dim issue = report.Validation.Issues.First(Function(i) i.Severity = ExcelCommon.SpreadsheetValidationSeverity.Error)
+                Dim issue = report.Validation.Issues.First(Function(i) i.Severity = Global.BESHStatNG.Excel.Common.SpreadsheetValidationSeverity.Error)
                 FakeMessages46.Record(issue.Message, vbOKOnly, "Data input")
                 If issue.FieldPath = "counts.total2" OrElse issue.FieldPath = "counts.responders2" Then
                     Me.spinBtnC.Select()

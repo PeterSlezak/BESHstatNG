@@ -6,7 +6,7 @@ Imports System
 Imports System.Collections.Generic
 Imports System.Linq
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
-Imports BESHStatNG.CausalInference
+Imports BESHStatNG.Core.CausalInference
 
 <TestClass>
 Public Class PsmDiagnosticsInferenceCoreTests

@@ -1,11 +1,13 @@
 Option Explicit On
 Option Strict On
+Imports BESHStatNG.Core
+Imports BESHStatNG.Core.AppInfrastructure
 
 Imports System
 Imports System.Collections.Generic
 Imports System.Linq
 Imports System.Threading
-Imports BESHStatNG.ExcelCommon
+Imports BESHStatNG.Excel.Common
 
 ''' <summary>Detached computation and legacy conversion only. Never acquires Excel, creates
 ''' controls, selects an output destination or writes. Box calculation stays in Windows
@@ -20,9 +22,9 @@ Public NotInheritable Class WindowsAssumptionReportAdapter
         Dim result = AssumptionReportPolicy.Build(input, options, cancellation)
         For Each issue In result.Validation.Issues
             Select Case issue.Code
-                Case "NORMALITY_SW_NOT_APPLICABLE" : AppInfrastructure.CoreServices.Log("N not in range between 3 and 5000")
-                Case "NORMALITY_DA_NOT_APPLICABLE" : AppInfrastructure.CoreServices.Log("N not >= 9")
-                Case "NORMALITY_AD_NOT_APPLICABLE" : AppInfrastructure.CoreServices.Log("N not > 1")
+                Case "NORMALITY_SW_NOT_APPLICABLE" : Global.BESHStatNG.Core.AppInfrastructure.CoreServices.Log("N not in range between 3 and 5000")
+                Case "NORMALITY_DA_NOT_APPLICABLE" : Global.BESHStatNG.Core.AppInfrastructure.CoreServices.Log("N not >= 9")
+                Case "NORMALITY_AD_NOT_APPLICABLE" : Global.BESHStatNG.Core.AppInfrastructure.CoreServices.Log("N not > 1")
             End Select
         Next
         'Existing Core calls sort the actual vectors. Replay only that computational effect

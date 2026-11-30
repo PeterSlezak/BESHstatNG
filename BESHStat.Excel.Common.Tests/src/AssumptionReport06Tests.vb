@@ -1,13 +1,14 @@
 Option Explicit On
 Option Strict On
+Imports BESHStatNG.Core.assumptions
 Imports System
 Imports System.Collections.Generic
 Imports System.Globalization
 Imports System.Linq
 Imports System.Threading
 Imports System.Threading.Tasks
-Imports BESHStatNG
-Imports BESHStatNG.ExcelCommon
+Imports BESHStatNG.Core, BESHStatNG
+Imports BESHStatNG.Excel.Common
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
 
 <TestClass>
@@ -30,7 +31,7 @@ Public Class AssumptionReport06Tests
         Assert.AreEqual(n > 1, eligible.AndersonDarling)
         If n >= 4999 Then
             'Existing Core integer denominator overflows; no arithmetic correction is authorized.
-            Assert.ThrowsException(Of OverflowException)(Sub() assumptions.DAgostino(DirectCast(original.Clone(), Double()), ""))
+            Assert.ThrowsException(Of OverflowException)(Sub() Global.BESHStatNG.Core.assumptions.DAgostino(DirectCast(original.Clone(), Double()), ""))
             Assert.IsFalse(result.Success)
             Assert.AreEqual(0, result.Tables.Count)
             Assert.AreEqual("ASSUMPTION_CORE_FAILURE", result.Validation.Issues.Last().Code)
@@ -47,7 +48,7 @@ Public Class AssumptionReport06Tests
         Assert.IsTrue(table.PvalueCells.All(Function(c) c.BodyColumn = 2))
         If n > 3 AndAlso n < 5000 Then
             Dim err As String = Nothing
-            Dim expected = assumptions.ShapiroWilk(DirectCast(original.Clone(), Double()), err)
+            Dim expected = Global.BESHStatNG.Core.assumptions.ShapiroWilk(DirectCast(original.Clone(), Double()), err)
             Assert.AreEqual(expected.TestStatistics1, CDbl(table.Values(2, 1)), 1.0E-12)
             Assert.AreEqual(expected.Pvalue, CDbl(table.Values(3, 1)), 1.0E-12)
         Else
@@ -55,12 +56,12 @@ Public Class AssumptionReport06Tests
             Assert.IsTrue(result.Validation.Issues.Any(Function(i) i.Code = "NORMALITY_SW_NOT_APPLICABLE"))
         End If
         If n >= 9 Then
-            Dim expected = assumptions.DAgostino(DirectCast(original.Clone(), Double()), "")
+            Dim expected = Global.BESHStatNG.Core.assumptions.DAgostino(DirectCast(original.Clone(), Double()), "")
             Assert.AreEqual(expected.Pvalue, CDbl(table.Values(6, 1)), 1.0E-12)
         Else
             Assert.AreEqual("NA n<9", table.Values(4, 1))
         End If
-        Dim ad = assumptions.AndersonDarlingTEST(DirectCast(original.Clone(), Double()))
+        Dim ad = Global.BESHStatNG.Core.assumptions.AndersonDarlingTEST(DirectCast(original.Clone(), Double()))
         Assert.AreEqual(ad.Pvalue, CDbl(table.Values(9, 1)), 1.0E-12)
         CollectionAssert.AreEqual(Sample(n), original)
     End Sub
@@ -115,13 +116,13 @@ Public Class AssumptionReport06Tests
         Dim index = 0
         For Each flag In {1, 2, 4, 8}
             If (bits And flag) = 0 Then Continue For
-            Dim expected As BESHStatNG.TestResult
+            Dim expected As Global.BESHStatNG.Core.TestResult
             Dim label As String
             Select Case flag
-                Case 1 : expected = assumptions.FlignerKilleenTEST(inputData.Groups) : label = "Fligner-Killeen"
-                Case 2 : expected = assumptions.LeveneTEST(inputData.Groups, True) : label = "Levene"
-                Case 4 : expected = assumptions.SquaredRanksTestVARIANCE(inputData.Groups) : label = "Squared Ranks"
-                Case Else : expected = assumptions.BartlettTEST(inputData.Groups) : label = "Bartlett"
+                Case 1 : expected = Global.BESHStatNG.Core.assumptions.FlignerKilleenTEST(inputData.Groups) : label = "Fligner-Killeen"
+                Case 2 : expected = Global.BESHStatNG.Core.assumptions.LeveneTEST(inputData.Groups, True) : label = "Levene"
+                Case 4 : expected = Global.BESHStatNG.Core.assumptions.SquaredRanksTestVARIANCE(inputData.Groups) : label = "Squared Ranks"
+                Case Else : expected = Global.BESHStatNG.Core.assumptions.BartlettTEST(inputData.Groups) : label = "Bartlett"
             End Select
             Assert.AreEqual(label, table.Values(1 + 3 * index, 0))
             Assert.AreEqual(expected.TestStatistics1, CDbl(table.Values(2 + 3 * index, 1)), 1.0E-12)
@@ -142,13 +143,13 @@ Public Class AssumptionReport06Tests
         Dim model = result.Tables(0).ToLegacyTable().ToOutputModel()
         Assert.AreEqual(0.05D, model.Values(1, 1))
         If method = AssumptionOutlierMethod.Grubbs Then
-            Dim core = assumptions.Grubbs(DirectCast(values.Clone(), Double()), 0.05)
+            Dim core = Global.BESHStatNG.Core.assumptions.Grubbs(DirectCast(values.Clone(), Double()), 0.05)
             Assert.AreEqual(core.TestStatistics1, model.Values(2, 1))
             Assert.AreEqual(core.TestStatistics2, model.Values(3, 1))
             Assert.AreEqual(core.strSpecialInformation, model.Values(4, 1))
         Else
             Assert.AreEqual(14, model.RowCount)
-            Dim core = assumptions.Rosner(DirectCast(values.Clone(), Double()), 0.05)
+            Dim core = Global.BESHStatNG.Core.assumptions.Rosner(DirectCast(values.Clone(), Double()), 0.05)
             Assert.AreEqual(If(core Is Nothing, 0, core.Length), model.Values(2, 1))
             Assert.AreEqual("List of Outliers:", model.Values(3, 1))
             If core IsNot Nothing Then Assert.AreEqual(core(0), model.Values(4, 1))

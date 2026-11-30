@@ -1,11 +1,12 @@
 Option Explicit On
+Imports BESHStatNG.Core
 
 Imports System
 Imports System.Collections.Generic
 Imports System.Linq
 Imports Microsoft.Office.Interop.Excel
-Imports BESHStatNG.CausalInference
-Imports BESHStatNG.ExcelCommon
+Imports BESHStatNG.Core.CausalInference
+Imports BESHStatNG.Excel.Common
 
 Namespace graphics
 

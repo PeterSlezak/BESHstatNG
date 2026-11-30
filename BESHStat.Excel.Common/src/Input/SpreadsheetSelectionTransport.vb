@@ -1,11 +1,12 @@
 Option Explicit On
 Option Strict On
+Imports BESHStatNG.Core
 
 Imports System
 Imports System.Collections.Generic
 Imports System.Linq
 
-Namespace ExcelCommon
+
     Public Enum SpreadsheetAreaAlignment
         RequireIdenticalRows = 0
         PhysicalIntersection = 1
@@ -78,7 +79,7 @@ Namespace ExcelCommon
                 If(origins(area).StartColumn > 0, origins(area).StartColumn + column, 0), origins(area))
         End Function
 
-        Public Function ToCoreDataTable(names As String(), Optional policy As SpreadsheetCellPolicyOptions = Nothing) As Global.BESHStatNG.CoreDataTable
+        Public Function ToCoreDataTable(names As String(), Optional policy As SpreadsheetCellPolicyOptions = Nothing) As Global.BESHStatNG.Core.CoreDataTable
             If rows.Any(Function(r) r <= 0) Then Throw New ArgumentException("Physical row provenance is required for this Core bridge.")
             Dim issues As New List(Of SpreadsheetValidationIssue)
             Dim options = If(policy, New SpreadsheetCellPolicyOptions())
@@ -251,4 +252,3 @@ Namespace ExcelCommon
                 .Rows = input.Rows.Select(Function(r) r.Select(Function(c) CloneCell(c)).ToList()).ToList()}
         End Function
     End Class
-End Namespace

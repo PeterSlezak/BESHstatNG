@@ -2,8 +2,8 @@ Option Explicit On
 Option Strict On
 
 Imports System
-Imports BESHStatNG.AppInfrastructure
-Imports BESHStatNG.Matrix
+Imports BESHStatNG.Core.AppInfrastructure
+Imports BESHStatNG.Core.Matrix
 
 Namespace regression
 

@@ -3,7 +3,7 @@ Option Strict On
 
 Imports System
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
-Imports BESHStatNG.regression
+Imports BESHStatNG.Core.regression
 
 <TestClass>
 Public Class MixedModelFitRequestOptimizerCoreTests

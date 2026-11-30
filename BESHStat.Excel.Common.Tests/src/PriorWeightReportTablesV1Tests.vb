@@ -1,10 +1,10 @@
 Option Explicit On
 Option Strict On
 Imports System
-Imports BESHStatNG
-Imports BESHStatNG.regression
-Imports BESHStatNG.Reporting
-Imports BESHStatNG.ExcelCommon
+Imports BESHStatNG.Core, BESHStatNG
+Imports BESHStatNG.Core.regression
+Imports BESHStatNG.Core.Reporting
+Imports BESHStatNG.Excel.Common
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
 
 <TestClass>

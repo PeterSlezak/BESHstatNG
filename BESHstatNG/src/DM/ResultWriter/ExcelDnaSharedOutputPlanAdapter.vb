@@ -1,12 +1,13 @@
 Option Explicit On
 Option Strict On
+Imports BESHStatNG.Core
 
 Imports System
 Imports System.Collections.Generic
 Imports System.Globalization
 Imports System.Linq
-Imports BESHStatNG.ExcelCommon
-Imports BESHStatNG.AppInfrastructure
+Imports BESHStatNG.Excel.Common
+Imports BESHStatNG.Core.AppInfrastructure, BESHStatNG.AppInfrastructure
 
 ' The form's complete shared-output orchestration, with only native host operations
 ' injected. Tests use real analysis results and the real projection/intent/actions gate.

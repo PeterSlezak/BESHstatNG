@@ -4,12 +4,16 @@ Option Strict On
 Imports System
 Imports System.Globalization
 
-Namespace ExcelCommon
+
 
     ''' <summary>Excel workbook date basis. Unknown never silently assumes 1900.</summary>
+    <Global.System.Runtime.Serialization.DataContract(Name:="SpreadsheetDateSystem", Namespace:="http://schemas.datacontract.org/2004/07/BESHStatNG.ExcelCommon")>
     Public Enum SpreadsheetDateSystem
+        <Global.System.Runtime.Serialization.EnumMember(Value:="Unknown")>
         Unknown = 0
+        <Global.System.Runtime.Serialization.EnumMember(Value:="Excel1900")>
         Excel1900 = 1
+        <Global.System.Runtime.Serialization.EnumMember(Value:="Excel1904")>
         Excel1904 = 2
     End Enum
 
@@ -250,4 +254,3 @@ Namespace ExcelCommon
             Return serial
         End Function
     End Class
-End Namespace

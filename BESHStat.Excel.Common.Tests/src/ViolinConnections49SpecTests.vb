@@ -9,8 +9,8 @@ Imports System.Linq
 Imports System.Runtime.Serialization.Json
 Imports System.Text
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
-Imports BESHStatNG
-Imports BESHStatNG.ExcelCommon
+Imports BESHStatNG.Core, BESHStatNG
+Imports BESHStatNG.Excel.Common
 
 <TestClass>
 Public Class ViolinConnections49SpecTests

@@ -2,6 +2,7 @@
 Option Strict On
 Option Infer On
 Option Compare Binary
+Imports BESHStatNG.Core
 
 Imports System
 Imports System.Collections.Generic
@@ -10,10 +11,10 @@ Imports System.Globalization
 Imports System.Linq
 Imports System.Runtime.InteropServices
 Imports System.Windows.Forms
-Imports BESHStatNG.ExcelCommon
-Imports BESHStatNG.AppInfrastructure
-Imports BESHStatNG.StatisticalProcessControl
-Imports Excel = Microsoft.Office.Interop.Excel
+Imports BESHStatNG.Excel.Common
+Imports BESHStatNG.Core.AppInfrastructure, BESHStatNG.AppInfrastructure
+Imports BESHStatNG.Core.StatisticalProcessControl
+Imports InteropExcel = Microsoft.Office.Interop.Excel
 
 Public Class Ui21ControlCharts
 
@@ -21,8 +22,8 @@ Public Class Ui21ControlCharts
     Private Const MinimumFormHeight As Integer = 740
     Private Const NoneColumnText As String = "(none)"
 
-    Private pWorksheet As Excel.Worksheet
-    Private pWorkbook As Excel.Workbook
+    Private pWorksheet As InteropExcel.Worksheet
+    Private pWorkbook As InteropExcel.Workbook
     Private pColumnInfo As New Dictionary(Of String, VarColumnInfo)(StringComparer.Ordinal)
     Private pCancelRequested As Boolean
     Private pBusy As Boolean
@@ -604,11 +605,11 @@ Public Class Ui21ControlCharts
 #Region "Worksheet and data-role selection"
 
     Public Sub Populate(ws As Object)
-        Dim worksheet As Excel.Worksheet = TryCast(ws, Excel.Worksheet)
+        Dim worksheet As InteropExcel.Worksheet = TryCast(ws, InteropExcel.Worksheet)
         If worksheet Is Nothing Then Throw New ArgumentException("An Excel worksheet is required.", NameOf(ws))
 
         pWorksheet = worksheet
-        pWorkbook = DirectCast(worksheet.Parent, Excel.Workbook)
+        pWorkbook = DirectCast(worksheet.Parent, InteropExcel.Workbook)
         ReloadColumnLists(clearAssignments:=False)
     End Sub
 
@@ -621,14 +622,14 @@ Public Class Ui21ControlCharts
 
         Dim finalColumn As Integer = LastColumnInSheet(pWorksheet)
         Dim maxRows As Integer = MaxRowsInSheet(pWorksheet)
-        Dim headerRange As Excel.Range = pWorksheet.Range(pWorksheet.Cells(1, 1), pWorksheet.Cells(1, finalColumn))
+        Dim headerRange As InteropExcel.Range = pWorksheet.Range(pWorksheet.Cells(1, 1), pWorksheet.Cells(1, finalColumn))
         pColumnInfo = VarNamesToLBox(headerRange, maxRows, lbAllColumns, bNumeric_only:=False)
 
         cbSheetsList.BeginUpdate()
         Try
             cbSheetsList.Items.Clear()
             For Each sheetObject As Object In pWorkbook.Worksheets
-                Dim sheet As Excel.Worksheet = TryCast(sheetObject, Excel.Worksheet)
+                Dim sheet As InteropExcel.Worksheet = TryCast(sheetObject, InteropExcel.Worksheet)
                 If sheet IsNot Nothing Then cbSheetsList.Items.Add(sheet.Name)
             Next
             cbSheetsList.SelectedIndex = cbSheetsList.FindStringExact(pWorksheet.Name)
@@ -748,7 +749,7 @@ Public Class Ui21ControlCharts
         Dim selectedName As String = cbSheetsList.SelectedItem.ToString()
         Dim changed As Boolean = pWorksheet Is Nothing OrElse
             Not String.Equals(pWorksheet.Name, selectedName, StringComparison.Ordinal)
-        pWorksheet = DirectCast(pWorkbook.Worksheets(selectedName), Excel.Worksheet)
+        pWorksheet = DirectCast(pWorkbook.Worksheets(selectedName), InteropExcel.Worksheet)
         ReloadColumnLists(clearAssignments:=changed)
     End Sub
 
@@ -1120,7 +1121,7 @@ Public Class Ui21ControlCharts
         row.Cells(colStageFirstPoint.Index).Value = firstPoint
         row.Cells(colStageLastPoint.Index).Value = lastPoint
         row.Cells(colStagePhase.Index).Value = If(phase = SpcPhase.PhaseI, "Phase I", "Phase II")
-        row.Cells(colStageLimitMode.Index).Value = Global.BESHStatNG.ExcelCommon.SpcDialogOptionTextPolicy.StageLimitModeText(limitMode)
+        row.Cells(colStageLimitMode.Index).Value = Global.BESHStatNG.Excel.Common.SpcDialogOptionTextPolicy.StageLimitModeText(limitMode)
         row.Cells(colStageReferenceID.Index).Value = referenceStageId
     End Sub
 
@@ -1183,7 +1184,7 @@ Public Class Ui21ControlCharts
             Dim imported = SpcExclusionPolicy.Import(context.PointMap, flags, reasons)
 
             dgvExclusions.Rows.Clear()
-            Dim scopeText As String = Global.BESHStatNG.ExcelCommon.SpcDialogOptionTextPolicy.ExclusionScopeText(SelectedComboValue(Of SpcExclusionScope)(cbImportedExclusionScope))
+            Dim scopeText As String = Global.BESHStatNG.Excel.Common.SpcDialogOptionTextPolicy.ExclusionScopeText(SelectedComboValue(Of SpcExclusionScope)(cbImportedExclusionScope))
             For Each item In imported
                 Dim rowIndex As Integer = dgvExclusions.Rows.Add()
                 Dim row As DataGridViewRow = dgvExclusions.Rows(rowIndex)
@@ -1295,12 +1296,12 @@ Public Class Ui21ControlCharts
         row.Cells(colRuleNumber.Index).Value = rule.RuleNumber
         row.Cells(colRuleCode.Index).Value = rule.RuleCode
         row.Cells(colRuleName.Index).Value = rule.DisplayName
-        row.Cells(colRuleKind.Index).Value = Global.BESHStatNG.ExcelCommon.SpcDialogOptionTextPolicy.RuleKindText(rule.Kind)
+        row.Cells(colRuleKind.Index).Value = Global.BESHStatNG.Excel.Common.SpcDialogOptionTextPolicy.RuleKindText(rule.Kind)
         row.Cells(colRuleWindow.Index).Value = rule.WindowSize
         row.Cells(colRuleMinimumPoints.Index).Value = rule.MinimumPoints
         row.Cells(colRuleSigma.Index).Value = rule.SigmaThreshold
-        row.Cells(colRuleSide.Index).Value = Global.BESHStatNG.ExcelCommon.SpcDialogOptionTextPolicy.RuleSideText(rule.Side)
-        row.Cells(colRuleScope.Index).Value = Global.BESHStatNG.ExcelCommon.SpcDialogOptionTextPolicy.RuleScopeText(rule.Scope)
+        row.Cells(colRuleSide.Index).Value = Global.BESHStatNG.Excel.Common.SpcDialogOptionTextPolicy.RuleSideText(rule.Side)
+        row.Cells(colRuleScope.Index).Value = Global.BESHStatNG.Excel.Common.SpcDialogOptionTextPolicy.RuleScopeText(rule.Scope)
         row.Tag = rule.Description
     End Sub
 
@@ -1538,15 +1539,15 @@ Public Class Ui21ControlCharts
 
     Private Function BuildStagesFromGrid(input As SpcInputData) As SpcStageDefinition()
         Dim stages As New List(Of SpcStageDefinition)()
-        Dim logicalPointCount As Integer = Global.BESHStatNG.ExcelCommon.SpcInputPointPolicy.LogicalPointCount(input)
+        Dim logicalPointCount As Integer = Global.BESHStatNG.Excel.Common.SpcInputPointPolicy.LogicalPointCount(input)
         For Each row As DataGridViewRow In dgvStages.Rows
             If row.IsNewRow OrElse GridRowIsBlank(row) Then Continue For
             Dim stageId As String = CellText(row, colStageID.Index)
             Dim displayName As String = CellText(row, colStageDisplayName.Index)
             Dim firstPoint As Integer = RequiredIntegerCell(row, colStageFirstPoint.Index, "First point")
             Dim lastPoint As Integer = RequiredIntegerCell(row, colStageLastPoint.Index, "Last point")
-            Dim phase As SpcPhase = Global.BESHStatNG.ExcelCommon.SpcPhaseStagePolicy.ParsePhaseText(CellText(row, colStagePhase.Index))
-            Dim limitMode As SpcStageLimitMode = Global.BESHStatNG.ExcelCommon.SpcDialogOptionTextPolicy.ParseStageLimitMode(CellText(row, colStageLimitMode.Index))
+            Dim phase As SpcPhase = Global.BESHStatNG.Excel.Common.SpcPhaseStagePolicy.ParsePhaseText(CellText(row, colStagePhase.Index))
+            Dim limitMode As SpcStageLimitMode = Global.BESHStatNG.Excel.Common.SpcDialogOptionTextPolicy.ParseStageLimitMode(CellText(row, colStageLimitMode.Index))
             Dim referenceId As String = CellText(row, colStageReferenceID.Index)
             stages.Add(SpcPhaseStagePolicy.Manual(New SpcStageRowIntent(stageId, displayName, firstPoint, lastPoint, phase, limitMode, referenceId), logicalPointCount))
         Next
@@ -1556,12 +1557,12 @@ Public Class Ui21ControlCharts
 
     Private Function BuildExclusionsFromGrid(input As SpcInputData) As SpcExclusionDefinition()
         Dim exclusions As New List(Of SpcExclusionDefinition)()
-        Dim logicalPointCount As Integer = Global.BESHStatNG.ExcelCommon.SpcInputPointPolicy.LogicalPointCount(input)
+        Dim logicalPointCount As Integer = Global.BESHStatNG.Excel.Common.SpcInputPointPolicy.LogicalPointCount(input)
         For Each row As DataGridViewRow In dgvExclusions.Rows
             If row.IsNewRow OrElse GridRowIsBlank(row) Then Continue For
             Dim point As Integer = RequiredIntegerCell(row, colExclusionPoint.Index, "Exclusion point")
             Dim pointIndex = SpcExclusionPolicy.CoreIndex(point, logicalPointCount)
-            Dim scope As SpcExclusionScope = Global.BESHStatNG.ExcelCommon.SpcDialogOptionTextPolicy.ParseExclusionScope(CellText(row, colExclusionScope.Index))
+            Dim scope As SpcExclusionScope = Global.BESHStatNG.Excel.Common.SpcDialogOptionTextPolicy.ParseExclusionScope(CellText(row, colExclusionScope.Index))
             exclusions.Add(New SpcExclusionDefinition(pointIndex, scope, CellText(row, colExclusionReason.Index)))
         Next
         Return exclusions.ToArray()
@@ -1655,14 +1656,14 @@ Public Class Ui21ControlCharts
     End Function
 
     Private Function LastUsedRow(columnNumber As Integer) As Integer
-        Dim finalCell As Excel.Range = DirectCast(pWorksheet.Cells(pWorksheet.Rows.Count, columnNumber), Excel.Range)
-        Return finalCell.End(Excel.XlDirection.xlUp).Row
+        Dim finalCell As InteropExcel.Range = DirectCast(pWorksheet.Cells(pWorksheet.Rows.Count, columnNumber), InteropExcel.Range)
+        Return finalCell.End(InteropExcel.XlDirection.xlUp).Row
     End Function
 
     Private Function ReadObjectColumn(info As VarColumnInfo, firstRow As Integer, lastRow As Integer) As Object()
         Dim count As Integer = lastRow - firstRow + 1
         Dim result(count - 1) As Object
-        Dim range As Excel.Range = pWorksheet.Range(pWorksheet.Cells(firstRow, info.ColumnNumber),
+        Dim range As InteropExcel.Range = pWorksheet.Range(pWorksheet.Cells(firstRow, info.ColumnNumber),
                                                      pWorksheet.Cells(lastRow, info.ColumnNumber))
         Dim raw As Object = range.Value2
         If count = 1 Then
@@ -1779,24 +1780,24 @@ Public Class Ui21ControlCharts
 
     Private Sub Ui21ControlCharts_Shown(sender As Object, e As System.EventArgs) Handles Me.Shown
         If pWorksheet IsNot Nothing OrElse AppGlobals.app Is Nothing Then Return
-        Dim activeWorksheet As Excel.Worksheet = TryCast(AppGlobals.app.ActiveSheet, Excel.Worksheet)
+        Dim activeWorksheet As InteropExcel.Worksheet = TryCast(AppGlobals.app.ActiveSheet, InteropExcel.Worksheet)
         If activeWorksheet IsNot Nothing Then Populate(activeWorksheet)
     End Sub
 
     Private Sub WriteResultsToNewWorkbook(result As SpcFitResult)
-        Dim workbook As Excel.Workbook = CreateResultWorkbook()
+        Dim workbook As InteropExcel.Workbook = CreateResultWorkbook()
         Dim firstSheetAvailable As Boolean = True
-        Dim firstOutputSheet As Excel.Worksheet = Nothing
+        Dim firstOutputSheet As InteropExcel.Worksheet = Nothing
 
         If chkWriteSummary.Checked Then
-            Dim sheet As Excel.Worksheet = CreateResultSheet(workbook, "SPC Summary", firstSheetAvailable)
+            Dim sheet As InteropExcel.Worksheet = CreateResultSheet(workbook, "SPC Summary", firstSheetAvailable)
             firstSheetAvailable = False
             firstOutputSheet = sheet
             WriteResultTables(sheet, workbook, SpcResultTables.BuildSummaryTables(result))
         End If
 
         If chkCreateControlCharts.Checked Then
-            Dim sheet As Excel.Worksheet = CreateResultSheet(workbook, "Control Charts", firstSheetAvailable)
+            Dim sheet As InteropExcel.Worksheet = CreateResultSheet(workbook, "Control Charts", firstSheetAvailable)
             firstSheetAvailable = False
             If firstOutputSheet Is Nothing Then firstOutputSheet = sheet
             Try
@@ -1812,21 +1813,21 @@ Public Class Ui21ControlCharts
         End If
 
         If chkWriteChartData.Checked Then
-            Dim sheet As Excel.Worksheet = CreateResultSheet(workbook, "Chart Data", firstSheetAvailable)
+            Dim sheet As InteropExcel.Worksheet = CreateResultSheet(workbook, "Chart Data", firstSheetAvailable)
             firstSheetAvailable = False
             If firstOutputSheet Is Nothing Then firstOutputSheet = sheet
             WriteResultTables(sheet, workbook, SpcResultTables.BuildChartDataTables(result, separatePanels:=False))
         End If
 
         If chkWriteSignals.Checked Then
-            Dim sheet As Excel.Worksheet = CreateResultSheet(workbook, "Signals", firstSheetAvailable)
+            Dim sheet As InteropExcel.Worksheet = CreateResultSheet(workbook, "Signals", firstSheetAvailable)
             firstSheetAvailable = False
             If firstOutputSheet Is Nothing Then firstOutputSheet = sheet
             WriteResultTables(sheet, workbook, SpcResultTables.BuildSignalTables(result))
         End If
 
         If chkWriteSettingsAudit.Checked Then
-            Dim sheet As Excel.Worksheet = CreateResultSheet(workbook, "Settings and Audit", firstSheetAvailable)
+            Dim sheet As InteropExcel.Worksheet = CreateResultSheet(workbook, "Settings and Audit", firstSheetAvailable)
             firstSheetAvailable = False
             If firstOutputSheet Is Nothing Then firstOutputSheet = sheet
             WriteResultTables(sheet, workbook, SpcResultTables.BuildAuditTables(result))
@@ -1835,13 +1836,13 @@ Public Class Ui21ControlCharts
         If firstOutputSheet IsNot Nothing Then firstOutputSheet.Activate()
     End Sub
 
-    Private Function CreateResultWorkbook() As Excel.Workbook
-        Dim workbook As Excel.Workbook = DirectCast(AppGlobals.app.Workbooks.Add(), Excel.Workbook)
+    Private Function CreateResultWorkbook() As InteropExcel.Workbook
+        Dim workbook As InteropExcel.Workbook = DirectCast(AppGlobals.app.Workbooks.Add(), InteropExcel.Workbook)
         Dim oldAlerts As Boolean = AppGlobals.app.DisplayAlerts
         Try
             AppGlobals.app.DisplayAlerts = False
             For i As Integer = workbook.Worksheets.Count To 2 Step -1
-                DirectCast(workbook.Worksheets(i), Excel.Worksheet).Delete()
+                DirectCast(workbook.Worksheets(i), InteropExcel.Worksheet).Delete()
             Next
         Finally
             AppGlobals.app.DisplayAlerts = oldAlerts
@@ -1849,22 +1850,22 @@ Public Class Ui21ControlCharts
         Return workbook
     End Function
 
-    Private Function CreateResultSheet(workbook As Excel.Workbook,
+    Private Function CreateResultSheet(workbook As InteropExcel.Workbook,
                                        baseName As String,
-                                       reuseFirstSheet As Boolean) As Excel.Worksheet
-        Dim sheet As Excel.Worksheet
+                                       reuseFirstSheet As Boolean) As InteropExcel.Worksheet
+        Dim sheet As InteropExcel.Worksheet
         If reuseFirstSheet Then
-            sheet = DirectCast(workbook.Worksheets(1), Excel.Worksheet)
+            sheet = DirectCast(workbook.Worksheets(1), InteropExcel.Worksheet)
             sheet.Name = MakeUniqueWorksheetName(workbook, baseName, sheet)
         Else
-            sheet = DirectCast(workbook.Worksheets.Add(After:=workbook.Worksheets(workbook.Worksheets.Count)), Excel.Worksheet)
+            sheet = DirectCast(workbook.Worksheets.Add(After:=workbook.Worksheets(workbook.Worksheets.Count)), InteropExcel.Worksheet)
             sheet.Name = MakeUniqueWorksheetName(workbook, baseName, Nothing)
         End If
         Return sheet
     End Function
 
-    Private Shared Sub WriteResultTables(sheet As Excel.Worksheet,
-                                         workbook As Excel.Workbook,
+    Private Shared Sub WriteResultTables(sheet As InteropExcel.Worksheet,
+                                         workbook As InteropExcel.Workbook,
                                          tables As List(Of ResultTable))
         If tables Is Nothing OrElse tables.Count = 0 Then Return
         Dim writer As New ExcelDnaResultWriter With {.wb = workbook, .ws = sheet}
@@ -1998,7 +1999,7 @@ Public Class Ui21ControlCharts
         Dim found As Nullable(Of SpcPhase) = Nothing
         For i As Integer = 0 To values.Length - 1
             If pointIndices(i) <> point Then Continue For
-            Dim current As SpcPhase = Global.BESHStatNG.ExcelCommon.SpcPhaseStagePolicy.ParsePhaseText(values(i))
+            Dim current As SpcPhase = Global.BESHStatNG.Excel.Common.SpcPhaseStagePolicy.ParsePhaseText(values(i))
             If found.HasValue AndAlso found.Value <> current Then
                 Throw New ArgumentException("Rows belonging to chart point " & (point + 1).ToString() & " contain inconsistent phase values.")
             End If
@@ -2039,20 +2040,20 @@ Public Class Ui21ControlCharts
     End Function
 
     Private Shared Function ParseRuleKind(text As String) As SpcRuleKind
-        Return Global.BESHStatNG.ExcelCommon.SpcDialogOptionTextPolicy.ParseRuleKind(text)
+        Return Global.BESHStatNG.Excel.Common.SpcDialogOptionTextPolicy.ParseRuleKind(text)
     End Function
 
     Private Shared Function ParseRuleSide(text As String) As SpcRuleSide
-        Return Global.BESHStatNG.ExcelCommon.SpcDialogOptionTextPolicy.ParseRuleSide(text)
+        Return Global.BESHStatNG.Excel.Common.SpcDialogOptionTextPolicy.ParseRuleSide(text)
     End Function
 
     Private Shared Function ParseRuleScope(text As String) As SpcRuleScope
-        Return Global.BESHStatNG.ExcelCommon.SpcDialogOptionTextPolicy.ParseRuleScope(text)
+        Return Global.BESHStatNG.Excel.Common.SpcDialogOptionTextPolicy.ParseRuleScope(text)
     End Function
 
-    Private Shared Function MakeUniqueWorksheetName(workbook As Excel.Workbook,
+    Private Shared Function MakeUniqueWorksheetName(workbook As InteropExcel.Workbook,
                                                     baseName As String,
-                                                    reusableSheet As Excel.Worksheet) As String
+                                                    reusableSheet As InteropExcel.Worksheet) As String
         Dim cleaned As String = CleanWorksheetName(baseName)
         Dim candidate As String = cleaned
         Dim suffix As Integer = 1
@@ -2075,11 +2076,11 @@ Public Class Ui21ControlCharts
         Return cleaned
     End Function
 
-    Private Shared Function WorksheetNameExists(workbook As Excel.Workbook,
+    Private Shared Function WorksheetNameExists(workbook As InteropExcel.Workbook,
                                                 name As String,
-                                                reusableSheet As Excel.Worksheet) As Boolean
+                                                reusableSheet As InteropExcel.Worksheet) As Boolean
         For Each sheetObject As Object In workbook.Worksheets
-            Dim sheet As Excel.Worksheet = TryCast(sheetObject, Excel.Worksheet)
+            Dim sheet As InteropExcel.Worksheet = TryCast(sheetObject, InteropExcel.Worksheet)
             If sheet Is Nothing OrElse sheet Is reusableSheet Then Continue For
             If String.Equals(sheet.Name, name, StringComparison.OrdinalIgnoreCase) Then Return True
         Next

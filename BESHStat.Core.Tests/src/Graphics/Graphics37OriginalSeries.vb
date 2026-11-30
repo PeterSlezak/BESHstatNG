@@ -2,7 +2,7 @@ Option Explicit On
 Option Strict On
 Imports System
 Imports System.Collections.Generic
-Imports BESHStatNG.Multivariate
+Imports BESHStatNG.Core.Multivariate
 Namespace Global.Frozen37
 Public Class OriginalSeries37
     'Pure inclusion/order/array assignments transcribed from the archived CreateExcelChart.

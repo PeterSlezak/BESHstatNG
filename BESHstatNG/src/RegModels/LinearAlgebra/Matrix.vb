@@ -1,8 +1,9 @@
 ﻿Option Explicit On
+Imports BESHStatNG.Core.Matrix
 
 Imports System.Numerics
-Imports BESHStatNG.AppInfrastructure
-Imports BESHStatNG.DataManagement
+Imports BESHStatNG.Core.AppInfrastructure, BESHStatNG.AppInfrastructure
+Imports BESHStatNG.Core.DataManagement
 
 Namespace Matrix
 

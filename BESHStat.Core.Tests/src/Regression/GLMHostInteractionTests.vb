@@ -1,7 +1,7 @@
 ﻿Option Explicit On
 Option Strict On
 
-Imports BESHStatNG.regression
+Imports BESHStatNG.Core.regression
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
 
 <TestClass>

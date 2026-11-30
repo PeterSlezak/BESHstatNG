@@ -1,5 +1,5 @@
 Option Strict Off
-Imports BESHStatNG
+Imports BESHStatNG, BESHStatNG.Core
 Imports System.Linq
 
 

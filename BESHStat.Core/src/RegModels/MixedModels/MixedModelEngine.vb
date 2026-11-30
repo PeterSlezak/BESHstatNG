@@ -4,8 +4,8 @@ Option Strict On
 Imports System
 Imports System.Collections.Generic
 Imports System.Text
-Imports BESHStatNG.AppInfrastructure
-Imports BESHStatNG.Matrix
+Imports BESHStatNG.Core.AppInfrastructure
+Imports BESHStatNG.Core.Matrix
 
 Namespace regression
 
@@ -911,7 +911,7 @@ Namespace regression
                     Dim krMsg As String = Nothing
 
                     If MixedModelKenwardRogerInference.TryUnivariateInference(res,
-                                                                      regression.MixedModelResult.SafeName(res.FixedEffectNames, j, "b" & j.ToString(Global.System.Globalization.CultureInfo.InvariantCulture)),
+                                                                      Global.BESHStatNG.Core.regression.MixedModelResult.SafeName(res.FixedEffectNames, j, "b" & j.ToString(Global.System.Globalization.CultureInfo.InvariantCulture)),
                                                                       l,
                                                                       krInf,
                                                                       alpha:=0.05,
@@ -934,7 +934,7 @@ Namespace regression
                         If se(j) > 0.0 AndAlso IsFinite(se(j)) Then
                             stat(j) = res.Beta(j) / se(j)
                             z(j) = stat(j)
-                            pv(j) = Global.BESHStatNG.distributions.Distributions.Erfc(Math.Abs(stat(j)) / Math.Sqrt(2.0R))
+                            pv(j) = Global.BESHStatNG.Core.distributions.Distributions.Erfc(Math.Abs(stat(j)) / Math.Sqrt(2.0R))
                             If pv(j) < 0.0 Then pv(j) = 0.0
                             If pv(j) > 1.0 Then pv(j) = 1.0
                         Else
@@ -961,9 +961,9 @@ Namespace regression
                         z(j) = stat(j)
 
                         If inference = MixedModelFixedInferenceMethod.WaldNormal OrElse df Is Nothing OrElse j >= df.Length OrElse Not IsFinite(df(j)) OrElse df(j) <= 0.0 Then
-                            pv(j) = Global.BESHStatNG.distributions.Distributions.Erfc(Math.Abs(stat(j)) / Math.Sqrt(2.0R))
+                            pv(j) = Global.BESHStatNG.Core.distributions.Distributions.Erfc(Math.Abs(stat(j)) / Math.Sqrt(2.0R))
                         Else
-                            pv(j) = Global.BESHStatNG.distributions.Distributions.T_2T(Math.Abs(stat(j)), df(j))
+                            pv(j) = Global.BESHStatNG.Core.distributions.Distributions.T_2T(Math.Abs(stat(j)), df(j))
                         End If
 
                         If pv(j) < 0.0 Then pv(j) = 0.0

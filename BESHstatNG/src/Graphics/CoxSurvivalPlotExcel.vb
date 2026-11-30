@@ -1,7 +1,8 @@
 Option Explicit On
+Imports BESHStatNG.Core
 
 Imports Microsoft.Office.Interop.Excel
-Imports BESHStatNG.ExcelCommon
+Imports BESHStatNG.Excel.Common
 
 Namespace graphics
 

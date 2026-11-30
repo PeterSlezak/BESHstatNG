@@ -2,7 +2,7 @@ Option Explicit On
 Option Strict On
 Imports System
 Imports System.Reflection
-Imports BESHStatNG
+Imports BESHStatNG, BESHStatNG.Core
 Namespace Global.Batch34PolicyFixtures
 Public Module CompletionPolicyCases34
     Public Function Arguments(method As MethodInfo, index As Integer) As Object()

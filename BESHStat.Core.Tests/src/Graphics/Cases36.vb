@@ -1,15 +1,16 @@
 Option Explicit On
 Option Strict On
 Option Infer On
+Imports BESHStatNG.Core.survival
 Imports System
 Imports System.Linq
 Imports System.Collections.Generic
 Imports System.Globalization
-Imports BESHStatNG
-Imports BESHStatNG.StatisticalProcessControl
+Imports BESHStatNG, BESHStatNG.Core
+Imports BESHStatNG.Core.StatisticalProcessControl
 Namespace Global.Legacy36
 Public Module Cases36
-Public Function KM(index As Integer) As survival.KaplanMeierPlotData
+Public Function KM(index As Integer) As Global.BESHStatNG.Core.survival.KaplanMeierPlotData
 If index=0 Then Return Nothing
 Dim groups=1+index Mod 3, n=index Mod 5
 Dim p(n-1,groups-1),lo(n-1,groups-1),up(n-1,groups-1),ct(2,groups-1),cp(2,groups-1) As Double
@@ -20,7 +21,7 @@ Next:Next
 Dim counts=Enumerable.Range(0,groups).Select(Function(g) (g+index) Mod 4).ToArray()
 For i=0 To 2:For g=0 To groups-1:ct(i,g)=i+0.5:cp(i,g)=0.8/(i+1):Next:Next
 Dim time=Enumerable.Range(0,n).Select(Function(i) CDbl(i)).ToArray()
-Dim result As New survival.KaplanMeierPlotData With {.GroupLabels=Enumerable.Range(0,groups).Select(Function(g) If(g=1,"",If(g=2,"Žluťoučký","A"))).ToArray(),.Alpha=If(index Mod 2=0,0.055,0.05),.MaximumTimeByGroup=Enumerable.Range(0,groups).Select(Function(g) If(g=0,99.0,CDbl(g))).ToArray(),.SurvivalTime=time,.SurvivalProbability=p,.UpperConfidenceLimit=up,.LowerConfidenceLimit=lo,.CensoredCountByGroup=counts,.CensorMarkerTime=ct,.CensorMarkerProbability=cp}
+Dim result As New Global.BESHStatNG.Core.survival.KaplanMeierPlotData With {.GroupLabels=Enumerable.Range(0,groups).Select(Function(g) If(g=1,"",If(g=2,"Žluťoučký","A"))).ToArray(),.Alpha=If(index Mod 2=0,0.055,0.05),.MaximumTimeByGroup=Enumerable.Range(0,groups).Select(Function(g) If(g=0,99.0,CDbl(g))).ToArray(),.SurvivalTime=time,.SurvivalProbability=p,.UpperConfidenceLimit=up,.LowerConfidenceLimit=lo,.CensoredCountByGroup=counts,.CensorMarkerTime=ct,.CensorMarkerProbability=cp}
 Select Case index Mod 19
 Case 1:result.CensoredCountByGroup=New Integer(){1}
 Case 2:result.SurvivalTime=New Double(){}

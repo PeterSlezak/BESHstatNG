@@ -1,7 +1,7 @@
 ﻿Option Explicit On
 Option Strict On
 
-Imports BESHStatNG.AppInfrastructure
+Imports BESHStatNG.Core.AppInfrastructure
 
 Namespace distributions
 
@@ -20,7 +20,7 @@ Namespace distributions
         ''' </returns>
         Public Function ZCritTwoSided(Optional alpha As Double = 0.05) As Double
             If alpha <= 0.0 OrElse alpha >= 1.0 Then
-                Global.BESHStatNG.AppInfrastructure.CoreServices.Errors.LogAndThrow(New ArgumentOutOfRangeException(NameOf(alpha), "alpha must be in (0,1)."))
+                Global.BESHStatNG.Core.AppInfrastructure.CoreServices.Errors.LogAndThrow(New ArgumentOutOfRangeException(NameOf(alpha), "alpha must be in (0,1)."))
             End If
             Return NormSInv(1.0 - alpha / 2.0)
         End Function
@@ -500,7 +500,7 @@ Namespace distributions
         ''' <para>
         ''' Input validation:
         ''' - If <paramref name="p"/> ≤ 0 or ≥ 1, an <see cref="ArgumentOutOfRangeException"/> is thrown
-        '''   (via <c>Global.BESHStatNG.AppInfrastructure.CoreServices.Errors.LogAndThrow</c>).
+        '''   (via <c>Global.BESHStatNG.Core.AppInfrastructure.CoreServices.Errors.LogAndThrow</c>).
         ''' </para>
         ''' <para>
         ''' Accuracy: Typically near IEEE double precision for most inputs after refinement; practical agreement
@@ -521,7 +521,7 @@ Namespace distributions
         ''' </example>
         ''' </remarks>
         Public Function NormSInv(p As Double) As Double
-            If p <= 0.0 OrElse p >= 1.0 Then Global.BESHStatNG.AppInfrastructure.CoreServices.Errors.LogAndThrow(New ArgumentOutOfRangeException("p must be in (0,1)"))
+            If p <= 0.0 OrElse p >= 1.0 Then Global.BESHStatNG.Core.AppInfrastructure.CoreServices.Errors.LogAndThrow(New ArgumentOutOfRangeException("p must be in (0,1)"))
 
             ' Coefficients for AS241
             Dim a() As Double = {
@@ -627,7 +627,7 @@ Namespace distributions
 
             ' PDF = 1/(2^(k/2) Γ(k/2)) * x^(k/2 - 1) * exp(-x/2)
             Dim k As Double = df / 2.0
-            Return Math.Exp((k - 1.0) * Math.Log(x) - x / 2.0 - (k * Math.Log(2.0) + Global.BESHStatNG.StatisticalSpecialFunctions.LogGamma(k)))
+            Return Math.Exp((k - 1.0) * Math.Log(x) - x / 2.0 - (k * Math.Log(2.0) + Global.BESHStatNG.Core.StatisticalSpecialFunctions.LogGamma(k)))
         End Function
 
 
@@ -684,7 +684,7 @@ Namespace distributions
             If x < 0.0 OrElse df <= 0.0 Then Return Double.NaN
             If x = 0.0 Then Return 0.0
             If Double.IsInfinity(x) Then Return 1.0
-            Return Global.BESHStatNG.StatisticalSpecialFunctions.LowerIncompleteGamma(df / 2.0, x / 2.0)
+            Return Global.BESHStatNG.Core.StatisticalSpecialFunctions.LowerIncompleteGamma(df / 2.0, x / 2.0)
         End Function
 
 
@@ -763,7 +763,7 @@ Namespace distributions
             Dim seed As Double = df * Math.Pow(1.0 - 2.0 / (9.0 * df) + z * Math.Sqrt(2.0 / (9.0 * df)), 3.0)
             If Not upperTail AndAlso (seed <= 0.0 OrElse Double.IsNaN(seed)) Then
                 Dim shape As Double = df / 2.0
-                Dim logSeed As Double = Math.Log(2.0) + (Math.Log(p) + Global.BESHStatNG.StatisticalSpecialFunctions.LogGamma(shape + 1.0)) / shape
+                Dim logSeed As Double = Math.Log(2.0) + (Math.Log(p) + Global.BESHStatNG.Core.StatisticalSpecialFunctions.LogGamma(shape + 1.0)) / shape
                 seed = Math.Exp(logSeed)
                 If seed = 0.0 Then Return 0.0
             End If
@@ -900,7 +900,7 @@ Namespace distributions
             If df <= 0.0 Then Return Double.NaN
             Dim logScale As Double = Math.Log(df)
             Dim logPower As Double = LogSumExp(0.0, 2.0 * Math.Log(Math.Abs(x)) - logScale)
-            Dim logDensity As Double = Global.BESHStatNG.StatisticalSpecialFunctions.LogGamma((df + 1.0) / 2.0) - Global.BESHStatNG.StatisticalSpecialFunctions.LogGamma(df / 2.0) - 0.5 * (logScale + Math.Log(Math.PI)) - ((df + 1.0) / 2.0) * logPower
+            Dim logDensity As Double = Global.BESHStatNG.Core.StatisticalSpecialFunctions.LogGamma((df + 1.0) / 2.0) - Global.BESHStatNG.Core.StatisticalSpecialFunctions.LogGamma(df / 2.0) - 0.5 * (logScale + Math.Log(Math.PI)) - ((df + 1.0) / 2.0) * logPower
             Return Math.Exp(logDensity)
         End Function
 
@@ -961,7 +961,7 @@ Namespace distributions
             If x = 0.0 OrElse x = 1.0 Then
                 bt = 0.0
             Else
-                bt = Math.Exp(Global.BESHStatNG.StatisticalSpecialFunctions.LogGamma(a + b) - Global.BESHStatNG.StatisticalSpecialFunctions.LogGamma(a) - Global.BESHStatNG.StatisticalSpecialFunctions.LogGamma(b) +
+                bt = Math.Exp(Global.BESHStatNG.Core.StatisticalSpecialFunctions.LogGamma(a + b) - Global.BESHStatNG.Core.StatisticalSpecialFunctions.LogGamma(a) - Global.BESHStatNG.Core.StatisticalSpecialFunctions.LogGamma(b) +
                       a * Math.Log(x) + b * Math.Log(1 - x))
             End If
 
@@ -1206,7 +1206,7 @@ Namespace distributions
         ''' </para>
         ''' </remarks>
         Private Function LogBeta(a As Double, b As Double) As Double
-            Return Global.BESHStatNG.StatisticalSpecialFunctions.LogGamma(a) + Global.BESHStatNG.StatisticalSpecialFunctions.LogGamma(b) - Global.BESHStatNG.StatisticalSpecialFunctions.LogGamma(a + b)
+            Return Global.BESHStatNG.Core.StatisticalSpecialFunctions.LogGamma(a) + Global.BESHStatNG.Core.StatisticalSpecialFunctions.LogGamma(b) - Global.BESHStatNG.Core.StatisticalSpecialFunctions.LogGamma(a + b)
         End Function
 
 
@@ -1256,7 +1256,7 @@ Namespace distributions
                 Return Math.Exp(-lambda)
             End If
 
-            Dim logP As Double = -lambda + k * Math.Log(lambda) - Global.BESHStatNG.StatisticalSpecialFunctions.LogGamma(k + 1.0)
+            Dim logP As Double = -lambda + k * Math.Log(lambda) - Global.BESHStatNG.Core.StatisticalSpecialFunctions.LogGamma(k + 1.0)
 
             Return Math.Exp(logP)
         End Function
@@ -1283,7 +1283,7 @@ Namespace distributions
             If k < 0 Then Return 0.0
             ' Preserve the existing out-of-domain infinite-rate policy; no new policy is selected here.
             If Double.IsPositiveInfinity(lambda) Then Return 1.0
-            Return Global.BESHStatNG.StatisticalSpecialFunctions.UpperIncompleteGamma(k + 1.0, lambda)
+            Return Global.BESHStatNG.Core.StatisticalSpecialFunctions.UpperIncompleteGamma(k + 1.0, lambda)
         End Function
 
         ''' <summary>
@@ -1316,7 +1316,7 @@ Namespace distributions
             Dim k As Integer = Convert.ToInt32(Math.Floor(x))
             If k < 0 Then Return 1.0
             If Double.IsPositiveInfinity(lambda) Then Return 0.0
-            Return Global.BESHStatNG.StatisticalSpecialFunctions.LowerIncompleteGamma(k + 1.0, lambda)
+            Return Global.BESHStatNG.Core.StatisticalSpecialFunctions.LowerIncompleteGamma(k + 1.0, lambda)
         End Function
 
         ''' <summary>
@@ -1557,7 +1557,7 @@ Namespace distributions
             If p = 0.0 Then Return If(x = 0, 1.0, 0.0)
             If p = 1.0 Then Return If(x = n, 1.0, 0.0)
 
-            Dim logC As Double = Global.BESHStatNG.StatisticalSpecialFunctions.LogCombin(n, x)
+            Dim logC As Double = Global.BESHStatNG.Core.StatisticalSpecialFunctions.LogCombin(n, x)
             Dim logP As Double = logC + x * Math.Log(p) + (n - x) * Math.Log(1 - p)
 
             Return Math.Exp(logP)
@@ -1640,7 +1640,7 @@ Namespace distributions
                 H = STEP_ * V ^ (-0.5)
                 V2 = V * 0.5
                 ' Exact density normalization in the existing log-scale quadrature.
-                c = Math.Log(2.0 * r * G * H) - 0.5 * Math.Log(2.0 * Math.PI) + V2 * Math.Log(V2) - V2 - Global.BESHStatNG.StatisticalSpecialFunctions.LogGamma(V2)
+                c = Math.Log(2.0 * r * G * H) - 0.5 * Math.Log(2.0 * Math.PI) + V2 * Math.Log(V2) - V2 - Global.BESHStatNG.Core.StatisticalSpecialFunctions.LogGamma(V2)
             End If
 
             'Computing integral
@@ -1833,7 +1833,7 @@ Namespace distributions
             Return t * (q * Math.Log(r - 1.0) + 1.4142)
         End Function
         Private Function GammaQuantileProbability(x As Double, df As Double, upperTail As Boolean) As Double
-            If upperTail Then Return Global.BESHStatNG.StatisticalSpecialFunctions.UpperIncompleteGamma(df / 2.0, x / 2.0)
+            If upperTail Then Return Global.BESHStatNG.Core.StatisticalSpecialFunctions.UpperIncompleteGamma(df / 2.0, x / 2.0)
             Return ChiSquareCDF(x, df)
         End Function
 

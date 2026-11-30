@@ -3,8 +3,8 @@ Option Strict On
 
 Imports System.Diagnostics
 Imports System.Reflection
-Imports BESHStatNG.AppInfrastructure
-Imports BESHStatNG.regression
+Imports BESHStatNG.Core.AppInfrastructure
+Imports BESHStatNG.Core.regression
 
 ''' <summary>
 ''' Generalized Linear Model (GLM) fitted by Iteratively Reweighted Least Squares (IRLS).
@@ -182,7 +182,7 @@ Public Class GLM
     ''' <item><description><c>pScaleEstimation = "Pearson chisq"</c> (scale selection for non-canonical families)</description></item>
     ''' </list>
     ''' </remarks>
-    Public Sub New(f As regression.Family, l As regression.Link)
+    Public Sub New(f As Global.BESHStatNG.Core.regression.Family, l As Global.BESHStatNG.Core.regression.Link)
         pLink = l
         pFamily = f
 
@@ -201,8 +201,8 @@ Public Class GLM
     Protected Friend pIRLSiterations As Integer
     Protected Friend strError As String
 
-    Protected Friend pLink As regression.Link
-    Protected Friend pFamily As regression.Family
+    Protected Friend pLink As Global.BESHStatNG.Core.regression.Link
+    Protected Friend pFamily As Global.BESHStatNG.Core.regression.Family
     Protected Friend pRowNums() As Integer
     Protected Friend pData(,) As Double 'It is assumed that response varaible is in the 1st column
     Protected Friend pVarNames() As String
@@ -283,7 +283,7 @@ Public Class GLM
         End Get
     End Property
 
-    Protected pBoundaryReportV1 As Reporting.BoundaryInferenceV1
+    Protected pBoundaryReportV1 As Global.BESHStatNG.Core.Reporting.BoundaryInferenceV1
 
     ' This maps completed report uncertainty only. Estimation continues to use
     ' raw internal information and the original likelihood/objective fields.
@@ -325,12 +325,12 @@ Public Class GLM
         Return mapped
     End Function
 
-    Public Overridable Function GetPriorWeightReportV1(meaning As Reporting.WeightMeaningV1) As Reporting.PriorWeightReportV1
-        Return Reporting.PriorWeightReportV1.Create(Me, Me.pFamily, meaning, False)
+    Public Overridable Function GetPriorWeightReportV1(meaning As Global.BESHStatNG.Core.Reporting.WeightMeaningV1) As Global.BESHStatNG.Core.Reporting.PriorWeightReportV1
+        Return Global.BESHStatNG.Core.Reporting.PriorWeightReportV1.Create(Me, Me.pFamily, meaning, False)
     End Function
 
-    Public Overridable Function GetBoundaryInferenceV1() As Reporting.BoundaryInferenceV1
-        Return Reporting.BoundaryInferenceV1.Create(Me, Me.pFamily, False)
+    Public Overridable Function GetBoundaryInferenceV1() As Global.BESHStatNG.Core.Reporting.BoundaryInferenceV1
+        Return Global.BESHStatNG.Core.Reporting.BoundaryInferenceV1.Create(Me, Me.pFamily, False)
     End Function
 
     Public ReadOnly Property ObservedResponses() As Double()
@@ -424,7 +424,7 @@ Public Class GLM
     Public ReadOnly Property PearsonGOFpvalue() As Double
         Get
             If Me.DFresid <= 0 Then Return Double.NaN
-            Return 1.0 - distributions.ChiSquareCDF(Me.PearsonGOFchisq, Me.DFresid)
+            Return 1.0 - Global.BESHStatNG.Core.distributions.ChiSquareCDF(Me.PearsonGOFchisq, Me.DFresid)
         End Get
     End Property
 
@@ -471,7 +471,7 @@ Public Class GLM
         Get
             Dim df As Integer = Me.DevianceG2df
             If df <= 0 Then Return Double.NaN
-            Return 1.0 - distributions.ChiSquareCDF(Me.DevianceG2chisq, df)
+            Return 1.0 - Global.BESHStatNG.Core.distributions.ChiSquareCDF(Me.DevianceG2chisq, df)
         End Get
     End Property
 
@@ -496,7 +496,7 @@ Public Class GLM
     Public ReadOnly Property DevianceGOFpvalue() As Double
         Get
             If Me.DFresid <= 0 Then Return Double.NaN
-            Return 1.0 - distributions.ChiSquareCDF(Me.DevianceGOFchisq, Me.DFresid)
+            Return 1.0 - Global.BESHStatNG.Core.distributions.ChiSquareCDF(Me.DevianceGOFchisq, Me.DFresid)
         End Get
     End Property
 
@@ -596,7 +596,7 @@ Public Class GLM
     ''' </remarks>
     Public ReadOnly Property ScaleSECoef() As Double
         Get
-            If TypeOf pFamily Is regression.Binomial Or TypeOf pFamily Is regression.Poisson Or TypeOf pFamily Is regression.NegativeBinomial Then
+            If TypeOf pFamily Is Global.BESHStatNG.Core.regression.Binomial Or TypeOf pFamily Is Global.BESHStatNG.Core.regression.Poisson Or TypeOf pFamily Is Global.BESHStatNG.Core.regression.NegativeBinomial Then
                 Return 1.0
             Else
                 If pScaleEstimation = "Pearson chisq" Then
@@ -644,7 +644,7 @@ Public Class GLM
     ''' </remarks>
     Public ReadOnly Property LinPred() As Double()
         Get
-            Return DataManagement.ArrayUtilities.GetColumn(Me.pLin_pred, 0)
+            Return Global.BESHStatNG.Core.DataManagement.ArrayUtilities.GetColumn(Me.pLin_pred, 0)
         End Get
     End Property
 
@@ -694,7 +694,7 @@ Public Class GLM
         ' Passing an all-zero offset should behave exactly like having no offset.
         pbOffset = False
         If Offset Is Nothing Then
-            pOffset = Matrix.MatrixArithmeticCore.ConstantVector(pData.GetUpperBound(0), 0.0)   ' length = n (rows)
+            pOffset = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.ConstantVector(pData.GetUpperBound(0), 0.0)   ' length = n (rows)
         Else
             pOffset = Offset
             For i As Integer = 0 To Offset.GetUpperBound(0)
@@ -707,7 +707,7 @@ Public Class GLM
 
         pbWeigts = (Weights IsNot Nothing)
         If Weights Is Nothing Then
-            pWeights = Matrix.MatrixArithmeticCore.ConstantVector(pData.GetUpperBound(0), 1.0)     ' length = n (rows)
+            pWeights = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.ConstantVector(pData.GetUpperBound(0), 1.0)     ' length = n (rows)
         Else
             pWeights = Weights
         End If
@@ -783,7 +783,7 @@ Public Class GLM
             t.AddTitle("GLM results unavailable")
             t.SetBody(New Object(,) {{"Status", "Fit did not produce the required inference and diagnostic payloads."},
                                     {"Details", Me.strError}})
-            If Me.bHosmerLemeshow AndAlso TypeOf pFamily Is regression.Binomial Then t.AddFootnote("Hosmer-Lemeshow test unavailable; no statistic or p-value was produced.")
+            If Me.bHosmerLemeshow AndAlso TypeOf pFamily Is Global.BESHStatNG.Core.regression.Binomial Then t.AddFootnote("Hosmer-Lemeshow test unavailable; no statistic or p-value was produced.")
             out.Add(t)
             Return out
         End If
@@ -805,7 +805,7 @@ Public Class GLM
         'Model Info
         out.Add(Me.results.getModelDiagnasticTable_toPrint())
 
-        If TypeOf pFamily Is regression.Binomial Then
+        If TypeOf pFamily Is Global.BESHStatNG.Core.regression.Binomial Then
             t = New ResultTable
             t.SetBody({{Me.pSuccess}, {Me.pFail}})
             t.AddHeaderLeftRow({"Cases where Y>0", "Cases where Y=0"})
@@ -908,7 +908,7 @@ Public Class GLM
         If names Is Nothing OrElse names.Length <= 1 Then
             Return New String() {} ' no predictors; intercept only model
         End If
-        Return DataManagement.ArrayUtilities.Slice(names, 1)
+        Return Global.BESHStatNG.Core.DataManagement.ArrayUtilities.Slice(names, 1)
     End Function
 
     ''' <summary>
@@ -955,7 +955,7 @@ Public Class GLM
         Const LL As Double = 0.00000001, UL As Double = 0.99999999
         ' Only these Binomial links naturally produce mu in (0,1).
         ' For Binomial+Log and Binomial+Identity we MUST NOT clamp; we must step-half back in-bounds instead.
-        Dim boundedBinomialLink As Boolean = (TypeOf pFamily Is regression.Binomial) AndAlso (TypeOf pLink Is regression.Logit OrElse TypeOf pLink Is regression.Probit)
+        Dim boundedBinomialLink As Boolean = (TypeOf pFamily Is Global.BESHStatNG.Core.regression.Binomial) AndAlso (TypeOf pLink Is Global.BESHStatNG.Core.regression.Logit OrElse TypeOf pLink Is Global.BESHStatNG.Core.regression.Probit)
         Dim power2Mode As Boolean = IsBuiltInPower2Fit()
 
         Dim stopwatch As Stopwatch = Stopwatch.StartNew()
@@ -966,7 +966,7 @@ Public Class GLM
 
         ' Reset report/fit-lifecycle state so an early exit cannot expose an earlier run's
         ' optional test, covariance or residual payload. No estimator formula changes.
-        If TypeOf Me.pFamily Is regression.Binomial Then
+        If TypeOf Me.pFamily Is Global.BESHStatNG.Core.regression.Binomial Then
             Me.pHosmerLemeshowTab = Nothing
             Me.pHosmerLemeshowTest = New TestResult
             Me.pRaw_res = Nothing
@@ -996,13 +996,13 @@ Public Class GLM
         ReDim pItInfo(Me.p + 1, pMaxiter + 1) 'stores params estimates, LL at each iteration
         'Test for insufficient observations
         If n <= pi1 Then
-            AppInfrastructure.CoreServices.Log("Insufficient observations to complete analysis.", AppInfrastructure.LogMsgType.Warn)
+            Global.BESHStatNG.Core.AppInfrastructure.CoreServices.Log("Insufficient observations to complete analysis.", Global.BESHStatNG.Core.AppInfrastructure.LogMsgType.Warn)
             Me.strError += " Insufficient observations to complete analysis."
             Exit Sub
         End If
 
         'Initialize arrays and format input data
-        If TypeOf pFamily Is regression.Binomial Then
+        If TypeOf pFamily Is Global.BESHStatNG.Core.regression.Binomial Then
             Dim nSlopes As Integer = Me.p - intercept  ' number of non-intercept coefficients
             If nSlopes <= 0 Then
                 ReDim pOdds(0, 4)  'dummy (not used)
@@ -1072,10 +1072,10 @@ Public Class GLM
                 pLin_pred(i, 0) = pLink.transform(mu(i))
             Next
             ' Add offset once (offset is zeros when pbOffset=False)
-            If Me.pbOffset Then pLin_pred = Matrix.MatrixArithmeticCore.Add(pLin_pred, pOffset)
+            If Me.pbOffset Then pLin_pred = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Add(pLin_pred, pOffset)
         Else
-            pLin_pred = Matrix.MatrixArithmeticCore.Multiply(x, startParams)
-            pLin_pred = Matrix.MatrixArithmeticCore.Add(pLin_pred, pOffset)
+            pLin_pred = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Multiply(x, startParams)
+            pLin_pred = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Add(pLin_pred, pOffset)
             For i = 0 To Me.n - 1
                 Me.mu(i) = pLink.inverse(pLin_pred(i, 0))
             Next
@@ -1087,11 +1087,11 @@ Public Class GLM
             CoreServices.Regression.ThrowIfCancellationRequested("GLM calculation cancelled by user.")
             If progress IsNot Nothing AndAlso pIRLSiterations > 0 AndAlso CoreServices.Regression.IsInterruptionRequested() Then
                 Me.strError += " Calculation interrupted by user; latest accepted IRLS estimates returned."
-                AppInfrastructure.CoreServices.Log("GLM calculation interrupted by user; returning latest accepted IRLS estimates.", AppInfrastructure.LogMsgType.Warn)
+                Global.BESHStatNG.Core.AppInfrastructure.CoreServices.Log("GLM calculation interrupted by user; returning latest accepted IRLS estimates.", Global.BESHStatNG.Core.AppInfrastructure.LogMsgType.Warn)
                 Exit For
             End If
 
-            AppInfrastructure.CoreServices.Log($"IRLS iteration #{pIRLSiterations}")
+            Global.BESHStatNG.Core.AppInfrastructure.CoreServices.Log($"IRLS iteration #{pIRLSiterations}")
             For i = 0 To Me.n - 1
                 weights(i) = pWeights(i) * 1.0 / (pLink.deriv(mu(i)) ^ 2 * pFamily.Variance(mu(i))) 'eim (expected information (hassian) matrix
                 wlsendog(i) = pLin_pred(i, 0) + ((Me.y(i) - mu(i)) * pLink.deriv(mu(i))) - pOffset(i)
@@ -1107,10 +1107,10 @@ Public Class GLM
             If power2Mode Then
                 Me.results.Coeffs_est = AcceptPower2Step(x, old_params, Me.results.Coeffs_est, hold, pLin_pred, mu)
             Else
-            pLin_pred = Matrix.MatrixArithmeticCore.Multiply(x, Me.results.Coeffs_est)
-            pLin_pred = Matrix.MatrixArithmeticCore.Add(pLin_pred, pOffset)
+            pLin_pred = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Multiply(x, Me.results.Coeffs_est)
+            pLin_pred = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Add(pLin_pred, pOffset)
 
-            If TypeOf pFamily Is regression.Binomial Then
+            If TypeOf pFamily Is Global.BESHStatNG.Core.regression.Binomial Then
                 Sep = 0
                 For i = 0 To Me.n - 1
                     Dim eta As Double = pLin_pred(i, 0)
@@ -1123,7 +1123,7 @@ Public Class GLM
                 Next
 
                 ' Separation diagnostics only make sense for bounded links (logit/probit).
-                If (TypeOf pLink Is regression.Logit OrElse TypeOf pLink Is regression.Probit) Then
+                If (TypeOf pLink Is Global.BESHStatNG.Core.regression.Logit OrElse TypeOf pLink Is Global.BESHStatNG.Core.regression.Probit) Then
                     For i = 0 To Me.n - 1
                         If Me.mu(i) < LL Then
                             Me.mu(i) = LL
@@ -1143,8 +1143,8 @@ Public Class GLM
                     Dim eta As Double = pLin_pred(i, 0)
 
                     ' Prevent inverse-link blowups (mu = 1/eta) when eta approaches 0
-                    If TypeOf pLink Is regression.Inverse OrElse
-                        (TypeOf pLink Is regression.Power AndAlso CType(pLink, regression.Power).pwr < 0) Then
+                    If TypeOf pLink Is Global.BESHStatNG.Core.regression.Inverse OrElse
+                        (TypeOf pLink Is Global.BESHStatNG.Core.regression.Power AndAlso CType(pLink, Global.BESHStatNG.Core.regression.Power).pwr < 0) Then
                         If Math.Abs(eta) < 0.000000000001 Then eta = If(eta >= 0.0, 0.000000000001, -0.000000000001)
                     End If
 
@@ -1156,7 +1156,7 @@ Public Class GLM
             ' If so, do step-halving toward the previous iteration's parameters until mu is finite.
             If HasNonFinite(Me.mu) Then
                 ii = 0
-                AppInfrastructure.CoreServices.Log("step size truncated: non-finite mu", AppInfrastructure.LogMsgType.Warn)
+                Global.BESHStatNG.Core.AppInfrastructure.CoreServices.Log("step size truncated: non-finite mu", Global.BESHStatNG.Core.AppInfrastructure.LogMsgType.Warn)
 
                 Do While HasNonFinite(Me.mu)
                     If (ii > pInnerLoopMaxIter) Then Exit Do
@@ -1166,12 +1166,12 @@ Public Class GLM
                         Me.results.Coeffs_est(k) = (Me.results.Coeffs_est(k) + old_params(k)) / 2.0
                     Next
 
-                    pLin_pred = Matrix.MatrixArithmeticCore.Multiply(x, Me.results.Coeffs_est)
-                    pLin_pred = Matrix.MatrixArithmeticCore.Add(pLin_pred, pOffset)
+                    pLin_pred = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Multiply(x, Me.results.Coeffs_est)
+                    pLin_pred = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Add(pLin_pred, pOffset)
 
                     For r As Integer = 0 To Me.n - 1
                         Dim eta2 As Double = pLin_pred(r, 0)
-                        If TypeOf pLink Is regression.Inverse Then
+                        If TypeOf pLink Is Global.BESHStatNG.Core.regression.Inverse Then
                             If Math.Abs(eta2) < 0.000000000001 Then eta2 = If(eta2 >= 0.0, 0.000000000001, -0.000000000001)
                         End If
                         Me.mu(r) = pLink.inverse(eta2)
@@ -1179,7 +1179,7 @@ Public Class GLM
                 Loop
 
                 If HasNonFinite(Me.mu) Then
-                    AppInfrastructure.CoreServices.Log("IRLS - Step size truncated: non-finite mu. Cannot correct step size.", AppInfrastructure.LogMsgType.Warn)
+                    Global.BESHStatNG.Core.AppInfrastructure.CoreServices.Log("IRLS - Step size truncated: non-finite mu. Cannot correct step size.", Global.BESHStatNG.Core.AppInfrastructure.LogMsgType.Warn)
                     Me.strError += " IRLS - Step size truncated: non-finite mu. Cannot correct step size."
                     Exit Sub
                 End If
@@ -1188,23 +1188,23 @@ Public Class GLM
             End If
 
             'TODO: update the checkresponse function and do step halving when fit is outside of meaningfull range
-            If CheckMu(mu) And TypeOf pFamily Is regression.Binomial Then
+            If CheckMu(mu) And TypeOf pFamily Is Global.BESHStatNG.Core.regression.Binomial Then
 
                 If pIRLSiterations = 0 Then
-                    AppInfrastructure.CoreServices.Log("IRLS algorithm. No valid set of coefficients has been found: please supply starting values.", AppInfrastructure.LogMsgType.Warn)
+                    Global.BESHStatNG.Core.AppInfrastructure.CoreServices.Log("IRLS algorithm. No valid set of coefficients has been found: please supply starting values.", Global.BESHStatNG.Core.AppInfrastructure.LogMsgType.Warn)
                     'Me.strError += " IRLS algorithm. No valid set of coefficients has been found: please supply starting values."
                 Else
 
                     ii = 0
-                    AppInfrastructure.CoreServices.Log("step size truncated: out of bounds")
+                    Global.BESHStatNG.Core.AppInfrastructure.CoreServices.Log("step size truncated: out of bounds")
                     Do While (CheckMu(mu))
                         If (ii > pInnerLoopMaxIter) Then Exit Do
                         ii += 1
                         For i = 0 To Me.results.Coeffs_est.Length - 1
                             Me.results.Coeffs_est(i) = (Me.results.Coeffs_est(i) + old_params(i)) / 2.0
                         Next
-                        pLin_pred = Matrix.MatrixArithmeticCore.Multiply(x, Me.results.Coeffs_est)
-                        pLin_pred = Matrix.MatrixArithmeticCore.Add(pLin_pred, pOffset)
+                        pLin_pred = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Multiply(x, Me.results.Coeffs_est)
+                        pLin_pred = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Add(pLin_pred, pOffset)
                         For i = 0 To Me.n - 1
                             Dim eta As Double = pLin_pred(i, 0)
                             If eta < -700.0 Then eta = -700.0
@@ -1219,18 +1219,18 @@ Public Class GLM
                         Next
                     Loop
                     If ii > pInnerLoopMaxIter Then
-                        AppInfrastructure.CoreServices.Log("IRLS - Step size truncated: out of bounds. Inner loop 2; cannot correct step size.", AppInfrastructure.LogMsgType.Warn)
+                        Global.BESHStatNG.Core.AppInfrastructure.CoreServices.Log("IRLS - Step size truncated: out of bounds. Inner loop 2; cannot correct step size.", Global.BESHStatNG.Core.AppInfrastructure.LogMsgType.Warn)
                         Me.strError += " IRLS - Step size truncated: out of bounds. Inner loop 2; cannot correct step size."
                     Else
                         dev = FitObjectiveDeviance(mu)
-                        AppInfrastructure.CoreServices.Log($" Step halved: new deviance ={dev} ii ={ii}")
+                        Global.BESHStatNG.Core.AppInfrastructure.CoreServices.Log($" Step halved: new deviance ={dev} ii ={ii}")
                     End If
                 End If
             End If
 
             ' For binomial models (ALL links), keep mu away from 0 and 1 to avoid exploding weights.
             ' This matches R's glm behavior (mu is forced into (eps, 1-eps) each iteration).
-            If TypeOf pFamily Is regression.Binomial Then
+            If TypeOf pFamily Is Global.BESHStatNG.Core.regression.Binomial Then
                 For i = 0 To Me.n - 1
                     If Me.mu(i) < LL Then Me.mu(i) = LL
                     If Me.mu(i) > UL Then Me.mu(i) = UL
@@ -1241,7 +1241,7 @@ Public Class GLM
             If Not power2Mode AndAlso (((dev - hold) / (0.1 + Math.Abs(dev)) >= 0.00000001) And (pIRLSiterations > 0)) Then
                 ii = 0
 
-                AppInfrastructure.CoreServices.Log(" step size truncated due to increasing deviance")
+                Global.BESHStatNG.Core.AppInfrastructure.CoreServices.Log(" step size truncated due to increasing deviance")
                 Do While ((dev - hold) / (0.1 + Math.Abs(dev))) > 0.00000001
 
                     If (ii > pInnerLoopMaxIter) Then Exit Do
@@ -1250,8 +1250,8 @@ Public Class GLM
                     For i = 0 To Me.results.Coeffs_est.Length - 1
                         Me.results.Coeffs_est(i) = (Me.results.Coeffs_est(i) + old_params(i)) / 2.0
                     Next
-                    pLin_pred = Matrix.MatrixArithmeticCore.Multiply(x, Me.results.Coeffs_est)
-                    pLin_pred = Matrix.MatrixArithmeticCore.Add(pLin_pred, pOffset)
+                    pLin_pred = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Multiply(x, Me.results.Coeffs_est)
+                    pLin_pred = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Add(pLin_pred, pOffset)
 
                     For i = 0 To Me.n - 1
                         Dim eta As Double = pLin_pred(i, 0)
@@ -1267,13 +1267,13 @@ Public Class GLM
                     Next
 
                     dev = FitObjectiveDeviance(mu)
-                    AppInfrastructure.CoreServices.Log($"inner loop 3; ii={ii} dev={dev} hold={hold}")
+                    Global.BESHStatNG.Core.AppInfrastructure.CoreServices.Log($"inner loop 3; ii={ii} dev={dev} hold={hold}")
                 Loop
                 If ii > pInnerLoopMaxIter Then
-                    AppInfrastructure.CoreServices.Log("IRLS - Step size truncated due to increasing deviance. Inner loop 3; cannot correct step size.", AppInfrastructure.LogMsgType.Warn)
+                    Global.BESHStatNG.Core.AppInfrastructure.CoreServices.Log("IRLS - Step size truncated due to increasing deviance. Inner loop 3; cannot correct step size.", Global.BESHStatNG.Core.AppInfrastructure.LogMsgType.Warn)
                     Me.strError += " IRLS - Step size truncated due to increasing deviance. Inner loop 3; cannot correct step size."
                 Else
-                    AppInfrastructure.CoreServices.Log($" Step halved: new deviance ={dev} ii ={ii}")
+                    Global.BESHStatNG.Core.AppInfrastructure.CoreServices.Log($" Step halved: new deviance ={dev} ii ={ii}")
                 End If
             End If
 
@@ -1284,7 +1284,7 @@ Public Class GLM
                 Next
             End If
 
-            AppInfrastructure.CoreServices.Log($" eps={pEps} Abs(Abs(dev) - Abs(hold))={Math.Abs(Math.Abs(dev) - Math.Abs(hold))}")
+            Global.BESHStatNG.Core.AppInfrastructure.CoreServices.Log($" eps={pEps} Abs(Abs(dev) - Abs(hold))={Math.Abs(Math.Abs(dev) - Math.Abs(hold))}")
             If pIRLSiterations > 0 Then
 
                 pLastIterLLchange = Math.Abs(Math.Abs(dev) - Math.Abs(hold))
@@ -1314,10 +1314,10 @@ Public Class GLM
 
         'Test for convergence or divergence and warn user
         If pIRLSiterations >= pMaxiter + 1 Then 'Too many iterations
-            AppInfrastructure.CoreServices.Log("Algorithm failed To converge. Results may be misleading. Excessive iterations Of IRLS algorithm In .Fit. ", AppInfrastructure.LogMsgType.Warn)
+            Global.BESHStatNG.Core.AppInfrastructure.CoreServices.Log("Algorithm failed To converge. Results may be misleading. Excessive iterations Of IRLS algorithm In .Fit. ", Global.BESHStatNG.Core.AppInfrastructure.LogMsgType.Warn)
             Me.strError += " Algorithm failed To converge. Results may be misleading. Excessive iterations Of IRLS algorithm In .Fit. "
         ElseIf Not pbConverged Then
-            AppInfrastructure.CoreServices.Log("Algorithm Is diverging. Failure Of IRLS algorithm In .Fit.", AppInfrastructure.LogMsgType.Warn)
+            Global.BESHStatNG.Core.AppInfrastructure.CoreServices.Log("Algorithm Is diverging. Failure Of IRLS algorithm In .Fit.", Global.BESHStatNG.Core.AppInfrastructure.LogMsgType.Warn)
             Me.strError += " Algorithm Is diverging. Failure Of IRLS algorithm In .Fit."
         End If
         If Me.bIterationDetails Then
@@ -1333,10 +1333,10 @@ Public Class GLM
             Me.results.Coeffs_SEsT(i) = Me.results.Coeffs_SEs(i)
         Next
 
-        AppInfrastructure.CoreServices.Log($"pCoefs{ArrayToString(Me.results.CoeffsZ_vals)} {MethodBase.GetCurrentMethod().Name}")
+        Global.BESHStatNG.Core.AppInfrastructure.CoreServices.Log($"pCoefs{ArrayToString(Me.results.CoeffsZ_vals)} {MethodBase.GetCurrentMethod().Name}")
 
         If Me.bComputeResiduals Then Me.Residuals()
-        If Me.bHosmerLemeshow And TypeOf pFamily Is regression.Binomial Then Me.HosmerLemeshowTest()
+        If Me.bHosmerLemeshow And TypeOf pFamily Is Global.BESHStatNG.Core.regression.Binomial Then Me.HosmerLemeshowTest()
 
         Me.results.ModelTableLabels = {"Family", "Link Function", "Null deviance", "Residual deviance", "Log Likelihood",
                 "# observations", "Deviance G² (likelihood ratio) chisq", "Deviance goodness of fit chisq",
@@ -1360,7 +1360,7 @@ Public Class GLM
                                     {Me.pLastIterLLchange, "", ""},
                                     {Me.pbConverged.ToString(), "", ""}}
 
-        If Me.pFamily.GetType() Is GetType(regression.NegativeBinomial) Then FinalizeNbInferenceV1()
+        If Me.pFamily.GetType() Is GetType(Global.BESHStatNG.Core.regression.NegativeBinomial) Then FinalizeNbInferenceV1()
         stopwatch.Stop()
         Me.CompTime = stopwatch.Elapsed.TotalSeconds
         CoreServices.Logger.Debug($"GLM.Fit completed. converged={Me.pbConverged}; iterations={Me.pIRLSiterations}; finalDeviance={Me.pFinalDeviance}; logLikelihood={Me.LogLikelihood()}; compTime={Me.CompTime}")
@@ -1384,8 +1384,8 @@ Public Class GLM
 
         ' Only these Binomial links naturally produce mu in (0,1).
         Dim boundedBinomialLink As Boolean =
-        (TypeOf pFamily Is regression.Binomial) AndAlso
-        (TypeOf pLink Is regression.Logit OrElse TypeOf pLink Is regression.Probit)
+        (TypeOf pFamily Is Global.BESHStatNG.Core.regression.Binomial) AndAlso
+        (TypeOf pLink Is Global.BESHStatNG.Core.regression.Logit OrElse TypeOf pLink Is Global.BESHStatNG.Core.regression.Probit)
 
         ' Design matrix for intercept-only model
         Dim x0(n - 1, 0) As Double
@@ -1406,7 +1406,7 @@ Public Class GLM
 
         ' Add offset once (offset is all-zeros if pbOffset=False; but guard anyway)
         If Me.pbOffset AndAlso Me.pOffset IsNot Nothing Then
-            eta0 = Matrix.MatrixArithmeticCore.Add(eta0, Me.pOffset)
+            eta0 = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Add(eta0, Me.pOffset)
         End If
 
         Dim devOld As Double = Double.PositiveInfinity
@@ -1442,7 +1442,7 @@ Public Class GLM
                 Dim off As Double = If(Me.pbOffset AndAlso Me.pOffset IsNot Nothing, Me.pOffset(i), 0.0)
                 Dim eta As Double = betaNew + off
 
-                If TypeOf pFamily Is regression.Binomial Then
+                If TypeOf pFamily Is Global.BESHStatNG.Core.regression.Binomial Then
                     ' avoid exp overflow
                     If eta < -700.0 Then eta = -700.0
                     If eta > 700.0 Then eta = 700.0
@@ -1458,8 +1458,8 @@ Public Class GLM
                     mu0(i) = muVal
                 Else
                     ' Prevent inverse-link blowups (mu = 1/eta) when eta approaches 0
-                    If TypeOf pLink Is regression.Inverse OrElse
-                   (TypeOf pLink Is regression.Power AndAlso CType(pLink, regression.Power).pwr < 0) Then
+                    If TypeOf pLink Is Global.BESHStatNG.Core.regression.Inverse OrElse
+                   (TypeOf pLink Is Global.BESHStatNG.Core.regression.Power AndAlso CType(pLink, Global.BESHStatNG.Core.regression.Power).pwr < 0) Then
                         If Math.Abs(eta) < 0.000000000001 Then
                             eta = If(eta >= 0.0, 0.000000000001, -0.000000000001)
                         End If
@@ -1484,7 +1484,7 @@ Public Class GLM
                         Dim off As Double = If(Me.pbOffset AndAlso Me.pOffset IsNot Nothing, Me.pOffset(i), 0.0)
                         Dim eta As Double = betaNew + off
 
-                        If TypeOf pFamily Is regression.Binomial Then
+                        If TypeOf pFamily Is Global.BESHStatNG.Core.regression.Binomial Then
                             If eta < -700.0 Then eta = -700.0
                             If eta > 700.0 Then eta = 700.0
                             Dim muVal As Double = pLink.inverse(eta)
@@ -1494,8 +1494,8 @@ Public Class GLM
                             End If
                             mu0(i) = muVal
                         Else
-                            If TypeOf pLink Is regression.Inverse OrElse
-                           (TypeOf pLink Is regression.Power AndAlso CType(pLink, regression.Power).pwr < 0) Then
+                            If TypeOf pLink Is Global.BESHStatNG.Core.regression.Inverse OrElse
+                           (TypeOf pLink Is Global.BESHStatNG.Core.regression.Power AndAlso CType(pLink, Global.BESHStatNG.Core.regression.Power).pwr < 0) Then
                                 If Math.Abs(eta) < 0.000000000001 Then
                                     eta = If(eta >= 0.0, 0.000000000001, -0.000000000001)
                                 End If
@@ -1509,7 +1509,7 @@ Public Class GLM
             End If
 
             ' --- Binomial out-of-bounds safeguard (same pattern as main fit) ---
-            If (TypeOf pFamily Is regression.Binomial) AndAlso CheckMu(mu0) Then
+            If (TypeOf pFamily Is Global.BESHStatNG.Core.regression.Binomial) AndAlso CheckMu(mu0) Then
                 Dim ii As Integer = 0
                 Do While CheckMu(mu0) AndAlso ii < Me.pInnerLoopMaxIter
                     ii += 1
@@ -1536,7 +1536,7 @@ Public Class GLM
             End If
 
             ' For binomial models (ALL links), keep mu away from 0 and 1 (matches main fit)
-            If TypeOf pFamily Is regression.Binomial Then
+            If TypeOf pFamily Is Global.BESHStatNG.Core.regression.Binomial Then
                 For i As Integer = 0 To n - 1
                     If mu0(i) < LL Then mu0(i) = LL
                     If mu0(i) > UL Then mu0(i) = UL
@@ -1556,7 +1556,7 @@ Public Class GLM
                         Dim off As Double = If(Me.pbOffset AndAlso Me.pOffset IsNot Nothing, Me.pOffset(i), 0.0)
                         Dim eta As Double = betaNew + off
 
-                        If TypeOf pFamily Is regression.Binomial Then
+                        If TypeOf pFamily Is Global.BESHStatNG.Core.regression.Binomial Then
                             If eta < -700.0 Then eta = -700.0
                             If eta > 700.0 Then eta = 700.0
 
@@ -1567,8 +1567,8 @@ Public Class GLM
                             End If
                             mu0(i) = muVal
                         Else
-                            If TypeOf pLink Is regression.Inverse OrElse
-                           (TypeOf pLink Is regression.Power AndAlso CType(pLink, regression.Power).pwr < 0) Then
+                            If TypeOf pLink Is Global.BESHStatNG.Core.regression.Inverse OrElse
+                           (TypeOf pLink Is Global.BESHStatNG.Core.regression.Power AndAlso CType(pLink, Global.BESHStatNG.Core.regression.Power).pwr < 0) Then
                                 If Math.Abs(eta) < 0.000000000001 Then
                                     eta = If(eta >= 0.0, 0.000000000001, -0.000000000001)
                                 End If
@@ -1579,7 +1579,7 @@ Public Class GLM
                         eta0(i, 0) = eta
                     Next
 
-                    If TypeOf pFamily Is regression.Binomial Then
+                    If TypeOf pFamily Is Global.BESHStatNG.Core.regression.Binomial Then
                         For i As Integer = 0 To n - 1
                             If mu0(i) < LL Then mu0(i) = LL
                             If mu0(i) > UL Then mu0(i) = UL
@@ -1620,7 +1620,7 @@ Public Class GLM
     ' Coefficient inference retains weighted continuous-family dispersion, independently
     ' of the historical unweighted public reporting scale. Fixed-unit families use 1.
     Friend Function CoefficientInferenceScale() As Double
-        If TypeOf pFamily Is regression.Binomial OrElse TypeOf pFamily Is regression.Poisson OrElse TypeOf pFamily Is regression.NegativeBinomial Then Return 1.0
+        If TypeOf pFamily Is Global.BESHStatNG.Core.regression.Binomial OrElse TypeOf pFamily Is Global.BESHStatNG.Core.regression.Poisson OrElse TypeOf pFamily Is Global.BESHStatNG.Core.regression.NegativeBinomial Then Return 1.0
         If pScaleEstimation = "Pearson chisq" Then
             Dim pearson As Double = 0.0
             For i As Integer = 0 To Me.n - 1
@@ -1637,11 +1637,11 @@ Public Class GLM
     ' implement feasible initialization, step acceptance and a stationarity check
     ' only for this named path; public report definitions remain unchanged.
     Private Function IsBuiltInPower2Fit() As Boolean
-        If Me.WlsRidgePenalty > 0.0 OrElse Me.pLink.GetType() IsNot GetType(regression.Power) Then Return False
-        If DirectCast(Me.pLink, regression.Power).pwr <> 2.0 Then Return False
+        If Me.WlsRidgePenalty > 0.0 OrElse Me.pLink.GetType() IsNot GetType(Global.BESHStatNG.Core.regression.Power) Then Return False
+        If DirectCast(Me.pLink, Global.BESHStatNG.Core.regression.Power).pwr <> 2.0 Then Return False
         Dim familyType As Type = Me.pFamily.GetType()
-        Return familyType Is GetType(regression.Gaussian) OrElse familyType Is GetType(regression.Gamma) OrElse
-               familyType Is GetType(regression.Poisson) OrElse familyType Is GetType(regression.NegativeBinomial)
+        Return familyType Is GetType(Global.BESHStatNG.Core.regression.Gaussian) OrElse familyType Is GetType(Global.BESHStatNG.Core.regression.Gamma) OrElse
+               familyType Is GetType(Global.BESHStatNG.Core.regression.Poisson) OrElse familyType Is GetType(Global.BESHStatNG.Core.regression.NegativeBinomial)
     End Function
 
     Private Function TryPower2Prediction(design As Double(,), beta As Double(),
@@ -1811,7 +1811,7 @@ Public Class GLM
         ' Does NOT throw. Throwing should be handled by the caller after step-halving attempts.
         If vals Is Nothing OrElse vals.Length = 0 Then Return True
 
-        If TypeOf pFamily Is regression.Binomial Then
+        If TypeOf pFamily Is Global.BESHStatNG.Core.regression.Binomial Then
             For i As Integer = 0 To vals.GetUpperBound(0)
                 Dim v As Double = vals(i)
                 If Double.IsNaN(v) OrElse Double.IsInfinity(v) OrElse v < 0.0 OrElse v > 1.0 Then
@@ -1821,7 +1821,7 @@ Public Class GLM
             Return False
         End If
 
-        If TypeOf pFamily Is regression.Poisson OrElse TypeOf pFamily Is regression.NegativeBinomial Then
+        If TypeOf pFamily Is Global.BESHStatNG.Core.regression.Poisson OrElse TypeOf pFamily Is Global.BESHStatNG.Core.regression.NegativeBinomial Then
             For i As Integer = 0 To vals.GetUpperBound(0)
                 Dim v As Double = vals(i)
                 If Double.IsNaN(v) OrElse Double.IsInfinity(v) OrElse v < 0.0 Then
@@ -1840,7 +1840,7 @@ Public Class GLM
     Private Function CheckMu(vals() As Double) As Boolean
         If vals Is Nothing OrElse vals.Length = 0 Then Return True
 
-        If TypeOf pFamily Is regression.Binomial Then
+        If TypeOf pFamily Is Global.BESHStatNG.Core.regression.Binomial Then
             Const epsMu As Double = 0.000000000001
             For i As Integer = 0 To vals.GetUpperBound(0)
                 Dim v As Double = vals(i)
@@ -1850,7 +1850,7 @@ Public Class GLM
             Return False
         End If
 
-        If TypeOf pFamily Is regression.Poisson OrElse TypeOf pFamily Is regression.NegativeBinomial Then
+        If TypeOf pFamily Is Global.BESHStatNG.Core.regression.Poisson OrElse TypeOf pFamily Is Global.BESHStatNG.Core.regression.NegativeBinomial Then
             For i As Integer = 0 To vals.GetUpperBound(0)
                 Dim v As Double = vals(i)
                 If Double.IsNaN(v) OrElse Double.IsInfinity(v) OrElse v < 0.0 Then Return True
@@ -1871,16 +1871,16 @@ Public Class GLM
         QSEP = False
 
         If Sep / Convert.ToDouble(n) >= 0.0001 Then 'Complete separation
-            AppInfrastructure.CoreServices.Log("Complete separation of data points. Maximum likelihood estimates may Not exist. Ending Computation.", AppInfrastructure.LogMsgType.Warn)
+            Global.BESHStatNG.Core.AppInfrastructure.CoreServices.Log("Complete separation of data points. Maximum likelihood estimates may Not exist. Ending Computation.", Global.BESHStatNG.Core.AppInfrastructure.LogMsgType.Warn)
             Me.strError += " Complete separation of data points. Maximum likelihood estimates may Not exist. Ending Computation."
             QSEP = True
             Me.bSeparation = True
             Me.bQuasiSeparation = True
             Exit Function
         ElseIf Sep / Convert.ToDouble(n) >= 0.05 Then 'Quasi-separation
-            AppInfrastructure.CoreServices.Log("Quasi-separation of the iterative algorithm.", AppInfrastructure.LogMsgType.Warn)
+            Global.BESHStatNG.Core.AppInfrastructure.CoreServices.Log("Quasi-separation of the iterative algorithm.", Global.BESHStatNG.Core.AppInfrastructure.LogMsgType.Warn)
             Me.bQuasiSeparation = True
-            If Not regression.GLMHostInteraction.ShouldContinueAfterQuasiSeparation() Then
+            If Not Global.BESHStatNG.Core.regression.GLMHostInteraction.ShouldContinueAfterQuasiSeparation() Then
                 QSEP = True
                 Me.strError += " Quasi-separation of the iterative algorithm."
                 Exit Function
@@ -1922,7 +1922,7 @@ Public Class GLM
             Next
             If finiteNonnegative Then
                 Try
-                    Dim svd = Matrix.MatrixDecompositionCore.DecomposeSvd(weightedDesign)
+                    Dim svd = Global.BESHStatNG.Core.Matrix.MatrixDecompositionCore.DecomposeSvd(weightedDesign)
                     Dim largest As Double = svd.SingularValues.Max()
                     Const machineEpsilon As Double = 0.00000000000000022204460492503131
                     Dim threshold As Double = machineEpsilon * Math.Max(x.GetLength(0), x.GetLength(1)) * largest
@@ -1952,29 +1952,29 @@ Public Class GLM
         ' Existing ridge and rank-deficient/pseudoinverse policy is unchanged.
         Dim xtwx As Double(,) = BuildWeightedCrossProduct(x, V)
         ApplyWlsRidgePenalty(xtwx)
-        Return Matrix.MatrixDecompositionCore.InvertMatrix(xtwx, "CHOL")
+        Return Global.BESHStatNG.Core.Matrix.MatrixDecompositionCore.InvertMatrix(xtwx, "CHOL")
     End Function
 
     Private Function FitIrlsWeightedLeastSquares(endog() As Double, exog(,) As Double, weights() As Double) As Double(,)
-        If Me.WlsRidgePenalty <= 0.0 Then Return Matrix.MatrixStatisticsCore.FitWeightedLeastSquares(endog, exog, weights)
+        If Me.WlsRidgePenalty <= 0.0 Then Return Global.BESHStatNG.Core.Matrix.MatrixStatisticsCore.FitWeightedLeastSquares(endog, exog, weights)
 
         Dim xtwx As Double(,) = BuildWeightedCrossProduct(exog, weights)
         Dim xtwy() As Double = BuildWeightedCrossProductResponse(exog, endog, weights)
         ApplyWlsRidgePenalty(xtwx)
 
         Dim ifault As Integer = 0
-        Dim chol As Double(,) = Matrix.MatrixFactorizationCore.Cholesky(xtwx, ifault, False)
+        Dim chol As Double(,) = Global.BESHStatNG.Core.Matrix.MatrixFactorizationCore.Cholesky(xtwx, ifault, False)
         If ifault <> 0 Then
-            AppInfrastructure.CoreServices.Log("Ridge WLS normal equations were Not positive definite; retrying with a larger numerical ridge.", AppInfrastructure.LogMsgType.Warn)
+            Global.BESHStatNG.Core.AppInfrastructure.CoreServices.Log("Ridge WLS normal equations were Not positive definite; retrying with a larger numerical ridge.", Global.BESHStatNG.Core.AppInfrastructure.LogMsgType.Warn)
             For j As Integer = 0 To xtwx.GetUpperBound(0)
                 xtwx(j, j) += Math.Max(Me.WlsRidgePenalty, 0.00000001) * 100.0
             Next
             ifault = 0
-            chol = Matrix.MatrixFactorizationCore.Cholesky(xtwx, ifault, True)
+            chol = Global.BESHStatNG.Core.Matrix.MatrixFactorizationCore.Cholesky(xtwx, ifault, True)
         End If
 
-        Dim beta() As Double = Matrix.MatrixFactorizationCore.CholeskySolve(chol, xtwy)
-        Dim invInfo As Double(,) = Matrix.MatrixDecompositionCore.InvertMatrix(xtwx, "CHOL")
+        Dim beta() As Double = Global.BESHStatNG.Core.Matrix.MatrixFactorizationCore.CholeskySolve(chol, xtwy)
+        Dim invInfo As Double(,) = Global.BESHStatNG.Core.Matrix.MatrixDecompositionCore.InvertMatrix(xtwx, "CHOL")
         Dim out(beta.Length - 1, 1) As Double
         For j As Integer = 0 To beta.Length - 1
             out(j, 0) = beta(j)
@@ -2054,7 +2054,7 @@ Public Class GLM
         ' NONSHIPPING: only diag(Xv Cov Xv') is needed. Preserve the original
         ' first Multiply and each diagonal dot-product summation order exactly.
         ' O(n*p) storage and O(n*p^2) work; never materialize an n-by-n matrix.
-        Dim weightedCovariance = Matrix.MatrixArithmeticCore.Multiply(xv, VarCovar)
+        Dim weightedCovariance = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Multiply(xv, VarCovar)
         For i = 0 To n - 1
             Dim diagonal As Double = 0.0R
             For k As Integer = 0 To p - 1
@@ -2070,7 +2070,7 @@ Public Class GLM
     Private Sub HosmerLemeshowTest()
         'Fit Hosmer Lemeshow Goodness of Fit test
         'Computed as described in Hosmer, Lemeshow Applied Logistic Regression, 3rd ed. page 170 STATA
-        Dim sharedBins = regression.BinaryClassificationCore.BuildPercentileCutpointBins(mu, 10)
+        Dim sharedBins = Global.BESHStatNG.Core.regression.BinaryClassificationCore.BuildPercentileCutpointBins(mu, 10)
 
         Dim results = sharedBins.Select(Function(b) New With {.Bin = b.BinIndex,
                                                               .Cut = b.CutUpper,
@@ -2090,7 +2090,7 @@ Public Class GLM
         ' DF and p-value
         pHosmerLemeshowTest.DF1 = Math.Max(0, results.Count - 2)
         If pHosmerLemeshowTest.DF1 > 0 Then
-            pHosmerLemeshowTest.Pvalue = 1.0 - distributions.ChiSquareCDF(pHosmerLemeshowTest.TestStatistics1, Convert.ToDouble(pHosmerLemeshowTest.DF1))
+            pHosmerLemeshowTest.Pvalue = 1.0 - Global.BESHStatNG.Core.distributions.ChiSquareCDF(pHosmerLemeshowTest.TestStatistics1, Convert.ToDouble(pHosmerLemeshowTest.DF1))
         Else
             pHosmerLemeshowTest.Pvalue = Double.NaN
         End If

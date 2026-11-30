@@ -4,7 +4,7 @@ Option Strict On
 Imports System
 Imports System.Collections.Generic
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
-Imports BESHStatNG.regression
+Imports BESHStatNG.Core.regression
 
 <TestClass>
 Public Class MixedModelCovarianceNumericalCoreTests

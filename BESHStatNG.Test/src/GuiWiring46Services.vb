@@ -1,8 +1,9 @@
 Option Strict On
 Option Explicit On
+Imports BESHStatNG.Core
 Imports System
 Imports System.Collections.Generic
-Imports BESHStatNG.ExcelCommon
+Imports BESHStatNG.Excel.Common
 Namespace Harness46
  Friend Module FakePlanning46
   Friend ReadOnly Requests As New List(Of SampleSizePlanningRequest)
@@ -65,9 +66,9 @@ Namespace Harness46
   End Sub
  End Class
  Friend Class FakeTables46
-  Private ReadOnly original As Global.BESHStatNG.ProcessListofResultTables
+  Private ReadOnly original As Global.BESHStatNG.Core.ProcessListofResultTables
   Friend Sub New(tables As List(Of ResultTable))
-   original = New Global.BESHStatNG.ProcessListofResultTables(tables)
+   original = New Global.BESHStatNG.Core.ProcessListofResultTables(tables)
    FakeOutput46.TableCount = tables.Count
   End Sub
   Friend ReadOnly Property TotRows As Integer

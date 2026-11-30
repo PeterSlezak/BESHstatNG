@@ -1,11 +1,12 @@
 ﻿Option Explicit On
 Option Strict On
 Option Infer On
+Imports BESHStatNG.Core
 
 Imports System
 Imports System.Linq
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
-Imports BESHStatNG.CausalInference
+Imports BESHStatNG.Core.CausalInference
 
 <TestClass()>
 Public Class PsmBackendOrchestrationCoreTests
@@ -376,7 +377,7 @@ Public Class PsmBackendOrchestrationCoreTests
     <TestCategory("PSM-Core-Tables")>
     Public Sub FormattedTables_PreservePValueColumnMetadata()
         Dim matrix As Object(,) = New Object(,) {{"Method", "p-value"}, {"Example", 0.003R}}
-        Dim result As Global.BESHStatNG.ResultTable = PsmFormattedResultTables.MatrixToResultTable("Test", matrix)
+        Dim result As Global.BESHStatNG.Core.ResultTable = PsmFormattedResultTables.MatrixToResultTable("Test", matrix)
         Assert.AreEqual(1, result.HeadersTopCount)
         Assert.IsTrue(result.PvalColumns.Contains(2))
         Assert.IsTrue(result.TotalRows >= 3)
@@ -411,11 +412,11 @@ Public Class PsmBackendOrchestrationCoreTests
             .IncludeDoublyRobustEstimate = False
         }
         Dim fit As PsmComprehensiveResult = PsmComprehensiveBackend.Fit(input, request)
-        Dim sections As List(Of Global.BESHStatNG.ResultTable) = PsmFormattedResultTables.GeneralResultTables(
+        Dim sections As List(Of Global.BESHStatNG.Core.ResultTable) = PsmFormattedResultTables.GeneralResultTables(
             fit, request, New Object(,) {{"Metric", "Value"}, {"Rows", 12}})
         Assert.AreEqual(8, sections.Count)
         Assert.IsTrue(sections.All(Function(t) t.TotalRows > 0 AndAlso t.TotalCols > 0))
-        Dim audit As List(Of Global.BESHStatNG.ResultTable) = PsmFormattedResultTables.RowAuditTables(input, fit)
+        Dim audit As List(Of Global.BESHStatNG.Core.ResultTable) = PsmFormattedResultTables.RowAuditTables(input, fit)
         Assert.AreEqual(1, audit.Count)
         Assert.IsTrue(audit(0).TotalRows >= input.RowCount)
     End Sub

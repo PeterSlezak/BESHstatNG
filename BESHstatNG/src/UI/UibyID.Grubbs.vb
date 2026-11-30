@@ -1,7 +1,9 @@
 Option Strict On
+Imports BESHStatNG.Core
+Imports BESHStatNG.Core.AppInfrastructure
 Imports System
 Imports System.Linq
-Imports BESHStatNG.ExcelCommon
+Imports BESHStatNG.Excel.Common
 Imports Microsoft.Office.Interop.Excel
 
 Partial Public Class UibyID
@@ -42,7 +44,7 @@ Partial Public Class UibyID
     End Sub
     Private Sub StatisticalChartFailure(failure As Exception)
         Try
-            AppInfrastructure.CoreServices.Logger.Warn("Statistical tables written; requested chart unavailable/incomplete. Code " & UserFaultMapper.FromException(failure).Code)
+            Global.BESHStatNG.Core.AppInfrastructure.CoreServices.Logger.Warn("Statistical tables written; requested chart unavailable/incomplete. Code " & UserFaultMapper.FromException(failure).Code)
         Catch
         End Try
         MsgBox("The statistical tables were written. One or more requested charts could not be completed: " & failure.Message,MsgBoxStyle.Exclamation,"Chart-only diagnostic")

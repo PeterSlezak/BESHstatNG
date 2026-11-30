@@ -1,3 +1,4 @@
+using global::BESHStatNG.Excel.Common;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using BESHStat.OfficeAddin.Services;
@@ -22,7 +23,7 @@ public static class FoundationServices
         services.TryAddScoped<OfficeBrowser>();
         services.TryAddScoped<IOfficePreferenceStorage>(p => p.GetRequiredService<OfficeBrowser>());
         services.TryAddScoped<IOfficeWorkspaceBrowser>(p => p.GetRequiredService<OfficeBrowser>());
-        services.TryAddScoped<BESHStatNG.ExcelCommon.IPreferenceStore, OfficePreferenceStore>();
+        services.TryAddScoped<global::BESHStatNG.Excel.Common.IPreferenceStore, OfficePreferenceStore>();
         services.TryAddScoped<OfficePreferenceSession>();
         services.TryAddScoped<OfficeStrings>();
         services.TryAddScoped<OfficeHelp>();
@@ -30,8 +31,8 @@ public static class FoundationServices
         services.TryAddScoped<OfficeCommandCoordinator>();
         services.TryAddScoped<IOfficeCommandBridge, OfficeCommandBridge>();
         services.TryAddScoped<OfficeDiagnosticLog>();
-        services.TryAddScoped<BESHStatNG.ExcelCommon.IDiagnosticSink>(p => p.GetRequiredService<OfficeDiagnosticLog>());
-        services.TryAddScoped<BESHStatNG.ExcelCommon.DiagnosticEmitter>();
+        services.TryAddScoped<global::BESHStatNG.Excel.Common.IDiagnosticSink>(p => p.GetRequiredService<OfficeDiagnosticLog>());
+        services.TryAddScoped<global::BESHStatNG.Excel.Common.DiagnosticEmitter>();
         return services;
     }
 }

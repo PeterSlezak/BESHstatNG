@@ -142,15 +142,15 @@ Namespace AppInfrastructure
                     Return settings
                 End Using
             Catch ex As Exception
-                Global.BESHStatNG.AppInfrastructure.CoreServices.Logger.Warn($"Failed to load settings file '{_settingsPath}'. Defaults will be recreated. {ex.Message}")
+                Global.BESHStatNG.Core.AppInfrastructure.CoreServices.Logger.Warn($"Failed to load settings file '{_settingsPath}'. Defaults will be recreated. {ex.Message}")
 
                 Dim defaults = CreateDefault()
 
                 Try
                     Save(defaults)
-                    Global.BESHStatNG.AppInfrastructure.CoreServices.Logger.Info($"Default settings file recreated at '{_settingsPath}'.")
+                    Global.BESHStatNG.Core.AppInfrastructure.CoreServices.Logger.Info($"Default settings file recreated at '{_settingsPath}'.")
                 Catch saveEx As Exception
-                    Global.BESHStatNG.AppInfrastructure.CoreServices.Logger.Error(saveEx, $"Failed to recreate default settings file '{_settingsPath}'.")
+                    Global.BESHStatNG.Core.AppInfrastructure.CoreServices.Logger.Error(saveEx, $"Failed to recreate default settings file '{_settingsPath}'.")
                 End Try
 
                 Return defaults

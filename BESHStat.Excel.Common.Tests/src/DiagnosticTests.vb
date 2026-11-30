@@ -5,8 +5,8 @@ Imports System.Collections.Concurrent
 Imports System.Collections.Generic
 Imports System.Linq
 Imports System.Threading.Tasks
-Imports BESHStatNG.AppInfrastructure
-Imports BESHStatNG.ExcelCommon
+Imports BESHStatNG.Core.AppInfrastructure
+Imports BESHStatNG.Excel.Common
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
 
 <TestClass>

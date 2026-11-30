@@ -1,12 +1,13 @@
 Option Explicit On
 Option Strict On
 Option Infer On
+Imports BESHStatNG.Core
 
 Imports System
 Imports System.Collections.Generic
 Imports System.Runtime.Serialization
 
-Namespace ExcelCommon
+
     ''' <summary>Independent display options. Individual mean crosses, medians,
     ''' boxes and KDE options belong to their existing contracts.</summary>
     Public NotInheritable Class ViolinConnectionOptions
@@ -15,7 +16,7 @@ Namespace ExcelCommon
         Public Property ConnectMaxima As Boolean = False
     End Class
 
-    <DataContract>
+    <DataContract(Name:="ViolinConnectionPoint", Namespace:="http://schemas.datacontract.org/2004/07/BESHStatNG.ExcelCommon")>
     Public NotInheritable Class ViolinConnectionPoint
         <DataMember(Name:="groupOrdinal", Order:=0)> Private ordinal As Integer
         <DataMember(Name:="groupName", Order:=1)> Private label As String
@@ -75,7 +76,7 @@ Namespace ExcelCommon
         End Property
     End Class
 
-    <DataContract>
+    <DataContract(Name:="ViolinConnectionSeries", Namespace:="http://schemas.datacontract.org/2004/07/BESHStatNG.ExcelCommon")>
     Public NotInheritable Class ViolinConnectionSeries
         <DataMember(Name:="role", Order:=0)> Private roleValue As String
         <DataMember(Name:="name", Order:=1)> Private nameValue As String
@@ -126,7 +127,7 @@ Namespace ExcelCommon
     ''' <summary>Additive distribution spec, version 1. Contains only selected
     ''' roles, existing Core statistics, ordered identity/provenance and breaks.
     ''' DataContract serializers can round-trip this payload without Excel.</summary>
-    <DataContract>
+    <DataContract(Name:="ViolinConnectionSpec", Namespace:="http://schemas.datacontract.org/2004/07/BESHStatNG.ExcelCommon")>
     Public NotInheritable Class ViolinConnectionSpec
         <DataMember(Name:="version", Order:=0)> Private versionValue As Integer = 1
         <DataMember(Name:="series", Order:=1)> Private data As ViolinConnectionSeries()
@@ -158,4 +159,3 @@ Namespace ExcelCommon
             End Get
         End Property
     End Class
-End Namespace

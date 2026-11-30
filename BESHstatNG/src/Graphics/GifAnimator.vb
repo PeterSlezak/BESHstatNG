@@ -1,9 +1,10 @@
+Imports BESHStatNG.Core
 Imports System.Drawing
 Imports System.Drawing.Imaging
 Imports System.IO
 Imports System.Linq
 Imports System.Runtime.Serialization
-Imports BESHStatNG.AppInfrastructure
+Imports BESHStatNG.Core.AppInfrastructure, BESHStatNG.AppInfrastructure
 
 Public Module GifAnimator
 
@@ -35,7 +36,7 @@ Public Module GifAnimator
         ' Convert delays to centiseconds (1/100 sec)
         Dim delaysCs(totalFrames - 1) As Integer
         For i = 0 To totalFrames - 1
-            delaysCs(i) = Global.BESHStatNG.AnimationFrameTimingCore.MsToCentiseconds(frameDelaysMs(i))
+            delaysCs(i) = Global.BESHStatNG.Core.AnimationFrameTimingCore.MsToCentiseconds(frameDelaysMs(i))
         Next
 
         ' 2) Determine output size from the first output frame

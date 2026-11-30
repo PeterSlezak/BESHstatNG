@@ -5,9 +5,9 @@ Imports System
 Imports System.Collections.Generic
 Imports System.Globalization
 Imports System.Linq
-Imports BESHStatNG.StatisticalProcessControl
+Imports BESHStatNG.Core.StatisticalProcessControl
 
-Namespace ExcelCommon
+
     Public NotInheritable Class SpcMultivariateStageRow
         Public Sub New(stageId As String, firstPoint As Integer, lastPoint As Integer, phase As SpcPhase)
             Me.StageId = stageId
@@ -238,4 +238,3 @@ Namespace ExcelCommon
             Next
         End Function
     End Class
-End Namespace

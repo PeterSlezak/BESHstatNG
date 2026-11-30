@@ -1,7 +1,9 @@
 ﻿Option Explicit On
+Imports BESHStatNG.Core
+Imports BESHStatNG.Excel.Common
 
-Imports BESHStatNG.Agreement
-Imports BESHStatNG.AppInfrastructure
+Imports BESHStatNG.Core.Agreement
+Imports BESHStatNG.Core.AppInfrastructure, BESHStatNG.AppInfrastructure
 Imports ExcelDna.Integration 'for the excelmissing constant
 Imports Microsoft.Office.Interop.Excel
 
@@ -185,7 +187,7 @@ Public Module UIprocedures
         If pProgressStopwatch Is Nothing Then Return String.Empty
 
         Dim elapsedMs As Double = pProgressStopwatch.Elapsed.TotalMilliseconds
-        Return ExcelCommon.NumberTextPolicy.FormatProgressElapsedMilliseconds(elapsedMs)
+        Return Global.BESHStatNG.Excel.Common.NumberTextPolicy.FormatProgressElapsedMilliseconds(elapsedMs)
     End Function
 
     ''' <summary>
@@ -554,7 +556,7 @@ Public Module UIprocedures
             Dim expVal As Integer
             If Integer.TryParse(expStr, expVal) Then
                 Dim baseKey As String = Left$(s, pCaret - 1).Trim()
-                out.Add(Global.BESHStatNG.RegressionDesignCore.StripOuterDoubleQuotesPublic(baseKey))
+                out.Add(Global.BESHStatNG.Core.RegressionDesignCore.StripOuterDoubleQuotesPublic(baseKey))
                 Return out
             End If
         End If
@@ -563,7 +565,7 @@ Public Module UIprocedures
         If InStr(s, ":") > 0 AndAlso InStr(s, ChrW(34)) > 0 Then
             Dim parts() As String = Split(s, ":")
             For Each p As String In parts
-                Dim k As String = Global.BESHStatNG.RegressionDesignCore.StripOuterDoubleQuotesPublic(p.Trim())
+                Dim k As String = Global.BESHStatNG.Core.RegressionDesignCore.StripOuterDoubleQuotesPublic(p.Trim())
                 If k <> String.Empty Then out.Add(k)
             Next
             If out.Count >= 2 Then Return out
@@ -615,9 +617,9 @@ Public Module UIprocedures
             Return False
         End If
 
-        Return ExcelCommon.NumberTextPolicy.TryDouble(s, GetExcelNumberCulture(), value) OrElse
-           ExcelCommon.NumberTextPolicy.TryDouble(s, Globalization.CultureInfo.CurrentCulture, value) OrElse
-           ExcelCommon.NumberTextPolicy.TryDouble(s, Globalization.CultureInfo.InvariantCulture, value)
+        Return Global.BESHStatNG.Excel.Common.NumberTextPolicy.TryDouble(s, GetExcelNumberCulture(), value) OrElse
+           Global.BESHStatNG.Excel.Common.NumberTextPolicy.TryDouble(s, Globalization.CultureInfo.CurrentCulture, value) OrElse
+           Global.BESHStatNG.Excel.Common.NumberTextPolicy.TryDouble(s, Globalization.CultureInfo.InvariantCulture, value)
     End Function
 
     Public Function ParseUiDouble(text As String, Optional fieldName As String = "numeric value") As Double
@@ -635,7 +637,7 @@ Public Module UIprocedures
             Return False
         End If
 
-        Return ExcelCommon.NumberTextPolicy.TryIntegerValue(d, value)
+        Return Global.BESHStatNG.Excel.Common.NumberTextPolicy.TryIntegerValue(d, value)
     End Function
 
     Public Function ParseUiInteger(text As String,
@@ -648,7 +650,7 @@ Public Module UIprocedures
     End Function
 
     Public Function FormatUiDouble(value As Double) As String
-        Return ExcelCommon.NumberTextPolicy.FormatGeneral(value, GetExcelNumberCulture())
+        Return Global.BESHStatNG.Excel.Common.NumberTextPolicy.FormatGeneral(value, GetExcelNumberCulture())
     End Function
 
     ''' <summary>

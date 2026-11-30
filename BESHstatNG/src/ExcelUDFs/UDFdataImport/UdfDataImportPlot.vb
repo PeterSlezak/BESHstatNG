@@ -1,5 +1,7 @@
 ﻿Option Explicit On
 Option Strict On
+Imports BESHStatNG.Core.survival
+Imports BESHStatNG.Excel.Common
 
 Imports System
 Imports System.Collections.Generic
@@ -57,10 +59,10 @@ Partial Friend Module UdfDataImport
         markerName = If(String.IsNullOrWhiteSpace(inferredMarker), "Marker", inferredMarker)
         If Not GuessPositiveClass(statusCol, positiveClass, positiveLabel) Then Return False
 
-        Return Global.BESHStatNG.ExcelCommon.UdfPlotDataPreparation38.CompleteRocInputPrepared(markerCol, statusCol, positiveLabel, isLowerDirection,
+        Return Global.BESHStatNG.Excel.Common.UdfPlotDataPreparation38.CompleteRocInputPrepared(markerCol, statusCol, positiveLabel, isLowerDirection,
             AddressOf Global.BESHStatNG.WorksheetFunctions.ExcelArgNumeric.TryGetFiniteDoubleFlexible,
             AddressOf Global.BESHStatNG.WorksheetFunctions.ExcelArgNumeric.TryGetStatus01Flexible,
-            AddressOf Global.BESHStatNG.WorksheetFunctions.ExcelArgReaders.CellToTrimmedText, AddressOf Global.BESHStatNG.ExcelCommon.UdfDataImportOptions38.NormalizeOptionKey, rocInput)
+            AddressOf Global.BESHStatNG.WorksheetFunctions.ExcelArgReaders.CellToTrimmedText, AddressOf Global.BESHStatNG.Excel.Common.UdfDataImportOptions38.NormalizeOptionKey, rocInput)
     End Function
 
     ''' <summary>
@@ -69,7 +71,7 @@ Partial Friend Module UdfDataImport
     Friend Function TryGetSurvivalRecords(time As Object,
                                           status As Object,
                                           group As Object,
-                                          ByRef records As List(Of survival.SurvivalRecord)) As Boolean
+                                          ByRef records As List(Of Global.BESHStatNG.Core.survival.SurvivalRecord)) As Boolean
         records = Nothing
         Dim timeCol(,) As Object = Nothing
         Dim statusCol(,) As Object = Nothing
@@ -88,14 +90,14 @@ Partial Friend Module UdfDataImport
             If groupCol.GetLength(0) <> timeCol.GetLength(0) Then Return False
         End If
 
-        Return Global.BESHStatNG.ExcelCommon.UdfPlotDataPreparation38.CompleteSurvivalRecordsPrepared(timeCol, statusCol, groupCol, hasGroup,
+        Return Global.BESHStatNG.Excel.Common.UdfPlotDataPreparation38.CompleteSurvivalRecordsPrepared(timeCol, statusCol, groupCol, hasGroup,
             AddressOf Global.BESHStatNG.WorksheetFunctions.ExcelArgNumeric.TryGetFiniteDoubleFlexible,
             AddressOf Global.BESHStatNG.WorksheetFunctions.ExcelArgNumeric.TryGetStatus01Flexible,
             AddressOf Global.BESHStatNG.WorksheetFunctions.ExcelArgReaders.CellToTrimmedText, records)
     End Function
 
     Private Function ParseRocDirection(direction As Object) As Boolean
-        Return Global.BESHStatNG.ExcelCommon.UdfDataImportOptions38.ParseRocDirection(Global.BESHStatNG.WorksheetFunctions.ExcelArgReaders.AsString(direction))
+        Return Global.BESHStatNG.Excel.Common.UdfDataImportOptions38.ParseRocDirection(Global.BESHStatNG.WorksheetFunctions.ExcelArgReaders.AsString(direction))
     End Function
 
     Private Function GuessPositiveClass(statusCol(,) As Object,
@@ -103,7 +105,7 @@ Partial Friend Module UdfDataImport
                                         ByRef positiveLabel As String) As Boolean
         positiveLabel = Nothing
         Dim explicitText As String = Global.BESHStatNG.WorksheetFunctions.ExcelArgReaders.CellToTrimmedText(explicitPositive)
-        Return Global.BESHStatNG.ExcelCommon.UdfClassLabelPreparation38.GuessPositiveClassAfterConversion(
+        Return Global.BESHStatNG.Excel.Common.UdfClassLabelPreparation38.GuessPositiveClassAfterConversion(
             explicitText, Function() statusCol.GetLength(0),
             Function(row) Global.BESHStatNG.WorksheetFunctions.ExcelArgReaders.CellToTrimmedText(statusCol(row, 0)),
             Function(row) IsStatusBinaryCell38(statusCol(row, 0)), positiveLabel)

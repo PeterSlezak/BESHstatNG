@@ -1,4 +1,7 @@
 Option Explicit On
+Imports BESHStatNG.Core
+Imports BESHStatNG.Core.Agreement
+Imports BESHStatNG.Excel.Common
 
 Imports System.Runtime.CompilerServices
 Imports System.Linq
@@ -10,14 +13,14 @@ Imports Microsoft.Office.Interop.Excel
 Public Module AgreementPlotExcelCompatibility
 
     <Extension()>
-    Public Sub AddPlot(analysis As Agreement.PassinbBablok, ws As Worksheet)
+    Public Sub AddPlot(analysis As Global.BESHStatNG.Core.Agreement.PassinbBablok, ws As Worksheet)
         If analysis Is Nothing Then Throw New ArgumentNullException(NameOf(analysis))
         If ws Is Nothing Then Throw New ArgumentNullException(NameOf(ws))
 
-        Dim plotData As Agreement.PassingBablokPlotData = analysis.GetPlotData()
+        Dim plotData As Global.BESHStatNG.Core.Agreement.PassingBablokPlotData = analysis.GetPlotData()
         Dim ch = graphics.GeneralScatterPlot(plotData.XValues, plotData.YValues, plotData.YName, plotData.XName, ws, plotData.Title)
 
-        Dim references = ExcelCommon.AgreementPlotPolicy35.Regression(plotData.MinX, plotData.MaxX, plotData.Intercept, plotData.Slope)
+        Dim references = Global.BESHStatNG.Excel.Common.AgreementPlotPolicy35.Regression(plotData.MinX, plotData.MaxX, plotData.Intercept, plotData.Slope)
         With ch
             .HasLegend = True
 
@@ -51,13 +54,13 @@ Public Module AgreementPlotExcelCompatibility
     End Sub
 
     <Extension()>
-    Public Sub AddPlot(analysis As Agreement.BlandAltmanAgreement, ws As Worksheet)
+    Public Sub AddPlot(analysis As Global.BESHStatNG.Core.Agreement.BlandAltmanAgreement, ws As Worksheet)
         If analysis Is Nothing Then Throw New ArgumentNullException(NameOf(analysis))
         If ws Is Nothing Then Throw New ArgumentNullException(NameOf(ws))
 
-        Dim plotData As Agreement.BlandAltmanPlotData = analysis.GetPlotData()
+        Dim plotData As Global.BESHStatNG.Core.Agreement.BlandAltmanPlotData = analysis.GetPlotData()
         Dim ch As Chart = graphics.GeneralScatterPlot(plotData.XValues, plotData.YValues, plotData.YLabel, plotData.XLabel, ws, plotData.Title)
-        Dim references = ExcelCommon.AgreementPlotPolicy35.Bland(plotData.XValues, plotData.Bias, plotData.LowerLoA, plotData.UpperLoA, plotData.ShowSubjectMeans, plotData.SubjectMeanX, plotData.SubjectMeanY)
+        Dim references = Global.BESHStatNG.Excel.Common.AgreementPlotPolicy35.Bland(plotData.XValues, plotData.Bias, plotData.LowerLoA, plotData.UpperLoA, plotData.ShowSubjectMeans, plotData.SubjectMeanX, plotData.SubjectMeanY)
         AddHorizontalReferenceLine(ch, references(0).XValues, references(0).YValues(0), references(0).Name, RGB(31, 119, 180))
         AddHorizontalReferenceLine(ch, references(1).XValues, references(1).YValues(0), references(1).Name, RGB(214, 39, 40))
         AddHorizontalReferenceLine(ch, references(2).XValues, references(2).YValues(0), references(2).Name, RGB(214, 39, 40))
@@ -76,16 +79,16 @@ Public Module AgreementPlotExcelCompatibility
     End Sub
 
     <Extension()>
-    Public Function AddPlot(analysis As Agreement.LinConcordanceCorrelation,
+    Public Function AddPlot(analysis As Global.BESHStatNG.Core.Agreement.LinConcordanceCorrelation,
                             ws As Worksheet,
                             Optional chartTitle As String = "Lin concordance plot") As Chart
         If analysis Is Nothing Then Throw New ArgumentNullException(NameOf(analysis))
         If ws Is Nothing Then Throw New ArgumentNullException(NameOf(ws))
 
-        Dim plotData As Agreement.LinConcordancePlotData = analysis.GetPlotData(chartTitle)
+        Dim plotData As Global.BESHStatNG.Core.Agreement.LinConcordancePlotData = analysis.GetPlotData(chartTitle)
         Dim chartObj As Chart = graphics.GeneralScatterPlot(plotData.XValues, plotData.YValues, plotData.YName, plotData.XName, ws, plotData.Title)
 
-        Dim references = ExcelCommon.AgreementPlotPolicy35.Identity(plotData.MinValue, plotData.MaxValue)
+        Dim references = Global.BESHStatNG.Excel.Common.AgreementPlotPolicy35.Identity(plotData.MinValue, plotData.MaxValue)
         With chartObj
             .Axes(XlAxisType.xlCategory).MinimumScale = plotData.MinValue
             .Axes(XlAxisType.xlCategory).MaximumScale = plotData.MaxValue
@@ -106,14 +109,14 @@ Public Module AgreementPlotExcelCompatibility
     End Function
 
     <Extension()>
-    Public Sub AddPlot(analysis As Agreement.WeightedDemingRegression, ws As Worksheet)
+    Public Sub AddPlot(analysis As Global.BESHStatNG.Core.Agreement.WeightedDemingRegression, ws As Worksheet)
         If analysis Is Nothing Then Throw New ArgumentNullException(NameOf(analysis))
         If ws Is Nothing Then Throw New ArgumentNullException(NameOf(ws))
 
-        Dim plotData As Agreement.DemingPlotData = analysis.GetPlotData()
+        Dim plotData As Global.BESHStatNG.Core.Agreement.DemingPlotData = analysis.GetPlotData()
         Dim ch = graphics.GeneralScatterPlot(plotData.XValues, plotData.YValues, plotData.YName, plotData.XName, ws, plotData.Title)
 
-        Dim references = ExcelCommon.AgreementPlotPolicy35.Regression(plotData.MinX, plotData.MaxX, plotData.Intercept, plotData.Slope)
+        Dim references = Global.BESHStatNG.Excel.Common.AgreementPlotPolicy35.Regression(plotData.MinX, plotData.MaxX, plotData.Intercept, plotData.Slope)
         With ch
             .HasLegend = True
 

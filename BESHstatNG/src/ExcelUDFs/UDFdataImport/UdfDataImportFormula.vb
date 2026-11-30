@@ -1,5 +1,8 @@
 ﻿Option Explicit On
 Option Strict On
+Imports BESHStatNG.Core
+Imports BESHStatNG.Core.WorksheetCompatibility
+Imports BESHStatNG.Excel.Common
 Imports ExcelDna.Integration
 Imports System.Collections.Generic
 
@@ -11,7 +14,7 @@ Partial Friend Module UdfDataImport
     ''' Parses a formula-addressing argument such as relative or absolute, preserving the existing defaulting behavior.
     ''' </summary>
     Friend Function GetFormulaAddressingMode(arg As Object, defaultMode As String) As String
-        Return Global.BESHStatNG.ExcelCommon.UdfDataImportOptions38.GetFormulaAddressingMode(Global.BESHStatNG.WorksheetFunctions.ExcelArgReaders.AsString(arg), defaultMode)
+        Return Global.BESHStatNG.Excel.Common.UdfDataImportOptions38.GetFormulaAddressingMode(Global.BESHStatNG.WorksheetFunctions.ExcelArgReaders.AsString(arg), defaultMode)
     End Function
 
     ''' <summary>
@@ -50,15 +53,15 @@ Partial Friend Module UdfDataImport
     ''' </summary>
     Friend Function GetVariableNames(arg As Object, expectedCount As Integer) As String()
         If expectedCount <= 0 Then Return New String() {}
-        Return Global.BESHStatNG.ExcelCommon.UdfNamePreparation38.GetVariableNames(expectedCount,
+        Return Global.BESHStatNG.Excel.Common.UdfNamePreparation38.GetVariableNames(expectedCount,
             Function() Global.BESHStatNG.WorksheetFunctions.ExcelArgPredicates.IsMissingArg(arg),
             Function() TryCast(arg, String),
-            Function() As Global.BESHStatNG.ExcelCommon.UdfVariableNameRange38
+            Function() As Global.BESHStatNG.Excel.Common.UdfVariableNameRange38
                 Dim arr As Object(,) = Get2D(arg)
                 If arr Is Nothing Then Return Nothing
                 Dim rows As Integer = arr.GetLength(0)
                 Dim cols As Integer = arr.GetLength(1)
-                Return New Global.BESHStatNG.ExcelCommon.UdfVariableNameRange38(rows, cols,
+                Return New Global.BESHStatNG.Excel.Common.UdfVariableNameRange38(rows, cols,
                     Function(row As Integer, column As Integer) As String
                         Dim cell As Object = arr(row, column)
                         If Global.BESHStatNG.WorksheetFunctions.ExcelArgPredicates.IsBlankCell(cell) Then Return String.Empty
@@ -93,7 +96,7 @@ Partial Friend Module UdfDataImport
 
         If requiredRawPredictorKeys IsNot Nothing AndAlso requiredRawPredictorKeys.Length > 0 Then
             Dim addRequired As Boolean = True
-            If candidateKeySets.Count > 0 AndAlso Global.BESHStatNG.ExcelCommon.UdfDataImportMetadata38.SequenceEqualStrings(candidateKeySets(0), requiredRawPredictorKeys) Then addRequired = False
+            If candidateKeySets.Count > 0 AndAlso Global.BESHStatNG.Excel.Common.UdfDataImportMetadata38.SequenceEqualStrings(candidateKeySets(0), requiredRawPredictorKeys) Then addRequired = False
             If addRequired Then candidateKeySets.Add(requiredRawPredictorKeys)
         End If
 
@@ -119,7 +122,7 @@ Partial Friend Module UdfDataImport
             If expectedExpandedPredictorNames IsNot Nothing AndAlso expandedNames.Length <> expectedExpandedPredictorNames.Length Then Continue For
 
             Dim candidateOffset() As Double = If(imported.bOffset, imported.OffsetData, Nothing)
-            If Not Global.BESHStatNG.WorksheetCompatibility.UdfNumericPreparation38.HasOnlyFinite(candidateOffset) Then Continue For
+            If Not Global.BESHStatNG.Core.WorksheetCompatibility.UdfNumericPreparation38.HasOnlyFinite(candidateOffset) Then Continue For
 
             nRows = imported.nRows
             offsetVals = candidateOffset

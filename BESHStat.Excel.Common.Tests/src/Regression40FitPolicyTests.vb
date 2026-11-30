@@ -2,9 +2,9 @@ Option Explicit On
 Option Strict On
 Imports System
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
-Imports BESHStatNG
-Imports BESHStatNG.ExcelCommon
-Imports BESHStatNG.regression
+Imports BESHStatNG.Core, BESHStatNG
+Imports BESHStatNG.Excel.Common
+Imports BESHStatNG.Core.regression
 
 <TestClass>
 Public Class Regression40FitPolicyTests

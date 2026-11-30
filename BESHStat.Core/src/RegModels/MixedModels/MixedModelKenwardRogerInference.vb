@@ -3,7 +3,7 @@ Option Strict On
 
 Imports System
 Imports System.Collections.Generic
-Imports BESHStatNG.Matrix
+Imports BESHStatNG.Core.Matrix
 
 Namespace regression
 
@@ -168,13 +168,13 @@ Namespace regression
             Dim ordinaryVar As Double = MixedModelInferenceMath.LinearVariance(l, modelResult.VarBeta)
             Dim adjustedVar As Double = MixedModelInferenceMath.LinearVariance(l, adjusted)
 
-            If Not AppInfrastructure.IsFinite(adjustedVar) OrElse adjustedVar <= 0.0 Then
+            If Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(adjustedVar) OrElse adjustedVar <= 0.0 Then
                 diagnostic = "KR adjusted variance for L*beta is not positive and finite."
                 Return False
             End If
 
             Dim seAdj As Double = Math.Sqrt(adjustedVar)
-            Dim seOrd As Double = If(AppInfrastructure.IsFinite(ordinaryVar) AndAlso ordinaryVar >= 0.0,
+            Dim seOrd As Double = If(Global.BESHStatNG.Core.AppInfrastructure.IsFinite(ordinaryVar) AndAlso ordinaryVar >= 0.0,
                                      Math.Sqrt(ordinaryVar),
                                      Double.NaN)
 
@@ -194,15 +194,15 @@ Namespace regression
                 lambda = dfInfo.Lambda
             End If
 
-            Dim alphaUse As Double = AppInfrastructure.NormalizeAlpha(alpha)
+            Dim alphaUse As Double = Global.BESHStatNG.Core.AppInfrastructure.NormalizeAlpha(alpha)
             Dim stat As Double = est / seAdj
             Dim pv As Double = Double.NaN
             Dim lo As Double = Double.NaN
             Dim hi As Double = Double.NaN
 
             If hasDf Then
-                pv = Global.BESHStatNG.distributions.Distributions.T_2T(Math.Abs(stat), df)
-                Dim crit As Double = Global.BESHStatNG.distributions.Distributions.T_Inv_2T(alphaUse, df)
+                pv = Global.BESHStatNG.Core.distributions.Distributions.T_2T(Math.Abs(stat), df)
+                Dim crit As Double = Global.BESHStatNG.Core.distributions.Distributions.T_Inv_2T(alphaUse, df)
                 lo = est - crit * seAdj
                 hi = est + crit * seAdj
             End If
@@ -250,7 +250,7 @@ Namespace regression
                 Return False
             End If
 
-            If Not AppInfrastructure.IsFinite(adjustedVariance) OrElse adjustedVariance <= 0.0 Then
+            If Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(adjustedVariance) OrElse adjustedVariance <= 0.0 Then
                 diagnostic = "Adjusted variance is not positive and finite."
                 Return False
             End If
@@ -277,7 +277,7 @@ Namespace regression
         Public Function BuildUnivariateInferenceTable(modelResult As MixedModelResult,
                                                       hypotheses As IEnumerable(Of MixedModelLinearHypothesis),
                                                       Optional alpha As Double = 0.05,
-                                                      Optional title As String = "Kenward-Roger univariate inference, validation") As Global.BESHStatNG.ResultTable
+                                                      Optional title As String = "Kenward-Roger univariate inference, validation") As Global.BESHStatNG.Core.ResultTable
             If modelResult Is Nothing OrElse hypotheses Is Nothing Then Return Nothing
 
             Dim rowLabels As New List(Of String)()
@@ -305,7 +305,7 @@ Namespace regression
                 body(i, 0) = one.Estimate
                 body(i, 1) = one.OrdinaryStdError
                 body(i, 2) = one.AdjustedStdError
-                body(i, 3) = If(AppInfrastructure.IsFinite(one.DF) AndAlso one.DF > 0.0, CType(one.DF, Object), String.Empty)
+                body(i, 3) = If(Global.BESHStatNG.Core.AppInfrastructure.IsFinite(one.DF) AndAlso one.DF > 0.0, CType(one.DF, Object), String.Empty)
                 body(i, 4) = one.Statistic
                 body(i, 5) = one.PValue
                 body(i, 6) = one.LowerCI
@@ -313,9 +313,9 @@ Namespace regression
                 body(i, 8) = one.DiagnosticMessage
             Next
 
-            Dim levelText As String = ((1.0 - AppInfrastructure.NormalizeAlpha(alpha)) * 100.0).ToString("0.###", Globalization.CultureInfo.InvariantCulture) & "% CI"
+            Dim levelText As String = ((1.0 - Global.BESHStatNG.Core.AppInfrastructure.NormalizeAlpha(alpha)) * 100.0).ToString("0.###", Globalization.CultureInfo.InvariantCulture) & "% CI"
 
-            Dim t As New Global.BESHStatNG.ResultTable
+            Dim t As New Global.BESHStatNG.Core.ResultTable
             t.AddTitle(title)
             t.SetBody(body)
             t.AddHeaderTopRow({"Estimate", "Ordinary SE", "KR adjusted SE", "DF", "t", "Pr(>|t|)",
@@ -404,7 +404,7 @@ Namespace regression
             End If
 
             Dim qform As Double = MixedModelInferenceMath.QuadraticForm(est, covInv)
-            If Not AppInfrastructure.IsFinite(qform) OrElse qform < 0.0 Then
+            If Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(qform) OrElse qform < 0.0 Then
                 diagnostic = "Wald quadratic form is not nonnegative and finite."
                 Return False
             End If
@@ -430,7 +430,7 @@ Namespace regression
             Dim fStat As Double = scaling * unscaledF
             Dim pVal As Double = Double.NaN
             If hasDf Then
-                pVal = Global.BESHStatNG.distributions.Distributions.F_RT(fStat, Convert.ToDouble(q), denDf)
+                pVal = Global.BESHStatNG.Core.distributions.Distributions.F_RT(fStat, Convert.ToDouble(q), denDf)
                 If pVal < 0.0 Then pVal = 0.0
                 If pVal > 1.0 Then pVal = 1.0
             End If
@@ -476,7 +476,7 @@ Namespace regression
         Public Function BuildMultiDfInferenceTable(modelResult As MixedModelResult,
                                            hypotheses As IEnumerable(Of MixedModelMultiDfHypothesis),
                                            Optional alpha As Double = 0.05,
-                                           Optional title As String = "Kenward-Roger multi-df F tests") As Global.BESHStatNG.ResultTable
+                                           Optional title As String = "Kenward-Roger multi-df F tests") As Global.BESHStatNG.Core.ResultTable
             If modelResult Is Nothing OrElse hypotheses Is Nothing Then Return Nothing
 
             Dim rowLabels As New List(Of String)()
@@ -502,7 +502,7 @@ Namespace regression
                 Dim one As MixedModelKenwardRogerMultiDfInference = values(i)
 
                 body(i, 0) = one.NumDF
-                body(i, 1) = If(AppInfrastructure.IsFinite(one.DenDF) AndAlso one.DenDF > 0.0, CType(one.DenDF, Object), String.Empty)
+                body(i, 1) = If(Global.BESHStatNG.Core.AppInfrastructure.IsFinite(one.DenDF) AndAlso one.DenDF > 0.0, CType(one.DenDF, Object), String.Empty)
                 body(i, 2) = one.FStatistic
                 body(i, 3) = one.PValue
                 body(i, 4) = one.UnscaledFStatistic
@@ -512,7 +512,7 @@ Namespace regression
                 body(i, 8) = one.DiagnosticMessage
             Next
 
-            Dim t As New Global.BESHStatNG.ResultTable
+            Dim t As New Global.BESHStatNG.Core.ResultTable
             t.AddTitle(title)
             t.SetBody(body)
             t.AddHeaderTopRow({"Num DF", "Den DF", "F", "Pr(>F)", "Unscaled F", "F scaling", "Requested Num DF", "Rank reduced", "Diagnostic"})
@@ -605,7 +605,7 @@ Namespace regression
                 Dim oneMsg As String = Nothing
 
                 If TryComputeUnivariateDenominatorDF(modelResult, lRow, v, oneDf, oneMsg) Then
-                    If AppInfrastructure.IsFinite(oneDf) AndAlso oneDf > 0.0 Then
+                    If Global.BESHStatNG.Core.AppInfrastructure.IsFinite(oneDf) AndAlso oneDf > 0.0 Then
                         sumInvDf += 1.0 / oneDf
                         used += 1
                     End If
@@ -619,7 +619,7 @@ Namespace regression
 
             df = Convert.ToDouble(used) / sumInvDf
 
-            If Not AppInfrastructure.IsFinite(df) OrElse df <= 0.0 Then
+            If Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(df) OrElse df <= 0.0 Then
                 diagnostic = "Computed harmonic-mean denominator DF is not positive and finite."
                 Return False
             End If
@@ -669,7 +669,7 @@ Namespace regression
                 maxRowNorm = Math.Max(maxRowNorm, Math.Sqrt(nrm))
             Next
 
-            If maxRowNorm <= 0.0 OrElse Not AppInfrastructure.IsFinite(maxRowNorm) Then
+            If maxRowNorm <= 0.0 OrElse Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(maxRowNorm) Then
                 diagnostic = "All rows in L are numerically zero."
                 Return False
             End If
@@ -691,7 +691,7 @@ Namespace regression
                 Next
 
                 Dim norm As Double = MatrixArithmeticCore.VectorNorm(work)
-                If norm > tol AndAlso AppInfrastructure.IsFinite(norm) Then
+                If norm > tol AndAlso Global.BESHStatNG.Core.AppInfrastructure.IsFinite(norm) Then
                     For c As Integer = 0 To p - 1
                         work(c) /= norm
                     Next

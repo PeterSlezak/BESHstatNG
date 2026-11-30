@@ -1,11 +1,15 @@
 Option Explicit On
 Option Strict On
+Imports BESHStatNG.Core
+Imports BESHStatNG.Core.DataManagement
+Imports BESHStatNG.Core.assumptions
+Imports BESHStatNG.Core.parametric
 Imports System
 Imports System.Collections.Generic
 Imports System.Linq
 Imports System.Threading
 
-Namespace ExcelCommon
+
     Public Enum AnovaWorkflowStage
         PrimaryTables
         Homogeneity
@@ -98,10 +102,10 @@ Namespace ExcelCommon
     End Class
 
     Public NotInheritable Class AnovaGroupedWorkflowResult
-        Private ReadOnly _plots As parametric.MultipleComparisonPlotData()
+        Private ReadOnly _plots As Global.BESHStatNG.Core.parametric.MultipleComparisonPlotData()
         Private ReadOnly _failure As Exception
         Friend Sub New(input As AssumptionReportInput, options As AnovaGroupedWorkflowOptions, analysis As SpreadsheetAnalysisResult,
-                       issues As IEnumerable(Of SpreadsheetValidationIssue), plots As IEnumerable(Of parametric.MultipleComparisonPlotData), failure As Exception,
+                       issues As IEnumerable(Of SpreadsheetValidationIssue), plots As IEnumerable(Of Global.BESHStatNG.Core.parametric.MultipleComparisonPlotData), failure As Exception,
                        Optional dunnett As DunnettPrepared54 = Nothing, Optional hsuMcb As HsuMcbPrepared57 = Nothing, Optional cochranC As CochranCPrepared61=Nothing)
             Me.Options = options
             Me.Input = input
@@ -129,13 +133,13 @@ Namespace ExcelCommon
                 Return Not Validation.HasErrors
             End Get
         End Property
-        Public ReadOnly Property ComparisonPlots As IReadOnlyList(Of parametric.MultipleComparisonPlotData)
+        Public ReadOnly Property ComparisonPlots As IReadOnlyList(Of Global.BESHStatNG.Core.parametric.MultipleComparisonPlotData)
             Get
                 Return Array.AsReadOnly(_plots.Select(AddressOf CopyPlot).ToArray())
             End Get
         End Property
-        Private Shared Function CopyPlot(source As parametric.MultipleComparisonPlotData) As parametric.MultipleComparisonPlotData
-            Return New parametric.MultipleComparisonPlotData With {.ProcedureName = source.ProcedureName, .Alpha = source.Alpha,
+        Private Shared Function CopyPlot(source As Global.BESHStatNG.Core.parametric.MultipleComparisonPlotData) As Global.BESHStatNG.Core.parametric.MultipleComparisonPlotData
+            Return New Global.BESHStatNG.Core.parametric.MultipleComparisonPlotData With {.ProcedureName = source.ProcedureName, .Alpha = source.Alpha,
                 .Labels = DirectCast(source.Labels.Clone(), String()), .Estimates = DirectCast(source.Estimates.Clone(), Double()),
                 .LowerLimits = DirectCast(source.LowerLimits.Clone(), Double()), .UpperLimits = DirectCast(source.UpperLimits.Clone(), Double())}
         End Function
@@ -297,7 +301,7 @@ Namespace ExcelCommon
             Return RunGroupedWithCochran61(input,options,cancellation,AddressOf CochranCPrepared61.Prepare)
         End Function
         Friend Shared Function RunGroupedWithCochran61(input As AssumptionReportInput,options As AnovaGroupedWorkflowOptions,cancellation As CancellationToken,prepareCochran As Func(Of AssumptionReportInput,CochranCOptions61,Double,CancellationToken,CochranCPrepared61)) As AnovaGroupedWorkflowResult
-            Dim issues As New List(Of SpreadsheetValidationIssue), plots As New List(Of parametric.MultipleComparisonPlotData)
+            Dim issues As New List(Of SpreadsheetValidationIssue), plots As New List(Of Global.BESHStatNG.Core.parametric.MultipleComparisonPlotData)
             Dim result As SpreadsheetAnalysisResult = Nothing, failure As Exception = Nothing
             Dim dunnett As DunnettPrepared54 = Nothing
             Dim hsuMcb As HsuMcbPrepared57 = Nothing
@@ -400,7 +404,7 @@ Namespace ExcelCommon
                 Next
                 ValidateSources(working, sources, issues)
                 If issues.Any(Function(i) i.Severity = SpreadsheetValidationSeverity.Error) Then Throw New SpreadsheetInputValidationException(New SpreadsheetValidationReport(issues))
-                Dim model As New parametric.OneWayRmANOVA(working, labels)
+                Dim model As New Global.BESHStatNG.Core.parametric.OneWayRmANOVA(working, labels)
                 calls.Add("compute") : model.compute()
                 If options.GreenhouseGeisser Then
                     calls.Add("GreenhouseGeisser") : model.GreenhouseGeisser()
@@ -415,7 +419,7 @@ Namespace ExcelCommon
                 calls.Add("wrapResults") : tables.AddRange(model.wrapResults())
                 If options.Mauchly Then
                     calls.Add("MauchlyTest")
-                    Dim test = assumptions.MauchlyTest(working), table As New ResultTable
+                    Dim test = Global.BESHStatNG.Core.assumptions.MauchlyTest(working), table As New ResultTable
                     If working.GetLength(1) > 3 Then
                         table.SetBody(New Object(,) {{"Approximate Chi2 (R 4.5.1)", test.TestStatistics1}, {"Approximate p-value", test.Pvalue}})
                     Else
@@ -426,7 +430,7 @@ Namespace ExcelCommon
                 End If
                 If options.Descriptive Then
                     calls.Add("Descriptive")
-                    Dim groups = Enumerable.Range(0, labels.Length).Select(Function(c) DataManagement.ArrayUtilities.GetColumn(working, c)).ToArray()
+                    Dim groups = Enumerable.Range(0, labels.Length).Select(Function(c) Global.BESHStatNG.Core.DataManagement.ArrayUtilities.GetColumn(working, c)).ToArray()
                     Dim report = AssumptionReportPolicy.Build(New AssumptionReportInput(groups, labels), New AssumptionReportOptions(AssumptionReportKind.Descriptive), cancellation)
                     issues.AddRange(report.Validation.Issues) : report.ThrowIfFailed()
                     tables.AddRange(report.Tables.Select(Function(t) t.ToLegacyTable()))
@@ -509,7 +513,7 @@ Namespace ExcelCommon
                     If issues.Any(Function(i) i.Severity = SpreadsheetValidationSeverity.Error) Then Throw New SpreadsheetInputValidationException(New SpreadsheetValidationReport(issues))
                 End If
                 calls.Add("TwoWayNestedANOVA")
-                Dim model As New parametric.TwoWayNestedANOVA(working, labels)
+                Dim model As New Global.BESHStatNG.Core.parametric.TwoWayNestedANOVA(working, labels)
                 calls.Add("compute") : model.compute()
                 calls.Add("wrapResults") : tables.AddRange(model.wrapResults())
                 balanced = model.balancedDesign
@@ -559,4 +563,3 @@ Namespace ExcelCommon
             Next
         End Sub
     End Class
-End Namespace

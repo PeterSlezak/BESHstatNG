@@ -1,14 +1,16 @@
 Option Explicit On
 Option Strict Off
 Option Infer On
+Imports BESHStatNG.Core
+Imports BESHStatNG.Excel.Common.Chart34
 
 Imports System
 Imports System.Linq
 Imports System.Collections.Generic
 Imports System.Globalization
-Imports BESHStatNG.ExcelCommon
-Imports BESHStatNG.AppInfrastructure
-Imports BESHStatNG.StatisticalProcessControl
+Imports BESHStatNG.Excel.Common
+Imports BESHStatNG.Core.AppInfrastructure, BESHStatNG.AppInfrastructure
+Imports BESHStatNG.Core.StatisticalProcessControl
 Imports Microsoft.Office.Interop.Excel
 
 Namespace graphics
@@ -122,8 +124,8 @@ Namespace graphics
                 .ChartWidth = ChartWidth,
                 .PanelHeight = PanelHeight,
                 .PanelSpacing = PanelSpacing,
-                .ChartTitle = Global.BESHStatNG.ExcelCommon.Chart34.SpcChartPreparation34.NormalizeText(ChartTitle),
-                .HorizontalAxisTitle = Global.BESHStatNG.ExcelCommon.Chart34.SpcChartPreparation34.NormalizeText(HorizontalAxisTitle),
+                .ChartTitle = Global.BESHStatNG.Excel.Common.Chart34.SpcChartPreparation34.NormalizeText(ChartTitle),
+                .HorizontalAxisTitle = Global.BESHStatNG.Excel.Common.Chart34.SpcChartPreparation34.NormalizeText(HorizontalAxisTitle),
                 .UseSequenceValuesForHorizontalAxis = UseSequenceValuesForHorizontalAxis,
                 .ShowHorizontalAxisOnEveryPanel = ShowHorizontalAxisOnEveryPanel,
                 .HorizontalTickLabelOrientation = HorizontalTickLabelOrientation,
@@ -165,7 +167,7 @@ Namespace graphics
                 .AxisTitleFontSize = AxisTitleFontSize,
                 .TickLabelFontSize = TickLabelFontSize,
                 .DataLabelFontSize = DataLabelFontSize,
-                .ValueNumberFormat = Global.BESHStatNG.ExcelCommon.Chart34.SpcChartPreparation34.NormalizeNumberFormat(ValueNumberFormat)
+                .ValueNumberFormat = Global.BESHStatNG.Excel.Common.Chart34.SpcChartPreparation34.NormalizeNumberFormat(ValueNumberFormat)
             }
         End Function
 
@@ -603,7 +605,7 @@ Namespace graphics
             valueAxis.MinimumScale = bounds.Minimum
             valueAxis.MaximumScale = bounds.Maximum
             valueAxis.HasTitle = True
-            valueAxis.AxisTitle.Text = Global.BESHStatNG.ExcelCommon.Chart34.SpcChartPreparation34.ResolveValueAxisTitle(result, panel)
+            valueAxis.AxisTitle.Text = Global.BESHStatNG.Excel.Common.Chart34.SpcChartPreparation34.ResolveValueAxisTitle(result, panel)
             valueAxis.AxisTitle.Font.Size = options.AxisTitleFontSize
             valueAxis.TickLabels.Font.Size = options.TickLabelFontSize
             valueAxis.TickLabels.NumberFormat = options.ValueNumberFormat
@@ -779,7 +781,7 @@ Namespace graphics
             panel As SpcPanelResult,
             options As SpcControlChartAppearanceOptions,
             panelCount As Integer) As String
-        Return ExcelCommon.Chart34.SpcChartPreparation34.ResolveChartTitle(result, panel, SnapshotSpcSettings34(options), panelCount)
+        Return Global.BESHStatNG.Excel.Common.Chart34.SpcChartPreparation34.ResolveChartTitle(result, panel, SnapshotSpcSettings34(options), panelCount)
     End Function
 
         Private Shared Function MissingChartValue() As Object
@@ -885,9 +887,9 @@ Namespace graphics
             Public ReadOnly Maximum As Double
         End Class
 
-    Private Shared Function SnapshotSpcSettings34(appearance As SpcControlChartAppearanceOptions) As ExcelCommon.Chart34.SpcChartSettings34
+    Private Shared Function SnapshotSpcSettings34(appearance As SpcControlChartAppearanceOptions) As Global.BESHStatNG.Excel.Common.Chart34.SpcChartSettings34
         If appearance Is Nothing Then Return Nothing
-        Return New ExcelCommon.Chart34.SpcChartSettings34(appearance.ChartTitle)
+        Return New Global.BESHStatNG.Excel.Common.Chart34.SpcChartSettings34(appearance.ChartTitle)
     End Function
 End Class
 

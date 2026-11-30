@@ -1,11 +1,12 @@
 Option Explicit On
 Option Strict On
+Imports BESHStatNG.Core
 Imports System
 Imports System.Collections.Generic
 Imports System.Linq
-Imports BESHStatNG.regression
+Imports BESHStatNG.Core.regression
 
-Namespace ExcelCommon
+
     Public Enum LinearFitAlphaMode
         Requested
         NativeLegacyDefault
@@ -147,4 +148,3 @@ Namespace ExcelCommon
             Return New LinearBinomialReport(intent, plan, actualFitAlpha.GetValueOrDefault(intent.EffectiveFitAlpha))
         End Function
     End Class
-End Namespace

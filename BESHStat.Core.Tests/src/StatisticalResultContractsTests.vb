@@ -4,14 +4,14 @@ Option Strict On
 Imports System
 Imports System.Globalization
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
-Imports BESHStatNG
+Imports BESHStatNG, BESHStatNG.Core
 
 <TestClass>
 Public Class StatisticalResultContractsTests
 
     <TestMethod>
     Public Sub TestResult_Defaults_MatchLegacyContract()
-        Dim result As New BESHStatNG.TestResult()
+        Dim result As New Global.BESHStatNG.Core.TestResult()
 
         Assert.AreEqual(0.0R, result.Pvalue, 0.0R)
         Assert.AreEqual(0.0R, result.PvalueLowerSide, 0.0R)
@@ -30,7 +30,7 @@ Public Class StatisticalResultContractsTests
 
     <TestMethod>
     Public Sub TestResult_PublicFields_RetainAssignedValues()
-        Dim result As New BESHStatNG.TestResult With {
+        Dim result As New Global.BESHStatNG.Core.TestResult With {
             .Pvalue = 0.01R,
             .PvalueLowerSide = 0.005R,
             .PvalueUpperSide = 0.995R,

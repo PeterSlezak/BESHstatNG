@@ -75,7 +75,7 @@ Public NotInheritable Class RocDataCore
             Dim n2 As Integer = data(1).Length
             Dim n As Integer = n1 + n2
             ReDim arIDs(n - 1)
-            Data12 = Global.BESHStatNG.DataManagement.ArrayUtilities.ConcatArrays(data(0), data(1))
+            Data12 = Global.BESHStatNG.Core.DataManagement.ArrayUtilities.ConcatArrays(data(0), data(1))
             For i = 0 To n - 1
                 arIDs(i) = If(i <= (n1 - 1), 1, 2) '1 denote patients
             Next
@@ -134,10 +134,10 @@ Public NotInheritable Class RocDataCore
             dQ1SE = dQ1SE / (n2 * n1 ^ 2)
             pseAUC = Math.Sqrt((pAUC * (1.0 - pAUC) + (CDbl(n1) - 1) * (dQ1SE - pAUC * pAUC) + (CDbl(n2) - 1) * (dQ2SE - pAUC * pAUC)) / (CDbl(n1) * CDbl(n2)))
             Dim SEforPvalue As Double = Math.Sqrt((0.25 + (n1 + n2 - 2) * (1.0 / 12.0)) / ((CDbl(n1) * CDbl(n2))))
-            pPvalue = 2 * distributions.PNorm(-Math.Abs(pAUC - 0.5) / SEforPvalue)
+            pPvalue = 2 * Global.BESHStatNG.Core.distributions.PNorm(-Math.Abs(pAUC - 0.5) / SEforPvalue)
             Me.pCI = New ConfidenceIntervalResult
             Me.pCI.alpha = alpha
-            Dim q As Double = distributions.NormSInv(1.0 - alpha / 2.0)
+            Dim q As Double = Global.BESHStatNG.Core.distributions.NormSInv(1.0 - alpha / 2.0)
             Me.pCI.Estimate = pAUC
             Me.pCI.LowerLimit = pAUC - q * pseAUC
             Me.pCI.UpperLimit = pAUC + q * pseAUC
@@ -226,7 +226,7 @@ Public NotInheritable Class RocDataCore
             If varAuc < 0 Then varAuc = 0 ' numerical guard
             Me.pdelongSE = Math.Sqrt(varAuc)
             Me.pdelongCI = New ConfidenceIntervalResult
-            Dim q As Double = distributions.NormSInv(1.0 - alpha / 2.0)
+            Dim q As Double = Global.BESHStatNG.Core.distributions.NormSInv(1.0 - alpha / 2.0)
             Me.pdelongCI.Estimate = auc
             Me.pdelongCI.alpha = alpha
             Me.pdelongCI.LowerLimit = auc - q * Me.pdelongSE

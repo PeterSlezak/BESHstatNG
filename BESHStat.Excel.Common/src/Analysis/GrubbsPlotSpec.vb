@@ -1,5 +1,6 @@
 Option Explicit On
 Option Strict On
+Imports BESHStatNG.Core
 
 Imports System
 Imports System.Collections.Generic
@@ -7,7 +8,7 @@ Imports System.Collections.ObjectModel
 Imports System.Globalization
 Imports System.Linq
 
-Namespace ExcelCommon
+
     ''' <summary>Original-order observation geometry from one stored Grubbs calculation.</summary>
     Public NotInheritable Class GrubbsPlotSpec
         Private Sub New(result As GrubbsResult, sources As IEnumerable(Of UnivariateObservationSource), plot As StatisticalPlotSpec)
@@ -130,4 +131,3 @@ Namespace ExcelCommon
             Return IsFinite(major) AndAlso major > 0 AndAlso lower < upper AndAlso lower <= minimum AndAlso upper >= maximum
         End Function
     End Class
-End Namespace

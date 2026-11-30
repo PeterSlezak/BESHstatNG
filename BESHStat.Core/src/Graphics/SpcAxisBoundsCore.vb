@@ -4,7 +4,7 @@ Option Infer On
 Imports System
 Imports System.Linq
 Imports System.Collections.Generic
-Imports BESHStatNG.StatisticalProcessControl
+Imports BESHStatNG.Core.StatisticalProcessControl
 
 Public Module SpcAxisBoundsCore
 Public Function SpcOptionalExtent(value As Nullable(Of Double), minimum As Double, maximum As Double) As ChartAxisScaleResult

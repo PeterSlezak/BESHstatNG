@@ -183,15 +183,15 @@ Public NotInheritable Class HistogramPlotDataCore
     Public Shared Function Compute(values() As Double, overlay As Boolean, rule As String, box As Boolean, prettyBreaks As Boolean) As HistogramPlotSeriesData
         If prettyBreaks Then Return Compute(values, overlay, rule, box)
         Dim partition = HistogramDataCore.BinsAndEdgesCopy(values, rule, False), bins = partition.Bins
-        Dim midpoints = DataManagement.ArrayUtilities.GetColumn(bins, 0).Select(Function(value) Convert.ToDouble(value)).ToArray()
-        Dim frequencies = DataManagement.ArrayUtilities.GetColumn(bins, 1).Select(Function(value) Convert.ToInt32(value)).ToArray()
+        Dim midpoints = Global.BESHStatNG.Core.DataManagement.ArrayUtilities.GetColumn(bins, 0).Select(Function(value) Convert.ToDouble(value)).ToArray()
+        Dim frequencies = Global.BESHStatNG.Core.DataManagement.ArrayUtilities.GetColumn(bins, 1).Select(Function(value) Convert.ToInt32(value)).ToArray()
         Dim normalX() As Double = Nothing, normalY() As Double = Nothing
         Dim overlayDiagnostic = String.Empty, boxDiagnostic = String.Empty
         If overlay Then
             Try
                 Dim curve = HistogramDataCore.OverlayCopy(values, partition.BinWidth)
-                Dim candidateX = DataManagement.ArrayUtilities.GetColumn(curve, 0)
-                Dim candidateY = DataManagement.ArrayUtilities.GetColumn(curve, 1)
+                Dim candidateX = Global.BESHStatNG.Core.DataManagement.ArrayUtilities.GetColumn(curve, 0)
+                Dim candidateY = Global.BESHStatNG.Core.DataManagement.ArrayUtilities.GetColumn(curve, 1)
                 Dim checkedAxis As New HistogramAxisData(midpoints, frequencies, candidateY, False, partition)
                 normalX = candidateX : normalY = candidateY
             Catch failure As InvalidOperationException
@@ -217,13 +217,13 @@ Public NotInheritable Class HistogramPlotDataCore
     End Function
     Public Shared Function Compute(values() As Double, overlay As Boolean, Optional rule As String = "", Optional box As Boolean = False) As HistogramPlotSeriesData
         Dim b = HistogramDataCore.BinsAndEdgesCopy(values, rule), bins = b.Bins
-        Dim mids = DataManagement.ArrayUtilities.GetColumn(bins, 0).Select(Function(x) Convert.ToDouble(x)).ToArray()
-        Dim freq = DataManagement.ArrayUtilities.GetColumn(bins, 1).Select(Function(x) Convert.ToInt32(x)).ToArray()
+        Dim mids = Global.BESHStatNG.Core.DataManagement.ArrayUtilities.GetColumn(bins, 0).Select(Function(x) Convert.ToDouble(x)).ToArray()
+        Dim freq = Global.BESHStatNG.Core.DataManagement.ArrayUtilities.GetColumn(bins, 1).Select(Function(x) Convert.ToInt32(x)).ToArray()
         Dim normalX() As Double = Nothing, normalY() As Double = Nothing
         If overlay Then
             Dim normal = HistogramDataCore.OverlayCopy(values, mids)
-            normalX = DataManagement.ArrayUtilities.GetColumn(normal, 0)
-            normalY = DataManagement.ArrayUtilities.GetColumn(normal, 1)
+            normalX = Global.BESHStatNG.Core.DataManagement.ArrayUtilities.GetColumn(normal, 0)
+            normalY = Global.BESHStatNG.Core.DataManagement.ArrayUtilities.GetColumn(normal, 1)
         End If
         Dim summary As HistogramTukeyData = Nothing
         If box AndAlso values IsNot Nothing AndAlso values.Length > 0 Then summary = New HistogramTukeyData(values)

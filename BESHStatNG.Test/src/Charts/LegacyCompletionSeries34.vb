@@ -1,11 +1,12 @@
 Option Explicit On
 Option Strict On
 Option Infer On
+Imports BESHStatNG.Core.parametric
 Imports System
 Imports System.Linq
 Imports System.Globalization
 Imports System.Collections.Generic
-Imports BESHStatNG
+Imports BESHStatNG.Core, BESHStatNG
 Namespace Global.Batch34SeriesFixtures
 Public NotInheritable Class SeriesPayload34
 Private ReadOnly _x As Double(), _y As Double(), _amounts As Double()
@@ -199,7 +200,7 @@ End Function
 
 End Module
 Public Module LegacyComparisonSeries34
-        Public Function SuggestedHeight(data As parametric.MultipleComparisonPlotData) As Double
+        Public Function SuggestedHeight(data As Global.BESHStatNG.Core.parametric.MultipleComparisonPlotData) As Double
             If data Is Nothing OrElse data.Estimates Is Nothing Then Return 320.0
             Return Math.Max(320.0, Math.Min(720.0, 150.0 + 32.0 * data.Estimates.Length))
         End Function

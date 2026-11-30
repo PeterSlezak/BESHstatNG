@@ -4,10 +4,10 @@ Imports System
 Imports System.Collections.Generic
 Imports System.Diagnostics
 Imports System.Linq
-Imports BESHStatNG.AppInfrastructure
-Imports BESHStatNG.DataManagement
-Imports BESHStatNG.Matrix
-Imports BESHStatNG.regression
+Imports BESHStatNG.Core.AppInfrastructure
+Imports BESHStatNG.Core.DataManagement
+Imports BESHStatNG.Core.Matrix
+Imports BESHStatNG.Core.regression
 
 
 ''' <summary>
@@ -125,7 +125,7 @@ Public Class CoxPH
         Return "[" & String.Join(", ", parts) & "]"
     End Function
 
-    Private pRecords As List(Of survival.SurvivalRecord)
+    Private pRecords As List(Of Global.BESHStatNG.Core.survival.SurvivalRecord)
     Private pVarNames As String()
     Private pmaxIter As Integer
     Private pEps As Double
@@ -176,7 +176,7 @@ Public Class CoxPH
     ''' </remarks>
     Public startParams() As Double = Nothing
 
-    Public Sub New(x As List(Of survival.SurvivalRecord), varnames() As String, Optional maxIter As Integer = 100, Optional eps As Double = 0.00000001)
+    Public Sub New(x As List(Of Global.BESHStatNG.Core.survival.SurvivalRecord), varnames() As String, Optional maxIter As Integer = 100, Optional eps As Double = 0.00000001)
         Me.pRecords = x
         Me.pVarNames = varnames
         Me.pmaxIter = If(maxIter < 1, 100, maxIter)
@@ -349,7 +349,7 @@ Public Class CoxPH
     ''' </returns>
     Public Function wrapResults(Optional strStrataVar As String = Nothing, Optional alpha As Double = 0.05) As List(Of ResultTable)
         Dim out = New List(Of ResultTable)
-        Dim zCrit As Double = distributions.ZCritTwoSided(alpha)
+        Dim zCrit As Double = Global.BESHStatNG.Core.distributions.ZCritTwoSided(alpha)
         Dim ciPct As String = $"{100.0 * (1.0 - alpha)}% CI"
 
         'coefficients, SE table
@@ -363,7 +363,7 @@ Public Class CoxPH
                 o(i, 1) = Math.Sqrt(Me.pVarCov(i, i))
             End If
             o(i, 2) = o(i, 0) / o(i, 1)
-            o(i, 3) = 2.0 * distributions.PNorm(-Math.Abs(o(i, 2)))
+            o(i, 3) = 2.0 * Global.BESHStatNG.Core.distributions.PNorm(-Math.Abs(o(i, 2)))
             o(i, 4) = Math.Exp(Me.pCoefficients(i))
             o(i, 5) = Math.Exp(Me.pCoefficients(i) - zCrit * o(i, 1))
             o(i, 6) = Math.Exp(Me.pCoefficients(i) + zCrit * o(i, 1))
@@ -385,7 +385,7 @@ Public Class CoxPH
         Dim chi2p As Double = Double.NaN
         Try
             chi2 = -2.0 * (Me.pLogLikelihoodNull - Me.pLogLikelihood)
-            chi2p = 1.0 - distributions.ChiSquareCDF(chi2, Me.pVarNames.Length)
+            chi2p = 1.0 - Global.BESHStatNG.Core.distributions.ChiSquareCDF(chi2, Me.pVarNames.Length)
         Catch
         End Try
         t.SetBody({{chi2, chi2p},
@@ -615,7 +615,7 @@ Public Class CoxPH
         For Me.pIterations = 0 To Me.pmaxIter - 1
             CoreServices.Regression.ThrowIfCancellationRequested("Cox proportional hazards calculation cancelled by user.")
             If Me.pIterations > 0 AndAlso CoreServices.Regression.IsInterruptionRequested() Then
-                CoreServices.Log("Cox proportional hazards calculation interrupted by user; returning latest accepted coefficient estimates.", AppInfrastructure.LogMsgType.Warn)
+                CoreServices.Log("Cox proportional hazards calculation interrupted by user; returning latest accepted coefficient estimates.", Global.BESHStatNG.Core.AppInfrastructure.LogMsgType.Warn)
                 Exit For
             End If
 
@@ -913,7 +913,7 @@ Public Class CoxPH
         ' Degrees of freedom = number of coefficients
         out.DF1 = p
         ' Chi-square p-value
-        out.Pvalue = 1.0 - distributions.ChiSquareCDF(out.TestStatistics1, out.DF1)
+        out.Pvalue = 1.0 - Global.BESHStatNG.Core.distributions.ChiSquareCDF(out.TestStatistics1, out.DF1)
 
         Return out
     End Function
@@ -992,8 +992,8 @@ Public Class CoxPH
     '''     <c>coxph(..., ties = "breslow")</c> in R.
     ''' </para>
     ''' </summary>
-    Private Sub UpdateBreslow(riskSet As List(Of survival.SurvivalRecord),
-                          events As List(Of survival.SurvivalRecord),
+    Private Sub UpdateBreslow(riskSet As List(Of Global.BESHStatNG.Core.survival.SurvivalRecord),
+                          events As List(Of Global.BESHStatNG.Core.survival.SurvivalRecord),
                           exbRisk() As Double,
                           exbEvents() As Double,
                           beta() As Double,
@@ -1093,8 +1093,8 @@ Public Class CoxPH
     '''     <c>coxph(..., ties = "efron")</c> in R's <c>survival</c> package.
     ''' </para>
     ''' </summary>
-    Private Sub UpdateEfron(riskSet As List(Of survival.SurvivalRecord),
-                        events As List(Of survival.SurvivalRecord),
+    Private Sub UpdateEfron(riskSet As List(Of Global.BESHStatNG.Core.survival.SurvivalRecord),
+                        events As List(Of Global.BESHStatNG.Core.survival.SurvivalRecord),
                         exbRisk() As Double,
                         exbEvents() As Double,
                         beta() As Double,
@@ -1247,8 +1247,8 @@ Public Class CoxPH
     '''     <c>coxph(..., ties = "exact")</c>
     ''' </para>
     ''' </summary>
-    Private Sub UpdateExact(riskSet As List(Of survival.SurvivalRecord),
-                        events As List(Of survival.SurvivalRecord),
+    Private Sub UpdateExact(riskSet As List(Of Global.BESHStatNG.Core.survival.SurvivalRecord),
+                        events As List(Of Global.BESHStatNG.Core.survival.SurvivalRecord),
                         exbRisk() As Double,
                         exbEvents() As Double,
                         beta() As Double,
@@ -1923,7 +1923,7 @@ Public Class CoxPH
                 Dim d As Integer = events.Count
 
                 ' Risk set: all subjects with Time >= t
-                Dim risk As List(Of survival.SurvivalRecord) = group.Where(Function(r) r.Time >= t).ToList()
+                Dim risk As List(Of Global.BESHStatNG.Core.survival.SurvivalRecord) = group.Where(Function(r) r.Time >= t).ToList()
 
                 ' Sum r_i = exp(η_i) and r_i * x_i over risk set
                 Dim denom As Double = 0.0
@@ -2496,7 +2496,7 @@ Public Class CoxPH
             Dim chi = (num * num) / (den * Me.pVarCov(k, k) * m)
             Dim t = New TestResult
             t.TestStatistics1 = chi
-            t.Pvalue = 1.0 - distributions.ChiSquareCDF(chi, 1.0)
+            t.Pvalue = 1.0 - Global.BESHStatNG.Core.distributions.ChiSquareCDF(chi, 1.0)
             t.DF1 = 1.0
             t.strSpecialInformation = pVarNames(k)
             entries.Add(t)
@@ -2506,7 +2506,7 @@ Public Class CoxPH
 
         Dim gt = New TestResult
         gt.TestStatistics1 = globalChiSq
-        gt.Pvalue = 1.0 - distributions.ChiSquareCDF(globalChiSq, p)
+        gt.Pvalue = 1.0 - Global.BESHStatNG.Core.distributions.ChiSquareCDF(globalChiSq, p)
         gt.DF1 = p
         gt.strSpecialInformation = "Global test"
         entries.Add(gt)

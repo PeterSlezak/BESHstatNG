@@ -1,6 +1,6 @@
-using BESHStatNG;
-using BESHStatNG.AppInfrastructure;
-using BESHStatNG.ExcelCommon;
+using BESHStatNG.Core;
+using BESHStatNG.Core.AppInfrastructure;
+using BESHStatNG.Excel.Common;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
 namespace BESHStat.OfficeAddin;

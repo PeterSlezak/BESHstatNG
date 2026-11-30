@@ -1,12 +1,14 @@
 Option Explicit On
 Option Strict On
+Imports BESHStatNG.Core
+Imports BESHStatNG.Core.parametric
 
 Imports System
 Imports System.Collections.Generic
-Imports BESHStatNG.equivalencetests
-Imports BESHStatNG.nonparametric
+Imports BESHStatNG.Core.equivalencetests
+Imports BESHStatNG.Core.nonparametric
 
-Namespace ExcelCommon
+
     ''' <summary>Shared legacy inference preparation; statistical engines and numeric semantics remain in Core.</summary>
     Public NotInheritable Class UdfInferencePreparation38
         Private Sub New()
@@ -71,7 +73,7 @@ Namespace ExcelCommon
             Return body
         End Function
 
-        Public Shared Function ApplyRepeatedCorrection(mdl As Global.BESHStatNG.parametric.OneWayRmANOVA, which As String) As Boolean
+        Public Shared Function ApplyRepeatedCorrection(mdl As Global.BESHStatNG.Core.parametric.OneWayRmANOVA, which As String) As Boolean
                 Select Case LegacyUdfText38.CaseToken(which, {"", "NONE", "GG", "GREENHOUSE", "GREENHOUSE-GEISSER", "GREENHOUSEGEISSER", "HF", "HUYNH", "HUYNH-FELDT", "HUYNHFELDT", "BOTH", "ALL"})
                     Case "", "NONE"
                         ' no correction
@@ -88,8 +90,8 @@ Namespace ExcelCommon
             Return True
         End Function
 
-        Public Shared Function BuildRepeatedMcpTables(mat(,) As Double, names() As String, which As String, alphaValue As Double, ByRef stackAll As Boolean) As List(Of Global.BESHStatNG.ResultTable)
-                Dim mdl As New parametric.OneWayRmANOVA(mat, names)
+        Public Shared Function BuildRepeatedMcpTables(mat(,) As Double, names() As String, which As String, alphaValue As Double, ByRef stackAll As Boolean) As List(Of Global.BESHStatNG.Core.ResultTable)
+                Dim mdl As New Global.BESHStatNG.Core.parametric.OneWayRmANOVA(mat, names)
                 mdl.compute()
 
             stackAll = False
@@ -161,7 +163,7 @@ Namespace ExcelCommon
             Return names
         End Function
 
-        Public Shared Function BuildKruskalMcpTables(data()() As Double, names() As String, alphaValue As Double) As List(Of Global.BESHStatNG.ResultTable)
+        Public Shared Function BuildKruskalMcpTables(data()() As Double, names() As String, alphaValue As Double) As List(Of Global.BESHStatNG.Core.ResultTable)
                 Dim test = New KruskallWalis(data, names)
                 test.compute()
                 test.MCP(alphaValue)
@@ -169,32 +171,32 @@ Namespace ExcelCommon
             Return test.wrapResults()
         End Function
 
-        Public Shared Function BuildFriedmanMcpTables(mat(,) As Double, names() As String, alphaValue As Double) As List(Of Global.BESHStatNG.ResultTable)
+        Public Shared Function BuildFriedmanMcpTables(mat(,) As Double, names() As String, alphaValue As Double) As List(Of Global.BESHStatNG.Core.ResultTable)
             Return FriedmanReportPolicy.Create(mat, names, alphaValue)
         End Function
 
         ''' <summary>Retains compute-before-option-read ordering used by the Windows UDF.</summary>
         Public Shared Function BuildRepeatedAnovaTables(mat(,) As Double, names() As String, readCorrection As Func(Of String)) As List(Of ResultTable)
-            Dim mdl As New parametric.OneWayRmANOVA(mat, names)
+            Dim mdl As New Global.BESHStatNG.Core.parametric.OneWayRmANOVA(mat, names)
             mdl.compute()
             If Not ApplyRepeatedCorrection(mdl, readCorrection()) Then Return Nothing
             Return mdl.wrapResults()
         End Function
 
         Public Shared Function BuildNestedAnovaTables(mat(,) As Object, names() As String) As List(Of ResultTable)
-            Dim mdl As New parametric.TwoWayNestedANOVA(mat, names)
+            Dim mdl As New Global.BESHStatNG.Core.parametric.TwoWayNestedANOVA(mat, names)
             mdl.compute()
             Return mdl.wrapResults()
         End Function
 
         Public Shared Function BuildIndependentTTables(data()() As Double, names() As String, alpha As Double) As List(Of ResultTable)
-            Dim mdl As New parametric.UnpairedTtest(data, names)
+            Dim mdl As New Global.BESHStatNG.Core.parametric.UnpairedTtest(data, names)
             mdl.compute(alpha)
             Return mdl.wrapResults()
         End Function
 
         Public Shared Function BuildPairedTTables(mat(,) As Double, names() As String) As List(Of ResultTable)
-            Dim mdl As New parametric.PairedTtest(mat, names)
+            Dim mdl As New Global.BESHStatNG.Core.parametric.PairedTtest(mat, names)
             mdl.compute()
             Return mdl.wrapResults()
         End Function
@@ -210,4 +212,3 @@ Namespace ExcelCommon
             Return mdl.Compute()
         End Function
     End Class
-End Namespace

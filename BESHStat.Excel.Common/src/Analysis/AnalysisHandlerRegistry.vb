@@ -5,7 +5,7 @@ Imports System
 Imports System.Collections.Generic
 Imports System.Globalization
 
-Namespace ExcelCommon
+
 
     ''' <summary>
     ''' Immutable compile-time registry: the descriptor catalog describes available analyses,
@@ -186,5 +186,3 @@ Namespace ExcelCommon
             Return New SpreadsheetAnalysisResult(SpreadsheetAnalysisKind.KruskalWallis, detail.Tables, metrics, detail)
         End Function
     End Class
-
-End Namespace

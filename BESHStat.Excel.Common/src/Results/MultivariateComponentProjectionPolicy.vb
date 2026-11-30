@@ -1,12 +1,13 @@
 Option Explicit On
 Option Strict On
+Imports BESHStatNG.Core
 Imports System
 Imports System.Collections.Generic
 Imports System.Globalization
 Imports System.Linq
-Imports BESHStatNG.Multivariate
+Imports BESHStatNG.Core.Multivariate
 
-Namespace ExcelCommon
+
     ''' <summary>Shape/identity/layout projection over existing Core results only.
     ''' Raw and fitted matrices are borrowed for immediate synchronous traversal and
     ''' are never stored in the detached projection. No estimation or geometry.</summary>
@@ -239,4 +240,3 @@ Namespace ExcelCommon
             Return projection.ToReport(tables)
         End Function
     End Class
-End Namespace

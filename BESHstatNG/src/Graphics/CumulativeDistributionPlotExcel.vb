@@ -1,6 +1,10 @@
 Option Explicit On
 Option Strict Off
 Option Infer On
+Imports BESHStatNG.Core
+Imports BESHStatNG.Excel.Common
+Imports BESHStatNG.Excel.Common.Chart34
+Imports BESHStatNG.Excel.Common.Chart34.CdfSeries
 
 Imports System
 Imports System.Collections.Generic
@@ -320,7 +324,7 @@ Public NotInheritable Class CumulativeDistributionPlotExcel
     ''' <summary>Adds a KS chart from its exact precomputed inference snapshot.
     ''' This is an additive CDF renderer route; it never fits or recomputes KS.</summary>
     Public Shared Function AddKsChart(ws As Worksheet,
-                                      spec As ExcelCommon.KsPlotSpec64,
+                                      spec As Global.BESHStatNG.Excel.Common.KsPlotSpec64,
                                       Optional left As Double = 20.0R,
                                       Optional top As Double = 20.0R,
                                       Optional width As Double = 700.0R,
@@ -367,7 +371,7 @@ Public NotInheritable Class CumulativeDistributionPlotExcel
                 line.Weight = prepared.Weight
                 line.Transparency = 0.0F
                 line.DashStyle = ToMsoDashStyle(If(prepared.Dashed, CumulativeDistributionLineStyle.Dash, CumulativeDistributionLineStyle.Solid))
-                If prepared.Kind = ExcelCommon.KsPlotSeriesKind64.DPlus OrElse prepared.Kind = ExcelCommon.KsPlotSeriesKind64.DMinus Then
+                If prepared.Kind = Global.BESHStatNG.Excel.Common.KsPlotSeriesKind64.DPlus OrElse prepared.Kind = Global.BESHStatNG.Excel.Common.KsPlotSeriesKind64.DMinus Then
                     'Use the typed role: narrow reference curves may also have two points. Label the
                     'upper endpoint, without moving/jittering any tested coordinate.
                     Dim point As Microsoft.Office.Interop.Excel.Point = DirectCast(series.Points(2), Microsoft.Office.Interop.Excel.Point)
@@ -396,10 +400,10 @@ Public NotInheritable Class CumulativeDistributionPlotExcel
 
     'A recording seam for this actual native route, not another chart implementation.
     'Typed native Chart/Series operations stay in AddKsChart; all data are prepared.
-    Friend Shared Function RenderKs64(Of T As Class)(spec As ExcelCommon.KsPlotSpec64,
+    Friend Shared Function RenderKs64(Of T As Class)(spec As Global.BESHStatNG.Excel.Common.KsPlotSpec64,
                                                      create As Func(Of Integer, T),
-                                                     addSeries As Action(Of T, ExcelCommon.KsPlotSeries64),
-                                                     configure As Action(Of T, ExcelCommon.KsPlotSpec64),
+                                                     addSeries As Action(Of T, Global.BESHStatNG.Excel.Common.KsPlotSeries64),
+                                                     configure As Action(Of T, Global.BESHStatNG.Excel.Common.KsPlotSpec64),
                                                      finish As Action(Of T), discard As Action(Of T)) As T
         If spec Is Nothing Then Throw New ArgumentNullException(NameOf(spec))
         If Not spec.Available Then Throw New InvalidOperationException(spec.Diagnostic)
@@ -410,7 +414,7 @@ Public NotInheritable Class CumulativeDistributionPlotExcel
             Dim x = prepared.Payload.XValues, y = prepared.Payload.YValues
             If x.Length = 0 OrElse x.Length <> y.Length Then Throw New ArgumentException("KS chart coordinates must have matching nonempty lengths.", NameOf(spec))
             pointCount += x.Length
-            If pointCount > ExcelCommon.KsPlotSpec64.MaximumPoints Then Throw New ArgumentException("KS chart point budget exceeded.", NameOf(spec))
+            If pointCount > Global.BESHStatNG.Excel.Common.KsPlotSpec64.MaximumPoints Then Throw New ArgumentException("KS chart point budget exceeded.", NameOf(spec))
             For i = 0 To x.Length - 1
                 If Not IsFinite(x(i)) OrElse Not IsFinite(y(i)) OrElse y(i) < 0.0R OrElse y(i) > 1.0R Then Throw New ArgumentException("KS chart coordinates must be finite probabilities on [0,1].", NameOf(spec))
             Next
@@ -638,7 +642,7 @@ Public NotInheritable Class CumulativeDistributionPlotExcel
         Dim percentiles() As CumulativeDistributionPercentile = result.Percentiles
 
         For Each percentile As CumulativeDistributionPercentile In percentiles
-            Dim prepared = ExcelCommon.Chart34.CdfSeries.CdfSeriesPreparation34.PercentileReference(percentile.XValue, percentile.YValue, axisContext.XMinimum, axisContext.YMinimum)
+            Dim prepared = Global.BESHStatNG.Excel.Common.Chart34.CdfSeries.CdfSeriesPreparation34.PercentileReference(percentile.XValue, percentile.YValue, axisContext.XMinimum, axisContext.YMinimum)
             If prepared Is Nothing Then Continue For
             Dim xValues() As Double = prepared.XValues
             Dim yValues() As Double = prepared.YValues
@@ -711,7 +715,7 @@ Public NotInheritable Class CumulativeDistributionPlotExcel
                                                   seriesName As String,
                                                   appearance As CumulativeDistributionPlotAppearance,
                                                   isMultiSeries As Boolean) As String
-        Return ExcelCommon.Chart34.CdfChartPreparation34.FormatPercentileLabel(percentile, seriesName, SnapshotCdfSettings34(appearance), isMultiSeries)
+        Return Global.BESHStatNG.Excel.Common.Chart34.CdfChartPreparation34.FormatPercentileLabel(percentile, seriesName, SnapshotCdfSettings34(appearance), isMultiSeries)
     End Function
 
     Private Shared Sub RegisterLegendSeries(seriesCollection As SeriesCollection,
@@ -722,13 +726,13 @@ Public NotInheritable Class CumulativeDistributionPlotExcel
                                             appearance As CumulativeDistributionPlotAppearance,
                                             legendSeriesIndices As IList(Of Integer))
         If Not appearance.ShowLegend Then Return
-        Dim intent = ExcelCommon.Chart34.SpecialtyLegendPolicy34.CdfLegendChoice(True, appearance.LegendMode = CumulativeDistributionLegendMode.AllCurves, empiricalSeries IsNot Nothing, fittedSeries IsNot Nothing)
+        Dim intent = Global.BESHStatNG.Excel.Common.Chart34.SpecialtyLegendPolicy34.CdfLegendChoice(True, appearance.LegendMode = CumulativeDistributionLegendMode.AllCurves, empiricalSeries IsNot Nothing, fittedSeries IsNot Nothing)
         If intent.RenameRepresentative Then
             If intent.KeepFitted Then
-                fittedSeries.Name = Global.BESHStatNG.ExcelCommon.Chart34.CdfChartPreparation34.ResolveGroupLegendName(result)
+                fittedSeries.Name = Global.BESHStatNG.Excel.Common.Chart34.CdfChartPreparation34.ResolveGroupLegendName(result)
                 legendSeriesIndices.Add(fittedSeries.PlotOrder)
             ElseIf intent.KeepEmpirical Then
-                empiricalSeries.Name = Global.BESHStatNG.ExcelCommon.Chart34.CdfChartPreparation34.ResolveGroupLegendName(result)
+                empiricalSeries.Name = Global.BESHStatNG.Excel.Common.Chart34.CdfChartPreparation34.ResolveGroupLegendName(result)
                 legendSeriesIndices.Add(empiricalSeries.PlotOrder)
             End If
         Else
@@ -919,7 +923,7 @@ Public NotInheritable Class CumulativeDistributionPlotExcel
 
     Private Shared Function ResolveAxisContext(results() As CumulativeDistributionPlotResult,
                                                appearance As CumulativeDistributionPlotAppearance) As AxisContext
-        Dim geometry = ExcelCommon.Chart34.CdfChartPreparation34.ResolveAxisContext(results, SnapshotCdfSettings34(appearance))
+        Dim geometry = Global.BESHStatNG.Excel.Common.Chart34.CdfChartPreparation34.ResolveAxisContext(results, SnapshotCdfSettings34(appearance))
         Return New AxisContext With {
             .XMinimum = geometry.XMinimum,
             .XMaximum = geometry.XMaximum,
@@ -936,7 +940,7 @@ Public NotInheritable Class CumulativeDistributionPlotExcel
     Private Shared Function ResolveChartTitle(results() As CumulativeDistributionPlotResult,
                                               appearance As CumulativeDistributionPlotAppearance,
                                               isOverlay As Boolean) As String
-        Return ExcelCommon.Chart34.CdfChartPreparation34.ResolveChartTitle(results, SnapshotCdfSettings34(appearance), isOverlay)
+        Return Global.BESHStatNG.Excel.Common.Chart34.CdfChartPreparation34.ResolveChartTitle(results, SnapshotCdfSettings34(appearance), isOverlay)
     End Function
 
     Private Shared Function ResolveSeriesColor(index As Integer,
@@ -954,13 +958,13 @@ Public NotInheritable Class CumulativeDistributionPlotExcel
     Private Shared Function ResolveEmpiricalSeriesName(result As CumulativeDistributionPlotResult,
                                                        appearance As CumulativeDistributionPlotAppearance,
                                                        resultCount As Integer) As String
-        Return ExcelCommon.Chart34.CdfChartPreparation34.ResolveEmpiricalSeriesName(result, SnapshotCdfSettings34(appearance), resultCount)
+        Return Global.BESHStatNG.Excel.Common.Chart34.CdfChartPreparation34.ResolveEmpiricalSeriesName(result, SnapshotCdfSettings34(appearance), resultCount)
     End Function
 
     Private Shared Function ResolveFittedSeriesName(result As CumulativeDistributionPlotResult,
                                                     appearance As CumulativeDistributionPlotAppearance,
                                                     resultCount As Integer) As String
-        Return ExcelCommon.Chart34.CdfChartPreparation34.ResolveFittedSeriesName(result, SnapshotCdfSettings34(appearance), resultCount)
+        Return Global.BESHStatNG.Excel.Common.Chart34.CdfChartPreparation34.ResolveFittedSeriesName(result, SnapshotCdfSettings34(appearance), resultCount)
     End Function
 
     Private Shared Sub ValidateResults(results() As CumulativeDistributionPlotResult)
@@ -995,23 +999,23 @@ Public NotInheritable Class CumulativeDistributionPlotExcel
 
             If options.Mode = CumulativeDistributionPlotMode.EmpiricalOnly Then
                 If result.EmpiricalX.Length = 0 Then
-                    failures.Add(Global.BESHStatNG.ExcelCommon.Chart34.CdfChartPreparation34.ResolveGroupLegendName(result) & ": empirical coordinates are unavailable.")
+                    failures.Add(Global.BESHStatNG.Excel.Common.Chart34.CdfChartPreparation34.ResolveGroupLegendName(result) & ": empirical coordinates are unavailable.")
                 End If
             ElseIf options.Mode = CumulativeDistributionPlotMode.FittedDistributionOnly Then
                 If result.FittedX.Length = 0 Then
                     Dim fitMessage As String = If(result.Fit Is Nothing,
                                                   "fitted coordinates are unavailable.",
                                                   result.Fit.Message)
-                    failures.Add(Global.BESHStatNG.ExcelCommon.Chart34.CdfChartPreparation34.ResolveGroupLegendName(result) & ": " & fitMessage)
+                    failures.Add(Global.BESHStatNG.Excel.Common.Chart34.CdfChartPreparation34.ResolveGroupLegendName(result) & ": " & fitMessage)
                 End If
             Else
                 If result.EmpiricalX.Length = 0 Then
-                    failures.Add(Global.BESHStatNG.ExcelCommon.Chart34.CdfChartPreparation34.ResolveGroupLegendName(result) & ": empirical coordinates are unavailable.")
+                    failures.Add(Global.BESHStatNG.Excel.Common.Chart34.CdfChartPreparation34.ResolveGroupLegendName(result) & ": empirical coordinates are unavailable.")
                 ElseIf result.FittedX.Length = 0 Then
                     Dim fitMessage As String = If(result.Fit Is Nothing,
                                                   "fitted coordinates are unavailable.",
                                                   result.Fit.Message)
-                    failures.Add(Global.BESHStatNG.ExcelCommon.Chart34.CdfChartPreparation34.ResolveGroupLegendName(result) & ": " & fitMessage)
+                    failures.Add(Global.BESHStatNG.Excel.Common.Chart34.CdfChartPreparation34.ResolveGroupLegendName(result) & ": " & fitMessage)
                 End If
             End If
         Next
@@ -1110,8 +1114,8 @@ Public NotInheritable Class CumulativeDistributionPlotExcel
         Return IsFinite(value) AndAlso value > 0.0R
     End Function
 
-    Private Shared Function SnapshotCdfSettings34(appearance As CumulativeDistributionPlotAppearance) As ExcelCommon.Chart34.CdfChartSettings34
+    Private Shared Function SnapshotCdfSettings34(appearance As CumulativeDistributionPlotAppearance) As Global.BESHStatNG.Excel.Common.Chart34.CdfChartSettings34
         If appearance Is Nothing Then Return Nothing
-        Return New ExcelCommon.Chart34.CdfChartSettings34(appearance.XAxisMajorUnit, appearance.XAxisNumberFormat, appearance.PercentileValueFormat, appearance.IncludeSeriesNameInPercentileLabels, appearance.ChartTitle, CType(CInt(appearance.LegendMode), ExcelCommon.Chart34.CumulativeDistributionLegendMode))
+        Return New Global.BESHStatNG.Excel.Common.Chart34.CdfChartSettings34(appearance.XAxisMajorUnit, appearance.XAxisNumberFormat, appearance.PercentileValueFormat, appearance.IncludeSeriesNameInPercentileLabels, appearance.ChartTitle, CType(CInt(appearance.LegendMode), Global.BESHStatNG.Excel.Common.Chart34.CumulativeDistributionLegendMode))
     End Function
 End Class

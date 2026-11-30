@@ -2,8 +2,8 @@
 Imports System
 Imports System.Collections.Generic
 Imports System.Linq
-Imports BESHStatNG
-Imports BESHStatNG.Multivariate
+Imports BESHStatNG, BESHStatNG.Core
+Imports BESHStatNG.Core.Multivariate
 
 ' Direct portable Core regression suite, ported from Framework integration tests.
 ' Framework tests stay intact and continue exercising the host -> Core boundary.

@@ -1,6 +1,6 @@
 ﻿Option Explicit On
 
-Imports BESHStatNG.AppInfrastructure
+Imports BESHStatNG.Core.AppInfrastructure
 
 
 Namespace parametric
@@ -22,7 +22,7 @@ Namespace parametric
     Public Module Parametric
         Private Function StudentizedCriticalForMcp(alpha As Double, degreesOfFreedom As Double, groups As Double) As Double
             Dim fault As Integer = 0
-            Dim value As Double = distributions.StudentizedRangeCriticalValue(alpha, degreesOfFreedom, groups, fault)
+            Dim value As Double = Global.BESHStatNG.Core.distributions.StudentizedRangeCriticalValue(alpha, degreesOfFreedom, groups, fault)
             If fault <> 0 OrElse Double.IsNaN(value) OrElse Double.IsInfinity(value) OrElse value <= 0.0 Then
                 Throw New ArithmeticException("Studentized-range critical value is unavailable within the required numerical precision.")
             End If
@@ -31,7 +31,7 @@ Namespace parametric
 
         Private Function StudentizedTailForMcp(q As Double, degreesOfFreedom As Double, groups As Double) As Double
             Dim fault As Integer = 0
-            Dim value As Double = distributions.StudentizedRangeUpperTail(q, degreesOfFreedom, groups, fault)
+            Dim value As Double = Global.BESHStatNG.Core.distributions.StudentizedRangeUpperTail(q, degreesOfFreedom, groups, fault)
             If fault <> 0 OrElse Double.IsNaN(value) OrElse Double.IsInfinity(value) OrElse value < 0.0 OrElse value > 1.0 Then
                 Throw New ArithmeticException("Studentized-range probability is unavailable within the required numerical precision.")
             End If
@@ -141,7 +141,7 @@ Namespace parametric
 
                 Me.data = x
                 Me.varNames = varNames
-                DataManagement.RowArrayUtilities.SortRows(Me.data, "0,A,1,A", 0, Me.data.GetUpperBound(0)) 'sort by 1st and 2nd column
+                Global.BESHStatNG.Core.DataManagement.RowArrayUtilities.SortRows(Me.data, "0,A,1,A", 0, Me.data.GetUpperBound(0)) 'sort by 1st and 2nd column
                 ReDim parGroupS(Me.data.GetUpperBound(0)), parSubGroupS(Me.data.GetUpperBound(0)), parRes(Me.data.GetUpperBound(0))
 
                 For i = 0 To data.GetUpperBound(0)
@@ -342,8 +342,8 @@ Namespace parametric
                 pANOVAtable(0, 3) = MSgroup / msBA : pANOVAtable(1, 3) = F
                 pANOVAtabSW(0, 3) = -99 : pANOVAtabSW(1, 3) = F
                 'p-values
-                pANOVAtable(0, 4) = distributions.F_RT(pANOVAtable(0, 3), DFgroup, dfBA) : pANOVAtable(1, 4) = distributions.F_RT(F, dfBA, dfError)
-                pANOVAtabSW(0, 4) = -9 : pANOVAtabSW(1, 4) = distributions.F_RT(F, dfBA, dfError)
+                pANOVAtable(0, 4) = Global.BESHStatNG.Core.distributions.F_RT(pANOVAtable(0, 3), DFgroup, dfBA) : pANOVAtable(1, 4) = Global.BESHStatNG.Core.distributions.F_RT(F, dfBA, dfError)
+                pANOVAtabSW(0, 4) = -9 : pANOVAtabSW(1, 4) = Global.BESHStatNG.Core.distributions.F_RT(F, dfBA, dfError)
 
                 ' ISOLATED_PROPOSAL_NOT_CURRENT_PRODUCT: exact owner policy choice required.
                 Dim countsByGroup As Integer()() = Me.parGroupID.Select(Function(g) crosstab(g).Values.ToArray()).ToArray()
@@ -597,7 +597,7 @@ Namespace parametric
 
                 'Test statistic and P-value
                 Dim F As Double = MSb / MSerr
-                Dim Pvalue As Double = distributions.F_RT(F, Convert.ToDouble(DFb), Convert.ToDouble(DFerr))
+                Dim Pvalue As Double = Global.BESHStatNG.Core.distributions.F_RT(F, Convert.ToDouble(DFb), Convert.ToDouble(DFerr))
 
                 'output
                 out(0, 0) = SSb : out(0, 1) = DFb : out(0, 2) = MSb : out(0, 3) = F : out(0, 4) = Pvalue 'Between groups
@@ -654,7 +654,7 @@ Namespace parametric
 
                 'Test statistic and P-value
                 Dim F As Double = MSerr / (1.0 + a * b)
-                Dim Pvalue As Double = 1.0 - distributions.F_CDF(F, DFb, DFerr)
+                Dim Pvalue As Double = 1.0 - Global.BESHStatNG.Core.distributions.F_CDF(F, DFb, DFerr)
 
                 'Prepare outputs
                 WANOVA = New TestResult
@@ -711,17 +711,17 @@ Namespace parametric
                         Dim diff As Double = arMean(i) - arMean(j)
                         Dim se As Double = Math.Sqrt(MSerr * (1.0 / pNs(i) + 1.0 / pNs(j)))
                         Dim tStat As Double = diff / se
-                        Dim rawP As Double = distributions.T_2T(Math.Abs(tStat), DFerr)
+                        Dim rawP As Double = Global.BESHStatNG.Core.distributions.T_2T(Math.Abs(tStat), DFerr)
                         Dim pVal As Double
                         Dim tCrit As Double
 
                         If bBonferroni Then
                             pVal = rawP * nContrasts
                             If pVal > 1.0 Then pVal = 1.0
-                            tCrit = distributions.T_Inv_2T(alpha / nContrasts, DFerr)
+                            tCrit = Global.BESHStatNG.Core.distributions.T_Inv_2T(alpha / nContrasts, DFerr)
                         Else
                             pVal = rawP
-                            tCrit = distributions.T_Inv_2T(alpha, DFerr)
+                            tCrit = Global.BESHStatNG.Core.distributions.T_Inv_2T(alpha, DFerr)
                         End If
 
                         arDiffs(ii, 0) = se
@@ -1043,7 +1043,7 @@ Namespace parametric
 
                 'compute groups means, between groups sum-of-squares, and totoal sum-of-sqares
                 For i = 0 To NoGroups - 1
-                    arTemp = DataManagement.ArrayUtilities.GetColumn(data, i)
+                    arTemp = Global.BESHStatNG.Core.DataManagement.ArrayUtilities.GetColumn(data, i)
                     For j = 0 To NoBlocks - 1
                         SStot += (arTemp(j) - MeanTot) ^ 2
                     Next
@@ -1070,8 +1070,8 @@ Namespace parametric
                 If MSerr > 0 Then Fb = MSb / MSerr
                 If MSerr > 0 Then Fsub = MSsub / MSerr
 
-                Dim Pb As Double = distributions.F_RT(Fb, Convert.ToDouble(DFb), Convert.ToDouble(DFerr))
-                Dim Psub As Double = distributions.F_RT(Fsub, Convert.ToDouble(DFsub), Convert.ToDouble(DFerr))
+                Dim Pb As Double = Global.BESHStatNG.Core.distributions.F_RT(Fb, Convert.ToDouble(DFb), Convert.ToDouble(DFerr))
+                Dim Psub As Double = Global.BESHStatNG.Core.distributions.F_RT(Fsub, Convert.ToDouble(DFsub), Convert.ToDouble(DFerr))
 
                 'output
                 ANOVAtable(0, 0) = SSb : ANOVAtable(0, 1) = DFb : ANOVAtable(0, 2) = MSb : ANOVAtable(0, 3) = Fb : ANOVAtable(0, 4) = Pb 'Between groups
@@ -1103,10 +1103,10 @@ Namespace parametric
                 Dim Num As Double, Den As Double
                 GreenhouseGeisserTest = New TestResult
 
-                Dim VarCovar(,) As Double = Matrix.MatrixStatisticsCore.SampleCovariance(data) 'create variance-covariance matrix
+                Dim VarCovar(,) As Double = Global.BESHStatNG.Core.Matrix.MatrixStatisticsCore.SampleCovariance(data) 'create variance-covariance matrix
                 'double center sample var-covar matrix to estimate population var-covar matrix
-                Dim PopVarCovar(,) As Double = Matrix.MatrixStatisticsCore.DoubleCenter(VarCovar)
-                Dim eig = Matrix.MatrixStatisticsCore.EigenJk(PopVarCovar) 'calculate eigenvector and eigenvalues
+                Dim PopVarCovar(,) As Double = Global.BESHStatNG.Core.Matrix.MatrixStatisticsCore.DoubleCenter(VarCovar)
+                Dim eig = Global.BESHStatNG.Core.Matrix.MatrixStatisticsCore.EigenJk(PopVarCovar) 'calculate eigenvector and eigenvalues
                 Dim Eigenval() As Double = eig.Eigenvalues
 
                 For i = 0 To Eigenval.Length - 2
@@ -1120,7 +1120,7 @@ Namespace parametric
                 Dim DFerr As Double = Epsilon * Convert.ToDouble(Me.ANOVAtable(2, 1))
 
                 'Excel Fdist truncates non-integer DF values so approximate F distribution by beta distribution.
-                Dim Pvalue As Double = 1.0R - distributions.F_CDF(Convert.ToDouble(Me.ANOVAtable(0, 3)), DFb, DFerr)
+                Dim Pvalue As Double = 1.0R - Global.BESHStatNG.Core.distributions.F_CDF(Convert.ToDouble(Me.ANOVAtable(0, 3)), DFb, DFerr)
 
                 'output
                 Me.GreenhouseGeisserTest.Pvalue = Pvalue
@@ -1149,10 +1149,10 @@ Namespace parametric
                 Dim Num As Double, Den As Double
                 HuyhnFeldtTest = New TestResult
 
-                Dim VarCovar(,) As Double = Matrix.MatrixStatisticsCore.SampleCovariance(data) 'create variance-covariance matrix
+                Dim VarCovar(,) As Double = Global.BESHStatNG.Core.Matrix.MatrixStatisticsCore.SampleCovariance(data) 'create variance-covariance matrix
                 'double center sample var-covar matrix to estimate population var-covar matrix
-                Dim PopVarCovar(,) As Double = Matrix.MatrixStatisticsCore.DoubleCenter(VarCovar)
-                Dim eig = Matrix.MatrixStatisticsCore.EigenJk(PopVarCovar) 'calculate eigenvector and eigenvalues
+                Dim PopVarCovar(,) As Double = Global.BESHStatNG.Core.Matrix.MatrixStatisticsCore.DoubleCenter(VarCovar)
+                Dim eig = Global.BESHStatNG.Core.Matrix.MatrixStatisticsCore.EigenJk(PopVarCovar) 'calculate eigenvector and eigenvalues
                 Dim Eigenval() As Double = eig.Eigenvalues
 
                 For i = 0 To Eigenval.Length - 2
@@ -1166,7 +1166,7 @@ Namespace parametric
                 Dim EpsilonHF As Double = (NoBlocks * (NoGroups - 1) * EpsilonGG - 2) / ((NoGroups - 1) * (NoBlocks - 1 - (NoGroups - 1) * EpsilonGG))
                 Dim DFb As Double = EpsilonHF * Convert.ToDouble(Me.ANOVAtable(0, 1))
                 Dim DFerr As Double = EpsilonHF * Convert.ToDouble(Me.ANOVAtable(2, 1))
-                Dim Pvalue As Double = 1.0R - distributions.F_CDF(Convert.ToDouble(Me.ANOVAtable(0, 3)), DFb, DFerr)
+                Dim Pvalue As Double = 1.0R - Global.BESHStatNG.Core.distributions.F_CDF(Convert.ToDouble(Me.ANOVAtable(0, 3)), DFb, DFerr)
 
                 'output
                 Me.HuyhnFeldtTest.Pvalue = Pvalue
@@ -1268,7 +1268,7 @@ Namespace parametric
                 Dim MSerr As Double = Convert.ToDouble(Me.ANOVAtable(2, 2)) ' residual/error MS Convert.ToDouble(Me.ANOVAtable(1, 2))
 
                 For i = 0 To NoGroups - 1
-                    arTemp = DataManagement.ArrayUtilities.GetColumn(data, i)
+                    arTemp = Global.BESHStatNG.Core.DataManagement.ArrayUtilities.GetColumn(data, i)
                     arMean(i) = arTemp.Average()
                 Next
 
@@ -1451,23 +1451,23 @@ Namespace parametric
 
                 out.TestStatistics1 = diff / SE
                 out.TestStatistics2 = diff / SEunq
-                out.Pvalue = distributions.T_2T(Math.Abs(diff / SE), n1 + n2 - 2)
-                out.Pvalue2 = distributions.T_2T(Math.Abs(diff / SEunq), df_unq)
+                out.Pvalue = Global.BESHStatNG.Core.distributions.T_2T(Math.Abs(diff / SE), n1 + n2 - 2)
+                out.Pvalue2 = Global.BESHStatNG.Core.distributions.T_2T(Math.Abs(diff / SEunq), df_unq)
                 out.DF1 = n1 + n2 - 2
                 out.DF2 = df_unq
 
                 Me.diffCI = New ConfidenceIntervalResult With {
                         .alpha = alpha,
                         .Estimate = diff,
-                        .LowerLimit = diff - (distributions.T_Inv_2T(alpha, out.DF1) * SE),
-                        .UpperLimit = diff + (distributions.T_Inv_2T(alpha, out.DF1) * SE)
+                        .LowerLimit = diff - (Global.BESHStatNG.Core.distributions.T_Inv_2T(alpha, out.DF1) * SE),
+                        .UpperLimit = diff + (Global.BESHStatNG.Core.distributions.T_Inv_2T(alpha, out.DF1) * SE)
                     }
 
                 Me.diffCIunq = New ConfidenceIntervalResult With {
                         .alpha = alpha,
                         .Estimate = diff,
-                        .LowerLimit = diff - (distributions.T_Inv_2T(alpha, out.DF2) * SEunq),
-                        .UpperLimit = diff + (distributions.T_Inv_2T(alpha, out.DF2) * SEunq)
+                        .LowerLimit = diff - (Global.BESHStatNG.Core.distributions.T_Inv_2T(alpha, out.DF2) * SEunq),
+                        .UpperLimit = diff + (Global.BESHStatNG.Core.distributions.T_Inv_2T(alpha, out.DF2) * SEunq)
                     }
 
                 Me.TtestRes = out
@@ -1584,7 +1584,7 @@ Namespace parametric
                 Me.SE = Math.Sqrt(var) / Math.Sqrt(n)
                 out.DF1 = n - 1
                 out.TestStatistics1 = pDiffMean / Math.Sqrt(var / n)
-                out.Pvalue = distributions.T_2T(Math.Abs(out.TestStatistics1), Convert.ToDouble(out.DF1))
+                out.Pvalue = Global.BESHStatNG.Core.distributions.T_2T(Math.Abs(out.TestStatistics1), Convert.ToDouble(out.DF1))
 
                 Me.TtestRes = out
                 Return out
@@ -1739,56 +1739,56 @@ Namespace parametric
                 If pMeans Is Nothing Then
                     ReDim pMeans(p - 1)
                     For i = 0 To p - 1
-                        Dim tmp1 = DataManagement.ArrayUtilities.GetColumn(data1, i)
-                        Dim tmp2 = DataManagement.ArrayUtilities.GetColumn(data2, i)
+                        Dim tmp1 = Global.BESHStatNG.Core.DataManagement.ArrayUtilities.GetColumn(data1, i)
+                        Dim tmp2 = Global.BESHStatNG.Core.DataManagement.ArrayUtilities.GetColumn(data2, i)
                         pMeans(i) = tmp1.Average() - tmp2.Average()
                     Next
                 End If
 
                 'Convariance MatrixType of 1st Group
-                Dim covar1(,) As Double = Matrix.MatrixStatisticsCore.SampleCovariance(data1)
+                Dim covar1(,) As Double = Global.BESHStatNG.Core.Matrix.MatrixStatisticsCore.SampleCovariance(data1)
                 If bCovEqual Then
-                    covar1 = Matrix.MatrixArithmeticCore.Multiply(covar1, n1 - 1)
+                    covar1 = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Multiply(covar1, n1 - 1)
                 Else
-                    covar1 = Matrix.MatrixArithmeticCore.Multiply(covar1, 1 / n1)
+                    covar1 = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Multiply(covar1, 1 / n1)
                 End If
 
                 'Convariance MatrixType of 2nd Group
-                Dim covar2(,) As Double = Matrix.MatrixStatisticsCore.SampleCovariance(data2)
+                Dim covar2(,) As Double = Global.BESHStatNG.Core.Matrix.MatrixStatisticsCore.SampleCovariance(data2)
                 If bCovEqual Then
-                    covar2 = Matrix.MatrixArithmeticCore.Multiply(covar2, n2 - 1)
+                    covar2 = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Multiply(covar2, n2 - 1)
                 Else
-                    covar2 = Matrix.MatrixArithmeticCore.Multiply(covar2, 1 / n2)
+                    covar2 = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Multiply(covar2, 1 / n2)
                 End If
 
                 'Pooled Convariance MatrixType
-                Dim covar(,) As Double = Matrix.MatrixArithmeticCore.Add(covar1, covar2)
+                Dim covar(,) As Double = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Add(covar1, covar2)
                 Dim tot_covar(p - 1, p - 1) As Double
                 If bCovEqual Then
-                    tot_covar = Matrix.MatrixArithmeticCore.Multiply(covar, (1.0 / n1 + 1.0 / n2) * (1.0 / (n1 + n2 - 2)))
+                    tot_covar = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Multiply(covar, (1.0 / n1 + 1.0 / n2) * (1.0 / (n1 + n2 - 2)))
                 Else
                     tot_covar = covar
                 End If
 
-                Dim covarinv(,) As Double = Matrix.MatrixDecompositionCore.InvertMatrix(tot_covar, "CHOL")
-                Dim H(,) As Double = Matrix.MatrixArithmeticCore.Multiply(pMeans, Matrix.MatrixArithmeticCore.Multiply(covarinv, pMeans))
+                Dim covarinv(,) As Double = Global.BESHStatNG.Core.Matrix.MatrixDecompositionCore.InvertMatrix(tot_covar, "CHOL")
+                Dim H(,) As Double = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Multiply(pMeans, Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Multiply(covarinv, pMeans))
                 Dim out As New TestResult
                 If bCovEqual Then
                     out.TestStatistics1 = H(0, 0)
-                    out.Pvalue = distributions.F_RT((n1 + n2 - 1 - p) * out.TestStatistics1 / (p * (n1 + n2 - 2)), Convert.ToDouble(p), n1 + n2 - 1 - p)
+                    out.Pvalue = Global.BESHStatNG.Core.distributions.F_RT((n1 + n2 - 1 - p) * out.TestStatistics1 / (p * (n1 + n2 - 2)), Convert.ToDouble(p), n1 + n2 - 1 - p)
                     Me.HT_eq = out
                 Else
                     'compute adjusted DF
-                    Dim k1(,) As Double = Matrix.MatrixArithmeticCore.Multiply(pMeans, covarinv)
-                    Dim k2(,) As Double = Matrix.MatrixArithmeticCore.Multiply(covarinv, pMeans)
-                    Dim h1(,) As Double = Matrix.MatrixArithmeticCore.Multiply(k1, Matrix.MatrixArithmeticCore.Multiply(covar1, k2))
-                    Dim h2(,) As Double = Matrix.MatrixArithmeticCore.Multiply(k1, Matrix.MatrixArithmeticCore.Multiply(covar2, k2))
-                    H = Matrix.MatrixArithmeticCore.Multiply(k1, pMeans) 're-using the h array
+                    Dim k1(,) As Double = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Multiply(pMeans, covarinv)
+                    Dim k2(,) As Double = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Multiply(covarinv, pMeans)
+                    Dim h1(,) As Double = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Multiply(k1, Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Multiply(covar1, k2))
+                    Dim h2(,) As Double = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Multiply(k1, Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Multiply(covar2, k2))
+                    H = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Multiply(k1, pMeans) 're-using the h array
 
                     Dim df As Double = 1.0 / ((h1(0, 0) / H(0, 0)) ^ 2 / (n1 - 1) + (h2(0, 0) / H(0, 0)) ^ 2 / (n2 - 1))
                     out.DF1 = df
                     out.TestStatistics1 = H(0, 0)
-                    out.Pvalue = distributions.F_RT((n1 + n2 - 1 - p) * out.TestStatistics1 / (p * (n1 + n2 - 2)), Convert.ToDouble(p), df)
+                    out.Pvalue = Global.BESHStatNG.Core.distributions.F_RT((n1 + n2 - 1 - p) * out.TestStatistics1 / (p * (n1 + n2 - 2)), Convert.ToDouble(p), df)
                     Me.HT_uneq = out
                 End If
 
@@ -1855,11 +1855,11 @@ Namespace parametric
                 Me.pCIs = New List(Of String)
                 ReDim pMeans(p - 1), pSE(p - 1)
 
-                Dim Tcrit As Double = Math.Sqrt(distributions.F_Inv_RT(alpha, Convert.ToDouble(p), n1 + n2 - 1 - p) * p * (n1 + n2 - 2) / (n1 + n2 - 1 - p))
+                Dim Tcrit As Double = Math.Sqrt(Global.BESHStatNG.Core.distributions.F_Inv_RT(alpha, Convert.ToDouble(p), n1 + n2 - 1 - p) * p * (n1 + n2 - 2) / (n1 + n2 - 1 - p))
 
                 For i = 0 To p - 1
-                    Dim tmp1 = DataManagement.ArrayUtilities.GetColumn(data1, i)
-                    Dim tmp2 = DataManagement.ArrayUtilities.GetColumn(data2, i)
+                    Dim tmp1 = Global.BESHStatNG.Core.DataManagement.ArrayUtilities.GetColumn(data1, i)
+                    Dim tmp2 = Global.BESHStatNG.Core.DataManagement.ArrayUtilities.GetColumn(data2, i)
                     pMeans(i) = tmp1.Average() - tmp2.Average()
                     pSE(i) = Math.Sqrt(((n1 - 1) * variance(tmp1) + (n2 - 1) * variance(tmp2)) / (n1 + n2 - 2)) * Math.Sqrt(1.0 / n1 + 1.0 / n2)
 
@@ -1942,7 +1942,7 @@ Namespace parametric
                     o(1, i) = pMeans(i)
                     o(2, i) = pSE(i)
                     o(3, i) = (pMeans(i) - H0(i)) / pSE(i) 'Individual T-test test statistic
-                    o(4, i) = distributions.T_2T(Math.Abs(Convert.ToDouble(o(3, i))), n - 1) 'p-value of Individual T-test
+                    o(4, i) = Global.BESHStatNG.Core.distributions.T_2T(Math.Abs(Convert.ToDouble(o(3, i))), n - 1) 'p-value of Individual T-test
                     o(5, i) = Me.pCIs(i)
                 Next
 
@@ -2001,18 +2001,18 @@ Namespace parametric
                 ReDim pMeans(p - 1)
 
                 For i = 0 To p - 1
-                    Dim tmp = DataManagement.ArrayUtilities.GetColumn(data, i)
+                    Dim tmp = Global.BESHStatNG.Core.DataManagement.ArrayUtilities.GetColumn(data, i)
                     pMeans(i) = tmp.Average()
                     diffs(i) = pMeans(i) - H0(i)
                 Next
 
-                Dim covar(,) As Double = Matrix.MatrixStatisticsCore.SampleCovariance(data)
-                Dim covarinv(,) As Double = Matrix.MatrixDecompositionCore.InvertMatrix(covar, "CHOL")
-                Dim H(,) As Double = Matrix.MatrixArithmeticCore.Multiply(Matrix.MatrixArithmeticCore.Multiply(diffs, covarinv), diffs)
+                Dim covar(,) As Double = Global.BESHStatNG.Core.Matrix.MatrixStatisticsCore.SampleCovariance(data)
+                Dim covarinv(,) As Double = Global.BESHStatNG.Core.Matrix.MatrixDecompositionCore.InvertMatrix(covar, "CHOL")
+                Dim H(,) As Double = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Multiply(Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Multiply(diffs, covarinv), diffs)
 
                 Dim out As New TestResult
                 out.TestStatistics1 = H(0, 0) * n
-                out.Pvalue = distributions.F_RT((n - p) * out.TestStatistics1 / (p * (n - 1)), Convert.ToDouble(p), n - p)
+                out.Pvalue = Global.BESHStatNG.Core.distributions.F_RT((n - p) * out.TestStatistics1 / (p * (n - 1)), Convert.ToDouble(p), n - p)
                 Me.pHT = out
                 Return out
             End Function
@@ -2071,10 +2071,10 @@ Namespace parametric
                 Dim diffs(p - 1) As Double
                 ReDim pMeans(p - 1), pSE(p - 1)
 
-                Dim Tcrit As Double = Math.Sqrt(p * (n - 1) / (n - p) * distributions.F_Inv_RT(alpha, Convert.ToDouble(p), n - p))
+                Dim Tcrit As Double = Math.Sqrt(p * (n - 1) / (n - p) * Global.BESHStatNG.Core.distributions.F_Inv_RT(alpha, Convert.ToDouble(p), n - p))
                 Me.pCIs = New List(Of String)
                 For i = 0 To p - 1
-                    Dim tmp = DataManagement.ArrayUtilities.GetColumn(data, i)
+                    Dim tmp = Global.BESHStatNG.Core.DataManagement.ArrayUtilities.GetColumn(data, i)
                     pMeans(i) = tmp.Average()
                     pSE(i) = stDev(tmp) / Math.Sqrt(n)
                     diffs(i) = pMeans(i) - H0(i)
@@ -2197,8 +2197,8 @@ Namespace parametric
                         CoreServices.Errors.LogAndThrow(New ArgumentException("Error: Paired version of Hotelling's T-squared requied The same number of columns in the Input Datasets."))
                     End If
 
-                    Dim zeros() As Double = Matrix.MatrixArithmeticCore.ConstantVector(p - 1, 0)
-                    Dim diff(,) As Double = Matrix.MatrixArithmeticCore.Subtract(data1, data2)
+                    Dim zeros() As Double = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.ConstantVector(p - 1, 0)
+                    Dim diff(,) As Double = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Subtract(data1, data2)
 
                     Me.pHt = New HotelingsT_single(diff, zeros, Me.pVarNames)
                 End If

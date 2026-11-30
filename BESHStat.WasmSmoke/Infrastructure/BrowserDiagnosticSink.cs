@@ -1,4 +1,4 @@
-using BESHStatNG.ExcelCommon;
+using BESHStatNG.Excel.Common;
 using Microsoft.JSInterop;
 
 namespace BESHStat.WasmSmoke.Infrastructure;

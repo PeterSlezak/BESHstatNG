@@ -1,17 +1,18 @@
 Option Explicit On
 Option Strict On
+Imports BESHStatNG.Core.Multivariate
 
 Imports System
 Imports System.Collections.Generic
 Imports System.Globalization
-Imports BESHStatNG
-Imports BESHStatNG.ExcelCommon
+Imports BESHStatNG.Core, BESHStatNG
+Imports BESHStatNG.Excel.Common
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
 
 <TestClass>
 Public Class UdfContinuation12Tests
-    Private Shared Function Mca() As Multivariate.CA
-        Dim model As New Multivariate.CA()
+    Private Shared Function Mca() As Global.BESHStatNG.Core.Multivariate.CA
+        Dim model As New Global.BESHStatNG.Core.Multivariate.CA()
         model.DataMultiple(New String(,) {{"a", "x"}, {"a", "y"}, {"b", "x"}, {"b", "y"}}, New String() {"First", "Second"})
         model.Calculate()
         Return model
@@ -57,7 +58,7 @@ Public Class UdfContinuation12Tests
         Dim previous = CultureInfo.CurrentCulture
         Try
             CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo(culture)
-            Dim result = UdfMultivariateReportPreparation38.BuildDiscriminantSummary(New Multivariate.DiscriminantAnalysis(),
+            Dim result = UdfMultivariateReportPreparation38.BuildDiscriminantSummary(New Global.BESHStatNG.Core.Multivariate.DiscriminantAnalysis(),
                 "Linear", "Group", New String() {"X", "X"}, "None", "Error", "Equal", "unparsed host mode", 0.125R)
             Assert.AreEqual(15, result.GetLength(0))
             Assert.AreEqual(2, result.GetLength(1))

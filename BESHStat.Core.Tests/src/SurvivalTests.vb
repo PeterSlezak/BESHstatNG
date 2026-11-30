@@ -1,11 +1,12 @@
 ﻿Option Explicit On
+Imports BESHStatNG.Core.survival
 
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
 Imports System
 Imports System.IO
 Imports System.Globalization
 Imports System.Collections.Generic
-Imports BESHStatNG
+Imports BESHStatNG, BESHStatNG.Core
 
 
 <TestClass()>
@@ -47,10 +48,10 @@ Public Class Survival_Tests
 
     ' CSV schema expected:
     ' id,time,status,group,stratum,x1,x2,x3
-    Private Shared Function LoadSurvivalCsv(fileName As String) As List(Of survival.SurvivalRecord)
+    Private Shared Function LoadSurvivalCsv(fileName As String) As List(Of Global.BESHStatNG.Core.survival.SurvivalRecord)
         Dim path As String = GetTestDataPath(fileName)
         Dim lines() As String = File.ReadAllLines(path)
-        Dim out As New List(Of survival.SurvivalRecord)()
+        Dim out As New List(Of Global.BESHStatNG.Core.survival.SurvivalRecord)()
 
         ' Map group labels from CSV to the integer Group IDs used by the production code.
         Dim groupMap As New Dictionary(Of String, Integer)(StringComparer.OrdinalIgnoreCase)
@@ -71,7 +72,7 @@ Public Class Survival_Tests
                 nextGroupId += 1
             End If
 
-            Dim rec As New survival.SurvivalRecord()
+            Dim rec As New Global.BESHStatNG.Core.survival.SurvivalRecord()
             rec.Time = t
             rec.Censorship = If(status = 1, 1, 0)
             rec.Group = groupMap(gLabel)
@@ -85,9 +86,9 @@ Public Class Survival_Tests
         Return out
     End Function
 
-    Private Shared Function NewKm(records As List(Of survival.SurvivalRecord)) As survival.Survival_KM_LR
+    Private Shared Function NewKm(records As List(Of Global.BESHStatNG.Core.survival.SurvivalRecord)) As Global.BESHStatNG.Core.survival.Survival_KM_LR
         ' In your updated production code you made Sub New Public.
-        Return New survival.Survival_KM_LR(records)
+        Return New Global.BESHStatNG.Core.survival.Survival_KM_LR(records)
     End Function
 
     <TestMethod>
@@ -100,8 +101,8 @@ Public Class Survival_Tests
         Assert.IsTrue(tables.Length >= 2, "Expected at least two group tables.")
 
         ' Each entry is List(Of SurvivalTableRecord) (not a 2D array).
-        Dim tabList As List(Of survival.SurvivalTableRecord) =
-            CType(tables(0), List(Of survival.SurvivalTableRecord))
+        Dim tabList As List(Of Global.BESHStatNG.Core.survival.SurvivalTableRecord) =
+            CType(tables(0), List(Of Global.BESHStatNG.Core.survival.SurvivalTableRecord))
         Assert.IsNotNull(tabList)
         Assert.IsTrue(tabList.Count > 3, "Expected multiple KM rows.")
 
@@ -129,7 +130,7 @@ Public Class Survival_Tests
         Dim recs = LoadSurvivalCsv("survival_dataset_2group.csv")
         Dim km = NewKm(recs)
 
-        Dim plotData As survival.KaplanMeierPlotData = km.GetKaplanMeierPlotData(0.05)
+        Dim plotData As Global.BESHStatNG.Core.survival.KaplanMeierPlotData = km.GetKaplanMeierPlotData(0.05)
 
         Assert.IsNotNull(plotData)
         Assert.AreEqual(2, plotData.GroupLabels.Length)

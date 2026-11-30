@@ -1,11 +1,12 @@
 Option Explicit On
 Option Strict On
+Imports BESHStatNG.Core
 Imports System
 Imports System.Collections.Generic
 Imports System.Linq
-Imports BESHStatNG.Multivariate
+Imports BESHStatNG.Core.Multivariate
 
-Namespace ExcelCommon
+
     ''' <summary>All ordinals are explicitly one-based. A source RowId is never a
     ''' Core input ordinal, active leaf ID or internal merge ID. Missing axes are Nothing.</summary>
     Public NotInheritable Class MultivariateClusterObservation
@@ -156,4 +157,3 @@ Namespace ExcelCommon
                 cut.Membership(result), result.LeafOrder, result.VariableNames, Nothing, merges)
         End Function
     End Class
-End Namespace

@@ -4,7 +4,7 @@ Option Strict On
 Imports System
 Imports System.Globalization
 
-Namespace ExcelCommon
+
     ''' <summary>Offline, ordinal lookup of compiled, validated documentation metadata.</summary>
     Public NotInheritable Class HelpDestination
         Private Sub New(metadata As AnalysisMethodMetadata)
@@ -99,4 +99,3 @@ Namespace ExcelCommon
             Return True
         End Function
     End Class
-End Namespace

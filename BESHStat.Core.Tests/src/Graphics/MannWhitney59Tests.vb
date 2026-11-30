@@ -1,15 +1,16 @@
 Option Strict On
+Imports BESHStatNG.Core.AppInfrastructure
 Imports System
 Imports System.Linq
-Imports BESHStatNG
-Imports BESHStatNG.nonparametric
+Imports BESHStatNG, BESHStatNG.Core
+Imports BESHStatNG.Core.nonparametric
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
 
 <TestClass>
 Public Class MannWhitney59Tests
     Private Class CancelReporter
-        Implements BESHStatNG.AppInfrastructure.IProgressReporter
-        Public Sub Report(percent As Integer,Optional message As String=Nothing) Implements BESHStatNG.AppInfrastructure.IProgressReporter.Report
+        Implements Global.BESHStatNG.Core.AppInfrastructure.IProgressReporter
+        Public Sub Report(percent As Integer,Optional message As String=Nothing) Implements Global.BESHStatNG.Core.AppInfrastructure.IProgressReporter.Report
             Throw New OperationCanceledException("injected computation cancellation")
         End Sub
     End Class

@@ -3,7 +3,7 @@ Option Strict On
 
 Imports System
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
-Imports BESHStatNG.WorksheetCompatibility
+Imports BESHStatNG.Core.WorksheetCompatibility
 
 <TestClass>
 Public Class UdfRowMaskPreparation38Tests

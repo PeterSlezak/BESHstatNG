@@ -1,8 +1,9 @@
 Option Strict On
+Imports BESHStatNG.Core
 Imports System
 Imports System.Globalization
-Imports BESHStatNG.ExcelCommon
-Imports BESHStatNG.AppInfrastructure
+Imports BESHStatNG.Excel.Common
+Imports BESHStatNG.Core.AppInfrastructure, BESHStatNG.AppInfrastructure
 Imports Microsoft.Office.Interop.Excel
 
 Partial Public Class UibyID

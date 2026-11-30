@@ -4,7 +4,7 @@ Option Infer On
 
 Imports System
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
-Imports BESHStatNG
+Imports BESHStatNG, BESHStatNG.Core
 
 ''' <summary>Direct portable dumbbell engine tests, without Excel or WinForms.</summary>
 <TestClass>

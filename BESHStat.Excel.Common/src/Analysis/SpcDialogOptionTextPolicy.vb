@@ -1,7 +1,7 @@
 Option Strict On
 Imports System
-Imports BESHStatNG.StatisticalProcessControl
-Namespace ExcelCommon
+Imports BESHStatNG.Core.StatisticalProcessControl
+
  Public NotInheritable Class SpcDialogOptionTextPolicy
   Private Sub New()
   End Sub
@@ -102,4 +102,3 @@ Public Shared Function RuleScopeText(scope As SpcRuleScope) As String
         End Select
     End Function
  End Class
-End Namespace

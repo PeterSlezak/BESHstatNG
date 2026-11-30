@@ -6,7 +6,7 @@ Imports System
 Imports System.Collections.Generic
 Imports System.Globalization
 Imports System.Linq
-Imports BESHStatNG
+Imports BESHStatNG, BESHStatNG.Core
 
 <TestClass()>
 Public Class RegressionFormulaParserBuilderTests

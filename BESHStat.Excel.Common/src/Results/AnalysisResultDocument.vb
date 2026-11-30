@@ -1,14 +1,18 @@
 Option Explicit On
 Option Strict On
+Imports BESHStatNG.Core
 
 Imports System
 Imports System.Collections.Generic
 
-Namespace ExcelCommon
+
 
     ''' <summary>Result-document contract version 1. Independent of the future Excel placement contract.</summary>
+    <Global.System.Runtime.Serialization.DataContract(Name:="AnalysisDocumentStatus", Namespace:="http://schemas.datacontract.org/2004/07/BESHStatNG.ExcelCommon")>
     Public Enum AnalysisDocumentStatus
+        <Global.System.Runtime.Serialization.EnumMember(Value:="Succeeded")>
         Succeeded = 0
+        <Global.System.Runtime.Serialization.EnumMember(Value:="Failed")>
         Failed = 1
     End Enum
 
@@ -18,8 +22,11 @@ Namespace ExcelCommon
         TypedDetail = 3
     End Enum
 
+    <Global.System.Runtime.Serialization.DataContract(Name:="AnalysisMetricRole", Namespace:="http://schemas.datacontract.org/2004/07/BESHStatNG.ExcelCommon")>
     Public Enum AnalysisMetricRole
+        <Global.System.Runtime.Serialization.EnumMember(Value:="Statistic")>
         Statistic = 0
+        <Global.System.Runtime.Serialization.EnumMember(Value:="PValue")>
         PValue = 1
     End Enum
 
@@ -79,9 +86,9 @@ Namespace ExcelCommon
     Public NotInheritable Class AnalysisTableArtifact
         Inherits AnalysisResultArtifact
 
-        Private ReadOnly _model As Global.BESHStatNG.ResultTableOutputModel
+        Private ReadOnly _model As Global.BESHStatNG.Core.ResultTableOutputModel
 
-        Public Sub New(index As Integer, model As Global.BESHStatNG.ResultTableOutputModel)
+        Public Sub New(index As Integer, model As Global.BESHStatNG.Core.ResultTableOutputModel)
             MyBase.New(AnalysisArtifactKind.Table)
             If index < 0 Then Throw New ArgumentOutOfRangeException(NameOf(index))
             If model Is Nothing Then Throw New ArgumentNullException(NameOf(model))
@@ -100,16 +107,16 @@ Namespace ExcelCommon
                 Return _model.ColumnCount
             End Get
         End Property
-        Public ReadOnly Property Model As Global.BESHStatNG.ResultTableOutputModel
+        Public ReadOnly Property Model As Global.BESHStatNG.Core.ResultTableOutputModel
             Get
                 Return CloneTable(_model)
             End Get
         End Property
 
-        Private Shared Function CloneTable(source As Global.BESHStatNG.ResultTableOutputModel) As Global.BESHStatNG.ResultTableOutputModel
+        Private Shared Function CloneTable(source As Global.BESHStatNG.Core.ResultTableOutputModel) As Global.BESHStatNG.Core.ResultTableOutputModel
             Dim clonedValues As Object(,) = Nothing
             If source.Values IsNot Nothing Then clonedValues = DirectCast(source.Values.Clone(), Object(,))
-            Return New Global.BESHStatNG.ResultTableOutputModel(
+            Return New Global.BESHStatNG.Core.ResultTableOutputModel(
                 clonedValues, source.HeaderTopRows, source.HeaderLeftColumns,
                 source.FooterRows, source.PvalueColumns, source.TitleRows,
                 source.IsResultTable, source.PvalueCells)
@@ -145,7 +152,14 @@ Namespace ExcelCommon
             MyBase.New(AnalysisArtifactKind.TypedDetail)
             If value Is Nothing Then Throw New ArgumentNullException(NameOf(value))
             _detail = value
-            DetailTypeName = value.GetType().FullName
+            Dim detailType As Type = value.GetType()
+            If detailType Is GetType(OneWayAnovaApplicationResult) Then
+                DetailTypeName = "BESHStatNG.ExcelCommon.OneWayAnovaApplicationResult"
+            ElseIf detailType Is GetType(KruskalWallisApplicationResult) Then
+                DetailTypeName = "BESHStatNG.ExcelCommon.KruskalWallisApplicationResult"
+            Else
+                DetailTypeName = detailType.FullName
+            End If
         End Sub
 
         Public ReadOnly Property DetailTypeName As String
@@ -176,7 +190,7 @@ Namespace ExcelCommon
         Private ReadOnly _detail As AnalysisDetailArtifact
 
         Public Sub New(analysisId As String,
-                       tables As IEnumerable(Of Global.BESHStatNG.ResultTableOutputModel),
+                       tables As IEnumerable(Of Global.BESHStatNG.Core.ResultTableOutputModel),
                        metrics As IEnumerable(Of KeyValuePair(Of String, Double)),
                        detail As AnalysisDetailArtifact,
                        Optional warnings As IEnumerable(Of AnalysisWarning) = Nothing,
@@ -205,7 +219,7 @@ Namespace ExcelCommon
             Status = If(faultList.Count > 0, AnalysisDocumentStatus.Failed, AnalysisDocumentStatus.Succeeded)
 
             Dim outputTables As New List(Of AnalysisTableArtifact)()
-            For Each model As Global.BESHStatNG.ResultTableOutputModel In tables
+            For Each model As Global.BESHStatNG.Core.ResultTableOutputModel In tables
                 If model Is Nothing Then Throw New ArgumentException("Null result table.", NameOf(tables))
                 outputTables.Add(New AnalysisTableArtifact(outputTables.Count, model))
             Next
@@ -280,7 +294,7 @@ Namespace ExcelCommon
                 .DetailTypeName = If(_detail Is Nothing, String.Empty, _detail.DetailTypeName)
             }
             For Each table As AnalysisTableArtifact In _tables
-                Dim model As Global.BESHStatNG.ResultTableOutputModel = table.Model
+                Dim model As Global.BESHStatNG.Core.ResultTableOutputModel = table.Model
                 snapshot.Tables.Add(New AnalysisTableSnapshot With {
                     .Index = table.Index, .RowCount = table.RowCount, .ColumnCount = table.ColumnCount,
                     .TitleRows = model.TitleRows, .HeaderTopRows = model.HeaderTopRows,
@@ -289,7 +303,7 @@ Namespace ExcelCommon
                     .PvalueColumns = New List(Of Integer)(model.PvalueColumns)
                 })
                 Dim lastTable As AnalysisTableSnapshot = snapshot.Tables(snapshot.Tables.Count - 1)
-                For Each cell As Global.BESHStatNG.ResultTableCellAddress In model.PvalueCells
+                For Each cell As Global.BESHStatNG.Core.ResultTableCellAddress In model.PvalueCells
                     lastTable.PvalueCells.Add(New AnalysisCellAddressSnapshot With {
                         .BodyRow = cell.BodyRow, .BodyColumn = cell.BodyColumn})
                 Next
@@ -328,7 +342,7 @@ Namespace ExcelCommon
         Public Shared Function Failure(analysisId As String, fault As AnalysisFault) As AnalysisResultDocument
             If fault Is Nothing Then Throw New ArgumentNullException(NameOf(fault))
             Return New AnalysisResultDocument(analysisId,
-                Array.Empty(Of Global.BESHStatNG.ResultTableOutputModel)(),
+                Array.Empty(Of Global.BESHStatNG.Core.ResultTableOutputModel)(),
                 Array.Empty(Of KeyValuePair(Of String, Double))(), Nothing,
                 faults:=New AnalysisFault() {fault})
         End Function
@@ -386,5 +400,3 @@ Namespace ExcelCommon
         Public Property Message As String
         Public Property FieldPath As String
     End Class
-
-End Namespace

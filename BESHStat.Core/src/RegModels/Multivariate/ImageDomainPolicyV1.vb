@@ -120,7 +120,7 @@ Namespace Multivariate
         ' here only; no change to any generic factor/eigen algorithm.
         Private Function SignedSpectrum(matrix As Double(,)) As Double()
             Dim n As Integer = matrix.GetLength(0)
-            Dim svd = Global.BESHStatNG.Matrix.MatrixDecompositionCore.DecomposeSvd(matrix)
+            Dim svd = Global.BESHStatNG.Core.Matrix.MatrixDecompositionCore.DecomposeSvd(matrix)
             Dim values(n - 1) As Double, norm As Double = 0
             For i As Integer = 0 To n - 1
                 Dim row As Double = 0

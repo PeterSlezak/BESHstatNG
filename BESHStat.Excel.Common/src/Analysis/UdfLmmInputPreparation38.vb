@@ -1,11 +1,13 @@
 Option Explicit On
 Option Strict On
 Option Infer On
+Imports BESHStatNG.Core
+Imports BESHStatNG.Core.regression
 
 Imports System
 Imports System.Collections.Generic
 
-Namespace ExcelCommon
+
     Public NotInheritable Class UdfLmmPreparedRows38
         Public Property Y As Double()
         Public Property X As Double(,)
@@ -18,11 +20,11 @@ Namespace ExcelCommon
     Public NotInheritable Class UdfLmmInputPreparation38
         ''' <summary>Exact LMM request inference selection. MMRM retains its distinct
         ''' existing preparation; neither estimator nor degrees of freedom is changed.</summary>
-        Public Shared Sub ApplyInference(request As Global.BESHStatNG.regression.MixedModelFitRequest, inference As Global.BESHStatNG.regression.MixedModelFixedInferenceMethod)
+        Public Shared Sub ApplyInference(request As Global.BESHStatNG.Core.regression.MixedModelFitRequest, inference As Global.BESHStatNG.Core.regression.MixedModelFixedInferenceMethod)
             Select Case inference
-                Case Global.BESHStatNG.regression.MixedModelFixedInferenceMethod.KenwardRoger
+                Case Global.BESHStatNG.Core.regression.MixedModelFixedInferenceMethod.KenwardRoger
                     request.EnableFullKenwardRogerForLmm()
-                Case Global.BESHStatNG.regression.MixedModelFixedInferenceMethod.Satterthwaite
+                Case Global.BESHStatNG.Core.regression.MixedModelFixedInferenceMethod.Satterthwaite
                     request.UseSatterthwaite = True
                     request.UseKenwardRoger = False
                     request.FixedInferenceMethod = inference
@@ -176,7 +178,7 @@ Namespace ExcelCommon
 
             design = designBuild.ExpandedPredictorMatrix
             designNames = If(designBuild.ExpandedPredictorNames, New String() {})
-            If designNames.Length <> design.GetLength(1) Then designNames = Global.BESHStatNG.ExcelCommon.MixedModelUDFsMetadata38.DefaultNames(design.GetLength(1), prefix)
+            If designNames.Length <> design.GetLength(1) Then designNames = Global.BESHStatNG.Excel.Common.MixedModelUDFsMetadata38.DefaultNames(design.GetLength(1), prefix)
             Return True
         End Function
 
@@ -213,4 +215,3 @@ Namespace ExcelCommon
             Return out
         End Function
     End Class
-End Namespace

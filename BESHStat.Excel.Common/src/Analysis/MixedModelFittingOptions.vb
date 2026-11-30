@@ -2,9 +2,9 @@ Option Explicit On
 Option Strict On
 Imports System
 Imports System.Collections.Generic
-Imports BESHStatNG.regression
+Imports BESHStatNG.Core.regression
 
-Namespace ExcelCommon
+
     ''' <summary>Lossless covariance selection. Metadata uses the existing validation-only
     ''' Core projections; construction deliberately calls the original factory exactly once,
     ''' preserving its logging, exceptions and aliases. No covariance matrix is retained.</summary>
@@ -181,4 +181,3 @@ Namespace ExcelCommon
             Return issues.AsReadOnly()
         End Function
     End Class
-End Namespace

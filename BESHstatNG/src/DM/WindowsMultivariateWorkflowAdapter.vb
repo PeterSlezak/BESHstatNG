@@ -1,7 +1,9 @@
 Option Explicit On
 Option Strict On
+Imports BESHStatNG.Core
+Imports BESHStatNG.Core.Multivariate
 Imports System
-Imports BESHStatNG.ExcelCommon
+Imports BESHStatNG.Excel.Common
 
 ''' <summary>Post-acquisition bridge only. Original importers, controls, culture-aware
 ''' Excel numeric parsing, Core calculation and native writer lifetime remain Windows-owned.</summary>
@@ -13,17 +15,17 @@ Public NotInheritable Class WindowsMultivariateWorkflowAdapter
                                    Optional selectedKeys() As String = Nothing) As MultivariateInputIntent
         Return New MultivariateInputIntent(kind, data.nRows, data.nCols, data.varNames, data.RowIds, rowLabels, groups, selectedKeys)
     End Function
-    Public Shared Sub RenderPca(report As MultivariateReport, model As Multivariate.PCA)
+    Public Shared Sub RenderPca(report As MultivariateReport, model As Global.BESHStatNG.Core.Multivariate.PCA)
         For Each plot In report.Plots
             RenderPcaRequest(plot, report.Input, model)
         Next
     End Sub
-    Public Shared Sub RenderPca(projection As MultivariateComponentProjection, model As Multivariate.PCA)
+    Public Shared Sub RenderPca(projection As MultivariateComponentProjection, model As Global.BESHStatNG.Core.Multivariate.PCA)
         For Each binding In projection.PlotData
             RenderPcaRequest(binding.Request, projection.Input, model)
         Next
     End Sub
-    Private Shared Sub RenderPcaRequest(plot As MultivariatePlotIntent, input As MultivariateInputIntent, model As Multivariate.PCA)
+    Private Shared Sub RenderPcaRequest(plot As MultivariatePlotIntent, input As MultivariateInputIntent, model As Global.BESHStatNG.Core.Multivariate.PCA)
             Select Case plot.Kind
                 Case MultivariatePlotKind.Scree : graphics.PcaPlotExcel.ScreePlot(model)
                 Case MultivariatePlotKind.Scores2D : graphics.PcaPlotExcel.ScorePlot2D(model, input.RowLabels, input.GroupLabels)
@@ -33,17 +35,17 @@ Public NotInheritable Class WindowsMultivariateWorkflowAdapter
                 Case MultivariatePlotKind.Loadings3D : graphics.PcaPlotExcel.LoadingPlot3D(model)
             End Select
     End Sub
-    Public Shared Sub RenderMca(report As MultivariateReport, model As Multivariate.CA)
+    Public Shared Sub RenderMca(report As MultivariateReport, model As Global.BESHStatNG.Core.Multivariate.CA)
         For Each plot In report.Plots
             RenderMcaRequest(plot, model)
         Next
     End Sub
-    Public Shared Sub RenderMca(projection As MultivariateComponentProjection, model As Multivariate.CA)
+    Public Shared Sub RenderMca(projection As MultivariateComponentProjection, model As Global.BESHStatNG.Core.Multivariate.CA)
         For Each binding In projection.PlotData
             RenderMcaRequest(binding.Request, model)
         Next
     End Sub
-    Private Shared Sub RenderMcaRequest(plot As MultivariatePlotIntent, model As Multivariate.CA)
+    Private Shared Sub RenderMcaRequest(plot As MultivariatePlotIntent, model As Global.BESHStatNG.Core.Multivariate.CA)
             Select Case plot.Kind
                 Case MultivariatePlotKind.Correspondence : graphics.CorrespondenceAnalysisPlotExcel.CorrespondencePlot(model)
                 Case MultivariatePlotKind.Contribution : graphics.CorrespondenceAnalysisPlotExcel.ContributionPlot(model, plot.Axis, plot.RowContribution)
@@ -54,10 +56,10 @@ Public NotInheritable Class WindowsMultivariateWorkflowAdapter
         writer.setColumnPointer(section.StartColumn)
         writer.write(payload, tall)
     End Sub
-    Public Shared Sub WritePcaData(writer As ResultTableWriterBase, original(,) As Object, model As Multivariate.PCA, projection As MultivariateComponentProjection)
+    Public Shared Sub WritePcaData(writer As ResultTableWriterBase, original(,) As Object, model As Global.BESHStatNG.Core.Multivariate.PCA, projection As MultivariateComponentProjection)
         MultivariateComponentProjectionPolicy.VisitPca(projection, original, model, Sub(section, payload, tall) WriteSection(writer, section, payload, tall))
     End Sub
-    Public Shared Sub WriteMcaData(writer As ResultTableWriterBase, original(,) As Object, model As Multivariate.CA, projection As MultivariateComponentProjection)
+    Public Shared Sub WriteMcaData(writer As ResultTableWriterBase, original(,) As Object, model As Global.BESHStatNG.Core.Multivariate.CA, projection As MultivariateComponentProjection)
         MultivariateComponentProjectionPolicy.VisitMca(projection, original, model, Sub(section, payload, tall) WriteSection(writer, section, payload, tall))
     End Sub
     Public Shared Function CaptureLabelledCa(data As DataObj, labels() As String) As MultivariateContingencyInput
@@ -73,7 +75,7 @@ Public NotInheritable Class WindowsMultivariateWorkflowAdapter
         Next
         Return counts
     End Function
-    Public Shared Sub RenderCa(projection As MultivariateComponentProjection, model As Multivariate.CA,
+    Public Shared Sub RenderCa(projection As MultivariateComponentProjection, model As Global.BESHStatNG.Core.Multivariate.CA,
                                Optional ws As Microsoft.Office.Interop.Excel.Worksheet = Nothing)
         For Each binding In projection.PlotData
             Dim plot = binding.Request
@@ -93,7 +95,7 @@ Public NotInheritable Class WindowsMultivariateWorkflowAdapter
         writer.setColumnPointer(request.DataSection.FirstColumn)
         writer.write(request.DataTable(original))
     End Sub
-    Public Shared Sub RenderDendrogram(result As Multivariate.HierarchicalClusterResult, ws As Microsoft.Office.Interop.Excel.Worksheet, request As MultivariateDendrogramRequest)
+    Public Shared Sub RenderDendrogram(result As Global.BESHStatNG.Core.Multivariate.HierarchicalClusterResult, ws As Microsoft.Office.Interop.Excel.Worksheet, request As MultivariateDendrogramRequest)
         graphics.ClusterAnalysisPlotExcel.CreateDendrogramChart(result, ws:=ws,
             topLeftCellAddress:=request.Anchor, chartWidth:=request.Width, chartHeight:=request.Height,
             heightMode:=request.HeightMode, orientation:=request.Orientation, labelMode:=request.LabelMode,
@@ -110,7 +112,7 @@ Public NotInheritable Class WindowsMultivariateWorkflowAdapter
         writer.setColumnPointer(projection.Request.DataSection.FirstColumn)
         writer.write(projection.Request.DataTable(original, groups))
     End Sub
-    Public Shared Sub RenderFactorProjection(projection As MultivariateFactorProjection, model As Multivariate.FactorAnalysis)
+    Public Shared Sub RenderFactorProjection(projection As MultivariateFactorProjection, model As Global.BESHStatNG.Core.Multivariate.FactorAnalysis)
         For Each binding In projection.Plots
             Select Case binding.Request.Kind
                 Case MultivariatePlotKind.Scree : graphics.FactorAnalysisPlotExcel.ScreePlot(model)
@@ -119,7 +121,7 @@ Public NotInheritable Class WindowsMultivariateWorkflowAdapter
             End Select
         Next
     End Sub
-    Public Shared Sub RenderFactor(report As MultivariateReport, model As Multivariate.FactorAnalysis)
+    Public Shared Sub RenderFactor(report As MultivariateReport, model As Global.BESHStatNG.Core.Multivariate.FactorAnalysis)
         For Each plot In report.Plots
             Select Case plot.Kind
                 Case MultivariatePlotKind.Scree : graphics.FactorAnalysisPlotExcel.ScreePlot(model)

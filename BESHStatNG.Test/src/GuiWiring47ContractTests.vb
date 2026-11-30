@@ -1,12 +1,14 @@
 Option Strict On
 Option Explicit On
+Imports BESHStatNG.Core
+Imports BESHStatNG.Core.regression
 Imports System
 Imports System.Collections.Generic
 Imports System.Globalization
 Imports System.Linq
-Imports BESHStatNG.AppInfrastructure
-Imports BESHStatNG.ExcelCommon
-Imports BESHStatNG.CausalInference
+Imports BESHStatNG.Core.AppInfrastructure, BESHStatNG.AppInfrastructure
+Imports BESHStatNG.Excel.Common
+Imports BESHStatNG.Core.CausalInference
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
 <TestClass, DoNotParallelize>
 Public Class GuiWiring47ContractTests
@@ -78,7 +80,7 @@ Public Class GuiWiring47ContractTests
     For i = 0 To 23 : data(i, 0) = response : data(i, 1) = i - 11.5 : Next
     Dim raw As New glmData With {.RowIds = Enumerable.Range(0, 24).Select(Function(i) 101 + 2 * i).ToArray()}
     Dim request = WindowsRegressionRequestAdapter.Capture(RegressionAnalysisKind.GeneralizedLinearModel, "y", raw, data, {"y", "x"}, Regression09PolicyTests.Effects(), New RegressionOptions With {.Family = RegressionFamily.Binomial, .Link = RegressionLink.Logit, .Residuals = True})
-    Dim report = Global.BESHStatNG.ExcelCommon.LinearBinomialRegressionPolicy.Compose(LinearBinomialRegressionPolicy.Project(request), model.wrapResults(Nothing, Nothing), model.PredictedResponses, model.AllResiduals, model.Converged)
+    Dim report = Global.BESHStatNG.Excel.Common.LinearBinomialRegressionPolicy.Compose(LinearBinomialRegressionPolicy.Project(request), model.wrapResults(Nothing, Nothing), model.PredictedResponses, model.AllResiduals, model.Converged)
     Assert.AreEqual(RegressionConvergence.NotConverged, report.Convergence) : Assert.IsNull(report.Rows.Fitted)
     CollectionAssert.AreEqual(raw.RowIds, report.Rows.RowIds) : Assert.AreEqual(1, report.LegacyTables().Count)
     run.Execution.TryFail(New InvalidOperationException("fit unavailable"))
@@ -96,7 +98,7 @@ Public Class GuiWiring47ContractTests
   CollectionAssert.AreEqual(raw.ClusterIdData, intent.Cluster.Values)
   Dim fit = intent.CreateCoreModel()
   fit.Fit(False)
-  Dim report = Global.BESHStatNG.ExcelCommon.GeeReportPolicy.Compose(intent, fit.wrapResults(), fit.PredictedResponses, fit.AllResiduals, fit.ObservedResponses, fit.ObservationWeights)
+  Dim report = Global.BESHStatNG.Excel.Common.GeeReportPolicy.Compose(intent, fit.wrapResults(), fit.PredictedResponses, fit.AllResiduals, fit.ObservedResponses, fit.ObservationWeights)
   Dim postFit As New RegressionOptions With {.Family = RegressionFamily.Binomial, .Classification = True, .ThresholdTable = True}
   If key.StartsWith("Gaussian", StringComparison.Ordinal) Then
    Assert.AreEqual(0, GeeReportPolicy.Classification(report, postFit).LegacyTables().Count)

@@ -1,9 +1,11 @@
 Option Explicit On
 Option Strict On
+Imports BESHStatNG.Core.Agreement
+Imports BESHStatNG.Core.equivalencetests
 
 Imports System
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
-Imports BESHStatNG
+Imports BESHStatNG.Core, BESHStatNG
 
 <TestClass()>
 Public Class EquivalenceNonInferiorityMethods_Tests
@@ -22,35 +24,35 @@ Public Class EquivalenceNonInferiorityMethods_Tests
         End If
     End Sub
 
-    Private Shared Function BuildSimplePairsResult(referenceValues As Double(), testValues As Double()) As Agreement.BlandAltmanResult
-        Dim opts As New Agreement.BlandAltmanOptions With {
+    Private Shared Function BuildSimplePairsResult(referenceValues As Double(), testValues As Double()) As Global.BESHStatNG.Core.Agreement.BlandAltmanResult
+        Dim opts As New Global.BESHStatNG.Core.Agreement.BlandAltmanOptions With {
             .Alpha = 0.05,
-            .CiMethod = Agreement.AgreementCiMethod.Analytical,
+            .CiMethod = Global.BESHStatNG.Core.Agreement.AgreementCiMethod.Analytical,
             .UseTDistribution = True,
-            .Mode = Agreement.RepeatedBlandAltmanMode.SimplePairs,
-            .Scale = Agreement.BlandAltmanScale.RawDifference
+            .Mode = Global.BESHStatNG.Core.Agreement.RepeatedBlandAltmanMode.SimplePairs,
+            .Scale = Global.BESHStatNG.Core.Agreement.BlandAltmanScale.RawDifference
         }
 
-        Dim ba As New Agreement.BlandAltmanAgreement(referenceValues, testValues, "Reference", "Test", opts)
+        Dim ba As New Global.BESHStatNG.Core.Agreement.BlandAltmanAgreement(referenceValues, testValues, "Reference", "Test", opts)
         Return ba.Fit()
     End Function
 
     Private Shared Function BuildRepeatedPercentResult(referenceValues As Double(),
                                                        testValues As Double(),
-                                                       subjectIds As Object()) As Agreement.BlandAltmanResult
-        Dim opts As New Agreement.BlandAltmanOptions With {
+                                                       subjectIds As Object()) As Global.BESHStatNG.Core.Agreement.BlandAltmanResult
+        Dim opts As New Global.BESHStatNG.Core.Agreement.BlandAltmanOptions With {
             .Alpha = 0.05,
-            .CiMethod = Agreement.AgreementCiMethod.Analytical,
+            .CiMethod = Global.BESHStatNG.Core.Agreement.AgreementCiMethod.Analytical,
             .UseTDistribution = True,
-            .Mode = Agreement.RepeatedBlandAltmanMode.RepeatedBySubject,
+            .Mode = Global.BESHStatNG.Core.Agreement.RepeatedBlandAltmanMode.RepeatedBySubject,
             .AllowFallbackToSimple = False,
-            .Scale = Agreement.BlandAltmanScale.PercentOfMean,
+            .Scale = Global.BESHStatNG.Core.Agreement.BlandAltmanScale.PercentOfMean,
             .SubjectIds = subjectIds,
             .MinSubjects = 2,
             .MinPairsPerSubject = 2
         }
 
-        Dim ba As New Agreement.BlandAltmanAgreement(referenceValues, testValues, "Reference", "Test", opts)
+        Dim ba As New Global.BESHStatNG.Core.Agreement.BlandAltmanAgreement(referenceValues, testValues, "Reference", "Test", opts)
         Return ba.Fit()
     End Function
 
@@ -65,7 +67,7 @@ Public Class EquivalenceNonInferiorityMethods_Tests
             .alpha = 0.05#
         }
 
-        Dim result = equivalencetests.EquivalenceNonInferiorityMethods.AssessConfidenceIntervalAgainstMargins(ci, 0.0#, 2.0#)
+        Dim result = Global.BESHStatNG.Core.equivalencetests.EquivalenceNonInferiorityMethods.AssessConfidenceIntervalAgainstMargins(ci, 0.0#, 2.0#)
 
         Assert.IsTrue(result.IsPointEstimateWithinMargins)
         Assert.IsTrue(result.IsConfidenceIntervalWithinMargins)
@@ -85,7 +87,7 @@ Public Sub AssessConfidenceIntervalAgainstMargins_lower_bound_noninferiority_con
         .alpha = 0.05#
     }
 
-    Dim result = equivalencetests.EquivalenceNonInferiorityMethods.AssessConfidenceIntervalAgainstMargins(ci, -0.5#, Double.PositiveInfinity)
+    Dim result = Global.BESHStatNG.Core.equivalencetests.EquivalenceNonInferiorityMethods.AssessConfidenceIntervalAgainstMargins(ci, -0.5#, Double.PositiveInfinity)
 
     Assert.IsTrue(result.SupportsLowerNonInferiority)
     Assert.IsTrue(result.SupportsUpperNonInferiority)
@@ -95,7 +97,7 @@ Public Sub AssessConfidenceIntervalAgainstMargins_lower_bound_noninferiority_con
     <TestCategory("EquivalenceNoninferiority")>
     <TestMethod()>
     Public Sub TestUnpairedMeansNonInferiorityFromSummary_matches_reference_values()
-        Dim result = equivalencetests.EquivalenceNonInferiorityMethods.TestUnpairedMeansNonInferiorityFromSummary(
+        Dim result = Global.BESHStatNG.Core.equivalencetests.EquivalenceNonInferiorityMethods.TestUnpairedMeansNonInferiorityFromSummary(
             100.0#, 15.0#, 30,
             103.0#, 14.0#, 32,
             5.0#, 0.025#, False)
@@ -119,13 +121,13 @@ Public Sub AssessConfidenceIntervalAgainstMargins_lower_bound_noninferiority_con
         Dim controlSample As Double() = {10.0#, 12.0#, 11.0#, 9.0#, 10.0#}
         Dim experimentalSample As Double() = {12.0#, 13.0#, 12.0#, 11.0#, 14.0#}
 
-        Dim fromSamples = equivalencetests.EquivalenceNonInferiorityMethods.TestUnpairedMeansNonInferiority(controlSample,
+        Dim fromSamples = Global.BESHStatNG.Core.equivalencetests.EquivalenceNonInferiorityMethods.TestUnpairedMeansNonInferiority(controlSample,
                                                                                                              experimentalSample,
                                                                                                              1.5#,
                                                                                                              0.025#,
                                                                                                              False)
 
-        Dim fromSummary = equivalencetests.EquivalenceNonInferiorityMethods.TestUnpairedMeansNonInferiorityFromSummary(
+        Dim fromSummary = Global.BESHStatNG.Core.equivalencetests.EquivalenceNonInferiorityMethods.TestUnpairedMeansNonInferiorityFromSummary(
             10.4#, 1.14017542509914#, 5,
             12.4#, 1.14017542509914#, 5,
             1.5#, 0.025#, False)
@@ -140,7 +142,7 @@ Public Sub AssessConfidenceIntervalAgainstMargins_lower_bound_noninferiority_con
     <TestCategory("EquivalenceNoninferiority")>
     <TestMethod()>
     Public Sub TestUnpairedMeansEquivalenceFromSummary_matches_reference_values()
-        Dim result = equivalencetests.EquivalenceNonInferiorityMethods.TestUnpairedMeansEquivalenceFromSummary(
+        Dim result = Global.BESHStatNG.Core.equivalencetests.EquivalenceNonInferiorityMethods.TestUnpairedMeansEquivalenceFromSummary(
             100.0#, 8.0#, 50,
             101.0#, 8.0#, 50,
             -5.0#, 5.0#,
@@ -164,7 +166,7 @@ Public Sub AssessConfidenceIntervalAgainstMargins_lower_bound_noninferiority_con
     <TestMethod()>
     Public Sub TestUnpairedMeansEquivalence_difference_outside_margins_throws()
         Assert.ThrowsException(Of ArgumentOutOfRangeException)(Sub()
-                                                                   equivalencetests.EquivalenceNonInferiorityMethods.TestUnpairedMeansEquivalenceFromSummary(
+                                                                   Global.BESHStatNG.Core.equivalencetests.EquivalenceNonInferiorityMethods.TestUnpairedMeansEquivalenceFromSummary(
                                                                        100.0#, 10.0#, 20,
                                                                        107.0#, 10.0#, 20,
                                                                        -5.0#, 5.0#,
@@ -175,7 +177,7 @@ Public Sub AssessConfidenceIntervalAgainstMargins_lower_bound_noninferiority_con
     <TestCategory("EquivalenceNoninferiority")>
     <TestMethod()>
     Public Sub TestIndependentProportionsNonInferiority_matches_reference_values()
-        Dim result = equivalencetests.EquivalenceNonInferiorityMethods.TestIndependentProportionsNonInferiority(
+        Dim result = Global.BESHStatNG.Core.equivalencetests.EquivalenceNonInferiorityMethods.TestIndependentProportionsNonInferiority(
             180, 300,
             176, 300,
             0.1#, 0.025#)
@@ -196,7 +198,7 @@ Public Sub AssessConfidenceIntervalAgainstMargins_lower_bound_noninferiority_con
     <TestCategory("EquivalenceNoninferiority")>
     <TestMethod()>
     Public Sub TestIndependentProportionsEquivalence_matches_reference_values()
-        Dim result = equivalencetests.EquivalenceNonInferiorityMethods.TestIndependentProportionsEquivalence(
+        Dim result = Global.BESHStatNG.Core.equivalencetests.EquivalenceNonInferiorityMethods.TestIndependentProportionsEquivalence(
             180, 300,
             183, 300,
             -0.1#, 0.1#,
@@ -219,7 +221,7 @@ Public Sub AssessConfidenceIntervalAgainstMargins_lower_bound_noninferiority_con
     <TestMethod()>
     Public Sub TestIndependentProportionsEquivalence_difference_outside_margins_throws()
         Assert.ThrowsException(Of ArgumentOutOfRangeException)(Sub()
-                                                                   equivalencetests.EquivalenceNonInferiorityMethods.TestIndependentProportionsEquivalence(
+                                                                   Global.BESHStatNG.Core.equivalencetests.EquivalenceNonInferiorityMethods.TestIndependentProportionsEquivalence(
                                                                        180, 300,
                                                                        240, 300,
                                                                        -0.1#, 0.1#,
@@ -233,14 +235,14 @@ Public Sub AssessConfidenceIntervalAgainstMargins_lower_bound_noninferiority_con
         Dim referenceValues As Double() = {100.0#, 102.0#, 98.0#, 101.0#, 99.0#, 103.0#}
         Dim testValues As Double() = {101.0#, 101.0#, 99.0#, 100.0#, 100.0#, 104.0#}
 
-        Dim fromArrays = equivalencetests.EquivalenceNonInferiorityMethods.AssessAllowableBias(referenceValues,
+        Dim fromArrays = Global.BESHStatNG.Core.equivalencetests.EquivalenceNonInferiorityMethods.AssessAllowableBias(referenceValues,
                                                                                                 testValues,
                                                                                                 -2.0#,
                                                                                                 2.0#,
                                                                                                 0.05#)
 
         Dim fit = BuildSimplePairsResult(referenceValues, testValues)
-        Dim fromFit = equivalencetests.EquivalenceNonInferiorityMethods.AssessAllowableBias(fit, -2.0#, 2.0#)
+        Dim fromFit = Global.BESHStatNG.Core.equivalencetests.EquivalenceNonInferiorityMethods.AssessAllowableBias(fit, -2.0#, 2.0#)
 
         Assert.AreEqual(fromArrays.IsPointEstimateWithinMargins, fromFit.IsPointEstimateWithinMargins)
         Assert.AreEqual(fromArrays.IsConfidenceIntervalWithinMargins, fromFit.IsConfidenceIntervalWithinMargins)
@@ -257,14 +259,14 @@ Public Sub AssessConfidenceIntervalAgainstMargins_lower_bound_noninferiority_con
         Dim referenceValues As Double() = {100.0#, 102.0#, 98.0#, 101.0#, 99.0#, 103.0#}
         Dim testValues As Double() = {101.0#, 101.0#, 99.0#, 100.0#, 100.0#, 104.0#}
 
-        Dim fromArrays = equivalencetests.EquivalenceNonInferiorityMethods.AssessBlandAltmanAgainstDecisionLimits(referenceValues,
+        Dim fromArrays = Global.BESHStatNG.Core.equivalencetests.EquivalenceNonInferiorityMethods.AssessBlandAltmanAgainstDecisionLimits(referenceValues,
                                                                                                                     testValues,
                                                                                                                     -5.0#,
                                                                                                                     5.0#,
                                                                                                                     0.05#)
 
         Dim fit = BuildSimplePairsResult(referenceValues, testValues)
-        Dim fromFit = equivalencetests.EquivalenceNonInferiorityMethods.AssessBlandAltmanAgainstDecisionLimits(fit, -5.0#, 5.0#)
+        Dim fromFit = Global.BESHStatNG.Core.equivalencetests.EquivalenceNonInferiorityMethods.AssessBlandAltmanAgainstDecisionLimits(fit, -5.0#, 5.0#)
 
         Assert.AreEqual(fromArrays.AreObservedLoAWithinAllowableLimits, fromFit.AreObservedLoAWithinAllowableLimits)
         Assert.AreEqual(fromArrays.AreLoAConfidenceIntervalsWithinAllowableLimits, fromFit.AreLoAConfidenceIntervalsWithinAllowableLimits)
@@ -286,8 +288,8 @@ Public Sub AssessConfidenceIntervalAgainstMargins_lower_bound_noninferiority_con
         Dim subjectIds As Object() = {"A", "A", "A", "B", "B", "B", "C", "C", "C"}
 
         Dim fit = BuildRepeatedPercentResult(referenceValues, testValues, subjectIds)
-        Dim biasAssessment = equivalencetests.EquivalenceNonInferiorityMethods.AssessAllowableBias(fit, -5.0#, 5.0#)
-        Dim decision = equivalencetests.EquivalenceNonInferiorityMethods.AssessBlandAltmanAgainstDecisionLimits(fit, -8.0#, 8.0#)
+        Dim biasAssessment = Global.BESHStatNG.Core.equivalencetests.EquivalenceNonInferiorityMethods.AssessAllowableBias(fit, -5.0#, 5.0#)
+        Dim decision = Global.BESHStatNG.Core.equivalencetests.EquivalenceNonInferiorityMethods.AssessBlandAltmanAgainstDecisionLimits(fit, -8.0#, 8.0#)
 
         Assert.IsNotNull(fit)
         Assert.IsTrue(fit.UsedRepeatedModel)
@@ -312,7 +314,7 @@ Public Sub AssessConfidenceIntervalAgainstMargins_lower_bound_noninferiority_con
             New Double() {101.0#, 100.0#, 100.0#, 99.0#})
 
         Assert.ThrowsException(Of ArgumentOutOfRangeException)(Sub()
-                                                                   equivalencetests.EquivalenceNonInferiorityMethods.AssessBlandAltmanAgainstDecisionLimits(fit, 1.0#, -1.0#)
+                                                                   Global.BESHStatNG.Core.equivalencetests.EquivalenceNonInferiorityMethods.AssessBlandAltmanAgainstDecisionLimits(fit, 1.0#, -1.0#)
                                                                End Sub)
     End Sub
 End Class

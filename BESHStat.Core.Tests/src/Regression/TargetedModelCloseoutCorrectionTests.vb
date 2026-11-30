@@ -3,9 +3,9 @@ Option Strict On
 Imports System
 Imports System.Linq
 Imports System.Reflection
-Imports BESHStatNG
-Imports BESHStatNG.regression
-Imports BESHStatNG.AppInfrastructure
+Imports BESHStatNG, BESHStatNG.Core
+Imports BESHStatNG.Core.regression
+Imports BESHStatNG.Core.AppInfrastructure
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
 
 <TestClass, DoNotParallelize>

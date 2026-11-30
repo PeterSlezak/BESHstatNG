@@ -8,9 +8,9 @@ Imports System.Runtime.Serialization
 Imports System.Security.Cryptography
 Imports System.Text
 Imports System.Xml
-Imports BESHStatNG.nonparametric
+Imports BESHStatNG.Core.nonparametric
 
-Namespace ExcelCommon
+
     Public NotInheritable Class FriedmanPlotOptions52
         Public Sub New(Optional criticalDifference As Boolean = False, Optional meanRank As Boolean = False)
             Me.CriticalDifference = criticalDifference : Me.MeanRank = meanRank
@@ -24,7 +24,7 @@ Namespace ExcelCommon
         End Property
     End Class
 
-    <DataContract>
+    <DataContract(Name:="FriedmanRankPoint52", Namespace:="http://schemas.datacontract.org/2004/07/BESHStatNG.ExcelCommon")>
     Public NotInheritable Class FriedmanRankPoint52
         <DataMember> Private id As Integer
         <DataMember> Private caption As String
@@ -62,7 +62,7 @@ Namespace ExcelCommon
         End Property
     End Class
 
-    <DataContract>
+    <DataContract(Name:="FriedmanRankGroup52", Namespace:="http://schemas.datacontract.org/2004/07/BESHStatNG.ExcelCommon")>
     Public NotInheritable Class FriedmanRankGroup52
         <DataMember> Private ids As Integer()
         <DataMember> Private leftValue As Double
@@ -96,7 +96,7 @@ Namespace ExcelCommon
 
     ''' <summary>Versioned neutral rank-axis contract. Decisions, not displayed p/CD,
     ''' define maximal groups. Exact rank coordinates are never jittered.</summary>
-    <DataContract>
+    <DataContract(Name:="FriedmanPlotSpec52", Namespace:="http://schemas.datacontract.org/2004/07/BESHStatNG.ExcelCommon")>
     Public NotInheritable Class FriedmanPlotSpec52
         <DataMember> Private versionValue As Integer = 1
         <DataMember> Private available As Boolean
@@ -314,4 +314,3 @@ Namespace ExcelCommon
             Return Not Double.IsNaN(value) AndAlso Not Double.IsInfinity(value)
         End Function
     End Class
-End Namespace

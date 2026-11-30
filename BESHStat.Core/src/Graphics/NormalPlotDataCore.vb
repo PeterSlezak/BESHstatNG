@@ -39,21 +39,21 @@ Public NotInheritable Class NormalPlotDataCore
         Dim pZ() As Double, pP() As Double
         pstrNormalScores = strMethod
         ReDim pZ(n - 1), pP(n - 1)
-        Dim ranks = nonparametric.ComputeAvgRanks(pData)
+        Dim ranks = Global.BESHStatNG.Core.nonparametric.ComputeAvgRanks(pData)
         If pstrNormalScores = "Blom" Then
             For i = 0 To n - 1
                 pP(i) =(ranks(i) - 0.375) / (n + 0.25)
-                pZ(i) = distributions.NormSInv(pP(i))
+                pZ(i) = Global.BESHStatNG.Core.distributions.NormSInv(pP(i))
             Next
         ElseIf pstrNormalScores = "Rankit" Then
             For i = 0 To n - 1
                 pP(i) =(ranks(i) - 0.5) / n
-                pZ(i) = distributions.NormSInv(pP(i))
+                pZ(i) = Global.BESHStatNG.Core.distributions.NormSInv(pP(i))
             Next
         ElseIf pstrNormalScores = "Van Der Waerden" Then
             For i = 0 To n - 1
                 pP(i) = ranks(i) / (n + 1)
-                pZ(i) = distributions.NormSInv(pP(i))
+                pZ(i) = Global.BESHStatNG.Core.distributions.NormSInv(pP(i))
             Next
         End If
 
@@ -69,12 +69,12 @@ Public NotInheritable Class NormalPlotDataCore
         If strMethod = "SPSS" Then
             Dim dMean As Double = pData.Average()
             Dim dSD As Double = stDev(pData)
-            pRefLine(0, 0) = distributions.QNorm(pP.Min(), dMean, dSD)
-            pRefLine(1, 0) = distributions.QNorm(pP.Max(), dMean, dSD)
+            pRefLine(0, 0) = Global.BESHStatNG.Core.distributions.QNorm(pP.Min(), dMean, dSD)
+            pRefLine(1, 0) = Global.BESHStatNG.Core.distributions.QNorm(pP.Max(), dMean, dSD)
             pRefLine(0, 1) = pZ.Min()
             pRefLine(1, 1) = pZ.Max()
-            dSlope = Slope(DataManagement.ArrayUtilities.GetColumn(pRefLine, 1), DataManagement.ArrayUtilities.GetColumn(pRefLine, 0))
-            dIntercept = Intercept(DataManagement.ArrayUtilities.GetColumn(pRefLine, 1), DataManagement.ArrayUtilities.GetColumn(pRefLine, 0))
+            dSlope = Slope(Global.BESHStatNG.Core.DataManagement.ArrayUtilities.GetColumn(pRefLine, 1), Global.BESHStatNG.Core.DataManagement.ArrayUtilities.GetColumn(pRefLine, 0))
+            dIntercept = Intercept(Global.BESHStatNG.Core.DataManagement.ArrayUtilities.GetColumn(pRefLine, 1), Global.BESHStatNG.Core.DataManagement.ArrayUtilities.GetColumn(pRefLine, 0))
         ElseIf strMethod = "OLS" Then
             dSlope = Slope(pZ, pData)
             dIntercept = Intercept(pZ, pData)
@@ -84,11 +84,11 @@ Public NotInheritable Class NormalPlotDataCore
             Dim dQ() = {Quartiles.Q1, Quartiles.Q3}
             Dim ZQ() As Double = Nothing
             If pstrNormalScores = "Blom" Then
-                ZQ = {distributions.NormSInv((dRankQ(0) - 0.375) / (n + 0.25)), distributions.NormSInv((dRankQ(1) - 0.375) / (n + 0.25))}
+                ZQ = {Global.BESHStatNG.Core.distributions.NormSInv((dRankQ(0) - 0.375) / (n + 0.25)), Global.BESHStatNG.Core.distributions.NormSInv((dRankQ(1) - 0.375) / (n + 0.25))}
             ElseIf pstrNormalScores = "Rankit" Then
-                ZQ = {distributions.NormSInv((dRankQ(0) - 0.5) / n), distributions.NormSInv((dRankQ(1) - 0.5) / n)}
+                ZQ = {Global.BESHStatNG.Core.distributions.NormSInv((dRankQ(0) - 0.5) / n), Global.BESHStatNG.Core.distributions.NormSInv((dRankQ(1) - 0.5) / n)}
             ElseIf pstrNormalScores = "Van Der Waerden" Then
-                ZQ = {distributions.NormSInv(dRankQ(0) / (n + 1)), distributions.NormSInv(dRankQ(1) / (n + 1))}
+                ZQ = {Global.BESHStatNG.Core.distributions.NormSInv(dRankQ(0) / (n + 1)), Global.BESHStatNG.Core.distributions.NormSInv(dRankQ(1) / (n + 1))}
             End If
 
             dSlope = Slope(ZQ, dQ)

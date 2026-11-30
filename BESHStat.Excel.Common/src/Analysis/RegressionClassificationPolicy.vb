@@ -1,10 +1,11 @@
 Option Explicit On
 Option Strict On
+Imports BESHStatNG.Core
 Imports System
 Imports System.Collections.Generic
-Imports BESHStatNG.regression
+Imports BESHStatNG.Core.regression
 
-Namespace ExcelCommon
+
     Public NotInheritable Class RegressionClassificationReport
         Private ReadOnly _calibration As List(Of CalibrationBinSummary)
         Private ReadOnly _tables As List(Of ResultTable)
@@ -51,4 +52,3 @@ Namespace ExcelCommon
             Return New RegressionClassificationReport(BinaryClassificationCore.WrapResults(summary, thresholds, calibration, brier, If(options.Brier, eventRate, Double.NaN), label), calibration)
         End Function
     End Class
-End Namespace

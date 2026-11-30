@@ -1,10 +1,12 @@
 Option Explicit On
 Option Strict On
+Imports BESHStatNG.Core
+Imports BESHStatNG.Core.AppInfrastructure
 Imports System
 Imports System.Collections.Generic
 Imports System.Runtime.CompilerServices
-Imports BESHStatNG.ExcelCommon
-Imports BESHStatNG.regression
+Imports BESHStatNG.Excel.Common
+Imports BESHStatNG.Core.regression, BESHStatNG.regression
 
 ''' <summary>Post-acquisition bridge; no form construction, fitting, callbacks or writer.
 ''' Original Core blocks are immutable snapshots and are reused without copying X/Z again.</summary>
@@ -36,9 +38,9 @@ Public NotInheritable Class WindowsMixedModelWorkflowAdapter
     End Sub
     Public Shared Sub LogPostEstimation(notice As MixedModelPostEstimationNotice)
         If notice.IsWarning Then
-            AppInfrastructure.CoreServices.Logger.Warn(notice.Message)
+            Global.BESHStatNG.Core.AppInfrastructure.CoreServices.Logger.Warn(notice.Message)
         Else
-            AppInfrastructure.CoreServices.Logger.Debug(notice.Message)
+            Global.BESHStatNG.Core.AppInfrastructure.CoreServices.Logger.Debug(notice.Message)
         End If
     End Sub
     Private Shared Function Snapshot(raw As DataObj, blocks As MixedModelBlockData, subjects() As Object) As MixedModelWorkflowData

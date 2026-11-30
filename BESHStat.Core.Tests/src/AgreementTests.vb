@@ -1,7 +1,9 @@
 ﻿Option Explicit On
+Imports BESHStatNG.Core.Agreement
+Imports BESHStatNG.Core.distributions
 Imports System
-Imports BESHStatNG
-Imports BESHStatNG.Resampling
+Imports BESHStatNG, BESHStatNG.Core
+Imports BESHStatNG.Core.Resampling
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
 
 <TestClass()>
@@ -106,7 +108,7 @@ Public Class Agreement_Tests
             New Double() {6, 2, 4, 7}
         }
 
-        Dim icc As New Agreement.IntraclassCorrelation()
+        Dim icc As New Global.BESHStatNG.Core.Agreement.IntraclassCorrelation()
         Dim res = icc.ICC11(x, 0.05)
 
         ' Reference values (computed independently using the standard F-based CI method)
@@ -126,7 +128,7 @@ Public Class Agreement_Tests
             New Double() {6, 2, 4, 7}
         }
 
-        Dim icc As New Agreement.Agreement.IntraclassCorrelation()
+        Dim icc As New Global.BESHStatNG.Core.Agreement.Agreement.IntraclassCorrelation()
         Dim res = icc.ICC1k(x, 0.05)
 
         AssertAlmostEqual(0.4427971, res.Estimate, TOL, "ICC(1,k) estimate")
@@ -136,7 +138,7 @@ Public Class Agreement_Tests
 
     <TestMethod>
     Public Sub ICC11_throws_on_too_few_or_empty_groups()
-        Dim icc As New Agreement.Agreement.IntraclassCorrelation()
+        Dim icc As New Global.BESHStatNG.Core.Agreement.Agreement.IntraclassCorrelation()
 
         ' < 2 groups
         Dim x1()() As Double = {New Double() {1, 2, 3}}
@@ -162,7 +164,7 @@ Public Class Agreement_Tests
         {6, 2, 4, 7}
     }
 
-        Dim icc As New Agreement.Agreement.IntraclassCorrelation()
+        Dim icc As New Global.BESHStatNG.Core.Agreement.Agreement.IntraclassCorrelation()
         Dim res = icc.ICC21(x, 0.05)
 
         ' Reference values (computed independently using the standard F-based CI transform method)
@@ -182,7 +184,7 @@ Public Class Agreement_Tests
         {6, 2, 4, 7}
     }
 
-        Dim icc As New Agreement.Agreement.IntraclassCorrelation()
+        Dim icc As New Global.BESHStatNG.Core.Agreement.Agreement.IntraclassCorrelation()
         Dim res = icc.ICC2k(x, 0.05)
 
         AssertAlmostEqual(0.6200506, res.Estimate, TOL, "ICC(2,k) estimate")
@@ -201,7 +203,7 @@ Public Class Agreement_Tests
         {6, 2, 4, 7}
     }
 
-        Dim icc As New Agreement.Agreement.IntraclassCorrelation()
+        Dim icc As New Global.BESHStatNG.Core.Agreement.Agreement.IntraclassCorrelation()
         Dim res = icc.ICC31(x, 0.05)
 
         AssertAlmostEqual(0.7148407, res.Estimate, TOL, "ICC(3,1) estimate")
@@ -220,7 +222,7 @@ Public Class Agreement_Tests
         {6, 2, 4, 7}
     }
 
-        Dim icc As New Agreement.Agreement.IntraclassCorrelation()
+        Dim icc As New Global.BESHStatNG.Core.Agreement.Agreement.IntraclassCorrelation()
         Dim res = icc.ICC3k(x, 0.05)
 
         AssertAlmostEqual(0.9093155, res.Estimate, TOL, "ICC(3,k) estimate")
@@ -230,7 +232,7 @@ Public Class Agreement_Tests
 
     <TestMethod>
     Public Sub ICC2_and_ICC3_throw_on_invalid_dimensions()
-        Dim icc As New Agreement.Agreement.IntraclassCorrelation()
+        Dim icc As New Global.BESHStatNG.Core.Agreement.Agreement.IntraclassCorrelation()
 
         ' n < 2 targets (rows)
         Dim x1(,) As Double = {{1, 2, 3, 4}}
@@ -249,7 +251,7 @@ Public Class Agreement_Tests
 
     <TestMethod>
     Public Sub ICC2_and_ICC3_throw_when_MSE_is_zero_or_negative()
-        Dim icc As New Agreement.Agreement.IntraclassCorrelation()
+        Dim icc As New Global.BESHStatNG.Core.Agreement.Agreement.IntraclassCorrelation()
 
         ' Degenerate: all values identical => MSE = 0 (and MSR may be 0)
         Dim x(,) As Double = {
@@ -276,7 +278,7 @@ Public Class Agreement_Tests
         New Double() {6, 2, 4, 7}
     }
 
-        Dim icc As New Agreement.Agreement.IntraclassCorrelation()
+        Dim icc As New Global.BESHStatNG.Core.Agreement.Agreement.IntraclassCorrelation()
         Dim res = icc.RepeatabilityCoefficient_OneWay(x, averageMeasures:=False, alpha:=0.05)
 
         ' Reference values from your example output:
@@ -302,7 +304,7 @@ Public Class Agreement_Tests
         New Double() {6, 2, 4, 7}
     }
 
-        Dim icc As New Agreement.Agreement.IntraclassCorrelation()
+        Dim icc As New Global.BESHStatNG.Core.Agreement.Agreement.IntraclassCorrelation()
 
         Dim res11 = icc.RepeatabilityCoefficient_OneWay(x, averageMeasures:=False, alpha:=0.05)
         Dim res1k = icc.RepeatabilityCoefficient_OneWay(x, averageMeasures:=True, alpha:=0.05)
@@ -327,7 +329,7 @@ Public Class Agreement_Tests
         {6, 2, 4, 7}
     }
 
-        Dim icc As New Agreement.Agreement.IntraclassCorrelation()
+        Dim icc As New Global.BESHStatNG.Core.Agreement.Agreement.IntraclassCorrelation()
         Dim res = icc.RepeatabilityCoefficient_TwoWay(x,
                                                   includeRaterVariance:=False, ' ICC(3,·) consistency-style SEM
                                                   averageMeasures:=False,
@@ -340,13 +342,13 @@ Public Class Agreement_Tests
 
         ' Consistency: V = MSE, SEM = sqrt(MSE), RC = z*sqrt(2)*SEM
         Dim alpha As Double = 0.05
-        Dim z As Double = distributions.NormSInv(1.0 - alpha / 2.0)
+        Dim z As Double = Global.BESHStatNG.Core.distributions.NormSInv(1.0 - alpha / 2.0)
         Dim semExp As Double = Math.Sqrt(MSE)
         Dim rcExp As Double = z * Math.Sqrt(2.0) * semExp
 
         ' Exact chi-square CI on variance V with dfE
-        Dim chiUpper As Double = distributions.ChiSquareInv(1.0 - alpha / 2.0, dfE)
-        Dim chiLower As Double = distributions.ChiSquareInv(alpha / 2.0, dfE)
+        Dim chiUpper As Double = Global.BESHStatNG.Core.distributions.ChiSquareInv(1.0 - alpha / 2.0, dfE)
+        Dim chiLower As Double = Global.BESHStatNG.Core.distributions.ChiSquareInv(alpha / 2.0, dfE)
         Dim vL As Double = (dfE * MSE) / chiUpper
         Dim vU As Double = (dfE * MSE) / chiLower
         Dim rcL As Double = z * Math.Sqrt(2.0) * Math.Sqrt(vL)
@@ -369,7 +371,7 @@ Public Class Agreement_Tests
         {6, 2, 4, 7}
     }
 
-        Dim icc As New Agreement.Agreement.IntraclassCorrelation()
+        Dim icc As New Global.BESHStatNG.Core.Agreement.Agreement.IntraclassCorrelation()
 
         Dim resA1 = icc.RepeatabilityCoefficient_TwoWay(x,
                                                     includeRaterVariance:=True,  ' ICC(2,·) agreement-style SEM
@@ -414,7 +416,7 @@ Public Class Agreement_Tests
         ' Perfect proportional relationship: y = 2x
         Dim x() As Double = {1, 2, 3, 4, 5}
         Dim y() As Double = {2, 4, 6, 8, 10}
-        Dim pb As New Agreement.Agreement.PassinbBablok(x, y, "x", "y")
+        Dim pb As New Global.BESHStatNG.Core.Agreement.Agreement.PassinbBablok(x, y, "x", "y")
         Dim res = pb.PassingBablokCI()
 
         AssertAlmostEqual(2.0, res.SlopeCI.Estimate, TOL, "PB slope")
@@ -433,7 +435,7 @@ Public Class Agreement_Tests
         ' this should result in no valid pairwise slopes and throw.
         Dim x() As Double = {1, 1, 1, 1}
         Dim y() As Double = {2, 2, 2, 2}
-        Dim pb As New Agreement.Agreement.PassinbBablok(x, y, "x", "y")
+        Dim pb As New Global.BESHStatNG.Core.Agreement.Agreement.PassinbBablok(x, y, "x", "y")
         Assert.ThrowsException(Of InvalidOperationException)(Sub() pb.PassingBablokCI())
     End Sub
 
@@ -442,7 +444,7 @@ Public Class Agreement_Tests
         Dim x() As Double = {1, 2}
         Dim y() As Double = {1}
         Assert.ThrowsException(Of ArgumentException)(Sub()
-                                                         Dim tmp = New Agreement.Agreement.PassinbBablok(x, y, "x", "y")
+                                                         Dim tmp = New Global.BESHStatNG.Core.Agreement.Agreement.PassinbBablok(x, y, "x", "y")
                                                      End Sub)
     End Sub
 
@@ -452,15 +454,15 @@ Public Class Agreement_Tests
     Public Sub BlandAltman_simple_pairs_returns_expected_bias_and_limits()
         Dim x() As Double = {1, 2, 3, 4, 5}
         Dim y() As Double = {2, 3, 4, 5, 6}
-        Dim opts As New Agreement.BlandAltmanOptions With {
-            .Mode = Agreement.RepeatedBlandAltmanMode.SimplePairs,
-            .Scale = Agreement.BlandAltmanScale.RawDifference,
-            .XAxisMode = Agreement.BlandAltmanXAxisMode.MeanOfMethods,
+        Dim opts As New Global.BESHStatNG.Core.Agreement.BlandAltmanOptions With {
+            .Mode = Global.BESHStatNG.Core.Agreement.RepeatedBlandAltmanMode.SimplePairs,
+            .Scale = Global.BESHStatNG.Core.Agreement.BlandAltmanScale.RawDifference,
+            .XAxisMode = Global.BESHStatNG.Core.Agreement.BlandAltmanXAxisMode.MeanOfMethods,
             .CheckProportionalBias = False,
-            .CiMethod = Agreement.AgreementCiMethod.Analytical
+            .CiMethod = Global.BESHStatNG.Core.Agreement.AgreementCiMethod.Analytical
         }
 
-        Dim ba As New Agreement.BlandAltmanAgreement(x, y, "x", "y", opts)
+        Dim ba As New Global.BESHStatNG.Core.Agreement.BlandAltmanAgreement(x, y, "x", "y", opts)
         Dim res = ba.Fit()
 
         Assert.IsFalse(res.UsedRepeatedModel, "Expected ordinary Bland–Altman mode.")
@@ -477,16 +479,16 @@ Public Class Agreement_Tests
         Dim y() As Double = {11, 12, 20, 21}
         Dim sids() As Object = {"A", "A", "B", "B"}
 
-        Dim opts As New Agreement.BlandAltmanOptions With {
-            .Mode = Agreement.RepeatedBlandAltmanMode.RepeatedBySubject,
+        Dim opts As New Global.BESHStatNG.Core.Agreement.BlandAltmanOptions With {
+            .Mode = Global.BESHStatNG.Core.Agreement.RepeatedBlandAltmanMode.RepeatedBySubject,
             .SubjectIds = sids,
-            .Scale = Agreement.BlandAltmanScale.RawDifference,
+            .Scale = Global.BESHStatNG.Core.Agreement.BlandAltmanScale.RawDifference,
             .CheckProportionalBias = False,
             .AllowFallbackToSimple = False,
-            .CiMethod = Agreement.AgreementCiMethod.Analytical
+            .CiMethod = Global.BESHStatNG.Core.Agreement.AgreementCiMethod.Analytical
         }
 
-        Dim ba As New Agreement.BlandAltmanAgreement(x, y, "x", "y", opts)
+        Dim ba As New Global.BESHStatNG.Core.Agreement.BlandAltmanAgreement(x, y, "x", "y", opts)
         Dim res = ba.Fit()
 
         Dim expectedSw As Double = Math.Sqrt(0.5)
@@ -507,13 +509,13 @@ Public Class Agreement_Tests
     Public Sub LinCCC_matches_independent_reference_calculation()
         Dim x() As Double = {1, 2, 3, 4, 5}
         Dim y() As Double = {1.1, 1.9, 3.2, 3.8, 5.1}
-        Dim opts As New Agreement.LinConcordanceOptions With {
+        Dim opts As New Global.BESHStatNG.Core.Agreement.LinConcordanceOptions With {
             .Alpha = 0.05,
-            .CiMethod = Agreement.AgreementCiMethod.Analytical,
+            .CiMethod = Global.BESHStatNG.Core.Agreement.AgreementCiMethod.Analytical,
             .NullConcordance = 0.0
         }
 
-        Dim lc As New Agreement.LinConcordanceCorrelation(x, y, "x", "y", opts)
+        Dim lc As New Global.BESHStatNG.Core.Agreement.LinConcordanceCorrelation(x, y, "x", "y", opts)
         Dim res = lc.Fit()
 
         AssertAlmostEqual(0.9944951179, res.ConcordanceCI.Estimate, TOL_CI, "Lin CCC estimate")
@@ -532,13 +534,13 @@ Public Class Agreement_Tests
     Public Sub WeightedKappa_unweighted_matches_manual_reference()
         Dim r1() As Object = {1, 1, 2, 2, 3, 3}
         Dim r2() As Object = {1, 2, 2, 2, 3, 1}
-        Dim opts As New Agreement.KappaOptions With {
-            .Weighting = Agreement.KappaWeightingScheme.Unweighted,
-            .CiMethod = Agreement.AgreementCiMethod.Analytical,
+        Dim opts As New Global.BESHStatNG.Core.Agreement.KappaOptions With {
+            .Weighting = Global.BESHStatNG.Core.Agreement.KappaWeightingScheme.Unweighted,
+            .CiMethod = Global.BESHStatNG.Core.Agreement.AgreementCiMethod.Analytical,
             .Categories = New Object() {1, 2, 3}
         }
 
-        Dim wk As New Agreement.WeightedKappaAgreement(r1, r2, "r1", "r2", opts)
+        Dim wk As New Global.BESHStatNG.Core.Agreement.WeightedKappaAgreement(r1, r2, "r1", "r2", opts)
         Dim res = wk.Fit()
 
         AssertAlmostEqual(0.5, res.KappaCI.Estimate, TOL_CI, "Unweighted kappa")
@@ -555,13 +557,13 @@ Public Class Agreement_Tests
     Public Sub WeightedKappa_linear_matches_manual_reference()
         Dim r1() As Object = {1, 1, 2, 2, 3, 3}
         Dim r2() As Object = {1, 2, 2, 2, 3, 1}
-        Dim opts As New Agreement.KappaOptions With {
-            .Weighting = Agreement.KappaWeightingScheme.Linear,
-            .CiMethod = Agreement.AgreementCiMethod.Analytical,
+        Dim opts As New Global.BESHStatNG.Core.Agreement.KappaOptions With {
+            .Weighting = Global.BESHStatNG.Core.Agreement.KappaWeightingScheme.Linear,
+            .CiMethod = Global.BESHStatNG.Core.Agreement.AgreementCiMethod.Analytical,
             .Categories = New Object() {1, 2, 3}
         }
 
-        Dim wk As New Agreement.WeightedKappaAgreement(r1, r2, "r1", "r2", opts)
+        Dim wk As New Global.BESHStatNG.Core.Agreement.WeightedKappaAgreement(r1, r2, "r1", "r2", opts)
         Dim res = wk.Fit()
 
         AssertAlmostEqual(0.4, res.KappaCI.Estimate, TOL_CI, "Linear weighted kappa")
@@ -575,7 +577,7 @@ Public Class Agreement_Tests
     Public Sub WeightedDeming_constant_lambda_preserves_legacy_perfect_line_behavior()
         Dim x() As Double = {1, 2, 3, 4, 5}
         Dim y() As Double = {2, 4, 6, 8, 10}
-        Dim d As New Agreement.WeightedDemingRegression(x, y, "x", "y")
+        Dim d As New Global.BESHStatNG.Core.Agreement.WeightedDemingRegression(x, y, "x", "y")
         d.Lambda = 1.0
         d.alpha = 0.05
 
@@ -598,13 +600,13 @@ Public Class Agreement_Tests
     Public Sub WeightedDeming_constant_CV_point_estimate_on_perfect_line()
         Dim x() As Double = {1, 2, 3, 4, 5}
         Dim y() As Double = {2, 4, 6, 8, 10}
-        Dim opts As New Agreement.DemingOptions With {
-            .VarianceModel = Agreement.DemingVarianceModel.ConstantCV,
+        Dim opts As New Global.BESHStatNG.Core.Agreement.DemingOptions With {
+            .VarianceModel = Global.BESHStatNG.Core.Agreement.DemingVarianceModel.ConstantCV,
             .CVx = 0.1,
             .CVy = 0.2,
             .FitIntercept = True
         }
-        Dim d As New Agreement.WeightedDemingRegression(x, y, "x", "y", opts)
+        Dim d As New Global.BESHStatNG.Core.Agreement.WeightedDemingRegression(x, y, "x", "y", opts)
         Dim est = d.FitPointEstimate()
 
         AssertAlmostEqual(2.0, est.Slope, TOL_CI, "Constant CV slope")
@@ -615,13 +617,13 @@ Public Class Agreement_Tests
     Public Sub WeightedDeming_known_pointwise_sd_handles_filtered_pairs()
         Dim x() As Double = {1, 2, Double.NaN, 4, 5}
         Dim y() As Double = {2, 4, Double.NaN, 8, 10}
-        Dim opts As New Agreement.DemingOptions With {
-            .VarianceModel = Agreement.DemingVarianceModel.KnownPointwiseSD,
+        Dim opts As New Global.BESHStatNG.Core.Agreement.DemingOptions With {
+            .VarianceModel = Global.BESHStatNG.Core.Agreement.DemingVarianceModel.KnownPointwiseSD,
             .SDx = New Double() {0.1, 0.1, 0.1, 0.1, 0.1},
             .SDy = New Double() {0.2, 0.2, 0.2, 0.2, 0.2},
             .FitIntercept = True
         }
-        Dim d As New Agreement.WeightedDemingRegression(x, y, "x", "y", opts)
+        Dim d As New Global.BESHStatNG.Core.Agreement.WeightedDemingRegression(x, y, "x", "y", opts)
         Dim est = d.FitPointEstimate()
 
         AssertAlmostEqual(2.0, est.Slope, TOL_CI, "Known-pointwise-SD slope")
@@ -633,12 +635,12 @@ Public Class Agreement_Tests
         Dim x() As Double = {1, 2}
         Dim y() As Double = {1, 2}
         Assert.ThrowsException(Of ArgumentException)(Sub()
-                                                         Dim tmp = New Agreement.WeightedDemingRegression(x, y, "x", "y")
+                                                         Dim tmp = New Global.BESHStatNG.Core.Agreement.WeightedDemingRegression(x, y, "x", "y")
                                                      End Sub)
 
         Dim x2() As Double = {1, 2, 3}
         Dim y2() As Double = {1, 2, 3}
-        Dim d As New Agreement.WeightedDemingRegression(x2, y2, "x", "y")
+        Dim d As New Global.BESHStatNG.Core.Agreement.WeightedDemingRegression(x2, y2, "x", "y")
 
         Assert.ThrowsException(Of ArgumentOutOfRangeException)(
                         Sub()
@@ -656,7 +658,7 @@ Public Class Agreement_Tests
     Public Sub WeightedDeming_analyticalCI_throws_when_Sxy_zero()
         Dim x() As Double = {1, 2, 3, 4}
         Dim y() As Double = {5, 5, 5, 5}
-        Dim d As New Agreement.WeightedDemingRegression(x, y, "x", "y")
+        Dim d As New Global.BESHStatNG.Core.Agreement.WeightedDemingRegression(x, y, "x", "y")
         d.Lambda = 1.0
         d.alpha = 0.05
         Assert.ThrowsException(Of InvalidOperationException)(Sub() d.DemingAnalyticalCI())
@@ -688,15 +690,15 @@ Public Class Agreement_Tests
     Public Sub LinCCC_bootstrap_BCa_is_reproducible_with_fixed_seed()
         Dim x() As Double = {1, 2, 3, 4, 5, 6, 7, 8}
         Dim y() As Double = {1.2, 1.7, 3.1, 4.5, 4.8, 6.4, 6.9, 8.6}
-        Dim opts As New Agreement.LinConcordanceOptions With {
+        Dim opts As New Global.BESHStatNG.Core.Agreement.LinConcordanceOptions With {
             .Alpha = 0.05,
-            .CiMethod = Agreement.AgreementCiMethod.BootstrapBCa,
+            .CiMethod = Global.BESHStatNG.Core.Agreement.AgreementCiMethod.BootstrapBCa,
             .BootstrapReplicates = 200,
             .NullConcordance = 0.0
         }
 
-        Dim fit1 As New Agreement.LinConcordanceCorrelation(x, y, "x", "y", opts)
-        Dim fit2 As New Agreement.LinConcordanceCorrelation(x, y, "x", "y", opts)
+        Dim fit1 As New Global.BESHStatNG.Core.Agreement.LinConcordanceCorrelation(x, y, "x", "y", opts)
+        Dim fit2 As New Global.BESHStatNG.Core.Agreement.LinConcordanceCorrelation(x, y, "x", "y", opts)
         Dim res1 = fit1.Fit(Nothing, 12345)
         Dim res2 = fit2.Fit(Nothing, 12345)
 
@@ -709,15 +711,15 @@ Public Class Agreement_Tests
     Public Sub WeightedKappa_bootstrap_BCa_is_reproducible_with_fixed_seed()
         Dim r1() As Object = {1, 1, 1, 2, 2, 2, 3, 3, 3, 3}
         Dim r2() As Object = {1, 1, 2, 2, 2, 3, 3, 2, 3, 3}
-        Dim opts As New Agreement.KappaOptions With {
-            .Weighting = Agreement.KappaWeightingScheme.Quadratic,
-            .CiMethod = Agreement.AgreementCiMethod.BootstrapBCa,
+        Dim opts As New Global.BESHStatNG.Core.Agreement.KappaOptions With {
+            .Weighting = Global.BESHStatNG.Core.Agreement.KappaWeightingScheme.Quadratic,
+            .CiMethod = Global.BESHStatNG.Core.Agreement.AgreementCiMethod.BootstrapBCa,
             .BootstrapReplicates = 200,
             .Categories = New Object() {1, 2, 3}
         }
 
-        Dim fit1 As New Agreement.WeightedKappaAgreement(r1, r2, "r1", "r2", opts)
-        Dim fit2 As New Agreement.WeightedKappaAgreement(r1, r2, "r1", "r2", opts)
+        Dim fit1 As New Global.BESHStatNG.Core.Agreement.WeightedKappaAgreement(r1, r2, "r1", "r2", opts)
+        Dim fit2 As New Global.BESHStatNG.Core.Agreement.WeightedKappaAgreement(r1, r2, "r1", "r2", opts)
         Dim res1 = fit1.Fit(Nothing, 24680)
         Dim res2 = fit2.Fit(Nothing, 24680)
 
@@ -730,17 +732,17 @@ Public Class Agreement_Tests
     Public Sub WeightedDeming_bootstrap_BCa_is_reproducible_with_fixed_seed_and_notes_do_not_claim_fallback()
         Dim x() As Double = {1, 2, 3, 4, 5, 6, 7, 8}
         Dim y() As Double = {2.1, 3.8, 5.9, 7.8, 10.3, 12.1, 13.9, 16.4}
-        Dim opts As New Agreement.DemingOptions With {
-            .VarianceModel = Agreement.DemingVarianceModel.ConstantLambda,
+        Dim opts As New Global.BESHStatNG.Core.Agreement.DemingOptions With {
+            .VarianceModel = Global.BESHStatNG.Core.Agreement.DemingVarianceModel.ConstantLambda,
             .Lambda = 1.0,
-            .CiMethod = Agreement.AgreementCiMethod.BootstrapBCa,
+            .CiMethod = Global.BESHStatNG.Core.Agreement.AgreementCiMethod.BootstrapBCa,
             .BootstrapReplicates = 200,
             .FitIntercept = True,
             .Alpha = 0.05
         }
 
-        Dim fit1 As New Agreement.WeightedDemingRegression(x, y, "x", "y", opts)
-        Dim fit2 As New Agreement.WeightedDemingRegression(x, y, "x", "y", opts)
+        Dim fit1 As New Global.BESHStatNG.Core.Agreement.WeightedDemingRegression(x, y, "x", "y", opts)
+        Dim fit2 As New Global.BESHStatNG.Core.Agreement.WeightedDemingRegression(x, y, "x", "y", opts)
         Dim res1 = fit1.Fit(Nothing, 31415)
         Dim res2 = fit2.Fit(Nothing, 31415)
 
@@ -756,18 +758,18 @@ Public Class Agreement_Tests
     Public Sub BlandAltman_bootstrap_BCa_simple_pairs_is_reproducible_with_fixed_seed_and_records_seed_in_notes()
         Dim x() As Double = {10, 12, 14, 16, 18, 20, 22, 24}
         Dim y() As Double = {11, 11.5, 14.8, 16.4, 18.2, 19.7, 23.0, 24.8}
-        Dim opts As New Agreement.BlandAltmanOptions With {
-            .Mode = Agreement.RepeatedBlandAltmanMode.SimplePairs,
-            .Scale = Agreement.BlandAltmanScale.RawDifference,
-            .XAxisMode = Agreement.BlandAltmanXAxisMode.MeanOfMethods,
+        Dim opts As New Global.BESHStatNG.Core.Agreement.BlandAltmanOptions With {
+            .Mode = Global.BESHStatNG.Core.Agreement.RepeatedBlandAltmanMode.SimplePairs,
+            .Scale = Global.BESHStatNG.Core.Agreement.BlandAltmanScale.RawDifference,
+            .XAxisMode = Global.BESHStatNG.Core.Agreement.BlandAltmanXAxisMode.MeanOfMethods,
             .CheckProportionalBias = False,
-            .CiMethod = Agreement.AgreementCiMethod.BootstrapBCa,
+            .CiMethod = Global.BESHStatNG.Core.Agreement.AgreementCiMethod.BootstrapBCa,
             .BootstrapReplicates = 200,
             .Alpha = 0.05
         }
 
-        Dim ba1 As New Agreement.BlandAltmanAgreement(x, y, "x", "y", opts)
-        Dim ba2 As New Agreement.BlandAltmanAgreement(x, y, "x", "y", opts)
+        Dim ba1 As New Global.BESHStatNG.Core.Agreement.BlandAltmanAgreement(x, y, "x", "y", opts)
+        Dim ba2 As New Global.BESHStatNG.Core.Agreement.BlandAltmanAgreement(x, y, "x", "y", opts)
         Dim res1 = ba1.Fit(13579)
         Dim res2 = ba2.Fit(13579)
 
@@ -783,14 +785,14 @@ Public Class Agreement_Tests
     Public Sub WeightedKappa_jackknife_produces_finite_interval_and_does_not_claim_analytical_fallback()
         Dim r1() As Object = {1, 1, 1, 2, 2, 2, 3, 3, 3, 3}
         Dim r2() As Object = {1, 1, 2, 2, 2, 3, 3, 2, 3, 3}
-        Dim opts As New Agreement.KappaOptions With {
-            .Weighting = Agreement.KappaWeightingScheme.Quadratic,
-            .CiMethod = Agreement.AgreementCiMethod.Jackknife,
+        Dim opts As New Global.BESHStatNG.Core.Agreement.KappaOptions With {
+            .Weighting = Global.BESHStatNG.Core.Agreement.KappaWeightingScheme.Quadratic,
+            .CiMethod = Global.BESHStatNG.Core.Agreement.AgreementCiMethod.Jackknife,
             .BootstrapReplicates = 200,
             .Categories = New Object() {1, 2, 3}
         }
 
-        Dim fit As New Agreement.WeightedKappaAgreement(r1, r2, "r1", "r2", opts)
+        Dim fit As New Global.BESHStatNG.Core.Agreement.WeightedKappaAgreement(r1, r2, "r1", "r2", opts)
         Dim res = fit.Fit()
 
         Assert.IsFalse(Double.IsNaN(res.KappaCI.LowerLimit), "Weighted Kappa jackknife lower CI should be finite.")

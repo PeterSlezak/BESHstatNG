@@ -5,8 +5,8 @@ Imports System
 Imports System.Linq
 Imports System.Globalization
 Imports System.Collections.Generic
-Imports BESHStatNG
-Imports BESHStatNG.StatisticalProcessControl
+Imports BESHStatNG.Core, BESHStatNG
+Imports BESHStatNG.Core.StatisticalProcessControl
 Imports BESHStatNG.graphics
 Namespace Global.Batch34PreparationFixtures
 Public Module LegacyBulletPreparation34

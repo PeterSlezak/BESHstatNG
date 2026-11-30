@@ -1,12 +1,14 @@
 Option Explicit On
 Option Strict On
 Option Infer On
+Imports BESHStatNG.Core
+Imports BESHStatNG.Core.distributions
 
 Imports System
 Imports System.Collections.Generic
 Imports System.Globalization
 
-Namespace ExcelCommon
+
     Public NotInheritable Class UdfCoxGeeReportPreparation38
         Private Sub New()
         End Sub
@@ -38,7 +40,7 @@ Namespace ExcelCommon
                 End If
 
                 Dim z As Double = beta / se
-                Dim pv As Double = 2.0 * distributions.PNorm(-Math.Abs(z))
+                Dim pv As Double = 2.0 * Global.BESHStatNG.Core.distributions.PNorm(-Math.Abs(z))
                 Dim hr As Object = expForDisplay(beta)
                 Dim lcl As Object = expForDisplay(beta - zCrit * se)
                 Dim ucl As Object = expForDisplay(beta + zCrit * se)
@@ -152,7 +154,7 @@ Namespace ExcelCommon
         Public Shared Function BuildGeeSummaryTable(beta As Double(), se As Double(), names As String(), hdr As Boolean, alphaValue As Double) As Object(,)
             Dim outRows As Integer = If(hdr, beta.Length + 1, beta.Length)
             Dim out(outRows - 1, 7) As Object
-            Dim zCrit As Double = distributions.ZCritTwoSided(alphaValue)
+            Dim zCrit As Double = Global.BESHStatNG.Core.distributions.ZCritTwoSided(alphaValue)
             Dim ciLabel As String = (100.0R * (1.0R - alphaValue)).ToString("0.##", CultureInfo.InvariantCulture) & "%"
             Dim r0 As Integer = 0
 
@@ -170,7 +172,7 @@ Namespace ExcelCommon
 
             For i As Integer = 0 To beta.Length - 1
                 Dim z As Double = If(se(i) > 0.0R, beta(i) / se(i), Double.NaN)
-                Dim pv As Double = If(se(i) > 0.0R, 2.0R * distributions.PNorm(-Math.Abs(z)), Double.NaN)
+                Dim pv As Double = If(se(i) > 0.0R, 2.0R * Global.BESHStatNG.Core.distributions.PNorm(-Math.Abs(z)), Double.NaN)
 
                 out(r0 + i, 0) = names(i)
                 out(r0 + i, 1) = If(i = 0, "Intercept", "Slope")
@@ -256,4 +258,3 @@ Namespace ExcelCommon
             Return out
         End Function
     End Class
-End Namespace

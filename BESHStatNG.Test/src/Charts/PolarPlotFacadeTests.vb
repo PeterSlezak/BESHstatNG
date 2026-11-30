@@ -4,7 +4,7 @@ Option Infer On
 
 Imports System
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
-Imports BESHStatNG
+Imports BESHStatNG.Core, BESHStatNG
 
 ''' <summary>Framework API forwarding tests; no Excel process or chart required.</summary>
 <TestClass>

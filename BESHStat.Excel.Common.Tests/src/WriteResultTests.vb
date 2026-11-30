@@ -6,7 +6,7 @@ Imports System.Collections.Generic
 Imports System.Linq
 Imports System.Text.Json
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
-Imports BESHStatNG.ExcelCommon
+Imports BESHStatNG.Excel.Common
 
 <TestClass>
 Public Class WriteResultTests

@@ -1,6 +1,9 @@
-﻿Imports System.Drawing
-Imports BESHStatNG.AppInfrastructure
-Imports BESHStatNG.ExcelCommon
+﻿Imports BESHStatNG.Core
+Imports BESHStatNG.Core.WorksheetCompatibility
+Imports BESHStatNG.Core.regression
+Imports System.Drawing
+Imports BESHStatNG.Core.AppInfrastructure, BESHStatNG.AppInfrastructure
+Imports BESHStatNG.Excel.Common
 
 Public Class Ui13GEE
 
@@ -39,7 +42,7 @@ Public Class Ui13GEE
             Me.cbStandardErr.Items.Add(sSE)
         Next
         Me.cbFamily.SelectedIndex = 0
-        RefreshLinkOptionsForSelectedFamily(regression.GetCanonicalLinkFromDisplayName(Me.cbFamily.SelectedItem.ToString()))
+        RefreshLinkOptionsForSelectedFamily(Global.BESHStatNG.Core.regression.GetCanonicalLinkFromDisplayName(Me.cbFamily.SelectedItem.ToString()))
         Me.cbCovarStruct.SelectedIndex = 0
         Me.cbStandardErr.SelectedIndex = 0
         UpdateClassificationOptionsState(False)
@@ -146,7 +149,7 @@ Public Class Ui13GEE
             linkToSelect = Me.cbLink.SelectedItem.ToString()
         End If
 
-        Dim familyCode As String = Global.BESHStatNG.ExcelCommon.GeeWorkflowPolicy.FamilyCode(selectedFamilyName)
+        Dim familyCode As String = Global.BESHStatNG.Excel.Common.GeeWorkflowPolicy.FamilyCode(selectedFamilyName)
 
         Me.cbLink.BeginUpdate()
         Try
@@ -514,7 +517,7 @@ Public Class Ui13GEE
     Private Function IsCurrentBinomialGeeFamily() As Boolean
         If Me.Tag <> HelpTopic.GeneralizedEstimatingEquationsGEE Then Return False
         If Me.cbFamily.SelectedItem Is Nothing Then Return False
-        Return String.Equals(Global.BESHStatNG.ExcelCommon.GeeWorkflowPolicy.FamilyCode(Me.cbFamily.SelectedItem.ToString()), "Binomial", StringComparison.OrdinalIgnoreCase)
+        Return String.Equals(Global.BESHStatNG.Excel.Common.GeeWorkflowPolicy.FamilyCode(Me.cbFamily.SelectedItem.ToString()), "Binomial", StringComparison.OrdinalIgnoreCase)
     End Function
 
     ''' <summary>
@@ -637,7 +640,7 @@ Public Class Ui13GEE
             End If
 
             Dim options As New RegressionOptions With {
-                .Family = CType([Enum].Parse(GetType(RegressionFamily), regression.Family.FamiliesCodes(Me.cbFamily.SelectedIndex)), RegressionFamily),
+                .Family = CType([Enum].Parse(GetType(RegressionFamily), Global.BESHStatNG.Core.regression.Family.FamiliesCodes(Me.cbFamily.SelectedIndex)), RegressionFamily),
                 .Link = CType([Enum].Parse(GetType(RegressionLink), Me.cbLink.SelectedItem.ToString()), RegressionLink),
                 .Power = If(Me.cbLink.SelectedItem = "Power", CType(ParseUiDouble(Me.tbPower.Text, "Power link parameter"), Double?), Nothing),
                 .Dispersion = dispersion, .Alpha = alphaValue,
@@ -724,7 +727,7 @@ Public Class Ui13GEE
             'Create new worksheet in workbook. It will automaticaly be an activesheet
             'We need to start new writer to start writing on this new sheet
             Dim res = fitGEE.wrapResults()
-            Dim report = Global.BESHStatNG.ExcelCommon.GeeReportPolicy.Compose(intent, res, corePredictions, residualValues,
+            Dim report = Global.BESHStatNG.Excel.Common.GeeReportPolicy.Compose(intent, res, corePredictions, residualValues,
                 fitGEE.ObservedResponses(), fitGEE.ObservationWeights(), fitGEE.WorkingCorrelationMatrix)
             res = report.LegacyTables()
             WriteRes = New ExcelDnaResultWriter
@@ -741,7 +744,7 @@ Public Class Ui13GEE
                 Dim weights() As Double = fitGEE.ObservationWeights()
                 Dim threshold As Double = GetClassificationThresholdUiValue()
 
-                Global.BESHStatNG.regression.BinaryClassificationCore.ValidateBinaryInputs(y, p, weights)
+                Global.BESHStatNG.Core.regression.BinaryClassificationCore.ValidateBinaryInputs(y, p, weights)
 
                 'These controls are deliberately read after Fit and the GEE writer.
                 Dim postFit As New RegressionOptions With {.Family = RegressionFamily.Binomial,
@@ -751,9 +754,9 @@ Public Class Ui13GEE
                     .Brier = Me.cbBrierScore.Checked, .PValuePresentation = New OutputPValuePolicy(AppGlobals.PValuePresentation)}
                 Dim eventRate As Double = Double.NaN
                 If postFit.Brier Then
-                    eventRate = Global.BESHStatNG.WorksheetCompatibility.UdfNumericPreparation38.ComputeWeightedEventRate(y, weights)
+                    eventRate = Global.BESHStatNG.Core.WorksheetCompatibility.UdfNumericPreparation38.ComputeWeightedEventRate(y, weights)
                 End If
-                Dim calibrationRows As List(Of regression.CalibrationBinSummary)
+                Dim calibrationRows As List(Of Global.BESHStatNG.Core.regression.CalibrationBinSummary)
                 Dim clsRes As List(Of ResultTable)
                 If intent.MeanRequest.Options.Family = RegressionFamily.Binomial Then
                     Dim classification = GeeReportPolicy.Classification(report, postFit, eventRate)
@@ -872,7 +875,7 @@ Public Class Ui13GEE
 
     Private Sub cbFamily_SelectedIndexChanged(sender As Object, e As System.EventArgs) Handles cbFamily.SelectedIndexChanged
         If Me.cbFamily.SelectedItem Is Nothing Then Return
-        RefreshLinkOptionsForSelectedFamily(regression.GetCanonicalLinkFromDisplayName(Me.cbFamily.SelectedItem.ToString()))
+        RefreshLinkOptionsForSelectedFamily(Global.BESHStatNG.Core.regression.GetCanonicalLinkFromDisplayName(Me.cbFamily.SelectedItem.ToString()))
     End Sub
 
     Private Sub cbLink_SelectedIndexChanged(sender As Object, e As System.EventArgs) Handles cbLink.SelectedIndexChanged

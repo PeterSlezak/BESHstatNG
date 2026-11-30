@@ -3,7 +3,7 @@ Option Strict On
 
 Imports System
 Imports System.Collections.Generic
-Imports BESHStatNG.AppInfrastructure
+Imports BESHStatNG.Core.AppInfrastructure
 
 Namespace distributions
     ' Exact defining-probability scale mixture. All error estimates are a posteriori
@@ -100,7 +100,7 @@ Namespace distributions
             Friend MaximumEvaluations As Integer = 4000000
             Friend StrictWorkLimit As Boolean = False
             Friend StrictInversePhase As Boolean
-            Friend ErrorCoefficients As Distributions.ErrorFunctionCoefficientWorkspaceC9
+            Friend ErrorCoefficients As Global.BESHStatNG.Core.distributions.ErrorFunctionCoefficientWorkspaceC9
             Friend ReadOnly RuleValuesPool As New Stack(Of Double())()
             Friend ReadOnly QuadraturePool As New Stack(Of QuadratureWorkspace)()
             Friend Function RentRuleValues() As Double()
@@ -184,7 +184,7 @@ Namespace distributions
             If value < 0.0 Then Return LogOneMinusExponential(LogNormalUpperTail(-value, context))
             If value <= 8.0 Then
                 If context.StrictWorkLimit Then
-                    If context.ErrorCoefficients Is Nothing Then context.ErrorCoefficients = New Distributions.ErrorFunctionCoefficientWorkspaceC9()
+                    If context.ErrorCoefficients Is Nothing Then context.ErrorCoefficients = New Global.BESHStatNG.Core.distributions.ErrorFunctionCoefficientWorkspaceC9()
                     Return Math.Log(Distributions.ErfcWithCoefficientWorkspaceC9(value / Math.Sqrt(2.0), context.ErrorCoefficients)) - LogTwo
                 End If
                 Return Math.Log(Distributions.Erfc(value / Math.Sqrt(2.0))) - LogTwo
@@ -485,7 +485,7 @@ Namespace distributions
         Private Shared Function LogScaleDensity(value As Double, degreesOfFreedom As Double) As Double
             Dim h As Double = value / Math.Sqrt(degreesOfFreedom), shape As Double = degreesOfFreedom / 2.0
             Return LogTwo - 0.5 * Math.Log(degreesOfFreedom) +
-                Global.BESHStatNG.StatisticalSpecialFunctions.GammaLogPrefactor(shape, shape) -
+                Global.BESHStatNG.Core.StatisticalSpecialFunctions.GammaLogPrefactor(shape, shape) -
                 shape * ExponentialMinusOneMinusLinear(2.0 * h)
         End Function
 
@@ -516,7 +516,7 @@ Namespace distributions
             Dim bound As Double = LowerLogBound(density + NormalSurvivalLowerBound(logQ, groups))
             If logQ > 0.0 Then
                 Dim shape As Double = degreesOfFreedom / 2.0
-                Dim mass As Double = Global.BESHStatNG.StatisticalSpecialFunctions.GammaLogPrefactor(shape, shape) -
+                Dim mass As Double = Global.BESHStatNG.Core.StatisticalSpecialFunctions.GammaLogPrefactor(shape, shape) -
                     Math.Log(shape) - shape * ExponentialMinusOneMinusLinear(-2.0 * logQ)
                 bound = Math.Max(bound, LowerLogBound(mass + NormalSurvivalLowerBound(0.0, groups)))
             End If
@@ -594,7 +594,7 @@ Namespace distributions
                     Dim bound As Double = chernoff(value)
                     If Not upperTail Then
                         Dim shape As Double = degreesOfFreedom / 2.0, power As Double = groups - 1.0
-                        Dim alternative As Double = LogTwo + Global.BESHStatNG.StatisticalSpecialFunctions.GammaLogPrefactor(shape, shape) +
+                        Dim alternative As Double = LogTwo + Global.BESHStatNG.Core.StatisticalSpecialFunctions.GammaLogPrefactor(shape, shape) +
                             shape + Math.Log(groups) + power * (logQ - 0.5 * LogTwoPi) +
                             (degreesOfFreedom + power) * value / rootDf - Math.Log(degreesOfFreedom + power)
                         If Not Double.IsNaN(alternative) Then bound = Math.Min(bound, UpperLogBound(alternative))

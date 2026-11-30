@@ -1,10 +1,11 @@
 Option Explicit On
 Option Strict On
+Imports BESHStatNG.Core
 
 Imports System
 Imports System.Linq
-Imports BESHStatNG.ExcelCommon
-Imports Excel = Microsoft.Office.Interop.Excel
+Imports BESHStatNG.Excel.Common
+Imports InteropExcel = Microsoft.Office.Interop.Excel
 
 Friend NotInheritable Class WindowsPairedPlotOutput
     Private Sub New()
@@ -39,7 +40,7 @@ Friend NotInheritable Class WindowsPairedPlotOutput
         End Try
     End Function
 
-    Friend Shared Function CreateBox(plot As PairedDifferencePlotData, worksheet As Excel.Worksheet) As graphics.BoxPlot
+    Friend Shared Function CreateBox(plot As PairedDifferencePlotData, worksheet As InteropExcel.Worksheet) As graphics.BoxPlot
         If plot Is Nothing OrElse Not plot.Available Then Throw New InvalidOperationException("A valid prepared paired-difference box is required.")
         Dim box As New graphics.BoxPlot(plot.Series, plot.Label) With {
             .AxisOverride = plot.Axis, .ChartTitle = "Paired differences (0 = no difference)", .ShowZeroReference = True}
@@ -65,7 +66,7 @@ Friend NotInheritable Class WindowsPairedPlotOutput
             Return CreateOwned(Of OwnedStatisticalChart)(Sub(capture)
                 box.CreatedChart52 = Sub(shape)
                     capture(New OwnedStatisticalChart(shape))
-                    Dim anchor = DirectCast(writer.ws.Cells(outputRow, outputColumn), Excel.Range)
+                    Dim anchor = DirectCast(writer.ws.Cells(outputRow, outputColumn), InteropExcel.Range)
                     shape.Left = CSng(anchor.Left) : shape.Top = CSng(anchor.Top)
                 End Sub
                 Try
@@ -77,8 +78,8 @@ Friend NotInheritable Class WindowsPairedPlotOutput
         End Function
         OwnedStatisticalPlotOutput.ExecuteSingle(prepared.Plot, "paired-difference box", Function(plot) plot.Available,
             Function(plot) plot.Diagnostic, approved, create, Sub() report.writeToSheet(writer, True),
-            Function() CDbl(DirectCast(writer.ws.Cells(writer.RowID + 1, writer.ColID), Excel.Range).Top),
-            Function(owned, top) owned.Move(CDbl(DirectCast(writer.ws.Cells(outputRow, outputColumn), Excel.Range).Left), top),
+            Function() CDbl(DirectCast(writer.ws.Cells(writer.RowID + 1, writer.ColID), InteropExcel.Range).Top),
+            Function(owned, top) owned.Move(CDbl(DirectCast(writer.ws.Cells(outputRow, outputColumn), InteropExcel.Range).Left), top),
             Sub(owned) owned.Delete(), AddressOf session.EnsureCurrent, AddressOf ChartFailure)
     End Sub
 

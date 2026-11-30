@@ -3,7 +3,7 @@ Option Strict On
 
 Imports System
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
-Imports BESHStatNG.Matrix
+Imports BESHStatNG.Core.Matrix
 
 <TestClass>
 Public Class MatrixCoreStatisticsTests

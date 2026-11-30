@@ -1,5 +1,8 @@
 ﻿Option Explicit On
 Option Strict On
+Imports BESHStatNG.Core
+Imports BESHStatNG.Core.survival
+Imports BESHStatNG.Excel.Common
 
 Imports System
 Imports System.Collections.Generic
@@ -17,7 +20,7 @@ Partial Friend Module UdfDataImport
     Friend Function TryGetKaplanMeierRecords(time As Object,
                                              status As Object,
                                              group As Object,
-                                             ByRef records As List(Of survival.SurvivalRecord)) As Boolean
+                                             ByRef records As List(Of Global.BESHStatNG.Core.survival.SurvivalRecord)) As Boolean
         records = Nothing
 
         Dim tArr As Object(,) = Nothing
@@ -35,7 +38,7 @@ Partial Friend Module UdfDataImport
             If gArr.GetLength(0) <> tArr.GetLength(0) Then Return False
         End If
 
-        Return Global.BESHStatNG.ExcelCommon.UdfW2CompletionPreparation38.PrepareKaplanMeierRecords(tArr, sArr, gArr, hasGroup, records, AddressOf Global.BESHStatNG.WorksheetFunctions.ExcelArgNumeric.TryGetFiniteDoubleFlexible, AddressOf Global.BESHStatNG.WorksheetFunctions.ExcelArgNumeric.TryGetStatus01Flexible, AddressOf Global.BESHStatNG.WorksheetFunctions.ExcelArgReaders.CellToTrimmedText)
+        Return Global.BESHStatNG.Excel.Common.UdfW2CompletionPreparation38.PrepareKaplanMeierRecords(tArr, sArr, gArr, hasGroup, records, AddressOf Global.BESHStatNG.WorksheetFunctions.ExcelArgNumeric.TryGetFiniteDoubleFlexible, AddressOf Global.BESHStatNG.WorksheetFunctions.ExcelArgNumeric.TryGetStatus01Flexible, AddressOf Global.BESHStatNG.WorksheetFunctions.ExcelArgReaders.CellToTrimmedText)
     End Function
 
     ''' <summary>
@@ -66,7 +69,7 @@ Partial Friend Module UdfDataImport
             If groupArr.GetLength(1) <> 1 OrElse groupArr.GetLength(0) <> nRows Then Return False
         End If
 
-        Return Global.BESHStatNG.ExcelCommon.UdfW2CompletionPreparation38.ComputeSurvivalMedianCi(nRows, timeArr, statusArr, groupArr, hasGroup, alpha, outTable, ExcelError.ExcelErrorNA, AddressOf Global.BESHStatNG.WorksheetFunctions.ExcelArgNumeric.TryGetFiniteDoubleFlexible, AddressOf Global.BESHStatNG.WorksheetFunctions.ExcelArgNumeric.TryGetStatus01Flexible, AddressOf Global.BESHStatNG.WorksheetFunctions.ExcelArgReaders.CellToTrimmedText)
+        Return Global.BESHStatNG.Excel.Common.UdfW2CompletionPreparation38.ComputeSurvivalMedianCi(nRows, timeArr, statusArr, groupArr, hasGroup, alpha, outTable, ExcelError.ExcelErrorNA, AddressOf Global.BESHStatNG.WorksheetFunctions.ExcelArgNumeric.TryGetFiniteDoubleFlexible, AddressOf Global.BESHStatNG.WorksheetFunctions.ExcelArgNumeric.TryGetStatus01Flexible, AddressOf Global.BESHStatNG.WorksheetFunctions.ExcelArgReaders.CellToTrimmedText)
     End Function
 
     ''' <summary>
@@ -105,7 +108,7 @@ Partial Friend Module UdfDataImport
         Dim weightMethod As String = ParseSurvivalWeightMethod(weight)
         If weightMethod Is Nothing Then Return False
 
-        Return Global.BESHStatNG.ExcelCommon.UdfW2CompletionPreparation38.ComputeSurvivalLogRank(nRows, timeArr, statusArr, groupArr, strataArr, hasStrata, weightMethod, result, errText, AddressOf Global.BESHStatNG.WorksheetFunctions.ExcelArgNumeric.TryGetFiniteDoubleFlexible, AddressOf Global.BESHStatNG.WorksheetFunctions.ExcelArgNumeric.TryGetStatus01Flexible, AddressOf Global.BESHStatNG.WorksheetFunctions.ExcelArgReaders.CellToTrimmedText)
+        Return Global.BESHStatNG.Excel.Common.UdfW2CompletionPreparation38.ComputeSurvivalLogRank(nRows, timeArr, statusArr, groupArr, strataArr, hasStrata, weightMethod, result, errText, AddressOf Global.BESHStatNG.WorksheetFunctions.ExcelArgNumeric.TryGetFiniteDoubleFlexible, AddressOf Global.BESHStatNG.WorksheetFunctions.ExcelArgNumeric.TryGetStatus01Flexible, AddressOf Global.BESHStatNG.WorksheetFunctions.ExcelArgReaders.CellToTrimmedText)
     End Function
 
     Private Function ParseSurvivalWeightMethod(weight As Object) As String
@@ -115,7 +118,7 @@ Partial Friend Module UdfDataImport
         Dim s As String = Global.BESHStatNG.WorksheetFunctions.ExcelArgReaders.CellToTrimmedText(weight)
         If String.IsNullOrWhiteSpace(s) Then Return w
 
-        Return Global.BESHStatNG.ExcelCommon.UdfW2CompletionPreparation38.ParseSurvivalWeightText(s)
+        Return Global.BESHStatNG.Excel.Common.UdfW2CompletionPreparation38.ParseSurvivalWeightText(s)
     End Function
 
     Private Function TryGetSurvival2D(input As Object, ByRef arr As Object(,)) As Boolean

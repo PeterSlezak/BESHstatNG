@@ -3,9 +3,9 @@ Option Strict On
 Option Infer On
 Imports System
 Imports System.Linq
-Imports BESHStatNG.CausalInference
+Imports BESHStatNG.Core.CausalInference
 
-Namespace ExcelCommon
+
     ''' <summary>Existing dialog defaults; Core's raw ridge default deliberately remains different.</summary>
     Public NotInheritable Class PsmSelectionDefaults
         Private Sub New()
@@ -106,4 +106,3 @@ Namespace ExcelCommon
             Return distance = PsmDistanceMetric.MahalanobisWithinPropensityCaliper AndAlso scale = PsmCaliperScale.None
         End Function
     End Class
-End Namespace

@@ -5,9 +5,9 @@ Imports System
 Imports System.Collections.Generic
 Imports System.Globalization
 Imports System.Linq
-Imports BESHStatNG
-Imports BESHStatNG.StatisticalProcessControl
-Imports BESHStatNG.ExcelCommon
+Imports BESHStatNG.Core, BESHStatNG
+Imports BESHStatNG.Core.StatisticalProcessControl
+Imports BESHStatNG.Excel.Common
 Public NotInheritable Class Spc24LegacyProjection
     Public Class AuditCell
         Public Text As String = ""

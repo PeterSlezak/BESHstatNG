@@ -5,8 +5,8 @@ Imports System
 Imports System.Collections.Generic
 Imports System.Globalization
 Imports System.Text
-Imports BESHStatNG.AppInfrastructure
-Imports BESHStatNG.Matrix
+Imports BESHStatNG.Core.AppInfrastructure
+Imports BESHStatNG.Core.Matrix
 
 Namespace regression
 

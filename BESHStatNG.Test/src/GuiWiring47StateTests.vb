@@ -1,5 +1,7 @@
 Option Strict On
 Option Explicit On
+Imports BESHStatNG.Core.Multivariate
+Imports BESHStatNG.Core.regression
 Imports System
 Imports System.Collections.Generic
 Imports System.Globalization
@@ -99,7 +101,7 @@ Public Class GuiWiring47StateTests
   f.btnRandom2Interactions.Enabled = False : f.cbCovarStruct.SelectedItem = covariance
   f.cbCovarStruct.RaiseNamed("SelectedIndexChanged")
   Assert.IsTrue(f.btnRandom2Interactions.Enabled) : Assert.IsTrue(f.spinBtnRandomPoly.Enabled)
-  Dim control As New regression.MixedModelControl
+  Dim control As New Global.BESHStatNG.Core.regression.MixedModelControl
   Invoke(f, "ApplyLMMCovarianceOptimizerSelections", control)
   Assert.IsNotNull(control)
  End Sub
@@ -107,18 +109,18 @@ Public Class GuiWiring47StateTests
  Public Sub MultivariateOptionBindingsAndReversalsUseActualChoicePolicies(index As Integer)
   Dim f As New Ui11PCAProjection47 With {.Tag = HelpTopic.DiscriminantAnalysis}
   f.cbFARotation.SelectedIndex = index
-  Dim rotation = CType(Invoke(f, "GetSelectedFARotationMethod"), Multivariate.FactorAnalysisRotationMethod)
-  Assert.AreEqual(rotation <> Multivariate.FactorAnalysisRotationMethod.None, f.ckFAKaiserNormalization.Enabled)
-  Assert.AreEqual(rotation = Multivariate.FactorAnalysisRotationMethod.Promax, f.nudFAPromaxPower.Enabled)
+  Dim rotation = CType(Invoke(f, "GetSelectedFARotationMethod"), Global.BESHStatNG.Core.Multivariate.FactorAnalysisRotationMethod)
+  Assert.AreEqual(rotation <> Global.BESHStatNG.Core.Multivariate.FactorAnalysisRotationMethod.None, f.ckFAKaiserNormalization.Enabled)
+  Assert.AreEqual(rotation = Global.BESHStatNG.Core.Multivariate.FactorAnalysisRotationMethod.Promax, f.nudFAPromaxPower.Enabled)
   f.optFAExtractEigen.Checked = True : Assert.IsTrue(f.nudFAEigen.Enabled)
   f.optFAExtractEigen.Checked = False : Assert.IsFalse(f.nudFAEigen.Enabled)
   f.optHierarchicalCutByClusters.Checked = True : Assert.IsTrue(f.nudHierarchicalClusters.Enabled) : Assert.IsFalse(f.tbHierarchicalCutHeight.Enabled)
   f.optHierarchicalCutByClusters.Checked = False : Assert.IsFalse(f.nudHierarchicalClusters.Enabled) : Assert.IsTrue(f.tbHierarchicalCutHeight.Enabled)
   f.cbDAPriors.SelectedItem = "User specified" : f.cbDAPriors.RaiseNamed("SelectedIndexChanged")
-  Dim prior = CType(Invoke(f, "GetSelectedDiscriminantPriorMode"), Multivariate.DiscriminantPriorMode)
-  Assert.AreEqual(prior = Multivariate.DiscriminantPriorMode.UserSpecified, f.tbDAUserPriors.Enabled)
+  Dim prior = CType(Invoke(f, "GetSelectedDiscriminantPriorMode"), Global.BESHStatNG.Core.Multivariate.DiscriminantPriorMode)
+  Assert.AreEqual(prior = Global.BESHStatNG.Core.Multivariate.DiscriminantPriorMode.UserSpecified, f.tbDAUserPriors.Enabled)
   f.cbDAValidation.SelectedItem = "K-fold" : f.cbDAValidation.RaiseNamed("SelectedIndexChanged")
-  Dim mode = CType(Invoke(f, "GetSelectedDiscriminantValidationMode"), Multivariate.DiscriminantValidationMode)
-  Assert.AreEqual(mode = Multivariate.DiscriminantValidationMode.KFold, f.nudDAFolds.Enabled)
+  Dim mode = CType(Invoke(f, "GetSelectedDiscriminantValidationMode"), Global.BESHStatNG.Core.Multivariate.DiscriminantValidationMode)
+  Assert.AreEqual(mode = Global.BESHStatNG.Core.Multivariate.DiscriminantValidationMode.KFold, f.nudDAFolds.Enabled)
  End Sub
 End Class

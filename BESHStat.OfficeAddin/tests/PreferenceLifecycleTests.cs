@@ -1,6 +1,7 @@
+using global::BESHStatNG.Core;
 using BESHStat.OfficeAddin.Services;
-using BESHStatNG.AppInfrastructure;
-using BESHStatNG.ExcelCommon;
+using BESHStatNG.Core.AppInfrastructure;
+using BESHStatNG.Excel.Common;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using static BESHStat.OfficeAddin.Tests.OfficePreferenceTests;
 
@@ -43,7 +44,7 @@ public sealed class PreferenceLifecycleTests
             Assert.IsTrue(pValues.Length > 0); var numbers = pValues.Select(p => p.Value.NumberValue!.Value).ToArray();
             if (original is null) original = numbers; else CollectionAssert.AreEqual(original, numbers);
             foreach (var p in pValues) Assert.AreEqual(p.Value.NumberValue < .05, p.IsSignificant);
-            Assert.AreEqual(BESHStatNG.PValuePresentation.BuildExcelNumberFormat(preferences.CreateDisplaySettings()), workbook.Plan.PvalueNumberFormat);
+            Assert.AreEqual(global::BESHStatNG.Core.PValuePresentation.BuildExcelNumberFormat(preferences.CreateDisplaySettings()), workbook.Plan.PvalueNumberFormat);
         }
     }
     [TestMethod]

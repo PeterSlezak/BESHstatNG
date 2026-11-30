@@ -1,10 +1,11 @@
 Option Explicit On
 Option Strict On
+Imports BESHStatNG.Core
 
 Imports System
 Imports System.Collections.Generic
 Imports System.Linq
-Imports BESHStatNG.ExcelCommon
+Imports BESHStatNG.Excel.Common
 
 ' Opt-in insertion seam only. No production form, destination acquisition or COM call is added.
 Friend NotInheritable Class ExcelDnaCompositeCommand

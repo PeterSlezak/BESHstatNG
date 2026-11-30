@@ -3,7 +3,7 @@ Option Strict On
 
 Imports System
 Imports System.Linq
-Imports BESHStatNG.AppInfrastructure
+Imports BESHStatNG.Core.AppInfrastructure
 
 Namespace regression
 
@@ -35,20 +35,20 @@ Namespace regression
     End Module
 
     Public Module GEEcovStructUtils
-        Public Function createGEEcovMat(type As String) As regression.GEEcovStruct
+        Public Function createGEEcovMat(type As String) As Global.BESHStatNG.Core.regression.GEEcovStruct
             Dim key As String = NormalizeGeeCovarianceName(type)
 
             Select Case key
                 Case "Independence"
-                    Return New regression.Independence
+                    Return New Global.BESHStatNG.Core.regression.Independence
                 Case "Exchangable"
-                    Return New regression.Exchangable
+                    Return New Global.BESHStatNG.Core.regression.Exchangable
                 Case "Autoregressive"
-                    Return New regression.Autoregressive
+                    Return New Global.BESHStatNG.Core.regression.Autoregressive
                 Case "Toeplitz"
-                    Return New regression.Toeplitz
+                    Return New Global.BESHStatNG.Core.regression.Toeplitz
                 Case "Unstructured"
-                    Return New regression.Unstructured
+                    Return New Global.BESHStatNG.Core.regression.Unstructured
                 Case Else
                     CoreServices.Errors.LogAndThrow(New ApplicationException("Unsupported gee correlation type = " & If(type, String.Empty)))
                     Return Nothing
@@ -164,7 +164,7 @@ Namespace regression
         ''' Returns the identity matrix as the dependence‑parameter matrix.
         ''' </summary>
         Public Overrides Function DepParams(gee As GEE, Optional bFullCov As Boolean = True) As Double(,)
-            Return Matrix.MatrixArithmeticCore.IdentityMatrix(gee.TimesDict.Count - 1)
+            Return Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.IdentityMatrix(gee.TimesDict.Count - 1)
         End Function
 
         ''' <summary>
@@ -181,9 +181,9 @@ Namespace regression
                 V(i) = stDev(i) ^ 2
             Next
 
-            res_wdmat = Matrix.MatrixArithmeticCore.Divide(wdmat, V, tmpTrace)
+            res_wdmat = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Divide(wdmat, V, tmpTrace)
             If tmpTrace <> String.Empty Then strTrace = strTrace & Environment.NewLine & tmpTrace
-            res_wresid = Matrix.MatrixArithmeticCore.Divide(wresid, V, tmpTrace)
+            res_wresid = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Divide(wresid, V, tmpTrace)
             If tmpTrace <> String.Empty Then strTrace = strTrace & Environment.NewLine & tmpTrace
         End Sub
 
@@ -198,7 +198,7 @@ Namespace regression
         ''' Returns an identity working‑correlation matrix for the cluster.
         ''' </summary>
         Public Overrides Function covarianceMatrix(endog_expval() As Double, gee As GEE, index As Integer) As Double(,)
-            Return Matrix.MatrixArithmeticCore.IdentityMatrix(gee.TimesDict.Count - 1)
+            Return Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.IdentityMatrix(gee.TimesDict.Count - 1)
         End Function
     End Class
 
@@ -268,7 +268,7 @@ Namespace regression
                     sdev(j) = Math.Sqrt(v)
                 Next
 
-                Dim resid() As Double = Matrix.MatrixArithmeticCore.Divide(Matrix.MatrixArithmeticCore.Subtract(endog, expval), sdev, tmpTrace)
+                Dim resid() As Double = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Divide(Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Subtract(endog, expval), sdev, tmpTrace)
                 If tmpTrace <> String.Empty Then strTrace &= Environment.NewLine & tmpTrace
                 Dim ssr As Double = SumSq(resid)
                 ngrp = resid.Length
@@ -313,14 +313,14 @@ Namespace regression
             'helper sub to process Exchangable covariance structure when inM is 1D
             Dim tmp2() As Double, tmpTrace As String = String.Empty
 
-            Dim tmp() As Double = Matrix.MatrixArithmeticCore.Divide(inM, stDev)
+            Dim tmp() As Double = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Divide(inM, stDev)
             Dim sumTot As Double = tmp.Sum()
             ReDim tmp2(tmp.GetUpperBound(0))
             For i = 0 To tmp.GetUpperBound(0)
                 tmp2(i) = (tmp(i) / (1 - Me.pDepParams)) - (c * sumTot)
             Next
 
-            CovMatSolveExchangable = Matrix.MatrixArithmeticCore.Divide(tmp2, stDev, tmpTrace)
+            CovMatSolveExchangable = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Divide(tmp2, stDev, tmpTrace)
             If tmpTrace <> String.Empty Then strTrace &= Environment.NewLine & tmpTrace
         End Function
 
@@ -332,7 +332,7 @@ Namespace regression
             'helper sub to process Exchangable covariance structure when inM is 2D
             Dim tmpTrace As String = String.Empty
 
-            Dim tmp(,) As Double = Matrix.MatrixArithmeticCore.Divide(inM, stDev)
+            Dim tmp(,) As Double = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Divide(inM, stDev)
             Dim tmp2(tmp.GetUpperBound(0), tmp.GetUpperBound(1)) As Double, arrSumtot(tmp.GetUpperBound(1)) As Double
             'Get column sums
             For i = 0 To tmp.GetUpperBound(0)
@@ -347,7 +347,7 @@ Namespace regression
                 Next
             Next
 
-            CovMatSolveExchangable = Matrix.MatrixArithmeticCore.Divide(tmp2, stDev, tmpTrace)
+            CovMatSolveExchangable = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Divide(tmp2, stDev, tmpTrace)
             If tmpTrace <> String.Empty Then strTrace &= Environment.NewLine & tmpTrace
         End Function
 
@@ -405,9 +405,9 @@ Namespace regression
                     V(i) = stDev(i) * stDev(i)
                 Next
 
-                res_wdmat = Matrix.MatrixArithmeticCore.Divide(wdmat, V, tmpTrace)
+                res_wdmat = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Divide(wdmat, V, tmpTrace)
                 If tmpTrace <> String.Empty Then strTrace = strTrace & Environment.NewLine & tmpTrace
-                res_wresid = Matrix.MatrixArithmeticCore.Divide(wresid, V, tmpTrace)
+                res_wresid = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Divide(wresid, V, tmpTrace)
                 If tmpTrace <> String.Empty Then strTrace = strTrace & Environment.NewLine & tmpTrace
 
             ElseIf k = 2 Then 'wdmat/wresid has two rows
@@ -419,7 +419,7 @@ Namespace regression
                 Next
                 res_wdmat = covMatSolveAR1_2(wdmat, stDev, mat, tmpTrace)
                 If tmpTrace <> String.Empty Then strTrace = strTrace & Environment.NewLine & tmpTrace
-                res_wresid = DataManagement.ArrayUtilities.GetColumn(covMatSolveAR1_2(wresid, stDev, mat, tmpTrace), 0)
+                res_wresid = Global.BESHStatNG.Core.DataManagement.ArrayUtilities.GetColumn(covMatSolveAR1_2(wresid, stDev, mat, tmpTrace), 0)
                 If tmpTrace <> String.Empty Then strTrace = strTrace & Environment.NewLine & tmpTrace
 
             ElseIf k >= 3 Then ' >= 3 rows: values c0, c1, c2 defined below give the inverse.
@@ -466,7 +466,7 @@ Namespace regression
                     sdev(j) = Math.Sqrt(v)
                 Next
 
-                resid = Matrix.MatrixArithmeticCore.Divide(Matrix.MatrixArithmeticCore.Subtract(endog, expval), sdev, tmpTrace)
+                resid = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Divide(Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Subtract(endog, expval), sdev, tmpTrace)
                 If tmpTrace <> String.Empty Then strTrace = strTrace & Environment.NewLine & tmpTrace
 
                 totN1 += (n - 1)
@@ -507,10 +507,10 @@ Namespace regression
                                       mat(,) As Double, ByRef Optional strTrace As String = "") As Double(,)
             Dim tmpTrace As String = String.Empty
 
-            Dim x(,) As Double = Matrix.MatrixArithmeticCore.Divide(inM, stDev, tmpTrace)
+            Dim x(,) As Double = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Divide(inM, stDev, tmpTrace)
             If tmpTrace <> String.Empty Then strTrace &= Environment.NewLine & tmpTrace
-            Dim x1(,) As Double = Matrix.MatrixArithmeticCore.Multiply(mat, x)
-            covMatSolveAR1_2 = Matrix.MatrixArithmeticCore.Divide(x1, stDev, tmpTrace)
+            Dim x1(,) As Double = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Multiply(mat, x)
+            covMatSolveAR1_2 = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Divide(x1, stDev, tmpTrace)
             If tmpTrace <> String.Empty Then strTrace &= Environment.NewLine & tmpTrace
         End Function
 
@@ -521,10 +521,10 @@ Namespace regression
                                       mat(,) As Double, ByRef Optional strTrace As String = "") As Double(,)
             Dim tmpTrace As String = String.Empty
 
-            Dim x() As Double = Matrix.MatrixArithmeticCore.Divide(inM, stDev, tmpTrace)
+            Dim x() As Double = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Divide(inM, stDev, tmpTrace)
             If tmpTrace <> String.Empty Then strTrace &= Environment.NewLine & tmpTrace
-            Dim x1(,) As Double = Matrix.MatrixArithmeticCore.Multiply(mat, x)
-            covMatSolveAR1_2 = Matrix.MatrixArithmeticCore.Divide(x1, stDev, tmpTrace)
+            Dim x1(,) As Double = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Multiply(mat, x)
+            covMatSolveAR1_2 = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Divide(x1, stDev, tmpTrace)
             If tmpTrace <> String.Empty Then strTrace &= Environment.NewLine & tmpTrace
         End Function
 
@@ -535,7 +535,7 @@ Namespace regression
         Private Function covMatSolveAR1_3(inM() As Double, stDev() As Double,
                                       c0 As Double, c1 As Double, c2 As Double, ByRef Optional strTrace As String = "") As Double()
             Dim tmpTrace As String = String.Empty
-            Dim x() As Double = Matrix.MatrixArithmeticCore.Divide(inM, stDev, tmpTrace)
+            Dim x() As Double = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Divide(inM, stDev, tmpTrace)
             If tmpTrace <> String.Empty Then strTrace = strTrace & Environment.NewLine & tmpTrace
 
             Dim y(x.GetUpperBound(0)) As Double, rhs1(x.GetUpperBound(0)) As Double, rhs2(x.GetUpperBound(0)) As Double
@@ -554,7 +554,7 @@ Namespace regression
                 End If
             Next
 
-            covMatSolveAR1_3 = Matrix.MatrixArithmeticCore.Divide(y, stDev, tmpTrace)
+            covMatSolveAR1_3 = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Divide(y, stDev, tmpTrace)
             If tmpTrace <> String.Empty Then strTrace = strTrace & Environment.NewLine & tmpTrace
 
         End Function
@@ -567,7 +567,7 @@ Namespace regression
                                       c0 As Double, c1 As Double, c2 As Double, ByRef Optional strTrace As String = "") As Double(,)
 
             Dim tmpTrace As String = String.Empty
-            Dim x(,) As Double = Matrix.MatrixArithmeticCore.Divide(inM, stDev, tmpTrace)
+            Dim x(,) As Double = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Divide(inM, stDev, tmpTrace)
             If tmpTrace <> String.Empty Then strTrace = strTrace & Environment.NewLine & tmpTrace
 
             Dim y(x.GetUpperBound(0), x.GetUpperBound(1)) As Double, rhs1(x.GetUpperBound(0), x.GetUpperBound(1)) As Double, rhs2(x.GetUpperBound(0), x.GetUpperBound(1)) As Double
@@ -589,7 +589,7 @@ Namespace regression
                 Next
             Next
 
-            covMatSolveAR1_3 = Matrix.MatrixArithmeticCore.Divide(y, stDev, tmpTrace)
+            covMatSolveAR1_3 = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Divide(y, stDev, tmpTrace)
             If tmpTrace <> String.Empty Then strTrace = strTrace & Environment.NewLine & tmpTrace
         End Function
 
@@ -610,7 +610,7 @@ Namespace regression
         Public Overrides Function DepParams(gee As GEE, Optional bFullCov As Boolean = True) As Double(,)
             Dim q As Integer = Math.Max(1, gee.TimesDict.Count)
             If Me.pDepParams Is Nothing OrElse Me.pDepParams.GetLength(0) <> q Then
-                Me.pDepParams = Matrix.MatrixArithmeticCore.IdentityMatrix(q - 1)
+                Me.pDepParams = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.IdentityMatrix(q - 1)
             End If
             Return Me.pDepParams
         End Function
@@ -622,7 +622,7 @@ Namespace regression
 
             Dim vco(,) As Double = Nothing, iErr As Integer, bSuccess As Boolean
             Dim vmat(,) As Double = covarianceMatrix(expval, gee, index)
-            Dim tmp(,) As Double = Matrix.MatrixArithmeticCore.OuterProduct(stDev, stDev)
+            Dim tmp(,) As Double = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.OuterProduct(stDev, stDev)
 
             For i = 0 To vmat.GetUpperBound(0)
                 For k = 0 To vmat.GetUpperBound(1)
@@ -633,7 +633,7 @@ Namespace regression
             Dim threshold As Double = 0.01
             For i = 0 To 20
                 iErr = 0
-                vco = Matrix.MatrixFactorizationCore.Cholesky(vmat, iErr, False)
+                vco = Global.BESHStatNG.Core.Matrix.MatrixFactorizationCore.Cholesky(vmat, iErr, False)
                 If iErr > 0 Then
                     strTrace &= " WARNING: CHOLESKY. Toeplitz working correlation was not positive-definite. Calling CovNearest." & Environment.NewLine
                     bSuccess = False
@@ -651,13 +651,13 @@ Namespace regression
                         If i <> k Then vmat(i, k) = 0
                     Next
                 Next
-                CoreServices.Log($"WARNING: Toeplitz CovNearest was Not successful. Using diagonal working covariance. vmat={GEECoreFormatting.ArrayToString(vmat)}", AppInfrastructure.LogMsgType.Warn)
+                CoreServices.Log($"WARNING: Toeplitz CovNearest was Not successful. Using diagonal working covariance. vmat={GEECoreFormatting.ArrayToString(vmat)}", Global.BESHStatNG.Core.AppInfrastructure.LogMsgType.Warn)
                 strTrace &= $"WARNING: Toeplitz CovNearest was Not successful. Using diagonal working covariance. vmat={GEECoreFormatting.ArrayToString(vmat)}"
-                vco = Matrix.MatrixFactorizationCore.Cholesky(vmat, iErr, False)
+                vco = Global.BESHStatNG.Core.Matrix.MatrixFactorizationCore.Cholesky(vmat, iErr, False)
             End If
 
-            res_wdmat = Matrix.MatrixFactorizationCore.CholeskySolve(vco, wdmat)
-            res_wresid = Matrix.MatrixFactorizationCore.CholeskySolve(vco, wresid)
+            res_wdmat = Global.BESHStatNG.Core.Matrix.MatrixFactorizationCore.CholeskySolve(vco, wdmat)
+            res_wresid = Global.BESHStatNG.Core.Matrix.MatrixFactorizationCore.CholeskySolve(vco, wresid)
         End Sub
 
         Public Overrides Sub updateAssoc(gee As GEE, ByRef Optional strTrace As String = Nothing)
@@ -702,7 +702,7 @@ Namespace regression
                     sdev(j) = Math.Sqrt(v)
                 Next
 
-                resid = Matrix.MatrixArithmeticCore.Divide(Matrix.MatrixArithmeticCore.Subtract(endog, expval), sdev, tmpTrace)
+                resid = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Divide(Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Subtract(endog, expval), sdev, tmpTrace)
                 If tmpTrace <> String.Empty Then strTrace &= Environment.NewLine & tmpTrace
 
                 For a = 0 To n - 2
@@ -760,7 +760,7 @@ Namespace regression
             Next
 
             Dim iErr As Integer = 0
-            Dim testChol(,) As Double = Matrix.MatrixFactorizationCore.Cholesky(corr, iErr, False)
+            Dim testChol(,) As Double = Global.BESHStatNG.Core.Matrix.MatrixFactorizationCore.Cholesky(corr, iErr, False)
             If iErr > 0 Then
                 corr = StatFunc.CovNearest(corr, 0.01)
                 For i = 0 To q - 1
@@ -773,7 +773,7 @@ Namespace regression
 
         Public Overrides Function covarianceMatrix(endog_expval() As Double, gee As GEE, index As Integer) As Double(,)
             Dim out(,) As Double
-            If Me.pDepParams Is Nothing Then Me.pDepParams = Matrix.MatrixArithmeticCore.IdentityMatrix(Math.Max(1, gee.TimesDict.Count) - 1)
+            If Me.pDepParams Is Nothing Then Me.pDepParams = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.IdentityMatrix(Math.Max(1, gee.TimesDict.Count) - 1)
 
             If gee.hasTime Then
                 Dim time_li As List(Of Double()) = gee.TimeClustered
@@ -832,7 +832,7 @@ Namespace regression
             Dim vco(,) As Double = Nothing, iErr As Integer, bSuccess As Boolean
 
             Dim vmat(,) As Double = covarianceMatrix(expval, gee, index)
-            Dim tmp(,) As Double = Matrix.MatrixArithmeticCore.OuterProduct(stDev, stDev)
+            Dim tmp(,) As Double = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.OuterProduct(stDev, stDev)
 
             For i = 0 To vmat.GetUpperBound(0)
                 For k = 0 To vmat.GetUpperBound(1)
@@ -844,7 +844,7 @@ Namespace regression
             'Factor the covariance matrix.  If the factorization fails, attempt to condition it into a factorizable matrix.
             For i = 0 To 20
                 iErr = 0
-                vco = Matrix.MatrixFactorizationCore.Cholesky(vmat, iErr, False)
+                vco = Global.BESHStatNG.Core.Matrix.MatrixFactorizationCore.Cholesky(vmat, iErr, False)
                 If iErr > 0 Then 'MatrixType not positive-definite. Compute pseudoinverse
                     strTrace = strTrace & " WARNING: CHOLESKY. bmat Not positive-definite. Calling CovNearest." & Environment.NewLine
                     strTrace = strTrace & " i=" & Convert.ToString(i, System.Globalization.CultureInfo.CurrentCulture) & " vmat=" &
@@ -866,13 +866,13 @@ Namespace regression
                         If i <> k Then vmat(i, k) = 0
                     Next
                 Next
-                CoreServices.Log($"WARNING: CovNearest was Not successful. Using vmat.  vmat={GEECoreFormatting.ArrayToString(vmat)}", AppInfrastructure.LogMsgType.Warn)
+                CoreServices.Log($"WARNING: CovNearest was Not successful. Using vmat.  vmat={GEECoreFormatting.ArrayToString(vmat)}", Global.BESHStatNG.Core.AppInfrastructure.LogMsgType.Warn)
                 strTrace &= $"WARNING: CovNearest was not successful. Using vmat.  vmat={GEECoreFormatting.ArrayToString(vmat)}"
-                vco = Matrix.MatrixFactorizationCore.Cholesky(vmat, iErr, False)
+                vco = Global.BESHStatNG.Core.Matrix.MatrixFactorizationCore.Cholesky(vmat, iErr, False)
             End If
 
-            res_wdmat = Matrix.MatrixFactorizationCore.CholeskySolve(vco, wdmat)
-            res_wresid = Matrix.MatrixFactorizationCore.CholeskySolve(vco, wresid)
+            res_wdmat = Global.BESHStatNG.Core.Matrix.MatrixFactorizationCore.CholeskySolve(vco, wdmat)
+            res_wresid = Global.BESHStatNG.Core.Matrix.MatrixFactorizationCore.CholeskySolve(vco, wresid)
         End Sub
 
         ''' <summary>
@@ -905,7 +905,7 @@ Namespace regression
                 Next
 
 
-                resid = Matrix.MatrixArithmeticCore.Divide(Matrix.MatrixArithmeticCore.Subtract(endog, expval), sdev, tmpTrace)
+                resid = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Divide(Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Subtract(endog, expval), sdev, tmpTrace)
                 If tmpTrace <> String.Empty Then strTrace = strTrace & Environment.NewLine & tmpTrace
                 Dim ssr As Double = SumSq(resid)
                 Dim ii As Integer = 0
@@ -944,7 +944,7 @@ Namespace regression
                     End If
                 Next
             Next
-            cov = Matrix.MatrixArithmeticCore.Divide(cov, csum, tmpTrace)
+            cov = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Divide(cov, csum, tmpTrace)
             If tmpTrace <> String.Empty Then strTrace &= Environment.NewLine & tmpTrace
 
             For i = 0 To cov.GetUpperBound(0)
@@ -962,7 +962,7 @@ Namespace regression
         ''' </summary>
         Public Overrides Function covarianceMatrix(endog_expval() As Double, gee As GEE, index As Integer) As Double(,)
             Dim out(,) As Double
-            If pDepParams Is Nothing Then Me.pDepParams = Matrix.MatrixArithmeticCore.IdentityMatrix(gee.UniqueTimesDict.Count - 1)
+            If pDepParams Is Nothing Then Me.pDepParams = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.IdentityMatrix(gee.UniqueTimesDict.Count - 1)
             If gee.hasTime Then
                 'TODO: need to test this on live data. I assume that the subset of the pDepParams matrix should be returned
                 ' based on what times we have in the current cluster

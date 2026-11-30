@@ -1,4 +1,6 @@
 ﻿Option Explicit On
+Imports BESHStatNG.Core
+Imports BESHStatNG.Excel.Common
 Imports System.Security.Cryptography
 Imports System.Security.Cryptography.X509Certificates
 Imports Microsoft.Office.Interop.Excel
@@ -48,7 +50,7 @@ Namespace graphics
         ''' <summary>Normal score method used (Blom, Rankit, Van der Waerden).</summary>
         Private pstrNormalScores As String
         Private ReadOnly pObservationOrder As NormalPlotObservationOrder
-        Private ReadOnly pPlotGroups As ExcelCommon.OrderedPlotGroups
+        Private ReadOnly pPlotGroups As Global.BESHStatNG.Excel.Common.OrderedPlotGroups
         Private pstrLineMethod As String
 
         ''' <summary>
@@ -61,8 +63,8 @@ Namespace graphics
             '04A.30 explicitly requires sorted-input immutability.
             pObservationOrder = New NormalPlotObservationOrder(arrData)
             pData = pObservationOrder.Data
-            Dim labels As New ExcelCommon.OrderedPlotGroups(
-                New ExcelCommon.GroupedNumericData({varName}, {arrData}))
+            Dim labels As New Global.BESHStatNG.Excel.Common.OrderedPlotGroups(
+                New Global.BESHStatNG.Excel.Common.GroupedNumericData({varName}, {arrData}))
             Me.pvarName = labels.DisplayLabels(0)
             pPlotGroups = labels
             n = pData.Length
@@ -128,7 +130,7 @@ Namespace graphics
 
         ''' <summary>Input and sorted/chart ordinals only: this constructor receives
         ''' no physical source rows. Common can project supplied rows separately.</summary>
-        Public Function PlotPointOrder() As System.Collections.Generic.IReadOnlyList(Of ExcelCommon.OrderedPlotPoint)
+        Public Function PlotPointOrder() As System.Collections.Generic.IReadOnlyList(Of Global.BESHStatNG.Excel.Common.OrderedPlotPoint)
             Return pPlotGroups.PointOrder(0, pObservationOrder.SortedToSource)
         End Function
 
@@ -147,9 +149,9 @@ Namespace graphics
         ''' completed snapshot (after compute/computeRefLIne). No second scoring, ranking or
         ''' line fit is performed; the legacy computation is untouched. Counted once per call
         ''' so callers can prove the spec is built exactly once per variable.</summary>
-        Public Function DetrendedSpec() As ExcelCommon.DetrendedNormalPlotSpec68
+        Public Function DetrendedSpec() As Global.BESHStatNG.Excel.Common.DetrendedNormalPlotSpec68
             detrendedSpecBuilds += 1
-            Return ExcelCommon.DetrendedNormalPlotSpec68.Build(DetrendedNormalPlot68.Build(PlotSeries()))
+            Return Global.BESHStatNG.Excel.Common.DetrendedNormalPlotSpec68.Build(DetrendedNormalPlot68.Build(PlotSeries()))
         End Function
 
         ''' <summary>04A.69: pure detrended chart plan for the variable, derived from

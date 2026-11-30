@@ -2,7 +2,7 @@ Imports Microsoft.VisualStudio.TestTools.UnitTesting
 Imports System
 Imports System.Linq
 Imports System.Reflection
-Imports BESHStatNG.Multivariate
+Imports BESHStatNG.Core.Multivariate
 
 ''' <summary>
 ''' Thorough unit tests for <see cref="CA"/> (Correspondence Analysis / Multiple Correspondence Analysis).

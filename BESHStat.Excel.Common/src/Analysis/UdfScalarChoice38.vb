@@ -4,7 +4,7 @@ Option Strict On
 Imports System
 Imports System.Globalization
 
-Namespace ExcelCommon
+
     ''' <summary>Legacy decisions on already normalized scalar values; no Excel sentinel or coercion types.</summary>
     Public NotInheritable Class UdfScalarChoice38
         Private Sub New()
@@ -129,4 +129,3 @@ Namespace ExcelCommon
             Return True
         End Function
     End Class
-End Namespace

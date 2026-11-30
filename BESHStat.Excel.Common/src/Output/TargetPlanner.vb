@@ -3,7 +3,7 @@ Option Strict On
 
 Imports System
 
-Namespace ExcelCommon
+
     ''' <summary>Optional read-only observations supplied by the host for this exact target.
     ''' Nothing means unverified, never permission to overwrite. Names alone are not identity.</summary>
     Public NotInheritable Class OutputTargetFacts
@@ -127,4 +127,3 @@ Namespace ExcelCommon
             Return New OutputTargetDecision(requested, host, observed, check)
         End Function
     End Class
-End Namespace

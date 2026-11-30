@@ -4,8 +4,8 @@ Imports System
 Imports System.Linq
 Imports System.Globalization
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
-Imports BESHStatNG
-Imports BESHStatNG.ExcelCommon.Chart34
+Imports BESHStatNG.Core, BESHStatNG
+Imports BESHStatNG.Excel.Common.Chart34
 <TestClass>
 Public Class Graphics34CompletionPolicyTests
     <DataTestMethod><DataRow("")><DataRow("sk-SK")>

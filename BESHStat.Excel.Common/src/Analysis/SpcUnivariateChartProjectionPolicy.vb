@@ -6,9 +6,9 @@ Imports System
 Imports System.Collections.Generic
 Imports System.Collections.ObjectModel
 Imports System.Globalization
-Imports BESHStatNG.StatisticalProcessControl
+Imports BESHStatNG.Core.StatisticalProcessControl
 
-Namespace ExcelCommon
+
     ''' <summary>Ordered existing Windows chart channels; values come solely from Core points.</summary>
     Public Enum SpcChartChannel
         Statistic
@@ -176,4 +176,3 @@ Namespace ExcelCommon
             Return New SpcUnivariateChartProjection(result, useSequenceValues)
         End Function
     End Class
-End Namespace

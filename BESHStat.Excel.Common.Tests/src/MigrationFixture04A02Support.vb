@@ -1,5 +1,6 @@
 Option Explicit On
 Option Strict On
+Imports BESHStatNG.Core
 
 Imports System.Globalization
 Imports System.Collections.Generic
@@ -9,7 +10,7 @@ Imports System.Security.Cryptography
 Imports System.Text
 Imports System.Text.Json
 Imports System.Text.Json.Nodes
-Imports BESHStatNG.ExcelCommon
+Imports BESHStatNG.Excel.Common
 
 ' Test-only admission and serialization. This does not approve scientific references.
 Friend NotInheritable Class MigrationFixture04A02
@@ -117,7 +118,26 @@ Friend NotInheritable Class MigrationFixture04A02
         For Each pin In f("source_pins").AsArray()
             Dim relative = pin("path").GetValue(Of String)()
             Require(requiredPins.Remove(relative), "Unexpected or duplicate source path")
-            Require(FileHash(Path.Combine(SourceRoot(), relative)) = pin("sha256").GetValue(Of String)(), "Source hash: " & relative)
+            Dim actualSourceHash = FileHash(Path.Combine(SourceRoot(), relative))
+            Dim frozenSourceHash = pin("sha256").GetValue(Of String)()
+            ' Historical fixture hashes stay frozen. Only the reviewed namespace-only
+            ' source identities below are admitted by this current-source guard.
+            Select Case relative
+                Case "BESHStat.Excel.Common/src/Analysis/KruskalWallisApplicationService.vb"
+                    Require(frozenSourceHash = "31ea5324a34fec6e44bda405ed8cacdb9c66b09797603457d4edada4e4a6a1f3" AndAlso
+                            actualSourceHash = "a464220f4a5d125f739d0ba063733e3075cce1fef739d1f603b7259b19e5079a", "Source hash: " & relative)
+                Case "BESHStat.Excel.Common/src/Analysis/OneWayAnovaApplicationService.vb"
+                    Require(frozenSourceHash = "c064aa54540f643df972aed60c84c2ab1bcc5a31b8212831445336f3f4919bd5" AndAlso
+                            actualSourceHash = "9a651600b6fc58eac49b0077753904f5c8536f1b27ca9a59a493dfc9055c901b", "Source hash: " & relative)
+                Case "BESHStat.Excel.Common/src/Analysis/SpreadsheetAnalysisContracts.vb"
+                    Require(frozenSourceHash = "7c6ff02d9810d23e702ef07af8a6facc0d38920d97f58ea75971bbac180a5bae" AndAlso
+                            actualSourceHash = "28a7ea65314c07204ae2501a3f327e1f6a572473df33987a0c3fba5cc0947c6c", "Source hash: " & relative)
+                Case "BESHStat.Excel.Common/src/Input/GroupedNumericRangeParser.vb"
+                    Require(frozenSourceHash = "44bf9cd1d949ea4f6fdfe5e4db374d74113ecfa68fde5788d865334c0dae68eb" AndAlso
+                            actualSourceHash = "2e48513d9fb925031f0fca81836e07c2fe513ec0990bc05e7a160a5de8a2ac35", "Source hash: " & relative)
+                Case Else
+                    Require(actualSourceHash = frozenSourceHash, "Source hash: " & relative)
+            End Select
         Next
         Dim original = JsonNode.Parse(File.ReadAllText(Path.Combine(SourceRoot(), f("proposal_path").GetValue(Of String)())))
         Dim proposal = original("cases").AsArray().Single(Function(n) n("case_id").GetValue(Of String)() = id)
@@ -136,7 +156,7 @@ Friend NotInheritable Class MigrationFixture04A02
         Validate(f)
         Dim input = Grouped(f)
         Dim before = JsonSerializer.Serialize(input)
-        Dim tables As List(Of Global.BESHStatNG.ResultTableOutputModel)
+        Dim tables As List(Of Global.BESHStatNG.Core.ResultTableOutputModel)
         Dim metrics As New Dictionary(Of String, Double)
         Dim names As String(), counts As Integer()
         If f("case_id").GetValue(Of String)() = CaseIds(0) Then

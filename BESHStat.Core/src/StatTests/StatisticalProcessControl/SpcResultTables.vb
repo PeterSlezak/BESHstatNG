@@ -9,7 +9,7 @@ Imports System.Globalization
 Namespace StatisticalProcessControl
 
     ''' <summary>
-    ''' Builds host-neutral <see cref="Global.BESHStatNG.ResultTable"/> output from an
+    ''' Builds host-neutral <see cref="Global.BESHStatNG.Core.ResultTable"/> output from an
     ''' immutable <see cref="SpcFitResult"/> snapshot.
     ''' </summary>
     ''' <remarks>
@@ -36,11 +36,11 @@ Namespace StatisticalProcessControl
         ''' Returns the compact result tables intended for an SPC summary sheet.
         ''' </summary>
         Public Shared Function BuildSummaryTables(
-            result As SpcFitResult) As List(Of Global.BESHStatNG.ResultTable)
+            result As SpcFitResult) As List(Of Global.BESHStatNG.Core.ResultTable)
 
             RequireResult(result)
 
-            Return New List(Of Global.BESHStatNG.ResultTable) From {
+            Return New List(Of Global.BESHStatNG.Core.ResultTable) From {
                 BuildRunSummaryTable(result),
                 BuildPanelSummaryTable(result),
                 BuildParameterEstimatesTable(result),
@@ -57,11 +57,11 @@ Namespace StatisticalProcessControl
         ''' </param>
         Public Shared Function BuildChartDataTables(
             result As SpcFitResult,
-            Optional separatePanels As Boolean = False) As List(Of Global.BESHStatNG.ResultTable)
+            Optional separatePanels As Boolean = False) As List(Of Global.BESHStatNG.Core.ResultTable)
 
             RequireResult(result)
 
-            Dim tables As New List(Of Global.BESHStatNG.ResultTable)()
+            Dim tables As New List(Of Global.BESHStatNG.Core.ResultTable)()
             If Not separatePanels Then
                 tables.Add(BuildPointDataTable(result))
                 Return tables
@@ -78,11 +78,11 @@ Namespace StatisticalProcessControl
         ''' Returns signal occurrences and the effective rule definitions.
         ''' </summary>
         Public Shared Function BuildSignalTables(
-            result As SpcFitResult) As List(Of Global.BESHStatNG.ResultTable)
+            result As SpcFitResult) As List(Of Global.BESHStatNG.Core.ResultTable)
 
             RequireResult(result)
 
-            Return New List(Of Global.BESHStatNG.ResultTable) From {
+            Return New List(Of Global.BESHStatNG.Core.ResultTable) From {
                 BuildSignalsTable(result),
                 BuildRuleDefinitionsTable(result)
             }
@@ -93,11 +93,11 @@ Namespace StatisticalProcessControl
         ''' specification-limit, and execution-audit tables.
         ''' </summary>
         Public Shared Function BuildAuditTables(
-            result As SpcFitResult) As List(Of Global.BESHStatNG.ResultTable)
+            result As SpcFitResult) As List(Of Global.BESHStatNG.Core.ResultTable)
 
             RequireResult(result)
 
-            Return New List(Of Global.BESHStatNG.ResultTable) From {
+            Return New List(Of Global.BESHStatNG.Core.ResultTable) From {
                 BuildSettingsTable(result),
                 BuildStagesTable(result),
                 BuildExclusionsTable(result),
@@ -113,7 +113,7 @@ Namespace StatisticalProcessControl
 
         ''' <summary>Builds a compact analysis-level run summary.</summary>
         Public Shared Function BuildRunSummaryTable(
-            result As SpcFitResult) As Global.BESHStatNG.ResultTable
+            result As SpcFitResult) As Global.BESHStatNG.Core.ResultTable
 
             RequireResult(result)
 
@@ -155,7 +155,7 @@ Namespace StatisticalProcessControl
 
         ''' <summary>Builds one summary row for every result panel.</summary>
         Public Shared Function BuildPanelSummaryTable(
-            result As SpcFitResult) As Global.BESHStatNG.ResultTable
+            result As SpcFitResult) As Global.BESHStatNG.Core.ResultTable
 
             RequireResult(result)
 
@@ -202,7 +202,7 @@ Namespace StatisticalProcessControl
 
         ''' <summary>Builds the complete retained parameter-estimate table.</summary>
         Public Shared Function BuildParameterEstimatesTable(
-            result As SpcFitResult) As Global.BESHStatNG.ResultTable
+            result As SpcFitResult) As Global.BESHStatNG.Core.ResultTable
 
             RequireResult(result)
 
@@ -234,7 +234,7 @@ Namespace StatisticalProcessControl
 
         ''' <summary>Builds fit-level and panel-level warnings.</summary>
         Public Shared Function BuildWarningsTable(
-            result As SpcFitResult) As Global.BESHStatNG.ResultTable
+            result As SpcFitResult) As Global.BESHStatNG.Core.ResultTable
 
             RequireResult(result)
 
@@ -253,7 +253,7 @@ Namespace StatisticalProcessControl
         ''' Builds one combined chart-data table containing every panel-point row.
         ''' </summary>
         Public Shared Function BuildPointDataTable(
-            result As SpcFitResult) As Global.BESHStatNG.ResultTable
+            result As SpcFitResult) As Global.BESHStatNG.Core.ResultTable
 
             RequireResult(result)
 
@@ -273,7 +273,7 @@ Namespace StatisticalProcessControl
 
         ''' <summary>Builds chart data for one panel.</summary>
         Public Shared Function BuildPointDataTable(
-            panel As SpcPanelResult) As Global.BESHStatNG.ResultTable
+            panel As SpcPanelResult) As Global.BESHStatNG.Core.ResultTable
 
             If panel Is Nothing Then Throw New ArgumentNullException(NameOf(panel))
 
@@ -290,7 +290,7 @@ Namespace StatisticalProcessControl
 
         ''' <summary>Builds one row for every detected rule occurrence.</summary>
         Public Shared Function BuildSignalsTable(
-            result As SpcFitResult) As Global.BESHStatNG.ResultTable
+            result As SpcFitResult) As Global.BESHStatNG.Core.ResultTable
 
             RequireResult(result)
 
@@ -339,7 +339,7 @@ Namespace StatisticalProcessControl
 
         ''' <summary>Builds the effective selected special-cause rule definitions.</summary>
         Public Shared Function BuildRuleDefinitionsTable(
-            result As SpcFitResult) As Global.BESHStatNG.ResultTable
+            result As SpcFitResult) As Global.BESHStatNG.Core.ResultTable
 
             RequireResult(result)
 
@@ -382,7 +382,7 @@ Namespace StatisticalProcessControl
 
         ''' <summary>Builds a key/value snapshot of all shared and chart-specific settings.</summary>
         Public Shared Function BuildSettingsTable(
-            result As SpcFitResult) As Global.BESHStatNG.ResultTable
+            result As SpcFitResult) As Global.BESHStatNG.Core.ResultTable
 
             RequireResult(result)
 
@@ -440,7 +440,7 @@ Namespace StatisticalProcessControl
 
         ''' <summary>Builds effective phase/stage definitions and retained-point counts.</summary>
         Public Shared Function BuildStagesTable(
-            result As SpcFitResult) As Global.BESHStatNG.ResultTable
+            result As SpcFitResult) As Global.BESHStatNG.Core.ResultTable
 
             RequireResult(result)
 
@@ -477,7 +477,7 @@ Namespace StatisticalProcessControl
 
         ''' <summary>Builds configured exclusions and their retained result mapping.</summary>
         Public Shared Function BuildExclusionsTable(
-            result As SpcFitResult) As Global.BESHStatNG.ResultTable
+            result As SpcFitResult) As Global.BESHStatNG.Core.ResultTable
 
             RequireResult(result)
 
@@ -513,7 +513,7 @@ Namespace StatisticalProcessControl
 
         ''' <summary>Builds supplied historical process parameters.</summary>
         Public Shared Function BuildHistoricalParametersTable(
-            result As SpcFitResult) As Global.BESHStatNG.ResultTable
+            result As SpcFitResult) As Global.BESHStatNG.Core.ResultTable
 
             RequireResult(result)
 
@@ -543,7 +543,7 @@ Namespace StatisticalProcessControl
 
         ''' <summary>Builds specification limits separately from control limits.</summary>
         Public Shared Function BuildSpecificationLimitsTable(
-            result As SpcFitResult) As Global.BESHStatNG.ResultTable
+            result As SpcFitResult) As Global.BESHStatNG.Core.ResultTable
 
             RequireResult(result)
 
@@ -570,7 +570,7 @@ Namespace StatisticalProcessControl
 
         ''' <summary>Builds calculation timing and result-size audit metadata.</summary>
         Public Shared Function BuildExecutionAuditTable(
-            result As SpcFitResult) As Global.BESHStatNG.ResultTable
+            result As SpcFitResult) As Global.BESHStatNG.Core.ResultTable
 
             RequireResult(result)
 
@@ -604,14 +604,14 @@ Namespace StatisticalProcessControl
             headers As String(),
             rows As IList(Of Object()),
             Optional emptyMessage As String = Nothing,
-            Optional footnote As String = Nothing) As Global.BESHStatNG.ResultTable
+            Optional footnote As String = Nothing) As Global.BESHStatNG.Core.ResultTable
 
             If headers Is Nothing OrElse headers.Length = 0 Then
                 Throw New ArgumentException("At least one table header is required.", NameOf(headers))
             End If
             If rows Is Nothing Then Throw New ArgumentNullException(NameOf(rows))
 
-            Dim table As New Global.BESHStatNG.ResultTable()
+            Dim table As New Global.BESHStatNG.Core.ResultTable()
             If Not String.IsNullOrWhiteSpace(title) Then table.AddTitle(title.Trim())
             table.AddHeaderTopRow(CType(headers.Clone(), String()))
 

@@ -2,8 +2,8 @@ Imports Microsoft.VisualStudio.TestTools.UnitTesting
 Imports System
 Imports System.Collections.Generic
 Imports System.Linq
-Imports BESHStatNG
-Imports BESHStatNG.Multivariate
+Imports BESHStatNG.Core, BESHStatNG
+Imports BESHStatNG.Core.Multivariate
 
 <TestClass>
 Public Class DiscriminantAnalysisTests

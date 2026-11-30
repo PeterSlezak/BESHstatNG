@@ -3,8 +3,8 @@ Option Strict On
 Imports System
 Imports System.Collections.Generic
 Imports System.Threading
-Imports BESHStatNG.ExcelCommon
-Imports Excel = Microsoft.Office.Interop.Excel
+Imports BESHStatNG.Excel.Common
+Imports InteropExcel = Microsoft.Office.Interop.Excel
 
 Namespace AppInfrastructure
     ''' <summary>Run-scoped UI-thread observer. Native subscriptions and observations are
@@ -83,13 +83,13 @@ Namespace AppInfrastructure
             End Try
         End Sub
 
-        Friend Shared Function Observe(app As Excel.Application, book As Excel.Workbook, sheet As Excel.Worksheet,
+        Friend Shared Function Observe(app As InteropExcel.Application, book As InteropExcel.Workbook, sheet As InteropExcel.Worksheet,
                                        Optional bounds As OutputRectangle = Nothing) As DocumentLifecycleSnapshot
             Try
                 Dim bookId = ExcelDnaOutputTargetAdapter.TargetIdentity(book)
                 Dim foundBook As Boolean = False
                 If app.Workbooks.Count > 256 Then Throw New InvalidOperationException()
-                For Each candidate As Excel.Workbook In app.Workbooks
+                For Each candidate As InteropExcel.Workbook In app.Workbooks
                     If ExcelDnaOutputTargetAdapter.TargetIdentity(candidate) = bookId Then foundBook = True : Exit For
                 Next
                 If Not foundBook Then Return New DocumentLifecycleSnapshot(bookId, Nothing, Nothing, available:=False)
@@ -97,7 +97,7 @@ Namespace AppInfrastructure
                 Dim sheetId = ExcelDnaOutputTargetAdapter.TargetIdentity(sheet)
                 Dim foundSheet As Boolean = False
                 If book.Worksheets.Count > 4096 Then Throw New InvalidOperationException()
-                For Each candidate As Excel.Worksheet In book.Worksheets
+                For Each candidate As InteropExcel.Worksheet In book.Worksheets
                     If ExcelDnaOutputTargetAdapter.TargetIdentity(candidate) = sheetId Then foundSheet = True : Exit For
                 Next
                 Return New DocumentLifecycleSnapshot(bookId, sheetId, sheet.Name, bounds, available:=foundSheet)
@@ -106,33 +106,33 @@ Namespace AppInfrastructure
             End Try
         End Function
 
-        Friend Shared Function Create(app As Excel.Application, Optional outputOnly As Boolean=False) As WindowsDocumentLifecycle
+        Friend Shared Function Create(app As InteropExcel.Application, Optional outputOnly As Boolean=False) As WindowsDocumentLifecycle
             Dim ownerThread = Thread.CurrentThread.ManagedThreadId
             Return New WindowsDocumentLifecycle(Function(notify)
-                Dim events = DirectCast(app, Excel.AppEvents_Event)
+                Dim events = DirectCast(app, InteropExcel.AppEvents_Event)
                 Dim listening As Boolean = True
-                Dim closeHandler As Excel.AppEvents_WorkbookBeforeCloseEventHandler =
-                    Sub(book As Excel.Workbook, ByRef cancel As Boolean)
+                Dim closeHandler As InteropExcel.AppEvents_WorkbookBeforeCloseEventHandler =
+                    Sub(book As InteropExcel.Workbook, ByRef cancel As Boolean)
                         If Not Volatile.Read(listening) Then Return
                         If Thread.CurrentThread.ManagedThreadId <> ownerThread Then
                             notify(DocumentInvalidationReason.Unverifiable, Nothing, Nothing) : Return
                         End If
                         SafeNotice(notify, DocumentInvalidationReason.WorkbookClosed, book, Nothing)
                     End Sub
-                Dim deleteHandler As Excel.AppEvents_SheetBeforeDeleteEventHandler =
+                Dim deleteHandler As InteropExcel.AppEvents_SheetBeforeDeleteEventHandler =
                     Sub(sheet As Object)
                         If Not Volatile.Read(listening) Then Return
                         If Thread.CurrentThread.ManagedThreadId <> ownerThread Then
                             notify(DocumentInvalidationReason.Unverifiable, Nothing, Nothing) : Return
                         End If
                         Try
-                            Dim worksheet = TryCast(sheet, Excel.Worksheet)
+                            Dim worksheet = TryCast(sheet, InteropExcel.Worksheet)
                             If worksheet IsNot Nothing Then SafeNotice(notify, DocumentInvalidationReason.WorksheetRemoved, worksheet.Parent, worksheet)
                         Catch
                             notify(DocumentInvalidationReason.Unverifiable, Nothing, Nothing)
                         End Try
                     End Sub
-                Dim deactivateHandler As Excel.AppEvents_WorkbookDeactivateEventHandler =
+                Dim deactivateHandler As InteropExcel.AppEvents_WorkbookDeactivateEventHandler =
                     Sub(book)
                         If Not Volatile.Read(listening) Then Return
                         If Thread.CurrentThread.ManagedThreadId <> ownerThread Then
@@ -140,14 +140,14 @@ Namespace AppInfrastructure
                         End If
                         SafeNotice(notify, DocumentInvalidationReason.ActiveDocumentSwitched, book, Nothing)
                     End Sub
-                Dim selectionHandler As Excel.AppEvents_SheetSelectionChangeEventHandler =
-                    Sub(sheet As Object, target As Excel.Range)
+                Dim selectionHandler As InteropExcel.AppEvents_SheetSelectionChangeEventHandler =
+                    Sub(sheet As Object, target As InteropExcel.Range)
                         If Not Volatile.Read(listening) Then Return
                         If Thread.CurrentThread.ManagedThreadId <> ownerThread Then
                             notify(DocumentInvalidationReason.Unverifiable, Nothing, Nothing) : Return
                         End If
                         Try
-                            Dim worksheet = TryCast(sheet, Excel.Worksheet)
+                            Dim worksheet = TryCast(sheet, InteropExcel.Worksheet)
                             If worksheet IsNot Nothing Then SafeNotice(notify, DocumentInvalidationReason.SelectionChanged, worksheet.Parent, worksheet)
                         Catch
                             notify(DocumentInvalidationReason.Unverifiable, Nothing, Nothing)

@@ -1,11 +1,12 @@
 Option Explicit On
 Option Strict On
+Imports BESHStatNG.Core
 
 Imports System
 Imports System.Collections.Generic
 Imports System.Globalization
 Imports System.Linq
-Imports BESHStatNG.ExcelCommon
+Imports BESHStatNG.Excel.Common
 Imports BESHStatNG.WorksheetFunctions
 Imports BESHStatNG.TestSupport
 Imports Microsoft.VisualStudio.TestTools.UnitTesting

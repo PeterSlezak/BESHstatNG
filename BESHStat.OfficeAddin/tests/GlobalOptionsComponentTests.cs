@@ -1,6 +1,6 @@
 using BESHStat.OfficeAddin.Infrastructure;
 using BESHStat.OfficeAddin.Services;
-using BESHStatNG.ExcelCommon;
+using BESHStatNG.Excel.Common;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;

@@ -2,7 +2,7 @@ Option Explicit On
 Option Strict On
 Option Infer On
 Imports System
-Namespace ExcelCommon
+
     ''' <summary>Fresh-mode numeric defaults, separate from disabled/retained UI text.
     ''' Layout-only independent-proportion defaults precede the constructor's final override.</summary>
     Public NotInheritable Class SampleSizePlanningDefaults
@@ -25,4 +25,3 @@ Namespace ExcelCommon
             End Select
         End Function
     End Class
-End Namespace

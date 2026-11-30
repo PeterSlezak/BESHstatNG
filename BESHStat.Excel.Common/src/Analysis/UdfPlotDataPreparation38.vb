@@ -1,11 +1,13 @@
 Option Explicit On
 Option Strict On
+Imports BESHStatNG.Core.regression
+Imports BESHStatNG.Core.survival
 
 Imports System
 Imports System.Collections.Generic
-Imports BESHStatNG
+Imports BESHStatNG.Core
 
-Namespace ExcelCommon
+
     Public Delegate Function UdfPlotFiniteDoubleReader38(cell As Object, ByRef value As Double) As Boolean
     Public Delegate Function UdfPlotStatusReader38(cell As Object, ByRef value As Integer) As Boolean
 
@@ -46,7 +48,7 @@ Namespace ExcelCommon
             Return True
         End Function
 
-        Public Shared Function CompleteSurvivalRecordsPrepared(timeCol As Object(,), statusCol As Object(,), groupCol As Object(,), hasGroup As Boolean, finiteDouble As UdfPlotFiniteDoubleReader38, status01 As UdfPlotStatusReader38, toText As Func(Of Object, String), ByRef records As List(Of survival.SurvivalRecord)) As Boolean
+        Public Shared Function CompleteSurvivalRecordsPrepared(timeCol As Object(,), statusCol As Object(,), groupCol As Object(,), hasGroup As Boolean, finiteDouble As UdfPlotFiniteDoubleReader38, status01 As UdfPlotStatusReader38, toText As Func(Of Object, String), ByRef records As List(Of Global.BESHStatNG.Core.survival.SurvivalRecord)) As Boolean
             Dim tList As New List(Of Double)()
             Dim sList As New List(Of Integer)()
             Dim gList As New List(Of String)()
@@ -74,19 +76,18 @@ Namespace ExcelCommon
             If tList.Count < 1 Then Return False
 
             Dim err As String = Nothing
-            records = survival.Survival.CreatSurvivalData(tList.ToArray(), sList.ToArray(), gList.ToArray(), stratList.ToArray(), err)
+            records = Global.BESHStatNG.Core.survival.Survival.CreatSurvivalData(tList.ToArray(), sList.ToArray(), gList.ToArray(), stratList.ToArray(), err)
             Return records IsNot Nothing AndAlso records.Count > 0
         End Function
 
-        Public Shared Function ComputeKaplanMeierCurves(records As List(Of survival.SurvivalRecord), alpha As Double) As Object()
-            Dim model As New survival.Survival_KM_LR(records)
+        Public Shared Function ComputeKaplanMeierCurves(records As List(Of Global.BESHStatNG.Core.survival.SurvivalRecord), alpha As Double) As Object()
+            Dim model As New Global.BESHStatNG.Core.survival.Survival_KM_LR(records)
             Return model.SurvivalCurveTabularOutput(alpha)
         End Function
 
         Public Shared Function ComputeCalibrationRows(y() As Double, probabilities() As Double, bins As Integer,
-                                                     weights() As Double, method As String) As List(Of Global.BESHStatNG.regression.CalibrationBinSummary)
-            Global.BESHStatNG.regression.BinaryClassificationCore.ValidateBinaryInputs(y, probabilities, weights)
-            Return Global.BESHStatNG.regression.BinaryClassificationCore.BuildCalibrationBins(y, probabilities, bins, weights, method)
+                                                     weights() As Double, method As String) As List(Of Global.BESHStatNG.Core.regression.CalibrationBinSummary)
+            Global.BESHStatNG.Core.regression.BinaryClassificationCore.ValidateBinaryInputs(y, probabilities, weights)
+            Return Global.BESHStatNG.Core.regression.BinaryClassificationCore.BuildCalibrationBins(y, probabilities, bins, weights, method)
         End Function
     End Class
-End Namespace

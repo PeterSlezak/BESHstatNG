@@ -1,10 +1,11 @@
 Option Strict On
 Option Explicit On
+Imports BESHStatNG.Core
 
 Imports System.Globalization
 Imports System.Linq
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
-Imports BESHStatNG.nonparametric
+Imports BESHStatNG.Core.nonparametric
 
 <TestClass>
 Public Class WilcoxonSignedRankCorrectionTests

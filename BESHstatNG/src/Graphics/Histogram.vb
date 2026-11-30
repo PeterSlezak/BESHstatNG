@@ -1,4 +1,6 @@
 Option Explicit On
+Imports BESHStatNG.Core
+Imports BESHStatNG.Core.DataManagement
 Imports System.Collections.Generic
 Imports Microsoft.Office.Interop.Excel
 
@@ -90,16 +92,16 @@ Namespace graphics
             Dim bins = binned.Bins
             pBins = DirectCast(bins.Clone(), Object(,))
             pClassificationEdges = binned.Edges
-            Me.arBinMidVal = Global.BESHStatNG.DataManagement.ArrayUtilities.Array2dblArray(Global.BESHStatNG.DataManagement.ArrayUtilities.GetColumn(bins, 0))
-            Me.arFreq = Global.BESHStatNG.DataManagement.ArrayUtilities.Array2intArray(Global.BESHStatNG.DataManagement.ArrayUtilities.GetColumn(bins, 1))
+            Me.arBinMidVal = Global.BESHStatNG.Core.DataManagement.ArrayUtilities.Array2dblArray(Global.BESHStatNG.Core.DataManagement.ArrayUtilities.GetColumn(bins, 0))
+            Me.arFreq = Global.BESHStatNG.Core.DataManagement.ArrayUtilities.Array2intArray(Global.BESHStatNG.Core.DataManagement.ArrayUtilities.GetColumn(bins, 1))
 
             Me.arXi = Nothing
             Me.arGauss = Nothing
 
             If bOveraly Then
                 Dim overlayData = HistogramDataCore.OverlayCopy(Me.data, Me.arBinMidVal)
-                Me.arXi = Global.BESHStatNG.DataManagement.ArrayUtilities.GetColumn(overlayData, 0)
-                Me.arGauss = Global.BESHStatNG.DataManagement.ArrayUtilities.GetColumn(overlayData, 1)
+                Me.arXi = Global.BESHStatNG.Core.DataManagement.ArrayUtilities.GetColumn(overlayData, 0)
+                Me.arGauss = Global.BESHStatNG.Core.DataManagement.ArrayUtilities.GetColumn(overlayData, 1)
             End If
 
             Me.pHasBoxSummary = False

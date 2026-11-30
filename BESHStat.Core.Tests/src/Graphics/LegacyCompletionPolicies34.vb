@@ -5,7 +5,7 @@ Imports System
 Imports System.Linq
 Imports System.Globalization
 Imports System.Collections.Generic
-Imports BESHStatNG
+Imports BESHStatNG, BESHStatNG.Core
 Namespace Global.Batch34PolicyFixtures
 Public Module LegacyPolicies34
 Public Function PolarSquare(width As Double, height As Double, left As Double, top As Double) As PolarSquareLayout34

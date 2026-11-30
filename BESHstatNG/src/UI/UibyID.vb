@@ -1,8 +1,12 @@
-﻿Imports System.Runtime.InteropServices.ComTypes
+﻿Imports BESHStatNG.Core
+Imports BESHStatNG.Core.DataManagement
+Imports BESHStatNG.Core.equivalencetests
+Imports BESHStatNG.Core.parametric
+Imports System.Runtime.InteropServices.ComTypes
 Imports System.Security.Cryptography
-Imports BESHStatNG.AppInfrastructure
+Imports BESHStatNG.Core.AppInfrastructure, BESHStatNG.AppInfrastructure
 Imports Microsoft.Office.Interop.Excel
-Imports BESHStatNG.ExcelCommon
+Imports BESHStatNG.Excel.Common
 Imports System.Windows.Forms
 
 Public Class UibyID
@@ -47,7 +51,7 @@ Public Class UibyID
     Friend Function CreateHsuMcbGuiOptions() As HsuMcbOptions57
         If Not dunnettIsAnova OrElse Not ckHsuMcb.Checked Then Return Nothing
         If cmbHsuMcbBest.SelectedIndex < 0 OrElse cmbHsuMcbBest.SelectedIndex > 1 Then Throw New ArgumentException("HSU_MCB_DIRECTION: explicitly choose highest or lowest mean as best.")
-        Return New HsuMcbOptions57(If(cmbHsuMcbBest.SelectedIndex = 0, parametric.BestDirection.HighestMean, parametric.BestDirection.LowestMean), simultaneousBoundPlot:=True)
+        Return New HsuMcbOptions57(If(cmbHsuMcbBest.SelectedIndex = 0, Global.BESHStatNG.Core.parametric.BestDirection.HighestMean, Global.BESHStatNG.Core.parametric.BestDirection.LowestMean), simultaneousBoundPlot:=True)
     End Function
 
     Private Sub DunnettCheckedChanged54(sender As Object, e As System.EventArgs) Handles ckDunnett.CheckedChanged
@@ -473,8 +477,8 @@ Public Class UibyID
             ExcelDnaDataImporter.ImportInto(columData, prepareRef2D(Me.RefEdit1.Address), True)
             ExcelDnaDataImporter.ImportInto(columData2, prepareRef2D(Me.RefEdit2.Address), True)
 
-            out.X1 = Global.BESHStatNG.DataManagement.ArrayUtilities.GetColumn(columData.DataDbl, 0)
-            out.X2 = Global.BESHStatNG.DataManagement.ArrayUtilities.GetColumn(columData2.DataDbl, 0)
+            out.X1 = Global.BESHStatNG.Core.DataManagement.ArrayUtilities.GetColumn(columData.DataDbl, 0)
+            out.X2 = Global.BESHStatNG.Core.DataManagement.ArrayUtilities.GetColumn(columData2.DataDbl, 0)
             out.name1 = columData.varNames(0)
             out.name2 = columData2.varNames(0)
         Else
@@ -492,7 +496,7 @@ Public Class UibyID
 
             'get unique group IDs
 
-            groupIDs = Global.BESHStatNG.DataManagement.ArrayUtilities.GetColumn(columData.FinalData, 0).Distinct().ToArray()
+            groupIDs = Global.BESHStatNG.Core.DataManagement.ArrayUtilities.GetColumn(columData.FinalData, 0).Distinct().ToArray()
             If groupIDs.Length <> 2 Then strErr = "Number Of groups must be eq 2"
 
             Dim coljagged()() As Double = columData.DataByID2ByColumn()
@@ -533,7 +537,7 @@ Public Class UibyID
             budget.AddRange(CLng(firstArea.EndRow) - firstArea.StartRow + 1, 1)
             budget.AddRange(CLng(secondArea.EndRow) - secondArea.StartRow + 1, 1)
             budget.Checkpoint()
-            admitted = WindowsUnivariateInputAdapter.SelectCapturedColumns({Global.BESHStatNG.ExcelCommon.UnivariateSelectionPolicy.CaptureImportedColumn(firstReader.Read(firstBound, -1)), Global.BESHStatNG.ExcelCommon.UnivariateSelectionPolicy.CaptureImportedColumn(reader.Read(secondBound, -1))}, errorText)
+            admitted = WindowsUnivariateInputAdapter.SelectCapturedColumns({Global.BESHStatNG.Excel.Common.UnivariateSelectionPolicy.CaptureImportedColumn(firstReader.Read(firstBound, -1)), Global.BESHStatNG.Excel.Common.UnivariateSelectionPolicy.CaptureImportedColumn(reader.Read(secondBound, -1))}, errorText)
         End If
         If admitted Is Nothing OrElse admitted.X.Length <> 2 Then
             errorText = "Mann–Whitney requires exactly two admitted nonempty groups."
@@ -689,7 +693,7 @@ Public Class UibyID
     Private Function AcquireCategoricalHistogramInput(ByRef strErr As String) As GroupedContinuousInputData
         EnsurePilotAcquisition()
         Dim dataAddress = Me.RefEdit2.InputAddress55(), groupAddress = If(Me.optByID.Checked, Me.RefEdit1.InputAddress55(), "")
-        Dim columns = WindowsInputRanges55.Columns(dataAddress), groupColumns = If(Me.optByID.Checked, WindowsInputRanges55.Columns(groupAddress), New ExcelCommon.SpreadsheetRangeAddress() {})
+        Dim columns = WindowsInputRanges55.Columns(dataAddress), groupColumns = If(Me.optByID.Checked, WindowsInputRanges55.Columns(groupAddress), New Global.BESHStatNG.Excel.Common.SpreadsheetRangeAddress() {})
         Dim reader = GroupedRangeReader55
         If reader Is Nothing Then
             Dim selectedBook = DirectCast(WorksheetFromRefAdress(dataAddress, Me.RefEdit2.ExcelWorkBook).Parent, Workbook)
@@ -726,7 +730,7 @@ Public Class UibyID
         Dim bounds = TryCast(reader, IColumnBounds59), boundedColumns As New List(Of String), budget As New InputAcquisitionBudget()
         For Each column In columns
             Dim address = WindowsInputRanges55.Qualified(column)
-            If column.StartRow = 1 AndAlso column.EndRow = ExcelCommon.SpreadsheetRangeAddress.ExcelMaxRows AndAlso bounds Is Nothing Then Throw New ArgumentException("Whole-column categorical acquisition requires a bounded selected-column reader.")
+            If column.StartRow = 1 AndAlso column.EndRow = Global.BESHStatNG.Excel.Common.SpreadsheetRangeAddress.ExcelMaxRows AndAlso bounds Is Nothing Then Throw New ArgumentException("Whole-column categorical acquisition requires a bounded selected-column reader.")
             If bounds IsNot Nothing Then address = bounds.BoundColumn(address)
             Dim bounded = WindowsInputRanges55.Columns(address)(0)
             budget.AddRange(CLng(bounded.EndRow) - bounded.StartRow + 1, 1)
@@ -742,7 +746,7 @@ Public Class UibyID
             Dim firstValue As Object = Nothing
             If imported.CoreTable IsNot Nothing AndAlso imported.CoreTable.FirstSourceRow = column.StartRow AndAlso imported.CoreTable.RowCount > 0 Then firstValue = imported.CoreTable.ObjectMatrix(0, 0)
             Dim isTextHeader = TypeOf firstValue Is String AndAlso CStr(firstValue).Trim() <> ""
-            Dim name = If(isTextHeader, CStr(firstValue).Trim(), ExcelCommon.SpreadsheetRangeAddress.ColumnLetters(column.StartColumn))
+            Dim name = If(isTextHeader, CStr(firstValue).Trim(), Global.BESHStatNG.Excel.Common.SpreadsheetRangeAddress.ColumnLetters(column.StartColumn))
             name = MakeUniqueGroupedColumnName(name, usedNames)
             AppendGroupedColumnObservations(imported, isTextHeader, If(isTextHeader, column.StartRow, 0), name, values, groups)
         Next
@@ -813,7 +817,7 @@ Public Class UibyID
     Private Shared Sub AppendGroupedColumnObservations(columnData As DataObj, firstRowIsTextLabel As Boolean,
                                                         sourceFirstRow As Integer, groupName As String,
                                                         values As List(Of Double), groups As List(Of Object))
-        Dim columnValues() As Double = Global.BESHStatNG.DataManagement.ArrayUtilities.GetColumn(columnData.DataDbl, 0)
+        Dim columnValues() As Double = Global.BESHStatNG.Core.DataManagement.ArrayUtilities.GetColumn(columnData.DataDbl, 0)
         Dim firstValueIndex As Integer = 0
 
         'A numeric-looking text header (for example "0") is accepted by DataObj
@@ -990,7 +994,7 @@ Public Class UibyID
                                                   End Sub
                 run.Execution.Start()
                 diagnostic = New WindowsDiagnosticRun(If(Me.Tag = HelpTopic.OneWayANOVA,
-                    Global.BESHStatNG.ExcelCommon.AnalysisIds.OneWayAnova, Global.BESHStatNG.ExcelCommon.AnalysisIds.KruskalWallis),
+                    Global.BESHStatNG.Excel.Common.AnalysisIds.OneWayAnova, Global.BESHStatNG.Excel.Common.AnalysisIds.KruskalWallis),
                     CoreServices.TraceExecutionLoggingEnabled, ExcelDnaHost.Diagnostics)
                 executionLabel.AccessibleDescription = "Run " & diagnostic.RunId
                 If Me.checkInputs() Then
@@ -1545,7 +1549,7 @@ Public Class UibyID
 
     Friend Function PrepareCategoricalHistogram(data As GroupedContinuousInputData) As CategoricalHistogramResult
         If data Is Nothing Then Throw New ArgumentNullException(NameOf(data))
-        Return Global.BESHStatNG.CategoricalHistogramCore.Compute(data.Values, data.Groups, CategoricalHistogramSelection())
+        Return Global.BESHStatNG.Core.CategoricalHistogramCore.Compute(data.Values, data.Groups, CategoricalHistogramSelection())
     End Function
 
     Private Sub RunCategoricalHistogram(data As GroupedContinuousInputData)
@@ -1616,7 +1620,7 @@ Public Class UibyID
                 options.ScaleMode = ViolinScaleMode.EqualMaximumWidth
         End Select
 
-        Dim result As ViolinPlotResult = Global.BESHStatNG.ViolinPlotCore.Compute(data.Values, data.Groups, options)
+        Dim result As ViolinPlotResult = Global.BESHStatNG.Core.ViolinPlotCore.Compute(data.Values, data.Groups, options)
 
         Dim appearance As New ViolinPlotAppearance With {
             .ChartTitle = "Violin plot - " & data.ContinuousName & " by " & data.GroupName,
@@ -1695,7 +1699,7 @@ Public Class UibyID
                 seriesName = data.varNames(i)
             End If
 
-            results(i) = Global.BESHStatNG.CumulativeDistributionPlotCore.Compute(data.X(i), seriesName, options)
+            results(i) = Global.BESHStatNG.Core.CumulativeDistributionPlotCore.Compute(data.X(i), seriesName, options)
         Next
 
         Dim resultSet As New CumulativeDistributionPlotSetResult(results)
@@ -1912,7 +1916,7 @@ Public Class UibyID
 
         If Me.optHypothesisSuperiority_UTT.Checked Then
             Dim alphaValue As Double = CDbl(Me.spinBtnAlpha_UTT.Value)
-            Dim ttest = New parametric.UnpairedTtest(data.X, data.varNames)
+            Dim ttest = New Global.BESHStatNG.Core.parametric.UnpairedTtest(data.X, data.varNames)
             ttest.compute(alphaValue)
             Dim core As List(Of ResultTable) = ttest.wrapResults()
 
@@ -1923,7 +1927,7 @@ Public Class UibyID
             End If
 
         ElseIf Me.optHypothesisNonInferiority_UTT.Checked Then
-            Dim ni = equivalencetests.EquivalenceNonInferiorityMethods.TestUnpairedMeansNonInferiority(
+            Dim ni = Global.BESHStatNG.Core.equivalencetests.EquivalenceNonInferiorityMethods.TestUnpairedMeansNonInferiority(
             controlSample:=data.X(0),
             experimentalSample:=data.X(1),
             nonInferiorityMargin:=Me.GetUnpairedTtestMargin(),
@@ -1934,7 +1938,7 @@ Public Class UibyID
 
         ElseIf Me.optHypothesisEquivalence_UTT.Checked Then
             Dim margin As Double = Me.GetUnpairedTtestMargin()
-            Dim eqv = equivalencetests.EquivalenceNonInferiorityMethods.TestUnpairedMeansEquivalence(
+            Dim eqv = Global.BESHStatNG.Core.equivalencetests.EquivalenceNonInferiorityMethods.TestUnpairedMeansEquivalence(
             controlSample:=data.X(0),
             experimentalSample:=data.X(1),
             lowerMargin:=-margin,
@@ -2049,7 +2053,7 @@ Public Class UibyID
         If workflow.CochranC IsNot Nothing Then res.InsertRange(If(workflow.Dunnett Is Nothing, 0, workflow.Dunnett.Tables.Count) + If(workflow.HsuMcb Is Nothing, 0, workflow.HsuMcb.Tables.Count), workflow.CochranC.Tables.Select(Function(t) t.ToLegacyTable()).ToList())
         Dim mcbChartDiagnostic As String = ""
         Dim mcbChart = HsuMcbMcp58.Prepare(workflow.HsuMcb, mcbChartDiagnostic)
-        If Not RunSharedOutput(Global.BESHStatNG.ExcelCommon.AnalysisIds.OneWayAnova, analysisResult, res, alpha,
+        If Not RunSharedOutput(Global.BESHStatNG.Excel.Common.AnalysisIds.OneWayAnova, analysisResult, res, alpha,
             Function(writer, totalColumns)
                 Dim charts As New List(Of System.Action)()
                 Dim dunnettPlot = dunnettChart IsNot Nothing
@@ -2067,7 +2071,7 @@ Public Class UibyID
                                                             End Try
                                                         End Sub)
                 Dim chartTop As Double? = Nothing
-                For Each pd As parametric.MultipleComparisonPlotData In plotData
+                For Each pd As Global.BESHStatNG.Core.parametric.MultipleComparisonPlotData In plotData
                     Dim captured = pd
                     charts.Add(Sub()
                                    Dim chartLeft As Double = CDbl(writer.ws.Cells(writer.RowID, writer.ColID + totalColumns + 2).Left)
@@ -2173,7 +2177,7 @@ Public Class UibyID
         Dim res = prepared.Tables
         box = prepared.Box
 
-        If Not RunSharedOutput(Global.BESHStatNG.ExcelCommon.AnalysisIds.KruskalWallis, analysisResult, res, alpha,
+        If Not RunSharedOutput(Global.BESHStatNG.Excel.Common.AnalysisIds.KruskalWallis, analysisResult, res, alpha,
             Function(writer, totalColumns)
                 Dim charts As New List(Of System.Action)()
                 If Me.ckBoxPlot.Checked Then charts.Add(Sub()
@@ -2258,7 +2262,7 @@ Public Class UibyID
         ExecuteMannWhitneyChartFirst61(inputGuard,approved,create,Sub() rr.writeToSheet(WriteRes,True),boxAction,reportBottom,move,Sub(owned) owned.Delete(),AddressOf OptionalChartFailure61)
     End Sub
 
-    Friend Property LastSharedWriteOutcome As Global.BESHStatNG.ExcelCommon.WriteResult
+    Friend Property LastSharedWriteOutcome As Global.BESHStatNG.Excel.Common.WriteResult
     Private activeSharedOutputRun As ExcelDnaSharedOutputRun
 
     Private Sub ShowPilotFault(fault As UserFault, diagnostic As WindowsDiagnosticRun)
@@ -2269,7 +2273,7 @@ Public Class UibyID
                If(fault.Severity = UserFaultSeverity.Information, vbInformation, vbExclamation), fault.Title)
     End Sub
 
-    Private Function RunSharedOutput(analysisId As String, result As Global.BESHStatNG.ExcelCommon.SpreadsheetAnalysisResult,
+    Private Function RunSharedOutput(analysisId As String, result As Global.BESHStatNG.Excel.Common.SpreadsheetAnalysisResult,
                                      supplementary As List(Of ResultTable), alpha As Double,
                                      charts As Func(Of ExcelDnaResultWriter, Integer, IReadOnlyList(Of System.Action)),
                                      diagnostic As WindowsDiagnosticRun) As Boolean
@@ -2283,7 +2287,7 @@ Public Class UibyID
                               executionRun.Lifecycle.EnsureCurrent()
                           End Sub,
             .Acquire = Function(run) GetSharedResultWriter(analysisId, result, supplementary),
-            .Target = Function(writer) New Global.BESHStatNG.ExcelCommon.SpreadsheetOutputTarget With {
+            .Target = Function(writer) New Global.BESHStatNG.Excel.Common.SpreadsheetOutputTarget With {
                 .Destination = activeSharedOutputRun.RequestedTarget.Destination, .WorksheetName = CStr(writer.ws.Name),
                 .StartRow = writer.RowID, .StartColumn = writer.ColID},
             .Identities = Function(writer) Tuple.Create(ExcelDnaOutputTargetAdapter.TargetIdentity(writer.wb), ExcelDnaOutputTargetAdapter.TargetIdentity(writer.ws)),
@@ -2299,15 +2303,15 @@ Public Class UibyID
                                diagnostic.OutputFinished(LastSharedWriteOutcome.State)
                                Return LastSharedWriteOutcome.State
                            End Function)
-        If LastSharedWriteOutcome.State = Global.BESHStatNG.ExcelCommon.OutputWriteState.Completed Then Return True
-        If LastSharedWriteOutcome.State <> Global.BESHStatNG.ExcelCommon.OutputWriteState.CancelledByUser Then
+        If LastSharedWriteOutcome.State = Global.BESHStatNG.Excel.Common.OutputWriteState.Completed Then Return True
+        If LastSharedWriteOutcome.State <> Global.BESHStatNG.Excel.Common.OutputWriteState.CancelledByUser Then
             ShowPilotFault(UserFaultMapper.FromWriteResult(LastSharedWriteOutcome), diagnostic)
         End If
         Return False
     End Function
     ' Only ANOVA/KW: preserve validated target objects through native destination creation.
     Private Function GetSharedResultWriter(analysisId As String,
-                                          result As Global.BESHStatNG.ExcelCommon.SpreadsheetAnalysisResult,
+                                          result As Global.BESHStatNG.Excel.Common.SpreadsheetAnalysisResult,
                                           supplementary As List(Of ResultTable)) As ExcelDnaResultWriter
         executionRun.Lifecycle.EnsureCurrent()
         Dim target As New SpreadsheetOutputTarget With {.Destination = pilotTarget.Destination,
@@ -2320,7 +2324,7 @@ Public Class UibyID
             extras.Add(table.ToOutputModel())
         Next
         activeSharedOutputRun.Stage = "precreation-plan"
-        Dim document = Global.BESHStatNG.ExcelCommon.OutputDocument.FromResult(result)
+        Dim document = Global.BESHStatNG.Excel.Common.OutputDocument.FromResult(result)
         activeSharedOutputRun.Stage = "capability-check"
         ExcelDnaHostCapabilities.EnsureCanWrite(analysisId, target)
         activeSharedOutputRun.Stage = "target-facts"
@@ -2329,7 +2333,7 @@ Public Class UibyID
         Dim bounds = ExcelDnaOutputTargetAdapter.Preflight(target, facts,
             document, extras)
         If worksheet IsNot Nothing Then
-            Global.BESHStatNG.ExcelCommon.TargetPlanner.Create(target, Global.BESHStatNG.ExcelCommon.HostCapabilityProfiles.WindowsExcelDna(),
+            Global.BESHStatNG.Excel.Common.TargetPlanner.Create(target, Global.BESHStatNG.Excel.Common.HostCapabilityProfiles.WindowsExcelDna(),
                 ExcelDnaOutputTargetAdapter.Inspect(workbook, worksheet, target.Destination, bounds)).EnsureSupported()
         End If
         activeSharedOutputRun.RequestedTarget = target
@@ -2338,12 +2342,12 @@ Public Class UibyID
         ' Keep the exact objects validated above; do not re-read ActiveWorkbook after
         ' adding a sheet/book or re-resolve a potentially changed RefEdit destination.
         Dim writer As New ExcelDnaResultWriter(target.StartRow, target.StartColumn)
-        If target.Destination = Global.BESHStatNG.ExcelCommon.SpreadsheetOutputDestination.NewWorkbook Then
+        If target.Destination = Global.BESHStatNG.Excel.Common.SpreadsheetOutputDestination.NewWorkbook Then
             activeSharedOutputRun.CreationAttempted = True
             writer.wb = AppGlobals.app.Workbooks.Add()
             activeSharedOutputRun.DestinationCreated = True
             writer.ws = DirectCast(writer.wb.Worksheets(1), Worksheet)
-        ElseIf target.Destination = Global.BESHStatNG.ExcelCommon.SpreadsheetOutputDestination.NewWorksheet Then
+        ElseIf target.Destination = Global.BESHStatNG.Excel.Common.SpreadsheetOutputDestination.NewWorksheet Then
             writer.wb = workbook
             activeSharedOutputRun.CreationAttempted = True
             writer.ws = DirectCast(workbook.Worksheets.Add(), Worksheet)
@@ -2624,7 +2628,7 @@ Public Class UibyID
         Return marginValue
     End Function
 
-    Private Function BuildUnpairedTtestNonInferiorityTable(resNi As equivalencetests.MeanNonInferiorityResult, groupNames() As String) As ResultTable
+    Private Function BuildUnpairedTtestNonInferiorityTable(resNi As Global.BESHStatNG.Core.equivalencetests.MeanNonInferiorityResult, groupNames() As String) As ResultTable
         Dim t = New ResultTable
         Dim varianceLabel As String = If(resNi.AssumeEqualVariances, "Equal variances (pooled)", "Welch unequal variances")
 
@@ -2650,7 +2654,7 @@ Public Class UibyID
         Return t
     End Function
 
-    Private Function BuildUnpairedTtestEquivalenceTable(resEq As equivalencetests.MeanEquivalenceResult, groupNames() As String) As ResultTable
+    Private Function BuildUnpairedTtestEquivalenceTable(resEq As Global.BESHStatNG.Core.equivalencetests.MeanEquivalenceResult, groupNames() As String) As ResultTable
         Dim t = New ResultTable
         Dim varianceLabel As String = If(resEq.AssumeEqualVariances, "Equal variances (pooled)", "Welch unequal variances")
 

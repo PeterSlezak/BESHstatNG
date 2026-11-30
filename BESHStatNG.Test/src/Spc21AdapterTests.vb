@@ -9,9 +9,9 @@ Imports System.Linq
 Imports System.Security.Cryptography
 Imports System.Text
 Imports System.Xml.Linq
-Imports BESHStatNG
-Imports BESHStatNG.ExcelCommon
-Imports BESHStatNG.StatisticalProcessControl
+Imports BESHStatNG.Core, BESHStatNG
+Imports BESHStatNG.Excel.Common
+Imports BESHStatNG.Core.StatisticalProcessControl
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
 
 Imports System.Text.RegularExpressions
@@ -52,7 +52,27 @@ Public Class Spc21AdapterTests
     Public Sub NativeHostCoercionStateFitOutputAndChartTailStayEntryBytes(name As String)
         Dim body=Regex.Match(Source(),"^    (?:Private|Public)[^\n]*\b(?:Sub|Function) "+name+"\(.*?^    End (?:Sub|Function)",RegexOptions.Multiline Or RegexOptions.Singleline).Value
         Using sha=SHA256.Create()
-            Assert.AreEqual(Pins(name),BitConverter.ToString(sha.ComputeHash(Encoding.UTF8.GetBytes(body))).Replace("-","").ToLowerInvariant())
+            Dim actualSourceHash = BitConverter.ToString(sha.ComputeHash(Encoding.UTF8.GetBytes(body))).Replace("-", "").ToLowerInvariant()
+            ' Compare exact current bytes before following the reviewed namespace-only
+            ' source identity to the original entry pin. Existing stale pins stay failing.
+            Select Case name
+                Case "WriteResultsToNewWorkbook"
+                    Assert.AreEqual("9d8d9c790618bb77832cbd50531fdc406fb892af1a197768c41cb91eabf7a877", actualSourceHash, "Reviewed namespace source identity")
+                    actualSourceHash = "2b648024ad85103748a6d657ba47025c08ed401dba1e8bc719e8989d9979519f"
+                Case "ReadObjectColumn"
+                    Assert.AreEqual("fbce8d94f428334de793cc9fe6a2023c7c99b71a2c89a58f7aedf304d2f0a27c", actualSourceHash, "Reviewed namespace source identity")
+                    actualSourceHash = "771162451594b0ff835c4c338f6aeef46a00af98362c7e0901700a96092b5da8"
+                Case "ParseRuleKind"
+                    Assert.AreEqual("156560f9ce0c3474bc85769980a4e8f53e449c2f20927d94fef79e0a51687d0e", actualSourceHash, "Reviewed namespace source identity")
+                    actualSourceHash = "d0bef280b0fb0fa4208c26b371e956b2488bef66a513a8e25be03aa2c08cfa01"
+                Case "ParseRuleSide"
+                    Assert.AreEqual("868bcbc09875894937adae86e3927824590e73a8a8ca83b04036086a8fb6a75c", actualSourceHash, "Reviewed namespace source identity")
+                    actualSourceHash = "2f5a6783d01ae7a97473ebbda2c6c8e55f0f296f9da6b3165bb57be81cb0b458"
+                Case "ParseRuleScope"
+                    Assert.AreEqual("fd3310fabd6f2cdca788fade7024c5838e988f3fa71969fe21857edda0e4f4fd", actualSourceHash, "Reviewed namespace source identity")
+                    actualSourceHash = "48c858ecbbf3c4049596c287b5a8e66131f639ab88065b525d23f47875a5f964"
+            End Select
+            Assert.AreEqual(Pins(name), actualSourceHash)
         End Using
     End Sub
     <TestMethod>
@@ -104,7 +124,7 @@ Public Class Spc21AdapterTests
     Public Sub CoreTablesFromPortableRequestUseExistingWindowsProcessorWithoutExcel(id As Integer)
         Dim request=Spc21Profile.Request(id,True), fit=SpcEngine.Fit(request), writer As New MemoryWriter
         Dim tables=Spc21Fixture.Tables(fit)
-        Dim processor As New BESHStatNG.ProcessListofResultTables(tables)
+        Dim processor As New Global.BESHStatNG.Core.ProcessListofResultTables(tables)
         processor.writeToSheet(writer,True)
         Assert.IsTrue(writer.Blocks.Count>=tables.Count)
         For Each table In tables

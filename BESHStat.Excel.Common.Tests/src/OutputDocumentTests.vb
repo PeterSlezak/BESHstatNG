@@ -8,9 +8,9 @@ Imports System.IO
 Imports System.Linq
 Imports System.Text
 Imports System.Text.Json
-Imports BESHStatNG
-Imports BESHStatNG.AppInfrastructure
-Imports BESHStatNG.ExcelCommon
+Imports BESHStatNG.Core, BESHStatNG
+Imports BESHStatNG.Core.AppInfrastructure
+Imports BESHStatNG.Excel.Common
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
 
 <TestClass>

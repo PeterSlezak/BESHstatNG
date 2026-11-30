@@ -1,9 +1,13 @@
 Option Explicit On
 Option Strict On
+Imports BESHStatNG.Core
+Imports BESHStatNG.Core.contingencytable
+Imports BESHStatNG.Core.distributions
+Imports BESHStatNG.Core.equivalencetests
 Imports System
 Imports System.Collections.Generic
 
-Namespace ExcelCommon
+
     Public NotInheritable Class ProportionsReportPolicy
         Private Sub New()
         End Sub
@@ -17,15 +21,15 @@ Namespace ExcelCommon
             Dim ciLabel = $"{100.0 * (1.0 - alpha):0.##}% CI"
             Try
                 If request.Mode = ProportionsMode.SingleSample Then
-                    Dim value = contingencytable.SingleProportion(r1, n1, alpha)
-                    Dim p = Math.Min(1.0, distributions.BinomDist(Math.Min(r1, n1 - r1), n1, 0.5, True) * 2.0)
+                    Dim value = Global.BESHStatNG.Core.contingencytable.SingleProportion(r1, n1, alpha)
+                    Dim p = Math.Min(1.0, Global.BESHStatNG.Core.distributions.BinomDist(Math.Min(r1, n1 - r1), n1, 0.5, True) * 2.0)
                     tables.Add(T("Single proportion", {{"Total Number of Subjects", n1}, {"Number of Responders", r1}, {"Proportion", value.Estimate},
                         {ciLabel, value.strConfidenceInterval(CIformat.LL_to_UL)}, {"two-sided P-value", p}}, 5))
                     CI(metrics, "single", value)
                 ElseIf request.Mode = ProportionsMode.Independent Then
                     Select Case request.Hypothesis
                         Case IndependentProportionsHypothesis.Noninferiority
-                            Dim ni = equivalencetests.TestIndependentProportionsNonInferiority(r1, n1, r2, n2, request.Margin, alpha)
+                            Dim ni = Global.BESHStatNG.Core.equivalencetests.TestIndependentProportionsNonInferiority(r1, n1, r2, n2, request.Margin, alpha)
                             tables.Add(T("Two independent proportions - Noninferiority", {
                                 {"Control / Reference sample size", ni.NumberOfControls}, {"Control / Reference responders", ni.ControlResponders}, {"Control / Reference proportion", ni.ControlProportion},
                                 {"Experimental / Test sample size", ni.NumberOfExperimental}, {"Experimental / Test responders", ni.ExperimentalResponders}, {"Experimental / Test proportion", ni.ExperimentalProportion},
@@ -35,7 +39,7 @@ Namespace ExcelCommon
                             CI(metrics, "noninferiority", ni.TwoSidedEquivalentConfidenceInterval)
                             metrics.Add(New AnalysisMetricArtifact("noninferiority.lower-one-sided", ni.LowerOneSidedConfidenceLimit, AnalysisMetricRole.Statistic))
                         Case IndependentProportionsHypothesis.Equivalence
-                            Dim eq = equivalencetests.TestIndependentProportionsEquivalence(r1, n1, r2, n2, -request.Margin, request.Margin, alpha)
+                            Dim eq = Global.BESHStatNG.Core.equivalencetests.TestIndependentProportionsEquivalence(r1, n1, r2, n2, -request.Margin, request.Margin, alpha)
                             tables.Add(T("Two independent proportions - Equivalence", {
                                 {"Control / Reference sample size", eq.NumberOfControls}, {"Control / Reference responders", eq.ControlResponders}, {"Control / Reference proportion", eq.ControlProportion},
                                 {"Experimental / Test sample size", eq.NumberOfExperimental}, {"Experimental / Test responders", eq.ExperimentalResponders}, {"Experimental / Test proportion", eq.ExperimentalProportion},
@@ -45,17 +49,17 @@ Namespace ExcelCommon
                                 {"Upper TOST Z statistic", eq.UpperComponentStatistic}, {"Upper TOST one-sided P-value", eq.UpperComponentPValue}, {"TOST P-value", eq.TostPValue}, {"Conclusion", eq.Conclusion}}, 12, 14, 15))
                             CI(metrics, "equivalence", eq.EquivalentConfidenceInterval)
                         Case Else
-                            Dim value = contingencytable.TwoIndependentProportions(r1, n1, r2, n2, alpha)
+                            Dim value = Global.BESHStatNG.Core.contingencytable.TwoIndependentProportions(r1, n1, r2, n2, alpha)
                             Dim tab = request.IndependentFisherTable()
-                            Dim fisher = contingencytable.FisherExact2x2(tab(0, 0), tab(0, 1), tab(1, 0), tab(1, 1))
+                            Dim fisher = Global.BESHStatNG.Core.contingencytable.FisherExact2x2(tab(0, 0), tab(0, 1), tab(1, 0), tab(1, 1))
                             tables.Add(T("Two independent proportions", {{"Total Number of Subjects in Sample 1", n1}, {"Number of Responders in Sample 1", r1}, {"Proportion in Sample 1", r1 / n1},
                                 {"Total Number of Subjects in Sample 2", n2}, {"Number of Responders in Sample 2", r2}, {"Proportion in Sample 2", r2 / n2},
                                 {"Proportions Difference", value.Estimate}, {ciLabel, value.strConfidenceInterval(CIformat.LL_to_UL)}, {"Exact two-sided P-value", fisher.Pvalue}, {"Exact Mid two-sided P-value", fisher.Pvalue2}}, 9, 10))
                             CI(metrics, "independent", value)
                     End Select
                 ElseIf request.Mode = ProportionsMode.Paired Then
-                    Dim interval = contingencytable.PairedProportions(n1, r1, r2, request.Both, alpha)
-                    Dim exact = contingencytable.Liddell_McNemar(request.CoreLiddellTable(), alpha)
+                    Dim interval = Global.BESHStatNG.Core.contingencytable.PairedProportions(n1, r1, r2, request.Both, alpha)
+                    Dim exact = Global.BESHStatNG.Core.contingencytable.Liddell_McNemar(request.CoreLiddellTable(), alpha)
                     Return ProjectPaired(request, interval, exact.Item1)
                 End If
             Catch ex As ArgumentException
@@ -101,4 +105,3 @@ Namespace ExcelCommon
             metrics.Add(New AnalysisMetricArtifact(name & ".upper", value.UpperLimit, AnalysisMetricRole.Statistic))
         End Sub
     End Class
-End Namespace

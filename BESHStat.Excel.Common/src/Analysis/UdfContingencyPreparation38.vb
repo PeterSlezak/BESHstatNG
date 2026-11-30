@@ -1,18 +1,20 @@
 Option Explicit On
 Option Strict On
+Imports BESHStatNG.Core.WorksheetCompatibility
+Imports BESHStatNG.Core.equivalencetests
 
 Imports System
-Imports BESHStatNG
-Imports BESHStatNG.contingencytable
-Imports BESHStatNG.WorksheetCompatibility.UdfNumericPreparation38
+Imports BESHStatNG.Core
+Imports BESHStatNG.Core.contingencytable
+Imports BESHStatNG.Core.WorksheetCompatibility.UdfNumericPreparation38
 
-Namespace ExcelCommon
+
     Public NotInheritable Class UdfContingencyPreparation38
         Private Sub New()
         End Sub
 
         Public Shared Function ChiSquaredBody(tab(,) As Integer, isFinite As Func(Of Double, Boolean)) As Object(,)
-                Dim res = contingencytable.Chi2TESTindependence(tab)
+                Dim res = Global.BESHStatNG.Core.contingencytable.Chi2TESTindependence(tab)
                 If res.Item1 Is Nothing OrElse Not IsFinite(res.Item1.TestStatistics1) OrElse Not IsFinite(res.Item1.Pvalue) Then
                     Return Nothing
                 End If
@@ -27,7 +29,7 @@ Namespace ExcelCommon
         End Function
 
         Public Shared Function NominalAssociationBody(tab(,) As Integer) As Object(,)
-                Dim res = contingencytable.Chi2TESTindependence(tab)
+                Dim res = Global.BESHStatNG.Core.contingencytable.Chi2TESTindependence(tab)
                 If res.Item1 Is Nothing Then Return Nothing
 
                 Dim reportBody As Object(,) = {
@@ -39,7 +41,7 @@ Namespace ExcelCommon
         End Function
 
         Public Shared Function Fisher2x2Body(tab(,) As Integer, isFinite As Func(Of Double, Boolean)) As Object(,)
-                Dim res As TestResult = contingencytable.FisherExact2x2(tab(0, 0), tab(0, 1), tab(1, 0), tab(1, 1))
+                Dim res As TestResult = Global.BESHStatNG.Core.contingencytable.FisherExact2x2(tab(0, 0), tab(0, 1), tab(1, 0), tab(1, 1))
                 If res Is Nothing OrElse Not IsFinite(res.Pvalue) Then Return Nothing
 
                 Dim reportBody As Object(,) = {
@@ -65,7 +67,7 @@ Namespace ExcelCommon
         End Function
 
         Public Shared Function McNemarBody(tab(,) As Integer, alphaValue As Double, isFinite As Func(Of Double, Boolean)) As Object(,)
-            Dim res = contingencytable.Liddell_McNemar(tab, alphaValue)
+            Dim res = Global.BESHStatNG.Core.contingencytable.Liddell_McNemar(tab, alphaValue)
             If res.Item1 Is Nothing OrElse res.Item2 Is Nothing OrElse Not IsFinite(res.Item1.Pvalue) Then Return Nothing
 
             Dim ciText As String = If(String.IsNullOrWhiteSpace(res.Item2.strConfidenceInterval(CIformat.LL_to_UL)), "", res.Item2.strConfidenceInterval(CIformat.LL_to_UL))
@@ -78,7 +80,7 @@ Namespace ExcelCommon
         End Function
 
         Public Shared Function OddsRatioBody(tab(,) As Integer, alphaValue As Double, isFinite As Func(Of Double, Boolean)) As Object(,)
-            Dim res = contingencytable.OddsRatio(tab, alphaValue)
+            Dim res = Global.BESHStatNG.Core.contingencytable.OddsRatio(tab, alphaValue)
             If res.Item1 Is Nothing OrElse res.Item2 Is Nothing Then Return Nothing
 
             Dim body As Object(,) = {
@@ -90,7 +92,7 @@ Namespace ExcelCommon
         End Function
 
         Public Shared Function RiskRatioBody(tab(,) As Integer, alphaValue As Double, isFinite As Func(Of Double, Boolean)) As Object(,)
-            Dim res As ConfidenceIntervalResult = contingencytable.RiskRatio(tab, alphaValue)
+            Dim res As ConfidenceIntervalResult = Global.BESHStatNG.Core.contingencytable.RiskRatio(tab, alphaValue)
             If res Is Nothing OrElse Not IsFinite(res.Estimate) Then Return Nothing
 
             Dim body As Object(,) = {
@@ -103,10 +105,10 @@ Namespace ExcelCommon
         Public Shared Function TrendBody(tab(,) As Integer, rows As Integer, cols As Integer, isFinite As Func(Of Double, Boolean)) As Object(,)
             Dim trendTable(,) As Integer = tab
             If rows = 2 AndAlso cols > 2 Then
-                trendTable = Global.BESHStatNG.WorksheetCompatibility.UdfNumericPreparation38.TransposeIntMatrix(tab)
+                trendTable = Global.BESHStatNG.Core.WorksheetCompatibility.UdfNumericPreparation38.TransposeIntMatrix(tab)
             End If
 
-            Dim res As TestResult = contingencytable.CochranArmitage(trendTable)
+            Dim res As TestResult = Global.BESHStatNG.Core.contingencytable.CochranArmitage(trendTable)
             If res Is Nothing OrElse Not IsFinite(res.TestStatistics1) OrElse Not IsFinite(res.Pvalue) Then Return Nothing
 
             Dim body As Object(,) = {
@@ -119,7 +121,7 @@ Namespace ExcelCommon
         End Function
 
         Public Shared Function OrdinalAssociationBody(tab(,) As Integer, alphaValue As Double, isFinite As Func(Of Double, Boolean)) As Object(,)
-            Dim res = contingencytable.cTableORDINALassoc(tab, alphaValue)
+            Dim res = Global.BESHStatNG.Core.contingencytable.cTableORDINALassoc(tab, alphaValue)
             If res.Item1 Is Nothing OrElse Not IsFinite(res.Item1.TestStatistics1) OrElse Not IsFinite(res.Item1.Pvalue) Then Return Nothing
 
             Dim ciLabel As String = $"{(1.0R - alphaValue) * 100.0R:0.##}% CI"
@@ -145,7 +147,7 @@ Namespace ExcelCommon
         End Function
 
         Public Shared Function MantelHaenszelBody(mat(,) As Double, alphaValue As Double, isFinite As Func(Of Double, Boolean)) As Object(,)
-            Dim res = contingencytable.MantelHaenszel(mat, alphaValue)
+            Dim res = Global.BESHStatNG.Core.contingencytable.MantelHaenszel(mat, alphaValue)
             If res.Item1 Is Nothing OrElse res.Item2 Is Nothing OrElse Not IsFinite(res.Item1.TestStatistics1) Then Return Nothing
 
             Dim body As Object(,) = {
@@ -159,7 +161,7 @@ Namespace ExcelCommon
         End Function
 
         Public Shared Function SingleProportionBody(x As Integer, n As Integer, alphaValue As Double, isFinite As Func(Of Double, Boolean)) As Object(,)
-            Dim ci As ConfidenceIntervalResult = contingencytable.SingleProportion(x, n, alphaValue)
+            Dim ci As ConfidenceIntervalResult = Global.BESHStatNG.Core.contingencytable.SingleProportion(x, n, alphaValue)
             If ci Is Nothing OrElse Not IsFinite(ci.Estimate) OrElse Not IsFinite(ci.LowerLimit) OrElse Not IsFinite(ci.UpperLimit) Then
                 Return Nothing
             End If
@@ -176,7 +178,7 @@ Namespace ExcelCommon
         End Function
 
         Public Shared Function IndependentProportionsBody(x1 As Integer, n1 As Integer, x2 As Integer, n2 As Integer, alphaValue As Double, isFinite As Func(Of Double, Boolean)) As Object(,)
-            Dim ci As ConfidenceIntervalResult = contingencytable.TwoIndependentProportions(x1, n1, x2, n2, alphaValue)
+            Dim ci As ConfidenceIntervalResult = Global.BESHStatNG.Core.contingencytable.TwoIndependentProportions(x1, n1, x2, n2, alphaValue)
             If ci Is Nothing OrElse Not IsFinite(ci.Estimate) OrElse Not IsFinite(ci.LowerLimit) OrElse Not IsFinite(ci.UpperLimit) Then
                 Return Nothing
             End If
@@ -200,7 +202,7 @@ Namespace ExcelCommon
         End Function
 
         Public Shared Function PairedProportionsBody(n As Integer, only1 As Integer, only2 As Integer, both As Integer, alphaValue As Double, isFinite As Func(Of Double, Boolean)) As Object(,)
-            Dim ci As ConfidenceIntervalResult = contingencytable.PairedProportions(n, only1, only2, both, alphaValue)
+            Dim ci As ConfidenceIntervalResult = Global.BESHStatNG.Core.contingencytable.PairedProportions(n, only1, only2, both, alphaValue)
             If ci Is Nothing OrElse Not IsFinite(ci.Estimate) OrElse Not IsFinite(ci.LowerLimit) OrElse Not IsFinite(ci.UpperLimit) Then
                 Return Nothing
             End If
@@ -224,7 +226,7 @@ Namespace ExcelCommon
         End Function
 
         Public Shared Function ProportionsNonInferiorityBody(x0 As Integer, n0 As Integer, x1 As Integer, n1 As Integer, marginValue As Double, alphaValue As Double) As Object(,)
-            Dim result As equivalencetests.ProportionNonInferiorityResult = equivalencetests.EquivalenceNonInferiorityMethods.TestIndependentProportionsNonInferiority(
+            Dim result As Global.BESHStatNG.Core.equivalencetests.ProportionNonInferiorityResult = Global.BESHStatNG.Core.equivalencetests.EquivalenceNonInferiorityMethods.TestIndependentProportionsNonInferiority(
                 x0, n0, x1, n1, marginValue, alphaValue)
 
             Dim body As Object(,) = {
@@ -253,7 +255,7 @@ Namespace ExcelCommon
         End Function
 
         Public Shared Function ProportionsEquivalenceBody(x0 As Integer, n0 As Integer, x1 As Integer, n1 As Integer, lowerValue As Double, upperValue As Double, alphaValue As Double) As Object(,)
-            Dim result As equivalencetests.ProportionEquivalenceResult = equivalencetests.EquivalenceNonInferiorityMethods.TestIndependentProportionsEquivalence(
+            Dim result As Global.BESHStatNG.Core.equivalencetests.ProportionEquivalenceResult = Global.BESHStatNG.Core.equivalencetests.EquivalenceNonInferiorityMethods.TestIndependentProportionsEquivalence(
                 x0, n0, x1, n1, lowerValue, upperValue, alphaValue)
 
             Dim body As Object(,) = {
@@ -284,4 +286,3 @@ Namespace ExcelCommon
             Return body
         End Function
     End Class
-End Namespace

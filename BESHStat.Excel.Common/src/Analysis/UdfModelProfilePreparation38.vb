@@ -1,11 +1,13 @@
 Option Explicit On
 Option Strict On
+Imports BESHStatNG.Core.WorksheetCompatibility
+Imports BESHStatNG.Core.regression
 
 Imports System
 Imports System.Collections.Generic
 Imports System.Globalization
 
-Namespace ExcelCommon
+
     ''' <summary>Pure profile values; native model/cache objects never cross this boundary.</summary>
     Public Class UdfLsmProfileValue38
         Public Property Name As String
@@ -123,11 +125,11 @@ Namespace ExcelCommon
 
             Dim parts As New List(Of String)()
             If atProfile.VisitSpecified Then
-                parts.Add("visit=" & Global.BESHStatNG.regression.MixedModelPostEstimation.FormatProfileValue(atProfile.VisitValue))
+                parts.Add("visit=" & Global.BESHStatNG.Core.regression.MixedModelPostEstimation.FormatProfileValue(atProfile.VisitValue))
             End If
 
             For Each profileValue As TValue In atProfile.ProfileValues
-                parts.Add(profileValue.Name & "=" & Global.BESHStatNG.regression.MixedModelPostEstimation.FormatProfileValue(profileValue.Value))
+                parts.Add(profileValue.Name & "=" & Global.BESHStatNG.Core.regression.MixedModelPostEstimation.FormatProfileValue(profileValue.Value))
             Next
 
             Return String.Join(", ", parts)
@@ -165,10 +167,10 @@ Namespace ExcelCommon
             rowMask = New Boolean(n - 1) {}
             Dim matchedCount As Integer = 0
 
-            Global.BESHStatNG.WorksheetCompatibility.UdfProfilePreparation38.FillRowMask(
+            Global.BESHStatNG.Core.WorksheetCompatibility.UdfProfilePreparation38.FillRowMask(
                 design(), visits(), atProfile.VisitSpecified, atProfile.VisitValue,
                 atProfile.ProfileValues, Function(profile) profile.ColumnIndex, Function(profile) profile.Value,
-                AddressOf Global.BESHStatNG.regression.MixedModelPostEstimation.NearlyEqual, rowMask, matchedCount)
+                AddressOf Global.BESHStatNG.Core.regression.MixedModelPostEstimation.NearlyEqual, rowMask, matchedCount)
 
             If matchedCount <= 0 Then
                 errorMessage = "no observed design rows matched the supplied LS-means profile."
@@ -874,4 +876,3 @@ Namespace ExcelCommon
             Return True
         End Function
     End Class
-End Namespace

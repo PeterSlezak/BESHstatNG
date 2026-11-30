@@ -1501,25 +1501,25 @@ Public NotInheritable Class CumulativeDistributionPlotCore
 
         Select Case kind
             Case CumulativeDistributionKind.Normal
-                Return Clamp(distributions.PNorm(x, p(0), p(1)), 0.0R, 1.0R)
+                Return Clamp(Global.BESHStatNG.Core.distributions.PNorm(x, p(0), p(1)), 0.0R, 1.0R)
 
             Case CumulativeDistributionKind.Lognormal
                 If x <= 0.0R Then Return 0.0R
-                Return Clamp(distributions.PNorm(Math.Log(x), p(0), p(1)), 0.0R, 1.0R)
+                Return Clamp(Global.BESHStatNG.Core.distributions.PNorm(Math.Log(x), p(0), p(1)), 0.0R, 1.0R)
 
             Case CumulativeDistributionKind.ThreeParameterLognormal
                 Dim y As Double = x - p(2)
                 If y <= 0.0R Then Return 0.0R
-                Return Clamp(distributions.PNorm(Math.Log(y), p(0), p(1)), 0.0R, 1.0R)
+                Return Clamp(Global.BESHStatNG.Core.distributions.PNorm(Math.Log(y), p(0), p(1)), 0.0R, 1.0R)
 
             Case CumulativeDistributionKind.Gamma
                 If x <= 0.0R Then Return 0.0R
-                Return Clamp(distributions.ChiSquareCDF(2.0R * x / p(1), 2.0R * p(0)), 0.0R, 1.0R)
+                Return Clamp(Global.BESHStatNG.Core.distributions.ChiSquareCDF(2.0R * x / p(1), 2.0R * p(0)), 0.0R, 1.0R)
 
             Case CumulativeDistributionKind.ThreeParameterGamma
                 Dim y As Double = x - p(2)
                 If y <= 0.0R Then Return 0.0R
-                Return Clamp(distributions.ChiSquareCDF(2.0R * y / p(1), 2.0R * p(0)), 0.0R, 1.0R)
+                Return Clamp(Global.BESHStatNG.Core.distributions.ChiSquareCDF(2.0R * y / p(1), 2.0R * p(0)), 0.0R, 1.0R)
 
             Case CumulativeDistributionKind.Exponential
                 If x <= 0.0R Then Return 0.0R

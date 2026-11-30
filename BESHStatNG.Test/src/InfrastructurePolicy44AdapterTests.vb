@@ -3,9 +3,9 @@ Option Strict On
 Imports System
 Imports System.Globalization
 Imports System.Reflection
-Imports BESHStatNG
-Imports BESHStatNG.AppInfrastructure
-Imports BESHStatNG.ExcelCommon
+Imports BESHStatNG.Core, BESHStatNG
+Imports BESHStatNG.Core.AppInfrastructure, BESHStatNG.AppInfrastructure
+Imports BESHStatNG.Excel.Common
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
 
 <TestClass, DoNotParallelize>
@@ -29,7 +29,7 @@ Public Class InfrastructurePolicy44AdapterTests
             Assert.AreEqual("Cannot parse test field: ""bad"".", failure.Message)
             Assert.AreEqual("", UIprocedures.FormatProgressElapsedSeconds(Nothing))
             Assert.AreEqual("0.00 s", UIprocedures.FormatProgressElapsedSeconds(New Diagnostics.Stopwatch()))
-            Assert.AreEqual("1E-5", Global.BESHStatNG.ExcelCommon.NumberTextPolicy.FormatProgressDouble(0.00001))
+            Assert.AreEqual("1E-5", Global.BESHStatNG.Excel.Common.NumberTextPolicy.FormatProgressDouble(0.00001))
             Assert.AreEqual(1.25.ToString("G", UIprocedures.GetExcelNumberCulture()), UIprocedures.FormatUiDouble(1.25))
         Finally
             CultureInfo.CurrentCulture = previous

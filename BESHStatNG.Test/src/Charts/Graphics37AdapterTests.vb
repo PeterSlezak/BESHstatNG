@@ -1,12 +1,13 @@
 Option Explicit On
 Option Strict On
 Option Infer On
+Imports BESHStatNG.Core.Multivariate
 Imports System
 Imports System.Linq
 Imports System.Reflection
 Imports System.Reflection.Emit
-Imports BESHStatNG
-Imports BESHStatNG.ExcelCommon
+Imports BESHStatNG.Core, BESHStatNG
+Imports BESHStatNG.Excel.Common
 Imports Frozen37
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
 
@@ -67,7 +68,7 @@ Public Class Graphics37AdapterTests
         Assert.IsTrue(Calls(host.GetMethod("Draw")).Contains(target))
         Dim result = Calls(host.GetMethod("CreateDendrogramChart"))
         Assert.IsTrue(result.Contains(target))
-        Assert.IsTrue(result.Any(Function(m) m.Name = "CreateDendrogramLayout" AndAlso m.DeclaringType Is GetType(Multivariate.HierarchicalClusterResult)))
+        Assert.IsTrue(result.Any(Function(m) m.Name = "CreateDendrogramLayout" AndAlso m.DeclaringType Is GetType(Global.BESHStatNG.Core.Multivariate.HierarchicalClusterResult)))
         Dim rendering = Calls(target)
         Assert.IsTrue(rendering.Any(Function(m) m.DeclaringType Is GetType(DendrogramChartGeometry37) AndAlso m.Name = "Bounds"))
         For Each name In {"BaseSeries", "Clusters", "CutSeries", "LeafSeries"}

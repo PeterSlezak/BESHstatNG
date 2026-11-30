@@ -1,4 +1,6 @@
 Option Explicit On
+Imports BESHStatNG.Core
+Imports BESHStatNG.Core.regression
 Imports Microsoft.Office.Interop.Excel
 
 Namespace graphics
@@ -35,7 +37,7 @@ Namespace graphics
     Public Class CalibrationPlot
 
         ''' <summary>Calibration rows used for plotting.</summary>
-        Private ReadOnly pRows As IList(Of regression.CalibrationBinSummary)
+        Private ReadOnly pRows As IList(Of Global.BESHStatNG.Core.regression.CalibrationBinSummary)
 
         ''' <summary>Optional chart title.</summary>
         Private ReadOnly pTitle As String
@@ -51,7 +53,7 @@ Namespace graphics
         ''' </list>
         ''' </param>
         ''' <param name="title">Optional chart title. Default is <c>Calibration plot</c>.</param>
-        Public Sub New(rows As IList(Of regression.CalibrationBinSummary), Optional title As String = "Calibration plot")
+        Public Sub New(rows As IList(Of Global.BESHStatNG.Core.regression.CalibrationBinSummary), Optional title As String = "Calibration plot")
             Me.pRows = rows
             Me.pTitle = If(String.IsNullOrWhiteSpace(title), "Calibration plot", title)
         End Sub

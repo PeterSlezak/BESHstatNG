@@ -2,9 +2,9 @@ Option Explicit On
 Option Strict On
 Imports System
 Imports System.Linq
-Imports BESHStatNG
-Imports BESHStatNG.ExcelCommon
-Imports BESHStatNG.Multivariate
+Imports BESHStatNG.Core, BESHStatNG
+Imports BESHStatNG.Excel.Common
+Imports BESHStatNG.Core.Multivariate
 Namespace Global.Frozen37
 Public Class Current37
 Public Shared Function PcaLoadingPlot2D(model As PCA) As Object

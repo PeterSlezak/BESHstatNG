@@ -1,5 +1,6 @@
 Option Explicit On
 Option Strict On
+Imports BESHStatNG.Core
 
 Imports System
 Imports System.Collections.Generic
@@ -8,9 +9,9 @@ Imports System.Globalization
 Imports System.Linq
 Imports System.Text
 Imports System.Xml.Linq
-Imports BESHStatNG.ExcelCommon.Chart34.CdfSeries
+Imports BESHStatNG.Excel.Common.Chart34.CdfSeries
 
-Namespace ExcelCommon
+
     Public Enum KsPlotSeriesKind64
         Empirical = 0
         Reference = 1
@@ -252,4 +253,3 @@ Namespace ExcelCommon
             Return svg.ToString(SaveOptions.DisableFormatting)
         End Function
     End Class
-End Namespace

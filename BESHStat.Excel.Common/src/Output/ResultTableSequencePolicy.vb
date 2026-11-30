@@ -1,12 +1,13 @@
 Option Explicit On
 Option Strict On
+Imports BESHStatNG.Core
 
 Imports System
 Imports System.Collections.Generic
 Imports System.Globalization
 Imports System.Linq
 
-Namespace ExcelCommon
+
     ''' <summary>
     ''' Existing shared-table plus supplementary-table geometry. It consumes canonical
     ''' layout/regions and preserves the legacy one-unused-row and next-cursor rules.
@@ -16,7 +17,7 @@ Namespace ExcelCommon
         Private Sub New()
         End Sub
         Public Shared Function PreflightBounds(layout As OutputLayoutPlan,
-                                               supplementary As IEnumerable(Of Global.BESHStatNG.ResultTableOutputModel),
+                                               supplementary As IEnumerable(Of Global.BESHStatNG.Core.ResultTableOutputModel),
                                                maxRows As Integer, maxColumns As Integer) As OutputRectangle
             If layout Is Nothing Then Throw New ArgumentNullException(NameOf(layout))
             Dim used = layout.UsedBounds
@@ -37,7 +38,7 @@ Namespace ExcelCommon
             Return New OutputRectangle(used.StartRow, used.StartColumn, CInt(endRow), CInt(endColumn))
         End Function
         Public Shared Function OrderedRegions(layout As OutputLayoutPlan,
-                                              supplementary As IEnumerable(Of Global.BESHStatNG.ResultTableOutputModel),
+                                              supplementary As IEnumerable(Of Global.BESHStatNG.Core.ResultTableOutputModel),
                                               chartIds As IEnumerable(Of String),
                                               maxRows As Integer, maxColumns As Integer) As IReadOnlyList(Of WriteRegion)
             If layout Is Nothing OrElse layout.UsedBounds Is Nothing Then Throw New ArgumentException("Shared output requires spatial tables.")
@@ -64,4 +65,3 @@ Namespace ExcelCommon
             Return regions.AsReadOnly()
         End Function
     End Class
-End Namespace

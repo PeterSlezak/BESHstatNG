@@ -1,5 +1,6 @@
 Option Strict On
 Option Explicit On
+Imports BESHStatNG.Excel.Common
 Imports System
 Imports System.Collections.Generic
 Imports System.Drawing
@@ -44,7 +45,7 @@ Namespace Harness47
             Return False
         End If
 
-        Return ExcelCommon.NumberTextPolicy.TryIntegerValue(d, value)
+        Return Global.BESHStatNG.Excel.Common.NumberTextPolicy.TryIntegerValue(d, value)
     End Function
     Public Function ParseUiInteger(text As String,
                                Optional fieldName As String = "integer value") As Integer

@@ -1,10 +1,11 @@
 Option Explicit On
 Option Strict On
+Imports BESHStatNG.Core
 
 Imports System.Collections.Generic
-Imports BESHStatNG.AppInfrastructure
+Imports BESHStatNG.Core.AppInfrastructure
 
-Namespace ExcelCommon
+
 
     ''' <summary>
     ''' JSON/interop-friendly one-based body-cell address used by host result writers.
@@ -58,7 +59,7 @@ Namespace ExcelCommon
         Private Sub New()
         End Sub
 
-        Public Shared Function Create(model As Global.BESHStatNG.ResultTableOutputModel,
+        Public Shared Function Create(model As Global.BESHStatNG.Core.ResultTableOutputModel,
                                       pvalueSettings As PValuePresentationSettings,
                                       alpha As Double,
                                       outputTarget As SpreadsheetOutputTarget) As ResultTableWriteRequest
@@ -80,7 +81,7 @@ Namespace ExcelCommon
                 .FooterRows = model.FooterRows,
                 .TitleRows = model.TitleRows,
                 .IsResultTable = model.IsResultTable,
-                .PvalueNumberFormat = Global.BESHStatNG.PValuePresentation.BuildExcelNumberFormat(pvalueSettings),
+                .PvalueNumberFormat = Global.BESHStatNG.Core.PValuePresentation.BuildExcelNumberFormat(pvalueSettings),
                 .PvalueHighlightAlpha = safeAlpha,
                 .OutputTarget = New SpreadsheetOutputTarget With {
                     .Destination = safeTarget.Destination,
@@ -98,7 +99,7 @@ Namespace ExcelCommon
             End If
 
             If model.PvalueCells IsNot Nothing Then
-                For Each address As Global.BESHStatNG.ResultTableCellAddress In model.PvalueCells
+                For Each address As Global.BESHStatNG.Core.ResultTableCellAddress In model.PvalueCells
                     request.PvalueCells.Add(New ResultTableBodyCellAddress(address.BodyRow, address.BodyColumn))
                 Next
             End If
@@ -110,14 +111,14 @@ Namespace ExcelCommon
         ''' Converts an ordered set of result tables into independent host-neutral write requests.
         ''' The host controls spacing and pointer movement between tables.
         ''' </summary>
-        Public Shared Function CreateMany(models As IEnumerable(Of Global.BESHStatNG.ResultTableOutputModel),
+        Public Shared Function CreateMany(models As IEnumerable(Of Global.BESHStatNG.Core.ResultTableOutputModel),
                                           pvalueSettings As PValuePresentationSettings,
                                           alpha As Double,
                                           outputTarget As SpreadsheetOutputTarget) As List(Of ResultTableWriteRequest)
             If models Is Nothing Then Throw New ArgumentNullException(NameOf(models))
 
             Dim requests As New List(Of ResultTableWriteRequest)()
-            For Each model As Global.BESHStatNG.ResultTableOutputModel In models
+            For Each model As Global.BESHStatNG.Core.ResultTableOutputModel In models
                 If model Is Nothing Then
                     Throw New ArgumentException("The result-table collection contains a null table.", NameOf(models))
                 End If
@@ -163,5 +164,3 @@ Namespace ExcelCommon
             Return value
         End Function
     End Class
-
-End Namespace

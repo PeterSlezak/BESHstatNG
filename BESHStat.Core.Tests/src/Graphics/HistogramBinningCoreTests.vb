@@ -5,7 +5,7 @@ Option Infer On
 Imports System
 Imports System.Linq
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
-Imports BESHStatNG
+Imports BESHStatNG, BESHStatNG.Core
 
 ''' <summary>Direct regression tests for portable histogram bins and Gaussian overlays.</summary>
 <TestClass>

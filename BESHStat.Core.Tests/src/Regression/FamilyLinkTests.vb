@@ -4,8 +4,8 @@ Option Strict Off
 
 Imports System
 Imports System.Security.Principal
-Imports BESHStatNG
-Imports BESHStatNG.regression
+Imports BESHStatNG, BESHStatNG.Core
+Imports BESHStatNG.Core.regression
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
 'Imports NLog
 
@@ -56,7 +56,7 @@ Public Class FamilyLink_Tests
         Assert.IsInstanceOfType(LinkUtils.createLink("sqrt"), GetType(Sqrt))
         Assert.IsInstanceOfType(LinkUtils.createLink("inverse"), GetType(Inverse))
 
-        Dim p As regression.Link = LinkUtils.createLink("power", 2.0)
+        Dim p As Global.BESHStatNG.Core.regression.Link = LinkUtils.createLink("power", 2.0)
         Assert.IsInstanceOfType(p, GetType(Power))
         Assert.AreEqual(2.0, DirectCast(p, Power).pwr, 0.0, "Power exponent mismatch")
     End Sub
@@ -101,7 +101,7 @@ Public Class FamilyLink_Tests
     <TestCategory("FamilyLink")>
     <TestMethod>
     Public Sub Links_roundtrip_inverse_of_transform()
-        Dim links As regression.Link() = {
+        Dim links As Global.BESHStatNG.Core.regression.Link() = {
             New Logit(),
             New Probit(),
             New Log(),
@@ -135,7 +135,7 @@ Public Class FamilyLink_Tests
     <TestCategory("FamilyLink")>
     <TestMethod>
     Public Sub Links_derivatives_match_numeric()
-        Dim links As regression.Link() = {
+        Dim links As Global.BESHStatNG.Core.regression.Link() = {
             New Logit(),
             New Probit(),
             New Log(),
@@ -254,7 +254,7 @@ Public Class FamilyLink_Tests
     <TestCategory("FamilyLink")>
     <TestMethod>
     Public Sub Family_testLink_support_matrix_sane()
-        Dim fams As regression.Family() = {New Binomial(), New Poisson(), New Gaussian(), New Gamma(), New NegativeBinomial(0.7)}
+        Dim fams As Global.BESHStatNG.Core.regression.Family() = {New Binomial(), New Poisson(), New Gaussian(), New Gamma(), New NegativeBinomial(0.7)}
         Dim links As String() = {"Log", "Identity", "Inverse", "Sqrt", "Power", "Logit", "Probit"}
 
         For Each f In fams
@@ -278,7 +278,7 @@ Public Class FamilyLink_Tests
     <TestCategory("FamilyLink")>
     <TestMethod>
     Public Sub PowerBasedLinks_deriv2_matches_numeric_when_fixed()
-        Dim links As regression.Link() = {New Sqrt(), New Inverse(), New Power(2.0)}
+        Dim links As Global.BESHStatNG.Core.regression.Link() = {New Sqrt(), New Inverse(), New Power(2.0)}
         For Each l In links
             Dim mu As Double = If(TypeOf l Is Inverse, 2.0, 1.3)
             Dim num2 As Double = SecondDiff(Function(x) l.transform(x), mu, 0.0001)

@@ -5,7 +5,7 @@ Imports System
 Imports System.Linq
 Imports System.Globalization
 Imports System.Collections.Generic
-Imports BESHStatNG
+Imports BESHStatNG.Core
 Public Module PolarMeasuredLayoutCore
 Public Function PolarSquare(width As Double, height As Double, left As Double, top As Double) As PolarSquareLayout34
 Dim side As Double = Math.Min(width,height)

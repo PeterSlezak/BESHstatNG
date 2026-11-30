@@ -1,9 +1,11 @@
 ﻿Option Explicit On
 Option Strict On
+Imports BESHStatNG.Core
+Imports BESHStatNG.Core.distributions
 
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
-Imports Dist = BESHStatNG.distributions.Distributions
-Imports Special = BESHStatNG.StatisticalSpecialFunctions
+Imports Dist = BESHStatNG.Core.distributions.Distributions
+Imports Special = BESHStatNG.Core.StatisticalSpecialFunctions
 
 <TestClass>
 Public Class DistributionCoreTests

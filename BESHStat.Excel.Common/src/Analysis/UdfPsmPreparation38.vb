@@ -2,10 +2,10 @@ Option Explicit On
 Option Strict On
 
 Imports System
-Imports BESHStatNG.CausalInference
-Imports BESHStatNG.ExcelCommon.PropensityScoreUDFsOptions38
+Imports BESHStatNG.Core.CausalInference
+Imports BESHStatNG.Excel.Common.PropensityScoreUDFsOptions38
 
-Namespace ExcelCommon
+
     Public NotInheritable Class UdfPsmPreparation38
         Private Sub New()
         End Sub
@@ -133,4 +133,3 @@ Namespace ExcelCommon
             End Try
         End Function
     End Class
-End Namespace

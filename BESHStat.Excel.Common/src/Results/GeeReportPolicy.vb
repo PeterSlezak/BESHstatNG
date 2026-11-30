@@ -1,10 +1,12 @@
 Option Explicit On
 Option Strict On
+Imports BESHStatNG.Core
+Imports BESHStatNG.Core.regression
 Imports System
 Imports System.Collections.Generic
 Imports System.Linq
 
-Namespace ExcelCommon
+
     ''' <summary>Immutable Core response snapshot. Core prediction and input/residual axes
     ''' remain explicit. No model, callbacks, Excel cells or native chart is retained.</summary>
     Public NotInheritable Class GeeReport
@@ -71,7 +73,7 @@ Namespace ExcelCommon
     Public NotInheritable Class GeeClassificationPlan
         Private ReadOnly _options As RegressionOptions
         Private ReadOnly _rowIds As Integer()
-        Private ReadOnly _calibration As List(Of regression.CalibrationBinSummary)
+        Private ReadOnly _calibration As List(Of Global.BESHStatNG.Core.regression.CalibrationBinSummary)
         Friend Sub New(rows() As Integer, options As RegressionOptions, classification As RegressionClassificationReport)
             _rowIds = DirectCast(rows.Clone(), Integer()) : _options = options.Copy()
             _calibration = classification.CalibrationRows : Document = classification.Document
@@ -87,9 +89,9 @@ Namespace ExcelCommon
             End Get
         End Property
         Public ReadOnly Property Document As AnalysisResultDocument
-        Public ReadOnly Property CalibrationRows As List(Of regression.CalibrationBinSummary)
+        Public ReadOnly Property CalibrationRows As List(Of Global.BESHStatNG.Core.regression.CalibrationBinSummary)
             Get
-                Return If(_calibration Is Nothing, Nothing, New List(Of regression.CalibrationBinSummary)(_calibration))
+                Return If(_calibration Is Nothing, Nothing, New List(Of Global.BESHStatNG.Core.regression.CalibrationBinSummary)(_calibration))
             End Get
         End Property
         Public ReadOnly Property ChartHooks As IReadOnlyList(Of String)
@@ -162,4 +164,3 @@ Namespace ExcelCommon
                 RegressionClassificationPolicy.Compose(report.Observed, p, report.ObservationWeights, o, eventRate, "GEE Binary Classification"))
         End Function
     End Class
-End Namespace

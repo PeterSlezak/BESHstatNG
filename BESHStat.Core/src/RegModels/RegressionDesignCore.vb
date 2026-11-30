@@ -6,7 +6,7 @@ Imports System.Collections
 Imports System.Collections.Generic
 Imports System.Globalization
 Imports System.Linq
-Imports BESHStatNG.AppInfrastructure
+Imports BESHStatNG.Core.AppInfrastructure
 
 Public Enum PredictorScale
     Continuous = 0

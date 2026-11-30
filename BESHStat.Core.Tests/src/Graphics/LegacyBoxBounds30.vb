@@ -2,7 +2,7 @@ Option Explicit On
 Option Strict Off
 Imports System
 Imports System.Linq
-Imports BESHStatNG
+Imports BESHStatNG, BESHStatNG.Core
 Namespace Global.Batch30Fixtures
 Public Class LegacyBox30
     Friend pNoGroups As Integer, pData()() As Double, pNs() As Integer

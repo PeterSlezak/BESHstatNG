@@ -1,5 +1,5 @@
 using Microsoft.JSInterop;
-using BESHStatNG.ExcelCommon;
+using BESHStatNG.Excel.Common;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace BESHStat.OfficeAddin.Services;

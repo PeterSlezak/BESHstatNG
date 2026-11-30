@@ -1,7 +1,7 @@
 ﻿Option Explicit On
 
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
-Imports BESHStatNG
+Imports BESHStatNG.Core, BESHStatNG
 
 <TestClass>
 Public Class DataObjPreparationTests

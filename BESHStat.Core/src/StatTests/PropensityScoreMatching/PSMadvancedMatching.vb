@@ -171,7 +171,7 @@ Namespace CausalInference
 
             result.Weights = weights
             result.RowStratumIds = rowStrata
-            result.RetainedRows = System.Linq.Enumerable.Count(weights, Function(w) AppInfrastructure.IsFinite(w) AndAlso w > 0.0)
+            result.RetainedRows = System.Linq.Enumerable.Count(weights, Function(w) Global.BESHStatNG.Core.AppInfrastructure.IsFinite(w) AndAlso w > 0.0)
             result.DroppedRows = n - result.RetainedRows
             If result.RetainedRows = 0 Then result.Warnings.Add("Coarsened exact matching retained no rows. Use fewer bins or wider user-specified cut points.")
             If result.Strata.Any(Function(s) Not s.Retained) Then result.Warnings.Add("One or more coarsened strata contained only treated or only control observations and were assigned zero weight.")
@@ -262,7 +262,7 @@ Namespace CausalInference
                     distance = mahal
                 End If
             End If
-            If Not AppInfrastructure.IsFinite(distance) Then eligible = False
+            If Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(distance) Then eligible = False
             Return Tuple.Create(distance, psDistance, mahal, eligible)
         End Function
 
@@ -292,7 +292,7 @@ Namespace CausalInference
                 values = observations.Select(Function(o) o.PropensityScore)
             End If
             Dim sd As Double = PsmMath.StandardDeviation(values)
-            If Not AppInfrastructure.IsFinite(sd) OrElse sd <= 0.0 Then Return 1.0
+            If Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(sd) OrElse sd <= 0.0 Then Return 1.0
             Return sd
         End Function
 
@@ -305,11 +305,11 @@ Namespace CausalInference
                     x(i, j) = rows(i).Covariates(j)
                 Next
             Next
-            Dim cov As Double(,) = Global.BESHStatNG.Matrix.MatrixStatisticsCore.SampleCovariance(x)
+            Dim cov As Double(,) = Global.BESHStatNG.Core.Matrix.MatrixStatisticsCore.SampleCovariance(x)
             For j As Integer = 0 To p - 1
                 cov(j, j) += 0.0000001
             Next
-            Return Global.BESHStatNG.Matrix.MatrixDecompositionCore.InvertMatrix(cov, "CHOL")
+            Return Global.BESHStatNG.Core.Matrix.MatrixDecompositionCore.InvertMatrix(cov, "CHOL")
         End Function
 
         Private Shared Function MahalanobisDistance(a As PsmObservation, b As PsmObservation, invCov As Double(,)) As Double
@@ -326,7 +326,7 @@ Namespace CausalInference
                 Next
                 q += diff(r) * inner
             Next
-            If Not AppInfrastructure.IsFinite(q) Then Return Double.PositiveInfinity
+            If Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(q) Then Return Double.PositiveInfinity
             Return Math.Sqrt(Math.Max(0.0, q))
         End Function
 
@@ -411,7 +411,7 @@ Namespace CausalInference
                 Dim supplied As Double() = Nothing
                 If spec.CutPoints IsNot Nothing AndAlso j < spec.CutPoints.Length Then supplied = spec.CutPoints(j)
                 If supplied IsNot Nothing AndAlso supplied.Length > 0 Then
-                    cutPoints(j) = supplied.Where(Function(v) AppInfrastructure.IsFinite(v)).OrderBy(Function(v) v).Distinct().ToArray()
+                    cutPoints(j) = supplied.Where(Function(v) Global.BESHStatNG.Core.AppInfrastructure.IsFinite(v)).OrderBy(Function(v) v).Distinct().ToArray()
                 Else
                     Dim bins As Integer = If(j < p, GetBinCount(spec, j), Math.Max(2, spec.PropensityScoreBins))
                     cutPoints(j) = BuildQuantileCutPoints(GetColumnValues(input, scores, j), bins)
@@ -432,7 +432,7 @@ Namespace CausalInference
             Dim cuts As New List(Of Double)()
             For b As Integer = 1 To k - 1
                 Dim q As Double = PsmMath.Quantile(values, Convert.ToDouble(b) / Convert.ToDouble(k))
-                If AppInfrastructure.IsFinite(q) AndAlso Not cuts.Contains(q) Then cuts.Add(q)
+                If Global.BESHStatNG.Core.AppInfrastructure.IsFinite(q) AndAlso Not cuts.Contains(q) Then cuts.Add(q)
             Next
             cuts.Sort()
             Return cuts.ToArray()

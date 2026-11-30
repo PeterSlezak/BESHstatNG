@@ -1,12 +1,13 @@
 Option Explicit On
 Option Strict On
+Imports BESHStatNG.Core
 
 Imports System
 Imports System.Collections.Generic
 Imports System.Globalization
 Imports System.Linq
 
-Namespace ExcelCommon
+
     Public Enum RegressionEffectOperation
         ContinuousMain
         CategoricalMain
@@ -315,4 +316,3 @@ Namespace ExcelCommon
             Return New List(Of String) From {s}
         End Function
     End Class
-End Namespace

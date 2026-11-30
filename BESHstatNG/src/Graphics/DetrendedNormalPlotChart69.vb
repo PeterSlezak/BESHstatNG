@@ -1,4 +1,6 @@
 Option Explicit On
+Imports BESHStatNG.Core
+Imports BESHStatNG.Excel.Common
 ' Host net48 project convention (NormalPlot.vb / ChartingFunc.vb): Option Explicit On only,
 ' because the Office PIA exposes late-bound members; portable Core/Common stay Option Strict On.
 
@@ -69,18 +71,18 @@ Namespace graphics
     ''' series (observed X, signed delta), the two-point horizontal zero reference, titles,
     ''' and finite axis scales whose Y bounds always include zero and all deltas (valid for
     ''' positive-only, negative-only and all-zero residual series). Axis scales reuse the
-    ''' legacy <see cref="Global.BESHStatNG.ChartAxisScalingCore"/> result only when it is
+    ''' legacy <see cref="Global.BESHStatNG.Core.ChartAxisScalingCore"/> result only when it is
     ''' finite, ordered, positive-major-unit and enclosing all points and the zero-line
     ''' endpoints; otherwise a narrow deterministic local enclosure correction is applied,
     ''' and if no safe finite enclosing scale exists the plan is unavailable with a plot-only
     ''' diagnostic. The shared legacy scaler itself is unchanged. All getters copy.</summary>
     Public NotInheritable Class DetrendedNormalPlotPlan69
         Private ReadOnly seriesXData() As Double, seriesYData() As Double, zeroXData() As Double, zeroYData() As Double
-        Private ReadOnly xScaleData As Global.BESHStatNG.ChartAxisScaleResult, yScaleData As Global.BESHStatNG.ChartAxisScaleResult
+        Private ReadOnly xScaleData As Global.BESHStatNG.Core.ChartAxisScaleResult, yScaleData As Global.BESHStatNG.Core.ChartAxisScaleResult
 
         Private Sub New(seriesXData() As Double, seriesYData() As Double, zeroXData() As Double, zeroYData() As Double,
                         chartTitle As String, chartSubtitle As String, xAxisTitle As String, yAxisTitle As String,
-                        xScaleData As Global.BESHStatNG.ChartAxisScaleResult, yScaleData As Global.BESHStatNG.ChartAxisScaleResult,
+                        xScaleData As Global.BESHStatNG.Core.ChartAxisScaleResult, yScaleData As Global.BESHStatNG.Core.ChartAxisScaleResult,
                         diagnostic As String, available As Boolean)
             Me.seriesXData = Copy(seriesXData) : Me.seriesYData = Copy(seriesYData) : Me.zeroXData = Copy(zeroXData) : Me.zeroYData = Copy(zeroYData)
             Me.ChartTitle = If(chartTitle, "") : Me.ChartSubtitle = If(chartSubtitle, "")
@@ -99,7 +101,7 @@ Namespace graphics
 
         ''' <summary>True when the scale is finite, ordered, has a positive finite major unit
         ''' and encloses the whole [lo, hi] extent (all points and zero-line endpoints).</summary>
-        Friend Shared Function ScaleEncloses(scale As Global.BESHStatNG.ChartAxisScaleResult, lo As Double, hi As Double) As Boolean
+        Friend Shared Function ScaleEncloses(scale As Global.BESHStatNG.Core.ChartAxisScaleResult, lo As Double, hi As Double) As Boolean
             Return scale IsNot Nothing AndAlso Finite(scale.Min) AndAlso Finite(scale.Max) AndAlso Finite(scale.Scale) AndAlso
                    scale.Min <= lo AndAlso scale.Max >= hi AndAlso scale.Max > scale.Min AndAlso scale.Scale > 0
         End Function
@@ -108,9 +110,9 @@ Namespace graphics
         ''' correction that expands outward to include the exact extremal coordinates (keeping a
         ''' valid legacy major unit when present, else a finite fallback major unit). Returns
         ''' Nothing when no safe finite enclosing scale exists.</summary>
-        Friend Shared Function BuildScale(lo As Double, hi As Double) As Global.BESHStatNG.ChartAxisScaleResult
+        Friend Shared Function BuildScale(lo As Double, hi As Double) As Global.BESHStatNG.Core.ChartAxisScaleResult
             If Not Finite(lo) OrElse Not Finite(hi) OrElse lo > hi Then Return Nothing
-            Dim legacy = Global.BESHStatNG.ChartAxisScalingCore.Compute(lo, hi)
+            Dim legacy = Global.BESHStatNG.Core.ChartAxisScalingCore.Compute(lo, hi)
             If ScaleEncloses(legacy, lo, hi) Then Return legacy
             Dim nMin As Double, nMax As Double, major As Double
             If legacy IsNot Nothing AndAlso Finite(legacy.Min) AndAlso Finite(legacy.Max) AndAlso Finite(legacy.Scale) AndAlso legacy.Scale > 0 Then
@@ -129,12 +131,12 @@ Namespace graphics
                 If Not Finite(major) OrElse major <= 0 Then major = 1.0R
             End If
             If Not Finite(nMin) OrElse Not Finite(nMax) OrElse nMax <= nMin Then Return Nothing
-            Dim corrected = New Global.BESHStatNG.ChartAxisScaleResult(nMin, nMax, major)
+            Dim corrected = New Global.BESHStatNG.Core.ChartAxisScaleResult(nMin, nMax, major)
             If Not ScaleEncloses(corrected, lo, hi) Then Return Nothing
             Return corrected
         End Function
 
-        Public Shared Function Build(spec As ExcelCommon.DetrendedNormalPlotSpec68, varName As String) As DetrendedNormalPlotPlan69
+        Public Shared Function Build(spec As Global.BESHStatNG.Excel.Common.DetrendedNormalPlotSpec68, varName As String) As DetrendedNormalPlotPlan69
             If spec Is Nothing Then Return New DetrendedNormalPlotPlan69(Array.Empty(Of Double)(), Array.Empty(Of Double)(), Array.Empty(Of Double)(), Array.Empty(Of Double)(), "", "", "", "", Nothing, Nothing, "Detrended normal Q-Q: missing 68 spec.", False)
             If Not spec.Available Then Return New DetrendedNormalPlotPlan69(Array.Empty(Of Double)(), Array.Empty(Of Double)(), Array.Empty(Of Double)(), Array.Empty(Of Double)(), spec.ChartTitle, "", spec.XAxisTitle, spec.YAxisTitle, Nothing, Nothing, spec.Diagnostic, False)
             Dim x = spec.X, delta = spec.Delta
@@ -185,13 +187,13 @@ Namespace graphics
             End Get
         End Property
 
-        Public ReadOnly Property XScale As Global.BESHStatNG.ChartAxisScaleResult
+        Public ReadOnly Property XScale As Global.BESHStatNG.Core.ChartAxisScaleResult
             Get
                 Return xScaleData
             End Get
         End Property
 
-        Public ReadOnly Property YScale As Global.BESHStatNG.ChartAxisScaleResult
+        Public ReadOnly Property YScale As Global.BESHStatNG.Core.ChartAxisScaleResult
             Get
                 Return yScaleData
             End Get

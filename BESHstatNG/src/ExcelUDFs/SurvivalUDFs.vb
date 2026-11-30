@@ -1,5 +1,8 @@
 Option Explicit On
 Option Strict On
+Imports BESHStatNG.Core
+Imports BESHStatNG.Core.survival
+Imports BESHStatNG.Excel.Common
 
 Imports System.Globalization
 Imports System.Windows.Forms.VisualStyles.VisualStyleElement
@@ -280,13 +283,13 @@ Namespace WorksheetFunctions
                 Dim alphaValue As Double = 0.05
                 If Not TryParseAlpha(alpha, alphaValue) Then Return ExcelError.ExcelErrorNum
 
-                Dim records As List(Of survival.SurvivalRecord) = Nothing
+                Dim records As List(Of Global.BESHStatNG.Core.survival.SurvivalRecord) = Nothing
                 If Not Global.BESHStatNG.UdfDataImport.TryGetKaplanMeierRecords(time, status, group, records) Then Return ExcelError.ExcelErrorNum
 
-                Dim km As New survival.Survival_KM_LR(records)
+                Dim km As New Global.BESHStatNG.Core.survival.Survival_KM_LR(records)
                 Dim outObj As Object() = km.SurvivalCurveTabularOutput(alphaValue)
 
-                Return Global.BESHStatNG.ExcelCommon.UdfW2CompletionReports38.BuildKaplanMeierTable(outObj, ExcelError.ExcelErrorNum)
+                Return Global.BESHStatNG.Excel.Common.UdfW2CompletionReports38.BuildKaplanMeierTable(outObj, ExcelError.ExcelErrorNum)
 
             Catch ex As Exception
                 Return LoggedUdfError("BESH.SURV.KM_TABLE", ex, ExcelError.ExcelErrorValue)

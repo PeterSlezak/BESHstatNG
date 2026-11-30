@@ -1,4 +1,7 @@
 ﻿Option Explicit On
+Imports BESHStatNG.Core
+Imports BESHStatNG.Core.regression
+Imports BESHStatNG.Excel.Common
 
 Imports System
 Imports System.Collections.Generic
@@ -35,9 +38,9 @@ Namespace regression
 
         ' Portable section selection/composition; UDF conversion and ROC/chart methods stay here.
         Public Function ComposeGlmReport(y() As Double, p() As Double, weights() As Double,
-                                         options As ExcelCommon.RegressionOptions,
-                                         Optional eventRate As Double = Double.NaN) As ExcelCommon.RegressionClassificationReport
-            Return ExcelCommon.RegressionClassificationPolicy.Compose(y, p, weights, options, eventRate)
+                                         options As Global.BESHStatNG.Excel.Common.RegressionOptions,
+                                         Optional eventRate As Double = Double.NaN) As Global.BESHStatNG.Excel.Common.RegressionClassificationReport
+            Return Global.BESHStatNG.Excel.Common.RegressionClassificationPolicy.Compose(y, p, weights, options, eventRate)
         End Function
 
         ''' <summary>
@@ -67,7 +70,7 @@ Namespace regression
         ''' </summary>
         Public Function BuildBinaryCrosstabUdfOutput(summary As BinaryClassificationSummary,
                                                      Optional includeHeader As Boolean = True) As Object
-            Return Global.BESHStatNG.ExcelCommon.UdfClassificationReportPreparation38.BuildBinaryCrosstabUdfOutput(summary, MissingOutputValue, includeHeader)
+            Return Global.BESHStatNG.Excel.Common.UdfClassificationReportPreparation38.BuildBinaryCrosstabUdfOutput(summary, MissingOutputValue, includeHeader)
         End Function
 
         ''' <summary>
@@ -75,7 +78,7 @@ Namespace regression
         ''' </summary>
         Public Function BuildThresholdTableUdfOutput(rows As IList(Of BinaryThresholdRow),
                                                      Optional includeHeader As Boolean = True) As Object
-            Return Global.BESHStatNG.ExcelCommon.UdfClassificationReportPreparation38.BuildThresholdTableUdfOutput(rows, MissingOutputValue, includeHeader)
+            Return Global.BESHStatNG.Excel.Common.UdfClassificationReportPreparation38.BuildThresholdTableUdfOutput(rows, MissingOutputValue, includeHeader)
         End Function
 
         ''' <summary>
@@ -83,7 +86,7 @@ Namespace regression
         ''' </summary>
         Public Function BuildCalibrationTableUdfOutput(rows As IList(Of CalibrationBinSummary),
                                                        Optional includeHeader As Boolean = True) As Object
-            Return Global.BESHStatNG.ExcelCommon.UdfClassificationReportPreparation38.BuildCalibrationTableUdfOutput(rows, MissingOutputValue, includeHeader)
+            Return Global.BESHStatNG.Excel.Common.UdfClassificationReportPreparation38.BuildCalibrationTableUdfOutput(rows, MissingOutputValue, includeHeader)
         End Function
 
         ''' <summary>
@@ -124,7 +127,7 @@ Namespace regression
                                                  Optional n As Double = Double.NaN,
                                                  Optional eventRate As Double = Double.NaN,
                                                  Optional includeHeader As Boolean = True) As Object
-            Return Global.BESHStatNG.ExcelCommon.UdfClassificationReportPreparation38.BuildBrierScoreUdfOutput(score, MissingOutputValue, n, eventRate, includeHeader)
+            Return Global.BESHStatNG.Excel.Common.UdfClassificationReportPreparation38.BuildBrierScoreUdfOutput(score, MissingOutputValue, n, eventRate, includeHeader)
         End Function
 
         ''' <summary>

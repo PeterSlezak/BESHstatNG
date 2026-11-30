@@ -1,6 +1,10 @@
-﻿Imports BESHStatNG.ExcelCommon
+﻿Imports BESHStatNG.Core
+Imports BESHStatNG.Core.Agreement
+Imports BESHStatNG.Core.DataManagement
+Imports BESHStatNG.Core.equivalencetests
+Imports BESHStatNG.Excel.Common
 Imports System.Security.Cryptography
-Imports BESHStatNG.AppInfrastructure
+Imports BESHStatNG.Core.AppInfrastructure, BESHStatNG.AppInfrastructure
 Imports Microsoft.Office.Interop.Excel
 
 Public Class Ui9ANOVA2nested
@@ -115,7 +119,7 @@ Public Class Ui9ANOVA2nested
 
         If byIdData.varNames.Length = 0 Then
             strErr = "Zero valid data!"
-            AppInfrastructure.CoreServices.Log("Zero valid data!", AppInfrastructure.LogMsgType.Warn)
+            Global.BESHStatNG.Core.AppInfrastructure.CoreServices.Log("Zero valid data!", Global.BESHStatNG.Core.AppInfrastructure.LogMsgType.Warn)
             Return Nothing
         End If
 
@@ -157,7 +161,7 @@ Public Class Ui9ANOVA2nested
 
         If byIdData.varNames.Length = 0 Then
             strErr = "Zero valid data!"
-            AppInfrastructure.CoreServices.Log("Zero valid data!", AppInfrastructure.LogMsgType.Warn)
+            Global.BESHStatNG.Core.AppInfrastructure.CoreServices.Log("Zero valid data!", Global.BESHStatNG.Core.AppInfrastructure.LogMsgType.Warn)
             Return Nothing
         End If
 
@@ -177,12 +181,12 @@ Public Class Ui9ANOVA2nested
 
         Dim hasSubjectIds As Boolean = (d.X.GetLength(1) = 3)
         If hasSubjectIds Then
-            subIds = Global.BESHStatNG.DataManagement.ArrayUtilities.GetColumn(d.X, 0)
-            x = Global.BESHStatNG.DataManagement.ArrayUtilities.Array2dblArray(Global.BESHStatNG.DataManagement.ArrayUtilities.GetColumn(d.X, 1))
-            y = Global.BESHStatNG.DataManagement.ArrayUtilities.Array2dblArray(Global.BESHStatNG.DataManagement.ArrayUtilities.GetColumn(d.X, 2))
+            subIds = Global.BESHStatNG.Core.DataManagement.ArrayUtilities.GetColumn(d.X, 0)
+            x = Global.BESHStatNG.Core.DataManagement.ArrayUtilities.Array2dblArray(Global.BESHStatNG.Core.DataManagement.ArrayUtilities.GetColumn(d.X, 1))
+            y = Global.BESHStatNG.Core.DataManagement.ArrayUtilities.Array2dblArray(Global.BESHStatNG.Core.DataManagement.ArrayUtilities.GetColumn(d.X, 2))
         Else
-            x = Global.BESHStatNG.DataManagement.ArrayUtilities.Array2dblArray(Global.BESHStatNG.DataManagement.ArrayUtilities.GetColumn(d.X, 0))
-            y = Global.BESHStatNG.DataManagement.ArrayUtilities.Array2dblArray(Global.BESHStatNG.DataManagement.ArrayUtilities.GetColumn(d.X, 1))
+            x = Global.BESHStatNG.Core.DataManagement.ArrayUtilities.Array2dblArray(Global.BESHStatNG.Core.DataManagement.ArrayUtilities.GetColumn(d.X, 0))
+            y = Global.BESHStatNG.Core.DataManagement.ArrayUtilities.Array2dblArray(Global.BESHStatNG.Core.DataManagement.ArrayUtilities.GetColumn(d.X, 1))
         End If
 
         Dim lowerAllowable As Double = Double.NaN
@@ -197,9 +201,9 @@ Public Class Ui9ANOVA2nested
             End If
         End If
 
-        Dim projected = ExcelCommon.PairedOptionPolicy.ProjectBland(Me.cmbBlandMode.SelectedIndex, Me.cmbBlandScale.SelectedIndex,
+        Dim projected = Global.BESHStatNG.Excel.Common.PairedOptionPolicy.ProjectBland(Me.cmbBlandMode.SelectedIndex, Me.cmbBlandScale.SelectedIndex,
             Me.optBlandBootstrap.Checked, Me.optBlandBootstrapBCa.Checked, Me.optBlandJackknife.Checked)
-        Dim opts As New Agreement.BlandAltmanOptions With {
+        Dim opts As New Global.BESHStatNG.Core.Agreement.BlandAltmanOptions With {
         .Mode = projected.Mode,
         .Scale = projected.Scale,
         .CiMethod = projected.CiMethod,
@@ -217,7 +221,7 @@ Public Class Ui9ANOVA2nested
         Dim selection As New BlandRequestSelection(opts, Me.cmbBlandXAxis.SelectedIndex, Me.cmbBlandPlotMode.SelectedIndex)
         opts = selection.CreateOptions()
 
-        If Not WindowsPairedInputAdapter.Accept(ExcelCommon.PairedOptionPolicy.ValidateBland(opts, x, y), decisionErr) Then
+        If Not WindowsPairedInputAdapter.Accept(Global.BESHStatNG.Excel.Common.PairedOptionPolicy.ValidateBland(opts, x, y), decisionErr) Then
             MsgBox(decisionErr, vbExclamation)
             Exit Sub
         End If
@@ -227,15 +231,15 @@ Public Class Ui9ANOVA2nested
         Dim physicalRows As Integer() = Nothing
         blandSourceRows.TryGetValue(d, physicalRows)
         Dim axis As New AgreementInputAxis(x.Length, {referenceName, testName}, physicalRows, x, y, subIds)
-        Dim ba As New Agreement.BlandAltmanAgreement(axis.First(), axis.Second(), referenceName, testName, opts)
+        Dim ba As New Global.BESHStatNG.Core.Agreement.BlandAltmanAgreement(axis.First(), axis.Second(), referenceName, testName, opts)
         Dim fit = ba.Fit()
         Dim res = ba.wrapResults()
 
         If runDecisionLimits Then
-            Dim biasAssessment = equivalencetests.EquivalenceNonInferiorityMethods.AssessAllowableBias(
+            Dim biasAssessment = Global.BESHStatNG.Core.equivalencetests.EquivalenceNonInferiorityMethods.AssessAllowableBias(
             fit, lowerAllowable, upperAllowable)
 
-            Dim loaAssessment = equivalencetests.EquivalenceNonInferiorityMethods.AssessBlandAltmanAgainstDecisionLimits(
+            Dim loaAssessment = Global.BESHStatNG.Core.equivalencetests.EquivalenceNonInferiorityMethods.AssessBlandAltmanAgainstDecisionLimits(
             fit, lowerAllowable, upperAllowable)
 
             Dim scaleText As String = If(String.IsNullOrWhiteSpace(Me.cmbBlandScale.Text), "Raw difference", Me.cmbBlandScale.Text)
@@ -263,7 +267,7 @@ Public Class Ui9ANOVA2nested
         Dim WriteRes = New ExcelDnaResultWriter
         Dim bGrouped As Boolean = False
         Dim x() As Double = Nothing, y() As Double = Nothing, grp() As Object = Nothing
-        Dim pb As Agreement.PassinbBablok = Nothing
+        Dim pb As Global.BESHStatNG.Core.Agreement.PassinbBablok = Nothing
 
         If d.X.GetLength(1) = 2 Then
             bGrouped = False
@@ -272,15 +276,15 @@ Public Class Ui9ANOVA2nested
         End If
 
         If bGrouped Then
-            grp = Global.BESHStatNG.DataManagement.ArrayUtilities.GetColumn(d.X, 0)
-            x = Global.BESHStatNG.DataManagement.ArrayUtilities.Array2dblArray(Global.BESHStatNG.DataManagement.ArrayUtilities.GetColumn(d.X, 1))
-            y = Global.BESHStatNG.DataManagement.ArrayUtilities.Array2dblArray(Global.BESHStatNG.DataManagement.ArrayUtilities.GetColumn(d.X, 2))
-            pb = New Agreement.PassinbBablok(x, y, d.varNames(1), d.varNames(2), grp, d.varNames(0))
+            grp = Global.BESHStatNG.Core.DataManagement.ArrayUtilities.GetColumn(d.X, 0)
+            x = Global.BESHStatNG.Core.DataManagement.ArrayUtilities.Array2dblArray(Global.BESHStatNG.Core.DataManagement.ArrayUtilities.GetColumn(d.X, 1))
+            y = Global.BESHStatNG.Core.DataManagement.ArrayUtilities.Array2dblArray(Global.BESHStatNG.Core.DataManagement.ArrayUtilities.GetColumn(d.X, 2))
+            pb = New Global.BESHStatNG.Core.Agreement.PassinbBablok(x, y, d.varNames(1), d.varNames(2), grp, d.varNames(0))
             pb.GroupedBlockPassingBablok()
         Else
-            x = Global.BESHStatNG.DataManagement.ArrayUtilities.Array2dblArray(Global.BESHStatNG.DataManagement.ArrayUtilities.GetColumn(d.X, 0))
-            y = Global.BESHStatNG.DataManagement.ArrayUtilities.Array2dblArray(Global.BESHStatNG.DataManagement.ArrayUtilities.GetColumn(d.X, 1))
-            pb = New Agreement.PassinbBablok(x, y, d.varNames(0), d.varNames(1))
+            x = Global.BESHStatNG.Core.DataManagement.ArrayUtilities.Array2dblArray(Global.BESHStatNG.Core.DataManagement.ArrayUtilities.GetColumn(d.X, 0))
+            y = Global.BESHStatNG.Core.DataManagement.ArrayUtilities.Array2dblArray(Global.BESHStatNG.Core.DataManagement.ArrayUtilities.GetColumn(d.X, 1))
+            pb = New Global.BESHStatNG.Core.Agreement.PassinbBablok(x, y, d.varNames(0), d.varNames(1))
             pb.PassingBablokCI()
         End If
 
@@ -426,7 +430,7 @@ Public Class Ui9ANOVA2nested
         lowerAllowable = ParseUiDouble(Me.tbBlandLowerAllowable.Text, "Lower acceptable limit")
         upperAllowable = ParseUiDouble(Me.tbBlandUpperAllowable.Text, "Upper acceptable limit")
 
-        Return WindowsPairedInputAdapter.Accept(ExcelCommon.PairedOptionPolicy.ValidateLimits(True, lowerAllowable, upperAllowable), errText)
+        Return WindowsPairedInputAdapter.Accept(Global.BESHStatNG.Excel.Common.PairedOptionPolicy.ValidateLimits(True, lowerAllowable, upperAllowable), errText)
     End Function
 
     Private Sub ApplyBlandDecisionLimitState()
@@ -467,7 +471,7 @@ Public Class Ui9ANOVA2nested
             scaleHint & repeatedHint
     End Sub
 
-    Private Function BuildBlandAllowableBiasTable(resBias As equivalencetests.MarginCiAssessmentResult,
+    Private Function BuildBlandAllowableBiasTable(resBias As Global.BESHStatNG.Core.equivalencetests.MarginCiAssessmentResult,
                                               analysisScaleText As String,
                                               usedRepeatedModel As Boolean) As ResultTable
         Dim t As New ResultTable
@@ -489,7 +493,7 @@ Public Class Ui9ANOVA2nested
         Return t
     End Function
 
-    Private Function BuildBlandDecisionLimitTable(resDecision As equivalencetests.BlandAltmanDecisionLimitAssessmentResult,
+    Private Function BuildBlandDecisionLimitTable(resDecision As Global.BESHStatNG.Core.equivalencetests.BlandAltmanDecisionLimitAssessmentResult,
                                               analysisScaleText As String,
                                               usedRepeatedModel As Boolean) As ResultTable
         Dim t As New ResultTable

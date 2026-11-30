@@ -2,8 +2,8 @@
 Imports System
 Imports System.Collections.Generic
 Imports System.Linq
-Imports BESHStatNG
-Imports BESHStatNG.Multivariate
+Imports BESHStatNG, BESHStatNG.Core
+Imports BESHStatNG.Core.Multivariate
 
 ' Direct Core tests: keep the Framework originals for boundary/integration checks.
 

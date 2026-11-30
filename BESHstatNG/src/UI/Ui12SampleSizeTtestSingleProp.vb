@@ -1,8 +1,8 @@
-﻿Imports BESHStatNG.ExcelCommon
+﻿Imports BESHStatNG.Excel.Common
 Imports System.IO
 Imports System.Windows.Forms
-Imports BESHStatNG.AppInfrastructure
-Imports BESHStatNG.SampleSizeCalc
+Imports BESHStatNG.Core.AppInfrastructure, BESHStatNG.AppInfrastructure
+Imports BESHStatNG.Core.SampleSizeCalc
 Imports Microsoft.Office.Interop.Excel
 
 Public Class Ui12SampleSizeTtestSingleProp

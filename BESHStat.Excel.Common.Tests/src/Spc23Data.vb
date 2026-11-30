@@ -1,6 +1,6 @@
 Option Explicit On
 Option Strict On
-Imports BESHStatNG.StatisticalProcessControl
+Imports BESHStatNG.Core.StatisticalProcessControl
 Public NotInheritable Class Spc23Data
     Public Const DatasetSha As String = "b3c5c52b1a1c570342b89cbee53045085a4c64eb32084596147afd16c2d75a7c"
     Public Shared ReadOnly Charts As SpcChartType() = {SpcChartType.HotellingT2,SpcChartType.GeneralizedVariance,SpcChartType.PcaT2,SpcChartType.PcaQ,SpcChartType.Mewma,SpcChartType.Mcusum}

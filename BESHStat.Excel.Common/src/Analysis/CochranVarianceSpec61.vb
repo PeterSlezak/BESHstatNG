@@ -1,11 +1,12 @@
 Option Strict On
+Imports BESHStatNG.Core
 Imports System
 Imports System.Linq
 Imports System.Globalization
 Imports System.Collections.Generic
 Imports System.Xml.Linq
-Imports BESHStatNG.parametric
-Namespace ExcelCommon
+Imports BESHStatNG.Core.parametric
+
     'Original squared units. Both line roles travel with one exact inference result.
     Public NotInheritable Class CochranVarianceSpec61
         Private ReadOnly _labels As String()
@@ -93,4 +94,3 @@ Namespace ExcelCommon
             Return root.ToString()
         End Function
     End Class
-End Namespace

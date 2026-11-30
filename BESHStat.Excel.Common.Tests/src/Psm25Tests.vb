@@ -7,9 +7,9 @@ Imports System.Globalization
 Imports System.Linq
 Imports System.Text
 Imports System.Xml.Linq
-Imports BESHStatNG
-Imports BESHStatNG.CausalInference
-Imports BESHStatNG.ExcelCommon
+Imports BESHStatNG.Core, BESHStatNG
+Imports BESHStatNG.Core.CausalInference
+Imports BESHStatNG.Excel.Common
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
 
 <TestClass>

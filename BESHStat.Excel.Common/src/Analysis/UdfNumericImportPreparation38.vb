@@ -1,12 +1,13 @@
 Option Explicit On
 Option Strict On
+Imports BESHStatNG.Core.WorksheetCompatibility
 
 Imports System
 Imports System.Collections.Generic
 Imports System.Globalization
 Imports System.Linq
 
-Namespace ExcelCommon
+
     Public NotInheritable Class UdfNumericImportPreparation38
         Private Sub New()
         End Sub
@@ -78,7 +79,7 @@ Namespace ExcelCommon
             groupMatrices = New List(Of Double(,))()
             groupNames = New List(Of String)(order)
             For Each label As String In order
-                groupMatrices.Add(Global.BESHStatNG.WorksheetCompatibility.UdfNumericPreparation38.RowsToMatrix(buckets(label), dataCols))
+                groupMatrices.Add(Global.BESHStatNG.Core.WorksheetCompatibility.UdfNumericPreparation38.RowsToMatrix(buckets(label), dataCols))
             Next
 
             Return True
@@ -370,4 +371,3 @@ Namespace ExcelCommon
         End Sub
 
     End Class
-End Namespace

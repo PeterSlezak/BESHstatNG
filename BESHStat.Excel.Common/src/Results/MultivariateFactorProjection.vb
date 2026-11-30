@@ -1,11 +1,12 @@
 Option Explicit On
 Option Strict On
+Imports BESHStatNG.Core
 Imports System
 Imports System.Collections.Generic
 Imports System.Linq
-Imports BESHStatNG.Multivariate
+Imports BESHStatNG.Core.Multivariate
 
-Namespace ExcelCommon
+
     Public NotInheritable Class MultivariateFactorObservation
         Friend Sub New(activeOrdinal As Integer, coreRowId As Integer, inputOrdinal As Integer?, sourceRowId As Integer?, state As MultivariateMappingState)
             Me.ActiveOrdinal = activeOrdinal : Me.CoreRowId = coreRowId : Me.InputOrdinal = inputOrdinal
@@ -116,4 +117,3 @@ Namespace ExcelCommon
             Return New MultivariateFactorProjection(request, model)
         End Function
     End Class
-End Namespace

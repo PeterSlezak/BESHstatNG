@@ -1,9 +1,10 @@
 Option Explicit On
 Option Strict On
+Imports BESHStatNG.Core.Agreement
 Imports System
 Imports System.Collections.Generic
 
-Namespace ExcelCommon
+
     Public Enum PairedDifferenceDirection
         FirstMinusSecond = 0
         SecondMinusFirst = 1
@@ -39,29 +40,29 @@ Namespace ExcelCommon
         End Function
 
         ''' <summary>Exact legacy UI fallback/precedence, with no fitting or unit conversion.</summary>
-        Public Shared Function ProjectBland(modeIndex As Integer, scaleIndex As Integer, bootstrap As Boolean, bca As Boolean, jackknife As Boolean) As Agreement.BlandAltmanOptions
-            Return New Agreement.BlandAltmanOptions With {
-                .Mode = If(modeIndex = 1, Agreement.RepeatedBlandAltmanMode.SimplePairs, If(modeIndex = 2, Agreement.RepeatedBlandAltmanMode.RepeatedBySubject, Agreement.RepeatedBlandAltmanMode.Auto)),
-                .Scale = If(scaleIndex >= 0 AndAlso scaleIndex <= 4, CType(scaleIndex, Agreement.BlandAltmanScale), Agreement.BlandAltmanScale.RawDifference),
-                .CiMethod = If(bootstrap, Agreement.AgreementCiMethod.BootstrapPercentile, If(bca, Agreement.AgreementCiMethod.BootstrapBCa, If(jackknife, Agreement.AgreementCiMethod.Jackknife, Agreement.AgreementCiMethod.Analytical)))
+        Public Shared Function ProjectBland(modeIndex As Integer, scaleIndex As Integer, bootstrap As Boolean, bca As Boolean, jackknife As Boolean) As Global.BESHStatNG.Core.Agreement.BlandAltmanOptions
+            Return New Global.BESHStatNG.Core.Agreement.BlandAltmanOptions With {
+                .Mode = If(modeIndex = 1, Global.BESHStatNG.Core.Agreement.RepeatedBlandAltmanMode.SimplePairs, If(modeIndex = 2, Global.BESHStatNG.Core.Agreement.RepeatedBlandAltmanMode.RepeatedBySubject, Global.BESHStatNG.Core.Agreement.RepeatedBlandAltmanMode.Auto)),
+                .Scale = If(scaleIndex >= 0 AndAlso scaleIndex <= 4, CType(scaleIndex, Global.BESHStatNG.Core.Agreement.BlandAltmanScale), Global.BESHStatNG.Core.Agreement.BlandAltmanScale.RawDifference),
+                .CiMethod = If(bootstrap, Global.BESHStatNG.Core.Agreement.AgreementCiMethod.BootstrapPercentile, If(bca, Global.BESHStatNG.Core.Agreement.AgreementCiMethod.BootstrapBCa, If(jackknife, Global.BESHStatNG.Core.Agreement.AgreementCiMethod.Jackknife, Global.BESHStatNG.Core.Agreement.AgreementCiMethod.Analytical)))
             }
         End Function
 
-        Public Shared Function ValidateBland(options As Agreement.BlandAltmanOptions, x As IReadOnlyList(Of Double), y As IReadOnlyList(Of Double)) As SpreadsheetValidationReport
+        Public Shared Function ValidateBland(options As Global.BESHStatNG.Core.Agreement.BlandAltmanOptions, x As IReadOnlyList(Of Double), y As IReadOnlyList(Of Double)) As SpreadsheetValidationReport
             Dim issues As New List(Of SpreadsheetValidationIssue)
             If options Is Nothing OrElse x Is Nothing OrElse y Is Nothing OrElse x.Count = 0 OrElse x.Count <> y.Count Then
                 Add(issues, "bland.shape", "Matching nonempty paired values and options are required.", "input")
                 Return New SpreadsheetValidationReport(issues)
             End If
             issues.AddRange(Validate(options.Alpha, PairedAlternative.TwoSided, PairedDifferenceDirection.SecondMinusFirst).Issues)
-            If Not [Enum].IsDefined(GetType(Agreement.BlandAltmanScale), options.Scale) Then Add(issues, "bland.scale", "Unknown scale.", "options.scale")
-            If Not [Enum].IsDefined(GetType(Agreement.RepeatedBlandAltmanMode), options.Mode) Then Add(issues, "bland.mode", "Unknown mode.", "options.mode")
-            If Not [Enum].IsDefined(GetType(Agreement.AgreementCiMethod), options.CiMethod) Then Add(issues, "bland.ci", "Unknown interval method.", "options.ci")
+            If Not [Enum].IsDefined(GetType(Global.BESHStatNG.Core.Agreement.BlandAltmanScale), options.Scale) Then Add(issues, "bland.scale", "Unknown scale.", "options.scale")
+            If Not [Enum].IsDefined(GetType(Global.BESHStatNG.Core.Agreement.RepeatedBlandAltmanMode), options.Mode) Then Add(issues, "bland.mode", "Unknown mode.", "options.mode")
+            If Not [Enum].IsDefined(GetType(Global.BESHStatNG.Core.Agreement.AgreementCiMethod), options.CiMethod) Then Add(issues, "bland.ci", "Unknown interval method.", "options.ci")
             If options.SubjectIds IsNot Nothing AndAlso options.SubjectIds.Length <> x.Count Then Add(issues, "bland.subjects", "Subject IDs must match the paired observations.", "options.subjectIds")
-            If options.Mode = Agreement.RepeatedBlandAltmanMode.RepeatedBySubject AndAlso options.SubjectIds Is Nothing AndAlso Not options.AllowFallbackToSimple Then Add(issues, "bland.subjects.required", "Repeated mode requires subject IDs when fallback is disabled.", "options.subjectIds")
+            If options.Mode = Global.BESHStatNG.Core.Agreement.RepeatedBlandAltmanMode.RepeatedBySubject AndAlso options.SubjectIds Is Nothing AndAlso Not options.AllowFallbackToSimple Then Add(issues, "bland.subjects.required", "Repeated mode requires subject IDs when fallback is disabled.", "options.subjectIds")
             For i = 0 To x.Count - 1
-                Dim requiresSubject = options.Mode = Agreement.RepeatedBlandAltmanMode.RepeatedBySubject OrElse
-                    (options.Mode = Agreement.RepeatedBlandAltmanMode.Auto AndAlso options.SubjectIds IsNot Nothing)
+                Dim requiresSubject = options.Mode = Global.BESHStatNG.Core.Agreement.RepeatedBlandAltmanMode.RepeatedBySubject OrElse
+                    (options.Mode = Global.BESHStatNG.Core.Agreement.RepeatedBlandAltmanMode.Auto AndAlso options.SubjectIds IsNot Nothing)
                 If requiresSubject AndAlso options.SubjectIds IsNot Nothing AndAlso options.SubjectIds.Length = x.Count Then
                     Dim subject = options.SubjectIds(i)
                     If subject Is Nothing OrElse Convert.IsDBNull(subject) OrElse
@@ -77,10 +78,10 @@ Namespace ExcelCommon
                 End If
                 Dim invalid As Boolean = False
                 Select Case options.Scale
-                    Case Agreement.BlandAltmanScale.PercentOfMean : invalid = invalid OrElse (x(i) + y(i)) * 0.5 = 0
-                    Case Agreement.BlandAltmanScale.PercentOfReference : invalid = invalid OrElse x(i) = 0
-                    Case Agreement.BlandAltmanScale.PercentOfTest : invalid = invalid OrElse y(i) = 0
-                    Case Agreement.BlandAltmanScale.LogRatio : invalid = invalid OrElse x(i) <= 0 OrElse y(i) <= 0
+                    Case Global.BESHStatNG.Core.Agreement.BlandAltmanScale.PercentOfMean : invalid = invalid OrElse (x(i) + y(i)) * 0.5 = 0
+                    Case Global.BESHStatNG.Core.Agreement.BlandAltmanScale.PercentOfReference : invalid = invalid OrElse x(i) = 0
+                    Case Global.BESHStatNG.Core.Agreement.BlandAltmanScale.PercentOfTest : invalid = invalid OrElse y(i) = 0
+                    Case Global.BESHStatNG.Core.Agreement.BlandAltmanScale.LogRatio : invalid = invalid OrElse x(i) <= 0 OrElse y(i) <= 0
                 End Select
                 If invalid Then issues.Add(New SpreadsheetValidationIssue("bland.scale.domain", SpreadsheetValidationSeverity.Error, "Paired values are outside the active scale's domain.", "input.pairs", i + 1))
             Next
@@ -94,4 +95,3 @@ Namespace ExcelCommon
             issues.Add(New SpreadsheetValidationIssue(code, SpreadsheetValidationSeverity.Error, message, field))
         End Sub
     End Class
-End Namespace

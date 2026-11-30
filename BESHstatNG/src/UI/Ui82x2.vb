@@ -1,7 +1,9 @@
-﻿Imports System.Drawing
+﻿Imports BESHStatNG.Core
+Imports BESHStatNG.Excel.Common
+Imports System.Drawing
 Imports System.Security.Cryptography
 Imports System.Security.Policy
-Imports BESHStatNG.AppInfrastructure
+Imports BESHStatNG.Core.AppInfrastructure, BESHStatNG.AppInfrastructure
 Imports Microsoft.Office.Interop.Excel
 
 Public Class Ui82x2
@@ -21,7 +23,7 @@ Public Class Ui82x2
     Private Sub btCompute_Click(sender As Object, e As System.EventArgs) Handles btCompute.Click
         Try
             If ratioPlotRunning Then Throw New InvalidOperationException("A ratio-plot analysis is already running on this form.")
-            Dim options As New ExcelCommon.TwoByTwoReportOptions With {
+            Dim options As New Global.BESHStatNG.Excel.Common.TwoByTwoReportOptions With {
                 .Alpha = CDbl(Me.spinBtnAlpha.Value), .Fisher = Me.ckFisher.Checked,
                 .ChiSquare = Me.ckChi2.Checked, .Association = Me.ckAssociation.Checked,
                 .Liddell = Me.ckLiddel.Checked, .OddsRatio = Me.ckOR.Checked, .RiskRatio = Me.ckRR.Checked}
@@ -29,15 +31,15 @@ Public Class Ui82x2
                 RunRatioPlots(options)
                 Return
             End If
-            Dim report As ExcelCommon.ContingencyReportResult
+            Dim report As Global.BESHStatNG.Excel.Common.ContingencyReportResult
             If Me.optWorksheetData.Checked Then
                 Dim input = WindowsContingencyInputAdapter.ParseWorksheet(Me.getDataMultipleGroups(),
-                    New ExcelCommon.SpreadsheetContingencyCountParseOptions With {.HasColumnHeaders = False, .HasRowLabels = False}, True)
+                    New Global.BESHStatNG.Excel.Common.SpreadsheetContingencyCountParseOptions With {.HasColumnHeaders = False, .HasRowLabels = False}, True)
                 If Not input.Success Then
-                    MsgBox(input.Validation.Issues.First(Function(i) i.Severity = ExcelCommon.SpreadsheetValidationSeverity.Error).Message, vbOKOnly, "2x2 table analysis")
+                    MsgBox(input.Validation.Issues.First(Function(i) i.Severity = Global.BESHStatNG.Excel.Common.SpreadsheetValidationSeverity.Error).Message, vbOKOnly, "2x2 table analysis")
                     Exit Sub
                 End If
-                report = ExcelCommon.ContingencyReportPolicy.TwoByTwo(input.Data, options)
+                report = Global.BESHStatNG.Excel.Common.ContingencyReportPolicy.TwoByTwo(input.Data, options)
             ElseIf Me.optScreenData.Checked Then
                 report = WindowsContingencyInputAdapter.AnalyzeDialog(CDbl(Me.spinBtnA.Value), CDbl(Me.spinBtnB.Value),
                     CDbl(Me.spinBtnC.Value), CDbl(Me.spinBtnD.Value), options)
@@ -46,12 +48,12 @@ Public Class Ui82x2
                 Exit Sub
             End If
             For Each issue In report.Validation.Issues
-                If issue.Severity = ExcelCommon.SpreadsheetValidationSeverity.Warning Then
+                If issue.Severity = Global.BESHStatNG.Excel.Common.SpreadsheetValidationSeverity.Warning Then
                     MsgBox(issue.Message, vbOKOnly, "Fisher's exact test")
                 End If
             Next
             If Not report.Success Then
-                MsgBox(report.Validation.Issues.First(Function(i) i.Severity = ExcelCommon.SpreadsheetValidationSeverity.Error).Message, vbOKOnly, "2x2 table analysis")
+                MsgBox(report.Validation.Issues.First(Function(i) i.Severity = Global.BESHStatNG.Excel.Common.SpreadsheetValidationSeverity.Error).Message, vbOKOnly, "2x2 table analysis")
                 Exit Sub
             End If
             Dim res = report.ToLegacyTables()

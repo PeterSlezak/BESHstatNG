@@ -1,8 +1,8 @@
 Option Explicit On
 Option Strict On
 Imports System
-Imports BESHStatNG.ExcelCommon
-Imports Excel = Microsoft.Office.Interop.Excel
+Imports BESHStatNG.Excel.Common
+Imports InteropExcel = Microsoft.Office.Interop.Excel
 
 ''' <summary>One pinned joined acquisition for the paired t and signed-rank routes.
 ''' Selected rows are intersected physically before complete pairs are admitted.</summary>
@@ -11,7 +11,7 @@ Friend NotInheritable Class WindowsPairedRangeReader
     End Sub
 
     Friend Shared Function Acquire(firstAddress As String, secondAddress As String,
-                                   firstBook As Excel.Workbook, secondBook As Excel.Workbook,
+                                   firstBook As InteropExcel.Workbook, secondBook As InteropExcel.Workbook,
                                    checkpoint As Action, ByRef errorText As String) As TwoGroupsPairedData
         checkpoint?.Invoke()
         If firstBook Is Nothing OrElse secondBook Is Nothing Then Throw New ArgumentException("The selected paired input workbook is unavailable.")

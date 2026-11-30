@@ -5,7 +5,7 @@ Imports System
 Imports System.Collections.Generic
 Imports System.Globalization
 Imports System.Linq
-Imports BESHStatNG.Matrix
+Imports BESHStatNG.Core.Matrix
 
 Namespace regression
 
@@ -269,7 +269,7 @@ Namespace regression
         Public Function BuildEstimatedMeansTable(title As String,
                                                  rows As List(Of MixedModelReferenceGridRow),
                                                  result As MixedModelResult,
-                                                 spec As MixedModelReferenceGridSpec) As Global.BESHStatNG.ResultTable
+                                                 spec As MixedModelReferenceGridSpec) As Global.BESHStatNG.Core.ResultTable
             If rows Is Nothing OrElse rows.Count = 0 OrElse result Is Nothing OrElse spec Is Nothing Then Return Nothing
 
             Dim labels() As String = rows.Select(Function(r) r.Label).ToArray()
@@ -281,7 +281,7 @@ Namespace regression
                 counts.Add(r.Count)
             Next
 
-            Dim t As Global.BESHStatNG.ResultTable =
+            Dim t As Global.BESHStatNG.Core.ResultTable =
                 MixedModelPostEstimation.BuildLinearEstimateResultTable(
                     title:=If(String.IsNullOrWhiteSpace(title), "Reference-grid estimated marginal means", title),
                     rowLabels:=labels,
@@ -303,7 +303,7 @@ Namespace regression
                                                        result As MixedModelResult,
                                                        spec As MixedModelReferenceGridSpec,
                                                        factorName As String,
-                                                       Optional title As String = "") As Global.BESHStatNG.ResultTable
+                                                       Optional title As String = "") As Global.BESHStatNG.Core.ResultTable
             If rows Is Nothing OrElse rows.Count = 0 OrElse result Is Nothing OrElse spec Is Nothing Then Return Nothing
             If String.IsNullOrWhiteSpace(factorName) Then Return Nothing
 
@@ -356,11 +356,11 @@ Namespace regression
                                                          result As MixedModelResult,
                                                          alpha As Double,
                                                          adjustment As MixedModelMultiplicityAdjustment,
-                                                         footnote As String) As Global.BESHStatNG.ResultTable
+                                                         footnote As String) As Global.BESHStatNG.Core.ResultTable
             If rowLabels Is Nothing OrElse lRows Is Nothing OrElse result Is Nothing Then Return Nothing
             If rowLabels.Length <> lRows.Count Then Return Nothing
 
-            Dim alphaUse As Double = AppInfrastructure.NormalizeAlpha(alpha)
+            Dim alphaUse As Double = Global.BESHStatNG.Core.AppInfrastructure.NormalizeAlpha(alpha)
             Dim n As Integer = lRows.Count
             Dim rawP(n - 1) As Double
             Dim estimates(n - 1) As Double
@@ -393,7 +393,7 @@ Namespace regression
             For i As Integer = 0 To n - 1
                 body(i, 0) = estimates(i)
                 body(i, 1) = ses(i)
-                body(i, 2) = If(AppInfrastructure.IsFinite(dfs(i)) AndAlso dfs(i) > 0.0, CType(dfs(i), Object), String.Empty)
+                body(i, 2) = If(Global.BESHStatNG.Core.AppInfrastructure.IsFinite(dfs(i)) AndAlso dfs(i) > 0.0, CType(dfs(i), Object), String.Empty)
                 body(i, 3) = stats(i)
                 body(i, 4) = rawP(i)
                 body(i, 5) = adjP(i)
@@ -405,7 +405,7 @@ Namespace regression
             Dim pLabel As String = If(String.IsNullOrWhiteSpace(result.BetaPValueLabel), "Pr(>|z|)", result.BetaPValueLabel)
             Dim ciLabel As String = ((1.0 - alphaUse) * 100.0).ToString("0.###", CultureInfo.InvariantCulture) & "% CI"
 
-            Dim t As New Global.BESHStatNG.ResultTable
+            Dim t As New Global.BESHStatNG.Core.ResultTable
             t.AddTitle(title)
             t.SetBody(body)
             t.AddHeaderTopRow({"Estimate", "Std. Error", "DF", statLabel, pLabel,
@@ -440,33 +440,33 @@ Namespace regression
             Select Case adjustment
                 Case MixedModelMultiplicityAdjustment.None
                     For i As Integer = 0 To n - 1
-                        out(i) = AppInfrastructure.ClampProbability(pValues(i))
+                        out(i) = Global.BESHStatNG.Core.AppInfrastructure.ClampProbability(pValues(i))
                     Next
 
                 Case MixedModelMultiplicityAdjustment.Bonferroni
                     For i As Integer = 0 To n - 1
-                        out(i) = AppInfrastructure.ClampProbability(pValues(i) * Convert.ToDouble(n))
+                        out(i) = Global.BESHStatNG.Core.AppInfrastructure.ClampProbability(pValues(i) * Convert.ToDouble(n))
                     Next
 
                 Case MixedModelMultiplicityAdjustment.Sidak
                     For i As Integer = 0 To n - 1
-                        Dim p As Double = AppInfrastructure.ClampProbability(pValues(i))
-                        out(i) = AppInfrastructure.ClampProbability(1.0 - Math.Pow(1.0 - p, Convert.ToDouble(n)))
+                        Dim p As Double = Global.BESHStatNG.Core.AppInfrastructure.ClampProbability(pValues(i))
+                        out(i) = Global.BESHStatNG.Core.AppInfrastructure.ClampProbability(1.0 - Math.Pow(1.0 - p, Convert.ToDouble(n)))
                     Next
 
                 Case MixedModelMultiplicityAdjustment.Holm
-                    Dim idx As Integer() = Enumerable.Range(0, n).OrderBy(Function(i) AppInfrastructure.ClampProbability(pValues(i))).ToArray()
+                    Dim idx As Integer() = Enumerable.Range(0, n).OrderBy(Function(i) Global.BESHStatNG.Core.AppInfrastructure.ClampProbability(pValues(i))).ToArray()
                     Dim adjustedSorted(n - 1) As Double
                     Dim runningMax As Double = 0.0
 
                     For rank As Integer = 0 To n - 1
                         Dim originalIndex As Integer = idx(rank)
-                        Dim candidate As Double = AppInfrastructure.ClampProbability(Convert.ToDouble(n - rank) * AppInfrastructure.ClampProbability(pValues(originalIndex)))
+                        Dim candidate As Double = Global.BESHStatNG.Core.AppInfrastructure.ClampProbability(Convert.ToDouble(n - rank) * Global.BESHStatNG.Core.AppInfrastructure.ClampProbability(pValues(originalIndex)))
 
                         If candidate < runningMax Then candidate = runningMax
                         runningMax = candidate
 
-                        adjustedSorted(rank) = AppInfrastructure.ClampProbability(candidate)
+                        adjustedSorted(rank) = Global.BESHStatNG.Core.AppInfrastructure.ClampProbability(candidate)
                     Next
 
                     For rank As Integer = 0 To n - 1
@@ -475,7 +475,7 @@ Namespace regression
 
                 Case Else
                     For i As Integer = 0 To n - 1
-                        out(i) = AppInfrastructure.ClampProbability(pValues(i))
+                        out(i) = Global.BESHStatNG.Core.AppInfrastructure.ClampProbability(pValues(i))
                     Next
             End Select
 
@@ -530,7 +530,7 @@ Namespace regression
                 If Not row.Profile.ContainsKey(factorName) Then Continue For
 
                 Dim v As Double = row.Profile(factorName)
-                If Not AppInfrastructure.IsFinite(v) Then Continue For
+                If Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(v) Then Continue For
 
                 Dim found As Boolean = False
                 For Each existing As Double In vals
@@ -557,7 +557,7 @@ Namespace regression
                                              factorName As String,
                                              targetFactorLevel As Double) As MixedModelReferenceGridRow
             If rows Is Nothing OrElse profile Is Nothing OrElse String.IsNullOrWhiteSpace(factorName) Then Return Nothing
-            If Not AppInfrastructure.IsFinite(targetFactorLevel) Then Return Nothing
+            If Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(targetFactorLevel) Then Return Nothing
 
             For Each row As MixedModelReferenceGridRow In rows
                 If row Is Nothing OrElse row.Profile Is Nothing Then Continue For
@@ -605,11 +605,11 @@ Namespace regression
                                                      Optional direction As String = "",
                                                      Optional treatmentMinusControlText As String = "Treatment - Control",
                                                      Optional controlMinusTreatmentText As String = "Control - Treatment",
-                                                     Optional title As String = "Reference-grid contrasts") As Global.BESHStatNG.ResultTable
+                                                     Optional title As String = "Reference-grid contrasts") As Global.BESHStatNG.Core.ResultTable
             If rows Is Nothing OrElse rows.Count = 0 OrElse result Is Nothing OrElse spec Is Nothing Then Return Nothing
             If String.IsNullOrWhiteSpace(factorName) Then Return Nothing
-            If Not AppInfrastructure.IsFinite(controlLevel) Then Return Nothing
-            If useSingleComparison AndAlso Not AppInfrastructure.IsFinite(comparisonLevel) Then Return Nothing
+            If Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(controlLevel) Then Return Nothing
+            If useSingleComparison AndAlso Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(comparisonLevel) Then Return Nothing
 
             Dim labels As New List(Of String)()
             Dim lRows As New List(Of Double())()
@@ -620,7 +620,7 @@ Namespace regression
 
                 Dim candidateLevel As Double = candidate.Profile(factorName)
 
-                If Not AppInfrastructure.IsFinite(candidateLevel) Then Continue For
+                If Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(candidateLevel) Then Continue For
                 If MixedModelPostEstimation.NearlyEqual(candidateLevel, controlLevel) Then Continue For
 
                 If useSingleComparison AndAlso Not MixedModelPostEstimation.NearlyEqual(candidateLevel, comparisonLevel) Then Continue For
@@ -934,7 +934,7 @@ Namespace regression
                 names.Add(c.Name)
 
                 Dim v As Double = c.ReferenceValue()
-                If Not AppInfrastructure.IsFinite(v) Then Throw New ArgumentException("Covariate '" & c.Name & "' reference value is not finite.")
+                If Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(v) Then Throw New ArgumentException("Covariate '" & c.Name & "' reference value is not finite.")
             Next
         End Sub
 

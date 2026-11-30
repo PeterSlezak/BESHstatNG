@@ -1,7 +1,8 @@
-﻿Imports System.Drawing
+﻿Imports BESHStatNG.Excel.Common
+Imports System.Drawing
 Imports System.Security.Policy
 Imports System.Xml
-Imports BESHStatNG.AppInfrastructure
+Imports BESHStatNG.Core.AppInfrastructure, BESHStatNG.AppInfrastructure
 
 Public Class Ui11AboutAddin
     Sub New()

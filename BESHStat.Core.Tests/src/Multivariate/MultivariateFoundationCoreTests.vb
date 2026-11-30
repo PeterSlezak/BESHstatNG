@@ -4,7 +4,7 @@ Option Infer On
 
 Imports System
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
-Imports BESHStatNG.Multivariate
+Imports BESHStatNG.Core.Multivariate
 
 <TestClass>
 Public Class MultivariateFoundationCoreTests

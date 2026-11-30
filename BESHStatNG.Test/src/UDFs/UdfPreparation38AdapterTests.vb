@@ -1,5 +1,11 @@
 Option Explicit On
 Option Strict On
+Imports BESHStatNG.Core
+Imports BESHStatNG.Core.CausalInference
+Imports BESHStatNG.Core.Multivariate
+Imports BESHStatNG.Core.distributions
+Imports BESHStatNG.Core.parametric
+Imports BESHStatNG.Core.regression
 
 Imports System
 Imports System.Collections.Concurrent
@@ -8,7 +14,7 @@ Imports System.Linq
 Imports System.Reflection
 Imports System.Reflection.Emit
 Imports System.Globalization
-Imports BESHStatNG.ExcelCommon
+Imports BESHStatNG.Excel.Common
 Imports BESHStatNG.WorksheetFunctions
 Imports ExcelDna.Integration
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
@@ -19,32 +25,32 @@ Public Class UdfPreparation38AdapterTests
         Where(Function(field) field.FieldType Is GetType(OpCode)).Select(Function(field) DirectCast(field.GetValue(Nothing), OpCode)).ToDictionary(Function(code) code.Value)
 
     <DataTestMethod>
-    <DataRow("BESHStatNG.WorksheetFunctions.ExcelArgNumeric", "GetOptionalBool", "BESHStatNG.ExcelCommon.UdfScalarChoice38")>
-    <DataRow("BESHStatNG.WorksheetFunctions.ExcelArgNumeric", "TryGetBinary01", "BESHStatNG.ExcelCommon.UdfScalarChoice38")>
-    <DataRow("BESHStatNG.UdfDataImport", "HasNumericColumnHeader", "BESHStatNG.ExcelCommon.UdfRangePreparation38")>
-    <DataRow("BESHStatNG.UdfDataImport", "TryExtractNumericGroupsFromMatrix", "BESHStatNG.ExcelCommon.UdfNumericImportPreparation38")>
-    <DataRow("BESHStatNG.UdfLinearAlgebra", "TryInvertMatrix", "BESHStatNG.WorksheetCompatibility.UdfNumericPreparation38")>
-    <DataRow("BESHStatNG.WorksheetFunctions.AssumptionsUDFs", "BuildTwoValueTable", "BESHStatNG.ExcelCommon.UdfSpillPreparation38")>
-    <DataRow("BESHStatNG.WorksheetFunctions.PropensityScoreUDFs", "BuildFitOptions", "BESHStatNG.ExcelCommon.UdfPsmPreparation38")>
-    <DataRow("BESHStatNG.WorksheetFunctions.GEEUDFs", "AverageGeeFittedDesignRowForLsmProfile", "BESHStatNG.WorksheetCompatibility.UdfProfilePreparation38")>
-    <DataRow("BESHStatNG.WorksheetFunctions.MixedModelUDFs", "AverageFittedDesignRowForLsmProfile", "BESHStatNG.WorksheetCompatibility.UdfProfilePreparation38")>
-    <DataRow("BESHStatNG.WorksheetFunctions.RegressionFormulaUDFs", "FORMULA_VALIDATE", "BESHStatNG.ExcelCommon.UdfW2CompletionPreparation38")>
-    <DataRow("BESHStatNG.UdfOutputTables", "PrepareWrappedResultTableForUdf", "BESHStatNG.ExcelCommon.UdfSpillLayout38")>
-    <DataRow("BESHStatNG.UdfDataImport", "TryGetGroupedCompleteMatrix", "BESHStatNG.ExcelCommon.UdfNumericImportPreparation38")>
-    <DataRow("BESHStatNG.UdfDataImport", "TryGetNestedThreeColumnData", "BESHStatNG.ExcelCommon.UdfNumericImportPreparation38")>
-    <DataRow("BESHStatNG.WorksheetFunctions.GEEUDFs", "ApplyGeeLsmEstimateAtProfile", "BESHStatNG.ExcelCommon.UdfModelProfilePreparation38")>
-    <DataRow("BESHStatNG.WorksheetFunctions.MixedModelUDFs", "ApplyMmrmLsmEstimateAtProfile", "BESHStatNG.ExcelCommon.UdfModelProfilePreparation38")>
-    <DataRow("BESHStatNG.WorksheetFunctions.PlotDataUDFs", "BuildCalibrationPointsTable", "BESHStatNG.ExcelCommon.PlotDataUDFsReports38")>
-    <DataRow("BESHStatNG.WorksheetFunctions.PlotDataUDFs", "BuildRocPointsTable", "BESHStatNG.ExcelCommon.PlotDataUDFsReports38")>
-    <DataRow("BESHStatNG.WorksheetFunctions.PlotDataUDFs", "BuildRocStatsTable", "BESHStatNG.ExcelCommon.PlotDataUDFsReports38")>
-    <DataRow("BESHStatNG.WorksheetFunctions.AssumptionsUDFs", "TryParseLeveneCenter", "BESHStatNG.ExcelCommon.AssumptionsUDFsOptions38")>
-    <DataRow("BESHStatNG.WorksheetFunctions.AssumptionsUDFs", "TryParseSymmetryMethod", "BESHStatNG.ExcelCommon.AssumptionsUDFsOptions38")>
-    <DataRow("BESHStatNG.WorksheetFunctions.DistributionUDFs", "PRTRNG", "BESHStatNG.WorksheetCompatibility.UdfNumericPreparation38")>
-    <DataRow("BESHStatNG.WorksheetFunctions.DistributionUDFs", "PRTRNG_TAIL", "BESHStatNG.WorksheetCompatibility.UdfNumericPreparation38")>
-    <DataRow("BESHStatNG.WorksheetFunctions.DistributionUDFs", "F_PDF", "BESHStatNG.WorksheetCompatibility.UdfNumericPreparation38")>
-    <DataRow("BESHStatNG.WorksheetFunctions.ParametricUDFs", "ANOVA2_NESTED", "BESHStatNG.ExcelCommon.UdfSpillPreparation38")>
-    <DataRow("BESHStatNG.WorksheetFunctions.ParametricUDFs", "ResolveNames", "BESHStatNG.ExcelCommon.UdfNamePreparation38")>
-    <DataRow("BESHStatNG.UdfDataImport", "GetVariableNames", "BESHStatNG.ExcelCommon.UdfNamePreparation38")>
+    <DataRow("BESHStatNG.WorksheetFunctions.ExcelArgNumeric", "GetOptionalBool", "BESHStatNG.Excel.Common.UdfScalarChoice38")>
+    <DataRow("BESHStatNG.WorksheetFunctions.ExcelArgNumeric", "TryGetBinary01", "BESHStatNG.Excel.Common.UdfScalarChoice38")>
+    <DataRow("BESHStatNG.UdfDataImport", "HasNumericColumnHeader", "BESHStatNG.Excel.Common.UdfRangePreparation38")>
+    <DataRow("BESHStatNG.UdfDataImport", "TryExtractNumericGroupsFromMatrix", "BESHStatNG.Excel.Common.UdfNumericImportPreparation38")>
+    <DataRow("BESHStatNG.UdfLinearAlgebra", "TryInvertMatrix", "BESHStatNG.Core.WorksheetCompatibility.UdfNumericPreparation38")>
+    <DataRow("BESHStatNG.WorksheetFunctions.AssumptionsUDFs", "BuildTwoValueTable", "BESHStatNG.Excel.Common.UdfSpillPreparation38")>
+    <DataRow("BESHStatNG.WorksheetFunctions.PropensityScoreUDFs", "BuildFitOptions", "BESHStatNG.Excel.Common.UdfPsmPreparation38")>
+    <DataRow("BESHStatNG.WorksheetFunctions.GEEUDFs", "AverageGeeFittedDesignRowForLsmProfile", "BESHStatNG.Core.WorksheetCompatibility.UdfProfilePreparation38")>
+    <DataRow("BESHStatNG.WorksheetFunctions.MixedModelUDFs", "AverageFittedDesignRowForLsmProfile", "BESHStatNG.Core.WorksheetCompatibility.UdfProfilePreparation38")>
+    <DataRow("BESHStatNG.WorksheetFunctions.RegressionFormulaUDFs", "FORMULA_VALIDATE", "BESHStatNG.Excel.Common.UdfW2CompletionPreparation38")>
+    <DataRow("BESHStatNG.UdfOutputTables", "PrepareWrappedResultTableForUdf", "BESHStatNG.Excel.Common.UdfSpillLayout38")>
+    <DataRow("BESHStatNG.UdfDataImport", "TryGetGroupedCompleteMatrix", "BESHStatNG.Excel.Common.UdfNumericImportPreparation38")>
+    <DataRow("BESHStatNG.UdfDataImport", "TryGetNestedThreeColumnData", "BESHStatNG.Excel.Common.UdfNumericImportPreparation38")>
+    <DataRow("BESHStatNG.WorksheetFunctions.GEEUDFs", "ApplyGeeLsmEstimateAtProfile", "BESHStatNG.Excel.Common.UdfModelProfilePreparation38")>
+    <DataRow("BESHStatNG.WorksheetFunctions.MixedModelUDFs", "ApplyMmrmLsmEstimateAtProfile", "BESHStatNG.Excel.Common.UdfModelProfilePreparation38")>
+    <DataRow("BESHStatNG.WorksheetFunctions.PlotDataUDFs", "BuildCalibrationPointsTable", "BESHStatNG.Excel.Common.PlotDataUDFsReports38")>
+    <DataRow("BESHStatNG.WorksheetFunctions.PlotDataUDFs", "BuildRocPointsTable", "BESHStatNG.Excel.Common.PlotDataUDFsReports38")>
+    <DataRow("BESHStatNG.WorksheetFunctions.PlotDataUDFs", "BuildRocStatsTable", "BESHStatNG.Excel.Common.PlotDataUDFsReports38")>
+    <DataRow("BESHStatNG.WorksheetFunctions.AssumptionsUDFs", "TryParseLeveneCenter", "BESHStatNG.Excel.Common.AssumptionsUDFsOptions38")>
+    <DataRow("BESHStatNG.WorksheetFunctions.AssumptionsUDFs", "TryParseSymmetryMethod", "BESHStatNG.Excel.Common.AssumptionsUDFsOptions38")>
+    <DataRow("BESHStatNG.WorksheetFunctions.DistributionUDFs", "PRTRNG", "BESHStatNG.Core.WorksheetCompatibility.UdfNumericPreparation38")>
+    <DataRow("BESHStatNG.WorksheetFunctions.DistributionUDFs", "PRTRNG_TAIL", "BESHStatNG.Core.WorksheetCompatibility.UdfNumericPreparation38")>
+    <DataRow("BESHStatNG.WorksheetFunctions.DistributionUDFs", "F_PDF", "BESHStatNG.Core.WorksheetCompatibility.UdfNumericPreparation38")>
+    <DataRow("BESHStatNG.WorksheetFunctions.ParametricUDFs", "ANOVA2_NESTED", "BESHStatNG.Excel.Common.UdfSpillPreparation38")>
+    <DataRow("BESHStatNG.WorksheetFunctions.ParametricUDFs", "ResolveNames", "BESHStatNG.Excel.Common.UdfNamePreparation38")>
+    <DataRow("BESHStatNG.UdfDataImport", "GetVariableNames", "BESHStatNG.Excel.Common.UdfNamePreparation38")>
     Public Sub CompiledShippingAdapterCallsItsPortablePreparation(owner As String, member As String, portableOwner As String)
         Dim assembly As Assembly = GetType(UdfLinearAlgebra).Assembly
         Dim type As Type = assembly.GetType(owner, True)
@@ -291,7 +297,7 @@ Public Class UdfPreparation38AdapterTests
             CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo(cultureName)
             Dim owner = GetType(UdfLinearAlgebra).Assembly.GetType("BESHStatNG.WorksheetFunctions.PlotDataUDFs", True)
             Dim method = owner.GetMethod("BuildCalibrationPointsTable", BindingFlags.NonPublic Or BindingFlags.Static)
-            Dim rows As New List(Of regression.CalibrationBinSummary) From {New regression.CalibrationBinSummary With {.BinIndex = 1, .N = 2.0R, .LowerCI = Double.NaN, .UpperCI = Double.PositiveInfinity}}
+            Dim rows As New List(Of Global.BESHStatNG.Core.regression.CalibrationBinSummary) From {New Global.BESHStatNG.Core.regression.CalibrationBinSummary With {.BinIndex = 1, .N = 2.0R, .LowerCI = Double.NaN, .UpperCI = Double.PositiveInfinity}}
             Dim cells = DirectCast(method.Invoke(Nothing, New Object() {rows}), Object(,))
             Assert.IsTrue(Double.IsNaN(DirectCast(cells(1, 4), Double)))
             Assert.IsTrue(Double.IsPositiveInfinity(DirectCast(cells(1, 5), Double)))
@@ -340,7 +346,7 @@ Public Class UdfPreparation38AdapterTests
             nativeType.GetProperty("VisitSpecified").SetValue(profile, True)
             nativeType.GetProperty("VisitValue").SetValue(profile, 1.23456789R)
             Assert.AreEqual("visit=1.23457", method.Invoke(Nothing, New Object() {profile}))
-            Assert.IsTrue(Calls(method).Any(Function(target) target.DeclaringType.FullName = "BESHStatNG.ExcelCommon.UdfModelProfilePreparation38" AndAlso target.Name = "FormatMmrmAtProfileDescription"))
+            Assert.IsTrue(Calls(method).Any(Function(target) target.DeclaringType.FullName = "BESHStatNG.Excel.Common.UdfModelProfilePreparation38" AndAlso target.Name = "FormatMmrmAtProfileDescription"))
         Finally
             CultureInfo.CurrentCulture = original
             CultureInfo.CurrentUICulture = originalUi
@@ -378,7 +384,7 @@ Public Class UdfPreparation38AdapterTests
             Assert.AreEqual(0.0, DirectCast(DistributionUDFs.F_PDF(0, Double.PositiveInfinity, 10), Double))
             Dim cdf = DirectCast(DistributionUDFs.PRTRNG(3.5, 20, 5), Double)
             Assert.AreEqual(1.0 - cdf, DirectCast(DistributionUDFs.PRTRNG_TAIL(3.5, 20, 5), Double))
-            Dim density = BESHStatNG.distributions.Distributions.F_PDF(1.25, 5, 10)
+            Dim density = Global.BESHStatNG.Core.distributions.Distributions.F_PDF(1.25, 5, 10)
             Assert.AreEqual(BitConverter.DoubleToInt64Bits(density), BitConverter.DoubleToInt64Bits(DirectCast(DistributionUDFs.F_PDF(1.25, 5, 10), Double)))
         Finally
             CultureInfo.CurrentCulture = prior : CultureInfo.CurrentUICulture = priorUi
@@ -388,10 +394,10 @@ Public Class UdfPreparation38AdapterTests
     <TestMethod>
     Public Sub ShippingSpillRoutesRetainCellIdentityBoundsAndExcelErrors()
         Dim host = GetType(DistributionUDFs).Assembly
-        Dim method = GetType(Global.BESHStatNG.ExcelCommon.UdfSpillPreparation38).GetMethod("NormalizeBlanks", BindingFlags.Public Or BindingFlags.NonPublic Or BindingFlags.Static, Nothing, {GetType(Object)}, Nothing)
+        Dim method = GetType(Global.BESHStatNG.Excel.Common.UdfSpillPreparation38).GetMethod("NormalizeBlanks", BindingFlags.Public Or BindingFlags.NonPublic Or BindingFlags.Static, Nothing, {GetType(Object)}, Nothing)
         Assert.IsTrue(Calls(host.GetType("BESHStatNG.UdfOutputTables", True).GetMethod("PrepareExistingObjectTableForUdf", BindingFlags.NonPublic Or BindingFlags.Static)).Any(Function(target) target.DeclaringType Is GetType(UdfSpillPreparation38) AndAlso target.Name = "NormalizeBlanks"))
         Dim project = DirectCast([Delegate].CreateDelegate(GetType(BlankProjector), method), BlankProjector)
-        Dim stackMethod = GetType(Global.BESHStatNG.ExcelCommon.UdfSpillPreparation38).GetMethod("StackWithBlankRow", BindingFlags.Public Or BindingFlags.NonPublic Or BindingFlags.Static)
+        Dim stackMethod = GetType(Global.BESHStatNG.Excel.Common.UdfSpillPreparation38).GetMethod("StackWithBlankRow", BindingFlags.Public Or BindingFlags.NonPublic Or BindingFlags.Static)
         Dim stack = DirectCast([Delegate].CreateDelegate(GetType(StackProjector), stackMethod), StackProjector)
         Dim errorCell As Object = ExcelError.ExcelErrorNA, marker As New Object()
         Dim a As Object(,) = {{Nothing, errorCell, marker}}, b As Object(,) = {{DBNull.Value}}
@@ -625,7 +631,7 @@ Public Class UdfPreparation38AdapterTests
             Dim names As String() = Nothing
             Assert.IsTrue(Global.BESHStatNG.UdfDataImport.TryGetGroupedNumericColumns(input, groups, names))
             CollectionAssert.AreEqual(New String() {"A", "B", "C"}, names)
-            Dim mdl As New Global.BESHStatNG.parametric.OneWayANOVA(groups, names)
+            Dim mdl As New Global.BESHStatNG.Core.parametric.OneWayANOVA(groups, names)
             mdl.compute()
             AssertReport38(UdfOutputTables.PrepareResultTableForUdf(mdl.wrapResults()(0)), DirectCast(ParametricUDFs.ANOVA1(input), Object(,)))
             Dim welch = DirectCast(ParametricUDFs.ANOVA1_WELCH(input), Object(,))
@@ -1065,7 +1071,7 @@ Public Class UdfPreparation38AdapterTests
         Dim weights As Object(,) = {{"Weight"}, {1.0R}, {1.0R}, {2.0R}, {2.0R}}
         Dim groups As Object(,) = {{"ID"}, {"a"}, {"b"}, {"a"}, {"b"}}
         Dim time As Object(,) = {{"Time"}, {1.0R}, {2.0R}, {3.0R}, {4.0R}}
-        Dim glm As BESHStatNG.glmData = Nothing
+        Dim glm As Global.BESHStatNG.Core.glmData = Nothing
         Assert.IsTrue(UdfDataImport.TryBuildGlmDataFromUdfArgs(y, x, Nothing, offset, weights, glm))
         Assert.AreEqual(4, glm.nRows) : Assert.IsTrue(glm.bOffset) : Assert.IsTrue(glm.bWeights)
         CollectionAssert.AreEqual(New Double() {-1.0R, 0.0R, 1.0R, 2.0R}, glm.OffsetData)
@@ -1076,7 +1082,7 @@ Public Class UdfPreparation38AdapterTests
         Assert.IsTrue(glm.bOffset) : Assert.IsFalse(glm.bWeights)
         Assert.IsFalse(UdfDataImport.TryBuildPredictorDataFromUdfArgs(x, {"X"}, ExcelMissing.Value, True, glm))
         Assert.IsNull(glm)
-        Dim gee As BESHStatNG.geeData = Nothing
+        Dim gee As Global.BESHStatNG.Core.geeData = Nothing
         Assert.IsTrue(UdfDataImport.TryBuildGeeDataFromUdfArgs(y, x, groups, time, Nothing, offset, weights, gee))
         Assert.AreEqual(4, gee.nRows) : Assert.IsTrue(gee.bTime) : Assert.IsTrue(gee.bOffset) : Assert.IsTrue(gee.bWeights)
         Assert.AreEqual(1.0R, Convert.ToDouble(gee.ClusterIdData(0)))
@@ -1084,7 +1090,7 @@ Public Class UdfPreparation38AdapterTests
         CollectionAssert.AreEqual(New Integer() {1, 3, 2, 4}, gee.RowIds)
         CollectionAssert.AreEqual(New Double() {-1.0R, 1.0R, 0.0R, 2.0R}, gee.OffsetData)
         CollectionAssert.AreEqual(New Double() {1.0R, 3.0R, 2.0R, 4.0R}, gee.TimeData)
-        Dim cox As BESHStatNG.CoxPHData = Nothing
+        Dim cox As Global.BESHStatNG.Core.CoxPHData = Nothing
         Assert.IsFalse(UdfDataImport.TryBuildCoxDataFromUdfArgs(time, New Object(,) {{"Event"}, {0.0R}, {1.0R}, {0.0R}, {1.0R}}, x, Nothing, groups, cox))
         Assert.IsNull(cox)
         Assert.IsTrue(UdfDataImport.TryBuildCoxDataFromUdfArgs(time, New Object(,) {{"Event"}, {0.0R}, {1.0R}, {0.0R}, {1.0R}}, x, Nothing, New Object(,) {{"a"}, {"b"}, {"a"}, {"b"}}, cox))
@@ -1272,7 +1278,7 @@ Public Class UdfPreparation38AdapterTests
 
     <TestMethod>
     Public Sub Continuation10PcaCachedConsumersKeepNamesRowOrderAndShapes()
-        Dim model As New BESHStatNG.Multivariate.PCA
+        Dim model As New Global.BESHStatNG.Core.Multivariate.PCA
         model.dataInputs(Continuation10NativeData(), New Integer() {17, 3, 9, 4, 5, 6, 7, 8}, New String() {"duplicate", "duplicate", "Z"})
         model.settingsInputs(250, 0.000001R, "Correlation") : model.Calculate("Fixed", 2)
         WithContinuation10Handle("PCA", model,
@@ -1292,10 +1298,10 @@ Public Class UdfPreparation38AdapterTests
 
     <TestMethod>
     Public Sub Continuation10FactorCachedConsumersKeepMatricesAndSummaryBounds()
-        Dim model As New BESHStatNG.Multivariate.FactorAnalysis
+        Dim model As New Global.BESHStatNG.Core.Multivariate.FactorAnalysis
         model.dataInputs(Continuation10NativeData(), New Integer() {17, 3, 9, 4, 5, 6, 7, 8}, New String() {"duplicate", "duplicate", "Z"})
-        model.settingsInputs(extractionMethod:=BESHStatNG.Multivariate.FactorAnalysisExtractionMethod.PrincipalComponents,
-                             retentionMethod:=BESHStatNG.Multivariate.FactorAnalysisRetentionMethod.Fixed, retentionValue:=2)
+        model.settingsInputs(extractionMethod:=Global.BESHStatNG.Core.Multivariate.FactorAnalysisExtractionMethod.PrincipalComponents,
+                             retentionMethod:=Global.BESHStatNG.Core.Multivariate.FactorAnalysisRetentionMethod.Fixed, retentionValue:=2)
         model.Calculate()
         WithContinuation10Handle("FA", model,
             Sub(key)
@@ -1323,7 +1329,7 @@ Public Class UdfPreparation38AdapterTests
     <TestMethod>
     Public Sub Continuation10FactorDerivedFailurePrecedesNativeHeaderConversion()
         Dim probe As New Continuation8TextProbe
-        WithContinuation10Handle("FA", New BESHStatNG.Multivariate.FactorAnalysis(),
+        WithContinuation10Handle("FA", New Global.BESHStatNG.Core.Multivariate.FactorAnalysis(),
             Sub(key)
                 Dim result = MultivariateAnalysisUDFs.FA_EIGEN(key, probe)
                 Assert.IsInstanceOfType(result, GetType(String))
@@ -1381,10 +1387,10 @@ Public Class UdfPreparation38AdapterTests
 
     <TestMethod>
     Public Sub Continuation11FactorCommunalitiesAndScoresKeepSourceRows()
-        Dim model As New BESHStatNG.Multivariate.FactorAnalysis
+        Dim model As New Global.BESHStatNG.Core.Multivariate.FactorAnalysis
         model.dataInputs(Continuation10NativeData(), New Integer() {17, 3, 9, 4, 5, 6, 7, 8}, New String() {"duplicate", "duplicate", "Z"})
-        model.settingsInputs(extractionMethod:=BESHStatNG.Multivariate.FactorAnalysisExtractionMethod.PrincipalComponents,
-            retentionMethod:=BESHStatNG.Multivariate.FactorAnalysisRetentionMethod.Fixed, retentionValue:=2)
+        model.settingsInputs(extractionMethod:=Global.BESHStatNG.Core.Multivariate.FactorAnalysisExtractionMethod.PrincipalComponents,
+            retentionMethod:=Global.BESHStatNG.Core.Multivariate.FactorAnalysisRetentionMethod.Fixed, retentionValue:=2)
         model.Calculate()
         WithContinuation10Handle("FA", model,
             Sub(key)
@@ -1402,7 +1408,7 @@ Public Class UdfPreparation38AdapterTests
     <TestMethod>
     Public Sub Continuation11MissingScoresPrecedeHeaderCoercion()
         Dim probe As New Continuation8TextProbe
-        WithContinuation10Handle("FA", New BESHStatNG.Multivariate.FactorAnalysis(),
+        WithContinuation10Handle("FA", New Global.BESHStatNG.Core.Multivariate.FactorAnalysis(),
             Sub(key)
                 Assert.AreEqual(ExcelError.ExcelErrorNA, MultivariateAnalysisUDFs.FA_SCORES(key, probe))
                 Assert.AreEqual(0, probe.Reads)
@@ -1411,12 +1417,12 @@ Public Class UdfPreparation38AdapterTests
 
     <TestMethod>
     Public Sub Continuation11KMeansReportsKeepListwiseIdsAndCacheReference()
-        Dim model As New BESHStatNG.Multivariate.KMeans
+        Dim model As New Global.BESHStatNG.Core.Multivariate.KMeans
         model.dataInputs(New Double(,) {{1, 2}, {Double.NaN, 3}, {2, 1}, {9, 8}, {8, 9}},
             New String() {"A", "removed", "A", "D", "E"}, New String() {"same", "same"})
         model.settingsInputs(numberOfClusters:=2, nStarts:=1, randomSeed:=38,
-            standardization:=BESHStatNG.Multivariate.ClusterStandardizationMode.ZScores,
-            missingValuePolicy:=BESHStatNG.Multivariate.ClusterMissingValuePolicy.ListwiseDeletion)
+            standardization:=Global.BESHStatNG.Core.Multivariate.ClusterStandardizationMode.ZScores,
+            missingValuePolicy:=Global.BESHStatNG.Core.Multivariate.ClusterMissingValuePolicy.ListwiseDeletion)
         model.Fit()
         Dim before = model.Result
         WithContinuation11Handle("KMEANS", model,
@@ -1435,10 +1441,10 @@ Public Class UdfPreparation38AdapterTests
 
     <TestMethod>
     Public Sub Continuation11HierarchicalReportsKeepBothCutModesAndLeafIds()
-        Dim model As New BESHStatNG.Multivariate.HierarchicalClustering
+        Dim model As New Global.BESHStatNG.Core.Multivariate.HierarchicalClustering
         model.dataInputs(New Double(,) {{1, 2}, {Double.NaN, 3}, {2, 1}, {9, 8}, {8, 9}},
             New String() {"A", "removed", "A", "D", "E"}, New String() {"same", "same"})
-        model.settingsInputs(missingValuePolicy:=BESHStatNG.Multivariate.ClusterMissingValuePolicy.ListwiseDeletion)
+        model.settingsInputs(missingValuePolicy:=Global.BESHStatNG.Core.Multivariate.ClusterMissingValuePolicy.ListwiseDeletion)
         model.Fit()
         Dim before = model.Result
         WithContinuation11Handle("HCLUST", model,
@@ -1458,7 +1464,7 @@ Public Class UdfPreparation38AdapterTests
 
     <TestMethod>
     Public Sub Continuation11CaDistinctCallbacksKeepAxisValuesAndNames()
-        Dim model As New BESHStatNG.Multivariate.CA
+        Dim model As New Global.BESHStatNG.Core.Multivariate.CA
         model.data(New Integer(,) {{8, 2, 1}, {2, 7, 3}, {1, 3, 9}}, New String() {"a", "a", "c"}, New String() {"x", "y", "z"})
         model.Calculate()
         WithContinuation11Handle("CA", model,
@@ -1534,7 +1540,7 @@ Public Class UdfPreparation38AdapterTests
 
     <TestMethod>
     Public Sub Continuation12CaCallbacksKeepSeparateRowAndColumnMetrics()
-        Dim model As New BESHStatNG.Multivariate.CA()
+        Dim model As New Global.BESHStatNG.Core.Multivariate.CA()
         model.data(New Integer(,) {{8, 2, 1}, {2, 7, 3}, {1, 3, 9}}, New String() {"r", "r", "s"}, New String() {"c", "c", "d"})
         model.Calculate()
         WithContinuation12Handle("CA", model,
@@ -1556,7 +1562,7 @@ Public Class UdfPreparation38AdapterTests
 
     <TestMethod>
     Public Sub Continuation12McaReportsKeepCategoryOrderAndCacheModel()
-        Dim model As New BESHStatNG.Multivariate.CA()
+        Dim model As New Global.BESHStatNG.Core.Multivariate.CA()
         model.DataMultiple(New String(,) {{"a", "x"}, {"a", "y"}, {"b", "x"}, {"b", "y"}}, New String() {"First", "Second"})
         model.Calculate()
         Dim before = model.Eigenvalues
@@ -1581,7 +1587,7 @@ Public Class UdfPreparation38AdapterTests
 
     <TestMethod>
     Public Sub Continuation12DaSummaryKeepsHostValidationDetailAndGroupReport()
-        Dim model As New BESHStatNG.Multivariate.DiscriminantAnalysis()
+        Dim model As New Global.BESHStatNG.Core.Multivariate.DiscriminantAnalysis()
         model.dataInputs(New Double(,) {{1, 2}, {2, 1}, {3, 3}, {4, 2}, {8, 9}, {9, 8}, {10, 10}, {11, 9}},
             New Object() {"A", "A", "A", "A", "B", "B", "B", "B"},
             New String() {"r1", "r2", "r3", "r4", "r5", "r6", "r7", "r8"}, New String() {"X", "Y"})
@@ -1606,7 +1612,7 @@ Public Class UdfPreparation38AdapterTests
             Sub(key)
                 StringAssert.StartsWith(CStr(MultivariateAnalysisUDFs.DA_SUMMARY(key, probe)), "NullReferenceException:")
             End Sub, "not a validation mode")
-        WithContinuation12Handle("DA", New BESHStatNG.Multivariate.DiscriminantAnalysis(),
+        WithContinuation12Handle("DA", New Global.BESHStatNG.Core.Multivariate.DiscriminantAnalysis(),
             Sub(key)
                 StringAssert.StartsWith(CStr(MultivariateAnalysisUDFs.DA_SUMMARY(key, probe)), "ArgumentException:")
             End Sub, "not a validation mode")
@@ -1748,7 +1754,7 @@ Public Class UdfPreparation38AdapterTests
         Dim previous = CultureInfo.CurrentCulture
         Try
             CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo(culture)
-            Dim model As New BESHStatNG.Multivariate.DiscriminantAnalysis()
+            Dim model As New Global.BESHStatNG.Core.Multivariate.DiscriminantAnalysis()
             model.dataInputs(New Double(,) {{1, 2}, {2, 1}, {3, 3}, {4, 2}, {8, 9}, {9, 8}, {10, 10}, {11, 9}},
                 New Object() {"A", "A", "A", "A", "B", "B", "B", "B"},
                 New String() {"r1", "r2", "r3", "r4", "r5", "r6", "r7", "r8"}, New String() {"X", "Y"})
@@ -1782,14 +1788,14 @@ Public Class UdfPreparation38AdapterTests
     End Sub
 
     <DataTestMethod>
-    <DataRow("BESHStatNG.WorksheetFunctions.MultivariateAnalysisUDFs", "FindWrappedDiscriminantTable", "BESHStatNG.ExcelCommon.MultivariateAnalysisUDFsReports38")>
-    <DataRow("BESHStatNG.WorksheetFunctions.MultivariateAnalysisUDFs", "DA_COVARIANCE", "BESHStatNG.ExcelCommon.MultivariateAnalysisUDFsReports38")>
-    <DataRow("BESHStatNG.WorksheetFunctions.PlotDataUDFs", "HIST_BINS", "BESHStatNG.ExcelCommon.PlotDataUDFsReports38")>
-    <DataRow("BESHStatNG.WorksheetFunctions.PlotDataUDFs", "HIST_NORMAL", "BESHStatNG.ExcelCommon.PlotDataUDFsReports38")>
-    <DataRow("BESHStatNG.WorksheetFunctions.PlotDataUDFs", "BuildKaplanMeierStepTable", "BESHStatNG.ExcelCommon.PlotDataUDFsReports38")>
-    <DataRow("BESHStatNG.WorksheetFunctions.PlotDataUDFs", "StackHomogeneousTables", "BESHStatNG.ExcelCommon.PlotDataUDFsReports38")>
-    <DataRow("BESHStatNG.UdfDataImport", "TryGetRocInput", "BESHStatNG.ExcelCommon.UdfPlotDataPreparation38")>
-    <DataRow("BESHStatNG.UdfDataImport", "TryGetSurvivalRecords", "BESHStatNG.ExcelCommon.UdfPlotDataPreparation38")>
+    <DataRow("BESHStatNG.WorksheetFunctions.MultivariateAnalysisUDFs", "FindWrappedDiscriminantTable", "BESHStatNG.Excel.Common.MultivariateAnalysisUDFsReports38")>
+    <DataRow("BESHStatNG.WorksheetFunctions.MultivariateAnalysisUDFs", "DA_COVARIANCE", "BESHStatNG.Excel.Common.MultivariateAnalysisUDFsReports38")>
+    <DataRow("BESHStatNG.WorksheetFunctions.PlotDataUDFs", "HIST_BINS", "BESHStatNG.Excel.Common.PlotDataUDFsReports38")>
+    <DataRow("BESHStatNG.WorksheetFunctions.PlotDataUDFs", "HIST_NORMAL", "BESHStatNG.Excel.Common.PlotDataUDFsReports38")>
+    <DataRow("BESHStatNG.WorksheetFunctions.PlotDataUDFs", "BuildKaplanMeierStepTable", "BESHStatNG.Excel.Common.PlotDataUDFsReports38")>
+    <DataRow("BESHStatNG.WorksheetFunctions.PlotDataUDFs", "StackHomogeneousTables", "BESHStatNG.Excel.Common.PlotDataUDFsReports38")>
+    <DataRow("BESHStatNG.UdfDataImport", "TryGetRocInput", "BESHStatNG.Excel.Common.UdfPlotDataPreparation38")>
+    <DataRow("BESHStatNG.UdfDataImport", "TryGetSurvivalRecords", "BESHStatNG.Excel.Common.UdfPlotDataPreparation38")>
     Public Sub Continuation13ShippingBodiesBindActualPreparedOwners(owner As String, name As String, portable As String)
         Dim assembly = GetType(MultivariateAnalysisUDFs).Assembly
         Dim declaringType = assembly.GetType(owner, True)
@@ -1896,11 +1902,11 @@ Public Class UdfPreparation38AdapterTests
         Try
             CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo(culture)
             Dim method = GetType(PropensityScoreUDFs).GetMethod("BuildFitOptions", BindingFlags.NonPublic Or BindingFlags.Static)
-            Dim options = DirectCast(method.Invoke(Nothing, New Object() {"matching", "ATT", "supplied", "ratio=4;seed=7", "ratio=2"}), Global.BESHStatNG.CausalInference.PsmComprehensiveFitOptions)
+            Dim options = DirectCast(method.Invoke(Nothing, New Object() {"matching", "ATT", "supplied", "ratio=4;seed=7", "ratio=2"}), Global.BESHStatNG.Core.CausalInference.PsmComprehensiveFitOptions)
             Assert.AreEqual(2, options.StandardOptions.MatchingRatio)
             Assert.AreEqual(7, options.StandardOptions.RandomSeed)
-            Assert.AreEqual(Global.BESHStatNG.CausalInference.PsmScoreMethod.Supplied, options.StandardOptions.ScoreMethod)
-            options = DirectCast(method.Invoke(Nothing, New Object() {"optimal", Nothing, Nothing, "ratio=4;replacement=true", Nothing}), Global.BESHStatNG.CausalInference.PsmComprehensiveFitOptions)
+            Assert.AreEqual(Global.BESHStatNG.Core.CausalInference.PsmScoreMethod.Supplied, options.StandardOptions.ScoreMethod)
+            options = DirectCast(method.Invoke(Nothing, New Object() {"optimal", Nothing, Nothing, "ratio=4;replacement=true", Nothing}), Global.BESHStatNG.Core.CausalInference.PsmComprehensiveFitOptions)
             Assert.AreEqual(1, options.StandardOptions.MatchingRatio)
             Assert.IsFalse(options.StandardOptions.WithReplacement)
             Dim invalid As New Continuation14Cell With {.Failure = New InvalidOperationException("method conversion first")}
@@ -1946,11 +1952,11 @@ Public Class UdfPreparation38AdapterTests
     End Sub
 
     <DataTestMethod>
-    <DataRow("BESHStatNG.UdfDataImport", "GuessPositiveClass", "BESHStatNG.ExcelCommon.UdfClassLabelPreparation38")>
-    <DataRow("BESHStatNG.UdfDataImport", "TryGetPsmData", "BESHStatNG.ExcelCommon.UdfPsmDataPreparation38")>
-    <DataRow("BESHStatNG.WorksheetFunctions.PropensityScoreUDFs", "BuildFitOptions", "BESHStatNG.ExcelCommon.UdfPsmDataPreparation38")>
-    <DataRow("BESHStatNG.WorksheetFunctions.PropensityScoreUDFs", "ResolveNamedTable", "BESHStatNG.ExcelCommon.UdfPsmDataPreparation38")>
-    <DataRow("BESHStatNG.WorksheetFunctions.PropensityScoreUDFs", "DataImportSummaryTable", "BESHStatNG.ExcelCommon.UdfPsmDataPreparation38")>
+    <DataRow("BESHStatNG.UdfDataImport", "GuessPositiveClass", "BESHStatNG.Excel.Common.UdfClassLabelPreparation38")>
+    <DataRow("BESHStatNG.UdfDataImport", "TryGetPsmData", "BESHStatNG.Excel.Common.UdfPsmDataPreparation38")>
+    <DataRow("BESHStatNG.WorksheetFunctions.PropensityScoreUDFs", "BuildFitOptions", "BESHStatNG.Excel.Common.UdfPsmDataPreparation38")>
+    <DataRow("BESHStatNG.WorksheetFunctions.PropensityScoreUDFs", "ResolveNamedTable", "BESHStatNG.Excel.Common.UdfPsmDataPreparation38")>
+    <DataRow("BESHStatNG.WorksheetFunctions.PropensityScoreUDFs", "DataImportSummaryTable", "BESHStatNG.Excel.Common.UdfPsmDataPreparation38")>
     Public Sub Continuation14ShippingConsumersReachActualPreparedApis(owner As String, name As String, prepared As String)
         Dim method = GetType(PropensityScoreUDFs).Assembly.GetType(owner, True).GetMethod(name, BindingFlags.Public Or BindingFlags.NonPublic Or BindingFlags.Static)
         Assert.IsTrue(Calls(method).Any(Function(target) target.DeclaringType.FullName = prepared))
@@ -1960,7 +1966,7 @@ Public Class UdfPreparation38AdapterTests
     Public Sub Continuation15CoxSummaryTestsHandleAlphaAndDropBoundaries(header As Boolean)
         Dim owner = GetType(CoxUDFs), nested = owner.GetNestedType("CoxModelHandle", BindingFlags.NonPublic)
         Dim handle = Activator.CreateInstance(nested, True)
-        Dim result As New Global.BESHStatNG.CoxResult With {
+        Dim result As New Global.BESHStatNG.Core.CoxResult With {
             .Coefficients = New Double() {1}, .VarCov = New Double(,) {{1}},
             .LogLikelihoodNull = -10, .LogLikelihood = -8, .Iterations = 3, .Converged = True}
         nested.GetProperty("Result").SetValue(handle, result)
@@ -1992,8 +1998,8 @@ Public Class UdfPreparation38AdapterTests
         Dim previous = CultureInfo.CurrentCulture
         Dim owner = GetType(GEEUDFs), nested = owner.GetNestedType("GeeHandle", BindingFlags.NonPublic)
         Dim handle = Activator.CreateInstance(nested, True)
-        Dim model As New Global.BESHStatNG.GEE(Nothing, Nothing, Nothing)
-        model.results = New Global.BESHStatNG.LMresult With {
+        Dim model As New Global.BESHStatNG.Core.GEE(Nothing, Nothing, Nothing)
+        model.results = New Global.BESHStatNG.Core.LMresult With {
             .Coeffs_est = New Double() {1, 2}, .Coeffs_SEs = New Double() {1, 1},
             .ModelTableLabels = New String() {"QIC"}, .ModelTableVals = New Object(,) {{12.0R}}}
         nested.GetProperty("Model").SetValue(handle, model)
@@ -2029,7 +2035,7 @@ Public Class UdfPreparation38AdapterTests
         Dim nested = GetType(GEEUDFs).GetNestedType(owner, BindingFlags.NonPublic)
         Dim first = Activator.CreateInstance(nested, True), second = Activator.CreateInstance(nested, True)
         Dim prop = nested.GetProperty(name)
-        Assert.IsTrue(prop.DeclaringType.FullName.StartsWith("BESHStatNG.ExcelCommon." & portableOwner & "`1", StringComparison.Ordinal))
+        Assert.IsTrue(prop.DeclaringType.FullName.StartsWith("BESHStatNG.Excel.Common." & portableOwner & "`1", StringComparison.Ordinal))
         If name = "ProfileValues" Then
             Assert.AreNotSame(prop.GetValue(first), prop.GetValue(second))
             Dim value = Activator.CreateInstance(prop.PropertyType)
@@ -2057,16 +2063,16 @@ Public Class UdfPreparation38AdapterTests
     End Sub
 
     <DataTestMethod>
-    <DataRow("BESHStatNG.WorksheetFunctions.CoxUDFs", "COX_FIT", "BESHStatNG.ExcelCommon.UdfCoxInputPreparation38")>
-    <DataRow("BESHStatNG.WorksheetFunctions.CoxUDFs", "COX_SUMMARY", "BESHStatNG.ExcelCommon.UdfCoxGeeReportPreparation38")>
-    <DataRow("BESHStatNG.WorksheetFunctions.CoxUDFs", "COX_TESTS", "BESHStatNG.ExcelCommon.UdfCoxGeeReportPreparation38")>
-    <DataRow("BESHStatNG.WorksheetFunctions.CoxUDFs", "COX_RESID", "BESHStatNG.ExcelCommon.UdfCoxGeeReportPreparation38")>
-    <DataRow("BESHStatNG.WorksheetFunctions.CoxUDFs", "COX_BASELINE", "BESHStatNG.ExcelCommon.UdfCoxGeeReportPreparation38")>
-    <DataRow("BESHStatNG.WorksheetFunctions.GEEUDFs", "GEE_SUMMARY", "BESHStatNG.ExcelCommon.UdfCoxGeeReportPreparation38")>
-    <DataRow("BESHStatNG.WorksheetFunctions.GEEUDFs", "GEE_TESTS", "BESHStatNG.ExcelCommon.UdfCoxGeeReportPreparation38")>
-    <DataRow("BESHStatNG.WorksheetFunctions.GEEUDFs", "GEE_RESID", "BESHStatNG.ExcelCommon.UdfCoxGeeReportPreparation38")>
-    <DataRow("BESHStatNG.WorksheetFunctions.GEEUDFs", "GEE_PRED", "BESHStatNG.ExcelCommon.UdfCoxGeeReportPreparation38")>
-    <DataRow("BESHStatNG.WorksheetFunctions.GEEUDFs", "MaterializeRows", "BESHStatNG.ExcelCommon.UdfCoxGeeReportPreparation38")>
+    <DataRow("BESHStatNG.WorksheetFunctions.CoxUDFs", "COX_FIT", "BESHStatNG.Excel.Common.UdfCoxInputPreparation38")>
+    <DataRow("BESHStatNG.WorksheetFunctions.CoxUDFs", "COX_SUMMARY", "BESHStatNG.Excel.Common.UdfCoxGeeReportPreparation38")>
+    <DataRow("BESHStatNG.WorksheetFunctions.CoxUDFs", "COX_TESTS", "BESHStatNG.Excel.Common.UdfCoxGeeReportPreparation38")>
+    <DataRow("BESHStatNG.WorksheetFunctions.CoxUDFs", "COX_RESID", "BESHStatNG.Excel.Common.UdfCoxGeeReportPreparation38")>
+    <DataRow("BESHStatNG.WorksheetFunctions.CoxUDFs", "COX_BASELINE", "BESHStatNG.Excel.Common.UdfCoxGeeReportPreparation38")>
+    <DataRow("BESHStatNG.WorksheetFunctions.GEEUDFs", "GEE_SUMMARY", "BESHStatNG.Excel.Common.UdfCoxGeeReportPreparation38")>
+    <DataRow("BESHStatNG.WorksheetFunctions.GEEUDFs", "GEE_TESTS", "BESHStatNG.Excel.Common.UdfCoxGeeReportPreparation38")>
+    <DataRow("BESHStatNG.WorksheetFunctions.GEEUDFs", "GEE_RESID", "BESHStatNG.Excel.Common.UdfCoxGeeReportPreparation38")>
+    <DataRow("BESHStatNG.WorksheetFunctions.GEEUDFs", "GEE_PRED", "BESHStatNG.Excel.Common.UdfCoxGeeReportPreparation38")>
+    <DataRow("BESHStatNG.WorksheetFunctions.GEEUDFs", "MaterializeRows", "BESHStatNG.Excel.Common.UdfCoxGeeReportPreparation38")>
     Public Sub Continuation15ActualShippingConsumersReachCommonPreparation(owner As String, name As String, prepared As String)
         Dim method = GetType(CoxUDFs).Assembly.GetType(owner, True).GetMethod(name, BindingFlags.Public Or BindingFlags.NonPublic Or BindingFlags.Static)
         Assert.IsTrue(Calls(method).Any(Function(target) target.DeclaringType.FullName = prepared))
@@ -2111,11 +2117,11 @@ Public Class UdfPreparation38AdapterTests
 
     Private Shared Function Continuation16PrivateMember(owner As String, name As String) As MethodInfo
         Select Case owner & "." & name
-            Case "GEEUDFs.GeeNormalizeDesignColumnName" : Return GetType(Global.BESHStatNG.ExcelCommon.GEEUDFsMetadata38).GetMethod("GeeNormalizeDesignColumnName", BindingFlags.Public Or BindingFlags.NonPublic Or BindingFlags.Static)
-            Case "LinearModelUDFs.AppendFootnotes" : Return GetType(Global.BESHStatNG.ExcelCommon.UdfRegressionFamilyReportPreparation38).GetMethod("AppendFootnotes", BindingFlags.Public Or BindingFlags.NonPublic Or BindingFlags.Static)
-            Case "LinearModelUDFs.AppendFootnotesInPlace" : Return GetType(Global.BESHStatNG.ExcelCommon.UdfRegressionFamilyReportPreparation38).GetMethod("AppendFootnotesInPlace", BindingFlags.Public Or BindingFlags.NonPublic Or BindingFlags.Static)
-            Case "LinearModelUDFs.DropTopRows" : Return GetType(Global.BESHStatNG.ExcelCommon.UdfRegressionFamilyReportPreparation38).GetMethod("DropTopRows", BindingFlags.Public Or BindingFlags.NonPublic Or BindingFlags.Static)
-            Case "LmmUDFs.TryBuildLmmExpandedDesign" : Return GetType(Global.BESHStatNG.ExcelCommon.UdfLmmInputPreparation38).GetMethod("TryBuildExpandedDesign", BindingFlags.Public Or BindingFlags.NonPublic Or BindingFlags.Static)
+            Case "GEEUDFs.GeeNormalizeDesignColumnName" : Return GetType(Global.BESHStatNG.Excel.Common.GEEUDFsMetadata38).GetMethod("GeeNormalizeDesignColumnName", BindingFlags.Public Or BindingFlags.NonPublic Or BindingFlags.Static)
+            Case "LinearModelUDFs.AppendFootnotes" : Return GetType(Global.BESHStatNG.Excel.Common.UdfRegressionFamilyReportPreparation38).GetMethod("AppendFootnotes", BindingFlags.Public Or BindingFlags.NonPublic Or BindingFlags.Static)
+            Case "LinearModelUDFs.AppendFootnotesInPlace" : Return GetType(Global.BESHStatNG.Excel.Common.UdfRegressionFamilyReportPreparation38).GetMethod("AppendFootnotesInPlace", BindingFlags.Public Or BindingFlags.NonPublic Or BindingFlags.Static)
+            Case "LinearModelUDFs.DropTopRows" : Return GetType(Global.BESHStatNG.Excel.Common.UdfRegressionFamilyReportPreparation38).GetMethod("DropTopRows", BindingFlags.Public Or BindingFlags.NonPublic Or BindingFlags.Static)
+            Case "LmmUDFs.TryBuildLmmExpandedDesign" : Return GetType(Global.BESHStatNG.Excel.Common.UdfLmmInputPreparation38).GetMethod("TryBuildExpandedDesign", BindingFlags.Public Or BindingFlags.NonPublic Or BindingFlags.Static)
         End Select
         Return GetType(LmmUDFs).Assembly.GetType("BESHStatNG.WorksheetFunctions." & owner, True).
             GetMethod(name, BindingFlags.Public Or BindingFlags.NonPublic Or BindingFlags.Static)
@@ -2218,7 +2224,7 @@ Public Class UdfPreparation38AdapterTests
         Dim handle = Activator.CreateInstance(handleType, True)
         handleType.GetProperty("FixedEffectNames").SetValue(handle, New String() {"F"})
         method.Invoke(Nothing, New Object() {handle})
-        Dim result As New regression.MixedModelResult
+        Dim result As New Global.BESHStatNG.Core.regression.MixedModelResult
         Dim source As String() = {"R"}
         handleType.GetProperty("Result").SetValue(handle, result)
         handleType.GetProperty("RandomEffectNames").SetValue(handle, source)

@@ -1,10 +1,11 @@
 Option Explicit On
 Option Strict On
+Imports BESHStatNG.Core
 Imports System
 Imports System.Collections.Generic
-Imports BESHStatNG.regression
+Imports BESHStatNG.Core.regression
 
-Namespace ExcelCommon
+
     ''' <summary>Typed Common inference-table builder; no Excel host dependency.</summary>
     Public NotInheritable Class CsWholeInferenceReportC8
         Private Sub New()
@@ -32,4 +33,3 @@ Namespace ExcelCommon
             Return table
         End Function
     End Class
-End Namespace

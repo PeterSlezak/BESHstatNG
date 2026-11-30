@@ -5,7 +5,7 @@ Imports System.Collections.Generic
 Imports System.Globalization
 Imports System.IO
 Imports System.Linq
-Imports BESHStatNG
+Imports BESHStatNG.Core, BESHStatNG
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
 
 <TestClass>

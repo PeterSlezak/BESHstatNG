@@ -1,4 +1,6 @@
 Option Explicit On
+Imports BESHStatNG.Core
+Imports BESHStatNG.Core.distributions
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
 Imports System.Reflection
 
@@ -106,7 +108,7 @@ Public Class ROC_Tests
         If varAuc < 0 Then varAuc = 0
         Dim se As Double = Math.Sqrt(varAuc)
 
-        Dim z As Double = distributions.NormSInv(1.0 - alpha / 2.0)
+        Dim z As Double = Global.BESHStatNG.Core.distributions.NormSInv(1.0 - alpha / 2.0)
         Dim ciLo As Double = auc - z * se
         Dim ciHi As Double = auc + z * se
 
@@ -175,7 +177,7 @@ Public Class ROC_Tests
         Dim n1 As Integer = patients.Length
         Dim n2 As Integer = controls.Length
         Dim seForPvalue As Double = Math.Sqrt((0.25 + (n1 + n2 - 2) * (0.0833333333333)) / (CDbl(n1) * CDbl(n2)))
-        Dim expectedP As Double = 2.0 * distributions.PNorm(-Math.Abs(auc - 0.5) / seForPvalue)
+        Dim expectedP As Double = 2.0 * Global.BESHStatNG.Core.distributions.PNorm(-Math.Abs(auc - 0.5) / seForPvalue)
         AssertClose(expectedP, pval, 0.00000000001, "p-value (matches ROC.vb normal approx)")
         AssertClose(auc, ci.LowerLimit, 0.0000000001, "CI lower")
         AssertClose(auc, ci.UpperLimit, 0.0000000001, "CI upper")
@@ -312,7 +314,7 @@ Public Class ROC_Tests
         Dim delSe95 As Double = GetPrivateMember(Of Double)(roc95, "pdelongSE")
         Dim delCi95 As ConfidenceIntervalResult = GetPrivateMember(Of ConfidenceIntervalResult)(roc95, "pdelongCI")
 
-        Dim z95 As Double = distributions.NormSInv(1.0 - 0.05 / 2.0)
+        Dim z95 As Double = Global.BESHStatNG.Core.distributions.NormSInv(1.0 - 0.05 / 2.0)
         AssertClose(auc95 - z95 * se95, ci95.LowerLimit, 0.0000000001, "CI95 lower")
         AssertClose(auc95 + z95 * se95, ci95.UpperLimit, 0.0000000001, "CI95 upper")
 

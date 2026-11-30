@@ -1,5 +1,5 @@
 using System.Text;
-using BESHStatNG.ExcelCommon;
+using BESHStatNG.Excel.Common;
 
 namespace BESHStat.OfficeAddin.Services;
 

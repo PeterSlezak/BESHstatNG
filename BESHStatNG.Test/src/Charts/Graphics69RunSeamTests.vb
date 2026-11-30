@@ -4,8 +4,8 @@ Imports System
 Imports System.Collections.Generic
 Imports System.Linq
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
-Imports BESHStatNG
-Imports BESHStatNG.ExcelCommon
+Imports BESHStatNG.Core, BESHStatNG
+Imports BESHStatNG.Excel.Common
 Imports Batch30Fixtures
 
 <TestClass>
@@ -410,9 +410,9 @@ Public Class Graphics69RunSeamTests
     <TestMethod>
     Public Sub LegacyScalerCharacterizationShowsNonEnclosingOutputs()
         ' Documents the unchanged legacy helper behavior that the 69 plan must correct.
-        Dim pos = Global.BESHStatNG.ChartAxisScalingCore.Compute(9.99R, 19.99R)
+        Dim pos = Global.BESHStatNG.Core.ChartAxisScalingCore.Compute(9.99R, 19.99R)
         Assert.IsTrue(pos.Min > 9.99R, "legacy scale clips 9.99 (expected characterization)")
-        Dim neg = Global.BESHStatNG.ChartAxisScalingCore.Compute(-19.99R, -9.99R)
+        Dim neg = Global.BESHStatNG.Core.ChartAxisScalingCore.Compute(-19.99R, -9.99R)
         Assert.IsTrue(neg.Max < -9.99R, "legacy scale clips -9.99 (expected characterization)")
     End Sub
 
@@ -457,7 +457,7 @@ Public Class Graphics69RunSeamTests
     Public Sub BuildScaleUnavailableOnNonfiniteExtentAndRetainsLegacyWhenEnclosing()
         Assert.IsNull(graphics.DetrendedNormalPlotPlan69.BuildScale(Double.NaN, 1.0R))
         Assert.IsNull(graphics.DetrendedNormalPlotPlan69.BuildScale(0.0R, Double.PositiveInfinity))
-        Dim legacy = Global.BESHStatNG.ChartAxisScalingCore.Compute(0.0R, 10.0R)
+        Dim legacy = Global.BESHStatNG.Core.ChartAxisScalingCore.Compute(0.0R, 10.0R)
         Assert.IsTrue(graphics.DetrendedNormalPlotPlan69.ScaleEncloses(legacy, 0.0R, 10.0R))
         Dim kept = graphics.DetrendedNormalPlotPlan69.BuildScale(0.0R, 10.0R)
         Assert.AreEqual(BitConverter.DoubleToInt64Bits(legacy.Min), BitConverter.DoubleToInt64Bits(kept.Min))

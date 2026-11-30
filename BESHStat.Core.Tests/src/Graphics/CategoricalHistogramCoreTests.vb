@@ -6,7 +6,7 @@ Imports System
 Imports System.Globalization
 Imports System.Linq
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
-Imports BESHStatNG
+Imports BESHStatNG, BESHStatNG.Core
 
 ''' <summary>Direct Core tests for grouped histogram binning and numerical DTOs.</summary>
 <TestClass>

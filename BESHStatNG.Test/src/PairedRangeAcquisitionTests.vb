@@ -1,9 +1,12 @@
 Option Explicit On
 Option Strict On
+Imports BESHStatNG.Core
+Imports BESHStatNG.Core.nonparametric
+Imports BESHStatNG.Core.parametric
 Imports System
 Imports System.Linq
 Imports System.Xml.Linq
-Imports BESHStatNG.ExcelCommon
+Imports BESHStatNG.Excel.Common
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
 
 <TestClass>
@@ -28,7 +31,7 @@ Public Class PairedRangeAcquisitionTests
             Dim second = If(whole, "'Sheet7'!$G:$G", "'Sheet7'!G1:G26")
             Dim admitted = WindowsPairedRangeReader.Acquire(If(swap, second, first), If(swap, first, second), reader.WorkbookName, reader, message)
             Assert.AreEqual("", message)
-            Dim tested As New parametric.PairedTtest(admitted.X, {admitted.name1, admitted.name2})
+            Dim tested As New Global.BESHStatNG.Core.parametric.PairedTtest(admitted.X, {admitted.name1, admitted.name2})
             Dim result = tested.compute()
             Dim expected As Double() = If(swap, New Double() {-3, 2, -5, -2}, New Double() {3, -2, 5, 2})
             CollectionAssert.AreEqual(expected, tested.Differences)
@@ -94,8 +97,8 @@ Public Class PairedRangeAcquisitionTests
         Dim reader = MissingPairs(), message = ""
         Dim admitted = WindowsPairedRangeReader.Acquire("'Sheet7'!C:C", "'Sheet7'!G:G", reader.WorkbookName, reader, message)
         Dim before = DirectCast(admitted.X.Clone(), Double(,))
-        Dim expected As New nonparametric.WilcoxonTest(New Double(,) {{10, 7}, {40, 42}, {50, 45}, {60, 58}}, "Before", "After")
-        Dim actual As New nonparametric.WilcoxonTest(admitted.X, admitted.name1, admitted.name2)
+        Dim expected As New Global.BESHStatNG.Core.nonparametric.WilcoxonTest(New Double(,) {{10, 7}, {40, 42}, {50, 45}, {60, 58}}, "Before", "After")
+        Dim actual As New Global.BESHStatNG.Core.nonparametric.WilcoxonTest(admitted.X, admitted.name1, admitted.name2)
         CollectionAssert.AreEqual(expected.Differences, actual.Differences)
         Assert.AreEqual(expected.Compute().Pvalue, actual.Compute().Pvalue)
         CollectionAssert.AreEqual(before.Cast(Of Double)().ToArray(), admitted.X.Cast(Of Double)().ToArray())

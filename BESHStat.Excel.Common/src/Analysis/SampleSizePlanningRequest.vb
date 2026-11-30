@@ -5,7 +5,7 @@ Imports System
 Imports System.Collections.Generic
 Imports System.Linq
 
-Namespace ExcelCommon
+
     Public Enum SampleSizeFamily
         PairedT
         UnpairedT
@@ -117,4 +117,3 @@ Namespace ExcelCommon
         End Sub
         Public Shared ReadOnly Value As String = String.Concat(Convert.ToChar(13), Convert.ToChar(10))
     End Class
-End Namespace

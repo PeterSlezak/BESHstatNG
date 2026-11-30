@@ -1,5 +1,8 @@
 Option Explicit On
 Option Strict On
+Imports BESHStatNG.Core
+Imports BESHStatNG.Core.DataManagement
+Imports BESHStatNG.Core.assumptions
 
 Imports System
 Imports System.Collections.Generic
@@ -7,7 +10,7 @@ Imports System.Collections.ObjectModel
 Imports System.Linq
 Imports System.Threading
 
-Namespace ExcelCommon
+
     Public Enum AssumptionReportKind
         Normality
         Outliers
@@ -377,14 +380,14 @@ Namespace ExcelCommon
                 Dim errorText As String = Nothing 'fresh per group; never shared diagnostic state
                 If eligible.Shapiro Then
                     Dim current = groups(g)
-                    PutTest(body, 0, g + 1, CoreTest(Function() assumptions.ShapiroWilk(current, errorText), issues, g, "shapiro"))
+                    PutTest(body, 0, g + 1, CoreTest(Function() Global.BESHStatNG.Core.assumptions.ShapiroWilk(current, errorText), issues, g, "shapiro"))
                 Else
                     PutNA(body, 0, g + 1, "NA n<4 or n>5000")
                     Issue(issues, "NORMALITY_SW_NOT_APPLICABLE", SpreadsheetValidationSeverity.Information, "NA n<4 or n>5000", "groups[" & g.ToString(Globalization.CultureInfo.InvariantCulture) & "].shapiro")
                 End If
                 If eligible.DAgostino Then
                     Dim current = groups(g)
-                    Dim daResult = CoreTest(Function() assumptions.DAgostino(current, errorText), issues, g, "dagostino")
+                    Dim daResult = CoreTest(Function() Global.BESHStatNG.Core.assumptions.DAgostino(current, errorText), issues, g, "dagostino")
                     If Double.IsNaN(daResult.TestStatistics1) OrElse Double.IsInfinity(daResult.TestStatistics1) OrElse
                        Double.IsNaN(daResult.Pvalue) OrElse Double.IsInfinity(daResult.Pvalue) Then
                         PutNA(body, 3, g + 1, "Unavailable: D'Agostino numerical domain or normalization loss.")
@@ -400,7 +403,7 @@ Namespace ExcelCommon
                 End If
                 If eligible.AndersonDarling Then
                     Dim current = groups(g)
-                    Dim adResult = CoreTest(Function() assumptions.AndersonDarlingTEST(current), issues, g, "anderson")
+                    Dim adResult = CoreTest(Function() Global.BESHStatNG.Core.assumptions.AndersonDarlingTEST(current), issues, g, "anderson")
                     body(6, g + 1) = ""
                     If Double.IsNaN(adResult.TestStatistics1) OrElse Double.IsInfinity(adResult.TestStatistics1) Then
                         body(7, g + 1) = "Unavailable: fitted-normal AD statistic numerical domain."
@@ -486,7 +489,7 @@ Namespace ExcelCommon
                 Dim ds As New DescriptiveStat(groups(g))
                 ds.compute()
                 Dim column = ds.wrapSelf(g = 0, selected)
-                body = If(g = 0, column, DataManagement.ArrayUtilities.VerticalStackArrays(body, column))
+                body = If(g = 0, column, Global.BESHStatNG.Core.DataManagement.ArrayUtilities.VerticalStackArrays(body, column))
             Next
             Dim pvalues As New List(Of ResultTableCellAddress)
             For row = 0 To body.GetLength(0) - 1
@@ -506,16 +509,16 @@ Namespace ExcelCommon
                 Dim result As TestResult, label As String
                 Select Case method
                     Case HomogeneityMethods.FlignerKilleen
-                        result = assumptions.FlignerKilleenTEST(groups) : label = "Fligner-Killeen"
+                        result = Global.BESHStatNG.Core.assumptions.FlignerKilleenTEST(groups) : label = "Fligner-Killeen"
                     Case HomogeneityMethods.LeveneMedian
-                        result = assumptions.LeveneTEST(groups, True) : label = "Levene"
+                        result = Global.BESHStatNG.Core.assumptions.LeveneTEST(groups, True) : label = "Levene"
                     Case HomogeneityMethods.SquaredRanks
-                        result = assumptions.SquaredRanksTestVARIANCE(groups) : label = "Squared Ranks"
+                        result = Global.BESHStatNG.Core.assumptions.SquaredRanksTestVARIANCE(groups) : label = "Squared Ranks"
                     Case Else
-                        result = assumptions.BartlettTEST(groups) : label = "Bartlett"
+                        result = Global.BESHStatNG.Core.assumptions.BartlettTEST(groups) : label = "Bartlett"
                 End Select
                 Dim block As Object(,) = {{label, ""}, {"Test statistics", result.TestStatistics1}, {"P-value", result.Pvalue}}
-                body = If(body Is Nothing, block, DataManagement.ArrayUtilities.HorizontalStackArrays(body, block))
+                body = If(body Is Nothing, block, Global.BESHStatNG.Core.DataManagement.ArrayUtilities.HorizontalStackArrays(body, block))
             Next
             Dim pvalues As New List(Of ResultTableCellAddress)
             For row = 3 To body.GetLength(0) Step 3
@@ -536,7 +539,7 @@ Namespace ExcelCommon
             For g = 0 To groups.Length - 1
                 token.ThrowIfCancellationRequested()
                 If options.OutlierMethod = AssumptionOutlierMethod.Grubbs Then
-                    Dim detailed=assumptions.GrubbsDetailed(groups(g),CDbl(options.Alpha)),index=g
+                    Dim detailed=Global.BESHStatNG.Core.assumptions.GrubbsDetailed(groups(g),CDbl(options.Alpha)),index=g
                     grubbs.Add(New GrubbsGroupResult(g,names(g),detailed,sources.Where(Function(source) source.GroupIndex=index)))
                     Dim result = detailed.ToLegacyResult()
                     body(0, g) = options.Alpha
@@ -544,7 +547,7 @@ Namespace ExcelCommon
                     body(2, g) = result.TestStatistics2
                     body(3, g) = result.strSpecialInformation
                 ElseIf options.OutlierMethod = AssumptionOutlierMethod.Rosner Then
-                    Dim values = assumptions.Rosner(groups(g), CDbl(options.Alpha))
+                    Dim values = Global.BESHStatNG.Core.assumptions.Rosner(groups(g), CDbl(options.Alpha))
                     body(0, g) = options.Alpha
                     body(1, g) = If(values Is Nothing, 0, values.Length)
                     body(2, g) = "List of Outliers:"
@@ -568,7 +571,7 @@ Namespace ExcelCommon
             Dim pvalues As New List(Of ResultTableCellAddress)
             For g = 0 To groups.Length - 1
                 token.ThrowIfCancellationRequested()
-                Dim result = assumptions.SymmetryTest(groups(g), label)
+                Dim result = Global.BESHStatNG.Core.assumptions.SymmetryTest(groups(g), label)
                 body(0, g) = result.TestStatistics1
                 body(1, g) = result.Pvalue
                 pvalues.Add(New ResultTableCellAddress(2, g + 1))
@@ -589,4 +592,3 @@ Namespace ExcelCommon
             Return New AssumptionTableSpecification(body, {New String() {"Groups", "Q1", "Median", "Q3", "Outliers small", "Outliers big"}})
         End Function
     End Class
-End Namespace

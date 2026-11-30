@@ -4,7 +4,7 @@ Option Infer On
 
 Imports System
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
-Imports BESHStatNG.CausalInference
+Imports BESHStatNG.Core.CausalInference
 
 <TestClass>
 Public Class PsmFoundationCoreTests

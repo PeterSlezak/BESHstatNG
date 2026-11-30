@@ -4,9 +4,9 @@ Option Strict On
 Imports System
 Imports System.Collections.Generic
 Imports System.Linq
-Imports BESHStatNG.AppInfrastructure
-Imports BESHStatNG.DataManagement
-Imports BESHStatNG.Matrix
+Imports BESHStatNG.Core.AppInfrastructure
+Imports BESHStatNG.Core.DataManagement
+Imports BESHStatNG.Core.Matrix
 
 Namespace Multivariate
 
@@ -1195,7 +1195,7 @@ Namespace Multivariate
                 pBartlettPValue = 0.0
             Else
                 pBartlettChiSquare = -(pn - 1 - (2 * pp + 5) / 6.0) * Math.Log(pDeterminantCorrelation)
-                pBartlettPValue = 1.0 - distributions.ChiSquareCDF(pBartlettChiSquare, pBartlettDf)
+                pBartlettPValue = 1.0 - Global.BESHStatNG.Core.distributions.ChiSquareCDF(pBartlettChiSquare, pBartlettDf)
             End If
         End Sub
 
@@ -1350,7 +1350,7 @@ Namespace Multivariate
             pConverged = converged
 
             If Not converged Then
-                CoreServices.Log("Principal-axis factoring did not meet the convergence tolerance before the maximum iteration count.", AppInfrastructure.LogMsgType.Warn)
+                CoreServices.Log("Principal-axis factoring did not meet the convergence tolerance before the maximum iteration count.", Global.BESHStatNG.Core.AppInfrastructure.LogMsgType.Warn)
             End If
         End Sub
 
@@ -1996,7 +1996,7 @@ Namespace Multivariate
             }
 
             If Not result.Converged Then
-                CoreServices.Log("Maximum-likelihood factor extraction did not satisfy the convergence tolerance before the iteration limit.", AppInfrastructure.LogMsgType.Warn)
+                CoreServices.Log("Maximum-likelihood factor extraction did not satisfy the convergence tolerance before the iteration limit.", Global.BESHStatNG.Core.AppInfrastructure.LogMsgType.Warn)
             End If
 
             Return result
@@ -2217,7 +2217,7 @@ Namespace Multivariate
             }
 
             If Not result.Converged Then
-                CoreServices.Log("Alpha factor extraction did not satisfy the convergence tolerance before the iteration limit.", AppInfrastructure.LogMsgType.Warn)
+                CoreServices.Log("Alpha factor extraction did not satisfy the convergence tolerance before the iteration limit.", Global.BESHStatNG.Core.AppInfrastructure.LogMsgType.Warn)
             End If
 
             Return result

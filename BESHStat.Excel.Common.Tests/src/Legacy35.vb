@@ -2,14 +2,18 @@ Option Explicit On
 Option Strict On
 Option Infer On
 Option Compare Text
+Imports BESHStatNG.Core.CausalInference
+Imports BESHStatNG.Core.parametric
+Imports BESHStatNG.Excel.Common.Chart34.AgreementSeries
+Imports BESHStatNG.Excel.Common.Chart34.ComparisonSeries
 Imports System
 Imports System.Linq
 Imports System.Collections.Generic
-Imports BESHStatNG
+Imports BESHStatNG.Core, BESHStatNG
 Namespace Global.Legacy35
 Public Module Original35
 
-        Public Sub ValidatePlotData(data As parametric.MultipleComparisonPlotData)
+        Public Sub ValidatePlotData(data As Global.BESHStatNG.Core.parametric.MultipleComparisonPlotData)
             If data Is Nothing Then Throw New ArgumentNullException(NameOf(data))
             If data.Labels Is Nothing OrElse data.Estimates Is Nothing OrElse
                data.LowerLimits Is Nothing OrElse data.UpperLimits Is Nothing Then
@@ -22,7 +26,7 @@ Public Module Original35
             End If
         End Sub
 
-        Public Function BuildTitle(data As parametric.MultipleComparisonPlotData) As String
+        Public Function BuildTitle(data As Global.BESHStatNG.Core.parametric.MultipleComparisonPlotData) As String
             Dim confidenceLevel As Double = (1.0 - data.Alpha) * 100.0
             Dim qualifier As String
             Select Case data.ProcedureName
@@ -34,10 +38,10 @@ Public Module Original35
             Return data.ProcedureName & qualifier & confidenceLevel.ToString("0.##") & "% CIs" & vbLf &
                    "Differences of Means"
         End Function
-Public Function Comparison(data As parametric.MultipleComparisonPlotData) As Object()
+Public Function Comparison(data As Global.BESHStatNG.Core.parametric.MultipleComparisonPlotData) As Object()
 ValidatePlotData(data)
             Dim n As Integer = data.Estimates.Length
-            Dim height As Double = ExcelCommon.Chart34.ComparisonSeries.ComparisonSeriesPreparation34.SuggestedHeight(data)
+            Dim height As Double = Global.BESHStatNG.Excel.Common.Chart34.ComparisonSeries.ComparisonSeriesPreparation34.SuggestedHeight(data)
             Dim y As Double() = ComparisonCoordinatesCore.OrdinalY(n)
             Dim plusError(n - 1) As Double
             Dim minusError(n - 1) As Double
@@ -73,13 +77,13 @@ Public Function Identity(minimum As Double, maximum As Double) As Object()
 Return New Object(){New Object(){"Identity",ChartReferenceSeries.Identity(minimum,maximum).XValues,ChartReferenceSeries.Identity(minimum,maximum).XValues}}
 End Function
 Public Function Bland(x As Double(),bias As Double,lower As Double,upper As Double,show As Boolean,sx As Double(),sy As Double()) As Object()
-Dim span=ExcelCommon.Chart34.AgreementSeries.AgreementSeriesPreparation34.BaseSpan(x)
+Dim span=Global.BESHStatNG.Excel.Common.Chart34.AgreementSeries.AgreementSeriesPreparation34.BaseSpan(x)
 Dim lineX As Double()={span.Min,span.Max}
 Dim result As New List(Of Object) From {New Object(){"Bias",lineX,ChartReferenceSeries.Horizontal(lineX(0),lineX(1),bias).YValues},New Object(){"Lower LoA",lineX,ChartReferenceSeries.Horizontal(lineX(0),lineX(1),lower).YValues},New Object(){"Upper LoA",lineX,ChartReferenceSeries.Horizontal(lineX(0),lineX(1),upper).YValues}}
 If show AndAlso sx IsNot Nothing AndAlso sy IsNot Nothing Then result.Add(New Object(){"Subject means",sx,sy})
 Return result.ToArray()
 End Function
-Public Function Love(rows As IList(Of CausalInference.PsmLovePlotRow)) As Object()
+Public Function Love(rows As IList(Of Global.BESHStatNG.Core.CausalInference.PsmLovePlotRow)) As Object()
 Dim projection As New LegacyLoveProjection35(rows)
 Dim y=projection.YValues,xBefore=projection.Before,xAfterMatching=projection.AfterMatching,xAfterWeighting=projection.AfterWeighting
 Dim names As New List(Of String),values As New List(Of Object)

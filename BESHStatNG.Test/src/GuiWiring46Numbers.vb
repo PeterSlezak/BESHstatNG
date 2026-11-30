@@ -1,5 +1,6 @@
 Option Strict On
 Option Explicit On
+Imports BESHStatNG.Excel.Common
 Imports System
 Imports System.Globalization
 Namespace Harness46
@@ -16,9 +17,9 @@ Friend Module SourceNumbers46
             Return False
         End If
 
-        Return ExcelCommon.NumberTextPolicy.TryDouble(s, GetExcelNumberCulture(), value) OrElse
-           ExcelCommon.NumberTextPolicy.TryDouble(s, Globalization.CultureInfo.CurrentCulture, value) OrElse
-           ExcelCommon.NumberTextPolicy.TryDouble(s, Globalization.CultureInfo.InvariantCulture, value)
+        Return Global.BESHStatNG.Excel.Common.NumberTextPolicy.TryDouble(s, GetExcelNumberCulture(), value) OrElse
+           Global.BESHStatNG.Excel.Common.NumberTextPolicy.TryDouble(s, Globalization.CultureInfo.CurrentCulture, value) OrElse
+           Global.BESHStatNG.Excel.Common.NumberTextPolicy.TryDouble(s, Globalization.CultureInfo.InvariantCulture, value)
     End Function
     Public Function ParseUiDouble(text As String, Optional fieldName As String = "numeric value") As Double
         Dim value As Double
@@ -28,7 +29,7 @@ Friend Module SourceNumbers46
         Return value
     End Function
     Public Function FormatUiDouble(value As Double) As String
-        Return ExcelCommon.NumberTextPolicy.FormatGeneral(value, GetExcelNumberCulture())
+        Return Global.BESHStatNG.Excel.Common.NumberTextPolicy.FormatGeneral(value, GetExcelNumberCulture())
     End Function
     Public Function CheckNumeric(ByRef txtData As FakeControl46,
                              Optional ByRef dResult As Double = Double.NaN,

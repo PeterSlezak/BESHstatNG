@@ -1,7 +1,9 @@
 ﻿Option Explicit On
+Imports BESHStatNG.Core
+Imports BESHStatNG.Core.distributions
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
-Imports BESHStatNG.StatFunc
-Imports BESHStatNG.Matrix
+Imports BESHStatNG.Core.StatFunc
+Imports BESHStatNG.Core.Matrix, BESHStatNG.Matrix
 
 <TestClass()>
 Public Class StatFunc_Tests
@@ -344,7 +346,7 @@ Public Class StatFunc_Tests
         Dim q As Double = 4.0#
         Dim v As Double = 10.0#
         Dim r As Double = 5.0#
-        Dim actual As Double = distributions.PRTRNG(q, v, r, ifault)
+        Dim actual As Double = Global.BESHStatNG.Core.distributions.PRTRNG(q, v, r, ifault)
         Assert.AreEqual(0, ifault)
         Assert.AreEqual(0.89804509472586513#, actual, 1.0E-6)
     End Sub
@@ -356,7 +358,7 @@ Public Class StatFunc_Tests
         Dim p As Double = 0.95#
         Dim v As Double = 10.0#
         Dim r As Double = 5.0#
-        Dim actual As Double = distributions.QTRNG(p, v, r, ifault)
+        Dim actual As Double = Global.BESHStatNG.Core.distributions.QTRNG(p, v, r, ifault)
         Assert.AreEqual(0, ifault)
         Assert.AreEqual(4.6542929978545375#, actual, 0.0005)
     End Sub
@@ -366,8 +368,8 @@ Public Class StatFunc_Tests
     Public Sub QTRNG0_is_monotone_in_p()
         Dim v As Double = 10.0#
         Dim r As Double = 5.0#
-        Dim q90 As Double = distributions.QTRNG0(0.9#, v, r)
-        Dim q95 As Double = distributions.QTRNG0(0.95#, v, r)
+        Dim q90 As Double = Global.BESHStatNG.Core.distributions.QTRNG0(0.9#, v, r)
+        Dim q95 As Double = Global.BESHStatNG.Core.distributions.QTRNG0(0.95#, v, r)
         Assert.IsTrue(q95 > q90)
     End Sub
 

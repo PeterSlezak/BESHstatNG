@@ -1,8 +1,8 @@
 Option Explicit On
 Option Strict On
 Imports System
-Imports BESHStatNG
-Imports BESHStatNG.Multivariate
+Imports BESHStatNG.Core, BESHStatNG
+Imports BESHStatNG.Core.Multivariate
 
 ' Frozen prechange Data-sheet write statements; only method/parameter boundaries added.
 Public NotInheritable Class LegacyMultivariate18Layout

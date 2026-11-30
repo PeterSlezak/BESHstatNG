@@ -3,7 +3,7 @@ Option Strict On
 
 Imports System
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
-Imports BESHStatNG.AppInfrastructure
+Imports BESHStatNG.Core.AppInfrastructure
 
 ''' <summary>
 ''' Contract tests for NumericGuards after it is moved into BESHStat.Core.

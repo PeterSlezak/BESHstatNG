@@ -5,7 +5,7 @@ Option Infer On
 Imports System
 Imports System.Collections.Generic
 Imports System.Linq
-Imports BESHStatNG.regression
+Imports BESHStatNG.Core.regression
 
 Namespace CausalInference
 
@@ -77,14 +77,14 @@ Namespace CausalInference
                 Next
                 Dim mean As Double = If(options.StandardizeCovariates, col.Average(), 0.0)
                 Dim sd As Double = If(options.StandardizeCovariates, StatFunc.stDev(col), 1.0)
-                If Not AppInfrastructure.IsFinite(sd) OrElse sd <= 0 Then sd = 1.0
+                If Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(sd) OrElse sd <= 0 Then sd = 1.0
                 For i As Integer = 0 To n - 1
                     fitData(i, j + 1) = If(options.StandardizeCovariates, (input.Covariates(i, j) - mean) / sd, input.Covariates(i, j))
                 Next
             Next
 
             Dim warningList As New List(Of String)()
-            Dim glm As New GLM(New regression.Binomial(), New regression.Logit())
+            Dim glm As New GLM(New Global.BESHStatNG.Core.regression.Binomial(), New Global.BESHStatNG.Core.regression.Logit())
             glm.bHosmerLemeshow = False
             glm.bComputeResiduals = False
             glm.bReturnCov = False
@@ -109,7 +109,7 @@ Namespace CausalInference
 
             For i As Integer = 0 To n - 1
                 scores(i) = PsmMath.Clamp(scores(i), 0.00000001, 0.99999999)
-                If Not AppInfrastructure.IsFinite(finalEta(i)) Then finalEta(i) = PsmMath.SafeLogit(scores(i))
+                If Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(finalEta(i)) Then finalEta(i) = PsmMath.SafeLogit(scores(i))
             Next
 
             If Not glm.Converged Then warningList.Add("Propensity-score GLM did not converge within the configured iteration limit.")

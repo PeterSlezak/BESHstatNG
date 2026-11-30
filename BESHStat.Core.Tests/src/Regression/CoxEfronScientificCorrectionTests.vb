@@ -1,12 +1,13 @@
 Option Explicit On
 Option Strict On
+Imports BESHStatNG.Core.survival
 Imports System
 Imports System.Globalization
 Imports System.Linq
 Imports System.Reflection
 Imports System.Collections.Generic
-Imports BESHStatNG
-Imports BESHStatNG.regression
+Imports BESHStatNG, BESHStatNG.Core
+Imports BESHStatNG.Core.regression
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
 
 <TestClass>
@@ -494,10 +495,10 @@ Public Class CoxEfronScientificCorrectionTests
     <DataRow("UNTIED", "BRESLOW")>
     <DataRow("UNTIED", "EFRON")>
     Public Sub IndividualScoresInfluenceAndRobustInferenceMatchSurvival(caseVariant As String, tie As String)
-        Dim records As New List(Of survival.SurvivalRecord)()
+        Dim records As New List(Of Global.BESHStatNG.Core.survival.SurvivalRecord)()
         For i As Integer = 0 To Rows.Length - 1
             Dim row As Double() = Rows(i).Split(","c).Select(Function(v) Double.Parse(v, CultureInfo.InvariantCulture)).ToArray()
-            records.Add(New survival.SurvivalRecord With {.Time = row(0) + If(caseVariant = "UNTIED", (i + 1) * 0.001R, 0.0R), .Censorship = CInt(row(1)), .Covariates = New Double() {row(2), row(3)}, .Stratum = If(caseVariant = "STRATIFIED", row(4).ToString(CultureInfo.InvariantCulture), "1"), .strStratum = If(caseVariant = "STRATIFIED", row(4).ToString(CultureInfo.InvariantCulture), "1"), .Index = CInt(row(5))})
+            records.Add(New Global.BESHStatNG.Core.survival.SurvivalRecord With {.Time = row(0) + If(caseVariant = "UNTIED", (i + 1) * 0.001R, 0.0R), .Censorship = CInt(row(1)), .Covariates = New Double() {row(2), row(3)}, .Stratum = If(caseVariant = "STRATIFIED", row(4).ToString(CultureInfo.InvariantCulture), "1"), .strStratum = If(caseVariant = "STRATIFIED", row(4).ToString(CultureInfo.InvariantCulture), "1"), .Index = CInt(row(5))})
         Next
         Dim model As New CoxPH(records, {"x", "z"}, 500, 0.0000000001R) With {.bRobustVariance = True, .bReturnCov = True}
         Dim result As CoxResult = model.Fit(If(tie = "EFRON", TieMethod.Efron, TieMethod.Breslow))

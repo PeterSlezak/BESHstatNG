@@ -1,8 +1,10 @@
 Option Explicit On
+Imports BESHStatNG.Core
+Imports BESHStatNG.Core.Multivariate
 
 Imports System.Linq
-Imports BESHStatNG.ExcelCommon
-Imports BESHStatNG.AppInfrastructure
+Imports BESHStatNG.Excel.Common
+Imports BESHStatNG.Core.AppInfrastructure, BESHStatNG.AppInfrastructure
 Imports Microsoft.Office.Interop.Excel
 
 Namespace graphics
@@ -21,7 +23,7 @@ Namespace graphics
         ''' <summary>
         ''' Creates an Excel chart of contributions to a selected CA/MCA axis.
         ''' </summary>
-        Public Shared Sub ContributionPlot(model As Multivariate.CA,
+        Public Shared Sub ContributionPlot(model As Global.BESHStatNG.Core.Multivariate.CA,
                                            lAxis As Integer,
                                            bRow As Boolean,
                                            Optional ws As Worksheet = Nothing)
@@ -72,7 +74,7 @@ Namespace graphics
         ''' <summary>
         ''' Creates a 2D correspondence map (Factor 1 vs Factor 2) in Excel.
         ''' </summary>
-        Public Shared Sub CorrespondencePlot(model As Multivariate.CA,
+        Public Shared Sub CorrespondencePlot(model As Global.BESHStatNG.Core.Multivariate.CA,
                                              Optional ws As Worksheet = Nothing)
             If model Is Nothing Then Throw New ArgumentNullException(NameOf(model))
             If model.FactorCount < 2 Then Exit Sub

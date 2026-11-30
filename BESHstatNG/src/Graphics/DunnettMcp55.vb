@@ -1,9 +1,10 @@
 Option Explicit On
 Option Strict On
+Imports BESHStatNG.Core
 Imports System
 Imports System.Linq
-Imports BESHStatNG.ExcelCommon
-Imports BESHStatNG.parametric
+Imports BESHStatNG.Excel.Common
+Imports BESHStatNG.Core.parametric
 
 ''' <summary>Windows display adapter only; all interval facts come from stored inference.</summary>
 Friend NotInheritable Class DunnettMcp55

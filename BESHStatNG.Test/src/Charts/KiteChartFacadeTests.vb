@@ -4,7 +4,7 @@ Option Infer On
 
 Imports System
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
-Imports BESHStatNG
+Imports BESHStatNG.Core, BESHStatNG
 
 ''' <summary>Windows API compatibility checks without Excel automation.</summary>
 <TestClass>
@@ -13,7 +13,7 @@ Public Class KiteChartFacadeTests
     <TestCategory("Kite-Compatibility")>
     Public Sub Compute_ForwardsGeometryAndResults()
         Dim source As Double(,) = {{2, 4}, {4, 2}}
-        Dim actual As KiteChartResult = Global.BESHStatNG.KiteChartCore.Compute(source)
+        Dim actual As KiteChartResult = Global.BESHStatNG.Core.KiteChartCore.Compute(source)
         Dim expectedHalfWidths As Double()() = {New Double() {0.0R, 0.2R, 0.4R, 0.0R}, New Double() {0.0R, 0.4R, 0.2R, 0.0R}}
         Dim expectedUpperBoundaries As Double()() = {New Double() {2.0R, 2.2R, 2.4R, 2.0R}, New Double() {1.0R, 1.4R, 1.2R, 1.0R}}
         Assert.AreEqual(4, actual.PlottedCategoryCount)
@@ -31,7 +31,7 @@ Public Class KiteChartFacadeTests
             .ScaleMode = KiteScaleMode.PerSeriesMaximum,
             .ValueTransform = KiteValueTransform.SquareRoot,
             .AddZeroEndpoints = False}
-        Dim actual As KiteChartResult = Global.BESHStatNG.KiteChartCore.Compute(
+        Dim actual As KiteChartResult = Global.BESHStatNG.Core.KiteChartCore.Compute(
             New Double(,) {{1, 4}, {9, 16}},
             seriesNames:=New String() {"First", "Second"},
             categoryLabels:=New String() {"before", "after"},

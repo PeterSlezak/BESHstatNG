@@ -3,8 +3,8 @@ Option Explicit On
 Imports System
 Imports System.Collections.Generic
 Imports System.Linq
-Imports BESHStatNG.AppInfrastructure
-Imports BESHStatNG.Resampling
+Imports BESHStatNG.Core.AppInfrastructure
+Imports BESHStatNG.Core.Resampling
 
 Namespace Agreement
 
@@ -562,7 +562,7 @@ Namespace Agreement
 
                 Dim z As Double = Atanh(ClampToOpenUnitInterval(concordance))
                 Dim se As Double = 1.0 / Math.Sqrt(n - 3.0)
-                Dim crit As Double = distributions.NormSInv(1.0 - opts.Alpha / 2.0)
+                Dim crit As Double = Global.BESHStatNG.Core.distributions.NormSInv(1.0 - opts.Alpha / 2.0)
 
                 out.StdErr = se
                 out.LowerLimit = Math.Tanh(z - crit * se)
@@ -608,7 +608,7 @@ Namespace Agreement
             Dim zObs As Double = Atanh(ClampToOpenUnitInterval(concordance))
             Dim zNull As Double = Atanh(ClampToOpenUnitInterval(opts.NullConcordance))
             Dim zStat As Double = (zObs - zNull) * Math.Sqrt(n - 3.0)
-            Dim p As Double = 2.0 * (1.0 - distributions.PNorm(Math.Abs(zStat)))
+            Dim p As Double = 2.0 * (1.0 - Global.BESHStatNG.Core.distributions.PNorm(Math.Abs(zStat)))
 
             Return New TestResult With {
                 .TestStatistics1 = zStat,

@@ -1,5 +1,6 @@
+using global::BESHStatNG.Core;
 using System.Globalization;
-using BESHStatNG.ExcelCommon;
+using BESHStatNG.Excel.Common;
 
 namespace BESHStat.OfficeAddin.Services;
 
@@ -12,7 +13,7 @@ public sealed record SpecificationColumn(int Index, string Name, int WorksheetCo
     public string DocumentIdentity { get; init; } = "";
     public string HeaderText { get; init; } = Name;
     public bool HasHeader { get; init; } = true;
-    public string DisplayText { get; init; } = WorksheetColumn>0 ? Name + " | Var" + BESHStatNG.RegressionVariableCatalog.NumberToLetters(WorksheetColumn) : Name;
+    public string DisplayText { get; init; } = WorksheetColumn>0 ? Name + " | Var" + global::BESHStatNG.Core.RegressionVariableCatalog.NumberToLetters(WorksheetColumn) : Name;
     public int SelectedColumn { get; init; } = Index + 1;
     public SpreadsheetFrameCell? Header { get; init; }
     public string Identity => DocumentIdentity + "/" + WorksheetId + "/" + WorksheetColumn;
@@ -88,7 +89,7 @@ public sealed class SpecificationDraft
         string Variable(int column)
         {
             var named = columns.FirstOrDefault(c => c.Index == column);
-            var token = named is null ? (Array.IndexOf(predictors, column) < 0 ? "[unselected column]" : BESHStatNG.RegressionVariableCatalog.NumberToLetters(Array.IndexOf(predictors, column) + 1))
+            var token = named is null ? (Array.IndexOf(predictors, column) < 0 ? "[unselected column]" : global::BESHStatNG.Core.RegressionVariableCatalog.NumberToLetters(Array.IndexOf(predictors, column) + 1))
                 : "'" + named.Name.Replace("'", "''") + "'";
             if (!factors.Contains(column)) return token;
             var reference = Reference(column);

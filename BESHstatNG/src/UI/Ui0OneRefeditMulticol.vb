@@ -1,9 +1,15 @@
 ﻿Option Explicit On
-Imports BESHStatNG.ExcelCommon
+Imports BESHStatNG.Core
+Imports BESHStatNG.Core.Agreement
+Imports BESHStatNG.Core.DataManagement
+Imports BESHStatNG.Core.Multivariate
+Imports BESHStatNG.Core.contingencytable
+Imports BESHStatNG.Core.nonparametric
+Imports BESHStatNG.Excel.Common
 Imports System.IO
 Imports System.Security.Cryptography
 Imports System.Windows.Forms.VisualStyles.VisualStyleElement
-Imports BESHStatNG.AppInfrastructure
+Imports BESHStatNG.Core.AppInfrastructure, BESHStatNG.AppInfrastructure
 Imports ExcelDna.Integration
 Imports Microsoft.Office.Interop.Excel
 
@@ -384,7 +390,7 @@ Public Class Ui0OneRefeditMulticol
             .AddZeroEndpoints = True
         }
 
-        Dim result As KiteChartResult = Global.BESHStatNG.KiteChartCore.Compute(input.Values,
+        Dim result As KiteChartResult = Global.BESHStatNG.Core.KiteChartCore.Compute(input.Values,
                                                           input.SeriesNames,
                                                           input.CategoryLabels,
                                                           options)
@@ -450,7 +456,7 @@ Public Class Ui0OneRefeditMulticol
 
     Private Sub RunICC()
         Dim errText As String = String.Empty
-        Dim icc As New Agreement.IntraclassCorrelation
+        Dim icc As New Global.BESHStatNG.Core.Agreement.IntraclassCorrelation
         Dim iccNum As ConfidenceIntervalResult = Nothing
         Dim data1 As MultiGroupsUnpairedData = Nothing
         Dim data2 As MultiGroupsPairedData = Nothing
@@ -526,12 +532,12 @@ Public Class Ui0OneRefeditMulticol
     End Sub
 
     Private Sub RunCA(data As DataObj)
-        Dim ca As New Multivariate.CA, TableData(,) As Integer
+        Dim ca As New Global.BESHStatNG.Core.Multivariate.CA, TableData(,) As Integer
         Dim countInput As MultivariateContingencyInput = Nothing
         Dim projection As MultivariateComponentProjection = Nothing
 
         If Me.ckLabels.Checked Then
-            Dim RowLabels() As String = Global.BESHStatNG.DataManagement.ArrayUtilities.Array2strArray(Global.BESHStatNG.DataManagement.ArrayUtilities.GetColumn(data.FinalData, 0))
+            Dim RowLabels() As String = Global.BESHStatNG.Core.DataManagement.ArrayUtilities.Array2strArray(Global.BESHStatNG.Core.DataManagement.ArrayUtilities.GetColumn(data.FinalData, 0))
             countInput = WindowsMultivariateWorkflowAdapter.CaptureLabelledCa(data, RowLabels)
             TableData = WindowsMultivariateWorkflowAdapter.ConvertLabelledCaCounts(data, countInput)
             ca.data(TableData, RowLabels, data.varNames.Skip(1).ToArray())
@@ -614,7 +620,7 @@ Public Class Ui0OneRefeditMulticol
         tdata.AddHeaderTopRow(head)
         tdata.SetBody(columData.FinalData)
 
-        Dim sm = nonparametric.SkillingsMack(columData.DataDbl())
+        Dim sm = Global.BESHStatNG.Core.nonparametric.SkillingsMack(columData.DataDbl())
         t.AddHeaderTopRow({"Skillings-Mack", ""})
         t.SetBody({{"Test Statistic", sm.TestStatistics1}, {"two-sided P-value", sm.Pvalue}})
         t.AddPvalueCellToFormat(2, 2)
@@ -644,15 +650,15 @@ Public Class Ui0OneRefeditMulticol
         Dim imported As New DataObj
         Dim reference As String = prepareRef2D(Me.RefEdit1.Address, Me.RefEdit1.ExcelWorkBook)
         ExcelDnaDataImporter.ImportInto(imported, reference, True)
-        Dim report = WindowsContingencyInputAdapter.AnalyzeRxC(imported, New ExcelCommon.RxCReportOptions With {
+        Dim report = WindowsContingencyInputAdapter.AnalyzeRxC(imported, New Global.BESHStatNG.Excel.Common.RxCReportOptions With {
             .Alpha = CDbl(Me.spinBtnAlphaICC.Value), .Nominal = Me.ckNominalAssociation.Checked,
             .Exact = Me.ckFFH.Checked, .Ordinal = Me.ckOrdinal.Checked, .Trend = Me.ckCochranArmitage.Checked})
         If Not report.Success Then
-            MsgBox(report.Validation.Issues.First(Function(i) i.Severity = ExcelCommon.SpreadsheetValidationSeverity.Error).Message, vbExclamation)
+            MsgBox(report.Validation.Issues.First(Function(i) i.Severity = Global.BESHStatNG.Excel.Common.SpreadsheetValidationSeverity.Error).Message, vbExclamation)
             Exit Sub
         End If
         For Each issue In report.Validation.Issues
-            If issue.Severity = ExcelCommon.SpreadsheetValidationSeverity.Warning Then
+            If issue.Severity = Global.BESHStatNG.Excel.Common.SpreadsheetValidationSeverity.Warning Then
                 MsgBox(issue.Message, vbOKOnly, "Cochran-Armitage test")
             End If
         Next
@@ -677,19 +683,19 @@ Public Class Ui0OneRefeditMulticol
         Dim rowsNo As Integer = UBound(data.X, 1) + 1
         'check validity of the input
         If UBound(data.X, 2) <> 1 Or (rowsNo Mod 2 <> 0) Then
-            AppInfrastructure.CoreServices.Log($"Wrong dimensions of the input table. {Matrix.array2str(data.X)}", AppInfrastructure.LogMsgType.Warn)
+            Global.BESHStatNG.Core.AppInfrastructure.CoreServices.Log($"Wrong dimensions of the input table. {Matrix.array2str(data.X)}", Global.BESHStatNG.Core.AppInfrastructure.LogMsgType.Warn)
             MsgBox("Wrong dimensions of the input table.", vbOKOnly, AppGlobals.gsAPP_TITLE)
             Exit Sub
         End If
 
         Dim t = New ResultTable
-        t.SetBody(Global.BESHStatNG.DataManagement.ArrayUtilities.Array2intArray(data.X))
+        t.SetBody(Global.BESHStatNG.Core.DataManagement.ArrayUtilities.Array2intArray(data.X))
         t.AddHeaderTopRow({"Analyzed contingency tables", ""})
         res.Add(t)
 
         t = New ResultTable
         Dim alphaValue As Double = CDbl(Me.spinBtnAlphaICC.Value)
-        Dim mh = contingencytable.MantelHaenszel(data.X, alphaValue)
+        Dim mh = Global.BESHStatNG.Core.contingencytable.MantelHaenszel(data.X, alphaValue)
         t.SetBody({{"Chi-square", mh.Item1.TestStatistics1},
                     {"two-sided P-value", mh.Item1.Pvalue},
                     {"pooled Or", mh.Item2.Estimate},
@@ -740,7 +746,7 @@ Public Class Ui0OneRefeditMulticol
         End If
 
         'compute cochran q
-        Dim F = New nonparametric.Friedman(data.X, data.varNames)
+        Dim F = New Global.BESHStatNG.Core.nonparametric.Friedman(data.X, data.varNames)
         Dim tr = F.compute()
         Dim t = New ResultTable
         t.SetBody({{"Q", tr.TestStatistics1},
@@ -774,7 +780,7 @@ Public Class Ui0OneRefeditMulticol
 
     Private Sub Run1WayRmANOVA(data As MultiGroupsPairedData)
         Dim prepared = WindowsAnovaWorkflowAdapter.Repeated(data,
-            New ExcelCommon.RepeatedAnovaWorkflowOptions(alpha:=AppGlobals.DefaultAlpha,
+            New Global.BESHStatNG.Excel.Common.RepeatedAnovaWorkflowOptions(alpha:=AppGlobals.DefaultAlpha,
                 greenhouseGeisser:=Me.ckGreenhouse.Checked, huynhFeldt:=Me.ckHuyhn.Checked,
                 tukey:=Me.ckTukey.Checked, mauchly:=Me.ckMauchly.Checked,
                 descriptive:=Me.ckDescriptiveStatistics.Checked, boxSummary:=Me.ckBoxPlot.Checked))
@@ -802,7 +808,7 @@ Public Class Ui0OneRefeditMulticol
 
     ''' <summary>Managed report seam used by the actual GUI dispatch and recording tests.</summary>
     Friend Shared Function CreateFriedmanReports(data As MultiGroupsPairedData, alpha As Double) As List(Of ResultTable)
-        Return Global.BESHStatNG.ExcelCommon.FriedmanReportPolicy.CreateWithNemenyi(data.X, data.varNames, alpha)
+        Return Global.BESHStatNG.Excel.Common.FriedmanReportPolicy.CreateWithNemenyi(data.X, data.varNames, alpha)
     End Function
 
     Friend Shared Sub ConfigureFriedmanControls52(cd As System.Windows.Forms.CheckBox, mean As System.Windows.Forms.CheckBox, enabled As Boolean)
@@ -870,13 +876,13 @@ Public Class Ui0OneRefeditMulticol
 
     Private Function ComputeDescriptiveStatistics(data As MultiGroupsPairedData) As ResultTable
         Dim descTable = New ResultTable
-        Dim ds1 = New DescriptiveStat(Global.BESHStatNG.DataManagement.ArrayUtilities.GetColumn(data.X, 0))
+        Dim ds1 = New DescriptiveStat(Global.BESHStatNG.Core.DataManagement.ArrayUtilities.GetColumn(data.X, 0))
         ds1.compute()
         Dim tableBody = ds1.wrapSelf(True)
         For i = 1 To UBound(data.X, 2)
-            Dim ds2 = New DescriptiveStat(Global.BESHStatNG.DataManagement.ArrayUtilities.GetColumn(data.X, i))
+            Dim ds2 = New DescriptiveStat(Global.BESHStatNG.Core.DataManagement.ArrayUtilities.GetColumn(data.X, i))
             ds2.compute()
-            tableBody = Global.BESHStatNG.DataManagement.ArrayUtilities.VerticalStackArrays(tableBody, ds2.wrapSelf(False))
+            tableBody = Global.BESHStatNG.Core.DataManagement.ArrayUtilities.VerticalStackArrays(tableBody, ds2.wrapSelf(False))
         Next
         descTable.SetBody(tableBody)
         For rowIndex = 0 To tableBody.GetLength(0) - 1
@@ -887,7 +893,7 @@ Public Class Ui0OneRefeditMulticol
             End If
         Next
         descTable.AddTitle("Descriptive Statistics")
-        descTable.AddHeaderTopRow(Global.BESHStatNG.DataManagement.ArrayUtilities.ConcatArrays({""}, data.varNames))
+        descTable.AddHeaderTopRow(Global.BESHStatNG.Core.DataManagement.ArrayUtilities.ConcatArrays({""}, data.varNames))
         Return descTable
     End Function
 

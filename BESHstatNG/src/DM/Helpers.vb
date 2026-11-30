@@ -1,8 +1,8 @@
 ﻿Option Explicit On
 Option Strict On
 
-Imports BESHStatNG.AppInfrastructure
-Imports BESHStatNG.DataManagement
+Imports BESHStatNG.Core.AppInfrastructure, BESHStatNG.AppInfrastructure
+Imports BESHStatNG.Core.DataManagement
 
 Public Module Helpers
 

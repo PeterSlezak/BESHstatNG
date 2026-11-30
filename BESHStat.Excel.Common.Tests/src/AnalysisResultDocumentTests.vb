@@ -1,12 +1,13 @@
 Option Explicit On
 Option Strict On
+Imports BESHStatNG.Core
 
 Imports System
 Imports System.Collections.Generic
 Imports System.IO
 Imports System.Linq
 Imports System.Text.Json
-Imports BESHStatNG.ExcelCommon
+Imports BESHStatNG.Excel.Common
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
 
 ''' <summary>Batch 00.04: document artifacts, diagnostics, serialization and legacy parity.</summary>
@@ -40,8 +41,8 @@ Public Class AnalysisResultDocumentTests
                 Assert.AreEqual(legacy.Tables.Count + legacy.Metrics.Count + 1, doc.Artifacts.Count, fixtureName)
 
                 For t As Integer = 0 To legacy.Tables.Count - 1
-                    Dim actual As Global.BESHStatNG.ResultTableOutputModel = doc.Tables(t).Model
-                    Dim expected As Global.BESHStatNG.ResultTableOutputModel = legacy.Tables(t)
+                    Dim actual As Global.BESHStatNG.Core.ResultTableOutputModel = doc.Tables(t).Model
+                    Dim expected As Global.BESHStatNG.Core.ResultTableOutputModel = legacy.Tables(t)
                     Assert.AreEqual(t, doc.Tables(t).Index, fixtureName)
                     Assert.AreEqual(AnalysisArtifactKind.Table, doc.Artifacts(t).Kind, fixtureName)
                     Assert.AreEqual(expected.RowCount, actual.RowCount, fixtureName)
@@ -91,7 +92,7 @@ Public Class AnalysisResultDocumentTests
         Dim original As Object = doc.Tables(0).Model.Values(0, 0)
         result.Tables(0).Values(0, 0) = "changed by legacy host"
         Assert.AreEqual(original, doc.Tables(0).Model.Values(0, 0))
-        Dim copy As Global.BESHStatNG.ResultTableOutputModel = doc.Tables(0).Model
+        Dim copy As Global.BESHStatNG.Core.ResultTableOutputModel = doc.Tables(0).Model
         copy.Values(0, 0) = "changed by document consumer"
         copy.PvalueColumns.Clear()
         Assert.AreEqual(original, doc.Tables(0).Model.Values(0, 0))
@@ -105,7 +106,7 @@ Public Class AnalysisResultDocumentTests
     Public Sub LegacyConstructor_FourParameterClrSignatureIsPreserved()
         Dim originalSignature As Type() = {
             GetType(SpreadsheetAnalysisKind),
-            GetType(List(Of Global.BESHStatNG.ResultTableOutputModel)),
+            GetType(List(Of Global.BESHStatNG.Core.ResultTableOutputModel)),
             GetType(Dictionary(Of String, Double)),
             GetType(Object)
         }
@@ -160,7 +161,7 @@ Public Class AnalysisResultDocumentTests
         Assert.AreEqual(result.Tables.Count, restored.Tables.Count)
         Assert.AreEqual(result.Metrics.Count, restored.Metrics.Count)
         For i As Integer = 0 To restored.Tables.Count - 1
-            Dim expected As Global.BESHStatNG.ResultTableOutputModel = result.Tables(i)
+            Dim expected As Global.BESHStatNG.Core.ResultTableOutputModel = result.Tables(i)
             Assert.AreEqual(expected.PvalueColumns.Count, restored.Tables(i).PvalueColumns.Count)
             Assert.AreEqual(expected.PvalueCells.Count, restored.Tables(i).PvalueCells.Count)
             For j As Integer = 0 To expected.PvalueCells.Count - 1
@@ -168,7 +169,7 @@ Public Class AnalysisResultDocumentTests
                 Assert.AreEqual(expected.PvalueCells(j).BodyColumn, restored.Tables(i).PvalueCells(j).BodyColumn)
             Next
         Next
-        Assert.AreEqual(GetType(KruskalWallisApplicationResult).FullName, restored.DetailTypeName)
+        Assert.AreEqual("BESHStatNG.ExcelCommon.KruskalWallisApplicationResult", restored.DetailTypeName)
         Assert.IsFalse(serialized.Contains("GroupNames", StringComparison.Ordinal))
         Assert.IsFalse(serialized.Contains("Values", StringComparison.Ordinal))
         Assert.IsFalse(serialized.Contains("SpreadsheetAnalysisResult", StringComparison.Ordinal))
@@ -181,7 +182,7 @@ Public Class AnalysisResultDocumentTests
             {"negative", Double.NegativeInfinity}, {AnalysisMetricNames.PValue, 0.025}
         }
         Dim doc As New AnalysisResultDocument(AnalysisIds.OneWayAnova,
-            Array.Empty(Of Global.BESHStatNG.ResultTableOutputModel)(), metric, Nothing)
+            Array.Empty(Of Global.BESHStatNG.Core.ResultTableOutputModel)(), metric, Nothing)
         Dim snapshot As AnalysisResultDocumentSnapshot = doc.ToContractSnapshot()
         Dim serialized As String = JsonSerializer.Serialize(snapshot)
         Dim restored As AnalysisResultDocumentSnapshot = JsonSerializer.Deserialize(Of AnalysisResultDocumentSnapshot)(serialized)
@@ -197,7 +198,7 @@ Public Class AnalysisResultDocumentTests
         Dim warnings As AnalysisWarning() = {New AnalysisWarning("data.omitted", "Rows were excluded.", "input.rows")}
         Dim faults As AnalysisFault() = {New AnalysisFault("fit.failed", "Computation did not converge.", "model")}
         Dim doc As New AnalysisResultDocument(AnalysisIds.OneWayAnova,
-            Array.Empty(Of Global.BESHStatNG.ResultTableOutputModel)(),
+            Array.Empty(Of Global.BESHStatNG.Core.ResultTableOutputModel)(),
             Array.Empty(Of KeyValuePair(Of String, Double))(), Nothing, warnings, faults)
         Assert.AreEqual(AnalysisDocumentStatus.Failed, doc.Status)
         Dim json As String = JsonSerializer.Serialize(doc.ToContractSnapshot())
@@ -220,7 +221,7 @@ Public Class AnalysisResultDocumentTests
         Assert.ThrowsException(Of ArgumentException)(
             Sub()
                 Dim unused As New AnalysisResultDocument("",
-                    Array.Empty(Of Global.BESHStatNG.ResultTableOutputModel)(),
+                    Array.Empty(Of Global.BESHStatNG.Core.ResultTableOutputModel)(),
                     Array.Empty(Of KeyValuePair(Of String, Double))(), Nothing)
             End Sub)
         Assert.ThrowsException(Of ArgumentNullException)(

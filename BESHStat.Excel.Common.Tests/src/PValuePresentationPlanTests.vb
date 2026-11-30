@@ -7,9 +7,9 @@ Imports System.Globalization
 Imports System.IO
 Imports System.Linq
 Imports System.Text.Json
-Imports BESHStatNG
-Imports BESHStatNG.AppInfrastructure
-Imports BESHStatNG.ExcelCommon
+Imports BESHStatNG.Core, BESHStatNG
+Imports BESHStatNG.Core.AppInfrastructure
+Imports BESHStatNG.Excel.Common
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
 
 <TestClass>
@@ -174,9 +174,9 @@ Public Class PValuePresentationPlanTests
         Dim policy As New OutputPValuePolicy(settings)
         Assert.AreEqual(If(decimals >= 2 AndAlso decimals <= 16, decimals, 8), policy.DecimalPlaces)
         Assert.AreEqual(decimals, settings.DecimalPlaces)
-        Assert.AreEqual(Global.BESHStatNG.PValuePresentation.LowerThreshold(settings), policy.LowerThreshold)
-        Assert.AreEqual(Global.BESHStatNG.PValuePresentation.UpperThreshold(settings), policy.UpperThreshold)
-        Assert.AreEqual(Global.BESHStatNG.PValuePresentation.FormatForDisplay(0, settings, CultureInfo.InvariantCulture), policy.Preview(0, CultureInfo.InvariantCulture))
+        Assert.AreEqual(Global.BESHStatNG.Core.PValuePresentation.LowerThreshold(settings), policy.LowerThreshold)
+        Assert.AreEqual(Global.BESHStatNG.Core.PValuePresentation.UpperThreshold(settings), policy.UpperThreshold)
+        Assert.AreEqual(Global.BESHStatNG.Core.PValuePresentation.FormatForDisplay(0, settings, CultureInfo.InvariantCulture), policy.Preview(0, CultureInfo.InvariantCulture))
     End Sub
 
     <DataTestMethod>
@@ -193,7 +193,7 @@ Public Class PValuePresentationPlanTests
         Assert.AreEqual(0.999, policy.UpperThreshold)
         For Each culture As CultureInfo In New CultureInfo() {CultureInfo.InvariantCulture, CultureInfo.GetCultureInfo("en-US"), CultureInfo.GetCultureInfo("sk-SK")}
             For Each value As Double In New Double() {0, 0.0009999999999999, 0.001, 0.0010000000000001, 0.05, 0.9989999999999999, 0.999, 0.9990000000000001, 1}
-                Assert.AreEqual(Global.BESHStatNG.PValuePresentation.FormatForDisplay(value, settings, culture), policy.Preview(value, culture))
+                Assert.AreEqual(Global.BESHStatNG.Core.PValuePresentation.FormatForDisplay(value, settings, culture), policy.Preview(value, culture))
             Next
         Next
         Assert.AreEqual("0.001", policy.Preview(0.001, CultureInfo.InvariantCulture))

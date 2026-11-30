@@ -3,9 +3,9 @@ Option Strict On
 
 Imports System
 Imports System.Collections.Generic
-Imports BESHStatNG
+Imports BESHStatNG.Core
 
-Namespace ExcelCommon
+
 
     ''' <summary>04A.68 neutral, typed specification of the portable detrended normal Q-Q
     ''' series, built from the same <see cref="DetrendedNormalPlot68"/> Core result with no
@@ -103,4 +103,3 @@ Namespace ExcelCommon
             Return groups.PointOrder(groupOrdinal, SourceOrdinals)
         End Function
     End Class
-End Namespace

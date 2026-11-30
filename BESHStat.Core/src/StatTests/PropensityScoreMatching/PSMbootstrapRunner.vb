@@ -5,7 +5,7 @@ Option Infer On
 Imports System
 Imports System.Collections.Generic
 Imports System.Linq
-Imports BESHStatNG.Resampling
+Imports BESHStatNG.Core.Resampling
 
 Namespace CausalInference
 
@@ -33,7 +33,7 @@ Namespace CausalInference
                 Try
                     Dim bootInput As PsmInputData = ResampleInput(input, indices)
                     Dim estimate As Double = EstimateTarget(bootInput, options, target)
-                    If AppInfrastructure.IsFinite(estimate) Then estimates.Add(estimate)
+                    If Global.BESHStatNG.Core.AppInfrastructure.IsFinite(estimate) Then estimates.Add(estimate)
                 Catch ex As Exception
                     If warnings.Count < 10 Then warnings.Add("Bootstrap replicate " & replicateNumber.ToString() & " failed: " & ex.Message)
                 End Try

@@ -1,10 +1,11 @@
 Option Explicit On
 Option Strict On
 Option Infer On
+Imports BESHStatNG.Core
 
 Imports System
 
-Namespace ExcelCommon
+
     Public NotInheritable Class CoxStratifiedPredictionReportC13
         Private Sub New()
         End Sub
@@ -30,4 +31,3 @@ Namespace ExcelCommon
             Return output
         End Function
     End Class
-End Namespace

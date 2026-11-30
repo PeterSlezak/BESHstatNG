@@ -1,5 +1,6 @@
 Option Strict On
 Option Explicit On
+Imports BESHStatNG.Excel.Common
 Imports System
 Imports System.Collections.Generic
 Imports System.IO
@@ -96,9 +97,9 @@ Public Class GuiWiring46StateTests
  Public Sub AssumptionChoicesProjectExactExistingFlags()
   Dim form As New UibyIDProjection46
   form.ckLevene.Checked = True : form.ckBartlett.Checked = True
-  Assert.AreEqual(ExcelCommon.HomogeneityMethods.LeveneMedian Or ExcelCommon.HomogeneityMethods.Bartlett, CType(CallMember(form, "GetHomogeneityMethods"), ExcelCommon.HomogeneityMethods))
+  Assert.AreEqual(Global.BESHStatNG.Excel.Common.HomogeneityMethods.LeveneMedian Or Global.BESHStatNG.Excel.Common.HomogeneityMethods.Bartlett, CType(CallMember(form, "GetHomogeneityMethods"), Global.BESHStatNG.Excel.Common.HomogeneityMethods))
   form.ckLevene.Checked = False : form.ckFlignerKilleen.Checked = True : form.ckSquaredRanks.Checked = True
-  Assert.AreEqual(ExcelCommon.HomogeneityMethods.FlignerKilleen Or ExcelCommon.HomogeneityMethods.SquaredRanks Or ExcelCommon.HomogeneityMethods.Bartlett, CType(CallMember(form, "GetHomogeneityMethods"), ExcelCommon.HomogeneityMethods))
+  Assert.AreEqual(Global.BESHStatNG.Excel.Common.HomogeneityMethods.FlignerKilleen Or Global.BESHStatNG.Excel.Common.HomogeneityMethods.SquaredRanks Or Global.BESHStatNG.Excel.Common.HomogeneityMethods.Bartlett, CType(CallMember(form, "GetHomogeneityMethods"), Global.BESHStatNG.Excel.Common.HomogeneityMethods))
  End Sub
  <DataTestMethod>
  <DataRow(0)> <DataRow(1)> <DataRow(2)>

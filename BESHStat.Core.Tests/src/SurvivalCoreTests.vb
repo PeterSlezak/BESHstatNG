@@ -3,8 +3,8 @@ Option Strict On
 
 Imports System
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
-Imports BESHStatNG
-Imports BESHStatNG.survival
+Imports BESHStatNG, BESHStatNG.Core
+Imports BESHStatNG.Core.survival
 
 <TestClass>
 Public Class SurvivalCoreTests

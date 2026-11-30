@@ -5,7 +5,7 @@ Imports System
 Imports System.Collections.Generic
 Imports System.Linq
 Imports System.Runtime.CompilerServices
-Imports BESHStatNG.AppInfrastructure
+Imports BESHStatNG.Core.AppInfrastructure
 
 Public Class udQuartiles
     Public Q1 As Double
@@ -225,7 +225,7 @@ Public Module StatFunc
         Dim df2 As Integer = n2 - 1
 
         ' Compute CDF of F-distribution
-        Dim cdf As Double = distributions.F_CDF(F, df1, df2)
+        Dim cdf As Double = Global.BESHStatNG.Core.distributions.F_CDF(F, df1, df2)
 
         ' Excel uses two-tailed p-value:
         Dim pRight As Double = 1 - cdf
@@ -480,7 +480,7 @@ Public Module StatFunc
     ''' </para>
     ''' </remarks>
     Public Function LogCombin(n As Integer, k As Integer) As Double
-        Return Global.BESHStatNG.StatisticalSpecialFunctions.LogCombin(n, k)
+        Return Global.BESHStatNG.Core.StatisticalSpecialFunctions.LogCombin(n, k)
     End Function
 
 
@@ -1100,7 +1100,7 @@ Public Module StatFunc
         'convert correlation matrix to covariance matrix
 
         Dim cov(corr.GetUpperBound(0), corr.GetUpperBound(1)) As Double
-        Dim std2(,) As Double = Matrix.MatrixArithmeticCore.OuterProduct(std, std)
+        Dim std2(,) As Double = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.OuterProduct(std, std)
         For i As Integer = 0 To corr.GetUpperBound(0)
             For j As Integer = 0 To corr.GetUpperBound(1)
                 cov(i, j) = corr(i, j) * std2(i, j)
@@ -1181,7 +1181,7 @@ Public Module StatFunc
     ''' </code>
     ''' </remarks>
     Function clipEvals(corr(,) As Double, ByRef bClipped As Boolean, Optional value As Double = 0#) As Double(,)
-        Dim ei As Matrix.MatrixStatisticsCore.EigenResult = Matrix.MatrixStatisticsCore.EigenJk(corr)
+        Dim ei As Global.BESHStatNG.Core.Matrix.MatrixStatisticsCore.EigenResult = Global.BESHStatNG.Core.Matrix.MatrixStatisticsCore.EigenJk(corr)
 
         Dim n As Integer = corr.GetUpperBound(0)
         Dim evecs(,) As Double = ei.Eigenvectors
@@ -1220,7 +1220,7 @@ Public Module StatFunc
             Next
         Next
 
-        Return Matrix.MatrixArithmeticCore.Multiply(tmpM, Matrix.MatrixArithmeticCore.Transpose(evecs))
+        Return Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Multiply(tmpM, Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Transpose(evecs))
     End Function
 
 
@@ -1252,8 +1252,8 @@ Public Module StatFunc
         For i As Integer = 0 To cov.GetUpperBound(0)
             std(i) = Math.Sqrt(cov(i, i))
         Next
-        Dim std2(,) As Double = Matrix.MatrixArithmeticCore.OuterProduct(std, std)
-        Return Matrix.MatrixArithmeticCore.Divide(cov, std2)
+        Dim std2(,) As Double = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.OuterProduct(std, std)
+        Return Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Divide(cov, std2)
     End Function
 
     ''' <summary>
@@ -1392,7 +1392,7 @@ Public Module StatFunc
     ''' to improve numerical stability. For z ≥ 0.5, applies the standard Lanczos approximation.
     ''' </remarks>
     Public Function LogGamma(z As Double) As Double
-        Return Global.BESHStatNG.StatisticalSpecialFunctions.LogGamma(z)
+        Return Global.BESHStatNG.Core.StatisticalSpecialFunctions.LogGamma(z)
     End Function
 
     ''' <summary>
@@ -1473,7 +1473,7 @@ Public Module StatFunc
     ''' </example>
     ''' </remarks>
     Public Function LowerIncompleteGamma(a As Double, x As Double) As Double
-        Return Global.BESHStatNG.StatisticalSpecialFunctions.LowerIncompleteGamma(a, x)
+        Return Global.BESHStatNG.Core.StatisticalSpecialFunctions.LowerIncompleteGamma(a, x)
     End Function
 
 

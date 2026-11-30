@@ -1,12 +1,13 @@
 Option Explicit On
 Option Strict On
 Option Infer On
+Imports BESHStatNG.Core.regression
 
 Imports System
 Imports System.Collections.Generic
 Imports System.Globalization
-Imports BESHStatNG
-Imports BESHStatNG.ExcelCommon
+Imports BESHStatNG.Core, BESHStatNG
+Imports BESHStatNG.Excel.Common
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
 
 <TestClass>
@@ -148,7 +149,7 @@ Public Class UdfContinuation16Tests
         Dim previous = CultureInfo.CurrentCulture
         Try
             CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo(culture)
-            Dim model As New regression.LinearModel With {.results = New LMresult With {.bIntercept = True, .varNames = New String() {"Dose"}}}
+            Dim model As New Global.BESHStatNG.Core.regression.LinearModel With {.results = New LMresult With {.bIntercept = True, .varNames = New String() {"Dose"}}}
             Dim table = UdfRegressionFamilyReportPreparation38.BuildLmCoefficientTable(model, New Double() {0, 1}, New Double() {1, 0}, 8, 2, True, 1, 0.055R)
             Assert.AreEqual(4, table.GetLength(0))
             Assert.AreEqual(8, table.GetLength(1))
@@ -324,7 +325,7 @@ Public Class UdfContinuation16Tests
 
     <TestMethod>
     Public Sub LmmHandleNamesAreCopiedAndEmptyNamesPreservePriorAliases()
-        Dim result As New regression.MixedModelResult
+        Dim result As New Global.BESHStatNG.Core.regression.MixedModelResult
         Dim fixed As String() = {"F"}, random As String() = {"R"}
         UdfLmmReportPreparation38.ApplyHandleNames(result, fixed, random)
         Assert.AreNotSame(fixed, result.FixedEffectNames)

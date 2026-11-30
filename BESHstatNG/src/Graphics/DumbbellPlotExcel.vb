@@ -1,6 +1,9 @@
 Option Explicit On
 Option Strict Off
 Option Infer On
+Imports BESHStatNG.Core
+Imports BESHStatNG.Excel.Common.Chart34
+Imports BESHStatNG.Excel.Common.Chart34.DumbbellSeries
 
 Imports System
 Imports System.Collections.Generic
@@ -266,7 +269,7 @@ Public NotInheritable Class DumbbellPlotExcel
             Dim firstSeries As Series = AddEndpointSeries(seriesCollection,
                                                           categories,
                                                           True,
-                                                          Global.BESHStatNG.ExcelCommon.Chart34.DumbbellChartPreparation34.ResolveSeriesName(resolvedAppearance.FirstSeriesName, "First"),
+                                                          Global.BESHStatNG.Excel.Common.Chart34.DumbbellChartPreparation34.ResolveSeriesName(resolvedAppearance.FirstSeriesName, "First"),
                                                           resolvedAppearance.FirstMarkerStyle,
                                                           resolvedAppearance.FirstMarkerSize,
                                                           resolvedAppearance.FirstMarkerColor)
@@ -275,7 +278,7 @@ Public NotInheritable Class DumbbellPlotExcel
             Dim secondSeries As Series = AddEndpointSeries(seriesCollection,
                                                            categories,
                                                            False,
-                                                           Global.BESHStatNG.ExcelCommon.Chart34.DumbbellChartPreparation34.ResolveSeriesName(resolvedAppearance.SecondSeriesName, "Second"),
+                                                           Global.BESHStatNG.Excel.Common.Chart34.DumbbellChartPreparation34.ResolveSeriesName(resolvedAppearance.SecondSeriesName, "Second"),
                                                            resolvedAppearance.SecondMarkerStyle,
                                                            resolvedAppearance.SecondMarkerSize,
                                                            resolvedAppearance.SecondMarkerColor)
@@ -285,7 +288,7 @@ Public NotInheritable Class DumbbellPlotExcel
             If resolvedAppearance.ShowAuxiliaryObservations AndAlso result.HasAuxiliaryObservations Then
                 auxiliarySeries = AddAuxiliarySeries(seriesCollection,
                                                      result.AuxiliaryObservations,
-                                                     Global.BESHStatNG.ExcelCommon.Chart34.DumbbellChartPreparation34.ResolveSeriesName(resolvedAppearance.AuxiliarySeriesName, "Observations"),
+                                                     Global.BESHStatNG.Excel.Common.Chart34.DumbbellChartPreparation34.ResolveSeriesName(resolvedAppearance.AuxiliarySeriesName, "Observations"),
                                                      resolvedAppearance)
                 legendSeriesIndices.Add(seriesCollection.Count)
             End If
@@ -330,7 +333,7 @@ Public NotInheritable Class DumbbellPlotExcel
     Private Shared Sub AddConnectorSeries(seriesCollection As SeriesCollection,
                                           categories As DumbbellPlotCategory(),
                                           appearance As DumbbellPlotAppearance)
-        Dim preparedConnectors = ExcelCommon.Chart34.DumbbellSeries.DumbbellSeriesPreparation34.Connectors(categories)
+        Dim preparedConnectors = Global.BESHStatNG.Excel.Common.Chart34.DumbbellSeries.DumbbellSeriesPreparation34.Connectors(categories)
         Dim hasVisibleConnector As Boolean = preparedConnectors.Visible
         Dim xStarts As Double() = preparedConnectors.XValues
         Dim yValues As Double() = preparedConnectors.YValues
@@ -377,7 +380,7 @@ Public NotInheritable Class DumbbellPlotExcel
                                               markerStyle As XlMarkerStyle,
                                               markerSize As Integer,
                                               markerColor As Integer) As Series
-        Dim preparedEndpoints = ExcelCommon.Chart34.DumbbellSeries.DumbbellSeriesPreparation34.Endpoints(categories, useFirstEndpoint)
+        Dim preparedEndpoints = Global.BESHStatNG.Excel.Common.Chart34.DumbbellSeries.DumbbellSeriesPreparation34.Endpoints(categories, useFirstEndpoint)
         Dim xValues As Double() = preparedEndpoints.XValues
         Dim yValues As Double() = preparedEndpoints.YValues
 
@@ -400,7 +403,7 @@ Public NotInheritable Class DumbbellPlotExcel
                                                observations As DumbbellAuxiliaryObservation(),
                                                seriesName As String,
                                                appearance As DumbbellPlotAppearance) As Series
-        Dim preparedAuxiliary = ExcelCommon.Chart34.DumbbellSeries.DumbbellSeriesPreparation34.Auxiliary(observations)
+        Dim preparedAuxiliary = Global.BESHStatNG.Excel.Common.Chart34.DumbbellSeries.DumbbellSeriesPreparation34.Auxiliary(observations)
         If preparedAuxiliary Is Nothing Then Return Nothing
         Dim xValues As Double() = preparedAuxiliary.XValues
         Dim yValues As Double() = preparedAuxiliary.YValues
@@ -422,7 +425,7 @@ Public NotInheritable Class DumbbellPlotExcel
                                                    categories As DumbbellPlotCategory(),
                                                    axisContext As AxisContext,
                                                    appearance As DumbbellPlotAppearance) As Series
-        Dim preparedCategoryLabels = ExcelCommon.Chart34.DumbbellSeries.DumbbellSeriesPreparation34.CategoryLabels(categories, axisContext.XMinimum)
+        Dim preparedCategoryLabels = Global.BESHStatNG.Excel.Common.Chart34.DumbbellSeries.DumbbellSeriesPreparation34.CategoryLabels(categories, axisContext.XMinimum)
         Dim n As Integer = categories.Length
         Dim xValues As Double() = preparedCategoryLabels.XValues
         Dim yValues As Double() = preparedCategoryLabels.YValues
@@ -662,7 +665,7 @@ Public NotInheritable Class DumbbellPlotExcel
 
     Private Shared Function ResolveAxisContext(result As DumbbellPlotResult,
                                                appearance As DumbbellPlotAppearance) As AxisContext
-        Dim geometry = ExcelCommon.Chart34.DumbbellChartPreparation34.ResolveAxisContext(result, SnapshotDumbbellSettings34(appearance))
+        Dim geometry = Global.BESHStatNG.Excel.Common.Chart34.DumbbellChartPreparation34.ResolveAxisContext(result, SnapshotDumbbellSettings34(appearance))
         Return New AxisContext With {
             .XMinimum = geometry.XMinimum,
             .XMaximum = geometry.XMaximum,
@@ -686,7 +689,7 @@ Public NotInheritable Class DumbbellPlotExcel
             End Try
         End If
 
-        Return ExcelCommon.Chart34.DumbbellSeries.DumbbellSeriesPreparation34.NumericEndpoint(value, requestedFormat)
+        Return Global.BESHStatNG.Excel.Common.Chart34.DumbbellSeries.DumbbellSeriesPreparation34.NumericEndpoint(value, requestedFormat)
     End Function
 
     ''' <summary>
@@ -893,8 +896,8 @@ Public NotInheritable Class DumbbellPlotExcel
         Return Not Single.IsNaN(value) AndAlso Not Single.IsInfinity(value) AndAlso value >= 0.0F AndAlso value <= 1.0F
     End Function
 
-    Private Shared Function SnapshotDumbbellSettings34(appearance As DumbbellPlotAppearance) As ExcelCommon.Chart34.DumbbellChartSettings34
+    Private Shared Function SnapshotDumbbellSettings34(appearance As DumbbellPlotAppearance) As Global.BESHStatNG.Excel.Common.Chart34.DumbbellChartSettings34
         If appearance Is Nothing Then Return Nothing
-        Return New ExcelCommon.Chart34.DumbbellChartSettings34(appearance.XAxisPaddingFraction, appearance.XAxisMajorUnit, appearance.XAxisMinimum, appearance.XAxisMaximum, appearance.XAxisNumberFormat)
+        Return New Global.BESHStatNG.Excel.Common.Chart34.DumbbellChartSettings34(appearance.XAxisPaddingFraction, appearance.XAxisMajorUnit, appearance.XAxisMinimum, appearance.XAxisMaximum, appearance.XAxisNumberFormat)
     End Function
 End Class

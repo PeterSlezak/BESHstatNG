@@ -1,9 +1,10 @@
 Option Explicit On
 Option Strict On
+Imports BESHStatNG.Core
 Imports System
 Imports System.Collections.Generic
 Imports System.Linq
-Imports BESHStatNG.ExcelCommon
+Imports BESHStatNG.Excel.Common
 
 ''' <summary>Host-free shipping seam. Controls/text parsing, importer, Core fitting/progress,
 ''' cancellation and every worksheet/chart operation remain in UiGLM/Windows.</summary>

@@ -6,8 +6,8 @@ Imports System.Globalization
 Imports System.IO
 Imports System.Linq
 Imports System.Text
-Imports BESHStatNG
-Imports BESHStatNG.survival
+Imports BESHStatNG.Core, BESHStatNG
+Imports BESHStatNG.Core.survival
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
 
 ' Executable transcription of the merged shipping calculation order. NOT_GOLDEN.
@@ -46,7 +46,7 @@ Public NotInheritable Class Survival13Fixture
             If scenario = "emptystratum" AndAlso strata(i) = "S z" Then status(i) = 0
         Next
         Dim err = String.Empty
-        Dim recs = Survival.CreatSurvivalData(times.ToArray(), status.ToArray(), groups.ToArray(), strata.ToArray(), err)
+        Dim recs = Global.BESHStatNG.Core.survival.CreatSurvivalData(times.ToArray(), status.ToArray(), groups.ToArray(), strata.ToArray(), err)
         Assert.AreEqual("", err)
         For i = 0 To recs.Count - 1
             Dim r = recs(i)

@@ -7,7 +7,7 @@ Imports System.Net.Http
 Imports System.Threading
 Imports System.Threading.Tasks
 Imports System.Xml
-Imports BESHStatNG.AppInfrastructure
+Imports BESHStatNG.Core.AppInfrastructure, BESHStatNG.AppInfrastructure
 Imports ExcelDna.Integration
 
 Namespace BESHStatUpdate

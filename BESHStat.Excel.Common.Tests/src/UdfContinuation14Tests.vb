@@ -5,8 +5,8 @@ Option Infer On
 Imports System
 Imports System.Collections.Generic
 Imports System.Globalization
-Imports BESHStatNG.CausalInference
-Imports BESHStatNG.ExcelCommon
+Imports BESHStatNG.Core.CausalInference
+Imports BESHStatNG.Excel.Common
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
 
 <TestClass>

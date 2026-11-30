@@ -1,11 +1,12 @@
 Option Explicit On
 Option Strict On
+Imports BESHStatNG.Excel.Common
 Imports System
 Imports System.Collections.Generic
 Imports System.Globalization
 Imports System.IO
 Imports System.Linq
-Imports BESHStatNG
+Imports BESHStatNG.Core, BESHStatNG
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
 
 <TestClass>
@@ -212,7 +213,7 @@ Public Class HistogramBoundaryAdapterTests
                 form.RefEdit2.InputWorksheetName55 = Function() "Sheet7"
                 form.RefEdit2.Address = If(whole, "B:C", "B1:C6000")
                 Dim errorText As String = ""
-                Assert.ThrowsException(Of BESHStatNG.ExcelCommon.SpreadsheetInputValidationException)(Sub() form.getGroupedContinuousData(errorText))
+                Assert.ThrowsException(Of Global.BESHStatNG.Excel.Common.SpreadsheetInputValidationException)(Sub() form.getGroupedContinuousData(errorText))
                 Assert.AreEqual(0, reader.Reads.Count)
                 Assert.AreEqual(0, reader.MaxReadRows)
             End Using

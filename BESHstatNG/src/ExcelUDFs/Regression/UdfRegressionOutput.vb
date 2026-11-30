@@ -1,5 +1,6 @@
 ﻿Option Explicit On
 Option Strict On
+Imports BESHStatNG.Excel.Common
 
 Imports System
 Imports System.Globalization
@@ -39,7 +40,7 @@ Friend Module UdfRegressionOutput
     ''' <param name="includeHeader">Whether to include a header row.</param>
     ''' <returns>A spilled-object array containing the requested vector.</returns>
     Friend Function BuildResidualVectorOutput(vec() As Double, header As String, includeHeader As Boolean) As Object
-        Return MaterializePortableReport38(Global.BESHStatNG.ExcelCommon.UdfRegressionOutputReports38.BuildResidualVectorOutput(vec, header, includeHeader))
+        Return MaterializePortableReport38(Global.BESHStatNG.Excel.Common.UdfRegressionOutputReports38.BuildResidualVectorOutput(vec, header, includeHeader))
     End Function
 
     Friend Function SafeExcelNumber(value As Double) As Object
@@ -55,6 +56,6 @@ Friend Module UdfRegressionOutput
     ''' <param name="includeHeader">Whether to include a header row.</param>
     ''' <returns>A spilled-object array containing the requested residual matrix.</returns>
     Friend Function BuildResidualMatrixOutput(mat(,) As Double, headers() As String, includeHeader As Boolean) As Object
-        Return MaterializePortableReport38(Global.BESHStatNG.ExcelCommon.UdfRegressionOutputReports38.BuildResidualMatrixOutput(mat, headers, includeHeader))
+        Return MaterializePortableReport38(Global.BESHStatNG.Excel.Common.UdfRegressionOutputReports38.BuildResidualMatrixOutput(mat, headers, includeHeader))
     End Function
 End Module

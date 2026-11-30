@@ -1,19 +1,22 @@
 Option Explicit On
 Option Strict Off
+Imports BESHStatNG.Core.DataManagement
+Imports BESHStatNG.Core.distributions
+Imports BESHStatNG.Core.nonparametric
 Imports System
 Imports System.Linq
-Imports BESHStatNG
-Imports BESHStatNG.StatFunc
+Imports BESHStatNG, BESHStatNG.Core
+Imports BESHStatNG.Core.StatFunc
 Imports Matrix = Batch30Fixtures.LegacyMatrix30
 Namespace Global.Batch30Fixtures
     'The unchanged Windows Matrix methods are direct forwarding facades.
     Public Module LegacyMatrix30
         Public Function GetColumnFrom2Darray(Of T)(x(,) As T, nCol As Integer) As T()
-            Return BESHStatNG.DataManagement.ArrayUtilities.GetColumn(x, nCol)
+            Return Global.BESHStatNG.Core.DataManagement.ArrayUtilities.GetColumn(x, nCol)
         End Function
         Public Function CorrelMatrix(data(,) As Double, kind As String) As Double(,)
             'Friend Core provider: invoke the same forwarding target without a host assembly.
-            Dim provider = GetType(BESHStatNG.DescriptiveStat).Assembly.GetType("BESHStatNG.Matrix.CorrelationMatrixCore", True)
+            Dim provider = GetType(Global.BESHStatNG.Core.DescriptiveStat).Assembly.GetType("BESHStatNG.Core.Matrix.CorrelationMatrixCore", True)
             Return DirectCast(provider.GetMethod("Compute", System.Reflection.BindingFlags.Static Or System.Reflection.BindingFlags.Public).Invoke(Nothing, {data, kind}), Double(,))
         End Function
     End Module
@@ -57,7 +60,7 @@ Namespace Global.Batch30Fixtures
 
             ReDim arIDs(n - 1)
 
-            Data12 = Global.BESHStatNG.DataManagement.ArrayUtilities.ConcatArrays(data(0), data(1))
+            Data12 = Global.BESHStatNG.Core.DataManagement.ArrayUtilities.ConcatArrays(data(0), data(1))
             For i = 0 To n - 1
                 arIDs(i) = If(i <= (n1 - 1), 1, 2) '1 denote patients
             Next
@@ -122,11 +125,11 @@ Namespace Global.Batch30Fixtures
             dQ1SE = dQ1SE / (n2 * n1 ^ 2)
             pseAUC = Math.Sqrt((pAUC * (1.0 - pAUC) + (CDbl(n1) - 1) * (dQ1SE - pAUC * pAUC) + (CDbl(n2) - 1) * (dQ2SE - pAUC * pAUC)) / (CDbl(n1) * CDbl(n2)))
             Dim SEforPvalue As Double = Math.Sqrt((0.25 + (n1 + n2 - 2) * (1.0 / 12.0)) / ((CDbl(n1) * CDbl(n2))))
-            pPvalue = 2 * distributions.PNorm(-Math.Abs(pAUC - 0.5) / SEforPvalue)
+            pPvalue = 2 * Global.BESHStatNG.Core.distributions.PNorm(-Math.Abs(pAUC - 0.5) / SEforPvalue)
 
             Me.pCI = New ConfidenceIntervalResult
             Me.pCI.alpha = alpha
-            Dim q As Double = distributions.NormSInv(1.0 - alpha / 2.0)
+            Dim q As Double = Global.BESHStatNG.Core.distributions.NormSInv(1.0 - alpha / 2.0)
             Me.pCI.Estimate = pAUC
             Me.pCI.LowerLimit = pAUC - q * pseAUC
             Me.pCI.UpperLimit = pAUC + q * pseAUC
@@ -218,7 +221,7 @@ Namespace Global.Batch30Fixtures
             Me.pdelongSE = Math.Sqrt(varAuc)
 
             Me.pdelongCI = New ConfidenceIntervalResult
-            Dim q As Double = distributions.NormSInv(1.0 - alpha / 2.0)
+            Dim q As Double = Global.BESHStatNG.Core.distributions.NormSInv(1.0 - alpha / 2.0)
             Me.pdelongCI.Estimate = auc
             Me.pdelongCI.alpha = alpha
             Me.pdelongCI.LowerLimit = auc - q * Me.pdelongSE
@@ -281,22 +284,22 @@ Namespace Global.Batch30Fixtures
             pstrNormalScores = strMethod
 
             ReDim pZ(n - 1), pP(n - 1)
-            Dim ranks = nonparametric.ComputeAvgRanks(pData)
+            Dim ranks = Global.BESHStatNG.Core.nonparametric.ComputeAvgRanks(pData)
 
             If pstrNormalScores = "Blom" Then
                 For i = 0 To n - 1
                     pP(i) = (ranks(i) - 0.375) / (n + 0.25)
-                    pZ(i) = distributions.NormSInv(pP(i))
+                    pZ(i) = Global.BESHStatNG.Core.distributions.NormSInv(pP(i))
                 Next
             ElseIf pstrNormalScores = "Rankit" Then
                 For i = 0 To n - 1
                     pP(i) = (ranks(i) - 0.5) / n
-                    pZ(i) = distributions.NormSInv(pP(i))
+                    pZ(i) = Global.BESHStatNG.Core.distributions.NormSInv(pP(i))
                 Next
             ElseIf pstrNormalScores = "Van Der Waerden" Then
                 For i = 0 To n - 1
                     pP(i) = ranks(i) / (n + 1)
-                    pZ(i) = distributions.NormSInv(pP(i))
+                    pZ(i) = Global.BESHStatNG.Core.distributions.NormSInv(pP(i))
                 Next
             End If
 
@@ -309,8 +312,8 @@ Namespace Global.Batch30Fixtures
                 Dim dMean As Double = pData.Average()
                 Dim dSD As Double = stDev(pData)
 
-                pRefLine(0, 0) = distributions.QNorm(pP.Min(), dMean, dSD)
-                pRefLine(1, 0) = distributions.QNorm(pP.Max(), dMean, dSD)
+                pRefLine(0, 0) = Global.BESHStatNG.Core.distributions.QNorm(pP.Min(), dMean, dSD)
+                pRefLine(1, 0) = Global.BESHStatNG.Core.distributions.QNorm(pP.Max(), dMean, dSD)
                 pRefLine(0, 1) = pZ.Min()
                 pRefLine(1, 1) = pZ.Max()
 
@@ -327,11 +330,11 @@ Namespace Global.Batch30Fixtures
                 Dim dQ() = {Quartiles.Q1, Quartiles.Q3}
                 Dim ZQ() As Double = Nothing
                 If pstrNormalScores = "Blom" Then
-                    ZQ = {distributions.NormSInv((dRankQ(0) - 0.375) / (n + 0.25)), distributions.NormSInv((dRankQ(1) - 0.375) / (n + 0.25))}
+                    ZQ = {Global.BESHStatNG.Core.distributions.NormSInv((dRankQ(0) - 0.375) / (n + 0.25)), Global.BESHStatNG.Core.distributions.NormSInv((dRankQ(1) - 0.375) / (n + 0.25))}
                 ElseIf pstrNormalScores = "Rankit" Then
-                    ZQ = {distributions.NormSInv((dRankQ(0) - 0.5) / n), distributions.NormSInv((dRankQ(1) - 0.5) / n)}
+                    ZQ = {Global.BESHStatNG.Core.distributions.NormSInv((dRankQ(0) - 0.5) / n), Global.BESHStatNG.Core.distributions.NormSInv((dRankQ(1) - 0.5) / n)}
                 ElseIf pstrNormalScores = "Van Der Waerden" Then
-                    ZQ = {distributions.NormSInv(dRankQ(0) / (n + 1)), distributions.NormSInv(dRankQ(1) / (n + 1))}
+                    ZQ = {Global.BESHStatNG.Core.distributions.NormSInv(dRankQ(0) / (n + 1)), Global.BESHStatNG.Core.distributions.NormSInv(dRankQ(1) / (n + 1))}
                 End If
 
                 dSlope = Slope(ZQ, dQ)

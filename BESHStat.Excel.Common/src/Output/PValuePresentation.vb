@@ -1,12 +1,13 @@
 Option Explicit On
 Option Strict On
+Imports BESHStatNG.Core
 
 Imports System
 Imports System.Collections.Generic
 Imports System.Globalization
-Imports BESHStatNG.AppInfrastructure
+Imports BESHStatNG.Core.AppInfrastructure
 
-Namespace ExcelCommon
+
     ''' <summary>Immutable snapshot of the existing Core display policy, not a second algorithm.</summary>
     Public NotInheritable Class OutputPValuePolicy
         Public Sub New(settings As PValuePresentationSettings)
@@ -14,8 +15,8 @@ Namespace ExcelCommon
             DecimalPlaces = safe.DecimalPlaces
             SmallValueDisplay = safe.SmallValueDisplay
             UseUpperBound = safe.UseUpperBound
-            LowerThreshold = Global.BESHStatNG.PValuePresentation.LowerThreshold(safe)
-            UpperThreshold = Global.BESHStatNG.PValuePresentation.UpperThreshold(safe)
+            LowerThreshold = Global.BESHStatNG.Core.PValuePresentation.LowerThreshold(safe)
+            UpperThreshold = Global.BESHStatNG.Core.PValuePresentation.UpperThreshold(safe)
         End Sub
         Public ReadOnly Property DecimalPlaces As Integer
         Public ReadOnly Property SmallValueDisplay As PValueSmallValueDisplay
@@ -39,7 +40,7 @@ Namespace ExcelCommon
             If Double.IsNaN(value) OrElse Double.IsInfinity(value) OrElse value < 0 OrElse value > 1 Then
                 Throw New ArgumentOutOfRangeException(NameOf(value), "A preview requires a probability.")
             End If
-            Return Global.BESHStatNG.PValuePresentation.FormatForDisplay(value,
+            Return Global.BESHStatNG.Core.PValuePresentation.FormatForDisplay(value,
                 New PValuePresentationSettings With {.DecimalPlaces = DecimalPlaces,
                     .SmallValueDisplay = SmallValueDisplay, .UseUpperBound = UseUpperBound}, culture)
         End Function
@@ -93,7 +94,7 @@ Namespace ExcelCommon
 
         Private Shared Function PlanTable(artifact As OutputTableArtifact, policy As OutputPValuePolicy, alpha As Double,
                                           culture As CultureInfo, diagnostics As List(Of OutputPlanDiagnostic)) As OutputArtifactStylePlan
-            Dim model As Global.BESHStatNG.ResultTableOutputModel = artifact.Model
+            Dim model As Global.BESHStatNG.Core.ResultTableOutputModel = artifact.Model
             Dim firstBodyRow As Integer = model.TitleRows + model.HeaderTopRows
             Dim bodyRows As Integer = model.RowCount - firstBodyRow - model.FooterRows
             Dim bodyColumns As Integer = model.ColumnCount - model.HeaderLeftColumns
@@ -109,7 +110,7 @@ Namespace ExcelCommon
                 Next
             Next
             For index As Integer = 0 To model.PvalueCells.Count - 1
-                Dim address As Global.BESHStatNG.ResultTableCellAddress = model.PvalueCells(index)
+                Dim address As Global.BESHStatNG.Core.ResultTableCellAddress = model.PvalueCells(index)
                 If address.BodyRow < 1 OrElse address.BodyRow > bodyRows OrElse address.BodyColumn < 1 OrElse address.BodyColumn > bodyColumns Then
                     diagnostics.Add(New OutputPlanDiagnostic(artifact.Id, "pvalue.cell.invalid", index))
                     Continue For
@@ -152,4 +153,3 @@ Namespace ExcelCommon
             Return CLng(row) * columnCount + column
         End Function
     End Class
-End Namespace

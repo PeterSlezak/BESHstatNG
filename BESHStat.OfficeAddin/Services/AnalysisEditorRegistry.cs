@@ -1,4 +1,4 @@
-using BESHStatNG.ExcelCommon;
+using BESHStatNG.Excel.Common;
 using BESHStat.OfficeAddin.Components.OptionEditors;
 using Microsoft.AspNetCore.Components;
 

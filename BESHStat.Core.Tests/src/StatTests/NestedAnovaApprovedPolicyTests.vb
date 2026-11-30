@@ -2,8 +2,8 @@ Option Explicit On
 Option Strict On
 Imports System
 Imports System.Globalization
-Imports BESHStatNG
-Imports BESHStatNG.parametric
+Imports BESHStatNG, BESHStatNG.Core
+Imports BESHStatNG.Core.parametric
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
 
 <TestClass, DoNotParallelize>
@@ -24,7 +24,7 @@ Public Class NestedAnovaApprovedPolicyTests
         Dim before = CultureInfo.CurrentCulture
         Try
             CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo(culture)
-            Dim model As New Parametric.TwoWayNestedANOVA(Balanced(), {"A", "B", "Y"})
+            Dim model As New Global.BESHStatNG.Core.parametric.TwoWayNestedANOVA(Balanced(), {"A", "B", "Y"})
             Dim a = model.compute()
             Assert.AreEqual(4, a.GetLength(0))
             Assert.AreEqual(6, a.GetLength(1))
@@ -43,7 +43,7 @@ Public Class NestedAnovaApprovedPolicyTests
     <TestMethod>
     Public Sub UnequalReplicationRetainsDescriptiveRatioAndWithholdsAInference()
         Dim data As Object(,) = {{"G1", "S1", 1.25}, {"G1", "S2", 2.5}, {"G2", "S3", 4.0}, {"G2", "S3", 6.5}}
-        Dim model As New Parametric.TwoWayNestedANOVA(data, {"A", "B", "Y"})
+        Dim model As New Global.BESHStatNG.Core.parametric.TwoWayNestedANOVA(data, {"A", "B", "Y"})
         Dim a = model.compute()
         Assert.IsTrue(CDbl(a(0, 3)) > 0.0)
         Assert.IsInstanceOfType(a(0, 4), GetType(Double))
@@ -58,7 +58,7 @@ Public Class NestedAnovaApprovedPolicyTests
         For i As Integer = 0 To 7
             data(i, 2) = 1.0
         Next
-        Dim a = New Parametric.TwoWayNestedANOVA(data, {"A", "B", "Y"}).compute()
+        Dim a = New Global.BESHStatNG.Core.parametric.TwoWayNestedANOVA(data, {"A", "B", "Y"}).compute()
         For i As Integer = 0 To 3
             Assert.IsInstanceOfType(a(i, 5), GetType(Double))
             Assert.IsTrue(Double.IsNaN(CDbl(a(i, 5))))
@@ -69,8 +69,8 @@ Public Class NestedAnovaApprovedPolicyTests
 
     <TestMethod>
     Public Sub RatioFirstPercentagesAvoidNeedlessHighScaleOverflow()
-        Dim ordinary = New Parametric.TwoWayNestedANOVA(Balanced(), {"A", "B", "Y"}).compute()
-        Dim large = New Parametric.TwoWayNestedANOVA(Balanced(2.0E+152), {"A", "B", "Y"}).compute()
+        Dim ordinary = New Global.BESHStatNG.Core.parametric.TwoWayNestedANOVA(Balanced(), {"A", "B", "Y"}).compute()
+        Dim large = New Global.BESHStatNG.Core.parametric.TwoWayNestedANOVA(Balanced(2.0E+152), {"A", "B", "Y"}).compute()
         For i As Integer = 0 To 3
             Assert.AreEqual(CDbl(ordinary(i, 5)), CDbl(large(i, 5)), 0.00000000001)
         Next
@@ -79,7 +79,7 @@ Public Class NestedAnovaApprovedPolicyTests
     <TestMethod>
     Public Sub NoResidualDegreesOfFreedomPreservesRawSsAndWithholdsB()
         Dim data As Object(,) = {{"G1", "S1", 1.0}, {"G1", "S2", 3.0}, {"G2", "S3", 6.0}, {"G2", "S4", 8.0}}
-        Dim a = New Parametric.TwoWayNestedANOVA(data, {"A", "B", "Y"}).compute()
+        Dim a = New Global.BESHStatNG.Core.parametric.TwoWayNestedANOVA(data, {"A", "B", "Y"}).compute()
         Assert.AreEqual(0, Convert.ToInt32(a(2, 1)))
         Assert.IsTrue(CDbl(a(3, 0)) > 0.0)
         Assert.IsTrue(Double.IsNaN(CDbl(a(1, 3))))

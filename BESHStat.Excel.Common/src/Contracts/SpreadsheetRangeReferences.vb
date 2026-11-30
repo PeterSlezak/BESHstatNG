@@ -6,15 +6,19 @@ Imports System.Collections.Generic
 Imports System.Globalization
 Imports System.Text.RegularExpressions
 
-Namespace ExcelCommon
+
 
     ''' <summary>
     ''' Identifies how a host-supplied display address is interpreted. ExcelA1 is the
     ''' legacy/default contract; HostNative addresses are never parsed as Excel A1.
     ''' </summary>
+    <Global.System.Runtime.Serialization.DataContract(Name:="SpreadsheetAddressDialect", Namespace:="http://schemas.datacontract.org/2004/07/BESHStatNG.ExcelCommon")>
     Public Enum SpreadsheetAddressDialect
+        <Global.System.Runtime.Serialization.EnumMember(Value:="Unknown")>
         Unknown = 0
+        <Global.System.Runtime.Serialization.EnumMember(Value:="ExcelA1")>
         ExcelA1 = 1
+        <Global.System.Runtime.Serialization.EnumMember(Value:="HostNative")>
         HostNative = 2
     End Enum
 
@@ -301,4 +305,3 @@ Namespace ExcelCommon
         Public Property Ranges As List(Of SpreadsheetRangeData)
         Public Property SelectionId As String
     End Class
-End Namespace

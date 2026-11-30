@@ -3,7 +3,7 @@
 Imports System
 Imports System.Collections.Generic
 Imports System.Linq
-Imports BESHStatNG.AppInfrastructure
+Imports BESHStatNG.Core.AppInfrastructure
 
 Public Class DescriptiveStat
 
@@ -253,7 +253,7 @@ Public Class DescriptiveStat
 
         'Compute Shapiro-Wilk test
         If pValidN > 3 And pValidN < 5000 And bShapiroWilk = True Then
-            SWout = BESHStatNG.assumptions.ShapiroWilk(arData, strErrTmp)
+            SWout = Global.BESHStatNG.Core.assumptions.ShapiroWilk(arData, strErrTmp)
             pSWstat = SWout.TestStatistics1
             pSWPvalue = SWout.Pvalue
         Else

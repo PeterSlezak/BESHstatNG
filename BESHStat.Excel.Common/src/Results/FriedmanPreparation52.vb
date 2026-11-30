@@ -1,10 +1,11 @@
 Option Explicit On
 Option Strict On
+Imports BESHStatNG.Core
 Imports System
 Imports System.Collections.Generic
-Imports BESHStatNG.nonparametric
+Imports BESHStatNG.Core.nonparametric
 
-Namespace ExcelCommon
+
     ''' <summary>One inference object owns the table and chart preparation for a run.</summary>
     Public NotInheritable Class FriedmanPreparation52
         Private ReadOnly tableData As ResultTable()
@@ -31,4 +32,3 @@ Namespace ExcelCommon
             End Get
         End Property
     End Class
-End Namespace

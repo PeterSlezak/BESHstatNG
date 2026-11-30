@@ -36,7 +36,7 @@
             <button id="global-save" type="button" disabled="@(!Preferences.Initialized || !Preferences.CanApply || draft.Errors.Count > 0)" @onclick="() => Save(false)">@Text["Save"]</button>
             <button id="global-discard" type="button" @onclick="Revert">@Text["Discard"]</button>
             <button id="global-defaults" type="button" @onclick="Defaults">@Text["Restore"]</button>
-            @if (failed || Preferences.State.Persistence == BESHStatNG.ExcelCommon.PreferencePersistence.Unavailable)
+            @if (failed || Preferences.State.Persistence == BESHStatNG.Excel.Common.PreferencePersistence.Unavailable)
             { <button id="global-session" type="button" disabled="@(!Preferences.CanApply || draft.Errors.Count > 0)" @onclick="() => Save(true)">@Text["SessionSave"]</button> }
         </div>
     </fieldset>
@@ -46,7 +46,7 @@
         <dt>@Text["Seed"]</dt><dd>@(Preferences.Effective.DefaultRandomSeed == int.MinValue ? Text["None"] : Preferences.Effective.DefaultRandomSeed.ToString(System.Globalization.CultureInfo.InvariantCulture))</dd>
         <dt>@Text["Trace"]</dt><dd>@Text[Preferences.Effective.TraceEnabled ? "On" : "Off"]</dd>
         <dt>@Text["Digits"]</dt><dd>@Preferences.Effective.DecimalPlaces</dd>
-        <dt>@Text["SmallValues"]</dt><dd>@Text[Preferences.Effective.SmallValueDisplay switch { BESHStatNG.AppInfrastructure.PValueSmallValueDisplay.ScientificNotation => "Scientific", BESHStatNG.AppInfrastructure.PValueSmallValueDisplay.FixedDecimal => "Fixed", _ => "LessThan" }]</dd>
+        <dt>@Text["SmallValues"]</dt><dd>@Text[Preferences.Effective.SmallValueDisplay switch { BESHStatNG.Core.AppInfrastructure.PValueSmallValueDisplay.ScientificNotation => "Scientific", BESHStatNG.Core.AppInfrastructure.PValueSmallValueDisplay.FixedDecimal => "Fixed", _ => "LessThan" }]</dd>
         <dt>@Text["UpperBound"]</dt><dd>@Text[Preferences.Effective.UseUpperBound ? "On" : "Off"]</dd>
         <dt>@Text["ForceEnglish"]</dt><dd id="effective-force-english">@Text[Preferences.ForceEnglish ? "On" : "Off"]</dd>
         <dt>@Text["InterfaceLanguage"]</dt><dd id="effective-interface-language" role="status">@Text.LanguageName</dd>
@@ -62,7 +62,7 @@
     private string Error(string field) => draft.Errors.TryGetValue(field, out var key) ? Text[key] : "";
     private void Edit(Action edit) { edit(); dirty = true; failed = false; draft.Validate(); }
     private void Revert() { draft.Revert(Preferences.Effective, Preferences.ForceEnglish); revision = Preferences.Revision; dirty = failed = false; }
-    private void Defaults() { draft.Revert(BESHStatNG.ExcelCommon.PreferenceSnapshot.Defaults()); dirty = true; failed = false; }
+    private void Defaults() { draft.Revert(BESHStatNG.Excel.Common.PreferenceSnapshot.Defaults()); dirty = true; failed = false; }
     private async Task Save(bool sessionOnly)
     {
         var candidate = draft.Validate();
@@ -73,10 +73,10 @@
         if (!failed) Revert();
     }
     private string PersistenceLabel => Text[Preferences.State.Status switch {
-        BESHStatNG.ExcelCommon.PreferenceStatus.UnsupportedVersion => "Unsupported",
-        BESHStatNG.ExcelCommon.PreferenceStatus.InvalidData => "InvalidSaved",
-        _ when Preferences.State.Persistence == BESHStatNG.ExcelCommon.PreferencePersistence.Persisted => "Persisted",
-        _ when Preferences.State.Persistence == BESHStatNG.ExcelCommon.PreferencePersistence.Unavailable => "StorageUnavailable",
+        BESHStatNG.Excel.Common.PreferenceStatus.UnsupportedVersion => "Unsupported",
+        BESHStatNG.Excel.Common.PreferenceStatus.InvalidData => "InvalidSaved",
+        _ when Preferences.State.Persistence == BESHStatNG.Excel.Common.PreferencePersistence.Persisted => "Persisted",
+        _ when Preferences.State.Persistence == BESHStatNG.Excel.Common.PreferencePersistence.Unavailable => "StorageUnavailable",
         _ => "SessionOnly" }];
     private void Refresh() { if (!disposed) _ = InvokeAsync(() => { if (disposed) return; if (!dirty || revision != Preferences.Revision) Revert(); StateHasChanged(); }); }
     public void Dispose() { disposed = true; Preferences.Changed -= Refresh; Text.Changed -= RefreshLanguage; }

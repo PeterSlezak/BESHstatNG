@@ -1,16 +1,18 @@
 Option Explicit On
 Option Strict On
+Imports BESHStatNG.Core
+Imports BESHStatNG.Core.nonparametric
 
 Imports System.Collections.Generic
 
-Namespace ExcelCommon
+
 
     ''' <summary>
     ''' Host-neutral application result for the Kruskal-Wallis workflow.
     ''' </summary>
     Public Class KruskalWallisApplicationResult
 
-        Public Sub New(tables As List(Of Global.BESHStatNG.ResultTableOutputModel),
+        Public Sub New(tables As List(Of Global.BESHStatNG.Core.ResultTableOutputModel),
                        hStatistic As Double,
                        tieCorrectedHStatistic As Double,
                        pValue As Double,
@@ -30,9 +32,9 @@ Namespace ExcelCommon
             Me.GroupCounts = If(groupCounts, Array.Empty(Of Integer)())
         End Sub
 
-        Public ReadOnly Property Tables As List(Of Global.BESHStatNG.ResultTableOutputModel)
+        Public ReadOnly Property Tables As List(Of Global.BESHStatNG.Core.ResultTableOutputModel)
 
-        Public ReadOnly Property Table As Global.BESHStatNG.ResultTableOutputModel
+        Public ReadOnly Property Table As Global.BESHStatNG.Core.ResultTableOutputModel
             Get
                 Return Tables(0)
             End Get
@@ -74,20 +76,20 @@ Namespace ExcelCommon
             If grouped Is Nothing Then Throw New ArgumentNullException(NameOf(grouped))
 
             Dim safeOptions As KruskalWallisAnalysisOptions = NormalizeOptions(options)
-            Dim model As New Global.BESHStatNG.nonparametric.KruskallWalis(grouped.Groups, grouped.GroupNames)
-            Dim testResult As Global.BESHStatNG.TestResult = model.compute()
+            Dim model As New Global.BESHStatNG.Core.nonparametric.KruskallWalis(grouped.Groups, grouped.GroupNames)
+            Dim testResult As Global.BESHStatNG.Core.TestResult = model.compute()
 
             If safeOptions.IncludeDunnComparisons Then
                 model.MCP(safeOptions.Alpha)
             End If
 
-            Dim resultTables As List(Of Global.BESHStatNG.ResultTable) = model.wrapResults()
+            Dim resultTables As List(Of Global.BESHStatNG.Core.ResultTable) = model.wrapResults()
             If resultTables Is Nothing OrElse resultTables.Count = 0 Then
                 Throw New InvalidOperationException("Kruskal-Wallis did not produce a ResultTable.")
             End If
 
-            Dim outputTables As New List(Of Global.BESHStatNG.ResultTableOutputModel)(resultTables.Count)
-            For Each table As Global.BESHStatNG.ResultTable In resultTables
+            Dim outputTables As New List(Of Global.BESHStatNG.Core.ResultTableOutputModel)(resultTables.Count)
+            For Each table As Global.BESHStatNG.Core.ResultTable In resultTables
                 outputTables.Add(table.ToOutputModel())
             Next
 
@@ -116,5 +118,3 @@ Namespace ExcelCommon
             }
         End Function
     End Class
-
-End Namespace

@@ -126,7 +126,7 @@ Namespace parametric
                                           token As CancellationToken, perSolve As Integer) As HsuMcbCalibration56
             Dim before=work.Used, evaluator As New HsuMcbIntegrator56(counts,nc,df,token,perSolve,work)
             If counts.Length=1 Then
-                Dim critical=If(alpha=0.5,0,distributions.T_Inv_2T(2*alpha,df)), p=evaluator.Tail(critical)
+                Dim critical=If(alpha=0.5,0,Global.BESHStatNG.Core.distributions.T_Inv_2T(2*alpha,df)), p=evaluator.Tail(critical)
                 If Not p.Available Then Throw New ArithmeticException(p.Diagnostic)
                 If alpha=0.5 Then Return New HsuMcbCalibration56("",0,0,p,work.Used-before,False)
                 If critical<=0 OrElse Not Dunnett53.Finite(critical) Then Throw New ArithmeticException("HSU_MCB_CRITICAL: Student inverse did not resolve a positive critical.")
@@ -145,7 +145,7 @@ Namespace parametric
                 If pl.Value-pl.ErrorBound<=alpha OrElse pu.Value+pu.ErrorBound>alpha OrElse upper-lower>1e-7*Math.Max(1,upper) Then Throw New ArithmeticException("HSU_MCB_CRITICAL: unresolved Student bracket; no approximate/zero fallback.")
                 Return New HsuMcbCalibration56("",lower,upper,pu,work.Used-before,False)
             End If
-            Dim lo=If(alpha=0.5,0,distributions.T_Inv_2T(2*alpha,df)), hi=distributions.T_Inv_2T(2*alpha/counts.Length,df)
+            Dim lo=If(alpha=0.5,0,Global.BESHStatNG.Core.distributions.T_Inv_2T(2*alpha,df)), hi=Global.BESHStatNG.Core.distributions.T_Inv_2T(2*alpha/counts.Length,df)
             Dim pHi=evaluator.Tail(hi)
             For expansion=0 To 15
                 If Not pHi.Available Then Throw New ArithmeticException(pHi.Diagnostic)

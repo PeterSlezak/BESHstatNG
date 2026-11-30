@@ -5,7 +5,7 @@ Imports System
 Imports System.Linq
 Imports System.Globalization
 Imports System.Collections.Generic
-Imports BESHStatNG
+Imports BESHStatNG, BESHStatNG.Core
 Namespace Global.Batch34CompletionFixtures
 Public Module LegacySpcBasis34
 Public Function SpcOptionalExtent(value As Nullable(Of Double), minimum As Double, maximum As Double) As ChartAxisScaleResult

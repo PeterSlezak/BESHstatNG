@@ -1,7 +1,7 @@
 ﻿Option Explicit On
-Imports BESHStatNG
+Imports BESHStatNG, BESHStatNG.Core
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
-Imports BESHStatNG.contingencytable
+Imports BESHStatNG.Core.contingencytable
 
 ' Unit tests for ContingencyTable.vb
 ' These tests use fixed reference values (computed independently of the implementation)
@@ -122,7 +122,7 @@ Public Class ContingencyTable_Function_Tests
             }
 
         Dim got = ContingencyTable.MantelHaenszel(data)
-        Dim tst As BESHStatNG.TestResult = got.Item1
+        Dim tst As Global.BESHStatNG.Core.TestResult = got.Item1
         Dim ci As ConfidenceIntervalResult = got.Item2
 
         Const expChi As Double = 8.3344705068989686#
@@ -213,7 +213,7 @@ Public Class ContingencyTable_Function_Tests
         Dim tbl(,) As Integer = {{10, 20}, {5, 40}}
         Dim got = ContingencyTable.Liddell_McNemar(tbl)
 
-        Dim tst As BESHStatNG.TestResult = got.Item1
+        Dim tst As Global.BESHStatNG.Core.TestResult = got.Item1
         Dim ci As ConfidenceIntervalResult = got.Item2
 
         Const expP As Double = 0.0040773153305053711#
@@ -238,7 +238,7 @@ Public Class ContingencyTable_Function_Tests
             }
         Dim got = ContingencyTable.Chi2TESTindependence(tbl)
 
-        Dim tst As BESHStatNG.TestResult = got.Item1
+        Dim tst As Global.BESHStatNG.Core.TestResult = got.Item1
         Dim cramerv As Double = got.Item2
         Dim pearson As Double = got.Item3
         Dim phi As Double = got.Item4
@@ -336,10 +336,10 @@ Public Class ContingencyTable_Function_Tests
 
         Dim got = ContingencyTable.cTableORDINALassoc(tbl)
 
-        Dim taub As BESHStatNG.TestResult = got.Item1
-        Dim tauC As BESHStatNG.TestResult = got.Item2
-        Dim gamma As BESHStatNG.TestResult = got.Item3
-        Dim somers As BESHStatNG.TestResult = got.Item4
+        Dim taub As Global.BESHStatNG.Core.TestResult = got.Item1
+        Dim tauC As Global.BESHStatNG.Core.TestResult = got.Item2
+        Dim gamma As Global.BESHStatNG.Core.TestResult = got.Item3
+        Dim somers As Global.BESHStatNG.Core.TestResult = got.Item4
 
         Const expTaub As Double = 0.017365521707076833#
         Const expTaubSE As Double = 0.082334804371603745#

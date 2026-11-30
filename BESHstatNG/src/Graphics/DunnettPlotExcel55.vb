@@ -1,9 +1,10 @@
 Option Explicit On
 Option Strict Off
+Imports BESHStatNG.Core.parametric
 Imports System
 Imports System.Collections.Generic
 Imports System.Linq
-Imports BESHStatNG.ExcelCommon
+Imports BESHStatNG.Excel.Common
 Imports Microsoft.Office.Interop.Excel
 
 Public Interface IDunnettPlotSurface55
@@ -18,9 +19,9 @@ Public NotInheritable Class DunnettPlotRenderer55
     Private Sub New()
     End Sub
     Public Shared Function NextTop(reportBottom As Double, ParamArray earlierBottoms As Double()) As Double
-        If Not parametric.Dunnett53.Finite(reportBottom) OrElse earlierBottoms.Any(Function(v) Not parametric.Dunnett53.Finite(v)) Then Throw New ArgumentException("Finite placement bounds are required.")
+        If Not Global.BESHStatNG.Core.parametric.Dunnett53.Finite(reportBottom) OrElse earlierBottoms.Any(Function(v) Not Global.BESHStatNG.Core.parametric.Dunnett53.Finite(v)) Then Throw New ArgumentException("Finite placement bounds are required.")
         Dim result=Math.Max(reportBottom,If(earlierBottoms.Length=0,reportBottom,earlierBottoms.Max()))+24
-        If Not parametric.Dunnett53.Finite(result) Then Throw New ArgumentException("Chart placement is not representable.")
+        If Not Global.BESHStatNG.Core.parametric.Dunnett53.Finite(result) Then Throw New ArgumentException("Chart placement is not representable.")
         Return result
     End Function
     Public Shared Function Render(scene As DunnettPlotScene55, left As Double, top As Double, surface As IDunnettPlotSurface55,
@@ -29,7 +30,7 @@ Public NotInheritable Class DunnettPlotRenderer55
         If Not writeSucceeded OrElse Not overwriteAllowed Then Return 0
         If scene Is Nothing OrElse Not scene.Available Then Return 0
         If surface Is Nothing Then Throw New ArgumentNullException(NameOf(surface))
-        If Not parametric.Dunnett53.Finite(left) OrElse Not parametric.Dunnett53.Finite(top) OrElse left<0 OrElse top<0 Then Throw New ArgumentException("Finite nonnegative placement is required.")
+        If Not Global.BESHStatNG.Core.parametric.Dunnett53.Finite(left) OrElse Not Global.BESHStatNG.Core.parametric.Dunnett53.Finite(top) OrElse left<0 OrElse top<0 Then Throw New ArgumentException("Finite nonnegative placement is required.")
         Dim owned As String=Nothing
         Dim check As System.Action=Sub()
                                 If cancellation IsNot Nothing AndAlso cancellation() Then Throw New OperationCanceledException("Dunnett chart creation cancelled.")

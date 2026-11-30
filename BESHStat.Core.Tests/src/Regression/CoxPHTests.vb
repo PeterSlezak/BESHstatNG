@@ -1,4 +1,5 @@
 ﻿Option Explicit On
+Imports BESHStatNG.Core.survival
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
 Imports System
 Imports System.IO
@@ -6,7 +7,7 @@ Imports System.Globalization
 Imports System.Linq
 Imports System.Collections.Generic
 Imports System.Reflection
-Imports BESHStatNG
+Imports BESHStatNG, BESHStatNG.Core
 
 <TestClass()>
 Public Class CoxPH_Tests
@@ -48,7 +49,7 @@ Public Class CoxPH_Tests
     ' Loads CoxPH CSV with schema:
     ' id,time,status,stratum,x1,x2
     ' status: 1 = event, 0 = censored (matches survival.SurvivalRecord.Censorship)
-    Private Shared Function LoadCoxRecords(fileName As String) As List(Of survival.SurvivalRecord)
+    Private Shared Function LoadCoxRecords(fileName As String) As List(Of Global.BESHStatNG.Core.survival.SurvivalRecord)
         Dim path As String = GetTestDataPath(fileName)
         Dim lines() As String = File.ReadAllLines(path)
         If lines.Length < 2 Then Throw New InvalidOperationException("CSV must have header + rows.")
@@ -64,7 +65,7 @@ Public Class CoxPH_Tests
             If Not idx.ContainsKey(r) Then Throw New InvalidOperationException("Missing column: " & r)
         Next
 
-        Dim out As New List(Of survival.SurvivalRecord)
+        Dim out As New List(Of Global.BESHStatNG.Core.survival.SurvivalRecord)
 
         For r As Integer = 1 To lines.Length - 1
             Dim parts() As String = lines(r).Split(","c)
@@ -75,7 +76,7 @@ Public Class CoxPH_Tests
             Dim x1 As Double = GetAsDouble(parts(idx("x1")).Trim())
             Dim x2 As Double = GetAsDouble(parts(idx("x2")).Trim())
 
-            Dim rec As New survival.SurvivalRecord With {
+            Dim rec As New Global.BESHStatNG.Core.survival.SurvivalRecord With {
                 .Time = tm,
                 .Censorship = st,
                 .Group = 0,

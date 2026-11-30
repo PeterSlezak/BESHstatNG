@@ -5,7 +5,7 @@ Option Infer On
 Imports System
 Imports System.Collections.Generic
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
-Imports BESHStatNG.StatisticalProcessControl
+Imports BESHStatNG.Core.StatisticalProcessControl
 
 Friend Module SpcTestFixtures
 

@@ -1,10 +1,11 @@
 ﻿Option Explicit On
 Option Strict On
+Imports BESHStatNG.Core.AppInfrastructure
 
 Imports System.Linq
 Imports System.Reflection
-Imports BESHStatNG.ExcelCommon
-Imports Excel = Microsoft.Office.Interop.Excel
+Imports BESHStatNG.Excel.Common
+Imports InteropExcel = Microsoft.Office.Interop.Excel
 
 Namespace AppInfrastructure
 
@@ -36,11 +37,11 @@ Namespace AppInfrastructure
             End Set
         End Property
 
-        Public Property app As Excel.Application
+        Public Property app As InteropExcel.Application
             Get
                 Return ExcelDnaHost.ExcelApplication
             End Get
-            Set(value As Excel.Application)
+            Set(value As InteropExcel.Application)
                 ExcelDnaHost.ExcelApplication = value
             End Set
         End Property
@@ -79,9 +80,9 @@ Namespace AppInfrastructure
             End Get
         End Property
 
-        Public ReadOnly Property InstalledProductVersion As BESHStatNG.ExcelCommon.ProductVersionDescriptor
+        Public ReadOnly Property InstalledProductVersion As Global.BESHStatNG.Excel.Common.ProductVersionDescriptor
             Get
-                Return BESHStatNG.ExcelCommon.ProductVersionDescriptor.FromVersion(Assembly.GetExecutingAssembly().GetName().Version)
+                Return Global.BESHStatNG.Excel.Common.ProductVersionDescriptor.FromVersion(Assembly.GetExecutingAssembly().GetName().Version)
             End Get
         End Property
 
@@ -135,7 +136,7 @@ Namespace AppInfrastructure
             End Get
         End Property
 
-        Public ReadOnly Property PValueSmallValueDisplay As Global.BESHStatNG.AppInfrastructure.PValueSmallValueDisplay
+        Public ReadOnly Property PValueSmallValueDisplay As Global.BESHStatNG.Core.AppInfrastructure.PValueSmallValueDisplay
             Get
                 Return PValuePresentation.SmallValueDisplay
             End Get

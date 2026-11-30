@@ -1,10 +1,11 @@
 Option Explicit On
 Option Strict On
+Imports BESHStatNG.Core
 
 Imports System
-Imports BESHStatNG.Reporting
+Imports BESHStatNG.Core.Reporting
 
-Namespace ExcelCommon
+
     ''' <summary>Host-neutral, additive, fixed-schema report. Unavailable numbers retain an explicit status.</summary>
     Public Module PriorWeightReportTablesV1
         Public Function Build(model As GLM, meaning As WeightMeaningV1) As Object(,)
@@ -61,4 +62,3 @@ Namespace ExcelCommon
             Return value
         End Function
     End Module
-End Namespace

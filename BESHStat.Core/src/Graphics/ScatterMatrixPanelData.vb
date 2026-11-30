@@ -60,9 +60,9 @@ Public NotInheritable Class ScatterMatrixPanelData
         End Get
     End Property
     Public Function PanelX(column As Integer) As Double()
-        Return DataManagement.ArrayUtilities.GetColumn(storedValues, column)
+        Return Global.BESHStatNG.Core.DataManagement.ArrayUtilities.GetColumn(storedValues, column)
     End Function
     Public Function PanelY(row As Integer) As Double()
-        Return DataManagement.ArrayUtilities.GetColumn(storedValues, row)
+        Return Global.BESHStatNG.Core.DataManagement.ArrayUtilities.GetColumn(storedValues, row)
     End Function
 End Class

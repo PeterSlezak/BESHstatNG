@@ -8,8 +8,8 @@ Imports System.Globalization
 Imports System.IO
 Imports System.Linq
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
-Imports BESHStatNG
-Imports BESHStatNG.regression
+Imports BESHStatNG, BESHStatNG.Core
+Imports BESHStatNG.Core.regression
 'Imports NLog
 
 <TestClass>
@@ -279,7 +279,7 @@ Public Class GLM_Tests
     End Sub
 
 
-    Private Shared Sub AssertResidualTableMatchesExpected(fam As regression.Family,
+    Private Shared Sub AssertResidualTableMatchesExpected(fam As Global.BESHStatNG.Core.regression.Family,
                                                           ids As Integer(),
                                                           expected As Double(,),
                                                           table As Object(,),
@@ -295,8 +295,8 @@ Public Class GLM_Tests
             For c As Integer = 0 To 6
                 ' Columns: 0 Raw, 1 Deviance, 2 Pearson, 3 Leverage, 4 StdDev, 5 StdPearson, 6 Cook
                 ' Leverage/Std/Cook are implementation-dependent for non-Gaussian GLMs.
-                If (TypeOf fam Is regression.Gamma OrElse TypeOf fam Is regression.Poisson OrElse
-                    TypeOf fam Is regression.Binomial OrElse TypeOf fam Is regression.NegativeBinomial) Then
+                If (TypeOf fam Is Global.BESHStatNG.Core.regression.Gamma OrElse TypeOf fam Is Global.BESHStatNG.Core.regression.Poisson OrElse
+                    TypeOf fam Is Global.BESHStatNG.Core.regression.Binomial OrElse TypeOf fam Is Global.BESHStatNG.Core.regression.NegativeBinomial) Then
                     If c >= 3 Then Continue For
                 End If
 
@@ -314,8 +314,8 @@ Public Class GLM_Tests
     Private Sub RunAndAssertModel(modelName As String,
                                   dataFile As String,
                                   includeX As Boolean,
-                                  fam As regression.Family,
-                                  lnk As regression.Link,
+                                  fam As Global.BESHStatNG.Core.regression.Family,
+                                  lnk As Global.BESHStatNG.Core.regression.Link,
                                   exp As Dictionary(Of String, Dictionary(Of String, Double)),
                                   Optional useStartParams As Boolean = False,
                                   Optional startParams As Double() = Nothing,
@@ -444,11 +444,11 @@ Public Class GLM_Tests
         Dim exp = LoadExpectedOutputs("glm_expected_outputs.csv")
 
         RunAndAssertModel("Binomial_Logit_Full", "glm_binomial_full.csv", True,
-                          New regression.Binomial(), New regression.Logit(), exp,
+                          New Global.BESHStatNG.Core.regression.Binomial(), New Global.BESHStatNG.Core.regression.Logit(), exp,
                           checkResiduals:=True)
 
         RunAndAssertModel("Binomial_Probit_Full", "glm_binomial_full.csv", True,
-                          New regression.Binomial(), New regression.Probit(), exp)
+                          New Global.BESHStatNG.Core.regression.Binomial(), New Global.BESHStatNG.Core.regression.Probit(), exp)
 
         'RunAndAssertModel("Binomial_Log_Full", "glm_binomial_full.csv", True,
         '                  New regression.Binomial(), New regression.Log(), exp,
@@ -460,7 +460,7 @@ Public Class GLM_Tests
 
         ' intercept-only canonical (logit)
         RunAndAssertModel("Binomial_Logit_InterceptOnly", "glm_binomial_interceptonly.csv", False,
-                          New regression.Binomial(), New regression.Logit(), exp)
+                          New Global.BESHStatNG.Core.regression.Binomial(), New Global.BESHStatNG.Core.regression.Logit(), exp)
     End Sub
 
     <TestCategory("GLM")>
@@ -470,17 +470,17 @@ Public Class GLM_Tests
         Dim exp = LoadExpectedOutputs("glm_expected_outputs.csv")
 
         RunAndAssertModel("Poisson_Log_Full", "glm_poisson_full.csv", True,
-                          New regression.Poisson(), New regression.Log(), exp,
+                          New Global.BESHStatNG.Core.regression.Poisson(), New Global.BESHStatNG.Core.regression.Log(), exp,
                           checkResiduals:=True)
 
         'RunAndAssertModel("Poisson_Identity_Full", "glm_poisson_full.csv", True,
         '                  New regression.Poisson(), New regression.Identity(), exp)
 
         RunAndAssertModel("Poisson_Sqrt_Full", "glm_poisson_full.csv", True,
-                          New regression.Poisson(), New regression.Sqrt(), exp)
+                          New Global.BESHStatNG.Core.regression.Poisson(), New Global.BESHStatNG.Core.regression.Sqrt(), exp)
 
         RunAndAssertModel("Poisson_Log_InterceptOnly", "glm_poisson_interceptonly.csv", False,
-                          New regression.Poisson(), New regression.Log(), exp)
+                          New Global.BESHStatNG.Core.regression.Poisson(), New Global.BESHStatNG.Core.regression.Log(), exp)
     End Sub
 
     <TestCategory("GLM")>
@@ -490,20 +490,20 @@ Public Class GLM_Tests
         Dim exp = LoadExpectedOutputs("glm_expected_outputs.csv")
 
         RunAndAssertModel("Gaussian_Identity_Full", "glm_gaussian_full.csv", True,
-                          New regression.Gaussian(), New regression.Identity(), exp,
+                          New Global.BESHStatNG.Core.regression.Gaussian(), New Global.BESHStatNG.Core.regression.Identity(), exp,
                           checkResiduals:=True)
 
         RunAndAssertModel("Gaussian_Log_Full", "glm_gaussian_full.csv", True,
-                          New regression.Gaussian(), New regression.Log(), exp)
+                          New Global.BESHStatNG.Core.regression.Gaussian(), New Global.BESHStatNG.Core.regression.Log(), exp)
 
         RunAndAssertModel("Gaussian_Inverse_Full", "glm_gaussian_full.csv", True,
-                          New regression.Gaussian(), New regression.Inverse(), exp)
+                          New Global.BESHStatNG.Core.regression.Gaussian(), New Global.BESHStatNG.Core.regression.Inverse(), exp)
 
         RunAndAssertModel("Gaussian_Power2_Full", "glm_gaussian_full.csv", True,
-                          New regression.Gaussian(), New regression.Power(2.0), exp)
+                          New Global.BESHStatNG.Core.regression.Gaussian(), New Global.BESHStatNG.Core.regression.Power(2.0), exp)
 
         RunAndAssertModel("Gaussian_Identity_InterceptOnly", "glm_gaussian_interceptonly.csv", False,
-                          New regression.Gaussian(), New regression.Identity(), exp)
+                          New Global.BESHStatNG.Core.regression.Gaussian(), New Global.BESHStatNG.Core.regression.Identity(), exp)
     End Sub
 
     <TestCategory("GLM")>
@@ -513,7 +513,7 @@ Public Class GLM_Tests
         Dim exp = LoadExpectedOutputs("glm_expected_outputs.csv")
 
         RunAndAssertModel("Gamma_Log_Full", "glm_gamma_full.csv", True,
-                          New regression.Gamma(), New regression.Log(), exp,
+                          New Global.BESHStatNG.Core.regression.Gamma(), New Global.BESHStatNG.Core.regression.Log(), exp,
                           checkResiduals:=True)
 
         'RunAndAssertModel("Gamma_Identity_Full", "glm_gamma_full.csv", True,
@@ -529,10 +529,10 @@ Public Class GLM_Tests
         '                  New regression.Gamma(), New regression.Sqrt(), exp)
 
         RunAndAssertModel("Gamma_Power2_Full", "glm_gamma_full.csv", True,
-                          New regression.Gamma(), New regression.Power(2.0), exp)
+                          New Global.BESHStatNG.Core.regression.Gamma(), New Global.BESHStatNG.Core.regression.Power(2.0), exp)
 
         RunAndAssertModel("Gamma_Log_InterceptOnly", "glm_gamma_interceptonly.csv", False,
-                          New regression.Gamma(), New regression.Log(), exp)
+                          New Global.BESHStatNG.Core.regression.Gamma(), New Global.BESHStatNG.Core.regression.Log(), exp)
     End Sub
 
     ' ---------------------------
@@ -551,7 +551,7 @@ Public Class GLM_Tests
             mat(i, 0) = i + 1 ' any valid Gaussian response
         Next
 
-        Dim m As New GLM(New regression.Gaussian(), New regression.Identity())
+        Dim m As New GLM(New Global.BESHStatNG.Core.regression.Gaussian(), New Global.BESHStatNG.Core.regression.Identity())
         m.bHosmerLemeshow = False ' avoid Excel dependency
         m.setVarNames(New String() {"y"})
 
@@ -583,7 +583,7 @@ Public Class GLM_Tests
         tiny(1, 0) = 1.0 : tiny(1, 1) = -0.2 : tiny(1, 2) = 0.2
         tiny(2, 0) = 0.0 : tiny(2, 1) = 0.0 : tiny(2, 2) = 0.0
 
-        Dim m As New GLM(New regression.Binomial(), New regression.Logit())
+        Dim m As New GLM(New Global.BESHStatNG.Core.regression.Binomial(), New Global.BESHStatNG.Core.regression.Logit())
         m.bHosmerLemeshow = False
         m.setVarNames(New String() {"y", "x1", "x2"})
 

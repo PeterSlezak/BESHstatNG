@@ -1,5 +1,6 @@
 Option Explicit On
 Option Strict On
+Imports BESHStatNG.Core
 
 Imports System
 Imports System.Collections.Generic
@@ -7,7 +8,7 @@ Imports System.Globalization
 Imports System.Linq
 Imports System.Xml.Linq
 
-Namespace ExcelCommon
+
     Public NotInheritable Class RegressionEffectFormulaProjection
         Public Sub New(rhs As String, diagnostics As IEnumerable(Of RegressionEffectDiagnostic))
             Me.Rhs = rhs : Me.Diagnostics = New List(Of RegressionEffectDiagnostic)(diagnostics).AsReadOnly()
@@ -202,4 +203,3 @@ Namespace ExcelCommon
             Return New RegressionEffectFormulaProjection(Nothing, {New RegressionEffectDiagnostic("formula-not-representable", message, effectKey:=effectKey)})
         End Function
     End Class
-End Namespace

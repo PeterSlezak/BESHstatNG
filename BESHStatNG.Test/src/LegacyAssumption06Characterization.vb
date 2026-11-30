@@ -1,12 +1,15 @@
 Option Explicit On
 
 Option Strict Off
+Imports BESHStatNG.Core.AppInfrastructure
+Imports BESHStatNG.Core.DataManagement
+Imports BESHStatNG.Core.assumptions
 
 Imports System
 
 Imports System.Collections.Generic
 
-Imports BESHStatNG
+Imports BESHStatNG.Core, BESHStatNG
 
 ' Frozen source projection of main 4a3d2e1, before extraction. No native/scientific reference claim.
 
@@ -23,31 +26,31 @@ Friend NotInheritable Class LegacyAssumption06Characterization
                    {"Anderson Darling test"}, {"Test statistics"}, {"Two-sided P-value"}}
         For i = 0 To data.X.Length - 1
             If data.X(i).Length > 3 And data.X(i).Length < 5000 Then
-                Dim sw_res = assumptions.ShapiroWilk(data.X(i), strErr)
+                Dim sw_res = Global.BESHStatNG.Core.assumptions.ShapiroWilk(data.X(i), strErr)
                 sw_r = {{""}, {sw_res.TestStatistics1}, {sw_res.Pvalue}}
             Else
-                AppInfrastructure.CoreServices.Log("N not in range between 3 and 5000")
+                Global.BESHStatNG.Core.AppInfrastructure.CoreServices.Log("N not in range between 3 and 5000")
                 sw_r = {{"NA n<4 or n>5000"}, {"NA n<4 or n>5000"}, {"NA n<4 or n>5000"}}
             End If
 
 
             If data.X(i).Length >= 9 Then
-                Dim da_res = assumptions.DAgostino(data.X(i), strErr)
+                Dim da_res = Global.BESHStatNG.Core.assumptions.DAgostino(data.X(i), strErr)
                 da_r = {{""}, {da_res.TestStatistics1}, {da_res.Pvalue}}
             Else
-                AppInfrastructure.CoreServices.Log("N not >= 9")
+                Global.BESHStatNG.Core.AppInfrastructure.CoreServices.Log("N not >= 9")
                 da_r = {{"NA n<9"}, {"NA n<9"}, {"NA n<9"}}
             End If
 
             If data.X(i).Length > 1 Then
-                Dim ad_res = assumptions.AndersonDarlingTEST(data.X(i))
+                Dim ad_res = Global.BESHStatNG.Core.assumptions.AndersonDarlingTEST(data.X(i))
                 ad_r = {{""}, {ad_res.TestStatistics1}, {ad_res.Pvalue}}
             Else
-                AppInfrastructure.CoreServices.Log("N not > 1")
+                Global.BESHStatNG.Core.AppInfrastructure.CoreServices.Log("N not > 1")
                 ad_r = {{"NA"}, {"NA"}, {"NA"}}
             End If
 
-            results = Global.BESHStatNG.DataManagement.ArrayUtilities.VerticalStackArrays(results, Global.BESHStatNG.DataManagement.ArrayUtilities.HorizontalStackArrays(Global.BESHStatNG.DataManagement.ArrayUtilities.HorizontalStackArrays(sw_r, da_r), ad_r))
+            results = Global.BESHStatNG.Core.DataManagement.ArrayUtilities.VerticalStackArrays(results, Global.BESHStatNG.Core.DataManagement.ArrayUtilities.HorizontalStackArrays(Global.BESHStatNG.Core.DataManagement.ArrayUtilities.HorizontalStackArrays(sw_r, da_r), ad_r))
         Next
         rTable.SetBody(results)
         For i = 0 To data.X.Length - 1
@@ -55,7 +58,7 @@ Friend NotInheritable Class LegacyAssumption06Characterization
             rTable.AddPvalueCellToFormat(6, i + 2)
             rTable.AddPvalueCellToFormat(9, i + 2)
         Next
-        rTable.AddHeaderTopRow(Global.BESHStatNG.DataManagement.ArrayUtilities.ConcatArrays({"Normality Tests"}, data.varNames))
+        rTable.AddHeaderTopRow(Global.BESHStatNG.Core.DataManagement.ArrayUtilities.ConcatArrays({"Normality Tests"}, data.varNames))
         Return rTable
     End Function
 
@@ -75,7 +78,7 @@ Friend NotInheritable Class LegacyAssumption06Characterization
         Dim nMaxOutliers As Integer = 0
         For i = 0 To k - 1
             If grubbs Then
-                Dim t = assumptions.Grubbs(data.X(i), alpha)
+                Dim t = Global.BESHStatNG.Core.assumptions.Grubbs(data.X(i), alpha)
                 out(0, i) = alpha
                 out(1, i) = t.TestStatistics1
                 out(2, i) = t.TestStatistics2
@@ -83,7 +86,7 @@ Friend NotInheritable Class LegacyAssumption06Characterization
 
             ElseIf rosner Then
 
-                Dim t = assumptions.Rosner(data.X(i), alpha)
+                Dim t = Global.BESHStatNG.Core.assumptions.Rosner(data.X(i), alpha)
 
                 out(0, i) = alpha
                 out(2, i) = "List of Outliers:"
@@ -113,7 +116,7 @@ Friend NotInheritable Class LegacyAssumption06Characterization
         Dim k = data.X.Length
         ReDim out(1, k - 1)
         For i = 0 To k - 1
-            Dim t = assumptions.SymmetryTest(data.X(i), strTest)
+            Dim t = Global.BESHStatNG.Core.assumptions.SymmetryTest(data.X(i), strTest)
             out(0, i) = t.TestStatistics1
             out(1, i) = t.Pvalue
         Next
@@ -135,32 +138,32 @@ Friend NotInheritable Class LegacyAssumption06Characterization
 
         If bartlett Or fligner Or levene Or squared Then
             If fligner Then
-                varResult = assumptions.FlignerKilleenTEST(data.X)
+                varResult = Global.BESHStatNG.Core.assumptions.FlignerKilleenTEST(data.X)
                 o = {{"Fligner-Killeen", ""}, {"Test statistics", varResult.TestStatistics1}, {"P-value", varResult.Pvalue}}
             End If
             If levene Then
-                varResult = assumptions.LeveneTEST(data.X, True)
+                varResult = Global.BESHStatNG.Core.assumptions.LeveneTEST(data.X, True)
                 If o Is Nothing Then
                     o = {{"Levene", ""}, {"Test statistics", varResult.TestStatistics1}, {"P-value", varResult.Pvalue}}
                 Else
-                    o = Global.BESHStatNG.DataManagement.ArrayUtilities.HorizontalStackArrays(o, {{"Levene", ""}, {"Test statistics", varResult.TestStatistics1}, {"P-value", varResult.Pvalue}})
+                    o = Global.BESHStatNG.Core.DataManagement.ArrayUtilities.HorizontalStackArrays(o, {{"Levene", ""}, {"Test statistics", varResult.TestStatistics1}, {"P-value", varResult.Pvalue}})
                 End If
             End If
             If squared Then
-                varResult = assumptions.SquaredRanksTestVARIANCE(data.X)
+                varResult = Global.BESHStatNG.Core.assumptions.SquaredRanksTestVARIANCE(data.X)
                 If o Is Nothing Then
                     o = {{"Squared Ranks", ""}, {"Test statistics", varResult.TestStatistics1}, {"P-value", varResult.Pvalue}}
                 Else
-                    o = Global.BESHStatNG.DataManagement.ArrayUtilities.HorizontalStackArrays(o, {{"Squared Ranks", ""}, {"Test statistics", varResult.TestStatistics1}, {"P-value", varResult.Pvalue}})
+                    o = Global.BESHStatNG.Core.DataManagement.ArrayUtilities.HorizontalStackArrays(o, {{"Squared Ranks", ""}, {"Test statistics", varResult.TestStatistics1}, {"P-value", varResult.Pvalue}})
                 End If
             End If
 
             If bartlett Then
-                varResult = assumptions.BartlettTEST(data.X)
+                varResult = Global.BESHStatNG.Core.assumptions.BartlettTEST(data.X)
                 If o Is Nothing Then
                     o = {{"Bartlett", ""}, {"Test statistics", varResult.TestStatistics1}, {"P-value", varResult.Pvalue}}
                 Else
-                    o = Global.BESHStatNG.DataManagement.ArrayUtilities.HorizontalStackArrays(o, {{"Bartlett", ""}, {"Test statistics", varResult.TestStatistics1}, {"P-value", varResult.Pvalue}})
+                    o = Global.BESHStatNG.Core.DataManagement.ArrayUtilities.HorizontalStackArrays(o, {{"Bartlett", ""}, {"Test statistics", varResult.TestStatistics1}, {"P-value", varResult.Pvalue}})
                 End If
             End If
             t.AddHeaderTopRow({"Homogeneity of Variances", ""})
@@ -183,7 +186,7 @@ Friend NotInheritable Class LegacyAssumption06Characterization
         For i = 1 To data.X.Length - 1
             Dim ds2 = New DescriptiveStat(data.X(i))
             ds2.compute()
-            tableBody = Global.BESHStatNG.DataManagement.ArrayUtilities.VerticalStackArrays(tableBody, ds2.wrapSelf(False, statsToReturn))
+            tableBody = Global.BESHStatNG.Core.DataManagement.ArrayUtilities.VerticalStackArrays(tableBody, ds2.wrapSelf(False, statsToReturn))
         Next
         descTable.SetBody(tableBody)
         For rowIndex = 0 To tableBody.GetLength(0) - 1
@@ -194,7 +197,7 @@ Friend NotInheritable Class LegacyAssumption06Characterization
             End If
         Next
         descTable.AddTitle("Descriptive Statistics")
-        descTable.AddHeaderTopRow(Global.BESHStatNG.DataManagement.ArrayUtilities.ConcatArrays({""}, data.varNames))
+        descTable.AddHeaderTopRow(Global.BESHStatNG.Core.DataManagement.ArrayUtilities.ConcatArrays({""}, data.varNames))
 
         Return descTable
     End Function

@@ -214,7 +214,7 @@ Public NotInheritable Class HistogramBinningCore
         Dim output(99, 1) As Double
         For index = 0 To 99
             output(index, 0) = minimum + stepSize * index
-            Dim standardDensity = distributions.DNorm((output(index, 0) - centre) / spread)
+            Dim standardDensity = Global.BESHStatNG.Core.distributions.DNorm((output(index, 0) - centre) / spread)
             'Scale the existing density in logarithms to avoid density*n or
             'n*h overflow when the final raw frequency remains representable.
             output(index, 1) = If(standardDensity = 0.0R, 0.0R, Math.Exp(Math.Log(standardDensity) + Math.Log(CDbl(values.Length)) + Math.Log(binWidth) - Math.Log(spread)))
@@ -483,7 +483,7 @@ Public NotInheritable Class HistogramBinningCore
             Dim dStep As Double = (arData.Max() - dMin) / 99.0
             For i = 0 To 99
                 out(i, 0) = dMin + (dStep * i)
-                arNormInv(i) = distributions.DNorm(out(i, 0), dMean, dSD)
+                arNormInv(i) = Global.BESHStatNG.Core.distributions.DNorm(out(i, 0), dMean, dSD)
                 out(i, 1) = arNormInv(i) * n * dBinSize
             Next
 

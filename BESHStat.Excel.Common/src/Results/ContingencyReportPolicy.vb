@@ -1,10 +1,12 @@
 Option Explicit On
 Option Strict On
+Imports BESHStatNG.Core
+Imports BESHStatNG.Core.contingencytable
 Imports System
 Imports System.Collections.Generic
 Imports System.Linq
 
-Namespace ExcelCommon
+
     ''' <summary>Immutable semantic body/header/formatting snapshot. Conversion creates a fresh Core table.</summary>
     Public NotInheritable Class ContingencySemanticTable
         Private ReadOnly _header As String()
@@ -124,25 +126,25 @@ Namespace ExcelCommon
                     If input.Table.GrandTotal > 1000 Then
                         Warn(issues, "contingency.fisher.too-large", "Too large sample size for exact computation.")
                     Else
-                        Dim f = contingencytable.FisherExact2x2(tab(0, 0), tab(0, 1), tab(1, 0), tab(1, 1))
+                        Dim f = Global.BESHStatNG.Core.contingencytable.FisherExact2x2(tab(0, 0), tab(0, 1), tab(1, 0), tab(1, 1))
                         tables.Add(New ContingencySemanticTable({"Fisher's Exact Test", ""},
                             {{"one-sided P-value", f.PvalueLowerSide}, {"two-sided P-value", f.Pvalue},
                              {"one-sided mid P-value", f.pValueExactLowerSide}, {"two-sided mid P-value", f.Pvalue2}}, pColumn:=2))
                     End If
                 End If
                 If options.ChiSquare OrElse options.Association Then
-                    Dim chi = contingencytable.Chi2TESTindependence(tab)
+                    Dim chi = Global.BESHStatNG.Core.contingencytable.Chi2TESTindependence(tab)
                     tables.Add(Table("Pearson's Chi-squared Test", {{"Chi-Square", chi.Item1.TestStatistics1}, {"two-sided P-value", chi.Item1.Pvalue}}, 2))
                     tables.Add(Nominal(chi.Item2, chi.Item3, chi.Item4))
                 End If
                 If options.Liddell Then
-                    Dim value = contingencytable.Liddell_McNemar(tab, alpha)
+                    Dim value = Global.BESHStatNG.Core.contingencytable.Liddell_McNemar(tab, alpha)
                     tables.Add(Table("Liddell's Test", {{"P-value", value.Item1.Pvalue}, {"Risk ratio", value.Item2.Estimate},
                         {value.Item2.CIlabel, value.Item2.strConfidenceInterval(CIformat.LL_to_UL)}}, 1))
                     CI(metrics, "liddell", value.Item2)
                 End If
                 If options.OddsRatio Then
-                    Dim detailed = contingencytable.OddsRatioDetailed(tab, alpha)
+                    Dim detailed = Global.BESHStatNG.Core.contingencytable.OddsRatioDetailed(tab, alpha)
                     Dim value = detailed.ToLegacyResults()
                     intervals.Add(New ConfidenceIntervalSnapshot("or.woolf", "Woolf", detailed.Woolf.Estimate, detailed.Woolf.LowerLimit, detailed.Woolf.UpperLimit, alpha, diagnostic:=detailed.Woolf.Diagnostic, available:=detailed.Woolf.Available))
                     intervals.Add(New ConfidenceIntervalSnapshot("or.cornfield", "Conditional mid-p (Cornfield)", detailed.Cornfield.Estimate, detailed.Cornfield.LowerLimit, detailed.Cornfield.UpperLimit, alpha, diagnostic:=detailed.Cornfield.Diagnostic, available:=detailed.Cornfield.Available))
@@ -152,7 +154,7 @@ Namespace ExcelCommon
                     CI(metrics, "or.woolf", value.Item1) : CI(metrics, "or.cornfield", value.Item2)
                 End If
                 If options.RiskRatio Then
-                    Dim value = contingencytable.RiskRatio(tab, alpha)
+                    Dim value = Global.BESHStatNG.Core.contingencytable.RiskRatio(tab, alpha)
                     intervals.Add(New ConfidenceIntervalSnapshot("rr", "Log-normal/Wald (column risks)", value.Estimate, value.LowerLimit, value.UpperLimit, alpha))
                     tables.Add(Table("Risk Ratio", {{"RR", value.Estimate}, {value.CIlabel, value.strConfidenceInterval(CIformat.LL_to_UL)}}))
                     CI(metrics, "rr", value)
@@ -179,7 +181,7 @@ Namespace ExcelCommon
                 Dim head(tab.GetLength(1) - 1) As String
                 head(0) = "Analyzed table"
                 tables.Add(New ContingencySemanticTable(head, ObjectCounts(tab)))
-                Dim chi = contingencytable.Chi2TESTindependence(tab)
+                Dim chi = Global.BESHStatNG.Core.contingencytable.Chi2TESTindependence(tab)
                 tables.Add(Table("Pearson's Chi-squared Test", {{"Chi-Square", chi.Item1.TestStatistics1}, {"two-sided P-value", chi.Item1.Pvalue}}, 2))
                 If options.Nominal Then tables.Add(Nominal(chi.Item2, chi.Item3, chi.Item4))
                 If options.Exact Then
@@ -188,7 +190,7 @@ Namespace ExcelCommon
                         If exactEvaluator IsNot Nothing Then
                             p = exactEvaluator(DirectCast(tab.Clone(), Integer(,)))
                         Else
-                            Dim engine As New contingencytable.FisherExactEngine(tab)
+                            Dim engine As New Global.BESHStatNG.Core.contingencytable.FisherExactEngine(tab)
                             engine.Run() : p = engine.PValue
                         End If
                     Catch
@@ -197,7 +199,7 @@ Namespace ExcelCommon
                     tables.Add(Table("Fisher-Freeman-Halton Exact Test", {{"two-sided P-value", p}}, 1))
                 End If
                 If options.Ordinal Then
-                    Dim detailed = contingencytable.OrdinalAssociationDetailed(tab, options.Alpha)
+                    Dim detailed = Global.BESHStatNG.Core.contingencytable.OrdinalAssociationDetailed(tab, options.Alpha)
                     Dim ordinal = detailed.ToLegacyResults()
                     For Each measure In detailed.Measures
                         intervals.Add(New ConfidenceIntervalSnapshot(measure.Id, measure.Label, measure.Estimate, measure.LowerLimit, measure.UpperLimit, measure.Alpha, measure.StandardError, detailed.PlotDiagnostic, detailed.PlotAvailable))
@@ -214,7 +216,7 @@ Namespace ExcelCommon
                     If Not (rows = 2 OrElse cols = 2) OrElse rows + cols < 5 Then
                         Warn(issues, "contingency.trend.shape", "Cannot compute Cochran-Armitage test for linear trend because of inapropriate table dimensions.")
                     Else
-                        Dim value = contingencytable.CochranArmitage(If(rows = 2, Transpose(tab), tab))
+                        Dim value = Global.BESHStatNG.Core.contingencytable.CochranArmitage(If(rows = 2, Transpose(tab), tab))
                         tables.Add(Table("Cochran-Armitage Test for Linear Trend", {{"Chi2 for Linear Trend", value.TestStatistics1},
                             {"two-sided P-value for Linear Trend", value.Pvalue}, {"Chi2 for Departure from Linear Trend", value.TestStatistics2},
                             {"two-sided P-value for Linear Trend", value.Pvalue2}}, 2, 4))
@@ -252,4 +254,3 @@ Namespace ExcelCommon
             Return result
         End Function
     End Class
-End Namespace

@@ -5,7 +5,7 @@ Imports System
 Imports System.Collections.Generic
 Imports System.Globalization
 
-Namespace ExcelCommon
+
     Public NotInheritable Class UdfModelImportPreparation38
         Private Sub New()
         End Sub
@@ -196,4 +196,3 @@ Namespace ExcelCommon
         End Function
 
     End Class
-End Namespace

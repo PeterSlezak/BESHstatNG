@@ -1,10 +1,11 @@
 ﻿Option Explicit On
 Option Strict On
+Imports BESHStatNG.Core
 
 Imports System
 Imports System.Collections.Generic
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
-Imports BESHStatNG.Resampling
+Imports BESHStatNG.Core.Resampling
 
 <TestClass>
 Public Class ResamplingCoreTests
@@ -134,8 +135,8 @@ Public Class ResamplingCoreTests
         }
         Dim jackknife() As Double = {0.88R, 0.91R, 0.95R, 0.98R, 1.02R, 1.08R, 1.15R}
 
-        Dim percentileCi As BESHStatNG.ConfidenceIntervalResult = result.ToPercentileConfidenceInterval(0.05R)
-        Dim bcaCi As BESHStatNG.ConfidenceIntervalResult = result.ToBcaConfidenceInterval(0.05R, jackknife)
+        Dim percentileCi As Global.BESHStatNG.Core.ConfidenceIntervalResult = result.ToPercentileConfidenceInterval(0.05R)
+        Dim bcaCi As Global.BESHStatNG.Core.ConfidenceIntervalResult = result.ToBcaConfidenceInterval(0.05R, jackknife)
 
         Assert.AreEqual(0.24875R, percentileCi.LowerLimit, 0.000000000001R)
         Assert.AreEqual(2.805R, percentileCi.UpperLimit, 0.000000000001R)
@@ -231,7 +232,7 @@ Public Class ResamplingCoreTests
         Assert.AreEqual(0.2R, result.UpperTailPValue, 0.000000000000001R)
         Assert.AreEqual(0.4R, result.TwoSidedPValue, 0.000000000000001R)
 
-        Dim standardResult As BESHStatNG.TestResult = result.ToTestResult()
+        Dim standardResult As Global.BESHStatNG.Core.TestResult = result.ToTestResult()
         Assert.AreEqual(0.4R, standardResult.Pvalue, 0.000000000000001R)
         Assert.AreEqual(1.0R, standardResult.PvalueLowerSide, 0.0R)
         Assert.AreEqual(0.2R, standardResult.PvalueUpperSide, 0.000000000000001R)

@@ -1,9 +1,10 @@
 Option Explicit On
 Option Strict Off
+Imports BESHStatNG.Core.DataManagement
 Imports System
 Imports System.Linq
 Imports System.Collections.Generic
-Imports BESHStatNG
+Imports BESHStatNG, BESHStatNG.Core
 Namespace Global.Batch32Fixtures
 Public Class LegacyBox32
     Inherits Batch30Fixtures.LegacyBox30
@@ -53,16 +54,16 @@ Public Class LegacyHistogram32
                                 Optional bBoxPlot As Boolean = False) As Object(,)
 
             Dim bins = HistogramDataCore.BinsCopy(Me.data, strType)
-            Me.arBinMidVal = DataManagement.ArrayUtilities.GetColumn(bins, 0).Select(Function(x) Convert.ToDouble(x)).ToArray()
-            Me.arFreq = DataManagement.ArrayUtilities.GetColumn(bins, 1).Select(Function(x) Convert.ToInt32(x)).ToArray()
+            Me.arBinMidVal = Global.BESHStatNG.Core.DataManagement.ArrayUtilities.GetColumn(bins, 0).Select(Function(x) Convert.ToDouble(x)).ToArray()
+            Me.arFreq = Global.BESHStatNG.Core.DataManagement.ArrayUtilities.GetColumn(bins, 1).Select(Function(x) Convert.ToInt32(x)).ToArray()
 
             Me.arXi = Nothing
             Me.arGauss = Nothing
 
             If bOveraly Then
                 Dim overlayData = HistogramDataCore.OverlayCopy(Me.data, Me.arBinMidVal)
-                Me.arXi = DataManagement.ArrayUtilities.GetColumn(overlayData, 0)
-                Me.arGauss = DataManagement.ArrayUtilities.GetColumn(overlayData, 1)
+                Me.arXi = Global.BESHStatNG.Core.DataManagement.ArrayUtilities.GetColumn(overlayData, 0)
+                Me.arGauss = Global.BESHStatNG.Core.DataManagement.ArrayUtilities.GetColumn(overlayData, 1)
             End If
 
             Me.pHasBoxSummary = False

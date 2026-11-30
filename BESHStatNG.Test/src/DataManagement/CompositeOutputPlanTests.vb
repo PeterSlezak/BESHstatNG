@@ -1,8 +1,9 @@
 Option Explicit On
 Option Strict On
+Imports BESHStatNG.Core
 
-Imports BESHStatNG.ExcelCommon
-Imports BESHStatNG.AppInfrastructure
+Imports BESHStatNG.Excel.Common
+Imports BESHStatNG.Core.AppInfrastructure, BESHStatNG.AppInfrastructure
 
 <TestClass>
 Public Class CompositeOutputPlanTests

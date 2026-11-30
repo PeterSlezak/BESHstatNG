@@ -3,9 +3,9 @@ Option Strict On
 Option Infer On
 Imports System
 Imports System.Collections.Generic
-Imports BESHStatNG.StatisticalProcessControl
+Imports BESHStatNG.Core.StatisticalProcessControl
 
-Namespace ExcelCommon
+
     ''' <summary>Requested scalars only. Core validates applicability and numerical ranges.</summary>
     Public NotInheritable Class SpcMultivariateOptions
         Public Sub New(Optional missingValuePolicy As SpcMissingValuePolicy = SpcMissingValuePolicy.Reject,
@@ -173,4 +173,3 @@ Namespace ExcelCommon
             Return model.Compose(chart, measurements, options, subgroupIds, labels, phases, stageIds, sequenceValues, sourceRowIndices, exclusionScopes, exclusionReasons)
         End Function
     End Class
-End Namespace

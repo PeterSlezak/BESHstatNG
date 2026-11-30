@@ -1,9 +1,12 @@
 Option Explicit On
 Option Strict On
+Imports BESHStatNG.Core.contingencytable
+Imports BESHStatNG.Core.distributions
+Imports BESHStatNG.Core.equivalencetests
 Imports System
 Imports System.Collections.Generic
-Imports BESHStatNG
-Imports BESHStatNG.ExcelCommon
+Imports BESHStatNG.Core, BESHStatNG
+Imports BESHStatNG.Excel.Common
 
 ' TEST-ONLY mechanically frozen 8490252 form report bodies. No form/COM constructed.
 ' Scientific reference status: characterization only, NOT P goldens.
@@ -21,7 +24,7 @@ Friend NotInheritable Class ContingencyLegacyCharacterization
                 If R1C1 + R1C2 + R2C1 + R2C2 > 1000 Then
                     Throw New InvalidOperationException("Test oracle excludes oversized exact work")
                 Else
-                    Dim Fisher = contingencytable.FisherExact2x2(R1C1, R1C2, R2C1, R2C2)
+                    Dim Fisher = Global.BESHStatNG.Core.contingencytable.FisherExact2x2(R1C1, R1C2, R2C1, R2C2)
                     t = New ResultTable
                     t.AddHeaderTopRow({"Fisher's Exact Test", ""})
                     t.SetBody({{"one-sided P-value", Fisher.PvalueLowerSide},
@@ -34,7 +37,7 @@ Friend NotInheritable Class ContingencyLegacyCharacterization
             End If
 
             If options.ChiSquare Or options.Association Then
-                Dim chi2indep = contingencytable.Chi2TESTindependence(table)
+                Dim chi2indep = Global.BESHStatNG.Core.contingencytable.Chi2TESTindependence(table)
                 t = New ResultTable
                 t.AddHeaderTopRow({"Pearson's Chi-squared Test", ""})
                 t.SetBody({{"Chi-Square", chi2indep.Item1.TestStatistics1}, {"two-sided P-value", chi2indep.Item1.Pvalue}})
@@ -49,7 +52,7 @@ Friend NotInheritable Class ContingencyLegacyCharacterization
                 res.Add(t)
             End If
             If options.Liddell Then
-                Dim Liddel = contingencytable.Liddell_McNemar(table, alphaValue)
+                Dim Liddel = Global.BESHStatNG.Core.contingencytable.Liddell_McNemar(table, alphaValue)
                 t = New ResultTable
                 t.AddHeaderTopRow({"Liddell's Test", ""})
                 t.SetBody({{"P-value", Liddel.Item1.Pvalue},
@@ -59,7 +62,7 @@ Friend NotInheritable Class ContingencyLegacyCharacterization
                 res.Add(t)
             End If
             If options.OddsRatio Then
-                Dim Odds = contingencytable.OddsRatio(table, alphaValue)
+                Dim Odds = Global.BESHStatNG.Core.contingencytable.OddsRatio(table, alphaValue)
                 t = New ResultTable
                 t.AddHeaderTopRow({"Odds Ratio", ""})
                 t.SetBody({{"OR", Odds.Item1.Estimate},
@@ -68,7 +71,7 @@ Friend NotInheritable Class ContingencyLegacyCharacterization
                 res.Add(t)
             End If
             If options.RiskRatio Then
-                Dim Risk = contingencytable.RiskRatio(table, alphaValue)
+                Dim Risk = Global.BESHStatNG.Core.contingencytable.RiskRatio(table, alphaValue)
                 t = New ResultTable
                 t.AddHeaderTopRow({"Risk Ratio", ""})
                 t.SetBody({{"RR", Risk.Estimate},
@@ -87,7 +90,7 @@ Friend NotInheritable Class ContingencyLegacyCharacterization
         res.Add(t)
 
         'compute outputs
-        Dim chi2indep = contingencytable.Chi2TESTindependence(tab)
+        Dim chi2indep = Global.BESHStatNG.Core.contingencytable.Chi2TESTindependence(tab)
         t = New ResultTable
         t.AddHeaderTopRow({"Pearson's Chi-squared Test", ""})
         t.SetBody({{"Chi-Square", chi2indep.Item1.TestStatistics1}, {"two-sided P-value", chi2indep.Item1.Pvalue}})
@@ -106,7 +109,7 @@ Friend NotInheritable Class ContingencyLegacyCharacterization
         If options.Exact Then
             Dim fisherP As Object
             Try
-                Dim fexact = New contingencytable.FisherExactEngine(tab)
+                Dim fexact = New Global.BESHStatNG.Core.contingencytable.FisherExactEngine(tab)
                 fexact.Run()
                 fisherP = fexact.PValue
             Catch
@@ -123,7 +126,7 @@ Friend NotInheritable Class ContingencyLegacyCharacterization
         If options.Ordinal Then
             Dim alphaValue As Double = options.Alpha
             Dim ciLabel As String = $"{(1.0 - alphaValue) * 100.0:0.##}% CI"
-            Dim ordinal = contingencytable.cTableORDINALassoc(tab, alphaValue)
+            Dim ordinal = Global.BESHStatNG.Core.contingencytable.cTableORDINALassoc(tab, alphaValue)
 
             t = New ResultTable
             t.AddHeaderTopRow({"Measures of Ordinal Association", ""})
@@ -159,9 +162,9 @@ Friend NotInheritable Class ContingencyLegacyCharacterization
             If Not ((rows = 2) Or (cols = 2)) Or (rows + cols < 5) Then
                 Throw New InvalidOperationException("Test oracle excludes invalid trend shape")
             ElseIf rows = 2 Then
-                Cochran = contingencytable.CochranArmitage(Transpose(tab))
+                Cochran = Global.BESHStatNG.Core.contingencytable.CochranArmitage(Transpose(tab))
             Else
-                Cochran = contingencytable.CochranArmitage(tab)
+                Cochran = Global.BESHStatNG.Core.contingencytable.CochranArmitage(tab)
             End If
 
             If Cochran IsNot Nothing Then
@@ -193,13 +196,13 @@ Friend NotInheritable Class ContingencyLegacyCharacterization
 
                     Return Nothing
                 End If
-                Dim SingleProp = contingencytable.SingleProportion(RespondersN1, TotalN1, alphaValue)
+                Dim SingleProp = Global.BESHStatNG.Core.contingencytable.SingleProportion(RespondersN1, TotalN1, alphaValue)
                 If RespondersN1 * 2 > TotalN1 Then
                     nres = TotalN1 - RespondersN1
                 Else
                     nres = RespondersN1
                 End If
-                Dim PtwoTAIL As Double = distributions.BinomDist(nres, TotalN1, 0.5, True) * 2.0
+                Dim PtwoTAIL As Double = Global.BESHStatNG.Core.distributions.BinomDist(nres, TotalN1, 0.5, True) * 2.0
                 If PtwoTAIL > 1 Then PtwoTAIL = 1.0
 
                 t.AddHeaderTopRow({"Single proportion", ""})
@@ -227,7 +230,7 @@ Friend NotInheritable Class ContingencyLegacyCharacterization
                 Select Case request.Hypothesis
                         Case IndependentProportionsHypothesis.Noninferiority
                             Dim margin As Double = request.Margin
-                        Dim ni = equivalencetests.TestIndependentProportionsNonInferiority(
+                        Dim ni = Global.BESHStatNG.Core.equivalencetests.TestIndependentProportionsNonInferiority(
                                         controlResponders:=RespondersN1,
                                         controlTotal:=TotalN1,
                                         experimentalResponders:=RespondersN2,
@@ -258,7 +261,7 @@ Friend NotInheritable Class ContingencyLegacyCharacterization
 
                         Case IndependentProportionsHypothesis.Equivalence
                             Dim margin As Double = request.Margin
-                        Dim eq = equivalencetests.TestIndependentProportionsEquivalence(
+                        Dim eq = Global.BESHStatNG.Core.equivalencetests.TestIndependentProportionsEquivalence(
                                     controlResponders:=RespondersN1,
                                     controlTotal:=TotalN1,
                                     experimentalResponders:=RespondersN2,
@@ -293,14 +296,14 @@ Friend NotInheritable Class ContingencyLegacyCharacterization
                         res.Add(t)
 
                         Case Else
-                            Dim TwoIdependent = contingencytable.TwoIndependentProportions(RespondersN1, TotalN1, RespondersN2, TotalN2, alphaValue)
+                            Dim TwoIdependent = Global.BESHStatNG.Core.contingencytable.TwoIndependentProportions(RespondersN1, TotalN1, RespondersN2, TotalN2, alphaValue)
 
                             ' get counts in format required by fisherexact
                             Dim R1C1 As Integer = RespondersN1
                             Dim R2C1 As Integer = TotalN1 - RespondersN1
                             Dim R1C2 As Integer = RespondersN2
                             Dim R2C2 As Integer = TotalN2 - RespondersN2
-                            Dim Fisher = contingencytable.FisherExact2x2(R1C1, R1C2, R2C1, R2C2)
+                            Dim Fisher = Global.BESHStatNG.Core.contingencytable.FisherExact2x2(R1C1, R1C2, R2C1, R2C2)
 
                             t.AddHeaderTopRow({"Two independent proportions", ""})
                         t.SetBody({{"Total Number of Subjects in Sample 1", TotalN1},
@@ -326,7 +329,7 @@ Friend NotInheritable Class ContingencyLegacyCharacterization
 
                     Return Nothing
                 End If
-                Dim PairedProp = contingencytable.PairedProportions(TotalN1, RespondersN1, RespondersN2, RespondersBoth, alphaValue)
+                Dim PairedProp = Global.BESHStatNG.Core.contingencytable.PairedProportions(TotalN1, RespondersN1, RespondersN2, RespondersBoth, alphaValue)
 
                 'get counts in format required by liddel
                 Dim Total As Integer = TotalN1
@@ -336,7 +339,7 @@ Friend NotInheritable Class ContingencyLegacyCharacterization
                 Dim R2C2 As Integer = RespondersN2 - RespondersBoth
 
                 Dim table = {{R1C1, R1C2}, {R2C1, R2C2}}
-                Dim Liddell = contingencytable.Liddell_McNemar(table)
+                Dim Liddell = Global.BESHStatNG.Core.contingencytable.Liddell_McNemar(table)
 
                 t.AddHeaderTopRow({"Two paired proportions", ""})
                 t.SetBody({{"Total Number of Subjects", TotalN1},

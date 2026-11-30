@@ -4,7 +4,7 @@ Option Infer On
 
 Imports System
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
-Imports BESHStatNG
+Imports BESHStatNG.Core, BESHStatNG
 
 ''' <summary>Framework integration checks for the existing violin calculation entry point.</summary>
 <TestClass>
@@ -17,7 +17,7 @@ Public Class ViolinPlotFacadeTests
         Dim options As New ViolinPlotOptions With {
             .BandwidthRule = ViolinBandwidthRule.Manual, .ManualBandwidth = 0.7R,
             .GridPoints = 64, .ScaleMode = ViolinScaleMode.Count}
-        Dim actual As ViolinPlotResult = Global.BESHStatNG.ViolinPlotCore.Compute(values, groups, options)
+        Dim actual As ViolinPlotResult = Global.BESHStatNG.Core.ViolinPlotCore.Compute(values, groups, options)
         Dim expectedHalfWidths As Double() = {
             0.3999999675291841R, 0.39503204725982383R, 0.38045637874768345R, 0.35737057259443944R,
             0.32745780316825673R, 0.29280235317940068R, 0.25567648417547939R, 0.21833251549123747R,
@@ -47,7 +47,7 @@ Public Class ViolinPlotFacadeTests
     Public Sub Compute_ForwarderPreservesMissingRowBehavior()
         Dim values As Double() = {1, Double.NaN, 5, 7}
         Dim groups As Object() = {"A", "A", Nothing, "B"}
-        Dim actual As ViolinPlotResult = Global.BESHStatNG.ViolinPlotCore.Compute(values, groups)
+        Dim actual As ViolinPlotResult = Global.BESHStatNG.Core.ViolinPlotCore.Compute(values, groups)
         Assert.AreEqual(2, actual.ExcludedObservationCount)
         Assert.AreEqual(2, actual.UsableObservationCount)
         Assert.AreEqual(2, actual.GroupCount)

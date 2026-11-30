@@ -1,4 +1,7 @@
 ﻿Option Explicit On
+Imports BESHStatNG.Core
+Imports BESHStatNG.Core.distributions
+Imports BESHStatNG.Core.parametric
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
 Imports System
 Imports System.Globalization
@@ -141,7 +144,7 @@ Public Class Parametric_Tests
         }
         Dim names() As String = {"G1", "G2", "G3"}
 
-        Dim a As New BESHStatNG.parametric.OneWayANOVA(x, names)
+        Dim a As New Global.BESHStatNG.Core.parametric.OneWayANOVA(x, names)
         Dim tbl = a.compute()
 
         ' Hand-checked reference:
@@ -171,7 +174,7 @@ Public Class Parametric_Tests
         }
         Dim names() As String = {"G1", "G2", "G3"}
 
-        Dim a As New BESHStatNG.parametric.OneWayANOVA(x, names)
+        Dim a As New Global.BESHStatNG.Core.parametric.OneWayANOVA(x, names)
         a.compute()
 
         Dim got = a.FisherLSD(False)
@@ -188,8 +191,8 @@ Public Class Parametric_Tests
                 Dim diff As Double = means(i) - means(j)
                 Dim se As Double = Math.Sqrt(MSerr * (1.0 / n(i) + 1.0 / n(j)))
                 Dim t As Double = diff / se
-                Dim p As Double = BESHStatNG.distributions.T_2T(Math.Abs(t), DFerr)
-                Dim tcrit As Double = BESHStatNG.distributions.T_Inv_2T(alpha, DFerr)
+                Dim p As Double = Global.BESHStatNG.Core.distributions.T_2T(Math.Abs(t), DFerr)
+                Dim tcrit As Double = Global.BESHStatNG.Core.distributions.T_Inv_2T(alpha, DFerr)
                 Dim lcl As Double = diff - tcrit * se
                 Dim ucl As Double = diff + tcrit * se
                 comps.Add(New CompLSD With {.i = i, .j = j, .diff = diff, .se = se, .t = t, .p = p, .lcl = lcl, .ucl = ucl})
@@ -230,7 +233,7 @@ Public Class Parametric_Tests
         }
         Dim names() As String = {"G1", "G2", "G3"}
 
-        Dim a As New BESHStatNG.parametric.OneWayANOVA(x, names)
+        Dim a As New Global.BESHStatNG.Core.parametric.OneWayANOVA(x, names)
         a.compute()
         Dim got = a.TukeyKramer()
 
@@ -239,7 +242,7 @@ Public Class Parametric_Tests
         Dim MSerr As Double = 1.0
         Dim df As Integer = 9 - 3 'sum(n)-k
         Dim ifault As Integer = 0
-        Dim qcrit As Double = BESHStatNG.distributions.QTRNG(0.95, CDbl(df), 3.0, ifault)
+        Dim qcrit As Double = Global.BESHStatNG.Core.distributions.QTRNG(0.95, CDbl(df), 3.0, ifault)
 
         Dim comps As New List(Of CompTK)()
         ' i, j, diff, Q, p, lcl, ucl, Q_for_sort
@@ -248,7 +251,7 @@ Public Class Parametric_Tests
                 Dim diff As Double = means(i) - means(j)
                 Dim ad As Double = Math.Abs(diff)
                 Dim q As Double = ad / Math.Sqrt(0.5 * MSerr * (1.0 / n(i) + 1.0 / n(j)))
-                Dim p As Double = 1.0 - BESHStatNG.distributions.PRTRNG(q, CDbl(df), 3.0, ifault)
+                Dim p As Double = 1.0 - Global.BESHStatNG.Core.distributions.PRTRNG(q, CDbl(df), 3.0, ifault)
                 Dim halfWidth As Double = (qcrit / Math.Sqrt(2.0)) * Math.Sqrt(MSerr) * Math.Sqrt(1.0 / n(i) + 1.0 / n(j))
                 Dim lcl As Double = diff - halfWidth
                 Dim ucl As Double = diff + halfWidth
@@ -287,7 +290,7 @@ Public Class Parametric_Tests
         }
         Dim names() As String = {"G1", "G2", "G3"}
 
-        Dim a As New BESHStatNG.parametric.OneWayANOVA(x, names)
+        Dim a As New Global.BESHStatNG.Core.parametric.OneWayANOVA(x, names)
         a.compute()
         Dim got = a.GamesHowell()
 
@@ -306,8 +309,8 @@ Public Class Parametric_Tests
                 Dim se As Double = Math.Sqrt(0.5 * (varNi + varNj))
                 Dim q As Double = Math.Abs(diff) / se
                 Dim df As Double = ((varNi + varNj) ^ 2) / (((varNi ^ 2) / (n(i) - 1)) + ((varNj ^ 2) / (n(j) - 1)))
-                Dim p As Double = 1.0 - BESHStatNG.distributions.PRTRNG(q, df, 3.0, ifault)
-                Dim qCrit As Double = BESHStatNG.distributions.QTRNG(1.0 - alpha, df, 3.0, ifault)
+                Dim p As Double = 1.0 - Global.BESHStatNG.Core.distributions.PRTRNG(q, df, 3.0, ifault)
+                Dim qCrit As Double = Global.BESHStatNG.Core.distributions.QTRNG(1.0 - alpha, df, 3.0, ifault)
                 Dim margin As Double = qCrit * se
                 comps.Add(New CompGH With {.i = i, .j = j, .diff = diff, .se = Math.Sqrt(varNi + varNj), .q = q, .df = df, .p = p, .lcl = diff - margin, .ucl = diff + margin})
             Next
@@ -348,7 +351,7 @@ Public Class Parametric_Tests
         }
         Dim names() As String = {"G1", "G2", "G3"}
 
-        Dim a As New BESHStatNG.parametric.OneWayANOVA(x, names)
+        Dim a As New Global.BESHStatNG.Core.parametric.OneWayANOVA(x, names)
         a.compute()
         Dim res = a.WelshANOVA()
 
@@ -370,7 +373,7 @@ Public Class Parametric_Tests
         }
         Dim names() As String = {"C1", "C2", "C3"}
 
-        Dim a As New BESHStatNG.parametric.OneWayRmANOVA(x, names)
+        Dim a As New Global.BESHStatNG.Core.parametric.OneWayRmANOVA(x, names)
         Dim tbl = a.compute()
 
         AssertAlmostEqualD(9.5, CDbl(tbl(0, 0)), 0.000000000001, "RM SS_between")
@@ -390,7 +393,7 @@ Public Class Parametric_Tests
         }
         Dim names() As String = {"C1", "C2", "C3"}
 
-        Dim a As New BESHStatNG.parametric.OneWayRmANOVA(x, names)
+        Dim a As New Global.BESHStatNG.Core.parametric.OneWayRmANOVA(x, names)
         Dim ANOVAtable = a.compute()
         Dim got = a.Tukey()
 
@@ -398,7 +401,7 @@ Public Class Parametric_Tests
         Dim noGroups As Integer = 3
         Dim df As Integer = (noGroups * noBlocks) + 1 - noGroups - noBlocks
         Dim ifault As Integer = 0
-        Dim qcrit As Double = BESHStatNG.distributions.QTRNG(0.95, CDbl(df), CDbl(noGroups), ifault)
+        Dim qcrit As Double = Global.BESHStatNG.Core.distributions.QTRNG(0.95, CDbl(df), CDbl(noGroups), ifault)
 
         ' Means per condition:
         Dim means() As Double = {(1 + 2 + 3 + 4) / 4.0, (2 + 2 + 4 + 3) / 4.0, (3 + 4 + 5 + 6) / 4.0} ' 2.5, 2.75, 4.5
@@ -411,7 +414,7 @@ Public Class Parametric_Tests
                 Dim diff As Double = means(i) - means(j)
                 Dim ad As Double = Math.Abs(diff)
                 Dim q As Double = ad / Math.Sqrt(0.5 * MSerr * (1.0 / noBlocks + 1.0 / noBlocks))
-                Dim p As Double = 1.0 - BESHStatNG.distributions.PRTRNG(q, CDbl(df), CDbl(noGroups), ifault)
+                Dim p As Double = 1.0 - Global.BESHStatNG.Core.distributions.PRTRNG(q, CDbl(df), CDbl(noGroups), ifault)
                 Dim halfWidth As Double = (qcrit / Math.Sqrt(2.0)) * Math.Sqrt(MSerr) * Math.Sqrt(1.0 / noBlocks + 1.0 / noBlocks)
                 Dim lcl As Double = diff - halfWidth
                 Dim ucl As Double = diff + halfWidth
@@ -447,7 +450,7 @@ Public Class Parametric_Tests
         }
         Dim names() As String = {"C1", "C2", "C3"}
 
-        Dim a As New BESHStatNG.parametric.OneWayRmANOVA(x, names)
+        Dim a As New Global.BESHStatNG.Core.parametric.OneWayRmANOVA(x, names)
         a.compute()
         Dim got = a.TukeyKramerRM2()
 
@@ -455,7 +458,7 @@ Public Class Parametric_Tests
         Dim noGroups As Integer = 3
         Dim df As Integer = noBlocks - 1
         Dim ifault As Integer = 0
-        Dim qcrit As Double = BESHStatNG.distributions.QTRNG(0.95, CDbl(df), CDbl(noGroups), ifault)
+        Dim qcrit As Double = Global.BESHStatNG.Core.distributions.QTRNG(0.95, CDbl(df), CDbl(noGroups), ifault)
 
         Dim comps As New List(Of CompRM)()
         ' i,j, meanDiff, Q, p, lcl, ucl
@@ -469,7 +472,7 @@ Public Class Parametric_Tests
                 Dim sd As Double = SampleStDev(diffs)
                 Dim se As Double = sd / Math.Sqrt(noBlocks)
                 Dim q As Double = Math.Abs(md) / ((1.0 / Math.Sqrt(2.0)) * se)
-                Dim p As Double = 1.0 - BESHStatNG.distributions.PRTRNG(q, CDbl(df), CDbl(noGroups), ifault)
+                Dim p As Double = 1.0 - Global.BESHStatNG.Core.distributions.PRTRNG(q, CDbl(df), CDbl(noGroups), ifault)
                 Dim halfWidth As Double = (qcrit / Math.Sqrt(2.0)) * se
                 Dim lcl As Double = md - halfWidth
                 Dim ucl As Double = md + halfWidth
@@ -505,7 +508,7 @@ Public Class Parametric_Tests
         }
         Dim names() As String = {"C1", "C2", "C3"}
 
-        Dim a As New BESHStatNG.parametric.OneWayRmANOVA(x, names)
+        Dim a As New Global.BESHStatNG.Core.parametric.OneWayRmANOVA(x, names)
         a.compute()
 
         Dim gg = a.GreenhouseGeisser()
@@ -528,7 +531,7 @@ Public Class Parametric_Tests
         }
         Dim names() As String = {"A", "B"}
 
-        Dim t As New BESHStatNG.parametric.UnpairedTtest(x, names)
+        Dim t As New Global.BESHStatNG.Core.parametric.UnpairedTtest(x, names)
         Dim res = t.compute()
 
         AssertAlmostEqualD(-1.8973665961010275, res.TestStatistics1, 0.000000001, "Unpaired pooled t")
@@ -551,7 +554,7 @@ Public Class Parametric_Tests
         }
         Dim names() As String = {"X1", "X2"}
 
-        Dim t As New BESHStatNG.parametric.PairedTtest(x, names)
+        Dim t As New Global.BESHStatNG.Core.parametric.PairedTtest(x, names)
         Dim res = t.compute()
 
         AssertAlmostEqualD(2.4494897427831779, res.TestStatistics1, 0.000000001, "Paired t")
@@ -577,7 +580,7 @@ Public Class Parametric_Tests
         }
         Dim names() As String = {"V1", "V2"}
 
-        Dim ht As New BESHStatNG.parametric.HotelingsT_independent(x1, x2, names)
+        Dim ht As New Global.BESHStatNG.Core.parametric.HotelingsT_independent(x1, x2, names)
         Dim res = ht.calculate(True)
 
         AssertAlmostEqualD(4.1960784313725492, res.TestStatistics1, 0.00000005, "Hotelling independent T2")
@@ -600,7 +603,7 @@ Public Class Parametric_Tests
         }
         Dim names() As String = {"V1", "V2"}
 
-        Dim ht As New BESHStatNG.parametric.HotelingsT_independent(x1, x2, names)
+        Dim ht As New Global.BESHStatNG.Core.parametric.HotelingsT_independent(x1, x2, names)
         Dim ci = ht.CI(0.05) ' alpha
 
         Assert.AreEqual(2, ci.Count, "CI length mismatch (independent).")
@@ -608,7 +611,7 @@ Public Class Parametric_Tests
         Dim n1 As Integer = 4, n2 As Integer = 4, p As Integer = 2
         Dim df2 As Integer = n1 + n2 - 1 - p
 
-        Dim tcrit As Double = Math.Sqrt(BESHStatNG.distributions.F_Inv(1 - 0.05, p, df2) * p * (n1 + n2 - 2) / df2)
+        Dim tcrit As Double = Math.Sqrt(Global.BESHStatNG.Core.distributions.F_Inv(1 - 0.05, p, df2) * p * (n1 + n2 - 2) / df2)
 
         For j = 0 To p - 1
             Dim col1() As Double = {x1(0, j), x1(1, j), x1(2, j), x1(3, j)}
@@ -635,7 +638,7 @@ Public Class Parametric_Tests
         Dim H0() As Double = {0, 0}
         Dim names() As String = {"V1", "V2"}
 
-        Dim ht As New BESHStatNG.parametric.HotelingsT_single(x, H0, names)
+        Dim ht As New Global.BESHStatNG.Core.parametric.HotelingsT_single(x, H0, names)
         Dim res = ht.calculate()
 
         AssertAlmostEqualD(16.666666666666671, res.TestStatistics1, 0.00000005, "Hotelling one-sample T2")
@@ -653,13 +656,13 @@ Public Class Parametric_Tests
         Dim H0() As Double = {0, 0}
         Dim names() As String = {"V1", "V2"}
 
-        Dim ht As New BESHStatNG.parametric.HotelingsT_single(x, H0, names)
+        Dim ht As New Global.BESHStatNG.Core.parametric.HotelingsT_single(x, H0, names)
         Dim ci = ht.CI(0.05) ' alpha
 
         Assert.AreEqual(2, ci.Count, "CI length mismatch (single).")
 
         Dim n As Integer = 4, p As Integer = 2
-        Dim tcrit As Double = Math.Sqrt(p * (n - 1) / (n - p) * BESHStatNG.distributions.F_Inv_RT(0.05, p, n - p))
+        Dim tcrit As Double = Math.Sqrt(p * (n - 1) / (n - p) * Global.BESHStatNG.Core.distributions.F_Inv_RT(0.05, p, n - p))
 
         For j = 0 To p - 1
             Dim col() As Double = {x(0, j), x(1, j), x(2, j), x(3, j)}
@@ -689,7 +692,7 @@ Public Class Parametric_Tests
         }
         Dim names() As String = {"V1", "V2"}
 
-        Dim ht As New BESHStatNG.parametric.HotelingsT_paired(x1, x2, names)
+        Dim ht As New Global.BESHStatNG.Core.parametric.HotelingsT_paired(x1, x2, names)
         Dim res = ht.calculate()
 
         AssertAlmostEqualD(27.0, res.TestStatistics1, 0.00000005, "Hotelling paired T2")
@@ -712,13 +715,13 @@ Public Class Parametric_Tests
         }
         Dim names() As String = {"V1", "V2"}
 
-        Dim ht As New BESHStatNG.parametric.HotelingsT_paired(x1, x2, names)
+        Dim ht As New Global.BESHStatNG.Core.parametric.HotelingsT_paired(x1, x2, names)
         Dim ci = ht.CI(0.05) ' delegates to one-sample on differences
 
         Assert.AreEqual(2, ci.Count, "CI length mismatch (paired).")
 
         Dim n As Integer = 4, p As Integer = 2
-        Dim tcrit As Double = Math.Sqrt(p * (n - 1) / (n - p) * BESHStatNG.distributions.F_Inv_RT(0.05, p, n - p))
+        Dim tcrit As Double = Math.Sqrt(p * (n - 1) / (n - p) * Global.BESHStatNG.Core.distributions.F_Inv_RT(0.05, p, n - p))
 
         For j = 0 To p - 1
             Dim d() As Double = {x1(0, j) - x2(0, j), x1(1, j) - x2(1, j), x1(2, j) - x2(2, j), x1(3, j) - x2(3, j)}

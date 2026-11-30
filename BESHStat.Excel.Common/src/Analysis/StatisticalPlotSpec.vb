@@ -6,7 +6,7 @@ Imports System.Collections.Generic
 Imports System.Collections.ObjectModel
 Imports System.Linq
 
-Namespace ExcelCommon
+
     ''' <summary>Copied, finite XY coordinates and display instructions for one existing scatter series.</summary>
     Public NotInheritable Class StatisticalPlotSeries
         Private ReadOnly _x As Double()
@@ -134,4 +134,3 @@ Namespace ExcelCommon
             Return Not Double.IsNaN(value) AndAlso Not Double.IsInfinity(value)
         End Function
     End Class
-End Namespace

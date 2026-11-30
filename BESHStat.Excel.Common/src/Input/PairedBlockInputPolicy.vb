@@ -5,7 +5,7 @@ Imports System
 Imports System.Collections.Generic
 Imports System.Linq
 
-Namespace ExcelCommon
+
     ''' <summary>Immutable complete blocks. Each cell carries its own original position.</summary>
     Public NotInheritable Class SpreadsheetNumericBlocks
         Inherits SpreadsheetAnalysisInput
@@ -273,4 +273,3 @@ Namespace ExcelCommon
             Return Nothing
         End Function
     End Class
-End Namespace

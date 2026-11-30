@@ -3,7 +3,7 @@ Option Strict On
 
 Imports System
 Imports System.Linq
-Imports BESHStatNG.AppInfrastructure
+Imports BESHStatNG.Core.AppInfrastructure
 
 Namespace Matrix
 

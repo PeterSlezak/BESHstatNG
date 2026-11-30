@@ -1,5 +1,6 @@
 Option Explicit On
 Option Strict On
+Imports BESHStatNG.Core
 
 Imports System
 Imports System.Collections.Generic
@@ -7,7 +8,7 @@ Imports System.Globalization
 Imports System.IO
 Imports System.Linq
 Imports System.Text.Json
-Imports BESHStatNG.ExcelCommon
+Imports BESHStatNG.Excel.Common
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
 
 ''' <summary>Batch 00.03: typed handlers, input/option checks, legacy compatibility and 00.01 golden parity.</summary>
@@ -223,8 +224,8 @@ Public Class AnalysisHandlerRegistryTests
         Next
         Assert.AreEqual(left.Tables.Count, right.Tables.Count, description)
         For t As Integer = 0 To left.Tables.Count - 1
-            Dim a As Global.BESHStatNG.ResultTableOutputModel = left.Tables(t)
-            Dim b As Global.BESHStatNG.ResultTableOutputModel = right.Tables(t)
+            Dim a As Global.BESHStatNG.Core.ResultTableOutputModel = left.Tables(t)
+            Dim b As Global.BESHStatNG.Core.ResultTableOutputModel = right.Tables(t)
             Assert.AreEqual(a.RowCount, b.RowCount, description)
             Assert.AreEqual(a.ColumnCount, b.ColumnCount, description)
             Assert.AreEqual(a.TitleRows, b.TitleRows, description)

@@ -1,6 +1,7 @@
+using global::BESHStatNG.Core;
 using BESHStat.OfficeAddin.Services;
-using BESHStatNG.ExcelCommon;
-using BESHStatNG.AppInfrastructure;
+using BESHStatNG.Excel.Common;
+using BESHStatNG.Core.AppInfrastructure;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
 namespace BESHStat.OfficeAddin.Tests;
@@ -157,7 +158,7 @@ public sealed class FormatInputAmendmentTests
         using var f=AnalysisPilotTests.Fixture(fixture);var root=f.RootElement;using var draft=AnalysisPilotTests.Draft(root);
         var result=SharedAnalysisApplicationService.RunDocument(root.GetProperty("analysisIdProposed").GetString()!,GroupedNumericRangeParser.Parse(AnalysisPilotTests.Range(root)),draft.Snapshot());
         var prefs=Preferences(mode,upper);var wire=OutputPlanPresentation.Prepare(OutputDocument.FromAnalysis(result),new(){WorksheetName="Output",StartRow=7,StartColumn=4},.05,prefs);
-        Assert.AreEqual(BESHStatNG.PValuePresentation.BuildExcelNumberFormat(prefs.CreateDisplaySettings()),wire.PvalueNumberFormat);
+        Assert.AreEqual(global::BESHStatNG.Core.PValuePresentation.BuildExcelNumberFormat(prefs.CreateDisplaySettings()),wire.PvalueNumberFormat);
         Assert.AreEqual(7,wire.Tables[0].Bounds.StartRow);Assert.AreEqual(4,wire.Tables[0].Bounds.StartColumn);
         foreach(var expected in root.GetProperty("cells").EnumerateArray()){
             if(!expected.TryGetProperty("expectedNumber",out var number))continue;
@@ -174,7 +175,7 @@ public sealed class FormatInputAmendmentTests
     public void SmallPValuesNearAlphaAndBlanksRetainNumericStorageAndFrozenSignificance(int mode,bool upper)
     {
         double alpha=.05;object?[,] values={{"Title",null},{"Label","p"},{"Small",1e-12},{"Below",Math.BitDecrement(alpha)},{"Equal",alpha},{"Above",Math.BitIncrement(alpha)},{"High",.9999999},{"Blank",null},{"Footer",null}};
-        var model=new BESHStatNG.ResultTableOutputModel(values,headerTopRows:1,headerLeftColumns:1,footerRows:1,pvalueColumns:new[]{1},titleRows:1);
+        var model=new global::BESHStatNG.Core.ResultTableOutputModel(values,headerTopRows:1,headerLeftColumns:1,footerRows:1,pvalueColumns:new[]{1},titleRows:1);
         var wire=OutputPlanPresentation.Prepare(new(new OutputArtifact[]{new OutputTableArtifact("table",model)}),new(){WorksheetName="Output",StartRow=1,StartColumn=1},alpha,Preferences(mode,upper));
         var p=wire.Tables[0].Cells.Where(c=>c.IsPValue).ToArray();
         CollectionAssert.AreEqual(new[]{true,true,true,false,false,false},p.Select(c=>c.IsSignificant).ToArray());

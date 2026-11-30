@@ -6,7 +6,7 @@ Imports System.Collections.Generic
 Imports System.Globalization
 Imports System.Linq
 
-Namespace ExcelCommon
+
     ''' <summary>Single-table method-specific ratio intervals on an original-unit logarithmic axis.</summary>
     Public NotInheritable Class ContingencyForestPlot
         Private Sub New()
@@ -118,4 +118,3 @@ Namespace ExcelCommon
             Return IntervalPlotGeometry.Finite(lower) AndAlso IntervalPlotGeometry.Finite(upper) AndAlso lower > 0 AndAlso lower < upper AndAlso lower <= minimum AndAlso upper >= maximum AndAlso lower <= 1 AndAlso upper >= 1
         End Function
     End Class
-End Namespace

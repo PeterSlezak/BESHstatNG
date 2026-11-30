@@ -5,8 +5,8 @@ Imports System.Collections.Generic
 Imports System.Globalization
 Imports System.Linq
 Imports System.Threading
-Imports BESHStatNG
-Imports BESHStatNG.ExcelCommon
+Imports BESHStatNG.Core, BESHStatNG
+Imports BESHStatNG.Excel.Common
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
 
 <TestClass>
@@ -68,7 +68,7 @@ Public Class Completion05CommonTests
     Public Sub NonfiniteInferenceNeverCreatesPartialTables()
         Dim request=ProportionsInputPolicy.Validate(ProportionsMode.Paired,IndependentProportionsHypothesis.Superiority,100,20,0,15,40,0.05,0).Data
         Dim ci As New ConfidenceIntervalResult With {.Estimate=0.05,.LowerLimit=Double.NaN,.UpperLimit=0.2}
-        Dim test As New BESHStatNG.TestResult With {.Pvalue=0.5}
+        Dim test As New Global.BESHStatNG.Core.TestResult With {.Pvalue=0.5}
         Dim report=ProportionsReportPolicy.ProjectPaired(request,ci,test)
         Assert.IsFalse(report.Success)
         Assert.AreEqual(0,report.Tables.Count)

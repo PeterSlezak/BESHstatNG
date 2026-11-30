@@ -1,9 +1,9 @@
 Option Explicit On
 Option Strict On
 Imports System
-Imports BESHStatNG.regression
+Imports BESHStatNG.Core.regression
 
-Namespace Global.BESHStatNG
+
     ' NONSHIPPING: one completed-fit packet; no model or host ownership authorization.
     Public NotInheritable Class NbConsumerStateCandidateV1
         Private ReadOnly pBeta As Double()
@@ -13,8 +13,8 @@ Namespace Global.BESHStatNG
         Private ReadOnly pValues As Object(,)
         Private ReadOnly pResidual As Object(,)
         Private ReadOnly pInverse As Func(Of Double, Double)
-        Private ReadOnly pPrior As Func(Of Reporting.WeightMeaningV1, Reporting.PriorWeightReportV1)
-        Private ReadOnly pBoundary As Func(Of Reporting.BoundaryInferenceV1)
+        Private ReadOnly pPrior As Func(Of Global.BESHStatNG.Core.Reporting.WeightMeaningV1, Global.BESHStatNG.Core.Reporting.PriorWeightReportV1)
+        Private ReadOnly pBoundary As Func(Of Global.BESHStatNG.Core.Reporting.BoundaryInferenceV1)
         Private ReadOnly pJoint As Func(Of Nb2InferenceCandidateV1)
         Public ReadOnly Property IncludeIntercept As Boolean
         Public ReadOnly Property HasOffset As Boolean
@@ -88,10 +88,10 @@ Namespace Global.BESHStatNG
         Public Function InverseLink(eta As Double) As Double
             Return pInverse(eta)
         End Function
-        Public Function CreatePriorWeightReport(meaning As Reporting.WeightMeaningV1) As Reporting.PriorWeightReportV1
+        Public Function CreatePriorWeightReport(meaning As Global.BESHStatNG.Core.Reporting.WeightMeaningV1) As Global.BESHStatNG.Core.Reporting.PriorWeightReportV1
             Return pPrior(meaning)
         End Function
-        Public Function CreateBoundaryInferenceReport() As Reporting.BoundaryInferenceV1
+        Public Function CreateBoundaryInferenceReport() As Global.BESHStatNG.Core.Reporting.BoundaryInferenceV1
             Return pBoundary()
         End Function
         Public Function CreateJointInferenceReport() As Nb2InferenceCandidateV1
@@ -114,4 +114,3 @@ Namespace Global.BESHStatNG
             Return ReadTerminalCandidate().ConsumerState
         End Function
     End Class
-End Namespace

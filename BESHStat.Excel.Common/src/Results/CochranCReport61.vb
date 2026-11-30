@@ -1,10 +1,11 @@
 Option Strict On
+Imports BESHStatNG.Core
 Imports System
 Imports System.Collections.Generic
 Imports System.Linq
 Imports System.Threading
-Imports BESHStatNG.parametric
-Namespace ExcelCommon
+Imports BESHStatNG.Core.parametric
+
     Public NotInheritable Class CochranCOptions61
         Public Sub New(Optional variancePlot As Boolean=False)
             Me.VariancePlot=variancePlot
@@ -42,4 +43,3 @@ Namespace ExcelCommon
             Return New CochranCPrepared61(CochranCPreparation60.Prepare(input,alpha,cancellation),options.VariancePlot)
         End Function
     End Class
-End Namespace

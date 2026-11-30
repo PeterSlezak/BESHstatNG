@@ -1,14 +1,15 @@
 Option Explicit On
 Option Strict On
+Imports BESHStatNG.Core
 Imports System
 Imports System.Collections.Generic
 Imports System.Globalization
 Imports System.Linq
 Imports System.Security
 Imports System.Text
-Imports BESHStatNG.parametric
+Imports BESHStatNG.Core.parametric
 
-Namespace ExcelCommon
+
     ''' <summary>Immutable display facts from the very same inference used by the report.
     ''' The legacy mutable array object is created only as a renderer-consumption copy.</summary>
     Public NotInheritable Class HsuMcbBoundSpec58
@@ -132,4 +133,3 @@ Namespace ExcelCommon
             Return text.ToString()
         End Function
     End Class
-End Namespace

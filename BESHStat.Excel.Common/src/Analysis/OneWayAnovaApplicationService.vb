@@ -1,10 +1,12 @@
 Option Explicit On
 Option Strict On
+Imports BESHStatNG.Core
+Imports BESHStatNG.Core.parametric
 
 Imports System.Collections.Generic
 Imports System.Globalization
 
-Namespace ExcelCommon
+
 
     ''' <summary>
     ''' Application-layer result for the shared one-way ANOVA workflow. Besides the primary
@@ -12,13 +14,13 @@ Namespace ExcelCommon
     ''' </summary>
     Public Class OneWayAnovaApplicationResult
 
-        Public Sub New(table As Global.BESHStatNG.ResultTableOutputModel,
+        Public Sub New(table As Global.BESHStatNG.Core.ResultTableOutputModel,
                        fStatistic As Double,
                        pValue As Double,
                        groupNames As String(),
                        groupCounts As Integer())
             Me.New(
-                New List(Of Global.BESHStatNG.ResultTableOutputModel) From {table},
+                New List(Of Global.BESHStatNG.Core.ResultTableOutputModel) From {table},
                 fStatistic,
                 pValue,
                 groupNames,
@@ -30,16 +32,16 @@ Namespace ExcelCommon
                 Nothing)
         End Sub
 
-        Public Sub New(tables As List(Of Global.BESHStatNG.ResultTableOutputModel),
+        Public Sub New(tables As List(Of Global.BESHStatNG.Core.ResultTableOutputModel),
                        fStatistic As Double,
                        pValue As Double,
                        groupNames As String(),
                        groupCounts As Integer(),
-                       welchResult As Global.BESHStatNG.TestResult,
-                       fisherLsdPlotData As Global.BESHStatNG.parametric.MultipleComparisonPlotData,
-                       bonferroniPlotData As Global.BESHStatNG.parametric.MultipleComparisonPlotData,
-                       tukeyKramerPlotData As Global.BESHStatNG.parametric.MultipleComparisonPlotData,
-                       gamesHowellPlotData As Global.BESHStatNG.parametric.MultipleComparisonPlotData)
+                       welchResult As Global.BESHStatNG.Core.TestResult,
+                       fisherLsdPlotData As Global.BESHStatNG.Core.parametric.MultipleComparisonPlotData,
+                       bonferroniPlotData As Global.BESHStatNG.Core.parametric.MultipleComparisonPlotData,
+                       tukeyKramerPlotData As Global.BESHStatNG.Core.parametric.MultipleComparisonPlotData,
+                       gamesHowellPlotData As Global.BESHStatNG.Core.parametric.MultipleComparisonPlotData)
             If tables Is Nothing OrElse tables.Count = 0 Then
                 Throw New ArgumentException("At least one one-way ANOVA result table is required.", NameOf(tables))
             End If
@@ -56,9 +58,9 @@ Namespace ExcelCommon
             Me.GamesHowellPlotData = gamesHowellPlotData
         End Sub
 
-        Public ReadOnly Property Tables As List(Of Global.BESHStatNG.ResultTableOutputModel)
+        Public ReadOnly Property Tables As List(Of Global.BESHStatNG.Core.ResultTableOutputModel)
 
-        Public ReadOnly Property Table As Global.BESHStatNG.ResultTableOutputModel
+        Public ReadOnly Property Table As Global.BESHStatNG.Core.ResultTableOutputModel
             Get
                 Return Tables(0)
             End Get
@@ -68,11 +70,11 @@ Namespace ExcelCommon
         Public ReadOnly Property PValue As Double
         Public ReadOnly Property GroupNames As String()
         Public ReadOnly Property GroupCounts As Integer()
-        Public ReadOnly Property WelchResult As Global.BESHStatNG.TestResult
-        Public ReadOnly Property FisherLsdPlotData As Global.BESHStatNG.parametric.MultipleComparisonPlotData
-        Public ReadOnly Property BonferroniPlotData As Global.BESHStatNG.parametric.MultipleComparisonPlotData
-        Public ReadOnly Property TukeyKramerPlotData As Global.BESHStatNG.parametric.MultipleComparisonPlotData
-        Public ReadOnly Property GamesHowellPlotData As Global.BESHStatNG.parametric.MultipleComparisonPlotData
+        Public ReadOnly Property WelchResult As Global.BESHStatNG.Core.TestResult
+        Public ReadOnly Property FisherLsdPlotData As Global.BESHStatNG.Core.parametric.MultipleComparisonPlotData
+        Public ReadOnly Property BonferroniPlotData As Global.BESHStatNG.Core.parametric.MultipleComparisonPlotData
+        Public ReadOnly Property TukeyKramerPlotData As Global.BESHStatNG.Core.parametric.MultipleComparisonPlotData
+        Public ReadOnly Property GamesHowellPlotData As Global.BESHStatNG.Core.parametric.MultipleComparisonPlotData
 
         Public ReadOnly Property HasWelch As Boolean
             Get
@@ -131,10 +133,10 @@ Namespace ExcelCommon
             If grouped Is Nothing Then Throw New ArgumentNullException(NameOf(grouped))
 
             Dim safeOptions As OneWayAnovaAnalysisOptions = NormalizeOptions(options)
-            Dim model As New Global.BESHStatNG.parametric.OneWayANOVA(grouped.Groups, grouped.GroupNames)
+            Dim model As New Global.BESHStatNG.Core.parametric.OneWayANOVA(grouped.Groups, grouped.GroupNames)
             Dim raw As Object(,) = model.compute()
 
-            Dim welch As Global.BESHStatNG.TestResult = Nothing
+            Dim welch As Global.BESHStatNG.Core.TestResult = Nothing
             If safeOptions.IncludeWelch Then
                 welch = model.WelshANOVA()
             End If
@@ -144,13 +146,13 @@ Namespace ExcelCommon
             If safeOptions.IncludeTukeyKramer Then model.TukeyKramer(safeOptions.Alpha)
             If safeOptions.IncludeGamesHowell Then model.GamesHowell(safeOptions.Alpha)
 
-            Dim resultTables As List(Of Global.BESHStatNG.ResultTable) = model.wrapResults()
+            Dim resultTables As List(Of Global.BESHStatNG.Core.ResultTable) = model.wrapResults()
             If resultTables Is Nothing OrElse resultTables.Count = 0 Then
                 Throw New InvalidOperationException("One-way ANOVA did not produce a ResultTable.")
             End If
 
-            Dim outputTables As New List(Of Global.BESHStatNG.ResultTableOutputModel)(resultTables.Count)
-            For Each table As Global.BESHStatNG.ResultTable In resultTables
+            Dim outputTables As New List(Of Global.BESHStatNG.Core.ResultTableOutputModel)(resultTables.Count)
+            For Each table As Global.BESHStatNG.Core.ResultTable In resultTables
                 outputTables.Add(table.ToOutputModel())
             Next
 
@@ -189,5 +191,3 @@ Namespace ExcelCommon
             }
         End Function
     End Class
-
-End Namespace

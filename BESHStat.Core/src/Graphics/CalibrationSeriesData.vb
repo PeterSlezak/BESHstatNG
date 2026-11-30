@@ -4,7 +4,7 @@ Option Infer On
 Imports System
 Imports System.Linq
 Imports System.Collections.Generic
-Imports BESHStatNG.regression
+Imports BESHStatNG.Core.regression
 
 
 ''' <summary>Ordered calibration bins. Historical admission rejects NaN only; infinities are retained.</summary>

@@ -4,9 +4,9 @@ Imports System
 Imports System.Collections.Generic
 Imports System.Globalization
 Imports System.Linq
-Imports BESHStatNG.survival
+Imports BESHStatNG.Core.survival
 
-Namespace ExcelCommon
+
     Public Enum SurvivalAnalysisMode
         KaplanMeier
         LogRank
@@ -255,7 +255,7 @@ Namespace ExcelCommon
             Dim t = input.Time.Values, ids = input.Time.RowIds, err = String.Empty
             Dim groups = If(input.Groups Is Nothing, Enumerable.Repeat("0", t.Length).ToArray(), input.Groups.Values)
             Dim strata = If(input.Strata Is Nothing, Enumerable.Repeat("0", t.Length).ToArray(), input.Strata.Values)
-            Dim records = Survival.CreatSurvivalData(t, input.Status.Values.Select(Function(s) CInt(s)).ToArray(), groups, strata, err)
+            Dim records = Global.BESHStatNG.Core.survival.CreatSurvivalData(t, input.Status.Values.Select(Function(s) CInt(s)).ToArray(), groups, strata, err)
             If records Is Nothing Then Throw New ArgumentException(err)
             For i = 0 To records.Count - 1
                 Dim r = records(i) : r.Index = ids(i)
@@ -272,4 +272,3 @@ Namespace ExcelCommon
                                   End Function).ToList()
         End Function
     End Class
-End Namespace

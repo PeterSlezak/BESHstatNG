@@ -4,7 +4,7 @@ Imports System.Collections.Generic
 Imports System.Diagnostics
 Imports System.Globalization
 Imports System.Text
-Imports BESHStatNG.AppInfrastructure
+Imports BESHStatNG.Core.AppInfrastructure
 
 Namespace regression
 
@@ -154,7 +154,7 @@ Namespace regression
 
             If offset Is Nothing Then
                 pbOffset = False
-                pOffset = Matrix.MatrixArithmeticCore.ConstantVector(x.GetLength(0) - 1, 0.9R)
+                pOffset = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.ConstantVector(x.GetLength(0) - 1, 0.9R)
             Else
                 pOffset = offset
                 pbOffset = True
@@ -162,7 +162,7 @@ Namespace regression
 
             If weights Is Nothing Then
                 pbWeights = False
-                pWeights = Matrix.MatrixArithmeticCore.ConstantVector(x.GetLength(0) - 1, 1.0R)
+                pWeights = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.ConstantVector(x.GetLength(0) - 1, 1.0R)
             Else
                 pWeights = weights
                 pbWeights = True
@@ -361,7 +361,7 @@ Namespace regression
             For pItration = 0 To pMaxiter
                 CoreServices.Regression.ThrowIfCancellationRequested("Multinomial logistic regression calculation cancelled by user.")
                 If pItration > 0 AndAlso CoreServices.Regression.IsInterruptionRequested() Then
-                    CoreServices.Log("Multinomial logistic regression calculation interrupted by user; returning latest accepted estimates.", AppInfrastructure.LogMsgType.Warn)
+                    CoreServices.Log("Multinomial logistic regression calculation interrupted by user; returning latest accepted estimates.", Global.BESHStatNG.Core.AppInfrastructure.LogMsgType.Warn)
                     Exit For
                 End If
 
@@ -435,7 +435,7 @@ Namespace regression
                     minusH(r, r) += pRidge
                 Next
 
-                invMinusH = Matrix.MatrixDecompositionCore.InvertMatrix(minusH, "CHOL")
+                invMinusH = Global.BESHStatNG.Core.Matrix.MatrixDecompositionCore.InvertMatrix(minusH, "CHOL")
                 Dim stepVec() As Double = CategoricalLogitUtils.MatTimesVec(invMinusH, g)
 
                 ' Line search to keep LL non-decreasing
@@ -480,7 +480,7 @@ Namespace regression
             Next pItration
             If pIteration > -1 Then ReDim Preserve pItInfo(pItInfo.GetLength(0) - 1, pIteration)
             pIteration += 1
-            If Not converged Then CoreServices.Log("Algorithm Is diverging. Convergence not reached.", AppInfrastructure.LogMsgType.Warn)
+            If Not converged Then CoreServices.Log("Algorithm Is diverging. Convergence not reached.", Global.BESHStatNG.Core.AppInfrastructure.LogMsgType.Warn)
 
             ' === Recompute covariance at FINAL coefficients b ===
             ' Observed information: I(b) = -H(b) (plus ridge if you want)
@@ -542,7 +542,7 @@ Namespace regression
             Next
 
             ' Final covariance approximation at final b
-            pCov = Matrix.MatrixDecompositionCore.InvertMatrix(minusHfinal, "CHOL")
+            pCov = Global.BESHStatNG.Core.Matrix.MatrixDecompositionCore.InvertMatrix(minusHfinal, "CHOL")
             ' === end covariance recompute ===
 
 
@@ -991,7 +991,7 @@ Namespace regression
                 ' chisq will be 0 (up to floating error) for intercept-only
             Else
                 Me.pModelChi2.DF1 = df
-                Me.pModelChi2.Pvalue = 1.0 - distributions.ChiSquareCDF(Me.pModelChi2.TestStatistics1, df)
+                Me.pModelChi2.Pvalue = 1.0 - Global.BESHStatNG.Core.distributions.ChiSquareCDF(Me.pModelChi2.TestStatistics1, df)
             End If
 
             ' Deviance GOF
@@ -1068,7 +1068,7 @@ Namespace regression
             out.TestStatistics1 = 2.0 * (llSat - llModel)
             Dim df As Integer = G * (pKuse - 1) - kFull
             out.DF1 = Math.Max(0, df)
-            out.Pvalue = If(out.DF1 > 0, 1.0 - distributions.ChiSquareCDF(out.TestStatistics1, out.DF1), Double.NaN)
+            out.Pvalue = If(out.DF1 > 0, 1.0 - Global.BESHStatNG.Core.distributions.ChiSquareCDF(out.TestStatistics1, out.DF1), Double.NaN)
             Return out
         End Function
 
@@ -1290,7 +1290,7 @@ Namespace regression
                     minusH(r, r) += Me.pRidge
                 Next
 
-                Dim invMinusH(,) As Double = Matrix.MatrixDecompositionCore.InvertMatrix(minusH, "CHOL")
+                Dim invMinusH(,) As Double = Global.BESHStatNG.Core.Matrix.MatrixDecompositionCore.InvertMatrix(minusH, "CHOL")
                 Dim stepVec() As Double = CategoricalLogitUtils.MatTimesVec(invMinusH, g)
 
                 Dim stepScale As Double = 1.0

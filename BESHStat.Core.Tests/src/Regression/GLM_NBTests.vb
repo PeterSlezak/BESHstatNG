@@ -1,4 +1,5 @@
 ﻿Option Explicit On
+Imports BESHStatNG.Core.regression
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
 Imports System
 Imports System.IO
@@ -6,7 +7,7 @@ Imports System.Globalization
 Imports System.Linq
 Imports System.Collections.Generic
 Imports System.Reflection
-Imports BESHStatNG
+Imports BESHStatNG, BESHStatNG.Core
 
 <TestClass()>
 Public Class GLM_NB_Tests
@@ -231,7 +232,7 @@ Public Class GLM_NB_Tests
         Dim ids = loaded.Item1
         Dim X = loaded.Item2
 
-        Dim m As New GLM_NB(New regression.Log())
+        Dim m As New GLM_NB(New Global.BESHStatNG.Core.regression.Log())
         m.setVarNames(New String() {"y", "x1", "x2"})
         m.data(X)
         m.settingInputs(1.0, 200, 0.00000000000001)
@@ -314,7 +315,7 @@ Public Class GLM_NB_Tests
         Dim ids = loaded.Item1
         Dim X = loaded.Item2
 
-        Dim m As New GLM_NB(New regression.Log())
+        Dim m As New GLM_NB(New Global.BESHStatNG.Core.regression.Log())
         m.setVarNames(New String() {"y"})
         m.data(X, Offset:=ZerosVector(X.GetLength(0)), Weights:=OnesVector(X.GetLength(0)))
         m.settingInputs(1.0, 200, 0.000000000001)

@@ -5,7 +5,7 @@ Imports System
 Imports System.Collections.Generic
 Imports System.Collections.ObjectModel
 
-Namespace ExcelCommon
+
 
     ''' <summary>Input-to-design choices. Column indices are zero-based within the selected rectangle.
     ''' FormulaText uses the existing Core RHS-only grammar (factor(), :, ^ and quoted names).
@@ -181,4 +181,3 @@ Namespace ExcelCommon
             End Get
         End Property
     End Class
-End Namespace

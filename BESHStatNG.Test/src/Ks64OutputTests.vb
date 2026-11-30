@@ -1,10 +1,11 @@
 Option Strict On
+Imports BESHStatNG.Core
 Imports System
 Imports System.Linq
 Imports System.Collections.Generic
 Imports System.Reflection
-Imports BESHStatNG.ExcelCommon
-Imports BESHStatNG.AppInfrastructure
+Imports BESHStatNG.Excel.Common
+Imports BESHStatNG.Core.AppInfrastructure, BESHStatNG.AppInfrastructure
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
 
 <TestClass>

@@ -3,7 +3,7 @@ Option Strict On
 
 Imports System
 
-Namespace ExcelCommon
+
 
     ''' <summary>
     ''' Non-generic, compile-time registered boundary for a single supported input shape.
@@ -91,5 +91,3 @@ Namespace ExcelCommon
             Return result
         End Function
     End Class
-
-End Namespace

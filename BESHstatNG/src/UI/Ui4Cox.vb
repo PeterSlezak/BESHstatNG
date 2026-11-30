@@ -1,6 +1,9 @@
-﻿Imports System.Drawing
-Imports BESHStatNG.ExcelCommon
-Imports BESHStatNG.AppInfrastructure
+﻿Imports BESHStatNG.Core
+Imports BESHStatNG.Core.DataManagement
+Imports BESHStatNG.Core.survival
+Imports System.Drawing
+Imports BESHStatNG.Excel.Common
+Imports BESHStatNG.Core.AppInfrastructure, BESHStatNG.AppInfrastructure
 
 Public Class Ui4Cox
 
@@ -122,7 +125,7 @@ Public Class Ui4Cox
 
             Dim fitX(,) As Double = Nothing
             Dim fitVarNames() As String = Nothing
-            Dim fitRecords As List(Of survival.SurvivalRecord) = Nothing
+            Dim fitRecords As List(Of Global.BESHStatNG.Core.survival.SurvivalRecord) = Nothing
 
             BuildExpandedCoxInputs(MyData, fitX, fitVarNames, fitRecords)
 
@@ -191,9 +194,9 @@ Public Class Ui4Cox
 
             For Each strId In bh.Keys
                 Dim curve = CoxReportPolicy.Curve(cox, CStr(strId), bh(strId))
-                Dim x(,) As Object = Global.BESHStatNG.DataManagement.ArrayUtilities.Array2objArray(curve.StepValues)
+                Dim x(,) As Object = Global.BESHStatNG.Core.DataManagement.ArrayUtilities.Array2objArray(curve.StepValues)
                 Dim tit(,) As Object = {{$"Time_{strId}", $"Baseline Survival_{strId}", $"Baseline Cumulative Hazard_{strId}"}}
-                WriteRes.write(Global.BESHStatNG.DataManagement.ArrayUtilities.HorizontalStackArrays(tit, x))
+                WriteRes.write(Global.BESHStatNG.Core.DataManagement.ArrayUtilities.HorizontalStackArrays(tit, x))
                 WriteRes.setRowPointer(1)
                 WriteRes.shiftColumnPointer(3)
 
@@ -213,7 +216,7 @@ Public Class Ui4Cox
 
             'Adjusted curve
             WriteRes.shiftColumnPointer()
-            WriteRes.write(Global.BESHStatNG.DataManagement.ArrayUtilities.HorizontalStackArrays({{"Adjusted Survival"}}, strCellAddress))
+            WriteRes.write(Global.BESHStatNG.Core.DataManagement.ArrayUtilities.HorizontalStackArrays({{"Adjusted Survival"}}, strCellAddress))
             WriteRes.setRowPointer(1)
             WriteRes.shiftColumnPointer(1)
 
@@ -444,7 +447,7 @@ Public Class Ui4Cox
     Private Sub BuildExpandedCoxInputs(MyData As CoxPHData,
                                        ByRef fitX(,) As Double,
                                        ByRef fitVarNames() As String,
-                                       ByRef fitRecords As List(Of survival.SurvivalRecord))
+                                       ByRef fitRecords As List(Of Global.BESHStatNG.Core.survival.SurvivalRecord))
 
         'Rebuild the raw predictor key list from the selected effects.
         'Do not use MyData.varNames here: after CoxPHData.DataImport() those names are
@@ -475,11 +478,11 @@ Public Class Ui4Cox
     ''' The expanded predictor matrix aligned to the rows of <paramref name="MyData"/>.
     ''' </param>
     ''' <returns>
-    ''' A new list of <see cref="survival.SurvivalRecord"/> objects whose covariates
+    ''' A new list of <see cref="Global.BESHStatNG.Core.survival.SurvivalRecord"/> objects whose covariates
     ''' correspond to the expanded predictor matrix.
     ''' </returns>
     Private Function BuildExpandedSurvivalRecords(MyData As CoxPHData,
-                                                  fitX(,) As Double) As List(Of survival.SurvivalRecord)
+                                                  fitX(,) As Double) As List(Of Global.BESHStatNG.Core.survival.SurvivalRecord)
 
         Return CoxWorkflowPolicy.BuildExpandedRecords(WindowsCoxWorkflowAdapter.Input(MyData), fitX)
     End Function

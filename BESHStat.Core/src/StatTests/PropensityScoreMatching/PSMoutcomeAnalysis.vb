@@ -21,15 +21,15 @@ Namespace CausalInference
                 If treatedRows.Count = 0 OrElse controlRows.Count = 0 Then Continue For
                 Dim mt As Double = treatedRows.Select(Function(i) input.Outcome(i)).Average()
                 Dim mc As Double = controlRows.Select(Function(i) input.Outcome(i)).Average()
-                If AppInfrastructure.IsFinite(mt) AndAlso AppInfrastructure.IsFinite(mc) Then setDiffs.Add(mt - mc)
+                If Global.BESHStatNG.Core.AppInfrastructure.IsFinite(mt) AndAlso Global.BESHStatNG.Core.AppInfrastructure.IsFinite(mc) Then setDiffs.Add(mt - mc)
             Next
             If setDiffs.Count = 0 Then Return Nothing
 
             Dim est As Double = setDiffs.Average()
             Dim se As Double = Double.NaN
             If setDiffs.Count > 1 Then se = Math.Sqrt(PsmMath.Variance(setDiffs, True) / Convert.ToDouble(setDiffs.Count))
-            Dim lower As Double = If(AppInfrastructure.IsFinite(se), est - 1.95996398454005 * se, Double.NaN)
-            Dim upper As Double = If(AppInfrastructure.IsFinite(se), est + 1.95996398454005 * se, Double.NaN)
+            Dim lower As Double = If(Global.BESHStatNG.Core.AppInfrastructure.IsFinite(se), est - 1.95996398454005 * se, Double.NaN)
+            Dim upper As Double = If(Global.BESHStatNG.Core.AppInfrastructure.IsFinite(se), est + 1.95996398454005 * se, Double.NaN)
 
             Return New PsmEffectResult With {
                 .Estimand = options.Estimand,
@@ -54,7 +54,7 @@ Namespace CausalInference
             Dim yc As New List(Of Double)()
             Dim wc As New List(Of Double)()
             For i As Integer = 0 To input.RowCount - 1
-                If weights(i) <= 0 OrElse Not AppInfrastructure.IsFinite(weights(i)) Then Continue For
+                If weights(i) <= 0 OrElse Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(weights(i)) Then Continue For
                 If input.Treatment(i) >= 0.5 Then
                     yt.Add(input.Outcome(i))
                     wt.Add(weights(i))
@@ -75,7 +75,7 @@ Namespace CausalInference
             Dim nt As Double = PsmMath.EffectiveSampleSize(wta)
             Dim nc As Double = PsmMath.EffectiveSampleSize(wca)
             Dim se As Double = Double.NaN
-            If nt > 1 AndAlso nc > 1 AndAlso AppInfrastructure.IsFinite(vt) AndAlso AppInfrastructure.IsFinite(vc) Then se = Math.Sqrt(vt / nt + vc / nc)
+            If nt > 1 AndAlso nc > 1 AndAlso Global.BESHStatNG.Core.AppInfrastructure.IsFinite(vt) AndAlso Global.BESHStatNG.Core.AppInfrastructure.IsFinite(vc) Then se = Math.Sqrt(vt / nt + vc / nc)
             Dim est As Double = mt - mc
             Return New PsmEffectResult With {
                 .Estimand = options.Estimand,
@@ -83,8 +83,8 @@ Namespace CausalInference
                 .OutcomeType = InferOutcomeType(input.Outcome),
                 .Estimate = est,
                 .StandardError = se,
-                .LowerConfidenceLimit = If(AppInfrastructure.IsFinite(se), est - 1.95996398454005 * se, Double.NaN),
-                .UpperConfidenceLimit = If(AppInfrastructure.IsFinite(se), est + 1.95996398454005 * se, Double.NaN),
+                .LowerConfidenceLimit = If(Global.BESHStatNG.Core.AppInfrastructure.IsFinite(se), est - 1.95996398454005 * se, Double.NaN),
+                .UpperConfidenceLimit = If(Global.BESHStatNG.Core.AppInfrastructure.IsFinite(se), est + 1.95996398454005 * se, Double.NaN),
                 .TreatedMean = mt,
                 .ControlMean = mc,
                 .EffectiveTreatedN = nt,

@@ -1,5 +1,5 @@
 using BESHStat.OfficeAddin.Services;
-using BESHStatNG.ExcelCommon;
+using BESHStatNG.Excel.Common;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using BESHStat.OfficeAddin.Components;
 using Microsoft.AspNetCore.Components;

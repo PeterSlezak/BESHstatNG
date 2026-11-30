@@ -1,11 +1,12 @@
 Option Explicit On
 Option Strict On
 Option Infer On
+Imports BESHStatNG.Core
 Imports System
 Imports System.Linq
 Imports System.Collections.Generic
 
-Namespace ExcelCommon
+
 Public Module PsmLoveSeriesPolicy
 Public Function HasAnyFinite(values As IEnumerable(Of Double)) As Boolean
             If values Is Nothing Then Return False
@@ -15,4 +16,3 @@ Public Function HasAnyFinite(values As IEnumerable(Of Double)) As Boolean
         Return ChartReferenceSeries.Vertical(threshold, 0.5R, count + 0.5R)
     End Function
 End Module
-End Namespace

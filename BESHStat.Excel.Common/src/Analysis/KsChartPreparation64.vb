@@ -1,9 +1,10 @@
 Option Strict On
+Imports BESHStatNG.Core
 Imports System
 Imports System.Linq
 Imports System.Collections.Generic
 
-Namespace ExcelCommon
+
     Public NotInheritable Class KsPreparedCharts64
         Friend Sub New(specs As IEnumerable(Of KsPlotSpec64),status As AssumptionTableSpecification,hasUnavailable As Boolean,diagnostic As String)
             Me.Specs=Array.AsReadOnly(specs.ToArray()) : Me.StatusTable=status : Me.HasUnavailable=hasUnavailable : Me.Diagnostic=diagnostic
@@ -41,4 +42,3 @@ Namespace ExcelCommon
             Return New KsPreparedCharts64(plots,table,unavailable,If(quota,reason,If(unavailable,"Some KS geometry is unavailable; see the chart-status table.","All selected KS geometry is available.")))
         End Function
     End Class
-End Namespace

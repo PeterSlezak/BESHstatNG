@@ -1,10 +1,11 @@
 Option Explicit On
 Option Strict On
+Imports BESHStatNG.Core
 Imports System
 Imports System.Collections.Generic
 Imports System.Linq
 
-Namespace ExcelCommon
+
     ''' <summary>Already resolved fitted-design column indices, not a new formula/profile grammar.
     ''' Existing GEE_LSMESTIMATE supplies weighted observed-design profiles and optional time.</summary>
     Public NotInheritable Class GeeContrastComponent
@@ -122,4 +123,3 @@ Namespace ExcelCommon
             Return New AnalysisResultDocument("regression.gee.contrast", tables.Select(Function(t) t.ToOutputModel()), Array.Empty(Of KeyValuePair(Of String, Double))(), Nothing)
         End Function
     End Class
-End Namespace

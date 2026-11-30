@@ -1,9 +1,10 @@
 Option Explicit On
 Option Strict On
+Imports BESHStatNG.Core
 Imports System
 Imports System.Collections.Generic
 Imports System.Linq
-Imports BESHStatNG.ExcelCommon
+Imports BESHStatNG.Excel.Common
 
 ''' <summary>Shipping host-free GEE bridge. The form keeps UI parsing, range acquisition,
 ''' progress/cancellation, the actual Fit call, workbook writers and every chart.</summary>

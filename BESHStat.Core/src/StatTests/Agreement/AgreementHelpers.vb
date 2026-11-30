@@ -1,6 +1,6 @@
 ﻿Option Explicit On
 Option Strict On
-Imports BESHStatNG.AppInfrastructure
+Imports BESHStatNG.Core.AppInfrastructure
 
 Namespace Agreement
     Public Enum AgreementCiMethod

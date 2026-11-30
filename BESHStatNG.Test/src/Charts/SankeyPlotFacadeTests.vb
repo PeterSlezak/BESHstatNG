@@ -4,7 +4,7 @@ Option Infer On
 
 Imports System
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
-Imports BESHStatNG
+Imports BESHStatNG.Core, BESHStatNG
 
 ''' <summary>Windows-host API forwarder checks; calculation tests live in Core.Tests.</summary>
 <TestClass>
@@ -17,7 +17,7 @@ Public Class SankeyPlotFacadeTests
         Dim weights As Double() = {2, 3, 1}
         Dim expectedValues As Double() = {5.0R, 1.0R}
         Dim expectedSourceTops As Double() = {0.0R, 0.4R}
-        Dim actual As SankeyPlotResult = Global.BESHStatNG.SankeyPlotCore.Compute(sources, targets, weights)
+        Dim actual As SankeyPlotResult = Global.BESHStatNG.Core.SankeyPlotCore.Compute(sources, targets, weights)
         Assert.AreEqual(3, actual.NodeCount)
         Assert.AreEqual(2, actual.LinkCount)
         Assert.AreEqual(3, actual.StageCount)
@@ -35,7 +35,7 @@ Public Class SankeyPlotFacadeTests
         Dim options As New SankeyPlotOptions With {.ConnectAcrossMissingStages = True,
                                                    .NodeOrder = SankeyNodeOrderMode.FirstAppearance}
         Dim names As String() = {"Before", "Middle", "After"}
-        Dim actual As SankeyPlotResult = Global.BESHStatNG.SankeyPlotCore.ComputeStaged(stages, stageNames:=names, options:=options)
+        Dim actual As SankeyPlotResult = Global.BESHStatNG.Core.SankeyPlotCore.ComputeStaged(stages, stageNames:=names, options:=options)
         Assert.AreEqual(3, actual.LinkCount)
         Assert.AreEqual(3, actual.RawLinkCount)
         Assert.AreEqual(2, actual.UsableObservationCount)

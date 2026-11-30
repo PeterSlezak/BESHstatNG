@@ -153,7 +153,7 @@ Namespace parametric
             Dim treatments = all.Where(Function(g) g IsNot control).ToArray()
             Dim counts = treatments.Select(Function(g) g.Count).ToArray()
             Dim evaluator As New DunnettIntegrator53(counts, control.Count, df, cancellation, maximumEvaluations)
-            Dim lo = distributions.T_Inv_2T(alpha, df), hi = distributions.T_Inv_2T(alpha / treatments.Length, df)
+            Dim lo = Global.BESHStatNG.Core.distributions.T_Inv_2T(alpha, df), hi = Global.BESHStatNG.Core.distributions.T_Inv_2T(alpha / treatments.Length, df)
             Dim critical = lo
             Try
                 If treatments.Length > 1 Then
@@ -266,7 +266,7 @@ Namespace parametric
                     Check()
                     Dim outsideFamily As Double = 0
                     For j = 0 To a.Length - 1
-                        Dim outside = distributions.PNorm((-b - lambda(j) * z) / a(j)) + distributions.PNorm((lambda(j) * z - b) / a(j))
+                        Dim outside = Global.BESHStatNG.Core.distributions.PNorm((-b - lambda(j) * z) / a(j)) + Global.BESHStatNG.Core.distributions.PNorm((lambda(j) * z - b) / a(j))
                         outsideFamily += outside * (1 - outsideFamily)
                         If outsideFamily = 1 Then Exit For
                     Next
@@ -285,7 +285,7 @@ Namespace parametric
             'Every marginal numerator is N(0,1). Its tail is a lower bound on the
             'normal family tail and supplies an absolute error allocation without
             'over-resolving negligible pieces or weakening tiny-tail accuracy.
-            Dim absoluteBudget = 2 * distributions.PNorm(-b) * 1.0E-10
+            Dim absoluteBudget = 2 * Global.BESHStatNG.Core.distributions.PNorm(-b) * 1.0E-10
             For i = 1 To points.Length - 1
                 result += Integral(f, points(i - 1), points(i), 2.0E-9, err, absoluteTolerance:=absoluteBudget / (points.Length - 1))
             Next
@@ -295,7 +295,7 @@ Namespace parametric
             token.ThrowIfCancellationRequested()
             If Not valid OrElse Not Dunnett53.Finite(q) OrElse q < 0 Then Return New DunnettProbability53(Double.NaN, Double.NaN, False, "DUNNETT_DOMAIN: m=1..20, df=1..1000000, positive counts with ratio<=10000 and finite q>=0 required.", evaluations)
             If q = 0 Then Return New DunnettProbability53(1, 0, True, "", evaluations)
-            Dim marginal = distributions.T_2T(q, df)
+            Dim marginal = Global.BESHStatNG.Core.distributions.T_2T(q, df)
             If marginal <= 0 OrElse Not Dunnett53.Finite(marginal) Then Return New DunnettProbability53(Double.NaN, Double.NaN, False, "DUNNETT_TAIL_UNDERFLOW: positive finite-df marginal tail is not representable.", evaluations)
             If a.Length = 1 Then Return New DunnettProbability53(marginal, Math.Max(Double.Epsilon, 8.0E-15 * marginal), True, "", evaluations)
             Dim scale = Math.Sqrt(2 * df), low As Double = -1, high As Double = 1

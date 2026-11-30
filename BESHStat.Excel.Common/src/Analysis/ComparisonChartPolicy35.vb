@@ -2,11 +2,12 @@ Option Explicit On
 Option Strict On
 Option Infer On
 Option Compare Text
+Imports BESHStatNG.Core.parametric
 Imports System
 Imports System.Linq
 Imports System.Collections.Generic
-Imports BESHStatNG
-Namespace ExcelCommon
+Imports BESHStatNG.Core
+
 Public NotInheritable Class PlotPointLabel35
 Public Sub New(orderedOrdinal As Integer,text As String)
 Me.OrderedOrdinal=orderedOrdinal:ExcelPointIndex=ComparisonChartPolicy35.PointIndex(orderedOrdinal):Me.Text=text
@@ -17,7 +18,7 @@ Public ReadOnly Property Text As String
 End Class
 Public Module ComparisonChartPolicy35
 
-        Public Sub ValidatePlotData(data As parametric.MultipleComparisonPlotData)
+        Public Sub ValidatePlotData(data As Global.BESHStatNG.Core.parametric.MultipleComparisonPlotData)
             If data Is Nothing Then Throw New ArgumentNullException(NameOf(data))
             If data.Labels Is Nothing OrElse data.Estimates Is Nothing OrElse
                data.LowerLimits Is Nothing OrElse data.UpperLimits Is Nothing Then
@@ -30,7 +31,7 @@ Public Module ComparisonChartPolicy35
             End If
         End Sub
 
-        Public Function BuildTitle(data As parametric.MultipleComparisonPlotData) As String
+        Public Function BuildTitle(data As Global.BESHStatNG.Core.parametric.MultipleComparisonPlotData) As String
             Dim confidenceLevel As Double = (1.0 - data.Alpha) * 100.0
             If IsHsuMcb(data) Then
                 Return "Hsu MCB Simultaneous " & confidenceLevel.ToString("0.####", Globalization.CultureInfo.InvariantCulture) & "% Bounds" & Convert.ToChar(10).ToString() &
@@ -46,10 +47,10 @@ Public Module ComparisonChartPolicy35
             Return data.ProcedureName & qualifier & confidenceLevel.ToString("0.##") & "% CIs" & Convert.ToChar(10).ToString() &
                    "Differences of Means"
         End Function
-        Public Function IsHsuMcb(data As parametric.MultipleComparisonPlotData) As Boolean
+        Public Function IsHsuMcb(data As Global.BESHStatNG.Core.parametric.MultipleComparisonPlotData) As Boolean
             Return data IsNot Nothing AndAlso (data.ProcedureName="Hsu MCB (highest)" OrElse data.ProcedureName="Hsu MCB (lowest)")
         End Function
-        Public Function AxisTitle(data As parametric.MultipleComparisonPlotData) As String
+        Public Function AxisTitle(data As Global.BESHStatNG.Core.parametric.MultipleComparisonPlotData) As String
             Return If(IsHsuMcb(data),"Mean minus best of other means","Difference of means")
         End Function
 Public Function LabelOrdinals(pointCount As Integer,labelCount As Integer) As Integer()
@@ -69,4 +70,3 @@ Public Function ValueAxisMaximum(count As Integer) As Double
 Return count+0.8
 End Function
 End Module
-End Namespace

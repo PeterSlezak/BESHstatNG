@@ -6,7 +6,7 @@ Imports System.Collections.Generic
 Imports System.Collections.ObjectModel
 Imports System.Globalization
 
-Namespace ExcelCommon
+
 
     ''' <summary>An immutable, lossless snapshot of a rectangular source cell.</summary>
     Public NotInheritable Class SpreadsheetFrameCell
@@ -339,4 +339,3 @@ Namespace ExcelCommon
         Public Property IgnoreTextCase As Boolean = False
         Public Property CellPolicy As SpreadsheetCellPolicyOptions = New SpreadsheetCellPolicyOptions()
     End Class
-End Namespace

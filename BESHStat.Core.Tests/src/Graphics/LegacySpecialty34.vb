@@ -3,9 +3,9 @@ Option Strict Off
 Imports System
 Imports System.Linq
 Imports System.Collections.Generic
-Imports BESHStatNG
-Imports BESHStatNG.regression
-Imports BESHStatNG.StatFunc
+Imports BESHStatNG, BESHStatNG.Core
+Imports BESHStatNG.Core.regression
+Imports BESHStatNG.Core.StatFunc
 Namespace Global.BESHStatNG.TestFixtures34
 Public Module LegacySpecialty34
 Public Function SpreadLabelPositions(values As Double(),
@@ -221,7 +221,7 @@ Dim n As Integer = data.Length
             End If
 
             'compute optimal scaling
-            Dim udPlotAxis = BESHStatNG.ChartAxisScalingCore.Compute(0, x.Max())
+            Dim udPlotAxis = Global.BESHStatNG.Core.ChartAxisScalingCore.Compute(0, x.Max())
 
 Return New Double()() {Xs,Ys,Xref,Yref,x,New Double(){udPlotAxis.Min,udPlotAxis.Max,udPlotAxis.Scale}}
 End Function

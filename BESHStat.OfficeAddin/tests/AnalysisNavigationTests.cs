@@ -1,7 +1,7 @@
 using System.Globalization;
 using BESHStat.OfficeAddin.Components.OptionEditors;
 using BESHStat.OfficeAddin.Services;
-using BESHStatNG.ExcelCommon;
+using BESHStatNG.Excel.Common;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
 namespace BESHStat.OfficeAddin.Tests;

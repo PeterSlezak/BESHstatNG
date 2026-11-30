@@ -8,7 +8,7 @@ Imports System.Linq
 Imports System.Reflection
 Imports System.Text
 Imports System.Xml.Linq
-Imports BESHStatNG.ExcelCommon
+Imports BESHStatNG.Excel.Common
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
 
 <TestClass>

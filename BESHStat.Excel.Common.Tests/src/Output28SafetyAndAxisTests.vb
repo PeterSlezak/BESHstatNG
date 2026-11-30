@@ -1,11 +1,12 @@
 Option Explicit On
 Option Strict On
+Imports BESHStatNG.Core.contingencytable
 
 Imports System
 Imports System.Collections.Generic
 Imports System.Linq
-Imports BESHStatNG
-Imports BESHStatNG.ExcelCommon
+Imports BESHStatNG.Core, BESHStatNG
+Imports BESHStatNG.Excel.Common
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
 
 <TestClass>
@@ -122,7 +123,7 @@ Public Class Output28SafetyAndAxisTests
         Assert.AreEqual("Risk ratio", model.Values(2, 0), "Observed label retained; candidate odds-ratio label is not activated")
         Assert.AreEqual(1, model.PvalueCells(0).BodyRow)
         Assert.AreEqual(2, model.PvalueCells(0).BodyColumn)
-        Dim computed = contingencytable.Liddell_McNemar(input.Data.CoreCounts, 0.05)
+        Dim computed = Global.BESHStatNG.Core.contingencytable.Liddell_McNemar(input.Data.CoreCounts, 0.05)
         Assert.AreEqual(computed.Item1.Pvalue, CDbl(model.Values(1, 1)), 0.0)
         Assert.AreEqual(computed.Item2.Estimate, CDbl(model.Values(2, 1)), 0.0)
         Assert.AreEqual(computed.Item2.strConfidenceInterval(CIformat.LL_to_UL), model.Values(3, 1))

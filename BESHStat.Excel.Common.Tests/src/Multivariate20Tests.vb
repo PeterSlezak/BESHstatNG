@@ -7,9 +7,9 @@ Imports System.Globalization
 Imports System.Linq
 Imports System.Text
 Imports System.Xml.Linq
-Imports BESHStatNG
-Imports BESHStatNG.ExcelCommon
-Imports BESHStatNG.Multivariate
+Imports BESHStatNG.Core, BESHStatNG
+Imports BESHStatNG.Excel.Common
+Imports BESHStatNG.Core.Multivariate
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
 
 Public NotInheritable Class Multivariate20Fixture

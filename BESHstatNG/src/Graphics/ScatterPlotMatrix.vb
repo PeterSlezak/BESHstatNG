@@ -1,4 +1,5 @@
 ﻿Option Explicit On
+Imports BESHStatNG.Core
 Imports Microsoft.Office.Interop.Excel
 
 Namespace graphics

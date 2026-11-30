@@ -1,9 +1,10 @@
 Option Explicit On
 Option Strict On
+Imports BESHStatNG.Core
 
 Imports System
 Imports System.Linq
-Imports BESHStatNG.nonparametric
+Imports BESHStatNG.Core.nonparametric
 Imports BESHStatNG.TestSupport
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
 

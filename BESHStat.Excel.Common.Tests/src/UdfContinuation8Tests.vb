@@ -1,10 +1,11 @@
 Option Explicit On
 Option Strict On
+Imports BESHStatNG.Core
 
 Imports System
 Imports System.Collections.Generic
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
-Imports BESHStatNG.ExcelCommon
+Imports BESHStatNG.Excel.Common
 
 <TestClass>
 Public Class UdfContinuation8Tests

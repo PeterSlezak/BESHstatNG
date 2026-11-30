@@ -1,8 +1,10 @@
 Option Explicit On
+Imports BESHStatNG.Core
+Imports BESHStatNG.Core.Multivariate
 
 Imports System.Linq
-Imports BESHStatNG.ExcelCommon
-Imports BESHStatNG.AppInfrastructure
+Imports BESHStatNG.Excel.Common
+Imports BESHStatNG.Core.AppInfrastructure, BESHStatNG.AppInfrastructure
 Imports Microsoft.Office.Interop.Excel
 
 Namespace graphics
@@ -23,7 +25,7 @@ Namespace graphics
         ''' <summary>
         ''' Creates a scree plot of the initial factor-analysis eigenvalue profile.
         ''' </summary>
-        Public Shared Sub ScreePlot(model As Multivariate.FactorAnalysis)
+        Public Shared Sub ScreePlot(model As Global.BESHStatNG.Core.Multivariate.FactorAnalysis)
             If model Is Nothing Then Throw New ArgumentNullException(NameOf(model))
 
             Dim initialEigenvalues() As Double = model.InitialEigenvalues
@@ -87,7 +89,7 @@ Namespace graphics
         ''' <summary>
         ''' Creates a 2D scatter plot of variable loadings on the first two retained factors.
         ''' </summary>
-        Public Shared Sub LoadingPlot2D(model As Multivariate.FactorAnalysis)
+        Public Shared Sub LoadingPlot2D(model As Global.BESHStatNG.Core.Multivariate.FactorAnalysis)
             If model Is Nothing Then Throw New ArgumentNullException(NameOf(model))
             If model.PatternMatrix Is Nothing OrElse model.NumberOfFactors < 2 Then Exit Sub
 
@@ -205,7 +207,7 @@ Namespace graphics
         ''' <summary>
         ''' Creates a 3D scatter plot of variable loadings on the first three retained factors.
         ''' </summary>
-        Public Shared Sub LoadingPlot3D(model As Multivariate.FactorAnalysis)
+        Public Shared Sub LoadingPlot3D(model As Global.BESHStatNG.Core.Multivariate.FactorAnalysis)
             If model Is Nothing Then Throw New ArgumentNullException(NameOf(model))
             If model.PatternMatrix Is Nothing OrElse model.NumberOfFactors < 3 Then Exit Sub
 

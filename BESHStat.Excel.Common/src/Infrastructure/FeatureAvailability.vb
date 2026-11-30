@@ -3,7 +3,7 @@ Option Strict On
 
 Imports System
 
-Namespace ExcelCommon
+
     ''' <summary>Immutable descriptive projection. No input, worksheet, handler or host is retained.</summary>
     Public NotInheritable Class FeatureAvailabilityInfo
         Friend Sub New(help As HelpDestination, registered As Boolean, preflight As CapabilityPreflightResult)
@@ -66,4 +66,3 @@ Namespace ExcelCommon
             Return New FeatureAvailabilityInfo(help, True, HostCapabilityPreflight.CheckRunAndWrite(id, host, target))
         End Function
     End Class
-End Namespace

@@ -5,8 +5,8 @@ Imports System
 Imports System.Collections.Generic
 Imports System.Globalization
 Imports System.Linq
-Imports BESHStatNG.StatisticalProcessControl
-Imports BESHStatNG
+Imports BESHStatNG.Core.StatisticalProcessControl
+Imports BESHStatNG.Core, BESHStatNG
 
 ' Frozen entry-source characterization, NOT_GOLDEN. No WinForms/Excel references.
 Public Class Spc23LegacyPreparation

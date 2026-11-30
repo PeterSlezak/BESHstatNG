@@ -5,7 +5,7 @@ Imports System
 Imports System.Linq
 Imports System.Globalization
 Imports System.Collections.Generic
-Imports BESHStatNG
+Imports BESHStatNG, BESHStatNG.Core
 Namespace Global.Batch34CompletionFixtures
 Public Module LegacyBulletExtras34
 Public Function ScaleWidth(tickCount As Integer, plotWidth As Double) As BulletScaleWidthGeometry

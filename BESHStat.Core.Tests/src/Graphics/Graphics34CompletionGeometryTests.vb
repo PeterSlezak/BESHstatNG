@@ -5,7 +5,7 @@ Imports System.Linq
 Imports System.Reflection
 Imports System.Globalization
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
-Imports BESHStatNG
+Imports BESHStatNG, BESHStatNG.Core
 Imports Batch34CompletionFixtures
 <TestClass>
 Public Class Graphics34CompletionGeometryTests

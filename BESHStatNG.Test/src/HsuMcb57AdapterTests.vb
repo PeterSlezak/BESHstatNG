@@ -1,11 +1,12 @@
 Option Strict On
+Imports BESHStatNG.Core
 Imports System
 Imports System.Linq
 Imports System.Collections.Generic
 Imports System.Windows.Forms
 Imports System.Xml.Linq
-Imports BESHStatNG.ExcelCommon
-Imports BESHStatNG.parametric
+Imports BESHStatNG.Excel.Common
+Imports BESHStatNG.Core.parametric
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
 
 <TestClass>

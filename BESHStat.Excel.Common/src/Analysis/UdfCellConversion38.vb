@@ -4,7 +4,7 @@ Option Strict On
 Imports System
 Imports System.Globalization
 
-Namespace ExcelCommon
+
     ''' <summary>Legacy UDF conversion operations after host sentinel screening. Callers own exception handling. ByRef avoids an extra boxed-value copy; these methods never assign the input.</summary>
     Public NotInheritable Class UdfCellConversion38
         Private Sub New()
@@ -54,4 +54,3 @@ Namespace ExcelCommon
             End Select
         End Function
     End Class
-End Namespace

@@ -4,8 +4,8 @@ Imports System
 Imports System.Linq
 Imports System.Reflection
 Imports System.Globalization
-Imports BESHStatNG
-Imports BESHStatNG.Multivariate
+Imports BESHStatNG, BESHStatNG.Core
+Imports BESHStatNG.Core.Multivariate
 Namespace Global.Frozen37
 Public Module Cases37
     Private Sub Put(value As Object, name As String, data As Object)

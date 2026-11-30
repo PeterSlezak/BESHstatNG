@@ -1,5 +1,6 @@
 Option Explicit On
 Option Strict On
+Imports BESHStatNG.Core
 Imports System
 Imports System.Collections.Generic
 Imports System.Globalization
@@ -7,7 +8,7 @@ Imports System.Linq
 Imports System.Security
 Imports System.Text
 
-Namespace ExcelCommon
+
     ''' <summary>Measured vector instruction in points; shared by Excel and SVG.</summary>
     Public NotInheritable Class FriedmanPrimitive52
         Public Sub New(id As String, kind As String, role As String, x As Double, y As Double,
@@ -182,4 +183,3 @@ Namespace ExcelCommon
             Return xml.Append("</svg>").ToString()
         End Function
     End Class
-End Namespace

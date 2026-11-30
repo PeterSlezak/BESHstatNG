@@ -1,5 +1,9 @@
 ﻿Option Explicit On
 Option Strict On
+Imports BESHStatNG.Core
+Imports BESHStatNG.Core.DataManagement
+Imports BESHStatNG.Core.WorksheetCompatibility
+Imports BESHStatNG.Excel.Common
 Imports ExcelDna.Integration
 
 ' UDF-facing data import facade. Public worksheet UDFs should call this module first, then pass the
@@ -21,7 +25,7 @@ Partial Friend Module UdfDataImport
     ''' Parses an optional Cox ties-method argument.
     ''' </summary>
     Friend Function GetCoxTieMethod(arg As Object, defaultValue As TieMethod) As TieMethod
-        Return Global.BESHStatNG.ExcelCommon.UdfDataImportOptions38.GetCoxTieMethod(Global.BESHStatNG.WorksheetFunctions.ExcelArgReaders.AsString(arg), defaultValue)
+        Return Global.BESHStatNG.Excel.Common.UdfDataImportOptions38.GetCoxTieMethod(Global.BESHStatNG.WorksheetFunctions.ExcelArgReaders.AsString(arg), defaultValue)
     End Function
 
     ''' <summary>
@@ -33,7 +37,7 @@ Partial Friend Module UdfDataImport
 
         If data Is Nothing OrElse data.nRows < 1 OrElse data.nCols < 1 Then Return False
 
-        Return Global.BESHStatNG.ExcelCommon.UdfW2CompletionPreparation38.ReadIntegerOutcomes(data, values, AddressOf Microsoft.VisualBasic.CompilerServices.Conversions.ToDouble)
+        Return Global.BESHStatNG.Excel.Common.UdfW2CompletionPreparation38.ReadIntegerOutcomes(data, values, AddressOf Microsoft.VisualBasic.CompilerServices.Conversions.ToDouble)
     End Function
 
     ''' <summary>
@@ -54,7 +58,7 @@ Partial Friend Module UdfDataImport
         If hasHeader Then detectedName = Convert.ToString(arr(0, 0)).Trim()
 
         Dim startRow As Integer = If(hasHeader, 1, 0)
-        values = Global.BESHStatNG.ExcelCommon.UdfNumericImportPreparation38.ReadFiniteColumn(
+        values = Global.BESHStatNG.Excel.Common.UdfNumericImportPreparation38.ReadFiniteColumn(
             arr.GetLength(0), startRow, Function(row) Global.BESHStatNG.WorksheetFunctions.ExcelArgNumeric.TryGetDouble(arr(row, 0)))
         Return True
     End Function
@@ -121,7 +125,7 @@ Partial Friend Module UdfDataImport
         If values Is Nothing OrElse values.Count < 1 Then Return False
 
         offsetVals = values.ToArray()
-        If Not Global.BESHStatNG.WorksheetCompatibility.UdfNumericPreparation38.HasOnlyFinite(offsetVals) Then Return False
+        If Not Global.BESHStatNG.Core.WorksheetCompatibility.UdfNumericPreparation38.HasOnlyFinite(offsetVals) Then Return False
 
         nRows = offsetVals.Length
         Return True
@@ -138,7 +142,7 @@ Partial Friend Module UdfDataImport
 
         Dim s As String = TryCast(input, String)
         If s IsNot Nothing Then
-            Return Global.BESHStatNG.ExcelCommon.UdfModelImportPreparation38.TryGetLooseNumericTextPrepared(s, values)
+            Return Global.BESHStatNG.Excel.Common.UdfModelImportPreparation38.TryGetLooseNumericTextPrepared(s, values)
         End If
 
         Dim arr As Object(,) = Get2D(input)
@@ -187,7 +191,7 @@ Partial Friend Module UdfDataImport
             If Not TryGetNumericColumn(newOffset, values) Then Return False
             If values Is Nothing OrElse values.Count < 1 Then Return False
             offsetVals = values.ToArray()
-            If Not Global.BESHStatNG.WorksheetCompatibility.UdfNumericPreparation38.HasOnlyFinite(offsetVals) Then Return False
+            If Not Global.BESHStatNG.Core.WorksheetCompatibility.UdfNumericPreparation38.HasOnlyFinite(offsetVals) Then Return False
             nRows = offsetVals.Length
             Return True
         End If
@@ -291,14 +295,14 @@ Partial Friend Module UdfDataImport
 
     Private Function TryReadStrictNumericVectorFromSingleColumn(arr As Object(,), ByRef values() As Double) As Boolean
         values = Nothing
-        Return Global.BESHStatNG.ExcelCommon.UdfNumericImportPreparation38.TryStrictVector(
+        Return Global.BESHStatNG.Excel.Common.UdfNumericImportPreparation38.TryStrictVector(
             arr.GetLength(0), Function(index) Global.BESHStatNG.WorksheetFunctions.ExcelArgPredicates.IsBlankCell(arr(index, 0)),
             Function(index) Global.BESHStatNG.WorksheetFunctions.ExcelArgNumeric.TryGetDouble(arr(index, 0)), values)
     End Function
 
     Private Function TryReadStrictNumericVectorFromSingleRow(arr As Object(,), ByRef values() As Double) As Boolean
         values = Nothing
-        Return Global.BESHStatNG.ExcelCommon.UdfNumericImportPreparation38.TryStrictVector(
+        Return Global.BESHStatNG.Excel.Common.UdfNumericImportPreparation38.TryStrictVector(
             arr.GetLength(1), Function(index) Global.BESHStatNG.WorksheetFunctions.ExcelArgPredicates.IsBlankCell(arr(0, index)),
             Function(index) Global.BESHStatNG.WorksheetFunctions.ExcelArgNumeric.TryGetDouble(arr(0, index)), values)
     End Function
@@ -316,7 +320,7 @@ Partial Friend Module UdfDataImport
 
         Dim dataArr As Object(,) = Get2D(data)
         Dim groupArr As Object(,) = Get2D(groups)
-        Return Global.BESHStatNG.ExcelCommon.UdfNumericImportPreparation38.TryGetGroupedCompleteMatrixPrepared(
+        Return Global.BESHStatNG.Excel.Common.UdfNumericImportPreparation38.TryGetGroupedCompleteMatrixPrepared(
             dataArr, groupArr, AddressOf LooksLikeHeaderRow, Function(cell) Convert.ToString(cell).Trim(),
             AddressOf Global.BESHStatNG.WorksheetFunctions.ExcelArgNumeric.TryGetDouble, groupMatrices, groupNames)
     End Function
@@ -332,7 +336,7 @@ Partial Friend Module UdfDataImport
         names = Nothing
 
         Dim arr As Object(,) = Get2D(input)
-        Return Global.BESHStatNG.ExcelCommon.UdfNumericImportPreparation38.TryGetNestedThreeColumnDataPrepared(
+        Return Global.BESHStatNG.Excel.Common.UdfNumericImportPreparation38.TryGetNestedThreeColumnDataPrepared(
             arr, Function(cell) Convert.ToString(cell).Trim(),
             AddressOf Global.BESHStatNG.WorksheetFunctions.ExcelArgNumeric.TryGetDouble, data, names)
     End Function
@@ -431,7 +435,7 @@ Partial Friend Module UdfDataImport
         Dim countNames() As String = Nothing
         Dim rawZero(,) As Object = Nothing
         Dim zeroNames() As String = Nothing
-        Global.BESHStatNG.ExcelCommon.UdfW2CompletionPreparation38.BuildZipRawMatrices(yCol, xCountMat, xZeroMat, offsetCol, rowCount, hasOffset, yName, offsetName, countPredictorNames, zeroPredictorNames, rawCount, countNames, rawZero, zeroNames)
+        Global.BESHStatNG.Excel.Common.UdfW2CompletionPreparation38.BuildZipRawMatrices(yCol, xCountMat, xZeroMat, offsetCol, rowCount, hasOffset, yName, offsetName, countPredictorNames, zeroPredictorNames, rawCount, countNames, rawZero, zeroNames)
 
         Dim countOut As New glmData With {.bOffset = hasOffset, .bWeights = False}
         countOut.DataImportRawMatrix(rawCount, countNames)
@@ -441,8 +445,8 @@ Partial Friend Module UdfDataImport
         zeroOut.DataImportRawMatrix(rawZero, zeroNames)
         If zeroOut.bZeroValid OrElse zeroOut.nRows < 1 Then Return False
 
-        Dim keepCount As Dictionary(Of Integer, Integer) = Global.BESHStatNG.DataManagement.RowArrayUtilities.FindCommonItems(countOut.RowIds, zeroOut.RowIds)
-        Dim keepZero As Dictionary(Of Integer, Integer) = Global.BESHStatNG.DataManagement.RowArrayUtilities.FindCommonItems(zeroOut.RowIds, countOut.RowIds)
+        Dim keepCount As Dictionary(Of Integer, Integer) = Global.BESHStatNG.Core.DataManagement.RowArrayUtilities.FindCommonItems(countOut.RowIds, zeroOut.RowIds)
+        Dim keepZero As Dictionary(Of Integer, Integer) = Global.BESHStatNG.Core.DataManagement.RowArrayUtilities.FindCommonItems(zeroOut.RowIds, countOut.RowIds)
         If keepCount Is Nothing OrElse keepZero Is Nothing Then Return False
         If keepCount.Count < 1 OrElse keepZero.Count < 1 Then Return False
         If keepCount.Count <> keepZero.Count Then Return False
@@ -455,7 +459,7 @@ Partial Friend Module UdfDataImport
         If Not ResponseColumnsMatchObjects(countOut.FinalData, zeroOut.FinalData) Then Return False
         Dim response() As Integer = Nothing
         If Not TryExtractNonnegativeIntegerResponseObjects(countOut.FinalData, response) Then Return False
-        If hasOffset AndAlso Not Global.BESHStatNG.WorksheetCompatibility.UdfNumericPreparation38.HasOnlyFinite(countOut.OffsetData) Then Return False
+        If hasOffset AndAlso Not Global.BESHStatNG.Core.WorksheetCompatibility.UdfNumericPreparation38.HasOnlyFinite(countOut.OffsetData) Then Return False
 
         countData = countOut
         zeroData = zeroOut
@@ -463,11 +467,11 @@ Partial Friend Module UdfDataImport
     End Function
 
     Private Function ResponseColumnsMatchObjects(countData(,) As Object, zeroData(,) As Object) As Boolean
-        Return Global.BESHStatNG.ExcelCommon.UdfW2CompletionPreparation38.ResponseColumnsMatchObjects(countData, zeroData, AddressOf Global.BESHStatNG.WorksheetFunctions.ExcelArgNumeric.TryGetDouble)
+        Return Global.BESHStatNG.Excel.Common.UdfW2CompletionPreparation38.ResponseColumnsMatchObjects(countData, zeroData, AddressOf Global.BESHStatNG.WorksheetFunctions.ExcelArgNumeric.TryGetDouble)
     End Function
 
     Private Function TryExtractNonnegativeIntegerResponseObjects(data(,) As Object, ByRef response() As Integer) As Boolean
-        Return Global.BESHStatNG.ExcelCommon.UdfW2CompletionPreparation38.TryExtractNonnegativeIntegerResponseObjects(data, response, AddressOf Global.BESHStatNG.WorksheetFunctions.ExcelArgNumeric.TryGetDouble)
+        Return Global.BESHStatNG.Excel.Common.UdfW2CompletionPreparation38.TryExtractNonnegativeIntegerResponseObjects(data, response, AddressOf Global.BESHStatNG.WorksheetFunctions.ExcelArgNumeric.TryGetDouble)
     End Function
 
 End Module

@@ -4,7 +4,7 @@ Imports System
 Imports System.Linq
 Imports System.Reflection
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
-Imports BESHStatNG
+Imports BESHStatNG.Core, BESHStatNG
 Imports Batch32Fixtures
 
 <TestClass>

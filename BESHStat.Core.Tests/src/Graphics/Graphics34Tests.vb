@@ -5,9 +5,9 @@ Imports System.Linq
 Imports System.Globalization
 Imports System.Collections.Generic
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
-Imports BESHStatNG
-Imports BESHStatNG.regression
-Imports BESHStatNG.StatisticalProcessControl
+Imports BESHStatNG, BESHStatNG.Core
+Imports BESHStatNG.Core.regression
+Imports BESHStatNG.Core.StatisticalProcessControl
 Imports BESHStatNG.TestFixtures34
 
 <TestClass>

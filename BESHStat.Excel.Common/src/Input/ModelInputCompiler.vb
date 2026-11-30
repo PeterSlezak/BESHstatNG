@@ -1,12 +1,13 @@
 Option Explicit On
 Option Strict On
+Imports BESHStatNG.Core
 
 Imports System
 Imports System.Collections.Generic
 Imports System.Globalization
 Imports System.Linq
 
-Namespace ExcelCommon
+
 
     ''' <summary>
     ''' Host-neutral spreadsheet-to-Core regression design bridge. No model is fitted and
@@ -75,14 +76,14 @@ Namespace ExcelCommon
                 names.Add(frame.Columns(c).Name)
                 keys.Add("V" & (c + 1).ToString(CultureInfo.InvariantCulture))
                 absoluteLetters.Add(If(frame.Columns(c).WorksheetColumn > 0,
-                    Global.BESHStatNG.RegressionVariableCatalog.NumberToLetters(frame.Columns(c).WorksheetColumn), String.Empty))
+                    Global.BESHStatNG.Core.RegressionVariableCatalog.NumberToLetters(frame.Columns(c).WorksheetColumn), String.Empty))
             Next
-            Dim spec As Global.BESHStatNG.RegressionFormulaDesignSpec = Nothing
+            Dim spec As Global.BESHStatNG.Core.RegressionFormulaDesignSpec = Nothing
             Dim formulaError As String = Nothing
             Try
-                Dim catalog = Global.BESHStatNG.RegressionVariableCatalog.Build(names, keys, absoluteLetters,
+                Dim catalog = Global.BESHStatNG.Core.RegressionVariableCatalog.Build(names, keys, absoluteLetters,
                     config.AllowRelativeColumnLetters, config.AllowAbsoluteColumnLetters, config.AllowQuotedVariableNames)
-                If Not Global.BESHStatNG.RegressionFormulaParser.TryParseFormulaToDesignSpec(config.FormulaText, catalog, spec, formulaError) Then
+                If Not Global.BESHStatNG.Core.RegressionFormulaParser.TryParseFormulaToDesignSpec(config.FormulaText, catalog, spec, formulaError) Then
                     Add(issues, Nothing, "model.formula", SpreadsheetValidationSeverity.[Error],
                         If(formulaError, "Invalid regression formula."), "options.formula")
                     Return Finish(Nothing, issues)
@@ -94,12 +95,12 @@ Namespace ExcelCommon
 
             Dim required As New HashSet(Of String)(spec.RequiredRawVarKeys, StringComparer.Ordinal)
             Dim factorKeys As New HashSet(Of String)(StringComparer.Ordinal)
-            For Each term As Global.BESHStatNG.TermSpec In spec.TermSpecs.Values
-                If term.Scale = Global.BESHStatNG.PredictorScale.Categorical AndAlso term.BaseVarKeys IsNot Nothing Then
+            For Each term As Global.BESHStatNG.Core.TermSpec In spec.TermSpecs.Values
+                If term.Scale = Global.BESHStatNG.Core.PredictorScale.Categorical AndAlso term.BaseVarKeys IsNot Nothing Then
                     For Each key As String In term.BaseVarKeys
                         ' Interaction term specs may be mixed-type; Core adds categorical
                         ' helper terms to TermSpecs for each actual factor base variable.
-                        If spec.TermSpecs.ContainsKey(Global.BESHStatNG.RegressionDesignCore.MakeCategoricalEffectKey(key)) Then
+                        If spec.TermSpecs.ContainsKey(Global.BESHStatNG.Core.RegressionDesignCore.MakeCategoricalEffectKey(key)) Then
                             factorKeys.Add(key)
                         End If
                     Next
@@ -198,9 +199,9 @@ Namespace ExcelCommon
                 End If
             Next
 
-            Dim built As Global.BESHStatNG.RegressionFormulaMatrixBuildResult = Nothing
+            Dim built As Global.BESHStatNG.Core.RegressionFormulaMatrixBuildResult = Nothing
             Try
-                If Not Global.BESHStatNG.RegressionFormulaDesignService.TryBuildExpandedPredictorMatrixFromFormula(
+                If Not Global.BESHStatNG.Core.RegressionFormulaDesignService.TryBuildExpandedPredictorMatrixFromFormula(
                     rawX:=raw, result:=built, errorMessage:=formulaError,
                     predictorNames:=names, formulaText:=config.FormulaText,
                     baseKeys:=keys, absoluteColumnLetters:=absoluteLetters,
@@ -380,4 +381,3 @@ Namespace ExcelCommon
             Return New SpreadsheetTypedParseResult(Of SpreadsheetModelInput)(data, New SpreadsheetValidationReport(issues))
         End Function
     End Class
-End Namespace

@@ -7,10 +7,10 @@ Imports System.IO
 Imports System.Linq
 Imports System.Reflection
 Imports System.Xml.Linq
-Imports BESHStatNG.AppInfrastructure
-Imports BESHStatNG.ExcelCommon
-Imports BESHStatNG.CausalInference
-Imports BESHStatNG.StatisticalProcessControl
+Imports BESHStatNG.Core.AppInfrastructure, BESHStatNG.AppInfrastructure
+Imports BESHStatNG.Excel.Common
+Imports BESHStatNG.Core.CausalInference
+Imports BESHStatNG.Core.StatisticalProcessControl
 Imports BESHStatNG.Test.Harness46
 Imports BESHStatNG.Test.Harness47
 Imports Microsoft.VisualStudio.TestTools.UnitTesting

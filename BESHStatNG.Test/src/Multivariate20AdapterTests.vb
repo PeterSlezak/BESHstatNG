@@ -1,12 +1,13 @@
 Option Explicit On
 Option Strict On
 Option Infer On
+Imports BESHStatNG.Core
 Imports System
 Imports System.Collections.Generic
 Imports System.Globalization
 Imports System.Linq
-Imports BESHStatNG.ExcelCommon
-Imports BESHStatNG.Multivariate
+Imports BESHStatNG.Excel.Common
+Imports BESHStatNG.Core.Multivariate
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
 
 <TestClass>

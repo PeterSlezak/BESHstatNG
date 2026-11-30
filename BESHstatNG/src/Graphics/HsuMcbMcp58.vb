@@ -1,8 +1,8 @@
 Option Explicit On
 Option Strict On
 Imports System
-Imports BESHStatNG.ExcelCommon
-Imports BESHStatNG.parametric
+Imports BESHStatNG.Excel.Common
+Imports BESHStatNG.Core.parametric
 
 ''' <summary>Display-only bridge to the same standard Excel MCP pipeline as Tukey/Dunnett.</summary>
 Friend NotInheritable Class HsuMcbMcp58

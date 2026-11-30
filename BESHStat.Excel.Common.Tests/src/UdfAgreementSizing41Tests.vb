@@ -3,10 +3,10 @@ Option Strict On
 Imports System
 Imports System.Collections.Generic
 Imports System.Globalization
-Imports BESHStatNG
-Imports BESHStatNG.Agreement
-Imports BESHStatNG.ExcelCommon
-Imports BESHStatNG.SampleSizeCalc
+Imports BESHStatNG.Core, BESHStatNG
+Imports BESHStatNG.Core.Agreement
+Imports BESHStatNG.Excel.Common
+Imports BESHStatNG.Core.SampleSizeCalc
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
 
 <TestClass>

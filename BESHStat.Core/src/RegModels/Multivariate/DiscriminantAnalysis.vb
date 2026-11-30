@@ -4,8 +4,8 @@ Imports System
 Imports System.Collections.Generic
 Imports System.Globalization
 Imports System.Linq
-Imports BESHStatNG.AppInfrastructure
-Imports BESHStatNG.DataManagement
+Imports BESHStatNG.Core.AppInfrastructure
+Imports BESHStatNG.Core.DataManagement
 
 Namespace Multivariate
 
@@ -533,7 +533,7 @@ Namespace Multivariate
                 Dim rowIds As List(Of Integer) = RowsForGroup(prepared.ActiveGroupLabels, pGroupLabels(groupIdx))
                 Dim groupWorking = ExtractRows(working, rowIds.ToArray())
                 Dim groupOriginal = ExtractRows(original, rowIds.ToArray())
-                Dim cov As Double(,) = Matrix.MatrixStatisticsCore.SampleCovariance(groupWorking)
+                Dim cov As Double(,) = Global.BESHStatNG.Core.Matrix.MatrixStatisticsCore.SampleCovariance(groupWorking)
                 Dim meanWorking() As Double = ColumnMeans(groupWorking)
                 Dim meanOriginal() As Double = ColumnMeans(groupOriginal)
                 Dim regularized = RegularizeSymmetricMatrix(cov, pCovarianceRegularization)
@@ -558,7 +558,7 @@ Namespace Multivariate
 
             If pMethod = DiscriminantAnalysisMethod.Linear Then
                 If pooledDf <= 0 Then CoreServices.Errors.LogAndThrow(New ArgumentException("The pooled within-group degrees of freedom must be positive for linear discriminant analysis."))
-                pPooledCovarianceWorking = Matrix.MatrixArithmeticCore.Multiply(pooledNumerator, 1.0 / pooledDf)
+                pPooledCovarianceWorking = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Multiply(pooledNumerator, 1.0 / pooledDf)
                 Dim pooledPrepared = RegularizeSymmetricMatrix(pPooledCovarianceWorking, pCovarianceRegularization)
                 pPooledCovarianceWorking = pooledPrepared.Matrix
                 pPooledInverseWorking = pooledPrepared.Inverse
@@ -600,7 +600,7 @@ Namespace Multivariate
                     If scale = 0 Then scale = 1.0
                     pLinearCoefficientsOriginal(j, groupIdx) = coeffWorking(j) / scale
                 Next
-                Dim constantWorking As Double = -0.5 * Matrix.MatrixArithmeticCore.DotProduct(mu, coeffWorking) + Math.Log(Math.Max(pGroupStats(groupIdx).PriorProbability, 1.0E-300))
+                Dim constantWorking As Double = -0.5 * Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.DotProduct(mu, coeffWorking) + Math.Log(Math.Max(pGroupStats(groupIdx).PriorProbability, 1.0E-300))
                 pLinearConstantsWorking(groupIdx) = constantWorking
 
                 Dim adjust As Double = 0.0
@@ -631,12 +631,12 @@ Namespace Multivariate
 
             Dim between(p - 1, p - 1) As Double
             For Each gs In pGroupStats
-                Dim delta() As Double = Matrix.MatrixArithmeticCore.Subtract(gs.MeanWorking, pOverallMeanWorking)
-                Dim outer = Matrix.MatrixArithmeticCore.OuterProduct(delta, delta)
+                Dim delta() As Double = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Subtract(gs.MeanWorking, pOverallMeanWorking)
+                Dim outer = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.OuterProduct(delta, delta)
                 AddScaledMatrixInPlace(between, outer, gs.Count / Math.Max(n - 1.0, 1.0))
             Next
 
-            Dim eigW = Matrix.MatrixStatisticsCore.EigenJk(pPooledCovarianceWorking)
+            Dim eigW = Global.BESHStatNG.Core.Matrix.MatrixStatisticsCore.EigenJk(pPooledCovarianceWorking)
             Dim sortedW = MultivariateShared.SortEigenpairsDescending(eigW.Eigenvalues, eigW.Eigenvectors)
             Dim invSqrtW(p - 1, p - 1) As Double
             Dim tol As Double = 0.000000000001
@@ -650,11 +650,11 @@ Namespace Multivariate
                 Next
             Next
 
-            Dim tmp = Matrix.MatrixArithmeticCore.Multiply(invSqrtW, between)
-            Dim a = Matrix.MatrixArithmeticCore.Multiply(tmp, invSqrtW)
+            Dim tmp = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Multiply(invSqrtW, between)
+            Dim a = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Multiply(tmp, invSqrtW)
             a = Symmetrize(a)
 
-            Dim eigA = Matrix.MatrixStatisticsCore.EigenJk(a)
+            Dim eigA = Global.BESHStatNG.Core.Matrix.MatrixStatisticsCore.EigenJk(a)
             Dim sortedA = MultivariateShared.SortEigenpairsDescending(eigA.Eigenvalues, eigA.Eigenvectors)
 
             Dim positiveRoots As New List(Of Integer)
@@ -693,7 +693,7 @@ Namespace Multivariate
                 For i As Integer = 0 To p - 1
                     v(i, 0) = sortedA.Item2(i, idx)
                 Next
-                Dim coeff = Matrix.MatrixArithmeticCore.Multiply(invSqrtW, v)
+                Dim coeff = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Multiply(invSqrtW, v)
                 For i As Integer = 0 To p - 1
                     pCanonicalCoefficients(i, root) = coeff(i, 0)
                 Next
@@ -709,7 +709,7 @@ Namespace Multivariate
                 pCanonicalWilksLambda(root) = wilks
             Next
 
-            pCanonicalScores = Matrix.MatrixArithmeticCore.Multiply(prepared.WorkingData, pCanonicalCoefficients)
+            pCanonicalScores = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Multiply(prepared.WorkingData, pCanonicalCoefficients)
             ReDim pCanonicalGroupCentroids(g - 1, nRoots - 1)
             For groupIdx As Integer = 0 To g - 1
                 Dim rows = RowsForGroup(prepared.ActiveGroupLabels, pGroupLabels(groupIdx))
@@ -778,14 +778,14 @@ Namespace Multivariate
                 For groupIdx As Integer = 0 To g - 1
                     If pMethod = DiscriminantAnalysisMethod.Linear Then
                         Dim mu() As Double = pGroupStats(groupIdx).MeanWorking
-                        Dim delta = Matrix.MatrixArithmeticCore.Subtract(x, mu)
-                        d2(groupIdx) = Matrix.MatrixArithmeticCore.QuadraticForm(delta, pPooledInverseWorking)
+                        Dim delta = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Subtract(x, mu)
+                        d2(groupIdx) = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.QuadraticForm(delta, pPooledInverseWorking)
                         Dim coeff() As Double = ArrayUtilities.GetColumn(pLinearCoefficientsWorking, groupIdx)
-                        raw(groupIdx) = Matrix.MatrixArithmeticCore.DotProduct(x, coeff) + pLinearConstantsWorking(groupIdx)
+                        raw(groupIdx) = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.DotProduct(x, coeff) + pLinearConstantsWorking(groupIdx)
                     Else
                         Dim gs = pGroupStats(groupIdx)
-                        Dim delta = Matrix.MatrixArithmeticCore.Subtract(x, gs.MeanWorking)
-                        d2(groupIdx) = Matrix.MatrixArithmeticCore.QuadraticForm(delta, gs.InverseCovarianceWorking)
+                        Dim delta = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Subtract(x, gs.MeanWorking)
+                        d2(groupIdx) = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.QuadraticForm(delta, gs.InverseCovarianceWorking)
                         raw(groupIdx) = -0.5 * (gs.LogDeterminantWorking + d2(groupIdx)) + Math.Log(Math.Max(gs.PriorProbability, 1.0E-300))
                     End If
                 Next
@@ -1315,7 +1315,7 @@ Namespace Multivariate
                     End If
                     Dim priorMap As New Dictionary(Of String, Double)(StringComparer.Ordinal)
                     For i As Integer = 0 To pUserPriorLabels.Length - 1
-                        If Not AppInfrastructure.IsFinite(pUserPriorValues(i)) OrElse pUserPriorValues(i) <= 0 Then
+                        If Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(pUserPriorValues(i)) OrElse pUserPriorValues(i) <= 0 Then
                             CoreServices.Errors.LogAndThrow(New ArgumentException("All user-specified prior probabilities must be finite and positive."))
                         End If
                         priorMap(pUserPriorLabels(i)) = pUserPriorValues(i)
@@ -1327,10 +1327,10 @@ Namespace Multivariate
                         priors(i) = priorMap(groupLabels(i))
                     Next
                     Dim s As Double = priors.Sum()
-                    If Not AppInfrastructure.IsFinite(s) OrElse s <= 0 Then CoreServices.Errors.LogAndThrow(New ArgumentException("The user-specified priors must sum to a finite positive value."))
+                    If Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(s) OrElse s <= 0 Then CoreServices.Errors.LogAndThrow(New ArgumentException("The user-specified priors must sum to a finite positive value."))
                     For i As Integer = 0 To g - 1
                         priors(i) /= s
-                        If Not AppInfrastructure.IsFinite(priors(i)) OrElse priors(i) <= 0.0 Then
+                        If Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(priors(i)) OrElse priors(i) <= 0.0 Then
                             CoreServices.Errors.LogAndThrow(New ArgumentException("Normalized user priors must be representable finite positive probabilities."))
                         End If
                     Next
@@ -1477,7 +1477,7 @@ Namespace Multivariate
                     candidate = AddDiagonalRidge(mat, ridge)
                 End If
                 candidate = Symmetrize(candidate)
-                Dim eig = Matrix.MatrixStatisticsCore.EigenJk(candidate)
+                Dim eig = Global.BESHStatNG.Core.Matrix.MatrixStatisticsCore.EigenJk(candidate)
                 Dim sorted = MultivariateShared.SortEigenpairsDescending(eig.Eigenvalues, eig.Eigenvectors)
                 Dim minEigen As Double = sorted.Item1.Min()
                 If minEigen > 0.000000000001 Then
@@ -1501,7 +1501,7 @@ Namespace Multivariate
             Dim out As New RegularizedMatrixInfo
             out.Matrix = fallback
             out.Inverse = MultivariateShared.SafeInverse(fallback, preferCholesky:=False)
-            Dim eig2 = Matrix.MatrixStatisticsCore.EigenJk(fallback)
+            Dim eig2 = Global.BESHStatNG.Core.Matrix.MatrixStatisticsCore.EigenJk(fallback)
             Dim sorted2 = MultivariateShared.SortEigenpairsDescending(eig2.Eigenvalues, eig2.Eigenvectors)
             Dim logdet2 As Double = 0.0
             For Each ev In sorted2.Item1

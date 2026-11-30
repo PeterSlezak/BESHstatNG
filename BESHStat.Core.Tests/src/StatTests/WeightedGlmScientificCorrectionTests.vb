@@ -2,8 +2,8 @@ Option Strict On
 Option Explicit On
 Imports System.Linq
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
-Imports BESHStatNG
-Imports BESHStatNG.regression
+Imports BESHStatNG, BESHStatNG.Core
+Imports BESHStatNG.Core.regression
 
 <TestClass>
 Public Class WeightedGlmScientificCorrectionTests

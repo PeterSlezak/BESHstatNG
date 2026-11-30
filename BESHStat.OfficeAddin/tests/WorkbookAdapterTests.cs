@@ -1,6 +1,7 @@
+using global::BESHStatNG.Core;
 using BESHStat.OfficeAddin.Infrastructure;
 using BESHStat.OfficeAddin.Services;
-using BESHStatNG.ExcelCommon;
+using BESHStatNG.Excel.Common;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.JSInterop;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
@@ -297,7 +298,7 @@ public sealed class WorkbookAdapterTests
 
     private static (OfficeOutputPlan Plan, WriteIntent Intent) Output()
     {
-        var document = new OutputDocument([new OutputTableArtifact("table", new BESHStatNG.ResultTableOutputModel(new object[,] { { 1d } }))]);
+        var document = new OutputDocument([new OutputTableArtifact("table", new global::BESHStatNG.Core.ResultTableOutputModel(new object[,] { { 1d } }))]);
         var target = new SpreadsheetOutputTarget { Destination = SpreadsheetOutputDestination.CurrentWorksheet };
         var semantics = OutputSemanticPlanner.Create(document, null, 0.05);
         var layout = OutputLayoutPlanner.Create(document, target, semanticPlan: semantics);

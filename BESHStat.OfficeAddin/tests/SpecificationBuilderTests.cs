@@ -1,5 +1,6 @@
+using global::BESHStatNG.Core;
 using BESHStat.OfficeAddin.Services;
-using BESHStatNG.ExcelCommon;
+using BESHStatNG.Excel.Common;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
 namespace BESHStat.OfficeAddin.Tests;
@@ -10,7 +11,7 @@ public sealed class SpecificationBuilderTests
     internal static SpreadsheetRangeData Source(params object?[][] values) => new() {
         WorkbookId = "workbook-fixture", WorksheetId = "sheet-1", WorksheetName = "Hárok 1", SelectionRevision = "revision-1",
         StartRow = 3, StartColumn = 2, RowCount = values.Length, ColumnCount = values[0].Length,
-        Address = $"B3:{BESHStatNG.RegressionVariableCatalog.NumberToLetters(values[0].Length + 1)}{values.Length + 2}",
+        Address = $"B3:{BESHStatNG.Core.RegressionVariableCatalog.NumberToLetters(values[0].Length + 1)}{values.Length + 2}",
         DateSystem = SpreadsheetDateSystem.Excel1900,
         Rows = values.Select(row => row.Select(v => v switch {
             null => SpreadsheetCellValue.BlankCell(), SpreadsheetCellValue cell => cell,

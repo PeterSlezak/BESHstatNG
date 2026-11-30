@@ -1,9 +1,10 @@
 Option Strict On
 Option Explicit On
+Imports BESHStatNG.Core
 Imports System
 Imports System.Drawing
 Imports System.Globalization
-Imports BESHStatNG.ExcelCommon
+Imports BESHStatNG.Excel.Common
 Imports ComboBox = BESHStatNG.Test.Harness46.FakeControl46
 Namespace Harness46
 Friend Class UibyIDProjection46
@@ -624,8 +625,8 @@ Partial Friend Class Ui8ProportionsProjection46
         Dim mode As String = Me.cbHypothesisType.SelectedItem
         If mode <> "Noninferiority" AndAlso mode <> "Equivalence" Then Return True
 
-        Dim hypothesis = If(mode = "Noninferiority", ExcelCommon.IndependentProportionsHypothesis.Noninferiority, ExcelCommon.IndependentProportionsHypothesis.Equivalence)
-        Dim report = ExcelCommon.ProportionsInputPolicy.ValidateMargin(hypothesis, CDbl(Me.spinBtnMargin_IndProp.Value))
+        Dim hypothesis = If(mode = "Noninferiority", Global.BESHStatNG.Excel.Common.IndependentProportionsHypothesis.Noninferiority, Global.BESHStatNG.Excel.Common.IndependentProportionsHypothesis.Equivalence)
+        Dim report = Global.BESHStatNG.Excel.Common.ProportionsInputPolicy.ValidateMargin(hypothesis, CDbl(Me.spinBtnMargin_IndProp.Value))
         If report.HasErrors Then
             FakeMessages46.Record(report.Issues(0).Message, vbOKOnly, "Data input")
             Me.spinBtnMargin_IndProp.Select()

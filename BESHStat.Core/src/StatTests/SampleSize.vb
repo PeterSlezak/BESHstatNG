@@ -1,6 +1,6 @@
 ﻿Option Explicit On
 
-Imports BESHStatNG.AppInfrastructure
+Imports BESHStatNG.Core.AppInfrastructure
 
 Namespace SampleSizeCalc
 
@@ -322,7 +322,7 @@ Namespace SampleSizeCalc
             End If
 
             Dim zAlpha As Double = GetCriticalNormal(alpha, twoSided)
-            Dim zBeta As Double = distributions.NormSInv(1.0 - beta)
+            Dim zBeta As Double = Global.BESHStatNG.Core.distributions.NormSInv(1.0 - beta)
             Dim logHr As Double = Math.Log(hazardRatioPerUnit)
             Dim effectiveVariance As Double = covariateSd * covariateSd
             Dim attenuation As Double = 1.0 - rSquaredWithOtherCovariates
@@ -679,14 +679,14 @@ Namespace SampleSizeCalc
         Public Function CalculatePairedTTest(diff As Double, sd As Double, alpha As Double, beta As Double) As PairedTTestSampleSizeResult
             Dim crit As Double
 
-            Dim nEst As Double = (sd * (distributions.NormSInv(1.0 - alpha / 2.0) + distributions.NormSInv(1.0 - beta)) / diff) ^ 2
+            Dim nEst As Double = (sd * (Global.BESHStatNG.Core.distributions.NormSInv(1.0 - alpha / 2.0) + Global.BESHStatNG.Core.distributions.NormSInv(1.0 - beta)) / diff) ^ 2
             nEst = StatFunc.RoundUp(nEst, 0)
 
             Dim n As Integer = Convert.ToInt32(Math.Floor(nEst))
 
             If n > 1 Then
                 For i = 0 To 1000
-                    crit = (distributions.T_Inv(alpha / 2, n - 1) + distributions.T_Inv(beta, n - 1)) ^ 2 / (diff / sd) ^ 2
+                    crit = (Global.BESHStatNG.Core.distributions.T_Inv(alpha / 2, n - 1) + Global.BESHStatNG.Core.distributions.T_Inv(beta, n - 1)) ^ 2 / (diff / sd) ^ 2
                     If n > crit Then Exit For
                     n += 1
                 Next
@@ -727,14 +727,14 @@ Namespace SampleSizeCalc
         Public Function CalculateUnpairedTTest(diff As Double, sd As Double, kappa As Double, alpha As Double, beta As Double) As UnpairedTTestSampleSizeResult
             Dim crit As Double
 
-            Dim nEst As Double = (1.0 + 1.0 / kappa) * (sd * (distributions.NormSInv(1.0 - alpha / 2.0) + distributions.NormSInv(1.0 - beta)) / diff) ^ 2
+            Dim nEst As Double = (1.0 + 1.0 / kappa) * (sd * (Global.BESHStatNG.Core.distributions.NormSInv(1.0 - alpha / 2.0) + Global.BESHStatNG.Core.distributions.NormSInv(1.0 - beta)) / diff) ^ 2
             nEst = StatFunc.RoundUp(nEst, 0)
 
             Dim nExperimental As Integer = Convert.ToInt32(Math.Floor(nEst))
 
             If nExperimental > 1 Then
                 For i = 0 To 1000
-                    crit = (1 + 1 / kappa) * (distributions.T_Inv(alpha / 2, nExperimental * (kappa + 1) - 2) + distributions.T_Inv(beta, nExperimental * (kappa + 1) - 2)) ^ 2 / (diff / sd) ^ 2
+                    crit = (1 + 1 / kappa) * (Global.BESHStatNG.Core.distributions.T_Inv(alpha / 2, nExperimental * (kappa + 1) - 2) + Global.BESHStatNG.Core.distributions.T_Inv(beta, nExperimental * (kappa + 1) - 2)) ^ 2 / (diff / sd) ^ 2
                     If nExperimental > crit Then Exit For
                     nExperimental += 1
                 Next
@@ -769,7 +769,7 @@ Namespace SampleSizeCalc
         ''' to the next whole subject count.
         ''' </remarks>
         Public Function CalculateSingleProportion(prop As Double, h0Prop As Double, alpha As Double, beta As Double) As SingleProportionSampleSizeResult
-            Dim nEst As Double = prop * (1.0 - prop) * ((distributions.NormSInv(1.0 - alpha / 2.0) + distributions.NormSInv(1.0 - beta)) / (prop - h0Prop)) ^ 2
+            Dim nEst As Double = prop * (1.0 - prop) * ((Global.BESHStatNG.Core.distributions.NormSInv(1.0 - alpha / 2.0) + Global.BESHStatNG.Core.distributions.NormSInv(1.0 - beta)) / (prop - h0Prop)) ^ 2
             nEst = StatFunc.RoundUp(nEst, 0)
 
             Dim result As New SingleProportionSampleSizeResult
@@ -810,8 +810,8 @@ Namespace SampleSizeCalc
         Public Function CalculateIndependentProportions(controlProp As Double, experimentalProp As Double, kappa As Double, alpha As Double, beta As Double) As IndependentProportionsSampleSizeResult
             Dim pooledProp As Double = (controlProp + experimentalProp / kappa) / (1 + 1 / kappa)
 
-            Dim uncorrectedNExperimental As Double = distributions.NormSInv(1.0 - alpha / 2.0) * Math.Sqrt((1.0 + kappa) * pooledProp * (1.0 - pooledProp))
-            uncorrectedNExperimental = (uncorrectedNExperimental + (distributions.NormSInv(1.0 - beta) * Math.Sqrt(controlProp * (1.0 - controlProp) + kappa * experimentalProp * (1.0 - experimentalProp)))) ^ 2
+            Dim uncorrectedNExperimental As Double = Global.BESHStatNG.Core.distributions.NormSInv(1.0 - alpha / 2.0) * Math.Sqrt((1.0 + kappa) * pooledProp * (1.0 - pooledProp))
+            uncorrectedNExperimental = (uncorrectedNExperimental + (Global.BESHStatNG.Core.distributions.NormSInv(1.0 - beta) * Math.Sqrt(controlProp * (1.0 - controlProp) + kappa * experimentalProp * (1.0 - experimentalProp)))) ^ 2
             uncorrectedNExperimental = (uncorrectedNExperimental / (experimentalProp - controlProp) ^ 2) / kappa
             uncorrectedNExperimental = StatFunc.RoundUp(uncorrectedNExperimental, 0)
 
@@ -840,7 +840,7 @@ Namespace SampleSizeCalc
                                                                 rSquaredWithOtherCovariates As Double) As Double
 
             Dim zAlpha As Double = GetCriticalNormal(alpha, twoSided)
-            Dim zBeta As Double = distributions.NormSInv(1.0 - beta)
+            Dim zBeta As Double = Global.BESHStatNG.Core.distributions.NormSInv(1.0 - beta)
             Dim logHr As Double = Math.Log(hazardRatio)
             Dim attenuation As Double = 1.0 - rSquaredWithOtherCovariates
             Dim informationPerEvent As Double = pControl * pExperimental
@@ -872,8 +872,8 @@ Namespace SampleSizeCalc
             Dim pooledNull As Double = (controlProp + (nullExperimentalProp / controlToExperimentalRatio)) / (1.0 + (1.0 / controlToExperimentalRatio))
             ValidateOpenUnitInterval(pooledNull, "pooledNull")
 
-            Dim zAlpha As Double = distributions.NormSInv(1.0 - alphaOneSided)
-            Dim zBeta As Double = distributions.NormSInv(1.0 - beta)
+            Dim zAlpha As Double = Global.BESHStatNG.Core.distributions.NormSInv(1.0 - alphaOneSided)
+            Dim zBeta As Double = Global.BESHStatNG.Core.distributions.NormSInv(1.0 - beta)
 
             Dim uncorrectedNExperimental As Double = zAlpha * Math.Sqrt((1.0 + controlToExperimentalRatio) * pooledNull * (1.0 - pooledNull))
             uncorrectedNExperimental = (uncorrectedNExperimental + (zBeta * Math.Sqrt(controlProp * (1.0 - controlProp) + controlToExperimentalRatio * experimentalProp * (1.0 - experimentalProp)))) ^ 2
@@ -904,10 +904,10 @@ Namespace SampleSizeCalc
             Dim cAlt As Double = 1.0 + (observationsPerSubject * alternativeIcc) / (1.0 - alternativeIcc)
             Dim scaling As Double = cNull / cAlt
 
-            Dim fCritical As Double = distributions.F_Inv(1.0 - alpha, df1, df2)
+            Dim fCritical As Double = Global.BESHStatNG.Core.distributions.F_Inv(1.0 - alpha, df1, df2)
             Dim threshold As Double = scaling * fCritical
 
-            Return 1.0 - distributions.F_CDF(threshold, df1, df2)
+            Return 1.0 - Global.BESHStatNG.Core.distributions.F_CDF(threshold, df1, df2)
         End Function
 
         Private Function EstimateBlandAltmanLoAHalfWidth(numberOfPairs As Integer,
@@ -919,7 +919,7 @@ Namespace SampleSizeCalc
                 Throw New ArgumentOutOfRangeException(NameOf(numberOfPairs), "At least three paired observations are required.")
             End If
 
-            Dim crit As Double = distributions.T_Inv(1.0 - alpha / 2.0, Math.Max(1, numberOfPairs - 1))
+            Dim crit As Double = Global.BESHStatNG.Core.distributions.T_Inv(1.0 - alpha / 2.0, Math.Max(1, numberOfPairs - 1))
             Dim seLoA As Double = sdDifference * Math.Sqrt((1.0 / numberOfPairs) + ((loaMultiplier * loaMultiplier) / (2.0 * Math.Max(1.0, numberOfPairs - 1.0))))
 
             Return crit * seLoA
@@ -946,9 +946,9 @@ Namespace SampleSizeCalc
 
         Private Function GetCriticalNormal(alpha As Double, twoSided As Boolean) As Double
             If twoSided Then
-                Return distributions.NormSInv(1.0 - alpha / 2.0)
+                Return Global.BESHStatNG.Core.distributions.NormSInv(1.0 - alpha / 2.0)
             Else
-                Return distributions.NormSInv(1.0 - alpha)
+                Return Global.BESHStatNG.Core.distributions.NormSInv(1.0 - alpha)
             End If
         End Function
 

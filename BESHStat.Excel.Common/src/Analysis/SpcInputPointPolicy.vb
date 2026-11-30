@@ -4,9 +4,9 @@ Imports System
 Imports System.Collections.Generic
 Imports System.Globalization
 Imports System.Linq
-Imports BESHStatNG.StatisticalProcessControl
+Imports BESHStatNG.Core.StatisticalProcessControl
 
-Namespace ExcelCommon
+
     Public NotInheritable Class SpcSourcePoint
         Friend Sub New(index As Integer, subgroupId As String, rows As IEnumerable(Of Integer), sources As IEnumerable(Of Integer))
             PointIndex = index : Me.SubgroupId = subgroupId
@@ -85,4 +85,3 @@ Namespace ExcelCommon
             Return distinct.Count
         End Function
     End Class
-End Namespace

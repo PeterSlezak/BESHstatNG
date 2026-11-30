@@ -5,7 +5,7 @@ Option Infer On
 Imports System
 Imports System.Collections.Generic
 Imports System.Globalization
-Imports BESHStatNG.DataManagement
+Imports BESHStatNG.Core.DataManagement
 
 Public Class geeData
     Inherits DataObj

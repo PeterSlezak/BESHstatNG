@@ -1,11 +1,14 @@
 Option Explicit On
 Option Strict On
+Imports BESHStatNG.Excel.Common.Chart34
+Imports BESHStatNG.Excel.Common.Chart34.CdfSeries
+Imports BESHStatNG.Excel.Common.Chart34.DumbbellSeries
 Imports System
 Imports System.Linq
 Imports System.Reflection
 Imports System.Globalization
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
-Imports BESHStatNG
+Imports BESHStatNG.Core, BESHStatNG
 Imports Batch34SeriesFixtures
 Imports Batch34CompletionFixtures
 <TestClass>
@@ -40,7 +43,7 @@ Public Class Graphics34CompletionSeriesTests
         Try
             CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo(culture)
             Dim legacy = GetType(CompletionSeriesCases34).Assembly.GetType("Batch34SeriesFixtures.Legacy" & family & "Series34", True)
-            Dim target = GetType(ExcelCommon.Chart34.CdfChartPreparation34).Assembly.GetType("BESHStatNG.ExcelCommon.Chart34." & family & "Series." & family & "SeriesPreparation34", True)
+            Dim target = GetType(Global.BESHStatNG.Excel.Common.Chart34.CdfChartPreparation34).Assembly.GetType("BESHStatNG.Excel.Common.Chart34." & family & "Series." & family & "SeriesPreparation34", True)
             For Each method In legacy.GetMethods(BindingFlags.Public Or BindingFlags.Static)
                 For index As Integer = 0 To 159
                     Dim expectedError As String = Nothing, actualError As String = Nothing
@@ -72,7 +75,7 @@ Public Class Graphics34CompletionSeriesTests
     <TestMethod>
     Public Sub ConstructorCopiesAndOrdinalIdentity()
         Dim x As Double() = {1, 2}, y As Double() = {3, 4}, amount As Double() = {2, 2}, labels As String() = {"same", "same"}, ordinals As Integer() = {8, 2}
-        Dim actual As New ExcelCommon.Chart34.DumbbellSeries.SeriesPayload34(x, y, amount, labels, ordinals)
+        Dim actual As New Global.BESHStatNG.Excel.Common.Chart34.DumbbellSeries.SeriesPayload34(x, y, amount, labels, ordinals)
         x(0) = 99 : y(0) = 99 : amount(0) = 99 : labels(0) = "changed" : ordinals(0) = 99
         CollectionAssert.AreEqual(New Double() {1, 2}, actual.XValues)
         CollectionAssert.AreEqual(New Double() {3, 4}, actual.YValues)
@@ -80,14 +83,14 @@ Public Class Graphics34CompletionSeriesTests
         CollectionAssert.AreEqual(New String() {"same", "same"}, actual.Labels)
         CollectionAssert.AreEqual(New Integer() {8, 2}, actual.SourceOrdinals)
         Dim data = DumbbellPlotCore.Compute(New String() {"A", "B"}, New Double() {5, 1}, New Double() {2, 3})
-        Dim first = ExcelCommon.Chart34.DumbbellSeries.DumbbellSeriesPreparation34.Endpoints(data.Categories, True)
-        Dim second = ExcelCommon.Chart34.DumbbellSeries.DumbbellSeriesPreparation34.Endpoints(data.Categories, False)
+        Dim first = Global.BESHStatNG.Excel.Common.Chart34.DumbbellSeries.DumbbellSeriesPreparation34.Endpoints(data.Categories, True)
+        Dim second = Global.BESHStatNG.Excel.Common.Chart34.DumbbellSeries.DumbbellSeriesPreparation34.Endpoints(data.Categories, False)
         CollectionAssert.AreEqual(data.Categories.Select(Function(c) c.SourceIndex).ToArray(), first.SourceOrdinals)
         CollectionAssert.AreEqual(New Double() {5, 1}, first.XValues)
         CollectionAssert.AreEqual(New Double() {2, 3}, second.XValues)
-        Dim reference = ExcelCommon.Chart34.CdfSeries.CdfSeriesPreparation34.PercentileReference(2, 25, -1, 0)
+        Dim reference = Global.BESHStatNG.Excel.Common.Chart34.CdfSeries.CdfSeriesPreparation34.PercentileReference(2, 25, -1, 0)
         CollectionAssert.AreEqual(New Double() {-1, 2, 2}, reference.XValues)
         CollectionAssert.AreEqual(New Double() {25, 25, 0}, reference.YValues)
-        Assert.IsNull(ExcelCommon.Chart34.CdfSeries.CdfSeriesPreparation34.PercentileReference(Double.NaN, 25, -1, 0))
+        Assert.IsNull(Global.BESHStatNG.Excel.Common.Chart34.CdfSeries.CdfSeriesPreparation34.PercentileReference(Double.NaN, 25, -1, 0))
     End Sub
 End Class

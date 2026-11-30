@@ -6,8 +6,8 @@ Imports System
 Imports System.Collections.Generic
 Imports System.Globalization
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
-Imports BESHStatNG
-Imports BESHStatNG.regression
+Imports BESHStatNG.Core, BESHStatNG
+Imports BESHStatNG.Core.regression, BESHStatNG.regression
 
 <TestClass()>
 Public Class MixedModelAnalyticGradientTests

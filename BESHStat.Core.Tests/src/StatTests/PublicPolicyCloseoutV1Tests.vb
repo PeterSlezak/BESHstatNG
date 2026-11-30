@@ -2,10 +2,10 @@ Option Explicit On
 Option Strict On
 Imports System
 Imports System.Linq
-Imports BESHStatNG
-Imports BESHStatNG.regression
-Imports BESHStatNG.Reporting
-Imports BESHStatNG.Multivariate
+Imports BESHStatNG, BESHStatNG.Core
+Imports BESHStatNG.Core.regression
+Imports BESHStatNG.Core.Reporting
+Imports BESHStatNG.Core.Multivariate
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
 
 <TestClass, DoNotParallelize>

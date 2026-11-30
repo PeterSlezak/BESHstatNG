@@ -1,9 +1,10 @@
 Option Strict On
+Imports BESHStatNG.Core.distributions
 Imports System
 Imports System.Linq
 Imports System.Threading
-Imports BESHStatNG
-Imports BESHStatNG.parametric
+Imports BESHStatNG, BESHStatNG.Core
+Imports BESHStatNG.Core.parametric
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
 
 <TestClass>
@@ -32,7 +33,7 @@ Public Class Dunnett53Tests
         For Each row In result.Comparisons
             Assert.AreEqual(row.Difference - result.Critical * row.StandardError, row.Lower)
             Assert.AreEqual(Math.Abs(row.Statistic) > result.Critical, row.Reject)
-            Assert.IsTrue(row.AdjustedProbability.Value >= distributions.T_2T(Math.Abs(row.Statistic), 18) - row.AdjustedProbability.ErrorBound)
+            Assert.IsTrue(row.AdjustedProbability.Value >= Global.BESHStatNG.Core.distributions.T_2T(Math.Abs(row.Statistic), 18) - row.AdjustedProbability.ErrorBound)
         Next
         Dim output = Environment.GetEnvironmentVariable("BESH_DUNNETT_CAPTURE")
         If Not String.IsNullOrEmpty(output) Then
@@ -44,13 +45,13 @@ Public Class Dunnett53Tests
     Public Sub SingleContrastIsFiniteDfPooledStudent(df As Double)
         For Each q In {0.0, 1.0, 5.0, 1000.0}
             Dim p = Dunnett53.Tail(q, {5}, 3, df)
-            If distributions.T_2T(q, df) = 0 Then
+            If Global.BESHStatNG.Core.distributions.T_2T(q, df) = 0 Then
                 Assert.IsFalse(p.Available)
                 Assert.IsTrue(p.Diagnostic.Contains("UNDERFLOW"))
                 Continue For
             End If
             Assert.IsTrue(p.Available, p.Diagnostic)
-            Assert.AreEqual(distributions.T_2T(q, df), p.Value)
+            Assert.AreEqual(Global.BESHStatNG.Core.distributions.T_2T(q, df), p.Value)
         Next
     End Sub
     <TestMethod>
@@ -75,7 +76,7 @@ Public Class Dunnett53Tests
         Assert.IsTrue(p.Available, p.Diagnostic)
         Assert.IsTrue(before.Available, before.Diagnostic)
         Assert.IsTrue(p.Value > 0 AndAlso p.Value < before.Value)
-        Dim marginal = distributions.T_2T(q, df)
+        Dim marginal = Global.BESHStatNG.Core.distributions.T_2T(q, df)
         Assert.IsTrue(p.Value + p.ErrorBound >= marginal)
         Assert.IsTrue(p.Value - p.ErrorBound <= Math.Min(1, 3 * marginal))
     End Sub

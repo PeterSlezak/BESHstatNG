@@ -3,7 +3,7 @@ Option Strict On
 
 Imports System
 
-Namespace ExcelCommon
+
     ''' <summary>Spill-array dimensions and source ordinals; no worksheet coordinates.</summary>
     Public NotInheritable Class UdfSpillSlice38
         Public Sub New(sourceRows As Integer, columns As Integer, startRow As Integer)
@@ -44,4 +44,3 @@ Namespace ExcelCommon
             Return New UdfSpillSlice38(rows, columns, If(includeHeader OrElse rows <= 1, 0, 1))
         End Function
     End Class
-End Namespace

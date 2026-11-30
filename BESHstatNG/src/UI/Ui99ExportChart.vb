@@ -1,9 +1,9 @@
 ﻿Imports System.Drawing
 Imports System.Threading
 Imports System.Windows.Forms
-Imports BESHStatNG.AppInfrastructure
+Imports BESHStatNG.Core.AppInfrastructure, BESHStatNG.AppInfrastructure
 Imports ExcelDna.Integration
-Imports Excel = Microsoft.Office.Interop.Excel
+Imports InteropExcel = Microsoft.Office.Interop.Excel
 
 Public Class Ui99ExportChart
 
@@ -25,13 +25,13 @@ Public Class Ui99ExportChart
     ' Represents one entry in cbCharts
     Private Class ChartEntry
         Public Property Name As String                  ' display
-        Public Property Chart As Excel.Chart            ' the chart (always available)
+        Public Property Chart As InteropExcel.Chart            ' the chart (always available)
         Public Property WidthPts As Double              ' points
         Public Property HeightPts As Double             ' points
 
         ' NEW: where it comes from
         Public Property IsChartSheet As Boolean
-        Public Property Worksheet As Excel.Worksheet    ' only for embedded charts
+        Public Property Worksheet As InteropExcel.Worksheet    ' only for embedded charts
         Public Property ChartObjectName As String       ' only for embedded charts
 
         Public Overrides Function ToString() As String
@@ -41,9 +41,9 @@ Public Class Ui99ExportChart
 
 
     ' Call this from Ribbon BEFORE showing the form
-    Public Shared Function WorkbookHasAnyCharts(app As Excel.Application) As Boolean
+    Public Shared Function WorkbookHasAnyCharts(app As InteropExcel.Application) As Boolean
         If app Is Nothing Then Return False
-        Dim wb As Excel.Workbook = Nothing
+        Dim wb As InteropExcel.Workbook = Nothing
         Try
             wb = app.ActiveWorkbook
             If wb Is Nothing Then Return False
@@ -52,9 +52,9 @@ Public Class Ui99ExportChart
             If wb.Charts IsNot Nothing AndAlso wb.Charts.Count > 0 Then Return True
 
             ' 2) Embedded charts (Worksheet.ChartObjects)
-            For Each ws As Excel.Worksheet In wb.Worksheets
+            For Each ws As InteropExcel.Worksheet In wb.Worksheets
                 Try
-                    Dim cos As Excel.ChartObjects = CType(ws.ChartObjects(), Excel.ChartObjects)
+                    Dim cos As InteropExcel.ChartObjects = CType(ws.ChartObjects(), InteropExcel.ChartObjects)
                     If cos IsNot Nothing AndAlso cos.Count > 0 Then Return True
                 Catch
                 End Try
@@ -91,7 +91,7 @@ Public Class Ui99ExportChart
 
 
     ' Helper: get currently selected chart for export
-    Private Function GetSelectedChartForExport() As Excel.Chart
+    Private Function GetSelectedChartForExport() As InteropExcel.Chart
         Dim ce As ChartEntry = TryCast(cbCharts.SelectedItem, ChartEntry)
         If ce Is Nothing Then Return Nothing
         Return ce.Chart
@@ -171,10 +171,10 @@ Public Class Ui99ExportChart
         ExcelAsyncUtil.QueueAsMacro(Sub()
                                         Try
                                             If se.Kind = "worksheet" Then
-                                                Dim ws As Excel.Worksheet = CType(se.SheetObject, Excel.Worksheet)
+                                                Dim ws As InteropExcel.Worksheet = CType(se.SheetObject, InteropExcel.Worksheet)
                                                 ws.Activate()
                                             ElseIf se.Kind = "chartsheet" Then
-                                                Dim ch As Excel.Chart = CType(se.SheetObject, Excel.Chart)
+                                                Dim ch As InteropExcel.Chart = CType(se.SheetObject, InteropExcel.Chart)
                                                 ch.Activate()
                                             End If
                                         Catch
@@ -197,8 +197,8 @@ Public Class Ui99ExportChart
                                                 If ce.Worksheet IsNot Nothing Then ce.Worksheet.Activate()
 
                                                 If ce.Worksheet IsNot Nothing AndAlso Not String.IsNullOrEmpty(ce.ChartObjectName) Then
-                                                    Dim cos As Excel.ChartObjects = CType(ce.Worksheet.ChartObjects(), Excel.ChartObjects)
-                                                    Dim co As Excel.ChartObject = cos.Item(ce.ChartObjectName)
+                                                    Dim cos As InteropExcel.ChartObjects = CType(ce.Worksheet.ChartObjects(), InteropExcel.ChartObjects)
+                                                    Dim co As InteropExcel.ChartObject = cos.Item(ce.ChartObjectName)
                                                     co.Activate()
                                                     ' Optional: ensure it becomes the selection
                                                     co.Select()
@@ -241,16 +241,16 @@ Public Class Ui99ExportChart
         sheetName = Nothing
         chartName = Nothing
 
-        Dim app As Excel.Application = AppGlobals.app
+        Dim app As InteropExcel.Application = AppGlobals.app
         If app Is Nothing OrElse app.ActiveWorkbook Is Nothing Then Return
 
         ' Rule 1: If a chart is active (embedded or chart sheet), select it
         Try
-            Dim activeChart As Excel.Chart = app.ActiveChart
+            Dim activeChart As InteropExcel.Chart = app.ActiveChart
             If activeChart IsNot Nothing Then
                 ' Chart sheet?
                 Try
-                    Dim activeSheetChart As Excel.Chart = TryCast(app.ActiveSheet, Excel.Chart)
+                    Dim activeSheetChart As InteropExcel.Chart = TryCast(app.ActiveSheet, InteropExcel.Chart)
                     If activeSheetChart IsNot Nothing Then
                         sheetKind = "chartsheet"
                         sheetName = activeSheetChart.Name
@@ -263,8 +263,8 @@ Public Class Ui99ExportChart
                 ' Embedded chart: best signal is Selection as ChartObject
                 Try
                     Dim sel As Object = app.Selection
-                    If sel IsNot Nothing AndAlso TypeOf sel Is Excel.ChartObject Then
-                        Dim co As Excel.ChartObject = DirectCast(sel, Excel.ChartObject)
+                    If sel IsNot Nothing AndAlso TypeOf sel Is InteropExcel.ChartObject Then
+                        Dim co As InteropExcel.ChartObject = DirectCast(sel, InteropExcel.ChartObject)
                         sheetKind = "worksheet"
                         sheetName = co.Parent.Name   ' worksheet name
                         chartName = co.Name          ' chartobject name
@@ -275,7 +275,7 @@ Public Class Ui99ExportChart
 
                 ' Fallback: use active sheet + chart name (may match ChartObject name)
                 Try
-                    Dim ws As Excel.Worksheet = TryCast(app.ActiveSheet, Excel.Worksheet)
+                    Dim ws As InteropExcel.Worksheet = TryCast(app.ActiveSheet, InteropExcel.Worksheet)
                     If ws IsNot Nothing Then
                         sheetKind = "worksheet"
                         sheetName = ws.Name
@@ -290,9 +290,9 @@ Public Class Ui99ExportChart
 
         ' Rule 2: if active sheet has embedded charts, select active sheet + first chart
         Try
-            Dim ws As Excel.Worksheet = TryCast(app.ActiveSheet, Excel.Worksheet)
+            Dim ws As InteropExcel.Worksheet = TryCast(app.ActiveSheet, InteropExcel.Worksheet)
             If ws IsNot Nothing Then
-                Dim cos As Excel.ChartObjects = CType(ws.ChartObjects(), Excel.ChartObjects)
+                Dim cos As InteropExcel.ChartObjects = CType(ws.ChartObjects(), InteropExcel.ChartObjects)
                 If cos IsNot Nothing AndAlso cos.Count > 0 Then
                     sheetKind = "worksheet"
                     sheetName = ws.Name
@@ -342,8 +342,8 @@ Public Class Ui99ExportChart
 
     ' Populate both combos
     Private Sub LoadSheetsAndCharts()
-        Dim app As Excel.Application = AppGlobals.app
-        Dim wb As Excel.Workbook = AppGlobals.app.ActiveWorkbook
+        Dim app As InteropExcel.Application = AppGlobals.app
+        Dim wb As InteropExcel.Workbook = AppGlobals.app.ActiveWorkbook
 
         _loading = True
         Try
@@ -354,10 +354,10 @@ Public Class Ui99ExportChart
             cbCharts.Items.Clear()
 
             ' --- Add worksheets that have embedded charts
-            For Each ws As Excel.Worksheet In wb.Worksheets
+            For Each ws As InteropExcel.Worksheet In wb.Worksheets
                 Dim hasCharts As Boolean = False
                 Try
-                    Dim cos As Excel.ChartObjects = CType(ws.ChartObjects(), Excel.ChartObjects)
+                    Dim cos As InteropExcel.ChartObjects = CType(ws.ChartObjects(), InteropExcel.ChartObjects)
                     hasCharts = (cos IsNot Nothing AndAlso cos.Count > 0)
                 Catch
                     hasCharts = False
@@ -374,7 +374,7 @@ Public Class Ui99ExportChart
 
             ' --- Add chart sheets (Workbook.Charts)
             Try
-                For Each ch As Excel.Chart In wb.Charts
+                For Each ch As InteropExcel.Chart In wb.Charts
                     cbSheets.Items.Add(New SheetEntry With {
                     .Kind = "chartsheet",
                     .Name = ch.Name,
@@ -432,7 +432,7 @@ Public Class Ui99ExportChart
         Dim hPx As Integer = CInt(spinBtnHeight.Value)
         Dim quality As Integer = CInt(spinBtnJPGquality.Value)
         Dim fmt As ChartExport.ExportFormat = CType(Me.cbFormat.SelectedItem, ChartExport.ExportFormat)
-        Dim ch As Excel.Chart = GetSelectedChartForExport()
+        Dim ch As InteropExcel.Chart = GetSelectedChartForExport()
 
         If ch Is Nothing Then
             MessageBox.Show(Me, "Please select a chart first.", "Export Chart",
@@ -528,12 +528,12 @@ Public Class Ui99ExportChart
             cbCharts.Items.Clear()
 
             If se.Kind = "worksheet" Then
-                Dim ws As Excel.Worksheet = CType(se.SheetObject, Excel.Worksheet)
-                Dim cos As Excel.ChartObjects = CType(ws.ChartObjects(), Excel.ChartObjects)
+                Dim ws As InteropExcel.Worksheet = CType(se.SheetObject, InteropExcel.Worksheet)
+                Dim cos As InteropExcel.ChartObjects = CType(ws.ChartObjects(), InteropExcel.ChartObjects)
 
                 For i As Integer = 1 To cos.Count
-                    Dim co As Excel.ChartObject = cos.Item(i)
-                    Dim ch As Excel.Chart = co.Chart
+                    Dim co As InteropExcel.ChartObject = cos.Item(i)
+                    Dim ch As InteropExcel.Chart = co.Chart
                     cbCharts.Items.Add(New ChartEntry With {
                                             .Name = co.Name,
                                             .Chart = ch,
@@ -547,7 +547,7 @@ Public Class Ui99ExportChart
                 Next
 
             ElseIf se.Kind = "chartsheet" Then
-                Dim ch As Excel.Chart = CType(se.SheetObject, Excel.Chart)
+                Dim ch As InteropExcel.Chart = CType(se.SheetObject, InteropExcel.Chart)
                 ' For chart sheets: use ChartArea size
                 cbCharts.Items.Add(New ChartEntry With {
                                     .Name = ch.Name,

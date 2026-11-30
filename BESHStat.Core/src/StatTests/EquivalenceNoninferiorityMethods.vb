@@ -3,7 +3,7 @@ Option Strict On
 
 Imports System.Collections.Generic
 Imports System.Linq
-Imports BESHStatNG.AppInfrastructure
+Imports BESHStatNG.Core.AppInfrastructure
 
 
 Namespace equivalencetests
@@ -137,7 +137,7 @@ Namespace equivalencetests
     ''' </summary>
     Public Class BlandAltmanDecisionLimitAssessmentResult
         ''' <summary>Full Bland–Altman result used for the assessment.</summary>
-        Public Property BlandAltman As Agreement.BlandAltmanResult
+        Public Property BlandAltman As Global.BESHStatNG.Core.Agreement.BlandAltmanResult
         ''' <summary>Assessment of the mean bias confidence interval versus the allowable region.</summary>
         Public Property BiasAssessment As MarginCiAssessmentResult
         ''' <summary>Lower acceptable difference limit on the original scale.</summary>
@@ -211,8 +211,8 @@ Namespace equivalencetests
 
             Dim limit As Double = -nonInferiorityMargin
             Dim tStatistic As Double = (comparison.Difference - limit) / comparison.StandardError
-            Dim pValue As Double = 1.0 - distributions.T_CDF(tStatistic, comparison.DegreesOfFreedom)
-            Dim oneSidedCrit As Double = distributions.T_Inv(1.0 - alphaOneSided, comparison.DegreesOfFreedom)
+            Dim pValue As Double = 1.0 - Global.BESHStatNG.Core.distributions.T_CDF(tStatistic, comparison.DegreesOfFreedom)
+            Dim oneSidedCrit As Double = Global.BESHStatNG.Core.distributions.T_Inv(1.0 - alphaOneSided, comparison.DegreesOfFreedom)
             Dim lowerOneSidedLimit As Double = comparison.Difference - (oneSidedCrit * comparison.StandardError)
             Dim ci As ConfidenceIntervalResult = BuildMeanDifferenceConfidenceInterval(comparison.Difference,
                                                                                       comparison.StandardError,
@@ -299,9 +299,9 @@ Namespace equivalencetests
             End If
 
             Dim lowerT As Double = (comparison.Difference - lowerMargin) / comparison.StandardError
-            Dim lowerP As Double = 1.0 - distributions.T_CDF(lowerT, comparison.DegreesOfFreedom)
+            Dim lowerP As Double = 1.0 - Global.BESHStatNG.Core.distributions.T_CDF(lowerT, comparison.DegreesOfFreedom)
             Dim upperT As Double = (comparison.Difference - upperMargin) / comparison.StandardError
-            Dim upperP As Double = distributions.T_CDF(upperT, comparison.DegreesOfFreedom)
+            Dim upperP As Double = Global.BESHStatNG.Core.distributions.T_CDF(upperT, comparison.DegreesOfFreedom)
             Dim tostP As Double = Math.Max(lowerP, upperP)
             Dim ci As ConfidenceIntervalResult = BuildMeanDifferenceConfidenceInterval(comparison.Difference,
                                                                                       comparison.StandardError,
@@ -362,10 +362,10 @@ Namespace equivalencetests
 
             Dim limit As Double = -nonInferiorityMargin
             Dim z As Double = (diff - limit) / se
-            Dim pValue As Double = 1.0 - distributions.PNorm(z)
-            Dim zCrit As Double = distributions.NormSInv(1.0 - alphaOneSided)
+            Dim pValue As Double = 1.0 - Global.BESHStatNG.Core.distributions.PNorm(z)
+            Dim zCrit As Double = Global.BESHStatNG.Core.distributions.NormSInv(1.0 - alphaOneSided)
             Dim lowerOneSided As Double = diff - (zCrit * se)
-            Dim ci As ConfidenceIntervalResult = contingencytable.TwoIndependentProportions(experimentalResponders,
+            Dim ci As ConfidenceIntervalResult = Global.BESHStatNG.Core.contingencytable.TwoIndependentProportions(experimentalResponders,
                                                                                             experimentalTotal,
                                                                                             controlResponders,
                                                                                             controlTotal,
@@ -428,11 +428,11 @@ Namespace equivalencetests
             End If
 
             Dim zLower As Double = (diff - lowerMargin) / se
-            Dim pLower As Double = 1.0 - distributions.PNorm(zLower)
+            Dim pLower As Double = 1.0 - Global.BESHStatNG.Core.distributions.PNorm(zLower)
             Dim zUpper As Double = (diff - upperMargin) / se
-            Dim pUpper As Double = distributions.PNorm(zUpper)
+            Dim pUpper As Double = Global.BESHStatNG.Core.distributions.PNorm(zUpper)
             Dim tostP As Double = Math.Max(pLower, pUpper)
-            Dim ci As ConfidenceIntervalResult = contingencytable.TwoIndependentProportions(experimentalResponders,
+            Dim ci As ConfidenceIntervalResult = Global.BESHStatNG.Core.contingencytable.TwoIndependentProportions(experimentalResponders,
                                                                                             experimentalTotal,
                                                                                             controlResponders,
                                                                                             controlTotal,
@@ -523,7 +523,7 @@ Namespace equivalencetests
             ValidateCounts(experimentalResponders, experimentalTotal, NameOf(experimentalResponders), NameOf(experimentalTotal))
             ValidateOpenUnitInterval(alphaTwoSided, NameOf(alphaTwoSided))
 
-            Return contingencytable.TwoIndependentProportions(experimentalResponders,
+            Return Global.BESHStatNG.Core.contingencytable.TwoIndependentProportions(experimentalResponders,
                                                               experimentalTotal,
                                                               controlResponders,
                                                               controlTotal,
@@ -611,8 +611,8 @@ Namespace equivalencetests
             Dim ci As New ConfidenceIntervalResult With {
                 .alpha = alphaTwoSided,
                 .Estimate = diffStats.Mean,
-                .LowerLimit = diffStats.Mean - (distributions.T_Inv_2T(alphaTwoSided, diffStats.Count - 1) * se),
-                .UpperLimit = diffStats.Mean + (distributions.T_Inv_2T(alphaTwoSided, diffStats.Count - 1) * se),
+                .LowerLimit = diffStats.Mean - (Global.BESHStatNG.Core.distributions.T_Inv_2T(alphaTwoSided, diffStats.Count - 1) * se),
+                .UpperLimit = diffStats.Mean + (Global.BESHStatNG.Core.distributions.T_Inv_2T(alphaTwoSided, diffStats.Count - 1) * se),
                 .StdErr = se
             }
 
@@ -640,14 +640,14 @@ Namespace equivalencetests
             End If
             ValidateOpenUnitInterval(alphaTwoSided, NameOf(alphaTwoSided))
 
-            Dim opts As New Agreement.BlandAltmanOptions With {
+            Dim opts As New Global.BESHStatNG.Core.Agreement.BlandAltmanOptions With {
                 .Alpha = alphaTwoSided,
-                .CiMethod = Agreement.AgreementCiMethod.Analytical,
+                .CiMethod = Global.BESHStatNG.Core.Agreement.AgreementCiMethod.Analytical,
                 .UseTDistribution = True
             }
 
-            Dim ba As New Agreement.BlandAltmanAgreement(referenceValues, testValues, "Reference", "Test", opts)
-            Dim fit As Agreement.BlandAltmanResult = ba.Fit()
+            Dim ba As New Global.BESHStatNG.Core.Agreement.BlandAltmanAgreement(referenceValues, testValues, "Reference", "Test", opts)
+            Dim fit As Global.BESHStatNG.Core.Agreement.BlandAltmanResult = ba.Fit()
             Dim biasAssessment As MarginCiAssessmentResult = AssessConfidenceIntervalAgainstMargins(fit.BiasCI, lowerAllowableLimit, upperAllowableLimit)
 
             Dim observedLoAOk As Boolean = (fit.LowerLoACI.Estimate >= lowerAllowableLimit AndAlso fit.UpperLoACI.Estimate <= upperAllowableLimit)
@@ -681,7 +681,7 @@ Namespace equivalencetests
         ''' <param name="blandAltmanResult">Already fitted Bland–Altman result.</param>
         ''' <param name="lowerAllowableBias">Lower allowable limit on the active Bland–Altman analysis scale.</param>
         ''' <param name="upperAllowableBias">Upper allowable limit on the active Bland–Altman analysis scale.</param>
-        Public Function AssessAllowableBias(blandAltmanResult As Agreement.BlandAltmanResult,
+        Public Function AssessAllowableBias(blandAltmanResult As Global.BESHStatNG.Core.Agreement.BlandAltmanResult,
                                             lowerAllowableBias As Double,
                                             upperAllowableBias As Double) As MarginCiAssessmentResult
 
@@ -703,7 +703,7 @@ Namespace equivalencetests
         ''' <param name="blandAltmanResult">Already fitted Bland–Altman result.</param>
         ''' <param name="lowerAllowableLimit">Lower acceptable limit on the active Bland–Altman analysis scale.</param>
         ''' <param name="upperAllowableLimit">Upper acceptable limit on the active Bland–Altman analysis scale.</param>
-        Public Function AssessBlandAltmanAgainstDecisionLimits(blandAltmanResult As Agreement.BlandAltmanResult,
+        Public Function AssessBlandAltmanAgainstDecisionLimits(blandAltmanResult As Global.BESHStatNG.Core.Agreement.BlandAltmanResult,
                                                                lowerAllowableLimit As Double,
                                                                upperAllowableLimit As Double) As BlandAltmanDecisionLimitAssessmentResult
 
@@ -815,7 +815,7 @@ Namespace equivalencetests
         Private Function BuildMeanDifferenceConfidenceInterval(difference As Double, standardError As Double, degreesOfFreedom As Double,
                                                                alphaTwoSided As Double) As ConfidenceIntervalResult
             ValidateOpenUnitInterval(alphaTwoSided, NameOf(alphaTwoSided))
-            Dim tCrit As Double = distributions.T_Inv_2T(alphaTwoSided, degreesOfFreedom)
+            Dim tCrit As Double = Global.BESHStatNG.Core.distributions.T_Inv_2T(alphaTwoSided, degreesOfFreedom)
 
             Return New ConfidenceIntervalResult With {
                 .alpha = alphaTwoSided,

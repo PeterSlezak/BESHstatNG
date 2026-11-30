@@ -141,7 +141,7 @@ Namespace CausalInference
             Next
 
             Dim values As Double() = groupWeights.ToArray()
-            Dim nonZero As Double() = values.Where(Function(w) AppInfrastructure.IsFinite(w) AndAlso w > 0.0).ToArray()
+            Dim nonZero As Double() = values.Where(Function(w) Global.BESHStatNG.Core.AppInfrastructure.IsFinite(w) AndAlso w > 0.0).ToArray()
             Dim row As New PsmWeightDiagnosticsRow With {
                 .SampleName = sampleName,
                 .GroupName = groupName,
@@ -168,7 +168,7 @@ Namespace CausalInference
             row.MinWeight = nonZero.Min()
             row.MaxWeight = nonZero.Max()
             row.WeightVariance = If(nonZero.Length > 1, PsmMath.Variance(nonZero, True), 0.0)
-            row.CoefficientOfVariation = If(row.MeanWeight > 0.0 AndAlso AppInfrastructure.IsFinite(row.WeightVariance), Math.Sqrt(Math.Max(0.0, row.WeightVariance)) / row.MeanWeight, Double.NaN)
+            row.CoefficientOfVariation = If(row.MeanWeight > 0.0 AndAlso Global.BESHStatNG.Core.AppInfrastructure.IsFinite(row.WeightVariance), Math.Sqrt(Math.Max(0.0, row.WeightVariance)) / row.MeanWeight, Double.NaN)
             row.EffectiveSampleSize = PsmMath.EffectiveSampleSize(nonZero)
             row.EffectiveSampleSizeRatio = If(row.N > 0, row.EffectiveSampleSize / Convert.ToDouble(row.N), Double.NaN)
             row.ExtremeWeightN = System.Linq.Enumerable.Count(nonZero, Function(w) w > extremeWeightCutoff)
@@ -176,7 +176,7 @@ Namespace CausalInference
             Dim flags As New List(Of String)()
             If row.EffectiveSampleSizeRatio < 0.5 Then flags.Add("Low ESS")
             If row.ExtremeWeightN > 0 Then flags.Add("Extreme weights")
-            If AppInfrastructure.IsFinite(row.CoefficientOfVariation) AndAlso row.CoefficientOfVariation > 2.0 Then flags.Add("High CV")
+            If Global.BESHStatNG.Core.AppInfrastructure.IsFinite(row.CoefficientOfVariation) AndAlso row.CoefficientOfVariation > 2.0 Then flags.Add("High CV")
             row.Flag = If(flags.Count = 0, "OK", String.Join(",", flags.ToArray()))
             Return row
         End Function
@@ -186,7 +186,7 @@ Namespace CausalInference
             If scores Is Nothing OrElse scores.Length <> input.RowCount Then Throw New ArgumentException("Scores length must match input row count.")
             If weights IsNot Nothing AndAlso weights.Length <> input.RowCount Then Throw New ArgumentException("Weights length must match input row count.")
             If binCount < 2 Then binCount = 20
-            If weights Is Nothing Then weights = Matrix.MatrixArithmeticCore.ConstantVector(input.RowCount - 1)
+            If weights Is Nothing Then weights = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.ConstantVector(input.RowCount - 1)
 
             Dim result As New PsmOverlapDiagnosticsResult()
             Dim treatedScores = ScoresForGroup(input, scores, True)
@@ -285,19 +285,19 @@ Namespace CausalInference
                     .SmdAfterWeighting = smdWeight,
                     .MaxAbsAfter = maxAfter,
                     .Threshold = threshold,
-                    .Flag = If(AppInfrastructure.IsFinite(maxAfter) AndAlso maxAfter > threshold, "Review", "OK")
+                    .Flag = If(Global.BESHStatNG.Core.AppInfrastructure.IsFinite(maxAfter) AndAlso maxAfter > threshold, "Review", "OK")
                 })
             Next
 
-            Return rows.OrderByDescending(Function(r) If(AppInfrastructure.IsFinite(r.MaxAbsAfter), r.MaxAbsAfter, 0.0)).ThenBy(Function(r) r.VariableName).ToList()
+            Return rows.OrderByDescending(Function(r) If(Global.BESHStatNG.Core.AppInfrastructure.IsFinite(r.MaxAbsAfter), r.MaxAbsAfter, 0.0)).ThenBy(Function(r) r.VariableName).ToList()
         End Function
 
         Private Shared Function MaxFiniteAbs(ParamArray values() As Double) As Double
             Dim best As Double = Double.NaN
             For Each v In values
-                If AppInfrastructure.IsFinite(v) Then
+                If Global.BESHStatNG.Core.AppInfrastructure.IsFinite(v) Then
                     Dim av As Double = Math.Abs(v)
-                    If Not AppInfrastructure.IsFinite(best) OrElse av > best Then best = av
+                    If Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(best) OrElse av > best Then best = av
                 End If
             Next
             Return best
@@ -358,7 +358,7 @@ Namespace CausalInference
                         overlapSum += h
                         numerators(i) = h * (m1(i) - m0(i)) + (1.0 - e) * t * (y - m1(i)) - e * (1.0 - t) * (y - m0(i))
                     Next
-                    If overlapSum <= 0 OrElse Not AppInfrastructure.IsFinite(overlapSum) Then Throw New ArgumentException("AIPW ATO could not be estimated because the overlap weights sum to zero.")
+                    If overlapSum <= 0 OrElse Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(overlapSum) Then Throw New ArgumentException("AIPW ATO could not be estimated because the overlap weights sum to zero.")
                     Dim scale As Double = Convert.ToDouble(input.RowCount) / overlapSum
                     For i As Integer = 0 To input.RowCount - 1
                         contributions.Add(numerators(i) * scale)
@@ -383,7 +383,7 @@ Namespace CausalInference
                     Next
             End Select
 
-            Dim vals As Double() = contributions.Where(Function(v) AppInfrastructure.IsFinite(v)).ToArray()
+            Dim vals As Double() = contributions.Where(Function(v) Global.BESHStatNG.Core.AppInfrastructure.IsFinite(v)).ToArray()
             If vals.Length = 0 Then Return result
             Dim est As Double = vals.Average()
             Dim se As Double = If(vals.Length > 1, Math.Sqrt(PsmMath.Variance(vals, True) / Convert.ToDouble(vals.Length)), Double.NaN)
@@ -394,8 +394,8 @@ Namespace CausalInference
                 .OutcomeType = PsmOutcomeAnalysis.InferOutcomeType(input.Outcome),
                 .Estimate = est,
                 .StandardError = se,
-                .LowerConfidenceLimit = If(AppInfrastructure.IsFinite(se), est - 1.95996398454005 * se, Double.NaN),
-                .UpperConfidenceLimit = If(AppInfrastructure.IsFinite(se), est + 1.95996398454005 * se, Double.NaN),
+                .LowerConfidenceLimit = If(Global.BESHStatNG.Core.AppInfrastructure.IsFinite(se), est - 1.95996398454005 * se, Double.NaN),
+                .UpperConfidenceLimit = If(Global.BESHStatNG.Core.AppInfrastructure.IsFinite(se), est + 1.95996398454005 * se, Double.NaN),
                 .TreatedMean = MeanByGroup(input, True),
                 .ControlMean = MeanByGroup(input, False),
                 .EffectiveTreatedN = System.Linq.Enumerable.Count(input.Treatment, Function(v) v >= 0.5),
@@ -439,12 +439,12 @@ Namespace CausalInference
             Dim warnings As New List(Of String)()
             Try
                 Dim fault As Integer = 0
-                Dim chol As Double(,) = Matrix.MatrixFactorizationCore.Cholesky(xtx, fault, False)
+                Dim chol As Double(,) = Global.BESHStatNG.Core.Matrix.MatrixFactorizationCore.Cholesky(xtx, fault, False)
                 If fault = 0 Then
-                    coefficients = Matrix.MatrixFactorizationCore.CholeskySolve(chol, xty)
+                    coefficients = Global.BESHStatNG.Core.Matrix.MatrixFactorizationCore.CholeskySolve(chol, xty)
                 Else
                     warnings.Add("Outcome model information matrix was not positive definite; using Matrix.MatInv fallback.")
-                    coefficients = Matrix.MatrixArithmeticCore.MultiplyVector(Matrix.MatrixDecompositionCore.InvertMatrix(xtx, "CHOL"), xty)
+                    coefficients = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.MultiplyVector(Global.BESHStatNG.Core.Matrix.MatrixDecompositionCore.InvertMatrix(xtx, "CHOL"), xty)
                 End If
             Catch ex As Exception
                 warnings.Add("Outcome model could not be fitted: " & ex.Message)
@@ -458,7 +458,7 @@ Namespace CausalInference
                 For i As Integer = 0 To input.RowCount - 1
                     If (input.Treatment(i) >= 0.5) <> treated Then Continue For
                     Dim pred As Double = PredictOutcome(input, coefficients, i)
-                    If AppInfrastructure.IsFinite(pred) Then residuals.Add(input.Outcome(i) - pred)
+                    If Global.BESHStatNG.Core.AppInfrastructure.IsFinite(pred) Then residuals.Add(input.Outcome(i) - pred)
                 Next
             End If
 
@@ -486,7 +486,7 @@ Namespace CausalInference
             Dim x As Double() = DesignRow(input, rowIndex)
             Dim yhat As Double = 0.0
             For j As Integer = 0 To coefficients.Length - 1
-                If Not AppInfrastructure.IsFinite(coefficients(j)) Then Return Double.NaN
+                If Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(coefficients(j)) Then Return Double.NaN
                 yhat += coefficients(j) * x(j)
             Next
             Return yhat

@@ -4,8 +4,8 @@ Option Strict On
 Imports System.Globalization
 Imports System.IO
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
-Imports BESHStatNG
-Imports BESHStatNG.AppInfrastructure
+Imports BESHStatNG, BESHStatNG.Core
+Imports BESHStatNG.Core.AppInfrastructure
 
 <TestClass>
 Public Class SettingsAndPValueTests

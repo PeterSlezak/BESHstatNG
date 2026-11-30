@@ -5,14 +5,14 @@ Imports System
 Imports System.Linq
 Imports System.Globalization
 Imports System.Collections.Generic
-Imports BESHStatNG
+Imports BESHStatNG.Core, BESHStatNG
 Namespace Global.Batch34CompletionFixtures
 Public Module LegacyBulletShapes34
 Private Function MapX(value As Double, plotLeft As Double, plotWidth As Double) As Double
-Return BESHStatNG.BulletMeasuredGeometryCore.MapX(value, plotLeft, plotWidth)
+Return Global.BESHStatNG.Core.BulletMeasuredGeometryCore.MapX(value, plotLeft, plotWidth)
 End Function
 Private Function Clip01(value As Double) As Double
-Return BESHStatNG.BulletMeasuredGeometryCore.Clip01(value)
+Return Global.BESHStatNG.Core.BulletMeasuredGeometryCore.Clip01(value)
 End Function
     Public Function Band(normalizedStart As Double, normalizedEnd As Double, plotLeft As Double, plotWidth As Double) As BulletBandGeometry
         Dim x1 As Double = MapX(normalizedStart, plotLeft, plotWidth)
@@ -123,10 +123,10 @@ Public NotInheritable Class BulletTargetLabelGeometry
 End Class
 Public Module LegacySankeyShapes34
 Private Function MapX(value As Double, stageLeft As Double, stageRight As Double) As Double
-Return BESHStatNG.SankeyMeasuredGeometryCore.MapX(value, stageLeft, stageRight)
+Return Global.BESHStatNG.Core.SankeyMeasuredGeometryCore.MapX(value, stageLeft, stageRight)
 End Function
 Private Function MapY(value As Double, plotTop As Double, plotHeight As Double) As Double
-Return BESHStatNG.SankeyMeasuredGeometryCore.MapY(value, plotTop, plotHeight)
+Return Global.BESHStatNG.Core.SankeyMeasuredGeometryCore.MapY(value, plotTop, plotHeight)
 End Function
     Public Function Ribbon(sourceNodeX As Double, targetNodeX As Double, nodeWidth As Double, sourceTopValue As Double, targetTopValue As Double, thickness As Double, curvature As Double, stageLeft As Double, stageRight As Double, plotTop As Double, plotHeight As Double) As SankeyRibbonGeometry
         Dim sourceCentreX As Double = MapX(sourceNodeX, stageLeft, stageRight)

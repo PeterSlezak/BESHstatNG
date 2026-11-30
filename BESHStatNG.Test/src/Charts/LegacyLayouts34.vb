@@ -2,7 +2,7 @@ Option Explicit On
 Option Strict Off
 Imports System
 Imports System.Collections.Generic
-Imports BESHStatNG
+Imports BESHStatNG.Core, BESHStatNG
 Namespace Global.BESHStatNG.TestFixtures34
 Public Module LegacyBulletLayout34
     Public NotInheritable Class DrawingLayout

@@ -5,7 +5,7 @@ Imports System
 Imports System.Collections.Generic
 Imports System.Collections.ObjectModel
 
-Namespace ExcelCommon
+
 
     ''' <summary>One subject at risk over (entry, time], with an explicit event/censor indicator.</summary>
     Public NotInheritable Class SpreadsheetSurvivalObservation
@@ -252,4 +252,3 @@ Namespace ExcelCommon
         Public Property FixedEffectColumnIndices As Integer() = Array.Empty(Of Integer)()
         Public Property RandomGroupColumnIndices As Integer() = Array.Empty(Of Integer)()
     End Class
-End Namespace

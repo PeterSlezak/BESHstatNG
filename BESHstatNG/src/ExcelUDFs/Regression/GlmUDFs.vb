@@ -1,11 +1,15 @@
 ﻿Option Explicit On
 Option Strict On
+Imports BESHStatNG.Core
+Imports BESHStatNG.Core.Reporting
+Imports BESHStatNG.Core.WorksheetCompatibility
+Imports BESHStatNG.Excel.Common
 
 Imports System
 Imports System.Collections.Concurrent
 Imports System.Collections.Generic
 Imports System.Globalization
-Imports BESHStatNG.regression
+Imports BESHStatNG.Core.regression, BESHStatNG.regression
 Imports ExcelDna.Integration
 
 Namespace WorksheetFunctions
@@ -270,8 +274,8 @@ Namespace WorksheetFunctions
                 Dim rowIds() As Integer = imported.RowIds
 
                 If fitData Is Nothing OrElse fitVarNames Is Nothing OrElse fitVarNames.Length < 1 Then Return ExcelError.ExcelErrorValue
-                If Not Global.BESHStatNG.WorksheetCompatibility.UdfNumericPreparation38.HasOnlyFinite(fitOffset) Then Return ExcelError.ExcelErrorValue
-                If Not Global.BESHStatNG.WorksheetCompatibility.UdfNumericPreparation38.HasOnlyFinite(fitWeights, True) Then Return ExcelError.ExcelErrorValue
+                If Not Global.BESHStatNG.Core.WorksheetCompatibility.UdfNumericPreparation38.HasOnlyFinite(fitOffset) Then Return ExcelError.ExcelErrorValue
+                If Not Global.BESHStatNG.Core.WorksheetCompatibility.UdfNumericPreparation38.HasOnlyFinite(fitWeights, True) Then Return ExcelError.ExcelErrorValue
 
                 Dim interceptFlag As Boolean = GetOptionalBool(includeIntercept, True)
                 If Not interceptFlag AndAlso fitVarNames.Length < 2 Then Return ExcelError.ExcelErrorNum
@@ -294,28 +298,28 @@ Namespace WorksheetFunctions
                     If Double.IsNaN(dispersionValue) OrElse Double.IsInfinity(dispersionValue) OrElse dispersionValue <= 0.0R Then Return ExcelError.ExcelErrorNum
                 End If
 
-                Dim fam As regression.Family = regression.createFamily(familyCode, dispersionValue)
+                Dim fam As Global.BESHStatNG.Core.regression.Family = Global.BESHStatNG.Core.regression.createFamily(familyCode, dispersionValue)
                 If fam Is Nothing Then Return ExcelError.ExcelErrorValue
 
                 Dim linkName As String = Global.BESHStatNG.UdfDataImport.GetRegressionLinkName(link, fam.ToString())
                 If String.IsNullOrWhiteSpace(linkName) Then Return ExcelError.ExcelErrorValue
                 If Not fam.testLink(linkName) Then Return ExcelError.ExcelErrorValue
 
-                Dim lnk As regression.Link = Nothing
+                Dim lnk As Global.BESHStatNG.Core.regression.Link = Nothing
                 If String.Equals(linkName, "Power", StringComparison.OrdinalIgnoreCase) Then
                     If IsMissingArg(power) Then Return ExcelError.ExcelErrorNum
                     Dim powerValue As Double = GetOptionalDouble(power, Double.NaN)
                     If Double.IsNaN(powerValue) OrElse Double.IsInfinity(powerValue) OrElse powerValue = 0.0R Then Return ExcelError.ExcelErrorNum
-                    lnk = regression.createLink("Power", powerValue)
+                    lnk = Global.BESHStatNG.Core.regression.createLink("Power", powerValue)
                 Else
-                    lnk = regression.createLink(linkName)
+                    lnk = Global.BESHStatNG.Core.regression.createLink(linkName)
                 End If
                 If lnk Is Nothing Then Return ExcelError.ExcelErrorValue
 
                 Dim mdl As New GLM(fam, lnk)
                 mdl.bHosmerLemeshow = True
-                Global.BESHStatNG.ExcelCommon.RegressionRequestPolicy.ConfigureUdfGlmFit(mdl,
-                    New Global.BESHStatNG.ExcelCommon.RegressionOptions With {.Alpha = alphaValue, .MaximumIterations = maxIterValue, .Epsilon = tolValue,
+                Global.BESHStatNG.Excel.Common.RegressionRequestPolicy.ConfigureUdfGlmFit(mdl,
+                    New Global.BESHStatNG.Excel.Common.RegressionOptions With {.Alpha = alphaValue, .MaximumIterations = maxIterValue, .Epsilon = tolValue,
                         .Residuals = False, .Covariance = False, .IterationDetails = False})
                 mdl.data(fitData,
                          rowIds,
@@ -333,11 +337,11 @@ Namespace WorksheetFunctions
                 Dim h As New GlmHandle With {
                     .Handle = handleKey,
                     .Model = mdl,
-                    .VarNames = Global.BESHStatNG.ExcelCommon.UdfScalarUtilitiesMetadata38.CloneStringArray(If(mdl.results.varNames, New String() {})),
-                    .ExpandedPredictorNames = Global.BESHStatNG.ExcelCommon.UdfScalarUtilitiesMetadata38.CloneStringArray(fitPredictorNames),
-                    .RawVarNames = Global.BESHStatNG.ExcelCommon.UdfScalarUtilitiesMetadata38.CloneStringArray(If(designBuild.FullRawPredictorNames, New String() {})),
-                    .RawPredictorKeys = Global.BESHStatNG.ExcelCommon.UdfScalarUtilitiesMetadata38.CloneStringArray(If(designBuild.FullRawPredictorKeys, New String() {})),
-                    .RawPredictorAbsoluteLetters = Global.BESHStatNG.ExcelCommon.UdfScalarUtilitiesMetadata38.CloneStringArray(If(designBuild.FullRawPredictorAbsoluteLetters, New String() {})),
+                    .VarNames = Global.BESHStatNG.Excel.Common.UdfScalarUtilitiesMetadata38.CloneStringArray(If(mdl.results.varNames, New String() {})),
+                    .ExpandedPredictorNames = Global.BESHStatNG.Excel.Common.UdfScalarUtilitiesMetadata38.CloneStringArray(fitPredictorNames),
+                    .RawVarNames = Global.BESHStatNG.Excel.Common.UdfScalarUtilitiesMetadata38.CloneStringArray(If(designBuild.FullRawPredictorNames, New String() {})),
+                    .RawPredictorKeys = Global.BESHStatNG.Excel.Common.UdfScalarUtilitiesMetadata38.CloneStringArray(If(designBuild.FullRawPredictorKeys, New String() {})),
+                    .RawPredictorAbsoluteLetters = Global.BESHStatNG.Excel.Common.UdfScalarUtilitiesMetadata38.CloneStringArray(If(designBuild.FullRawPredictorAbsoluteLetters, New String() {})),
                     .DesignSpec = designBuild.DesignSpec,
                     .OmitCategoricalReference = True,
                     .HasOffset = (fitOffset IsNot Nothing),
@@ -419,7 +423,7 @@ Namespace WorksheetFunctions
 
                 Dim names() As String = BuildParameterNames(h, beta.Length)
                 Dim hdr As Boolean = GetOptionalBool(includeHeader, True)
-                Dim out As Object(,) = Global.BESHStatNG.ExcelCommon.UdfRegressionFamilyReportPreparation38.BuildGlmCoefficientTable(beta, se, names, hdr, alphaValue, h.InterceptIncluded)
+                Dim out As Object(,) = Global.BESHStatNG.Excel.Common.UdfRegressionFamilyReportPreparation38.BuildGlmCoefficientTable(beta, se, names, hdr, alphaValue, h.InterceptIncluded)
 
                 Return PreparePValueTableForUdf(out, 6)
 
@@ -474,14 +478,14 @@ Namespace WorksheetFunctions
                 If vals.GetLength(0) <> labels.Length Then Return ExcelError.ExcelErrorNA
 
                 Dim extraRows As Integer = 1
-                If TypeOf h.Model.pFamily Is regression.Binomial Then extraRows += 2
+                If TypeOf h.Model.pFamily Is Global.BESHStatNG.Core.regression.Binomial Then extraRows += 2
                 If Not String.IsNullOrWhiteSpace(h.Model.strError) Then extraRows += 1
 
                 Dim hdr As Boolean = GetOptionalBool(includeHeader, True)
                 Dim r As Integer = 0
-                Dim out As Object(,) = Global.BESHStatNG.ExcelCommon.UdfRegressionFamilyReportPreparation38.BuildRegressionTestsPrefix(labels, vals, hdr, extraRows, r)
+                Dim out As Object(,) = Global.BESHStatNG.Excel.Common.UdfRegressionFamilyReportPreparation38.BuildRegressionTestsPrefix(labels, vals, hdr, extraRows, r)
 
-                If TypeOf h.Model.pFamily Is regression.Binomial Then
+                If TypeOf h.Model.pFamily Is Global.BESHStatNG.Core.regression.Binomial Then
                     out(r, 0) = "Cases where Y>0"
                     out(r, 1) = h.Model.pSuccess
                     out(r, 2) = ""
@@ -684,7 +688,7 @@ Namespace WorksheetFunctions
 
                     nRows = imported.nRows
                     offsetVals = If(imported.bOffset, imported.OffsetData, Nothing)
-                    If Not Global.BESHStatNG.WorksheetCompatibility.UdfNumericPreparation38.HasOnlyFinite(offsetVals) Then Return ExcelError.ExcelErrorValue
+                    If Not Global.BESHStatNG.Core.WorksheetCompatibility.UdfNumericPreparation38.HasOnlyFinite(offsetVals) Then Return ExcelError.ExcelErrorValue
                 End If
 
                 Dim beta() As Double = h.Model.results.Coeffs_est
@@ -692,10 +696,10 @@ Namespace WorksheetFunctions
 
                 Dim hdr As Boolean = GetOptionalBool(includeHeader, True)
                 Dim r0 As Integer = 0
-                Dim out As Object(,) = Global.BESHStatNG.ExcelCommon.UdfCoxGeeReportPreparation38.CreateGeePredictionTable(nRows, hdr, r0)
+                Dim out As Object(,) = Global.BESHStatNG.Excel.Common.UdfCoxGeeReportPreparation38.CreateGeePredictionTable(nRows, hdr, r0)
 
                 For i As Integer = 0 To nRows - 1
-                    Dim eta As Double = Global.BESHStatNG.WorksheetCompatibility.UdfNumericPreparation38.ComputeLinearPredictor(expandedX, i, beta, h.InterceptIncluded, offsetVals)
+                    Dim eta As Double = Global.BESHStatNG.Core.WorksheetCompatibility.UdfNumericPreparation38.ComputeLinearPredictor(expandedX, i, beta, h.InterceptIncluded, offsetVals)
                     Dim mu As Double = h.Model.pLink.inverse(eta)
 
                     out(r0 + i, 0) = SafeExcelNumber(mu)
@@ -775,7 +779,7 @@ Namespace WorksheetFunctions
                 Dim h As GlmHandle = Nothing
                 If Not UdfCacheHelpers.TryGetCachedHandle(handle, _glmCache, h) Then Return ExcelError.ExcelErrorNA
                 If h Is Nothing OrElse h.Model Is Nothing Then Return ExcelError.ExcelErrorNA
-                If Not TypeOf h.Model.pFamily Is regression.Binomial Then Return ExcelError.ExcelErrorValue
+                If Not TypeOf h.Model.pFamily Is Global.BESHStatNG.Core.regression.Binomial Then Return ExcelError.ExcelErrorValue
 
                 Dim cutoff As Double = 0.5R
                 If Not TryGetSingleThresholdFromArg(threshold, cutoff, 0.5R) Then Return ExcelError.ExcelErrorValue
@@ -785,7 +789,7 @@ Namespace WorksheetFunctions
                 Dim p() As Double = h.Model.PredictedResponses
                 Dim w() As Double = h.Model.ObservationWeights
 
-                Dim summary As regression.BinaryClassificationSummary = Global.BESHStatNG.regression.BinaryClassificationCore.ComputeBinarySummary(y, p, cutoff, w)
+                Dim summary As Global.BESHStatNG.Core.regression.BinaryClassificationSummary = Global.BESHStatNG.Core.regression.BinaryClassificationCore.ComputeBinarySummary(y, p, cutoff, w)
 
                 Return ConvertBinaryClassificationOutputForExcel(BinaryClassificationReporting.BuildBinaryCrosstabUdfOutput(summary, hdr))
 
@@ -848,7 +852,7 @@ Namespace WorksheetFunctions
                 Dim h As GlmHandle = Nothing
                 If Not UdfCacheHelpers.TryGetCachedHandle(handle, _glmCache, h) Then Return ExcelError.ExcelErrorNA
                 If h Is Nothing OrElse h.Model Is Nothing Then Return ExcelError.ExcelErrorNA
-                If Not TypeOf h.Model.pFamily Is regression.Binomial Then Return ExcelError.ExcelErrorValue
+                If Not TypeOf h.Model.pFamily Is Global.BESHStatNG.Core.regression.Binomial Then Return ExcelError.ExcelErrorValue
 
                 Dim thresholdVector() As Double = Nothing
                 If Not TryGetOptionalThresholdVector(thresholds, thresholdVector) Then Return ExcelError.ExcelErrorValue
@@ -858,7 +862,7 @@ Namespace WorksheetFunctions
                 Dim p() As Double = h.Model.PredictedResponses
                 Dim w() As Double = h.Model.ObservationWeights
 
-                Dim rows As List(Of regression.BinaryThresholdRow) = Global.BESHStatNG.regression.BinaryClassificationCore.BuildThresholdTable(y, p, thresholdVector, w)
+                Dim rows As List(Of Global.BESHStatNG.Core.regression.BinaryThresholdRow) = Global.BESHStatNG.Core.regression.BinaryClassificationCore.BuildThresholdTable(y, p, thresholdVector, w)
 
                 Return ConvertBinaryClassificationOutputForExcel(BinaryClassificationReporting.BuildThresholdTableUdfOutput(rows, hdr))
 
@@ -927,7 +931,7 @@ Namespace WorksheetFunctions
                 Dim h As GlmHandle = Nothing
                 If Not UdfCacheHelpers.TryGetCachedHandle(handle, _glmCache, h) Then Return ExcelError.ExcelErrorNA
                 If h Is Nothing OrElse h.Model Is Nothing Then Return ExcelError.ExcelErrorNA
-                If Not TypeOf h.Model.pFamily Is regression.Binomial Then Return ExcelError.ExcelErrorValue
+                If Not TypeOf h.Model.pFamily Is Global.BESHStatNG.Core.regression.Binomial Then Return ExcelError.ExcelErrorValue
 
                 Dim binCount As Integer = 10
                 If Not TryGetOptionalPositiveInteger(bins, binCount, 10, 2) Then Return ExcelError.ExcelErrorValue
@@ -938,7 +942,7 @@ Namespace WorksheetFunctions
                 Dim p() As Double = h.Model.PredictedResponses
                 Dim w() As Double = h.Model.ObservationWeights
 
-                Dim rows As List(Of regression.CalibrationBinSummary) = Global.BESHStatNG.regression.BinaryClassificationCore.BuildCalibrationBins(y, p, binCount, w, methodName)
+                Dim rows As List(Of Global.BESHStatNG.Core.regression.CalibrationBinSummary) = Global.BESHStatNG.Core.regression.BinaryClassificationCore.BuildCalibrationBins(y, p, binCount, w, methodName)
 
                 Return ConvertBinaryClassificationOutputForExcel(BinaryClassificationReporting.BuildCalibrationTableUdfOutput(rows, hdr))
 
@@ -988,15 +992,15 @@ Namespace WorksheetFunctions
                 Dim h As GlmHandle = Nothing
                 If Not UdfCacheHelpers.TryGetCachedHandle(handle, _glmCache, h) Then Return ExcelError.ExcelErrorNA
                 If h Is Nothing OrElse h.Model Is Nothing Then Return ExcelError.ExcelErrorNA
-                If Not TypeOf h.Model.pFamily Is regression.Binomial Then Return ExcelError.ExcelErrorValue
+                If Not TypeOf h.Model.pFamily Is Global.BESHStatNG.Core.regression.Binomial Then Return ExcelError.ExcelErrorValue
 
                 Dim hdr As Boolean = GetOptionalBool(includeHeader, True)
                 Dim y() As Double = h.Model.ObservedResponses
                 Dim p() As Double = h.Model.PredictedResponses
                 Dim w() As Double = h.Model.ObservationWeights
 
-                Dim score As Double = Global.BESHStatNG.regression.BinaryClassificationCore.ComputeBrierScore(y, p, w)
-                Dim eventRate As Double = Global.BESHStatNG.WorksheetCompatibility.UdfNumericPreparation38.ComputeBinaryEventRate(y, w)
+                Dim score As Double = Global.BESHStatNG.Core.regression.BinaryClassificationCore.ComputeBrierScore(y, p, w)
+                Dim eventRate As Double = Global.BESHStatNG.Core.WorksheetCompatibility.UdfNumericPreparation38.ComputeBinaryEventRate(y, w)
 
                 Return ConvertBinaryClassificationOutputForExcel(BinaryClassificationReporting.BuildBrierScoreUdfOutput(score, y.Length, eventRate, hdr))
 
@@ -1041,12 +1045,12 @@ Namespace WorksheetFunctions
                 nextIndex = 1
             End If
 
-            Return Global.BESHStatNG.ExcelCommon.UdfRegressionFamilyReportPreparation38.CompleteRegressionParameterNames(out, nextIndex, h.VarNames)
+            Return Global.BESHStatNG.Excel.Common.UdfRegressionFamilyReportPreparation38.CompleteRegressionParameterNames(out, nextIndex, h.VarNames)
 
         End Function
 
         Friend Function ParseGlmResidualType(v As Object) As String
-            Return Global.BESHStatNG.ExcelCommon.GLMUDFsOptions38.ParseGlmResidualType(Global.BESHStatNG.WorksheetFunctions.ExcelArgReaders.AsString(v))
+            Return Global.BESHStatNG.Excel.Common.GLMUDFsOptions38.ParseGlmResidualType(Global.BESHStatNG.WorksheetFunctions.ExcelArgReaders.AsString(v))
         End Function
 
         Friend Function BuildAllResidualOutput(model As GLM, includeHeader As Boolean) As Object
@@ -1057,7 +1061,7 @@ Namespace WorksheetFunctions
                 Return ExcelError.ExcelErrorNA
             End If
 
-            Return Global.BESHStatNG.ExcelCommon.UdfRegressionFamilyReportPreparation38.BuildAllGlmResidualTable(model.pRaw_res, model.pDeviance_res, model.pPearsChisq_res, model.pLeverage, model.pStDeviance_res, model.pStPearsChisq_res, model.pCookDistance, includeHeader)
+            Return Global.BESHStatNG.Excel.Common.UdfRegressionFamilyReportPreparation38.BuildAllGlmResidualTable(model.pRaw_res, model.pDeviance_res, model.pPearsChisq_res, model.pLeverage, model.pStDeviance_res, model.pStPearsChisq_res, model.pCookDistance, includeHeader)
 
         End Function
 
@@ -1067,9 +1071,9 @@ Namespace WorksheetFunctions
             Try
                 Dim h As GlmHandle = Nothing
                 If Not UdfCacheHelpers.TryGetCachedHandle(handle, _glmCache, h) Then Return ExcelError.ExcelErrorNA
-                Dim meaning As Reporting.WeightMeaningV1
-                If Not [Enum].TryParse(Of Reporting.WeightMeaningV1)(weightMeaning, True, meaning) OrElse Not [Enum].IsDefined(GetType(Reporting.WeightMeaningV1), meaning) Then Return ExcelError.ExcelErrorValue
-                Return Global.BESHStatNG.ExcelCommon.PriorWeightReportTablesV1.Build(h.Model, meaning)
+                Dim meaning As Global.BESHStatNG.Core.Reporting.WeightMeaningV1
+                If Not [Enum].TryParse(Of Global.BESHStatNG.Core.Reporting.WeightMeaningV1)(weightMeaning, True, meaning) OrElse Not [Enum].IsDefined(GetType(Global.BESHStatNG.Core.Reporting.WeightMeaningV1), meaning) Then Return ExcelError.ExcelErrorValue
+                Return Global.BESHStatNG.Excel.Common.PriorWeightReportTablesV1.Build(h.Model, meaning)
             Catch ex As Exception
                 Return LoggedUdfExceptionText("BESH.REGR.GLM_REPORT_V1", ex)
             End Try
@@ -1080,7 +1084,7 @@ Namespace WorksheetFunctions
             Try
                 Dim h As GlmHandle = Nothing
                 If Not UdfCacheHelpers.TryGetCachedHandle(handle, _glmCache, h) Then Return ExcelError.ExcelErrorNA
-                Return Global.BESHStatNG.ExcelCommon.PriorWeightReportTablesV1.BuildInference(h.Model)
+                Return Global.BESHStatNG.Excel.Common.PriorWeightReportTablesV1.BuildInference(h.Model)
             Catch ex As Exception
                 Return LoggedUdfExceptionText("BESH.REGR.GLM_INFERENCE_V1", ex)
             End Try

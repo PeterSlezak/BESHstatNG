@@ -209,11 +209,11 @@ Namespace parametric
             Dim maxIndex=Array.IndexOf(variances,maximum),others=Sum(scaled.Where(Function(v,i) i<>maxIndex)),complement=others/total
             If complement=0 AndAlso variances.Where(Function(v,i) i<>maxIndex).Any(Function(v) v>0) Then Return unavailable("Positive variance complement is unrepresentable; no fabricated zero probability.")
             Dim a=(n-1)/2.0,b=(k-1)*a
-            Dim marginal=If(complement=0,0,distributions.RegularizedIncompleteBeta(complement,b,a))
+            Dim marginal=If(complement=0,0,Global.BESHStatNG.Core.distributions.RegularizedIncompleteBeta(complement,b,a))
             If Not Finite(marginal) OrElse marginal<0 OrElse marginal>1 Then Return unavailable("Cochran C marginal beta tail is invalid; no probability is fabricated.")
             Dim probability=Math.Min(1,k*marginal)
-            Dim criticalComplement=distributions.InverseRegularizedIncompleteBeta(alpha/k,b,a),critical=1-criticalComplement
-            Dim residual=k*distributions.RegularizedIncompleteBeta(criticalComplement,b,a)
+            Dim criticalComplement=Global.BESHStatNG.Core.distributions.InverseRegularizedIncompleteBeta(alpha/k,b,a),critical=1-criticalComplement
+            Dim residual=k*Global.BESHStatNG.Core.distributions.RegularizedIncompleteBeta(criticalComplement,b,a)
             If Not Finite(residual) OrElse Not Finite(probability) OrElse probability<0 OrElse Not Finite(critical) OrElse critical<1.0/k OrElse critical>=1 OrElse Math.Abs(residual-alpha)>1E-10+1E-8*alpha Then Return unavailable("Cochran C beta calibration is numerically unresolved.")
             If probability=0 AndAlso complement>0 Then Return unavailable("Positive Cochran tail is below representable probability range.")
             cancellation.ThrowIfCancellationRequested()

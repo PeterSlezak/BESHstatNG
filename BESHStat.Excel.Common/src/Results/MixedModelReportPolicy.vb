@@ -1,11 +1,12 @@
 Option Explicit On
 Option Strict On
+Imports BESHStatNG.Core
 Imports System
 Imports System.Collections.Generic
 Imports System.Linq
-Imports BESHStatNG.regression
+Imports BESHStatNG.Core.regression
 
-Namespace ExcelCommon
+
     Public Enum MixedModelMeansMode
         ObservedDesign
         ReferenceGrid
@@ -255,4 +256,3 @@ Namespace ExcelCommon
             Return New RegressionValidation(issues, 0, 0, {})
         End Function
     End Class
-End Namespace

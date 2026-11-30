@@ -1,5 +1,8 @@
 ﻿Option Explicit On
 Option Strict On
+Imports BESHStatNG.Core.Agreement
+Imports BESHStatNG.Core.WorksheetCompatibility
+Imports BESHStatNG.Excel.Common
 
 Imports System
 Imports System.Globalization
@@ -78,7 +81,7 @@ Public Class UdfImportFacadeTests
             {"B", DBNull.Value}
         }
 
-        Dim prepared As Object(,) = Global.BESHStatNG.ExcelCommon.UdfSpillPreparation38.NormalizeBlanks(raw)
+        Dim prepared As Object(,) = Global.BESHStatNG.Excel.Common.UdfSpillPreparation38.NormalizeBlanks(raw)
         Assert.AreEqual("Name", Convert.ToString(prepared(0, 0), CultureInfo.InvariantCulture))
         Assert.AreEqual(String.Empty, Convert.ToString(prepared(1, 1), CultureInfo.InvariantCulture))
         Assert.AreEqual(String.Empty, Convert.ToString(prepared(2, 1), CultureInfo.InvariantCulture))
@@ -102,7 +105,7 @@ Public Class UdfImportFacadeTests
         Dim expandedX(,) As Double = {{2.0R, 3.0R}}
         Dim beta() As Double = {1.0R, 0.5R, -0.25R}
         Dim offsetVals() As Double = {0.1R}
-        Dim eta As Double = Global.BESHStatNG.WorksheetCompatibility.UdfNumericPreparation38.ComputeLinearPredictor(expandedX, 0, beta, includeIntercept:=True, offsetVals:=offsetVals)
+        Dim eta As Double = Global.BESHStatNG.Core.WorksheetCompatibility.UdfNumericPreparation38.ComputeLinearPredictor(expandedX, 0, beta, includeIntercept:=True, offsetVals:=offsetVals)
         Assert.AreEqual(1.35R, eta, 0.000000000001R)
 
         UdfAssert.IsExcelError(UdfRegressionOutput.SafeExcelNumber(Double.PositiveInfinity), "ExcelErrorNum")
@@ -133,30 +136,30 @@ Public Class UdfImportFacadeTests
     <TestMethod>
     <TestCategory("UDF")>
     Public Sub Udf_data_import_agreement_options_parse_aliases_and_reject_invalid_values()
-        Assert.AreEqual(Global.BESHStatNG.Agreement.AgreementCiMethod.Jackknife,
-                        UdfDataImport.ParseAgreementCiMethod("jack", Global.BESHStatNG.Agreement.AgreementCiMethod.Analytical))
-        Assert.AreEqual(Global.BESHStatNG.Agreement.AgreementCiMethod.BootstrapBCa,
-                        UdfDataImport.ParseAgreementCiMethod("bootstrap_bca", Global.BESHStatNG.Agreement.AgreementCiMethod.Analytical))
+        Assert.AreEqual(Global.BESHStatNG.Core.Agreement.AgreementCiMethod.Jackknife,
+                        UdfDataImport.ParseAgreementCiMethod("jack", Global.BESHStatNG.Core.Agreement.AgreementCiMethod.Analytical))
+        Assert.AreEqual(Global.BESHStatNG.Core.Agreement.AgreementCiMethod.BootstrapBCa,
+                        UdfDataImport.ParseAgreementCiMethod("bootstrap_bca", Global.BESHStatNG.Core.Agreement.AgreementCiMethod.Analytical))
 
-        Assert.AreEqual(Global.BESHStatNG.Agreement.RepeatedBlandAltmanMode.RepeatedBySubject,
-                        UdfDataImport.ParseBlandAltmanMode("subject", Global.BESHStatNG.Agreement.RepeatedBlandAltmanMode.Auto))
-        Assert.AreEqual(Global.BESHStatNG.Agreement.BlandAltmanScale.PercentOfReference,
-                        UdfDataImport.ParseBlandAltmanScale("pct-ref", Global.BESHStatNG.Agreement.BlandAltmanScale.RawDifference))
-        Assert.AreEqual(Global.BESHStatNG.Agreement.BlandAltmanXAxisMode.TestMethod,
-                        UdfDataImport.ParseBlandAltmanXAxisMode("Y", Global.BESHStatNG.Agreement.BlandAltmanXAxisMode.MeanOfMethods))
-        Assert.AreEqual(Global.BESHStatNG.Agreement.RepeatedBlandAltmanPlotMode.AllObservationsAndSubjectMeans,
-                        UdfDataImport.ParseBlandAltmanPlotMode("all and means", Global.BESHStatNG.Agreement.RepeatedBlandAltmanPlotMode.AllObservations))
+        Assert.AreEqual(Global.BESHStatNG.Core.Agreement.RepeatedBlandAltmanMode.RepeatedBySubject,
+                        UdfDataImport.ParseBlandAltmanMode("subject", Global.BESHStatNG.Core.Agreement.RepeatedBlandAltmanMode.Auto))
+        Assert.AreEqual(Global.BESHStatNG.Core.Agreement.BlandAltmanScale.PercentOfReference,
+                        UdfDataImport.ParseBlandAltmanScale("pct-ref", Global.BESHStatNG.Core.Agreement.BlandAltmanScale.RawDifference))
+        Assert.AreEqual(Global.BESHStatNG.Core.Agreement.BlandAltmanXAxisMode.TestMethod,
+                        UdfDataImport.ParseBlandAltmanXAxisMode("Y", Global.BESHStatNG.Core.Agreement.BlandAltmanXAxisMode.MeanOfMethods))
+        Assert.AreEqual(Global.BESHStatNG.Core.Agreement.RepeatedBlandAltmanPlotMode.AllObservationsAndSubjectMeans,
+                        UdfDataImport.ParseBlandAltmanPlotMode("all and means", Global.BESHStatNG.Core.Agreement.RepeatedBlandAltmanPlotMode.AllObservations))
 
-        Assert.AreEqual(Global.BESHStatNG.Agreement.KappaWeightingScheme.CicchettiAllison,
-                        UdfDataImport.ParseKappaWeighting("CA", Global.BESHStatNG.Agreement.KappaWeightingScheme.Quadratic))
-        Assert.AreEqual(Global.BESHStatNG.Agreement.DemingVarianceModel.ConstantCV,
-                        UdfDataImport.ParseDemingVarianceModel("constant cv", Global.BESHStatNG.Agreement.DemingVarianceModel.ConstantLambda))
+        Assert.AreEqual(Global.BESHStatNG.Core.Agreement.KappaWeightingScheme.CicchettiAllison,
+                        UdfDataImport.ParseKappaWeighting("CA", Global.BESHStatNG.Core.Agreement.KappaWeightingScheme.Quadratic))
+        Assert.AreEqual(Global.BESHStatNG.Core.Agreement.DemingVarianceModel.ConstantCV,
+                        UdfDataImport.ParseDemingVarianceModel("constant cv", Global.BESHStatNG.Core.Agreement.DemingVarianceModel.ConstantLambda))
 
         Assert.AreEqual("ICC3K", UdfDataImport.ParseIccModel("3k", "ICC21"))
         Assert.IsTrue(UdfDataImport.IsOneWayIcc("ICC11"))
         Assert.IsFalse(UdfDataImport.IsOneWayIcc("ICC21"))
         Assert.AreEqual("% of reference method",
-                        UdfDataImport.DescribeBlandAltmanScale(Global.BESHStatNG.Agreement.BlandAltmanScale.PercentOfReference))
+                        UdfDataImport.DescribeBlandAltmanScale(Global.BESHStatNG.Core.Agreement.BlandAltmanScale.PercentOfReference))
 
         Assert.AreEqual(Integer.MinValue, UdfDataImport.ParseOptionalSeed(Nothing))
         Assert.AreEqual(123, UdfDataImport.ParseOptionalSeed(123.9R))
@@ -165,7 +168,7 @@ Public Class UdfImportFacadeTests
 
         Dim threw As Boolean = False
         Try
-            UdfDataImport.ParseBlandAltmanScale("not-a-scale", Global.BESHStatNG.Agreement.BlandAltmanScale.RawDifference)
+            UdfDataImport.ParseBlandAltmanScale("not-a-scale", Global.BESHStatNG.Core.Agreement.BlandAltmanScale.RawDifference)
         Catch ex As ArgumentException
             threw = True
         End Try

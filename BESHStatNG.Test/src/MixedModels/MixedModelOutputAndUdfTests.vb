@@ -8,8 +8,8 @@ Imports System.Globalization
 Imports System.IO
 Imports System.Text
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
-Imports BESHStatNG
-Imports BESHStatNG.regression
+Imports BESHStatNG.Core, BESHStatNG
+Imports BESHStatNG.Core.regression, BESHStatNG.regression
 
 ' -----------------------------------------------------------------------------
 ' Consolidated mixed-model test module.
@@ -294,10 +294,10 @@ Public Class MixedModelMmrmUdfExtractorTests
             BESHStatNG.WorksheetFunctions.MixedModelUDFs.MMRM_CONTRASTS(
                 handle,
                 "treatment_active",
-                BESHStatNG.regression.MMRMPostEstimation.MODE_CONTROL,
+                Global.BESHStatNG.Core.regression.MMRMPostEstimation.MODE_CONTROL,
                 0.0,
                 Nothing,
-                BESHStatNG.regression.MMRMPostEstimation.DIR_TREATMENT_MINUS_CONTROL))
+                Global.BESHStatNG.Core.regression.MMRMPostEstimation.DIR_TREATMENT_MINUS_CONTROL))
         AssertTableContains(contrasts, "MMRM group differences vs control by visit")
         AssertTableHasAtLeastRows(contrasts, 4, "MMRM_CONTRASTS")
 

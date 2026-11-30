@@ -4,7 +4,7 @@ Option Strict On
 Imports System
 Imports System.IO
 Imports System.Runtime.Serialization.Json
-Imports BESHStatNG.ExcelCommon
+Imports BESHStatNG.Excel.Common
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
 
 Namespace Global.BESHStatNG.AcquisitionTestSupport

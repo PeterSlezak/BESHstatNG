@@ -6,9 +6,9 @@ Imports System.Globalization
 Imports System.Linq
 Imports System.Security
 Imports System.Text
-Imports BESHStatNG.parametric
+Imports BESHStatNG.Core.parametric
 
-Namespace ExcelCommon
+
     ''' <summary>Immutable measured vector instruction. Text uses X2/Y2 as box width/height;
     ''' lines use endpoint coordinates and markers use their exact center.</summary>
     Public NotInheritable Class DunnettPrimitive55
@@ -252,4 +252,3 @@ Namespace ExcelCommon
             Return svg.Append("</svg>").ToString()
         End Function
     End Class
-End Namespace

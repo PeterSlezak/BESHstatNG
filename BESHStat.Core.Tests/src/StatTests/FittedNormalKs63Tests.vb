@@ -3,8 +3,8 @@ Imports System
 Imports System.Linq
 Imports System.Threading
 Imports System.Reflection
-Imports BESHStatNG
-Imports BESHStatNG.AppInfrastructure
+Imports BESHStatNG, BESHStatNG.Core
+Imports BESHStatNG.Core.AppInfrastructure
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
 
 <TestClass>

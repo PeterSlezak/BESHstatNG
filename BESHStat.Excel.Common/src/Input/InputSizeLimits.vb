@@ -7,7 +7,7 @@ Imports System.Diagnostics
 Imports System.Globalization
 Imports System.Threading
 
-Namespace ExcelCommon
+
     ''' <summary>Host-neutral bounded acquisition policy. Chunk cells bound a response;
     ''' total cells/estimated bytes bound the retained snapshot, not just a response.
     ''' Byte estimates include transient buffers but cannot guarantee actual heap use.</summary>
@@ -110,4 +110,3 @@ Namespace ExcelCommon
                 New SpreadsheetValidationIssue() {New SpreadsheetValidationIssue(code, SpreadsheetValidationSeverity.Error, message, field)}))
         End Sub
     End Class
-End Namespace

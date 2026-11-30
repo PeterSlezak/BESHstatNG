@@ -2,6 +2,7 @@ Option Explicit On
 Option Strict On
 Option Infer On
 Option Compare Binary
+Imports BESHStatNG.Core
 
 Imports System
 Imports System.Collections.Generic
@@ -10,10 +11,10 @@ Imports System.Globalization
 Imports System.Linq
 Imports System.Runtime.InteropServices
 Imports System.Windows.Forms
-Imports BESHStatNG.ExcelCommon
-Imports BESHStatNG.AppInfrastructure
-Imports BESHStatNG.StatisticalProcessControl
-Imports Excel = Microsoft.Office.Interop.Excel
+Imports BESHStatNG.Excel.Common
+Imports BESHStatNG.Core.AppInfrastructure, BESHStatNG.AppInfrastructure
+Imports BESHStatNG.Core.StatisticalProcessControl
+Imports InteropExcel = Microsoft.Office.Interop.Excel
 
 Public Class Ui22MultivariateControlCharts
 
@@ -21,8 +22,8 @@ Public Class Ui22MultivariateControlCharts
     Private Const MinimumFormHeight As Integer = 740
     Private Const NoneColumnText As String = "(none)"
 
-    Private pWorksheet As Excel.Worksheet
-    Private pWorkbook As Excel.Workbook
+    Private pWorksheet As InteropExcel.Worksheet
+    Private pWorkbook As InteropExcel.Workbook
     Private pColumnInfo As New Dictionary(Of String, VarColumnInfo)(StringComparer.Ordinal)
     Private pCancelRequested As Boolean
     Private pBusy As Boolean
@@ -538,10 +539,10 @@ Public Class Ui22MultivariateControlCharts
 #Region "Worksheet and data roles"
 
     Public Sub Populate(ws As Object)
-        Dim worksheet As Excel.Worksheet = TryCast(ws, Excel.Worksheet)
+        Dim worksheet As InteropExcel.Worksheet = TryCast(ws, InteropExcel.Worksheet)
         If worksheet Is Nothing Then Throw New ArgumentException("An Excel worksheet is required.", NameOf(ws))
         pWorksheet = worksheet
-        pWorkbook = DirectCast(worksheet.Parent, Excel.Workbook)
+        pWorkbook = DirectCast(worksheet.Parent, InteropExcel.Workbook)
         ReloadColumnLists(clearAssignments:=False)
     End Sub
 
@@ -553,14 +554,14 @@ Public Class Ui22MultivariateControlCharts
 
         Dim finalColumn As Integer = LastColumnInSheet(pWorksheet)
         Dim maxRows As Integer = MaxRowsInSheet(pWorksheet)
-        Dim headerRange As Excel.Range = pWorksheet.Range(pWorksheet.Cells(1, 1), pWorksheet.Cells(1, finalColumn))
+        Dim headerRange As InteropExcel.Range = pWorksheet.Range(pWorksheet.Cells(1, 1), pWorksheet.Cells(1, finalColumn))
         pColumnInfo = VarNamesToLBox(headerRange, maxRows, lbAllColumns, bNumeric_only:=False)
 
         cbSheetsList.BeginUpdate()
         Try
             cbSheetsList.Items.Clear()
             For Each sheetObject As Object In pWorkbook.Worksheets
-                Dim sheet As Excel.Worksheet = TryCast(sheetObject, Excel.Worksheet)
+                Dim sheet As InteropExcel.Worksheet = TryCast(sheetObject, InteropExcel.Worksheet)
                 If sheet IsNot Nothing Then cbSheetsList.Items.Add(sheet.Name)
             Next
             cbSheetsList.SelectedIndex = cbSheetsList.FindStringExact(pWorksheet.Name)
@@ -670,7 +671,7 @@ Public Class Ui22MultivariateControlCharts
         Dim selectedName As String = cbSheetsList.SelectedItem.ToString()
         Dim changed As Boolean = pWorksheet Is Nothing OrElse
             Not String.Equals(pWorksheet.Name, selectedName, StringComparison.Ordinal)
-        pWorksheet = DirectCast(pWorkbook.Worksheets(selectedName), Excel.Worksheet)
+        pWorksheet = DirectCast(pWorkbook.Worksheets(selectedName), InteropExcel.Worksheet)
         ReloadColumnLists(clearAssignments:=changed)
     End Sub
 
@@ -1025,7 +1026,7 @@ Public Class Ui22MultivariateControlCharts
 
     Private Function ReadSelectedNumericRange() As Double(,)
         If AppGlobals.app Is Nothing Then Throw New InvalidOperationException("Excel is not available.")
-        Dim selectedRange As Excel.Range = TryCast(AppGlobals.app.Selection, Excel.Range)
+        Dim selectedRange As InteropExcel.Range = TryCast(AppGlobals.app.Selection, InteropExcel.Range)
         If selectedRange Is Nothing Then Throw New ArgumentException("Select an Excel range containing numeric values first.")
         If selectedRange.Areas.Count <> 1 Then Throw New ArgumentException("Select one contiguous Excel range.")
         Dim rows As Integer = selectedRange.Rows.Count
@@ -1119,7 +1120,7 @@ Public Class Ui22MultivariateControlCharts
         row.Cells(colStageID.Index).Value = stageId
         row.Cells(colStageFirstPoint.Index).Value = firstPoint
         row.Cells(colStageLastPoint.Index).Value = lastPoint
-        row.Cells(colStagePhase.Index).Value = Global.BESHStatNG.ExcelCommon.SpcMultivariateReportProjection.PhaseText(phase)
+        row.Cells(colStagePhase.Index).Value = Global.BESHStatNG.Excel.Common.SpcMultivariateReportProjection.PhaseText(phase)
     End Sub
 
     Private Sub btImportStages_Click(sender As Object, e As System.EventArgs) Handles btImportStages.Click
@@ -1181,7 +1182,7 @@ Public Class Ui22MultivariateControlCharts
                 imported.IncludeRow(row, IsExclusionIndicator(indicators(row)), reasons)
             Next
             dgvExclusions.Rows.Clear()
-            Dim scopeText As String = Global.BESHStatNG.ExcelCommon.SpcMultivariateReportProjection.ExclusionScopeText(SelectedComboValue(Of SpcExclusionScope)(cbImportedExclusionScope))
+            Dim scopeText As String = Global.BESHStatNG.Excel.Common.SpcMultivariateReportProjection.ExclusionScopeText(SelectedComboValue(Of SpcExclusionScope)(cbImportedExclusionScope))
             For Each point In imported.Rows()
                 Dim index As Integer = dgvExclusions.Rows.Add()
                 dgvExclusions.Rows(index).Cells(colExclusionPoint.Index).Value = point.DisplayPoint
@@ -1366,7 +1367,7 @@ Public Class Ui22MultivariateControlCharts
             Dim firstPoint As Integer = RequiredIntegerCell(row, colStageFirstPoint.Index, "First point")
             Dim lastPoint As Integer = RequiredIntegerCell(row, colStageLastPoint.Index, "Last point")
             builder.ValidateRange(id, firstPoint, lastPoint)
-            Dim phase As SpcPhase = Global.BESHStatNG.ExcelCommon.SpcMultivariatePhasePolicy.ParsePhase(CellText(row, colStagePhase.Index))
+            Dim phase As SpcPhase = Global.BESHStatNG.Excel.Common.SpcMultivariatePhasePolicy.ParsePhase(CellText(row, colStagePhase.Index))
             builder.Assign(id, firstPoint, lastPoint, phase)
         Next
         Return builder.Finish()
@@ -1426,14 +1427,14 @@ Public Class Ui22MultivariateControlCharts
     End Function
 
     Private Function LastUsedRow(columnNumber As Integer) As Integer
-        Dim finalCell As Excel.Range = DirectCast(pWorksheet.Cells(pWorksheet.Rows.Count, columnNumber), Excel.Range)
-        Return finalCell.End(Excel.XlDirection.xlUp).Row
+        Dim finalCell As InteropExcel.Range = DirectCast(pWorksheet.Cells(pWorksheet.Rows.Count, columnNumber), InteropExcel.Range)
+        Return finalCell.End(InteropExcel.XlDirection.xlUp).Row
     End Function
 
     Private Function ReadObjectColumn(info As VarColumnInfo, firstRow As Integer, lastRow As Integer) As Object()
         Dim count As Integer = lastRow - firstRow + 1
         Dim result(count - 1) As Object
-        Dim range As Excel.Range = pWorksheet.Range(pWorksheet.Cells(firstRow, info.ColumnNumber),
+        Dim range As InteropExcel.Range = pWorksheet.Range(pWorksheet.Cells(firstRow, info.ColumnNumber),
                                                      pWorksheet.Cells(lastRow, info.ColumnNumber))
         Dim raw As Object = range.Value2
         If count = 1 Then
@@ -1552,30 +1553,30 @@ Public Class Ui22MultivariateControlCharts
 
     Private Sub Ui22MultivariateControlCharts_Shown(sender As Object, e As System.EventArgs) Handles Me.Shown
         If pWorksheet IsNot Nothing OrElse AppGlobals.app Is Nothing Then Return
-        Dim activeWorksheet As Excel.Worksheet = TryCast(AppGlobals.app.ActiveSheet, Excel.Worksheet)
+        Dim activeWorksheet As InteropExcel.Worksheet = TryCast(AppGlobals.app.ActiveSheet, InteropExcel.Worksheet)
         If activeWorksheet IsNot Nothing Then Populate(activeWorksheet)
     End Sub
 
     Private Sub WriteResultsToNewWorkbook(result As SpcMultivariateFitResult)
-        Dim workbook As Excel.Workbook = CreateResultWorkbook()
+        Dim workbook As InteropExcel.Workbook = CreateResultWorkbook()
         Dim presentation As New SpcMultivariateReportProjection(result)
         Dim firstAvailable As Boolean = True
-        Dim firstOutput As Excel.Worksheet = Nothing
+        Dim firstOutput As InteropExcel.Worksheet = Nothing
 
         If chkWriteSummary.Checked Then
-            Dim sheet As Excel.Worksheet = CreateResultSheet(workbook, SpcMultivariateSections.Definition(SpcMultivariateReportSection.Summary).SheetName, firstAvailable)
+            Dim sheet As InteropExcel.Worksheet = CreateResultSheet(workbook, SpcMultivariateSections.Definition(SpcMultivariateReportSection.Summary).SheetName, firstAvailable)
             firstAvailable = False
             firstOutput = sheet
             WriteResultTables(sheet, workbook, BuildSummaryTables(presentation))
         End If
         If chkWriteModelDetails.Checked Then
-            Dim sheet As Excel.Worksheet = CreateResultSheet(workbook, SpcMultivariateSections.Definition(SpcMultivariateReportSection.ModelDetails).SheetName, firstAvailable)
+            Dim sheet As InteropExcel.Worksheet = CreateResultSheet(workbook, SpcMultivariateSections.Definition(SpcMultivariateReportSection.ModelDetails).SheetName, firstAvailable)
             firstAvailable = False
             If firstOutput Is Nothing Then firstOutput = sheet
             WriteResultTables(sheet, workbook, BuildModelTables(presentation))
         End If
         If chkCreateControlChart.Checked Then
-            Dim sheet As Excel.Worksheet = CreateResultSheet(workbook, SpcMultivariateSections.Definition(SpcMultivariateReportSection.Chart).SheetName, firstAvailable)
+            Dim sheet As InteropExcel.Worksheet = CreateResultSheet(workbook, SpcMultivariateSections.Definition(SpcMultivariateReportSection.Chart).SheetName, firstAvailable)
             firstAvailable = False
             If firstOutput Is Nothing Then firstOutput = sheet
             Try
@@ -1591,25 +1592,25 @@ Public Class Ui22MultivariateControlCharts
             End Try
         End If
         If chkWriteChartData.Checked Then
-            Dim sheet As Excel.Worksheet = CreateResultSheet(workbook, SpcMultivariateSections.Definition(SpcMultivariateReportSection.ChartData).SheetName, firstAvailable)
+            Dim sheet As InteropExcel.Worksheet = CreateResultSheet(workbook, SpcMultivariateSections.Definition(SpcMultivariateReportSection.ChartData).SheetName, firstAvailable)
             firstAvailable = False
             If firstOutput Is Nothing Then firstOutput = sheet
             WriteResultTables(sheet, workbook, New List(Of ResultTable) From {BuildChartDataTable(presentation)})
         End If
         If chkWriteSignals.Checked Then
-            Dim sheet As Excel.Worksheet = CreateResultSheet(workbook, SpcMultivariateSections.Definition(SpcMultivariateReportSection.Signals).SheetName, firstAvailable)
+            Dim sheet As InteropExcel.Worksheet = CreateResultSheet(workbook, SpcMultivariateSections.Definition(SpcMultivariateReportSection.Signals).SheetName, firstAvailable)
             firstAvailable = False
             If firstOutput Is Nothing Then firstOutput = sheet
             WriteResultTables(sheet, workbook, New List(Of ResultTable) From {BuildSignalsTable(presentation)})
         End If
         If chkWriteDiagnostics.Checked Then
-            Dim sheet As Excel.Worksheet = CreateResultSheet(workbook, SpcMultivariateSections.Definition(SpcMultivariateReportSection.Diagnostics).SheetName, firstAvailable)
+            Dim sheet As InteropExcel.Worksheet = CreateResultSheet(workbook, SpcMultivariateSections.Definition(SpcMultivariateReportSection.Diagnostics).SheetName, firstAvailable)
             firstAvailable = False
             If firstOutput Is Nothing Then firstOutput = sheet
             WriteResultTables(sheet, workbook, BuildDiagnosticTables(presentation))
         End If
         If chkWriteSettingsAudit.Checked Then
-            Dim sheet As Excel.Worksheet = CreateResultSheet(workbook, SpcMultivariateSections.Definition(SpcMultivariateReportSection.SettingsAudit).SheetName, firstAvailable)
+            Dim sheet As InteropExcel.Worksheet = CreateResultSheet(workbook, SpcMultivariateSections.Definition(SpcMultivariateReportSection.SettingsAudit).SheetName, firstAvailable)
             firstAvailable = False
             If firstOutput Is Nothing Then firstOutput = sheet
             WriteResultTables(sheet, workbook, BuildAuditTables(presentation))
@@ -1674,13 +1675,13 @@ Public Class Ui22MultivariateControlCharts
         Return Math.Min(maximum, Math.Max(minimum, value))
     End Function
 
-    Private Function CreateResultWorkbook() As Excel.Workbook
-        Dim workbook As Excel.Workbook = DirectCast(AppGlobals.app.Workbooks.Add(), Excel.Workbook)
+    Private Function CreateResultWorkbook() As InteropExcel.Workbook
+        Dim workbook As InteropExcel.Workbook = DirectCast(AppGlobals.app.Workbooks.Add(), InteropExcel.Workbook)
         Dim oldAlerts As Boolean = AppGlobals.app.DisplayAlerts
         Try
             AppGlobals.app.DisplayAlerts = False
             For i As Integer = workbook.Worksheets.Count To 2 Step -1
-                DirectCast(workbook.Worksheets(i), Excel.Worksheet).Delete()
+                DirectCast(workbook.Worksheets(i), InteropExcel.Worksheet).Delete()
             Next
         Finally
             AppGlobals.app.DisplayAlerts = oldAlerts
@@ -1688,19 +1689,19 @@ Public Class Ui22MultivariateControlCharts
         Return workbook
     End Function
 
-    Private Function CreateResultSheet(workbook As Excel.Workbook, baseName As String, reuseFirst As Boolean) As Excel.Worksheet
-        Dim sheet As Excel.Worksheet
+    Private Function CreateResultSheet(workbook As InteropExcel.Workbook, baseName As String, reuseFirst As Boolean) As InteropExcel.Worksheet
+        Dim sheet As InteropExcel.Worksheet
         If reuseFirst Then
-            sheet = DirectCast(workbook.Worksheets(1), Excel.Worksheet)
+            sheet = DirectCast(workbook.Worksheets(1), InteropExcel.Worksheet)
             sheet.Name = MakeUniqueWorksheetName(workbook, baseName, sheet)
         Else
-            sheet = DirectCast(workbook.Worksheets.Add(After:=workbook.Worksheets(workbook.Worksheets.Count)), Excel.Worksheet)
+            sheet = DirectCast(workbook.Worksheets.Add(After:=workbook.Worksheets(workbook.Worksheets.Count)), InteropExcel.Worksheet)
             sheet.Name = MakeUniqueWorksheetName(workbook, baseName, Nothing)
         End If
         Return sheet
     End Function
 
-    Private Shared Sub WriteResultTables(sheet As Excel.Worksheet, workbook As Excel.Workbook, tables As List(Of ResultTable))
+    Private Shared Sub WriteResultTables(sheet As InteropExcel.Worksheet, workbook As InteropExcel.Workbook, tables As List(Of ResultTable))
         If tables Is Nothing OrElse tables.Count = 0 Then Return
         Dim writer As New ExcelDnaResultWriter With {.wb = workbook, .ws = sheet}
         writer.setRowPointer(1)
@@ -1823,9 +1824,9 @@ Public Class Ui22MultivariateControlCharts
 
 
 
-    Private Shared Function MakeUniqueWorksheetName(workbook As Excel.Workbook,
+    Private Shared Function MakeUniqueWorksheetName(workbook As InteropExcel.Workbook,
                                                     baseName As String,
-                                                    reusableSheet As Excel.Worksheet) As String
+                                                    reusableSheet As InteropExcel.Worksheet) As String
         Dim cleaned As String = CleanWorksheetName(baseName)
         Dim candidate As String = cleaned
         Dim suffix As Integer = 1
@@ -1848,11 +1849,11 @@ Public Class Ui22MultivariateControlCharts
         Return cleaned
     End Function
 
-    Private Shared Function WorksheetNameExists(workbook As Excel.Workbook,
+    Private Shared Function WorksheetNameExists(workbook As InteropExcel.Workbook,
                                                 name As String,
-                                                reusableSheet As Excel.Worksheet) As Boolean
+                                                reusableSheet As InteropExcel.Worksheet) As Boolean
         For Each sheetObject As Object In workbook.Worksheets
-            Dim sheet As Excel.Worksheet = TryCast(sheetObject, Excel.Worksheet)
+            Dim sheet As InteropExcel.Worksheet = TryCast(sheetObject, InteropExcel.Worksheet)
             If sheet Is Nothing OrElse sheet Is reusableSheet Then Continue For
             If String.Equals(sheet.Name, name, StringComparison.OrdinalIgnoreCase) Then Return True
         Next

@@ -3,9 +3,9 @@ Option Strict On
 
 Imports System.Collections.Generic
 Imports System.Threading.Tasks
-Imports BESHStatNG.AppInfrastructure
+Imports BESHStatNG.Core.AppInfrastructure
 
-Namespace ExcelCommon
+
     ''' <summary>Mutable transport only. Nothing means absent, never numeric zero/False.</summary>
     Public NotInheritable Class PreferenceData
         Public Property SchemaVersion As Integer = 1
@@ -205,4 +205,3 @@ Namespace ExcelCommon
             Return Task.FromResult(New PreferenceResult(snapshot, PreferenceStatus.Saved, PreferencePersistence.SessionOnly))
         End Function
     End Class
-End Namespace

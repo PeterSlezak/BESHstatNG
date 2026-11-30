@@ -4,7 +4,7 @@ Imports System
 Imports System.Collections.Generic
 Imports System.Linq
 
-Namespace ExcelCommon
+
     ''' <summary>Checked Core boundary with immutable original count table and count-cell provenance.</summary>
     Public NotInheritable Class ContingencyCountSelection
         Inherits SpreadsheetAnalysisInput
@@ -197,4 +197,3 @@ Namespace ExcelCommon
             Return New SpreadsheetTypedParseResult(Of ProportionsRequest)(request, report)
         End Function
     End Class
-End Namespace

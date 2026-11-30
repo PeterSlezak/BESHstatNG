@@ -4,9 +4,9 @@ Imports System
 Imports System.Collections.Generic
 Imports System.Globalization
 Imports System.Linq
-Imports BESHStatNG.Multivariate
+Imports BESHStatNG.Core.Multivariate
 
-Namespace ExcelCommon
+
     Public Enum MultivariateAnalysisKind
         PCA
         CA
@@ -289,4 +289,3 @@ Namespace ExcelCommon
             Return output
         End Function
     End Class
-End Namespace

@@ -3,7 +3,7 @@ Option Strict On
 
 Imports System
 
-Namespace ExcelCommon
+
     Public NotInheritable Class UdfRangePreparation38
         Private Sub New()
         End Sub
@@ -107,4 +107,3 @@ Namespace ExcelCommon
         Return False
         End Function
     End Class
-End Namespace

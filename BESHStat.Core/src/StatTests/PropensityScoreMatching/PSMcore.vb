@@ -164,7 +164,7 @@ Namespace CausalInference
             Dim nTreat As Integer = 0
             Dim nControl As Integer = 0
             For i As Integer = 0 To Treatment.Length - 1
-                If Not AppInfrastructure.IsFinite(Treatment(i)) Then Throw New ArgumentException("Treatment contains a non-finite value at row " & (i + 1).ToString() & ".")
+                If Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(Treatment(i)) Then Throw New ArgumentException("Treatment contains a non-finite value at row " & (i + 1).ToString() & ".")
                 If Math.Abs(Treatment(i) - 1.0) < 0.000000000001 Then
                     nTreat += 1
                 ElseIf Math.Abs(Treatment(i)) < 0.000000000001 Then
@@ -174,14 +174,14 @@ Namespace CausalInference
                 End If
 
                 For j As Integer = 0 To Covariates.GetLength(1) - 1
-                    If Not AppInfrastructure.IsFinite(Covariates(i, j)) Then Throw New ArgumentException("Covariates contain a non-finite value at row " & (i + 1).ToString() & ", column " & (j + 1).ToString() & ".")
+                    If Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(Covariates(i, j)) Then Throw New ArgumentException("Covariates contain a non-finite value at row " & (i + 1).ToString() & ", column " & (j + 1).ToString() & ".")
                 Next
 
-                If Outcome IsNot Nothing AndAlso Not AppInfrastructure.IsFinite(Outcome(i)) Then Throw New ArgumentException("Outcome contains a non-finite value at row " & (i + 1).ToString() & ".")
+                If Outcome IsNot Nothing AndAlso Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(Outcome(i)) Then Throw New ArgumentException("Outcome contains a non-finite value at row " & (i + 1).ToString() & ".")
 
                 If SuppliedPropensityScores IsNot Nothing Then
                     Dim p As Double = SuppliedPropensityScores(i)
-                    If Not AppInfrastructure.IsFinite(p) OrElse p <= 0.0 OrElse p >= 1.0 Then Throw New ArgumentException("Propensity scores must be finite and strictly between 0 and 1. Invalid value at row " & (i + 1).ToString() & ".")
+                    If Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(p) OrElse p <= 0.0 OrElse p >= 1.0 Then Throw New ArgumentException("Propensity scores must be finite and strictly between 0 and 1. Invalid value at row " & (i + 1).ToString() & ".")
                 End If
             Next
             If nTreat = 0 OrElse nControl = 0 Then Throw New ArgumentException("Both treatment groups must contain at least one observation.")
@@ -339,14 +339,14 @@ Namespace CausalInference
 
         Public Shared Function Variance(values As IEnumerable(Of Double), Optional sampleVariance As Boolean = True) As Double
             If values Is Nothing Then Return Double.NaN
-            Dim finiteValues As Double() = values.Where(Function(v) AppInfrastructure.IsFinite(v)).ToArray()
+            Dim finiteValues As Double() = values.Where(Function(v) Global.BESHStatNG.Core.AppInfrastructure.IsFinite(v)).ToArray()
             If finiteValues.Length = 0 Then Return Double.NaN
             Return StatFunc.variance(finiteValues, sampleVariance)
         End Function
 
         Public Shared Function StandardDeviation(values As IEnumerable(Of Double)) As Double
             If values Is Nothing Then Return Double.NaN
-            Dim finiteValues As Double() = values.Where(Function(v) AppInfrastructure.IsFinite(v)).ToArray()
+            Dim finiteValues As Double() = values.Where(Function(v) Global.BESHStatNG.Core.AppInfrastructure.IsFinite(v)).ToArray()
             If finiteValues.Length = 0 Then Return Double.NaN
             Return StatFunc.stDev(finiteValues, True)
         End Function
@@ -356,7 +356,7 @@ Namespace CausalInference
             Dim sw As Double = 0.0
             Dim sy As Double = 0.0
             For i As Integer = 0 To values.Length - 1
-                If AppInfrastructure.IsFinite(values(i)) AndAlso AppInfrastructure.IsFinite(weights(i)) AndAlso weights(i) > 0 Then
+                If Global.BESHStatNG.Core.AppInfrastructure.IsFinite(values(i)) AndAlso Global.BESHStatNG.Core.AppInfrastructure.IsFinite(weights(i)) AndAlso weights(i) > 0 Then
                     sw += weights(i)
                     sy += weights(i) * values(i)
                 End If
@@ -368,12 +368,12 @@ Namespace CausalInference
         Public Shared Function WeightedVariance(values As Double(), weights As Double(), Optional sampleVariance As Boolean = True) As Double
             If values Is Nothing OrElse weights Is Nothing OrElse values.Length <> weights.Length Then Return Double.NaN
             Dim mu As Double = WeightedMean(values, weights)
-            If Not AppInfrastructure.IsFinite(mu) Then Return Double.NaN
+            If Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(mu) Then Return Double.NaN
             Dim sw As Double = 0.0
             Dim sw2 As Double = 0.0
             Dim ss As Double = 0.0
             For i As Integer = 0 To values.Length - 1
-                If AppInfrastructure.IsFinite(values(i)) AndAlso AppInfrastructure.IsFinite(weights(i)) AndAlso weights(i) > 0 Then
+                If Global.BESHStatNG.Core.AppInfrastructure.IsFinite(values(i)) AndAlso Global.BESHStatNG.Core.AppInfrastructure.IsFinite(weights(i)) AndAlso weights(i) > 0 Then
                     sw += weights(i)
                     sw2 += weights(i) * weights(i)
                     Dim d As Double = values(i) - mu
@@ -392,7 +392,7 @@ Namespace CausalInference
             Dim sw As Double = 0.0
             Dim sw2 As Double = 0.0
             For Each w In weights
-                If AppInfrastructure.IsFinite(w) AndAlso w > 0 Then
+                If Global.BESHStatNG.Core.AppInfrastructure.IsFinite(w) AndAlso w > 0 Then
                     sw += w
                     sw2 += w * w
                 End If
@@ -402,24 +402,24 @@ Namespace CausalInference
         End Function
 
         Public Shared Function PooledStandardDeviation(varTreated As Double, varControl As Double) As Double
-            If Not AppInfrastructure.IsFinite(varTreated) OrElse Not AppInfrastructure.IsFinite(varControl) Then Return Double.NaN
+            If Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(varTreated) OrElse Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(varControl) Then Return Double.NaN
             If varTreated < 0 OrElse varControl < 0 Then Return Double.NaN
             Return Math.Sqrt((varTreated + varControl) / 2.0)
         End Function
 
         Public Shared Function StandardizedMeanDifference(meanTreated As Double, meanControl As Double, varTreated As Double, varControl As Double) As Double
             Dim psd As Double = PooledStandardDeviation(varTreated, varControl)
-            If Not AppInfrastructure.IsFinite(psd) OrElse psd <= 0 Then Return Double.NaN
+            If Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(psd) OrElse psd <= 0 Then Return Double.NaN
             Return (meanTreated - meanControl) / psd
         End Function
 
         Public Shared Function VarianceRatio(varTreated As Double, varControl As Double) As Double
-            If Not AppInfrastructure.IsFinite(varTreated) OrElse Not AppInfrastructure.IsFinite(varControl) OrElse varControl <= 0 Then Return Double.NaN
+            If Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(varTreated) OrElse Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(varControl) OrElse varControl <= 0 Then Return Double.NaN
             Return varTreated / varControl
         End Function
 
         Public Shared Function Quantile(values As IEnumerable(Of Double), probability As Double) As Double
-            Dim list As List(Of Double) = values.Where(Function(v) AppInfrastructure.IsFinite(v)).OrderBy(Function(v) v).ToList()
+            Dim list As List(Of Double) = values.Where(Function(v) Global.BESHStatNG.Core.AppInfrastructure.IsFinite(v)).OrderBy(Function(v) v).ToList()
             If list.Count = 0 Then Return Double.NaN
             Dim p As Double = Clamp(probability, 0.0, 1.0)
             Dim pos As Double = p * Convert.ToDouble(list.Count - 1)
@@ -434,12 +434,12 @@ Namespace CausalInference
             Dim grid As New List(Of Double)()
             If valuesTreated IsNot Nothing Then
                 For Each v In valuesTreated
-                    If AppInfrastructure.IsFinite(v) Then grid.Add(v)
+                    If Global.BESHStatNG.Core.AppInfrastructure.IsFinite(v) Then grid.Add(v)
                 Next
             End If
             If valuesControl IsNot Nothing Then
                 For Each v In valuesControl
-                    If AppInfrastructure.IsFinite(v) Then grid.Add(v)
+                    If Global.BESHStatNG.Core.AppInfrastructure.IsFinite(v) Then grid.Add(v)
                 Next
             End If
             grid = grid.Distinct().OrderBy(Function(v) v).ToList()
@@ -465,7 +465,7 @@ Namespace CausalInference
             Dim s As Double = 0.0
             If values Is Nothing OrElse weights Is Nothing Then Return Double.NaN
             For i As Integer = 0 To values.Length - 1
-                If AppInfrastructure.IsFinite(values(i)) AndAlso values(i) <= threshold AndAlso AppInfrastructure.IsFinite(weights(i)) AndAlso weights(i) > 0 Then s += weights(i)
+                If Global.BESHStatNG.Core.AppInfrastructure.IsFinite(values(i)) AndAlso values(i) <= threshold AndAlso Global.BESHStatNG.Core.AppInfrastructure.IsFinite(weights(i)) AndAlso weights(i) > 0 Then s += weights(i)
             Next
             Return s / totalWeight
         End Function
@@ -474,7 +474,7 @@ Namespace CausalInference
             If weights Is Nothing OrElse values Is Nothing Then Return 0.0
             Dim s As Double = 0.0
             For i As Integer = 0 To Math.Min(weights.Length, values.Length) - 1
-                If AppInfrastructure.IsFinite(values(i)) AndAlso AppInfrastructure.IsFinite(weights(i)) AndAlso weights(i) > 0 Then s += weights(i)
+                If Global.BESHStatNG.Core.AppInfrastructure.IsFinite(values(i)) AndAlso Global.BESHStatNG.Core.AppInfrastructure.IsFinite(weights(i)) AndAlso weights(i) > 0 Then s += weights(i)
             Next
             Return s
         End Function

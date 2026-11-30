@@ -3,7 +3,7 @@ Imports System.Drawing
 Imports System.Runtime.InteropServices
 Imports System.Security.Cryptography
 Imports System.Windows.Forms
-Imports BESHStatNG.AppInfrastructure
+Imports BESHStatNG.Core.AppInfrastructure, BESHStatNG.AppInfrastructure
 Imports Microsoft.Office.Interop
 Imports Microsoft.Office.Interop.Excel
 
@@ -29,18 +29,18 @@ End Structure
 <DefaultEvent("Changed")>
 Public Class Excel2007RefEdit
 
-    Private xlBook As Excel.Workbook
-    Private xlSheet As Excel.Worksheet
-    Private xlApp As Excel.Application
+    Private xlBook As Global.Microsoft.Office.Interop.Excel.Workbook
+    Private xlSheet As Global.Microsoft.Office.Interop.Excel.Worksheet
+    Private xlApp As Global.Microsoft.Office.Interop.Excel.Application
     ' Borrowed RCWs; leases own only the event subscriptions, never the RCWs.
-    Private ReadOnly selectionLease As New RefEditEventLease(Of Excel.Range)
+    Private ReadOnly selectionLease As New RefEditEventLease(Of Global.Microsoft.Office.Interop.Excel.Range)
     Private ReadOnly workbookLease As New RefEditEventLease(Of Object)
     Private captureFaulted As Boolean
     Private captureTransitioning As Boolean
     Private DisplayState As RefEditState
     Private pbInTextAdressHandler As Boolean = False
 
-    Public ReadOnly Property ExcelWorkBook() As Excel.Workbook
+    Public ReadOnly Property ExcelWorkBook() As Global.Microsoft.Office.Interop.Excel.Workbook
         Get
             Return Me.xlBook
         End Get
@@ -95,7 +95,7 @@ Public Class Excel2007RefEdit
     End Property
 #End Region
 
-    Private Sub xlSheetChangeHandle(ByVal target As Excel.Worksheet)
+    Private Sub xlSheetChangeHandle(ByVal target As Global.Microsoft.Office.Interop.Excel.Worksheet)
         If Me.IsDisposed OrElse captureFaulted OrElse captureTransitioning OrElse Not pbInTextAdressHandler Then Return
         RunCaptureBoundary("SheetActivate", Sub()
                                                If target Is Nothing Then
@@ -110,20 +110,20 @@ Public Class Excel2007RefEdit
                                            End Sub)
     End Sub
 
-    Private Sub BindWorkbook(book As Excel.Workbook)
+    Private Sub BindWorkbook(book As Global.Microsoft.Office.Interop.Excel.Workbook)
         workbookLease.Rebind(Function(callback)
-                                 Dim handler As Excel.WorkbookEvents_SheetActivateEventHandler = Sub(value) callback(value)
+                                 Dim handler As Global.Microsoft.Office.Interop.Excel.WorkbookEvents_SheetActivateEventHandler = Sub(value) callback(value)
                                  AddHandler book.SheetActivate, handler
                                  Return Sub() RemoveHandler book.SheetActivate, handler
                              End Function,
                              Sub(value)
-                                 If Object.ReferenceEquals(book, xlBook) Then xlSheetChangeHandle(TryCast(value, Excel.Worksheet))
+                                 If Object.ReferenceEquals(book, xlBook) Then xlSheetChangeHandle(TryCast(value, Global.Microsoft.Office.Interop.Excel.Worksheet))
                              End Sub)
     End Sub
 
-    Private Sub BindSelection(sheet As Excel.Worksheet)
+    Private Sub BindSelection(sheet As Global.Microsoft.Office.Interop.Excel.Worksheet)
         selectionLease.Rebind(Function(callback)
-                                  Dim handler As Excel.DocEvents_SelectionChangeEventHandler = Sub(value) callback(value)
+                                  Dim handler As Global.Microsoft.Office.Interop.Excel.DocEvents_SelectionChangeEventHandler = Sub(value) callback(value)
                                   AddHandler sheet.SelectionChange, handler
                                   Return Sub() RemoveHandler sheet.SelectionChange, handler
                               End Function, AddressOf SelectionChange)
@@ -187,7 +187,7 @@ Public Class Excel2007RefEdit
 
 #Region "Properties"
 
-    Private _ExcelConnector As Excel.Application
+    Private _ExcelConnector As Global.Microsoft.Office.Interop.Excel.Application
     Private _ImageMinimized As Image = My.Resources.imgMinimized
     Private _ImageMaximized As Image = My.Resources.imgMaximized
     Private _IncludeSheetName As Boolean = True
@@ -201,11 +201,11 @@ Public Class Excel2007RefEdit
     ''' <returns></returns>
     ''' <remarks>It is not visible in the controls PropertyGrid.</remarks>
     <Browsable(False), Category("RefEdit"), Description("Connects the control to an instance of Excel.")>
-    Public Property ExcelConnector As Excel.Application
+    Public Property ExcelConnector As Global.Microsoft.Office.Interop.Excel.Application
         Get
             Return _ExcelConnector
         End Get
-        Set(ByVal value As Excel.Application)
+        Set(ByVal value As Global.Microsoft.Office.Interop.Excel.Application)
             RunCaptureBoundary("ExcelConnector", Sub()
                                                     workbookLease.Clear()
                                                     xlBook = Nothing
@@ -221,7 +221,7 @@ Public Class Excel2007RefEdit
                                                     If book Is Nothing Then Return
                                                     xlBook = book
                                                     BindWorkbook(book)
-                                                    xlSheet = TryCast(book.ActiveSheet, Excel.Worksheet)
+                                                    xlSheet = TryCast(book.ActiveSheet, Global.Microsoft.Office.Interop.Excel.Worksheet)
                                                 End Sub)
         End Set
     End Property
@@ -482,7 +482,7 @@ Public Class Excel2007RefEdit
     ''' </summary>
     ''' <param name="target"></param>
     ''' <remarks></remarks>
-    Private Sub SelectionChange(ByVal target As Excel.Range)
+    Private Sub SelectionChange(ByVal target As Global.Microsoft.Office.Interop.Excel.Range)
         If Me.IsDisposed OrElse captureFaulted OrElse captureTransitioning OrElse Not pbInTextAdressHandler Then Return
         Try
             If target Is Nothing Then Return
@@ -494,11 +494,11 @@ Public Class Excel2007RefEdit
             Dim address As String = ""
             Dim SheetName As String = "'" & target.Worksheet.Name & "'!"
 
-            For Each rng As Excel.Range In target.Areas
+            For Each rng As Global.Microsoft.Office.Interop.Excel.Range In target.Areas
 
                 If address.Length > 0 Then address &= ","
                 If _IncludeSheetName Then address &= SheetName
-                address &= rng.Address(_ShowRowAbsoluteIndicator, _ShowColumnAbsoluteIndicator, Excel.XlReferenceStyle.xlA1)
+                address &= rng.Address(_ShowRowAbsoluteIndicator, _ShowColumnAbsoluteIndicator, Global.Microsoft.Office.Interop.Excel.XlReferenceStyle.xlA1)
 
                 'LogRefEdit($"SelectionChange: area address fragment='{address}'")
                 Call WriteData(address, generation)
@@ -603,7 +603,7 @@ Public Class Excel2007RefEdit
                                                        xlBook = activeBook
                                                        BindWorkbook(activeBook)
                                                    End If
-                                                   If xlSheet Is Nothing Then xlSheet = TryCast(activeBook.ActiveSheet, Excel.Worksheet)
+                                                   If xlSheet Is Nothing Then xlSheet = TryCast(activeBook.ActiveSheet, Global.Microsoft.Office.Interop.Excel.Worksheet)
                                                    If xlSheet Is Nothing Then Return
                                                    ' Retain the entered address on every failure or workbook change.
                                                    If Me.Address <> String.Empty Then
@@ -618,7 +618,7 @@ Public Class Excel2007RefEdit
                                                            xlSheet.Range(Me.Address).Select()
                                                        End Try
                                                    Else
-                                                       xlSheet = TryCast(activeBook.ActiveSheet, Excel.Worksheet)
+                                                       xlSheet = TryCast(activeBook.ActiveSheet, Global.Microsoft.Office.Interop.Excel.Worksheet)
                                                        If xlSheet Is Nothing Then Return
                                                    End If
                                                    BindSelection(xlSheet)
@@ -791,7 +791,7 @@ Public Class Excel2007RefEdit
 #Region "Release of COM objects"
     Private Sub LogRefEdit(msg As String)
         Try
-            AppInfrastructure.CoreServices.Log("RefEdit: " & msg)
+            Global.BESHStatNG.Core.AppInfrastructure.CoreServices.Log("RefEdit: " & msg)
         Catch
         End Try
     End Sub

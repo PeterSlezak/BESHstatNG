@@ -3,8 +3,8 @@ Imports System
 Imports System.Linq
 Imports System.Threading
 Imports System.Globalization
-Imports BESHStatNG.parametric
-Namespace ExcelCommon
+Imports BESHStatNG.Core.parametric
+
     Public NotInheritable Class CochranCPreparation60
         Private Sub New()
         End Sub
@@ -15,4 +15,3 @@ Namespace ExcelCommon
             Return CochranC60.Analyze(groups,ids,input.Names,alpha,cancellation)
         End Function
     End Class
-End Namespace

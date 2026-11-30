@@ -4,7 +4,7 @@ Option Strict On
 Imports System.Collections.Generic
 Imports System.Globalization
 
-Namespace ExcelCommon
+
 
     Public Enum SpreadsheetGroupedOrientation
         GroupsInColumns = 0
@@ -400,4 +400,3 @@ Namespace ExcelCommon
                                                        selectedRow, selectedColumn, absoluteRow, absoluteColumn))
         End Sub
     End Class
-End Namespace

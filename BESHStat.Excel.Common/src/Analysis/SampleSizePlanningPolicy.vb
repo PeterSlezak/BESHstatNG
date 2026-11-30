@@ -2,9 +2,9 @@ Option Explicit On
 Option Strict On
 Option Infer On
 Imports System
-Imports BESHStatNG.SampleSizeCalc
+Imports BESHStatNG.Core.SampleSizeCalc
 
-Namespace ExcelCommon
+
     Public NotInheritable Class SampleSizePlanningPolicy
         Private Sub New()
         End Sub
@@ -123,4 +123,3 @@ Dim resultSuperiority = SampleSizeCalculator.CalculateUnpairedTTest(diff, sdSupe
             End Select
         End Function
     End Class
-End Namespace

@@ -1,12 +1,14 @@
 Option Explicit On
 Option Strict On
+Imports BESHStatNG.Core.WorksheetCompatibility
+Imports BESHStatNG.Core.survival
 Imports System
 Imports System.Globalization
 Imports System.Linq
-Imports BESHStatNG
-Imports BESHStatNG.regression
-Imports BESHStatNG.CausalInference
-Imports BESHStatNG.ExcelCommon
+Imports BESHStatNG.Core, BESHStatNG
+Imports BESHStatNG.Core.regression
+Imports BESHStatNG.Core.CausalInference
+Imports BESHStatNG.Excel.Common
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
 
 <TestClass>
@@ -39,7 +41,7 @@ Public Class UdfPayload42Tests
         Dim rows = BinaryClassificationCore.BuildCalibrationBins(y, p, 5, w, method)
         UdfMultivariate42Tests.EqualArrays(DirectCast(UdfClassificationReportPreparation38.BuildCalibrationTableUdfOutput(rows, missing), Object(,)), DirectCast(UdfClassificationReportPreparation38.ComputeCalibrationOutput(y, p, 5, w, method, missing, True), Object(,)))
         Assert.AreEqual(rows.Count, UdfPlotDataPreparation38.ComputeCalibrationRows(y, p, 5, w, method).Count)
-        Dim score = BinaryClassificationCore.ComputeBrierScore(y, p, w), rate = Global.BESHStatNG.WorksheetCompatibility.UdfNumericPreparation38.ComputeWeightedEventRate(y, w)
+        Dim score = BinaryClassificationCore.ComputeBrierScore(y, p, w), rate = Global.BESHStatNG.Core.WorksheetCompatibility.UdfNumericPreparation38.ComputeWeightedEventRate(y, w)
         UdfMultivariate42Tests.EqualArrays(DirectCast(UdfClassificationReportPreparation38.BuildBrierScoreUdfOutput(score, missing, w.Sum(), rate), Object(,)), DirectCast(UdfClassificationReportPreparation38.ComputeBrierOutput(y, p, w, missing, True), Object(,)))
         Assert.ThrowsException(Of ArgumentException)(Sub() UdfPlotDataPreparation38.ComputeCalibrationRows({0, Double.NaN}, {0.2, 0.8}, 2, Nothing, method))
     End Sub
@@ -50,8 +52,8 @@ Public Class UdfPayload42Tests
         Try
             CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo(culture)
             Dim err As String = Nothing
-            Dim records = survival.Survival.CreatSurvivalData({1.0, 2, 2, 4, 5, 6}, {1, 0, 1, 1, 0, 1}, {"B", "B", "B", "A", "A", "A"}, {"ALL", "ALL", "ALL", "ALL", "ALL", "ALL"}, err)
-            Dim km As New survival.Survival_KM_LR(records)
+            Dim records = Global.BESHStatNG.Core.survival.Survival.CreatSurvivalData({1.0, 2, 2, 4, 5, 6}, {1, 0, 1, 1, 0, 1}, {"B", "B", "B", "A", "A", "A"}, {"ALL", "ALL", "ALL", "ALL", "ALL", "ALL"}, err)
+            Dim km As New Global.BESHStatNG.Core.survival.Survival_KM_LR(records)
             Dim curves = UdfPlotDataPreparation38.ComputeKaplanMeierCurves(records, 0.05)
             Assert.AreEqual(km.SurvivalCurveTabularOutput(0.05).Length, curves.Length)
             Assert.AreEqual(6, records.Count)

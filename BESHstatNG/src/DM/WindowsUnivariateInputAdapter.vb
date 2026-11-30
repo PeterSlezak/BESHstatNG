@@ -1,8 +1,9 @@
 Option Explicit On
 Option Strict On
+Imports BESHStatNG.Core
 
 Imports System.Collections.Generic
-Imports BESHStatNG.ExcelCommon
+Imports BESHStatNG.Excel.Common
 
 ''' <summary>Pure conversion seam used by UibyID after Windows-owned range import.
 ''' It has no Excel state, controls, acquisition, dialog or write dependency.

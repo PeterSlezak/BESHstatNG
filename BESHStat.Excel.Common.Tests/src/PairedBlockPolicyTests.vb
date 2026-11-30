@@ -1,12 +1,13 @@
 Option Explicit On
 Option Strict On
+Imports BESHStatNG.Core.Agreement
 Imports System
 Imports System.Collections.Generic
 Imports System.Globalization
 Imports System.Linq
 Imports System.Threading
-Imports BESHStatNG.ExcelCommon
-Imports BESHStatNG
+Imports BESHStatNG.Excel.Common
+Imports BESHStatNG.Core, BESHStatNG
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
 
 <TestClass>
@@ -175,8 +176,8 @@ Public Class PairedBlockPolicyTests
     <DataTestMethod> <DataRow(0)> <DataRow(1)> <DataRow(2)> <DataRow(3)> <DataRow(4)>
     Public Sub Bland_FiveScaleUnitsAndLegacyProjection(scale As Integer)
         Dim opts = PairedOptionPolicy.ProjectBland(0, scale, True, True, True)
-        Assert.AreEqual(CType(scale, Agreement.BlandAltmanScale), opts.Scale)
-        Assert.AreEqual(Agreement.AgreementCiMethod.BootstrapPercentile, opts.CiMethod)
+        Assert.AreEqual(CType(scale, Global.BESHStatNG.Core.Agreement.BlandAltmanScale), opts.Scale)
+        Assert.AreEqual(Global.BESHStatNG.Core.Agreement.AgreementCiMethod.BootstrapPercentile, opts.CiMethod)
         Assert.IsTrue(PairedOptionPolicy.ValidateBland(opts, {1.0, 2.0}, {2.0, 3.0}).IsValid)
         Assert.IsTrue(PairedOptionPolicy.ValidateLimits(True, -10, 10).IsValid)
         Assert.IsTrue(PairedOptionPolicy.ValidateLimits(True, 1, 1).IsValid)
@@ -202,7 +203,7 @@ Public Class PairedBlockPolicyTests
             Assert.IsFalse(PairedBlockInputPolicy.ParsePairs(f, New SpreadsheetPairedParseOptions()).Success)
             Assert.AreEqual(SpreadsheetCellKind.Text, f.Rows(0)(0).Kind)
             Dim projected = PairedOptionPolicy.ProjectBland(99, 99, False, False, False)
-            Assert.AreEqual(Agreement.BlandAltmanScale.RawDifference, projected.Scale)
+            Assert.AreEqual(Global.BESHStatNG.Core.Agreement.BlandAltmanScale.RawDifference, projected.Scale)
             projected.Alpha = -1
             Assert.IsTrue(PairedOptionPolicy.ProjectBland(0, 0, False, False, False).Alpha > 0)
         Finally
@@ -222,10 +223,10 @@ Public Class PairedBlockPolicyTests
         opts.SubjectIds = {CObj("s"), CObj("s")}
         Assert.IsTrue(PairedOptionPolicy.ValidateBland(opts, {1.0}, {2.0}).HasErrors)
         opts.SubjectIds = {CObj("s")}
-        opts.Scale = CType(99, Agreement.BlandAltmanScale)
+        opts.Scale = CType(99, Global.BESHStatNG.Core.Agreement.BlandAltmanScale)
         Assert.IsTrue(PairedOptionPolicy.ValidateBland(opts, {1.0}, {2.0}).HasErrors)
-        Assert.AreEqual(Agreement.AgreementCiMethod.BootstrapBCa, PairedOptionPolicy.ProjectBland(0, 0, False, True, True).CiMethod)
-        Assert.AreEqual(Agreement.AgreementCiMethod.Jackknife, PairedOptionPolicy.ProjectBland(0, 0, False, False, True).CiMethod)
+        Assert.AreEqual(Global.BESHStatNG.Core.Agreement.AgreementCiMethod.BootstrapBCa, PairedOptionPolicy.ProjectBland(0, 0, False, True, True).CiMethod)
+        Assert.AreEqual(Global.BESHStatNG.Core.Agreement.AgreementCiMethod.Jackknife, PairedOptionPolicy.ProjectBland(0, 0, False, False, True).CiMethod)
     End Sub
 
     <TestMethod>
@@ -258,7 +259,7 @@ Public Class PairedBlockPolicyTests
         Dim report = PairedOptionPolicy.ValidateBland(opts, {-1.0, 2.0}, {1.0, 3.0})
         Assert.IsTrue(report.IsValid)
         Assert.IsTrue(report.Issues.Any(Function(i) i.Code = "bland.subject.filtered" AndAlso i.SelectedRow = 1))
-        opts.Mode = Agreement.RepeatedBlandAltmanMode.SimplePairs
+        opts.Mode = Global.BESHStatNG.Core.Agreement.RepeatedBlandAltmanMode.SimplePairs
         Assert.IsTrue(PairedOptionPolicy.ValidateBland(opts, {-1.0, 2.0}, {1.0, 3.0}).HasErrors)
     End Sub
 End Class

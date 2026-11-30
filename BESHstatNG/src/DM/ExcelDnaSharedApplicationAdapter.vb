@@ -7,7 +7,7 @@ Imports System.Runtime.InteropServices
 Imports System.Threading
 Imports ExcelDna.Integration
 Imports Microsoft.Office.Interop.Excel
-Imports BESHStatNG.ExcelCommon
+Imports BESHStatNG.Excel.Common
 
 ''' <summary>
 ''' Windows Excel-DNA adapter into the host-neutral BESHStat.Excel.Common application layer.
@@ -21,7 +21,7 @@ Public NotInheritable Class ExcelDnaSharedApplicationAdapter
 
     ''' <summary>Capture identity and coordinates of an existing Excel COM range.
     ''' This does not read cell values or replace the existing Windows importer.</summary>
-    Public Shared Function ToRangeReference(source As Microsoft.Office.Interop.Excel.Range) As Global.BESHStatNG.ExcelCommon.SpreadsheetRangeReference
+    Public Shared Function ToRangeReference(source As Microsoft.Office.Interop.Excel.Range) As Global.BESHStatNG.Excel.Common.SpreadsheetRangeReference
         If source Is Nothing Then Throw New ArgumentNullException(NameOf(source))
         If source.Areas.Count <> 1 Then Throw New ArgumentException("Use one rectangular area per range reference.", NameOf(source))
         Dim sheet As Microsoft.Office.Interop.Excel.Worksheet = DirectCast(source.Worksheet, Microsoft.Office.Interop.Excel.Worksheet)
@@ -29,8 +29,8 @@ Public NotInheritable Class ExcelDnaSharedApplicationAdapter
         'Excel displays whole-column ranges as B:B. Capture its already-resolved
         'coordinates; the portable parser deliberately accepts cell rectangles only.
         Dim localAddress As String = BoundedCoordinateAddress55(source.Row, source.Column, source.Rows.Count, source.Columns.Count)
-        Dim result As Global.BESHStatNG.ExcelCommon.SpreadsheetRangeReference =
-            Global.BESHStatNG.ExcelCommon.SpreadsheetRangeReference.FromAddress(localAddress, CStr(sheet.Name), CStr(book.Name))
+        Dim result As Global.BESHStatNG.Excel.Common.SpreadsheetRangeReference =
+            Global.BESHStatNG.Excel.Common.SpreadsheetRangeReference.FromAddress(localAddress, CStr(sheet.Name), CStr(book.Name))
         result.WorksheetId = CStr(sheet.CodeName)
         ' WorkbookId is deliberately unset: Excel COM does not provide a durable universal workbook ID.
         Return result
@@ -306,7 +306,7 @@ Public NotInheritable Class ExcelDnaSharedApplicationAdapter
         End Select
     End Function
 
-    Public Shared Function ToGroupedNumericData(data As MultiGroupsUnpairedData) As Global.BESHStatNG.ExcelCommon.GroupedNumericData
+    Public Shared Function ToGroupedNumericData(data As MultiGroupsUnpairedData) As Global.BESHStatNG.Excel.Common.GroupedNumericData
         If data Is Nothing Then Throw New ArgumentNullException(NameOf(data))
         If data.X Is Nothing Then Throw New ArgumentException("Grouped data are missing.", NameOf(data))
         If data.varNames Is Nothing Then Throw New ArgumentException("Group names are missing.", NameOf(data))
@@ -328,7 +328,7 @@ Public NotInheritable Class ExcelDnaSharedApplicationAdapter
             groups(i) = DirectCast(data.X(i).Clone(), Double())
         Next
 
-        Return New Global.BESHStatNG.ExcelCommon.GroupedNumericData(names, groups)
+        Return New Global.BESHStatNG.Excel.Common.GroupedNumericData(names, groups)
     End Function
 
 End Class

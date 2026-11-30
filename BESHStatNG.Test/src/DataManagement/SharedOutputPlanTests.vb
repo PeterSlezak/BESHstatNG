@@ -1,12 +1,14 @@
 Option Explicit On
 Option Strict On
+Imports BESHStatNG.Core
+Imports BESHStatNG.Core.parametric
 
 Imports System.Globalization
 Imports System.IO
 Imports System.Runtime.Serialization
 Imports System.Runtime.Serialization.Json
-Imports BESHStatNG.AppInfrastructure
-Imports BESHStatNG.ExcelCommon
+Imports BESHStatNG.Core.AppInfrastructure, BESHStatNG.AppInfrastructure
+Imports BESHStatNG.Excel.Common
 
 <TestClass>
 Public Class SharedOutputPlanTests
@@ -501,7 +503,7 @@ Public Class SharedOutputPlanTests
     Public Sub TargetPreflight_KnownInvalidRequestDoesNotReachMutationOrConfirmation(reason As String)
         Dim requested = Target()
         Dim facts As New OutputTargetFacts()
-        Dim host = Global.BESHStatNG.ExcelCommon.HostCapabilityProfiles.WindowsExcelDna()
+        Dim host = Global.BESHStatNG.Excel.Common.HostCapabilityProfiles.WindowsExcelDna()
         Dim extras As IEnumerable(Of ResultTableOutputModel) = Nothing
         Select Case reason
             Case "protected" : facts = New OutputTargetFacts(protectedSheet:=True)
@@ -820,7 +822,7 @@ Public Class SharedOutputPlanTests
     <DataTestMethod> <DataRow("success")> <DataRow("decline")> <DataRow("write-failure")> <DataRow("chart-failure")> <DataRow("cancel")>
     Public Sub HsuMcbStandardChartFollowsActualSharedWriteAndPreservesTablesOnChartFault(mode As String)
         Dim recording As New WorkflowRecordingHost("anova-base",SpreadsheetOutputDestination.CurrentWorksheet) With {.DistantInput=True}
-        Dim prepared=HsuMcb58Tests.Prepared(HsuMcb57Tests.Replay("unequal",parametric.BestDirection.HighestMean,.05)),diagnostic="",data=HsuMcbMcp58.Prepare(prepared,diagnostic)
+        Dim prepared=HsuMcb58Tests.Prepared(HsuMcb57Tests.Replay("unequal",Global.BESHStatNG.Core.parametric.BestDirection.HighestMean,.05)),diagnostic="",data=HsuMcbMcp58.Prepare(prepared,diagnostic)
         For Each table In prepared.Tables : recording.Extras.Add(table.ToLegacyTable()) : Next
         If mode="decline" Then recording.OccupiedId="table-0"
         If mode="write-failure" Then recording.NativeWriter.FailAt=1

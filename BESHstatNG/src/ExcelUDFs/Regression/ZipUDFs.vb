@@ -1,5 +1,8 @@
 ﻿Option Explicit On
 Option Strict On
+Imports BESHStatNG.Core
+Imports BESHStatNG.Core.WorksheetCompatibility
+Imports BESHStatNG.Excel.Common
 
 Imports System
 Imports System.Collections.Concurrent
@@ -301,7 +304,7 @@ Namespace WorksheetFunctions
                 Dim rowIds() As Integer = countData.RowIds
                 If fitCountData Is Nothing OrElse fitCountVarNames Is Nothing OrElse fitCountVarNames.Length < 1 Then Return ExcelError.ExcelErrorValue
                 If fitZeroData Is Nothing OrElse fitZeroVarNames Is Nothing OrElse fitZeroVarNames.Length < 1 Then Return ExcelError.ExcelErrorValue
-                If Not Global.BESHStatNG.WorksheetCompatibility.UdfNumericPreparation38.HasOnlyFinite(fitOffset) Then Return ExcelError.ExcelErrorValue
+                If Not Global.BESHStatNG.Core.WorksheetCompatibility.UdfNumericPreparation38.HasOnlyFinite(fitOffset) Then Return ExcelError.ExcelErrorValue
                 If fitCountData.GetLength(0) <> fitZeroData.GetLength(0) Then Return ExcelError.ExcelErrorValue
                 If rowIds Is Nothing OrElse rowIds.Length <> fitCountData.GetLength(0) Then Return ExcelError.ExcelErrorValue
 
@@ -309,8 +312,8 @@ Namespace WorksheetFunctions
                 If Not zeroInterceptFlag AndAlso fitZeroVarNames.Length < 2 Then Return ExcelError.ExcelErrorNum
 
                 Dim response() As Integer = Nothing
-                If Not Global.BESHStatNG.WorksheetCompatibility.UdfNumericPreparation38.TryGetNonnegativeIntegerResponse(fitCountData, response) Then Return ExcelError.ExcelErrorNum
-                If Not Global.BESHStatNG.WorksheetCompatibility.UdfNumericPreparation38.ResponseColumnsMatch(fitCountData, fitZeroData) Then Return ExcelError.ExcelErrorValue
+                If Not Global.BESHStatNG.Core.WorksheetCompatibility.UdfNumericPreparation38.TryGetNonnegativeIntegerResponse(fitCountData, response) Then Return ExcelError.ExcelErrorNum
+                If Not Global.BESHStatNG.Core.WorksheetCompatibility.UdfNumericPreparation38.ResponseColumnsMatch(fitCountData, fitZeroData) Then Return ExcelError.ExcelErrorValue
 
                 Dim ciAlpha As Double = 0.05R
                 If Not IsMissingArg(alpha) Then
@@ -335,8 +338,8 @@ Namespace WorksheetFunctions
                                rowIds,
                                fitOffset,
                                If(countData.bOffset, countData.OffsetVarName, Nothing))
-                Global.BESHStatNG.ExcelCommon.ExtendedRegressionFamilyPolicy.ApplyZipFitSettings(mdl,
-                    New Global.BESHStatNG.ExcelCommon.RegressionOptions With {.Alpha = ciAlpha, .MaximumIterations = maxIrlsValue,
+                Global.BESHStatNG.Excel.Common.ExtendedRegressionFamilyPolicy.ApplyZipFitSettings(mdl,
+                    New Global.BESHStatNG.Excel.Common.RegressionOptions With {.Alpha = ciAlpha, .MaximumIterations = maxIrlsValue,
                         .EmIterations = maxEmValue, .Epsilon = tolValue})
                 mdl.Fit(If(countInterceptFlag, 1, 0), If(zeroInterceptFlag, 1, 0), False, False)
 
@@ -351,16 +354,16 @@ Namespace WorksheetFunctions
                 Dim h As New ZipHandle With {
                     .Handle = handleKey,
                     .Model = mdl,
-                    .CountVarNames = Global.BESHStatNG.ExcelCommon.UdfScalarUtilitiesMetadata38.CloneStringArray(If(mdl.resultsPoisson.varNames, New String() {})),
-                    .ZeroVarNames = Global.BESHStatNG.ExcelCommon.UdfScalarUtilitiesMetadata38.CloneStringArray(If(mdl.resultsLogistic.varNames, New String() {})),
-                    .CountExpandedPredictorNames = Global.BESHStatNG.ExcelCommon.UdfScalarUtilitiesMetadata38.CloneStringArray(fitCountPredictorNames),
-                    .ZeroExpandedPredictorNames = Global.BESHStatNG.ExcelCommon.UdfScalarUtilitiesMetadata38.CloneStringArray(fitZeroPredictorNames),
-                    .RawCountVarNames = Global.BESHStatNG.ExcelCommon.UdfScalarUtilitiesMetadata38.CloneStringArray(If(countDesignBuild.FullRawPredictorNames, New String() {})),
-                    .RawZeroVarNames = Global.BESHStatNG.ExcelCommon.UdfScalarUtilitiesMetadata38.CloneStringArray(If(zeroDesignBuild.FullRawPredictorNames, New String() {})),
-                    .RawCountPredictorKeys = Global.BESHStatNG.ExcelCommon.UdfScalarUtilitiesMetadata38.CloneStringArray(If(countDesignBuild.FullRawPredictorKeys, New String() {})),
-                    .RawZeroPredictorKeys = Global.BESHStatNG.ExcelCommon.UdfScalarUtilitiesMetadata38.CloneStringArray(If(zeroDesignBuild.FullRawPredictorKeys, New String() {})),
-                    .RawCountPredictorAbsoluteLetters = Global.BESHStatNG.ExcelCommon.UdfScalarUtilitiesMetadata38.CloneStringArray(If(countDesignBuild.FullRawPredictorAbsoluteLetters, New String() {})),
-                    .RawZeroPredictorAbsoluteLetters = Global.BESHStatNG.ExcelCommon.UdfScalarUtilitiesMetadata38.CloneStringArray(If(zeroDesignBuild.FullRawPredictorAbsoluteLetters, New String() {})),
+                    .CountVarNames = Global.BESHStatNG.Excel.Common.UdfScalarUtilitiesMetadata38.CloneStringArray(If(mdl.resultsPoisson.varNames, New String() {})),
+                    .ZeroVarNames = Global.BESHStatNG.Excel.Common.UdfScalarUtilitiesMetadata38.CloneStringArray(If(mdl.resultsLogistic.varNames, New String() {})),
+                    .CountExpandedPredictorNames = Global.BESHStatNG.Excel.Common.UdfScalarUtilitiesMetadata38.CloneStringArray(fitCountPredictorNames),
+                    .ZeroExpandedPredictorNames = Global.BESHStatNG.Excel.Common.UdfScalarUtilitiesMetadata38.CloneStringArray(fitZeroPredictorNames),
+                    .RawCountVarNames = Global.BESHStatNG.Excel.Common.UdfScalarUtilitiesMetadata38.CloneStringArray(If(countDesignBuild.FullRawPredictorNames, New String() {})),
+                    .RawZeroVarNames = Global.BESHStatNG.Excel.Common.UdfScalarUtilitiesMetadata38.CloneStringArray(If(zeroDesignBuild.FullRawPredictorNames, New String() {})),
+                    .RawCountPredictorKeys = Global.BESHStatNG.Excel.Common.UdfScalarUtilitiesMetadata38.CloneStringArray(If(countDesignBuild.FullRawPredictorKeys, New String() {})),
+                    .RawZeroPredictorKeys = Global.BESHStatNG.Excel.Common.UdfScalarUtilitiesMetadata38.CloneStringArray(If(zeroDesignBuild.FullRawPredictorKeys, New String() {})),
+                    .RawCountPredictorAbsoluteLetters = Global.BESHStatNG.Excel.Common.UdfScalarUtilitiesMetadata38.CloneStringArray(If(countDesignBuild.FullRawPredictorAbsoluteLetters, New String() {})),
+                    .RawZeroPredictorAbsoluteLetters = Global.BESHStatNG.Excel.Common.UdfScalarUtilitiesMetadata38.CloneStringArray(If(zeroDesignBuild.FullRawPredictorAbsoluteLetters, New String() {})),
                     .CountDesignSpec = countDesignBuild.DesignSpec,
                     .ZeroDesignSpec = zeroDesignBuild.DesignSpec,
                     .CountOmitCategoricalReference = countInterceptFlag,
@@ -441,25 +444,25 @@ Namespace WorksheetFunctions
 
                 Dim rows As New List(Of Object())
                 If componentKey = "all" OrElse componentKey = "count" Then
-                    Global.BESHStatNG.ExcelCommon.UdfW2CompletionReports38.AppendZipSummaryRows(rows,
+                    Global.BESHStatNG.Excel.Common.UdfW2CompletionReports38.AppendZipSummaryRows(rows,
                                          componentLabel:="Count",
-                                         predictorNames:=Global.BESHStatNG.ExcelCommon.ZIPUDFsMetadata38.BuildParameterNames(h.CountVarNames, h.CountInterceptIncluded, h.Model.resultsPoisson.Coeffs_est.Length),
+                                         predictorNames:=Global.BESHStatNG.Excel.Common.ZIPUDFsMetadata38.BuildParameterNames(h.CountVarNames, h.CountInterceptIncluded, h.Model.resultsPoisson.Coeffs_est.Length),
                                          coeffs:=h.Model.resultsPoisson.Coeffs_est,
                                          ses:=h.Model.resultsPoisson.Coeffs_SEs,
                                          interceptIncluded:=h.CountInterceptIncluded,
                                          ciAlpha:=ciAlpha)
                 End If
                 If componentKey = "all" OrElse componentKey = "zero" Then
-                    Global.BESHStatNG.ExcelCommon.UdfW2CompletionReports38.AppendZipSummaryRows(rows,
+                    Global.BESHStatNG.Excel.Common.UdfW2CompletionReports38.AppendZipSummaryRows(rows,
                                          componentLabel:="Zero",
-                                         predictorNames:=Global.BESHStatNG.ExcelCommon.ZIPUDFsMetadata38.BuildParameterNames(h.ZeroVarNames, h.ZeroInterceptIncluded, h.Model.resultsLogistic.Coeffs_est.Length),
+                                         predictorNames:=Global.BESHStatNG.Excel.Common.ZIPUDFsMetadata38.BuildParameterNames(h.ZeroVarNames, h.ZeroInterceptIncluded, h.Model.resultsLogistic.Coeffs_est.Length),
                                          coeffs:=h.Model.resultsLogistic.Coeffs_est,
                                          ses:=h.Model.resultsLogistic.Coeffs_SEs,
                                          interceptIncluded:=h.ZeroInterceptIncluded,
                                          ciAlpha:=ciAlpha)
                 End If
 
-                Return PreparePValueTableForUdf(Global.BESHStatNG.ExcelCommon.UdfW2CompletionReports38.MaterializeZipRows(rows,
+                Return PreparePValueTableForUdf(Global.BESHStatNG.Excel.Common.UdfW2CompletionReports38.MaterializeZipRows(rows,
                                                 GetOptionalBool(includeHeader, True),
                                                 New String() {"Component", "Parameter", "Type", "Coef", "SE", "Z", "P-value", "CI Lower", "CI Upper"}),
                                                 +7)
@@ -518,7 +521,7 @@ Namespace WorksheetFunctions
                 rows.Add(New Object() {"Log Likelihood", SafeExcelNumber(h.Model.LogLikelihood), "", ""})
                 rows.Add(New Object() {"Residual deviance", SafeExcelNumber(h.Model.ResidualDeviance), "", ""})
                 rows.Add(New Object() {"# observations", h.Response.Length, "", ""})
-                rows.Add(New Object() {"Observations with Y = 0", Global.BESHStatNG.WorksheetCompatibility.UdfNumericPreparation38.CountZeros(h.Response), "", ""})
+                rows.Add(New Object() {"Observations with Y = 0", Global.BESHStatNG.Core.WorksheetCompatibility.UdfNumericPreparation38.CountZeros(h.Response), "", ""})
                 rows.Add(New Object() {"AIC", SafeExcelNumber(h.Model.AIC), "", ""})
                 rows.Add(New Object() {"AICc", SafeExcelNumber(h.Model.AICc), "", ""})
                 rows.Add(New Object() {"BIC", SafeExcelNumber(h.Model.BIC), "", ""})
@@ -537,7 +540,7 @@ Namespace WorksheetFunctions
                 End If
 
                 Return PreparePValueTableForUdf(
-                            Global.BESHStatNG.ExcelCommon.UdfW2CompletionReports38.MaterializeZipRows(rows,
+                            Global.BESHStatNG.Excel.Common.UdfW2CompletionReports38.MaterializeZipRows(rows,
                             GetOptionalBool(includeHeader, True),
                             New String() {"Item", "Value", "df", "P-value"}),
                             4)
@@ -604,7 +607,7 @@ Namespace WorksheetFunctions
                         For i As Integer = 0 To raw.Length - 1
                             rows.Add(New Object() {raw(i), pearson(i)})
                         Next
-                        Return Global.BESHStatNG.ExcelCommon.UdfW2CompletionReports38.MaterializeZipRows(rows, hdr, New String() {"RawResidual", "PearsonResidual"})
+                        Return Global.BESHStatNG.Excel.Common.UdfW2CompletionReports38.MaterializeZipRows(rows, hdr, New String() {"RawResidual", "PearsonResidual"})
                 End Select
 
             Catch ex As Exception
@@ -700,9 +703,9 @@ Namespace WorksheetFunctions
                 If betaCount Is Nothing OrElse betaZero Is Nothing Then Return ExcelError.ExcelErrorNA
 
                 Dim hdr As Boolean = GetOptionalBool(includeHeader, True)
-                Dim rows As List(Of Object()) = Global.BESHStatNG.ExcelCommon.UdfW2CompletionReports38.BuildZipPredictionRows(countExpandedX, zeroExpandedX, betaCount, betaZero, h.CountInterceptIncluded, h.ZeroInterceptIncluded, offsetVals, nRows, AddressOf SafeExcelNumber)
+                Dim rows As List(Of Object()) = Global.BESHStatNG.Excel.Common.UdfW2CompletionReports38.BuildZipPredictionRows(countExpandedX, zeroExpandedX, betaCount, betaZero, h.CountInterceptIncluded, h.ZeroInterceptIncluded, offsetVals, nRows, AddressOf SafeExcelNumber)
 
-                Return Global.BESHStatNG.ExcelCommon.UdfW2CompletionReports38.MaterializeZipRows(rows,
+                Return Global.BESHStatNG.Excel.Common.UdfW2CompletionReports38.MaterializeZipRows(rows,
                                        hdr,
                                        New String() {"PredictedResponse", "CountMean", "ZeroInflationProb", "CountLinearPredictor", "ZeroLinearPredictor"})
 
@@ -766,7 +769,7 @@ Namespace WorksheetFunctions
             End If
             If imported.nCols <> rawPredictorKeys.Length Then Return False
 
-            Return Global.BESHStatNG.ExcelCommon.UdfW2CompletionPreparation38.PrepareZipCountDesign(imported.DataDbl, rawPredictorKeys, h.CountDesignSpec, h.CountOmitCategoricalReference, h.CountExpandedPredictorNames, imported.nRows, expandedX, nRows, imported.bOffset, imported.OffsetData, offsetVals)
+            Return Global.BESHStatNG.Excel.Common.UdfW2CompletionPreparation38.PrepareZipCountDesign(imported.DataDbl, rawPredictorKeys, h.CountDesignSpec, h.CountOmitCategoricalReference, h.CountExpandedPredictorNames, imported.nRows, expandedX, nRows, imported.bOffset, imported.OffsetData, offsetVals)
         End Function
 
         Private Function TryPrepareZipZeroPredictionInputs(h As ZipHandle,
@@ -786,15 +789,15 @@ Namespace WorksheetFunctions
             End If
             If imported.nCols <> rawPredictorKeys.Length Then Return False
 
-            Return Global.BESHStatNG.ExcelCommon.UdfW2CompletionPreparation38.PrepareZipZeroDesign(imported.DataDbl, rawPredictorKeys, h.ZeroDesignSpec, h.ZeroOmitCategoricalReference, h.ZeroExpandedPredictorNames, imported.nRows, expandedX, nRows)
+            Return Global.BESHStatNG.Excel.Common.UdfW2CompletionPreparation38.PrepareZipZeroDesign(imported.DataDbl, rawPredictorKeys, h.ZeroDesignSpec, h.ZeroOmitCategoricalReference, h.ZeroExpandedPredictorNames, imported.nRows, expandedX, nRows)
         End Function
 
         Private Function ParseZipComponent(v As Object) As String
-            Return Global.BESHStatNG.ExcelCommon.ZIPUDFsOptions38.ParseZipComponent(Global.BESHStatNG.WorksheetFunctions.ExcelArgReaders.AsString(v))
+            Return Global.BESHStatNG.Excel.Common.ZIPUDFsOptions38.ParseZipComponent(Global.BESHStatNG.WorksheetFunctions.ExcelArgReaders.AsString(v))
         End Function
 
         Private Function ParseZipResidualType(v As Object) As String
-            Return Global.BESHStatNG.ExcelCommon.ZIPUDFsOptions38.ParseZipResidualType(Global.BESHStatNG.WorksheetFunctions.ExcelArgReaders.AsString(v))
+            Return Global.BESHStatNG.Excel.Common.ZIPUDFsOptions38.ParseZipResidualType(Global.BESHStatNG.WorksheetFunctions.ExcelArgReaders.AsString(v))
         End Function
 
     End Module

@@ -5,8 +5,8 @@ Imports System
 Imports System.Linq
 Imports System.Globalization
 Imports System.Collections.Generic
-Imports BESHStatNG
-Namespace ExcelCommon.Chart34
+Imports BESHStatNG.Core
+Namespace Chart34
 Public Module SpecialtyLegendPolicy34
 Public Function SankeyNodeOrder(nodes As SankeyNode()) As SankeyNode()
 Return nodes.OrderBy(Function(n) n.FirstAppearanceIndex).ToArray()

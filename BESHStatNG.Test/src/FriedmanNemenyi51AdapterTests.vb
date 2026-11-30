@@ -1,10 +1,12 @@
 Option Explicit On
 Option Strict On
+Imports BESHStatNG.Core
+Imports BESHStatNG.Core.nonparametric
 Imports System
 Imports System.Collections.Generic
 Imports System.Globalization
 Imports System.Linq
-Imports BESHStatNG.ExcelCommon
+Imports BESHStatNG.Excel.Common
 Imports BESHStatNG.TestSupport
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
 
@@ -101,7 +103,7 @@ Public Class FriedmanNemenyi51AdapterTests
     <DataRow("identical", 0.05)> <DataRow("identical", 0.01)> <DataRow("equal", 0.05)> <DataRow("equal", 0.01)>
     <DataRow("four", 0.05)> <DataRow("four", 0.01)> <DataRow("mixed", 0.05)> <DataRow("mixed", 0.01)>
     Public Sub Net48InferenceMatchesEveryIndependentWorkedContrast(key As String, alpha As Double)
-        Dim x = Matrix51(key), model As New nonparametric.Friedman(x, Names51(x.GetLength(1)))
+        Dim x = Matrix51(key), model As New Global.BESHStatNG.Core.nonparametric.Friedman(x, Names51(x.GetLength(1)))
         model.compute()
         Dim result = model.Nemenyi(alpha)
         Assert.IsTrue(result.IsAvailable, result.Diagnostic)
@@ -126,7 +128,7 @@ Public Class FriedmanNemenyi51AdapterTests
                 x(r, c) = r + c
             Next
         Next
-        Dim model As New nonparametric.Friedman(x, Names51(3))
+        Dim model As New Global.BESHStatNG.Core.nonparametric.Friedman(x, Names51(3))
         model.compute()
         Dim result = model.Nemenyi(0.0000000001)
         Assert.IsTrue(result.IsAvailable, result.Diagnostic)

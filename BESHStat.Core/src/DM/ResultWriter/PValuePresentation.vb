@@ -2,7 +2,7 @@
 Option Strict On
 
 Imports System.Globalization
-Imports BESHStatNG.AppInfrastructure
+Imports BESHStatNG.Core.AppInfrastructure
 
 ''' <summary>
 ''' Provides the common presentation rules for p-values while preserving their numeric values.

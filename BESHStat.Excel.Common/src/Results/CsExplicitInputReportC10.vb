@@ -1,11 +1,12 @@
 Option Explicit On
 Option Strict On
+Imports BESHStatNG.Core
 Imports System
 Imports System.Collections.Generic
 Imports System.Linq
-Imports BESHStatNG.regression
+Imports BESHStatNG.Core.regression
 
-Namespace ExcelCommon
+
     ''' <summary>Opt-in public report. Owns a fresh request and fits it
     ''' once; no existing handle, cache or default inference is consumed.</summary>
     Public NotInheritable Class CsExplicitInputReportC10
@@ -135,4 +136,3 @@ Namespace ExcelCommon
         Friend ReadOnly EvidenceFit As MixedModelResult
         Friend ReadOnly EvidencePolicies As List(Of CsWholeInferencePolicyC8)
     End Class
-End Namespace

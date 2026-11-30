@@ -5,8 +5,8 @@ Imports System
 Imports System.Linq
 Imports System.Globalization
 Imports System.Collections.Generic
-Imports BESHStatNG
-Namespace ExcelCommon.Chart34.CdfSeries
+Imports BESHStatNG.Core
+Namespace Chart34.CdfSeries
 Public NotInheritable Class SeriesPayload34
 Private ReadOnly _x As Double(), _y As Double(), _amounts As Double()
 Private ReadOnly _labels As String(), _source As Integer()

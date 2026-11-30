@@ -1,6 +1,7 @@
 Option Strict Off
 Option Explicit On
-Imports BESHStatNG
+Imports BESHStatNG.Core.DataManagement
+Imports BESHStatNG, BESHStatNG.Core
 Imports System.Linq
 
 Namespace Global.Batch33Fixtures
@@ -73,9 +74,9 @@ Namespace Global.Batch33Fixtures
 
             If pbDisplayRegLines Then
                 For i = 0 To p - 1
-                    tmp = DataManagement.ArrayUtilities.GetColumn(ScaledData, i)
+                    tmp = Global.BESHStatNG.Core.DataManagement.ArrayUtilities.GetColumn(ScaledData, i)
                     For j = 0 To p - 1
-                        tmp2 = DataManagement.ArrayUtilities.GetColumn(ScaledData, j)
+                        tmp2 = Global.BESHStatNG.Core.DataManagement.ArrayUtilities.GetColumn(ScaledData, j)
                         intercepts_scaled(i, j) = Intercept(tmp2, tmp)
                         slopes_scaled(i, j) = Slope(tmp2, tmp)
                     Next
@@ -117,7 +118,7 @@ Namespace Global.Batch33Fixtures
         End Sub
 
         Private Shared Function LegacyCorrelation33(data(,) As Double) As Double(,)
-            Dim t = GetType(ScatterMatrixDataCore).Assembly.GetType("BESHStatNG.Matrix.CorrelationMatrixCore")
+            Dim t = GetType(ScatterMatrixDataCore).Assembly.GetType("BESHStatNG.Core.Matrix.CorrelationMatrixCore")
             Return DirectCast(t.GetMethod("Compute", Reflection.BindingFlags.Static Or Reflection.BindingFlags.NonPublic).Invoke(Nothing, New Object() {data, "r"}), Double(,))
         End Function
     End Class

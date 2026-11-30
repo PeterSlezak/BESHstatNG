@@ -1,7 +1,7 @@
 Option Explicit On
 Option Strict On
 
-Imports BESHStatNG.Matrix
+Imports BESHStatNG.Core.Matrix
 
 Namespace regression
 
@@ -46,7 +46,7 @@ Namespace regression
                                                         visit() As Double,
                                                         alpha As Double,
                                                         Optional rowMask() As Boolean = Nothing,
-                                                        Optional profileDescription As String = Nothing) As Global.BESHStatNG.ResultTable
+                                                        Optional profileDescription As String = Nothing) As Global.BESHStatNG.Core.ResultTable
             If result Is Nothing OrElse x Is Nothing OrElse visit Is Nothing Then Return Nothing
 
             Dim visits() As Double = MixedModelPostEstimation.UniqueSortedFiniteValues(visit)
@@ -91,7 +91,7 @@ Namespace regression
                                                                 visit() As Double,
                                                                 groupValues() As Double,
                                                                 groupName As String,
-                                                                alpha As Double) As Global.BESHStatNG.ResultTable
+                                                                alpha As Double) As Global.BESHStatNG.Core.ResultTable
             If result Is Nothing OrElse x Is Nothing OrElse visit Is Nothing OrElse groupValues Is Nothing Then Return Nothing
             If groupValues.Length <> visit.Length Then Return Nothing
 
@@ -102,7 +102,7 @@ Namespace regression
             Dim rows As New List(Of String)
             Dim lRows As New List(Of Double())
             Dim counts As New List(Of Integer)
-            Dim groupBaseName As String = Global.BESHStatNG.RegressionDesignCore.GetCoefBaseName(groupName)
+            Dim groupBaseName As String = Global.BESHStatNG.Core.RegressionDesignCore.GetCoefBaseName(groupName)
 
             For Each v As Double In visits
                 For Each g As Double In groups
@@ -134,7 +134,7 @@ Namespace regression
                                                         visit() As Double,
                                                         groupValues() As Double,
                                                         groupName As String,
-                                                        alpha As Double) As Global.BESHStatNG.ResultTable
+                                                        alpha As Double) As Global.BESHStatNG.Core.ResultTable
             Return BuildVisitGroupDifferencesTableControlled(result:=result,
                                                              x:=x,
                                                              visit:=visit,
@@ -157,7 +157,7 @@ Namespace regression
                                                                   contrastMode As String,
                                                                   controlLevel As Double,
                                                                   comparisonLevel As Double,
-                                                                  direction As String) As Global.BESHStatNG.ResultTable
+                                                                  direction As String) As Global.BESHStatNG.Core.ResultTable
             If result Is Nothing OrElse x Is Nothing OrElse visit Is Nothing OrElse groupValues Is Nothing Then Return Nothing
             If groupValues.Length <> visit.Length Then Return Nothing
 
@@ -165,7 +165,7 @@ Namespace regression
             Dim groups() As Double = MixedModelPostEstimation.UniqueSortedFiniteValues(groupValues)
             If visits Is Nothing OrElse groups Is Nothing OrElse visits.Length = 0 OrElse groups.Length < 2 Then Return Nothing
 
-            Dim groupBaseName As String = Global.BESHStatNG.RegressionDesignCore.GetCoefBaseName(groupName)
+            Dim groupBaseName As String = Global.BESHStatNG.Core.RegressionDesignCore.GetCoefBaseName(groupName)
 
             If String.Equals(contrastMode, MODE_NONE, StringComparison.OrdinalIgnoreCase) Then Return Nothing
 
@@ -173,7 +173,7 @@ Namespace regression
                 Return BuildPairwiseVisitGroupDifferences(result, x, visit, groupValues, groupBaseName, alpha)
             End If
 
-            If Not AppInfrastructure.IsFinite(controlLevel) Then controlLevel = groups(0)
+            If Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(controlLevel) Then controlLevel = groups(0)
 
             Dim rows As New List(Of String)
             Dim lRows As New List(Of Double())
@@ -247,7 +247,7 @@ Namespace regression
                                                             visit() As Double,
                                                             groupValues() As Double,
                                                             groupBaseName As String,
-                                                            alpha As Double) As Global.BESHStatNG.ResultTable
+                                                            alpha As Double) As Global.BESHStatNG.Core.ResultTable
             Dim visits() As Double = MixedModelPostEstimation.UniqueSortedFiniteValues(visit)
             Dim groups() As Double = MixedModelPostEstimation.UniqueSortedFiniteValues(groupValues)
 
@@ -286,7 +286,7 @@ Namespace regression
         Public Function BuildChangeFromBaselineTable(result As MixedModelResult,
                                                      x(,) As Double,
                                                      visit() As Double,
-                                                     alpha As Double) As Global.BESHStatNG.ResultTable
+                                                     alpha As Double) As Global.BESHStatNG.Core.ResultTable
             Dim visits() As Double = MixedModelPostEstimation.UniqueSortedFiniteValues(visit)
             If visits Is Nothing OrElse visits.Length = 0 Then Return Nothing
 
@@ -298,12 +298,12 @@ Namespace regression
                                                                x(,) As Double,
                                                                visit() As Double,
                                                                baseline As Double,
-                                                               alpha As Double) As Global.BESHStatNG.ResultTable
+                                                               alpha As Double) As Global.BESHStatNG.Core.ResultTable
             If result Is Nothing OrElse x Is Nothing OrElse visit Is Nothing Then Return Nothing
 
             Dim visits() As Double = MixedModelPostEstimation.UniqueSortedFiniteValues(visit)
             If visits Is Nothing OrElse visits.Length < 2 Then Return Nothing
-            If Not AppInfrastructure.IsFinite(baseline) Then baseline = visits(0)
+            If Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(baseline) Then baseline = visits(0)
 
             Dim lBase() As Double = MixedModelPostEstimation.AverageDesignRowForProfile(x, visit, Nothing, baseline, Double.NaN, Nothing)
             If lBase Is Nothing Then Return Nothing
@@ -339,7 +339,7 @@ Namespace regression
                                                             visit() As Double,
                                                             groupValues() As Double,
                                                             groupName As String,
-                                                            alpha As Double) As Global.BESHStatNG.ResultTable
+                                                            alpha As Double) As Global.BESHStatNG.Core.ResultTable
             Dim visits() As Double = MixedModelPostEstimation.UniqueSortedFiniteValues(visit)
             If visits Is Nothing OrElse visits.Length = 0 Then Return Nothing
 
@@ -353,18 +353,18 @@ Namespace regression
                                                                       groupValues() As Double,
                                                                       groupName As String,
                                                                       baseline As Double,
-                                                                      alpha As Double) As Global.BESHStatNG.ResultTable
+                                                                      alpha As Double) As Global.BESHStatNG.Core.ResultTable
             If result Is Nothing OrElse x Is Nothing OrElse visit Is Nothing OrElse groupValues Is Nothing Then Return Nothing
             If groupValues.Length <> visit.Length Then Return Nothing
 
             Dim visits() As Double = MixedModelPostEstimation.UniqueSortedFiniteValues(visit)
             Dim groups() As Double = MixedModelPostEstimation.UniqueSortedFiniteValues(groupValues)
             If visits Is Nothing OrElse groups Is Nothing OrElse visits.Length < 2 OrElse groups.Length < 1 Then Return Nothing
-            If Not AppInfrastructure.IsFinite(baseline) Then baseline = visits(0)
+            If Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(baseline) Then baseline = visits(0)
 
             Dim rows As New List(Of String)
             Dim lRows As New List(Of Double())
-            Dim groupBaseName As String = Global.BESHStatNG.RegressionDesignCore.GetCoefBaseName(groupName)
+            Dim groupBaseName As String = Global.BESHStatNG.Core.RegressionDesignCore.GetCoefBaseName(groupName)
 
             For Each g As Double In groups
                 Dim lBase() As Double = MixedModelPostEstimation.AverageDesignRowForProfile(x, visit, groupValues, baseline, g, Nothing)
@@ -400,7 +400,7 @@ Namespace regression
                                                                  visit() As Double,
                                                                  groupValues() As Double,
                                                                  groupName As String,
-                                                                 alpha As Double) As Global.BESHStatNG.ResultTable
+                                                                 alpha As Double) As Global.BESHStatNG.Core.ResultTable
             Dim visits() As Double = MixedModelPostEstimation.UniqueSortedFiniteValues(visit)
             If visits Is Nothing OrElse visits.Length = 0 Then Return Nothing
 
@@ -428,16 +428,16 @@ Namespace regression
                                                                            contrastMode As String,
                                                                            controlLevel As Double,
                                                                            comparisonLevel As Double,
-                                                                           direction As String) As Global.BESHStatNG.ResultTable
+                                                                           direction As String) As Global.BESHStatNG.Core.ResultTable
             If result Is Nothing OrElse x Is Nothing OrElse visit Is Nothing OrElse groupValues Is Nothing Then Return Nothing
             If groupValues.Length <> visit.Length Then Return Nothing
 
             Dim visits() As Double = MixedModelPostEstimation.UniqueSortedFiniteValues(visit)
             Dim groups() As Double = MixedModelPostEstimation.UniqueSortedFiniteValues(groupValues)
             If visits Is Nothing OrElse groups Is Nothing OrElse visits.Length < 2 OrElse groups.Length < 2 Then Return Nothing
-            If Not AppInfrastructure.IsFinite(baseline) Then baseline = visits(0)
+            If Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(baseline) Then baseline = visits(0)
 
-            Dim groupBaseName As String = Global.BESHStatNG.RegressionDesignCore.GetCoefBaseName(groupName)
+            Dim groupBaseName As String = Global.BESHStatNG.Core.RegressionDesignCore.GetCoefBaseName(groupName)
 
             If String.Equals(contrastMode, MODE_NONE, StringComparison.OrdinalIgnoreCase) Then Return Nothing
 
@@ -445,7 +445,7 @@ Namespace regression
                 Return BuildPairwiseDifferenceInChange(result, x, visit, groupValues, groupBaseName, baseline, alpha)
             End If
 
-            If Not AppInfrastructure.IsFinite(controlLevel) Then controlLevel = groups(0)
+            If Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(controlLevel) Then controlLevel = groups(0)
 
             Dim rows As New List(Of String)
             Dim lRows As New List(Of Double())
@@ -538,7 +538,7 @@ Namespace regression
                                                          groupValues() As Double,
                                                          groupBaseName As String,
                                                          baseline As Double,
-                                                         alpha As Double) As Global.BESHStatNG.ResultTable
+                                                         alpha As Double) As Global.BESHStatNG.Core.ResultTable
             Dim visits() As Double = MixedModelPostEstimation.UniqueSortedFiniteValues(visit)
             Dim groups() As Double = MixedModelPostEstimation.UniqueSortedFiniteValues(groupValues)
 
@@ -593,7 +593,7 @@ Namespace regression
             comparisonLevel = Double.NaN
             If groupLevels Is Nothing OrElse groupLevels.Length = 0 Then Return False
 
-            If AppInfrastructure.IsFinite(requestedComparisonLevel) AndAlso Not MixedModelPostEstimation.NearlyEqual(requestedComparisonLevel, controlLevel) Then
+            If Global.BESHStatNG.Core.AppInfrastructure.IsFinite(requestedComparisonLevel) AndAlso Not MixedModelPostEstimation.NearlyEqual(requestedComparisonLevel, controlLevel) Then
                 For Each g As Double In groupLevels
                     If MixedModelPostEstimation.NearlyEqual(g, requestedComparisonLevel) Then
                         comparisonLevel = g

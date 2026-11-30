@@ -5,7 +5,7 @@ Imports System
 Imports System.Collections.Generic
 Imports System.Globalization
 
-Namespace ExcelCommon
+
 
     ''' <summary>
     ''' Host-independent scalar, vector, complete-pair, and grouped numeric input adapters.
@@ -327,4 +327,3 @@ Namespace ExcelCommon
                                                        row, column, absoluteRow, absoluteColumn))
         End Sub
     End Class
-End Namespace

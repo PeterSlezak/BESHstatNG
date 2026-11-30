@@ -1,4 +1,5 @@
 ﻿Option Explicit On
+Imports BESHStatNG.Core.nonparametric
 
 Imports System.Runtime.CompilerServices
 Imports Microsoft.Office.Interop.Excel

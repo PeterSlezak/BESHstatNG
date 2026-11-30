@@ -127,7 +127,7 @@ Public NotInheritable Class NormalPlotSeriesData
 
     Private Function ReferenceColumn(column As Integer) As Double()
         If lineData Is Nothing Then Return Nothing
-        Return DataManagement.ArrayUtilities.GetColumn(lineData, column)
+        Return Global.BESHStatNG.Core.DataManagement.ArrayUtilities.GetColumn(lineData, column)
     End Function
 
     Public ReadOnly Property ReferenceX As Double()

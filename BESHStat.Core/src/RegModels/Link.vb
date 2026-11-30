@@ -1,26 +1,26 @@
 ﻿Option Explicit On
 Option Strict On
 
-Imports BESHStatNG.AppInfrastructure
+Imports BESHStatNG.Core.AppInfrastructure
 
 Namespace regression
 
 
     Public Module LinkUtils
-        Public Function createLink(type As String) As regression.Link
-            Dim f As regression.Link
+        Public Function createLink(type As String) As Global.BESHStatNG.Core.regression.Link
+            Dim f As Global.BESHStatNG.Core.regression.Link
             If type.ToLower = "logit" Then
-                f = New regression.Logit
+                f = New Global.BESHStatNG.Core.regression.Logit
             ElseIf type.ToLower = "probit" Then
-                f = New regression.Probit
+                f = New Global.BESHStatNG.Core.regression.Probit
             ElseIf type.ToLower = "log" Then
-                f = New regression.Log
+                f = New Global.BESHStatNG.Core.regression.Log
             ElseIf type.ToLower = "identity" Then
-                f = New regression.Identity
+                f = New Global.BESHStatNG.Core.regression.Identity
             ElseIf type.ToLower = "sqrt" Then
-                f = New regression.Sqrt
+                f = New Global.BESHStatNG.Core.regression.Sqrt
             ElseIf type.ToLower = "inverse" Then
-                f = New regression.Inverse
+                f = New Global.BESHStatNG.Core.regression.Inverse
             Else
                 CoreServices.Errors.LogAndThrow(New ApplicationException("Unsupported link type = " & type))
                 f = Nothing
@@ -28,10 +28,10 @@ Namespace regression
             Return f
         End Function
 
-        Public Function createLink(type As String, pwr As Double) As regression.Link
-            Dim f As regression.Link
+        Public Function createLink(type As String, pwr As Double) As Global.BESHStatNG.Core.regression.Link
+            Dim f As Global.BESHStatNG.Core.regression.Link
             If type.ToLower = "power" Then
-                f = New regression.Power(pwr)
+                f = New Global.BESHStatNG.Core.regression.Power(pwr)
             Else
                 CoreServices.Errors.LogAndThrow(New ApplicationException("Unsupported link type = " & type))
                 f = Nothing
@@ -431,33 +431,33 @@ Namespace regression
 
         ''' <summary>Computes g(μ) = Φ⁻¹(μ).</summary>
         Public Overrides Function transform(p As Double) As Double
-            Return Global.BESHStatNG.distributions.Distributions.NormSInv(p)
+            Return Global.BESHStatNG.Core.distributions.Distributions.NormSInv(p)
         End Function
 
         ''' <summary>Computes g⁻¹(η) = Φ(η).</summary>
         Public Overrides Function inverse(p As Double) As Double
-            Return Global.BESHStatNG.distributions.Distributions.PNorm(p)
+            Return Global.BESHStatNG.Core.distributions.Distributions.PNorm(p)
         End Function
 
         ''' <summary>Computes g′(μ) = 1 / φ(Φ⁻¹(μ)).</summary>
         Public Overrides Function deriv(p As Double) As Double
-            Return 1.0 / Global.BESHStatNG.distributions.Distributions.DNorm(Global.BESHStatNG.distributions.Distributions.NormSInv(p))
+            Return 1.0 / Global.BESHStatNG.Core.distributions.Distributions.DNorm(Global.BESHStatNG.Core.distributions.Distributions.NormSInv(p))
         End Function
 
         ''' <summary>Computes g″(μ) = v / φ(v)², where v = Φ⁻¹(μ).</summary>
         Public Overrides Function deriv2(p As Double) As Double
-            Dim v As Double = Global.BESHStatNG.distributions.Distributions.NormSInv(p)
-            Return v / Global.BESHStatNG.distributions.Distributions.DNorm(v) ^ 2
+            Dim v As Double = Global.BESHStatNG.Core.distributions.Distributions.NormSInv(p)
+            Return v / Global.BESHStatNG.Core.distributions.Distributions.DNorm(v) ^ 2
         End Function
 
         ''' <summary>Computes (g⁻¹)′(η) = φ(η).</summary>
         Public Overrides Function inverseDeriv(p As Double) As Double
-            Return Global.BESHStatNG.distributions.Distributions.DNorm(p)
+            Return Global.BESHStatNG.Core.distributions.Distributions.DNorm(p)
         End Function
 
         ''' <summary>Computes (g⁻¹)″(η) = −η φ(η).</summary>
         Public Overrides Function inverseDeriv2(p As Double) As Double
-            inverseDeriv2 = -p * Global.BESHStatNG.distributions.Distributions.DNorm(p)
+            inverseDeriv2 = -p * Global.BESHStatNG.Core.distributions.Distributions.DNorm(p)
         End Function
     End Class
 

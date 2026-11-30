@@ -1,8 +1,9 @@
 Option Strict On
 Option Explicit On
+Imports BESHStatNG.Core
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
-Imports BESHStatNG.assumptions
-Imports BESHStatNG.contingencytable
+Imports BESHStatNG.Core.assumptions
+Imports BESHStatNG.Core.contingencytable
 
 <TestClass>
 Public Class ScientificPrecisionCorrectionTests

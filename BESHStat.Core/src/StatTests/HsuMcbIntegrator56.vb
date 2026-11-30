@@ -63,8 +63,8 @@ Namespace parametric
                     Dim positive As Double=0, negative As Double=0,p As Double=0,n As Double=0
                     For j=0 To a.Length-1
                         If j=0 OrElse a(j)<>a(j-1) Then
-                            p=distributions.PNorm((lambda(j)*z-b)/a(j))
-                            n=distributions.PNorm((-lambda(j)*z-b)/a(j))
+                            p=Global.BESHStatNG.Core.distributions.PNorm((lambda(j)*z-b)/a(j))
+                            n=Global.BESHStatNG.Core.distributions.PNorm((-lambda(j)*z-b)/a(j))
                         End If
                         positive+=p*(1-positive) : negative+=n*(1-negative)
                     Next
@@ -83,7 +83,7 @@ Namespace parametric
             'Every marginal numerator is N(0,1). Its tail is a lower bound on the
             'normal family tail and supplies an absolute error allocation without
             'over-resolving negligible pieces or weakening tiny-tail accuracy.
-            Dim absoluteBudget = distributions.PNorm(-b) * 1.0E-10
+            Dim absoluteBudget = Global.BESHStatNG.Core.distributions.PNorm(-b) * 1.0E-10
             For i = 1 To points.Length - 1
                 result += Integral(f, points(i - 1), points(i), 2.0E-9, err, absoluteTolerance:=absoluteBudget / (points.Length - 1))
             Next
@@ -97,7 +97,7 @@ Namespace parametric
                 Dim zeroTail=ConditionalTail(0)
                 Return New HsuMcbProbability56(zeroTail,5e-9*zeroTail+4e-33,True,"",evaluations)
             End If
-            Dim marginal = distributions.T_2T(q, df)/2
+            Dim marginal = Global.BESHStatNG.Core.distributions.T_2T(q, df)/2
             If marginal <= 0 OrElse Not Dunnett53.Finite(marginal) Then Return New HsuMcbProbability56(Double.NaN, Double.NaN, False, "HSU_MCB_TAIL_UNDERFLOW: positive finite-df marginal tail is not representable.", evaluations)
             'The shared Student routine is unchanged. Independent high-df checks
             'show cancellation in its special-function arithmetic beyond 8e-15

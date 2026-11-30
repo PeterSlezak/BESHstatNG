@@ -1,12 +1,13 @@
 Option Explicit On
 Option Strict On
+Imports BESHStatNG.Core
 
 Imports System
 Imports System.Collections.Generic
 Imports System.Globalization
 Imports System.Numerics
 
-Namespace ExcelCommon
+
     Public Enum OutputCellKind
         Blank = 0
         Number = 1
@@ -244,4 +245,3 @@ Namespace ExcelCommon
             Return _cells(row, column)
         End Function
     End Class
-End Namespace

@@ -1,12 +1,13 @@
 Option Explicit On
 Option Strict On
+Imports BESHStatNG.Core
 Imports System
 Imports System.Collections.Generic
 Imports System.Linq
-Imports BESHStatNG.DataManagement
-Imports BESHStatNG.regression
+Imports BESHStatNG.Core.DataManagement
+Imports BESHStatNG.Core.regression
 
-Namespace ExcelCommon
+
     Public Enum GeeStandardError
         Robust
         Naive
@@ -294,4 +295,3 @@ Namespace ExcelCommon
             Return Enumerable.Range(0, rows.Length).Select(Function(i) DirectCast(values(i, 2), Integer)).ToArray()
         End Function
     End Class
-End Namespace

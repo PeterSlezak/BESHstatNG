@@ -4,7 +4,7 @@ Option Strict On
 Imports System
 Imports System.Collections.Generic
 
-Namespace ExcelCommon
+
     ''' <summary>Observation of distinct existing axes; does not change output order or fit a model.</summary>
     Public NotInheritable Class GeePredictionOutputRow
         Friend Sub New(predictionPosition As Integer, inputPosition As Integer, inputRowId As Integer, clusterValue As Object)
@@ -41,4 +41,3 @@ Namespace ExcelCommon
             Return result.AsReadOnly()
         End Function
     End Class
-End Namespace

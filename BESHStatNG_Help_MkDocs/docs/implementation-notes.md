@@ -1,5 +1,15 @@
 # Implementation notes
 
+## Portable namespace ownership
+
+Core types now use `BESHStatNG.Core`; Common types use `BESHStatNG.Excel.Common`, with the former outer `ExcelCommon` source wrapper removed. Windows keeps `BESHStatNG`. Project and assembly names and framework targets remain unchanged. For example, `BESHStatNG.ResultTable` becomes `BESHStatNG.Core.ResultTable`, and `BESHStatNG.ExcelCommon.AnalysisIds` becomes `BESHStatNG.Excel.Common.AnalysisIds`.
+
+This is an intentional .NET source/binary compatibility change. Imports, explicit type references, aliases, named/generic/extension bindings, reflection strings, generated sources and Office/WASM compile consumers migrate by their actual owning assembly. The two absolute Core NB candidate wrappers are removed; the compiled smoke probe moves under `BESHStatNG.Core.BESHStatCoreSmoke`. Explicit global fixture namespaces stay unchanged. No duplicate old-namespace facade types or retrospective implementation renaming are introduced.
+
+Worksheet exports/defaults, Ribbon callbacks, method IDs, model handles and stable serialized payloads remain separate compatibility constraints. Explicit data-contract and snapshot wire handling is checked against original payloads; CLR namespace spelling alone is not a wire-compatibility proof. The actual method catalog remains authoritative, and real metadata/Help generators emit the new owning namespaces without hand-edited checksum strings.
+
+Managed verification records ten actual Debug compile targets, complete compiler symbol/binding reconciliation and unchanged production callable counts (Windows 2,780; Core 3,380; Common 1,472). The final unique test selection has 23,022 PASS and the same 359 baseline FAIL, including the complete prior 2,994-case union. All 274 exports, 43 wire payload files, 508 scalar fixture values and 188 report/chart/lifecycle captures retain their required contracts. The four inherited Help guards remain failing; catalog/generation, resolver and strict Help builds pass. Native Excel and browser/WASM execution remain separate owner checks. The namespace change adds no statistical feature or callable-count reduction, and does not begin the later naming or test-retirement batches.
+
 ## Direct consumption of portable contracts
 
 Windows callers now consume the existing Core or Excel.Common implementation directly where a host method only forwarded the same contract. The audit uses the actual Debug compiler inputs and bound symbols, including overloaded, named, generic, delegate and XML documentation references. A direct substitution preserves the selected overload, argument order and evaluation count, optional defaults, ByRef behavior, return type and existing exception mapping. It does not copy the implementation into another wrapper.
@@ -12,7 +22,7 @@ The audit removes 220 Function/Sub overloads and the two accessors of the identi
 
 Tests of redundant forwards move to the owner or a real remaining shipping consumer while retaining their fixtures, numerical expectations, mutation/error assertions and boundary behavior. Tests of distinct host contracts stay with those contracts. Structural call-path checks are updated only where the intentional direct call changes their route. A former host-vs-Core comparison must not become an assertion comparing the same Core call with itself.
 
-Core and Excel.Common retain `RootNamespace=BESHStatNG`, their assembly names and `netstandard2.0` targets. Windows and the legacy test assembly retain `net48`. This refactoring does not introduce a namespace migration, retrospective naming change, statistical method, worksheet export or user option. Native Excel behavior remains subject to owner regression checks; managed chart recorders establish commands and ownership behavior, not native pixels.
+The facade-removal milestone preserved the then-shared portable root; the separate namespace migration described above now gives Core and Common distinct roots. Assembly names and `netstandard2.0` targets remain unchanged; Windows and legacy tests retain `net48`. Neither maintenance step changes statistical methods, worksheet exports or user options. Native Excel behavior remains subject to owner regression checks; managed chart recorders establish commands and ownership behavior, not native pixels.
 
 ## Normal Plot detrended Q-Q (04A.68–69)
 

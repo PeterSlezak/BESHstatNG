@@ -1,11 +1,12 @@
 ﻿Option Explicit On
+Imports BESHStatNG.Core.parametric
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
 Imports System
 Imports System.Collections.Generic
 Imports System.Globalization
 Imports System.IO
 Imports System.Linq
-Imports BESHStatNG
+Imports BESHStatNG, BESHStatNG.Core
 
 <TestClass()>
 Public Class NistAnova_Tests
@@ -49,7 +50,7 @@ Public Class NistAnova_Tests
             Next
         End If
 
-        Dim mdl As New parametric.OneWayANOVA(grouped, groupNames)
+        Dim mdl As New Global.BESHStatNG.Core.parametric.OneWayANOVA(grouped, groupNames)
         Dim tbl(,) As Object = mdl.compute()
 
         Dim betweenSS As Double = Convert.ToDouble(tbl(0, 0), CultureInfo.InvariantCulture)

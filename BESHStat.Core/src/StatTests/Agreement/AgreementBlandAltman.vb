@@ -3,8 +3,8 @@ Option Explicit On
 Imports System
 Imports System.Collections.Generic
 Imports System.Linq
-Imports BESHStatNG.AppInfrastructure
-Imports BESHStatNG.Resampling
+Imports BESHStatNG.Core.AppInfrastructure
+Imports BESHStatNG.Core.Resampling
 
 Namespace Agreement
 
@@ -662,8 +662,8 @@ Namespace Agreement
             Dim n As Integer = differences.Length
             Dim se As Double = sdDiff / Math.Sqrt(n)
             Dim crit As Double = If(opts.UseTDistribution,
-                            distributions.T_Inv(1.0 - opts.Alpha / 2.0, n - 1),
-                            distributions.NormSInv(1.0 - opts.Alpha / 2.0))
+                            Global.BESHStatNG.Core.distributions.T_Inv(1.0 - opts.Alpha / 2.0, n - 1),
+                            Global.BESHStatNG.Core.distributions.NormSInv(1.0 - opts.Alpha / 2.0))
 
             Return New ConfidenceIntervalResult With {
                 .Estimate = bias,
@@ -687,8 +687,8 @@ Namespace Agreement
 
             Dim seLoA As Double = sdDiff * Math.Sqrt((1.0 / n) + ((DefaultLoAMultiplier * DefaultLoAMultiplier) / (2.0 * (n - 1.0))))
             Dim crit As Double = If(opts.UseTDistribution,
-                            distributions.T_Inv(1.0 - opts.Alpha / 2.0, n - 1),
-                            distributions.NormSInv(1.0 - opts.Alpha / 2.0))
+                            Global.BESHStatNG.Core.distributions.T_Inv(1.0 - opts.Alpha / 2.0, n - 1),
+                            Global.BESHStatNG.Core.distributions.NormSInv(1.0 - opts.Alpha / 2.0))
 
             Dim lower As New ConfidenceIntervalResult With {
                 .Estimate = lowerEstimate,
@@ -727,8 +727,8 @@ Namespace Agreement
             Next
             Dim se As Double = Math.Sqrt(((n - 1.0) / n) * ss)
             Dim crit As Double = If(useTDistribution,
-                                    distributions.T_Inv(1.0 - alpha / 2.0, Math.Max(1, n - 1)),
-                                    distributions.NormSInv(1.0 - alpha / 2.0))
+                                    Global.BESHStatNG.Core.distributions.T_Inv(1.0 - alpha / 2.0, Math.Max(1, n - 1)),
+                                    Global.BESHStatNG.Core.distributions.NormSInv(1.0 - alpha / 2.0))
             Return New ConfidenceIntervalResult With {
                 .Estimate = observedEstimate,
                 .alpha = alpha,
@@ -779,7 +779,7 @@ Namespace Agreement
             Dim mse As Double = sse / Math.Max(1, df)
             Dim seSlope As Double = Math.Sqrt(mse / sxx)
             Dim tValue As Double = slope / seSlope
-            Dim cdf As Double = distributions.T_CDF(Math.Abs(tValue), Math.Max(1, df))
+            Dim cdf As Double = Global.BESHStatNG.Core.distributions.T_CDF(Math.Abs(tValue), Math.Max(1, df))
             Dim pTwoSided As Double = 2.0 * (1.0 - cdf)
 
             Return New TestResult With {

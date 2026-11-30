@@ -5,7 +5,7 @@ Imports System
 Imports System.Collections.Generic
 Imports System.Linq
 
-Namespace ExcelCommon
+
     Public NotInheritable Class UdfClassLabelPreparation38
         Private Sub New()
         End Sub
@@ -62,4 +62,3 @@ Namespace ExcelCommon
             Return result
         End Function
     End Class
-End Namespace

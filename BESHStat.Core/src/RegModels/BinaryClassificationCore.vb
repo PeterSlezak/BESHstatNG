@@ -141,7 +141,7 @@ Namespace regression
                                              Optional weights() As Double = Nothing) As BinaryClassificationSummary
 
             ValidateBinaryInputs(y, p, weights)
-            AppInfrastructure.ValidateClosedUnitInterval(threshold, "threshold", "Threshold must lie in [0,1].")
+            Global.BESHStatNG.Core.AppInfrastructure.ValidateClosedUnitInterval(threshold, "threshold", "Threshold must lie in [0,1].")
 
             Dim w() As Double = NormalizeWeights(y.Length, weights)
             Dim out As New BinaryClassificationSummary With {.Threshold = threshold, .N = 0.0}
@@ -251,7 +251,7 @@ Namespace regression
 
             Dim uniq As List(Of Double) = p.
                 Where(Function(v) Not Double.IsNaN(v) AndAlso Not Double.IsInfinity(v)).
-                Select(Function(v) AppInfrastructure.ClampProbability(v)).
+                Select(Function(v) Global.BESHStatNG.Core.AppInfrastructure.ClampProbability(v)).
                 Distinct().
                 OrderBy(Function(v) v).
                 ToList()
@@ -281,7 +281,7 @@ Namespace regression
 
             Dim clean() As Double = p.
                 Where(Function(v) Not Double.IsNaN(v) AndAlso Not Double.IsInfinity(v)).
-                Select(Function(v) AppInfrastructure.ClampProbability(v)).
+                Select(Function(v) Global.BESHStatNG.Core.AppInfrastructure.ClampProbability(v)).
                 ToArray()
             If clean.Length = 0 Then Return New List(Of ProbabilityCutpointBin)()
 
@@ -297,7 +297,7 @@ Namespace regression
             Dim byBin As New Dictionary(Of Integer, List(Of Integer))()
 
             For i = 0 To p.Length - 1
-                Dim pi As Double = AppInfrastructure.ClampProbability(p(i))
+                Dim pi As Double = Global.BESHStatNG.Core.AppInfrastructure.ClampProbability(p(i))
                 Dim binKey As Integer = Array.FindIndex(cutpoints, Function(c) pi <= c)
                 If binKey < 0 Then binKey = cutpoints.Length - 1
                 If Not byBin.ContainsKey(binKey) Then byBin(binKey) = New List(Of Integer)()
@@ -349,7 +349,7 @@ Namespace regression
             Dim byBin As New Dictionary(Of Integer, List(Of Integer))
 
             For i = 0 To p.Length - 1
-                Dim scaled As Double = AppInfrastructure.ClampProbability(p(i)) * bins
+                Dim scaled As Double = Global.BESHStatNG.Core.AppInfrastructure.ClampProbability(p(i)) * bins
                 Dim b As Integer = Convert.ToInt32(Math.Floor(scaled)) + 1
                 If b > bins Then b = bins
                 If b < 1 Then b = 1
@@ -378,7 +378,7 @@ Namespace regression
 
             For Each i In idx
                 Dim wi As Double = weights(i)
-                Dim pi As Double = AppInfrastructure.ClampProbability(p(i))
+                Dim pi As Double = Global.BESHStatNG.Core.AppInfrastructure.ClampProbability(p(i))
                 Dim yi As Double = If(y(i) >= 0.5, 1.0, 0.0)
                 sumW += wi
                 sumW2 += wi * wi
@@ -477,8 +477,8 @@ Namespace regression
             If thresholds Is Nothing OrElse thresholds.Length = 0 Then Return New Double() {}
             Dim vals() As Double = thresholds.Where(Function(v) Not Double.IsNaN(v) AndAlso Not Double.IsInfinity(v)).
                                  Select(Function(v)
-                                            AppInfrastructure.ValidateClosedUnitInterval(v, "threshold", "Threshold must lie in [0,1].")
-                                            Return AppInfrastructure.ClampProbability(v)
+                                            Global.BESHStatNG.Core.AppInfrastructure.ValidateClosedUnitInterval(v, "threshold", "Threshold must lie in [0,1].")
+                                            Return Global.BESHStatNG.Core.AppInfrastructure.ClampProbability(v)
                                         End Function).
                                   Distinct().OrderBy(Function(v) v).ToArray()
             Return vals
@@ -505,13 +505,13 @@ Namespace regression
                                         Optional z As Double = 1.959963984540054) As Tuple(Of Double, Double)
             If Double.IsNaN(pHat) OrElse nEff <= 0 Then Return Tuple.Create(Double.NaN, Double.NaN)
 
-            pHat = AppInfrastructure.ClampProbability(pHat)
+            pHat = Global.BESHStatNG.Core.AppInfrastructure.ClampProbability(pHat)
             Dim z2 As Double = z * z
             Dim denom As Double = 1.0 + z2 / nEff
             Dim center As Double = (pHat + z2 / (2.0 * nEff)) / denom
             Dim halfWidth As Double = (z / denom) * Math.Sqrt(Math.Max(0.0, (pHat * (1.0 - pHat) / nEff) + z2 / (4.0 * nEff * nEff)))
 
-            Return Tuple.Create(AppInfrastructure.ClampProbability(center - halfWidth), AppInfrastructure.ClampProbability(center + halfWidth))
+            Return Tuple.Create(Global.BESHStatNG.Core.AppInfrastructure.ClampProbability(center - halfWidth), Global.BESHStatNG.Core.AppInfrastructure.ClampProbability(center + halfWidth))
         End Function
 
         ''' <summary>

@@ -1,13 +1,14 @@
 Option Explicit On
 Option Strict On
+Imports BESHStatNG.Core
 
 Imports System
 Imports System.Collections.Generic
 Imports System.Globalization
 Imports System.Linq
-Imports BESHStatNG.nonparametric
+Imports BESHStatNG.Core.nonparametric
 
-Namespace ExcelCommon
+
     ''' <summary>Only the typed Core result supplies Nemenyi inference. No host or ranking logic.</summary>
     Public NotInheritable Class FriedmanNemenyiReport51
         Private Sub New()
@@ -60,4 +61,3 @@ Namespace ExcelCommon
             Return treatment.Label & " [" & treatment.Ordinal.ToString(CultureInfo.InvariantCulture) & "]"
         End Function
     End Class
-End Namespace

@@ -1445,7 +1445,7 @@ Namespace StatisticalProcessControl
             sigmaMultiplier As Double) As LimitValues
 
             Dim oneTailProbability As Double =
-                1.0 - Global.BESHStatNG.distributions.Distributions.PNorm(sigmaMultiplier)
+                1.0 - Global.BESHStatNG.Core.distributions.Distributions.PNorm(sigmaMultiplier)
             oneTailProbability = Math.Max(0.0, Math.Min(0.5, oneTailProbability))
 
             Dim lower As Double
@@ -1532,7 +1532,7 @@ Namespace StatisticalProcessControl
                                             proportion As Double) As Double
             If count < 0 Then Return 0.0
             If count >= sampleSize Then Return 1.0
-            Return Global.BESHStatNG.distributions.Distributions.RegularizedIncompleteBeta(
+            Return Global.BESHStatNG.Core.distributions.Distributions.RegularizedIncompleteBeta(
                 1.0 - proportion,
                 Convert.ToDouble(sampleSize - count),
                 Convert.ToDouble(count + 1))
@@ -1546,7 +1546,7 @@ Namespace StatisticalProcessControl
                     "The Poisson mean is too large for exact integer limits; use sigma limits.")
             End If
             Dim value As Integer =
-                Global.BESHStatNG.distributions.Distributions.PoissonInv(probability, mean)
+                Global.BESHStatNG.Core.distributions.Distributions.PoissonInv(probability, mean)
             If value = Integer.MinValue OrElse value = Integer.MaxValue Then
                 Throw New InvalidOperationException("An exact Poisson limit could not be calculated.")
             End If

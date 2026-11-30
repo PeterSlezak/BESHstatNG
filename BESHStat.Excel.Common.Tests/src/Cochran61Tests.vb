@@ -4,9 +4,9 @@ Imports System.Linq
 Imports System.IO
 Imports System.Globalization
 Imports System.Xml.Linq
-Imports BESHStatNG
-Imports BESHStatNG.parametric
-Imports BESHStatNG.ExcelCommon
+Imports BESHStatNG.Core, BESHStatNG
+Imports BESHStatNG.Core.parametric
+Imports BESHStatNG.Excel.Common
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
 
 <TestClass>

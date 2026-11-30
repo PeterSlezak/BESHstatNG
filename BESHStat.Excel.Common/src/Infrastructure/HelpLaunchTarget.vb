@@ -3,7 +3,7 @@ Option Strict On
 
 Imports System
 
-Namespace ExcelCommon
+
     ''' <summary>Pure launch policy. Candidates are not claims of page publication.
     ''' Actual per-page verification runs only in the documentation-origin browser resolver.</summary>
     Public NotInheritable Class HelpLaunchTarget
@@ -76,4 +76,3 @@ Namespace ExcelCommon
             Return GeneratedMethodMetadata.HomeUrl
         End Function
     End Class
-End Namespace

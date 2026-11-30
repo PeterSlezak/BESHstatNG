@@ -1,9 +1,10 @@
 Option Explicit On
 Option Strict Off
+Imports BESHStatNG.Core.nonparametric
 Imports System
 Imports System.Collections.Generic
 Imports System.Linq
-Imports BESHStatNG.ExcelCommon
+Imports BESHStatNG.Excel.Common
 Imports Microsoft.Office.Interop.Excel
 
 ''' <summary>Recording boundary shared by the actual Excel vector adapter and managed tests.</summary>

@@ -1,7 +1,9 @@
 ﻿Option Explicit On
+Imports BESHStatNG.Core
+Imports BESHStatNG.Core.regression
 
-Imports BESHStatNG.AppInfrastructure
-Imports BESHStatNG.ExcelCommon
+Imports BESHStatNG.Core.AppInfrastructure, BESHStatNG.AppInfrastructure
+Imports BESHStatNG.Excel.Common
 Imports System.Threading.Tasks
 
 Public Class Ui19LMM
@@ -150,14 +152,14 @@ Public Class Ui19LMM
         Me.cbInferenceMethod.SelectedIndex = 3
 
         Me.cbCovarStruct.Items.Clear()
-        For Each s As String In regression.MixedModelRStruct.RStructsList
+        For Each s As String In Global.BESHStatNG.Core.regression.MixedModelRStruct.RStructsList
             Me.cbCovarStruct.Items.Add(s)
         Next
         Me.cbCovarStruct.SelectedItem = "Identity"
         If Me.cbCovarStruct.SelectedIndex < 0 AndAlso Me.cbCovarStruct.Items.Count > 0 Then Me.cbCovarStruct.SelectedIndex = 0
 
         Me.cbRandomCovarStruct.Items.Clear()
-        For Each s As String In regression.MixedModelGStruct.GStructsList
+        For Each s As String In Global.BESHStatNG.Core.regression.MixedModelGStruct.GStructsList
             If Not String.Equals(s, "None", StringComparison.OrdinalIgnoreCase) Then
                 Me.cbRandomCovarStruct.Items.Add(s)
             End If
@@ -482,7 +484,7 @@ Public Class Ui19LMM
 
         ValidateRandomStructureAgainstExpandedDesign(CStr(Me.cbRandomCovarStruct.SelectedItem), z, randomNames)
 
-        Dim blockData As regression.MixedModelBlockData = regression.MixedModelBlockData.FromArrays(y:=y,
+        Dim blockData As Global.BESHStatNG.Core.regression.MixedModelBlockData = Global.BESHStatNG.Core.regression.MixedModelBlockData.FromArrays(y:=y,
                                                         x:=x,
                                                         subjectId:=subjectId,
                                                         z:=z,
@@ -490,8 +492,8 @@ Public Class Ui19LMM
                                                         sortWithinSubjectByVisit:=(visit IsNot Nothing),
                                                         rowNumbers:=raw.RowIds)
 
-        Dim rStruct As regression.MixedModelRStruct = Global.BESHStatNG.ExcelCommon.MixedModelFittingOptions.CreateResidualStructure(CStr(Me.cbCovarStruct.SelectedItem))
-        Dim gStruct As regression.MixedModelGStruct = Global.BESHStatNG.ExcelCommon.MixedModelFittingOptions.CreateRandomStructure(CStr(Me.cbRandomCovarStruct.SelectedItem))
+        Dim rStruct As Global.BESHStatNG.Core.regression.MixedModelRStruct = Global.BESHStatNG.Excel.Common.MixedModelFittingOptions.CreateResidualStructure(CStr(Me.cbCovarStruct.SelectedItem))
+        Dim gStruct As Global.BESHStatNG.Core.regression.MixedModelGStruct = Global.BESHStatNG.Excel.Common.MixedModelFittingOptions.CreateRandomStructure(CStr(Me.cbRandomCovarStruct.SelectedItem))
 
         Dim selectedInferenceMethod As String = CStr(Me.cbInferenceMethod.SelectedItem)
         Dim selectedFitMethod As String = CStr(Me.cbFitMethod.SelectedItem)
@@ -520,7 +522,7 @@ Public Class Ui19LMM
                 .Optimizer = SelectedComboText(Me.cbLMMCovOptimizerMode, LMM_OPT_AI), .Gradient = SelectedComboText(Me.cbLMMCovGradientMode, LMM_GRAD_AUTO),
                 .Trace = Me.ckTrace.Checked, .IterationDetails = Me.ckIterationsDetails.Checked,
                 .FixedIntercept = Me.cbFixedIntercept.Checked, .RandomIntercept = Me.cbRandomIntercept.Checked})
-        Dim req As regression.MixedModelFitRequest = workflow.CreateAcquiredCoreRequest(rStruct, gStruct)
+        Dim req As Global.BESHStatNG.Core.regression.MixedModelFitRequest = workflow.CreateAcquiredCoreRequest(rStruct, gStruct)
 
         ResetLMMProgress()
         pLmmCancelRequested = False
@@ -531,11 +533,11 @@ Public Class Ui19LMM
         req.CancellationRequested = AddressOf IsLMMCancellationRequested
         req.InterruptionRequested = AddressOf IsLMMInterruptionRequested
 
-        Dim model As regression.LMM = Nothing
-        Dim result As regression.MixedModelResult = Nothing
+        Dim model As Global.BESHStatNG.Core.regression.LMM = Nothing
+        Dim result As Global.BESHStatNG.Core.regression.MixedModelResult = Nothing
 
         Try
-            model = New regression.LMM(req)
+            model = New Global.BESHStatNG.Core.regression.LMM(req)
 
             Try
                 result = Await Task.Run(Function() model.Fit())
@@ -815,7 +817,7 @@ Public Class Ui19LMM
                                                                                  enforceUiInterceptSemantics:=True)
     End Sub
 
-    Private Sub ApplyLMMCovarianceOptimizerSelections(ByRef ctl As regression.MixedModelControl)
+    Private Sub ApplyLMMCovarianceOptimizerSelections(ByRef ctl As Global.BESHStatNG.Core.regression.MixedModelControl)
         MixedModelWorkflowPolicy.ApplyOptimizer(MixedModelWorkflowKind.LMM, ctl,
             SelectedComboText(Me.cbLMMCovOptimizerMode, LMM_OPT_AI),
             SelectedComboText(Me.cbLMMCovGradientMode, LMM_GRAD_AUTO))
@@ -839,10 +841,10 @@ Public Class Ui19LMM
     End Function
 
     Private Function CombineNamesWithIntercept(expandedNames() As String) As String()
-        Return Global.BESHStatNG.ExcelCommon.UdfLmmInputPreparation38.AddInterceptName(expandedNames)
+        Return Global.BESHStatNG.Excel.Common.UdfLmmInputPreparation38.AddInterceptName(expandedNames)
     End Function
 
-    Private Sub AppendLMMClassInfoTable(result As regression.MixedModelResult, lmmGuiData As LmmGuiData)
+    Private Sub AppendLMMClassInfoTable(result As Global.BESHStatNG.Core.regression.MixedModelResult, lmmGuiData As LmmGuiData)
         Try
             If result Is Nothing Then Exit Sub
             Dim classPlan = MixedModelReportPolicy.Plan(MixedModelWorkflowKind.LMM,
@@ -885,7 +887,7 @@ Public Class Ui19LMM
     End Function
 
     Private Sub WriteLMMResults(lmmGuiData As LmmGuiData,
-                                result As regression.MixedModelResult,
+                                result As Global.BESHStatNG.Core.regression.MixedModelResult,
                                 y() As Double,
                                 x(,) As Double,
                                 fixedNames() As String,
@@ -910,7 +912,7 @@ Public Class Ui19LMM
 
     Private Sub WriteLMMDataSheet(wb As Object,
                                   lmmGuiData As LmmGuiData,
-                                  result As regression.MixedModelResult,
+                                  result As Global.BESHStatNG.Core.regression.MixedModelResult,
                                   y() As Double,
                                   x(,) As Double,
                                   fixedNames() As String,
@@ -987,7 +989,7 @@ Public Class Ui19LMM
         End If
     End Sub
 
-    Private Sub WriteLMMModelSheet(wb As Object, result As regression.MixedModelResult, Optional decision As MixedModelFitDecision = Nothing)
+    Private Sub WriteLMMModelSheet(wb As Object, result As Global.BESHStatNG.Core.regression.MixedModelResult, Optional decision As MixedModelFitDecision = Nothing)
         Dim alphaValue As Double = CDbl(Me.spinBtnAlpha.Value)
 
         Dim reportOptions As New MixedModelReportOptions With {.Alpha = alphaValue,
@@ -1072,12 +1074,12 @@ Public Class Ui19LMM
         End Try
     End Sub
 
-    Private Sub ReportLMMProgressFromAnyThread(info As regression.MixedModelProgressInfo)
+    Private Sub ReportLMMProgressFromAnyThread(info As Global.BESHStatNG.Core.regression.MixedModelProgressInfo)
         Try
             If Me.IsDisposed Then Exit Sub
 
             If Me.InvokeRequired Then
-                Me.BeginInvoke(New Action(Of regression.MixedModelProgressInfo)(AddressOf UpdateLMMProgress), info)
+                Me.BeginInvoke(New Action(Of Global.BESHStatNG.Core.regression.MixedModelProgressInfo)(AddressOf UpdateLMMProgress), info)
             Else
                 UpdateLMMProgress(info)
             End If
@@ -1085,7 +1087,7 @@ Public Class Ui19LMM
         End Try
     End Sub
 
-    Private Sub UpdateLMMProgress(info As regression.MixedModelProgressInfo)
+    Private Sub UpdateLMMProgress(info As Global.BESHStatNG.Core.regression.MixedModelProgressInfo)
         Try
             If info Is Nothing Then Exit Sub
 
@@ -1102,9 +1104,9 @@ Public Class Ui19LMM
             End If
 
             Dim convergenceParts As New List(Of String)
-            If AppInfrastructure.IsFinite(info.Objective) Then convergenceParts.Add("f=" & Global.BESHStatNG.ExcelCommon.NumberTextPolicy.FormatProgressDouble(info.Objective))
-            If AppInfrastructure.IsFinite(info.FunctionChange) Then convergenceParts.Add("Δf=" & Global.BESHStatNG.ExcelCommon.NumberTextPolicy.FormatProgressDouble(info.FunctionChange))
-            If AppInfrastructure.IsFinite(info.GradNorm) Then convergenceParts.Add("|g|=" & Global.BESHStatNG.ExcelCommon.NumberTextPolicy.FormatProgressDouble(info.GradNorm))
+            If Global.BESHStatNG.Core.AppInfrastructure.IsFinite(info.Objective) Then convergenceParts.Add("f=" & Global.BESHStatNG.Excel.Common.NumberTextPolicy.FormatProgressDouble(info.Objective))
+            If Global.BESHStatNG.Core.AppInfrastructure.IsFinite(info.FunctionChange) Then convergenceParts.Add("Δf=" & Global.BESHStatNG.Excel.Common.NumberTextPolicy.FormatProgressDouble(info.FunctionChange))
+            If Global.BESHStatNG.Core.AppInfrastructure.IsFinite(info.GradNorm) Then convergenceParts.Add("|g|=" & Global.BESHStatNG.Excel.Common.NumberTextPolicy.FormatProgressDouble(info.GradNorm))
 
             If convergenceParts.Count > 0 Then
                 msg &= " | " & String.Join("; ", convergenceParts.ToArray())
@@ -1178,7 +1180,7 @@ Public Class Ui19LMM
         End Try
     End Sub
 
-    Private Sub FinishLMMProgress(result As regression.MixedModelResult, success As Boolean)
+    Private Sub FinishLMMProgress(result As Global.BESHStatNG.Core.regression.MixedModelResult, success As Boolean)
         Try
             InvokeLMMUi(Sub()
                             Me.ProgressBar1.Style = Windows.Forms.ProgressBarStyle.Continuous
@@ -1211,8 +1213,8 @@ Public Class Ui19LMM
         End Try
     End Sub
 
-    Private Shared Sub ReleaseLMMLargeRunReferences(result As regression.MixedModelResult, model As regression.LMM,
-                                                    req As regression.MixedModelFitRequest)
+    Private Shared Sub ReleaseLMMLargeRunReferences(result As Global.BESHStatNG.Core.regression.MixedModelResult, model As Global.BESHStatNG.Core.regression.LMM,
+                                                    req As Global.BESHStatNG.Core.regression.MixedModelFitRequest)
         Try
             If req IsNot Nothing Then
                 req.ProgressReporter = Nothing

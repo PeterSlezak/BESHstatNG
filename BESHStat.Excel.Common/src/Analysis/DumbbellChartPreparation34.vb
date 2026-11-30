@@ -5,9 +5,9 @@ Imports System
 Imports System.Linq
 Imports System.Globalization
 Imports System.Collections.Generic
-Imports BESHStatNG
-Imports BESHStatNG.StatisticalProcessControl
-Namespace ExcelCommon.Chart34
+Imports BESHStatNG.Core
+Imports BESHStatNG.Core.StatisticalProcessControl
+Namespace Chart34
 Public NotInheritable Class DumbbellChartSettings34
 Public ReadOnly Property XAxisPaddingFraction As Double
 Public ReadOnly Property XAxisMajorUnit As Nullable(Of Double)

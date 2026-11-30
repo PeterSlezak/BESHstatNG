@@ -1,13 +1,14 @@
 Option Explicit On
 Option Strict On
 Option Infer On
+Imports BESHStatNG.Core.survival
 Imports System
 Imports System.Linq
 Imports System.Reflection
 Imports System.Reflection.Emit
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
-Imports BESHStatNG
-Imports BESHStatNG.ExcelCommon
+Imports BESHStatNG.Core, BESHStatNG
+Imports BESHStatNG.Excel.Common
 Imports Legacy36
 <TestClass> Public Class Graphics36AdapterTests
 Private Shared Function Calls(method As MethodBase) As Collections.Generic.List(Of MethodBase)
@@ -32,13 +33,13 @@ Return result
 End Function
 <TestMethod> Public Sub ShippingILConsumesKMAndCoxAtOriginalPhases()
 Dim km=GetType(graphics.KaplanMeierPlotExcel).GetMethods().Where(Function(m) m.Name="Plot").ToArray()
-Dim payload=km.Single(Function(m) m.GetParameters()(0).ParameterType Is GetType(survival.KaplanMeierPlotData))
+Dim payload=km.Single(Function(m) m.GetParameters()(0).ParameterType Is GetType(Global.BESHStatNG.Core.survival.KaplanMeierPlotData))
 Dim methods=Calls(payload)
 For Each name In New String(){"Survival","Censor","Confidence"}
 Assert.IsTrue(methods.Any(Function(m) m.DeclaringType Is GetType(KaplanMeierSeriesGeometry36) AndAlso m.Name=name))
 Next
 Assert.IsTrue(methods.Any(Function(m) m.DeclaringType Is GetType(SurvivalChartPresentation36)))
-Dim analysis=km.Single(Function(m) m.GetParameters()(0).ParameterType Is GetType(survival.Survival_KM_LR))
+Dim analysis=km.Single(Function(m) m.GetParameters()(0).ParameterType Is GetType(Global.BESHStatNG.Core.survival.Survival_KM_LR))
 Assert.IsTrue(Calls(analysis).Any(Function(m) m.Equals(payload)))
 Assert.IsTrue(Calls(GetType(survival.KaplanMeierPlotExcelCompatibility).GetMethod("AddKMplot")).Any(Function(m) m.Equals(analysis)))
 Dim cox=Calls(GetType(graphics.CoxSurvivalPlotExcel).GetMethod("PlotCox"))

@@ -217,7 +217,7 @@ Namespace regression
             If l.Length <> workspace.P Then Return False
 
             Dim v As Double = LinearVariance(l, workspace.VarBeta)
-            If Not AppInfrastructure.IsFinite(v) OrElse v <= 0.0 Then Return False
+            If Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(v) OrElse v <= 0.0 Then Return False
 
             Dim k As Integer = workspace.ThetaCovariance.GetLength(0)
             If workspace.ThetaCovariance.GetLength(1) <> k Then Return False
@@ -236,15 +236,15 @@ Namespace regression
                     Next
                 Next
 
-                If Not AppInfrastructure.IsFinite(s) Then s = 0.0
+                If Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(s) Then s = 0.0
                 g(h) = s
             Next
 
             Dim varV As Double = QuadraticForm(g, workspace.ThetaCovariance)
-            If Not AppInfrastructure.IsFinite(varV) OrElse varV <= 0.0 Then Return False
+            If Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(varV) OrElse varV <= 0.0 Then Return False
 
             df = 2.0 * v * v / varV
-            If Not AppInfrastructure.IsFinite(df) OrElse df <= 0.0 Then Return False
+            If Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(df) OrElse df <= 0.0 Then Return False
 
             df = Math.Max(1.0, Math.Min(1000000.0, df))
             Return True
@@ -287,7 +287,7 @@ Namespace regression
                     Dim ph(,) As Double = Slice3D(workspace.KR_P, h, p)
                     Dim pj(,) As Double = Slice3D(workspace.KR_P, j, p)
 
-                    Dim phPhiPj(,) As Double = Matrix.MatrixArithmeticCore.Multiply(Matrix.MatrixArithmeticCore.Multiply(ph, phi), pj)
+                    Dim phPhiPj(,) As Double = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Multiply(Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Multiply(ph, phi), pj)
 
                     For r As Integer = 0 To p - 1
                         For c As Integer = 0 To p - 1
@@ -298,7 +298,7 @@ Namespace regression
                 Next
             Next
 
-            Dim add(,) As Double = Matrix.MatrixArithmeticCore.Multiply(Matrix.MatrixArithmeticCore.Multiply(phi, middle), phi)
+            Dim add(,) As Double = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Multiply(Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Multiply(phi, middle), phi)
 
             ReDim adjustedVarBeta(p - 1, p - 1)
             For r As Integer = 0 To p - 1

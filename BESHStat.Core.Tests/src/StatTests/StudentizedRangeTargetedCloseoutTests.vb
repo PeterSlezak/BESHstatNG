@@ -1,11 +1,13 @@
 Option Strict On
 Option Explicit On
+Imports BESHStatNG.Core.WorksheetCompatibility
+Imports BESHStatNG.Core.distributions
 
 Imports System
-Imports D = BESHStatNG.distributions.Distributions
-Imports I = BESHStatNG.distributions.StudentizedRangeIntegration
-Imports P = BESHStatNG.WorksheetCompatibility.UdfNumericPreparation38
-Imports BESHStatNG.AppInfrastructure
+Imports D = BESHStatNG.Core.distributions.Distributions
+Imports I = BESHStatNG.Core.distributions.StudentizedRangeIntegration
+Imports P = BESHStatNG.Core.WorksheetCompatibility.UdfNumericPreparation38
+Imports BESHStatNG.Core.AppInfrastructure
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
 
 <TestClass, DoNotParallelize>

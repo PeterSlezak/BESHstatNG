@@ -5,9 +5,9 @@ Imports System
 Imports System.Linq
 Imports System.Reflection
 Imports System.Globalization
-Imports BESHStatNG
-Imports BESHStatNG.ExcelCommon
-Imports BESHStatNG.Multivariate
+Imports BESHStatNG.Core, BESHStatNG
+Imports BESHStatNG.Excel.Common
+Imports BESHStatNG.Core.Multivariate
 Imports Frozen37
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
 

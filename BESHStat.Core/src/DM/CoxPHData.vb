@@ -5,7 +5,7 @@ Option Infer On
 Imports System
 Imports System.Collections.Generic
 Imports System.Globalization
-Imports BESHStatNG.DataManagement
+Imports BESHStatNG.Core.DataManagement
 
 ''' <summary>
 ''' Specialized host-neutral data container for Cox proportional hazards models.
@@ -20,7 +20,7 @@ Public Class CoxPHData
     Public StrataVarName As String
     Public CensorVarName As String
     Public TimeVarName As String
-    Public SurvRecordsList As New List(Of survival.SurvivalRecord)()
+    Public SurvRecordsList As New List(Of Global.BESHStatNG.Core.survival.SurvivalRecord)()
 
     Public Sub New()
         MyBase.New()
@@ -112,7 +112,7 @@ Public Class CoxPHData
                 covariates(j) = RequireDouble(Me.FinalData(i, j), $"Covariate {j + 1}")
             Next
 
-            Dim sr As New survival.SurvivalRecord With {
+            Dim sr As New Global.BESHStatNG.Core.survival.SurvivalRecord With {
                 .Censorship = Me.CensorData(i),
                 .Stratum = If(Me.bStrata, Me.StrataData(i), "0"),
                 .Time = Me.TimeData(i),

@@ -2,7 +2,7 @@ Option Explicit On
 Option Strict On
 
 Imports System
-Imports BESHStatNG.regression
+Imports BESHStatNG.Core.regression
 
 Namespace Reporting
     ''' <summary>Explicit sampling meaning. None of these selectors changes fitting.</summary>
@@ -37,15 +37,15 @@ Namespace Reporting
         Public Property AICStatus As String = "UNAVAILABLE"
         Public Property LRStatus As String = "UNAVAILABLE_NESTED_CALIBRATION_NOT_ESTABLISHED"
 
-        Friend Shared Function Create(model As GLM, family As regression.Family,
+        Friend Shared Function Create(model As GLM, family As Global.BESHStatNG.Core.regression.Family,
                                       meaning As WeightMeaningV1, estimatedAlpha As Boolean, Optional outerConverged As Boolean? = Nothing) As PriorWeightReportV1
             If model Is Nothing Then Throw New ArgumentNullException(NameOf(model))
             If Not [Enum].IsDefined(GetType(WeightMeaningV1), meaning) Then Throw New ArgumentOutOfRangeException(NameOf(meaning))
             Dim r As New PriorWeightReportV1 With {.Family = family.GetType().Name, .WeightMeaning = meaning}
             Dim familyType As Type = family.GetType()
-            If familyType IsNot GetType(regression.Gaussian) AndAlso familyType IsNot GetType(regression.Gamma) AndAlso
-               familyType IsNot GetType(regression.Binomial) AndAlso familyType IsNot GetType(regression.Poisson) AndAlso
-               familyType IsNot GetType(regression.NegativeBinomial) Then
+            If familyType IsNot GetType(Global.BESHStatNG.Core.regression.Gaussian) AndAlso familyType IsNot GetType(Global.BESHStatNG.Core.regression.Gamma) AndAlso
+               familyType IsNot GetType(Global.BESHStatNG.Core.regression.Binomial) AndAlso familyType IsNot GetType(Global.BESHStatNG.Core.regression.Poisson) AndAlso
+               familyType IsNot GetType(Global.BESHStatNG.Core.regression.NegativeBinomial) Then
                 r.Status = "UNSUPPORTED_FAMILY" : Return r
             End If
             If model.results Is Nothing OrElse model.mu Is Nothing Then
@@ -53,10 +53,10 @@ Namespace Reporting
             End If
             r.MeanParameters = model.results.Coeffs_est.Length
             r.LegacyResidualDf = model.DFresid
-            Dim gaussian As Boolean = TypeOf family Is regression.Gaussian
-            Dim gamma As Boolean = TypeOf family Is regression.Gamma
-            Dim nb As Boolean = TypeOf family Is regression.NegativeBinomial
-            Dim binomial As Boolean = TypeOf family Is regression.Binomial
+            Dim gaussian As Boolean = TypeOf family Is Global.BESHStatNG.Core.regression.Gaussian
+            Dim gamma As Boolean = TypeOf family Is Global.BESHStatNG.Core.regression.Gamma
+            Dim nb As Boolean = TypeOf family Is Global.BESHStatNG.Core.regression.NegativeBinomial
+            Dim binomial As Boolean = TypeOf family Is Global.BESHStatNG.Core.regression.Binomial
             Dim continuous As Boolean = gaussian OrElse gamma
             If nb Then
                 r.FixedOrFittedNbAlpha = family.pdAlpha
@@ -193,8 +193,8 @@ Namespace Reporting
             Return r
         End Function
 
-        Private Shared Function RegularFit(model As GLM, family As regression.Family) As Boolean
-            If TypeOf family Is regression.NegativeBinomial Then
+        Private Shared Function RegularFit(model As GLM, family As Global.BESHStatNG.Core.regression.Family) As Boolean
+            If TypeOf family Is Global.BESHStatNG.Core.regression.NegativeBinomial Then
                 Dim boundary = BoundaryInferenceV1.Create(model, family, False)
                 If boundary.MeanStatus <> "INTERIOR_MEAN_INFERENCE_CONDITIONAL_ON_MODEL" Then Return False
             End If
@@ -215,7 +215,7 @@ Namespace Reporting
             For Each value As Double In score
                 If Math.Abs(value) > Math.Max(0.00000001, Math.Sqrt(model.pEps)) * scale Then Return False
             Next
-            Dim svd = Matrix.MatrixDecompositionCore.DecomposeSvd(weighted)
+            Dim svd = Global.BESHStatNG.Core.Matrix.MatrixDecompositionCore.DecomposeSvd(weighted)
             Dim largest As Double = 0, smallest As Double = Double.PositiveInfinity
             For Each value As Double In svd.SingularValues
                 largest = Math.Max(largest, value) : smallest = Math.Min(smallest, value)

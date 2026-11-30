@@ -4,7 +4,7 @@ Option Strict On
 Imports System
 Imports System.Globalization
 
-Namespace ExcelCommon
+
     ''' <summary>Raw interval fields captured by the original calculation before display formatting.</summary>
     Public NotInheritable Class ConfidenceIntervalSnapshot
         Public Sub New(id As String, label As String, estimate As Double, lower As Double, upper As Double,
@@ -59,4 +59,3 @@ Namespace ExcelCommon
                 False, True, color:=color)
         End Function
     End Class
-End Namespace

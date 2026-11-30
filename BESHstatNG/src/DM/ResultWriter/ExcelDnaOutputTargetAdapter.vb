@@ -1,5 +1,6 @@
 Option Explicit On
 Option Strict On
+Imports BESHStatNG.Core
 
 Imports System
 Imports System.Collections.Generic
@@ -9,8 +10,8 @@ Imports System.Linq
 Imports System.Security.Cryptography
 Imports System.Text
 Imports System.Runtime.InteropServices
-Imports BESHStatNG.ExcelCommon
-Imports BESHStatNG.AppInfrastructure
+Imports BESHStatNG.Excel.Common
+Imports BESHStatNG.Core.AppInfrastructure, BESHStatNG.AppInfrastructure
 Imports Microsoft.Office.Interop.Excel
 
 Friend NotInheritable Class ExcelDnaChartSafetySnapshot
@@ -59,7 +60,7 @@ Friend NotInheritable Class ExcelDnaOutputTargetAdapter
         Dim target As New SpreadsheetOutputTarget With {.Destination = intent.Destination, .WorksheetName = intent.WorksheetName,
             .StartRow = intent.StartRow, .StartColumn = intent.StartColumn}
         Return InspectWriteCore(intent,
-            Sub(region) TargetPlanner.Create(target, Global.BESHStatNG.ExcelCommon.HostCapabilityProfiles.WindowsExcelDna(), Inspect(workbook, worksheet, intent.Destination, region.Bounds)).EnsureSupported(),
+            Sub(region) TargetPlanner.Create(target, Global.BESHStatNG.Excel.Common.HostCapabilityProfiles.WindowsExcelDna(), Inspect(workbook, worksheet, intent.Destination, region.Bounds)).EnsureSupported(),
             Function(bounds)
                 Dim range As Range = worksheet.Range(worksheet.Cells(bounds.StartRow, bounds.StartColumn), worksheet.Cells(bounds.EndRow, bounds.EndColumn))
                 Return New ExcelDnaOccupancySnapshot(range.Value2, range.Formula)
@@ -195,7 +196,7 @@ Friend NotInheritable Class ExcelDnaOutputTargetAdapter
                                      document As OutputDocument,
                                      supplementary As IEnumerable(Of ResultTableOutputModel),
                                      Optional host As HostCapabilitySnapshot = Nothing) As OutputRectangle
-        Dim decision = TargetPlanner.Create(target, If(host, Global.BESHStatNG.ExcelCommon.HostCapabilityProfiles.WindowsExcelDna()), facts)
+        Dim decision = TargetPlanner.Create(target, If(host, Global.BESHStatNG.Excel.Common.HostCapabilityProfiles.WindowsExcelDna()), facts)
         decision.EnsureSupported()
         Dim limits As New OutputLayoutOptions(maxRows:=decision.Facts.MaxRows, maxColumns:=decision.Facts.MaxColumns)
         Dim layout = OutputLayoutPlanner.Create(document, decision.ToTarget(), limits)

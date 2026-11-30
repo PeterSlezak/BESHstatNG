@@ -19,7 +19,7 @@ Public Module ScatterMatrixDataCore
         Dim max_new As Double =(1 / p) * (1 - margin)
         Dim range_new As Double = max_new - min_new
         For j = 1 To p ' loop over all variables/columns
-            tmp = DataManagement.ArrayUtilities.GetColumn(data, j - 1)
+            tmp = Global.BESHStatNG.Core.DataManagement.ArrayUtilities.GetColumn(data, j - 1)
             min_old(j - 1) = tmp.Min()
             max_old(j - 1) = tmp.Max()
             range_old(j - 1) = max_old(j - 1) - min_old(j - 1)

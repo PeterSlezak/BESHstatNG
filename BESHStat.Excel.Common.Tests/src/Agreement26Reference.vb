@@ -4,9 +4,9 @@ Option Infer On
 Imports System
 Imports System.Collections.Generic
 Imports System.Linq
-Imports BESHStatNG
-Imports BESHStatNG.Agreement
-Imports BESHStatNG.ExcelCommon
+Imports BESHStatNG.Core, BESHStatNG
+Imports BESHStatNG.Core.Agreement
+Imports BESHStatNG.Excel.Common
 Public NotInheritable Class Agreement26Reference
     Public Shared Function Run(kind As Integer, profile As Integer, x As Double(), y As Double(), rows As Integer(), subjects As Object()) As (Result As Object, Tables As List(Of ResultTable), Options As Object)
         Dim axis As AgreementInputAxis = Nothing, tables As List(Of ResultTable) = Nothing, fitResult As Object = Nothing, options As Object = Nothing

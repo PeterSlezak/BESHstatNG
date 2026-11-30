@@ -1,9 +1,11 @@
 Option Strict On
+Imports BESHStatNG.Core
+Imports BESHStatNG.Core.nonparametric
 Imports System
 Imports System.Collections.Generic
 Imports System.Linq
-Imports BESHStatNG.ExcelCommon
-Imports BESHStatNG.AppInfrastructure
+Imports BESHStatNG.Excel.Common
+Imports BESHStatNG.Core.AppInfrastructure, BESHStatNG.AppInfrastructure
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
 
 <TestClass>
@@ -71,7 +73,7 @@ Public Class MannWhitney59AdapterTests
         For Each n In {6,26}
             For Each alpha In {.05,.01}
                 Dim raw={Enumerable.Range(1,n).Select(Function(i) CDbl(i)).ToArray(),Enumerable.Range(2,n-1).Select(Function(i) CDbl(i)).ToArray()},names={"first","second"},shift=(mask And 1)<>0,desc=(mask And 2)<>0,box=(mask And 4)<>0
-                Dim baseline As New nonparametric.MannWhitney(raw.Select(Function(g) DirectCast(g.Clone(),Double())).ToArray(),names(0),names(1))
+                Dim baseline As New Global.BESHStatNG.Core.nonparametric.MannWhitney(raw.Select(Function(g) DirectCast(g.Clone(),Double())).ToArray(),names(0),names(1))
                 baseline.Compute() : If shift Then baseline.ComputeShift(alpha)
                 Dim expected=baseline.wrapResults()
                 Dim legacy As New MultiGroupsUnpairedData With {.X=raw.Select(Function(g) DirectCast(g.Clone(),Double())).ToArray(),.varNames=names}
@@ -295,14 +297,14 @@ Public Class MannWhitney59AdapterTests
         If example="constant" OrElse example="zero-iqr" Then
             'The exact restored engine is authority: these fixtures currently
             'throw rather than supply an FD fallback. Do not change its algorithm.
-            Assert.ThrowsException(Of OverflowException)(Sub() Global.BESHStatNG.CategoricalHistogramCore.Compute(input.Item1,input.Item2,OrdinaryOptions()))
+            Assert.ThrowsException(Of OverflowException)(Sub() Global.BESHStatNG.Core.CategoricalHistogramCore.Compute(input.Item1,input.Item2,OrdinaryOptions()))
             Dim noChart=WindowsMannWhitney59.Prepare(New MultiGroupsUnpairedData With {.X={first,second},.varNames={"A","B"}},False,False,False,False,.05)
             Dim unavailable=WindowsMannWhitney59.Prepare(New MultiGroupsUnpairedData With {.X={first,second},.varNames={"A","B"}},False,False,False,True,.05)
             Assert.IsNull(unavailable.Histogram) : Assert.IsFalse(String.IsNullOrEmpty(unavailable.HistogramDiagnostic))
             For t=0 To noChart.Tables.Count-1 : AssumptionReport06AdapterTests.Same(noChart.Tables(t),unavailable.Tables(t)) : Next
             Return
         End If
-        Dim direct=Global.BESHStatNG.CategoricalHistogramCore.Compute(input.Item1,input.Item2,OrdinaryOptions())
+        Dim direct=Global.BESHStatNG.Core.CategoricalHistogramCore.Compute(input.Item1,input.Item2,OrdinaryOptions())
         Dim prepared=WindowsMannWhitney59.Prepare(New MultiGroupsUnpairedData With {.X={DirectCast(first.Clone(),Double()),DirectCast(second.Clone(),Double())},.varNames={"A","B"}},False,False,False,True,.05)
         SameHistogram(direct,prepared.Histogram)
         Assert.AreEqual(first.Length,prepared.Histogram.Series(0).SampleSize) : Assert.AreEqual(second.Length,prepared.Histogram.Series(1).SampleSize)
@@ -314,7 +316,7 @@ Public Class MannWhitney59AdapterTests
     Public Sub OrdinaryLabelsRemainTwoDistinctLevelsIncludingGeneratedSuffixCollisions(firstName As String,secondName As String)
         Dim input=WindowsMannWhitney59.HistogramInput({New Double(){1,2,3},New Double(){4,5}},{firstName,secondName})
         Assert.AreEqual(2,input.Item2.Distinct().Count())
-        Dim result=Global.BESHStatNG.CategoricalHistogramCore.Compute(input.Item1,input.Item2,OrdinaryOptions())
+        Dim result=Global.BESHStatNG.Core.CategoricalHistogramCore.Compute(input.Item1,input.Item2,OrdinaryOptions())
         Assert.AreEqual(2,result.Series.Length) : Assert.AreEqual(3,result.Series(0).SampleSize) : Assert.AreEqual(2,result.Series(1).SampleSize)
         If Not String.IsNullOrWhiteSpace(firstName) Then StringAssert.Contains(result.Series(0).Name,firstName.Trim())
         If Not String.IsNullOrWhiteSpace(secondName) Then StringAssert.Contains(result.Series(1).Name,secondName.Trim())
@@ -361,7 +363,7 @@ Public Class MannWhitney59AdapterTests
                         Dim prepared=form.PrepareMannWhitneyGui61(data)
                         Assert.IsNotNull(prepared.Histogram) : Assert.AreEqual(23,prepared.Histogram.Series(0).SampleSize) : Assert.AreEqual(23,prepared.Histogram.Series(1).SampleSize)
                         Dim pair=WindowsMannWhitney59.HistogramInput(data.X,data.varNames)
-                        SameHistogram(Global.BESHStatNG.CategoricalHistogramCore.Compute(pair.Item1,pair.Item2,OrdinaryOptions()),prepared.Histogram)
+                        SameHistogram(Global.BESHStatNG.Core.CategoricalHistogramCore.Compute(pair.Item1,pair.Item2,OrdinaryOptions()),prepared.Histogram)
                         guard.FreezeInput()
                         Dim acquired="",writes=0,draws=0,boxes=0,moves=0
                         OptionalChartOutput61.AcquireTarget(form.SelectedOptionalDestination61(),Sub() acquired="workbook",Sub() acquired="worksheet",Sub() acquired="range")
@@ -400,7 +402,7 @@ Public Class MannWhitney59AdapterTests
     <TestMethod>
     Public Sub ProductionRoutesCallOrdinaryComputeAndAddChartWithoutASecondMwCalculation()
         Dim flags=Reflection.BindingFlags.NonPublic Or Reflection.BindingFlags.Public Or Reflection.BindingFlags.Static Or Reflection.BindingFlags.Instance
-        Assert.IsTrue(CallsMethod(GetType(WindowsMannWhitney59).GetMethod("Prepare",flags),"BESHStatNG.CategoricalHistogramCore","Compute"))
+        Assert.IsTrue(CallsMethod(GetType(WindowsMannWhitney59).GetMethod("Prepare",flags),"BESHStatNG.Core.CategoricalHistogramCore","Compute"))
         For Each route In {"RunMannWhitney","RunCategoricalHistogram"}
             Assert.IsTrue(CallsMethod(GetType(UibyID).GetMethod(route,flags),"BESHStatNG.CategoricalHistogramExcel","AddChart"),route)
         Next

@@ -1,11 +1,12 @@
 Option Explicit On
 Option Strict On
+Imports BESHStatNG.Core
 Imports System
 Imports System.Collections.Generic
 Imports System.Linq
-Imports BESHStatNG.survival
+Imports BESHStatNG.Core.survival
 
-Namespace ExcelCommon
+
     ''' <summary>Exact Core tie enum; no alternative estimator or alias parser.</summary>
     Public NotInheritable Class CoxOptions
         Public Property Ties As TieMethod = TieMethod.Breslow
@@ -107,4 +108,3 @@ Namespace ExcelCommon
             Return records
         End Function
     End Class
-End Namespace

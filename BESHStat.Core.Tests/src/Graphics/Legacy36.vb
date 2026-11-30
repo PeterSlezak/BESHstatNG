@@ -1,15 +1,16 @@
 Option Explicit On
 Option Strict On
 Option Infer On
+Imports BESHStatNG.Core.survival
 Imports System
 Imports System.Linq
 Imports System.Globalization
 Imports System.Collections.Generic
-Imports BESHStatNG
-Imports BESHStatNG.StatisticalProcessControl
+Imports BESHStatNG, BESHStatNG.Core
+Imports BESHStatNG.Core.StatisticalProcessControl
 Namespace Global.Legacy36
 Public Module Original36
-Public Function KM0(plotData As survival.KaplanMeierPlotData, group As Integer) As Object()
+Public Function KM0(plotData As Global.BESHStatNG.Core.survival.KaplanMeierPlotData, group As Integer) As Object()
             Dim probability(), time() As Double
             Dim plotUpper As Integer = plotData.SurvivalProbability.GetUpperBound(0)
                         ReDim probability(plotUpper + 1)
@@ -30,7 +31,7 @@ Public Function KM0(plotData As survival.KaplanMeierPlotData, group As Integer) 
 
 Return New Object(){time,probability,True}
 End Function
-Public Function KM1(plotData As survival.KaplanMeierPlotData, group As Integer) As Object()
+Public Function KM1(plotData As Global.BESHStatNG.Core.survival.KaplanMeierPlotData, group As Integer) As Object()
             Dim cenProbability(), cenTimes() As Double
             Dim bCen As Boolean
 Dim groupIndex As Integer = group
@@ -51,7 +52,7 @@ Dim groupIndex As Integer = group
 
 Return New Object(){cenTimes,cenProbability,bCen}
 End Function
-Public Function KM2(plotData As survival.KaplanMeierPlotData, group As Integer) As Object()
+Public Function KM2(plotData As Global.BESHStatNG.Core.survival.KaplanMeierPlotData, group As Integer) As Object()
             Dim time(), upCI() As Double
             Dim groupIndex As Integer = group
                             Dim plotUpper As Integer = plotData.SurvivalProbability.GetUpperBound(0)
@@ -73,7 +74,7 @@ Public Function KM2(plotData As survival.KaplanMeierPlotData, group As Integer) 
 
     Return New Object(){time,upCI,True}
 End Function
-Public Function KM3(plotData As survival.KaplanMeierPlotData, group As Integer) As Object()
+Public Function KM3(plotData As Global.BESHStatNG.Core.survival.KaplanMeierPlotData, group As Integer) As Object()
             Dim time(), lowCI() As Double
             Dim groupIndex As Integer = group
                             Dim plotUpper As Integer = plotData.SurvivalProbability.GetUpperBound(0)

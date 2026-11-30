@@ -1,6 +1,7 @@
 Option Explicit On
 Option Infer On
 Option Strict Off
+Imports BESHStatNG.Core.Matrix
 
 Imports System
 Imports System.Collections.Generic
@@ -8,8 +9,8 @@ Imports System.Globalization
 Imports System.IO
 Imports System.Text
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
-Imports BESHStatNG
-Imports BESHStatNG.regression
+Imports BESHStatNG.Core, BESHStatNG
+Imports BESHStatNG.Core.regression, BESHStatNG.regression
 
 ' -----------------------------------------------------------------------------
 ' Consolidated mixed-model test module.
@@ -133,7 +134,7 @@ Public Class MixedModelReferenceGridTests
         Assert.IsTrue(contrastTable.PvalColumns.Contains(5), "Raw p-value final column should be marked.")
         Assert.IsTrue(contrastTable.PvalColumns.Contains(6), "Adjusted p-value final column should be marked.")
 
-        Dim contrast() As Double = Global.BESHStatNG.Matrix.MatrixArithmeticCore.Subtract(rows(1).L, rows(0).L)
+        Dim contrast() As Double = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Subtract(rows(1).L, rows(0).L)
         Dim est As Double = MixedModelPostEstimation.LinearEstimate(contrast, result.Beta)
 
         Assert.AreEqual(3.0, est, 0.000000001)
@@ -426,7 +427,7 @@ Public Class MMRMReferenceGridAugmentedCsvTests
             Dim control As MixedModelReferenceGridRow = FindRow(rows, v, 0.0)
             Dim active As MixedModelReferenceGridRow = FindRow(rows, v, 1.0)
 
-            Dim lDiff() As Double = Global.BESHStatNG.Matrix.MatrixArithmeticCore.Subtract(active.L, control.L)
+            Dim lDiff() As Double = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Subtract(active.L, control.L)
             Dim est As Double = MixedModelPostEstimation.LinearEstimate(lDiff, result.Beta)
             Dim varEst As Double = MixedModelPostEstimation.LinearCombinationVariance(lDiff, result.VarBeta)
 
@@ -494,7 +495,7 @@ Public Class MMRMReferenceGridAugmentedCsvTests
 
                 Dim control As MixedModelReferenceGridRow = FindRow(rows, expected.Visit, 0.0)
                 Dim active As MixedModelReferenceGridRow = FindRow(rows, expected.Visit, 1.0)
-                Dim lDiff() As Double = Global.BESHStatNG.Matrix.MatrixArithmeticCore.Subtract(active.L, control.L)
+                Dim lDiff() As Double = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Subtract(active.L, control.L)
 
                 AssertLinearInferenceMatchesReference(result,
                                                       expected.Label,

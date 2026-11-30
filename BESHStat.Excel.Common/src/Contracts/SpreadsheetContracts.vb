@@ -4,7 +4,7 @@ Option Strict On
 Imports System
 Imports System.Collections.Generic
 
-Namespace ExcelCommon
+
 
     ''' <summary>
     ''' Marker base class for host-neutral analysis inputs consumed by the shared Excel
@@ -19,11 +19,17 @@ Namespace ExcelCommon
     ''' BESHStatNG analysis-input adapters. Host adapters translate Excel/Office.js/COM cells
     ''' into this type before any analysis-specific validation occurs.
     ''' </summary>
+    <Global.System.Runtime.Serialization.DataContract(Name:="SpreadsheetCellKind", Namespace:="http://schemas.datacontract.org/2004/07/BESHStatNG.ExcelCommon")>
     Public Enum SpreadsheetCellKind
+        <Global.System.Runtime.Serialization.EnumMember(Value:="Blank")>
         Blank = 0
+        <Global.System.Runtime.Serialization.EnumMember(Value:="Number")>
         Number = 1
+        <Global.System.Runtime.Serialization.EnumMember(Value:="Text")>
         Text = 2
+        <Global.System.Runtime.Serialization.EnumMember(Value:="Bool")>
         Bool = 3
+        <Global.System.Runtime.Serialization.EnumMember(Value:="CellError")>
         CellError = 4
     End Enum
 
@@ -182,5 +188,3 @@ Namespace ExcelCommon
             If String.IsNullOrWhiteSpace(WorksheetName) Then WorksheetName = "BESHStat_Result"
         End Sub
     End Class
-
-End Namespace

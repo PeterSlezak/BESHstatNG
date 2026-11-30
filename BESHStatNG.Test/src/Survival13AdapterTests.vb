@@ -1,13 +1,14 @@
 Option Explicit On
 Option Strict On
+Imports BESHStatNG.Core.DataManagement
 Imports System
 Imports System.Collections.Generic
 Imports System.Globalization
 Imports System.Linq
 Imports System.Reflection
-Imports BESHStatNG
-Imports BESHStatNG.ExcelCommon
-Imports BESHStatNG.survival
+Imports BESHStatNG.Core, BESHStatNG
+Imports BESHStatNG.Excel.Common
+Imports BESHStatNG.Core.survival, BESHStatNG.survival
 Imports ExcelDna.Integration
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
 
@@ -75,9 +76,9 @@ Public Class Survival13AdapterTests
             SurvivalAnalysisMode.KaplanMeier, New SurvivalOptions)
         Assert.IsFalse(input.Validation.IsValid)
         Dim err = String.Empty
-        Dim converted = Global.BESHStatNG.DataManagement.ArrayUtilities.Array2intArray(Global.BESHStatNG.DataManagement.ArrayUtilities.GetColumn(raw.FinalData, 1))
+        Dim converted = Global.BESHStatNG.Core.DataManagement.ArrayUtilities.Array2intArray(Global.BESHStatNG.Core.DataManagement.ArrayUtilities.GetColumn(raw.FinalData, 1))
         Assert.AreEqual(1, converted(0), "Historical GUI rounding is not portable status validation.")
-        Dim records = Survival.CreatSurvivalData({1.0, 2.0, 3.0}, converted, {"0", "0", "0"}, {"0", "0", "0"}, err)
+        Dim records = Global.BESHStatNG.Core.survival.CreatSurvivalData({1.0, 2.0, 3.0}, converted, {"0", "0", "0"}, {"0", "0", "0"}, err)
         Assert.AreEqual("", err)
         Assert.IsNotNull(input.ExecuteAcquiredRecords(records))
     End Sub
@@ -175,7 +176,7 @@ Public Class Survival13AdapterTests
         Dim args As Object() = {times, status, groups, Nothing}
         Assert.IsTrue(ImportCall("TryGetKaplanMeierRecords", args))
         Dim udf = DirectCast(args(3), List(Of SurvivalRecord)), err = ""
-        Dim gui = Survival.CreatSurvivalData(Global.BESHStatNG.DataManagement.ArrayUtilities.Array2dblArray(Global.BESHStatNG.DataManagement.ArrayUtilities.GetColumn(times, 0)), Global.BESHStatNG.DataManagement.ArrayUtilities.Array2intArray(Global.BESHStatNG.DataManagement.ArrayUtilities.GetColumn(status, 0)), {"B", "A", "B", "A", "B", "A"}, Enumerable.Repeat("0", 6).ToArray(), err)
+        Dim gui = Global.BESHStatNG.Core.survival.CreatSurvivalData(Global.BESHStatNG.Core.DataManagement.ArrayUtilities.Array2dblArray(Global.BESHStatNG.Core.DataManagement.ArrayUtilities.GetColumn(times, 0)), Global.BESHStatNG.Core.DataManagement.ArrayUtilities.Array2intArray(Global.BESHStatNG.Core.DataManagement.ArrayUtilities.GetColumn(status, 0)), {"B", "A", "B", "A", "B", "A"}, Enumerable.Repeat("0", 6).ToArray(), err)
         Dim a As New Survival_KM_LR(gui), b As New Survival_KM_LR(udf)
         a.SurvivalCurveTabularOutput() : b.SurvivalCurveTabularOutput()
         CollectionAssert.AreEqual(Survival13Fixture.Tables(a.wrapResults(), {}), Survival13Fixture.Tables(b.wrapResults(), {}))

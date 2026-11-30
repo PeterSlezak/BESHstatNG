@@ -212,7 +212,7 @@ Namespace regression
         ''' Internal universal Kenward-Roger derivative workspace, when requested.
         ''' This is not yet user-facing KR inference.
         ''' </summary>
-        Public Property KenwardRogerWorkspace As regression.MixedModelKrWorkspace = Nothing
+        Public Property KenwardRogerWorkspace As Global.BESHStatNG.Core.regression.MixedModelKrWorkspace = Nothing
         Public Property KenwardRogerParameterScale As MixedModelKrParameterScale = MixedModelKrParameterScale.OptimizerInternal
         Public Property KenwardRogerCovarianceParameterNames As String() = Nothing
 
@@ -252,7 +252,7 @@ Namespace regression
         ''' </summary>
         Private Sub EnsureInferenceWorkspaceForCompatibility()
             If Me.InferenceWorkspace Is Nothing Then
-                Me.InferenceWorkspace = New regression.MixedModelInferenceWorkspace()
+                Me.InferenceWorkspace = New Global.BESHStatNG.Core.regression.MixedModelInferenceWorkspace()
             End If
 
             If Me.P > 0 Then
@@ -269,7 +269,7 @@ Namespace regression
         ''' linear-combination inference.  This should gradually replace the older direct
         ''' SatterthwaiteThetaCovariance / SatterthwaiteVarBetaGradient fields.
         ''' </summary>
-        Public Property InferenceWorkspace As regression.MixedModelInferenceWorkspace = Nothing
+        Public Property InferenceWorkspace As Global.BESHStatNG.Core.regression.MixedModelInferenceWorkspace = Nothing
 
         ''' <summary>G-side covariance parameter names.</summary>
         Public Property ThetaGNames As String() = Array.Empty(Of String)()
@@ -416,7 +416,7 @@ Namespace regression
                     Me.KenwardRogerWorkspace.CancellationRequested = Nothing
 
                     If Me.KenwardRogerWorkspace.Blocks IsNot Nothing Then
-                        For Each block As regression.MixedModelKrBlock In Me.KenwardRogerWorkspace.Blocks
+                        For Each block As Global.BESHStatNG.Core.regression.MixedModelKrBlock In Me.KenwardRogerWorkspace.Blocks
                             If block Is Nothing Then Continue For
                             block.X = Nothing
                             block.VInv = Nothing
@@ -549,7 +549,7 @@ Namespace regression
                 Me.InferenceWorkspace.VarBeta = Me.VarBeta
             End If
 
-            Return regression.MixedModelInferenceMath.TrySatterthwaiteDF(l, Me.InferenceWorkspace, df)
+            Return Global.BESHStatNG.Core.regression.MixedModelInferenceMath.TrySatterthwaiteDF(l, Me.InferenceWorkspace, df)
         End Function
 
         ''' <summary>
@@ -567,10 +567,10 @@ Namespace regression
             If Me.FixedInferenceMethod <> MixedModelFixedInferenceMethod.KenwardRoger Then Exit Sub
             If Me.FixedEffectNames Is Nothing OrElse Me.FixedEffectNames.Length = 0 Then Exit Sub
             If Me.KenwardRogerWorkspace Is Nothing Then Exit Sub
-            If regression.MixedModelKenwardRogerInference.ResolveAdjustedVarBeta(Me) Is Nothing Then Exit Sub
+            If Global.BESHStatNG.Core.regression.MixedModelKenwardRogerInference.ResolveAdjustedVarBeta(Me) Is Nothing Then Exit Sub
 
             Try
-                Dim t As ResultTable = regression.MixedModelHypothesisBuilder.BuildTermMultiDfInferenceTable(
+                Dim t As ResultTable = Global.BESHStatNG.Core.regression.MixedModelHypothesisBuilder.BuildTermMultiDfInferenceTable(
                 modelResult:=Me,
                 includeIntercept:=False,
                 alpha:=alpha,
@@ -635,8 +635,8 @@ Namespace regression
                     Dim lo As Double = Double.NaN
                     Dim hi As Double = Double.NaN
 
-                    If AppInfrastructure.NumericGuards.IsFinite(est) AndAlso AppInfrastructure.NumericGuards.IsFinite(se) AndAlso AppInfrastructure.NumericGuards.IsFinite(df) AndAlso df > 0.0 Then
-                        Dim crit As Double = Global.BESHStatNG.distributions.Distributions.T_Inv_2T(alphaUse, df)
+                    If Global.BESHStatNG.Core.AppInfrastructure.NumericGuards.IsFinite(est) AndAlso Global.BESHStatNG.Core.AppInfrastructure.NumericGuards.IsFinite(se) AndAlso Global.BESHStatNG.Core.AppInfrastructure.NumericGuards.IsFinite(df) AndAlso df > 0.0 Then
+                        Dim crit As Double = Global.BESHStatNG.Core.distributions.Distributions.T_Inv_2T(alphaUse, df)
                         lo = est - crit * se
                         hi = est + crit * se
                     End If
@@ -679,7 +679,7 @@ Namespace regression
             Else
                 Dim body(Math.Max(0, p - 1), 5) As Object
                 Dim rowNames(Math.Max(0, p - 1)) As String
-                Dim zCrit As Double = Global.BESHStatNG.distributions.Distributions.NormSInv(1.0 - alphaUse / 2.0)
+                Dim zCrit As Double = Global.BESHStatNG.Core.distributions.Distributions.NormSInv(1.0 - alphaUse / 2.0)
 
                 For j As Integer = 0 To p - 1
                     rowNames(j) = SafeName(Me.FixedEffectNames, j, "b" & j.ToString(Globalization.CultureInfo.InvariantCulture))
@@ -687,12 +687,12 @@ Namespace regression
                     Dim est As Double = SafeVectorValue(Me.Beta, j)
                     Dim se As Double = SafeVectorValue(Me.BetaSE, j)
                     Dim stat As Double = SafeVectorValue(Me.BetaStatistic, j)
-                    If Not AppInfrastructure.NumericGuards.IsFinite(stat) Then stat = SafeVectorValue(Me.BetaZ, j)
+                    If Not Global.BESHStatNG.Core.AppInfrastructure.NumericGuards.IsFinite(stat) Then stat = SafeVectorValue(Me.BetaZ, j)
                     Dim pv As Double = SafeVectorValue(Me.BetaP, j)
                     Dim lo As Double = Double.NaN
                     Dim hi As Double = Double.NaN
 
-                    If AppInfrastructure.NumericGuards.IsFinite(est) AndAlso AppInfrastructure.NumericGuards.IsFinite(se) Then
+                    If Global.BESHStatNG.Core.AppInfrastructure.NumericGuards.IsFinite(est) AndAlso Global.BESHStatNG.Core.AppInfrastructure.NumericGuards.IsFinite(se) Then
                         lo = est - zCrit * se
                         hi = est + zCrit * se
                     End If
@@ -862,7 +862,7 @@ Namespace regression
                 metrics.Add("Analytic gradient failure/fallback message") : values.Add(d.AnalyticGradientFailureMessage)
             End If
             metrics.Add("Analytic gradient validation evaluations") : values.Add(d.AnalyticGradientValidationEvaluationCount)
-            If AppInfrastructure.IsFinite(d.AnalyticGradientMaxRelativeFiniteDifferenceDiscrepancy) Then
+            If Global.BESHStatNG.Core.AppInfrastructure.IsFinite(d.AnalyticGradientMaxRelativeFiniteDifferenceDiscrepancy) Then
                 metrics.Add("Analytic gradient max relative FD discrepancy") : values.Add(d.AnalyticGradientMaxRelativeFiniteDifferenceDiscrepancy)
                 metrics.Add("Analytic gradient max discrepancy parameter") : values.Add(d.AnalyticGradientValidationFailedParameterIndex)
             End If
@@ -1129,13 +1129,13 @@ Namespace regression
             metrics.Add("Iterations") : values.Add(Me.Iterations)
             metrics.Add("Gradient norm") : values.Add(Me.GradNorm)
             If Me.ControlMaxIter > 0 Then metrics.Add("Requested maximum iterations") : values.Add(Me.ControlMaxIter)
-            If AppInfrastructure.IsFinite(Me.ControlEpsilon) Then metrics.Add("Gradient tolerance") : values.Add(Me.ControlEpsilon)
-            If AppInfrastructure.IsFinite(Me.ControlStepTolerance) Then metrics.Add("Step tolerance") : values.Add(Me.ControlStepTolerance)
-            If AppInfrastructure.IsFinite(Me.ControlFunctionTolerance) Then metrics.Add("Objective-change tolerance") : values.Add(Me.ControlFunctionTolerance)
+            If Global.BESHStatNG.Core.AppInfrastructure.IsFinite(Me.ControlEpsilon) Then metrics.Add("Gradient tolerance") : values.Add(Me.ControlEpsilon)
+            If Global.BESHStatNG.Core.AppInfrastructure.IsFinite(Me.ControlStepTolerance) Then metrics.Add("Step tolerance") : values.Add(Me.ControlStepTolerance)
+            If Global.BESHStatNG.Core.AppInfrastructure.IsFinite(Me.ControlFunctionTolerance) Then metrics.Add("Objective-change tolerance") : values.Add(Me.ControlFunctionTolerance)
             metrics.Add("BFGS covariance optimization") : values.Add(Me.ControlUseBfgsCovarianceOptimization)
             metrics.Add("Covariance optimizer mode") : values.Add(Me.ControlCovarianceOptimizerMode.ToString())
             metrics.Add("Covariance gradient mode") : values.Add(Me.ControlCovarianceGradientMode.ToString())
-            If AppInfrastructure.IsFinite(Me.ControlAnalyticGradientValidationTolerance) Then metrics.Add("Analytic gradient validation tolerance") : values.Add(Me.ControlAnalyticGradientValidationTolerance)
+            If Global.BESHStatNG.Core.AppInfrastructure.IsFinite(Me.ControlAnalyticGradientValidationTolerance) Then metrics.Add("Analytic gradient validation tolerance") : values.Add(Me.ControlAnalyticGradientValidationTolerance)
             metrics.Add("Fallback to numerical gradient on analytic failure") : values.Add(Me.ControlFallbackToNumericalGradientOnAnalyticFailure)
             metrics.Add("Analytic gradient derivative-pattern cache") : values.Add(Me.ControlUseAnalyticGradientDerivativePatternCache)
             metrics.Add("KR P/Q/R design-pattern cache") : values.Add(Me.ControlUseKrPqrDesignPatternCache)
@@ -1190,7 +1190,7 @@ Namespace regression
         Private Shared Function HasFiniteDFVector(values() As Double, p As Integer) As Boolean
             If values Is Nothing OrElse values.Length <> p OrElse p <= 0 Then Return False
             For i As Integer = 0 To values.Length - 1
-                If Not AppInfrastructure.NumericGuards.IsFinite(values(i)) OrElse values(i) <= 0.0 Then Return False
+                If Not Global.BESHStatNG.Core.AppInfrastructure.NumericGuards.IsFinite(values(i)) OrElse values(i) <= 0.0 Then Return False
             Next
             Return True
         End Function

@@ -2,8 +2,8 @@
 Imports System.Drawing.Imaging
 Imports System.Runtime.InteropServices
 Imports System.Threading
-Imports BESHStatNG.AppInfrastructure
-Imports Excel = Microsoft.Office.Interop.Excel
+Imports BESHStatNG.Core.AppInfrastructure, BESHStatNG.AppInfrastructure
+Imports InteropExcel = Microsoft.Office.Interop.Excel
 
 Module ChartExport
 
@@ -35,7 +35,7 @@ Module ChartExport
     Private Function GetEnhMetaFileBits(hemf As IntPtr, cbBuffer As UInteger, lpbBuffer As Byte()) As UInteger
     End Function
 
-    Public Sub ExportChart(ch As Excel.Chart,
+    Public Sub ExportChart(ch As InteropExcel.Chart,
                            outputPath As String,
                            fmt As ExportFormat,
                            dpi As Integer,
@@ -51,8 +51,8 @@ Module ChartExport
         If ch Is Nothing Then CoreServices.Errors.LogAndThrow(New InvalidOperationException("No active chart."))
 
         ' Copy chart as metafile
-        ch.CopyPicture(Appearance:=Excel.XlPictureAppearance.xlPrinter,
-                   Format:=Excel.XlCopyPictureFormat.xlPicture)
+        ch.CopyPicture(Appearance:=InteropExcel.XlPictureAppearance.xlPrinter,
+                   Format:=InteropExcel.XlCopyPictureFormat.xlPicture)
 
         Dim emfBytes As Byte() = ReadEmfFromClipboardWithRetry(10, 30)
         If emfBytes Is Nothing OrElse emfBytes.Length = 0 Then

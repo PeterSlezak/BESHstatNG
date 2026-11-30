@@ -2,8 +2,8 @@ Option Explicit On
 Option Strict On
 
 Imports System.Diagnostics
-Imports BESHStatNG.AppInfrastructure
-Imports BESHStatNG.regression
+Imports BESHStatNG.Core.AppInfrastructure
+Imports BESHStatNG.Core.regression
 
 ''' <summary>
 ''' NB9 nonshipping bounded weighted NB2 log-link profile estimator and per-query terminal packet.
@@ -17,15 +17,15 @@ Imports BESHStatNG.regression
 Public Class GLM_NB
     Inherits GLM
 
-    Public Overrides Function GetPriorWeightReportV1(meaning As Reporting.WeightMeaningV1) As Reporting.PriorWeightReportV1
+    Public Overrides Function GetPriorWeightReportV1(meaning As Global.BESHStatNG.Core.Reporting.WeightMeaningV1) As Global.BESHStatNG.Core.Reporting.PriorWeightReportV1
         If Not pNbPrivateWorker Then Return GetCompletedConsumerCandidate().CreatePriorWeightReport(meaning)
-        Dim r As Reporting.PriorWeightReportV1 = Reporting.PriorWeightReportV1.Create(If(pNBglm, Me), If(pNBglm Is Nothing, Me.pFamily, pNBglm.pFamily), meaning, True, Me.Converged)
+        Dim r As Global.BESHStatNG.Core.Reporting.PriorWeightReportV1 = Global.BESHStatNG.Core.Reporting.PriorWeightReportV1.Create(If(pNBglm, Me), If(pNBglm Is Nothing, Me.pFamily, pNBglm.pFamily), meaning, True, Me.Converged)
         If r.Status = "AVAILABLE_AT_ACTUAL_FIT" Then
             r.LogLikelihood = pNb9WeightedLogLikelihood
             r.DispersionEstimator = "FROZEN_NB9_V7_BOUNDED_LOCAL_PROFILE"
             r.Regularity = "FINITE_INTERIOR_LOCAL_CANDIDATE; NO_GLOBAL_MLE_CLAIM"
             r.LRStatus = "UNAVAILABLE_NULL_DISPERSION_NOT_REFITTED"
-            If meaning = Reporting.WeightMeaningV1.Frequency Then
+            If meaning = Global.BESHStatNG.Core.Reporting.WeightMeaningV1.Frequency Then
                 r.AIC = -2.0 * r.LogLikelihood + 2.0 * (Me.p + 1)
                 r.AICStatus = "EXPLICIT_FREQUENCY_LIKELIHOOD_LOCAL_FIT_CRITERION"
             Else
@@ -36,9 +36,9 @@ Public Class GLM_NB
         Return r
     End Function
 
-    Public Overrides Function GetBoundaryInferenceV1() As Reporting.BoundaryInferenceV1
+    Public Overrides Function GetBoundaryInferenceV1() As Global.BESHStatNG.Core.Reporting.BoundaryInferenceV1
         If Not pNbPrivateWorker Then Return GetCompletedConsumerCandidate().CreateBoundaryInferenceReport()
-        Return Reporting.BoundaryInferenceV1.Create(If(pNBglm, Me), If(pNBglm Is Nothing, Me.pFamily, pNBglm.pFamily), True, Me.Converged)
+        Return Global.BESHStatNG.Core.Reporting.BoundaryInferenceV1.Create(If(pNBglm, Me), If(pNBglm Is Nothing, Me.pFamily, pNBglm.pFamily), True, Me.Converged)
     End Function
 
     Private pLastIterDispersionChange As Double
@@ -51,8 +51,8 @@ Public Class GLM_NB
     ''' <remarks>
     ''' Internally sets the family to <c>regression.NegativeBinomial</c>.
     ''' </remarks>
-    Public Sub New(l As regression.Link)
-        MyBase.New(New regression.NegativeBinomial, l)
+    Public Sub New(l As Global.BESHStatNG.Core.regression.Link)
+        MyBase.New(New Global.BESHStatNG.Core.regression.NegativeBinomial, l)
     End Sub
 
     ''' <summary>
@@ -140,7 +140,7 @@ Public Class GLM_NB
     ' theta score W*(sum(j=0..c-1)1/(theta+j)-log(1+c/theta))>0
     ' by the strictly decreasing left Riemann sum versus its integral.
     Private Function IsCertifiedInterceptBoundaryCandidate(intercept As Integer) As Boolean
-        If Me.pLink Is Nothing OrElse Me.pLink.GetType() IsNot GetType(regression.Log) Then Return False
+        If Me.pLink Is Nothing OrElse Me.pLink.GetType() IsNot GetType(Global.BESHStatNG.Core.regression.Log) Then Return False
         If intercept <> 1 OrElse Me.pData Is Nothing OrElse Me.pData.GetLength(1) <> 1 Then Return False
         Dim count As Integer = Me.pData.GetLength(0)
         If count < 2 OrElse count > 4096 Then Return False
@@ -368,16 +368,16 @@ Public Class GLM_NB
             .ModelTableTopRow = If(value.ModelTableTopRow Is Nothing, Nothing, DirectCast(value.ModelTableTopRow.Clone(), String()))}
     End Function
 
-    Private Shared Function CloneLinkCandidate(value As regression.Link) As regression.Link
+    Private Shared Function CloneLinkCandidate(value As Global.BESHStatNG.Core.regression.Link) As Global.BESHStatNG.Core.regression.Link
         If value Is Nothing Then Throw New ArgumentNullException(NameOf(value))
         Dim t As Type = value.GetType()
-        If t Is GetType(regression.Log) Then Return New regression.Log()
-        If t Is GetType(regression.Identity) Then Return New regression.Identity()
-        If t Is GetType(regression.Logit) Then Return New regression.Logit()
-        If t Is GetType(regression.Probit) Then Return New regression.Probit()
-        If t Is GetType(regression.Inverse) Then Return New regression.Inverse()
-        If t Is GetType(regression.Sqrt) Then Return New regression.Sqrt()
-        If t Is GetType(regression.Power) Then Return New regression.Power(DirectCast(value, regression.Power).pwr)
+        If t Is GetType(Global.BESHStatNG.Core.regression.Log) Then Return New Global.BESHStatNG.Core.regression.Log()
+        If t Is GetType(Global.BESHStatNG.Core.regression.Identity) Then Return New Global.BESHStatNG.Core.regression.Identity()
+        If t Is GetType(Global.BESHStatNG.Core.regression.Logit) Then Return New Global.BESHStatNG.Core.regression.Logit()
+        If t Is GetType(Global.BESHStatNG.Core.regression.Probit) Then Return New Global.BESHStatNG.Core.regression.Probit()
+        If t Is GetType(Global.BESHStatNG.Core.regression.Inverse) Then Return New Global.BESHStatNG.Core.regression.Inverse()
+        If t Is GetType(Global.BESHStatNG.Core.regression.Sqrt) Then Return New Global.BESHStatNG.Core.regression.Sqrt()
+        If t Is GetType(Global.BESHStatNG.Core.regression.Power) Then Return New Global.BESHStatNG.Core.regression.Power(DirectCast(value, Global.BESHStatNG.Core.regression.Power).pwr)
         Throw New NotSupportedException("NB8 request snapshot supports exact built-in link types only; custom mutable links require a separate policy.")
     End Function
 
@@ -468,7 +468,7 @@ Public Class GLM_NB
         Me.pFinalWeights = CloneVectorCandidate(worker.pFinalWeights)
         Me.pVarCovar = CloneMatrixCandidate(worker.pNBglm.VarCovar)
         Me.pbVarCovarComputed = True
-        Me.pFamily = New regression.NegativeBinomial()
+        Me.pFamily = New Global.BESHStatNG.Core.regression.NegativeBinomial()
         Me.pFamily.pdAlpha = worker.pFamily.pdAlpha
         Me.pNullDeviance = worker.pNullDeviance
         Me.pFinalDeviance = worker.pFinalDeviance
@@ -671,7 +671,7 @@ Public Class GLM_NB
     End Sub
 
     Private Sub Nb9ValidateRequest(intercept As Integer)
-        If pLink Is Nothing OrElse pLink.GetType() IsNot GetType(regression.Log) Then Throw New NotSupportedException("NB9 bounded estimator requires the exact Log link type.")
+        If pLink Is Nothing OrElse pLink.GetType() IsNot GetType(Global.BESHStatNG.Core.regression.Log) Then Throw New NotSupportedException("NB9 bounded estimator requires the exact Log link type.")
         If intercept <> 0 AndAlso intercept <> 1 Then Throw New ArgumentOutOfRangeException(NameOf(intercept))
         If n < 2 OrElse n > 1024 OrElse p < 1 OrElse p > 16 OrElse n <= p Then Throw New InvalidOperationException("NB9 bounded estimator requires 2..1024 rows, 1..16 parameters and n>p.")
         If pMaxiter < 8 OrElse Not Nb9Finite(pEps) OrElse pEps <= 0.0 OrElse Not Nb9Finite(pAlpha) OrElse pAlpha <= 0.0 OrElse pAlpha >= 1.0 Then Throw New InvalidOperationException("NB9 fit controls are outside the explicit candidate domain.")
@@ -717,7 +717,7 @@ Public Class GLM_NB
                 term = 0.5 * ((yy - mm) * (yy - mm) - yy)
             Else
                 Dim scaled As Double = 0.0, information As Double = 0.0
-                If regression.NegativeBinomial.TryNearPoissonThetaScaled(yy, mm, 1.0 / alpha, scaled, information) Then
+                If Global.BESHStatNG.Core.regression.NegativeBinomial.TryNearPoissonThetaScaled(yy, mm, 1.0 / alpha, scaled, information) Then
                     term = -scaled
                 Else
                     Dim first As Double = 0.0, fc As Double = 0.0
@@ -743,8 +743,8 @@ Public Class GLM_NB
         If CoreServices.Regression.IsInterruptionRequested() Then Throw New InvalidOperationException("NB9 profile interrupted; terminal result unavailable.")
         pNb9Evaluations += 1
         If pNb9Evaluations > Nb9MaximumEvaluations Then Throw New InvalidOperationException("NB9 profile evaluation budget exhausted.")
-        Dim family As regression.Family = If(alpha = 0.0, DirectCast(New regression.Poisson(), regression.Family), New regression.NegativeBinomial(alpha))
-        Dim model As New GLM(family, New regression.Log())
+        Dim family As Global.BESHStatNG.Core.regression.Family = If(alpha = 0.0, DirectCast(New Global.BESHStatNG.Core.regression.Poisson(), Global.BESHStatNG.Core.regression.Family), New Global.BESHStatNG.Core.regression.NegativeBinomial(alpha))
+        Dim model As New GLM(family, New Global.BESHStatNG.Core.regression.Log())
         model.data(pData, pRowNums, If(pbOffset, pOffset, Nothing), pWeights)
         model.setVarNames(pVarNames)
         Dim innerTolerance As Double = Math.Max(0.000000000001, Math.Min(0.00000001, pEps)) * pNb9TotalWeight
@@ -824,7 +824,7 @@ Public Class GLM_NB
             Next
         Next
         Dim fault As Integer = 0
-        Dim chol As Double(,) = Matrix.MatrixFactorizationCore.Cholesky(normalized, fault, False)
+        Dim chol As Double(,) = Global.BESHStatNG.Core.Matrix.MatrixFactorizationCore.Cholesky(normalized, fault, False)
         If fault <> 0 Then Return False
         minimumPivot = 1.0
         For j As Integer = 0 To p : minimumPivot = Math.Min(minimumPivot, chol(j, j) * chol(j, j)) : Next
@@ -878,7 +878,7 @@ Public Class GLM_NB
     ' acceptance and does not accept an initially failed GLM fit.
     Private Sub Nb9PolishMean(model As GLM, alpha As Double)
         Dim beta As Double() = CloneVectorCandidate(model.results.Coeffs_est)
-        Dim family As regression.Family = model.pFamily
+        Dim family As Global.BESHStatNG.Core.regression.Family = model.pFamily
         For iteration As Integer = 0 To 15
             Dim scoreNorm As Double = Nb9BetaScore(model, alpha)
             If scoreNorm <= 0.000000000001 Then Exit For
@@ -894,9 +894,9 @@ Public Class GLM_NB
                 Next
             Next
             Dim fault As Integer = 0
-            Dim chol As Double(,) = Matrix.MatrixFactorizationCore.Cholesky(information, fault, False)
+            Dim chol As Double(,) = Global.BESHStatNG.Core.Matrix.MatrixFactorizationCore.Cholesky(information, fault, False)
             If fault <> 0 Then Throw New InvalidOperationException("NB9 conditional mean Newton information is not positive definite.")
-            Dim direction As Double() = Matrix.MatrixFactorizationCore.CholeskySolve(chol, score)
+            Dim direction As Double() = Global.BESHStatNG.Core.Matrix.MatrixFactorizationCore.CholeskySolve(chol, score)
             Dim currentObjective As Double = 0.0, correction As Double = 0.0, directional As Double = 0.0
             For i As Integer = 0 To n - 1
                 If pWeights(i) > 0.0 Then Nb9Add(currentObjective, correction, pWeights(i) / pNb9TotalWeight * family.loglike_obs(model.y(i), model.mu(i), 1.0))
@@ -907,7 +907,7 @@ Public Class GLM_NB
             For halving As Integer = 0 To 23
                 Dim trialBeta(p - 1) As Double
                 For j As Integer = 0 To p - 1 : trialBeta(j) = beta(j) + stepSize * direction(j) : Next
-                Dim eta As Double(,) = Matrix.MatrixArithmeticCore.Add(Matrix.MatrixArithmeticCore.Multiply(model.x, trialBeta), model.pOffset)
+                Dim eta As Double(,) = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Add(Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Multiply(model.x, trialBeta), model.pOffset)
                 Dim trialMu(n - 1) As Double, objective As Double = 0.0, compensation As Double = 0.0, finite As Boolean = True
                 For i As Integer = 0 To n - 1
                     trialMu(i) = Math.Exp(eta(i, 0))

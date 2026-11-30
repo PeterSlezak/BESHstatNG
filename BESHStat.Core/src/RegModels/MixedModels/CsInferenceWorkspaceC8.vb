@@ -3,7 +3,7 @@ Option Strict On
 
 Imports System
 Imports System.Collections.Generic
-Imports BESHStatNG.Matrix
+Imports BESHStatNG.Core.Matrix
 
 Namespace regression
     ''' <summary>NONSHIPPING opt-in workspace at a supplied, frozen CS REML solution.

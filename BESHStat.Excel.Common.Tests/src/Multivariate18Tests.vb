@@ -1,5 +1,6 @@
 Option Explicit On
 Option Strict On
+Imports BESHStatNG.Core.DataManagement
 Imports System
 Imports System.Collections.Generic
 Imports System.Globalization
@@ -7,9 +8,9 @@ Imports System.Linq
 Imports System.Security.Cryptography
 Imports System.Text
 Imports System.Xml.Linq
-Imports BESHStatNG
-Imports BESHStatNG.ExcelCommon
-Imports BESHStatNG.Multivariate
+Imports BESHStatNG.Core, BESHStatNG
+Imports BESHStatNG.Excel.Common
+Imports BESHStatNG.Core.Multivariate
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
 
 Public NotInheritable Class Multivariate18Fixture
@@ -252,7 +253,7 @@ Public Class Multivariate18Tests
     Private Shared Sub McaProfile(caseNumber As Integer)
         Dim data = Multivariate18Fixture.McaData(caseNumber), input = Multivariate18Fixture.Input(MultivariateAnalysisKind.MCA, data), model As New CA
         Try
-            model.DataMultiple(Global.BESHStatNG.DataManagement.ArrayUtilities.Array2strArray(data.FinalData), input.VariableNames) : model.Calculate()
+            model.DataMultiple(Global.BESHStatNG.Core.DataManagement.ArrayUtilities.Array2strArray(data.FinalData), input.VariableNames) : model.Calculate()
         Catch ex As Exception
             Multivariate18Fixture.Evidence("MCA", caseNumber, data, Nothing, "CORE_REJECTED", ex, "first_acquired_row_removed=" & (caseNumber Mod 2 = 1).ToString()) : Return
         End Try
@@ -291,7 +292,7 @@ Public Class Multivariate18Tests
         Catch ex As Exception
             Multivariate18Fixture.Evidence("CA", caseNumber, data, Nothing, "HOST_CINT_REJECTED", ex) : Return
         End Try
-        Dim labels = Global.BESHStatNG.DataManagement.ArrayUtilities.Array2strArray(Global.BESHStatNG.DataManagement.ArrayUtilities.GetColumn(data.FinalData, 0))
+        Dim labels = Global.BESHStatNG.Core.DataManagement.ArrayUtilities.Array2strArray(Global.BESHStatNG.Core.DataManagement.ArrayUtilities.GetColumn(data.FinalData, 0))
         Dim input = MultivariateCorrespondenceInputPolicy.Labelled(data.nRows, data.nCols, data.varNames, data.RowIds, labels), model As New CA
         Try
             model.data(counts, labels, data.varNames.Skip(1).ToArray()) : model.Calculate()
@@ -457,7 +458,7 @@ Public Class Multivariate18Tests
                 End Select
                 Dim data = Multivariate18Fixture.Acquired(raw, names), input = Multivariate18Fixture.Input(MultivariateAnalysisKind.MCA, data), model As New CA, failure As Exception = Nothing
                 Try
-                    model.DataMultiple(Global.BESHStatNG.DataManagement.ArrayUtilities.Array2strArray(data.FinalData), names) : model.Calculate()
+                    model.DataMultiple(Global.BESHStatNG.Core.DataManagement.ArrayUtilities.Array2strArray(data.FinalData), names) : model.Calculate()
                 Catch ex As Exception
                     failure = ex
                 End Try

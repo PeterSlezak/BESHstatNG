@@ -2,8 +2,8 @@ Option Explicit On
 Option Strict On
 Option Infer On
 Imports System
-Imports BESHStatNG.SampleSizeCalc
-Imports BESHStatNG.ExcelCommon
+Imports BESHStatNG.Core.SampleSizeCalc
+Imports BESHStatNG.Excel.Common
 Public NotInheritable Class Planning26LegacyText
         Public Shared Function LogRankSampleSize(request As SampleSizePlanningRequest, result As LogRankSampleSizeResult) As String
             Dim hazardRatio As Double = request.Value(0)

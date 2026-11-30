@@ -5,7 +5,7 @@ Imports System
 Imports System.Collections.Generic
 Imports System.Globalization
 Imports System.Threading
-Imports BESHStatNG.AppInfrastructure
+Imports BESHStatNG.Core.AppInfrastructure
 
 ''' <summary>Explicit, reproducible presets. This is a refitted Monte Carlo test,
 ''' never the fully specified KS probability with estimated parameters substituted.</summary>
@@ -83,7 +83,7 @@ Public NotInheritable Class FittedNormalParameters63
         Dim delta = x - Origin
         If Double.IsInfinity(delta) Then Return If(x < Origin, 0.0R, 1.0R)
         Dim z = (delta / Scale - ScaledMean) / ScaledStandardDeviation
-        Return distributions.PNorm(z)
+        Return Global.BESHStatNG.Core.distributions.PNorm(z)
     End Function
 End Class
 

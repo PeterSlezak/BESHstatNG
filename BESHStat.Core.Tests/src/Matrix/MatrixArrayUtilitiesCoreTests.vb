@@ -2,7 +2,7 @@
 Option Strict On
 
 Imports System
-Imports BESHStatNG.DataManagement
+Imports BESHStatNG.Core.DataManagement
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
 
 <TestClass>

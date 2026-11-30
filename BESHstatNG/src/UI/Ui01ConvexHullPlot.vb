@@ -1,8 +1,9 @@
-﻿Imports System
+﻿Imports BESHStatNG.Core
+Imports System
 Imports System.Collections.Generic
 Imports System.Drawing
 Imports System.Windows.Forms
-Imports BESHStatNG.AppInfrastructure
+Imports BESHStatNG.Core.AppInfrastructure, BESHStatNG.AppInfrastructure
 Imports Microsoft.Office.Interop.Excel
 
 Public Class Ui01ConvexHullPlot
@@ -530,12 +531,12 @@ Public Class Ui01ConvexHullPlot
 
             Dim result As ConvexHullPlotResult
             If hasGrouping Then
-                result = Global.BESHStatNG.ConvexHullPlotCore.ComputeGrouped(xValues.ToArray(),
+                result = Global.BESHStatNG.Core.ConvexHullPlotCore.ComputeGrouped(xValues.ToArray(),
                                                        yValues.ToArray(),
                                                        groupValues.ToArray(),
                                                        Me.GetPlotOptions())
             Else
-                result = Global.BESHStatNG.ConvexHullPlotCore.Compute(xValues.ToArray(),
+                result = Global.BESHStatNG.Core.ConvexHullPlotCore.Compute(xValues.ToArray(),
                                                 yValues.ToArray(),
                                                 Me.GetPlotOptions())
             End If

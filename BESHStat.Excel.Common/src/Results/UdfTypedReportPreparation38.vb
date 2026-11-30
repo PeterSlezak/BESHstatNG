@@ -1,24 +1,30 @@
 Option Explicit On
 Option Strict On
 Option Infer On
+Imports BESHStatNG.Core.Multivariate
+Imports BESHStatNG.Core.WorksheetCompatibility
+Imports BESHStatNG.Core.assumptions
+Imports BESHStatNG.Core.parametric
+Imports BESHStatNG.Core.regression
+Imports BESHStatNG.Core.survival
 
 Imports System
 Imports System.Collections
 Imports System.Collections.Generic
 Imports System.Globalization
 Imports System.Linq
-Imports BESHStatNG
-Imports BESHStatNG.SampleSizeCalc
-Imports BESHStatNG.WorksheetCompatibility.UdfNumericPreparation38
-Imports BESHStatNG.ExcelCommon.UdfOutputTablesReports38
-Imports BESHStatNG.ExcelCommon.UdfRegressionOutputReports38
+Imports BESHStatNG.Core
+Imports BESHStatNG.Core.SampleSizeCalc
+Imports BESHStatNG.Core.WorksheetCompatibility.UdfNumericPreparation38
+Imports BESHStatNG.Excel.Common.UdfOutputTablesReports38
+Imports BESHStatNG.Excel.Common.UdfRegressionOutputReports38
 
-Namespace ExcelCommon
+
     Public NotInheritable Class PlotDataUDFsReports38
         Private Sub New()
         End Sub
 
-        Public Shared Function BuildCalibrationPointsTable(rows As IList(Of Global.BESHStatNG.regression.CalibrationBinSummary), missingIntervalValue As Double) As UdfReportProjection38
+        Public Shared Function BuildCalibrationPointsTable(rows As IList(Of Global.BESHStatNG.Core.regression.CalibrationBinSummary), missingIntervalValue As Double) As UdfReportProjection38
             Dim out(rows.Count, 7) As Object
             out(0, 0) = "Bin"
             out(0, 1) = "N"
@@ -41,7 +47,7 @@ Namespace ExcelCommon
                 out(i + 1, 7) = If(Double.IsNaN(r.UpperCI), missingIntervalValue, r.UpperCI - r.ObservedRate)
             Next
 
-            Return New UdfReportProjection38(New Global.BESHStatNG.ResultTableOutputModel(out), UdfReportPreparation38.NormalizeBlanks)
+            Return New UdfReportProjection38(New Global.BESHStatNG.Core.ResultTableOutputModel(out), UdfReportPreparation38.NormalizeBlanks)
         End Function
 
         Public Shared Function BuildRocPointsTable(cutoffTable As Object(,), isLowerDirection As Boolean, tryFinite As UdfModelProfilePreparation38.FiniteDoubleReader) As Object(,)
@@ -204,14 +210,14 @@ Namespace ExcelCommon
             Return parts
         End Function
 
-        Public Shared Function BuildKaplanMeierStepTablePrepared(rawCurves As Object(), countRecord As Func(Of Object, survival.SurvivalTableRecord), fillRecord As Func(Of Object, survival.SurvivalTableRecord), noteTable As Func(Of String, String, Object(,))) As Object(,)
+        Public Shared Function BuildKaplanMeierStepTablePrepared(rawCurves As Object(), countRecord As Func(Of Object, Global.BESHStatNG.Core.survival.SurvivalTableRecord), fillRecord As Func(Of Object, Global.BESHStatNG.Core.survival.SurvivalTableRecord), noteTable As Func(Of String, String, Object(,))) As Object(,)
             Dim totalRows As Integer = 1 'header
 
             For Each groupObj As Object In rawCurves
                 If groupObj Is Nothing Then Continue For
                 Dim items As IEnumerable = TryCast(groupObj, IEnumerable)
                 If items Is Nothing Then Continue For
-                Dim recs As List(Of survival.SurvivalTableRecord) = items.Cast(Of Object)().Select(countRecord).ToList()
+                Dim recs As List(Of Global.BESHStatNG.Core.survival.SurvivalTableRecord) = items.Cast(Of Object)().Select(countRecord).ToList()
                 If recs.Count = 0 Then Continue For
                 totalRows += 1 + 2 * recs.Count
             Next
@@ -234,7 +240,7 @@ Namespace ExcelCommon
                 If groupObj Is Nothing Then Continue For
                 Dim items As IEnumerable = TryCast(groupObj, IEnumerable)
                 If items Is Nothing Then Continue For
-                Dim recs As List(Of survival.SurvivalTableRecord) = items.Cast(Of Object)().Select(fillRecord).ToList()
+                Dim recs As List(Of Global.BESHStatNG.Core.survival.SurvivalTableRecord) = items.Cast(Of Object)().Select(fillRecord).ToList()
                 If recs.Count = 0 Then Continue For
 
                 Dim groupName As String = recs(0).strGroup
@@ -253,7 +259,7 @@ Namespace ExcelCommon
                 row += 1
                 plotOrder += 1
 
-                For Each rec As survival.SurvivalTableRecord In recs
+                For Each rec As Global.BESHStatNG.Core.survival.SurvivalTableRecord In recs
                     out(row, 0) = groupName
                     out(row, 1) = plotOrder
                     out(row, 2) = rec.Time
@@ -320,7 +326,7 @@ Namespace ExcelCommon
 
         Public Shared Function PrepareShapiroWilk(x() As Double) As UdfReportProjection38
             Dim errText As String = String.Empty
-            Dim res As TestResult = assumptions.ShapiroWilk(x, errText)
+            Dim res As TestResult = Global.BESHStatNG.Core.assumptions.ShapiroWilk(x, errText)
             If res Is Nothing OrElse Not IsFinite(res.TestStatistics1) OrElse Not IsFinite(res.Pvalue) Then
                 Return UdfReportProjection38.FromFault(UdfReportFault38.InvalidNumber)
             End If
@@ -330,7 +336,7 @@ Namespace ExcelCommon
 
         Public Shared Function PrepareDAgostino(x() As Double) As UdfReportProjection38
             Dim errText As String = String.Empty
-            Dim res As TestResult = assumptions.DAgostino(x, errText)
+            Dim res As TestResult = Global.BESHStatNG.Core.assumptions.DAgostino(x, errText)
             If res Is Nothing OrElse Not IsFinite(res.TestStatistics1) OrElse Not IsFinite(res.Pvalue) Then
                 Return UdfReportProjection38.FromFault(UdfReportFault38.InvalidNumber)
             End If
@@ -339,7 +345,7 @@ Namespace ExcelCommon
         End Function
 
         Public Shared Function PrepareAndersonDarling(x() As Double) As UdfReportProjection38
-            Dim res As TestResult = assumptions.AndersonDarlingTEST(x)
+            Dim res As TestResult = Global.BESHStatNG.Core.assumptions.AndersonDarlingTEST(x)
             If res Is Nothing OrElse Not IsFinite(res.TestStatistics1) Then Return UdfReportProjection38.FromFault(UdfReportFault38.InvalidNumber)
             If Double.IsNaN(res.Pvalue) Then
                 Dim projection = UdfSpillPreparation38.TwoValueTable("Anderson-Darling Test", "Adjusted AD²", res.TestStatistics1, "Calibrated p-value", Double.NaN)
@@ -358,7 +364,7 @@ Namespace ExcelCommon
         End Function
 
         Public Shared Function PrepareFlignerKilleen(data()() As Double) As UdfReportProjection38
-            Dim res As TestResult = assumptions.FlignerKilleenTEST(data)
+            Dim res As TestResult = Global.BESHStatNG.Core.assumptions.FlignerKilleenTEST(data)
             If res Is Nothing OrElse Not IsFinite(res.TestStatistics1) OrElse Not IsFinite(res.Pvalue) Then
                 Return UdfReportProjection38.FromFault(UdfReportFault38.InvalidNumber)
             End If
@@ -367,7 +373,7 @@ Namespace ExcelCommon
         End Function
 
         Public Shared Function PrepareLevene(data()() As Double, useMedian As Boolean, label As String) As UdfReportProjection38
-            Dim res As TestResult = assumptions.LeveneTEST(data, useMedian)
+            Dim res As TestResult = Global.BESHStatNG.Core.assumptions.LeveneTEST(data, useMedian)
             If res Is Nothing OrElse Not IsFinite(res.TestStatistics1) OrElse Not IsFinite(res.Pvalue) Then
                 Return UdfReportProjection38.FromFault(UdfReportFault38.InvalidNumber)
             End If
@@ -380,7 +386,7 @@ Namespace ExcelCommon
                 If g Is Nothing OrElse g.Length < 2 Then Return UdfReportProjection38.FromFault(UdfReportFault38.InvalidNumber)
             Next
 
-            Dim res As TestResult = assumptions.BartlettTEST(data)
+            Dim res As TestResult = Global.BESHStatNG.Core.assumptions.BartlettTEST(data)
             If res Is Nothing OrElse Not IsFinite(res.TestStatistics1) OrElse Not IsFinite(res.Pvalue) Then
                 Return UdfReportProjection38.FromFault(UdfReportFault38.InvalidNumber)
             End If
@@ -389,7 +395,7 @@ Namespace ExcelCommon
         End Function
 
         Public Shared Function PrepareSquaredRanks(data()() As Double) As UdfReportProjection38
-            Dim res As TestResult = assumptions.SquaredRanksTestVARIANCE(data)
+            Dim res As TestResult = Global.BESHStatNG.Core.assumptions.SquaredRanksTestVARIANCE(data)
             If res Is Nothing OrElse Not IsFinite(res.TestStatistics1) OrElse Not IsFinite(res.Pvalue) Then
                 Return UdfReportProjection38.FromFault(UdfReportFault38.InvalidNumber)
             End If
@@ -398,7 +404,7 @@ Namespace ExcelCommon
         End Function
 
         Public Shared Function PrepareMauchly(mat(,) As Double) As UdfReportProjection38
-            Dim res As TestResult = assumptions.MauchlyTest(mat)
+            Dim res As TestResult = Global.BESHStatNG.Core.assumptions.MauchlyTest(mat)
             If res Is Nothing OrElse Not IsFinite(res.TestStatistics1) OrElse Not IsFinite(res.Pvalue) Then
                 Return UdfReportProjection38.FromFault(UdfReportFault38.InvalidNumber)
             End If
@@ -410,7 +416,7 @@ Namespace ExcelCommon
         End Function
 
         Public Shared Function PrepareSymmetry(x() As Double, methodInternal As String, title As String) As UdfReportProjection38
-            Dim res As TestResult = assumptions.SymmetryTest(x, methodInternal)
+            Dim res As TestResult = Global.BESHStatNG.Core.assumptions.SymmetryTest(x, methodInternal)
             If res Is Nothing OrElse Not IsFinite(res.TestStatistics1) OrElse Not IsFinite(res.Pvalue) Then
                 Return UdfReportProjection38.FromFault(UdfReportFault38.InvalidNumber)
             End If
@@ -419,7 +425,7 @@ Namespace ExcelCommon
         End Function
 
         Public Shared Function PrepareGrubbs(x() As Double, alphaValue As Double) As UdfReportProjection38
-            Dim res As TestResult = assumptions.Grubbs(x, alphaValue)
+            Dim res As TestResult = Global.BESHStatNG.Core.assumptions.Grubbs(x, alphaValue)
             If res Is Nothing OrElse Not IsFinite(res.TestStatistics1) OrElse Not IsFinite(res.TestStatistics2) Then
                 Return UdfReportProjection38.FromFault(UdfReportFault38.InvalidNumber)
             End If
@@ -477,7 +483,7 @@ Namespace ExcelCommon
         End Sub
 
         Public Shared Function BuildClusterPreprocessingTable(varNames() As String, locations() As Double, scales() As Double,
-                                                        mode As Multivariate.ClusterStandardizationMode) As UdfReportProjection38
+                                                        mode As Global.BESHStatNG.Core.Multivariate.ClusterStandardizationMode) As UdfReportProjection38
             Dim varCount As Integer = 0
             If varNames IsNot Nothing Then
                 varCount = varNames.Length
@@ -487,13 +493,13 @@ Namespace ExcelCommon
                 varCount = scales.Length
             End If
 
-            If mode = Multivariate.ClusterStandardizationMode.None OrElse varCount <= 0 Then
+            If mode = Global.BESHStatNG.Core.Multivariate.ClusterStandardizationMode.None OrElse varCount <= 0 Then
                 Dim note(1, 1) As Object
                 note(0, 0) = "Setting"
                 note(0, 1) = "Value"
                 note(1, 0) = "Standardization"
                 note(1, 1) = "None"
-                Return New UdfReportProjection38(New Global.BESHStatNG.ResultTableOutputModel(note), UdfReportPreparation38.Raw)
+                Return New UdfReportProjection38(New Global.BESHStatNG.Core.ResultTableOutputModel(note), UdfReportPreparation38.Raw)
             End If
 
             Dim out(varCount, 2) As Object
@@ -505,7 +511,7 @@ Namespace ExcelCommon
                 out(i + 1, 1) = If(locations IsNot Nothing AndAlso i < locations.Length, CType(locations(i), Object), CType(Nothing, Object))
                 out(i + 1, 2) = If(scales IsNot Nothing AndAlso i < scales.Length, CType(scales(i), Object), CType(Nothing, Object))
             Next
-            Return New UdfReportProjection38(New Global.BESHStatNG.ResultTableOutputModel(out), UdfReportPreparation38.Raw)
+            Return New UdfReportProjection38(New Global.BESHStatNG.Core.ResultTableOutputModel(out), UdfReportPreparation38.Raw)
         End Function
 
         Public Shared Function BuildRemovedRowsOutput(rowIds() As Integer, rowLabels() As String) As UdfReportProjection38
@@ -515,7 +521,7 @@ Namespace ExcelCommon
                 note(0, 1) = "Value"
                 note(1, 0) = "Removed rows"
                 note(1, 1) = "None"
-                Return New UdfReportProjection38(New Global.BESHStatNG.ResultTableOutputModel(note), UdfReportPreparation38.Raw)
+                Return New UdfReportProjection38(New Global.BESHStatNG.Core.ResultTableOutputModel(note), UdfReportPreparation38.Raw)
             End If
 
             Dim hasLabels As Boolean = (rowLabels IsNot Nothing AndAlso rowLabels.Length = rowIds.Length)
@@ -537,10 +543,10 @@ Namespace ExcelCommon
                     out(i + 1, 1) = "Removed before fitting because at least one analysis variable was missing or non-finite."
                 End If
             Next
-            Return New UdfReportProjection38(New Global.BESHStatNG.ResultTableOutputModel(out), UdfReportPreparation38.Raw)
+            Return New UdfReportProjection38(New Global.BESHStatNG.Core.ResultTableOutputModel(out), UdfReportPreparation38.Raw)
         End Function
 
-        Public Shared Function BuildHierarchicalLeafOrderTable(result As Multivariate.HierarchicalClusterResult) As UdfReportProjection38
+        Public Shared Function BuildHierarchicalLeafOrderTable(result As Global.BESHStatNG.Core.Multivariate.HierarchicalClusterResult) As UdfReportProjection38
             If result Is Nothing Then Return Nothing
 
             Dim n As Integer = If(result.ActiveRowIndices Is Nothing, 0, result.ActiveRowIndices.Length)
@@ -552,7 +558,7 @@ Namespace ExcelCommon
                 out(1, 0) = 1
                 out(1, 1) = Nothing
                 out(1, 2) = Nothing
-                Return New UdfReportProjection38(New Global.BESHStatNG.ResultTableOutputModel(out), UdfReportPreparation38.Raw)
+                Return New UdfReportProjection38(New Global.BESHStatNG.Core.ResultTableOutputModel(out), UdfReportPreparation38.Raw)
             End If
 
             Dim labelByRow As New Dictionary(Of Integer, String)
@@ -571,10 +577,10 @@ Namespace ExcelCommon
                 out(i + 1, 1) = rowId
                 out(i + 1, 2) = If(labelByRow.ContainsKey(rowId), CType(labelByRow(rowId), Object), CType("Obs " & rowId.ToString(CultureInfo.InvariantCulture), Object))
             Next
-            Return New UdfReportProjection38(New Global.BESHStatNG.ResultTableOutputModel(out), UdfReportPreparation38.Raw)
+            Return New UdfReportProjection38(New Global.BESHStatNG.Core.ResultTableOutputModel(out), UdfReportPreparation38.Raw)
         End Function
 
-        Public Shared Function BuildCaEigenOutput(model As Multivariate.CA, includeHeader As Boolean) As UdfReportProjection38
+        Public Shared Function BuildCaEigenOutput(model As Global.BESHStatNG.Core.Multivariate.CA, includeHeader As Boolean) As UdfReportProjection38
             If model Is Nothing OrElse model.Eigenvalues Is Nothing Then Return UdfReportProjection38.FromFault(UdfReportFault38.NotAvailable)
             Dim eigen() As Double = model.Eigenvalues
             Dim pct(,) As Double = model.Percents
@@ -595,7 +601,7 @@ Namespace ExcelCommon
                 out(r0 + i, 3) = pct(i, 1)
             Next
 
-            Return New UdfReportProjection38(New Global.BESHStatNG.ResultTableOutputModel(out), UdfReportPreparation38.NormalizeBlanks)
+            Return New UdfReportProjection38(New Global.BESHStatNG.Core.ResultTableOutputModel(out), UdfReportPreparation38.NormalizeBlanks)
         End Function
 
         Public Shared Function BuildCaOverviewOutput(idHeader As String,
@@ -625,7 +631,7 @@ Namespace ExcelCommon
                 out(r0 + i, 4) = inertia(i)
             Next
 
-            Return New UdfReportProjection38(New Global.BESHStatNG.ResultTableOutputModel(out), UdfReportPreparation38.NormalizeBlanks)
+            Return New UdfReportProjection38(New Global.BESHStatNG.Core.ResultTableOutputModel(out), UdfReportPreparation38.NormalizeBlanks)
         End Function
 
         Public Shared Function ResolveAvailableAxisCount(preferredAxisCount As Integer, valueSelector As Func(Of Integer, Double())) As Integer
@@ -671,7 +677,7 @@ Namespace ExcelCommon
                     out(r0 + i, j + 1) = values(i)
                 Next
             Next
-            Return New UdfReportProjection38(New Global.BESHStatNG.ResultTableOutputModel(out), UdfReportPreparation38.NormalizeBlanks)
+            Return New UdfReportProjection38(New Global.BESHStatNG.Core.ResultTableOutputModel(out), UdfReportPreparation38.NormalizeBlanks)
         End Function
 
         Public Shared Function BuildMcaCategoryOverviewOutput(varNames() As String,
@@ -703,7 +709,7 @@ Namespace ExcelCommon
                 out(r0 + i, 5) = inertia(i)
             Next
 
-            Return New UdfReportProjection38(New Global.BESHStatNG.ResultTableOutputModel(out), UdfReportPreparation38.NormalizeBlanks)
+            Return New UdfReportProjection38(New Global.BESHStatNG.Core.ResultTableOutputModel(out), UdfReportPreparation38.NormalizeBlanks)
         End Function
 
         Public Shared Function BuildMcaCategoryAxisMetricOutput(varNames() As String, categories() As String, axisPrefix As String, axisCount As Integer,
@@ -735,7 +741,7 @@ Namespace ExcelCommon
                     out(r0 + i, j + 2) = values(i)
                 Next
             Next
-            Return New UdfReportProjection38(New Global.BESHStatNG.ResultTableOutputModel(out), UdfReportPreparation38.NormalizeBlanks)
+            Return New UdfReportProjection38(New Global.BESHStatNG.Core.ResultTableOutputModel(out), UdfReportPreparation38.NormalizeBlanks)
         End Function
 
         Public Shared Function CombinedCategoryHeaders(varNames() As String, categories() As String) As String()
@@ -747,7 +753,7 @@ Namespace ExcelCommon
             Return out
         End Function
 
-        Public Shared Function BuildMcaBurtOutput(model As Multivariate.CA, includeHeader As Boolean) As UdfReportProjection38
+        Public Shared Function BuildMcaBurtOutput(model As Global.BESHStatNG.Core.Multivariate.CA, includeHeader As Boolean) As UdfReportProjection38
             If model Is Nothing OrElse model.BurtTable Is Nothing Then Return UdfReportProjection38.FromFault(UdfReportFault38.NotAvailable)
             Dim headers() As String = CombinedCategoryHeaders(model.BurtVarNames, model.rowNames)
             Dim n As Integer = model.BurtTable.GetLength(0)
@@ -769,10 +775,10 @@ Namespace ExcelCommon
                     out(r0 + i, j + 2) = model.BurtTable(i, j)
                 Next
             Next
-            Return New UdfReportProjection38(New Global.BESHStatNG.ResultTableOutputModel(out), UdfReportPreparation38.NormalizeBlanks)
+            Return New UdfReportProjection38(New Global.BESHStatNG.Core.ResultTableOutputModel(out), UdfReportPreparation38.NormalizeBlanks)
         End Function
 
-        Public Shared Function BuildMcaIndicatorOutput(model As Multivariate.CA, includeHeader As Boolean) As UdfReportProjection38
+        Public Shared Function BuildMcaIndicatorOutput(model As Global.BESHStatNG.Core.Multivariate.CA, includeHeader As Boolean) As UdfReportProjection38
             If model Is Nothing OrElse model.DesignMatrix Is Nothing Then Return UdfReportProjection38.FromFault(UdfReportFault38.NotAvailable)
             Dim headers() As String = CombinedCategoryHeaders(model.BurtVarNames, model.rowNames)
             Dim n As Integer = model.DesignMatrix.GetLength(0)
@@ -793,10 +799,10 @@ Namespace ExcelCommon
                     out(r0 + i, j + 1) = model.DesignMatrix(i, j)
                 Next
             Next
-            Return New UdfReportProjection38(New Global.BESHStatNG.ResultTableOutputModel(out), UdfReportPreparation38.NormalizeBlanks)
+            Return New UdfReportProjection38(New Global.BESHStatNG.Core.ResultTableOutputModel(out), UdfReportPreparation38.NormalizeBlanks)
         End Function
 
-        Public Shared Function BuildDiscriminantGroupSummaryTable(model As Multivariate.DiscriminantAnalysis) As UdfReportProjection38
+        Public Shared Function BuildDiscriminantGroupSummaryTable(model As Global.BESHStatNG.Core.Multivariate.DiscriminantAnalysis) As UdfReportProjection38
             If model Is Nothing OrElse model.GroupStatistics Is Nothing Then Return Nothing
             Dim n As Integer = model.GroupStatistics.Count
             Dim out(n, 5) As Object
@@ -815,10 +821,10 @@ Namespace ExcelCommon
                 out(i + 1, 4) = g.LogDeterminantWorking
                 out(i + 1, 5) = g.RegularizationUsed
             Next
-            Return New UdfReportProjection38(New Global.BESHStatNG.ResultTableOutputModel(out), UdfReportPreparation38.Raw)
+            Return New UdfReportProjection38(New Global.BESHStatNG.Core.ResultTableOutputModel(out), UdfReportPreparation38.Raw)
         End Function
 
-        Public Shared Function BuildDiscriminantMeansTable(model As Multivariate.DiscriminantAnalysis,
+        Public Shared Function BuildDiscriminantMeansTable(model As Global.BESHStatNG.Core.Multivariate.DiscriminantAnalysis,
                                                      useOriginalScale As Boolean) As UdfReportProjection38
             If model Is Nothing OrElse model.GroupStatistics Is Nothing Then Return Nothing
             Dim g As Integer = model.GroupStatistics.Count
@@ -836,7 +842,7 @@ Namespace ExcelCommon
                     out(i + 1, j + 1) = values(j)
                 Next
             Next
-            Return New UdfReportProjection38(New Global.BESHStatNG.ResultTableOutputModel(out), UdfReportPreparation38.Raw)
+            Return New UdfReportProjection38(New Global.BESHStatNG.Core.ResultTableOutputModel(out), UdfReportPreparation38.Raw)
         End Function
         Public Shared Function FindWrappedDiscriminantTablePrepared(tables As IEnumerable(Of ResultTable), title As String, startsWith As Boolean, toText As Func(Of Object, String)) As Object(,)
             For Each t As ResultTable In tables
@@ -852,9 +858,9 @@ Namespace ExcelCommon
             Return Nothing
         End Function
 
-        Public Shared Function FindDiscriminantGroupPrepared(statistics As IEnumerable(Of Multivariate.DiscriminantGroupStatistics), requested As String) As Multivariate.DiscriminantGroupStatistics
-            Dim gs As Multivariate.DiscriminantGroupStatistics = Nothing
-            For Each item As Multivariate.DiscriminantGroupStatistics In statistics
+        Public Shared Function FindDiscriminantGroupPrepared(statistics As IEnumerable(Of Global.BESHStatNG.Core.Multivariate.DiscriminantGroupStatistics), requested As String) As Global.BESHStatNG.Core.Multivariate.DiscriminantGroupStatistics
+            Dim gs As Global.BESHStatNG.Core.Multivariate.DiscriminantGroupStatistics = Nothing
+            For Each item As Global.BESHStatNG.Core.Multivariate.DiscriminantGroupStatistics In statistics
                 If String.Equals(item.GroupLabel, requested, StringComparison.OrdinalIgnoreCase) Then
                     gs = item
                     Exit For
@@ -899,7 +905,7 @@ Namespace ExcelCommon
                         outNoHdr(i, j) = UdfReportProjection38.SafeNumber(matrix(i, j))
                     Next
                 Next
-                Return New UdfReportProjection38(New Global.BESHStatNG.ResultTableOutputModel(outNoHdr), UdfReportPreparation38.Raw)
+                Return New UdfReportProjection38(New Global.BESHStatNG.Core.ResultTableOutputModel(outNoHdr), UdfReportPreparation38.Raw)
             End If
 
             Dim out(nRows, nCols) As Object
@@ -916,7 +922,7 @@ Namespace ExcelCommon
                 Next
             Next
 
-            Return New UdfReportProjection38(New Global.BESHStatNG.ResultTableOutputModel(out), UdfReportPreparation38.Raw)
+            Return New UdfReportProjection38(New Global.BESHStatNG.Core.ResultTableOutputModel(out), UdfReportPreparation38.Raw)
         End Function
     End Class
     Public NotInheritable Class UdfRegressionOutputReports38
@@ -940,7 +946,7 @@ Namespace ExcelCommon
                 out(r0 + i, 0) = vec(i)
             Next
 
-            Return New UdfReportProjection38(New Global.BESHStatNG.ResultTableOutputModel(out), UdfReportPreparation38.Raw)
+            Return New UdfReportProjection38(New Global.BESHStatNG.Core.ResultTableOutputModel(out), UdfReportPreparation38.Raw)
         End Function
 
         Public Shared Function CategoryHeaders(prefix As String, categories() As Integer) As String()
@@ -974,7 +980,7 @@ Namespace ExcelCommon
                 Next
             Next
 
-            Return New UdfReportProjection38(New Global.BESHStatNG.ResultTableOutputModel(out), UdfReportPreparation38.Raw)
+            Return New UdfReportProjection38(New Global.BESHStatNG.Core.ResultTableOutputModel(out), UdfReportPreparation38.Raw)
         End Function
     End Class
     Public NotInheritable Class SampleSizeUDFsReports38
@@ -987,7 +993,7 @@ Namespace ExcelCommon
             out(0, 1) = "Value"
             out(1, 0) = metric
             out(1, 1) = value
-            Return New UdfReportProjection38(New Global.BESHStatNG.ResultTableOutputModel(out), UdfReportPreparation38.Raw)
+            Return New UdfReportProjection38(New Global.BESHStatNG.Core.ResultTableOutputModel(out), UdfReportPreparation38.Raw)
         End Function
 
         Public Shared Function MakeTwoGroupTable(metric As String, nControls As Integer, nExperimental As Integer) As UdfReportProjection38
@@ -998,7 +1004,7 @@ Namespace ExcelCommon
             out(1, 1) = nControls
             out(2, 0) = "Experimental"
             out(2, 1) = nExperimental
-            Return New UdfReportProjection38(New Global.BESHStatNG.ResultTableOutputModel(out), UdfReportPreparation38.Raw)
+            Return New UdfReportProjection38(New Global.BESHStatNG.Core.ResultTableOutputModel(out), UdfReportPreparation38.Raw)
         End Function
 
         Public Shared Function MakeEquivalenceTwoGroupTable(result As EquivalenceUnpairedTTestSampleSizeResult) As UdfReportProjection38
@@ -1022,7 +1028,7 @@ Namespace ExcelCommon
             out(3, 1) = result.NumberOfControls
             out(3, 2) = result.NumberOfExperimental
             out(3, 3) = "Driving bound: " & result.DrivingBound
-            Return New UdfReportProjection38(New Global.BESHStatNG.ResultTableOutputModel(out), UdfReportPreparation38.Raw)
+            Return New UdfReportProjection38(New Global.BESHStatNG.Core.ResultTableOutputModel(out), UdfReportPreparation38.Raw)
         End Function
 
         Public Shared Function MakeIndependentProportionsTable(result As IndependentProportionsSampleSizeResult) As UdfReportProjection38
@@ -1036,7 +1042,7 @@ Namespace ExcelCommon
             out(2, 0) = "Corrected chi-square / Fisher exact"
             out(2, 1) = result.CorrectedNumberOfControls
             out(2, 2) = result.CorrectedNumberOfExperimental
-            Return New UdfReportProjection38(New Global.BESHStatNG.ResultTableOutputModel(out), UdfReportPreparation38.Raw)
+            Return New UdfReportProjection38(New Global.BESHStatNG.Core.ResultTableOutputModel(out), UdfReportPreparation38.Raw)
         End Function
 
         Public Shared Function MakeEquivalenceIndependentProportionsTable(result As EquivalenceIndependentProportionsSampleSizeResult) As UdfReportProjection38
@@ -1082,7 +1088,7 @@ Namespace ExcelCommon
             out(6, 2) = result.CorrectedNumberOfControls
             out(6, 3) = result.CorrectedNumberOfExperimental
             out(6, 4) = "Driving bound: " & result.DrivingBound
-            Return New UdfReportProjection38(New Global.BESHStatNG.ResultTableOutputModel(out), UdfReportPreparation38.Raw)
+            Return New UdfReportProjection38(New Global.BESHStatNG.Core.ResultTableOutputModel(out), UdfReportPreparation38.Raw)
         End Function
 
         Public Shared Function MakeLogRankPlanningTable(result As LogRankSampleSizeResult) As UdfReportProjection38
@@ -1103,7 +1109,7 @@ Namespace ExcelCommon
             out(6, 1) = result.ExperimentalAllocationProportion
             out(7, 0) = "Average event proportion"
             out(7, 1) = result.AverageEventProportion
-            Return New UdfReportProjection38(New Global.BESHStatNG.ResultTableOutputModel(out), UdfReportPreparation38.Raw)
+            Return New UdfReportProjection38(New Global.BESHStatNG.Core.ResultTableOutputModel(out), UdfReportPreparation38.Raw)
         End Function
 
         Public Shared Function MakeCoxPlanningTable(modelLabel As String, result As CoxEventCountPlanningResult) As UdfReportProjection38
@@ -1126,7 +1132,7 @@ Namespace ExcelCommon
             out(6, 1) = result.EffectiveVariance
             out(7, 0) = "R-squared with other covariates"
             out(7, 1) = result.RSquaredWithOtherCovariates
-            Return New UdfReportProjection38(New Global.BESHStatNG.ResultTableOutputModel(out), UdfReportPreparation38.Raw)
+            Return New UdfReportProjection38(New Global.BESHStatNG.Core.ResultTableOutputModel(out), UdfReportPreparation38.Raw)
         End Function
 
         Public Shared Function MakeIccPlanningTable(result As IccHypothesisTestSampleSizeResult) As UdfReportProjection38
@@ -1143,7 +1149,7 @@ Namespace ExcelCommon
             out(4, 1) = result.AlternativeIcc
             out(5, 0) = "Achieved power"
             out(5, 1) = result.AchievedPower
-            Return New UdfReportProjection38(New Global.BESHStatNG.ResultTableOutputModel(out), UdfReportPreparation38.Raw)
+            Return New UdfReportProjection38(New Global.BESHStatNG.Core.ResultTableOutputModel(out), UdfReportPreparation38.Raw)
         End Function
 
         Public Shared Function MakeBlandAltmanPlanningTable(result As BlandAltmanAgreementStudyPlanningResult) As UdfReportProjection38
@@ -1162,7 +1168,7 @@ Namespace ExcelCommon
             out(5, 1) = result.Alpha
             out(6, 0) = "LoA multiplier"
             out(6, 1) = result.LoAMultiplier
-            Return New UdfReportProjection38(New Global.BESHStatNG.ResultTableOutputModel(out), UdfReportPreparation38.Raw)
+            Return New UdfReportProjection38(New Global.BESHStatNG.Core.ResultTableOutputModel(out), UdfReportPreparation38.Raw)
         End Function
     End Class
     Public NotInheritable Class UdfOutputTablesReports38
@@ -1204,7 +1210,7 @@ Namespace ExcelCommon
                 Next
             Next
 
-            Return New UdfReportProjection38(New Global.BESHStatNG.ResultTableOutputModel(out), UdfReportPreparation38.NormalizeBlanks)
+            Return New UdfReportProjection38(New Global.BESHStatNG.Core.ResultTableOutputModel(out), UdfReportPreparation38.NormalizeBlanks)
         End Function
 
         Public Shared Function BuildCaseMatrixOutput(idHeader As String, rowIds() As Integer,
@@ -1231,7 +1237,7 @@ Namespace ExcelCommon
                 Next
             Next
 
-            Return New UdfReportProjection38(New Global.BESHStatNG.ResultTableOutputModel(out), UdfReportPreparation38.NormalizeBlanks)
+            Return New UdfReportProjection38(New Global.BESHStatNG.Core.ResultTableOutputModel(out), UdfReportPreparation38.NormalizeBlanks)
         End Function
 
         Public Shared Function BuildSimpleNoteTable(label As String, value As String) As UdfReportProjection38
@@ -1240,7 +1246,7 @@ Namespace ExcelCommon
             out(0, 1) = "Value"
             out(1, 0) = label
             out(1, 1) = value
-            Return New UdfReportProjection38(New Global.BESHStatNG.ResultTableOutputModel(out), UdfReportPreparation38.Raw)
+            Return New UdfReportProjection38(New Global.BESHStatNG.Core.ResultTableOutputModel(out), UdfReportPreparation38.Raw)
         End Function
     End Class
     
@@ -1249,15 +1255,15 @@ Namespace ExcelCommon
         Private Sub New()
         End Sub
 
-        Public Shared Function BuildOneWayAnovaTable(data()() As Double, names() As String) As Global.BESHStatNG.ResultTable
-            Dim mdl As New Global.BESHStatNG.parametric.OneWayANOVA(data, names)
+        Public Shared Function BuildOneWayAnovaTable(data()() As Double, names() As String) As Global.BESHStatNG.Core.ResultTable
+            Dim mdl As New Global.BESHStatNG.Core.parametric.OneWayANOVA(data, names)
             mdl.compute()
             Dim tables = mdl.wrapResults()
             Return tables(0)
         End Function
 
-        Public Shared Function BuildWelchAnovaTable(data()() As Double, names() As String) As Global.BESHStatNG.ResultTable
-            Dim mdl As New Global.BESHStatNG.parametric.OneWayANOVA(data, names)
+        Public Shared Function BuildWelchAnovaTable(data()() As Double, names() As String) As Global.BESHStatNG.Core.ResultTable
+            Dim mdl As New Global.BESHStatNG.Core.parametric.OneWayANOVA(data, names)
             mdl.compute()
             Dim w = mdl.WelshANOVA()
 
@@ -1267,7 +1273,7 @@ Namespace ExcelCommon
             body(0, 2) = w.TestStatistics1
             body(0, 3) = w.Pvalue
 
-            Dim t As New Global.BESHStatNG.ResultTable
+            Dim t As New Global.BESHStatNG.Core.ResultTable
             t.SetBody(body)
             t.AddPvalueToFormat(4)
             t.AddHeaderLeftRow({"Welch ANOVA"})
@@ -1277,8 +1283,8 @@ Namespace ExcelCommon
 
         ' Invalid selectors are resolved only AFTER construction/compute, as originally.
         ' wrapResults always supplies a non-null List in the pinned Core engine.
-        Public Shared Function BuildOneWayMcpTables(data()() As Double, names() As String, which As String, alphaValue As Double, ByRef stackAll As Boolean) As List(Of Global.BESHStatNG.ResultTable)
-            Dim mdl As New Global.BESHStatNG.parametric.OneWayANOVA(data, names)
+        Public Shared Function BuildOneWayMcpTables(data()() As Double, names() As String, which As String, alphaValue As Double, ByRef stackAll As Boolean) As List(Of Global.BESHStatNG.Core.ResultTable)
+            Dim mdl As New Global.BESHStatNG.Core.parametric.OneWayANOVA(data, names)
             mdl.compute()
             stackAll = False
             Select Case LegacyUdfText38.CaseToken(which, New String() {"", "TUKEY", "TUKEYKRAMER", "TUKEY-KRAMER", "TK", "GAMESHOWELL", "GAMES-HOWELL", "GH", "GAMES", "LSD", "FISHER", "FISHERLSD", "FISHER-LSD", "BONF", "BONFERRONI", "ALL", "BOTH"})
@@ -1311,15 +1317,14 @@ Namespace ExcelCommon
         End Function
 
         ' NONSHIPPING C9 optional presentation policy. Never publishes partial GH pairs.
-        Private Shared Function GamesHowellUnavailableTablesC9(summary As Global.BESHStatNG.ResultTable, reason As String) As List(Of Global.BESHStatNG.ResultTable)
-            Dim table As New Global.BESHStatNG.ResultTable()
+        Private Shared Function GamesHowellUnavailableTablesC9(summary As Global.BESHStatNG.Core.ResultTable, reason As String) As List(Of Global.BESHStatNG.Core.ResultTable)
+            Dim table As New Global.BESHStatNG.Core.ResultTable()
             Dim values(2, 1) As Object
             values(0, 0) = "Availability" : values(0, 1) = "Unavailable"
             values(1, 0) = "Reason" : values(1, 1) = reason
             values(2, 0) = "Policy" : values(2, 1) = "Bounded Games-Howell numerical/work policy; no partial pair grid."
             table.SetBody(values)
             table.AddHeaderTopRow({"Games-Howell status", "Value"})
-            Return New List(Of Global.BESHStatNG.ResultTable) From {summary, table}
+            Return New List(Of Global.BESHStatNG.Core.ResultTable) From {summary, table}
         End Function
     End Class
-End Namespace

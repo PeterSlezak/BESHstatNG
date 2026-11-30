@@ -5,7 +5,7 @@ Imports System
 Imports System.Collections.Generic
 Imports System.Globalization
 
-Namespace ExcelCommon
+
     Public Enum OutputStyleRole
         Body = 0
         Title = 1
@@ -141,4 +141,3 @@ Namespace ExcelCommon
         Public ReadOnly Property Artifacts As IReadOnlyList(Of OutputArtifactStylePlan)
         Public ReadOnly Property Diagnostics As IReadOnlyList(Of OutputPlanDiagnostic)
     End Class
-End Namespace

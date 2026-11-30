@@ -1,11 +1,12 @@
 Option Explicit On
 Option Strict On
 Option Infer On
+Imports BESHStatNG.Core
 Imports System
 Imports System.Linq
 Imports System.Collections.Generic
-Imports BESHStatNG.survival
-Namespace ExcelCommon
+Imports BESHStatNG.Core.survival
+
 Public NotInheritable Class SurvivalChartPresentation36
     Public Const MaximumProbability As Double=1.0
     Public Const ProbabilityMajorUnit As Double=0.2
@@ -28,4 +29,3 @@ Public NotInheritable Class SurvivalChartPresentation36
         Return groups=1 OrElse Not requested
     End Function
 End Class
-End Namespace

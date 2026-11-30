@@ -5,7 +5,7 @@ Option Infer On
 Imports System
 Imports System.Globalization
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
-Imports BESHStatNG
+Imports BESHStatNG, BESHStatNG.Core
 
 ''' <summary>Direct portable bullet-chart engine tests; no Excel or Windows host dependency.</summary>
 <TestClass>

@@ -4,10 +4,10 @@ Imports System
 Imports System.Globalization
 Imports System.Linq
 Imports System.Text.Json
-Imports BESHStatNG
-Imports BESHStatNG.AppInfrastructure
-Imports BESHStatNG.ExcelCommon
-Imports BESHStatNG.nonparametric
+Imports BESHStatNG.Core, BESHStatNG
+Imports BESHStatNG.Core.AppInfrastructure
+Imports BESHStatNG.Excel.Common
+Imports BESHStatNG.Core.nonparametric
 Imports BESHStatNG.TestSupport
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
 

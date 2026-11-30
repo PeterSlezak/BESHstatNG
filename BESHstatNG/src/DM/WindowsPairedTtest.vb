@@ -1,5 +1,8 @@
 Option Explicit On
 Option Strict On
+Imports BESHStatNG.Core
+Imports BESHStatNG.Core.parametric
+Imports BESHStatNG.Excel.Common
 
 Imports System
 Imports System.Collections.Generic
@@ -26,7 +29,7 @@ Friend NotInheritable Class WindowsPairedTtest
     Friend Shared Function Prepare(data As TwoGroupsPairedData, createPlot As Boolean,
                                    Optional descriptive As Func(Of TwoGroupsPairedData, Double(), ResultTable) = Nothing) As WindowsPreparedPairedTtest
         If data Is Nothing Then Throw New ArgumentNullException(NameOf(data))
-        Dim test As New parametric.PairedTtest(data.X, {data.name1, data.name2})
+        Dim test As New Global.BESHStatNG.Core.parametric.PairedTtest(data.X, {data.name1, data.name2})
         test.compute()
         Dim differences = DirectCast(test.Differences.Clone(), Double())
         Dim tables = test.wrapResults(), plot As PairedDifferencePlotData = Nothing

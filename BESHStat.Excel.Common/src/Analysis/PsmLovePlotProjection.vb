@@ -4,9 +4,9 @@ Option Infer On
 Imports System
 Imports System.Collections.Generic
 Imports System.Linq
-Imports BESHStatNG.CausalInference
+Imports BESHStatNG.Core.CausalInference
 
-Namespace ExcelCommon
+
     ''' <summary>One frozen ordered axis for the source table and native chart. Chart missing values
     ''' are NaN; table missing values are Nothing. Ordinals are one-based plot positions, not source IDs.</summary>
     Public NotInheritable Class PsmLovePlotProjection
@@ -107,4 +107,3 @@ Namespace ExcelCommon
             Return maximum
         End Function
     End Class
-End Namespace

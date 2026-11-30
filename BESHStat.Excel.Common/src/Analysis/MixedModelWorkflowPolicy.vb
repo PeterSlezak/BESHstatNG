@@ -1,12 +1,13 @@
 Option Explicit On
 Option Strict On
+Imports BESHStatNG.Core
 Imports System
 Imports System.Collections.Generic
 Imports System.Globalization
 Imports System.Linq
-Imports BESHStatNG.regression
+Imports BESHStatNG.Core.regression
 
-Namespace ExcelCommon
+
     Public Enum MixedModelWorkflowKind
         MMRM
         LMM
@@ -317,4 +318,3 @@ Namespace ExcelCommon
             Return New RegressionValidation(issues.Take(MaximumDiagnostics), If(d Is Nothing, 0, d.P), If(d Is Nothing, 0, d.Q), {})
         End Function
     End Class
-End Namespace

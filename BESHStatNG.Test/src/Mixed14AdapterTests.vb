@@ -1,28 +1,29 @@
 Option Explicit On
 Option Strict On
+Imports BESHStatNG.Core.AppInfrastructure
 Imports System
 Imports System.Collections.Generic
 Imports System.Globalization
 Imports System.Linq
 Imports System.Reflection
-Imports BESHStatNG
-Imports BESHStatNG.ExcelCommon
-Imports BESHStatNG.regression
+Imports BESHStatNG.Core, BESHStatNG
+Imports BESHStatNG.Excel.Common
+Imports BESHStatNG.Core.regression, BESHStatNG.regression
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
 
 <TestClass>
 Public Class Mixed14AdapterTests
     Private NotInheritable Class LoggerProbe
-        Implements AppInfrastructure.IAppLogger
+        Implements Global.BESHStatNG.Core.AppInfrastructure.IAppLogger
         Public Messages As Integer
-        Public Sub Message(value As String) Implements AppInfrastructure.IAppLogger.Info, AppInfrastructure.IAppLogger.Warn,
-            AppInfrastructure.IAppLogger.Debug, AppInfrastructure.IAppLogger.Trace, AppInfrastructure.IAppLogger.WriteError, AppInfrastructure.IAppLogger.Error
+        Public Sub Message(value As String) Implements Global.BESHStatNG.Core.AppInfrastructure.IAppLogger.Info, Global.BESHStatNG.Core.AppInfrastructure.IAppLogger.Warn,
+            Global.BESHStatNG.Core.AppInfrastructure.IAppLogger.Debug, Global.BESHStatNG.Core.AppInfrastructure.IAppLogger.Trace, Global.BESHStatNG.Core.AppInfrastructure.IAppLogger.WriteError, Global.BESHStatNG.Core.AppInfrastructure.IAppLogger.Error
             Messages += 1
         End Sub
-        Public Sub Failure(ex As Exception, Optional message As String = Nothing) Implements AppInfrastructure.IAppLogger.Error
+        Public Sub Failure(ex As Exception, Optional message As String = Nothing) Implements Global.BESHStatNG.Core.AppInfrastructure.IAppLogger.Error
             Messages += 1
         End Sub
-        Public Sub WriteFailure(ex As Exception, message As String) Implements AppInfrastructure.IAppLogger.WriteError
+        Public Sub WriteFailure(ex As Exception, message As String) Implements Global.BESHStatNG.Core.AppInfrastructure.IAppLogger.WriteError
             Messages += 1
         End Sub
         Public Sub Dispose() Implements IDisposable.Dispose
@@ -142,7 +143,7 @@ Public Class Mixed14AdapterTests
 
     <DataTestMethod><DataRow("unknown")><DataRow("Kenward-Roger")><DataRow("AI/Fisher scoring (default)")><DataRow("BFGS")>
     Public Sub RealWindowsHelperDelegationMatchesFrozenOriginal(token As String)
-        Dim helper = GetType(Global.BESHStatNG.ExcelCommon.MixedModelOptionPolicy)
+        Dim helper = GetType(Global.BESHStatNG.Excel.Common.MixedModelOptionPolicy)
         For Each method In {"ParseFitMethod", "ParseInferenceMethod", "ParseCovarianceOptimizerMode", "ParseCovarianceGradientMode"}
             Dim functionInfo = helper.GetMethod(method, BindingFlags.Public Or BindingFlags.NonPublic Or BindingFlags.Static)
             Dim fallback As Object
@@ -174,9 +175,9 @@ Public Class Mixed14AdapterTests
         Assert.AreEqual(MixedModelFixedInferenceMethod.KenwardRoger, identity)
         Assert.AreEqual(MixedModelFixedInferenceMethod.WaldNormal, MixedModelWorkflowPolicy.DecideFit(MixedModelWorkflowKind.LMM, Nothing, Nothing).EffectiveInference)
         Dim pure = Mixed14Requests.Request("LMM|Random Intercept|Large-sample normal|REML|toy")
-        Dim savedLogger = AppInfrastructure.CoreServices.Logger, probe As New LoggerProbe
+        Dim savedLogger = Global.BESHStatNG.Core.AppInfrastructure.CoreServices.Logger, probe As New LoggerProbe
         Try
-            AppInfrastructure.CoreServices.Logger = probe
+            Global.BESHStatNG.Core.AppInfrastructure.CoreServices.Logger = probe
             Assert.IsTrue(MixedModelWorkflowPolicy.Validate(pure).IsValid)
             Dim badOptions = pure.Options : badOptions.ResidualStructure = "unknown" : badOptions.RandomStructure = "unknown"
             Dim invalid As New MixedModelWorkflowRequest(pure.Kind, pure.Data, pure.ResponseKey, pure.SubjectKey, pure.VisitKey,
@@ -184,7 +185,7 @@ Public Class Mixed14AdapterTests
             Assert.IsFalse(invalid.Validation.IsValid)
             Assert.AreEqual(0, probe.Messages, "Pure validation must not call logging Core factories or duplicate host trace events.")
         Finally
-            AppInfrastructure.CoreServices.Logger = savedLogger
+            Global.BESHStatNG.Core.AppInfrastructure.CoreServices.Logger = savedLogger
         End Try
 
     End Sub

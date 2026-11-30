@@ -1,6 +1,7 @@
 Option Explicit On
 Option Infer On
 Option Strict Off
+Imports BESHStatNG.Core.Matrix
 
 Imports System
 Imports System.Collections.Generic
@@ -8,8 +9,8 @@ Imports System.Globalization
 Imports System.IO
 Imports System.Text
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
-Imports BESHStatNG
-Imports BESHStatNG.regression
+Imports BESHStatNG.Core, BESHStatNG
+Imports BESHStatNG.Core.regression, BESHStatNG.regression
 
 ' -----------------------------------------------------------------------------
 ' Consolidated mixed-model test module.
@@ -526,7 +527,7 @@ Public Class MMRMOrthodontPostEstimationTests
         ' Group difference at visit 1: Female - Male, using the observed design rows.
         Dim lMaleVisit1() As Double = MixedModelPostEstimation.AverageDesignRowForProfile(x, dat.Visit, dat.SexCode, 1.0, 0.0, Nothing)
         Dim lFemaleVisit1() As Double = MixedModelPostEstimation.AverageDesignRowForProfile(x, dat.Visit, dat.SexCode, 1.0, 1.0, Nothing)
-        Dim diffRow() As Double = Global.BESHStatNG.Matrix.MatrixArithmeticCore.Subtract(lFemaleVisit1, lMaleVisit1)
+        Dim diffRow() As Double = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Subtract(lFemaleVisit1, lMaleVisit1)
 
         Dim diffEstimate As Double = MixedModelPostEstimation.LinearEstimate(diffRow, res.Beta)
 

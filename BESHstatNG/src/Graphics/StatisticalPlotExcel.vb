@@ -1,9 +1,10 @@
 Option Explicit On
 Option Strict On
+Imports BESHStatNG.Core.AppInfrastructure
 
 Imports System
 Imports System.Linq
-Imports BESHStatNG.ExcelCommon
+Imports BESHStatNG.Excel.Common
 Imports Microsoft.Office.Interop.Excel
 
 ''' <summary>Typed native adapter for prepared scatter points and CI/reference segments.
@@ -204,7 +205,7 @@ Public NotInheritable Class StatisticalPlotExcel
     End Sub
 
     Private Shared Sub LogCleanupFailure(failure As Exception)
-        AppInfrastructure.CoreServices.Logger.Warn("Owned statistical chart cleanup failed. Type=" & failure.GetType().Name)
+        Global.BESHStatNG.Core.AppInfrastructure.CoreServices.Logger.Warn("Owned statistical chart cleanup failed. Type=" & failure.GetType().Name)
     End Sub
 End Class
 

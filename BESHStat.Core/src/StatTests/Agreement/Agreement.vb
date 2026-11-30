@@ -3,7 +3,7 @@
 Imports System
 Imports System.Collections.Generic
 Imports System.Linq
-Imports BESHStatNG.AppInfrastructure
+Imports BESHStatNG.Core.AppInfrastructure
 
 
 Namespace Agreement
@@ -293,7 +293,7 @@ Namespace Agreement
 
                 ' w = z_{1 - alpha/2}
                 Dim q As Double = 1.0 - (alpha / 2.0)
-                Dim w As Double = distributions.NormSInv(q)
+                Dim w As Double = Global.BESHStatNG.Core.distributions.NormSInv(q)
 
                 ' sigma = sqrt(n(n-1)(2n+5)/18)
                 Dim nObs As Integer = x.Length
@@ -397,7 +397,7 @@ Namespace Agreement
                 Dim a As Double = MedianOfResiduals(y, x, b)
 
                 Dim q As Double = 1.0 - (alpha / 2.0)
-                Dim w As Double = distributions.NormSInv(q)
+                Dim w As Double = Global.BESHStatNG.Core.distributions.NormSInv(q)
 
                 ' --- Grouped (Block) Passing–Bablok: variance correction for C~ (conservative) ---
                 ' Baumdicker & Hölker (2020), Eq. (7):
@@ -750,7 +750,7 @@ Namespace Agreement
             ''' </remarks>
             Public Function ICC11(x()() As Double, Optional alpha As Double = 0.05) As ConfidenceIntervalResult
                 Dim vars(x.Length - 1) As String
-                Dim anova = New parametric.OneWayANOVA(x, vars)
+                Dim anova = New Global.BESHStatNG.Core.parametric.OneWayANOVA(x, vars)
                 Dim atab = anova.compute()
 
                 Dim MSb As Double = Convert.ToDouble(atab(0, 2))
@@ -764,8 +764,8 @@ Namespace Agreement
                 Dim out As New ConfidenceIntervalResult
                 out.Estimate = ICC
                 out.alpha = alpha
-                Dim Fl As Double = F / distributions.F_Inv(1.0 - alpha / 2.0, df1, df2)
-                Dim Fu As Double = F * distributions.F_Inv(1.0 - alpha / 2.0, df2, df1)
+                Dim Fl As Double = F / Global.BESHStatNG.Core.distributions.F_Inv(1.0 - alpha / 2.0, df1, df2)
+                Dim Fu As Double = F * Global.BESHStatNG.Core.distributions.F_Inv(1.0 - alpha / 2.0, df2, df1)
                 out.LowerLimit = (Fl - 1) / (Fl + (n0 - 1))
                 out.UpperLimit = (Fu - 1) / (Fu + (n0 - 1))
 
@@ -808,7 +808,7 @@ Namespace Agreement
             ''' </remarks>
             Public Function ICC1k(x()() As Double, Optional alpha As Double = 0.05) As ConfidenceIntervalResult
                 Dim vars(x.Length - 1) As String
-                Dim anova = New parametric.OneWayANOVA(x, vars)
+                Dim anova = New Global.BESHStatNG.Core.parametric.OneWayANOVA(x, vars)
                 Dim atab = anova.compute()
 
                 Dim MSb As Double = Convert.ToDouble(atab(0, 2))
@@ -881,7 +881,7 @@ Namespace Agreement
                 If k < 2 Then CoreServices.Errors.LogAndThrow(New ArgumentException("ICC(2,1) requires at least 2 raters (columns)."))
 
                 Dim vars(k - 1) As String
-                Dim anova = New parametric.OneWayRmANOVA(x, vars)
+                Dim anova = New Global.BESHStatNG.Core.parametric.OneWayRmANOVA(x, vars)
                 Dim atab = anova.compute()
 
                 ' OneWayRmANOVA table:
@@ -910,8 +910,8 @@ Namespace Agreement
                 out.alpha = alpha
 
                 ' NOTE: This assumes distributions.F_Inv(p, df1, df2) returns the LOWER-tail quantile: P(F <= x) = p.
-                Dim Fl As Double = Fobs / distributions.F_Inv(1.0 - alpha / 2.0, dfR, dfE)
-                Dim Fu As Double = Fobs * distributions.F_Inv(1.0 - alpha / 2.0, dfE, dfR)
+                Dim Fl As Double = Fobs / Global.BESHStatNG.Core.distributions.F_Inv(1.0 - alpha / 2.0, dfR, dfE)
+                Dim Fu As Double = Fobs * Global.BESHStatNG.Core.distributions.F_Inv(1.0 - alpha / 2.0, dfE, dfR)
 
                 out.LowerLimit = (Fl - 1.0) / (Fl + (k - 1.0) + c)
                 out.UpperLimit = (Fu - 1.0) / (Fu + (k - 1.0) + c)
@@ -966,7 +966,7 @@ Namespace Agreement
                 If k < 2 Then CoreServices.Errors.LogAndThrow(New ArgumentException("ICC(2,k) requires at least 2 raters (columns)."))
 
                 Dim vars(k - 1) As String
-                Dim anova = New parametric.OneWayRmANOVA(x, vars)
+                Dim anova = New Global.BESHStatNG.Core.parametric.OneWayRmANOVA(x, vars)
                 Dim atab = anova.compute()
 
                 ' OneWayRmANOVA table layout in your code:
@@ -998,8 +998,8 @@ Namespace Agreement
                 out.alpha = alpha
 
                 ' NOTE: This assumes distributions.F_Inv(p, df1, df2) returns the LOWER-tail quantile:  P(F <= x) = p.
-                Dim q1 As Double = distributions.F_Inv(1.0 - alpha / 2.0, dfR, dfE)
-                Dim q2 As Double = distributions.F_Inv(1.0 - alpha / 2.0, dfE, dfR)
+                Dim q1 As Double = Global.BESHStatNG.Core.distributions.F_Inv(1.0 - alpha / 2.0, dfR, dfE)
+                Dim q2 As Double = Global.BESHStatNG.Core.distributions.F_Inv(1.0 - alpha / 2.0, dfE, dfR)
 
                 Dim Fl As Double = Fobs / q1
                 Dim Fu As Double = Fobs * q2
@@ -1058,7 +1058,7 @@ Namespace Agreement
                 If k < 2 Then CoreServices.Errors.LogAndThrow(New ArgumentException("ICC(3,1) requires at least 2 raters (columns)."))
 
                 Dim vars(k - 1) As String
-                Dim anova = New parametric.OneWayRmANOVA(x, vars)
+                Dim anova = New Global.BESHStatNG.Core.parametric.OneWayRmANOVA(x, vars)
                 Dim atab = anova.compute()
 
                 ' OneWayRmANOVA table layout in your code:
@@ -1084,8 +1084,8 @@ Namespace Agreement
                 ' F-based CI via F = MSR/MSE (assumes distributions.F_Inv is LOWER-tail quantile)
                 Dim Fobs As Double = MSR / MSE
 
-                Dim q1 As Double = distributions.F_Inv(1.0 - alpha / 2.0, dfR, dfE)
-                Dim q2 As Double = distributions.F_Inv(1.0 - alpha / 2.0, dfE, dfR)
+                Dim q1 As Double = Global.BESHStatNG.Core.distributions.F_Inv(1.0 - alpha / 2.0, dfR, dfE)
+                Dim q2 As Double = Global.BESHStatNG.Core.distributions.F_Inv(1.0 - alpha / 2.0, dfE, dfR)
 
                 Dim Fl As Double = Fobs / q1
                 Dim Fu As Double = Fobs * q2
@@ -1145,7 +1145,7 @@ Namespace Agreement
                 If k < 2 Then CoreServices.Errors.LogAndThrow(New ArgumentException("ICC(3,k) requires at least 2 raters (columns)."))
 
                 Dim vars(k - 1) As String
-                Dim anova = New parametric.OneWayRmANOVA(x, vars)
+                Dim anova = New Global.BESHStatNG.Core.parametric.OneWayRmANOVA(x, vars)
                 Dim atab = anova.compute()
 
                 ' OneWayRmANOVA layout:
@@ -1172,8 +1172,8 @@ Namespace Agreement
                 ' CI via F = MSR/MSE (assumes distributions.F_Inv is LOWER-tail quantile: P(F <= x) = p)
                 Dim Fobs As Double = MSR / MSE
 
-                Dim q1 As Double = distributions.F_Inv(1.0 - alpha / 2.0, dfR, dfE)
-                Dim q2 As Double = distributions.F_Inv(1.0 - alpha / 2.0, dfE, dfR)
+                Dim q1 As Double = Global.BESHStatNG.Core.distributions.F_Inv(1.0 - alpha / 2.0, dfR, dfE)
+                Dim q2 As Double = Global.BESHStatNG.Core.distributions.F_Inv(1.0 - alpha / 2.0, dfE, dfR)
 
                 Dim Fl As Double = Fobs / q1
                 Dim Fu As Double = Fobs * q2
@@ -1272,7 +1272,7 @@ Namespace Agreement
                 If x Is Nothing OrElse x.Length < 2 Then CoreServices.Errors.LogAndThrow(New ArgumentException("At least 2 targets/groups are required."))
 
                 Dim vars(x.Length - 1) As String
-                Dim anova = New parametric.OneWayANOVA(x, vars)
+                Dim anova = New Global.BESHStatNG.Core.parametric.OneWayANOVA(x, vars)
                 Dim atab = anova.compute()
 
                 Dim msw As Double = Convert.ToDouble(atab(1, 2))   ' within/error MS
@@ -1293,12 +1293,12 @@ Namespace Agreement
                 If varUsed <= 0 Then CoreServices.Errors.LogAndThrow(New ArgumentException("Computed variance <= 0; cannot compute SEM/RC."))
 
                 Dim sem As Double = Math.Sqrt(varUsed)
-                Dim z As Double = distributions.NormSInv(1.0 - alpha / 2.0)
+                Dim z As Double = Global.BESHStatNG.Core.distributions.NormSInv(1.0 - alpha / 2.0)
                 Dim rc As Double = z * Math.Sqrt(2.0) * sem
 
                 ' CI for MSW via chi-square on variance, then apply the same /kEff scaling
-                Dim chiUpper As Double = distributions.ChiSquareInv(1.0 - alpha / 2.0, dfw)
-                Dim chiLower As Double = distributions.ChiSquareInv(alpha / 2.0, dfw)
+                Dim chiUpper As Double = Global.BESHStatNG.Core.distributions.ChiSquareInv(1.0 - alpha / 2.0, dfw)
+                Dim chiLower As Double = Global.BESHStatNG.Core.distributions.ChiSquareInv(alpha / 2.0, dfw)
 
                 Dim mswL As Double = (dfw * msw) / chiUpper
                 Dim mswU As Double = (dfw * msw) / chiLower
@@ -1362,7 +1362,7 @@ Namespace Agreement
 
                 ' Two-way ANOVA without replication (same as ICC(2,·)/ICC(3,·) in this class)
                 Dim vars(k - 1) As String
-                Dim anova = New parametric.OneWayRmANOVA(x, vars)
+                Dim anova = New Global.BESHStatNG.Core.parametric.OneWayRmANOVA(x, vars)
                 Dim atab = anova.compute()
 
                 Dim MSC As Double = Convert.ToDouble(atab(0, 2)) ' columns (raters)
@@ -1394,7 +1394,7 @@ Namespace Agreement
 
                 ' SEM and RC
                 Dim sem As Double = Math.Sqrt(varUsed)
-                Dim z As Double = distributions.NormSInv(1.0 - alpha / 2.0)
+                Dim z As Double = Global.BESHStatNG.Core.distributions.NormSInv(1.0 - alpha / 2.0)
                 Dim rc As Double = z * Math.Sqrt(2.0) * sem
 
                 ' --- Confidence interval for RC ---
@@ -1421,8 +1421,8 @@ Namespace Agreement
                 Dim dfEff As Double = 2.0 * varSingle * varSingle / Math.Max(varVarSingle, 1.0E-30)
 
                 ' CI on varSingle using chi-square with dfEff
-                Dim chiUpper As Double = distributions.ChiSquareInv(1.0 - alpha / 2.0, dfEff)
-                Dim chiLower As Double = distributions.ChiSquareInv(alpha / 2.0, dfEff)
+                Dim chiUpper As Double = Global.BESHStatNG.Core.distributions.ChiSquareInv(1.0 - alpha / 2.0, dfEff)
+                Dim chiLower As Double = Global.BESHStatNG.Core.distributions.ChiSquareInv(alpha / 2.0, dfEff)
 
                 Dim varSingleL As Double = (dfEff * varSingle) / chiUpper
                 Dim varSingleU As Double = (dfEff * varSingle) / chiLower

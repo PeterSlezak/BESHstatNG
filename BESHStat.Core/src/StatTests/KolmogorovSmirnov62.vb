@@ -48,7 +48,7 @@ Public NotInheritable Class FixedNormalCdf62
         If Not IsContinuous OrElse Not KolmogorovSmirnov62.Finite(x) Then Return Double.NaN
         Dim difference = x - Mean
         Dim z = If(KolmogorovSmirnov62.Finite(difference), difference / StandardDeviation, x / StandardDeviation - Mean / StandardDeviation)
-        Return distributions.PNorm(z)
+        Return Global.BESHStatNG.Core.distributions.PNorm(z)
     End Function
 End Class
 

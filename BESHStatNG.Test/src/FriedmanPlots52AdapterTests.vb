@@ -1,12 +1,14 @@
 Option Explicit On
 Option Strict On
+Imports BESHStatNG.Core
+Imports BESHStatNG.Core.nonparametric
 Imports System
 Imports System.Collections.Generic
 Imports System.Linq
 Imports System.Globalization
 Imports System.Xml.Linq
 Imports System.Windows.Forms
-Imports BESHStatNG.ExcelCommon
+Imports BESHStatNG.Excel.Common
 Imports BESHStatNG.TestSupport
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
 

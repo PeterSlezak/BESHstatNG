@@ -3,8 +3,8 @@ Imports System
 Imports System.IO
 Imports System.Globalization
 Imports System.Linq
-Imports BESHStatNG
-Imports BESHStatNG.Multivariate
+Imports BESHStatNG.Core, BESHStatNG
+Imports BESHStatNG.Core.Multivariate
 
 <TestClass>
 Public Class ClusterAnalysisTests

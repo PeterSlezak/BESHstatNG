@@ -2,8 +2,8 @@
 Option Strict On
 
 Imports System.Diagnostics
-Imports BESHStatNG.AppInfrastructure
-Imports BESHStatNG.regression
+Imports BESHStatNG.Core.AppInfrastructure
+Imports BESHStatNG.Core.regression
 
 ''' <summary>
 ''' Zero-Inflated Poisson (ZIP) regression fitted by an EM algorithm combining a Poisson count model and a logistic zero model.
@@ -285,7 +285,7 @@ Public Class ZeroInflatedPoisson
         Me.pOffsetVarName = strOffsetVarName
 
         If Offset Is Nothing Then
-            Me.pOffset = Matrix.MatrixArithmeticCore.ConstantVector(arPoisData.GetUpperBound(0), 0.0)
+            Me.pOffset = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.ConstantVector(arPoisData.GetUpperBound(0), 0.0)
         Else
             If Offset.Length <> arPoisData.GetLength(0) Then
                 CoreServices.Errors.LogAndThrow(New ArgumentException("ZIP offset array length does Not match the number of observations."))
@@ -522,7 +522,7 @@ Public Class ZeroInflatedPoisson
         ReDim y(n - 1), pItInfo(p_zero + p_count + 1, pMaxEMIter) 'stores params estimates, LL at each iteration
 
         'prepare Logistic data as required in EM algorithm
-        y = DataManagement.ArrayUtilities.GetColumn(Data_zero, 0)
+        y = Global.BESHStatNG.Core.DataManagement.ArrayUtilities.GetColumn(Data_zero, 0)
         For i = 0 To n - 1
             'Response for initial Logisitc model. Swap Zeros and Ones
             YX_zero(i, 0) = If(y(i) = 0, 1, 0)
@@ -547,7 +547,7 @@ Public Class ZeroInflatedPoisson
         'Poisson init: weight = 0 For y=0 rows (equivalent To fitting On y>0 only),
         'but keeps full-length mu (n) available for the first E-step.
 
-        Dim model_count = New GLM(New regression.Poisson, New regression.Log)
+        Dim model_count = New GLM(New Global.BESHStatNG.Core.regression.Poisson, New Global.BESHStatNG.Core.regression.Log)
 
         ' Count positives to decide if y>0-only init is stable
         Dim nPos As Integer = 0
@@ -566,7 +566,7 @@ Public Class ZeroInflatedPoisson
             Next
         Else
             ' Fall back to full-data init (or user provided start params)
-            wInit = Matrix.MatrixArithmeticCore.ConstantVector(n - 1, 1.0)
+            wInit = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.ConstantVector(n - 1, 1.0)
         End If
 
         With model_count
@@ -582,7 +582,7 @@ Public Class ZeroInflatedPoisson
 
 
         'Logistic
-        Dim model_zero = New GLM(New regression.Binomial, New regression.Logit)
+        Dim model_zero = New GLM(New Global.BESHStatNG.Core.regression.Binomial, New Global.BESHStatNG.Core.regression.Logit)
         With model_zero
             .bComputeResiduals = False
             .bHosmerLemeshow = False
@@ -601,7 +601,7 @@ Public Class ZeroInflatedPoisson
         model_zero.PredictedResponses.CopyTo(probi, 0)
 
         For i = 0 To n - 1
-            probi(i) = If(y(i) = 0.0, probi(i) / (probi(i) + (1.0 - probi(i)) * distributions.PoissonPMF(0.0, mui(i))), 0)
+            probi(i) = If(y(i) = 0.0, probi(i) / (probi(i) + (1.0 - probi(i)) * Global.BESHStatNG.Core.distributions.PoissonPMF(0.0, mui(i))), 0)
             probi1(i) = 1.0 - probi(i)
         Next
 
@@ -613,7 +613,7 @@ Public Class ZeroInflatedPoisson
         Do While pLastIterLLchange > pEps And pEMiterations <= pMaxEMIter
             CoreServices.Regression.ThrowIfCancellationRequested("Zero-inflated Poisson calculation cancelled by user.")
             If pEMiterations > 0 AndAlso CoreServices.Regression.IsInterruptionRequested() Then
-                AppInfrastructure.CoreServices.Log("Zero-inflated Poisson calculation interrupted by user; returning latest accepted EM estimates.", AppInfrastructure.LogMsgType.Warn)
+                Global.BESHStatNG.Core.AppInfrastructure.CoreServices.Log("Zero-inflated Poisson calculation interrupted by user; returning latest accepted EM estimates.", Global.BESHStatNG.Core.AppInfrastructure.LogMsgType.Warn)
                 Exit Do
             End If
 
@@ -691,7 +691,7 @@ Public Class ZeroInflatedPoisson
                 zeroParam = zeroNew
                 LL_new = LL_em
             End If
-            AppInfrastructure.CoreServices.Log($"ZIP Over-relaxation with monotone fallback Iter {pEMiterations}: accepted={accepted}, s={s:0.###}, LL_new={LL_new}")
+            Global.BESHStatNG.Core.AppInfrastructure.CoreServices.Log($"ZIP Over-relaxation with monotone fallback Iter {pEMiterations}: accepted={accepted}, s={s:0.###}, LL_new={LL_new}")
 
             ' ---------- E-step computed from the ACCEPTED params ----------
             ' Compute mu and pi from X matrices + accepted params
@@ -699,7 +699,7 @@ Public Class ZeroInflatedPoisson
             probi = PredictLogisticLogitLink(model_zero.Xdata, zeroParam)
 
             For i As Integer = 0 To n - 1
-                probi(i) = If(y(i) = 0.0, probi(i) / (probi(i) + (1.0 - probi(i)) * distributions.PoissonPMF(0.0, mui(i))), 0.0)
+                probi(i) = If(y(i) = 0.0, probi(i) / (probi(i) + (1.0 - probi(i)) * Global.BESHStatNG.Core.distributions.PoissonPMF(0.0, mui(i))), 0.0)
                 probi1(i) = 1.0 - probi(i)
             Next
 
@@ -761,7 +761,7 @@ Public Class ZeroInflatedPoisson
             progress.Report(100, $"Elapsed Time: {Math.Round(stopwatch.Elapsed.TotalSeconds, 2)}[s]   Finalizing ...")
         End If
 
-        Dim tmp1 = distributions.NormSInv(1.0 - pAlpha / 2.0)
+        Dim tmp1 = Global.BESHStatNG.Core.distributions.NormSInv(1.0 - pAlpha / 2.0)
         ReDim Me.resultsPoisson.Coeffs_SEs(Me.p_count - 1), Me.resultsLogistic.Coeffs_SEs(Me.p_zero - 1)
         For i = 0 To p_count - 1
             If pHessianMat(i, i) > 0.0 Then Me.resultsPoisson.Coeffs_SEs(i) = Math.Sqrt(pHessianMat(i, i))
@@ -872,7 +872,7 @@ Public Class ZeroInflatedPoisson
             For j As Integer = 0 To p - 1
                 eta += X(i, j) * gamma(j)
             Next
-            pi(i) = regression.Logit.LogisticStable(eta)
+            pi(i) = Global.BESHStatNG.Core.regression.Logit.LogisticStable(eta)
         Next
 
         Return pi
@@ -996,7 +996,7 @@ Public Class ZeroInflatedPoisson
         If y <> 0.0 Then Return 0.0
 
         Dim t As Double = mu + etaZero
-        Dim q As Double = regression.Logit.LogisticStable(t)
+        Dim q As Double = Global.BESHStatNG.Core.regression.Logit.LogisticStable(t)
 
         Return -mu * q * (1.0 - q)
     End Function
@@ -1151,8 +1151,8 @@ Public Class ZeroInflatedPoisson
             dd(n + i, n + i) = Dgg(i, i)
         Next
 
-        Dim tmp2 = Matrix.MatrixArithmeticCore.Multiply(Matrix.MatrixArithmeticCore.Multiply(Matrix.MatrixArithmeticCore.Transpose(xx), dd), xx)
-        Return Matrix.MatrixDecompositionCore.InvertMatrix(tmp2, "CHOL")
+        Dim tmp2 = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Multiply(Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Multiply(Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Transpose(xx), dd), xx)
+        Return Global.BESHStatNG.Core.Matrix.MatrixDecompositionCore.InvertMatrix(tmp2, "CHOL")
     End Function
 
     Sub Residuals()
@@ -1201,10 +1201,10 @@ Public Class ZeroInflatedPoisson
             zeroP(i, 0) = zero_params(i)
         Next
 
-        Dim phiMat(,) As Double = Matrix.MatrixArithmeticCore.Multiply(Xzero, zeroP)
+        Dim phiMat(,) As Double = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Multiply(Xzero, zeroP)
         Dim pi(n - 1) As Double
         For i = 0 To n - 1
-            pi(i) = regression.Logit.LogisticStable(phiMat(i, 0))
+            pi(i) = Global.BESHStatNG.Core.regression.Logit.LogisticStable(phiMat(i, 0))
         Next
 
         ' === Log-likelihood contributions ===

@@ -1,10 +1,11 @@
 Option Explicit On
 Option Strict On
+Imports BESHStatNG.Core
 
 Imports System
 Imports System.Collections.Generic
 
-Namespace ExcelCommon
+
     Public Enum UdfReportFault38
         None = 0
         NotAvailable = 1
@@ -37,9 +38,9 @@ Namespace ExcelCommon
     ''' or model cache is retained; source references are ordinal intent only.
     ''' </summary>
     Public NotInheritable Class UdfReportProjection38
-        Private ReadOnly _model As Global.BESHStatNG.ResultTableOutputModel
+        Private ReadOnly _model As Global.BESHStatNG.Core.ResultTableOutputModel
 
-        Public Sub New(model As Global.BESHStatNG.ResultTableOutputModel,
+        Public Sub New(model As Global.BESHStatNG.Core.ResultTableOutputModel,
                        Optional preparation As UdfReportPreparation38 = UdfReportPreparation38.Raw)
             If model Is Nothing Then Throw New ArgumentNullException(NameOf(model))
             _model = CopyModel(model)
@@ -58,7 +59,7 @@ Namespace ExcelCommon
             Return New UdfReportProjection38(fault)
         End Function
 
-        Public Function ToOutputModel() As Global.BESHStatNG.ResultTableOutputModel
+        Public Function ToOutputModel() As Global.BESHStatNG.Core.ResultTableOutputModel
             If _model Is Nothing Then Return Nothing
             Return CopyModel(_model)
         End Function
@@ -68,10 +69,10 @@ Namespace ExcelCommon
             Return OutputCell.NumberCell(value)
         End Function
 
-        Private Shared Function CopyModel(model As Global.BESHStatNG.ResultTableOutputModel) As Global.BESHStatNG.ResultTableOutputModel
+        Private Shared Function CopyModel(model As Global.BESHStatNG.Core.ResultTableOutputModel) As Global.BESHStatNG.Core.ResultTableOutputModel
             Dim values As Object(,) = Nothing
             If model.Values IsNot Nothing Then values = DirectCast(CopyArray(model.Values), Object(,))
-            Return New Global.BESHStatNG.ResultTableOutputModel(values, model.HeaderTopRows, model.HeaderLeftColumns,
+            Return New Global.BESHStatNG.Core.ResultTableOutputModel(values, model.HeaderTopRows, model.HeaderLeftColumns,
                 model.FooterRows, model.PvalueColumns, model.TitleRows, model.IsResultTable, model.PvalueCells)
         End Function
 
@@ -120,4 +121,3 @@ Namespace ExcelCommon
             Throw New ArgumentException("A legacy portable report cannot contain a native or mutable scalar payload.")
         End Sub
     End Class
-End Namespace

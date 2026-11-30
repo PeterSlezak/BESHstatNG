@@ -1,5 +1,5 @@
 using BESHStat.WasmSmoke.Infrastructure;
-using BESHStatNG.ExcelCommon;
+using BESHStatNG.Excel.Common;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
 [TestClass]

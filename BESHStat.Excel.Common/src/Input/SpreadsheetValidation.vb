@@ -5,7 +5,7 @@ Imports System.Collections.Generic
 Imports System.Collections.ObjectModel
 Imports System.Linq
 
-Namespace ExcelCommon
+
 
     ''' <summary>Stable severity for host-neutral spreadsheet input diagnostics.</summary>
     Public Enum SpreadsheetValidationSeverity
@@ -96,5 +96,3 @@ Namespace ExcelCommon
         End Sub
         Public ReadOnly Property Report As SpreadsheetValidationReport
     End Class
-
-End Namespace

@@ -4,8 +4,8 @@ Option Infer On
 Imports System
 Imports System.Linq
 Imports System.Collections.Generic
-Imports BESHStatNG
-Imports BESHStatNG.StatisticalProcessControl
+Imports BESHStatNG, BESHStatNG.Core
+Imports BESHStatNG.Core.StatisticalProcessControl
 
 Namespace Global.BESHStatNG.TestFixtures34
 Public Module LegacyReference34

@@ -2,7 +2,7 @@ Option Explicit On
 Option Strict On
 Imports System
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
-Imports BESHStatNG
+Imports BESHStatNG, BESHStatNG.Core
 <TestClass> Public Class Graphics35GeometryTests
 <DataTestMethod><DataRow(-2.0,-4.0,1.0)><DataRow(2.0,4.0,1.0)><DataRow(0.0,0.0,0.0)>
 Public Sub ClampedArmsAndZeroBounds(estimate As Double,lower As Double,upper As Double)

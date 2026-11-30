@@ -1,5 +1,9 @@
 Option Explicit On
 Option Strict On
+Imports BESHStatNG.Core
+Imports BESHStatNG.Core.WorksheetCompatibility
+Imports BESHStatNG.Core.regression
+Imports BESHStatNG.Excel.Common
 
 Imports System
 Imports System.Collections.Concurrent
@@ -40,11 +44,11 @@ Namespace WorksheetFunctions
 
         Friend Class MmrmHandle
             Public Property Handle As String
-            Public Property Result As regression.MixedModelResult
+            Public Property Result As Global.BESHStatNG.Core.regression.MixedModelResult
             Public Property Alpha As Double
             Public Property InferenceLabel As String
             Public Property CovarianceStructure As String
-            Public Property FitMethod As regression.MixedModelFitMethod
+            Public Property FitMethod As Global.BESHStatNG.Core.regression.MixedModelFitMethod
             Public Property IncludeIntercept As Boolean
             Public Property SourceRowsUsed As Integer
             Public Property SourceRowsDropped As Integer
@@ -54,15 +58,15 @@ Namespace WorksheetFunctions
         End Class
 
         Friend Class MmrmLsmEstimateProfileValue
-            Inherits Global.BESHStatNG.ExcelCommon.UdfLsmProfileValue38
+            Inherits Global.BESHStatNG.Excel.Common.UdfLsmProfileValue38
         End Class
 
         Friend Class MmrmLsmEstimateComponent
-            Inherits Global.BESHStatNG.ExcelCommon.UdfMmrmComponent38(Of MmrmLsmEstimateProfileValue)
+            Inherits Global.BESHStatNG.Excel.Common.UdfMmrmComponent38(Of MmrmLsmEstimateProfileValue)
         End Class
 
         Friend Class MmrmLsmEstimateAtProfile
-            Inherits Global.BESHStatNG.ExcelCommon.UdfMmrmAtProfile38(Of MmrmLsmEstimateProfileValue)
+            Inherits Global.BESHStatNG.Excel.Common.UdfMmrmAtProfile38(Of MmrmLsmEstimateProfileValue)
         End Class
 
         ''' <summary>
@@ -184,13 +188,13 @@ Namespace WorksheetFunctions
                 Dim includeInterceptValue As Boolean = ExcelArgNumeric.GetOptionalBool(includeIntercept, True)
                 Dim traceValue As Boolean = ExcelArgNumeric.GetOptionalBool(trace, False)
 
-                Dim fit As regression.MixedModelFitMethod = ParseMixedModelFitMethodStrict(fitMethod, "MMRM")
-                Dim fixedInference As regression.MixedModelFixedInferenceMethod = ParseMixedModelInferenceMethodStrict(inference, "MMRM")
-                Dim optimizerMode As regression.MixedModelCovarianceOptimizerMode = ParseMixedModelCovarianceOptimizerModeStrict(covOptimizerMode, "MMRM")
-                Dim gradientMode As regression.MixedModelCovarianceGradientMode = ParseMixedModelCovarianceGradientModeStrict(covGradientMode, "MMRM")
+                Dim fit As Global.BESHStatNG.Core.regression.MixedModelFitMethod = ParseMixedModelFitMethodStrict(fitMethod, "MMRM")
+                Dim fixedInference As Global.BESHStatNG.Core.regression.MixedModelFixedInferenceMethod = ParseMixedModelInferenceMethodStrict(inference, "MMRM")
+                Dim optimizerMode As Global.BESHStatNG.Core.regression.MixedModelCovarianceOptimizerMode = ParseMixedModelCovarianceOptimizerModeStrict(covOptimizerMode, "MMRM")
+                Dim gradientMode As Global.BESHStatNG.Core.regression.MixedModelCovarianceGradientMode = ParseMixedModelCovarianceGradientModeStrict(covGradientMode, "MMRM")
                 ApplyMixedModelOptimizerShortcutToGradient(covOptimizerMode, gradientMode)
 
-                If fixedInference = regression.MixedModelFixedInferenceMethod.KenwardRoger AndAlso fit <> regression.MixedModelFitMethod.REML Then
+                If fixedInference = Global.BESHStatNG.Core.regression.MixedModelFixedInferenceMethod.KenwardRoger AndAlso fit <> Global.BESHStatNG.Core.regression.MixedModelFitMethod.REML Then
                     Return "BESH.REGR.MMRM_FIT error: Kenward-Roger inference requires REML. Set fitMethod to ""REML"" or choose another inference method."
                 End If
 
@@ -240,7 +244,7 @@ Namespace WorksheetFunctions
                 End If
 
                 Dim rawNames() As String = ResolveMmrmImportedPredictorNames(varNames, inferredXNames, inferredXAbsoluteLetters)
-                If rawNames Is Nothing OrElse rawNames.Length <> xValues.GetLength(1) Then rawNames = Global.BESHStatNG.ExcelCommon.MixedModelUDFsMetadata38.DefaultNames(xValues.GetLength(1), "X")
+                If rawNames Is Nothing OrElse rawNames.Length <> xValues.GetLength(1) Then rawNames = Global.BESHStatNG.Excel.Common.MixedModelUDFsMetadata38.DefaultNames(xValues.GetLength(1), "X")
 
                 Dim absoluteColumnLetters As String() = Nothing
                 If allowAbsoluteColumnLetters AndAlso Not String.IsNullOrWhiteSpace(formulaText) Then
@@ -272,12 +276,12 @@ Namespace WorksheetFunctions
 
                 Dim designX(,) As Double = designBuild.ExpandedPredictorMatrix
                 Dim designNames() As String = If(designBuild.ExpandedPredictorNames, New String() {})
-                If designNames.Length <> designX.GetLength(1) Then designNames = Global.BESHStatNG.ExcelCommon.MixedModelUDFsMetadata38.DefaultNames(designX.GetLength(1), "X")
+                If designNames.Length <> designX.GetLength(1) Then designNames = Global.BESHStatNG.Excel.Common.MixedModelUDFsMetadata38.DefaultNames(designX.GetLength(1), "X")
 
                 Dim fitX(,) As Double = AddInterceptIfRequested(designX, includeInterceptValue)
-                Dim fitNames() As String = Global.BESHStatNG.ExcelCommon.MixedModelUDFsMetadata38.AddInterceptNameIfRequested(designNames, includeInterceptValue)
+                Dim fitNames() As String = Global.BESHStatNG.Excel.Common.MixedModelUDFsMetadata38.AddInterceptNameIfRequested(designNames, includeInterceptValue)
 
-                Dim data As regression.MixedModelBlockData = regression.MixedModelBlockData.FromArrays(y:=yValues,
+                Dim data As Global.BESHStatNG.Core.regression.MixedModelBlockData = Global.BESHStatNG.Core.regression.MixedModelBlockData.FromArrays(y:=yValues,
                                                                                                         x:=fitX,
                                                                                                         subjectId:=subjectValues,
                                                                                                         z:=Nothing,
@@ -285,9 +289,9 @@ Namespace WorksheetFunctions
                                                                                                         sortWithinSubjectByVisit:=True)
 
                 Dim covName As String = NormalizeMixedModelResidualCovarianceName(covariance, "UN")
-                Dim rStruct As regression.MixedModelRStruct = regression.MixedModelRStructUtils.createMixedModelRStruct(covName)
-                Dim control As regression.MixedModelControl
-                Dim req As regression.MixedModelFitRequest = Global.BESHStatNG.ExcelCommon.UdfW2CompletionPreparation38.CreateMmrmFitRequest(data, rStruct, fit, fitNames, fixedInference, visitValues, traceValue, optimizerMode, gradientMode, control)
+                Dim rStruct As Global.BESHStatNG.Core.regression.MixedModelRStruct = Global.BESHStatNG.Core.regression.MixedModelRStructUtils.createMixedModelRStruct(covName)
+                Dim control As Global.BESHStatNG.Core.regression.MixedModelControl
+                Dim req As Global.BESHStatNG.Core.regression.MixedModelFitRequest = Global.BESHStatNG.Excel.Common.UdfW2CompletionPreparation38.CreateMmrmFitRequest(data, rStruct, fit, fitNames, fixedInference, visitValues, traceValue, optimizerMode, gradientMode, control)
 
                 If Not ExcelArgPredicates.IsMissingArg(maxIter) Then
                     Dim maxIterValue As Integer = ExcelArgNumeric.GetOptionalInt(maxIter, control.MaxIter)
@@ -296,12 +300,12 @@ Namespace WorksheetFunctions
                 End If
                 req.Control = control
 
-                Global.BESHStatNG.ExcelCommon.UdfW2CompletionPreparation38.ApplyMmrmInference(req, fixedInference)
+                Global.BESHStatNG.Excel.Common.UdfW2CompletionPreparation38.ApplyMmrmInference(req, fixedInference)
 
                 req.Validate()
 
-                Dim model As New regression.MMRM(req)
-                Dim result As regression.MixedModelResult = model.Fit()
+                Dim model As New Global.BESHStatNG.Core.regression.MMRM(req)
+                Dim result As Global.BESHStatNG.Core.regression.MixedModelResult = model.Fit()
                 If result IsNot Nothing AndAlso fitNames IsNot Nothing AndAlso result.Beta IsNot Nothing AndAlso result.Beta.Length = fitNames.Length Then
                     result.FixedEffectNames = CType(fitNames.Clone(), String())
                 End If
@@ -381,7 +385,7 @@ Namespace WorksheetFunctions
                 Dim tableName As String = ExcelArgReaders.AsString(table)
 
                 If String.IsNullOrWhiteSpace(tableName) Then
-                    Return Global.BESHStatNG.ExcelCommon.UdfSpillPreparation38.NormalizeBlanks(StackResultTables(tables))
+                    Return Global.BESHStatNG.Excel.Common.UdfSpillPreparation38.NormalizeBlanks(StackResultTables(tables))
                 End If
 
                 Dim selected As ResultTable = FindResultTableByTitle(tables, tableName)
@@ -591,7 +595,7 @@ Namespace WorksheetFunctions
                 Dim table As ResultTable = Nothing
 
                 If ExcelArgPredicates.IsMissingArg(group) Then
-                    table = regression.MMRMPostEstimation.BuildEstimatedMeansByVisitTable(
+                    table = Global.BESHStatNG.Core.regression.MMRMPostEstimation.BuildEstimatedMeansByVisitTable(
                         result:=h.Result,
                         x:=h.FittedDesign,
                         visit:=h.VisitValues,
@@ -610,7 +614,7 @@ Namespace WorksheetFunctions
                         Return "BESH.REGR.MMRM_LSMEANS error: " & errorMessage
                     End If
 
-                    table = regression.MMRMPostEstimation.BuildEstimatedMeansByVisitTable(
+                    table = Global.BESHStatNG.Core.regression.MMRMPostEstimation.BuildEstimatedMeansByVisitTable(
                         result:=h.Result,
                         x:=h.FittedDesign,
                         visit:=h.VisitValues,
@@ -624,7 +628,7 @@ Namespace WorksheetFunctions
                     Dim errorMessage As String = Nothing
 
                     If String.IsNullOrWhiteSpace(groupName) Then
-                        table = regression.MMRMPostEstimation.BuildEstimatedMeansByVisitTable(
+                        table = Global.BESHStatNG.Core.regression.MMRMPostEstimation.BuildEstimatedMeansByVisitTable(
                             result:=h.Result,
                             x:=h.FittedDesign,
                             visit:=h.VisitValues,
@@ -632,7 +636,7 @@ Namespace WorksheetFunctions
                     ElseIf Not TryGetDesignColumnValues(h, groupName, resolvedGroupName, groupValues, errorMessage) Then
                         Return "BESH.REGR.MMRM_LSMEANS error: " & errorMessage
                     Else
-                        table = regression.MMRMPostEstimation.BuildEstimatedMeansByVisitAndGroupTable(
+                        table = Global.BESHStatNG.Core.regression.MMRMPostEstimation.BuildEstimatedMeansByVisitAndGroupTable(
                             result:=h.Result,
                             x:=h.FittedDesign,
                             visit:=h.VisitValues,
@@ -725,14 +729,14 @@ Namespace WorksheetFunctions
                 End If
 
                 Dim mode As String = ExcelArgReaders.AsString(contrastMode)
-                If String.IsNullOrWhiteSpace(mode) Then mode = regression.MMRMPostEstimation.MODE_PAIRWISE
+                If String.IsNullOrWhiteSpace(mode) Then mode = Global.BESHStatNG.Core.regression.MMRMPostEstimation.MODE_PAIRWISE
 
                 Dim dir As String = ExcelArgReaders.AsString(direction)
                 If String.IsNullOrWhiteSpace(dir) Then
-                    If String.Equals(mode, regression.MMRMPostEstimation.MODE_PAIRWISE, StringComparison.OrdinalIgnoreCase) Then
-                        dir = regression.MMRMPostEstimation.DIR_HIGHER_MINUS_LOWER
+                    If String.Equals(mode, Global.BESHStatNG.Core.regression.MMRMPostEstimation.MODE_PAIRWISE, StringComparison.OrdinalIgnoreCase) Then
+                        dir = Global.BESHStatNG.Core.regression.MMRMPostEstimation.DIR_HIGHER_MINUS_LOWER
                     Else
-                        dir = regression.MMRMPostEstimation.DIR_TREATMENT_MINUS_CONTROL
+                        dir = Global.BESHStatNG.Core.regression.MMRMPostEstimation.DIR_TREATMENT_MINUS_CONTROL
                     End If
                 End If
 
@@ -743,7 +747,7 @@ Namespace WorksheetFunctions
                 If Not TryParseOptionalFiniteDouble(comparisonLevel, comparisonValue) Then Return ExcelError.ExcelErrorNum
 
                 Dim table As ResultTable =
-                    regression.MMRMPostEstimation.BuildVisitGroupDifferencesTableControlled(
+                    Global.BESHStatNG.Core.regression.MMRMPostEstimation.BuildVisitGroupDifferencesTableControlled(
                         result:=h.Result,
                         x:=h.FittedDesign,
                         visit:=h.VisitValues,
@@ -980,7 +984,7 @@ Namespace WorksheetFunctions
                     Return "BESH.REGR.MMRM_LSMESTIMATE error: no non-zero custom contrast rows were produced."
                 End If
 
-                Dim table As ResultTable = regression.MixedModelPostEstimation.BuildLinearContrastResultTable(
+                Dim table As ResultTable = Global.BESHStatNG.Core.regression.MixedModelPostEstimation.BuildLinearContrastResultTable(
                     title:="MMRM custom LS-mean estimates",
                     rowLabels:=labels.ToArray(),
                     lRows:=lRows,
@@ -1028,7 +1032,7 @@ Namespace WorksheetFunctions
                 If fitted.Length <= 0 Then Return ExcelError.ExcelErrorNA
 
                 Dim hdr As Boolean = ExcelArgNumeric.GetOptionalBool(includeHeader, True)
-Return Global.BESHStatNG.ExcelCommon.UdfLmmReportPreparation38.BuildFittedTable(fitted, hdr)
+Return Global.BESHStatNG.Excel.Common.UdfLmmReportPreparation38.BuildFittedTable(fitted, hdr)
 
             Catch ex As Exception
                 Return LoggedUdfExceptionText("BESH.REGR.MMRM_FITTED", ex)
@@ -1069,7 +1073,7 @@ Return Global.BESHStatNG.ExcelCommon.UdfLmmReportPreparation38.BuildFittedTable(
                 If n <= 0 Then Return ExcelError.ExcelErrorNA
 
                 Dim hdr As Boolean = ExcelArgNumeric.GetOptionalBool(includeHeader, True)
-Return Global.BESHStatNG.ExcelCommon.UdfLmmReportPreparation38.BuildResidualTable(fitted, resid, n, hdr)
+Return Global.BESHStatNG.Excel.Common.UdfLmmReportPreparation38.BuildResidualTable(fitted, resid, n, hdr)
 
             Catch ex As Exception
                 Return LoggedUdfExceptionText("BESH.REGR.MMRM_RESID", ex)
@@ -1129,7 +1133,7 @@ Return Global.BESHStatNG.ExcelCommon.UdfLmmReportPreparation38.BuildResidualTabl
         Private Function AddInterceptIfRequested(x(,) As Double, includeIntercept As Boolean) As Double(,)
             If x Is Nothing Then Throw New ArgumentNullException(NameOf(x))
             If Not includeIntercept Then Return x
-            Return Global.BESHStatNG.WorksheetCompatibility.UdfNumericPreparation38.AddInterceptIfRequested(x, includeIntercept)
+            Return Global.BESHStatNG.Core.WorksheetCompatibility.UdfNumericPreparation38.AddInterceptIfRequested(x, includeIntercept)
         End Function
 
         Private Function ResolveMmrmImportedPredictorNames(varNames As Object,
@@ -1138,7 +1142,7 @@ Return Global.BESHStatNG.ExcelCommon.UdfLmmReportPreparation38.BuildResidualTabl
             Dim selectedCount As Integer = If(inferredSelectedNames Is Nothing, 0, inferredSelectedNames.Length)
             If selectedCount <= 0 Then Return New String() {}
 
-            Dim inferred() As String = Global.BESHStatNG.ExcelCommon.MixedModelUDFsMetadata38.NormalizeMmrmNameList(inferredSelectedNames, selectedCount, "X")
+            Dim inferred() As String = Global.BESHStatNG.Excel.Common.MixedModelUDFsMetadata38.NormalizeMmrmNameList(inferredSelectedNames, selectedCount, "X")
             If ExcelArgPredicates.IsMissingArg(varNames) Then Return inferred
 
             Dim suppliedNames() As String = Nothing
@@ -1146,13 +1150,13 @@ Return Global.BESHStatNG.ExcelCommon.UdfLmmReportPreparation38.BuildResidualTabl
             If suppliedNames Is Nothing OrElse suppliedNames.Length = 0 Then Return inferred
 
             If suppliedNames.Length = selectedCount Then
-                Return Global.BESHStatNG.ExcelCommon.MixedModelUDFsMetadata38.NormalizeMmrmNameList(suppliedNames, selectedCount, "X")
+                Return Global.BESHStatNG.Excel.Common.MixedModelUDFsMetadata38.NormalizeMmrmNameList(suppliedNames, selectedCount, "X")
             End If
 
             If selectedAbsoluteLetters IsNot Nothing AndAlso selectedAbsoluteLetters.Length = selectedCount Then
                 Dim suppliedLetters() As String = Nothing
                 If Global.BESHStatNG.UdfDataImport.TryGetAbsoluteColumnLetters(varNames, suppliedNames.Length, suppliedLetters) Then
-                    Return Global.BESHStatNG.ExcelCommon.UdfW2CompletionPreparation38.MapMmrmNamesByLetter(suppliedNames, suppliedLetters, selectedAbsoluteLetters, inferred, selectedCount)
+                    Return Global.BESHStatNG.Excel.Common.UdfW2CompletionPreparation38.MapMmrmNamesByLetter(suppliedNames, suppliedLetters, selectedAbsoluteLetters, inferred, selectedCount)
                 End If
             End If
 
@@ -1161,12 +1165,12 @@ Return Global.BESHStatNG.ExcelCommon.UdfLmmReportPreparation38.BuildResidualTabl
 
         Private Sub EnsureMmrmResultUsesHandleFixedEffectNames(h As MmrmHandle)
             If h Is Nothing OrElse h.Result Is Nothing Then Exit Sub
-            Global.BESHStatNG.ExcelCommon.UdfW2CompletionReports38.ApplyMmrmHandleNames(h.Result, h.FixedEffectNames)
+            Global.BESHStatNG.Excel.Common.UdfW2CompletionReports38.ApplyMmrmHandleNames(h.Result, h.FixedEffectNames)
         End Sub
 
         Private Sub ApplyMmrmLsmEstimateAtProfile(components As List(Of MmrmLsmEstimateComponent),
                                                   atProfile As MmrmLsmEstimateAtProfile)
-            Global.BESHStatNG.ExcelCommon.UdfModelProfilePreparation38.ApplyMmrmAtProfile(Of MmrmLsmEstimateComponent, MmrmLsmEstimateAtProfile, MmrmLsmEstimateProfileValue)(components, atProfile)
+            Global.BESHStatNG.Excel.Common.UdfModelProfilePreparation38.ApplyMmrmAtProfile(Of MmrmLsmEstimateComponent, MmrmLsmEstimateAtProfile, MmrmLsmEstimateProfileValue)(components, atProfile)
         End Sub
 
 
@@ -1175,10 +1179,10 @@ Return Global.BESHStatNG.ExcelCommon.UdfLmmReportPreparation38.BuildResidualTabl
         Private Function AverageFittedDesignRowForLsmProfile(h As MmrmHandle, component As MmrmLsmEstimateComponent, ByRef matchedCount As Integer) As Double()
             matchedCount = 0
             If h Is Nothing OrElse h.FittedDesign Is Nothing OrElse component Is Nothing Then Return Nothing
-            Return Global.BESHStatNG.WorksheetCompatibility.UdfProfilePreparation38.AverageDesign(
+            Return Global.BESHStatNG.Core.WorksheetCompatibility.UdfProfilePreparation38.AverageDesign(
                 h.FittedDesign, h.VisitValues, component.VisitSpecified, component.VisitValue,
                 component.ProfileValues, Function(profile) profile.ColumnIndex, Function(profile) profile.Value,
-                AddressOf regression.MixedModelPostEstimation.NearlyEqual, matchedCount)
+                AddressOf Global.BESHStatNG.Core.regression.MixedModelPostEstimation.NearlyEqual, matchedCount)
         End Function
 
         Private Function IsMmrmWorksheetRangeArgument(arg As Object) As Boolean
@@ -1191,14 +1195,14 @@ Return Global.BESHStatNG.ExcelCommon.UdfLmmReportPreparation38.BuildResidualTabl
                                                        ByRef rowMask() As Boolean,
                                                        ByRef profileDescription As String,
                                                        ByRef errorMessage As String) As Boolean
-            Return Global.BESHStatNG.ExcelCommon.UdfModelProfilePreparation38.TryBuildMmrmAtProfileRowMask(Of MmrmLsmEstimateAtProfile, MmrmLsmEstimateProfileValue)(
+            Return Global.BESHStatNG.Excel.Common.UdfModelProfilePreparation38.TryBuildMmrmAtProfileRowMask(Of MmrmLsmEstimateAtProfile, MmrmLsmEstimateProfileValue)(
                 h IsNot Nothing, Function() h.FittedDesign, Function() h.VisitValues, atProfile,
                 AddressOf FormatMmrmAtProfileDescription, rowMask, profileDescription, errorMessage)
         End Function
 
 
         Private Function FormatMmrmAtProfileDescription(atProfile As MmrmLsmEstimateAtProfile) As String
-            Return Global.BESHStatNG.ExcelCommon.UdfModelProfilePreparation38.FormatMmrmAtProfileDescription(Of MmrmLsmEstimateAtProfile, MmrmLsmEstimateProfileValue)(atProfile)
+            Return Global.BESHStatNG.Excel.Common.UdfModelProfilePreparation38.FormatMmrmAtProfileDescription(Of MmrmLsmEstimateAtProfile, MmrmLsmEstimateProfileValue)(atProfile)
         End Function
 
         Private Function TryGetDesignColumnValues(h As MmrmHandle,
@@ -1215,7 +1219,7 @@ Return Global.BESHStatNG.ExcelCommon.UdfLmmReportPreparation38.BuildResidualTabl
                 Return False
             End If
 
-            Return Global.BESHStatNG.ExcelCommon.UdfModelProfilePreparation38.TryGetMmrmDesignColumnValues(
+            Return Global.BESHStatNG.Excel.Common.UdfModelProfilePreparation38.TryGetMmrmDesignColumnValues(
                 h.FittedDesign, h.FixedEffectNames, requestedName, resolvedName, values, errorMessage)
         End Function
 
@@ -1252,7 +1256,7 @@ Return Global.BESHStatNG.ExcelCommon.UdfLmmReportPreparation38.BuildResidualTabl
                 maxCols = Math.Max(maxCols, arr.GetLength(1))
             Next
 
-            Return Global.BESHStatNG.ExcelCommon.UdfW2CompletionReports38.StackRenderedMmrmTables(rendered, totalRows, maxCols)
+            Return Global.BESHStatNG.Excel.Common.UdfW2CompletionReports38.StackRenderedMmrmTables(rendered, totalRows, maxCols)
         End Function
 
     End Module

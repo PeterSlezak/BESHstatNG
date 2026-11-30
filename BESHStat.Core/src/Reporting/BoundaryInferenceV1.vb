@@ -3,8 +3,8 @@ Option Strict On
 
 Imports System
 Imports System.Collections.Generic
-Imports BESHStatNG.regression
-Imports BESHStatNG.Matrix
+Imports BESHStatNG.Core.regression
+Imports BESHStatNG.Core.Matrix
 
 Namespace Reporting
     Public NotInheritable Class BoundaryContrastV1
@@ -70,7 +70,7 @@ Namespace Reporting
             Return r
         End Function
 
-        Friend Shared Function Create(model As GLM, family As regression.Family, estimatedAlpha As Boolean, Optional outerConverged As Boolean? = Nothing) As BoundaryInferenceV1
+        Friend Shared Function Create(model As GLM, family As Global.BESHStatNG.Core.regression.Family, estimatedAlpha As Boolean, Optional outerConverged As Boolean? = Nothing) As BoundaryInferenceV1
             Dim r As New BoundaryInferenceV1
             If model.results Is Nothing Then
                 r.MeanStatus = "NOT_FITTED" : Return r
@@ -78,8 +78,8 @@ Namespace Reporting
             r.Estimates = CType(model.results.Coeffs_est.Clone(), Double())
             Dim p As Integer = r.Estimates.Length
             r.CoefficientSupported = New Boolean(p - 1) {}
-            If Not TypeOf family Is regression.NegativeBinomial Then Return r
-            If family.GetType() IsNot GetType(regression.NegativeBinomial) Then
+            If Not TypeOf family Is Global.BESHStatNG.Core.regression.NegativeBinomial Then Return r
+            If family.GetType() IsNot GetType(Global.BESHStatNG.Core.regression.NegativeBinomial) Then
                 r.MeanStatus = "UNSUPPORTED_CUSTOM_NB_FAMILY" : Return r
             End If
             r.AlphaEstimate = family.pdAlpha
@@ -97,7 +97,7 @@ Namespace Reporting
             r.MeanStatus = "INTERIOR_MEAN_INFERENCE_CONDITIONAL_ON_MODEL"
             For i As Integer = 0 To p - 1 : r.CoefficientSupported(i) = True : Next
             r.TangentCovariance = CType(model.computeVarCovar().Clone(), Double(,))
-            If Not TypeOf model.pLink Is regression.Identity OrElse model.WlsRidgePenalty > 0 Then Return r
+            If Not TypeOf model.pLink Is Global.BESHStatNG.Core.regression.Identity OrElse model.WlsRidgePenalty > 0 Then Return r
             Dim objective As Double = 0, sumw As Double = 0
             For i As Integer = 0 To model.n - 1
                 objective += model.pWeights(i) * family.residDev_(model.y(i), model.mu(i))

@@ -5,7 +5,7 @@ Imports System
 Imports System.Collections.Generic
 Imports System.Globalization
 
-Namespace ExcelCommon
+
     Public Enum UserFaultSeverity
         Information
         Warning
@@ -296,4 +296,3 @@ Namespace ExcelCommon
             Return Nothing
         End Function
     End Class
-End Namespace

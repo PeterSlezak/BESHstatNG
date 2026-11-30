@@ -1,19 +1,22 @@
 Option Explicit On
 Option Strict On
 Option Infer On
+Imports BESHStatNG.Core.CausalInference
+Imports BESHStatNG.Core.parametric
+Imports BESHStatNG.Excel.Common.Chart34.ComparisonSeries
 Imports System
 Imports System.Linq
 Imports System.Globalization
 Imports System.Reflection
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
-Imports BESHStatNG
-Imports BESHStatNG.ExcelCommon
+Imports BESHStatNG.Core, BESHStatNG
+Imports BESHStatNG.Excel.Common
 Imports Legacy35
 <TestClass>
 Public Class Graphics35Tests
 <DataTestMethod><DataRow(0)><DataRow(1)><DataRow(2)><DataRow(3)><DataRow(4)><DataRow(5)><DataRow(6)><DataRow(7)>
 Public Sub AllFiniteChannelMasksAndLastLabelOwner(mask As Integer)
-Dim rows As New Collections.Generic.List(Of CausalInference.PsmLovePlotRow) From {New CausalInference.PsmLovePlotRow With {.VariableName="x",.SmdBefore=If((mask And 1)<>0,-0.2,Double.NaN),.SmdAfterMatching=If((mask And 2)<>0,0.1,Double.PositiveInfinity),.SmdAfterWeighting=If((mask And 4)<>0,-0.05,Double.NegativeInfinity),.Threshold=0.1}}
+Dim rows As New Collections.Generic.List(Of Global.BESHStatNG.Core.CausalInference.PsmLovePlotRow) From {New Global.BESHStatNG.Core.CausalInference.PsmLovePlotRow With {.VariableName="x",.SmdBefore=If((mask And 1)<>0,-0.2,Double.NaN),.SmdAfterMatching=If((mask And 2)<>0,0.1,Double.PositiveInfinity),.SmdAfterWeighting=If((mask And 4)<>0,-0.05,Double.NegativeInfinity),.Threshold=0.1}}
 Dim spec As New PsmLoveChartSpec35(New PsmLovePlotProjection(rows))
 Dim expected=New String(){"Before","After matching","After weighting"}.Where(Function(n,i) (mask And (1<<i))<>0).ToArray()
 CollectionAssert.AreEqual(expected,spec.Names)
@@ -40,15 +43,15 @@ Dim lines=AgreementPlotPolicy35.Regression(0,1,2,3)
 Dim mutable=DirectCast(lines,Collections.Generic.IList(Of AgreementPlotSeries35))
 Assert.ThrowsException(Of NotSupportedException)(Sub() mutable.Clear())
 End Sub
-Public Shared Function Comparison(data As parametric.MultipleComparisonPlotData) As Object()
+Public Shared Function Comparison(data As Global.BESHStatNG.Core.parametric.MultipleComparisonPlotData) As Object()
 ComparisonChartPolicy35.ValidatePlotData(data)
 Dim geometry As New MultipleComparisonGeometry35(data.Estimates,data.LowerLimits,data.UpperLimits)
-Return New Object(){geometry.YValues,geometry.PlusError,geometry.MinusError,geometry.MinimumX,geometry.MaximumX,ComparisonChartPolicy35.BuildTitle(data),ExcelCommon.Chart34.ComparisonSeries.ComparisonSeriesPreparation34.SuggestedHeight(data)}
+Return New Object(){geometry.YValues,geometry.PlusError,geometry.MinusError,geometry.MinimumX,geometry.MaximumX,ComparisonChartPolicy35.BuildTitle(data),Global.BESHStatNG.Excel.Common.Chart34.ComparisonSeries.ComparisonSeriesPreparation34.SuggestedHeight(data)}
 End Function
 Public Shared Function Series(values As Collections.Generic.IReadOnlyList(Of AgreementPlotSeries35)) As Object()
 Return values.Select(Function(v) CType(New Object(){v.Name,v.XValues,v.YValues},Object)).ToArray()
 End Function
-Public Shared Function Love(rows As Collections.Generic.IList(Of CausalInference.PsmLovePlotRow)) As Object()
+Public Shared Function Love(rows As Collections.Generic.IList(Of Global.BESHStatNG.Core.CausalInference.PsmLovePlotRow)) As Object()
 Dim projection As New PsmLovePlotProjection(rows),spec As New PsmLoveChartSpec35(projection)
 Dim values As New Collections.Generic.List(Of Object)
 If spec.IncludesChannel(0) Then values.Add(spec.Before)
@@ -138,7 +141,7 @@ Assert.AreEqual("second",label.Text):Assert.AreEqual(1,label.OrderedOrdinal):Ass
 End Sub
 <TestMethod>
 Public Sub LoveSourceOrdinalsSnapshotsAndLastDataSeries()
-Dim rows As New Collections.Generic.List(Of CausalInference.PsmLovePlotRow) From {Nothing,New CausalInference.PsmLovePlotRow With {.VariableName=" ",.SmdBefore=9},New CausalInference.PsmLovePlotRow With {.VariableName="b",.SmdBefore=0.2,.SmdAfterMatching=Double.NaN,.SmdAfterWeighting=Double.NaN,.Threshold=Double.NaN},New CausalInference.PsmLovePlotRow With {.VariableName="A",.SmdBefore=-0.2,.SmdAfterMatching=Double.NaN,.SmdAfterWeighting=Double.NaN,.Threshold=0},New CausalInference.PsmLovePlotRow With {.VariableName="a",.SmdBefore=0.2,.SmdAfterMatching=Double.NaN,.SmdAfterWeighting=Double.NaN,.Threshold=0}}
+Dim rows As New Collections.Generic.List(Of Global.BESHStatNG.Core.CausalInference.PsmLovePlotRow) From {Nothing,New Global.BESHStatNG.Core.CausalInference.PsmLovePlotRow With {.VariableName=" ",.SmdBefore=9},New Global.BESHStatNG.Core.CausalInference.PsmLovePlotRow With {.VariableName="b",.SmdBefore=0.2,.SmdAfterMatching=Double.NaN,.SmdAfterWeighting=Double.NaN,.Threshold=Double.NaN},New Global.BESHStatNG.Core.CausalInference.PsmLovePlotRow With {.VariableName="A",.SmdBefore=-0.2,.SmdAfterMatching=Double.NaN,.SmdAfterWeighting=Double.NaN,.Threshold=0},New Global.BESHStatNG.Core.CausalInference.PsmLovePlotRow With {.VariableName="a",.SmdBefore=0.2,.SmdAfterMatching=Double.NaN,.SmdAfterWeighting=Double.NaN,.Threshold=0}}
 Dim projection As New PsmLovePlotProjection(rows),spec As New PsmLoveChartSpec35(projection)
 CollectionAssert.AreEqual(New Integer(){3,4,2},projection.SourceOrdinals)
 CollectionAssert.AreEqual(New Integer(){3,4,2},spec.SourceOrdinals)
@@ -155,7 +158,7 @@ Assert.AreEqual("A",projection.BuildDataTable()(1,1))
 Assert.AreEqual(0.0,CDbl(projection.BuildDataTable()(1,5)))
 Assert.AreEqual(0.0,CDbl(projection.BuildDataTable()(3,5)))
 Assert.IsNull(projection.BuildDataTable()(1,3))
-Dim missing As New PsmLoveChartSpec35(New PsmLovePlotProjection(New Collections.Generic.List(Of CausalInference.PsmLovePlotRow) From {New CausalInference.PsmLovePlotRow With {.VariableName="x",.SmdBefore=Double.NaN,.SmdAfterMatching=Double.PositiveInfinity,.SmdAfterWeighting=Double.NaN,.Threshold=Double.NaN}}))
+Dim missing As New PsmLoveChartSpec35(New PsmLovePlotProjection(New Collections.Generic.List(Of Global.BESHStatNG.Core.CausalInference.PsmLovePlotRow) From {New Global.BESHStatNG.Core.CausalInference.PsmLovePlotRow With {.VariableName="x",.SmdBefore=Double.NaN,.SmdAfterMatching=Double.PositiveInfinity,.SmdAfterWeighting=Double.NaN,.Threshold=Double.NaN}}))
 Assert.AreEqual(-1,missing.LabelSeriesOrdinal):Assert.AreEqual(0.25,missing.MaximumX)
 End Sub
 <TestMethod>

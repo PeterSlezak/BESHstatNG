@@ -5,7 +5,7 @@ Option Infer On
 Imports System
 Imports System.Globalization
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
-Imports BESHStatNG
+Imports BESHStatNG, BESHStatNG.Core
 
 ''' <summary>Direct .NET Standard Ladder Plot calculation and DTO tests; no Excel dependencies.</summary>
 <TestClass>

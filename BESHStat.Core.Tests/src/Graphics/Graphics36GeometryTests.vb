@@ -1,11 +1,12 @@
 Option Explicit On
 Option Strict On
 Option Infer On
+Imports BESHStatNG.Core.survival
 Imports System
 Imports System.Linq
 Imports System.Globalization
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
-Imports BESHStatNG
+Imports BESHStatNG, BESHStatNG.Core
 Imports Legacy36
 <TestClass> Public Class Graphics36GeometryTests
 Public Shared Function Result(action As Func(Of Object)) As String
@@ -16,7 +17,7 @@ Dim a=TryCast(ex,ArgumentException)
 Return ex.GetType().FullName & ":" & If(a Is Nothing,"",a.ParamName)
 End Try
 End Function
-Public Shared Function Project(data As survival.KaplanMeierPlotData,group As Integer,role As Integer) As KaplanMeierSeries36
+Public Shared Function Project(data As Global.BESHStatNG.Core.survival.KaplanMeierPlotData,group As Integer,role As Integer) As KaplanMeierSeries36
 Select Case role
 Case 0:Return KaplanMeierSeriesGeometry36.Survival(data,group)
 Case 1:Return KaplanMeierSeriesGeometry36.Censor(data,group)

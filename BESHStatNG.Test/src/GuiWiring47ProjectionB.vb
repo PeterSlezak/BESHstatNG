@@ -3,9 +3,9 @@ Option Explicit On
 Imports System
 Imports System.Linq
 Imports System.Collections.Generic
-Imports BESHStatNG.ExcelCommon
-Imports BESHStatNG.CausalInference
-Imports BESHStatNG.StatisticalProcessControl
+Imports BESHStatNG.Excel.Common
+Imports BESHStatNG.Core.CausalInference
+Imports BESHStatNG.Core.StatisticalProcessControl
 Imports BESHStatNG.Test.Harness46
 Namespace Harness47
 Friend Partial Class UiGLMProjection47

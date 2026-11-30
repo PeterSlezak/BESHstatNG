@@ -1,6 +1,8 @@
-﻿Imports BESHStatNG.ExcelCommon
-Imports BESHStatNG.AppInfrastructure
-Imports BESHStatNG.survival
+﻿Imports BESHStatNG.Core
+Imports BESHStatNG.Core.DataManagement
+Imports BESHStatNG.Excel.Common
+Imports BESHStatNG.Core.AppInfrastructure, BESHStatNG.AppInfrastructure
+Imports BESHStatNG.Core.survival, BESHStatNG.survival
 Imports Microsoft.Office.Interop.Excel
 
 Public Class Ui4KMandLogRank
@@ -84,7 +86,7 @@ Public Class Ui4KMandLogRank
                 grpData(i) = "0"
             Next
         Else
-            grpData = Global.BESHStatNG.DataManagement.ArrayUtilities.Array2strArray(Global.BESHStatNG.DataManagement.ArrayUtilities.GetColumn(d, 0))
+            grpData = Global.BESHStatNG.Core.DataManagement.ArrayUtilities.Array2strArray(Global.BESHStatNG.Core.DataManagement.ArrayUtilities.GetColumn(d, 0))
             colId += 1
         End If
         Dim NoGroups As Integer = grpData.Distinct().Count()
@@ -96,12 +98,12 @@ Public Class Ui4KMandLogRank
                 strataData(i) = "0"
             Next
         Else
-            strataData = Global.BESHStatNG.DataManagement.ArrayUtilities.Array2strArray(Global.BESHStatNG.DataManagement.ArrayUtilities.GetColumn(d, colId))
+            strataData = Global.BESHStatNG.Core.DataManagement.ArrayUtilities.Array2strArray(Global.BESHStatNG.Core.DataManagement.ArrayUtilities.GetColumn(d, colId))
             colId += 1
         End If
 
-        Dim SurvD = survival.CreatSurvivalData(Global.BESHStatNG.DataManagement.ArrayUtilities.Array2dblArray(Global.BESHStatNG.DataManagement.ArrayUtilities.GetColumn(d, colId)),
-                                      Global.BESHStatNG.DataManagement.ArrayUtilities.Array2intArray(Global.BESHStatNG.DataManagement.ArrayUtilities.GetColumn(d, colId + 1)),
+        Dim SurvD = Global.BESHStatNG.Core.survival.CreatSurvivalData(Global.BESHStatNG.Core.DataManagement.ArrayUtilities.Array2dblArray(Global.BESHStatNG.Core.DataManagement.ArrayUtilities.GetColumn(d, colId)),
+                                      Global.BESHStatNG.Core.DataManagement.ArrayUtilities.Array2intArray(Global.BESHStatNG.Core.DataManagement.ArrayUtilities.GetColumn(d, colId + 1)),
                                       grpData, strataData, strErr)
 
         If strErr <> String.Empty Then

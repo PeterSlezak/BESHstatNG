@@ -4,7 +4,7 @@ Option Strict On
 Imports System
 Imports System.Collections.Generic
 
-Namespace ExcelCommon
+
 
     ''' <summary>Stable capability keys shared by Office.js, Windows and Common.</summary>
     ''' <remarks>Capability IDs describe an actual host operation, not a statistical algorithm.</remarks>
@@ -246,4 +246,3 @@ Namespace ExcelCommon
             Return CheckOutput(snapshot, target)
         End Function
     End Class
-End Namespace

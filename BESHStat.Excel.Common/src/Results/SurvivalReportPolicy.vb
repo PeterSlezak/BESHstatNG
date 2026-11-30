@@ -1,11 +1,12 @@
 Option Explicit On
 Option Strict On
+Imports BESHStatNG.Core
 Imports System
 Imports System.Collections.Generic
 Imports System.Linq
-Imports BESHStatNG.survival
+Imports BESHStatNG.Core.survival
 
-Namespace ExcelCommon
+
     Public NotInheritable Class SurvivalReport
         Friend Sub New(id As String, tables As IEnumerable(Of ResultTable), warnings As IEnumerable(Of AnalysisWarning), Optional fault As AnalysisFault = Nothing)
             Document = New AnalysisResultDocument(id, If(tables, Enumerable.Empty(Of ResultTable)()).Select(Function(t) t.ToOutputModel()),
@@ -213,4 +214,3 @@ Namespace ExcelCommon
             Return New CoxResidualData(intent, blocks)
         End Function
     End Class
-End Namespace

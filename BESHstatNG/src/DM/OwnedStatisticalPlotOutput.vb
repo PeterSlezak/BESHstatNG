@@ -3,7 +3,7 @@ Option Strict On
 
 Imports System
 Imports System.Collections.Generic
-Imports BESHStatNG.ExcelCommon
+Imports BESHStatNG.Excel.Common
 
 ''' <summary>Chart-first output for a prepared statistical-plot batch only.
 ''' Existing MW, KS, Q-Q and report-first transactions are not modified.</summary>

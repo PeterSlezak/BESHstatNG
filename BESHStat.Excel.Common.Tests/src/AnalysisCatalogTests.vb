@@ -6,7 +6,7 @@ Imports System.Collections.Generic
 Imports System.Linq
 Imports System.IO
 Imports System.Text.Json
-Imports BESHStatNG.ExcelCommon
+Imports BESHStatNG.Excel.Common
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
 
 ''' <summary>Batch 00.02: stable IDs, descriptor metadata, default factories and enum parity.</summary>

@@ -1,10 +1,11 @@
 Option Explicit On
 Option Strict On
+Imports BESHStatNG.Core
 
 Imports System
 Imports System.Collections.Generic
 
-Namespace ExcelCommon
+
     ''' <summary>
     ''' Small, detached presentation metadata for an already assembled Core block.
     ''' Coordinates are one-based and table-relative unless explicitly sheet-relative.
@@ -21,24 +22,24 @@ Namespace ExcelCommon
             Me.FooterRows = footerRows
             Me.TitleRows = titleRows
             PvalueColumns = New List(Of Integer)().AsReadOnly()
-            PvalueCells = New List(Of Global.BESHStatNG.ResultTableCellAddress)().AsReadOnly()
+            PvalueCells = New List(Of Global.BESHStatNG.Core.ResultTableCellAddress)().AsReadOnly()
         End Sub
 
-        Public Shared Function Capture(block As Global.BESHStatNG.ResultTableOutputBlock,
+        Public Shared Function Capture(block As Global.BESHStatNG.Core.ResultTableOutputBlock,
                                        Optional artifactId As String = "legacy-table",
                                        Optional sourceOrdinal As Integer? = Nothing) As ResultTablePresentationIntent
             If block Is Nothing OrElse block.Model Is Nothing Then Throw New ArgumentNullException(NameOf(block))
             Return New ResultTablePresentationIntent(block, artifactId, sourceOrdinal)
         End Function
 
-        Private Sub New(block As Global.BESHStatNG.ResultTableOutputBlock, artifactId As String, sourceOrdinal As Integer?)
+        Private Sub New(block As Global.BESHStatNG.Core.ResultTableOutputBlock, artifactId As String, sourceOrdinal As Integer?)
             Me.New(block.Model.HeaderTopRows, block.Model.HeaderLeftColumns, block.Model.FooterRows, block.Model.TitleRows)
             RowCount = block.Model.RowCount : ColumnCount = block.Model.ColumnCount
             StartRow = block.StartRow : StartColumn = block.StartColumn
             Me.ArtifactId = artifactId : Me.SourceOrdinal = sourceOrdinal
             IsResultTable = block.Model.IsResultTable
             PvalueColumns = New List(Of Integer)(block.Model.PvalueColumns).AsReadOnly()
-            PvalueCells = New List(Of Global.BESHStatNG.ResultTableCellAddress)(block.Model.PvalueCells).AsReadOnly()
+            PvalueCells = New List(Of Global.BESHStatNG.Core.ResultTableCellAddress)(block.Model.PvalueCells).AsReadOnly()
         End Sub
 
         Public ReadOnly Property HeaderTopRows As Integer
@@ -53,7 +54,7 @@ Namespace ExcelCommon
         Public ReadOnly Property SourceOrdinal As Integer?
         Public ReadOnly Property IsResultTable As Boolean
         Public ReadOnly Property PvalueColumns As IReadOnlyList(Of Integer)
-        Public ReadOnly Property PvalueCells As IReadOnlyList(Of Global.BESHStatNG.ResultTableCellAddress)
+        Public ReadOnly Property PvalueCells As IReadOnlyList(Of Global.BESHStatNG.Core.ResultTableCellAddress)
 
         ' Keep arithmetic lazy: native writers call these at their original operation
         ' positions, preserving checked-overflow and partial-formatting boundaries.
@@ -104,4 +105,3 @@ Namespace ExcelCommon
             Return OutputStyleRole.Body
         End Function
     End Class
-End Namespace

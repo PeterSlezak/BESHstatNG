@@ -2,9 +2,9 @@ Option Explicit On
 Option Strict On
 
 Imports System
-Imports BESHStatNG.regression
+Imports BESHStatNG.Core.regression
 
-Namespace Global.BESHStatNG
+
     ''' <summary>Detached curvature report. Arbitrary power weights do not imply sampling covariance.</summary>
     Public NotInheritable Class Nb2InferenceCandidateV1
         Private ReadOnly pInformation As Double(,)
@@ -121,11 +121,11 @@ Namespace Global.BESHStatNG
             Status = If(qualified, "JOINT_OBSERVED_NORMAL_WALD_CONDITIONAL_ON_IID_MODEL_AND_LOCAL_FIT", "UNAVAILABLE_SAMPLING_INFERENCE; OBJECTIVE_CURVATURE_ONLY")
             Dim tail As Double = confidenceAlpha / 2.0
             If tail <= 0.0 Then Throw New InvalidOperationException("Requested confidence level is outside the representable normal quantile domain.")
-            Dim critical As Double = -distributions.NormSInv(tail)
+            Dim critical As Double = -Global.BESHStatNG.Core.distributions.NormSInv(tail)
             If Double.IsNaN(critical) OrElse Double.IsInfinity(critical) Then Throw New InvalidOperationException("Requested confidence level is outside the representable normal quantile domain.")
             Lower = If(qualified, Estimate - critical * CurvatureStandardError, Double.NaN)
             Upper = If(qualified, Estimate + critical * CurvatureStandardError, Double.NaN)
-            TwoSidedP = If(qualified, 2.0 * distributions.PNorm(-Math.Abs(Estimate / CurvatureStandardError)), Double.NaN)
+            TwoSidedP = If(qualified, 2.0 * Global.BESHStatNG.Core.distributions.PNorm(-Math.Abs(Estimate / CurvatureStandardError)), Double.NaN)
             If qualified AndAlso (Double.IsNaN(Lower) OrElse Double.IsInfinity(Lower) OrElse Double.IsNaN(Upper) OrElse Double.IsInfinity(Upper) OrElse Double.IsNaN(TwoSidedP)) Then
                 Throw New InvalidOperationException("NB2 contrast uncertainty is not representable.")
             End If
@@ -176,12 +176,12 @@ Namespace Global.BESHStatNG
                 Dim b As Double, c As Double : Nb9Ratios(alphaValue * mm, b, c)
                 information(p, p) += wi * (sum - mm ^ 3 * c - yy * mm * mm / (denom * denom))
             Next
-            Dim fault As Integer = 0, chol As Double(,) = Matrix.MatrixFactorizationCore.Cholesky(information, fault, False)
+            Dim fault As Integer = 0, chol As Double(,) = Global.BESHStatNG.Core.Matrix.MatrixFactorizationCore.Cholesky(information, fault, False)
             If fault <> 0 Then Throw New InvalidOperationException("NB2 joint observed information unavailable.")
             Dim covariance(p, p) As Double
             For j As Integer = 0 To p
                 Dim basis(p) As Double : basis(j) = 1.0
-                Dim solution As Double() = Matrix.MatrixFactorizationCore.CholeskySolve(chol, basis)
+                Dim solution As Double() = Global.BESHStatNG.Core.Matrix.MatrixFactorizationCore.CholeskySolve(chol, basis)
                 For k As Integer = 0 To p
                     If Double.IsNaN(solution(k)) OrElse Double.IsInfinity(solution(k)) Then Throw New InvalidOperationException("NB2 joint covariance nonfinite.")
                     covariance(k, j) = solution(k)
@@ -191,4 +191,3 @@ Namespace Global.BESHStatNG
                                                pNb9TotalWeight, positive, unit, information, covariance)
         End Function
     End Class
-End Namespace

@@ -4,8 +4,8 @@ Option Infer On
 Imports System
 Imports System.Collections.Generic
 Imports System.Linq
-Imports BESHStatNG
-Imports BESHStatNG.CausalInference
+Imports BESHStatNG.Core, BESHStatNG
+Imports BESHStatNG.Core.CausalInference
 Public NotInheritable Class Psm25Legacy
     Public Shared Sub NormalizeFitOptionsForRunMethod(fitOptions As PsmComprehensiveFitOptions)
         Dim runMethod As PsmBackendRunMethod = fitOptions.RunMethod

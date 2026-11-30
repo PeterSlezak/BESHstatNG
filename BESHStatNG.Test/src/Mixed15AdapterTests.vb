@@ -1,26 +1,27 @@
 Option Explicit On
 Option Strict On
+Imports BESHStatNG.Core.AppInfrastructure
 Imports System
 Imports System.Collections.Generic
 Imports System.Linq
-Imports BESHStatNG
-Imports BESHStatNG.ExcelCommon
-Imports BESHStatNG.regression
+Imports BESHStatNG.Core, BESHStatNG
+Imports BESHStatNG.Excel.Common
+Imports BESHStatNG.Core.regression, BESHStatNG.regression
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
 
 <TestClass>
 Public Class Mixed15AdapterTests
     Private NotInheritable Class LoggerProbe
-        Implements AppInfrastructure.IAppLogger
+        Implements Global.BESHStatNG.Core.AppInfrastructure.IAppLogger
         Public ReadOnly Messages As New List(Of String)
-        Public Sub Message(value As String) Implements AppInfrastructure.IAppLogger.Info, AppInfrastructure.IAppLogger.Warn,
-            AppInfrastructure.IAppLogger.Debug, AppInfrastructure.IAppLogger.Trace, AppInfrastructure.IAppLogger.WriteError, AppInfrastructure.IAppLogger.Error
+        Public Sub Message(value As String) Implements Global.BESHStatNG.Core.AppInfrastructure.IAppLogger.Info, Global.BESHStatNG.Core.AppInfrastructure.IAppLogger.Warn,
+            Global.BESHStatNG.Core.AppInfrastructure.IAppLogger.Debug, Global.BESHStatNG.Core.AppInfrastructure.IAppLogger.Trace, Global.BESHStatNG.Core.AppInfrastructure.IAppLogger.WriteError, Global.BESHStatNG.Core.AppInfrastructure.IAppLogger.Error
             Messages.Add(value)
         End Sub
-        Public Sub Failure(ex As Exception, Optional message As String = Nothing) Implements AppInfrastructure.IAppLogger.Error
+        Public Sub Failure(ex As Exception, Optional message As String = Nothing) Implements Global.BESHStatNG.Core.AppInfrastructure.IAppLogger.Error
             Messages.Add(If(message, "") & ex.GetType().Name)
         End Sub
-        Public Sub WriteFailure(ex As Exception, message As String) Implements AppInfrastructure.IAppLogger.WriteError
+        Public Sub WriteFailure(ex As Exception, message As String) Implements Global.BESHStatNG.Core.AppInfrastructure.IAppLogger.WriteError
             Messages.Add(If(message, "") & ex.GetType().Name)
         End Sub
         Public Sub Dispose() Implements IDisposable.Dispose
@@ -29,9 +30,9 @@ Public Class Mixed15AdapterTests
 
     <TestMethod>
     Public Sub RealAdapterFactoriesPreserveExactlyOneOriginalFactorySideEffect()
-        Dim saved = AppInfrastructure.CoreServices.Logger, probe As New LoggerProbe
+        Dim saved = Global.BESHStatNG.Core.AppInfrastructure.CoreServices.Logger, probe As New LoggerProbe
         Try
-            AppInfrastructure.CoreServices.Logger = probe
+            Global.BESHStatNG.Core.AppInfrastructure.CoreServices.Logger = probe
             For Each row In Mixed15FittingTests.Aliases().Concat({New Object() {"R", "unknown"}, New Object() {"G", "unknown"}, New Object() {"R", Nothing}, New Object() {"G", Nothing}})
                 Dim side = CStr(row(0)), token = CStr(row(1)), originalError As String = Nothing, currentError As String = Nothing
                 Dim originalType As Type = Nothing, currentType As Type = Nothing
@@ -44,7 +45,7 @@ Public Class Mixed15AdapterTests
                 Dim expectedMessages = probe.Messages.ToArray()
                 probe.Messages.Clear()
                 Try
-                    currentType = If(side = "R", Global.BESHStatNG.ExcelCommon.MixedModelFittingOptions.CreateResidualStructure(token).GetType(), Global.BESHStatNG.ExcelCommon.MixedModelFittingOptions.CreateRandomStructure(token).GetType())
+                    currentType = If(side = "R", Global.BESHStatNG.Excel.Common.MixedModelFittingOptions.CreateResidualStructure(token).GetType(), Global.BESHStatNG.Excel.Common.MixedModelFittingOptions.CreateRandomStructure(token).GetType())
                 Catch ex As ApplicationException
                     currentError = ex.Message
                 End Try
@@ -59,7 +60,7 @@ Public Class Mixed15AdapterTests
             selection.DesignDiagnostics(Nothing)
             Assert.AreEqual(0, probe.Messages.Count, "Selection and portable diagnostics must remain silent.")
         Finally
-            AppInfrastructure.CoreServices.Logger = saved
+            Global.BESHStatNG.Core.AppInfrastructure.CoreServices.Logger = saved
         End Try
     End Sub
 
@@ -73,8 +74,8 @@ Public Class Mixed15AdapterTests
         raw.DataImportRawMatrix(values, {"response"}, firstSourceRow:=101)
         ' Existing accepted capture entry uses actual Windows caption projection.
         Dim workflow = Mixed14AdapterTests.Capture(key, f, original.Data, raw)
-        Dim residual = Global.BESHStatNG.ExcelCommon.MixedModelFittingOptions.CreateResidualStructure(workflow.Options.ResidualStructure)
-        Dim random = If(workflow.Kind = MixedModelWorkflowKind.LMM, Global.BESHStatNG.ExcelCommon.MixedModelFittingOptions.CreateRandomStructure(workflow.Options.RandomStructure), Nothing)
+        Dim residual = Global.BESHStatNG.Excel.Common.MixedModelFittingOptions.CreateResidualStructure(workflow.Options.ResidualStructure)
+        Dim random = If(workflow.Kind = MixedModelWorkflowKind.LMM, Global.BESHStatNG.Excel.Common.MixedModelFittingOptions.CreateRandomStructure(workflow.Options.RandomStructure), Nothing)
         Dim req = workflow.CreateAcquiredCoreRequest(residual, random)
         Assert.AreSame(residual, req.ResidualStruct)
         If random IsNot Nothing Then Assert.AreSame(random, req.RandomStruct)

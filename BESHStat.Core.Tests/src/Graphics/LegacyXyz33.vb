@@ -3,7 +3,7 @@ Option Explicit On
 
 
 
-Imports BESHStatNG
+Imports BESHStatNG, BESHStatNG.Core
 Imports System.Linq
 Imports System.Collections.Generic
 

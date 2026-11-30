@@ -36,7 +36,7 @@ class KsDocumentationTests(unittest.TestCase):
         self.assertIn('CumulativeDistributionPlotExcel.AddKsChart(writer.ws,spec,initialLeft,nextProvisionalTop)',host)
         self.assertIn('KsChartOutput64.Execute',host)
         renderer=(ROOT/'BESHstatNG/src/Graphics/CumulativeDistributionPlotExcel.vb').read_text(encoding='utf-8')
-        self.assertIn('prepared.Kind = ExcelCommon.KsPlotSeriesKind64.DPlus',renderer)
+        self.assertIn('prepared.Kind = Global.BESHStatNG.Excel.Common.KsPlotSeriesKind64.DPlus',renderer)
         self.assertNotIn('KolmogorovSmirnov62.Compute(',renderer)
         for name in ['fixed-uniform','fitted-normal']:
             svg=E.parse(DOCS/f'assets/images/kolmogorov-smirnov/{name}.svg').getroot()

@@ -1,11 +1,12 @@
 Option Explicit On
 Option Strict On
+Imports BESHStatNG.Core.WorksheetCompatibility
 
 Imports System
 Imports System.Collections.Generic
-Imports BESHStatNG.regression
+Imports BESHStatNG.Core.regression
 
-Namespace ExcelCommon
+
     Public NotInheritable Class UdfClassificationReportPreparation38
         Private Sub New()
         End Sub
@@ -187,9 +188,8 @@ Namespace ExcelCommon
         Public Shared Function ComputeBrierOutput(y() As Double, probabilities() As Double, weights() As Double,
                                                  missingValue As Object, includeHeader As Boolean) As Object
             Dim score As Double = BinaryClassificationCore.ComputeBrierScore(y, probabilities, weights)
-            Dim eventRate As Double = Global.BESHStatNG.WorksheetCompatibility.UdfNumericPreparation38.ComputeWeightedEventRate(y, weights)
+            Dim eventRate As Double = Global.BESHStatNG.Core.WorksheetCompatibility.UdfNumericPreparation38.ComputeWeightedEventRate(y, weights)
             Dim n As Double = If(weights Is Nothing, y.Length, System.Linq.Enumerable.Sum(weights))
             Return BuildBrierScoreUdfOutput(score, missingValue, n, eventRate, includeHeader)
         End Function
     End Class
-End Namespace

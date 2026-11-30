@@ -4,9 +4,9 @@ Option Infer On
 Imports System
 Imports System.Collections.Generic
 Imports System.Linq
-Imports BESHStatNG.CausalInference
+Imports BESHStatNG.Core.CausalInference
 
-Namespace ExcelCommon
+
     ''' <summary>Detached Core link identities, retaining order and multiplicity. SetId is never a source row.</summary>
     Public NotInheritable Class PsmMatchIdentity
         Friend Sub New(link As PsmMatchLink)
@@ -105,4 +105,3 @@ Namespace ExcelCommon
         Public ReadOnly Property Warnings As IReadOnlyList(Of String)
         Public ReadOnly Property CandidateDiagnostics As IReadOnlyList(Of String)
     End Class
-End Namespace

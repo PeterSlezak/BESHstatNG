@@ -5,7 +5,7 @@ Imports System.Collections.Generic
 Imports System.Diagnostics
 Imports System.Globalization
 Imports System.Text
-Imports BESHStatNG.AppInfrastructure
+Imports BESHStatNG.Core.AppInfrastructure
 
 Namespace regression
 
@@ -433,7 +433,7 @@ Namespace regression
             For pIteration = 0 To pMaxiter
                 CoreServices.Regression.ThrowIfCancellationRequested("Ordinal logistic regression calculation cancelled by user.")
                 If pIteration > 0 AndAlso CoreServices.Regression.IsInterruptionRequested() Then
-                    CoreServices.Log("Ordinal logistic regression calculation interrupted by user; returning latest accepted estimates.", AppInfrastructure.LogMsgType.Warn)
+                    CoreServices.Log("Ordinal logistic regression calculation interrupted by user; returning latest accepted estimates.", Global.BESHStatNG.Core.AppInfrastructure.LogMsgType.Warn)
                     Exit For
                 End If
 
@@ -456,7 +456,7 @@ Namespace regression
                     Dim gk(pK - 2) As Double, fk(pK - 2) As Double, sk(pK - 2) As Double
                     For k As Integer = 0 To pK - 2
                         Dim t As Double = alpha(k) - eta
-                        Dim cdf As Double = regression.Logit.LogisticStable(t)          ' F(t)
+                        Dim cdf As Double = Global.BESHStatNG.Core.regression.Logit.LogisticStable(t)          ' F(t)
                         gk(k) = cdf
                         Dim pdf As Double = cdf * (1.0 - cdf)      ' f(t) = F(1-F)
                         fk(k) = pdf
@@ -575,7 +575,7 @@ Namespace regression
                     info(r, r) += pRidge
                 Next
 
-                invInfo = Matrix.MatrixDecompositionCore.InvertMatrix(info, "CHOL")
+                invInfo = Global.BESHStatNG.Core.Matrix.MatrixDecompositionCore.InvertMatrix(info, "CHOL")
                 Dim stepVec() As Double = CategoricalLogitUtils.MatTimesVec(invInfo, g)
 
                 ' line search on b + s*step
@@ -622,7 +622,7 @@ Namespace regression
             Next pIteration
             If pIteration > -1 Then ReDim Preserve pItInfo(pItInfo.GetLength(0) - 1, pIteration)
             pIteration += 1
-            If Not converged Then CoreServices.Log("Algorithm Is diverging. Convergence not reached.", AppInfrastructure.LogMsgType.Warn)
+            If Not converged Then CoreServices.Log("Algorithm Is diverging. Convergence not reached.", Global.BESHStatNG.Core.AppInfrastructure.LogMsgType.Warn)
 
             ' store covariance at final b (one-pass behind is usually tiny at convergence,
             ' but we set pCov here to the last invInfo computed in-loop)
@@ -867,7 +867,7 @@ Namespace regression
                 ' chisq will be 0 (up to floating error) for intercept-only
             Else
                 Me.pModelChi2.DF1 = df
-                Me.pModelChi2.Pvalue = 1.0 - distributions.ChiSquareCDF(Me.pModelChi2.TestStatistics1, df)
+                Me.pModelChi2.Pvalue = 1.0 - Global.BESHStatNG.Core.distributions.ChiSquareCDF(Me.pModelChi2.TestStatistics1, df)
             End If
 
             pGOF = ComputeProfileDevianceGOF(b)
@@ -924,7 +924,7 @@ Namespace regression
 
             out.TestStatistics1 = 2.0 * (llSat - llModel)
             out.DF1 = Math.Max(1, G * (pK - 1) - kFull)
-            out.Pvalue = 1.0 - distributions.ChiSquareCDF(out.TestStatistics1, out.DF1)
+            out.Pvalue = 1.0 - Global.BESHStatNG.Core.distributions.ChiSquareCDF(out.TestStatistics1, out.DF1)
             Return out
         End Function
 
@@ -994,7 +994,7 @@ Namespace regression
             Dim prev As Double = 0.0
 
             For k As Integer = 0 To pK - 2
-                Dim Fk As Double = regression.Logit.LogisticStable(alpha(k) - eta)
+                Dim Fk As Double = Global.BESHStatNG.Core.regression.Logit.LogisticStable(alpha(k) - eta)
                 Dim pk As Double = If(k = 0, Fk, Fk - prev)
                 probs(k) = Math.Max(0.0R, pk)
                 prev = Fk
@@ -1178,7 +1178,7 @@ Namespace regression
 
                     Dim gk(pK - 2) As Double, fk(pK - 2) As Double, sk(pK - 2) As Double
                     For k As Integer = 0 To pK - 2
-                        Dim cdf As Double = regression.Logit.LogisticStable(a(k) - eta)
+                        Dim cdf As Double = Global.BESHStatNG.Core.regression.Logit.LogisticStable(a(k) - eta)
                         gk(k) = cdf
                         Dim pdf As Double = cdf * (1.0 - cdf)
                         fk(k) = pdf
@@ -1241,7 +1241,7 @@ Namespace regression
                     info(r, r) += pRidge
                 Next
 
-                Dim invInfo(,) As Double = Matrix.MatrixDecompositionCore.InvertMatrix(info, "CHOL")
+                Dim invInfo(,) As Double = Global.BESHStatNG.Core.Matrix.MatrixDecompositionCore.InvertMatrix(info, "CHOL")
                 Dim stepVec() As Double = CategoricalLogitUtils.MatTimesVec(invInfo, g)
 
                 Dim stepScale As Double = 1.0
@@ -1283,7 +1283,7 @@ Namespace regression
                 Dim probs(pK - 1) As Double
                 Dim prev As Double = 0.0
                 For k As Integer = 0 To pK - 2
-                    Dim Fk As Double = regression.Logit.LogisticStable(a(k) - eta)
+                    Dim Fk As Double = Global.BESHStatNG.Core.regression.Logit.LogisticStable(a(k) - eta)
                     probs(k) = If(k = 0, Fk, Fk - prev)
                     prev = Fk
                 Next
@@ -1351,7 +1351,7 @@ Namespace regression
 
             Dim gk(pK - 2) As Double, fk(pK - 2) As Double, sk(pK - 2) As Double
             For cat As Integer = 0 To pK - 2
-                Dim cdf As Double = regression.Logit.LogisticStable(alpha(cat) - eta)   ' F(t)
+                Dim cdf As Double = Global.BESHStatNG.Core.regression.Logit.LogisticStable(alpha(cat) - eta)   ' F(t)
                 gk(cat) = cdf
                 Dim pdf As Double = cdf * (1.0 - cdf)                      ' f(t)=F(1-F)
                 fk(cat) = pdf

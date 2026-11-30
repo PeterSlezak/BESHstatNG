@@ -2,7 +2,7 @@ Option Explicit On
 Option Strict On
 Imports System
 Imports System.Collections.Generic
-Imports BESHStatNG.AppInfrastructure
+Imports BESHStatNG.Core.AppInfrastructure
 
 Namespace parametric
     ''' <summary>NONSHIPPING bounded Games-Howell numerical policy candidate.
@@ -50,7 +50,7 @@ Namespace parametric
         Public Shared Function Survival(q As Double, groups As Integer, df As Double, ByRef remainingWork As Integer) As Probability
             Return Tail(q, groups, df, True, remainingWork)
         End Function
-        Private Shared Function Tail(q As Double, groups As Integer, df As Double, upperTail As Boolean, ByRef remainingWork As Integer, Optional workspace As distributions.StudentizedRangeIntegration.GamesHowellWorkspace = Nothing) As Probability
+        Private Shared Function Tail(q As Double, groups As Integer, df As Double, upperTail As Boolean, ByRef remainingWork As Integer, Optional workspace As Global.BESHStatNG.Core.distributions.StudentizedRangeIntegration.GamesHowellWorkspace = Nothing) As Probability
             Cancel()
             If Not Finite(q) OrElse q < 0.0R OrElse groups < 2 OrElse groups > 32 OrElse
                Not Finite(df) OrElse df < 1.0R OrElse df > 10000.0R OrElse remainingWork < 32 Then
@@ -60,18 +60,18 @@ Namespace parametric
             If groups = 2 AndAlso df <= 120.0R Then
                 Dim value As Double, logValue As Double
                 If upperTail Then
-                    value = 2.0R * distributions.T_RT(q / Math.Sqrt(2.0R), df)
+                    value = 2.0R * Global.BESHStatNG.Core.distributions.T_RT(q / Math.Sqrt(2.0R), df)
                     logValue = If(value > 0.0R, Math.Log(value), Double.NaN)
                 ElseIf q < 0.000001R Then
                     ' Integral of the even Student-t density around zero; the omitted
                     ' relative term is O(q^4), below1e-24 on this branch.
-                    logValue = Math.Log(q) + 0.5R * Math.Log(2.0R) + Math.Log(distributions.T_PDF(0.0R, df)) +
+                    logValue = Math.Log(q) + 0.5R * Math.Log(2.0R) + Math.Log(Global.BESHStatNG.Core.distributions.T_PDF(0.0R, df)) +
                         Math.Log(1.0R - (df + 1.0R) * q * q / (12.0R * df))
                     value = Math.Exp(logValue)
                 Else
                     Dim z As Double = q * q / (q * q + 2.0R * df)
-                    value = If(Finite(z) AndAlso z < 1.0R, distributions.RegularizedIncompleteBeta(z, 0.5R, df / 2.0R),
-                        1.0R - 2.0R * distributions.T_RT(q / Math.Sqrt(2.0R), df))
+                    value = If(Finite(z) AndAlso z < 1.0R, Global.BESHStatNG.Core.distributions.RegularizedIncompleteBeta(z, 0.5R, df / 2.0R),
+                        1.0R - 2.0R * Global.BESHStatNG.Core.distributions.T_RT(q / Math.Sqrt(2.0R), df))
                     logValue = If(value > 0.0R, Math.Log(value), Double.NaN)
                 End If
                 remainingWork -= 1
@@ -80,8 +80,8 @@ Namespace parametric
                     .EstimatedRelativeError = 0.000000000001R, .Evaluations = 1,
                     .Diagnostic = "Exact k=2 Student-t law; direct positive small CDF or SF. Zero without log-tail certificate is unavailable."}
             End If
-            Dim result As distributions.StudentizedRangeIntegration.Result =
-                distributions.StudentizedRangeIntegration.EvaluateGamesHowellProbability(q, df, groups, upperTail, remainingWork, workspace)
+            Dim result As Global.BESHStatNG.Core.distributions.StudentizedRangeIntegration.Result =
+                Global.BESHStatNG.Core.distributions.StudentizedRangeIntegration.EvaluateGamesHowellProbability(q, df, groups, upperTail, remainingWork, workspace)
             Return New Probability With {.Value = result.Value, .LogValue = result.LogProbability,
                 .EstimatedRelativeError = result.EstimatedRelativeError, .Evaluations = result.Evaluations,
                 .Available = result.Converged, .Diagnostic = If(result.Converged,
@@ -89,13 +89,13 @@ Namespace parametric
                 "Unavailable within per-call/request work or numerical accuracy contract.")}
         End Function
         Public Shared Function Critical(alpha As Double, groups As Integer, df As Double, ByRef remainingWork As Integer) As Probability
-            Return CriticalCore(alpha, groups, df, remainingWork, New distributions.StudentizedRangeIntegration.GamesHowellWorkspace())
+            Return CriticalCore(alpha, groups, df, remainingWork, New Global.BESHStatNG.Core.distributions.StudentizedRangeIntegration.GamesHowellWorkspace())
         End Function
-        Private Shared Function CriticalCore(alpha As Double, groups As Integer, df As Double, ByRef remainingWork As Integer, workspace As distributions.StudentizedRangeIntegration.GamesHowellWorkspace) As Probability
+        Private Shared Function CriticalCore(alpha As Double, groups As Integer, df As Double, ByRef remainingWork As Integer, workspace As Global.BESHStatNG.Core.distributions.StudentizedRangeIntegration.GamesHowellWorkspace) As Probability
             If Not Finite(alpha) OrElse alpha <= 0.0R OrElse alpha >= 1.0R Then Return New Probability With {.Value = Double.NaN, .Diagnostic = "Invalid alpha."}
             Dim startWork As Integer = remainingWork, upperTail As Boolean = alpha <= 0.5R
             Dim target As Double = If(upperTail, alpha, 1.0R - alpha), logTarget As Double = Math.Log(target)
-            Dim seed As Double = distributions.QTRNG0(1.0R - alpha, df, groups)
+            Dim seed As Double = Global.BESHStatNG.Core.distributions.QTRNG0(1.0R - alpha, df, groups)
             If Not Finite(seed) OrElse seed <= 0.0R Then seed = 2.0R
             Dim lo As Double = 0.0R, hi As Double = seed, flo As Double = Double.PositiveInfinity, fhi As Double
             Dim value As Probability = Nothing
@@ -167,7 +167,7 @@ Namespace parametric
                 If Not Finite(vars(g)) OrElse vars(g) < 0.0R OrElse (varying AndAlso vars(g) = 0.0R) Then Throw New ArithmeticException("Games-Howell variance unavailable at the requested numerical scale.")
             Next
             Dim remaining As Integer = maximumWork, packet As New Packet()
-            Dim workspace As New distributions.StudentizedRangeIntegration.GamesHowellWorkspace()
+            Dim workspace As New Global.BESHStatNG.Core.distributions.StudentizedRangeIntegration.GamesHowellWorkspace()
             Dim criticals As New Dictionary(Of Long, Double)()
             Dim tails As New Dictionary(Of Tuple(Of Long, Long), Double)()
             For i As Integer = 0 To k - 2

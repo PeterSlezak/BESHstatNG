@@ -3,7 +3,7 @@ Option Strict On
 Imports System
 Imports System.Globalization
 Imports System.Linq
-Imports BESHStatNG
+Imports BESHStatNG, BESHStatNG.Core
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
 
 <TestClass>

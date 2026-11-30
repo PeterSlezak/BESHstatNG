@@ -1,4 +1,6 @@
 ﻿Option Explicit On
+Imports BESHStatNG.Core
+Imports BESHStatNG.Core.parametric
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
 Imports System
 Imports System.Globalization
@@ -46,7 +48,7 @@ Public Class Parametric_Module_Tests
         Dim g1() As Double = {1, 2, 3, 4, 5}
         Dim g2() As Double = {2, 3, 4, 5, 6}
 
-        Dim tt As New BESHStatNG.parametric.UnpairedTtest(New Double()() {g1, g2}, New String() {"G1", "G2"})
+        Dim tt As New Global.BESHStatNG.Core.parametric.UnpairedTtest(New Double()() {g1, g2}, New String() {"G1", "G2"})
         Dim res = tt.compute()
 
         Dim n1 = g1.Length
@@ -90,7 +92,7 @@ Public Class Parametric_Module_Tests
             {14, 14.0}
         }
 
-        Dim pt As New BESHStatNG.parametric.PairedTtest(x, New String() {"pre", "post"})
+        Dim pt As New Global.BESHStatNG.Core.parametric.PairedTtest(x, New String() {"pre", "post"})
         Dim res = pt.compute()
 
         Dim n As Integer = x.GetLength(0)
@@ -116,7 +118,7 @@ Public Class Parametric_Module_Tests
         Dim b() As Double = {2, 3, 4}
         Dim c() As Double = {5, 6, 7}
 
-        Dim ow As New BESHStatNG.parametric.OneWayANOVA(New Double()() {a, b, c}, New String() {"A", "B", "C"})
+        Dim ow As New Global.BESHStatNG.Core.parametric.OneWayANOVA(New Double()() {a, b, c}, New String() {"A", "B", "C"})
         Dim tab As Object(,) = ow.compute()
 
         ' Closed-form ANOVA components (matches Parametric.vb)
@@ -154,9 +156,9 @@ Public Class Parametric_Module_Tests
         Dim b() As Double = {2, 2, 2, 2, 2}
         Dim c() As Double = {3, 3, 3, 3, 3}
 
-        Dim ow As New BESHStatNG.parametric.OneWayANOVA(New Double()() {a, b, c}, New String() {"A", "B", "C"})
+        Dim ow As New Global.BESHStatNG.Core.parametric.OneWayANOVA(New Double()() {a, b, c}, New String() {"A", "B", "C"})
         ow.compute() ' ensure ANOVA table exists for post-hoc dependencies
-        Dim welch As BESHStatNG.TestResult = ow.WelshANOVA()
+        Dim welch As Global.BESHStatNG.Core.TestResult = ow.WelshANOVA()
 
         ' In Parametric.vb WelshANOVA returns:
         '   TestStatistics1 = F*
@@ -178,7 +180,7 @@ Public Class Parametric_Module_Tests
         Dim b() As Double = {2, 3, 4}
         Dim c() As Double = {5, 6, 7}
 
-        Dim ow As New BESHStatNG.parametric.OneWayANOVA(New Double()() {a, b, c}, New String() {"A", "B", "C"})
+        Dim ow As New Global.BESHStatNG.Core.parametric.OneWayANOVA(New Double()() {a, b, c}, New String() {"A", "B", "C"})
         ow.compute()
 
         ' Fisher LSD
@@ -216,15 +218,15 @@ Public Class Parametric_Module_Tests
             {9, 10, 12}
         }
 
-        Dim rm As New BESHStatNG.parametric.OneWayRmANOVA(x, New String() {"C1", "C2", "C3"})
+        Dim rm As New Global.BESHStatNG.Core.parametric.OneWayRmANOVA(x, New String() {"C1", "C2", "C3"})
         Dim tab As Object(,) = rm.compute()
         Assert.IsNotNull(tab)
 
-        Dim gg As BESHStatNG.TestResult = rm.GreenhouseGeisser()
+        Dim gg As Global.BESHStatNG.Core.TestResult = rm.GreenhouseGeisser()
         Assert.IsTrue(gg.TestStatistics1 >= 0, "GG statistic should be non-negative")
         Assert.IsTrue(gg.Pvalue >= 0 AndAlso gg.Pvalue <= 1, "GG p out of range")
 
-        Dim hf As BESHStatNG.TestResult = rm.HuyhnFeldt()
+        Dim hf As Global.BESHStatNG.Core.TestResult = rm.HuyhnFeldt()
         Assert.IsTrue(hf.TestStatistics1 >= 0, "HF statistic should be non-negative")
         Assert.IsTrue(hf.Pvalue >= 0 AndAlso hf.Pvalue <= 1, "HF p out of range")
     End Sub
@@ -240,7 +242,7 @@ Public Class Parametric_Module_Tests
             {9, 10, 12}
         }
 
-        Dim rm As New BESHStatNG.parametric.OneWayRmANOVA(x, New String() {"C1", "C2", "C3"})
+        Dim rm As New Global.BESHStatNG.Core.parametric.OneWayRmANOVA(x, New String() {"C1", "C2", "C3"})
         rm.compute()
 
         Dim tuk As Object(,) = rm.Tukey()
@@ -273,7 +275,7 @@ Public Class Parametric_Module_Tests
             {"G2", "S4", 19.0}
         }
 
-        Dim tw As New BESHStatNG.parametric.TwoWayNestedANOVA(x, {"var1", "var2", "var3"})
+        Dim tw As New Global.BESHStatNG.Core.parametric.TwoWayNestedANOVA(x, {"var1", "var2", "var3"})
         Dim tab As Object(,) = tw.compute()
         Assert.IsNotNull(tab)
         Assert.IsTrue(tab.GetLength(0) >= 3, "Expected at least 3 rows in nested ANOVA table")
@@ -298,8 +300,8 @@ Public Class Parametric_Module_Tests
             {4, 4}
         }
 
-        Dim ht As New BESHStatNG.parametric.HotelingsT_independent(x1, x2, New String() {"V1", "V2"})
-        Dim resEq As BESHStatNG.TestResult = ht.calculate(True)
+        Dim ht As New Global.BESHStatNG.Core.parametric.HotelingsT_independent(x1, x2, New String() {"V1", "V2"})
+        Dim resEq As Global.BESHStatNG.Core.TestResult = ht.calculate(True)
         Assert.IsTrue(resEq.TestStatistics1 >= 0, "Hotelling T2 should be non-negative")
         Assert.IsTrue(resEq.Pvalue >= 0 AndAlso resEq.Pvalue <= 1, "p out of range")
 
@@ -322,7 +324,7 @@ Public Class Parametric_Module_Tests
         }
         Dim mu() As Double = {2.5, 2.0}
 
-        Dim ht As New BESHStatNG.parametric.HotelingsT_single(x, mu, New String() {"V1", "V2"})
+        Dim ht As New Global.BESHStatNG.Core.parametric.HotelingsT_single(x, mu, New String() {"V1", "V2"})
         Dim res = ht.calculate()
         Assert.IsTrue(res.TestStatistics1 >= 0, "T2 should be non-negative")
         Assert.IsTrue(res.Pvalue >= 0 AndAlso res.Pvalue <= 1, "p out of range")
@@ -349,7 +351,7 @@ Public Class Parametric_Module_Tests
             {4, 4}
         }
 
-        Dim ht As New BESHStatNG.parametric.HotelingsT_paired(x1, x2, New String() {"V1", "V2"})
+        Dim ht As New Global.BESHStatNG.Core.parametric.HotelingsT_paired(x1, x2, New String() {"V1", "V2"})
         Dim res = ht.calculate()
         Assert.IsTrue(res.TestStatistics1 >= 0, "Paired T2 should be non-negative")
         Assert.IsTrue(res.Pvalue >= 0 AndAlso res.Pvalue <= 1, "p out of range")
@@ -366,7 +368,7 @@ Public Class Parametric_Module_Tests
 
         Assert.ThrowsException(Of ArgumentException)(
             Sub()
-                Dim a_ = New BESHStatNG.parametric.UnpairedTtest(New Double()() {g1, g2}, New String() {"G1", "G2"})
+                Dim a_ = New Global.BESHStatNG.Core.parametric.UnpairedTtest(New Double()() {g1, g2}, New String() {"G1", "G2"})
             End Sub)
     End Sub
 
@@ -375,7 +377,7 @@ Public Class Parametric_Module_Tests
         Dim a() As Double = {1, 2, 3}
         Assert.ThrowsException(Of ArgumentException)(
             Sub()
-                Dim a_ = New BESHStatNG.parametric.OneWayANOVA(New Double()() {a}, New String() {"A"})
+                Dim a_ = New Global.BESHStatNG.Core.parametric.OneWayANOVA(New Double()() {a}, New String() {"A"})
             End Sub)
     End Sub
 

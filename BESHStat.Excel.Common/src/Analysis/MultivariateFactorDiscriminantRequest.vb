@@ -3,9 +3,9 @@ Option Strict On
 Imports System
 Imports System.Collections.Generic
 Imports System.Linq
-Imports BESHStatNG.Multivariate
+Imports BESHStatNG.Core.Multivariate
 
-Namespace ExcelCommon
+
     ''' <summary>Existing Data-sheet layout, never a second matrix store. All positions
     ''' are one-based output positions; source identities are supplied by the host.</summary>
     Public NotInheritable Class MultivariateModelDataSection
@@ -146,4 +146,3 @@ Namespace ExcelCommon
             _options.ConfigureValidation(model)
         End Sub
     End Class
-End Namespace

@@ -1,14 +1,16 @@
 Option Explicit On
 Option Strict On
 Option Infer On
+Imports BESHStatNG.Core
+Imports BESHStatNG.Core.DataManagement
 
 Imports System
 Imports System.Collections
 Imports System.Collections.Generic
 Imports System.Linq
-Imports BESHStatNG.AppInfrastructure
-Imports BESHStatNG.CausalInference
-Imports BESHStatNG.ExcelCommon
+Imports BESHStatNG.Core.AppInfrastructure, BESHStatNG.AppInfrastructure
+Imports BESHStatNG.Core.CausalInference
+Imports BESHStatNG.Excel.Common
 Imports Microsoft.Office.Interop.Excel
 
 ''' <summary>
@@ -350,7 +352,7 @@ Public Class psmData
             Return
         End If
 
-        Me.SubsetByRowIdValues(Global.BESHStatNG.DataManagement.RowArrayUtilities.FindCommonItems(Me.RowIds, commonRows))
+        Me.SubsetByRowIdValues(Global.BESHStatNG.Core.DataManagement.RowArrayUtilities.FindCommonItems(Me.RowIds, commonRows))
         SubsetChildDataObject(OutcomeData, commonRows)
         SubsetChildDataObject(SuppliedScoreData, commonRows)
         SubsetChildDataObject(IdData, commonRows)
@@ -370,7 +372,7 @@ Public Class psmData
 
     Private Shared Sub SubsetChildDataObject(data As DataObj, commonRows As Integer())
         If data Is Nothing Then Return
-        data.SubsetByRowIdValues(Global.BESHStatNG.DataManagement.RowArrayUtilities.FindCommonItems(data.RowIds, commonRows))
+        data.SubsetByRowIdValues(Global.BESHStatNG.Core.DataManagement.RowArrayUtilities.FindCommonItems(data.RowIds, commonRows))
     End Sub
 
     Private Sub BuildPsmInput(treatmentKey As String,

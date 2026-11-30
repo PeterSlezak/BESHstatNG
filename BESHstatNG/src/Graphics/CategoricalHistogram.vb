@@ -1,6 +1,7 @@
 Option Explicit On
 Option Strict Off
 Option Infer On
+Imports BESHStatNG.Core
 
 Imports System
 Imports System.Collections.Generic

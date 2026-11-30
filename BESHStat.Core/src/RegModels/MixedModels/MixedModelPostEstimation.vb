@@ -1,7 +1,7 @@
 Option Explicit On
 Option Strict On
 
-Imports BESHStatNG.Matrix
+Imports BESHStatNG.Core.Matrix
 
 Namespace regression
 
@@ -21,7 +21,7 @@ Namespace regression
             Dim list As New List(Of Double)
 
             For Each v As Double In values
-                If Not AppInfrastructure.IsFinite(v) Then Continue For
+                If Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(v) Then Continue For
 
                 Dim exists As Boolean = False
                 For Each old As Double In list
@@ -40,7 +40,7 @@ Namespace regression
 
 
         Public Function NearlyEqual(a As Double, b As Double) As Boolean
-            If Not AppInfrastructure.IsFinite(a) OrElse Not AppInfrastructure.IsFinite(b) Then Return False
+            If Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(a) OrElse Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(b) Then Return False
 
             Dim tol As Double = 0.000000001 * Math.Max(1.0, Math.Max(Math.Abs(a), Math.Abs(b)))
             Return Math.Abs(a - b) <= tol
@@ -48,7 +48,7 @@ Namespace regression
 
 
         Public Function FormatProfileValue(v As Double) As String
-            If Not AppInfrastructure.IsFinite(v) Then Return String.Empty
+            If Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(v) Then Return String.Empty
             If Math.Abs(v - Math.Round(v)) < 0.000000001 Then Return Convert.ToInt64(Math.Round(v)).ToString(System.Globalization.CultureInfo.InvariantCulture)
             Return v.ToString("G6", System.Globalization.CultureInfo.InvariantCulture)
         End Function
@@ -193,7 +193,7 @@ Namespace regression
                                                                   krInf,
                                                                   alpha:=0.05,
                                                                   diagnostic:=krMsg) Then
-                    If krInf IsNot Nothing AndAlso AppInfrastructure.IsFinite(krInf.DF) AndAlso krInf.DF > 0.0 Then
+                    If krInf IsNot Nothing AndAlso Global.BESHStatNG.Core.AppInfrastructure.IsFinite(krInf.DF) AndAlso krInf.DF > 0.0 Then
                         Return krInf.DF
                     End If
                 End If
@@ -204,7 +204,7 @@ Namespace regression
             Dim minDf As Double = Double.PositiveInfinity
 
             For Each df As Double In result.BetaDF
-                If AppInfrastructure.IsFinite(df) AndAlso df > 0.0 Then
+                If Global.BESHStatNG.Core.AppInfrastructure.IsFinite(df) AndAlso df > 0.0 Then
                     If df < minDf Then minDf = df
                 End If
             Next
@@ -274,17 +274,17 @@ Namespace regression
                 diagnostic = "Kenward-Roger linear inference unavailable; ordinary covariance fallback used. " & krMsg
             End If
 
-            Dim alphaUse As Double = AppInfrastructure.NormalizeAlpha(alpha)
+            Dim alphaUse As Double = Global.BESHStatNG.Core.AppInfrastructure.NormalizeAlpha(alpha)
 
             estimate = LinearEstimate(linearRow, result.Beta)
 
             Dim varEst As Double = LinearCombinationVariance(linearRow, result.VarBeta)
-            standardError = If(varEst >= 0.0 AndAlso AppInfrastructure.IsFinite(varEst), Math.Sqrt(varEst), Double.NaN)
+            standardError = If(varEst >= 0.0 AndAlso Global.BESHStatNG.Core.AppInfrastructure.IsFinite(varEst), Math.Sqrt(varEst), Double.NaN)
 
             df = ResolveLinearEstimateDF(result, linearRow)
             ComputeLinearInference(estimate, standardError, df, alphaUse, statistic, pValue, lowerCI, upperCI)
 
-            Return AppInfrastructure.IsFinite(estimate) AndAlso AppInfrastructure.IsFinite(standardError)
+            Return Global.BESHStatNG.Core.AppInfrastructure.IsFinite(estimate) AndAlso Global.BESHStatNG.Core.AppInfrastructure.IsFinite(standardError)
         End Function
 
         Public Function BuildLinearEstimateResultTable(title As String,
@@ -293,11 +293,11 @@ Namespace regression
                                                counts As List(Of Integer),
                                                result As MixedModelResult,
                                                alpha As Double,
-                                               footnote As String) As Global.BESHStatNG.ResultTable
+                                               footnote As String) As Global.BESHStatNG.Core.ResultTable
             If rowLabels Is Nothing OrElse lRows Is Nothing OrElse result Is Nothing Then Return Nothing
             If rowLabels.Length <> lRows.Count Then Return Nothing
 
-            Dim alphaUse As Double = AppInfrastructure.NormalizeAlpha(alpha)
+            Dim alphaUse As Double = Global.BESHStatNG.Core.AppInfrastructure.NormalizeAlpha(alpha)
             Dim n As Integer = lRows.Count
             Dim body(n - 1, 7) As Object
 
@@ -331,14 +331,14 @@ Namespace regression
                 body(i, 0) = If(counts IsNot Nothing AndAlso i < counts.Count, counts(i), Nothing)
                 body(i, 1) = est
                 body(i, 2) = se
-                body(i, 3) = If(AppInfrastructure.IsFinite(df) AndAlso df > 0.0, CType(df, Object), String.Empty)
+                body(i, 3) = If(Global.BESHStatNG.Core.AppInfrastructure.IsFinite(df) AndAlso df > 0.0, CType(df, Object), String.Empty)
                 body(i, 4) = stat
                 body(i, 5) = pv
                 body(i, 6) = lo
                 body(i, 7) = hi
             Next
 
-            Dim t As New Global.BESHStatNG.ResultTable
+            Dim t As New Global.BESHStatNG.Core.ResultTable
             t.AddTitle(title)
             t.SetBody(body)
             t.AddHeaderTopRow({"N", "Estimate", "Std. Error", "DF", statLabel, pLabel, "Lower " & levelText, "Upper " & levelText})
@@ -356,11 +356,11 @@ Namespace regression
                                                lRows As List(Of Double()),
                                                result As MixedModelResult,
                                                alpha As Double,
-                                               footnote As String) As Global.BESHStatNG.ResultTable
+                                               footnote As String) As Global.BESHStatNG.Core.ResultTable
             If rowLabels Is Nothing OrElse lRows Is Nothing OrElse result Is Nothing Then Return Nothing
             If rowLabels.Length <> lRows.Count Then Return Nothing
 
-            Dim alphaUse As Double = AppInfrastructure.NormalizeAlpha(alpha)
+            Dim alphaUse As Double = Global.BESHStatNG.Core.AppInfrastructure.NormalizeAlpha(alpha)
             Dim n As Integer = lRows.Count
             Dim body(n - 1, 6) As Object
 
@@ -393,14 +393,14 @@ Namespace regression
 
                 body(i, 0) = est
                 body(i, 1) = se
-                body(i, 2) = If(AppInfrastructure.IsFinite(df) AndAlso df > 0.0, CType(df, Object), String.Empty)
+                body(i, 2) = If(Global.BESHStatNG.Core.AppInfrastructure.IsFinite(df) AndAlso df > 0.0, CType(df, Object), String.Empty)
                 body(i, 3) = stat
                 body(i, 4) = pv
                 body(i, 5) = lo
                 body(i, 6) = hi
             Next
 
-            Dim t As New Global.BESHStatNG.ResultTable
+            Dim t As New Global.BESHStatNG.Core.ResultTable
             t.AddTitle(title)
             t.SetBody(body)
             t.AddHeaderTopRow({"Estimate", "Std. Error", "DF", statLabel, pLabel, "Lower " & levelText, "Upper " & levelText})
@@ -426,30 +426,30 @@ Namespace regression
             lo = Double.NaN
             hi = Double.NaN
 
-            If se > 0.0 AndAlso AppInfrastructure.IsFinite(se) AndAlso AppInfrastructure.IsFinite(est) Then
+            If se > 0.0 AndAlso Global.BESHStatNG.Core.AppInfrastructure.IsFinite(se) AndAlso Global.BESHStatNG.Core.AppInfrastructure.IsFinite(est) Then
                 stat = est / se
 
-                If AppInfrastructure.IsFinite(df) AndAlso df > 0.0 Then
-                    pv = Global.BESHStatNG.distributions.Distributions.T_2T(Math.Abs(stat), df)
-                    Dim crit As Double = Global.BESHStatNG.distributions.Distributions.T_Inv_2T(alpha, df)
+                If Global.BESHStatNG.Core.AppInfrastructure.IsFinite(df) AndAlso df > 0.0 Then
+                    pv = Global.BESHStatNG.Core.distributions.Distributions.T_2T(Math.Abs(stat), df)
+                    Dim crit As Double = Global.BESHStatNG.Core.distributions.Distributions.T_Inv_2T(alpha, df)
                     lo = est - crit * se
                     hi = est + crit * se
                 Else
-                    pv = 2.0 * (1.0 - Global.BESHStatNG.distributions.Distributions.PNorm(Math.Abs(stat)))
-                    Dim crit As Double = Global.BESHStatNG.distributions.Distributions.NormSInv(1.0 - alpha / 2.0)
+                    pv = 2.0 * (1.0 - Global.BESHStatNG.Core.distributions.Distributions.PNorm(Math.Abs(stat)))
+                    Dim crit As Double = Global.BESHStatNG.Core.distributions.Distributions.NormSInv(1.0 - alpha / 2.0)
                     lo = est - crit * se
                     hi = est + crit * se
                 End If
             End If
 
-            If AppInfrastructure.IsFinite(pv) Then
+            If Global.BESHStatNG.Core.AppInfrastructure.IsFinite(pv) Then
                 If pv < 0.0 Then pv = 0.0
                 If pv > 1.0 Then pv = 1.0
             End If
         End Sub
 
 
-        Private Sub AddLinearEstimateFootnote(t As Global.BESHStatNG.ResultTable,
+        Private Sub AddLinearEstimateFootnote(t As Global.BESHStatNG.Core.ResultTable,
                                               result As MixedModelResult,
                                               isContrast As Boolean)
             If t Is Nothing OrElse result Is Nothing Then Exit Sub

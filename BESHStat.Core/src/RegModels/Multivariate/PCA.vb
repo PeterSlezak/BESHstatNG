@@ -3,9 +3,9 @@ Option Strict On
 Option Infer On
 Imports System
 Imports System.Linq
-Imports BESHStatNG.DataManagement
-Imports BESHStatNG.Matrix
-Imports BESHStatNG.AppInfrastructure
+Imports BESHStatNG.Core.DataManagement
+Imports BESHStatNG.Core.Matrix
+Imports BESHStatNG.Core.AppInfrastructure
 
 Namespace Multivariate
 

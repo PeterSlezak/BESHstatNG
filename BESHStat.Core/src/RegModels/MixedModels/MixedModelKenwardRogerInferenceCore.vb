@@ -3,7 +3,7 @@ Option Strict On
 
 Imports System
 Imports System.Collections.Generic
-Imports BESHStatNG.Matrix
+Imports BESHStatNG.Core.Matrix
 
 Namespace regression
 
@@ -136,7 +136,7 @@ Namespace regression
                 Next
             Next
 
-            If Not AppInfrastructure.IsFinite(a1) OrElse Not AppInfrastructure.IsFinite(a2) Then
+            If Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(a1) OrElse Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(a2) Then
                 diagnostic = "KR moment components A1/A2 are not finite."
                 Return False
             End If
@@ -174,9 +174,9 @@ Namespace regression
 
             Dim vStar As Double = (2.0 / qD) * ((1.0 + c1 * bb) / ((1.0 - c2 * bb) * (1.0 - c2 * bb) * (1.0 - c3 * bb)))
             Dim rho As Double = vStar / (2.0 * eStar * eStar)
-            If Not AppInfrastructure.IsFinite(eStar) OrElse eStar <= 0.0 OrElse
-               Not AppInfrastructure.IsFinite(vStar) OrElse vStar <= 0.0 OrElse
-               Not AppInfrastructure.IsFinite(rho) Then
+            If Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(eStar) OrElse eStar <= 0.0 OrElse
+               Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(vStar) OrElse vStar <= 0.0 OrElse
+               Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(rho) Then
                 diagnostic = "KR moment-matched E*, V*, or rho is invalid."
                 Return False
             End If
@@ -187,12 +187,12 @@ Namespace regression
                 Return False
             End If
             Dim denDf As Double = 4.0 + (qD + 2.0) / dfDenom
-            If Not AppInfrastructure.IsFinite(denDf) OrElse denDf <= 2.0 Then
+            If Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(denDf) OrElse denDf <= 2.0 Then
                 diagnostic = "Computed KR denominator DF is not greater than 2 and finite."
                 Return False
             End If
             Dim lambda As Double = denDf / (eStar * (denDf - 2.0))
-            If Not AppInfrastructure.IsFinite(lambda) OrElse lambda <= 0.0 Then
+            If Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(lambda) OrElse lambda <= 0.0 Then
                 diagnostic = "Computed KR F scaling lambda is not positive and finite."
                 Return False
             End If
@@ -233,7 +233,7 @@ Namespace regression
                 Next
                 maxRowNorm = Math.Max(maxRowNorm, Math.Sqrt(nrm))
             Next
-            If maxRowNorm <= 0.0 OrElse Not AppInfrastructure.IsFinite(maxRowNorm) Then
+            If maxRowNorm <= 0.0 OrElse Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(maxRowNorm) Then
                 diagnostic = "All rows in L are numerically zero."
                 Return False
             End If
@@ -252,7 +252,7 @@ Namespace regression
                     Next
                 Next
                 Dim norm As Double = MatrixArithmeticCore.VectorNorm(work)
-                If norm > tol AndAlso AppInfrastructure.IsFinite(norm) Then
+                If norm > tol AndAlso Global.BESHStatNG.Core.AppInfrastructure.IsFinite(norm) Then
                     For c As Integer = 0 To p - 1
                         work(c) /= norm
                     Next

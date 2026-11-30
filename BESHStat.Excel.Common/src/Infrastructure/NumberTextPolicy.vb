@@ -4,7 +4,7 @@ Option Strict On
 Imports System
 Imports System.Globalization
 
-Namespace ExcelCommon
+
     ''' <summary>Pure legacy numeric text decisions. Hosts acquire cultures and retain
     ''' fallback evaluation order, field-specific errors, clocks and controls.</summary>
     Public NotInheritable Class NumberTextPolicy
@@ -42,4 +42,3 @@ Namespace ExcelCommon
             Return value.ToString("0.######", CultureInfo.InvariantCulture)
         End Function
     End Class
-End Namespace

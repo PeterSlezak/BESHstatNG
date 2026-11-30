@@ -1,13 +1,15 @@
 ﻿Option Explicit On
 Option Strict On
 Option Infer On
+Imports BESHStatNG.Core
+Imports BESHStatNG.Excel.Common
 
 Imports System
 Imports System.Collections.Generic
 Imports System.Drawing
 Imports System.Globalization
 Imports System.Windows.Forms
-Imports BESHStatNG.AppInfrastructure
+Imports BESHStatNG.Core.AppInfrastructure, BESHStatNG.AppInfrastructure
 Imports Microsoft.Office.Interop.Excel
 
 Public Class Ui01DumbbellPlot
@@ -557,9 +559,9 @@ Public Class Ui01DumbbellPlot
         Dim secondRowIsData As Boolean = IsAxisDataValue(firstValues(1)) AndAlso IsAxisDataValue(secondValues(1))
 
         If Not firstRowIsData AndAlso secondRowIsData Then
-            categories = Global.BESHStatNG.ExcelCommon.VectorHeaderTailPolicy.DropFirstOrEmpty(categories)
-            firstValues = Global.BESHStatNG.ExcelCommon.VectorHeaderTailPolicy.DropFirstOrEmpty(firstValues)
-            secondValues = Global.BESHStatNG.ExcelCommon.VectorHeaderTailPolicy.DropFirstOrEmpty(secondValues)
+            categories = Global.BESHStatNG.Excel.Common.VectorHeaderTailPolicy.DropFirstOrEmpty(categories)
+            firstValues = Global.BESHStatNG.Excel.Common.VectorHeaderTailPolicy.DropFirstOrEmpty(firstValues)
+            secondValues = Global.BESHStatNG.Excel.Common.VectorHeaderTailPolicy.DropFirstOrEmpty(secondValues)
         End If
     End Sub
 
@@ -573,8 +575,8 @@ Public Class Ui01DumbbellPlot
         If categories.Length < 2 OrElse values.Length < 2 Then Return
 
         If Not IsAxisDataValue(values(0)) AndAlso IsAxisDataValue(values(1)) Then
-            categories = Global.BESHStatNG.ExcelCommon.VectorHeaderTailPolicy.DropFirstOrEmpty(categories)
-            values = Global.BESHStatNG.ExcelCommon.VectorHeaderTailPolicy.DropFirstOrEmpty(values)
+            categories = Global.BESHStatNG.Excel.Common.VectorHeaderTailPolicy.DropFirstOrEmpty(categories)
+            values = Global.BESHStatNG.Excel.Common.VectorHeaderTailPolicy.DropFirstOrEmpty(values)
         End If
     End Sub
 
@@ -715,14 +717,14 @@ Public Class Ui01DumbbellPlot
                 Dim auxiliaryValues As Object() = ReadRangeVector(BuildBoundedRange(auxiliaryValueRange, auxiliaryLastRow))
                 RemoveAuxiliaryHeaderIfPresent(auxiliaryCategories, auxiliaryValues)
 
-                result = Global.BESHStatNG.DumbbellPlotCore.ComputeWithAuxiliary(categories,
+                result = Global.BESHStatNG.Core.DumbbellPlotCore.ComputeWithAuxiliary(categories,
                                                            firstValues,
                                                            secondValues,
                                                            auxiliaryCategories,
                                                            auxiliaryValues,
                                                            options)
             Else
-                result = Global.BESHStatNG.DumbbellPlotCore.Compute(categories, firstValues, secondValues, options)
+                result = Global.BESHStatNG.Core.DumbbellPlotCore.Compute(categories, firstValues, secondValues, options)
             End If
 
             Dim appearance As DumbbellPlotAppearance = Me.GetPlotAppearance()

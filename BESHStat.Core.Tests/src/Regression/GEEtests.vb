@@ -1,6 +1,7 @@
 ﻿Option Explicit On
 Option Infer On
 Option Strict Off
+Imports BESHStatNG.Core.Matrix
 
 Imports System
 Imports System.Collections.Generic
@@ -9,9 +10,9 @@ Imports System.IO
 Imports System.Linq
 Imports System.Reflection
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
-Imports BESHStatNG
-Imports BESHStatNG.regression
-Imports BESHStatNG.distributions
+Imports BESHStatNG, BESHStatNG.Core
+Imports BESHStatNG.Core.regression
+Imports BESHStatNG.Core.distributions
 
 <TestClass>
 Public Class GEE_Tests
@@ -667,8 +668,8 @@ Public Class GEE_Tests
         glm.Fit(1)
         Dim naive As Double(,) = glm.VarCovar
 
-        Dim naiveInv As Double(,) = Matrix.MatrixDecompositionCore.InvertMatrix(naive)
-        Dim tmp As Double(,) = Matrix.MatrixArithmeticCore.Multiply(naiveInv, covRobust)
+        Dim naiveInv As Double(,) = Global.BESHStatNG.Core.Matrix.MatrixDecompositionCore.InvertMatrix(naive)
+        Dim tmp As Double(,) = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Multiply(naiveInv, covRobust)
         Dim trace As Double = 0.0
         For k As Integer = 0 To tmp.GetLength(0) - 1
             trace += tmp(k, k)

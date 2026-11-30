@@ -1,10 +1,11 @@
 Option Explicit On
 Option Strict On
+Imports BESHStatNG.Core
 Imports System
 Imports System.Collections.Generic
 Imports System.Linq
 
-Namespace ExcelCommon
+
     Public Enum MultivariateSemanticAxis
         Observations
         ScoreObservations
@@ -151,4 +152,3 @@ Namespace ExcelCommon
             Return MultivariateReportPolicy.Project(Input, tables)
         End Function
     End Class
-End Namespace

@@ -4,7 +4,7 @@ Option Strict On
 Imports System
 Imports System.Linq
 Imports System.Diagnostics
-Imports BESHStatNG.AppInfrastructure
+Imports BESHStatNG.Core.AppInfrastructure
 
 ''' <summary>
 ''' Fits a marginal regression model for clustered/longitudinal data using
@@ -88,9 +88,9 @@ Imports BESHStatNG.AppInfrastructure
 ''' </remarks>
 Public Class GEE
 
-    Private pLink As regression.Link
-    Private pFamily As regression.Family
-    Private pCovStruct As regression.GEEcovStruct
+    Private pLink As Global.BESHStatNG.Core.regression.Link
+    Private pFamily As Global.BESHStatNG.Core.regression.Family
+    Private pCovStruct As Global.BESHStatNG.Core.regression.GEEcovStruct
 
     Private pData(,) As Double 'It is assumed that response varaible is in the 1st column
     Private pOffset() As Double ', pOffsetUntrunsformed() As Double
@@ -152,7 +152,7 @@ Public Class GEE
     Public ReadOnly Property FullRankRobustJointInferenceAvailableC6 As Boolean
         Get
             Return pConverged AndAlso pNoGroup > p AndAlso pClusterScoreRankC6 = p AndAlso
-                pCovRobust IsNot Nothing AndAlso Matrix.MatrixArithmeticCore.MatrixIsFinite(pCovRobust)
+                pCovRobust IsNot Nothing AndAlso Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.MatrixIsFinite(pCovRobust)
         End Get
     End Property
 
@@ -255,7 +255,7 @@ Public Class GEE
     ''' <remarks>
     ''' You must call <see cref="data"/> before <see cref="Fit"/>.
     ''' </remarks>
-    Public Sub New(fam As regression.Family, lin As regression.Link, covStr As regression.GEEcovStruct, Optional strSEtype As String = "Robust") ' make sure these object are created and ready at the very beginning
+    Public Sub New(fam As Global.BESHStatNG.Core.regression.Family, lin As Global.BESHStatNG.Core.regression.Link, covStr As Global.BESHStatNG.Core.regression.GEEcovStruct, Optional strSEtype As String = "Robust") ' make sure these object are created and ready at the very beginning
         Me.pFamily = fam
         Me.pLink = lin
         Me.pCovStruct = covStr
@@ -288,7 +288,7 @@ Public Class GEE
     ''' </para>
     ''' </remarks>
     Public Sub settingInputs(dAlpha As Double, lMaxiter As Integer, dEps As Double, bUseP As Boolean)
-        If Not AppInfrastructure.IsFinite(dEps) OrElse dEps <= 0.0R Then Throw New ArgumentOutOfRangeException(NameOf(dEps), "GEE convergence epsilon must be finite and positive; no controls or fitted state were changed.")
+        If Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(dEps) OrElse dEps <= 0.0R Then Throw New ArgumentOutOfRangeException(NameOf(dEps), "GEE convergence epsilon must be finite and positive; no controls or fitted state were changed.")
         pAlpha = dAlpha
         pMaxiter = lMaxiter
         pEps = dEps
@@ -372,7 +372,7 @@ Public Class GEE
         End If
 
         If Weights Is Nothing Then
-            Me.pWeights = Matrix.MatrixArithmeticCore.ConstantVector(Me.n - 1, 1) 'it automaticaly assign zeros
+            Me.pWeights = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.ConstantVector(Me.n - 1, 1) 'it automaticaly assign zeros
             Me.pbWeights = False
         Else
             Me.pbWeights = True
@@ -796,7 +796,7 @@ Public Class GEE
     ''' <summary>
     ''' Gets the family used to define the mean/variance relationship and deviance/quasi-likelihood calculations.
     ''' </summary>
-    Public ReadOnly Property Family() As regression.Family
+    Public ReadOnly Property Family() As Global.BESHStatNG.Core.regression.Family
         Get
             Return Me.pFamily
         End Get
@@ -897,7 +897,7 @@ Public Class GEE
         t.AddPvalueToFormat(4)
         If Me.pOffsetVarName IsNot Nothing Then t.AddFootnote($"Offset Variable: {Me.pOffsetVarName}")
         If Me.pWeightsVarName IsNot Nothing Then t.AddFootnote($"Weights Variable: {Me.pWeightsVarName}")
-        If Me.pSuppliedStartReportSnapshot IsNot Nothing Then t.AddFootnote($"Starting values: {regression.GEECoreFormatting.ArrayToString(Me.pSuppliedStartReportSnapshot)}")
+        If Me.pSuppliedStartReportSnapshot IsNot Nothing Then t.AddFootnote($"Starting values: {Global.BESHStatNG.Core.regression.GEECoreFormatting.ArrayToString(Me.pSuppliedStartReportSnapshot)}")
         'If Me.bSeparation Then
         '    t.AddFootnote("Complete separation of data points. Maximum likelihood estimates may not exist.")
         'ElseIf Me.bQuasiSeparation Then
@@ -916,7 +916,7 @@ Public Class GEE
         out.Add(t)
 
         'Covariance MatrixType - Model based (Naive)
-        Dim strVars() As String = Enumerable.Concat(New String() {"Intercept"}, DataManagement.ArrayUtilities.Slice(pVarNames, 1)).ToArray()
+        Dim strVars() As String = Enumerable.Concat(New String() {"Intercept"}, Global.BESHStatNG.Core.DataManagement.ArrayUtilities.Slice(pVarNames, 1)).ToArray()
         t = New ResultTable
         t.SetBody(Me.pCovNaive)
         t.AddHeaderLeftRow(strVars)
@@ -1013,9 +1013,9 @@ Public Class GEE
     Public Sub Fit(bStartParams As Boolean,
                          Optional scalingFactor As Double = 1.0#,
                          Optional progress As IProgressReporter = Nothing)
-        If Not AppInfrastructure.IsFinite(scalingFactor) OrElse scalingFactor <= 0.0R Then Throw New ArgumentOutOfRangeException(NameOf(scalingFactor), "GEE covariance scaling factor must be finite and positive; no fit state was changed.")
+        If Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(scalingFactor) OrElse scalingFactor <= 0.0R Then Throw New ArgumentOutOfRangeException(NameOf(scalingFactor), "GEE covariance scaling factor must be finite and positive; no fit state was changed.")
         If bStartParams AndAlso (Me.startParams Is Nothing OrElse Me.startParams.Length <> p OrElse
-                                Not Matrix.MatrixArithmeticCore.VectorIsFinite(Me.startParams)) Then
+                                Not Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.VectorIsFinite(Me.startParams)) Then
             Throw New ArgumentException("GEE supplied starting parameters must be finite and match the coefficient count.", NameOf(startParams))
         End If
         Me.pSuppliedStartReportSnapshot = If(bStartParams, DirectCast(Me.startParams.Clone(), Double()), Nothing)
@@ -1026,7 +1026,7 @@ Public Class GEE
         Dim power2Mode As Boolean = IsBuiltInPower2GEE(), power2Score As Double = Double.PositiveInfinity
         If power2Mode Then Me.pConverged = False
         Me.results = New LMresult
-        Me.results.varNames = DataManagement.ArrayUtilities.Slice(pVarNames, 1)
+        Me.results.varNames = Global.BESHStatNG.Core.DataManagement.ArrayUtilities.Slice(pVarNames, 1)
         ReDim pItInfo(p, pMaxiter)
 
         'Initialize the independence covariance used by QIC for either start policy.
@@ -1043,19 +1043,19 @@ Public Class GEE
         For pItration = 0 To Me.pMaxiter
             CoreServices.Regression.ThrowIfCancellationRequested("GEE calculation cancelled by user.")
             If pItration > 0 AndAlso CoreServices.Regression.IsInterruptionRequested() Then
-                AppInfrastructure.CoreServices.Log("GEE calculation interrupted by user; returning latest accepted estimating-equation parameters.", AppInfrastructure.LogMsgType.Warn)
+                Global.BESHStatNG.Core.AppInfrastructure.CoreServices.Log("GEE calculation interrupted by user; returning latest accepted estimating-equation parameters.", Global.BESHStatNG.Core.AppInfrastructure.LogMsgType.Warn)
                 Exit For
             End If
 
             'Compute step (same as your current code)
             Me.updateMeanParams(update, score)
-            AppInfrastructure.CoreServices.Log($"Iteration={pItration + 1} update:{regression.GEECoreFormatting.ArrayToString(update)} score: {regression.GEECoreFormatting.ArrayToString(score)}")
+            Global.BESHStatNG.Core.AppInfrastructure.CoreServices.Log($"Iteration={pItration + 1} update:{Global.BESHStatNG.Core.regression.GEECoreFormatting.ArrayToString(update)} score: {Global.BESHStatNG.Core.regression.GEECoreFormatting.ArrayToString(score)}")
 
             'Apply step (same as your current code)
             If power2Mode Then
                 meanParams = AcceptQuasiMeanStep(meanParams, update, pCovStruct, power2Score)
             Else
-                meanParams = Matrix.MatrixArithmeticCore.Add(meanParams, update)
+                meanParams = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Add(meanParams, update)
                 Me.UpdateCachedMeans(meanParams)
             End If
 
@@ -1076,7 +1076,7 @@ Public Class GEE
                 consecOK = 0
             End If
 
-            AppInfrastructure.CoreServices.Log($"Iteration={pItration + 1} meanParams:{regression.GEECoreFormatting.ArrayToString(meanParams)} sas_del={del_params} consecOK={consecOK}")
+            Global.BESHStatNG.Core.AppInfrastructure.CoreServices.Log($"Iteration={pItration + 1} meanParams:{Global.BESHStatNG.Core.regression.GEECoreFormatting.ArrayToString(meanParams)} sas_del={del_params} consecOK={consecOK}")
 
             'save iteration info (store criterion in last row, like before)
             For i = 0 To p
@@ -1092,7 +1092,7 @@ Public Class GEE
 
             'Update dependence structure
             pCovStruct.updateAssoc(Me, strTmpTrace)
-            If strTmpTrace <> String.Empty Then AppInfrastructure.CoreServices.Log($"strTmpTrace= {strTmpTrace}")
+            If strTmpTrace <> String.Empty Then Global.BESHStatNG.Core.AppInfrastructure.CoreServices.Log($"strTmpTrace= {strTmpTrace}")
 
             'UI progress
             'Progress
@@ -1107,7 +1107,7 @@ Public Class GEE
         Next pItration
         '-----------------------------------------------
 
-        If Not pConverged Then AppInfrastructure.CoreServices.Log($"Iteration limit reached prior to convergence", AppInfrastructure.LogMsgType.Warn)
+        If Not pConverged Then Global.BESHStatNG.Core.AppInfrastructure.CoreServices.Log($"Iteration limit reached prior to convergence", Global.BESHStatNG.Core.AppInfrastructure.LogMsgType.Warn)
         If pItration > -1 Then ReDim Preserve pItInfo(pItInfo.GetUpperBound(0), pItration)
 
         Me.pScale = EstimateScale(True)
@@ -1219,13 +1219,13 @@ Public Class GEE
     ''' </remarks>
     Private Function ComputeBScovMat(cnaive(,) As Double) As Double(,)
         'Fit the bias-corrected sandwich estimate of Mancl and DeRouen.
-        AppInfrastructure.CoreServices.Log("proc started: gee.ComputeBScovMat")
+        Global.BESHStatNG.Core.AppInfrastructure.CoreServices.Log("proc started: gee.ComputeBScovMat")
 
         Dim strTmpTrace As String = String.Empty, srt() As Double = Nothing
 
-        cnaive = Matrix.MatrixArithmeticCore.Multiply(cnaive, 1.0 / pScalingFactor)
+        cnaive = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Multiply(cnaive, 1.0 / pScalingFactor)
         If pScale = 0 Then pScale = EstimateScale()
-        If Not AppInfrastructure.IsFinite(pScale) OrElse pScale <= 0.0 Then
+        If Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(pScale) OrElse pScale <= 0.0 Then
             Throw New InvalidOperationException("GEE bias-reduced covariance requires a finite positive residual scale.")
         End If
 
@@ -1237,7 +1237,7 @@ Public Class GEE
             Dim exog = pExogLi(i)
 
             Dim sdev(expval.GetUpperBound(0)) As Double ', resid(1 To expval.GetUpperBound(0))
-            Dim resid = Matrix.MatrixArithmeticCore.Subtract(endog, expval)
+            Dim resid = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Subtract(endog, expval)
             Dim dmat = MeanDeriv(exog, lin_pred, i, False)
             For j = 0 To expval.GetUpperBound(0)
                 sdev(j) = SafeStDevFromMu(expval(j))
@@ -1245,28 +1245,28 @@ Public Class GEE
 
             Dim vinv_d(,) As Double = Nothing, vinv_resid() As Double = Nothing
             pCovStruct.covarianceMatrixSolve(expval, i, Me, sdev, dmat, resid, vinv_d, vinv_resid, strTmpTrace) ' vinv_d, vinv_resid - are results
-            If strTmpTrace <> String.Empty Then AppInfrastructure.CoreServices.Log($"strTmpTrace= {strTmpTrace}")
+            If strTmpTrace <> String.Empty Then Global.BESHStatNG.Core.AppInfrastructure.CoreServices.Log($"strTmpTrace= {strTmpTrace}")
 
-            vinv_d = Matrix.MatrixArithmeticCore.Multiply(vinv_d, 1.0 / pScale)
-            Dim hmat(,) As Double = Matrix.MatrixArithmeticCore.Multiply(Matrix.MatrixArithmeticCore.Multiply(vinv_d, cnaive), Matrix.MatrixArithmeticCore.Transpose(dmat))
-            hmat = Matrix.MatrixArithmeticCore.Transpose(hmat)
+            vinv_d = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Multiply(vinv_d, 1.0 / pScale)
+            Dim hmat(,) As Double = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Multiply(Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Multiply(vinv_d, cnaive), Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Transpose(dmat))
+            hmat = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Transpose(hmat)
 
-            Dim tmp2 = Matrix.MatrixArithmeticCore.Subtract(Matrix.MatrixArithmeticCore.IdentityMatrix(resid.GetUpperBound(0)), hmat)
+            Dim tmp2 = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Subtract(Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.IdentityMatrix(resid.GetUpperBound(0)), hmat)
             Dim aresid() As Double = SolveBiasReducedResidualSystem(tmp2, resid)
             strTmpTrace = String.Empty
             pCovStruct.covarianceMatrixSolve(expval, i, Me, sdev, dmat, aresid, tmp2, srt, strTmpTrace) ' tmp2, srt - are results (reusing tmp2)
-            If strTmpTrace <> String.Empty Then AppInfrastructure.CoreServices.Log($"strTmpTrace= {strTmpTrace}")
+            If strTmpTrace <> String.Empty Then Global.BESHStatNG.Core.AppInfrastructure.CoreServices.Log($"strTmpTrace= {strTmpTrace}")
 
-            srt = DataManagement.ArrayUtilities.GetColumn(Matrix.MatrixArithmeticCore.Multiply(Matrix.MatrixArithmeticCore.Transpose(dmat), srt), 0)
+            srt = Global.BESHStatNG.Core.DataManagement.ArrayUtilities.GetColumn(Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Multiply(Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Transpose(dmat), srt), 0)
             For j = 0 To srt.GetUpperBound(0)
                 srt(j) /= pScale
             Next
-            bcm = Matrix.MatrixArithmeticCore.Add(bcm, Matrix.MatrixArithmeticCore.OuterProduct(srt, srt))
+            bcm = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Add(bcm, Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.OuterProduct(srt, srt))
         Next
 
         ReDim pCovBiasCorr(p - 1, p - 1)
-        Me.pCovBiasCorr = Matrix.MatrixArithmeticCore.Multiply(cnaive, Matrix.MatrixArithmeticCore.Multiply(bcm, cnaive))
-        Me.pCovBiasCorr = Matrix.MatrixArithmeticCore.Multiply(Me.pCovBiasCorr, pScalingFactor)
+        Me.pCovBiasCorr = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Multiply(cnaive, Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Multiply(bcm, cnaive))
+        Me.pCovBiasCorr = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Multiply(Me.pCovBiasCorr, pScalingFactor)
 
         Return pCovBiasCorr
     End Function
@@ -1280,8 +1280,8 @@ Public Class GEE
         Const MachineEpsilon As Double = 0.00000000000000022204460492503131R
         If system Is Nothing OrElse rhs Is Nothing OrElse rhs.Length = 0 OrElse
            system.GetLength(0) <> rhs.Length OrElse system.GetLength(1) <> rhs.Length OrElse
-           Not Matrix.MatrixArithmeticCore.MatrixIsFinite(system) OrElse
-           Not Matrix.MatrixArithmeticCore.VectorIsFinite(rhs) Then
+           Not Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.MatrixIsFinite(system) OrElse
+           Not Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.VectorIsFinite(rhs) Then
             Throw New InvalidOperationException("GEE bias-reduced residual system must be square, finite, and nonempty.")
         End If
 
@@ -1289,11 +1289,11 @@ Public Class GEE
         Try
             'The existing strict SVD inverse rejects numerical rank deficiency.
             'It never uses the legacy LU tiny-pivot substitution or a pseudoinverse.
-            inverse = Matrix.MatrixDecompositionCore.InvertMatrix(system, method:="SVD", allowPseudoinverse:=False)
+            inverse = Global.BESHStatNG.Core.Matrix.MatrixDecompositionCore.InvertMatrix(system, method:="SVD", allowPseudoinverse:=False)
         Catch ex As ApplicationException
             Throw New InvalidOperationException("GEE bias-reduced covariance unavailable: I-H is singular or numerically rank-deficient.", ex)
         End Try
-        If Not Matrix.MatrixArithmeticCore.MatrixIsFinite(inverse) Then
+        If Not Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.MatrixIsFinite(inverse) Then
             Throw New InvalidOperationException("GEE bias-reduced covariance unavailable: the residual-system inverse is non-finite.")
         End If
 
@@ -1310,12 +1310,12 @@ Public Class GEE
         Next
         'The normwise forward-error bound must retain at least half of double precision.
         Dim conditioningBound As Double = rhs.Length * MachineEpsilon * normSystem * normInverse
-        If Not AppInfrastructure.IsFinite(conditioningBound) OrElse conditioningBound > Math.Sqrt(MachineEpsilon) Then
+        If Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(conditioningBound) OrElse conditioningBound > Math.Sqrt(MachineEpsilon) Then
             Throw New InvalidOperationException("GEE bias-reduced covariance unavailable: I-H is too ill-conditioned for a reliable residual correction.")
         End If
 
-        Dim solution() As Double = DataManagement.ArrayUtilities.GetColumn(Matrix.MatrixArithmeticCore.Multiply(inverse, rhs), 0)
-        If Not Matrix.MatrixArithmeticCore.VectorIsFinite(solution) Then
+        Dim solution() As Double = Global.BESHStatNG.Core.DataManagement.ArrayUtilities.GetColumn(Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Multiply(inverse, rhs), 0)
+        If Not Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.VectorIsFinite(solution) Then
             Throw New InvalidOperationException("GEE bias-reduced covariance unavailable: the residual correction is non-finite.")
         End If
         Dim normSolution As Double = 0.0, normResidual As Double = 0.0
@@ -1329,7 +1329,7 @@ Public Class GEE
         Next
         Dim residualScale As Double = normSystem * normSolution + normRhs
         Dim residualTolerance As Double = 64.0 * rhs.Length * MachineEpsilon * Math.Max(1.0, residualScale)
-        If Not AppInfrastructure.IsFinite(normResidual) OrElse Not AppInfrastructure.IsFinite(residualTolerance) OrElse normResidual > residualTolerance Then
+        If Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(normResidual) OrElse Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(residualTolerance) OrElse normResidual > residualTolerance Then
             Throw New InvalidOperationException("GEE bias-reduced covariance unavailable: the residual-system solve failed its backward-error check.")
         End If
         Return solution
@@ -1361,7 +1361,7 @@ Public Class GEE
     ''' </remarks>
     Private Sub ComputeCovMat()
         'Returns the sampling covariance matrix of the regression parameters and related quantities.
-        AppInfrastructure.CoreServices.Log("proc started: gee.ComputeCovMat")
+        Global.BESHStatNG.Core.AppInfrastructure.CoreServices.Log("proc started: gee.ComputeCovMat")
         Dim strTmpTrace As String = String.Empty
 
         Dim bmat(p - 1, p - 1) As Double, cmat(p - 1, p - 1) As Double
@@ -1370,7 +1370,7 @@ Public Class GEE
         ' Independence has diagonal working covariance. Preserve its weighted design
         ' so full-rank bread inversion need not square the design conditioning.
         Dim independentDesign(,) As Double = Nothing
-        If pCovStruct.GetType() Is GetType(regression.Independence) AndAlso n >= p Then ReDim independentDesign(n - 1, p - 1)
+        If pCovStruct.GetType() Is GetType(Global.BESHStatNG.Core.regression.Independence) AndAlso n >= p Then ReDim independentDesign(n - 1, p - 1)
         Dim designRow As Integer = 0
         Dim finiteIndependentDesign As Boolean = True
         For i = 0 To pNoGroup - 1
@@ -1380,7 +1380,7 @@ Public Class GEE
             Dim exog = pExogLi(i)
 
             Dim resid(expval.GetUpperBound(0)) As Double, sdev(expval.GetUpperBound(0)) As Double
-            resid = Matrix.MatrixArithmeticCore.Subtract(endog, expval)
+            resid = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Subtract(endog, expval)
             Dim dmat = MeanDeriv(exog, lin_pred, i, False)
             For j = 0 To expval.GetUpperBound(0)
                 sdev(j) = SafeStDevFromMu(expval(j))
@@ -1400,23 +1400,23 @@ Public Class GEE
             Dim wdmat = dmat
             Dim vinv_d(,) As Double = Nothing, vinv_resid() As Double = Nothing
             pCovStruct.covarianceMatrixSolve(expval, i, Me, sdev, wdmat, wresid, vinv_d, vinv_resid, strTmpTrace) ' vinv_d, vinv_resid - are results
-            If strTmpTrace <> String.Empty Then AppInfrastructure.CoreServices.Log($"strTmpTrace= {strTmpTrace}")
-            bmat = Matrix.MatrixArithmeticCore.Add(bmat, Matrix.MatrixArithmeticCore.Multiply(Matrix.MatrixArithmeticCore.Transpose(dmat), vinv_d))
-            Dim dvinv_resid = Matrix.MatrixArithmeticCore.Multiply(Matrix.MatrixArithmeticCore.Transpose(dmat), vinv_resid)
+            If strTmpTrace <> String.Empty Then Global.BESHStatNG.Core.AppInfrastructure.CoreServices.Log($"strTmpTrace= {strTmpTrace}")
+            bmat = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Add(bmat, Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Multiply(Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Transpose(dmat), vinv_d))
+            Dim dvinv_resid = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Multiply(Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Transpose(dmat), vinv_resid)
             For j As Integer = 0 To p - 1 : clusterScores(i, j) = dvinv_resid(j, 0) : Next
-            cmat = Matrix.MatrixArithmeticCore.Add(cmat, Matrix.MatrixArithmeticCore.OuterProduct(DataManagement.ArrayUtilities.GetColumn(dvinv_resid, 0), DataManagement.ArrayUtilities.GetColumn(dvinv_resid, 0)))
+            cmat = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Add(cmat, Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.OuterProduct(Global.BESHStatNG.Core.DataManagement.ArrayUtilities.GetColumn(dvinv_resid, 0), Global.BESHStatNG.Core.DataManagement.ArrayUtilities.GetColumn(dvinv_resid, 0)))
         Next
 
-        pClusterScoreRankC6 = regression.MixedModelNumericalDiagnostics.NumericRankBySvd(clusterScores)
+        pClusterScoreRankC6 = Global.BESHStatNG.Core.regression.MixedModelNumericalDiagnostics.NumericRankBySvd(clusterScores)
         If pScale = 0 Then pScale = EstimateScale()
-        AppInfrastructure.CoreServices.Log($"bmatfull={regression.GEECoreFormatting.ArrayToString(bmat)}")
+        Global.BESHStatNG.Core.AppInfrastructure.CoreServices.Log($"bmatfull={Global.BESHStatNG.Core.regression.GEECoreFormatting.ArrayToString(bmat)}")
         ReDim pCovNaive(p - 1, p - 1), pCovRobust(p - 1, p - 1)
         'compute matrix inversion
 
         Dim bmatInv(,) As Double = Nothing
         If independentDesign IsNot Nothing AndAlso finiteIndependentDesign AndAlso designRow = n Then bmatInv = TryIndependentBreadInverse(independentDesign)
-        If bmatInv Is Nothing Then bmatInv = Matrix.MatrixDecompositionCore.InvertMatrix(bmat, method:="CHOL", allowPseudoinverse:=True)
-        Me.pCovRobust = Matrix.MatrixArithmeticCore.Multiply(bmatInv, Matrix.MatrixArithmeticCore.Multiply(cmat, bmatInv))
+        If bmatInv Is Nothing Then bmatInv = Global.BESHStatNG.Core.Matrix.MatrixDecompositionCore.InvertMatrix(bmat, method:="CHOL", allowPseudoinverse:=True)
+        Me.pCovRobust = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Multiply(bmatInv, Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Multiply(cmat, bmatInv))
 
         For i = 0 To p - 1
             For j = 0 To p - 1
@@ -1460,10 +1460,10 @@ Public Class GEE
     Function EstimateScale(Optional bForce As Boolean = False) As Double
         'The scale parameter is estimated as the sum of squared Pearson residuals divided by
 
-        AppInfrastructure.CoreServices.Log("proc started: gee.estimateScale")
+        Global.BESHStatNG.Core.AppInfrastructure.CoreServices.Log("proc started: gee.estimateScale")
         If bForce Then GoTo 1
 
-        If pScaleType = 0 And (TypeOf pFamily Is regression.Binomial Or TypeOf pFamily Is regression.Poisson Or TypeOf pFamily Is regression.NegativeBinomial) Then
+        If pScaleType = 0 And (TypeOf pFamily Is Global.BESHStatNG.Core.regression.Binomial Or TypeOf pFamily Is Global.BESHStatNG.Core.regression.Poisson Or TypeOf pFamily Is Global.BESHStatNG.Core.regression.NegativeBinomial) Then
             Return 1.0
         Else
 1:          Dim estScale As Double = 0.0
@@ -1480,7 +1480,7 @@ Public Class GEE
                 ' If any NaN stdev appears, bail out safely
                 If sdev.Any(Function(z) Double.IsNaN(z)) Then Return Double.NaN
 
-                ResId = Matrix.MatrixArithmeticCore.Divide(Matrix.MatrixArithmeticCore.Subtract(endog, expval), sdev)
+                ResId = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Divide(Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Subtract(endog, expval), sdev)
 
                 For j = 0 To ResId.GetUpperBound(0)
                     estScale += ResId(j) * ResId(j)
@@ -1512,14 +1512,14 @@ Public Class GEE
     Private Sub updateMeanParams(ByRef update() As Double, ByRef score() As Double,
                                  Optional ByRef scoreBound() As Double = Nothing,
                                  Optional ByRef bread(,) As Double = Nothing,
-                                 Optional working As regression.GEEcovStruct = Nothing,
+                                 Optional working As Global.BESHStatNG.Core.regression.GEEcovStruct = Nothing,
                                  Optional scoreOnly As Boolean = False)
         'update and score is the output
 
         Dim strTmpTrace As String, bmat(p - 1, p - 1) As Double, score_(p - 1, 0) As Double
-        AppInfrastructure.CoreServices.Log("proc started: gee.updateMeanParams")
+        Global.BESHStatNG.Core.AppInfrastructure.CoreServices.Log("proc started: gee.updateMeanParams")
         For i = 0 To p - 1 : score_(i, 0) = 0 : Next
-        Dim workingStructure As regression.GEEcovStruct = If(working, pCovStruct)
+        Dim workingStructure As Global.BESHStatNG.Core.regression.GEEcovStruct = If(working, pCovStruct)
         If scoreBound IsNot Nothing Then Array.Clear(scoreBound, 0, scoreBound.Length)
 
         For i = 0 To pNoGroup - 1
@@ -1529,7 +1529,7 @@ Public Class GEE
             Dim exog = pExogLi(i)
 
             Dim resid(expval.GetUpperBound(0)) As Double, sdev(expval.GetUpperBound(0)) As Double
-            resid = Matrix.MatrixArithmeticCore.Subtract(endog, expval)
+            resid = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Subtract(endog, expval)
             Dim dmat(,) As Double = MeanDeriv(exog, lin_pred, i, False)
             For j = 0 To expval.GetUpperBound(0)
                 sdev(j) = SafeStDevFromMu(expval(j))
@@ -1540,13 +1540,13 @@ Public Class GEE
             Dim vinv_d(,) As Double = Nothing, vinv_resid() As Double = Nothing
             strTmpTrace = String.Empty
             workingStructure.covarianceMatrixSolve(expval, i, Me, sdev, wdmat, wresid, vinv_d, vinv_resid, strTmpTrace) ' vinv_d, vinv_resid - are results
-            If strTmpTrace <> String.Empty Then AppInfrastructure.CoreServices.Log($"strTmpTrace= {strTmpTrace}")
+            If strTmpTrace <> String.Empty Then Global.BESHStatNG.Core.AppInfrastructure.CoreServices.Log($"strTmpTrace= {strTmpTrace}")
 
-            bmat = Matrix.MatrixArithmeticCore.Add(bmat, Matrix.MatrixArithmeticCore.Multiply(Matrix.MatrixArithmeticCore.Transpose(dmat), vinv_d))
-            score_ = Matrix.MatrixArithmeticCore.Add(score_, Matrix.MatrixArithmeticCore.Multiply(Matrix.MatrixArithmeticCore.Transpose(dmat), vinv_resid))
+            bmat = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Add(bmat, Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Multiply(Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Transpose(dmat), vinv_d))
+            score_ = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Add(score_, Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Multiply(Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Transpose(dmat), vinv_resid))
             If scoreBound IsNot Nothing Then
                 Dim inverseWorking(,) As Double = Nothing, ignored() As Double = Nothing
-                Dim identity As Double(,) = Matrix.MatrixArithmeticCore.IdentityMatrix(resid.GetUpperBound(0))
+                Dim identity As Double(,) = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.IdentityMatrix(resid.GetUpperBound(0))
                 workingStructure.covarianceMatrixSolve(expval, i, Me, sdev, identity, resid, inverseWorking, ignored, strTmpTrace)
                 For row As Integer = 0 To endog.Length - 1
                     Dim signal As Double = 0.0
@@ -1558,13 +1558,13 @@ Public Class GEE
             End If
         Next
 
-        score = DataManagement.ArrayUtilities.GetColumn(score_, 0)
-        AppInfrastructure.CoreServices.Log($"bmatfull= {regression.GEECoreFormatting.ArrayToString(bmat)} scorefull={regression.GEECoreFormatting.ArrayToString(score)}")
+        score = Global.BESHStatNG.Core.DataManagement.ArrayUtilities.GetColumn(score_, 0)
+        Global.BESHStatNG.Core.AppInfrastructure.CoreServices.Log($"bmatfull= {Global.BESHStatNG.Core.regression.GEECoreFormatting.ArrayToString(bmat)} scorefull={Global.BESHStatNG.Core.regression.GEECoreFormatting.ArrayToString(score)}")
 
         bread = bmat
         If scoreOnly Then Return
-        Dim tmp = Matrix.MatrixDecompositionCore.InvertMatrix(bmat, method:="CHOL", allowPseudoinverse:=True)
-        update = DataManagement.ArrayUtilities.GetColumn(Matrix.MatrixArithmeticCore.Multiply(tmp, score_), 0)
+        Dim tmp = Global.BESHStatNG.Core.Matrix.MatrixDecompositionCore.InvertMatrix(bmat, method:="CHOL", allowPseudoinverse:=True)
+        update = Global.BESHStatNG.Core.DataManagement.ArrayUtilities.GetColumn(Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Multiply(tmp, score_), 0)
 
     End Sub
 
@@ -1597,7 +1597,7 @@ Public Class GEE
         For i = 0 To lin_pred.GetUpperBound(0)
             If pbOffset And bUseOffset Then lin_pred(i, 0) += pOffsetLi(idx)(i)
             If IsBuiltInPower2GEE() Then
-                If Not AppInfrastructure.IsFinite(lin_pred(i, 0)) OrElse lin_pred(i, 0) <= 0.0 Then Throw New InvalidOperationException("Power(2) GEE derivative requires finite eta > 0.")
+                If Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(lin_pred(i, 0)) OrElse lin_pred(i, 0) <= 0.0 Then Throw New InvalidOperationException("Power(2) GEE derivative requires finite eta > 0.")
                 idl(i) = 1.0 / (2.0 * Math.Sqrt(lin_pred(i, 0)))
             Else
                 idl(i) = pLink.inverseDeriv(lin_pred(i, 0))
@@ -1625,14 +1625,14 @@ Public Class GEE
     Private Sub UpdateCachedMeans(mean_params() As Double)
         'pCachedMeans should always contain the most recent calculation of the group-wise mean vectors. This sub should be
         'called every time the regression parameters are changed, to keep the cached means up to date.
-        AppInfrastructure.CoreServices.Log("proc started: gee.updateCachedMeans")
+        Global.BESHStatNG.Core.AppInfrastructure.CoreServices.Log("proc started: gee.updateCachedMeans")
 
         Dim bFirstCall As Boolean = If(pCachedMeans.Count = 0, True, False)
 
         For i = 0 To pNoGroup - 1
             'Debug.Print(array2str(pExogLi(i)))
             Dim tmpExog(,) As Double = pExogLi(i)
-            Dim lin_pred(,) As Double = Matrix.MatrixArithmeticCore.Multiply(tmpExog, mean_params)
+            Dim lin_pred(,) As Double = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Multiply(tmpExog, mean_params)
 
             Dim expval(tmpExog.GetUpperBound(0)) As Double
             For j = 0 To tmpExog.GetUpperBound(0)
@@ -1650,10 +1650,10 @@ Public Class GEE
 
     Private Function TryIndependentBreadInverse(independentDesign As Double(,)) As Double(,)
         If independentDesign Is Nothing OrElse independentDesign.GetLength(0) <> n OrElse independentDesign.GetLength(1) <> p OrElse n < p OrElse
-           Not Matrix.MatrixArithmeticCore.MatrixIsFinite(independentDesign) Then Return Nothing
+           Not Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.MatrixIsFinite(independentDesign) Then Return Nothing
         Dim bmatInv(,) As Double = Nothing
             Try
-                Dim svd = Matrix.MatrixDecompositionCore.DecomposeSvd(independentDesign)
+                Dim svd = Global.BESHStatNG.Core.Matrix.MatrixDecompositionCore.DecomposeSvd(independentDesign)
                 Dim largest As Double = svd.SingularValues.Max()
                 Const machineEpsilon As Double = 0.00000000000000022204460492503131
                 Dim threshold As Double = machineEpsilon * Math.Max(n, p) * largest
@@ -1664,8 +1664,8 @@ Public Class GEE
                 If fullRank Then
                     ' Existing Core left-inverse engine; full rank is certified above,
                     ' so no new rank-deficient pseudoinverse policy is introduced.
-                    Dim leftInverse = Matrix.MatrixDecompositionCore.ComputePseudoInverse(independentDesign, threshold)
-                    Dim covariance = Matrix.MatrixArithmeticCore.Multiply(leftInverse, Matrix.MatrixArithmeticCore.Transpose(leftInverse))
+                    Dim leftInverse = Global.BESHStatNG.Core.Matrix.MatrixDecompositionCore.ComputePseudoInverse(independentDesign, threshold)
+                    Dim covariance = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Multiply(leftInverse, Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Transpose(leftInverse))
                     Dim finiteCovariance As Boolean = True
                     For Each entry As Double In covariance
                         If Double.IsNaN(entry) OrElse Double.IsInfinity(entry) Then finiteCovariance = False
@@ -1680,25 +1680,25 @@ Public Class GEE
     End Function
 
     Private Function IsBuiltInPower2GEE() As Boolean
-        If pLink.GetType() IsNot GetType(regression.Power) OrElse DirectCast(pLink, regression.Power).pwr <> 2.0 Then Return False
+        If pLink.GetType() IsNot GetType(Global.BESHStatNG.Core.regression.Power) OrElse DirectCast(pLink, Global.BESHStatNG.Core.regression.Power).pwr <> 2.0 Then Return False
         Dim familyType As Type = pFamily.GetType()
-        Return familyType Is GetType(regression.Gaussian) OrElse familyType Is GetType(regression.Gamma) OrElse
-               familyType Is GetType(regression.Poisson) OrElse familyType Is GetType(regression.NegativeBinomial)
+        Return familyType Is GetType(Global.BESHStatNG.Core.regression.Gaussian) OrElse familyType Is GetType(Global.BESHStatNG.Core.regression.Gamma) OrElse
+               familyType Is GetType(Global.BESHStatNG.Core.regression.Poisson) OrElse familyType Is GetType(Global.BESHStatNG.Core.regression.NegativeBinomial)
     End Function
 
     Private Function CanUseIndependentQuasiFallback() As Boolean
         If IsBuiltInPower2GEE() Then Return True
-        If pFamily.GetType() IsNot GetType(regression.Gamma) Then Return False
-        If pLink.GetType() IsNot GetType(regression.Inverse) AndAlso pLink.GetType() IsNot GetType(regression.Log) Then Return False
+        If pFamily.GetType() IsNot GetType(Global.BESHStatNG.Core.regression.Gamma) Then Return False
+        If pLink.GetType() IsNot GetType(Global.BESHStatNG.Core.regression.Inverse) AndAlso pLink.GetType() IsNot GetType(Global.BESHStatNG.Core.regression.Log) Then Return False
         For i As Integer = 0 To n - 1
-            If Not AppInfrastructure.IsFinite(pData(i, 0)) OrElse pData(i, 0) < 0.0 Then Return False
+            If Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(pData(i, 0)) OrElse pData(i, 0) < 0.0 Then Return False
         Next
         Return True
     End Function
 
     Private Function TrySetQuasiMeanCache(beta As Double(), Optional ByRef floorActive As Boolean = False) As Boolean
         floorActive = False
-        If beta Is Nothing OrElse beta.Length <> p OrElse Not Matrix.MatrixArithmeticCore.VectorIsFinite(beta) Then Return False
+        If beta Is Nothing OrElse beta.Length <> p OrElse Not Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.VectorIsFinite(beta) Then Return False
         Dim proposed As New List(Of (Double(), Double(,)))
         For g As Integer = 0 To pNoGroup - 1
             Dim exog As Double(,) = pExogLi(g)
@@ -1706,18 +1706,18 @@ Public Class GEE
             For i As Integer = 0 To exog.GetLength(0) - 1
                 Dim value As Double = If(pbOffset, pOffsetLi(g)(i), 0.0)
                 For j As Integer = 0 To p - 1 : value += exog(i, j) * beta(j) : Next
-                If Not AppInfrastructure.IsFinite(value) Then Return False
+                If Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(value) Then Return False
                 If IsBuiltInPower2GEE() Then
                     If value <= 0.0 Then Return False
                     means(i) = Math.Sqrt(value)
                 Else
-                    If pLink.GetType() Is GetType(regression.Inverse) AndAlso value < 0.000000000001 Then Return False
+                    If pLink.GetType() Is GetType(Global.BESHStatNG.Core.regression.Inverse) AndAlso value < 0.000000000001 Then Return False
                     means(i) = pLink.inverse(value)
                 End If
                 eta(i, 0) = value
-                If Not AppInfrastructure.IsFinite(means(i)) OrElse means(i) <= 0.0 Then Return False
+                If Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(means(i)) OrElse means(i) <= 0.0 Then Return False
                 Dim variance As Double = pFamily.Variance(means(i))
-                If Not AppInfrastructure.IsFinite(variance) OrElse variance < 0.0 Then Return False
+                If Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(variance) OrElse variance < 0.0 Then Return False
                 If variance < 0.000000000001 Then floorActive = True : Return False
             Next
             proposed.Add((means, eta))
@@ -1729,7 +1729,7 @@ Public Class GEE
     Private Shared Function QuasiScoreMeasure(score As Double(), bound As Double(), ByRef squared As Double) As Double
         Dim maximum As Double = 0.0 : squared = 0.0
         For j As Integer = 0 To score.Length - 1
-            If Not AppInfrastructure.IsFinite(score(j)) OrElse Not AppInfrastructure.IsFinite(bound(j)) Then Return Double.PositiveInfinity
+            If Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(score(j)) OrElse Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(bound(j)) Then Return Double.PositiveInfinity
             Dim value As Double = If(bound(j) > 0.0, Math.Abs(score(j)) / bound(j), If(score(j) = 0.0, 0.0, Double.PositiveInfinity))
             maximum = Math.Max(maximum, value) : squared += value * value
         Next
@@ -1746,7 +1746,7 @@ Public Class GEE
         Return value
     End Function
 
-    Private Function AcceptQuasiMeanStep(accepted As Double(), direction As Double(), working As regression.GEEcovStruct,
+    Private Function AcceptQuasiMeanStep(accepted As Double(), direction As Double(), working As Global.BESHStatNG.Core.regression.GEEcovStruct,
                                          ByRef acceptedScore As Double) As Double()
         Dim activeFloor As Boolean = False
         If Not TrySetQuasiMeanCache(accepted, activeFloor) Then
@@ -1756,8 +1756,8 @@ Public Class GEE
         Dim unused() As Double = Nothing, score() As Double = Nothing, bound(p - 1) As Double, bread(,) As Double = Nothing
         updateMeanParams(unused, score, bound, bread, working, True)
         Dim oldMerit As Double = 0.0, oldScore As Double = QuasiScoreMeasure(score, bound, oldMerit)
-        If Not AppInfrastructure.IsFinite(oldScore) OrElse Not AppInfrastructure.IsFinite(oldMerit) Then Throw New InvalidOperationException("GEE quasi mean score is not finite at the accepted point.")
-        Dim independence As Boolean = working.GetType() Is GetType(regression.Independence)
+        If Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(oldScore) OrElse Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(oldMerit) Then Throw New InvalidOperationException("GEE quasi mean score is not finite at the accepted point.")
+        Dim independence As Boolean = working.GetType() Is GetType(Global.BESHStatNG.Core.regression.Independence)
         Dim oldObjective As Double = If(independence, IndependenceQuasiObjective(), 0.0)
         Const machineEpsilon As Double = 0.00000000000000022204460492503131
         Dim budget As Double = 32.0 * machineEpsilon * n * Math.Max(1.0, Math.Abs(oldObjective))
@@ -1769,10 +1769,10 @@ Public Class GEE
             If TrySetQuasiMeanCache(candidate) Then
                 updateMeanParams(unused, score, bound, bread, working, True)
                 Dim merit As Double = 0.0, measure As Double = QuasiScoreMeasure(score, bound, merit)
-                Dim good As Boolean = AppInfrastructure.IsFinite(measure)
+                Dim good As Boolean = Global.BESHStatNG.Core.AppInfrastructure.IsFinite(measure)
                 If independence Then
                     Dim objective As Double = IndependenceQuasiObjective()
-                    good = good AndAlso AppInfrastructure.IsFinite(objective) AndAlso AppInfrastructure.IsFinite(oldObjective) AndAlso objective <= oldObjective + budget
+                    good = good AndAlso Global.BESHStatNG.Core.AppInfrastructure.IsFinite(objective) AndAlso Global.BESHStatNG.Core.AppInfrastructure.IsFinite(oldObjective) AndAlso objective <= oldObjective + budget
                 Else
                     ' A correlated GEE generally has no scalar GLM likelihood merit.
                     ' Hold association fixed, recompute D and working variance, and
@@ -1805,7 +1805,7 @@ Public Class GEE
             If pbOffset Then minimumOffset = pOffset.Min() : maximumOffset = pOffset.Max()
             If IsBuiltInPower2GEE() Then
                 beta(0) = meanMagnitude * meanMagnitude - minimumOffset
-            ElseIf pLink.GetType() Is GetType(regression.Inverse) Then
+            ElseIf pLink.GetType() Is GetType(Global.BESHStatNG.Core.regression.Inverse) Then
                 beta(0) = 1.0 / meanMagnitude - minimumOffset
             Else
                 beta(0) = Math.Log(meanMagnitude) - (minimumOffset / 2.0 + maximumOffset / 2.0)
@@ -1816,7 +1816,7 @@ Public Class GEE
                 Throw New InvalidOperationException("GEE could not establish a numerically certified finite independence working-mean initialization.")
             End If
         End If
-        Dim independent As New regression.Independence(), consecutive As Integer = 0
+        Dim independent As New Global.BESHStatNG.Core.regression.Independence(), consecutive As Integer = 0
         For iteration As Integer = 0 To pMaxiter
             CoreServices.Regression.ThrowIfCancellationRequested("GEE independence reference cancelled.")
             Dim direction() As Double = Nothing, score() As Double = Nothing, bound(p - 1) As Double, bread(,) As Double = Nothing
@@ -1870,7 +1870,7 @@ Public Class GEE
     Private Function GetStartParams(Optional suppliedStarts() As Double = Nothing) As Double()
         'estimate starting parameters using the GLM fit
 
-        AppInfrastructure.CoreServices.Log("proc started: gee.getStartParams")
+        Global.BESHStatNG.Core.AppInfrastructure.CoreServices.Log("proc started: gee.getStartParams")
 
         Dim glm As New GLM(pFamily, pLink)
         Try
@@ -1893,7 +1893,7 @@ Public Class GEE
                 Throw New InvalidOperationException("GEE independence reference fit did not converge; QIC cannot be initialized.")
             End If
             Dim independenceCovariance(,) As Double = .VarCovar
-            If Not Matrix.MatrixArithmeticCore.MatrixIsFinite(independenceCovariance) Then
+            If Not Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.MatrixIsFinite(independenceCovariance) Then
                 Throw New InvalidOperationException("GEE independence reference covariance is non-finite; QIC cannot be initialized.")
             End If
             pIndependenceNaiveVarCovar = DirectCast(independenceCovariance.Clone(), Double(,))
@@ -1905,7 +1905,7 @@ Public Class GEE
         Catch ex As ArgumentException When CanUseIndependentQuasiFallback()
             Return StartIndependentQuasiFallback(glm, suppliedStarts)
         End Try
-        AppInfrastructure.CoreServices.Log($"start params: {regression.GEECoreFormatting.ArrayToString(glm.results.Coeffs_est)}")
+        Global.BESHStatNG.Core.AppInfrastructure.CoreServices.Log($"start params: {Global.BESHStatNG.Core.regression.GEECoreFormatting.ArrayToString(glm.results.Coeffs_est)}")
 
         Return glm.results.Coeffs_est
     End Function
@@ -1935,7 +1935,7 @@ Public Class GEE
         Dim Trace As Double
         'A new QIC evaluation must not retain quasi-likelihood from a prior Fit.
         Me.pQL = 0.0
-        AppInfrastructure.CoreServices.Log("proc started: gee.estimateQIC")
+        Global.BESHStatNG.Core.AppInfrastructure.CoreServices.Log("proc started: gee.estimateQIC")
 
         For i = 0 To pNoGroup - 1
             Dim expval = pCachedMeans(i).Item1
@@ -1944,8 +1944,8 @@ Public Class GEE
             Next
         Next
 
-        Dim NaiveInv(,) As Double = Matrix.MatrixDecompositionCore.InvertMatrix(pIndependenceNaiveVarCovar)
-        Dim tmp = Matrix.MatrixArithmeticCore.Multiply(NaiveInv, pCovRobust)
+        Dim NaiveInv(,) As Double = Global.BESHStatNG.Core.Matrix.MatrixDecompositionCore.InvertMatrix(pIndependenceNaiveVarCovar)
+        Dim tmp = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Multiply(NaiveInv, pCovRobust)
 
         For i = 0 To tmp.GetUpperBound(0)
             ' Q uses the unscaled variance function. Remove presentation-only covariance scaling.
@@ -1975,7 +1975,7 @@ Public Class GEE
     ''' </remarks>
     Private Sub PreProcessData()
 
-        AppInfrastructure.CoreServices.Log("proc started: Extracted Information:")
+        Global.BESHStatNG.Core.AppInfrastructure.CoreServices.Log("proc started: Extracted Information:")
         Dim uniqueTimesColl = New Dictionary(Of Double, String)
         'data should be already sorted by repeats (clusetr/subject id) and within cluster order variable (time)
         Dim tmpGrp As Dictionary(Of Object, Integer) = Me.pRepeats.GroupBy(Function(x) x).
@@ -2045,8 +2045,8 @@ Public Class GEE
             pUniqueTimesDict.Add(UniqueTimes(i), i)
         Next
 
-        AppInfrastructure.CoreServices.Log($"pGroupLabels={regression.GEECoreFormatting.ArrayToString(pGroupLabels)}")
-        AppInfrastructure.CoreServices.Log($"# of unique times: {uniqueTimesColl.Count}; UniqueTimes={regression.GEECoreFormatting.ArrayToString(UniqueTimes)}")
+        Global.BESHStatNG.Core.AppInfrastructure.CoreServices.Log($"pGroupLabels={Global.BESHStatNG.Core.regression.GEECoreFormatting.ArrayToString(pGroupLabels)}")
+        Global.BESHStatNG.Core.AppInfrastructure.CoreServices.Log($"# of unique times: {uniqueTimesColl.Count}; UniqueTimes={Global.BESHStatNG.Core.regression.GEECoreFormatting.ArrayToString(UniqueTimes)}")
     End Sub
 
 
@@ -2168,9 +2168,9 @@ Public Class GEE
     ''' </returns>
     Private Function GetResidualScale() As Double
         ' Match EstimateScale(): for Binomial/Poisson/NegBin with pScaleType=0 => phi = 1
-        If pScaleType = 0 AndAlso (TypeOf pFamily Is regression.Binomial OrElse
-                                   TypeOf pFamily Is regression.Poisson OrElse
-                                   TypeOf pFamily Is regression.NegativeBinomial) Then
+        If pScaleType = 0 AndAlso (TypeOf pFamily Is Global.BESHStatNG.Core.regression.Binomial OrElse
+                                   TypeOf pFamily Is Global.BESHStatNG.Core.regression.Poisson OrElse
+                                   TypeOf pFamily Is Global.BESHStatNG.Core.regression.NegativeBinomial) Then
             Return 1.0
         End If
 

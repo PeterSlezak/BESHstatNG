@@ -55,7 +55,7 @@ End Class
 Public NotInheritable Class KaplanMeierSeriesGeometry36
     Private Sub New()
     End Sub
-Public Shared Function Survival(plotData As survival.KaplanMeierPlotData, group As Integer) As KaplanMeierSeries36
+Public Shared Function Survival(plotData As Global.BESHStatNG.Core.survival.KaplanMeierPlotData, group As Integer) As KaplanMeierSeries36
         Dim probability(), time() As Double
         Dim written As Integer = 1
 Dim plotUpper As Integer = plotData.SurvivalProbability.GetUpperBound(0)
@@ -78,7 +78,7 @@ written += 1
 
 Return New KaplanMeierSeries36(time,probability,group,KaplanMeierSeriesRole36.Survival,True,written)
 End Function
-Public Shared Function Censor(plotData As survival.KaplanMeierPlotData, group As Integer) As KaplanMeierSeries36
+Public Shared Function Censor(plotData As Global.BESHStatNG.Core.survival.KaplanMeierPlotData, group As Integer) As KaplanMeierSeries36
         Dim cenProbability(), cenTimes() As Double
         Dim bCen As Boolean
 Dim written As Integer = 0
@@ -101,7 +101,7 @@ written += 1
 
 Return New KaplanMeierSeries36(cenTimes,cenProbability,group,KaplanMeierSeriesRole36.Censor,bCen,written)
 End Function
-Public Shared Function Confidence(plotData As survival.KaplanMeierPlotData, group As Integer, upper As Boolean) As KaplanMeierSeries36
+Public Shared Function Confidence(plotData As Global.BESHStatNG.Core.survival.KaplanMeierPlotData, group As Integer, upper As Boolean) As KaplanMeierSeries36
         Dim time(), upCI() As Double
         Dim written As Integer = 1
 Dim groupIndex As Integer = group

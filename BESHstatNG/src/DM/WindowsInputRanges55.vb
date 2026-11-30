@@ -1,10 +1,11 @@
 Option Explicit On
 Option Strict On
+Imports BESHStatNG.Core
 Imports System
 Imports System.Collections.Generic
 Imports System.Linq
 Imports System.Text.RegularExpressions
-Imports BESHStatNG.ExcelCommon
+Imports BESHStatNG.Excel.Common
 
 Friend Interface IGroupedRangeReader55
     ReadOnly Property WorkbookName As String
@@ -144,7 +145,7 @@ Friend NotInheritable Class WindowsInputRanges55
         End If
         Dim capturedColumns As New List(Of UnivariateImportedColumn)
         For Each column In values
-            capturedColumns.Add(Global.BESHStatNG.ExcelCommon.UnivariateSelectionPolicy.CaptureImportedColumn(read(Qualified(column),-1)))
+            capturedColumns.Add(Global.BESHStatNG.Excel.Common.UnivariateSelectionPolicy.CaptureImportedColumn(read(Qualified(column),-1)))
         Next
         Return WindowsUnivariateInputAdapter.SelectCapturedColumns(capturedColumns,errorText)
     End Function

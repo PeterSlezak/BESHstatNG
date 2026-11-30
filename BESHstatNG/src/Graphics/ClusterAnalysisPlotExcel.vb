@@ -1,8 +1,9 @@
 Option Explicit On
+Imports BESHStatNG.Core
 
-Imports BESHStatNG.ExcelCommon
-Imports BESHStatNG.AppInfrastructure
-Imports BESHStatNG.Multivariate
+Imports BESHStatNG.Excel.Common
+Imports BESHStatNG.Core.AppInfrastructure, BESHStatNG.AppInfrastructure
+Imports BESHStatNG.Core.Multivariate
 Imports Microsoft.Office.Interop.Excel
 
 Namespace graphics
@@ -28,35 +29,35 @@ Namespace graphics
         ''' <summary>
         ''' Creates an Excel dendrogram chart from a fitted hierarchical clustering result.
         ''' </summary>
-        Public Shared Function CreateDendrogramChart(result As Multivariate.HierarchicalClusterResult,
+        Public Shared Function CreateDendrogramChart(result As Global.BESHStatNG.Core.Multivariate.HierarchicalClusterResult,
                                                      Optional figure As Chart = Nothing,
                                                      Optional ws As Worksheet = Nothing,
                                                      Optional topLeftCellAddress As String = "A1",
                                                      Optional chartWidth As Double = 480.0,
                                                      Optional chartHeight As Double = 320.0,
-                                                     Optional heightMode As Multivariate.DendrogramHeightMode = Multivariate.DendrogramHeightMode.MergeDistance,
-                                                     Optional orientation As Multivariate.DendrogramOrientation = Multivariate.DendrogramOrientation.Top,
-                                                     Optional labelMode As Multivariate.DendrogramLabelMode = Multivariate.DendrogramLabelMode.DataLabels,
+                                                     Optional heightMode As Global.BESHStatNG.Core.Multivariate.DendrogramHeightMode = Global.BESHStatNG.Core.Multivariate.DendrogramHeightMode.MergeDistance,
+                                                     Optional orientation As Global.BESHStatNG.Core.Multivariate.DendrogramOrientation = Global.BESHStatNG.Core.Multivariate.DendrogramOrientation.Top,
+                                                     Optional labelMode As Global.BESHStatNG.Core.Multivariate.DendrogramLabelMode = Global.BESHStatNG.Core.Multivariate.DendrogramLabelMode.DataLabels,
                                                      Optional chartTitle As String = "Dendrogram",
                                                      Optional distanceAxisTitle As String = Nothing,
-                                                     Optional cutMode As Multivariate.HierarchicalMembershipDisplayMode = Multivariate.HierarchicalMembershipDisplayMode.ByClusterCount,
+                                                     Optional cutMode As Global.BESHStatNG.Core.Multivariate.HierarchicalMembershipDisplayMode = Global.BESHStatNG.Core.Multivariate.HierarchicalMembershipDisplayMode.ByClusterCount,
                                                      Optional membershipClusterCount As Integer = 3,
                                                      Optional membershipCutHeight As Double = 0.0) As Chart
             If result Is Nothing Then Throw New ArgumentNullException(NameOf(result))
-            Dim layout As Multivariate.DendrogramLayout = result.CreateDendrogramLayout(heightMode, orientation, cutMode, membershipClusterCount, membershipCutHeight)
+            Dim layout As Global.BESHStatNG.Core.Multivariate.DendrogramLayout = result.CreateDendrogramLayout(heightMode, orientation, cutMode, membershipClusterCount, membershipCutHeight)
             Return CreateExcelChart(layout, figure, ws, topLeftCellAddress, chartWidth, chartHeight, labelMode, chartTitle, distanceAxisTitle)
         End Function
 
         ''' <summary>
         ''' Draws a prepared dendrogram layout into an Excel chart.
         ''' </summary>
-        Public Shared Function Draw(layout As Multivariate.DendrogramLayout,
+        Public Shared Function Draw(layout As Global.BESHStatNG.Core.Multivariate.DendrogramLayout,
                                     Optional figure As Chart = Nothing,
                                     Optional ws As Worksheet = Nothing,
                                     Optional topLeftCellAddress As String = "A1",
                                     Optional chartWidth As Double = 480.0,
                                     Optional chartHeight As Double = 320.0,
-                                    Optional labelMode As Multivariate.DendrogramLabelMode = Multivariate.DendrogramLabelMode.DataLabels,
+                                    Optional labelMode As Global.BESHStatNG.Core.Multivariate.DendrogramLabelMode = Global.BESHStatNG.Core.Multivariate.DendrogramLabelMode.DataLabels,
                                     Optional chartTitle As String = "Dendrogram",
                                     Optional distanceAxisTitle As String = Nothing) As Chart
             Return CreateExcelChart(layout, figure, ws, topLeftCellAddress, chartWidth, chartHeight, labelMode, chartTitle, distanceAxisTitle)

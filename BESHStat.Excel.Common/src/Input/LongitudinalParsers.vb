@@ -5,7 +5,7 @@ Imports System
 Imports System.Collections.Generic
 Imports System.Globalization
 
-Namespace ExcelCommon
+
 
     ''' <summary>Host-neutral survival, subject/visit and mixed-model input parsing. No model fitting.</summary>
     Public NotInheritable Class LongitudinalParsers
@@ -461,4 +461,3 @@ Namespace ExcelCommon
                 If(cell Is Nothing, 0, cell.WorksheetRow), If(cell Is Nothing, 0, cell.WorksheetColumn)))
         End Sub
     End Class
-End Namespace

@@ -2,7 +2,7 @@
 @inject BESHStat.OfficeAddin.Services.IWorkbookAdapter Workbook
 @inject IPilotHost Host
 @inject OfficePreferenceSession Preferences
-@inject BESHStatNG.ExcelCommon.DiagnosticEmitter Diagnostics
+@inject BESHStatNG.Excel.Common.DiagnosticEmitter Diagnostics
 @inject OfficeStrings Text
 
 @if (state is { } s)
@@ -19,12 +19,12 @@
         {
             <div role="status" aria-label="@Text["Progress"]">
                 <progress aria-label="@Text["Progress"]"></progress>
-                @Text[s.NativeWriteSubmitted ? "Writing" : s.Stage switch { BESHStatNG.ExcelCommon.ExecutionStage.Analysis => "Calculating", BESHStatNG.ExcelCommon.ExecutionStage.Output => "Inspecting", BESHStatNG.ExcelCommon.ExecutionStage.Confirmation => "Confirming", _ => "Acquiring" }]
+                @Text[s.NativeWriteSubmitted ? "Writing" : s.Stage switch { BESHStatNG.Excel.Common.ExecutionStage.Analysis => "Calculating", BESHStatNG.Excel.Common.ExecutionStage.Output => "Inspecting", BESHStatNG.Excel.Common.ExecutionStage.Confirmation => "Confirming", _ => "Acquiring" }]
             </div>
         }
         @if (s.Code != "input.not-acquired")
         {
-            <p id="operation-message" role="@(s.RequiresRecovery || s.Fault?.Severity is BESHStatNG.ExcelCommon.UserFaultSeverity.Error or BESHStatNG.ExcelCommon.UserFaultSeverity.Warning || (!s.Busy && s.Code is not ("analysis.completed" or "output.completed" or "user.cancelled" or "output.cancelled" or "output.confirmation-required")) ? "alert" : "status")">@Text.ActionMessage(s.RequiresRecovery ? "output.mutation-uncertain" : s.Code)</p>
+            <p id="operation-message" role="@(s.RequiresRecovery || s.Fault?.Severity is BESHStatNG.Excel.Common.UserFaultSeverity.Error or BESHStatNG.Excel.Common.UserFaultSeverity.Warning || (!s.Busy && s.Code is not ("analysis.completed" or "output.completed" or "user.cancelled" or "output.cancelled" or "output.confirmation-required")) ? "alert" : "status")">@Text.ActionMessage(s.RequiresRecovery ? "output.mutation-uncertain" : s.Code)</p>
         }
         @if (!s.Busy && s.Inspection?.ConfirmationRequired == true) { <p role="status">@Text["Confirming"]</p> }
         <details><summary>@Text["Technical"]</summary><code>@s.Code</code><p>@s.Guidance</p></details>
@@ -69,7 +69,7 @@
     </div>
 }
 @code {
-    [Parameter, EditorRequired] public BESHStatNG.ExcelCommon.IAnalysisDescriptor Descriptor { get; set; } = default!;
+    [Parameter, EditorRequired] public BESHStatNG.Excel.Common.IAnalysisDescriptor Descriptor { get; set; } = default!;
     [Parameter, EditorRequired] public AnalysisOptionDraft Draft { get; set; } = default!;
     [Parameter] public bool HostAvailable { get; set; }
     [Parameter] public int ReadinessGeneration { get; set; }
@@ -94,6 +94,6 @@
             StateHasChanged();
         });
     }
-    private void ChangeDestination((BESHStatNG.ExcelCommon.SpreadsheetOutputDestination Destination, string Cell, string Name) value) => state?.SetDestination(value.Destination, value.Cell, value.Name);
+    private void ChangeDestination((BESHStatNG.Excel.Common.SpreadsheetOutputDestination Destination, string Cell, string Name) value) => state?.SetDestination(value.Destination, value.Cell, value.Name);
     public async ValueTask DisposeAsync() { disposed = true; Text.Changed -= Refresh; if (state is not null) { state.Changed -= Refresh; await state.DisposeAsync(); } }
 }

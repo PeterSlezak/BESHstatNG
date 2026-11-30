@@ -5,7 +5,7 @@ Imports System
 Imports System.Collections.Generic
 Imports System.Collections.ObjectModel
 
-Namespace ExcelCommon
+
 
     ''' <summary>Immutable numeric observation and its source position. Zero absolute coordinates mean unknown.</summary>
     Public NotInheritable Class SpreadsheetNumericObservation
@@ -206,4 +206,3 @@ Namespace ExcelCommon
         Public Property WarnOnSkippedPairs As Boolean = True
         Public Property CellPolicy As SpreadsheetCellPolicyOptions = New SpreadsheetCellPolicyOptions()
     End Class
-End Namespace

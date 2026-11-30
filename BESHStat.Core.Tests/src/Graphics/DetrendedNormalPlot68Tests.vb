@@ -2,7 +2,7 @@ Option Explicit On
 Option Strict On
 Imports System
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
-Imports BESHStatNG
+Imports BESHStatNG, BESHStatNG.Core
 
 <TestClass>
 Public Class DetrendedNormalPlot68Tests

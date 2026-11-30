@@ -4,9 +4,9 @@ Option Compare Text
 Imports System
 Imports System.Linq
 Imports System.Collections.Generic
-Imports BESHStatNG
-Imports BESHStatNG.DataManagement
-Imports BESHStatNG.Multivariate
+Imports BESHStatNG, BESHStatNG.Core
+Imports BESHStatNG.Core.DataManagement
+Imports BESHStatNG.Core.Multivariate
 Namespace Global.Frozen37
 Public Class Original37
         Public Shared Function AxisPadding(minValue As Double,
@@ -145,7 +145,7 @@ If model Is Nothing Then Throw New ArgumentNullException(NameOf(model))
 End Function
 
 
-        Private Shared Function ResolveScoreLabels(model As Multivariate.PCA, rowLabels() As String) As String()
+        Private Shared Function ResolveScoreLabels(model As Global.BESHStatNG.Core.Multivariate.PCA, rowLabels() As String) As String()
             Dim n As Integer = model.ObservationCount
             Dim rowIds() As Integer = model.RowIds
             Dim out(n - 1) As String

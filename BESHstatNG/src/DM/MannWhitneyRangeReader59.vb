@@ -1,7 +1,8 @@
 Option Strict On
+Imports BESHStatNG.Core
 Imports System
-Imports BESHStatNG.ExcelCommon
-Imports Excel=Microsoft.Office.Interop.Excel
+Imports BESHStatNG.Excel.Common
+Imports InteropExcel=Microsoft.Office.Interop.Excel
 
 'Metadata-only preflight for independent sample ranges. All value acquisition
 'still delegates to the accepted ExcelGroupedRangeReader55/importer.
@@ -10,9 +11,9 @@ Friend Interface IColumnBounds59
 End Interface
 Friend NotInheritable Class MannWhitneyRangeReader59
     Implements IGroupedRangeReader55,IColumnBounds59
-    Private ReadOnly _book As Excel.Workbook
+    Private ReadOnly _book As InteropExcel.Workbook
     Private ReadOnly _reader As ExcelGroupedRangeReader55
-    Friend Sub New(book As Excel.Workbook,checkpoint As System.Action)
+    Friend Sub New(book As InteropExcel.Workbook,checkpoint As System.Action)
         _book=book : _reader=New ExcelGroupedRangeReader55(book,checkpoint)
     End Sub
     Public ReadOnly Property WorkbookName As String Implements IGroupedRangeReader55.WorkbookName
@@ -22,7 +23,7 @@ Friend NotInheritable Class MannWhitneyRangeReader59
     End Property
     Public Function BoundColumn(address As String) As String Implements IColumnBounds59.BoundColumn
         Return ResolveBound(address,Function(qualified)
-            Dim area=WindowsInputRanges55.Columns(qualified)(0),sheet=DirectCast(_book.Worksheets(area.WorksheetName),Excel.Worksheet)
+            Dim area=WindowsInputRanges55.Columns(qualified)(0),sheet=DirectCast(_book.Worksheets(area.WorksheetName),InteropExcel.Worksheet)
             Dim column=SpreadsheetRangeAddress.ColumnLetters(area.StartColumn)
             Return ExcelDnaDataImporter.LastOccupiedRow55(sheet.Range(column & ":" & column))
         End Function)

@@ -1,12 +1,14 @@
 Option Explicit On
 Option Strict On
+Imports BESHStatNG.Core.Multivariate
+Imports BESHStatNG.Core.survival
 
 Imports System
 Imports System.Collections.Generic
 Imports System.Globalization
 Imports System.Linq
-Imports BESHStatNG
-Imports BESHStatNG.ExcelCommon
+Imports BESHStatNG.Core, BESHStatNG
+Imports BESHStatNG.Excel.Common
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
 
 <TestClass>
@@ -75,7 +77,7 @@ Public Class UdfContinuation13Tests
         Dim previous = CultureInfo.CurrentCulture
         Try
             CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo(culture)
-            Dim records As List(Of survival.SurvivalRecord) = Nothing
+            Dim records As List(Of Global.BESHStatNG.Core.survival.SurvivalRecord) = Nothing
             Assert.IsTrue(UdfPlotDataPreparation38.CompleteSurvivalRecordsPrepared(
                 New Object(,) {{5}, {Double.NaN}, {7}, {9}}, New Object(,) {{1}, {1}, {0}, {1}},
                 New Object(,) {{"B"}, {"ignored"}, {"b"}, {""}}, True, AddressOf Finite, AddressOf Status, AddressOf Text, records))
@@ -91,7 +93,7 @@ Public Class UdfContinuation13Tests
 
     <TestMethod>
     Public Sub NegativeSurvivalTimeFailsBeforeStatusAndLabelPolicies()
-        Dim calls As Integer, records As List(Of survival.SurvivalRecord) = Nothing
+        Dim calls As Integer, records As List(Of Global.BESHStatNG.Core.survival.SurvivalRecord) = Nothing
         Dim statusPolicy As UdfPlotStatusReader38 = Function(cell As Object, ByRef number As Integer)
                                                       calls += 1
                                                       Throw New InvalidOperationException("status should not run")
@@ -108,7 +110,7 @@ Public Class UdfContinuation13Tests
 
     <TestMethod>
     Public Sub SurvivalWithoutGroupDoesNotReadAnAbsentGroupColumn()
-        Dim records As List(Of survival.SurvivalRecord) = Nothing
+        Dim records As List(Of Global.BESHStatNG.Core.survival.SurvivalRecord) = Nothing
         Assert.IsTrue(UdfPlotDataPreparation38.CompleteSurvivalRecordsPrepared(New Object(,) {{0}, {2}}, New Object(,) {{1}, {0}}, Nothing,
             False, AddressOf Finite, AddressOf Status, Function(cell) ThrowText(), records))
         Assert.IsTrue(records.All(Function(r) r.strGroup = "ALL" AndAlso r.Group = 0))
@@ -196,16 +198,16 @@ Public Class UdfContinuation13Tests
     <TestMethod>
     Public Sub KmCountsAndFillsWithSeparateCallbacksAndExactStepRows()
         Dim calls As New List(Of String)
-        Dim records As Object() = {New survival.SurvivalTableRecord With {.strGroup = "G", .Time = 4, .AtRisk = 3, .Prob = 0.5R, .ProbCILL = 0.3R, .ProbCIUL = 0.8R},
-            New survival.SurvivalTableRecord With {.strGroup = "G", .Time = 7, .AtRisk = 2, .Prob = 0.25R, .ProbCILL = 0.1R, .ProbCIUL = 0.6R}}
+        Dim records As Object() = {New Global.BESHStatNG.Core.survival.SurvivalTableRecord With {.strGroup = "G", .Time = 4, .AtRisk = 3, .Prob = 0.5R, .ProbCILL = 0.3R, .ProbCIUL = 0.8R},
+            New Global.BESHStatNG.Core.survival.SurvivalTableRecord With {.strGroup = "G", .Time = 7, .AtRisk = 2, .Prob = 0.25R, .ProbCILL = 0.1R, .ProbCIUL = 0.6R}}
         Dim result = PlotDataUDFsReports38.BuildKaplanMeierStepTablePrepared(New Object() {Nothing, 7, records},
             Function(value)
                 calls.Add("count")
-                Return CType(value, survival.SurvivalTableRecord)
+                Return CType(value, Global.BESHStatNG.Core.survival.SurvivalTableRecord)
             End Function,
             Function(value)
                 calls.Add("fill")
-                Return CType(value, survival.SurvivalTableRecord)
+                Return CType(value, Global.BESHStatNG.Core.survival.SurvivalTableRecord)
             End Function, Function(label, value) New Object(,) {{label, value}})
         CollectionAssert.AreEqual(New String() {"count", "count", "fill", "fill"}, calls)
         Assert.AreEqual(6, result.GetLength(0))
@@ -224,7 +226,7 @@ Public Class UdfContinuation13Tests
     Public Sub KmEmptyGroupsUseOnlyTheNotePolicy()
         Dim notes As Integer
         Dim result = PlotDataUDFsReports38.BuildKaplanMeierStepTablePrepared(New Object() {Nothing, 7, New Object() {}},
-            Function(value) CType(value, survival.SurvivalTableRecord), Function(value) CType(value, survival.SurvivalTableRecord),
+            Function(value) CType(value, Global.BESHStatNG.Core.survival.SurvivalTableRecord), Function(value) CType(value, Global.BESHStatNG.Core.survival.SurvivalTableRecord),
             Function(label, value)
                 notes += 1
                 Assert.AreEqual("Kaplan-Meier", label)
@@ -238,9 +240,9 @@ Public Class UdfContinuation13Tests
     Public Sub KmCastFailureOccursInTheCountCallbackBeforeFill()
         Dim fills As Integer
         Assert.ThrowsException(Of InvalidCastException)(Sub() PlotDataUDFsReports38.BuildKaplanMeierStepTablePrepared(New Object() {New Object() {New Object()}},
-            Function(value) CType(value, survival.SurvivalTableRecord), Function(value)
+            Function(value) CType(value, Global.BESHStatNG.Core.survival.SurvivalTableRecord), Function(value)
                                                                          fills += 1
-                                                                         Return CType(value, survival.SurvivalTableRecord)
+                                                                         Return CType(value, Global.BESHStatNG.Core.survival.SurvivalTableRecord)
                                                                      End Function, Function(label, value) Nothing))
         Assert.AreEqual(0, fills)
     End Sub
@@ -267,10 +269,10 @@ Public Class UdfContinuation13Tests
         Dim previous = CultureInfo.CurrentCulture
         Try
             CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo(culture)
-            Dim first As New Multivariate.DiscriminantGroupStatistics With {.GroupLabel = "A"}
-            Assert.AreSame(first, MultivariateAnalysisUDFsReports38.FindDiscriminantGroupPrepared(New Multivariate.DiscriminantGroupStatistics() {first, Nothing}, "a"))
-            Assert.IsNull(MultivariateAnalysisUDFsReports38.FindDiscriminantGroupPrepared(New Multivariate.DiscriminantGroupStatistics() {first}, "missing"))
-            Assert.ThrowsException(Of NullReferenceException)(Sub() MultivariateAnalysisUDFsReports38.FindDiscriminantGroupPrepared(New Multivariate.DiscriminantGroupStatistics() {Nothing}, "missing"))
+            Dim first As New Global.BESHStatNG.Core.Multivariate.DiscriminantGroupStatistics With {.GroupLabel = "A"}
+            Assert.AreSame(first, MultivariateAnalysisUDFsReports38.FindDiscriminantGroupPrepared(New Global.BESHStatNG.Core.Multivariate.DiscriminantGroupStatistics() {first, Nothing}, "a"))
+            Assert.IsNull(MultivariateAnalysisUDFsReports38.FindDiscriminantGroupPrepared(New Global.BESHStatNG.Core.Multivariate.DiscriminantGroupStatistics() {first}, "missing"))
+            Assert.ThrowsException(Of NullReferenceException)(Sub() MultivariateAnalysisUDFsReports38.FindDiscriminantGroupPrepared(New Global.BESHStatNG.Core.Multivariate.DiscriminantGroupStatistics() {Nothing}, "missing"))
         Finally
             CultureInfo.CurrentCulture = previous
         End Try

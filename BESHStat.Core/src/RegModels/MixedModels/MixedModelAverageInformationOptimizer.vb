@@ -4,7 +4,7 @@ Option Strict On
 Imports System
 Imports System.Collections.Generic
 Imports System.Diagnostics
-Imports BESHStatNG.Matrix
+Imports BESHStatNG.Core.Matrix
 
 Namespace regression
 
@@ -242,7 +242,7 @@ Namespace regression
                 diagnostics.Message = state.Message
                 Return state
             Finally
-                If Not AppInfrastructure.NumericGuards.IsFinite(diagnostics.InformationMatrixTimeMs) Then diagnostics.InformationMatrixTimeMs = 0.0
+                If Not Global.BESHStatNG.Core.AppInfrastructure.NumericGuards.IsFinite(diagnostics.InformationMatrixTimeMs) Then diagnostics.InformationMatrixTimeMs = 0.0
             End Try
         End Function
 

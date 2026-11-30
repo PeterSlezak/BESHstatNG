@@ -1,11 +1,12 @@
 Option Strict On
 Option Explicit On
+Imports BESHStatNG.Core.contingencytable
 
 Imports System.Globalization
-Imports BESHStatNG
-Imports BESHStatNG.AppInfrastructure
-Imports BESHStatNG.nonparametric
-Imports BESHStatNG.CausalInference
+Imports BESHStatNG, BESHStatNG.Core
+Imports BESHStatNG.Core.AppInfrastructure
+Imports BESHStatNG.Core.nonparametric
+Imports BESHStatNG.Core.CausalInference
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
 
 <TestClass>
@@ -109,11 +110,11 @@ Public Class ApprovedBoundedSource22Tests
         Try
             CultureInfo.CurrentCulture = Culture(name)
             For Each cells In New Double()() {New Double() {1, 1, 1, 1}, New Double() {1, 2, 1, 4}, New Double() {1, 1, 1, 5}}
-                Dim result = contingencytable.ContingencyTable.MantelHaenszel(New Double(,) {{cells(0), cells(1)}, {cells(2), cells(3)}})
+                Dim result = Global.BESHStatNG.Core.contingencytable.ContingencyTable.MantelHaenszel(New Double(,) {{cells(0), cells(1)}, {cells(2), cells(3)}})
                 Assert.AreEqual(0.0R, result.Item1.TestStatistics1)
                 Assert.AreEqual(1.0R, result.Item1.Pvalue)
             Next
-            Dim empty = contingencytable.ContingencyTable.MantelHaenszel(DirectCast(Array.CreateInstance(GetType(Double), 0, 2), Double(,)))
+            Dim empty = Global.BESHStatNG.Core.contingencytable.ContingencyTable.MantelHaenszel(DirectCast(Array.CreateInstance(GetType(Double), 0, 2), Double(,)))
             Assert.IsTrue(Double.IsNaN(empty.Item1.TestStatistics1))
         Finally
             CultureInfo.CurrentCulture = previous
@@ -126,11 +127,11 @@ Public Class ApprovedBoundedSource22Tests
         Try
             CultureInfo.CurrentCulture = Culture(name)
             For Each n In New Integer() {50000, 1000000}
-                Dim result = contingencytable.ContingencyTable.OddsRatio(New Integer(,) {{n, 2 * n}, {3 * n, 4 * n}})
+                Dim result = Global.BESHStatNG.Core.contingencytable.ContingencyTable.OddsRatio(New Integer(,) {{n, 2 * n}, {3 * n, 4 * n}})
                 Assert.AreEqual(2.0R / 3.0R, result.Item1.Estimate, 5.0E-15R)
                 Assert.AreEqual(result.Item1.Estimate, result.Item2.Estimate)
             Next
-            Dim boundary = contingencytable.ContingencyTable.OddsRatio(New Integer(,) {{Integer.MaxValue, Integer.MaxValue}, {Integer.MaxValue, Integer.MaxValue}})
+            Dim boundary = Global.BESHStatNG.Core.contingencytable.ContingencyTable.OddsRatio(New Integer(,) {{Integer.MaxValue, Integer.MaxValue}, {Integer.MaxValue, Integer.MaxValue}})
             Assert.AreEqual(1.0R, boundary.Item1.Estimate)
         Finally
             CultureInfo.CurrentCulture = previous

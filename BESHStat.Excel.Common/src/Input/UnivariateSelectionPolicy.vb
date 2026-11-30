@@ -1,11 +1,13 @@
 Option Explicit On
 Option Strict On
+Imports BESHStatNG.Core
+Imports BESHStatNG.Core.DataManagement
 
 Imports System.Collections.Generic
 Imports System.Collections.ObjectModel
 Imports System.Linq
 
-Namespace ExcelCommon
+
     ''' <summary>Value-only input roles; address resolution and control state belong to the host.</summary>
     Public NotInheritable Class UnivariateInputRoles
         Friend Sub New(firstRequired As Boolean, singleColumn As Boolean)
@@ -207,19 +209,19 @@ Namespace ExcelCommon
         ''' <summary>Preserves the form's per-column import, independent missing rows and names.
         ''' No new finite/group-size rules are imposed on the existing Windows route.
         ''' </summary>
-        Public Shared Function SelectImportedColumns(columns As IReadOnlyList(Of Global.BESHStatNG.DataObj)) As UnivariateSelectionResult
+        Public Shared Function SelectImportedColumns(columns As IReadOnlyList(Of Global.BESHStatNG.Core.DataObj)) As UnivariateSelectionResult
             If columns Is Nothing Then Throw New ArgumentNullException(NameOf(columns))
             Return SelectCapturedColumns(columns.Select(AddressOf CaptureImportedColumn).ToArray())
         End Function
 
         ''' <summary>Capture immediately after each import to preserve conversion/exception timing
         ''' and avoid retaining all of the importer's raw matrices during acquisition.</summary>
-        Public Shared Function CaptureImportedColumn(column As Global.BESHStatNG.DataObj) As UnivariateImportedColumn
+        Public Shared Function CaptureImportedColumn(column As Global.BESHStatNG.Core.DataObj) As UnivariateImportedColumn
             If column Is Nothing Then Throw New ArgumentNullException(NameOf(column))
             If column.FinalData Is Nothing Then
                 Return New UnivariateImportedColumn(Nothing, Array.Empty(Of Double)(), Array.Empty(Of UnivariateObservationSource)(), False)
             End If
-            Dim values As Double() = Global.BESHStatNG.DataManagement.ArrayUtilities.GetColumn(column.DataDbl, 0)
+            Dim values As Double() = Global.BESHStatNG.Core.DataManagement.ArrayUtilities.GetColumn(column.DataDbl, 0)
             Dim sources As New List(Of UnivariateObservationSource)()
             For i As Integer = 0 To values.Length - 1
                 sources.Add(ImportedSource(column, 0, i, i, 1))
@@ -251,11 +253,11 @@ Namespace ExcelCommon
         ''' <summary>Reuses Core's Object.Equals grouping and current-culture conversion verbatim.
         ''' This compatibility entry point expects the existing two-column cleaned import.
         ''' </summary>
-        Public Shared Function SelectImportedById(imported As Global.BESHStatNG.DataObj) As UnivariateSelectionResult
+        Public Shared Function SelectImportedById(imported As Global.BESHStatNG.Core.DataObj) As UnivariateSelectionResult
             If imported Is Nothing Then Throw New ArgumentNullException(NameOf(imported))
             Dim values As Double()() = imported.DataByID2ByColumn()
-            Dim ids As Object() = Global.BESHStatNG.DataManagement.ArrayUtilities.GetColumn(imported.FinalData, 0).Distinct().ToArray()
-            Dim names As String() = Global.BESHStatNG.DataManagement.ArrayUtilities.Array2strArray(ids)
+            Dim ids As Object() = Global.BESHStatNG.Core.DataManagement.ArrayUtilities.GetColumn(imported.FinalData, 0).Distinct().ToArray()
+            Dim names As String() = Global.BESHStatNG.Core.DataManagement.ArrayUtilities.Array2strArray(ids)
             Dim sources As New List(Of UnivariateObservationSource)()
             For g As Integer = 0 To ids.Length - 1
                 Dim observation As Integer = 0
@@ -269,9 +271,9 @@ Namespace ExcelCommon
             Return Valid(New GroupedNumericData(names, values), sources)
         End Function
 
-        Private Shared Function ImportedSource(imported As Global.BESHStatNG.DataObj, group As Integer,
+        Private Shared Function ImportedSource(imported As Global.BESHStatNG.Core.DataObj, group As Integer,
                                                observation As Integer, rowIndex As Integer, column As Integer) As UnivariateObservationSource
-            Dim source As Global.BESHStatNG.DataSourceInfo = imported.SourceInfo
+            Dim source As Global.BESHStatNG.Core.DataSourceInfo = imported.SourceInfo
             Dim physicalRow As Integer = If(imported.RowIds IsNot Nothing AndAlso rowIndex < imported.RowIds.Length, imported.RowIds(rowIndex), 0)
             Dim selectedRow As Integer = If(physicalRow > 0 AndAlso source IsNot Nothing AndAlso source.FirstSourceRow > 0,
                                             physicalRow - source.FirstSourceRow + 1, 0)
@@ -313,4 +315,3 @@ Namespace ExcelCommon
             Next
         End Sub
     End Class
-End Namespace

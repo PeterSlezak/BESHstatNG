@@ -977,7 +977,7 @@ Namespace StatisticalProcessControl
             Dim sorted As Double() = CType(data.Values.Clone(), Double())
             Array.Sort(sorted)
             Dim median As Double =
-                Global.BESHStatNG.Resampling.ResamplingResults.QuantileSorted(sorted, 0.5)
+                Global.BESHStatNG.Core.Resampling.ResamplingResults.QuantileSorted(sorted, 0.5)
             If request.Method = SpcContinuousCapabilityMethod.NonnormalPercentile Then
                 If request.ProcessMean.HasValue Then
                     warnings.Add(
@@ -1058,10 +1058,10 @@ Namespace StatisticalProcessControl
                             "Overall-sigma settings are descriptive only and do not affect empirical percentile capability indices.")
                     End If
                     lowerPercentile =
-                        Global.BESHStatNG.Resampling.ResamplingResults.QuantileSorted(
+                        Global.BESHStatNG.Core.Resampling.ResamplingResults.QuantileSorted(
                             sorted, request.LowerPercentileProbability)
                     upperPercentile =
-                        Global.BESHStatNG.Resampling.ResamplingResults.QuantileSorted(
+                        Global.BESHStatNG.Core.Resampling.ResamplingResults.QuantileSorted(
                             sorted, request.UpperPercentileProbability)
                     If upperPercentile.Value <= lowerPercentile.Value Then
                         Throw New InvalidOperationException(
@@ -1132,7 +1132,7 @@ Namespace StatisticalProcessControl
             If events = 0L Then
                 lower = 0.0
             Else
-                lower = Global.BESHStatNG.distributions.Distributions.InverseRegularizedIncompleteBeta(
+                lower = Global.BESHStatNG.Core.distributions.Distributions.InverseRegularizedIncompleteBeta(
                         alpha / 2.0,
                         CDbl(events),
                         CDbl(opportunities - events + 1L))
@@ -1140,7 +1140,7 @@ Namespace StatisticalProcessControl
             If events = opportunities Then
                 upper = 1.0
             Else
-                upper = Global.BESHStatNG.distributions.Distributions.InverseRegularizedIncompleteBeta(
+                upper = Global.BESHStatNG.Core.distributions.Distributions.InverseRegularizedIncompleteBeta(
                         1.0 - alpha / 2.0,
                         CDbl(events + 1L),
                         CDbl(opportunities - events))
@@ -1207,11 +1207,11 @@ Namespace StatisticalProcessControl
             If events = 0L Then
                 lower = 0.0
             Else
-                lower = 0.5 * Global.BESHStatNG.distributions.Distributions.ChiSquareInv(
+                lower = 0.5 * Global.BESHStatNG.Core.distributions.Distributions.ChiSquareInv(
                     alpha / 2.0, 2.0 * CDbl(events)) / totalExposure
             End If
             Dim upper As Double =
-                0.5 * Global.BESHStatNG.distributions.Distributions.ChiSquareInv(
+                0.5 * Global.BESHStatNG.Core.distributions.Distributions.ChiSquareInv(
                     1.0 - alpha / 2.0,
                     2.0 * CDbl(events + 1L)) / totalExposure
 
@@ -1409,10 +1409,10 @@ Namespace StatisticalProcessControl
             End If
             Dim alpha As Double = 1.0 - confidenceLevel
             Dim lower As Double = estimate * Math.Sqrt(
-                Global.BESHStatNG.distributions.Distributions.ChiSquareInv(
+                Global.BESHStatNG.Core.distributions.Distributions.ChiSquareInv(
                     alpha / 2.0, degreesOfFreedom.Value) / degreesOfFreedom.Value)
             Dim upper As Double = estimate * Math.Sqrt(
-                Global.BESHStatNG.distributions.Distributions.ChiSquareInv(
+                Global.BESHStatNG.Core.distributions.Distributions.ChiSquareInv(
                     1.0 - alpha / 2.0, degreesOfFreedom.Value) /
                 degreesOfFreedom.Value)
             Return New SpcCapabilityIndexResult(
@@ -1435,7 +1435,7 @@ Namespace StatisticalProcessControl
             End If
             Dim alpha As Double = 1.0 - confidenceLevel
             Dim z As Double =
-                Global.BESHStatNG.distributions.Distributions.NormSInv(
+                Global.BESHStatNG.Core.distributions.Distributions.NormSInv(
                     1.0 - alpha / 2.0)
             Dim standardError As Double = Math.Sqrt(
                 If(includeMeanUncertainty,
@@ -1488,12 +1488,12 @@ Namespace StatisticalProcessControl
             Dim below As Nullable(Of Double) = Nothing
             Dim above As Nullable(Of Double) = Nothing
             If specifications.LowerSpecificationLimit.HasValue Then
-                below = Global.BESHStatNG.distributions.Distributions.PNorm(
+                below = Global.BESHStatNG.Core.distributions.Distributions.PNorm(
                     specifications.LowerSpecificationLimit.Value, mean, sigma)
             End If
             If specifications.UpperSpecificationLimit.HasValue Then
                 ' Symmetry avoids subtracting a probability close to one.
-                above = Global.BESHStatNG.distributions.Distributions.PNorm(
+                above = Global.BESHStatNG.Core.distributions.Distributions.PNorm(
                     mean - specifications.UpperSpecificationLimit.Value, 0.0, sigma)
             End If
             Return New SpcCapabilityPerformanceResult(basis, below, above)
@@ -1719,7 +1719,7 @@ Namespace StatisticalProcessControl
         Private Shared Function ProbabilityToZ(probability As Double) As Nullable(Of Double)
             If probability <= 0.0 OrElse probability >= 1.0 Then Return Nothing
             Dim value As Double =
-                Global.BESHStatNG.distributions.Distributions.NormSInv(probability)
+                Global.BESHStatNG.Core.distributions.Distributions.NormSInv(probability)
             If Double.IsNaN(value) OrElse Double.IsInfinity(value) Then Return Nothing
             Return value
         End Function

@@ -1,6 +1,8 @@
 Option Explicit On
 Option Strict Off
 Option Infer On
+Imports BESHStatNG.Core
+Imports BESHStatNG.Excel.Common.Chart34
 
 Imports System
 Imports Microsoft.Office.Interop.Excel
@@ -613,7 +615,7 @@ Public NotInheritable Class PolarPlotExcel
                                               groupIndex As Integer,
                                               result As PolarPlotResult,
                                               appearance As PolarPlotAppearance) As String
-        Return ExcelCommon.Chart34.PolarChartPreparation34.ResolveSeriesName(group, groupIndex, result, SnapshotPolarSettings34(appearance))
+        Return Global.BESHStatNG.Excel.Common.Chart34.PolarChartPreparation34.ResolveSeriesName(group, groupIndex, result, SnapshotPolarSettings34(appearance))
     End Function
 
     ''' <summary>
@@ -770,8 +772,8 @@ Public NotInheritable Class PolarPlotExcel
         Return Not Single.IsNaN(value) AndAlso Not Single.IsInfinity(value) AndAlso value > 0.0F
     End Function
 
-    Private Shared Function SnapshotPolarSettings34(appearance As PolarPlotAppearance) As ExcelCommon.Chart34.PolarChartSettings34
+    Private Shared Function SnapshotPolarSettings34(appearance As PolarPlotAppearance) As Global.BESHStatNG.Excel.Common.Chart34.PolarChartSettings34
         If appearance Is Nothing Then Return Nothing
-        Return New ExcelCommon.Chart34.PolarChartSettings34(appearance.SeriesName)
+        Return New Global.BESHStatNG.Excel.Common.Chart34.PolarChartSettings34(appearance.SeriesName)
     End Function
 End Class

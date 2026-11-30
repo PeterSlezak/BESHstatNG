@@ -5,7 +5,7 @@ Option Infer On
 Imports System
 Imports System.Collections.Generic
 Imports System.Linq
-Imports BESHStatNG.AppInfrastructure
+Imports BESHStatNG.Core.AppInfrastructure
 
 Namespace CausalInference
 
@@ -110,7 +110,7 @@ Namespace CausalInference
                 Dim obs As PsmObservation = Nothing
                 observationByRow.TryGetValue(i, obs)
                 Dim score As Double = GetScore(result, i)
-                Dim logitScore As Double = If(obs Is Nothing, If(AppInfrastructure.IsFinite(score), PsmMath.SafeLogit(score), Double.NaN), obs.LogitPropensityScore)
+                Dim logitScore As Double = If(obs Is Nothing, If(Global.BESHStatNG.Core.AppInfrastructure.IsFinite(score), PsmMath.SafeLogit(score), Double.NaN), obs.LogitPropensityScore)
                 Dim matchingWeight As Double = GetWeight(result.MatchingWeights, i)
                 Dim balancingWeight As Double = GetWeight(result.BalancingWeights, i)
                 Dim setsText As String = ""
@@ -122,7 +122,7 @@ Namespace CausalInference
                 End If
                 Dim role As String = ""
                 If matchedRoleByRow.ContainsKey(i) Then role = matchedRoleByRow(i)
-                Dim positiveAnalysisWeight As Boolean = (AppInfrastructure.IsFinite(matchingWeight) AndAlso matchingWeight > 0.0) OrElse (AppInfrastructure.IsFinite(balancingWeight) AndAlso balancingWeight > 0.0)
+                Dim positiveAnalysisWeight As Boolean = (Global.BESHStatNG.Core.AppInfrastructure.IsFinite(matchingWeight) AndAlso matchingWeight > 0.0) OrElse (Global.BESHStatNG.Core.AppInfrastructure.IsFinite(balancingWeight) AndAlso balancingWeight > 0.0)
 
                 table(i + 1, 0) = If(sourceRowIds IsNot Nothing AndAlso sourceRowIds.Length = n, sourceRowIds(i), i + 1)
                 table(i + 1, 1) = i + 1
@@ -150,7 +150,7 @@ Namespace CausalInference
             Dim selectedRows As New List(Of Integer)()
             For i As Integer = 0 To input.RowCount - 1
                 Dim mw As Double = GetWeight(result.MatchingWeights, i)
-                If AppInfrastructure.IsFinite(mw) AndAlso mw > 0.0 Then selectedRows.Add(i)
+                If Global.BESHStatNG.Core.AppInfrastructure.IsFinite(mw) AndAlso mw > 0.0 Then selectedRows.Add(i)
             Next
             If selectedRows.Count = 0 Then Return PsmResult.EmptyTable("No rows with positive matching weight")
 
@@ -324,8 +324,8 @@ Namespace CausalInference
                 If Not obs.IncludedByTrimming Then Return "Dropped: trimming"
             End If
             If matchCount > 0 Then Return "Matched"
-            If AppInfrastructure.IsFinite(matchingWeight) AndAlso matchingWeight > 0.0 Then Return "Positive matching weight"
-            If AppInfrastructure.IsFinite(balancingWeight) AndAlso balancingWeight > 0.0 Then Return "Positive balancing weight"
+            If Global.BESHStatNG.Core.AppInfrastructure.IsFinite(matchingWeight) AndAlso matchingWeight > 0.0 Then Return "Positive matching weight"
+            If Global.BESHStatNG.Core.AppInfrastructure.IsFinite(balancingWeight) AndAlso balancingWeight > 0.0 Then Return "Positive balancing weight"
             Return "Unmatched / zero weight"
         End Function
     End Class

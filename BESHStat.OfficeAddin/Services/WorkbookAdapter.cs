@@ -1,5 +1,5 @@
 using BESHStat.OfficeAddin.Infrastructure;
-using BESHStatNG.ExcelCommon;
+using BESHStatNG.Excel.Common;
 
 namespace BESHStat.OfficeAddin.Services;
 

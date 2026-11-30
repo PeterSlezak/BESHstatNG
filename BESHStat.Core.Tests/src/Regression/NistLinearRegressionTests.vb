@@ -1,11 +1,12 @@
 ﻿Option Explicit On
+Imports BESHStatNG.Core.regression
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
 Imports System
 Imports System.IO
 Imports System.Globalization
 Imports System.Linq
 Imports System.Collections.Generic
-Imports BESHStatNG
+Imports BESHStatNG, BESHStatNG.Core
 
 <TestClass()>
 Public Class NistLinearRegression_Tests
@@ -73,9 +74,9 @@ Public Class NistLinearRegression_Tests
         Dim data(,) As Double = loaded.Item1
         Dim varNames() As String = loaded.Item2
 
-        Dim lm As New regression.LinearModel()
+        Dim lm As New Global.BESHStatNG.Core.regression.LinearModel()
         lm.Data(data, varNames)
-        lm.Fit(includeIntercept:=meta.IncludeIntercept, computeTermAnova:=regression.TermSumOfSquaresType.TypeI)
+        lm.Fit(includeIntercept:=meta.IncludeIntercept, computeTermAnova:=Global.BESHStatNG.Core.regression.TermSumOfSquaresType.TypeI)
 
         Dim expected As ReferenceValues = LoadReference(datasetName)
         Dim relTolCoef As Double = GetRelativeTolerance(datasetName, "coef")

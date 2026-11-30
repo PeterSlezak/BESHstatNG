@@ -1,4 +1,7 @@
 Option Explicit On
+Imports BESHStatNG.Core
+Imports BESHStatNG.Core.DataManagement
+Imports BESHStatNG.Excel.Common
 Imports System.Drawing
 Imports Microsoft.Office
 Imports Microsoft.Office.Interop.Excel
@@ -171,7 +174,7 @@ Namespace graphics
             pData = New Double(pNoGroups - 1)() {}
             For i = 0 To pNoGroups - 1
                 pNs(i) = UBound(arrData, 1) + 1
-                pData(i) = Global.BESHStatNG.DataManagement.ArrayUtilities.GetColumn(arrData, i)
+                pData(i) = Global.BESHStatNG.Core.DataManagement.ArrayUtilities.GetColumn(arrData, i)
             Next
             pGroupNames = varNames
             pWS = ws
@@ -631,8 +634,8 @@ Namespace graphics
 
         Private Function SnapshotGroupNames() As String()
             If pGroupNames Is Nothing OrElse pGroupNames.Length <> pData.Length Then Return pGroupNames
-            Return New ExcelCommon.OrderedPlotGroups(
-                New ExcelCommon.GroupedNumericData(pGroupNames, pData)).DisplayLabels
+            Return New Global.BESHStatNG.Excel.Common.OrderedPlotGroups(
+                New Global.BESHStatNG.Excel.Common.GroupedNumericData(pGroupNames, pData)).DisplayLabels
         End Function
 
         ''' <summary>

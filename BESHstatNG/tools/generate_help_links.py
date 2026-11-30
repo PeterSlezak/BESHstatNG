@@ -166,7 +166,7 @@ def generate(methods_yml: Path, project_dir: Path, check: bool = False) -> None:
         "Option Explicit On",
         "",
         "Imports System.Diagnostics",
-        "Imports BESHStatNG.ExcelCommon",
+        "Imports BESHStatNG.Excel.Common",
         "",
         "Public Enum HelpTopic",
     ]

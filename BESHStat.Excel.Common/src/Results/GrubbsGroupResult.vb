@@ -1,9 +1,10 @@
 Option Strict On
+Imports BESHStatNG.Core
 Imports System
 Imports System.Collections.Generic
 Imports System.Linq
 
-Namespace ExcelCommon
+
     ''' <summary>One admitted group, one corrected calculation and the matching original admission sidecar.</summary>
     Public NotInheritable Class GrubbsGroupResult
         Friend Sub New(index As Integer,label As String,result As GrubbsResult,sources As IEnumerable(Of UnivariateObservationSource))
@@ -18,4 +19,3 @@ Namespace ExcelCommon
             Return GrubbsPlotSpec.Build(Result,GroupId,GroupLabel,Sources)
         End Function
     End Class
-End Namespace

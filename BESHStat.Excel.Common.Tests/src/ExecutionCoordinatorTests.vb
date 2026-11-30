@@ -5,8 +5,8 @@ Imports System.Threading
 Imports System.Threading.Tasks
 Imports System.Linq
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
-Imports BESHStatNG.AppInfrastructure
-Imports BESHStatNG.ExcelCommon
+Imports BESHStatNG.Core.AppInfrastructure
+Imports BESHStatNG.Excel.Common
 
 <TestClass>
 Public Class ExecutionCoordinatorTests

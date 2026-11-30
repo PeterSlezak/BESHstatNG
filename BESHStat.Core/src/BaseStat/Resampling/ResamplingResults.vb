@@ -2,7 +2,7 @@ Option Explicit On
 
 Imports System
 Imports System.Linq
-Imports BESHStatNG.AppInfrastructure
+Imports BESHStatNG.Core.AppInfrastructure
 
 Namespace Resampling
 
@@ -17,7 +17,7 @@ Namespace Resampling
     ''' <para>
     ''' The class does not prescribe how confidence intervals are constructed. Instead, it stores the observed value and
     ''' the successful replicate values, and provides helper methods to compute common summaries and to convert selected
-    ''' limits into the project's existing <see cref="Global.BESHStatNG.ConfidenceIntervalResult"/> type.
+    ''' limits into the project's existing <see cref="Global.BESHStatNG.Core.ConfidenceIntervalResult"/> type.
     ''' </para>
     ''' </remarks>
     Public Class ScalarResamplingResult
@@ -121,17 +121,17 @@ Namespace Resampling
         ''' <param name="lowerLimit">Lower limit of the interval.</param>
         ''' <param name="upperLimit">Upper limit of the interval.</param>
         ''' <param name="stdErr">Optional standard error associated with the interval estimate.</param>
-        ''' <returns>A populated <see cref="Global.BESHStatNG.ConfidenceIntervalResult"/> instance.</returns>
+        ''' <returns>A populated <see cref="Global.BESHStatNG.Core.ConfidenceIntervalResult"/> instance.</returns>
         Public Function ToConfidenceIntervalResult(alpha As Double,
                                                    lowerLimit As Double,
                                                    upperLimit As Double,
-                                                   Optional stdErr As Double = Double.NaN) As Global.BESHStatNG.ConfidenceIntervalResult
+                                                   Optional stdErr As Double = Double.NaN) As Global.BESHStatNG.Core.ConfidenceIntervalResult
             ValidateAlpha(alpha)
             If Double.IsNaN(ObservedStatistic) OrElse Double.IsInfinity(ObservedStatistic) Then
                 CoreServices.Errors.LogAndThrow(New InvalidOperationException("ObservedStatistic must be finite before a confidence interval can be created."))
             End If
 
-            Dim ci As New Global.BESHStatNG.ConfidenceIntervalResult With {
+            Dim ci As New Global.BESHStatNG.Core.ConfidenceIntervalResult With {
                 .Estimate = ObservedStatistic,
                 .alpha = alpha,
                 .StdErr = stdErr,
@@ -145,8 +145,8 @@ Namespace Resampling
         ''' Builds a percentile-based confidence interval directly from the stored replicate statistics.
         ''' </summary>
         ''' <param name="alpha">Two-sided significance level associated with the interval.</param>
-        ''' <returns>A percentile-based <see cref="Global.BESHStatNG.ConfidenceIntervalResult"/>.</returns>
-        Public Function ToPercentileConfidenceInterval(alpha As Double) As Global.BESHStatNG.ConfidenceIntervalResult
+        ''' <returns>A percentile-based <see cref="Global.BESHStatNG.Core.ConfidenceIntervalResult"/>.</returns>
+        Public Function ToPercentileConfidenceInterval(alpha As Double) As Global.BESHStatNG.Core.ConfidenceIntervalResult
             ValidateAlpha(alpha)
             Dim sorted As Double() = SortedResampledStatistics()
             If sorted.Length = 0 Then
@@ -158,7 +158,7 @@ Namespace Resampling
             Return ToConfidenceIntervalResult(alpha, lower, upper, StdDevResampledStatistic())
         End Function
 
-        Public Function ToBcaConfidenceInterval(alpha As Double, jackknifeStatistics As Double()) As Global.BESHStatNG.ConfidenceIntervalResult
+        Public Function ToBcaConfidenceInterval(alpha As Double, jackknifeStatistics As Double()) As Global.BESHStatNG.Core.ConfidenceIntervalResult
             ValidateAlpha(alpha)
             Dim sorted As Double() = SortedResampledStatistics()
             If sorted.Length = 0 Then
@@ -346,11 +346,11 @@ Namespace Resampling
         End Property
 
         ''' <summary>
-        ''' Converts this permutation result to the project's standard <see cref="Global.BESHStatNG.TestResult"/> type.
+        ''' Converts this permutation result to the project's standard <see cref="Global.BESHStatNG.Core.TestResult"/> type.
         ''' </summary>
-        ''' <returns>A populated <see cref="Global.BESHStatNG.TestResult"/> instance.</returns>
-        Public Function ToTestResult() As Global.BESHStatNG.TestResult
-            Dim tr As New Global.BESHStatNG.TestResult With {
+        ''' <returns>A populated <see cref="Global.BESHStatNG.Core.TestResult"/> instance.</returns>
+        Public Function ToTestResult() As Global.BESHStatNG.Core.TestResult
+            Dim tr As New Global.BESHStatNG.Core.TestResult With {
                 .Pvalue = TwoSidedPValue,
                 .PvalueLowerSide = LowerTailPValue,
                 .PvalueUpperSide = UpperTailPValue,
@@ -419,7 +419,7 @@ Namespace Resampling
 
             Dim p As Double = (lessCount + 0.5 * equalCount) / bootstrapStatistics.Length
             p = ClampOpenProbability(p, bootstrapStatistics.Length)
-            Return Global.BESHStatNG.distributions.NormSInv(p)
+            Return Global.BESHStatNG.Core.distributions.NormSInv(p)
         End Function
 
         Friend Function ComputeBcaAcceleration(jackknifeStatistics As Double()) As Double
@@ -447,8 +447,8 @@ Namespace Resampling
                 CoreServices.Errors.LogAndThrow(New ArgumentOutOfRangeException(NameOf(bootstrapCount), "bootstrapCount must be positive."))
             End If
 
-            Dim zLower As Double = Global.BESHStatNG.distributions.NormSInv(alpha / 2.0)
-            Dim zUpper As Double = Global.BESHStatNG.distributions.NormSInv(1.0 - alpha / 2.0)
+            Dim zLower As Double = Global.BESHStatNG.Core.distributions.NormSInv(alpha / 2.0)
+            Dim zUpper As Double = Global.BESHStatNG.Core.distributions.NormSInv(1.0 - alpha / 2.0)
 
             Dim lowerProb As Double = ComputeBcaAdjustedProbability(z0, acceleration, zLower, bootstrapCount)
             Dim upperProb As Double = ComputeBcaAdjustedProbability(z0, acceleration, zUpper, bootstrapCount)
@@ -477,7 +477,7 @@ Namespace Resampling
             ElseIf Double.IsNegativeInfinity(adjustedZ) Then
                 p = 0.0
             Else
-                p = Global.BESHStatNG.distributions.PNorm(adjustedZ)
+                p = Global.BESHStatNG.Core.distributions.PNorm(adjustedZ)
             End If
 
             Return ClampOpenProbability(p, bootstrapCount)

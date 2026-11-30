@@ -1,11 +1,12 @@
 Option Explicit On
 Option Strict On
+Imports BESHStatNG.Core
 Imports System
 Imports System.Collections.Generic
 Imports System.Linq
-Imports BESHStatNG.regression
+Imports BESHStatNG.Core.regression
 
-Namespace ExcelCommon
+
     Public Enum RegressionAnalysisKind
         LinearModel
         GeneralizedLinearModel
@@ -412,4 +413,3 @@ Namespace ExcelCommon
             issues.Add(New RegressionDiagnostic("regression." & path, path, message))
         End Sub
     End Class
-End Namespace

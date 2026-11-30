@@ -6,7 +6,7 @@ Imports System.Collections.Generic
 Imports System.Collections.ObjectModel
 Imports System.Linq
 
-Namespace ExcelCommon
+
     ''' <summary>Four ordered association-coefficient plots from the original stored Wald intervals.</summary>
     Public NotInheritable Class OrdinalAssociationPlot
         Private Sub New()
@@ -93,4 +93,3 @@ Namespace ExcelCommon
             Return String.Empty
         End Function
     End Class
-End Namespace

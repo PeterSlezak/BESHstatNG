@@ -6,7 +6,7 @@ Imports System.Collections.Generic
 Imports System.Linq
 Imports System.Text.RegularExpressions
 
-Namespace ExcelCommon
+
     Public Enum CompositeOutputKind
         Table = 1
         Diagnostic = 2
@@ -221,4 +221,3 @@ Namespace ExcelCommon
             Return bounds
         End Function
     End Class
-End Namespace

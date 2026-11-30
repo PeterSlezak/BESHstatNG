@@ -2,9 +2,9 @@ Option Explicit On
 Option Strict On
 Option Infer On
 Imports System
-Imports BESHStatNG.Agreement
+Imports BESHStatNG.Core.Agreement
 
-Namespace ExcelCommon
+
     Public Enum DemingExecutionIntent
         AnalyticalClosedForm
         AnalyticalMcr
@@ -110,4 +110,3 @@ Namespace ExcelCommon
                 .CheckProportionalBias = source.CheckProportionalBias, .AllowFallbackToSimple = source.AllowFallbackToSimple}
         End Function
     End Class
-End Namespace

@@ -95,8 +95,8 @@ Namespace CausalInference
             If input Is Nothing Then Throw New ArgumentNullException("input")
             If matches Is Nothing Then Throw New ArgumentNullException("matches")
             If input.Outcome Is Nothing OrElse input.Outcome.Length <> input.RowCount Then Throw New ArgumentException("Outcome is required and must match the input row count.")
-            If Not AppInfrastructure.IsFinite(maxGamma) OrElse maxGamma < 1.0R Then Throw New ArgumentOutOfRangeException(NameOf(maxGamma))
-            If Not AppInfrastructure.IsFinite(gammaStep) OrElse gammaStep <= 0.0R OrElse 1.0R + gammaStep = 1.0R Then Throw New ArgumentOutOfRangeException(NameOf(gammaStep))
+            If Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(maxGamma) OrElse maxGamma < 1.0R Then Throw New ArgumentOutOfRangeException(NameOf(maxGamma))
+            If Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(gammaStep) OrElse gammaStep <= 0.0R OrElse 1.0R + gammaStep = 1.0R Then Throw New ArgumentOutOfRangeException(NameOf(gammaStep))
             If (maxGamma - 1.0R) / gammaStep > 1000.0R Then Throw New ArgumentException("Isolated proposal permits at most 1001 Gamma rows.")
             If maxGamma < 1.0 OrElse Double.IsNaN(maxGamma) Then maxGamma = 1.0
             If gammaStep <= 0.0 OrElse Double.IsNaN(gammaStep) Then gammaStep = 0.1
@@ -171,7 +171,7 @@ Namespace CausalInference
                 .ConfidenceUpper = effect.UpperConfidenceLimit
             }
 
-            If Not AppInfrastructure.IsFinite(effect.Estimate) OrElse Not AppInfrastructure.IsFinite(effect.StandardError) OrElse effect.StandardError <= 0.0 Then
+            If Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(effect.Estimate) OrElse Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(effect.StandardError) OrElse effect.StandardError <= 0.0 Then
                 summary.ZStatistic = Double.NaN
                 summary.TwoSidedPValue = Double.NaN
                 summary.EffectCrossesZero = False
@@ -180,8 +180,8 @@ Namespace CausalInference
             End If
 
             summary.ZStatistic = effect.Estimate / effect.StandardError
-            summary.TwoSidedPValue = 2.0 * Math.Min(Global.BESHStatNG.distributions.Distributions.PNorm(summary.ZStatistic, 0.0, 1.0), 1.0 - Global.BESHStatNG.distributions.Distributions.PNorm(summary.ZStatistic, 0.0, 1.0))
-            summary.EffectCrossesZero = AppInfrastructure.IsFinite(effect.LowerConfidenceLimit) AndAlso AppInfrastructure.IsFinite(effect.UpperConfidenceLimit) AndAlso effect.LowerConfidenceLimit <= 0.0 AndAlso effect.UpperConfidenceLimit >= 0.0
+            summary.TwoSidedPValue = 2.0 * Math.Min(Global.BESHStatNG.Core.distributions.Distributions.PNorm(summary.ZStatistic, 0.0, 1.0), 1.0 - Global.BESHStatNG.Core.distributions.Distributions.PNorm(summary.ZStatistic, 0.0, 1.0))
+            summary.EffectCrossesZero = Global.BESHStatNG.Core.AppInfrastructure.IsFinite(effect.LowerConfidenceLimit) AndAlso Global.BESHStatNG.Core.AppInfrastructure.IsFinite(effect.UpperConfidenceLimit) AndAlso effect.LowerConfidenceLimit <= 0.0 AndAlso effect.UpperConfidenceLimit >= 0.0
             Return summary
         End Function
 
@@ -193,7 +193,7 @@ Namespace CausalInference
                 If m.TreatedRowIndex < 0 OrElse m.TreatedRowIndex >= input.RowCount OrElse m.ControlRowIndex < 0 OrElse m.ControlRowIndex >= input.RowCount Then Continue For
                 Dim yt As Double = input.Outcome(m.TreatedRowIndex)
                 Dim yc As Double = input.Outcome(m.ControlRowIndex)
-                If Not AppInfrastructure.IsFinite(yt) OrElse Not AppInfrastructure.IsFinite(yc) Then Continue For
+                If Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(yt) OrElse Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(yc) Then Continue For
                 diffs.Add(yt - yc)
             Next
             Return diffs.ToArray()
@@ -339,7 +339,7 @@ Namespace CausalInference
         Private Shared Function FindTippingPointGamma(rows As List(Of PsmRosenbaumGammaRow), alpha As Double) As Double
             If rows Is Nothing OrElse rows.Count = 0 Then Return Double.NaN
             For Each r In rows.OrderBy(Function(x) x.Gamma)
-                If AppInfrastructure.IsFinite(r.UpperBoundPValue) AndAlso r.UpperBoundPValue > alpha Then Return r.Gamma
+                If Global.BESHStatNG.Core.AppInfrastructure.IsFinite(r.UpperBoundPValue) AndAlso r.UpperBoundPValue > alpha Then Return r.Gamma
             Next
             Return Double.NaN
         End Function

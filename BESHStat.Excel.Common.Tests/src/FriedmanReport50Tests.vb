@@ -1,13 +1,14 @@
 Option Explicit On
 Option Strict On
+Imports BESHStatNG.Core.nonparametric
 
 Imports System
 Imports System.Globalization
 Imports System.Linq
 Imports System.Text.Json
-Imports BESHStatNG
-Imports BESHStatNG.AppInfrastructure
-Imports BESHStatNG.ExcelCommon
+Imports BESHStatNG.Core, BESHStatNG
+Imports BESHStatNG.Core.AppInfrastructure
+Imports BESHStatNG.Excel.Common
 Imports BESHStatNG.TestSupport
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
 
@@ -18,7 +19,7 @@ Public Class FriedmanReport50Tests
     <DataRow("one")> <DataRow("empty")> <DataRow("nan")>
     Public Sub LegacyStatisticsMcpAndEveryOldReportCellRemainBitIdentical(key As String)
         Dim expected = Baseline(), x = MatrixFor(key)
-        Dim model As New nonparametric.Friedman(x, {"A", "B", "C"})
+        Dim model As New Global.BESHStatNG.Core.nonparametric.Friedman(x, {"A", "B", "C"})
         Dim result = model.compute()
         CollectionAssert.AreEqual(expected(key & ".statistics"), New String() {Token(result.TestStatistics1), Token(result.TestStatistics2), Token(result.Pvalue), Token(result.Pvalue2)})
         CollectionAssert.AreEqual(expected(key & ".mcp"), Tokens(model.MCP()))

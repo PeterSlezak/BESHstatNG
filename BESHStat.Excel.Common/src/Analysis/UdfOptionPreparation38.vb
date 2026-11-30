@@ -1,17 +1,19 @@
 Option Explicit On
 Option Strict On
 Option Infer On
+Imports BESHStatNG.Core.Agreement
+Imports BESHStatNG.Core.Multivariate
 
 Imports System
 Imports System.Collections.Generic
 Imports System.Globalization
 Imports System.Linq
-Imports BESHStatNG
-Imports BESHStatNG.regression
-Imports BESHStatNG.CausalInference
-Imports BESHStatNG.ExcelCommon.UdfScalarUtilitiesOptions38
+Imports BESHStatNG.Core
+Imports BESHStatNG.Core.regression
+Imports BESHStatNG.Core.CausalInference
+Imports BESHStatNG.Excel.Common.UdfScalarUtilitiesOptions38
 
-Namespace ExcelCommon
+
     Public NotInheritable Class AssumptionsUDFsOptions38
         Private Sub New()
         End Sub
@@ -104,227 +106,227 @@ Namespace ExcelCommon
             End Select
         End Function
 
-        Public Shared Function ParseFaMatrixType(v As String) As Multivariate.FactorAnalysisMatrixType
+        Public Shared Function ParseFaMatrixType(v As String) As Global.BESHStatNG.Core.Multivariate.FactorAnalysisMatrixType
             Dim token As String = NormalizeToken(v)
             Select Case LegacyUdfText38.CaseToken(token, New String() {"", "CORRELATION", "CORR", "STANDARDIZED", "STANDARDISED", "COVARIANCE", "COV", "RAW", "ORIGINAL"})
                 Case "", "CORRELATION", "CORR", "STANDARDIZED", "STANDARDISED"
-                    Return Multivariate.FactorAnalysisMatrixType.Correlation
+                    Return Global.BESHStatNG.Core.Multivariate.FactorAnalysisMatrixType.Correlation
                 Case "COVARIANCE", "COV", "RAW", "ORIGINAL"
-                    Return Multivariate.FactorAnalysisMatrixType.Covariance
+                    Return Global.BESHStatNG.Core.Multivariate.FactorAnalysisMatrixType.Covariance
                 Case Else
                     Throw New ArgumentException("matrixType must be either correlation or covariance.")
             End Select
         End Function
 
-        Public Shared Function ParseFaExtractionMethod(v As String) As Multivariate.FactorAnalysisExtractionMethod
+        Public Shared Function ParseFaExtractionMethod(v As String) As Global.BESHStatNG.Core.Multivariate.FactorAnalysisExtractionMethod
             Dim token As String = NormalizeToken(v)
             Select Case LegacyUdfText38.CaseToken(token, New String() {"", "PRINCIPALAXIS", "PAF", "PRINCIPALFACTOR", "PRINCIPALAXISFACTORING", "PRINCIPALCOMPONENTS", "PC", "PCA", "COMPONENTS", "MAXIMUMLIKELIHOOD", "ML", "GENERALIZEDLEASTSQUARES", "GLS", "IMAGE", "ALPHA"})
                 Case "", "PRINCIPALAXIS", "PAF", "PRINCIPALFACTOR", "PRINCIPALAXISFACTORING"
-                    Return Multivariate.FactorAnalysisExtractionMethod.PrincipalAxis
+                    Return Global.BESHStatNG.Core.Multivariate.FactorAnalysisExtractionMethod.PrincipalAxis
                 Case "PRINCIPALCOMPONENTS", "PC", "PCA", "COMPONENTS"
-                    Return Multivariate.FactorAnalysisExtractionMethod.PrincipalComponents
+                    Return Global.BESHStatNG.Core.Multivariate.FactorAnalysisExtractionMethod.PrincipalComponents
                 Case "MAXIMUMLIKELIHOOD", "ML"
-                    Return Multivariate.FactorAnalysisExtractionMethod.MaximumLikelihood
+                    Return Global.BESHStatNG.Core.Multivariate.FactorAnalysisExtractionMethod.MaximumLikelihood
                 Case "GENERALIZEDLEASTSQUARES", "GLS"
-                    Return Multivariate.FactorAnalysisExtractionMethod.GeneralizedLeastSquares
+                    Return Global.BESHStatNG.Core.Multivariate.FactorAnalysisExtractionMethod.GeneralizedLeastSquares
                 Case "IMAGE"
-                    Return Multivariate.FactorAnalysisExtractionMethod.Image
+                    Return Global.BESHStatNG.Core.Multivariate.FactorAnalysisExtractionMethod.Image
                 Case "ALPHA"
-                    Return Multivariate.FactorAnalysisExtractionMethod.Alpha
+                    Return Global.BESHStatNG.Core.Multivariate.FactorAnalysisExtractionMethod.Alpha
                 Case Else
                     Throw New ArgumentException("extractionMethod must be principalaxis, principalcomponents, ml, gls, image, or alpha.")
             End Select
         End Function
 
-        Public Shared Function ParseFaRetentionMethod(v As String) As Multivariate.FactorAnalysisRetentionMethod
+        Public Shared Function ParseFaRetentionMethod(v As String) As Global.BESHStatNG.Core.Multivariate.FactorAnalysisRetentionMethod
             Dim token As String = NormalizeToken(v)
             Select Case LegacyUdfText38.CaseToken(token, New String() {"", "EIGENVALUE", "KAISER", "MINEIGEN", "FIXED", "COUNT", "NUMBER", "VARIANCE", "PERCENT", "PCT", "CUMULATIVE"})
                 Case "", "EIGENVALUE", "KAISER", "MINEIGEN"
-                    Return Multivariate.FactorAnalysisRetentionMethod.Eigenvalue
+                    Return Global.BESHStatNG.Core.Multivariate.FactorAnalysisRetentionMethod.Eigenvalue
                 Case "FIXED", "COUNT", "NUMBER"
-                    Return Multivariate.FactorAnalysisRetentionMethod.Fixed
+                    Return Global.BESHStatNG.Core.Multivariate.FactorAnalysisRetentionMethod.Fixed
                 Case "VARIANCE", "PERCENT", "PCT", "CUMULATIVE"
-                    Return Multivariate.FactorAnalysisRetentionMethod.Variance
+                    Return Global.BESHStatNG.Core.Multivariate.FactorAnalysisRetentionMethod.Variance
                 Case Else
                     Throw New ArgumentException("retentionMethod must be fixed, eigenvalue, or variance.")
             End Select
         End Function
 
-        Public Shared Function ParseFaRotationMethod(v As String) As Multivariate.FactorAnalysisRotationMethod
+        Public Shared Function ParseFaRotationMethod(v As String) As Global.BESHStatNG.Core.Multivariate.FactorAnalysisRotationMethod
             Dim token As String = NormalizeToken(v)
             Select Case LegacyUdfText38.CaseToken(token, New String() {"", "NONE", "UNROTATED", "VARIMAX", "QUARTIMAX", "EQUAMAX", "PROMAX"})
                 Case "", "NONE", "UNROTATED"
-                    Return Multivariate.FactorAnalysisRotationMethod.None
+                    Return Global.BESHStatNG.Core.Multivariate.FactorAnalysisRotationMethod.None
                 Case "VARIMAX"
-                    Return Multivariate.FactorAnalysisRotationMethod.Varimax
+                    Return Global.BESHStatNG.Core.Multivariate.FactorAnalysisRotationMethod.Varimax
                 Case "QUARTIMAX"
-                    Return Multivariate.FactorAnalysisRotationMethod.Quartimax
+                    Return Global.BESHStatNG.Core.Multivariate.FactorAnalysisRotationMethod.Quartimax
                 Case "EQUAMAX"
-                    Return Multivariate.FactorAnalysisRotationMethod.Equamax
+                    Return Global.BESHStatNG.Core.Multivariate.FactorAnalysisRotationMethod.Equamax
                 Case "PROMAX"
-                    Return Multivariate.FactorAnalysisRotationMethod.Promax
+                    Return Global.BESHStatNG.Core.Multivariate.FactorAnalysisRotationMethod.Promax
                 Case Else
                     Throw New ArgumentException("rotationMethod must be none, varimax, quartimax, equamax, or promax.")
             End Select
         End Function
 
-        Public Shared Function ParseFaScoreMethod(v As String) As Multivariate.FactorAnalysisScoreMethod
+        Public Shared Function ParseFaScoreMethod(v As String) As Global.BESHStatNG.Core.Multivariate.FactorAnalysisScoreMethod
             Dim token As String = NormalizeToken(v)
             Select Case LegacyUdfText38.CaseToken(token, New String() {"", "REGRESSION", "THOMSON", "NONE", "BARTLETT"})
                 Case "", "REGRESSION", "THOMSON"
-                    Return Multivariate.FactorAnalysisScoreMethod.Regression
+                    Return Global.BESHStatNG.Core.Multivariate.FactorAnalysisScoreMethod.Regression
                 Case "NONE"
-                    Return Multivariate.FactorAnalysisScoreMethod.None
+                    Return Global.BESHStatNG.Core.Multivariate.FactorAnalysisScoreMethod.None
                 Case "BARTLETT"
-                    Return Multivariate.FactorAnalysisScoreMethod.Bartlett
+                    Return Global.BESHStatNG.Core.Multivariate.FactorAnalysisScoreMethod.Bartlett
                 Case Else
                     Throw New ArgumentException("scoreMethod must be regression, bartlett, or none.")
             End Select
         End Function
 
-        Public Shared Function ParseFaCommunalityInitialization(v As String) As Multivariate.FactorAnalysisCommunalityInitialization
+        Public Shared Function ParseFaCommunalityInitialization(v As String) As Global.BESHStatNG.Core.Multivariate.FactorAnalysisCommunalityInitialization
             Dim token As String = NormalizeToken(v)
             Select Case LegacyUdfText38.CaseToken(token, New String() {"", "SMC", "SQUAREDMULTIPLECORRELATION", "SQUAREDMULTIPLECORRELATIONS", "ONE", "UNIT", "ONES"})
                 Case "", "SMC", "SQUAREDMULTIPLECORRELATION", "SQUAREDMULTIPLECORRELATIONS"
-                    Return Multivariate.FactorAnalysisCommunalityInitialization.SquaredMultipleCorrelation
+                    Return Global.BESHStatNG.Core.Multivariate.FactorAnalysisCommunalityInitialization.SquaredMultipleCorrelation
                 Case "ONE", "UNIT", "ONES"
-                    Return Multivariate.FactorAnalysisCommunalityInitialization.One
+                    Return Global.BESHStatNG.Core.Multivariate.FactorAnalysisCommunalityInitialization.One
                 Case Else
                     Throw New ArgumentException("communalityInitialization must be smc or one.")
             End Select
         End Function
 
-        Public Shared Function ParseFaMissingPolicy(v As String) As Multivariate.FactorAnalysisMissingValuePolicy
+        Public Shared Function ParseFaMissingPolicy(v As String) As Global.BESHStatNG.Core.Multivariate.FactorAnalysisMissingValuePolicy
             Dim token As String = NormalizeToken(v)
             Select Case LegacyUdfText38.CaseToken(token, New String() {"", "ERROR", "ERRORONMISSING", "STOP", "LISTWISE", "LISTWISEDELETION", "DELETE", "DROP"})
                 Case "", "ERROR", "ERRORONMISSING", "STOP"
-                    Return Multivariate.FactorAnalysisMissingValuePolicy.ErrorOnMissing
+                    Return Global.BESHStatNG.Core.Multivariate.FactorAnalysisMissingValuePolicy.ErrorOnMissing
                 Case "LISTWISE", "LISTWISEDELETION", "DELETE", "DROP"
-                    Return Multivariate.FactorAnalysisMissingValuePolicy.ListwiseDeletion
+                    Return Global.BESHStatNG.Core.Multivariate.FactorAnalysisMissingValuePolicy.ListwiseDeletion
                 Case Else
                     Throw New ArgumentException("missingValuePolicy must be error or listwise.")
             End Select
         End Function
 
-        Public Shared Function ParseClusterStandardizationMode(v As String) As Multivariate.ClusterStandardizationMode
+        Public Shared Function ParseClusterStandardizationMode(v As String) As Global.BESHStatNG.Core.Multivariate.ClusterStandardizationMode
             Dim token As String = NormalizeToken(v)
             Select Case LegacyUdfText38.CaseToken(token, New String() {"", "NONE", "RAW", "ORIGINAL", "ZSCORES", "ZSCORE", "STANDARDIZE", "STANDARDISE", "STANDARDIZED", "STANDARDISED", "RANGE01", "RANGE0TO1", "ZEROONE", "RANGEZEROTOONE", "MINMAX", "UNITINTERVAL"})
                 Case "", "NONE", "RAW", "ORIGINAL"
-                    Return Multivariate.ClusterStandardizationMode.None
+                    Return Global.BESHStatNG.Core.Multivariate.ClusterStandardizationMode.None
                 Case "ZSCORES", "ZSCORE", "STANDARDIZE", "STANDARDISE", "STANDARDIZED", "STANDARDISED"
-                    Return Multivariate.ClusterStandardizationMode.ZScores
+                    Return Global.BESHStatNG.Core.Multivariate.ClusterStandardizationMode.ZScores
                 Case "RANGE01", "RANGE0TO1", "ZEROONE", "RANGEZEROTOONE", "MINMAX", "UNITINTERVAL"
-                    Return Multivariate.ClusterStandardizationMode.RangeZeroToOne
+                    Return Global.BESHStatNG.Core.Multivariate.ClusterStandardizationMode.RangeZeroToOne
                 Case Else
                     Throw New ArgumentException("standardization must be none, zscores, or range01.")
             End Select
         End Function
 
-        Public Shared Function ParseClusterMissingValuePolicy(v As String) As Multivariate.ClusterMissingValuePolicy
+        Public Shared Function ParseClusterMissingValuePolicy(v As String) As Global.BESHStatNG.Core.Multivariate.ClusterMissingValuePolicy
             Dim token As String = NormalizeToken(v)
             Select Case LegacyUdfText38.CaseToken(token, New String() {"", "ERROR", "ERRORONMISSING", "STOP", "LISTWISE", "LISTWISEDELETION", "DELETE", "DROP"})
                 Case "", "ERROR", "ERRORONMISSING", "STOP"
-                    Return Multivariate.ClusterMissingValuePolicy.ErrorOnMissing
+                    Return Global.BESHStatNG.Core.Multivariate.ClusterMissingValuePolicy.ErrorOnMissing
                 Case "LISTWISE", "LISTWISEDELETION", "DELETE", "DROP"
-                    Return Multivariate.ClusterMissingValuePolicy.ListwiseDeletion
+                    Return Global.BESHStatNG.Core.Multivariate.ClusterMissingValuePolicy.ListwiseDeletion
                 Case Else
                     Throw New ArgumentException("missingValuePolicy must be error or listwise.")
             End Select
         End Function
 
-        Public Shared Function ParseKMeansInitialization(v As String) As Multivariate.KMeansInitializationMethod
+        Public Shared Function ParseKMeansInitialization(v As String) As Global.BESHStatNG.Core.Multivariate.KMeansInitializationMethod
             Dim token As String = NormalizeToken(v)
             Select Case LegacyUdfText38.CaseToken(token, New String() {"", "KMEANSPLUSPLUS", "KMEANS++", "PLUSPLUS", "KPP", "FORGY", "RANDOMOBSERVATIONS", "RANDOMPARTITION", "PARTITION", "USERSPECIFIED", "USERSPECIFIEDCENTERS", "CENTERS", "STARTINGCENTERS"})
                 Case "", "KMEANSPLUSPLUS", "KMEANS++", "PLUSPLUS", "KPP"
-                    Return Multivariate.KMeansInitializationMethod.KMeansPlusPlus
+                    Return Global.BESHStatNG.Core.Multivariate.KMeansInitializationMethod.KMeansPlusPlus
                 Case "FORGY", "RANDOMOBSERVATIONS"
-                    Return Multivariate.KMeansInitializationMethod.Forgy
+                    Return Global.BESHStatNG.Core.Multivariate.KMeansInitializationMethod.Forgy
                 Case "RANDOMPARTITION", "PARTITION"
-                    Return Multivariate.KMeansInitializationMethod.RandomPartition
+                    Return Global.BESHStatNG.Core.Multivariate.KMeansInitializationMethod.RandomPartition
                 Case "USERSPECIFIED", "USERSPECIFIEDCENTERS", "CENTERS", "STARTINGCENTERS"
-                    Return Multivariate.KMeansInitializationMethod.UserSpecifiedCenters
+                    Return Global.BESHStatNG.Core.Multivariate.KMeansInitializationMethod.UserSpecifiedCenters
                 Case Else
                     Throw New ArgumentException("initializationMethod must be kmeans++, forgy, randompartition, or userspecified.")
             End Select
         End Function
 
-        Public Shared Function ParseKMeansDistanceMetric(v As String) As Multivariate.KMeansDistanceMetric
+        Public Shared Function ParseKMeansDistanceMetric(v As String) As Global.BESHStatNG.Core.Multivariate.KMeansDistanceMetric
             Dim token As String = NormalizeToken(v)
             Select Case LegacyUdfText38.CaseToken(token, New String() {"", "SQUAREDEUCLIDEAN", "SQEUCLIDEAN", "SQUARED", "EUCLIDEAN"})
                 Case "", "SQUAREDEUCLIDEAN", "SQEUCLIDEAN", "SQUARED"
-                    Return Multivariate.KMeansDistanceMetric.SquaredEuclidean
+                    Return Global.BESHStatNG.Core.Multivariate.KMeansDistanceMetric.SquaredEuclidean
                 Case "EUCLIDEAN"
-                    Return Multivariate.KMeansDistanceMetric.Euclidean
+                    Return Global.BESHStatNG.Core.Multivariate.KMeansDistanceMetric.Euclidean
                 Case Else
                     Throw New ArgumentException("distanceMetric must be squaredeuclidean or euclidean.")
             End Select
         End Function
 
-        Public Shared Function ParseEmptyClusterHandling(v As String) As Multivariate.EmptyClusterHandlingStrategy
+        Public Shared Function ParseEmptyClusterHandling(v As String) As Global.BESHStatNG.Core.Multivariate.EmptyClusterHandlingStrategy
             Dim token As String = NormalizeToken(v)
             Select Case LegacyUdfText38.CaseToken(token, New String() {"", "FARTHESTOBSERVATION", "FARTHEST", "RANDOMOBSERVATION", "RANDOM", "KEEPPREVIOUSCENTER", "KEEP", "PREVIOUS"})
                 Case "", "FARTHESTOBSERVATION", "FARTHEST"
-                    Return Multivariate.EmptyClusterHandlingStrategy.FarthestObservation
+                    Return Global.BESHStatNG.Core.Multivariate.EmptyClusterHandlingStrategy.FarthestObservation
                 Case "RANDOMOBSERVATION", "RANDOM"
-                    Return Multivariate.EmptyClusterHandlingStrategy.RandomObservation
+                    Return Global.BESHStatNG.Core.Multivariate.EmptyClusterHandlingStrategy.RandomObservation
                 Case "KEEPPREVIOUSCENTER", "KEEP", "PREVIOUS"
-                    Return Multivariate.EmptyClusterHandlingStrategy.KeepPreviousCenter
+                    Return Global.BESHStatNG.Core.Multivariate.EmptyClusterHandlingStrategy.KeepPreviousCenter
                 Case Else
                     Throw New ArgumentException("emptyClusterHandling must be farthestobservation, randomobservation, or keeppreviouscenter.")
             End Select
         End Function
 
-        Public Shared Function ParseHierarchicalLinkage(v As String) As Multivariate.HierarchicalLinkageMethod
+        Public Shared Function ParseHierarchicalLinkage(v As String) As Global.BESHStatNG.Core.Multivariate.HierarchicalLinkageMethod
             Dim token As String = NormalizeToken(v)
             Select Case LegacyUdfText38.CaseToken(token, New String() {"", "WARD", "WARDS", "WARDMINIMUMVARIANCE", "SINGLE", "SINGLELINKAGE", "COMPLETE", "COMPLETELINKAGE", "AVERAGE", "AVERAGELINKAGE", "UPGMA", "WEIGHTEDAVERAGE", "WEIGHTED", "WPGMA", "CENTROID", "UPGMC", "MEDIAN", "WPGMC"})
                 Case "", "WARD", "WARDS", "WARDMINIMUMVARIANCE"
-                    Return Multivariate.HierarchicalLinkageMethod.Ward
+                    Return Global.BESHStatNG.Core.Multivariate.HierarchicalLinkageMethod.Ward
                 Case "SINGLE", "SINGLELINKAGE"
-                    Return Multivariate.HierarchicalLinkageMethod.SingleLinkage
+                    Return Global.BESHStatNG.Core.Multivariate.HierarchicalLinkageMethod.SingleLinkage
                 Case "COMPLETE", "COMPLETELINKAGE"
-                    Return Multivariate.HierarchicalLinkageMethod.Complete
+                    Return Global.BESHStatNG.Core.Multivariate.HierarchicalLinkageMethod.Complete
                 Case "AVERAGE", "AVERAGELINKAGE", "UPGMA"
-                    Return Multivariate.HierarchicalLinkageMethod.Average
+                    Return Global.BESHStatNG.Core.Multivariate.HierarchicalLinkageMethod.Average
                 Case "WEIGHTEDAVERAGE", "WEIGHTED", "WPGMA"
-                    Return Multivariate.HierarchicalLinkageMethod.WeightedAverage
+                    Return Global.BESHStatNG.Core.Multivariate.HierarchicalLinkageMethod.WeightedAverage
                 Case "CENTROID", "UPGMC"
-                    Return Multivariate.HierarchicalLinkageMethod.Centroid
+                    Return Global.BESHStatNG.Core.Multivariate.HierarchicalLinkageMethod.Centroid
                 Case "MEDIAN", "WPGMC"
-                    Return Multivariate.HierarchicalLinkageMethod.Median
+                    Return Global.BESHStatNG.Core.Multivariate.HierarchicalLinkageMethod.Median
                 Case Else
                     Throw New ArgumentException("linkage must be ward, single, complete, average, weightedaverage, centroid, or median.")
             End Select
         End Function
 
-        Public Shared Function ParseHierarchicalDistanceMetric(v As String) As Multivariate.HierarchicalDistanceMetric
+        Public Shared Function ParseHierarchicalDistanceMetric(v As String) As Global.BESHStatNG.Core.Multivariate.HierarchicalDistanceMetric
             Dim token As String = NormalizeToken(v)
             Select Case LegacyUdfText38.CaseToken(token, New String() {"", "SQUAREDEUCLIDEAN", "SQEUCLIDEAN", "SQUARED", "EUCLIDEAN", "MANHATTAN", "CITYBLOCK", "CHEBYSHEV", "MAXIMUM", "MINKOWSKI", "COSINE", "CORRELATION", "PEARSON"})
                 Case "", "SQUAREDEUCLIDEAN", "SQEUCLIDEAN", "SQUARED"
-                    Return Multivariate.HierarchicalDistanceMetric.SquaredEuclidean
+                    Return Global.BESHStatNG.Core.Multivariate.HierarchicalDistanceMetric.SquaredEuclidean
                 Case "EUCLIDEAN"
-                    Return Multivariate.HierarchicalDistanceMetric.Euclidean
+                    Return Global.BESHStatNG.Core.Multivariate.HierarchicalDistanceMetric.Euclidean
                 Case "MANHATTAN", "CITYBLOCK"
-                    Return Multivariate.HierarchicalDistanceMetric.Manhattan
+                    Return Global.BESHStatNG.Core.Multivariate.HierarchicalDistanceMetric.Manhattan
                 Case "CHEBYSHEV", "MAXIMUM"
-                    Return Multivariate.HierarchicalDistanceMetric.Chebyshev
+                    Return Global.BESHStatNG.Core.Multivariate.HierarchicalDistanceMetric.Chebyshev
                 Case "MINKOWSKI"
-                    Return Multivariate.HierarchicalDistanceMetric.Minkowski
+                    Return Global.BESHStatNG.Core.Multivariate.HierarchicalDistanceMetric.Minkowski
                 Case "COSINE"
-                    Return Multivariate.HierarchicalDistanceMetric.Cosine
+                    Return Global.BESHStatNG.Core.Multivariate.HierarchicalDistanceMetric.Cosine
                 Case "CORRELATION", "PEARSON"
-                    Return Multivariate.HierarchicalDistanceMetric.Correlation
+                    Return Global.BESHStatNG.Core.Multivariate.HierarchicalDistanceMetric.Correlation
                 Case Else
                     Throw New ArgumentException("distanceMetric must be squaredeuclidean, euclidean, manhattan, chebyshev, minkowski, cosine, or correlation.")
             End Select
         End Function
 
-        Public Shared Function ParseHierarchicalMembershipDisplayMode(v As String) As Multivariate.HierarchicalMembershipDisplayMode
+        Public Shared Function ParseHierarchicalMembershipDisplayMode(v As String) As Global.BESHStatNG.Core.Multivariate.HierarchicalMembershipDisplayMode
             Dim token As String = NormalizeToken(v)
             Select Case LegacyUdfText38.CaseToken(token, New String() {"", "CLUSTERS", "COUNT", "K", "BYCLUSTERCOUNT", "HEIGHT", "CUTHEIGHT", "BYHEIGHT"})
                 Case "", "CLUSTERS", "COUNT", "K", "BYCLUSTERCOUNT"
-                    Return Multivariate.HierarchicalMembershipDisplayMode.ByClusterCount
+                    Return Global.BESHStatNG.Core.Multivariate.HierarchicalMembershipDisplayMode.ByClusterCount
                 Case "HEIGHT", "CUTHEIGHT", "BYHEIGHT"
-                    Return Multivariate.HierarchicalMembershipDisplayMode.ByHeight
+                    Return Global.BESHStatNG.Core.Multivariate.HierarchicalMembershipDisplayMode.ByHeight
                 Case Else
                     Throw New ArgumentException("mode must be clusters/count or height.")
             End Select
@@ -342,43 +344,43 @@ Namespace ExcelCommon
             End Select
         End Function
 
-        Public Shared Function ParseDiscriminantMethod(v As String) As Multivariate.DiscriminantAnalysisMethod
+        Public Shared Function ParseDiscriminantMethod(v As String) As Global.BESHStatNG.Core.Multivariate.DiscriminantAnalysisMethod
             Dim token As String = NormalizeToken(v)
             Select Case LegacyUdfText38.CaseToken(token, New String() {"", "LINEAR", "LDA", "QUADRATIC", "QDA"})
                 Case "", "LINEAR", "LDA"
-                    Return Multivariate.DiscriminantAnalysisMethod.Linear
+                    Return Global.BESHStatNG.Core.Multivariate.DiscriminantAnalysisMethod.Linear
                 Case "QUADRATIC", "QDA"
-                    Return Multivariate.DiscriminantAnalysisMethod.Quadratic
+                    Return Global.BESHStatNG.Core.Multivariate.DiscriminantAnalysisMethod.Quadratic
                 Case Else
                     Throw New ArgumentException("method must be linear or quadratic.")
             End Select
         End Function
 
-        Public Shared Function ParseDiscriminantPriorMode(v As String) As Multivariate.DiscriminantPriorMode
+        Public Shared Function ParseDiscriminantPriorMode(v As String) As Global.BESHStatNG.Core.Multivariate.DiscriminantPriorMode
             Dim token As String = NormalizeToken(v)
             Select Case LegacyUdfText38.CaseToken(token, New String() {"", "PROPORTIONAL", "PROPORTIONALTOGROUPSIZES", "PROPORTIONALTOGROUPSIZE", "OBSERVED", "DEFAULT", "EQUAL", "UNIFORM", "USER", "USERSPECIFIED", "CUSTOM"})
                 Case "", "PROPORTIONAL", "PROPORTIONALTOGROUPSIZES", "PROPORTIONALTOGROUPSIZE", "OBSERVED", "DEFAULT"
-                    Return Multivariate.DiscriminantPriorMode.ProportionalToGroupSizes
+                    Return Global.BESHStatNG.Core.Multivariate.DiscriminantPriorMode.ProportionalToGroupSizes
                 Case "EQUAL", "UNIFORM"
-                    Return Multivariate.DiscriminantPriorMode.Equal
+                    Return Global.BESHStatNG.Core.Multivariate.DiscriminantPriorMode.Equal
                 Case "USER", "USERSPECIFIED", "CUSTOM"
-                    Return Multivariate.DiscriminantPriorMode.UserSpecified
+                    Return Global.BESHStatNG.Core.Multivariate.DiscriminantPriorMode.UserSpecified
                 Case Else
                     Throw New ArgumentException("priorMode must be proportional, equal, or user.")
             End Select
         End Function
 
-        Public Shared Function ParseDiscriminantValidationMode(v As String) As Multivariate.DiscriminantValidationMode
+        Public Shared Function ParseDiscriminantValidationMode(v As String) As Global.BESHStatNG.Core.Multivariate.DiscriminantValidationMode
             Dim token As String = NormalizeToken(v)
             Select Case LegacyUdfText38.CaseToken(token, New String() {"", "NONE", "APPARENT", "RESUBSTITUTION", "LEAVEONEOUT", "LOO", "JACKKNIFE", "KFOLD", "K-FOLD", "CV", "CROSSVALIDATION", "HOLDOUT", "TEST", "TRAINTEST", "SPLIT"})
                 Case "", "NONE", "APPARENT", "RESUBSTITUTION"
-                    Return Multivariate.DiscriminantValidationMode.None
+                    Return Global.BESHStatNG.Core.Multivariate.DiscriminantValidationMode.None
                 Case "LEAVEONEOUT", "LOO", "JACKKNIFE"
-                    Return Multivariate.DiscriminantValidationMode.LeaveOneOut
+                    Return Global.BESHStatNG.Core.Multivariate.DiscriminantValidationMode.LeaveOneOut
                 Case "KFOLD", "K-FOLD", "CV", "CROSSVALIDATION"
-                    Return Multivariate.DiscriminantValidationMode.KFold
+                    Return Global.BESHStatNG.Core.Multivariate.DiscriminantValidationMode.KFold
                 Case "HOLDOUT", "TEST", "TRAINTEST", "SPLIT"
-                    Return Multivariate.DiscriminantValidationMode.Holdout
+                    Return Global.BESHStatNG.Core.Multivariate.DiscriminantValidationMode.Holdout
                 Case Else
                     Throw New ArgumentException("validationMode must be none, leaveoneout, kfold, or holdout.")
             End Select
@@ -864,118 +866,118 @@ Namespace ExcelCommon
             End Select
         End Function
 
-        Public Shared Function ParseAgreementCiMethod(arg As String, defaultValue As Agreement.AgreementCiMethod) As Agreement.AgreementCiMethod
+        Public Shared Function ParseAgreementCiMethod(arg As String, defaultValue As Global.BESHStatNG.Core.Agreement.AgreementCiMethod) As Global.BESHStatNG.Core.Agreement.AgreementCiMethod
             Dim s As String = NormalizeToken(arg)
             If LegacyUdfText38.EqualText(s, "") Then Return defaultValue
             Select Case LegacyUdfText38.CaseToken(s, New String() {"ANALYTICAL", "ANALYTIC", "JACKKNIFE", "JACK", "BOOTSTRAP", "PERCENTILE", "BOOTSTRAPPERCENTILE", "BOOTSTRAP_PERCENTILE", "BCA", "BOOTSTRAPBCA", "BOOTSTRAP_BCA"})
                 Case "ANALYTICAL", "ANALYTIC"
-                    Return Agreement.AgreementCiMethod.Analytical
+                    Return Global.BESHStatNG.Core.Agreement.AgreementCiMethod.Analytical
                 Case "JACKKNIFE", "JACK"
-                    Return Agreement.AgreementCiMethod.Jackknife
+                    Return Global.BESHStatNG.Core.Agreement.AgreementCiMethod.Jackknife
                 Case "BOOTSTRAP", "PERCENTILE", "BOOTSTRAPPERCENTILE", "BOOTSTRAP_PERCENTILE"
-                    Return Agreement.AgreementCiMethod.BootstrapPercentile
+                    Return Global.BESHStatNG.Core.Agreement.AgreementCiMethod.BootstrapPercentile
                 Case "BCA", "BOOTSTRAPBCA", "BOOTSTRAP_BCA"
-                    Return Agreement.AgreementCiMethod.BootstrapBCa
+                    Return Global.BESHStatNG.Core.Agreement.AgreementCiMethod.BootstrapBCa
                 Case Else
                     Throw New ArgumentException("Unsupported ciMethod. Use analytical, jackknife, bootstrap, or bca.")
             End Select
         End Function
 
-        Public Shared Function ParseBlandAltmanMode(arg As String, defaultValue As Agreement.RepeatedBlandAltmanMode) As Agreement.RepeatedBlandAltmanMode
+        Public Shared Function ParseBlandAltmanMode(arg As String, defaultValue As Global.BESHStatNG.Core.Agreement.RepeatedBlandAltmanMode) As Global.BESHStatNG.Core.Agreement.RepeatedBlandAltmanMode
             Dim s As String = NormalizeToken(arg)
             If LegacyUdfText38.EqualText(s, "") Then Return defaultValue
             Select Case LegacyUdfText38.CaseToken(s, New String() {"AUTO", "SIMPLE", "PAIRS", "SIMPLEPAIRS", "REPEATED", "REPEATEDBYSUBJECT", "SUBJECT"})
                 Case "AUTO"
-                    Return Agreement.RepeatedBlandAltmanMode.Auto
+                    Return Global.BESHStatNG.Core.Agreement.RepeatedBlandAltmanMode.Auto
                 Case "SIMPLE", "PAIRS", "SIMPLEPAIRS"
-                    Return Agreement.RepeatedBlandAltmanMode.SimplePairs
+                    Return Global.BESHStatNG.Core.Agreement.RepeatedBlandAltmanMode.SimplePairs
                 Case "REPEATED", "REPEATEDBYSUBJECT", "SUBJECT"
-                    Return Agreement.RepeatedBlandAltmanMode.RepeatedBySubject
+                    Return Global.BESHStatNG.Core.Agreement.RepeatedBlandAltmanMode.RepeatedBySubject
                 Case Else
                     Throw New ArgumentException("Unsupported Bland–Altman mode. Use auto, simple, or repeated.")
             End Select
         End Function
 
-        Public Shared Function ParseBlandAltmanScale(arg As String, defaultValue As Agreement.BlandAltmanScale) As Agreement.BlandAltmanScale
+        Public Shared Function ParseBlandAltmanScale(arg As String, defaultValue As Global.BESHStatNG.Core.Agreement.BlandAltmanScale) As Global.BESHStatNG.Core.Agreement.BlandAltmanScale
             Dim s As String = NormalizeToken(arg)
             If LegacyUdfText38.EqualText(s, "") Then Return defaultValue
             Select Case LegacyUdfText38.CaseToken(s, New String() {"RAW", "RAWDIFFERENCE", "DIFF", "DIFFERENCE", "MEANPCT", "PERCENTOFMEAN", "PCTMEAN", "PERCENTMEAN", "REFPCT", "PERCENTOFREFERENCE", "PCTREF", "PERCENTREF", "REFERENCE", "TESTPCT", "PERCENTOFTEST", "PCTTEST", "PERCENTTEST", "LOGRATIO", "LOG", "RATIO"})
                 Case "RAW", "RAWDIFFERENCE", "DIFF", "DIFFERENCE"
-                    Return Agreement.BlandAltmanScale.RawDifference
+                    Return Global.BESHStatNG.Core.Agreement.BlandAltmanScale.RawDifference
                 Case "MEANPCT", "PERCENTOFMEAN", "PCTMEAN", "PERCENTMEAN"
-                    Return Agreement.BlandAltmanScale.PercentOfMean
+                    Return Global.BESHStatNG.Core.Agreement.BlandAltmanScale.PercentOfMean
                 Case "REFPCT", "PERCENTOFREFERENCE", "PCTREF", "PERCENTREF", "REFERENCE"
-                    Return Agreement.BlandAltmanScale.PercentOfReference
+                    Return Global.BESHStatNG.Core.Agreement.BlandAltmanScale.PercentOfReference
                 Case "TESTPCT", "PERCENTOFTEST", "PCTTEST", "PERCENTTEST"
-                    Return Agreement.BlandAltmanScale.PercentOfTest
+                    Return Global.BESHStatNG.Core.Agreement.BlandAltmanScale.PercentOfTest
                 Case "LOGRATIO", "LOG", "RATIO"
-                    Return Agreement.BlandAltmanScale.LogRatio
+                    Return Global.BESHStatNG.Core.Agreement.BlandAltmanScale.LogRatio
                 Case Else
                     Throw New ArgumentException("Unsupported Bland–Altman scale.")
             End Select
         End Function
 
-        Public Shared Function ParseBlandAltmanXAxisMode(arg As String, defaultValue As Agreement.BlandAltmanXAxisMode) As Agreement.BlandAltmanXAxisMode
+        Public Shared Function ParseBlandAltmanXAxisMode(arg As String, defaultValue As Global.BESHStatNG.Core.Agreement.BlandAltmanXAxisMode) As Global.BESHStatNG.Core.Agreement.BlandAltmanXAxisMode
             Dim s As String = NormalizeToken(arg)
             If LegacyUdfText38.EqualText(s, "") Then Return defaultValue
             Select Case LegacyUdfText38.CaseToken(s, New String() {"MEAN", "MEANOFMETHODS", "REFERENCE", "REF", "X", "TEST", "Y"})
                 Case "MEAN", "MEANOFMETHODS"
-                    Return Agreement.BlandAltmanXAxisMode.MeanOfMethods
+                    Return Global.BESHStatNG.Core.Agreement.BlandAltmanXAxisMode.MeanOfMethods
                 Case "REFERENCE", "REF", "X"
-                    Return Agreement.BlandAltmanXAxisMode.ReferenceMethod
+                    Return Global.BESHStatNG.Core.Agreement.BlandAltmanXAxisMode.ReferenceMethod
                 Case "TEST", "Y"
-                    Return Agreement.BlandAltmanXAxisMode.TestMethod
+                    Return Global.BESHStatNG.Core.Agreement.BlandAltmanXAxisMode.TestMethod
                 Case Else
                     Throw New ArgumentException("Unsupported Bland–Altman xAxis.")
             End Select
         End Function
 
-        Public Shared Function ParseBlandAltmanPlotMode(arg As String, defaultValue As Agreement.RepeatedBlandAltmanPlotMode) As Agreement.RepeatedBlandAltmanPlotMode
+        Public Shared Function ParseBlandAltmanPlotMode(arg As String, defaultValue As Global.BESHStatNG.Core.Agreement.RepeatedBlandAltmanPlotMode) As Global.BESHStatNG.Core.Agreement.RepeatedBlandAltmanPlotMode
             Dim s As String = NormalizeToken(arg)
             If LegacyUdfText38.EqualText(s, "") Then Return defaultValue
             Select Case LegacyUdfText38.CaseToken(s, New String() {"ALL", "OBS", "ALLOBSERVATIONS", "MEANS", "SUBJECTMEANS", "MEANSONLY", "BOTH", "ALLANDMEANS", "ALLOBSERVATIONSANDSUBJECTMEANS"})
                 Case "ALL", "OBS", "ALLOBSERVATIONS"
-                    Return Agreement.RepeatedBlandAltmanPlotMode.AllObservations
+                    Return Global.BESHStatNG.Core.Agreement.RepeatedBlandAltmanPlotMode.AllObservations
                 Case "MEANS", "SUBJECTMEANS", "MEANSONLY"
-                    Return Agreement.RepeatedBlandAltmanPlotMode.SubjectMeansOnly
+                    Return Global.BESHStatNG.Core.Agreement.RepeatedBlandAltmanPlotMode.SubjectMeansOnly
                 Case "BOTH", "ALLANDMEANS", "ALLOBSERVATIONSANDSUBJECTMEANS"
-                    Return Agreement.RepeatedBlandAltmanPlotMode.AllObservationsAndSubjectMeans
+                    Return Global.BESHStatNG.Core.Agreement.RepeatedBlandAltmanPlotMode.AllObservationsAndSubjectMeans
                 Case Else
                     Throw New ArgumentException("Unsupported Bland–Altman plotMode.")
             End Select
         End Function
 
-        Public Shared Function ParseKappaWeighting(arg As String, defaultValue As Agreement.KappaWeightingScheme) As Agreement.KappaWeightingScheme
+        Public Shared Function ParseKappaWeighting(arg As String, defaultValue As Global.BESHStatNG.Core.Agreement.KappaWeightingScheme) As Global.BESHStatNG.Core.Agreement.KappaWeightingScheme
             Dim s As String = NormalizeToken(arg)
             If LegacyUdfText38.EqualText(s, "") Then Return defaultValue
             Select Case LegacyUdfText38.CaseToken(s, New String() {"UNWEIGHTED", "COHEN", "NONE", "LINEAR", "QUADRATIC", "CICCHETTI", "CICCHETTIALLISON", "CA", "FLEISS", "FLEISSCOHEN", "FC", "CUSTOM"})
                 Case "UNWEIGHTED", "COHEN", "NONE"
-                    Return Agreement.KappaWeightingScheme.Unweighted
+                    Return Global.BESHStatNG.Core.Agreement.KappaWeightingScheme.Unweighted
                 Case "LINEAR"
-                    Return Agreement.KappaWeightingScheme.Linear
+                    Return Global.BESHStatNG.Core.Agreement.KappaWeightingScheme.Linear
                 Case "QUADRATIC"
-                    Return Agreement.KappaWeightingScheme.Quadratic
+                    Return Global.BESHStatNG.Core.Agreement.KappaWeightingScheme.Quadratic
                 Case "CICCHETTI", "CICCHETTIALLISON", "CA"
-                    Return Agreement.KappaWeightingScheme.CicchettiAllison
+                    Return Global.BESHStatNG.Core.Agreement.KappaWeightingScheme.CicchettiAllison
                 Case "FLEISS", "FLEISSCOHEN", "FC"
-                    Return Agreement.KappaWeightingScheme.FleissCohen
+                    Return Global.BESHStatNG.Core.Agreement.KappaWeightingScheme.FleissCohen
                 Case "CUSTOM"
-                    Return Agreement.KappaWeightingScheme.Custom
+                    Return Global.BESHStatNG.Core.Agreement.KappaWeightingScheme.Custom
                 Case Else
                     Throw New ArgumentException("Unsupported kappa weighting scheme.")
             End Select
         End Function
 
-        Public Shared Function ParseDemingVarianceModel(arg As String, defaultValue As Agreement.DemingVarianceModel) As Agreement.DemingVarianceModel
+        Public Shared Function ParseDemingVarianceModel(arg As String, defaultValue As Global.BESHStatNG.Core.Agreement.DemingVarianceModel) As Global.BESHStatNG.Core.Agreement.DemingVarianceModel
             Dim s As String = NormalizeToken(arg)
             If LegacyUdfText38.EqualText(s, "") Then Return defaultValue
             Select Case LegacyUdfText38.CaseToken(s, New String() {"LAMBDA", "CONSTANTLAMBDA", "CONSTANT", "POINTWISE", "KNOWNPOINTWISESD", "SD", "POINTWISESD", "CV", "CONSTANTCV"})
                 Case "LAMBDA", "CONSTANTLAMBDA", "CONSTANT"
-                    Return Agreement.DemingVarianceModel.ConstantLambda
+                    Return Global.BESHStatNG.Core.Agreement.DemingVarianceModel.ConstantLambda
                 Case "POINTWISE", "KNOWNPOINTWISESD", "SD", "POINTWISESD"
-                    Return Agreement.DemingVarianceModel.KnownPointwiseSD
+                    Return Global.BESHStatNG.Core.Agreement.DemingVarianceModel.KnownPointwiseSD
                 Case "CV", "CONSTANTCV"
-                    Return Agreement.DemingVarianceModel.ConstantCV
+                    Return Global.BESHStatNG.Core.Agreement.DemingVarianceModel.ConstantCV
                 Case Else
                     Throw New ArgumentException("Unsupported Deming varianceModel.")
             End Select
@@ -1071,7 +1073,7 @@ Namespace ExcelCommon
         Public Shared Function GetRegressionLinkName(arg As String, familyDisplayName As String) As String
             Dim s As String = arg
             If String.IsNullOrWhiteSpace(s) Then
-                Return Global.BESHStatNG.regression.GetCanonicalLinkFromDisplayName(familyDisplayName)
+                Return Global.BESHStatNG.Core.regression.GetCanonicalLinkFromDisplayName(familyDisplayName)
             End If
 
             Select Case LegacyUdfText38.CaseToken(NormalizeRegressionOptionKey(s), New String() {"logit", "probit", "log", "identity", "id", "sqrt", "squareroot", "inverse", "reciprocal", "power"})
@@ -1148,86 +1150,86 @@ Namespace ExcelCommon
             Return New String(raw.Trim().ToUpperInvariant().Where(Function(ch) Char.IsLetterOrDigit(ch)).ToArray())
         End Function
 
-        Public Shared Function ParseMixedModelFitMethodStrict(arg As String, analysisLabel As String) As Global.BESHStatNG.regression.MixedModelFitMethod
+        Public Shared Function ParseMixedModelFitMethodStrict(arg As String, analysisLabel As String) As Global.BESHStatNG.Core.regression.MixedModelFitMethod
             Dim token As String = NormalizeMixedModelOptionToken(arg)
             If LegacyUdfText38.EqualText(token, String.Empty) OrElse LegacyUdfText38.EqualText(token, "REML") OrElse LegacyUdfText38.EqualText(token, "RESTRICTEDML") OrElse LegacyUdfText38.EqualText(token, "RESTRICTEDMAXIMUMLIKELIHOOD") Then
-                Return Global.BESHStatNG.regression.MixedModelFitMethod.REML
+                Return Global.BESHStatNG.Core.regression.MixedModelFitMethod.REML
             End If
-            If LegacyUdfText38.EqualText(token, "ML") OrElse LegacyUdfText38.EqualText(token, "MAXIMUMLIKELIHOOD") Then Return Global.BESHStatNG.regression.MixedModelFitMethod.ML
+            If LegacyUdfText38.EqualText(token, "ML") OrElse LegacyUdfText38.EqualText(token, "MAXIMUMLIKELIHOOD") Then Return Global.BESHStatNG.Core.regression.MixedModelFitMethod.ML
 
             Throw New ArgumentException("Unsupported " & analysisLabel & " fitMethod. Use REML or ML.")
         End Function
 
-        Public Shared Function ParseMixedModelInferenceMethodStrict(arg As String, analysisLabel As String) As Global.BESHStatNG.regression.MixedModelFixedInferenceMethod
+        Public Shared Function ParseMixedModelInferenceMethodStrict(arg As String, analysisLabel As String) As Global.BESHStatNG.Core.regression.MixedModelFixedInferenceMethod
             Dim token As String = NormalizeMixedModelOptionToken(arg)
             If LegacyUdfText38.EqualText(token, String.Empty) OrElse LegacyUdfText38.EqualText(token, "KR") OrElse LegacyUdfText38.EqualText(token, "KENWARDROGER") OrElse LegacyUdfText38.EqualText(token, "KENWARDROGERDF") OrElse LegacyUdfText38.EqualText(token, "KENWARDROGERF") Then
-                Return Global.BESHStatNG.regression.MixedModelFixedInferenceMethod.KenwardRoger
+                Return Global.BESHStatNG.Core.regression.MixedModelFixedInferenceMethod.KenwardRoger
             End If
-            If LegacyUdfText38.EqualText(token, "SAT") OrElse LegacyUdfText38.EqualText(token, "SATTERTHWAITE") OrElse LegacyUdfText38.EqualText(token, "SATTERTHWAITEDF") Then Return Global.BESHStatNG.regression.MixedModelFixedInferenceMethod.Satterthwaite
-            If LegacyUdfText38.EqualText(token, "BW") OrElse LegacyUdfText38.EqualText(token, "BETWEENWITHIN") OrElse LegacyUdfText38.EqualText(token, "BETWEENWITHINDF") Then Return Global.BESHStatNG.regression.MixedModelFixedInferenceMethod.BetweenWithin
-            If LegacyUdfText38.EqualText(token, "RESID") OrElse LegacyUdfText38.EqualText(token, "RESIDUAL") OrElse LegacyUdfText38.EqualText(token, "RESIDUALDF") Then Return Global.BESHStatNG.regression.MixedModelFixedInferenceMethod.ResidualDF
-            If LegacyUdfText38.EqualText(token, "WALD") OrElse LegacyUdfText38.EqualText(token, "NORMAL") OrElse LegacyUdfText38.EqualText(token, "WALDNORMAL") OrElse LegacyUdfText38.EqualText(token, "Z") OrElse LegacyUdfText38.EqualText(token, "LARGESAMPLENORMAL") Then Return Global.BESHStatNG.regression.MixedModelFixedInferenceMethod.WaldNormal
+            If LegacyUdfText38.EqualText(token, "SAT") OrElse LegacyUdfText38.EqualText(token, "SATTERTHWAITE") OrElse LegacyUdfText38.EqualText(token, "SATTERTHWAITEDF") Then Return Global.BESHStatNG.Core.regression.MixedModelFixedInferenceMethod.Satterthwaite
+            If LegacyUdfText38.EqualText(token, "BW") OrElse LegacyUdfText38.EqualText(token, "BETWEENWITHIN") OrElse LegacyUdfText38.EqualText(token, "BETWEENWITHINDF") Then Return Global.BESHStatNG.Core.regression.MixedModelFixedInferenceMethod.BetweenWithin
+            If LegacyUdfText38.EqualText(token, "RESID") OrElse LegacyUdfText38.EqualText(token, "RESIDUAL") OrElse LegacyUdfText38.EqualText(token, "RESIDUALDF") Then Return Global.BESHStatNG.Core.regression.MixedModelFixedInferenceMethod.ResidualDF
+            If LegacyUdfText38.EqualText(token, "WALD") OrElse LegacyUdfText38.EqualText(token, "NORMAL") OrElse LegacyUdfText38.EqualText(token, "WALDNORMAL") OrElse LegacyUdfText38.EqualText(token, "Z") OrElse LegacyUdfText38.EqualText(token, "LARGESAMPLENORMAL") Then Return Global.BESHStatNG.Core.regression.MixedModelFixedInferenceMethod.WaldNormal
 
             Throw New ArgumentException("Unsupported " & analysisLabel & " inference method. Use KR, Satterthwaite, BetweenWithin, ResidualDF, or Wald.")
         End Function
 
-        Public Shared Function ParseMixedModelCovarianceOptimizerModeStrict(arg As String, analysisLabel As String) As Global.BESHStatNG.regression.MixedModelCovarianceOptimizerMode
+        Public Shared Function ParseMixedModelCovarianceOptimizerModeStrict(arg As String, analysisLabel As String) As Global.BESHStatNG.Core.regression.MixedModelCovarianceOptimizerMode
             Dim token As String = NormalizeMixedModelOptionToken(arg)
             If LegacyUdfText38.EqualText(token, String.Empty) OrElse LegacyUdfText38.EqualText(token, "AI") OrElse LegacyUdfText38.EqualText(token, "AIREML") OrElse LegacyUdfText38.EqualText(token, "AVERAGEINFORMATION") OrElse
                LegacyUdfText38.EqualText(token, "AVERAGEINFORMATIONREML") OrElse LegacyUdfText38.EqualText(token, "FISHER") OrElse LegacyUdfText38.EqualText(token, "FISHERSCORING") OrElse
                LegacyUdfText38.EqualText(token, "FISHERSCORE") OrElse LegacyUdfText38.EqualText(token, "SAS") OrElse LegacyUdfText38.EqualText(token, "PROCMIXED") OrElse LegacyUdfText38.EqualText(token, "PROCMIXEDSTYLE") OrElse
                LegacyUdfText38.EqualText(token, "AIFISHERSCORINGDEFAULT") Then
-                Return Global.BESHStatNG.regression.MixedModelCovarianceOptimizerMode.AverageInformationReml
+                Return Global.BESHStatNG.Core.regression.MixedModelCovarianceOptimizerMode.AverageInformationReml
             End If
 
             If LegacyUdfText38.EqualText(token, "BFGS") OrElse LegacyUdfText38.EqualText(token, "PROJECTEDBFGS") OrElse LegacyUdfText38.EqualText(token, "PROJECTEDBFGSAUTO") OrElse
                LegacyUdfText38.EqualText(token, "BFGSAUTOGRADIENT") OrElse LegacyUdfText38.EqualText(token, "PROJECTEDBFGSAUTOGRADIENT") Then
-                Return Global.BESHStatNG.regression.MixedModelCovarianceOptimizerMode.ProjectedBfgs
+                Return Global.BESHStatNG.Core.regression.MixedModelCovarianceOptimizerMode.ProjectedBfgs
             End If
 
             If LegacyUdfText38.EqualText(token, "BFGSANALYTIC") OrElse LegacyUdfText38.EqualText(token, "PROJECTEDBFGSANALYTIC") OrElse
                LegacyUdfText38.EqualText(token, "PROJECTEDBFGSANALYTICGRADIENT") OrElse LegacyUdfText38.EqualText(token, "ANALYTICBFGS") Then
-                Return Global.BESHStatNG.regression.MixedModelCovarianceOptimizerMode.ProjectedBfgsAnalyticGradient
+                Return Global.BESHStatNG.Core.regression.MixedModelCovarianceOptimizerMode.ProjectedBfgsAnalyticGradient
             End If
 
             If LegacyUdfText38.EqualText(token, "BFGSNUMERICAL") OrElse LegacyUdfText38.EqualText(token, "PROJECTEDBFGSNUMERICAL") OrElse
                LegacyUdfText38.EqualText(token, "BFGSFINITE") OrElse LegacyUdfText38.EqualText(token, "BFGSFINITEDIFFERENCE") OrElse LegacyUdfText38.EqualText(token, "NUMERICALBFGS") Then
-                Return Global.BESHStatNG.regression.MixedModelCovarianceOptimizerMode.ProjectedBfgs
+                Return Global.BESHStatNG.Core.regression.MixedModelCovarianceOptimizerMode.ProjectedBfgs
             End If
 
             Throw New ArgumentException("Unsupported " & analysisLabel & " covOptimizerMode. Use AI, AverageInformation, FisherScoring, SAS, BFGS, BFGS_ANALYTIC, or BFGS_NUMERICAL.")
         End Function
 
-        Public Shared Function ParseMixedModelCovarianceGradientModeStrict(arg As String, analysisLabel As String) As Global.BESHStatNG.regression.MixedModelCovarianceGradientMode
+        Public Shared Function ParseMixedModelCovarianceGradientModeStrict(arg As String, analysisLabel As String) As Global.BESHStatNG.Core.regression.MixedModelCovarianceGradientMode
             Dim token As String = NormalizeMixedModelOptionToken(arg)
             If LegacyUdfText38.EqualText(token, String.Empty) OrElse LegacyUdfText38.EqualText(token, "AUTO") OrElse LegacyUdfText38.EqualText(token, "AUTOMATIC") OrElse LegacyUdfText38.EqualText(token, "AUTOANALYTICWHEREAVAILABLE") Then
-                Return Global.BESHStatNG.regression.MixedModelCovarianceGradientMode.Auto
+                Return Global.BESHStatNG.Core.regression.MixedModelCovarianceGradientMode.Auto
             End If
             If LegacyUdfText38.EqualText(token, "ANALYTIC") OrElse LegacyUdfText38.EqualText(token, "ANALYTICSCORE") OrElse LegacyUdfText38.EqualText(token, "SCORE") Then
-                Return Global.BESHStatNG.regression.MixedModelCovarianceGradientMode.AnalyticScore
+                Return Global.BESHStatNG.Core.regression.MixedModelCovarianceGradientMode.AnalyticScore
             End If
             If LegacyUdfText38.EqualText(token, "ANALYTICVALIDATION") OrElse LegacyUdfText38.EqualText(token, "ANALYTICSCOREVALIDATION") OrElse LegacyUdfText38.EqualText(token, "ANALYTICWITHVALIDATION") OrElse
                LegacyUdfText38.EqualText(token, "VALIDATE") OrElse LegacyUdfText38.EqualText(token, "VALIDATION") OrElse LegacyUdfText38.EqualText(token, "ANALYTICSCOREFINITEDIFFERENCEVALIDATION") OrElse
                LegacyUdfText38.EqualText(token, "ANALYTICSCOREWITHFINITEDIFFERENCEVALIDATION") Then
-                Return Global.BESHStatNG.regression.MixedModelCovarianceGradientMode.AnalyticScoreWithFiniteDifferenceValidation
+                Return Global.BESHStatNG.Core.regression.MixedModelCovarianceGradientMode.AnalyticScoreWithFiniteDifferenceValidation
             End If
             If LegacyUdfText38.EqualText(token, "NUMERICAL") OrElse LegacyUdfText38.EqualText(token, "FINITE") OrElse LegacyUdfText38.EqualText(token, "FINITEDIFFERENCE") OrElse
                LegacyUdfText38.EqualText(token, "FD") OrElse LegacyUdfText38.EqualText(token, "NUMERICALFINITEDIFFERENCE") Then
-                Return Global.BESHStatNG.regression.MixedModelCovarianceGradientMode.NumericalFiniteDifference
+                Return Global.BESHStatNG.Core.regression.MixedModelCovarianceGradientMode.NumericalFiniteDifference
             End If
 
             Throw New ArgumentException("Unsupported " & analysisLabel & " covGradientMode. Use Auto, Analytic, AnalyticValidation, Validate, Numerical, or FiniteDifference.")
         End Function
 
         Public Shared Sub ApplyMixedModelOptimizerShortcutToGradient(optimizerArg As String,
-                                                             ByRef gradientMode As Global.BESHStatNG.regression.MixedModelCovarianceGradientMode)
+                                                             ByRef gradientMode As Global.BESHStatNG.Core.regression.MixedModelCovarianceGradientMode)
             Dim token As String = NormalizeMixedModelOptionToken(optimizerArg)
             If LegacyUdfText38.EqualText(token, "BFGSANALYTIC") OrElse LegacyUdfText38.EqualText(token, "PROJECTEDBFGSANALYTIC") OrElse
                LegacyUdfText38.EqualText(token, "PROJECTEDBFGSANALYTICGRADIENT") OrElse LegacyUdfText38.EqualText(token, "ANALYTICBFGS") Then
-                gradientMode = Global.BESHStatNG.regression.MixedModelCovarianceGradientMode.AnalyticScore
+                gradientMode = Global.BESHStatNG.Core.regression.MixedModelCovarianceGradientMode.AnalyticScore
             ElseIf LegacyUdfText38.EqualText(token, "BFGSNUMERICAL") OrElse LegacyUdfText38.EqualText(token, "PROJECTEDBFGSNUMERICAL") OrElse
                    LegacyUdfText38.EqualText(token, "BFGSFINITE") OrElse LegacyUdfText38.EqualText(token, "BFGSFINITEDIFFERENCE") OrElse LegacyUdfText38.EqualText(token, "NUMERICALBFGS") Then
-                gradientMode = Global.BESHStatNG.regression.MixedModelCovarianceGradientMode.NumericalFiniteDifference
+                gradientMode = Global.BESHStatNG.Core.regression.MixedModelCovarianceGradientMode.NumericalFiniteDifference
             End If
         End Sub
 
@@ -1284,4 +1286,3 @@ Namespace ExcelCommon
             Return False
         End Function
     End Class
-End Namespace

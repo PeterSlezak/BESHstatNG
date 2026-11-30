@@ -4,9 +4,9 @@ Imports System
 Imports System.Collections.Generic
 Imports System.Globalization
 Imports System.Linq
-Imports BESHStatNG.StatisticalProcessControl
+Imports BESHStatNG.Core.StatisticalProcessControl
 
-Namespace ExcelCommon
+
     Public NotInheritable Class SpcLimitRequest
         Public Sub New(source As SpcParameterSource, method As SpcControlLimitMethod, sigma As Double, estimator As SpcWithinSigmaEstimator, natural As SpcNaturalLimitPolicy, movingRangeLength As Integer, bias As Boolean)
             ParameterSource = source : Me.Method = method : SigmaMultiplier = sigma
@@ -90,4 +90,3 @@ Namespace ExcelCommon
             Return New SpcFitRequest(chartType, input, analysisOptions, historicalParameters, specificationLimits, chartParameters, requestLabel, chartTitle, valueAxisTitle)
         End Function
     End Class
-End Namespace

@@ -1,6 +1,7 @@
 ﻿Option Explicit On
+Imports BESHStatNG.Core
 Imports System.Xml
-Imports BESHStatNG.AppInfrastructure
+Imports BESHStatNG.Core.AppInfrastructure, BESHStatNG.AppInfrastructure
 Imports ExcelDna.Integration
 Imports Microsoft.Office.Interop.Excel
 

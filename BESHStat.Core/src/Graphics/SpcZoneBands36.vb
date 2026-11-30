@@ -4,7 +4,7 @@ Option Infer On
 Imports System
 Imports System.Linq
 Imports System.Collections.Generic
-Imports BESHStatNG.StatisticalProcessControl
+Imports BESHStatNG.Core.StatisticalProcessControl
 Public NotInheritable Class SpcZoneBands36
     Private ReadOnly _values As Double?()()
     Public ReadOnly Property ValidPointCount As Integer

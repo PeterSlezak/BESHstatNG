@@ -2,6 +2,10 @@
 
 `BESHStat.Core` is the reusable numerical foundation for BESHStatNG. It is written primarily in VB.NET, targets **.NET Standard 2.0**, and builds for both the Windows .NET Framework 4.8 add-in and modern .NET/WebAssembly runtimes. It has **no dependency on Excel, Excel-DNA, COM, WinForms or Office.js**.
 
+## .NET namespace
+
+The project uses `RootNamespace=BESHStatNG.Core`. For example, `ResultTable` is `BESHStatNG.Core.ResultTable` and the matrix utilities are under `BESHStatNG.Core.Matrix`. The project/assembly name remains `BESHStat.Core`; consumers must update imports, reflection names and compiled references. See the [namespace migration note](../docs/architecture/portable-namespace-ownership.md) for compatibility and the current verification status.
+
 ## Implemented responsibilities
 
 Core contains statistical distributions and special functions; matrix, decomposition and linear-algebra utilities; typed statistical data/result models; descriptive, assumption, parametric, nonparametric and agreement procedures; linear, generalized, categorical and mixed regression; survival analysis; resampling; multivariate analysis; statistical process control; propensity-score matching; and reusable plot calculations such as histogram binning, ECDF, violin and other chart geometry. Results and algorithms are covered by numerical and reference-case tests, including NIST data.

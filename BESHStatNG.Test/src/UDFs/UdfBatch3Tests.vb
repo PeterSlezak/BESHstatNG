@@ -1,5 +1,10 @@
 Option Explicit On
 Option Strict On
+Imports BESHStatNG.Core
+Imports BESHStatNG.Core.assumptions
+Imports BESHStatNG.Core.distributions
+Imports BESHStatNG.Core.nonparametric
+Imports BESHStatNG.Core.parametric
 
 Imports System
 Imports System.Globalization
@@ -200,14 +205,14 @@ Public Class AssumptionsUdfBatch3Tests
         Dim sample() As Double = {-1.2R, -0.7R, -0.3R, 0.0R, 0.15R, 0.32R, 0.5R, 0.9R, 1.1R, 1.3R,
                                   -0.1R, 0.22R, 0.45R, -0.55R, 0.78R, 1.05R, -0.95R, 0.6R, -0.4R, 0.12R}
         Dim err As String = String.Empty
-        Dim core = Global.BESHStatNG.assumptions.Assumptions.ShapiroWilk(sample, err)
+        Dim core = Global.BESHStatNG.Core.assumptions.Assumptions.ShapiroWilk(sample, err)
 
         Assert.AreEqual("Shapiro-Wilk Test", Convert.ToString(tbl(0, 0), CultureInfo.InvariantCulture))
         Assert.AreEqual("W statistic", Convert.ToString(tbl(1, 0), CultureInfo.InvariantCulture))
         Assert.AreEqual("Two-sided p-value", Convert.ToString(tbl(2, 0), CultureInfo.InvariantCulture))
         Assert.AreEqual(core.TestStatistics1, Convert.ToDouble(tbl(1, 1), CultureInfo.InvariantCulture), 0.0000000001R)
         'Assert.AreEqual(core.Pvalue, Convert.ToDouble(tbl(2, 1), CultureInfo.InvariantCulture), 0.0000000001R)
-        Dim expectedP As String = Global.BESHStatNG.PValuePresentation.FormatForDisplay(
+        Dim expectedP As String = Global.BESHStatNG.Core.PValuePresentation.FormatForDisplay(
                                             core.Pvalue,
                                             Global.BESHStatNG.AppInfrastructure.AppGlobals.PValuePresentation)
 
@@ -267,11 +272,11 @@ Public Class AssumptionsUdfBatch3Tests
             {11.0R, 10.0R, 12.0R},
             {10.0R, 11.0R, 11.0R},
             {9.0R, 10.0R, 12.0R}}
-        Dim core = Global.BESHStatNG.assumptions.Assumptions.MauchlyTest(mat)
+        Dim core = Global.BESHStatNG.Core.assumptions.Assumptions.MauchlyTest(mat)
 
         Assert.AreEqual("Mauchly's Test of Sphericity", Convert.ToString(tbl(0, 0), CultureInfo.InvariantCulture))
         Assert.AreEqual(core.TestStatistics1, Convert.ToDouble(tbl(1, 1), CultureInfo.InvariantCulture), 0.000000001R)
-        Dim expectedP As String = Global.BESHStatNG.PValuePresentation.FormatForDisplay(
+        Dim expectedP As String = Global.BESHStatNG.Core.PValuePresentation.FormatForDisplay(
                                             core.Pvalue,
                                             Global.BESHStatNG.AppInfrastructure.AppGlobals.PValuePresentation)
 
@@ -313,7 +318,7 @@ Public Class ParametricUdfBatch3Tests
         Dim g1() As Double = {10.2R, 9.8R, 10.0R, 10.5R, 9.7R, 10.1R, 10.3R, 9.9R}
         Dim g2() As Double = {10.1R, 10.0R, 9.9R, 10.2R, 10.3R, 9.8R, 10.1R, 10.0R}
         Dim g3() As Double = {9.5R, 9.7R, 9.8R, 9.6R, 9.9R, 9.4R, 9.6R, 9.7R}
-        Dim mdl As New Global.BESHStatNG.parametric.OneWayANOVA(New Double()() {g1, g2, g3}, New String() {"G1", "G2", "G3"})
+        Dim mdl As New Global.BESHStatNG.Core.parametric.OneWayANOVA(New Double()() {g1, g2, g3}, New String() {"G1", "G2", "G3"})
         mdl.compute()
         Dim welch = mdl.WelshANOVA()
 
@@ -324,7 +329,7 @@ Public Class ParametricUdfBatch3Tests
         Assert.AreEqual(welch.TestStatistics1, Convert.ToDouble(tbl(1, 3), CultureInfo.InvariantCulture), 0.000000000001R)
         'Assert.AreEqual(welch.Pvalue, Convert.ToDouble(tbl(1, 4), CultureInfo.InvariantCulture), 0.000000000001R)
 
-        Dim expectedP As String = Global.BESHStatNG.PValuePresentation.FormatForDisplay(
+        Dim expectedP As String = Global.BESHStatNG.Core.PValuePresentation.FormatForDisplay(
                                         welch.Pvalue,
                                         Global.BESHStatNG.AppInfrastructure.AppGlobals.PValuePresentation)
 
@@ -402,8 +407,8 @@ Public Class NonparametricUdfBatch3Tests
         Dim g1 As Object(,) = UdfBatch3Data.SmallGroup1()
         Dim g2 As Object(,) = UdfBatch3Data.SmallGroup2()
 
-        Dim mw As New nonparametric.MannWhitney(New Double()() {New Double() {1.0R, 2.0R, 3.0R}, New Double() {4.0R, 5.0R, 6.0R}}, "g1", "g2")
-        Dim res As TestResult = mw.Compute()
+        Dim mw As New Global.BESHStatNG.Core.nonparametric.MannWhitney(New Double()() {New Double() {1.0R, 2.0R, 3.0R}, New Double() {4.0R, 5.0R, 6.0R}}, "g1", "g2")
+        Dim res As Global.BESHStatNG.Core.TestResult = mw.Compute()
 
         Assert.AreEqual(res.PvalueExact, UdfAssert.AsDouble(Udfs.NonparametricUDFs.MW_P_EXACT(g1, g2, "two")), 0.000000000001R)
         Assert.AreEqual(res.pValueExactLowerSide, UdfAssert.AsDouble(Udfs.NonparametricUDFs.MW_P_EXACT(g1, g2, "lower")), 0.000000000001R)
@@ -458,7 +463,7 @@ Public Class NonparametricUdfBatch3Tests
 
         Dim hCor As Double = UdfAssert.AsDouble(Udfs.NonparametricUDFs.KW_STAT(groups, "Hcor"))
         Dim pCor As Double = UdfAssert.AsDouble(Udfs.NonparametricUDFs.KW_P(groups, "Hcor"))
-        Dim expectedP As Double = 1.0R - Global.BESHStatNG.distributions.ChiSquareCDF(hCor, 2.0R)
+        Dim expectedP As Double = 1.0R - Global.BESHStatNG.Core.distributions.ChiSquareCDF(hCor, 2.0R)
 
         Assert.IsTrue(hCor >= 0.0R)
         Assert.AreEqual(expectedP, pCor, 0.0000000001R)

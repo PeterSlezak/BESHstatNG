@@ -1,17 +1,19 @@
 Option Explicit On
 Option Strict On
+Imports BESHStatNG.Core.Multivariate
+Imports BESHStatNG.Core.WorksheetCompatibility
 
 Imports System
 Imports System.Globalization
 Imports System.Linq
-Imports BESHStatNG
+Imports BESHStatNG.Core
 
-Namespace ExcelCommon
+
     Public NotInheritable Class UdfMultivariateReportPreparation38
         Private Sub New()
         End Sub
 
-        Public Shared Function BuildPcaSummary(model As Multivariate.PCA, rowIds() As Integer, variableNames() As String, matrixLabel As String, retentionLabel As String, retentionValue As Double, hdr As Boolean) As Object(,)
+        Public Shared Function BuildPcaSummary(model As Global.BESHStatNG.Core.Multivariate.PCA, rowIds() As Integer, variableNames() As String, matrixLabel As String, retentionLabel As String, retentionValue As Double, hdr As Boolean) As Object(,)
             Dim out(If(hdr, 6, 5), 1) As Object
             Dim r0 As Integer = 0
             If hdr Then
@@ -35,7 +37,7 @@ Namespace ExcelCommon
             Return out
         End Function
 
-        Public Shared Function BuildPcaEigen(eigen() As Double, pct() As Double, cum() As Double, model As Multivariate.PCA, hdr As Boolean) As Object(,)
+        Public Shared Function BuildPcaEigen(eigen() As Double, pct() As Double, cum() As Double, model As Global.BESHStatNG.Core.Multivariate.PCA, hdr As Boolean) As Object(,)
             Dim out(eigen.Length - 1 + If(hdr, 1, 0), 4) As Object
             Dim r0 As Integer = 0
             If hdr Then
@@ -57,7 +59,7 @@ Namespace ExcelCommon
             Return out
         End Function
 
-        Public Shared Function BuildFactorSummary(model As Multivariate.FactorAnalysis, variableNames() As String, matrixLabel As String, extractionLabel As String, rotationLabel As String, scoreLabel As String, hdr As Boolean) As Object(,)
+        Public Shared Function BuildFactorSummary(model As Global.BESHStatNG.Core.Multivariate.FactorAnalysis, variableNames() As String, matrixLabel As String, extractionLabel As String, rotationLabel As String, scoreLabel As String, hdr As Boolean) As Object(,)
             Dim diagnostics = model.GeneralizedLeastSquaresDiagnostics
             Dim dataRowCount As Integer = If(diagnostics Is Nothing, 13, 27)
 
@@ -112,17 +114,17 @@ Namespace ExcelCommon
             Return out
         End Function
 
-        Public Shared Function BuildFactorEigen(model As Multivariate.FactorAnalysis, ByRef includeHeader As Object, matrixTrace As Func(Of Double(,), Double), readHeader As Func(Of Object, Boolean, Boolean)) As Object(,)
+        Public Shared Function BuildFactorEigen(model As Global.BESHStatNG.Core.Multivariate.FactorAnalysis, ByRef includeHeader As Object, matrixTrace As Func(Of Double(,), Double), readHeader As Func(Of Object, Boolean, Boolean)) As Object(,)
             Dim initialEigen() As Double = model.InitialEigenvalues
-            Dim unrotatedSs() As Double = Global.BESHStatNG.WorksheetCompatibility.UdfNumericPreparation38.ColumnSumsOfSquares(model.UnrotatedLoadings, model.UnrotatedLoadings)
-            Dim rotatedSs() As Double = Global.BESHStatNG.WorksheetCompatibility.UdfNumericPreparation38.ColumnSumsOfSquares(model.PatternMatrix, model.StructureMatrix)
+            Dim unrotatedSs() As Double = Global.BESHStatNG.Core.WorksheetCompatibility.UdfNumericPreparation38.ColumnSumsOfSquares(model.UnrotatedLoadings, model.UnrotatedLoadings)
+            Dim rotatedSs() As Double = Global.BESHStatNG.Core.WorksheetCompatibility.UdfNumericPreparation38.ColumnSumsOfSquares(model.PatternMatrix, model.StructureMatrix)
             Dim totalVar As Double = matrixTrace(model.WorkingMatrix)
-            Dim initPct() As Double = Global.BESHStatNG.WorksheetCompatibility.UdfNumericPreparation38.PercentOfTotal(initialEigen, totalVar)
-            Dim initCum() As Double = Global.BESHStatNG.WorksheetCompatibility.UdfNumericPreparation38.Cumulative(initPct)
-            Dim extrPct() As Double = Global.BESHStatNG.WorksheetCompatibility.UdfNumericPreparation38.PercentOfTotal(unrotatedSs, totalVar)
-            Dim extrCum() As Double = Global.BESHStatNG.WorksheetCompatibility.UdfNumericPreparation38.Cumulative(extrPct)
-            Dim rotPct() As Double = Global.BESHStatNG.WorksheetCompatibility.UdfNumericPreparation38.PercentOfTotal(rotatedSs, totalVar)
-            Dim rotCum() As Double = Global.BESHStatNG.WorksheetCompatibility.UdfNumericPreparation38.Cumulative(rotPct)
+            Dim initPct() As Double = Global.BESHStatNG.Core.WorksheetCompatibility.UdfNumericPreparation38.PercentOfTotal(initialEigen, totalVar)
+            Dim initCum() As Double = Global.BESHStatNG.Core.WorksheetCompatibility.UdfNumericPreparation38.Cumulative(initPct)
+            Dim extrPct() As Double = Global.BESHStatNG.Core.WorksheetCompatibility.UdfNumericPreparation38.PercentOfTotal(unrotatedSs, totalVar)
+            Dim extrCum() As Double = Global.BESHStatNG.Core.WorksheetCompatibility.UdfNumericPreparation38.Cumulative(extrPct)
+            Dim rotPct() As Double = Global.BESHStatNG.Core.WorksheetCompatibility.UdfNumericPreparation38.PercentOfTotal(rotatedSs, totalVar)
+            Dim rotCum() As Double = Global.BESHStatNG.Core.WorksheetCompatibility.UdfNumericPreparation38.Cumulative(rotPct)
 
             Dim rows As Integer = Math.Max(initialEigen.Length, model.NumberOfFactors)
             Dim hdr As Boolean = readHeader(includeHeader, True)
@@ -161,7 +163,7 @@ Namespace ExcelCommon
             Return out
         End Function
 
-        Public Shared Function BuildFactorCommunalities(model As Multivariate.FactorAnalysis, variableNames() As String, factorNames() As String, contrib(,) As Double, p As Integer, k As Integer, hdr As Boolean) As Object(,)
+        Public Shared Function BuildFactorCommunalities(model As Global.BESHStatNG.Core.Multivariate.FactorAnalysis, variableNames() As String, factorNames() As String, contrib(,) As Double, p As Integer, k As Integer, hdr As Boolean) As Object(,)
             Dim out(p - 1 + If(hdr, 1, 0), k + 3) As Object
             Dim r0 As Integer = 0
             If hdr Then
@@ -187,7 +189,7 @@ Namespace ExcelCommon
             Return out
         End Function
 
-        Public Shared Function BuildFactorability(model As Multivariate.FactorAnalysis, hdr As Boolean) As Object(,)
+        Public Shared Function BuildFactorability(model As Global.BESHStatNG.Core.Multivariate.FactorAnalysis, hdr As Boolean) As Object(,)
             Dim out(If(hdr, 6, 5), 1) As Object
             Dim r0 As Integer = 0
             If hdr Then
@@ -211,7 +213,7 @@ Namespace ExcelCommon
             Return out
         End Function
 
-        Public Shared Function BuildKMeansSummary(model As Multivariate.KMeans, variableNames() As String, initializationMethod As String, distanceMetric As String, standardization As String, missingValuePolicy As String, emptyClusterHandling As String, maxIterations As Integer, tolerance As Double, hdr As Boolean) As Object(,)
+        Public Shared Function BuildKMeansSummary(model As Global.BESHStatNG.Core.Multivariate.KMeans, variableNames() As String, initializationMethod As String, distanceMetric As String, standardization As String, missingValuePolicy As String, emptyClusterHandling As String, maxIterations As Integer, tolerance As Double, hdr As Boolean) As Object(,)
             Dim out(If(hdr, 19, 18), 1) As Object
             Dim r0 As Integer = 0
             If hdr Then
@@ -261,7 +263,7 @@ Namespace ExcelCommon
             Return out
         End Function
 
-        Public Shared Function BuildHierarchicalSummary(model As Multivariate.HierarchicalClustering, variableNames() As String, linkage As String, distanceMetric As String, minkowskiPower As Double, standardization As String, missingValuePolicy As String, mergeSteps As Integer, ByRef finalHeight As Object, hdr As Boolean) As Object(,)
+        Public Shared Function BuildHierarchicalSummary(model As Global.BESHStatNG.Core.Multivariate.HierarchicalClustering, variableNames() As String, linkage As String, distanceMetric As String, minkowskiPower As Double, standardization As String, missingValuePolicy As String, mergeSteps As Integer, ByRef finalHeight As Object, hdr As Boolean) As Object(,)
             Dim out(If(hdr, 11, 10), 1) As Object
             Dim r0 As Integer = 0
             If hdr Then
@@ -295,7 +297,7 @@ Namespace ExcelCommon
             Return out
         End Function
 
-        Public Shared Function BuildCaSummary(model As Multivariate.CA, eigen() As Double, hdr As Boolean) As Object(,)
+        Public Shared Function BuildCaSummary(model As Global.BESHStatNG.Core.Multivariate.CA, eigen() As Double, hdr As Boolean) As Object(,)
             Dim out(If(hdr, 6, 5), 1) As Object
             Dim r0 As Integer = 0
             If hdr Then
@@ -318,7 +320,7 @@ Namespace ExcelCommon
             out(r0 + 5, 1) = "Rows and columns are analyzed jointly through chi-square distances."
             Return out
         End Function
-        Public Shared Function BuildMcaSummary(model As Multivariate.CA, observationCount As Integer, variableNames() As String, eigen() As Double, hdr As Boolean) As Object(,)
+        Public Shared Function BuildMcaSummary(model As Global.BESHStatNG.Core.Multivariate.CA, observationCount As Integer, variableNames() As String, eigen() As Double, hdr As Boolean) As Object(,)
             Dim out(If(hdr, 6, 5), 1) As Object
             Dim r0 As Integer = 0
             If hdr Then
@@ -343,7 +345,7 @@ Namespace ExcelCommon
             Return out
         End Function
 
-        Public Shared Function BuildDiscriminantSummary(model As Multivariate.DiscriminantAnalysis, method As String, groupVariableName As String, variableNames() As String, standardization As String, missingValuePolicy As String, priorMode As String, validationMode As String, covarianceRegularization As Double) As Object(,)
+        Public Shared Function BuildDiscriminantSummary(model As Global.BESHStatNG.Core.Multivariate.DiscriminantAnalysis, method As String, groupVariableName As String, variableNames() As String, standardization As String, missingValuePolicy As String, priorMode As String, validationMode As String, covarianceRegularization As Double) As Object(,)
             Dim out(14, 1) As Object
             out(0, 0) = "Setting"
             out(0, 1) = "Value"
@@ -379,7 +381,7 @@ Namespace ExcelCommon
 
 
         ''' <summary>Preserves factor naming, contribution calculation and deferred header-read order.</summary>
-        Public Shared Function BuildFactorCommunalities(model As Multivariate.FactorAnalysis, variableNames() As String, readHeader As Func(Of Boolean)) As Object(,)
+        Public Shared Function BuildFactorCommunalities(model As Global.BESHStatNG.Core.Multivariate.FactorAnalysis, variableNames() As String, readHeader As Func(Of Boolean)) As Object(,)
             Dim factorNames() As String = model.FactorNames("Factor ")
             Dim contrib(,) As Double = model.CommunalityContributionsByFactor()
             Dim p As Integer = variableNames.Length
@@ -388,16 +390,16 @@ Namespace ExcelCommon
             Return BuildFactorCommunalities(model, variableNames, factorNames, contrib, p, k, hdr)
         End Function
 
-        Public Shared Function BuildHierarchicalMembership(result As Multivariate.HierarchicalClusterResult,
-                                                          mode As Multivariate.HierarchicalMembershipDisplayMode,
+        Public Shared Function BuildHierarchicalMembership(result As Global.BESHStatNG.Core.Multivariate.HierarchicalClusterResult,
+                                                          mode As Global.BESHStatNG.Core.Multivariate.HierarchicalMembershipDisplayMode,
                                                           readHeight As Func(Of Double), readCount As Func(Of Integer)) As Object(,)
-            If mode = Multivariate.HierarchicalMembershipDisplayMode.ByHeight Then
+            If mode = Global.BESHStatNG.Core.Multivariate.HierarchicalMembershipDisplayMode.ByHeight Then
                 Return result.GetMembershipTableByHeight(readHeight())
             End If
             Return result.GetMembershipTable(readCount())
         End Function
 
-        Public Shared Function SelectDiscriminantPrediction(model As Multivariate.DiscriminantAnalysis, normalizedSource As String) As Multivariate.DiscriminantPredictionResult
+        Public Shared Function SelectDiscriminantPrediction(model As Global.BESHStatNG.Core.Multivariate.DiscriminantAnalysis, normalizedSource As String) As Global.BESHStatNG.Core.Multivariate.DiscriminantPredictionResult
             If model Is Nothing Then Return Nothing
             Select Case normalizedSource
                 Case "", "TRAINING", "APPARENT", "RESUBSTITUTION"
@@ -411,4 +413,3 @@ Namespace ExcelCommon
 
 
     End Class
-End Namespace

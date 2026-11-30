@@ -1,10 +1,11 @@
 Option Explicit On
 Option Strict On
+Imports BESHStatNG.Core
 Imports System
 Imports System.Collections.Generic
 Imports System.Linq
 
-Namespace ExcelCommon
+
     Public Enum MultivariatePlotKind
         Scree
         Scores2D
@@ -108,4 +109,3 @@ Namespace ExcelCommon
             Return plots.AsReadOnly()
         End Function
     End Class
-End Namespace
