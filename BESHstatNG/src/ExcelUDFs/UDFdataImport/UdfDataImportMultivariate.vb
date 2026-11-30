@@ -95,7 +95,7 @@ Partial Friend Module UdfDataImport
         Dim rows As Integer = usedRows - startRow
         If rows < 1 Then Return False
 
-        Return Global.BESHStatNG.Excel.Common.UdfModelImportPreparation38.CompleteCategoricalMatrixPrepared(
+        Return Global.BESHStatNG.Excel.Common.UdfModelImportPreparation.CompleteCategoricalMatrixPrepared(
             arr, varNames, cols, assumeHeader, startRow, rows,
             AddressOf Global.BESHStatNG.WorksheetFunctions.ExcelArgPredicates.IsBlankCell,
             AddressOf Global.BESHStatNG.WorksheetFunctions.ExcelArgReaders.CellToTrimmedText,
@@ -125,7 +125,7 @@ Partial Friend Module UdfDataImport
         Dim arr As Object(,) = Get2D(arg)
         If arr Is Nothing Then Return False
 
-        Return Global.BESHStatNG.Excel.Common.UdfModelImportPreparation38.TryGetStringVectorPrepared(arr, AddressOf Global.BESHStatNG.WorksheetFunctions.ExcelArgReaders.CellToTrimmedText, values)
+        Return Global.BESHStatNG.Excel.Common.UdfModelImportPreparation.TryGetStringVectorPrepared(arr, AddressOf Global.BESHStatNG.WorksheetFunctions.ExcelArgReaders.CellToTrimmedText, values)
     End Function
 
     ''' <summary>
@@ -166,7 +166,7 @@ Partial Friend Module UdfDataImport
         Dim arr As Object(,) = Get2D(arg)
         If arr Is Nothing Then Return False
 
-        Return Global.BESHStatNG.Excel.Common.UdfModelImportPreparation38.TryGetDoubleVectorPrepared(arr, AddressOf Global.BESHStatNG.WorksheetFunctions.ExcelArgNumeric.TryGetDouble, values)
+        Return Global.BESHStatNG.Excel.Common.UdfModelImportPreparation.TryGetDoubleVectorPrepared(arr, AddressOf Global.BESHStatNG.WorksheetFunctions.ExcelArgNumeric.TryGetDouble, values)
     End Function
 
     Private Function ResolveImportLabelNames(arg As Object,

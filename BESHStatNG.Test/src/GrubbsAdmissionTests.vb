@@ -16,8 +16,8 @@ Public Class GrubbsAdmissionTests
             form.optGrubbs.Checked=True : form.optRosner.Checked=False
             form.ckDescriptive_Outliers.Checked=supplements : form.ckBoxPlot_Outliers.Checked=supplements
             form.optByColumn.Checked=wide : form.optByID.Checked=Not wide
-            form.OptionalChartLifecycle61=Function() New WindowsDocumentLifecycle()
-            Dim reader As New MannWhitney59AdapterTests.BoundedReader
+            form.OptionalChartLifecycle=Function() New WindowsDocumentLifecycle()
+            Dim reader As New MannWhitneyChartAdapterTests.BoundedReader
             reader.Put(20,3,If(wide,"A","Group")) : reader.Put(20,4,If(wide,"B","Value"))
             Dim rows={21,22,24,25,26},first As Double()={50,10,12,11,13},second As Double()={-50,10,12,11,13}
             For i=0 To 4
@@ -26,10 +26,10 @@ Public Class GrubbsAdmissionTests
                 If Not wide Then reader.Put(rows(i)+7,3,"B") : reader.Put(rows(i)+7,4,second(i))
             Next
             If Not wide Then reader.Put(23,3,"A") : reader.Put(30,3,"B")
-            form.GroupedRangeReader55=reader
+            form.GroupedRangeReader=reader
             form.RefEdit1.txtAddress.Text="'Shifted'!" & If(bounded,"C20:C33","C:C")
             form.RefEdit2.txtAddress.Text="'Shifted'!" & If(wide,If(bounded,"C20:D33","C:D"),If(bounded,"D20:D33","D:D"))
-            Using guard=form.BeginOptionalChartRun61()
+            Using guard=form.BeginOptionalChartRun()
                 Dim message="",data=form.getDataMultipleGroups(message)
                 Assert.AreEqual("",message)
                 Dim prepared=form.PrepareGrubbs(data),groups=prepared.Computation.GrubbsResults

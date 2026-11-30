@@ -78,7 +78,7 @@ Namespace graphics
     Public Class BoxPlot
         ' Optional scoped ownership notification for the Friedman chart transaction.
         ' Nothing preserves every existing caller's creation/placement behavior.
-        Friend Property CreatedChart52 As Action(Of Shape)
+        Friend Property CreatedStatisticalChart As Action(Of Shape)
         ''' <summary>Grouped input data (each group is a separate array).</summary>
         Private pPrepared As BoxPlotSeriesData
         Friend Property AxisOverride As ChartAxisScaleResult
@@ -265,7 +265,7 @@ Namespace graphics
             Dim axis = If(AxisOverride, BoxPlotDataCore.Axis(pMins, pMaxs))
 
             Dim chartShape As Object = Me.pWS.Shapes.AddChart
-            If CreatedChart52 IsNot Nothing Then CreatedChart52.Invoke(CType(chartShape, Shape))
+            If CreatedStatisticalChart IsNot Nothing Then CreatedStatisticalChart.Invoke(CType(chartShape, Shape))
             RenderAllocatedBox(chartShape, appearance, axis, chartWidth, chartHeight)
         End Sub
 

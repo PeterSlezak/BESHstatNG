@@ -11,25 +11,25 @@ Partial Public Class UibyID
         Return WindowsAssumptionReportAdapter.Prepare(data,New AssumptionReportOptions(AssumptionReportKind.Outliers,outlierMethod:=AssumptionOutlierMethod.Grubbs,alpha:=spinBtnAlphaOutliers.Value,descriptive:=ckDescriptive_Outliers.Checked,boxSummary:=ckBoxPlot_Outliers.Checked))
     End Function
     Private Sub RunGrubbs(data As MultiGroupsUnpairedData)
-        Dim guard=optionalChartRun61
+        Dim guard=optionalChartRun
         guard.EnsureCurrent()
         Dim prepared=PrepareGrubbs(data),tables=prepared.Tables,box=prepared.Box
         Dim plots=prepared.Computation.GrubbsResults.Select(Function(group) group.PreparePlot().Plot).ToArray()
         guard.EnsureCurrent() : guard.FreezeInput()
         Dim writer=GetResultWriter()
-        BindOptionalOutput61(guard,writer)
+        BindOptionalOutput(guard,writer)
         Dim report As New ProcessListofResultTables(tables),outputRow=writer.RowID,outputColumn=writer.ColID
-        Dim approved As Func(Of Boolean)=Function() OptionalChartConsent61(guard,Function() Not AreaCheck(writer.RowID,writer.ColID,report.TotRows+tables.Count-1,report.TotCols,writer.ws) OrElse MsgBox("Output range not empty! Overwrite?",MsgBoxStyle.YesNo Or MsgBoxStyle.Exclamation,"Overwrite?")=vbYes)
+        Dim approved As Func(Of Boolean)=Function() OptionalChartConsent(guard,Function() Not AreaCheck(writer.RowID,writer.ColID,report.TotRows+tables.Count-1,report.TotCols,writer.ws) OrElse MsgBox("Output range not empty! Overwrite?",MsgBoxStyle.YesNo Or MsgBoxStyle.Exclamation,"Overwrite?")=vbYes)
         Dim reportBottom As Func(Of Double)=Function() CDbl(DirectCast(writer.ws.Cells(writer.RowID+1,writer.ColID),Range).Top)
         Dim boxAction As Func(Of Double)=Nothing
         If box IsNot Nothing Then boxAction=Function()
             Dim bottom=reportBottom()
             box.SetWs=writer.ws
-            box.CreatedChart52=Sub(shape) bottom=Math.Max(bottom,CDbl(shape.Top)+CDbl(shape.Height))
+            box.CreatedStatisticalChart=Sub(shape) bottom=Math.Max(bottom,CDbl(shape.Top)+CDbl(shape.Height))
             Try
                 box.AddBoxPlot()
             Finally
-                box.CreatedChart52=Nothing
+                box.CreatedStatisticalChart=Nothing
             End Try
             Return bottom
         End Function

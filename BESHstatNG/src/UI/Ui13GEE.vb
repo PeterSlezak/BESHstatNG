@@ -754,7 +754,7 @@ Public Class Ui13GEE
                     .Brier = Me.cbBrierScore.Checked, .PValuePresentation = New OutputPValuePolicy(AppGlobals.PValuePresentation)}
                 Dim eventRate As Double = Double.NaN
                 If postFit.Brier Then
-                    eventRate = Global.BESHStatNG.Core.WorksheetCompatibility.UdfNumericPreparation38.ComputeWeightedEventRate(y, weights)
+                    eventRate = Global.BESHStatNG.Core.WorksheetCompatibility.UdfNumericPreparation.ComputeWeightedEventRate(y, weights)
                 End If
                 Dim calibrationRows As List(Of Global.BESHStatNG.Core.regression.CalibrationBinSummary)
                 Dim clsRes As List(Of ResultTable)

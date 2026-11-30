@@ -242,7 +242,7 @@ Partial Friend Module UdfDataImport
     ''' </summary>
     Friend Function ParseAlphaOrDefault(arg As Object, defaultValue As Double) As Double
         If Global.BESHStatNG.WorksheetFunctions.ExcelArgPredicates.IsMissingArg(arg) Then
-            If Not Global.BESHStatNG.Excel.Common.UdfScalarChoice38.IsOpenProbability(defaultValue) Then Throw New ArgumentException("alpha must be in the open interval (0, 1).")
+            If Not Global.BESHStatNG.Excel.Common.UdfScalarChoice.IsOpenProbability(defaultValue) Then Throw New ArgumentException("alpha must be in the open interval (0, 1).")
             Return defaultValue
         End If
         Dim a As Double = defaultValue
@@ -251,31 +251,31 @@ Partial Friend Module UdfDataImport
     End Function
 
     Friend Function ParseAgreementCiMethod(arg As Object, defaultValue As Global.BESHStatNG.Core.Agreement.AgreementCiMethod) As Global.BESHStatNG.Core.Agreement.AgreementCiMethod
-        Return Global.BESHStatNG.Excel.Common.UdfDataImportOptions38.ParseAgreementCiMethod(Global.BESHStatNG.WorksheetFunctions.ExcelArgReaders.AsString(arg), defaultValue)
+        Return Global.BESHStatNG.Excel.Common.UdfDataImportOptions.ParseAgreementCiMethod(Global.BESHStatNG.WorksheetFunctions.ExcelArgReaders.AsString(arg), defaultValue)
     End Function
 
     Friend Function ParseBlandAltmanMode(arg As Object, defaultValue As Global.BESHStatNG.Core.Agreement.RepeatedBlandAltmanMode) As Global.BESHStatNG.Core.Agreement.RepeatedBlandAltmanMode
-        Return Global.BESHStatNG.Excel.Common.UdfDataImportOptions38.ParseBlandAltmanMode(Global.BESHStatNG.WorksheetFunctions.ExcelArgReaders.AsString(arg), defaultValue)
+        Return Global.BESHStatNG.Excel.Common.UdfDataImportOptions.ParseBlandAltmanMode(Global.BESHStatNG.WorksheetFunctions.ExcelArgReaders.AsString(arg), defaultValue)
     End Function
 
     Friend Function ParseBlandAltmanScale(arg As Object, defaultValue As Global.BESHStatNG.Core.Agreement.BlandAltmanScale) As Global.BESHStatNG.Core.Agreement.BlandAltmanScale
-        Return Global.BESHStatNG.Excel.Common.UdfDataImportOptions38.ParseBlandAltmanScale(Global.BESHStatNG.WorksheetFunctions.ExcelArgReaders.AsString(arg), defaultValue)
+        Return Global.BESHStatNG.Excel.Common.UdfDataImportOptions.ParseBlandAltmanScale(Global.BESHStatNG.WorksheetFunctions.ExcelArgReaders.AsString(arg), defaultValue)
     End Function
 
     Friend Function ParseBlandAltmanXAxisMode(arg As Object, defaultValue As Global.BESHStatNG.Core.Agreement.BlandAltmanXAxisMode) As Global.BESHStatNG.Core.Agreement.BlandAltmanXAxisMode
-        Return Global.BESHStatNG.Excel.Common.UdfDataImportOptions38.ParseBlandAltmanXAxisMode(Global.BESHStatNG.WorksheetFunctions.ExcelArgReaders.AsString(arg), defaultValue)
+        Return Global.BESHStatNG.Excel.Common.UdfDataImportOptions.ParseBlandAltmanXAxisMode(Global.BESHStatNG.WorksheetFunctions.ExcelArgReaders.AsString(arg), defaultValue)
     End Function
 
     Friend Function ParseBlandAltmanPlotMode(arg As Object, defaultValue As Global.BESHStatNG.Core.Agreement.RepeatedBlandAltmanPlotMode) As Global.BESHStatNG.Core.Agreement.RepeatedBlandAltmanPlotMode
-        Return Global.BESHStatNG.Excel.Common.UdfDataImportOptions38.ParseBlandAltmanPlotMode(Global.BESHStatNG.WorksheetFunctions.ExcelArgReaders.AsString(arg), defaultValue)
+        Return Global.BESHStatNG.Excel.Common.UdfDataImportOptions.ParseBlandAltmanPlotMode(Global.BESHStatNG.WorksheetFunctions.ExcelArgReaders.AsString(arg), defaultValue)
     End Function
 
     Friend Function ParseKappaWeighting(arg As Object, defaultValue As Global.BESHStatNG.Core.Agreement.KappaWeightingScheme) As Global.BESHStatNG.Core.Agreement.KappaWeightingScheme
-        Return Global.BESHStatNG.Excel.Common.UdfDataImportOptions38.ParseKappaWeighting(Global.BESHStatNG.WorksheetFunctions.ExcelArgReaders.AsString(arg), defaultValue)
+        Return Global.BESHStatNG.Excel.Common.UdfDataImportOptions.ParseKappaWeighting(Global.BESHStatNG.WorksheetFunctions.ExcelArgReaders.AsString(arg), defaultValue)
     End Function
 
     Friend Function ParseDemingVarianceModel(arg As Object, defaultValue As Global.BESHStatNG.Core.Agreement.DemingVarianceModel) As Global.BESHStatNG.Core.Agreement.DemingVarianceModel
-        Return Global.BESHStatNG.Excel.Common.UdfDataImportOptions38.ParseDemingVarianceModel(Global.BESHStatNG.WorksheetFunctions.ExcelArgReaders.AsString(arg), defaultValue)
+        Return Global.BESHStatNG.Excel.Common.UdfDataImportOptions.ParseDemingVarianceModel(Global.BESHStatNG.WorksheetFunctions.ExcelArgReaders.AsString(arg), defaultValue)
     End Function
 
     Friend Function ParseOptionalNullableDouble(arg As Object) As Double
@@ -289,7 +289,7 @@ Partial Friend Module UdfDataImport
     End Function
 
     Friend Function ParseIccModel(arg As Object, defaultValue As String) As String
-        Return Global.BESHStatNG.Excel.Common.UdfDataImportOptions38.ParseIccModel(Global.BESHStatNG.WorksheetFunctions.ExcelArgReaders.AsString(arg), defaultValue)
+        Return Global.BESHStatNG.Excel.Common.UdfDataImportOptions.ParseIccModel(Global.BESHStatNG.WorksheetFunctions.ExcelArgReaders.AsString(arg), defaultValue)
     End Function
 
     Friend Function IsOneWayIcc(modelCode As String) As Boolean

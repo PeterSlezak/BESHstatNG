@@ -20,16 +20,20 @@ Public Class PortableWireIdentityTests
     <TestMethod>
     Public Sub PortableContractsRetainExistingSchemaNamesAndNamespaces()
         Dim commonTypes As Type() = {GetType(ViolinConnectionPoint), GetType(ViolinConnectionSeries), GetType(ViolinConnectionSpec),
-                                    GetType(FriedmanRankPoint52), GetType(FriedmanRankGroup52), GetType(FriedmanPlotSpec52),
+                                    GetType(FriedmanRankPoint), GetType(FriedmanRankGroup), GetType(FriedmanPlotSpec),
                                     GetType(AnalysisResultDocumentSnapshot), GetType(AnalysisTableSnapshot), GetType(AnalysisMetricSnapshot),
                                     GetType(AnalysisIssueSnapshot), GetType(AnalysisCellAddressSnapshot), GetType(AnalysisDocumentStatus), GetType(AnalysisMetricRole),
                                     GetType(SpreadsheetCellKind), GetType(SpreadsheetDateSystem), GetType(SpreadsheetAddressDialect)}
         For Each kind In commonTypes
+            Dim wireName = kind.Name
+            If kind Is GetType(FriedmanRankPoint) Then wireName = "FriedmanRankPoint52"
+            If kind Is GetType(FriedmanRankGroup) Then wireName = "FriedmanRankGroup52"
+            If kind Is GetType(FriedmanPlotSpec) Then wireName = "FriedmanPlotSpec52"
             Dim exporter As New XsdDataContractExporter()
             Dim schema = exporter.GetSchemaTypeName(kind), root = exporter.GetRootElementName(kind)
-            Assert.AreEqual(kind.Name, schema.Name)
+            Assert.AreEqual(wireName, schema.Name)
             Assert.AreEqual("http://schemas.datacontract.org/2004/07/BESHStatNG.ExcelCommon", schema.Namespace)
-            Assert.AreEqual(kind.Name, root.Name)
+            Assert.AreEqual(wireName, root.Name)
             Assert.AreEqual(schema.Namespace, root.Namespace)
             Assert.AreEqual("BESHStatNG.Excel.Common", kind.Namespace)
         Next
@@ -57,9 +61,9 @@ Public Class PortableWireIdentityTests
     <TestMethod>
     Public Sub ExistingNestedFriedmanXmlPayloadRemainsReadable()
         Const payload As String = "<FriedmanRankPoint52 xmlns=""http://schemas.datacontract.org/2004/07/BESHStatNG.ExcelCommon""><caption>A [1]</caption><id>1</id><normalized>0</normalized><rank>1</rank><sum>8</sum></FriedmanRankPoint52>"
-        Dim serializer As New DataContractSerializer(GetType(FriedmanRankPoint52))
+        Dim serializer As New DataContractSerializer(GetType(FriedmanRankPoint))
         Using input As New MemoryStream(Encoding.UTF8.GetBytes(payload))
-            Dim restored = DirectCast(serializer.ReadObject(input), FriedmanRankPoint52)
+            Dim restored = DirectCast(serializer.ReadObject(input), FriedmanRankPoint)
             Assert.AreEqual(1, restored.Ordinal)
             Assert.AreEqual("A [1]", restored.Label)
             Assert.AreEqual(1.0R, restored.MeanRank)

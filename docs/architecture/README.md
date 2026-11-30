@@ -4,6 +4,8 @@ This folder contains implementation decisions, contract descriptions, migration 
 
 ## Where to start
 
+- [`descriptive-implementation-names.md`](descriptive-implementation-names.md) explains current source/API naming, the managed-client migration and preserved wire identities.
+
 - [`portable-namespace-ownership.md`](portable-namespace-ownership.md) describes the distinct Core/Common namespaces, .NET consumer migration and stable external contracts; managed software verification is recorded in the batch status.
 - [`shared-excel-contracts.md`](shared-excel-contracts.md) describes the shared application boundary.
 - [`development-validation.md`](development-validation.md) covers repository-wide verification, prerequisites and reproducibility.

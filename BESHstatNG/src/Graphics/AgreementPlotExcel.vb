@@ -20,7 +20,7 @@ Public Module AgreementPlotExcelCompatibility
         Dim plotData As Global.BESHStatNG.Core.Agreement.PassingBablokPlotData = analysis.GetPlotData()
         Dim ch = graphics.GeneralScatterPlot(plotData.XValues, plotData.YValues, plotData.YName, plotData.XName, ws, plotData.Title)
 
-        Dim references = Global.BESHStatNG.Excel.Common.AgreementPlotPolicy35.Regression(plotData.MinX, plotData.MaxX, plotData.Intercept, plotData.Slope)
+        Dim references = Global.BESHStatNG.Excel.Common.AgreementPlotPolicy.Regression(plotData.MinX, plotData.MaxX, plotData.Intercept, plotData.Slope)
         With ch
             .HasLegend = True
 
@@ -60,7 +60,7 @@ Public Module AgreementPlotExcelCompatibility
 
         Dim plotData As Global.BESHStatNG.Core.Agreement.BlandAltmanPlotData = analysis.GetPlotData()
         Dim ch As Chart = graphics.GeneralScatterPlot(plotData.XValues, plotData.YValues, plotData.YLabel, plotData.XLabel, ws, plotData.Title)
-        Dim references = Global.BESHStatNG.Excel.Common.AgreementPlotPolicy35.Bland(plotData.XValues, plotData.Bias, plotData.LowerLoA, plotData.UpperLoA, plotData.ShowSubjectMeans, plotData.SubjectMeanX, plotData.SubjectMeanY)
+        Dim references = Global.BESHStatNG.Excel.Common.AgreementPlotPolicy.Bland(plotData.XValues, plotData.Bias, plotData.LowerLoA, plotData.UpperLoA, plotData.ShowSubjectMeans, plotData.SubjectMeanX, plotData.SubjectMeanY)
         AddHorizontalReferenceLine(ch, references(0).XValues, references(0).YValues(0), references(0).Name, RGB(31, 119, 180))
         AddHorizontalReferenceLine(ch, references(1).XValues, references(1).YValues(0), references(1).Name, RGB(214, 39, 40))
         AddHorizontalReferenceLine(ch, references(2).XValues, references(2).YValues(0), references(2).Name, RGB(214, 39, 40))
@@ -88,7 +88,7 @@ Public Module AgreementPlotExcelCompatibility
         Dim plotData As Global.BESHStatNG.Core.Agreement.LinConcordancePlotData = analysis.GetPlotData(chartTitle)
         Dim chartObj As Chart = graphics.GeneralScatterPlot(plotData.XValues, plotData.YValues, plotData.YName, plotData.XName, ws, plotData.Title)
 
-        Dim references = Global.BESHStatNG.Excel.Common.AgreementPlotPolicy35.Identity(plotData.MinValue, plotData.MaxValue)
+        Dim references = Global.BESHStatNG.Excel.Common.AgreementPlotPolicy.Identity(plotData.MinValue, plotData.MaxValue)
         With chartObj
             .Axes(XlAxisType.xlCategory).MinimumScale = plotData.MinValue
             .Axes(XlAxisType.xlCategory).MaximumScale = plotData.MaxValue
@@ -116,7 +116,7 @@ Public Module AgreementPlotExcelCompatibility
         Dim plotData As Global.BESHStatNG.Core.Agreement.DemingPlotData = analysis.GetPlotData()
         Dim ch = graphics.GeneralScatterPlot(plotData.XValues, plotData.YValues, plotData.YName, plotData.XName, ws, plotData.Title)
 
-        Dim references = Global.BESHStatNG.Excel.Common.AgreementPlotPolicy35.Regression(plotData.MinX, plotData.MaxX, plotData.Intercept, plotData.Slope)
+        Dim references = Global.BESHStatNG.Excel.Common.AgreementPlotPolicy.Regression(plotData.MinX, plotData.MaxX, plotData.Intercept, plotData.Slope)
         With ch
             .HasLegend = True
 

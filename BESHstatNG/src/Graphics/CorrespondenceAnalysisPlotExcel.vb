@@ -33,7 +33,7 @@ Namespace graphics
             Dim seriesID As Integer
             Dim contrib() As Double
 
-            contrib = MultivariatePlotGeometry37.Contribution(model, lAxis, bRow)
+            contrib = MultivariatePlotGeometry.Contribution(model, lAxis, bRow)
 
             If ws Is Nothing Then
                 AppGlobals.app.Charts.Add()
@@ -46,8 +46,8 @@ Namespace graphics
                 .ChartType = XlChartType.xlColumnClustered
                 .HasTitle = False
                 .HasTitle = True
-                .ChartTitle.Text = MultivariateChartPresentation37.ContributionTitle(lAxis)
-                If model.IsMultiple Then .Name = MultivariateChartPresentation37.ContributionName(lAxis)
+                .ChartTitle.Text = MultivariateChartPresentation.ContributionTitle(lAxis)
+                If model.IsMultiple Then .Name = MultivariateChartPresentation.ContributionName(lAxis)
                 .HasLegend = False
 
                 Do Until .SeriesCollection.Count = 0
@@ -57,14 +57,14 @@ Namespace graphics
                 seriesID = 1
                 .SeriesCollection.NewSeries
                 With .SeriesCollection(seriesID)
-                    .XValues = MultivariateChartPresentation37.ContributionLabels(model, bRow)
+                    .XValues = MultivariateChartPresentation.ContributionLabels(model, bRow)
                     .Values = contrib
                 End With
 
                 Try
                     .Axes(XlAxisType.xlValue, XlAxisGroup.xlPrimary).HasTitle = False
                     .Axes(XlAxisType.xlValue, XlAxisGroup.xlPrimary).HasTitle = True
-                    .Axes(XlAxisType.xlValue, XlAxisGroup.xlPrimary).AxisTitle.Text = MultivariateChartPresentation37.ContributionAxisTitle
+                    .Axes(XlAxisType.xlValue, XlAxisGroup.xlPrimary).AxisTitle.Text = MultivariateChartPresentation.ContributionAxisTitle
                     .ChartTitle.Font.Bold = True
                 Catch
                 End Try
@@ -82,7 +82,7 @@ Namespace graphics
             Dim seriesID As Integer
             Dim figure As Chart
 
-            Dim axes = MultivariatePlotGeometry37.CorrespondenceAxes(model)
+            Dim axes = MultivariatePlotGeometry.CorrespondenceAxes(model)
             Dim udPlotAxisY As ChartAxisScaleResult = axes.Y
             Dim udPlotAxisX As ChartAxisScaleResult = axes.X
 
@@ -98,7 +98,7 @@ Namespace graphics
                 .ChartStyle = 1
                 .HasTitle = False
                 .HasTitle = True
-                If model.IsMultiple Then .Name = MultivariateChartPresentation37.CorrespondenceName
+                If model.IsMultiple Then .Name = MultivariateChartPresentation.CorrespondenceName
 
                 Do Until .SeriesCollection.Count = 0
                     .SeriesCollection(1).Delete
@@ -116,7 +116,7 @@ Namespace graphics
 
                 seriesID = 1
                 .SeriesCollection.NewSeries
-                Dim columns = MultivariateChartPresentation37.CorrespondenceSeries(model, False)
+                Dim columns = MultivariateChartPresentation.CorrespondenceSeries(model, False)
                 With .SeriesCollection(seriesID)
                     .XValues = columns.XValues
                     .Values = columns.YValues
@@ -128,14 +128,14 @@ Namespace graphics
 
                     For i As Integer = 1 To model.ColumNames.Length
                         .Points(i).HasDataLabel = True
-                        .Points(i).DataLabel.Text = MultivariateChartPresentation37.CorrespondenceLabel(model, False, i - 1)
+                        .Points(i).DataLabel.Text = MultivariateChartPresentation.CorrespondenceLabel(model, False, i - 1)
                     Next
                 End With
 
-                If MultivariateChartPresentation37.ShowCorrespondenceRows(model) Then
+                If MultivariateChartPresentation.ShowCorrespondenceRows(model) Then
                     seriesID += 1
                     .SeriesCollection.NewSeries
-                    Dim rows = MultivariateChartPresentation37.CorrespondenceSeries(model, True)
+                    Dim rows = MultivariateChartPresentation.CorrespondenceSeries(model, True)
                     With .SeriesCollection(seriesID)
                         .XValues = rows.XValues
                         .Values = rows.YValues
@@ -147,7 +147,7 @@ Namespace graphics
 
                         For i As Integer = 1 To model.rowNames.Length
                             .Points(i).HasDataLabel = True
-                            .Points(i).DataLabel.Text = MultivariateChartPresentation37.CorrespondenceLabel(model, True, i - 1)
+                            .Points(i).DataLabel.Text = MultivariateChartPresentation.CorrespondenceLabel(model, True, i - 1)
                         Next
                     End With
                 End If
@@ -156,8 +156,8 @@ Namespace graphics
                 seriesID += 1
                 With .SeriesCollection(seriesID)
                     .XValues = ChartReferenceSeries.Horizontal(udPlotAxisX.Min, udPlotAxisX.Max, 0).XValues
-                    .Values = MultivariatePlotGeometry37.ZeroPair()
-                    .Name = MultivariateChartPresentation37.YZeroName
+                    .Values = MultivariatePlotGeometry.ZeroPair()
+                    .Name = MultivariateChartPresentation.YZeroName
                     .MarkerStyle = XlMarkerStyle.xlMarkerStyleNone
                     .Border.Color = RGB(0, 0, 0)
                     With .Format.Line
@@ -169,9 +169,9 @@ Namespace graphics
                 .SeriesCollection.NewSeries
                 seriesID += 1
                 With .SeriesCollection(seriesID)
-                    .XValues = MultivariatePlotGeometry37.ZeroPair()
+                    .XValues = MultivariatePlotGeometry.ZeroPair()
                     .Values = ChartReferenceSeries.Vertical(0, udPlotAxisY.Min, udPlotAxisY.Max).YValues
-                    .Name = MultivariateChartPresentation37.XZeroName
+                    .Name = MultivariateChartPresentation.XZeroName
                     .MarkerStyle = XlMarkerStyle.xlMarkerStyleNone
                     .Border.Color = RGB(0, 0, 0)
                     With .Format.Line
@@ -181,7 +181,7 @@ Namespace graphics
                 End With
 
                 Try
-                    If Not MultivariateChartPresentation37.ShowCorrespondenceRows(model) Then
+                    If Not MultivariateChartPresentation.ShowCorrespondenceRows(model) Then
                         .HasLegend = False
                     Else
                         For i As Integer = 4 To 3 Step -1
@@ -195,11 +195,11 @@ Namespace graphics
                     Dim pct As Double(,) = model.Percents
                     .Axes(XlAxisType.xlValue, XlAxisGroup.xlPrimary).HasTitle = False
                     .Axes(XlAxisType.xlValue, XlAxisGroup.xlPrimary).HasTitle = True
-                    .Axes(XlAxisType.xlValue, XlAxisGroup.xlPrimary).AxisTitle.Text = MultivariateChartPresentation37.CorrespondenceCaption(pct(2, 1), 2)
+                    .Axes(XlAxisType.xlValue, XlAxisGroup.xlPrimary).AxisTitle.Text = MultivariateChartPresentation.CorrespondenceCaption(pct(2, 1), 2)
                     .Axes(XlAxisType.xlCategory, XlAxisGroup.xlPrimary).HasTitle = False
                     .Axes(XlAxisType.xlCategory, XlAxisGroup.xlPrimary).HasTitle = True
-                    .Axes(XlAxisType.xlCategory, XlAxisGroup.xlPrimary).AxisTitle.Text = MultivariateChartPresentation37.CorrespondenceCaption(pct(1, 1), 1)
-                    .ChartTitle.Text = MultivariateChartPresentation37.CorrespondenceTitle
+                    .Axes(XlAxisType.xlCategory, XlAxisGroup.xlPrimary).AxisTitle.Text = MultivariateChartPresentation.CorrespondenceCaption(pct(1, 1), 1)
+                    .ChartTitle.Text = MultivariateChartPresentation.CorrespondenceTitle
                     .ChartTitle.Font.Bold = True
                 Catch
                 End Try

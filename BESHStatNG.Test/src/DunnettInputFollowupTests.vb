@@ -29,12 +29,12 @@ Public Class DunnettInputFollowupTests
         End Function
     End Class
     Friend Class GridReader
-        Implements IGroupedRangeReader55
+        Implements IGroupedRangeReader
         Public ReadOnly Cells As New Dictionary(Of String,Object)
         Public ReadOnly Reads As New List(Of String)
         Public ReadOnly Finds As New List(Of String)
         Public MaxReadRows As Integer
-        Public ReadOnly Property WorkbookName As String Implements IGroupedRangeReader55.WorkbookName
+        Public ReadOnly Property WorkbookName As String Implements IGroupedRangeReader.WorkbookName
             Get
                 Return "Book.xlsx"
             End Get
@@ -42,15 +42,15 @@ Public Class DunnettInputFollowupTests
         Public Sub Put(row As Integer,column As Integer,value As Object)
             Cells(column & ":" & row)=value
         End Sub
-        Public Function Read(address As String, characterColumn As Integer) As DataObj Implements IGroupedRangeReader55.Read
-            Dim columns=WindowsInputRanges55.Columns(address)
-            Dim selected=columns.Select(Function(c) WindowsInputRanges55.Qualified(c).Split("!"c).Last()).ToArray()
-            Dim table=ExcelDnaDataImporter.ImportPhysicalColumns55(address,selected,
+        Public Function Read(address As String, characterColumn As Integer) As DataObj Implements IGroupedRangeReader.Read
+            Dim columns=WindowsInputRanges.Columns(address)
+            Dim selected=columns.Select(Function(c) WindowsInputRanges.Qualified(c).Split("!"c).Last()).ToArray()
+            Dim table=ExcelDnaDataImporter.ImportPhysicalColumns(address,selected,
                 Function(a)
                     Finds.Add(a)
-                    Dim col=WindowsInputRanges55.Areas("'Sheet7'!" & a)(0).StartColumn
+                    Dim col=WindowsInputRanges.Areas("'Sheet7'!" & a)(0).StartColumn
                     Dim occupied=Cells.Keys.Where(Function(k) k.StartsWith(col & ":",StringComparison.Ordinal)).Select(Function(k) Integer.Parse(k.Split(":"c)(1))).DefaultIfEmpty(0).Max()
-                    Return ExcelDnaDataImporter.LastOccupiedRow55(New FindArea With {.LastRow=occupied})
+                    Return ExcelDnaDataImporter.LastOccupiedRow(New FindArea With {.LastRow=occupied})
                 End Function,
                 Function(bounded)
                     Dim selection As New SpreadsheetRangeSelection
@@ -94,7 +94,7 @@ Public Class DunnettInputFollowupTests
         Dim ex=Assert.ThrowsException(Of ArgumentException)(Sub() SpreadsheetRangeAddress.Parse("B:B"))
         Assert.AreEqual("Invalid A1 cell address: B",ex.Message)
         Assert.ThrowsException(Of ArgumentException)(Sub() SpreadsheetRangeAddress.Parse("B"))
-        Dim actual=ExcelDnaSharedApplicationAdapter.BoundedCoordinateAddress55(1,2,1048576,1)
+        Dim actual=ExcelDnaSharedApplicationAdapter.BoundedCoordinateAddress(1,2,1048576,1)
         Assert.AreEqual("B1:B1048576",actual)
         Assert.AreEqual(2,SpreadsheetRangeAddress.Parse(actual).StartColumn)
         Capture("root-cause",New XElement("exception",New XAttribute("type",ex.GetType().FullName),New XAttribute("message",ex.Message),New XAttribute("function","SpreadsheetRangeAddress.ParseCell; prior ToRangeReference -> FromAddress -> Parse")))
@@ -102,23 +102,23 @@ Public Class DunnettInputFollowupTests
     <TestMethod>
     Public Sub UnqualifiedInputsUseCapturedWorksheetContextInActualValidationAndAcquisition()
         Using form As New UibyID(HelpTopic.OneWayANOVA)
-            form.GroupedRangeReader55=Screenshot(False)
+            form.GroupedRangeReader=Screenshot(False)
             form.optByID.Checked=True
-            form.RefEdit1.InputWorksheetName55=Function() "Sheet7"
-            form.RefEdit2.InputWorksheetName55=Function() "Sheet7"
+            form.RefEdit1.InputWorksheetName=Function() "Sheet7"
+            form.RefEdit2.InputWorksheetName=Function() "Sheet7"
             form.RefEdit1.txtAddress.Text="$B:$B" : form.RefEdit2.txtAddress.Text="$A:$A"
             Dim validated As New List(Of String)
-            form.DunnettInputReferenceCheck54=Function(address,singleColumn)
+            form.DunnettInputReferenceCheck=Function(address,singleColumn)
                                                   validated.Add(address) : Return False
                                               End Function
-            Assert.IsFalse(form.ValidateDunnettInputReferences54())
+            Assert.IsFalse(form.ValidateDunnettInputReferences())
             CollectionAssert.AreEqual(New String(){"'Sheet7'!$B:$B","'Sheet7'!$A:$A"},validated.ToArray())
             Dim message="",data=form.getDataMultipleGroups(message)
             Assert.IsNotNull(data,message)
             Assert.AreEqual(3,data.X.Length)
-            form.RefEdit2.InputWorksheetName55=Function() "Other"
+            form.RefEdit2.InputWorksheetName=Function() "Other"
             Assert.ThrowsException(Of SpreadsheetInputValidationException)(Sub() form.getDataMultipleGroups(message))
-            form.RefEdit2.InputWorksheetName55=Function() ""
+            form.RefEdit2.InputWorksheetName=Function() ""
             Assert.ThrowsException(Of SpreadsheetInputValidationException)(Sub() form.getDataMultipleGroups(message))
         End Using
     End Sub
@@ -128,7 +128,7 @@ Public Class DunnettInputFollowupTests
         For Each whole In {False,True}
             Dim reader=Screenshot(wide), errorText=""
             Using form As New UibyID(HelpTopic.OneWayANOVA)
-                form.GroupedRangeReader55=reader
+                form.GroupedRangeReader=reader
                 form.optByColumn.Checked=wide : form.optByID.Checked=Not wide
                 form.RefEdit1.txtAddress.Text=If(whole,"'Sheet7'!$B:$B","'Sheet7'!B1:B19")
                 form.RefEdit2.txtAddress.Text=If(wide,If(whole,"'Sheet7'!$A:$C","'Sheet7'!A1:C7"),If(whole,"'Sheet7'!$A:$A","'Sheet7'!A1:A19"))
@@ -137,18 +137,18 @@ Public Class DunnettInputFollowupTests
                 CollectionAssert.AreEqual(New Integer(){6,6,6},data.X.Select(Function(g) g.Length).ToArray())
                 Dim expected={212.0/3,84.0,-55.0}
                 For i=0 To 2 : Assert.AreEqual(expected(i),data.X(i).Average(),1.0E-12) : Next
-                Dim input=WindowsAnovaWorkflowAdapter.CaptureDunnettInput54(data) : inputs.Add(input)
+                Dim input=WindowsAnovaWorkflowAdapter.CaptureDunnettInput(data) : inputs.Add(input)
                 Assert.IsTrue(input.Sources.Any(Function(s) s.WorksheetRow=If(wide,7,19)))
                 Dim ordinary=WindowsAnovaWorkflowAdapter.AnalyzeGrouped(data,New AnovaGroupedWorkflowOptions(SpreadsheetAnalysisKind.OneWayAnova,tukey:=True,gamesHowell:=True,lsd:=True,bonferroni:=True))
                 Assert.IsNull(ordinary.Dunnett)
                 'Actual Designer button -> same form acquisition -> actual admission -> explicit control.
-                form.DunnettChoiceAcquisition54=Function(ByRef message As String) WindowsAnovaWorkflowAdapter.CaptureDunnettInput54(form.getDataMultipleGroups(message))
-                form.DunnettChoiceFault54=Sub(fault) Assert.Fail(fault.ToString())
-                form.ckDunnett.Checked=True : Dunnett54AdapterTests.ClickLoad(form)
+                form.DunnettChoiceAcquisition=Function(ByRef message As String) WindowsAnovaWorkflowAdapter.CaptureDunnettInput(form.getDataMultipleGroups(message))
+                form.DunnettChoiceFault=Sub(fault) Assert.Fail(fault.ToString())
+                form.ckDunnett.Checked=True : DunnettPreparationAdapterTests.ClickLoad(form)
                 Assert.AreEqual(-1,form.cmbDunnettControl.SelectedIndex)
                 form.cmbDunnettControl.SelectedIndex=2
-                Dim options=form.CreateDunnettGuiOptions54()
-                form.ValidateDunnettGuiRequest54(options,input,0.05)
+                Dim options=form.CreateDunnettGuiOptions()
+                form.ValidateDunnettGuiRequest(options,input,0.05)
                 Dim workflow=WindowsAnovaWorkflowAdapter.AnalyzeGrouped(data,New AnovaGroupedWorkflowOptions(SpreadsheetAnalysisKind.OneWayAnova,tukey:=True,gamesHowell:=True,lsd:=True,bonferroni:=True,dunnett:=options))
                 Assert.AreEqual(15.0,workflow.Dunnett.Result.DegreesOfFreedom)
                 Assert.AreEqual(306238.0/45,workflow.Dunnett.Result.MeanSquareError,1.0E-9)
@@ -163,9 +163,9 @@ Public Class DunnettInputFollowupTests
                 For Each row In workflow.Dunnett.Result.Comparisons
                     capture.Add(New XElement("comparison",New XAttribute("id",row.Group.Id),New XAttribute("difference",row.Difference),New XAttribute("SE",row.StandardError),New XAttribute("t",row.Statistic),New XAttribute("p",row.AdjustedProbability.Value),New XAttribute("lower",row.Lower),New XAttribute("upper",row.Upper),New XAttribute("reject",row.Reject)))
                 Next
-                Dim chartDiagnostic="",chart=DunnettMcp55.Prepare(workflow.Dunnett.Result,chartDiagnostic),shape As New DunnettMcpFollowupTests.Shape55
+                Dim chartDiagnostic="",chart=DunnettMcp.Prepare(workflow.Dunnett.Result,chartDiagnostic),shape As New DunnettMcpFollowupTests.DunnettPlotShape
                 Assert.IsNotNull(chart,chartDiagnostic)
-                graphics.MultipleComparisonPlotExcel.RenderMcp55(chart,314,987,560,Function() shape)
+                graphics.MultipleComparisonPlotExcel.RenderMcp(chart,314,987,560,Function() shape)
                 capture.Add(New XElement("MCP",New XAttribute("title",shape.Chart.ChartTitle.Text),New XAttribute("series",shape.Chart.Collection.Count),New XAttribute("marker",shape.Chart.Collection.Items(0).MarkerStyle)))
                 DunnettInputFollowupTests.Capture("screenshot-" & wide & "-" & whole,capture)
             End Using
@@ -192,16 +192,16 @@ Public Class DunnettInputFollowupTests
     End Sub
     <DataTestMethod> <DataRow("'Joe''s sheet'!$AA:$AA",27)> <DataRow("'S,!x'!XFD:XFD",16384)> <DataRow("Sheet7!A:C",1)>
     Public Sub InputGrammarPreservesQuotedIdentityAndRealColumnSpan(address As String,column As Integer)
-        Dim areas=WindowsInputRanges55.Areas(address)
+        Dim areas=WindowsInputRanges.Areas(address)
         Assert.AreEqual(column,areas(0).StartColumn)
         Assert.AreEqual(1048576,areas(0).EndRow)
         If column=1 Then Assert.AreEqual(3,areas(0).ColumnCount)
-        Assert.AreEqual(areas(0).WorksheetName,WindowsInputRanges55.Areas(WindowsInputRanges55.Qualified(WindowsInputRanges55.Columns(address)(0)))(0).WorksheetName)
+        Assert.AreEqual(areas(0).WorksheetName,WindowsInputRanges.Areas(WindowsInputRanges.Qualified(WindowsInputRanges.Columns(address)(0)))(0).WorksheetName)
     End Sub
     <DataTestMethod> <DataRow("Sheet7!XFE:XFE")> <DataRow("Sheet7!B")> <DataRow("Sheet7!A0:A2")> <DataRow("Sheet7!B:A")> <DataRow("'Bad!A:A")> <DataRow("Sheet7!A1:A1048577")>
     Public Sub MalformedOutOfBoundsAndBareColumnTokensRemainInvalid(address As String)
         Try
-            WindowsInputRanges55.Areas(address)
+            WindowsInputRanges.Areas(address)
         Catch ex As ArgumentException
             Return
         End Try
@@ -211,18 +211,18 @@ Public Class DunnettInputFollowupTests
     Public Sub CommonRowSpanRetainsInteriorMissingAndDifferentLastRowsAndFiniteBudget()
         Dim reader=Screenshot(False),errorText=""
         reader.Put(30,1,999) 'No group on this row: must not shift/zip values.
-        Dim data=WindowsInputRanges55.AcquireGrouped(True,"Sheet7!B:B","Sheet7!A:A","Book.xlsx",AddressOf reader.Read,errorText)
+        Dim data=WindowsInputRanges.AcquireGrouped(True,"Sheet7!B:B","Sheet7!A:A","Book.xlsx",AddressOf reader.Read,errorText)
         Assert.IsNotNull(data,errorText) : Assert.AreEqual(30,reader.MaxReadRows)
         Assert.AreEqual(18,data.X.Sum(Function(g) g.Length))
         reader=Screenshot(False) : reader.Put(4999,1,25) : reader.Put(4999,2,"Untreated")
-        data=WindowsInputRanges55.AcquireGrouped(True,"Sheet7!B:B","Sheet7!A:A","Book.xlsx",AddressOf reader.Read,errorText)
+        data=WindowsInputRanges.AcquireGrouped(True,"Sheet7!B:B","Sheet7!A:A","Book.xlsx",AddressOf reader.Read,errorText)
         Assert.IsNotNull(data,errorText) : Assert.AreEqual(7,data.X(2).Length) : Assert.AreEqual(4999,reader.MaxReadRows)
         reader.Put(6000,1,1) : reader.Reads.Clear()
-        Assert.ThrowsException(Of SpreadsheetInputValidationException)(Sub() WindowsInputRanges55.AcquireGrouped(True,"Sheet7!B:B","Sheet7!A:A","Book.xlsx",AddressOf reader.Read,errorText))
+        Assert.ThrowsException(Of SpreadsheetInputValidationException)(Sub() WindowsInputRanges.AcquireGrouped(True,"Sheet7!B:B","Sheet7!A:A","Book.xlsx",AddressOf reader.Read,errorText))
         Assert.AreEqual(0,reader.Reads.Count,"Budget rejected before any value payload.")
-        Dim invalid=Assert.ThrowsException(Of SpreadsheetInputValidationException)(Sub() WindowsInputRanges55.AcquireGrouped(True,"Other!B:B","Sheet7!A:A","Book.xlsx",AddressOf reader.Read,errorText))
+        Dim invalid=Assert.ThrowsException(Of SpreadsheetInputValidationException)(Sub() WindowsInputRanges.AcquireGrouped(True,"Other!B:B","Sheet7!A:A","Book.xlsx",AddressOf reader.Read,errorText))
         Assert.AreEqual(UserFaultCodes.InvalidInput,UserFaultMapper.FromException(invalid).Code)
-        Assert.ThrowsException(Of SpreadsheetInputValidationException)(Sub() WindowsInputRanges55.AcquireGrouped(True,"'[Other.xlsx]Sheet7'!B:B","Sheet7!A:A","Book.xlsx",AddressOf reader.Read,errorText))
+        Assert.ThrowsException(Of SpreadsheetInputValidationException)(Sub() WindowsInputRanges.AcquireGrouped(True,"'[Other.xlsx]Sheet7'!B:B","Sheet7!A:A","Book.xlsx",AddressOf reader.Read,errorText))
     End Sub
     <TestMethod>
     Public Sub WideIndependentCountsEmptyGroupsAndFormulaEmptyTailKeepAdmissionPolicy()
@@ -231,17 +231,17 @@ Public Class DunnettInputFollowupTests
         reader.Put(9,2,17)
         reader.Put(20,2,"") 'Formula-empty tail is occupied for acquisition, missing for admission.
         For row=2 To 7 : reader.Cells.Remove("3:" & row) : Next
-        Dim data=WindowsInputRanges55.AcquireGrouped(False,"","Sheet7!A:C","Book.xlsx",AddressOf reader.Read,errorText)
+        Dim data=WindowsInputRanges.AcquireGrouped(False,"","Sheet7!A:C","Book.xlsx",AddressOf reader.Read,errorText)
         Assert.IsNotNull(data,errorText)
         CollectionAssert.AreEqual(New Integer(){5,7},data.X.Select(Function(g) g.Length).ToArray())
         Assert.IsTrue(reader.Reads.Any(Function(a) a.EndsWith("B1:B20",StringComparison.Ordinal)))
         Assert.AreEqual(20,reader.MaxReadRows)
         Dim area As New FindArea With {.LastRow=0}
-        Assert.AreEqual(1,ExcelDnaDataImporter.LastOccupiedRow55(area))
+        Assert.AreEqual(1,ExcelDnaDataImporter.LastOccupiedRow(area))
         Assert.AreEqual(1,area.Calls,"Formatting-only occupancy is never requested.")
-        Dim identity=WindowsInputRanges55.Qualifier("'Joe''!s sheet'!AA:AA")
+        Dim identity=WindowsInputRanges.Qualifier("'Joe''!s sheet'!AA:AA")
         Assert.AreEqual("Joe'!s sheet",identity.WorksheetName)
-        Assert.AreEqual("Book.xlsx",WindowsInputRanges55.Qualifier("'[Book.xlsx]Joe''s'!A:A").WorkbookName)
+        Assert.AreEqual("Book.xlsx",WindowsInputRanges.Qualifier("'[Book.xlsx]Joe''s'!A:A").WorkbookName)
     End Sub
     <DataTestMethod> <DataRow(False)> <DataRow(True)>
     Public Sub EmptyOrOneAdmittedGroupLoadUsesRealAcquisitionAndRemainsRetryable(oneGroup As Boolean)
@@ -250,24 +250,24 @@ Public Class DunnettInputFollowupTests
             reader.Put(1,1,"Only") : reader.Put(2,1,1) : reader.Put(3,1,2)
         End If
         Using form As New UibyID(HelpTopic.OneWayANOVA)
-            form.GroupedRangeReader55=reader
+            form.GroupedRangeReader=reader
             form.optByColumn.Checked=True
             form.RefEdit2.txtAddress.Text="Sheet7!A:C"
             form.ckDunnett.Checked=True
             Dim faults As New List(Of Exception)
-            form.DunnettChoiceFault54=Sub(ex) faults.Add(ex)
-            form.DunnettChoiceAcquisition54=Function(ByRef message As String)
+            form.DunnettChoiceFault=Sub(ex) faults.Add(ex)
+            form.DunnettChoiceAcquisition=Function(ByRef message As String)
                                                 Dim data=form.getDataMultipleGroups(message)
-                                                Return If(data Is Nothing,Nothing,WindowsAnovaWorkflowAdapter.CaptureDunnettInput54(data))
+                                                Return If(data Is Nothing,Nothing,WindowsAnovaWorkflowAdapter.CaptureDunnettInput(data))
                                             End Function
-            Dunnett54AdapterTests.ClickLoad(form)
+            DunnettPreparationAdapterTests.ClickLoad(form)
             Assert.AreEqual(1,faults.Count)
             Assert.IsFalse(String.IsNullOrWhiteSpace(faults(0).Message))
             Assert.AreEqual(0,form.cmbDunnettControl.Items.Count)
             Assert.IsTrue(form.btDunnettChoices.Enabled)
             Assert.IsTrue(form.ckDunnett.Checked)
-            form.GroupedRangeReader55=Screenshot(True)
-            Dunnett54AdapterTests.ClickLoad(form)
+            form.GroupedRangeReader=Screenshot(True)
+            DunnettPreparationAdapterTests.ClickLoad(form)
             Assert.AreEqual(3,form.cmbDunnettControl.Items.Count)
             Assert.AreEqual(-1,form.cmbDunnettControl.SelectedIndex)
         End Using

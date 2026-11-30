@@ -60,7 +60,7 @@ Namespace graphics
         ''' <param name="arrData">Numeric data to be analyzed.</param>
         ''' <param name="varName">Name of the variable.</param>
         Sub New(arrData() As Double, varName As String)
-            '04A.30 explicitly requires sorted-input immutability.
+            'Preserve sorted-input immutability.
             pObservationOrder = New NormalPlotObservationOrder(arrData)
             pData = pObservationOrder.Data
             Dim labels As New Global.BESHStatNG.Excel.Common.OrderedPlotGroups(
@@ -145,19 +145,19 @@ Namespace graphics
             End Get
         End Property
 
-        ''' <summary>04A.68/69: builds the reviewed portable detrended spec from the current
+        ''' <summary>Builds the reviewed portable detrended spec from the current
         ''' completed snapshot (after compute/computeRefLIne). No second scoring, ranking or
         ''' line fit is performed; the legacy computation is untouched. Counted once per call
         ''' so callers can prove the spec is built exactly once per variable.</summary>
-        Public Function DetrendedSpec() As Global.BESHStatNG.Excel.Common.DetrendedNormalPlotSpec68
+        Public Function DetrendedSpec() As Global.BESHStatNG.Excel.Common.DetrendedNormalPlotSpec
             detrendedSpecBuilds += 1
-            Return Global.BESHStatNG.Excel.Common.DetrendedNormalPlotSpec68.Build(DetrendedNormalPlot68.Build(PlotSeries()))
+            Return Global.BESHStatNG.Excel.Common.DetrendedNormalPlotSpec.Build(DetrendedNormalPlot.Build(PlotSeries()))
         End Function
 
-        ''' <summary>04A.69: pure detrended chart plan for the variable, derived from
+        ''' <summary>Pure detrended chart plan for the variable, derived from
         ''' <see cref="DetrendedSpec"/> with no recomputation of residuals.</summary>
-        Public Function DetrendedPlan() As DetrendedNormalPlotPlan69
-            Return DetrendedNormalPlotPlan69.Build(DetrendedSpec(), pvarName)
+        Public Function DetrendedPlan() As DetrendedNormalPlotPlan
+            Return DetrendedNormalPlotPlan.Build(DetrendedSpec(), pvarName)
         End Function
 
         ''' <summary>
@@ -204,7 +204,7 @@ Namespace graphics
             End With
         End Sub
 
-        ''' <summary>04A.69 combined-mode overload only: identical ordinary chart style to
+        ''' <summary>Combined-mode overload only: identical ordinary chart style to
         ''' <see cref="addChart"/>, but anchored explicitly and returning the owned
         ''' <see cref="ChartObject"/> so the caller can position the same object after the
         ''' report extent. The default <see cref="addChart"/> path is unchanged.</summary>
@@ -268,7 +268,7 @@ Namespace graphics
             End With
         End Sub
 
-        ''' <summary>04A.69: creates the detrended normal Q-Q chart (marker-only delta series
+        ''' <summary>Creates the detrended normal Q-Q chart (marker-only delta series
         ''' plus horizontal zero reference) from a freshly built plan at an explicit anchor and
         ''' returns the owned <see cref="ChartObject"/>. Throws the plan diagnostic instead of
         ''' creating a false plot when the detrended feature is unavailable.</summary>
@@ -276,10 +276,10 @@ Namespace graphics
             Return addDetrendedChart(ws, left, top, DetrendedPlan())
         End Function
 
-        ''' <summary>04A.69 one-spec overload: renders the exact prepared plan (built once from
+        ''' <summary>One-spec overload: renders the exact prepared plan (built once from
         ''' the completed legacy snapshot) without rebuilding the spec/plan.</summary>
-        Public Function addDetrendedChart(ws As Worksheet, left As Double, top As Double, plan As DetrendedNormalPlotPlan69) As ChartObject
-            Return DirectCast(RenderDetrendedChart(New ExcelDetrendedChartSurface69(ws), plan, left, top), ChartObject)
+        Public Function addDetrendedChart(ws As Worksheet, left As Double, top As Double, plan As DetrendedNormalPlotPlan) As ChartObject
+            Return DirectCast(RenderDetrendedChart(New ExcelDetrendedChartSurface(ws), plan, left, top), ChartObject)
         End Function
 
     End Class

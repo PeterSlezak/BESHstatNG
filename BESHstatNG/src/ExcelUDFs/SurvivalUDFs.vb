@@ -289,7 +289,7 @@ Namespace WorksheetFunctions
                 Dim km As New Global.BESHStatNG.Core.survival.Survival_KM_LR(records)
                 Dim outObj As Object() = km.SurvivalCurveTabularOutput(alphaValue)
 
-                Return Global.BESHStatNG.Excel.Common.UdfW2CompletionReports38.BuildKaplanMeierTable(outObj, ExcelError.ExcelErrorNum)
+                Return Global.BESHStatNG.Excel.Common.UdfExtendedModelReports.BuildKaplanMeierTable(outObj, ExcelError.ExcelErrorNum)
 
             Catch ex As Exception
                 Return LoggedUdfError("BESH.SURV.KM_TABLE", ex, ExcelError.ExcelErrorValue)

@@ -1477,7 +1477,7 @@ Public Class UiGLM
             classificationOptions.CalibrationBins = CInt(Me.spinBtnCallibrationBinsN.Value)
             classificationOptions.Brier = Me.cbBrierScore.Checked
             Dim eventRate As Double = Double.NaN
-            If classificationOptions.Brier Then eventRate = Global.BESHStatNG.Core.WorksheetCompatibility.UdfNumericPreparation38.ComputeWeightedEventRate(y, weights)
+            If classificationOptions.Brier Then eventRate = Global.BESHStatNG.Core.WorksheetCompatibility.UdfNumericPreparation.ComputeWeightedEventRate(y, weights)
             Dim classification = regression.BinaryClassificationReporting.ComposeGlmReport(y, p, weights, classificationOptions, eventRate)
             Dim calibrationRows = classification.CalibrationRows
             Dim classificationPlan = New LinearBinomialClassificationPlan(request, classificationOptions, classification)

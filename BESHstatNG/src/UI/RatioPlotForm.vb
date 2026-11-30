@@ -65,7 +65,7 @@ Partial Public Class Ui82x2
                     Dim sourceBook = DirectCast(sourceSheet.Parent, InteropExcel.Workbook)
                     Dim reference = prepareRef2D(sourceAddress, sourceBook)
                     imported = New DataObj
-                    imported.LoadCoreDataTable(ExcelDnaDataImporter.ImportFromBook55(reference, True, sourceBook), cloneTable:=False)
+                    imported.LoadCoreDataTable(ExcelDnaDataImporter.ImportFromBook(reference, True, sourceBook), cloneTable:=False)
                 End If
                 session.EnsureCurrent()
                 Dim report = PrepareRatioReport(imported, CDbl(Me.spinBtnA.Value), CDbl(Me.spinBtnB.Value),

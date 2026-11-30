@@ -358,7 +358,7 @@ Public Class SharedOutputPlanTests
     <DataTestMethod>
     <DataRow("anova-base")> <DataRow("anova-welch-tukey")> <DataRow("anova-all-posthoc")>
     <DataRow("kw-base")> <DataRow("kw-dunn")>
-    Public Sub Stage304Models_CompletePayloadTypesMetadataAndSpacingMatchLegacy(name As String)
+    Public Sub FrozenResultModels_CompletePayloadTypesMetadataAndSpacingMatchLegacy(name As String)
         Dim serializer As New DataContractJsonSerializer(GetType(GoldenCase))
         Dim fixture As GoldenCase
         Using stream = File.OpenRead(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "TestData", "Stage304", name & ".json"))
@@ -763,17 +763,17 @@ Public Class SharedOutputPlanTests
     <DataTestMethod> <DataRow("success")> <DataRow("decline")> <DataRow("write-failure")> <DataRow("chart-failure")>
     Public Sub DunnettStandardMcpRunsOnlyAfterActualSharedWriteApproval(mode As String)
         Dim recording As New WorkflowRecordingHost("anova-base",SpreadsheetOutputDestination.CurrentWorksheet) With {.DistantInput=True}
-        Dim prepared=Dunnett55Tests.RetainedWorked(0.05),diagnostic=""
-        Dim data=DunnettMcp55.Prepare(prepared.Result,diagnostic)
+        Dim prepared=DunnettPlotTests.RetainedWorked(0.05),diagnostic=""
+        Dim data=DunnettMcp.Prepare(prepared.Result,diagnostic)
         For Each table In prepared.Tables : recording.Extras.Add(table.ToLegacyTable()) : Next
         If mode="decline" Then recording.OccupiedId="table-0"
         If mode="write-failure" Then recording.NativeWriter.FailAt=1
-        Dim creates=0,shape As New DunnettMcpFollowupTests.Shape55
+        Dim creates=0,shape As New DunnettMcpFollowupTests.DunnettPlotShape
         shape.Chart.Collection.FailLabel=(mode="chart-failure")
         recording.Host.Charts=Function(writer,columns) New Action(){
             Sub()
                 Assert.IsTrue(recording.NativeWriter.Blocks.Count>=recording.Analysis.Tables.Count+prepared.Tables.Count)
-                graphics.MultipleComparisonPlotExcel.RenderMcp55(data,314,DunnettPlotRenderer55.NextTop(987,1300,1600),560,
+                graphics.MultipleComparisonPlotExcel.RenderMcp(data,314,DunnettPlotRenderer.NextTop(987,1300,1600),560,
                     Function()
                         creates+=1 : Return shape
                     End Function)
@@ -795,15 +795,15 @@ Public Class SharedOutputPlanTests
     <DataTestMethod> <DataRow("success")> <DataRow("decline")> <DataRow("write-failure")> <DataRow("chart-failure")> <DataRow("cancel")>
     Public Sub CochranPointPlotFollowsActualSharedWriterAndKeepsTablesOnChartFault(mode As String)
         Dim recording As New WorkflowRecordingHost("anova-base",SpreadsheetOutputDestination.CurrentWorksheet) With {.DistantInput=True}
-        Dim prepared=New CochranCPrepared61(CochranCPreparation60.Prepare(Cochran61Tests.Input(),.05),True)
+        Dim prepared=New CochranCPrepared(CochranCPreparation.Prepare(CochranPlotTests.Input(),.05),True)
         For Each table In prepared.Tables : recording.Extras.Add(table.ToLegacyTable()) : Next
         If mode="decline" Then recording.OccupiedId="table-0"
         If mode="write-failure" Then recording.NativeWriter.FailAt=1
-        Dim creates=0,shape As New Cochran61AdapterTests.Shape,existing As New Cochran61AdapterTests.Shape
+        Dim creates=0,shape As New CochranPlotAdapterTests.Shape,existing As New CochranPlotAdapterTests.Shape
         shape.Chart.Collection.FailLabel=(mode="chart-failure")
         recording.Host.Charts=Function(writer,columns) New Action(){Sub()
             Assert.IsTrue(recording.NativeWriter.Blocks.Count>=recording.Analysis.Tables.Count+prepared.Tables.Count)
-            graphics.CochranVarianceExcel61.Render(prepared.Plot,314,DunnettPlotRenderer55.NextTop(987,1300,1600),Function()
+            graphics.CochranVarianceExcel.Render(prepared.Plot,314,DunnettPlotRenderer.NextTop(987,1300,1600),Function()
                 creates+=1 : Return shape
             End Function,Function() mode="cancel")
         End Sub}
@@ -822,16 +822,16 @@ Public Class SharedOutputPlanTests
     <DataTestMethod> <DataRow("success")> <DataRow("decline")> <DataRow("write-failure")> <DataRow("chart-failure")> <DataRow("cancel")>
     Public Sub HsuMcbStandardChartFollowsActualSharedWriteAndPreservesTablesOnChartFault(mode As String)
         Dim recording As New WorkflowRecordingHost("anova-base",SpreadsheetOutputDestination.CurrentWorksheet) With {.DistantInput=True}
-        Dim prepared=HsuMcb58Tests.Prepared(HsuMcb57Tests.Replay("unequal",Global.BESHStatNG.Core.parametric.BestDirection.HighestMean,.05)),diagnostic="",data=HsuMcbMcp58.Prepare(prepared,diagnostic)
+        Dim prepared=HsuMcbPlotTests.Prepared(HsuMcbPreparationTests.Replay("unequal",Global.BESHStatNG.Core.parametric.BestDirection.HighestMean,.05)),diagnostic="",data=HsuMcbMcp.Prepare(prepared,diagnostic)
         For Each table In prepared.Tables : recording.Extras.Add(table.ToLegacyTable()) : Next
         If mode="decline" Then recording.OccupiedId="table-0"
         If mode="write-failure" Then recording.NativeWriter.FailAt=1
-        Dim creates=0,shape As New DunnettMcpFollowupTests.Shape55,existing As New DunnettMcpFollowupTests.Shape55
+        Dim creates=0,shape As New DunnettMcpFollowupTests.DunnettPlotShape,existing As New DunnettMcpFollowupTests.DunnettPlotShape
         shape.Chart.Collection.FailLabel=(mode="chart-failure")
         recording.Host.Charts=Function(writer,columns) New Action(){
             Sub()
                 Assert.IsTrue(recording.NativeWriter.Blocks.Count>=recording.Analysis.Tables.Count+prepared.Tables.Count)
-                graphics.MultipleComparisonPlotExcel.RenderMcp55(data,314,DunnettPlotRenderer55.NextTop(987,1300,1600),560,Function()
+                graphics.MultipleComparisonPlotExcel.RenderMcp(data,314,DunnettPlotRenderer.NextTop(987,1300,1600),560,Function()
                                                                                                                                  creates+=1 : Return shape
                                                                                                                              End Function,Function() mode="cancel")
             End Sub}

@@ -17,20 +17,20 @@ Imports ExcelDna.Integration
 Friend Module UdfOutputTables
 
     ''' <summary>Marshals prepared portable report intent into the original CLR spill cells.</summary>
-    Friend Function MaterializePortableReport38(projection As Global.BESHStatNG.Excel.Common.UdfReportProjection38,
+    Friend Function MaterializePortableReport(projection As Global.BESHStatNG.Excel.Common.UdfReportProjection,
                                                 Optional sourceValues As Object() = Nothing) As Object
         If projection Is Nothing Then Return Nothing
         Select Case projection.Fault
-            Case Global.BESHStatNG.Excel.Common.UdfReportFault38.NotAvailable : Return ExcelError.ExcelErrorNA
-            Case Global.BESHStatNG.Excel.Common.UdfReportFault38.InvalidValue : Return ExcelError.ExcelErrorValue
-            Case Global.BESHStatNG.Excel.Common.UdfReportFault38.InvalidNumber : Return ExcelError.ExcelErrorNum
+            Case Global.BESHStatNG.Excel.Common.UdfReportFault.NotAvailable : Return ExcelError.ExcelErrorNA
+            Case Global.BESHStatNG.Excel.Common.UdfReportFault.InvalidValue : Return ExcelError.ExcelErrorValue
+            Case Global.BESHStatNG.Excel.Common.UdfReportFault.InvalidNumber : Return ExcelError.ExcelErrorNum
         End Select
         Dim model As ResultTableOutputModel = projection.ToOutputModel()
         Dim values As Object(,) = model.Values
         If values Is Nothing Then Return Nothing
         For row As Integer = values.GetLowerBound(0) To values.GetUpperBound(0)
             For column As Integer = values.GetLowerBound(1) To values.GetUpperBound(1)
-                Dim reference = TryCast(values(row, column), Global.BESHStatNG.Excel.Common.UdfSourceCellReference38)
+                Dim reference = TryCast(values(row, column), Global.BESHStatNG.Excel.Common.UdfSourceCellReference)
                 If reference IsNot Nothing Then values(row, column) = sourceValues(reference.SourceOrdinal)
                 Dim cell = TryCast(values(row, column), Global.BESHStatNG.Excel.Common.OutputCell)
                 If cell IsNot Nothing Then
@@ -51,13 +51,13 @@ Friend Module UdfOutputTables
             Next
         Next
         Select Case projection.Preparation
-            Case Global.BESHStatNG.Excel.Common.UdfReportPreparation38.NormalizeBlanks
-                Dim prepared As Object(,) = Global.BESHStatNG.Excel.Common.UdfSpillPreparation38.NormalizeBlanks(values)
-                For Each address In Global.BESHStatNG.Excel.Common.UdfSpillPreparation38.PvalueCells(model, prepared.GetLength(0), prepared.GetLength(1))
+            Case Global.BESHStatNG.Excel.Common.UdfReportPreparation.NormalizeBlanks
+                Dim prepared As Object(,) = Global.BESHStatNG.Excel.Common.UdfSpillPreparation.NormalizeBlanks(values)
+                For Each address In Global.BESHStatNG.Excel.Common.UdfSpillPreparation.PvalueCells(model, prepared.GetLength(0), prepared.GetLength(1))
                     prepared(address.RowOrdinal, address.ColumnOrdinal) = FormatPValueForUdf(prepared(address.RowOrdinal, address.ColumnOrdinal))
                 Next
                 Return prepared
-            Case Global.BESHStatNG.Excel.Common.UdfReportPreparation38.PvalueRows
+            Case Global.BESHStatNG.Excel.Common.UdfReportPreparation.PvalueRows
                 Return PreparePValueRowsForUdf(values)
         End Select
         Return values
@@ -91,7 +91,7 @@ Friend Module UdfOutputTables
     ''' </returns>
     Friend Function BuildNamedMatrixOutput(idHeader As String, rowNames() As String, colNames() As String,
                                            mat(,) As Double, includeHeader As Boolean) As Object
-        Return MaterializePortableReport38(Global.BESHStatNG.Excel.Common.UdfOutputTablesReports38.BuildNamedMatrixOutput(idHeader, rowNames, colNames, mat, includeHeader))
+        Return MaterializePortableReport(Global.BESHStatNG.Excel.Common.UdfOutputTablesReports.BuildNamedMatrixOutput(idHeader, rowNames, colNames, mat, includeHeader))
     End Function
 
     ''' <summary>
@@ -114,7 +114,7 @@ Friend Module UdfOutputTables
     ''' </returns>
     Friend Function BuildCaseMatrixOutput(idHeader As String, rowIds() As Integer,
                                           colNames() As String, mat(,) As Double, includeHeader As Boolean) As Object
-        Return MaterializePortableReport38(Global.BESHStatNG.Excel.Common.UdfOutputTablesReports38.BuildCaseMatrixOutput(idHeader, rowIds, colNames, mat, includeHeader))
+        Return MaterializePortableReport(Global.BESHStatNG.Excel.Common.UdfOutputTablesReports.BuildCaseMatrixOutput(idHeader, rowIds, colNames, mat, includeHeader))
     End Function
 
     ''' <summary>
@@ -139,8 +139,8 @@ Friend Module UdfOutputTables
         If tableWithTitle Is Nothing Then Return ExcelError.ExcelErrorNA
         Dim totalRows As Integer = tableWithTitle.GetLength(0)
         Dim totalCols As Integer = tableWithTitle.GetLength(1)
-        If totalRows <= 1 Then Return Global.BESHStatNG.Excel.Common.UdfSpillPreparation38.NormalizeBlanks(tableWithTitle)
-        Dim layout = Global.BESHStatNG.Excel.Common.UdfSpillLayout38.WrappedTable(totalRows, totalCols, includeHeader)
+        If totalRows <= 1 Then Return Global.BESHStatNG.Excel.Common.UdfSpillPreparation.NormalizeBlanks(tableWithTitle)
+        Dim layout = Global.BESHStatNG.Excel.Common.UdfSpillLayout.WrappedTable(totalRows, totalCols, includeHeader)
         Dim startRow As Integer = layout.SourceStartRow
         Dim out(layout.RowCount - 1, layout.ColumnCount - 1) As Object
         For i As Integer = startRow To totalRows - 1
@@ -148,7 +148,7 @@ Friend Module UdfOutputTables
                 out(i - startRow, j) = tableWithTitle(i, j)
             Next
         Next
-        Return Global.BESHStatNG.Excel.Common.UdfSpillPreparation38.NormalizeBlanks(out)
+        Return Global.BESHStatNG.Excel.Common.UdfSpillPreparation.NormalizeBlanks(out)
     End Function
 
     ''' <summary>
@@ -165,20 +165,20 @@ Friend Module UdfOutputTables
     ''' </returns>
     Friend Function PrepareExistingObjectTableForUdf(table As Object(,), includeHeader As Boolean) As Object
         If table Is Nothing Then Return ExcelError.ExcelErrorNA
-        If includeHeader Then Return Global.BESHStatNG.Excel.Common.UdfSpillPreparation38.NormalizeBlanks(table)
+        If includeHeader Then Return Global.BESHStatNG.Excel.Common.UdfSpillPreparation.NormalizeBlanks(table)
 
         Dim totalRows As Integer = table.GetLength(0)
         Dim totalCols As Integer = table.GetLength(1)
-        If totalRows <= 1 Then Return Global.BESHStatNG.Excel.Common.UdfSpillPreparation38.NormalizeBlanks(table)
+        If totalRows <= 1 Then Return Global.BESHStatNG.Excel.Common.UdfSpillPreparation.NormalizeBlanks(table)
 
-        Dim layout = Global.BESHStatNG.Excel.Common.UdfSpillLayout38.ExistingTable(totalRows, totalCols, includeHeader)
+        Dim layout = Global.BESHStatNG.Excel.Common.UdfSpillLayout.ExistingTable(totalRows, totalCols, includeHeader)
         Dim out(layout.RowCount - 1, layout.ColumnCount - 1) As Object
         For i As Integer = layout.SourceStartRow To totalRows - 1
             For j As Integer = 0 To totalCols - 1
                 out(i - 1, j) = table(i, j)
             Next
         Next
-        Return Global.BESHStatNG.Excel.Common.UdfSpillPreparation38.NormalizeBlanks(out)
+        Return Global.BESHStatNG.Excel.Common.UdfSpillPreparation.NormalizeBlanks(out)
     End Function
 
     ''' <summary>
@@ -190,7 +190,7 @@ Friend Module UdfOutputTables
     ''' A two-row object table whose first row acts as the header and whose second row contains the supplied note.
     ''' </returns>
     Friend Function BuildSimpleNoteTable(label As String, value As String) As Object(,)
-        Return DirectCast(MaterializePortableReport38(Global.BESHStatNG.Excel.Common.UdfOutputTablesReports38.BuildSimpleNoteTable(label, value)), Object(,))
+        Return DirectCast(MaterializePortableReport(Global.BESHStatNG.Excel.Common.UdfOutputTablesReports.BuildSimpleNoteTable(label, value)), Object(,))
     End Function
 
     ''' <summary>
@@ -205,10 +205,10 @@ Friend Module UdfOutputTables
         If table Is Nothing Then Return Nothing
 
         Dim model As ResultTableOutputModel = table.ToOutputModel()
-        Dim out As Object(,) = Global.BESHStatNG.Excel.Common.UdfSpillPreparation38.NormalizeBlanks(model.Values)
+        Dim out As Object(,) = Global.BESHStatNG.Excel.Common.UdfSpillPreparation.NormalizeBlanks(model.Values)
         If out Is Nothing Then Return Nothing
 
-        For Each address In Global.BESHStatNG.Excel.Common.UdfSpillPreparation38.PvalueCells(model, out.GetLength(0), out.GetLength(1))
+        For Each address In Global.BESHStatNG.Excel.Common.UdfSpillPreparation.PvalueCells(model, out.GetLength(0), out.GetLength(1))
             out(address.RowOrdinal, address.ColumnOrdinal) = FormatPValueForUdf(out(address.RowOrdinal, address.ColumnOrdinal))
         Next
 
@@ -219,7 +219,7 @@ Friend Module UdfOutputTables
     ''' Prepares a plain object table and formats the supplied one-based p-value columns.
     ''' </summary>
     Friend Function PreparePValueTableForUdf(table As Object, ParamArray pvalueColumns() As Integer) As Object(,)
-        Dim out As Object(,) = Global.BESHStatNG.Excel.Common.UdfSpillPreparation38.NormalizeBlanks(table)
+        Dim out As Object(,) = Global.BESHStatNG.Excel.Common.UdfSpillPreparation.NormalizeBlanks(table)
         If out Is Nothing OrElse pvalueColumns Is Nothing Then Return out
 
         For Each columnNumber As Integer In pvalueColumns
@@ -239,7 +239,7 @@ Friend Module UdfOutputTables
     ''' first-column label identifies a p-value.
     ''' </summary>
     Friend Function PreparePValueRowsForUdf(table As Object) As Object(,)
-        Dim out As Object(,) = Global.BESHStatNG.Excel.Common.UdfSpillPreparation38.NormalizeBlanks(table)
+        Dim out As Object(,) = Global.BESHStatNG.Excel.Common.UdfSpillPreparation.NormalizeBlanks(table)
         If out Is Nothing OrElse out.GetLength(1) < 2 Then Return out
 
         For rowIndex As Integer = 0 To out.GetLength(0) - 1
@@ -267,7 +267,7 @@ Friend Module UdfOutputTables
 
     Private Function IsPValueLabel(value As Object) As Boolean
         If value Is Nothing OrElse TypeOf value Is DBNull Then Return False
-        Return Global.BESHStatNG.Excel.Common.UdfSpillPreparation38.IsPValueLabel(Convert.ToString(value, CultureInfo.InvariantCulture))
+        Return Global.BESHStatNG.Excel.Common.UdfSpillPreparation.IsPValueLabel(Convert.ToString(value, CultureInfo.InvariantCulture))
     End Function
 
     Private Function FormatPValueForUdf(value As Object) As Object
@@ -286,7 +286,7 @@ Friend Module UdfOutputTables
     Private Function IsNumericValue(value As Object) As Boolean
         If value Is Nothing OrElse TypeOf value Is DBNull OrElse TypeOf value Is Boolean Then Return False
 
-        Return Global.BESHStatNG.Excel.Common.UdfCellConversion38.IsNumericTypeCode(Type.GetTypeCode(value.GetType()))
+        Return Global.BESHStatNG.Excel.Common.UdfCellConversion.IsNumericTypeCode(Type.GetTypeCode(value.GetType()))
     End Function
 
     ''' <summary>
@@ -294,7 +294,7 @@ Friend Module UdfOutputTables
     ''' </summary>
     Friend Function ClampProb(p As Double) As Object
         If Double.IsNaN(p) OrElse Double.IsInfinity(p) Then Return ExcelError.ExcelErrorNum
-        Return Global.BESHStatNG.Core.WorksheetCompatibility.UdfNumericPreparation38.ClampProbabilityValue(p)
+        Return Global.BESHStatNG.Core.WorksheetCompatibility.UdfNumericPreparation.ClampProbabilityValue(p)
     End Function
 
     Friend Function StackResultTables(tables As List(Of ResultTable)) As Object(,)
@@ -302,7 +302,7 @@ Friend Module UdfOutputTables
         Dim stacked As Object(,) = Nothing
         For Each t In tables
             Dim arr As Object(,) = PrepareResultTableForUdf(t)
-            stacked = Global.BESHStatNG.Excel.Common.UdfSpillPreparation38.NormalizeBlanks(Global.BESHStatNG.Excel.Common.UdfSpillPreparation38.StackWithBlankRow(stacked, arr))
+            stacked = Global.BESHStatNG.Excel.Common.UdfSpillPreparation.NormalizeBlanks(Global.BESHStatNG.Excel.Common.UdfSpillPreparation.StackWithBlankRow(stacked, arr))
         Next
         Return stacked
     End Function
@@ -317,7 +317,7 @@ Friend Module UdfOutputTables
     ''' </returns>
     Friend Function FindResultTableByTitle(tables As List(Of ResultTable), title As String) As ResultTable
         If tables Is Nothing OrElse String.IsNullOrWhiteSpace(title) Then Return Nothing
-        Dim wanted As String = Global.BESHStatNG.Excel.Common.UdfOutputTablesOptions38.NormalizeResultTableTitle(title)
+        Dim wanted As String = Global.BESHStatNG.Excel.Common.UdfOutputTablesOptions.NormalizeResultTableTitle(title)
 
         For Each t As ResultTable In tables
             If t Is Nothing Then Continue For
@@ -325,7 +325,7 @@ Friend Module UdfOutputTables
             If arr Is Nothing OrElse arr.GetLength(0) = 0 OrElse arr.GetLength(1) = 0 Then Continue For
 
             Dim first As String = Convert.ToString(arr(0, 0), CultureInfo.InvariantCulture)
-            If Global.BESHStatNG.Excel.Common.UdfOutputTablesOptions38.NormalizeResultTableTitle(first) = wanted Then Return t
+            If Global.BESHStatNG.Excel.Common.UdfOutputTablesOptions.NormalizeResultTableTitle(first) = wanted Then Return t
         Next
 
         For Each t As ResultTable In tables
@@ -334,7 +334,7 @@ Friend Module UdfOutputTables
             If arr Is Nothing OrElse arr.GetLength(0) = 0 OrElse arr.GetLength(1) = 0 Then Continue For
 
             Dim first As String = Convert.ToString(arr(0, 0), CultureInfo.InvariantCulture)
-            Dim normalizedFirst As String = Global.BESHStatNG.Excel.Common.UdfOutputTablesOptions38.NormalizeResultTableTitle(first)
+            Dim normalizedFirst As String = Global.BESHStatNG.Excel.Common.UdfOutputTablesOptions.NormalizeResultTableTitle(first)
             If normalizedFirst.Contains(wanted) OrElse wanted.Contains(normalizedFirst) Then Return t
         Next
 

@@ -7,14 +7,14 @@ Imports System.Globalization
 Imports System.Collections.Generic
 Imports BESHStatNG.Core
 Public Module PolarMeasuredLayoutCore
-Public Function PolarSquare(width As Double, height As Double, left As Double, top As Double) As PolarSquareLayout34
+Public Function PolarSquare(width As Double, height As Double, left As Double, top As Double) As PolarSquareLayoutReference
 Dim side As Double = Math.Min(width,height)
 Dim adjustedLeft As Double = left + (width - side) / 2.0R
 Dim adjustedTop As Double = top + (height - side) / 2.0R
-Return New PolarSquareLayout34(adjustedLeft,adjustedTop,side)
+Return New PolarSquareLayoutReference(adjustedLeft,adjustedTop,side)
 End Function
 End Module
-Public NotInheritable Class PolarSquareLayout34
+Public NotInheritable Class PolarSquareLayoutReference
     Public ReadOnly Property Left As Double
     Public ReadOnly Property Top As Double
     Public ReadOnly Property Side As Double

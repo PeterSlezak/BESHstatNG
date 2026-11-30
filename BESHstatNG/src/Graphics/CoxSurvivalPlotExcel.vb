@@ -29,7 +29,7 @@ Namespace graphics
                                   Optional lLeft As Long = 100)
 
             If ws Is Nothing Then Throw New ArgumentNullException(NameOf(ws))
-            CoxCurveGeometry36.Validate(survTime, survProb)
+            CoxCurveGeometry.Validate(survTime, survProb)
             If survTime.Length = 0 Then Exit Sub
 
             'subroutine adds Adjusted survival and Cumulative hazards plots
@@ -40,9 +40,9 @@ Namespace graphics
             '   lLeft           - left coordinate of the plot
 
             'compute optimal scaling
-            Dim udPlotAxisX = CoxCurveGeometry36.Axis(survTime)
-            Dim yMax As Double = SurvivalChartPresentation36.MaximumProbability
-            Dim majorUnit As Double = SurvivalChartPresentation36.ProbabilityMajorUnit
+            Dim udPlotAxisX = CoxCurveGeometry.Axis(survTime)
+            Dim yMax As Double = SurvivalChartPresentation.MaximumProbability
+            Dim majorUnit As Double = SurvivalChartPresentation.ProbabilityMajorUnit
 
             With ws.Shapes.AddChart(Left:=lLeft, Top:=lTop)
                 With .Chart
@@ -64,9 +64,9 @@ Namespace graphics
 
                     .SeriesCollection.NewSeries
                     With .SeriesCollection(1)
-                        .Name = SurvivalChartPresentation36.BaselineName
-                        .XValues = CoxCurveGeometry36.Snapshot(survTime)
-                        .Values = CoxCurveGeometry36.Snapshot(survProb)
+                        .Name = SurvivalChartPresentation.BaselineName
+                        .XValues = CoxCurveGeometry.Snapshot(survTime)
+                        .Values = CoxCurveGeometry.Snapshot(survProb)
                         .Border.Color = RGB(155, 0, 0)
                         With .Format.Line
                             .Visible = True
@@ -78,13 +78,13 @@ Namespace graphics
                     Try 'add title and axis labels
                         .HasTitle = False
                         .HasTitle = True
-                        .ChartTitle.Text = SurvivalChartPresentation36.CoxTitle
+                        .ChartTitle.Text = SurvivalChartPresentation.CoxTitle
                         .Axes(XlAxisType.xlValue, XlAxisGroup.xlPrimary).HasTitle = False
                         .Axes(XlAxisType.xlValue, XlAxisGroup.xlPrimary).HasTitle = True
-                        .Axes(XlAxisType.xlValue, XlAxisGroup.xlPrimary).AxisTitle.Text = SurvivalChartPresentation36.ProbabilityTitle
+                        .Axes(XlAxisType.xlValue, XlAxisGroup.xlPrimary).AxisTitle.Text = SurvivalChartPresentation.ProbabilityTitle
                         .Axes(XlAxisType.xlCategory, XlAxisGroup.xlPrimary).HasTitle = False
                         .Axes(XlAxisType.xlCategory, XlAxisGroup.xlPrimary).HasTitle = True
-                        .Axes(XlAxisType.xlCategory, XlAxisGroup.xlPrimary).AxisTitle.Text = SurvivalChartPresentation36.CoxTimeTitle
+                        .Axes(XlAxisType.xlCategory, XlAxisGroup.xlPrimary).AxisTitle.Text = SurvivalChartPresentation.CoxTimeTitle
                     Catch
                     End Try
                 End With

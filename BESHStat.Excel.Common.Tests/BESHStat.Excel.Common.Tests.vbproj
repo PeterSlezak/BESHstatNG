@@ -18,19 +18,19 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Compile Include="..\BESHStatNG.Test\src\Charts\LegacyCompletionSeries34.vb"><Link>Graphics34\LegacyCompletionSeries34.vb</Link></Compile>
-    <Compile Include="..\BESHStatNG.Test\src\Charts\CompletionSeriesCases34.vb"><Link>Graphics34\CompletionSeriesCases34.vb</Link></Compile>
-    <Compile Include="..\BESHStat.Core.Tests\src\Graphics\LegacyCompletionPolicies34.vb"><Link>Graphics34\LegacyCompletionPolicies34.vb</Link></Compile>
-    <Compile Include="..\BESHStat.Core.Tests\src\Graphics\CompletionPolicyCases34.vb"><Link>Graphics34\CompletionPolicyCases34.vb</Link></Compile>
-    <Compile Include="..\BESHStat.Core.Tests\src\Graphics\Completion34Cases.vb"><Link>Graphics34\Completion34Cases.vb</Link></Compile>
+    <Compile Include="..\BESHStatNG.Test\src\Charts\LegacySpecialtyChartSeries.vb"><Link>SpecialtyCharts\LegacySpecialtyChartSeries.vb</Link></Compile>
+    <Compile Include="..\BESHStatNG.Test\src\Charts\SpecialtyChartSeriesCases.vb"><Link>SpecialtyCharts\SpecialtyChartSeriesCases.vb</Link></Compile>
+    <Compile Include="..\BESHStat.Core.Tests\src\Graphics\SpecialtyPlotPolicyReference.vb"><Link>SpecialtyCharts\SpecialtyPlotPolicyReference.vb</Link></Compile>
+    <Compile Include="..\BESHStat.Core.Tests\src\Graphics\SpecialtyPlotPolicyCases.vb"><Link>SpecialtyCharts\SpecialtyPlotPolicyCases.vb</Link></Compile>
+    <Compile Include="..\BESHStat.Core.Tests\src\Graphics\SpecialtyPlotCases.vb"><Link>SpecialtyCharts\SpecialtyPlotCases.vb</Link></Compile>
     <Using Include="Microsoft.VisualStudio.TestTools.UnitTesting" />
-    <Compile Include="..\BESHStat.Core.Tests\src\StatTests\Completion05References.vb" Link="TestSupport\Completion05References.vb" />
+    <Compile Include="..\BESHStat.Core.Tests\src\StatTests\ContingencyIntervalReferences.vb" Link="TestSupport\ContingencyIntervalReferences.vb" />
     <None Include="..\BESHStat.Core.Tests\TestData\04A05Completion\*.csv" Link="TestData\04A05Completion\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>
-    <Compile Include="..\BESHStat.Core.Tests\src\StatTests\Friedman50Cases.vb" Link="TestSupport\Friedman50Cases.vb" />
-    <Compile Include="..\BESHStat.Core.Tests\src\StatTests\Friedman51Cases.vb" Link="TestSupport\Friedman51Cases.vb" />
+    <Compile Include="..\BESHStat.Core.Tests\src\StatTests\FriedmanSumRankCases.vb" Link="TestSupport\FriedmanSumRankCases.vb" />
+    <Compile Include="..\BESHStat.Core.Tests\src\StatTests\FriedmanNemenyiCases.vb" Link="TestSupport\FriedmanNemenyiCases.vb" />
     <None Update="TestData\Friedman50\legacy.tsv" CopyToOutputDirectory="PreserveNewest" />
     <None Update="TestData\Friedman52\*" CopyToOutputDirectory="PreserveNewest" />
     <None Update="TestData\Dunnett55\retained-worked-results.xml" CopyToOutputDirectory="PreserveNewest" />
@@ -46,13 +46,13 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Compile Include="..\BESHStat.Core.Tests\src\Graphics\Legacy36.vb"><Link>Graphics36\Legacy36.vb</Link></Compile>
-    <Compile Include="..\BESHStat.Core.Tests\src\Graphics\Cases36.vb"><Link>Graphics36\Cases36.vb</Link></Compile>
+    <Compile Include="..\BESHStat.Core.Tests\src\Graphics\SurvivalAndControlChartGeometryReference.vb"><Link>SurvivalAndControlCharts\SurvivalAndControlChartGeometryReference.vb</Link></Compile>
+    <Compile Include="..\BESHStat.Core.Tests\src\Graphics\SurvivalAndControlChartGeometryCases.vb"><Link>SurvivalAndControlCharts\SurvivalAndControlChartGeometryCases.vb</Link></Compile>
   </ItemGroup>
 
   <ItemGroup>
-    <Compile Include="..\BESHStat.Core.Tests\src\Graphics\Graphics37Original.vb"><Link>Graphics37\Graphics37Original.vb</Link></Compile>
-    <Compile Include="..\BESHStat.Core.Tests\src\Graphics\Graphics37Cases.vb"><Link>Graphics37\Graphics37Cases.vb</Link></Compile>
-    <Compile Include="..\BESHStat.Core.Tests\src\Graphics\Graphics37OriginalSeries.vb"><Link>Graphics37\Graphics37OriginalSeries.vb</Link></Compile>
+    <Compile Include="..\BESHStat.Core.Tests\src\Graphics\MultivariateGeometryReference.vb"><Link>MultivariateCharts\MultivariateGeometryReference.vb</Link></Compile>
+    <Compile Include="..\BESHStat.Core.Tests\src\Graphics\MultivariateGeometryCases.vb"><Link>MultivariateCharts\MultivariateGeometryCases.vb</Link></Compile>
+    <Compile Include="..\BESHStat.Core.Tests\src\Graphics\MultivariateSeriesReference.vb"><Link>MultivariateCharts\MultivariateSeriesReference.vb</Link></Compile>
   </ItemGroup>
 </Project>

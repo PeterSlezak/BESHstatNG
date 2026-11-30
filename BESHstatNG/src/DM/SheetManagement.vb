@@ -250,7 +250,7 @@ Friend Module SheetManagement
     ''' Console.WriteLine("Worksheet name: " + ws2.Name)
     ''' </example>
     Function WorksheetFromRefAdress(strAddr As String, Optional WB As Global.Microsoft.Office.Interop.Excel.Workbook = Nothing) As Worksheet
-        Dim identity=WindowsInputRanges55.Qualifier(strAddr)
+        Dim identity=WindowsInputRanges.Qualifier(strAddr)
         Dim wks=identity.WorksheetName
         If identity.WorkbookName<>"" Then
             If WB IsNot Nothing AndAlso Not String.Equals(WB.Name,identity.WorkbookName,StringComparison.OrdinalIgnoreCase) Then Throw New ArgumentException("Input workbook does not match the selected workbook.")
@@ -413,7 +413,7 @@ Friend Module SheetManagement
         strUpdatedAdrr = String.Empty
         wks = WorksheetNameFromRefAdress(ref, True, WB) & "!"
         ws = WorksheetFromRefAdress(ref, WB)
-        temp = Replace(Replace(ref.Substring(WindowsInputRanges55.QualifierEnd(ref)+1), wks, String.Empty), "$", String.Empty) 'Remove "Sheet1!" and "$" from string
+        temp = Replace(Replace(ref.Substring(WindowsInputRanges.QualifierEnd(ref)+1), wks, String.Empty), "$", String.Empty) 'Remove "Sheet1!" and "$" from string
 
         FullString = Split(temp, ",") 'String reference
         For i = 0 To UBound(FullString)

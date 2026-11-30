@@ -25,7 +25,7 @@ Public Class PortableNamespaceOwnershipTests
         Assert.IsNull(common.GetType("BESHStatNG.ExcelCommon.GeneratedMethodMetadata", False))
         Assert.IsNotNull(core.GetType("BESHStatNG.Core.Matrix.MatrixArithmeticCore", True))
         Assert.IsNotNull(core.GetType("BESHStatNG.Core.AppInfrastructure.BeshStatNgSettings", True))
-        Assert.IsNotNull(common.GetType("BESHStatNG.Excel.Common.Chart34.CdfChartPreparation34", True))
+        Assert.IsNotNull(common.GetType("BESHStatNG.Excel.Common.ChartPreparation.CdfChartPreparation", True))
     End Sub
 
     <TestMethod>

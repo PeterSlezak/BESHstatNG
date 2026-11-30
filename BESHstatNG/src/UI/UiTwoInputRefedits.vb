@@ -12,7 +12,7 @@ Imports Microsoft.Office.Interop.Excel
 
 
 Public Class UiTwoInputRefedits
-    Friend Property PairedRangeReader As IGroupedRangeReader55
+    Friend Property PairedRangeReader As IGroupedRangeReader
     Private pairedPlotRunning As Boolean
     Private ReadOnly agreementSourceRows As New System.Runtime.CompilerServices.ConditionalWeakTable(Of TwoGroupsPairedData, Integer())
 
@@ -98,9 +98,9 @@ Public Class UiTwoInputRefedits
 
     Friend Function getData(ByRef strErr As String, Optional checkpoint As System.Action = Nothing) As TwoGroupsPairedData
         If Me.Tag = HelpTopic.PairedSingleSampleTTests OrElse Me.Tag = HelpTopic.WilcoxonSignedRankTest Then
-            If PairedRangeReader IsNot Nothing Then Return WindowsPairedRangeReader.Acquire(Me.RefEdit1.InputAddress55(), Me.RefEdit2.InputAddress55(),
+            If PairedRangeReader IsNot Nothing Then Return WindowsPairedRangeReader.Acquire(Me.RefEdit1.InputAddress(), Me.RefEdit2.InputAddress(),
                 PairedRangeReader.WorkbookName, PairedRangeReader, strErr)
-            Return WindowsPairedRangeReader.Acquire(Me.RefEdit1.InputAddress55(), Me.RefEdit2.InputAddress55(),
+            Return WindowsPairedRangeReader.Acquire(Me.RefEdit1.InputAddress(), Me.RefEdit2.InputAddress(),
                 Me.RefEdit1.ExcelWorkBook, Me.RefEdit2.ExcelWorkBook, checkpoint, strErr)
         End If
         Dim out = New TwoGroupsPairedData
@@ -528,7 +528,7 @@ Public Class UiTwoInputRefedits
 
 
     Private Function PairedPlotStamp() As String
-        Return String.Join("|", {CStr(Me.Tag), Me.RefEdit1.InputAddress55(), Me.RefEdit2.InputAddress55(), Me.RefEditOutput.Address,
+        Return String.Join("|", {CStr(Me.Tag), Me.RefEdit1.InputAddress(), Me.RefEdit2.InputAddress(), Me.RefEditOutput.Address,
             Me.optWorkbook.Checked.ToString(), Me.optWorksheet.Checked.ToString(), Me.optOutputRange.Checked.ToString(),
             Me.ckDescriptiveStatistics.Checked.ToString(), Me.ckPairedDifferenceBoxPlot.Checked.ToString()})
     End Function
@@ -539,7 +539,7 @@ Public Class UiTwoInputRefedits
         Try
             Dim stamp = PairedPlotStamp(), firstContext = Me.RefEdit1.ExcelWorkBook, secondContext = Me.RefEdit2.ExcelWorkBook
             Dim outputContext = Me.RefEditOutput.ExcelWorkBook
-            Dim sourceSheet = WorksheetFromRefAdress(Me.RefEdit1.InputAddress55(), firstContext)
+            Dim sourceSheet = WorksheetFromRefAdress(Me.RefEdit1.InputAddress(), firstContext)
             Dim outputKind = If(Me.optWorkbook.Checked, 2, If(Me.optWorksheet.Checked, 1, 0))
             Dim current As Func(Of Boolean) = Function() Not Me.IsDisposed AndAlso pairedPlotRunning AndAlso stamp = PairedPlotStamp() AndAlso
                 Object.ReferenceEquals(firstContext, Me.RefEdit1.ExcelWorkBook) AndAlso Object.ReferenceEquals(secondContext, Me.RefEdit2.ExcelWorkBook) AndAlso

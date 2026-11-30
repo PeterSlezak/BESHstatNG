@@ -213,9 +213,9 @@ Public Class GLM_NB
         Me.pbIntercept = intercept = 1
         Me.p = pData.GetLength(1) - 1 + intercept
         Me.n = pData.GetLength(0)
-        Nb9ValidateRequest(intercept)
+        NegativeBinomialValidateRequest(intercept)
         If IsCertifiedInterceptBoundaryCandidate(intercept) Then Throw New InvalidOperationException("NB9 exact certified intercept profile has no finite positive-alpha MLE; unavailable.")
-        Dim selected As Nb9ProfilePoint = Nb9Select(intercept, bStartParams, progress)
+        Dim selected As NegativeBinomialProfilePoint = NegativeBinomialSelect(intercept, bStartParams, progress)
         Me.pNBglm = selected.Mean
         Me.pbConverged = True
         Me.pIRLSiterations = pNb9Evaluations
@@ -297,7 +297,7 @@ Public Class GLM_NB
     Private NotInheritable Class NbTerminalCandidate
         Public ReadOnly ResidualTable As Object(,)
         Public ReadOnly RequestedOffsetPresent As Boolean
-        Public ReadOnly ConsumerState As NbConsumerStateCandidateV1
+        Public ReadOnly ConsumerState As NbConsumerStateCandidate
         Public ReadOnly Responses As Double()
         Public ReadOnly Weights As Double()
         Public ReadOnly Means As Double()
@@ -319,7 +319,7 @@ Public Class GLM_NB
             ' All possibly throwing lazy numerical work precedes publication.
             ResidualTable = CloneObjectTableCandidate(worker.AllResiduals)
             RequestedOffsetPresent = worker.pNbRequestedOffsetPresent
-            ConsumerState = New NbConsumerStateCandidateV1(worker, ResidualTable)
+            ConsumerState = New NbConsumerStateCandidate(worker, ResidualTable)
             Responses = CloneVectorCandidate(worker.y)
             Weights = CloneVectorCandidate(worker.pWeights)
             Means = CloneVectorCandidate(worker.mu)
@@ -329,7 +329,7 @@ Public Class GLM_NB
             Alpha = worker.pNBglm.pFamily.pdAlpha
             LL = worker.pNb9WeightedLogLikelihood
             LLUnscaled = worker.pNBglm.LogLikelihoodUnscaled
-            Dim inference As Nb2InferenceCandidateV1 = worker.GetJointInferenceCandidate()
+            Dim inference As Nb2InferenceCandidate = worker.GetJointInferenceCandidate()
             IcA = inference.AIC
             IcB = inference.BIC
             IcAc = Double.NaN
@@ -570,7 +570,7 @@ Public Class GLM_NB
             Dim worker As GLM_NB = CreateWorkerCandidate()
             worker.n = worker.pData.GetLength(0)
             worker.p = worker.pData.GetLength(1) - 1 + intercept
-            worker.Nb9ValidateRequest(intercept)
+            worker.NegativeBinomialValidateRequest(intercept)
             If bStartParams Then
                 If worker.startParams Is Nothing OrElse worker.startParams.Length <> worker.p Then Throw New ArgumentException("NB2 starting coefficient dimension must match the accepted design.")
                 For Each value As Double In worker.startParams
@@ -609,16 +609,16 @@ Public Class GLM_NB
         Return TypeOf ex Is InvalidOperationException AndAlso
             String.Equals(ex.Message, "NB9 profile interrupted; terminal result unavailable.", StringComparison.Ordinal) AndAlso
             origin IsNot Nothing AndAlso origin.DeclaringType Is GetType(GLM_NB) AndAlso
-            String.Equals(origin.Name, "Nb9Evaluate", StringComparison.Ordinal)
+            String.Equals(origin.Name, "NegativeBinomialEvaluate", StringComparison.Ordinal)
     End Function
 
     ' NONSHIPPING NB9 bounded local-profile estimator. No global-MLE claim.
-    Private Const Nb9MinimumAlpha As Double = 0.00000001
-    Private Const Nb9MaximumAlpha As Double = 10000.0
-    Private Const Nb9BetaScoreTolerance As Double = 0.0000000001
-    Private Const Nb9AlphaScoreTolerance As Double = 0.000000000001
-    Private Const Nb9PhysicalAlphaScoreTolerance As Double = 0.000000001
-    Private Const Nb9MaximumEvaluations As Integer = 256
+    Private Const NegativeBinomialMinimumAlpha As Double = 0.00000001
+    Private Const NegativeBinomialMaximumAlpha As Double = 10000.0
+    Private Const NegativeBinomialBetaScoreTolerance As Double = 0.0000000001
+    Private Const NegativeBinomialAlphaScoreTolerance As Double = 0.000000000001
+    Private Const NegativeBinomialPhysicalAlphaScoreTolerance As Double = 0.000000001
+    Private Const NegativeBinomialMaximumEvaluations As Integer = 256
     Private pNb9TotalWeight As Double
     Private pNb9WeightedLogLikelihood As Double
     Private pNb9PhysicalAlphaScore As Double
@@ -627,7 +627,7 @@ Public Class GLM_NB
     Private pNb9Trace As Double(,)
     Private pNb9Evaluations As Integer
 
-    Private NotInheritable Class Nb9ProfilePoint
+    Private NotInheritable Class NegativeBinomialProfilePoint
         Public Alpha As Double
         Public Objective As Double
         Public AlphaScore As Double
@@ -636,78 +636,78 @@ Public Class GLM_NB
         Public Mean As GLM
     End Class
 
-    Private Shared Function Nb9Finite(value As Double) As Boolean
+    Private Shared Function NegativeBinomialFinite(value As Double) As Boolean
         Return Not Double.IsNaN(value) AndAlso Not Double.IsInfinity(value)
     End Function
 
-    Private Shared Function Nb9Log1p(value As Double) As Double
+    Private Shared Function NegativeBinomialLog1p(value As Double) As Double
         Dim rounded As Double = 1.0 + value
         If rounded = 1.0 Then Return value
         Return Math.Log(rounded) - ((rounded - 1.0) - value) / rounded
     End Function
 
-    Private Shared Sub Nb9Add(ByRef sum As Double, ByRef correction As Double, value As Double)
+    Private Shared Sub NegativeBinomialAdd(ByRef sum As Double, ByRef correction As Double, value As Double)
         Dim adjusted As Double = value - correction, updated As Double = sum + adjusted
         correction = (updated - sum) - adjusted : sum = updated
     End Sub
 
     ' B(t)=[log1p(t)-t/(1+t)]/t^2; C(t)=B'(t).
     ' For t<=1/8 the 32-term tails are below the displayed analytical geometric bounds.
-    Private Shared Sub Nb9Ratios(t As Double, ByRef b As Double, ByRef c As Double)
+    Private Shared Sub NegativeBinomialRatios(t As Double, ByRef b As Double, ByRef c As Double)
         If t <= 0.125 Then
             b = 0.0 : c = 0.0
             Dim bc As Double = 0.0, cc As Double = 0.0, power As Double = 1.0
             For k As Integer = 0 To 31
                 Dim sign As Double = If(k Mod 2 = 0, 1.0, -1.0)
-                Nb9Add(b, bc, sign * (k + 1.0) / (k + 2.0) * power)
-                If k > 0 Then Nb9Add(c, cc, sign * k * (k + 1.0) / (k + 2.0) * If(t = 0.0, If(k = 1, 1.0, 0.0), power / t))
+                NegativeBinomialAdd(b, bc, sign * (k + 1.0) / (k + 2.0) * power)
+                If k > 0 Then NegativeBinomialAdd(c, cc, sign * k * (k + 1.0) / (k + 2.0) * If(t = 0.0, If(k = 1, 1.0, 0.0), power / t))
                 power *= t
             Next
         Else
-            Dim remainder As Double = Nb9Log1p(t) - t / (1.0 + t)
+            Dim remainder As Double = NegativeBinomialLog1p(t) - t / (1.0 + t)
             b = remainder / (t * t)
             c = 1.0 / (t * (1.0 + t) * (1.0 + t)) - 2.0 * remainder / (t * t * t)
         End If
     End Sub
 
-    Private Sub Nb9ValidateRequest(intercept As Integer)
+    Private Sub NegativeBinomialValidateRequest(intercept As Integer)
         If pLink Is Nothing OrElse pLink.GetType() IsNot GetType(Global.BESHStatNG.Core.regression.Log) Then Throw New NotSupportedException("NB9 bounded estimator requires the exact Log link type.")
         If intercept <> 0 AndAlso intercept <> 1 Then Throw New ArgumentOutOfRangeException(NameOf(intercept))
         If n < 2 OrElse n > 1024 OrElse p < 1 OrElse p > 16 OrElse n <= p Then Throw New InvalidOperationException("NB9 bounded estimator requires 2..1024 rows, 1..16 parameters and n>p.")
-        If pMaxiter < 8 OrElse Not Nb9Finite(pEps) OrElse pEps <= 0.0 OrElse Not Nb9Finite(pAlpha) OrElse pAlpha <= 0.0 OrElse pAlpha >= 1.0 Then Throw New InvalidOperationException("NB9 fit controls are outside the explicit candidate domain.")
+        If pMaxiter < 8 OrElse Not NegativeBinomialFinite(pEps) OrElse pEps <= 0.0 OrElse Not NegativeBinomialFinite(pAlpha) OrElse pAlpha <= 0.0 OrElse pAlpha >= 1.0 Then Throw New InvalidOperationException("NB9 fit controls are outside the explicit candidate domain.")
         If pWeights Is Nothing OrElse pWeights.Length <> n OrElse pOffset Is Nothing OrElse pOffset.Length <> n Then Throw New InvalidOperationException("NB9 requires matched weight and offset arrays.")
         Dim countWork As Double = 0.0, total As Double = 0.0, correction As Double = 0.0
         For i As Integer = 0 To n - 1
             Dim response As Double = pData(i, 0), wi As Double = pWeights(i)
-            If Not Nb9Finite(response) OrElse response < 0.0 OrElse response > 4096.0 OrElse response <> Math.Floor(response) Then Throw New InvalidOperationException("NB9 finite-product reference domain requires integer counts 0..4096, including zero-weight rows.")
-            If Not Nb9Finite(wi) OrElse wi < 0.0 OrElse Not Nb9Finite(pOffset(i)) Then Throw New InvalidOperationException("NB9 requires finite nonnegative weights and finite offsets.")
+            If Not NegativeBinomialFinite(response) OrElse response < 0.0 OrElse response > 4096.0 OrElse response <> Math.Floor(response) Then Throw New InvalidOperationException("NB9 finite-product reference domain requires integer counts 0..4096, including zero-weight rows.")
+            If Not NegativeBinomialFinite(wi) OrElse wi < 0.0 OrElse Not NegativeBinomialFinite(pOffset(i)) Then Throw New InvalidOperationException("NB9 requires finite nonnegative weights and finite offsets.")
             countWork += response
             If countWork > 65536.0 Then Throw New InvalidOperationException("NB9 total finite-count work cap exceeded.")
-            Nb9Add(total, correction, wi)
+            NegativeBinomialAdd(total, correction, wi)
             For j As Integer = 0 To pData.GetLength(1) - 1
-                If Not Nb9Finite(pData(i, j)) Then Throw New InvalidOperationException("NB9 requires finite input cells.")
+                If Not NegativeBinomialFinite(pData(i, j)) Then Throw New InvalidOperationException("NB9 requires finite input cells.")
             Next
         Next
-        If Not Nb9Finite(total) OrElse total <= 0.0 Then Throw New InvalidOperationException("NB9 requires finite positive total weight.")
+        If Not NegativeBinomialFinite(total) OrElse total <= 0.0 Then Throw New InvalidOperationException("NB9 requires finite positive total weight.")
         pNb9TotalWeight = total
     End Sub
 
-    Private Function Nb9BetaScore(model As GLM, alpha As Double) As Double
+    Private Function NegativeBinomialBetaScore(model As GLM, alpha As Double) As Double
         Dim maximum As Double = 0.0
         For j As Integer = 0 To p - 1
             Dim score As Double = 0.0, norm As Double = 0.0, sc As Double = 0.0, nc As Double = 0.0
             For i As Integer = 0 To n - 1
                 Dim wi As Double = pWeights(i) / pNb9TotalWeight, xx As Double = model.x(i, j)
-                Nb9Add(score, sc, wi * xx * (model.y(i) - model.mu(i)) / (1.0 + alpha * model.mu(i)))
-                Nb9Add(norm, nc, wi * Math.Abs(xx) * Math.Max(1.0, model.y(i)))
+                NegativeBinomialAdd(score, sc, wi * xx * (model.y(i) - model.mu(i)) / (1.0 + alpha * model.mu(i)))
+                NegativeBinomialAdd(norm, nc, wi * Math.Abs(xx) * Math.Max(1.0, model.y(i)))
             Next
-            If norm <= 0.0 OrElse Not Nb9Finite(score) OrElse Not Nb9Finite(norm) Then Return Double.PositiveInfinity
+            If norm <= 0.0 OrElse Not NegativeBinomialFinite(score) OrElse Not NegativeBinomialFinite(norm) Then Return Double.PositiveInfinity
             maximum = Math.Max(maximum, Math.Abs(score) / norm)
         Next
         Return maximum
     End Function
 
-    Private Function Nb9AlphaScore(model As GLM, alpha As Double) As Double
+    Private Function NegativeBinomialAlphaScore(model As GLM, alpha As Double) As Double
         Dim score As Double = 0.0, correction As Double = 0.0
         For i As Integer = 0 To n - 1
             Dim wi As Double = pWeights(i) / pNb9TotalWeight
@@ -721,67 +721,67 @@ Public Class GLM_NB
                     term = -scaled
                 Else
                     Dim first As Double = 0.0, fc As Double = 0.0
-                    For j As Integer = 1 To Convert.ToInt32(yy) - 1 : Nb9Add(first, fc, j / (1.0 + j * alpha)) : Next
-                    Dim b As Double, c As Double : Nb9Ratios(alpha * mm, b, c)
+                    For j As Integer = 1 To Convert.ToInt32(yy) - 1 : NegativeBinomialAdd(first, fc, j / (1.0 + j * alpha)) : Next
+                    Dim b As Double, c As Double : NegativeBinomialRatios(alpha * mm, b, c)
                     term = first + mm * mm * b - yy * mm / (1.0 + alpha * mm)
                 End If
             End If
-            Nb9Add(score, correction, wi * term)
+            NegativeBinomialAdd(score, correction, wi * term)
         Next
         Return score
     End Function
 
-    Private Function Nb9AlphaNorm() As Double
+    Private Function NegativeBinomialAlphaNorm() As Double
         Dim total As Double = 0.0, correction As Double = 0.0
-        For i As Integer = 0 To n - 1 : Nb9Add(total, correction, pWeights(i) / pNb9TotalWeight * Math.Max(1.0, pData(i, 0)) ^ 2) : Next
+        For i As Integer = 0 To n - 1 : NegativeBinomialAdd(total, correction, pWeights(i) / pNb9TotalWeight * Math.Max(1.0, pData(i, 0)) ^ 2) : Next
         Return total
     End Function
 
-    Private Function Nb9Evaluate(alpha As Double, intercept As Integer, starts As Double(),
-                                 trace As List(Of Double()), progress As IProgressReporter) As Nb9ProfilePoint
+    Private Function NegativeBinomialEvaluate(alpha As Double, intercept As Integer, starts As Double(),
+                                 trace As List(Of Double()), progress As IProgressReporter) As NegativeBinomialProfilePoint
         CoreServices.Regression.ThrowIfCancellationRequested("NB9 profile evaluation cancelled.")
         If CoreServices.Regression.IsInterruptionRequested() Then Throw New InvalidOperationException("NB9 profile interrupted; terminal result unavailable.")
         pNb9Evaluations += 1
-        If pNb9Evaluations > Nb9MaximumEvaluations Then Throw New InvalidOperationException("NB9 profile evaluation budget exhausted.")
+        If pNb9Evaluations > NegativeBinomialMaximumEvaluations Then Throw New InvalidOperationException("NB9 profile evaluation budget exhausted.")
         Dim family As Global.BESHStatNG.Core.regression.Family = If(alpha = 0.0, DirectCast(New Global.BESHStatNG.Core.regression.Poisson(), Global.BESHStatNG.Core.regression.Family), New Global.BESHStatNG.Core.regression.NegativeBinomial(alpha))
         Dim model As New GLM(family, New Global.BESHStatNG.Core.regression.Log())
         model.data(pData, pRowNums, If(pbOffset, pOffset, Nothing), pWeights)
         model.setVarNames(pVarNames)
         Dim innerTolerance As Double = Math.Max(0.000000000001, Math.Min(0.00000001, pEps)) * pNb9TotalWeight
-        If Not Nb9Finite(innerTolerance) OrElse innerTolerance <= 0.0 Then Throw New InvalidOperationException("NB9 scaled inner tolerance unavailable.")
+        If Not NegativeBinomialFinite(innerTolerance) OrElse innerTolerance <= 0.0 Then Throw New InvalidOperationException("NB9 scaled inner tolerance unavailable.")
         model.startParams = CloneVectorCandidate(starts)
         model.settingInputs(pAlpha, pMaxiter, innerTolerance)
         model.Fit(intercept, starts IsNot Nothing)
         If Not model.Converged OrElse model.results Is Nothing OrElse model.mu Is Nothing Then Throw New InvalidOperationException("NB9 initial conditional mean fit failed; grid incomplete at alpha=" & alpha.ToString("R", System.Globalization.CultureInfo.InvariantCulture))
-        Nb9PolishMean(model, alpha)
-        Dim betaScore As Double = Nb9BetaScore(model, alpha)
+        NegativeBinomialPolishMean(model, alpha)
+        Dim betaScore As Double = NegativeBinomialBetaScore(model, alpha)
         Dim objective As Double = 0.0, compensation As Double = 0.0
         For i As Integer = 0 To n - 1
-            If Not Nb9Finite(model.mu(i)) OrElse model.mu(i) <= 0.0 Then Throw New InvalidOperationException("NB9 fitted mean is outside the finite positive domain.")
+            If Not NegativeBinomialFinite(model.mu(i)) OrElse model.mu(i) <= 0.0 Then Throw New InvalidOperationException("NB9 fitted mean is outside the finite positive domain.")
             If pWeights(i) = 0.0 Then Continue For
-            Nb9Add(objective, compensation, pWeights(i) / pNb9TotalWeight * family.loglike_obs(model.y(i), model.mu(i), 1.0))
+            NegativeBinomialAdd(objective, compensation, pWeights(i) / pNb9TotalWeight * family.loglike_obs(model.y(i), model.mu(i), 1.0))
         Next
-        Dim alphaScore As Double = Nb9AlphaScore(model, alpha), scaledAlpha As Double = Math.Abs(alphaScore) * Math.Max(1.0, alpha) / Nb9AlphaNorm()
-        If Not Nb9Finite(objective) OrElse Not Nb9Finite(alphaScore) Then Throw New InvalidOperationException("NB9 objective/score unavailable.")
+        Dim alphaScore As Double = NegativeBinomialAlphaScore(model, alpha), scaledAlpha As Double = Math.Abs(alphaScore) * Math.Max(1.0, alpha) / NegativeBinomialAlphaNorm()
+        If Not NegativeBinomialFinite(objective) OrElse Not NegativeBinomialFinite(alphaScore) Then Throw New InvalidOperationException("NB9 objective/score unavailable.")
         Dim row(p + 5) As Double
         For j As Integer = 0 To p - 1 : row(j) = model.results.Coeffs_est(j) : Next
         row(p) = alpha : row(p + 1) = objective : row(p + 2) = alphaScore : row(p + 3) = scaledAlpha : row(p + 4) = betaScore : row(p + 5) = pNb9Evaluations
         trace.Add(row)
         If progress IsNot Nothing Then progress.Report(Math.Min(99, pNb9Evaluations), "NB9 bounded profile evaluation " & pNb9Evaluations.ToString(System.Globalization.CultureInfo.InvariantCulture))
-        Return New Nb9ProfilePoint With {.Alpha = alpha, .Objective = objective, .AlphaScore = alphaScore, .BetaScore = betaScore, .NormalizedAlphaScore = scaledAlpha, .Mean = model}
+        Return New NegativeBinomialProfilePoint With {.Alpha = alpha, .Objective = objective, .AlphaScore = alphaScore, .BetaScore = betaScore, .NormalizedAlphaScore = scaledAlpha, .Mean = model}
     End Function
 
-    Private Function Nb9Refine(low As Nb9ProfilePoint, high As Nb9ProfilePoint, intercept As Integer,
-                               starts As Double(), trace As List(Of Double()), progress As IProgressReporter) As Nb9ProfilePoint
-        Dim best As Nb9ProfilePoint = If(low.NormalizedAlphaScore < high.NormalizedAlphaScore, low, high)
+    Private Function NegativeBinomialRefine(low As NegativeBinomialProfilePoint, high As NegativeBinomialProfilePoint, intercept As Integer,
+                               starts As Double(), trace As List(Of Double()), progress As IProgressReporter) As NegativeBinomialProfilePoint
+        Dim best As NegativeBinomialProfilePoint = If(low.NormalizedAlphaScore < high.NormalizedAlphaScore, low, high)
         Dim lowInterpolation As Double = low.AlphaScore, highInterpolation As Double = high.AlphaScore
         Dim lastUpdatedSide As Integer = 0
         For iteration As Integer = 1 To Math.Min(128, pMaxiter)
-            If Nb9AlphaQualified(best) Then Return best
+            If NegativeBinomialAlphaQualified(best) Then Return best
             Dim lo As Double = Math.Log(low.Alpha), hi As Double = Math.Log(high.Alpha)
             Dim trial As Double = (lo * highInterpolation - hi * lowInterpolation) / (highInterpolation - lowInterpolation)
-            If Not Nb9Finite(trial) OrElse trial <= lo OrElse trial >= hi Then trial = 0.5 * (lo + hi)
-            Dim point As Nb9ProfilePoint = Nb9Evaluate(Math.Exp(trial), intercept, starts, trace, progress)
+            If Not NegativeBinomialFinite(trial) OrElse trial <= lo OrElse trial >= hi Then trial = 0.5 * (lo + hi)
+            Dim point As NegativeBinomialProfilePoint = NegativeBinomialEvaluate(Math.Exp(trial), intercept, starts, trace, progress)
             If point.NormalizedAlphaScore < best.NormalizedAlphaScore Then best = point
             ' Illinois interpolation weights improve an unchanged-endpoint stall.
             ' Stored actual scores/signs are never rescaled or used as new evidence.
@@ -795,11 +795,11 @@ Public Class GLM_NB
                 lastUpdatedSide = -1
             End If
         Next
-        If Not Nb9AlphaQualified(best) Then Throw New InvalidOperationException("NB9 profile score refinement budget exhausted.")
+        If Not NegativeBinomialAlphaQualified(best) Then Throw New InvalidOperationException("NB9 profile score refinement budget exhausted.")
         Return best
     End Function
 
-    Private Function Nb9ObservedPositive(point As Nb9ProfilePoint, ByRef minimumPivot As Double) As Boolean
+    Private Function NegativeBinomialObservedPositive(point As NegativeBinomialProfilePoint, ByRef minimumPivot As Double) As Boolean
         Dim model As GLM = point.Mean, alpha As Double = point.Alpha
         Dim information(p, p) As Double
         For i As Integer = 0 To n - 1
@@ -811,15 +811,15 @@ Public Class GLM_NB
                 information(j, p) += cross : information(p, j) += cross
             Next
             Dim sum As Double = 0.0, correction As Double = 0.0
-            For j As Integer = 1 To Convert.ToInt32(yy) - 1 : Nb9Add(sum, correction, (j / (1.0 + j * alpha)) ^ 2) : Next
-            Dim b As Double, c As Double : Nb9Ratios(alpha * mm, b, c)
+            For j As Integer = 1 To Convert.ToInt32(yy) - 1 : NegativeBinomialAdd(sum, correction, (j / (1.0 + j * alpha)) ^ 2) : Next
+            Dim b As Double, c As Double : NegativeBinomialRatios(alpha * mm, b, c)
             information(p, p) += wi * (sum - mm ^ 3 * c - yy * mm * mm / (denom * denom))
         Next
         Dim normalized(p, p) As Double
         For j As Integer = 0 To p
-            If Not Nb9Finite(information(j, j)) OrElse information(j, j) <= 0.0 Then Return False
+            If Not NegativeBinomialFinite(information(j, j)) OrElse information(j, j) <= 0.0 Then Return False
             For k As Integer = 0 To p
-                If information(k, k) <= 0.0 OrElse Not Nb9Finite(information(k, k)) Then Return False
+                If information(k, k) <= 0.0 OrElse Not NegativeBinomialFinite(information(k, k)) Then Return False
                 normalized(j, k) = information(j, k) / Math.Sqrt(information(j, j) * information(k, k))
             Next
         Next
@@ -831,36 +831,36 @@ Public Class GLM_NB
         Return minimumPivot > 0.0000000001
     End Function
 
-    Private Function Nb9Select(intercept As Integer, bStartParams As Boolean, progress As IProgressReporter) As Nb9ProfilePoint
-        Dim trace As New List(Of Double()), points As New List(Of Nb9ProfilePoint)(), candidates As New List(Of Nb9ProfilePoint)()
+    Private Function NegativeBinomialSelect(intercept As Integer, bStartParams As Boolean, progress As IProgressReporter) As NegativeBinomialProfilePoint
+        Dim trace As New List(Of Double()), points As New List(Of NegativeBinomialProfilePoint)(), candidates As New List(Of NegativeBinomialProfilePoint)()
         pNb9Evaluations = 0
-        Dim poisson As Nb9ProfilePoint = Nb9Evaluate(0.0, intercept, If(bStartParams, startParams, Nothing), trace, progress)
+        Dim poisson As NegativeBinomialProfilePoint = NegativeBinomialEvaluate(0.0, intercept, If(bStartParams, startParams, Nothing), trace, progress)
         Dim starts As Double() = CloneVectorCandidate(poisson.Mean.results.Coeffs_est)
         For grid As Integer = 0 To 24
-            Dim alpha As Double = Math.Exp(Math.Log(Nb9MinimumAlpha) + grid * (Math.Log(Nb9MaximumAlpha) - Math.Log(Nb9MinimumAlpha)) / 24.0)
-            points.Add(Nb9Evaluate(alpha, intercept, starts, trace, progress))
+            Dim alpha As Double = Math.Exp(Math.Log(NegativeBinomialMinimumAlpha) + grid * (Math.Log(NegativeBinomialMaximumAlpha) - Math.Log(NegativeBinomialMinimumAlpha)) / 24.0)
+            points.Add(NegativeBinomialEvaluate(alpha, intercept, starts, trace, progress))
         Next
         For j As Integer = 0 To points.Count - 1
-            If Nb9AlphaQualified(points(j)) Then candidates.Add(points(j))
-            If j > 0 AndAlso points(j - 1).AlphaScore > 0.0 AndAlso points(j).AlphaScore < 0.0 Then candidates.Add(Nb9Refine(points(j - 1), points(j), intercept, starts, trace, progress))
+            If NegativeBinomialAlphaQualified(points(j)) Then candidates.Add(points(j))
+            If j > 0 AndAlso points(j - 1).AlphaScore > 0.0 AndAlso points(j).AlphaScore < 0.0 Then candidates.Add(NegativeBinomialRefine(points(j - 1), points(j), intercept, starts, trace, progress))
         Next
-        Dim best As Nb9ProfilePoint = Nothing, pivot As Double = Double.NaN
-        For Each point As Nb9ProfilePoint In candidates
+        Dim best As NegativeBinomialProfilePoint = Nothing, pivot As Double = Double.NaN
+        For Each point As NegativeBinomialProfilePoint In candidates
             Dim currentPivot As Double = Double.NaN
-            If point.Alpha <= Nb9MinimumAlpha * 1.0001 OrElse point.Alpha >= Nb9MaximumAlpha / 1.0001 Then Continue For
-            If point.BetaScore > Nb9BetaScoreTolerance OrElse Not Nb9AlphaQualified(point) OrElse Not Nb9ObservedPositive(point, currentPivot) Then Continue For
+            If point.Alpha <= NegativeBinomialMinimumAlpha * 1.0001 OrElse point.Alpha >= NegativeBinomialMaximumAlpha / 1.0001 Then Continue For
+            If point.BetaScore > NegativeBinomialBetaScoreTolerance OrElse Not NegativeBinomialAlphaQualified(point) OrElse Not NegativeBinomialObservedPositive(point, currentPivot) Then Continue For
             If best Is Nothing OrElse point.Objective > best.Objective Then best = point : pivot = currentPivot
         Next
         If best Is Nothing Then Throw New InvalidOperationException("NB9 found no qualified finite-interior local profile maximum; boundary/edge/unresolved domain unavailable.")
         Dim margin As Double = 0.00000000001 * (1.0 + Math.Abs(best.Objective))
         If best.Objective <= poisson.Objective + margin Then Throw New InvalidOperationException("NB9 finite-interior improvement over Poisson boundary was not established; unavailable.")
-        For Each point As Nb9ProfilePoint In points
+        For Each point As NegativeBinomialProfilePoint In points
             If point.Objective > best.Objective + margin Then Throw New InvalidOperationException("NB9 scanned profile point exceeds selected local candidate; unavailable.")
         Next
         For Each delta As Double In New Double() {-0.01, -0.001, 0.001, 0.01}
             Dim alpha As Double = best.Alpha * Math.Exp(delta)
-            If alpha < Nb9MinimumAlpha OrElse alpha > Nb9MaximumAlpha Then Throw New InvalidOperationException("NB9 local no-improvement challenge crosses profile bounds.")
-            Dim challenge As Nb9ProfilePoint = Nb9Evaluate(alpha, intercept, starts, trace, progress)
+            If alpha < NegativeBinomialMinimumAlpha OrElse alpha > NegativeBinomialMaximumAlpha Then Throw New InvalidOperationException("NB9 local no-improvement challenge crosses profile bounds.")
+            Dim challenge As NegativeBinomialProfilePoint = NegativeBinomialEvaluate(alpha, intercept, starts, trace, progress)
             If challenge.Objective > best.Objective + margin Then Throw New InvalidOperationException("NB9 finite local profile challenge improves selected candidate; unavailable.")
         Next
         ReDim pNb9Trace(trace.Count - 1, p + 5)
@@ -876,11 +876,11 @@ Public Class GLM_NB
     ' the log-link NB mean objective is strictly concave on a full-rank finite
     ' weighted design. This bounded observed-Newton polish has its own score
     ' acceptance and does not accept an initially failed GLM fit.
-    Private Sub Nb9PolishMean(model As GLM, alpha As Double)
+    Private Sub NegativeBinomialPolishMean(model As GLM, alpha As Double)
         Dim beta As Double() = CloneVectorCandidate(model.results.Coeffs_est)
         Dim family As Global.BESHStatNG.Core.regression.Family = model.pFamily
         For iteration As Integer = 0 To 15
-            Dim scoreNorm As Double = Nb9BetaScore(model, alpha)
+            Dim scoreNorm As Double = NegativeBinomialBetaScore(model, alpha)
             If scoreNorm <= 0.000000000001 Then Exit For
             Dim information(p - 1, p - 1) As Double, score(p - 1) As Double
             For i As Integer = 0 To n - 1
@@ -899,10 +899,10 @@ Public Class GLM_NB
             Dim direction As Double() = Global.BESHStatNG.Core.Matrix.MatrixFactorizationCore.CholeskySolve(chol, score)
             Dim currentObjective As Double = 0.0, correction As Double = 0.0, directional As Double = 0.0
             For i As Integer = 0 To n - 1
-                If pWeights(i) > 0.0 Then Nb9Add(currentObjective, correction, pWeights(i) / pNb9TotalWeight * family.loglike_obs(model.y(i), model.mu(i), 1.0))
+                If pWeights(i) > 0.0 Then NegativeBinomialAdd(currentObjective, correction, pWeights(i) / pNb9TotalWeight * family.loglike_obs(model.y(i), model.mu(i), 1.0))
             Next
             For j As Integer = 0 To p - 1 : directional += score(j) * direction(j) : Next
-            If Not Nb9Finite(directional) OrElse directional < 0.0 Then Throw New InvalidOperationException("NB9 conditional mean Newton direction failed the ascent qualification.")
+            If Not NegativeBinomialFinite(directional) OrElse directional < 0.0 Then Throw New InvalidOperationException("NB9 conditional mean Newton direction failed the ascent qualification.")
             Dim accepted As Boolean = False, stepSize As Double = 1.0
             For halving As Integer = 0 To 23
                 Dim trialBeta(p - 1) As Double
@@ -911,11 +911,11 @@ Public Class GLM_NB
                 Dim trialMu(n - 1) As Double, objective As Double = 0.0, compensation As Double = 0.0, finite As Boolean = True
                 For i As Integer = 0 To n - 1
                     trialMu(i) = Math.Exp(eta(i, 0))
-                    If Not Nb9Finite(trialMu(i)) OrElse trialMu(i) <= 0.0 Then finite = False : Exit For
-                    If pWeights(i) > 0.0 Then Nb9Add(objective, compensation, pWeights(i) / pNb9TotalWeight * family.loglike_obs(model.y(i), trialMu(i), 1.0))
+                    If Not NegativeBinomialFinite(trialMu(i)) OrElse trialMu(i) <= 0.0 Then finite = False : Exit For
+                    If pWeights(i) > 0.0 Then NegativeBinomialAdd(objective, compensation, pWeights(i) / pNb9TotalWeight * family.loglike_obs(model.y(i), trialMu(i), 1.0))
                 Next
                 Dim margin As Double = 0.00000000000001 * (1.0 + Math.Abs(currentObjective))
-                If finite AndAlso Nb9Finite(objective) AndAlso objective >= currentObjective + 0.0001 * stepSize * directional - margin Then
+                If finite AndAlso NegativeBinomialFinite(objective) AndAlso objective >= currentObjective + 0.0001 * stepSize * directional - margin Then
                     beta = trialBeta : model.mu = trialMu : model.pLin_pred = eta
                     model.results.Coeffs_est = CloneVectorCandidate(beta)
                     accepted = True : Exit For
@@ -924,7 +924,7 @@ Public Class GLM_NB
             Next
             If Not accepted Then Throw New InvalidOperationException("NB9 conditional mean Newton line-search budget exhausted.")
         Next
-        If Nb9BetaScore(model, alpha) > Nb9BetaScoreTolerance Then Throw New InvalidOperationException("NB9 polished conditional mean score did not meet its explicit tolerance.")
+        If NegativeBinomialBetaScore(model, alpha) > NegativeBinomialBetaScoreTolerance Then Throw New InvalidOperationException("NB9 polished conditional mean score did not meet its explicit tolerance.")
         model.pFinalDeviance = family.Deviance(model.y, model.mu)
         ReDim model.pFinalWeights(n - 1)
         For i As Integer = 0 To n - 1
@@ -937,9 +937,9 @@ Public Class GLM_NB
         Next
     End Sub
 
-    Private Shared Function Nb9AlphaQualified(point As Nb9ProfilePoint) As Boolean
-        Return point.NormalizedAlphaScore <= Nb9AlphaScoreTolerance AndAlso
-               Math.Abs(point.AlphaScore) * Math.Max(1.0, point.Alpha) <= Nb9PhysicalAlphaScoreTolerance
+    Private Shared Function NegativeBinomialAlphaQualified(point As NegativeBinomialProfilePoint) As Boolean
+        Return point.NormalizedAlphaScore <= NegativeBinomialAlphaScoreTolerance AndAlso
+               Math.Abs(point.AlphaScore) * Math.Max(1.0, point.Alpha) <= NegativeBinomialPhysicalAlphaScoreTolerance
     End Function
 
 End Class

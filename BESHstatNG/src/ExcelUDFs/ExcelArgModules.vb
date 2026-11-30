@@ -44,7 +44,7 @@ Namespace WorksheetFunctions
                 If s Is Nothing Then Return ""
                 Return s.Trim()
             End If
-            Return Global.BESHStatNG.Excel.Common.UdfCellConversion38.CellToTrimmedText(v)
+            Return Global.BESHStatNG.Excel.Common.UdfCellConversion.CellToTrimmedText(v)
         End Function
 
     End Module
@@ -62,7 +62,7 @@ Namespace WorksheetFunctions
                 Return Nothing
             End If
             Try
-                Return Global.BESHStatNG.Excel.Common.UdfCellConversion38.ConvertFiniteNumber(v)
+                Return Global.BESHStatNG.Excel.Common.UdfCellConversion.ConvertFiniteNumber(v)
             Catch
                 Return Nothing
             End Try
@@ -82,19 +82,19 @@ Namespace WorksheetFunctions
             If v Is Nothing OrElse TypeOf v Is ExcelEmpty OrElse TypeOf v Is ExcelMissing Then Return defaultValue
             If TypeOf v Is Boolean Then Return CBool(v)
             Dim s As String = Convert.ToString(v).Trim()
-            Return Global.BESHStatNG.Excel.Common.UdfScalarChoice38.OptionalBoolean(s, defaultValue)
+            Return Global.BESHStatNG.Excel.Common.UdfScalarChoice.OptionalBoolean(s, defaultValue)
         End Function
 
         Public Function GetOptionalInt(v As Object, defaultValue As Integer) As Integer
             If v Is Nothing OrElse TypeOf v Is ExcelEmpty OrElse TypeOf v Is ExcelMissing Then Return defaultValue
             Dim d As Double? = ExcelArgNumeric.TryGetDouble(v)
-            Return Global.BESHStatNG.Excel.Common.UdfScalarChoice38.OptionalInteger(d, defaultValue)
+            Return Global.BESHStatNG.Excel.Common.UdfScalarChoice.OptionalInteger(d, defaultValue)
         End Function
 
         Public Function GetOptionalDouble(v As Object, defaultValue As Double) As Double
             If v Is Nothing OrElse TypeOf v Is ExcelEmpty OrElse TypeOf v Is ExcelMissing Then Return defaultValue
             Dim d As Double? = ExcelArgNumeric.TryGetDouble(v)
-            Return Global.BESHStatNG.Excel.Common.UdfScalarChoice38.OptionalDouble(d, defaultValue)
+            Return Global.BESHStatNG.Excel.Common.UdfScalarChoice.OptionalDouble(d, defaultValue)
         End Function
 
         Friend Function TryGetBinary01(cell As Object, ByRef value As Integer) As Boolean
@@ -107,14 +107,14 @@ Namespace WorksheetFunctions
             Dim d As Double? = ExcelArgNumeric.TryGetDouble(cell)
             Dim logicalValue As Boolean? = Nothing
             If TypeOf cell Is Boolean Then logicalValue = CBool(cell)
-            Return Global.BESHStatNG.Excel.Common.UdfScalarChoice38.TryBinaryPrepared(d, logicalValue, value)
+            Return Global.BESHStatNG.Excel.Common.UdfScalarChoice.TryBinaryPrepared(d, logicalValue, value)
         End Function
 
         Friend Function TryGetWholeNumber(v As Object, ByRef value As Integer) As Boolean
             value = 0
 
             Dim d As Double? = ExcelArgNumeric.TryGetDouble(v)
-            Return Global.BESHStatNG.Excel.Common.UdfScalarChoice38.TryWholeNumberPrepared(d, value)
+            Return Global.BESHStatNG.Excel.Common.UdfScalarChoice.TryWholeNumberPrepared(d, value)
         End Function
 
         Friend Function TryGetFiniteDoubleFlexible(v As Object, ByRef x As Double) As Boolean
@@ -129,7 +129,7 @@ Namespace WorksheetFunctions
             If ExcelArgPredicates.IsMissingArg(v) OrElse TypeOf v Is ExcelError OrElse TypeOf v Is Boolean Then Return False
 
             Dim s As String = ExcelArgReaders.CellToTrimmedText(v)
-            Return Global.BESHStatNG.Excel.Common.UdfScalarChoice38.TryFiniteText(s, x)
+            Return Global.BESHStatNG.Excel.Common.UdfScalarChoice.TryFiniteText(s, x)
         End Function
 
         Friend Function TryGetStatus01Flexible(v As Object, ByRef value As Integer) As Boolean
@@ -178,7 +178,7 @@ Namespace WorksheetFunctions
 
             Dim d As Double
             If Not ExcelArgNumeric.TryGetFiniteDouble(arg, d) Then Return False
-            Return Global.BESHStatNG.Excel.Common.UdfScalarChoice38.TryPositiveIntegerPrepared(d, value, minValue)
+            Return Global.BESHStatNG.Excel.Common.UdfScalarChoice.TryPositiveIntegerPrepared(d, value, minValue)
         End Function
 
     End Module

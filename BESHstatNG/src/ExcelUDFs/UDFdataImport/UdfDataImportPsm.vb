@@ -49,9 +49,9 @@ Partial Friend Module UdfDataImport
 
         Dim treatmentKey As String = If(String.IsNullOrWhiteSpace(treatmentName), "Treatment", treatmentName.Trim())
         Dim outcomeKey As String = If(String.IsNullOrWhiteSpace(outcomeName), "Outcome", outcomeName.Trim())
-        Dim modelNames() As String = Global.BESHStatNG.Excel.Common.UdfPsmDataPreparation38.BuildModelNamesPrepared(treatmentKey, covariateNames, p)
+        Dim modelNames() As String = Global.BESHStatNG.Excel.Common.UdfPsmDataPreparation.BuildModelNamesPrepared(treatmentKey, covariateNames, p)
 
-        Dim modelInput(,) As Object = Global.BESHStatNG.Excel.Common.UdfPsmDataPreparation38.BuildModelInputPrepared(treatmentCol, covariateMatrix, n, p)
+        Dim modelInput(,) As Object = Global.BESHStatNG.Excel.Common.UdfPsmDataPreparation.BuildModelInputPrepared(treatmentCol, covariateMatrix, n, p)
 
         Dim scoreInput(,) As Object = Nothing
         Dim scoreNames() As String = Nothing

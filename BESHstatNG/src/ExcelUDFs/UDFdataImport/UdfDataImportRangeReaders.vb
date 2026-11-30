@@ -12,7 +12,7 @@ Imports BESHStatNG.WorksheetFunctions
 Imports ExcelDna.Integration
 
 Partial Friend Module UdfDataImport
-    Private Function IsBinaryCell38(value As Object) As Boolean
+    Private Function IsBinaryCell(value As Object) As Boolean
         Dim result As Integer
         Return TryGetBinary01(value, result)
     End Function
@@ -107,7 +107,7 @@ Partial Friend Module UdfDataImport
         groups = Nothing
         names = Nothing
         If mat Is Nothing Then Return False
-        Return Global.BESHStatNG.Excel.Common.UdfNumericImportPreparation38.TryExtractNumericGroupsFromMatrix(
+        Return Global.BESHStatNG.Excel.Common.UdfNumericImportPreparation.TryExtractNumericGroupsFromMatrix(
             mat.GetLength(0), mat.GetLength(1), startRow, hasHeader, defaultPrefix,
             Function(row, column) TryGetDouble(mat(row, column)), Function(row, column) CellToTrimmedText(mat(row, column)), groups, names)
     End Function
@@ -184,7 +184,7 @@ Partial Friend Module UdfDataImport
         Dim rows As Integer = lastRow - startRow + 1
         If rows < 1 Then Return False
 
-        Global.BESHStatNG.Excel.Common.UdfNumericImportPreparation38.CopyTrimmedColumnPrepared(arr, startRow, rows, col)
+        Global.BESHStatNG.Excel.Common.UdfNumericImportPreparation.CopyTrimmedColumnPrepared(arr, startRow, rows, col)
 
         Return True
     End Function
@@ -216,7 +216,7 @@ Partial Friend Module UdfDataImport
             End If
         Next
 
-        Global.BESHStatNG.Excel.Common.UdfNumericImportPreparation38.CopyTrimmedMatrixPrepared(arr, startRow, rows, cols, mat)
+        Global.BESHStatNG.Excel.Common.UdfNumericImportPreparation.CopyTrimmedMatrixPrepared(arr, startRow, rows, cols, mat)
 
         Return True
     End Function
@@ -254,7 +254,7 @@ Partial Friend Module UdfDataImport
             Return False
         End If
 
-        Global.BESHStatNG.Excel.Common.UdfNumericImportPreparation38.CopyTrimmedColumnPrepared(arr, startRow, expectedRows, col)
+        Global.BESHStatNG.Excel.Common.UdfNumericImportPreparation.CopyTrimmedColumnPrepared(arr, startRow, expectedRows, col)
 
         Return True
     End Function
@@ -316,7 +316,7 @@ Partial Friend Module UdfDataImport
 
         Dim raw(,) As Object = Nothing
         Dim names() As String = Nothing
-        Global.BESHStatNG.Excel.Common.UdfModelImportPreparation38.InitializeResponsePredictorsPrepared(rowCount, totalCols, xCols, yName, predictorNames, yCol, xMat, raw, names)
+        Global.BESHStatNG.Excel.Common.UdfModelImportPreparation.InitializeResponsePredictorsPrepared(rowCount, totalCols, xCols, yName, predictorNames, yCol, xMat, raw, names)
 
         Dim nextCol As Integer = 1 + xCols
         names(nextCol) = If(String.IsNullOrWhiteSpace(clusterName), "ClusterID", clusterName)
@@ -337,17 +337,17 @@ Partial Friend Module UdfDataImport
         nextCol += 1
 
         If hasTime Then
-            Global.BESHStatNG.Excel.Common.UdfModelImportPreparation38.CopyNamedColumnPrepared(raw, names, rowCount, nextCol, timeName, "Time", timeCol)
+            Global.BESHStatNG.Excel.Common.UdfModelImportPreparation.CopyNamedColumnPrepared(raw, names, rowCount, nextCol, timeName, "Time", timeCol)
             nextCol += 1
         End If
 
         If hasOffset Then
-            Global.BESHStatNG.Excel.Common.UdfModelImportPreparation38.CopyNamedColumnPrepared(raw, names, rowCount, nextCol, offsetName, "Offset", offsetCol)
+            Global.BESHStatNG.Excel.Common.UdfModelImportPreparation.CopyNamedColumnPrepared(raw, names, rowCount, nextCol, offsetName, "Offset", offsetCol)
             nextCol += 1
         End If
 
         If hasWeights Then
-            Global.BESHStatNG.Excel.Common.UdfModelImportPreparation38.CopyNamedColumnPrepared(raw, names, rowCount, nextCol, weightName, "Weight", weightCol)
+            Global.BESHStatNG.Excel.Common.UdfModelImportPreparation.CopyNamedColumnPrepared(raw, names, rowCount, nextCol, weightName, "Weight", weightCol)
         End If
 
         Dim out As New geeData With {
@@ -403,16 +403,16 @@ Partial Friend Module UdfDataImport
 
         Dim raw(,) As Object = Nothing
         Dim names() As String = Nothing
-        Global.BESHStatNG.Excel.Common.UdfModelImportPreparation38.InitializeResponsePredictorsPrepared(rowCount, totalCols, xCols, yName, predictorNames, yCol, xMat, raw, names)
+        Global.BESHStatNG.Excel.Common.UdfModelImportPreparation.InitializeResponsePredictorsPrepared(rowCount, totalCols, xCols, yName, predictorNames, yCol, xMat, raw, names)
 
         Dim nextCol As Integer = 1 + xCols
         If hasOffset Then
-            Global.BESHStatNG.Excel.Common.UdfModelImportPreparation38.CopyNamedColumnPrepared(raw, names, rowCount, nextCol, offsetName, "Offset", offsetCol)
+            Global.BESHStatNG.Excel.Common.UdfModelImportPreparation.CopyNamedColumnPrepared(raw, names, rowCount, nextCol, offsetName, "Offset", offsetCol)
             nextCol += 1
         End If
 
         If hasWeights Then
-            Global.BESHStatNG.Excel.Common.UdfModelImportPreparation38.CopyNamedColumnPrepared(raw, names, rowCount, nextCol, weightName, "Weight", weightCol)
+            Global.BESHStatNG.Excel.Common.UdfModelImportPreparation.CopyNamedColumnPrepared(raw, names, rowCount, nextCol, weightName, "Weight", weightCol)
         End If
 
         Dim out As New glmData With {
@@ -458,10 +458,10 @@ Partial Friend Module UdfDataImport
         Dim totalCols As Integer = xCols + If(hasOffsetArg, 1, 0)
         Dim raw(,) As Object = Nothing
         Dim names() As String = Nothing
-        Global.BESHStatNG.Excel.Common.UdfModelImportPreparation38.InitializePredictorsPrepared(rowCount, totalCols, xCols, expectedPredictorNames, xMat, raw, names)
+        Global.BESHStatNG.Excel.Common.UdfModelImportPreparation.InitializePredictorsPrepared(rowCount, totalCols, xCols, expectedPredictorNames, xMat, raw, names)
 
         If hasOffsetArg Then
-            Global.BESHStatNG.Excel.Common.UdfModelImportPreparation38.CopyNamedColumnPrepared(raw, names, rowCount, xCols, offsetName, "Offset", offsetCol)
+            Global.BESHStatNG.Excel.Common.UdfModelImportPreparation.CopyNamedColumnPrepared(raw, names, rowCount, xCols, offsetName, "Offset", offsetCol)
         End If
 
         Dim out As New glmData With {
@@ -510,7 +510,7 @@ Partial Friend Module UdfDataImport
 
         Dim raw(,) As Object = Nothing
         Dim names() As String = Nothing
-        Global.BESHStatNG.Excel.Common.UdfModelImportPreparation38.InitializeCoxPrepared(rowCount, totalCols, xCols, timeName, statusName, strataName, predictorNames, timeCol, statusCol, strataCol, xMat, hasStrata, raw, names)
+        Global.BESHStatNG.Excel.Common.UdfModelImportPreparation.InitializeCoxPrepared(rowCount, totalCols, xCols, timeName, statusName, strataName, predictorNames, timeCol, statusCol, strataCol, xMat, hasStrata, raw, names)
 
         Dim out As New CoxPHData With {
                 .bStrata = hasStrata
@@ -531,7 +531,7 @@ Partial Friend Module UdfDataImport
     ''' <returns>The zero-based last nonblank row index, or -1 when all rows are blank.</returns>
     Friend Function FindLastNonBlankRow(arr As Object(,)) As Integer
         If arr Is Nothing Then Return -1
-        Return Global.BESHStatNG.Excel.Common.UdfRangePreparation38.FindLastNonBlankRow(arr.GetLength(0), arr.GetLength(1), Function(row, column) IsBlankCell(arr(row, column)))
+        Return Global.BESHStatNG.Excel.Common.UdfRangePreparation.FindLastNonBlankRow(arr.GetLength(0), arr.GetLength(1), Function(row, column) IsBlankCell(arr(row, column)))
     End Function
 
     ''' <summary>
@@ -542,7 +542,7 @@ Partial Friend Module UdfDataImport
     ''' <returns>True when the first row appears to be a header; otherwise, False.</returns>
     Friend Function HasNumericColumnHeader(arr As Object(,), lastRow As Integer) As Boolean
         If arr Is Nothing OrElse arr.GetLength(1) <> 1 Then Return False
-        Return Global.BESHStatNG.Excel.Common.UdfRangePreparation38.HasNumericColumnHeader(lastRow, arr.GetLength(1), Function(row, column) IsBlankCell(arr(row, column)), Function(row, column) TryGetDouble(arr(row, column)).HasValue)
+        Return Global.BESHStatNG.Excel.Common.UdfRangePreparation.HasNumericColumnHeader(lastRow, arr.GetLength(1), Function(row, column) IsBlankCell(arr(row, column)), Function(row, column) TryGetDouble(arr(row, column)).HasValue)
     End Function
 
     ''' <summary>
@@ -553,7 +553,7 @@ Partial Friend Module UdfDataImport
     ''' <returns>True when the first row appears to be a header; otherwise, False.</returns>
     Friend Function HasBinaryColumnHeader(arr As Object(,), lastRow As Integer) As Boolean
         If arr Is Nothing OrElse arr.GetLength(1) <> 1 Then Return False
-        Return Global.BESHStatNG.Excel.Common.UdfRangePreparation38.HasBinaryColumnHeader(lastRow, Function(row, column) IsBinaryCell38(arr(row, column)))
+        Return Global.BESHStatNG.Excel.Common.UdfRangePreparation.HasBinaryColumnHeader(lastRow, Function(row, column) IsBinaryCell(arr(row, column)))
     End Function
 
     ''' <summary>
@@ -594,17 +594,17 @@ Partial Friend Module UdfDataImport
     ''' <returns>True when the first row appears to be a header; otherwise, False.</returns>
     Friend Function HasNumericMatrixHeader(arr As Object(,), lastRow As Integer) As Boolean
         If arr Is Nothing Then Return False
-        Return Global.BESHStatNG.Excel.Common.UdfRangePreparation38.HasNumericMatrixHeader(lastRow, arr.GetLength(1), Function(row, column) IsBlankCell(arr(row, column)), Function(row, column) TryGetDouble(arr(row, column)).HasValue)
+        Return Global.BESHStatNG.Excel.Common.UdfRangePreparation.HasNumericMatrixHeader(lastRow, arr.GetLength(1), Function(row, column) IsBlankCell(arr(row, column)), Function(row, column) TryGetDouble(arr(row, column)).HasValue)
     End Function
 
     Friend Function LooksLikeHeaderRow(arr As Object(,), numericCols As Integer()) As Boolean
-        Return Global.BESHStatNG.Excel.Common.UdfRangePreparation38.LooksLikeHeaderRow(arr.GetLength(0), numericCols, Function(row, column) TryGetDouble(arr(row, column)).HasValue)
+        Return Global.BESHStatNG.Excel.Common.UdfRangePreparation.LooksLikeHeaderRow(arr.GetLength(0), numericCols, Function(row, column) TryGetDouble(arr(row, column)).HasValue)
     End Function
 
     Friend Function LooksLikeSingleColumnHeader(arr As Object(,)) As Boolean
         If arr Is Nothing Then Return False
         If arr.GetLength(1) <> 1 Then Return False
-        Return Global.BESHStatNG.Excel.Common.UdfRangePreparation38.LooksLikeSingleColumnHeader(arr.GetLength(0), Function(row, column) TryGetDouble(arr(row, column)).HasValue)
+        Return Global.BESHStatNG.Excel.Common.UdfRangePreparation.LooksLikeSingleColumnHeader(arr.GetLength(0), Function(row, column) TryGetDouble(arr(row, column)).HasValue)
     End Function
 
     Friend Function TryReadGroupedNumericColumns(input As Object, ByRef groups()() As Double, ByRef names() As String) As Boolean
@@ -639,7 +639,7 @@ Partial Friend Module UdfDataImport
         Dim startRowX As Integer = If(hasHeaderX, 1, 0)
         Dim startRowY As Integer = If(hasHeaderY, 1, 0)
 
-        Return Global.BESHStatNG.Excel.Common.UdfNumericImportPreparation38.TryReadIndependentNumericColumnsPrepared(
+        Return Global.BESHStatNG.Excel.Common.UdfNumericImportPreparation.TryReadIndependentNumericColumnsPrepared(
             ax.GetLength(0), ay.GetLength(0), startRowX, startRowY, hasHeaderX, hasHeaderY,
             Function(row) TryGetDouble(ax(row, 0)), Function(row) TryGetDouble(ay(row, 0)),
             Function() Convert.ToString(ax(0, 0)).Trim(), Function() Convert.ToString(ay(0, 0)).Trim(), groups, names)
@@ -667,7 +667,7 @@ Partial Friend Module UdfDataImport
         Dim pairs As List(Of Double()) = ExtractCompletePairedNumericRows(ax, ay)
         If pairs.Count = 0 Then Return True
 
-        mat = Global.BESHStatNG.Core.WorksheetCompatibility.UdfNumericPreparation38.RowsToMatrix(pairs, 2)
+        mat = Global.BESHStatNG.Core.WorksheetCompatibility.UdfNumericPreparation.RowsToMatrix(pairs, 2)
         Return True
     End Function
 
@@ -721,7 +721,7 @@ Partial Friend Module UdfDataImport
             Return Array.Empty(Of Double)()
         End If
 
-        Return Global.BESHStatNG.Excel.Common.UdfNumericImportPreparation38.ReadFiniteColumn(
+        Return Global.BESHStatNG.Excel.Common.UdfNumericImportPreparation.ReadFiniteColumn(
             arr.GetLength(0), 0, Function(row) TryGetDouble(arr(row, 0)), initialCapacity:=arr.GetLength(0))
     End Function
 
@@ -747,7 +747,7 @@ Partial Friend Module UdfDataImport
         Dim pairs As List(Of Double()) = ExtractCompletePairedNumericRows(ax, ay)
         If pairs.Count = 0 Then Return Nothing
 
-        Return Global.BESHStatNG.Core.WorksheetCompatibility.UdfNumericPreparation38.RowsToMatrix(pairs, 2)
+        Return Global.BESHStatNG.Core.WorksheetCompatibility.UdfNumericPreparation.RowsToMatrix(pairs, 2)
     End Function
 
     Friend Function ExtractNumericGroupsFromColumnsIgnoringNonNumeric(arg As Object, ByRef err As ExcelError?) As Double()()
@@ -777,7 +777,7 @@ Partial Friend Module UdfDataImport
         Dim r As Integer = arr.GetLength(0)
         Dim c As Integer = arr.GetLength(1)
         If c < 2 Then Return False
-        Return Global.BESHStatNG.Excel.Common.UdfNumericImportPreparation38.ExtractCompleteNumericMatrixCompleteCasesPrepared(
+        Return Global.BESHStatNG.Excel.Common.UdfNumericImportPreparation.ExtractCompleteNumericMatrixCompleteCasesPrepared(
             r, c, Function(row, column) TryGetDouble(arr(row, column)), mat, noRows, noCols)
     End Function
 
@@ -789,7 +789,7 @@ Partial Friend Module UdfDataImport
         Dim rows As Integer = arr.GetLength(0)
         Dim cols As Integer = arr.GetLength(1)
         If rows < 1 OrElse cols < 2 Then Return False
-        Return Global.BESHStatNG.Excel.Common.UdfNumericImportPreparation38.TryReadCompleteNumericMatrixWithHeadersPrepared(
+        Return Global.BESHStatNG.Excel.Common.UdfNumericImportPreparation.TryReadCompleteNumericMatrixWithHeadersPrepared(
             rows, cols, Function(row, column) TryGetDouble(arr(row, column)),
             Function(row, column) Convert.ToString(arr(row, column)).Trim(), mat, names)
     End Function

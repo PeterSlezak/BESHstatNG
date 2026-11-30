@@ -12,7 +12,7 @@ Imports BESHStatNG.Core.Reporting
             If model Is Nothing Then Throw New ArgumentNullException(NameOf(model))
             Return BuildFromReport(model.GetPriorWeightReportV1(meaning))
         End Function
-        Public Function Build(completed As NbConsumerStateCandidateV1, meaning As WeightMeaningV1) As Object(,)
+        Public Function Build(completed As NbConsumerStateCandidate, meaning As WeightMeaningV1) As Object(,)
             If completed Is Nothing Then Throw New ArgumentNullException(NameOf(completed))
             Return BuildFromReport(completed.CreatePriorWeightReport(meaning))
         End Function
@@ -37,7 +37,7 @@ Imports BESHStatNG.Core.Reporting
             Dim p As Integer = If(model.results Is Nothing, 0, model.results.Coeffs_est.Length)
             Return BuildInferenceFromReport(r, p)
         End Function
-        Public Function BuildInference(completed As NbConsumerStateCandidateV1) As Object(,)
+        Public Function BuildInference(completed As NbConsumerStateCandidate) As Object(,)
             If completed Is Nothing Then Throw New ArgumentNullException(NameOf(completed))
             Return completed.CreateJointInferenceReport().ToTable()
         End Function

@@ -23,7 +23,7 @@ Public Class StatisticalOutputSessionTests
         Dim sourceLease = source.Watch(Function() sourceState)
         destination.Watch(Function() targetState)
         Dim events As New List(Of String), writer As New ExcelDnaResultWriter(17, 9), liveOriginRow = 999, acquisitions = 0, bindings = 0
-        Dim guard As New OptionalChartInputGuard61(source, Function() True, {sourceLease}, destination)
+        Dim guard As New OptionalChartInputGuard(source, Function() True, {sourceLease}, destination)
         Using session As New StatisticalOutputSession(guard,
             Function()
                 events.Add("acquire captured target") : acquisitions += 1
@@ -59,7 +59,7 @@ Public Class StatisticalOutputSessionTests
         Dim lease = source.Watch(Function() sourceState)
         destination.Watch(Function() targetState)
         Dim acquired = 0
-        Using session As New StatisticalOutputSession(New OptionalChartInputGuard61(source, Function() current, {lease}, destination),
+        Using session As New StatisticalOutputSession(New OptionalChartInputGuard(source, Function() current, {lease}, destination),
             Function()
                 acquired += 1 : Return New ExcelDnaResultWriter
             End Function)
@@ -84,7 +84,7 @@ Public Class StatisticalOutputSessionTests
         Dim lease = source.Watch(Function() sourceState)
         If Not newWorkbook Then destination.Watch(Function() targetBook, requiresWorksheet:=False)
         Dim original As New ExcelDnaResultWriter(1, 1), acquired = 0
-        Dim guard As New OptionalChartInputGuard61(source, Function() True, {lease}, destination)
+        Dim guard As New OptionalChartInputGuard(source, Function() True, {lease}, destination)
         Using session As New StatisticalOutputSession(guard,
             Function()
                 acquired += 1
@@ -111,7 +111,7 @@ Public Class StatisticalOutputSessionTests
     Public Sub FailedAcquisitionCannotRetryOrReturnAnUnboundWriter(stage As String)
         Dim source As New WindowsDocumentLifecycle, destination As New WindowsDocumentLifecycle, current = True
         Dim acquisitions = 0, bindings = 0, original As New InvalidOperationException("synthetic " & stage)
-        Using session As New StatisticalOutputSession(New OptionalChartInputGuard61(source, Function() current, Nothing, destination),
+        Using session As New StatisticalOutputSession(New OptionalChartInputGuard(source, Function() current, Nothing, destination),
             Function()
                 acquisitions += 1
                 If stage = "acquire" Then Throw original
@@ -156,7 +156,7 @@ Public Class StatisticalOutputSessionTests
             Return Sub() targetDetach += 1
         End Function)
         Dim lease = source.Watch(Function() sourceState)
-        Dim guard As New OptionalChartInputGuard61(source, Function() True, {lease}, destination)
+        Dim guard As New OptionalChartInputGuard(source, Function() True, {lease}, destination)
         guard.AttachDetach(Sub() sourceNoticeDetach += 1)
         Dim acquired = 0
         Dim session As New StatisticalOutputSession(guard, Function()

@@ -1992,7 +1992,7 @@ Namespace nonparametric
         ''' <summary>Separate classical asymptotic blocked Nemenyi result from the last
         ''' completed rank snapshot. Does not recompute ranks or alter MCP/legacy tables.</summary>
         Public Function Nemenyi(Optional alpha As Double = 0.05) As FriedmanNemenyiResult
-            Return FriedmanNemenyi51.Compute(computedSumRanks, computedNemenyiNames, NoBlocks, NoGroups,
+            Return FriedmanNemenyi.Compute(computedSumRanks, computedNemenyiNames, NoBlocks, NoGroups,
                 alpha, computedHasTies, computedNoDiscrimination, computedOmnibusAvailable)
         End Function
 

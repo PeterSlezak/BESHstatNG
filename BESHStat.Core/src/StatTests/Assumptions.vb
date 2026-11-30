@@ -403,68 +403,68 @@ Namespace assumptions
             Dim result As New TestResult With {.TestStatistics1 = Double.NaN, .Pvalue = Double.NaN}
             If x Is Nothing OrElse x.Length < 8 OrElse x.Length > 8192 Then Return result
             Try
-                result.TestStatistics1 = (New AdBoundedArithmeticV3()).Statistic(x)
+                result.TestStatistics1 = (New AndersonDarlingBoundedArithmetic()).Statistic(x)
             Catch ex As ArithmeticException
                 ' Availability is deliberate. Never substitute a p floor, clipping, or a partial statistic.
             End Try
             Return result
         End Function
 
-        Private ReadOnly AdFixedScaleV3 As BigInteger = BigInteger.One << 256
+        Private ReadOnly AndersonDarlingFixedScale As BigInteger = BigInteger.One << 256
 
-        Private Function AdFloorV3(n As BigInteger, d As BigInteger) As BigInteger
+        Private Function AndersonDarlingFloor(n As BigInteger, d As BigInteger) As BigInteger
             Dim r As BigInteger, q As BigInteger = BigInteger.DivRem(n, d, r)
             If Not r.IsZero AndAlso n.Sign <> d.Sign Then q -= BigInteger.One
             Return q
         End Function
-        Private Function AdCeilV3(n As BigInteger, d As BigInteger) As BigInteger
-            Return -AdFloorV3(-n, d)
+        Private Function AndersonDarlingCeiling(n As BigInteger, d As BigInteger) As BigInteger
+            Return -AndersonDarlingFloor(-n, d)
         End Function
 
-        Private Structure AdIntervalV3
+        Private Structure AndersonDarlingInterval
             Public ReadOnly Lower As BigInteger
             Public ReadOnly Upper As BigInteger
             Public Sub New(lo As BigInteger, hi As BigInteger)
                 If lo > hi Then Throw New ArithmeticException("AD_INTERVAL_ORDER")
                 Lower = lo : Upper = hi
             End Sub
-            Public Shared Function IntegerValue(value As Integer) As AdIntervalV3
-                Dim v As BigInteger = New BigInteger(value) * AdFixedScaleV3
-                Return New AdIntervalV3(v, v)
+            Public Shared Function IntegerValue(value As Integer) As AndersonDarlingInterval
+                Dim v As BigInteger = New BigInteger(value) * AndersonDarlingFixedScale
+                Return New AndersonDarlingInterval(v, v)
             End Function
-            Public Shared Operator +(a As AdIntervalV3, b As AdIntervalV3) As AdIntervalV3
-                Return New AdIntervalV3(a.Lower + b.Lower, a.Upper + b.Upper)
+            Public Shared Operator +(a As AndersonDarlingInterval, b As AndersonDarlingInterval) As AndersonDarlingInterval
+                Return New AndersonDarlingInterval(a.Lower + b.Lower, a.Upper + b.Upper)
             End Operator
-            Public Shared Operator -(a As AdIntervalV3) As AdIntervalV3
-                Return New AdIntervalV3(-a.Upper, -a.Lower)
+            Public Shared Operator -(a As AndersonDarlingInterval) As AndersonDarlingInterval
+                Return New AndersonDarlingInterval(-a.Upper, -a.Lower)
             End Operator
-            Public Shared Operator -(a As AdIntervalV3, b As AdIntervalV3) As AdIntervalV3
+            Public Shared Operator -(a As AndersonDarlingInterval, b As AndersonDarlingInterval) As AndersonDarlingInterval
                 Return a + (-b)
             End Operator
-            Public Shared Operator *(a As AdIntervalV3, b As AdIntervalV3) As AdIntervalV3
+            Public Shared Operator *(a As AndersonDarlingInterval, b As AndersonDarlingInterval) As AndersonDarlingInterval
                 Dim aa() As BigInteger = {a.Lower * b.Lower, a.Lower * b.Upper, a.Upper * b.Lower, a.Upper * b.Upper}
-                Return New AdIntervalV3(AdFloorV3(aa.Min(), AdFixedScaleV3), AdCeilV3(aa.Max(), AdFixedScaleV3))
+                Return New AndersonDarlingInterval(AndersonDarlingFloor(aa.Min(), AndersonDarlingFixedScale), AndersonDarlingCeiling(aa.Max(), AndersonDarlingFixedScale))
             End Operator
-            Public Shared Operator /(a As AdIntervalV3, b As AdIntervalV3) As AdIntervalV3
+            Public Shared Operator /(a As AndersonDarlingInterval, b As AndersonDarlingInterval) As AndersonDarlingInterval
                 If b.Lower <= BigInteger.Zero AndAlso b.Upper >= BigInteger.Zero Then Throw New ArithmeticException("AD_INTERVAL_ZERO_DIVISOR")
                 Dim lower(3) As BigInteger, upper(3) As BigInteger, j As Integer = 0
                 For Each n As BigInteger In New BigInteger() {a.Lower, a.Upper}
                     For Each d As BigInteger In New BigInteger() {b.Lower, b.Upper}
-                        lower(j) = AdFloorV3(n * AdFixedScaleV3, d)
-                        upper(j) = AdCeilV3(n * AdFixedScaleV3, d)
+                        lower(j) = AndersonDarlingFloor(n * AndersonDarlingFixedScale, d)
+                        upper(j) = AndersonDarlingCeiling(n * AndersonDarlingFixedScale, d)
                         j += 1
                     Next
                 Next
-                Return New AdIntervalV3(lower.Min(), upper.Max())
+                Return New AndersonDarlingInterval(lower.Min(), upper.Max())
             End Operator
         End Structure
 
-        Private NotInheritable Class AdBoundedArithmeticV3
-            Private ReadOnly one As AdIntervalV3 = AdIntervalV3.IntegerValue(1)
-            Private ReadOnly two As AdIntervalV3 = AdIntervalV3.IntegerValue(2)
-            Private ReadOnly logTwo As AdIntervalV3
-            Private ReadOnly logTwoPi As AdIntervalV3
-            Private ReadOnly inverseSqrtTwoPi As AdIntervalV3
+        Private NotInheritable Class AndersonDarlingBoundedArithmetic
+            Private ReadOnly one As AndersonDarlingInterval = AndersonDarlingInterval.IntegerValue(1)
+            Private ReadOnly two As AndersonDarlingInterval = AndersonDarlingInterval.IntegerValue(2)
+            Private ReadOnly logTwo As AndersonDarlingInterval
+            Private ReadOnly logTwoPi As AndersonDarlingInterval
+            Private ReadOnly inverseSqrtTwoPi As AndersonDarlingInterval
             Private ReadOnly tiny As BigInteger = BigInteger.One << 64
             Private work As Integer
             Private Sub Tick()
@@ -473,30 +473,30 @@ Namespace assumptions
             End Sub
             Public Sub New()
                 logTwo = LogUnit(two)
-                Dim pi As AdIntervalV3 = I(16) * AtanReciprocal(5) - I(4) * AtanReciprocal(239)
+                Dim pi As AndersonDarlingInterval = I(16) * AtanReciprocal(5) - I(4) * AtanReciprocal(239)
                 logTwoPi = LogInterval(two * pi)
                 inverseSqrtTwoPi = one / SqrtInterval(two * pi)
             End Sub
-            Private Shared Function I(value As Integer) As AdIntervalV3
-                Return AdIntervalV3.IntegerValue(value)
+            Private Shared Function I(value As Integer) As AndersonDarlingInterval
+                Return AndersonDarlingInterval.IntegerValue(value)
             End Function
-            Private Shared Function AbsMax(a As AdIntervalV3) As BigInteger
+            Private Shared Function AbsMax(a As AndersonDarlingInterval) As BigInteger
                 Return BigInteger.Max(BigInteger.Abs(a.Lower), BigInteger.Abs(a.Upper))
             End Function
-            Private Shared Function HullWithZero(a As AdIntervalV3) As AdIntervalV3
-                Return New AdIntervalV3(BigInteger.Min(BigInteger.Zero, a.Lower), BigInteger.Max(BigInteger.Zero, a.Upper))
+            Private Shared Function HullWithZero(a As AndersonDarlingInterval) As AndersonDarlingInterval
+                Return New AndersonDarlingInterval(BigInteger.Min(BigInteger.Zero, a.Lower), BigInteger.Max(BigInteger.Zero, a.Upper))
             End Function
-            Private Function AtanReciprocal(divisor As Integer) As AdIntervalV3
-                Dim total As AdIntervalV3 = I(0), power As BigInteger = New BigInteger(divisor)
+            Private Function AtanReciprocal(divisor As Integer) As AndersonDarlingInterval
+                Dim total As AndersonDarlingInterval = I(0), power As BigInteger = New BigInteger(divisor)
                 For k As Integer = 0 To 1023
                     Tick()
                     Dim denominator As BigInteger = power * New BigInteger(2 * k + 1)
-                    Dim term As New AdIntervalV3(AdFloorV3(AdFixedScaleV3, denominator), AdCeilV3(AdFixedScaleV3, denominator))
+                    Dim term As New AndersonDarlingInterval(AndersonDarlingFloor(AndersonDarlingFixedScale, denominator), AndersonDarlingCeiling(AndersonDarlingFixedScale, denominator))
                     If (k And 1) = 1 Then term = -term
                     total = total + term
                     power *= New BigInteger(divisor * divisor)
                     Dim nextDenominator As BigInteger = power * New BigInteger(2 * k + 3)
-                    Dim nextTerm As New AdIntervalV3(AdFloorV3(AdFixedScaleV3, nextDenominator), AdCeilV3(AdFixedScaleV3, nextDenominator))
+                    Dim nextTerm As New AndersonDarlingInterval(AndersonDarlingFloor(AndersonDarlingFixedScale, nextDenominator), AndersonDarlingCeiling(AndersonDarlingFixedScale, nextDenominator))
                     If (k And 1) = 0 Then nextTerm = -nextTerm
                     If AbsMax(nextTerm) <= BigInteger.One Then Return total + HullWithZero(nextTerm)
                 Next
@@ -514,54 +514,54 @@ Namespace assumptions
                 Next
                 Throw New ArithmeticException("AD_SQRT_WORK_BOUND")
             End Function
-            Private Shared Function SqrtInterval(a As AdIntervalV3) As AdIntervalV3
+            Private Shared Function SqrtInterval(a As AndersonDarlingInterval) As AndersonDarlingInterval
                 If a.Lower.Sign < 0 Then Throw New ArithmeticException("AD_SQRT_INTERVAL_DOMAIN")
-                Dim lo As BigInteger = IntegerSqrt(a.Lower * AdFixedScaleV3)
-                Dim hi As BigInteger = IntegerSqrt(a.Upper * AdFixedScaleV3)
-                If hi * hi < a.Upper * AdFixedScaleV3 Then hi += BigInteger.One
-                Return New AdIntervalV3(lo, hi)
+                Dim lo As BigInteger = IntegerSqrt(a.Lower * AndersonDarlingFixedScale)
+                Dim hi As BigInteger = IntegerSqrt(a.Upper * AndersonDarlingFixedScale)
+                If hi * hi < a.Upper * AndersonDarlingFixedScale Then hi += BigInteger.One
+                Return New AndersonDarlingInterval(lo, hi)
             End Function
-            Private Function LogUnit(a As AdIntervalV3) As AdIntervalV3
-                Dim y As AdIntervalV3 = (a - one) / (a + one)
-                If y.Lower.Sign < 0 OrElse y.Upper >= AdFixedScaleV3 Then Throw New ArithmeticException("AD_LOG_UNIT_DOMAIN")
-                Dim square As AdIntervalV3 = y * y, power As AdIntervalV3 = y, total As AdIntervalV3 = y
+            Private Function LogUnit(a As AndersonDarlingInterval) As AndersonDarlingInterval
+                Dim y As AndersonDarlingInterval = (a - one) / (a + one)
+                If y.Lower.Sign < 0 OrElse y.Upper >= AndersonDarlingFixedScale Then Throw New ArithmeticException("AD_LOG_UNIT_DOMAIN")
+                Dim square As AndersonDarlingInterval = y * y, power As AndersonDarlingInterval = y, total As AndersonDarlingInterval = y
                 For k As Integer = 1 To 1023
                     Tick()
                     power = power * square
                     total = total + power / I(2 * k + 1)
-                    Dim remainder As AdIntervalV3 = two * power * square / (I(2 * k + 3) * (one - square))
-                    If remainder.Upper <= tiny Then Return two * total + New AdIntervalV3(BigInteger.Zero, remainder.Upper)
+                    Dim remainder As AndersonDarlingInterval = two * power * square / (I(2 * k + 3) * (one - square))
+                    If remainder.Upper <= tiny Then Return two * total + New AndersonDarlingInterval(BigInteger.Zero, remainder.Upper)
                 Next
                 Throw New ArithmeticException("AD_LOG_WORK_BOUND")
             End Function
-            Private Function LogPoint(value As BigInteger) As AdIntervalV3
+            Private Function LogPoint(value As BigInteger) As AndersonDarlingInterval
                 If value.Sign <= 0 Then Throw New ArithmeticException("AD_LOG_DOMAIN")
                 Dim exponent As Integer = 0, lo As BigInteger = value, hi As BigInteger = value
-                While lo < AdFixedScaleV3
+                While lo < AndersonDarlingFixedScale
                     lo <<= 1 : hi <<= 1 : exponent -= 1
                 End While
-                While hi > 2 * AdFixedScaleV3
-                    lo = AdFloorV3(lo, New BigInteger(2)) : hi = AdCeilV3(hi, New BigInteger(2)) : exponent += 1
+                While hi > 2 * AndersonDarlingFixedScale
+                    lo = AndersonDarlingFloor(lo, New BigInteger(2)) : hi = AndersonDarlingCeiling(hi, New BigInteger(2)) : exponent += 1
                 End While
-                If lo < AdFixedScaleV3 Then Throw New ArithmeticException("AD_LOG_NORMALIZATION")
-                Return LogUnit(New AdIntervalV3(lo, hi)) + I(exponent) * logTwo
+                If lo < AndersonDarlingFixedScale Then Throw New ArithmeticException("AD_LOG_NORMALIZATION")
+                Return LogUnit(New AndersonDarlingInterval(lo, hi)) + I(exponent) * logTwo
             End Function
-            Private Function LogInterval(a As AdIntervalV3) As AdIntervalV3
-                Return New AdIntervalV3(LogPoint(a.Lower).Lower, LogPoint(a.Upper).Upper)
+            Private Function LogInterval(a As AndersonDarlingInterval) As AndersonDarlingInterval
+                Return New AndersonDarlingInterval(LogPoint(a.Lower).Lower, LogPoint(a.Upper).Upper)
             End Function
-            Private Function ExpNegativePoint(value As BigInteger) As AdIntervalV3
+            Private Function ExpNegativePoint(value As BigInteger) As AndersonDarlingInterval
                 If value.Sign > 0 Then Throw New ArithmeticException("AD_EXP_POSITIVE_DOMAIN")
-                Dim exponent As Integer = 0, reduced As New AdIntervalV3(-value, -value)
-                While reduced.Upper > AdFixedScaleV3 / New BigInteger(8)
+                Dim exponent As Integer = 0, reduced As New AndersonDarlingInterval(-value, -value)
+                While reduced.Upper > AndersonDarlingFixedScale / New BigInteger(8)
                     reduced = reduced / two : exponent += 1
                     If exponent > 32 Then Throw New ArithmeticException("AD_EXP_RANGE_BOUND")
                 End While
-                Dim term As AdIntervalV3 = one, total As AdIntervalV3 = one
+                Dim term As AndersonDarlingInterval = one, total As AndersonDarlingInterval = one
                 For k As Integer = 1 To 1023
                     Tick()
                     term = -term * reduced / I(k)
                     total = total + term
-                    Dim nextTerm As AdIntervalV3 = -term * reduced / I(k + 1)
+                    Dim nextTerm As AndersonDarlingInterval = -term * reduced / I(k + 1)
                     If AbsMax(nextTerm) <= tiny Then
                         total = total + HullWithZero(nextTerm)
                         For j As Integer = 1 To exponent
@@ -572,47 +572,47 @@ Namespace assumptions
                 Next
                 Throw New ArithmeticException("AD_EXP_WORK_BOUND")
             End Function
-            Private Function ExpNegativeInterval(a As AdIntervalV3) As AdIntervalV3
-                Return New AdIntervalV3(ExpNegativePoint(a.Lower).Lower, ExpNegativePoint(a.Upper).Upper)
+            Private Function ExpNegativeInterval(a As AndersonDarlingInterval) As AndersonDarlingInterval
+                Return New AndersonDarlingInterval(ExpNegativePoint(a.Lower).Lower, ExpNegativePoint(a.Upper).Upper)
             End Function
-            Private Function MillsLogTail(t As AdIntervalV3) As AdIntervalV3
-                Dim term As AdIntervalV3 = one, total As AdIntervalV3 = one, square As AdIntervalV3 = t * t
+            Private Function MillsLogTail(t As AndersonDarlingInterval) As AndersonDarlingInterval
+                Dim term As AndersonDarlingInterval = one, total As AndersonDarlingInterval = one, square As AndersonDarlingInterval = t * t
                 For k As Integer = 1 To 4095
                     Tick()
                     term = -term * I(2 * k - 1) / square
                     total = total + term
-                    Dim nextTerm As AdIntervalV3 = -term * I(2 * k + 1) / square
+                    Dim nextTerm As AndersonDarlingInterval = -term * I(2 * k + 1) / square
                     If AbsMax(nextTerm) >= AbsMax(term) OrElse AbsMax(nextTerm) <= tiny Then
-                        Dim series As AdIntervalV3 = total + HullWithZero(nextTerm)
+                        Dim series As AndersonDarlingInterval = total + HullWithZero(nextTerm)
                         Return -square / two - LogInterval(t) - logTwoPi / two + LogInterval(series)
                     End If
                 Next
                 Throw New ArithmeticException("AD_MILLS_WORK_BOUND")
             End Function
-            Private Function NegativeCdf(t As AdIntervalV3) As AdIntervalV3
-                Dim term As AdIntervalV3 = t, total As AdIntervalV3 = t, square As AdIntervalV3 = t * t
+            Private Function NegativeCdf(t As AndersonDarlingInterval) As AndersonDarlingInterval
+                Dim term As AndersonDarlingInterval = t, total As AndersonDarlingInterval = t, square As AndersonDarlingInterval = t * t
                 For k As Integer = 1 To 4095
                     Tick()
                     term = -term * square / I(2 * k)
                     total = total + term / I(2 * k + 1)
-                    Dim nextTerm As AdIntervalV3 = -term * square / (I(2 * k + 2) * I(2 * k + 3))
+                    Dim nextTerm As AndersonDarlingInterval = -term * square / (I(2 * k + 2) * I(2 * k + 3))
                     If AbsMax(nextTerm) <= tiny AndAlso k > 32 Then Return one / two - inverseSqrtTwoPi * (total + HullWithZero(nextTerm))
                 Next
                 Throw New ArithmeticException("AD_CDF_WORK_BOUND")
             End Function
-            Private Function LogCdfPoint(value As BigInteger) As AdIntervalV3
-                Dim t As New AdIntervalV3(BigInteger.Abs(value), BigInteger.Abs(value))
-                If t.Lower >= 8 * AdFixedScaleV3 Then
-                    Dim tail As AdIntervalV3 = MillsLogTail(t)
+            Private Function LogCdfPoint(value As BigInteger) As AndersonDarlingInterval
+                Dim t As New AndersonDarlingInterval(BigInteger.Abs(value), BigInteger.Abs(value))
+                If t.Lower >= 8 * AndersonDarlingFixedScale Then
+                    Dim tail As AndersonDarlingInterval = MillsLogTail(t)
                     If value.Sign < 0 Then Return tail
                     Return LogInterval(one - ExpNegativeInterval(tail))
                 End If
-                Dim probability As AdIntervalV3 = NegativeCdf(t)
+                Dim probability As AndersonDarlingInterval = NegativeCdf(t)
                 If value.Sign > 0 Then probability = one - probability
                 Return LogInterval(probability)
             End Function
-            Private Function LogCdf(a As AdIntervalV3) As AdIntervalV3
-                Return New AdIntervalV3(LogCdfPoint(a.Lower).Lower, LogCdfPoint(a.Upper).Upper)
+            Private Function LogCdf(a As AndersonDarlingInterval) As AndersonDarlingInterval
+                Return New AndersonDarlingInterval(LogCdfPoint(a.Lower).Lower, LogCdfPoint(a.Upper).Upper)
             End Function
             Private Shared Function ExactFixed(value As Double, scaleExponent As Integer, ByRef ok As Boolean) As BigInteger
                 If Double.IsNaN(value) OrElse Double.IsInfinity(value) Then
@@ -647,31 +647,31 @@ Namespace assumptions
                 Dim raw As Long = BitConverter.DoubleToInt64Bits(maximum)
                 Dim exponent As Integer = CInt((raw >> 52) And &H7FFL)
                 exponent = If(exponent = 0, -1022, exponent - 1023)
-                Dim normalized(copy.Length - 1) As AdIntervalV3, total As AdIntervalV3 = I(0), ok As Boolean = True
+                Dim normalized(copy.Length - 1) As AndersonDarlingInterval, total As AndersonDarlingInterval = I(0), ok As Boolean = True
                 For j As Integer = 0 To copy.Length - 1
                     Dim fixed As BigInteger = ExactFixed(copy(j), exponent, ok)
                     If Not ok Then Return Double.NaN
-                    normalized(j) = New AdIntervalV3(fixed, fixed)
+                    normalized(j) = New AndersonDarlingInterval(fixed, fixed)
                     total = total + normalized(j)
                 Next
-                Dim n As Integer = copy.Length, mean As AdIntervalV3 = total / I(n), variance As AdIntervalV3 = I(0)
+                Dim n As Integer = copy.Length, mean As AndersonDarlingInterval = total / I(n), variance As AndersonDarlingInterval = I(0)
                 For j As Integer = 0 To n - 1
                     normalized(j) = normalized(j) - mean
-                    Dim square As AdIntervalV3 = normalized(j) * normalized(j)
-                    If square.Lower.Sign < 0 Then square = New AdIntervalV3(BigInteger.Zero, square.Upper)
+                    Dim square As AndersonDarlingInterval = normalized(j) * normalized(j)
+                    If square.Lower.Sign < 0 Then square = New AndersonDarlingInterval(BigInteger.Zero, square.Upper)
                     variance = variance + square
                 Next
                 variance = variance / I(n - 1)
                 If variance.Lower.Sign <= 0 Then Return Double.NaN
-                Dim sd As AdIntervalV3 = SqrtInterval(variance), logs(n - 1) As AdIntervalV3, reverseLogs(n - 1) As AdIntervalV3
-                Dim cache As New Dictionary(Of String, AdIntervalV3)(StringComparer.Ordinal)
+                Dim sd As AndersonDarlingInterval = SqrtInterval(variance), logs(n - 1) As AndersonDarlingInterval, reverseLogs(n - 1) As AndersonDarlingInterval
+                Dim cache As New Dictionary(Of String, AndersonDarlingInterval)(StringComparer.Ordinal)
                 For j As Integer = 0 To n - 1
-                    Dim z As AdIntervalV3 = normalized(j) / sd
+                    Dim z As AndersonDarlingInterval = normalized(j) / sd
                     Dim key As String = z.Lower.ToString(Globalization.CultureInfo.InvariantCulture) & ":" & z.Upper.ToString(Globalization.CultureInfo.InvariantCulture)
                     If Not cache.TryGetValue(key, logs(j)) Then
                         logs(j) = LogCdf(z) : cache.Add(key, logs(j))
                     End If
-                    Dim negative As AdIntervalV3 = -z
+                    Dim negative As AndersonDarlingInterval = -z
                     key = negative.Lower.ToString(Globalization.CultureInfo.InvariantCulture) & ":" & negative.Upper.ToString(Globalization.CultureInfo.InvariantCulture)
                     If Not cache.TryGetValue(key, reverseLogs(j)) Then
                         reverseLogs(j) = LogCdf(negative) : cache.Add(key, reverseLogs(j))
@@ -681,14 +681,14 @@ Namespace assumptions
                 For j As Integer = 0 To n - 1
                     total = total + I(2 * j + 1) * (logs(j) + reverseLogs(n - 1 - j))
                 Next
-                Dim statisticInterval As AdIntervalV3 = (-I(n) - total / I(n)) * (one + I(3) / (I(4) * I(n)) + I(9) / (I(4) * I(n) * I(n)))
+                Dim statisticInterval As AndersonDarlingInterval = (-I(n) - total / I(n)) * (one + I(3) / (I(4) * I(n)) + I(9) / (I(4) * I(n) * I(n)))
                 If statisticInterval.Lower.Sign < 0 Then Return Double.NaN
                 Dim midpoint As BigInteger = (statisticInterval.Lower + statisticInterval.Upper) / New BigInteger(2)
-                Dim answer As Double = CType(midpoint, Double) / CType(AdFixedScaleV3, Double)
+                Dim answer As Double = CType(midpoint, Double) / CType(AndersonDarlingFixedScale, Double)
                 Dim exactAnswer As BigInteger = ExactFixed(answer, 0, ok)
                 If Not ok OrElse Double.IsNaN(answer) OrElse Double.IsInfinity(answer) Then Return Double.NaN
                 Dim errorBound As BigInteger = BigInteger.Max(BigInteger.Abs(exactAnswer - statisticInterval.Lower), BigInteger.Abs(exactAnswer - statisticInterval.Upper))
-                Dim budget As BigInteger = AdFloorV3(AdFixedScaleV3 + statisticInterval.Lower, New BigInteger(10000000000L))
+                Dim budget As BigInteger = AndersonDarlingFloor(AndersonDarlingFixedScale + statisticInterval.Lower, New BigInteger(10000000000L))
                 If errorBound > budget Then Return Double.NaN
                 Return answer
             End Function
@@ -1185,8 +1185,8 @@ Namespace assumptions
         ''' Console.WriteLine("p-value: "  result.Pvalue)
         ''' </example>
         Public Function MauchlyTest(arData(,) As Double) As TestResult
-            If arData IsNot Nothing AndAlso arData.GetLength(1) = 3 Then Return MauchlyQ2GaussianC6(arData)
-            If arData IsNot Nothing AndAlso arData.GetLength(1) > 3 Then Return MauchlyQGreaterTwoR451C7(arData)
+            If arData IsNot Nothing AndAlso arData.GetLength(1) = 3 Then Return MauchlyQ2Gaussian(arData)
+            If arData IsNot Nothing AndAlso arData.GetLength(1) > 3 Then Return MauchlyQGreaterTwoR451(arData)
             Dim out = New TestResult, i As Integer, Den As Double
 
             Dim NoSub As Integer = arData.GetLength(0)
@@ -1214,7 +1214,7 @@ Namespace assumptions
 
         ' NONSHIPPING C7: independently derived one-way complete Gaussian subject route.
         ' R 4.5.1 second-order approximation; not exact generic q>2 null calibration.
-        Private Structure MauchlyR451WorkspaceC7
+        Private Structure MauchlyR451WorkspaceData
             Public W As Double, LogW As Double, Rho As Double, Z As Double, Df As Double
             Public W2 As Double, P1 As Double, P2 As Double, P As Double, LogP As Double
             Public Condition As Double, LogWErrorBudget As Double
@@ -1222,8 +1222,8 @@ Namespace assumptions
             Public Status As String
         End Structure
 
-        Friend Function MauchlyR451DetailsC7(data(,) As Double) As Object(,)
-            Dim r As MauchlyR451WorkspaceC7 = MauchlyR451Workspace(data)
+        Friend Function MauchlyR451Details(data(,) As Double) As Object(,)
+            Dim r As MauchlyR451WorkspaceData = MauchlyR451Workspace(data)
             Return New Object(,) {{"Status", r.Status}, {"W", r.W}, {"logW", r.LogW},
                 {"rho", r.Rho}, {"z", r.Z}, {"df", r.Df}, {"w2", r.W2},
                 {"p1", r.P1}, {"p2", r.P2}, {"p", r.P}, {"logP", r.LogP},
@@ -1231,13 +1231,13 @@ Namespace assumptions
                 {"logW_error_budget", r.LogWErrorBudget}}
         End Function
 
-        Private Function MauchlyQGreaterTwoR451C7(data(,) As Double) As TestResult
-            Dim r As MauchlyR451WorkspaceC7 = MauchlyR451Workspace(data)
+        Private Function MauchlyQGreaterTwoR451(data(,) As Double) As TestResult
+            Dim r As MauchlyR451WorkspaceData = MauchlyR451Workspace(data)
             Return New TestResult With {.TestStatistics1 = r.Z, .Pvalue = r.P}
         End Function
 
-        Private Function MauchlyR451Workspace(data(,) As Double) As MauchlyR451WorkspaceC7
-            Dim r As New MauchlyR451WorkspaceC7 With {.W = Double.NaN, .LogW = Double.NaN,
+        Private Function MauchlyR451Workspace(data(,) As Double) As MauchlyR451WorkspaceData
+            Dim r As New MauchlyR451WorkspaceData With {.W = Double.NaN, .LogW = Double.NaN,
                 .Rho = Double.NaN, .Z = Double.NaN, .Df = Double.NaN, .W2 = Double.NaN,
                 .P1 = Double.NaN, .P2 = Double.NaN, .P = Double.NaN, .LogP = Double.NaN,
                 .Condition = Double.NaN, .LogWErrorBudget = Double.NaN, .Status = "UNAVAILABLE_INPUT_DOMAIN"}
@@ -1341,8 +1341,8 @@ Namespace assumptions
             End If
             Dim z As Double = -r.Nu * r.Rho * logW
             If Double.IsInfinity(z) OrElse Double.IsNaN(z) Then Return r
-            Dim logP1 As Double = MauchlyLogChiSquareSfC7(z, r.Df)
-            Dim logP2 As Double = MauchlyLogChiSquareSfC7(z, r.Df + 4.0R)
+            Dim logP1 As Double = MauchlyLogChiSquareSf(z, r.Df)
+            Dim logP2 As Double = MauchlyLogChiSquareSf(z, r.Df + 4.0R)
             If Double.IsNaN(logP1) OrElse Double.IsNaN(logP2) Then
                 r.Status = "UNAVAILABLE_UPPER_GAMMA" : Return r
             End If
@@ -1367,7 +1367,7 @@ Namespace assumptions
             Return r
         End Function
 
-        Private Function MauchlyLogChiSquareSfC7(z As Double, df As Double) As Double
+        Private Function MauchlyLogChiSquareSf(z As Double, df As Double) As Double
             If z = 0.0R Then Return 0.0R
             Dim a As Double = df / 2.0R, x As Double = z / 2.0R
             Dim probability As Double = Global.BESHStatNG.Core.StatisticalSpecialFunctions.UpperIncompleteGamma(a, x)
@@ -1389,7 +1389,7 @@ Namespace assumptions
             Return Double.NaN
         End Function
 
-        Private Function MauchlyQ2GaussianC6(arData(,) As Double) As TestResult
+        Private Function MauchlyQ2Gaussian(arData(,) As Double) As TestResult
             Dim out As New TestResult With {.TestStatistics1 = Double.NaN, .Pvalue = Double.NaN}
             Dim n As Integer = arData.GetLength(0), p As Integer = arData.GetLength(1) - 1
             If p <> 2 OrElse n <= p Then Return out

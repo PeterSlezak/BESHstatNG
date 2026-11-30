@@ -616,7 +616,7 @@ Namespace contingencytable
             Next
             ' NONSHIPPING C8 policy: independently derived conditional tail inversion.
             ' Sample cross-product OR is retained; no conditional-MLE substitution.
-            Dim conditional = ConditionalOddsIntervalCandidateC8.Compute(table, alpha, False)
+            Dim conditional = ConditionalOddsIntervalCandidate.Compute(table, alpha, False)
             Dim a As Double = table(0, 0), b As Double = table(0, 1), c As Double = table(1, 0), d As Double = table(1, 1)
             Dim woolf As New ConfidenceIntervalResult With {.alpha = alpha, .Estimate = conditional.Estimate,
                 .LowerLimit = Double.NaN, .UpperLimit = Double.NaN}

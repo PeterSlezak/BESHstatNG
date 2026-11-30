@@ -2695,9 +2695,9 @@ Public Class CoxPH
     ''' and fitted beta. The detached snapshot owns its arrays and survives refits.
     ''' Caller must retain the fitted model input unchanged until capture.
     ''' </summary>
-    Public Function CreateStratifiedPredictionSnapshotC13() As CoxStratifiedPredictionC13
+    Public Function CreateStratifiedPredictionSnapshot() As CoxStratifiedPrediction
         If Me.pCoefficients Is Nothing OrElse Not Me.pConverged Then Throw New InvalidOperationException("A converged fitted model is required.")
-        Return New CoxStratifiedPredictionC13(Me.pCoefficients, Me.ComputeBaseline(False))
+        Return New CoxStratifiedPrediction(Me.pCoefficients, Me.ComputeBaseline(False))
     End Function
 
     Public Function BaseSurvivalForPloting(inX(,) As Double) As Double(,)

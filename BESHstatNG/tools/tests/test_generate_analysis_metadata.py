@@ -1,4 +1,4 @@
-"""Batch 00.02B: reproducible, metadata-only VB source projection."""
+"""reproducible, metadata-only VB source projection."""
 from __future__ import annotations
 import importlib.util
 from pathlib import Path

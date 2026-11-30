@@ -55,7 +55,7 @@ Namespace graphics
                                             Optional left As Double = 420, Optional top As Double = 20,
                                             Optional width As Double = 720, Optional height As Double = 420)
             If ws Is Nothing OrElse projection Is Nothing OrElse projection.Count = 0 Then Return
-            Dim spec As New PsmLoveChartSpec35(projection)
+            Dim spec As New PsmLoveChartSpec(projection)
             Dim yValues = spec.YValues
             Dim xBefore = spec.Before
             Dim xAfterMatching = spec.AfterMatching
@@ -145,7 +145,7 @@ Namespace graphics
             ch.SeriesCollection.NewSeries()
             Dim s As Series = CType(ch.SeriesCollection(ch.SeriesCollection.Count), Series)
             With s
-                .Name = PsmLoveChartSpec35.ThresholdSeriesName
+                .Name = PsmLoveChartSpec.ThresholdSeriesName
                 .XValues = PsmLoveSeriesPolicy.ThresholdReference(threshold, n).XValues
                 .Values = PsmLoveSeriesPolicy.ThresholdReference(threshold, n).YValues
                 .ChartType = XlChartType.xlXYScatterLinesNoMarkers
@@ -161,10 +161,10 @@ Namespace graphics
             If series Is Nothing OrElse labels Is Nothing OrElse labels.Length = 0 Then Return
             Try
                 series.ApplyDataLabels()
-                For Each ordinal As Integer In ComparisonChartPolicy35.LabelOrdinals(labels.Length, series.Points.Count)
-                    Dim i As Integer = ComparisonChartPolicy35.PointIndex(ordinal)
+                For Each ordinal As Integer In ComparisonChartPolicy.LabelOrdinals(labels.Length, series.Points.Count)
+                    Dim i As Integer = ComparisonChartPolicy.PointIndex(ordinal)
                     Dim pt As Point = CType(series.Points(i), Point)
-                    pt.DataLabel.Text = ComparisonChartPolicy35.LabelAt(labels, ordinal).Text
+                    pt.DataLabel.Text = ComparisonChartPolicy.LabelAt(labels, ordinal).Text
                     pt.DataLabel.Position = XlDataLabelPosition.xlLabelPositionRight
                     pt.DataLabel.Font.Size = 8
                 Next

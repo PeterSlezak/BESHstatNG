@@ -260,13 +260,13 @@ Namespace Multivariate
         Private pRotationTransform(,) As Double
         Private pCommunalities() As Double
         Private pInitialCommunalities() As Double
-        Public ReadOnly Property GeneralizedLeastSquaresDiagnostics As JointCovarianceGlsC11.FitDiagnostics
+        Public ReadOnly Property GeneralizedLeastSquaresDiagnostics As JointCovarianceGls.FitDiagnostics
             Get
-                Return If(pGlsDiagnostics Is Nothing, Nothing, New JointCovarianceGlsC11.FitDiagnostics(pGlsDiagnostics))
+                Return If(pGlsDiagnostics Is Nothing, Nothing, New JointCovarianceGls.FitDiagnostics(pGlsDiagnostics))
             End Get
         End Property
 
-        Private pGlsDiagnostics As JointCovarianceGlsC11.FitResult
+        Private pGlsDiagnostics As JointCovarianceGls.FitResult
         Private pUniquenesses() As Double
         Private pCommonVarianceMatrix(,) As Double
         Private pReproducedMatrix(,) As Double
@@ -1808,7 +1808,7 @@ Namespace Multivariate
         ''' </summary>
         Public Property MethodLabel As String
 
-        Public Property GlsDiagnostics As JointCovarianceGlsC11.FitResult
+        Public Property GlsDiagnostics As JointCovarianceGls.FitResult
 
         ''' <summary>
         ''' Gets or sets the unrotated loading matrix on the metric of the supplied analysis matrix.
@@ -2024,7 +2024,7 @@ Namespace Multivariate
             Dim diagS() As Double = MultivariateShared.DiagonalValues(analysisMatrix)
             Dim h2Start() As Double = GetStartingCommunalities(analysisMatrix, correlationMatrix, initialCommunalities)
             Dim psiStart() As Double = BuildUniquenessVector(diagS, h2Start, epsilon)
-            Dim fit = JointCovarianceGlsC11.Fit(analysisMatrix, numberOfFactors, psiStart, maxIterations, epsilon)
+            Dim fit = JointCovarianceGls.Fit(analysisMatrix, numberOfFactors, psiStart, maxIterations, epsilon)
             Dim result As New AdvancedFactorExtractionResult With {
                 .Method = AdvancedFactorExtractionFamily.GeneralizedLeastSquares,
                 .MethodLabel = "Normal-theory joint covariance GLS",

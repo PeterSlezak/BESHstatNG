@@ -31,12 +31,12 @@ Namespace graphics
             Dim initialEigenvalues() As Double = model.InitialEigenvalues
             If initialEigenvalues Is Nothing OrElse initialEigenvalues.Length = 0 Then Exit Sub
 
-            Dim factorAxis() As Integer = MultivariatePlotGeometry37.ComponentAxis(initialEigenvalues.Length)
-            Dim initialPct() As Double = MultivariatePlotGeometry37.InitialFactorPercent(initialEigenvalues, model.WorkingMatrix)
+            Dim factorAxis() As Integer = MultivariatePlotGeometry.ComponentAxis(initialEigenvalues.Length)
+            Dim initialPct() As Double = MultivariatePlotGeometry.InitialFactorPercent(initialEigenvalues, model.WorkingMatrix)
 
             AppGlobals.app.Charts.Add()
             With AppGlobals.app.ActiveWorkbook.ActiveChart
-                .Name = MultivariateChartPresentation37.ScreeName
+                .Name = MultivariateChartPresentation.ScreeName
                 .ChartType = XlChartType.xlXYScatter
 
                 Do Until .SeriesCollection.Count = 0
@@ -47,7 +47,7 @@ Namespace graphics
                 With .SeriesCollection(1)
                     .XValues = factorAxis
                     .Values = initialPct
-                    .Name = MultivariateChartPresentation37.InitialVarianceSeriesName
+                    .Name = MultivariateChartPresentation.InitialVarianceSeriesName
                     .Format.Line.Weight = 1.5
                     .MarkerStyle = 8
                     .MarkerSize = 5
@@ -57,7 +57,7 @@ Namespace graphics
 
                     For i As Integer = 0 To initialEigenvalues.Length - 1
                         .Points(i + 1).HasDataLabel = True
-                        .Points(i + 1).DataLabel.Text = MultivariateChartPresentation37.PercentLabel(initialPct(i))
+                        .Points(i + 1).DataLabel.Text = MultivariateChartPresentation.PercentLabel(initialPct(i))
                         .Points(i + 1).DataLabel.Position = XlDataLabelPosition.xlLabelPositionAbove
                         .Points(i + 1).DataLabel.Font.Size = 12
                     Next
@@ -70,17 +70,17 @@ Namespace graphics
 
                 .Axes(XlAxisType.xlValue, XlAxisGroup.xlPrimary).HasTitle = False
                 .Axes(XlAxisType.xlValue, XlAxisGroup.xlPrimary).HasTitle = True
-                .Axes(XlAxisType.xlValue, XlAxisGroup.xlPrimary).AxisTitle.Text = MultivariateChartPresentation37.VarianceAxisTitle
+                .Axes(XlAxisType.xlValue, XlAxisGroup.xlPrimary).AxisTitle.Text = MultivariateChartPresentation.VarianceAxisTitle
                 .Axes(XlAxisType.xlValue, XlAxisGroup.xlPrimary).AxisTitle.Font.Size = 16
                 .Axes(XlAxisType.xlValue, XlAxisGroup.xlPrimary).TickLabels.Font.Size = 14
                 .Axes(XlAxisType.xlCategory, XlAxisGroup.xlPrimary).HasTitle = False
                 .Axes(XlAxisType.xlCategory, XlAxisGroup.xlPrimary).HasTitle = True
-                .Axes(XlAxisType.xlCategory, XlAxisGroup.xlPrimary).AxisTitle.Text = MultivariateChartPresentation37.FactorAxisTitle
+                .Axes(XlAxisType.xlCategory, XlAxisGroup.xlPrimary).AxisTitle.Text = MultivariateChartPresentation.FactorAxisTitle
                 .Axes(XlAxisType.xlCategory, XlAxisGroup.xlPrimary).AxisTitle.Font.Size = 16
                 .Axes(XlAxisType.xlCategory, XlAxisGroup.xlPrimary).TickLabels.Font.Size = 14
                 .HasTitle = False
                 .HasTitle = True
-                .ChartTitle.Text = MultivariateChartPresentation37.ScreeName
+                .ChartTitle.Text = MultivariateChartPresentation.ScreeName
                 .ChartTitle.Font.Size = 18
                 .ChartTitle.Font.Bold = True
             End With
@@ -97,18 +97,18 @@ Namespace graphics
             Dim structureMatrix As Double(,) = model.StructureMatrix
             Dim varNames() As String = model.VariableNames
             Dim p As Integer = model.VariableCount
-            Dim f1() As Double = MultivariatePlotGeometry37.Column(patternMatrix, 0)
-            Dim f2() As Double = MultivariatePlotGeometry37.Column(patternMatrix, 1)
-            Dim factorPct() As Double = MultivariatePlotGeometry37.FactorPercent(patternMatrix, structureMatrix, model.WorkingMatrix)
+            Dim f1() As Double = MultivariatePlotGeometry.Column(patternMatrix, 0)
+            Dim f2() As Double = MultivariatePlotGeometry.Column(patternMatrix, 1)
+            Dim factorPct() As Double = MultivariatePlotGeometry.FactorPercent(patternMatrix, structureMatrix, model.WorkingMatrix)
             Dim factorNames() As String = model.FactorNames()
 
-            Dim axes = MultivariatePlotGeometry37.SymmetricAxes(f1, f2)
+            Dim axes = MultivariatePlotGeometry.SymmetricAxes(f1, f2)
             Dim udAxisX As ChartAxisScaleResult = axes.X
             Dim udAxisY As ChartAxisScaleResult = axes.Y
 
             AppGlobals.app.Charts.Add()
             With AppGlobals.app.ActiveWorkbook.ActiveChart
-                .Name = MultivariateChartPresentation37.FactorLoading2DName
+                .Name = MultivariateChartPresentation.FactorLoading2DName
                 .ChartType = XlChartType.xlXYScatter
 
                 Do Until .SeriesCollection.Count = 0
@@ -138,9 +138,9 @@ Namespace graphics
                     seriesId += 1
                     With .SeriesCollection(seriesId)
                         .ChartType = XlChartType.xlXYScatterLinesNoMarkers
-                        .XValues = MultivariatePlotGeometry37.LoadingVector(f1(id))
-                        .Values = MultivariatePlotGeometry37.LoadingVector(f2(id))
-                        .Name = MultivariateChartPresentation37.LoadingSeriesName(id)
+                        .XValues = MultivariatePlotGeometry.LoadingVector(f1(id))
+                        .Values = MultivariatePlotGeometry.LoadingVector(f2(id))
+                        .Name = MultivariateChartPresentation.LoadingSeriesName(id)
                         .Format.Line.Weight = 1
                         .Format.Line.Visible = True
                         .Format.Line.ForeColor.RGB = RGB(0, 0, 150)
@@ -158,8 +158,8 @@ Namespace graphics
                 seriesId += 1
                 With .SeriesCollection(seriesId)
                     .XValues = ChartReferenceSeries.Horizontal(udAxisX.Min, udAxisX.Max, 0).XValues
-                    .Values = MultivariatePlotGeometry37.ZeroPair()
-                    .Name = MultivariateChartPresentation37.YZeroName
+                    .Values = MultivariatePlotGeometry.ZeroPair()
+                    .Name = MultivariateChartPresentation.YZeroName
                     .MarkerStyle = -4142
                     .Border.Color = RGB(0, 0, 0)
                     With .Format.Line
@@ -170,9 +170,9 @@ Namespace graphics
                 .SeriesCollection.NewSeries
                 seriesId += 1
                 With .SeriesCollection(seriesId)
-                    .XValues = MultivariatePlotGeometry37.ZeroPair()
+                    .XValues = MultivariatePlotGeometry.ZeroPair()
                     .Values = ChartReferenceSeries.Vertical(0, udAxisY.Min, udAxisY.Max).YValues
-                    .Name = MultivariateChartPresentation37.XZeroName
+                    .Name = MultivariateChartPresentation.XZeroName
                     .MarkerStyle = -4142
                     .Border.Color = RGB(0, 0, 0)
                     With .Format.Line
@@ -188,17 +188,17 @@ Namespace graphics
 
                 .Axes(XlAxisType.xlValue, XlAxisGroup.xlPrimary).HasTitle = False
                 .Axes(XlAxisType.xlValue, XlAxisGroup.xlPrimary).HasTitle = True
-                .Axes(XlAxisType.xlValue, XlAxisGroup.xlPrimary).AxisTitle.Text = MultivariateChartPresentation37.FactorCaption(factorNames(1), factorPct(1))
+                .Axes(XlAxisType.xlValue, XlAxisGroup.xlPrimary).AxisTitle.Text = MultivariateChartPresentation.FactorCaption(factorNames(1), factorPct(1))
                 .Axes(XlAxisType.xlValue, XlAxisGroup.xlPrimary).AxisTitle.Font.Size = 16
                 .Axes(XlAxisType.xlValue, XlAxisGroup.xlPrimary).TickLabels.Font.Size = 14
                 .Axes(XlAxisType.xlCategory, XlAxisGroup.xlPrimary).HasTitle = False
                 .Axes(XlAxisType.xlCategory, XlAxisGroup.xlPrimary).HasTitle = True
-                .Axes(XlAxisType.xlCategory, XlAxisGroup.xlPrimary).AxisTitle.Text = MultivariateChartPresentation37.FactorCaption(factorNames(0), factorPct(0))
+                .Axes(XlAxisType.xlCategory, XlAxisGroup.xlPrimary).AxisTitle.Text = MultivariateChartPresentation.FactorCaption(factorNames(0), factorPct(0))
                 .Axes(XlAxisType.xlCategory, XlAxisGroup.xlPrimary).AxisTitle.Font.Size = 16
                 .Axes(XlAxisType.xlCategory, XlAxisGroup.xlPrimary).TickLabels.Font.Size = 14
                 .HasTitle = False
                 .HasTitle = True
-                .ChartTitle.Text = MultivariateChartPresentation37.FactorLoadingTitle
+                .ChartTitle.Text = MultivariateChartPresentation.FactorLoadingTitle
                 .ChartTitle.Font.Size = 18
                 .ChartTitle.Font.Bold = True
             End With
@@ -213,19 +213,19 @@ Namespace graphics
 
             Dim patternMatrix As Double(,) = model.PatternMatrix
             Dim structureMatrix As Double(,) = model.StructureMatrix
-            Dim factorPct() As Double = MultivariatePlotGeometry37.FactorPercent(patternMatrix, structureMatrix, model.WorkingMatrix)
+            Dim factorPct() As Double = MultivariatePlotGeometry.FactorPercent(patternMatrix, structureMatrix, model.WorkingMatrix)
             Dim factorNames() As String = model.FactorNames()
-            Dim f1() As Double = MultivariatePlotGeometry37.Column(patternMatrix, 0)
-            Dim f2() As Double = MultivariatePlotGeometry37.Column(patternMatrix, 1)
-            Dim f3() As Double = MultivariatePlotGeometry37.Column(patternMatrix, 2)
+            Dim f1() As Double = MultivariatePlotGeometry.Column(patternMatrix, 0)
+            Dim f2() As Double = MultivariatePlotGeometry.Column(patternMatrix, 1)
+            Dim f3() As Double = MultivariatePlotGeometry.Column(patternMatrix, 2)
 
             Dim XYZ As New XYZscatter
             With XYZ
-                .ChartName = MultivariateChartPresentation37.FactorLoading3DName
+                .ChartName = MultivariateChartPresentation.FactorLoading3DName
                 .dataInputs(f1, f2, f3)
-                .axesLabelInputs(MultivariateChartPresentation37.FactorCaption(factorNames(0), factorPct(0)),
-                                 MultivariateChartPresentation37.FactorCaption(factorNames(1), factorPct(1)),
-                                 MultivariateChartPresentation37.FactorCaption(factorNames(2), factorPct(2)))
+                .axesLabelInputs(MultivariateChartPresentation.FactorCaption(factorNames(0), factorPct(0)),
+                                 MultivariateChartPresentation.FactorCaption(factorNames(1), factorPct(1)),
+                                 MultivariateChartPresentation.FactorCaption(factorNames(2), factorPct(2)))
                 .showPlanePointInputs(True, True, True, 3, 3, 3)
                 .ScaleAxis(False)
                 .settingsInputs(True, True, True)

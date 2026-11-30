@@ -184,9 +184,9 @@ Namespace distributions
         ''' </code>
         ''' </example>
         ''' </remarks>
-        ' NONSHIPPING C9 request-owned immutable coefficient storage.
+        ' NONSHIPPING request-owned immutable coefficient storage.
         ' Arrays are private, never returned or mutated; no shared cache/state.
-        Friend NotInheritable Class ErrorFunctionCoefficientWorkspaceC9
+        Friend NotInheritable Class ErrorFunctionCoefficientWorkspace
             Private ReadOnly T() As Double = {
         9.6049737398705162,
         90.026019720384269,
@@ -251,9 +251,9 @@ Namespace distributions
         End Class
 
         Private Function Erf(x As Double) As Double
-            Return ErfCoreC9(x, Nothing)
+            Return ErfCore(x, Nothing)
         End Function
-        Private Function ErfCoreC9(x As Double, coefficients As ErrorFunctionCoefficientWorkspaceC9) As Double
+        Private Function ErfCore(x As Double, coefficients As ErrorFunctionCoefficientWorkspace) As Double
             ' Cephes erf from ndtr.c
             If Double.IsNaN(x) Then Return Double.NaN
             If x = 0.0 Then Return 0.0
@@ -261,7 +261,7 @@ Namespace distributions
             If Double.IsNegativeInfinity(x) Then Return -1.0
 
             Dim ax As Double = Math.Abs(x)
-            If ax > 1.0 Then Return 1.0 - ErfcCoreC9(x, coefficients)
+            If ax > 1.0 Then Return 1.0 - ErfcCore(x, coefficients)
 
             If coefficients IsNot Nothing Then
                 Dim zWorkspace As Double = x * x
@@ -321,13 +321,13 @@ Namespace distributions
         ''' </example>
         ''' </remarks>
         Friend Function Erfc(a As Double) As Double
-            Return ErfcCoreC9(a, Nothing)
+            Return ErfcCore(a, Nothing)
         End Function
-        Friend Function ErfcWithCoefficientWorkspaceC9(a As Double, coefficients As ErrorFunctionCoefficientWorkspaceC9) As Double
+        Friend Function ErfcWithCoefficientWorkspace(a As Double, coefficients As ErrorFunctionCoefficientWorkspace) As Double
             If coefficients Is Nothing Then Throw New ArgumentNullException(NameOf(coefficients))
-            Return ErfcCoreC9(a, coefficients)
+            Return ErfcCore(a, coefficients)
         End Function
-        Private Function ErfcCoreC9(a As Double, coefficients As ErrorFunctionCoefficientWorkspaceC9) As Double
+        Private Function ErfcCore(a As Double, coefficients As ErrorFunctionCoefficientWorkspace) As Double
             ' Cephes erfc
             If Double.IsNaN(a) Then Return Double.NaN
             If a = 0.0 Then Return 1.0
@@ -336,7 +336,7 @@ Namespace distributions
 
             Dim x As Double = Math.Abs(a)
 
-            If x < 1.0 Then Return 1.0 - ErfCoreC9(a, coefficients)
+            If x < 1.0 Then Return 1.0 - ErfCore(a, coefficients)
 
             ' exp(-a*a) underflows for large |a|
             If x * x > 745.0 Then Return If(a < 0.0, 2.0, 0.0)

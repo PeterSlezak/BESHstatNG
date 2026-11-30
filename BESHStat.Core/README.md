@@ -6,6 +6,8 @@
 
 The project uses `RootNamespace=BESHStatNG.Core`. For example, `ResultTable` is `BESHStatNG.Core.ResultTable` and the matrix utilities are under `BESHStatNG.Core.Matrix`. The project/assembly name remains `BESHStat.Core`; consumers must update imports, reflection names and compiled references. See the [namespace migration note](../docs/architecture/portable-namespace-ownership.md) for compatibility and the current verification status.
 
+Active managed names describe their function; roadmap-based names have descriptive replacements. .NET consumers must update references and recompile. See the [implementation naming guide](../docs/architecture/descriptive-implementation-names.md). Stable Excel and wire identities remain unchanged.
+
 ## Implemented responsibilities
 
 Core contains statistical distributions and special functions; matrix, decomposition and linear-algebra utilities; typed statistical data/result models; descriptive, assumption, parametric, nonparametric and agreement procedures; linear, generalized, categorical and mixed regression; survival analysis; resampling; multivariate analysis; statistical process control; propensity-score matching; and reusable plot calculations such as histogram binning, ECDF, violin and other chart geometry. Results and algorithms are covered by numerical and reference-case tests, including NIST data.

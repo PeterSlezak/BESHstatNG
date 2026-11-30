@@ -123,6 +123,7 @@ evidence/04A38/completion/w2/continuation-v17/original-current-fragment-transiti
 # Batch 03.05 deployable, unlisted documentation resolver sources only.
 !/BESHStatNG_Help_MkDocs/docs/
 /BESHStatNG_Help_MkDocs/docs/*
+!/BESHStatNG_Help_MkDocs/docs/developer-implementation-names.md
 !/BESHStatNG_Help_MkDocs/docs/help-resolver/
 /BESHStatNG_Help_MkDocs/docs/help-resolver/*
 !/BESHStatNG_Help_MkDocs/docs/help-resolver/index.html

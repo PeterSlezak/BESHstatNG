@@ -322,8 +322,8 @@ Public Class UnivariateSelectionPolicyTests
         Dim beforeCulture = CultureInfo.CurrentCulture
         Try
             CultureInfo.CurrentCulture = If(culture = "", CultureInfo.InvariantCulture, CultureInfo.GetCultureInfo(culture))
-            Dim fixture = MigrationFixture04A02.Load(id)
-            Dim original = MigrationFixture04A02.Grouped(fixture)
+            Dim fixture = SpreadsheetTableReferenceFixture.Load(id)
+            Dim original = SpreadsheetTableReferenceFixture.Grouped(fixture)
             Dim input As New SpreadsheetRangeData With {.ColumnCount = 2, .StartColumn = 1, .StartRow = 1}
             Dim physical As New List(Of Integer)()
             For g As Integer = 0 To original.Groups.Length - 1
@@ -355,19 +355,19 @@ Public Class UnivariateSelectionPolicyTests
             Assert.AreEqual("CANDIDATE_ONLY", fixture("output_status").GetValue(Of String)())
             ' Compare every serialized metric/table/CLR/null/p-value annotation with
             ' hash-bound accepted C14 CANDIDATE evidence, never a promoted golden.
-            Dim manifestPath = Path.Combine(MigrationFixture04A02.SourceRoot(), "docs/architecture/04A02/04A02-C14-current-Core-reference-comparisons-v1.json")
+            Dim manifestPath = Path.Combine(SpreadsheetTableReferenceFixture.SourceRoot(), "docs/architecture/04A02/04A02-C14-current-Core-reference-comparisons-v1.json")
             Dim manifest = JsonNode.Parse(File.ReadAllText(manifestPath))
             Dim row = manifest("rows").AsArray().First(Function(n) n("case_id").GetValue(Of String)() = id AndAlso
                 n("configuration").GetValue(Of String)() = "Debug" AndAlso n("culture").GetValue(Of String)() = If(culture = "", "invariant", culture))
-            Dim candidatePath = Path.Combine(MigrationFixture04A02.SourceRoot(), row("candidate_path").GetValue(Of String)())
-            Assert.AreEqual(row("candidate_sha256").GetValue(Of String)(), MigrationFixture04A02.FileHash(candidatePath))
-            Dim observed = MigrationFixture04A02.Observe(fixture)
-            Dim serialized = MigrationFixture04A02.Canonical(observed)
-            Assert.AreEqual(MigrationFixture04A02.Canonical(JsonNode.Parse(File.ReadAllText(candidatePath))), serialized)
+            Dim candidatePath = Path.Combine(SpreadsheetTableReferenceFixture.SourceRoot(), row("candidate_path").GetValue(Of String)())
+            Assert.AreEqual(row("candidate_sha256").GetValue(Of String)(), SpreadsheetTableReferenceFixture.FileHash(candidatePath))
+            Dim observed = SpreadsheetTableReferenceFixture.Observe(fixture)
+            Dim serialized = SpreadsheetTableReferenceFixture.Canonical(observed)
+            Assert.AreEqual(SpreadsheetTableReferenceFixture.Canonical(JsonNode.Parse(File.ReadAllText(candidatePath))), serialized)
             Dim output = Environment.GetEnvironmentVariable("BESHSTAT_04A03_OBSERVATIONS")
             If Not String.IsNullOrEmpty(output) Then
                 Dim full = Path.GetFullPath(output)
-                Dim allowed = Path.Combine(MigrationFixture04A02.SourceRoot(), "TestResults", "04A-03-")
+                Dim allowed = Path.Combine(SpreadsheetTableReferenceFixture.SourceRoot(), "TestResults", "04A-03-")
                 Assert.IsTrue(full.StartsWith(allowed, StringComparison.OrdinalIgnoreCase))
                 Directory.CreateDirectory(full)
                 Dim filename = id & "-" & If(culture = "", "invariant", culture) & ".candidate.json"

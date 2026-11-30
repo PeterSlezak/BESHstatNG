@@ -1,4 +1,4 @@
-"""Batch 00.05 regression tests for retiring unused Windows host placeholders."""
+"""regression tests for retiring unused Windows host placeholders."""
 from __future__ import annotations
 
 import sys

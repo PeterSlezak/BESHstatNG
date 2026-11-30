@@ -54,7 +54,7 @@ Namespace CausalInference
 
     ''' <summary>
     ''' Additional backend matching routines commonly available in mature PSM tools.
-    ''' Batch 07 focuses on optimal pair matching and coarsened exact matching. These are additive helpers;
+    ''' Provides optimal pair matching and coarsened exact matching. These are additive helpers;
     ''' the main Fit facade can be wired to them later when GUI/UDF options are introduced.
     ''' </summary>
     Public NotInheritable Class PsmAdvancedMatching

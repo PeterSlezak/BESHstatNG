@@ -324,7 +324,7 @@ Public Class Ui18MMRM
         If expandedNames Is Nothing Then expandedNames = New String() {}
 
         If Me.cbIntercept.Checked Then
-            x = Global.BESHStatNG.Excel.Common.UdfLmmInputPreparation38.AddInterceptColumn(expandedX, nRows)
+            x = Global.BESHStatNG.Excel.Common.UdfLmmInputPreparation.AddInterceptColumn(expandedX, nRows)
             fixedNames = CombineNamesWithIntercept(expandedNames)
         Else
             If expandedX Is Nothing OrElse expandedNames.Length = 0 Then
@@ -795,7 +795,7 @@ Public Class Ui18MMRM
     End Function
 
     Private Function CombineNamesWithIntercept(expandedNames() As String) As String()
-        Return Global.BESHStatNG.Excel.Common.UdfLmmInputPreparation38.AddInterceptName(expandedNames)
+        Return Global.BESHStatNG.Excel.Common.UdfLmmInputPreparation.AddInterceptName(expandedNames)
     End Function
 
     ' Fresh post-fit snapshot, after the existing data-dependent level refresh.

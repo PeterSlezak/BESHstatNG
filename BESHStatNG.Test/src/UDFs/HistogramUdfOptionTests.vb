@@ -80,8 +80,8 @@ Public Class HistogramUdfOptionTests
         Dim normalized = UdfDataImport.GetHistogramBinRule(rule)
         Dim bins = DirectCast(PlotDataUDFs.HIST_BINS(input, rule, False), Object(,))
         Dim normal = DirectCast(PlotDataUDFs.HIST_NORMAL(input, rule, False), Object(,))
-        CollectionAssert.AreEqual(PlotDataUDFsReports38.StackHomogeneousTablesPrepared(PlotDataUDFsReports38.BuildHistogramPartsPrepared(groups, names, normalized, False)), bins)
-        CollectionAssert.AreEqual(PlotDataUDFsReports38.StackHomogeneousTablesPrepared(PlotDataUDFsReports38.BuildHistogramNormalPartsPrepared(groups, names, normalized, False)), normal)
+        CollectionAssert.AreEqual(PlotDataUDFsReports.StackHomogeneousTablesPrepared(PlotDataUDFsReports.BuildHistogramPartsPrepared(groups, names, normalized, False)), bins)
+        CollectionAssert.AreEqual(PlotDataUDFsReports.StackHomogeneousTablesPrepared(PlotDataUDFsReports.BuildHistogramNormalPartsPrepared(groups, names, normalized, False)), normal)
         Assert.AreEqual(201, normal.GetLength(0))
         For Each name In names
             Assert.AreEqual(100, Enumerable.Range(1, normal.GetLength(0) - 1).Count(Function(row) CStr(normal(row, 0)) = name))

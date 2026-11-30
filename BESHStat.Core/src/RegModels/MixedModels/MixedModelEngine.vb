@@ -319,7 +319,7 @@ Namespace regression
 
         ' Analytic one-free-variance iid workspace, with genuine subject derivative blocks.
         ' Bounded exact arithmetic for the selected small iid Gaussian design only.
-        Private Structure IidRationalC5
+        Private Structure IidRational
             Public N As System.Numerics.BigInteger
             Public D As System.Numerics.BigInteger
             Public Sub New(numerator As System.Numerics.BigInteger, denominator As System.Numerics.BigInteger)
@@ -336,13 +336,13 @@ Namespace regression
                     N = numerator / divisor
                     D = denominator / divisor
                 End If
-                If IidIntegerBitsC5(N) > 32768 OrElse IidIntegerBitsC5(D) > 32768 Then
+                If IidIntegerBits(N) > 32768 OrElse IidIntegerBits(D) > 32768 Then
                     Throw New InvalidOperationException("IID exact rational 32768-bit work domain exceeded.")
                 End If
             End Sub
         End Structure
 
-        Private Shared Function IidIntegerBitsC5(value As System.Numerics.BigInteger) As Integer
+        Private Shared Function IidIntegerBits(value As System.Numerics.BigInteger) As Integer
             If value.IsZero Then Return 0
             Dim bytes() As Byte = System.Numerics.BigInteger.Abs(value).ToByteArray()
             Dim last As Integer = bytes.Length - 1
@@ -357,7 +357,7 @@ Namespace regression
             Return last * 8 + count
         End Function
 
-        Private Shared Function IidRationalFromDoubleC5(value As Double) As IidRationalC5
+        Private Shared Function IidRationalFromDouble(value As Double) As IidRational
             If Double.IsNaN(value) OrElse Double.IsInfinity(value) Then Throw New ArithmeticException("IID exact input is non-finite.")
             Dim bits As Long = BitConverter.DoubleToInt64Bits(value)
             Dim exponent As Integer = CInt((bits >> 52) And &H7FFL)
@@ -369,29 +369,29 @@ Namespace regression
             End If
             Dim numerator As New System.Numerics.BigInteger(significand)
             If bits < 0 Then numerator = -numerator
-            If power >= 0 Then Return New IidRationalC5(numerator << power, System.Numerics.BigInteger.One)
-            Return New IidRationalC5(numerator, System.Numerics.BigInteger.One << -power)
+            If power >= 0 Then Return New IidRational(numerator << power, System.Numerics.BigInteger.One)
+            Return New IidRational(numerator, System.Numerics.BigInteger.One << -power)
         End Function
 
-        Private Shared Function IidAddC5(a As IidRationalC5, b As IidRationalC5) As IidRationalC5
-            Return New IidRationalC5(a.N * b.D + b.N * a.D, a.D * b.D)
+        Private Shared Function IidAdd(a As IidRational, b As IidRational) As IidRational
+            Return New IidRational(a.N * b.D + b.N * a.D, a.D * b.D)
         End Function
-        Private Shared Function IidSubtractC5(a As IidRationalC5, b As IidRationalC5) As IidRationalC5
-            Return New IidRationalC5(a.N * b.D - b.N * a.D, a.D * b.D)
+        Private Shared Function IidSubtract(a As IidRational, b As IidRational) As IidRational
+            Return New IidRational(a.N * b.D - b.N * a.D, a.D * b.D)
         End Function
-        Private Shared Function IidMultiplyC5(a As IidRationalC5, b As IidRationalC5) As IidRationalC5
-            Return New IidRationalC5(a.N * b.N, a.D * b.D)
+        Private Shared Function IidMultiply(a As IidRational, b As IidRational) As IidRational
+            Return New IidRational(a.N * b.N, a.D * b.D)
         End Function
-        Private Shared Function IidDivideC5(a As IidRationalC5, b As IidRationalC5) As IidRationalC5
-            Return New IidRationalC5(a.N * b.D, a.D * b.N)
+        Private Shared Function IidDivide(a As IidRational, b As IidRational) As IidRational
+            Return New IidRational(a.N * b.D, a.D * b.N)
         End Function
 
         ' Correct round-to-nearest, ties-to-even of a rational to binary64.
         ' Nonzero underflow preserves its sign; exact zero is canonical positive zero.
-        Private Shared Function IidRationalToDoubleC5(value As IidRationalC5) As Double
+        Private Shared Function IidRationalToDouble(value As IidRational) As Double
             If value.N.IsZero Then Return 0.0R
             Dim numerator = System.Numerics.BigInteger.Abs(value.N), denominator = value.D
-            Dim power As Integer = IidIntegerBitsC5(numerator) - IidIntegerBitsC5(denominator)
+            Dim power As Integer = IidIntegerBits(numerator) - IidIntegerBits(denominator)
             If power >= 0 Then
                 If numerator < (denominator << power) Then power -= 1
             Else
@@ -424,16 +424,16 @@ Namespace regression
             Return BitConverter.Int64BitsToDouble(raw)
         End Function
 
-        Private Sub BuildIidExactAffineMatricesC5(scale0 As Double, ByRef covariance As Double(,),
+        Private Sub BuildIidExactAffineMatrices(scale0 As Double, ByRef covariance As Double(,),
                                                  ByRef first As Double(,,), ByRef second As Double(,,,),
                                                  ByRef curvature As Double(,,,))
             Dim p As Integer = pRequest.Data.P
             If p < 1 OrElse p > 8 OrElse pRequest.Data.Nobs > 10008 Then
                 Throw New InvalidOperationException("IID exact matrix domain requires p1..8 and n<=10008.")
             End If
-            Dim zero As New IidRationalC5(System.Numerics.BigInteger.Zero, System.Numerics.BigInteger.One)
-            Dim one As New IidRationalC5(System.Numerics.BigInteger.One, System.Numerics.BigInteger.One)
-            Dim gram(p - 1, p - 1) As IidRationalC5
+            Dim zero As New IidRational(System.Numerics.BigInteger.Zero, System.Numerics.BigInteger.One)
+            Dim one As New IidRational(System.Numerics.BigInteger.One, System.Numerics.BigInteger.One)
+            Dim gram(p - 1, p - 1) As IidRational
             For i As Integer = 0 To p - 1
                 For j As Integer = 0 To p - 1
                     gram(i, j) = zero
@@ -442,19 +442,19 @@ Namespace regression
             For Each block As MixedModelSubjectBlock In pRequest.Data.Blocks
                 ThrowIfCancellationRequested()
                 For row As Integer = 0 To block.Nobs - 1
-                    Dim x(p - 1) As IidRationalC5
+                    Dim x(p - 1) As IidRational
                     For i As Integer = 0 To p - 1
-                        x(i) = IidRationalFromDoubleC5(block.X(row, i))
+                        x(i) = IidRationalFromDouble(block.X(row, i))
                     Next
                     For i As Integer = 0 To p - 1
                         For j As Integer = i To p - 1
-                            gram(i, j) = IidAddC5(gram(i, j), IidMultiplyC5(x(i), x(j)))
+                            gram(i, j) = IidAdd(gram(i, j), IidMultiply(x(i), x(j)))
                             gram(j, i) = gram(i, j)
                         Next
                     Next
                 Next
             Next
-            Dim augmented(p - 1, 2 * p - 1) As IidRationalC5
+            Dim augmented(p - 1, 2 * p - 1) As IidRational
             For i As Integer = 0 To p - 1
                 For j As Integer = 0 To p - 1
                     augmented(i, j) = gram(i, j)
@@ -477,24 +477,24 @@ Namespace regression
                 End If
                 Dim divisor = augmented(k, k)
                 For j As Integer = 0 To 2 * p - 1
-                    augmented(k, j) = IidDivideC5(augmented(k, j), divisor)
+                    augmented(k, j) = IidDivide(augmented(k, j), divisor)
                 Next
                 For i As Integer = 0 To p - 1
                     If i = k Then Continue For
                     Dim factor = augmented(i, k)
                     For j As Integer = 0 To 2 * p - 1
-                        augmented(i, j) = IidSubtractC5(augmented(i, j), IidMultiplyC5(factor, augmented(k, j)))
+                        augmented(i, j) = IidSubtract(augmented(i, j), IidMultiply(factor, augmented(k, j)))
                     Next
                 Next
             Next
-            Dim scale = IidRationalFromDoubleC5(scale0)
+            Dim scale = IidRationalFromDouble(scale0)
             ReDim covariance(p - 1, p - 1), first(0, p - 1, p - 1), second(0, 0, p - 1, p - 1), curvature(0, 0, p - 1, p - 1)
             For i As Integer = 0 To p - 1
                 For j As Integer = 0 To p - 1
-                    Dim value As Double = IidRationalToDoubleC5(IidDivideC5(gram(i, j), scale))
+                    Dim value As Double = IidRationalToDouble(IidDivide(gram(i, j), scale))
                     first(0, i, j) = value
                     second(0, 0, i, j) = value
-                    covariance(i, j) = IidRationalToDoubleC5(IidMultiplyC5(scale, augmented(i, p + j)))
+                    covariance(i, j) = IidRationalToDouble(IidMultiply(scale, augmented(i, p + j)))
                 Next
             Next
             If Not IidFiniteArray(covariance) OrElse Not IidFiniteArray(first) OrElse Not IidFiniteArray(second) Then
@@ -553,7 +553,7 @@ Namespace regression
             End If
             Dim exactCovariance(,) As Double = Nothing, first(,,) As Double = Nothing
             Dim exactSecond(,,,) As Double = Nothing, curvature(,,,) As Double = Nothing
-            BuildIidExactAffineMatricesC5(scale0, exactCovariance, first, exactSecond, curvature)
+            BuildIidExactAffineMatrices(scale0, exactCovariance, first, exactSecond, curvature)
             ws.VarBeta = exactCovariance
             ws.Pmats = first
             ws.Qmats = exactSecond

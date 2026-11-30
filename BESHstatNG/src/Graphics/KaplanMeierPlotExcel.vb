@@ -54,20 +54,20 @@ Namespace graphics
 
                     With .Axes(XlAxisType.xlValue)
                         .MinimumScale = 0
-                        .MaximumScale = SurvivalChartPresentation36.MaximumProbability
-                        .MajorUnit = SurvivalChartPresentation36.ProbabilityMajorUnit
+                        .MaximumScale = SurvivalChartPresentation.MaximumProbability
+                        .MajorUnit = SurvivalChartPresentation.ProbabilityMajorUnit
                         .MajorGridlines.Delete
                     End With
                     .Axes(XlAxisType.xlCategory).MinimumScale = 0
 
                     For i As Integer = 0 To noGroups - 1
-                        Dim prepared = KaplanMeierSeriesGeometry36.Survival(plotData, i)
+                        Dim prepared = KaplanMeierSeriesGeometry.Survival(plotData, i)
                         time = prepared.XValues
                         probability = prepared.YValues
 
                         .SeriesCollection.NewSeries
                         With .SeriesCollection(i + 1)
-                            .Name = SurvivalChartPresentation36.SeriesName(plotData, i, KaplanMeierSeriesRole36.Survival)
+                            .Name = SurvivalChartPresentation.SeriesName(plotData, i, KaplanMeierSeriesRole.Survival)
                             .XValues = time
                             .Values = probability
                             .Border.Color = graphics.GetColor(i + 1)
@@ -82,7 +82,7 @@ Namespace graphics
 
                     For i As Integer = noGroups To 2 * noGroups - 1
                         Dim groupIndex As Integer = i - noGroups
-                        Dim prepared = KaplanMeierSeriesGeometry36.Censor(plotData, groupIndex)
+                        Dim prepared = KaplanMeierSeriesGeometry.Censor(plotData, groupIndex)
                         cenTimes = prepared.XValues
                         cenProbability = prepared.YValues
                         bCen = prepared.AssignValues
@@ -92,7 +92,7 @@ Namespace graphics
                             With .SeriesCollection(i + 1)
                                 .XValues = cenTimes
                                 .Values = cenProbability
-                                .Name = SurvivalChartPresentation36.SeriesName(plotData, groupIndex, KaplanMeierSeriesRole36.Censor)
+                                .Name = SurvivalChartPresentation.SeriesName(plotData, groupIndex, KaplanMeierSeriesRole.Censor)
                                 With .Format.Line
                                     .Visible = True
                                     .ForeColor.TintAndShade = 0
@@ -109,13 +109,13 @@ Namespace graphics
                     If bPlotCI Then
                         For i As Integer = 2 * noGroups To 3 * noGroups - 1
                             Dim groupIndex As Integer = i - 2 * noGroups
-                        Dim prepared = KaplanMeierSeriesGeometry36.Confidence(plotData, groupIndex, True)
+                        Dim prepared = KaplanMeierSeriesGeometry.Confidence(plotData, groupIndex, True)
                         time = prepared.XValues
                             upCI = prepared.YValues
 
                         .SeriesCollection.NewSeries
                             With .SeriesCollection(i + 1)
-                                .Name = SurvivalChartPresentation36.SeriesName(plotData, groupIndex, KaplanMeierSeriesRole36.UpperConfidence)
+                                .Name = SurvivalChartPresentation.SeriesName(plotData, groupIndex, KaplanMeierSeriesRole.UpperConfidence)
                                 .XValues = time
                                 .Values = upCI
                                 .Border.Color = graphics.GetColor(groupIndex + 1)
@@ -131,13 +131,13 @@ Namespace graphics
 
                         For i As Integer = 3 * noGroups To 4 * noGroups - 1
                             Dim groupIndex As Integer = i - 3 * noGroups
-                        Dim prepared = KaplanMeierSeriesGeometry36.Confidence(plotData, groupIndex, False)
+                        Dim prepared = KaplanMeierSeriesGeometry.Confidence(plotData, groupIndex, False)
                         time = prepared.XValues
                             lowCI = prepared.YValues
 
                         .SeriesCollection.NewSeries
                             With .SeriesCollection(i + 1)
-                                .Name = SurvivalChartPresentation36.SeriesName(plotData, groupIndex, KaplanMeierSeriesRole36.LowerConfidence)
+                                .Name = SurvivalChartPresentation.SeriesName(plotData, groupIndex, KaplanMeierSeriesRole.LowerConfidence)
                                 .XValues = time
                                 .Values = lowCI
                                 .Border.Color = graphics.GetColor(groupIndex + 1)
@@ -159,10 +159,10 @@ Namespace graphics
                         If sTitle = String.Empty Then .HasTitle = False
                         .Axes(XlAxisType.xlValue, XlAxisGroup.xlPrimary).HasTitle = False
                         .Axes(XlAxisType.xlValue, XlAxisGroup.xlPrimary).HasTitle = True
-                        .Axes(XlAxisType.xlValue, XlAxisGroup.xlPrimary).AxisTitle.Text = SurvivalChartPresentation36.ProbabilityTitle
+                        .Axes(XlAxisType.xlValue, XlAxisGroup.xlPrimary).AxisTitle.Text = SurvivalChartPresentation.ProbabilityTitle
                         .Axes(XlAxisType.xlCategory, XlAxisGroup.xlPrimary).HasTitle = False
                         .Axes(XlAxisType.xlCategory, XlAxisGroup.xlPrimary).HasTitle = True
-                        .Axes(XlAxisType.xlCategory, XlAxisGroup.xlPrimary).AxisTitle.Text = SurvivalChartPresentation36.KmTimeTitle(sXaxisUnit)
+                        .Axes(XlAxisType.xlCategory, XlAxisGroup.xlPrimary).AxisTitle.Text = SurvivalChartPresentation.KmTimeTitle(sXaxisUnit)
                     Catch
                     End Try
 
@@ -170,7 +170,7 @@ Namespace graphics
                         .Legend.LegendEntries(i).Delete
                     Next
 
-                    If SurvivalChartPresentation36.DeleteLegend(noGroups, bLegend) Then
+                    If SurvivalChartPresentation.DeleteLegend(noGroups, bLegend) Then
                         Try
                             .Legend.Delete()
                         Catch

@@ -90,7 +90,7 @@ Imports BESHStatNG.Core.Agreement
                 .Categories = If(source.Categories Is Nothing, Nothing, CType(source.Categories.Clone(), Object()))}
         End Function
     End Class
-    ''' <summary>Composes 04A.04 ProjectBland; native parsing/ValidateBland call stay at the same boundary.</summary>
+    ''' <summary>Composes ProjectBland; native parsing/ValidateBland call stay at the same boundary.</summary>
     Public NotInheritable Class BlandRequestSelection
         Private ReadOnly options As BlandAltmanOptions
         Public Sub New(parsed As BlandAltmanOptions, xAxisIndex As Integer, plotIndex As Integer)

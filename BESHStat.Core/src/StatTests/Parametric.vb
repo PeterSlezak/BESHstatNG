@@ -104,7 +104,7 @@ Namespace parametric
             Private pANOVAtable(3, 5) As Object
             Private pANOVAtabSW(3, 4) As Object
             Private pbBalanced As Boolean = False
-            Private pNestedScientificStatusV1 As String = "NOT_COMPUTED"
+            Private pNestedScientificStatus As String = "NOT_COMPUTED"
 
             ''' <summary>
             ''' Indicates whether the nested ANOVA design is balanced. A design is
@@ -169,9 +169,9 @@ Namespace parametric
                 t.SetBody(Me.pANOVAtable)
                 t.AddPvalueToFormat(5)
                 Dim aCaption As String = "Between Groups"
-                If Me.pNestedScientificStatusV1.StartsWith("UNCALIBRATED_", StringComparison.Ordinal) Then
+                If Me.pNestedScientificStatus.StartsWith("UNCALIBRATED_", StringComparison.Ordinal) Then
                     aCaption = "Between Groups (uncalibrated MS ratio; A P unavailable)"
-                ElseIf Me.pNestedScientificStatusV1.StartsWith("UNAVAILABLE_", StringComparison.Ordinal) Then
+                ElseIf Me.pNestedScientificStatus.StartsWith("UNAVAILABLE_", StringComparison.Ordinal) Then
                     aCaption = "Between Groups (A inference unavailable)"
                 End If
                 t.AddHeaderLeftRow({aCaption, "Subgroups within Groups", "Within SubGroups", "Total"})
@@ -347,7 +347,7 @@ Namespace parametric
 
                 ' ISOLATED_PROPOSAL_NOT_CURRENT_PRODUCT: exact owner policy choice required.
                 Dim countsByGroup As Integer()() = Me.parGroupID.Select(Function(g) crosstab(g).Values.ToArray()).ToArray()
-                Me.pNestedScientificStatusV1 = NestedAnovaScienceProposalV1.Apply(Me.pANOVAtable, Me.pANOVAtabSW, Me.parGroupFrq, countsByGroup)
+                Me.pNestedScientificStatus = NestedAnovaScienceProposal.Apply(Me.pANOVAtable, Me.pANOVAtabSW, Me.parGroupFrq, countsByGroup)
 
                 Return pANOVAtable
             End Function
@@ -847,12 +847,12 @@ Namespace parametric
             Public Function GamesHowell(Optional alpha As Double = 0.05) As Object(,)
                 ValidateAlpha(alpha)
                 ' C8 NONSHIPPING: one detached bounded calculation; publish only a complete pair grid.
-                Dim packet As GamesHowellBoundedC8.Packet = GamesHowellBoundedC8.Compute(data, alpha)
+                Dim packet As GamesHowellBounded.Packet = GamesHowellBounded.Compute(data, alpha)
                 Dim count As Integer = packet.Pairs.Count
                 Dim output(count - 1, 5) As Object, arDiffs(count - 1, 8) As Object
                 Dim culture As System.Globalization.CultureInfo = System.Globalization.CultureInfo.CurrentCulture
                 For row As Integer = 0 To count - 1
-                    Dim pair As GamesHowellBoundedC8.Pair = packet.Pairs(row)
+                    Dim pair As GamesHowellBounded.Pair = packet.Pairs(row)
                     arDiffs(row, 0) = pair.StandardError : arDiffs(row, 1) = pair.Difference : arDiffs(row, 2) = pair.Q
                     arDiffs(row, 3) = pair.I : arDiffs(row, 4) = pair.J : arDiffs(row, 5) = pair.P
                     arDiffs(row, 6) = pair.Lower : arDiffs(row, 7) = pair.Upper : arDiffs(row, 8) = pair.DegreesOfFreedom

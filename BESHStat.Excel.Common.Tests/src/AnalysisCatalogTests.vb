@@ -9,7 +9,7 @@ Imports System.Text.Json
 Imports BESHStatNG.Excel.Common
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
 
-''' <summary>Batch 00.02: stable IDs, descriptor metadata, default factories and enum parity.</summary>
+''' <summary>Stable IDs, descriptor metadata, default factories and enum parity.</summary>
 <TestClass>
 Public Class AnalysisCatalogTests
 
@@ -117,7 +117,7 @@ Public Class AnalysisCatalogTests
     End Sub
 
     <TestMethod>
-    Public Sub Stage304GoldenFixtures_UseSameStableIdsAndEnumsAsCatalog()
+    Public Sub FrozenResultFixtures_UseSameStableIdsAndEnumsAsCatalog()
         For Each name As String In New String() {
             "anova-base", "anova-welch-tukey", "anova-all-posthoc", "kw-base", "kw-dunn"
         }

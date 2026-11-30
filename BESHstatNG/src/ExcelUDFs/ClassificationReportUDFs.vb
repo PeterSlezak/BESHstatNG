@@ -107,7 +107,7 @@ Namespace WorksheetFunctions
                 If Not Global.BESHStatNG.UdfDataImport.TryGetOptionalNumericVector(weights, w) Then Return ExcelError.ExcelErrorValue
 
                 Dim hdr As Boolean = GetOptionalBool(includeHeader, True)
-                Return ConvertBinaryClassificationOutputForExcel(Global.BESHStatNG.Excel.Common.UdfClassificationReportPreparation38.ComputeConfusionOutput(observed, probs, cutoff, w, BinaryClassificationReporting.MissingOutputValue, hdr))
+                Return ConvertBinaryClassificationOutputForExcel(Global.BESHStatNG.Excel.Common.UdfClassificationReportPreparation.ComputeConfusionOutput(observed, probs, cutoff, w, BinaryClassificationReporting.MissingOutputValue, hdr))
             Catch ex As Exception
                 Return LoggedUdfExceptionText("BESH.CLASS.CONFUSION", ex)
             End Try
@@ -187,7 +187,7 @@ Namespace WorksheetFunctions
                 If Not Global.BESHStatNG.UdfDataImport.TryGetOptionalNumericVector(weights, w) Then Return ExcelError.ExcelErrorValue
 
                 Dim hdr As Boolean = GetOptionalBool(includeHeader, True)
-                Return ConvertBinaryClassificationOutputForExcel(Global.BESHStatNG.Excel.Common.UdfClassificationReportPreparation38.ComputeThresholdOutput(observed, probs, thresholdVector, w, BinaryClassificationReporting.MissingOutputValue, hdr))
+                Return ConvertBinaryClassificationOutputForExcel(Global.BESHStatNG.Excel.Common.UdfClassificationReportPreparation.ComputeThresholdOutput(observed, probs, thresholdVector, w, BinaryClassificationReporting.MissingOutputValue, hdr))
             Catch ex As Exception
                 Return LoggedUdfExceptionText("BESH.CLASS.THRESH", ex)
             End Try
@@ -275,7 +275,7 @@ Namespace WorksheetFunctions
                 If Not Global.BESHStatNG.UdfDataImport.TryGetOptionalNumericVector(weights, w) Then Return ExcelError.ExcelErrorValue
 
                 Dim hdr As Boolean = GetOptionalBool(includeHeader, True)
-                Return ConvertBinaryClassificationOutputForExcel(Global.BESHStatNG.Excel.Common.UdfClassificationReportPreparation38.ComputeCalibrationOutput(observed, probs, binCount, w, methodName, BinaryClassificationReporting.MissingOutputValue, hdr))
+                Return ConvertBinaryClassificationOutputForExcel(Global.BESHStatNG.Excel.Common.UdfClassificationReportPreparation.ComputeCalibrationOutput(observed, probs, binCount, w, methodName, BinaryClassificationReporting.MissingOutputValue, hdr))
             Catch ex As Exception
                 Return LoggedUdfExceptionText("BESH.CLASS.CALIB", ex)
             End Try
@@ -345,7 +345,7 @@ Namespace WorksheetFunctions
                 Global.BESHStatNG.Core.regression.BinaryClassificationCore.ValidateBinaryInputs(observed, probs, w)
 
                 Dim hdr As Boolean = GetOptionalBool(includeHeader, True)
-                Return ConvertBinaryClassificationOutputForExcel(Global.BESHStatNG.Excel.Common.UdfClassificationReportPreparation38.ComputeBrierOutput(observed, probs, w, BinaryClassificationReporting.MissingOutputValue, hdr))
+                Return ConvertBinaryClassificationOutputForExcel(Global.BESHStatNG.Excel.Common.UdfClassificationReportPreparation.ComputeBrierOutput(observed, probs, w, BinaryClassificationReporting.MissingOutputValue, hdr))
             Catch ex As Exception
                 Return LoggedUdfExceptionText("BESH.CLASS.BRIER", ex)
             End Try

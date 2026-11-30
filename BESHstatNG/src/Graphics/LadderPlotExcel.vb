@@ -2,8 +2,8 @@ Option Explicit On
 Option Strict Off
 Option Infer On
 Imports BESHStatNG.Core
-Imports BESHStatNG.Excel.Common.Chart34
-Imports BESHStatNG.Excel.Common.Chart34.LadderSeries
+Imports BESHStatNG.Excel.Common.ChartPreparation
+Imports BESHStatNG.Excel.Common.ChartPreparation.LadderSeries
 
 Imports System
 Imports System.Collections.Generic
@@ -384,7 +384,7 @@ Public NotInheritable Class LadderPlotExcel
     ''' </summary>
     Public Shared Function SuggestedWidth(result As LadderPlotResult,
                                           Optional appearance As LadderPlotAppearance = Nothing) As Double
-        Return Global.BESHStatNG.Excel.Common.Chart34.LadderChartPreparation34.SuggestedWidth(result, SnapshotLadderSettings34(appearance))
+        Return Global.BESHStatNG.Excel.Common.ChartPreparation.LadderChartPreparation.SuggestedWidth(result, SnapshotLadderSettings(appearance))
     End Function
 
     ''' <summary>
@@ -392,7 +392,7 @@ Public NotInheritable Class LadderPlotExcel
     ''' </summary>
     Public Shared Function SuggestedHeight(result As LadderPlotResult,
                                            Optional appearance As LadderPlotAppearance = Nothing) As Double
-        Return Global.BESHStatNG.Excel.Common.Chart34.LadderChartPreparation34.SuggestedHeight(result, SnapshotLadderSettings34(appearance))
+        Return Global.BESHStatNG.Excel.Common.ChartPreparation.LadderChartPreparation.SuggestedHeight(result, SnapshotLadderSettings(appearance))
     End Function
 
     Private Shared Function AddObservationSeries(seriesCollection As SeriesCollection,
@@ -400,7 +400,7 @@ Public NotInheritable Class LadderPlotExcel
                                                  seriesName As String,
                                                  seriesColor As Integer,
                                                  appearance As LadderPlotAppearance) As Series
-        Dim preparedObservationCoordinates = Global.BESHStatNG.Excel.Common.Chart34.LadderSeries.LadderSeriesPreparation34.ObservationCoordinates(observation)
+        Dim preparedObservationCoordinates = Global.BESHStatNG.Excel.Common.ChartPreparation.LadderSeries.LadderSeriesPreparation.ObservationCoordinates(observation)
         Dim xValues As Double() = preparedObservationCoordinates.XValues
         Dim yValues As Double() = preparedObservationCoordinates.YValues
 
@@ -476,7 +476,7 @@ Public NotInheritable Class LadderPlotExcel
         If String.IsNullOrWhiteSpace(appearance.FirstAxisLabel) AndAlso
            String.IsNullOrWhiteSpace(appearance.SecondAxisLabel) Then Return
 
-        Dim preparedSideLabels = Global.BESHStatNG.Excel.Common.Chart34.LadderSeries.LadderSeriesPreparation34.SideLabels(axisContext.YMinimum, appearance.FirstAxisLabel, appearance.SecondAxisLabel)
+        Dim preparedSideLabels = Global.BESHStatNG.Excel.Common.ChartPreparation.LadderSeries.LadderSeriesPreparation.SideLabels(axisContext.YMinimum, appearance.FirstAxisLabel, appearance.SecondAxisLabel)
         Dim xValues As Double() = preparedSideLabels.XValues
         Dim yValues As Double() = preparedSideLabels.YValues
         Dim labels As String() = preparedSideLabels.Labels
@@ -523,7 +523,7 @@ Public NotInheritable Class LadderPlotExcel
                                              requestedChartHeight As Double)
         If observations Is Nothing OrElse observations.Length = 0 Then Return
 
-        Dim preparedEndpointValues = Global.BESHStatNG.Excel.Common.Chart34.LadderSeries.LadderSeriesPreparation34.EndpointValues(observations, useFirstSide)
+        Dim preparedEndpointValues = Global.BESHStatNG.Excel.Common.ChartPreparation.LadderSeries.LadderSeriesPreparation.EndpointValues(observations, useFirstSide)
         Dim actualValues As Double() = preparedEndpointValues.YValues
 
         Dim labelValues As Double() = DirectCast(actualValues.Clone(), Double())
@@ -538,7 +538,7 @@ Public NotInheritable Class LadderPlotExcel
                                                separation)
         End If
 
-        Dim preparedEndpointAnchors = Global.BESHStatNG.Excel.Common.Chart34.LadderSeries.LadderSeriesPreparation34.EndpointAnchors(observations, useFirstSide, axisContext.XMinimum, axisContext.XMaximum, appearance.EndpointLabelAnchorGap)
+        Dim preparedEndpointAnchors = Global.BESHStatNG.Excel.Common.ChartPreparation.LadderSeries.LadderSeriesPreparation.EndpointAnchors(observations, useFirstSide, axisContext.XMinimum, axisContext.XMaximum, appearance.EndpointLabelAnchorGap)
         Dim xValues As Double() = preparedEndpointAnchors.XValues
 
         Dim series As Object = seriesCollection.NewSeries()
@@ -592,13 +592,13 @@ Public NotInheritable Class LadderPlotExcel
             plotHeight = CDbl(chart.PlotArea.InsideHeight)
         Catch
         End Try
-        Return Global.BESHStatNG.Excel.Common.Chart34.LadderSeries.LadderSeriesPreparation34.MinimumSeparation(plotHeight, requestedChartHeight, axisContext.YMinimum, axisContext.YMaximum, appearance.EndpointLabelMinimumSeparationPoints, appearance.EndpointLabelFontSize)
+        Return Global.BESHStatNG.Excel.Common.ChartPreparation.LadderSeries.LadderSeriesPreparation.MinimumSeparation(plotHeight, requestedChartHeight, axisContext.YMinimum, axisContext.YMaximum, appearance.EndpointLabelMinimumSeparationPoints, appearance.EndpointLabelFontSize)
     End Function
 
     Private Shared Function BuildEndpointLabel(observation As LadderPlotObservation,
                                                useFirstSide As Boolean,
                                                appearance As LadderPlotAppearance) As String
-        Return Global.BESHStatNG.Excel.Common.Chart34.LadderChartPreparation34.BuildEndpointLabel(observation, useFirstSide, SnapshotLadderSettings34(appearance))
+        Return Global.BESHStatNG.Excel.Common.ChartPreparation.LadderChartPreparation.BuildEndpointLabel(observation, useFirstSide, SnapshotLadderSettings(appearance))
     End Function
 
     Private Shared Function ResolveObservationColor(observation As LadderPlotObservation,
@@ -617,7 +617,7 @@ Public NotInheritable Class LadderPlotExcel
 
     Private Shared Function ResolveObservationSeriesName(observation As LadderPlotObservation,
                                                          appearance As LadderPlotAppearance) As String
-        Return Global.BESHStatNG.Excel.Common.Chart34.LadderChartPreparation34.ResolveObservationSeriesName(observation, SnapshotLadderSettings34(appearance))
+        Return Global.BESHStatNG.Excel.Common.ChartPreparation.LadderChartPreparation.ResolveObservationSeriesName(observation, SnapshotLadderSettings(appearance))
     End Function
 
     Private Shared Function ShouldKeepLegendEntry(observation As LadderPlotObservation,
@@ -625,14 +625,14 @@ Public NotInheritable Class LadderPlotExcel
                                                   appearance As LadderPlotAppearance,
                                                   seenLegendGroups As HashSet(Of Integer)) As Boolean
         If Not appearance.ShowLegend Then Return False
-        Dim intent = Global.BESHStatNG.Excel.Common.Chart34.SpecialtyLegendPolicy34.LadderLegendChoice(True, CInt(appearance.ColorMode), observationIndex)
+        Dim intent = Global.BESHStatNG.Excel.Common.ChartPreparation.SpecialtyLegendPolicy.LadderLegendChoice(True, CInt(appearance.ColorMode), observationIndex)
         If intent.RecordGroup Then Return seenLegendGroups.Add(observation.GroupLevelIndex)
         Return intent.Keep
     End Function
 
     Private Shared Function ResolveAxisContext(result As LadderPlotResult,
                                                appearance As LadderPlotAppearance) As AxisContext
-        Dim geometry = Global.BESHStatNG.Excel.Common.Chart34.LadderChartPreparation34.ResolveAxisContext(result, SnapshotLadderSettings34(appearance))
+        Dim geometry = Global.BESHStatNG.Excel.Common.ChartPreparation.LadderChartPreparation.ResolveAxisContext(result, SnapshotLadderSettings(appearance))
         Return New AxisContext With {
             .XMinimum = geometry.XMinimum,
             .XMaximum = geometry.XMaximum,
@@ -904,8 +904,8 @@ Public NotInheritable Class LadderPlotExcel
         Return Not Single.IsNaN(value) AndAlso Not Single.IsInfinity(value) AndAlso value >= 0.0F AndAlso value <= 1.0F
     End Function
 
-    Private Shared Function SnapshotLadderSettings34(appearance As LadderPlotAppearance) As Global.BESHStatNG.Excel.Common.Chart34.LadderChartSettings34
+    Private Shared Function SnapshotLadderSettings(appearance As LadderPlotAppearance) As Global.BESHStatNG.Excel.Common.ChartPreparation.LadderChartSettings
         If appearance Is Nothing Then Return Nothing
-        Return New Global.BESHStatNG.Excel.Common.Chart34.LadderChartSettings34(appearance.YAxisPaddingFraction, appearance.YAxisMajorUnit, appearance.YAxisMinimum, appearance.YAxisIncludeZero, appearance.YAxisMaximum, appearance.YAxisNumberFormat, appearance.EndpointValueDisplayFormat, CType(CInt(appearance.EndpointLabelContent), Global.BESHStatNG.Excel.Common.Chart34.LadderEndpointLabelContent), appearance.EndpointLabelSeparator, CType(CInt(appearance.ColorMode), Global.BESHStatNG.Excel.Common.Chart34.LadderColorMode), appearance.SeriesName, appearance.ShowFirstEndpointLabels, appearance.ShowSecondEndpointLabels)
+        Return New Global.BESHStatNG.Excel.Common.ChartPreparation.LadderChartSettings(appearance.YAxisPaddingFraction, appearance.YAxisMajorUnit, appearance.YAxisMinimum, appearance.YAxisIncludeZero, appearance.YAxisMaximum, appearance.YAxisNumberFormat, appearance.EndpointValueDisplayFormat, CType(CInt(appearance.EndpointLabelContent), Global.BESHStatNG.Excel.Common.ChartPreparation.LadderEndpointLabelContent), appearance.EndpointLabelSeparator, CType(CInt(appearance.ColorMode), Global.BESHStatNG.Excel.Common.ChartPreparation.LadderColorMode), appearance.SeriesName, appearance.ShowFirstEndpointLabels, appearance.ShowSecondEndpointLabels)
     End Function
 End Class

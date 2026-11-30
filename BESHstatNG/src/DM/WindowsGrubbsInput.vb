@@ -11,7 +11,7 @@ Friend NotInheritable Class WindowsGrubbsInput
     Private Sub New()
     End Sub
     Friend Shared Function Acquire(byId As Boolean,groupAddress As String,dataAddress As String,workbookName As String,read As Func(Of String,Integer,DataObj),ByRef errorText As String) As MultiGroupsUnpairedData
-        Dim data=WindowsInputRanges55.AcquireGrouped(byId,groupAddress,dataAddress,workbookName,read,errorText)
+        Dim data=WindowsInputRanges.AcquireGrouped(byId,groupAddress,dataAddress,workbookName,read,errorText)
         If data Is Nothing Then Return Nothing
         Dim original=WindowsUnivariateInputAdapter.GetOriginalSelection(data)
         If original Is Nothing Then Return data
@@ -20,7 +20,7 @@ Friend NotInheritable Class WindowsGrubbsInput
             Dim column=source.WorksheetColumn,sheet=source.WorksheetName
             If column=0 AndAlso source.WorksheetRow>0 AndAlso source.SelectedColumn>0 AndAlso Not String.IsNullOrWhiteSpace(source.Address) Then
                 Try
-                    Dim columns=WindowsInputRanges55.Columns(source.Address)
+                    Dim columns=WindowsInputRanges.Columns(source.Address)
                     If source.SelectedColumn<=columns.Length Then
                         Dim area=columns(source.SelectedColumn-1)
                         If source.WorksheetRow>=area.StartRow AndAlso source.WorksheetRow<=area.EndRow AndAlso (sheet="" OrElse String.Equals(sheet,area.WorksheetName,StringComparison.OrdinalIgnoreCase)) Then

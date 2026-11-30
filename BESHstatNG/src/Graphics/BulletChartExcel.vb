@@ -2,7 +2,7 @@ Option Explicit On
 Option Strict Off
 Option Infer On
 Imports BESHStatNG.Core
-Imports BESHStatNG.Excel.Common.Chart34
+Imports BESHStatNG.Excel.Common.ChartPreparation
 
 Imports System
 Imports System.Collections.Generic
@@ -805,7 +805,7 @@ Public NotInheritable Class BulletChartExcel
         Dim ticks As Double() = item.ScaleTicks
         If ticks Is Nothing OrElse ticks.Length = 0 Then Return
 
-        Dim numberFormat As String = Global.BESHStatNG.Excel.Common.Chart34.BulletChartPreparation34.ResolveNumberFormat(item, appearance.ScaleNumberFormat)
+        Dim numberFormat As String = Global.BESHStatNG.Excel.Common.ChartPreparation.BulletChartPreparation.ResolveNumberFormat(item, appearance.ScaleNumberFormat)
         Dim nominalWidth As Double = BulletMeasuredGeometryCore.BulletScaleWidth(ticks.Length, layout.PlotWidth).Width
 
         For tickIndex As Integer = 0 To ticks.Length - 1
@@ -837,7 +837,7 @@ Public NotInheritable Class BulletChartExcel
                              ShapePrefix & "ScaleLabel_" &
                              (rowIndex + 1).ToString(CultureInfo.InvariantCulture) & "_" &
                              (tickIndex + 1).ToString(CultureInfo.InvariantCulture),
-                             Global.BESHStatNG.Excel.Common.Chart34.BulletChartPreparation34.FormatNumeric(tickValue, numberFormat),
+                             Global.BESHStatNG.Excel.Common.ChartPreparation.BulletChartPreparation.FormatNumeric(tickValue, numberFormat),
                              textLeft,
                              rowLayout.ScaleLabelTop,
                              nominalWidth,
@@ -863,10 +863,10 @@ Public NotInheritable Class BulletChartExcel
         Dim labelWidth As Double = geometry.Width
         Dim alignment As Integer = If(geometry.RightAligned, MsoAlignRight, MsoAlignLeft)
 
-        Dim numberFormat As String = Global.BESHStatNG.Excel.Common.Chart34.BulletChartPreparation34.ResolveNumberFormat(item, appearance.ValueNumberFormat, item.ActualValue)
+        Dim numberFormat As String = Global.BESHStatNG.Excel.Common.ChartPreparation.BulletChartPreparation.ResolveNumberFormat(item, appearance.ValueNumberFormat, item.ActualValue)
         AddTextShape(chartShapes,
                      ShapePrefix & "ActualValue_" & (rowIndex + 1).ToString(CultureInfo.InvariantCulture),
-                     Global.BESHStatNG.Excel.Common.Chart34.BulletChartPreparation34.FormatNumeric(item.ActualValue, numberFormat),
+                     Global.BESHStatNG.Excel.Common.ChartPreparation.BulletChartPreparation.FormatNumeric(item.ActualValue, numberFormat),
                      left,
                      BulletMeasuredGeometryCore.BulletCenteredLabel(rowLayout.BandCentreY, appearance.ValueLabelHeight).Top,
                      labelWidth,
@@ -889,10 +889,10 @@ Public NotInheritable Class BulletChartExcel
         Dim left As Double = geometry.Left
         Dim labelWidth As Double = geometry.Width
 
-        Dim numberFormat As String = Global.BESHStatNG.Excel.Common.Chart34.BulletChartPreparation34.ResolveNumberFormat(item, appearance.ValueNumberFormat, item.TargetValue)
+        Dim numberFormat As String = Global.BESHStatNG.Excel.Common.ChartPreparation.BulletChartPreparation.ResolveNumberFormat(item, appearance.ValueNumberFormat, item.TargetValue)
         AddTextShape(chartShapes,
                      ShapePrefix & "TargetValue_" & (rowIndex + 1).ToString(CultureInfo.InvariantCulture),
-                     Global.BESHStatNG.Excel.Common.Chart34.BulletChartPreparation34.FormatNumeric(item.TargetValue, numberFormat),
+                     Global.BESHStatNG.Excel.Common.ChartPreparation.BulletChartPreparation.FormatNumeric(item.TargetValue, numberFormat),
                      left,
                      rowLayout.TargetValueLabelTop,
                      labelWidth,

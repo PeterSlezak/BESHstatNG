@@ -6,7 +6,7 @@ Imports BESHStatNG.Core.distributions
 Imports System
 Imports D = BESHStatNG.Core.distributions.Distributions
 Imports I = BESHStatNG.Core.distributions.StudentizedRangeIntegration
-Imports P = BESHStatNG.Core.WorksheetCompatibility.UdfNumericPreparation38
+Imports P = BESHStatNG.Core.WorksheetCompatibility.UdfNumericPreparation
 Imports BESHStatNG.Core.AppInfrastructure
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
 
@@ -43,7 +43,7 @@ Public Class StudentizedRangeTargetedCloseoutTests
     Public Sub ThreeGroupDfOne_DirectSurvivalRetainsHeavyTail(q As Double)
         ' Exact SF = 6/pi asin(1/sqrt(4+2q^2)); leading form has O(q^-3) error.
         Dim expected As Double = (3.0 * Math.Sqrt(2.0) / Math.PI) / q
-        Dim value As Double? = P.PrepareStudentizedRangeTail(q, 1.0, 3.0)
+        Dim value As Double? = UdfNumericPreparation.PrepareStudentizedRangeTail(q, 1.0, 3.0)
         Assert.IsTrue(value.HasValue)
         Assert.AreEqual(expected, value.Value, expected * 0.00000001)
     End Sub
@@ -77,7 +77,7 @@ Public Class StudentizedRangeTargetedCloseoutTests
         Dim fault As Integer = 0
         Assert.AreEqual(0.0, D.QTRNG(0.5, 13.0, 3.0, fault))
         Assert.AreEqual(2, fault)
-        Assert.IsFalse(P.PrepareStudentizedRangeTail(3.0, 0.5, 3.0).HasValue)
+        Assert.IsFalse(UdfNumericPreparation.PrepareStudentizedRangeTail(3.0, 0.5, 3.0).HasValue)
     End Sub
 
     <TestMethod, Timeout(10000)>

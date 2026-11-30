@@ -94,10 +94,10 @@ Namespace WorksheetFunctions
             <ExcelArgument(Name:="beta", Description:="Type II error rate, 0 < beta < 1. Power = 1 - beta.")> beta As Object
         ) As Object
             Try
-                Dim errorKind As Global.BESHStatNG.Excel.Common.UdfSampleSizeError38
-                Dim report = Global.BESHStatNG.Excel.Common.UdfSampleSizePreparation38.PreparePaired(
+                Dim errorKind As Global.BESHStatNG.Excel.Common.UdfSampleSizeError
+                Dim report = Global.BESHStatNG.Excel.Common.UdfSampleSizePreparation.PreparePaired(
                     meanDifference, sdDifference, alpha, beta, AddressOf TryGetDouble, AddressOf IsOpenUnitInterval, errorKind)
-                Return MaterializeSampleSizeResult38(report, errorKind)
+                Return MaterializeSampleSizeResult(report, errorKind)
             Catch ex As Exception
                 Return LoggedUdfError("BESH.SSIZE.SSIZE_TTEST_PAIRED", ex, ExcelError.ExcelErrorValue)
             End Try
@@ -187,11 +187,11 @@ Namespace WorksheetFunctions
             <ExcelArgument(Name:="margin", Description:="Optional positive NI or symmetric equivalence margin magnitude.")> Optional margin As Object = Nothing
         ) As Object
             Try
-                Dim errorKind As Global.BESHStatNG.Excel.Common.UdfSampleSizeError38
-                Dim report As Global.BESHStatNG.Excel.Common.UdfReportProjection38 =
-                    Global.BESHStatNG.Excel.Common.UdfSampleSizePreparation38.PrepareUnpaired(
-                        meanDifference, commonSd, controlToExperimentalRatio, alpha, beta, hypothesisType, margin, AddressOf TryGetDouble, AddressOf ResolveSampleSizeHypothesisKind38, AddressOf IsOpenUnitInterval, errorKind)
-                Return MaterializeSampleSizeResult38(report, errorKind)
+                Dim errorKind As Global.BESHStatNG.Excel.Common.UdfSampleSizeError
+                Dim report As Global.BESHStatNG.Excel.Common.UdfReportProjection =
+                    Global.BESHStatNG.Excel.Common.UdfSampleSizePreparation.PrepareUnpaired(
+                        meanDifference, commonSd, controlToExperimentalRatio, alpha, beta, hypothesisType, margin, AddressOf TryGetDouble, AddressOf ResolveSampleSizeHypothesisKind, AddressOf IsOpenUnitInterval, errorKind)
+                Return MaterializeSampleSizeResult(report, errorKind)
             Catch ex As Exception
                 Return LoggedUdfError("BESH.SSIZE.SSIZE_TTEST_UNPAIRED", ex, ExcelError.ExcelErrorValue)
             End Try
@@ -255,11 +255,11 @@ Namespace WorksheetFunctions
             <ExcelArgument(Name:="beta", Description:="Type II error rate, 0 < beta < 1. Power = 1 - beta.")> beta As Object
         ) As Object
             Try
-                Dim errorKind As Global.BESHStatNG.Excel.Common.UdfSampleSizeError38
-                Dim report As Global.BESHStatNG.Excel.Common.UdfReportProjection38 =
-                    Global.BESHStatNG.Excel.Common.UdfSampleSizePreparation38.PrepareSingleProportion(
+                Dim errorKind As Global.BESHStatNG.Excel.Common.UdfSampleSizeError
+                Dim report As Global.BESHStatNG.Excel.Common.UdfReportProjection =
+                    Global.BESHStatNG.Excel.Common.UdfSampleSizePreparation.PrepareSingleProportion(
                         anticipatedProportion, nullProportion, alpha, beta, AddressOf TryGetDouble, AddressOf IsOpenUnitInterval, AddressOf IsClosedUnitInterval, errorKind)
-                Return MaterializeSampleSizeResult38(report, errorKind)
+                Return MaterializeSampleSizeResult(report, errorKind)
             Catch ex As Exception
                 Return LoggedUdfError("BESH.SSIZE.SSIZE_PROP_SINGLE", ex, ExcelError.ExcelErrorValue)
             End Try
@@ -341,11 +341,11 @@ Namespace WorksheetFunctions
             <ExcelArgument(Name:="margin", Description:="Optional positive NI or symmetric equivalence margin magnitude.")> Optional margin As Object = Nothing
         ) As Object
             Try
-                Dim errorKind As Global.BESHStatNG.Excel.Common.UdfSampleSizeError38
-                Dim report As Global.BESHStatNG.Excel.Common.UdfReportProjection38 =
-                    Global.BESHStatNG.Excel.Common.UdfSampleSizePreparation38.PrepareIndependentProportions(
-                        controlProportion, experimentalProportion, controlToExperimentalRatio, alpha, beta, hypothesisType, margin, AddressOf TryGetDouble, AddressOf ResolveSampleSizeHypothesisKind38, AddressOf IsOpenUnitInterval, AddressOf IsClosedUnitInterval, errorKind)
-                Return MaterializeSampleSizeResult38(report, errorKind)
+                Dim errorKind As Global.BESHStatNG.Excel.Common.UdfSampleSizeError
+                Dim report As Global.BESHStatNG.Excel.Common.UdfReportProjection =
+                    Global.BESHStatNG.Excel.Common.UdfSampleSizePreparation.PrepareIndependentProportions(
+                        controlProportion, experimentalProportion, controlToExperimentalRatio, alpha, beta, hypothesisType, margin, AddressOf TryGetDouble, AddressOf ResolveSampleSizeHypothesisKind, AddressOf IsOpenUnitInterval, AddressOf IsClosedUnitInterval, errorKind)
+                Return MaterializeSampleSizeResult(report, errorKind)
             Catch ex As Exception
                 Return LoggedUdfError("BESH.SSIZE.SSIZE_PROP_INDEP", ex, ExcelError.ExcelErrorValue)
             End Try
@@ -428,11 +428,11 @@ Namespace WorksheetFunctions
             <ExcelArgument(Name:="twoSided", Description:="Optional TRUE/FALSE flag. Defaults to TRUE for a two-sided design.")> Optional twoSided As Object = Nothing
         ) As Object
             Try
-                Dim errorKind As Global.BESHStatNG.Excel.Common.UdfSampleSizeError38
-                Dim report As Global.BESHStatNG.Excel.Common.UdfReportProjection38 =
-                    Global.BESHStatNG.Excel.Common.UdfSampleSizePreparation38.PrepareLogRank(
+                Dim errorKind As Global.BESHStatNG.Excel.Common.UdfSampleSizeError
+                Dim report As Global.BESHStatNG.Excel.Common.UdfReportProjection =
+                    Global.BESHStatNG.Excel.Common.UdfSampleSizePreparation.PrepareLogRank(
                         hazardRatio, controlEventProportion, experimentalEventProportion, controlToExperimentalRatio, alpha, beta, twoSided, AddressOf TryGetDouble, AddressOf GetOptionalBool, AddressOf IsOpenUnitInterval, errorKind)
-                Return MaterializeSampleSizeResult38(report, errorKind)
+                Return MaterializeSampleSizeResult(report, errorKind)
             Catch ex As Exception
                 Return LoggedUdfError("BESH.SSIZE.LOGRANK", ex, ExcelError.ExcelErrorValue)
             End Try
@@ -518,11 +518,11 @@ Namespace WorksheetFunctions
             <ExcelArgument(Name:="twoSided", Description:="Optional TRUE/FALSE flag. Defaults to TRUE for a two-sided design.")> Optional twoSided As Object = Nothing
         ) As Object
             Try
-                Dim errorKind As Global.BESHStatNG.Excel.Common.UdfSampleSizeError38
-                Dim report As Global.BESHStatNG.Excel.Common.UdfReportProjection38 =
-                    Global.BESHStatNG.Excel.Common.UdfSampleSizePreparation38.PrepareCoxBinary(
+                Dim errorKind As Global.BESHStatNG.Excel.Common.UdfSampleSizeError
+                Dim report As Global.BESHStatNG.Excel.Common.UdfReportProjection =
+                    Global.BESHStatNG.Excel.Common.UdfSampleSizePreparation.PrepareCoxBinary(
                         hazardRatio, controlToExperimentalRatio, alpha, beta, rSquaredWithOtherCovariates, overallEventProportion, twoSided, AddressOf TryGetDouble, AddressOf IsMissingArg, AddressOf GetOptionalBool, AddressOf IsOpenUnitInterval, errorKind)
-                Return MaterializeSampleSizeResult38(report, errorKind)
+                Return MaterializeSampleSizeResult(report, errorKind)
             Catch ex As Exception
                 Return LoggedUdfError("BESH.SSIZE.COX_BINARY", ex, ExcelError.ExcelErrorValue)
             End Try
@@ -605,11 +605,11 @@ Namespace WorksheetFunctions
             <ExcelArgument(Name:="twoSided", Description:="Optional TRUE/FALSE flag. Defaults to TRUE for a two-sided design.")> Optional twoSided As Object = Nothing
         ) As Object
             Try
-                Dim errorKind As Global.BESHStatNG.Excel.Common.UdfSampleSizeError38
-                Dim report As Global.BESHStatNG.Excel.Common.UdfReportProjection38 =
-                    Global.BESHStatNG.Excel.Common.UdfSampleSizePreparation38.PrepareCoxContinuous(
+                Dim errorKind As Global.BESHStatNG.Excel.Common.UdfSampleSizeError
+                Dim report As Global.BESHStatNG.Excel.Common.UdfReportProjection =
+                    Global.BESHStatNG.Excel.Common.UdfSampleSizePreparation.PrepareCoxContinuous(
                         hazardRatioPerUnit, covariateSd, alpha, beta, rSquaredWithOtherCovariates, overallEventProportion, twoSided, AddressOf TryGetDouble, AddressOf IsMissingArg, AddressOf GetOptionalBool, AddressOf IsOpenUnitInterval, errorKind)
-                Return MaterializeSampleSizeResult38(report, errorKind)
+                Return MaterializeSampleSizeResult(report, errorKind)
             Catch ex As Exception
                 Return LoggedUdfError("BESH.SSIZE.COX_CONTINUOUS", ex, ExcelError.ExcelErrorValue)
             End Try
@@ -674,11 +674,11 @@ Namespace WorksheetFunctions
             <ExcelArgument(Name:="beta", Description:="Type II error rate, 0 < beta < 1. Power = 1 - beta.")> beta As Object
         ) As Object
             Try
-                Dim errorKind As Global.BESHStatNG.Excel.Common.UdfSampleSizeError38
-                Dim report As Global.BESHStatNG.Excel.Common.UdfReportProjection38 =
-                    Global.BESHStatNG.Excel.Common.UdfSampleSizePreparation38.PrepareIcc(
+                Dim errorKind As Global.BESHStatNG.Excel.Common.UdfSampleSizeError
+                Dim report As Global.BESHStatNG.Excel.Common.UdfReportProjection =
+                    Global.BESHStatNG.Excel.Common.UdfSampleSizePreparation.PrepareIcc(
                         nullIcc, alternativeIcc, observationsPerSubject, alpha, beta, AddressOf TryGetDouble, AddressOf IsOpenUnitInterval, errorKind)
-                Return MaterializeSampleSizeResult38(report, errorKind)
+                Return MaterializeSampleSizeResult(report, errorKind)
             Catch ex As Exception
                 Return LoggedUdfError("BESH.SSIZE.ICC", ex, ExcelError.ExcelErrorValue)
             End Try
@@ -742,79 +742,79 @@ Namespace WorksheetFunctions
             <ExcelArgument(Name:="loaMultiplier", Description:="Optional LoA multiplier. Defaults to 1.96 and must be > 0 if supplied.")> Optional loaMultiplier As Object = Nothing
         ) As Object
             Try
-                Dim errorKind As Global.BESHStatNG.Excel.Common.UdfSampleSizeError38
-                Dim report As Global.BESHStatNG.Excel.Common.UdfReportProjection38 =
-                    Global.BESHStatNG.Excel.Common.UdfSampleSizePreparation38.PrepareBlandAltman(
+                Dim errorKind As Global.BESHStatNG.Excel.Common.UdfSampleSizeError
+                Dim report As Global.BESHStatNG.Excel.Common.UdfReportProjection =
+                    Global.BESHStatNG.Excel.Common.UdfSampleSizePreparation.PrepareBlandAltman(
                         sdDifference, desiredHalfWidth, alpha, loaMultiplier, AddressOf TryGetDouble, AddressOf IsMissingArg, AddressOf IsOpenUnitInterval, errorKind)
-                Return MaterializeSampleSizeResult38(report, errorKind)
+                Return MaterializeSampleSizeResult(report, errorKind)
             Catch ex As Exception
                 Return LoggedUdfError("BESH.SSIZE.BLANDALTMAN", ex, ExcelError.ExcelErrorValue)
             End Try
         End Function
 
         Private Function MakeMetricValueTable(metric As String, value As Integer) As Object(,)
-            Return DirectCast(MaterializePortableReport38(Global.BESHStatNG.Excel.Common.SampleSizeUDFsReports38.MakeMetricValueTable(metric, value)), Object(,))
+            Return DirectCast(MaterializePortableReport(Global.BESHStatNG.Excel.Common.SampleSizeUDFsReports.MakeMetricValueTable(metric, value)), Object(,))
         End Function
 
         Private Function MakeTwoGroupTable(metric As String, nControls As Integer, nExperimental As Integer) As Object(,)
-            Return DirectCast(MaterializePortableReport38(Global.BESHStatNG.Excel.Common.SampleSizeUDFsReports38.MakeTwoGroupTable(metric, nControls, nExperimental)), Object(,))
+            Return DirectCast(MaterializePortableReport(Global.BESHStatNG.Excel.Common.SampleSizeUDFsReports.MakeTwoGroupTable(metric, nControls, nExperimental)), Object(,))
         End Function
 
         Private Function MakeEquivalenceTwoGroupTable(result As EquivalenceUnpairedTTestSampleSizeResult) As Object(,)
-            Return DirectCast(MaterializePortableReport38(Global.BESHStatNG.Excel.Common.SampleSizeUDFsReports38.MakeEquivalenceTwoGroupTable(result)), Object(,))
+            Return DirectCast(MaterializePortableReport(Global.BESHStatNG.Excel.Common.SampleSizeUDFsReports.MakeEquivalenceTwoGroupTable(result)), Object(,))
         End Function
 
         Private Function MakeIndependentProportionsTable(result As IndependentProportionsSampleSizeResult) As Object(,)
-            Return DirectCast(MaterializePortableReport38(Global.BESHStatNG.Excel.Common.SampleSizeUDFsReports38.MakeIndependentProportionsTable(result)), Object(,))
+            Return DirectCast(MaterializePortableReport(Global.BESHStatNG.Excel.Common.SampleSizeUDFsReports.MakeIndependentProportionsTable(result)), Object(,))
         End Function
 
         Private Function MakeEquivalenceIndependentProportionsTable(result As EquivalenceIndependentProportionsSampleSizeResult) As Object(,)
-            Return DirectCast(MaterializePortableReport38(Global.BESHStatNG.Excel.Common.SampleSizeUDFsReports38.MakeEquivalenceIndependentProportionsTable(result)), Object(,))
+            Return DirectCast(MaterializePortableReport(Global.BESHStatNG.Excel.Common.SampleSizeUDFsReports.MakeEquivalenceIndependentProportionsTable(result)), Object(,))
         End Function
 
         Private Function ResolveSampleSizeHypothesisType(value As Object) As String
-            Return Global.BESHStatNG.Excel.Common.SampleSizeUDFsOptions38.ResolveSampleSizeHypothesisType(Global.BESHStatNG.WorksheetFunctions.ExcelArgReaders.AsString(value))
+            Return Global.BESHStatNG.Excel.Common.SampleSizeUDFsOptions.ResolveSampleSizeHypothesisType(Global.BESHStatNG.WorksheetFunctions.ExcelArgReaders.AsString(value))
         End Function
 
         Private Function MakeLogRankPlanningTable(result As LogRankSampleSizeResult) As Object(,)
-            Return DirectCast(MaterializePortableReport38(Global.BESHStatNG.Excel.Common.SampleSizeUDFsReports38.MakeLogRankPlanningTable(result)), Object(,))
+            Return DirectCast(MaterializePortableReport(Global.BESHStatNG.Excel.Common.SampleSizeUDFsReports.MakeLogRankPlanningTable(result)), Object(,))
         End Function
 
         Private Function MakeCoxPlanningTable(modelLabel As String, result As CoxEventCountPlanningResult) As Object(,)
-            Return DirectCast(MaterializePortableReport38(Global.BESHStatNG.Excel.Common.SampleSizeUDFsReports38.MakeCoxPlanningTable(modelLabel, result)), Object(,))
+            Return DirectCast(MaterializePortableReport(Global.BESHStatNG.Excel.Common.SampleSizeUDFsReports.MakeCoxPlanningTable(modelLabel, result)), Object(,))
         End Function
 
         Private Function MakeIccPlanningTable(result As IccHypothesisTestSampleSizeResult) As Object(,)
-            Return DirectCast(MaterializePortableReport38(Global.BESHStatNG.Excel.Common.SampleSizeUDFsReports38.MakeIccPlanningTable(result)), Object(,))
+            Return DirectCast(MaterializePortableReport(Global.BESHStatNG.Excel.Common.SampleSizeUDFsReports.MakeIccPlanningTable(result)), Object(,))
         End Function
 
         Private Function MakeBlandAltmanPlanningTable(result As BlandAltmanAgreementStudyPlanningResult) As Object(,)
-            Return DirectCast(MaterializePortableReport38(Global.BESHStatNG.Excel.Common.SampleSizeUDFsReports38.MakeBlandAltmanPlanningTable(result)), Object(,))
+            Return DirectCast(MaterializePortableReport(Global.BESHStatNG.Excel.Common.SampleSizeUDFsReports.MakeBlandAltmanPlanningTable(result)), Object(,))
         End Function
 
 
-        Private Function ResolveSampleSizeHypothesisKind38(value As Object) As Global.BESHStatNG.Excel.Common.UdfSampleSizeHypothesis38
+        Private Function ResolveSampleSizeHypothesisKind(value As Object) As Global.BESHStatNG.Excel.Common.UdfSampleSizeHypothesis
             Dim hypothesis As String = ResolveSampleSizeHypothesisType(value)
-            If hypothesis Is Nothing Then Return Global.BESHStatNG.Excel.Common.UdfSampleSizeHypothesis38.Invalid
+            If hypothesis Is Nothing Then Return Global.BESHStatNG.Excel.Common.UdfSampleSizeHypothesis.Invalid
             Select Case hypothesis
                 Case HypothesisSuperiority
-                    Return Global.BESHStatNG.Excel.Common.UdfSampleSizeHypothesis38.Superiority
+                    Return Global.BESHStatNG.Excel.Common.UdfSampleSizeHypothesis.Superiority
                 Case HypothesisNonInferiority
-                    Return Global.BESHStatNG.Excel.Common.UdfSampleSizeHypothesis38.NonInferiority
+                    Return Global.BESHStatNG.Excel.Common.UdfSampleSizeHypothesis.NonInferiority
                 Case HypothesisEquivalence
-                    Return Global.BESHStatNG.Excel.Common.UdfSampleSizeHypothesis38.Equivalence
+                    Return Global.BESHStatNG.Excel.Common.UdfSampleSizeHypothesis.Equivalence
                 Case Else
-                    Return Global.BESHStatNG.Excel.Common.UdfSampleSizeHypothesis38.Invalid
+                    Return Global.BESHStatNG.Excel.Common.UdfSampleSizeHypothesis.Invalid
             End Select
         End Function
 
-        Private Function MaterializeSampleSizeResult38(report As Global.BESHStatNG.Excel.Common.UdfReportProjection38,
-                                                       errorKind As Global.BESHStatNG.Excel.Common.UdfSampleSizeError38) As Object
+        Private Function MaterializeSampleSizeResult(report As Global.BESHStatNG.Excel.Common.UdfReportProjection,
+                                                       errorKind As Global.BESHStatNG.Excel.Common.UdfSampleSizeError) As Object
             If report Is Nothing Then
-                If errorKind = Global.BESHStatNG.Excel.Common.UdfSampleSizeError38.Numeric Then Return ExcelError.ExcelErrorNum
+                If errorKind = Global.BESHStatNG.Excel.Common.UdfSampleSizeError.Numeric Then Return ExcelError.ExcelErrorNum
                 Return ExcelError.ExcelErrorValue
             End If
-            Return DirectCast(MaterializePortableReport38(report), Object(,))
+            Return DirectCast(MaterializePortableReport(report), Object(,))
         End Function
 
     End Module

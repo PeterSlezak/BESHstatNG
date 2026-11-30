@@ -224,7 +224,7 @@ Namespace WorksheetFunctions
                 Dim fitColCount As Integer = If(fitVarNames Is Nothing, 0, fitVarNames.Length)
                 If fitX Is Nothing OrElse fitColCount < 1 Then Return ExcelError.ExcelErrorValue
 
-                Dim records As List(Of Global.BESHStatNG.Core.survival.SurvivalRecord) = Global.BESHStatNG.Excel.Common.UdfCoxInputPreparation38.PrepareRecords(imported, rowCount, fitColCount, fitX)
+                Dim records As List(Of Global.BESHStatNG.Core.survival.SurvivalRecord) = Global.BESHStatNG.Excel.Common.UdfCoxInputPreparation.PrepareRecords(imported, rowCount, fitColCount, fitX)
 
                 If records.Count < 3 Then Return ExcelError.ExcelErrorNum
 
@@ -329,7 +329,7 @@ Namespace WorksheetFunctions
 
             Dim hdr As Boolean = GetOptionalBool(includeHeader, True)
             Dim p As Integer = h.VarNames.Length
-            Dim out As Object(,) = Global.BESHStatNG.Excel.Common.UdfCoxGeeReportPreparation38.BuildCoxSummaryTable(hdr, p, h.VarNames, h.Result, h.Robust, zCrit, ciPct, AddressOf ExpForDisplay)
+            Dim out As Object(,) = Global.BESHStatNG.Excel.Common.UdfCoxGeeReportPreparation.BuildCoxSummaryTable(hdr, p, h.VarNames, h.Result, h.Robust, zCrit, ciPct, AddressOf ExpForDisplay)
 
             Return PreparePValueTableForUdf(out, 5)
         End Function
@@ -470,7 +470,7 @@ Namespace WorksheetFunctions
                     End If
                 End If
 
-                Dim out As Object(,) = Global.BESHStatNG.Excel.Common.UdfCoxGeeReportPreparation38.BuildCoxTestsTable(hdr, p, h.Result, lr, lrP, wald, waldP, ExcelError.ExcelErrorNA)
+                Dim out As Object(,) = Global.BESHStatNG.Excel.Common.UdfCoxGeeReportPreparation.BuildCoxTestsTable(hdr, p, h.Result, lr, lrP, wald, waldP, ExcelError.ExcelErrorNA)
 
                 Return PreparePValueTableForUdf(out, 4)
 
@@ -535,7 +535,7 @@ Namespace WorksheetFunctions
                 If d Is Nothing OrElse d.Count = 0 Then Return ExcelError.ExcelErrorNA
                 Dim keys = d.Keys.OrderBy(Function(x) x).ToList()
                 Dim width As Integer = d(keys(0)).Length
-                Dim out As Object(,) = Global.BESHStatNG.Excel.Common.UdfCoxGeeReportPreparation38.BuildCoxResidualTable(d, keys, width, h.VarNames, rt)
+                Dim out As Object(,) = Global.BESHStatNG.Excel.Common.UdfCoxGeeReportPreparation.BuildCoxResidualTable(d, keys, width, h.VarNames, rt)
 
                 Return out
             Catch ex As Exception
@@ -606,13 +606,13 @@ Namespace WorksheetFunctions
                         total += arr.GetLength(0)
                     End If
                 Next
-                Dim out As Object(,) = Global.BESHStatNG.Excel.Common.UdfCoxGeeReportPreparation38.CreateCoxBaselineTable(total, tp)
+                Dim out As Object(,) = Global.BESHStatNG.Excel.Common.UdfCoxGeeReportPreparation.CreateCoxBaselineTable(total, tp)
 
                 Dim r As Integer = 1
                 For Each kv In base
                     Dim arr As Double(,) = kv.Value
                     If tp = "plot" Then arr = h.Model.BaseSurvivalForPloting(arr)
-                    Global.BESHStatNG.Excel.Common.UdfCoxGeeReportPreparation38.AppendCoxBaselineRows(out, arr, kv.Key, tp, r)
+                    Global.BESHStatNG.Excel.Common.UdfCoxGeeReportPreparation.AppendCoxBaselineRows(out, arr, kv.Key, tp, r)
 
                 Next
                 Return out
@@ -780,7 +780,7 @@ Namespace WorksheetFunctions
                     Dim risk As Double = Math.Exp(Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.DotProduct(row, beta))
 
                     For Each tt In times
-                        Dim baseCumHaz As Double = Global.BESHStatNG.Core.WorksheetCompatibility.UdfNumericPreparation38.LookupStepValue(arr, tt, 2)
+                        Dim baseCumHaz As Double = Global.BESHStatNG.Core.WorksheetCompatibility.UdfNumericPreparation.LookupStepValue(arr, tt, 2)
                         out2(r, 0) = i + 1
                         out2(r, 1) = tt
                         If tp = "cumhaz" OrElse tp = "hazard" Then
@@ -894,7 +894,7 @@ Namespace WorksheetFunctions
                 Next
                 Dim requestedTimes As List(Of Double) = Nothing
                 If Not Global.BESHStatNG.UdfDataImport.TryGetNumericColumn(timeGrid, requestedTimes) OrElse requestedTimes.Count <> grid.GetLength(0) Then Return ExcelError.ExcelErrorValue
-                Return Global.BESHStatNG.Excel.Common.CoxStratifiedPredictionReportC13.Create(h.Model.CreateStratifiedPredictionSnapshotC13(), xMat, subjectStrata, requestedTimes.ToArray())
+                Return Global.BESHStatNG.Excel.Common.CoxStratifiedPredictionReport.Create(h.Model.CreateStratifiedPredictionSnapshot(), xMat, subjectStrata, requestedTimes.ToArray())
             Catch ex As ArgumentException
                 Return ExcelError.ExcelErrorValue
             Catch ex As InvalidOperationException
@@ -922,7 +922,7 @@ Namespace WorksheetFunctions
         End Function
 
         Private Function ParseResidualType(v As Object) As ResidualType
-            Return Global.BESHStatNG.Excel.Common.CoxUDFsOptions38.ParseResidualType(Global.BESHStatNG.WorksheetFunctions.ExcelArgReaders.AsString(v))
+            Return Global.BESHStatNG.Excel.Common.CoxUDFsOptions.ParseResidualType(Global.BESHStatNG.WorksheetFunctions.ExcelArgReaders.AsString(v))
         End Function
     End Module
 

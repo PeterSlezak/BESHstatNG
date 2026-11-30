@@ -100,8 +100,8 @@ Namespace graphics
                 CoreServices.Errors.LogAndThrow(New ArgumentException("The supplied dendrogram layout does not contain any polyline coordinates."))
             End If
 
-            Dim geometry As New DendrogramChartGeometry37(layout)
-            Dim presentation As New DendrogramChartPresentation37(geometry, labelMode)
+            Dim geometry As New DendrogramChartGeometry(layout)
+            Dim presentation As New DendrogramChartPresentation(geometry, labelMode)
 
             If figure Is Nothing Then
                 If ws Is Nothing Then
@@ -278,7 +278,7 @@ Namespace graphics
             Return figure
         End Function
         Private Shared Sub ApplyDendrogramAxisTitles(figure As Chart,
-                                             presentation As DendrogramChartPresentation37,
+                                             presentation As DendrogramChartPresentation,
                                              labelMode As DendrogramLabelMode,
                                              distanceAxisTitle As String)
 

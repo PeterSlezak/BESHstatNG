@@ -274,8 +274,8 @@ Namespace WorksheetFunctions
                 Dim rowIds() As Integer = imported.RowIds
 
                 If fitData Is Nothing OrElse fitVarNames Is Nothing OrElse fitVarNames.Length < 1 Then Return ExcelError.ExcelErrorValue
-                If Not Global.BESHStatNG.Core.WorksheetCompatibility.UdfNumericPreparation38.HasOnlyFinite(fitOffset) Then Return ExcelError.ExcelErrorValue
-                If Not Global.BESHStatNG.Core.WorksheetCompatibility.UdfNumericPreparation38.HasOnlyFinite(fitWeights, True) Then Return ExcelError.ExcelErrorValue
+                If Not Global.BESHStatNG.Core.WorksheetCompatibility.UdfNumericPreparation.HasOnlyFinite(fitOffset) Then Return ExcelError.ExcelErrorValue
+                If Not Global.BESHStatNG.Core.WorksheetCompatibility.UdfNumericPreparation.HasOnlyFinite(fitWeights, True) Then Return ExcelError.ExcelErrorValue
 
                 Dim interceptFlag As Boolean = GetOptionalBool(includeIntercept, True)
                 If Not interceptFlag AndAlso fitVarNames.Length < 2 Then Return ExcelError.ExcelErrorNum
@@ -337,11 +337,11 @@ Namespace WorksheetFunctions
                 Dim h As New GlmHandle With {
                     .Handle = handleKey,
                     .Model = mdl,
-                    .VarNames = Global.BESHStatNG.Excel.Common.UdfScalarUtilitiesMetadata38.CloneStringArray(If(mdl.results.varNames, New String() {})),
-                    .ExpandedPredictorNames = Global.BESHStatNG.Excel.Common.UdfScalarUtilitiesMetadata38.CloneStringArray(fitPredictorNames),
-                    .RawVarNames = Global.BESHStatNG.Excel.Common.UdfScalarUtilitiesMetadata38.CloneStringArray(If(designBuild.FullRawPredictorNames, New String() {})),
-                    .RawPredictorKeys = Global.BESHStatNG.Excel.Common.UdfScalarUtilitiesMetadata38.CloneStringArray(If(designBuild.FullRawPredictorKeys, New String() {})),
-                    .RawPredictorAbsoluteLetters = Global.BESHStatNG.Excel.Common.UdfScalarUtilitiesMetadata38.CloneStringArray(If(designBuild.FullRawPredictorAbsoluteLetters, New String() {})),
+                    .VarNames = Global.BESHStatNG.Excel.Common.UdfScalarUtilitiesMetadata.CloneStringArray(If(mdl.results.varNames, New String() {})),
+                    .ExpandedPredictorNames = Global.BESHStatNG.Excel.Common.UdfScalarUtilitiesMetadata.CloneStringArray(fitPredictorNames),
+                    .RawVarNames = Global.BESHStatNG.Excel.Common.UdfScalarUtilitiesMetadata.CloneStringArray(If(designBuild.FullRawPredictorNames, New String() {})),
+                    .RawPredictorKeys = Global.BESHStatNG.Excel.Common.UdfScalarUtilitiesMetadata.CloneStringArray(If(designBuild.FullRawPredictorKeys, New String() {})),
+                    .RawPredictorAbsoluteLetters = Global.BESHStatNG.Excel.Common.UdfScalarUtilitiesMetadata.CloneStringArray(If(designBuild.FullRawPredictorAbsoluteLetters, New String() {})),
                     .DesignSpec = designBuild.DesignSpec,
                     .OmitCategoricalReference = True,
                     .HasOffset = (fitOffset IsNot Nothing),
@@ -423,7 +423,7 @@ Namespace WorksheetFunctions
 
                 Dim names() As String = BuildParameterNames(h, beta.Length)
                 Dim hdr As Boolean = GetOptionalBool(includeHeader, True)
-                Dim out As Object(,) = Global.BESHStatNG.Excel.Common.UdfRegressionFamilyReportPreparation38.BuildGlmCoefficientTable(beta, se, names, hdr, alphaValue, h.InterceptIncluded)
+                Dim out As Object(,) = Global.BESHStatNG.Excel.Common.UdfRegressionFamilyReportPreparation.BuildGlmCoefficientTable(beta, se, names, hdr, alphaValue, h.InterceptIncluded)
 
                 Return PreparePValueTableForUdf(out, 6)
 
@@ -483,7 +483,7 @@ Namespace WorksheetFunctions
 
                 Dim hdr As Boolean = GetOptionalBool(includeHeader, True)
                 Dim r As Integer = 0
-                Dim out As Object(,) = Global.BESHStatNG.Excel.Common.UdfRegressionFamilyReportPreparation38.BuildRegressionTestsPrefix(labels, vals, hdr, extraRows, r)
+                Dim out As Object(,) = Global.BESHStatNG.Excel.Common.UdfRegressionFamilyReportPreparation.BuildRegressionTestsPrefix(labels, vals, hdr, extraRows, r)
 
                 If TypeOf h.Model.pFamily Is Global.BESHStatNG.Core.regression.Binomial Then
                     out(r, 0) = "Cases where Y>0"
@@ -688,7 +688,7 @@ Namespace WorksheetFunctions
 
                     nRows = imported.nRows
                     offsetVals = If(imported.bOffset, imported.OffsetData, Nothing)
-                    If Not Global.BESHStatNG.Core.WorksheetCompatibility.UdfNumericPreparation38.HasOnlyFinite(offsetVals) Then Return ExcelError.ExcelErrorValue
+                    If Not Global.BESHStatNG.Core.WorksheetCompatibility.UdfNumericPreparation.HasOnlyFinite(offsetVals) Then Return ExcelError.ExcelErrorValue
                 End If
 
                 Dim beta() As Double = h.Model.results.Coeffs_est
@@ -696,10 +696,10 @@ Namespace WorksheetFunctions
 
                 Dim hdr As Boolean = GetOptionalBool(includeHeader, True)
                 Dim r0 As Integer = 0
-                Dim out As Object(,) = Global.BESHStatNG.Excel.Common.UdfCoxGeeReportPreparation38.CreateGeePredictionTable(nRows, hdr, r0)
+                Dim out As Object(,) = Global.BESHStatNG.Excel.Common.UdfCoxGeeReportPreparation.CreateGeePredictionTable(nRows, hdr, r0)
 
                 For i As Integer = 0 To nRows - 1
-                    Dim eta As Double = Global.BESHStatNG.Core.WorksheetCompatibility.UdfNumericPreparation38.ComputeLinearPredictor(expandedX, i, beta, h.InterceptIncluded, offsetVals)
+                    Dim eta As Double = Global.BESHStatNG.Core.WorksheetCompatibility.UdfNumericPreparation.ComputeLinearPredictor(expandedX, i, beta, h.InterceptIncluded, offsetVals)
                     Dim mu As Double = h.Model.pLink.inverse(eta)
 
                     out(r0 + i, 0) = SafeExcelNumber(mu)
@@ -1000,7 +1000,7 @@ Namespace WorksheetFunctions
                 Dim w() As Double = h.Model.ObservationWeights
 
                 Dim score As Double = Global.BESHStatNG.Core.regression.BinaryClassificationCore.ComputeBrierScore(y, p, w)
-                Dim eventRate As Double = Global.BESHStatNG.Core.WorksheetCompatibility.UdfNumericPreparation38.ComputeBinaryEventRate(y, w)
+                Dim eventRate As Double = Global.BESHStatNG.Core.WorksheetCompatibility.UdfNumericPreparation.ComputeBinaryEventRate(y, w)
 
                 Return ConvertBinaryClassificationOutputForExcel(BinaryClassificationReporting.BuildBrierScoreUdfOutput(score, y.Length, eventRate, hdr))
 
@@ -1045,12 +1045,12 @@ Namespace WorksheetFunctions
                 nextIndex = 1
             End If
 
-            Return Global.BESHStatNG.Excel.Common.UdfRegressionFamilyReportPreparation38.CompleteRegressionParameterNames(out, nextIndex, h.VarNames)
+            Return Global.BESHStatNG.Excel.Common.UdfRegressionFamilyReportPreparation.CompleteRegressionParameterNames(out, nextIndex, h.VarNames)
 
         End Function
 
         Friend Function ParseGlmResidualType(v As Object) As String
-            Return Global.BESHStatNG.Excel.Common.GLMUDFsOptions38.ParseGlmResidualType(Global.BESHStatNG.WorksheetFunctions.ExcelArgReaders.AsString(v))
+            Return Global.BESHStatNG.Excel.Common.GLMUDFsOptions.ParseGlmResidualType(Global.BESHStatNG.WorksheetFunctions.ExcelArgReaders.AsString(v))
         End Function
 
         Friend Function BuildAllResidualOutput(model As GLM, includeHeader As Boolean) As Object
@@ -1061,7 +1061,7 @@ Namespace WorksheetFunctions
                 Return ExcelError.ExcelErrorNA
             End If
 
-            Return Global.BESHStatNG.Excel.Common.UdfRegressionFamilyReportPreparation38.BuildAllGlmResidualTable(model.pRaw_res, model.pDeviance_res, model.pPearsChisq_res, model.pLeverage, model.pStDeviance_res, model.pStPearsChisq_res, model.pCookDistance, includeHeader)
+            Return Global.BESHStatNG.Excel.Common.UdfRegressionFamilyReportPreparation.BuildAllGlmResidualTable(model.pRaw_res, model.pDeviance_res, model.pPearsChisq_res, model.pLeverage, model.pStDeviance_res, model.pStPearsChisq_res, model.pCookDistance, includeHeader)
 
         End Function
 

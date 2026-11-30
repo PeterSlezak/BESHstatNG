@@ -10,7 +10,7 @@ Imports System.Text.Json
 Imports BESHStatNG.Excel.Common
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
 
-''' <summary>Batch 00.04: document artifacts, diagnostics, serialization and legacy parity.</summary>
+''' <summary>Document artifacts, diagnostics, serialization and legacy parity.</summary>
 <TestClass>
 Public Class AnalysisResultDocumentTests
 

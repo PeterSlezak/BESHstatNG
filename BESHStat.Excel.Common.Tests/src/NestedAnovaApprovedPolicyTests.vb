@@ -11,7 +11,7 @@ Public Class NestedAnovaApprovedPolicyTests
     Public Sub CommonRetainsActualNaNAndHistoricalNotApplicableWrapper()
         Dim data As Object(,) = {{"G1", "S1", 1.0}, {"G1", "S1", 1.0}, {"G1", "S2", 1.0}, {"G1", "S2", 1.0},
                                  {"G2", "S3", 1.0}, {"G2", "S3", 1.0}, {"G2", "S4", 1.0}, {"G2", "S4", 1.0}}
-        Dim tables = UdfInferencePreparation38.BuildNestedAnovaTables(data, {"A", "B", "Y"})
+        Dim tables = UdfInferencePreparation.BuildNestedAnovaTables(data, {"A", "B", "Y"})
         Assert.IsTrue(tables.Count > 0)
         Dim seenNaN As Boolean = False, seenSentinel As Boolean = False
         For Each table In tables

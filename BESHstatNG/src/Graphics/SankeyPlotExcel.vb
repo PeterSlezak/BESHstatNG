@@ -2,7 +2,7 @@ Option Explicit On
 Option Strict Off
 Option Infer On
 Imports BESHStatNG.Core
-Imports BESHStatNG.Excel.Common.Chart34
+Imports BESHStatNG.Excel.Common.ChartPreparation
 
 Imports System
 Imports System.Collections.Generic
@@ -600,7 +600,7 @@ Public NotInheritable Class SankeyPlotExcel
         Dim styles As New Dictionary(Of String, ResolvedCategoryStyle)(StringComparer.Ordinal)
         legendItems = New List(Of LegendItem)()
 
-        Dim nodes As SankeyNode() = Global.BESHStatNG.Excel.Common.Chart34.SpecialtyLegendPolicy34.SankeyNodeOrder(result.Nodes)
+        Dim nodes As SankeyNode() = Global.BESHStatNG.Excel.Common.ChartPreparation.SpecialtyLegendPolicy.SankeyNodeOrder(result.Nodes)
         Dim paletteIndex As Integer = 0
 
         For Each node As SankeyNode In nodes
@@ -635,7 +635,7 @@ Public NotInheritable Class SankeyPlotExcel
         Next
 
         Dim legendSource As List(Of LegendItem) = legendItems
-        legendItems = Global.BESHStatNG.Excel.Common.Chart34.SpecialtyLegendPolicy34.SankeyLegendOrder(legendItems.Select(Function(x) x.FirstAppearanceIndex).ToArray()).Select(Function(i) legendSource(i)).ToList()
+        legendItems = Global.BESHStatNG.Excel.Common.ChartPreparation.SpecialtyLegendPolicy.SankeyLegendOrder(legendItems.Select(Function(x) x.FirstAppearanceIndex).ToArray()).Select(Function(i) legendSource(i)).ToList()
         Return styles
     End Function
 
@@ -884,7 +884,7 @@ Public NotInheritable Class SankeyPlotExcel
     Private Shared Function FormatNodeLabel(node As SankeyNode,
                                             result As SankeyPlotResult,
                                             appearance As SankeyPlotAppearance) As String
-        Return Global.BESHStatNG.Excel.Common.Chart34.SankeyChartPreparation34.FormatNodeLabel(node, result, SnapshotSankeySettings34(appearance))
+        Return Global.BESHStatNG.Excel.Common.ChartPreparation.SankeyChartPreparation.FormatNodeLabel(node, result, SnapshotSankeySettings(appearance))
     End Function
 
     Private Shared Sub DrawStageLabels(chartShapes As Object,
@@ -1168,8 +1168,8 @@ Public NotInheritable Class SankeyPlotExcel
         End Sub
     End Class
 
-    Private Shared Function SnapshotSankeySettings34(appearance As SankeyPlotAppearance) As Global.BESHStatNG.Excel.Common.Chart34.SankeyChartSettings34
+    Private Shared Function SnapshotSankeySettings(appearance As SankeyPlotAppearance) As Global.BESHStatNG.Excel.Common.ChartPreparation.SankeyChartSettings
         If appearance Is Nothing Then Return Nothing
-        Return New Global.BESHStatNG.Excel.Common.Chart34.SankeyChartSettings34(appearance.ValueNumberFormat, CType(CInt(appearance.PercentageBasis), Global.BESHStatNG.Excel.Common.Chart34.SankeyPercentageBasis), appearance.PercentageNumberFormat, CType(CInt(appearance.NodeLabelMode), Global.BESHStatNG.Excel.Common.Chart34.SankeyNodeLabelMode))
+        Return New Global.BESHStatNG.Excel.Common.ChartPreparation.SankeyChartSettings(appearance.ValueNumberFormat, CType(CInt(appearance.PercentageBasis), Global.BESHStatNG.Excel.Common.ChartPreparation.SankeyPercentageBasis), appearance.PercentageNumberFormat, CType(CInt(appearance.NodeLabelMode), Global.BESHStatNG.Excel.Common.ChartPreparation.SankeyNodeLabelMode))
     End Function
 End Class

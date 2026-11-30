@@ -69,7 +69,7 @@ Namespace WorksheetFunctions
             Public Property DroppedRows As Integer
             Public ReadOnly Property N As Integer
                 Get
-                    Return Global.BESHStatNG.Excel.Common.UdfLmmReportPreparation38.ObservationCount(Y)
+                    Return Global.BESHStatNG.Excel.Common.UdfLmmReportPreparation.ObservationCount(Y)
                 End Get
             End Property
         End Class
@@ -222,7 +222,7 @@ Namespace WorksheetFunctions
                 End If
 
                 Dim xNames() As String = ResolveImportedNames(xVarNames, imported.InferredXNames, imported.X.GetLength(1), "X")
-                Dim zNames() As String = ResolveImportedNames(zVarNames, imported.InferredZNames, Global.BESHStatNG.Core.WorksheetCompatibility.UdfNumericPreparation38.MatrixColumnCount(imported.Z), "Z")
+                Dim zNames() As String = ResolveImportedNames(zVarNames, imported.InferredZNames, Global.BESHStatNG.Core.WorksheetCompatibility.UdfNumericPreparation.MatrixColumnCount(imported.Z), "Z")
 
                 Dim xAbsoluteColumnLetters() As String = Nothing
                 If allowAbsoluteColumnLetters AndAlso Not String.IsNullOrWhiteSpace(fixedFormulaText) Then
@@ -235,14 +235,14 @@ Namespace WorksheetFunctions
                 Dim zAbsoluteColumnLetters() As String = Nothing
                 If allowAbsoluteColumnLetters AndAlso Not String.IsNullOrWhiteSpace(randomFormulaText) Then
                     zAbsoluteColumnLetters = imported.InferredZAbsoluteLetters
-                    If zAbsoluteColumnLetters Is Nothing OrElse zAbsoluteColumnLetters.Length <> Global.BESHStatNG.Core.WorksheetCompatibility.UdfNumericPreparation38.MatrixColumnCount(imported.Z) Then
+                    If zAbsoluteColumnLetters Is Nothing OrElse zAbsoluteColumnLetters.Length <> Global.BESHStatNG.Core.WorksheetCompatibility.UdfNumericPreparation.MatrixColumnCount(imported.Z) Then
                         Return "BESH.REGR.LMM_FIT error: formulaAddressing='absolute' requires z to be passed as a direct worksheet range so absolute worksheet column letters can be determined for the randomFormula terms."
                     End If
                 End If
 
                 Dim fixedDesign(,) As Double = Nothing
                 Dim fixedNames() As String = Nothing
-                If Not Global.BESHStatNG.Excel.Common.UdfLmmInputPreparation38.TryBuildExpandedDesign(raw:=imported.X,
+                If Not Global.BESHStatNG.Excel.Common.UdfLmmInputPreparation.TryBuildExpandedDesign(raw:=imported.X,
                                                  rawNames:=xNames,
                                                  formulaText:=fixedFormulaText,
                                                  absoluteColumnLetters:=xAbsoluteColumnLetters,
@@ -260,7 +260,7 @@ Namespace WorksheetFunctions
                 Dim randomExpanded(,) As Double = Nothing
                 Dim randomExpandedNames() As String = New String() {}
                 If imported.Z IsNot Nothing Then
-                    If Not Global.BESHStatNG.Excel.Common.UdfLmmInputPreparation38.TryBuildExpandedDesign(raw:=imported.Z,
+                    If Not Global.BESHStatNG.Excel.Common.UdfLmmInputPreparation.TryBuildExpandedDesign(raw:=imported.Z,
                                                      rawNames:=zNames,
                                                      formulaText:=randomFormulaText,
                                                      absoluteColumnLetters:=zAbsoluteColumnLetters,
@@ -284,10 +284,10 @@ Namespace WorksheetFunctions
                 Dim fitZ(,) As Double = Nothing
                 Dim randomNames() As String = Nothing
                 If includeRandomInterceptValue Then
-                    fitZ = Global.BESHStatNG.Excel.Common.UdfLmmInputPreparation38.AddInterceptColumn(randomExpanded, imported.N)
-                    randomNames = Global.BESHStatNG.Excel.Common.UdfLmmInputPreparation38.AddInterceptName(randomExpandedNames)
+                    fitZ = Global.BESHStatNG.Excel.Common.UdfLmmInputPreparation.AddInterceptColumn(randomExpanded, imported.N)
+                    randomNames = Global.BESHStatNG.Excel.Common.UdfLmmInputPreparation.AddInterceptName(randomExpandedNames)
                 Else
-                    If randomExpanded Is Nothing OrElse Global.BESHStatNG.Core.WorksheetCompatibility.UdfNumericPreparation38.MatrixColumnCount(randomExpanded) <= 0 Then
+                    If randomExpanded Is Nothing OrElse Global.BESHStatNG.Core.WorksheetCompatibility.UdfNumericPreparation.MatrixColumnCount(randomExpanded) <= 0 Then
                         Return "BESH.REGR.LMM_FIT error: the random-effects design contains no columns. Supply z/randomFormula or set includeRandomIntercept to TRUE."
                     End If
                     fitZ = randomExpanded
@@ -302,14 +302,14 @@ Namespace WorksheetFunctions
 
                 Dim randomCovName As String = ExcelArgReaders.AsString(randomCovariance)
                 If String.IsNullOrWhiteSpace(randomCovName) Then
-                    randomCovName = Global.BESHStatNG.Excel.Common.LmmUDFsMetadata38.DefaultRandomCovarianceName(includeRandomInterceptValue, Global.BESHStatNG.Core.WorksheetCompatibility.UdfNumericPreparation38.MatrixColumnCount(randomExpanded), fitZ.GetLength(1))
+                    randomCovName = Global.BESHStatNG.Excel.Common.LmmUDFsMetadata.DefaultRandomCovarianceName(includeRandomInterceptValue, Global.BESHStatNG.Core.WorksheetCompatibility.UdfNumericPreparation.MatrixColumnCount(randomExpanded), fitZ.GetLength(1))
                 End If
 
                 regression.MixedModelFrontEndHelpers.ValidateRandomStructureAgainstDesign(randomCovName,
                                                                                          fitZ,
                                                                                          randomNames,
                                                                                          includeRandomInterceptValue,
-                                                                                         Global.BESHStatNG.Core.WorksheetCompatibility.UdfNumericPreparation38.MatrixColumnCount(randomExpanded),
+                                                                                         Global.BESHStatNG.Core.WorksheetCompatibility.UdfNumericPreparation.MatrixColumnCount(randomExpanded),
                                                                                          True)
 
                 Dim data As Global.BESHStatNG.Core.regression.MixedModelBlockData = Global.BESHStatNG.Core.regression.MixedModelBlockData.FromArrays(y:=imported.Y,
@@ -344,7 +344,7 @@ Namespace WorksheetFunctions
                 End If
                 req.Control = control
 
-                Global.BESHStatNG.Excel.Common.UdfLmmInputPreparation38.ApplyInference(req, fixedInference)
+                Global.BESHStatNG.Excel.Common.UdfLmmInputPreparation.ApplyInference(req, fixedInference)
 
                 req.Validate()
 
@@ -442,7 +442,7 @@ Namespace WorksheetFunctions
                                                                           includeDiagnostics:=True)
                 Dim tableName As String = ExcelArgReaders.AsString(table)
                 If String.IsNullOrWhiteSpace(tableName) Then
-                    Return Global.BESHStatNG.Excel.Common.UdfSpillPreparation38.NormalizeBlanks(StackResultTables(tables))
+                    Return Global.BESHStatNG.Excel.Common.UdfSpillPreparation.NormalizeBlanks(StackResultTables(tables))
                 End If
 
                 Dim selected As ResultTable = FindResultTableByTitle(tables, tableName)
@@ -684,7 +684,7 @@ Namespace WorksheetFunctions
                 If fitted.Length <= 0 Then Return ExcelError.ExcelErrorNA
 
                 Dim hdr As Boolean = ExcelArgNumeric.GetOptionalBool(includeHeader, True)
-                Dim out As Object(,) = Global.BESHStatNG.Excel.Common.UdfLmmReportPreparation38.BuildFittedTable(fitted, hdr)
+                Dim out As Object(,) = Global.BESHStatNG.Excel.Common.UdfLmmReportPreparation.BuildFittedTable(fitted, hdr)
 
                 Return out
 
@@ -726,7 +726,7 @@ Namespace WorksheetFunctions
                 If n <= 0 Then Return ExcelError.ExcelErrorNA
 
                 Dim hdr As Boolean = ExcelArgNumeric.GetOptionalBool(includeHeader, True)
-                Dim out As Object(,) = Global.BESHStatNG.Excel.Common.UdfLmmReportPreparation38.BuildResidualTable(fitted, resid, n, hdr)
+                Dim out As Object(,) = Global.BESHStatNG.Excel.Common.UdfLmmReportPreparation.BuildResidualTable(fitted, resid, n, hdr)
 
                 Return out
 
@@ -854,8 +854,8 @@ Namespace WorksheetFunctions
             Dim zLetters() As String = Nothing
             If zSupplied Then Global.BESHStatNG.UdfDataImport.TryGetAbsoluteColumnLetters(z, pZ, zLetters)
 
-            Dim prepared As Global.BESHStatNG.Excel.Common.UdfLmmPreparedRows38 = Nothing
-            If Not Global.BESHStatNG.Excel.Common.UdfLmmInputPreparation38.TryPrepareRows(
+            Dim prepared As Global.BESHStatNG.Excel.Common.UdfLmmPreparedRows = Nothing
+            If Not Global.BESHStatNG.Excel.Common.UdfLmmInputPreparation.TryPrepareRows(
                 yCol, xRaw, zRaw, subjectCol, visitCol, zSupplied, visitSupplied, n, pX, pZ,
                 AddressOf ExcelArgNumeric.TryGetDouble, AddressOf ExcelArgReaders.CellToTrimmedText,
                 prepared, errorMessage) Then Return False
@@ -885,15 +885,15 @@ Namespace WorksheetFunctions
             If Not ExcelArgPredicates.IsMissingArg(varNames) AndAlso
                Global.BESHStatNG.UdfDataImport.TryGetMmrmNameList(varNames, suppliedNames) AndAlso
                suppliedNames IsNot Nothing AndAlso suppliedNames.Length = expectedCount Then
-                Return Global.BESHStatNG.Excel.Common.LmmUDFsMetadata38.NormalizeNameList(suppliedNames, expectedCount, fallbackPrefix)
+                Return Global.BESHStatNG.Excel.Common.LmmUDFsMetadata.NormalizeNameList(suppliedNames, expectedCount, fallbackPrefix)
             End If
 
-            Return Global.BESHStatNG.Excel.Common.LmmUDFsMetadata38.NormalizeNameList(inferredNames, expectedCount, fallbackPrefix)
+            Return Global.BESHStatNG.Excel.Common.LmmUDFsMetadata.NormalizeNameList(inferredNames, expectedCount, fallbackPrefix)
         End Function
 
         Private Sub EnsureLmmResultUsesHandleNames(h As LmmHandle)
             If h Is Nothing OrElse h.Result Is Nothing Then Exit Sub
-            Global.BESHStatNG.Excel.Common.UdfLmmReportPreparation38.ApplyHandleNames(h.Result, h.FixedEffectNames, h.RandomEffectNames)
+            Global.BESHStatNG.Excel.Common.UdfLmmReportPreparation.ApplyHandleNames(h.Result, h.FixedEffectNames, h.RandomEffectNames)
 
         End Sub
 

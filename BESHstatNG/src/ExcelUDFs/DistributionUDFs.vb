@@ -62,7 +62,7 @@ Namespace WorksheetFunctions
             ByVal r As Double
         ) As Object
 
-            Dim result As Double? = Global.BESHStatNG.Core.WorksheetCompatibility.UdfNumericPreparation38.PrepareStudentizedRangeCdf(q, v, r)
+            Dim result As Double? = Global.BESHStatNG.Core.WorksheetCompatibility.UdfNumericPreparation.PrepareStudentizedRangeCdf(q, v, r)
             If Not result.HasValue Then Return ExcelError.ExcelErrorNum
             Return result.Value
         End Function
@@ -108,7 +108,7 @@ Namespace WorksheetFunctions
             ByVal r As Double
         ) As Object
 
-            Dim result As Double? = Global.BESHStatNG.Core.WorksheetCompatibility.UdfNumericPreparation38.PrepareStudentizedRangeTail(q, v, r)
+            Dim result As Double? = Global.BESHStatNG.Core.WorksheetCompatibility.UdfNumericPreparation.PrepareStudentizedRangeTail(q, v, r)
             If Not result.HasValue Then Return ExcelError.ExcelErrorNum
             Return result.Value
         End Function
@@ -169,7 +169,7 @@ Namespace WorksheetFunctions
             <ExcelArgument(Name:="df2", Description:="Denominator degrees of freedom (df2 > 0).")> df2 As Double
         ) As Object
 
-            Dim result As Double? = Global.BESHStatNG.Core.WorksheetCompatibility.UdfNumericPreparation38.PrepareFDistributionDensity(x, df1, df2)
+            Dim result As Double? = Global.BESHStatNG.Core.WorksheetCompatibility.UdfNumericPreparation.PrepareFDistributionDensity(x, df1, df2)
             If Not result.HasValue Then Return ExcelError.ExcelErrorNum
             Return result.Value
         End Function

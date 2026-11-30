@@ -112,8 +112,8 @@ Public Class PairedRangeAcquisitionTests
             Dim reader = MissingPairs(), message = ""
             Using form As New UiTwoInputRefedits("Paired input", CInt(If(signedRank, HelpTopic.WilcoxonSignedRankTest, HelpTopic.PairedSingleSampleTTests)))
                 form.PairedRangeReader = reader
-                form.RefEdit1.InputWorksheetName55 = Function() "Sheet7"
-                form.RefEdit2.InputWorksheetName55 = Function() "Sheet7"
+                form.RefEdit1.InputWorksheetName = Function() "Sheet7"
+                form.RefEdit2.InputWorksheetName = Function() "Sheet7"
                 form.RefEdit1.txtAddress.Text = If(whole, "$C:$C", "C1:C26")
                 form.RefEdit2.txtAddress.Text = If(whole, "$G:$G", "G1:G26")
                 Assert.IsFalse(form.ckPairedDifferenceBoxPlot.Checked)
@@ -128,7 +128,7 @@ Public Class PairedRangeAcquisitionTests
                 End If
                 Assert.AreEqual(2, reader.Reads.Count)
                 Dim readCount = reader.Reads.Count
-                form.RefEdit2.InputWorksheetName55 = Function() "Other"
+                form.RefEdit2.InputWorksheetName = Function() "Other"
                 Assert.ThrowsException(Of ArgumentException)(Sub() form.getData(message))
                 Assert.AreEqual(readCount, reader.Reads.Count)
             End Using

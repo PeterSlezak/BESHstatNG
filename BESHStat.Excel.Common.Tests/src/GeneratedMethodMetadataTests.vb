@@ -7,7 +7,7 @@ Imports System.Linq
 Imports BESHStatNG.Excel.Common
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
 
-''' <summary>Batch 00.02B: generated public metadata vs the two executable descriptors.</summary>
+''' <summary>Generated public metadata vs the two executable descriptors.</summary>
 <TestClass>
 Public Class GeneratedMethodMetadataTests
 

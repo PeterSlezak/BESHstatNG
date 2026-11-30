@@ -16,7 +16,7 @@ Imports BESHStatNG.Core.StatisticalProcessControl
         Public ReadOnly Property FallbackCaption As String
     End Class
 
-    ''' <summary>Original renderer-compatible Core wrapper; series preparation delegates to accepted 04A.22.
+    ''' <summary>Original renderer-compatible Core wrapper; series preparation delegates to the established control-chart preparation.
     ''' No chart collection, styling, marshalling, pixel geometry or statistical computation.</summary>
     Public NotInheritable Class SpcMultivariateChartPayload
         Friend Sub New(result As SpcFitResult, family As SpcMultivariateFamilyPresentation)

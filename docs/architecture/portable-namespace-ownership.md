@@ -2,7 +2,7 @@
 
 The portable projects use distinct CLR namespaces: `BESHStatNG.Core` for the numerical assembly and `BESHStatNG.Excel.Common` for spreadsheet application contracts. Windows types retain the `BESHStatNG` root. This migration changes .NET source and binary type identities; consumers must update references and recompile. Assembly/project names and target frameworks remain unchanged.
 
-| Owning assembly | Previous type | Current type |
+| Owning assembly | Previous type | Type at namespace checkpoint |
 |---|---|---|
 | `BESHStat.Core` | `BESHStatNG.ResultTable` | `BESHStatNG.Core.ResultTable` |
 | `BESHStat.Core` | `BESHStatNG.Matrix.MatrixArithmeticCore` | `BESHStatNG.Core.Matrix.MatrixArithmeticCore` |
@@ -12,6 +12,8 @@ The portable projects use distinct CLR namespaces: `BESHStatNG.Core` for the num
 | Windows `BESHStatNG` | `BESHStatNG.AppInfrastructure.AppGlobals` | unchanged |
 
 The Common source wrapper `Namespace ExcelCommon` is removed. Its child `ExcelCommon.Chart34` becomes relative `Chart34`, avoiding an extra `Excel.Common.ExcelCommon` segment. Core keeps its ordinary child namespace spelling. Three explicit Core global declarations receive deliberate treatment: the two compiled NB candidate types inherit the new Core root, and the smoke probe becomes `BESHStatNG.Core.BESHStatCoreSmoke`. Their comments do not change which files actually compile. Explicit global test-fixture namespaces retain their identities.
+
+The examples above record the namespace checkpoint. Subsequent descriptive API/file naming is documented in the [implementation naming guide](descriptive-implementation-names.md); in current code, `Chart34` is `ChartPreparation`, `CdfChartPreparation34` is `CdfChartPreparation`, and `UdfNumericPreparation38` is `UdfNumericPreparation`. The historical previous-type column and the original wire namespace names remain version-bound records.
 
 ## Updating .NET consumers
 

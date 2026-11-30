@@ -4,7 +4,9 @@
 
 ## .NET namespace
 
-The project uses `RootNamespace=BESHStatNG.Excel.Common`. The former `ExcelCommon` source wrapper is removed, so `AnalysisIds` is `BESHStatNG.Excel.Common.AnalysisIds` and chart preparation is under `BESHStatNG.Excel.Common.Chart34`. The project/assembly name remains `BESHStat.Excel.Common`. See the [namespace migration note](../docs/architecture/portable-namespace-ownership.md) for the intentional CLR source/binary change, stable wire constraints and managed verification and owner review status.
+The project uses `RootNamespace=BESHStatNG.Excel.Common`. The former `ExcelCommon` source wrapper is removed, so `AnalysisIds` is `BESHStatNG.Excel.Common.AnalysisIds` and chart preparation is under `BESHStatNG.Excel.Common.ChartPreparation`. The project/assembly name remains `BESHStat.Excel.Common`. See the [namespace migration note](../docs/architecture/portable-namespace-ownership.md) for the intentional CLR source/binary change, stable wire constraints and managed verification and owner review status.
+
+Active managed names describe their function; roadmap-based names have descriptive replacements. .NET consumers must update references and recompile. See the [implementation naming guide](../docs/architecture/descriptive-implementation-names.md). Stable Excel and wire identities remain unchanged.
 
 ## What is implemented
 

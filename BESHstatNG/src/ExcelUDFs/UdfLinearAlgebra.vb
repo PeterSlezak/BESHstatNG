@@ -17,9 +17,9 @@ Friend Module UdfLinearAlgebra
         inv = Nothing
         Dim nRows As Integer = 0
         Dim nCols As Integer = 0
-        If Not Global.BESHStatNG.Core.WorksheetCompatibility.UdfNumericPreparation38.TryGetSquareMatrixDimensions(a, nRows, nCols) Then Return False
+        If Not Global.BESHStatNG.Core.WorksheetCompatibility.UdfNumericPreparation.TryGetSquareMatrixDimensions(a, nRows, nCols) Then Return False
         Try
-            Return Global.BESHStatNG.Core.WorksheetCompatibility.UdfNumericPreparation38.TryInvertPreparedSquareMatrix(a, nRows, nCols, inv)
+            Return Global.BESHStatNG.Core.WorksheetCompatibility.UdfNumericPreparation.TryInvertPreparedSquareMatrix(a, nRows, nCols, inv)
         Catch
             inv = Nothing
             Return False

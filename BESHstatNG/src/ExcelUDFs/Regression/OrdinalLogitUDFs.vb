@@ -227,10 +227,10 @@ Namespace WorksheetFunctions
                 If fitData Is Nothing OrElse fitVarNames Is Nothing OrElse fitVarNames.Length < 2 Then
                     Return ExcelError.ExcelErrorValue
                 End If
-                If Not Global.BESHStatNG.Core.WorksheetCompatibility.UdfNumericPreparation38.HasOnlyFinite(fitOffset) Then Return ExcelError.ExcelErrorValue
-                If Not Global.BESHStatNG.Core.WorksheetCompatibility.UdfNumericPreparation38.HasOnlyFinite(fitWeights, True) Then Return ExcelError.ExcelErrorValue
+                If Not Global.BESHStatNG.Core.WorksheetCompatibility.UdfNumericPreparation.HasOnlyFinite(fitOffset) Then Return ExcelError.ExcelErrorValue
+                If Not Global.BESHStatNG.Core.WorksheetCompatibility.UdfNumericPreparation.HasOnlyFinite(fitWeights, True) Then Return ExcelError.ExcelErrorValue
 
-                Dim distinctCats As Integer = Global.BESHStatNG.Core.WorksheetCompatibility.UdfNumericPreparation38.CountDistinctOutcomeCategories(fitData)
+                Dim distinctCats As Integer = Global.BESHStatNG.Core.WorksheetCompatibility.UdfNumericPreparation.CountDistinctOutcomeCategories(fitData)
                 If distinctCats < 2 Then Return ExcelError.ExcelErrorNum
 
                 Dim alphaValue As Double = 0.05
@@ -334,7 +334,7 @@ Namespace WorksheetFunctions
                 End If
 
                 Dim hdr As Boolean = GetOptionalBool(includeHeader, True)
-                Return PreparePValueTableForUdf(Global.BESHStatNG.Excel.Common.UdfW2CompletionReports38.BuildOrdinalSummary(h.Model.results, h.VarNames, h.PredictorCount, hdr, alphaValue, AddressOf ExpForDisplay), 6)
+                Return PreparePValueTableForUdf(Global.BESHStatNG.Excel.Common.UdfExtendedModelReports.BuildOrdinalSummary(h.Model.results, h.VarNames, h.PredictorCount, hdr, alphaValue, AddressOf ExpForDisplay), 6)
 
             Catch ex As Exception
                 Return LoggedUdfExceptionText("BESH.REGR.ORDLOGIT_SUMMARY", ex)
@@ -382,7 +382,7 @@ Namespace WorksheetFunctions
 
                 Dim n As Integer = labels.Length
                 Dim hdr As Boolean = GetOptionalBool(includeHeader, True)
-                Return PreparePValueTableForUdf(Global.BESHStatNG.Excel.Common.UdfW2CompletionReports38.BuildOrdinalTests(n, labels, vals, hdr), 4)
+                Return PreparePValueTableForUdf(Global.BESHStatNG.Excel.Common.UdfExtendedModelReports.BuildOrdinalTests(n, labels, vals, hdr), 4)
 
             Catch ex As Exception
                 Return LoggedUdfExceptionText("BESH.REGR.ORDLOGIT_TESTS", ex)
@@ -428,7 +428,7 @@ Namespace WorksheetFunctions
 
                 Dim k As Integer = cls.Categories.Length
                 Dim hdr As Boolean = GetOptionalBool(includeHeader, True)
-                Return Global.BESHStatNG.Excel.Common.UdfW2CompletionReports38.BuildOrdinalClassification(cls, k, hdr)
+                Return Global.BESHStatNG.Excel.Common.UdfExtendedModelReports.BuildOrdinalClassification(cls, k, hdr)
 
             Catch ex As Exception
                 Return LoggedUdfExceptionText("BESH.REGR.ORDLOGIT_CLASS", ex)
@@ -488,19 +488,19 @@ Namespace WorksheetFunctions
                         Return BuildAllResidualOutput(res, hdr)
 
                     Case "fittedmean"
-                        Return BuildResidualMatrixOutput(res.FittedMeans, Global.BESHStatNG.Excel.Common.UdfRegressionOutputReports38.CategoryHeaders("FittedMean", res.Categories), hdr)
+                        Return BuildResidualMatrixOutput(res.FittedMeans, Global.BESHStatNG.Excel.Common.UdfRegressionOutputReports.CategoryHeaders("FittedMean", res.Categories), hdr)
 
                     Case "prob"
-                        Return BuildResidualMatrixOutput(res.Probabilities, Global.BESHStatNG.Excel.Common.UdfRegressionOutputReports38.CategoryHeaders("Prob", res.Categories), hdr)
+                        Return BuildResidualMatrixOutput(res.Probabilities, Global.BESHStatNG.Excel.Common.UdfRegressionOutputReports.CategoryHeaders("Prob", res.Categories), hdr)
 
                     Case "response"
-                        Return BuildResidualMatrixOutput(res.ResponseResiduals, Global.BESHStatNG.Excel.Common.UdfRegressionOutputReports38.CategoryHeaders("Response", res.Categories), hdr)
+                        Return BuildResidualMatrixOutput(res.ResponseResiduals, Global.BESHStatNG.Excel.Common.UdfRegressionOutputReports.CategoryHeaders("Response", res.Categories), hdr)
 
                     Case "pearson"
-                        Return BuildResidualMatrixOutput(res.PearsonResiduals, Global.BESHStatNG.Excel.Common.UdfRegressionOutputReports38.CategoryHeaders("Pearson", res.Categories), hdr)
+                        Return BuildResidualMatrixOutput(res.PearsonResiduals, Global.BESHStatNG.Excel.Common.UdfRegressionOutputReports.CategoryHeaders("Pearson", res.Categories), hdr)
 
                     Case "stdpearson"
-                        Return BuildResidualMatrixOutput(res.StdPearsonResiduals, Global.BESHStatNG.Excel.Common.UdfRegressionOutputReports38.CategoryHeaders("StdPearson", res.Categories), hdr)
+                        Return BuildResidualMatrixOutput(res.StdPearsonResiduals, Global.BESHStatNG.Excel.Common.UdfRegressionOutputReports.CategoryHeaders("StdPearson", res.Categories), hdr)
 
                     Case "deviance"
                         Return BuildResidualVectorOutput(res.DevianceResiduals, "DevianceResidual", hdr)
@@ -595,7 +595,7 @@ Namespace WorksheetFunctions
                 If expandedNames.Length <> h.PredictorCount Then Return ExcelError.ExcelErrorValue
 
                 Dim offsetVals() As Double = If(imported.bOffset, imported.OffsetData, Nothing)
-                If Not Global.BESHStatNG.Core.WorksheetCompatibility.UdfNumericPreparation38.HasOnlyFinite(offsetVals) Then Return ExcelError.ExcelErrorValue
+                If Not Global.BESHStatNG.Core.WorksheetCompatibility.UdfNumericPreparation.HasOnlyFinite(offsetVals) Then Return ExcelError.ExcelErrorValue
 
                 Dim b() As Double = h.Model.results.Coeffs_est
                 Dim cats() As Integer = h.CategoriesInModelOrder
@@ -603,7 +603,7 @@ Namespace WorksheetFunctions
 
                 Dim nRows As Integer = imported.nRows
                 Dim hdr As Boolean = GetOptionalBool(includeHeader, True)
-                Return Global.BESHStatNG.Excel.Common.UdfW2CompletionReports38.BuildOrdinalPrediction(expandedX, b, cats, offsetVals, nRows, hdr, h.PredictorCount, ExcelError.ExcelErrorValue)
+                Return Global.BESHStatNG.Excel.Common.UdfExtendedModelReports.BuildOrdinalPrediction(expandedX, b, cats, offsetVals, nRows, hdr, h.PredictorCount, ExcelError.ExcelErrorValue)
 
             Catch ex As Exception
                 Return LoggedUdfExceptionText("BESH.REGR.ORDLOGIT_PRED", ex)
@@ -641,7 +641,7 @@ Namespace WorksheetFunctions
         ''' <param name="v">Worksheet residual-type argument.</param>
         ''' <returns>A canonical residual-output key.</returns>
         Private Function ParseOrdinalResidualType(v As Object) As String
-            Return Global.BESHStatNG.Excel.Common.OrdinalLogitUDFsOptions38.ParseOrdinalResidualType(Global.BESHStatNG.WorksheetFunctions.ExcelArgReaders.AsString(v))
+            Return Global.BESHStatNG.Excel.Common.OrdinalLogitUDFsOptions.ParseOrdinalResidualType(Global.BESHStatNG.WorksheetFunctions.ExcelArgReaders.AsString(v))
         End Function
 
         ''' <summary>
@@ -652,7 +652,7 @@ Namespace WorksheetFunctions
         ''' <returns>A spilled-object array containing the full residual output.</returns>
         Private Function BuildAllResidualOutput(res As Global.BESHStatNG.Core.regression.MultinomialResiduals,
                                                 includeHeader As Boolean) As Object
-            Return Global.BESHStatNG.Excel.Common.UdfW2CompletionReports38.BuildOrdinalResidualOutput(res, includeHeader, ExcelError.ExcelErrorNA)
+            Return Global.BESHStatNG.Excel.Common.UdfExtendedModelReports.BuildOrdinalResidualOutput(res, includeHeader, ExcelError.ExcelErrorNA)
         End Function
 
     End Module

@@ -13,11 +13,11 @@ Imports Microsoft.VisualStudio.TestTools.UnitTesting
 Public Class HistogramBoundaryAdapterTests
     Private Class HistogramRangeReader
         Inherits DunnettInputFollowupTests.GridReader
-        Implements IColumnBounds59
-        Public Function BoundColumn(address As String) As String Implements IColumnBounds59.BoundColumn
-            Return MannWhitneyRangeReader59.ResolveBound(address, Function(qualified)
+        Implements IColumnBounds
+        Public Function BoundColumn(address As String) As String Implements IColumnBounds.BoundColumn
+            Return MannWhitneyRangeReader.ResolveBound(address, Function(qualified)
                 Finds.Add(qualified)
-                Dim column = WindowsInputRanges55.Columns(qualified)(0).StartColumn
+                Dim column = WindowsInputRanges.Columns(qualified)(0).StartColumn
                 Return Cells.Keys.Where(Function(key) key.StartsWith(column & ":", StringComparison.Ordinal)).Select(Function(key) Integer.Parse(key.Split(":"c)(1))).DefaultIfEmpty(0).Max()
             End Function)
         End Function
@@ -151,10 +151,10 @@ Public Class HistogramBoundaryAdapterTests
                 Next
             End If
             Using form As New UibyID(HelpTopic.CategoricalHistogram)
-                form.GroupedRangeReader55 = reader
+                form.GroupedRangeReader = reader
                 form.optByID.Checked = byId : form.optByColumn.Checked = Not byId
-                form.RefEdit1.InputWorksheetName55 = Function() "Sheet7"
-                form.RefEdit2.InputWorksheetName55 = Function() "Sheet7"
+                form.RefEdit1.InputWorksheetName = Function() "Sheet7"
+                form.RefEdit2.InputWorksheetName = Function() "Sheet7"
                 form.RefEdit1.Address = If(whole, "A:A", "A1:A11")
                 form.RefEdit2.Address = If(byId, If(whole, "B:B", "B1:B11"), If(whole, "B:C", "B1:C5"))
                 form.ckCategoricalHistogramPrettyBreaks.Checked = False
@@ -188,8 +188,8 @@ Public Class HistogramBoundaryAdapterTests
             reader.Put(1, 2, "Reading")
             For row = 0 To 7 : reader.Put(row + 2, 2, CDbl(row)) : Next
             Using form As New UibyID(HelpTopic.Histogram)
-                form.GroupedRangeReader55 = reader : form.optByColumn.Checked = True
-                form.RefEdit2.InputWorksheetName55 = Function() "Sheet7"
+                form.GroupedRangeReader = reader : form.optByColumn.Checked = True
+                form.RefEdit2.InputWorksheetName = Function() "Sheet7"
                 form.RefEdit2.Address = If(whole, "B:B", "B1:B9")
                 form.ckHistogramPrettyBreaks.Checked = False : form.optSturges.Checked = True
                 Dim errorText As String = "", data = form.getDataMultipleGroups(errorText)
@@ -209,8 +209,8 @@ Public Class HistogramBoundaryAdapterTests
             Dim reader As New HistogramRangeReader
             reader.Put(6000, 2, 1.0R) : reader.Put(6000, 3, 2.0R)
             Using form As New UibyID(HelpTopic.CategoricalHistogram)
-                form.GroupedRangeReader55 = reader : form.optByColumn.Checked = True
-                form.RefEdit2.InputWorksheetName55 = Function() "Sheet7"
+                form.GroupedRangeReader = reader : form.optByColumn.Checked = True
+                form.RefEdit2.InputWorksheetName = Function() "Sheet7"
                 form.RefEdit2.Address = If(whole, "B:C", "B1:C6000")
                 Dim errorText As String = ""
                 Assert.ThrowsException(Of Global.BESHStatNG.Excel.Common.SpreadsheetInputValidationException)(Sub() form.getGroupedContinuousData(errorText))

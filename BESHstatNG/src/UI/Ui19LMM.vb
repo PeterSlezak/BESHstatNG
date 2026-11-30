@@ -841,7 +841,7 @@ Public Class Ui19LMM
     End Function
 
     Private Function CombineNamesWithIntercept(expandedNames() As String) As String()
-        Return Global.BESHStatNG.Excel.Common.UdfLmmInputPreparation38.AddInterceptName(expandedNames)
+        Return Global.BESHStatNG.Excel.Common.UdfLmmInputPreparation.AddInterceptName(expandedNames)
     End Function
 
     Private Sub AppendLMMClassInfoTable(result As Global.BESHStatNG.Core.regression.MixedModelResult, lmmGuiData As LmmGuiData)

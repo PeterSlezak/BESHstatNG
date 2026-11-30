@@ -146,7 +146,7 @@ Imports BESHStatNG.Core.regression
             control.Trace = _requested.Trace OrElse _requested.IterationDetails
         End Sub
 
-        ' The 04A.14 public ApplyOptimizer seam delegates here. Preserve its exact
+        ' The public ApplyOptimizer seam delegates here. Preserve its exact
         ' model-specific unknown fallback and exact-label gradient overrides.
         Friend Shared Sub ProjectOptimizer(kind As MixedModelWorkflowKind, ByRef control As MixedModelControl, optimizer As String, gradient As String)
             Dim text = If(String.IsNullOrWhiteSpace(optimizer), "AI/Fisher scoring (default)", optimizer)

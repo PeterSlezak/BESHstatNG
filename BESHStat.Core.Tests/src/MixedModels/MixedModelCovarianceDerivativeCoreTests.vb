@@ -372,7 +372,7 @@ Public Class MixedModelCovarianceDerivativeCoreTests
         minus(parameterIndex) -= stepSize
 
         ' The production MixedModelCovariance.BuildVi helper still belongs to the
-        ' .NET Framework host in migration batch 04.01.  For this Core-only test we
+        ' .NET Framework host in the existing migration boundary.  For this Core-only test we
         ' need only the G-side term, because R_i does not depend on thetaG and would
         ' cancel from the central finite difference anyway.
         Dim plusG As Double(,) = gStruct.BuildG(plus, block.Q)

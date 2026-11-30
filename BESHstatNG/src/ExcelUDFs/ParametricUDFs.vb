@@ -70,7 +70,7 @@ Namespace WorksheetFunctions
                 If data Is Nothing OrElse data.Length < 2 Then Return ExcelError.ExcelErrorNum
 
                 Dim names() As String = ResolveNames(groupNames, detectedNames, data.Length, "Group")
-                Return PrepareResultTableForUdf(Global.BESHStatNG.Excel.Common.ParametricUdfReports38.BuildOneWayAnovaTable(data, names))
+                Return PrepareResultTableForUdf(Global.BESHStatNG.Excel.Common.ParametricUdfReports.BuildOneWayAnovaTable(data, names))
             Catch ex As Exception
                 Return LoggedUdfError("BESH.PAR.ANOVA1", ex, ExcelError.ExcelErrorValue)
             End Try
@@ -124,7 +124,7 @@ Namespace WorksheetFunctions
                 If data Is Nothing OrElse data.Length < 2 Then Return ExcelError.ExcelErrorNum
 
                 Dim names() As String = ResolveNames(groupNames, detectedNames, data.Length, "Group")
-                Return PrepareResultTableForUdf(Global.BESHStatNG.Excel.Common.ParametricUdfReports38.BuildWelchAnovaTable(data, names))
+                Return PrepareResultTableForUdf(Global.BESHStatNG.Excel.Common.ParametricUdfReports.BuildWelchAnovaTable(data, names))
             Catch ex As Exception
                 Return LoggedUdfError("BESH.PAR.ANOVA1_WELCH", ex, ExcelError.ExcelErrorValue)
             End Try
@@ -191,7 +191,7 @@ Namespace WorksheetFunctions
                 If mat.GetLength(0) < 2 OrElse mat.GetLength(1) < 2 Then Return ExcelError.ExcelErrorNum
 
                 Dim names() As String = ResolveNames(conditionNames, detectedNames, mat.GetLength(1), "Condition")
-                Dim tables = Global.BESHStatNG.Excel.Common.UdfInferencePreparation38.BuildRepeatedAnovaTables(
+                Dim tables = Global.BESHStatNG.Excel.Common.UdfInferencePreparation.BuildRepeatedAnovaTables(
                     mat, names, Function() NormalizeText(correction))
                 If tables Is Nothing Then Return ExcelError.ExcelErrorValue
                 Return PrepareResultTableForUdf(tables(0))
@@ -261,12 +261,12 @@ Namespace WorksheetFunctions
                 If mat.GetLength(0) < 3 Then Return ExcelError.ExcelErrorNum
 
                 Dim names() As String = ResolveNames(varNames, detectedNames, 3, "Var")
-                Dim tables = Global.BESHStatNG.Excel.Common.UdfInferencePreparation38.BuildNestedAnovaTables(mat, names)
+                Dim tables = Global.BESHStatNG.Excel.Common.UdfInferencePreparation.BuildNestedAnovaTables(mat, names)
                 Dim which As String = NormalizeText(outputType)
 
-                Select Case Global.BESHStatNG.Excel.Common.UdfInferencePreparation38.NestedTableSelection(which)
+                Select Case Global.BESHStatNG.Excel.Common.UdfInferencePreparation.NestedTableSelection(which)
                     Case 0
-                        Return Global.BESHStatNG.Excel.Common.UdfSpillPreparation38.StackWithBlankRow(PrepareResultTableForUdf(tables(0)), PrepareResultTableForUdf(tables(1)))
+                        Return Global.BESHStatNG.Excel.Common.UdfSpillPreparation.StackWithBlankRow(PrepareResultTableForUdf(tables(0)), PrepareResultTableForUdf(tables(1)))
                     Case 1
                         Return PrepareResultTableForUdf(tables(0))
                     Case 2
@@ -337,14 +337,14 @@ Namespace WorksheetFunctions
 
                 Dim which As String = NormalizeText(method)
                 Dim stackAll As Boolean = False
-                Dim tables = Global.BESHStatNG.Excel.Common.ParametricUdfReports38.BuildOneWayMcpTables(data, names, which, alphaValue, stackAll)
+                Dim tables = Global.BESHStatNG.Excel.Common.ParametricUdfReports.BuildOneWayMcpTables(data, names, which, alphaValue, stackAll)
                 If tables Is Nothing Then Return ExcelError.ExcelErrorValue
                 If Not stackAll Then Return PrepareResultTableForUdf(tables(1))
                 Dim stacked As Object(,) = PrepareResultTableForUdf(tables(1))
                 For i As Integer = 2 To tables.Count - 1
-                    stacked = Global.BESHStatNG.Excel.Common.UdfSpillPreparation38.StackWithBlankRow(stacked, PrepareResultTableForUdf(tables(i)))
+                    stacked = Global.BESHStatNG.Excel.Common.UdfSpillPreparation.StackWithBlankRow(stacked, PrepareResultTableForUdf(tables(i)))
                 Next
-                Return Global.BESHStatNG.Excel.Common.UdfSpillPreparation38.NormalizeBlanks(stacked)
+                Return Global.BESHStatNG.Excel.Common.UdfSpillPreparation.NormalizeBlanks(stacked)
             Catch ex As Exception
                 Return LoggedUdfError("BESH.PAR.ANOVA1_MCP", ex, ExcelError.ExcelErrorValue)
             End Try
@@ -404,14 +404,14 @@ Namespace WorksheetFunctions
 
                 Dim which As String = NormalizeText(method)
                 Dim stackAll As Boolean = False
-                Dim tables = Global.BESHStatNG.Excel.Common.UdfInferencePreparation38.BuildRepeatedMcpTables(mat, names, which, alphaValue, stackAll)
+                Dim tables = Global.BESHStatNG.Excel.Common.UdfInferencePreparation.BuildRepeatedMcpTables(mat, names, which, alphaValue, stackAll)
                 If tables Is Nothing Then Return ExcelError.ExcelErrorValue
                 If Not stackAll Then Return PrepareResultTableForUdf(tables(1))
                 Dim stacked As Object(,) = PrepareResultTableForUdf(tables(1))
                 For i As Integer = 2 To tables.Count - 1
-                    stacked = Global.BESHStatNG.Excel.Common.UdfSpillPreparation38.StackWithBlankRow(stacked, PrepareResultTableForUdf(tables(i)))
+                    stacked = Global.BESHStatNG.Excel.Common.UdfSpillPreparation.StackWithBlankRow(stacked, PrepareResultTableForUdf(tables(i)))
                 Next
-                Return Global.BESHStatNG.Excel.Common.UdfSpillPreparation38.NormalizeBlanks(stacked)
+                Return Global.BESHStatNG.Excel.Common.UdfSpillPreparation.NormalizeBlanks(stacked)
             Catch ex As Exception
                 Return LoggedUdfError("BESH.PAR.RMANOVA1_MCP", ex, ExcelError.ExcelErrorValue)
             End Try
@@ -504,12 +504,12 @@ Namespace WorksheetFunctions
                 Dim alphaValue As Double = 0.05
                 If Not TryParseAlpha(alpha, alphaValue) Then Return ExcelError.ExcelErrorNum
 
-                Dim tables = Global.BESHStatNG.Excel.Common.UdfInferencePreparation38.BuildIndependentTTables(data, names, alphaValue)
+                Dim tables = Global.BESHStatNG.Excel.Common.UdfInferencePreparation.BuildIndependentTTables(data, names, alphaValue)
 
                 Dim which As String = NormalizeText(outputType)
-                Select Case Global.BESHStatNG.Excel.Common.UdfInferencePreparation38.IndependentTTableSelection(which)
+                Select Case Global.BESHStatNG.Excel.Common.UdfInferencePreparation.IndependentTTableSelection(which)
                     Case 0
-                        Return Global.BESHStatNG.Excel.Common.UdfSpillPreparation38.StackWithBlankRow(PrepareResultTableForUdf(tables(0)), PrepareResultTableForUdf(tables(1)))
+                        Return Global.BESHStatNG.Excel.Common.UdfSpillPreparation.StackWithBlankRow(PrepareResultTableForUdf(tables(0)), PrepareResultTableForUdf(tables(1)))
                     Case 1
                         Return PrepareResultTableForUdf(tables(0))
                     Case 2
@@ -582,7 +582,7 @@ Namespace WorksheetFunctions
                 If mat Is Nothing OrElse mat.GetLength(0) < 2 Then Return ExcelError.ExcelErrorNum
 
                 Dim names() As String = ResolveNames(varNames, detectedNames, 2, "Sample")
-                Dim tables = Global.BESHStatNG.Excel.Common.UdfInferencePreparation38.BuildPairedTTables(mat, names)
+                Dim tables = Global.BESHStatNG.Excel.Common.UdfInferencePreparation.BuildPairedTTables(mat, names)
                 Return PrepareResultTableForUdf(tables(0))
             Catch ex As Exception
                 Return LoggedUdfError("BESH.PAR.TTEST_PAIRED", ex, ExcelError.ExcelErrorValue)
@@ -689,7 +689,7 @@ Namespace WorksheetFunctions
                 Dim result As MeanNonInferiorityResult = EquivalenceNonInferiorityMethods.TestUnpairedMeansNonInferiority(
                     data(0), data(1), marginValue, alphaValue, assumeEqual)
 
-                Dim body As Object(,) = Global.BESHStatNG.Excel.Common.UdfInferencePreparation38.MeanNonInferiorityBody(result, names)
+                Dim body As Object(,) = Global.BESHStatNG.Excel.Common.UdfInferencePreparation.MeanNonInferiorityBody(result, names)
 
                 Return BuildResultTable("Unpaired Means Non-Inferiority", body)
             Catch ex As Exception
@@ -779,7 +779,7 @@ Namespace WorksheetFunctions
                 Dim result As MeanEquivalenceResult = EquivalenceNonInferiorityMethods.TestUnpairedMeansEquivalence(
                     data(0), data(1), lowerValue, upperValue, alphaValue, assumeEqual)
 
-                Dim body As Object(,) = Global.BESHStatNG.Excel.Common.UdfInferencePreparation38.MeanEquivalenceBody(result, names)
+                Dim body As Object(,) = Global.BESHStatNG.Excel.Common.UdfInferencePreparation.MeanEquivalenceBody(result, names)
 
                 Return BuildResultTable("Unpaired Means Equivalence (TOST)", body)
             Catch ex As Exception
@@ -813,13 +813,13 @@ Namespace WorksheetFunctions
         Friend Function ResolveNames(explicitNames As Object, detectedNames() As String, expectedCount As Integer, prefix As String) As String()
             If Not IsMissingArg(explicitNames) Then
                 Dim names = Global.BESHStatNG.UdfDataImport.GetVariableNames(explicitNames, expectedCount)
-                Return Global.BESHStatNG.Excel.Common.UdfNamePreparation38.FillExplicitNames(names, prefix)
+                Return Global.BESHStatNG.Excel.Common.UdfNamePreparation.FillExplicitNames(names, prefix)
             End If
-            Return Global.BESHStatNG.Excel.Common.UdfNamePreparation38.ResolveDetectedNames(detectedNames, expectedCount, prefix)
+            Return Global.BESHStatNG.Excel.Common.UdfNamePreparation.ResolveDetectedNames(detectedNames, expectedCount, prefix)
         End Function
 
         Private Function ParseEqualVarianceMode(arg As Object, defaultEqual As Boolean) As Boolean
-            Return Global.BESHStatNG.Excel.Common.ParametricUDFsOptions38.ParseEqualVarianceMode(Global.BESHStatNG.WorksheetFunctions.ExcelArgReaders.AsString(arg), defaultEqual)
+            Return Global.BESHStatNG.Excel.Common.ParametricUDFsOptions.ParseEqualVarianceMode(Global.BESHStatNG.WorksheetFunctions.ExcelArgReaders.AsString(arg), defaultEqual)
         End Function
 
     End Module

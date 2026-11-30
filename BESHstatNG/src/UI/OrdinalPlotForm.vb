@@ -54,7 +54,7 @@ Partial Public Class Ui0OneRefeditMulticol
                 Dim sourceBook = DirectCast(sourceSheet.Parent, InteropExcel.Workbook)
                 Dim reference = prepareRef2D(sourceAddress, sourceBook)
                 Dim imported As New DataObj
-                imported.LoadCoreDataTable(ExcelDnaDataImporter.ImportFromBook55(reference, True, sourceBook), cloneTable:=False)
+                imported.LoadCoreDataTable(ExcelDnaDataImporter.ImportFromBook(reference, True, sourceBook), cloneTable:=False)
                 session.EnsureCurrent()
                 Dim report = PrepareOrdinalReport(imported, New RxCReportOptions With {
                     .Alpha = CDbl(Me.spinBtnAlphaICC.Value), .Nominal = Me.ckNominalAssociation.Checked,

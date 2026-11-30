@@ -47,11 +47,11 @@ Public Class Excel2007RefEdit
     End Property
 
     'ANOVA input-only context. Never resolves unqualified input against a later active sheet.
-    Friend Property InputWorksheetName55 As Func(Of String)
-    Friend Function InputAddress55() As String
+    Friend Property InputWorksheetName As Func(Of String)
+    Friend Function InputAddress() As String
         If String.IsNullOrWhiteSpace(Me.Address) OrElse Me.Address.Contains("!") Then Return Me.Address
-        Dim sheetName=If(InputWorksheetName55 IsNot Nothing,InputWorksheetName55.Invoke(),If(xlSheet Is Nothing,"",xlSheet.Name))
-        Return WindowsInputRanges55.InWorksheet(Me.Address,sheetName)
+        Dim sheetName=If(InputWorksheetName IsNot Nothing,InputWorksheetName.Invoke(),If(xlSheet Is Nothing,"",xlSheet.Name))
+        Return WindowsInputRanges.InWorksheet(Me.Address,sheetName)
     End Function
 
     Public Sub New()

@@ -81,7 +81,7 @@ Public Class UdfImportFacadeTests
             {"B", DBNull.Value}
         }
 
-        Dim prepared As Object(,) = Global.BESHStatNG.Excel.Common.UdfSpillPreparation38.NormalizeBlanks(raw)
+        Dim prepared As Object(,) = Global.BESHStatNG.Excel.Common.UdfSpillPreparation.NormalizeBlanks(raw)
         Assert.AreEqual("Name", Convert.ToString(prepared(0, 0), CultureInfo.InvariantCulture))
         Assert.AreEqual(String.Empty, Convert.ToString(prepared(1, 1), CultureInfo.InvariantCulture))
         Assert.AreEqual(String.Empty, Convert.ToString(prepared(2, 1), CultureInfo.InvariantCulture))
@@ -105,7 +105,7 @@ Public Class UdfImportFacadeTests
         Dim expandedX(,) As Double = {{2.0R, 3.0R}}
         Dim beta() As Double = {1.0R, 0.5R, -0.25R}
         Dim offsetVals() As Double = {0.1R}
-        Dim eta As Double = Global.BESHStatNG.Core.WorksheetCompatibility.UdfNumericPreparation38.ComputeLinearPredictor(expandedX, 0, beta, includeIntercept:=True, offsetVals:=offsetVals)
+        Dim eta As Double = Global.BESHStatNG.Core.WorksheetCompatibility.UdfNumericPreparation.ComputeLinearPredictor(expandedX, 0, beta, includeIntercept:=True, offsetVals:=offsetVals)
         Assert.AreEqual(1.35R, eta, 0.000000000001R)
 
         UdfAssert.IsExcelError(UdfRegressionOutput.SafeExcelNumber(Double.PositiveInfinity), "ExcelErrorNum")

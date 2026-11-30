@@ -173,7 +173,7 @@ Namespace graphics
 
         End Function
 
-        ''' <summary>04A.69 combined-route-only ownership-aware twin of
+        ''' <summary>Combined-route-only ownership-aware twin of
         ''' <see cref="GeneralScatterPlot"/>: identical scatter initialization and styling,
         ''' but the allocated <see cref="Shape"/> is captured at the allocation boundary
         ''' (returned through <paramref name="ownedShape"/>) and deleted exactly once if any

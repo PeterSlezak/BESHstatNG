@@ -28,7 +28,7 @@ Public NotInheritable Class ExcelDnaSharedApplicationAdapter
         Dim book As Microsoft.Office.Interop.Excel.Workbook = DirectCast(sheet.Parent, Microsoft.Office.Interop.Excel.Workbook)
         'Excel displays whole-column ranges as B:B. Capture its already-resolved
         'coordinates; the portable parser deliberately accepts cell rectangles only.
-        Dim localAddress As String = BoundedCoordinateAddress55(source.Row, source.Column, source.Rows.Count, source.Columns.Count)
+        Dim localAddress As String = BoundedCoordinateAddress(source.Row, source.Column, source.Rows.Count, source.Columns.Count)
         Dim result As Global.BESHStatNG.Excel.Common.SpreadsheetRangeReference =
             Global.BESHStatNG.Excel.Common.SpreadsheetRangeReference.FromAddress(localAddress, CStr(sheet.Name), CStr(book.Name))
         result.WorksheetId = CStr(sheet.CodeName)
@@ -36,7 +36,7 @@ Public NotInheritable Class ExcelDnaSharedApplicationAdapter
         Return result
     End Function
 
-    Friend Shared Function BoundedCoordinateAddress55(row As Integer, column As Integer, rows As Integer, columns As Integer) As String
+    Friend Shared Function BoundedCoordinateAddress(row As Integer, column As Integer, rows As Integer, columns As Integer) As String
         If row<1 OrElse column<1 OrElse rows<1 OrElse columns<1 OrElse CLng(row)+rows-1>SpreadsheetRangeAddress.ExcelMaxRows OrElse CLng(column)+columns-1>SpreadsheetRangeAddress.ExcelMaxColumns Then Throw New ArgumentException("Input range exceeds worksheet bounds.")
         Return SpreadsheetRangeAddress.ColumnLetters(column) & row & ":" & SpreadsheetRangeAddress.ColumnLetters(column+columns-1) & (row+rows-1)
     End Function

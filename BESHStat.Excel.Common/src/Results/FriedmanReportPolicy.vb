@@ -27,13 +27,13 @@ Imports BESHStatNG.Core.nonparametric
         End Function
 
         Public Shared Function Prepare(data As Double(,), names As String(), alpha As Double,
-                                       Optional options As FriedmanPlotOptions52 = Nothing) As FriedmanPreparation52
+                                       Optional options As FriedmanPlotOptions = Nothing) As FriedmanPreparation
             Dim test As New Friedman(data, names)
             test.compute()
             test.MCP(alpha)
             Dim output = test.wrapResults()
             Dim inference = test.Nemenyi(alpha)
-            output.AddRange(FriedmanNemenyiReport51.Create(inference))
-            Return New FriedmanPreparation52(inference, output, If(options, New FriedmanPlotOptions52()))
+            output.AddRange(FriedmanNemenyiReport.Create(inference))
+            Return New FriedmanPreparation(inference, output, If(options, New FriedmanPlotOptions()))
         End Function
     End Class

@@ -2,7 +2,7 @@ Option Explicit On
 Option Strict Off
 Option Infer On
 Imports BESHStatNG.Core
-Imports BESHStatNG.Excel.Common.Chart34
+Imports BESHStatNG.Excel.Common.ChartPreparation
 
 Imports System
 Imports System.Linq
@@ -124,8 +124,8 @@ Namespace graphics
                 .ChartWidth = ChartWidth,
                 .PanelHeight = PanelHeight,
                 .PanelSpacing = PanelSpacing,
-                .ChartTitle = Global.BESHStatNG.Excel.Common.Chart34.SpcChartPreparation34.NormalizeText(ChartTitle),
-                .HorizontalAxisTitle = Global.BESHStatNG.Excel.Common.Chart34.SpcChartPreparation34.NormalizeText(HorizontalAxisTitle),
+                .ChartTitle = Global.BESHStatNG.Excel.Common.ChartPreparation.SpcChartPreparation.NormalizeText(ChartTitle),
+                .HorizontalAxisTitle = Global.BESHStatNG.Excel.Common.ChartPreparation.SpcChartPreparation.NormalizeText(HorizontalAxisTitle),
                 .UseSequenceValuesForHorizontalAxis = UseSequenceValuesForHorizontalAxis,
                 .ShowHorizontalAxisOnEveryPanel = ShowHorizontalAxisOnEveryPanel,
                 .HorizontalTickLabelOrientation = HorizontalTickLabelOrientation,
@@ -167,7 +167,7 @@ Namespace graphics
                 .AxisTitleFontSize = AxisTitleFontSize,
                 .TickLabelFontSize = TickLabelFontSize,
                 .DataLabelFontSize = DataLabelFontSize,
-                .ValueNumberFormat = Global.BESHStatNG.Excel.Common.Chart34.SpcChartPreparation34.NormalizeNumberFormat(ValueNumberFormat)
+                .ValueNumberFormat = Global.BESHStatNG.Excel.Common.ChartPreparation.SpcChartPreparation.NormalizeNumberFormat(ValueNumberFormat)
             }
         End Function
 
@@ -340,10 +340,10 @@ Namespace graphics
             Dim yBounds As AxisBounds = ComputeYAxisBounds(panel, panelData, specifications, options)
             Dim hiddenLegendEntries As New List(Of Integer)()
 
-            Dim presentation = PreparePresentation36(panelProjection, specifications, options)
+            Dim presentation = PreparePresentation(panelProjection, specifications, options)
             If presentation.IncludesBands Then
                 AddZoneBands(chart, axisContext.Categories,
-                             New SpcZoneBands36(panelProjection.Points.ToArray(), yBounds.Minimum),
+                             New SpcZoneBands(panelProjection.Points.ToArray(), yBounds.Minimum),
                              yBounds, options, hiddenLegendEntries)
             End If
 
@@ -352,16 +352,16 @@ Namespace graphics
                 Dim series As Series
                 Dim labelColor As Integer = options.ControlLimitColor
                 Select Case intent.Role
-                    Case SpcSeriesRole36.Statistic
+                    Case SpcSeriesRole.Statistic
                         series = AddLineSeries(chart, intent.Name, axisContext.Categories, values,
                             options.StatisticColor, options.StatisticLineWeight, MsoLineSolid,
                             XlMarkerStyle.xlMarkerStyleCircle, options.StatisticMarkerSize, True)
                         If options.ShowPointLabels Then AddPointLabels(series, panelProjection.PointLabels, options)
-                    Case SpcSeriesRole36.Excluded
+                    Case SpcSeriesRole.Excluded
                         series = AddMarkerSeries(chart, intent.Name, axisContext.Categories, values,
                             options.ExclusionColor, XlMarkerStyle.xlMarkerStyleX, options.ExclusionMarkerSize)
                         If options.ShowExclusionLabels Then AddExclusionLabels(series, panelProjection.ExclusionLabels, options)
-                    Case SpcSeriesRole36.Signal
+                    Case SpcSeriesRole.Signal
                         series = AddMarkerSeries(chart, intent.Name, axisContext.Categories, values,
                             options.SignalColor, XlMarkerStyle.xlMarkerStyleDiamond, options.SignalMarkerSize)
                         If options.ShowSignalLabels Then AddSignalLabels(series, panelProjection.SignalLabels, options)
@@ -370,13 +370,13 @@ Namespace graphics
                         Dim weight As Single = options.ControlLimitWeight
                         Dim dash As Integer = MsoLineDash
                         Select Case intent.Role
-                            Case SpcSeriesRole36.Center
+                            Case SpcSeriesRole.Center
                                 color = options.CenterLineColor : weight = options.CenterLineWeight : dash = MsoLineSolid
-                            Case SpcSeriesRole36.Zone
+                            Case SpcSeriesRole.Zone
                                 color = options.ZoneLineColor : weight = options.ZoneLineWeight : dash = MsoLineRoundDot
-                            Case SpcSeriesRole36.Specification
+                            Case SpcSeriesRole.Specification
                                 color = options.SpecificationColor : weight = options.SpecificationLineWeight : dash = MsoLineLongDash
-                            Case SpcSeriesRole36.Target
+                            Case SpcSeriesRole.Target
                                 color = options.TargetColor : weight = options.SpecificationLineWeight : dash = MsoLineDashDot
                         End Select
                         labelColor = color
@@ -408,10 +408,10 @@ Namespace graphics
         End Sub
 
         'Same post-CopyValidated snapshot for both Ui21 and Ui22 shared-renderer paths.
-        Friend Shared Function PreparePresentation36(panel As SpcPanelSeriesProjection,
+        Friend Shared Function PreparePresentation(panel As SpcPanelSeriesProjection,
                                                       specifications As SpcSpecificationLimits,
-                                                      options As SpcControlChartAppearanceOptions) As SpcPanelPresentation36
-            Return New SpcPanelPresentation36(panel, specifications, CInt(options.ZoneDisplay),
+                                                      options As SpcControlChartAppearanceOptions) As SpcPanelPresentation
+            Return New SpcPanelPresentation(panel, specifications, CInt(options.ZoneDisplay),
                 options.ShowSpecificationLimits, options.ShowTargetLine, options.ShowExcludedPoints,
                 options.ShowLimitLabels, options.ShowZoneSeriesInLegend)
         End Function
@@ -462,7 +462,7 @@ Namespace graphics
 
         Private Shared Sub AddZoneBands(chart As Chart,
                                         categories As Object(),
-                                        bands As SpcZoneBands36,
+                                        bands As SpcZoneBands,
                                         bounds As AxisBounds,
                                         options As SpcControlChartAppearanceOptions,
                                         hiddenLegendEntries As List(Of Integer))
@@ -605,7 +605,7 @@ Namespace graphics
             valueAxis.MinimumScale = bounds.Minimum
             valueAxis.MaximumScale = bounds.Maximum
             valueAxis.HasTitle = True
-            valueAxis.AxisTitle.Text = Global.BESHStatNG.Excel.Common.Chart34.SpcChartPreparation34.ResolveValueAxisTitle(result, panel)
+            valueAxis.AxisTitle.Text = Global.BESHStatNG.Excel.Common.ChartPreparation.SpcChartPreparation.ResolveValueAxisTitle(result, panel)
             valueAxis.AxisTitle.Font.Size = options.AxisTitleFontSize
             valueAxis.TickLabels.Font.Size = options.TickLabelFontSize
             valueAxis.TickLabels.NumberFormat = options.ValueNumberFormat
@@ -770,7 +770,7 @@ Namespace graphics
             specifications As SpcSpecificationLimits,
             options As SpcControlChartAppearanceOptions) As AxisBounds
 
-            Dim bounds=SpcPanelPresentation36.AxisBounds(data.Projection,specifications,options.ShowSpecificationLimits,options.ShowTargetLine)
+            Dim bounds=SpcPanelPresentation.AxisBounds(data.Projection,specifications,options.ShowSpecificationLimits,options.ShowTargetLine)
             Return New AxisBounds(bounds.Min,bounds.Max)
         End Function
 
@@ -781,7 +781,7 @@ Namespace graphics
             panel As SpcPanelResult,
             options As SpcControlChartAppearanceOptions,
             panelCount As Integer) As String
-        Return Global.BESHStatNG.Excel.Common.Chart34.SpcChartPreparation34.ResolveChartTitle(result, panel, SnapshotSpcSettings34(options), panelCount)
+        Return Global.BESHStatNG.Excel.Common.ChartPreparation.SpcChartPreparation.ResolveChartTitle(result, panel, SnapshotSpcSettings(options), panelCount)
     End Function
 
         Private Shared Function MissingChartValue() As Object
@@ -887,9 +887,9 @@ Namespace graphics
             Public ReadOnly Maximum As Double
         End Class
 
-    Private Shared Function SnapshotSpcSettings34(appearance As SpcControlChartAppearanceOptions) As Global.BESHStatNG.Excel.Common.Chart34.SpcChartSettings34
+    Private Shared Function SnapshotSpcSettings(appearance As SpcControlChartAppearanceOptions) As Global.BESHStatNG.Excel.Common.ChartPreparation.SpcChartSettings
         If appearance Is Nothing Then Return Nothing
-        Return New Global.BESHStatNG.Excel.Common.Chart34.SpcChartSettings34(appearance.ChartTitle)
+        Return New Global.BESHStatNG.Excel.Common.ChartPreparation.SpcChartSettings(appearance.ChartTitle)
     End Function
 End Class
 

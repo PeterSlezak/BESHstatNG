@@ -2,7 +2,7 @@ Option Explicit On
 Option Strict Off
 Option Infer On
 Imports BESHStatNG.Core
-Imports BESHStatNG.Excel.Common.Chart34
+Imports BESHStatNG.Excel.Common.ChartPreparation
 
 Imports System
 Imports System.Collections.Generic
@@ -386,7 +386,7 @@ Public NotInheritable Class ConvexHullPlotExcel
                                               groupIndex As Integer,
                                               hasGrouping As Boolean,
                                               appearance As ConvexHullPlotAppearance) As String
-        Return Global.BESHStatNG.Excel.Common.Chart34.HullChartPreparation34.ResolveSeriesName(group, groupIndex, hasGrouping, SnapshotHullSettings34(appearance))
+        Return Global.BESHStatNG.Excel.Common.ChartPreparation.HullChartPreparation.ResolveSeriesName(group, groupIndex, hasGrouping, SnapshotHullSettings(appearance))
     End Function
 
     Private Shared Sub ConfigureTitle(chart As Chart, title As String)
@@ -480,8 +480,8 @@ Public NotInheritable Class ConvexHullPlotExcel
         Return Not Single.IsNaN(value) AndAlso Not Single.IsInfinity(value) AndAlso value > 0.0F
     End Function
 
-    Private Shared Function SnapshotHullSettings34(appearance As ConvexHullPlotAppearance) As Global.BESHStatNG.Excel.Common.Chart34.HullChartSettings34
+    Private Shared Function SnapshotHullSettings(appearance As ConvexHullPlotAppearance) As Global.BESHStatNG.Excel.Common.ChartPreparation.HullChartSettings
         If appearance Is Nothing Then Return Nothing
-        Return New Global.BESHStatNG.Excel.Common.Chart34.HullChartSettings34(appearance.SeriesName)
+        Return New Global.BESHStatNG.Excel.Common.ChartPreparation.HullChartSettings(appearance.SeriesName)
     End Function
 End Class

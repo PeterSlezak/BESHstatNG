@@ -247,8 +247,8 @@ Namespace WorksheetFunctions
                 If fitData Is Nothing OrElse fitVarNames Is Nothing OrElse fitVarNames.Length < 1 Then
                     Return ExcelError.ExcelErrorValue
                 End If
-                If Not Global.BESHStatNG.Core.WorksheetCompatibility.UdfNumericPreparation38.HasOnlyFinite(fitOffset) Then Return ExcelError.ExcelErrorValue
-                If Not Global.BESHStatNG.Core.WorksheetCompatibility.UdfNumericPreparation38.HasOnlyFinite(fitWeights, True) Then Return ExcelError.ExcelErrorValue
+                If Not Global.BESHStatNG.Core.WorksheetCompatibility.UdfNumericPreparation.HasOnlyFinite(fitOffset) Then Return ExcelError.ExcelErrorValue
+                If Not Global.BESHStatNG.Core.WorksheetCompatibility.UdfNumericPreparation.HasOnlyFinite(fitWeights, True) Then Return ExcelError.ExcelErrorValue
 
                 Dim interceptFlag As Boolean = GetOptionalBool(includeIntercept, True)
                 If Not interceptFlag AndAlso fitVarNames.Length < 2 Then Return ExcelError.ExcelErrorNum
@@ -291,17 +291,17 @@ Namespace WorksheetFunctions
                 mdl.setVarNames(fitVarNames)
                 mdl.Fit(If(interceptFlag, 1, 0), False)
 
-                Dim completed As NbConsumerStateCandidateV1 = mdl.GetCompletedConsumerCandidate()
+                Dim completed As NbConsumerStateCandidate = mdl.GetCompletedConsumerCandidate()
 
                 Dim handleKey As String = "GLMNB:" & Guid.NewGuid().ToString("N")
                 Dim h As New GlmNbHandle With {
                     .Handle = handleKey,
                     .Model = mdl,
                     .VarNames = completed.ParameterNames,
-                    .ExpandedPredictorNames = Global.BESHStatNG.Excel.Common.UdfScalarUtilitiesMetadata38.CloneStringArray(fitPredictorNames),
-                    .RawVarNames = Global.BESHStatNG.Excel.Common.UdfScalarUtilitiesMetadata38.CloneStringArray(If(designBuild.FullRawPredictorNames, New String() {})),
-                    .RawPredictorKeys = Global.BESHStatNG.Excel.Common.UdfScalarUtilitiesMetadata38.CloneStringArray(If(designBuild.FullRawPredictorKeys, New String() {})),
-                    .RawPredictorAbsoluteLetters = Global.BESHStatNG.Excel.Common.UdfScalarUtilitiesMetadata38.CloneStringArray(If(designBuild.FullRawPredictorAbsoluteLetters, New String() {})),
+                    .ExpandedPredictorNames = Global.BESHStatNG.Excel.Common.UdfScalarUtilitiesMetadata.CloneStringArray(fitPredictorNames),
+                    .RawVarNames = Global.BESHStatNG.Excel.Common.UdfScalarUtilitiesMetadata.CloneStringArray(If(designBuild.FullRawPredictorNames, New String() {})),
+                    .RawPredictorKeys = Global.BESHStatNG.Excel.Common.UdfScalarUtilitiesMetadata.CloneStringArray(If(designBuild.FullRawPredictorKeys, New String() {})),
+                    .RawPredictorAbsoluteLetters = Global.BESHStatNG.Excel.Common.UdfScalarUtilitiesMetadata.CloneStringArray(If(designBuild.FullRawPredictorAbsoluteLetters, New String() {})),
                     .DesignSpec = designBuild.DesignSpec,
                     .OmitCategoricalReference = True,
                     .HasOffset = (fitOffset IsNot Nothing),
@@ -359,7 +359,7 @@ Namespace WorksheetFunctions
             Try
                 Dim h As GlmNbHandle = Nothing
                 If Not UdfCacheHelpers.TryGetCachedHandle(handle, _glmNbCache, h) Then Return ExcelError.ExcelErrorNA
-                Dim completed As NbConsumerStateCandidateV1 = h.Model.GetCompletedConsumerCandidate()
+                Dim completed As NbConsumerStateCandidate = h.Model.GetCompletedConsumerCandidate()
                 completed.ValidateCachedSchema(h.VarNames, h.InterceptIncluded, h.HasOffset, h.HasWeights)
 
                 Dim ciAlpha As Double = completed.ConfidenceAlpha
@@ -374,7 +374,7 @@ Namespace WorksheetFunctions
 
                 Dim names() As String = BuildParameterNames(h, beta.Length)
                 Dim hdr As Boolean = GetOptionalBool(includeHeader, True)
-                Dim out As Object(,) = Global.BESHStatNG.Excel.Common.UdfRegressionFamilyReportPreparation38.BuildGlmCoefficientTable(beta, se, names, hdr, ciAlpha, h.InterceptIncluded)
+                Dim out As Object(,) = Global.BESHStatNG.Excel.Common.UdfRegressionFamilyReportPreparation.BuildGlmCoefficientTable(beta, se, names, hdr, ciAlpha, h.InterceptIncluded)
 
                 Return PreparePValueTableForUdf(out, 6)
 
@@ -422,7 +422,7 @@ Namespace WorksheetFunctions
             Try
                 Dim h As GlmNbHandle = Nothing
                 If Not UdfCacheHelpers.TryGetCachedHandle(handle, _glmNbCache, h) Then Return ExcelError.ExcelErrorNA
-                Dim completed As NbConsumerStateCandidateV1 = h.Model.GetCompletedConsumerCandidate()
+                Dim completed As NbConsumerStateCandidate = h.Model.GetCompletedConsumerCandidate()
                 completed.ValidateCachedSchema(h.VarNames, h.InterceptIncluded, h.HasOffset, h.HasWeights)
 
                 Dim labels() As String = completed.ModelLabels
@@ -435,7 +435,7 @@ Namespace WorksheetFunctions
 
                 Dim hdr As Boolean = GetOptionalBool(includeHeader, True)
                 Dim r As Integer = 0
-                Dim out As Object(,) = Global.BESHStatNG.Excel.Common.UdfRegressionFamilyReportPreparation38.BuildRegressionTestsPrefix(labels, vals, hdr, extraRows, r)
+                Dim out As Object(,) = Global.BESHStatNG.Excel.Common.UdfRegressionFamilyReportPreparation.BuildRegressionTestsPrefix(labels, vals, hdr, extraRows, r)
 
                 Dim nbAlpha As Double = completed.Alpha
                 out(r, 0) = "NB2 dispersion alpha"
@@ -507,7 +507,7 @@ Namespace WorksheetFunctions
             Try
                 Dim h As GlmNbHandle = Nothing
                 If Not UdfCacheHelpers.TryGetCachedHandle(handle, _glmNbCache, h) Then Return ExcelError.ExcelErrorNA
-                Dim completed As NbConsumerStateCandidateV1 = h.Model.GetCompletedConsumerCandidate()
+                Dim completed As NbConsumerStateCandidate = h.Model.GetCompletedConsumerCandidate()
                 completed.ValidateCachedSchema(h.VarNames, h.InterceptIncluded, h.HasOffset, h.HasWeights)
 
                 ' One detached completed packet; never read mutable base residual fields.
@@ -525,7 +525,7 @@ Namespace WorksheetFunctions
 
                 Select Case key
                     Case "all"
-                        Return Global.BESHStatNG.Excel.Common.UdfRegressionFamilyReportPreparation38.BuildAllGlmResidualTable(raw, deviance, pearson, leverage, stdDeviance, stdPearson, cook, hdr)
+                        Return Global.BESHStatNG.Excel.Common.UdfRegressionFamilyReportPreparation.BuildAllGlmResidualTable(raw, deviance, pearson, leverage, stdDeviance, stdPearson, cook, hdr)
                     Case "raw"
                         Return BuildResidualVectorOutput(raw, "RawResidual", hdr)
                     Case "deviance"
@@ -541,7 +541,7 @@ Namespace WorksheetFunctions
                     Case "cook"
                         Return BuildResidualVectorOutput(cook, "CookDistance", hdr)
                     Case Else
-                        Return Global.BESHStatNG.Excel.Common.UdfRegressionFamilyReportPreparation38.BuildAllGlmResidualTable(raw, deviance, pearson, leverage, stdDeviance, stdPearson, cook, hdr)
+                        Return Global.BESHStatNG.Excel.Common.UdfRegressionFamilyReportPreparation.BuildAllGlmResidualTable(raw, deviance, pearson, leverage, stdDeviance, stdPearson, cook, hdr)
                 End Select
 
             Catch ex As Exception
@@ -551,7 +551,7 @@ Namespace WorksheetFunctions
 
         ' Paired NONSHIPPING policy: requires exact NB8v3 immutable terminal getter.
         ' Core packet header spellings are not the worksheet export contract.
-        Private Function ReadCompletedNbResidualPacketCandidate(completed As NbConsumerStateCandidateV1) As Double(,)
+        Private Function ReadCompletedNbResidualPacketCandidate(completed As NbConsumerStateCandidate) As Double(,)
             Dim snapshot As Object(,) = completed.ResidualValues
             If snapshot Is Nothing OrElse snapshot.GetLength(1) <> 7 OrElse snapshot.GetLength(0) < 2 Then
                 Throw New InvalidOperationException("Completed NB residual packet has an unsupported shape.")
@@ -614,7 +614,7 @@ Namespace WorksheetFunctions
             Try
                 Dim h As GlmNbHandle = Nothing
                 If Not UdfCacheHelpers.TryGetCachedHandle(handle, _glmNbCache, h) Then Return ExcelError.ExcelErrorNA
-                Dim completed As NbConsumerStateCandidateV1 = h.Model.GetCompletedConsumerCandidate()
+                Dim completed As NbConsumerStateCandidate = h.Model.GetCompletedConsumerCandidate()
                 completed.ValidateCachedSchema(h.VarNames, h.InterceptIncluded, h.HasOffset, h.HasWeights)
 
                 Dim rawPredictorKeys As String() = If(h.RawPredictorKeys, h.RawVarNames)
@@ -652,7 +652,7 @@ Namespace WorksheetFunctions
 
                     nRows = imported.nRows
                     offsetVals = If(imported.bOffset, imported.OffsetData, Nothing)
-                    If Not Global.BESHStatNG.Core.WorksheetCompatibility.UdfNumericPreparation38.HasOnlyFinite(offsetVals) Then Return ExcelError.ExcelErrorValue
+                    If Not Global.BESHStatNG.Core.WorksheetCompatibility.UdfNumericPreparation.HasOnlyFinite(offsetVals) Then Return ExcelError.ExcelErrorValue
                 End If
 
                 Dim beta() As Double = completed.Coefficients
@@ -660,10 +660,10 @@ Namespace WorksheetFunctions
 
                 Dim hdr As Boolean = GetOptionalBool(includeHeader, True)
                 Dim r0 As Integer = 0
-                Dim out As Object(,) = Global.BESHStatNG.Excel.Common.UdfCoxGeeReportPreparation38.CreateGeePredictionTable(nRows, hdr, r0)
+                Dim out As Object(,) = Global.BESHStatNG.Excel.Common.UdfCoxGeeReportPreparation.CreateGeePredictionTable(nRows, hdr, r0)
 
                 For i As Integer = 0 To nRows - 1
-                    Dim eta As Double = Global.BESHStatNG.Core.WorksheetCompatibility.UdfNumericPreparation38.ComputeLinearPredictor(expandedX, i, beta, h.InterceptIncluded, offsetVals)
+                    Dim eta As Double = Global.BESHStatNG.Core.WorksheetCompatibility.UdfNumericPreparation.ComputeLinearPredictor(expandedX, i, beta, h.InterceptIncluded, offsetVals)
                     Dim mu As Double = completed.InverseLink(eta)
 
                     out(r0 + i, 0) = SafeExcelNumber(mu)
@@ -712,7 +712,7 @@ Namespace WorksheetFunctions
                 nextIndex = 1
             End If
 
-            Return Global.BESHStatNG.Excel.Common.UdfRegressionFamilyReportPreparation38.CompleteRegressionParameterNames(out, nextIndex, h.VarNames)
+            Return Global.BESHStatNG.Excel.Common.UdfRegressionFamilyReportPreparation.CompleteRegressionParameterNames(out, nextIndex, h.VarNames)
 
         End Function
 
@@ -722,7 +722,7 @@ Namespace WorksheetFunctions
             Try
                 Dim h As GlmNbHandle = Nothing
                 If Not UdfCacheHelpers.TryGetCachedHandle(handle, _glmNbCache, h) Then Return ExcelError.ExcelErrorNA
-                Dim completed As NbConsumerStateCandidateV1 = h.Model.GetCompletedConsumerCandidate()
+                Dim completed As NbConsumerStateCandidate = h.Model.GetCompletedConsumerCandidate()
                 completed.ValidateCachedSchema(h.VarNames, h.InterceptIncluded, h.HasOffset, h.HasWeights)
                 Dim meaning As Global.BESHStatNG.Core.Reporting.WeightMeaningV1
                 If Not [Enum].TryParse(Of Global.BESHStatNG.Core.Reporting.WeightMeaningV1)(weightMeaning, True, meaning) OrElse Not [Enum].IsDefined(GetType(Global.BESHStatNG.Core.Reporting.WeightMeaningV1), meaning) Then Return ExcelError.ExcelErrorValue
@@ -737,7 +737,7 @@ Namespace WorksheetFunctions
             Try
                 Dim h As GlmNbHandle = Nothing
                 If Not UdfCacheHelpers.TryGetCachedHandle(handle, _glmNbCache, h) Then Return ExcelError.ExcelErrorNA
-                Dim completed As NbConsumerStateCandidateV1 = h.Model.GetCompletedConsumerCandidate()
+                Dim completed As NbConsumerStateCandidate = h.Model.GetCompletedConsumerCandidate()
                 completed.ValidateCachedSchema(h.VarNames, h.InterceptIncluded, h.HasOffset, h.HasWeights)
                 Return Global.BESHStatNG.Excel.Common.PriorWeightReportTablesV1.BuildInference(completed)
             Catch ex As Exception

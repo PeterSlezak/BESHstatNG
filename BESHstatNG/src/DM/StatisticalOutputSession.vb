@@ -13,7 +13,7 @@ Imports InteropExcel = Microsoft.Office.Interop.Excel
 Friend NotInheritable Class StatisticalOutputSession
     Implements IDisposable
 
-    Private ReadOnly _guard As OptionalChartInputGuard61
+    Private ReadOnly _guard As OptionalChartInputGuard
     Private ReadOnly _acquire As Func(Of ExcelDnaResultWriter)
     Private ReadOnly _bind As Action(Of ExcelDnaResultWriter)
     Private _writer As ExcelDnaResultWriter
@@ -23,7 +23,7 @@ Friend NotInheritable Class StatisticalOutputSession
 
     ''' <summary>The same guard/acquisition/binding path used by the native capture below.
     ''' Managed tests inject writer creation without invoking Excel.</summary>
-    Friend Sub New(guard As OptionalChartInputGuard61, acquire As Func(Of ExcelDnaResultWriter),
+    Friend Sub New(guard As OptionalChartInputGuard, acquire As Func(Of ExcelDnaResultWriter),
                    Optional bind As Action(Of ExcelDnaResultWriter) = Nothing)
         If guard Is Nothing Then Throw New ArgumentNullException(NameOf(guard))
         If acquire Is Nothing Then Throw New ArgumentNullException(NameOf(acquire))
@@ -31,7 +31,7 @@ Friend NotInheritable Class StatisticalOutputSession
         EnsureCurrent()
     End Sub
 
-    Friend ReadOnly Property Guard As OptionalChartInputGuard61
+    Friend ReadOnly Property Guard As OptionalChartInputGuard
         Get
             Return _guard
         End Get
@@ -77,7 +77,7 @@ Friend NotInheritable Class StatisticalOutputSession
         Dim contextBook = TryCast(outputContext, InteropExcel.Workbook)
         If outputContext IsNot Nothing AndAlso contextBook Is Nothing Then Throw New ArgumentException("The output workbook context is unsupported.", NameOf(outputContext))
         Dim source As WindowsDocumentLifecycle = Nothing, destination As WindowsDocumentLifecycle = Nothing
-        Dim guard As OptionalChartInputGuard61 = Nothing
+        Dim guard As OptionalChartInputGuard = Nothing
         Try
             source = WindowsDocumentLifecycle.Create(app)
             destination = WindowsDocumentLifecycle.Create(app, outputOnly:=True)
@@ -108,7 +108,7 @@ Friend NotInheritable Class StatisticalOutputSession
                 Case 2
                     'No output object exists yet. It is bound immediately after acquisition.
             End Select
-            guard = New OptionalChartInputGuard61(source, isCurrent, leases, destination)
+            guard = New OptionalChartInputGuard(source, isCurrent, leases, destination)
             AttachSourceNotices(app, guard)
             Dim acquire As Func(Of ExcelDnaResultWriter) = Function()
                 Dim writer As New ExcelDnaResultWriter(startRow, startColumn)
@@ -146,7 +146,7 @@ Friend NotInheritable Class StatisticalOutputSession
         End Try
     End Function
 
-    Private Shared Sub AttachSourceNotices(app As InteropExcel.Application, guard As OptionalChartInputGuard61)
+    Private Shared Sub AttachSourceNotices(app As InteropExcel.Application, guard As OptionalChartInputGuard)
         Dim events = DirectCast(app, InteropExcel.AppEvents_Event), ownerThread = Thread.CurrentThread.ManagedThreadId
         Dim listening = True
         Dim notify As Action(Of Object) = Sub(changed)

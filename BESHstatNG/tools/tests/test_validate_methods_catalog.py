@@ -1,4 +1,4 @@
-"""Batch 00.02A read-only source reconciliation regression tests.
+"""read-only source reconciliation regression tests.
 
 Run from the repository root:
     python -m unittest discover -s BESHstatNG/tools/tests -p 'test_*.py' -v

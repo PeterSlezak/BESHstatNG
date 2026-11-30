@@ -100,7 +100,7 @@ Namespace distributions
             Friend MaximumEvaluations As Integer = 4000000
             Friend StrictWorkLimit As Boolean = False
             Friend StrictInversePhase As Boolean
-            Friend ErrorCoefficients As Global.BESHStatNG.Core.distributions.ErrorFunctionCoefficientWorkspaceC9
+            Friend ErrorCoefficients As Global.BESHStatNG.Core.distributions.ErrorFunctionCoefficientWorkspace
             Friend ReadOnly RuleValuesPool As New Stack(Of Double())()
             Friend ReadOnly QuadraturePool As New Stack(Of QuadratureWorkspace)()
             Friend Function RentRuleValues() As Double()
@@ -184,8 +184,8 @@ Namespace distributions
             If value < 0.0 Then Return LogOneMinusExponential(LogNormalUpperTail(-value, context))
             If value <= 8.0 Then
                 If context.StrictWorkLimit Then
-                    If context.ErrorCoefficients Is Nothing Then context.ErrorCoefficients = New Global.BESHStatNG.Core.distributions.ErrorFunctionCoefficientWorkspaceC9()
-                    Return Math.Log(Distributions.ErfcWithCoefficientWorkspaceC9(value / Math.Sqrt(2.0), context.ErrorCoefficients)) - LogTwo
+                    If context.ErrorCoefficients Is Nothing Then context.ErrorCoefficients = New Global.BESHStatNG.Core.distributions.ErrorFunctionCoefficientWorkspace()
+                    Return Math.Log(Distributions.ErfcWithCoefficientWorkspace(value / Math.Sqrt(2.0), context.ErrorCoefficients)) - LogTwo
                 End If
                 Return Math.Log(Distributions.Erfc(value / Math.Sqrt(2.0))) - LogTwo
             End If

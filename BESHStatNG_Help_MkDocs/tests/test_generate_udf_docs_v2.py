@@ -1,4 +1,4 @@
-"""Batch 00.02B: source exports are exhaustively represented in generated UDF docs."""
+"""source exports are exhaustively represented in generated UDF docs."""
 from __future__ import annotations
 from collections import Counter
 from pathlib import Path

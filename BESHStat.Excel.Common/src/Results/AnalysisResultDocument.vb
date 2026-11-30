@@ -356,7 +356,7 @@ Imports System.Collections.Generic
 
     ''' <summary>
     ''' JSON-friendly data transfer representation for contract diagnostics. The ordered result
-    ''' table cell payload is intentionally deferred to the output contract in Phase 02.
+    ''' table cell payload is intentionally deferred to the output contract.
     ''' </summary>
     Public NotInheritable Class AnalysisResultDocumentSnapshot
         Public Property SchemaVersion As Integer

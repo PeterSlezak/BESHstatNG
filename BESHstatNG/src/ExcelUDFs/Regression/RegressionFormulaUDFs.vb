@@ -142,7 +142,7 @@ Namespace WorksheetFunctions
                     End If
                 End If
 
-                Return Global.BESHStatNG.Excel.Common.UdfW2CompletionPreparation38.ValidateWorksheetFormula(xMat, rawVarNames, formulaText, addressingMode, absoluteColumnLetters, allowRelativeColumnLetters, allowAbsoluteColumnLetters, allowQuotedVariableNames)
+                Return Global.BESHStatNG.Excel.Common.UdfExtendedModelPreparation.ValidateWorksheetFormula(xMat, rawVarNames, formulaText, addressingMode, absoluteColumnLetters, allowRelativeColumnLetters, allowAbsoluteColumnLetters, allowQuotedVariableNames)
 
             Catch ex As Exception
                 Return LoggedUdfError("BESH.REGR.FORMULA_VALIDATE", ex, Nothing, "Validation failed: ")

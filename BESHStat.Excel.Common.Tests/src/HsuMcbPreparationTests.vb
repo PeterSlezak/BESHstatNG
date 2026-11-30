@@ -1,0 +1,111 @@
+Option Strict On
+Imports System
+Imports System.Linq
+Imports System.Globalization
+Imports System.Xml.Linq
+Imports BESHStatNG.Core, BESHStatNG
+Imports BESHStatNG.Core.parametric
+Imports BESHStatNG.Excel.Common
+Imports Microsoft.VisualStudio.TestTools.UnitTesting
+
+<TestClass>
+Public Class HsuMcbPreparationTests
+    Private Shared Function Rehydrate(Of T)(ParamArray args As Object()) As T
+        Return DirectCast(Activator.CreateInstance(GetType(T), Reflection.BindingFlags.Instance Or Reflection.BindingFlags.NonPublic, Nothing, args, CultureInfo.InvariantCulture), T)
+    End Function
+    'Frozen actual Core execution facts; no calibration or bounds calculator in presentation tests.
+    Public Shared Function Replay(key As String, direction As BestDirection, alpha As Double, Optional labels As String()=Nothing) As HsuMcbResult
+        Dim path=IO.Path.Combine(AppContext.BaseDirectory,"TestData","HsuMcb58","retained-results.xml")
+        Dim x=XDocument.Load(path).Root.Elements("mcb").Single(Function(v) CStr(v.Attribute("key"))=If(key.StartsWith("domain-",StringComparison.Ordinal),key,key & "-" & CInt(direction) & "-" & alpha.ToString(CultureInfo.InvariantCulture)))
+        Dim groups=x.Elements("group").Select(Function(g,i) New DunnettGroup(CStr(g.Attribute("id")),If(labels Is Nothing,CStr(g.Attribute("label")),labels(i)),CInt(g.Attribute("n")),CDbl(g.Attribute("mean")),CDbl(g.Attribute("sse")))).ToArray()
+        Dim cals=x.Elements("calibration").Select(Function(c) Rehydrate(Of HsuMcbCalibration)(CStr(c.Attribute("id")),CDbl(c.Attribute("lower")),CDbl(c.Attribute("upper")),Rehydrate(Of HsuMcbProbability)(CDbl(c.Attribute("tail")),CDbl(c.Attribute("error")),True,"",CInt(c.Attribute("work"))),CInt(c.Attribute("work")),CBool(c.Attribute("reused")))).ToArray()
+        Dim rows=x.Elements("row").Select(Function(c)
+                                               Dim id=CStr(c.Attribute("id")), retained=CBool(c.Attribute("retained"))
+                                               'The max-family replay predates the audit-only zero-driver
+                                               'enrichment. Its missing driver field is recovered from the
+                                               'stored closed endpoint and retained IDs, never recalibrated.
+                                               Dim feasible=x.Elements("row").Where(Function(v) CBool(v.Attribute("retained"))).Select(Function(v) CStr(v.Attribute("id"))).ToArray()
+                                               Dim upper=If(c.Attribute("upperDrivers") Is Nothing,If(CDbl(c.Attribute("upper"))=0,feasible,New String(){id}),Ids(CStr(c.Attribute("upperDrivers"))))
+                                               Return Rehydrate(Of HsuMcbComparison)(groups.Single(Function(g) g.Id=id),CDbl(c.Attribute("referenceMean")),Ids(CStr(c.Attribute("references"))),CDbl(c.Attribute("estimate")),CDbl(c.Attribute("lower")),CDbl(c.Attribute("upper")),retained,CBool(c.Attribute("boundary")),CDbl(c.Attribute("margin")),Ids(CStr(c.Attribute("lowerDrivers"))),Ids(CStr(c.Attribute("marginDrivers"))),upper,CInt(direction)*CDbl(c.Attribute("estimate"))>=0)
+                                           End Function).ToArray()
+        Return Rehydrate(Of HsuMcbResult)(groups,direction,alpha,CDbl(x.Attribute("df")),CDbl(x.Attribute("mse")),CDbl(x.Attribute("sse")),cals,rows,"",CInt(x.Attribute("work")),CDbl(x.Attribute("milliseconds")))
+    End Function
+    Private Shared Function Ids(value As String) As String()
+        Return If(value="",New String(){},value.Split(","c))
+    End Function
+    <DataTestMethod> <DataRow(True,.05)> <DataRow(False,.05)> <DataRow(True,.01)> <DataRow(False,.01)>
+    Public Sub ActualGroupedWorkflowKeepsLegacyTablesAndSharesPooledError(highest As Boolean, alpha As Double)
+        Dim input As New AssumptionReportInput({New Double(){1,2,3},New Double(){4,5,6}}, {"duplicate","duplicate"})
+        Dim direction=If(highest,BestDirection.HighestMean,BestDirection.LowestMean)
+        Dim off=AnovaWorkflowPolicy.RunGrouped(input,New AnovaGroupedWorkflowOptions(SpreadsheetAnalysisKind.OneWayAnova,alpha:=alpha,tukey:=True))
+        Dim choice=DunnettControlSelection.Choices(input)(1)
+        Dim options As New AnovaGroupedWorkflowOptions(SpreadsheetAnalysisKind.OneWayAnova,New DunnettOptions(choice),New HsuMcbOptions(direction),alpha:=alpha,tukey:=True)
+        Dim result=AnovaWorkflowPolicy.RunGrouped(input,options)
+        Assert.IsTrue(result.Success,String.Join(";",result.Validation.Issues.Select(Function(v) v.Message)))
+        Assert.AreSame(input,result.Input)
+        Assert.IsNotNull(result.Dunnett) : Assert.IsNotNull(result.HsuMcb)
+        Assert.AreEqual(4.0,result.HsuMcb.Result.DegreesOfFreedom)
+        Assert.AreEqual(1.0,result.HsuMcb.Result.MeanSquareError)
+        Assert.AreEqual(result.Dunnett.Result.MeanSquareError,result.HsuMcb.Result.MeanSquareError)
+        Assert.AreEqual(2,result.HsuMcb.Result.Comparisons.Count)
+        CollectionAssert.AreEqual(New String(){"admitted:0","admitted:1"},result.HsuMcb.Result.Groups.Select(Function(g) g.Id).ToArray())
+        For i=0 To off.LegacyAnalysis.Tables.Count-1
+            CollectionAssert.AreEqual(off.LegacyAnalysis.Tables(i).Values,result.LegacyAnalysis.Tables(i).Values)
+        Next
+        CollectionAssert.AreEqual(off.ComparisonPlots(0).Estimates,result.ComparisonPlots(0).Estimates)
+        Assert.IsFalse(options.HsuMcb.SimultaneousBoundPlot)
+        Assert.AreEqual(3,result.HsuMcb.Tables.Count)
+        Assert.IsNull(off.HsuMcb) : Assert.IsNull(off.Dunnett)
+    End Sub
+    <DataTestMethod> <DataRow(True,.05)> <DataRow(False,.05)> <DataRow(True,.01)> <DataRow(False,.01)>
+    Public Sub FrozenRowsKeepNumericTypesIdentitiesDirectionAndConstrainedInterpretation(highest As Boolean,alpha As Double)
+        Dim direction=If(highest,BestDirection.HighestMean,BestDirection.LowestMean),result=Replay("unequal",direction,alpha)
+        Dim prepared=Rehydrate(Of HsuMcbPrepared)(result),model=prepared.Tables(1).Artifact.Model,values=model.Values
+        Assert.AreSame(result,prepared.Result)
+        Assert.AreEqual(0,model.PvalueColumns.Count)
+        Dim offset=model.TitleRows+model.HeaderTopRows
+        For i=0 To result.Comparisons.Count-1
+            Dim row=result.Comparisons(i)
+            Assert.AreEqual(row.Estimate,CDbl(values(offset+i,5)))
+            Assert.AreEqual(row.Lower,CDbl(values(offset+i,6)))
+            Assert.AreEqual(row.Upper,CDbl(values(offset+i,7)))
+            Assert.IsInstanceOfType(values(offset+i,5),GetType(Double))
+            Assert.IsTrue(CStr(values(offset+i,0)).Contains(row.Group.Id))
+            Assert.AreEqual(HsuMcbPrepared.CandidateText(result,row),values(offset+i,8))
+            Assert.IsTrue(row.Lower<=0 AndAlso row.Upper>=0)
+        Next
+        Assert.IsTrue(values.Cast(Of Object)().OfType(Of String)().Any(Function(t) t.Contains("weak directional")))
+        Dim path=Environment.GetEnvironmentVariable("BESH_MCB_REPORTS")
+        If Not String.IsNullOrEmpty(path) Then
+            IO.Directory.CreateDirectory(path)
+            Dim x As New XElement("report",New XAttribute("direction",CInt(direction)),New XAttribute("alpha",alpha))
+            For Each table In prepared.Tables
+                Dim cells=table.Artifact.Model.Values,t As New XElement("table")
+                For r=0 To cells.GetLength(0)-1
+                    For c=0 To cells.GetLength(1)-1
+                        Dim value=cells(r,c)
+                        t.Add(New XElement("cell",New XAttribute("r",r),New XAttribute("c",c),New XAttribute("type",If(value Is Nothing,"Nothing",value.GetType().FullName)),Convert.ToString(value,CultureInfo.InvariantCulture)))
+                    Next
+                Next
+                x.Add(t)
+            Next
+            Dim document As New XDocument(x)
+            document.Save(IO.Path.Combine(path,"report-" & CInt(direction) & "-" & alpha.ToString(CultureInfo.InvariantCulture) & ".xml"))
+        End If
+    End Sub
+    <TestMethod>
+    Public Sub LegacyConstructorAbiInvalidOptionsCancellationAndUnavailableFamily()
+        Dim signatures=GetType(AnovaGroupedWorkflowOptions).GetConstructors().Select(Function(c) c.GetParameters().Length).ToArray()
+        CollectionAssert.AreEquivalent(New Integer(){11,12,13},signatures)
+        Dim input As New AssumptionReportInput({New Double(){1,1,1},New Double(){2,2,2}}, {"",""})
+        Dim options As New AnovaGroupedWorkflowOptions(SpreadsheetAnalysisKind.OneWayAnova,Nothing,New HsuMcbOptions(BestDirection.HighestMean))
+        Dim zero=AnovaWorkflowPolicy.RunGrouped(input,options)
+        Assert.IsTrue(zero.Success) : Assert.IsFalse(zero.HsuMcb.Result.Available)
+        Assert.AreEqual(1,zero.HsuMcb.Tables.Count) : Assert.IsNotNull(zero.LegacyAnalysis)
+        Dim bad=AnovaWorkflowPolicy.RunGrouped(input,New AnovaGroupedWorkflowOptions(SpreadsheetAnalysisKind.OneWayAnova,Nothing,New HsuMcbOptions(CType(0,BestDirection))))
+        Assert.IsFalse(bad.Success) : Assert.IsNull(bad.LegacyAnalysis)
+        Assert.IsFalse(AnovaWorkflowPolicy.RunGrouped(input,New AnovaGroupedWorkflowOptions(SpreadsheetAnalysisKind.KruskalWallis,Nothing,options.HsuMcb)).Success)
+        Dim cancelled=AnovaWorkflowPolicy.RunGrouped(input,options,New Threading.CancellationToken(True))
+        Assert.ThrowsException(Of OperationCanceledException)(Sub() cancelled.ThrowIfFailed())
+    End Sub
+End Class

@@ -162,7 +162,7 @@ Namespace WorksheetFunctions
                     fit = mdl.GroupedBlockPassingBablok()
                 End If
 
-                Return PrepareResultTableForUdf(Global.BESHStatNG.Excel.Common.UdfAgreementReportPreparation38.BuildRegressionCoefficients(fit.SlopeCI, fit.InterceptCI, "Passing–Bablok Coefficients"))
+                Return PrepareResultTableForUdf(Global.BESHStatNG.Excel.Common.UdfAgreementReportPreparation.BuildRegressionCoefficients(fit.SlopeCI, fit.InterceptCI, "Passing–Bablok Coefficients"))
             Catch ex As Exception
                 Return LoggedUdfError("BESH.AGREE.PASSINGBABLOK_COEF", ex, ExcelError.ExcelErrorValue)
             End Try
@@ -261,7 +261,7 @@ Namespace WorksheetFunctions
                 If Not IsMissingArg(sdY) Then opts.SDy = data.SDy
 
                 Dim seed As Integer = ParseOptionalSeed(randomSeed)
-                Dim mdl = Global.BESHStatNG.Excel.Common.UdfAgreementReportPreparation38.FitDeming(data.X, data.Y, names(0), names(1), opts, seed, True)
+                Dim mdl = Global.BESHStatNG.Excel.Common.UdfAgreementReportPreparation.FitDeming(data.X, data.Y, names(0), names(1), opts, seed, True)
                 Return StackResultTables(mdl.wrapResults())
             Catch ex As Exception
                 Return LoggedUdfError("BESH.AGREE.DEMING_FIT", ex, ExcelError.ExcelErrorValue)
@@ -333,9 +333,9 @@ Namespace WorksheetFunctions
                 If Not IsMissingArg(sdY) Then opts.SDy = data.SDy
 
                 Dim seed As Integer = ParseOptionalSeed(randomSeed)
-                Dim mdl = Global.BESHStatNG.Excel.Common.UdfAgreementReportPreparation38.FitDeming(data.X, data.Y, "Reference", "Test", opts, seed, False)
+                Dim mdl = Global.BESHStatNG.Excel.Common.UdfAgreementReportPreparation.FitDeming(data.X, data.Y, "Reference", "Test", opts, seed, False)
 
-                Return PrepareResultTableForUdf(Global.BESHStatNG.Excel.Common.UdfAgreementReportPreparation38.BuildRegressionCoefficients(mdl.SlopeCI, mdl.InterceptCI, "Deming Regression Coefficients"))
+                Return PrepareResultTableForUdf(Global.BESHStatNG.Excel.Common.UdfAgreementReportPreparation.BuildRegressionCoefficients(mdl.SlopeCI, mdl.InterceptCI, "Deming Regression Coefficients"))
             Catch ex As Exception
                 Return LoggedUdfError("BESH.AGREE.DEMING_COEF", ex, ExcelError.ExcelErrorValue)
             End Try
@@ -450,7 +450,7 @@ Namespace WorksheetFunctions
 
                 Dim seed As Integer = ParseOptionalSeed(randomSeed)
                 Dim fitResult As Global.BESHStatNG.Core.Agreement.BlandAltmanResult = Nothing
-                Dim mdl = Global.BESHStatNG.Excel.Common.UdfAgreementReportPreparation38.FitBlandAltman(input.X, input.Y, names(0), names(1), opts, Function() seed, fitResult)
+                Dim mdl = Global.BESHStatNG.Excel.Common.UdfAgreementReportPreparation.FitBlandAltman(input.X, input.Y, names(0), names(1), opts, Function() seed, fitResult)
                 Return StackResultTables(mdl.wrapResults())
             Catch ex As Exception
                 Return LoggedUdfError("BESH.AGREE.BLANDALTMAN_FIT", ex, ExcelError.ExcelErrorValue)
@@ -512,9 +512,9 @@ Namespace WorksheetFunctions
                 If input.Category IsNot Nothing Then opts.SubjectIds = input.Category
 
                 Dim res As Global.BESHStatNG.Core.Agreement.BlandAltmanResult = Nothing
-                Dim mdl = Global.BESHStatNG.Excel.Common.UdfAgreementReportPreparation38.FitBlandAltman(input.X, input.Y, "Reference", "Test", opts, Function() ParseOptionalSeed(randomSeed), res)
+                Dim mdl = Global.BESHStatNG.Excel.Common.UdfAgreementReportPreparation.FitBlandAltman(input.X, input.Y, "Reference", "Test", opts, Function() ParseOptionalSeed(randomSeed), res)
 
-                Return PrepareResultTableForUdf(Global.BESHStatNG.Excel.Common.UdfAgreementReportPreparation38.BuildBlandAltmanStatistics(res))
+                Return PrepareResultTableForUdf(Global.BESHStatNG.Excel.Common.UdfAgreementReportPreparation.BuildBlandAltmanStatistics(res))
             Catch ex As Exception
                 Return LoggedUdfError("BESH.AGREE.BLANDALTMAN_STATS", ex, ExcelError.ExcelErrorValue)
             End Try
@@ -568,7 +568,7 @@ Namespace WorksheetFunctions
                 If input.Category IsNot Nothing Then opts.SubjectIds = input.Category
 
                 Dim res As Global.BESHStatNG.Core.Agreement.BlandAltmanResult = Nothing
-                Dim mdl = Global.BESHStatNG.Excel.Common.UdfAgreementReportPreparation38.FitBlandAltman(input.X, input.Y, "Reference", "Test", opts, Function() ParseOptionalSeed(randomSeed), res)
+                Dim mdl = Global.BESHStatNG.Excel.Common.UdfAgreementReportPreparation.FitBlandAltman(input.X, input.Y, "Reference", "Test", opts, Function() ParseOptionalSeed(randomSeed), res)
                 Return UdfDataImport.BuildBlandAltmanPlotDataTable(res)
             Catch ex As Exception
                 Return LoggedUdfError("BESH.AGREE.BLANDALTMAN_PLOTDATA", ex, ExcelError.ExcelErrorValue)
@@ -680,7 +680,7 @@ Namespace WorksheetFunctions
                     {"Model actually used", If(fit.UsedRepeatedModel, "Repeated-measures Bland–Altman", "Ordinary paired Bland–Altman")},
                     {"Difference scale", UdfDataImport.DescribeBlandAltmanScale(UdfDataImport.ParseBlandAltmanScale(scale, Global.BESHStatNG.Core.Agreement.BlandAltmanScale.RawDifference))},
                     {"Bias estimate", assessment.Estimate},
-                    {Global.BESHStatNG.Excel.Common.UdfOutputTablesReports38.SafeCiLabel(assessment.ConfidenceInterval), Global.BESHStatNG.Excel.Common.UdfOutputTablesReports38.SafeCiText(assessment.ConfidenceInterval)},
+                    {Global.BESHStatNG.Excel.Common.UdfOutputTablesReports.SafeCiLabel(assessment.ConfidenceInterval), Global.BESHStatNG.Excel.Common.UdfOutputTablesReports.SafeCiText(assessment.ConfidenceInterval)},
                     {"Lower allowable bias", assessment.LowerMargin},
                     {"Upper allowable bias", assessment.UpperMargin},
                     {"Point estimate within allowable limits", assessment.IsPointEstimateWithinMargins},
@@ -793,11 +793,11 @@ Namespace WorksheetFunctions
                     {"Model actually used", If(fit.UsedRepeatedModel, "Repeated-measures Bland–Altman", "Ordinary paired Bland–Altman")},
                     {"Difference scale", UdfDataImport.DescribeBlandAltmanScale(UdfDataImport.ParseBlandAltmanScale(scale, Global.BESHStatNG.Core.Agreement.BlandAltmanScale.RawDifference))},
                     {"Bias estimate", fit.BiasCI.Estimate},
-                    {"Bias confidence interval", Global.BESHStatNG.Excel.Common.UdfOutputTablesReports38.SafeCiText(fit.BiasCI)},
+                    {"Bias confidence interval", Global.BESHStatNG.Excel.Common.UdfOutputTablesReports.SafeCiText(fit.BiasCI)},
                     {"Lower limit of agreement", fit.LowerLoACI.Estimate},
-                    {"Lower LoA confidence interval", Global.BESHStatNG.Excel.Common.UdfOutputTablesReports38.SafeCiText(fit.LowerLoACI)},
+                    {"Lower LoA confidence interval", Global.BESHStatNG.Excel.Common.UdfOutputTablesReports.SafeCiText(fit.LowerLoACI)},
                     {"Upper limit of agreement", fit.UpperLoACI.Estimate},
-                    {"Upper LoA confidence interval", Global.BESHStatNG.Excel.Common.UdfOutputTablesReports38.SafeCiText(fit.UpperLoACI)},
+                    {"Upper LoA confidence interval", Global.BESHStatNG.Excel.Common.UdfOutputTablesReports.SafeCiText(fit.UpperLoACI)},
                     {"Lower allowable limit", assessment.LowerAllowableLimit},
                     {"Upper allowable limit", assessment.UpperAllowableLimit},
                     {"Bias confidence interval within allowable limits", assessment.BiasAssessment.IsConfidenceIntervalWithinMargins},
@@ -868,7 +868,7 @@ Namespace WorksheetFunctions
                     .BootstrapReplicates = Math.Max(200, GetOptionalInt(bootstrapReplicates, 2000))
                 }
                 Dim fitResult As Global.BESHStatNG.Core.Agreement.LinConcordanceResult = Nothing
-                Dim mdl = Global.BESHStatNG.Excel.Common.UdfAgreementReportPreparation38.FitLinConcordance(Global.BESHStatNG.Core.DataManagement.ArrayUtilities.GetColumn(mat, 0), Global.BESHStatNG.Core.DataManagement.ArrayUtilities.GetColumn(mat, 1), names(0), names(1), opts, Function() ParseOptionalSeed(randomSeed), fitResult)
+                Dim mdl = Global.BESHStatNG.Excel.Common.UdfAgreementReportPreparation.FitLinConcordance(Global.BESHStatNG.Core.DataManagement.ArrayUtilities.GetColumn(mat, 0), Global.BESHStatNG.Core.DataManagement.ArrayUtilities.GetColumn(mat, 1), names(0), names(1), opts, Function() ParseOptionalSeed(randomSeed), fitResult)
                 Return StackResultTables(mdl.wrapResults())
             Catch ex As Exception
                 Return LoggedUdfError("BESH.AGREE.LINCCC_FIT", ex, ExcelError.ExcelErrorValue)
@@ -918,7 +918,7 @@ Namespace WorksheetFunctions
                     .BootstrapReplicates = Math.Max(200, GetOptionalInt(bootstrapReplicates, 2000))
                 }
                 Dim res As Global.BESHStatNG.Core.Agreement.LinConcordanceResult = Nothing
-                Dim mdl = Global.BESHStatNG.Excel.Common.UdfAgreementReportPreparation38.FitLinConcordance(Global.BESHStatNG.Core.DataManagement.ArrayUtilities.GetColumn(mat, 0), Global.BESHStatNG.Core.DataManagement.ArrayUtilities.GetColumn(mat, 1), "Reference", "Test", opts, Function() ParseOptionalSeed(randomSeed), res)
+                Dim mdl = Global.BESHStatNG.Excel.Common.UdfAgreementReportPreparation.FitLinConcordance(Global.BESHStatNG.Core.DataManagement.ArrayUtilities.GetColumn(mat, 0), Global.BESHStatNG.Core.DataManagement.ArrayUtilities.GetColumn(mat, 1), "Reference", "Test", opts, Function() ParseOptionalSeed(randomSeed), res)
                 Return res.ConcordanceCI.Estimate
             Catch ex As Exception
                 Return LoggedUdfError("BESH.AGREE.LINCCC_VALUE", ex, ExcelError.ExcelErrorValue)
@@ -992,7 +992,7 @@ Namespace WorksheetFunctions
                 If Global.BESHStatNG.UdfDataImport.TryGetCategoryList(categories, cats) Then opts.Categories = cats
 
                 Dim fitResult As Global.BESHStatNG.Core.Agreement.KappaResult = Nothing
-                Dim mdl = Global.BESHStatNG.Excel.Common.UdfAgreementReportPreparation38.FitKappa(cat.X, cat.Y, names(0), names(1), opts, Function() ParseOptionalSeed(randomSeed), fitResult)
+                Dim mdl = Global.BESHStatNG.Excel.Common.UdfAgreementReportPreparation.FitKappa(cat.X, cat.Y, names(0), names(1), opts, Function() ParseOptionalSeed(randomSeed), fitResult)
                 Return StackResultTables(mdl.wrapResults())
             Catch ex As Exception
                 Return LoggedUdfError("BESH.AGREE.KAPPA_FIT", ex, ExcelError.ExcelErrorValue)
@@ -1049,7 +1049,7 @@ Namespace WorksheetFunctions
                 If Global.BESHStatNG.UdfDataImport.TryGetCategoryList(categories, cats) Then opts.Categories = cats
 
                 Dim res As Global.BESHStatNG.Core.Agreement.KappaResult = Nothing
-                Dim mdl = Global.BESHStatNG.Excel.Common.UdfAgreementReportPreparation38.FitKappa(cat.X, cat.Y, "Rater 1", "Rater 2", opts, Function() ParseOptionalSeed(randomSeed), res)
+                Dim mdl = Global.BESHStatNG.Excel.Common.UdfAgreementReportPreparation.FitKappa(cat.X, cat.Y, "Rater 1", "Rater 2", opts, Function() ParseOptionalSeed(randomSeed), res)
                 Return res.KappaCI.Estimate
             Catch ex As Exception
                 Return LoggedUdfError("BESH.AGREE.KAPPA_VALUE", ex, ExcelError.ExcelErrorValue)
@@ -1368,7 +1368,7 @@ Namespace WorksheetFunctions
                 End If
 
                 If rc Is Nothing Then Return ExcelError.ExcelErrorNum
-                Return PrepareResultTableForUdf(Global.BESHStatNG.Excel.Common.UdfAgreementReportPreparation38.BuildRepeatability(rc, title))
+                Return PrepareResultTableForUdf(Global.BESHStatNG.Excel.Common.UdfAgreementReportPreparation.BuildRepeatability(rc, title))
             Catch ex As Exception
                 Return LoggedUdfError("BESH.AGREE.ICC_RC", ex, ExcelError.ExcelErrorValue)
             End Try

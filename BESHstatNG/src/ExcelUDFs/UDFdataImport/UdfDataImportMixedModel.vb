@@ -140,7 +140,7 @@ Partial Friend Module UdfDataImport
             Return False
         End If
 
-        Return Global.BESHStatNG.Excel.Common.UdfW2CompletionPreparation38.AlignMmrmRows(yCol, xRaw, subjectCol, visitCol, xColumnIndices, visitSupplied, n, AddressOf Global.BESHStatNG.WorksheetFunctions.ExcelArgNumeric.TryGetDouble, AddressOf Global.BESHStatNG.WorksheetFunctions.ExcelArgReaders.CellToTrimmedText, yValues, xValues, subjectValues, visitValues, droppedRows, errorMessage)
+        Return Global.BESHStatNG.Excel.Common.UdfExtendedModelPreparation.AlignMmrmRows(yCol, xRaw, subjectCol, visitCol, xColumnIndices, visitSupplied, n, AddressOf Global.BESHStatNG.WorksheetFunctions.ExcelArgNumeric.TryGetDouble, AddressOf Global.BESHStatNG.WorksheetFunctions.ExcelArgReaders.CellToTrimmedText, yValues, xValues, subjectValues, visitValues, droppedRows, errorMessage)
     End Function
 
     Private Function TryResolveMmrmFormulaRequiredXColumns(xArg As Object,
@@ -169,26 +169,26 @@ Partial Friend Module UdfDataImport
             Return False
         End If
 
-        Dim allNames() As String = If(allInferredNames, Global.BESHStatNG.Excel.Common.UdfDataImportMetadata38.DefaultMmrmNames(pAll, "X"))
-        If allNames.Length <> pAll Then allNames = Global.BESHStatNG.Excel.Common.UdfDataImportMetadata38.DefaultMmrmNames(pAll, "X")
+        Dim allNames() As String = If(allInferredNames, Global.BESHStatNG.Excel.Common.UdfDataImportMetadata.DefaultMmrmNames(pAll, "X"))
+        If allNames.Length <> pAll Then allNames = Global.BESHStatNG.Excel.Common.UdfDataImportMetadata.DefaultMmrmNames(pAll, "X")
 
         Dim allAbsoluteLetters() As String = Nothing
         Dim hasAbsoluteLetters As Boolean = TryGetAbsoluteColumnLetters(xArg, pAll, allAbsoluteLetters)
         Dim allDisplayNames() As String = ResolveMmrmRawPredictorNames(varNames, allNames, pAll)
 
-        Return Global.BESHStatNG.Excel.Common.UdfW2CompletionPreparation38.ResolveMmrmFormulaColumns(formulaText, formulaAddressingMode, pAll, allDisplayNames, allAbsoluteLetters, hasAbsoluteLetters, columnIndices, selectedNames, selectedAbsoluteLetters, errorMessage)
+        Return Global.BESHStatNG.Excel.Common.UdfExtendedModelPreparation.ResolveMmrmFormulaColumns(formulaText, formulaAddressingMode, pAll, allDisplayNames, allAbsoluteLetters, hasAbsoluteLetters, columnIndices, selectedNames, selectedAbsoluteLetters, errorMessage)
     End Function
 
     Private Function ResolveMmrmRawPredictorNames(varNames As Object,
                                                   inferredNames() As String,
                                                   expectedCount As Integer) As String()
-        Dim inferred() As String = Global.BESHStatNG.Excel.Common.UdfDataImportMetadata38.NormalizeMmrmNameList(inferredNames, expectedCount, "X")
+        Dim inferred() As String = Global.BESHStatNG.Excel.Common.UdfDataImportMetadata.NormalizeMmrmNameList(inferredNames, expectedCount, "X")
         If expectedCount <= 0 Then Return New String() {}
         If Global.BESHStatNG.WorksheetFunctions.ExcelArgPredicates.IsMissingArg(varNames) Then Return inferred
 
         Dim suppliedNames() As String = Nothing
         If TryGetMmrmNameList(varNames, suppliedNames) AndAlso suppliedNames IsNot Nothing AndAlso suppliedNames.Length = expectedCount Then
-            Return Global.BESHStatNG.Excel.Common.UdfDataImportMetadata38.NormalizeMmrmNameList(suppliedNames, expectedCount, "X")
+            Return Global.BESHStatNG.Excel.Common.UdfDataImportMetadata.NormalizeMmrmNameList(suppliedNames, expectedCount, "X")
         End If
 
         Return inferred
@@ -210,7 +210,7 @@ Partial Friend Module UdfDataImport
             Return False
         End If
 
-        Return Global.BESHStatNG.Excel.Common.UdfModelProfilePreparation38.TryGetMmrmSpec(Of Global.BESHStatNG.WorksheetFunctions.MixedModelUDFs.MmrmLsmEstimateComponent, Global.BESHStatNG.WorksheetFunctions.MixedModelUDFs.MmrmLsmEstimateProfileValue)(
+        Return Global.BESHStatNG.Excel.Common.UdfModelProfilePreparation.TryGetMmrmSpec(Of Global.BESHStatNG.WorksheetFunctions.MixedModelUDFs.MmrmLsmEstimateComponent, Global.BESHStatNG.WorksheetFunctions.MixedModelUDFs.MmrmLsmEstimateProfileValue)(
             arr, Function() h.FixedEffectNames, AddressOf Global.BESHStatNG.WorksheetFunctions.ExcelArgPredicates.IsBlankCell,
             AddressOf Global.BESHStatNG.WorksheetFunctions.ExcelArgReaders.CellToTrimmedText, AddressOf Global.BESHStatNG.WorksheetFunctions.ExcelArgNumeric.TryGetFiniteDouble,
             components, errorMessage)
@@ -234,7 +234,7 @@ Partial Friend Module UdfDataImport
             Return False
         End If
 
-        Return Global.BESHStatNG.Excel.Common.UdfModelProfilePreparation38.TryGetMmrmAtSpec(Of Global.BESHStatNG.WorksheetFunctions.MixedModelUDFs.MmrmLsmEstimateAtProfile, Global.BESHStatNG.WorksheetFunctions.MixedModelUDFs.MmrmLsmEstimateProfileValue)(
+        Return Global.BESHStatNG.Excel.Common.UdfModelProfilePreparation.TryGetMmrmAtSpec(Of Global.BESHStatNG.WorksheetFunctions.MixedModelUDFs.MmrmLsmEstimateAtProfile, Global.BESHStatNG.WorksheetFunctions.MixedModelUDFs.MmrmLsmEstimateProfileValue)(
             arr, h IsNot Nothing, Function() h.FixedEffectNames,
             AddressOf Global.BESHStatNG.WorksheetFunctions.ExcelArgPredicates.IsBlankCell, AddressOf Global.BESHStatNG.WorksheetFunctions.ExcelArgReaders.CellToTrimmedText,
             AddressOf Global.BESHStatNG.WorksheetFunctions.ExcelArgNumeric.TryGetFiniteDouble, atProfile, errorMessage)

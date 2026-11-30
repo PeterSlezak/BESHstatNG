@@ -14,12 +14,12 @@ Public NotInheritable Class WindowsAnovaWorkflowAdapter
     End Sub
     Public Shared Function AnalyzeGrouped(data As MultiGroupsUnpairedData, options As AnovaGroupedWorkflowOptions,
                                           Optional cancellation As CancellationToken = Nothing) As AnovaGroupedWorkflowResult
-        Return AnalyzeCapturedGrouped54(CaptureDunnettInput54(data), options, cancellation)
+        Return AnalyzeCapturedGrouped(CaptureDunnettInput(data), options, cancellation)
     End Function
 
     ''' <summary>Immutable host-free capture may be analyzed on the execution worker.
     ''' Acquisition and all subsequent report/chart writes remain on the owning UI thread.</summary>
-    Public Shared Function AnalyzeCapturedGrouped54(input As AssumptionReportInput, options As AnovaGroupedWorkflowOptions,
+    Public Shared Function AnalyzeCapturedGrouped(input As AssumptionReportInput, options As AnovaGroupedWorkflowOptions,
                                                    Optional cancellation As CancellationToken = Nothing) As AnovaGroupedWorkflowResult
         Dim result = AnovaWorkflowPolicy.RunGrouped(input, options, cancellation)
         result.ThrowIfFailed()
@@ -27,7 +27,7 @@ Public NotInheritable Class WindowsAnovaWorkflowAdapter
         Return result
     End Function
 
-    Public Shared Function CaptureDunnettInput54(data As MultiGroupsUnpairedData) As AssumptionReportInput
+    Public Shared Function CaptureDunnettInput(data As MultiGroupsUnpairedData) As AssumptionReportInput
         Dim captured = ExcelDnaSharedApplicationAdapter.ToGroupedNumericData(data)
         Dim original = WindowsUnivariateInputAdapter.GetOriginalSelection(data)
         Dim sources As IEnumerable(Of UnivariateObservationSource) = Nothing

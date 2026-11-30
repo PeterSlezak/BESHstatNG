@@ -65,7 +65,7 @@ Namespace WorksheetFunctions
                 If Not Global.BESHStatNG.UdfDataImport.TryGetSingleNumericColumn(data, x, detectedName) Then Return ExcelError.ExcelErrorValue
                 If x Is Nothing OrElse x.Length < 3 OrElse x.Length > 5000 Then Return ExcelError.ExcelErrorNum
 
-                Return MaterializePortableReport38(Global.BESHStatNG.Excel.Common.AssumptionsUDFsReports38.PrepareShapiroWilk(x))
+                Return MaterializePortableReport(Global.BESHStatNG.Excel.Common.AssumptionsUDFsReports.PrepareShapiroWilk(x))
             Catch ex As Exception
                 Return LoggedUdfError("BESH.ASSUMP.SHAPIRO_WILK", ex, ExcelError.ExcelErrorValue)
             End Try
@@ -112,7 +112,7 @@ Namespace WorksheetFunctions
                 If Not Global.BESHStatNG.UdfDataImport.TryGetSingleNumericColumn(data, x, detectedName) Then Return ExcelError.ExcelErrorValue
                 If x Is Nothing OrElse x.Length < 9 Then Return ExcelError.ExcelErrorNum
 
-                Return MaterializePortableReport38(Global.BESHStatNG.Excel.Common.AssumptionsUDFsReports38.PrepareDAgostino(x))
+                Return MaterializePortableReport(Global.BESHStatNG.Excel.Common.AssumptionsUDFsReports.PrepareDAgostino(x))
             Catch ex As Exception
                 Return LoggedUdfError("BESH.ASSUMP.DAGOSTINO_PEARSON", ex, ExcelError.ExcelErrorValue)
             End Try
@@ -159,7 +159,7 @@ Namespace WorksheetFunctions
                 If Not Global.BESHStatNG.UdfDataImport.TryGetSingleNumericColumn(data, x, detectedName) Then Return ExcelError.ExcelErrorValue
                 If x Is Nothing OrElse x.Length < 2 Then Return ExcelError.ExcelErrorNum
 
-                Return MaterializePortableReport38(Global.BESHStatNG.Excel.Common.AssumptionsUDFsReports38.PrepareAndersonDarling(x))
+                Return MaterializePortableReport(Global.BESHStatNG.Excel.Common.AssumptionsUDFsReports.PrepareAndersonDarling(x))
             Catch ex As Exception
                 Return LoggedUdfError("BESH.ASSUMP.ANDERSON_DARLING", ex, ExcelError.ExcelErrorValue)
             End Try
@@ -223,7 +223,7 @@ Namespace WorksheetFunctions
 
                 Dim covCube(,,) As Double = Nothing
                 Dim sampleSizes() As Integer = Nothing
-                If Not Global.BESHStatNG.Core.WorksheetCompatibility.UdfNumericPreparation38.TryBuildBoxCovariances(groupMats, covCube, sampleSizes) Then Return ExcelError.ExcelErrorNum
+                If Not Global.BESHStatNG.Core.WorksheetCompatibility.UdfNumericPreparation.TryBuildBoxCovariances(groupMats, covCube, sampleSizes) Then Return ExcelError.ExcelErrorNum
 
                 Dim res As TestResult = Global.BESHStatNG.Core.assumptions.BoxM(covCube, sampleSizes)
                 If res Is Nothing OrElse Not IsFinite(res.TestStatistics1) OrElse Not IsFinite(res.Pvalue) Then
@@ -274,7 +274,7 @@ Namespace WorksheetFunctions
                 If Not Global.BESHStatNG.UdfDataImport.TryGetGroupedNumericColumns(groups, data, detectedNames) Then Return ExcelError.ExcelErrorValue
                 If data Is Nothing OrElse data.Length < 2 Then Return ExcelError.ExcelErrorNum
 
-                Return MaterializePortableReport38(Global.BESHStatNG.Excel.Common.AssumptionsUDFsReports38.PrepareFlignerKilleen(data))
+                Return MaterializePortableReport(Global.BESHStatNG.Excel.Common.AssumptionsUDFsReports.PrepareFlignerKilleen(data))
             Catch ex As Exception
                 Return LoggedUdfError("BESH.ASSUMP.FLIGNER_KILLEEN", ex, ExcelError.ExcelErrorValue)
             End Try
@@ -331,7 +331,7 @@ Namespace WorksheetFunctions
                 Dim label As String = Nothing
                 If Not TryParseLeveneCenter(center, useMedian, label) Then Return ExcelError.ExcelErrorValue
 
-                Return MaterializePortableReport38(Global.BESHStatNG.Excel.Common.AssumptionsUDFsReports38.PrepareLevene(data, useMedian, label))
+                Return MaterializePortableReport(Global.BESHStatNG.Excel.Common.AssumptionsUDFsReports.PrepareLevene(data, useMedian, label))
             Catch ex As Exception
                 Return LoggedUdfError("BESH.ASSUMP.LEVENE", ex, ExcelError.ExcelErrorValue)
             End Try
@@ -374,7 +374,7 @@ Namespace WorksheetFunctions
                 Dim detectedNames() As String = Nothing
                 If Not Global.BESHStatNG.UdfDataImport.TryGetGroupedNumericColumns(groups, data, detectedNames) Then Return ExcelError.ExcelErrorValue
                 If data Is Nothing OrElse data.Length < 2 Then Return ExcelError.ExcelErrorNum
-                Return MaterializePortableReport38(Global.BESHStatNG.Excel.Common.AssumptionsUDFsReports38.PrepareBartlett(data))
+                Return MaterializePortableReport(Global.BESHStatNG.Excel.Common.AssumptionsUDFsReports.PrepareBartlett(data))
             Catch ex As Exception
                 Return LoggedUdfError("BESH.ASSUMP.BARTLETT", ex, ExcelError.ExcelErrorValue)
             End Try
@@ -418,7 +418,7 @@ Namespace WorksheetFunctions
                 If Not Global.BESHStatNG.UdfDataImport.TryGetGroupedNumericColumns(groups, data, detectedNames) Then Return ExcelError.ExcelErrorValue
                 If data Is Nothing OrElse data.Length < 2 Then Return ExcelError.ExcelErrorNum
 
-                Return MaterializePortableReport38(Global.BESHStatNG.Excel.Common.AssumptionsUDFsReports38.PrepareSquaredRanks(data))
+                Return MaterializePortableReport(Global.BESHStatNG.Excel.Common.AssumptionsUDFsReports.PrepareSquaredRanks(data))
             Catch ex As Exception
                 Return LoggedUdfError("BESH.ASSUMP.SQUARED_RANKS", ex, ExcelError.ExcelErrorValue)
             End Try
@@ -467,7 +467,7 @@ Namespace WorksheetFunctions
                 If Not Global.BESHStatNG.UdfDataImport.TryGetCompleteNumericMatrixWithHeaders(data, mat, names) Then Return ExcelError.ExcelErrorValue
                 If mat Is Nothing OrElse mat.GetLength(0) < 2 OrElse mat.GetLength(1) < 3 Then Return ExcelError.ExcelErrorNum
 
-                Return MaterializePortableReport38(Global.BESHStatNG.Excel.Common.AssumptionsUDFsReports38.PrepareMauchly(mat))
+                Return MaterializePortableReport(Global.BESHStatNG.Excel.Common.AssumptionsUDFsReports.PrepareMauchly(mat))
             Catch ex As Exception
                 Return LoggedUdfError("BESH.ASSUMP.MAUCHLY", ex, ExcelError.ExcelErrorValue)
             End Try
@@ -524,7 +524,7 @@ Namespace WorksheetFunctions
                 Dim title As String = Nothing
                 If Not TryParseSymmetryMethod(method, methodInternal, title) Then Return ExcelError.ExcelErrorValue
 
-                Return MaterializePortableReport38(Global.BESHStatNG.Excel.Common.AssumptionsUDFsReports38.PrepareSymmetry(x, methodInternal, title))
+                Return MaterializePortableReport(Global.BESHStatNG.Excel.Common.AssumptionsUDFsReports.PrepareSymmetry(x, methodInternal, title))
             Catch ex As Exception
                 Return LoggedUdfError("BESH.ASSUMP.SYMMETRY", ex, ExcelError.ExcelErrorValue)
             End Try
@@ -582,7 +582,7 @@ Namespace WorksheetFunctions
                 Dim alphaValue As Double = 0.05
                 If Not TryParseAlpha(alpha, alphaValue) Then Return ExcelError.ExcelErrorNum
 
-                Return MaterializePortableReport38(Global.BESHStatNG.Excel.Common.AssumptionsUDFsReports38.PrepareGrubbs(x, alphaValue))
+                Return MaterializePortableReport(Global.BESHStatNG.Excel.Common.AssumptionsUDFsReports.PrepareGrubbs(x, alphaValue))
             Catch ex As Exception
                 Return LoggedUdfError("BESH.ASSUMP.GRUBBS", ex, ExcelError.ExcelErrorValue)
             End Try
@@ -650,27 +650,27 @@ Namespace WorksheetFunctions
         ' -------------------------------------------------------------------------------------------------------------
 
         Private Function BuildTwoValueTable(title As String, label1 As String, value1 As Object, label2 As String, value2 As Object) As Object(,)
-            Return DirectCast(MaterializePortableReport38(Global.BESHStatNG.Excel.Common.UdfSpillPreparation38.TwoValueTable(title, label1, label2), New Object() {value1, value2}), Object(,))
+            Return DirectCast(MaterializePortableReport(Global.BESHStatNG.Excel.Common.UdfSpillPreparation.TwoValueTable(title, label1, label2), New Object() {value1, value2}), Object(,))
         End Function
 
         Private Function BuildGrubbsTable(alpha As Double, res As TestResult) As Object(,)
-            Return DirectCast(MaterializePortableReport38(Global.BESHStatNG.Excel.Common.AssumptionsUDFsReports38.BuildGrubbsTable(alpha, res)), Object(,))
+            Return DirectCast(MaterializePortableReport(Global.BESHStatNG.Excel.Common.AssumptionsUDFsReports.BuildGrubbsTable(alpha, res)), Object(,))
         End Function
 
         Private Function BuildRosnerTable(alpha As Double, outliers() As Double, addCaution As Boolean) As Object(,)
-            Return DirectCast(MaterializePortableReport38(Global.BESHStatNG.Excel.Common.AssumptionsUDFsReports38.BuildRosnerTable(alpha, outliers, addCaution)), Object(,))
+            Return DirectCast(MaterializePortableReport(Global.BESHStatNG.Excel.Common.AssumptionsUDFsReports.BuildRosnerTable(alpha, outliers, addCaution)), Object(,))
         End Function
 
         Private Function TryParseLeveneCenter(arg As Object, ByRef useMedian As Boolean, ByRef title As String) As Boolean
             ' Retain the original writes even before allocating the host reader.
             useMedian = False
             title = "Levene Test"
-            Return Global.BESHStatNG.Excel.Common.AssumptionsUDFsOptions38.TryParseLeveneCenterFromReader(
+            Return Global.BESHStatNG.Excel.Common.AssumptionsUDFsOptions.TryParseLeveneCenterFromReader(
                 Function() Global.BESHStatNG.WorksheetFunctions.ExcelArgReaders.AsString(arg), useMedian, title)
         End Function
 
         Private Function TryParseSymmetryMethod(arg As Object, ByRef methodInternal As String, ByRef title As String) As Boolean
-            Return Global.BESHStatNG.Excel.Common.AssumptionsUDFsOptions38.TryParseSymmetryMethod(Global.BESHStatNG.WorksheetFunctions.ExcelArgReaders.AsString(arg), methodInternal, title)
+            Return Global.BESHStatNG.Excel.Common.AssumptionsUDFsOptions.TryParseSymmetryMethod(Global.BESHStatNG.WorksheetFunctions.ExcelArgReaders.AsString(arg), methodInternal, title)
         End Function
 
     End Module

@@ -11,7 +11,7 @@ Imports System.Text.Json
 Imports BESHStatNG.Excel.Common
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
 
-''' <summary>Batch 00.03: typed handlers, input/option checks, legacy compatibility and 00.01 golden parity.</summary>
+''' <summary>Typed handlers, input/option checks, legacy compatibility and frozen reference parity.</summary>
 <TestClass>
 Public Class AnalysisHandlerRegistryTests
 

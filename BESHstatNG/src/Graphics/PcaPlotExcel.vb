@@ -30,18 +30,18 @@ Namespace graphics
             If model.NoExtractComponents < 3 Then Exit Sub
 
             Dim loadings As Double(,) = model.GetLoadings
-            Dim pc1() As Double = MultivariatePlotGeometry37.Column(loadings, 0)
-            Dim pc2() As Double = MultivariatePlotGeometry37.Column(loadings, 1)
-            Dim pc3() As Double = MultivariatePlotGeometry37.Column(loadings, 2)
+            Dim pc1() As Double = MultivariatePlotGeometry.Column(loadings, 0)
+            Dim pc2() As Double = MultivariatePlotGeometry.Column(loadings, 1)
+            Dim pc3() As Double = MultivariatePlotGeometry.Column(loadings, 2)
             Dim pct() As Double = model.PercentExpl
 
             Dim XYZ As New XYZscatter
             With XYZ
-                .ChartName = MultivariateChartPresentation37.PcaLoading3DName
+                .ChartName = MultivariateChartPresentation.PcaLoading3DName
                 .dataInputs(pc1, pc2, pc3)
-                .axesLabelInputs(MultivariateChartPresentation37.ComponentCaption(pct(0), 0, False),
-                                 MultivariateChartPresentation37.ComponentCaption(pct(1), 1, False),
-                                 MultivariateChartPresentation37.ComponentCaption(pct(2), 2, False))
+                .axesLabelInputs(MultivariateChartPresentation.ComponentCaption(pct(0), 0, False),
+                                 MultivariateChartPresentation.ComponentCaption(pct(1), 1, False),
+                                 MultivariateChartPresentation.ComponentCaption(pct(2), 2, False))
                 .showPlanePointInputs(True, True, True, 3, 3, 3)
                 .ScaleAxis(False)
                 .settingsInputs(True, True, True)
@@ -62,15 +62,15 @@ Namespace graphics
             Dim p As Integer = model.VariableCount
             Dim pct() As Double = model.PercentExpl
 
-            Dim pc1() As Double = MultivariatePlotGeometry37.Column(loadings, 0)
-            Dim pc2() As Double = MultivariatePlotGeometry37.Column(loadings, 1)
-            Dim axes = MultivariatePlotGeometry37.SymmetricAxes(pc1, pc2)
+            Dim pc1() As Double = MultivariatePlotGeometry.Column(loadings, 0)
+            Dim pc2() As Double = MultivariatePlotGeometry.Column(loadings, 1)
+            Dim axes = MultivariatePlotGeometry.SymmetricAxes(pc1, pc2)
             Dim udAxisX As ChartAxisScaleResult = axes.X
             Dim udAxisY As ChartAxisScaleResult = axes.Y
 
             AppGlobals.app.Charts.Add()
             With AppGlobals.app.ActiveWorkbook.ActiveChart
-                .Name = MultivariateChartPresentation37.PcaLoading2DName
+                .Name = MultivariateChartPresentation.PcaLoading2DName
                 .ChartType = XlChartType.xlXYScatter
 
                 Do Until .SeriesCollection.Count = 0
@@ -86,9 +86,9 @@ Namespace graphics
                     series_id += 1
                     With .SeriesCollection(series_id)
                         .ChartType = XlChartType.xlXYScatterLinesNoMarkers
-                        .XValues = MultivariatePlotGeometry37.LoadingVector(pc1(id))
-                        .Values = MultivariatePlotGeometry37.LoadingVector(pc2(id))
-                        .Name = MultivariateChartPresentation37.LoadingSeriesName(id)
+                        .XValues = MultivariatePlotGeometry.LoadingVector(pc1(id))
+                        .Values = MultivariatePlotGeometry.LoadingVector(pc2(id))
+                        .Name = MultivariateChartPresentation.LoadingSeriesName(id)
                         .Format.Line.Weight = 1
                         .Format.Line.Visible = True
                         .Format.Line.ForeColor.RGB = RGB(0, 0, 150)
@@ -105,9 +105,9 @@ Namespace graphics
                 AddZeroLines(.SeriesCollection, series_id, udAxisX, udAxisY)
                 DeleteLegendIfPresent(AppGlobals.app.ActiveWorkbook.ActiveChart)
                 SetAxisTitles(AppGlobals.app.ActiveWorkbook.ActiveChart,
-                              MultivariateChartPresentation37.ComponentCaption(pct(0), 0, False),
-                              MultivariateChartPresentation37.ComponentCaption(pct(1), 1, False),
-                              MultivariateChartPresentation37.PcaLoadingTitle)
+                              MultivariateChartPresentation.ComponentCaption(pct(0), 0, False),
+                              MultivariateChartPresentation.ComponentCaption(pct(1), 1, False),
+                              MultivariateChartPresentation.PcaLoadingTitle)
             End With
         End Sub
 
@@ -121,22 +121,22 @@ Namespace graphics
             If model.NoExtractComponents < 3 Then Exit Sub
 
             Dim scores As Double(,) = model.ReducedDataset
-            Dim pc1() As Double = MultivariatePlotGeometry37.Column(scores, 0)
-            Dim pc2() As Double = MultivariatePlotGeometry37.Column(scores, 1)
-            Dim pc3() As Double = MultivariatePlotGeometry37.Column(scores, 2)
+            Dim pc1() As Double = MultivariatePlotGeometry.Column(scores, 0)
+            Dim pc2() As Double = MultivariatePlotGeometry.Column(scores, 1)
+            Dim pc3() As Double = MultivariatePlotGeometry.Column(scores, 2)
             Dim pct() As Double = model.PercentExpl
             Dim n As Integer = model.ObservationCount
 
-            Dim scoreLabels() As String = MultivariateChartPresentation37.ScoreLabels(model, rowLabels)
-            Dim normalizedGroups() As String = MultivariateChartPresentation37.NormalizeGroups(groupLabels, n)
+            Dim scoreLabels() As String = MultivariateChartPresentation.ScoreLabels(model, rowLabels)
+            Dim normalizedGroups() As String = MultivariateChartPresentation.NormalizeGroups(groupLabels, n)
 
             Dim XYZ As New XYZscatter
             With XYZ
-                .ChartName = MultivariateChartPresentation37.PcaScore3DName
+                .ChartName = MultivariateChartPresentation.PcaScore3DName
                 .dataInputs(pc1, pc2, pc3)
-                .axesLabelInputs(MultivariateChartPresentation37.ComponentCaption(pct(0), 0, True),
-                                 MultivariateChartPresentation37.ComponentCaption(pct(1), 1, False),
-                                 MultivariateChartPresentation37.ComponentCaption(pct(2), 2, True))
+                .axesLabelInputs(MultivariateChartPresentation.ComponentCaption(pct(0), 0, True),
+                                 MultivariateChartPresentation.ComponentCaption(pct(1), 1, False),
+                                 MultivariateChartPresentation.ComponentCaption(pct(2), 2, True))
                 .showPlanePointInputs(True, True, True, 3, 3, 3)
                 .ScaleAxis(False)
                 .settingsInputs(True, True, True)
@@ -160,18 +160,18 @@ Namespace graphics
             Dim scores As Double(,) = model.ReducedDataset
             Dim n As Integer = model.ObservationCount
             Dim pct() As Double = model.PercentExpl
-            Dim scoreLabels() As String = MultivariateChartPresentation37.ScoreLabels(model, rowLabels)
-            Dim normalizedGroups() As String = MultivariateChartPresentation37.NormalizeGroups(groupLabels, n)
+            Dim scoreLabels() As String = MultivariateChartPresentation.ScoreLabels(model, rowLabels)
+            Dim normalizedGroups() As String = MultivariateChartPresentation.NormalizeGroups(groupLabels, n)
 
-            Dim pc1() As Double = MultivariatePlotGeometry37.Column(scores, 0)
-            Dim pc2() As Double = MultivariatePlotGeometry37.Column(scores, 1)
-            Dim axes = MultivariatePlotGeometry37.Axes(pc1, pc2)
+            Dim pc1() As Double = MultivariatePlotGeometry.Column(scores, 0)
+            Dim pc2() As Double = MultivariatePlotGeometry.Column(scores, 1)
+            Dim axes = MultivariatePlotGeometry.Axes(pc1, pc2)
             Dim udAxisX As ChartAxisScaleResult = axes.X
             Dim udAxisY As ChartAxisScaleResult = axes.Y
 
             AppGlobals.app.Charts.Add()
             With AppGlobals.app.ActiveWorkbook.ActiveChart
-                .Name = MultivariateChartPresentation37.PcaScore2DName
+                .Name = MultivariateChartPresentation.PcaScore2DName
                 .ChartType = XlChartType.xlXYScatter
 
                 Do Until .SeriesCollection.Count = 0
@@ -193,9 +193,9 @@ Namespace graphics
                 AddZeroLines(.SeriesCollection, seriesId, udAxisX, udAxisY)
                 ConfigureScoreLegend(AppGlobals.app.ActiveWorkbook.ActiveChart, groupSeriesCount)
                 SetAxisTitles(AppGlobals.app.ActiveWorkbook.ActiveChart,
-                              MultivariateChartPresentation37.ComponentCaption(pct(0), 0, True),
-                              MultivariateChartPresentation37.ComponentCaption(pct(1), 1, False),
-                              MultivariateChartPresentation37.PcaScoreTitle)
+                              MultivariateChartPresentation.ComponentCaption(pct(0), 0, True),
+                              MultivariateChartPresentation.ComponentCaption(pct(1), 1, False),
+                              MultivariateChartPresentation.PcaScoreTitle)
             End With
         End Sub
 
@@ -210,7 +210,7 @@ Namespace graphics
             If model.NoExtractComponents < 2 Then Exit Sub
             If c < 0.0 Or c > 1.0 Then CoreServices.Errors.LogAndThrow(New ArgumentException("biplot 'scale' is outside of range [0, 1]"))
 
-            Dim titl As String = MultivariateChartPresentation37.BiplotDescription(c)
+            Dim titl As String = MultivariateChartPresentation.BiplotDescription(c)
 
             Dim scores As Double(,) = model.ReducedDataset
             Dim loadings As Double(,) = model.GetLoadings
@@ -219,21 +219,21 @@ Namespace graphics
             Dim pct() As Double = model.PercentExpl
             Dim n As Integer = model.ObservationCount
             Dim p As Integer = model.VariableCount
-            Dim scoreLabels() As String = MultivariateChartPresentation37.ScoreLabels(model, rowLabels)
-            Dim normalizedGroups() As String = MultivariateChartPresentation37.NormalizeGroups(groupLabels, n)
+            Dim scoreLabels() As String = MultivariateChartPresentation.ScoreLabels(model, rowLabels)
+            Dim normalizedGroups() As String = MultivariateChartPresentation.NormalizeGroups(groupLabels, n)
 
-            Dim coordinates = MultivariatePlotGeometry37.Biplot(scores, loadings, eigenvalues, n, p, c)
+            Dim coordinates = MultivariatePlotGeometry.Biplot(scores, loadings, eigenvalues, n, p, c)
             Dim pc1() As Double = coordinates.ScoreX
             Dim pc2() As Double = coordinates.ScoreY
             Dim Load1() As Double = coordinates.LoadingX
             Dim Load2() As Double = coordinates.LoadingY
-            Dim axes = MultivariatePlotGeometry37.CombinedAxes(pc1, pc2, Load1, Load2)
+            Dim axes = MultivariatePlotGeometry.CombinedAxes(pc1, pc2, Load1, Load2)
             Dim udAxisX As ChartAxisScaleResult = axes.X
             Dim udAxisY As ChartAxisScaleResult = axes.Y
 
             AppGlobals.app.Charts.Add()
             With AppGlobals.app.ActiveWorkbook.ActiveChart
-                .Name = MultivariateChartPresentation37.BiplotName(c)
+                .Name = MultivariateChartPresentation.BiplotName(c)
                 .ChartType = XlChartType.xlXYScatter
 
                 Do Until .SeriesCollection.Count = 0
@@ -250,7 +250,7 @@ Namespace graphics
                                                                     scoreLabels,
                                                                     normalizedGroups,
                                                                     series_id,
-                                                                    MultivariateChartPresentation37.BiplotTitlePrefix & titl,
+                                                                    MultivariateChartPresentation.BiplotTitlePrefix & titl,
                                                                     model.RowIds)
 
                 For id = 0 To p - 1
@@ -258,9 +258,9 @@ Namespace graphics
                     series_id += 1
                     With .SeriesCollection(series_id)
                         .ChartType = XlChartType.xlXYScatterLinesNoMarkers
-                        .XValues = MultivariatePlotGeometry37.LoadingVector(Load1(id))
-                        .Values = MultivariatePlotGeometry37.LoadingVector(Load2(id))
-                        .Name = MultivariateChartPresentation37.LoadingSeriesName(id)
+                        .XValues = MultivariatePlotGeometry.LoadingVector(Load1(id))
+                        .Values = MultivariatePlotGeometry.LoadingVector(Load2(id))
+                        .Name = MultivariateChartPresentation.LoadingSeriesName(id)
                         .Format.Line.Weight = 1
                         .Format.Line.Visible = True
                         .Format.Line.ForeColor.RGB = RGB(0, 0, 150)
@@ -277,9 +277,9 @@ Namespace graphics
                 AddZeroLines(.SeriesCollection, series_id, udAxisX, udAxisY)
                 ConfigureScoreLegend(AppGlobals.app.ActiveWorkbook.ActiveChart, groupSeriesCount)
                 SetAxisTitles(AppGlobals.app.ActiveWorkbook.ActiveChart,
-                              MultivariateChartPresentation37.ComponentCaption(pct(0), 0, False),
-                              MultivariateChartPresentation37.ComponentCaption(pct(1), 1, False),
-                              MultivariateChartPresentation37.BiplotTitlePrefix & titl)
+                              MultivariateChartPresentation.ComponentCaption(pct(0), 0, False),
+                              MultivariateChartPresentation.ComponentCaption(pct(1), 1, False),
+                              MultivariateChartPresentation.BiplotTitlePrefix & titl)
             End With
         End Sub
 
@@ -294,7 +294,7 @@ Namespace graphics
 
             AppGlobals.app.Charts.Add()
             With AppGlobals.app.ActiveWorkbook.ActiveChart
-                .Name = MultivariateChartPresentation37.ScreeName
+                .Name = MultivariateChartPresentation.ScreeName
                 .ChartType = XlChartType.xlXYScatter
 
                 Do Until .SeriesCollection.Count = 0
@@ -305,7 +305,7 @@ Namespace graphics
                 With .SeriesCollection(1)
                     .XValues = model.XaxisComponents
                     .Values = pct
-                    .Name = MultivariateChartPresentation37.PercentSeriesName
+                    .Name = MultivariateChartPresentation.PercentSeriesName
                     .Format.Line.Weight = 1.5
                     .MarkerStyle = 8
                     .MarkerSize = 5
@@ -315,7 +315,7 @@ Namespace graphics
 
                     For i = 0 To p - 1
                         .points(i + 1).HasDataLabel = True
-                        .points(i + 1).DataLabel.text = MultivariateChartPresentation37.PercentLabel(pct(i))
+                        .points(i + 1).DataLabel.text = MultivariateChartPresentation.PercentLabel(pct(i))
                         .points(i + 1).DataLabel.Position = XlDataLabelPosition.xlLabelPositionAbove
                         .points(i + 1).DataLabel.Font.Size = 12
                     Next
@@ -323,9 +323,9 @@ Namespace graphics
 
                 DeleteLegendIfPresent(AppGlobals.app.ActiveWorkbook.ActiveChart)
                 SetAxisTitles(AppGlobals.app.ActiveWorkbook.ActiveChart,
-                              MultivariateChartPresentation37.ComponentAxisTitle,
-                              MultivariateChartPresentation37.VarianceAxisTitle,
-                              MultivariateChartPresentation37.ScreeName)
+                              MultivariateChartPresentation.ComponentAxisTitle,
+                              MultivariateChartPresentation.VarianceAxisTitle,
+                              MultivariateChartPresentation.ScreeName)
             End With
         End Sub
 
@@ -337,7 +337,7 @@ Namespace graphics
                                                  ByRef seriesId As Integer,
                                                  Optional ungroupedSeriesName As String = "Score plot",
                                                  Optional modelRowIds() As Integer = Nothing) As Integer
-            Dim ungrouped = If(groupLabels Is Nothing, MultivariateChartPresentation37.ScoreSeries(xValues, yValues, pointLabels, Nothing, ungroupedSeriesName, modelRowIds)(0), Nothing)
+            Dim ungrouped = If(groupLabels Is Nothing, MultivariateChartPresentation.ScoreSeries(xValues, yValues, pointLabels, Nothing, ungroupedSeriesName, modelRowIds)(0), Nothing)
             If groupLabels Is Nothing Then
                 seriesCollection.NewSeries
                 seriesId += 1
@@ -354,7 +354,7 @@ Namespace graphics
                 Return 0
             End If
 
-            Dim prepared = MultivariateChartPresentation37.ScoreSeries(xValues, yValues, pointLabels, groupLabels, ungroupedSeriesName, modelRowIds)
+            Dim prepared = MultivariateChartPresentation.ScoreSeries(xValues, yValues, pointLabels, groupLabels, ungroupedSeriesName, modelRowIds)
 
             'First four colors/styles follow the classic PCA grouping convention shown in
             'the UI example (blue circle, orange triangle, gray diamond, yellow square).
@@ -410,7 +410,7 @@ Namespace graphics
         End Sub
 
         Private Shared Sub ConfigureScoreLegend(chart As Chart, groupSeriesCount As Integer)
-            If Not MultivariateChartPresentation37.ShowScoreLegend(groupSeriesCount) Then
+            If Not MultivariateChartPresentation.ShowScoreLegend(groupSeriesCount) Then
                 DeleteLegendIfPresent(chart)
                 Exit Sub
             End If
@@ -444,8 +444,8 @@ Namespace graphics
             seriesId += 1
             With seriesCollection(seriesId)
                 .XValues = ChartReferenceSeries.Horizontal(axisX.Min, axisX.Max, 0).XValues
-                .Values = MultivariatePlotGeometry37.ZeroPair()
-                .Name = MultivariateChartPresentation37.YZeroName
+                .Values = MultivariatePlotGeometry.ZeroPair()
+                .Name = MultivariateChartPresentation.YZeroName
                 .MarkerStyle = -4142
                 .Border.Color = RGB(0, 0, 0)
                 With .Format.Line
@@ -457,9 +457,9 @@ Namespace graphics
             seriesCollection.NewSeries
             seriesId += 1
             With seriesCollection(seriesId)
-                .XValues = MultivariatePlotGeometry37.ZeroPair()
+                .XValues = MultivariatePlotGeometry.ZeroPair()
                 .Values = ChartReferenceSeries.Vertical(0, axisY.Min, axisY.Max).YValues
-                .Name = MultivariateChartPresentation37.XZeroName
+                .Name = MultivariateChartPresentation.XZeroName
                 .MarkerStyle = -4142
                 .Border.Color = RGB(0, 0, 0)
                 With .Format.Line

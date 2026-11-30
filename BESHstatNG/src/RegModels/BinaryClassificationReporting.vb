@@ -70,7 +70,7 @@ Namespace regression
         ''' </summary>
         Public Function BuildBinaryCrosstabUdfOutput(summary As BinaryClassificationSummary,
                                                      Optional includeHeader As Boolean = True) As Object
-            Return Global.BESHStatNG.Excel.Common.UdfClassificationReportPreparation38.BuildBinaryCrosstabUdfOutput(summary, MissingOutputValue, includeHeader)
+            Return Global.BESHStatNG.Excel.Common.UdfClassificationReportPreparation.BuildBinaryCrosstabUdfOutput(summary, MissingOutputValue, includeHeader)
         End Function
 
         ''' <summary>
@@ -78,7 +78,7 @@ Namespace regression
         ''' </summary>
         Public Function BuildThresholdTableUdfOutput(rows As IList(Of BinaryThresholdRow),
                                                      Optional includeHeader As Boolean = True) As Object
-            Return Global.BESHStatNG.Excel.Common.UdfClassificationReportPreparation38.BuildThresholdTableUdfOutput(rows, MissingOutputValue, includeHeader)
+            Return Global.BESHStatNG.Excel.Common.UdfClassificationReportPreparation.BuildThresholdTableUdfOutput(rows, MissingOutputValue, includeHeader)
         End Function
 
         ''' <summary>
@@ -86,7 +86,7 @@ Namespace regression
         ''' </summary>
         Public Function BuildCalibrationTableUdfOutput(rows As IList(Of CalibrationBinSummary),
                                                        Optional includeHeader As Boolean = True) As Object
-            Return Global.BESHStatNG.Excel.Common.UdfClassificationReportPreparation38.BuildCalibrationTableUdfOutput(rows, MissingOutputValue, includeHeader)
+            Return Global.BESHStatNG.Excel.Common.UdfClassificationReportPreparation.BuildCalibrationTableUdfOutput(rows, MissingOutputValue, includeHeader)
         End Function
 
         ''' <summary>
@@ -127,7 +127,7 @@ Namespace regression
                                                  Optional n As Double = Double.NaN,
                                                  Optional eventRate As Double = Double.NaN,
                                                  Optional includeHeader As Boolean = True) As Object
-            Return Global.BESHStatNG.Excel.Common.UdfClassificationReportPreparation38.BuildBrierScoreUdfOutput(score, MissingOutputValue, n, eventRate, includeHeader)
+            Return Global.BESHStatNG.Excel.Common.UdfClassificationReportPreparation.BuildBrierScoreUdfOutput(score, MissingOutputValue, n, eventRate, includeHeader)
         End Function
 
         ''' <summary>

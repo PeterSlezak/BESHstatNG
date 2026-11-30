@@ -35,10 +35,10 @@ Public Class ExcelDnaDataImporter
     End Function
 
     Public Shared Function Import(ref As String, Optional bStartRow As Boolean = False) As CoreDataTable
-        Return ImportFromBook55(ref,bStartRow,Nothing)
+        Return ImportFromBook(ref,bStartRow,Nothing)
     End Function
 
-    Friend Shared Function ImportFromBook55(ref As String, bStartRow As Boolean, book As Workbook) As CoreDataTable
+    Friend Shared Function ImportFromBook(ref As String, bStartRow As Boolean, book As Workbook) As CoreDataTable
         If String.IsNullOrWhiteSpace(ref) Then CoreServices.Errors.LogAndThrow(New ArgumentException("Excel range reference cannot be empty.", NameOf(ref)))
 
         Dim ws As Worksheet = WorksheetFromRefAdress(ref,book)
@@ -111,9 +111,9 @@ Public Class ExcelDnaDataImporter
     End Function
 
     Private Shared Function ImportPhysicalAreas(ws As Worksheet, original As String, addresses As String()) As CoreDataTable
-        Return ImportPhysicalColumns55(original, addresses,
+        Return ImportPhysicalColumns(original, addresses,
             Function(address)
-                Return LastOccupiedRow55(ws.Range(address))
+                Return LastOccupiedRow(ws.Range(address))
             End Function,
             Function(selected)
                 Dim areas As New List(Of Range)
@@ -127,7 +127,7 @@ Public Class ExcelDnaDataImporter
             End Function)
     End Function
 
-    Friend Shared Function LastOccupiedRow55(area As Object) As Integer
+    Friend Shared Function LastOccupiedRow(area As Object) As Integer
         'Explicit Find options avoid inherited Excel search state. Formulas returning
         'empty strings count as occupied; formatting alone does not. Only this area is searched.
         Dim found=area.Find(What:="*",After:=area.Cells(1,1),LookIn:=XlFindLookIn.xlFormulas,LookAt:=XlLookAt.xlPart,
@@ -135,9 +135,9 @@ Public Class ExcelDnaDataImporter
         Return If(found Is Nothing,1,CInt(found.Row))
     End Function
 
-    Friend Shared Function ImportPhysicalColumns55(original As String, addresses As String(), lastOccupied As Func(Of String,Integer),
+    Friend Shared Function ImportPhysicalColumns(original As String, addresses As String(), lastOccupied As Func(Of String,Integer),
         acquire As Func(Of IReadOnlyList(Of String),Global.BESHStatNG.Excel.Common.SpreadsheetRangeSetData)) As CoreDataTable
-        Return ImportPhysicalSelection(original,WindowsInputRanges55.BoundColumns(addresses,lastOccupied),acquire)
+        Return ImportPhysicalSelection(original,WindowsInputRanges.BoundColumns(addresses,lastOccupied),acquire)
     End Function
 
     ''' <summary>Operation-local acquisition boundary used by the shipping True path.

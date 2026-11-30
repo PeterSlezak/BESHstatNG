@@ -21,7 +21,7 @@ Friend NotInheritable Class WindowsPairedRangeReader
         Dim verify As Action = If(checkpoint, Sub()
                                              End Sub)
         Dim result = Acquire(firstAddress, secondAddress, firstBook.Name,
-                             New ExcelGroupedRangeReader55(firstBook, verify), errorText)
+                             New ExcelGroupedRangeReader(firstBook, verify), errorText)
         verify()
         Return result
     End Function
@@ -29,12 +29,12 @@ Friend NotInheritable Class WindowsPairedRangeReader
     ''' <summary>The shipping parse/join/read route with an operation-local managed reader.
     ''' The reader retains selected workbook ownership and shared transport budgets.</summary>
     Friend Shared Function Acquire(firstAddress As String, secondAddress As String, workbookName As String,
-                                   reader As IGroupedRangeReader55, ByRef errorText As String) As TwoGroupsPairedData
+                                   reader As IGroupedRangeReader, ByRef errorText As String) As TwoGroupsPairedData
         If reader Is Nothing Then Throw New ArgumentNullException(NameOf(reader))
         If String.IsNullOrWhiteSpace(workbookName) OrElse Not String.Equals(workbookName, reader.WorkbookName, StringComparison.OrdinalIgnoreCase) Then
             Throw New ArgumentException("The paired input reader does not own the selected workbook.")
         End If
-        Dim first = WindowsInputRanges55.Columns(firstAddress), second = WindowsInputRanges55.Columns(secondAddress)
+        Dim first = WindowsInputRanges.Columns(firstAddress), second = WindowsInputRanges.Columns(secondAddress)
         If first.Length <> 1 OrElse second.Length <> 1 Then Throw New ArgumentException("Select one column for each paired input.")
         For Each selected In {first(0), second(0)}
             If selected.WorkbookName <> "" AndAlso Not String.Equals(selected.WorkbookName, workbookName, StringComparison.OrdinalIgnoreCase) Then
@@ -44,7 +44,7 @@ Friend NotInheritable Class WindowsPairedRangeReader
         If Not String.Equals(first(0).WorksheetName, second(0).WorksheetName, StringComparison.OrdinalIgnoreCase) Then
             Throw New ArgumentException("Paired input ranges must belong to the same workbook and worksheet.")
         End If
-        Dim firstQualified = WindowsInputRanges55.Qualified(first(0)), secondQualified = WindowsInputRanges55.Qualified(second(0))
+        Dim firstQualified = WindowsInputRanges.Qualified(first(0)), secondQualified = WindowsInputRanges.Qualified(second(0))
         Dim joined = firstQualified & ", " & secondQualified.Substring(secondQualified.LastIndexOf("!"c) + 1)
         Return WindowsPairedInputAdapter.SelectPairs(reader.Read(joined, -1), errorText)
     End Function

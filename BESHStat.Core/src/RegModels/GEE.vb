@@ -135,32 +135,32 @@ Public Class GEE
     Private pQIC As Double 'A QIC that can be used to compare the mean and covariance structures of the model.
     Private pQICu As Double 'A simplified QIC that can be used to compare mean structures but not covariance structures
     Private pIndependenceNaiveVarCovar(,) As Double 'needed for QIC
-    Private pClusterScoreRankC6 As Integer = 0
+    Private pClusterScoreRank As Integer = 0
 
-    Public ReadOnly Property ClusterScoreNumericRankC6 As Integer
+    Public ReadOnly Property ClusterScoreNumericRank As Integer
         Get
-            Return pClusterScoreRankC6
+            Return pClusterScoreRank
         End Get
     End Property
 
-    Public ReadOnly Property StationaryRobustRankUpperBoundC6 As Integer
+    Public ReadOnly Property StationaryRobustRankUpperBound As Integer
         Get
             Return Math.Max(0, Math.Min(p, pNoGroup - 1))
         End Get
     End Property
 
-    Public ReadOnly Property FullRankRobustJointInferenceAvailableC6 As Boolean
+    Public ReadOnly Property FullRankRobustJointInferenceAvailable As Boolean
         Get
-            Return pConverged AndAlso pNoGroup > p AndAlso pClusterScoreRankC6 = p AndAlso
+            Return pConverged AndAlso pNoGroup > p AndAlso pClusterScoreRank = p AndAlso
                 pCovRobust IsNot Nothing AndAlso Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.MatrixIsFinite(pCovRobust)
         End Get
     End Property
 
     ' A raw sandwich may be useful for a scalar estimable contrast even when the
     ' full p-dimensional Wald system is singular. Never silently pseudoinvert it.
-    Public Function TryGetFullRankRobustJointCovarianceC6(ByRef covariance As Double(,)) As Boolean
+    Public Function TryGetFullRankRobustJointCovariance(ByRef covariance As Double(,)) As Boolean
         covariance = Nothing
-        If Not FullRankRobustJointInferenceAvailableC6 Then Return False
+        If Not FullRankRobustJointInferenceAvailable Then Return False
         covariance = DirectCast(pCovRobust.Clone(), Double(,))
         Return True
     End Function
@@ -1155,9 +1155,9 @@ Public Class GEE
                                      {Me.pItration, ""},
                                      {del_params, ""},
                                      {Me.pConverged.ToString(), ""},
-                                     {Me.pClusterScoreRankC6, ""},
-                                     {Me.StationaryRobustRankUpperBoundC6, ""},
-                                     {Me.FullRankRobustJointInferenceAvailableC6.ToString(), ""}}
+                                     {Me.pClusterScoreRank, ""},
+                                     {Me.StationaryRobustRankUpperBound, ""},
+                                     {Me.FullRankRobustJointInferenceAvailable.ToString(), ""}}
 
         stopwatch.Stop()
         Me.CompTime = stopwatch.Elapsed.TotalSeconds
@@ -1366,7 +1366,7 @@ Public Class GEE
 
         Dim bmat(p - 1, p - 1) As Double, cmat(p - 1, p - 1) As Double
         Dim clusterScores(pNoGroup - 1, p - 1) As Double
-        pClusterScoreRankC6 = 0
+        pClusterScoreRank = 0
         ' Independence has diagonal working covariance. Preserve its weighted design
         ' so full-rank bread inversion need not square the design conditioning.
         Dim independentDesign(,) As Double = Nothing
@@ -1407,7 +1407,7 @@ Public Class GEE
             cmat = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Add(cmat, Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.OuterProduct(Global.BESHStatNG.Core.DataManagement.ArrayUtilities.GetColumn(dvinv_resid, 0), Global.BESHStatNG.Core.DataManagement.ArrayUtilities.GetColumn(dvinv_resid, 0)))
         Next
 
-        pClusterScoreRankC6 = Global.BESHStatNG.Core.regression.MixedModelNumericalDiagnostics.NumericRankBySvd(clusterScores)
+        pClusterScoreRank = Global.BESHStatNG.Core.regression.MixedModelNumericalDiagnostics.NumericRankBySvd(clusterScores)
         If pScale = 0 Then pScale = EstimateScale()
         Global.BESHStatNG.Core.AppInfrastructure.CoreServices.Log($"bmatfull={Global.BESHStatNG.Core.regression.GEECoreFormatting.ArrayToString(bmat)}")
         ReDim pCovNaive(p - 1, p - 1), pCovRobust(p - 1, p - 1)

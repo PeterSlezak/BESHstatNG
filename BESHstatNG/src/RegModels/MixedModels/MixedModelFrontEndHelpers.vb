@@ -133,8 +133,8 @@ Namespace regression
             If expandedNames Is Nothing Then expandedNames = New String() {}
 
             If includeIntercept Then
-                design = Global.BESHStatNG.Excel.Common.UdfLmmInputPreparation38.AddInterceptColumn(expanded, raw.nRows)
-                designNames = Global.BESHStatNG.Excel.Common.UdfLmmInputPreparation38.AddInterceptName(expandedNames)
+                design = Global.BESHStatNG.Excel.Common.UdfLmmInputPreparation.AddInterceptColumn(expanded, raw.nRows)
+                designNames = Global.BESHStatNG.Excel.Common.UdfLmmInputPreparation.AddInterceptName(expandedNames)
             Else
                 If expanded Is Nothing OrElse expandedNames.Length = 0 Then
                     CoreServices.Errors.LogAndThrow(New ApplicationException("The " & role & " design contains no columns. Add at least one " & role & " or enable its intercept."))
@@ -148,12 +148,12 @@ Namespace regression
         Friend Function AddInterceptIfRequested(x(,) As Double, includeIntercept As Boolean) As Double(,)
             If Not includeIntercept Then Return x
             If x Is Nothing Then CoreServices.Errors.LogAndThrow(New ArgumentNullException(NameOf(x)))
-            Return Global.BESHStatNG.Excel.Common.UdfLmmInputPreparation38.AddInterceptColumn(x, x.GetLength(0))
+            Return Global.BESHStatNG.Excel.Common.UdfLmmInputPreparation.AddInterceptColumn(x, x.GetLength(0))
         End Function
 
         Friend Function AddInterceptNameIfRequested(names() As String, includeIntercept As Boolean) As String()
             If Not includeIntercept Then Return If(names, New String() {})
-            Return Global.BESHStatNG.Excel.Common.UdfLmmInputPreparation38.AddInterceptName(names)
+            Return Global.BESHStatNG.Excel.Common.UdfLmmInputPreparation.AddInterceptName(names)
         End Function
 
         Friend Function DefaultNames(count As Integer, prefix As String) As String()
