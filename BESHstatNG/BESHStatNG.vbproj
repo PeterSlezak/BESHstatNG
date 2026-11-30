@@ -638,7 +638,9 @@ echo ========================================================</PostBuildEvent>
   <ItemGroup>
     <Compile Include="src\Graphics\StatisticalPlotExcel.vb" />
     <Compile Include="src\DM\OwnedStatisticalPlotOutput.vb" />
-    <Compile Include="src\UI\UibyID.Grubbs.vb" />
+    <Compile Include="src\UI\UibyID.Grubbs.vb">
+      <SubType>Form</SubType>
+    </Compile>
   </ItemGroup>
   <ItemGroup>
     <Compile Include="src\DM\WindowsGrubbsInput.vb" />
@@ -646,9 +648,13 @@ echo ========================================================</PostBuildEvent>
   <ItemGroup>
     <Compile Include="src\DM\StatisticalOutputSession.vb" />
     <Compile Include="src\DM\WindowsContingencyPlotOutput.vb" />
-    <Compile Include="src\UI\RatioPlotForm.vb" />
+    <Compile Include="src\UI\RatioPlotForm.vb">
+      <SubType>Form</SubType>
+    </Compile>
   </ItemGroup>
   <ItemGroup>
-    <Compile Include="src\UI\OrdinalPlotForm.vb" />
+    <Compile Include="src\UI\OrdinalPlotForm.vb">
+      <SubType>Form</SubType>
+    </Compile>
   </ItemGroup>
 </Project>

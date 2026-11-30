@@ -1315,7 +1315,7 @@ Namespace assumptions
             If smallest <= 0.0R OrElse Double.IsNaN(smallest) OrElse Double.IsInfinity(largest) Then Return r
             r.Condition = largest / smallest
             ' Relative precision guard, not an absolute eigenvalue cutoff or regularization.
-            r.LogWErrorBudget = 128.0R * 2.2204460492503131E-16R * q * q * r.Condition
+            r.LogWErrorBudget = 128.0R * 0.00000000000000022204460492503131R * q * q * r.Condition
             If Double.IsInfinity(r.Condition) OrElse r.LogWErrorBudget > 0.000001R OrElse
                 (n - 1) * r.LogWErrorBudget > 0.0001R Then
                 r.Status = "UNAVAILABLE_LOGDETERMINANT_PRECISION" : Return r
@@ -1420,7 +1420,7 @@ Namespace assumptions
             Next
             Dim singular = MatrixDecompositionCore.DecomposeSvd(normalized).SingularValues
             Dim maximum As Double = singular.Max(), minimum As Double = singular.Min()
-            Dim rankBudget As Double = 64.0R * 2.2204460492503131E-16R * p * maximum
+            Dim rankBudget As Double = 64.0R * 0.00000000000000022204460492503131R * p * maximum
             If Double.IsNaN(maximum) OrElse Double.IsInfinity(maximum) OrElse maximum <= 0.0R OrElse minimum <= rankBudget Then Return out
             Dim fault As Integer = 0
             Dim lower = MatrixFactorizationCore.Cholesky(normalized, fault, False)
@@ -1429,7 +1429,7 @@ Namespace assumptions
             For i As Integer = 0 To p - 1
                 logW += 2.0R * Math.Log(lower(i, i))
             Next
-            If logW > 64.0R * 2.2204460492503131E-16R * p Then Return out
+            If logW > 64.0R * 0.00000000000000022204460492503131R * p Then Return out
             logW = Math.Min(0.0R, logW)
             Dim correction As Double = 1.0R - (2.0R * p * p + p + 2.0R) / (6.0R * p * (n - 1))
             Dim df As Double = p * (p + 1.0R) / 2.0R - 1.0R
@@ -1549,7 +1549,7 @@ Namespace assumptions
         ''' ' Output: Maximum value (50) is an outlier.
         ''' </example>
         Public Function Grubbs(x() As Double, Optional Alpha As Double = 0.05) As TestResult
-            Return GrubbsDetailed(x,Alpha).ToLegacyResult()
+            Return GrubbsDetailed(x, Alpha).ToLegacyResult()
         End Function
 
         ''' <summary>Same Grubbs arithmetic; every zero-based observation competes for the maximum.
@@ -1579,14 +1579,14 @@ Namespace assumptions
             Dim Tcrit As Double = Global.BESHStatNG.Core.distributions.T_Inv((Alpha / (2.0 * n)), n - 2)
             Dim Gcrit As Double = ((n - 1) / Math.Sqrt(n)) * Math.Sqrt(Tcrit ^ 2 / (n - 2 + Tcrit * Tcrit))
 
-            Dim extreme As String=""
+            Dim extreme As String = ""
             Select Case G 'compare G value with critical value and make conclusion
                 Case Is > Gcrit
                     If G = Gmax Then
-                        extreme="Maximum"
+                        extreme = "Maximum"
                         out.strSpecialInformation = $"Maximum value {(Max)} Is an outlier."
                     ElseIf G = Gmin Then
-                        extreme="Minimum"
+                        extreme = "Minimum"
                         out.strSpecialInformation = $"Minimum value {(min)} Is an outlier."
                     End If
                 Case Else
@@ -1596,7 +1596,7 @@ Namespace assumptions
             out.TestStatistics1 = Gcrit
             out.TestStatistics2 = G
 
-            Return New GrubbsResult(x,Avg,sd,G,Gcrit,Alpha,candidates.ToArray(),out.strSpecialInformation,extreme)
+            Return New GrubbsResult(x, Avg, sd, G, Gcrit, Alpha, candidates.ToArray(), out.strSpecialInformation, extreme)
         End Function
 
         ''' <summary>
