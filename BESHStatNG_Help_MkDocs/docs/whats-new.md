@@ -2,38 +2,11 @@
 
 ## Ordinal-association confidence-interval plots (04A.67, development source)
 
-- Existing RxC Ordinal Association selection automatically requests separate Kendall tau-b, tau-c, Goodman–Kruskal Gamma, and columns-dependent Somers D coefficient plots in report order, with null=0 and the selected confidence level.
-- Original calculation-site Double estimates/SE/endpoints feed both unchanged legacy formatting and the new charts; no CI parsing, second statistical calculation, clipping, significance shading, or new inferential method is added.
-- Common linear scales enclose [-1,1] and every eligible original untruncated Wald endpoint, explicitly distinguishing approximation endpoints outside theoretical bounds. Unavailable measures retain original reports and named diagnostics; chart-first ownership/placement is preserved. Native owner rendering retest remains pending.
-
-## OR/RR method-specific forest plots (04A.66, development source)
-
-- Existing Odds Ratio and Risk Ratio selections automatically request single-table horizontal confidence-interval plots: Woolf and Conditional mid-p (Cornfield) OR rows, then the current column-risk log-normal/Wald RR. Original numeric endpoints, alpha, availability and tables are retained.
-- Raw positive ratios use a genuine base-10 logarithmic axis and null=1. Unavailable/nonpositive/nonfinite or degenerate graphical rows have explicit diagnostics; no clipping, zero-cell correction, finite infinity cap, pooling, or new inferential method is added.
-- Charts follow the accepted create-before-report/move-same-owned-chart order. No new checkbox/UDF or native acceptance is implied; owner Excel rendering retest remains pending.
-
-## Grubbs first-observation correction and plot (04A.65, development source)
-
-Every admitted observation now competes in the Grubbs maximum, fixing an omitted index0 that could understate G and miss a first-position outlier. Existing Core/Common/GUI and `BESH.ASM.GRUBBS` receive the corrected statistic/consequent conclusion; unchanged arithmetic, strict critical comparison, table/UDF contracts and Rosner remain. Existing Grubbs selection automatically requests an original-measurement/admitted-ordinal marker plot with mean and Grubbs critical thresholds, exact unique rejected identity and explicit ambiguity/source limitations. Charts use owned create-before-write/move-same-object output. Native owner retest pending; no new checkbox/UDF/Office capability.
-
-
-## KS exact-repeat approximation correction (29 November 2026, development source)
-
-KS stays default-off. Exact repeated admitted values now request explicitly qualified **approximate continuous-reference** probabilities: fixed nulls use the limiting Kolmogorov law at every N; nonconstant fitted-normal samples reuse the existing refitted Monte Carlo. Numeric p/b/nominal decisions, model-error warnings and chart labels are consistent; no rounding/discrete correction is fitted. Coarse rounding/small fixed-null N can make inference materially inaccurate. Constants in fitted mode remain unavailable; untied numerics/defaults, geometry and renderer are unchanged. Newly eligible tied groups consume the existing shared budget in input order. Owner reports the integrated chart looks correct; correction native retest pending, NOT_RUN by Codex.
-
-
-## Normal Plot 04A.68–69 (development source, unreleased)
-
-- The Normal Plot **Options** tab gains a **Charts** group: **Normal Q-Q Plot** (checked by default, unchanged behavior) and **Detrended Normal Q-Q Plot** (unchecked by default). Either chart, both, or descriptive-only output can be selected; choosing no output at all is rejected before anything is created.
-- The detrended chart plots each observation as an unconnected point at (observed value, signed deviation from the selected reference line) in normal-score units, with a horizontal zero reference line from min to max observed X; the title carries the variable and the selected score/line methods. The ordinary plot, score methods, reference lines and descriptive output are unchanged.
-- The portable Core/Common 04A.68 contract (`DetrendedNormalPlot68`, `DetrendedNormalPlotSpec68`) supplies the values; Windows performs no second score/line computation. No UDF/export changes. The Office add-in, Excel Online and Mac remain unavailable; native Excel rendering is pending owner manual retest (NOT_RUN in the development checks).
-
-## One-sample Kolmogorov–Smirnov (04A.62–64, development source)
-
-Normality adds a default-off KS option with separate fixed-normal parameters or reproducible refitted-normal Monte Carlo (default9999, explicit faster1999), N rather than df, D+/D−/D, immutable witnesses and explicit ties/limits/uncertainty. Selected valid geometry automatically requests ECDF/reference and actual D-segment charts, created before report/box and moved afterward without recreation. Old options/results/CDF/Normal Plot/MW/Cochran paths remain unchanged; no new UDF or native acceptance. Owner manual review/retest pending.
-
-## Cochran C point plot and integration 04A.61 (development source, unreleased)
-
+- Ordinal-association confidence-interval plots
+- Existing Odds Ratio and Risk Ratio selections automatically request single-table horizontal confidence-interval plots
+- New Grubbs first-observation correction and plot 
+- Added the detrended Normal chart plots 
+- Normality adds a One-sample Kolmogorov–Smirnov test
 - Cochran C - Classical equal-replication upper-tail variance-outlier inference adds typed maximum identities, strict decisions and explicit exact-disjoint/conservative p-bound and critical calibration. The independently checked ten-batch NIST GEAR.DAT example distinguishes raw variance sum, within SSE, pooled MSE and full-sample variance. No Q/G/trend, unequal-n, deletion or UDF changes.
 - Mann–Whitney comparative histogram (owner v6) - Every successful Windows MW GUI run automatically requests the existing Comparative histogram vertical with Freedman–Diaconis binning of original admitted measurements. Common bins, separate within-group percentages, group 1 up/group 2 down, ordinary appearance and no checkbox. The failed rank chart is retired; numerical/Cochran work is preserved. Native v6 owner retest pending.
 - Constrained single-step Hsu MCB adds both best directions, one row per group versus the best of its other groups, candidate-specific one-sided finite-df calibration and explicit unequal-size partition-projected bounds.
@@ -48,7 +21,6 @@ Normality adds a default-off KS option with separate fixed-normal parameters or 
 - Mantel–Haenszel clips the continuity-adjusted absolute score at zero before squaring; this intentionally differs from R below a nonzero half score. Stratum +0.5 and pooled OR/CI policies remain separate.
 - Odds-ratio counts are promoted before products; known Cornfield endpoint accuracy limitations remain.
 - Rosenbaum matched-pair sign sensitivity uses the approved directional/conservative envelope and unit-dependent abs(d)<=1e-12 tie rule. Sixteen tiny-tail relative discrepancies remain known limitations; no broader tail/grid repair is included.
-
 
 ## version 1.2.5.0 (2026-10-06)
 - p-value formatting global settings implementation
