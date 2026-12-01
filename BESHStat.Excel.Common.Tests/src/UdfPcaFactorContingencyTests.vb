@@ -47,7 +47,7 @@ Public Class UdfPcaFactorContingencyTests
         Dim risk = UdfContingencyPreparation.RiskRatioBody(counts, 0.05R, AddressOf Finite)
         Assert.AreEqual(3, odds.GetLength(0))
         StringAssert.EndsWith(CStr(odds(1, 0)), " (Woolf)")
-        StringAssert.EndsWith(CStr(odds(2, 0)), " (Cornfield)")
+        Assert.AreEqual("95% Confidence Interval (Conditional mid-p (Cornfield))", CStr(odds(2, 0)))
         Assert.AreEqual(2, risk.GetLength(0))
         Assert.AreEqual("Risk ratio", risk(0, 0))
         Assert.IsInstanceOfType(risk(0, 1), GetType(Double))

@@ -5,8 +5,8 @@ containing exact corrected82 0ed96d97 and all required predecessor tips.
 The owner master plan and version/build-date sources are unchanged.
 
 The full fresh baseline is 23,954 managed rows, 23,598 PASS / 356 FAIL. The
-candidate retires 92 verified failing rows, reconciles three managed guards and
-adds 386 independently reviewed prospective rows. The other 261 managed failures
+candidate retires 92 verified failing rows, reconciles four managed guards and
+adds 386 independently reviewed prospective rows. The other 260 managed failures
 remain active. Six Help guards are reconciled without catalog or generated-content
 changes. No production functions, framework targets, exports or algorithms change.
 

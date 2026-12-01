@@ -8,8 +8,8 @@
     "failed": 356
   },
   "retired_failing_rows": 92,
-  "reconciled_managed_guards": 3,
-  "retained_managed_failures": 261,
+  "reconciled_managed_guards": 4,
+  "retained_managed_failures": 260,
   "new_managed_rows": 386,
   "all_new_rows_covered_by_focused_execution": true,
   "mapping": [
@@ -1158,6 +1158,15 @@
       ],
       "coverage_evidence": "analysis/gee-survival/km-logrank-successor-exact-plan.json",
       "source": "BESHStat.Excel.Common.Tests/src/SurvivalWorkflowWorkflowTests.vb"
+    },
+    {
+      "old_identity": "net10.0|Common|BESHStat.Excel.Common.Tests.UdfPcaFactorContingencyTests|ContingencyOddsAndRiskKeepDistinctConfidenceRows|ContingencyOddsAndRiskKeepDistinctConfidenceRows|0",
+      "classification": "RECONCILE_STALE_ACTIVE_GUARD",
+      "successors": [
+        "net10.0|Common|BESHStat.Excel.Common.Tests.UdfPcaFactorContingencyTests|ContingencyOddsAndRiskKeepDistinctConfidenceRows|ContingencyOddsAndRiskKeepDistinctConfidenceRows|0"
+      ],
+      "coverage_evidence": "analysis/decision-amendments.json",
+      "source": "BESHStat.Excel.Common.Tests/src/UdfPcaFactorContingencyTests.vb"
     }
   ],
   "exact_evidence": ".beshstat-review/04A80/run-20261201/analysis/fresh-failure-retirement-ledger.jsonl",

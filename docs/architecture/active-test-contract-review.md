@@ -3,7 +3,7 @@
 Active tests follow the current owning contract. A historical failure, merged
 implementation or passing replacement alone does not justify retirement. The
 [case map](manifests/active-test-retirements.json) identifies 92 freshly failing
-rows replaced after independent verification and three reconciled managed
+rows replaced after independent verification and four reconciled managed
 guards. Every other baseline managed identity remains active. All 23,598
 previously passing managed cases must survive the final census.
 
@@ -118,3 +118,7 @@ modes. Excel/COM/UIA/RefEdit, browser/WASM/Office hosts, Release, packaging,
 signing, installation and publication were not authorized or executed.
 04A.48 remains STOPPED_BY_OWNER_INCOMPLETE with all original gates unchanged.
 Owner review/merge of 80 precedes any separately authorized 71/72/73/76/74 work.
+
+The same-identity odds/risk projection guard also enforces the exact elected
+qualified conditional mid-p label. Its five other shape/name/type assertions
+are unchanged; no endpoint or numerical reference assertion was altered.
