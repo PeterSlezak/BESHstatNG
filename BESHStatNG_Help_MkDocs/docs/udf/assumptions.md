@@ -28,17 +28,17 @@ it is treated as a header and excluded from the calculation.
 
 A three-row, two-column result table containing the modified fitted-normal AD statistic and a numeric approximate upper-tail p-value when calibrated.
 Returns `#VALUE!` if the input is not a single-column range.
-Returns `#NUM!` unless 8-8192 usable observations give a finite fitted-normal statistic; constant data have no fitted-normal inference. A valid statistic is retained with explicit p-unavailable text outside the supported calibration domain.
+Returns `#NUM!` unless 8-8192 usable observations give a finite fitted-normal statistic; constant data have no fitted-normal inference. A valid statistic above 1.159 is retained with Beyond the approximate 0.005 critical value and explicit calibration-unavailable text in the existing p cell.
 
 ### Notes
 
 The Anderson–Darling test compares the empirical distribution of the sample with the fitted normal distribution.
 Relative to some other normality tests, it is especially sensitive to discrepancies in the tails.
 
-The Case 3 approximation uses the fitted mean and sample SD (variance divisor n-1), and the modified statistic z=A2*(1+0.75/n+2.25/n^2). The supported practical calibration domain is 0 <= z <= 1.159; larger valid statistics retain explicit unavailable probability rather than an extrapolated tail or p floor. The piecewise approximation has small discontinuities at its published branch joins; it is not an exact probability law.
+The Case 3 approximation uses the fitted mean and sample SD (variance divisor n-1), and the modified statistic z=A2*(1+0.75/n+2.25/n^2). The supported practical calibration domain is 0 <= z <= 1.159, inclusive. For a finite certified returned statistic strictly above 1.159, Beyond the approximate 0.005 critical value is an informational comparison with a rounded tabulated point, not a rigorous p < 0.005 bound, a numeric p-value or a significance decision. Invalid or missing statistics do not receive that status. No extrapolated tail or p floor is supplied. The piecewise approximation has small discontinuities at its published branch joins; it is not an exact probability law.
 
-Nonconstant ties retain all admitted observations and the nominal continuous-reference p-value.
-The p-label warns about rounding/discreteness; no jitter, deduplication or tie-specific calibration is inferred.
+Nonconstant ties retain all admitted observations and, within the calibration domain, the nominal continuous-reference p-value.
+The p-label warns about rounding/discreteness; outside the domain the existing unavailable-p cell carries that qualification with the critical-value status. No jitter, deduplication or tie-specific calibration is inferred.
 See D'Agostino and Stephens (1986), Stephens Chapter 4, Case 3, Tables 4.7 and 4.9.
 The worksheet importer still ignores non-numeric cells and an optional first header; this differs from the finite-vector Core contract.
 

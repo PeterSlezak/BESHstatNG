@@ -1,6 +1,67 @@
 Option Strict On
 Imports BESHStatNG.Excel.Common
 Imports System
+Imports System.Collections.Generic
+Imports BESHStatNG.AppInfrastructure
+
+'Immutable operation-local destination. Host callbacks resolve selected owners;
+'the mode policy and writer dispatch are shared by the real form and managed tests.
+Friend NotInheritable Class OptionalChartDestinationSnapshot
+    Private Sub New(kind As Integer, book As Object, sheet As Object, address As String)
+        Me.Kind = kind : Me.Workbook = book : Me.Worksheet = sheet : Me.Address = address
+    End Sub
+    Friend ReadOnly Property Kind As Integer
+    Friend ReadOnly Property Workbook As Object
+    Friend ReadOnly Property Worksheet As Object
+    Friend ReadOnly Property Address As String
+
+    Friend Shared Function Capture(kind As Integer, sourceWorkbook As Func(Of Object), readAddress As Func(Of String),
+                                   resolveRange As Func(Of String, Tuple(Of Object, Object))) As OptionalChartDestinationSnapshot
+        Select Case kind
+            Case 2
+                'No existing destination, including a disabled control's owner.
+                Return New OptionalChartDestinationSnapshot(2, Nothing, Nothing, Nothing)
+            Case 1
+                Dim book = sourceWorkbook()
+                If book Is Nothing Then Throw New ArgumentException("The selected data workbook is no longer available.")
+                Return New OptionalChartDestinationSnapshot(1, book, Nothing, Nothing)
+            Case 0
+                'The host callback is the strict RefEdit.OutputAddress validator.
+                'Capture its concrete address once; the writer never re-reads it.
+                Dim address = readAddress()
+                Dim selected = resolveRange(address)
+                If selected Is Nothing OrElse selected.Item1 Is Nothing OrElse selected.Item2 Is Nothing Then Throw New ArgumentException("The selected output workbook or worksheet is no longer available.")
+                Return New OptionalChartDestinationSnapshot(0, selected.Item1, selected.Item2, address)
+            Case Else
+                Throw New ArgumentException("Unsupported output destination.")
+        End Select
+    End Function
+
+    Friend Function AcquireWriter(newBook As Func(Of ExcelDnaResultWriter), newSheet As Func(Of Object, ExcelDnaResultWriter),
+                                  existingRange As Func(Of Object, Object, String, ExcelDnaResultWriter)) As ExcelDnaResultWriter
+        Dim writer As ExcelDnaResultWriter = Nothing
+        OptionalChartOutput.AcquireTarget(Kind, Sub() writer = newBook(),
+            Sub() writer = newSheet(Workbook), Sub() writer = existingRange(Workbook, Worksheet, Address))
+        If writer Is Nothing Then Throw New InvalidOperationException("The selected output destination did not return a writer.")
+        Return writer
+    End Function
+End Class
+
+'Only host effects are injectable. Capture, mode/version guards, target planning,
+'dispatch and created-target binding remain in the shipping form implementation.
+Friend NotInheritable Class OptionalChartCaptureOperations
+    Friend Property CreateLifecycle As Func(Of Boolean, WindowsDocumentLifecycle)
+    Friend Property CaptureSources As Action(Of WindowsDocumentLifecycle, ICollection(Of DocumentLifecycleLease), Boolean)
+    Friend Property SourceWorkbook As Func(Of Object)
+    Friend Property ReadOutputAddress As Func(Of String)
+    Friend Property ResolveOutput As Func(Of String, Tuple(Of Object, Object))
+    Friend Property ObserveDestination As Func(Of Object, Object, DocumentLifecycleSnapshot)
+    Friend Property AttachInputEvents As Action(Of OptionalChartInputGuard)
+    Friend Property NewWorkbookWriter As Func(Of ExcelDnaResultWriter)
+    Friend Property NewWorksheetWriter As Func(Of Object, ExcelDnaResultWriter)
+    Friend Property RangeWriter As Func(Of Object, Object, String, ExcelDnaResultWriter)
+    Friend Property WriterTarget As Func(Of ExcelDnaResultWriter, Tuple(Of Object, Object))
+End Class
 
 'Writer/consent/placement boundary used by the legacy MW and standalone
 'homogeneity routes. Inference and valid numeric output never depend on a chart.

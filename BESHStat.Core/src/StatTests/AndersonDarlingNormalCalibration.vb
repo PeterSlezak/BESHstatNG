@@ -35,6 +35,16 @@ Namespace assumptions
             Return p
         End Function
 
+        ''' <summary>Information for an unavailable probability after the caller has certified its statistic.
+        ''' The strict comparison is to the rounded tabulated critical point, not an inferred p bound.</summary>
+        Friend Shared Function UnavailableInformation(adjustedStatistic As Double) As String
+            If Not Double.IsNaN(adjustedStatistic) AndAlso Not Double.IsInfinity(adjustedStatistic) AndAlso
+                adjustedStatistic > MaximumAdjustedStatistic Then
+                Return "Beyond the approximate 0.005 critical value (adjusted AD statistic exceeds 1.159). Approximate fitted-normal AD calibration unavailable; no p-value or decision is inferred."
+            End If
+            Return "Approximate fitted-normal AD calibration unavailable: probability arithmetic could not be represented safely; no p-value or decision is inferred."
+        End Function
+
         ''' <summary>netstandard2.0-compatible -expm1(x), for negative log q.
         ''' Use a convergent series near zero; subtraction elsewhere has no
         ''' small-difference cancellation (1-exp(x) is at least 1-exp(-1)).</summary>

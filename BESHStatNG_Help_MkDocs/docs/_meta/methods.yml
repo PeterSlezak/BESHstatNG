@@ -579,7 +579,7 @@ methods:
 - key: NormalityTests
   title: Normality Tests
   slug: normality-tests
-  short: "**Includes:** Shapiro–Wilk/D’Agostino–Pearson and fitted-normal AD Case 3 (n=8–8192), adjusted statistic and approximate upper-tail p for 0 <= z <= 1.159, visible continuous-reference ties qualification and explicit unavailable calibration beyond that domain; default-off KS with fixed normal or separately refitted normal Monte Carlo (1999/9999), N not df, qualified approximate continuous-reference p with ties, limits/uncertainty. Automatic stored-snapshot ECDF/reference and D-segment charts use chart-first owned placement; no extra chart checkbox. Windows software; native owner retest pending."
+  short: "**Includes:** Shapiro–Wilk/D’Agostino–Pearson and fitted-normal AD Case 3 (n=8–8192), adjusted statistic and approximate upper-tail p for 0 <= z <= 1.159. Larger valid statistics display Beyond the approximate 0.005 critical value with unavailable p, no numeric decision or rigorous p bound; continuous-reference ties qualification is retained even when calibration is unavailable. Default-off KS supports fixed normal or separately refitted normal Monte Carlo (1999/9999), N not df, qualified approximate continuous-reference p with ties, limits/uncertainty. Automatic stored-snapshot ECDF/reference and D-segment charts use chart-first owned placement; no extra chart checkbox. New worksheet uses the captured data workbook; new worksheet/workbook ignore the disabled output range, while explicit output remains strictly validated. Windows software; native owner retest pending."
   ribbonIds:
   - btm1_1Normaility
   onActions:

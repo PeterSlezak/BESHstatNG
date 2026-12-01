@@ -380,6 +380,8 @@ Namespace assumptions
         ''' strSpecialInformation explains unavailable inference or the continuous-reference ties qualification.</returns>
         ''' <remarks>Table 4.9's literal four fits and historical endpoints are retained, including
         ''' the join mismatch at .600. No extreme-tail extrapolation, clipping, p floor or exact-p claim.
+        ''' Above the rounded tabulated .005 critical point, information is not a numeric p bound or decision.
+        ''' Tied nonconstant inputs retain their reference qualification even when calibration is unavailable.
         ''' Constant/nonfinite inputs have no fitted-normal inference. Sort and interval work use a copy.</remarks>
         ''' <example>
         ''' Dim data() As Double = {-1.2, -.7, -.3, 0, .15, .32, .5, .9, 1.1, 1.3, -.1, .22, .45, -.55, .78, 1.05, -.95, .6, -.4, .12}
@@ -415,11 +417,11 @@ Namespace assumptions
             End If
             result.Pvalue = AndersonDarlingNormalCalibration.Probability(result.TestStatistics1)
             If Double.IsNaN(result.Pvalue) Then
-                result.strSpecialInformation = If(result.TestStatistics1 > AndersonDarlingNormalCalibration.MaximumAdjustedStatistic,
-                    "Approximate fitted-normal AD calibration unavailable: adjusted statistic exceeds 1.159, the table-supported practical domain; no p-value or decision is inferred.",
-                    "Approximate fitted-normal AD calibration unavailable: probability arithmetic could not be represented safely; no p-value or decision is inferred.")
-            ElseIf ties Then
-                result.strSpecialInformation = "Ties retained: approximate p-value uses the continuous fitted-normal reference; rounding or discreteness can change its nominal interpretation."
+                result.strSpecialInformation = AndersonDarlingNormalCalibration.UnavailableInformation(result.TestStatistics1)
+            End If
+            If ties Then
+                result.strSpecialInformation = If(String.IsNullOrEmpty(result.strSpecialInformation), String.Empty, result.strSpecialInformation & " ") &
+                    "Ties retained: approximate p-value uses the continuous fitted-normal reference; rounding or discreteness can change its nominal interpretation."
             End If
             Return result
         End Function

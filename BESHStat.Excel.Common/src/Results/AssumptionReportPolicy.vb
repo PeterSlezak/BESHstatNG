@@ -416,6 +416,12 @@ Imports System.Threading
                               "groups[" & g.ToString(Globalization.CultureInfo.InvariantCulture) & "].anderson")
                     Else
                         body(7, g + 1) = adResult.TestStatistics1
+                        'Ties qualify the admitted observations even when numeric calibration is unavailable.
+                        'Use the actual values, not diagnostic-string parsing or a new decision policy.
+                        If current.Distinct().Count() < current.Length Then
+                            Issue(issues, "NORMALITY_AD_TIES", SpreadsheetValidationSeverity.Warning, adResult.strSpecialInformation,
+                                  "groups[" & g.ToString(Globalization.CultureInfo.InvariantCulture) & "].anderson")
+                        End If
                         If Double.IsNaN(adResult.Pvalue) OrElse Double.IsInfinity(adResult.Pvalue) OrElse adResult.Pvalue < 0.0R OrElse adResult.Pvalue > 1.0R Then
                             body(8, g + 1) = If(String.IsNullOrWhiteSpace(adResult.strSpecialInformation),
                                 "Unavailable: fitted-normal AD approximation numerical domain.", adResult.strSpecialInformation)
@@ -423,10 +429,6 @@ Imports System.Threading
                                   CStr(body(8, g + 1)), "groups[" & g.ToString(Globalization.CultureInfo.InvariantCulture) & "].anderson")
                         Else
                             body(8, g + 1) = adResult.Pvalue
-                            If Not String.IsNullOrWhiteSpace(adResult.strSpecialInformation) Then
-                                Issue(issues, "NORMALITY_AD_TIES", SpreadsheetValidationSeverity.Warning, adResult.strSpecialInformation,
-                                      "groups[" & g.ToString(Globalization.CultureInfo.InvariantCulture) & "].anderson")
-                            End If
                         End If
                     End If
                 Else

@@ -214,4 +214,46 @@ Public Class AndersonDarlingAdapterTests
         Assert.IsNull(AppGlobals.app)
     End Sub
 
+
+    <DataTestMethod><DataRow(True)><DataRow(False)>
+    Public Sub ActualOutOfDomainExportAndWriterCarryCriticalStatusWithoutNumericDecision(tied As Boolean)
+        Assert.IsNull(AppGlobals.app)
+        Dim sample = If(tied, AndersonDarlingReportTests.OutsideCalibration(), AndersonDarlingReportTests.DistinctBeyondCalibration())
+        Dim before = sample.Select(AddressOf BitConverter.DoubleToInt64Bits).ToArray(), raw(sample.Length - 1, 0) As Object
+        For row = 0 To sample.Length - 1 : raw(row, 0) = sample(row) : Next
+        Dim udf = DirectCast(AssumptionsUDFs.ANDERSON_DARLING(raw), Object(,))
+        Assert.AreEqual(3, udf.GetLength(0)) : Assert.AreEqual(2, udf.GetLength(1))
+        Assert.AreEqual(If(tied, 4613289745008356959L, 4610595180572905008L), BitConverter.DoubleToInt64Bits(CDbl(udf(1, 1))))
+        Assert.IsInstanceOfType(udf(2, 1), GetType(String))
+        StringAssert.StartsWith(CStr(udf(2, 1)), "Beyond the approximate 0.005 critical value")
+        StringAssert.Contains(CStr(udf(2, 1)), "no p-value or decision is inferred")
+        Assert.AreEqual(tied, CStr(udf(2, 1)).Contains("Ties retained"))
+        Dim prepared = WindowsAssumptionReportAdapter.Prepare(New MultiGroupsUnpairedData With {.X = {sample}, .varNames = {"tail"}}, New AssumptionReportOptions(AssumptionReportKind.Normality))
+        Dim writer As New NativeRecorder
+        Dim processor As New ProcessListofResultTables(prepared.Tables)
+        processor.writeToSheet(writer, True)
+        Dim model = writer.Blocks(0).Model
+        Assert.AreEqual(udf(2, 1), model.Values(9, 1))
+        Assert.AreEqual(model.Values(7, 1), model.Values(9, 1))
+        Assert.AreEqual(udf(1, 1), model.Values(8, 1))
+        Assert.IsTrue(writer.Presentations(0).PvalueCells.Any(Function(cell) cell.BodyRow = 9 AndAlso cell.BodyColumn = 2))
+        For Each alpha In {0.005R, 0.01R, 0.05R, 0.1R}
+            Assert.IsFalse(ExcelDnaResultWriter.LegacyPValueIsHighlighted(udf(2, 1), alpha, CultureInfo.InvariantCulture))
+            Assert.IsFalse(ExcelDnaResultWriter.LegacyPValueIsHighlighted(model.Values(9, 1), alpha, CultureInfo.InvariantCulture))
+        Next
+        For row = 0 To sample.Length - 1
+            Assert.AreEqual(before(row), BitConverter.DoubleToInt64Bits(CDbl(raw(row, 0))))
+        Next
+        Assert.IsNull(AppGlobals.app)
+    End Sub
+
+    <TestMethod>
+    Public Sub BoundaryProbabilityKeepsExistingNominalHighlightConvention()
+        Dim p = Global.BESHStatNG.Core.assumptions.AndersonDarlingNormalCalibration.Probability(1.159R)
+        Assert.AreEqual(0.005001357149892444R, p, 5.0E-15R)
+        Assert.IsFalse(ExcelDnaResultWriter.LegacyPValueIsHighlighted(p, 0.005R, CultureInfo.InvariantCulture), "The fit at the rounded tabulated point is slightly greater than .005.")
+        For Each alpha In {0.01R, 0.05R, 0.1R}
+            Assert.IsTrue(ExcelDnaResultWriter.LegacyPValueIsHighlighted(p, alpha, CultureInfo.InvariantCulture))
+        Next
+    End Sub
 End Class

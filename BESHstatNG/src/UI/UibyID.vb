@@ -158,9 +158,14 @@ Public Class UibyID
     End Sub
     Private Const BoxPlotLegacyPaletteIndex As Integer = 4
     Private ReadOnly executionDispatcher As New WindowsExecutionDispatcher()
-    Private optionalOutputBook As Workbook, optionalOutputSheet As Worksheet
-    Private optionalOutputKind As Integer
-    Private optionalOutputAddress As String
+    Private optionalDestination As OptionalChartDestinationSnapshot
+    Private optionalChartOperations As OptionalChartCaptureOperations
+    Friend Property OptionalChartOperationsFactory As Func(Of OptionalChartCaptureOperations)
+    Friend ReadOnly Property CapturedOptionalDestination As OptionalChartDestinationSnapshot
+        Get
+            Return optionalDestination
+        End Get
+    End Property
     Private optionalChartRun As OptionalChartInputGuard
     Private executionRun As WindowsExecutionRun
     Private executionPanel As System.Windows.Forms.TableLayoutPanel
@@ -506,76 +511,169 @@ Public Class UibyID
     End Function
 
     Friend Function CaptureOptionalChartInput(twoSamples As Boolean) As OptionalChartInputGuard
+        If optionalChartRun IsNot Nothing Then Throw New InvalidOperationException("An analysis is already running on this form.")
+        ResetOptionalDestination()
+        Dim kind = SelectedOptionalDestination(), firstRequired = twoSamples OrElse Me.optByID.Checked
         Dim version = dunnettChoiceVersion, stamp = OptionalChartUiStamp()
-        Dim firstContext = Me.RefEdit1.ExcelWorkBook, secondContext = Me.RefEdit2.ExcelWorkBook, outputContext = Me.RefEditOutput.ExcelWorkBook
-        Dim document As WindowsDocumentLifecycle = Nothing
-        Dim sources As New List(Of DocumentLifecycleLease)
-        Dim destination As WindowsDocumentLifecycle = Nothing
+        Dim controlsCurrent = CaptureOptionalControlVersions(firstRequired, kind)
+        Dim document As WindowsDocumentLifecycle = Nothing, destination As WindowsDocumentLifecycle = Nothing
+        Dim guard As OptionalChartInputGuard = Nothing, sources As New List(Of DocumentLifecycleLease)
         Try
-            If OptionalChartLifecycle IsNot Nothing Then
+            If OptionalChartLifecycle IsNot Nothing AndAlso OptionalChartOperationsFactory Is Nothing Then
+                'Retained legacy lifecycle hook; destination tests use the production branch below.
                 document = OptionalChartLifecycle.Invoke()
                 destination = If(OptionalChartDestination Is Nothing, New WindowsDocumentLifecycle, OptionalChartDestination.Invoke())
             Else
-                document = WindowsDocumentLifecycle.Create(AppGlobals.app)
-                destination = WindowsDocumentLifecycle.Create(AppGlobals.app, outputOnly:=True)
-                'The selected controls retain explicit workbook/sheet context.
-                Dim sourceSheet = WorksheetFromRefAdress(Me.RefEdit2.InputAddress(), Me.RefEdit2.ExcelWorkBook)
-                Dim sourceBook = DirectCast(sourceSheet.Parent, Workbook)
-                sources.Add(document.Watch(Function() WindowsDocumentLifecycle.Observe(AppGlobals.app, sourceBook, sourceSheet)))
-                If twoSamples OrElse Me.optByID.Checked Then
-                    Dim firstSheet = WorksheetFromRefAdress(Me.RefEdit1.InputAddress(), Me.RefEdit1.ExcelWorkBook)
-                    Dim firstBook = DirectCast(firstSheet.Parent, Workbook)
-                    sources.Add(document.Watch(Function() WindowsDocumentLifecycle.Observe(AppGlobals.app, firstBook, firstSheet)))
-                End If
-                optionalOutputKind = SelectedOptionalDestination()
-                optionalOutputAddress = Me.RefEditOutput.OutputAddress()
-                optionalOutputBook = DirectCast(AppGlobals.app.ActiveWorkbook, Workbook)
-                optionalOutputSheet = Nothing
-                If Not Me.optWorkbook.Checked AndAlso Not Me.optWorksheet.Checked Then
-                    Dim targetSheet = WorksheetFromRefAdress(Me.RefEditOutput.OutputAddress(), Me.RefEditOutput.ExcelWorkBook)
-                    Dim targetBook = DirectCast(targetSheet.Parent, Workbook)
-                    optionalOutputBook = targetBook : optionalOutputSheet = targetSheet
-                    destination.Watch(Function() WindowsDocumentLifecycle.Observe(AppGlobals.app, targetBook, targetSheet))
-                ElseIf Me.optWorksheet.Checked Then
-                    Dim targetBook = optionalOutputBook
-                    destination.Watch(Function() WindowsDocumentLifecycle.Observe(AppGlobals.app, targetBook, Nothing), requiresWorksheet:=False)
+                Dim host = If(OptionalChartOperationsFactory Is Nothing, CreateNativeOptionalChartOperations(), OptionalChartOperationsFactory.Invoke())
+                If host Is Nothing Then Throw New InvalidOperationException("Output capture operations are unavailable.")
+                optionalChartOperations = host
+                document = host.CreateLifecycle(False)
+                destination = host.CreateLifecycle(True)
+                host.CaptureSources.Invoke(document, sources, firstRequired)
+                optionalDestination = OptionalChartDestinationSnapshot.Capture(kind, host.SourceWorkbook, host.ReadOutputAddress, host.ResolveOutput)
+                If kind <> 2 Then
+                    Dim target = optionalDestination
+                    destination.Watch(Function() host.ObserveDestination(target.Workbook, target.Worksheet), requiresWorksheet:=kind = 0)
                 End If
             End If
-            Dim guard = New OptionalChartInputGuard(document, Function() Not IsDisposed AndAlso Object.ReferenceEquals(version, dunnettChoiceVersion) AndAlso stamp = OptionalChartUiStamp() AndAlso Object.ReferenceEquals(firstContext, Me.RefEdit1.ExcelWorkBook) AndAlso Object.ReferenceEquals(secondContext, Me.RefEdit2.ExcelWorkBook) AndAlso Object.ReferenceEquals(outputContext, Me.RefEditOutput.ExcelWorkBook), sources, destination)
-            If OptionalChartLifecycle Is Nothing Then
-                Dim events = DirectCast(AppGlobals.app, AppEvents_Event), ownerThread = System.Threading.Thread.CurrentThread.ManagedThreadId
-                Dim notify As System.Action(Of Object) = Sub(changed)
-                                                             If System.Threading.Thread.CurrentThread.ManagedThreadId <> ownerThread Then
-                                                                 guard.NoticeDataChange(Nothing, Nothing) : Return
-                                                             End If
-                                                             Try
-                                                                 Dim sheet = TryCast(changed, Worksheet)
-                                                                 If sheet IsNot Nothing Then guard.NoticeDataChange(ExcelDnaOutputTargetAdapter.TargetIdentity(sheet.Parent), ExcelDnaOutputTargetAdapter.TargetIdentity(sheet))
-                                                             Catch
-                                                                 guard.NoticeDataChange(Nothing, Nothing)
-                                                             End Try
-                                                         End Sub
-                Dim changedHandler As AppEvents_SheetChangeEventHandler = Sub(sheet, target) notify(sheet)
-                Dim calculatedHandler As AppEvents_SheetCalculateEventHandler = Sub(sheet) notify(sheet)
-                Dim detach As System.Action = Sub()
-                                                  Try : RemoveHandler events.SheetChange, changedHandler : Catch : End Try
-                                                  Try : RemoveHandler events.SheetCalculate, calculatedHandler : Catch : End Try
-                                              End Sub
-                guard.AttachDetach(detach)
-                Try
-                    AddHandler events.SheetChange, changedHandler
-                    AddHandler events.SheetCalculate, calculatedHandler
-                Catch
-                    guard.Dispose() : Throw New DocumentLifecycleException(DocumentInvalidationReason.Unverifiable)
-                End Try
-            End If
+            guard = New OptionalChartInputGuard(document, Function() Not IsDisposed AndAlso Not Disposing AndAlso
+                (Not firstRequired OrElse Object.ReferenceEquals(version, dunnettChoiceVersion)) AndAlso
+                stamp = OptionalChartUiStamp() AndAlso controlsCurrent(), sources, destination)
+            If optionalChartOperations IsNot Nothing Then optionalChartOperations.AttachInputEvents.Invoke(guard)
+            guard.EnsureCurrent()
             Return guard
         Catch
-            document?.Dispose() : destination?.Dispose() : Throw
+            Try
+                If guard IsNot Nothing Then
+                    guard.Dispose()
+                Else
+                    Try : document?.Dispose() : Finally : destination?.Dispose() : End Try
+                End If
+            Finally
+                ResetOptionalDestination()
+            End Try
+            Throw
         End Try
     End Function
+
+    Private Function CaptureOptionalControlVersions(firstRequired As Boolean, kind As Integer) As Func(Of Boolean)
+        Dim selected As New List(Of Excel2007RefEdit) From {Me.RefEdit2}
+        If firstRequired Then selected.Add(Me.RefEdit1)
+        If kind = 0 Then selected.Add(Me.RefEditOutput)
+        Dim books = selected.Select(Function(control) control.ExcelWorkBook).ToArray()
+        Dim generations = selected.Select(Function(control) control.InputGeneration).ToArray()
+        Dim workbookGenerations = selected.Select(Function(control) control.WorkbookGeneration).ToArray()
+        Return Function()
+            For index = 0 To selected.Count - 1
+                Dim control = selected(index)
+                If control.IsDisposed OrElse control.InputGeneration <> generations(index) OrElse
+                    control.WorkbookGeneration <> workbookGenerations(index) OrElse
+                    Not Object.ReferenceEquals(books(index), control.ExcelWorkBook) Then Return False
+            Next
+            Return True
+        End Function
+    End Function
+
+    Private Function CreateNativeOptionalChartOperations() As OptionalChartCaptureOperations
+        Dim sourceBook As Workbook = Nothing
+        Return New OptionalChartCaptureOperations With {
+            .CreateLifecycle = Function(outputOnly) WindowsDocumentLifecycle.Create(AppGlobals.app, outputOnly),
+            .CaptureSources = Sub(document, sources, firstRequired)
+                Dim selectedBook = Me.RefEdit2.ExcelWorkBook
+                If selectedBook Is Nothing Then Throw New ArgumentException("The selected data workbook is unavailable; select the data again.")
+                Dim sourceSheet = WorksheetFromRefAdress(Me.RefEdit2.InputAddress(), selectedBook)
+                sourceBook = DirectCast(sourceSheet.Parent, Workbook)
+                If Not Object.ReferenceEquals(sourceBook, selectedBook) Then Throw New ArgumentException("The selected data workbook changed.")
+                Dim capturedBook = sourceBook
+                sources.Add(document.Watch(Function() WindowsDocumentLifecycle.Observe(AppGlobals.app, capturedBook, sourceSheet)))
+                If firstRequired Then
+                    Dim firstOwner = Me.RefEdit1.ExcelWorkBook
+                    If firstOwner Is Nothing Then Throw New ArgumentException("The selected first input workbook is unavailable; select the input again.")
+                    Dim firstSheet = WorksheetFromRefAdress(Me.RefEdit1.InputAddress(), firstOwner)
+                    Dim firstBook = DirectCast(firstSheet.Parent, Workbook)
+                    If Not Object.ReferenceEquals(firstBook, firstOwner) Then Throw New ArgumentException("The selected first input workbook changed.")
+                    sources.Add(document.Watch(Function() WindowsDocumentLifecycle.Observe(AppGlobals.app, firstBook, firstSheet)))
+                End If
+            End Sub,
+            .SourceWorkbook = Function() DirectCast(sourceBook, Object),
+            .ReadOutputAddress = Function() Me.RefEditOutput.OutputAddress(),
+            .ResolveOutput = Function(address)
+                Dim selectedBook = Me.RefEditOutput.ExcelWorkBook
+                If selectedBook Is Nothing Then Throw New ArgumentException("The selected output workbook is unavailable; select an output cell again.")
+                Dim sheet = WorksheetFromRefAdress(address, selectedBook), book = DirectCast(sheet.Parent, Workbook)
+                If Not Object.ReferenceEquals(book, selectedBook) Then Throw New ArgumentException("The selected output workbook changed.")
+                Return Tuple.Create(DirectCast(book, Object), DirectCast(sheet, Object))
+            End Function,
+            .ObserveDestination = Function(book, sheet) WindowsDocumentLifecycle.Observe(AppGlobals.app, DirectCast(book, Workbook), DirectCast(sheet, Worksheet)),
+            .AttachInputEvents = AddressOf AttachOptionalInputEvents,
+            .NewWorkbookWriter = Function()
+                Dim writer As New ExcelDnaResultWriter
+                writer.wb = AppGlobals.app.Workbooks.Add()
+                writer.ws = DirectCast(writer.wb.Worksheets(1), Worksheet)
+                Return writer
+            End Function,
+            .NewWorksheetWriter = Function(book)
+                Dim selectedBook = DirectCast(book, Workbook)
+                If selectedBook Is Nothing OrElse Not Object.ReferenceEquals(selectedBook.Application.Workbooks.Item(selectedBook.Name), selectedBook) Then Throw New ArgumentException("The selected destination workbook is no longer available.")
+                Dim writer As New ExcelDnaResultWriter With {.wb = selectedBook}
+                writer.ws = DirectCast(selectedBook.Worksheets.Add(), Worksheet)
+                Return writer
+            End Function,
+            .RangeWriter = Function(book, sheet, address)
+                Dim writer As New ExcelDnaResultWriter With {.wb = DirectCast(book, Workbook), .ws = DirectCast(sheet, Worksheet)}
+                Dim range = writer.ws.Range(address)
+                writer.setRowPointer(range.Row) : writer.setColumnPointer(range.Column)
+                Return writer
+            End Function,
+            .WriterTarget = Function(writer)
+                Dim sheet = writer.ws, book = DirectCast(sheet.Parent, Workbook)
+                If ExcelDnaOutputTargetAdapter.TargetIdentity(book) <> ExcelDnaOutputTargetAdapter.TargetIdentity(writer.wb) Then Throw New ArgumentException("The output writer workbook changed.")
+                Return Tuple.Create(DirectCast(writer.wb, Object), DirectCast(sheet, Object))
+            End Function}
+    End Function
+
+    Private Sub AttachOptionalInputEvents(guard As OptionalChartInputGuard)
+        Dim events = DirectCast(AppGlobals.app, AppEvents_Event), ownerThread = System.Threading.Thread.CurrentThread.ManagedThreadId
+        Dim notify As System.Action(Of Object) = Sub(changed)
+            If System.Threading.Thread.CurrentThread.ManagedThreadId <> ownerThread Then
+                guard.NoticeDataChange(Nothing, Nothing) : Return
+            End If
+            Try
+                Dim sheet = TryCast(changed, Worksheet)
+                If sheet IsNot Nothing Then guard.NoticeDataChange(ExcelDnaOutputTargetAdapter.TargetIdentity(sheet.Parent), ExcelDnaOutputTargetAdapter.TargetIdentity(sheet))
+            Catch
+                guard.NoticeDataChange(Nothing, Nothing)
+            End Try
+        End Sub
+        Dim changedHandler As AppEvents_SheetChangeEventHandler = Sub(sheet, target) notify(sheet)
+        Dim calculatedHandler As AppEvents_SheetCalculateEventHandler = Sub(sheet) notify(sheet)
+        Dim detach As System.Action = Sub()
+            Try : RemoveHandler events.SheetChange, changedHandler : Catch : End Try
+            Try : RemoveHandler events.SheetCalculate, calculatedHandler : Catch : End Try
+        End Sub
+        guard.AttachDetach(detach)
+        Try
+            AddHandler events.SheetChange, changedHandler
+            AddHandler events.SheetCalculate, calculatedHandler
+        Catch
+            guard.Dispose() : Throw New DocumentLifecycleException(DocumentInvalidationReason.Unverifiable)
+        End Try
+    End Sub
+
+    Private Sub ResetOptionalDestination()
+        optionalDestination = Nothing : optionalChartOperations = Nothing
+    End Sub
+
+    Friend Sub EndOptionalChartRun()
+        Try
+            optionalChartRun?.Dispose()
+        Finally
+            optionalChartRun = Nothing
+            ResetOptionalDestination()
+        End Try
+    End Sub
     Private Function OptionalChartUiStamp() As String
-        Dim stamp=String.Join("|", {Me.RefEdit1.Address, Me.RefEdit2.Address, Me.RefEditOutput.Address, CStr(Me.Tag), CStr(Me.optByID.Checked), CStr(Me.optByColumn.Checked), CStr(Me.optWorksheet.Checked), CStr(Me.optWorkbook.Checked), CStr(Me.ckCochranC.Checked), CStr(GetHomogeneityMethods()), If(Me.Tag = HelpTopic.HomogeneityOfVariance, AppGlobals.DefaultAlpha.ToString(Globalization.CultureInfo.InvariantCulture), ""), CStr(Me.ckEstimateOfShift.Checked), CStr(Me.ckDescriptiveStatistics.Checked), CStr(Me.ckBoxPlot.Checked), Me.spinBtnAlpha.Value.ToString(Globalization.CultureInfo.InvariantCulture)})
+        Dim stamp=String.Join("|", {If(Me.Tag = HelpTopic.MannWhitneyTest OrElse Me.optByID.Checked, Me.RefEdit1.Address, ""), Me.RefEdit2.Address, If(SelectedOptionalDestination() = 0, Me.RefEditOutput.Address, ""), CStr(Me.Tag), CStr(Me.optByID.Checked), CStr(Me.optByColumn.Checked), CStr(Me.optWorksheet.Checked), CStr(Me.optWorkbook.Checked), CStr(Me.ckCochranC.Checked), CStr(GetHomogeneityMethods()), If(Me.Tag = HelpTopic.HomogeneityOfVariance, AppGlobals.DefaultAlpha.ToString(Globalization.CultureInfo.InvariantCulture), ""), CStr(Me.ckEstimateOfShift.Checked), CStr(Me.ckDescriptiveStatistics.Checked), CStr(Me.ckBoxPlot.Checked), Me.spinBtnAlpha.Value.ToString(Globalization.CultureInfo.InvariantCulture)})
         If Me.Tag=HelpTopic.NormalityTests AndAlso Me.ckKolmogorovSmirnov.Checked Then stamp &= "|KS|" & String.Join("|",{Me.cmbKsNullMode.SelectedIndex.ToString(),Me.txtKsMean.Text,Me.txtKsStandardDeviation.Text,Me.cmbKsReplicates.SelectedIndex.ToString(),AppGlobals.DefaultAlpha.ToString(Globalization.CultureInfo.InvariantCulture)})
         If Me.Tag=HelpTopic.UnivariateOutliers AndAlso Me.optGrubbs.Checked Then stamp &= "|Grubbs|" & String.Join("|",{CStr(Me.optGrubbs.Checked),CStr(Me.optRosner.Checked),CStr(Me.ckDescriptive_Outliers.Checked),CStr(Me.ckBoxPlot_Outliers.Checked),Me.spinBtnAlphaOutliers.Value.ToString(Globalization.CultureInfo.InvariantCulture)})
         Return stamp
@@ -596,16 +694,31 @@ Public Class UibyID
     Friend Function SelectedOptionalDestination() As Integer
         Return If(Me.optWorkbook.Checked, 2, If(Me.optWorksheet.Checked, 1, 0))
     End Function
+    Private Function UsesOptionalChartRun() As Boolean
+        Return Me.Tag = HelpTopic.MannWhitneyTest OrElse (Me.Tag = HelpTopic.HomogeneityOfVariance AndAlso Me.ckCochranC.Checked) OrElse
+            (Me.Tag = HelpTopic.NormalityTests AndAlso Me.ckKolmogorovSmirnov.Checked) OrElse (Me.Tag = HelpTopic.UnivariateOutliers AndAlso Me.optGrubbs.Checked)
+    End Function
     Friend Function BeginOptionalChartRun() As OptionalChartInputGuard
         If optionalChartRun IsNot Nothing Then Throw New InvalidOperationException("An analysis is already running on this form.")
-        If Me.Tag <> HelpTopic.MannWhitneyTest AndAlso Not (Me.Tag = HelpTopic.HomogeneityOfVariance AndAlso Me.ckCochranC.Checked) AndAlso Not (Me.Tag=HelpTopic.NormalityTests AndAlso Me.ckKolmogorovSmirnov.Checked) AndAlso Not (Me.Tag=HelpTopic.UnivariateOutliers AndAlso Me.optGrubbs.Checked) Then Return Nothing
+        If Not UsesOptionalChartRun() Then
+            ResetOptionalDestination() : Return Nothing
+        End If
         optionalChartRun = CaptureOptionalChartInput(Me.Tag = HelpTopic.MannWhitneyTest)
         Return optionalChartRun
     End Function
     Private Sub BindOptionalOutput(guard As OptionalChartInputGuard, writer As ExcelDnaResultWriter)
         If guard Is Nothing Then Return
-        Dim sheet = writer.ws, book = DirectCast(sheet.Parent, Workbook)
-        guard.WatchOutput(Function() WindowsDocumentLifecycle.Observe(AppGlobals.app, book, sheet))
+        If optionalChartOperations Is Nothing Then
+            Dim sheet = writer.ws, book = DirectCast(sheet.Parent, Workbook)
+            guard.WatchOutput(Function() WindowsDocumentLifecycle.Observe(AppGlobals.app, book, sheet))
+            Return
+        End If
+        Dim target = optionalChartOperations.WriterTarget(writer), captured = optionalDestination
+        If target Is Nothing OrElse target.Item1 Is Nothing OrElse target.Item2 Is Nothing OrElse captured Is Nothing Then Throw New ArgumentException("The created output target is unavailable.")
+        If captured.Kind <> 2 AndAlso Not Object.ReferenceEquals(captured.Workbook, target.Item1) Then Throw New ArgumentException("The output workbook does not match the captured destination.")
+        If captured.Kind = 0 AndAlso Not Object.ReferenceEquals(captured.Worksheet, target.Item2) Then Throw New ArgumentException("The output worksheet does not match the captured destination.")
+        Dim host = optionalChartOperations
+        guard.WatchOutput(Function() host.ObserveDestination(target.Item1, target.Item2))
     End Sub
     Private Sub OptionalChartFailure(failure As Exception)
         Try
@@ -868,14 +981,14 @@ Public Class UibyID
     End Function
 
     Private Sub ExecutionFormClosing(sender As Object, e As FormClosingEventArgs) Handles Me.FormClosing
-        optionalChartRun?.Dispose()
+        EndOptionalChartRun()
         If executionRun Is Nothing Then Return
         e.Cancel = True
         executionRun.Execution.RequestCancellation()
     End Sub
 
     Private Sub ExecutionFormDisposed(sender As Object, e As System.EventArgs) Handles Me.Disposed
-        optionalChartRun?.Dispose()
+        EndOptionalChartRun()
         executionRun?.Execution.RequestCancellation()
         executionRun?.Lifecycle?.Dispose()
     End Sub
@@ -1054,8 +1167,7 @@ Public Class UibyID
             End If
         Finally
             inputContextCheck = Nothing
-            optionalChartRun?.Dispose() : optionalChartRun = Nothing
-            optionalOutputBook = Nothing : optionalOutputSheet = Nothing
+            EndOptionalChartRun()
             If run IsNot Nothing Then
                 If Not run.Execution.Snapshot.IsTerminal Then run.Execution.TryFail(New InvalidOperationException("Invocation did not complete."))
                 Dim terminalFault = If(lastPilotFault, UserFaultMapper.FromOutcome(run.Execution.Snapshot, LastSharedWriteOutcome))
@@ -2291,22 +2403,19 @@ Public Class UibyID
 
     Private Function GetResultWriter() As ExcelDnaResultWriter
         inputContextCheck?.Invoke()
-        Dim WriteRes = New ExcelDnaResultWriter, rRange As Range
+        If IsDisposed OrElse Disposing Then Throw New DocumentLifecycleException(DocumentInvalidationReason.ContextDisposed)
         If optionalChartRun IsNot Nothing Then
-            optionalChartRun.EnsureCurrent()
-            OptionalChartOutput.AcquireTarget(optionalOutputKind,Sub()
-                WriteRes.wb=AppGlobals.app.Workbooks.Add()
-                WriteRes.ws=DirectCast(WriteRes.wb.Worksheets(1),Worksheet)
-            End Sub,Sub()
-                WriteRes.wb=optionalOutputBook
-                WriteRes.ws=DirectCast(WriteRes.wb.Worksheets.Add(),Worksheet)
-            End Sub,Sub()
-                WriteRes.wb=optionalOutputBook : WriteRes.ws=optionalOutputSheet
-                rRange=WriteRes.ws.Range(optionalOutputAddress)
-                WriteRes.setRowPointer(rRange.Row) : WriteRes.setColumnPointer(rRange.Column)
-            End Sub)
-            Return WriteRes
+            Try
+                optionalChartRun.EnsureCurrent()
+                If optionalDestination Is Nothing OrElse optionalChartOperations Is Nothing Then Throw New InvalidOperationException("Capture the selected output destination before acquiring a writer.")
+                Dim host = optionalChartOperations
+                Return optionalDestination.AcquireWriter(host.NewWorkbookWriter, host.NewWorksheetWriter, host.RangeWriter)
+            Catch
+                EndOptionalChartRun()
+                Throw
+            End Try
         End If
+        If UsesOptionalChartRun() Then Throw New InvalidOperationException("Capture a current optional-chart run before acquiring its output writer.")
         Return CreateRefEditResultWriter(Me.optWorkbook.Checked, Me.optWorksheet.Checked, Me.RefEditOutput, Me.RefEdit2.ExcelWorkBook)
     End Function
 

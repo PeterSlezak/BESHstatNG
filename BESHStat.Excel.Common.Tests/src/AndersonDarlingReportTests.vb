@@ -149,4 +149,86 @@ Public Class AndersonDarlingReportTests
             Assert.AreEqual(UdfReportFault.InvalidNumber, AssumptionsUDFsReports.PrepareAndersonDarling(values).Fault)
         Next
     End Sub
+
+    'Literal binary64 observations from the existing frozen heavy_cauchy20 reference.
+    Public Shared Function DistinctBeyondCalibration() As Double()
+        Return New Double() {-12.706204736174696R, -4.1652997700904164R, -2.4142135623730949R, -1.6318516871287894R,
+            -1.1708495661125393R, -0.85408068546346638R, -0.612800788139932R, -0.41421356237309503R,
+            -0.24007875908011606R, -0.078701706824618509R, 0.078701706824618509R, 0.24007875908011589R,
+            0.41421356237309503R, 0.61280078813993211R, 0.85408068546346638R, 1.1708495661125393R,
+            1.6318516871287887R, 2.4142135623730949R, 4.16529977009042R, 12.706204736174696R}
+    End Function
+
+    <DataTestMethod>
+    <DataRow(-1, 0)><DataRow(1, 0)><DataRow(0, 1999)><DataRow(0, 9999)>
+    Public Sub MixedGroupsShowCriticalValueStatusAndTieWarningsInEveryNormalityMode(mode As Integer, replicates As Integer)
+        Dim groups As Double()() = {Ordinary(), Tied(), OutsideCalibration(), DistinctBeyondCalibration(), New Double() {1, 2, 3, 4, 5, 6, 7}}
+        Dim before = groups.Select(Function(values) values.Select(AddressOf BitConverter.DoubleToInt64Bits).ToArray()).ToArray()
+        Dim sources = groups.SelectMany(Function(values, group)
+            Return Enumerable.Range(0, values.Length).Select(Function(row)
+                Return New UnivariateObservationSource(group, row, row + 2, group + 1, 101 + 3 * row, group + 4, "chosen-book", "chosen-sheet", "Data", "D101:H158")
+            End Function)
+        End Function).ToArray()
+        Dim input As New AssumptionReportInput(groups, {"ordinary", "tied", "tail ties", "tail distinct", "short"}, sources)
+        Dim ksOptions As KolmogorovSmirnovNormalityOptions = Nothing
+        If mode >= 0 Then ksOptions = New KolmogorovSmirnovNormalityOptions(CType(mode, KolmogorovSmirnovNormalityMode), 0, 1, If(replicates = 0, 9999, replicates))
+        Dim result = AssumptionReportPolicy.Build(input, New AssumptionReportOptions(AssumptionReportKind.Normality, ksOptions, False, False, 0.05))
+        Assert.IsTrue(result.Success)
+        Dim model = result.Tables(0).ToLegacyTable().ToOutputModel()
+        Assert.AreEqual(10, model.RowCount) : Assert.AreEqual(6, model.ColumnCount)
+        Assert.AreEqual(4593941669734681404L, BitConverter.DoubleToInt64Bits(CDbl(model.Values(8, 1))))
+        Assert.AreEqual(0.980994043178381R, CDbl(model.Values(9, 1)), 5.0E-15R)
+        Assert.AreEqual(0.3777598505628037R, CDbl(model.Values(9, 2)), 5.0E-15R)
+        Dim unaffectedRows = New Integer() {2, 3, 5, 6}, unaffectedBits = New Long() {4606997631293782416L, 4606527333402799333L, 4604235547658404340L, 4604609296467749405L}
+        For i = 0 To unaffectedRows.Length - 1
+            Assert.AreEqual(unaffectedBits(i), BitConverter.DoubleToInt64Bits(CDbl(model.Values(unaffectedRows(i), 1))))
+        Next
+        For Each column In {3, 4}
+            Assert.IsInstanceOfType(model.Values(8, column), GetType(Double))
+            Assert.IsInstanceOfType(model.Values(9, column), GetType(String))
+            StringAssert.StartsWith(CStr(model.Values(7, column)), "Beyond the approximate 0.005 critical value")
+            Assert.AreEqual(model.Values(7, column), model.Values(9, column), "The existing heading and unavailable-p cell carry the Core information.")
+        Next
+        Assert.AreEqual(4613289745008356959L, BitConverter.DoubleToInt64Bits(CDbl(model.Values(8, 3))))
+        Assert.AreEqual(4610595180572905008L, BitConverter.DoubleToInt64Bits(CDbl(model.Values(8, 4))))
+        StringAssert.Contains(CStr(model.Values(9, 3)), "continuous fitted-normal reference")
+        StringAssert.Contains(CStr(model.Values(9, 3)), "rounding or discreteness")
+        Assert.IsFalse(CStr(model.Values(9, 4)).Contains("Ties retained"))
+        Assert.IsFalse(CStr(model.Values(9, 5)).Contains("Beyond the approximate"))
+        Dim tieIssues = result.Validation.Issues.Where(Function(issue) issue.Code = "NORMALITY_AD_TIES").ToArray()
+        Assert.AreEqual(2, tieIssues.Length)
+        Assert.IsTrue(tieIssues.Any(Function(issue) issue.FieldPath.Contains("groups[1]")))
+        Assert.IsTrue(tieIssues.Any(Function(issue) issue.FieldPath.Contains("groups[2]")))
+        Assert.AreEqual(2, result.Validation.Issues.Where(Function(issue) issue.Code = "NORMALITY_AD_CALIBRATION_UNAVAILABLE").Count())
+        Assert.AreEqual(15, model.PvalueCells.Count)
+        CollectionAssert.AreEqual(sources.Select(Function(source) source.WorksheetRow).ToArray(), input.Sources.Select(Function(source) source.WorksheetRow).ToArray())
+        For group = 0 To groups.Length - 1
+            CollectionAssert.AreEqual(before(group), groups(group).Select(AddressOf BitConverter.DoubleToInt64Bits).ToArray())
+            CollectionAssert.AreEqual(before(group), input.Groups(group).Select(AddressOf BitConverter.DoubleToInt64Bits).ToArray())
+        Next
+        Assert.AreEqual(If(mode < 0, 0, groups.Length), result.KolmogorovSmirnov.Count)
+        If mode >= 0 Then
+            For group = 0 To groups.Length - 1
+                Dim ks = result.KolmogorovSmirnov(group)
+                Assert.AreEqual(CType(mode, KolmogorovSmirnovNormalityMode), ks.Mode)
+                CollectionAssert.AreEqual(groups(group), ks.Statistic.OriginalValues)
+                If mode = 0 Then Assert.AreEqual(replicates, ks.Fitted.B)
+            Next
+        End If
+    End Sub
+
+    <DataTestMethod><DataRow(True)><DataRow(False)>
+    Public Sub OutOfDomainUdfProjectionCarriesCoreInformationInExistingSpill(tied As Boolean)
+        Dim sample = If(tied, OutsideCalibration(), DistinctBeyondCalibration()), projection = AssumptionsUDFsReports.PrepareAndersonDarling(sample)
+        Assert.AreEqual(UdfReportFault.None, projection.Fault) : Assert.AreEqual(UdfReportPreparation.Raw, projection.Preparation)
+        Dim model = projection.ToOutputModel()
+        Assert.AreEqual(3, model.RowCount) : Assert.AreEqual(2, model.ColumnCount)
+        Assert.AreEqual(If(tied, 4613289745008356959L, 4610595180572905008L), BitConverter.DoubleToInt64Bits(CDbl(model.Values(1, 1))))
+        Assert.IsInstanceOfType(model.Values(2, 1), GetType(String))
+        StringAssert.StartsWith(CStr(model.Values(2, 1)), "Beyond the approximate 0.005 critical value")
+        StringAssert.Contains(CStr(model.Values(2, 1)), "no p-value or decision is inferred")
+        Assert.AreEqual(tied, CStr(model.Values(2, 1)).Contains("Ties retained"))
+        Assert.AreEqual(1, model.PvalueCells.Count)
+        Assert.AreEqual(2, model.PvalueCells(0).BodyRow) : Assert.AreEqual(2, model.PvalueCells(0).BodyColumn)
+    End Sub
 End Class

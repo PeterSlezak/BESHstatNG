@@ -160,4 +160,70 @@ Public Class AndersonDarlingCalibrationTests
         StringAssert.Contains(result.strSpecialInformation, "continuous fitted-normal reference")
         CollectionAssert.AreEqual(before, values)
     End Sub
+
+    <TestMethod>
+    Public Sub CriticalValueInformationUsesExactBinary64PolicyBoundary()
+        Const phrase As String = "Beyond the approximate 0.005 critical value"
+        Dim edge = 1.159R, edgeBits = BitConverter.DoubleToInt64Bits(edge)
+        For Each z In {BitConverter.Int64BitsToDouble(edgeBits - 1), edge}
+            Assert.IsFalse(Double.IsNaN(AndersonDarlingNormalCalibration.Probability(z)), "The exact boundary and its predecessor remain numeric.")
+            Dim fault = AndersonDarlingNormalCalibration.UnavailableInformation(z)
+            Assert.IsFalse(fault.Contains(phrase), "An in-domain probability-arithmetic failure is not beyond critical.")
+            StringAssert.Contains(fault, "probability arithmetic")
+        Next
+        For Each z In {BitConverter.Int64BitsToDouble(edgeBits + 1), 2.0R, Double.MaxValue}
+            Assert.IsTrue(Double.IsNaN(AndersonDarlingNormalCalibration.Probability(z)))
+            Dim information = AndersonDarlingNormalCalibration.UnavailableInformation(z)
+            StringAssert.StartsWith(information, phrase)
+            StringAssert.Contains(information, "Approximate fitted-normal AD calibration unavailable")
+            StringAssert.Contains(information, "no p-value or decision is inferred")
+        Next
+        For Each invalid In {Double.NaN, Double.PositiveInfinity, Double.NegativeInfinity, -Double.Epsilon, -1.0R}
+            Assert.IsFalse(AndersonDarlingNormalCalibration.UnavailableInformation(invalid).Contains(phrase))
+        Next
+    End Sub
+
+    <DataTestMethod>
+    <DataRow("sparse_outlier8", 4613289745008356959L, True)>
+    <DataRow("heavy_cauchy20", 4610595180572905008L, False)>
+    Public Sub BeyondCriticalValueRetainsCertifiedStatisticWithoutProbability(name As String, expectedBits As Long, expectTies As Boolean)
+        Dim sample = Data(Fixture(name)), before = sample.Select(AddressOf BitConverter.DoubleToInt64Bits).ToArray()
+        Dim result = Assumptions.AndersonDarlingTEST(sample)
+        Assert.AreEqual(expectedBits, BitConverter.DoubleToInt64Bits(result.TestStatistics1), "Previously certified statistic remains bit-exact.")
+        Assert.IsTrue(Double.IsNaN(result.Pvalue), "The tabulated critical comparison is not a numeric p-value.")
+        StringAssert.StartsWith(result.strSpecialInformation, "Beyond the approximate 0.005 critical value")
+        StringAssert.Contains(result.strSpecialInformation, "adjusted AD statistic exceeds 1.159")
+        StringAssert.Contains(result.strSpecialInformation, "Approximate fitted-normal AD calibration unavailable")
+        StringAssert.Contains(result.strSpecialInformation, "no p-value or decision is inferred")
+        Assert.AreEqual(expectTies, result.strSpecialInformation.Contains("Ties retained"))
+        If expectTies Then
+            StringAssert.Contains(result.strSpecialInformation, "continuous fitted-normal reference")
+            StringAssert.Contains(result.strSpecialInformation, "rounding or discreteness")
+        Else
+            Assert.AreEqual(sample.Length, sample.Distinct().Count())
+        End If
+        CollectionAssert.AreEqual(before, sample.Select(AddressOf BitConverter.DoubleToInt64Bits).ToArray())
+    End Sub
+
+    <TestMethod>
+    Public Sub CriticalValueInformationNeverQualifiesInvalidOrNumericInDomainInputs()
+        Const phrase As String = "Beyond the approximate 0.005 critical value"
+        For Each sample In {Data(Fixture("ordinary_unsorted20")), New Double() {1, 1, 2, 2, 3, 3, 4, 4}}
+            Dim before = sample.Select(AddressOf BitConverter.DoubleToInt64Bits).ToArray()
+            Dim result = Assumptions.AndersonDarlingTEST(sample)
+            Assert.IsFalse(Double.IsNaN(result.Pvalue))
+            Assert.AreEqual(BitConverter.DoubleToInt64Bits(AndersonDarlingNormalCalibration.Probability(result.TestStatistics1)), BitConverter.DoubleToInt64Bits(result.Pvalue))
+            Assert.IsFalse(If(result.strSpecialInformation, String.Empty).Contains(phrase))
+            CollectionAssert.AreEqual(before, sample.Select(AddressOf BitConverter.DoubleToInt64Bits).ToArray())
+        Next
+        For Each sample In {DirectCast(Nothing, Double()), Array.Empty(Of Double)(), New Double() {1, 2, 3, 4, 5, 6, 7},
+            Enumerable.Repeat(4.0R, 8).ToArray(), New Double(8192) {}, New Double() {1, 2, 3, 4, 5, 6, 7, Double.NaN},
+            New Double() {1, 2, 3, 4, 5, 6, 7, Double.PositiveInfinity}, New Double() {1, 2, 3, 4, 5, 6, 7, Double.NegativeInfinity}}
+            Dim before = If(sample Is Nothing, Nothing, sample.Select(AddressOf BitConverter.DoubleToInt64Bits).ToArray())
+            Dim result = Assumptions.AndersonDarlingTEST(sample)
+            Assert.IsTrue(Double.IsNaN(result.TestStatistics1)) : Assert.IsTrue(Double.IsNaN(result.Pvalue))
+            Assert.IsFalse(result.strSpecialInformation.Contains(phrase))
+            If sample IsNot Nothing Then CollectionAssert.AreEqual(before, sample.Select(AddressOf BitConverter.DoubleToInt64Bits).ToArray())
+        Next
+    End Sub
 End Class
