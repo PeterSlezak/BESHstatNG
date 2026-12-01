@@ -20,8 +20,7 @@ Public Class AssumptionReportTests
         Return New AssumptionReportInput({Sample(n), Sample(n + 2)}, {"Z'eta", "0"})
     End Function
     <DataTestMethod>
-    <DataRow(2)> <DataRow(3)> <DataRow(4)> <DataRow(8)> <DataRow(9)>
-    <DataRow(4999)> <DataRow(5000)> <DataRow(5001)>
+    <DataRow(8)> <DataRow(9)> <DataRow(4999)>
     Public Sub ShippingEligibilityAndNineRows(n As Integer)
         Dim original = Sample(n)
         Dim result = AssumptionReportPolicy.Build(New AssumptionReportInput({original}, {"Name"}), New AssumptionReportOptions(AssumptionReportKind.Normality))
@@ -239,11 +238,14 @@ Public Class AssumptionReportTests
     End Sub
 
     <TestMethod>
-    Public Sub SingleObservationNAAndFreshGroupDiagnosticIsolation()
+    Public Sub SingleObservationHasExplicitAdDomainAndFreshGroupDiagnosticsStayIsolated()
         Dim one = AssumptionReportPolicy.Build(New AssumptionReportInput({New Double() {5}}, {"one"}), New AssumptionReportOptions(AssumptionReportKind.Normality))
         Assert.IsTrue(one.Success)
         Assert.AreEqual(3, one.Validation.Issues.Count)
-        Assert.AreEqual("NA", one.Tables(0).ToArtifact(0).Model.Values(9, 1))
+        For Each row In {7, 8, 9}
+            Assert.AreEqual("Unavailable: fitted-normal AD requires 8 <= n <= 8192.", one.Tables(0).ToArtifact(0).Model.Values(row, 1))
+        Next
+        Assert.IsTrue(one.Validation.Issues.Any(Function(issue) issue.Code = "NORMALITY_AD_NOT_APPLICABLE"))
         Dim failed = AssumptionReportPolicy.Build(New AssumptionReportInput({New Double() {2, 2, 2, 2}, Sample()}, {"bad", "good"}), New AssumptionReportOptions(AssumptionReportKind.Normality))
         Assert.IsFalse(failed.Success)
         Assert.IsTrue(failed.Validation.Issues.Any(Function(i) i.Code = "ASSUMPTION_METHOD_FAILURE" AndAlso i.FieldPath = "groups[0].shapiro"))
@@ -300,5 +302,102 @@ Public Class AssumptionReportTests
         Finally
             Thread.CurrentThread.CurrentCulture = saved
         End Try
+    End Sub
+
+    Private Shared Sub AssertCurrentNormalityLayout(model As ResultTableOutputModel)
+        'The approved report contract retains nine body rows and these p coordinates.
+        Assert.AreEqual(10, model.RowCount)
+        Assert.AreEqual(2, model.ColumnCount)
+        Dim labels = {"Normality Tests", "Shapiro-Wilk test", "Test statistics", "Two-sided P-value",
+            "D'Agostino-Pearson K2 test", "Test statistics", "Two-sided P-value", "Anderson Darling test",
+            "Adjusted AD statistic", "Approximate upper-tail p-value"}
+        For row = 0 To labels.Length - 1
+            Assert.AreEqual(labels(row), model.Values(row, 0), "label " & row.ToString(CultureInfo.InvariantCulture))
+        Next
+        Assert.AreEqual("Name", model.Values(0, 1))
+        CollectionAssert.AreEqual(New Integer() {3, 6, 9}, model.PvalueCells.Select(Function(cell) cell.BodyRow).ToArray())
+        Assert.IsTrue(model.PvalueCells.All(Function(cell) cell.BodyColumn = 2))
+    End Sub
+
+    <DataTestMethod><DataRow(2)><DataRow(3)><DataRow(4)>
+    Public Sub ShortNormalitySamplesKeepMethodSpecificGatesAndExplicitAdUnavailability(n As Integer)
+        Dim original = Sample(n), before = DirectCast(original.Clone(), Double())
+        Dim result = AssumptionReportPolicy.Build(New AssumptionReportInput({original}, {"Name"}), New AssumptionReportOptions(AssumptionReportKind.Normality))
+        Assert.IsTrue(result.Success)
+        Assert.AreEqual(1, result.Tables.Count)
+        Dim model = result.Tables(0).ToLegacyTable().ToOutputModel()
+        AssertCurrentNormalityLayout(model)
+        Dim eligible As New NormalityReportEligibility(n)
+        Assert.AreEqual(n = 4, eligible.Shapiro)
+        Assert.IsFalse(eligible.DAgostino)
+        Assert.IsFalse(eligible.AndersonDarling)
+        If n = 4 Then
+            'Independent base R4.5.1 AS R94 result for the exact compiled Sample(4) bytes.
+            Assert.AreEqual(0.93376028679276979R, CDbl(model.Values(2, 1)), 1.0E-12R)
+            Assert.AreEqual(0.61667181470112487R, CDbl(model.Values(3, 1)), 1.0E-12R)
+            Dim errorText As String = Nothing
+            Dim core = Global.BESHStatNG.Core.assumptions.ShapiroWilk(DirectCast(original.Clone(), Double()), errorText)
+            Assert.AreEqual(core.TestStatistics1, CDbl(model.Values(2, 1)), 1.0E-12R)
+            Assert.AreEqual(core.Pvalue, CDbl(model.Values(3, 1)), 1.0E-12R)
+        Else
+            For Each row In {1, 2, 3}
+                Assert.AreEqual("NA n<4 or n>5000", model.Values(row, 1))
+            Next
+            Assert.IsTrue(result.Validation.Issues.Any(Function(issue) issue.Code = "NORMALITY_SW_NOT_APPLICABLE"))
+        End If
+        For Each row In {4, 5, 6}
+            Assert.AreEqual("NA n<9", model.Values(row, 1))
+        Next
+        For Each row In {7, 8, 9}
+            Assert.AreEqual("Unavailable: fitted-normal AD requires 8 <= n <= 8192.", model.Values(row, 1))
+        Next
+        Assert.IsTrue(result.Validation.Issues.Any(Function(issue) issue.Code = "NORMALITY_DA_NOT_APPLICABLE"))
+        Assert.IsTrue(result.Validation.Issues.Any(Function(issue) issue.Code = "NORMALITY_AD_NOT_APPLICABLE"))
+        CollectionAssert.AreEqual(before, original)
+    End Sub
+
+    'Independent Decimal80/120 central-moment transforms and base R4.5.1 references
+    'use the actual compiled Sample(n) IEEE bytes, not a current-result snapshot.
+    'The accepted DA six-policy correction supplies finite K2/direct chi-square2 SF.
+    'These exact tails are below half the smallest positive binary64 number.
+    <DataTestMethod>
+    <DataRow(5000, 4257.490055442392R, 55.56297604016830R)>
+    <DataRow(5001, 4258.249043508704R, 55.57347779392791R)>
+    Public Sub LargeNormalityReportsKeepCorrectedDaAndCertifiedAdWithoutInventingTailP(n As Integer, expectedDa As Double, expectedAd As Double)
+        Dim original = Sample(n), before = DirectCast(original.Clone(), Double())
+        Dim eligible As New NormalityReportEligibility(n)
+        Assert.IsFalse(eligible.Shapiro)
+        Assert.IsTrue(eligible.DAgostino)
+        Assert.IsTrue(eligible.AndersonDarling)
+        Dim daInput = DirectCast(original.Clone(), Double())
+        Dim da = Global.BESHStatNG.Core.assumptions.DAgostino(daInput, "")
+        Assert.IsNotNull(da)
+        Assert.AreEqual(expectedDa, da.TestStatistics1, 1.0E-8R)
+        Assert.AreEqual(0L, BitConverter.DoubleToInt64Bits(da.Pvalue))
+        CollectionAssert.AreEqual(before, daInput)
+        Dim result = AssumptionReportPolicy.Build(New AssumptionReportInput({original}, {"Name"}), New AssumptionReportOptions(AssumptionReportKind.Normality))
+        Assert.IsTrue(result.Success)
+        result.ThrowIfFailed()
+        Assert.AreEqual(1, result.Tables.Count)
+        Assert.IsFalse(result.Validation.Issues.Any(Function(issue) issue.Code = "ASSUMPTION_CORE_FAILURE" OrElse issue.Code = "NORMALITY_DA_NUMERICAL_UNAVAILABLE"))
+        Dim model = result.Tables(0).ToLegacyTable().ToOutputModel()
+        AssertCurrentNormalityLayout(model)
+        For Each row In {1, 2, 3}
+            Assert.AreEqual("NA n<4 or n>5000", model.Values(row, 1))
+        Next
+        Assert.IsTrue(result.Validation.Issues.Any(Function(issue) issue.Code = "NORMALITY_SW_NOT_APPLICABLE"))
+        Assert.IsInstanceOfType(model.Values(5, 1), GetType(Double))
+        Assert.IsInstanceOfType(model.Values(6, 1), GetType(Double))
+        Assert.AreEqual(expectedDa, CDbl(model.Values(5, 1)), 1.0E-8R)
+        Assert.AreEqual(0L, BitConverter.DoubleToInt64Bits(CDbl(model.Values(6, 1))))
+        Assert.IsInstanceOfType(model.Values(8, 1), GetType(Double))
+        Assert.AreEqual(expectedAd, CDbl(model.Values(8, 1)), (1.0R + expectedAd) / 1.0E10R)
+        For Each row In {7, 9}
+            Assert.IsInstanceOfType(model.Values(row, 1), GetType(String))
+            StringAssert.StartsWith(CStr(model.Values(row, 1)), "Beyond the approximate 0.005 critical value")
+            StringAssert.Contains(CStr(model.Values(row, 1)), "no p-value or decision is inferred")
+        Next
+        Assert.IsTrue(result.Validation.Issues.Any(Function(issue) issue.Code = "NORMALITY_AD_CALIBRATION_UNAVAILABLE"))
+        CollectionAssert.AreEqual(before, original)
     End Sub
 End Class

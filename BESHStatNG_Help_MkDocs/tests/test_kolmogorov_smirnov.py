@@ -11,7 +11,7 @@ class KsDocumentationTests(unittest.TestCase):
         self.assertIn('must not be passed',text)
     def test_canonical_bytes_and_five_generated_revisions(self):
         raw=(DOCS/'_meta/methods.yml').read_bytes()
-        self.assertNotIn(b'\r',raw);self.assertFalse(raw.startswith(b'\xef\xbb\xbf'));self.assertFalse(raw.endswith(b'\n'))
+        self.assertNotIn(b'\r',raw);self.assertFalse(raw.startswith(b'\xef\xbb\xbf'));self.assertTrue(raw.endswith(b'\n'))
         expected=hashlib.sha256(raw).hexdigest()
         paths={'BESHStat.Excel.Common/src/Analysis/GeneratedMethodMetadata.vb':2,'BESHstatNG/src/Help/HelpContext.vb':1,'BESHstatNG/src/Help/HelpLinks.vb':1,'BESHStatNG_Help_MkDocs/docs/assets/javascripts/help-routes.mjs':1}
         for path,count in paths.items():

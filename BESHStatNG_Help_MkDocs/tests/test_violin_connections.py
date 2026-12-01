@@ -8,6 +8,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from violin_control_contract import assert_default_off_controls
 from urllib.parse import unquote, urlsplit
 
 
@@ -71,9 +72,10 @@ class ViolinConnectionsDocumentationTests(unittest.TestCase):
         common = (ROOT / 'BESHStat.Excel.Common/src/Analysis/ViolinConnectionSpec.vb').read_text()
         help_text = (DOCS / 'methods/violin-plot.md').read_text(encoding='utf-8-sig')
         metadata = (DOCS / '_meta/methods.yml').read_text(encoding='utf-8-sig')
+        all_ui_source = '\n'.join(p.read_text(encoding='utf-8-sig')
+                                  for p in (ROOT / 'BESHstatNG/src/UI').glob('UibyID*.vb'))
+        assert_default_off_controls(self, designer, all_ui_source)
         for role in ('Means', 'Minima', 'Maxima'):
-            self.assertIn(f'Me.cbViolinConnect{role}.Checked = False', designer)
-            self.assertIn(f'Me.cbViolinConnect{role}.Text = "Connect {role.lower()}"', designer)
             self.assertIn(f'Connect{role} As Boolean = False', common)
             self.assertIn(f'| Connect {role.lower()} | Cleared |', help_text)
             self.assertIn(f'Connect {role.lower()}', metadata)
@@ -83,6 +85,23 @@ class ViolinConnectionsDocumentationTests(unittest.TestCase):
         self.assertEqual(8, sum(line.startswith(('| Cleared | Cleared |', '| Cleared | Selected |',
                                                '| Selected | Cleared |', '| Selected | Selected |'))
                                 for line in help_text.splitlines()))
+
+    def test_default_guards_reject_checked_states_and_bound_controls(self):
+        designer = (ROOT / 'BESHstatNG/src/UI/UibyID.Designer.vb').read_text(encoding='utf-8-sig')
+        source = '\n'.join(p.read_text(encoding='utf-8-sig')
+                           for p in (ROOT / 'BESHstatNG/src/UI').glob('UibyID*.vb'))
+        for role in ('Means', 'Minima', 'Maxima'):
+            assert_default_off_controls(self, designer, source + f'\nme.cbViolinConnect{role}.checked = false\n')
+            for wrong in (f'\nMe.cbViolinConnect{role}.Checked = True\n',
+                          f'\nme.cbViolinConnect{role}.checked = true\n',
+                          f'\nMe.cbViolinConnect{role}.CheckState = CheckState.Indeterminate\n',
+                          f'\nme.cbViolinConnect{role}.checkstate = checkstate.indeterminate\n',
+                          f'\nMe.cbViolinConnect{role}.DataBindings.Add(binding)\n',
+                          f'\nme.cbViolinConnect{role}.databindings.Add(binding)\n',
+                          f'\nwith me.cbViolinConnect{role}\n    .checked = true\nend with\n',
+                          f'\nwith cbViolinConnect{role}\n    .databindings.Add(binding)\nend with\n'):
+                with self.subTest(role=role, wrong=wrong), self.assertRaises(AssertionError):
+                    assert_default_off_controls(self, designer, source + wrong)
 
     def test_local_links_and_anchors_in_all_affected_built_pages(self):
         site = self.site

@@ -25,7 +25,7 @@ class GraphicalEnhancementDocumentationTests(unittest.TestCase):
         self.assertEqual('12,4,1,0\n3,10,4,1\n0,2,8,14\n',(DOCS/'assets/data/ordinal-association/ordered-three-by-four.csv').read_text())
     def test_canonical_catalog_bytes_and_five_generated_hashes(self):
         data=(DOCS/'_meta/methods.yml').read_bytes()
-        self.assertFalse(data.startswith(b'\xef\xbb\xbf'));self.assertNotIn(b'\r',data);self.assertFalse(data.endswith(b'\n'))
+        self.assertFalse(data.startswith(b'\xef\xbb\xbf'));self.assertNotIn(b'\r',data);self.assertTrue(data.endswith(b'\n'))
         digest=hashlib.sha256(data).hexdigest()
         for path,count in {'BESHStat.Excel.Common/src/Analysis/GeneratedMethodMetadata.vb':2,'BESHstatNG/src/Help/HelpContext.vb':1,'BESHstatNG/src/Help/HelpLinks.vb':1,'BESHStatNG_Help_MkDocs/docs/assets/javascripts/help-routes.mjs':1}.items():
             self.assertEqual([digest]*count,re.findall(r'\b[0-9a-f]{64}\b',(ROOT/path).read_text(encoding='utf-8-sig')))

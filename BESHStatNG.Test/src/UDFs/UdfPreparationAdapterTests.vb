@@ -354,17 +354,21 @@ Public Class UdfPreparationAdapterTests
     End Sub
 
     <TestMethod>
-    Public Sub RegistrationMetadataHasExactly268DistinctWindowsExports()
-        Dim names As New HashSet(Of String)(StringComparer.OrdinalIgnoreCase)
-        For Each type As Type In GetType(UdfLinearAlgebra).Assembly.GetTypes()
-            For Each method As MethodInfo In type.GetMethods(BindingFlags.Public Or BindingFlags.Static Or BindingFlags.DeclaredOnly)
-                Dim attribute As ExcelFunctionAttribute = method.GetCustomAttribute(Of ExcelFunctionAttribute)()
-                If attribute Is Nothing Then Continue For
-                Assert.IsTrue(names.Add(attribute.Name), attribute.Name)
-                Assert.IsTrue(attribute.Name.StartsWith("BESH.", StringComparison.Ordinal))
-            Next
-        Next
-        Assert.AreEqual(268, names.Count)
+    Public Sub RegistrationMetadataMatchesAuthorizedWindowsWorksheetContracts()
+        AuthorizedWindowsWorksheetContracts.AssertRegistration(GetType(UdfLinearAlgebra).Assembly)
+    End Sub
+
+    <DataTestMethod>
+    <DataRow("BESHStatNG.WorksheetFunctions.GLMUDFs", "GLM_REPORT_V1", "BESHStatNG.Excel.Common.PriorWeightReportTablesV1", "Build")>
+    <DataRow("BESHStatNG.WorksheetFunctions.GLMUDFs", "GLM_INFERENCE_V1", "BESHStatNG.Excel.Common.PriorWeightReportTablesV1", "BuildInference")>
+    <DataRow("BESHStatNG.WorksheetFunctions.GLMNbUDFs", "GLMNB_REPORT_V1", "BESHStatNG.Excel.Common.PriorWeightReportTablesV1", "Build")>
+    <DataRow("BESHStatNG.WorksheetFunctions.GLMNbUDFs", "GLMNB_INFERENCE_V1", "BESHStatNG.Excel.Common.PriorWeightReportTablesV1", "BuildInference")>
+    <DataRow("BESHStatNG.WorksheetFunctions.CompoundSymmetryUdfs", "MMRM_CS_INFERENCE_V1", "BESHStatNG.Excel.Common.CompoundSymmetryInputReport", "Build")>
+    <DataRow("BESHStatNG.WorksheetFunctions.CoxUDFs", "COX_PRED_STRATA", "BESHStatNG.Excel.Common.CoxStratifiedPredictionReport", "Create")>
+    Public Sub AddedWorksheetExportsReachApprovedPortableReports(owner As String, member As String, portableOwner As String, portableMember As String)
+        Dim method = GetType(UdfLinearAlgebra).Assembly.GetType(owner, True).GetMethod(member, BindingFlags.Public Or BindingFlags.Static)
+        Assert.IsNotNull(method)
+        Assert.IsTrue(Calls(method).Any(Function(target) target.DeclaringType.FullName = portableOwner AndAlso target.Name = portableMember))
     End Sub
 
     Private Delegate Function BlankProjector(table As Object) As Object(,)

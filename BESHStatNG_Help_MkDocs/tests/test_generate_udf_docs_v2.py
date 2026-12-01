@@ -7,6 +7,8 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
+from authorized_udf_contract import AUTHORIZED_EXPORTS, AUTHORIZED_CATEGORIES, AUTHORIZED_PAGES
 
 ROOT = Path(__file__).resolve().parents[2]
 DOC_ROOT = ROOT / 'BESHStatNG_Help_MkDocs'
@@ -33,13 +35,15 @@ def export_names_from_source():
 
 
 class GenerateUdfDocsTests(unittest.TestCase):
-    def test_current_source_has_268_unique_exports_and_no_missing_udf_docs(self):
+    def test_authorized_export_catalog_has_exact_source_and_documentation_coverage(self):
         count, names = export_names_from_source()
-        self.assertEqual(268, count)
+        self.assertEqual(274, count)
+        self.assertEqual(set(AUTHORIZED_EXPORTS), set(names))
         self.assertEqual(count, len(set(names)))
         parsed = [doc for path in sorted(VB_ROOT.rglob('*.vb')) for doc in udf.parse_udfs_from_vb(path)]
         self.assertCountEqual(names, [doc.excel_name for doc in parsed])
-        self.assertEqual(12, len(set(doc.category for doc in parsed)))
+        self.assertEqual(AUTHORIZED_CATEGORIES, set(doc.category for doc in parsed))
+        self.assertEqual(AUTHORIZED_EXPORTS, {doc.excel_name: doc.category for doc in parsed})
         expected = Counter(names)
         headings = Counter()
         for file in (DOC_ROOT / 'docs/udf').glob('*.md'):
@@ -81,24 +85,34 @@ class GenerateUdfDocsTests(unittest.TestCase):
                 udf._load_methods_yml(broken, DOC_ROOT / 'docs', set(names))
 
     def test_generated_markdown_is_reproducible_and_all_links_exist(self):
-        script = DOC_ROOT / 'generate_udf_docs_v2.py'
+        # Render to scratch while preserving the actual repository link geometry.
+        # Canonical generator --check remains a separate subprocess guard.
         with tempfile.TemporaryDirectory() as folder:
             dest = Path(folder) / 'udf'
-            base = [sys.executable, str(script), '--udfs-dir', str(VB_ROOT),
-                    '--output-dir', str(dest), '--docs-root', str(DOC_ROOT / 'docs')]
-            subprocess.run(base + ['--method-links-yaml', str(LEGACY_LINKS),
-                                   '--methods-yml', str(METHODS)], check=True, capture_output=True)
-            first = {p.name: p.read_bytes() for p in dest.glob('*.md')}
-            self.assertEqual(13, len(first))  # 12 generated group pages + the overview
-            subprocess.run(base + ['--method-links-yaml', str(LEGACY_LINKS),
-                                   '--methods-yml', str(METHODS)], check=True, capture_output=True)
-            self.assertEqual(first, {p.name: p.read_bytes() for p in dest.glob('*.md')})
+            argv = ['generate_udf_docs_v2.py', '--udfs-dir', str(VB_ROOT),
+                    '--output-dir', str(dest), '--docs-root', str(DOC_ROOT / 'docs'),
+                    '--method-links-yaml', str(LEGACY_LINKS), '--methods-yml', str(METHODS)]
+            original_link = udf._md_link
+
+            def logical_link(from_page, relative, docs_root):
+                logical_page = DOC_ROOT / 'docs/udf' / from_page.name
+                return original_link(logical_page, relative, docs_root)
+
+            with patch.object(sys, 'argv', argv), patch.object(udf, '_md_link', logical_link):
+                self.assertEqual(0, udf.main())
+                first = {p.name: p.read_bytes() for p in dest.glob('*.md')}
+                self.assertEqual(AUTHORIZED_PAGES, set(first))
+                self.assertEqual(0, udf.main())
+                self.assertEqual(first, {p.name: p.read_bytes() for p in dest.glob('*.md')})
             self.assertIn('## BESH.PS.SCORES', first['causal-inference.md'].decode('utf-8'))
             self.assertIn('One Way Anova', first['parametric.md'].decode('utf-8'))
             self.assertIn('Two Way Nested Anova', first['parametric.md'].decode('utf-8'))
-            for file in dest.glob('*.md'):
-                for relative in re.findall(r'\]\(([^)#]+\.md)\)', file.read_text(encoding='utf-8')):
-                    self.assertTrue((file.parent / relative).is_file(), f'{file}: broken link {relative}')
+            self.assertIn('## BESH.REGR.MMRM_CS_INFERENCE_V1', first['regression.md'].decode('utf-8'))
+            for name, raw in first.items():
+                logical_page = DOC_ROOT / 'docs/udf' / name
+                for relative in re.findall(r'\]\(([^)#]+\.md)\)', raw.decode('utf-8')):
+                    self.assertTrue((logical_page.parent / relative).is_file(),
+                                    f'{logical_page}: broken link {relative}')
 
     def test_legacy_and_canonical_flags_work_independently(self):
         script = DOC_ROOT / 'generate_udf_docs_v2.py'

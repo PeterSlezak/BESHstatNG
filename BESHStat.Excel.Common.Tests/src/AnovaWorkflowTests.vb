@@ -153,8 +153,26 @@ Public Class AnovaWorkflowTests
     End Sub
 
     <DataTestMethod> <DataRow(0)> <DataRow(1)> <DataRow(2)> <DataRow(3)> <DataRow(4)> <DataRow(5)> <DataRow(6)> <DataRow(7)>
-    <DataRow(8)> <DataRow(9)> <DataRow(10)> <DataRow(11)> <DataRow(12)> <DataRow(13)> <DataRow(14)> <DataRow(15)>
     Public Sub EveryRepeatedFlagPreservesCoreCallAndTableOrder(bits As Integer)
+        Dim matrix = RepeatedMatrix(), copy = DirectCast(matrix.Clone(), Double(,))
+        Dim options As New RepeatedAnovaWorkflowOptions(greenhouseGeisser:=(bits And 1) <> 0, huynhFeldt:=(bits And 2) <> 0, tukey:=(bits And 4) <> 0, mauchly:=(bits And 8) <> 0)
+        Dim result = AnovaWorkflowPolicy.RunRepeated(matrix, {"A", "B", "C"}, options)
+        Assert.IsTrue(result.Success, String.Join(";", result.Validation.Issues.Select(Function(i) i.Message)))
+        Dim expected As New List(Of String) From {"compute"}
+        If (bits And 1) <> 0 Then expected.Add("GreenhouseGeisser")
+        If (bits And 2) <> 0 Then expected.Add("HuyhnFeldt")
+        If (bits And 4) <> 0 Then expected.AddRange({"TukeyKramerRM2", "Tukey"})
+        expected.Add("wrapResults")
+        If (bits And 8) <> 0 Then expected.Add("MauchlyTest")
+        CollectionAssert.AreEqual(expected.ToArray(), result.Calls.ToArray())
+        Assert.AreEqual(1 + If((bits And 4) <> 0, 2, 0) + If((bits And 8) <> 0, 1, 0), result.Tables.Count)
+        CollectionAssert.AreEqual(copy, matrix)
+
+    End Sub
+
+    <DataTestMethod> <DataRow(8)> <DataRow(9)> <DataRow(10)> <DataRow(11)> <DataRow(12)> <DataRow(13)> <DataRow(14)> <DataRow(15)>
+    Public Sub RepeatedSphericityOptionsUseExactTwoContrastGaussianReference(bits As Integer)
+        ' Independently derived q=2 Gaussian law; original 1e-9 budgets retained.
         Dim matrix = RepeatedMatrix(), copy = DirectCast(matrix.Clone(), Double(,))
         Dim options As New RepeatedAnovaWorkflowOptions(greenhouseGeisser:=(bits And 1) <> 0, huynhFeldt:=(bits And 2) <> 0, tukey:=(bits And 4) <> 0, mauchly:=(bits And 8) <> 0)
         Dim result = AnovaWorkflowPolicy.RunRepeated(matrix, {"A", "B", "C"}, options)
@@ -171,8 +189,8 @@ Public Class AnovaWorkflowTests
         If (bits And 8) <> 0 Then
             Dim model = result.Tables.Last().Artifact.Model
             Assert.AreEqual("Mauchly 's Test of Sphericity", model.Values(0, 0))
-            Assert.AreEqual(1.7236099959966962, CDbl(model.Values(1, 1)), 1.0E-9)
-            Assert.AreEqual(0.63169757298113693, CDbl(model.Values(2, 1)), 1.0E-9)
+            Assert.AreEqual(1.7602825491425687R, CDbl(model.Values(1, 1)), 1.0E-9)
+            Assert.AreEqual(0.4147243175425859R, CDbl(model.Values(2, 1)), 1.0E-9)
             Assert.AreEqual(2, model.PvalueCells.Single().BodyRow)
         End If
     End Sub

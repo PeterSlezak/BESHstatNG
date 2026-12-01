@@ -84,3 +84,21 @@ Python/JS/WASM/legacy coverage must be requested through the verification script
 Manual checks remain separate: Windows Ribbon ANOVA/Kruskal output to current
 and new worksheets; Office/WASM selected-range analysis to a new worksheet.
 No live Excel, installer or publishing workflow is launched by these checks.
+
+## Active test contracts and complete censuses
+
+See [active test contracts](active-test-contract-review.md) and its fixed retirement
+map. A complete review includes all five actual managed assemblies, executed
+parameter rows and the three legacy performance cases; no category filter is
+implicit. Preserve every raw failure/attempt and separate historical campaigns
+from active collection. Help/Python subtest and Node results have separate
+censuses. A failing wrapper is fail-fast: execute only the missing remaining
+suites rather than repeat a completed red suite.
+
+For the 04A.80 owner review, use the installed Debug/NoRestore policy and exact
+private run receipts. The root and standalone legacy solutions build under the
+authenticated private-config/packaging/sign/debug-launch/BuildDate omissions;
+these omit no additional active tests. Production framework and source contracts
+remain unchanged. A reviewed local commit receives one complete final managed
+run plus full Help/tooling/Node checks. Existing failures are not suppressed and
+a reduced failure count is not evidence of scientific acceptance.

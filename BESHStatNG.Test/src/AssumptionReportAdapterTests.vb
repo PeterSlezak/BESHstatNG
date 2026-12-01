@@ -103,7 +103,7 @@ Public Class AssumptionReportAdapterTests
 
     <DataTestMethod> <DataRow(False, False, "")> <DataRow(True, False, "")> <DataRow(False, True, "")> <DataRow(True, True, "")>
     <DataRow(False, False, "sk-SK")> <DataRow(True, False, "sk-SK")> <DataRow(False, True, "sk-SK")> <DataRow(True, True, "sk-SK")>
-    Public Sub RealBoxCalculationAndSupplementOrderAreUnchanged(desc As Boolean, box As Boolean, culture As String)
+    Public Sub RealBoxAndSupplementsKeepFrozenNonAdProjectionAndCalibratedLabels(desc As Boolean, box As Boolean, culture As String)
         Dim saved = Thread.CurrentThread.CurrentCulture
         Try
             Thread.CurrentThread.CurrentCulture = CultureInfo.GetCultureInfo(culture)
@@ -120,7 +120,19 @@ Public Class AssumptionReportAdapterTests
             End If
             Dim actual = WindowsAssumptionReportAdapter.Prepare(after, New AssumptionReportOptions(AssumptionReportKind.Normality, descriptive:=desc, boxSummary:=box))
             Assert.AreEqual(expected.Count, actual.Tables.Count)
-            For i = 0 To expected.Count - 1
+            AssertCurrentNormalityAgainstFrozenCompatibleCells(expected(0), actual.Tables(0), False)
+            Dim normality = actual.Tables(0).ToOutputModel()
+            'Independent exact-input Decimal80/120 and R references for the actual
+            'compiled Data(30) sine/cosine groups. Existing frozen helpers stay unchanged.
+            Dim adStats = New Double() {0.24589845637391794R, 0.37412989850502315R}
+            Dim adProbabilities = New Double() {0.75798215519825174R, 0.41629346387479152R}
+            For group = 0 To 1
+                Assert.IsInstanceOfType(normality.Values(8, group + 1), GetType(Double))
+                Assert.IsInstanceOfType(normality.Values(9, group + 1), GetType(Double))
+                Assert.AreEqual(adStats(group), CDbl(normality.Values(8, group + 1)), (1.0R + adStats(group)) / 1.0E10R)
+                Assert.AreEqual(adProbabilities(group), CDbl(normality.Values(9, group + 1)), 2.0E-12R)
+            Next
+            For i = 1 To expected.Count - 1
                 Same(expected(i), actual.Tables(i))
             Next
             Assert.AreEqual(box, actual.Box IsNot Nothing)
@@ -145,7 +157,7 @@ Public Class AssumptionReportAdapterTests
     End Sub
 
     <TestMethod>
-    Public Sub ReversedColumnsAndSelectedInputProducerReachActualReportAdapter()
+    Public Sub SelectedReversedColumnsKeepAdmissionOrderAndExplicitAdUnavailable()
         Dim first As New DataObj(), second As New DataObj()
         first.DataImportRawMatrix(New Object(,) {{"second"}, {12.0}, {Nothing}, {5.0}, {3.0}, {9.0}}, {"second"}, firstSourceRow:=101)
         second.DataImportRawMatrix(New Object(,) {{"first"}, {3.0}, {4.0}, {5.0}, {6.0}, {9.0}}, {"first"}, firstSourceRow:=101)
@@ -153,7 +165,46 @@ Public Class AssumptionReportAdapterTests
         Dim groups = WindowsUnivariateInputAdapter.SelectColumns({first, second}, errorText)
         Assert.IsNotNull(groups)
         Dim before = Copy(groups)
-        Same(LegacyAssumptionCharacterization.RunNormality(before), WindowsAssumptionReportAdapter.Prepare(groups, New AssumptionReportOptions(AssumptionReportKind.Normality)).Tables(0))
+        CollectionAssert.AreEqual(New String() {"second", "first"}, groups.varNames)
+        CollectionAssert.AreEqual(New Double() {12, 5, 3, 9}, groups.X(0))
+        CollectionAssert.AreEqual(New Double() {3, 4, 5, 6, 9}, groups.X(1))
+        Dim expected = LegacyAssumptionCharacterization.RunNormality(before)
+        Dim actual = WindowsAssumptionReportAdapter.Prepare(groups, New AssumptionReportOptions(AssumptionReportKind.Normality))
+        AssertCurrentNormalityAgainstFrozenCompatibleCells(expected, actual.Tables(0), True)
+        SameMutation(before, groups) 'The adapter preserves the original computational scratch sorting contract.
+        Assert.AreEqual(2, actual.Computation.Validation.Issues.Where(Function(issue) issue.Code = "NORMALITY_AD_NOT_APPLICABLE").Count())
         'The legacy grouped object has no row map. No invented provenance is asserted here.
+    End Sub
+
+    Private Shared Sub AssertCurrentNormalityAgainstFrozenCompatibleCells(expected As ResultTable, actual As ResultTable, shortAd As Boolean)
+        'Historical source/bytes remain frozen. Only the exact superseded AD cells
+        'are asserted under their independently approved current contract here.
+        Dim a = expected.ToOutputModel(), b = actual.ToOutputModel()
+        Assert.AreEqual(10, b.RowCount)
+        Assert.AreEqual(a.RowCount, b.RowCount)
+        Assert.AreEqual(a.ColumnCount, b.ColumnCount)
+        Assert.AreEqual(a.HeaderTopRows, b.HeaderTopRows)
+        Assert.AreEqual(a.HeaderLeftColumns, b.HeaderLeftColumns)
+        Assert.AreEqual(a.TitleRows, b.TitleRows)
+        For row = 0 To a.RowCount - 1
+            For col = 0 To a.ColumnCount - 1
+                If col = 0 AndAlso row = 8 Then
+                    Assert.AreEqual("Adjusted AD statistic", b.Values(row, col))
+                    Assert.IsInstanceOfType(b.Values(row, col), GetType(String))
+                ElseIf col = 0 AndAlso row = 9 Then
+                    Assert.AreEqual("Approximate upper-tail p-value", b.Values(row, col))
+                    Assert.IsInstanceOfType(b.Values(row, col), GetType(String))
+                ElseIf shortAd AndAlso col > 0 AndAlso row >= 7 Then
+                    Assert.AreEqual("Unavailable: fitted-normal AD requires 8 <= n <= 8192.", b.Values(row, col))
+                    Assert.IsInstanceOfType(b.Values(row, col), GetType(String))
+                Else
+                    Assert.AreEqual(a.Values(row, col), b.Values(row, col), "cell " & row.ToString() & "," & col.ToString())
+                    If a.Values(row, col) IsNot Nothing Then Assert.AreEqual(a.Values(row, col).GetType(), b.Values(row, col).GetType())
+                End If
+            Next
+        Next
+        CollectionAssert.AreEqual(a.PvalueCells.Select(Function(cell) cell.BodyRow).ToArray(), b.PvalueCells.Select(Function(cell) cell.BodyRow).ToArray())
+        CollectionAssert.AreEqual(a.PvalueCells.Select(Function(cell) cell.BodyColumn).ToArray(), b.PvalueCells.Select(Function(cell) cell.BodyColumn).ToArray())
+        Assert.AreEqual(expected.bLeftHeaderAdjustUp, actual.bLeftHeaderAdjustUp)
     End Sub
 End Class

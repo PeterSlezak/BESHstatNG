@@ -140,7 +140,7 @@ Public Class ExecutionAdapterTests
     End Sub
 
     <TestMethod>
-    Public Sub PilotFormHasNoDemoControlsOrArtificialNormalDelayAndKeepsUiOwnership()
+    Public Sub PilotAndCapturedAnovaExecutionKeepUiOwnershipAndCancellation()
         Dim directory = New DirectoryInfo(AppDomain.CurrentDomain.BaseDirectory)
         While directory IsNot Nothing AndAlso Not File.Exists(Path.Combine(directory.FullName, "AGENTS.md"))
             directory = directory.Parent
@@ -150,7 +150,16 @@ Public Class ExecutionAdapterTests
         Assert.IsFalse(source.Contains("executionDemo"))
         Assert.IsFalse(source.Contains("Safe yielding demo before run"))
         Assert.IsFalse(source.Contains("Task.Delay("))
-        Assert.IsFalse(source.Contains("Task.Run("))
+        Dim pilot = System.Text.RegularExpressions.Regex.Match(source, "(?ms)^    Private Async Sub btCompute_Click\(.*?^    End Sub").Value
+        Assert.IsTrue(pilot.Length > 0)
+        Assert.IsFalse(pilot.Contains("Task.Run("))
+        Dim capturedAnova = System.Text.RegularExpressions.Regex.Match(source, "(?ms)^    Private Async Function RunOneWayANOVAThroughSharedLayer\(.*?^    End Function").Value
+        Assert.IsTrue(capturedAnova.Length > 0)
+        Assert.AreEqual(1, System.Text.RegularExpressions.Regex.Matches(source, "Task\.Run\(").Count)
+        Assert.IsTrue(capturedAnova.Contains("Task.Run(Function() WindowsAnovaWorkflowAdapter.AnalyzeCapturedGrouped(captured, options, token))"))
+        Assert.IsTrue(capturedAnova.Contains("Dim captured = WindowsAnovaWorkflowAdapter.CaptureDunnettInput(data)"))
+        Assert.IsTrue(capturedAnova.Contains("Dim token = executionRun.Execution.Token"))
+        Assert.IsTrue(capturedAnova.Contains("executionRun.Lifecycle.EnsureCurrent()"))
         StringAssert.Contains(source, "WindowsFormsSynchronizationContext")
         StringAssert.Contains(source, "Task.Yield()")
         StringAssert.Contains(source, "ExecutionFormClosing")

@@ -51,7 +51,7 @@ End Class
 
 <TestClass>
 Public Class SurvivalWorkflowWorkflowTests
-    <DataTestMethod><DynamicData(NameOf(SurvivalWorkflowFixture.Cases), GetType(SurvivalWorkflowFixture), DynamicDataSourceType.Method)>
+    <DataTestMethod><DynamicData(NameOf(WeightedLogrankWorkflowReference.UnchangedCases), GetType(WeightedLogrankWorkflowReference), DynamicDataSourceType.Method)>
     Public Sub ActualCommonCoreReportRouteMatchesPrechange(key As String)
         Dim saved = CultureInfo.CurrentCulture
         Try

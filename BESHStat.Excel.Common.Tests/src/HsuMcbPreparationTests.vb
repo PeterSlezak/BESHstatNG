@@ -94,9 +94,55 @@ Public Class HsuMcbPreparationTests
         End If
     End Sub
     <TestMethod>
-    Public Sub LegacyConstructorAbiInvalidOptionsCancellationAndUnavailableFamily()
-        Dim signatures=GetType(AnovaGroupedWorkflowOptions).GetConstructors().Select(Function(c) c.GetParameters().Length).ToArray()
-        CollectionAssert.AreEquivalent(New Integer(){11,12,13},signatures)
+    Public Sub GroupedOptionConstructorsPreserveAuthorizedSignaturesDefaultsAndFailureBoundaries()
+        ' The Cochran overload was added in the accepted shared-report change;
+        ' all three previous constructors and their optional metadata survive.
+        Dim suffixTypes As Type() = {GetType(Double), GetType(Boolean), GetType(Boolean), GetType(Boolean), GetType(Boolean), GetType(Boolean), GetType(Boolean), GetType(HomogeneityMethods), GetType(Boolean), GetType(Boolean)}
+        Dim suffixNames As String() = {"alpha", "welch", "lsd", "bonferroni", "tukey", "gamesHowell", "dunn", "homogeneity", "descriptive", "boxSummary"}
+        Dim suffixDefaults As Object() = {0.05R, False, False, False, False, False, True, HomogeneityMethods.None, False, False}
+        Dim constructors = GetType(AnovaGroupedWorkflowOptions).GetConstructors()
+        Assert.AreEqual(4, constructors.Length)
+        For addedRoles As Integer = 0 To 3
+            Dim leadingTypes As New Collections.Generic.List(Of Type) From {GetType(SpreadsheetAnalysisKind)}
+            Dim leadingNames As New Collections.Generic.List(Of String) From {"kind"}
+            If addedRoles >= 1 Then leadingTypes.Add(GetType(DunnettOptions)) : leadingNames.Add("dunnett")
+            If addedRoles >= 2 Then leadingTypes.Add(GetType(HsuMcbOptions)) : leadingNames.Add("hsuMcb")
+            If addedRoles >= 3 Then leadingTypes.Add(GetType(CochranCOptions)) : leadingNames.Add("cochranC")
+            Dim constructor = GetType(AnovaGroupedWorkflowOptions).GetConstructor(leadingTypes.Concat(suffixTypes).ToArray())
+            Assert.IsNotNull(constructor, "Every independently specified public signature must remain available.")
+            Assert.IsTrue(constructor.IsPublic)
+            Dim parameters = constructor.GetParameters()
+            CollectionAssert.AreEqual(leadingNames.Concat(suffixNames).ToArray(), parameters.Select(Function(value) value.Name).ToArray())
+            For index As Integer = 0 To leadingTypes.Count - 1
+                Assert.IsFalse(parameters(index).IsOptional)
+                Assert.IsFalse(parameters(index).HasDefaultValue)
+            Next
+            For index As Integer = 0 To suffixTypes.Length - 1
+                Dim parameter = parameters(leadingTypes.Count + index)
+                Assert.IsTrue(parameter.IsOptional)
+                Assert.IsTrue(parameter.HasDefaultValue)
+                If suffixTypes(index).IsEnum Then
+                    Assert.AreEqual(CInt(HomogeneityMethods.None), Convert.ToInt32(parameter.DefaultValue, CultureInfo.InvariantCulture))
+                Else
+                    Assert.AreEqual(suffixDefaults(index), parameter.DefaultValue)
+                End If
+            Next
+        Next
+        Dim defaultOptions As AnovaGroupedWorkflowOptions() = {
+            New AnovaGroupedWorkflowOptions(SpreadsheetAnalysisKind.OneWayAnova),
+            New AnovaGroupedWorkflowOptions(SpreadsheetAnalysisKind.OneWayAnova, DirectCast(Nothing, DunnettOptions)),
+            New AnovaGroupedWorkflowOptions(SpreadsheetAnalysisKind.OneWayAnova, Nothing, DirectCast(Nothing, HsuMcbOptions)),
+            New AnovaGroupedWorkflowOptions(SpreadsheetAnalysisKind.OneWayAnova, Nothing, Nothing, DirectCast(Nothing, CochranCOptions))}
+        For Each optionValue In defaultOptions
+            Assert.AreEqual(SpreadsheetAnalysisKind.OneWayAnova, optionValue.Kind)
+            Assert.AreEqual(0.05R, optionValue.Alpha)
+            Assert.IsFalse(optionValue.Welch OrElse optionValue.Lsd OrElse optionValue.Bonferroni OrElse optionValue.Tukey OrElse optionValue.GamesHowell OrElse optionValue.Descriptive OrElse optionValue.BoxSummary)
+            Assert.IsTrue(optionValue.Dunn)
+            Assert.AreEqual(HomogeneityMethods.None, optionValue.Homogeneity)
+            Assert.IsNull(optionValue.Dunnett) : Assert.IsNull(optionValue.HsuMcb) : Assert.IsNull(optionValue.CochranC)
+        Next
+        Dim cochran As New CochranCOptions()
+        Assert.AreSame(cochran, New AnovaGroupedWorkflowOptions(SpreadsheetAnalysisKind.OneWayAnova, Nothing, Nothing, cochran).CochranC)
         Dim input As New AssumptionReportInput({New Double(){1,1,1},New Double(){2,2,2}}, {"",""})
         Dim options As New AnovaGroupedWorkflowOptions(SpreadsheetAnalysisKind.OneWayAnova,Nothing,New HsuMcbOptions(BestDirection.HighestMean))
         Dim zero=AnovaWorkflowPolicy.RunGrouped(input,options)

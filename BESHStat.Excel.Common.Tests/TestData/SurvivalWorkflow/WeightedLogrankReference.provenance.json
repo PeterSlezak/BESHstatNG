@@ -1,0 +1,54 @@
+{
+  "reference_identity": "weighted-logrank-conditional-riskset-workflow-v1",
+  "reference_field_authority": [
+    {
+      "path": "evidence\\04A48\\scientific-acceptance\\logrank-nested-gh-compat-v1\\independent-b\\logrank-reference\\WEIGHTED_WORKFLOW_POSTIMPLEMENTATION_REVIEW-v1.json",
+      "sha256": "18fce5bb501aac7ef4888faddf384616d503f7fae35ba5469fef2071c18738af",
+      "bytes": 174763
+    },
+    {
+      "path": "evidence\\04A48\\scientific-acceptance\\logrank-nested-gh-compat-v1\\independent-b\\logrank-reference\\weighted_workflow_reference_v2.R",
+      "sha256": "ed3b8f06dd6c4af2cf669722e26dd83b1d19c6e9bc74ba67d920928f4e5046ff",
+      "bytes": 3444
+    },
+    {
+      "path": "evidence\\04A48\\scientific-acceptance\\logrank-nested-gh-compat-v1\\independent-b\\logrank-reference\\weighted-v2\\weighted-reference-summary.csv",
+      "sha256": "53dd59d1eb0f6a75d54243dced50b365035a309f661e688994969ca182e8a082",
+      "bytes": 5233
+    },
+    {
+      "path": "evidence\\04A48\\scientific-acceptance\\logrank-nested-gh-compat-v1\\independent-b\\logrank-reference\\weighted-v2\\weighted-per-time-risksets.csv",
+      "sha256": "05c11f6f318be23fd25c5e5e2cc089006bc2e6fc58f7814905dfec563cd61f30",
+      "bytes": 44495
+    },
+    {
+      "path": "evidence\\04A48\\scientific-acceptance\\logrank-nested-gh-compat-v1\\independent-b\\logrank-reference\\WEIGHTED_EXACT_CASE_INPUTS.json",
+      "sha256": "df9070a4a513a1548d8e981dff4302a9c73a583090f823546821a08b93629e41",
+      "bytes": 2348
+    },
+    {
+      "path": "evidence\\04A48\\scientific-acceptance\\logrank-nested-gh-compat-v1\\independent-b\\logrank-reference\\CURRENT_EXACT_LOGRANK_POSTIMAGE\\actual.json",
+      "sha256": "a2e8b6762f354d9599723e286b0fe3d9f831ded51b9df3fedfd4d2557d9cea0a",
+      "bytes": 370508
+    },
+    {
+      "path": "evidence\\04A48\\scientific-acceptance\\logrank-nested-gh-compat-v1\\independent-b\\logrank-reference\\WEIGHTED_REFERENCE_EXECUTION-v2.json",
+      "sha256": "f25f987799c081d7097b2d38552b8ec0ba2104a414bb13459847d69ad8d5339b",
+      "bytes": 761
+    }
+  ],
+  "originals_unchanged": true,
+  "native": false,
+  "independent_limits": [
+    "Gehan/Tarone/modifiedPeto matchstatedconditionalhypergeometric weighted-score arithmetic; no fullasymptotic/finite-sample calibration claim",
+    "R survivalrho0/rho1 independentlyconfirmsstandardlogrank/Petostatistics onthese actualdatasets",
+    "O/EHR pointestimator and displayedCI endpoints arithmeticmatchonly; not CoxPHestimate orproof ofintervalcoverage. PH/native/generalC2claims remainOPEN."
+  ],
+  "independent_reference_fixture_sha256": "74d2cfda30e68cef71fca6d57afb12de15f00b8a3b40e17ca352bbf3769b2d49",
+  "original_cell_pin_fixture_sha256": "73c7f7fa952c3fe7dca405107cb29fc85bf2ed511197640489c4087f857a3d53",
+  "original_fixture_count": 56,
+  "explicit_corrected_cell_pin_count": 216,
+  "corrected_expected_formula": "Full original capture clone, exact original byte/cell/shape pins verified, only named independently referenced risk-set cells replaced in memory. Unchanged original AssertCapture compares all cells/arrays/metadata. No original file is rewritten.",
+  "controlled_negative_probe": "Original old risk-set outputs must raise AssertFailedException under the prospective independent expectation and unchanged comparator.",
+  "runtime_display": "Independent CI endpoints converted to Single and formatted using actual culture/runtime per preserved display contract; no subject-derived expectations."
+}

@@ -152,7 +152,7 @@ Public Class Assumptions_Exact_Numeric_Tests
 
     <TestCategory("Assumptions")>
     <TestMethod()>
-    Public Sub MauchlyTest_matches_reference()
+    Public Sub MauchlyTwoContrastGaussianNullMatchesExactReference()
         Dim data(,) As Double = {
                 {1, 1.2, 1.1},
                 {0.9, 1.1, 1},
@@ -161,8 +161,13 @@ Public Class Assumptions_Exact_Numeric_Tests
                 {0.95, 1.05, 1},
                 {1.2, 1.25, 1.3}
             }
+        ' Independent exact binary64 Fraction scatter, 160/220-digit Decimal
+        ' reference: W=12(ac-b^2)/(3a+c)^2, statistic=-(n-2)lnW, p=W^2.
+        ' The exact tail law assumes independent spherical Gaussian contrasts.
+        Dim original = DirectCast(data.Clone(), Double(,))
         Dim res = AssumptionsApi.MauchlyTest(data)
-        AssumptionsExactTestHelpers.AssertTestResult(res, 1.7236099959966962, 0.63169757298113693, 0.000000001, 0.000000001)
+        AssumptionsExactTestHelpers.AssertTestResult(res, 1.7602825491425687R, 0.4147243175425859R, 0.000000001, 0.000000001)
+        CollectionAssert.AreEqual(original, data)
     End Sub
 
     <TestCategory("Assumptions")>

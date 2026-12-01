@@ -15,6 +15,8 @@ Imports BESHStatNG.Core.StatisticalProcessControl
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
 
 Imports System.Text.RegularExpressions
+Imports System.Reflection
+Imports System.Reflection.Emit
 
 <TestClass>
 Public Class ControlChartPreparationAdapterTests
@@ -30,15 +32,11 @@ Public Class ControlChartPreparationAdapterTests
 {"BuildChartParameters","bb55013ac97df1d8ea8976c8f93eb12188829dba8d26e6a0bc0c8d50eed0f61a"},
 {"LoadSelectedRulePreset","ab145bbf162e03a18c942b25ffb5270b12573b42246e9d2e3aff88c755172ed0"},
 {"btCompute_Click","86baa5a6773a4d4eba8e306b9892389a5f7b5dee83f178aabdbcc7365b2f41ef"},
-{"WriteResultsToNewWorkbook","0e623c8c0c8c0907e100525e689126647c0f66484f05586561b9cd4b9e0b876c"},
 {"ReadObjectColumn","771162451594b0ff835c4c338f6aeef46a00af98362c7e0901700a96092b5da8"},
 {"ReadNumericColumn","1b910a26388d09d411ac45992413982c57018e68976b753c91fbb9a33b36080f"},
 {"ReadTextColumn","082c938c008e26ac81b3457f12af5350416394dce11ef7f12deee86aceb88ec7"},
 {"NormalizeWorksheetValue","08eeb42394fc366a38a1944556b44a2011045025207e6f46c20eb7649430e6dd"},
-{"IsExclusionIndicator","932ebd562cc55215d472eb12f2cd1d5458f189d21478f23a542085f332dac0f7"},
-{"ParseRuleKind","963d9ca8a625b16c5e6690920913d15dc15d7fbc0f2f76b703def0d2c15a216c"},
-{"ParseRuleSide","5915d9f0e44eaff047b20b96f7a3a95fa840fe3180f93a35d2926ddf2ad5b50a"},
-{"ParseRuleScope","1494a7966ce374dd9b765ccacc1a735a8c15fbbd43405d0ed9010ee71fcdf04b"}}
+{"IsExclusionIndicator","932ebd562cc55215d472eb12f2cd1d5458f189d21478f23a542085f332dac0f7"}}
     Private Shared Function Source() As String
         Dim folder As New DirectoryInfo(AppDomain.CurrentDomain.BaseDirectory)
         While folder IsNot Nothing AndAlso Not File.Exists(Path.Combine(folder.FullName,"AGENTS.md")) : folder=folder.Parent : End While
@@ -82,21 +80,9 @@ Public Class ControlChartPreparationAdapterTests
             ' Compare exact current bytes before following the reviewed namespace-only
             ' source identity to the original entry pin. Existing stale pins stay failing.
             Select Case name
-                Case "WriteResultsToNewWorkbook"
-                    Assert.AreEqual("9d8d9c790618bb77832cbd50531fdc406fb892af1a197768c41cb91eabf7a877", actualSourceHash, "Reviewed namespace source identity")
-                    actualSourceHash = "2b648024ad85103748a6d657ba47025c08ed401dba1e8bc719e8989d9979519f"
                 Case "ReadObjectColumn"
                     Assert.AreEqual("fbce8d94f428334de793cc9fe6a2023c7c99b71a2c89a58f7aedf304d2f0a27c", actualSourceHash, "Reviewed namespace source identity")
                     actualSourceHash = "771162451594b0ff835c4c338f6aeef46a00af98362c7e0901700a96092b5da8"
-                Case "ParseRuleKind"
-                    Assert.AreEqual("156560f9ce0c3474bc85769980a4e8f53e449c2f20927d94fef79e0a51687d0e", actualSourceHash, "Reviewed namespace source identity")
-                    actualSourceHash = "d0bef280b0fb0fa4208c26b371e956b2488bef66a513a8e25be03aa2c08cfa01"
-                Case "ParseRuleSide"
-                    Assert.AreEqual("868bcbc09875894937adae86e3927824590e73a8a8ca83b04036086a8fb6a75c", actualSourceHash, "Reviewed namespace source identity")
-                    actualSourceHash = "2f5a6783d01ae7a97473ebbda2c6c8e55f0f296f9da6b3165bb57be81cb0b458"
-                Case "ParseRuleScope"
-                    Assert.AreEqual("fd3310fabd6f2cdca788fade7024c5838e988f3fa71969fe21857edda0e4f4fd", actualSourceHash, "Reviewed namespace source identity")
-                    actualSourceHash = "48c858ecbbf3c4049596c287b5a8e66131f639ab88065b525d23f47875a5f964"
             End Select
             Assert.AreEqual(Pins(name), actualSourceHash)
         End Using
@@ -158,4 +144,105 @@ Public Class ControlChartPreparationAdapterTests
             Assert.IsTrue(writer.Blocks.Any(Function(b) b.Model.RowCount=model.RowCount AndAlso b.Model.ColumnCount=model.ColumnCount AndAlso Object.Equals(b.Model.Values(0,0),model.Values(0,0))))
         Next
     End Sub
+    <DataTestMethod, DynamicData(NameOf(SpcRuleTextPolicyTests.Mappings), GetType(SpcRuleTextPolicyTests), DynamicDataSourceType.Method)>
+    Public Sub RetainedRuleForwardsReachCommonAndKeepIndependentTypedMappings(name As String, value As String, expected As Object, culture As String)
+        Dim prior = CultureInfo.CurrentCulture
+        Try
+            CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo(culture)
+            Dim method = GetType(Ui21ControlCharts).GetMethod(name, BindingFlags.NonPublic Or BindingFlags.Static)
+            Assert.IsNotNull(method)
+            Assert.IsTrue(method.IsPrivate AndAlso method.IsStatic)
+            Assert.AreEqual(expected.GetType(), method.ReturnType)
+            Dim calls = DeclaredCalls(method).ToArray()
+            Assert.AreEqual(1, calls.Length)
+            Assert.AreEqual(GetType(SpcDialogOptionTextPolicy), calls(0).DeclaringType)
+            Assert.AreEqual(name, calls(0).Name)
+            For Each candidateText As String In New String() {value, "  " & value.ToUpperInvariant() & "  ", vbTab & value & vbTab}
+                Assert.AreEqual(expected, method.Invoke(Nothing, New Object() {candidateText}))
+            Next
+        Finally
+            CultureInfo.CurrentCulture = prior
+        End Try
+    End Sub
+
+    <DataTestMethod, DynamicData(NameOf(SpcRuleTextPolicyTests.Rejections), GetType(SpcRuleTextPolicyTests), DynamicDataSourceType.Method)>
+    Public Sub RetainedRuleForwardsKeepInvalidAndNullErrorContracts(name As String, value As String, culture As String)
+        Dim prior = CultureInfo.CurrentCulture
+        Try
+            CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo(culture)
+            Dim method = GetType(Ui21ControlCharts).GetMethod(name, BindingFlags.NonPublic Or BindingFlags.Static)
+            Assert.IsNotNull(method)
+            SpcRuleTextPolicyTests.AssertRejected(name, value, Sub()
+                Try
+                    method.Invoke(Nothing, New Object() {value})
+                Catch ex As TargetInvocationException
+                    Throw ex.InnerException
+                End Try
+            End Sub)
+        Finally
+            CultureInfo.CurrentCulture = prior
+        End Try
+    End Sub
+
+    <TestMethod>
+    Public Sub ShippingSpcWorkbookKeepsSelectionOrderAndPreparedChartBoundary()
+        Dim body = Regex.Match(Source(), "^    Private Sub WriteResultsToNewWorkbook\(.*?^    End Sub", RegexOptions.Multiline Or RegexOptions.Singleline).Value
+        Assert.IsTrue(body.Length > 0)
+        'The accepted22 postimage changed only the prepared-chart seam. The
+        'approved78 InteropExcel alias is the sole subsequent body spelling change.
+        'Keep full unaffected workbook flow protected alongside behavioral/IL guards.
+        Using hash = SHA256.Create()
+            Dim physicalBodyHash = BitConverter.ToString(hash.ComputeHash(Encoding.UTF8.GetBytes(body))).Replace("-", "").ToLowerInvariant()
+            Assert.AreEqual("9d8d9c790618bb77832cbd50531fdc406fb892af1a197768c41cb91eabf7a877", physicalBodyHash, "Authenticated namespace-qualified workbook source")
+            Dim acceptedBody = body.Replace("InteropExcel.", "Excel.")
+            Dim acceptedBodyHash = BitConverter.ToString(hash.ComputeHash(Encoding.UTF8.GetBytes(acceptedBody))).Replace("-", "").ToLowerInvariant()
+            Assert.AreEqual("2b648024ad85103748a6d657ba47025c08ed401dba1e8bc719e8989d9979519f", acceptedBodyHash, "Accepted prepared-chart workbook postimage")
+        End Using
+        Dim last = body.IndexOf("CreateResultWorkbook()", StringComparison.Ordinal)
+        Assert.IsTrue(last >= 0)
+        For Each role In New String() {"chkWriteSummary", "chkCreateControlCharts", "chkWriteChartData", "chkWriteSignals", "chkWriteSettingsAudit"}
+            Dim offset = body.IndexOf("If " & role & ".Checked Then", StringComparison.Ordinal)
+            Assert.IsTrue(offset > last, role)
+            last = offset
+        Next
+        For Each token In New String() {"SPC Summary", "Control Charts", "Chart Data", "Signals", "Settings and Audit",
+            "SpcResultTables.BuildSummaryTables(result)", "SpcResultTables.BuildChartDataTables(result, separatePanels:=False)",
+            "SpcResultTables.BuildSignalTables(result)", "SpcResultTables.BuildAuditTables(result)",
+            "Dim firstSheetAvailable As Boolean = True", "firstSheetAvailable = False", "If firstOutputSheet Is Nothing Then firstOutputSheet = sheet",
+            "If firstOutputSheet IsNot Nothing Then firstOutputSheet.Activate()", "Catch ex As Exception", "SPC control-chart warning",
+            "The statistical results were calculated, but the Excel chart could not be created: "}
+            Assert.IsTrue(body.Contains(token), token)
+        Next
+        Assert.IsTrue(body.Contains("SpcUnivariateChartProjectionPolicy.Project(result, appearance.UseSequenceValuesForHorizontalAxis)"))
+        Assert.IsTrue(body.Contains("graphics.SpcControlChartExcel.AddCharts(sheet, result, appearance, projection)"))
+        Assert.IsTrue(body.IndexOf("SpcUnivariateChartProjectionPolicy.Project(", StringComparison.Ordinal) < body.IndexOf("graphics.SpcControlChartExcel.AddCharts(", StringComparison.Ordinal))
+        Dim writer = GetType(Ui21ControlCharts).GetMethod("WriteResultsToNewWorkbook", BindingFlags.NonPublic Or BindingFlags.Instance)
+        Dim targets = DeclaredCalls(writer).ToArray()
+        Assert.AreEqual(1, targets.Count(Function(m) m.DeclaringType = GetType(SpcUnivariateChartProjectionPolicy) AndAlso m.Name = "Project"))
+        Assert.AreEqual(1, targets.Count(Function(m) m.DeclaringType = GetType(graphics.SpcControlChartExcel) AndAlso m.Name = "AddCharts" AndAlso m.GetParameters().Length = 4))
+        Assert.IsFalse(targets.Any(Function(m) m.DeclaringType = GetType(SpcEngine) AndAlso (m.Name = "Fit" OrElse m.Name = "Validate")))
+    End Sub
+
+    Private Shared Iterator Function DeclaredCalls(method As MethodInfo) As IEnumerable(Of MethodBase)
+        Dim opcodes = GetType(OpCodes).GetFields(BindingFlags.Public Or BindingFlags.Static).
+            Where(Function(field) field.FieldType Is GetType(OpCode)).Select(Function(field) DirectCast(field.GetValue(Nothing), OpCode)).ToDictionary(Function(code) code.Value)
+        Dim bytes = method.GetMethodBody().GetILAsByteArray(), offset As Integer = 0
+        While offset < bytes.Length
+            Dim key As Short = CShort(bytes(offset)) : offset += 1
+            If key = &HFE Then
+                key = CShort(-512 Or CInt(bytes(offset))) : offset += 1
+            End If
+            Dim code = opcodes(key), size As Integer
+            Select Case code.OperandType
+                Case OperandType.InlineNone : size = 0
+                Case OperandType.ShortInlineBrTarget, OperandType.ShortInlineI, OperandType.ShortInlineVar : size = 1
+                Case OperandType.InlineVar : size = 2
+                Case OperandType.InlineI8, OperandType.InlineR : size = 8
+                Case OperandType.InlineSwitch : size = 4 + 4 * BitConverter.ToInt32(bytes, offset)
+                Case Else : size = 4
+            End Select
+            If code.OperandType = OperandType.InlineMethod Then Yield method.Module.ResolveMethod(BitConverter.ToInt32(bytes, offset))
+            offset += size
+        End While
+    End Function
 End Class

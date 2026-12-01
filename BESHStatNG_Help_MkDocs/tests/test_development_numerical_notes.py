@@ -10,6 +10,7 @@ HELP = Path(__file__).resolve().parents[1]
 ROOT = HELP.parent
 sys.path.insert(0, str(HELP))
 import generate_udf_docs_v2 as generator
+from authorized_udf_contract import AUTHORIZED_EXPORTS, ADDITIVE_EXPORTS
 
 
 class DevelopmentNumericalDocumentationTests(unittest.TestCase):
@@ -19,12 +20,26 @@ class DevelopmentNumericalDocumentationTests(unittest.TestCase):
         before = {d.excel_name: (d.category, copy.deepcopy(d.params), d.returns) for d in docs}
         generator._apply_numerical_notes(docs, HELP/'docs/_meta/udf_numerical_notes.yml')
         self.assertEqual(before, {d.excel_name: (d.category, d.params, d.returns) for d in docs})
-        self.assertEqual(272, len(before))  # Original 268 guard remains untouched and fails separately.
+        self.assertEqual(set(AUTHORIZED_EXPORTS), set(before))
+        self.assertEqual(AUTHORIZED_EXPORTS, {d.excel_name: d.category for d in docs})
         by_name = {d.excel_name: d for d in docs}
+        # These accepted additions have no XML param/returns prose. Actual CLR
+        # arguments/defaults/attributes are independently guarded in the legacy
+        # authorized worksheet registration fixture, rather than invented here.
+        for name in ADDITIVE_EXPORTS:
+            self.assertEqual([], by_name[name].params)
+            self.assertEqual('', by_name[name].returns)
         self.assertIn('P(U1 >= u1_observed)', by_name['BESH.NP.MW_P_EXACT'].remarks)
         self.assertIn('probability-ordering', by_name['BESH.NP.MW_P_EXACT'].remarks)
         self.assertIn('max(0,abs(S)-0.5)^2/V', by_name['BESH.CT.MANTEL_HAENSZEL'].remarks)
-        self.assertIn('not Fisher', by_name['BESH.CT.ODDS_RATIO'].remarks)
+        odds = ' '.join(by_name['BESH.CT.ODDS_RATIO'].remarks.split())
+        self.assertIn('OR=ad/(bc)', odds)
+        self.assertIn('cross-product ratio rather than a conditional likelihood estimate.', odds)
+        self.assertIn('Conditional mid-p endpoints invert fixed-margin noncentral hypergeometric mid-p tails.', odds)
+        self.assertIn('does not guarantee uniform nominal conditional coverage.', odds)
+        self.assertIn('All original endpoint-budget and characterization nonpasses remain.', odds)
+        self.assertIn('without a substituted finite confidence limit.', odds)
+        self.assertIn('Woolf interval retains its separate log-normal definition.', odds)
         self.assertIn('does not add a Rosenbaum', by_name['BESH.PS.TABLE'].remarks)
 
     def test_override_cannot_create_export_or_change_parameters(self):

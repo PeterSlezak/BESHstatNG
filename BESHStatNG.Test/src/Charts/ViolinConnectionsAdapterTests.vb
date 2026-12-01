@@ -8,6 +8,8 @@ Imports System.Reflection
 Imports System.Globalization
 Imports System.IO
 Imports System.Linq
+Imports System.Text.RegularExpressions
+Imports System.ComponentModel
 Imports System.Runtime.Remoting.Messaging
 Imports System.Runtime.Remoting.Proxies
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
@@ -232,7 +234,7 @@ Public Class ViolinConnectionsAdapterTests
     End Sub
 
     <TestMethod>
-    Public Sub CompiledUiFieldsAndSourceWiringPreserveTheExistingChartBoundary()
+    Public Sub CompiledViolinControlsKeepDefaultOffOptionsAndChartOwnership()
         Dim root As New DirectoryInfo(AppDomain.CurrentDomain.BaseDirectory)
         While Not File.Exists(Path.Combine(root.FullName, "AGENTS.md"))
             root = root.Parent
@@ -240,12 +242,35 @@ Public Class ViolinConnectionsAdapterTests
         End While
         Dim source = File.ReadAllText(Path.Combine(root.FullName, "BESHstatNG", "src", "UI", "UibyID.vb"))
         Dim designer = File.ReadAllText(Path.Combine(root.FullName, "BESHstatNG", "src", "UI", "UibyID.Designer.vb"))
+        Dim allUiSource = String.Join(vbLf, Directory.GetFiles(Path.Combine(root.FullName, "BESHstatNG", "src", "UI"), "UibyID*.vb").Select(Function(path) File.ReadAllText(path)))
+        Dim defaultAttribute = DirectCast(TypeDescriptor.GetProperties(GetType(System.Windows.Forms.CheckBox))("Checked").Attributes(GetType(DefaultValueAttribute)), DefaultValueAttribute)
+        Assert.IsNotNull(defaultAttribute)
+        Assert.AreEqual(False, defaultAttribute.Value, "Independent framework checkbox default")
+        Dim labels As New Dictionary(Of String, String) From {{"Means", "Connect means"}, {"Minima", "Connect min"}, {"Maxima", "Connect max"}}
         For Each role In {"Means", "Minima", "Maxima"}
             Dim control = "cbViolinConnect" & role
             Assert.IsNotNull(GetType(UibyID).GetProperty(control, BindingFlags.Instance Or BindingFlags.NonPublic Or BindingFlags.Public))
             StringAssert.Contains(source, ".Connect" & role & " = Me." & control & ".Checked")
-            StringAssert.Contains(designer, "Me." & control & ".Checked = False")
-            StringAssert.Contains(designer, "Me." & control & ".Text = ""Connect " & role.ToLowerInvariant() & """")
+            Assert.AreEqual(GetType(System.Windows.Forms.CheckBox), GetType(UibyID).GetProperty(control, BindingFlags.Instance Or BindingFlags.NonPublic Or BindingFlags.Public).PropertyType)
+            Assert.AreEqual(1, Regex.Matches(designer, "^\s*Me\." & control & " = New System\.Windows\.Forms\.CheckBox\(\)\s*$", RegexOptions.Multiline Or RegexOptions.IgnoreCase).Count)
+            Dim assignments = Regex.Matches(allUiSource, "\b(?:Me\.)?" & control & "\.(Checked|CheckState)\s*=\s*([^\r\n:]+)", RegexOptions.IgnoreCase).Cast(Of Match)().ToList()
+            For Each block As Match In Regex.Matches(allUiSource, "^\s*With\s+(?:Me\.)?" & control & "\b(.*?)^\s*End\s+With\b", RegexOptions.Multiline Or RegexOptions.Singleline Or RegexOptions.IgnoreCase)
+                assignments.AddRange(Regex.Matches(block.Groups(1).Value, "(?<!\w)\.(Checked|CheckState)\s*=\s*([^\r\n:]+)", RegexOptions.IgnoreCase).Cast(Of Match)())
+                Assert.IsFalse(Regex.IsMatch(block.Groups(1).Value, "\.DataBindings\b", RegexOptions.IgnoreCase))
+            Next
+            For Each assignment As Match In assignments
+                Dim value = assignment.Groups(2).Value.Split("'"c)(0).Trim()
+                If String.Equals(assignment.Groups(1).Value, "Checked", StringComparison.OrdinalIgnoreCase) Then
+                    Assert.IsTrue(String.Equals("False", value, StringComparison.OrdinalIgnoreCase))
+                Else
+                    Assert.IsTrue(Regex.IsMatch(value, "^(?:(?:System\.Windows\.Forms\.)?CheckState\.)Unchecked$", RegexOptions.IgnoreCase))
+                End If
+            Next
+            Assert.IsFalse(Regex.IsMatch(allUiSource, "\b" & control & "\.DataBindings\b", RegexOptions.IgnoreCase))
+            Assert.IsFalse(Regex.IsMatch(allUiSource, "ApplyResources\s*\(\s*(?:Me\.)?" & control & "\b", RegexOptions.IgnoreCase))
+            Dim textValues = Regex.Matches(designer, "\b(?:Me\.)?" & control & "\.Text\s*=\s*""([^""]*)""", RegexOptions.IgnoreCase)
+            Assert.AreEqual(1, textValues.Count)
+            Assert.AreEqual(labels(role), textValues(0).Groups(1).Value)
             StringAssert.Contains(designer, "Me.grpScalingDisplay.Controls.Add(Me." & control & ")")
         Next
         StringAssert.Contains(source, "Me.RunViolinPlot(groupedData)")

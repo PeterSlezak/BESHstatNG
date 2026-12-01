@@ -1,0 +1,1165 @@
+{
+  "schema": "active-test-retirement-coverage-v1",
+  "base": "d55dee0fb78e2c7eb89fbf9036938fb3dc687f52",
+  "scope": "Prospective active tests only; original source/fixtures/comparators and dated results remain historical evidence.",
+  "baseline": {
+    "cases": 23954,
+    "passed": 23598,
+    "failed": 356
+  },
+  "retired_failing_rows": 92,
+  "reconciled_managed_guards": 3,
+  "retained_managed_failures": 261,
+  "new_managed_rows": 386,
+  "all_new_rows_covered_by_focused_execution": true,
+  "mapping": [
+    {
+      "old_identity": "net10.0|Common|BESHStat.Excel.Common.Tests.SurvivalWorkflowWorkflowTests|ActualCommonCoreReportRouteMatchesPrechange|ActualCommonCoreReportRouteMatchesPrechange (\"KM|Logrank|optional-off\")|0",
+      "classification": "RETIRE_VERIFIED_OBSOLETE_SCIENTIFIC",
+      "successors": [
+        "net10.0|Common|BESHStat.Excel.Common.Tests.WeightedLogrankWorkflowTests|CorrectedCommonRiskSetsPreserveAllOtherReportsCurvesAndSourceRows|CorrectedCommonRiskSetsPreserveAllOtherReportsCurvesAndSourceRows (\"KM|Logrank|optional-off\")|0"
+      ],
+      "coverage_evidence": "analysis/gee-survival/km-logrank-successor-exact-plan.json",
+      "source": "BESHStat.Excel.Common.Tests/src/SurvivalWorkflowWorkflowTests.vb"
+    },
+    {
+      "old_identity": "net10.0|Common|BESHStat.Excel.Common.Tests.SurvivalWorkflowBaselines|FrozenCoreTablesCurvesResidualsAndFaults|FrozenCoreTablesCurvesResidualsAndFaults (\"KM|Logrank|groups\")|0",
+      "classification": "RETIRE_VERIFIED_OBSOLETE_SCIENTIFIC",
+      "successors": [
+        "net10.0|Common|BESHStat.Excel.Common.Tests.WeightedLogrankWorkflowTests|CorrectedCoreRiskSetsPreserveAllOtherTablesCurvesAndSourceRows|CorrectedCoreRiskSetsPreserveAllOtherTablesCurvesAndSourceRows (\"KM|Logrank|groups\")|0"
+      ],
+      "coverage_evidence": "analysis/gee-survival/km-logrank-successor-exact-plan.json",
+      "source": "BESHStat.Excel.Common.Tests/src/SurvivalWorkflowBaselines.vb"
+    },
+    {
+      "old_identity": "net10.0|Common|BESHStat.Excel.Common.Tests.SurvivalWorkflowWorkflowTests|ActualCommonCoreReportRouteMatchesPrechange|ActualCommonCoreReportRouteMatchesPrechange (\"KM|Gehan-Breslow|strata\")|0",
+      "classification": "RETIRE_VERIFIED_OBSOLETE_SCIENTIFIC",
+      "successors": [
+        "net10.0|Common|BESHStat.Excel.Common.Tests.WeightedLogrankWorkflowTests|CorrectedCommonRiskSetsPreserveAllOtherReportsCurvesAndSourceRows|CorrectedCommonRiskSetsPreserveAllOtherReportsCurvesAndSourceRows (\"KM|Gehan-Breslow|strata\")|0"
+      ],
+      "coverage_evidence": "analysis/gee-survival/km-logrank-successor-exact-plan.json",
+      "source": "BESHStat.Excel.Common.Tests/src/SurvivalWorkflowWorkflowTests.vb"
+    },
+    {
+      "old_identity": "net10.0|Common|BESHStat.Excel.Common.Tests.HsuMcbPreparationTests|LegacyConstructorAbiInvalidOptionsCancellationAndUnavailableFamily|LegacyConstructorAbiInvalidOptionsCancellationAndUnavailableFamily|0",
+      "classification": "RECONCILE_STALE_ACTIVE_GUARD",
+      "successors": [
+        "net10.0|Common|BESHStat.Excel.Common.Tests.HsuMcbPreparationTests|GroupedOptionConstructorsPreserveAuthorizedSignaturesDefaultsAndFailureBoundaries|GroupedOptionConstructorsPreserveAuthorizedSignaturesDefaultsAndFailureBoundaries|0"
+      ],
+      "coverage_evidence": "analysis/gee-survival/other-numerical/case-review-ledger.json",
+      "source": "BESHStat.Excel.Common.Tests/src/HsuMcbPreparationTests.vb"
+    },
+    {
+      "old_identity": "net10.0|Common|BESHStat.Excel.Common.Tests.AssumptionReportTests|ShippingEligibilityAndNineRows|ShippingEligibilityAndNineRows (5000)|0",
+      "classification": "RETIRE_VERIFIED_OBSOLETE_SCIENTIFIC",
+      "successors": [
+        "net10.0|Common|BESHStat.Excel.Common.Tests.AssumptionReportTests|LargeNormalityReportsKeepCorrectedDaAndCertifiedAdWithoutInventingTailP|LargeNormalityReportsKeepCorrectedDaAndCertifiedAdWithoutInventingTailP (5000,4257.490055442392,55.5629760401683)|0"
+      ],
+      "coverage_evidence": "analysis/ad-review/proposed-case-coverage-ledger-conservative.json",
+      "source": "BESHStat.Excel.Common.Tests/src/AssumptionReportTests.vb"
+    },
+    {
+      "old_identity": "net10.0|Common|BESHStat.Excel.Common.Tests.SurvivalWorkflowWorkflowTests|ActualCommonCoreReportRouteMatchesPrechange|ActualCommonCoreReportRouteMatchesPrechange (\"KM|Peto|groups\")|0",
+      "classification": "RETIRE_VERIFIED_OBSOLETE_SCIENTIFIC",
+      "successors": [
+        "net10.0|Common|BESHStat.Excel.Common.Tests.WeightedLogrankWorkflowTests|CorrectedCommonRiskSetsPreserveAllOtherReportsCurvesAndSourceRows|CorrectedCommonRiskSetsPreserveAllOtherReportsCurvesAndSourceRows (\"KM|Peto|groups\")|0"
+      ],
+      "coverage_evidence": "analysis/gee-survival/km-logrank-successor-exact-plan.json",
+      "source": "BESHStat.Excel.Common.Tests/src/SurvivalWorkflowWorkflowTests.vb"
+    },
+    {
+      "old_identity": "net10.0|Common|BESHStat.Excel.Common.Tests.SurvivalWorkflowWorkflowTests|ActualCommonCoreReportRouteMatchesPrechange|ActualCommonCoreReportRouteMatchesPrechange (\"KM|Tarone-Ware|groups\")|0",
+      "classification": "RETIRE_VERIFIED_OBSOLETE_SCIENTIFIC",
+      "successors": [
+        "net10.0|Common|BESHStat.Excel.Common.Tests.WeightedLogrankWorkflowTests|CorrectedCommonRiskSetsPreserveAllOtherReportsCurvesAndSourceRows|CorrectedCommonRiskSetsPreserveAllOtherReportsCurvesAndSourceRows (\"KM|Tarone-Ware|groups\")|0"
+      ],
+      "coverage_evidence": "analysis/gee-survival/km-logrank-successor-exact-plan.json",
+      "source": "BESHStat.Excel.Common.Tests/src/SurvivalWorkflowWorkflowTests.vb"
+    },
+    {
+      "old_identity": "net10.0|Common|BESHStat.Excel.Common.Tests.SurvivalWorkflowWorkflowTests|ActualCommonCoreReportRouteMatchesPrechange|ActualCommonCoreReportRouteMatchesPrechange (\"KM|Logrank|strata\")|0",
+      "classification": "RETIRE_VERIFIED_OBSOLETE_SCIENTIFIC",
+      "successors": [
+        "net10.0|Common|BESHStat.Excel.Common.Tests.WeightedLogrankWorkflowTests|CorrectedCommonRiskSetsPreserveAllOtherReportsCurvesAndSourceRows|CorrectedCommonRiskSetsPreserveAllOtherReportsCurvesAndSourceRows (\"KM|Logrank|strata\")|0"
+      ],
+      "coverage_evidence": "analysis/gee-survival/km-logrank-successor-exact-plan.json",
+      "source": "BESHStat.Excel.Common.Tests/src/SurvivalWorkflowWorkflowTests.vb"
+    },
+    {
+      "old_identity": "net10.0|Common|BESHStat.Excel.Common.Tests.SurvivalWorkflowWorkflowTests|ActualCommonCoreReportRouteMatchesPrechange|ActualCommonCoreReportRouteMatchesPrechange (\"KM|Logrank|zero\")|0",
+      "classification": "RETIRE_VERIFIED_OBSOLETE_SCIENTIFIC",
+      "successors": [
+        "net10.0|Common|BESHStat.Excel.Common.Tests.WeightedLogrankWorkflowTests|CorrectedCommonRiskSetsPreserveAllOtherReportsCurvesAndSourceRows|CorrectedCommonRiskSetsPreserveAllOtherReportsCurvesAndSourceRows (\"KM|Logrank|zero\")|0"
+      ],
+      "coverage_evidence": "analysis/gee-survival/km-logrank-successor-exact-plan.json",
+      "source": "BESHStat.Excel.Common.Tests/src/SurvivalWorkflowWorkflowTests.vb"
+    },
+    {
+      "old_identity": "net10.0|Common|BESHStat.Excel.Common.Tests.AnovaWorkflowTests|EveryRepeatedFlagPreservesCoreCallAndTableOrder|EveryRepeatedFlagPreservesCoreCallAndTableOrder (15)|0",
+      "classification": "RETIRE_VERIFIED_OBSOLETE_SCIENTIFIC",
+      "successors": [
+        "net10.0|Common|BESHStat.Excel.Common.Tests.AnovaWorkflowTests|RepeatedSphericityOptionsUseExactTwoContrastGaussianReference|RepeatedSphericityOptionsUseExactTwoContrastGaussianReference (15)|0"
+      ],
+      "coverage_evidence": "analysis/gee-survival/other-numerical/case-review-ledger.json",
+      "source": "BESHStat.Excel.Common.Tests/src/AnovaWorkflowTests.vb"
+    },
+    {
+      "old_identity": "net10.0|Common|BESHStat.Excel.Common.Tests.SurvivalWorkflowBaselines|FrozenCoreTablesCurvesResidualsAndFaults|FrozenCoreTablesCurvesResidualsAndFaults (\"KM|Gehan-Breslow|strata\")|0",
+      "classification": "RETIRE_VERIFIED_OBSOLETE_SCIENTIFIC",
+      "successors": [
+        "net10.0|Common|BESHStat.Excel.Common.Tests.WeightedLogrankWorkflowTests|CorrectedCoreRiskSetsPreserveAllOtherTablesCurvesAndSourceRows|CorrectedCoreRiskSetsPreserveAllOtherTablesCurvesAndSourceRows (\"KM|Gehan-Breslow|strata\")|0"
+      ],
+      "coverage_evidence": "analysis/gee-survival/km-logrank-successor-exact-plan.json",
+      "source": "BESHStat.Excel.Common.Tests/src/SurvivalWorkflowBaselines.vb"
+    },
+    {
+      "old_identity": "net10.0|Common|BESHStat.Excel.Common.Tests.AssumptionReportTests|ShippingEligibilityAndNineRows|ShippingEligibilityAndNineRows (3)|0",
+      "classification": "RETIRE_VERIFIED_OBSOLETE_SCIENTIFIC",
+      "successors": [
+        "net10.0|Common|BESHStat.Excel.Common.Tests.AssumptionReportTests|ShortNormalitySamplesKeepMethodSpecificGatesAndExplicitAdUnavailability|ShortNormalitySamplesKeepMethodSpecificGatesAndExplicitAdUnavailability (3)|0"
+      ],
+      "coverage_evidence": "analysis/ad-review/proposed-case-coverage-ledger-conservative.json",
+      "source": "BESHStat.Excel.Common.Tests/src/AssumptionReportTests.vb"
+    },
+    {
+      "old_identity": "net10.0|Common|BESHStat.Excel.Common.Tests.SurvivalWorkflowWorkflowTests|ActualCommonCoreReportRouteMatchesPrechange|ActualCommonCoreReportRouteMatchesPrechange (\"KM|Logrank|alpha10\")|0",
+      "classification": "RETIRE_VERIFIED_OBSOLETE_SCIENTIFIC",
+      "successors": [
+        "net10.0|Common|BESHStat.Excel.Common.Tests.WeightedLogrankWorkflowTests|CorrectedCommonRiskSetsPreserveAllOtherReportsCurvesAndSourceRows|CorrectedCommonRiskSetsPreserveAllOtherReportsCurvesAndSourceRows (\"KM|Logrank|alpha10\")|0"
+      ],
+      "coverage_evidence": "analysis/gee-survival/km-logrank-successor-exact-plan.json",
+      "source": "BESHStat.Excel.Common.Tests/src/SurvivalWorkflowWorkflowTests.vb"
+    },
+    {
+      "old_identity": "net10.0|Common|BESHStat.Excel.Common.Tests.SurvivalWorkflowBaselines|FrozenCoreTablesCurvesResidualsAndFaults|FrozenCoreTablesCurvesResidualsAndFaults (\"KM|modified Peto|groups\")|0",
+      "classification": "RETIRE_VERIFIED_OBSOLETE_SCIENTIFIC",
+      "successors": [
+        "net10.0|Common|BESHStat.Excel.Common.Tests.WeightedLogrankWorkflowTests|CorrectedCoreRiskSetsPreserveAllOtherTablesCurvesAndSourceRows|CorrectedCoreRiskSetsPreserveAllOtherTablesCurvesAndSourceRows (\"KM|modified Peto|groups\")|0"
+      ],
+      "coverage_evidence": "analysis/gee-survival/km-logrank-successor-exact-plan.json",
+      "source": "BESHStat.Excel.Common.Tests/src/SurvivalWorkflowBaselines.vb"
+    },
+    {
+      "old_identity": "net10.0|Common|BESHStat.Excel.Common.Tests.SurvivalWorkflowBaselines|FrozenCoreTablesCurvesResidualsAndFaults|FrozenCoreTablesCurvesResidualsAndFaults (\"KM|Logrank|zero\")|0",
+      "classification": "RETIRE_VERIFIED_OBSOLETE_SCIENTIFIC",
+      "successors": [
+        "net10.0|Common|BESHStat.Excel.Common.Tests.WeightedLogrankWorkflowTests|CorrectedCoreRiskSetsPreserveAllOtherTablesCurvesAndSourceRows|CorrectedCoreRiskSetsPreserveAllOtherTablesCurvesAndSourceRows (\"KM|Logrank|zero\")|0"
+      ],
+      "coverage_evidence": "analysis/gee-survival/km-logrank-successor-exact-plan.json",
+      "source": "BESHStat.Excel.Common.Tests/src/SurvivalWorkflowBaselines.vb"
+    },
+    {
+      "old_identity": "net10.0|Common|BESHStat.Excel.Common.Tests.SurvivalWorkflowBaselines|FrozenCoreTablesCurvesResidualsAndFaults|FrozenCoreTablesCurvesResidualsAndFaults (\"KM|Peto|strata\")|0",
+      "classification": "RETIRE_VERIFIED_OBSOLETE_SCIENTIFIC",
+      "successors": [
+        "net10.0|Common|BESHStat.Excel.Common.Tests.WeightedLogrankWorkflowTests|CorrectedCoreRiskSetsPreserveAllOtherTablesCurvesAndSourceRows|CorrectedCoreRiskSetsPreserveAllOtherTablesCurvesAndSourceRows (\"KM|Peto|strata\")|0"
+      ],
+      "coverage_evidence": "analysis/gee-survival/km-logrank-successor-exact-plan.json",
+      "source": "BESHStat.Excel.Common.Tests/src/SurvivalWorkflowBaselines.vb"
+    },
+    {
+      "old_identity": "net10.0|Common|BESHStat.Excel.Common.Tests.SurvivalWorkflowWorkflowTests|ActualCommonCoreReportRouteMatchesPrechange|ActualCommonCoreReportRouteMatchesPrechange (\"KM|Logrank|groups\")|0",
+      "classification": "RETIRE_VERIFIED_OBSOLETE_SCIENTIFIC",
+      "successors": [
+        "net10.0|Common|BESHStat.Excel.Common.Tests.WeightedLogrankWorkflowTests|CorrectedCommonRiskSetsPreserveAllOtherReportsCurvesAndSourceRows|CorrectedCommonRiskSetsPreserveAllOtherReportsCurvesAndSourceRows (\"KM|Logrank|groups\")|0"
+      ],
+      "coverage_evidence": "analysis/gee-survival/km-logrank-successor-exact-plan.json",
+      "source": "BESHStat.Excel.Common.Tests/src/SurvivalWorkflowWorkflowTests.vb"
+    },
+    {
+      "old_identity": "net10.0|Common|BESHStat.Excel.Common.Tests.SurvivalWorkflowBaselines|FrozenCoreTablesCurvesResidualsAndFaults|FrozenCoreTablesCurvesResidualsAndFaults (\"KM|Gehan-Breslow|groups\")|0",
+      "classification": "RETIRE_VERIFIED_OBSOLETE_SCIENTIFIC",
+      "successors": [
+        "net10.0|Common|BESHStat.Excel.Common.Tests.WeightedLogrankWorkflowTests|CorrectedCoreRiskSetsPreserveAllOtherTablesCurvesAndSourceRows|CorrectedCoreRiskSetsPreserveAllOtherTablesCurvesAndSourceRows (\"KM|Gehan-Breslow|groups\")|0"
+      ],
+      "coverage_evidence": "analysis/gee-survival/km-logrank-successor-exact-plan.json",
+      "source": "BESHStat.Excel.Common.Tests/src/SurvivalWorkflowBaselines.vb"
+    },
+    {
+      "old_identity": "net10.0|Common|BESHStat.Excel.Common.Tests.AssumptionReportTests|SingleObservationNAAndFreshGroupDiagnosticIsolation|SingleObservationNAAndFreshGroupDiagnosticIsolation|0",
+      "classification": "RETIRE_VERIFIED_OBSOLETE_IMPLEMENTATION",
+      "successors": [
+        "net10.0|Common|BESHStat.Excel.Common.Tests.AssumptionReportTests|SingleObservationHasExplicitAdDomainAndFreshGroupDiagnosticsStayIsolated|SingleObservationHasExplicitAdDomainAndFreshGroupDiagnosticsStayIsolated|0"
+      ],
+      "coverage_evidence": "analysis/ad-review/proposed-case-coverage-ledger-conservative.json",
+      "source": "BESHStat.Excel.Common.Tests/src/AssumptionReportTests.vb"
+    },
+    {
+      "old_identity": "net10.0|Common|BESHStat.Excel.Common.Tests.SurvivalWorkflowBaselines|FrozenCoreTablesCurvesResidualsAndFaults|FrozenCoreTablesCurvesResidualsAndFaults (\"KM|modified Peto|strata\")|0",
+      "classification": "RETIRE_VERIFIED_OBSOLETE_SCIENTIFIC",
+      "successors": [
+        "net10.0|Common|BESHStat.Excel.Common.Tests.WeightedLogrankWorkflowTests|CorrectedCoreRiskSetsPreserveAllOtherTablesCurvesAndSourceRows|CorrectedCoreRiskSetsPreserveAllOtherTablesCurvesAndSourceRows (\"KM|modified Peto|strata\")|0"
+      ],
+      "coverage_evidence": "analysis/gee-survival/km-logrank-successor-exact-plan.json",
+      "source": "BESHStat.Excel.Common.Tests/src/SurvivalWorkflowBaselines.vb"
+    },
+    {
+      "old_identity": "net10.0|Common|BESHStat.Excel.Common.Tests.AnovaWorkflowTests|EveryRepeatedFlagPreservesCoreCallAndTableOrder|EveryRepeatedFlagPreservesCoreCallAndTableOrder (12)|0",
+      "classification": "RETIRE_VERIFIED_OBSOLETE_SCIENTIFIC",
+      "successors": [
+        "net10.0|Common|BESHStat.Excel.Common.Tests.AnovaWorkflowTests|RepeatedSphericityOptionsUseExactTwoContrastGaussianReference|RepeatedSphericityOptionsUseExactTwoContrastGaussianReference (12)|0"
+      ],
+      "coverage_evidence": "analysis/gee-survival/other-numerical/case-review-ledger.json",
+      "source": "BESHStat.Excel.Common.Tests/src/AnovaWorkflowTests.vb"
+    },
+    {
+      "old_identity": "net10.0|Common|BESHStat.Excel.Common.Tests.AssumptionReportTests|ShippingEligibilityAndNineRows|ShippingEligibilityAndNineRows (4)|0",
+      "classification": "RETIRE_VERIFIED_OBSOLETE_SCIENTIFIC",
+      "successors": [
+        "net10.0|Common|BESHStat.Excel.Common.Tests.AssumptionReportTests|ShortNormalitySamplesKeepMethodSpecificGatesAndExplicitAdUnavailability|ShortNormalitySamplesKeepMethodSpecificGatesAndExplicitAdUnavailability (4)|0"
+      ],
+      "coverage_evidence": "analysis/ad-review/proposed-case-coverage-ledger-conservative.json",
+      "source": "BESHStat.Excel.Common.Tests/src/AssumptionReportTests.vb"
+    },
+    {
+      "old_identity": "net10.0|Common|BESHStat.Excel.Common.Tests.SurvivalWorkflowWorkflowTests|ActualCommonCoreReportRouteMatchesPrechange|ActualCommonCoreReportRouteMatchesPrechange (\"KM|Tarone-Ware|strata\")|0",
+      "classification": "RETIRE_VERIFIED_OBSOLETE_SCIENTIFIC",
+      "successors": [
+        "net10.0|Common|BESHStat.Excel.Common.Tests.WeightedLogrankWorkflowTests|CorrectedCommonRiskSetsPreserveAllOtherReportsCurvesAndSourceRows|CorrectedCommonRiskSetsPreserveAllOtherReportsCurvesAndSourceRows (\"KM|Tarone-Ware|strata\")|0"
+      ],
+      "coverage_evidence": "analysis/gee-survival/km-logrank-successor-exact-plan.json",
+      "source": "BESHStat.Excel.Common.Tests/src/SurvivalWorkflowWorkflowTests.vb"
+    },
+    {
+      "old_identity": "net10.0|Common|BESHStat.Excel.Common.Tests.SurvivalWorkflowWorkflowTests|ActualCommonCoreReportRouteMatchesPrechange|ActualCommonCoreReportRouteMatchesPrechange (\"KM|modified Peto|strata\")|0",
+      "classification": "RETIRE_VERIFIED_OBSOLETE_SCIENTIFIC",
+      "successors": [
+        "net10.0|Common|BESHStat.Excel.Common.Tests.WeightedLogrankWorkflowTests|CorrectedCommonRiskSetsPreserveAllOtherReportsCurvesAndSourceRows|CorrectedCommonRiskSetsPreserveAllOtherReportsCurvesAndSourceRows (\"KM|modified Peto|strata\")|0"
+      ],
+      "coverage_evidence": "analysis/gee-survival/km-logrank-successor-exact-plan.json",
+      "source": "BESHStat.Excel.Common.Tests/src/SurvivalWorkflowWorkflowTests.vb"
+    },
+    {
+      "old_identity": "net10.0|Common|BESHStat.Excel.Common.Tests.AnovaWorkflowTests|EveryRepeatedFlagPreservesCoreCallAndTableOrder|EveryRepeatedFlagPreservesCoreCallAndTableOrder (13)|0",
+      "classification": "RETIRE_VERIFIED_OBSOLETE_SCIENTIFIC",
+      "successors": [
+        "net10.0|Common|BESHStat.Excel.Common.Tests.AnovaWorkflowTests|RepeatedSphericityOptionsUseExactTwoContrastGaussianReference|RepeatedSphericityOptionsUseExactTwoContrastGaussianReference (13)|0"
+      ],
+      "coverage_evidence": "analysis/gee-survival/other-numerical/case-review-ledger.json",
+      "source": "BESHStat.Excel.Common.Tests/src/AnovaWorkflowTests.vb"
+    },
+    {
+      "old_identity": "net10.0|Common|BESHStat.Excel.Common.Tests.SurvivalWorkflowBaselines|FrozenCoreTablesCurvesResidualsAndFaults|FrozenCoreTablesCurvesResidualsAndFaults (\"KM|Tarone-Ware|groups\")|0",
+      "classification": "RETIRE_VERIFIED_OBSOLETE_SCIENTIFIC",
+      "successors": [
+        "net10.0|Common|BESHStat.Excel.Common.Tests.WeightedLogrankWorkflowTests|CorrectedCoreRiskSetsPreserveAllOtherTablesCurvesAndSourceRows|CorrectedCoreRiskSetsPreserveAllOtherTablesCurvesAndSourceRows (\"KM|Tarone-Ware|groups\")|0"
+      ],
+      "coverage_evidence": "analysis/gee-survival/km-logrank-successor-exact-plan.json",
+      "source": "BESHStat.Excel.Common.Tests/src/SurvivalWorkflowBaselines.vb"
+    },
+    {
+      "old_identity": "net10.0|Common|BESHStat.Excel.Common.Tests.SurvivalWorkflowBaselines|FrozenCoreTablesCurvesResidualsAndFaults|FrozenCoreTablesCurvesResidualsAndFaults (\"KM|Peto|groups\")|0",
+      "classification": "RETIRE_VERIFIED_OBSOLETE_SCIENTIFIC",
+      "successors": [
+        "net10.0|Common|BESHStat.Excel.Common.Tests.WeightedLogrankWorkflowTests|CorrectedCoreRiskSetsPreserveAllOtherTablesCurvesAndSourceRows|CorrectedCoreRiskSetsPreserveAllOtherTablesCurvesAndSourceRows (\"KM|Peto|groups\")|0"
+      ],
+      "coverage_evidence": "analysis/gee-survival/km-logrank-successor-exact-plan.json",
+      "source": "BESHStat.Excel.Common.Tests/src/SurvivalWorkflowBaselines.vb"
+    },
+    {
+      "old_identity": "net10.0|Common|BESHStat.Excel.Common.Tests.SurvivalWorkflowWorkflowTests|ActualCommonCoreReportRouteMatchesPrechange|ActualCommonCoreReportRouteMatchesPrechange (\"KM|modified Peto|groups\")|0",
+      "classification": "RETIRE_VERIFIED_OBSOLETE_SCIENTIFIC",
+      "successors": [
+        "net10.0|Common|BESHStat.Excel.Common.Tests.WeightedLogrankWorkflowTests|CorrectedCommonRiskSetsPreserveAllOtherReportsCurvesAndSourceRows|CorrectedCommonRiskSetsPreserveAllOtherReportsCurvesAndSourceRows (\"KM|modified Peto|groups\")|0"
+      ],
+      "coverage_evidence": "analysis/gee-survival/km-logrank-successor-exact-plan.json",
+      "source": "BESHStat.Excel.Common.Tests/src/SurvivalWorkflowWorkflowTests.vb"
+    },
+    {
+      "old_identity": "net10.0|Common|BESHStat.Excel.Common.Tests.SurvivalWorkflowBaselines|FrozenCoreTablesCurvesResidualsAndFaults|FrozenCoreTablesCurvesResidualsAndFaults (\"KM|Tarone-Ware|strata\")|0",
+      "classification": "RETIRE_VERIFIED_OBSOLETE_SCIENTIFIC",
+      "successors": [
+        "net10.0|Common|BESHStat.Excel.Common.Tests.WeightedLogrankWorkflowTests|CorrectedCoreRiskSetsPreserveAllOtherTablesCurvesAndSourceRows|CorrectedCoreRiskSetsPreserveAllOtherTablesCurvesAndSourceRows (\"KM|Tarone-Ware|strata\")|0"
+      ],
+      "coverage_evidence": "analysis/gee-survival/km-logrank-successor-exact-plan.json",
+      "source": "BESHStat.Excel.Common.Tests/src/SurvivalWorkflowBaselines.vb"
+    },
+    {
+      "old_identity": "net10.0|Common|BESHStat.Excel.Common.Tests.SurvivalWorkflowWorkflowTests|ActualCommonCoreReportRouteMatchesPrechange|ActualCommonCoreReportRouteMatchesPrechange (\"KM|Peto|strata\")|0",
+      "classification": "RETIRE_VERIFIED_OBSOLETE_SCIENTIFIC",
+      "successors": [
+        "net10.0|Common|BESHStat.Excel.Common.Tests.WeightedLogrankWorkflowTests|CorrectedCommonRiskSetsPreserveAllOtherReportsCurvesAndSourceRows|CorrectedCommonRiskSetsPreserveAllOtherReportsCurvesAndSourceRows (\"KM|Peto|strata\")|0"
+      ],
+      "coverage_evidence": "analysis/gee-survival/km-logrank-successor-exact-plan.json",
+      "source": "BESHStat.Excel.Common.Tests/src/SurvivalWorkflowWorkflowTests.vb"
+    },
+    {
+      "old_identity": "net10.0|Common|BESHStat.Excel.Common.Tests.SurvivalWorkflowBaselines|FrozenCoreTablesCurvesResidualsAndFaults|FrozenCoreTablesCurvesResidualsAndFaults (\"KM|Logrank|alpha10\")|0",
+      "classification": "RETIRE_VERIFIED_OBSOLETE_SCIENTIFIC",
+      "successors": [
+        "net10.0|Common|BESHStat.Excel.Common.Tests.WeightedLogrankWorkflowTests|CorrectedCoreRiskSetsPreserveAllOtherTablesCurvesAndSourceRows|CorrectedCoreRiskSetsPreserveAllOtherTablesCurvesAndSourceRows (\"KM|Logrank|alpha10\")|0"
+      ],
+      "coverage_evidence": "analysis/gee-survival/km-logrank-successor-exact-plan.json",
+      "source": "BESHStat.Excel.Common.Tests/src/SurvivalWorkflowBaselines.vb"
+    },
+    {
+      "old_identity": "net10.0|Common|BESHStat.Excel.Common.Tests.SurvivalWorkflowWorkflowTests|ActualCommonCoreReportRouteMatchesPrechange|ActualCommonCoreReportRouteMatchesPrechange (\"KM|Gehan-Breslow|groups\")|0",
+      "classification": "RETIRE_VERIFIED_OBSOLETE_SCIENTIFIC",
+      "successors": [
+        "net10.0|Common|BESHStat.Excel.Common.Tests.WeightedLogrankWorkflowTests|CorrectedCommonRiskSetsPreserveAllOtherReportsCurvesAndSourceRows|CorrectedCommonRiskSetsPreserveAllOtherReportsCurvesAndSourceRows (\"KM|Gehan-Breslow|groups\")|0"
+      ],
+      "coverage_evidence": "analysis/gee-survival/km-logrank-successor-exact-plan.json",
+      "source": "BESHStat.Excel.Common.Tests/src/SurvivalWorkflowWorkflowTests.vb"
+    },
+    {
+      "old_identity": "net10.0|Common|BESHStat.Excel.Common.Tests.SurvivalWorkflowWorkflowTests|ActualCommonCoreReportRouteMatchesPrechange|ActualCommonCoreReportRouteMatchesPrechange (\"KM|Logrank|three\")|0",
+      "classification": "RETIRE_VERIFIED_OBSOLETE_SCIENTIFIC",
+      "successors": [
+        "net10.0|Common|BESHStat.Excel.Common.Tests.WeightedLogrankWorkflowTests|CorrectedCommonRiskSetsPreserveAllOtherReportsCurvesAndSourceRows|CorrectedCommonRiskSetsPreserveAllOtherReportsCurvesAndSourceRows (\"KM|Logrank|three\")|0"
+      ],
+      "coverage_evidence": "analysis/gee-survival/km-logrank-successor-exact-plan.json",
+      "source": "BESHStat.Excel.Common.Tests/src/SurvivalWorkflowWorkflowTests.vb"
+    },
+    {
+      "old_identity": "net10.0|Common|BESHStat.Excel.Common.Tests.AnovaWorkflowTests|EveryRepeatedFlagPreservesCoreCallAndTableOrder|EveryRepeatedFlagPreservesCoreCallAndTableOrder (10)|0",
+      "classification": "RETIRE_VERIFIED_OBSOLETE_SCIENTIFIC",
+      "successors": [
+        "net10.0|Common|BESHStat.Excel.Common.Tests.AnovaWorkflowTests|RepeatedSphericityOptionsUseExactTwoContrastGaussianReference|RepeatedSphericityOptionsUseExactTwoContrastGaussianReference (10)|0"
+      ],
+      "coverage_evidence": "analysis/gee-survival/other-numerical/case-review-ledger.json",
+      "source": "BESHStat.Excel.Common.Tests/src/AnovaWorkflowTests.vb"
+    },
+    {
+      "old_identity": "net10.0|Common|BESHStat.Excel.Common.Tests.AssumptionReportTests|ShippingEligibilityAndNineRows|ShippingEligibilityAndNineRows (2)|0",
+      "classification": "RETIRE_VERIFIED_OBSOLETE_SCIENTIFIC",
+      "successors": [
+        "net10.0|Common|BESHStat.Excel.Common.Tests.AssumptionReportTests|ShortNormalitySamplesKeepMethodSpecificGatesAndExplicitAdUnavailability|ShortNormalitySamplesKeepMethodSpecificGatesAndExplicitAdUnavailability (2)|0"
+      ],
+      "coverage_evidence": "analysis/ad-review/proposed-case-coverage-ledger-conservative.json",
+      "source": "BESHStat.Excel.Common.Tests/src/AssumptionReportTests.vb"
+    },
+    {
+      "old_identity": "net10.0|Common|BESHStat.Excel.Common.Tests.AnovaWorkflowTests|EveryRepeatedFlagPreservesCoreCallAndTableOrder|EveryRepeatedFlagPreservesCoreCallAndTableOrder (11)|0",
+      "classification": "RETIRE_VERIFIED_OBSOLETE_SCIENTIFIC",
+      "successors": [
+        "net10.0|Common|BESHStat.Excel.Common.Tests.AnovaWorkflowTests|RepeatedSphericityOptionsUseExactTwoContrastGaussianReference|RepeatedSphericityOptionsUseExactTwoContrastGaussianReference (11)|0"
+      ],
+      "coverage_evidence": "analysis/gee-survival/other-numerical/case-review-ledger.json",
+      "source": "BESHStat.Excel.Common.Tests/src/AnovaWorkflowTests.vb"
+    },
+    {
+      "old_identity": "net10.0|Common|BESHStat.Excel.Common.Tests.AnovaWorkflowTests|EveryRepeatedFlagPreservesCoreCallAndTableOrder|EveryRepeatedFlagPreservesCoreCallAndTableOrder (8)|0",
+      "classification": "RETIRE_VERIFIED_OBSOLETE_SCIENTIFIC",
+      "successors": [
+        "net10.0|Common|BESHStat.Excel.Common.Tests.AnovaWorkflowTests|RepeatedSphericityOptionsUseExactTwoContrastGaussianReference|RepeatedSphericityOptionsUseExactTwoContrastGaussianReference (8)|0"
+      ],
+      "coverage_evidence": "analysis/gee-survival/other-numerical/case-review-ledger.json",
+      "source": "BESHStat.Excel.Common.Tests/src/AnovaWorkflowTests.vb"
+    },
+    {
+      "old_identity": "net10.0|Common|BESHStat.Excel.Common.Tests.AssumptionReportTests|ShippingEligibilityAndNineRows|ShippingEligibilityAndNineRows (5001)|0",
+      "classification": "RETIRE_VERIFIED_OBSOLETE_SCIENTIFIC",
+      "successors": [
+        "net10.0|Common|BESHStat.Excel.Common.Tests.AssumptionReportTests|LargeNormalityReportsKeepCorrectedDaAndCertifiedAdWithoutInventingTailP|LargeNormalityReportsKeepCorrectedDaAndCertifiedAdWithoutInventingTailP (5001,4258.249043508704,55.57347779392791)|0"
+      ],
+      "coverage_evidence": "analysis/ad-review/proposed-case-coverage-ledger-conservative.json",
+      "source": "BESHStat.Excel.Common.Tests/src/AssumptionReportTests.vb"
+    },
+    {
+      "old_identity": "net10.0|Common|BESHStat.Excel.Common.Tests.SurvivalWorkflowBaselines|FrozenCoreTablesCurvesResidualsAndFaults|FrozenCoreTablesCurvesResidualsAndFaults (\"KM|Logrank|three\")|0",
+      "classification": "RETIRE_VERIFIED_OBSOLETE_SCIENTIFIC",
+      "successors": [
+        "net10.0|Common|BESHStat.Excel.Common.Tests.WeightedLogrankWorkflowTests|CorrectedCoreRiskSetsPreserveAllOtherTablesCurvesAndSourceRows|CorrectedCoreRiskSetsPreserveAllOtherTablesCurvesAndSourceRows (\"KM|Logrank|three\")|0"
+      ],
+      "coverage_evidence": "analysis/gee-survival/km-logrank-successor-exact-plan.json",
+      "source": "BESHStat.Excel.Common.Tests/src/SurvivalWorkflowBaselines.vb"
+    },
+    {
+      "old_identity": "net10.0|Common|BESHStat.Excel.Common.Tests.SurvivalWorkflowBaselines|FrozenCoreTablesCurvesResidualsAndFaults|FrozenCoreTablesCurvesResidualsAndFaults (\"KM|Logrank|optional-off\")|0",
+      "classification": "RETIRE_VERIFIED_OBSOLETE_SCIENTIFIC",
+      "successors": [
+        "net10.0|Common|BESHStat.Excel.Common.Tests.WeightedLogrankWorkflowTests|CorrectedCoreRiskSetsPreserveAllOtherTablesCurvesAndSourceRows|CorrectedCoreRiskSetsPreserveAllOtherTablesCurvesAndSourceRows (\"KM|Logrank|optional-off\")|0"
+      ],
+      "coverage_evidence": "analysis/gee-survival/km-logrank-successor-exact-plan.json",
+      "source": "BESHStat.Excel.Common.Tests/src/SurvivalWorkflowBaselines.vb"
+    },
+    {
+      "old_identity": "net10.0|Common|BESHStat.Excel.Common.Tests.AnovaWorkflowTests|EveryRepeatedFlagPreservesCoreCallAndTableOrder|EveryRepeatedFlagPreservesCoreCallAndTableOrder (14)|0",
+      "classification": "RETIRE_VERIFIED_OBSOLETE_SCIENTIFIC",
+      "successors": [
+        "net10.0|Common|BESHStat.Excel.Common.Tests.AnovaWorkflowTests|RepeatedSphericityOptionsUseExactTwoContrastGaussianReference|RepeatedSphericityOptionsUseExactTwoContrastGaussianReference (14)|0"
+      ],
+      "coverage_evidence": "analysis/gee-survival/other-numerical/case-review-ledger.json",
+      "source": "BESHStat.Excel.Common.Tests/src/AnovaWorkflowTests.vb"
+    },
+    {
+      "old_identity": "net10.0|Common|BESHStat.Excel.Common.Tests.SurvivalWorkflowBaselines|FrozenCoreTablesCurvesResidualsAndFaults|FrozenCoreTablesCurvesResidualsAndFaults (\"KM|Logrank|strata\")|0",
+      "classification": "RETIRE_VERIFIED_OBSOLETE_SCIENTIFIC",
+      "successors": [
+        "net10.0|Common|BESHStat.Excel.Common.Tests.WeightedLogrankWorkflowTests|CorrectedCoreRiskSetsPreserveAllOtherTablesCurvesAndSourceRows|CorrectedCoreRiskSetsPreserveAllOtherTablesCurvesAndSourceRows (\"KM|Logrank|strata\")|0"
+      ],
+      "coverage_evidence": "analysis/gee-survival/km-logrank-successor-exact-plan.json",
+      "source": "BESHStat.Excel.Common.Tests/src/SurvivalWorkflowBaselines.vb"
+    },
+    {
+      "old_identity": "net10.0|Common|BESHStat.Excel.Common.Tests.AnovaWorkflowTests|EveryRepeatedFlagPreservesCoreCallAndTableOrder|EveryRepeatedFlagPreservesCoreCallAndTableOrder (9)|0",
+      "classification": "RETIRE_VERIFIED_OBSOLETE_SCIENTIFIC",
+      "successors": [
+        "net10.0|Common|BESHStat.Excel.Common.Tests.AnovaWorkflowTests|RepeatedSphericityOptionsUseExactTwoContrastGaussianReference|RepeatedSphericityOptionsUseExactTwoContrastGaussianReference (9)|0"
+      ],
+      "coverage_evidence": "analysis/gee-survival/other-numerical/case-review-ledger.json",
+      "source": "BESHStat.Excel.Common.Tests/src/AnovaWorkflowTests.vb"
+    },
+    {
+      "old_identity": "net10.0|Core|BESHStat.Core.Tests.Assumptions_Exact_Numeric_Tests|MauchlyTest_matches_reference|MauchlyTest_matches_reference|0",
+      "classification": "RETIRE_VERIFIED_OBSOLETE_SCIENTIFIC",
+      "successors": [
+        "net10.0|Core|BESHStat.Core.Tests.Assumptions_Exact_Numeric_Tests|MauchlyTwoContrastGaussianNullMatchesExactReference|MauchlyTwoContrastGaussianNullMatchesExactReference|0"
+      ],
+      "coverage_evidence": "analysis/gee-survival/other-numerical/case-review-ledger.json",
+      "source": "BESHStat.Core.Tests/src/StatTests/AssumptionsTests.vb"
+    },
+    {
+      "old_identity": "net48|Legacy|BESHStatNG.Test.MultivariateControlChartPreparationAdapterTests|ShippingCompatibilityWrapperUsesActualResultAndSharedRenderer|ShippingCompatibilityWrapperUsesActualResultAndSharedRenderer (4)|0",
+      "classification": "RETIRE_VERIFIED_OBSOLETE_IMPLEMENTATION",
+      "successors": [
+        "net48|Legacy|BESHStatNG.Test.MultivariateControlChartPreparationAdapterTests|ShippingPreparedChartPayloadRetainsResultPanelsAndChannels|ShippingPreparedChartPayloadRetainsResultPanelsAndChannels (4)|0"
+      ],
+      "coverage_evidence": "analysis/help-review/source-pin-candidate-decisions.jsonl",
+      "source": "BESHStatNG.Test/src/MultivariateControlChartPreparationAdapterTests.vb"
+    },
+    {
+      "old_identity": "net48|Legacy|BESHStatNG.Test.AssumptionReportAdapterTests|RealBoxCalculationAndSupplementOrderAreUnchanged|RealBoxCalculationAndSupplementOrderAreUnchanged (True,False,sk-SK)|0",
+      "classification": "RETIRE_VERIFIED_OBSOLETE_IMPLEMENTATION",
+      "successors": [
+        "net48|Legacy|BESHStatNG.Test.AssumptionReportAdapterTests|RealBoxAndSupplementsKeepFrozenNonAdProjectionAndCalibratedLabels|RealBoxAndSupplementsKeepFrozenNonAdProjectionAndCalibratedLabels (True,False,sk-SK)|0"
+      ],
+      "coverage_evidence": "analysis/ad-review/proposed-case-coverage-ledger-conservative.json",
+      "source": "BESHStatNG.Test/src/AssumptionReportAdapterTests.vb"
+    },
+    {
+      "old_identity": "net48|Legacy|BESHStatNG.Test.SurvivalWorkflowWorkflowTests|ActualCommonCoreReportRouteMatchesPrechange|ActualCommonCoreReportRouteMatchesPrechange (KM|modified Peto|groups)|0",
+      "classification": "RETIRE_VERIFIED_OBSOLETE_SCIENTIFIC",
+      "successors": [
+        "net48|Legacy|BESHStatNG.Test.WeightedLogrankWorkflowTests|CorrectedCommonRiskSetsPreserveAllOtherReportsCurvesAndSourceRows|CorrectedCommonRiskSetsPreserveAllOtherReportsCurvesAndSourceRows (KM|modified Peto|groups)|0"
+      ],
+      "coverage_evidence": "analysis/gee-survival/km-logrank-successor-exact-plan.json",
+      "source": "BESHStat.Excel.Common.Tests/src/SurvivalWorkflowWorkflowTests.vb"
+    },
+    {
+      "old_identity": "net48|Legacy|BESHStatNG.Test.AssumptionReportAdapterTests|ReversedColumnsAndSelectedInputProducerReachActualReportAdapter|ReversedColumnsAndSelectedInputProducerReachActualReportAdapter|0",
+      "classification": "RETIRE_VERIFIED_OBSOLETE_IMPLEMENTATION",
+      "successors": [
+        "net48|Legacy|BESHStatNG.Test.AssumptionReportAdapterTests|SelectedReversedColumnsKeepAdmissionOrderAndExplicitAdUnavailable|SelectedReversedColumnsKeepAdmissionOrderAndExplicitAdUnavailable|0"
+      ],
+      "coverage_evidence": "analysis/ad-review/proposed-case-coverage-ledger-conservative.json",
+      "source": "BESHStatNG.Test/src/AssumptionReportAdapterTests.vb"
+    },
+    {
+      "old_identity": "net48|Legacy|BESHStatNG.Test.SurvivalWorkflowBaselines|FrozenCoreTablesCurvesResidualsAndFaults|FrozenCoreTablesCurvesResidualsAndFaults (KM|Peto|groups)|0",
+      "classification": "RETIRE_VERIFIED_OBSOLETE_SCIENTIFIC",
+      "successors": [
+        "net48|Legacy|BESHStatNG.Test.WeightedLogrankWorkflowTests|CorrectedCoreRiskSetsPreserveAllOtherTablesCurvesAndSourceRows|CorrectedCoreRiskSetsPreserveAllOtherTablesCurvesAndSourceRows (KM|Peto|groups)|0"
+      ],
+      "coverage_evidence": "analysis/gee-survival/km-logrank-successor-exact-plan.json",
+      "source": "BESHStat.Excel.Common.Tests/src/SurvivalWorkflowBaselines.vb"
+    },
+    {
+      "old_identity": "net48|Legacy|BESHStatNG.Test.SurvivalWorkflowWorkflowTests|ActualCommonCoreReportRouteMatchesPrechange|ActualCommonCoreReportRouteMatchesPrechange (KM|Logrank|zero)|0",
+      "classification": "RETIRE_VERIFIED_OBSOLETE_SCIENTIFIC",
+      "successors": [
+        "net48|Legacy|BESHStatNG.Test.WeightedLogrankWorkflowTests|CorrectedCommonRiskSetsPreserveAllOtherReportsCurvesAndSourceRows|CorrectedCommonRiskSetsPreserveAllOtherReportsCurvesAndSourceRows (KM|Logrank|zero)|0"
+      ],
+      "coverage_evidence": "analysis/gee-survival/km-logrank-successor-exact-plan.json",
+      "source": "BESHStat.Excel.Common.Tests/src/SurvivalWorkflowWorkflowTests.vb"
+    },
+    {
+      "old_identity": "net48|Legacy|BESHStatNG.Test.SurvivalWorkflowWorkflowTests|ActualCommonCoreReportRouteMatchesPrechange|ActualCommonCoreReportRouteMatchesPrechange (KM|Peto|strata)|0",
+      "classification": "RETIRE_VERIFIED_OBSOLETE_SCIENTIFIC",
+      "successors": [
+        "net48|Legacy|BESHStatNG.Test.WeightedLogrankWorkflowTests|CorrectedCommonRiskSetsPreserveAllOtherReportsCurvesAndSourceRows|CorrectedCommonRiskSetsPreserveAllOtherReportsCurvesAndSourceRows (KM|Peto|strata)|0"
+      ],
+      "coverage_evidence": "analysis/gee-survival/km-logrank-successor-exact-plan.json",
+      "source": "BESHStat.Excel.Common.Tests/src/SurvivalWorkflowWorkflowTests.vb"
+    },
+    {
+      "old_identity": "net48|Legacy|BESHStatNG.Test.SurvivalWorkflowBaselines|FrozenCoreTablesCurvesResidualsAndFaults|FrozenCoreTablesCurvesResidualsAndFaults (KM|Logrank|strata)|0",
+      "classification": "RETIRE_VERIFIED_OBSOLETE_SCIENTIFIC",
+      "successors": [
+        "net48|Legacy|BESHStatNG.Test.WeightedLogrankWorkflowTests|CorrectedCoreRiskSetsPreserveAllOtherTablesCurvesAndSourceRows|CorrectedCoreRiskSetsPreserveAllOtherTablesCurvesAndSourceRows (KM|Logrank|strata)|0"
+      ],
+      "coverage_evidence": "analysis/gee-survival/km-logrank-successor-exact-plan.json",
+      "source": "BESHStat.Excel.Common.Tests/src/SurvivalWorkflowBaselines.vb"
+    },
+    {
+      "old_identity": "net48|Legacy|BESHStatNG.Test.ControlChartPreparationAdapterTests|NativeHostCoercionStateFitOutputAndChartTailStayEntryBytes|NativeHostCoercionStateFitOutputAndChartTailStayEntryBytes (ParseRuleSide)|0",
+      "classification": "RETIRE_VERIFIED_OBSOLETE_IMPLEMENTATION",
+      "successors": [
+        "net10.0|Common|BESHStat.Excel.Common.Tests.SpcRuleTextPolicyTests|InvalidAndNullRuleTextRetainsExactErrorContract|InvalidAndNullRuleTextRetainsExactErrorContract (\"ParseRuleSide\",\"0\",\"en-US\")|0",
+        "net10.0|Common|BESHStat.Excel.Common.Tests.SpcRuleTextPolicyTests|InvalidAndNullRuleTextRetainsExactErrorContract|InvalidAndNullRuleTextRetainsExactErrorContract (\"ParseRuleSide\",\"\",\"en-US\")|0",
+        "net10.0|Common|BESHStat.Excel.Common.Tests.SpcRuleTextPolicyTests|InvalidAndNullRuleTextRetainsExactErrorContract|InvalidAndNullRuleTextRetainsExactErrorContract (\"ParseRuleSide\",\"   \",\"en-US\")|0",
+        "net10.0|Common|BESHStat.Excel.Common.Tests.SpcRuleTextPolicyTests|InvalidAndNullRuleTextRetainsExactErrorContract|InvalidAndNullRuleTextRetainsExactErrorContract (\"ParseRuleSide\",\"unknown\",\"sk-SK\")|0",
+        "net10.0|Common|BESHStat.Excel.Common.Tests.SpcRuleTextPolicyTests|InvalidAndNullRuleTextRetainsExactErrorContract|InvalidAndNullRuleTextRetainsExactErrorContract (\"ParseRuleSide\",\"0\",\"\")|0",
+        "net10.0|Common|BESHStat.Excel.Common.Tests.SpcRuleTextPolicyTests|InvalidAndNullRuleTextRetainsExactErrorContract|InvalidAndNullRuleTextRetainsExactErrorContract (\"ParseRuleSide\",null,\"\")|0",
+        "net10.0|Common|BESHStat.Excel.Common.Tests.SpcRuleTextPolicyTests|AcceptedRuleTextMapsToIndependentTypedValues|AcceptedRuleTextMapsToIndependentTypedValues (\"ParseRuleSide\",\"either side\",EitherSide,\"sk-SK\")|0",
+        "net10.0|Common|BESHStat.Excel.Common.Tests.SpcRuleTextPolicyTests|InvalidAndNullRuleTextRetainsExactErrorContract|InvalidAndNullRuleTextRetainsExactErrorContract (\"ParseRuleSide\",\"unknown\",\"\")|0",
+        "net10.0|Common|BESHStat.Excel.Common.Tests.SpcRuleTextPolicyTests|AcceptedRuleTextMapsToIndependentTypedValues|AcceptedRuleTextMapsToIndependentTypedValues (\"ParseRuleSide\",\"upper side only\",UpperSideOnly,\"\")|0",
+        "net10.0|Common|BESHStat.Excel.Common.Tests.SpcRuleTextPolicyTests|AcceptedRuleTextMapsToIndependentTypedValues|AcceptedRuleTextMapsToIndependentTypedValues (\"ParseRuleSide\",\"either side\",EitherSide,\"en-US\")|0",
+        "net10.0|Common|BESHStat.Excel.Common.Tests.SpcRuleTextPolicyTests|AcceptedRuleTextMapsToIndependentTypedValues|AcceptedRuleTextMapsToIndependentTypedValues (\"ParseRuleSide\",\"upper side only\",UpperSideOnly,\"en-US\")|0",
+        "net10.0|Common|BESHStat.Excel.Common.Tests.SpcRuleTextPolicyTests|AcceptedRuleTextMapsToIndependentTypedValues|AcceptedRuleTextMapsToIndependentTypedValues (\"ParseRuleSide\",\"either side\",EitherSide,\"\")|0",
+        "net10.0|Common|BESHStat.Excel.Common.Tests.SpcRuleTextPolicyTests|AcceptedRuleTextMapsToIndependentTypedValues|AcceptedRuleTextMapsToIndependentTypedValues (\"ParseRuleSide\",\"upper side only\",UpperSideOnly,\"sk-SK\")|0",
+        "net10.0|Common|BESHStat.Excel.Common.Tests.SpcRuleTextPolicyTests|InvalidAndNullRuleTextRetainsExactErrorContract|InvalidAndNullRuleTextRetainsExactErrorContract (\"ParseRuleSide\",\"   \",\"\")|0",
+        "net10.0|Common|BESHStat.Excel.Common.Tests.SpcRuleTextPolicyTests|InvalidAndNullRuleTextRetainsExactErrorContract|InvalidAndNullRuleTextRetainsExactErrorContract (\"ParseRuleSide\",\"   \",\"sk-SK\")|0",
+        "net10.0|Common|BESHStat.Excel.Common.Tests.SpcRuleTextPolicyTests|InvalidAndNullRuleTextRetainsExactErrorContract|InvalidAndNullRuleTextRetainsExactErrorContract (\"ParseRuleSide\",null,\"en-US\")|0",
+        "net10.0|Common|BESHStat.Excel.Common.Tests.SpcRuleTextPolicyTests|InvalidAndNullRuleTextRetainsExactErrorContract|InvalidAndNullRuleTextRetainsExactErrorContract (\"ParseRuleSide\",\"0\",\"sk-SK\")|0",
+        "net10.0|Common|BESHStat.Excel.Common.Tests.SpcRuleTextPolicyTests|InvalidAndNullRuleTextRetainsExactErrorContract|InvalidAndNullRuleTextRetainsExactErrorContract (\"ParseRuleSide\",\"unknown\",\"en-US\")|0",
+        "net10.0|Common|BESHStat.Excel.Common.Tests.SpcRuleTextPolicyTests|InvalidAndNullRuleTextRetainsExactErrorContract|InvalidAndNullRuleTextRetainsExactErrorContract (\"ParseRuleSide\",\"\",\"sk-SK\")|0",
+        "net10.0|Common|BESHStat.Excel.Common.Tests.SpcRuleTextPolicyTests|AcceptedRuleTextMapsToIndependentTypedValues|AcceptedRuleTextMapsToIndependentTypedValues (\"ParseRuleSide\",\"lower side only\",LowerSideOnly,\"sk-SK\")|0",
+        "net10.0|Common|BESHStat.Excel.Common.Tests.SpcRuleTextPolicyTests|AcceptedRuleTextMapsToIndependentTypedValues|AcceptedRuleTextMapsToIndependentTypedValues (\"ParseRuleSide\",\"lower side only\",LowerSideOnly,\"en-US\")|0",
+        "net10.0|Common|BESHStat.Excel.Common.Tests.SpcRuleTextPolicyTests|InvalidAndNullRuleTextRetainsExactErrorContract|InvalidAndNullRuleTextRetainsExactErrorContract (\"ParseRuleSide\",\"\",\"\")|0",
+        "net10.0|Common|BESHStat.Excel.Common.Tests.SpcRuleTextPolicyTests|InvalidAndNullRuleTextRetainsExactErrorContract|InvalidAndNullRuleTextRetainsExactErrorContract (\"ParseRuleSide\",null,\"sk-SK\")|0",
+        "net10.0|Common|BESHStat.Excel.Common.Tests.SpcRuleTextPolicyTests|AcceptedRuleTextMapsToIndependentTypedValues|AcceptedRuleTextMapsToIndependentTypedValues (\"ParseRuleSide\",\"lower side only\",LowerSideOnly,\"\")|0",
+        "net48|Legacy|BESHStatNG.Test.ControlChartPreparationAdapterTests|RetainedRuleForwardsReachCommonAndKeepIndependentTypedMappings|RetainedRuleForwardsReachCommonAndKeepIndependentTypedMappings (ParseRuleSide,lower side only,LowerSideOnly,sk-SK)|0",
+        "net48|Legacy|BESHStatNG.Test.SpcRuleTextPolicyTests|AcceptedRuleTextMapsToIndependentTypedValues|AcceptedRuleTextMapsToIndependentTypedValues (ParseRuleSide,upper side only,UpperSideOnly,)|0",
+        "net48|Legacy|BESHStatNG.Test.SpcRuleTextPolicyTests|AcceptedRuleTextMapsToIndependentTypedValues|AcceptedRuleTextMapsToIndependentTypedValues (ParseRuleSide,lower side only,LowerSideOnly,sk-SK)|0",
+        "net48|Legacy|BESHStatNG.Test.SpcRuleTextPolicyTests|InvalidAndNullRuleTextRetainsExactErrorContract|InvalidAndNullRuleTextRetainsExactErrorContract (ParseRuleSide,   ,sk-SK)|0",
+        "net48|Legacy|BESHStatNG.Test.ControlChartPreparationAdapterTests|RetainedRuleForwardsKeepInvalidAndNullErrorContracts|RetainedRuleForwardsKeepInvalidAndNullErrorContracts (ParseRuleSide,,en-US)|0",
+        "net48|Legacy|BESHStatNG.Test.ControlChartPreparationAdapterTests|RetainedRuleForwardsReachCommonAndKeepIndependentTypedMappings|RetainedRuleForwardsReachCommonAndKeepIndependentTypedMappings (ParseRuleSide,either side,EitherSide,sk-SK)|0",
+        "net48|Legacy|BESHStatNG.Test.ControlChartPreparationAdapterTests|RetainedRuleForwardsKeepInvalidAndNullErrorContracts|RetainedRuleForwardsKeepInvalidAndNullErrorContracts (ParseRuleSide,   ,en-US)|0",
+        "net48|Legacy|BESHStatNG.Test.SpcRuleTextPolicyTests|AcceptedRuleTextMapsToIndependentTypedValues|AcceptedRuleTextMapsToIndependentTypedValues (ParseRuleSide,either side,EitherSide,en-US)|0",
+        "net48|Legacy|BESHStatNG.Test.ControlChartPreparationAdapterTests|RetainedRuleForwardsKeepInvalidAndNullErrorContracts|RetainedRuleForwardsKeepInvalidAndNullErrorContracts (ParseRuleSide,unknown,en-US)|0",
+        "net48|Legacy|BESHStatNG.Test.SpcRuleTextPolicyTests|AcceptedRuleTextMapsToIndependentTypedValues|AcceptedRuleTextMapsToIndependentTypedValues (ParseRuleSide,upper side only,UpperSideOnly,en-US)|0",
+        "net48|Legacy|BESHStatNG.Test.ControlChartPreparationAdapterTests|RetainedRuleForwardsReachCommonAndKeepIndependentTypedMappings|RetainedRuleForwardsReachCommonAndKeepIndependentTypedMappings (ParseRuleSide,lower side only,LowerSideOnly,en-US)|0",
+        "net48|Legacy|BESHStatNG.Test.SpcRuleTextPolicyTests|AcceptedRuleTextMapsToIndependentTypedValues|AcceptedRuleTextMapsToIndependentTypedValues (ParseRuleSide,lower side only,LowerSideOnly,)|0",
+        "net48|Legacy|BESHStatNG.Test.ControlChartPreparationAdapterTests|RetainedRuleForwardsReachCommonAndKeepIndependentTypedMappings|RetainedRuleForwardsReachCommonAndKeepIndependentTypedMappings (ParseRuleSide,lower side only,LowerSideOnly,)|0",
+        "net48|Legacy|BESHStatNG.Test.SpcRuleTextPolicyTests|InvalidAndNullRuleTextRetainsExactErrorContract|InvalidAndNullRuleTextRetainsExactErrorContract (ParseRuleSide,0,sk-SK)|0",
+        "net48|Legacy|BESHStatNG.Test.ControlChartPreparationAdapterTests|RetainedRuleForwardsReachCommonAndKeepIndependentTypedMappings|RetainedRuleForwardsReachCommonAndKeepIndependentTypedMappings (ParseRuleSide,upper side only,UpperSideOnly,)|0",
+        "net48|Legacy|BESHStatNG.Test.ControlChartPreparationAdapterTests|RetainedRuleForwardsKeepInvalidAndNullErrorContracts|RetainedRuleForwardsKeepInvalidAndNullErrorContracts (ParseRuleSide,unknown,sk-SK)|0",
+        "net48|Legacy|BESHStatNG.Test.ControlChartPreparationAdapterTests|RetainedRuleForwardsKeepInvalidAndNullErrorContracts|RetainedRuleForwardsKeepInvalidAndNullErrorContracts (ParseRuleSide,   ,sk-SK)|0",
+        "net48|Legacy|BESHStatNG.Test.ControlChartPreparationAdapterTests|RetainedRuleForwardsKeepInvalidAndNullErrorContracts|RetainedRuleForwardsKeepInvalidAndNullErrorContracts (ParseRuleSide,unknown,)|0",
+        "net48|Legacy|BESHStatNG.Test.SpcRuleTextPolicyTests|InvalidAndNullRuleTextRetainsExactErrorContract|InvalidAndNullRuleTextRetainsExactErrorContract (ParseRuleSide,   ,)|0",
+        "net48|Legacy|BESHStatNG.Test.SpcRuleTextPolicyTests|InvalidAndNullRuleTextRetainsExactErrorContract|InvalidAndNullRuleTextRetainsExactErrorContract (ParseRuleSide,,en-US)|0",
+        "net48|Legacy|BESHStatNG.Test.SpcRuleTextPolicyTests|InvalidAndNullRuleTextRetainsExactErrorContract|InvalidAndNullRuleTextRetainsExactErrorContract (ParseRuleSide,   ,en-US)|0",
+        "net48|Legacy|BESHStatNG.Test.ControlChartPreparationAdapterTests|RetainedRuleForwardsKeepInvalidAndNullErrorContracts|RetainedRuleForwardsKeepInvalidAndNullErrorContracts (ParseRuleSide,,)|0",
+        "net48|Legacy|BESHStatNG.Test.ControlChartPreparationAdapterTests|RetainedRuleForwardsKeepInvalidAndNullErrorContracts|RetainedRuleForwardsKeepInvalidAndNullErrorContracts (ParseRuleSide,0,)|0",
+        "net48|Legacy|BESHStatNG.Test.ControlChartPreparationAdapterTests|RetainedRuleForwardsReachCommonAndKeepIndependentTypedMappings|RetainedRuleForwardsReachCommonAndKeepIndependentTypedMappings (ParseRuleSide,upper side only,UpperSideOnly,en-US)|0",
+        "net48|Legacy|BESHStatNG.Test.ControlChartPreparationAdapterTests|RetainedRuleForwardsKeepInvalidAndNullErrorContracts|RetainedRuleForwardsKeepInvalidAndNullErrorContracts (ParseRuleSide,,sk-SK)|0",
+        "net48|Legacy|BESHStatNG.Test.SpcRuleTextPolicyTests|InvalidAndNullRuleTextRetainsExactErrorContract|InvalidAndNullRuleTextRetainsExactErrorContract (ParseRuleSide,,sk-SK)|0",
+        "net48|Legacy|BESHStatNG.Test.SpcRuleTextPolicyTests|AcceptedRuleTextMapsToIndependentTypedValues|AcceptedRuleTextMapsToIndependentTypedValues (ParseRuleSide,upper side only,UpperSideOnly,sk-SK)|0",
+        "net48|Legacy|BESHStatNG.Test.ControlChartPreparationAdapterTests|RetainedRuleForwardsKeepInvalidAndNullErrorContracts|RetainedRuleForwardsKeepInvalidAndNullErrorContracts (ParseRuleSide,,en-US)|1",
+        "net48|Legacy|BESHStatNG.Test.SpcRuleTextPolicyTests|InvalidAndNullRuleTextRetainsExactErrorContract|InvalidAndNullRuleTextRetainsExactErrorContract (ParseRuleSide,,en-US)|1",
+        "net48|Legacy|BESHStatNG.Test.SpcRuleTextPolicyTests|InvalidAndNullRuleTextRetainsExactErrorContract|InvalidAndNullRuleTextRetainsExactErrorContract (ParseRuleSide,,)|0",
+        "net48|Legacy|BESHStatNG.Test.ControlChartPreparationAdapterTests|RetainedRuleForwardsReachCommonAndKeepIndependentTypedMappings|RetainedRuleForwardsReachCommonAndKeepIndependentTypedMappings (ParseRuleSide,either side,EitherSide,)|0",
+        "net48|Legacy|BESHStatNG.Test.SpcRuleTextPolicyTests|InvalidAndNullRuleTextRetainsExactErrorContract|InvalidAndNullRuleTextRetainsExactErrorContract (ParseRuleSide,unknown,sk-SK)|0",
+        "net48|Legacy|BESHStatNG.Test.SpcRuleTextPolicyTests|AcceptedRuleTextMapsToIndependentTypedValues|AcceptedRuleTextMapsToIndependentTypedValues (ParseRuleSide,either side,EitherSide,)|0",
+        "net48|Legacy|BESHStatNG.Test.SpcRuleTextPolicyTests|InvalidAndNullRuleTextRetainsExactErrorContract|InvalidAndNullRuleTextRetainsExactErrorContract (ParseRuleSide,,)|1",
+        "net48|Legacy|BESHStatNG.Test.SpcRuleTextPolicyTests|AcceptedRuleTextMapsToIndependentTypedValues|AcceptedRuleTextMapsToIndependentTypedValues (ParseRuleSide,lower side only,LowerSideOnly,en-US)|0",
+        "net48|Legacy|BESHStatNG.Test.ControlChartPreparationAdapterTests|RetainedRuleForwardsReachCommonAndKeepIndependentTypedMappings|RetainedRuleForwardsReachCommonAndKeepIndependentTypedMappings (ParseRuleSide,either side,EitherSide,en-US)|0",
+        "net48|Legacy|BESHStatNG.Test.SpcRuleTextPolicyTests|InvalidAndNullRuleTextRetainsExactErrorContract|InvalidAndNullRuleTextRetainsExactErrorContract (ParseRuleSide,unknown,en-US)|0",
+        "net48|Legacy|BESHStatNG.Test.SpcRuleTextPolicyTests|InvalidAndNullRuleTextRetainsExactErrorContract|InvalidAndNullRuleTextRetainsExactErrorContract (ParseRuleSide,0,)|0",
+        "net48|Legacy|BESHStatNG.Test.SpcRuleTextPolicyTests|InvalidAndNullRuleTextRetainsExactErrorContract|InvalidAndNullRuleTextRetainsExactErrorContract (ParseRuleSide,unknown,)|0",
+        "net48|Legacy|BESHStatNG.Test.ControlChartPreparationAdapterTests|RetainedRuleForwardsKeepInvalidAndNullErrorContracts|RetainedRuleForwardsKeepInvalidAndNullErrorContracts (ParseRuleSide,0,en-US)|0",
+        "net48|Legacy|BESHStatNG.Test.ControlChartPreparationAdapterTests|RetainedRuleForwardsReachCommonAndKeepIndependentTypedMappings|RetainedRuleForwardsReachCommonAndKeepIndependentTypedMappings (ParseRuleSide,upper side only,UpperSideOnly,sk-SK)|0",
+        "net48|Legacy|BESHStatNG.Test.ControlChartPreparationAdapterTests|RetainedRuleForwardsKeepInvalidAndNullErrorContracts|RetainedRuleForwardsKeepInvalidAndNullErrorContracts (ParseRuleSide,   ,)|0",
+        "net48|Legacy|BESHStatNG.Test.SpcRuleTextPolicyTests|InvalidAndNullRuleTextRetainsExactErrorContract|InvalidAndNullRuleTextRetainsExactErrorContract (ParseRuleSide,0,en-US)|0",
+        "net48|Legacy|BESHStatNG.Test.SpcRuleTextPolicyTests|InvalidAndNullRuleTextRetainsExactErrorContract|InvalidAndNullRuleTextRetainsExactErrorContract (ParseRuleSide,,sk-SK)|1",
+        "net48|Legacy|BESHStatNG.Test.SpcRuleTextPolicyTests|AcceptedRuleTextMapsToIndependentTypedValues|AcceptedRuleTextMapsToIndependentTypedValues (ParseRuleSide,either side,EitherSide,sk-SK)|0",
+        "net48|Legacy|BESHStatNG.Test.ControlChartPreparationAdapterTests|RetainedRuleForwardsKeepInvalidAndNullErrorContracts|RetainedRuleForwardsKeepInvalidAndNullErrorContracts (ParseRuleSide,0,sk-SK)|0",
+        "net48|Legacy|BESHStatNG.Test.ControlChartPreparationAdapterTests|RetainedRuleForwardsKeepInvalidAndNullErrorContracts|RetainedRuleForwardsKeepInvalidAndNullErrorContracts (ParseRuleSide,,sk-SK)|1",
+        "net48|Legacy|BESHStatNG.Test.ControlChartPreparationAdapterTests|RetainedRuleForwardsKeepInvalidAndNullErrorContracts|RetainedRuleForwardsKeepInvalidAndNullErrorContracts (ParseRuleSide,,)|1"
+      ],
+      "coverage_evidence": "analysis/help-review/source-pin-candidate-decisions.jsonl",
+      "source": "BESHStatNG.Test/src/ControlChartPreparationAdapterTests.vb"
+    },
+    {
+      "old_identity": "net48|Legacy|BESHStatNG.Test.AssumptionReportAdapterTests|RealBoxCalculationAndSupplementOrderAreUnchanged|RealBoxCalculationAndSupplementOrderAreUnchanged (False,True,)|0",
+      "classification": "RETIRE_VERIFIED_OBSOLETE_IMPLEMENTATION",
+      "successors": [
+        "net48|Legacy|BESHStatNG.Test.AssumptionReportAdapterTests|RealBoxAndSupplementsKeepFrozenNonAdProjectionAndCalibratedLabels|RealBoxAndSupplementsKeepFrozenNonAdProjectionAndCalibratedLabels (False,True,)|0"
+      ],
+      "coverage_evidence": "analysis/ad-review/proposed-case-coverage-ledger-conservative.json",
+      "source": "BESHStatNG.Test/src/AssumptionReportAdapterTests.vb"
+    },
+    {
+      "old_identity": "net48|Legacy|BESHStatNG.Test.SurvivalWorkflowBaselines|FrozenCoreTablesCurvesResidualsAndFaults|FrozenCoreTablesCurvesResidualsAndFaults (KM|Tarone-Ware|strata)|0",
+      "classification": "RETIRE_VERIFIED_OBSOLETE_SCIENTIFIC",
+      "successors": [
+        "net48|Legacy|BESHStatNG.Test.WeightedLogrankWorkflowTests|CorrectedCoreRiskSetsPreserveAllOtherTablesCurvesAndSourceRows|CorrectedCoreRiskSetsPreserveAllOtherTablesCurvesAndSourceRows (KM|Tarone-Ware|strata)|0"
+      ],
+      "coverage_evidence": "analysis/gee-survival/km-logrank-successor-exact-plan.json",
+      "source": "BESHStat.Excel.Common.Tests/src/SurvivalWorkflowBaselines.vb"
+    },
+    {
+      "old_identity": "net48|Legacy|BESHStatNG.Test.SurvivalWorkflowBaselines|FrozenCoreTablesCurvesResidualsAndFaults|FrozenCoreTablesCurvesResidualsAndFaults (KM|Logrank|alpha10)|0",
+      "classification": "RETIRE_VERIFIED_OBSOLETE_SCIENTIFIC",
+      "successors": [
+        "net48|Legacy|BESHStatNG.Test.WeightedLogrankWorkflowTests|CorrectedCoreRiskSetsPreserveAllOtherTablesCurvesAndSourceRows|CorrectedCoreRiskSetsPreserveAllOtherTablesCurvesAndSourceRows (KM|Logrank|alpha10)|0"
+      ],
+      "coverage_evidence": "analysis/gee-survival/km-logrank-successor-exact-plan.json",
+      "source": "BESHStat.Excel.Common.Tests/src/SurvivalWorkflowBaselines.vb"
+    },
+    {
+      "old_identity": "net48|Legacy|BESHStatNG.Test.AssumptionReportAdapterTests|RealBoxCalculationAndSupplementOrderAreUnchanged|RealBoxCalculationAndSupplementOrderAreUnchanged (True,True,sk-SK)|0",
+      "classification": "RETIRE_VERIFIED_OBSOLETE_IMPLEMENTATION",
+      "successors": [
+        "net48|Legacy|BESHStatNG.Test.AssumptionReportAdapterTests|RealBoxAndSupplementsKeepFrozenNonAdProjectionAndCalibratedLabels|RealBoxAndSupplementsKeepFrozenNonAdProjectionAndCalibratedLabels (True,True,sk-SK)|0"
+      ],
+      "coverage_evidence": "analysis/ad-review/proposed-case-coverage-ledger-conservative.json",
+      "source": "BESHStatNG.Test/src/AssumptionReportAdapterTests.vb"
+    },
+    {
+      "old_identity": "net48|Legacy|BESHStatNG.Test.MultivariateControlChartPreparationAdapterTests|ShippingCompatibilityWrapperUsesActualResultAndSharedRenderer|ShippingCompatibilityWrapperUsesActualResultAndSharedRenderer (1)|0",
+      "classification": "RETIRE_VERIFIED_OBSOLETE_IMPLEMENTATION",
+      "successors": [
+        "net48|Legacy|BESHStatNG.Test.MultivariateControlChartPreparationAdapterTests|ShippingPreparedChartPayloadRetainsResultPanelsAndChannels|ShippingPreparedChartPayloadRetainsResultPanelsAndChannels (1)|0"
+      ],
+      "coverage_evidence": "analysis/help-review/source-pin-candidate-decisions.jsonl",
+      "source": "BESHStatNG.Test/src/MultivariateControlChartPreparationAdapterTests.vb"
+    },
+    {
+      "old_identity": "net48|Legacy|BESHStatNG.Test.SurvivalWorkflowBaselines|FrozenCoreTablesCurvesResidualsAndFaults|FrozenCoreTablesCurvesResidualsAndFaults (KM|modified Peto|strata)|0",
+      "classification": "RETIRE_VERIFIED_OBSOLETE_SCIENTIFIC",
+      "successors": [
+        "net48|Legacy|BESHStatNG.Test.WeightedLogrankWorkflowTests|CorrectedCoreRiskSetsPreserveAllOtherTablesCurvesAndSourceRows|CorrectedCoreRiskSetsPreserveAllOtherTablesCurvesAndSourceRows (KM|modified Peto|strata)|0"
+      ],
+      "coverage_evidence": "analysis/gee-survival/km-logrank-successor-exact-plan.json",
+      "source": "BESHStat.Excel.Common.Tests/src/SurvivalWorkflowBaselines.vb"
+    },
+    {
+      "old_identity": "net48|Legacy|BESHStatNG.Test.MultivariateControlChartPreparationAdapterTests|ShippingCompatibilityWrapperUsesActualResultAndSharedRenderer|ShippingCompatibilityWrapperUsesActualResultAndSharedRenderer (2)|0",
+      "classification": "RETIRE_VERIFIED_OBSOLETE_IMPLEMENTATION",
+      "successors": [
+        "net48|Legacy|BESHStatNG.Test.MultivariateControlChartPreparationAdapterTests|ShippingPreparedChartPayloadRetainsResultPanelsAndChannels|ShippingPreparedChartPayloadRetainsResultPanelsAndChannels (2)|0"
+      ],
+      "coverage_evidence": "analysis/help-review/source-pin-candidate-decisions.jsonl",
+      "source": "BESHStatNG.Test/src/MultivariateControlChartPreparationAdapterTests.vb"
+    },
+    {
+      "old_identity": "net48|Legacy|BESHStatNG.Test.MultivariateControlChartPreparationAdapterTests|ShippingCompatibilityWrapperUsesActualResultAndSharedRenderer|ShippingCompatibilityWrapperUsesActualResultAndSharedRenderer (5)|0",
+      "classification": "RETIRE_VERIFIED_OBSOLETE_IMPLEMENTATION",
+      "successors": [
+        "net48|Legacy|BESHStatNG.Test.MultivariateControlChartPreparationAdapterTests|ShippingPreparedChartPayloadRetainsResultPanelsAndChannels|ShippingPreparedChartPayloadRetainsResultPanelsAndChannels (5)|0"
+      ],
+      "coverage_evidence": "analysis/help-review/source-pin-candidate-decisions.jsonl",
+      "source": "BESHStatNG.Test/src/MultivariateControlChartPreparationAdapterTests.vb"
+    },
+    {
+      "old_identity": "net48|Legacy|BESHStatNG.Test.SurvivalWorkflowWorkflowTests|ActualCommonCoreReportRouteMatchesPrechange|ActualCommonCoreReportRouteMatchesPrechange (KM|Gehan-Breslow|groups)|0",
+      "classification": "RETIRE_VERIFIED_OBSOLETE_SCIENTIFIC",
+      "successors": [
+        "net48|Legacy|BESHStatNG.Test.WeightedLogrankWorkflowTests|CorrectedCommonRiskSetsPreserveAllOtherReportsCurvesAndSourceRows|CorrectedCommonRiskSetsPreserveAllOtherReportsCurvesAndSourceRows (KM|Gehan-Breslow|groups)|0"
+      ],
+      "coverage_evidence": "analysis/gee-survival/km-logrank-successor-exact-plan.json",
+      "source": "BESHStat.Excel.Common.Tests/src/SurvivalWorkflowWorkflowTests.vb"
+    },
+    {
+      "old_identity": "net48|Legacy|BESHStatNG.Test.SurvivalWorkflowWorkflowTests|ActualCommonCoreReportRouteMatchesPrechange|ActualCommonCoreReportRouteMatchesPrechange (KM|Logrank|alpha10)|0",
+      "classification": "RETIRE_VERIFIED_OBSOLETE_SCIENTIFIC",
+      "successors": [
+        "net48|Legacy|BESHStatNG.Test.WeightedLogrankWorkflowTests|CorrectedCommonRiskSetsPreserveAllOtherReportsCurvesAndSourceRows|CorrectedCommonRiskSetsPreserveAllOtherReportsCurvesAndSourceRows (KM|Logrank|alpha10)|0"
+      ],
+      "coverage_evidence": "analysis/gee-survival/km-logrank-successor-exact-plan.json",
+      "source": "BESHStat.Excel.Common.Tests/src/SurvivalWorkflowWorkflowTests.vb"
+    },
+    {
+      "old_identity": "net48|Legacy|BESHStatNG.Test.SurvivalWorkflowWorkflowTests|ActualCommonCoreReportRouteMatchesPrechange|ActualCommonCoreReportRouteMatchesPrechange (KM|Logrank|three)|0",
+      "classification": "RETIRE_VERIFIED_OBSOLETE_SCIENTIFIC",
+      "successors": [
+        "net48|Legacy|BESHStatNG.Test.WeightedLogrankWorkflowTests|CorrectedCommonRiskSetsPreserveAllOtherReportsCurvesAndSourceRows|CorrectedCommonRiskSetsPreserveAllOtherReportsCurvesAndSourceRows (KM|Logrank|three)|0"
+      ],
+      "coverage_evidence": "analysis/gee-survival/km-logrank-successor-exact-plan.json",
+      "source": "BESHStat.Excel.Common.Tests/src/SurvivalWorkflowWorkflowTests.vb"
+    },
+    {
+      "old_identity": "net48|Legacy|BESHStatNG.Test.SurvivalWorkflowBaselines|FrozenCoreTablesCurvesResidualsAndFaults|FrozenCoreTablesCurvesResidualsAndFaults (KM|Tarone-Ware|groups)|0",
+      "classification": "RETIRE_VERIFIED_OBSOLETE_SCIENTIFIC",
+      "successors": [
+        "net48|Legacy|BESHStatNG.Test.WeightedLogrankWorkflowTests|CorrectedCoreRiskSetsPreserveAllOtherTablesCurvesAndSourceRows|CorrectedCoreRiskSetsPreserveAllOtherTablesCurvesAndSourceRows (KM|Tarone-Ware|groups)|0"
+      ],
+      "coverage_evidence": "analysis/gee-survival/km-logrank-successor-exact-plan.json",
+      "source": "BESHStat.Excel.Common.Tests/src/SurvivalWorkflowBaselines.vb"
+    },
+    {
+      "old_identity": "net48|Legacy|BESHStatNG.Test.SurvivalWorkflowWorkflowTests|ActualCommonCoreReportRouteMatchesPrechange|ActualCommonCoreReportRouteMatchesPrechange (KM|Logrank|strata)|0",
+      "classification": "RETIRE_VERIFIED_OBSOLETE_SCIENTIFIC",
+      "successors": [
+        "net48|Legacy|BESHStatNG.Test.WeightedLogrankWorkflowTests|CorrectedCommonRiskSetsPreserveAllOtherReportsCurvesAndSourceRows|CorrectedCommonRiskSetsPreserveAllOtherReportsCurvesAndSourceRows (KM|Logrank|strata)|0"
+      ],
+      "coverage_evidence": "analysis/gee-survival/km-logrank-successor-exact-plan.json",
+      "source": "BESHStat.Excel.Common.Tests/src/SurvivalWorkflowWorkflowTests.vb"
+    },
+    {
+      "old_identity": "net48|Legacy|BESHStatNG.Test.SurvivalWorkflowBaselines|FrozenCoreTablesCurvesResidualsAndFaults|FrozenCoreTablesCurvesResidualsAndFaults (KM|Gehan-Breslow|groups)|0",
+      "classification": "RETIRE_VERIFIED_OBSOLETE_SCIENTIFIC",
+      "successors": [
+        "net48|Legacy|BESHStatNG.Test.WeightedLogrankWorkflowTests|CorrectedCoreRiskSetsPreserveAllOtherTablesCurvesAndSourceRows|CorrectedCoreRiskSetsPreserveAllOtherTablesCurvesAndSourceRows (KM|Gehan-Breslow|groups)|0"
+      ],
+      "coverage_evidence": "analysis/gee-survival/km-logrank-successor-exact-plan.json",
+      "source": "BESHStat.Excel.Common.Tests/src/SurvivalWorkflowBaselines.vb"
+    },
+    {
+      "old_identity": "net48|Legacy|BESHStatNG.Test.MultivariateControlChartPreparationAdapterTests|ShippingCompatibilityWrapperUsesActualResultAndSharedRenderer|ShippingCompatibilityWrapperUsesActualResultAndSharedRenderer (0)|0",
+      "classification": "RETIRE_VERIFIED_OBSOLETE_IMPLEMENTATION",
+      "successors": [
+        "net48|Legacy|BESHStatNG.Test.MultivariateControlChartPreparationAdapterTests|ShippingPreparedChartPayloadRetainsResultPanelsAndChannels|ShippingPreparedChartPayloadRetainsResultPanelsAndChannels (0)|0"
+      ],
+      "coverage_evidence": "analysis/help-review/source-pin-candidate-decisions.jsonl",
+      "source": "BESHStatNG.Test/src/MultivariateControlChartPreparationAdapterTests.vb"
+    },
+    {
+      "old_identity": "net48|Legacy|BESHStatNG.Test.SurvivalWorkflowBaselines|FrozenCoreTablesCurvesResidualsAndFaults|FrozenCoreTablesCurvesResidualsAndFaults (KM|Gehan-Breslow|strata)|0",
+      "classification": "RETIRE_VERIFIED_OBSOLETE_SCIENTIFIC",
+      "successors": [
+        "net48|Legacy|BESHStatNG.Test.WeightedLogrankWorkflowTests|CorrectedCoreRiskSetsPreserveAllOtherTablesCurvesAndSourceRows|CorrectedCoreRiskSetsPreserveAllOtherTablesCurvesAndSourceRows (KM|Gehan-Breslow|strata)|0"
+      ],
+      "coverage_evidence": "analysis/gee-survival/km-logrank-successor-exact-plan.json",
+      "source": "BESHStat.Excel.Common.Tests/src/SurvivalWorkflowBaselines.vb"
+    },
+    {
+      "old_identity": "net48|Legacy|BESHStatNG.Test.SurvivalWorkflowWorkflowTests|ActualCommonCoreReportRouteMatchesPrechange|ActualCommonCoreReportRouteMatchesPrechange (KM|modified Peto|strata)|0",
+      "classification": "RETIRE_VERIFIED_OBSOLETE_SCIENTIFIC",
+      "successors": [
+        "net48|Legacy|BESHStatNG.Test.WeightedLogrankWorkflowTests|CorrectedCommonRiskSetsPreserveAllOtherReportsCurvesAndSourceRows|CorrectedCommonRiskSetsPreserveAllOtherReportsCurvesAndSourceRows (KM|modified Peto|strata)|0"
+      ],
+      "coverage_evidence": "analysis/gee-survival/km-logrank-successor-exact-plan.json",
+      "source": "BESHStat.Excel.Common.Tests/src/SurvivalWorkflowWorkflowTests.vb"
+    },
+    {
+      "old_identity": "net48|Legacy|BESHStatNG.Test.AssumptionReportAdapterTests|RealBoxCalculationAndSupplementOrderAreUnchanged|RealBoxCalculationAndSupplementOrderAreUnchanged (False,False,sk-SK)|0",
+      "classification": "RETIRE_VERIFIED_OBSOLETE_IMPLEMENTATION",
+      "successors": [
+        "net48|Legacy|BESHStatNG.Test.AssumptionReportAdapterTests|RealBoxAndSupplementsKeepFrozenNonAdProjectionAndCalibratedLabels|RealBoxAndSupplementsKeepFrozenNonAdProjectionAndCalibratedLabels (False,False,sk-SK)|0"
+      ],
+      "coverage_evidence": "analysis/ad-review/proposed-case-coverage-ledger-conservative.json",
+      "source": "BESHStatNG.Test/src/AssumptionReportAdapterTests.vb"
+    },
+    {
+      "old_identity": "net48|Legacy|BESHStatNG.Test.SurvivalWorkflowWorkflowTests|ActualCommonCoreReportRouteMatchesPrechange|ActualCommonCoreReportRouteMatchesPrechange (KM|Logrank|optional-off)|0",
+      "classification": "RETIRE_VERIFIED_OBSOLETE_SCIENTIFIC",
+      "successors": [
+        "net48|Legacy|BESHStatNG.Test.WeightedLogrankWorkflowTests|CorrectedCommonRiskSetsPreserveAllOtherReportsCurvesAndSourceRows|CorrectedCommonRiskSetsPreserveAllOtherReportsCurvesAndSourceRows (KM|Logrank|optional-off)|0"
+      ],
+      "coverage_evidence": "analysis/gee-survival/km-logrank-successor-exact-plan.json",
+      "source": "BESHStat.Excel.Common.Tests/src/SurvivalWorkflowWorkflowTests.vb"
+    },
+    {
+      "old_identity": "net48|Legacy|BESHStatNG.Test.AssumptionReportAdapterTests|RealBoxCalculationAndSupplementOrderAreUnchanged|RealBoxCalculationAndSupplementOrderAreUnchanged (False,True,sk-SK)|0",
+      "classification": "RETIRE_VERIFIED_OBSOLETE_IMPLEMENTATION",
+      "successors": [
+        "net48|Legacy|BESHStatNG.Test.AssumptionReportAdapterTests|RealBoxAndSupplementsKeepFrozenNonAdProjectionAndCalibratedLabels|RealBoxAndSupplementsKeepFrozenNonAdProjectionAndCalibratedLabels (False,True,sk-SK)|0"
+      ],
+      "coverage_evidence": "analysis/ad-review/proposed-case-coverage-ledger-conservative.json",
+      "source": "BESHStatNG.Test/src/AssumptionReportAdapterTests.vb"
+    },
+    {
+      "old_identity": "net48|Legacy|BESHStatNG.Test.ControlChartPreparationAdapterTests|NativeHostCoercionStateFitOutputAndChartTailStayEntryBytes|NativeHostCoercionStateFitOutputAndChartTailStayEntryBytes (ParseRuleScope)|0",
+      "classification": "RETIRE_VERIFIED_OBSOLETE_IMPLEMENTATION",
+      "successors": [
+        "net10.0|Common|BESHStat.Excel.Common.Tests.SpcRuleTextPolicyTests|InvalidAndNullRuleTextRetainsExactErrorContract|InvalidAndNullRuleTextRetainsExactErrorContract (\"ParseRuleScope\",\"\",\"sk-SK\")|0",
+        "net10.0|Common|BESHStat.Excel.Common.Tests.SpcRuleTextPolicyTests|AcceptedRuleTextMapsToIndependentTypedValues|AcceptedRuleTextMapsToIndependentTypedValues (\"ParseRuleScope\",\"all shewhart panels\",AllShewhartPanels,\"\")|0",
+        "net10.0|Common|BESHStat.Excel.Common.Tests.SpcRuleTextPolicyTests|InvalidAndNullRuleTextRetainsExactErrorContract|InvalidAndNullRuleTextRetainsExactErrorContract (\"ParseRuleScope\",\"0\",\"sk-SK\")|0",
+        "net10.0|Common|BESHStat.Excel.Common.Tests.SpcRuleTextPolicyTests|InvalidAndNullRuleTextRetainsExactErrorContract|InvalidAndNullRuleTextRetainsExactErrorContract (\"ParseRuleScope\",\"   \",\"\")|0",
+        "net10.0|Common|BESHStat.Excel.Common.Tests.SpcRuleTextPolicyTests|AcceptedRuleTextMapsToIndependentTypedValues|AcceptedRuleTextMapsToIndependentTypedValues (\"ParseRuleScope\",\"all panels\",All,\"sk-SK\")|0",
+        "net10.0|Common|BESHStat.Excel.Common.Tests.SpcRuleTextPolicyTests|AcceptedRuleTextMapsToIndependentTypedValues|AcceptedRuleTextMapsToIndependentTypedValues (\"ParseRuleScope\",\"attribute panels\",AttributePanels,\"\")|0",
+        "net10.0|Common|BESHStat.Excel.Common.Tests.SpcRuleTextPolicyTests|InvalidAndNullRuleTextRetainsExactErrorContract|InvalidAndNullRuleTextRetainsExactErrorContract (\"ParseRuleScope\",null,\"sk-SK\")|0",
+        "net10.0|Common|BESHStat.Excel.Common.Tests.SpcRuleTextPolicyTests|AcceptedRuleTextMapsToIndependentTypedValues|AcceptedRuleTextMapsToIndependentTypedValues (\"ParseRuleScope\",\"location and attribute panels\",LocationAndAttributePanels,\"sk-SK\")|0",
+        "net10.0|Common|BESHStat.Excel.Common.Tests.SpcRuleTextPolicyTests|AcceptedRuleTextMapsToIndependentTypedValues|AcceptedRuleTextMapsToIndependentTypedValues (\"ParseRuleScope\",\"location panels\",LocationPanels,\"sk-SK\")|0",
+        "net10.0|Common|BESHStat.Excel.Common.Tests.SpcRuleTextPolicyTests|InvalidAndNullRuleTextRetainsExactErrorContract|InvalidAndNullRuleTextRetainsExactErrorContract (\"ParseRuleScope\",\"   \",\"sk-SK\")|0",
+        "net10.0|Common|BESHStat.Excel.Common.Tests.SpcRuleTextPolicyTests|AcceptedRuleTextMapsToIndependentTypedValues|AcceptedRuleTextMapsToIndependentTypedValues (\"ParseRuleScope\",\"location and attribute panels\",LocationAndAttributePanels,\"en-US\")|0",
+        "net10.0|Common|BESHStat.Excel.Common.Tests.SpcRuleTextPolicyTests|AcceptedRuleTextMapsToIndependentTypedValues|AcceptedRuleTextMapsToIndependentTypedValues (\"ParseRuleScope\",\"dispersion panels\",DispersionPanels,\"sk-SK\")|0",
+        "net10.0|Common|BESHStat.Excel.Common.Tests.SpcRuleTextPolicyTests|AcceptedRuleTextMapsToIndependentTypedValues|AcceptedRuleTextMapsToIndependentTypedValues (\"ParseRuleScope\",\"all panels\",All,\"\")|0",
+        "net10.0|Common|BESHStat.Excel.Common.Tests.SpcRuleTextPolicyTests|AcceptedRuleTextMapsToIndependentTypedValues|AcceptedRuleTextMapsToIndependentTypedValues (\"ParseRuleScope\",\"time-weighted panels\",TimeWeightedPanels,\"\")|0",
+        "net10.0|Common|BESHStat.Excel.Common.Tests.SpcRuleTextPolicyTests|InvalidAndNullRuleTextRetainsExactErrorContract|InvalidAndNullRuleTextRetainsExactErrorContract (\"ParseRuleScope\",\"unknown\",\"sk-SK\")|0",
+        "net10.0|Common|BESHStat.Excel.Common.Tests.SpcRuleTextPolicyTests|AcceptedRuleTextMapsToIndependentTypedValues|AcceptedRuleTextMapsToIndependentTypedValues (\"ParseRuleScope\",\"all shewhart panels\",AllShewhartPanels,\"en-US\")|0",
+        "net10.0|Common|BESHStat.Excel.Common.Tests.SpcRuleTextPolicyTests|AcceptedRuleTextMapsToIndependentTypedValues|AcceptedRuleTextMapsToIndependentTypedValues (\"ParseRuleScope\",\"location panels\",LocationPanels,\"\")|0",
+        "net10.0|Common|BESHStat.Excel.Common.Tests.SpcRuleTextPolicyTests|AcceptedRuleTextMapsToIndependentTypedValues|AcceptedRuleTextMapsToIndependentTypedValues (\"ParseRuleScope\",\"time-weighted panels\",TimeWeightedPanels,\"en-US\")|0",
+        "net10.0|Common|BESHStat.Excel.Common.Tests.SpcRuleTextPolicyTests|InvalidAndNullRuleTextRetainsExactErrorContract|InvalidAndNullRuleTextRetainsExactErrorContract (\"ParseRuleScope\",\"0\",\"en-US\")|0",
+        "net10.0|Common|BESHStat.Excel.Common.Tests.SpcRuleTextPolicyTests|InvalidAndNullRuleTextRetainsExactErrorContract|InvalidAndNullRuleTextRetainsExactErrorContract (\"ParseRuleScope\",\"   \",\"en-US\")|0",
+        "net10.0|Common|BESHStat.Excel.Common.Tests.SpcRuleTextPolicyTests|AcceptedRuleTextMapsToIndependentTypedValues|AcceptedRuleTextMapsToIndependentTypedValues (\"ParseRuleScope\",\"all panels\",All,\"en-US\")|0",
+        "net10.0|Common|BESHStat.Excel.Common.Tests.SpcRuleTextPolicyTests|AcceptedRuleTextMapsToIndependentTypedValues|AcceptedRuleTextMapsToIndependentTypedValues (\"ParseRuleScope\",\"dispersion panels\",DispersionPanels,\"\")|0",
+        "net10.0|Common|BESHStat.Excel.Common.Tests.SpcRuleTextPolicyTests|InvalidAndNullRuleTextRetainsExactErrorContract|InvalidAndNullRuleTextRetainsExactErrorContract (\"ParseRuleScope\",\"\",\"\")|0",
+        "net10.0|Common|BESHStat.Excel.Common.Tests.SpcRuleTextPolicyTests|InvalidAndNullRuleTextRetainsExactErrorContract|InvalidAndNullRuleTextRetainsExactErrorContract (\"ParseRuleScope\",null,\"en-US\")|0",
+        "net10.0|Common|BESHStat.Excel.Common.Tests.SpcRuleTextPolicyTests|AcceptedRuleTextMapsToIndependentTypedValues|AcceptedRuleTextMapsToIndependentTypedValues (\"ParseRuleScope\",\"attribute panels\",AttributePanels,\"sk-SK\")|0",
+        "net10.0|Common|BESHStat.Excel.Common.Tests.SpcRuleTextPolicyTests|AcceptedRuleTextMapsToIndependentTypedValues|AcceptedRuleTextMapsToIndependentTypedValues (\"ParseRuleScope\",\"location panels\",LocationPanels,\"en-US\")|0",
+        "net10.0|Common|BESHStat.Excel.Common.Tests.SpcRuleTextPolicyTests|AcceptedRuleTextMapsToIndependentTypedValues|AcceptedRuleTextMapsToIndependentTypedValues (\"ParseRuleScope\",\"dispersion panels\",DispersionPanels,\"en-US\")|0",
+        "net10.0|Common|BESHStat.Excel.Common.Tests.SpcRuleTextPolicyTests|AcceptedRuleTextMapsToIndependentTypedValues|AcceptedRuleTextMapsToIndependentTypedValues (\"ParseRuleScope\",\"time-weighted panels\",TimeWeightedPanels,\"sk-SK\")|0",
+        "net10.0|Common|BESHStat.Excel.Common.Tests.SpcRuleTextPolicyTests|AcceptedRuleTextMapsToIndependentTypedValues|AcceptedRuleTextMapsToIndependentTypedValues (\"ParseRuleScope\",\"location and attribute panels\",LocationAndAttributePanels,\"\")|0",
+        "net10.0|Common|BESHStat.Excel.Common.Tests.SpcRuleTextPolicyTests|InvalidAndNullRuleTextRetainsExactErrorContract|InvalidAndNullRuleTextRetainsExactErrorContract (\"ParseRuleScope\",\"\",\"en-US\")|0",
+        "net10.0|Common|BESHStat.Excel.Common.Tests.SpcRuleTextPolicyTests|AcceptedRuleTextMapsToIndependentTypedValues|AcceptedRuleTextMapsToIndependentTypedValues (\"ParseRuleScope\",\"attribute panels\",AttributePanels,\"en-US\")|0",
+        "net10.0|Common|BESHStat.Excel.Common.Tests.SpcRuleTextPolicyTests|InvalidAndNullRuleTextRetainsExactErrorContract|InvalidAndNullRuleTextRetainsExactErrorContract (\"ParseRuleScope\",\"0\",\"\")|0",
+        "net10.0|Common|BESHStat.Excel.Common.Tests.SpcRuleTextPolicyTests|InvalidAndNullRuleTextRetainsExactErrorContract|InvalidAndNullRuleTextRetainsExactErrorContract (\"ParseRuleScope\",\"unknown\",\"en-US\")|0",
+        "net10.0|Common|BESHStat.Excel.Common.Tests.SpcRuleTextPolicyTests|InvalidAndNullRuleTextRetainsExactErrorContract|InvalidAndNullRuleTextRetainsExactErrorContract (\"ParseRuleScope\",null,\"\")|0",
+        "net10.0|Common|BESHStat.Excel.Common.Tests.SpcRuleTextPolicyTests|AcceptedRuleTextMapsToIndependentTypedValues|AcceptedRuleTextMapsToIndependentTypedValues (\"ParseRuleScope\",\"all shewhart panels\",AllShewhartPanels,\"sk-SK\")|0",
+        "net10.0|Common|BESHStat.Excel.Common.Tests.SpcRuleTextPolicyTests|InvalidAndNullRuleTextRetainsExactErrorContract|InvalidAndNullRuleTextRetainsExactErrorContract (\"ParseRuleScope\",\"unknown\",\"\")|0",
+        "net48|Legacy|BESHStatNG.Test.ControlChartPreparationAdapterTests|RetainedRuleForwardsKeepInvalidAndNullErrorContracts|RetainedRuleForwardsKeepInvalidAndNullErrorContracts (ParseRuleScope,,)|0",
+        "net48|Legacy|BESHStatNG.Test.ControlChartPreparationAdapterTests|RetainedRuleForwardsReachCommonAndKeepIndependentTypedMappings|RetainedRuleForwardsReachCommonAndKeepIndependentTypedMappings (ParseRuleScope,location panels,LocationPanels,)|0",
+        "net48|Legacy|BESHStatNG.Test.SpcRuleTextPolicyTests|InvalidAndNullRuleTextRetainsExactErrorContract|InvalidAndNullRuleTextRetainsExactErrorContract (ParseRuleScope,   ,sk-SK)|0",
+        "net48|Legacy|BESHStatNG.Test.SpcRuleTextPolicyTests|AcceptedRuleTextMapsToIndependentTypedValues|AcceptedRuleTextMapsToIndependentTypedValues (ParseRuleScope,location and attribute panels,LocationAndAttributePanels,sk-SK)|0",
+        "net48|Legacy|BESHStatNG.Test.ControlChartPreparationAdapterTests|RetainedRuleForwardsReachCommonAndKeepIndependentTypedMappings|RetainedRuleForwardsReachCommonAndKeepIndependentTypedMappings (ParseRuleScope,attribute panels,AttributePanels,sk-SK)|0",
+        "net48|Legacy|BESHStatNG.Test.SpcRuleTextPolicyTests|InvalidAndNullRuleTextRetainsExactErrorContract|InvalidAndNullRuleTextRetainsExactErrorContract (ParseRuleScope,0,)|0",
+        "net48|Legacy|BESHStatNG.Test.ControlChartPreparationAdapterTests|RetainedRuleForwardsReachCommonAndKeepIndependentTypedMappings|RetainedRuleForwardsReachCommonAndKeepIndependentTypedMappings (ParseRuleScope,time-weighted panels,TimeWeightedPanels,)|0",
+        "net48|Legacy|BESHStatNG.Test.ControlChartPreparationAdapterTests|RetainedRuleForwardsReachCommonAndKeepIndependentTypedMappings|RetainedRuleForwardsReachCommonAndKeepIndependentTypedMappings (ParseRuleScope,dispersion panels,DispersionPanels,sk-SK)|0",
+        "net48|Legacy|BESHStatNG.Test.SpcRuleTextPolicyTests|AcceptedRuleTextMapsToIndependentTypedValues|AcceptedRuleTextMapsToIndependentTypedValues (ParseRuleScope,dispersion panels,DispersionPanels,en-US)|0",
+        "net48|Legacy|BESHStatNG.Test.ControlChartPreparationAdapterTests|RetainedRuleForwardsReachCommonAndKeepIndependentTypedMappings|RetainedRuleForwardsReachCommonAndKeepIndependentTypedMappings (ParseRuleScope,all shewhart panels,AllShewhartPanels,en-US)|0",
+        "net48|Legacy|BESHStatNG.Test.SpcRuleTextPolicyTests|AcceptedRuleTextMapsToIndependentTypedValues|AcceptedRuleTextMapsToIndependentTypedValues (ParseRuleScope,location and attribute panels,LocationAndAttributePanels,en-US)|0",
+        "net48|Legacy|BESHStatNG.Test.ControlChartPreparationAdapterTests|RetainedRuleForwardsKeepInvalidAndNullErrorContracts|RetainedRuleForwardsKeepInvalidAndNullErrorContracts (ParseRuleScope,   ,sk-SK)|0",
+        "net48|Legacy|BESHStatNG.Test.SpcRuleTextPolicyTests|AcceptedRuleTextMapsToIndependentTypedValues|AcceptedRuleTextMapsToIndependentTypedValues (ParseRuleScope,location panels,LocationPanels,en-US)|0",
+        "net48|Legacy|BESHStatNG.Test.SpcRuleTextPolicyTests|InvalidAndNullRuleTextRetainsExactErrorContract|InvalidAndNullRuleTextRetainsExactErrorContract (ParseRuleScope,,sk-SK)|0",
+        "net48|Legacy|BESHStatNG.Test.SpcRuleTextPolicyTests|AcceptedRuleTextMapsToIndependentTypedValues|AcceptedRuleTextMapsToIndependentTypedValues (ParseRuleScope,location panels,LocationPanels,sk-SK)|0",
+        "net48|Legacy|BESHStatNG.Test.ControlChartPreparationAdapterTests|RetainedRuleForwardsReachCommonAndKeepIndependentTypedMappings|RetainedRuleForwardsReachCommonAndKeepIndependentTypedMappings (ParseRuleScope,all panels,All,en-US)|0",
+        "net48|Legacy|BESHStatNG.Test.SpcRuleTextPolicyTests|InvalidAndNullRuleTextRetainsExactErrorContract|InvalidAndNullRuleTextRetainsExactErrorContract (ParseRuleScope,unknown,)|0",
+        "net48|Legacy|BESHStatNG.Test.SpcRuleTextPolicyTests|AcceptedRuleTextMapsToIndependentTypedValues|AcceptedRuleTextMapsToIndependentTypedValues (ParseRuleScope,attribute panels,AttributePanels,sk-SK)|0",
+        "net48|Legacy|BESHStatNG.Test.SpcRuleTextPolicyTests|AcceptedRuleTextMapsToIndependentTypedValues|AcceptedRuleTextMapsToIndependentTypedValues (ParseRuleScope,location panels,LocationPanels,)|0",
+        "net48|Legacy|BESHStatNG.Test.SpcRuleTextPolicyTests|AcceptedRuleTextMapsToIndependentTypedValues|AcceptedRuleTextMapsToIndependentTypedValues (ParseRuleScope,location and attribute panels,LocationAndAttributePanels,)|0",
+        "net48|Legacy|BESHStatNG.Test.ControlChartPreparationAdapterTests|RetainedRuleForwardsReachCommonAndKeepIndependentTypedMappings|RetainedRuleForwardsReachCommonAndKeepIndependentTypedMappings (ParseRuleScope,attribute panels,AttributePanels,en-US)|0",
+        "net48|Legacy|BESHStatNG.Test.SpcRuleTextPolicyTests|AcceptedRuleTextMapsToIndependentTypedValues|AcceptedRuleTextMapsToIndependentTypedValues (ParseRuleScope,attribute panels,AttributePanels,)|0",
+        "net48|Legacy|BESHStatNG.Test.ControlChartPreparationAdapterTests|RetainedRuleForwardsReachCommonAndKeepIndependentTypedMappings|RetainedRuleForwardsReachCommonAndKeepIndependentTypedMappings (ParseRuleScope,dispersion panels,DispersionPanels,)|0",
+        "net48|Legacy|BESHStatNG.Test.SpcRuleTextPolicyTests|InvalidAndNullRuleTextRetainsExactErrorContract|InvalidAndNullRuleTextRetainsExactErrorContract (ParseRuleScope,,en-US)|0",
+        "net48|Legacy|BESHStatNG.Test.ControlChartPreparationAdapterTests|RetainedRuleForwardsKeepInvalidAndNullErrorContracts|RetainedRuleForwardsKeepInvalidAndNullErrorContracts (ParseRuleScope,   ,)|0",
+        "net48|Legacy|BESHStatNG.Test.SpcRuleTextPolicyTests|InvalidAndNullRuleTextRetainsExactErrorContract|InvalidAndNullRuleTextRetainsExactErrorContract (ParseRuleScope,,en-US)|1",
+        "net48|Legacy|BESHStatNG.Test.SpcRuleTextPolicyTests|InvalidAndNullRuleTextRetainsExactErrorContract|InvalidAndNullRuleTextRetainsExactErrorContract (ParseRuleScope,,)|0",
+        "net48|Legacy|BESHStatNG.Test.SpcRuleTextPolicyTests|InvalidAndNullRuleTextRetainsExactErrorContract|InvalidAndNullRuleTextRetainsExactErrorContract (ParseRuleScope,,sk-SK)|1",
+        "net48|Legacy|BESHStatNG.Test.SpcRuleTextPolicyTests|AcceptedRuleTextMapsToIndependentTypedValues|AcceptedRuleTextMapsToIndependentTypedValues (ParseRuleScope,all shewhart panels,AllShewhartPanels,sk-SK)|0",
+        "net48|Legacy|BESHStatNG.Test.ControlChartPreparationAdapterTests|RetainedRuleForwardsKeepInvalidAndNullErrorContracts|RetainedRuleForwardsKeepInvalidAndNullErrorContracts (ParseRuleScope,,en-US)|0",
+        "net48|Legacy|BESHStatNG.Test.SpcRuleTextPolicyTests|InvalidAndNullRuleTextRetainsExactErrorContract|InvalidAndNullRuleTextRetainsExactErrorContract (ParseRuleScope,   ,)|0",
+        "net48|Legacy|BESHStatNG.Test.SpcRuleTextPolicyTests|AcceptedRuleTextMapsToIndependentTypedValues|AcceptedRuleTextMapsToIndependentTypedValues (ParseRuleScope,attribute panels,AttributePanels,en-US)|0",
+        "net48|Legacy|BESHStatNG.Test.SpcRuleTextPolicyTests|AcceptedRuleTextMapsToIndependentTypedValues|AcceptedRuleTextMapsToIndependentTypedValues (ParseRuleScope,all shewhart panels,AllShewhartPanels,)|0",
+        "net48|Legacy|BESHStatNG.Test.ControlChartPreparationAdapterTests|RetainedRuleForwardsReachCommonAndKeepIndependentTypedMappings|RetainedRuleForwardsReachCommonAndKeepIndependentTypedMappings (ParseRuleScope,all panels,All,sk-SK)|0",
+        "net48|Legacy|BESHStatNG.Test.ControlChartPreparationAdapterTests|RetainedRuleForwardsKeepInvalidAndNullErrorContracts|RetainedRuleForwardsKeepInvalidAndNullErrorContracts (ParseRuleScope,,en-US)|1",
+        "net48|Legacy|BESHStatNG.Test.SpcRuleTextPolicyTests|AcceptedRuleTextMapsToIndependentTypedValues|AcceptedRuleTextMapsToIndependentTypedValues (ParseRuleScope,time-weighted panels,TimeWeightedPanels,)|0",
+        "net48|Legacy|BESHStatNG.Test.ControlChartPreparationAdapterTests|RetainedRuleForwardsKeepInvalidAndNullErrorContracts|RetainedRuleForwardsKeepInvalidAndNullErrorContracts (ParseRuleScope,   ,en-US)|0",
+        "net48|Legacy|BESHStatNG.Test.ControlChartPreparationAdapterTests|RetainedRuleForwardsReachCommonAndKeepIndependentTypedMappings|RetainedRuleForwardsReachCommonAndKeepIndependentTypedMappings (ParseRuleScope,all shewhart panels,AllShewhartPanels,)|0",
+        "net48|Legacy|BESHStatNG.Test.SpcRuleTextPolicyTests|AcceptedRuleTextMapsToIndependentTypedValues|AcceptedRuleTextMapsToIndependentTypedValues (ParseRuleScope,all shewhart panels,AllShewhartPanels,en-US)|0",
+        "net48|Legacy|BESHStatNG.Test.ControlChartPreparationAdapterTests|RetainedRuleForwardsKeepInvalidAndNullErrorContracts|RetainedRuleForwardsKeepInvalidAndNullErrorContracts (ParseRuleScope,unknown,en-US)|0",
+        "net48|Legacy|BESHStatNG.Test.ControlChartPreparationAdapterTests|RetainedRuleForwardsKeepInvalidAndNullErrorContracts|RetainedRuleForwardsKeepInvalidAndNullErrorContracts (ParseRuleScope,,)|1",
+        "net48|Legacy|BESHStatNG.Test.ControlChartPreparationAdapterTests|RetainedRuleForwardsReachCommonAndKeepIndependentTypedMappings|RetainedRuleForwardsReachCommonAndKeepIndependentTypedMappings (ParseRuleScope,location and attribute panels,LocationAndAttributePanels,sk-SK)|0",
+        "net48|Legacy|BESHStatNG.Test.SpcRuleTextPolicyTests|AcceptedRuleTextMapsToIndependentTypedValues|AcceptedRuleTextMapsToIndependentTypedValues (ParseRuleScope,all panels,All,en-US)|0",
+        "net48|Legacy|BESHStatNG.Test.ControlChartPreparationAdapterTests|RetainedRuleForwardsKeepInvalidAndNullErrorContracts|RetainedRuleForwardsKeepInvalidAndNullErrorContracts (ParseRuleScope,unknown,sk-SK)|0",
+        "net48|Legacy|BESHStatNG.Test.ControlChartPreparationAdapterTests|RetainedRuleForwardsKeepInvalidAndNullErrorContracts|RetainedRuleForwardsKeepInvalidAndNullErrorContracts (ParseRuleScope,0,sk-SK)|0",
+        "net48|Legacy|BESHStatNG.Test.SpcRuleTextPolicyTests|AcceptedRuleTextMapsToIndependentTypedValues|AcceptedRuleTextMapsToIndependentTypedValues (ParseRuleScope,time-weighted panels,TimeWeightedPanels,sk-SK)|0",
+        "net48|Legacy|BESHStatNG.Test.ControlChartPreparationAdapterTests|RetainedRuleForwardsKeepInvalidAndNullErrorContracts|RetainedRuleForwardsKeepInvalidAndNullErrorContracts (ParseRuleScope,,sk-SK)|0",
+        "net48|Legacy|BESHStatNG.Test.ControlChartPreparationAdapterTests|RetainedRuleForwardsKeepInvalidAndNullErrorContracts|RetainedRuleForwardsKeepInvalidAndNullErrorContracts (ParseRuleScope,0,)|0",
+        "net48|Legacy|BESHStatNG.Test.ControlChartPreparationAdapterTests|RetainedRuleForwardsReachCommonAndKeepIndependentTypedMappings|RetainedRuleForwardsReachCommonAndKeepIndependentTypedMappings (ParseRuleScope,location panels,LocationPanels,sk-SK)|0",
+        "net48|Legacy|BESHStatNG.Test.SpcRuleTextPolicyTests|AcceptedRuleTextMapsToIndependentTypedValues|AcceptedRuleTextMapsToIndependentTypedValues (ParseRuleScope,dispersion panels,DispersionPanels,sk-SK)|0",
+        "net48|Legacy|BESHStatNG.Test.SpcRuleTextPolicyTests|AcceptedRuleTextMapsToIndependentTypedValues|AcceptedRuleTextMapsToIndependentTypedValues (ParseRuleScope,all panels,All,)|0",
+        "net48|Legacy|BESHStatNG.Test.SpcRuleTextPolicyTests|AcceptedRuleTextMapsToIndependentTypedValues|AcceptedRuleTextMapsToIndependentTypedValues (ParseRuleScope,all panels,All,sk-SK)|0",
+        "net48|Legacy|BESHStatNG.Test.ControlChartPreparationAdapterTests|RetainedRuleForwardsReachCommonAndKeepIndependentTypedMappings|RetainedRuleForwardsReachCommonAndKeepIndependentTypedMappings (ParseRuleScope,location panels,LocationPanels,en-US)|0",
+        "net48|Legacy|BESHStatNG.Test.SpcRuleTextPolicyTests|AcceptedRuleTextMapsToIndependentTypedValues|AcceptedRuleTextMapsToIndependentTypedValues (ParseRuleScope,dispersion panels,DispersionPanels,)|0",
+        "net48|Legacy|BESHStatNG.Test.ControlChartPreparationAdapterTests|RetainedRuleForwardsKeepInvalidAndNullErrorContracts|RetainedRuleForwardsKeepInvalidAndNullErrorContracts (ParseRuleScope,,sk-SK)|1",
+        "net48|Legacy|BESHStatNG.Test.SpcRuleTextPolicyTests|AcceptedRuleTextMapsToIndependentTypedValues|AcceptedRuleTextMapsToIndependentTypedValues (ParseRuleScope,time-weighted panels,TimeWeightedPanels,en-US)|0",
+        "net48|Legacy|BESHStatNG.Test.ControlChartPreparationAdapterTests|RetainedRuleForwardsReachCommonAndKeepIndependentTypedMappings|RetainedRuleForwardsReachCommonAndKeepIndependentTypedMappings (ParseRuleScope,all shewhart panels,AllShewhartPanels,sk-SK)|0",
+        "net48|Legacy|BESHStatNG.Test.SpcRuleTextPolicyTests|InvalidAndNullRuleTextRetainsExactErrorContract|InvalidAndNullRuleTextRetainsExactErrorContract (ParseRuleScope,0,sk-SK)|0",
+        "net48|Legacy|BESHStatNG.Test.SpcRuleTextPolicyTests|InvalidAndNullRuleTextRetainsExactErrorContract|InvalidAndNullRuleTextRetainsExactErrorContract (ParseRuleScope,   ,en-US)|0",
+        "net48|Legacy|BESHStatNG.Test.ControlChartPreparationAdapterTests|RetainedRuleForwardsReachCommonAndKeepIndependentTypedMappings|RetainedRuleForwardsReachCommonAndKeepIndependentTypedMappings (ParseRuleScope,all panels,All,)|0",
+        "net48|Legacy|BESHStatNG.Test.SpcRuleTextPolicyTests|InvalidAndNullRuleTextRetainsExactErrorContract|InvalidAndNullRuleTextRetainsExactErrorContract (ParseRuleScope,0,en-US)|0",
+        "net48|Legacy|BESHStatNG.Test.ControlChartPreparationAdapterTests|RetainedRuleForwardsKeepInvalidAndNullErrorContracts|RetainedRuleForwardsKeepInvalidAndNullErrorContracts (ParseRuleScope,unknown,)|0",
+        "net48|Legacy|BESHStatNG.Test.ControlChartPreparationAdapterTests|RetainedRuleForwardsReachCommonAndKeepIndependentTypedMappings|RetainedRuleForwardsReachCommonAndKeepIndependentTypedMappings (ParseRuleScope,location and attribute panels,LocationAndAttributePanels,)|0",
+        "net48|Legacy|BESHStatNG.Test.ControlChartPreparationAdapterTests|RetainedRuleForwardsReachCommonAndKeepIndependentTypedMappings|RetainedRuleForwardsReachCommonAndKeepIndependentTypedMappings (ParseRuleScope,attribute panels,AttributePanels,)|0",
+        "net48|Legacy|BESHStatNG.Test.SpcRuleTextPolicyTests|InvalidAndNullRuleTextRetainsExactErrorContract|InvalidAndNullRuleTextRetainsExactErrorContract (ParseRuleScope,unknown,sk-SK)|0",
+        "net48|Legacy|BESHStatNG.Test.SpcRuleTextPolicyTests|InvalidAndNullRuleTextRetainsExactErrorContract|InvalidAndNullRuleTextRetainsExactErrorContract (ParseRuleScope,unknown,en-US)|0",
+        "net48|Legacy|BESHStatNG.Test.ControlChartPreparationAdapterTests|RetainedRuleForwardsReachCommonAndKeepIndependentTypedMappings|RetainedRuleForwardsReachCommonAndKeepIndependentTypedMappings (ParseRuleScope,dispersion panels,DispersionPanels,en-US)|0",
+        "net48|Legacy|BESHStatNG.Test.SpcRuleTextPolicyTests|InvalidAndNullRuleTextRetainsExactErrorContract|InvalidAndNullRuleTextRetainsExactErrorContract (ParseRuleScope,,)|1",
+        "net48|Legacy|BESHStatNG.Test.ControlChartPreparationAdapterTests|RetainedRuleForwardsReachCommonAndKeepIndependentTypedMappings|RetainedRuleForwardsReachCommonAndKeepIndependentTypedMappings (ParseRuleScope,location and attribute panels,LocationAndAttributePanels,en-US)|0",
+        "net48|Legacy|BESHStatNG.Test.ControlChartPreparationAdapterTests|RetainedRuleForwardsReachCommonAndKeepIndependentTypedMappings|RetainedRuleForwardsReachCommonAndKeepIndependentTypedMappings (ParseRuleScope,time-weighted panels,TimeWeightedPanels,en-US)|0",
+        "net48|Legacy|BESHStatNG.Test.ControlChartPreparationAdapterTests|RetainedRuleForwardsReachCommonAndKeepIndependentTypedMappings|RetainedRuleForwardsReachCommonAndKeepIndependentTypedMappings (ParseRuleScope,time-weighted panels,TimeWeightedPanels,sk-SK)|0",
+        "net48|Legacy|BESHStatNG.Test.ControlChartPreparationAdapterTests|RetainedRuleForwardsKeepInvalidAndNullErrorContracts|RetainedRuleForwardsKeepInvalidAndNullErrorContracts (ParseRuleScope,0,en-US)|0"
+      ],
+      "coverage_evidence": "analysis/help-review/source-pin-candidate-decisions.jsonl",
+      "source": "BESHStatNG.Test/src/ControlChartPreparationAdapterTests.vb"
+    },
+    {
+      "old_identity": "net48|Legacy|BESHStatNG.Test.AssumptionReportAdapterTests|RealBoxCalculationAndSupplementOrderAreUnchanged|RealBoxCalculationAndSupplementOrderAreUnchanged (True,True,)|0",
+      "classification": "RETIRE_VERIFIED_OBSOLETE_IMPLEMENTATION",
+      "successors": [
+        "net48|Legacy|BESHStatNG.Test.AssumptionReportAdapterTests|RealBoxAndSupplementsKeepFrozenNonAdProjectionAndCalibratedLabels|RealBoxAndSupplementsKeepFrozenNonAdProjectionAndCalibratedLabels (True,True,)|0"
+      ],
+      "coverage_evidence": "analysis/ad-review/proposed-case-coverage-ledger-conservative.json",
+      "source": "BESHStatNG.Test/src/AssumptionReportAdapterTests.vb"
+    },
+    {
+      "old_identity": "net48|Legacy|BESHStatNG.Test.SurvivalWorkflowWorkflowTests|ActualCommonCoreReportRouteMatchesPrechange|ActualCommonCoreReportRouteMatchesPrechange (KM|Tarone-Ware|strata)|0",
+      "classification": "RETIRE_VERIFIED_OBSOLETE_SCIENTIFIC",
+      "successors": [
+        "net48|Legacy|BESHStatNG.Test.WeightedLogrankWorkflowTests|CorrectedCommonRiskSetsPreserveAllOtherReportsCurvesAndSourceRows|CorrectedCommonRiskSetsPreserveAllOtherReportsCurvesAndSourceRows (KM|Tarone-Ware|strata)|0"
+      ],
+      "coverage_evidence": "analysis/gee-survival/km-logrank-successor-exact-plan.json",
+      "source": "BESHStat.Excel.Common.Tests/src/SurvivalWorkflowWorkflowTests.vb"
+    },
+    {
+      "old_identity": "net48|Legacy|BESHStatNG.Test.SurvivalWorkflowBaselines|FrozenCoreTablesCurvesResidualsAndFaults|FrozenCoreTablesCurvesResidualsAndFaults (KM|Logrank|groups)|0",
+      "classification": "RETIRE_VERIFIED_OBSOLETE_SCIENTIFIC",
+      "successors": [
+        "net48|Legacy|BESHStatNG.Test.WeightedLogrankWorkflowTests|CorrectedCoreRiskSetsPreserveAllOtherTablesCurvesAndSourceRows|CorrectedCoreRiskSetsPreserveAllOtherTablesCurvesAndSourceRows (KM|Logrank|groups)|0"
+      ],
+      "coverage_evidence": "analysis/gee-survival/km-logrank-successor-exact-plan.json",
+      "source": "BESHStat.Excel.Common.Tests/src/SurvivalWorkflowBaselines.vb"
+    },
+    {
+      "old_identity": "net48|Legacy|BESHStatNG.Test.SurvivalWorkflowWorkflowTests|ActualCommonCoreReportRouteMatchesPrechange|ActualCommonCoreReportRouteMatchesPrechange (KM|Logrank|groups)|0",
+      "classification": "RETIRE_VERIFIED_OBSOLETE_SCIENTIFIC",
+      "successors": [
+        "net48|Legacy|BESHStatNG.Test.WeightedLogrankWorkflowTests|CorrectedCommonRiskSetsPreserveAllOtherReportsCurvesAndSourceRows|CorrectedCommonRiskSetsPreserveAllOtherReportsCurvesAndSourceRows (KM|Logrank|groups)|0"
+      ],
+      "coverage_evidence": "analysis/gee-survival/km-logrank-successor-exact-plan.json",
+      "source": "BESHStat.Excel.Common.Tests/src/SurvivalWorkflowWorkflowTests.vb"
+    },
+    {
+      "old_identity": "net48|Legacy|BESHStatNG.Test.SurvivalWorkflowBaselines|FrozenCoreTablesCurvesResidualsAndFaults|FrozenCoreTablesCurvesResidualsAndFaults (KM|Logrank|three)|0",
+      "classification": "RETIRE_VERIFIED_OBSOLETE_SCIENTIFIC",
+      "successors": [
+        "net48|Legacy|BESHStatNG.Test.WeightedLogrankWorkflowTests|CorrectedCoreRiskSetsPreserveAllOtherTablesCurvesAndSourceRows|CorrectedCoreRiskSetsPreserveAllOtherTablesCurvesAndSourceRows (KM|Logrank|three)|0"
+      ],
+      "coverage_evidence": "analysis/gee-survival/km-logrank-successor-exact-plan.json",
+      "source": "BESHStat.Excel.Common.Tests/src/SurvivalWorkflowBaselines.vb"
+    },
+    {
+      "old_identity": "net48|Legacy|BESHStatNG.Test.SurvivalWorkflowWorkflowTests|ActualCommonCoreReportRouteMatchesPrechange|ActualCommonCoreReportRouteMatchesPrechange (KM|Gehan-Breslow|strata)|0",
+      "classification": "RETIRE_VERIFIED_OBSOLETE_SCIENTIFIC",
+      "successors": [
+        "net48|Legacy|BESHStatNG.Test.WeightedLogrankWorkflowTests|CorrectedCommonRiskSetsPreserveAllOtherReportsCurvesAndSourceRows|CorrectedCommonRiskSetsPreserveAllOtherReportsCurvesAndSourceRows (KM|Gehan-Breslow|strata)|0"
+      ],
+      "coverage_evidence": "analysis/gee-survival/km-logrank-successor-exact-plan.json",
+      "source": "BESHStat.Excel.Common.Tests/src/SurvivalWorkflowWorkflowTests.vb"
+    },
+    {
+      "old_identity": "net48|Legacy|BESHStatNG.Test.SurvivalWorkflowBaselines|FrozenCoreTablesCurvesResidualsAndFaults|FrozenCoreTablesCurvesResidualsAndFaults (KM|Logrank|zero)|0",
+      "classification": "RETIRE_VERIFIED_OBSOLETE_SCIENTIFIC",
+      "successors": [
+        "net48|Legacy|BESHStatNG.Test.WeightedLogrankWorkflowTests|CorrectedCoreRiskSetsPreserveAllOtherTablesCurvesAndSourceRows|CorrectedCoreRiskSetsPreserveAllOtherTablesCurvesAndSourceRows (KM|Logrank|zero)|0"
+      ],
+      "coverage_evidence": "analysis/gee-survival/km-logrank-successor-exact-plan.json",
+      "source": "BESHStat.Excel.Common.Tests/src/SurvivalWorkflowBaselines.vb"
+    },
+    {
+      "old_identity": "net48|Legacy|BESHStatNG.Test.SurvivalWorkflowBaselines|FrozenCoreTablesCurvesResidualsAndFaults|FrozenCoreTablesCurvesResidualsAndFaults (KM|Logrank|optional-off)|0",
+      "classification": "RETIRE_VERIFIED_OBSOLETE_SCIENTIFIC",
+      "successors": [
+        "net48|Legacy|BESHStatNG.Test.WeightedLogrankWorkflowTests|CorrectedCoreRiskSetsPreserveAllOtherTablesCurvesAndSourceRows|CorrectedCoreRiskSetsPreserveAllOtherTablesCurvesAndSourceRows (KM|Logrank|optional-off)|0"
+      ],
+      "coverage_evidence": "analysis/gee-survival/km-logrank-successor-exact-plan.json",
+      "source": "BESHStat.Excel.Common.Tests/src/SurvivalWorkflowBaselines.vb"
+    },
+    {
+      "old_identity": "net48|Legacy|BESHStatNG.Test.ControlChartPreparationAdapterTests|NativeHostCoercionStateFitOutputAndChartTailStayEntryBytes|NativeHostCoercionStateFitOutputAndChartTailStayEntryBytes (ParseRuleKind)|0",
+      "classification": "RETIRE_VERIFIED_OBSOLETE_IMPLEMENTATION",
+      "successors": [
+        "net10.0|Common|BESHStat.Excel.Common.Tests.SpcRuleTextPolicyTests|AcceptedRuleTextMapsToIndependentTypedValues|AcceptedRuleTextMapsToIndependentTypedValues (\"ParseRuleKind\",\"beyond sigma\",BeyondSigma,\"\")|0",
+        "net10.0|Common|BESHStat.Excel.Common.Tests.SpcRuleTextPolicyTests|AcceptedRuleTextMapsToIndependentTypedValues|AcceptedRuleTextMapsToIndependentTypedValues (\"ParseRuleKind\",\"monotonic trend\",MonotonicTrend,\"en-US\")|0",
+        "net10.0|Common|BESHStat.Excel.Common.Tests.SpcRuleTextPolicyTests|AcceptedRuleTextMapsToIndependentTypedValues|AcceptedRuleTextMapsToIndependentTypedValues (\"ParseRuleKind\",\"beyond sigma\",BeyondSigma,\"sk-SK\")|0",
+        "net10.0|Common|BESHStat.Excel.Common.Tests.SpcRuleTextPolicyTests|InvalidAndNullRuleTextRetainsExactErrorContract|InvalidAndNullRuleTextRetainsExactErrorContract (\"ParseRuleKind\",null,\"sk-SK\")|0",
+        "net10.0|Common|BESHStat.Excel.Common.Tests.SpcRuleTextPolicyTests|AcceptedRuleTextMapsToIndependentTypedValues|AcceptedRuleTextMapsToIndependentTypedValues (\"ParseRuleKind\",\"all beyond sigma on both sides\",AllBeyondSigmaOnBothSides,\"en-US\")|0",
+        "net10.0|Common|BESHStat.Excel.Common.Tests.SpcRuleTextPolicyTests|InvalidAndNullRuleTextRetainsExactErrorContract|InvalidAndNullRuleTextRetainsExactErrorContract (\"ParseRuleKind\",\"\",\"en-US\")|0",
+        "net10.0|Common|BESHStat.Excel.Common.Tests.SpcRuleTextPolicyTests|AcceptedRuleTextMapsToIndependentTypedValues|AcceptedRuleTextMapsToIndependentTypedValues (\"ParseRuleKind\",\"k of m beyond sigma\",KOfMConsecutiveBeyondSigma,\"sk-SK\")|0",
+        "net10.0|Common|BESHStat.Excel.Common.Tests.SpcRuleTextPolicyTests|AcceptedRuleTextMapsToIndependentTypedValues|AcceptedRuleTextMapsToIndependentTypedValues (\"ParseRuleKind\",\"all within sigma\",AllWithinSigma,\"en-US\")|0",
+        "net10.0|Common|BESHStat.Excel.Common.Tests.SpcRuleTextPolicyTests|AcceptedRuleTextMapsToIndependentTypedValues|AcceptedRuleTextMapsToIndependentTypedValues (\"ParseRuleKind\",\"run on one side\",RunOnOneSide,\"sk-SK\")|0",
+        "net10.0|Common|BESHStat.Excel.Common.Tests.SpcRuleTextPolicyTests|AcceptedRuleTextMapsToIndependentTypedValues|AcceptedRuleTextMapsToIndependentTypedValues (\"ParseRuleKind\",\"beyond sigma\",BeyondSigma,\"en-US\")|0",
+        "net10.0|Common|BESHStat.Excel.Common.Tests.SpcRuleTextPolicyTests|AcceptedRuleTextMapsToIndependentTypedValues|AcceptedRuleTextMapsToIndependentTypedValues (\"ParseRuleKind\",\"alternating\",Alternating,\"en-US\")|0",
+        "net10.0|Common|BESHStat.Excel.Common.Tests.SpcRuleTextPolicyTests|InvalidAndNullRuleTextRetainsExactErrorContract|InvalidAndNullRuleTextRetainsExactErrorContract (\"ParseRuleKind\",null,\"en-US\")|0",
+        "net10.0|Common|BESHStat.Excel.Common.Tests.SpcRuleTextPolicyTests|AcceptedRuleTextMapsToIndependentTypedValues|AcceptedRuleTextMapsToIndependentTypedValues (\"ParseRuleKind\",\"run on one side\",RunOnOneSide,\"\")|0",
+        "net10.0|Common|BESHStat.Excel.Common.Tests.SpcRuleTextPolicyTests|InvalidAndNullRuleTextRetainsExactErrorContract|InvalidAndNullRuleTextRetainsExactErrorContract (\"ParseRuleKind\",\"0\",\"\")|0",
+        "net10.0|Common|BESHStat.Excel.Common.Tests.SpcRuleTextPolicyTests|AcceptedRuleTextMapsToIndependentTypedValues|AcceptedRuleTextMapsToIndependentTypedValues (\"ParseRuleKind\",\"all within sigma\",AllWithinSigma,\"\")|0",
+        "net10.0|Common|BESHStat.Excel.Common.Tests.SpcRuleTextPolicyTests|InvalidAndNullRuleTextRetainsExactErrorContract|InvalidAndNullRuleTextRetainsExactErrorContract (\"ParseRuleKind\",\"0\",\"sk-SK\")|0",
+        "net10.0|Common|BESHStat.Excel.Common.Tests.SpcRuleTextPolicyTests|InvalidAndNullRuleTextRetainsExactErrorContract|InvalidAndNullRuleTextRetainsExactErrorContract (\"ParseRuleKind\",\"0\",\"en-US\")|0",
+        "net10.0|Common|BESHStat.Excel.Common.Tests.SpcRuleTextPolicyTests|InvalidAndNullRuleTextRetainsExactErrorContract|InvalidAndNullRuleTextRetainsExactErrorContract (\"ParseRuleKind\",\"   \",\"\")|0",
+        "net10.0|Common|BESHStat.Excel.Common.Tests.SpcRuleTextPolicyTests|InvalidAndNullRuleTextRetainsExactErrorContract|InvalidAndNullRuleTextRetainsExactErrorContract (\"ParseRuleKind\",\"\",\"sk-SK\")|0",
+        "net10.0|Common|BESHStat.Excel.Common.Tests.SpcRuleTextPolicyTests|AcceptedRuleTextMapsToIndependentTypedValues|AcceptedRuleTextMapsToIndependentTypedValues (\"ParseRuleKind\",\"k of m beyond sigma\",KOfMConsecutiveBeyondSigma,\"\")|0",
+        "net10.0|Common|BESHStat.Excel.Common.Tests.SpcRuleTextPolicyTests|AcceptedRuleTextMapsToIndependentTypedValues|AcceptedRuleTextMapsToIndependentTypedValues (\"ParseRuleKind\",\"alternating\",Alternating,\"\")|0",
+        "net10.0|Common|BESHStat.Excel.Common.Tests.SpcRuleTextPolicyTests|InvalidAndNullRuleTextRetainsExactErrorContract|InvalidAndNullRuleTextRetainsExactErrorContract (\"ParseRuleKind\",\"\",\"\")|0",
+        "net10.0|Common|BESHStat.Excel.Common.Tests.SpcRuleTextPolicyTests|InvalidAndNullRuleTextRetainsExactErrorContract|InvalidAndNullRuleTextRetainsExactErrorContract (\"ParseRuleKind\",\"   \",\"sk-SK\")|0",
+        "net10.0|Common|BESHStat.Excel.Common.Tests.SpcRuleTextPolicyTests|AcceptedRuleTextMapsToIndependentTypedValues|AcceptedRuleTextMapsToIndependentTypedValues (\"ParseRuleKind\",\"monotonic trend\",MonotonicTrend,\"sk-SK\")|0",
+        "net10.0|Common|BESHStat.Excel.Common.Tests.SpcRuleTextPolicyTests|AcceptedRuleTextMapsToIndependentTypedValues|AcceptedRuleTextMapsToIndependentTypedValues (\"ParseRuleKind\",\"alternating\",Alternating,\"sk-SK\")|0",
+        "net10.0|Common|BESHStat.Excel.Common.Tests.SpcRuleTextPolicyTests|InvalidAndNullRuleTextRetainsExactErrorContract|InvalidAndNullRuleTextRetainsExactErrorContract (\"ParseRuleKind\",\"unknown\",\"sk-SK\")|0",
+        "net10.0|Common|BESHStat.Excel.Common.Tests.SpcRuleTextPolicyTests|AcceptedRuleTextMapsToIndependentTypedValues|AcceptedRuleTextMapsToIndependentTypedValues (\"ParseRuleKind\",\"k of m beyond sigma\",KOfMConsecutiveBeyondSigma,\"en-US\")|0",
+        "net10.0|Common|BESHStat.Excel.Common.Tests.SpcRuleTextPolicyTests|AcceptedRuleTextMapsToIndependentTypedValues|AcceptedRuleTextMapsToIndependentTypedValues (\"ParseRuleKind\",\"run on one side\",RunOnOneSide,\"en-US\")|0",
+        "net10.0|Common|BESHStat.Excel.Common.Tests.SpcRuleTextPolicyTests|InvalidAndNullRuleTextRetainsExactErrorContract|InvalidAndNullRuleTextRetainsExactErrorContract (\"ParseRuleKind\",null,\"\")|0",
+        "net10.0|Common|BESHStat.Excel.Common.Tests.SpcRuleTextPolicyTests|AcceptedRuleTextMapsToIndependentTypedValues|AcceptedRuleTextMapsToIndependentTypedValues (\"ParseRuleKind\",\"all beyond sigma on both sides\",AllBeyondSigmaOnBothSides,\"sk-SK\")|0",
+        "net10.0|Common|BESHStat.Excel.Common.Tests.SpcRuleTextPolicyTests|InvalidAndNullRuleTextRetainsExactErrorContract|InvalidAndNullRuleTextRetainsExactErrorContract (\"ParseRuleKind\",\"unknown\",\"en-US\")|0",
+        "net10.0|Common|BESHStat.Excel.Common.Tests.SpcRuleTextPolicyTests|AcceptedRuleTextMapsToIndependentTypedValues|AcceptedRuleTextMapsToIndependentTypedValues (\"ParseRuleKind\",\"all beyond sigma on both sides\",AllBeyondSigmaOnBothSides,\"\")|0",
+        "net10.0|Common|BESHStat.Excel.Common.Tests.SpcRuleTextPolicyTests|InvalidAndNullRuleTextRetainsExactErrorContract|InvalidAndNullRuleTextRetainsExactErrorContract (\"ParseRuleKind\",\"unknown\",\"\")|0",
+        "net10.0|Common|BESHStat.Excel.Common.Tests.SpcRuleTextPolicyTests|InvalidAndNullRuleTextRetainsExactErrorContract|InvalidAndNullRuleTextRetainsExactErrorContract (\"ParseRuleKind\",\"   \",\"en-US\")|0",
+        "net10.0|Common|BESHStat.Excel.Common.Tests.SpcRuleTextPolicyTests|AcceptedRuleTextMapsToIndependentTypedValues|AcceptedRuleTextMapsToIndependentTypedValues (\"ParseRuleKind\",\"monotonic trend\",MonotonicTrend,\"\")|0",
+        "net10.0|Common|BESHStat.Excel.Common.Tests.SpcRuleTextPolicyTests|AcceptedRuleTextMapsToIndependentTypedValues|AcceptedRuleTextMapsToIndependentTypedValues (\"ParseRuleKind\",\"all within sigma\",AllWithinSigma,\"sk-SK\")|0",
+        "net48|Legacy|BESHStatNG.Test.SpcRuleTextPolicyTests|AcceptedRuleTextMapsToIndependentTypedValues|AcceptedRuleTextMapsToIndependentTypedValues (ParseRuleKind,beyond sigma,BeyondSigma,sk-SK)|0",
+        "net48|Legacy|BESHStatNG.Test.SpcRuleTextPolicyTests|InvalidAndNullRuleTextRetainsExactErrorContract|InvalidAndNullRuleTextRetainsExactErrorContract (ParseRuleKind,unknown,en-US)|0",
+        "net48|Legacy|BESHStatNG.Test.ControlChartPreparationAdapterTests|RetainedRuleForwardsKeepInvalidAndNullErrorContracts|RetainedRuleForwardsKeepInvalidAndNullErrorContracts (ParseRuleKind,,en-US)|0",
+        "net48|Legacy|BESHStatNG.Test.ControlChartPreparationAdapterTests|RetainedRuleForwardsKeepInvalidAndNullErrorContracts|RetainedRuleForwardsKeepInvalidAndNullErrorContracts (ParseRuleKind,,)|0",
+        "net48|Legacy|BESHStatNG.Test.SpcRuleTextPolicyTests|AcceptedRuleTextMapsToIndependentTypedValues|AcceptedRuleTextMapsToIndependentTypedValues (ParseRuleKind,k of m beyond sigma,KOfMConsecutiveBeyondSigma,sk-SK)|0",
+        "net48|Legacy|BESHStatNG.Test.SpcRuleTextPolicyTests|AcceptedRuleTextMapsToIndependentTypedValues|AcceptedRuleTextMapsToIndependentTypedValues (ParseRuleKind,all beyond sigma on both sides,AllBeyondSigmaOnBothSides,en-US)|0",
+        "net48|Legacy|BESHStatNG.Test.ControlChartPreparationAdapterTests|RetainedRuleForwardsReachCommonAndKeepIndependentTypedMappings|RetainedRuleForwardsReachCommonAndKeepIndependentTypedMappings (ParseRuleKind,monotonic trend,MonotonicTrend,)|0",
+        "net48|Legacy|BESHStatNG.Test.ControlChartPreparationAdapterTests|RetainedRuleForwardsReachCommonAndKeepIndependentTypedMappings|RetainedRuleForwardsReachCommonAndKeepIndependentTypedMappings (ParseRuleKind,k of m beyond sigma,KOfMConsecutiveBeyondSigma,en-US)|0",
+        "net48|Legacy|BESHStatNG.Test.SpcRuleTextPolicyTests|InvalidAndNullRuleTextRetainsExactErrorContract|InvalidAndNullRuleTextRetainsExactErrorContract (ParseRuleKind,   ,sk-SK)|0",
+        "net48|Legacy|BESHStatNG.Test.ControlChartPreparationAdapterTests|RetainedRuleForwardsKeepInvalidAndNullErrorContracts|RetainedRuleForwardsKeepInvalidAndNullErrorContracts (ParseRuleKind,,sk-SK)|0",
+        "net48|Legacy|BESHStatNG.Test.SpcRuleTextPolicyTests|AcceptedRuleTextMapsToIndependentTypedValues|AcceptedRuleTextMapsToIndependentTypedValues (ParseRuleKind,alternating,Alternating,sk-SK)|0",
+        "net48|Legacy|BESHStatNG.Test.SpcRuleTextPolicyTests|AcceptedRuleTextMapsToIndependentTypedValues|AcceptedRuleTextMapsToIndependentTypedValues (ParseRuleKind,alternating,Alternating,en-US)|0",
+        "net48|Legacy|BESHStatNG.Test.ControlChartPreparationAdapterTests|RetainedRuleForwardsReachCommonAndKeepIndependentTypedMappings|RetainedRuleForwardsReachCommonAndKeepIndependentTypedMappings (ParseRuleKind,alternating,Alternating,en-US)|0",
+        "net48|Legacy|BESHStatNG.Test.ControlChartPreparationAdapterTests|RetainedRuleForwardsReachCommonAndKeepIndependentTypedMappings|RetainedRuleForwardsReachCommonAndKeepIndependentTypedMappings (ParseRuleKind,run on one side,RunOnOneSide,)|0",
+        "net48|Legacy|BESHStatNG.Test.ControlChartPreparationAdapterTests|RetainedRuleForwardsKeepInvalidAndNullErrorContracts|RetainedRuleForwardsKeepInvalidAndNullErrorContracts (ParseRuleKind,,en-US)|1",
+        "net48|Legacy|BESHStatNG.Test.ControlChartPreparationAdapterTests|RetainedRuleForwardsReachCommonAndKeepIndependentTypedMappings|RetainedRuleForwardsReachCommonAndKeepIndependentTypedMappings (ParseRuleKind,beyond sigma,BeyondSigma,en-US)|0",
+        "net48|Legacy|BESHStatNG.Test.ControlChartPreparationAdapterTests|RetainedRuleForwardsKeepInvalidAndNullErrorContracts|RetainedRuleForwardsKeepInvalidAndNullErrorContracts (ParseRuleKind,unknown,en-US)|0",
+        "net48|Legacy|BESHStatNG.Test.ControlChartPreparationAdapterTests|RetainedRuleForwardsReachCommonAndKeepIndependentTypedMappings|RetainedRuleForwardsReachCommonAndKeepIndependentTypedMappings (ParseRuleKind,all beyond sigma on both sides,AllBeyondSigmaOnBothSides,en-US)|0",
+        "net48|Legacy|BESHStatNG.Test.SpcRuleTextPolicyTests|AcceptedRuleTextMapsToIndependentTypedValues|AcceptedRuleTextMapsToIndependentTypedValues (ParseRuleKind,k of m beyond sigma,KOfMConsecutiveBeyondSigma,en-US)|0",
+        "net48|Legacy|BESHStatNG.Test.ControlChartPreparationAdapterTests|RetainedRuleForwardsKeepInvalidAndNullErrorContracts|RetainedRuleForwardsKeepInvalidAndNullErrorContracts (ParseRuleKind,0,sk-SK)|0",
+        "net48|Legacy|BESHStatNG.Test.SpcRuleTextPolicyTests|AcceptedRuleTextMapsToIndependentTypedValues|AcceptedRuleTextMapsToIndependentTypedValues (ParseRuleKind,all within sigma,AllWithinSigma,)|0",
+        "net48|Legacy|BESHStatNG.Test.SpcRuleTextPolicyTests|InvalidAndNullRuleTextRetainsExactErrorContract|InvalidAndNullRuleTextRetainsExactErrorContract (ParseRuleKind,unknown,)|0",
+        "net48|Legacy|BESHStatNG.Test.ControlChartPreparationAdapterTests|RetainedRuleForwardsKeepInvalidAndNullErrorContracts|RetainedRuleForwardsKeepInvalidAndNullErrorContracts (ParseRuleKind,   ,en-US)|0",
+        "net48|Legacy|BESHStatNG.Test.SpcRuleTextPolicyTests|InvalidAndNullRuleTextRetainsExactErrorContract|InvalidAndNullRuleTextRetainsExactErrorContract (ParseRuleKind,,sk-SK)|0",
+        "net48|Legacy|BESHStatNG.Test.SpcRuleTextPolicyTests|AcceptedRuleTextMapsToIndependentTypedValues|AcceptedRuleTextMapsToIndependentTypedValues (ParseRuleKind,all within sigma,AllWithinSigma,en-US)|0",
+        "net48|Legacy|BESHStatNG.Test.SpcRuleTextPolicyTests|AcceptedRuleTextMapsToIndependentTypedValues|AcceptedRuleTextMapsToIndependentTypedValues (ParseRuleKind,monotonic trend,MonotonicTrend,)|0",
+        "net48|Legacy|BESHStatNG.Test.ControlChartPreparationAdapterTests|RetainedRuleForwardsReachCommonAndKeepIndependentTypedMappings|RetainedRuleForwardsReachCommonAndKeepIndependentTypedMappings (ParseRuleKind,run on one side,RunOnOneSide,sk-SK)|0",
+        "net48|Legacy|BESHStatNG.Test.SpcRuleTextPolicyTests|InvalidAndNullRuleTextRetainsExactErrorContract|InvalidAndNullRuleTextRetainsExactErrorContract (ParseRuleKind,0,)|0",
+        "net48|Legacy|BESHStatNG.Test.SpcRuleTextPolicyTests|InvalidAndNullRuleTextRetainsExactErrorContract|InvalidAndNullRuleTextRetainsExactErrorContract (ParseRuleKind,   ,en-US)|0",
+        "net48|Legacy|BESHStatNG.Test.SpcRuleTextPolicyTests|AcceptedRuleTextMapsToIndependentTypedValues|AcceptedRuleTextMapsToIndependentTypedValues (ParseRuleKind,all beyond sigma on both sides,AllBeyondSigmaOnBothSides,)|0",
+        "net48|Legacy|BESHStatNG.Test.SpcRuleTextPolicyTests|AcceptedRuleTextMapsToIndependentTypedValues|AcceptedRuleTextMapsToIndependentTypedValues (ParseRuleKind,monotonic trend,MonotonicTrend,sk-SK)|0",
+        "net48|Legacy|BESHStatNG.Test.ControlChartPreparationAdapterTests|RetainedRuleForwardsReachCommonAndKeepIndependentTypedMappings|RetainedRuleForwardsReachCommonAndKeepIndependentTypedMappings (ParseRuleKind,alternating,Alternating,)|0",
+        "net48|Legacy|BESHStatNG.Test.SpcRuleTextPolicyTests|AcceptedRuleTextMapsToIndependentTypedValues|AcceptedRuleTextMapsToIndependentTypedValues (ParseRuleKind,run on one side,RunOnOneSide,)|0",
+        "net48|Legacy|BESHStatNG.Test.SpcRuleTextPolicyTests|AcceptedRuleTextMapsToIndependentTypedValues|AcceptedRuleTextMapsToIndependentTypedValues (ParseRuleKind,beyond sigma,BeyondSigma,)|0",
+        "net48|Legacy|BESHStatNG.Test.ControlChartPreparationAdapterTests|RetainedRuleForwardsKeepInvalidAndNullErrorContracts|RetainedRuleForwardsKeepInvalidAndNullErrorContracts (ParseRuleKind,unknown,sk-SK)|0",
+        "net48|Legacy|BESHStatNG.Test.ControlChartPreparationAdapterTests|RetainedRuleForwardsReachCommonAndKeepIndependentTypedMappings|RetainedRuleForwardsReachCommonAndKeepIndependentTypedMappings (ParseRuleKind,beyond sigma,BeyondSigma,)|0",
+        "net48|Legacy|BESHStatNG.Test.ControlChartPreparationAdapterTests|RetainedRuleForwardsReachCommonAndKeepIndependentTypedMappings|RetainedRuleForwardsReachCommonAndKeepIndependentTypedMappings (ParseRuleKind,run on one side,RunOnOneSide,en-US)|0",
+        "net48|Legacy|BESHStatNG.Test.ControlChartPreparationAdapterTests|RetainedRuleForwardsKeepInvalidAndNullErrorContracts|RetainedRuleForwardsKeepInvalidAndNullErrorContracts (ParseRuleKind,0,en-US)|0",
+        "net48|Legacy|BESHStatNG.Test.SpcRuleTextPolicyTests|InvalidAndNullRuleTextRetainsExactErrorContract|InvalidAndNullRuleTextRetainsExactErrorContract (ParseRuleKind,unknown,sk-SK)|0",
+        "net48|Legacy|BESHStatNG.Test.SpcRuleTextPolicyTests|InvalidAndNullRuleTextRetainsExactErrorContract|InvalidAndNullRuleTextRetainsExactErrorContract (ParseRuleKind,   ,)|0",
+        "net48|Legacy|BESHStatNG.Test.ControlChartPreparationAdapterTests|RetainedRuleForwardsReachCommonAndKeepIndependentTypedMappings|RetainedRuleForwardsReachCommonAndKeepIndependentTypedMappings (ParseRuleKind,monotonic trend,MonotonicTrend,en-US)|0",
+        "net48|Legacy|BESHStatNG.Test.ControlChartPreparationAdapterTests|RetainedRuleForwardsReachCommonAndKeepIndependentTypedMappings|RetainedRuleForwardsReachCommonAndKeepIndependentTypedMappings (ParseRuleKind,monotonic trend,MonotonicTrend,sk-SK)|0",
+        "net48|Legacy|BESHStatNG.Test.SpcRuleTextPolicyTests|AcceptedRuleTextMapsToIndependentTypedValues|AcceptedRuleTextMapsToIndependentTypedValues (ParseRuleKind,run on one side,RunOnOneSide,en-US)|0",
+        "net48|Legacy|BESHStatNG.Test.ControlChartPreparationAdapterTests|RetainedRuleForwardsKeepInvalidAndNullErrorContracts|RetainedRuleForwardsKeepInvalidAndNullErrorContracts (ParseRuleKind,,sk-SK)|1",
+        "net48|Legacy|BESHStatNG.Test.SpcRuleTextPolicyTests|AcceptedRuleTextMapsToIndependentTypedValues|AcceptedRuleTextMapsToIndependentTypedValues (ParseRuleKind,monotonic trend,MonotonicTrend,en-US)|0",
+        "net48|Legacy|BESHStatNG.Test.ControlChartPreparationAdapterTests|RetainedRuleForwardsReachCommonAndKeepIndependentTypedMappings|RetainedRuleForwardsReachCommonAndKeepIndependentTypedMappings (ParseRuleKind,k of m beyond sigma,KOfMConsecutiveBeyondSigma,sk-SK)|0",
+        "net48|Legacy|BESHStatNG.Test.SpcRuleTextPolicyTests|InvalidAndNullRuleTextRetainsExactErrorContract|InvalidAndNullRuleTextRetainsExactErrorContract (ParseRuleKind,,en-US)|0",
+        "net48|Legacy|BESHStatNG.Test.SpcRuleTextPolicyTests|InvalidAndNullRuleTextRetainsExactErrorContract|InvalidAndNullRuleTextRetainsExactErrorContract (ParseRuleKind,0,en-US)|0",
+        "net48|Legacy|BESHStatNG.Test.ControlChartPreparationAdapterTests|RetainedRuleForwardsReachCommonAndKeepIndependentTypedMappings|RetainedRuleForwardsReachCommonAndKeepIndependentTypedMappings (ParseRuleKind,k of m beyond sigma,KOfMConsecutiveBeyondSigma,)|0",
+        "net48|Legacy|BESHStatNG.Test.SpcRuleTextPolicyTests|AcceptedRuleTextMapsToIndependentTypedValues|AcceptedRuleTextMapsToIndependentTypedValues (ParseRuleKind,alternating,Alternating,)|0",
+        "net48|Legacy|BESHStatNG.Test.ControlChartPreparationAdapterTests|RetainedRuleForwardsKeepInvalidAndNullErrorContracts|RetainedRuleForwardsKeepInvalidAndNullErrorContracts (ParseRuleKind,0,)|0",
+        "net48|Legacy|BESHStatNG.Test.ControlChartPreparationAdapterTests|RetainedRuleForwardsReachCommonAndKeepIndependentTypedMappings|RetainedRuleForwardsReachCommonAndKeepIndependentTypedMappings (ParseRuleKind,beyond sigma,BeyondSigma,sk-SK)|0",
+        "net48|Legacy|BESHStatNG.Test.ControlChartPreparationAdapterTests|RetainedRuleForwardsReachCommonAndKeepIndependentTypedMappings|RetainedRuleForwardsReachCommonAndKeepIndependentTypedMappings (ParseRuleKind,all within sigma,AllWithinSigma,en-US)|0",
+        "net48|Legacy|BESHStatNG.Test.SpcRuleTextPolicyTests|InvalidAndNullRuleTextRetainsExactErrorContract|InvalidAndNullRuleTextRetainsExactErrorContract (ParseRuleKind,,)|0",
+        "net48|Legacy|BESHStatNG.Test.SpcRuleTextPolicyTests|InvalidAndNullRuleTextRetainsExactErrorContract|InvalidAndNullRuleTextRetainsExactErrorContract (ParseRuleKind,,en-US)|1",
+        "net48|Legacy|BESHStatNG.Test.ControlChartPreparationAdapterTests|RetainedRuleForwardsKeepInvalidAndNullErrorContracts|RetainedRuleForwardsKeepInvalidAndNullErrorContracts (ParseRuleKind,   ,sk-SK)|0",
+        "net48|Legacy|BESHStatNG.Test.ControlChartPreparationAdapterTests|RetainedRuleForwardsReachCommonAndKeepIndependentTypedMappings|RetainedRuleForwardsReachCommonAndKeepIndependentTypedMappings (ParseRuleKind,all beyond sigma on both sides,AllBeyondSigmaOnBothSides,)|0",
+        "net48|Legacy|BESHStatNG.Test.ControlChartPreparationAdapterTests|RetainedRuleForwardsReachCommonAndKeepIndependentTypedMappings|RetainedRuleForwardsReachCommonAndKeepIndependentTypedMappings (ParseRuleKind,all within sigma,AllWithinSigma,)|0",
+        "net48|Legacy|BESHStatNG.Test.ControlChartPreparationAdapterTests|RetainedRuleForwardsKeepInvalidAndNullErrorContracts|RetainedRuleForwardsKeepInvalidAndNullErrorContracts (ParseRuleKind,   ,)|0",
+        "net48|Legacy|BESHStatNG.Test.SpcRuleTextPolicyTests|InvalidAndNullRuleTextRetainsExactErrorContract|InvalidAndNullRuleTextRetainsExactErrorContract (ParseRuleKind,,)|1",
+        "net48|Legacy|BESHStatNG.Test.SpcRuleTextPolicyTests|AcceptedRuleTextMapsToIndependentTypedValues|AcceptedRuleTextMapsToIndependentTypedValues (ParseRuleKind,all within sigma,AllWithinSigma,sk-SK)|0",
+        "net48|Legacy|BESHStatNG.Test.SpcRuleTextPolicyTests|AcceptedRuleTextMapsToIndependentTypedValues|AcceptedRuleTextMapsToIndependentTypedValues (ParseRuleKind,run on one side,RunOnOneSide,sk-SK)|0",
+        "net48|Legacy|BESHStatNG.Test.SpcRuleTextPolicyTests|AcceptedRuleTextMapsToIndependentTypedValues|AcceptedRuleTextMapsToIndependentTypedValues (ParseRuleKind,k of m beyond sigma,KOfMConsecutiveBeyondSigma,)|0",
+        "net48|Legacy|BESHStatNG.Test.SpcRuleTextPolicyTests|AcceptedRuleTextMapsToIndependentTypedValues|AcceptedRuleTextMapsToIndependentTypedValues (ParseRuleKind,all beyond sigma on both sides,AllBeyondSigmaOnBothSides,sk-SK)|0",
+        "net48|Legacy|BESHStatNG.Test.SpcRuleTextPolicyTests|InvalidAndNullRuleTextRetainsExactErrorContract|InvalidAndNullRuleTextRetainsExactErrorContract (ParseRuleKind,0,sk-SK)|0",
+        "net48|Legacy|BESHStatNG.Test.SpcRuleTextPolicyTests|InvalidAndNullRuleTextRetainsExactErrorContract|InvalidAndNullRuleTextRetainsExactErrorContract (ParseRuleKind,,sk-SK)|1",
+        "net48|Legacy|BESHStatNG.Test.ControlChartPreparationAdapterTests|RetainedRuleForwardsKeepInvalidAndNullErrorContracts|RetainedRuleForwardsKeepInvalidAndNullErrorContracts (ParseRuleKind,,)|1",
+        "net48|Legacy|BESHStatNG.Test.ControlChartPreparationAdapterTests|RetainedRuleForwardsReachCommonAndKeepIndependentTypedMappings|RetainedRuleForwardsReachCommonAndKeepIndependentTypedMappings (ParseRuleKind,alternating,Alternating,sk-SK)|0",
+        "net48|Legacy|BESHStatNG.Test.SpcRuleTextPolicyTests|AcceptedRuleTextMapsToIndependentTypedValues|AcceptedRuleTextMapsToIndependentTypedValues (ParseRuleKind,beyond sigma,BeyondSigma,en-US)|0",
+        "net48|Legacy|BESHStatNG.Test.ControlChartPreparationAdapterTests|RetainedRuleForwardsReachCommonAndKeepIndependentTypedMappings|RetainedRuleForwardsReachCommonAndKeepIndependentTypedMappings (ParseRuleKind,all beyond sigma on both sides,AllBeyondSigmaOnBothSides,sk-SK)|0",
+        "net48|Legacy|BESHStatNG.Test.ControlChartPreparationAdapterTests|RetainedRuleForwardsKeepInvalidAndNullErrorContracts|RetainedRuleForwardsKeepInvalidAndNullErrorContracts (ParseRuleKind,unknown,)|0",
+        "net48|Legacy|BESHStatNG.Test.ControlChartPreparationAdapterTests|RetainedRuleForwardsReachCommonAndKeepIndependentTypedMappings|RetainedRuleForwardsReachCommonAndKeepIndependentTypedMappings (ParseRuleKind,all within sigma,AllWithinSigma,sk-SK)|0"
+      ],
+      "coverage_evidence": "analysis/help-review/source-pin-candidate-decisions.jsonl",
+      "source": "BESHStatNG.Test/src/ControlChartPreparationAdapterTests.vb"
+    },
+    {
+      "old_identity": "net48|Legacy|BESHStatNG.Test.ExecutionAdapterTests|PilotFormHasNoDemoControlsOrArtificialNormalDelayAndKeepsUiOwnership|PilotFormHasNoDemoControlsOrArtificialNormalDelayAndKeepsUiOwnership|0",
+      "classification": "RETIRE_VERIFIED_OBSOLETE_IMPLEMENTATION",
+      "successors": [
+        "net48|Legacy|BESHStatNG.Test.ExecutionAdapterTests|PilotAndCapturedAnovaExecutionKeepUiOwnershipAndCancellation|PilotAndCapturedAnovaExecutionKeepUiOwnershipAndCancellation|0"
+      ],
+      "coverage_evidence": "analysis/help-review/source-pin-candidate-decisions.jsonl",
+      "source": "BESHStatNG.Test/src/ExecutionAdapterTests.vb"
+    },
+    {
+      "old_identity": "net48|Legacy|BESHStatNG.Test.AssumptionReportAdapterTests|RealBoxCalculationAndSupplementOrderAreUnchanged|RealBoxCalculationAndSupplementOrderAreUnchanged (False,False,)|0",
+      "classification": "RETIRE_VERIFIED_OBSOLETE_IMPLEMENTATION",
+      "successors": [
+        "net48|Legacy|BESHStatNG.Test.AssumptionReportAdapterTests|RealBoxAndSupplementsKeepFrozenNonAdProjectionAndCalibratedLabels|RealBoxAndSupplementsKeepFrozenNonAdProjectionAndCalibratedLabels (False,False,)|0"
+      ],
+      "coverage_evidence": "analysis/ad-review/proposed-case-coverage-ledger-conservative.json",
+      "source": "BESHStatNG.Test/src/AssumptionReportAdapterTests.vb"
+    },
+    {
+      "old_identity": "net48|Legacy|BESHStatNG.Test.SurvivalWorkflowBaselines|FrozenCoreTablesCurvesResidualsAndFaults|FrozenCoreTablesCurvesResidualsAndFaults (KM|Peto|strata)|0",
+      "classification": "RETIRE_VERIFIED_OBSOLETE_SCIENTIFIC",
+      "successors": [
+        "net48|Legacy|BESHStatNG.Test.WeightedLogrankWorkflowTests|CorrectedCoreRiskSetsPreserveAllOtherTablesCurvesAndSourceRows|CorrectedCoreRiskSetsPreserveAllOtherTablesCurvesAndSourceRows (KM|Peto|strata)|0"
+      ],
+      "coverage_evidence": "analysis/gee-survival/km-logrank-successor-exact-plan.json",
+      "source": "BESHStat.Excel.Common.Tests/src/SurvivalWorkflowBaselines.vb"
+    },
+    {
+      "old_identity": "net48|Legacy|BESHStatNG.Test.HsuMcbPreparationTests|LegacyConstructorAbiInvalidOptionsCancellationAndUnavailableFamily|LegacyConstructorAbiInvalidOptionsCancellationAndUnavailableFamily|0",
+      "classification": "RECONCILE_STALE_ACTIVE_GUARD",
+      "successors": [
+        "net48|Legacy|BESHStatNG.Test.HsuMcbPreparationTests|GroupedOptionConstructorsPreserveAuthorizedSignaturesDefaultsAndFailureBoundaries|GroupedOptionConstructorsPreserveAuthorizedSignaturesDefaultsAndFailureBoundaries|0"
+      ],
+      "coverage_evidence": "analysis/gee-survival/other-numerical/case-review-ledger.json",
+      "source": "BESHStat.Excel.Common.Tests/src/HsuMcbPreparationTests.vb"
+    },
+    {
+      "old_identity": "net48|Legacy|BESHStatNG.Test.SurvivalWorkflowWorkflowTests|ActualCommonCoreReportRouteMatchesPrechange|ActualCommonCoreReportRouteMatchesPrechange (KM|Peto|groups)|0",
+      "classification": "RETIRE_VERIFIED_OBSOLETE_SCIENTIFIC",
+      "successors": [
+        "net48|Legacy|BESHStatNG.Test.WeightedLogrankWorkflowTests|CorrectedCommonRiskSetsPreserveAllOtherReportsCurvesAndSourceRows|CorrectedCommonRiskSetsPreserveAllOtherReportsCurvesAndSourceRows (KM|Peto|groups)|0"
+      ],
+      "coverage_evidence": "analysis/gee-survival/km-logrank-successor-exact-plan.json",
+      "source": "BESHStat.Excel.Common.Tests/src/SurvivalWorkflowWorkflowTests.vb"
+    },
+    {
+      "old_identity": "net48|Legacy|BESHStatNG.Test.MultivariateControlChartPreparationAdapterTests|ShippingCompatibilityWrapperUsesActualResultAndSharedRenderer|ShippingCompatibilityWrapperUsesActualResultAndSharedRenderer (3)|0",
+      "classification": "RETIRE_VERIFIED_OBSOLETE_IMPLEMENTATION",
+      "successors": [
+        "net48|Legacy|BESHStatNG.Test.MultivariateControlChartPreparationAdapterTests|ShippingPreparedChartPayloadRetainsResultPanelsAndChannels|ShippingPreparedChartPayloadRetainsResultPanelsAndChannels (3)|0"
+      ],
+      "coverage_evidence": "analysis/help-review/source-pin-candidate-decisions.jsonl",
+      "source": "BESHStatNG.Test/src/MultivariateControlChartPreparationAdapterTests.vb"
+    },
+    {
+      "old_identity": "net48|Legacy|BESHStatNG.Test.ControlChartPreparationAdapterTests|NativeHostCoercionStateFitOutputAndChartTailStayEntryBytes|NativeHostCoercionStateFitOutputAndChartTailStayEntryBytes (WriteResultsToNewWorkbook)|0",
+      "classification": "RETIRE_VERIFIED_OBSOLETE_IMPLEMENTATION",
+      "successors": [
+        "net48|Legacy|BESHStatNG.Test.ControlChartPreparationAdapterTests|ShippingSpcWorkbookKeepsSelectionOrderAndPreparedChartBoundary|ShippingSpcWorkbookKeepsSelectionOrderAndPreparedChartBoundary|0"
+      ],
+      "coverage_evidence": "analysis/help-review/source-pin-candidate-decisions.jsonl",
+      "source": "BESHStatNG.Test/src/ControlChartPreparationAdapterTests.vb"
+    },
+    {
+      "old_identity": "net48|Legacy|BESHStatNG.Test.SurvivalWorkflowBaselines|FrozenCoreTablesCurvesResidualsAndFaults|FrozenCoreTablesCurvesResidualsAndFaults (KM|modified Peto|groups)|0",
+      "classification": "RETIRE_VERIFIED_OBSOLETE_SCIENTIFIC",
+      "successors": [
+        "net48|Legacy|BESHStatNG.Test.WeightedLogrankWorkflowTests|CorrectedCoreRiskSetsPreserveAllOtherTablesCurvesAndSourceRows|CorrectedCoreRiskSetsPreserveAllOtherTablesCurvesAndSourceRows (KM|modified Peto|groups)|0"
+      ],
+      "coverage_evidence": "analysis/gee-survival/km-logrank-successor-exact-plan.json",
+      "source": "BESHStat.Excel.Common.Tests/src/SurvivalWorkflowBaselines.vb"
+    },
+    {
+      "old_identity": "net48|Legacy|BESHStatNG.Test.ViolinConnectionsAdapterTests|CompiledUiFieldsAndSourceWiringPreserveTheExistingChartBoundary|CompiledUiFieldsAndSourceWiringPreserveTheExistingChartBoundary|0",
+      "classification": "RETIRE_VERIFIED_OBSOLETE_IMPLEMENTATION",
+      "successors": [
+        "net48|Legacy|BESHStatNG.Test.ViolinConnectionsAdapterTests|CompiledViolinControlsKeepDefaultOffOptionsAndChartOwnership|CompiledViolinControlsKeepDefaultOffOptionsAndChartOwnership|0"
+      ],
+      "coverage_evidence": "analysis/help-review/source-pin-candidate-decisions.jsonl",
+      "source": "BESHStatNG.Test/src/Charts/ViolinConnectionsAdapterTests.vb"
+    },
+    {
+      "old_identity": "net48|Legacy|BESHStatNG.Test.AssumptionReportAdapterTests|RealBoxCalculationAndSupplementOrderAreUnchanged|RealBoxCalculationAndSupplementOrderAreUnchanged (True,False,)|0",
+      "classification": "RETIRE_VERIFIED_OBSOLETE_IMPLEMENTATION",
+      "successors": [
+        "net48|Legacy|BESHStatNG.Test.AssumptionReportAdapterTests|RealBoxAndSupplementsKeepFrozenNonAdProjectionAndCalibratedLabels|RealBoxAndSupplementsKeepFrozenNonAdProjectionAndCalibratedLabels (True,False,)|0"
+      ],
+      "coverage_evidence": "analysis/ad-review/proposed-case-coverage-ledger-conservative.json",
+      "source": "BESHStatNG.Test/src/AssumptionReportAdapterTests.vb"
+    },
+    {
+      "old_identity": "net48|Legacy|BESHStatNG.Test.UdfPreparationAdapterTests|RegistrationMetadataHasExactly268DistinctWindowsExports|RegistrationMetadataHasExactly268DistinctWindowsExports|0",
+      "classification": "RECONCILE_STALE_ACTIVE_GUARD",
+      "successors": [
+        "net48|Legacy|BESHStatNG.Test.UdfPreparationAdapterTests|RegistrationMetadataMatchesAuthorizedWindowsWorksheetContracts|RegistrationMetadataMatchesAuthorizedWindowsWorksheetContracts|0",
+        "net48|Legacy|BESHStatNG.Test.UdfPreparationAdapterTests|AddedWorksheetExportsReachApprovedPortableReports|AddedWorksheetExportsReachApprovedPortableReports (BESHStatNG.WorksheetFunctions.GLMUDFs,GLM_REPORT_V1,BESHStatNG.Excel.Common.PriorWeightReportTablesV1,Build)|0",
+        "net48|Legacy|BESHStatNG.Test.UdfPreparationAdapterTests|AddedWorksheetExportsReachApprovedPortableReports|AddedWorksheetExportsReachApprovedPortableReports (BESHStatNG.WorksheetFunctions.GLMNbUDFs,GLMNB_REPORT_V1,BESHStatNG.Excel.Common.PriorWeightReportTablesV1,Build)|0",
+        "net48|Legacy|BESHStatNG.Test.UdfPreparationAdapterTests|AddedWorksheetExportsReachApprovedPortableReports|AddedWorksheetExportsReachApprovedPortableReports (BESHStatNG.WorksheetFunctions.GLMNbUDFs,GLMNB_INFERENCE_V1,BESHStatNG.Excel.Common.PriorWeightReportTablesV1,BuildInference)|0",
+        "net48|Legacy|BESHStatNG.Test.UdfPreparationAdapterTests|AddedWorksheetExportsReachApprovedPortableReports|AddedWorksheetExportsReachApprovedPortableReports (BESHStatNG.WorksheetFunctions.CoxUDFs,COX_PRED_STRATA,BESHStatNG.Excel.Common.CoxStratifiedPredictionReport,Create)|0",
+        "net48|Legacy|BESHStatNG.Test.UdfPreparationAdapterTests|AddedWorksheetExportsReachApprovedPortableReports|AddedWorksheetExportsReachApprovedPortableReports (BESHStatNG.WorksheetFunctions.GLMUDFs,GLM_INFERENCE_V1,BESHStatNG.Excel.Common.PriorWeightReportTablesV1,BuildInference)|0",
+        "net48|Legacy|BESHStatNG.Test.UdfPreparationAdapterTests|AddedWorksheetExportsReachApprovedPortableReports|AddedWorksheetExportsReachApprovedPortableReports (BESHStatNG.WorksheetFunctions.CompoundSymmetryUdfs,MMRM_CS_INFERENCE_V1,BESHStatNG.Excel.Common.CompoundSymmetryInputReport,Build)|0"
+      ],
+      "coverage_evidence": "analysis/help-review/source-pin-candidate-decisions.jsonl",
+      "source": "BESHStatNG.Test/src/UDFs/UdfPreparationAdapterTests.vb"
+    },
+    {
+      "old_identity": "net48|Legacy|BESHStatNG.Test.SurvivalWorkflowWorkflowTests|ActualCommonCoreReportRouteMatchesPrechange|ActualCommonCoreReportRouteMatchesPrechange (KM|Tarone-Ware|groups)|0",
+      "classification": "RETIRE_VERIFIED_OBSOLETE_SCIENTIFIC",
+      "successors": [
+        "net48|Legacy|BESHStatNG.Test.WeightedLogrankWorkflowTests|CorrectedCommonRiskSetsPreserveAllOtherReportsCurvesAndSourceRows|CorrectedCommonRiskSetsPreserveAllOtherReportsCurvesAndSourceRows (KM|Tarone-Ware|groups)|0"
+      ],
+      "coverage_evidence": "analysis/gee-survival/km-logrank-successor-exact-plan.json",
+      "source": "BESHStat.Excel.Common.Tests/src/SurvivalWorkflowWorkflowTests.vb"
+    }
+  ],
+  "exact_evidence": ".beshstat-review/04A80/run-20261201/analysis/fresh-failure-retirement-ledger.jsonl",
+  "final_execution": "Private committed-candidate final case census and FEATURE_REPORT.md are authoritative; this static ledger does not replace execution receipts."
+}
