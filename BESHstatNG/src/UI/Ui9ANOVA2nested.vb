@@ -1,4 +1,5 @@
-﻿Imports BESHStatNG.Core
+﻿Imports System.Linq
+Imports BESHStatNG.Core
 Imports BESHStatNG.Core.Agreement
 Imports BESHStatNG.Core.DataManagement
 Imports BESHStatNG.Core.equivalencetests
@@ -8,6 +9,8 @@ Imports BESHStatNG.Core.AppInfrastructure, BESHStatNG.AppInfrastructure
 Imports Microsoft.Office.Interop.Excel
 
 Public Class Ui9ANOVA2nested
+    Private inputContextCheck As System.Action
+    Friend Property InputOperationFactory As Func(Of String(), Boolean(), System.Action, WindowsImportOperation)
     Private ReadOnly blandSourceRows As New System.Runtime.CompilerServices.ConditionalWeakTable(Of MultiGroupsPairedDataObj, Integer())
 
     Sub New(analysis As String, tagn As Integer)
@@ -57,18 +60,18 @@ Public Class Ui9ANOVA2nested
         Dim bOut As Boolean
         'check input data------------------------------
         If Me.Tag = HelpTopic.TwoWayNestedANOVA Then
-            If CheckRefEdit(Me.RefEdit1_Group.Address, True) Then
+            If CheckRefEdit(Me.RefEdit1_Group.InputAddress(), True) Then
                 RefEditReset(Me.RefEdit1_Group)
                 bOut = True
             End If
         ElseIf (Me.Tag = HelpTopic.PassingBablokRegression OrElse Me.Tag = HelpTopic.BlandAltman) And Me.RefEdit1_Group.Address <> String.Empty Then
-            If CheckRefEdit(Me.RefEdit1_Group.Address, True) Then
+            If CheckRefEdit(Me.RefEdit1_Group.InputAddress(), True) Then
                 RefEditReset(Me.RefEdit1_Group)
                 bOut = True
             End If
         End If
 
-        If CheckRefEdit(Me.RefEdit2_nested.Address, True) Then
+        If CheckRefEdit(Me.RefEdit2_nested.InputAddress(), True) Then
             RefEditReset(Me.RefEdit2_nested)
             bOut = True
         End If
@@ -80,13 +83,13 @@ Public Class Ui9ANOVA2nested
             bOneColumn = True
         End If
 
-        If CheckRefEdit(Me.RefEdit3_Data.Address, bOneColumn) Then
+        If CheckRefEdit(Me.RefEdit3_Data.InputAddress(), bOneColumn) Then
             RefEditReset(Me.RefEdit3_Data)
             bOut = True
         End If
 
         If Me.optOutputRange.Checked Then
-            If CheckRefEdit(Me.RefEditOutput.Address) Then
+            If CheckRefEdit(Me.RefEditOutput.OutputAddress()) Then
                 RefEditReset(Me.RefEditOutput)
                 bOut = True
             End If
@@ -94,30 +97,32 @@ Public Class Ui9ANOVA2nested
         Return bOut
     End Function
 
-    Private Function getData(ByRef strErr As String) As MultiGroupsPairedDataObj
+    Private Function PrepareAlignedInput(controls As Excel2007RefEdit()) As WindowsImportOperation
+        inputContextCheck?.Invoke()
+        Dim addresses = controls.Select(Function(control) control.InputAddress()).ToArray()
+        Dim firstBook = controls(0).ExcelWorkBook
+        Dim bookName = If(firstBook Is Nothing, WindowsInputRanges.Areas(addresses(0))(0).WorkbookName, firstBook.Name)
+        Dim joined = WindowsInputRanges.JoinAlignedInputs(addresses, bookName)
+        For Each control In controls
+            If firstBook IsNot Nothing AndAlso Not Object.ReferenceEquals(firstBook, control.ExcelWorkBook) Then Throw New ArgumentException("Aligned inputs must belong to the same selected workbook and worksheet.")
+        Next
+        Dim guard = WindowsInputRanges.CaptureInputContext(controls)
+        Dim checkpoint As System.Action = Sub()
+                                              inputContextCheck?.Invoke()
+                                              guard()
+                                          End Sub
+        checkpoint()
+        If InputOperationFactory IsNot Nothing Then Return InputOperationFactory({joined}, {True}, checkpoint)
+        Return ExcelDnaDataImporter.PrepareImports({joined}, {True}, firstBook, checkpoint:=checkpoint)
+    End Function
+
+    Friend Function getData(ByRef strErr As String) As MultiGroupsPairedDataObj
         Dim out = New MultiGroupsPairedDataObj
         Dim byIdData = New DataObj
-        Dim refGrp As String, refNest As String, refFinal As String, refData As String
+        Dim operation = PrepareAlignedInput({Me.RefEdit1_Group, Me.RefEdit2_nested, Me.RefEdit3_Data})
+        operation.ImportInto(0, byIdData, 1)
 
-        Dim wks As String = WorksheetNameFromRefAdress(Me.RefEdit1_Group.Address, True)
-        If wks <> WorksheetNameFromRefAdress(Me.RefEdit2_nested.Address, True) Then
-            strErr = "Input reference range adresses are from different sheets. Input can be only from one sheet."
-        End If
-        If wks <> WorksheetNameFromRefAdress(Me.RefEdit3_Data.Address, True) Then
-            strErr = "Input reference range adresses are from different sheets. Input can be only from one sheet."
-        End If
-
-        refGrp = prepareRef2D(Me.RefEdit1_Group.Address)
-        refNest = prepareRef2D(Me.RefEdit2_nested.Address)
-        refData = prepareRef2D(Me.RefEdit3_Data.Address)
-
-        refFinal = refGrp & ", " &
-               Replace(refNest, wks & "!", String.Empty) & ", " &
-               Replace(refData, wks & "!", String.Empty)  'Remove "Sheet1!" from string
-
-        ExcelDnaDataImporter.ImportInto(byIdData, refFinal, True, 1)
-
-        If byIdData.varNames.Length = 0 Then
+        If byIdData.bZeroValid OrElse byIdData.FinalData Is Nothing OrElse byIdData.nRows = 0 OrElse byIdData.varNames.Length = 0 Then
             strErr = "Zero valid data!"
             Global.BESHStatNG.Core.AppInfrastructure.CoreServices.Log("Zero valid data!", Global.BESHStatNG.Core.AppInfrastructure.LogMsgType.Warn)
             Return Nothing
@@ -126,40 +131,18 @@ Public Class Ui9ANOVA2nested
         Return WindowsPairedInputAdapter.SelectNested(byIdData, strErr)
     End Function
 
-    Private Function getDataPB(ByRef strErr As String) As MultiGroupsPairedDataObj
+    Friend Function getDataPB(ByRef strErr As String) As MultiGroupsPairedDataObj
         'get data for Passing-Bablok regression
 
         Dim out = New MultiGroupsPairedDataObj
         Dim byIdData = New DataObj
-        Dim refGrp As String, refX As String, refFinal As String, refY As String
+        Dim hasGroup = Not String.IsNullOrWhiteSpace(Me.RefEdit1_Group.Address)
+        Dim controls = If(hasGroup, New Excel2007RefEdit() {Me.RefEdit1_Group, Me.RefEdit2_nested, Me.RefEdit3_Data},
+                         New Excel2007RefEdit() {Me.RefEdit2_nested, Me.RefEdit3_Data})
+        Dim operation = PrepareAlignedInput(controls)
+        operation.ImportInto(0, byIdData, If(hasGroup, 1, -1))
 
-        Dim wks As String = WorksheetNameFromRefAdress(Me.RefEdit2_nested.Address, True)
-        If wks <> WorksheetNameFromRefAdress(Me.RefEdit3_Data.Address, True) Then
-            strErr = "Input reference range adresses are from different sheets. Input can be only from one sheet."
-        End If
-
-        refX = prepareRef2D(Me.RefEdit2_nested.Address)
-        refY = prepareRef2D(Me.RefEdit3_Data.Address)
-
-        If Me.RefEdit1_Group.Address <> String.Empty Then 'optional
-            If wks <> WorksheetNameFromRefAdress(Me.RefEdit1_Group.Address, True) Then
-                strErr = "Input reference range adresses are from different sheets. Input can be only from one sheet."
-            End If
-
-            refGrp = prepareRef2D(Me.RefEdit1_Group.Address)
-
-            refFinal = refGrp & ", " &
-                       Replace(refX, wks & "!", String.Empty) & ", " &
-                       Replace(refY, wks & "!", String.Empty)  'Remove "Sheet1!" from string
-            ExcelDnaDataImporter.ImportInto(byIdData, refFinal, True, 1) 'first column can be character
-        Else
-            refFinal = refX & ", " &
-                       Replace(refY, wks & "!", String.Empty)
-            ExcelDnaDataImporter.ImportInto(byIdData, refFinal, True)
-        End If
-
-
-        If byIdData.varNames.Length = 0 Then
+        If byIdData.bZeroValid OrElse byIdData.FinalData Is Nothing OrElse byIdData.nRows = 0 OrElse byIdData.varNames.Length = 0 Then
             strErr = "Zero valid data!"
             Global.BESHStatNG.Core.AppInfrastructure.CoreServices.Log("Zero valid data!", Global.BESHStatNG.Core.AppInfrastructure.LogMsgType.Warn)
             Return Nothing
@@ -328,23 +311,8 @@ Public Class Ui9ANOVA2nested
     End Sub
 
     Private Function GetResultWriter() As ExcelDnaResultWriter
-        Dim WriteRes = New ExcelDnaResultWriter, rRange As Range
-        If Me.optWorkbook.Checked Then
-            WriteRes.wb = AppInfrastructure.AppGlobals.app.Workbooks.Add()
-            WriteRes.ws = AppInfrastructure.AppGlobals.app.ActiveWorkbook.ActiveSheet
-        ElseIf Me.optWorksheet.Checked Then
-            WriteRes.wb = AppInfrastructure.AppGlobals.app.ActiveWorkbook
-            WriteRes.wb.Worksheets.Add()
-            WriteRes.ws = AppInfrastructure.AppGlobals.app.ActiveWorkbook.ActiveSheet
-        Else
-            WriteRes.wb = AppInfrastructure.AppGlobals.app.ActiveWorkbook
-            WriteRes.ws = WorksheetFromRefAdress(Me.RefEditOutput.Address)
-            rRange = WriteRes.ws.Range(Me.RefEditOutput.Address)
-            WriteRes.setRowPointer(rRange.Row)
-            WriteRes.setColumnPointer(rRange.Column)
-        End If
-
-        Return WriteRes
+        inputContextCheck?.Invoke()
+        Return CreateRefEditResultWriter(Me.optWorkbook.Checked, Me.optWorksheet.Checked, Me.RefEditOutput, Me.RefEdit3_Data.ExcelWorkBook)
     End Function
 
     Private Sub UpdateBlandAltmanOptionState() Handles cmbBlandMode.SelectedIndexChanged,
@@ -374,12 +342,16 @@ Public Class Ui9ANOVA2nested
     End Sub
 
     Private Sub btCompute_Click(sender As Object, e As System.EventArgs) Handles btCompute.Click
+        If inputContextCheck IsNot Nothing Then Return
         Try
             Dim errText As String = String.Empty
             Dim Data As MultiGroupsPairedDataObj = Nothing
 
             'Validate Inputs
             If Me.checkInputs() Then Exit Sub
+            Dim activeInputs As New List(Of Excel2007RefEdit) From {Me.RefEdit2_nested, Me.RefEdit3_Data}
+            If Me.Tag = HelpTopic.TwoWayNestedANOVA OrElse Not String.IsNullOrWhiteSpace(Me.RefEdit1_Group.Address) Then activeInputs.Add(Me.RefEdit1_Group)
+            inputContextCheck = WindowsInputRanges.CaptureInputContext(activeInputs)
 
             'Get Data
             If Me.Tag = HelpTopic.TwoWayNestedANOVA Then
@@ -403,6 +375,8 @@ Public Class Ui9ANOVA2nested
 
         Catch ex As Exception
             CoreServices.Errors.LogAndThrow(ex, False, True)
+        Finally
+            inputContextCheck = Nothing
         End Try
     End Sub
 

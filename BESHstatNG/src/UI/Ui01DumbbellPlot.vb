@@ -1,6 +1,7 @@
-﻿Option Explicit On
+Option Explicit On
 Option Strict On
 Option Infer On
+Imports System.Linq
 Imports BESHStatNG.Core
 Imports BESHStatNG.Excel.Common
 
@@ -174,7 +175,7 @@ Public Class Ui01DumbbellPlot
     ''' <returns>True when validation failed.</returns>
     Private Function CheckInputs() As Boolean
         Dim inputWorkbook As Workbook = Me.GetPrimaryInputWorkbook()
-        If inputWorkbook IsNot Nothing Then inputWorkbook.Activate()
+
 
         Dim categoryRange As Range = Nothing
         If Not Me.TryResolveRange(Me.RefEdit_CategoryLabels,
@@ -308,14 +309,15 @@ Public Class Ui01DumbbellPlot
         End If
 
         Try
-            Dim wb As Workbook = refEdit.ExcelWorkBook
-            If wb Is Nothing Then wb = AppGlobals.app.ActiveWorkbook
-            If wb Is Nothing Then Throw New InvalidOperationException("No active Excel workbook is available.")
-
-            Dim ws As Worksheet = WorksheetFromRefAdress(refEdit.Address, wb)
-            If ws Is Nothing Then Throw New InvalidOperationException("Unable to resolve the selected worksheet.")
-
-            resolvedRange = ws.Range(refEdit.Address)
+            If Object.ReferenceEquals(refEdit, Me.RefEditOutput) Then
+                Dim address = refEdit.OutputAddress()
+                Dim wb As Workbook = refEdit.ExcelWorkBook
+                If wb Is Nothing Then Throw New ArgumentException("The selected output workbook is unavailable; select the destination again.")
+                Dim ws As Worksheet = WorksheetFromRefAdress(address, wb)
+                resolvedRange = ws.Range(Global.BESHStatNG.Excel.Common.SpreadsheetRangeAddress.Parse(address).Address)
+            Else
+                resolvedRange = refEdit.ResolveInputRange()
+            End If
 
             If requireSingleArea AndAlso resolvedRange.Areas.Count <> 1 Then
                 MsgBox(displayName & " must be one continuous range.",
@@ -332,8 +334,8 @@ Public Class Ui01DumbbellPlot
             End If
 
             Return True
-        Catch
-            MsgBox(displayName & " is not a valid Excel range.",
+        Catch ex As Exception
+            MsgBox(displayName & ": " & ex.Message,
                    vbExclamation,
                    AppGlobals.gsAPP_TITLE)
             Return False
@@ -342,22 +344,14 @@ Public Class Ui01DumbbellPlot
 
     Private Function ResolveRefEditRange(refEdit As Excel2007RefEdit) As Range
         If refEdit Is Nothing Then Throw New ArgumentNullException(NameOf(refEdit))
-        If String.IsNullOrWhiteSpace(refEdit.Address) Then
-            Throw New ArgumentException("The input range is empty.", NameOf(refEdit))
-        End If
-
-        Dim wb As Workbook = refEdit.ExcelWorkBook
-        If wb Is Nothing Then wb = AppGlobals.app.ActiveWorkbook
-        If wb Is Nothing Then Throw New InvalidOperationException("No active Excel workbook is available.")
-
-        Dim ws As Worksheet = WorksheetFromRefAdress(refEdit.Address, wb)
-        If ws Is Nothing Then Throw New InvalidOperationException("Unable to resolve the worksheet for the selected input range.")
-        Return ws.Range(refEdit.Address)
+        Return refEdit.ResolveInputRange()
     End Function
 
     Private Shared Function AreRangesRowAligned(firstRange As Range, secondRange As Range) As Boolean
         If firstRange Is Nothing OrElse secondRange Is Nothing Then Return False
-        Return firstRange.Row = secondRange.Row AndAlso firstRange.Rows.Count = secondRange.Rows.Count
+        Return WindowsPlotInputPlan.CanShareRows(
+            WindowsInputRanges.PlanningReference(ExcelDnaSharedApplicationAdapter.ToRangeReference(firstRange), CInt(DirectCast(firstRange.Worksheet, Worksheet).Rows.Count)),
+            WindowsInputRanges.PlanningReference(ExcelDnaSharedApplicationAdapter.ToRangeReference(secondRange), CInt(DirectCast(secondRange.Worksheet, Worksheet).Rows.Count)))
     End Function
 
     Private Shared Function AreRangesOnSameWorksheet(firstRange As Range, secondRange As Range) As Boolean
@@ -381,117 +375,10 @@ Public Class Ui01DumbbellPlot
 
     Private Function GetPrimaryInputWorkbook() As Workbook
         Dim wb As Workbook = Me.RefEdit_CategoryLabels.ExcelWorkBook
-        If wb Is Nothing Then wb = AppGlobals.app.ActiveWorkbook
+        If wb Is Nothing Then Throw New ArgumentException("The selected input workbook is unavailable; select the range again.")
         Return wb
     End Function
 
-    ''' <summary>
-    ''' Trims whole-column / to-bottom RefEdit selections to the last used cell while
-    ''' preserving explicitly bounded selections exactly as the user selected them.
-    ''' </summary>
-    Private Shared Function GetEffectiveLastRow(inputRange As Range) As Integer
-        If inputRange Is Nothing Then Throw New ArgumentNullException(NameOf(inputRange))
-
-        Dim ws As Worksheet = TryCast(inputRange.Parent, Worksheet)
-        If ws Is Nothing Then Throw New InvalidOperationException("Unable to resolve the worksheet for the selected input range.")
-
-        Dim firstRow As Integer = inputRange.Row
-        Dim selectedLastRow As Long = CLng(firstRow) + CLng(inputRange.Rows.Count) - 1L
-
-        If selectedLastRow < CLng(ws.Rows.Count) Then
-            Return CInt(selectedLastRow)
-        End If
-
-        Dim lastUsedRow As Integer = firstRow
-        For columnOffset As Integer = 0 To inputRange.Columns.Count - 1
-            Dim columnNumber As Integer = inputRange.Column + columnOffset
-            Dim bottomCell As Range = DirectCast(ws.Cells(ws.Rows.Count, columnNumber), Range)
-            Dim candidate As Integer = CInt(bottomCell.End(XlDirection.xlUp).Row)
-            If candidate >= firstRow AndAlso candidate > lastUsedRow Then lastUsedRow = candidate
-        Next
-
-        Return lastUsedRow
-    End Function
-
-    Private Shared Function GetCommonInputLastRow(ParamArray ranges() As Range) As Integer
-        If ranges Is Nothing OrElse ranges.Length = 0 Then
-            Throw New ArgumentException("At least one input range is required.", NameOf(ranges))
-        End If
-
-        Dim commonFirstRow As Integer = -1
-        Dim commonLastRow As Integer = 0
-
-        For Each inputRange As Range In ranges
-            If inputRange Is Nothing Then Continue For
-
-            If commonFirstRow < 0 Then
-                commonFirstRow = inputRange.Row
-            ElseIf inputRange.Row <> commonFirstRow Then
-                Throw New ArgumentException("Aligned dumbbell input ranges must start on the same row.")
-            End If
-
-            Dim lastRow As Integer = GetEffectiveLastRow(inputRange)
-            If lastRow > commonLastRow Then commonLastRow = lastRow
-        Next
-
-        If commonLastRow <= 0 Then Throw New ArgumentException("No dumbbell input data could be found.")
-        Return commonLastRow
-    End Function
-
-    Private Shared Function BuildBoundedRange(inputRange As Range, lastRow As Integer) As Range
-        If inputRange Is Nothing Then Throw New ArgumentNullException(NameOf(inputRange))
-
-        Dim ws As Worksheet = TryCast(inputRange.Parent, Worksheet)
-        If ws Is Nothing Then Throw New InvalidOperationException("Unable to resolve the worksheet for the selected input range.")
-        If lastRow < inputRange.Row Then Throw New ArgumentException("The selected range does not contain any rows.")
-
-        Dim firstCell As Range = DirectCast(ws.Cells(inputRange.Row, inputRange.Column), Range)
-        Dim lastColumn As Integer = inputRange.Column + inputRange.Columns.Count - 1
-        Dim lastCell As Range = DirectCast(ws.Cells(lastRow, lastColumn), Range)
-        Return ws.Range(firstCell, lastCell)
-    End Function
-
-    ''' <summary>
-    ''' Reads one Excel column into a normal one-dimensional Object array. Range.Value
-    ''' (rather than Value2) is intentional so date-formatted Excel cells can reach the
-    ''' backend as DateTime values and trigger its date-axis formatting.
-    ''' </summary>
-    Private Shared Function ReadRangeVector(inputRange As Range) As Object()
-        If inputRange Is Nothing Then Throw New ArgumentNullException(NameOf(inputRange))
-        If inputRange.Areas.Count <> 1 OrElse inputRange.Columns.Count <> 1 Then
-            Throw New ArgumentException("A dumbbell input must be one continuous column range.", NameOf(inputRange))
-        End If
-
-        Dim rowCount As Integer = inputRange.Rows.Count
-        If rowCount < 1 Then Return Array.Empty(Of Object)()
-
-        Dim result(rowCount - 1) As Object
-        Dim raw As Object = inputRange.Value(XlRangeValueDataType.xlRangeValueDefault)
-
-        If rowCount = 1 Then
-            result(0) = raw
-            Return result
-        End If
-
-        Dim rawArray As Array = TryCast(raw, Array)
-        If rawArray Is Nothing OrElse rawArray.Rank <> 2 Then
-            Throw New InvalidOperationException("Unable to read the selected Excel range as a column vector.")
-        End If
-
-        Dim rowLower As Integer = rawArray.GetLowerBound(0)
-        Dim columnLower As Integer = rawArray.GetLowerBound(1)
-        For rowIndex As Integer = 0 To rowCount - 1
-            result(rowIndex) = rawArray.GetValue(rowLower + rowIndex, columnLower)
-        Next
-
-        Return result
-    End Function
-
-    ''' <summary>
-    ''' Returns True when a value can be used on the dumbbell X axis. This mirrors
-    ''' the backend's numeric/date acceptance closely enough to recognise a header row
-    ''' before the data are passed to DumbbellPlotCore.Compute.
-    ''' </summary>
     Private Shared Function IsAxisDataValue(rawValue As Object) As Boolean
         If rawValue Is Nothing OrElse rawValue Is DBNull.Value Then Return False
 
@@ -691,30 +578,36 @@ Public Class Ui01DumbbellPlot
 
             Dim inputWorkbook As Workbook = Me.GetPrimaryInputWorkbook()
             If inputWorkbook Is Nothing Then Throw New InvalidOperationException("No input workbook is available.")
-            inputWorkbook.Activate()
+
 
             Dim categoryRange As Range = Me.ResolveRefEditRange(Me.RefEdit_CategoryLabels)
             Dim firstRange As Range = Me.ResolveRefEditRange(Me.RefEdit_FirstValues)
             Dim secondRange As Range = Me.ResolveRefEditRange(Me.RefEdit_SecondValues)
 
-            Dim endpointLastRow As Integer = GetCommonInputLastRow(categoryRange, firstRange, secondRange)
-            Dim categories As Object() = ReadRangeVector(BuildBoundedRange(categoryRange, endpointLastRow))
-            Dim firstValues As Object() = ReadRangeVector(BuildBoundedRange(firstRange, endpointLastRow))
-            Dim secondValues As Object() = ReadRangeVector(BuildBoundedRange(secondRange, endpointLastRow))
+            Dim inputRanges As New List(Of Range) From {categoryRange, firstRange, secondRange}
+            Dim inputControls As New List(Of Excel2007RefEdit) From {Me.RefEdit_CategoryLabels, Me.RefEdit_FirstValues, Me.RefEdit_SecondValues}
+            Dim alignmentGroups As New List(Of Integer) From {0, 0, 0}
+            Dim hasAuxiliary As Boolean = Not String.IsNullOrWhiteSpace(Me.RefEdit_AdditionalObservationCat.Address) AndAlso
+                                          Not String.IsNullOrWhiteSpace(Me.RefEdit_AdditionalObservationValues.Address)
+            If hasAuxiliary Then
+                inputRanges.Add(Me.ResolveRefEditRange(Me.RefEdit_AdditionalObservationCat))
+                inputRanges.Add(Me.ResolveRefEditRange(Me.RefEdit_AdditionalObservationValues))
+                inputControls.Add(Me.RefEdit_AdditionalObservationCat)
+                inputControls.Add(Me.RefEdit_AdditionalObservationValues)
+                alignmentGroups.Add(1) : alignmentGroups.Add(1)
+            End If
+            Dim acquisition = WindowsPlotInputPlan.Create(inputRanges, alignmentGroups.ToArray(), controls:=inputControls.ToArray())
+            Dim categories As Object() = acquisition.ReadVector(0)
+            Dim firstValues As Object() = acquisition.ReadVector(1)
+            Dim secondValues As Object() = acquisition.ReadVector(2)
             RemoveEndpointHeaderIfPresent(categories, firstValues, secondValues)
 
             Dim options As DumbbellPlotOptions = Me.GetPlotOptions()
             Dim result As DumbbellPlotResult
 
-            Dim hasAuxiliary As Boolean = Not String.IsNullOrWhiteSpace(Me.RefEdit_AdditionalObservationCat.Address) AndAlso
-                                          Not String.IsNullOrWhiteSpace(Me.RefEdit_AdditionalObservationValues.Address)
             If hasAuxiliary Then
-                Dim auxiliaryCategoryRange As Range = Me.ResolveRefEditRange(Me.RefEdit_AdditionalObservationCat)
-                Dim auxiliaryValueRange As Range = Me.ResolveRefEditRange(Me.RefEdit_AdditionalObservationValues)
-                Dim auxiliaryLastRow As Integer = GetCommonInputLastRow(auxiliaryCategoryRange, auxiliaryValueRange)
-
-                Dim auxiliaryCategories As Object() = ReadRangeVector(BuildBoundedRange(auxiliaryCategoryRange, auxiliaryLastRow))
-                Dim auxiliaryValues As Object() = ReadRangeVector(BuildBoundedRange(auxiliaryValueRange, auxiliaryLastRow))
+                Dim auxiliaryCategories As Object() = acquisition.ReadVector(3)
+                Dim auxiliaryValues As Object() = acquisition.ReadVector(4)
                 RemoveAuxiliaryHeaderIfPresent(auxiliaryCategories, auxiliaryValues)
 
                 result = Global.BESHStatNG.Core.DumbbellPlotCore.ComputeWithAuxiliary(categories,
@@ -730,6 +623,7 @@ Public Class Ui01DumbbellPlot
             Dim appearance As DumbbellPlotAppearance = Me.GetPlotAppearance()
             Dim outputWorksheet As Worksheet = Nothing
             Dim chartAnchor As Range = Nothing
+            acquisition.EnsureCurrent()
             Me.ResolveOutputTarget(inputWorkbook, outputWorksheet, chartAnchor)
 
             DirectCast(outputWorksheet.Parent, Workbook).Activate()
@@ -772,7 +666,7 @@ Public Class Ui01DumbbellPlot
 
         If Me.optWorksheet.Checked Then
             If inputWorkbook Is Nothing Then Throw New ArgumentNullException(NameOf(inputWorkbook))
-            inputWorkbook.Activate()
+
             outputWorksheet = DirectCast(inputWorkbook.Worksheets.Add(), Worksheet)
             chartAnchor = DirectCast(outputWorksheet.Cells(1, 1), Range)
             Return

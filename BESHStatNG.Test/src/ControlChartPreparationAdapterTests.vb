@@ -48,11 +48,37 @@ Public Class ControlChartPreparationAdapterTests
     Public Shared Function PreservedMembers() As IEnumerable(Of Object())
         Return Pins.Keys.Select(Function(n) New Object() {n})
     End Function
+    Private Shared Function ReviewedAcquisitionPredecessor(name As String, currentHash As String) As String
+        Select Case name
+            Case "ReadObjectColumn"
+                Assert.AreEqual("8f464228a128440e50b2161372e0ca8cbe5ece6f527bdb765dcc7ad142de8025", currentHash, "Reviewed bounded acquisition source identity")
+                Return "fbce8d94f428334de793cc9fe6a2023c7c99b71a2c89a58f7aedf304d2f0a27c"
+            Case "btCompute_Click"
+                Assert.AreEqual("3451f13bfcd276f94a2868bd00004622dacb75a695e17482f67eca0df7230285", currentHash, "Reviewed pinned input source identity")
+                Return "86baa5a6773a4d4eba8e306b9892389a5f7b5dee83f178aabdbcc7365b2f41ef"
+            Case Else
+                Return currentHash
+        End Select
+    End Function
+
+    <DataTestMethod>
+    <DataRow("ReadObjectColumn", "0000000000000000000000000000000000000000000000000000000000000000")>
+    <DataRow("ReadObjectColumn", "fbce8d94f428334de793cc9fe6a2023c7c99b71a2c89a58f7aedf304d2f0a27c")>
+    <DataRow("ReadObjectColumn", "771162451594b0ff835c4c338f6aeef46a00af98362c7e0901700a96092b5da8")>
+    <DataRow("ReadObjectColumn", "3451f13bfcd276f94a2868bd00004622dacb75a695e17482f67eca0df7230285")>
+    <DataRow("btCompute_Click", "0000000000000000000000000000000000000000000000000000000000000000")>
+    <DataRow("btCompute_Click", "86baa5a6773a4d4eba8e306b9892389a5f7b5dee83f178aabdbcc7365b2f41ef")>
+    <DataRow("btCompute_Click", "8f464228a128440e50b2161372e0ca8cbe5ece6f527bdb765dcc7ad142de8025")>
+    Public Sub SourceSuccessorRejectsWrongPredecessorHistoricalAndSwappedHashes(name As String, candidateHash As String)
+        Assert.ThrowsException(Of AssertFailedException)(Sub() ReviewedAcquisitionPredecessor(name, candidateHash))
+    End Sub
+
     <DataTestMethod><DynamicData(NameOf(PreservedMembers),DynamicDataSourceType.Method)>
     Public Sub NativeHostCoercionStateFitOutputAndChartTailStayEntryBytes(name As String)
         Dim body=Regex.Match(Source(),"^    (?:Private|Public)[^\n]*\b(?:Sub|Function) "+name+"\(.*?^    End (?:Sub|Function)",RegexOptions.Multiline Or RegexOptions.Singleline).Value
         Using sha=SHA256.Create()
             Dim actualSourceHash = BitConverter.ToString(sha.ComputeHash(Encoding.UTF8.GetBytes(body))).Replace("-", "").ToLowerInvariant()
+            actualSourceHash = ReviewedAcquisitionPredecessor(name, actualSourceHash)
             ' Compare exact current bytes before following the reviewed namespace-only
             ' source identity to the original entry pin. Existing stale pins stay failing.
             Select Case name

@@ -81,23 +81,7 @@ Public Class Ui8Proportions
     End Sub
 
     Private Function GetResultWriter() As ExcelDnaResultWriter
-        Dim WriteRes = New ExcelDnaResultWriter, rRange As Range
-        If Me.optWorkbook.Checked Then
-            WriteRes.wb = AppGlobals.app.Workbooks.Add()
-            WriteRes.ws = AppGlobals.app.ActiveWorkbook.ActiveSheet
-        ElseIf Me.optWorksheet.Checked Then
-            WriteRes.wb = AppGlobals.app.ActiveWorkbook
-            WriteRes.wb.Worksheets.Add()
-            WriteRes.ws = AppGlobals.app.ActiveWorkbook.ActiveSheet
-        Else
-            WriteRes.wb = AppGlobals.app.ActiveWorkbook
-            WriteRes.ws = WorksheetFromRefAdress(Me.RefEditOutput.Address)
-            rRange = WriteRes.ws.Range(Me.RefEditOutput.Address)
-            WriteRes.setRowPointer(rRange.Row)
-            WriteRes.setColumnPointer(rRange.Column)
-        End If
-
-        Return WriteRes
+        Return CreateRefEditResultWriter(Me.optWorkbook.Checked, Me.optWorksheet.Checked, Me.RefEditOutput, Me.RefEditOutput.ExcelWorkBook)
     End Function
 
     Private Sub optOutputRange_Click(sender As Object, e As System.EventArgs) Handles optOutputRange.Click

@@ -1,5 +1,7 @@
 ﻿Imports System.ComponentModel
 Imports System.Drawing
+Imports System.Collections.Generic
+Imports System.Linq
 Imports System.Runtime.InteropServices
 Imports System.Security.Cryptography
 Imports System.Windows.Forms
@@ -32,6 +34,8 @@ Public Class Excel2007RefEdit
     Private xlBook As Global.Microsoft.Office.Interop.Excel.Workbook
     Private xlSheet As Global.Microsoft.Office.Interop.Excel.Worksheet
     Private xlApp As Global.Microsoft.Office.Interop.Excel.Application
+    Private ReadOnly inputOwner As New RefEditInputOwner(Of Global.Microsoft.Office.Interop.Excel.Workbook, Global.Microsoft.Office.Interop.Excel.Worksheet)
+    Private inputContextRequired As Boolean
     ' Borrowed RCWs; leases own only the event subscriptions, never the RCWs.
     Private ReadOnly selectionLease As New RefEditEventLease(Of Global.Microsoft.Office.Interop.Excel.Range)
     Private ReadOnly workbookLease As New RefEditEventLease(Of Object)
@@ -42,16 +46,124 @@ Public Class Excel2007RefEdit
 
     Public ReadOnly Property ExcelWorkBook() As Global.Microsoft.Office.Interop.Excel.Workbook
         Get
-            Return Me.xlBook
+            Return inputOwner.Book
         End Get
     End Property
 
-    'ANOVA input-only context. Never resolves unqualified input against a later active sheet.
+    'Input-only context. Never resolves unqualified input against a later active sheet.
     Friend Property InputWorksheetName As Func(Of String)
+    Friend ReadOnly Property InputGeneration As Long
+        Get
+            Return selectionLease.CurrentGeneration
+        End Get
+    End Property
+    Friend ReadOnly Property WorkbookGeneration As Long
+        Get
+            Return workbookLease.CurrentGeneration
+        End Get
+    End Property
     Friend Function InputAddress() As String
-        If String.IsNullOrWhiteSpace(Me.Address) OrElse Me.Address.Contains("!") Then Return Me.Address
-        Dim sheetName=If(InputWorksheetName IsNot Nothing,InputWorksheetName.Invoke(),If(xlSheet Is Nothing,"",xlSheet.Name))
-        Return WindowsInputRanges.InWorksheet(Me.Address,sheetName)
+        Try
+            If Me.IsDisposed OrElse captureFaulted Then Throw New ArgumentException("The selected input context is unavailable; select the range again.")
+            If String.IsNullOrWhiteSpace(Me.Address) Then Return Me.Address
+            Dim selectedBook = inputOwner.Book, selectedSheet = inputOwner.Sheet
+            If selectedBook Is Nothing AndAlso inputContextRequired Then Throw New ArgumentException("The selected input owner is unavailable; select the range again.")
+            Dim sheetName = If(InputWorksheetName IsNot Nothing, InputWorksheetName.Invoke(), If(selectedSheet Is Nothing, "", selectedSheet.Name))
+            Dim selected = WindowsInputRanges.InWorksheet(Me.Address, sheetName)
+            Dim areas = WindowsInputRanges.Areas(selected)
+            If selectedBook Is Nothing Then Return selected ' Operation-local managed readers verify their supplied owner.
+            Dim bookName = selectedBook.Name
+            If Not Object.ReferenceEquals(selectedBook.Application.Workbooks.Item(bookName), selectedBook) Then Throw New ArgumentException("The selected input workbook is no longer open.")
+            If selectedSheet Is Nothing OrElse Not Object.ReferenceEquals(selectedBook.Worksheets.Item(selectedSheet.Name), selectedSheet) Then Throw New ArgumentException("The selected input worksheet is no longer available.")
+            Dim expressions = WindowsInputRanges.AreaExpressions(selected), qualified As New List(Of String)
+            For index = 0 To areas.Length - 1
+                Dim area = areas(index)
+                If area.WorkbookName <> "" AndAlso Not String.Equals(area.WorkbookName, bookName, StringComparison.OrdinalIgnoreCase) Then Throw New ArgumentException("Input workbook does not match the selected workbook.")
+                Dim sheet = DirectCast(selectedBook.Worksheets.Item(area.WorksheetName), Global.Microsoft.Office.Interop.Excel.Worksheet)
+                If area.EndColumn > sheet.Columns.Count OrElse (Not WindowsInputRanges.IsWholeColumnSyntax(expressions(index)) AndAlso area.EndRow > sheet.Rows.Count) Then Throw New ArgumentException("The selected input exceeds this worksheet's bounds.")
+                area.WorkbookName = bookName
+                Dim expression = expressions(index).Trim()
+                Dim local = If(expression.Contains("!"), expression.Substring(WindowsInputRanges.QualifierEnd(expression) + 1), expression)
+                qualified.Add(QualifiedInputArea(area, local))
+            Next
+            If Not Object.ReferenceEquals(selectedBook, inputOwner.Book) OrElse Not Object.ReferenceEquals(selectedSheet, inputOwner.Sheet) Then Throw New ArgumentException("The selected input owner changed; select the range again.")
+            If Not Object.ReferenceEquals(selectedBook.Worksheets.Item(selectedSheet.Name), selectedSheet) OrElse Not String.Equals(bookName, selectedBook.Name, StringComparison.Ordinal) Then Throw New ArgumentException("The selected input owner changed; select the range again.")
+            Return String.Join(",", qualified)
+        Catch ex As Runtime.InteropServices.COMException
+            Throw New ArgumentException("The selected input context is no longer available; select the range again.", ex)
+        End Try
+    End Function
+
+    Private Shared Function QualifiedInputArea(area As Global.BESHStatNG.Excel.Common.SpreadsheetRangeAddress, Optional originalLocal As String = Nothing) As String
+        Dim owner = "[" & area.WorkbookName & "]" & area.WorksheetName
+        Dim first = Global.BESHStatNG.Excel.Common.SpreadsheetRangeAddress.ColumnLetters(area.StartColumn)
+        Dim last = Global.BESHStatNG.Excel.Common.SpreadsheetRangeAddress.ColumnLetters(area.EndColumn)
+        Dim local = If(area.StartRow = 1 AndAlso area.EndRow = Global.BESHStatNG.Excel.Common.SpreadsheetRangeAddress.ExcelMaxRows,
+            first & ":" & last, first & area.StartRow & ":" & last & area.EndRow)
+        If originalLocal IsNot Nothing Then local = originalLocal
+        Return "'" & owner.Replace("'", "''") & "'!" & local
+    End Function
+
+    Friend Function ResolveInputRange() As Global.Microsoft.Office.Interop.Excel.Range
+        Try
+            Dim selectedBook = inputOwner.Book
+            If selectedBook Is Nothing Then Throw New ArgumentException("The selected input workbook is unavailable; select the range again.")
+            Dim address = InputAddress(), areas = WindowsInputRanges.Areas(address)
+            Dim sheet = WorksheetFromRefAdress(address, selectedBook)
+            If Not Object.ReferenceEquals(selectedBook.Application.Workbooks.Item(selectedBook.Name), selectedBook) Then Throw New ArgumentException("The selected input workbook is no longer open.")
+            For Each area In areas
+                If Not String.Equals(area.WorksheetName, sheet.Name, StringComparison.OrdinalIgnoreCase) Then Throw New ArgumentException("Input areas must belong to one selected worksheet.")
+            Next
+            ' Preserve lexical A:A for older worksheets with fewer than 1,048,576 rows.
+            Dim local = String.Join(",", WindowsInputRanges.AreaExpressions(address).Select(Function(expression) expression.Substring(WindowsInputRanges.QualifierEnd(expression) + 1)))
+            Dim result = sheet.Range(local)
+            If Not Object.ReferenceEquals(selectedBook, inputOwner.Book) OrElse Not Object.ReferenceEquals(result.Worksheet, sheet) Then Throw New ArgumentException("The selected input context changed; select the range again.")
+            Return result
+        Catch ex As Runtime.InteropServices.COMException
+            Throw New ArgumentException("The selected input workbook or worksheet is no longer available; select the range again.", ex)
+        End Try
+    End Function
+
+    Friend Function OutputAddress() As String
+        Try
+            If Me.IsDisposed OrElse captureFaulted Then Throw New ArgumentException()
+            Dim selectedBook = inputOwner.Book, selectedSheet = inputOwner.Sheet
+            If selectedBook Is Nothing AndAlso inputContextRequired Then Throw New ArgumentException()
+            Dim selected = WindowsInputRanges.InWorksheet(Me.Address, If(InputWorksheetName IsNot Nothing, InputWorksheetName.Invoke(), If(selectedSheet Is Nothing, "", selectedSheet.Name)))
+            Dim areas = WindowsInputRanges.Areas(selected)
+            If areas.Length <> 1 OrElse (areas(0).StartRow = 1 AndAlso areas(0).EndRow = Global.BESHStatNG.Excel.Common.SpreadsheetRangeAddress.ExcelMaxRows) Then Throw New ArgumentException()
+            Global.BESHStatNG.Excel.Common.SpreadsheetRangeAddress.Parse(selected)
+            If selectedBook Is Nothing Then Return selected
+            If areas(0).WorkbookName <> "" AndAlso Not String.Equals(areas(0).WorkbookName, selectedBook.Name, StringComparison.OrdinalIgnoreCase) Then Throw New ArgumentException()
+            If Not Object.ReferenceEquals(selectedBook.Application.Workbooks.Item(selectedBook.Name), selectedBook) Then Throw New ArgumentException()
+            If selectedSheet Is Nothing OrElse Not Object.ReferenceEquals(selectedBook.Worksheets.Item(selectedSheet.Name), selectedSheet) Then Throw New ArgumentException()
+            Dim sheet = DirectCast(selectedBook.Worksheets.Item(areas(0).WorksheetName), Global.Microsoft.Office.Interop.Excel.Worksheet)
+            If areas(0).EndColumn > sheet.Columns.Count OrElse areas(0).EndRow > sheet.Rows.Count OrElse WindowsInputRanges.IsFullHeightSelection(areas(0), sheet.Rows.Count) Then Throw New ArgumentException()
+            If Not Object.ReferenceEquals(selectedBook, inputOwner.Book) OrElse Not Object.ReferenceEquals(selectedSheet, inputOwner.Sheet) Then Throw New ArgumentException()
+            areas(0).WorkbookName = selectedBook.Name
+            Return QualifiedInputArea(areas(0))
+        Catch ex As Exception When TypeOf ex Is ArgumentException OrElse TypeOf ex Is Runtime.InteropServices.COMException
+            Throw New Global.BESHStatNG.Excel.Common.SpreadsheetInputValidationException(New Global.BESHStatNG.Excel.Common.SpreadsheetValidationReport({
+                New Global.BESHStatNG.Excel.Common.SpreadsheetValidationIssue("output.range", Global.BESHStatNG.Excel.Common.SpreadsheetValidationSeverity.Error,
+                "Select a valid output cell or supported bounded rectangle in the selected workbook. A whole column is not an output destination.", "output")}))
+        End Try
+    End Function
+
+    Friend Function ResolveOutputRange() As Global.Microsoft.Office.Interop.Excel.Range
+        Try
+            Dim selectedBook = inputOwner.Book
+            If selectedBook Is Nothing Then Throw New ArgumentException("The selected output workbook is unavailable; select an output cell again.")
+            Dim selected = OutputAddress()
+            Dim sheet = WorksheetFromRefAdress(selected, selectedBook)
+            If Not Object.ReferenceEquals(selectedBook.Application.Workbooks.Item(selectedBook.Name), selectedBook) Then Throw New ArgumentException("The selected output workbook is no longer open.")
+            Dim area = Global.BESHStatNG.Excel.Common.SpreadsheetRangeAddress.Parse(selected)
+            Dim local = Global.BESHStatNG.Excel.Common.SpreadsheetRangeAddress.ColumnLetters(area.StartColumn) & area.StartRow & ":" & Global.BESHStatNG.Excel.Common.SpreadsheetRangeAddress.ColumnLetters(area.EndColumn) & area.EndRow
+            Dim result = sheet.Range(local)
+            If Not Object.ReferenceEquals(selectedBook, inputOwner.Book) OrElse Not Object.ReferenceEquals(result.Worksheet, sheet) Then Throw New ArgumentException("The selected output context changed; select an output cell again.")
+            Return result
+        Catch ex As Runtime.InteropServices.COMException
+            Throw New ArgumentException("The selected output workbook or worksheet is no longer available; select an output cell again.", ex)
+        End Try
     End Function
 
     Public Sub New()
@@ -105,6 +217,7 @@ Public Class Excel2007RefEdit
                                                If Not Object.ReferenceEquals(target.Parent, xlBook) OrElse
                                                   Not Object.ReferenceEquals(_ExcelConnector.ActiveWorkbook, xlBook) Then Return
                                                xlSheet = target
+                                               inputOwner.BeginCapture(xlBook, target, String.IsNullOrWhiteSpace(Me.Address))
                                                BindSelection(target)
                                                pbInTextAdressHandler = True
                                            End Sub)
@@ -160,6 +273,7 @@ Public Class Excel2007RefEdit
     Private Sub FaultCapture(context As String, failure As Exception)
         pbInTextAdressHandler = False
         captureFaulted = True ' Never reset: close and recreate the control after a fault.
+        inputOwner.Clear()
         LogRefEdit($"{context}: capture disabled; recreate control: {failure}")
         CloseCaptureLeases()
         xlSheet = Nothing
@@ -206,7 +320,9 @@ Public Class Excel2007RefEdit
             Return _ExcelConnector
         End Get
         Set(ByVal value As Global.Microsoft.Office.Interop.Excel.Application)
+            If value IsNot Nothing OrElse Not String.IsNullOrWhiteSpace(Me.Address) Then inputContextRequired = True
             RunCaptureBoundary("ExcelConnector", Sub()
+                                                    inputOwner.Clear()
                                                     workbookLease.Clear()
                                                     xlBook = Nothing
                                                     xlSheet = Nothing
@@ -222,6 +338,7 @@ Public Class Excel2007RefEdit
                                                     xlBook = book
                                                     BindWorkbook(book)
                                                     xlSheet = TryCast(book.ActiveSheet, Global.Microsoft.Office.Interop.Excel.Worksheet)
+                                                    inputOwner.BeginCapture(book, xlSheet, String.IsNullOrWhiteSpace(Me.Address))
                                                 End Sub)
         End Set
     End Property
@@ -492,7 +609,7 @@ Public Class Excel2007RefEdit
                Not Object.ReferenceEquals(target.Worksheet.Parent, xlBook) OrElse
                Not Object.ReferenceEquals(_ExcelConnector.ActiveWorkbook, xlBook) Then Return
             Dim address As String = ""
-            Dim SheetName As String = "'" & target.Worksheet.Name & "'!"
+            Dim SheetName As String = "'" & target.Worksheet.Name.Replace("'","''") & "'!"
 
             For Each rng As Global.Microsoft.Office.Interop.Excel.Range In target.Areas
 
@@ -500,13 +617,10 @@ Public Class Excel2007RefEdit
                 If _IncludeSheetName Then address &= SheetName
                 address &= rng.Address(_ShowRowAbsoluteIndicator, _ShowColumnAbsoluteIndicator, Global.Microsoft.Office.Interop.Excel.XlReferenceStyle.xlA1)
 
-                'LogRefEdit($"SelectionChange: area address fragment='{address}'")
-                Call WriteData(address, generation)
                 If Not selectionLease.IsCurrent(generation) Then Return
                 ' Borrowed event/Areas RCW: no ReleaseComObject.
             Next
-
-            'Call _NAR(target)
+            Call WriteData(address, generation)
         Catch ex As Exception
             FaultCapture("SelectionChange", ex)
         End Try
@@ -518,7 +632,7 @@ Public Class Excel2007RefEdit
     ''' <param name="value"></param>
     ''' <remarks></remarks>
     Private Sub WriteData(ByVal value As String, ByVal generation As Long)
-
+        Dim previousAddress As String = Nothing, addressWritten As Boolean
         Try
             If Me.IsDisposed OrElse captureFaulted OrElse Not pbInTextAdressHandler OrElse Not selectionLease.IsCurrent(generation) Then Return
 
@@ -536,32 +650,50 @@ Public Class Excel2007RefEdit
                 Return
             End If
 
-            If _ExcelConnector Is Nothing OrElse xlBook Is Nothing OrElse xlSheet Is Nothing Then Return
-            If Not Object.ReferenceEquals(_ExcelConnector.ActiveWorkbook, xlBook) OrElse
-               Not Object.ReferenceEquals(xlBook.ActiveSheet, xlSheet) Then Return
+            Dim selectedBook = xlBook, selectedSheet = xlSheet
+            If _ExcelConnector Is Nothing OrElse selectedBook Is Nothing OrElse selectedSheet Is Nothing Then Return
+            If Not Object.ReferenceEquals(_ExcelConnector.ActiveWorkbook, selectedBook) OrElse
+               Not Object.ReferenceEquals(selectedBook.ActiveSheet, selectedSheet) Then Return
+            previousAddress = Me.Address
+            addressWritten = True
             Me.Address = value
             Me.EnsureReadableText()
 
-            ' bring to front and select to avoid z-order issues
+            ' Bring to front and repaint without publishing a partially updated owner.
             Try
                 Me.txtAddress.BringToFront()
                 Me.txtAddress.Select()
             Catch ex As Exception
                 LogRefEdit($"BringToFront/Select error: {ex}")
             End Try
-
-            ' Force repaint/update to avoid invisible text due to focus/paint race
             Try
                 Me.txtAddress.Invalidate()
                 Me.txtAddress.Update()
                 Me.txtAddress.Refresh()
-
             Catch ex As Exception
                 LogRefEdit($"WriteData: UI refresh error: {ex}")
             End Try
 
-            If selectionLease.IsCurrent(generation) Then RaiseEvent Changed(Me, New System.EventArgs())
+            If Me.IsDisposed OrElse captureFaulted OrElse Not pbInTextAdressHandler OrElse Not selectionLease.IsCurrent(generation) OrElse
+               Not Object.ReferenceEquals(selectedBook, xlBook) OrElse Not Object.ReferenceEquals(selectedSheet, xlSheet) Then
+                Me.Address = previousAddress
+                Return
+            End If
+            If _ExcelConnector Is Nothing OrElse Not Object.ReferenceEquals(_ExcelConnector.ActiveWorkbook, selectedBook) OrElse
+               Not Object.ReferenceEquals(selectedBook.ActiveSheet, selectedSheet) Then
+                Me.Address = previousAddress
+                Return
+            End If
+            inputOwner.Publish(selectedBook, selectedSheet)
+            RaiseEvent Changed(Me, New System.EventArgs())
         Catch ex As Exception
+            If addressWritten AndAlso Not Me.IsDisposed Then
+                Try
+                    Me.Address = previousAddress
+                Catch rollbackFailure As Exception
+                    LogRefEdit($"WriteData: address restore failed: {rollbackFailure}")
+                End Try
+            End If
             FaultCapture("WriteData", ex)
         End Try
     End Sub
@@ -603,23 +735,19 @@ Public Class Excel2007RefEdit
                                                        xlBook = activeBook
                                                        BindWorkbook(activeBook)
                                                    End If
-                                                   If xlSheet Is Nothing Then xlSheet = TryCast(activeBook.ActiveSheet, Global.Microsoft.Office.Interop.Excel.Worksheet)
+                                                   xlSheet = TryCast(activeBook.ActiveSheet, Global.Microsoft.Office.Interop.Excel.Worksheet)
                                                    If xlSheet Is Nothing Then Return
-                                                   ' Retain the entered address on every failure or workbook change.
-                                                   If Me.Address <> String.Empty Then
-                                                       If Not Object.ReferenceEquals(xlSheet, activeBook.ActiveSheet) Then xlSheet.Activate()
+                                                   ' Listening may follow the active workbook. Existing text keeps its
+                                                   ' committed owner until an actual selection is successfully published.
+                                                   inputOwner.BeginCapture(activeBook, xlSheet, String.IsNullOrWhiteSpace(Me.Address))
+                                                   If Not String.IsNullOrWhiteSpace(Me.Address) AndAlso Object.ReferenceEquals(inputOwner.Book, activeBook) Then
                                                        Try
-                                                           xlSheet.Range(Me.Address).Select()
-                                                       Catch ex As Exception
-                                                           Dim addressedSheet = WorksheetFromRefAdress(Me.Address)
-                                                           If addressedSheet Is Nothing OrElse Not Object.ReferenceEquals(addressedSheet.Parent, activeBook) Then Throw
-                                                           xlSheet = addressedSheet
-                                                           xlSheet.Activate()
-                                                           xlSheet.Range(Me.Address).Select()
+                                                           Dim selected = ResolveInputRange()
+                                                           If Object.ReferenceEquals(selected.Worksheet, xlSheet) Then selected.Select()
+                                                       Catch ex As ArgumentException
+                                                           ' Typed invalid/stale text is reported by normal validation;
+                                                           ' entering the control still permits a fresh selection.
                                                        End Try
-                                                   Else
-                                                       xlSheet = TryCast(activeBook.ActiveSheet, Global.Microsoft.Office.Interop.Excel.Worksheet)
-                                                       If xlSheet Is Nothing Then Return
                                                    End If
                                                    BindSelection(xlSheet)
                                                    If Me.FindForm() IsNot Nothing Then Me.FindForm().TopMost = True
@@ -839,6 +967,7 @@ Public Class Excel2007RefEdit
         Try
             CloseCaptureLeases()
         Finally
+            inputOwner.Clear()
             xlSheet = Nothing
             xlBook = Nothing
             xlApp = Nothing
@@ -849,6 +978,45 @@ Public Class Excel2007RefEdit
 
 #End Region
 
+End Class
+
+''' <summary>Committed selection context, independent of the workbook currently
+''' supplying RefEdit events. Borrowed host objects are never released here.</summary>
+Friend NotInheritable Class RefEditInputOwner(Of TBook As Class, TSheet As Class)
+    Private selectedBook As TBook
+    Private selectedSheet As TSheet
+
+    Friend ReadOnly Property Book As TBook
+        Get
+            Return selectedBook
+        End Get
+    End Property
+
+    Friend ReadOnly Property Sheet As TSheet
+        Get
+            Return selectedSheet
+        End Get
+    End Property
+
+    Friend Sub BeginCapture(candidateBook As TBook, candidateSheet As TSheet, addressEmpty As Boolean)
+        If Not addressEmpty Then Return
+        If candidateBook Is Nothing OrElse candidateSheet Is Nothing Then
+            Clear()
+            Return
+        End If
+        Publish(candidateBook, candidateSheet)
+    End Sub
+
+    Friend Sub Publish(book As TBook, sheet As TSheet)
+        If book Is Nothing OrElse sheet Is Nothing Then Throw New ArgumentException("Select an available workbook and worksheet.")
+        selectedBook = book
+        selectedSheet = sheet
+    End Sub
+
+    Friend Sub Clear()
+        selectedBook = Nothing
+        selectedSheet = Nothing
+    End Sub
 End Class
 
 Namespace EventArgs

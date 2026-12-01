@@ -721,3 +721,9 @@ Records the complete request, stage definitions, reference limits, exclusions an
 - [Descriptive Statistics](descriptive-statistics.md) — summarize a variable before defining a monitoring strategy.
 - [Normal Plot](normal-plot.md) — examine distributional form for variable-chart planning.
 - [Export Chart](../export-chart.md) — export the generated Excel charts as high-resolution images.
+
+## Windows column selection — Measurements and optional labels/sequence
+
+Required selected measurement/count/sample-size/exposure/subgroup columns determine the data extent. Labels and sequence columns are read only for that interval and do not create extra observations. For row-1 headers and required data through row 7, input uses rows 2–7 under the selected header convention. Preview operations and Compute have separate local acquisition budgets.
+
+See [whole-column selection, headers, size limits and output anchors](../data-selection.md#whole-columns-in-windows-dialogs). Native Excel selection/placement remains an owner check.

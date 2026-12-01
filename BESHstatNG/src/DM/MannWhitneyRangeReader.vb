@@ -11,10 +11,9 @@ Friend Interface IColumnBounds
 End Interface
 Friend NotInheritable Class MannWhitneyRangeReader
     Implements IGroupedRangeReader,IColumnBounds
-    Private ReadOnly _book As InteropExcel.Workbook
     Private ReadOnly _reader As ExcelGroupedRangeReader
     Friend Sub New(book As InteropExcel.Workbook,checkpoint As System.Action)
-        _book=book : _reader=New ExcelGroupedRangeReader(book,checkpoint)
+        _reader=New ExcelGroupedRangeReader(book,checkpoint)
     End Sub
     Public ReadOnly Property WorkbookName As String Implements IGroupedRangeReader.WorkbookName
         Get
@@ -22,17 +21,16 @@ Friend NotInheritable Class MannWhitneyRangeReader
         End Get
     End Property
     Public Function BoundColumn(address As String) As String Implements IColumnBounds.BoundColumn
-        Return ResolveBound(address,Function(qualified)
-            Dim area=WindowsInputRanges.Columns(qualified)(0),sheet=DirectCast(_book.Worksheets(area.WorksheetName),InteropExcel.Worksheet)
-            Dim column=SpreadsheetRangeAddress.ColumnLetters(area.StartColumn)
-            Return ExcelDnaDataImporter.LastOccupiedRow(sheet.Range(column & ":" & column))
-        End Function)
+        Return _reader.BoundColumn(address)
     End Function
-    Friend Shared Function ResolveBound(address As String,lastOccupied As Func(Of String,Integer)) As String
+    Friend Shared Function ResolveBound(address As String,lastOccupied As Func(Of String,Integer),
+                                       Optional worksheetRows As Integer = SpreadsheetRangeAddress.ExcelMaxRows,
+                                       Optional worksheetColumns As Integer = SpreadsheetRangeAddress.ExcelMaxColumns) As String
         Dim columns=WindowsInputRanges.Columns(address)
         If columns.Length<>1 Then Throw New ArgumentException("One column per independent sample is required.")
         Dim selected=WindowsInputRanges.Qualified(columns(0)),bang=selected.LastIndexOf("!"c)
-        Dim bounded=WindowsInputRanges.BoundColumns({selected.Substring(bang+1)},Function(local) lastOccupied(selected))(0)
+        Dim local = WindowsInputRanges.LocalColumnSelection(columns(0), worksheetRows, worksheetColumns, WindowsInputRanges.IsWholeColumnSyntax(address))
+        Dim bounded=WindowsInputRanges.BoundColumns({local},Function(ignored) lastOccupied(selected))(0)
         Return selected.Substring(0,bang+1) & bounded
     End Function
     Public Function Read(address As String,characterColumn As Integer) As DataObj Implements IGroupedRangeReader.Read

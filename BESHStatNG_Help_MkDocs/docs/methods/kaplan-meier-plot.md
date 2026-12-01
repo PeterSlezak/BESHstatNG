@@ -461,3 +461,9 @@ BESHStatNG additionally computes a per-time chi-square test on a log(−log) sca
 - [Cox Proportional Hazards Model](cox-regression.md)
 - [Logrank Test](logrank-test.md)
 - [Home](../index.md)
+
+## Windows column selection — Time, status and optional IDs
+
+With time/status headers in A1:B1 and data through row 7, select A:A and B:B, or A1:A7 and B1:B7. Optional group/stratum IDs must refer to the same workbook and worksheet. Missing required roles exclude their original row; other observations do not move into that row.
+
+See [whole-column selection, headers, size limits and output anchors](../data-selection.md#whole-columns-in-windows-dialogs). Native Excel selection/placement remains an owner check.

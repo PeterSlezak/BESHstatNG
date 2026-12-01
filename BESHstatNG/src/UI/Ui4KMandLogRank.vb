@@ -1,4 +1,4 @@
-﻿Imports BESHStatNG.Core
+Imports BESHStatNG.Core
 Imports BESHStatNG.Core.DataManagement
 Imports BESHStatNG.Excel.Common
 Imports BESHStatNG.Core.AppInfrastructure, BESHStatNG.AppInfrastructure
@@ -42,35 +42,40 @@ Public Class Ui4KMandLogRank
     Private Sub btCompute_Click(sender As Object, e As System.EventArgs) Handles btCompute.Click
         Try
             Dim errText As String = String.Empty, data As DataObj
+            Dim checkpoint As System.Action = Nothing, hasGroup As Boolean, hasStrata As Boolean
 
             'Validate Inputs
             If Me.checkInputs() Then Exit Sub
 
             'Get Data
-            data = Me.getData(errText)
+            data = Me.getData(errText, checkpoint, hasGroup, hasStrata)
             If errText <> String.Empty Then
                 MsgBox(errText, vbExclamation)
                 Exit Sub
             End If
 
+            If data Is Nothing OrElse data.bZeroValid OrElse data.FinalData Is Nothing Then
+                MsgBox("No valid observations", vbExclamation)
+                Exit Sub
+            End If
             If Me.Tag = HelpTopic.KaplanMeierPlot Then
-                Me.RunKM(data)
+                Me.RunKM(data, hasGroup, hasStrata, checkpoint)
             ElseIf Me.Tag = HelpTopic.LogrankTest Then
-                Me.RunLogrank(data)
+                Me.RunLogrank(data, hasGroup, hasStrata, checkpoint)
             End If
         Catch ex As Exception
             CoreServices.Errors.LogAndThrow(ex, False, True)
         End Try
     End Sub
 
-    Private Sub RunLogrank(data As DataObj)
+    Private Sub RunLogrank(data As DataObj, hasGroup As Boolean, hasStrata As Boolean, checkpoint As System.Action)
         'We run the same analyses as in KM dialog but when starting with Logrank we allow for Stratified input
         'On the other hand when calling with KM we allow to not specify group ID. However, in either case
         'same set of analysis are applicable.
-        Me.RunKM(data)
+        Me.RunKM(data, hasGroup, hasStrata, checkpoint)
     End Sub
 
-    Private Sub RunKM(data As DataObj)
+    Private Sub RunKM(data As DataObj, hasGroup As Boolean, hasStrata As Boolean, checkpoint As System.Action)
         Dim strErr As String = String.Empty, weight As SurvivalWeight = CType(-1, SurvivalWeight)
         Dim grpData() As String, strataData() As String
         Dim d = data.FinalData
@@ -80,7 +85,7 @@ Public Class Ui4KMandLogRank
         Dim alphaValue As Double = Me.spinBtnAlpha.Value '0.05
 
         'Create data for GROUP ID if missing
-        If Me.RefEdit3_GroupID.Address = String.Empty Then 'We have only One group
+        If Not hasGroup Then 'We have only One group
             ReDim grpData(n - 1)
             For i = 0 To n - 1
                 grpData(i) = "0"
@@ -92,7 +97,7 @@ Public Class Ui4KMandLogRank
         Dim NoGroups As Integer = grpData.Distinct().Count()
 
         'Create data for STRATA ID
-        If Me.RefEdit4_StrataID.Address = String.Empty Then 'We have only One group
+        If Not hasStrata Then 'We have only One group
             ReDim strataData(n - 1)
             For i = 0 To n - 1
                 strataData(i) = "0"
@@ -126,7 +131,7 @@ Public Class Ui4KMandLogRank
         End If
 
         Dim intent = WindowsSurvivalWorkflowAdapter.Capture(data, colId, grpData, strataData,
-            Me.RefEdit3_GroupID.Address <> String.Empty, Me.RefEdit4_StrataID.Address <> String.Empty,
+            hasGroup, hasStrata,
             If(Me.Tag = HelpTopic.LogrankTest, SurvivalAnalysisMode.LogRank, SurvivalAnalysisMode.KaplanMeier),
             New SurvivalOptions With {.Alpha = alphaValue, .Weight = weight, .DetailedTable = Me.ckCIoutput.Checked,
                 .EqualityOfMedians = Me.ckBCtest.Checked, .FixedTimeComparison = Me.ckCSCatFTP.Checked,
@@ -137,6 +142,7 @@ Public Class Ui4KMandLogRank
         Dim res = report.LegacyTables()
 
         'Dump outputs
+        checkpoint()
         WriteRes = GetResultWriter() 'pass just table from the main test output
         Dim rr = New ProcessListofResultTables(res)
         Dim totrows As Integer = rr.TotRows + res.Count - 1 'one blank row as a separator
@@ -157,112 +163,117 @@ Public Class Ui4KMandLogRank
             plot.Options.ShowLegend, strTitle, plot.Options.XUnits)
     End Sub
 
-    Private Function getData(ByRef strErr As String) As DataObj
-        Dim byIdData = New DataObj
-        Dim refTime As String, refCen As String, refFinal As String, refGroup As String = String.Empty, refStrata As String = String.Empty
-        Dim CharCols As Integer = 0
-
-        Dim wks As String = WorksheetNameFromRefAdress(Me.RefEdit1_SurvivalTime.Address, True)
-        If wks <> WorksheetNameFromRefAdress(Me.RefEdit2_Censor.Address, True) Then
-            strErr = "Input reference range adresses are from different sheets. Input can be only from one sheet."
-        End If
-
-        refTime = prepareRef2D(Me.RefEdit1_SurvivalTime.Address)
-        refCen = prepareRef2D(Me.RefEdit2_Censor.Address)
-
-        If Me.RefEdit3_GroupID.Address <> String.Empty Then
-            If wks <> WorksheetNameFromRefAdress(Me.RefEdit3_GroupID.Address, True) Then
-                strErr = "Input reference range adresses are from different sheets. Input can be only from one sheet."
-            End If
-            CharCols += 1
-            refGroup = prepareRef2D(Me.RefEdit3_GroupID.Address) 'reuse refData
-        End If
-
-        If Me.RefEdit4_StrataID.Address <> String.Empty Then
-            If wks <> WorksheetNameFromRefAdress(Me.RefEdit4_StrataID.Address, True) Then
-                strErr = "Input reference range adresses are from different sheets. Input can be only from one sheet."
-            End If
-            CharCols += 1
-            refStrata = prepareRef2D(Me.RefEdit4_StrataID.Address)
-        End If
-
-        refFinal = refGroup & ", " & Replace(refStrata, wks & "!", String.Empty)
-        If Trim$(refFinal) = "," Then 'no group, no strata. We need to make sure the refFinal starts with the sheet name
-            refFinal = refTime & ", " &
-                       Replace(refCen, wks & "!", String.Empty) 'Remove "Sheet1!" from string
-        Else
-            refFinal = refFinal & ", " & Replace(refTime, wks & "!", String.Empty) & ", " &
-                       Replace(refCen, wks & "!", String.Empty)  'Remove "Sheet1!" from string
-        End If
-
-        ExcelDnaDataImporter.ImportInto(byIdData, refFinal, True, CharCols)
-
-        Return byIdData
-
+    Private Function getData(ByRef strErr As String, ByRef checkpoint As System.Action,
+                             ByRef hasGroup As Boolean, ByRef hasStrata As Boolean) As DataObj
+        hasGroup = Not String.IsNullOrWhiteSpace(Me.RefEdit3_GroupID.Address)
+        hasStrata = Me.Tag = HelpTopic.LogrankTest AndAlso Not String.IsNullOrWhiteSpace(Me.RefEdit4_StrataID.Address)
+        Dim selected As New List(Of Excel2007RefEdit) From {Me.RefEdit1_SurvivalTime, Me.RefEdit2_Censor}
+        If hasGroup Then selected.Add(Me.RefEdit3_GroupID)
+        If hasStrata Then selected.Add(Me.RefEdit4_StrataID)
+        Dim book = Me.RefEdit1_SurvivalTime.ExcelWorkBook
+        If book Is Nothing Then Throw New ArgumentException("Select an available input workbook.")
+        Dim addresses = selected.Select(Function(control) control.InputAddress()).ToArray()
+        Dim capturedContext = WindowsInputRanges.CaptureInputContext(selected)
+        Dim selectedGroupText = Me.RefEdit3_GroupID.Address
+        Dim selectedStratumText = If(Me.Tag = HelpTopic.LogrankTest, Me.RefEdit4_StrataID.Address, String.Empty)
+        Dim characterColumns As Integer
+        Dim reference = BuildSurvivalInputReference(addresses(0), addresses(1),
+            If(hasGroup, Me.RefEdit3_GroupID.InputAddress(), String.Empty),
+            If(hasStrata, Me.RefEdit4_StrataID.InputAddress(), String.Empty), book.Name, characterColumns)
+        checkpoint = Sub()
+                         If Me.IsDisposed Then Throw New OperationCanceledException("Input acquisition cancelled.")
+                         capturedContext()
+                         If Me.RefEdit3_GroupID.Address <> selectedGroupText OrElse
+                             (Me.Tag = HelpTopic.LogrankTest AndAlso Me.RefEdit4_StrataID.Address <> selectedStratumText) Then
+                             Throw New ArgumentException("The selected survival roles changed; refresh the selection and retry.")
+                         End If
+                         For index = 0 To selected.Count - 1
+                             If Not Object.ReferenceEquals(selected(index).ExcelWorkBook, book) OrElse
+                                 Not String.Equals(selected(index).InputAddress(), addresses(index), StringComparison.Ordinal) Then
+                                 Throw New ArgumentException("The selected survival input changed; refresh the selection and retry.")
+                             End If
+                         Next
+                     End Sub
+        checkpoint()
+        Dim operation = ExcelDnaDataImporter.PrepareImports({reference}, {True}, book, checkpoint:=checkpoint)
+        Dim result As New DataObj()
+        operation.ImportInto(0, result, characterColumns)
+        checkpoint = AddressOf operation.Verify
+        Return result
     End Function
 
+    'Shared by this form's validation and real acquisition; it does not read Excel values.
+    Friend Shared Function BuildSurvivalInputReference(time As String, status As String,
+                                                       group As String, stratum As String,
+                                                       workbookName As String,
+                                                       ByRef characterColumns As Integer) As String
+        Dim selected As New List(Of SpreadsheetRangeAddress)()
+        Dim sheetName As String = Nothing
+        characterColumns = 0
+        Dim labels = New String() {group, stratum}
+        For Each label In labels
+            If Not String.IsNullOrWhiteSpace(label) Then
+                AddSurvivalColumn(selected, label, workbookName, sheetName)
+                characterColumns += 1
+            End If
+        Next
+        AddSurvivalColumn(selected, time, workbookName, sheetName)
+        AddSurvivalColumn(selected, status, workbookName, sheetName)
+        Return String.Join(",", selected.Select(Function(column) WindowsInputRanges.Qualified(column)))
+    End Function
+
+    Private Shared Sub AddSurvivalColumn(selected As List(Of SpreadsheetRangeAddress), address As String,
+                                         workbookName As String, ByRef sheetName As String)
+        Dim columns = WindowsInputRanges.Columns(address)
+        If columns.Length <> 1 Then Throw New ArgumentException("Each survival input must select exactly one column.")
+        Dim column = columns(0)
+        If column.WorkbookName <> String.Empty AndAlso Not String.Equals(column.WorkbookName, workbookName, StringComparison.OrdinalIgnoreCase) Then
+            Throw New ArgumentException("Survival inputs must belong to the selected workbook.")
+        End If
+        If sheetName IsNot Nothing AndAlso Not String.Equals(sheetName, column.WorksheetName, StringComparison.OrdinalIgnoreCase) Then
+            Throw New ArgumentException("Survival inputs must belong to the same worksheet.")
+        End If
+        sheetName = column.WorksheetName
+        selected.Add(column)
+    End Sub
+
     Private Function checkInputs() As Boolean
-        Dim bOut As Boolean
-        'check input data------------------------------
-        If CheckRefEdit(Me.RefEdit1_SurvivalTime.Address, True) Then
-            Me.TabMultipage.SelectedIndex = 0
-            RefEditReset(Me.RefEdit1_SurvivalTime)
-            bOut = True
-        End If
-
-        If CheckRefEdit(Me.RefEdit2_Censor.Address, True) Then
-            Me.TabMultipage.SelectedIndex = 0
-            RefEditReset(Me.RefEdit2_Censor)
-            bOut = True
-        End If
-
-        'It's optional for KM plot
-        If (Me.Tag = HelpTopic.KaplanMeierPlot And Me.RefEdit3_GroupID.Address <> String.Empty) Or
-            Me.Tag = HelpTopic.LogrankTest Then
-            If CheckRefEdit(Me.RefEdit3_GroupID.Address, True) Then
-                Me.TabMultipage.SelectedIndex = 0
-                RefEditReset(Me.RefEdit3_GroupID)
-                bOut = True
-            End If
-        End If
-
-        'It's optional for Logrank and not applicable for KM
-        If Me.Tag = HelpTopic.LogrankTest And Me.RefEdit4_StrataID.Address <> String.Empty Then
-            If CheckRefEdit(Me.RefEdit4_StrataID.Address, True) Then
-                Me.TabMultipage.SelectedIndex = 0
-                RefEditReset(Me.RefEdit4_StrataID)
-                bOut = True
-            End If
-        End If
-
-        If Me.optOutputRange.Checked Then
-            If CheckRefEdit(Me.RefEditOutput.Address) Then
-                Me.TabMultipage.SelectedIndex = 0
-                RefEditReset(Me.RefEditOutput)
-                bOut = True
-            End If
-        End If
-
-        Return bOut
+        Try
+            Dim book = Me.RefEdit1_SurvivalTime.ExcelWorkBook
+            If book Is Nothing Then Throw New ArgumentException("Select an available input workbook.")
+            Dim characterColumns As Integer
+            Dim group = If(String.IsNullOrWhiteSpace(Me.RefEdit3_GroupID.Address), String.Empty, Me.RefEdit3_GroupID.InputAddress())
+            If Me.Tag = HelpTopic.LogrankTest AndAlso group = String.Empty Then Throw New ArgumentException("Select a group column for the logrank test.")
+            Dim stratum = If(Me.Tag = HelpTopic.LogrankTest AndAlso Not String.IsNullOrWhiteSpace(Me.RefEdit4_StrataID.Address),
+                             Me.RefEdit4_StrataID.InputAddress(), String.Empty)
+            BuildSurvivalInputReference(Me.RefEdit1_SurvivalTime.InputAddress(), Me.RefEdit2_Censor.InputAddress(),
+                                        group, stratum, book.Name, characterColumns)
+            If Me.optOutputRange.Checked Then Me.RefEditOutput.OutputAddress()
+            Return False
+        Catch ex As ArgumentException
+            MsgBox(ex.Message, vbExclamation, AppGlobals.gsAPP_TITLE)
+            Return True
+        End Try
     End Function
 
     Private Function GetResultWriter() As ExcelDnaResultWriter
         Dim WriteRes = New ExcelDnaResultWriter, rRange As Range
         If Me.optWorkbook.Checked Then
             WriteRes.wb = AppGlobals.app.Workbooks.Add()
-            WriteRes.ws = AppGlobals.app.ActiveWorkbook.ActiveSheet
+            WriteRes.ws = WriteRes.wb.ActiveSheet
         ElseIf Me.optWorksheet.Checked Then
-            WriteRes.wb = AppGlobals.app.ActiveWorkbook
-            WriteRes.wb.Worksheets.Add()
-            WriteRes.ws = AppGlobals.app.ActiveWorkbook.ActiveSheet
+            WriteRes.wb = Me.RefEdit1_SurvivalTime.ExcelWorkBook
+            If WriteRes.wb Is Nothing Then Throw New ArgumentException("The selected input workbook is unavailable.")
+            WriteRes.ws = WriteRes.wb.Worksheets.Add()
         Else
-            WriteRes.wb = AppGlobals.app.ActiveWorkbook
-            WriteRes.ws = WorksheetFromRefAdress(Me.RefEditOutput.Address)
-            rRange = WriteRes.ws.Range(Me.RefEditOutput.Address)
+            Dim address = Me.RefEditOutput.OutputAddress()
+            WriteRes.wb = Me.RefEditOutput.ExcelWorkBook
+            If WriteRes.wb Is Nothing Then Throw New ArgumentException("The selected output workbook is unavailable.")
+            WriteRes.ws = WorksheetFromRefAdress(address, WriteRes.wb)
+            rRange = WriteRes.ws.Range(address)
             WriteRes.setRowPointer(rRange.Row)
             WriteRes.setColumnPointer(rRange.Column)
         End If
-
         Return WriteRes
     End Function
 

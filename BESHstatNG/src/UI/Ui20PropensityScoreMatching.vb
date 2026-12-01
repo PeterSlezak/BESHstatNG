@@ -255,9 +255,9 @@ Public Class Ui20PropensityScoreMatching
     End Function
 
     Private Sub btCalculate_Click(sender As Object, e As System.EventArgs) Handles btCalculate.Click
+        Dim myData As PsmGuiData = Nothing
         Try
             Dim bWait As Boolean, strWarning As String
-            Me.pWorkbook.Activate()
 
             strWarning = String.Empty
             ValidateInputs(bWait, strWarning)
@@ -267,7 +267,7 @@ Public Class Ui20PropensityScoreMatching
             End If
 
             BeginPsmComputation()
-            Dim myData As PsmGuiData = Me.GetData()
+            myData = Me.GetData()
             If myData Is Nothing OrElse myData.RawModelData Is Nothing OrElse myData.RawModelData.bZeroValid Then
                 MsgBox("No valid observations")
                 Exit Sub
@@ -279,6 +279,7 @@ Public Class Ui20PropensityScoreMatching
         Catch ex As Exception
             CoreServices.Errors.LogAndThrow(ex, False, True)
         Finally
+            If myData IsNot Nothing AndAlso myData.RawModelData IsNot Nothing Then myData.RawModelData.WorksheetInputOperation = Nothing
             EndPsmComputation()
         End Try
     End Sub
@@ -286,6 +287,8 @@ Public Class Ui20PropensityScoreMatching
     Private Sub RunPSM(myData As PsmGuiData)
         Me.lblProgress.Text = "Fitting propensity score analysis..."
         Windows.Forms.Application.DoEvents()
+        If Me.IsDisposed Then Throw New OperationCanceledException("Input acquisition cancelled.")
+        myData.RawModelData.WorksheetInputOperation.Verify()
 
         Dim fitOptions As PsmComprehensiveFitOptions = BuildFitOptions()
         Dim fitResult As PsmComprehensiveResult = PsmComprehensiveBackend.Fit(myData.Input, fitOptions)
@@ -293,6 +296,8 @@ Public Class Ui20PropensityScoreMatching
         Me.lblProgress.Text = "Writing propensity score matching output..."
         Windows.Forms.Application.DoEvents()
 
+        If Me.IsDisposed Then Throw New OperationCanceledException("Input acquisition cancelled.")
+        myData.RawModelData.WorksheetInputOperation.Verify()
         WritePsmResults(myData, fitResult)
     End Sub
 
@@ -310,7 +315,7 @@ Public Class Ui20PropensityScoreMatching
             .TermSpecs = Me.TermSpecs,
             .OmitCategoricalReference = Me.ckIntercept.Checked,
             .ScoreMethod = scoreMethod,
-            .SuppliedScoreKey = If(Me.lbScore.Items.Count = 1, CStr(Me.lbScore.Items(0)), String.Empty),
+            .SuppliedScoreKey = If(scoreMethod = PsmScoreMethod.Supplied AndAlso Me.lbScore.Items.Count = 1, CStr(Me.lbScore.Items(0)), String.Empty),
             .IdKey = If(Me.lbId.Items.Count = 1, CStr(Me.lbId.Items(0)), String.Empty),
             .ExactGroupKeys = GetListBoxItems(Me.lbExact)
         }

@@ -51,21 +51,30 @@ Partial Public Class Ui82x2
             If Not Me.optWorksheetData.Checked AndAlso Not Me.optScreenData.Checked Then
                 MsgBox("Select a count input source.", vbOKOnly, "2x2 table analysis") : Return
             End If
-            Dim stamp = RatioPlotStamp(), sourceAddress = Me.RefEdit1_WorksheetData.Address
+            Dim stamp = RatioPlotStamp(), sourceAddress = If(Me.optWorksheetData.Checked, Me.RefEdit1_WorksheetData.InputAddress(), "")
             Dim sourceContext = Me.RefEdit1_WorksheetData.ExcelWorkBook, outputContext = Me.RefEditOutput.ExcelWorkBook
+            Dim selectedInputCheck As System.Action = Nothing
+            If Me.optWorksheetData.Checked Then selectedInputCheck = WindowsInputRanges.CaptureInputContext({Me.RefEdit1_WorksheetData})
             Dim sourceSheet As InteropExcel.Worksheet = Nothing
             If Me.optWorksheetData.Checked Then sourceSheet = WorksheetFromRefAdress(sourceAddress, sourceContext)
             Dim outputKind = If(Me.optWorkbook.Checked, 2, If(Me.optWorksheet.Checked, 1, 0))
-            Dim current As Func(Of Boolean) = Function() Not Me.IsDisposed AndAlso ratioPlotRunning AndAlso stamp = RatioPlotStamp() AndAlso
-                Object.ReferenceEquals(sourceContext, Me.RefEdit1_WorksheetData.ExcelWorkBook) AndAlso Object.ReferenceEquals(outputContext, Me.RefEditOutput.ExcelWorkBook)
-            Using session = StatisticalOutputSession.Capture(sourceSheet, outputKind, Me.RefEditOutput.Address, outputContext, current)
+            Dim current As Func(Of Boolean) = Function()
+                                                 If Me.IsDisposed OrElse Not ratioPlotRunning OrElse stamp <> RatioPlotStamp() OrElse
+                                                     Not Object.ReferenceEquals(sourceContext, Me.RefEdit1_WorksheetData.ExcelWorkBook) OrElse Not Object.ReferenceEquals(outputContext, Me.RefEditOutput.ExcelWorkBook) Then Return False
+                                                 Try
+                                                     selectedInputCheck?.Invoke()
+                                                 Catch ex As ArgumentException
+                                                     Return False
+                                                 End Try
+                                                 Return True
+                                             End Function
+            Using session = StatisticalOutputSession.Capture(sourceSheet, outputKind, If(outputKind=0,Me.RefEditOutput.OutputAddress(),""), outputContext, current)
                 session.EnsureCurrent()
                 Dim imported As DataObj = Nothing
                 If Me.optWorksheetData.Checked Then
-                    Dim sourceBook = DirectCast(sourceSheet.Parent, InteropExcel.Workbook)
-                    Dim reference = prepareRef2D(sourceAddress, sourceBook)
                     imported = New DataObj
-                    imported.LoadCoreDataTable(ExcelDnaDataImporter.ImportFromBook(reference, True, sourceBook), cloneTable:=False)
+                    Dim operation = PrepareWorksheetInput()
+                    operation.ImportInto(0, imported)
                 End If
                 session.EnsureCurrent()
                 Dim report = PrepareRatioReport(imported, CDbl(Me.spinBtnA.Value), CDbl(Me.spinBtnB.Value),

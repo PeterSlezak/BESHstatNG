@@ -532,3 +532,9 @@ summary(m_nb)
 - [Generalized Estimating Equations (GEE)](generalized-estimating-equations-gee.md)
 - [GLM/GEE families, links, and working correlation structures](family-link-covmat.md)
 - [Home](../index.md)
+
+## Windows column selection — Response, design, weights and offset
+
+All enabled model roles are planned before any values are read. ZIP plans its primary and logistic role lists together. Headers in row 1 with required values through row 7 give the corresponding row-1-to-7 acquisition; required rows are matched by original source identity, including separate offset/weight roles.
+
+See [whole-column selection, headers, size limits and output anchors](../data-selection.md#whole-columns-in-windows-dialogs). Native Excel selection/placement remains an owner check.

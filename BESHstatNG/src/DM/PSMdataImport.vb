@@ -81,6 +81,7 @@ End Class
 Public Class psmData
     Inherits DataObj
 
+    Friend Property WorksheetInputOperation As WindowsImportOperation
     Public Property OutcomeData As DataObj
     Public Property SuppliedScoreData As DataObj
     Public Property IdData As DataObj
@@ -125,27 +126,51 @@ Public Class psmData
         modelKeys.Add(spec.TreatmentKey)
         modelKeys.AddRange(RawCovariateKeys)
         ModelReference = BuildExcelRefList(spec.Worksheet, modelKeys, spec.VariableColumnsInfo)
-        Dim modelReferenceForImport As String = ModelReference
-        ExcelDnaDataImporter.ImportInto(Me, modelReferenceForImport)
-        If Me.bZeroValid Then Return
-
         OutcomeReference = BuildExcelRefList(spec.Worksheet, New List(Of String) From {spec.OutcomeKey}, spec.VariableColumnsInfo)
-        OutcomeData = ImportWorksheetDataObject(OutcomeReference, charCols:=-1)
-
-        If Not String.IsNullOrWhiteSpace(spec.SuppliedScoreKey) Then
+        Dim references As New List(Of String) From {ModelReference, OutcomeReference}
+        If spec.ScoreMethod = PsmScoreMethod.Supplied Then
             SuppliedScoreReference = BuildExcelRefList(spec.Worksheet, New List(Of String) From {spec.SuppliedScoreKey}, spec.VariableColumnsInfo)
-            SuppliedScoreData = ImportWorksheetDataObject(SuppliedScoreReference, charCols:=-1)
+            references.Add(SuppliedScoreReference)
         End If
-
         If Not String.IsNullOrWhiteSpace(spec.IdKey) Then
             IdReference = BuildExcelRefList(spec.Worksheet, New List(Of String) From {spec.IdKey}, spec.VariableColumnsInfo)
-            IdData = ImportWorksheetDataObject(IdReference, charCols:=0)
+            references.Add(IdReference)
         End If
-
         Dim exactKeys As List(Of String) = NormalizeStringList(spec.ExactGroupKeys)
         If exactKeys.Count > 0 Then
             ExactGroupReference = BuildExcelRefList(spec.Worksheet, exactKeys, spec.VariableColumnsInfo)
-            ExactGroupData = ImportWorksheetDataObject(ExactGroupReference, charCols:=exactKeys.Count - 1)
+            references.Add(ExactGroupReference)
+        End If
+        Dim operation = ExcelDnaDataImporter.PrepareImports(references.ToArray(),
+            references.Select(Function(reference) False).ToArray(), DirectCast(spec.Worksheet.Parent, Workbook))
+        WorksheetInputOperation = operation
+        ImportPreparedWorksheetRoles(spec, operation)
+    End Sub
+
+    'Shipping worksheet-role consumption after collective preflight.
+    'The operation-local reader is also usable by managed host-free fixtures.
+    Friend Sub ImportPreparedWorksheetRoles(spec As PsmDataImportSpec, operation As WindowsImportOperation)
+        If spec Is Nothing Then Throw New ArgumentNullException(NameOf(spec))
+        If operation Is Nothing Then Throw New ArgumentNullException(NameOf(operation))
+        operation.ImportInto(0, Me)
+        If Me.bZeroValid Then Return
+        OutcomeData = New DataObj()
+        operation.ImportInto(1, OutcomeData)
+        Dim roleIndex As Integer = 2
+        If spec.ScoreMethod = PsmScoreMethod.Supplied Then
+            SuppliedScoreData = New DataObj()
+            operation.ImportInto(roleIndex, SuppliedScoreData)
+            roleIndex += 1
+        End If
+        If Not String.IsNullOrWhiteSpace(spec.IdKey) Then
+            IdData = New DataObj()
+            operation.ImportInto(roleIndex, IdData, characterColumns:=0)
+            roleIndex += 1
+        End If
+        Dim exactKeys As List(Of String) = NormalizeStringList(spec.ExactGroupKeys)
+        If exactKeys.Count > 0 Then
+            ExactGroupData = New DataObj()
+            operation.ImportInto(roleIndex, ExactGroupData, characterColumns:=exactKeys.Count - 1)
         End If
 
         AlignChildDataObjects()
@@ -223,6 +248,7 @@ Public Class psmData
     End Sub
 
     Private Sub ResetPsmImportState()
+        WorksheetInputOperation = Nothing
         OutcomeData = Nothing
         SuppliedScoreData = Nothing
         IdData = Nothing
@@ -307,12 +333,6 @@ Public Class psmData
             If s <> String.Empty AndAlso Not out.Contains(s) Then out.Add(s)
         Next
         Return out
-    End Function
-
-    Private Shared Function ImportWorksheetDataObject(ref As String, charCols As Integer) As DataObj
-        Dim d As New DataObj()
-        ExcelDnaDataImporter.ImportInto(d, ref, CharCols:=charCols)
-        Return d
     End Function
 
     Private Shared Function ImportRawDataObject(rawInput(,) As Object,

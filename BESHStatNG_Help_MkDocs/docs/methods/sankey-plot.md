@@ -54,6 +54,18 @@ Avoid it when:
 
 ---
 
+## Selecting whole columns
+
+Select **Graphics → Sankey Plot**, then choose the input tab. Mouse column-header selections and typed forms such as `A:D`, `$A:$D`, and `'Study data'!A:D` are supported. Controls retain their selected workbook and worksheet after an active-sheet switch; reselect an unavailable or closed source.
+
+For the supplied **Staged Data** file, `A:D` and `E:E` correspond to `A1:D22` and `E1:E22`. The stage matrix and optional weights retain the same physical rows. Staged weights may retain a separately selected worksheet/workbook, as with bounded inputs, but must describe the corresponding row interval. In **Source / Target** mode, `A:A`, `B:B`, `C:C`, `D:D`, and `E:E` correspond to `A1:A26`, `B1:B26`, `C1:C26`, `D1:D26`, and `E1:E26`; all active fields in this mode must use the same worksheet. Leave optional fields blank when unused. Set the appropriate **First row contains labels** option for the selected layout.
+
+All active roles are bounded and checked before any values are read. Whole-column bounds consider every selected stage column and any active weight/stage-number fields. Formulas returning empty strings count as occupied; formatting and unrelated far-down columns do not. Missing stages stay on their original rows until the existing Sankey missing-stage rules apply. When whole and bounded fields are mixed, only their common physical rows are used and an explicit field is never extended.
+
+The complete operation must fit the 10,000-cell acquisition budget, including the stage matrix and optional fields. Oversized input receives an acquisition-limit message before values are read. Select smaller explicit ranges when appropriate; there is no silent truncation or automatic chunking. Explicit trailing blanks remain selected, and an offset range reaching the worksheet bottom is not silently shortened.
+
+Use a cell such as `J1` or a supported bounded rectangle for **Output range**. A whole column is not an output destination. **New Worksheet** and **New Workbook** ignore the disabled output field. See [Selecting data](../data-selection.md).
+
 ## Example datasets
 
 Two sample files are included so both input modes can be reproduced:

@@ -1,10 +1,11 @@
-﻿Imports BESHStatNG.Core
+Imports BESHStatNG.Core
 Imports System
 Imports System.Collections.Generic
 Imports BESHStatNG.Core.AppInfrastructure, BESHStatNG.AppInfrastructure
 Imports Microsoft.Office.Interop.Excel
 
 Public Class Ui01PolarPlot
+    Friend Property InputOperationFactory As Func(Of String, System.Action, WindowsImportOperation)
     Private Const DefaultChartSizePoints As Double = 420.0R
 
     Sub New(tagn As Integer)
@@ -51,24 +52,18 @@ Public Class Ui01PolarPlot
     Private Function CheckInputs() As Boolean
         Dim invalid As Boolean = False
 
-        'The shared range helpers resolve unqualified sheet names through Excel's
-        'active workbook, so return to the workbook captured by the RefEdit first.
-        If Me.RefEdit_Radius.ExcelWorkBook IsNot Nothing Then
-            Me.RefEdit_Radius.ExcelWorkBook.Activate()
-        End If
-
-        If CheckRefEdit(Me.RefEdit_Radius.Address, True) Then
+        If CheckRefEdit(Me.RefEdit_Radius.InputAddress(), True) Then
             RefEditReset(Me.RefEdit_Radius)
             invalid = True
         End If
 
-        If CheckRefEdit(Me.RefEdit_Angle.Address, True) Then
+        If CheckRefEdit(Me.RefEdit_Angle.InputAddress(), True) Then
             RefEditReset(Me.RefEdit_Angle)
             invalid = True
         End If
 
         Dim hasGrouping As Boolean = Not String.IsNullOrWhiteSpace(Me.RefEdit_GroupID.Address)
-        If hasGrouping AndAlso CheckRefEdit(Me.RefEdit_GroupID.Address, True) Then
+        If hasGrouping AndAlso CheckRefEdit(Me.RefEdit_GroupID.InputAddress(), True) Then
             RefEditReset(Me.RefEdit_GroupID)
             invalid = True
         End If
@@ -76,13 +71,13 @@ Public Class Ui01PolarPlot
         If invalid Then Return True
 
         Try
-            Dim radiusWorksheet As Worksheet = WorksheetFromRefAdress(Me.RefEdit_Radius.Address,
+            Dim radiusWorksheet As Worksheet = WorksheetFromRefAdress(Me.RefEdit_Radius.InputAddress(),
                                                                       Me.RefEdit_Radius.ExcelWorkBook)
-            Dim angleWorksheet As Worksheet = WorksheetFromRefAdress(Me.RefEdit_Angle.Address,
+            Dim angleWorksheet As Worksheet = WorksheetFromRefAdress(Me.RefEdit_Angle.InputAddress(),
                                                                      Me.RefEdit_Angle.ExcelWorkBook)
             Dim groupWorksheet As Worksheet = Nothing
             If hasGrouping Then
-                groupWorksheet = WorksheetFromRefAdress(Me.RefEdit_GroupID.Address,
+                groupWorksheet = WorksheetFromRefAdress(Me.RefEdit_GroupID.InputAddress(),
                                                         Me.RefEdit_GroupID.ExcelWorkBook)
             End If
             Dim radiusWorkbook As Workbook = DirectCast(radiusWorksheet.Parent, Workbook)
@@ -115,10 +110,10 @@ Public Class Ui01PolarPlot
                 End If
             End If
 
-            Dim radiusRange As Range = radiusWorksheet.Range(Me.RefEdit_Radius.Address)
-            Dim angleRange As Range = angleWorksheet.Range(Me.RefEdit_Angle.Address)
+            Dim radiusRange As Range = radiusWorksheet.Range(Me.RefEdit_Radius.InputAddress())
+            Dim angleRange As Range = angleWorksheet.Range(Me.RefEdit_Angle.InputAddress())
             Dim groupRange As Range = Nothing
-            If hasGrouping Then groupRange = groupWorksheet.Range(Me.RefEdit_GroupID.Address)
+            If hasGrouping Then groupRange = groupWorksheet.Range(Me.RefEdit_GroupID.InputAddress())
 
             If radiusRange.Areas.Count <> 1 OrElse
                angleRange.Areas.Count <> 1 OrElse
@@ -139,16 +134,16 @@ Public Class Ui01PolarPlot
             End If
 
             If hasGrouping AndAlso
-               (groupRange.Row <> radiusRange.Row OrElse
-                groupRange.Rows.Count <> radiusRange.Rows.Count) Then
+               Not WindowsPlotInputPlan.CanShareRows(WindowsInputRanges.PlanningReference(ExcelDnaSharedApplicationAdapter.ToRangeReference(groupRange), DirectCast(groupRange.Worksheet, Worksheet).Rows.Count),
+                   WindowsInputRanges.PlanningReference(ExcelDnaSharedApplicationAdapter.ToRangeReference(radiusRange), DirectCast(radiusRange.Worksheet, Worksheet).Rows.Count)) Then
                 MsgBox("The grouping range must start on the same row and contain the same number of rows as radius and angle.",
                        vbExclamation,
                        AppGlobals.gsAPP_TITLE)
                 Return True
             End If
 
-            If radiusRange.Row <> angleRange.Row OrElse
-               radiusRange.Rows.Count <> angleRange.Rows.Count Then
+            If Not WindowsPlotInputPlan.CanShareRows(WindowsInputRanges.PlanningReference(ExcelDnaSharedApplicationAdapter.ToRangeReference(radiusRange), DirectCast(radiusRange.Worksheet, Worksheet).Rows.Count),
+                WindowsInputRanges.PlanningReference(ExcelDnaSharedApplicationAdapter.ToRangeReference(angleRange), DirectCast(angleRange.Worksheet, Worksheet).Rows.Count)) Then
                 MsgBox("Radius and angle ranges must start on the same row and contain the same number of rows.",
                        vbExclamation,
                        AppGlobals.gsAPP_TITLE)
@@ -208,14 +203,7 @@ Public Class Ui01PolarPlot
         End If
 
         Try
-            Dim workbook As Workbook = refEdit.ExcelWorkBook
-            If workbook Is Nothing Then workbook = AppGlobals.app.ActiveWorkbook
-            If workbook Is Nothing Then Throw New InvalidOperationException("No active Excel workbook is available.")
-
-            Dim worksheet As Worksheet = WorksheetFromRefAdress(refEdit.Address, workbook)
-            If worksheet Is Nothing Then Throw New InvalidOperationException("Unable to resolve the selected worksheet.")
-
-            resolvedRange = worksheet.Range(refEdit.Address)
+            resolvedRange = refEdit.ResolveOutputRange()
 
             If requireSingleArea AndAlso resolvedRange.Areas.Count <> 1 Then
                 MsgBox(displayName & " must be one continuous range.",
@@ -232,8 +220,8 @@ Public Class Ui01PolarPlot
             End If
 
             Return True
-        Catch
-            MsgBox(displayName & " is not a valid Excel range.",
+        Catch ex As Exception
+            MsgBox(ex.Message,
                    vbExclamation,
                    AppGlobals.gsAPP_TITLE)
             Return False
@@ -245,42 +233,33 @@ Public Class Ui01PolarPlot
     ''' </summary>
     ''' <param name="errorText">Receives a user-facing validation message when no usable data were imported.</param>
     ''' <returns>The imported two- or three-column data object, or <see langword="Nothing"/> on validation failure.</returns>
-    Private Function GetData(ByRef errorText As String, ByRef inputWorkbook As Workbook) As DataObj
+    Friend Function GetData(ByRef errorText As String, ByRef inputWorkbook As Workbook, Optional ByRef acquisition As WindowsImportOperation = Nothing) As DataObj
         inputWorkbook = Me.RefEdit_Radius.ExcelWorkBook
-        If inputWorkbook IsNot Nothing Then inputWorkbook.Activate()
-
-        Dim radiusReference As String = prepareRef2D(Me.RefEdit_Radius.Address, inputWorkbook)
-        Dim angleReference As String = prepareRef2D(Me.RefEdit_Angle.Address,
-                                                    Me.RefEdit_Angle.ExcelWorkBook)
-        angleReference = RemoveWorksheetQualifier(angleReference)
-
-        Dim hasGrouping As Boolean = Not String.IsNullOrWhiteSpace(Me.RefEdit_GroupID.Address)
-        Dim combinedReference As String
-        Dim characterColumns As Integer
-        Dim expectedColumnCount As Integer
-
-        If hasGrouping Then
-            'Place the group first because DataObj accepts character data only in
-            'leading columns; numeric group IDs are accepted and normalized to text.
-            Dim groupReference As String = prepareRef2D(Me.RefEdit_GroupID.Address,
-                                                        Me.RefEdit_GroupID.ExcelWorkBook)
-            combinedReference = groupReference & ", " &
-                                RemoveWorksheetQualifier(radiusReference) & ", " &
-                                angleReference
-            characterColumns = 0
-            expectedColumnCount = 3
-        Else
-            combinedReference = radiusReference & ", " & angleReference
-            characterColumns = -1
-            expectedColumnCount = 2
-        End If
+        If inputWorkbook Is Nothing AndAlso InputOperationFactory Is Nothing Then Throw New ArgumentException("The selected input workbook is unavailable.")
+        Dim selected As New List(Of String)
+        Dim hasGrouping = Not String.IsNullOrWhiteSpace(Me.RefEdit_GroupID.Address)
+        If hasGrouping Then selected.Add(Me.RefEdit_GroupID.InputAddress())
+        selected.Add(Me.RefEdit_Radius.InputAddress())
+        selected.Add(Me.RefEdit_Angle.InputAddress())
+        Dim ownerName = If(inputWorkbook Is Nothing, WindowsInputRanges.Areas(Me.RefEdit_Radius.InputAddress())(0).WorkbookName, inputWorkbook.Name)
+        Dim combinedReference = WindowsInputRanges.JoinAlignedInputs(selected, ownerName)
+        Dim characterColumns = If(hasGrouping, 0, -1)
+        Dim expectedColumnCount = If(hasGrouping, 3, 2)
 
         Dim columnData As New DataObj()
         columnData.bAllowMissing = True
-        ExcelDnaDataImporter.ImportInto(columnData,
-                                        combinedReference,
-                                        True,
-                                        CharCols:=characterColumns)
+        Dim controls As New List(Of Excel2007RefEdit) From {Me.RefEdit_Radius, Me.RefEdit_Angle}
+        If hasGrouping Then controls.Add(Me.RefEdit_GroupID)
+        Dim inputCheck = WindowsInputRanges.CaptureInputContext(controls)
+        Dim groupStamp = Me.RefEdit_GroupID.Address
+        Dim verify As System.Action = Sub()
+            If Me.IsDisposed OrElse Not String.Equals(groupStamp, Me.RefEdit_GroupID.Address, StringComparison.Ordinal) Then Throw New ArgumentException("The selected plot input roles changed; select the ranges again.")
+            inputCheck()
+        End Sub
+        acquisition = If(InputOperationFactory Is Nothing,
+            ExcelDnaDataImporter.PrepareImports({combinedReference}, {True}, inputWorkbook, checkpoint:=verify),
+            InputOperationFactory(combinedReference, verify))
+        acquisition.ImportInto(0, columnData, characterColumns)
 
         If columnData.bZeroValid OrElse columnData.FinalData Is Nothing Then
             errorText = "No numeric radius-angle observations were found in the selected ranges."
@@ -295,17 +274,6 @@ Public Class Ui01PolarPlot
         End If
 
         Return columnData
-    End Function
-
-    ''' <summary>
-    ''' Removes the worksheet qualifier from a prepared range reference so it can
-    ''' be appended to another range on the already-qualified worksheet.
-    ''' </summary>
-    Private Shared Function RemoveWorksheetQualifier(reference As String) As String
-        If String.IsNullOrWhiteSpace(reference) Then Return reference
-        Dim worksheetDelimiter As Integer = reference.LastIndexOf("!"c)
-        If worksheetDelimiter < 0 Then Return reference
-        Return reference.Substring(worksheetDelimiter + 1)
     End Function
 
     ''' <summary>
@@ -363,7 +331,8 @@ Public Class Ui01PolarPlot
 
             Dim errorText As String = String.Empty
             Dim inputWorkbook As Workbook = Nothing
-            Dim data As DataObj = Me.GetData(errorText, inputWorkbook)
+            Dim acquisition As WindowsImportOperation = Nothing
+            Dim data As DataObj = Me.GetData(errorText, inputWorkbook, acquisition)
             If errorText <> String.Empty Then
                 MsgBox(errorText, vbExclamation, AppGlobals.gsAPP_TITLE)
                 Exit Sub
@@ -412,7 +381,9 @@ Public Class Ui01PolarPlot
 
             Dim outputWorksheet As Worksheet = Nothing
             Dim chartAnchor As Range = Nothing
+            acquisition.Verify()
             Me.ResolveOutputTarget(inputWorkbook, outputWorksheet, chartAnchor)
+            acquisition.Verify()
 
             DirectCast(outputWorksheet.Parent, Workbook).Activate()
             outputWorksheet.Activate()

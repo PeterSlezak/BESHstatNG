@@ -52,7 +52,7 @@ Friend Module SheetManagement
     ''' - For legacy XLS files (65,536 rows, 255 columns), the maximum column index is 255.  
     ''' - For modern XLSX files (1,048,576 rows, 16,384 columns), the maximum column index is 16,384.  
     ''' - If an error occurs when querying XLSX limits, the function falls back to the XLS limit.  
-    ''' - The worksheet is activated before scanning.  
+    ''' - The supplied worksheet owns all metadata queries; no activation is needed.
     ''' </remarks>
     ''' <example>
     ''' ' Example: get the last column with data in active sheet
@@ -64,7 +64,6 @@ Friend Module SheetManagement
         Dim i As Integer, lTemp As Integer, FinalCol As Integer, MaxRows As Integer
         Const rowsToCheck As Integer = 500
 
-        ws.Activate()
         MaxRows = MaxRowsInSheet(ws)
         If MaxRows = 65536 Then 'xls
             For i = 1 To rowsToCheck
@@ -116,11 +115,26 @@ Friend Module SheetManagement
     ''' Dim nAll As Integer = CountNonmissing(rng2, False)
     ''' </example>
     Public Function CountNonmissing(r As Range, bNumeric_only As Boolean) As Integer
-        If bNumeric_only Then
-            Return AppGlobals.app.WorksheetFunction.Count(r)
-        Else
-            Return AppGlobals.app.WorksheetFunction.CountA(r)
-        End If
+        If r Is Nothing Then Throw New ArgumentNullException(NameOf(r))
+        Try
+            Dim ws = DirectCast(r.Worksheet, Worksheet), book = DirectCast(ws.Parent, Workbook)
+            Dim ownerApplication = DirectCast(r.Application, Application)
+            Dim expected = ExcelDnaSharedApplicationAdapter.ToRangeReference(r)
+            If Not Object.ReferenceEquals(ownerApplication.Workbooks.Item(expected.WorkbookName), book) OrElse
+                Not Object.ReferenceEquals(book.Worksheets.Item(expected.WorksheetName), ws) Then Throw New ArgumentException("The selected count worksheet is unavailable.")
+            Dim count As Integer
+            If bNumeric_only Then
+                count = CInt(ownerApplication.WorksheetFunction.Count(r))
+            Else
+                count = CInt(ownerApplication.WorksheetFunction.CountA(r))
+            End If
+            If Not Object.ReferenceEquals(ownerApplication.Workbooks.Item(expected.WorkbookName), book) OrElse
+                Not Object.ReferenceEquals(book.Worksheets.Item(expected.WorksheetName), ws) Then Throw New ArgumentException("The selected count worksheet changed; reload its variables.")
+            ExcelDnaSharedApplicationAdapter.VerifyReference(expected, ExcelDnaSharedApplicationAdapter.ToRangeReference(r))
+            Return count
+        Catch ex As Runtime.InteropServices.COMException
+            Throw New ArgumentException("The selected count worksheet is unavailable; reload its variables.", ex)
+        End Try
     End Function
 
 
@@ -333,7 +347,8 @@ Friend Module SheetManagement
         End If
 
         'Only the first reference is sheet-qualified (Excel accepts the rest as relative to it)
-        Dim ref As String = "'" & ws.Name & "'!" & parts(0)
+        Dim selectedBook As Workbook = DirectCast(ws.Parent, Workbook)
+        Dim ref As String = "'" & ("[" & selectedBook.Name & "]" & ws.Name).Replace("'", "''") & "'!" & parts(0)
 
         For i As Integer = 1 To parts.Count - 1
             ref &= ", " & parts(i)
@@ -408,31 +423,19 @@ Friend Module SheetManagement
     ''' ' refs2 = {"$B:$B", "$C:$C", "$D:$D"}
     ''' </example>
     Function ColumListFromRefAdress(ref As String, Optional WB As Global.Microsoft.Office.Interop.Excel.Workbook = Nothing) As String()
-        Dim wks As String, temp As Object, FullString As Object, ws As Worksheet, i As Integer, j As Integer
-        Dim rRange As Range, strUpdatedAdrr As String, lastRow As Integer
-        strUpdatedAdrr = String.Empty
-        wks = WorksheetNameFromRefAdress(ref, True, WB) & "!"
-        ws = WorksheetFromRefAdress(ref, WB)
-        temp = Replace(Replace(ref.Substring(WindowsInputRanges.QualifierEnd(ref)+1), wks, String.Empty), "$", String.Empty) 'Remove "Sheet1!" and "$" from string
-
-        FullString = Split(temp, ",") 'String reference
-        For i = 0 To UBound(FullString)
-            'Break the 1st range reference into two parts (column refs)
-            If LTrim$(FullString(i)) <> String.Empty Then
-                rRange = ws.Range(wks & FullString(i))
-                For j = 1 To rRange.Columns.Count
-                    lastRow = Math.Min(MaxRowsInSheet(ws), rRange.Row + rRange.Rows.Count - 1)
-                    If i = 0 And j = 1 Then
-                        strUpdatedAdrr = ws.Range(ws.Cells(rRange.Row, rRange(rRange.Row, j).Column),
-                                              ws.Cells(lastRow, rRange(rRange.Row, j).Column)).AddressLocal
-                    Else
-                        strUpdatedAdrr = strUpdatedAdrr & ", " & ws.Range(ws.Cells(rRange.Row, rRange(rRange.Row, j).Column),
-                                                                      ws.Cells(lastRow, rRange(rRange.Row, j).Column)).AddressLocal
-                    End If
-                Next j
-            End If
-        Next i
-        Return Split(strUpdatedAdrr, ",")
+        Dim ws = WorksheetFromRefAdress(ref, WB)
+        Dim book = DirectCast(ws.Parent, Workbook)
+        Dim columns = WindowsInputRanges.Columns(ref)
+        For Each column In columns
+            If Not String.Equals(column.WorksheetName, ws.Name, StringComparison.OrdinalIgnoreCase) OrElse
+                (column.WorkbookName <> "" AndAlso Not String.Equals(column.WorkbookName, book.Name, StringComparison.OrdinalIgnoreCase)) Then Throw New ArgumentException("Input areas must belong to one selected workbook and worksheet.")
+        Next
+        Return columns.Select(Function(column)
+            Dim letter = Global.BESHStatNG.Excel.Common.SpreadsheetRangeAddress.ColumnLetters(column.StartColumn)
+            If column.StartRow = 1 AndAlso column.EndRow = Global.BESHStatNG.Excel.Common.SpreadsheetRangeAddress.ExcelMaxRows Then Return "$" & letter & ":$" & letter
+            If column.StartRow = column.EndRow Then Return "$" & letter & "$" & column.StartRow
+            Return "$" & letter & "$" & column.StartRow & ":$" & letter & "$" & column.EndRow
+        End Function).ToArray()
     End Function
 
     ''' <summary>
@@ -492,7 +495,9 @@ Friend Module SheetManagement
     ''' </example>
     Function prepareRef2D(strRefid As String, Optional WB As Global.Microsoft.Office.Interop.Excel.Workbook = Nothing) As String
         'if one range of multiple columns (e.g. for RMANOVA, Hotelling's T2)then update it so we can use standard Reg rutines
-        Dim ref As String = WorksheetNameFromRefAdress(strRefid, True, WB) & "!"
+        Dim selectedSheet = WorksheetFromRefAdress(strRefid, WB)
+        Dim selectedBook = DirectCast(selectedSheet.Parent, Workbook)
+        Dim ref As String = "'" & ("[" & selectedBook.Name & "]" & selectedSheet.Name).Replace("'", "''") & "'!"
         Dim colList() As String = ColumListFromRefAdress(strRefid, WB)
         For i = 0 To UBound(colList)
             If i = 0 Then

@@ -1,4 +1,4 @@
-﻿Option Explicit On
+Option Explicit On
 Imports BESHStatNG.Core
 Imports BESHStatNG.Core.regression
 
@@ -246,13 +246,17 @@ Public Class Ui18MMRM
         If Not Me.VariableColumnsInfo.TryGetValue(variableKey, info) OrElse info Is Nothing Then Return False
         If Me.pWorksheet Is Nothing Then Return False
 
-        Dim maxRows As Integer = MaxRowsInSheet(Me.pWorksheet)
-        Dim r As Object = Me.pWorksheet.Range(Me.pWorksheet.Cells(1, info.ColumnNumber), Me.pWorksheet.Cells(maxRows, info.ColumnNumber))
-        Return CountNonmissing(r, True) > 0
+        Try
+            Dim maxRows As Integer = MaxRowsInSheet(Me.pWorksheet)
+            Dim r As Object = Me.pWorksheet.Range(Me.pWorksheet.Cells(1, info.ColumnNumber), Me.pWorksheet.Cells(maxRows, info.ColumnNumber))
+            Return CountNonmissing(r, True) > 0
+        Catch ex As System.Runtime.InteropServices.COMException
+            Throw New ArgumentException("The selected numeric input worksheet is unavailable; reload its variables.", ex)
+        End Try
     End Function
 
-    Private Function GetData() As MmrmData
-
+    Private Function GetData(Optional ByRef inputOperation As WindowsImportOperation = Nothing) As MmrmData
+        If Not pMmrmCalculationRunning Then pMmrmCancelRequested = False
         Dim keys As New List(Of String)
 
         ' Subject first so character subject IDs can be imported with CharCols:=0.
@@ -275,7 +279,13 @@ Public Class Ui18MMRM
         Dim ref As String = BuildExcelRefList(pWorksheet, keys, Me.VariableColumnsInfo)
 
         Dim d As New DataObj()
-        ExcelDnaDataImporter.ImportInto(d, ref, True, CharCols:=0)
+        Dim inputs = ExcelDnaDataImporter.PrepareImports({ref}, {True},
+            DirectCast(pWorkbook, Global.Microsoft.Office.Interop.Excel.Workbook),
+            checkpoint:=Sub()
+                            If Me.IsDisposed OrElse IsMMRMCancellationRequested() Then Throw New OperationCanceledException("Input acquisition cancelled.")
+                        End Sub)
+        inputOperation = inputs
+        inputs.ImportInto(0, d, characterColumns:=0)
 
         Return New MmrmData With {
             .Raw = d,
@@ -338,10 +348,9 @@ Public Class Ui18MMRM
     End Sub
 
     Private Async Sub btCalculate_Click(sender As Object, e As System.EventArgs) Handles btCalculate.Click
+        Dim inputOperation As WindowsImportOperation = Nothing
         Try
             Dim bWait As Boolean, strWarning As String
-            'activate workbook we are working on (different may  be open if we re-running the analysis)
-            Me.pWorkbook.activate
 
             strWarning = String.Empty
             ValidateInputs(bWait, strWarning)
@@ -350,22 +359,24 @@ Public Class Ui18MMRM
                 Exit Sub
             End If
 
-            Dim MyData = GetData()
+            Dim MyData = GetData(inputOperation)
             If MyData.Raw.bZeroValid Then 'check for zero valid data
                 MsgBox("No valid observations")
                 Exit Sub
             End If
 
             If Me.Tag = HelpTopic.MixedModelsForRepeatedMeasuresMMRM Then
-                Await Me.RunMMRMAsync(MyData)
+                Await Me.RunMMRMAsync(MyData, inputOperation)
             End If
 
         Catch ex As Exception
             CoreServices.Errors.LogAndThrow(ex, False, True)
+        Finally
+            inputOperation = Nothing
         End Try
     End Sub
 
-    Private Async Function RunMMRMAsync(mmrmGuiData As MmrmData) As Task
+    Private Async Function RunMMRMAsync(mmrmGuiData As MmrmData, inputOperation As WindowsImportOperation) As Task
 
         Dim y() As Double = Nothing
         Dim x(,) As Double = Nothing
@@ -452,7 +463,7 @@ Public Class Ui18MMRM
 
             InvokeMMRMUi(Sub()
                              AppendMMRMEstimatedMeanTables(result, x, fixedNames, visit, mmrmGuiData, workflow.Decision)
-                             WriteMMRMResults(mmrmGuiData, result, y, x, fixedNames, subjectId, visit, workflow.Decision)
+                             WriteMMRMResults(mmrmGuiData, result, y, x, fixedNames, subjectId, visit, inputOperation, workflow.Decision)
                          End Sub)
         Finally
             ReleaseMMRMLargeRunReferences(result, model, req)
@@ -672,11 +683,12 @@ Public Class Ui18MMRM
                                  x(,) As Double,
                                  fixedNames() As String,
                                  subjectId() As Object,
-                                 visit() As Double, Optional decision As MixedModelFitDecision = Nothing)
+                                 visit() As Double, inputOperation As WindowsImportOperation, Optional decision As MixedModelFitDecision = Nothing)
 
         If result Is Nothing Then CoreServices.Errors.LogAndThrow(New ArgumentNullException(NameOf(result)))
         If mmrmGuiData Is Nothing OrElse mmrmGuiData.Raw Is Nothing Then CoreServices.Errors.LogAndThrow(New ArgumentNullException(NameOf(mmrmGuiData)))
 
+        inputOperation.Verify()
         Dim wb As Object = AppGlobals.app.Workbooks.Add()
 
         WriteMMRMDataSheet(wb, mmrmGuiData, result, y, x, fixedNames, subjectId, visit)

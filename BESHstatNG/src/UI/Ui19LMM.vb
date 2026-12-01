@@ -1,4 +1,4 @@
-﻿Option Explicit On
+Option Explicit On
 Imports BESHStatNG.Core
 Imports BESHStatNG.Core.regression
 
@@ -331,13 +331,17 @@ Public Class Ui19LMM
         If Not Me.VariableColumnsInfo.TryGetValue(variableKey, info) OrElse info Is Nothing Then Return False
         If Me.pWorksheet Is Nothing Then Return False
 
-        Dim maxRows As Integer = MaxRowsInSheet(Me.pWorksheet)
-        Dim r As Object = Me.pWorksheet.Range(Me.pWorksheet.Cells(1, info.ColumnNumber), Me.pWorksheet.Cells(maxRows, info.ColumnNumber))
-        Return CountNonmissing(r, True) > 0
+        Try
+            Dim maxRows As Integer = MaxRowsInSheet(Me.pWorksheet)
+            Dim r As Object = Me.pWorksheet.Range(Me.pWorksheet.Cells(1, info.ColumnNumber), Me.pWorksheet.Cells(maxRows, info.ColumnNumber))
+            Return CountNonmissing(r, True) > 0
+        Catch ex As System.Runtime.InteropServices.COMException
+            Throw New ArgumentException("The selected numeric input worksheet is unavailable; reload its variables.", ex)
+        End Try
     End Function
 
-    Private Function GetData() As LmmGuiData
-
+    Private Function GetData(Optional ByRef inputOperation As WindowsImportOperation = Nothing) As LmmGuiData
+        If Not pLmmCalculationRunning Then pLmmCancelRequested = False
         Dim keys As New List(Of String)
 
         ' Subject first so character subject IDs can be imported with CharCols:=0.
@@ -367,7 +371,13 @@ Public Class Ui19LMM
         Dim ref As String = BuildExcelRefList(pWorksheet, keys, Me.VariableColumnsInfo)
 
         Dim d As New DataObj()
-        ExcelDnaDataImporter.ImportInto(d, ref, True, CharCols:=0)
+        Dim inputs = ExcelDnaDataImporter.PrepareImports({ref}, {True},
+            DirectCast(pWorkbook, Global.Microsoft.Office.Interop.Excel.Workbook),
+            checkpoint:=Sub()
+                            If Me.IsDisposed OrElse IsLMMCancellationRequested() Then Throw New OperationCanceledException("Input acquisition cancelled.")
+                        End Sub)
+        inputOperation = inputs
+        inputs.ImportInto(0, d, characterColumns:=0)
 
         Return New LmmGuiData With {
             .Raw = d,
@@ -437,9 +447,9 @@ Public Class Ui19LMM
     End Sub
 
     Private Async Sub btCalculate_Click(sender As Object, e As System.EventArgs) Handles btCalculate.Click
+        Dim inputOperation As WindowsImportOperation = Nothing
         Try
             Dim bWait As Boolean, strWarning As String
-            Me.pWorkbook.activate
 
             strWarning = String.Empty
             ValidateInputs(bWait, strWarning)
@@ -448,20 +458,22 @@ Public Class Ui19LMM
                 Exit Sub
             End If
 
-            Dim myData As LmmGuiData = GetData()
+            Dim myData As LmmGuiData = GetData(inputOperation)
             If myData.Raw.bZeroValid Then
                 MsgBox("No valid observations")
                 Exit Sub
             End If
 
-            Await Me.RunLMMAsync(myData)
+            Await Me.RunLMMAsync(myData, inputOperation)
 
         Catch ex As Exception
             CoreServices.Errors.LogAndThrow(ex, False, True)
+        Finally
+            inputOperation = Nothing
         End Try
     End Sub
 
-    Private Async Function RunLMMAsync(lmmGuiData As LmmGuiData) As Task
+    Private Async Function RunLMMAsync(lmmGuiData As LmmGuiData, inputOperation As WindowsImportOperation) As Task
 
         Dim y() As Double = Nothing
         Dim x(,) As Double = Nothing
@@ -556,7 +568,7 @@ Public Class Ui19LMM
 
             InvokeLMMUi(Sub()
                             AppendLMMClassInfoTable(result, lmmGuiData)
-                            WriteLMMResults(lmmGuiData, result, y, x, fixedNames, z, randomNames, subjectId, visit, workflow.Decision)
+                            WriteLMMResults(lmmGuiData, result, y, x, fixedNames, z, randomNames, subjectId, visit, inputOperation, workflow.Decision)
                         End Sub)
         Finally
             ReleaseLMMLargeRunReferences(result, model, req)
@@ -894,11 +906,12 @@ Public Class Ui19LMM
                                 z(,) As Double,
                                 randomNames() As String,
                                 subjectId() As Object,
-                                visit() As Double, Optional decision As MixedModelFitDecision = Nothing)
+                                visit() As Double, inputOperation As WindowsImportOperation, Optional decision As MixedModelFitDecision = Nothing)
 
         If result Is Nothing Then CoreServices.Errors.LogAndThrow(New ArgumentNullException(NameOf(result)))
         If lmmGuiData Is Nothing OrElse lmmGuiData.Raw Is Nothing Then CoreServices.Errors.LogAndThrow(New ArgumentNullException(NameOf(lmmGuiData)))
 
+        inputOperation.Verify()
         Dim wb As Object = AppGlobals.app.Workbooks.Add()
 
         WriteLMMDataSheet(wb, lmmGuiData, result, y, x, fixedNames, z, randomNames, subjectId, visit)

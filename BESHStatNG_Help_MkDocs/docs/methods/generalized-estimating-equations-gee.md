@@ -523,3 +523,9 @@ Help entry do not establish an implemented web analysis route. Use the existing 
 workflow when available; no Excel Online GEE run instructions or new screenshots are
 claimed here. Existing screenshots are retained and have not been reverified in a live
 Windows/Excel session by this software batch.
+
+## Windows column selection — Response, design and cluster roles
+
+Select the intended worksheet, response, predictors and cluster/ID roles in the lists. Required selected columns determine the occupied extent, rather than unrelated worksheet data. With headers in row 1 and values through row 7, acquisition uses the corresponding row-1-to-7 coordinates and retains the established missing-row/cluster policy.
+
+See [whole-column selection, headers, size limits and output anchors](../data-selection.md#whole-columns-in-windows-dialogs). Native Excel selection/placement remains an owner check.

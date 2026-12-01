@@ -43,18 +43,27 @@ Partial Public Class Ui0OneRefeditMulticol
         If ordinalPlotRunning Then Throw New InvalidOperationException("An ordinal-association plot analysis is already running on this form.")
         ordinalPlotRunning = True
         Try
-            Dim stamp = OrdinalPlotStamp(), sourceAddress = Me.RefEdit1.Address
+            Dim stamp = OrdinalPlotStamp(), sourceAddress = Me.RefEdit1.InputAddress()
             Dim sourceContext = Me.RefEdit1.ExcelWorkBook, outputContext = Me.RefEditOutput.ExcelWorkBook
+            Dim selectedInputCheck = WindowsInputRanges.CaptureInputContext({Me.RefEdit1})
             Dim sourceSheet = WorksheetFromRefAdress(sourceAddress, sourceContext)
             Dim outputKind = If(Me.optWorkbook.Checked, 2, If(Me.optWorksheet.Checked, 1, 0))
-            Dim current As Func(Of Boolean) = Function() Not Me.IsDisposed AndAlso ordinalPlotRunning AndAlso stamp = OrdinalPlotStamp() AndAlso
-                Object.ReferenceEquals(sourceContext, Me.RefEdit1.ExcelWorkBook) AndAlso Object.ReferenceEquals(outputContext, Me.RefEditOutput.ExcelWorkBook)
-            Using session = StatisticalOutputSession.Capture(sourceSheet, outputKind, Me.RefEditOutput.Address, outputContext, current)
+            Dim current As Func(Of Boolean) = Function()
+                                                 If Me.IsDisposed OrElse Not ordinalPlotRunning OrElse stamp <> OrdinalPlotStamp() OrElse
+                                                     Not Object.ReferenceEquals(sourceContext, Me.RefEdit1.ExcelWorkBook) OrElse Not Object.ReferenceEquals(outputContext, Me.RefEditOutput.ExcelWorkBook) Then Return False
+                                                 Try
+                                                     selectedInputCheck()
+                                                 Catch ex As ArgumentException
+                                                     Return False
+                                                 End Try
+                                                 Return True
+                                             End Function
+            Using session = StatisticalOutputSession.Capture(sourceSheet, outputKind, If(outputKind=0,Me.RefEditOutput.OutputAddress(),""), outputContext, current)
                 session.EnsureCurrent()
                 Dim sourceBook = DirectCast(sourceSheet.Parent, InteropExcel.Workbook)
-                Dim reference = prepareRef2D(sourceAddress, sourceBook)
+                Dim operation = PrepareTableInput()
                 Dim imported As New DataObj
-                imported.LoadCoreDataTable(ExcelDnaDataImporter.ImportFromBook(reference, True, sourceBook), cloneTable:=False)
+                operation.ImportInto(0, imported)
                 session.EnsureCurrent()
                 Dim report = PrepareOrdinalReport(imported, New RxCReportOptions With {
                     .Alpha = CDbl(Me.spinBtnAlphaICC.Value), .Nominal = Me.ckNominalAssociation.Checked,

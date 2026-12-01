@@ -14,17 +14,18 @@ Imports ExcelDna.Integration
 Imports Microsoft.Office.Interop.Excel
 
 Public Class Ui0OneRefeditMulticol
+    Private inputContextCheck As System.Action
+    Friend Property InputOperationFactory As Func(Of String(), Boolean(), System.Action, WindowsImportOperation)
     Private ReadOnly iccSourceAxes As New System.Runtime.CompilerServices.ConditionalWeakTable(Of MultiGroupsUnpairedData, AgreementInputAxis)
 
     Private Const KiteChartWidthPoints As Double = 720.0R
     Private Const KiteChartHeightPoints As Double = 440.0R
 
-    Private NotInheritable Class KiteChartInput
+    Friend NotInheritable Class KiteChartInput
         Friend Values As Double(,)
         Friend SeriesNames As String()
         Friend CategoryLabels As Object()
         Friend CategoryAxisTitle As String
-        Friend SourceWorksheet As Worksheet
     End Class
 
     Sub New(analysis As String, tagn As Integer)
@@ -94,7 +95,7 @@ Public Class Ui0OneRefeditMulticol
     Private Function checkInputs() As Boolean
         Dim bOut As Boolean
         'check input data1------------------------------
-        If CheckRefEdit(Me.RefEdit1.Address) Then
+        If CheckRefEdit(Me.RefEdit1.InputAddress()) Then
             Me.TabMultipage.SelectedIndex = 0
             RefEditReset(Me.RefEdit1)
             bOut = True
@@ -105,7 +106,7 @@ Public Class Ui0OneRefeditMulticol
         End If
 
         If Me.optOutputRange.Checked Then
-            If CheckRefEdit(Me.RefEditOutput.Address) Then
+            If CheckRefEdit(Me.RefEditOutput.OutputAddress()) Then
                 Me.TabMultipage.SelectedIndex = 0
                 RefEditReset(Me.RefEditOutput)
                 bOut = True
@@ -122,13 +123,7 @@ Public Class Ui0OneRefeditMulticol
     ''' <returns><see langword="True"/> when validation failed.</returns>
     Private Function CheckKiteInputRange() As Boolean
         Try
-            If Me.RefEdit1.ExcelWorkBook IsNot Nothing Then
-                Me.RefEdit1.ExcelWorkBook.Activate()
-            End If
-
-            Dim ws As Worksheet = WorksheetFromRefAdress(Me.RefEdit1.Address,
-                                                         Me.RefEdit1.ExcelWorkBook)
-            Dim selectedRange As Range = ws.Range(Me.RefEdit1.Address)
+            Dim selectedRange As Range = Me.RefEdit1.ResolveInputRange()
 
             If selectedRange.Areas.Count <> 1 Then
                 MsgBox("The kite-chart input must be one continuous rectangular range.",
@@ -165,13 +160,43 @@ Public Class Ui0OneRefeditMulticol
         End Try
     End Function
 
-    Private Function getDataMultipleGroups(ByRef strErr As String) As MultiGroupsPairedData
+    Friend Function PrepareTableInput() As WindowsImportOperation
+        inputContextCheck?.Invoke()
+        Dim selected = Me.RefEdit1.InputAddress()
+        Dim areas = WindowsInputRanges.Areas(selected)
+        If Me.Tag = HelpTopic.KiteChart AndAlso areas.Length <> 1 Then Throw New ArgumentException("The kite-chart input must be one continuous rectangular range.")
+        If Me.Tag = HelpTopic.KiteChart AndAlso areas(0).ColumnCount < If(Me.ckLabels.Checked, 2, 1) Then Throw New ArgumentException("The kite-chart selection does not contain its required numeric series and optional label column.")
+        Dim guard = WindowsInputRanges.CaptureInputContext({Me.RefEdit1})
+        Dim checkpoint As System.Action = Sub()
+                                              inputContextCheck?.Invoke()
+                                              guard()
+                                          End Sub
+        checkpoint()
+        Dim operation As WindowsImportOperation
+        If InputOperationFactory IsNot Nothing Then
+            operation = InputOperationFactory({selected}, {True}, checkpoint)
+        Else
+            operation = ExcelDnaDataImporter.PrepareImports({selected}, {True}, Me.RefEdit1.ExcelWorkBook, checkpoint:=checkpoint)
+        End If
+        If Me.Tag = HelpTopic.KiteChart Then
+            Dim planned = operation.PlannedSelection(0)
+            Dim first = planned.Max(Function(address) WindowsInputRanges.Areas(address, "Input")(0).StartRow)
+            Dim last = planned.Min(Function(address) WindowsInputRanges.Areas(address, "Input")(0).EndRow)
+            If last - first + 1 < If(Me.ckLabels.Checked, 3, 2) Then Throw New ArgumentException("A kite chart requires at least two data rows below any selected heading row.")
+        End If
+        Return operation
+    End Function
+
+    Friend Function getDataMultipleGroups(ByRef strErr As String) As MultiGroupsPairedData
         If Me.Text <> "Skillings-Mack Test" Then
             Dim out = New MultiGroupsPairedData
             Dim columData = New DataObj
-            Dim ref As String = prepareRef2D(Me.RefEdit1.Address, Me.RefEdit1.ExcelWorkBook)
-
-            ExcelDnaDataImporter.ImportInto(columData, ref, True)
+            Dim operation = PrepareTableInput()
+            operation.ImportInto(0, columData)
+            If columData.bZeroValid OrElse columData.FinalData Is Nothing OrElse columData.nRows = 0 Then
+                strErr = "The selected input range contains no valid numeric observations."
+                Return Nothing
+            End If
             If Me.Tag = HelpTopic.FriedmanTest OrElse Me.Tag = HelpTopic.OneWayRepeatedMeasuresANOVA Then
                 Return WindowsPairedInputAdapter.SelectBlocks(columData, strErr)
             End If
@@ -184,28 +209,31 @@ Public Class Ui0OneRefeditMulticol
         End If
     End Function
 
-    Private Function getCAdata(ByRef strErr As String) As DataObj
+    Friend Function getCAdata(ByRef strErr As String) As DataObj
         Dim out = New MultiGroupsPairedData
         Dim columData = New DataObj
-        Dim ref As String = prepareRef2D(Me.RefEdit1.Address, Me.RefEdit1.ExcelWorkBook)
-
-        If Me.ckLabels.Checked Then
-            ExcelDnaDataImporter.ImportInto(columData, ref, True, 0) 'first column will contain row labels
-        Else
-            ExcelDnaDataImporter.ImportInto(columData, ref, True)
+        Dim operation = PrepareTableInput()
+        operation.ImportInto(0, columData, If(Me.ckLabels.Checked, 0, -1))
+        If columData.bZeroValid OrElse columData.FinalData Is Nothing OrElse columData.nRows = 0 Then
+            strErr = "The selected table contains no valid observations."
+            Return Nothing
         End If
 
         Return columData
     End Function
 
-    Private Function getDataICC11(ByRef strErr As String) As MultiGroupsUnpairedData
+    Friend Function getDataICC11(ByRef strErr As String) As MultiGroupsUnpairedData
 
         Dim columData = New DataObj
-        Dim ref As String = prepareRef2D(Me.RefEdit1.Address, Me.RefEdit1.ExcelWorkBook)
         Dim out = New MultiGroupsUnpairedData
 
         columData.bAllowMissing = True 'allow missing values
-        ExcelDnaDataImporter.ImportInto(columData, ref, True)
+        Dim operation = PrepareTableInput()
+        operation.ImportInto(0, columData)
+        If columData.bZeroValid OrElse columData.FinalData Is Nothing OrElse columData.nRows = 0 Then
+            strErr = "The selected ICC range contains no valid numeric observations."
+            Return Nothing
+        End If
         Dim tmp(,) As Double = columData.DataDbl()
         Dim g As Integer = tmp.GetLength(0)
         Dim t As Integer = tmp.GetLength(1)
@@ -232,6 +260,7 @@ Public Class Ui0OneRefeditMulticol
     End Function
 
     Private Sub btCompute_Click(sender As Object, e As System.EventArgs) Handles btCompute.Click
+        If inputContextCheck IsNot Nothing Then Return
         Try
             If ordinalPlotRunning Then Throw New InvalidOperationException("An ordinal-association plot analysis is already running on this form.")
             Dim errText As String = String.Empty
@@ -239,6 +268,7 @@ Public Class Ui0OneRefeditMulticol
 
             'Validate Inputs
             If Me.checkInputs() Then Exit Sub
+            inputContextCheck = WindowsInputRanges.CaptureInputContext({Me.RefEdit1})
 
             If Me.Tag = HelpTopic.KiteChart Then
                 Me.RunKiteChart()
@@ -253,6 +283,8 @@ Public Class Ui0OneRefeditMulticol
             'Get Data
             If Me.Tag = HelpTopic.CorrespondenceAnalysis Then
                 CAdata = getCAdata(errText)
+            ElseIf Me.Tag = HelpTopic.IntraclassCorrelationCoefficients Then
+                'RunICC acquires the selected ICC layout once below.
             Else
                 data = Me.getDataMultipleGroups(errText)
             End If
@@ -278,6 +310,8 @@ Public Class Ui0OneRefeditMulticol
             End If
         Catch ex As Exception
             CoreServices.Errors.LogAndThrow(ex, False, True)
+        Finally
+            inputContextCheck = Nothing
         End Try
     End Sub
 
@@ -286,20 +320,11 @@ Public Class Ui0OneRefeditMulticol
     ''' Imports the selected kite-chart table. The checked label layout is:
     ''' top row = series names, first column = ordered position labels.
     ''' </summary>
-    Private Function GetKiteChartInput(ByRef errorText As String) As KiteChartInput
-        Dim inputWorkbook As Workbook = Me.RefEdit1.ExcelWorkBook
-        If inputWorkbook IsNot Nothing Then inputWorkbook.Activate()
-
-        Dim inputReference As String = prepareRef2D(Me.RefEdit1.Address, inputWorkbook)
+    Friend Function GetKiteChartInput(ByRef errorText As String) As KiteChartInput
         Dim labelsSelected As Boolean = Me.ckLabels.Checked
-        Dim columnData As New DataObj()
-        columnData.bAllowMissing = True
-
-        ExcelDnaDataImporter.ImportInto(columnData,
-                                        inputReference,
-                                        True,
-                                        CharCols:=If(labelsSelected, 0, -1),
-                                        SkipRow:=If(labelsSelected, 1, 0))
+        Dim columnData As New DataObj With {.bAllowMissing = True}
+        Dim operation = PrepareTableInput()
+        operation.ImportInto(0, columnData, If(labelsSelected, 0, -1), If(labelsSelected, 1, 0))
 
         If columnData.bZeroValid OrElse columnData.FinalData Is Nothing Then
             errorText = "No usable kite-chart observations were found in the selected range."
@@ -366,8 +391,7 @@ Public Class Ui0OneRefeditMulticol
             .Values = values,
             .SeriesNames = seriesNames,
             .CategoryLabels = categoryLabels,
-            .CategoryAxisTitle = categoryAxisTitle,
-            .SourceWorksheet = WorksheetFromRefAdress(inputReference)
+            .CategoryAxisTitle = categoryAxisTitle
         }
     End Function
 
@@ -397,7 +421,9 @@ Public Class Ui0OneRefeditMulticol
 
         Dim chartWorksheet As Worksheet = Nothing
         Dim chartAnchor As Range = Nothing
-        Me.ResolveKiteChartOutput(input.SourceWorksheet, chartWorksheet, chartAnchor)
+        inputContextCheck?.Invoke()
+        Dim sourceWorksheet = DirectCast(Me.RefEdit1.ResolveInputRange().Worksheet, Worksheet)
+        Me.ResolveKiteChartOutput(sourceWorksheet, chartWorksheet, chartAnchor)
 
         Dim appearance As New KiteChartAppearance With {
             .ChartTitle = "Kite chart",
@@ -436,11 +462,11 @@ Public Class Ui0OneRefeditMulticol
             chartAnchor = DirectCast(chartWorksheet.Cells(1, 1), Range)
 
         Else
-            chartWorksheet = WorksheetFromRefAdress(Me.RefEditOutput.Address,
+            chartWorksheet = WorksheetFromRefAdress(Me.RefEditOutput.OutputAddress(),
                                                     Me.RefEditOutput.ExcelWorkBook)
             DirectCast(chartWorksheet.Parent, Workbook).Activate()
             chartWorksheet.Activate()
-            Dim selectedOutput As Range = chartWorksheet.Range(Me.RefEditOutput.Address)
+            Dim selectedOutput As Range = chartWorksheet.Range(Me.RefEditOutput.OutputAddress())
             chartAnchor = DirectCast(selectedOutput.Cells(1, 1), Range)
         End If
     End Sub
@@ -605,14 +631,26 @@ Public Class Ui0OneRefeditMulticol
         End If
     End Sub
 
+    Friend Function GetSkillingsMackInput() As DataObj
+        Dim data As New DataObj With {.bAllowMissing = True}
+        Dim operation = PrepareTableInput()
+        operation.ImportInto(0, data)
+        If data.bZeroValid OrElse data.FinalData Is Nothing OrElse data.nRows = 0 Then Throw New ArgumentException("The selected block range contains no valid numeric observations.")
+        Return data
+    End Function
+
+    Friend Function AcquireRxCReport() As ContingencyReportResult
+        Dim imported As New DataObj
+        Dim operation = PrepareTableInput()
+        operation.ImportInto(0, imported)
+        Return WindowsContingencyInputAdapter.AnalyzeRxC(imported, New RxCReportOptions With {
+            .Alpha = CDbl(Me.spinBtnAlphaICC.Value), .Nominal = Me.ckNominalAssociation.Checked,
+            .Exact = Me.ckFFH.Checked, .Ordinal = Me.ckOrdinal.Checked, .Trend = Me.ckCochranArmitage.Checked})
+    End Function
+
     Private Sub RunSkillingsMack()
         Dim res = New List(Of ResultTable), t = New ResultTable, tdata = New ResultTable
-        Dim columData = New DataObj
-        Dim ref As String = prepareRef2D(Me.RefEdit1.Address)
-        Dim out = New MultiGroupsPairedData
-
-        columData.bAllowMissing = True 'allow missing values
-        ExcelDnaDataImporter.ImportInto(columData, ref, True)
+        Dim columData = GetSkillingsMackInput()
 
         'analyzed table
         Dim head(UBound(columData.FinalData, 2)) As String
@@ -647,12 +685,7 @@ Public Class Ui0OneRefeditMulticol
             RunOrdinalPlots()
             Return
         End If
-        Dim imported As New DataObj
-        Dim reference As String = prepareRef2D(Me.RefEdit1.Address, Me.RefEdit1.ExcelWorkBook)
-        ExcelDnaDataImporter.ImportInto(imported, reference, True)
-        Dim report = WindowsContingencyInputAdapter.AnalyzeRxC(imported, New Global.BESHStatNG.Excel.Common.RxCReportOptions With {
-            .Alpha = CDbl(Me.spinBtnAlphaICC.Value), .Nominal = Me.ckNominalAssociation.Checked,
-            .Exact = Me.ckFFH.Checked, .Ordinal = Me.ckOrdinal.Checked, .Trend = Me.ckCochranArmitage.Checked})
+        Dim report = AcquireRxCReport()
         If Not report.Success Then
             MsgBox(report.Validation.Issues.First(Function(i) i.Severity = Global.BESHStatNG.Excel.Common.SpreadsheetValidationSeverity.Error).Message, vbExclamation)
             Exit Sub
@@ -898,23 +931,8 @@ Public Class Ui0OneRefeditMulticol
     End Function
 
     Private Function GetResultWriter() As ExcelDnaResultWriter
-        Dim WriteRes = New ExcelDnaResultWriter, rRange As Range
-        If Me.optWorkbook.Checked Then
-            WriteRes.wb = AppGlobals.app.Workbooks.Add()
-            WriteRes.ws = AppGlobals.app.ActiveWorkbook.ActiveSheet
-        ElseIf Me.optWorksheet.Checked Then
-            WriteRes.wb = AppGlobals.app.ActiveWorkbook
-            WriteRes.wb.Worksheets.Add()
-            WriteRes.ws = AppGlobals.app.ActiveWorkbook.ActiveSheet
-        Else
-            WriteRes.wb = AppGlobals.app.ActiveWorkbook
-            WriteRes.ws = WorksheetFromRefAdress(Me.RefEditOutput.Address)
-            rRange = WriteRes.ws.Range(Me.RefEditOutput.Address)
-            WriteRes.setRowPointer(rRange.Row)
-            WriteRes.setColumnPointer(rRange.Column)
-        End If
-
-        Return WriteRes
+        inputContextCheck?.Invoke()
+        Return CreateRefEditResultWriter(Me.optWorkbook.Checked, Me.optWorksheet.Checked, Me.RefEditOutput, Me.RefEdit1.ExcelWorkBook)
     End Function
 
     Private Sub optOutputRange_Click(sender As Object, e As System.EventArgs) Handles optOutputRange.Click

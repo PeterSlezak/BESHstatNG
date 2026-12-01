@@ -1029,3 +1029,9 @@ When **Group by Column** is selected and the first selected cell is numeric, BES
 - [Descriptive Statistics](descriptive-statistics.md)
 - [Data Selection](../data-selection.md)
 - [Export Chart](../export-chart.md)
+
+## Windows column selection — Independent columns and grouped data
+
+For A1=Group A, A2:A4=1,2,3 and B1=Group B, B2:B6=10,20,30,40,50, Group by Column with A:B retains group sizes 3 and 5. Text in the first selected row remains the group label, including numeric-looking text. Group by ID keeps ID/value rows aligned; it does not independently compact them.
+
+See [whole-column selection, headers, size limits and output anchors](../data-selection.md#whole-columns-in-windows-dialogs). Native Excel selection/placement remains an owner check.

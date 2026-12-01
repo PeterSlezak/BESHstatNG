@@ -10,8 +10,8 @@ Imports BESHStatNG.Excel.Common
 Friend NotInheritable Class WindowsGrubbsInput
     Private Sub New()
     End Sub
-    Friend Shared Function Acquire(byId As Boolean,groupAddress As String,dataAddress As String,workbookName As String,read As Func(Of String,Integer,DataObj),ByRef errorText As String) As MultiGroupsUnpairedData
-        Dim data=WindowsInputRanges.AcquireGrouped(byId,groupAddress,dataAddress,workbookName,read,errorText)
+    Friend Shared Function Acquire(byId As Boolean,groupAddress As String,dataAddress As String,workbookName As String,read As Func(Of String,Integer,DataObj),ByRef errorText As String,Optional bounds As IColumnBounds=Nothing) As MultiGroupsUnpairedData
+        Dim data=WindowsInputRanges.AcquireGrouped(byId,groupAddress,dataAddress,workbookName,read,errorText,bounds)
         If data Is Nothing Then Return Nothing
         Dim original=WindowsUnivariateInputAdapter.GetOriginalSelection(data)
         If original Is Nothing Then Return data

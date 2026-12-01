@@ -1,6 +1,7 @@
-﻿Option Explicit On
+Option Explicit On
 Option Strict On
 Option Infer On
+Imports System.Linq
 Imports BESHStatNG.Core
 
 Imports System
@@ -178,7 +179,7 @@ Public Class Ui01SankeyPlot
     ''' </summary>
     Private Function CheckInputs() As Boolean
         Dim primaryWorkbook As Workbook = Me.GetPrimaryInputWorkbook()
-        If primaryWorkbook IsNot Nothing Then primaryWorkbook.Activate()
+
 
         If Me.pLastInputMode = SankeyInputMode.StagedData Then
             If Me.ValidateStagedInputs() Then Return True
@@ -351,12 +352,15 @@ Public Class Ui01SankeyPlot
         End If
 
         Try
-            Dim wb As Workbook = refEdit.ExcelWorkBook
-            If wb Is Nothing Then wb = AppGlobals.app.ActiveWorkbook
-            If wb Is Nothing Then Throw New InvalidOperationException("No active Excel workbook is available.")
-
-            Dim ws As Worksheet = WorksheetFromRefAdress(refEdit.Address, wb)
-            resolvedRange = ws.Range(refEdit.Address)
+            If Object.ReferenceEquals(refEdit, Me.RefEditOutput) Then
+                Dim address = refEdit.OutputAddress()
+                Dim wb As Workbook = refEdit.ExcelWorkBook
+                If wb Is Nothing Then Throw New ArgumentException("The selected output workbook is unavailable; select the destination again.")
+                Dim ws As Worksheet = WorksheetFromRefAdress(address, wb)
+                resolvedRange = ws.Range(Global.BESHStatNG.Excel.Common.SpreadsheetRangeAddress.Parse(address).Address)
+            Else
+                resolvedRange = refEdit.ResolveInputRange()
+            End If
 
             If requireSingleArea AndAlso resolvedRange.Areas.Count <> 1 Then
                 MsgBox(displayName & " must be one continuous range.",
@@ -423,8 +427,9 @@ Public Class Ui01SankeyPlot
 
     Private Function AreRangesRowAligned(firstRange As Range, secondRange As Range) As Boolean
         If firstRange Is Nothing OrElse secondRange Is Nothing Then Return False
-        Return firstRange.Row = secondRange.Row AndAlso
-               firstRange.Rows.Count = secondRange.Rows.Count
+        Return WindowsPlotInputPlan.CanShareRows(
+            WindowsInputRanges.PlanningReference(ExcelDnaSharedApplicationAdapter.ToRangeReference(firstRange), CInt(DirectCast(firstRange.Worksheet, Worksheet).Rows.Count)),
+            WindowsInputRanges.PlanningReference(ExcelDnaSharedApplicationAdapter.ToRangeReference(secondRange), CInt(DirectCast(secondRange.Worksheet, Worksheet).Rows.Count)))
     End Function
 
     Private Function GetPrimaryInputWorkbook() As Workbook
@@ -440,141 +445,23 @@ Public Class Ui01SankeyPlot
     ''' </summary>
     Private Function ResolveRefEditRange(refEdit As Excel2007RefEdit) As Range
         If refEdit Is Nothing Then Throw New ArgumentNullException(NameOf(refEdit))
-        If String.IsNullOrWhiteSpace(refEdit.Address) Then
-            Throw New ArgumentException("The input range is empty.", NameOf(refEdit))
+        Return refEdit.ResolveInputRange()
+    End Function
+
+    Private Function ComputeStagedResult(options As SankeyPlotOptions, ByRef acquisition As WindowsPlotInputPlan) As SankeyPlotResult
+        Dim ranges As New List(Of Range) From {Me.ResolveRefEditRange(Me.RefEdit_Stages)}
+        Dim controls As New List(Of Excel2007RefEdit) From {Me.RefEdit_Stages}
+        Dim hasWeights = Not String.IsNullOrWhiteSpace(Me.RefEdit_StagedWeight.Address)
+        If hasWeights Then
+            ranges.Add(Me.ResolveRefEditRange(Me.RefEdit_StagedWeight)) : controls.Add(Me.RefEdit_StagedWeight)
         End If
-
-        Dim wb As Workbook = refEdit.ExcelWorkBook
-        If wb Is Nothing Then wb = AppGlobals.app.ActiveWorkbook
-        If wb Is Nothing Then Throw New InvalidOperationException("No active Excel workbook is available.")
-
-        Dim ws As Worksheet = WorksheetFromRefAdress(refEdit.Address, wb)
-        If ws Is Nothing Then Throw New InvalidOperationException("Unable to resolve the worksheet for the selected input range.")
-        Return ws.Range(refEdit.Address)
-    End Function
-
-    ''' <summary>
-    ''' Returns the effective final row for a selected range. A bounded selection keeps its
-    ''' explicit final row. A selection extending to the bottom of the worksheet (for example
-    ''' A:D) is trimmed to the last used cell across ALL selected columns rather than the first
-    ''' selected column only.
-    ''' </summary>
-    Private Function GetEffectiveLastRow(inputRange As Range) As Integer
-        If inputRange Is Nothing Then Throw New ArgumentNullException(NameOf(inputRange))
-
-        Dim ws As Worksheet = TryCast(inputRange.Parent, Worksheet)
-        If ws Is Nothing Then Throw New InvalidOperationException("Unable to resolve the worksheet for the selected input range.")
-
-        Dim firstRow As Integer = inputRange.Row
-        Dim selectedLastRow As Long = CLng(firstRow) + CLng(inputRange.Rows.Count) - 1L
-
-        'Honour a normal bounded selection exactly.
-        If selectedLastRow < CLng(ws.Rows.Count) Then
-            Return CInt(selectedLastRow)
-        End If
-
-        'For whole-column / to-bottom selections inspect every selected column.
-        Dim lastUsedRow As Integer = firstRow
-        For columnOffset As Integer = 0 To inputRange.Columns.Count - 1
-            Dim columnNumber As Integer = inputRange.Column + columnOffset
-            Dim bottomCell As Range = DirectCast(ws.Cells(ws.Rows.Count, columnNumber), Range)
-            Dim candidate As Integer = CInt(bottomCell.End(XlDirection.xlUp).Row)
-            If candidate >= firstRow AndAlso candidate > lastUsedRow Then
-                lastUsedRow = candidate
-            End If
-        Next
-
-        Return lastUsedRow
-    End Function
-
-    ''' <summary>
-    ''' Determines one shared final row for every variable participating in the current Sankey
-    ''' input. Optional blank RefEdits are ignored. This is important when one variable has a
-    ''' legitimate trailing blank but another variable on the same row still contains data.
-    ''' </summary>
-    Private Function GetCommonInputLastRow(ParamArray refEdits() As Excel2007RefEdit) As Integer
-        If refEdits Is Nothing OrElse refEdits.Length = 0 Then
-            Throw New ArgumentException("At least one input range is required.", NameOf(refEdits))
-        End If
-
-        Dim commonLastRow As Integer = 0
-        Dim commonFirstRow As Integer = -1
-
-        For Each refEdit As Excel2007RefEdit In refEdits
-            If refEdit Is Nothing OrElse String.IsNullOrWhiteSpace(refEdit.Address) Then Continue For
-
-            Dim inputRange As Range = Me.ResolveRefEditRange(refEdit)
-            If commonFirstRow < 0 Then
-                commonFirstRow = inputRange.Row
-            ElseIf inputRange.Row <> commonFirstRow Then
-                Throw New ArgumentException("All Sankey input ranges must start on the same row.")
-            End If
-
-            Dim lastRow As Integer = Me.GetEffectiveLastRow(inputRange)
-            If lastRow > commonLastRow Then commonLastRow = lastRow
-        Next
-
-        If commonLastRow <= 0 Then Throw New ArgumentException("No Sankey input data could be found.")
-        Return commonLastRow
-    End Function
-
-    ''' <summary>
-    ''' Builds a concrete sheet-qualified A1 range ending at the shared Sankey data row.
-    ''' prepareRef2D is intentionally not used here: for full-column multi-column selections it
-    ''' expands the columns back to whole-column references, which makes the shared importer
-    ''' derive the row count from the first selected column only.
-    ''' </summary>
-    Private Function BuildBoundedReference(inputRange As Range, lastRow As Integer) As String
-        If inputRange Is Nothing Then Throw New ArgumentNullException(NameOf(inputRange))
-
-        Dim ws As Worksheet = TryCast(inputRange.Parent, Worksheet)
-        If ws Is Nothing Then Throw New InvalidOperationException("Unable to resolve the worksheet for the selected input range.")
-
-        Dim firstRow As Integer = inputRange.Row
-        If lastRow < firstRow Then Throw New ArgumentException("The selected Sankey range does not contain any rows.")
-
-        Dim firstColumn As Integer = inputRange.Column
-        Dim lastColumn As Integer = firstColumn + inputRange.Columns.Count - 1
-        Dim firstCell As Range = DirectCast(ws.Cells(firstRow, firstColumn), Range)
-        Dim lastCell As Range = DirectCast(ws.Cells(lastRow, lastColumn), Range)
-        Dim boundedRange As Range = ws.Range(firstCell, lastCell)
-        Dim localAddress As String = boundedRange.Address(True, True, XlReferenceStyle.xlA1, False)
-        Dim escapedSheetName As String = ws.Name.Replace("'", "''")
-        Return "'" & escapedSheetName & "'!" & localAddress
-    End Function
-
-    ''' <summary>
-    ''' Imports a selected Excel range through the shared Excel-DNA importer. The optional
-    ''' sharedLastRow makes all variables in one Sankey input use the same concrete row extent.
-    ''' </summary>
-    Private Function ImportRefEdit(refEdit As Excel2007RefEdit,
-                                   Optional sharedLastRow As Integer = 0) As CoreDataTable
-        If refEdit Is Nothing Then Throw New ArgumentNullException(NameOf(refEdit))
-        If String.IsNullOrWhiteSpace(refEdit.Address) Then Throw New ArgumentException("The input range is empty.", NameOf(refEdit))
-
-        Dim wb As Workbook = refEdit.ExcelWorkBook
-        If wb Is Nothing Then wb = AppGlobals.app.ActiveWorkbook
-        If wb Is Nothing Then Throw New InvalidOperationException("No active Excel workbook is available.")
-
-        wb.Activate()
-        Dim inputRange As Range = Me.ResolveRefEditRange(refEdit)
-        Dim finalRow As Integer = sharedLastRow
-        If finalRow <= 0 Then finalRow = Me.GetEffectiveLastRow(inputRange)
-
-        Dim boundedReference As String = Me.BuildBoundedReference(inputRange, finalRow)
-        Return ExcelDnaDataImporter.Import(boundedReference, True)
-    End Function
-
-    Private Function ComputeStagedResult(options As SankeyPlotOptions) As SankeyPlotResult
-        Dim commonLastRow As Integer = Me.GetCommonInputLastRow(Me.RefEdit_Stages,
-                                                                Me.RefEdit_StagedWeight)
-        Dim stageTable As CoreDataTable = Me.ImportRefEdit(Me.RefEdit_Stages, commonLastRow)
-        If stageTable Is Nothing OrElse stageTable.ObjectMatrix Is Nothing Then
-            Throw New InvalidOperationException("No staged data could be imported from the selected range.")
-        End If
+        'Staged weights historically allow their own selected worksheet/workbook.
+        'Their physical row interval must still align with the stage matrix.
+        acquisition = WindowsPlotInputPlan.Create(ranges, Enumerable.Repeat(0, ranges.Count).ToArray(), useCoreImporter:=True,
+                                                 controls:=controls.ToArray(), allowCrossOwnerGroups:={0})
+        Dim stages As Object(,) = acquisition.ReadMatrix(0)
 
         Dim stageNames As String() = Nothing
-        Dim stages As Object(,) = stageTable.ObjectMatrix
 
         If Me.ckStagedFirstRowLabels.Checked Then
             stageNames = Me.GetStageNamesFromFirstRow(stages)
@@ -585,8 +472,7 @@ Public Class Ui01SankeyPlot
 
         Dim weights As Double() = Nothing
         If Not String.IsNullOrWhiteSpace(Me.RefEdit_StagedWeight.Address) Then
-            Dim weightTable As CoreDataTable = Me.ImportRefEdit(Me.RefEdit_StagedWeight, commonLastRow)
-            Dim weightMatrix As Object(,) = weightTable.ObjectMatrix
+            Dim weightMatrix As Object(,) = acquisition.ReadMatrix(1)
             If Me.ckStagedFirstRowLabels.Checked Then
                 weightMatrix = Me.RemoveFirstRow(weightMatrix, "weight / frequency data")
             End If
@@ -606,17 +492,20 @@ Public Class Ui01SankeyPlot
                                         options)
     End Function
 
-    Private Function ComputeSourceTargetResult(options As SankeyPlotOptions) As SankeyPlotResult
-        Dim commonLastRow As Integer = Me.GetCommonInputLastRow(Me.RefEdit_Source,
-                                                                Me.RefEdit_Target,
-                                                                Me.RefEdit_LinkWeight,
-                                                                Me.RefEdit_SourceStage,
-                                                                Me.RefEdit_TargetStage)
-        Dim sourceTable As CoreDataTable = Me.ImportRefEdit(Me.RefEdit_Source, commonLastRow)
-        Dim targetTable As CoreDataTable = Me.ImportRefEdit(Me.RefEdit_Target, commonLastRow)
-
-        Dim sourceMatrix As Object(,) = sourceTable.ObjectMatrix
-        Dim targetMatrix As Object(,) = targetTable.ObjectMatrix
+    Private Function ComputeSourceTargetResult(options As SankeyPlotOptions, ByRef acquisition As WindowsPlotInputPlan) As SankeyPlotResult
+        Dim ranges As New List(Of Range) From {Me.ResolveRefEditRange(Me.RefEdit_Source), Me.ResolveRefEditRange(Me.RefEdit_Target)}
+        Dim controls As New List(Of Excel2007RefEdit) From {Me.RefEdit_Source, Me.RefEdit_Target}
+        Dim weightIndex As Integer = -1, sourceStageIndex As Integer = -1, targetStageIndex As Integer = -1
+        If Not String.IsNullOrWhiteSpace(Me.RefEdit_LinkWeight.Address) Then
+            weightIndex = ranges.Count : ranges.Add(Me.ResolveRefEditRange(Me.RefEdit_LinkWeight)) : controls.Add(Me.RefEdit_LinkWeight)
+        End If
+        If Not String.IsNullOrWhiteSpace(Me.RefEdit_SourceStage.Address) Then
+            sourceStageIndex = ranges.Count : ranges.Add(Me.ResolveRefEditRange(Me.RefEdit_SourceStage)) : controls.Add(Me.RefEdit_SourceStage)
+            targetStageIndex = ranges.Count : ranges.Add(Me.ResolveRefEditRange(Me.RefEdit_TargetStage)) : controls.Add(Me.RefEdit_TargetStage)
+        End If
+        acquisition = WindowsPlotInputPlan.Create(ranges, Enumerable.Repeat(0, ranges.Count).ToArray(), useCoreImporter:=True, controls:=controls.ToArray())
+        Dim sourceMatrix As Object(,) = acquisition.ReadMatrix(0)
+        Dim targetMatrix As Object(,) = acquisition.ReadMatrix(1)
 
         If Me.ckLinkFirstRowLabels.Checked Then
             sourceMatrix = Me.RemoveFirstRow(sourceMatrix, "Source data")
@@ -632,8 +521,7 @@ Public Class Ui01SankeyPlot
 
         Dim weights As Double() = Nothing
         If Not String.IsNullOrWhiteSpace(Me.RefEdit_LinkWeight.Address) Then
-            Dim weightTable As CoreDataTable = Me.ImportRefEdit(Me.RefEdit_LinkWeight, commonLastRow)
-            Dim weightMatrix As Object(,) = weightTable.ObjectMatrix
+            Dim weightMatrix As Object(,) = acquisition.ReadMatrix(weightIndex)
             If Me.ckLinkFirstRowLabels.Checked Then
                 weightMatrix = Me.RemoveFirstRow(weightMatrix, "Weight / frequency data")
             End If
@@ -648,10 +536,8 @@ Public Class Ui01SankeyPlot
         Dim hasExplicitStages As Boolean = Not String.IsNullOrWhiteSpace(Me.RefEdit_SourceStage.Address)
 
         If hasExplicitStages Then
-            Dim sourceStageTable As CoreDataTable = Me.ImportRefEdit(Me.RefEdit_SourceStage, commonLastRow)
-            Dim targetStageTable As CoreDataTable = Me.ImportRefEdit(Me.RefEdit_TargetStage, commonLastRow)
-            Dim sourceStageMatrix As Object(,) = sourceStageTable.ObjectMatrix
-            Dim targetStageMatrix As Object(,) = targetStageTable.ObjectMatrix
+            Dim sourceStageMatrix As Object(,) = acquisition.ReadMatrix(sourceStageIndex)
+            Dim targetStageMatrix As Object(,) = acquisition.ReadMatrix(targetStageIndex)
 
             If Me.ckLinkFirstRowLabels.Checked Then
                 sourceStageMatrix = Me.RemoveFirstRow(sourceStageMatrix, "Source stage data")
@@ -970,21 +856,23 @@ Public Class Ui01SankeyPlot
             Me.btCompute.Enabled = False
 
             Dim inputWorkbook As Workbook = Me.GetPrimaryInputWorkbook()
-            If inputWorkbook Is Nothing Then inputWorkbook = AppGlobals.app.ActiveWorkbook
+            If inputWorkbook Is Nothing Then Throw New ArgumentException("The selected input workbook is unavailable; select the range again.")
             If inputWorkbook Is Nothing Then Throw New InvalidOperationException("No input workbook is available.")
-            inputWorkbook.Activate()
+
 
             Dim options As SankeyPlotOptions = Me.GetPlotOptions()
             Dim result As SankeyPlotResult
+            Dim acquisition As WindowsPlotInputPlan = Nothing
             If Me.pLastInputMode = SankeyInputMode.StagedData Then
-                result = Me.ComputeStagedResult(options)
+                result = Me.ComputeStagedResult(options, acquisition)
             Else
-                result = Me.ComputeSourceTargetResult(options)
+                result = Me.ComputeSourceTargetResult(options, acquisition)
             End If
 
             Dim appearance As SankeyPlotAppearance = Me.GetPlotAppearance()
             Dim outputWorksheet As Worksheet = Nothing
             Dim chartAnchor As Range = Nothing
+            acquisition.EnsureCurrent()
             Me.ResolveOutputTarget(inputWorkbook, outputWorksheet, chartAnchor)
 
             DirectCast(outputWorksheet.Parent, Workbook).Activate()
@@ -1027,7 +915,7 @@ Public Class Ui01SankeyPlot
 
         If Me.optWorksheet.Checked Then
             If inputWorkbook Is Nothing Then Throw New ArgumentNullException(NameOf(inputWorkbook))
-            inputWorkbook.Activate()
+
             outputWorksheet = DirectCast(inputWorkbook.Worksheets.Add(), Worksheet)
             chartAnchor = DirectCast(outputWorksheet.Cells(1, 1), Range)
             Return

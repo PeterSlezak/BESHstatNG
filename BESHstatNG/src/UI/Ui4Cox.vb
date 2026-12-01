@@ -100,6 +100,7 @@ Public Class Ui4Cox
     End Sub
 
     Private Sub btCalculate_Click(sender As Object, e As System.EventArgs) Handles btCalculate.Click
+        Dim inputOperation As WindowsImportOperation = Nothing
         BeginRegressionComputation()
 
         Try
@@ -108,8 +109,6 @@ Public Class Ui4Cox
             Dim bInitialValues As Boolean = (Me.tbInitValues.Text <> String.Empty)
             Dim startVals() As Double = Nothing
 
-            'activate workbook we are working on (different may  be open if we re-running the analysis)
-            Me.pWorkbook.activate
 
             validateInputs(bWait, strWarning)
             If bWait Then
@@ -117,7 +116,7 @@ Public Class Ui4Cox
                 Exit Sub
             End If
 
-            Dim MyData = GetData()
+            Dim MyData = GetData(inputOperation)
             If MyData.bZeroValid Then 'check for zero valid data
                 MsgBox("No valid observations")
                 Exit Sub
@@ -161,6 +160,7 @@ Public Class Ui4Cox
 
             'Dump results
             Dim WriteRes = New ExcelDnaResultWriter
+            inputOperation.Verify()
             WriteRes.wb = AppGlobals.app.Workbooks.Add()
             AppGlobals.app.ActiveWorkbook.ActiveSheet.name = "Cox Regression"
             WriteRes.ws = AppGlobals.app.ActiveWorkbook.ActiveSheet
@@ -303,6 +303,7 @@ Public Class Ui4Cox
         Catch ex As Exception
             CoreServices.Errors.LogAndThrow(ex, False, True)
         Finally
+            inputOperation = Nothing
             EndRegressionComputation()
         End Try
     End Sub
@@ -344,7 +345,7 @@ Public Class Ui4Cox
         Me.cbSheetsList.SelectedIndex = Me.cbSheetsList.FindStringExact(Me.pWorkbook.activesheet.name)
     End Sub
 
-    Private Function GetData() As CoxPHData
+    Private Function GetData(ByRef inputOperation As WindowsImportOperation) As CoxPHData
         Dim MyData = New CoxPHData
         Dim keys As New List(Of String)
 
@@ -365,7 +366,13 @@ Public Class Ui4Cox
         Next
 
         Dim ref As String = BuildExcelRefList(pWorksheet, keys, Me.VariableColumnsInfo)
-        ExcelDnaDataImporter.ImportInto(MyData, ref)
+        Dim inputs = ExcelDnaDataImporter.PrepareImports({ref}, {False},
+            DirectCast(pWorkbook, Global.Microsoft.Office.Interop.Excel.Workbook),
+            checkpoint:=Sub()
+                            If Me.IsDisposed OrElse IsRegressionCancellationRequested() Then Throw New OperationCanceledException("Input acquisition cancelled.")
+                        End Sub)
+        inputOperation = inputs
+        inputs.ImportInto(0, MyData)
         Return MyData
     End Function
 

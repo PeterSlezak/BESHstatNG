@@ -387,3 +387,5 @@ The Windows migration audit and substantial Core/Common extraction have been acc
 ## License
 
 BESHStatNG is released under the [Apache License 2.0](LICENSE).
+
+Windows data selection is documented in [the selection guide](BESHStatNG_Help_MkDocs/docs/data-selection.md#whole-columns-in-windows-dialogs). Developer review and owner native checks use the [whole-column checklist](docs/testing/windows-whole-column-owner-checklist.md); managed tests do not certify native Excel event capture or rendering.

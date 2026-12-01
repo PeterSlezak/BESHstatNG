@@ -60,6 +60,16 @@ Avoid a ladder plot when:
 
 ---
 
+## Selecting whole columns
+
+Select **Graphics → Ladder Plot**. Mouse column-header selections and typed references such as `C:C`, `$C:$C`, and `'Study data'!C:C` are supported. Select First, Second, and any record-label/group fields from the same worksheet. Each control retains its selected workbook and worksheet even if another sheet becomes active; reselect a closed or unavailable source.
+
+The supplied example's `C:C`, `D:D`, `A:A`, and `B:B` correspond to `C1:C21`, `D1:D21`, `A1:A21`, and `B1:B21`. Keep headings consistent across the fields. All fields are bounded together before values are read. Missing middle rows remain in their physical positions until **Omit incomplete rows** is applied, so a missing First value cannot shift later First values against the Second column. Existing bounded ranges retain their selected blanks. If a whole-column field is combined with an offset bounded field, their common physical interval is used without extending the bounded field; a text heading immediately above that interval can supply the side label.
+
+Whole-column bounds use occupied cells within the selected columns, including formulas returning an empty string. Formatting and unrelated far-down data do not extend the input. The operation has a 10,000-cell acquisition budget covering selected value, label and group fields and any adjacent heading cells read for side labels. Oversized input receives an acquisition-limit message before values are read. Select a smaller explicit range when appropriate; an explicit offset selection continuing to the sheet bottom is not silently shortened.
+
+For **Output range**, use a cell such as `J1` or a supported bounded rectangle, rather than a whole column. **New Worksheet** and **New Workbook** ignore the disabled output field. See [Selecting data](../data-selection.md).
+
 ## Example dataset
 
 The sample dataset used on this page is available here:

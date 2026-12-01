@@ -7,6 +7,7 @@ Imports BESHStatNG.Core.AppInfrastructure, BESHStatNG.AppInfrastructure
 Imports Microsoft.Office.Interop.Excel
 
 Public Class Ui01ConvexHullPlot
+    Friend Property InputOperationFactory As Func(Of String, System.Action, WindowsImportOperation)
     Private Const DefaultChartWidthPoints As Double = 620.0R
     Private Const DefaultChartHeightPoints As Double = 420.0R
 
@@ -195,24 +196,18 @@ Public Class Ui01ConvexHullPlot
     Private Function CheckInputs() As Boolean
         Dim invalid As Boolean = False
 
-        'The shared RefEdit helpers resolve unqualified references against the
-        'active workbook, so activate the workbook captured by the first RefEdit.
-        If Me.RefEdit_X.ExcelWorkBook IsNot Nothing Then
-            Me.RefEdit_X.ExcelWorkBook.Activate()
-        End If
-
-        If CheckRefEdit(Me.RefEdit_X.Address, True) Then
+        If CheckRefEdit(Me.RefEdit_X.InputAddress(), True) Then
             RefEditReset(Me.RefEdit_X)
             invalid = True
         End If
 
-        If CheckRefEdit(Me.RefEdit_Y.Address, True) Then
+        If CheckRefEdit(Me.RefEdit_Y.InputAddress(), True) Then
             RefEditReset(Me.RefEdit_Y)
             invalid = True
         End If
 
         Dim hasGrouping As Boolean = Not String.IsNullOrWhiteSpace(Me.RefEdit_GroupID.Address)
-        If hasGrouping AndAlso CheckRefEdit(Me.RefEdit_GroupID.Address, True) Then
+        If hasGrouping AndAlso CheckRefEdit(Me.RefEdit_GroupID.InputAddress(), True) Then
             RefEditReset(Me.RefEdit_GroupID)
             invalid = True
         End If
@@ -220,13 +215,13 @@ Public Class Ui01ConvexHullPlot
         If invalid Then Return True
 
         Try
-            Dim xWorksheet As Worksheet = WorksheetFromRefAdress(Me.RefEdit_X.Address,
+            Dim xWorksheet As Worksheet = WorksheetFromRefAdress(Me.RefEdit_X.InputAddress(),
                                                                  Me.RefEdit_X.ExcelWorkBook)
-            Dim yWorksheet As Worksheet = WorksheetFromRefAdress(Me.RefEdit_Y.Address,
+            Dim yWorksheet As Worksheet = WorksheetFromRefAdress(Me.RefEdit_Y.InputAddress(),
                                                                  Me.RefEdit_Y.ExcelWorkBook)
             Dim groupWorksheet As Worksheet = Nothing
             If hasGrouping Then
-                groupWorksheet = WorksheetFromRefAdress(Me.RefEdit_GroupID.Address,
+                groupWorksheet = WorksheetFromRefAdress(Me.RefEdit_GroupID.InputAddress(),
                                                         Me.RefEdit_GroupID.ExcelWorkBook)
             End If
 
@@ -250,10 +245,10 @@ Public Class Ui01ConvexHullPlot
                 End If
             End If
 
-            Dim xRange As Range = xWorksheet.Range(Me.RefEdit_X.Address)
-            Dim yRange As Range = yWorksheet.Range(Me.RefEdit_Y.Address)
+            Dim xRange As Range = xWorksheet.Range(Me.RefEdit_X.InputAddress())
+            Dim yRange As Range = yWorksheet.Range(Me.RefEdit_Y.InputAddress())
             Dim groupRange As Range = Nothing
-            If hasGrouping Then groupRange = groupWorksheet.Range(Me.RefEdit_GroupID.Address)
+            If hasGrouping Then groupRange = groupWorksheet.Range(Me.RefEdit_GroupID.InputAddress())
 
             If xRange.Areas.Count <> 1 OrElse
                yRange.Areas.Count <> 1 OrElse
@@ -264,7 +259,7 @@ Public Class Ui01ConvexHullPlot
                 Return True
             End If
 
-            If xRange.Row <> yRange.Row OrElse xRange.Rows.Count <> yRange.Rows.Count Then
+            If Not WindowsPlotInputPlan.CanShareRows(WindowsInputRanges.PlanningReference(ExcelDnaSharedApplicationAdapter.ToRangeReference(xRange), DirectCast(xRange.Worksheet, Worksheet).Rows.Count), WindowsInputRanges.PlanningReference(ExcelDnaSharedApplicationAdapter.ToRangeReference(yRange), DirectCast(yRange.Worksheet, Worksheet).Rows.Count)) Then
                 MsgBox("X and Y ranges must start on the same row and contain the same number of rows.",
                        vbExclamation,
                        AppGlobals.gsAPP_TITLE)
@@ -272,7 +267,7 @@ Public Class Ui01ConvexHullPlot
             End If
 
             If hasGrouping AndAlso
-               (groupRange.Row <> xRange.Row OrElse groupRange.Rows.Count <> xRange.Rows.Count) Then
+               (Not WindowsPlotInputPlan.CanShareRows(WindowsInputRanges.PlanningReference(ExcelDnaSharedApplicationAdapter.ToRangeReference(groupRange), DirectCast(groupRange.Worksheet, Worksheet).Rows.Count), WindowsInputRanges.PlanningReference(ExcelDnaSharedApplicationAdapter.ToRangeReference(xRange), DirectCast(xRange.Worksheet, Worksheet).Rows.Count))) Then
                 MsgBox("The grouping range must start on the same row and contain the same number of rows as X and Y.",
                        vbExclamation,
                        AppGlobals.gsAPP_TITLE)
@@ -348,14 +343,7 @@ Public Class Ui01ConvexHullPlot
         End If
 
         Try
-            Dim workbook As Workbook = refEdit.ExcelWorkBook
-            If workbook Is Nothing Then workbook = AppGlobals.app.ActiveWorkbook
-            If workbook Is Nothing Then Throw New InvalidOperationException("No active Excel workbook is available.")
-
-            Dim worksheet As Worksheet = WorksheetFromRefAdress(refEdit.Address, workbook)
-            If worksheet Is Nothing Then Throw New InvalidOperationException("Unable to resolve the selected worksheet.")
-
-            resolvedRange = worksheet.Range(refEdit.Address)
+            resolvedRange = refEdit.ResolveOutputRange()
 
             If requireSingleArea AndAlso resolvedRange.Areas.Count <> 1 Then
                 MsgBox(displayName & " must be one continuous range.",
@@ -372,8 +360,8 @@ Public Class Ui01ConvexHullPlot
             End If
 
             Return True
-        Catch
-            MsgBox(displayName & " is not a valid Excel range.",
+        Catch ex As Exception
+            MsgBox(ex.Message,
                    vbExclamation,
                    AppGlobals.gsAPP_TITLE)
             Return False
@@ -384,42 +372,33 @@ Public Class Ui01ConvexHullPlot
     ''' Imports X, Y, and the optional group in one operation so worksheet-row
     ''' alignment is retained when missing observations are present.
     ''' </summary>
-    Private Function GetData(ByRef errorText As String, ByRef inputWorkbook As Workbook) As DataObj
+    Friend Function GetData(ByRef errorText As String, ByRef inputWorkbook As Workbook, Optional ByRef acquisition As WindowsImportOperation = Nothing) As DataObj
         inputWorkbook = Me.RefEdit_X.ExcelWorkBook
-        If inputWorkbook IsNot Nothing Then inputWorkbook.Activate()
-
-        Dim xReference As String = prepareRef2D(Me.RefEdit_X.Address, inputWorkbook)
-        Dim yReference As String = prepareRef2D(Me.RefEdit_Y.Address,
-                                                Me.RefEdit_Y.ExcelWorkBook)
-        yReference = RemoveWorksheetQualifier(yReference)
-
-        Dim hasGrouping As Boolean = Not String.IsNullOrWhiteSpace(Me.RefEdit_GroupID.Address)
-        Dim combinedReference As String
-        Dim characterColumns As Integer
-        Dim expectedColumnCount As Integer
-
-        If hasGrouping Then
-            'Place the group first because DataObj accepts character data only in
-            'leading columns. Numeric grouping IDs are accepted as well.
-            Dim groupReference As String = prepareRef2D(Me.RefEdit_GroupID.Address,
-                                                        Me.RefEdit_GroupID.ExcelWorkBook)
-            combinedReference = groupReference & ", " &
-                                RemoveWorksheetQualifier(xReference) & ", " &
-                                yReference
-            characterColumns = 0
-            expectedColumnCount = 3
-        Else
-            combinedReference = xReference & ", " & yReference
-            characterColumns = -1
-            expectedColumnCount = 2
-        End If
+        If inputWorkbook Is Nothing AndAlso InputOperationFactory Is Nothing Then Throw New ArgumentException("The selected input workbook is unavailable.")
+        Dim selected As New List(Of String)
+        Dim hasGrouping = Not String.IsNullOrWhiteSpace(Me.RefEdit_GroupID.Address)
+        If hasGrouping Then selected.Add(Me.RefEdit_GroupID.InputAddress())
+        selected.Add(Me.RefEdit_X.InputAddress())
+        selected.Add(Me.RefEdit_Y.InputAddress())
+        Dim ownerName = If(inputWorkbook Is Nothing, WindowsInputRanges.Areas(Me.RefEdit_X.InputAddress())(0).WorkbookName, inputWorkbook.Name)
+        Dim combinedReference = WindowsInputRanges.JoinAlignedInputs(selected, ownerName)
+        Dim characterColumns = If(hasGrouping, 0, -1)
+        Dim expectedColumnCount = If(hasGrouping, 3, 2)
 
         Dim columnData As New DataObj()
         columnData.bAllowMissing = True
-        ExcelDnaDataImporter.ImportInto(columnData,
-                                        combinedReference,
-                                        True,
-                                        CharCols:=characterColumns)
+        Dim controls As New List(Of Excel2007RefEdit) From {Me.RefEdit_X, Me.RefEdit_Y}
+        If hasGrouping Then controls.Add(Me.RefEdit_GroupID)
+        Dim inputCheck = WindowsInputRanges.CaptureInputContext(controls)
+        Dim groupStamp = Me.RefEdit_GroupID.Address
+        Dim verify As System.Action = Sub()
+            If Me.IsDisposed OrElse Not String.Equals(groupStamp, Me.RefEdit_GroupID.Address, StringComparison.Ordinal) Then Throw New ArgumentException("The selected plot input roles changed; select the ranges again.")
+            inputCheck()
+        End Sub
+        acquisition = If(InputOperationFactory Is Nothing,
+            ExcelDnaDataImporter.PrepareImports({combinedReference}, {True}, inputWorkbook, checkpoint:=verify),
+            InputOperationFactory(combinedReference, verify))
+        acquisition.ImportInto(0, columnData, characterColumns)
 
         If columnData.bZeroValid OrElse columnData.FinalData Is Nothing Then
             errorText = "No usable numeric X/Y observations were found in the selected ranges."
@@ -436,12 +415,7 @@ Public Class Ui01ConvexHullPlot
         Return columnData
     End Function
 
-    Private Shared Function RemoveWorksheetQualifier(reference As String) As String
-        If String.IsNullOrWhiteSpace(reference) Then Return reference
-        Dim worksheetDelimiter As Integer = reference.LastIndexOf("!"c)
-        If worksheetDelimiter < 0 Then Return reference
-        Return reference.Substring(worksheetDelimiter + 1)
-    End Function
+
 
     Private Function GetPlotOptions() As ConvexHullPlotOptions
         Return New ConvexHullPlotOptions With {
@@ -505,7 +479,8 @@ Public Class Ui01ConvexHullPlot
 
             Dim errorText As String = String.Empty
             Dim inputWorkbook As Workbook = Nothing
-            Dim data As DataObj = Me.GetData(errorText, inputWorkbook)
+            Dim acquisition As WindowsImportOperation = Nothing
+            Dim data As DataObj = Me.GetData(errorText, inputWorkbook, acquisition)
             If errorText <> String.Empty Then
                 MsgBox(errorText, vbExclamation, AppGlobals.gsAPP_TITLE)
                 Exit Sub
@@ -543,7 +518,9 @@ Public Class Ui01ConvexHullPlot
 
             Dim outputWorksheet As Worksheet = Nothing
             Dim chartAnchor As Range = Nothing
+            acquisition.Verify()
             Me.ResolveOutputTarget(inputWorkbook, outputWorksheet, chartAnchor)
+            acquisition.Verify()
 
             DirectCast(outputWorksheet.Parent, Workbook).Activate()
             outputWorksheet.Activate()

@@ -318,3 +318,8 @@ c(Wpos = Wpos, z = z, p_two_sided = p_two)
 - [Descriptive statistics](descriptive-statistics.md)
 - [Home](../index.md)
 
+## Windows column selection — Paired columns
+
+A:A and B:B use the same physical pair rows as their occupied bounded equivalents. For rows `(10,8)`, `(blank,6)`, `(20,blank)`, `(30,21)` below the headers, rows 2 and 5 are admitted. Interior blanks do not shift partners.
+
+See [whole-column selection, headers, size limits and output anchors](../data-selection.md#whole-columns-in-windows-dialogs). Native Excel selection/placement remains an owner check.

@@ -127,6 +127,7 @@
     <Compile Include="src\DM\DataObjContracts.vb" />
     <Compile Include="src\DM\ExcelDnaDataImporter.vb" />
     <Compile Include="src\DM\WindowsInputRanges.vb" />
+    <Compile Include="src\DM\WindowsPlotInputPlan.vb" />
     <Compile Include="src\DM\WindowsUnivariateInputAdapter.vb" />
     <Compile Include="src\DM\WindowsPairedInputAdapter.vb" />
     <Compile Include="src\DM\WindowsSpreadsheetTransport.vb" />

@@ -12,7 +12,9 @@ Imports Microsoft.Office.Interop.Excel
 
 
 Public Class UiTwoInputRefedits
+    Private inputContextCheck As System.Action
     Friend Property PairedRangeReader As IGroupedRangeReader
+    Friend Property InputOperationFactory As Func(Of String(), Boolean(), Boolean, WindowsImportOperation)
     Private pairedPlotRunning As Boolean
     Private ReadOnly agreementSourceRows As New System.Runtime.CompilerServices.ConditionalWeakTable(Of TwoGroupsPairedData, Integer())
 
@@ -96,7 +98,8 @@ Public Class UiTwoInputRefedits
         Me.WireHelp(Me.btnHelp)
     End Sub
 
-    Friend Function getData(ByRef strErr As String, Optional checkpoint As System.Action = Nothing) As TwoGroupsPairedData
+    Friend Function getData(ByRef strErr As String, Optional checkpoint As System.Action = Nothing,
+                            Optional ByRef acquisition As WindowsImportOperation = Nothing) As TwoGroupsPairedData
         If Me.Tag = HelpTopic.PairedSingleSampleTTests OrElse Me.Tag = HelpTopic.WilcoxonSignedRankTest Then
             If PairedRangeReader IsNot Nothing Then Return WindowsPairedRangeReader.Acquire(Me.RefEdit1.InputAddress(), Me.RefEdit2.InputAddress(),
                 PairedRangeReader.WorkbookName, PairedRangeReader, strErr)
@@ -105,49 +108,58 @@ Public Class UiTwoInputRefedits
         End If
         Dim out = New TwoGroupsPairedData
         Dim columData = New DataObj
-        'for by ID declarations
-        Dim refId As String, refData As String, refFinal As String
-
-        If WorksheetNameFromRefAdress(Me.RefEdit1.Address, True, Me.RefEdit1.ExcelWorkBook) <>
-            WorksheetNameFromRefAdress(Me.RefEdit2.Address, True, Me.RefEdit2.ExcelWorkBook) Then
-            strErr = "Input reference range adresses are from different sheets. Input can be only from one sheet."
+        Dim selectedBook = SelectedInputWorkbookName()
+        Dim joined = WindowsInputRanges.JoinAlignedInputs({Me.RefEdit1.InputAddress(), Me.RefEdit2.InputAddress()}, selectedBook)
+        Dim references As New List(Of String) From {joined}
+        If Me.Tag = HelpTopic.DemingRegression AndAlso Me.cmbDemingVarianceModel.SelectedIndex = 2 Then
+            references.Add(Me.RefEditDemingSDx.InputAddress())
+            references.Add(Me.RefEditDemingSDy.InputAddress())
+            WindowsInputRanges.JoinAlignedInputs(references, selectedBook)
         End If
-
-        refId = prepareRef2D(Me.RefEdit1.Address, Me.RefEdit1.ExcelWorkBook)
-        refData = prepareRef2D(Me.RefEdit2.Address, Me.RefEdit2.ExcelWorkBook)
-        'join reference address into one (remove sheet name from the second and concatenate).
-        'Data can be only form one sheet because of the above check
-        refFinal = refId & ", " & Replace(refData, WorksheetNameFromRefAdress(refData, True, Me.RefEdit2.ExcelWorkBook) & "!", String.Empty) 'Remove "Sheet1!" from string
-        ExcelDnaDataImporter.ImportInto(columData, refFinal, True)
+        acquisition = CreateInputOperation(references.ToArray(), references.Select(Function(a) True).ToArray(), True, checkpoint)
+        acquisition.ImportInto(0, columData)
 
         'get unique group IDs
         out.X = columData.DataDbl
         out.name1 = columData.varNames(0)
         out.name2 = columData.varNames(1)
 
-        If (Me.Tag = HelpTopic.DemingRegression OrElse Me.Tag = HelpTopic.HotellingSTSquaredTest) AndAlso columData.RowIds IsNot Nothing Then
+        If columData.RowIds IsNot Nothing Then
             agreementSourceRows.Add(out, CType(columData.RowIds.Clone(), Integer()))
         End If
         Return out
     End Function
 
-    Private Function getPairedCategoricalData(ByRef strErr As String) As (x As Object(), y As Object(), name1 As String, name2 As String, axis As AgreementInputAxis)
+    Private Function SelectedInputWorkbookName() As String
+        If Me.RefEdit1.ExcelWorkBook IsNot Nothing Then Return Me.RefEdit1.ExcelWorkBook.Name
+        Dim owner = WindowsInputRanges.Areas(Me.RefEdit1.InputAddress())(0).WorkbookName
+        If InputOperationFactory Is Nothing OrElse String.IsNullOrWhiteSpace(owner) Then Throw New ArgumentException("The selected input workbook is unavailable.")
+        Return owner
+    End Function
+
+    Private Function CreateInputOperation(references As String(), physical As Boolean(), aligned As Boolean,
+                                          Optional checkpoint As System.Action = Nothing) As WindowsImportOperation
+        If InputOperationFactory IsNot Nothing Then Return InputOperationFactory(references, physical, aligned)
+        Dim controls As New List(Of Excel2007RefEdit) From {Me.RefEdit1, Me.RefEdit2}
+        If references.Length > 1 AndAlso Me.Tag = HelpTopic.DemingRegression Then controls.AddRange({Me.RefEditDemingSDx, Me.RefEditDemingSDy})
+        Dim selectedInputCheck = WindowsInputRanges.CaptureInputContext(controls)
+        Dim outerInputCheck = inputContextCheck
+        Dim verify As System.Action = Sub()
+            checkpoint?.Invoke()
+            outerInputCheck?.Invoke()
+            selectedInputCheck()
+        End Sub
+        Return ExcelDnaDataImporter.PrepareImports(references, physical, Me.RefEdit1.ExcelWorkBook, aligned, verify)
+    End Function
+
+    Friend Function getPairedCategoricalData(ByRef strErr As String, ByRef acquisition As WindowsImportOperation) As (x As Object(), y As Object(), name1 As String, name2 As String, axis As AgreementInputAxis)
         Dim columData = New DataObj
-        Dim refId As String, refData As String, refFinal As String
-
-        If WorksheetNameFromRefAdress(Me.RefEdit1.Address, True, Me.RefEdit1.ExcelWorkBook) <>
-            WorksheetNameFromRefAdress(Me.RefEdit2.Address, True, Me.RefEdit2.ExcelWorkBook) Then
-            strErr = "Input reference range adresses are from different sheets. Input can be only from one sheet."
-            Return (Nothing, Nothing, Nothing, Nothing, Nothing)
-        End If
-
-        refId = prepareRef2D(Me.RefEdit1.Address, Me.RefEdit1.ExcelWorkBook)
-        refData = prepareRef2D(Me.RefEdit2.Address, Me.RefEdit2.ExcelWorkBook)
-        refFinal = refId & ", " & Replace(refData, WorksheetNameFromRefAdress(refData, True, Me.RefEdit2.ExcelWorkBook) & "!", String.Empty)
+        Dim refFinal = WindowsInputRanges.JoinAlignedInputs({Me.RefEdit1.InputAddress(), Me.RefEdit2.InputAddress()}, SelectedInputWorkbookName())
 
         'Allow character values in both paired columns for categorical agreement analysis.
         Dim iStart As Integer = If(Me.ckFirstRow.Checked, 1, 0)
-        ExcelDnaDataImporter.ImportInto(columData, refFinal, True, CharCols:=1, SkipRow:=iStart)
+        acquisition = CreateInputOperation({refFinal}, {True}, True)
+        acquisition.ImportInto(0, columData, 1, iStart)
 
         If columData.bZeroValid Then
             strErr = "No valid paired categorical observations in the input ranges."
@@ -168,26 +180,22 @@ Public Class UiTwoInputRefedits
                     categoricalSecond:=Global.BESHStatNG.Core.DataManagement.ArrayUtilities.GetColumn(columData.FinalData, 1), header:=Me.ckFirstRow.Checked))
     End Function
 
-    Private Function getDataHotteling(ByRef strErr As String) As (DataObj, DataObj)
+    Friend Function getDataHotteling(ByRef strErr As String, ByRef acquisition As WindowsImportOperation) As (DataObj, DataObj)
         Dim Gr1Data = New DataObj, Gr2Data = New DataObj
         Dim refGr1 As String, refGr2 As String
 
-        If WorksheetNameFromRefAdress(Me.RefEdit1.Address, True, Me.RefEdit1.ExcelWorkBook) <>
-            WorksheetNameFromRefAdress(Me.RefEdit2.Address, True, Me.RefEdit2.ExcelWorkBook) Then
-            strErr = "Input reference range adresses are from different sheets. Input can be only from one sheet."
-            Return (Nothing, Nothing)
-        End If
-
-        refGr1 = prepareRef2D(Me.RefEdit1.Address, Me.RefEdit1.ExcelWorkBook)
-        ExcelDnaDataImporter.ImportInto(Gr1Data, refGr1, True)
+        refGr1 = Me.RefEdit1.InputAddress()
+        refGr2 = Me.RefEdit2.InputAddress()
+        WindowsInputRanges.JoinAlignedInputs({refGr1, refGr2}, SelectedInputWorkbookName())
+        acquisition = CreateInputOperation({refGr1, refGr2}, {True, True}, Me.optPaired.Checked)
+        acquisition.ImportInto(0, Gr1Data)
         If Gr1Data.bZeroValid Then
             strErr = "No valid data in the 1st input."
             Return (Nothing, Nothing)
         End If
         Dim x1(,) As Double = Gr1Data.DataDbl
 
-        refGr2 = prepareRef2D(Me.RefEdit2.Address, Me.RefEdit2.ExcelWorkBook)
-        ExcelDnaDataImporter.ImportInto(Gr2Data, refGr2, True)
+        acquisition.ImportInto(1, Gr2Data)
         If Gr2Data.bZeroValid Then
             strErr = "No valid data in the 2nd input."
             Return (Nothing, Nothing)
@@ -208,9 +216,14 @@ Public Class UiTwoInputRefedits
 
         If optPaired.Checked Then
             'get only common rows in both ranges. This is required only for the Paired versoin  of Hotelling's T2
+            Dim firstBook = Me.RefEdit1.ExcelWorkBook, secondBook = Me.RefEdit2.ExcelWorkBook
+            If (firstBook Is Nothing OrElse secondBook Is Nothing) AndAlso InputOperationFactory Is Nothing Then Throw New ArgumentException("The selected input workbook is unavailable.")
+            Dim firstWorkbook = If(firstBook Is Nothing, WindowsInputRanges.Areas(refGr1)(0).WorkbookName, firstBook.FullName)
+            Dim secondWorkbook = If(secondBook Is Nothing, WindowsInputRanges.Areas(refGr2)(0).WorkbookName, secondBook.FullName)
+            Dim firstWorksheet = If(firstBook Is Nothing, WindowsInputRanges.Areas(refGr1)(0).WorksheetName, WorksheetNameFromRefAdress(refGr1, True, firstBook))
+            Dim secondWorksheet = If(secondBook Is Nothing, WindowsInputRanges.Areas(refGr2)(0).WorksheetName, WorksheetNameFromRefAdress(refGr2, True, secondBook))
             Dim commonRows() As Integer = WindowsPairedInputAdapter.AlignHotelling(Gr1Data, Gr2Data,
-                Me.RefEdit1.ExcelWorkBook.FullName, WorksheetNameFromRefAdress(refGr1, True, Me.RefEdit1.ExcelWorkBook),
-                Me.RefEdit2.ExcelWorkBook.FullName, WorksheetNameFromRefAdress(refGr2, True, Me.RefEdit2.ExcelWorkBook), strErr)
+                firstWorkbook, firstWorksheet, secondWorkbook, secondWorksheet, strErr)
             If commonRows Is Nothing Then Return (Nothing, Nothing)
             Gr1Data.SubsetByRowIdValues(Global.BESHStatNG.Core.DataManagement.RowArrayUtilities.FindCommonItems(Gr1Data.RowIds, commonRows))
             Gr2Data.SubsetByRowIdValues(Global.BESHStatNG.Core.DataManagement.RowArrayUtilities.FindCommonItems(Gr2Data.RowIds, commonRows))
@@ -220,11 +233,16 @@ Public Class UiTwoInputRefedits
     End Function
 
     Private Sub btCompute_Click(sender As Object, e As System.EventArgs) Handles btCompute.Click
+        If inputContextCheck IsNot Nothing Then Return
         Try
+            Dim acquisition As WindowsImportOperation = Nothing
             Dim data As TwoGroupsPairedData = Nothing, errText As String = String.Empty
             Dim D1 As (DataObj, DataObj) = Nothing 'for Hoteling's T
             'Validate Inputs
             If Me.checkInputs() Then Exit Sub
+            Dim activeInputs As New List(Of Excel2007RefEdit) From {Me.RefEdit1, Me.RefEdit2}
+            If Me.Tag = HelpTopic.DemingRegression AndAlso Me.cmbDemingVarianceModel.SelectedIndex = 2 Then activeInputs.AddRange({Me.RefEditDemingSDx, Me.RefEditDemingSDy})
+            inputContextCheck = WindowsInputRanges.CaptureInputContext(activeInputs)
             If Me.Tag = HelpTopic.WilcoxonSignedRankTest OrElse Me.Tag = HelpTopic.HotellingSTSquaredTest Then
                 If Not WindowsPairedInputAdapter.Accept(Global.BESHStatNG.Excel.Common.PairedOptionPolicy.Validate(CDbl(Me.spinBtnAlphaGlobal.Value),
                     Global.BESHStatNG.Excel.Common.PairedAlternative.TwoSided, Global.BESHStatNG.Excel.Common.PairedDifferenceDirection.FirstMinusSecond), errText) Then
@@ -241,11 +259,11 @@ Public Class UiTwoInputRefedits
             'Get Data
             If Me.Tag = HelpTopic.HotellingSTSquaredTest Then
                 'We have two multicolumn inptus
-                D1 = Me.getDataHotteling(errText)
+                D1 = Me.getDataHotteling(errText, acquisition)
             ElseIf Me.Tag = HelpTopic.CohensKappa Then
                 ' Kappa loads its own categorical data inside RunCohensKappa().
             Else
-                data = Me.getData(errText)
+                data = Me.getData(errText, acquisition:=acquisition)
             End If
 
             If errText <> String.Empty Then
@@ -266,7 +284,7 @@ Public Class UiTwoInputRefedits
             ElseIf Me.Tag = HelpTopic.HotellingSTSquaredTest Then
                 Me.RunHotteling(D1.Item1, D1.Item2)
             ElseIf Me.Tag = HelpTopic.DemingRegression Then
-                Me.RunDeming(data)
+                Me.RunDeming(data, acquisition)
             ElseIf Me.Tag = HelpTopic.LinsCCC Then
                 Me.RunLinsCCC(data)
             ElseIf Me.Tag = HelpTopic.CohensKappa Then
@@ -274,12 +292,15 @@ Public Class UiTwoInputRefedits
             End If
         Catch ex As Exception
             CoreServices.Errors.LogAndThrow(ex, False, True)
+        Finally
+            inputContextCheck = Nothing
         End Try
     End Sub
 
     Private Sub RunCohensKappa()
         Dim errText As String = String.Empty
-        Dim catData = Me.getPairedCategoricalData(errText)
+        Dim acquisition As WindowsImportOperation = Nothing
+        Dim catData = Me.getPairedCategoricalData(errText, acquisition)
         If errText <> String.Empty Then
             MsgBox(errText, vbExclamation)
             Exit Sub
@@ -312,6 +333,7 @@ Public Class UiTwoInputRefedits
 
             Dim presentation As New AgreementReportPlan(AgreementMethod.Kappa, tt.wrapResults(), catData.axis)
             Dim res = presentation.TablesForWriter()
+            acquisition.Verify()
             WriteRes = GetResultWriter()
             Dim rr = New ProcessListofResultTables(res)
             Dim totrows As Integer = presentation.NativeRowSpan(rr.TotRows)
@@ -384,7 +406,7 @@ Public Class UiTwoInputRefedits
         End Try
     End Sub
 
-    Private Sub RunDeming(data As TwoGroupsPairedData)
+    Private Sub RunDeming(data As TwoGroupsPairedData, acquisition As WindowsImportOperation)
         Dim WriteRes = New ExcelDnaResultWriter
         Dim first = Global.BESHStatNG.Core.DataManagement.ArrayUtilities.GetColumn(data.X, 0)
         Dim second = Global.BESHStatNG.Core.DataManagement.ArrayUtilities.GetColumn(data.X, 1)
@@ -407,13 +429,13 @@ Public Class UiTwoInputRefedits
             Case 2
                 opts.VarianceModel = DemingRequestSelection.VarianceForIndex(Me.cmbDemingVarianceModel.SelectedIndex)
                 Dim errText As String = String.Empty
-                opts.SDx = Me.GetDemingStandardDeviationVector(Me.RefEditDemingSDx, data.X.GetLength(0), "SDx", errText)
+                opts.SDx = Me.GetDemingStandardDeviationVector(acquisition, 1, physicalRows, "SDx", errText)
                 If errText <> String.Empty Then
                     MsgBox(errText, vbExclamation)
                     Me.TabMultipage.SelectedTab = Me.TabPageOptionsDeming
                     Exit Sub
                 End If
-                opts.SDy = Me.GetDemingStandardDeviationVector(Me.RefEditDemingSDy, data.X.GetLength(0), "SDy", errText)
+                opts.SDy = Me.GetDemingStandardDeviationVector(acquisition, 2, physicalRows, "SDy", errText)
                 If errText <> String.Empty Then
                     MsgBox(errText, vbExclamation)
                     Me.TabMultipage.SelectedTab = Me.TabPageOptionsDeming
@@ -690,18 +712,18 @@ Public Class UiTwoInputRefedits
     Private Function checkInputs() As Boolean
         Dim bOut As Boolean
         'check input data------------------------------
-        If CheckRefEdit(Me.RefEdit1.Address, If(Me.Tag = HelpTopic.HotellingSTSquaredTest, False, True)) Then
+        If CheckRefEdit(Me.RefEdit1.InputAddress(), If(Me.Tag = HelpTopic.HotellingSTSquaredTest, False, True)) Then
             Me.TabMultipage.SelectedIndex = 0
             RefEditReset(Me.RefEdit1)
             bOut = True
         End If
-        If CheckRefEdit(Me.RefEdit2.Address, If(Me.Tag = HelpTopic.HotellingSTSquaredTest, False, True)) Then
+        If CheckRefEdit(Me.RefEdit2.InputAddress(), If(Me.Tag = HelpTopic.HotellingSTSquaredTest, False, True)) Then
             Me.TabMultipage.SelectedIndex = 0
             RefEditReset(Me.RefEdit2)
             bOut = True
         End If
         If Me.optOutputRange.Checked Then
-            If CheckRefEdit(Me.RefEditOutput.Address) Then
+            If CheckRefEdit(Me.RefEditOutput.OutputAddress()) Then
                 Me.TabMultipage.SelectedIndex = 0
                 RefEditReset(Me.RefEditOutput)
                 bOut = True
@@ -743,60 +765,38 @@ Public Class UiTwoInputRefedits
     End Function
 
     Private Function GetResultWriter() As ExcelDnaResultWriter
-        Dim WriteRes = New ExcelDnaResultWriter, rRange As Range
-        If Me.optWorkbook.Checked Then
-            WriteRes.wb = AppGlobals.app.Workbooks.Add()
-            WriteRes.ws = AppGlobals.app.ActiveWorkbook.ActiveSheet
-        ElseIf Me.optWorksheet.Checked Then
-            WriteRes.wb = AppGlobals.app.ActiveWorkbook
-            WriteRes.wb.Worksheets.Add()
-            WriteRes.ws = AppGlobals.app.ActiveWorkbook.ActiveSheet
-        Else
-            WriteRes.wb = AppGlobals.app.ActiveWorkbook
-            WriteRes.ws = WorksheetFromRefAdress(Me.RefEditOutput.Address)
-            rRange = WriteRes.ws.Range(Me.RefEditOutput.Address)
-            WriteRes.setRowPointer(rRange.Row)
-            WriteRes.setColumnPointer(rRange.Column)
-        End If
-
-        Return WriteRes
+        inputContextCheck?.Invoke()
+        Return CreateRefEditResultWriter(Me.optWorkbook.Checked, Me.optWorksheet.Checked, Me.RefEditOutput, Me.RefEdit1.ExcelWorkBook)
     End Function
 
-    Private Function GetDemingStandardDeviationVector(refEdit As Excel2007RefEdit,
-                                                      expectedLength As Integer,
-                                                      labelText As String,
+    Private Function GetDemingStandardDeviationVector(acquisition As WindowsImportOperation, roleIndex As Integer,
+                                                      expectedRows As Integer(), labelText As String,
                                                       ByRef errText As String) As Double()
         errText = String.Empty
-        If String.IsNullOrWhiteSpace(refEdit.Address) Then
-            errText = $"Please specify the {labelText} range on the Options tab."
-            Return Nothing
-        End If
-
         Try
             Dim sdData As New DataObj
-            Dim refText As String = prepareRef2D(refEdit.Address, refEdit.ExcelWorkBook)
-            ExcelDnaDataImporter.ImportInto(sdData, refText, True)
-
-            If sdData.bZeroValid Then
-                errText = $"The {labelText} range does not contain valid numeric data."
-                Return Nothing
-            End If
-            If sdData.nCols <> 1 Then
-                errText = $"The {labelText} range must contain exactly one numeric column."
-                Return Nothing
-            End If
-
-            Dim vals As Double() = Global.BESHStatNG.Core.DataManagement.ArrayUtilities.GetColumn(sdData.DataDbl, 0)
-            If vals.Length <> expectedLength Then
-                errText = $"The {labelText} range must contain the same number of rows as the paired X/Y input columns ({expectedLength})."
-                Return Nothing
-            End If
-
-            Return vals
+            acquisition.ImportInto(roleIndex, sdData)
+            Return SelectStandardDeviationRows(sdData, expectedRows, labelText)
         Catch ex As Exception
             errText = $"Unable to import the {labelText} range. {ex.Message}"
             Return Nothing
         End Try
+    End Function
+
+    Friend Shared Function SelectStandardDeviationRows(imported As DataObj, expectedRows As Integer(), label As String) As Double()
+        If imported Is Nothing OrElse imported.bZeroValid OrElse imported.nCols <> 1 OrElse imported.RowIds Is Nothing OrElse expectedRows Is Nothing OrElse expectedRows.Length = 0 Then Throw New ArgumentException("The " & label & " range must contain one numeric column aligned with the X/Y worksheet rows.")
+        Dim positions As New Dictionary(Of Integer, Integer)
+        For index = 0 To imported.RowIds.Length - 1
+            positions.Add(imported.RowIds(index), index)
+        Next
+        Dim result(expectedRows.Length - 1) As Double
+        Dim values = imported.DataDbl
+        For index = 0 To expectedRows.Length - 1
+            Dim position As Integer
+            If Not positions.TryGetValue(expectedRows(index), position) Then Throw New ArgumentException("The " & label & " range has no valid value on paired worksheet row " & expectedRows(index).ToString(Globalization.CultureInfo.InvariantCulture) & ".")
+            result(index) = values(position, 0)
+        Next
+        Return result
     End Function
 
     Private Sub SetDemingExtendedControlsVisible(isVisible As Boolean)

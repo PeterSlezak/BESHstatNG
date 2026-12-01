@@ -662,3 +662,9 @@ R's `prcomp()` uses an SVD-based implementation, whereas BESHStatNG eigen-decomp
 - [Descriptive Statistics](descriptive-statistics.md)
 - [Multiple Correspondence Analysis](multiple-correspondence-analysis.md)
 - [Home](../index.md)
+
+## Windows column selection — Selected variables and labels
+
+Choose the intended worksheet and variables in the column lists. With headers in row 1 and data through row 7, internally selected full columns acquire the equivalent row-1-to-7 dataset. Optional row/group labels follow the retained source rows. A label in an unrelated far-down row does not create an observation. User-specified K-means centers, where offered, are a separate input with their own shape and shared operation budget.
+
+See [whole-column selection, headers, size limits and output anchors](../data-selection.md#whole-columns-in-windows-dialogs). Native Excel selection/placement remains an owner check.

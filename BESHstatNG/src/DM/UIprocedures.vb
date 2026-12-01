@@ -129,58 +129,80 @@ Public Module UIprocedures
                                    MaxRows As Integer,
                                    lbox As System.Windows.Forms.ListBox,
                                    Optional bNumeric_only As Boolean = True) As Dictionary(Of String, VarColumnInfo)
+        If VarRng Is Nothing Then Throw New ArgumentNullException(NameOf(VarRng))
+        Try
+            If VarRng.Areas.Count <> 1 OrElse VarRng.Rows.Count <> 1 Then Throw New ArgumentException("Select one contiguous header row for variable discovery.")
+            Dim ws = DirectCast(VarRng.Worksheet, Worksheet)
+            Dim book = DirectCast(ws.Parent, Workbook)
+            Dim ownerApplication = DirectCast(ws.Application, Application)
+            Dim expected = ExcelDnaSharedApplicationAdapter.ToRangeReference(VarRng)
+            Dim worksheetRows As Integer = CInt(ws.Rows.Count), worksheetColumns As Integer = CInt(ws.Columns.Count)
+            Dim verify As System.Action = Sub()
+                                              If lbox Is Nothing OrElse lbox.IsDisposed Then Throw New ArgumentException("The variable list is unavailable.")
+                                              If Not Object.ReferenceEquals(book.Application, ownerApplication) OrElse
+                                                  Not Object.ReferenceEquals(ownerApplication.Workbooks.Item(expected.WorkbookName), book) OrElse
+                                                  Not Object.ReferenceEquals(book.Worksheets.Item(expected.WorksheetName), ws) Then
+                                                  Throw New ArgumentException("The selected header worksheet changed; reload its variables.")
+                                              End If
+                                              ExcelDnaSharedApplicationAdapter.VerifyReference(expected, ExcelDnaSharedApplicationAdapter.ToRangeReference(VarRng))
+                                          End Sub
+            Return DiscoverVariableHeaders(expected.StartColumn, expected.ColumnCount, worksheetColumns, MaxRows, worksheetRows,
+                lbox, bNumeric_only,
+                Function(column) CBool(ownerApplication.WorksheetFunction.IsNA(ws.Cells(expected.StartRow, column))),
+                Function(column) ws.Cells(expected.StartRow, column).Value,
+                Function(column, rows, numericOnly) CountNonmissing(ws.Range(ws.Cells(1, column), ws.Cells(rows, column)), numericOnly), verify)
+        Catch ex As Runtime.InteropServices.COMException
+            Throw New ArgumentException("The selected header worksheet is unavailable; reload its variables.", ex)
+        End Try
+    End Function
 
-        Dim cell As Object, app As Application
-        Dim ws As Worksheet = VarRng.Parent
-        app = AppGlobals.app
-
-        Dim out As New Dictionary(Of String, VarColumnInfo)(StringComparer.Ordinal)
-
-        Dim i As Integer = 0
-        For Each cell In VarRng
-            Dim colLetter As String = ColName(cell)
-            Dim displayText As String = String.Empty
-            Dim headerText As String = String.Empty
-            Dim hasHeader As Boolean = False
-
-            If app.WorksheetFunction.IsNA(cell) Or TypeOf cell.value Is ExcelError _
-               Or TypeOf cell.value Is ExcelEmpty Or TypeOf cell.value Is ExcelMissing _
-               Or cell.value Is Nothing Then
-
-                If CountNonmissing(ws.Range(ws.Cells(1, cell.Column), ws.Cells(MaxRows, cell.Column)), bNumeric_only) > 0 Then
-                    headerText = "Var" & colLetter
-                    displayText = headerText
-                    hasHeader = False
-                End If
-
-            ElseIf CountNonmissing(ws.Range(ws.Cells(1, cell.Column), ws.Cells(MaxRows, cell.Column)), bNumeric_only) > 0 Then
-                headerText = CStr(cell.value)
-                displayText = headerText & " | Var" & colLetter
-                hasHeader = True
-
-            Else
-                If CountNonmissing(ws.Range(ws.Cells(1, cell.Column), ws.Cells(MaxRows, cell.Column)), bNumeric_only) > 0 Then
-                    headerText = "Var" & colLetter
-                    displayText = headerText
-                    hasHeader = False
-                End If
-            End If
-
-            If displayText <> String.Empty Then
-                lbox.Items.Add(displayText)
-
-                Dim info As New VarColumnInfo With {.ColumnNumber = cell.Column,
-                                                    .ColumnLetter = colLetter,
-                                                    .HeaderText = headerText,
-                                                    .HasHeader = hasHeader,
-                                                    .ListBoxIndex = i,
-                                                    .DisplayText = displayText}
-                out.Add(displayText, info)
-                i += 1
-            End If
-        Next cell
-
-        Return out
+    'Operation-local discovery used above: one scalar .Value snapshot, IsNA query
+    'and Count/CountA query per selected header. No new aggregate header quota.
+    Friend Function DiscoverVariableHeaders(firstColumn As Integer, columnCount As Integer, worksheetColumns As Integer,
+                                             maximumRows As Integer, worksheetRows As Integer,
+                                             lbox As System.Windows.Forms.ListBox, numericOnly As Boolean,
+                                             isNa As Func(Of Integer, Boolean), readHeader As Func(Of Integer, Object),
+                                             countAvailable As Func(Of Integer, Integer, Boolean, Integer),
+                                             Optional checkpoint As System.Action = Nothing) As Dictionary(Of String, VarColumnInfo)
+        If lbox Is Nothing Then Throw New ArgumentNullException(NameOf(lbox))
+        If isNa Is Nothing OrElse readHeader Is Nothing OrElse countAvailable Is Nothing Then Throw New ArgumentNullException("reader")
+        If worksheetRows < 1 OrElse worksheetRows > SpreadsheetRangeAddress.ExcelMaxRows OrElse
+            worksheetColumns < 1 OrElse worksheetColumns > SpreadsheetRangeAddress.ExcelMaxColumns OrElse
+            maximumRows < 1 OrElse maximumRows > worksheetRows OrElse firstColumn < 1 OrElse columnCount < 1 OrElse
+            CLng(firstColumn) + CLng(columnCount) - 1 > worksheetColumns Then Throw New ArgumentException("The selected header columns or data-row limit exceed the worksheet dimensions.")
+        Dim staged As New List(Of VarColumnInfo)
+        Dim result As New Dictionary(Of String, VarColumnInfo)(StringComparer.Ordinal)
+        Try
+            checkpoint?.Invoke()
+            If lbox.IsDisposed Then Throw New ArgumentException("The variable list is unavailable.")
+            For offset = 0 To columnCount - 1
+                Dim column = firstColumn + offset
+                checkpoint?.Invoke()
+                Dim unavailable = isNa(column)
+                checkpoint?.Invoke()
+                Dim raw = readHeader(column)
+                checkpoint?.Invoke()
+                Dim count = countAvailable(column, maximumRows, numericOnly)
+                checkpoint?.Invoke()
+                If count < 0 OrElse count > maximumRows Then Throw New ArgumentException("The selected column count could not be verified.")
+                If count = 0 Then Continue For
+                Dim letter = SpreadsheetRangeAddress.ColumnLetters(column)
+                Dim missingHeader = unavailable OrElse raw Is Nothing OrElse TypeOf raw Is ExcelError OrElse TypeOf raw Is ExcelEmpty OrElse TypeOf raw Is ExcelMissing
+                Dim header = If(missingHeader, "Var" & letter, CStr(raw))
+                Dim display = If(missingHeader, header, header & " | Var" & letter)
+                Dim info As New VarColumnInfo With {.ColumnNumber = column, .ColumnLetter = letter, .HeaderText = header,
+                    .HasHeader = Not missingHeader, .ListBoxIndex = staged.Count, .DisplayText = display}
+                staged.Add(info)
+                result.Add(display, info)
+            Next
+            checkpoint?.Invoke()
+            If lbox.IsDisposed Then Throw New ArgumentException("The variable list is unavailable.")
+            'The existing list is appended only after every column's metadata is accepted.
+            lbox.Items.AddRange(staged.Select(Function(info) DirectCast(info.DisplayText, Object)).ToArray())
+            Return result
+        Catch ex As Runtime.InteropServices.COMException
+            Throw New ArgumentException("The selected header worksheet is unavailable; reload its variables.", ex)
+        End Try
     End Function
 
     Public Function FormatProgressElapsedSeconds(pProgressStopwatch As System.Diagnostics.Stopwatch) As String
@@ -745,6 +767,29 @@ Public Module UIprocedures
         End If
 
         Return False
+    End Function
+
+    ''' <summary>Legacy report destinations retain their bounded rectangle anchor contract.
+    ''' Validate the selected owner before creating a worksheet or workbook.</summary>
+    Friend Function CreateRefEditResultWriter(newWorkbook As Boolean, newWorksheet As Boolean,
+                                              destination As Excel2007RefEdit, sourceBook As Workbook) As ExcelDnaResultWriter
+        Dim writer As New ExcelDnaResultWriter
+        If newWorkbook Then
+            writer.wb = AppGlobals.app.Workbooks.Add()
+            writer.ws = DirectCast(writer.wb.Worksheets.Item(1), Worksheet)
+        ElseIf newWorksheet Then
+            If sourceBook Is Nothing OrElse Not Object.ReferenceEquals(sourceBook.Application.Workbooks.Item(sourceBook.Name), sourceBook) Then Throw New ArgumentException("The selected destination workbook is no longer available.")
+            writer.wb = sourceBook
+            writer.ws = DirectCast(sourceBook.Worksheets.Add(), Worksheet)
+        Else
+            If destination Is Nothing Then Throw New ArgumentException("Select an output cell.")
+            Dim selected = destination.ResolveOutputRange()
+            writer.ws = DirectCast(selected.Worksheet, Worksheet)
+            writer.wb = DirectCast(writer.ws.Parent, Workbook)
+            writer.setRowPointer(selected.Row)
+            writer.setColumnPointer(selected.Column)
+        End If
+        Return writer
     End Function
 
     ''' <summary>

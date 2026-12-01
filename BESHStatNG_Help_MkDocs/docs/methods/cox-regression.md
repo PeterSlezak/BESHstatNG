@@ -717,3 +717,9 @@ coxsnell_addin <- H0_fit * exp(eta)
 - [Kaplan–Meier Plot](kaplan-meier-plot.md)
 - [Logrank Test](logrank-test.md)
 - [Home](../index.md)
+
+## Windows column selection — Time, event and predictor roles
+
+Time/event, predictors and enabled auxiliary model roles retain the same source rows. Selecting columns with headers in row 1 and required data through row 7 gives the corresponding row-1-to-7 acquisition. A longer selected event or predictor column is considered when establishing the extent; an unrelated sheet column is not.
+
+See [whole-column selection, headers, size limits and output anchors](../data-selection.md#whole-columns-in-windows-dialogs). Native Excel selection/placement remains an owner check.

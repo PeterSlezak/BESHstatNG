@@ -144,15 +144,14 @@ Public Class Ui11PCA
     End Sub
 
     Private Sub btCalculate_Click(sender As Object, e As System.EventArgs) Handles btCalculate.Click
+        Dim inputs As MultivariateInputRun = Nothing
         Try
             Dim MyData As DataObj
-            'activate workbook we are working on (different may  be open if we re-running the analysis)
-            Me.pWorkbook.Activate()
 
             If Me.Tag = HelpTopic.DiscriminantAnalysis Then
-                MyData = GetDiscriminantData()
+                MyData = GetDiscriminantData(inputs)
             Else
-                MyData = GetData()
+                MyData = GetData(inputs)
             End If
 
             If MyData.bZeroValid Then 'check for zero valid data
@@ -161,30 +160,32 @@ Public Class Ui11PCA
             End If
 
             If Me.Tag = HelpTopic.ScatterPlotMatrix Then
-                Me.RunSPM(MyData)
+                Me.RunSPM(MyData, inputs)
             ElseIf Me.Tag = HelpTopic.PrincipalComponentAnalysis Then
-                Me.RunPCA(MyData)
+                Me.RunPCA(MyData, inputs)
             ElseIf Me.Tag = HelpTopic.MultipleCorrespondenceAnalysis Then
-                Me.RunMCA(MyData)
+                Me.RunMCA(MyData, inputs)
             ElseIf Me.Tag = HelpTopic.KMeansClustering Then
-                Me.RunKmeans(MyData)
+                Me.RunKmeans(MyData, inputs)
             ElseIf Me.Tag = HelpTopic.HierarchicalClustering Then
-                Me.RunHierarchicalClustering(MyData)
+                Me.RunHierarchicalClustering(MyData, inputs)
             ElseIf Me.Tag = HelpTopic.FactorAnalysis Then
-                Me.RunFA(MyData)
+                Me.RunFA(MyData, inputs)
             ElseIf Me.Tag = HelpTopic.DiscriminantAnalysis Then
-                Me.RunDiscriminantAnalysis(MyData)
+                Me.RunDiscriminantAnalysis(MyData, inputs)
             End If
         Catch ex As Exception
             CoreServices.Errors.LogAndThrow(ex, False, True)
+        Finally
+            inputs = Nothing
         End Try
     End Sub
 
-    Private Sub RunDiscriminantAnalysis(MyData As DataObj)
+    Private Sub RunDiscriminantAnalysis(MyData As DataObj, inputs As MultivariateInputRun)
         Dim predictorData(,) As Double = Me.ExtractDiscriminantPredictorData(MyData)
         Dim predictorNames() As String = Me.ExtractDiscriminantPredictorNames(MyData)
         Dim groupLabels() As Object = Global.BESHStatNG.Core.DataManagement.ArrayUtilities.GetColumn(MyData.FinalData, 0)
-        Dim rowLabels() As String = Me.GetSelectedDiscriminantRowLabels(MyData)
+        Dim rowLabels() As String = Me.GetSelectedDiscriminantRowLabels(MyData, inputs)
 
         Dim intent = WindowsMultivariateWorkflowAdapter.Capture(MultivariateAnalysisKind.Discriminant, MyData, rowLabels, selectedKeys:=(New String() {Me.GetSelectedDiscriminantGroupingKey()}).Concat(Me.lbXs.Items.Cast(Of Object)().Select(Function(v) CStr(v)).ToArray()).ToArray())
         Dim fitDA As New Global.BESHStatNG.Core.Multivariate.DiscriminantAnalysis
@@ -216,6 +217,7 @@ Public Class Ui11PCA
         fitDA.Fit()
         Dim projection = MultivariateDiscriminantProjectionPolicy.Project(request, validation, userPriors, fitDA)
 
+        inputs.Verify()
         Dim wb As Workbook = AppGlobals.app.Workbooks.Add()
         Dim wsData As Worksheet = CType(wb.Worksheets(1), Worksheet)
         wsData.Name = request.DataSection.SheetName
@@ -230,7 +232,7 @@ Public Class Ui11PCA
         rr.writeToSheet(wrSummary, True)
     End Sub
 
-    Private Sub RunFA(MyData As DataObj)
+    Private Sub RunFA(MyData As DataObj, inputs As MultivariateInputRun)
         Dim intent = WindowsMultivariateWorkflowAdapter.Capture(MultivariateAnalysisKind.Factor, MyData, selectedKeys:=Me.lbXs.Items.Cast(Of Object)().Select(Function(v) CStr(v)).ToArray())
         Dim fitFA As New Global.BESHStatNG.Core.Multivariate.FactorAnalysis
         fitFA.dataInputs(MyData.DataDbl, MyData.RowIds, MyData.varNames)
@@ -246,6 +248,7 @@ Public Class Ui11PCA
         fitFA.Calculate()
         Dim projection = MultivariateFactorProjectionPolicy.Project(request, fitFA)
 
+        inputs.Verify()
         Dim wb As Workbook = AppGlobals.app.Workbooks.Add()
         Dim wsData As Worksheet = CType(wb.Worksheets(1), Worksheet)
         wsData.Name = request.DataSection.SheetName
@@ -262,8 +265,8 @@ Public Class Ui11PCA
         WindowsMultivariateWorkflowAdapter.RenderFactorProjection(projection, fitFA)
     End Sub
 
-    Private Sub RunHierarchicalClustering(MyData As DataObj)
-        Dim rowLabels() As String = Me.GetSelectedKMeansRowLabels(MyData)
+    Private Sub RunHierarchicalClustering(MyData As DataObj, inputs As MultivariateInputRun)
+        Dim rowLabels() As String = Me.GetSelectedKMeansRowLabels(MyData, inputs)
 
         Dim intent = WindowsMultivariateWorkflowAdapter.Capture(MultivariateAnalysisKind.Hierarchical, MyData, rowLabels, selectedKeys:=Me.lbXs.Items.Cast(Of Object)().Select(Function(v) CStr(v)).ToArray())
         Dim fitHierarchical As New Global.BESHStatNG.Core.Multivariate.HierarchicalClustering
@@ -281,6 +284,7 @@ Public Class Ui11PCA
         cut.Configure(fitHierarchical)
         fitHierarchical.Fit()
 
+        inputs.Verify()
         Dim wb As Workbook = AppGlobals.app.Workbooks.Add()
         Dim wsData As Worksheet = CType(wb.Worksheets(1), Worksheet)
         wsData.Name = "Data"
@@ -313,8 +317,8 @@ Public Class Ui11PCA
         End If
     End Sub
 
-    Private Sub RunKmeans(MyData As DataObj)
-        Dim rowLabels() As String = Me.GetSelectedKMeansRowLabels(MyData)
+    Private Sub RunKmeans(MyData As DataObj, inputs As MultivariateInputRun)
+        Dim rowLabels() As String = Me.GetSelectedKMeansRowLabels(MyData, inputs)
 
         Dim intent = WindowsMultivariateWorkflowAdapter.Capture(MultivariateAnalysisKind.KMeans, MyData, rowLabels, selectedKeys:=Me.lbXs.Items.Cast(Of Object)().Select(Function(v) CStr(v)).ToArray())
         Dim fitKmeans As New Global.BESHStatNG.Core.Multivariate.KMeans
@@ -323,8 +327,8 @@ Public Class Ui11PCA
         Dim initialization As Global.BESHStatNG.Core.Multivariate.KMeansInitializationMethod = Me.GetSelectedKMeansInitialization()
         Dim centersIntent As MultivariateStartingCentersIntent = Nothing
         If initialization = Global.BESHStatNG.Core.Multivariate.KMeansInitializationMethod.UserSpecifiedCenters Then
-            Dim centers = Me.ImportKMeansStartingCenters(expectedClusters:=CInt(Me.nudKmeansClusters.Value),
-                                                         expectedVariables:=MyData.nCols)
+            Dim centers = ImportKMeansStartingCenters(expectedClusters:=CInt(Me.nudKmeansClusters.Value),
+                                                         expectedVariables:=MyData.nCols, operation:=inputs.Centers)
             fitKmeans.startingCentersInputs(centers)
             centersIntent = New MultivariateStartingCentersIntent(centers.GetLength(0), centers.GetLength(1))
         End If
@@ -345,6 +349,7 @@ Public Class Ui11PCA
         request.Configure(fitKmeans)
         fitKmeans.Fit()
 
+        inputs.Verify()
         Dim wb As Workbook = AppGlobals.app.Workbooks.Add()
         Dim wsData As Worksheet = CType(wb.Worksheets(1), Worksheet)
         wsData.Name = "Data"
@@ -364,7 +369,7 @@ Public Class Ui11PCA
         rr.writeToSheet(wrSummary, True)
     End Sub
 
-    Private Sub RunMCA(MyData As DataObj)
+    Private Sub RunMCA(MyData As DataObj, inputs As MultivariateInputRun)
         Dim mca As New Global.BESHStatNG.Core.Multivariate.CA
 
         If Me.ckFirstRow.Checked Then 'remove first data row
@@ -381,6 +386,7 @@ Public Class Ui11PCA
 
         'Dump results
         Dim WriteRes As ExcelDnaResultWriter = New ExcelDnaResultWriter
+        inputs.Verify()
         WriteRes.wb = AppGlobals.app.Workbooks.Add()
         AppGlobals.app.ActiveWorkbook.ActiveSheet.name = "Data"
         WriteRes.ws = AppGlobals.app.ActiveWorkbook.ActiveSheet
@@ -401,10 +407,10 @@ Public Class Ui11PCA
         WindowsMultivariateWorkflowAdapter.RenderMca(projection, mca)
     End Sub
 
-    Private Sub RunPCA(MyData As DataObj)
+    Private Sub RunPCA(MyData As DataObj, inputs As MultivariateInputRun)
         Dim correlation As Boolean = Me.optCorr.Checked
-        Dim rowLabels() As String = Me.GetSelectedPcaRowLabels(MyData)
-        Dim groupLabels() As String = Me.GetSelectedPcaGroupLabels(MyData)
+        Dim rowLabels() As String = Me.GetSelectedPcaRowLabels(MyData, inputs)
+        Dim groupLabels() As String = Me.GetSelectedPcaGroupLabels(MyData, inputs)
         Dim options As New MultivariatePcaOptions(correlation, Me.optExtractEigen.Checked, Me.optExtractFixed.Checked, Me.optExtractVariance.Checked,
             Me.spinBtnExtractEigen.Value, Me.spinBtnExtractComp.Value, Me.spinBtnExtractVariance.Value)
         Dim intent = WindowsMultivariateWorkflowAdapter.Capture(MultivariateAnalysisKind.PCA, MyData, rowLabels, groupLabels, selectedKeys:=Me.lbXs.Items.Cast(Of Object)().Select(Function(v) CStr(v)).ToArray())
@@ -419,6 +425,7 @@ Public Class Ui11PCA
 
         'Dump results
         Dim WriteRes As ExcelDnaResultWriter = New ExcelDnaResultWriter
+        inputs.Verify()
         WriteRes.wb = AppGlobals.app.Workbooks.Add()
         AppGlobals.app.ActiveWorkbook.ActiveSheet.name = "Data"
         WriteRes.ws = AppGlobals.app.ActiveWorkbook.ActiveSheet
@@ -440,7 +447,8 @@ Public Class Ui11PCA
 
     End Sub
 
-    Private Sub RunSPM(MyData As DataObj)
+    Private Sub RunSPM(MyData As DataObj, inputs As MultivariateInputRun)
+        inputs.Verify()
         Dim spm = New graphics.ScatterPlotMatrix(MyData.DataDbl, MyData.varNames, pWorkbook)
         spm.settingInputs(Me.ckDisplayCorrelCoef.Checked, Me.ckShowRegressionLines.Checked)
         spm.compute()
@@ -518,7 +526,79 @@ Public Class Ui11PCA
         Me.UpdateDiscriminantOptionStates()
     End Sub
 
-    Private Function GetData() As DataObj
+    Private NotInheritable Class MultivariateInputRun
+        Friend Main As WindowsImportOperation
+        Friend Centers As WindowsImportOperation
+        Friend ReadOnly AuxiliaryColumns As New Dictionary(Of String, Integer)(StringComparer.Ordinal)
+        Friend Sub Verify()
+            Main.Verify()
+            If Centers IsNot Nothing Then Centers.Verify()
+        End Sub
+    End Class
+
+    Private Function PrepareMultivariateInputs(reference As String) As MultivariateInputRun
+        Dim book = pWorkbook, sheet = pWorksheet
+        Dim selectionStamp = CaptureMultivariateSelectionStamp()
+        Dim inputs As New MultivariateInputRun()
+        inputs.Main = ExcelDnaDataImporter.PrepareImports({reference}, {False}, book,
+            checkpoint:=Sub()
+                            If Me.IsDisposed OrElse Not Object.ReferenceEquals(pWorkbook, book) OrElse Not Object.ReferenceEquals(pWorksheet, sheet) OrElse
+                                CaptureMultivariateSelectionStamp() <> selectionStamp Then
+                                Throw New ArgumentException("The selected multivariate input changed; refresh the selection.")
+                            End If
+                        End Sub)
+        Dim keys As New List(Of String)
+        If Me.Tag = HelpTopic.PrincipalComponentAnalysis Then
+            keys.Add(GetSelectedPcaRowLabelKey())
+            keys.Add(GetSelectedPcaGroupingKey())
+        ElseIf Me.Tag = HelpTopic.DiscriminantAnalysis Then
+            keys.Add(GetSelectedDiscriminantRowLabelKey())
+        ElseIf Me.Tag = HelpTopic.KMeansClustering OrElse Me.Tag = HelpTopic.HierarchicalClustering Then
+            keys.Add(GetSelectedKMeansRowLabelKey())
+        End If
+        Dim first = WindowsInputRanges.Areas(inputs.Main.PlannedSelection(0)(0), sheet.Name)(0)
+        For Each key In keys.Where(Function(value) value <> String.Empty).Distinct(StringComparer.Ordinal)
+            If AllColumnsInfo Is Nothing OrElse Not AllColumnsInfo.ContainsKey(key) Then Throw New ArgumentException("The selected auxiliary variable is unavailable.")
+            inputs.AuxiliaryColumns.Add(key, AllColumnsInfo(key).ColumnNumber)
+            'Reserve the selected data interval, not the label column's own occupied extent.
+            inputs.Main.AddAuxiliaryRange(first.RowCount, 1)
+        Next
+        If Me.Tag = HelpTopic.KMeansClustering AndAlso GetSelectedKMeansInitialization() = KMeansInitializationMethod.UserSpecifiedCenters Then
+            Dim address = Me.refKmeansCenters.InputAddress(), centerBook = Me.refKmeansCenters.ExcelWorkBook
+            If String.IsNullOrWhiteSpace(address) OrElse centerBook Is Nothing Then Throw New ArgumentException("Please provide a worksheet range for the user-specified starting centers.")
+            Dim capturedCenters = WindowsInputRanges.CaptureInputContext({Me.refKmeansCenters})
+            inputs.Centers = ExcelDnaDataImporter.PrepareImports({address}, {True}, centerBook,
+                checkpoint:=Sub()
+                                capturedCenters()
+                                If Me.IsDisposed OrElse Not Object.ReferenceEquals(Me.refKmeansCenters.ExcelWorkBook, centerBook) OrElse
+                                    Not String.Equals(Me.refKmeansCenters.InputAddress(), address, StringComparison.Ordinal) Then
+                                    Throw New ArgumentException("The selected starting-centers input changed; refresh the selection.")
+                                End If
+                            End Sub)
+            If inputs.Centers.PlannedSelection(0).Length <> Me.lbXs.Items.Count Then
+                Throw New ArgumentException("The starting-centers range must have one column for each selected analysis variable.")
+            End If
+            For Each selected In inputs.Centers.PlannedSelection(0)
+                Dim area = WindowsInputRanges.Areas(selected, "Centers")(0)
+                inputs.Main.AddAuxiliaryRange(area.RowCount, area.ColumnCount)
+            Next
+        End If
+        inputs.Verify()
+        Return inputs
+    End Function
+
+    Private Function CaptureMultivariateSelectionStamp() As String
+        Dim values As New List(Of String)(Me.lbXs.Items.Cast(Of Object)().Select(Function(value) CStr(value)))
+        values.Add(CStr(Me.Tag))
+        values.Add(GetSelectedPcaRowLabelKey())
+        values.Add(GetSelectedPcaGroupingKey())
+        values.Add(GetSelectedDiscriminantGroupingKey())
+        values.Add(GetSelectedKMeansRowLabelKey())
+        values.Add(Me.ckFirstRow.Checked.ToString())
+        Return String.Concat(values.Select(Function(value) value.Length.ToString(Globalization.CultureInfo.InvariantCulture) & ":" & value))
+    End Function
+
+    Private Function GetData(ByRef inputs As MultivariateInputRun) As DataObj
         Dim MyData As DataObj = New DataObj
         Dim keys As New List(Of String)
         For i = 0 To Me.lbXs.Items.Count - 1 'X vars
@@ -550,16 +630,14 @@ Public Class Ui11PCA
             Throw New ArgumentException("No valid worksheet reference could be constructed from the selected analysis variables.")
         End If
 
-        If Me.Tag = HelpTopic.MultipleCorrespondenceAnalysis Then
-            ExcelDnaDataImporter.ImportInto(MyData, ref, False, 20000)
-        Else
-            ExcelDnaDataImporter.ImportInto(MyData, ref)
-        End If
+        inputs = PrepareMultivariateInputs(ref)
+        inputs.Verify()
+        inputs.Main.ImportInto(0, MyData, If(Me.Tag = HelpTopic.MultipleCorrespondenceAnalysis, 20000, -1))
 
         Return MyData
     End Function
 
-    Private Function GetDiscriminantData() As DataObj
+    Private Function GetDiscriminantData(ByRef inputs As MultivariateInputRun) As DataObj
         If Me.AllColumnsInfo Is Nothing Then
             Throw New InvalidOperationException("The worksheet columns have not been populated.")
         End If
@@ -594,7 +672,9 @@ Public Class Ui11PCA
         Dim MyData As New DataObj
         MyData.bAllowMissing = True
         Dim skipRows As Integer = If(Me.ckFirstRow.Checked, 1, 0)
-        ExcelDnaDataImporter.ImportInto(MyData, ref, False, 0, skipRows)
+        inputs = PrepareMultivariateInputs(ref)
+        inputs.Verify()
+        inputs.Main.ImportInto(0, MyData, 0, skipRows)
 
         If MyData.varNames Is Nothing OrElse MyData.varNames.Length <> importKeys.Count Then
             Throw New ArgumentException("One or more selected variables contain no usable data after import. Please review the grouping variable and predictors.")
@@ -699,42 +779,58 @@ Public Class Ui11PCA
         Return CStr(combo.SelectedItem)
     End Function
 
-    Private Function GetSelectedPcaRowLabels(MyData As DataObj) As String()
+    Private Function GetSelectedPcaRowLabels(MyData As DataObj, inputs As MultivariateInputRun) As String()
         Dim key As String = Me.GetSelectedPcaRowLabelKey()
         If key = String.Empty Then Return Nothing
-        Return Me.ReadPcaAuxiliaryColumn(MyData, key, useRowIdForBlank:=True)
+        Return Me.ReadPcaAuxiliaryColumn(MyData, key, True, inputs)
     End Function
 
-    Private Function GetSelectedPcaGroupLabels(MyData As DataObj) As String()
+    Private Function GetSelectedPcaGroupLabels(MyData As DataObj, inputs As MultivariateInputRun) As String()
         Dim key As String = Me.GetSelectedPcaGroupingKey()
         If key = String.Empty Then Return Nothing
-        Return Me.ReadPcaAuxiliaryColumn(MyData, key, useRowIdForBlank:=False)
+        Return Me.ReadPcaAuxiliaryColumn(MyData, key, False, inputs)
     End Function
 
-    Private Function ReadPcaAuxiliaryColumn(MyData As DataObj,
-                                            key As String,
-                                            useRowIdForBlank As Boolean) As String()
+    Private Function ReadPcaAuxiliaryColumn(MyData As DataObj, key As String,
+                                            useRowIdForBlank As Boolean, inputs As MultivariateInputRun) As String()
         If MyData Is Nothing Then Throw New ArgumentNullException(NameOf(MyData))
-        If Me.AllColumnsInfo Is Nothing OrElse Not Me.AllColumnsInfo.ContainsKey(key) Then
-            Throw New ArgumentException("The selected PCA auxiliary variable could not be found on the active worksheet.")
-        End If
+        If Not inputs.AuxiliaryColumns.ContainsKey(key) Then Throw New ArgumentException("The selected auxiliary variable changed; refresh the selection.")
+        Dim column = inputs.AuxiliaryColumns(key)
+        Return ReadAuxiliaryLabels(MyData.RowIds, column, True, useRowIdForBlank, AddressOf inputs.Verify,
+            Function(row, selectedColumn) Me.pWorksheet.Cells(row, selectedColumn).Value)
+    End Function
 
-        Dim info As VarColumnInfo = Me.AllColumnsInfo(key)
-        Dim out(MyData.nRows - 1) As String
-
-        For i As Integer = 0 To MyData.nRows - 1
-            Dim raw As Object = Me.pWorksheet.Cells(MyData.RowIds(i), info.ColumnNumber).Value
+    'Preserve the existing .Value and CStr label policy without changing numeric admission.
+    Friend Shared Function ReadAuxiliaryLabels(rowIds As Integer(), column As Integer, pcaPolicy As Boolean,
+                                               useRowIdForBlank As Boolean, verify As System.Action,
+                                               readValue As Func(Of Integer, Integer, Object)) As String()
+        If rowIds Is Nothing Then Throw New ArgumentNullException(NameOf(rowIds))
+        If readValue Is Nothing Then Throw New ArgumentNullException(NameOf(readValue))
+        rowIds = CType(rowIds.Clone(), Integer())
+        If column<1 OrElse column>SpreadsheetRangeAddress.ExcelMaxColumns OrElse rowIds.Any(Function(row) row<1 OrElse row>SpreadsheetRangeAddress.ExcelMaxRows) Then Throw New ArgumentException("The selected auxiliary source coordinates are invalid.")
+        verify?.Invoke()
+        Dim labels(rowIds.Length - 1) As String
+        For index = 0 To rowIds.Length - 1
+            verify?.Invoke()
+            Dim raw As Object
+            Try
+                raw = readValue(rowIds(index), column)
+            Catch ex As System.Runtime.InteropServices.COMException
+                Throw New ArgumentException("The selected auxiliary input could not be read; refresh its worksheet selection.", ex)
+            End Try
             Dim text As String = String.Empty
             Try
-                If raw IsNot Nothing Then text = CStr(raw).Trim()
+                If raw IsNot Nothing Then text = CStr(raw)
             Catch
             End Try
-
-            text = MultivariateWorkflowPolicy.PcaAuxiliaryLabel(text, MyData.RowIds(i), useRowIdForBlank)
-            out(i) = text
+            If pcaPolicy Then
+                labels(index) = MultivariateWorkflowPolicy.PcaAuxiliaryLabel(text.Trim(), rowIds(index), useRowIdForBlank)
+            Else
+                labels(index) = MultivariateWorkflowPolicy.ObservationLabel(text, rowIds(index))
+            End If
         Next
-
-        Return out
+        verify?.Invoke()
+        Return labels
     End Function
 
     Private Sub RemovePcaAuxiliaryVariableFromAnalysisList(key As String, roleName As String)
@@ -790,27 +886,12 @@ Public Class Ui11PCA
         Return CStr(Me.cbRowLabel.SelectedItem)
     End Function
 
-    Private Function GetSelectedKMeansRowLabels(MyData As DataObj) As String()
+    Private Function GetSelectedKMeansRowLabels(MyData As DataObj, inputs As MultivariateInputRun) As String()
         Dim key As String = Me.GetSelectedKMeansRowLabelKey()
         If key = String.Empty Then Return Nothing
-        If Me.AllColumnsInfo Is Nothing OrElse Not Me.AllColumnsInfo.ContainsKey(key) Then Return Nothing
-
-        Dim info As VarColumnInfo = Me.AllColumnsInfo(key)
-        Dim out(MyData.nRows - 1) As String
-
-        For i As Integer = 0 To MyData.nRows - 1
-            Dim raw As Object = Me.pWorksheet.Cells(MyData.RowIds(i), info.ColumnNumber).Value
-            Dim labelText As String = String.Empty
-            Try
-                If raw IsNot Nothing Then labelText = CStr(raw)
-            Catch
-            End Try
-
-            labelText = MultivariateWorkflowPolicy.ObservationLabel(labelText, MyData.RowIds(i))
-            out(i) = labelText
-        Next
-
-        Return out
+        If Not inputs.AuxiliaryColumns.ContainsKey(key) Then Throw New ArgumentException("The selected row-label variable changed; refresh the selection.")
+        Return ReadAuxiliaryLabels(MyData.RowIds, inputs.AuxiliaryColumns(key), False, True, AddressOf inputs.Verify,
+            Function(row, selectedColumn) Me.pWorksheet.Cells(row, selectedColumn).Value)
     End Function
 
     Private Sub KMeansInitializationChanged(sender As Object, e As System.EventArgs)
@@ -843,24 +924,12 @@ Public Class Ui11PCA
         Return MultivariateWorkflowPolicy.ClusterInputTable(MyData.FinalData, MyData.varNames, MyData.RowIds, rowLabels)
     End Function
 
-    Private Function ImportKMeansStartingCenters(expectedClusters As Integer,
-                                             expectedVariables As Integer) As Double(,)
-
-        Dim refText As String = String.Empty
-        If Me.refKmeansCenters IsNot Nothing AndAlso Me.refKmeansCenters.Address IsNot Nothing Then
-            refText = Me.refKmeansCenters.Address.Trim()
-        End If
-
-        If refText = String.Empty Then
-            Throw New ArgumentException("Please provide a worksheet range for the user-specified starting centers.")
-        End If
-
-        'Make sure the source workbook is active because DataObj resolves worksheet references
-        'through the active workbook.
-        Me.pWorkbook.Activate()
-
+    Friend Shared Function ImportKMeansStartingCenters(expectedClusters As Integer,
+                                             expectedVariables As Integer, operation As WindowsImportOperation) As Double(,)
+        If operation Is Nothing Then Throw New ArgumentException("Please provide a worksheet range for the user-specified starting centers.")
+        operation.Verify()
         Dim centersData As New DataObj
-        ExcelDnaDataImporter.ImportInto(centersData, refText, bStartRow:=True)
+        operation.ImportInto(0, centersData)
 
         If centersData.bZeroValid Then
             Throw New ArgumentException("The user-specified starting-centers range does not contain any valid numeric observations.")
@@ -1062,27 +1131,12 @@ Public Class Ui11PCA
         Return MultivariateLegacyChoices.GetSelectedDiscriminantMissingPolicy(CStr(Me.cbDAMissingPolicy.SelectedItem))
     End Function
 
-    Private Function GetSelectedDiscriminantRowLabels(MyData As DataObj) As String()
+    Private Function GetSelectedDiscriminantRowLabels(MyData As DataObj, inputs As MultivariateInputRun) As String()
         Dim key As String = Me.GetSelectedDiscriminantRowLabelKey()
         If key = String.Empty Then Return Nothing
-        If Me.AllColumnsInfo Is Nothing OrElse Not Me.AllColumnsInfo.ContainsKey(key) Then Return Nothing
-
-        Dim info As VarColumnInfo = Me.AllColumnsInfo(key)
-        Dim out(MyData.nRows - 1) As String
-
-        For i As Integer = 0 To MyData.nRows - 1
-            Dim raw As Object = Me.pWorksheet.Cells(MyData.RowIds(i), info.ColumnNumber).Value
-            Dim labelText As String = String.Empty
-            Try
-                If raw IsNot Nothing Then labelText = CStr(raw)
-            Catch
-            End Try
-
-            labelText = MultivariateWorkflowPolicy.ObservationLabel(labelText, MyData.RowIds(i))
-            out(i) = labelText
-        Next
-
-        Return out
+        If Not inputs.AuxiliaryColumns.ContainsKey(key) Then Throw New ArgumentException("The selected row-label variable changed; refresh the selection.")
+        Return ReadAuxiliaryLabels(MyData.RowIds, inputs.AuxiliaryColumns(key), False, True, AddressOf inputs.Verify,
+            Function(row, selectedColumn) Me.pWorksheet.Cells(row, selectedColumn).Value)
     End Function
 
     Private Sub GetDiscriminantUserPriors(ByRef categoryLabels() As Object, ByRef priorProbabilities() As Double)

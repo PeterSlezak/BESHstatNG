@@ -7,6 +7,8 @@ Imports BESHStatNG.Core.AppInfrastructure, BESHStatNG.AppInfrastructure
 Imports Microsoft.Office.Interop.Excel
 
 Public Class Ui82x2
+    Private inputContextCheck As System.Action
+    Friend Property InputOperationFactory As Func(Of String, System.Action, WindowsImportOperation)
 
     Sub New(tagn As Integer)
 
@@ -21,6 +23,7 @@ Public Class Ui82x2
     End Sub
 
     Private Sub btCompute_Click(sender As Object, e As System.EventArgs) Handles btCompute.Click
+        If inputContextCheck IsNot Nothing Then Return
         Try
             If ratioPlotRunning Then Throw New InvalidOperationException("A ratio-plot analysis is already running on this form.")
             Dim options As New Global.BESHStatNG.Excel.Common.TwoByTwoReportOptions With {
@@ -33,6 +36,7 @@ Public Class Ui82x2
             End If
             Dim report As Global.BESHStatNG.Excel.Common.ContingencyReportResult
             If Me.optWorksheetData.Checked Then
+                inputContextCheck = WindowsInputRanges.CaptureInputContext({Me.RefEdit1_WorksheetData})
                 Dim input = WindowsContingencyInputAdapter.ParseWorksheet(Me.getDataMultipleGroups(),
                     New Global.BESHStatNG.Excel.Common.SpreadsheetContingencyCountParseOptions With {.HasColumnHeaders = False, .HasRowLabels = False}, True)
                 If Not input.Success Then
@@ -72,34 +76,28 @@ Public Class Ui82x2
             rr.writeToSheet(WriteRes, True)
         Catch ex As Exception
             CoreServices.Errors.LogAndThrow(ex, False, True)
+        Finally
+            inputContextCheck = Nothing
         End Try
     End Sub
 
-    Private Function getDataMultipleGroups() As DataObj
+    Friend Function getDataMultipleGroups() As DataObj
         Dim imported As New DataObj
-        Dim reference As String = prepareRef2D(Me.RefEdit1_WorksheetData.Address)
-        ExcelDnaDataImporter.ImportInto(imported, reference, True)
+        Dim operation = PrepareWorksheetInput()
+        operation.ImportInto(0, imported)
         Return imported
     End Function
 
-    Private Function GetResultWriter() As ExcelDnaResultWriter
-        Dim WriteRes = New ExcelDnaResultWriter, rRange As Range
-        If Me.optWorkbook.Checked Then
-            WriteRes.wb = AppGlobals.app.Workbooks.Add()
-            WriteRes.ws = AppGlobals.app.ActiveWorkbook.ActiveSheet
-        ElseIf Me.optWorksheet.Checked Then
-            WriteRes.wb = AppGlobals.app.ActiveWorkbook
-            WriteRes.wb.Worksheets.Add()
-            WriteRes.ws = AppGlobals.app.ActiveWorkbook.ActiveSheet
-        Else
-            WriteRes.wb = AppGlobals.app.ActiveWorkbook
-            WriteRes.ws = WorksheetFromRefAdress(Me.RefEditOutput.Address)
-            rRange = WriteRes.ws.Range(Me.RefEditOutput.Address)
-            WriteRes.setRowPointer(rRange.Row)
-            WriteRes.setColumnPointer(rRange.Column)
-        End If
+    Friend Function PrepareWorksheetInput() As WindowsImportOperation
+        Dim reference = Me.RefEdit1_WorksheetData.InputAddress()
+        Dim verify = WindowsInputRanges.CaptureInputContext({Me.RefEdit1_WorksheetData})
+        If InputOperationFactory IsNot Nothing Then Return InputOperationFactory(reference, verify)
+        Return ExcelDnaDataImporter.PrepareImports({reference}, {True}, Me.RefEdit1_WorksheetData.ExcelWorkBook, checkpoint:=verify)
+    End Function
 
-        Return WriteRes
+    Private Function GetResultWriter() As ExcelDnaResultWriter
+        inputContextCheck?.Invoke()
+        Return CreateRefEditResultWriter(Me.optWorkbook.Checked, Me.optWorksheet.Checked, Me.RefEditOutput, If(Me.optWorksheetData.Checked, Me.RefEdit1_WorksheetData.ExcelWorkBook, Me.RefEditOutput.ExcelWorkBook))
     End Function
 
     Private Sub optWorksheetData_Click(sender As Object, e As System.EventArgs) Handles optWorksheetData.Click

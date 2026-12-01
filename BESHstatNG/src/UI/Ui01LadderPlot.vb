@@ -1,5 +1,6 @@
-﻿Option Explicit On
+Option Explicit On
 Option Infer On
+Imports System.Linq
 Imports BESHStatNG.Core
 Imports BESHStatNG.Excel.Common
 
@@ -234,7 +235,7 @@ Public Class Ui01LadderPlot
     ''' <returns>True when validation failed.</returns>
     Private Function CheckInputs() As Boolean
         Dim inputWorkbook As Workbook = Me.GetPrimaryInputWorkbook()
-        If inputWorkbook IsNot Nothing Then inputWorkbook.Activate()
+
 
         Dim firstRange As Range = Nothing
         If Not Me.TryResolveRange(Me.RefEdit_FirstValues,
@@ -332,14 +333,15 @@ Public Class Ui01LadderPlot
         End If
 
         Try
-            Dim wb As Workbook = refEdit.ExcelWorkBook
-            If wb Is Nothing Then wb = AppGlobals.app.ActiveWorkbook
-            If wb Is Nothing Then Throw New InvalidOperationException("No active Excel workbook is available.")
-
-            Dim ws As Worksheet = WorksheetFromRefAdress(refEdit.Address, wb)
-            If ws Is Nothing Then Throw New InvalidOperationException("Unable to resolve the selected worksheet.")
-
-            resolvedRange = ws.Range(refEdit.Address)
+            If Object.ReferenceEquals(refEdit, Me.RefEditOutput) Then
+                Dim address = refEdit.OutputAddress()
+                Dim wb As Workbook = refEdit.ExcelWorkBook
+                If wb Is Nothing Then Throw New ArgumentException("The selected output workbook is unavailable; select the destination again.")
+                Dim ws As Worksheet = WorksheetFromRefAdress(address, wb)
+                resolvedRange = ws.Range(Global.BESHStatNG.Excel.Common.SpreadsheetRangeAddress.Parse(address).Address)
+            Else
+                resolvedRange = refEdit.ResolveInputRange()
+            End If
 
             If requireSingleArea AndAlso resolvedRange.Areas.Count <> 1 Then
                 MsgBox(displayName & " must be one continuous range.",
@@ -356,8 +358,8 @@ Public Class Ui01LadderPlot
             End If
 
             Return True
-        Catch
-            MsgBox(displayName & " is not a valid Excel range.",
+        Catch ex As Exception
+            MsgBox(displayName & ": " & ex.Message,
                    vbExclamation,
                    AppGlobals.gsAPP_TITLE)
             Return False
@@ -366,17 +368,7 @@ Public Class Ui01LadderPlot
 
     Private Function ResolveRefEditRange(refEdit As Excel2007RefEdit) As Range
         If refEdit Is Nothing Then Throw New ArgumentNullException(NameOf(refEdit))
-        If String.IsNullOrWhiteSpace(refEdit.Address) Then
-            Throw New ArgumentException("The input range is empty.", NameOf(refEdit))
-        End If
-
-        Dim wb As Workbook = refEdit.ExcelWorkBook
-        If wb Is Nothing Then wb = AppGlobals.app.ActiveWorkbook
-        If wb Is Nothing Then Throw New InvalidOperationException("No active Excel workbook is available.")
-
-        Dim ws As Worksheet = WorksheetFromRefAdress(refEdit.Address, wb)
-        If ws Is Nothing Then Throw New InvalidOperationException("Unable to resolve the worksheet for the selected input range.")
-        Return ws.Range(refEdit.Address)
+        Return refEdit.ResolveInputRange()
     End Function
 
     Private Function ValidateAlignedInputRange(referenceRange As Range,
@@ -402,7 +394,9 @@ Public Class Ui01LadderPlot
 
     Private Shared Function AreRangesRowAligned(firstRange As Range, secondRange As Range) As Boolean
         If firstRange Is Nothing OrElse secondRange Is Nothing Then Return False
-        Return firstRange.Row = secondRange.Row AndAlso firstRange.Rows.Count = secondRange.Rows.Count
+        Return WindowsPlotInputPlan.CanShareRows(
+            WindowsInputRanges.PlanningReference(ExcelDnaSharedApplicationAdapter.ToRangeReference(firstRange), CInt(DirectCast(firstRange.Worksheet, Worksheet).Rows.Count)),
+            WindowsInputRanges.PlanningReference(ExcelDnaSharedApplicationAdapter.ToRangeReference(secondRange), CInt(DirectCast(secondRange.Worksheet, Worksheet).Rows.Count)))
     End Function
 
     Private Shared Function AreRangesOnSameWorksheet(firstRange As Range, secondRange As Range) As Boolean
@@ -429,109 +423,10 @@ Public Class Ui01LadderPlot
         If wb Is Nothing Then wb = Me.RefEdit_SecondValues.ExcelWorkBook
         If wb Is Nothing Then wb = Me.RefEdit_RecordLabels.ExcelWorkBook
         If wb Is Nothing Then wb = Me.RefEdit_GroupingVariable.ExcelWorkBook
-        If wb Is Nothing Then wb = AppGlobals.app.ActiveWorkbook
+        If wb Is Nothing Then Throw New ArgumentException("The selected input workbook is unavailable; select the range again.")
         Return wb
     End Function
 
-    ''' <summary>
-    ''' Trims whole-column/to-bottom RefEdit selections to the last used cell while
-    ''' preserving explicitly bounded selections exactly as selected by the user.
-    ''' </summary>
-    Private Shared Function GetEffectiveLastRow(inputRange As Range) As Integer
-        If inputRange Is Nothing Then Throw New ArgumentNullException(NameOf(inputRange))
-
-        Dim ws As Worksheet = TryCast(inputRange.Parent, Worksheet)
-        If ws Is Nothing Then Throw New InvalidOperationException("Unable to resolve the worksheet for the selected input range.")
-
-        Dim firstRow As Integer = inputRange.Row
-        Dim selectedLastRow As Long = CLng(firstRow) + CLng(inputRange.Rows.Count) - 1L
-
-        If selectedLastRow < CLng(ws.Rows.Count) Then
-            Return CInt(selectedLastRow)
-        End If
-
-        Dim lastUsedRow As Integer = firstRow
-        For columnOffset As Integer = 0 To inputRange.Columns.Count - 1
-            Dim columnNumber As Integer = inputRange.Column + columnOffset
-            Dim bottomCell As Range = DirectCast(ws.Cells(ws.Rows.Count, columnNumber), Range)
-            Dim candidate As Integer = CInt(bottomCell.End(XlDirection.xlUp).Row)
-            If candidate >= firstRow AndAlso candidate > lastUsedRow Then lastUsedRow = candidate
-        Next
-
-        Return lastUsedRow
-    End Function
-
-    Private Shared Function GetCommonInputLastRow(ParamArray ranges() As Range) As Integer
-        If ranges Is Nothing OrElse ranges.Length = 0 Then
-            Throw New ArgumentException("At least one input range is required.", NameOf(ranges))
-        End If
-
-        Dim commonFirstRow As Integer = -1
-        Dim commonLastRow As Integer = 0
-
-        For Each inputRange As Range In ranges
-            If inputRange Is Nothing Then Continue For
-
-            If commonFirstRow < 0 Then
-                commonFirstRow = inputRange.Row
-            ElseIf inputRange.Row <> commonFirstRow Then
-                Throw New ArgumentException("Aligned ladder-plot input ranges must start on the same row.")
-            End If
-
-            Dim lastRow As Integer = GetEffectiveLastRow(inputRange)
-            If lastRow > commonLastRow Then commonLastRow = lastRow
-        Next
-
-        If commonLastRow <= 0 Then Throw New ArgumentException("No ladder-plot input data could be found.")
-        Return commonLastRow
-    End Function
-
-    Private Shared Function BuildBoundedRange(inputRange As Range, lastRow As Integer) As Range
-        If inputRange Is Nothing Then Throw New ArgumentNullException(NameOf(inputRange))
-
-        Dim ws As Worksheet = TryCast(inputRange.Parent, Worksheet)
-        If ws Is Nothing Then Throw New InvalidOperationException("Unable to resolve the worksheet for the selected input range.")
-        If lastRow < inputRange.Row Then Throw New ArgumentException("The selected range does not contain any rows.")
-
-        Dim firstCell As Range = DirectCast(ws.Cells(inputRange.Row, inputRange.Column), Range)
-        Dim lastCell As Range = DirectCast(ws.Cells(lastRow, inputRange.Column), Range)
-        Return ws.Range(firstCell, lastCell)
-    End Function
-
-    Private Shared Function ReadRangeVector(inputRange As Range) As Object()
-        If inputRange Is Nothing Then Throw New ArgumentNullException(NameOf(inputRange))
-        If inputRange.Areas.Count <> 1 OrElse inputRange.Columns.Count <> 1 Then
-            Throw New ArgumentException("A ladder-plot input must be one continuous column range.", NameOf(inputRange))
-        End If
-
-        Dim rowCount As Integer = inputRange.Rows.Count
-        If rowCount < 1 Then Return Array.Empty(Of Object)()
-
-        Dim result(rowCount - 1) As Object
-        Dim raw As Object = inputRange.Value(XlRangeValueDataType.xlRangeValueDefault)
-
-        If rowCount = 1 Then
-            result(0) = raw
-            Return result
-        End If
-
-        Dim rawArray As Array = TryCast(raw, Array)
-        If rawArray Is Nothing OrElse rawArray.Rank <> 2 Then
-            Throw New InvalidOperationException("Unable to read the selected Excel range as a column vector.")
-        End If
-
-        Dim rowLower As Integer = rawArray.GetLowerBound(0)
-        Dim columnLower As Integer = rawArray.GetLowerBound(1)
-        For rowIndex As Integer = 0 To rowCount - 1
-            result(rowIndex) = rawArray.GetValue(rowLower + rowIndex, columnLower)
-        Next
-
-        Return result
-    End Function
-
-    ''' <summary>
-    ''' Mirrors the ladder backend closely enough to recognise a leading variable-name row.
-    ''' </summary>
     Private Shared Function IsNumericDataValue(rawValue As Object) As Boolean
         If rawValue Is Nothing OrElse rawValue Is DBNull.Value Then Return False
         If TypeOf rawValue Is Boolean Then Return False
@@ -594,27 +489,6 @@ Public Class Ui01LadderPlot
         Dim text As String = Convert.ToString(rawValue, CultureInfo.CurrentCulture)
         If String.IsNullOrWhiteSpace(text) Then Return fallback
         Return text.Trim()
-    End Function
-
-    ''' <summary>
-    ''' If the user selected only the data cells rather than including the variable-name row,
-    ''' use a text cell immediately above the selected range as the side label when available.
-    ''' </summary>
-    Private Shared Function GetAdjacentVariableName(inputRange As Range, fallback As String) As String
-        If inputRange Is Nothing OrElse inputRange.Row <= 1 Then Return fallback
-
-        Try
-            Dim ws As Worksheet = TryCast(inputRange.Parent, Worksheet)
-            If ws Is Nothing Then Return fallback
-
-            Dim headerCell As Range = DirectCast(ws.Cells(inputRange.Row - 1, inputRange.Column), Range)
-            Dim raw As Object = headerCell.Value(XlRangeValueDataType.xlRangeValueDefault)
-            Dim text As String = TryCast(raw, String)
-            If String.IsNullOrWhiteSpace(text) Then Return fallback
-            Return text.Trim()
-        Catch
-            Return fallback
-        End Try
     End Function
 
     Private Function GetPlotOptions() As LadderPlotOptions
@@ -732,7 +606,7 @@ Public Class Ui01LadderPlot
 
             Dim inputWorkbook As Workbook = Me.GetPrimaryInputWorkbook()
             If inputWorkbook Is Nothing Then Throw New InvalidOperationException("No input workbook is available.")
-            inputWorkbook.Activate()
+
 
             Dim firstRange As Range = Me.ResolveRefEditRange(Me.RefEdit_FirstValues)
             Dim secondRange As Range = Me.ResolveRefEditRange(Me.RefEdit_SecondValues)
@@ -749,21 +623,19 @@ Public Class Ui01LadderPlot
             If recordRange IsNot Nothing Then inputRanges.Add(recordRange)
             If groupingRange IsNot Nothing Then inputRanges.Add(groupingRange)
 
-            Dim lastRow As Integer = GetCommonInputLastRow(inputRanges.ToArray())
-            Dim firstValues As Object() = ReadRangeVector(BuildBoundedRange(firstRange, lastRow))
-            Dim secondValues As Object() = ReadRangeVector(BuildBoundedRange(secondRange, lastRow))
-            Dim recordLabels As Object() = If(recordRange Is Nothing,
-                                               Nothing,
-                                               ReadRangeVector(BuildBoundedRange(recordRange, lastRow)))
-            Dim groupingValues As Object() = If(groupingRange Is Nothing,
-                                                 Nothing,
-                                                 ReadRangeVector(BuildBoundedRange(groupingRange, lastRow)))
-
-            'Use the selected variable names for the two visible ladder-side labels.  When
-            'the header row itself is part of the selection, capture it before removing it;
-            'otherwise look one row above a data-only selection.
-            Dim firstAxisLabel As String = GetAdjacentVariableName(firstRange, "Before")
-            Dim secondAxisLabel As String = GetAdjacentVariableName(secondRange, "After")
+            Dim inputControls As New List(Of Excel2007RefEdit) From {Me.RefEdit_FirstValues, Me.RefEdit_SecondValues}
+            If recordRange IsNot Nothing Then inputControls.Add(Me.RefEdit_RecordLabels)
+            If groupingRange IsNot Nothing Then inputControls.Add(Me.RefEdit_GroupingVariable)
+            Dim groupingIndex = If(recordRange Is Nothing, 2, 3)
+            Dim acquisition = WindowsPlotInputPlan.Create(inputRanges, Enumerable.Repeat(0, inputRanges.Count).ToArray(),
+                                                         controls:=inputControls.ToArray(), adjacentHeaders:={0, 1})
+            Dim firstHeaderIndex = acquisition.HeaderIndexFor(0), secondHeaderIndex = acquisition.HeaderIndexFor(1)
+            Dim firstValues As Object() = acquisition.ReadVector(0)
+            Dim secondValues As Object() = acquisition.ReadVector(1)
+            Dim recordLabels As Object() = If(recordRange Is Nothing, Nothing, acquisition.ReadVector(2))
+            Dim groupingValues As Object() = If(groupingRange Is Nothing, Nothing, acquisition.ReadVector(groupingIndex))
+            Dim firstAxisLabel As String = If(firstHeaderIndex < 0, "Before", HeaderText(TryCast(acquisition.ReadVector(firstHeaderIndex)(0), String), "Before"))
+            Dim secondAxisLabel As String = If(secondHeaderIndex < 0, "After", HeaderText(TryCast(acquisition.ReadVector(secondHeaderIndex)(0), String), "After"))
 
             If HasLeadingValueHeader(firstValues, secondValues) Then
                 firstAxisLabel = HeaderText(firstValues(0), firstAxisLabel)
@@ -784,6 +656,7 @@ Public Class Ui01LadderPlot
             Dim appearance As LadderPlotAppearance = Me.GetPlotAppearance(firstAxisLabel, secondAxisLabel)
             Dim outputWorksheet As Worksheet = Nothing
             Dim chartAnchor As Range = Nothing
+            acquisition.EnsureCurrent()
             Me.ResolveOutputTarget(inputWorkbook, outputWorksheet, chartAnchor)
 
             DirectCast(outputWorksheet.Parent, Workbook).Activate()
@@ -856,7 +729,7 @@ Public Class Ui01LadderPlot
 
         If Me.optWorksheet.Checked Then
             If inputWorkbook Is Nothing Then Throw New ArgumentNullException(NameOf(inputWorkbook))
-            inputWorkbook.Activate()
+
             outputWorksheet = DirectCast(inputWorkbook.Worksheets.Add(), Worksheet)
             chartAnchor = DirectCast(outputWorksheet.Cells(1, 1), Range)
             Return

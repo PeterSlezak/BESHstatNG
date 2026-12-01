@@ -59,6 +59,18 @@ Avoid a dumbbell plot when:
 
 ---
 
+## Selecting whole columns
+
+Select **Graphics → Dumbbell Plot**. You can select column headers with the mouse or type `A:A`, `$A:$A`, or a sheet-qualified range such as `'Study data'!A:A`. Each control retains its selected workbook and worksheet; switching the active worksheet does not change that selection. If the source closes or the selection becomes unavailable, select it again.
+
+The three endpoint fields use a common physical row interval. The two optional observation fields use a separate interval, so repeated observations may be longer than the endpoint table. Within each set, keep related fields on the same worksheet. Missing endpoints follow **Omit incomplete rows**; values are not independently compacted and paired with different rows. Dates retain their date-axis interpretation.
+
+For the supplied CSV, endpoint columns `A:A`, `B:B`, and `C:C` are equivalent to `A1:A19`, `B1:B19`, and `C1:C19`. Observation columns `D:D` and `E:E` are equivalent to `D1:D50` and `E1:E50`. Include the leading headings consistently. A mixed whole-column and bounded selection uses their common physical rows; a bounded selection is never extended beyond its selected end.
+
+Only occupied cells in the selected columns determine whole-column bounds. An empty-string formula counts as occupied; formatting and data in unrelated columns do not. The complete operation, including optional observations, must fit the 10,000-cell acquisition budget. An oversized selection produces an acquisition-limit message before values are read; use smaller explicit ranges without silently discarding needed observations. An explicit offset range reaching the bottom of the sheet remains an explicit range and can exceed this budget.
+
+For **Output range**, select a cell such as `J1` or an existing supported bounded rectangle. A whole column is not an output destination. **New Worksheet** and **New Workbook** do not require the disabled output field. See [Selecting data](../data-selection.md) for shared input guidance.
+
 ## Example dataset
 
 The sample dataset used on this page is available here:

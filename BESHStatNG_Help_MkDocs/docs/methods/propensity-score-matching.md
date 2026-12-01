@@ -638,3 +638,9 @@ Then:
 - [Generalized Linear Models (GLM)](generalized-linear-models-glm.md)
 - [Resampling in BESH Stat NG](resampling.md)
 - [Causal Inference worksheet functions](../udf/causal-inference.md)
+
+## Windows column selection — Model, outcome, supplied score, ID and exact groups
+
+The model, outcome and all enabled score/ID/exact-group roles are planned before the first read. Each role keeps its source-row identity and established final row intersection. A disabled supplied-score field is ignored outside supplied-score mode. A longer selected role is considered without allowing an unrelated worksheet column to set the extent.
+
+See [whole-column selection, headers, size limits and output anchors](../data-selection.md#whole-columns-in-windows-dialogs). Native Excel selection/placement remains an owner check.

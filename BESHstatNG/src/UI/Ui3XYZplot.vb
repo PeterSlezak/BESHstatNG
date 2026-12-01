@@ -1,5 +1,6 @@
-﻿Imports BESHStatNG.Core
+Imports BESHStatNG.Core
 Imports BESHStatNG.Core.DataManagement
+Imports BESHStatNG.Excel.Common
 Imports System.IO
 Imports System.Runtime.InteropServices.ComTypes
 Imports System.Windows
@@ -56,43 +57,18 @@ Public Class Ui3XYZplot
 
     Private Function checkInputs() As Boolean
         Dim bOut As Boolean
-        'check input data------------------------------
-        If CheckRefEdit(Me.RefEdit1_X.Address, True) Then
-            RefEditReset(Me.RefEdit1_X)
+        Try
+            Dim book = Me.RefEdit1_X.ExcelWorkBook
+            If book Is Nothing Then Throw New ArgumentException("Select an available input workbook.")
+            Dim characterColumns As Integer
+            BuildPlotInputReference(Me.RefEdit1_X.InputAddress(), Me.RefEdit2_Y.InputAddress(), Me.RefEdit3_Z.InputAddress(),
+                If(String.IsNullOrWhiteSpace(Me.RefEdit4_Group.Address), String.Empty, Me.RefEdit4_Group.InputAddress()),
+                If(String.IsNullOrWhiteSpace(Me.RefEdit5_Labels.Address), String.Empty, Me.RefEdit5_Labels.InputAddress()), book.Name, characterColumns)
+            If Not String.IsNullOrWhiteSpace(Me.RefEdit1_3Dobjects.Address) Then Me.RefEdit1_3Dobjects.InputAddress()
+        Catch ex As ArgumentException
+            MsgBox(ex.Message, vbExclamation)
             bOut = True
-        End If
-
-        If CheckRefEdit(Me.RefEdit2_Y.Address, True) Then
-            RefEditReset(Me.RefEdit2_Y)
-            bOut = True
-        End If
-
-        If CheckRefEdit(Me.RefEdit3_Z.Address, True) Then
-            RefEditReset(Me.RefEdit3_Z)
-            bOut = True
-        End If
-
-        'these are optional
-        If Me.RefEdit4_Group.Address <> String.Empty Then
-            If CheckRefEdit(Me.RefEdit4_Group.Address, True) Then
-                RefEditReset(Me.RefEdit4_Group)
-                bOut = True
-            End If
-        End If
-
-        If Me.RefEdit5_Labels.Address <> String.Empty Then
-            If CheckRefEdit(Me.RefEdit5_Labels.Address) Then
-                RefEditReset(Me.RefEdit5_Labels)
-                bOut = True
-            End If
-        End If
-
-        If Me.RefEdit1_3Dobjects.Address <> String.Empty Then
-            If CheckRefEdit(Me.RefEdit1_3Dobjects.Address) Then
-                RefEditReset(Me.RefEdit1_3Dobjects)
-                bOut = True
-            End If
-        End If
+        End Try
 
         'Axis scaling numbers check if numeric (if provided)
         If Not CheckNumeric(Me.tbXmax) Then bOut = True
@@ -166,21 +142,12 @@ Public Class Ui3XYZplot
         Return True
     End Function
 
-    Private Function get3DobjectsData() As DataObj
-        If Me.RefEdit1_3Dobjects.Address <> String.Empty Then
-            Dim IdData = New DataObj
-            Dim ref As String
-            Dim CharCols As Integer = 0
-
-            Dim wks As String = WorksheetNameFromRefAdress(Me.RefEdit1_3Dobjects.Address, True)
-            ref = prepareRef2D(Me.RefEdit1_3Dobjects.Address)
-            IdData.bAllowMissing = True
-            ExcelDnaDataImporter.ImportInto(IdData, ref, True, 1)
-
-            Return IdData
-        Else
-            Return Nothing
-        End If
+    Private Function get3DobjectsData(inputs As XyzInputRun) As DataObj
+        If inputs.Objects Is Nothing Then Return Nothing
+        inputs.Verify()
+        Dim data As New DataObj With {.bAllowMissing = True}
+        inputs.Objects.ImportInto(0, data, 1)
+        Return data
     End Function
 
     Private Function Create3DObjectsList(data3Dobj As DataObj, ByRef errText As String) As List(Of graphics.IXYZDrawable3D)
@@ -316,67 +283,108 @@ Public Class Ui3XYZplot
         Return out
     End Function
 
-    Private Function getData(ByRef strErr As String) As DataObj
-        Dim out = New MultiGroupsUnpairedData
-        Dim byIdData = New DataObj
-        Dim refGroup As String = String.Empty, refLabels As String = String.Empty
-        Dim CharCols As Integer = 0
+    Private NotInheritable Class XyzInputRun
+        Friend Main As WindowsImportOperation
+        Friend Objects As WindowsImportOperation
+        Friend Animation As WindowsImportOperation
+        Friend CharacterColumns As Integer
+        Friend Sub Verify()
+            Main.Verify()
+            If Objects IsNot Nothing Then Objects.Verify()
+            If Animation IsNot Nothing Then Animation.Verify()
+        End Sub
+    End Class
 
-        Dim wks As String = WorksheetNameFromRefAdress(Me.RefEdit1_X.Address, True)
-        If wks <> WorksheetNameFromRefAdress(Me.RefEdit2_Y.Address, True) Then
-            strErr = "Input reference range adresses are from different sheets. Input can be only from one sheet."
+    Private Function PreparePlotInputs(includeAnimation As Boolean) As XyzInputRun
+        Dim controls As New List(Of Excel2007RefEdit) From {Me.RefEdit1_X, Me.RefEdit2_Y, Me.RefEdit3_Z,
+            Me.RefEdit4_Group, Me.RefEdit5_Labels, Me.RefEdit1_3Dobjects}
+        If includeAnimation Then controls.Add(Me.RefEdit6_AnimatedGif)
+        Dim texts = controls.Select(Function(control) control.Address).ToArray()
+        Dim books = controls.Select(Function(control) control.ExcelWorkBook).ToArray()
+        Dim addresses = controls.Select(Function(control) If(String.IsNullOrWhiteSpace(control.Address), String.Empty, control.InputAddress())).ToArray()
+        Dim capturedContext = WindowsInputRanges.CaptureInputContext(controls.Where(Function(control) control.Enabled AndAlso Not String.IsNullOrWhiteSpace(control.Address)))
+        Dim verify As System.Action = Sub()
+                                          If Me.IsDisposed Then Throw New OperationCanceledException("Input acquisition cancelled.")
+                                          capturedContext()
+                                          For index = 0 To controls.Count - 1
+                                              If controls(index).Address <> texts(index) OrElse
+                                                  (addresses(index) <> String.Empty AndAlso
+                                                   (Not Object.ReferenceEquals(controls(index).ExcelWorkBook, books(index)) OrElse controls(index).InputAddress() <> addresses(index))) Then
+                                                  Throw New ArgumentException("The selected XYZ input changed; refresh the selection and retry.")
+                                              End If
+                                          Next
+                                      End Sub
+        Dim book = books(0)
+        If book Is Nothing Then Throw New ArgumentException("Select an available input workbook.")
+        For index = 1 To 4
+            If addresses(index) <> String.Empty AndAlso Not Object.ReferenceEquals(books(index), book) Then Throw New ArgumentException("XYZ coordinates, groups and labels must belong to one selected workbook.")
+        Next
+        Dim inputs As New XyzInputRun()
+        Dim reference = BuildPlotInputReference(addresses(0), addresses(1), addresses(2), addresses(3), addresses(4), book.Name, inputs.CharacterColumns)
+        inputs.Main = ExcelDnaDataImporter.PrepareImports({reference}, {True}, book, checkpoint:=verify)
+        If addresses(5) <> String.Empty Then
+            inputs.Objects = ExcelDnaDataImporter.PrepareImports({addresses(5)}, {True}, books(5), checkpoint:=verify)
+            If inputs.Objects.PlannedSelection(0).Length < 5 Then Throw New ArgumentException("3D objects input must select at least five columns.")
+            AddPlotAuxiliaryBudget(inputs.Main, inputs.Objects)
         End If
-        If wks <> WorksheetNameFromRefAdress(Me.RefEdit3_Z.Address, True) Then
-            strErr = "Input reference range adresses are from different sheets. Input can be only from one sheet."
+        If includeAnimation Then
+            If addresses(6) = String.Empty Then Throw New ArgumentException("Select the six animated GIF setting columns.")
+            inputs.Animation = ExcelDnaDataImporter.PrepareImports({addresses(6)}, {True}, books(6), checkpoint:=verify)
+            If inputs.Animation.PlannedSelection(0).Length < 6 Then Throw New ArgumentException("Animated GIF input must select at least six columns.")
+            AddPlotAuxiliaryBudget(inputs.Main, inputs.Animation)
         End If
+        inputs.Verify()
+        Return inputs
+    End Function
 
-        Dim refX As String = prepareRef2D(Me.RefEdit1_X.Address)
-        Dim refY As String = prepareRef2D(Me.RefEdit2_Y.Address)
-        Dim refZ As String = prepareRef2D(Me.RefEdit3_Z.Address)
+    Friend Shared Sub AddPlotAuxiliaryBudget(main As WindowsImportOperation, auxiliary As WindowsImportOperation)
+        If main Is Nothing OrElse auxiliary Is Nothing Then Throw New ArgumentNullException("operation")
+        For Each address In auxiliary.PlannedSelection(0)
+            Dim area = WindowsInputRanges.Areas(address, "Auxiliary")(0)
+            main.AddAuxiliaryRange(area.RowCount, area.ColumnCount)
+        Next
+    End Sub
 
-        If Me.RefEdit4_Group.Address <> String.Empty Then
-            If wks <> WorksheetNameFromRefAdress(Me.RefEdit4_Group.Address, True) Then
-                strErr = "Input reference range adresses are from different sheets. Input can be only from one sheet."
-            End If
-            CharCols += 1
-            refGroup = prepareRef2D(Me.RefEdit4_Group.Address) 'reuse refData
-        End If
+    Friend Shared Function BuildPlotInputReference(x As String, y As String, z As String,
+                                                   group As String, labels As String, workbookName As String,
+                                                   ByRef characterColumns As Integer) As String
+        Dim selected As New List(Of SpreadsheetRangeAddress)
+        Dim sheetName As String = Nothing
+        characterColumns = 0
+        Dim roles As New List(Of String)
+        If Not String.IsNullOrWhiteSpace(group) Then roles.Add(group) : characterColumns += 1
+        If Not String.IsNullOrWhiteSpace(labels) Then roles.Add(labels) : characterColumns += 1
+        roles.Add(x) : roles.Add(y) : roles.Add(z)
+        For Each role In roles
+            Dim columns = WindowsInputRanges.Columns(role)
+            If columns.Length <> 1 Then Throw New ArgumentException("Each XYZ coordinate, group or label input must select exactly one column.")
+            Dim column = columns(0)
+            If column.WorkbookName <> String.Empty AndAlso Not String.Equals(column.WorkbookName, workbookName, StringComparison.OrdinalIgnoreCase) Then Throw New ArgumentException("XYZ inputs must belong to the selected workbook.")
+            If sheetName IsNot Nothing AndAlso Not String.Equals(sheetName, column.WorksheetName, StringComparison.OrdinalIgnoreCase) Then Throw New ArgumentException("XYZ coordinates, groups and labels must belong to one worksheet.")
+            sheetName = column.WorksheetName
+            selected.Add(column)
+        Next
+        Return String.Join(",", selected.Select(Function(column) WindowsInputRanges.Qualified(column)))
+    End Function
 
-        If Me.RefEdit5_Labels.Address <> String.Empty Then
-            If wks <> WorksheetNameFromRefAdress(Me.RefEdit5_Labels.Address, True) Then
-                strErr = "Input reference range adresses are from different sheets. Input can be only from one sheet."
-            End If
-            CharCols += 1
-            refLabels = prepareRef2D(Me.RefEdit5_Labels.Address) 'reuse refData
-        End If
-
-        Dim refFinal As String = refGroup
-        refFinal = If(refFinal = String.Empty, refLabels, refFinal & ", " & Replace(refLabels, wks & "!", String.Empty))
-
-        If Trim$(refFinal) = String.Empty Then 'no group, no label. We need to make sure the refFinal starts with the sheet name
-            refFinal = refX & ", " &
-                       Replace(refY, wks & "!", String.Empty) & ", " &  'Remove "Sheet1!" from string
-                       Replace(refZ, wks & "!", String.Empty)
-        Else
-            refFinal = refFinal & ", " & Replace(refX, wks & "!", String.Empty) & ", " &
-                       Replace(refY, wks & "!", String.Empty) & ", " &
-                       Replace(refZ, wks & "!", String.Empty) 'Remove "Sheet1!" from string
-        End If
-
-        ExcelDnaDataImporter.ImportInto(byIdData, refFinal, True, CharCols)
-
-        Return byIdData
-
+    Private Function getData(ByRef strErr As String, inputs As XyzInputRun) As DataObj
+        inputs.Verify()
+        Dim data As New DataObj()
+        inputs.Main.ImportInto(0, data, inputs.CharacterColumns)
+        If data.bZeroValid Then strErr = "No valid observations."
+        Return data
     End Function
 
     Private Sub Recalculate()
+        Try
+        Dim inputs = PreparePlotInputs(False)
         Dim errText As String = String.Empty
         Dim data As DataObj
         Dim grpData() As String = Nothing, labelData() As String = Nothing
         Dim colId As Integer = 0
 
         'Get Data
-        data = Me.getData(errText)
+        data = Me.getData(errText, inputs)
         If errText <> String.Empty Then
             MsgBox(errText, vbExclamation)
             Exit Sub
@@ -405,7 +413,7 @@ Public Class Ui3XYZplot
         'get 3D object data
         Dim objects3D As New List(Of graphics.IXYZDrawable3D)
         If Me.RefEdit1_3Dobjects.Address <> String.Empty Then
-            Dim data3Dobj = Me.get3DobjectsData()
+            Dim data3Dobj = Me.get3DobjectsData(inputs)
             Dim err3D As String = ""
             objects3D = Create3DObjectsList(data3Dobj, err3D)
             If objects3D Is Nothing Then
@@ -414,6 +422,7 @@ Public Class Ui3XYZplot
             End If
         End If
 
+        inputs.Verify()
         If Me.pFigure Is Nothing Then
             AppGlobals.app.ActiveWorkbook.Charts.Add()
             Me.pFigure = AppGlobals.app.ActiveWorkbook.ActiveChart
@@ -450,6 +459,13 @@ Public Class Ui3XYZplot
             .draw(Me.pFigure)
         End With
 
+        Catch ex As OperationCanceledException
+            Return
+        Catch ex As ArgumentException
+            MsgBox(ex.Message, vbExclamation)
+        Catch ex As Exception
+            CoreServices.Errors.LogAndThrow(ex, False, True)
+        End Try
     End Sub
 
     Private Function GetLabelPositionFromCombobox(txt_pos As String) As Long
@@ -562,6 +578,7 @@ Public Class Ui3XYZplot
     End Sub
 
     Private Sub btnAnimatedGif_Click(sender As Object, e As System.EventArgs) Handles btnAnimatedGif.Click
+        Try
 
         '----------------------------------------------------------------------
         ' get animated gif data
@@ -570,13 +587,14 @@ Public Class Ui3XYZplot
             MsgBox("Animated Gif Inputs must be specified with 6 columns <Rotation X axis [degree]>, <Rotation Z axis [degree]>, <Zoom>, <Shift in X Direction>, <Shift in Y Direction>, <Delay>")
             Exit Sub
         Else
-            If CheckRefEdit(Me.RefEdit6_AnimatedGif.Address, False) Then
+            If CheckRefEdit(Me.RefEdit6_AnimatedGif.InputAddress(), False) Then
                 RefEditReset(Me.RefEdit6_AnimatedGif)
                 Exit Sub
             End If
         End If
 
-        Dim fData As MultiGroupsPairedData = getDataMultipleGroups()
+        Dim inputs = PreparePlotInputs(True)
+        Dim fData As MultiGroupsPairedData = getDataMultipleGroups(inputs)
         If fData.varNames.Length < 6 Then
             MsgBox("Animated Gif Inputs must be specified with 6 columns <Rotation X axis [degree]>, <Rotation Z axis [degree]>, <Zoom>, <Shift in X Direction>, <Shift in Y Direction>, <Delay>")
             Exit Sub
@@ -619,7 +637,7 @@ Public Class Ui3XYZplot
         Dim colId As Integer = 0
 
         'Get Data
-        data = Me.getData(errText)
+        data = Me.getData(errText, inputs)
         If errText <> String.Empty Then
             MsgBox(errText, vbExclamation)
             Exit Sub
@@ -648,7 +666,7 @@ Public Class Ui3XYZplot
         'get 3D object data
         Dim objects3D As New List(Of graphics.IXYZDrawable3D)
         If Me.RefEdit1_3Dobjects.Address <> String.Empty Then
-            Dim data3Dobj = Me.get3DobjectsData()
+            Dim data3Dobj = Me.get3DobjectsData(inputs)
             Dim err3D As String = ""
             objects3D = Create3DObjectsList(data3Dobj, err3D)
             If objects3D Is Nothing Then
@@ -657,7 +675,9 @@ Public Class Ui3XYZplot
             End If
         End If
 
+        inputs.Verify()
         If Not ChooseAnimatedGifOutput() Then Exit Sub
+        inputs.Verify()
 
         Dim XYZplot As New graphics.XYZscatter
         With XYZplot
@@ -691,7 +711,7 @@ Public Class Ui3XYZplot
         Dim delayList As New List(Of Integer)
 
         For i = 0 To n - 1
-
+            inputs.Verify()
             If Me.pFigure Is Nothing Then
                 AppGlobals.app.ActiveWorkbook.Charts.Add()
                 Me.pFigure = AppGlobals.app.ActiveWorkbook.ActiveChart
@@ -721,19 +741,22 @@ Public Class Ui3XYZplot
         'create animated gif
         GifAnimator.CreateAnimatedGif(gifList, Me.pAnimatedGifFinalPath, delayList, 0,, Me.ProgressBar1)
         MsgBox("Animated gif was created " & Me.pAnimatedGifFinalPath)
+        Catch ex As OperationCanceledException
+            Return
+        Catch ex As ArgumentException
+            MsgBox(ex.Message, vbExclamation)
+        Catch ex As Exception
+            CoreServices.Errors.LogAndThrow(ex, False, True)
+        End Try
     End Sub
 
 
-    Private Function getDataMultipleGroups() As MultiGroupsPairedData
-        Dim out = New MultiGroupsPairedData
-        Dim columData = New DataObj
-        Dim ref As String = prepareRef2D(Me.RefEdit6_AnimatedGif.Address, Me.RefEdit6_AnimatedGif.ExcelWorkBook)
-
-        ExcelDnaDataImporter.ImportInto(columData, ref, True)
-        out.X = columData.DataDbl()
-        out.varNames = columData.varNames
-
-        Return out
+    Private Function getDataMultipleGroups(inputs As XyzInputRun) As MultiGroupsPairedData
+        inputs.Verify()
+        Dim columnData As New DataObj()
+        inputs.Animation.ImportInto(0, columnData)
+        If columnData.bZeroValid Then Throw New ArgumentException("Animated GIF input contains no valid numeric observations.")
+        Return New MultiGroupsPairedData With {.X = columnData.DataDbl(), .varNames = columnData.varNames}
     End Function
 
     ''' <summary>

@@ -308,3 +308,9 @@ For selected English-language books and articles on random-effects modeling, lon
 - [Worksheet functions](lmm/worksheet-functions.md)
 - [Mixed Models for Repeated Measures (MMRM)](mixed-models-for-repeated-measures-mmrm.md)
 - [Regression formula syntax](../udf/regression-formula-syntax.md)
+
+## Windows column selection — Subject, response and design roles
+
+Selected subject, response, fixed/random-effect roles retain physical worksheet rows. Whole columns with headers in row 1 and required data through row 7 are acquired through row 7 before the existing model admission policy applies. A later active-sheet switch does not substitute another source.
+
+See [whole-column selection, headers, size limits and output anchors](../data-selection.md#whole-columns-in-windows-dialogs). Native Excel selection/placement remains an owner check.

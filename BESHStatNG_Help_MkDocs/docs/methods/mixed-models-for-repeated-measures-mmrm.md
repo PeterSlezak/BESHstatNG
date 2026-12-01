@@ -256,3 +256,9 @@ Before using MMRM output in a report, check that:
 - [Worksheet functions](mmrm/worksheet-functions.md)
 - [Regression formula syntax](../udf/regression-formula-syntax.md)
 - [Regression Models UDF reference](../udf/regression-models.md#beshregrmmrm_fit)
+
+## Windows column selection — Subject, visit, response and design roles
+
+Subject/visit, response and design columns are acquired on common original worksheet coordinates. With headers in row 1 and selected values through row 7, whole-column acquisition uses the corresponding bounded coordinates. Missing visits remain missing; observations are not compacted separately before joining.
+
+See [whole-column selection, headers, size limits and output anchors](../data-selection.md#whole-columns-in-windows-dialogs). Native Excel selection/placement remains an owner check.

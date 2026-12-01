@@ -18,3 +18,5 @@ Some historical reports retain **pending** wording from the time they were autho
 ## Documentation maintenance
 
 When shared contracts or host behavior change, update the relevant report, add tests near the implementation and preserve the distinctions among computed statistical results, spreadsheet semantic planning and host-specific mutation. Do not publish raw workbook data, credential-bearing diagnostic traces or proprietary assets in development logs.
+
+Windows input acquisition: [plot acquisition plan](windows-plot-input-acquisition.md) and [owner whole-column checklist](../testing/windows-whole-column-owner-checklist.md) describe bounded reads, source ownership, row alignment and the separate native evidence boundary.

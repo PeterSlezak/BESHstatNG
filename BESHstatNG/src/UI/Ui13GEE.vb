@@ -404,7 +404,7 @@ Public Class Ui13GEE
         End If
     End Sub
 
-    Private Function GetData() As geeData
+    Private Function GetData(ByRef inputOperation As WindowsImportOperation) As geeData
         Dim MyData As geeData = New geeData
         Dim keys As New List(Of String)
 
@@ -440,7 +440,13 @@ Public Class Ui13GEE
         End If
 
         Dim ref As String = BuildExcelRefList(pWorksheet, keys, Me.VariableColumnsInfo)
-        ExcelDnaDataImporter.ImportInto(MyData, ref)
+        Dim inputs = ExcelDnaDataImporter.PrepareImports({ref}, {False},
+            DirectCast(pWorkbook, Global.Microsoft.Office.Interop.Excel.Workbook),
+            checkpoint:=Sub()
+                            If Me.IsDisposed OrElse IsRegressionCancellationRequested() Then Throw New OperationCanceledException("Input acquisition cancelled.")
+                        End Sub)
+        inputOperation = inputs
+        inputs.ImportInto(0, MyData)
         Return MyData
     End Function
 
@@ -570,12 +576,11 @@ Public Class Ui13GEE
     End Sub
 
     Private Sub btCalculate_Click(sender As Object, e As System.EventArgs) Handles btCalculate.Click
+        Dim inputOperation As WindowsImportOperation = Nothing
         BeginRegressionComputation()
 
         Try
             Dim bWait As Boolean, strWarning As String
-            'activate workbook we are working on (different may  be open if we re-running the analysis)
-            Me.pWorkbook.activate
 
             strWarning = String.Empty
             valiateInputs(bWait, strWarning)
@@ -584,7 +589,7 @@ Public Class Ui13GEE
                 Exit Sub
             End If
 
-            Dim MyData = GetData()
+            Dim MyData = GetData(inputOperation)
             If MyData.bZeroValid Then 'check for zero valid data
                 MsgBox("No valid observations")
                 Exit Sub
@@ -604,14 +609,17 @@ Public Class Ui13GEE
             End If
 
             If Me.Tag = HelpTopic.GeneralizedEstimatingEquationsGEE Then
-                Me.RunGEE(MyData, bInitialValues)
+                Me.RunGEE(MyData, bInitialValues, inputOperation)
             End If
         Catch ex As Exception
             CoreServices.Errors.LogAndThrow(ex, False, True)
+        Finally
+            inputOperation = Nothing
+            EndRegressionComputation()
         End Try
     End Sub
 
-    Private Sub RunGEE(MyData As geeData, bInitialValues As Boolean)
+    Private Sub RunGEE(MyData As geeData, bInitialValues As Boolean, inputOperation As WindowsImportOperation)
         Dim fitGEE As GEE
         Try
             Dim alphaValue As Double = Me.spinBtnAlpha.Value
@@ -662,6 +670,7 @@ Public Class Ui13GEE
 
             ''Dump results
             Dim WriteRes As ExcelDnaResultWriter = New ExcelDnaResultWriter
+            inputOperation.Verify()
             WriteRes.wb = AppGlobals.app.Workbooks.Add()
             AppGlobals.app.ActiveWorkbook.ActiveSheet.name = "Data"
             WriteRes.ws = AppGlobals.app.ActiveWorkbook.ActiveSheet
@@ -793,7 +802,7 @@ Public Class Ui13GEE
         Catch ex As Exception
             CoreServices.Errors.LogAndThrow(ex, False, True, "Failed to write GEE results to the workbook")
         Finally
-            EndRegressionComputation()
+            inputOperation = Nothing
         End Try
     End Sub
 

@@ -307,8 +307,7 @@ Public Class UiGLM
         Me.tbPower.Enabled = usePowerLink
     End Sub
 
-    Private Function GetData(Optional bZip As Boolean = False) As glmData
-        Dim MyData As New glmData
+    Private Function BuildModelInputReference(MyData As glmData, Optional bZip As Boolean = False) As String
         Dim keys As New List(Of String)
         '--- Response variable always first ---
         Dim yKey As String = CStr(Me.lbY.Items(0))
@@ -344,9 +343,7 @@ Public Class UiGLM
         End If
 
         '--- Import ---
-        Dim ref As String = BuildExcelRefList(pWorksheet, keys, Me.VariableColumnsInfo)
-        ExcelDnaDataImporter.ImportInto(MyData, ref)
-        Return MyData
+        Return BuildExcelRefList(pWorksheet, keys, Me.VariableColumnsInfo)
     End Function
 
     ''' <summary>
@@ -689,12 +686,11 @@ Public Class UiGLM
     End Sub
 
     Private Sub btCalculate_Click(sender As Object, e As System.EventArgs) Handles btCalculate.Click
+        Dim inputs As WindowsImportOperation = Nothing
         BeginRegressionComputation()
 
         Try
             Dim bWait As Boolean, strWarning As String, LogisticData As glmData = Nothing, bLogisticInitialValues As Boolean = False
-            'activate workbook we are working on (different may  be open if we re-running the analysis)
-            Me.pWorkbook.activate
 
             strWarning = String.Empty
             valiateInputs(bWait, strWarning)
@@ -703,7 +699,21 @@ Public Class UiGLM
                 Exit Sub
             End If
 
-            Dim MyData = GetData()
+            Dim MyData As New glmData
+            Dim references As New List(Of String) From {BuildModelInputReference(MyData)}
+            If Me.Tag = HelpTopic.ZeroInflatedPoissonRegression Then
+                LogisticData = New glmData()
+                references.Add(BuildModelInputReference(LogisticData, True))
+            End If
+            'Both ZIP role collections are bounded and budgeted before the first read.
+            inputs = ExcelDnaDataImporter.PrepareImports(references.ToArray(),
+                references.Select(Function(reference) False).ToArray(),
+                DirectCast(pWorkbook, Global.Microsoft.Office.Interop.Excel.Workbook),
+                alignWholeColumns:=Me.Tag = HelpTopic.ZeroInflatedPoissonRegression,
+                checkpoint:=Sub()
+                                If Me.IsDisposed OrElse IsRegressionCancellationRequested() Then Throw New OperationCanceledException("Input acquisition cancelled.")
+                            End Sub)
+            inputs.ImportInto(0, MyData)
             If MyData.bZeroValid Then 'check for zero valid data
                 MsgBox("No valid observations")
                 Exit Sub
@@ -724,7 +734,7 @@ Public Class UiGLM
 
             If Me.Tag = HelpTopic.ZeroInflatedPoissonRegression Then
                 'we need to import Logistic related data and init values
-                LogisticData = GetData(True)
+                inputs.ImportInto(1, LogisticData)
                 If LogisticData.bZeroValid Then 'check for zero valid data
                     MsgBox("No valid observations")
                     Exit Sub
@@ -748,17 +758,17 @@ Public Class UiGLM
             End If
 
             If Me.Tag = HelpTopic.GeneralizedLinearModelsGLM Then
-                Me.RunGLM(MyData, bInitialValues)
+                Me.RunGLM(MyData, bInitialValues, inputs)
             ElseIf Me.Tag = HelpTopic.NegativeBinomialRegressionNB2 Then
-                Me.RunGLMNB2(MyData, bInitialValues)
+                Me.RunGLMNB2(MyData, bInitialValues, inputs)
             ElseIf Me.Tag = HelpTopic.ZeroInflatedPoissonRegression Then
-                Me.RunZIP(MyData, bInitialValues, LogisticData, bLogisticInitialValues)
+                Me.RunZIP(MyData, bInitialValues, LogisticData, bLogisticInitialValues, inputs)
             ElseIf Me.Tag = HelpTopic.MultinomialLogisticRegression Then
-                Me.RunMultiLogit(MyData, bInitialValues)
+                Me.RunMultiLogit(MyData, bInitialValues, inputs)
             ElseIf Me.Tag = HelpTopic.OrdinalLogisticRegression Then
-                Me.RunOrdLogit(MyData, bInitialValues)
+                Me.RunOrdLogit(MyData, bInitialValues, inputs)
             ElseIf Me.Tag = HelpTopic.MultipleLinearRegressionLM Then
-                Me.RunOLS(MyData, bInitialValues)
+                Me.RunOLS(MyData, bInitialValues, inputs)
             End If
 
         Catch ex As System.OperationCanceledException
@@ -766,6 +776,7 @@ Public Class UiGLM
         Catch ex As Exception
             CoreServices.Errors.LogAndThrow(ex, False, True)
         Finally
+            inputs = Nothing
             EndRegressionComputation()
         End Try
     End Sub
@@ -828,7 +839,7 @@ Public Class UiGLM
         Return request
     End Function
 
-    Private Sub RunOLS(MyData As glmData, bInitialValues As Boolean)
+    Private Sub RunOLS(MyData As glmData, bInitialValues As Boolean, inputOperation As WindowsImportOperation)
         Dim lm As New Global.BESHStatNG.Core.regression.LinearModel()
         Dim expanded(,) As Double = Nothing
         Dim expandedNames() As String = Nothing
@@ -874,6 +885,7 @@ Public Class UiGLM
 
         'Dump results
         Dim WriteRes As ExcelDnaResultWriter = New ExcelDnaResultWriter
+        inputOperation.Verify()
         WriteRes.wb = AppGlobals.app.Workbooks.Add()
         AppGlobals.app.ActiveWorkbook.ActiveSheet.name = "Data"
         WriteRes.ws = AppGlobals.app.ActiveWorkbook.ActiveSheet
@@ -916,7 +928,7 @@ Public Class UiGLM
 
     End Sub
 
-    Private Sub RunOrdLogit(MyData As glmData, bInitialValues As Boolean)
+    Private Sub RunOrdLogit(MyData As glmData, bInitialValues As Boolean, inputOperation As WindowsImportOperation)
         Dim ordL = New Global.BESHStatNG.Core.regression.OrdinalLogitModel()
         Dim alphaValue As Double = Me.spinBtnAlpha.Value
         Dim fitData(,) As Double = Nothing
@@ -962,6 +974,7 @@ Public Class UiGLM
 
         'Dump results
         Dim WriteRes As ExcelDnaResultWriter = New ExcelDnaResultWriter
+        inputOperation.Verify()
         WriteRes.wb = AppGlobals.app.Workbooks.Add()
         AppGlobals.app.ActiveWorkbook.ActiveSheet.name = "Data"
         WriteRes.ws = AppGlobals.app.ActiveWorkbook.ActiveSheet
@@ -1009,7 +1022,7 @@ Public Class UiGLM
         rr.writeToSheet(WriteRes, True)
     End Sub
 
-    Private Sub RunMultiLogit(MyData As glmData, bInitialValues As Boolean)
+    Private Sub RunMultiLogit(MyData As glmData, bInitialValues As Boolean, inputOperation As WindowsImportOperation)
         Dim multL = New Global.BESHStatNG.Core.regression.MultinomialLogitModel()
         Dim alphaValue As Double = Me.spinBtnAlpha.Value
         Dim fitData(,) As Double = Nothing
@@ -1056,6 +1069,7 @@ Public Class UiGLM
 
         'Dump results
         Dim WriteRes As ExcelDnaResultWriter = New ExcelDnaResultWriter
+        inputOperation.Verify()
         WriteRes.wb = AppGlobals.app.Workbooks.Add()
         AppGlobals.app.ActiveWorkbook.ActiveSheet.name = "Data"
         WriteRes.ws = AppGlobals.app.ActiveWorkbook.ActiveSheet
@@ -1104,7 +1118,7 @@ Public Class UiGLM
     End Sub
 
     Private Sub RunZIP(PoissonData As glmData, bPoissonInitialValues As Boolean,
-                       LogisticData As glmData, bLogisticInitialValues As Boolean)
+                       LogisticData As glmData, bLogisticInitialValues As Boolean, inputOperation As WindowsImportOperation)
         Dim zipFit = New ZeroInflatedPoisson
         Dim alphaValue As Double = Me.spinBtnAlpha.Value
 
@@ -1181,6 +1195,7 @@ Public Class UiGLM
 
         'Dump results
         Dim WriteRes As ExcelDnaResultWriter = New ExcelDnaResultWriter
+        inputOperation.Verify()
         WriteRes.wb = AppGlobals.app.Workbooks.Add()
         AppGlobals.app.ActiveWorkbook.ActiveSheet.name = "Data"
         WriteRes.ws = AppGlobals.app.ActiveWorkbook.ActiveSheet
@@ -1233,7 +1248,7 @@ Public Class UiGLM
         rr.writeToSheet(WriteRes, True)
     End Sub
 
-    Private Sub RunGLMNB2(MyData As glmData, bInitialValues As Boolean)
+    Private Sub RunGLMNB2(MyData As glmData, bInitialValues As Boolean, inputOperation As WindowsImportOperation)
         Dim lnk As Global.BESHStatNG.Core.regression.Link
         Dim alphaValue As Double = Me.spinBtnAlpha.Value
         Dim fitData(,) As Double = Nothing
@@ -1281,6 +1296,7 @@ Public Class UiGLM
 
         'Dump results
         Dim WriteRes As ExcelDnaResultWriter = New ExcelDnaResultWriter
+        inputOperation.Verify()
         WriteRes.wb = AppGlobals.app.Workbooks.Add()
         AppGlobals.app.ActiveWorkbook.ActiveSheet.name = "Data"
         WriteRes.ws = AppGlobals.app.ActiveWorkbook.ActiveSheet
@@ -1335,7 +1351,7 @@ Public Class UiGLM
         rr.writeToSheet(WriteRes, True)
     End Sub
 
-    Private Sub RunGLM(MyData As glmData, bInitialValues As Boolean)
+    Private Sub RunGLM(MyData As glmData, bInitialValues As Boolean, inputOperation As WindowsImportOperation)
         Dim fitGlm As GLM
         Dim alphaValue As Double = Me.spinBtnAlpha.Value
         Dim fitData(,) As Double = Nothing
@@ -1405,6 +1421,7 @@ Public Class UiGLM
 
         'Dump results
         Dim WriteRes As ExcelDnaResultWriter = New ExcelDnaResultWriter
+        inputOperation.Verify()
         WriteRes.wb = AppGlobals.app.Workbooks.Add()
         AppGlobals.app.ActiveWorkbook.ActiveSheet.name = "Data"
         WriteRes.ws = AppGlobals.app.ActiveWorkbook.ActiveSheet

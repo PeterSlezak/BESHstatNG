@@ -27,6 +27,8 @@ Public Class Ui22MultivariateControlCharts
     Private pColumnInfo As New Dictionary(Of String, VarColumnInfo)(StringComparer.Ordinal)
     Private pCancelRequested As Boolean
     Private pBusy As Boolean
+    Private pInputOperation As ControlChartInputOperation
+    Private pInputGeneration As Long
     Private pSuppressUiEvents As Boolean
     Private pAllowPseudoInverseBeforeGeneralizedVariance As Nullable(Of Boolean)
     Private ReadOnly pToolTip As New ToolTip()
@@ -1025,27 +1027,84 @@ Public Class Ui22MultivariateControlCharts
     End Sub
 
     Private Function ReadSelectedNumericRange() As Double(,)
-        If AppGlobals.app Is Nothing Then Throw New InvalidOperationException("Excel is not available.")
-        Dim selectedRange As InteropExcel.Range = TryCast(AppGlobals.app.Selection, InteropExcel.Range)
-        If selectedRange Is Nothing Then Throw New ArgumentException("Select an Excel range containing numeric values first.")
-        If selectedRange.Areas.Count <> 1 Then Throw New ArgumentException("Select one contiguous Excel range.")
-        Dim rows As Integer = selectedRange.Rows.Count
-        Dim columns As Integer = selectedRange.Columns.Count
-        Dim result(rows - 1, columns - 1) As Double
-        Dim raw As Object = selectedRange.Value2
-        If rows = 1 AndAlso columns = 1 Then
-            result(0, 0) = RequiredNumericValue(raw, "Selected cell")
-            Return result
-        End If
-        Dim matrix As Object(,) = TryCast(raw, Object(,))
-        If matrix Is Nothing Then Throw New ArgumentException("Excel did not return the selected range as a matrix.")
-        For r As Integer = 0 To rows - 1
-            For c As Integer = 0 To columns - 1
-                result(r, c) = RequiredNumericValue(matrix(r + 1, c + 1),
-                    "Selected cell " & (r + 1).ToString() & ", " & (c + 1).ToString())
+        Try
+            If AppGlobals.app Is Nothing Then Throw New InvalidOperationException("Excel is not available.")
+            Dim selectedRange As InteropExcel.Range = TryCast(AppGlobals.app.Selection, InteropExcel.Range)
+            If selectedRange Is Nothing Then Throw New ArgumentException("Select an Excel range containing numeric values first.")
+            If selectedRange.Areas.Count <> 1 Then Throw New ArgumentException("Select one contiguous Excel range.")
+            Dim selectedSheet = DirectCast(selectedRange.Worksheet, InteropExcel.Worksheet)
+            Dim selectedBook = DirectCast(selectedSheet.Parent, InteropExcel.Workbook)
+            Dim expected = ExcelDnaSharedApplicationAdapter.ToRangeReference(selectedRange)
+            Dim verify As System.Action = Sub()
+                If Me.IsDisposed OrElse pCancelRequested Then Throw New OperationCanceledException("The historical SPC import was cancelled.")
+                If Not Object.ReferenceEquals(selectedBook.Application.Workbooks.Item(expected.WorkbookName), selectedBook) OrElse
+                    Not Object.ReferenceEquals(selectedBook.Worksheets.Item(expected.WorksheetName), selectedSheet) Then Throw New ArgumentException("The historical SPC input is no longer available.")
+                ExcelDnaSharedApplicationAdapter.VerifyReference(expected, ExcelDnaSharedApplicationAdapter.ToRangeReference(selectedRange))
+            End Sub
+            pCancelRequested = False
+            Dim planning = WindowsInputRanges.PlanningReference(expected, CInt(selectedSheet.Rows.Count))
+            Return AcquireHistoricalValues(planning, Function() ExcelDnaDataImporter.LastOccupiedRow(selectedRange),
+                Function(reference)
+                    verify()
+                    Dim source = selectedSheet.Range(reference.Address)
+                    Dim identity = ExcelDnaSharedApplicationAdapter.ToRangeReference(source)
+                    ExcelDnaSharedApplicationAdapter.VerifyReference(reference, identity)
+                    Dim raw = source.Value2
+                    verify()
+                    ExcelDnaSharedApplicationAdapter.VerifyReference(identity, ExcelDnaSharedApplicationAdapter.ToRangeReference(source))
+                    Return raw
+                End Function, verify)
+        Catch ex As COMException
+            Throw New ArgumentException("The selected historical SPC input is unavailable; select the range again and retry.", ex)
+        End Try
+    End Function
+
+    ''' <summary>Actual historical mean/covariance acquisition: preserve bounded
+    ''' rectangles, bound whole-height selections, then reject oversize before values.</summary>
+    Friend Shared Function AcquireHistoricalValues(selected As SpreadsheetRangeReference, lastOccupied As Func(Of Integer),
+                                                   readValues As Func(Of SpreadsheetRangeReference, Object), checkpoint As System.Action) As Double(,)
+        Try
+            If selected Is Nothing OrElse lastOccupied Is Nothing OrElse readValues Is Nothing Then Throw New ArgumentNullException("selected")
+            Dim reference = ExcelDnaSharedApplicationAdapter.ValidateAcquisitionReference(selected)
+            checkpoint?.Invoke()
+            Dim minimum As New InputAcquisitionBudget()
+            minimum.AddRange(1, reference.ColumnCount)
+            If reference.StartRow = 1 AndAlso reference.RowCount = SpreadsheetRangeAddress.ExcelMaxRows Then
+                Dim last = lastOccupied()
+                checkpoint?.Invoke()
+                If last < 1 OrElse last > SpreadsheetRangeAddress.ExcelMaxRows Then Throw New ArgumentException("Invalid occupied historical SPC row bound.")
+                Dim worksheetId = reference.WorksheetId, selectionId = reference.SelectionId
+                reference = SpreadsheetRangeReference.FromAddress(
+                    ExcelDnaSharedApplicationAdapter.BoundedCoordinateAddress(1, reference.StartColumn, last, reference.ColumnCount),
+                    reference.WorksheetName, reference.WorkbookName)
+                reference.WorksheetId = worksheetId : reference.SelectionId = selectionId
+            End If
+            Dim budget As New InputAcquisitionBudget()
+            budget.AddRange(reference.RowCount, reference.ColumnCount)
+            checkpoint?.Invoke()
+            Dim request = ExcelDnaSharedApplicationAdapter.ValidateAcquisitionReference(reference)
+            Dim raw = readValues(request)
+            checkpoint?.Invoke()
+            ExcelDnaSharedApplicationAdapter.VerifyReference(reference, ExcelDnaSharedApplicationAdapter.ValidateAcquisitionReference(request))
+            Dim rows = reference.RowCount, columns = reference.ColumnCount
+            Dim result(rows - 1, columns - 1) As Double
+            If rows = 1 AndAlso columns = 1 AndAlso Not TypeOf raw Is Array Then
+                result(0, 0) = RequiredNumericValue(raw, "Selected cell")
+                Return result
+            End If
+            Dim matrix As Object(,) = TryCast(raw, Object(,))
+            If matrix Is Nothing OrElse matrix.GetLength(0) <> rows OrElse matrix.GetLength(1) <> columns Then Throw New ArgumentException("Excel did not return the selected range as the expected matrix.")
+            For r As Integer = 0 To rows - 1
+                For c As Integer = 0 To columns - 1
+                    budget.Checkpoint()
+                    result(r, c) = RequiredNumericValue(matrix(r + matrix.GetLowerBound(0), c + matrix.GetLowerBound(1)),
+                        "Selected cell " & (r + 1).ToString() & ", " & (c + 1).ToString())
+                Next
             Next
-        Next
-        Return result
+            Return result
+        Catch ex As COMException
+            Throw New ArgumentException("The selected historical SPC input is unavailable; select the range again and retry.", ex)
+        End Try
     End Function
 
     Private Shared Function RequiredNumericValue(value As Object, label As String) As Double
@@ -1130,7 +1189,7 @@ Public Class Ui22MultivariateControlCharts
             If stageInfo Is Nothing AndAlso phaseInfo Is Nothing Then
                 Throw New ArgumentException("Select a stage identifier column, a Phase I/Phase II column, or both.")
             End If
-            Dim context As InputRowContext = GetInputRowContext()
+            Dim context As InputRowContext = GetInputRowContext(additionalColumns:={stageInfo, phaseInfo})
             Dim rowStages As String() = If(stageInfo Is Nothing, Nothing,
                                            ReadTextColumn(stageInfo, context.FirstRow, context.LastRow))
             Dim rowPhases As String() = If(phaseInfo Is Nothing, Nothing,
@@ -1173,7 +1232,7 @@ Public Class Ui22MultivariateControlCharts
             Dim indicatorInfo As VarColumnInfo = OptionalComboColumn(cbExclusionColumn)
             If indicatorInfo Is Nothing Then Throw New ArgumentException("Select an exclusion indicator column.")
             Dim reasonInfo As VarColumnInfo = OptionalComboColumn(cbExclusionReasonColumn)
-            Dim context As InputRowContext = GetInputRowContext()
+            Dim context As InputRowContext = GetInputRowContext(additionalColumns:={indicatorInfo, reasonInfo})
             Dim indicators As Object() = ReadObjectColumn(indicatorInfo, context.FirstRow, context.LastRow)
             Dim reasons As String() = If(reasonInfo Is Nothing, Nothing,
                                          ReadTextColumn(reasonInfo, context.FirstRow, context.LastRow))
@@ -1215,7 +1274,7 @@ Public Class Ui22MultivariateControlCharts
 
     Private Function BuildRequest() As SpcMultivariateRequest
         ValidateSelections()
-        Dim context As InputRowContext = GetInputRowContext()
+        Dim context As InputRowContext = GetInputRowContext(includeDataColumns:=True)
         Dim variableInfos As List(Of VarColumnInfo) = RoleColumnInfos(lbVariables)
         Dim measurements(context.RowCount - 1, variableInfos.Count - 1) As Double
         Dim variableNames(variableInfos.Count - 1) As String
@@ -1325,7 +1384,7 @@ Public Class Ui22MultivariateControlCharts
         If list.Items.Count <> 1 Then Throw New ArgumentException("Select exactly one " & roleName & " column.")
     End Sub
 
-    Private Function GetInputRowContext() As InputRowContext
+    Private Function GetInputRowContext(Optional includeDataColumns As Boolean = False, Optional additionalColumns As IEnumerable(Of VarColumnInfo) = Nothing) As InputRowContext
         If lbVariables.Items.Count = 0 Then Throw New ArgumentException("Select the measurement variables first.")
         Dim required As List(Of VarColumnInfo) = RoleColumnInfos(lbVariables)
         Dim grouped As Boolean = IsGroupedStructure()
@@ -1334,9 +1393,30 @@ Public Class Ui22MultivariateControlCharts
             required.Add(ColumnInfo(CStr(lbSubgroupID.Items(0))))
         End If
         Dim firstRow As Integer = SpcInputPointPolicy.FirstDataRow(required.Select(Function(info) info.HasHeader))
-        Dim lastRow As Integer = required.Max(Function(info) LastUsedRow(info.ColumnNumber))
-        If lastRow < firstRow Then Throw New ArgumentException("The selected columns contain no data rows.")
-        Dim rowCount As Integer = lastRow - firstRow + 1
+        Dim payload As New List(Of VarColumnInfo)
+        If includeDataColumns Then
+            payload.AddRange(required)
+            If lbLabels.Items.Count = 1 Then payload.Add(ColumnInfo(CStr(lbLabels.Items(0))))
+            If lbSequence.Items.Count = 1 Then payload.Add(ColumnInfo(CStr(lbSequence.Items(0))))
+        End If
+        If grouped Then payload.Add(ColumnInfo(CStr(lbSubgroupID.Items(0))))
+        If additionalColumns IsNot Nothing Then payload.AddRange(additionalColumns.Where(Function(info) info IsNot Nothing))
+        If Not pBusy Then pCancelRequested = False
+        pInputGeneration += 1
+        Dim verify = InputIdentityCheckpoint()
+        Dim selectedSheet = pWorksheet
+        pInputOperation = ControlChartInputOperation.Plan(firstRow, required.Select(Function(info) info.ColumnNumber).ToArray(),
+            payload.Select(Function(info) info.ColumnNumber).ToArray(), AddressOf LastUsedRow,
+            Function(column, first, last)
+                verify()
+                Dim source = selectedSheet.Range(selectedSheet.Cells(first, column), selectedSheet.Cells(last, column))
+                Dim expected = ExcelDnaSharedApplicationAdapter.ToRangeReference(source)
+                Dim raw = source.Value2
+                verify()
+                ExcelDnaSharedApplicationAdapter.VerifyReference(expected, ExcelDnaSharedApplicationAdapter.ToRangeReference(source))
+                Return raw
+            End Function, verify)
+        Dim lastRow As Integer = pInputOperation.LastRow
         Dim subgroupIds As String() = Nothing
         If grouped Then subgroupIds = ReadTextColumn(ColumnInfo(CStr(lbSubgroupID.Items(0))), firstRow, lastRow)
         Dim pointMap = SpcMultivariatePointMapPolicy.FromWorksheetRows(firstRow, lastRow, grouped, subgroupIds)
@@ -1427,26 +1507,37 @@ Public Class Ui22MultivariateControlCharts
     End Function
 
     Private Function LastUsedRow(columnNumber As Integer) As Integer
-        Dim finalCell As InteropExcel.Range = DirectCast(pWorksheet.Cells(pWorksheet.Rows.Count, columnNumber), InteropExcel.Range)
-        Return finalCell.End(InteropExcel.XlDirection.xlUp).Row
+        Dim letter = SpreadsheetRangeAddress.ColumnLetters(columnNumber)
+        Return ExcelDnaDataImporter.LastOccupiedRow(pWorksheet.Range(letter & ":" & letter))
+    End Function
+
+    Private Function InputIdentityCheckpoint() As System.Action
+        Try
+            Dim sheet = pWorksheet, book = pWorkbook
+            If sheet Is Nothing OrElse book Is Nothing Then Throw New ArgumentException("Select a source worksheet.")
+            Dim bookName = book.Name, sheetName = sheet.Name, codeName = sheet.CodeName
+            Dim generation = pInputGeneration
+            Return Sub()
+                Try
+                    If pCancelRequested Then Throw New OperationCanceledException("The SPC input acquisition was cancelled.")
+                    If Me.IsDisposed OrElse pInputGeneration <> generation OrElse Not Object.ReferenceEquals(pWorksheet, sheet) OrElse Not Object.ReferenceEquals(pWorkbook, book) OrElse
+                        Not String.Equals(book.Name, bookName, StringComparison.Ordinal) OrElse Not String.Equals(sheet.Name, sheetName, StringComparison.Ordinal) OrElse
+                        Not String.Equals(sheet.CodeName, codeName, StringComparison.Ordinal) OrElse Not Object.ReferenceEquals(sheet.Parent, book) OrElse
+                        Not Object.ReferenceEquals(book.Application.Workbooks.Item(bookName), book) OrElse Not Object.ReferenceEquals(book.Worksheets.Item(sheetName), sheet) Then
+                        Throw New ArgumentException("The selected SPC workbook or worksheet changed; reload the source columns.")
+                    End If
+                Catch ex As COMException
+                    Throw New ArgumentException("The selected SPC input is unavailable; reload the source columns and retry.", ex)
+                End Try
+            End Sub
+        Catch ex As COMException
+            Throw New ArgumentException("The selected SPC input is unavailable; reload the source columns and retry.", ex)
+        End Try
     End Function
 
     Private Function ReadObjectColumn(info As VarColumnInfo, firstRow As Integer, lastRow As Integer) As Object()
-        Dim count As Integer = lastRow - firstRow + 1
-        Dim result(count - 1) As Object
-        Dim range As InteropExcel.Range = pWorksheet.Range(pWorksheet.Cells(firstRow, info.ColumnNumber),
-                                                     pWorksheet.Cells(lastRow, info.ColumnNumber))
-        Dim raw As Object = range.Value2
-        If count = 1 Then
-            result(0) = NormalizeWorksheetValue(raw)
-        Else
-            Dim matrix As Object(,) = TryCast(raw, Object(,))
-            If matrix Is Nothing Then Throw New InvalidOperationException("Excel did not return a column matrix for " & info.DisplayText & ".")
-            For i As Integer = 0 To count - 1
-                result(i) = NormalizeWorksheetValue(matrix(i + 1, 1))
-            Next
-        End If
-        Return result
+        If pInputOperation Is Nothing OrElse pInputOperation.FirstRow <> firstRow OrElse pInputOperation.LastRow <> lastRow Then Throw New ArgumentException("Refresh the SPC input acquisition plan.")
+        Return pInputOperation.Read(info.ColumnNumber).Select(AddressOf NormalizeWorksheetValue).ToArray()
     End Function
 
     Private Function ReadNumericColumn(info As VarColumnInfo, firstRow As Integer, lastRow As Integer) As Double()
@@ -1492,11 +1583,12 @@ Public Class Ui22MultivariateControlCharts
     Private Sub btCompute_Click(sender As Object, e As System.EventArgs) Handles btCompute.Click
         If pBusy Then Return
         Try
-            If pWorkbook IsNot Nothing Then pWorkbook.Activate()
+            pCancelRequested = False
             Dim request As SpcMultivariateRequest = BuildRequest()
             BeginComputation()
             Dim result As SpcMultivariateFitResult = SpcMultivariate.Fit(request, AddressOf CancellationRequested)
             If pCancelRequested Then Throw New OperationCanceledException("The multivariate SPC calculation was cancelled.")
+            pInputOperation.Verify()
             WriteResultsToNewWorkbook(result)
             ProgressBar.Style = ProgressBarStyle.Blocks
             ProgressBar.Value = 100

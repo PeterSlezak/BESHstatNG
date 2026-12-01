@@ -415,3 +415,8 @@ VarCorr(m)        # variance components (REML), may differ from method-of-moment
 - [Kruskal–Wallis Test (nonparametric one-way)](kruskal-wallis-test.md)
 - [Home](../index.md)
 
+## Windows column selection — Group, nested ID and values
+
+Use group and nested-ID columns with the value column(s) on the same worksheet rows. For headers in A1:C1 and observations through row 7, whole A:A/B:B/C:C selections acquire the corresponding bounded A1:A7/B1:B7/C1:C7 inputs. Text IDs, original group order and the existing missing-row policy remain in effect.
+
+See [whole-column selection, headers, size limits and output anchors](../data-selection.md#whole-columns-in-windows-dialogs). Native Excel selection/placement remains an owner check.

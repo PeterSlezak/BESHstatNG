@@ -343,6 +343,17 @@
     <Compile Include="src\SpreadsheetTransportAdapterTests.vb" />
     <Compile Include="src\SpreadsheetTransportLeaseTests.vb" />
     <Compile Include="src\PhysicalImporterTests.vb" />
+    <Compile Include="src\WholeColumnImportPlanningTests.vb" />
+    <Compile Include="src\ModelInputAcquisitionTests.vb" />
+    <Compile Include="src\WholeColumnPlotInputTests.vb" />
+    <Compile Include="src\ControlChartAcquisitionTests.vb" />
+    <Compile Include="src\MultivariatePlotInputAcquisitionTests.vb" />
+    <Compile Include="src\RefEditFormAcquisitionTests.vb" />
+    <Compile Include="src\WholeColumnTableFormTests.vb" />
+    <Compile Include="src\HeaderDiscoveryAcquisitionTests.vb" />
+    <Compile Include="src\RefEditInputOwnerTests.vb" />
+    <Compile Include="src\ViolinIdentifierAcquisitionTests.vb" />
+    <Compile Include="src\FormSelectionGenerationTests.vb" />
     <Compile Include="..\BESHStat.Core.Tests\src\StatTests\ContingencyIntervalReferences.vb">
       <Link>TestSupport\ContingencyIntervalReferences.vb</Link>
     </Compile>

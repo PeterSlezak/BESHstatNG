@@ -589,3 +589,9 @@ A practical workflow is often to report both:
 - [Intraclass Correlation Coefficients](intraclass-correlation-coefficients.md)
 - [Resampling in BESH Stat NG](resampling.md)
 - [Home](../index.md)
+
+## Windows column selection — X/Y and observation-specific SD columns
+
+Use headers X,Y,SDx,SDy in A1:D1. For complete X/Y pairs on rows 2 and 5, the observation-specific SD mode takes SDx/SDy from rows 2 and 5 too. Equal counts on different physical rows do not establish alignment; a missing SD on an admitted pair row is diagnosed. Whole-column and equivalent bounded roles use the same admitted data.
+
+See [whole-column selection, headers, size limits and output anchors](../data-selection.md#whole-columns-in-windows-dialogs). Native Excel selection/placement remains an owner check.

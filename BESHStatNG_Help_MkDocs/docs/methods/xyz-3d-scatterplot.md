@@ -649,3 +649,9 @@ As with the sphere:
 
 - [Scatter Plot Matrix](scatter-plot-matrix.md)
 - [Home](../index.md)
+
+## Windows column selection — Coordinate, object and animation inputs
+
+Select X,Y,Z columns on matching physical rows; group and label inputs follow those same rows. For data through row 7, A:C whole columns are equivalent to A1:C7. Optional object tables and six-column animation settings keep independent extents and are included in upfront combined size validation before any selected role is read.
+
+See [whole-column selection, headers, size limits and output anchors](../data-selection.md#whole-columns-in-windows-dialogs). Native Excel selection/placement remains an owner check.

@@ -1,4 +1,4 @@
-﻿Imports BESHStatNG.Core
+Imports BESHStatNG.Core
 Imports BESHStatNG.Core.DataManagement
 Imports BESHStatNG.Core.equivalencetests
 Imports BESHStatNG.Core.parametric
@@ -10,6 +10,8 @@ Imports BESHStatNG.Excel.Common
 Imports System.Windows.Forms
 
 Public Class UibyID
+    Private inputContextCheck As System.Action
+    Friend Property GroupedColumnOperationFactory As Func(Of String(), WindowsImportOperation)
     Private dunnettInitialized As Boolean
     Private dunnettIsAnova As Boolean
     Private dunnettChoiceVersion As Object
@@ -196,9 +198,9 @@ Public Class UibyID
             pilotWorkbook = owner
             run.Lifecycle.Watch(Function() WindowsDocumentLifecycle.Observe(app, owner, Nothing), requiresWorksheet:=False)
         Else
-            pilotWorksheet = WorksheetFromRefAdress(Me.RefEditOutput.Address, If(Me.RefEditOutput.ExcelWorkBook, owner))
+            pilotWorksheet = WorksheetFromRefAdress(Me.RefEditOutput.OutputAddress(), If(Me.RefEditOutput.ExcelWorkBook, owner))
             pilotWorkbook = DirectCast(pilotWorksheet.Parent, Workbook)
-            Dim region As Range = pilotWorksheet.Range(Me.RefEditOutput.Address)
+            Dim region As Range = pilotWorksheet.Range(Me.RefEditOutput.OutputAddress())
             pilotTarget.StartRow = region.Row : pilotTarget.StartColumn = region.Column
             pilotTarget.WorksheetName = pilotWorksheet.Name
             Dim boundBook = pilotWorkbook, boundSheet = pilotWorksheet
@@ -208,6 +210,7 @@ Public Class UibyID
     End Sub
 
     Private Sub EnsurePilotAcquisition()
+        inputContextCheck?.Invoke()
         If executionRun Is Nothing Then Return
         executionRun.Lifecycle.EnsureCurrent()
         ' The existing importer resolves legacy sheet-qualified strings in the active book.
@@ -431,9 +434,8 @@ Public Class UibyID
         Dim roles = UnivariateSelectionPolicy.InputRoles(
             Me.Tag = HelpTopic.MannWhitneyTest Or Me.Tag = HelpTopic.UnpairedTTest Or Me.Tag = HelpTopic.ROCCurve,
             Me.optByID.Checked)
-        Dim groupedPilot = Me.Tag = HelpTopic.OneWayANOVA OrElse Me.Tag = HelpTopic.KruskalWallisTest OrElse Me.Tag = HelpTopic.MannWhitneyTest OrElse Me.Tag = HelpTopic.HomogeneityOfVariance
-        Dim input1 = If(groupedPilot AndAlso roles.FirstInputRequired, Me.RefEdit1.InputAddress(), Me.RefEdit1.Address)
-        Dim input2 = If(groupedPilot, Me.RefEdit2.InputAddress(), Me.RefEdit2.Address)
+        Dim input1 = If(roles.FirstInputRequired, Me.RefEdit1.InputAddress(), Me.RefEdit1.Address)
+        Dim input2 = Me.RefEdit2.InputAddress()
         If roles.FirstInputRequired Then
             If invalidReference(input1, roles.InputsMustBeSingleColumn) Then
                 Me.TabControl1.SelectedIndex = 0
@@ -455,7 +457,7 @@ Public Class UibyID
         End If
 
         If includeOutput AndAlso Me.optOutputRange.Checked Then
-            If invalidReference(Me.RefEditOutput.Address, False) Then
+            If invalidReference(Me.RefEditOutput.OutputAddress(), False) Then
                 Me.TabControl1.SelectedIndex = 0
                 RefEditReset(Me.RefEditOutput)
                 bOut = True
@@ -464,50 +466,7 @@ Public Class UibyID
         Return bOut
     End Function
 
-    Private Function getData2Groups(ByRef strErr As String) As TwoGroupsData
-        If Me.Tag = HelpTopic.MannWhitneyTest Then Return AcquireMannWhitneyInput(strErr)
-        Dim out = New TwoGroupsData
-        Dim columData = New DataObj, columData2 = New DataObj
-        'for by ID declarations
-        Dim refId As String, refData As String, refFinal As String
-        Dim groupIDs() As Object
 
-        If Me.optByColumn.Checked Then
-            'Group by Column
-            ExcelDnaDataImporter.ImportInto(columData, prepareRef2D(Me.RefEdit1.Address), True)
-            ExcelDnaDataImporter.ImportInto(columData2, prepareRef2D(Me.RefEdit2.Address), True)
-
-            out.X1 = Global.BESHStatNG.Core.DataManagement.ArrayUtilities.GetColumn(columData.DataDbl, 0)
-            out.X2 = Global.BESHStatNG.Core.DataManagement.ArrayUtilities.GetColumn(columData2.DataDbl, 0)
-            out.name1 = columData.varNames(0)
-            out.name2 = columData2.varNames(0)
-        Else
-            'Group by identifier. We expect only two groups for Mann-Whitney test
-            If WorksheetNameFromRefAdress(Me.RefEdit1.Address, True) <> WorksheetNameFromRefAdress(Me.RefEdit2.Address, True) Then
-                CoreServices.Errors.LogAndThrow(New ArgumentException("Input reference range adresses are from different sheets. Input can be only from one sheet."))
-            End If
-
-            refId = prepareRef2D(Me.RefEdit1.Address)
-            refData = prepareRef2D(Me.RefEdit2.Address)
-            'join reference address into one (remove sheet name from the second and concatenate).
-            'Data can be only form one sheet because of the above check
-            refFinal = refId & ", " & Replace(refData, WorksheetNameFromRefAdress(refData, True) & "!", String.Empty) 'Remove "Sheet1!" from string
-            ExcelDnaDataImporter.ImportInto(columData, refFinal, True, 0)
-
-            'get unique group IDs
-
-            groupIDs = Global.BESHStatNG.Core.DataManagement.ArrayUtilities.GetColumn(columData.FinalData, 0).Distinct().ToArray()
-            If groupIDs.Length <> 2 Then strErr = "Number Of groups must be eq 2"
-
-            Dim coljagged()() As Double = columData.DataByID2ByColumn()
-            out.X1 = coljagged(0)
-            out.X2 = coljagged(1)
-            out.name1 = CStr(groupIDs(0))
-            out.name2 = CStr(groupIDs(1))
-        End If
-
-        Return out
-    End Function
 
     Friend Function AcquireMannWhitneyInput(ByRef errorText As String) As TwoGroupsData
         'Use the accepted selected-column Find/physical-row importer, including full columns.
@@ -569,11 +528,11 @@ Public Class UibyID
                     sources.Add(document.Watch(Function() WindowsDocumentLifecycle.Observe(AppGlobals.app, firstBook, firstSheet)))
                 End If
                 optionalOutputKind = SelectedOptionalDestination()
-                optionalOutputAddress = Me.RefEditOutput.Address
+                optionalOutputAddress = Me.RefEditOutput.OutputAddress()
                 optionalOutputBook = DirectCast(AppGlobals.app.ActiveWorkbook, Workbook)
                 optionalOutputSheet = Nothing
                 If Not Me.optWorkbook.Checked AndAlso Not Me.optWorksheet.Checked Then
-                    Dim targetSheet = WorksheetFromRefAdress(Me.RefEditOutput.Address, Me.RefEditOutput.ExcelWorkBook)
+                    Dim targetSheet = WorksheetFromRefAdress(Me.RefEditOutput.OutputAddress(), Me.RefEditOutput.ExcelWorkBook)
                     Dim targetBook = DirectCast(targetSheet.Parent, Workbook)
                     optionalOutputBook = targetBook : optionalOutputSheet = targetSheet
                     destination.Watch(Function() WindowsDocumentLifecycle.Observe(AppGlobals.app, targetBook, targetSheet))
@@ -668,8 +627,8 @@ Public Class UibyID
                 executionRun?.Checkpoint(ExecutionStage.Acquisition)
                 EnsurePilotAcquisition()
             End Sub)
-        If Me.Tag=HelpTopic.UnivariateOutliers AndAlso Me.optGrubbs.Checked Then Return WindowsGrubbsInput.Acquire(Me.optByID.Checked,groupAddress,dataAddress,reader.WorkbookName,AddressOf reader.Read,strErr)
-        Return WindowsInputRanges.AcquireGrouped(Me.optByID.Checked, groupAddress, dataAddress, reader.WorkbookName, AddressOf reader.Read, strErr)
+        If Me.Tag=HelpTopic.UnivariateOutliers AndAlso Me.optGrubbs.Checked Then Return WindowsGrubbsInput.Acquire(Me.optByID.Checked,groupAddress,dataAddress,reader.WorkbookName,AddressOf reader.Read,strErr,TryCast(reader,IColumnBounds))
+        Return WindowsInputRanges.AcquireGrouped(Me.optByID.Checked, groupAddress, dataAddress, reader.WorkbookName, AddressOf reader.Read, strErr,TryCast(reader,IColumnBounds))
     End Function
 
     Friend NotInheritable Class GroupedContinuousInputData
@@ -688,8 +647,8 @@ Public Class UibyID
         Return Me.getGroupedContinuousDataById(strErr)
     End Function
 
-    ''' <summary>The categorical histogram alone uses selected-workbook bounded column transport.
-    ''' Existing violin acquisition and its explicit header policy remain separate.</summary>
+    ''' <summary>Categorical histogram acquisition retains its selected-workbook transport
+    ''' and explicit header policy; violin uses its preflighted form operation below.</summary>
     Private Function AcquireCategoricalHistogramInput(ByRef strErr As String) As GroupedContinuousInputData
         EnsurePilotAcquisition()
         Dim dataAddress = Me.RefEdit2.InputAddress(), groupAddress = If(Me.optByID.Checked, Me.RefEdit1.InputAddress(), "")
@@ -757,47 +716,25 @@ Public Class UibyID
     End Function
 
     Private Function getGroupedContinuousDataByColumn(ByRef strErr As String) As GroupedContinuousInputData
-        'Wide layout: each selected worksheet column is one group. Missing values
-        'are handled independently within each column, so rows do not need to be
-        'paired across groups. This path is shared by violin plots and categorical
-        'histograms.
-        Dim dataWorksheet As Worksheet = WorksheetFromRefAdress(Me.RefEdit2.Address, Me.RefEdit2.ExcelWorkBook)
-        Dim ref As String = prepareRef2D(Me.RefEdit2.Address, Me.RefEdit2.ExcelWorkBook)
-        Dim colList() As String = ColumListFromRefAdress(Me.RefEdit2.Address, Me.RefEdit2.ExcelWorkBook)
-
-        If colList Is Nothing OrElse colList.Length = 0 Then
-            strErr = "Select at least one continuous data column."
-            Return Nothing
-        End If
-
-        Dim values As New List(Of Double)()
-        Dim groups As New List(Of Object)()
+        Dim selected = WindowsInputRanges.Columns(Me.RefEdit2.InputAddress())
+        Dim references = selected.Select(Function(column) WindowsInputRanges.Qualified(column)).ToArray()
+        Dim operation = If(GroupedColumnOperationFactory IsNot Nothing, GroupedColumnOperationFactory(references),
+            ExcelDnaDataImporter.PrepareImports(references, references.Select(Function(address) True).ToArray(), Me.RefEdit2.ExcelWorkBook,
+                checkpoint:=Sub() EnsurePilotAcquisition()))
+        Dim values As New List(Of Double), groups As New List(Of Object)
         Dim usedGroupNames As New Dictionary(Of String, Integer)(StringComparer.CurrentCultureIgnoreCase)
-
-        For i As Integer = 0 To colList.Length - 1
-            Dim columnAddress As String = LTrim$(colList(i))
-            Dim columnRef As String = WorksheetNameFromRefAdress(ref, True, Me.RefEdit2.ExcelWorkBook) & "!" & columnAddress
+        For index = 0 To selected.Length - 1
             Dim columnData As New DataObj
-            ExcelDnaDataImporter.ImportInto(columnData, columnRef, True)
-
-            'Completely empty/non-numeric columns are simply omitted, matching the
-            'existing multiple-groups by-column import behaviour.
-            If columnData.bZeroValid OrElse columnData.FinalData Is Nothing OrElse columnData.nRows = 0 Then
-                Continue For
-            End If
-            If columnData.nCols <> 1 Then
-                strErr = "Each by-column input must resolve to a single worksheet column."
-                Return Nothing
-            End If
-
-            Dim sourceRange As Range = dataWorksheet.Range(columnAddress)
-            Dim firstRowIsTextLabel As Boolean = False
-            Dim groupName As String = ResolveGroupedColumnName(sourceRange, firstRowIsTextLabel)
+            operation.ImportInto(index, columnData)
+            If columnData.bZeroValid OrElse columnData.FinalData Is Nothing OrElse columnData.nRows = 0 Then Continue For
+            Dim firstValue = columnData.CoreTable.ObjectMatrix(0, 0)
+            Dim firstRowIsTextLabel = TypeOf firstValue Is String AndAlso CStr(firstValue).Trim() <> ""
+            Dim groupName = If(firstRowIsTextLabel, CStr(firstValue).Trim(), SpreadsheetRangeAddress.ColumnLetters(selected(index).StartColumn))
             groupName = MakeUniqueGroupedColumnName(groupName, usedGroupNames)
-
             AppendGroupedColumnObservations(columnData, firstRowIsTextLabel,
-                                            If(firstRowIsTextLabel, sourceRange.Row, 0), groupName, values, groups)
+                If(firstRowIsTextLabel, selected(index).StartRow, 0), groupName, values, groups)
         Next
+        operation.Verify()
 
         If values.Count = 0 Then
             strErr = "No valid continuous observations were found in the selected columns."
@@ -834,28 +771,7 @@ Public Class UibyID
         Next
     End Sub
 
-    Private Shared Function ResolveGroupedColumnName(sourceRange As Range, ByRef firstRowIsTextLabel As Boolean) As String
-        firstRowIsTextLabel = False
-        If sourceRange Is Nothing Then Return "Group"
 
-        Dim firstCell As Range = DirectCast(sourceRange.Cells(1, 1), Range)
-        Dim firstValue As Object = ExcelDnaDataImporter.NormalizeExcelValue(firstCell.Value2)
-
-        'Any non-blank text in the first selected row is an explicit group label.
-        'A genuinely numeric first value remains data and falls back to the Excel
-        'column identifier (A, B, C, ...).
-        If TypeOf firstValue Is String Then
-            Dim textLabel As String = CStr(firstValue).Trim()
-            If textLabel <> String.Empty Then
-                firstRowIsTextLabel = True
-                Return textLabel
-            End If
-        End If
-
-        Dim entireColumnAddress As String = DirectCast(sourceRange.Cells(1, 1), Range).EntireColumn.Address(False, False)
-        Dim columnName As String = entireColumnAddress.Split(":"c)(0).Replace("$", String.Empty)
-        Return columnName
-    End Function
 
     Private Shared Function MakeUniqueGroupedColumnName(groupName As String, usedNames As Dictionary(Of String, Integer)) As String
         Dim baseName As String = If(String.IsNullOrWhiteSpace(groupName), "Group", groupName.Trim())
@@ -872,57 +788,65 @@ Public Class UibyID
     End Function
 
     Private Function getGroupedContinuousDataById(ByRef strErr As String) As GroupedContinuousInputData
-        'Resolve the ranges using the workbook associated with each RefEdit.
-        Dim groupWorksheet As Worksheet = WorksheetFromRefAdress(Me.RefEdit1.Address, Me.RefEdit1.ExcelWorkBook)
-        Dim dataWorksheet As Worksheet = WorksheetFromRefAdress(Me.RefEdit2.Address, Me.RefEdit2.ExcelWorkBook)
-        Dim groupWorkbook As Workbook = DirectCast(groupWorksheet.Parent, Workbook)
-        Dim dataWorkbook As Workbook = DirectCast(dataWorksheet.Parent, Workbook)
+        Try
+            Dim inputCheck = WindowsInputRanges.CaptureInputContext({Me.RefEdit1, Me.RefEdit2})
+            Dim checkpoint As System.Action = Sub()
+                                                  inputCheck()
+                                                  EnsurePilotAcquisition()
+                                              End Sub
+            checkpoint()
+            Dim groupAddress = Me.RefEdit1.InputAddress(), dataAddress = Me.RefEdit2.InputAddress()
+            Dim groupAreas = WindowsInputRanges.Areas(groupAddress), dataAreas = WindowsInputRanges.Areas(dataAddress)
+            If groupAreas.Length <> 1 OrElse dataAreas.Length <> 1 OrElse groupAreas(0).ColumnCount <> 1 OrElse dataAreas(0).ColumnCount <> 1 Then
+                strErr = "Each grouping/continuous input must be one continuous column range."
+                Return Nothing
+            End If
 
-        'Both variables must come from the same workbook and worksheet.
-        If Not String.Equals(groupWorkbook.FullName, dataWorkbook.FullName,
-                         StringComparison.OrdinalIgnoreCase) OrElse
-           Not String.Equals(groupWorksheet.Name, dataWorksheet.Name,
-                             StringComparison.OrdinalIgnoreCase) Then
+            Dim selectedBook = Me.RefEdit2.ExcelWorkBook, groupBook = Me.RefEdit1.ExcelWorkBook
+            If selectedBook IsNot Nothing Then
+                If groupBook Is Nothing OrElse Not Object.ReferenceEquals(groupBook, selectedBook) Then
+                    strErr = "Categorical and continuous variables must be on the same worksheet in the same workbook."
+                    Return Nothing
+                End If
+            ElseIf GroupedColumnOperationFactory Is Nothing OrElse groupBook IsNot Nothing Then
+                Throw New ArgumentException("The selected input workbook is unavailable; select both input columns again.")
+            End If
+            Dim bookName = If(selectedBook Is Nothing, dataAreas(0).WorkbookName, selectedBook.Name)
+            If String.IsNullOrWhiteSpace(bookName) Then Throw New ArgumentException("The selected input workbook must be explicit.")
+            Dim joined = WindowsInputRanges.JoinAlignedInputs({groupAddress, dataAddress}, bookName)
+            Dim groupReference = SpreadsheetRangeReference.FromAddress(WindowsInputRanges.Qualified(groupAreas(0), False))
+            Dim dataReference = SpreadsheetRangeReference.FromAddress(WindowsInputRanges.Qualified(dataAreas(0), False))
+            If selectedBook IsNot Nothing Then
+                Dim selectedSheet = WorksheetFromRefAdress(dataAddress, selectedBook)
+                Dim worksheetRows = CInt(selectedSheet.Rows.Count)
+                groupReference = WindowsInputRanges.PlanningReference(groupReference, worksheetRows)
+                dataReference = WindowsInputRanges.PlanningReference(dataReference, worksheetRows)
+            End If
+            If Not WindowsPlotInputPlan.CanShareRows(groupReference, dataReference) Then
+                strErr = "Categorical and continuous variable ranges must start on the same row and contain the same number of rows."
+                Return Nothing
+            End If
 
-            strErr = "Categorical and continuous variables must be on the same worksheet."
-            Return Nothing
-        End If
-
-        Dim groupRange As Range = groupWorksheet.Range(Me.RefEdit1.Address)
-        Dim dataRange As Range = dataWorksheet.Range(Me.RefEdit2.Address)
-
-        'Each input must be a single continuous range.
-        If groupRange.Areas.Count <> 1 OrElse dataRange.Areas.Count <> 1 Then
-            strErr = "Each grouping/continuous input must be one continuous column range."
-            Return Nothing
-        End If
-
-        'The categorical and continuous observations are paired row-by-row.
-        If groupRange.Row <> dataRange.Row OrElse groupRange.Rows.Count <> dataRange.Rows.Count Then
-            strErr = "Categorical and continuous variable ranges must start on the same row and contain the same number of rows."
-            Return Nothing
-        End If
-
-        Dim imported = New DataObj
-        Dim refId As String = prepareRef2D(Me.RefEdit1.Address)
-        Dim refData As String = prepareRef2D(Me.RefEdit2.Address)
-        Dim refFinal As String = refId & ", " & Replace(refData, WorksheetNameFromRefAdress(refData, True) & "!", String.Empty)
-
-        'The first imported column is categorical and may contain text;
-        'the second must be numeric.
-        ExcelDnaDataImporter.ImportInto(imported, refFinal, True, 0)
-
-        If imported.bZeroValid OrElse imported.FinalData Is Nothing OrElse imported.nRows = 0 Then
-            strErr = "No valid paired categorical/continuous observations were found."
-            Return Nothing
-        End If
-
-        If imported.nCols <> 2 Then
-            strErr = "This plot requires one grouping column and one continuous data column."
-            Return Nothing
-        End If
-
-        Return PrepareGroupedContinuousById(imported)
+            checkpoint()
+            Dim operation = If(GroupedColumnOperationFactory IsNot Nothing, GroupedColumnOperationFactory({joined}),
+                ExcelDnaDataImporter.PrepareImports({joined}, {True}, selectedBook, checkpoint:=checkpoint))
+            checkpoint()
+            Dim imported As New DataObj
+            operation.ImportInto(0, imported, 0)
+            operation.Verify()
+            checkpoint()
+            If imported.bZeroValid OrElse imported.FinalData Is Nothing OrElse imported.nRows = 0 Then
+                strErr = "No valid paired categorical/continuous observations were found."
+                Return Nothing
+            End If
+            If imported.nCols <> 2 Then
+                strErr = "This plot requires one grouping column and one continuous data column."
+                Return Nothing
+            End If
+            Return PrepareGroupedContinuousById(imported)
+        Catch ex As Runtime.InteropServices.COMException
+            Throw New ArgumentException("The selected grouping or continuous input is no longer available; select both columns again.", ex)
+        End Try
     End Function
 
     'Pure post-import preparation seam; no range acquisition or UI execution.
@@ -962,7 +886,7 @@ Public Class UibyID
         Dim enabledControls As New Dictionary(Of Control, Boolean)()
         Dim priorSynchronizationContext As System.Threading.SynchronizationContext = Nothing
         Dim installedUiContext As Boolean = False
-        If optionalChartRun IsNot Nothing Then Return
+        If optionalChartRun IsNot Nothing OrElse inputContextCheck IsNot Nothing Then Return
         Try
             If Me.Tag = HelpTopic.OneWayANOVA OrElse Me.Tag = HelpTopic.KruskalWallisTest Then
                 ' Excel-DNA shows this form modelessly from a Ribbon callback. It may
@@ -1002,6 +926,7 @@ Public Class UibyID
                     ShowPilotFault(UserFaultMapper.FromAnalysisFault(New AnalysisFault(AnalysisFaultCodes.InvalidRequest, "Invalid selection")), diagnostic)
                     Exit Sub
                 End If
+                inputContextCheck = CaptureFormInputContext()
                 BindPilotLifecycle(run)
                 ' Yield once with the normal message loop; all continuations retain UI ownership.
                 Await System.Threading.Tasks.Task.Yield()
@@ -1022,6 +947,7 @@ Public Class UibyID
                     Exit Sub
                 End If
             End If
+            If inputContextCheck Is Nothing Then inputContextCheck = CaptureFormInputContext()
             BeginOptionalChartRun()
             optionalChartRun?.EnsureCurrent()
             If diagnostic IsNot Nothing Then diagnostic.EnterStage("acquisition")
@@ -1043,7 +969,7 @@ Public Class UibyID
             ElseIf Me.Tag = HelpTopic.MannWhitneyTest Or Me.Tag = HelpTopic.UnpairedTTest Or Me.Tag = HelpTopic.ROCCurve Then
 
                 'Get Data
-                MWdata = If(Me.Tag = HelpTopic.MannWhitneyTest, Me.AcquireGuardedMannWhitney(errText), Me.getData2Groups(errText))
+                MWdata = If(Me.Tag = HelpTopic.MannWhitneyTest, Me.AcquireGuardedMannWhitney(errText), Me.AcquireMannWhitneyInput(errText))
                 optionalChartRun?.EnsureCurrent()
                 If errText <> String.Empty Then
                     MsgBox(errText, vbExclamation)
@@ -1127,6 +1053,7 @@ Public Class UibyID
                 CoreServices.Errors.LogAndThrow(ex, False, True)
             End If
         Finally
+            inputContextCheck = Nothing
             optionalChartRun?.Dispose() : optionalChartRun = Nothing
             optionalOutputBook = Nothing : optionalOutputSheet = Nothing
             If run IsNot Nothing Then
@@ -2190,7 +2117,7 @@ Public Class UibyID
 
     Friend Function AcquireGuardedMannWhitney(ByRef errorText As String) As TwoGroupsData
         optionalChartRun.EnsureCurrent()
-        Dim data = Me.getData2Groups(errorText)
+        Dim data = Me.AcquireMannWhitneyInput(errorText)
         optionalChartRun.EnsureCurrent()
         Return data
     End Function
@@ -2313,6 +2240,7 @@ Public Class UibyID
     Private Function GetSharedResultWriter(analysisId As String,
                                           result As Global.BESHStatNG.Excel.Common.SpreadsheetAnalysisResult,
                                           supplementary As List(Of ResultTable)) As ExcelDnaResultWriter
+        inputContextCheck?.Invoke()
         executionRun.Lifecycle.EnsureCurrent()
         Dim target As New SpreadsheetOutputTarget With {.Destination = pilotTarget.Destination,
             .WorksheetName = pilotTarget.WorksheetName, .StartRow = pilotTarget.StartRow, .StartColumn = pilotTarget.StartColumn}
@@ -2362,6 +2290,7 @@ Public Class UibyID
     End Function
 
     Private Function GetResultWriter() As ExcelDnaResultWriter
+        inputContextCheck?.Invoke()
         Dim WriteRes = New ExcelDnaResultWriter, rRange As Range
         If optionalChartRun IsNot Nothing Then
             optionalChartRun.EnsureCurrent()
@@ -2378,22 +2307,14 @@ Public Class UibyID
             End Sub)
             Return WriteRes
         End If
-        If Me.optWorkbook.Checked Then
-            WriteRes.wb = AppGlobals.app.Workbooks.Add()
-            WriteRes.ws = AppGlobals.app.ActiveWorkbook.ActiveSheet
-        ElseIf Me.optWorksheet.Checked Then
-            WriteRes.wb = AppGlobals.app.ActiveWorkbook
-            WriteRes.wb.Worksheets.Add()
-            WriteRes.ws = AppGlobals.app.ActiveWorkbook.ActiveSheet
-        Else
-            WriteRes.wb = AppGlobals.app.ActiveWorkbook
-            WriteRes.ws = WorksheetFromRefAdress(Me.RefEditOutput.Address)
-            rRange = WriteRes.ws.Range(Me.RefEditOutput.Address)
-            WriteRes.setRowPointer(rRange.Row)
-            WriteRes.setColumnPointer(rRange.Column)
-        End If
+        Return CreateRefEditResultWriter(Me.optWorkbook.Checked, Me.optWorksheet.Checked, Me.RefEditOutput, Me.RefEdit2.ExcelWorkBook)
+    End Function
 
-        Return WriteRes
+    Private Function CaptureFormInputContext() As System.Action
+        Dim selected As New List(Of Excel2007RefEdit) From {Me.RefEdit2}
+        Dim roles = UnivariateSelectionPolicy.InputRoles(Me.Tag = HelpTopic.MannWhitneyTest OrElse Me.Tag = HelpTopic.UnpairedTTest OrElse Me.Tag = HelpTopic.ROCCurve, Me.optByID.Checked)
+        If roles.FirstInputRequired Then selected.Add(Me.RefEdit1)
+        Return WindowsInputRanges.CaptureInputContext(selected)
     End Function
 
     Private Sub optOutputRange_Click(sender As Object, e As System.EventArgs) Handles optOutputRange.Click

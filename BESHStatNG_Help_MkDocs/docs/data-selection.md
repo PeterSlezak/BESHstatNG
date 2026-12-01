@@ -34,7 +34,7 @@ Whole-column input syntax is separate from output-anchor syntax. Dunnett's
 automatic Windows plot uses the same standard Excel MCP chart as Tukey–Kramer,
 with blue circles and capped custom horizontal error bars.
 
-BESHStatNG methods read data directly from the active workbook. From a user perspective there are two main input patterns:
+BESHStatNG methods read data from the workbook and worksheet selected in the dialog. A later change of the active workbook must not redirect an existing selection. From a user perspective there are two main input patterns:
 
 1. **Select a cell range** using the custom **RefEdit** control (most tests and plots)
 2. **Choose variables by column** from listboxes (regression-style workflows)
@@ -42,6 +42,56 @@ BESHStatNG methods read data directly from the active workbook. From a user pers
 This page explains both, plus the most common pitfalls (headers, missing values, text in numeric columns).
 
 ---
+
+## Whole columns in Windows dialogs
+
+Select a column by clicking its Excel column header, or type `A:A`, `$A:$A`,
+`A:B` or `$A:$B` in an input range picker. A qualified example is
+`'Joe''s data, run!'!A:B`; Excel doubles an apostrophe inside a quoted sheet
+name. When the sheet name is hidden in the picker, its captured sheet still
+owns the selection. Select the intended open workbook before choosing data;
+reselect a range if its workbook has closed or the dialog says the context changed.
+Typing an external reference does not open a workbook.
+
+Whole columns are read only through the last occupied row of the relevant
+selected columns. A formula returning `""` still occupies its cell; formatting
+alone or a value far below the data in an unrelated column does not extend the
+input. Empty and header-only columns still need enough admitted observations
+for the chosen method. Explicit bounded selections retain their selected rows,
+including trailing blanks. An offset selection ending at the bottom of the
+sheet remains explicit and may exceed the size limit.
+
+For example, enter headers `First`, `Second` in A1:B1 and the rows `(10,8)`,
+`(blank,6)`, `(20,blank)`, `(30,21)` in A2:B5. Paired input `A:A` and `B:B`
+is equivalent to A1:A5 and B1:B5: the complete pairs are worksheet rows 2 and 5,
+with first-minus-second differences 2 and 9. Missing values are never removed
+from each column separately and then paired. Related ID, outcome, predictor,
+weight, offset, time, status and subject roles keep their worksheet rows.
+Whole columns in a joined dataset share the required data extent; explicit
+bounded roles keep their own intervals and existing method-specific restrictions.
+
+Independent groups keep separate lengths. With A1=`Group A`, A2:A4=`1,2,3`
+and B1=`Group B`, B2:B6=`10,20,30,40,50`, select A:B in Group by Column.
+This gives sample sizes 3 and 5, as with A1:A4 and B1:B6, rather than truncating
+both groups to three observations. Independent two-sample routes retain their
+supported separate sheet/workbook contexts. Joined inputs still require the
+same owner wherever that method requires it.
+
+Windows acquisition keeps the established 10,000-cell limits per unchunked
+read and combined operation, with up to 64 transported ranges where the shared
+importer applies. Enabled ancillary inputs count in that operation. A larger
+occupied selection produces a normal size-validation message before reading
+values; no observations are silently truncated. Select a smaller bounded range
+or reduce the requested input roles. List-based model dialogs derive their
+input ranges from the selected variables; they do not have a hidden address box.
+Their established row-one import/header conventions remain unchanged.
+
+Output range pickers are separate. Select a cell such as `'Results'!D4` or an
+already-supported bounded rectangle anchor. A whole column is not an output
+destination. New worksheet/workbook choices do not require the unused output
+picker. Existing overwrite confirmation, cancellation and chart placement
+options still apply. Owner verification of native selection capture and visible
+Excel output is separate from managed software checks.
 
 ## Pattern 1 — RefEdit range selection (most methods)
 

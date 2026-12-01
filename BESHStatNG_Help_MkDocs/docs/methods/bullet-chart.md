@@ -75,6 +75,16 @@ Avoid a bullet chart when:
 
 ---
 
+## Selecting whole columns
+
+Select **Graphics → Bullet Chart**. The example's bounded fields may also be entered as whole columns: `A:A` for measure labels, `B:B` for subtitles, `C:C` for actual values, `D:D` for targets, `E:G` for the qualitative-range matrix, and `H:H` for directions. These correspond to `A1:A9`, `B1:B9`, `C1:C9`, `D1:D9`, `E1:G9`, and `H1:H9` in the supplied CSV. Optional scale maxima and major intervals in `I:I` and `J:J` correspond to `I1:I9` and `J1:J9`. Leave an optional field blank to use its existing automatic/default setting.
+
+Mouse column-header selections, absolute forms such as `$E:$G`, and quoted sheet references are supported. All enabled fields must use one worksheet; their selected workbook and worksheet remain attached to the control after an active-sheet switch. Reselect a closed or unavailable source. Include headings consistently. Fields use a common physical row interval before missing-row validation, so labels, boundaries, targets and optional settings stay with their original measure. Mixed whole-column and bounded fields use their common physical rows and never extend the bounded field.
+
+The last occupied cell in any selected qualitative-range column can determine the bound; the first boundary column alone does not determine it. Formulas returning empty strings count as occupied, while formatting and unrelated far-down columns do not. Values in every selected role are preflighted together against the 10,000-cell acquisition budget. Oversized input receives an acquisition-limit message before values are read. Explicit bounded trailing blanks stay selected, and an offset range ending at the bottom of the sheet is not treated as a whole column.
+
+Use a cell such as `L1` or a supported bounded rectangle for **Output range**. Whole-column output destinations are rejected. **New Worksheet** and **New Workbook** ignore the disabled output field. See [Selecting data](../data-selection.md).
+
 ## Example dataset
 
 The sample dataset used on this page is available here:

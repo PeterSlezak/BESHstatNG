@@ -1,5 +1,7 @@
 # What's New
 
+- Windows data selection: input routes now plan selected-column bounds and enabled ancillary roles before reading values, retain selected workbook/sheet and physical row alignment, and validate whole-column output destinations separately. See [data selection](data-selection.md#whole-columns-in-windows-dialogs). Managed review evidence and the owner native checklist are separate; native Excel confirmation remains pending.
+
 - [Developer maintenance](developer-implementation-names.md): implementation files, CLR APIs and tests now use descriptive names instead of roadmap numbers. Managed clients must update references and recompile; worksheet formulas, supported wire formats and statistical behavior retain their established contracts. Native owner retesting remains pending.
 
 - Developer maintenance: portable .NET types now use `BESHStatNG.Core` and `BESHStatNG.Excel.Common`. .NET source and reflection consumers must use the new owning namespaces and recompile; assembly names, worksheet functions/options and stable wire contracts are preserved. Managed namespace/compatibility verification is complete; native owner retesting remains pending.

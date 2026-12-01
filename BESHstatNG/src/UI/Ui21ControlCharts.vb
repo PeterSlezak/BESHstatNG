@@ -27,6 +27,8 @@ Public Class Ui21ControlCharts
     Private pColumnInfo As New Dictionary(Of String, VarColumnInfo)(StringComparer.Ordinal)
     Private pCancelRequested As Boolean
     Private pBusy As Boolean
+    Private pInputOperation As ControlChartInputOperation
+    Private pInputGeneration As Long
     Private pSuppressUiEvents As Boolean
     Private pLastShewhartRulePreset As SpcRulePreset = SpcRulePreset.RuleOneOnly
     Private pSavedCustomRules As SpcRuleDefinition() = Array.Empty(Of SpcRuleDefinition)()
@@ -1081,7 +1083,7 @@ Public Class Ui21ControlCharts
                 Throw New ArgumentException("Select a stage identifier column, a Phase I/Phase II column, or both.")
             End If
 
-            Dim context As InputRowContext = GetInputRowContext()
+            Dim context As InputRowContext = GetInputRowContext(additionalColumns:={stageInfo, phaseInfo})
             Dim rowStages As String() = If(stageInfo Is Nothing, Nothing,
                                            ReadTextColumn(stageInfo, context.FirstRow, context.LastRow))
             Dim rowPhases As String() = If(phaseInfo Is Nothing, Nothing,
@@ -1175,7 +1177,7 @@ Public Class Ui21ControlCharts
             Dim indicatorInfo As VarColumnInfo = OptionalComboColumn(cbExclusionColumn)
             If indicatorInfo Is Nothing Then Throw New ArgumentException("Select an exclusion indicator column.")
             Dim reasonInfo As VarColumnInfo = OptionalComboColumn(cbExclusionReasonColumn)
-            Dim context As InputRowContext = GetInputRowContext()
+            Dim context As InputRowContext = GetInputRowContext(additionalColumns:={indicatorInfo, reasonInfo})
             Dim indicators As Object() = ReadObjectColumn(indicatorInfo, context.FirstRow, context.LastRow)
             Dim reasons As String() = If(reasonInfo Is Nothing, Nothing,
                                          ReadTextColumn(reasonInfo, context.FirstRow, context.LastRow))
@@ -1429,7 +1431,7 @@ Public Class Ui21ControlCharts
     End Sub
 
     Private Function BuildInputData() As SpcInputData
-        Dim context As InputRowContext = GetInputRowContext()
+        Dim context As InputRowContext = GetInputRowContext(includeDataColumns:=True)
         Dim labels As String() = If(lbLabels.Items.Count = 1,
                                     ReadTextColumn(ColumnInfo(CStr(lbLabels.Items(0))), context.FirstRow, context.LastRow),
                                     Nothing)
@@ -1489,7 +1491,7 @@ Public Class Ui21ControlCharts
         End Select
     End Function
 
-    Private Function GetInputRowContext() As InputRowContext
+    Private Function GetInputRowContext(Optional includeDataColumns As Boolean = False, Optional additionalColumns As IEnumerable(Of VarColumnInfo) = Nothing) As InputRowContext
         Dim layout As SpcDataLayout = SelectedComboValue(Of SpcDataLayout)(cbDataLayout)
         Dim required As New List(Of VarColumnInfo)()
         If layout = SpcDataLayout.AggregatedCounts Then
@@ -1511,11 +1513,30 @@ Public Class Ui21ControlCharts
         End If
 
         Dim firstRow As Integer = SpcInputPointPolicy.FirstDataRow(required.Select(Function(info) info.HasHeader))
-        Dim lastRow As Integer = 0
-        For Each info As VarColumnInfo In required
-            lastRow = Math.Max(lastRow, LastUsedRow(info.ColumnNumber))
-        Next
-        If lastRow < firstRow Then Throw New ArgumentException("The selected columns contain no data rows.")
+        Dim payload As New List(Of VarColumnInfo)
+        If includeDataColumns Then
+            payload.AddRange(required)
+            If lbLabels.Items.Count = 1 Then payload.Add(ColumnInfo(CStr(lbLabels.Items(0))))
+            If lbSequence.Items.Count = 1 Then payload.Add(ColumnInfo(CStr(lbSequence.Items(0))))
+        End If
+        If layout = SpcDataLayout.StackedObservations Then payload.Add(ColumnInfo(CStr(lbSubgroupID.Items(0))))
+        If additionalColumns IsNot Nothing Then payload.AddRange(additionalColumns.Where(Function(info) info IsNot Nothing))
+        If Not pBusy Then pCancelRequested = False
+        pInputGeneration += 1
+        Dim verify = InputIdentityCheckpoint()
+        Dim selectedSheet = pWorksheet
+        pInputOperation = ControlChartInputOperation.Plan(firstRow, required.Select(Function(info) info.ColumnNumber).ToArray(),
+            payload.Select(Function(info) info.ColumnNumber).ToArray(), AddressOf LastUsedRow,
+            Function(column, first, last)
+                verify()
+                Dim source = selectedSheet.Range(selectedSheet.Cells(first, column), selectedSheet.Cells(last, column))
+                Dim expected = ExcelDnaSharedApplicationAdapter.ToRangeReference(source)
+                Dim raw = source.Value2
+                verify()
+                ExcelDnaSharedApplicationAdapter.VerifyReference(expected, ExcelDnaSharedApplicationAdapter.ToRangeReference(source))
+                Return raw
+            End Function, verify)
+        Dim lastRow As Integer = pInputOperation.LastRow
 
         Dim subgroupIds As String() = Nothing
         If layout = SpcDataLayout.StackedObservations Then
@@ -1656,26 +1677,37 @@ Public Class Ui21ControlCharts
     End Function
 
     Private Function LastUsedRow(columnNumber As Integer) As Integer
-        Dim finalCell As InteropExcel.Range = DirectCast(pWorksheet.Cells(pWorksheet.Rows.Count, columnNumber), InteropExcel.Range)
-        Return finalCell.End(InteropExcel.XlDirection.xlUp).Row
+        Dim letter = SpreadsheetRangeAddress.ColumnLetters(columnNumber)
+        Return ExcelDnaDataImporter.LastOccupiedRow(pWorksheet.Range(letter & ":" & letter))
+    End Function
+
+    Private Function InputIdentityCheckpoint() As System.Action
+        Try
+            Dim sheet = pWorksheet, book = pWorkbook
+            If sheet Is Nothing OrElse book Is Nothing Then Throw New ArgumentException("Select a source worksheet.")
+            Dim bookName = book.Name, sheetName = sheet.Name, codeName = sheet.CodeName
+            Dim generation = pInputGeneration
+            Return Sub()
+                Try
+                    If pCancelRequested Then Throw New OperationCanceledException("The SPC input acquisition was cancelled.")
+                    If Me.IsDisposed OrElse pInputGeneration <> generation OrElse Not Object.ReferenceEquals(pWorksheet, sheet) OrElse Not Object.ReferenceEquals(pWorkbook, book) OrElse
+                        Not String.Equals(book.Name, bookName, StringComparison.Ordinal) OrElse Not String.Equals(sheet.Name, sheetName, StringComparison.Ordinal) OrElse
+                        Not String.Equals(sheet.CodeName, codeName, StringComparison.Ordinal) OrElse Not Object.ReferenceEquals(sheet.Parent, book) OrElse
+                        Not Object.ReferenceEquals(book.Application.Workbooks.Item(bookName), book) OrElse Not Object.ReferenceEquals(book.Worksheets.Item(sheetName), sheet) Then
+                        Throw New ArgumentException("The selected SPC workbook or worksheet changed; reload the source columns.")
+                    End If
+                Catch ex As COMException
+                    Throw New ArgumentException("The selected SPC input is unavailable; reload the source columns and retry.", ex)
+                End Try
+            End Sub
+        Catch ex As COMException
+            Throw New ArgumentException("The selected SPC input is unavailable; reload the source columns and retry.", ex)
+        End Try
     End Function
 
     Private Function ReadObjectColumn(info As VarColumnInfo, firstRow As Integer, lastRow As Integer) As Object()
-        Dim count As Integer = lastRow - firstRow + 1
-        Dim result(count - 1) As Object
-        Dim range As InteropExcel.Range = pWorksheet.Range(pWorksheet.Cells(firstRow, info.ColumnNumber),
-                                                     pWorksheet.Cells(lastRow, info.ColumnNumber))
-        Dim raw As Object = range.Value2
-        If count = 1 Then
-            result(0) = NormalizeWorksheetValue(raw)
-        Else
-            Dim matrix As Object(,) = TryCast(raw, Object(,))
-            If matrix Is Nothing Then Throw New InvalidOperationException("Excel did not return a column matrix for " & info.DisplayText & ".")
-            For i As Integer = 0 To count - 1
-                result(i) = NormalizeWorksheetValue(matrix(i + 1, 1))
-            Next
-        End If
-        Return result
+        If pInputOperation Is Nothing OrElse pInputOperation.FirstRow <> firstRow OrElse pInputOperation.LastRow <> lastRow Then Throw New ArgumentException("Refresh the SPC input acquisition plan.")
+        Return pInputOperation.Read(info.ColumnNumber).Select(AddressOf NormalizeWorksheetValue).ToArray()
     End Function
 
     Private Function ReadNumericColumn(info As VarColumnInfo, firstRow As Integer, lastRow As Integer) As Double()
@@ -1721,11 +1753,12 @@ Public Class Ui21ControlCharts
     Private Sub btCompute_Click(sender As Object, e As System.EventArgs) Handles btCompute.Click
         If pBusy Then Return
         Try
-            If pWorkbook IsNot Nothing Then pWorkbook.Activate()
+            pCancelRequested = False
             Dim request As SpcFitRequest = BuildRequest()
             BeginComputation()
             Dim result As SpcFitResult = SpcEngine.Fit(request, AddressOf CancellationRequested)
             If pCancelRequested Then Throw New OperationCanceledException("The SPC calculation was cancelled.")
+            pInputOperation.Verify()
             WriteResultsToNewWorkbook(result)
             ProgressBar.Style = ProgressBarStyle.Blocks
             ProgressBar.Value = 100
@@ -2093,4 +2126,122 @@ Public Class Ui21ControlCharts
 
 #End Region
 
+End Class
+
+''' <summary>One pinned SPC read operation shared by both Windows SPC forms.
+''' Required columns determine the physical extent; optional read roles do not
+''' create observations. All distinct payloads are budgeted before the first read.</summary>
+Friend NotInheritable Class ControlChartInputOperation
+    Private ReadOnly reader As Func(Of Integer, Integer, Integer, Object)
+    Private ReadOnly checkpoint As System.Action
+    Private ReadOnly admittedColumns As HashSet(Of Integer)
+    Private ReadOnly snapshots As New Dictionary(Of Integer, Object())
+    Private ReadOnly budget As InputAcquisitionBudget
+    Private failed As Boolean
+    Private reading As Boolean
+    Friend ReadOnly Property FirstRow As Integer
+    Friend ReadOnly Property LastRow As Integer
+
+    Private Sub New(firstRow As Integer, lastRow As Integer, columns As IEnumerable(Of Integer),
+                    reader As Func(Of Integer, Integer, Integer, Object), checkpoint As System.Action, budget As InputAcquisitionBudget)
+        Me.FirstRow = firstRow : Me.LastRow = lastRow
+        admittedColumns = New HashSet(Of Integer)(columns)
+        Me.reader = reader : Me.checkpoint = checkpoint
+        Me.budget = budget
+    End Sub
+
+    Friend Shared Function Plan(firstRow As Integer, extentColumns As IReadOnlyList(Of Integer), readColumns As IReadOnlyList(Of Integer),
+                                lastOccupied As Func(Of Integer, Integer), reader As Func(Of Integer, Integer, Integer, Object),
+                                checkpoint As System.Action) As ControlChartInputOperation
+        If extentColumns Is Nothing OrElse extentColumns.Count = 0 OrElse readColumns Is Nothing Then Throw New ArgumentException("Select the required SPC columns.")
+        If firstRow < 1 OrElse firstRow > SpreadsheetRangeAddress.ExcelMaxRows Then Throw New ArgumentException("Invalid first SPC data row.")
+        If lastOccupied Is Nothing OrElse reader Is Nothing Then Throw New ArgumentNullException("reader")
+        Dim frozenExtents = extentColumns.ToArray(), frozenReads = readColumns.ToArray()
+        Try
+            checkpoint?.Invoke()
+            Dim timer = System.Diagnostics.Stopwatch.StartNew()
+            Dim minimum As New InputAcquisitionBudget(elapsedMilliseconds:=Function() timer.Elapsed.TotalMilliseconds), selected As New HashSet(Of Integer)
+            For Each column In frozenExtents.Concat(frozenReads)
+                If column < 1 OrElse column > SpreadsheetRangeAddress.ExcelMaxColumns Then Throw New ArgumentException("Invalid SPC worksheet column.")
+                If selected.Add(column) Then minimum.AddRange(1, 1)
+            Next
+            Dim lastRow = 0
+            For Each column In frozenExtents.Distinct()
+                minimum.Checkpoint()
+                checkpoint?.Invoke()
+                minimum.Checkpoint()
+                Dim occupied = lastOccupied(column)
+                checkpoint?.Invoke()
+                If occupied < 1 OrElse occupied > SpreadsheetRangeAddress.ExcelMaxRows Then Throw New ArgumentException("Invalid occupied SPC row bound.")
+                lastRow = Math.Max(lastRow, occupied)
+            Next
+            If lastRow < firstRow Then Throw New ArgumentException("The selected columns contain no data rows.")
+            Dim budget As New InputAcquisitionBudget(elapsedMilliseconds:=Function() timer.Elapsed.TotalMilliseconds)
+            If frozenReads.Count = 0 Then budget.AddRange(CLng(lastRow) - firstRow + 1, 1) 'Bound the point-map-only preview allocation as well.
+            For Each column In frozenReads.Distinct()
+                budget.AddRange(CLng(lastRow) - firstRow + 1, 1)
+            Next
+            checkpoint?.Invoke()
+            Return New ControlChartInputOperation(firstRow, lastRow, frozenReads, reader, checkpoint, budget)
+        Catch ex As COMException
+            Throw New ArgumentException("The selected SPC input is unavailable; reload the source columns and retry.", ex)
+        End Try
+    End Function
+
+    Friend Sub Verify()
+        If failed Then Throw New InvalidOperationException("The SPC input changed or failed; refresh the selection and retry.")
+        Try
+            checkpoint?.Invoke()
+        Catch ex As COMException
+            failed = True
+            Throw New ArgumentException("The selected SPC input is unavailable; reload the source columns and retry.", ex)
+        Catch
+            failed = True
+            Throw
+        End Try
+    End Sub
+
+    Friend Function Read(column As Integer) As Object()
+        Verify()
+        If reading Then
+            failed = True
+            Throw New InvalidOperationException("The SPC input read cannot be reentered.")
+        End If
+        If Not admittedColumns.Contains(column) Then
+            failed = True
+            Throw New ArgumentException("The SPC column was not included in acquisition preflight.")
+        End If
+        reading = True
+        Try
+            budget.Checkpoint()
+            Dim values As Object() = Nothing
+            If Not snapshots.TryGetValue(column, values) Then
+                Dim raw = reader(column, FirstRow, LastRow)
+                Verify()
+                Dim count = LastRow - FirstRow + 1
+                values = New Object(count - 1) {}
+                If count = 1 AndAlso Not TypeOf raw Is Array Then
+                    values(0) = raw
+                Else
+                    Dim matrix = TryCast(raw, Object(,))
+                    If matrix Is Nothing OrElse matrix.GetLength(0) <> count OrElse matrix.GetLength(1) <> 1 Then Throw New ArgumentException("Excel returned an unexpected SPC column shape.")
+                    For row = 0 To count - 1
+                        values(row) = matrix(row + matrix.GetLowerBound(0), matrix.GetLowerBound(1))
+                    Next
+                End If
+                snapshots.Add(column, values)
+            End If
+            Verify()
+            budget.Checkpoint()
+            Return CType(values.Clone(), Object())
+        Catch ex As COMException
+            failed = True
+            Throw New ArgumentException("The selected SPC input is unavailable; reload the source columns and retry.", ex)
+        Catch
+            failed = True
+            Throw
+        Finally
+            reading = False
+        End Try
+    End Function
 End Class
