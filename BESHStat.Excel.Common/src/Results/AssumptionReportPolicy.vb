@@ -368,7 +368,7 @@ Imports System.Threading
         End Sub
 
         Private Shared Function Normality(groups As Double()(), names As String(), issues As List(Of SpreadsheetValidationIssue), token As CancellationToken) As AssumptionTableSpecification
-            Dim labels = {"Shapiro-Wilk test", "Test statistics", "Two-sided P-value", "D'Agostino-Pearson K2 test", "Test statistics", "Two-sided P-value", "Anderson Darling test", "Test statistics", "Two-sided P-value"}
+            Dim labels = {"Shapiro-Wilk test", "Test statistics", "Two-sided P-value", "D'Agostino-Pearson K2 test", "Test statistics", "Two-sided P-value", "Anderson Darling test", "Adjusted AD statistic", "Approximate upper-tail p-value"}
             Dim body(8, groups.Length) As Object
             Dim pvalues As New List(Of ResultTableCellAddress)
             For row = 0 To 8
@@ -404,23 +404,35 @@ Imports System.Threading
                 If eligible.AndersonDarling Then
                     Dim current = groups(g)
                     Dim adResult = CoreTest(Function() Global.BESHStatNG.Core.assumptions.AndersonDarlingTEST(current), issues, g, "anderson")
-                    body(6, g + 1) = ""
+                    token.ThrowIfCancellationRequested()
+                    'This existing group-header cell makes the Core qualification visible
+                    'in both Windows report paths without changing the nine-row layout.
+                    body(6, g + 1) = If(adResult.strSpecialInformation, String.Empty)
                     If Double.IsNaN(adResult.TestStatistics1) OrElse Double.IsInfinity(adResult.TestStatistics1) Then
                         body(7, g + 1) = "Unavailable: fitted-normal AD statistic numerical domain."
+                        body(8, g + 1) = "Unavailable: AD statistic is unavailable."
                         Issue(issues, "NORMALITY_AD_STATISTIC_UNAVAILABLE", SpreadsheetValidationSeverity.Warning,
-                              "No finite AD statistic is certified for this input.",
+                              If(String.IsNullOrWhiteSpace(adResult.strSpecialInformation), "No finite AD statistic is certified for this input.", adResult.strSpecialInformation),
                               "groups[" & g.ToString(Globalization.CultureInfo.InvariantCulture) & "].anderson")
                     Else
                         body(7, g + 1) = adResult.TestStatistics1
+                        If Double.IsNaN(adResult.Pvalue) OrElse Double.IsInfinity(adResult.Pvalue) OrElse adResult.Pvalue < 0.0R OrElse adResult.Pvalue > 1.0R Then
+                            body(8, g + 1) = If(String.IsNullOrWhiteSpace(adResult.strSpecialInformation),
+                                "Unavailable: fitted-normal AD approximation numerical domain.", adResult.strSpecialInformation)
+                            Issue(issues, "NORMALITY_AD_CALIBRATION_UNAVAILABLE", SpreadsheetValidationSeverity.Warning,
+                                  CStr(body(8, g + 1)), "groups[" & g.ToString(Globalization.CultureInfo.InvariantCulture) & "].anderson")
+                        Else
+                            body(8, g + 1) = adResult.Pvalue
+                            If Not String.IsNullOrWhiteSpace(adResult.strSpecialInformation) Then
+                                Issue(issues, "NORMALITY_AD_TIES", SpreadsheetValidationSeverity.Warning, adResult.strSpecialInformation,
+                                      "groups[" & g.ToString(Globalization.CultureInfo.InvariantCulture) & "].anderson")
+                            End If
+                        End If
                     End If
-                    body(8, g + 1) = "Unavailable: fitted-normal calibration is not certified."
-                    Issue(issues, "NORMALITY_AD_CALIBRATION_UNAVAILABLE", SpreadsheetValidationSeverity.Warning,
-                          "AD statistic only: calibrated p-value and significance decision are unavailable.",
-                          "groups[" & g.ToString(Globalization.CultureInfo.InvariantCulture) & "].anderson")
                 Else
-                    PutNA(body, 6, g + 1, "Unavailable: AD statistic requires 8 <= n <= 8192; calibration unavailable.")
+                    PutNA(body, 6, g + 1, "Unavailable: fitted-normal AD requires 8 <= n <= 8192.")
                     Issue(issues, "NORMALITY_AD_NOT_APPLICABLE", SpreadsheetValidationSeverity.Warning,
-                          "AD statistic requires 8 <= n <= 8192; no calibrated p-value or decision is available.",
+                          "Fitted-normal AD requires 8 <= n <= 8192; no statistic, approximate p-value or decision is available.",
                           "groups[" & g.ToString(Globalization.CultureInfo.InvariantCulture) & "].anderson")
                 End If
                 For Each row In {3, 6, 9}
@@ -433,7 +445,7 @@ Imports System.Threading
         'Only opted-in KS requests isolate a failing legacy group so its independent
         'KS diagnostic and other valid groups survive. Off retains the original boundary.
         Private Shared Function NormalityKsSelected(groups As Double()(),names As String(),issues As List(Of SpreadsheetValidationIssue),token As CancellationToken) As AssumptionTableSpecification
-            Dim labels={"Shapiro-Wilk test","Test statistics","Two-sided P-value","D'Agostino-Pearson K2 test","Test statistics","Two-sided P-value","Anderson Darling test","Test statistics","Two-sided P-value"}
+            Dim labels={"Shapiro-Wilk test","Test statistics","Two-sided P-value","D'Agostino-Pearson K2 test","Test statistics","Two-sided P-value","Anderson Darling test","Adjusted AD statistic","Approximate upper-tail p-value"}
             Dim body(8,groups.Length) As Object,pvalues As New List(Of ResultTableCellAddress)
             For row=0 To 8 : body(row,0)=labels(row) : Next
             For g=0 To groups.Length-1

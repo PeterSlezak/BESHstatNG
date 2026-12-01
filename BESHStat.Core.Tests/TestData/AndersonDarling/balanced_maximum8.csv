@@ -1,0 +1,9 @@
+row_id,value17,hex_float,ieee754_le_hex
+1,-1.7976931348623157e+308,-0x1.fffffffffffffp+1023,ffffffffffffefff
+2,-1.7976931348623157e+308,-0x1.fffffffffffffp+1023,ffffffffffffefff
+3,-1.7976931348623157e+308,-0x1.fffffffffffffp+1023,ffffffffffffefff
+4,-1.7976931348623157e+308,-0x1.fffffffffffffp+1023,ffffffffffffefff
+5,1.7976931348623157e+308,0x1.fffffffffffffp+1023,ffffffffffffef7f
+6,1.7976931348623157e+308,0x1.fffffffffffffp+1023,ffffffffffffef7f
+7,1.7976931348623157e+308,0x1.fffffffffffffp+1023,ffffffffffffef7f
+8,1.7976931348623157e+308,0x1.fffffffffffffp+1023,ffffffffffffef7f

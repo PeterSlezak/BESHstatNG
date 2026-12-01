@@ -347,20 +347,19 @@ Imports BESHStatNG.Excel.Common.UdfRegressionOutputReports
         Public Shared Function PrepareAndersonDarling(x() As Double) As UdfReportProjection
             Dim res As TestResult = Global.BESHStatNG.Core.assumptions.AndersonDarlingTEST(x)
             If res Is Nothing OrElse Not IsFinite(res.TestStatistics1) Then Return UdfReportProjection.FromFault(UdfReportFault.InvalidNumber)
-            If Double.IsNaN(res.Pvalue) Then
-                Dim projection = UdfSpillPreparation.TwoValueTable("Anderson-Darling Test", "Adjusted AD²", res.TestStatistics1, "Calibrated p-value", Double.NaN)
-                Dim model = projection.ToOutputModel()
-                For row As Integer = model.Values.GetLowerBound(0) To model.Values.GetUpperBound(0)
-                    For column As Integer = model.Values.GetLowerBound(1) To model.Values.GetUpperBound(1)
-                        If TypeOf model.Values(row, column) Is Double AndAlso Double.IsNaN(DirectCast(model.Values(row, column), Double)) Then
-                            model.Values(row, column) = "Unavailable: fitted-normal calibration"
-                        End If
-                    Next
-                Next
-                Return New UdfReportProjection(model, projection.Preparation)
+            Dim label = "Approximate upper-tail p-value"
+            Dim available = IsFinite(res.Pvalue) AndAlso res.Pvalue >= 0.0R AndAlso res.Pvalue <= 1.0R
+            If available AndAlso Not String.IsNullOrWhiteSpace(res.strSpecialInformation) Then label &= " (" & res.strSpecialInformation & ")"
+            Dim projection = UdfSpillPreparation.TwoValueTable("Anderson-Darling Test", "Adjusted AD statistic", res.TestStatistics1, label, res.Pvalue)
+            Dim model = projection.ToOutputModel()
+            If Not available Then
+                model.Values(2, 1) = If(String.IsNullOrWhiteSpace(res.strSpecialInformation),
+                    "Unavailable: fitted-normal AD approximation numerical domain.", res.strSpecialInformation)
             End If
-            If Not IsFinite(res.Pvalue) OrElse res.Pvalue < 0.0R OrElse res.Pvalue > 1.0R Then Return UdfReportProjection.FromFault(UdfReportFault.InvalidNumber)
-            Return UdfSpillPreparation.TwoValueTable("Anderson-Darling Test", "Adjusted AD²", res.TestStatistics1, "Approximate p-value", res.Pvalue)
+            'Every cell in this fixed three-by-two table is already assigned. Raw
+            'keeps this AD-only probability numeric through the actual materializer;
+            'other UDF display preparations and the p-cell metadata are unchanged.
+            Return New UdfReportProjection(model, UdfReportPreparation.Raw)
         End Function
 
         Public Shared Function PrepareFlignerKilleen(data()() As Double) As UdfReportProjection

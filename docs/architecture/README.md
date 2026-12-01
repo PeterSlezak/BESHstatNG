@@ -20,3 +20,5 @@ Some historical reports retain **pending** wording from the time they were autho
 When shared contracts or host behavior change, update the relevant report, add tests near the implementation and preserve the distinctions among computed statistical results, spreadsheet semantic planning and host-specific mutation. Do not publish raw workbook data, credential-bearing diagnostic traces or proprietary assets in development logs.
 
 Windows input acquisition: [plot acquisition plan](windows-plot-input-acquisition.md) and [owner whole-column checklist](../testing/windows-whole-column-owner-checklist.md) describe bounded reads, source ownership, row alignment and the separate native evidence boundary.
+
+Fitted-normal inference: [Anderson-Darling policy](fitted-normal-anderson-darling.md) records the statistic, published approximation, availability and warning boundary; the [owner checklist](../testing/anderson-darling-owner-checklist.md) separates native checks from managed evidence.

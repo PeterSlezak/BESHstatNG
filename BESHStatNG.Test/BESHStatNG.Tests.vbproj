@@ -354,6 +354,9 @@
     <Compile Include="src\RefEditInputOwnerTests.vb" />
     <Compile Include="src\ViolinIdentifierAcquisitionTests.vb" />
     <Compile Include="src\FormSelectionGenerationTests.vb" />
+    <Compile Include="src\AndersonDarlingAdapterTests.vb" />
+    <Compile Include="..\BESHStat.Core.Tests\src\StatTests\AndersonDarlingCalibrationTests.vb"><Link>PortableCore\AndersonDarlingCalibrationTests.vb</Link></Compile>
+    <Compile Include="..\BESHStat.Excel.Common.Tests\src\AndersonDarlingReportTests.vb"><Link>PortableCommon\AndersonDarlingReportTests.vb</Link></Compile>
     <Compile Include="..\BESHStat.Core.Tests\src\StatTests\ContingencyIntervalReferences.vb">
       <Link>TestSupport\ContingencyIntervalReferences.vb</Link>
     </Compile>
@@ -869,5 +872,8 @@
     <Compile Include="..\BESHStat.Core.Tests\src\StatTests\OrdinalResultTests.vb" />
     <Compile Include="..\BESHStat.Excel.Common.Tests\src\OrdinalAssociationPlotTests.vb" />
     <Compile Include="..\BESHStat.Excel.Common.Tests\src\OrdinalReportPlotTests.vb" />
+  </ItemGroup>
+  <ItemGroup>
+    <Content Include="..\BESHStat.Core.Tests\TestData\AndersonDarling\*"><Link>TestData\AndersonDarling\%(Filename)%(Extension)</Link><CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory></Content>
   </ItemGroup>
 </Project>

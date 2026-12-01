@@ -142,65 +142,51 @@ p = 1 - F_{\chi^2_{2}}\!\left(K^2\right)
 
 ---
 
-### 3) Anderson–Darling normality test (adjusted AD²)
+### 3) Anderson-Darling fitted-normal test (adjusted statistic)
 
-**Computed in this dialog when:** `n > 1` (so n ≥ 2).
+**Available sample size:** `8 <= n <= 8192`, using finite, nonconstant admitted observations. Both normal parameters are estimated from the sample (Stephens Case 3). The standard deviation uses sample variance with divisor `n - 1`.
 
-This test is especially sensitive to departures in the **tails**.
-
-BESHStatNG:
-1. Estimates mean \(\hat\mu = \mathrm{mean}(x)\) and standard deviation \(\hat\sigma = \mathrm{sd}(x)\).
-2. Sorts the sample.
-3. Computes fitted-normal CDF values:
+For a sorted **copy** of the sample, let \(u_i=\Phi((x_{(i)}-\bar x)/s)\). The raw statistic and the reported modified statistic are:
 
 \[
-F_i = \Phi\!\left(\frac{x_{(i)}-\hat\mu}{\hat\sigma}\right)
+A^2=-n-\frac1n\sum_{i=1}^{n}(2i-1)
+       [\log u_i+\log(1-u_{n+1-i})],\qquad
+z=A^2(1+0.75/n+2.25/n^2).
 \]
 
-The Anderson–Darling statistic is:
+The report's **Adjusted AD statistic** is \(z\), not raw \(A^2\) and not \(z^2\). The implementation evaluates the two log tails directly and does not subtract a rounded CDF from one. Input order and source rows are preserved.
 
-\[
-AD = -n - \frac{1}{n}\sum_{i=1}^{n}(2i-1)\left[\ln(F_i) + \ln\!\left(1 - F_{(n+1-i)}\right)\right]
-\]
+**Approximate upper-tail p-value.** Stephens Chapter 4, Table 4.9 supplies the following fitted-normal approximation; \(q=1-p\) and all logs are natural:
 
-Then it applies the sample-size adjustment:
+| Modified statistic | Published expression |
+|---|---|
+| \(0\le z<0.200\) | \(\log q=-13.436+101.14z-223.73z^2\) |
+| \(0.200\le z<0.340\) | \(\log q=-8.318+42.796z-59.938z^2\) |
+| \(0.340\le z<0.600\) | \(\log p=0.9177-4.279z-1.38z^2\) |
+| \(0.600\le z\le1.159\) | \(\log p=1.2937-5.709z+0.0186z^2\) |
 
-\[
-AD^2 = AD\left(1 + \frac{0.75}{n} + \frac{2.25}{n^2}\right)
-\]
+The equality conventions retain the original BESHStat implementation. The log-q branches use an accurate complement. These are an approximate upper-tail normality test, not an exact probability or a two-sided tail calculation.
 
-**P-value**
-Computed from AD² using a piecewise approximation:
+BESHStatNG supports calibration only for **`0 <= z <= 1.159`**. The upper endpoint is the largest Case 3 upper-tail critical point in Table 4.7 (nominal probability 0.005); the approximation there gives about **0.00500136**. This conservative software domain is not a cutoff printed in Table 4.9 or a bound on a probability beyond it. Outside the domain a valid statistic remains numeric, but the p cell explicitly says calibration is unavailable and provides no significance decision. No p floor, extrapolation or smoothing is applied. Display rounding near one does not imply a mathematical probability of exactly one.
 
-If \(AD^2 \ge 0.6\):
+The four fits have small discontinuities at their joins. In particular, as \(z\) approaches 0.600 from below, p approaches about 0.11689257; the branch used at 0.600 gives about 0.11943249. Interpret borderline decisions with this published approximation limitation in mind. The last quadratic must not be extrapolated to extreme statistics: it eventually turns upward.
 
-\[
-p = \exp\!\left(1.2937 - 5.709\,AD^2 + 0.0186\,(AD^2)^2\right)
-\]
+**Ties and rounding.** Nonconstant repeated values retain a numeric p with a visible continuous-reference warning in the group heading (and in the UDF p label). This is a nominal continuous-normal approximation, not a calibration for discrete or rounded observations. Values are not jittered or deduplicated. Constant or nonfinite Core input has no fitted-normal inference. A numerical/statistic failure and a calibration-only unavailability are reported separately for each group.
 
-If \(0.34 \le AD^2 < 0.6\):
+**Worked sample.** For these 20 synthetic values:
 
-\[
-p = \exp\!\left(0.9177 - 4.279\,AD^2 - 1.38\,(AD^2)^2\right)
-\]
+```text
+-1.2, -0.7, -0.3, 0, 0.15, 0.32, 0.5, 0.9, 1.1, 1.3,
+-0.1, 0.22, 0.45, -0.55, 0.78, 1.05, -0.95, 0.6, -0.4, 0.12
+```
 
-If \(0.2 \le AD^2 < 0.34\):
+raw \(A^2\) is approximately 0.127017747738285, adjusted \(z\) is 0.132495388109499 and p is **0.980994043178381**. This does not reject normality at alpha 0.05; it does not prove normality. Use a [Q-Q plot](normal-plot.md) for practical assessment, especially in the tails.
 
-\[
-p = 1 - \exp\!\left(-8.318 + 42.796\,AD^2 - 59.938\,(AD^2)^2\right)
-\]
+Stephens Example E4.8.2 is a separate hypothetical summary: n=20, raw \(A^2\approx0.435\), modified \(z\approx0.454\), p approximately 0.270. It supplies no 20-observation dataset; the synthetic example above is not that book sample.
 
-If \(AD^2 < 0.2\):
+**Worksheet function.** `=BESH.ASM.ANDERSON_DARLING(A2:A21)` returns the existing 3-row by 2-column table: title, adjusted statistic, approximate p. With the formula in G2, the numeric statistic is H3 and the numeric p is H4. A tied sample qualifies the p label without changing its numeric type or the spill shape. A calibration-only failure retains the statistic and writes intelligible unavailability text in the p cell. A wrong input shape gives `#VALUE!`; an invalid statistic, constant data or fewer than eight admitted observations gives `#NUM!`. The shared single-column importer has an initial two-observation gate, which is not the AD minimum. Existing header/nonnumeric ingestion rules are unchanged; Core itself does not discard nonfinite values.
 
-\[
-p = 1 - \exp\!\left(-13.436 + 101.14\,AD^2 - 223.73\,(AD^2)^2\right)
-\]
-
-
-**Interpretation**
-
-- More sensitive in tails than many alternatives.
-- Use alongside a Q–Q plot for practical assessment.
+Whole-column dialog inputs use the selected workbook/sheet and existing bounded acquisition and admission rules. For a header in A1 and these values in A2:A21, `A:A` and `A1:A21` give the same analysis. Independent columns retain their own admitted sample sizes. See [Windows data selection](../data-selection.md#whole-columns-in-windows-dialogs). No Office.js or native-host availability is added by this correction.
 
 ---
 
@@ -224,11 +210,13 @@ p = 1 - \exp\!\left(-13.436 + 101.14\,AD^2 - 223.73\,(AD^2)^2\right)
 
 ![Normality output table](../assets/images/001normality/001Normality_output.png)
 
+This existing screenshot illustrates the layout and predates the restored AD labels and visible qualifications described below; it is not a new native verification capture.
+
 The output table is structured as:
 - A header row: **Normality Tests** plus one column per selected variable/group (e.g., `Age`, `%Fat`)
 - For each test:
   - **Test statistics**
-  - **Two-sided P-value**
+  - **Two-sided P-value** for Shapiro-Wilk and D’Agostino-Pearson; **Adjusted AD statistic** and **Approximate upper-tail p-value** for Anderson-Darling
 
 ### How to interpret (mini-example)
 
@@ -240,7 +228,7 @@ If a dataset is too small for a test, BESHStatNG writes “NA …” in the corr
 
 - Shapiro–Wilk: NA if `n < 4` or `n ≥ 5000`
 - D’Agostino–Pearson: NA if `n < 9`
-- Anderson–Darling: NA if `n < 2`
+- Anderson-Darling: unavailable if `n < 8` or `n > 8192`; a valid statistic outside `0 <= z <= 1.159` retains a separate calibration-unavailable p cell. Tied nonconstant samples carry the continuous-reference warning.
 
 ---
 
@@ -264,6 +252,7 @@ Download the example dataset used here: [001Normality.csv](../assets/data/001nor
 
 ## References
 
+- Stephens M.A. (1986). Tests Based on EDF Statistics. In D'Agostino R.B. and Stephens M.A. (eds.), *Goodness-of-Fit Techniques*, Marcel Dekker, ISBN 0-8247-8705-6: Eq. (4.2), p. 101; Case 3 and Table 4.7, pp. 122-124; Section 4.8.2, Tables 4.8/4.9 and Example E4.8.2, pp. 126-128.
 - Anderson T.W., Darling D.A. (1952). Asymptotic theory of certain "goodness-of-fit" criteria based on stochastic processes. Annals of Mathematical Statistics 23: 193–212.
 - D'Agostino R.B. and Pearson E.S. (1973). Tests of departure from normality. Empirical results for the distribution of b2 and √b1. Biometrika, 60, 613-622.
 - D'Agostino R.B., Belanger A. and D'Agostino Jr. R.B. (1990).  A suggestion for using powerful and informative tests of normality. American Statistician, 44, 316-321.

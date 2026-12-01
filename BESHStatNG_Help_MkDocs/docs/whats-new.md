@@ -1,5 +1,7 @@
 # What's New
 
+- [Anderson-Darling fitted-normal normality test](methods/normality-tests.md#3-anderson-darling-fitted-normal-test-adjusted-statistic): restored Stephens Case 3 approximate upper-tail p-values for n=8-8192 and adjusted statistic 0 through 1.159. Tied nonconstant data retain numeric p with a continuous-reference warning; beyond the calibrated domain the valid statistic remains and p is explicitly unavailable. Normality (KS off/on) and the existing worksheet function share one Core result. Native owner checks remain pending.
+
 - Windows data selection: input routes now plan selected-column bounds and enabled ancillary roles before reading values, retain selected workbook/sheet and physical row alignment, and validate whole-column output destinations separately. See [data selection](data-selection.md#whole-columns-in-windows-dialogs). Managed review evidence and the owner native checklist are separate; native Excel confirmation remains pending.
 
 - [Developer maintenance](developer-implementation-names.md): implementation files, CLR APIs and tests now use descriptive names instead of roadmap numbers. Managed clients must update references and recompile; worksheet formulas, supported wire formats and statistical behavior retain their established contracts. Native owner retesting remains pending.

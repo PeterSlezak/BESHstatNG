@@ -372,41 +372,55 @@ Namespace assumptions
             Return Not (Double.IsNaN(skew) OrElse Double.IsInfinity(skew) OrElse Double.IsNaN(kurt) OrElse Double.IsInfinity(kurt))
         End Function
 
-        ''' <summary>
-        ''' Performs the Anderson–Darling test for normality on a univariate dataset.
-        ''' </summary>
-        ''' <param name="x">
-        ''' A one-dimensional array of doubles containing the sample data.
-        ''' </param>
-        ''' <returns>
-        ''' A <see cref="TestResult"/> containing:
-        ''' <list type="bullet">
-        ''' <item><description><c>TestStatistics1</c>: the adjusted Anderson–Darling statistic (AD²).</description></item>
-        ''' <item><description><c>Pvalue</c>: the p-value for the test of normality.</description></item>
-        ''' </list>
-        ''' </returns>
-        ''' <remarks>
-        ''' - Tests the null hypothesis that the data come from a normal distribution.  
-        ''' - The statistic AD² is adjusted for sample size.  
-        ''' - P-values are approximated using piecewise exponential formulas depending on the range of AD².  
-        ''' - More sensitive to deviations in the tails than Shapiro–Wilk or Kolmogorov–Smirnov tests.  
-        ''' </remarks>
+        ''' <summary>Fitted-normal Anderson-Darling test, Stephens (1986), Chapter 4, Case 3.</summary>
+        ''' <param name="x">8 to 8192 finite observations. The array and its bits are not mutated.</param>
+        ''' <returns>TestStatistics1 is modified z = raw A2 * (1 + .75/n + 2.25/n^2),
+        ''' using fitted mean and sample SD (variance divisor n-1). Pvalue is the approximate
+        ''' upper-tail probability for 0 &lt;= z &lt;= 1.159; otherwise NaN retains a valid statistic.
+        ''' strSpecialInformation explains unavailable inference or the continuous-reference ties qualification.</returns>
+        ''' <remarks>Table 4.9's literal four fits and historical endpoints are retained, including
+        ''' the join mismatch at .600. No extreme-tail extrapolation, clipping, p floor or exact-p claim.
+        ''' Constant/nonfinite inputs have no fitted-normal inference. Sort and interval work use a copy.</remarks>
         ''' <example>
-        ''' ' Example: test normality of a dataset
-        ''' Dim data() As Double = {1.2, 2.3, 2.1, 1.9, 2.0, 2.2}
-        ''' Dim result As TestResult = AndersonDarlingTEST(data)
-        ''' Console.WriteLine("AD² statistic: "  result.TestStatistics1)
-        ''' Console.WriteLine("p-value: "  result.Pvalue)
+        ''' Dim data() As Double = {-1.2, -.7, -.3, 0, .15, .32, .5, .9, 1.1, 1.3, -.1, .22, .45, -.55, .78, 1.05, -.95, .6, -.4, .12}
+        ''' Dim result = AndersonDarlingTEST(data) ' z approximately .1324953881; p approximately .9809940432
         ''' </example>
         Public Function AndersonDarlingTEST(x() As Double) As TestResult
-            ' NONSHIPPING proposal: a certified bounded statistic, with calibrated p unavailable.
             Dim result As New TestResult With {.TestStatistics1 = Double.NaN, .Pvalue = Double.NaN}
-            If x Is Nothing OrElse x.Length < 8 OrElse x.Length > 8192 Then Return result
+            If x Is Nothing OrElse x.Length < 8 OrElse x.Length > 8192 Then
+                result.strSpecialInformation = "Fitted-normal AD requires 8 <= n <= 8192 finite observations."
+                Return result
+            End If
+            Dim seen As New System.Collections.Generic.HashSet(Of Double), ties As Boolean = False
+            For Each value In x
+                If Double.IsNaN(value) OrElse Double.IsInfinity(value) Then
+                    result.strSpecialInformation = "Fitted-normal AD statistic unavailable: every observation must be finite."
+                    Return result
+                End If
+                If Not seen.Add(value) Then ties = True
+            Next
+            If seen.Count = 1 Then
+                result.strSpecialInformation = "Fitted-normal AD statistic unavailable: constant observations have no positive fitted spread."
+                Return result
+            End If
             Try
                 result.TestStatistics1 = (New AndersonDarlingBoundedArithmetic()).Statistic(x)
             Catch ex As ArithmeticException
-                ' Availability is deliberate. Never substitute a p floor, clipping, or a partial statistic.
+                result.strSpecialInformation = "Fitted-normal AD statistic unavailable: bounded numerical work or accuracy could not be certified."
+                Return result
             End Try
+            If Double.IsNaN(result.TestStatistics1) OrElse Double.IsInfinity(result.TestStatistics1) Then
+                result.strSpecialInformation = "Fitted-normal AD statistic unavailable: bounded numerical domain or accuracy could not be certified."
+                Return result
+            End If
+            result.Pvalue = AndersonDarlingNormalCalibration.Probability(result.TestStatistics1)
+            If Double.IsNaN(result.Pvalue) Then
+                result.strSpecialInformation = If(result.TestStatistics1 > AndersonDarlingNormalCalibration.MaximumAdjustedStatistic,
+                    "Approximate fitted-normal AD calibration unavailable: adjusted statistic exceeds 1.159, the table-supported practical domain; no p-value or decision is inferred.",
+                    "Approximate fitted-normal AD calibration unavailable: probability arithmetic could not be represented safely; no p-value or decision is inferred.")
+            ElseIf ties Then
+                result.strSpecialInformation = "Ties retained: approximate p-value uses the continuous fitted-normal reference; rounding or discreteness can change its nominal interpretation."
+            End If
             Return result
         End Function
 
@@ -636,6 +650,16 @@ Namespace assumptions
                 End If
                 Return If(raw < 0, -mantissa, mantissa)
             End Function
+            'A discarded normalization bit is enclosed, never rounded away as exact.
+            'All downstream interval operations and the original final error bound
+            'remain unchanged. Previously exact observations take the identical path.
+            Private Shared Function EncloseNormalizedObservation(value As Double, scaleExponent As Integer) As AndersonDarlingInterval
+                Dim exact As Boolean = True
+                Dim point = ExactFixed(value, scaleExponent, exact)
+                If exact Then Return New AndersonDarlingInterval(point, point)
+                If value < 0.0R Then Return New AndersonDarlingInterval(point - BigInteger.One, point)
+                Return New AndersonDarlingInterval(point, point + BigInteger.One)
+            End Function
             Public Function Statistic(values As Double()) As Double
                 Dim copy As Double() = DirectCast(values.Clone(), Double()), maximum As Double = 0.0R
                 For Each value As Double In copy
@@ -649,9 +673,7 @@ Namespace assumptions
                 exponent = If(exponent = 0, -1022, exponent - 1023)
                 Dim normalized(copy.Length - 1) As AndersonDarlingInterval, total As AndersonDarlingInterval = I(0), ok As Boolean = True
                 For j As Integer = 0 To copy.Length - 1
-                    Dim fixed As BigInteger = ExactFixed(copy(j), exponent, ok)
-                    If Not ok Then Return Double.NaN
-                    normalized(j) = New AndersonDarlingInterval(fixed, fixed)
+                    normalized(j) = EncloseNormalizedObservation(copy(j), exponent)
                     total = total + normalized(j)
                 Next
                 Dim n As Integer = copy.Length, mean As AndersonDarlingInterval = total / I(n), variance As AndersonDarlingInterval = I(0)

@@ -26,16 +26,21 @@ it is treated as a header and excluded from the calculation.
 
 ### Returns
 
-A labeled result table containing the adjusted Anderson–Darling statistic and its approximate p-value.
+A three-row, two-column result table containing the modified fitted-normal AD statistic and a numeric approximate upper-tail p-value when calibrated.
 Returns `#VALUE!` if the input is not a single-column range.
-Returns `#NUM!` if fewer than 2 usable observations remain or if the statistic cannot be computed.
+Returns `#NUM!` unless 8-8192 usable observations give a finite fitted-normal statistic; constant data have no fitted-normal inference. A valid statistic is retained with explicit p-unavailable text outside the supported calibration domain.
 
 ### Notes
 
 The Anderson–Darling test compares the empirical distribution of the sample with the fitted normal distribution.
 Relative to some other normality tests, it is especially sensitive to discrepancies in the tails.
 
-The reported p-value is an approximation based on the adjusted statistic.
+The Case 3 approximation uses the fitted mean and sample SD (variance divisor n-1), and the modified statistic z=A2*(1+0.75/n+2.25/n^2). The supported practical calibration domain is 0 <= z <= 1.159; larger valid statistics retain explicit unavailable probability rather than an extrapolated tail or p floor. The piecewise approximation has small discontinuities at its published branch joins; it is not an exact probability law.
+
+Nonconstant ties retain all admitted observations and the nominal continuous-reference p-value.
+The p-label warns about rounding/discreteness; no jitter, deduplication or tie-specific calibration is inferred.
+See D'Agostino and Stephens (1986), Stephens Chapter 4, Case 3, Tables 4.7 and 4.9.
+The worksheet importer still ignores non-numeric cells and an optional first header; this differs from the finite-vector Core contract.
 
 ### Example
 
