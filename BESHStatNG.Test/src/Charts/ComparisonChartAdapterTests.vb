@@ -4,22 +4,52 @@ Option Infer On
 Imports BESHStatNG.Core.parametric
 Imports System
 Imports System.Reflection
+Imports System.Linq
 Imports System.Globalization
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
 Imports BESHStatNG.Core, BESHStatNG
 Imports BESHStatNG.Excel.Common
 Imports ComparisonChartReference
 <TestClass> Public Class ComparisonChartAdapterTests
-Private Shared Function ReadCalledMethods(method As MethodBase) As Collections.Generic.List(Of MethodBase)
+Private Shared Function ReadCalledMethods(method As MethodBase,Optional delegateTargets As Boolean=False) As Collections.Generic.List(Of MethodBase)
+Assert.IsNotNull(method)
+Assert.IsNotNull(method.GetMethodBody())
 Dim bytes=method.GetMethodBody().GetILAsByteArray(),result As New Collections.Generic.List(Of MethodBase)
-For i As Integer=0 To bytes.Length-5
-If bytes(i)<>&H28 AndAlso bytes(i)<>&H6F AndAlso bytes(i)<>&H73 Then Continue For
-Try
-result.Add(method.Module.ResolveMethod(BitConverter.ToInt32(bytes,i+1)))
-Catch ex As ArgumentException
-End Try
+Dim opcodes As New Collections.Generic.Dictionary(Of Short,Reflection.Emit.OpCode)
+For Each field In GetType(Reflection.Emit.OpCodes).GetFields(BindingFlags.Public Or BindingFlags.Static)
+If field.FieldType Is GetType(Reflection.Emit.OpCode) Then
+Dim opcode=DirectCast(field.GetValue(Nothing),Reflection.Emit.OpCode) : opcodes(opcode.Value)=opcode
+End If
 Next
+Dim index=0
+While index<bytes.Length
+Dim value As Short=CShort(bytes(index)) : index+=1
+If value=&HFE Then value=CShort(-512+CInt(bytes(index))) : index+=1
+Dim opcode=opcodes(value),size=0
+Select Case opcode.OperandType
+Case Reflection.Emit.OperandType.InlineNone : size=0
+Case Reflection.Emit.OperandType.ShortInlineBrTarget,Reflection.Emit.OperandType.ShortInlineI,Reflection.Emit.OperandType.ShortInlineVar : size=1
+Case Reflection.Emit.OperandType.InlineVar : size=2
+Case Reflection.Emit.OperandType.InlineI8,Reflection.Emit.OperandType.InlineR : size=8
+Case Reflection.Emit.OperandType.InlineSwitch : size=4+4*BitConverter.ToInt32(bytes,index)
+Case Else : size=4
+End Select
+Dim isDelegate=opcode.Value=Reflection.Emit.OpCodes.Ldftn.Value OrElse opcode.Value=Reflection.Emit.OpCodes.Ldvirtftn.Value
+Dim isCall=opcode.Value=Reflection.Emit.OpCodes.Call.Value OrElse opcode.Value=Reflection.Emit.OpCodes.Callvirt.Value OrElse opcode.Value=Reflection.Emit.OpCodes.Newobj.Value
+If opcode.OperandType=Reflection.Emit.OperandType.InlineMethod AndAlso If(delegateTargets,isDelegate,isCall) Then
+result.Add(method.Module.ResolveMethod(BitConverter.ToInt32(bytes,index)))
+End If
+index+=size
+End While
+Assert.AreEqual(bytes.Length,index,"Decode full IL instructions, never scan operand bytes as method tokens.")
 Return result
+End Function
+Private Shared Function IsDeclaredWithin(candidate As Type,owner As Type) As Boolean
+While candidate IsNot Nothing
+If candidate Is owner Then Return True
+candidate=candidate.DeclaringType
+End While
+Return False
 End Function
 <TestMethod>
 Public Sub CompiledShippingBodiesConsumeEachNewContract()
@@ -34,9 +64,17 @@ Dim calls=ReadCalledMethods(method)
 Assert.IsTrue(calls.Exists(Function(m) m.Name="GetPlotData"))
 Assert.IsTrue(calls.Exists(Function(m) m.DeclaringType Is GetType(AgreementPlotPolicy)))
 Next
-Dim love=ReadCalledMethods(GetType(graphics.PsmLovePlotExcel).GetMethod("AddProjectedChart"))
+Dim loveHost=GetType(graphics.PsmLovePlotExcel)
+Dim love=ReadCalledMethods(loveHost.GetMethod("AddProjectedChart"))
 Assert.IsTrue(love.Exists(Function(m) m.DeclaringType Is GetType(PsmLoveChartSpec) AndAlso m.IsConstructor))
-Assert.IsTrue(love.Exists(Function(m) m.DeclaringType Is GetType(PsmLoveChartSpec) AndAlso m.Name="get_LabelSeriesOrdinal"))
+Dim renderPrepared=loveHost.GetMethod("RenderPreparedChart",BindingFlags.NonPublic Or BindingFlags.Static Or BindingFlags.DeclaredOnly,Nothing,New Type(){GetType(PsmLoveChartSpec),GetType(Double),GetType(Func(Of Double,Object))},Nothing)
+Dim renderProjected=loveHost.GetMethod("RenderProjectedChart",BindingFlags.NonPublic Or BindingFlags.Static Or BindingFlags.DeclaredOnly,Nothing,New Type(){GetType(Object),GetType(PsmLoveChartSpec)},Nothing)
+Assert.IsNotNull(renderPrepared) : Assert.IsNotNull(renderProjected)
+Assert.IsTrue(love.Exists(Function(m) m.Equals(renderPrepared)),"Actual AddProjectedChart must delegate its newly constructed spec to this exact prepared renderer.")
+Assert.IsTrue(ReadCalledMethods(renderPrepared).Exists(Function(m) m.DeclaringType Is GetType(AgreementPlotExcelCompatibility) AndAlso m.Name="RenderOwnedReferences"),"The prepared renderer must use its actual owned transaction.")
+Dim projectionCallbacks=ReadCalledMethods(renderPrepared,delegateTargets:=True).Where(Function(callback) IsDeclaredWithin(callback.DeclaringType,loveHost) AndAlso ReadCalledMethods(callback).Exists(Function(m) m.Equals(renderProjected))).ToArray()
+Assert.AreEqual(1,projectionCallbacks.Length,"Follow only a delegate loaded by this exact shipping prepared renderer and declared inside its owner, never a broad module call graph.")
+Assert.IsTrue(ReadCalledMethods(renderProjected).Exists(Function(m) m.DeclaringType Is GetType(PsmLoveChartSpec) AndAlso m.Name="get_LabelSeriesOrdinal"),"The same actual renderer body consumes the original label-series ordinal contract.")
 Dim spec=ReadCalledMethods(GetType(PsmLoveChartSpec).GetConstructors()(0))
 Assert.IsTrue(spec.Exists(Function(m) m.DeclaringType Is GetType(PsmLovePlotProjection) AndAlso m.Name="get_SourceOrdinals"))
 For Each owner In New Type(){GetType(graphics.MultipleComparisonPlotExcel),GetType(graphics.PsmLovePlotExcel)}

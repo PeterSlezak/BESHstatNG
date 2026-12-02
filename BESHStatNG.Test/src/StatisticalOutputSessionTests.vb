@@ -175,17 +175,65 @@ Public Class StatisticalOutputSessionTests
 
     <TestMethod>
     Public Sub NativeCaptureUsesTheSameManagedAcquisitionContract()
-        Dim method = GetType(StatisticalOutputSession).GetMethod("Capture", BindingFlags.Static Or BindingFlags.NonPublic)
-        Assert.IsNotNull(method)
-        Dim bytes = method.GetMethodBody().GetILAsByteArray(), found = False
-        For index = 0 To bytes.Length - 5
-            If bytes(index) <> &H73 Then Continue For
-            Try
-                Dim called = method.Module.ResolveMethod(BitConverter.ToInt32(bytes, index + 1))
-                If called.DeclaringType Is GetType(StatisticalOutputSession) Then found = True
-            Catch ex As ArgumentException
-            End Try
+        Dim owner=GetType(StatisticalOutputSession),native As MethodInfo=Nothing,managed As MethodInfo=Nothing
+        For Each candidate In owner.GetMethods(BindingFlags.Static Or BindingFlags.NonPublic Or BindingFlags.DeclaredOnly)
+            If candidate.Name<>"Capture" Then Continue For
+            If HasParameters(candidate,GetType(Microsoft.Office.Interop.Excel.Worksheet),GetType(Integer),GetType(String),GetType(Object),GetType(Func(Of Boolean))) Then
+                Assert.IsNull(native,"There must be one exact native source-sheet/mode/address/context/current signature.") : native=candidate
+            End If
+            If HasParameters(candidate,GetType(Integer),GetType(OptionalChartCaptureOperations),GetType(Func(Of Boolean))) Then
+                Assert.IsNull(managed,"There must be one exact managed mode/host/current signature.") : managed=candidate
+            End If
         Next
-        Assert.IsTrue(found)
+        Assert.IsNotNull(native) : Assert.IsNotNull(managed)
+        Assert.AreEqual(owner,native.ReturnType) : Assert.AreEqual(owner,managed.ReturnType)
+        Assert.IsTrue(ReadCalledMethods(native).Exists(Function(called) called.Equals(managed)),"The exact shipping native signature must call this managed capture overload.")
+        Dim calls=ReadCalledMethods(managed)
+        Assert.IsTrue(calls.Exists(Function(called) called.DeclaringType Is GetType(OptionalChartDestinationSnapshot) AndAlso called.Name="Capture"),"The shared acquisition path must capture the accepted mode-first destination snapshot.")
+        Assert.IsTrue(calls.Exists(Function(called) called.DeclaringType Is owner AndAlso called.IsConstructor AndAlso HasParameters(called,GetType(OptionalChartInputGuard),GetType(Func(Of ExcelDnaResultWriter)),GetType(Action(Of ExcelDnaResultWriter)))),"The actual delegated capture body must construct the same guarded acquisition/binding session tested above.")
     End Sub
+
+    Private Shared Function HasParameters(method As MethodBase,ParamArray expected As Type()) As Boolean
+        Dim actual=method.GetParameters()
+        If actual.Length<>expected.Length Then Return False
+        For index=0 To expected.Length-1
+            If actual(index).ParameterType IsNot expected(index) AndAlso Not actual(index).ParameterType.IsEquivalentTo(expected(index)) Then Return False
+        Next
+        Return True
+    End Function
+
+Private Shared Function ReadCalledMethods(method As MethodBase,Optional delegateTargets As Boolean=False) As Collections.Generic.List(Of MethodBase)
+Assert.IsNotNull(method)
+Assert.IsNotNull(method.GetMethodBody())
+Dim bytes=method.GetMethodBody().GetILAsByteArray(),result As New Collections.Generic.List(Of MethodBase)
+Dim opcodes As New Collections.Generic.Dictionary(Of Short,Reflection.Emit.OpCode)
+For Each field In GetType(Reflection.Emit.OpCodes).GetFields(BindingFlags.Public Or BindingFlags.Static)
+If field.FieldType Is GetType(Reflection.Emit.OpCode) Then
+Dim opcode=DirectCast(field.GetValue(Nothing),Reflection.Emit.OpCode) : opcodes(opcode.Value)=opcode
+End If
+Next
+Dim index=0
+While index<bytes.Length
+Dim value As Short=CShort(bytes(index)) : index+=1
+If value=&HFE Then value=CShort(-512+CInt(bytes(index))) : index+=1
+Dim opcode=opcodes(value),size=0
+Select Case opcode.OperandType
+Case Reflection.Emit.OperandType.InlineNone : size=0
+Case Reflection.Emit.OperandType.ShortInlineBrTarget,Reflection.Emit.OperandType.ShortInlineI,Reflection.Emit.OperandType.ShortInlineVar : size=1
+Case Reflection.Emit.OperandType.InlineVar : size=2
+Case Reflection.Emit.OperandType.InlineI8,Reflection.Emit.OperandType.InlineR : size=8
+Case Reflection.Emit.OperandType.InlineSwitch : size=4+4*BitConverter.ToInt32(bytes,index)
+Case Else : size=4
+End Select
+Dim isDelegate=opcode.Value=Reflection.Emit.OpCodes.Ldftn.Value OrElse opcode.Value=Reflection.Emit.OpCodes.Ldvirtftn.Value
+Dim isCall=opcode.Value=Reflection.Emit.OpCodes.Call.Value OrElse opcode.Value=Reflection.Emit.OpCodes.Callvirt.Value OrElse opcode.Value=Reflection.Emit.OpCodes.Newobj.Value
+If opcode.OperandType=Reflection.Emit.OperandType.InlineMethod AndAlso If(delegateTargets,isDelegate,isCall) Then
+result.Add(method.Module.ResolveMethod(BitConverter.ToInt32(bytes,index)))
+End If
+index+=size
+End While
+Assert.AreEqual(bytes.Length,index,"Decode full IL instructions, never scan operand bytes as method tokens.")
+Return result
+End Function
+
 End Class

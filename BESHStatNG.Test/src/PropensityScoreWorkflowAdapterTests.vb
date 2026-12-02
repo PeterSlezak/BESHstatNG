@@ -6,6 +6,7 @@ Imports System.Collections.Generic
 Imports System.Globalization
 Imports System.Linq
 Imports System.Reflection
+Imports System.Reflection.Emit
 Imports BESHStatNG.Core, BESHStatNG
 Imports BESHStatNG.Core.CausalInference
 Imports BESHStatNG.Excel.Common
@@ -24,6 +25,35 @@ Public Class PropensityScoreWorkflowAdapterTests
         Next
         Return values
     End Function
+    'Decode actual instructions only for the precise writer/callback route below.
+    'No module-wide or recursive call-graph search is used to satisfy the guard.
+    Private Shared Function LoveWriterInstructions(method As MethodBase) As List(Of Tuple(Of OpCode,MemberInfo))
+        Dim opcodes=GetType(OpCodes).GetFields(BindingFlags.Public Or BindingFlags.Static).Where(Function(field) field.FieldType Is GetType(OpCode)).Select(Function(field) DirectCast(field.GetValue(Nothing),OpCode)).ToDictionary(Function(opcode) opcode.Value)
+        Dim body=method.GetMethodBody()
+        Assert.IsNotNull(body)
+        Dim bytes=body.GetILAsByteArray(),index=0,result As New List(Of Tuple(Of OpCode,MemberInfo))
+        While index<bytes.Length
+            Dim value As Short=CShort(bytes(index)) : index+=1
+            If value=&HFE Then value=CShort(-512+CInt(bytes(index))) : index+=1
+            Dim opcode=opcodes(value),size=0,member As MemberInfo=Nothing
+            Select Case opcode.OperandType
+                Case OperandType.InlineNone : size=0
+                Case OperandType.ShortInlineBrTarget,OperandType.ShortInlineI,OperandType.ShortInlineVar : size=1
+                Case OperandType.InlineVar : size=2
+                Case OperandType.InlineI8,OperandType.InlineR : size=8
+                Case OperandType.InlineSwitch : size=4+4*BitConverter.ToInt32(bytes,index)
+                Case Else : size=4
+            End Select
+            Assert.IsTrue(index+size<=bytes.Length,"The exact compiler body must decode completely.")
+            If opcode.OperandType=OperandType.InlineMethod Then member=method.Module.ResolveMethod(BitConverter.ToInt32(bytes,index))
+            If opcode.OperandType=OperandType.InlineField Then member=method.Module.ResolveField(BitConverter.ToInt32(bytes,index))
+            result.Add(Tuple.Create(opcode,member))
+            index+=size
+        End While
+        Assert.AreEqual(bytes.Length,index)
+        Return result
+    End Function
+
     <TestMethod>
     Public Sub CompiledRunUsesCommonEffectiveOptionsAndExactlyOneCoreFit()
         Dim flags = BindingFlags.Instance Or BindingFlags.NonPublic
@@ -49,9 +79,60 @@ Public Class PropensityScoreWorkflowAdapterTests
         Assert.IsTrue(writer.Any(Function(m) m.DeclaringType = GetType(PsmAlignedInputAxis) AndAlso m.Name = "SourceRowIds"))
         Dim love = Calls(owner.GetMethod("WriteLovePlotSheetIfAvailable", flags))
         Assert.AreEqual(1, love.Where(Function(m) m.DeclaringType = GetType(PsmLovePlotProjection) AndAlso m.IsConstructor).Count())
-        For Each name In {"BuildProjectedDataTable", "AddProjectedChart"}
-            Assert.IsTrue(love.Any(Function(m) m.DeclaringType = GetType(graphics.PsmLovePlotExcel) AndAlso m.Name = name))
-        Next
+        Dim loveEntry=owner.GetMethod("WriteLovePlotSheetIfAvailable",flags)
+        Assert.AreEqual("BESHStatNG",owner.Assembly.GetName().Name,"Follow the actual shipping writer, not a test stub.")
+        Dim instructions=LoveWriterInstructions(loveEntry)
+        Dim buildTable=GetType(graphics.PsmLovePlotExcel).GetMethod("BuildProjectedDataTable",BindingFlags.Public Or BindingFlags.Static)
+        Dim addChart=GetType(graphics.PsmLovePlotExcel).GetMethod("AddProjectedChart",BindingFlags.Public Or BindingFlags.Static)
+        Dim afterSource=owner.GetMethod("CreateLovePlotAfterSource",BindingFlags.NonPublic Or BindingFlags.Static)
+        Assert.IsNotNull(afterSource) : Assert.IsNotNull(buildTable) : Assert.IsNotNull(addChart)
+        Assert.AreEqual(1,love.Where(Function(method) method.Equals(buildTable)).Count(),"One shared projection supplies the source table.")
+        Assert.AreEqual(1,instructions.Where(Function(item) item.Item1.Value=OpCodes.Call.Value AndAlso afterSource.Equals(item.Item2)).Count(),"The actual writer must call its chart-after-source boundary exactly once.")
+
+        Dim drawAddresses=instructions.Where(Function(item) item.Item1.Value=OpCodes.Ldftn.Value OrElse item.Item1.Value=OpCodes.Ldvirtftn.Value).
+            Select(Function(item) TryCast(item.Item2,MethodInfo)).Where(Function(method) method IsNot Nothing AndAlso method.ReturnType Is GetType(Void) AndAlso
+                method.GetParameters().Length=1 AndAlso method.GetParameters()(0).ParameterType Is GetType(Double)).ToArray()
+        Assert.AreEqual(1,drawAddresses.Length,"The writer binds one exact Action(Of Double) chart callback.")
+        Dim draw=drawAddresses(0)
+        Assert.AreEqual(owner,draw.DeclaringType.DeclaringType)
+        Assert.IsTrue(draw.DeclaringType.IsDefined(GetType(Runtime.CompilerServices.CompilerGeneratedAttribute),False))
+        Assert.AreSame(loveEntry.Module,draw.Module)
+        Dim drawIndex=instructions.FindIndex(Function(item) item.Item2 IsNot Nothing AndAlso item.Item2.Equals(draw) AndAlso
+            (item.Item1.Value=OpCodes.Ldftn.Value OrElse item.Item1.Value=OpCodes.Ldvirtftn.Value))
+        Dim delegateIndex=drawIndex+1
+        While instructions(delegateIndex).Item1.Value=OpCodes.Nop.Value : delegateIndex+=1 : End While
+        Assert.AreEqual(OpCodes.Newobj.Value,instructions(delegateIndex).Item1.Value)
+        Assert.AreEqual(GetType(Action(Of Double)),DirectCast(instructions(delegateIndex).Item2,ConstructorInfo).DeclaringType)
+        Dim invokeIndex=delegateIndex+1
+        While instructions(invokeIndex).Item1.Value=OpCodes.Nop.Value : invokeIndex+=1 : End While
+        Assert.AreEqual(OpCodes.Call.Value,instructions(invokeIndex).Item1.Value)
+        Assert.AreEqual(afterSource,instructions(invokeIndex).Item2,"The exact constructed chart delegate is passed to the actual shipping boundary.")
+
+        Dim callback=LoveWriterInstructions(draw)
+        Assert.AreEqual(1,callback.Where(Function(item) item.Item1.Value=OpCodes.Call.Value AndAlso addChart.Equals(item.Item2)).Count(),"That callback calls the standard projected renderer exactly once.")
+        Assert.AreEqual(0,callback.Where(Function(item) item.Item1.Value=OpCodes.Newobj.Value AndAlso item.Item2 IsNot Nothing AndAlso item.Item2.DeclaringType Is GetType(PsmLovePlotProjection)).Count(),"The callback must not rebuild its statistical projection.")
+        Dim projectionReads=callback.Where(Function(item) item.Item1.Value=OpCodes.Ldfld.Value AndAlso TypeOf item.Item2 Is FieldInfo AndAlso DirectCast(item.Item2,FieldInfo).FieldType Is GetType(PsmLovePlotProjection)).ToArray()
+        Assert.AreEqual(1,projectionReads.Length)
+        Dim projectionField=DirectCast(projectionReads(0).Item2,FieldInfo)
+        Dim storeIndex=instructions.FindIndex(Function(item) item.Item1.Value=OpCodes.Stfld.Value AndAlso projectionField.Equals(item.Item2))
+        Assert.IsTrue(storeIndex>0)
+        Assert.AreEqual(1,instructions.Where(Function(item) item.Item1.Value=OpCodes.Stfld.Value AndAlso projectionField.Equals(item.Item2)).Count())
+        Dim constructorIndex=storeIndex-1
+        While instructions(constructorIndex).Item1.Value=OpCodes.Nop.Value : constructorIndex-=1 : End While
+        Assert.AreEqual(OpCodes.Newobj.Value,instructions(constructorIndex).Item1.Value)
+        Assert.AreEqual(GetType(PsmLovePlotProjection),instructions(constructorIndex).Item2.DeclaringType)
+        Dim tableIndex=instructions.FindIndex(Function(item) item.Item1.Value=OpCodes.Call.Value AndAlso buildTable.Equals(item.Item2))
+        Assert.IsTrue(tableIndex>0)
+        Dim tableArgument=tableIndex-1
+        While instructions(tableArgument).Item1.Value=OpCodes.Nop.Value : tableArgument-=1 : End While
+        Assert.AreEqual(OpCodes.Ldfld.Value,instructions(tableArgument).Item1.Value)
+        Assert.AreEqual(projectionField,instructions(tableArgument).Item2,"Source cells and the actual callback read the same captured frozen projection field.")
+        Dim writeSource=owner.GetMethod("WriteResultTablesToWorksheet",flags)
+        Dim writeIndex=instructions.FindIndex(Function(item) item.Item1.Value=OpCodes.Call.Value AndAlso writeSource.Equals(item.Item2))
+        Assert.IsTrue(writeIndex>tableIndex AndAlso writeIndex<drawIndex,"The actual source cells are written before the chart callback is constructed and invoked.")
+        Dim afterSourceCalls=LoveWriterInstructions(afterSource).Where(Function(item) item.Item1.Value=OpCodes.Call.Value OrElse item.Item1.Value=OpCodes.Callvirt.Value).Select(Function(item) DirectCast(item.Item2,MethodBase)).ToArray()
+        Assert.AreEqual(1,afterSourceCalls.Where(Function(method) method.DeclaringType Is GetType(Func(Of Integer,Double)) AndAlso method.Name="Invoke").Count())
+        Assert.AreEqual(1,afterSourceCalls.Where(Function(method) method.DeclaringType Is GetType(Action(Of Double)) AndAlso method.Name="Invoke").Count())
         For Each name In {"BuildPlotDataTable", "AddChart"}
             Dim renderer = Calls(GetType(graphics.PsmLovePlotExcel).GetMethod(name, BindingFlags.Public Or BindingFlags.Static))
             Assert.IsTrue(renderer.Any(Function(m) m.DeclaringType = GetType(PsmLovePlotProjection) AndAlso m.IsConstructor))
