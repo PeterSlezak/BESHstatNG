@@ -1,6 +1,6 @@
 # Homogeneity of Variance
 
-**Includes:** Fligner–Killeen, Levene (Brown–Forsythe/median), Squared Ranks, Bartlett.  
+**Includes:** Fligner–Killeen, Levene (Brown–Forsythe/median), Squared Ranks, Bartlett, and optional Cochran C variance-outlier tables and point plot.
 **Purpose:** Test whether multiple groups have similar variances — a key assumption for many parametric comparisons (t‑tests, ANOVA).
 
 ---
@@ -62,7 +62,7 @@ You can define datasets in two ways:
 
 #### A) Group by Column (rectangular range)
 - Select a **rectangular range** where **each column is one group** (numeric).
-- The **first row is treated as a column name** (header). Empty headers get a default name.
+- Include a **text heading** in the first selected row to name each group. A numeric first-row value is retained as an observation; the importer does not automatically discard one numeric row as a header.
 - Each column is imported and cleaned independently (missing / non-numeric cells removed per column).
 
 #### B) Group by ID (grouping column + data column)

@@ -27,7 +27,7 @@ You can define datasets in two ways:
 
 #### A) Group by Column (most common)
 - Select a **rectangular range** where **each column is one variable**.
-- The **first row is treated as a column name** (e.g., `Age`, `%Fat`).
+- Include a **text heading** in the first selected row to name each group. A numeric first-row value is retained as an observation; the importer does not automatically discard one numeric row as a header.
 - Each column is imported and cleaned **independently** (missing / non-numeric cells are ignored for that column).
 
 This mode is used in the screenshot above.

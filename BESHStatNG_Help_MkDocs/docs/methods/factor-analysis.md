@@ -1,6 +1,6 @@
 # Factor Analysis
 
-**Windows workflow and availability.** The Windows defaults remain Principal Axis, squared multiple correlations, error on missing values, Varimax and regression scores. The initial retention selection is two fixed factors; eigenvalue and cumulative-variance choices retain their existing Core boundaries and percentage units. The Data sheet retains the clustering-style `OriginalRow` header. Reports and the scree/2D/3D loading plot requests preserve their existing order; unsupported dimensions remain subject to the existing renderer guards. These dialog/chart workflows are not yet available in the Office/Excel Online add-in; portable contract tests do not provide a task-pane command.
+**Windows workflow and availability.** The Windows defaults remain Principal Axis, squared multiple correlations, error on missing values, Varimax and regression scores. The initial retention selection is two fixed factors; eigenvalue and cumulative-variance choices retain their existing Core boundaries and percentage units. The Data sheet retains the clustering-style `OriginalRow` header. Reports and the scree/2D/3D loading plot requests preserve their existing order; unsupported dimensions remain subject to the existing renderer guards. These dialog/chart workflows are not yet available in an Office.js/Excel Online add-in; portable contract tests do not provide a task-pane command.
 
 **Rows, factors and output.** The new Windows workbook contains `Data` followed by `Factor analysis results`. Data keeps all imported rows and physical source row numbers under `OriginalRow`, without an optional RowLabel column. After listwise deletion, factor-score `Observation` values come from Core AnalysisRowIds and retain the supplied physical source identifiers; scores have active observations in rows and retained factors in columns. Loading and score-coefficient rows are variables, while factor-correlation (Phi) and rotation-transform axes are factors. Core chooses the retained factor count from the requested fixed/eigenvalue/variance settings. Promax pattern, structure and Phi remain distinct outputs. Extraction and rotation convergence flags and iterations describe the actual calculation, including nonconverged returns. Score-coefficient and score sections are omitted when scores are None; the remaining Core table order and scree/2D/3D plot requests are unchanged. These Windows dialogs and charts are not available in Excel Online or Excel for Mac.
 
@@ -783,17 +783,20 @@ It is more vulnerable than PAF to improper or borderline solutions when the data
 
 ## 3) Generalized Least Squares (GLS)
 
-GLS minimizes a weighted discrepancy between the observed and reproduced matrices:
+For the fixed working covariance or correlation matrix $S$, the implemented joint common-factor criterion is
 
 $$
-F_{GLS} = \lVert W^{1/2}(S-\widehat{\Sigma})W^{1/2} \rVert_F^2
+F_{GLS}=\tfrac12\operatorname{tr}\left[S^{-1}(S-\Sigma)S^{-1}(S-\Sigma)\right],
+\qquad \Sigma=LL^{\mathsf T}+\operatorname{diag}(\psi).
 $$
 
-for a matrix weight \(W\) related to the inverse covariance/correlation structure.
+The implementation uses equivalent Cholesky whitening and fits both loadings and uniquenesses. Each uniqueness is at least $10^{-8}S_{ii}$, without an artificial upper bound. This is a joint covariance criterion, rather than a loading-only residual fit.
 
-Compared with ordinary residual-based fitting, GLS places more emphasis on discrepancies in directions considered more important by the weighting matrix.
+The supported domain requires a finite, symmetric positive-definite working matrix, 2–64 variables, fewer retained factors than variables, nonnegative nominal model degrees of freedom, and a condition estimate no greater than $10^{12}$. Required arithmetic must remain representable. Ill-conditioned fits can remain nonconverged, and very large units can make the calculation unavailable. Nominal degrees of freedom alone do not prove local identification or justify model-fit inference.
 
-Use it mainly when you want a residual-weighted model-based alternative to PAF or ML.
+Read the objective, projected gradient, selected spectral gap, tested free curvature and explicit termination reason together. The finite curvature allowance of at least $-10^{-5}$ is a numerical allowance; it is not exact positive semidefiniteness, a local-minimum proof or a global-optimum certificate. An iteration-cap or failed-backtracking result retains its nonconvergence status.
+
+Reference packages must use the same criterion and bounds. The archived lavaan covariance-GLS comparison uses this half-trace criterion with matched settings. The archived psych `fa(..., fm="gls")` path has a different weighted-residual/profile convention and is not an identical fitted-result oracle. See the [FA fit numerical notes](../udf/multivariate-analysis.md#beshmultifa_fit) for the full documented domain and convergence conditions. R is a reference tool, not a production dependency.
 
 ---
 
@@ -1132,7 +1135,7 @@ print(fa_alpha$loadings, cutoff = 0.20)
 - **Variance tables may use different conventions.** This is especially true for oblique solutions.
 - **Image factoring is not a base-R standard workflow.** The reference code above focuses on the principal-axis / ML workflows that are most comparable across common R packages.
 
-For validation, compare the **overall structure**: diagnostics, retained factor count, major loading pattern, communalities, and residual size.
+The examples help interpret diagnostics, retained factor count, loading patterns, communalities and residual size. Numerical validation also requires a matched objective, parameter conventions, options and convergence status; visual or structural similarity alone does not establish scientific acceptance.
 
 ---
 

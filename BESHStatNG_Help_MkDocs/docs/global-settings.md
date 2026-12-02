@@ -2,7 +2,7 @@
 
 The **Global Settings** dialog contains application-wide defaults and presentation options used across supported BESHStatNG analyses.
 
-The settings are saved between Excel sessions. An individual analysis can still provide its own alpha or random seed; when it does, that method-specific value takes precedence over the global default.
+Successfully persisted settings are available between Excel sessions; the save/status outcome distinguishes this from session-only defaults. An individual analysis can still provide its own alpha or random seed where that control is offered; that method-specific value takes precedence over the global default.
 
 ---
 
@@ -248,11 +248,11 @@ For a broader explanation of bootstrap, jackknife, and permutation procedures, s
 
 ## Save and persistence
 
-Click **Save** to apply the selected values to the current BESHStatNG session and store them for future sessions.
+Click **Save** to request persistence and apply the selected values. The dialog closes after a confirmed **Saved** result. If saving fails, the existing session settings remain active; the error is reported rather than silently claiming persistence. The dialog title exposes the current persistence/status result.
 
 The settings are loaded automatically when the add-in starts. They are stored in `BESHStatNG.settings.xml` in the add-in directory.
 
-If the settings file is missing, BESHStatNG creates it using defaults. If it cannot be read, BESHStatNG records a warning, restores valid defaults, and attempts to recreate the file.
+A missing or malformed settings file follows the existing recovery/default policy. Read failures and unsupported versions may leave defaults or normalized values available for the session without persistence. A warning/status distinguishes this from successfully stored settings; do not infer a future-session save from the current displayed values.
 
 Closing the dialog without clicking **Save** leaves the current settings unchanged.
 

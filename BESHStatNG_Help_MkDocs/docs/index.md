@@ -48,10 +48,11 @@ BESHStatNG keeps the same “Excel-first” workflow, but moves the engine from 
 
 ## How results are written
 
-Most methods write results into the active workbook:
+Output destinations depend on the selected workflow. Where offered, choose **Output Range**, **New Worksheet** or **New Workbook** in the dialog:
 
-- Many analyses create a **new worksheet** for results.
-- Some workflows write results into a chosen area and will refuse to overwrite non-empty cells.
+- A new worksheet belongs to the captured data workbook in the validated routes described in each method guide.
+- An explicit output selection supplies its own workbook, worksheet and anchor. A new-workbook route uses the workbook returned by creation.
+- Overwrite consent, cancellation, partial-write reporting and chart placement follow the method-specific output path; standalone plots and older report paths must not be assumed to share every optional-chart guarantee.
 
 If you unexpectedly get an extra sheet or the tool refuses to write, check that you have a clear area or allow it to create a new sheet.
 
@@ -61,14 +62,16 @@ If you unexpectedly get an extra sheet or the tool refuses to write, check that 
 
 BESHStatNG is a lightweight, self-contained `.xll` add-in. If you're curious how results are computed (matrix algebra, SVD, exact p-values, etc.), see **[Implementation notes](implementation-notes.md)**.
 
+See [current implementation, evidence and known limits](implementation-status.md) for platform scope and unresolved issues. The numerical-only CA example has owner confirmation for its original native failure scenario; other chart/accessibility checks remain separately pending.
+
 ## Methods
 
 Choose a method below. Each page explains what the method does, what data it expects, and how to interpret the output.
 
 ### Assumptions
-- [Normality Tests](methods/normality-tests.md) — *Shapiro–Wilk • D’Agostino–Pearson K² • Anderson–Darling.* Check whether a sample distribution is consistent with normality—useful before parametric tests.
-- [Univariate Outliers](methods/univariate-outliers.md) — *Grubbs’ test (single outlier) • Rosner / generalized ESD (multiple outliers).* Identify statistically unusual values in a single variable, with options suited to one or multiple outliers.
-- [Homogeneity of Variance](methods/homogeneity-of-variance.md) — *Fligner–Killeen • Levene (Brown–Forsythe/median) • Squared Ranks • Bartlett.* Test whether multiple groups have similar variances, which is an important assumption for many parametric comparisons.
+- [Normality Tests](methods/normality-tests.md) — *Shapiro–Wilk • D’Agostino–Pearson K² • fitted-normal Anderson–Darling • optional fixed/refitted-normal KS.* Check whether a sample distribution is consistent with normality—useful before parametric tests.
+- [Univariate Outliers](methods/univariate-outliers.md) — Grubbs' single-outlier test and Rosner/generalized ESD for multiple outliers. Grubbs includes the first admitted observation and automatically plots stored extreme candidates separately from other observations; candidate/not-flagged status is distinct from a uniquely flagged outlier. Original admitted ordinals/source rows and stored critical thresholds are retained. Chart-first owned output; native owner retest pending.
+- [Homogeneity of Variance](methods/homogeneity-of-variance.md) — *Fligner–Killeen • Levene (Brown–Forsythe/median) • Squared Ranks • Bartlett • optional equal-replication Cochran C.* Test whether multiple groups have similar variances, which is an important assumption for many parametric comparisons.
 - [Symmetry](methods/symmetry.md) — *Miao–Gel–Gastwirth test • Cabilio–Masaro test • Asymmetry plot (optional).* Evaluate whether a distribution is symmetric around its center and visualize asymmetry when needed.
 - [Descriptive Statistics](methods/descriptive-statistics.md) — *n • mean • median • SD / variance • SEM • CV • skewness / kurtosis • Q1 / Q3, IQR • min / max / range • Shapiro–Wilk (optional).* Compute a compact set of summary statistics for one or multiple variables, optionally adding a normality check.
 
@@ -76,8 +79,8 @@ Choose a method below. Each page explains what the method does, what data it exp
 - [Histogram](methods/histogram.md) — *Automatic bin rules (Sturges, Doane, Scott, Freedman–Diaconis) • Overlay multiple groups (optional).* Create publication-friendly histograms with sensible bin-width heuristics and optional overlays.
 - [Box and Whiskers](methods/box-and-whiskers.md) — *Tukey boxplot (median, quartiles, whiskers) • Outliers via 1.5×IQR rule.* Visualize distribution shape and outliers across one or more groups.
 - [ROC Curve](methods/roc-curve.md) — *ROC curve points, AUC (Wilcoxon), DeLong SE / CI, Hanley–McNeil SE / CI, p-value, Cutoff table.* Assess binary classifier performance and explore sensitivity/specificity tradeoffs across thresholds.
-- [Kaplan-Meier Plot](methods/kaplan-meier-plot.md) — *Kaplan–Meier survival estimate • Optional confidence bands • Tabular survival output (optional).* Plot survival over time and summarize survival probabilities (with censoring) for one or multiple groups.
-- [Normal Plot](methods/normal-plot.md) — *Rank methods: Blom, Rankit, Van der Waerden • Line fits: SPSS, OLS, R-style • Optional descriptive stats.* Create a normal probability plot to visually assess normality and identify deviations such as skewness or heavy tails.
+- [Kaplan-Meier Plot](methods/kaplan-meier-plot.md) — Kaplan–Meier survival estimates, optional pointwise log-log confidence limits based on Greenwood uncertainty at the selected alpha, censor marks, and optional tabular survival output.   Plot survival over time for one or more groups; the per-curve limits are not simultaneous bands or a test of between-group differences.
+- [Normal Plot](methods/normal-plot.md) — Blom, Rankit or Van der Waerden normal scores with SPSS, OLS or R-style quartile references; optional descriptive statistics. Ordinary Normal Q-Q is on by default and Detrended Q-Q is independently off by default. Detrended Y is the stored signed normal-score deviation from the selected reference, with zero as a descriptive reference, not a confidence band or new inference. Windows source; native layout/accessibility retest remains owner pending.
 - [XYZ 3D Scatterplot](methods/xyz-3d-scatterplot.md) — *3D scatter plot (X,Y,Z) • Optional group coloring • Optional point labels • Rotation/zoom + plane projections (optional).* Visualize three-dimensional relationships with interactive rotation controls.
 - [Scatter Plot Matrix](methods/scatter-plot-matrix.md) — *Scatter plot matrix • Optional correlation coefficients • Optional regression lines.* Quickly explore pairwise relationships among many variables.
 - [Polar Plot](methods/polar-plot.md) - *Polar plot* Paired radius–angle plots, degrees/radians/percentage angles, clockwise or counterclockwise rotation, four zero-angle positions, optional connecting lines, optional text or numeric grouping, automatic radial scaling, configurable radial and angular tick intervals.
@@ -117,14 +120,14 @@ Choose a method below. Each page explains what the method does, what data it exp
 - [Correspondence Analysis](methods/correspondence-analysis.md) — *Correspondence analysis (CA) • Row/column contribution plots • Biplot.* Explore structure in contingency tables via low-dimensional map representations of rows and columns.
 
 ### Survival Analysis
-- [Kaplan-Meier Plot](methods/kaplan-meier-plot.md) — *Kaplan–Meier survival estimate • Optional confidence bands • Tabular survival output (optional).* Plot survival over time and summarize survival probabilities (with censoring) for one or multiple groups.
+- [Kaplan-Meier Plot](methods/kaplan-meier-plot.md) — Kaplan–Meier survival estimates, optional pointwise log-log confidence limits based on Greenwood uncertainty at the selected alpha, censor marks, and optional tabular survival output.   Plot survival over time for one or more groups; the per-curve limits are not simultaneous bands or a test of between-group differences.
 - [Logrank Test](methods/logrank-test.md) — *Logrank • Tarone–Ware • Gehan–Breslow • Peto • Modified Peto (Andersen).* Compare survival curves between groups using logrank-type tests (with several common weightings).
 - [Cox Regression](methods/cox-regression.md) — *Cox proportional hazards model • Tie handling: Breslow, Efron, Exact • Robust variance (optional) • Residuals + PH score test (optional) • Baseline + adjusted survival curves.* Fit a proportional hazards model to time-to-event data and report hazard ratios with diagnostics.
 
 ### Regression
 - [Multiple Linear Regression (LM)](methods/multiple-linear-regression-lm.md) — *OLS multiple regression • Optional weights • Type I or Type III term SS (ANOVA table) • Optional covariance matrix, residuals, VIF, and partial r.* Fit a standard linear regression model, report coefficients and ANOVA-style term tests.
 - [Generalized Linear Models (GLM)](methods/generalized-linear-models-glm.md) — *GLM families: Gaussian, Binomial, Poisson, Negative Binomial, Gamma • Links per family (selectable) • Optional weights and offset • IRLS with user-set iterations/ε • Optional covariance matrix and residuals.* Fit generalized linear models to a wide range of outcome types with configurable link functions.
-- [Negative Binomial Regression (NB2)](methods/negative-binomial-regression-nb2.md) — *Negative Binomial (NB2) regression • Overdispersion parameter (estimated) • Optional offset/weights, covariance matrix, residuals.* Model overdispersed count outcomes using an NB2 variance function.
+- [Negative Binomial Regression (NB2)](methods/negative-binomial-regression-nb2.md) — The checked-in bounded Log-link NB2 fitted-dispersion route, categorical factors and interactions, optional starts/offsets/weights, covariance and residual output.   A qualified finite-interior local candidate has explicit input/work limits and unavailable inference fields; see the method page for limitations and the unresolved source/availability disposition. This does not claim a global maximum or finite-sample coverage.
 - [Generalized Estimating Equations (GEE)](methods/generalized-estimating-equations-gee.md) — *Families: Gaussian, Binomial, Poisson, Negative Binomial, Gamma • Covariance structures: Independence, Exchangeable, Autoregressive, Unstructured • SE types: Robust, Naive, Bias-reduced.* Fit marginal models for correlated/clustered data using GEE with selectable working correlation.
 - [Mixed Models for Repeated Measures (MMRM)](methods/mixed-models-for-repeated-measures-mmrm.md) — *Gaussian MMRM, ML / REML, subject-level residual covariance structures, Satterthwaite and Kenward-Roger inference, LS-means, contrasts, change from baseline, reference-grid estimated marginal means, diagnostics, and worksheet UDFs.* Fit a marginal repeated-measures model for continuous longitudinal outcomes and estimate visit-specific means and treatment differences.
 - [Linear Mixed Models (LMM)](methods/linear-mixed-models-lmm.md) — *Gaussian linear mixed models, ML / REML, fixed effects with categorical factors, polynomial terms and interactions, random intercepts, random slopes and random-effect interactions, G-side covariance structures (RI, RI+slope, ID, VC/Diag, CS, CSH, AR1, ARH1, TOEP, TOEPH, Unstructured), optional R-side residual covariance structures, Satterthwaite and Kenward-Roger inference, fitted values/residuals, BLUPs, covariance/correlation output, diagnostics and trace output.* Fit subject- or cluster-level random-effects models for continuous outcomes, including random-intercept, random-slope and richer mixed-model specifications.
@@ -154,7 +157,7 @@ Choose a method below. Each page explains what the method does, what data it exp
 - [Sample Size – Agreement (Bland-Altman)](methods/sample-size-bland-altman.md) — *Sample size planning for a Bland-Altman agreement study when the goal is to control the confidence-interval half-width around a limit of agreement (LoA)* Estimate the required number of paired measurements so that the confidence interval around either LoA is sufficiently precise on the original measurement scale.
 
 ### Agreement
-- [Passing–Bablok Regression](methods/passing-bablok-regression.md) — *Passing–Bablok nonparametric linear regression for method comparison, slope/intercept estimates, confidence intervals, and robust handling of outliers.* Use when comparing two measurement methods without assuming normal errors or homoscedasticity.
+- [Passing–Bablok Regression](methods/passing-bablok-regression.md) — Classical or grouped Passing-Bablok method-comparison regression, stored slope/intercept intervals and fitted/identity references. The Windows dialog retains fixed 95% coefficient intervals and has no alpha control. Intervals containing intercept 0 and slope 1 do not establish equivalence or practical interchangeability; grouped intervals retain the existing block-model qualification.
 - [Deming Regression](methods/deming-regression.md) — *Deming (errors-in-variables) regression with configurable error ratio (λ), weighted/generalized variance models, point estimates and confidence intervals.* Use when both X and Y have measurement error and you want a symmetric method-comparison regression.
 - [Bland–Altman Analysis](methods/bland-altman.md) — *Simple paired and repeated-measures Bland–Altman analysis, bias and limits of agreement (LoA), analytical / jackknife / bootstrap confidence intervals, proportional-bias check, raw-difference / percentage / log-ratio scales, several x-axis conventions, and Bland–Altman plots.* Use when you want to assess agreement between two paired measurement methods and quantify the expected size of their differences, rather than only their association.
 - [Lin's Concordance Correlation Coefficient](methods/lins-ccc.md) — *Lin CCC, Pearson r, bias-correction factor Cb, analytical or bootstrap confidence intervals, null-concordance test, and identity-line plot.* Use when you want a compact agreement measure for two paired numeric methods and a decomposition into precision and accuracy.

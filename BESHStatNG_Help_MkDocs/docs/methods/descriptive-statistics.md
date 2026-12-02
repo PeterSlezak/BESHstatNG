@@ -27,7 +27,7 @@ You can define datasets in two ways (same conventions as other Assumptions tools
 **A) Group by Column**
 
 - Select a rectangular range where **each column is one variable**.
-- The **first row is treated as a column name**.
+- Include a **text heading** in the first selected row to name each group. A numeric first-row value is retained as an observation; the importer does not automatically discard one numeric row as a header.
 - Non-numeric / empty cells are ignored per column.
 
 **B) Group by ID**
@@ -64,7 +64,7 @@ You can select which statistics to output and whether to include:
 For each dataset \(x_1, x_2, \dots, x_n\) (after cleaning), BESHStatNG computes the selected statistics below.
 
 !!! note "Implementation"
-    The calculations are implemented in `DescriptiveStat.compute()` and supporting routines in `src/BaseStat/StatFunc.vb`.
+    The calculations are implemented in Core `DescriptiveStat.compute()` (`BESHStat.Core/src/BaseStat/DescriptiveStat.vb`) and supporting Core statistics routines.
 
 ---
 
@@ -112,7 +112,7 @@ s = \sqrt{s^2}
 \]
 
 !!! warning "CV when mean is near zero"
-    If \(\bar{x}\) is close to zero, CV can become very large or unstable. BESHStatNG does not compute CV when \(\bar{x}=0\).
+    If \(\bar{x}\) is close to zero, CV can become very large or unstable. CV is undefined when \(\bar{x}=0\); the current implementation leaves its initialized value unchanged in that case, so a reported zero is not evidence of zero relative variability.
 
 ### Minimum, maximum, range
 
@@ -195,7 +195,10 @@ When enabled, BESHStatNG reports:
 The test is run only when \(n>3\) and \(n<5000\) (see `DescriptiveStat.compute()`).
 
 !!! note "R comparison"
-    R provides `shapiro.test(x)` (valid for sample sizes up to 5000). BESHStatNG uses an internal implementation and reports the same outputs: \(W\) and a two-sided p-value.
+    R provides `shapiro.test(x)` (valid for sample sizes up to 5000). BESHStatNG uses its existing implementation and legacy labels for \(W\) and p; identical output quantities do not establish numerical agreement in every tail. The current upper-tail subtraction can return zero for a very small positive probability (including a retained n=4,999 case). See [Normality Tests](normality-tests.md#1-shapirowilk-test-w).
+
+!!! warning "Retained constant-data failure"
+    With Shapiro–Wilk enabled, a constant group in the eligible sample-size range can make the current descriptive calculation fail because its Shapiro–Wilk result is missing. This also affects **Full Descriptive Statistics** supplements in other dialogs; no successful output is promised for that combination. The failure remains open and is not repaired by these Help changes.
 
 ---
 

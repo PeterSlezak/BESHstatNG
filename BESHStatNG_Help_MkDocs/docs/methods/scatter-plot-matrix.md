@@ -233,3 +233,9 @@ In the example (first five variables selected), you can quickly see which pairs 
 - [Normal Plot (Q–Q plot)](normal-plot.md)
 - [Descriptive Statistics](descriptive-statistics.md)
 - [Home](../index.md)
+
+## Chart meaning and access
+
+The chart uses the prepared pairwise points and optional fitted lines on a normalized panel grid. The outer 0–1 axes describe that layout, not the original measurement units; variable names identify the diagonal panels. Correlation and p-value labels describe the existing calculation. In particular, the current p-value route uses the documented $df=n$ convention above, so these labels must not be presented as independently validated conventional $n-2$ correlation tests. Regression lines are descriptive fits, without confidence bands.
+
+The Windows command retains the newly created chart identity through series, labels and axes. Data are bound before the required 0–1 domain is set; a required rendering failure retires only that new chart. Chart sheets retain supported names, titles and labels, while the installed interop has no `Chart.AlternativeText` member. Native label layout, theme and screen-reader behavior remain owner checks. See [chart descriptions and host limits](../implementation-notes.md#chart-descriptions-and-host-limits).

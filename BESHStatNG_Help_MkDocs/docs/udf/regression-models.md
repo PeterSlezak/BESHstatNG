@@ -906,6 +906,18 @@ If `formulaAddressing="absolute"` is used, the `x` argument should be supplied a
 
 **Function wizard:** Explicit version 1 policy report; retains legacy report entry points.
 
+### Syntax
+
+`=BESH.REGR.GLMNB_INFERENCE_V1(handle)`
+
+### Parameters
+
+- **handle** — Handle returned by BESH.REGR.GLMNB_FIT; its completed NB consumer state and cached schema are validated.
+
+### Returns
+
+The completed NB joint-inference policy table with Field, Estimate, CurvatureStandardError and Status columns. Read availability, stationarity, curvature and contrast statuses together; a finite curvature standard error is not a global-optimum or coverage guarantee. Unknown/dropped handles return #N/A; schema/completion and other faults retain the existing logged worksheet-error text.
+
 ## BESH.REGR.GLMNB_PRED
 
 Returns predicted means and linear predictors for new data under a fitted Negative Binomial regression model.
@@ -942,6 +954,19 @@ which is the fitted conditional mean count for the supplied covariate pattern an
 ## BESH.REGR.GLMNB_REPORT_V1
 
 **Function wizard:** Explicit version 1 policy report; retains legacy report entry points.
+
+### Syntax
+
+`=BESH.REGR.GLMNB_REPORT_V1(handle, weightMeaning)`
+
+### Parameters
+
+- **handle** — Handle returned by BESH.REGR.GLMNB_FIT; its completed NB consumer state and cached schema are validated.
+- **weightMeaning** — Required report interpretation: Frequency, PriorPower or Precision (case-insensitive enum parsing). This does not refit the model or reinterpret the original fitted observations.
+
+### Returns
+
+A two-column Field/Value prior-weight policy table, including model, dispersion, likelihood and availability fields from the completed state. Unavailable numeric fields display UNAVAILABLE_SEE_STATUS. Unknown handles return #N/A; invalid weight meanings return #VALUE!. Other faults retain existing logged error text.
 
 ## BESH.REGR.GLMNB_RESID
 
@@ -1289,6 +1314,18 @@ If `formulaAddressing="absolute"` is used, the predictor argument should be a di
 
 **Function wizard:** Explicit version 1 policy report; retains legacy report entry points.
 
+### Syntax
+
+`=BESH.REGR.GLM_INFERENCE_V1(handle)`
+
+### Parameters
+
+- **handle** — Handle returned by BESH.REGR.GLM_FIT; the cached fitted model is read without a new fit.
+
+### Returns
+
+A four-column table (Field, Estimate, StandardError, Status), with a header, ReportVersion, Alpha, KKT and TangentCondition rows followed by one Beta row per mean coefficient. Alpha here is the NB dispersion/boundary quantity associated with the fit, not the hypothesis-test significance level. Read its status: ordinary fixed-dispersion NB GLM reports FIXED_KNOWN_ALPHA; other families retain their not-applicable/unavailable status. Unavailable numerical entries retain explicit status text. An unknown/dropped handle returns #N/A; other exceptions retain the existing logged worksheet-error text.
+
 ## BESH.REGR.GLM_PRED
 
 Returns predicted responses and linear predictors for new data under a fitted generalized linear model.
@@ -1332,6 +1369,19 @@ In that case, a single prediction row is returned unless a new offset vector is 
 ## BESH.REGR.GLM_REPORT_V1
 
 **Function wizard:** Explicit version 1 policy report; retains legacy report entry points.
+
+### Syntax
+
+`=BESH.REGR.GLM_REPORT_V1(handle, weightMeaning)`
+
+### Parameters
+
+- **handle** — Handle returned by BESH.REGR.GLM_FIT; existing fit and weights are retained.
+- **weightMeaning** — Required report interpretation: Frequency, PriorPower or Precision (case-insensitive enum parsing). This selector changes reporting, not fitting; no default interpretation is supplied by this entry point.
+
+### Returns
+
+A two-column Field/Value policy table including report version, family, weight meaning, availability, likelihood/normalization, dispersion, observation and parameter counts, residual degrees of freedom, objective and information-criterion statuses. Unavailable numeric fields display UNAVAILABLE_SEE_STATUS. Unknown handles return #N/A; invalid weight meanings return #VALUE!. Existing exception mapping is retained.
 
 ## BESH.REGR.GLM_RESID
 
@@ -1491,6 +1541,10 @@ or
 Removes all fitted LMM handles from the current worksheet-session cache.
 
 **Function wizard:** Drops all fitted LMM handles from the session cache.
+
+### Syntax
+
+`=BESH.REGR.LMM_CLEAR_ALL()`
 
 ### Returns
 
@@ -2176,6 +2230,10 @@ Intercept terms are omitted.
 Removes all fitted MMRM handles from the current worksheet-session cache.
 
 **Function wizard:** Drops all fitted MMRM handles from the session cache.
+
+### Syntax
+
+`=BESH.REGR.MMRM_CLEAR_ALL()`
 
 ### Returns
 

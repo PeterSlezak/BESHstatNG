@@ -9,6 +9,23 @@ _Generated from the current ExcelUDFs VB declarations and authored numerical doc
 
 **Function wizard:** Opt-in explicit-input residual-CS REML report with approximate expected-affine Kenward-Roger inference.
 
+### Syntax
+
+`=BESH.REGR.MMRM_CS_INFERENCE_V1(response, fixedDesign, subjectIds, visits, sourceRowIds, alpha)`
+
+### Parameters
+
+- **response** — Finite response vector, with one value per admitted observation.
+- **fixedDesign** — Finite six-column matrix in the exact order intercept, binary treatment, visit-2, visit-3, treatment-by-visit-2, treatment-by-visit-3. It is not an arbitrary six-column design; see the bounded design and visit requirements in Notes.
+- **subjectIds** — Numeric subject IDs; every value must be an exact finite Int32 and the axis must match response.
+- **visits** — Finite scheduled visit values; exactly three distinct values define the supported visit ordering.
+- **sourceRowIds** — Numeric source-row IDs, finite exact distinct Int32 values, aligned with the response axis.
+- **alpha** — Significance level with 0 < alpha < 1; optional declaration default 0.05.
+
+### Returns
+
+A rectangular report table from one fresh bounded residual-CS REML fit, with approximate expected-affine Kenward–Roger inference for six coefficients and three visit-specific treatment contrasts when available. Invalid or unavailable requests retain an explicit status/reason table rather than partial inference or default substitution. This function consumes no fitted-model handle.
+
 ### Notes
 
 This specialized opt-in report performs one fresh Gaussian REML fit with no

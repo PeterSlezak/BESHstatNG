@@ -60,7 +60,7 @@ For a formal hypothesis test, use **Normality Tests** (Shapiro–Wilk, D’Agost
 ## Inputs in Excel
 
 ### Group by Column
-Select one or more numeric columns. Each column is plotted as a separate dataset.
+Select one or more numeric columns. Each column is plotted as a separate dataset. A text heading can name a column; a numeric first-row observation is retained by the existing import rules. Whole-column inputs use the selected workbook/sheet and bounded acquisition described in [Windows data selection](../data-selection.md#whole-columns-in-windows-dialogs).
 
 ### Group by ID
 Use when your data are in long format: one column contains **group labels**, and another contains **values**.
@@ -134,7 +134,7 @@ b = \frac{z_{0.75} - z_{0.25}}{Q_3 - Q_1},\qquad
 a = z_{0.25} - b Q_1
 \]
 
-Note: in BESHStatNG, \(z_{0.25}\) and \(z_{0.75}\) are computed using the same plotting-position rule you selected (Blom/Rankit/van der Waerden) applied to the “centered ranks” \(0.25(n+1)\) and \(0.75(n+1)\). This is very close to R’s `qqline()` idea (quartile matching), but may differ slightly from using exactly \(qnorm(0.25)\) and \(qnorm(0.75)\) for small \(n\).
+For this **R-style** option, the stored implementation first computes \(h_p=p(n+1)\), then uses the centered rank \(r_p=(\lfloor h_p\rfloor+\lceil h_p\rceil)/2\), for \(p=0.25,0.75\). It applies the selected Blom/Rankit/van der Waerden rule to those ranks to obtain the two normal scores. Sample quartiles use the existing averaged empirical-CDF rule (R `quantile(..., type = 2)`). This is a quartile-matching reference, but it does not generally equal R’s default `qqline()` or `qnorm(c(.25,.75))`.
 
 ### Full Descriptive Statistics
 Adds a descriptive statistics table for each dataset (mean, SD, quartiles, etc.).
@@ -148,23 +148,30 @@ The Normal Plot **Options** tab has a **Charts** group with two independent chec
 - **Normal Q-Q Plot** — checked by default (the existing ordinary plot, unchanged)
 - **Detrended Normal Q-Q Plot** — unchecked by default
 
-Select either chart, both, or neither (with **Full Descriptive Statistics** you can get a
-descriptive-only report — no chart and no normal-score computation runs in that case;
-selecting no output at all is rejected before anything is created). For each input
-dataset, the requested charts are created per variable — ordinary first, then detrended —
-stacked with 24-point spacing to the right of the descriptive table (or at the selected
-origin when no table is requested). Charts are created at the destination before the
-report is written and then moved to their final position, so a report write cannot leave
-them blank; a failed report write removes only the charts this run created, and a chart
-that cannot be created or placed is skipped with a notice while the other requested
-outputs are kept. Creation is ownership-tracked from the moment the chart object exists:
-the creation size is validated (two finite, positive dimensions), and if it cannot be
-read the new chart is removed again. If the final placement anchor cannot be read, all
-provisional charts of that run are removed with a placement-only notice and any already
-written table is kept.
+Select either chart, both, or neither. With **Full Descriptive Statistics** selected,
+neither chart gives a descriptive-only report with no normal-score computation;
+selecting no output at all is rejected before output creation.
 
-The **detrended** chart keeps the ordinary axes orientation (X = observed value,
-Y = normal score) but plots the **signed deviation from the selected reference line**:
+**Ordinary-only (the default):** this retains the existing route. If descriptives are
+selected, overwrite consent and the descriptive write occur before the ordinary charts
+are added. It does not use the combined route’s chart-first layout.
+
+**Detrended enabled (alone or with ordinary):** requested charts are prepared per
+variable, ordinary then detrended when both are selected. After consent, provisional
+owned charts are created before report/AutoFit writes, then those same objects are
+stacked with24-point spacing beside the descriptive table, or at the selected origin
+without a table. Creation dimensions must be finite and positive. Failed creation or
+placement gives a notice while valid other output is retained; report failure triggers
+cleanup of only this run’s provisional charts. If the final anchor cannot be read,
+cleanup is attempted and any already written table is retained. These managed policies
+do not certify native layout or successful cleanup under every host fault.
+
+**Known descriptive limitation:** a constant group with eligible Shapiro–Wilk can
+still fail the existing descriptive calculation, including descriptive-only mode.
+The chart selections do not repair that failure; see
+[Descriptive Statistics](descriptive-statistics.md#shapirowilk-normality-test-optional).
+
+The **detrended** chart keeps observed value on X and replaces the ordinary normal-score Y coordinate with the **signed deviation from the selected reference line**:
 
 \[
 \delta_i = z_i - z_{ref}(x_i),\qquad
@@ -187,7 +194,7 @@ lie below — the sign is the vertical residual, not a p-value or standardized r
 If the detrended values cannot be represented for a dataset (for example constant
 input, non-finite values, a degenerate reference line, or axis bounds that cannot be
 safely represented), that dataset’s detrended chart is skipped with an explicit notice
-while the other requested outputs are still produced. Chart axes always enclose every
+while valid other requested outputs are retained, subject to the separate descriptive limitation above. Chart axes enclose every
 plotted point and the zero reference; the legacy axis scaler is used only when its result
 already encloses them, otherwise the bounds are widened locally to the exact extrema.
 The ordinary Normal Plot result, score methods, reference lines and descriptive output
@@ -204,8 +211,8 @@ adds no worksheet function, and native-Excel rendering is pending owner manual r
 The output worksheet contains:
 
 - (optional) a **Full Descriptive Statistics** table for each dataset
-- one **Normal Plot** chart per dataset (scatter plot)
-- a **Reference Line** overlaid on each plot (red line)
+- when selected, one **Normal Plot** chart per dataset (scatter plot; selected by default)
+- a named descriptive **Reference Line** overlaid on each ordinary plot
 - (optional, 04A.69) one **Detrended Normal Q-Q Plot** chart per dataset: marker-only
   deviation points and a red horizontal **zero reference** line
 
@@ -296,8 +303,11 @@ abline(a = -mean(x)/sd(x), b = 1/sd(x))
 # abline(lm(z ~ x))
 
 # Quartile line (R-style)
-# Q <- quantile(x, c(0.25, 0.75), type = 7)
-# zQ <- qnorm(c(0.25, 0.75))
+# Q <- quantile(x, c(0.25, 0.75), type = 2)
+# h <- c(0.25, 0.75) * (n + 1)
+# rq <- (floor(h) + ceiling(h)) / 2
+# zQ <- qnorm((rq - 0.375) / (n + 0.25)) # selected Blom rule
+# For Rankit use (rq - 0.5)/n; for van der Waerden use rq/(n+1).
 # b <- diff(zQ) / diff(Q); a <- zQ[1] - b * Q[1]
 # abline(a = a, b = b)
 ```
@@ -308,7 +318,8 @@ abline(a = -mean(x)/sd(x), b = 1/sd(x))
 
 A portable, renderer-neutral data contract for a **detrended** normal Q–Q series is
 available in the development source: Core (`netstandard2.0`) class
-`DetrendedNormalPlot68` and Common spec `DetrendedNormalPlotSpec68`. It is derived
+`BESHStatNG.Core.DetrendedNormalPlot` and Common spec
+`BESHStatNG.Excel.Common.DetrendedNormalPlotSpec`. It is derived
 from the existing ordinary snapshot (`NormalPlotSeriesData`) and its already stored
 reference line — no new scoring, ranking, quantile or fitting is introduced.
 
@@ -335,7 +346,7 @@ inventing values. One slot per observation is kept and the source-order permutat
 **Worked example** (also asserted by the portable tests): sorted
 \(x = 1, 2, 3\), line endpoints \((1, 3)\) and \((3, 7)\), normal scores
 \(z = 4, 4, 8\). Then \(z_{ref} = 3,\, 5,\, 7\) and the signed deltas are
-\(\delta = +1, -1, +1\). For the future detrended chart, the neutral spec exposes an
+\(\delta = +1, -1, +1\). For the detrended chart, the neutral spec exposes an
 explicit zero-reference line from min to max X at \(Y = 0\).
 
 **Availability (historical 04A.68 note, superseded by 04A.69 below).** At the 04A.68

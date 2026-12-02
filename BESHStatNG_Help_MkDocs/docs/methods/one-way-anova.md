@@ -2,7 +2,7 @@
 
 **Includes:** Classic one-way ANOVA, Welch ANOVA, Post-hoc: LSD, Bonferroni, Tukey--Kramer, Games--Howell, optional two-sided single-step Dunnett comparisons versus a prespecified control, and constrained Hsu MCB in either best direction.
 
-**Purpose:** Compare means across multiple independent groups and run common post-hoc procedures when differences are detected.
+**Purpose:** Compare means across independent groups and run the selected multiple-comparison procedures. Selecting a comparison does not require the omnibus ANOVA to reject first.
 
 ---
 
@@ -358,8 +358,7 @@ Each plot shows:
 -   the comparison name as a **data label above the point**; and
 -   a dashed vertical reference line at **zero difference**.
 
-An interval that does **not contain zero** indicates that the corresponding pairwise difference is statistically significant at the
-confidence level used by that multiple-comparison procedure. Intervals that cross zero do not provide evidence of a difference at that level.
+For the four pairwise procedures in this section, a zero-excluding interval represents the corresponding difference at that procedure’s stated level. Non-rejection is not equivalence. Read Dunnett’s stored boundary status and Hsu MCB’s constrained-bound/candidate meaning in their separate sections; do not infer those statuses from a rounded endpoint.
 
 For Fisher's LSD the intervals are unadjusted pairwise intervals. Bonferroni uses multiplicity-adjusted intervals, while Tukey--Kramer and
 Games--Howell use studentized-range simultaneous intervals. The chart title displays the confidence level actually used, so changing the global **Default alpha** setting also changes the plotted interval level.
@@ -435,16 +434,21 @@ their independent, optional plot flag (default false); automatic plotting is a
 Windows GUI policy.
 
 The Windows chart uses the same Excel XY scatter mechanism as Tukey–Kramer and
-the other ANOVA MCP plots: dark blue circular estimates, capped horizontal custom
-error bars, labels above the estimates, hidden numeric Y labels and no legend.
-Its title names **Dunnett Simultaneous** confidence intervals and **Differences of
-Means**. The numeric X axis is **Difference of means**: signed treatment minus
-control, in original units. The dashed grey **zero difference** line is exactly
-zero. Treatment order and disambiguated treatment/control identities are retained;
-long labels wrap and chart height grows with the labels. Every point uses the same
-circle style; stored significance and boundary diagnostics remain in the report.
-Non-rejection is not equivalence. These are genuine two-sided single-step
-familywise intervals, not individual t intervals or mean-rank CD spans.
+the other ANOVA MCP plots, with capped horizontal custom error bars, labels above
+the estimates, hidden numeric Y labels and no legend. Its title identifies
+**Two-sided single-step Dunnett simultaneous** confidence intervals and the actual
+confidence level. The X axis is **Treatment minus control**, in original units;
+the dashed grey **No difference** reference is exactly zero.
+
+Non-rejected rows retain dark blue circular markers. The points also carry
+non-color status: **square = reject**, **circle = do not reject**, and
+**diamond = numerically unresolved**. Each row label states the
+stored decision; the original report supplies its boundary diagnostic. Neither
+the marker nor the decision is calculated from rounded interval endpoints.
+Treatment order and disambiguated treatment/control identities are retained;
+long labels wrap and chart height grows with the labels. Non-rejection is not
+equivalence. These are two-sided single-step familywise intervals, not individual
+t intervals or mean-rank CD spans.
 
 All endpoints and zero are included in the scale. Neither estimates nor labels
 are reordered or jittered. Portable and Windows layouts support up to

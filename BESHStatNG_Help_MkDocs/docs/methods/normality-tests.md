@@ -1,6 +1,6 @@
 # Normality Tests
 
-**Includes:** Shapiro–Wilk (W), D’Agostino–Pearson (K²), Anderson–Darling (AD²).  
+**Includes:** Shapiro–Wilk (W), D’Agostino–Pearson (K²), fitted-normal Anderson–Darling (adjusted AD statistic), and optional fixed-normal or refitted-normal Monte Carlo KS.
 **Purpose:** Check whether a sample distribution is consistent with normality—often used before parametric tests (t-tests, ANOVA, linear regression).
 
 ---
@@ -26,7 +26,7 @@ You can define datasets in two ways:
 
 #### A) Group by Column (most common)
 - Select a **rectangular range** where **each column is one variable** (group).
-- The **first row is treated as a column name** (e.g., `Age`, `%Fat`). If the header cell is empty, a default name is used.
+- Include a **text heading** in the first selected row to name each group. A numeric first-row value is retained as an observation; the importer does not automatically discard one numeric row as a header.
 - Each column is imported and cleaned **independently**, so columns can end up with different sample sizes after removing missing/non-numeric cells.
 
 This mode corresponds to how the form is used in the screenshot.
@@ -100,6 +100,8 @@ where the coefficients `a_i` depend on `n` and approximate expected normal order
 - For n > 11: uses the AS R94 large-sample approximation with parameters that depend on `log(n)`.
 - The final p-value is computed via the normal CDF (`PNorm`).
 
+**Retained limitation:** the current Shapiro–Wilk upper-tail subtraction can round a very small positive p-value to zero. A retained 4,999-observation case returns zero although an independent reference is about `9.64e-37`. A displayed zero must not be read as an exact mathematical probability of zero; this documentation does not repair that calculation.
+
 **Interpretation**
 
 - W is in (0, 1]; values closer to 1 indicate closer agreement with normality.
@@ -171,7 +173,7 @@ BESHStatNG supports calibration only for **`0 <= z <= 1.159`**. The upper endpoi
 
 The four fits have small discontinuities at their joins. In particular, as \(z\) approaches 0.600 from below, p approaches about 0.11689257; the branch used at 0.600 gives about 0.11943249. Interpret borderline decisions with this published approximation limitation in mind. The last quadratic must not be extrapolated to extreme statistics: it eventually turns upward.
 
-**Ties and rounding.** Nonconstant repeated values retain all observations and, within the calibration domain, a numeric p with a visible continuous-reference warning in the group heading (and in the UDF p label). Beyond the domain, the unavailable-p message also carries the continuous fitted-normal reference and rounding/discreteness qualification. This is a nominal continuous-normal interpretation, not a calibration for discrete or rounded observations. Values are not jittered or deduplicated. Constant or nonfinite Core input has no fitted-normal inference. A numerical/statistic failure and a calibration-only unavailability are reported separately for each group.
+**Ties and rounding.** Nonconstant repeated values retain all observations and, within the calibration domain, a numeric p with a visible continuous-reference warning in the group heading (and in the UDF p label). Beyond the domain, the unavailable-p message also carries the continuous fitted-normal reference and rounding/discreteness qualification. This is a nominal continuous-normal interpretation, not a calibration for discrete or rounded observations. Values are not jittered or deduplicated. Constant or nonfinite Core input has no fitted-normal inference. A numerical/statistic failure and a calibration-only unavailability are reported separately for each group. In the typed Core result, an unavailable AD p remains `NaN`; the report renders explanatory text and does not infer a decision from it.
 
 **Worked sample.** For these 20 synthetic values:
 
@@ -298,6 +300,8 @@ Both modes use the displayed **effective global/default alpha**. The report give
 ### Reproducible refitted-normal Monte Carlo
 
 Fitted calibration requires **5<=N<=10000**, finite observations and a resolvable positive spread. Constants/insufficient samples have explicit diagnostics. Exact repeated observations with nonzero spread retain genuine fitted D/geometry and use the unchanged refitted Monte Carlo distribution, explicitly labelled approximate continuous-reference inference for ties. No rounding model is fitted. KS option/calibration failure in one group does not remove valid legacy reports or other groups. Only opted-in KS requests isolate a legacy group computation exception into an unavailable diagnostic; this does not repair Shapiro/D’Agostino/AD or alter KS-off behavior.
+
+**Retained constant-data failure:** a legacy normality or descriptive path can dereference a missing Shapiro–Wilk result for a constant group. In particular, adding **Full Descriptive Statistics** to KS with a constant group can fail the report even when another group has a valid KS result. A constant fitted-normal KS itself remains unavailable because its SD is zero. The KS option does not make the legacy descriptive calculation safe for constants; no successful table/chart output is promised for that combination.
 
 The default is **B=9999**, with an explicit **B=1999 faster preset**. The versioned generator is `KS63-Xorshift32-13-17-5-BoxMuller-1`, default seed **2731263**. No global random state or data-dependent seed selection is used. Count b=#{D_sim>=D_obs}; report **p=(b+1)/(B+1)**, B, b, seed/version and resolution 1/(B+1). No-exceedance p is positive. This is finite Monte Carlo calibration, **not** classical exact KS, a certified Lilliefors approximation, or a claim of SPSS/nortest p equality/capped formatting.
 

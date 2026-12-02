@@ -22,3 +22,6 @@ When shared contracts or host behavior change, update the relevant report, add t
 Windows input acquisition: [plot acquisition plan](windows-plot-input-acquisition.md) and [owner whole-column checklist](../testing/windows-whole-column-owner-checklist.md) describe bounded reads, source ownership, row alignment and the separate native evidence boundary.
 
 Fitted-normal inference: [Anderson-Darling policy](fitted-normal-anderson-darling.md) records the statistic, published approximation, availability and warning boundary; the [owner checklist](../testing/anderson-darling-owner-checklist.md) separates native checks from managed evidence.
+
+
+Current source-to-Help, UDF signature, host-availability and evidence dispositions are maintained in [documentation reconciliation](documentation-reconciliation.md). Dated batch reports and Stage304 manifests remain historical records; their earlier counts and names are not current inventories.

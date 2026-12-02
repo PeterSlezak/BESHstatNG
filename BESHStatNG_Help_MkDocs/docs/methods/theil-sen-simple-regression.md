@@ -81,7 +81,7 @@ Output destination:
 Options:
 
 - **Alpha** – two-sided significance level used for the Theil–Sen slope confidence interval.  
-  Default: **0.05** (95% confidence interval).
+  Initial value: **Global Settings → Default Alpha** (factory value **0.05**, giving a 95% confidence interval).
 - **Full Descriptive Statistics** – adds a descriptive table for each variable (mean, median, SD, quartiles, Shapiro–Wilk, etc.).
 
 ---

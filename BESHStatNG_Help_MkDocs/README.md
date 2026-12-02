@@ -24,7 +24,7 @@ The YAML describes **documented methods**, not proof that the Office.js applicat
 Windows generated `HelpLinks.vb`/`HelpContext.vb` are produced by tooling under `../BESHstatNG/tools/` and should not become a second hand-edited catalog.
 
 Current UDF reference generation reads `../BESHstatNG/src/ExcelUDFs`, plus the
-authored prose-only `docs/_meta/udf_numerical_notes.yml` corrections. The notes
+authored prose-only `docs/_meta/udf_numerical_notes.yml` corrections. Missing XML prose for six accepted opt-in exports is completed by `docs/_meta/udf_contract_notes.yml`; syntax always comes from the actual declaration, including zero-argument functions. The display-only contract notes must describe exactly those declared arguments and cannot alter export names, order, types, defaults or XML-comment contracts. The notes
 cannot add exported names, syntax, parameters, return types or host availability.
 Use `generate_udf_docs_v2.py --check` with the normal source/output/metadata
 arguments, or `update_udf_docs.ps1 -Check -PythonExe <existing-python>`, to verify

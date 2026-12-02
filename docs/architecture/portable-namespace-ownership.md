@@ -1,5 +1,7 @@
 # Portable .NET namespace ownership
 
+This page retains the namespace-migration checkpoint and its dated counts. Current descriptive names and documentation/host status are in [documentation reconciliation](documentation-reconciliation.md); old-to-new identifiers below are historical migration witnesses, not current API examples.
+
 The portable projects use distinct CLR namespaces: `BESHStatNG.Core` for the numerical assembly and `BESHStatNG.Excel.Common` for spreadsheet application contracts. Windows types retain the `BESHStatNG` root. This migration changes .NET source and binary type identities; consumers must update references and recompile. Assembly/project names and target frameworks remain unchanged.
 
 | Owning assembly | Previous type | Type at namespace checkpoint |

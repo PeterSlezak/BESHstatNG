@@ -66,8 +66,8 @@ All implemented families, links, and correlation-structure mathematics are docum
   - The number of supplied values must match the number of **expanded** GEE mean-model coefficients, including the intercept.
   - If omitted, starting values are obtained by fitting a **GLM under independence** (see *Estimation* below).
 
-!!! warning "Known supplied-start limitation"
-    The current Core path with explicitly supplied starting coefficients can fail when QIC requests an independence covariance initialized only by the automatic-start GLM. This existing failure is characterized by host-free regression tests and remains unresolved. Leave the optional starting-values field blank to use the existing automatic-start path; no QIC or successful fit is fabricated after a failure.
+!!! note "Starting values and the QIC reference fit"
+    The current Core path prepares the independence reference needed by QIC for both automatic and supplied starting values. A valid supplied vector remains the starting vector for the GEE iteration; it is not replaced by the reference-fit coefficients. An unresolved, nonconverged or nonfinite independence reference produces an explicit unavailable/failure diagnostic instead of a fabricated QIC. Some supported family/link paths have a separate stationary independence-equation fallback; this is not a general guarantee that every starting vector will converge.
 
 Current limitations:
 

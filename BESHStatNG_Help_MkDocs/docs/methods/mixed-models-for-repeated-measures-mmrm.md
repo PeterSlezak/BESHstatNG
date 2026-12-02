@@ -13,7 +13,7 @@ The linked dialog screenshots are historical Windows images; they were not recap
 
 ## Windows workflow notes
 
-Kenward?Roger inference requires REML. In the ribbon dialog, selecting Kenward?Roger with ML switches the effective fit to REML, updates the fit selection where possible and displays an information message. Satterthwaite, residual-DF and large-sample normal inference remain distinct choices.
+Kenward-Roger inference requires REML. In the ribbon dialog, selecting Kenward-Roger with ML switches the effective fit to REML, updates the fit selection where possible and displays an information message. Satterthwaite, residual-DF and large-sample normal inference remain distinct choices.
 
 Worksheet acquisition and missing-row filtering remain in Windows. Retained source-row identities accompany the fitted subject blocks; within-subject sorting is a computation order, not a replacement for worksheet row numbers. MMRM sorts within subject by visit. Observed-design estimated means and reference-grid LS-means use different specifications; weighting, covariate references, baseline, control and contrast direction must match when comparing results.
 

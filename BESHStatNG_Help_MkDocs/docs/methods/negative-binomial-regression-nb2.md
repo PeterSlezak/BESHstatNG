@@ -39,7 +39,7 @@ With the default **log link**, the model is:
 
 **Interpretation (log link):** each coefficient \(\beta_j\) corresponds to an **incidence rate ratio (IRR)** of \(\exp(\beta_j)\). Holding other variables constant, a one-unit increase in \(x_j\) multiplies the expected count by \(\exp(\beta_j)\).
 
-BESHStatNG’s **NB2 Regression** estimates both \(\beta\) and the dispersion parameter (\(\alpha\)) using an algorithm aligned with the approach used by R’s `MASS::glm.nb` (Poisson start + iterative updates of \(\beta\) via IRLS and \(\alpha\) via likelihood-based Newton updates). The output includes coefficient inference, goodness-of-fit measures (deviance and Pearson), information criteria (AIC/AICc/BIC), and optional residual/influence diagnostics.
+The current checked-in **NB2 Regression** route estimates coefficients and dispersion through a bounded local-profile candidate. Its supported domain and report qualifications are described below. It is not the former unrestricted alternating `MASS::glm.nb` workflow, and agreement with that R function is not implied. Residual and covariance output remains optional; several inferential and information-criterion fields are explicitly unavailable.
 
 **When to use NB2 vs Poisson vs ZIP (rule of thumb):**
 
@@ -130,29 +130,43 @@ The add-in reports the fitted variance function as `u + (alpha) u^2`.
 
 ## Estimation algorithm
 
-BESHStatNG's NB2 implementation follows the approach of **R MASS::glm.nb**:
+### Current bounded estimator and supported domain
 
-1. **Initialize** by fitting a Poisson GLM to obtain starting coefficients \(\beta^{(0)}\).
-2. **Initial dispersion estimate**: compute a moment-like starting estimate for \(\theta\) (equivalently \(\alpha\)).
-3. **Outer loop** (repeat until convergence or max iterations):
-   - Fit an NB2 GLM with current \(\alpha\) using **IRLS** (iteratively reweighted least squares) to update \(\beta\).
-   - Update \(\theta\) by **Newton iterations** on the profile likelihood using digamma/trigamma terms, then set \(\alpha=1/\theta\).
+The checked-in Windows caller reaches a bounded log-link profile estimator.
+For each trial dispersion it fits the conditional mean, then applies safeguarded
+observed-Newton polishing. Finite dispersion scanning and score-bracket refinement
+select a qualified finite-interior **local candidate**. A local candidate is not a
+proof of a global maximum or of finite-sample confidence-interval coverage.
 
-The stopping metric printed as **"Last Relative Deviance + Dispersion Change"** is:
+The current implementation requires:
 
-\[
-\frac{|LL_{new}-LL_{old}|}{d_1} + \frac{|\alpha_{new}-\alpha_{old}|}{d_2},\qquad
- d_1=\sqrt{2\max(1,df_{res})},\ d_2=1.
-\]
+- the built-in **Log** link; other link selections are rejected by this route;
+- 2–1024 admitted rows, 1–16 expanded mean parameters, and more rows than parameters;
+- integer responses from 0 through 4096, with total count work at most 65,536;
+- finite design/offset values, finite nonnegative weights and positive total weight;
+- at least eight requested conditional-fit iterations, positive finite epsilon,
+  and a significance alpha strictly between zero and one.
+
+The finite positive-dispersion search is bounded to `1e-8` through `10000` and
+256 profile evaluations. Boundary, unsupported, unresolved and exhausted-work
+cases are reported unavailable; zero dispersion or an arbitrary finite replacement
+is not invented. Supplied finite starts must match the expanded coefficient count.
+Cancellation and interruption retain the current terminal-result policy.
+
+The source labels this estimator a nonshipping candidate although the current
+Windows caller invokes it. This source/availability discrepancy requires owner
+disposition; this documentation does not activate or scientifically accept the
+candidate. Historical screenshots and example output below do not verify its
+current numerical results.
 
 ## Options
 
-- **Convergence criterion**: tolerance \(\varepsilon\) for the outer-loop stopping metric.
-- **Max. IRLS iterations**: maximum outer-loop iterations.
+- **Convergence criterion**: positive finite \(\varepsilon\) supplied to the conditional fits; the profile candidate also has its own score/curvature and work checks.
+- **Max. IRLS iterations**: requested conditional-fit iteration limit (at least eight in the current bounded route), not a promise of that many dispersion updates.
 - **Compute residuals**: exports a residual/influence table (see below).
 - **Covariance matrix of parameters**: prints the covariance matrix \(\widehat{Var}(\hat\beta)\) on the results sheet.
-- **Iteration details table**: prints stored iteration history (coefficients, \(\alpha\), log-likelihood, and convergence metric).
-- **Alpha**: two-sided significance level used for Wald confidence intervals. Default: **0.05** (95% confidence interval).
+- **Iteration details table**: prints the stored candidate information. The model table identifies profile evaluations and maximum normalized joint score; the former alternating-loop metric is not the current stopping rule.
+- **Alpha**: two-sided significance level supplied for coefficient intervals. It starts from the saved Default alpha preference (otherwise 0.05); it is distinct from the estimated NB dispersion parameter also conventionally called alpha.
 
 ## Output and interpretation
 
@@ -165,24 +179,32 @@ The results sheet reports for each coefficient:
 - **Z** statistic: \(z_j = \hat\beta_j / SE(\hat\beta_j)\)
 - **P-value** (two-sided) from the standard normal approximation
 - **Confidence interval at level \(1-\alpha\)**: \(\hat\beta_j \pm z_{1-\alpha/2}\,SE(\hat\beta_j)\)
-  In the current production UI, **Alpha** is user-selectable. The default is \(\alpha=0.05\), which gives a 95% confidence interval.
+  The dialog’s significance **Alpha** is user-selectable and starts from the saved Default alpha preference (otherwise 0.05). At 0.05 the printed normal-reference coefficient interval is 95%; its conditional plug-in calibration qualifications still apply.
 
 With the **log link**, \(\exp(\hat\beta_j)\) is an **incidence rate ratio (IRR)**: multiplying \(x_j\) by 1 unit multiplies the mean count \(\mu\) by \(\exp(\hat\beta_j)\), holding other predictors fixed.
 
 ### Model analysis section
 
-The model-analysis table includes:
+The current table explicitly qualifies its fields. Coefficient uncertainty uses
+conditional expected Fisher information with plug-in dispersion; its weight-model
+calibration is unqualified. Joint observed-information and dispersion uncertainty,
+when available, are separate supplemental reports and do not provide boundary
+inference. The legacy unweighted deviance-difference, deviance GOF and Pearson
+diagnostic values are not current calibrated tests: their p-values are unavailable.
+The null dispersion has not been refitted for likelihood-ratio inference.
+
+The retained numeric fields and definitions include:
 
 - **Null deviance** and **Residual deviance**
 - **Log likelihood**
-- **Deviance G^2 (likelihood ratio)**: compares the fitted model to the intercept-only model
-- **Deviance GOF** and **Pearson GOF** chi-square tests (approximate)
+- **Legacy fixed-alpha unweighted deviance difference**: a retained diagnostic; likelihood-ratio inference is unavailable.
+- **Legacy deviance GOF** and **Pearson diagnostic**: retained values with unavailable p-values.
 - **Pseudo(McFadden) R^2**: reported as \(1 - \text{ResidualDev}/\text{NullDev}\)
 - **AIC**: \( \mathrm{AIC} = -2\,\ell(\hat\theta) + 2k \)
-- **AICc** (small-sample correction): \( \mathrm{AICc} = \mathrm{AIC} + \frac{2k(k+1)}{n-k-1} \)
+- **AICc**: unavailable; an NB2 small-sample correction is not established by this route.
 - **BIC** (Schwarz criterion): \( \mathrm{BIC} = -2\,\ell(\hat\theta) + k\log(n) \)
 
-  where \(n\) is the sample size, \(k\) is the number of estimated parameters (including the dispersion parameter for NB2 when it is estimated), and \(\ell(\hat\theta)\) is the maximized log-likelihood.
+  where \(n\) is the sample size and \(k\) includes the estimated dispersion parameter. The reported objective is the weighted full NB2 log likelihood at the selected local candidate, not an asserted global maximum. The ordinary AIC/BIC cells are available only for positive unit weights; other weight interpretations need their separately qualified report.
 
 - **Dispersion** \(\phi\) (Pearson chi-square / df)
 - **Variance function** \(V(\mu)=\mu+\alpha\mu^2\)
@@ -190,7 +212,11 @@ The model-analysis table includes:
 
 ## Deviance and goodness-of-fit (GOF) statistics
 
-BESHStatNG reports three related model-fit measures for NB2 regression: **Deviance \(G^2\) (likelihood ratio)**, **Deviance GOF**, and **Pearson GOF**. They answer slightly different questions.
+The formulas below explain the textbook meanings of three related diagnostics.
+They are **not claims that the current bounded route supplies these tests**.
+Its visible table retains legacy unweighted quantities, with likelihood-ratio,
+deviance-GOF and Pearson p-values unavailable. In particular, do not interpret a
+fixed-dispersion null deviance difference as a refitted NB2 likelihood-ratio test.
 
 ### 1) Deviance \(G^2\) (likelihood ratio)
 
@@ -279,7 +305,7 @@ X^2 = \sum_{i=1}^n r_{P,i}^2
 
 ### Practical guidance
 
-- Use **Deviance \(G^2\)** to answer: *Do the predictors improve fit vs. an intercept-only model?*
+- A refitted likelihood-ratio test would address improvement over an intercept-only model; that inference is unavailable in the current NB2 route.
 - Use **Deviance GOF** and **Pearson GOF** to answer: *Does the fitted model describe the data adequately in an absolute sense?*
 - If GOF statistics are large relative to df, check:
   - functional form (missing nonlinear terms/interactions),
@@ -311,9 +337,9 @@ A sample residual export is provided as [035negativebinomial_residuals.csv](../a
     BESHStatNG also includes a general GLM procedure with the negative binomial family (see: [generalized-linear-models-glm](generalized-linear-models-glm.md)). The **NB2 Regression** tool is specialized for the NB2 model **with dispersion estimation**, meaning the overdispersion parameter \(\alpha\) (equivalently \(\theta=1/\alpha\)) is **estimated from the data**.
     In contrast, the **general GLM** tool’s negative binomial family treats the dispersion parameter as **fixed**: the value entered by the user (or the default value **1** if none is provided) is used as a constant in the variance function \(Var(Y)=\mu+\alpha\mu^2\) while estimating the regression coefficients \(\beta\). In other words, the general GLM negative binomial fit estimates \(\beta\) conditional on a fixed \(\alpha\), whereas the NB2 Regression tool estimates **both** \(\beta\) **and** \(\alpha\).
 
-## R reference code (matching the add-in)
+## R reference code (comparison model, not an equality guarantee)
 
-The NB2 procedure is designed to align closely with **MASS::glm.nb**.
+The following code fits a conventional comparison model with **MASS::glm.nb**. It does not reproduce the current bounded local-profile selection, domain checks, terminal availability or qualified inference fields.
 
 ```r
 library(MASS)
@@ -329,7 +355,7 @@ theta <- fit$theta
 alpha <- 1/theta
 alpha
 
-# --- Residual table matching the add-in export ---
+# --- Analogous residual columns for this R comparison fit; not exact add-in output ---
 mu <- fitted(fit)
 raw <- dat$count - mu
 pearson <- raw / sqrt(mu + alpha * mu^2)
@@ -359,8 +385,8 @@ out <- data.frame(
 
 ### Expected differences vs R
 
-- Small numerical differences may occur due to convergence tolerances, iteration limits, and floating-point rounding.
-- If you use a non-log link or a power link, ensure the same link definition is used (BESHStatNG uses \(g(\mu)=\mu^p\)).
+- Differences may reflect the estimator and availability policy, not just numerical rounding: the checked-in route selects a qualified bounded local candidate and can reject a boundary or unresolved case that another fitter reports.
+- The current estimated-dispersion NB2 route accepts only the built-in Log link. Non-log or Power links belong to different fixed-dispersion GLM configurations, not this bounded estimated-dispersion estimator.
 
 ## References
 
@@ -370,6 +396,6 @@ out <- data.frame(
 
 ## See also
 
-- [Generalized- Lnear Models (GLM)](generalized-linear-models-glm.md)
+- [Generalized Linear Models (GLM)](generalized-linear-models-glm.md)
 - [Zero-Inflated Poisson Regression](zero-inflated-poisson-regression.md)
 - [Home](../index.md)

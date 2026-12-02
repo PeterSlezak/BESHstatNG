@@ -655,3 +655,9 @@ As with the sphere:
 Select X,Y,Z columns on matching physical rows; group and label inputs follow those same rows. For data through row 7, A:C whole columns are equivalent to A1:C7. Optional object tables and six-column animation settings keep independent extents and are included in upfront combined size validation before any selected role is read.
 
 See [whole-column selection, headers, size limits and output anchors](../data-selection.md#whole-columns-in-windows-dialogs). Native Excel selection/placement remains an owner check.
+
+## Chart meaning and access
+
+The displayed figure is a two-dimensional projection of the supplied X, Y and Z coordinates, with the selected rotation, axis reversal, scale, manual limits and optional objects. Axis, projection and drop-line roles retain their names; the projection does not add a confidence region or a statistical group decision. The selected marker style is preserved. Group legends and the displayed source identities remain necessary when a selected common marker does not itself distinguish groups.
+
+The Windows command retains the actual created figure throughout drawing. If it creates a new figure, a required axis/domain or rendering failure retires only that figure; an explicitly supplied existing figure is borrowed and is not deleted by that ownership boundary. Chart sheets have supported names, titles and labels but no `Chart.AlternativeText` property in the installed interop. Native rendering, theme and screen-reader observations remain owner checks. See [chart descriptions and host limits](../implementation-notes.md#chart-descriptions-and-host-limits).

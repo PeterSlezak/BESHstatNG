@@ -24,9 +24,18 @@ from __future__ import annotations
 import argparse
 import re
 import xml.etree.ElementTree as ET
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
+
+
+@dataclass
+class UdfParameter:
+    name: str
+    vb_type: str
+    optional: bool
+    default: Optional[str]
+    description: str
 
 
 @dataclass
@@ -40,6 +49,120 @@ class UdfDoc:
     returns: str
     remarks: str
     example: str
+    # XML prose stays intact. Actual declarations separately own rendered syntax.
+    signature: Optional[List[UdfParameter]] = None
+    return_type: Optional[str] = None
+    contract_parameters: Dict[str, str] = field(default_factory=dict)
+    contract_returns: str = ""
+
+
+def _split_parameters(text: str) -> List[str]:
+    """Split declaration arguments, retaining arrays/attributes/quoted commas."""
+    result, start, depth, angle, quoted, i = [], 0, 0, 0, False, 0
+    while i < len(text):
+        c = text[i]
+        if c == '"':
+            if quoted and i + 1 < len(text) and text[i + 1] == '"':
+                i += 2
+                continue
+            quoted = not quoted
+        elif not quoted:
+            if c == '(': depth += 1
+            elif c == ')': depth -= 1
+            elif c == '<': angle += 1
+            elif c == '>': angle -= 1
+            elif c == ',' and depth == 0 and angle == 0:
+                result.append(text[start:i].strip())
+                start = i + 1
+        i += 1
+    if quoted or depth != 0 or angle != 0:
+        raise ValueError('Unbalanced UDF parameter declaration')
+    if text[start:].strip(): result.append(text[start:].strip())
+    return result
+
+
+def _declared_signature(lines: List[str], start: int) -> Tuple[List[UdfParameter], str]:
+    while start < len(lines) and (not lines[start].strip() or lines[start].lstrip().startswith("'")):
+        start += 1
+    text = '\n'.join(lines[start:start + 100])
+    match = re.match(r'\s*(?:(?:Public|Friend|Private|Shared|Overloads|Shadows)\s+)*Function\s+\w+\s*\(', text, re.I)
+    if match is None: raise ValueError('ExcelFunction has no supported Function declaration')
+    first, depth, quoted, i = match.end(), 1, False, match.end()
+    while i < len(text) and depth:
+        c = text[i]
+        if c == '"':
+            if quoted and i + 1 < len(text) and text[i + 1] == '"':
+                i += 2
+                continue
+            quoted = not quoted
+        elif not quoted:
+            if c == '(': depth += 1
+            elif c == ')': depth -= 1
+        i += 1
+    if depth or quoted: raise ValueError('Unbalanced UDF Function declaration')
+    returned = re.match(r'\s+As\s+([\w.]+(?:\(\s*,*\s*\))?)', text[i:], re.I)
+    if returned is None: raise ValueError('UDF return declaration is missing')
+    remainder = text[i + returned.end():].split('\n', 1)[0].strip()
+    if remainder and not remainder.startswith("'"):
+        raise ValueError('Unsupported UDF return declaration')
+    parameters = []
+    for raw in _split_parameters(text[first:i - 1]):
+        description = re.search(r'\bDescription\s*:=\s*"((?:""|[^"])*)"', raw, re.I)
+        # Attributes may contain >, commas and escaped quotes inside strings.
+        plain, angle, quoted, j = [], 0, False, 0
+        while j < len(raw):
+            c = raw[j]
+            if c == '"':
+                if quoted and j + 1 < len(raw) and raw[j + 1] == '"':
+                    if not angle: plain.extend(['"', '"'])
+                    j += 2
+                    continue
+                quoted = not quoted
+            elif not quoted:
+                if c == '<': angle += 1
+                elif c == '>': angle -= 1; j += 1; continue
+            if not angle: plain.append(c)
+            j += 1
+        declaration = re.sub(r'\s+_\s*\n', ' ', ''.join(plain)).strip()
+        argument = re.fullmatch(r'(?P<optional>Optional\s+)?(?:(?:ByVal|ByRef|ParamArray)\s+)?(?P<name>\[?\w+\]?)(?P<array>\(\s*,*\s*\))?\s+As\s+(?P<type>[\w.]+(?:\(\s*,*\s*\))?)(?:\s*=\s*(?P<default>.+))?', declaration, re.I | re.S)
+        if argument is None: raise ValueError('Unsupported UDF parameter declaration: ' + declaration)
+        parameters.append(UdfParameter(argument['name'].strip('[]'), argument['type'] + (argument['array'] or ''), bool(argument['optional']), argument['default'], description.group(1).replace('""', '"') if description else ''))
+    return parameters, returned.group(1)
+
+
+def _apply_contract_notes(docs: List[UdfDoc], path: Path) -> None:
+    """Fill missing display prose without changing declarations or XML comments."""
+    import yaml
+    class UniqueNotesLoader(yaml.SafeLoader):
+        pass
+
+    def unique_mapping(loader, node, deep=False):
+        values = {}
+        for key_node, value_node in node.value:
+            key = loader.construct_object(key_node, deep=deep)
+            if not isinstance(key, str) or key in values:
+                raise ValueError('Duplicate/non-string UDF contract prose key')
+            values[key] = loader.construct_object(value_node, deep=deep)
+        return values
+
+    UniqueNotesLoader.add_constructor(yaml.resolver.BaseResolver.DEFAULT_MAPPING_TAG, unique_mapping)
+    entries = yaml.load(path.read_text(encoding='utf-8'), Loader=UniqueNotesLoader) or {}
+    if not isinstance(entries, dict):
+        raise ValueError('UDF contract prose must be a mapping')
+    by_name = {doc.excel_name: doc for doc in docs}
+    for name, fields in entries.items():
+        if name not in by_name or not isinstance(fields, dict) or set(fields) - {'parameters', 'returns'}:
+            raise ValueError('Invalid UDF contract prose entry: ' + name)
+        doc = by_name[name]
+        parameters = fields.get('parameters', {})
+        actual = [p.name for p in doc.signature or []]
+        if not isinstance(parameters, dict) or set(parameters) != set(actual) or any(not isinstance(v, str) or not v.strip() for v in parameters.values()):
+            raise ValueError('Contract prose must describe exactly the declared arguments: ' + name)
+        returned = fields.get('returns')
+        if not isinstance(returned, str) or not returned.strip() or doc.params or doc.returns:
+            raise ValueError('Contract prose only fills missing XML parameter/return prose: ' + name)
+        doc.contract_parameters = dict(parameters)
+        doc.contract_returns = returned
 
 
 # ---------------------------------------------------------------------------
@@ -346,6 +469,10 @@ def parse_udfs_from_vb(vb_path: Path) -> List[UdfDoc]:
                 # If malformed, still emit a stub so you notice it.
                 root = ET.fromstring("<root><summary>Documentation parse error.</summary></root>")
 
+            signature, return_type = _declared_signature(lines, j + 1)
+            documented_params = _get_params(root)
+            if documented_params and [name for name, _ in documented_params] != [p.name for p in signature]:
+                raise ValueError('XML parameter order differs from the declaration: ' + excel_name)
             docs.append(
                 UdfDoc(
                     excel_name=excel_name,
@@ -353,10 +480,12 @@ def parse_udfs_from_vb(vb_path: Path) -> List[UdfDoc]:
                     description=description,
                     help_topic=ht,
                     summary=_get_text(root, "summary"),
-                    params=_get_params(root),
+                    params=documented_params,
                     returns=_get_text(root, "returns"),
                     remarks=_get_text(root, "remarks"),
                     example=_get_text(root, "example"),
+                    signature=signature,
+                    return_type=return_type,
                 )
             )
 
@@ -469,23 +598,26 @@ def render_udf(doc: UdfDoc) -> str:
         lines.append(f"**Function wizard:** {doc.description}")
         lines.append("")
 
-    # Syntax: derive from Excel name (best effort)
-    if doc.params:
-        arglist = ", ".join([name for name, _ in doc.params])
+    # The declaration owns names/order; XML comments and authored notes own prose.
+    if doc.signature is not None or doc.params:
+        arglist = ", ".join([p.name for p in doc.signature] if doc.signature is not None else [name for name, _ in doc.params])
         lines.append("### Syntax")
         lines.append("")
         lines.append(f"`={doc.excel_name}({arglist})`")
         lines.append("")
-        lines.append("### Parameters")
-        lines.append("")
-        for name, desc in doc.params:
-            lines.append(f"- **{name}** — {desc.strip()}")
-        lines.append("")
+        parameters = doc.params or [(p.name, doc.contract_parameters.get(p.name, p.description)) for p in doc.signature or []]
+        if parameters:
+            lines.append("### Parameters")
+            lines.append("")
+            for name, desc in parameters:
+                lines.append(f"- **{name}** — {desc.strip()}")
+            lines.append("")
 
-    if doc.returns:
+    returned = doc.returns or doc.contract_returns
+    if returned:
         lines.append("### Returns")
         lines.append("")
-        lines.append(doc.returns)
+        lines.append(returned)
         lines.append("")
 
     if doc.remarks:
@@ -648,6 +780,9 @@ def main() -> int:
     _apply_numerical_notes(
         all_docs, Path(__file__).resolve().parent / "docs/_meta/udf_numerical_notes.yml"
     )
+    _apply_contract_notes(
+        all_docs, Path(__file__).resolve().parent / "docs/_meta/udf_contract_notes.yml"
+    )
 
     names = [doc.excel_name for doc in all_docs]
     if len(set(names)) != len(names):
@@ -706,7 +841,7 @@ def main() -> int:
             if not out_path.is_file() or out_path.read_text(encoding="utf-8") != body:
                 mismatches.append(str(out_path))
         else:
-            out_path.write_text(body, encoding="utf-8")
+            out_path.write_text(body, encoding="utf-8", newline="\n")
             print(f"Wrote {out_path} ({len(docs)} functions)")
 
     # Write overview page
@@ -720,7 +855,7 @@ def main() -> int:
             return 1
         print(f"Verified {len(cat_to_page) + 1} generated pages ({len(all_docs)} exports)")
     else:
-        index_path.write_text(overview, encoding="utf-8")
+        index_path.write_text(overview, encoding="utf-8", newline="\n")
         print(f"Wrote {index_path}")
 
     return 0

@@ -250,13 +250,7 @@ This makes the bootstrap interval reproducible when the same input data, setting
 
 The two-sided significance level \(\alpha\) used for confidence intervals.
 
-Default:
-
-```text
-0.050
-```
-
-which corresponds to a 95% confidence interval.
+The field starts from **Global Settings → Default Alpha** and remains editable. The factory value `0.050` corresponds to a 95% confidence interval; the selected level is \(100(1-\alpha)\)%.
 
 ---
 
@@ -379,17 +373,17 @@ The supplied SD arrays must match the original data length and order.
 
 ### Input screen
 
-![](../assets/images/102demingregression/102demingregression_input.png)
+![Deming Regression — historical input dialog](../assets/images/102demingregression/102demingregression_input.png)
 
 ### Options
 
-![](../assets/images/102demingregression/102demingregression_options.png)
+![Deming Regression — historical options](../assets/images/102demingregression/102demingregression_options.png)
 
 ### Results
 
-![](../assets/images/102demingregression/102demingregression_results1.png)
+![Deming Regression — historical results view](../assets/images/102demingregression/102demingregression_results1.png)
 
-![](../assets/images/102demingregression/102demingregression_results2.png)
+![Deming Regression — historical results view](../assets/images/102demingregression/102demingregression_results2.png)
 
 ---
 

@@ -1,0 +1,78 @@
+# Display-only prose for exported declarations whose XML comments omit argument/return text.
+# Names, order, types and optional defaults remain authoritative in the VB declaration.
+BESH.REGR.GLM_INFERENCE_V1:
+  parameters:
+    handle: Handle returned by BESH.REGR.GLM_FIT; the cached fitted model is read without a new fit.
+  returns: >-
+    A four-column table (Field, Estimate, StandardError, Status), with a header,
+    ReportVersion, Alpha, KKT and TangentCondition rows followed by one Beta row
+    per mean coefficient. Alpha here is the NB dispersion/boundary quantity
+    associated with the fit, not the hypothesis-test significance level. Read its
+    status: ordinary fixed-dispersion NB GLM reports FIXED_KNOWN_ALPHA; other
+    families retain their not-applicable/unavailable status. Unavailable numerical entries
+    retain explicit status text. An unknown/dropped handle returns #N/A; other
+    exceptions retain the existing logged worksheet-error text.
+BESH.REGR.GLM_REPORT_V1:
+  parameters:
+    handle: Handle returned by BESH.REGR.GLM_FIT; existing fit and weights are retained.
+    weightMeaning: >-
+      Required report interpretation: Frequency, PriorPower or Precision
+      (case-insensitive enum parsing). This selector changes reporting, not fitting;
+      no default interpretation is supplied by this entry point.
+  returns: >-
+    A two-column Field/Value policy table including report version, family, weight
+    meaning, availability, likelihood/normalization, dispersion, observation and
+    parameter counts, residual degrees of freedom, objective and information-criterion
+    statuses. Unavailable numeric fields display UNAVAILABLE_SEE_STATUS. Unknown
+    handles return #N/A; invalid weight meanings return #VALUE!. Existing exception
+    mapping is retained.
+BESH.REGR.GLMNB_INFERENCE_V1:
+  parameters:
+    handle: Handle returned by BESH.REGR.GLMNB_FIT; its completed NB consumer state and cached schema are validated.
+  returns: >-
+    The completed NB joint-inference policy table with Field, Estimate,
+    CurvatureStandardError and Status columns. Read availability, stationarity,
+    curvature and contrast statuses together; a finite curvature standard error
+    is not a global-optimum or coverage guarantee. Unknown/dropped handles return
+    #N/A; schema/completion and other faults retain the existing logged worksheet-error text.
+BESH.REGR.GLMNB_REPORT_V1:
+  parameters:
+    handle: Handle returned by BESH.REGR.GLMNB_FIT; its completed NB consumer state and cached schema are validated.
+    weightMeaning: >-
+      Required report interpretation: Frequency, PriorPower or Precision
+      (case-insensitive enum parsing). This does not refit the model or reinterpret
+      the original fitted observations.
+  returns: >-
+    A two-column Field/Value prior-weight policy table, including model, dispersion,
+    likelihood and availability fields from the completed state. Unavailable
+    numeric fields display UNAVAILABLE_SEE_STATUS. Unknown handles return #N/A;
+    invalid weight meanings return #VALUE!. Other faults retain existing logged error text.
+BESH.REGR.MMRM_CS_INFERENCE_V1:
+  parameters:
+    response: Finite response vector, with one value per admitted observation.
+    fixedDesign: >-
+      Finite six-column matrix in the exact order intercept, binary treatment,
+      visit-2, visit-3, treatment-by-visit-2, treatment-by-visit-3. It is not an arbitrary
+      six-column design; see the bounded design and visit requirements in Notes.
+    subjectIds: Numeric subject IDs; every value must be an exact finite Int32 and the axis must match response.
+    visits: Finite scheduled visit values; exactly three distinct values define the supported visit ordering.
+    sourceRowIds: Numeric source-row IDs, finite exact distinct Int32 values, aligned with the response axis.
+    alpha: Significance level with 0 < alpha < 1; optional declaration default 0.05.
+  returns: >-
+    A rectangular report table from one fresh bounded residual-CS REML fit,
+    with approximate expected-affine Kenward–Roger inference for six coefficients
+    and three visit-specific treatment contrasts when available. Invalid or
+    unavailable requests retain an explicit status/reason table rather than partial
+    inference or default substitution. This function consumes no fitted-model handle.
+BESH.SURV.COX_PRED_STRATA:
+  parameters:
+    handle: Handle returned by the Cox fit function; prediction requires its completed fitted state.
+    newX: Complete rectangular raw-predictor matrix in fitted column order; fitted formula expansion is reused.
+    strata: One explicit fitted stratum label per subject, supplied as a single column; case and whitespace must match.
+    timeGrid: Nonempty single column of finite nonnegative times; supplied order and duplicates are retained.
+  returns: >-
+    A header plus one row per subject/time slot, in subject-then-supplied-time order,
+    with five columns: Subject, Stratum, Time, CumHazard, Survival. Predictions use
+    the subject's own fitted stratum baseline. Unknown/dropped handles return #N/A;
+    invalid ranges, missing labels, filtered predictor rows or unsupported/nonfinite
+    arithmetic return #VALUE!. See Notes for baseline and tie-policy qualifications.

@@ -5,12 +5,12 @@
 
 ---
 
-!!! note "04A.49 development source"
-    The three connecting-line controls below are implemented in the Windows source
-    under review. Native Excel rendering, new screenshots and manual Help navigation
-    are **NOT_RUN** pending separate authorization. Existing screenshots predate these
-    controls. Core/Common provide a host-free data contract; this does not provide
-    a released Mac, Excel Online or Office.js user interface.
+!!! note "Connecting-line controls and screenshots"
+    **Connect means**, **Connect minima** and **Connect maxima** are implemented
+    Windows controls. Each starts cleared and can be selected independently in either
+    input layout. Existing screenshots predate these controls. Native Excel appearance,
+    current screenshots and manual Help navigation remain owner checks. Managed
+    contract checks do not provide a released Mac, Excel Online or Office.js user interface.
 
 ## Overview
 

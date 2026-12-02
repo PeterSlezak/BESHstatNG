@@ -1,6 +1,6 @@
 # Kaplan-Meier Plot
 
-**Includes:** Kaplan–Meier survival estimate, optional confidence bands at a user-selected level (default 95%), optional detailed tabular curve output, weighted log-rank tests, hazard ratio (2 groups), Brookmeyer–Crowley median CI and median-equality test, fixed-time comparisons.  
+**Includes:** Kaplan–Meier survival estimate, optional pointwise confidence limits at a user-selected level (default 95%), optional detailed tabular curve output, weighted log-rank tests, hazard ratio (2 groups), Brookmeyer–Crowley median CI and median-equality test, fixed-time comparisons.
 **Purpose:** Plot survival over time and summarize survival probabilities (with censoring) for one or multiple groups.
 
 ## Office add-in availability
@@ -41,7 +41,7 @@ been corrected or native-verified in this extraction.
 
 BESHStatNG implements Kaplan–Meier (KM) survival curves for one or multiple groups and can additionally compute:
 
-- **Confidence bands at a user-selected level** using a transformation method (default 95%),
+- **Pointwise confidence limits at a user-selected level** using a transformation method (default 95%),
 - **Log-rank / weighted log-rank tests** (logrank, Gehan–Breslow, Tarone–Ware, Peto–Peto, Modified Peto–Peto),
 - **Median survival time** with a Brookmeyer–Crowley style confidence interval,
 - **Test for equality of medians** (Brookmeyer–Crowley median test as implemented),
@@ -137,7 +137,7 @@ If Group ID is omitted, BESHStatNG fits **one KM curve**.
    - Optionally select **Group ID**
 3. In **Options**:
    - Choose which outputs to compute
-   - Set plot options (title, confidence bands, legend)
+   - Set plot options (title, pointwise confidence limits, legend)
    - Set **Alpha** for confidence intervals and the 2-group hazard-ratio interval
 4. In **Options (Log-Rank Weights)**:
    - Choose weighting scheme for the log-rank test
@@ -189,7 +189,7 @@ BESHStatNG reports **SE(S)** and also uses it in multiple downstream computation
 
 ---
 
-### C) Confidence bands at level \(1-\alpha\)
+### C) Pointwise confidence limits at level \(1-\alpha\)
 
 BESHStatNG uses a **transformation method** based on a “log-SE” quantity computed cumulatively:
 
@@ -215,7 +215,7 @@ $$
 
 where \(z_{1-\alpha/2}\) is the two-sided standard normal critical value.
 
-In the current dialog, **Alpha** is user-selectable. The default is \(\alpha=0.05\), which gives 95% confidence bands.
+In the current dialog, **Alpha** is user-selectable and starts from the saved **Default alpha** preference (otherwise 0.05). At \(\alpha=0.05\), the limits are 95% pointwise limits at each time, not a simultaneous 95% band over the whole curve.
 
 This matches the confidence-limit curves shown as dashed lines in the chart output.
 
@@ -237,7 +237,7 @@ $$
 
 and uses threshold crossings at \(\pm z_{1-\alpha/2}\) to determine confidence-limit bounds.
 
-In the current dialog, **Alpha** is user-selectable. The default is \(\alpha=0.05\), so the reported median interval is 95% by default.
+The same selected **Alpha** supplies the median interval. It starts from the saved Default alpha preference (otherwise 0.05); at 0.05 the stated median confidence level is 95%.
 
 If the curve never drops below 0.5, BESHStatNG reports **#N/A** (median not reached).
 
@@ -322,7 +322,7 @@ $$
   Runs the Brookmeyer–Crowley median test and outputs Chi2/df/p-value.
 
 - **Alpha**  
-  Controls the two-sided confidence level used for Kaplan–Meier confidence bands, Brookmeyer–Crowley median intervals, and the 2-group hazard-ratio interval.  
+  Controls the two-sided confidence level used for Kaplan–Meier pointwise confidence limits, Brookmeyer–Crowley median intervals, and the 2-group hazard-ratio interval.
   Default: **0.05** (95% confidence interval).
 
 ### Chart Options
@@ -355,7 +355,7 @@ This includes:
 - Log-rank test results (weight type, Chi-square, p)
 - Hazard ratio (2 groups only) with approximate confidence interval at the selected level
 - Fixed-time comparison table (if enabled)
-- KM plot with optional confidence bands and censor markers
+- KM plot with optional pointwise confidence limits and censor markers
 
 See:
 
@@ -383,7 +383,7 @@ See:
 - A **higher** curve means **better survival** (higher probability of not having the event yet).
 - Big steps down occur where events happen.
 - Censor markers indicate subjects that left follow-up before the event.
-- If confidence bands for two groups overlap strongly, differences may be small (but use log-rank p-value for inference).
+- Overlap or separation of two groups’ pointwise limits is not a test of the difference between their survival curves. Use the selected log-rank procedure for that comparison, subject to its assumptions.
 - Use different log-rank weights if you expect differences early vs late in follow-up:
   - Gehan–Breslow / Tarone–Ware emphasize earlier times (larger risk sets)
   - Peto-type weights emphasize earlier differences through survival-based weighting

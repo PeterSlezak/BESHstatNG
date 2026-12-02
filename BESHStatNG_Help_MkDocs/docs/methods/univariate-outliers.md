@@ -29,7 +29,7 @@ You can define datasets in two ways:
 #### A) Group by Column (most common)
 
 - Select a **rectangular range** where **each column is one variable** (group).
-- The **first row is treated as a column name**. If the header cell is empty, a default name is used.
+- Include a **text heading** in the first selected row to name each group. A numeric first-row value is retained as an observation; the importer does not automatically discard one numeric row as a header.
 - Each column is imported and cleaned **independently**, so columns can end up with different sample sizes after removing missing/non-numeric cells.
 
 #### B) Group by ID (grouping column + data column)
@@ -57,7 +57,7 @@ Use this when your data are stored like:
 
 Options:
 
-- **Alpha** — significance level (default **0.05**).  
+- **Alpha** — significance level initialized from **Global Settings → Default Alpha** (factory value **0.05**).
   Smaller alpha = more conservative outlier detection.
 - **Outlier Test**
   - **Grubbs Test (single outlier)** — detects at most one outlier per dataset.
@@ -206,7 +206,7 @@ The owner-authorized correction includes **every admitted observation**, includi
 
 At alpha=.05, [10,12,11,13,50] and [50,10,12,11,13] now both give G≈1.785094858736063 and Gcrit≈1.715037312343364, rejecting the unique50 at its actual admitted position. Previously high-first gave G≈.533210152609473. [-50,10,12,11,13] changes from G≈.501337790625073 to≈1.787378210054608 and flags the unique minimum. [4,0,1,1,2] increases G to≈1.58251313614989 while still not rejecting. Download the [synthetic wide examples](../assets/data/outlier-plots/grubbs-wide.csv) or [long examples](../assets/data/outlier-plots/grubbs-long.csv). Existing screenshots predate this chart.
 
-Selecting existing **Grubbs** automatically requests one eligible chart per admitted group, with no new checkbox. X is original measurement and Y is explicitly **admitted observation ordinal**, no jitter or connecting sample line. The unique rejected observation has a distinct symbol and label; mean and stored mean±Gcrit×SD are vertical **Grubbs critical thresholds**, not confidence intervals or ±2SD. Title includes actual alpha/G/Gcrit. All points/references are enclosed by validated local axes. A most-extreme point is never flagged just because it is extreme. Equal/duplicate maxima retain the legacy max-first text policy, but unresolved identity is diagnosed and no unique physical row is invented; all ordinary observations can remain visible unflagged.
+Selecting existing **Grubbs** automatically requests one eligible chart per admitted group, with no new checkbox. X is original measurement and Y is explicitly **admitted observation ordinal**, no jitter or connecting sample line. The unique rejected observation has a distinct symbol and label; mean and stored mean±Gcrit×SD are vertical **Grubbs critical thresholds**, not confidence intervals or ±2SD. Title includes actual alpha/G/Gcrit. All points/references are enclosed by validated local axes. A most-extreme point is never flagged just because it is extreme. Equal/duplicate maxima retain the legacy max-first report-text policy, but the plot names **every stored extreme candidate** separately from the other admitted observations. A candidate that is not uniquely flagged remains labelled **not flagged**, including a non-rejected candidate. The retained tie policy provides no unique physical row for a confirmed flag; it does not invent one. Candidate ordinals remain in the chart description even when direct labels are limited for readability.
 
 The corrected statistic, original report, UDF and plot use the same stored result; no chart recomputation. Acquisition preserves original admitted order and missing-row identities before descriptive/box mutations. Where the same validated acquisition supplies a physical range, original row/column and captured workbook/sheet context are retained; otherwise the label explicitly uses admitted ordinal only. No extra worksheet read, deduplication or value-based row matching. Constant/nonfinite/unrepresentable geometry is chart-only unavailable while legacy numerical/error policy is retained. The separately inherited constant-plus-descriptive report fault is not repaired here.
 

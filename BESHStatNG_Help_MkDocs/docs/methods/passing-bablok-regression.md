@@ -27,7 +27,7 @@ where:
 - \(\alpha\) represents **systematic (constant) bias**  
 - \(\beta\) represents **proportional bias**  
 
-Passing–Bablok regression is closely related to the **Theil–Sen estimator**, but includes a correction that makes the two methods **interchangeable**, a key requirement in method comparison studies.
+Passing–Bablok regression is closely related to the **Theil–Sen estimator**, but uses shifted slope ordering designed for regression with error in both methods. This fitting convention does not establish that the measurement methods are interchangeable in practice.
 
 ## Example dataset
 
@@ -37,25 +37,25 @@ Download the example dataset used here: [101passingbablok.csv](../assets/data/10
 - Test method: **testMethod**  
 - Group variable: **PatientID**  
 
-Grouped analysis excludes within-patient slopes and yields valid confidence intervals in the presence of repeated measurements.
+Grouped analysis excludes within-patient slopes and uses the existing block variance correction for its intervals. That correction is exact under its non-overlapping-group condition and conservative when groups overlap in the implemented reference model; it is not a guarantee of valid inference for every repeated-measures design.
 
 ## Screenshots
 
 ### Input screen
 
-![](../assets/images/101passingbablok/101passingbablok_input.png)
+![Passing–Bablok Regression — historical input dialog](../assets/images/101passingbablok/101passingbablok_input.png)
 
 ### Results
 
-![](../assets/images/101passingbablok/101passingbablok_result1.png)
+![Passing–Bablok Regression — historical results view](../assets/images/101passingbablok/101passingbablok_result1.png)
 
-![](../assets/images/101passingbablok/101passingbablok_result2.png)
+![Passing–Bablok Regression — historical results view](../assets/images/101passingbablok/101passingbablok_result2.png)
 
 ### Results
 
 Result with no grouped variable - Classical Passing–Bablok regression (independent observations)
 
-![](../assets/images/101passingbablok/101passingbablok_result3.png)
+![Passing–Bablok Regression — historical results view](../assets/images/101passingbablok/101passingbablok_result3.png)
 
 ## When to Use Passing–Bablok Regression
 
@@ -82,7 +82,7 @@ It is recommended by CLSI (EP09) guidelines for laboratory method comparison.
 
 ## Inputs in Excel
 
-- **Group (optional)** – optional grupping variable (e.g., PatientID).
+- **Group (optional)** – optional grouping variable (e.g., PatientID).
 - **Reference method (X)** – reference method variable \(x\) (e.g., refMethod).
 - **Test method (Y)** – test method variable \(y\) (e.g., testMethod).
 
@@ -99,6 +99,8 @@ Output destination:
    - Select **Group (optional)** (optional grouping variable), **Reference method (X)** (reference method \(x\)), and **Test method (Y)** (test method \(y\)) ranges.
    - Choose output destination.
 3. Click **Compute**.
+
+This dialog has no alpha control. Both classical and grouped routes retain the Core default `alpha = 0.05` for 95% coefficient intervals; changing Global Settings does not change this dialog’s Passing–Bablok interval level. The plotted fit and identity line are descriptive references; coefficient intervals are reported in the tables.
 
 ---
 
@@ -146,7 +148,7 @@ Slopes are then handled as follows:
 - If **\(x_i=x_j\)** but **\(y_i \neq y_j\)**, the slope is treated as **\(+\infty\)** when \(y_i>y_j\) and **\(-\infty\)** otherwise.
 - Slopes **exactly equal to \(-1\)** are discarded (Passing–Bablok convention).
 
-To ensure **method interchangeability**, an offset is applied:
+To implement the **shifted slope ordering**, an offset is applied:
 
 $$
 K = \#\{S_{ij} : S_{ij} < -1\}
@@ -346,7 +348,7 @@ $$
 |--------|----------------|
 | \(\hat{\alpha} \neq 0\) | Constant (systematic) difference |
 | \(\hat{\beta} \neq 1\) | Proportional difference |
-| \(0 \in CI(\alpha)\) and \(1 \in CI(\beta)\) | Methods are statistically equivalent |
+| \(0 \in CI(\alpha)\) and \(1 \in CI(\beta)\) | The intervals do not exclude the no-bias intercept and identity slope; this does **not** establish equivalence or practical interchangeability |
 
 ## R Code for Reference
 

@@ -469,4 +469,4 @@ Use a line chart when precise values and a conventional numeric Y axis are more 
 
 ## Chart meaning and access
 
-The description identifies the stored category/series roles. Kite widths are descriptive values on the existing scale, not confidence regions or significance decisions. Existing missing-value gaps and direct labels remain unchanged. See [chart descriptions and host limits](../implementation-notes.md#chart-descriptions-and-host-limits).
+The description identifies the stored position/series roles, actual transformation and normalization, and missing-value policy. Kite widths are descriptive values on that prepared scale, not confidence regions or significance decisions. The Windows chart labels each series directly. If a requested series name cannot be drawn, the new chart is retired rather than silently leaving unnamed lanes. Existing missing-value gaps retain their prepared positions; backend appearance overrides remain separate from the ribbon dialog. See [chart descriptions and host limits](../implementation-notes.md#chart-descriptions-and-host-limits).

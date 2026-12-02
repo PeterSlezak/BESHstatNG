@@ -28,6 +28,7 @@ nav:
 - Home: index.md
 - Getting started: getting-started.md
 - Implementation notes: implementation-notes.md
+- Implementation status and limits: implementation-status.md
 - How to select data: data-selection.md
 - Global Settings: global-settings.md
 - Chart Exporting: export-chart.md

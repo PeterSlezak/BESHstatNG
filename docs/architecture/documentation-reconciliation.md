@@ -1,0 +1,29 @@
+# Source-to-documentation reconciliation
+
+The maintained [Help implementation guide](../../BESHStatNG_Help_MkDocs/docs/implementation-status.md) separates current Windows behavior, portable contracts, the two development Office analyses and unconfirmed native/platform observations. The machine-readable [reconciliation inventory](manifests/documentation-reconciliation.json) and [remaining backlog](manifests/documentation-backlog.json) use stable method, route, option and export identities. An inventory MATCH means the stated contract was checked against its cited source/evidence, not scientific or native certification.
+
+## Authorities and descriptive changes
+
+`methods.yml` is authored navigation/help metadata. Ribbon XML owns Windows IDs/callbacks; real exported declarations and compiled descriptors own worksheet names, ordered parameters/defaults, attributes, types and return shape. Core owns numerical values and prepared geometry; Common owns shared interpretation/report contracts; Windows owns actual Excel operations. Source files and compiled project registration take precedence over a dated roadmap claim.
+
+The five catalog edits affect only `short` descriptions for Normal Plot, Univariate Outliers, Passing–Bablok, Kaplan–Meier and NB2. Keys, analysis IDs, titles, primary categories, slugs, forms, callbacks and UDF associations are preserved. In particular, `AnalysisNavigationMenu` uses IDs, category and display-name equality to decide availability; descriptive text is not that predicate. None of the five edited methods has a runtime AnalysisId. The two executable Common catalog descriptors retain their descriptions and execution contracts.
+
+Common metadata, Windows Help and browser routes are emitted by their existing deterministic generators. The generated Office Ribbon parity ledger also records the catalog hash; its stale entry hash is corrected by the real generator while command rows, generated C# bindings and the development manifest remain unchanged. The five checksum occurrences across the four established metadata outputs are verified separately from this additional parity-ledger hash.
+
+The UDF documentation generator now reads the actual function declaration for formula syntax, preserving original XML `.params`/`.returns` prose. A strict display-only contract-notes file completes the six accepted exports whose XML prose is absent; it cannot add exports, rename/reorder arguments, change types/defaults or override an existing XML return description. Unsupported declaration forms fail closed. Generated output uses canonical LF and is regenerated twice. The original guards for empty XML prose remain active, alongside independent declared-signature/compiled-contract parity and new negative documentation probes.
+
+## Coverage and exclusions
+
+All 76 catalog method identities, 79 programmable Help routes (76 methods, two utilities and Home), 84 Windows Ribbon button occurrences and 274 exports / 1,006 declared arguments are accounted for. The family audits cover statistical meaning, actual UI options/defaults, input modes, output/chart roles, warnings and examples. Utility pages, current architecture/platform guides, source-to-current-name mappings, navigation/fragment targets and generated UDF surfaces are covered separately. Source-derived control inventories retain constructor/Designer witnesses and do not claim native control execution.
+
+Dated batch reports, old release statements, historical roadmap numbering and Stage304 manifests remain version-bound records. Current guides qualify their old counts/names rather than rewriting sealed evidence. Existing screenshots retain their bytes and provenance; improved textual alternatives do not convert them into current native observations. Nonshipping/deferred paths remain inactive, including broader Office chart rendering and deferred UI capability. The original numerical-only CA owner observation is explicitly distinguished from the remaining native checklist.
+
+Each open implementation/evidence item has an owner-facing disposition. Known retained failures remain active; no test retirement, skip, numerical tolerance change, golden regeneration, native campaign or algorithm correction is part of this work. Source/compile identity and contract comparisons protect behavior while documentation changes.
+
+## Verification and review boundaries
+
+Use installed Debug/NoRestore VS2026/.NET10 tooling with the authenticated private-configuration omission and approved BuildDate/packaging/signing/debug-launch/postbuild exclusions. The private evidence includes exact commands/exits, raw TRXs/logs, test-identity reconciliation, generation/checksum and compiled/wire/fixture receipts. A nonzero runner containing retained failures is not reported as passing; overlapping postcommit subsets are not added to totals. Definitive postcommit builds/tests/regeneration run sequentially.
+
+Original 04A.71's unavailable independent full ZIP/raw-census review remains a report-based conditional-review limitation. The narrow CA correction's available evidence is authenticated separately. Preserve the source-only pre-edit scope of 81 and missing original82 preimages/XML; a current capture cannot reconstruct those observations. No counter is advanced for review-pending documentation work.
+
+`04A48_STOPPED_BY_OWNER_INCOMPLETE` remains: P=NO; N1=NO GO; N2=NO; C2 UNMET; C3 UNAPPROVED/NOT_GOLDEN; S0/S1 UNPROVEN; S2 DENY; MayRunNative=False; N1/N2 NOT_RELEASED_NOT_EXECUTED. No later batch, phase exit, native certification, release or external publication follows from this reconciliation.

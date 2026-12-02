@@ -228,17 +228,17 @@ This is useful mainly when you want a formal test in addition to the confidence 
 
 ### Input screen
 
-![](../assets/images/104linsccc/104linsccc_input.png)
+![Lin's Concordance Correlation Coefficient — historical input dialog](../assets/images/104linsccc/104linsccc_input.png)
 
 ### Options
 
-![](../assets/images/104linsccc/104linsccc_options.png)
+![Lin's Concordance Correlation Coefficient — historical options](../assets/images/104linsccc/104linsccc_options.png)
 
 ### Results
 
-![](../assets/images/104linsccc/104linsccc_results1.png)
+![Lin's Concordance Correlation Coefficient — historical results view](../assets/images/104linsccc/104linsccc_results1.png)
 
-![](../assets/images/104linsccc/104linsccc_results2.png)
+![Lin's Concordance Correlation Coefficient — historical results view](../assets/images/104linsccc/104linsccc_results2.png)
 
 ---
 

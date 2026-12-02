@@ -223,6 +223,21 @@ Existing COX_PRED defaults and multistratum rejection are unchanged.
 
 **Function wizard:** Predicts survival and cumulative hazard using an explicit stratum for each subject.
 
+### Syntax
+
+`=BESH.SURV.COX_PRED_STRATA(handle, newX, strata, timeGrid)`
+
+### Parameters
+
+- **handle** — Handle returned by the Cox fit function; prediction requires its completed fitted state.
+- **newX** — Complete rectangular raw-predictor matrix in fitted column order; fitted formula expansion is reused.
+- **strata** — One explicit fitted stratum label per subject, supplied as a single column; case and whitespace must match.
+- **timeGrid** — Nonempty single column of finite nonnegative times; supplied order and duplicates are retained.
+
+### Returns
+
+A header plus one row per subject/time slot, in subject-then-supplied-time order, with five columns: Subject, Stratum, Time, CumHazard, Survival. Predictions use the subject's own fitted stratum baseline. Unknown/dropped handles return #N/A; invalid ranges, missing labels, filtered predictor rows or unsupported/nonfinite arithmetic return #VALUE!. See Notes for baseline and tie-policy qualifications.
+
 ### Notes
 
 Opt-in explicit-stratum prediction from a converged fitted Cox model. The

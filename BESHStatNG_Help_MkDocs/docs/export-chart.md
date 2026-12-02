@@ -27,7 +27,7 @@ In the **Select Chart** section:
 
 ### Export format
 
-Choose an output format in **Export format**. The available formats are the items shown in the drop-down.
+Choose an output format in **Export format**: **PNG, TIFF, JPG, GIF, BMP or EMF**. PNG is initially selected. These are the current Windows exporter formats; SVG/PDF and an Office chart exporter are not supplied by this dialog.
 
 Recommended choices:
 
@@ -35,10 +35,11 @@ Recommended choices:
 - **TIFF** – useful for print workflows and some journal submissions.
 - **JPG** – smaller files, but **lossy** (can blur text and thin lines).
 - **GIF** – mainly for web/legacy use; **palette-based** (8‑bit).
+- **BMP** – an uncompressed raster option; file size can be large.
 - **EMF** - Enhanced Metafile format is a 32-bit Microsoft Windows vector graphics format designed for high-quality, scalable images
 
 !!! note "Vector formats"
-    BESHStatNG internally captures charts as a vector metafile before rendering. If your build offers an **EMF** export option, it is a true vector output and does not use DPI/pixel sizing.
+    BESHStatNG internally captures charts as a vector metafile before rendering. **EMF** is the supplied vector option and does not use raster DPI/pixel sizing. Image files do not retain interactive chart alternative text; include an explanatory caption or accessible accompanying report. Native export quality and theme/font behavior require owner verification.
 
 ### DPI
 

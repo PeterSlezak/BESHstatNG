@@ -219,13 +219,7 @@ This makes the bootstrap interval reproducible when the same data, weighting sch
 ### Alpha
 The two-sided significance level \(\alpha\) used for confidence intervals.
 
-Default:
-
-```text
-0.050
-```
-
-which corresponds to a 95% confidence interval.
+The field starts from **Global Settings → Default Alpha** and remains editable. The factory value `0.050` corresponds to a 95% confidence interval; the selected level is \(100(1-\alpha)\)%.
 
 ---
 
@@ -244,17 +238,17 @@ which corresponds to a 95% confidence interval.
 
 ### Input dialog
 
-![](../assets/images/106cohenskappa/106cohenskappa_input.png)
+![Cohen's / Weighted Kappa — historical input dialog](../assets/images/106cohenskappa/106cohenskappa_input.png)
 
 ### Options tab
 
-![](../assets/images/106cohenskappa/106cohenskappa_options.png)
+![Cohen's / Weighted Kappa — historical options](../assets/images/106cohenskappa/106cohenskappa_options.png)
 
 ### Results
 
-![](../assets/images/106cohenskappa/106cohenskappa_results1.png)
+![Cohen's / Weighted Kappa — historical results view](../assets/images/106cohenskappa/106cohenskappa_results1.png)
 
-![](../assets/images/106cohenskappa/106cohenskappa_results2.png)
+![Cohen's / Weighted Kappa — historical results view](../assets/images/106cohenskappa/106cohenskappa_results2.png)
 
 ---
 

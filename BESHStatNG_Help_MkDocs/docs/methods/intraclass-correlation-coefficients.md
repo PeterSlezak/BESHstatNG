@@ -40,15 +40,15 @@ This dataset is from Shrout & Fleiss (1979). Use the **judges** columns as the i
 
 ### Input screen
 
-![](../assets/images/103intraclasscorrelation/103intraclasscorrelation_input.png)
+![ICC input dialog with raters in columns](../assets/images/103intraclasscorrelation/103intraclasscorrelation_input.png)
 
 ### Options
 
-![](../assets/images/103intraclasscorrelation/103intraclasscorrelation_options.png)
+![ICC model and repeatability options](../assets/images/103intraclasscorrelation/103intraclasscorrelation_options.png)
 
 ### Results
 
-![](../assets/images/103intraclasscorrelation/103intraclasscorrelation_results.png)
+![Historical ICC results table](../assets/images/103intraclasscorrelation/103intraclasscorrelation_results.png)
 
 ---
 

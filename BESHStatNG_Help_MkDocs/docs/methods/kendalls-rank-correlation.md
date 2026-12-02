@@ -73,7 +73,7 @@ Options:
 
 - **Full Descriptive Statistics** – adds a descriptive table for each variable (mean, median, SD, quartiles, Shapiro–Wilk, etc.).
 - **Alpha** – two-sided significance level used for the approximate confidence interval.  
-  Default: **0.05** (95% confidence interval)
+  Initial value: **Global Settings → Default Alpha** (factory value **0.05**, giving a 95% confidence interval)
 
 ---
 
@@ -96,7 +96,7 @@ The results sheet reports:
 
 - **Number of valid data pairs** (\(n\))
 - **Tau-b** (Kendall’s \(\tau_b\))
-- **Approximate CI at the selected level** (default \(\alpha=0.05\), i.e. 95%)
+- **Approximate CI at the selected level** (for example \(\alpha=0.05\), i.e. 95%)
 - **Approximate p-values** (two-sided, lower-side, upper-side)
 - **Exact p-values** (two-sided, lower-side, upper-side) when available
 
@@ -156,9 +156,9 @@ where \(\Phi\) is the standard normal CDF.
 BESHStatNG can also report an additional p-value in the “Exact … p-value” rows:
 
 - for **\(n \le 10\)**, it enumerates permutations to obtain a permutation p-value;
-- for **moderate \(n\)** without ties in the permuted variable, it uses a Best & Roberts (1975) / Algorithm AS 89 style approximation (This is a standard large-sample approximation for Kendall’s \(\tau\). Small differences versus other software can occur due to tie-handling details and two-sided p-value conventions.).
+- for **11 ≤ n ≤ 29**, without ties in the permuted Y variable, it calls the existing Edgeworth / AS 89-style approximation. This branch is approximate even though it appears in the legacy “Exact … p-value” rows; it is not permutation-exact inference.
 
-If the exact/AS89 computation is not available for the input, the table shows **NE**.
+For n ≥ 30, or when the larger-sample branch is unavailable, the legacy “Exact …” rows show **NE**. The separately reported normal-approximation p-values retain their existing policy.
 
 ### E) Approximate confidence interval at level \(1-\alpha\) (normal approximation; tie-adjusted)
 
@@ -168,7 +168,9 @@ $$
 \tau_{L,U} = \tau_b \pm z_{1-\alpha/2}\,\mathrm{SE}(\tau_b).
 $$
 
-In the current dialog, **Alpha** is user-selectable. The default is \(\alpha=0.05\), so the reported interval is an **approximate 95% CI** unless changed.
+The owning **rank-correlation** calculation clamps these approximate limits to **[−1,1]**. This retained policy is different from the untruncated ordinal-association Wald intervals in [R×C Table](rxc-table.md); the two routes must not be interchanged.
+
+In the current dialog, **Alpha** is user-selectable and starts from **Global Settings → Default Alpha**. Confidence is \(100(1-\alpha)\)%: an alpha of 0.05 gives an **approximate 95% CI**; another preference or selection changes that level.
 
 Small differences versus other software may occur because several equivalent (and valid) tie-adjusted variance conventions are used in practice.
 
@@ -225,7 +227,7 @@ cor.test(x, y, method = "kendall")
 
 - R’s `cor.test(..., method = "kendall")` may use a different variance approximation and can return a p-value that differs slightly from the add-in’s \(Z\) approximation.
 - “Exact” p-values may not be provided by base R in the presence of ties; BESHStatNG reports a separate “Exact … p-value” line when its exact/permutation or AS89-style computation is available (as implemented).
-- Confidence intervals can differ depending on method; the add-in uses an SE-based normal-approximation interval with tie adjustment. In the current dialog this is reported at the user-selected level; the default is an approximate 95% CI because \(\alpha=0.05\).
+- Confidence intervals can differ depending on method; the add-in uses an SE-based normal-approximation interval with tie adjustment. In the current dialog this is reported at the user-selected level; an approximate 95% CI corresponds to \(\alpha=0.05\), rather than a fixed level for every session.
 
 ---
 

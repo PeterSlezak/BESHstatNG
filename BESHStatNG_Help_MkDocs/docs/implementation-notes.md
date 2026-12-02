@@ -1,6 +1,8 @@
 # Implementation notes
 
-## Portable namespace ownership
+Current source and host availability are summarized in [implementation status](implementation-status.md). The numeric inventories and test totals in migration sections below are dated checkpoint receipts, not current validation totals. Current Core/Common namespaces are `BESHStatNG.Core` / `BESHStatNG.Excel.Common`; Windows remains `BESHStatNG`. Managed code and neutral captures do not certify native Excel, Office, browser, Mac or accessibility behavior.
+
+## Portable namespace ownership (migration checkpoint)
 
 Core types now use `BESHStatNG.Core`; Common types use `BESHStatNG.Excel.Common`, with the former outer `ExcelCommon` source wrapper removed. Windows keeps `BESHStatNG`. Project and assembly names and framework targets remain unchanged. For example, `BESHStatNG.ResultTable` becomes `BESHStatNG.Core.ResultTable`, and `BESHStatNG.ExcelCommon.AnalysisIds` becomes `BESHStatNG.Excel.Common.AnalysisIds`.
 
@@ -8,7 +10,7 @@ This is an intentional .NET source/binary compatibility change. Imports, explici
 
 Worksheet exports/defaults, Ribbon callbacks, method IDs, model handles and stable serialized payloads remain separate compatibility constraints. Explicit data-contract and snapshot wire handling is checked against original payloads; CLR namespace spelling alone is not a wire-compatibility proof. The actual method catalog remains authoritative, and real metadata/Help generators emit the new owning namespaces without hand-edited checksum strings.
 
-Managed verification records ten actual Debug compile targets, complete compiler symbol/binding reconciliation and unchanged production callable counts (Windows 2,780; Core 3,380; Common 1,472). The final unique test selection has 23,022 PASS and the same 359 baseline FAIL, including the complete prior 2,994-case union. All 274 exports, 43 wire payload files, 508 scalar fixture values and 188 report/chart/lifecycle captures retain their required contracts. The four inherited Help guards remain failing; catalog/generation, resolver and strict Help builds pass. Native Excel and browser/WASM execution remain separate owner checks. The namespace change adds no statistical feature or callable-count reduction, and does not begin the later naming or test-retirement batches.
+Managed verification records ten actual Debug compile targets, complete compiler symbol/binding reconciliation and unchanged production callable counts (Windows 2,780; Core 3,380; Common 1,472). The final unique test selection has 23,022 PASS and the same 359 baseline FAIL, including the complete prior 2,994-case union. All 274 exports, 43 wire payload files, 508 scalar fixture values and 188 report/chart/lifecycle captures retain their required contracts. At that namespace-migration checkpoint, four inherited Help guards remained failing (they were subsequently reconciled in the accepted test-maintenance work); catalog/generation, resolver and strict Help builds pass. Native Excel and browser/WASM execution remain separate owner checks. The namespace change adds no statistical feature or callable-count reduction, and does not begin the later naming or test-retirement batches.
 
 ## Direct consumption of portable contracts
 
@@ -26,19 +28,19 @@ The facade-removal milestone preserved the then-shared portable root; the separa
 
 ## Normal Plot detrended Q-Q (04A.68–69)
 
-`DetrendedNormalPlot68` (portable Core) derives the signed delta `y - yRef(x)` from the
+`DetrendedNormalPlot` (portable Core) derives the signed delta `y - yRef(x)` from the
 stored 2×2 reference endpoints of the existing `NormalPlotSeriesData` snapshot, reusing
-the endpoint y values exactly and never extrapolating; `DetrendedNormalPlotSpec68`
+the endpoint y values exactly and never extrapolating; `DetrendedNormalPlotSpec`
 (Common) is the neutral renderer-facing spec (points, source ordinals, zero line, axis
 text). Windows `graphics.NormalPlot.DetrendedSpec()/DetrendedPlan()` build them once per
 completed legacy instance after `compute`/`computeRefLIne`; no second score/line
-computation happens. `ExcelDetrendedChartSurface69` renders the marker-only XY scatter
+computation happens. `ExcelDetrendedChartSurface` renders the marker-only XY scatter
 plus the two-point zero-reference series with finite axis bounds that always include zero
 and all points, and returns the owned `ChartObject`. `RunNormalPlot` keeps the
 ordinary-only default path unchanged. Selection routes are explicit:
 descriptive-only writes only the report (no chart, no Q-Q scoring), no-output is rejected
 before any destination creation, and the combined detrended route runs through the
-testable `NormalPlotChartRun69.Execute` transaction: consent preflight (decline creates
+testable `NormalPlotChartRun.Execute` transaction: consent preflight (decline creates
 and writes nothing), one spec/plan built exactly once per selected variable
 (`BuildPlansOnce` + per-instance `DetrendedSpecBuildCount` seam), owned charts captured as
 early as possible (creation faults delete only the new chart), creation before any report
@@ -63,7 +65,7 @@ the [Normal Plot chart outputs](methods/normal-plot.md#chart-outputs-normal-q-q-
 
 ## Dunnett 04A.53–54
 
-`Dunnett53` in portable Core adds isolated, deterministic common-control
+`Dunnett` in portable Core adds isolated, deterministic common-control
 finite-df mixing; existing ANOVA and distribution routines are unchanged.
 Direct conditional union probabilities preserve positive tiny tails. Nested
 Gauss-Kronrod integration uses standardized log radius, |Z|<=12 and
@@ -77,7 +79,7 @@ times the marginal tail; this allowance is recorded explicitly. A finite-df
 tail that underflows, or an integrated positive tail no larger than its error
 allowance, is unavailable rather than reported as exact zero.
 
-Common snapshot-bound control identities and `DunnettPrepared54` share one typed
+Common snapshot-bound control identities and `DunnettPrepared` share one typed
 inference result with numeric reports. Pooled df/MSE are read from the actual
 already-computed ANOVA result; admitted within-group SSE/df must agree within
 the explicit floating-point accumulation bound before the exact ANOVA MSE is
@@ -87,7 +89,7 @@ recalculation. No public UDF or serialization contract is replaced. See the
 
 ### Dunnett simultaneous intervals and rendering (04A.55)
 
-`DunnettPlotScene55` holds the exact report inference and immutable measured
+`DunnettPlotScene` holds the exact report inference and immutable measured
 primitives. A normalized finite affine transform includes every endpoint and
 zero, supporting very small/large representable measurement units without
 changing signs or intervals. Publication-style labels, restrained grid, dark
@@ -119,7 +121,7 @@ input faults receive a diagnostic; unexpected faults follow the existing error
 reporter. Changing ranges/layout or disabling Dunnett clears choices. Run rejects
 and clears stale snapshots before output. The Windows GUI requests both tables
 and one available CI chart automatically; there is no plot checkbox. The public
-Common `DunnettOptions54` optional plot flag still defaults to false for callers.
+Common `DunnettOptions` optional plot flag still defaults to false for callers.
 The accepted portable scene keeps its centered tick/zero/caption alignment.
 The old public Windows vector adapter is retained as non-active compatibility
 support for existing callers/tests; ANOVA no longer constructs it or attaches
@@ -230,20 +232,20 @@ and Release validation remain **NOT_RUN**. See the
 
 ## Diagram preparation and rendering (04A.52 development source)
 
-`FriedmanReportPolicy.Prepare` returns a `FriedmanPreparation52` containing one
+`FriedmanReportPolicy.Prepare` returns a `FriedmanPreparation` containing one
 immutable Core inference object, its existing tables and requested plot spec.
 `Create` stays the legacy/UDF route; `CreateWithNemenyi` delegates to preparation
 with plots off. The GUI captures global alpha once. No Core solver, ranking,
 admission or inference arithmetic changes for diagrams.
 
-`FriedmanPlotSpec52` copies rank identities and creates maximal contiguous
+`FriedmanPlotSpec` copies rank identities and creates maximal contiguous
 non-rejection windows using stored `Reject` decisions. It verifies every
 internal pair and complete coverage; an inconsistent graph is unavailable.
 Overlapping groups have deterministic separate lanes, and equal coordinates
 are not jittered. The version-1 DataContract retains exact numeric ranks, CD,
 alpha, group memberships and a source snapshot fingerprint. Arrays are copied.
 
-`FriedmanPlotScene52` measures shared vector primitives for Excel and SVG. It
+`FriedmanPlotScene` measures shared vector primitives for Excel and SVG. It
 reuses 04A.34 `BulletMeasuredGeometryCore.MapX` and
 `ComparisonCoordinatesCore.OrdinalY`, extending the domain for a long CD ruler
 while retaining rank ticks 1..k. SVG examples are generated from this actual
@@ -251,7 +253,7 @@ scene, not screenshots. Portable bounds are 200 treatments/16000×12000 points;
 Excel initial drawings additionally require ≤60 treatments/6000×6000 points.
 
 The **post-acceptance 04A.52 visual follow-up** changes scene layout and appearance,
-leaving `FriedmanPlotSpec52`, its version-1 typed contract, source fingerprint,
+leaving `FriedmanPlotSpec`, its version-1 typed contract, source fingerprint,
 group builder, Core result and all report tables unchanged. Left label lanes,
 filled markers and a bottom numeric axis replace the former leaders. Mean-rank
 rows have full `mean rank ± CD/2` **visual CD spans**, not confidence intervals.
@@ -260,16 +262,16 @@ the stored mean ranks nor rank ticks are altered. CD group bars still use the
 exact maximal memberships/endpoints/lanes from the accepted spec. Overlapping
 groups remain separate; non-rejection is not equivalence.
 
-`FriedmanPublicationStyle52` supplies the single Arial/monochrome appearance
-policy to SVG and Windows. The actual Windows `ApplyPrimitiveAppearance52`
+`FriedmanPublicationStyle` supplies the single Arial/monochrome appearance
+policy to SVG and Windows. The actual Windows `ApplyPrimitiveAppearance`
 boundary is exercised with managed recording shapes, including fonts, point
 fills, group/span/grid stroke styles and weights. Scene/SVG snapshots and the
 independent maximal-clique oracle check the new spans and unchanged science.
 The renderer limits, unchecked controls, stacking/overwrite and cleanup policy
 are retained; native Excel, browser/WASM and Release remain **NOT_RUN**.
 
-`FriedmanPlotRenderer52` dispatches those scenes through
-`IFriedmanPlotSurface52` only after a successful report write/overwrite choice.
+`FriedmanPlotRenderer` dispatches those scenes through
+`IFriedmanPlotSurface` only after a successful report write/overwrite choice.
 The actual Excel surface uses chart-contained vector shapes and resize events,
 following the 04A.34 bullet overlay convention without adding an Office.Core
 reference. Owned chart containers are stacked below tables, optional box last;
@@ -353,7 +355,7 @@ These are the numerical “engines” behind **t**, **F**, and **beta-family** d
 ## Hsu MCB 04A.56–58
 
 Core uses isolated one-sided common-factor quadrature and conservative critical
-brackets, leaving Dunnett53 and every legacy solver unchanged. Common options
+brackets, leaving Dunnett and every legacy solver unchanged. Common options
 preserve prior constructor signatures and default-off behavior. The grouped
 workflow admits once, calculates ANOVA once, reads its pooled MSE/df and prepares
 one immutable MCB result for report/plot consumers. Its unequal-n method is the
@@ -391,24 +393,24 @@ checked independently. Actual native font/DPI/resize behavior remains NOT_RUN.
 
 The pooled-rank chart and all experimental renderer, readback, identity and trace paths are retired. `CategoricalHistogramCore.vb`, `CategoricalHistogram.vb` and `Nonparametric.vb` match the actual pre-59 blobs at `a164d8a2ccaea59a04dbc86cf07029fdba34225d`. The ordinary renderer is typed and retains its original native factory, series binding order, axis/style helpers and Refresh. No new COM seam or numerical algorithm is introduced.
 
-`WindowsMannWhitney59.HistogramInput` concatenates original admitted measurements once and aligns two deterministic sample labels. Fixed distinct suffixes preserve the original names and prevent numeric or generated-suffix collisions. `Prepare` calls the actual `CategoricalHistogramCore.Compute` with Comparative/Vertical/FreedmanDiaconis, independently of one original MW computation; chart-only preparation failure cannot discard valid numerical output. `RunMannWhitney` calls the same `CategoricalHistogramExcel.AddChart` as `RunCategoricalHistogram`, after consent/current-destination checks but before any report write or optional box action, at the initial output-cell anchor. The MW-only `MannWhitneyChartFirst59.Execute` policy retains exactly that returned owned chart, writes the unchanged report, runs the unchanged optional box and moves the same chart to the post-AutoFit output-column left and max(report bottom, box bottom)+24. The initial row/column are captured before the writer advances. The original dimensions are captured at creation and restored only if formatting changed them; there is no series/axis/style alteration, recreation, rebinding or extra Refresh. The box extent callback observes only its newly created box, excluding the provisional histogram. Appearance uses public ordinary defaults, a measurement-axis title and overlap 100, without hidden form controls. The original renderer owns incomplete creation cleanup. The MW-only policy checkpoints before/after creation, writing, box and movement. A normal creation/preparation failure is deferred as a chart-only notice until valid report/box output completes. Write/box faults and lifecycle/cancellation propagate, cleaning only the provisional histogram without rolling back written cells or showing a false tables-written notice. Movement failure also removes only that histogram and uses one chart-only notice. The shared `OptionalChartOutput61.Execute` body/order remains unchanged for Cochran and all existing consumers.
+`WindowsMannWhitneyChart.HistogramInput` concatenates original admitted measurements once and aligns two deterministic sample labels. Fixed distinct suffixes preserve the original names and prevent numeric or generated-suffix collisions. `Prepare` calls the actual `CategoricalHistogramCore.Compute` with Comparative/Vertical/FreedmanDiaconis, independently of one original MW computation; chart-only preparation failure cannot discard valid numerical output. `RunMannWhitney` calls the same `CategoricalHistogramExcel.AddChart` as `RunCategoricalHistogram`, after consent/current-destination checks but before any report write or optional box action, at the initial output-cell anchor. The MW-only `MannWhitneyChartOutput.Execute` policy retains exactly that returned owned chart, writes the unchanged report, runs the unchanged optional box and moves the same chart to the post-AutoFit output-column left and max(report bottom, box bottom)+24. The initial row/column are captured before the writer advances. The original dimensions are captured at creation and restored only if formatting changed them; there is no series/axis/style alteration, recreation, rebinding or extra Refresh. The box extent callback observes only its newly created box, excluding the provisional histogram. Appearance uses public ordinary defaults, a measurement-axis title and overlap 100, without hidden form controls. The original renderer owns incomplete creation cleanup. The MW-only policy checkpoints before/after creation, writing, box and movement. A normal creation/preparation failure is deferred as a chart-only notice until valid report/box output completes. Write/box faults and lifecycle/cancellation propagate, cleaning only the provisional histogram without rolling back written cells or showing a false tables-written notice. Movement failure also removes only that histogram and uses one chart-only notice. The shared `OptionalChartOutput.Execute` body/order remains unchanged for Cochran and all existing consumers.
 
 The existing FD/PrettyBreaks implementation is unchanged. Constant/zero-IQR verification fixtures currently throw and therefore produce chart-only unavailability; no alternate rule is silently selected. Genuine ordinary-result comparisons, original statistical/table/option tests and shared Cochran smoke checks are managed software evidence. Historical rank-only identities are retired with prior receipts retained. The stopped real-form F5 rank failure remains historical. The owner subsequently reports the same v6 ordinary-chart visibility failure with 195+195 observations. V8 varies only creation relative to report/box writes; it is an owner-testable hypothesis, not a confirmed native fix. Managed ordering is not evidence of pixels. Native v8 testing is NOT_RUN; owner retest pending, MayRunNative=False. No temporary diagnostic command, boxing/readback/identity validator, deferred callback or new UDF is in production source.
 
 
 ### 04A.60 numerical contract
 
-`parametric.CochranC60` computes one immutable equal-replication upper-tail family result with original group IDs, variances/shares, all maximum identities, strict decision, separate tail/critical exact-disjoint versus conservative calibration and captured full-sample variance. `CochranCPreparation60` maps the existing admitted `AssumptionReportInput` to ordinal stable IDs matching the ANOVA context. Counts/IDs are validated; no second importer/admission or old enum/schema/UDF change. Existing `variance()` and every legacy solver are unchanged. The Cochran-local helper accumulates exact binary64 sufficient statistics as framework BigInteger integers in units of 2^-1074, compares equal-n variance numerators exactly, and rounds the rational variance once to binary64 (nearest, ties to even). Row/group permutations and distinct-multiset exact ties therefore retain coherent maximum/share/flag identities. Distinct maxima that round to the same stored variance are explicitly unavailable, rather than called ties. The beta calibration design/tolerances are unchanged; nonfinite inverse residuals are explicitly rejected. Existing direct lower-beta at the stable complement and inverse-beta symmetry supply direct upper-tail calibration. Numerical diagnostics are computational checks, not formal interval proofs. Independent base-R beta/F references, Python Fraction and n=3 Dirichlet identities are the precision evidence; simulation is a coarse check only.
+`parametric.CochranC` computes one immutable equal-replication upper-tail family result with original group IDs, variances/shares, all maximum identities, strict decision, separate tail/critical exact-disjoint versus conservative calibration and captured full-sample variance. `CochranCPreparation` maps the existing admitted `AssumptionReportInput` to ordinal stable IDs matching the ANOVA context. Counts/IDs are validated; no second importer/admission or old enum/schema/UDF change. Existing `variance()` and every legacy solver are unchanged. The Cochran-local helper accumulates exact binary64 sufficient statistics as framework BigInteger integers in units of 2^-1074, compares equal-n variance numerators exactly, and rounds the rational variance once to binary64 (nearest, ties to even). Row/group permutations and distinct-multiset exact ties therefore retain coherent maximum/share/flag identities. Distinct maxima that round to the same stored variance are explicitly unavailable, rather than called ties. The beta calibration design/tolerances are unchanged; nonfinite inverse residuals are explicitly rejected. Existing direct lower-beta at the stable complement and inverse-beta symmetry supply direct upper-tail calibration. Numerical diagnostics are computational checks, not formal interval proofs. Independent base-R beta/F references, Python Fraction and n=3 Dirichlet identities are the precision evidence; simulation is a coarse check only.
 
 
 ### 04A.61 source-to-report-to-chart crosswalk
 
-`AssumptionReportOptions` and `AnovaGroupedWorkflowOptions` gain explicit `CochranCOptions61` overloads, keeping all old constructor signatures and `HomogeneityMethods.All=15`. `AssumptionReportPolicy.Build` / `AnovaWorkflowPolicy.RunGrouped` prepare one `CochranCPrepared61` from the original immutable admitted input. Ineligible C never removes other valid analysis tables. `CochranCReport61` stores numeric summary/group cells and p-bound formatting; `CochranVarianceSpec61.Source` is that identical result. Original squared-unit group variance, full-sample variance and Ccrit×raw variance sum are carried once; Windows performs no statistical recomputation. `CochranVarianceExcel61.Render` uses a standard marker-only Excel line/category series and two horizontal line series, plus identified maximum/flag markers. Portable SVG uses the same source values. No bars or custom vector surface in Windows.
+`AssumptionReportOptions` and `AnovaGroupedWorkflowOptions` gain explicit `CochranCOptions` overloads, keeping all old constructor signatures and `HomogeneityMethods.All=15`. `AssumptionReportPolicy.Build` / `AnovaWorkflowPolicy.RunGrouped` prepare one `CochranCPrepared` from the original immutable admitted input. Ineligible C never removes other valid analysis tables. `CochranCPrepared` stores numeric summary/group cells and p-bound formatting; `CochranVarianceSpec.Source` is that identical result. Original squared-unit group variance, full-sample variance and Ccrit×raw variance sum are carried once; Windows performs no statistical recomputation. `CochranVarianceExcel.Render` uses a standard marker-only Excel line/category series and two horizontal line series, plus identified maximum/flag markers. Portable SVG uses the same source values. No bars or custom vector surface in Windows.
 
-Designer `ckCochranC` is off and enabled only for standalone homogeneity / independent ANOVA. The former MW histogram checkbox is removed; every eligible Windows MW GUI run requests the ordinary raw-data FD comparative vertical histogram automatically. All other controls and resources are retained, with homogeneity group width extended to fit the additive checkbox. Actual standalone homogeneity Run retains approval/write/box/draw sequencing in `OptionalChartOutput61.Execute`; MW uses the isolated owner-selected chart-first variant above. ANOVA uses its accepted shared writer/transaction. `WindowsMannWhitney59.Prepare` exposes the actual managed MW report producer for exact cell/type/format comparisons with plot off/on. Both full/bounded MW inputs now use `WindowsInputRanges55` and the accepted selected-column Find/physical-row import seam, preserving other consumers and limits. Cochran native/platform/release checks remain NOT_RUN; v6 native owner retest is pending. Historical 04A.48 remains stopped incomplete, with no discharge or scientific-golden claim.
+Designer `ckCochranC` is off and enabled only for standalone homogeneity / independent ANOVA. The former MW histogram checkbox is removed; every eligible Windows MW GUI run requests the ordinary raw-data FD comparative vertical histogram automatically. All other controls and resources are retained, with homogeneity group width extended to fit the additive checkbox. Actual standalone homogeneity Run retains approval/write/box/draw sequencing in `OptionalChartOutput.Execute`; MW uses the isolated owner-selected chart-first variant above. ANOVA uses its accepted shared writer/transaction. `WindowsMannWhitneyChart.Prepare` exposes the actual managed MW report producer for exact cell/type/format comparisons with plot off/on. Both full/bounded MW inputs now use `WindowsInputRanges` and the accepted selected-column Find/physical-row import seam, preserving other consumers and limits. Cochran native/platform/release checks remain NOT_RUN; v6 native owner retest is pending. Historical 04A.48 remains stopped incomplete, with no discharge or scientific-golden claim.
 
 
-Every MW GUI run and selected standalone Cochran route uses an operation-owned `OptionalChartInputGuard61` established before acquisition. It rejects reentry and source/selection/UI option changes, including around progress events. `FreezeInput` detaches only finalized source observations; an independent output-only `WindowsDocumentLifecycle` retains explicit destination identity/retirement checks through consent/write/box/chart and observes the actual newly created target. Destination creation uses the captured workbook/context, not an arbitrary active workbook. Own writes/focus changes cannot invalidate the frozen source. There is no Cancel button on these synchronous routes, and no claim of interrupting synchronous COM: close/disposal/staleness is detected at reachable boundaries. Chart-only drawing faults produce a distinct notice after successful numeric writing. When no drawing action is requested, the shared optional-output boundary avoids reading chart extents. Internal programmatic MW no-plot and Cochran default-off remain available; there is no GUI MW chart-off setting. Independent wide MW samples retain their separate selected sheet/workbook contexts and row spans; metadata-only selected-column Find bounding and the existing `InputAcquisitionBudget` validate both rectangles/combined 10,000-cell limit before either value read. Actual values still use `ExcelGroupedRangeReader55` / `ExcelDnaDataImporter`; the accepted ANOVA/Dunnett/Hsu reader/parser is unchanged. The Cochran result carries a SHA-256 fingerprint of admitted IDs/labels/exact binary64 values; it is explicitly not a fabricated physical workbook identity.
+Every MW GUI run and selected standalone Cochran route uses an operation-owned `OptionalChartInputGuard` established before acquisition. It rejects reentry and source/selection/UI option changes, including around progress events. `FreezeInput` detaches only finalized source observations; an independent output-only `WindowsDocumentLifecycle` retains explicit destination identity/retirement checks through consent/write/box/chart and observes the actual newly created target. Destination creation uses the captured workbook/context, not an arbitrary active workbook. Own writes/focus changes cannot invalidate the frozen source. There is no Cancel button on these synchronous routes, and no claim of interrupting synchronous COM: close/disposal/staleness is detected at reachable boundaries. Chart-only drawing faults produce a distinct notice after successful numeric writing. When no drawing action is requested, the shared optional-output boundary avoids reading chart extents. Internal programmatic MW no-plot and Cochran default-off remain available; there is no GUI MW chart-off setting. Independent wide MW samples retain their separate selected sheet/workbook contexts and row spans; metadata-only selected-column Find bounding and the existing `InputAcquisitionBudget` validate both rectangles/combined 10,000-cell limit before either value read. Actual values still use `ExcelGroupedRangeReader` / `ExcelDnaDataImporter`; the accepted ANOVA/Dunnett/Hsu reader/parser is unchanged. The Cochran result carries a SHA-256 fingerprint of admitted IDs/labels/exact binary64 values; it is explicitly not a fabricated physical workbook identity.
 
 
 ### Retained single-result Cochran routing
@@ -418,21 +420,21 @@ Every MW GUI run and selected standalone Cochran route uses an operation-owned `
 
 ### 04A.62 fixed continuous-null KS
 
-`KolmogorovSmirnov62` owns a copied admitted snapshot, stable one-based admitted ordinals, tied-block limits and immutable maximizing witnesses. `FixedKsPreparation62` creates a numeric/p-value-metadata-aware Common report. It never fits a null or invokes legacy CDF plotting inference. Exact finite N<100 and limiting N>=100 are separate labels; exact-value ties now request the owner-elected limiting continuous-reference approximation at every N; saturated-normal/unresolved tails retain statistic-only diagnostics and tied inputs retain the warning. Existing `Assumptions.vb`, distributions, UDFs, MW and Cochran remain unchanged. Independent R/Fraction/Decimal checks use predeclared error budgets; base R tiny-tail cancellation and asymptotic numerical differences are recorded rather than treated as perfect oracles.
+`KolmogorovSmirnov` owns a copied admitted snapshot, stable one-based admitted ordinals, tied-block limits and immutable maximizing witnesses. `FixedKolmogorovSmirnovPreparation` creates a numeric/p-value-metadata-aware Common report. It never fits a null or invokes legacy CDF plotting inference. Exact finite N<100 and limiting N>=100 are separate labels; exact-value ties now request the owner-elected limiting continuous-reference approximation at every N; saturated-normal/unresolved tails retain statistic-only diagnostics and tied inputs retain the warning. Existing `Assumptions.vb`, distributions, UDFs, MW and Cochran remain unchanged. Independent R/Fraction/Decimal checks use predeclared error budgets; base R tiny-tail cancellation and asymptotic numerical differences are recorded rather than treated as perfect oracles.
 
 
 ### 04A.63 separately refitted normal KS
 
-`FittedNormalKs63` uses compensated origin/scale fit storage and a versioned xorshift32/Box–Muller stream; every replicate refits mean/unbiased SD. Request-local session reuse is keyed by N/B/seed/version and publishes only complete sorted D distributions under a 20m consumed-entry cap. `KsNormalityPreparation63` prepares independent groups before legacy sorting; reports retain the same immutable result/fit, MC b/plus-one p/resolution/Wilson uncertainty. Nonconstant tied samples now use this same completed simulation distribution; diagnostics and labels distinguish the approximate unrounded continuous reference from an exact tied law. MC error does not bound rounding/discrete model error. Newly eligible ties consume the unchanged20m cap in original group order. The additive explicit options constructor leaves all old constructors/defaults/All masks intact. KS-off returns the exact old tables and failure boundary; opted-in legacy group failures are isolated with warnings, never numerical repairs. `WindowsKsNormality63.CaptureInput` attaches original admitted source metadata only when current vectors/names exactly match that selection. Designer owns default-off controls; fixed mode parses culture-aware independent parameters, uses actual global alpha and never substitutes estimates. No new message pumping, asynchronous workflow, UDF or native execution.
+`FittedNormalKs` uses compensated origin/scale fit storage and a versioned xorshift32/Box–Muller stream; every replicate refits mean/unbiased SD. Request-local session reuse is keyed by N/B/seed/version and publishes only complete sorted D distributions under a 20m consumed-entry cap. `KolmogorovSmirnovNormalityPreparation` prepares independent groups before legacy sorting; reports retain the same immutable result/fit, MC b/plus-one p/resolution/Wilson uncertainty. Nonconstant tied samples now use this same completed simulation distribution; diagnostics and labels distinguish the approximate unrounded continuous reference from an exact tied law. MC error does not bound rounding/discrete model error. Newly eligible ties consume the unchanged20m cap in original group order. The additive explicit options constructor leaves all old constructors/defaults/All masks intact. KS-off returns the exact old tables and failure boundary; opted-in legacy group failures are isolated with warnings, never numerical repairs. `WindowsKolmogorovSmirnovNormality.CaptureInput` attaches original admitted source metadata only when current vectors/names exactly match that selection. Designer owns default-off controls; fixed mode parses culture-aware independent parameters, uses actual global alpha and never substitutes estimates. No new message pumping, asynchronous workflow, UDF or native execution.
 
 
 ### 04A.64 stored-snapshot geometry and owned output
 
-`KsPlotSpec64` consumes the exact stored `KsResult62` and optional `FittedNormalKs63Result`; it carries tested parameters, calibration/decision status and real group identity. Known null snapshots control reference evaluation, ignoring contradictory replacement delegates. Every observed/witness CDF value overwrites sampled knots exactly. A241-point axis grid plus161 stored normal-scale knots supports wide/narrow ranges; impossible finite axes and50000-point budgets are explicit. Typed Empirical/Reference/DPlus/DMinus roles avoid guessing direction from a two-point payload. Existing chart34 `SeriesPayload34` is reused, with empty point-source ordinals because aggregated steps/grid points are not invented worksheet rows; actual admission mapping remains on the group result.
+`KolmogorovSmirnovPlotSpec` consumes the exact stored `KsResult` and optional `FittedNormalKsResult`; it carries tested parameters, calibration/decision status and real group identity. Known null snapshots control reference evaluation, ignoring contradictory replacement delegates. Every observed/witness CDF value overwrites sampled knots exactly. A241-point axis grid plus161 stored normal-scale knots supports wide/narrow ranges; impossible finite axes and50000-point budgets are explicit. Typed Empirical/Reference/DPlus/DMinus roles avoid guessing direction from a two-point payload. Existing ChartPreparation `SeriesPayload` is reused, with empty point-source ordinals because aggregated steps/grid points are not invented worksheet rows; actual admission mapping remains on the group result.
 
-`CumulativeDistributionPlotExcel.AddKsChart` adds only a precomputed native entry, reusing original XY factory/background/axes/title/legend/dash helpers. All original CDF method bodies remain byte-identical. The actual entry invokes `RenderKs64`, whose managed recording seam covers final XY type75, all four exact series payloads, configuration, ordinary final Refresh and incomplete ownership cleanup. Native data properties use typed returned Series; a narrow existing-style Object format adapter avoids adding Office.Core references. The seam passes an integer chart type across the test assembly because embedded Interop enums cannot be generic delegate arguments across assembly boundaries; native calls cast it to the existing typed Excel enum. This is not an array-marshalling or redraw change.
+`CumulativeDistributionPlotExcel.AddKsChart` adds only a precomputed native entry, reusing original XY factory/background/axes/title/legend/dash helpers. The stored-snapshot checkpoint preserved the original CDF bodies; later chart semantics and descriptions are documented below. The actual entry invokes `RenderKolmogorovSmirnovPlot`, whose managed recording seam covers final XY type75, all four exact series payloads, configuration, ordinary final Refresh and incomplete ownership cleanup. Native data properties use typed returned Series; a narrow existing-style Object format adapter avoids adding Office.Core references. The seam passes an integer chart type across the test assembly because embedded Interop enums cannot be generic delegate arguments across assembly boundaries; native calls cast it to the existing typed Excel enum. This is not an array-marshalling or redraw change.
 
-`KsChartPreparation64` records all group geometry/limits, with at most20 statistic-available groups. `KsChartOutput64` applies the unchanged accepted `MannWhitneyChartFirst59` policy to an owned list: create all eligible charts before report/box, move those same identities after actual extents, restore only changed original dimensions, stack24points. Partial creation or movement removes only that batch; chart-only diagnostics wait for successful tables, partial geometry keeps completed charts and one honest notice. Default Cochran order and working MW helper are unchanged. Decline, write/box faults and lifecycle/cancellation preserve their distinct semantics without false successful-table claims. Native visibility is NOT_RUN/MayRunNative=False, not inferred from managed recordings. The owner separately reports correct integrated KS chart appearance; this correction changes only tied p/decision qualification, report footnotes and chart title/status text. Native renderer, all geometric arrays and output ownership/order remain untouched.
+`KolmogorovSmirnovChartPreparation` records all group geometry/limits, with at most20 statistic-available groups. `KolmogorovSmirnovChartOutput` applies the unchanged accepted `MannWhitneyChartOutput` policy to an owned list: create all eligible charts before report/box, move those same identities after actual extents, restore only changed original dimensions, stack24points. Partial creation or movement removes only that batch; chart-only diagnostics wait for successful tables, partial geometry keeps completed charts and one honest notice. Default Cochran order and working MW helper are unchanged. Decline, write/box faults and lifecycle/cancellation preserve their distinct semantics without false successful-table claims. Native visibility is NOT_RUN/MayRunNative=False, not inferred from managed recordings. The owner separately reports correct integrated KS chart appearance; this correction changes only tied p/decision qualification, report footnotes and chart title/status text. Native renderer, all geometric arrays and output ownership/order remain untouched.
 
 
 ### 04A.65 — corrected full-sample Grubbs and exact-identity chart

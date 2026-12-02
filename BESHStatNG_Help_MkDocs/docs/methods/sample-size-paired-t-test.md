@@ -15,10 +15,10 @@ Instead of analyzing worksheet data, you enter planning values (δ, SD, α, β) 
 ## Screenshots
 
 ### Input
-![](../assets/images/045samplesizepairedt/045samplesizepairedt_input.png)
+![Paired t-test sample-size input dialog](../assets/images/045samplesizepairedt/045samplesizepairedt_input.png)
 
 ### Example output saved to worksheet
-![](../assets/images/045samplesizepairedt/045samplesizepairedt_results.png)
+![Historical paired t-test sample-size results saved to a worksheet](../assets/images/045samplesizepairedt/045samplesizepairedt_results.png)
 
 ---
 

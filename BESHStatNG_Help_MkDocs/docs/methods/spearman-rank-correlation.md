@@ -72,7 +72,7 @@ Options:
 
 - **Full Descriptive Statistics** – adds a descriptive table for each variable (mean, median, SD, quartiles, Shapiro–Wilk, etc.).
 - **Alpha** – two-sided significance level used for the approximate confidence interval.  
-  Default: **0.05** (95% confidence interval)
+  Initial value: **Global Settings → Default Alpha** (factory value **0.05**, giving a 95% confidence interval)
 
 ---
 
@@ -95,7 +95,7 @@ The results sheet reports:
 
 - **Number of valid data pairs** (\(n\))
 - **Rho** (Spearman’s \(\rho\))
-- **Approximate CI at the selected level** (default \(\alpha=0.05\), i.e. 95%)
+- **Approximate CI at the selected level** (for example \(\alpha=0.05\), i.e. 95%)
 - **Approximate p-values** (two-sided, lower-side, upper-side)
 - **Exact p-values** (two-sided, lower-side, upper-side) when available
 
@@ -149,9 +149,9 @@ $$
 BESHStatNG can also report an additional p-value in the “Exact … p-value” rows:
 
 - for **\(n \le 10\)**, it enumerates permutations to obtain a permutation p-value;
-- for **moderate \(n\)** without ties in the permuted variable, it uses the Best & Roberts (1975) / Algorithm AS 89 style approximation (software implementations may differ slightly due to conventions for ties and tail definitions).
+- for **11 ≤ n ≤ 29**, without ties in the permuted Y-rank variable, it calls the existing Best & Roberts / AS 89-style approximation. This branch is approximate even though it appears in the legacy “Exact … p-value” rows; it is not permutation-exact inference.
 
-If the exact/AS89 computation is not available for the input (e.g., due to ties), the table shows **NE**.
+For n ≥ 30, or when the larger-sample branch is unavailable (for example because of Y-rank ties), the legacy “Exact …” rows show **NE**. The separately reported t-approximation p-values retain their existing policy.
 > For Spearman’s correlation, exact p-values are unambiguous only when there are no ties; with ties, different software uses different valid conventions, so exact values may not match across tools.
 
 ### E) Approximate confidence interval at level \(1-\alpha\) (Fisher z transform)
@@ -166,7 +166,7 @@ $$
 \rho_{L,U} = \tanh\big(z \pm z_{1-\alpha/2}\,\mathrm{SE}(z)\big)
 $$
 
-In the current dialog, **Alpha** is user-selectable. The default is \(\alpha=0.05\), so the reported interval is an **approximate 95% CI** unless changed.
+In the current dialog, **Alpha** is user-selectable and starts from **Global Settings → Default Alpha**. Confidence is \(100(1-\alpha)\)%: an alpha of 0.05 gives an **approximate 95% CI**; another preference or selection changes that level.
 
 ---
 
@@ -204,7 +204,7 @@ cor.test(x, y, method = "spearman", exact = TRUE)
 cor.test(x, y, method = "spearman", exact = FALSE)
 
 # Approximate CI similar to BESHStatNG (Fisher z transform)
-alpha <- 0.05   # current dialog default; use 0.10 for a 90% CI
+alpha <- 0.05   # example selected value; use 0.10 for a 90% CI
 rho <- suppressWarnings(cor(x, y, method = "spearman"))
 n <- sum(complete.cases(x, y))
 se <- sqrt(1/(n - 3))

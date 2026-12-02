@@ -517,7 +517,7 @@ Controls Excel's chart **GapWidth** setting.
 Gap width affects appearance only. It does not change the statistical bin width or bin boundaries.
 
 !!! important "Chart gap width is not histogram bin width"
-    **Gap width** controls the spacing of Excel columns. The numerical histogram **bin width** is determined by Sturges, Doane, Scott, or Freedman–Diaconis and the subsequent rounded breaks. Changing Gap width does not recalculate the histogram.
+    **Gap width** controls the spacing of Excel columns. The numerical histogram **bin width** is determined by Sturges, Doane, Scott, or Freedman–Diaconis and, only when **Pretty bin boundaries** is On, the subsequent rounded breaks. Changing Gap width does not recalculate the histogram.
 
 #### Series overlap
 
@@ -558,9 +558,10 @@ Chart title, axis titles, legend visibility, legend position, fill, outlines, an
 4. Choose **Output Range**, **New Worksheet**, or **New Workbook**.
 5. Open the **Options** tab.
 6. Choose a **Bin-sizing Method**.
-7. Choose one of the five **Histogram Type** options.
-8. Optionally adjust **Gap width**, **Series overlap** when enabled, and **Group color palette**.
-9. Click **Compute**.
+7. Keep **Pretty bin boundaries** On for rounded boundaries, or clear it for the shared pooled raw edges and widths. This checkbox is independent of the ordinary Histogram dialog.
+8. Choose one of the five **Histogram Type** options.
+9. Optionally adjust **Gap width**, **Series overlap** when enabled, and **Group color palette**.
+10. Click **Compute**.
 
 For either comparative histogram, make sure the cleaned input contains **exactly two usable groups**.
 
@@ -725,7 +726,7 @@ $$
 h=\frac{3.5s_x}{N^{1/3}},
 $$
 
-where \(s_x\) is the sample standard deviation. The corresponding target bin count is
+where \(s_x\) is the sample standard deviation. With **Pretty bin boundaries On**, the legacy target count supplied to the rounding step is
 
 $$
 k=\operatorname{round}\left(\frac{x_{\max}-x_{\min}}{h}\right).
@@ -747,7 +748,7 @@ $$
 h=\frac{2IQR}{N^{1/3}},
 $$
 
-and the target bin count is
+and, with **Pretty bin boundaries On**, the legacy target count is
 
 $$
 k=\operatorname{round}\left(\frac{x_{\max}-x_{\min}}{h}\right).
@@ -757,14 +758,14 @@ Because it uses the interquartile range rather than the standard deviation, Free
 
 ### Rounded "pretty" breaks
 
-The theoretical rule first produces a target bin count. BESHStatNG then snaps the range to readable equal-width breaks using a **1–2–5–10 × \(10^m\)** step pattern:
+With **Pretty bin boundaries On** (the default), the theoretical rule supplies a target bin count and BESHStatNG snaps the range to readable equal-width breaks using a **1–2–5–10 × \(10^m\)** step pattern:
 
 1. calculate a raw step from the data range and target bin count;
 2. round upward to a convenient 1, 2, 5, or 10 multiple of a power of ten;
 3. expand the minimum and maximum outward to multiples of that step;
 4. generate equal-width breaks across the expanded range.
 
-The final number of bins can therefore differ from the raw theoretical target. This behaviour is shared with the ordinary BESHStatNG histogram.
+The final number of bins can therefore differ from the rule-derived target. With **Pretty bin boundaries Off**, this snapping step is bypassed. Sturges and Doane use nearest-even target-count rounding; Scott and Freedman–Diaconis preserve their calculated width and extend the pooled stored edges until the observed maximum is enclosed. See [pooled raw bins](#pretty-bin-boundaries-and-pooled-raw-bins) for interval closure, normalization and unavailable cases. These numerical rules are shared with the ordinary Histogram raw path.
 
 ---
 

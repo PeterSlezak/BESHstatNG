@@ -128,7 +128,7 @@ Rows with missing or non-numeric cells are excluded.
 
 ## Options
 
-- **Alpha (α)**: significance level (default 0.05)
+- **Alpha (α)**: significance level (initialized from the configured application default, commonly 0.05)
 - **Analysis type**: Single / Paired / Two Independent
 
 ---
@@ -139,12 +139,6 @@ Rows with missing or non-numeric cells are excluded.
 2. Select the **analysis type** and **alpha** on the **Options** tab.
 3. On the **Input** tab, select the required ranges (see above).
 4. Choose output destination and click **Compute**.
-
----
-
-## What it does (math and implementation details)
-
-Let \(p\) be the number of variables.
 
 ---
 

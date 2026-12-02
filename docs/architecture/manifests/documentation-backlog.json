@@ -1,0 +1,2161 @@
+{
+  "qualification": "Open observations/limitations are deduplicated by known issue where available; these are not counts of newly proven product defects.",
+  "items": [
+    {
+      "id": "CoxRegression.examples-and-native-evidence",
+      "method_key": "CoxRegression",
+      "route_or_option": "examples-and-native-evidence",
+      "source": [
+        {
+          "path": "BESHstatNG/src/UI/Ui4Cox.vb",
+          "symbol": "Public Class Ui4Cox",
+          "line": 8
+        }
+      ],
+      "actual_behavior": "Existing examples, reference code and screenshots remain historical references. They are not new native Excel, layout or screen-reader observations. Only the named independent arithmetic checks were performed; no R/package/browser/Office host was run.",
+      "docs": [
+        "BESHStatNG_Help_MkDocs/docs/methods/cox-regression.md"
+      ],
+      "status": "OPEN_EVIDENCE",
+      "disposition": "OWNER_PENDING / NOT_RUN for native/screenshots; retain historical images with explicit provenance/limits. No fake recapture or whole71ZIP/rawcensus acceptance claim."
+    },
+    {
+      "id": "KaplanMeierPlot.examples-and-native-evidence",
+      "method_key": "KaplanMeierPlot",
+      "route_or_option": "examples-and-native-evidence",
+      "source": [
+        {
+          "path": "BESHstatNG/src/UI/Ui4KMandLogRank.vb",
+          "symbol": "Public Class Ui4KMandLogRank",
+          "line": 8
+        }
+      ],
+      "actual_behavior": "Existing examples, reference code and screenshots remain historical references. They are not new native Excel, layout or screen-reader observations. Only the named independent arithmetic checks were performed; no R/package/browser/Office host was run.",
+      "docs": [
+        "BESHStatNG_Help_MkDocs/docs/methods/kaplan-meier-plot.md"
+      ],
+      "status": "OPEN_EVIDENCE",
+      "disposition": "OWNER_PENDING / NOT_RUN for native/screenshots; retain historical images with explicit provenance/limits. No fake recapture or whole71ZIP/rawcensus acceptance claim."
+    },
+    {
+      "id": "LogrankTest.examples-and-native-evidence",
+      "method_key": "LogrankTest",
+      "route_or_option": "examples-and-native-evidence",
+      "source": [
+        {
+          "path": "BESHstatNG/src/UI/Ui4KMandLogRank.vb",
+          "symbol": "Public Class Ui4KMandLogRank",
+          "line": 8
+        }
+      ],
+      "actual_behavior": "Existing examples, reference code and screenshots remain historical references. They are not new native Excel, layout or screen-reader observations. Only the named independent arithmetic checks were performed; no R/package/browser/Office host was run.",
+      "docs": [
+        "BESHStatNG_Help_MkDocs/docs/methods/logrank-test.md"
+      ],
+      "status": "OPEN_EVIDENCE",
+      "disposition": "OWNER_PENDING / NOT_RUN for native/screenshots; retain historical images with explicit provenance/limits. No fake recapture or whole71ZIP/rawcensus acceptance claim."
+    },
+    {
+      "id": "SSlogrank.examples-and-native-evidence",
+      "method_key": "SSlogrank",
+      "route_or_option": "examples-and-native-evidence",
+      "source": [
+        {
+          "path": "BESHstatNG/src/UI/Ui12SampleSizeTtestSingleProp.vb",
+          "symbol": "Public Class Ui12SampleSizeTtestSingleProp",
+          "line": 8
+        }
+      ],
+      "actual_behavior": "Existing examples, reference code and screenshots remain historical references. They are not new native Excel, layout or screen-reader observations. Only the named independent arithmetic checks were performed; no R/package/browser/Office host was run.",
+      "docs": [
+        "BESHStatNG_Help_MkDocs/docs/methods/sample-size-log-rank.md"
+      ],
+      "status": "OPEN_EVIDENCE",
+      "disposition": "OWNER_PENDING / NOT_RUN for native/screenshots; retain historical images with explicit provenance/limits. No fake recapture or whole71ZIP/rawcensus acceptance claim."
+    },
+    {
+      "id": "SScox.examples-and-native-evidence",
+      "method_key": "SScox",
+      "route_or_option": "examples-and-native-evidence",
+      "source": [
+        {
+          "path": "BESHstatNG/src/UI/Ui12SampleSizeTtestSingleProp.vb",
+          "symbol": "Public Class Ui12SampleSizeTtestSingleProp",
+          "line": 8
+        }
+      ],
+      "actual_behavior": "Existing examples, reference code and screenshots remain historical references. They are not new native Excel, layout or screen-reader observations. Only the named independent arithmetic checks were performed; no R/package/browser/Office host was run.",
+      "docs": [
+        "BESHStatNG_Help_MkDocs/docs/methods/sample-size-cox-regression.md"
+      ],
+      "status": "OPEN_EVIDENCE",
+      "disposition": "OWNER_PENDING / NOT_RUN for native/screenshots; retain historical images with explicit provenance/limits. No fake recapture or whole71ZIP/rawcensus acceptance claim."
+    },
+    {
+      "id": "GeneralizedEstimatingEquationsGEE.examples-and-native-evidence",
+      "method_key": "GeneralizedEstimatingEquationsGEE",
+      "route_or_option": "examples-and-native-evidence",
+      "source": [
+        {
+          "path": "BESHstatNG/src/UI/Ui13GEE.vb",
+          "symbol": "Public Class Ui13GEE",
+          "line": 8
+        }
+      ],
+      "actual_behavior": "Existing examples, reference code and screenshots remain historical references. They are not new native Excel, layout or screen-reader observations. Only the named independent arithmetic checks were performed; no R/package/browser/Office host was run.",
+      "docs": [
+        "BESHStatNG_Help_MkDocs/docs/methods/generalized-estimating-equations-gee.md"
+      ],
+      "status": "OPEN_EVIDENCE",
+      "disposition": "OWNER_PENDING / NOT_RUN for native/screenshots; retain historical images with explicit provenance/limits. No fake recapture or whole71ZIP/rawcensus acceptance claim."
+    },
+    {
+      "id": "GeneralizedLinearModelsGLM.examples-and-native-evidence",
+      "method_key": "GeneralizedLinearModelsGLM",
+      "route_or_option": "examples-and-native-evidence",
+      "source": [
+        {
+          "path": "BESHstatNG/src/UI/UiGLM.vb",
+          "symbol": "Public Class UiGLM",
+          "line": 15
+        }
+      ],
+      "actual_behavior": "Existing examples, reference code and screenshots remain historical references. They are not new native Excel, layout or screen-reader observations. Only the named independent arithmetic checks were performed; no R/package/browser/Office host was run.",
+      "docs": [
+        "BESHStatNG_Help_MkDocs/docs/methods/generalized-linear-models-glm.md"
+      ],
+      "status": "OPEN_EVIDENCE",
+      "disposition": "OWNER_PENDING / NOT_RUN for native/screenshots; retain historical images with explicit provenance/limits. No fake recapture or whole71ZIP/rawcensus acceptance claim."
+    },
+    {
+      "id": "MultipleLinearRegressionLM.examples-and-native-evidence",
+      "method_key": "MultipleLinearRegressionLM",
+      "route_or_option": "examples-and-native-evidence",
+      "source": [
+        {
+          "path": "BESHstatNG/src/UI/UiGLM.vb",
+          "symbol": "Public Class UiGLM",
+          "line": 15
+        }
+      ],
+      "actual_behavior": "Existing examples, reference code and screenshots remain historical references. They are not new native Excel, layout or screen-reader observations. Only the named independent arithmetic checks were performed; no R/package/browser/Office host was run.",
+      "docs": [
+        "BESHStatNG_Help_MkDocs/docs/methods/multiple-linear-regression-lm.md"
+      ],
+      "status": "OPEN_EVIDENCE",
+      "disposition": "OWNER_PENDING / NOT_RUN for native/screenshots; retain historical images with explicit provenance/limits. No fake recapture or whole71ZIP/rawcensus acceptance claim."
+    },
+    {
+      "id": "NegativeBinomialRegressionNB2.examples-and-native-evidence",
+      "method_key": "NegativeBinomialRegressionNB2",
+      "route_or_option": "examples-and-native-evidence",
+      "source": [
+        {
+          "path": "BESHstatNG/src/UI/UiGLM.vb",
+          "symbol": "Public Class UiGLM",
+          "line": 15
+        }
+      ],
+      "actual_behavior": "Existing examples, reference code and screenshots remain historical references. They are not new native Excel, layout or screen-reader observations. Only the named independent arithmetic checks were performed; no R/package/browser/Office host was run.",
+      "docs": [
+        "BESHStatNG_Help_MkDocs/docs/methods/negative-binomial-regression-nb2.md"
+      ],
+      "status": "OPEN_EVIDENCE",
+      "disposition": "OWNER_PENDING / NOT_RUN for native/screenshots; retain historical images with explicit provenance/limits. No fake recapture or whole71ZIP/rawcensus acceptance claim."
+    },
+    {
+      "id": "MultinomialLogisticRegression.examples-and-native-evidence",
+      "method_key": "MultinomialLogisticRegression",
+      "route_or_option": "examples-and-native-evidence",
+      "source": [
+        {
+          "path": "BESHstatNG/src/UI/UiGLM.vb",
+          "symbol": "Public Class UiGLM",
+          "line": 15
+        }
+      ],
+      "actual_behavior": "Existing examples, reference code and screenshots remain historical references. They are not new native Excel, layout or screen-reader observations. Only the named independent arithmetic checks were performed; no R/package/browser/Office host was run.",
+      "docs": [
+        "BESHStatNG_Help_MkDocs/docs/methods/multinomial-logistic-regression.md"
+      ],
+      "status": "OPEN_EVIDENCE",
+      "disposition": "OWNER_PENDING / NOT_RUN for native/screenshots; retain historical images with explicit provenance/limits. No fake recapture or whole71ZIP/rawcensus acceptance claim."
+    },
+    {
+      "id": "OrdinalLogisticRegression.examples-and-native-evidence",
+      "method_key": "OrdinalLogisticRegression",
+      "route_or_option": "examples-and-native-evidence",
+      "source": [
+        {
+          "path": "BESHstatNG/src/UI/UiGLM.vb",
+          "symbol": "Public Class UiGLM",
+          "line": 15
+        }
+      ],
+      "actual_behavior": "Existing examples, reference code and screenshots remain historical references. They are not new native Excel, layout or screen-reader observations. Only the named independent arithmetic checks were performed; no R/package/browser/Office host was run.",
+      "docs": [
+        "BESHStatNG_Help_MkDocs/docs/methods/ordinal-logistic-regression.md"
+      ],
+      "status": "OPEN_EVIDENCE",
+      "disposition": "OWNER_PENDING / NOT_RUN for native/screenshots; retain historical images with explicit provenance/limits. No fake recapture or whole71ZIP/rawcensus acceptance claim."
+    },
+    {
+      "id": "MixedModelsForRepeatedMeasuresMMRM.examples-and-native-evidence",
+      "method_key": "MixedModelsForRepeatedMeasuresMMRM",
+      "route_or_option": "examples-and-native-evidence",
+      "source": [
+        {
+          "path": "BESHstatNG/src/UI/Ui18MMRM.vb",
+          "symbol": "Public Class Ui18MMRM",
+          "line": 9
+        }
+      ],
+      "actual_behavior": "Existing examples, reference code and screenshots remain historical references. They are not new native Excel, layout or screen-reader observations. Only the named independent arithmetic checks were performed; no R/package/browser/Office host was run.",
+      "docs": [
+        "BESHStatNG_Help_MkDocs/docs/methods/mixed-models-for-repeated-measures-mmrm.md"
+      ],
+      "status": "OPEN_EVIDENCE",
+      "disposition": "OWNER_PENDING / NOT_RUN for native/screenshots; retain historical images with explicit provenance/limits. No fake recapture or whole71ZIP/rawcensus acceptance claim."
+    },
+    {
+      "id": "LinearMixedModelsLMM.examples-and-native-evidence",
+      "method_key": "LinearMixedModelsLMM",
+      "route_or_option": "examples-and-native-evidence",
+      "source": [
+        {
+          "path": "BESHstatNG/src/UI/Ui19LMM.vb",
+          "symbol": "Public Class Ui19LMM",
+          "line": 9
+        }
+      ],
+      "actual_behavior": "Existing examples, reference code and screenshots remain historical references. They are not new native Excel, layout or screen-reader observations. Only the named independent arithmetic checks were performed; no R/package/browser/Office host was run.",
+      "docs": [
+        "BESHStatNG_Help_MkDocs/docs/methods/linear-mixed-models-lmm.md"
+      ],
+      "status": "OPEN_EVIDENCE",
+      "disposition": "OWNER_PENDING / NOT_RUN for native/screenshots; retain historical images with explicit provenance/limits. No fake recapture or whole71ZIP/rawcensus acceptance claim."
+    },
+    {
+      "id": "ZeroInflatedPoissonRegression.examples-and-native-evidence",
+      "method_key": "ZeroInflatedPoissonRegression",
+      "route_or_option": "examples-and-native-evidence",
+      "source": [
+        {
+          "path": "BESHstatNG/src/UI/UiGLM.vb",
+          "symbol": "Public Class UiGLM",
+          "line": 15
+        }
+      ],
+      "actual_behavior": "Existing examples, reference code and screenshots remain historical references. They are not new native Excel, layout or screen-reader observations. Only the named independent arithmetic checks were performed; no R/package/browser/Office host was run.",
+      "docs": [
+        "BESHStatNG_Help_MkDocs/docs/methods/zero-inflated-poisson-regression.md"
+      ],
+      "status": "OPEN_EVIDENCE",
+      "disposition": "OWNER_PENDING / NOT_RUN for native/screenshots; retain historical images with explicit provenance/limits. No fake recapture or whole71ZIP/rawcensus acceptance claim."
+    },
+    {
+      "id": "PropensityScoreMatching.examples-and-native-evidence",
+      "method_key": "PropensityScoreMatching",
+      "route_or_option": "examples-and-native-evidence",
+      "source": [
+        {
+          "path": "BESHstatNG/src/UI/Ui20PropensityScoreMatching.vb",
+          "symbol": "Public Class Ui20PropensityScoreMatching",
+          "line": 9
+        }
+      ],
+      "actual_behavior": "Existing examples, reference code and screenshots remain historical references. They are not new native Excel, layout or screen-reader observations. Only the named independent arithmetic checks were performed; no R/package/browser/Office host was run.",
+      "docs": [
+        "BESHStatNG_Help_MkDocs/docs/methods/propensity-score-matching.md"
+      ],
+      "status": "OPEN_EVIDENCE",
+      "disposition": "OWNER_PENDING / NOT_RUN for native/screenshots; retain historical images with explicit provenance/limits. No fake recapture or whole71ZIP/rawcensus acceptance claim."
+    },
+    {
+      "id": "OneWayANOVA.examples-and-native-evidence",
+      "method_key": "OneWayANOVA",
+      "route_or_option": "examples-and-native-evidence",
+      "source": [
+        {
+          "path": "BESHstatNG/src/UI/UibyID.vb",
+          "symbol": "Public Class UibyID",
+          "line": 12
+        }
+      ],
+      "actual_behavior": "Existing examples, reference code and screenshots remain historical references. They are not new native Excel, layout or screen-reader observations. Only the named independent arithmetic checks were performed; no R/package/browser/Office host was run.",
+      "docs": [
+        "BESHStatNG_Help_MkDocs/docs/methods/one-way-anova.md"
+      ],
+      "status": "OPEN_EVIDENCE",
+      "disposition": "OWNER_PENDING / NOT_RUN for native/screenshots; retain historical images with explicit provenance/limits. No fake recapture or whole71ZIP/rawcensus acceptance claim."
+    },
+    {
+      "id": "OneWayRepeatedMeasuresANOVA.examples-and-native-evidence",
+      "method_key": "OneWayRepeatedMeasuresANOVA",
+      "route_or_option": "examples-and-native-evidence",
+      "source": [
+        {
+          "path": "BESHstatNG/src/UI/Ui0OneRefeditMulticol.vb",
+          "symbol": "Public Class Ui0OneRefeditMulticol",
+          "line": 16
+        }
+      ],
+      "actual_behavior": "Existing examples, reference code and screenshots remain historical references. They are not new native Excel, layout or screen-reader observations. Only the named independent arithmetic checks were performed; no R/package/browser/Office host was run.",
+      "docs": [
+        "BESHStatNG_Help_MkDocs/docs/methods/one-way-repeated-measures-anova.md"
+      ],
+      "status": "OPEN_EVIDENCE",
+      "disposition": "OWNER_PENDING / NOT_RUN for native/screenshots; retain historical images with explicit provenance/limits. No fake recapture or whole71ZIP/rawcensus acceptance claim."
+    },
+    {
+      "id": "TwoWayNestedANOVA.examples-and-native-evidence",
+      "method_key": "TwoWayNestedANOVA",
+      "route_or_option": "examples-and-native-evidence",
+      "source": [
+        {
+          "path": "BESHstatNG/src/UI/Ui9ANOVA2nested.vb",
+          "symbol": "Public Class Ui9ANOVA2nested",
+          "line": 11
+        }
+      ],
+      "actual_behavior": "Existing examples, reference code and screenshots remain historical references. They are not new native Excel, layout or screen-reader observations. Only the named independent arithmetic checks were performed; no R/package/browser/Office host was run.",
+      "docs": [
+        "BESHStatNG_Help_MkDocs/docs/methods/two-way-nested-anova.md"
+      ],
+      "status": "OPEN_EVIDENCE",
+      "disposition": "OWNER_PENDING / NOT_RUN for native/screenshots; retain historical images with explicit provenance/limits. No fake recapture or whole71ZIP/rawcensus acceptance claim."
+    },
+    {
+      "id": "FriedmanTest.examples-and-native-evidence",
+      "method_key": "FriedmanTest",
+      "route_or_option": "examples-and-native-evidence",
+      "source": [
+        {
+          "path": "BESHstatNG/src/UI/Ui0OneRefeditMulticol.vb",
+          "symbol": "Public Class Ui0OneRefeditMulticol",
+          "line": 16
+        }
+      ],
+      "actual_behavior": "Existing examples, reference code and screenshots remain historical references. They are not new native Excel, layout or screen-reader observations. Only the named independent arithmetic checks were performed; no R/package/browser/Office host was run.",
+      "docs": [
+        "BESHStatNG_Help_MkDocs/docs/methods/friedman-test.md"
+      ],
+      "status": "OPEN_EVIDENCE",
+      "disposition": "OWNER_PENDING / NOT_RUN for native/screenshots; retain historical images with explicit provenance/limits. No fake recapture or whole71ZIP/rawcensus acceptance claim."
+    },
+    {
+      "id": "KruskalWallisTest.examples-and-native-evidence",
+      "method_key": "KruskalWallisTest",
+      "route_or_option": "examples-and-native-evidence",
+      "source": [
+        {
+          "path": "BESHstatNG/src/UI/UibyID.vb",
+          "symbol": "Public Class UibyID",
+          "line": 12
+        }
+      ],
+      "actual_behavior": "Existing examples, reference code and screenshots remain historical references. They are not new native Excel, layout or screen-reader observations. Only the named independent arithmetic checks were performed; no R/package/browser/Office host was run.",
+      "docs": [
+        "BESHStatNG_Help_MkDocs/docs/methods/kruskal-wallis-test.md"
+      ],
+      "status": "OPEN_EVIDENCE",
+      "disposition": "OWNER_PENDING / NOT_RUN for native/screenshots; retain historical images with explicit provenance/limits. No fake recapture or whole71ZIP/rawcensus acceptance claim."
+    },
+    {
+      "id": "MannWhitneyTest.examples-and-native-evidence",
+      "method_key": "MannWhitneyTest",
+      "route_or_option": "examples-and-native-evidence",
+      "source": [
+        {
+          "path": "BESHstatNG/src/UI/UibyID.vb",
+          "symbol": "Public Class UibyID",
+          "line": 12
+        }
+      ],
+      "actual_behavior": "Existing examples, reference code and screenshots remain historical references. They are not new native Excel, layout or screen-reader observations. Only the named independent arithmetic checks were performed; no R/package/browser/Office host was run.",
+      "docs": [
+        "BESHStatNG_Help_MkDocs/docs/methods/mann-whitney-test.md"
+      ],
+      "status": "OPEN_EVIDENCE",
+      "disposition": "OWNER_PENDING / NOT_RUN for native/screenshots; retain historical images with explicit provenance/limits. No fake recapture or whole71ZIP/rawcensus acceptance claim."
+    },
+    {
+      "id": "SkillingsMackTest.examples-and-native-evidence",
+      "method_key": "SkillingsMackTest",
+      "route_or_option": "examples-and-native-evidence",
+      "source": [
+        {
+          "path": "BESHstatNG/src/UI/Ui0OneRefeditMulticol.vb",
+          "symbol": "Public Class Ui0OneRefeditMulticol",
+          "line": 16
+        }
+      ],
+      "actual_behavior": "Existing examples, reference code and screenshots remain historical references. They are not new native Excel, layout or screen-reader observations. Only the named independent arithmetic checks were performed; no R/package/browser/Office host was run.",
+      "docs": [
+        "BESHStatNG_Help_MkDocs/docs/methods/skillings-mack-test.md"
+      ],
+      "status": "OPEN_EVIDENCE",
+      "disposition": "OWNER_PENDING / NOT_RUN for native/screenshots; retain historical images with explicit provenance/limits. No fake recapture or whole71ZIP/rawcensus acceptance claim."
+    },
+    {
+      "id": "PairedSingleSampleTTests.examples-and-native-evidence",
+      "method_key": "PairedSingleSampleTTests",
+      "route_or_option": "examples-and-native-evidence",
+      "source": [
+        {
+          "path": "BESHstatNG/src/UI/UiTwoInputRefedits.vb",
+          "symbol": "Public Class UiTwoInputRefedits",
+          "line": 14
+        }
+      ],
+      "actual_behavior": "Existing examples, reference code and screenshots remain historical references. They are not new native Excel, layout or screen-reader observations. Only the named independent arithmetic checks were performed; no R/package/browser/Office host was run.",
+      "docs": [
+        "BESHStatNG_Help_MkDocs/docs/methods/paired-t-tests.md"
+      ],
+      "status": "OPEN_EVIDENCE",
+      "disposition": "OWNER_PENDING / NOT_RUN for native/screenshots; retain historical images with explicit provenance/limits. No fake recapture or whole71ZIP/rawcensus acceptance claim."
+    },
+    {
+      "id": "UnpairedTwoSampleTTests.examples-and-native-evidence",
+      "method_key": "UnpairedTwoSampleTTests",
+      "route_or_option": "examples-and-native-evidence",
+      "source": [
+        {
+          "path": "BESHstatNG/src/UI/UibyID.vb",
+          "symbol": "Public Class UibyID",
+          "line": 12
+        }
+      ],
+      "actual_behavior": "Existing examples, reference code and screenshots remain historical references. They are not new native Excel, layout or screen-reader observations. Only the named independent arithmetic checks were performed; no R/package/browser/Office host was run.",
+      "docs": [
+        "BESHStatNG_Help_MkDocs/docs/methods/unpaired-two-sample-t-tests.md"
+      ],
+      "status": "OPEN_EVIDENCE",
+      "disposition": "OWNER_PENDING / NOT_RUN for native/screenshots; retain historical images with explicit provenance/limits. No fake recapture or whole71ZIP/rawcensus acceptance claim."
+    },
+    {
+      "id": "WilcoxonSignedRankTest.examples-and-native-evidence",
+      "method_key": "WilcoxonSignedRankTest",
+      "route_or_option": "examples-and-native-evidence",
+      "source": [
+        {
+          "path": "BESHstatNG/src/UI/UiTwoInputRefedits.vb",
+          "symbol": "Public Class UiTwoInputRefedits",
+          "line": 14
+        }
+      ],
+      "actual_behavior": "Existing examples, reference code and screenshots remain historical references. They are not new native Excel, layout or screen-reader observations. Only the named independent arithmetic checks were performed; no R/package/browser/Office host was run.",
+      "docs": [
+        "BESHStatNG_Help_MkDocs/docs/methods/wilcoxon-signed-rank-test.md"
+      ],
+      "status": "OPEN_EVIDENCE",
+      "disposition": "OWNER_PENDING / NOT_RUN for native/screenshots; retain historical images with explicit provenance/limits. No fake recapture or whole71ZIP/rawcensus acceptance claim."
+    },
+    {
+      "id": "NegativeBinomialRegressionNB2.source-comment-versus-windows-caller",
+      "method_key": "NegativeBinomialRegressionNB2",
+      "route_or_option": "source-comment-versus-windows-caller",
+      "source": [
+        {
+          "path": "BESHStat.Core/src/RegModels/GLM_NB.vb",
+          "symbol": "NONSHIPPING NB9",
+          "line": 615
+        },
+        {
+          "path": "BESHstatNG/src/UI/UiGLM.vb",
+          "symbol": "nb2.Fit(",
+          "line": 1289
+        }
+      ],
+      "actual_behavior": "Core source explicitly marksboundedestimatorNONSHIPPING whilecurrentUiGLM invokesitsFit. This is a retainedsource/availability inconsistency, not anauthorizationtoactivate/accept/calibrateit. Pagesnowdisclosetheconstraint.",
+      "docs": [
+        "BESHStatNG_Help_MkDocs/docs/methods/negative-binomial-regression-nb2.md"
+      ],
+      "status": "OPEN_IMPLEMENTATION",
+      "disposition": "Owner must dispose actual estimator/availability intent in a separately authorized implementation/scientific task.72 changes prose only."
+    },
+    {
+      "id": "CoxRegression.retained-evidence-0",
+      "method_key": "CoxRegression",
+      "route_or_option": "retained-evidence-0",
+      "source": [
+        {
+          "path": "BESHstatNG/src/UI/Ui4Cox.vb",
+          "symbol": "Public Class Ui4Cox",
+          "line": 8
+        }
+      ],
+      "actual_behavior": "Numerical frozenreference mismatch remains unresolved; not adjudicated scientifically in72.",
+      "docs": [
+        "BESHStatNG_Help_MkDocs/docs/methods/cox-regression.md"
+      ],
+      "status": "OPEN_EVIDENCE",
+      "disposition": "Retain exactcase/error and historicalauthority for separateowneradjudication. No newnumericaltestexecution, retirement, weakening, scientificacceptance or correction in72."
+    },
+    {
+      "id": "KaplanMeierPlot.retained-evidence-0",
+      "method_key": "KaplanMeierPlot",
+      "route_or_option": "retained-evidence-0",
+      "source": [
+        {
+          "path": "BESHstatNG/src/UI/Ui4KMandLogRank.vb",
+          "symbol": "Public Class Ui4KMandLogRank",
+          "line": 8
+        }
+      ],
+      "actual_behavior": "Legacy CI geometry array-length mismatch, not itself proof of a KM estimator/scientific defect.",
+      "docs": [
+        "BESHStatNG_Help_MkDocs/docs/methods/kaplan-meier-plot.md"
+      ],
+      "status": "OPEN_EVIDENCE",
+      "disposition": "Retain exactcase/error and historicalauthority for separateowneradjudication. No newnumericaltestexecution, retirement, weakening, scientificacceptance or correction in72."
+    },
+    {
+      "id": "LogrankTest.retained-evidence-0",
+      "method_key": "LogrankTest",
+      "route_or_option": "retained-evidence-0",
+      "source": [
+        {
+          "path": "BESHstatNG/src/UI/Ui4KMandLogRank.vb",
+          "symbol": "Public Class Ui4KMandLogRank",
+          "line": 8
+        }
+      ],
+      "actual_behavior": "Frozen report/shape length mismatch requires provenance/oracle adjudication; strict weightedlogrank comparator not weakened.",
+      "docs": [
+        "BESHStatNG_Help_MkDocs/docs/methods/logrank-test.md"
+      ],
+      "status": "OPEN_EVIDENCE",
+      "disposition": "Retain exactcase/error and historicalauthority for separateowneradjudication. No newnumericaltestexecution, retirement, weakening, scientificacceptance or correction in72."
+    },
+    {
+      "id": "GeneralizedEstimatingEquationsGEE.retained-evidence-0",
+      "method_key": "GeneralizedEstimatingEquationsGEE",
+      "route_or_option": "retained-evidence-0",
+      "source": [
+        {
+          "path": "BESHstatNG/src/UI/Ui13GEE.vb",
+          "symbol": "Public Class Ui13GEE",
+          "line": 8
+        }
+      ],
+      "actual_behavior": "Frozen flattenedoutputlength mismatch may concern report contract; does not establish a coefficient/scientific defect.",
+      "docs": [
+        "BESHStatNG_Help_MkDocs/docs/methods/generalized-estimating-equations-gee.md"
+      ],
+      "status": "OPEN_EVIDENCE",
+      "disposition": "Retain exactcase/error and historicalauthority for separateowneradjudication. No newnumericaltestexecution, retirement, weakening, scientificacceptance or correction in72."
+    },
+    {
+      "id": "NegativeBinomialRegressionNB2.retained-evidence-0",
+      "method_key": "NegativeBinomialRegressionNB2",
+      "route_or_option": "retained-evidence-0",
+      "source": [
+        {
+          "path": "BESHstatNG/src/UI/UiGLM.vb",
+          "symbol": "Public Class UiGLM",
+          "line": 15
+        }
+      ],
+      "actual_behavior": "Currentexplicitcandidate-domain rejection; not automatically a failed NB2 numerical comparison.",
+      "docs": [
+        "BESHStatNG_Help_MkDocs/docs/methods/negative-binomial-regression-nb2.md"
+      ],
+      "status": "OPEN_EVIDENCE",
+      "disposition": "Retain exactcase/error and historicalauthority for separateowneradjudication. No newnumericaltestexecution, retirement, weakening, scientificacceptance or correction in72."
+    },
+    {
+      "id": "t2x2table-screenshots",
+      "method_key": "T2x2Table",
+      "route_or_option": "Retained screenshot/illustration provenance",
+      "source": [
+        {
+          "path": "BESHStatNG_Help_MkDocs/docs/methods/2x2-table.md",
+          "symbol": "Screenshots",
+          "line": 26
+        }
+      ],
+      "actual_behavior": "Existing screenshot assets are retained; missing image alternative text is corrected on owned pages where found. No new native screenshot, screen-reader/theme observation or host session was produced.",
+      "docs": [
+        "BESHStatNG_Help_MkDocs/docs/methods/2x2-table.md"
+      ],
+      "status": "OPEN_EVIDENCE",
+      "disposition": "Historical assets are not current native certification. Owner-only visual/accessibility retest remains pending; parent screenshot census owns asset hashes/provenance."
+    },
+    {
+      "id": "cochransqtest-screenshots",
+      "method_key": "CochranSQTest",
+      "route_or_option": "Retained screenshot/illustration provenance",
+      "source": [
+        {
+          "path": "BESHStatNG_Help_MkDocs/docs/methods/cochrans-q-test.md",
+          "symbol": "Screenshots",
+          "line": 42
+        }
+      ],
+      "actual_behavior": "Existing screenshot assets are retained; missing image alternative text is corrected on owned pages where found. No new native screenshot, screen-reader/theme observation or host session was produced.",
+      "docs": [
+        "BESHStatNG_Help_MkDocs/docs/methods/cochrans-q-test.md"
+      ],
+      "status": "OPEN_EVIDENCE",
+      "disposition": "Historical assets are not current native certification. Owner-only visual/accessibility retest remains pending; parent screenshot census owns asset hashes/provenance."
+    },
+    {
+      "id": "descriptivestatistics-screenshots",
+      "method_key": "DescriptiveStatistics",
+      "route_or_option": "Retained screenshot/illustration provenance",
+      "source": [
+        {
+          "path": "BESHStatNG_Help_MkDocs/docs/methods/descriptive-statistics.md",
+          "symbol": "Screenshots",
+          "line": 47
+        }
+      ],
+      "actual_behavior": "Existing screenshot assets are retained; missing image alternative text is corrected on owned pages where found. No new native screenshot, screen-reader/theme observation or host session was produced.",
+      "docs": [
+        "BESHStatNG_Help_MkDocs/docs/methods/descriptive-statistics.md"
+      ],
+      "status": "OPEN_EVIDENCE",
+      "disposition": "Historical assets are not current native certification. Owner-only visual/accessibility retest remains pending; parent screenshot census owns asset hashes/provenance."
+    },
+    {
+      "id": "homogeneityofvariance-screenshots",
+      "method_key": "HomogeneityOfVariance",
+      "route_or_option": "Retained screenshot/illustration provenance",
+      "source": [
+        {
+          "path": "BESHStatNG_Help_MkDocs/docs/methods/homogeneity-of-variance.md",
+          "symbol": "Screenshots",
+          "line": 47
+        }
+      ],
+      "actual_behavior": "Existing screenshot assets are retained; missing image alternative text is corrected on owned pages where found. No new native screenshot, screen-reader/theme observation or host session was produced.",
+      "docs": [
+        "BESHStatNG_Help_MkDocs/docs/methods/homogeneity-of-variance.md"
+      ],
+      "status": "OPEN_EVIDENCE",
+      "disposition": "Historical assets are not current native certification. Owner-only visual/accessibility retest remains pending; parent screenshot census owns asset hashes/provenance."
+    },
+    {
+      "id": "independentproportions-screenshots",
+      "method_key": "IndependentProportions",
+      "route_or_option": "Retained screenshot/illustration provenance",
+      "source": [
+        {
+          "path": "BESHStatNG_Help_MkDocs/docs/methods/sample-size-independent-proportions.md",
+          "symbol": "Screenshots",
+          "line": 32
+        }
+      ],
+      "actual_behavior": "Existing screenshot assets are retained; missing image alternative text is corrected on owned pages where found. No new native screenshot, screen-reader/theme observation or host session was produced.",
+      "docs": [
+        "BESHStatNG_Help_MkDocs/docs/methods/sample-size-independent-proportions.md"
+      ],
+      "status": "OPEN_EVIDENCE",
+      "disposition": "Historical assets are not current native certification. Owner-only visual/accessibility retest remains pending; parent screenshot census owns asset hashes/provenance."
+    },
+    {
+      "id": "kendallsrankcorrelation-screenshots",
+      "method_key": "KendallSRankCorrelation",
+      "route_or_option": "Retained screenshot/illustration provenance",
+      "source": [
+        {
+          "path": "BESHStatNG_Help_MkDocs/docs/methods/kendalls-rank-correlation.md",
+          "symbol": "Screenshots",
+          "line": 36
+        }
+      ],
+      "actual_behavior": "Existing screenshot assets are retained; missing image alternative text is corrected on owned pages where found. No new native screenshot, screen-reader/theme observation or host session was produced.",
+      "docs": [
+        "BESHStatNG_Help_MkDocs/docs/methods/kendalls-rank-correlation.md"
+      ],
+      "status": "OPEN_EVIDENCE",
+      "disposition": "Historical assets are not current native certification. Owner-only visual/accessibility retest remains pending; parent screenshot census owns asset hashes/provenance."
+    },
+    {
+      "id": "mantelhaenszeltest-screenshots",
+      "method_key": "MantelHaenszelTest",
+      "route_or_option": "Retained screenshot/illustration provenance",
+      "source": [
+        {
+          "path": "BESHStatNG_Help_MkDocs/docs/methods/mantel-haenszel-test.md",
+          "symbol": "Screenshots",
+          "line": 40
+        }
+      ],
+      "actual_behavior": "Existing screenshot assets are retained; missing image alternative text is corrected on owned pages where found. No new native screenshot, screen-reader/theme observation or host session was produced.",
+      "docs": [
+        "BESHStatNG_Help_MkDocs/docs/methods/mantel-haenszel-test.md"
+      ],
+      "status": "OPEN_EVIDENCE",
+      "disposition": "Historical assets are not current native certification. Owner-only visual/accessibility retest remains pending; parent screenshot census owns asset hashes/provenance."
+    },
+    {
+      "id": "normalitytests-screenshots",
+      "method_key": "NormalityTests",
+      "route_or_option": "Retained screenshot/illustration provenance",
+      "source": [
+        {
+          "path": "BESHStatNG_Help_MkDocs/docs/methods/normality-tests.md",
+          "symbol": "Screenshots",
+          "line": 23
+        }
+      ],
+      "actual_behavior": "Existing screenshot assets are retained; missing image alternative text is corrected on owned pages where found. No new native screenshot, screen-reader/theme observation or host session was produced.",
+      "docs": [
+        "BESHStatNG_Help_MkDocs/docs/methods/normality-tests.md"
+      ],
+      "status": "OPEN_EVIDENCE",
+      "disposition": "Historical assets are not current native certification. Owner-only visual/accessibility retest remains pending; parent screenshot census owns asset hashes/provenance."
+    },
+    {
+      "id": "normalplot-screenshots",
+      "method_key": "NormalPlot",
+      "route_or_option": "Retained screenshot/illustration provenance",
+      "source": [
+        {
+          "path": "BESHStatNG_Help_MkDocs/docs/methods/normal-plot.md",
+          "symbol": "Screenshots",
+          "line": 37
+        }
+      ],
+      "actual_behavior": "Existing screenshot assets are retained; missing image alternative text is corrected on owned pages where found. No new native screenshot, screen-reader/theme observation or host session was produced.",
+      "docs": [
+        "BESHStatNG_Help_MkDocs/docs/methods/normal-plot.md"
+      ],
+      "status": "OPEN_EVIDENCE",
+      "disposition": "Historical assets are not current native certification. Owner-only visual/accessibility retest remains pending; parent screenshot census owns asset hashes/provenance."
+    },
+    {
+      "id": "pairedttest-screenshots",
+      "method_key": "PairedTTest",
+      "route_or_option": "Retained screenshot/illustration provenance",
+      "source": [
+        {
+          "path": "BESHStatNG_Help_MkDocs/docs/methods/sample-size-paired-t-test.md",
+          "symbol": "Screenshots",
+          "line": 18
+        }
+      ],
+      "actual_behavior": "Existing screenshot assets are retained; missing image alternative text is corrected on owned pages where found. No new native screenshot, screen-reader/theme observation or host session was produced.",
+      "docs": [
+        "BESHStatNG_Help_MkDocs/docs/methods/sample-size-paired-t-test.md"
+      ],
+      "status": "OPEN_EVIDENCE",
+      "disposition": "Historical assets are not current native certification. Owner-only visual/accessibility retest remains pending; parent screenshot census owns asset hashes/provenance."
+    },
+    {
+      "id": "proportions-screenshots",
+      "method_key": "Proportions",
+      "route_or_option": "Retained screenshot/illustration provenance",
+      "source": [
+        {
+          "path": "BESHStatNG_Help_MkDocs/docs/methods/proportions.md",
+          "symbol": "Screenshots",
+          "line": 142
+        }
+      ],
+      "actual_behavior": "Existing screenshot assets are retained; missing image alternative text is corrected on owned pages where found. No new native screenshot, screen-reader/theme observation or host session was produced.",
+      "docs": [
+        "BESHStatNG_Help_MkDocs/docs/methods/proportions.md"
+      ],
+      "status": "OPEN_EVIDENCE",
+      "disposition": "Historical assets are not current native certification. Owner-only visual/accessibility retest remains pending; parent screenshot census owns asset hashes/provenance."
+    },
+    {
+      "id": "rxctable-screenshots",
+      "method_key": "RxCTable",
+      "route_or_option": "Retained screenshot/illustration provenance",
+      "source": [
+        {
+          "path": "BESHStatNG_Help_MkDocs/docs/methods/rxc-table.md",
+          "symbol": "Screenshots",
+          "line": 40
+        }
+      ],
+      "actual_behavior": "Existing screenshot assets are retained; missing image alternative text is corrected on owned pages where found. No new native screenshot, screen-reader/theme observation or host session was produced.",
+      "docs": [
+        "BESHStatNG_Help_MkDocs/docs/methods/rxc-table.md"
+      ],
+      "status": "OPEN_EVIDENCE",
+      "disposition": "Historical assets are not current native certification. Owner-only visual/accessibility retest remains pending; parent screenshot census owns asset hashes/provenance."
+    },
+    {
+      "id": "singleproportion-screenshots",
+      "method_key": "SingleProportion",
+      "route_or_option": "Retained screenshot/illustration provenance",
+      "source": [
+        {
+          "path": "BESHStatNG_Help_MkDocs/docs/methods/sample-size-single-proportion.md",
+          "symbol": "Screenshots",
+          "line": 36
+        }
+      ],
+      "actual_behavior": "Existing screenshot assets are retained; missing image alternative text is corrected on owned pages where found. No new native screenshot, screen-reader/theme observation or host session was produced.",
+      "docs": [
+        "BESHStatNG_Help_MkDocs/docs/methods/sample-size-single-proportion.md"
+      ],
+      "status": "OPEN_EVIDENCE",
+      "disposition": "Historical assets are not current native certification. Owner-only visual/accessibility retest remains pending; parent screenshot census owns asset hashes/provenance."
+    },
+    {
+      "id": "spearmanrankcorrelation-screenshots",
+      "method_key": "SpearmanRankCorrelation",
+      "route_or_option": "Retained screenshot/illustration provenance",
+      "source": [
+        {
+          "path": "BESHStatNG_Help_MkDocs/docs/methods/spearman-rank-correlation.md",
+          "symbol": "Screenshots",
+          "line": 35
+        }
+      ],
+      "actual_behavior": "Existing screenshot assets are retained; missing image alternative text is corrected on owned pages where found. No new native screenshot, screen-reader/theme observation or host session was produced.",
+      "docs": [
+        "BESHStatNG_Help_MkDocs/docs/methods/spearman-rank-correlation.md"
+      ],
+      "status": "OPEN_EVIDENCE",
+      "disposition": "Historical assets are not current native certification. Owner-only visual/accessibility retest remains pending; parent screenshot census owns asset hashes/provenance."
+    },
+    {
+      "id": "symmetry-screenshots",
+      "method_key": "Symmetry",
+      "route_or_option": "Retained screenshot/illustration provenance",
+      "source": [
+        {
+          "path": "BESHStatNG_Help_MkDocs/docs/methods/symmetry.md",
+          "symbol": "Screenshots",
+          "line": 24
+        }
+      ],
+      "actual_behavior": "Existing screenshot assets are retained; missing image alternative text is corrected on owned pages where found. No new native screenshot, screen-reader/theme observation or host session was produced.",
+      "docs": [
+        "BESHStatNG_Help_MkDocs/docs/methods/symmetry.md"
+      ],
+      "status": "OPEN_EVIDENCE",
+      "disposition": "Historical assets are not current native certification. Owner-only visual/accessibility retest remains pending; parent screenshot census owns asset hashes/provenance."
+    },
+    {
+      "id": "theilsensimpleregression-screenshots",
+      "method_key": "TheilSenSimpleRegression",
+      "route_or_option": "Retained screenshot/illustration provenance",
+      "source": [
+        {
+          "path": "BESHStatNG_Help_MkDocs/docs/methods/theil-sen-simple-regression.md",
+          "symbol": "Screenshots",
+          "line": 44
+        }
+      ],
+      "actual_behavior": "Existing screenshot assets are retained; missing image alternative text is corrected on owned pages where found. No new native screenshot, screen-reader/theme observation or host session was produced.",
+      "docs": [
+        "BESHStatNG_Help_MkDocs/docs/methods/theil-sen-simple-regression.md"
+      ],
+      "status": "OPEN_EVIDENCE",
+      "disposition": "Historical assets are not current native certification. Owner-only visual/accessibility retest remains pending; parent screenshot census owns asset hashes/provenance."
+    },
+    {
+      "id": "univariateoutliers-screenshots",
+      "method_key": "UnivariateOutliers",
+      "route_or_option": "Retained screenshot/illustration provenance",
+      "source": [
+        {
+          "path": "BESHStatNG_Help_MkDocs/docs/methods/univariate-outliers.md",
+          "symbol": "Screenshots",
+          "line": 25
+        }
+      ],
+      "actual_behavior": "Existing screenshot assets are retained; missing image alternative text is corrected on owned pages where found. No new native screenshot, screen-reader/theme observation or host session was produced.",
+      "docs": [
+        "BESHStatNG_Help_MkDocs/docs/methods/univariate-outliers.md"
+      ],
+      "status": "OPEN_EVIDENCE",
+      "disposition": "Historical assets are not current native certification. Owner-only visual/accessibility retest remains pending; parent screenshot census owns asset hashes/provenance."
+    },
+    {
+      "id": "unpairedttest-screenshots",
+      "method_key": "UnpairedTTest",
+      "route_or_option": "Retained screenshot/illustration provenance",
+      "source": [
+        {
+          "path": "BESHStatNG_Help_MkDocs/docs/methods/sample-size-unpaired-t-test.md",
+          "symbol": "Screenshots",
+          "line": 31
+        }
+      ],
+      "actual_behavior": "Existing screenshot assets are retained; missing image alternative text is corrected on owned pages where found. No new native screenshot, screen-reader/theme observation or host session was produced.",
+      "docs": [
+        "BESHStatNG_Help_MkDocs/docs/methods/sample-size-unpaired-t-test.md"
+      ],
+      "status": "OPEN_EVIDENCE",
+      "disposition": "Historical assets are not current native certification. Owner-only visual/accessibility retest remains pending; parent screenshot census owns asset hashes/provenance."
+    },
+    {
+      "id": "ssicc-screenshots",
+      "method_key": "SSicc",
+      "route_or_option": "Retained screenshot/illustration provenance",
+      "source": [
+        {
+          "path": "BESHStatNG_Help_MkDocs/docs/methods/sample-size-icc.md",
+          "symbol": "Screenshots",
+          "line": 34
+        }
+      ],
+      "actual_behavior": "Existing screenshot assets are retained; missing image alternative text is corrected on owned pages where found. No new native screenshot, screen-reader/theme observation or host session was produced.",
+      "docs": [
+        "BESHStatNG_Help_MkDocs/docs/methods/sample-size-icc.md"
+      ],
+      "status": "OPEN_EVIDENCE",
+      "disposition": "Historical assets are not current native certification. Owner-only visual/accessibility retest remains pending; parent screenshot census owns asset hashes/provenance."
+    },
+    {
+      "id": "ssblandaltman-screenshots",
+      "method_key": "SSblandaltman",
+      "route_or_option": "Retained screenshot/illustration provenance",
+      "source": [
+        {
+          "path": "BESHStatNG_Help_MkDocs/docs/methods/sample-size-bland-altman.md",
+          "symbol": "Screenshots",
+          "line": 43
+        }
+      ],
+      "actual_behavior": "Existing screenshot assets are retained; missing image alternative text is corrected on owned pages where found. No new native screenshot, screen-reader/theme observation or host session was produced.",
+      "docs": [
+        "BESHStatNG_Help_MkDocs/docs/methods/sample-size-bland-altman.md"
+      ],
+      "status": "OPEN_EVIDENCE",
+      "disposition": "Historical assets are not current native certification. Owner-only visual/accessibility retest remains pending; parent screenshot census owns asset hashes/provenance."
+    },
+    {
+      "id": "passingbablokregression-screenshots",
+      "method_key": "PassingBablokRegression",
+      "route_or_option": "Retained screenshot/illustration provenance",
+      "source": [
+        {
+          "path": "BESHStatNG_Help_MkDocs/docs/methods/passing-bablok-regression.md",
+          "symbol": "Screenshots",
+          "line": 46
+        }
+      ],
+      "actual_behavior": "Existing screenshot assets are retained; missing image alternative text is corrected on owned pages where found. No new native screenshot, screen-reader/theme observation or host session was produced.",
+      "docs": [
+        "BESHStatNG_Help_MkDocs/docs/methods/passing-bablok-regression.md"
+      ],
+      "status": "OPEN_EVIDENCE",
+      "disposition": "Historical assets are not current native certification. Owner-only visual/accessibility retest remains pending; parent screenshot census owns asset hashes/provenance."
+    },
+    {
+      "id": "demingregression-screenshots",
+      "method_key": "DemingRegression",
+      "route_or_option": "Retained screenshot/illustration provenance",
+      "source": [
+        {
+          "path": "BESHStatNG_Help_MkDocs/docs/methods/deming-regression.md",
+          "symbol": "Screenshots",
+          "line": 376
+        }
+      ],
+      "actual_behavior": "Existing screenshot assets are retained; missing image alternative text is corrected on owned pages where found. No new native screenshot, screen-reader/theme observation or host session was produced.",
+      "docs": [
+        "BESHStatNG_Help_MkDocs/docs/methods/deming-regression.md"
+      ],
+      "status": "OPEN_EVIDENCE",
+      "disposition": "Historical assets are not current native certification. Owner-only visual/accessibility retest remains pending; parent screenshot census owns asset hashes/provenance."
+    },
+    {
+      "id": "blandaltman-screenshots",
+      "method_key": "BlandAltman",
+      "route_or_option": "Retained screenshot/illustration provenance",
+      "source": [
+        {
+          "path": "BESHStatNG_Help_MkDocs/docs/methods/bland-altman.md",
+          "symbol": "Screenshots",
+          "line": 85
+        }
+      ],
+      "actual_behavior": "Existing screenshot assets are retained; missing image alternative text is corrected on owned pages where found. No new native screenshot, screen-reader/theme observation or host session was produced.",
+      "docs": [
+        "BESHStatNG_Help_MkDocs/docs/methods/bland-altman.md"
+      ],
+      "status": "OPEN_EVIDENCE",
+      "disposition": "Historical assets are not current native certification. Owner-only visual/accessibility retest remains pending; parent screenshot census owns asset hashes/provenance."
+    },
+    {
+      "id": "linsccc-screenshots",
+      "method_key": "LinsCCC",
+      "route_or_option": "Retained screenshot/illustration provenance",
+      "source": [
+        {
+          "path": "BESHStatNG_Help_MkDocs/docs/methods/lins-ccc.md",
+          "symbol": "Screenshots",
+          "line": 231
+        }
+      ],
+      "actual_behavior": "Existing screenshot assets are retained; missing image alternative text is corrected on owned pages where found. No new native screenshot, screen-reader/theme observation or host session was produced.",
+      "docs": [
+        "BESHStatNG_Help_MkDocs/docs/methods/lins-ccc.md"
+      ],
+      "status": "OPEN_EVIDENCE",
+      "disposition": "Historical assets are not current native certification. Owner-only visual/accessibility retest remains pending; parent screenshot census owns asset hashes/provenance."
+    },
+    {
+      "id": "cohenskappa-screenshots",
+      "method_key": "CohensKappa",
+      "route_or_option": "Retained screenshot/illustration provenance",
+      "source": [
+        {
+          "path": "BESHStatNG_Help_MkDocs/docs/methods/cohens-kappa.md",
+          "symbol": "Screenshots",
+          "line": 241
+        }
+      ],
+      "actual_behavior": "Existing screenshot assets are retained; missing image alternative text is corrected on owned pages where found. No new native screenshot, screen-reader/theme observation or host session was produced.",
+      "docs": [
+        "BESHStatNG_Help_MkDocs/docs/methods/cohens-kappa.md"
+      ],
+      "status": "OPEN_EVIDENCE",
+      "disposition": "Historical assets are not current native certification. Owner-only visual/accessibility retest remains pending; parent screenshot census owns asset hashes/provenance."
+    },
+    {
+      "id": "intraclasscorrelationcoefficients-screenshots",
+      "method_key": "IntraclassCorrelationCoefficients",
+      "route_or_option": "Retained screenshot/illustration provenance",
+      "source": [
+        {
+          "path": "BESHStatNG_Help_MkDocs/docs/methods/intraclass-correlation-coefficients.md",
+          "symbol": "Screenshots",
+          "line": 43
+        }
+      ],
+      "actual_behavior": "Existing screenshot assets are retained; missing image alternative text is corrected on owned pages where found. No new native screenshot, screen-reader/theme observation or host session was produced.",
+      "docs": [
+        "BESHStatNG_Help_MkDocs/docs/methods/intraclass-correlation-coefficients.md"
+      ],
+      "status": "OPEN_EVIDENCE",
+      "disposition": "Historical assets are not current native certification. Owner-only visual/accessibility retest remains pending; parent screenshot census owns asset hashes/provenance."
+    },
+    {
+      "id": "descriptivestatistics-constant-and-tail",
+      "method_key": "DescriptiveStatistics",
+      "route_or_option": "Optional Shapiro–Wilk; constant data and extreme upper tail",
+      "source": [
+        {
+          "path": "BESHStat.Core/src/BaseStat/DescriptiveStat.vb",
+          "symbol": "DescriptiveStat.compute",
+          "line": 256
+        },
+        {
+          "path": "BESHStat.Core/src/StatTests/Assumptions.vb",
+          "symbol": "ShapiroWilk",
+          "line": 230
+        }
+      ],
+      "actual_behavior": "SW is requested for 4 <= N < 5000. Its 1-PNorm upper-tail subtraction can return zero through cancellation. Constant input can return Nothing, which DescriptiveStat currently dereferences. For mean zero, CV remains at its initialized value rather than a mathematically defined CV.",
+      "docs": [
+        "BESHStatNG_Help_MkDocs/docs/methods/descriptive-statistics.md"
+      ],
+      "status": "OPEN_IMPLEMENTATION",
+      "disposition": "Disclose the retained faults/undefined-CV convention; no solver, exception, report or numerical-test change in72.",
+      "known_issue_ids": [
+        "shapiro-upper-tail-cancellation",
+        "constant-descriptive-null-result",
+        "zero-mean-cv-undefined"
+      ]
+    },
+    {
+      "id": "normalitytests-retained-failures",
+      "method_key": "NormalityTests",
+      "route_or_option": "SW tiny tail / KS-off constant / KS plus full-descriptive constant",
+      "source": [
+        {
+          "path": "BESHStat.Core/src/StatTests/Assumptions.vb",
+          "symbol": "ShapiroWilk",
+          "line": 230
+        },
+        {
+          "path": "BESHStat.Core/src/BaseStat/DescriptiveStat.vb",
+          "symbol": "DescriptiveStat.compute",
+          "line": 257
+        }
+      ],
+      "actual_behavior": "A retained N=4999 SW case returns p=0 versus an independent value around9.64e-37. A legacy constant group can raise NullReference. Selected KS can isolate a legacy normality group failure, but adding full descriptives can still fail and clear tables despite an independently valid KS group.",
+      "docs": [
+        "BESHStatNG_Help_MkDocs/docs/methods/normality-tests.md"
+      ],
+      "status": "OPEN_IMPLEMENTATION",
+      "disposition": "Add explicit known-failure caveats; do not repair, retire, suppress or claim successful output for the affected combination.",
+      "known_issue_ids": [
+        "shapiro-upper-tail-cancellation",
+        "constant-descriptive-null-result"
+      ]
+    },
+    {
+      "id": "univariateoutliers-constant-descriptive",
+      "method_key": "UnivariateOutliers",
+      "route_or_option": "Constant group plus descriptive supplement",
+      "source": [
+        {
+          "path": "BESHStat.Core/src/BaseStat/DescriptiveStat.vb",
+          "symbol": "compute",
+          "line": 257
+        }
+      ],
+      "actual_behavior": "Constant/unresolved Grubbs geometry remains unavailable. Optional legacy descriptive SW can still fail on constants; corrected chart semantics do not repair that report failure.",
+      "docs": [
+        "BESHStatNG_Help_MkDocs/docs/methods/univariate-outliers.md"
+      ],
+      "status": "OPEN_IMPLEMENTATION",
+      "disposition": "Retain existing explicit constant-plus-descriptive caveat and link to descriptive/normality known limitation.",
+      "known_issue_ids": [
+        "constant-descriptive-null-result"
+      ]
+    },
+    {
+      "id": "t2x2table-cornfield-retained",
+      "method_key": "T2x2Table",
+      "route_or_option": "Conditional mid-p Cornfield numerical/coverage boundaries",
+      "source": [
+        {
+          "path": "BESHStat.Core/src/StatTests/ContingencyTable.vb",
+          "symbol": "Cornfield",
+          "line": 568
+        }
+      ],
+      "actual_behavior": "The conditional mid-p Cornfield solver, its availability boundaries and retained numerical discrepancies are unchanged. Its interval is not exact uniform-coverage inference or a newly validated solver result.",
+      "docs": [
+        "BESHStatNG_Help_MkDocs/docs/methods/2x2-table.md"
+      ],
+      "status": "OPEN_IMPLEMENTATION",
+      "disposition": "Keep explicit numerical/coverage qualifications and historicalnonpasses; no solver change.",
+      "known_issue_ids": [
+        "cornfield-interval-numerics"
+      ]
+    },
+    {
+      "id": "normalplot-constant-descriptive",
+      "method_key": "NormalPlot",
+      "route_or_option": "Full Descriptive Statistics, including descriptive-only mode",
+      "source": [
+        {
+          "path": "BESHStat.Core/src/BaseStat/DescriptiveStat.vb",
+          "symbol": "DescriptiveStat.compute",
+          "line": 256
+        },
+        {
+          "path": "BESHStat.Core/src/StatTests/Assumptions.vb",
+          "symbol": "ShapiroWilk",
+          "line": 230
+        }
+      ],
+      "actual_behavior": "The existing descriptive calculation can dereference a missing SW result for a constant eligible group. Turning off charts avoids score preparation but does not repair that descriptive failure.",
+      "docs": [
+        "BESHStatNG_Help_MkDocs/docs/methods/normal-plot.md"
+      ],
+      "status": "OPEN_IMPLEMENTATION",
+      "disposition": "Disclose the shared retained constant-descriptive failure without changing the calculation or report behavior.",
+      "known_issue_ids": [
+        "constant-descriptive-null-result"
+      ]
+    },
+    {
+      "id": "legacy.BoxAndWhiskers.native-evidence",
+      "method_key": "BoxAndWhiskers",
+      "route_or_option": "Native rendering, accessibility and screenshot observations",
+      "source": [
+        {
+          "path": "BESHstatNG/src/UI/UibyID.vb",
+          "symbol": "Class UibyID",
+          "line": 12,
+          "sha256": "43e5a1cc039810e8309c33c81f4a1f13a13839f1d5a13880bceb85b1b70a2f88"
+        },
+        {
+          "path": "BESHstatNG/src/UI/UibyID.vb",
+          "symbol": "Sub RunBoxAndWhiskers",
+          "line": 2146,
+          "sha256": "43e5a1cc039810e8309c33c81f4a1f13a13839f1d5a13880bceb85b1b70a2f88"
+        },
+        {
+          "path": "BESHstatNG/src/Graphics/BoxPlot.vb",
+          "symbol": "Class BoxPlot",
+          "line": 19,
+          "sha256": "5e70253a52c11a12ec51b15de106b336af25fb8cf5a198f4e881fdcccd8d2b25"
+        }
+      ],
+      "actual_behavior": "CurrentnativeExcelappearance/font/theme/accessibility/navigationandscreenshotrefresharenotexecutedbyCodex;existingimagesarehistoricalillustrations,notfreshvalidation.",
+      "docs": [
+        "BESHStatNG_Help_MkDocs/docs/methods/box-and-whiskers.md"
+      ],
+      "status": "OPEN_EVIDENCE",
+      "disposition": "Retain explicit host limits; owner checklist/screenshot backlog remain owner pending. Managed model/command proof is not native execution or formal accessibility certification."
+    },
+    {
+      "id": "legacy.Histogram.native-evidence",
+      "method_key": "Histogram",
+      "route_or_option": "Native rendering, accessibility and screenshot observations",
+      "source": [
+        {
+          "path": "BESHstatNG/src/UI/UibyID.vb",
+          "symbol": "Class UibyID",
+          "line": 12,
+          "sha256": "43e5a1cc039810e8309c33c81f4a1f13a13839f1d5a13880bceb85b1b70a2f88"
+        },
+        {
+          "path": "BESHstatNG/src/UI/UibyID.vb",
+          "symbol": "Function PrepareHistogram",
+          "line": 1487,
+          "sha256": "43e5a1cc039810e8309c33c81f4a1f13a13839f1d5a13880bceb85b1b70a2f88"
+        },
+        {
+          "path": "BESHStat.Core/src/Graphics/HistogramBinningCore.vb",
+          "symbol": "Class HistogramBinningCore",
+          "line": 14,
+          "sha256": "a24edc658306fd602b86e275be4cdeb8c2a513f7220637f3c92b94b9f2a7fbf2"
+        },
+        {
+          "path": "BESHstatNG/src/Graphics/Histogram.vb",
+          "symbol": "Class Histogram",
+          "line": 23,
+          "sha256": "5e564af500ed1af16597ea937b7384e616e26807d629b2461ea0d3db48e871b1"
+        }
+      ],
+      "actual_behavior": "CurrentnativeExcelappearance/font/theme/accessibility/navigationandscreenshotrefresharenotexecutedbyCodex;existingimagesarehistoricalillustrations,notfreshvalidation.",
+      "docs": [
+        "BESHStatNG_Help_MkDocs/docs/methods/histogram.md"
+      ],
+      "status": "OPEN_EVIDENCE",
+      "disposition": "Retain explicit host limits; owner checklist/screenshot backlog remain owner pending. Managed model/command proof is not native execution or formal accessibility certification."
+    },
+    {
+      "id": "legacy.CategoricalHistogram.native-evidence",
+      "method_key": "CategoricalHistogram",
+      "route_or_option": "Native rendering, accessibility and screenshot observations",
+      "source": [
+        {
+          "path": "BESHstatNG/src/UI/UibyID.vb",
+          "symbol": "Class UibyID",
+          "line": 12,
+          "sha256": "43e5a1cc039810e8309c33c81f4a1f13a13839f1d5a13880bceb85b1b70a2f88"
+        },
+        {
+          "path": "BESHstatNG/src/UI/UibyID.vb",
+          "symbol": "Function CategoricalHistogramSelection",
+          "line": 1558,
+          "sha256": "43e5a1cc039810e8309c33c81f4a1f13a13839f1d5a13880bceb85b1b70a2f88"
+        },
+        {
+          "path": "BESHStat.Core/src/Graphics/CategoricalHistogramCore.vb",
+          "symbol": "Class CategoricalHistogramCore",
+          "line": 314,
+          "sha256": "ffca4e8ab59fba6da4c2fc1f9698cbc6a6223499a26540ea264d31dafde88077"
+        },
+        {
+          "path": "BESHstatNG/src/Graphics/CategoricalHistogram.vb",
+          "symbol": "Class CategoricalHistogramExcel",
+          "line": 61,
+          "sha256": "e054db0a201710bf23a07e815d0803004442b1d8379a81f823a3fea2a3f4c7c4"
+        }
+      ],
+      "actual_behavior": "CurrentnativeExcelappearance/font/theme/accessibility/navigationandscreenshotrefresharenotexecutedbyCodex;existingimagesarehistoricalillustrations,notfreshvalidation.",
+      "docs": [
+        "BESHStatNG_Help_MkDocs/docs/methods/categorical-histogram.md"
+      ],
+      "status": "OPEN_EVIDENCE",
+      "disposition": "Retain explicit host limits; owner checklist/screenshot backlog remain owner pending. Managed model/command proof is not native execution or formal accessibility certification."
+    },
+    {
+      "id": "legacy.ViolinPlot.native-evidence",
+      "method_key": "ViolinPlot",
+      "route_or_option": "Native rendering, accessibility and screenshot observations",
+      "source": [
+        {
+          "path": "BESHstatNG/src/UI/UibyID.vb",
+          "symbol": "Class UibyID",
+          "line": 12,
+          "sha256": "43e5a1cc039810e8309c33c81f4a1f13a13839f1d5a13880bceb85b1b70a2f88"
+        },
+        {
+          "path": "BESHstatNG/src/UI/UibyID.vb",
+          "symbol": "Sub RunViolinPlot",
+          "line": 1633,
+          "sha256": "43e5a1cc039810e8309c33c81f4a1f13a13839f1d5a13880bceb85b1b70a2f88"
+        },
+        {
+          "path": "BESHStat.Core/src/Graphics/ViolinPlotCore.vb",
+          "symbol": "Class ViolinPlotCore",
+          "line": 375,
+          "sha256": "99337434af005cc3a8076b7ad80e99f8f88ee05408627784c6fb913a7bc708c5"
+        },
+        {
+          "path": "BESHStat.Excel.Common/src/Analysis/ViolinConnectionSpec.vb",
+          "symbol": "Class ViolinConnectionSpec",
+          "line": 131,
+          "sha256": "17d23b4789e10b5910ac6d84a68547390173a464fb2003d06a80ed2d9b915be8"
+        },
+        {
+          "path": "BESHstatNG/src/Graphics/ViolinPlot.vb",
+          "symbol": "Class ViolinPlotExcel",
+          "line": 118,
+          "sha256": "b3a287f22e8b9d8f0b4dc5a899ccf72fbf250c44c06a270de7852370268271c9"
+        }
+      ],
+      "actual_behavior": "CurrentnativeExcelappearance/font/theme/accessibility/navigationandscreenshotrefresharenotexecutedbyCodex;existingimagesarehistoricalillustrations,notfreshvalidation.",
+      "docs": [
+        "BESHStatNG_Help_MkDocs/docs/methods/violin-plot.md"
+      ],
+      "status": "OPEN_EVIDENCE",
+      "disposition": "Retain explicit host limits; owner checklist/screenshot backlog remain owner pending. Managed model/command proof is not native execution or formal accessibility certification."
+    },
+    {
+      "id": "legacy.CDFplot.native-evidence",
+      "method_key": "CDFplot",
+      "route_or_option": "Native rendering, accessibility and screenshot observations",
+      "source": [
+        {
+          "path": "BESHstatNG/src/UI/UibyID.vb",
+          "symbol": "Class UibyID",
+          "line": 12,
+          "sha256": "43e5a1cc039810e8309c33c81f4a1f13a13839f1d5a13880bceb85b1b70a2f88"
+        },
+        {
+          "path": "BESHstatNG/src/UI/UibyID.vb",
+          "symbol": "Sub RunCDFPlot",
+          "line": 1693,
+          "sha256": "43e5a1cc039810e8309c33c81f4a1f13a13839f1d5a13880bceb85b1b70a2f88"
+        },
+        {
+          "path": "BESHStat.Excel.Common/src/Analysis/CdfChartPreparation.vb",
+          "symbol": "Public NotInheritable Class CdfChartSettings",
+          "line": 23,
+          "sha256": "61d1dce79bd9df2bcb7b84f3d1bd4bde9483f181cd4fceca82590ca1f1c8d931"
+        },
+        {
+          "path": "BESHStat.Excel.Common/src/Analysis/CdfSeriesPreparation.vb",
+          "symbol": "Public NotInheritable Class SeriesPayload",
+          "line": 10,
+          "sha256": "479bc4765a42b4547f85b65d8b119bb471a272e6d7e39c502906ff20149c454c"
+        }
+      ],
+      "actual_behavior": "CurrentnativeExcelappearance/font/theme/accessibility/navigationandscreenshotrefresharenotexecutedbyCodex;existingimagesarehistoricalillustrations,notfreshvalidation.",
+      "docs": [
+        "BESHStatNG_Help_MkDocs/docs/methods/cdf-plot.md"
+      ],
+      "status": "OPEN_EVIDENCE",
+      "disposition": "Retain explicit host limits; owner checklist/screenshot backlog remain owner pending. Managed model/command proof is not native execution or formal accessibility certification."
+    },
+    {
+      "id": "legacy.ROCCurve.native-evidence",
+      "method_key": "ROCCurve",
+      "route_or_option": "Native rendering, accessibility and screenshot observations",
+      "source": [
+        {
+          "path": "BESHstatNG/src/UI/UibyID.vb",
+          "symbol": "Class UibyID",
+          "line": 12,
+          "sha256": "43e5a1cc039810e8309c33c81f4a1f13a13839f1d5a13880bceb85b1b70a2f88"
+        },
+        {
+          "path": "BESHstatNG/src/UI/UibyID.vb",
+          "symbol": "Sub RunROC",
+          "line": 1929,
+          "sha256": "43e5a1cc039810e8309c33c81f4a1f13a13839f1d5a13880bceb85b1b70a2f88"
+        },
+        {
+          "path": "BESHstatNG/src/Graphics/ROC.vb",
+          "symbol": "Class ROC",
+          "line": 45,
+          "sha256": "d17eeaad49f2d997a375570e2753bdabee002dc65705075114e5b0d6d478bd40"
+        },
+        {
+          "path": "BESHStat.Core/src/Graphics/RocDataCore.vb",
+          "symbol": "Class RocDataCore",
+          "line": 11,
+          "sha256": "a0f5735c45e845af54737ca365c5d7402f6ded7387025c4d309724abdd3c120d"
+        }
+      ],
+      "actual_behavior": "CurrentnativeExcelappearance/font/theme/accessibility/navigationandscreenshotrefresharenotexecutedbyCodex;existingimagesarehistoricalillustrations,notfreshvalidation.",
+      "docs": [
+        "BESHStatNG_Help_MkDocs/docs/methods/roc-curve.md"
+      ],
+      "status": "OPEN_EVIDENCE",
+      "disposition": "Retain explicit host limits; owner checklist/screenshot backlog remain owner pending. Managed model/command proof is not native execution or formal accessibility certification."
+    },
+    {
+      "id": "legacy.ControlCharts.native-evidence",
+      "method_key": "ControlCharts",
+      "route_or_option": "Native rendering, accessibility and screenshot observations",
+      "source": [
+        {
+          "path": "BESHstatNG/src/UI/Ui21ControlCharts.vb",
+          "symbol": "Class Ui21ControlCharts",
+          "line": 19,
+          "sha256": "893c8da3de0ea82471bf7f682c9e9adfc9279560ecae81a2d278402a38c0c597"
+        },
+        {
+          "path": "BESHstatNG/src/UI/Ui21ControlCharts.vb",
+          "symbol": "Function BuildRequest",
+          "line": 1331,
+          "sha256": "893c8da3de0ea82471bf7f682c9e9adfc9279560ecae81a2d278402a38c0c597"
+        },
+        {
+          "path": "BESHStat.Excel.Common/src/Analysis/SpcRequestPreparation.vb",
+          "symbol": "Class SpcRequestPreparation",
+          "line": 49,
+          "sha256": "032b710d59c2154b0b1a220c05f8ae1a9a2a7ab4ee541fd3b71bd9b1bcd1f1b3"
+        },
+        {
+          "path": "BESHStat.Excel.Common/src/Analysis/SpcChartPreparation.vb",
+          "symbol": "Public NotInheritable Class SpcChartSettings",
+          "line": 11,
+          "sha256": "13791b646839c6397ce7882aaedf8983cd083c7b1a3fd4f10a2d245673d5cb6c"
+        },
+        {
+          "path": "BESHstatNG/src/Graphics/SpcControlChartExcel.vb",
+          "symbol": "Class SpcControlChartExcel",
+          "line": 232,
+          "sha256": "a3efba823989c5082ce22804a759b00d535e81d02bd30a6e19fbd303b8a6b8a6"
+        }
+      ],
+      "actual_behavior": "CurrentnativeExcelappearance/font/theme/accessibility/navigationandscreenshotrefresharenotexecutedbyCodex;existingimagesarehistoricalillustrations,notfreshvalidation.",
+      "docs": [
+        "BESHStatNG_Help_MkDocs/docs/methods/control-charts.md"
+      ],
+      "status": "OPEN_EVIDENCE",
+      "disposition": "Retain explicit host limits; owner checklist/screenshot backlog remain owner pending. Managed model/command proof is not native execution or formal accessibility certification."
+    },
+    {
+      "id": "legacy.MultivariateControlCharts.native-evidence",
+      "method_key": "MultivariateControlCharts",
+      "route_or_option": "Native rendering, accessibility and screenshot observations",
+      "source": [
+        {
+          "path": "BESHstatNG/src/UI/Ui22MultivariateControlCharts.vb",
+          "symbol": "Class Ui22MultivariateControlCharts",
+          "line": 19,
+          "sha256": "6041c883ca07101a94861f616bf5587e65ca5e8092ab1312ecb764c955cc7253"
+        },
+        {
+          "path": "BESHstatNG/src/UI/Ui22MultivariateControlCharts.vb",
+          "symbol": "Function BuildRequest",
+          "line": 1275,
+          "sha256": "6041c883ca07101a94861f616bf5587e65ca5e8092ab1312ecb764c955cc7253"
+        },
+        {
+          "path": "BESHStat.Excel.Common/src/Analysis/SpcMultivariateChartProjectionPolicy.vb",
+          "symbol": "Class SpcMultivariateChartProjectionPolicy",
+          "line": 32,
+          "sha256": "608e78a7885ea9eb3198f6f0dd6eaf839a2591f34cb41bc8898eebb1cdaf5d28"
+        },
+        {
+          "path": "BESHstatNG/src/Graphics/SpcControlChartExcel.vb",
+          "symbol": "Class SpcControlChartExcel",
+          "line": 232,
+          "sha256": "a3efba823989c5082ce22804a759b00d535e81d02bd30a6e19fbd303b8a6b8a6"
+        }
+      ],
+      "actual_behavior": "CurrentnativeExcelappearance/font/theme/accessibility/navigationandscreenshotrefresharenotexecutedbyCodex;existingimagesarehistoricalillustrations,notfreshvalidation.",
+      "docs": [
+        "BESHStatNG_Help_MkDocs/docs/methods/multivariate-control-charts.md"
+      ],
+      "status": "OPEN_EVIDENCE",
+      "disposition": "Retain explicit host limits; owner checklist/screenshot backlog remain owner pending. Managed model/command proof is not native execution or formal accessibility certification."
+    },
+    {
+      "id": "legacy.CorrespondenceAnalysis.native-evidence",
+      "method_key": "CorrespondenceAnalysis",
+      "route_or_option": "Native rendering, accessibility and screenshot observations",
+      "source": [
+        {
+          "path": "BESHstatNG/src/UI/Ui0OneRefeditMulticol.vb",
+          "symbol": "Class Ui0OneRefeditMulticol",
+          "line": 16,
+          "sha256": "75105b0e16a9132aedf1b12ff482f555031d22242a48fd0de667104609d4cfc3"
+        },
+        {
+          "path": "BESHstatNG/src/UI/Ui0OneRefeditMulticol.vb",
+          "symbol": "Sub RunCA",
+          "line": 560,
+          "sha256": "75105b0e16a9132aedf1b12ff482f555031d22242a48fd0de667104609d4cfc3"
+        },
+        {
+          "path": "BESHStat.Excel.Common/src/Analysis/MultivariateCorrespondenceInputPolicy.vb",
+          "symbol": "Class MultivariateCorrespondenceInputPolicy",
+          "line": 75,
+          "sha256": "1e42bb3720f0191f218ad203c3d6f8f2fb928bab19fb21026e15279120e07352"
+        },
+        {
+          "path": "BESHStat.Excel.Common/src/Results/MultivariateComponentProjectionPolicy.vb",
+          "symbol": "Function SimpleCa",
+          "line": 207,
+          "sha256": "44b9c49dd7980947090aa9eb561586fbf53a5ebaca2f2b77f6668ccf4d34f1d5"
+        },
+        {
+          "path": "BESHstatNG/src/Graphics/CorrespondenceAnalysisPlotExcel.vb",
+          "symbol": "Class CorrespondenceAnalysisPlotExcel",
+          "line": 19,
+          "sha256": "22665873890a7c68d73a2bfcf2e8a84293c56e1c4a72b454f01e82d3ba50463d"
+        }
+      ],
+      "actual_behavior": "Only originalnumerical-only5x4CAcase is owner-confirmed native. All otherdestinations/labelledinput/theme/altpane/screenshotsneedseparateownerobservations.",
+      "docs": [
+        "BESHStatNG_Help_MkDocs/docs/methods/correspondence-analysis.md"
+      ],
+      "status": "OPEN_EVIDENCE",
+      "disposition": "Retain explicit host limits; owner checklist/screenshot backlog remain owner pending. Managed model/command proof is not native execution or formal accessibility certification."
+    },
+    {
+      "id": "legacy.MultipleCorrespondenceAnalysis.native-evidence",
+      "method_key": "MultipleCorrespondenceAnalysis",
+      "route_or_option": "Native rendering, accessibility and screenshot observations",
+      "source": [
+        {
+          "path": "BESHstatNG/src/UI/Ui11PCA.vb",
+          "symbol": "Class Ui11PCA",
+          "line": 8,
+          "sha256": "794a2adcdc301473ab3adb287c85d847fead9e759b9878816b4da7ca48bdbf4a"
+        },
+        {
+          "path": "BESHstatNG/src/UI/Ui11PCA.vb",
+          "symbol": "Sub RunMCA",
+          "line": 372,
+          "sha256": "794a2adcdc301473ab3adb287c85d847fead9e759b9878816b4da7ca48bdbf4a"
+        },
+        {
+          "path": "BESHStat.Excel.Common/src/Results/MultivariateComponentProjectionPolicy.vb",
+          "symbol": "Function Mca",
+          "line": 136,
+          "sha256": "44b9c49dd7980947090aa9eb561586fbf53a5ebaca2f2b77f6668ccf4d34f1d5"
+        },
+        {
+          "path": "BESHstatNG/src/Graphics/CorrespondenceAnalysisPlotExcel.vb",
+          "symbol": "Class CorrespondenceAnalysisPlotExcel",
+          "line": 19,
+          "sha256": "22665873890a7c68d73a2bfcf2e8a84293c56e1c4a72b454f01e82d3ba50463d"
+        }
+      ],
+      "actual_behavior": "CurrentnativeExcelappearance/font/theme/accessibility/navigationandscreenshotrefresharenotexecutedbyCodex;existingimagesarehistoricalillustrations,notfreshvalidation.",
+      "docs": [
+        "BESHStatNG_Help_MkDocs/docs/methods/multiple-correspondence-analysis.md"
+      ],
+      "status": "OPEN_EVIDENCE",
+      "disposition": "Retain explicit host limits; owner checklist/screenshot backlog remain owner pending. Managed model/command proof is not native execution or formal accessibility certification."
+    },
+    {
+      "id": "legacy.PrincipalComponentAnalysis.native-evidence",
+      "method_key": "PrincipalComponentAnalysis",
+      "route_or_option": "Native rendering, accessibility and screenshot observations",
+      "source": [
+        {
+          "path": "BESHstatNG/src/UI/Ui11PCA.vb",
+          "symbol": "Class Ui11PCA",
+          "line": 8,
+          "sha256": "794a2adcdc301473ab3adb287c85d847fead9e759b9878816b4da7ca48bdbf4a"
+        },
+        {
+          "path": "BESHstatNG/src/UI/Ui11PCA.vb",
+          "symbol": "Sub RunPCA",
+          "line": 412,
+          "sha256": "794a2adcdc301473ab3adb287c85d847fead9e759b9878816b4da7ca48bdbf4a"
+        },
+        {
+          "path": "BESHStat.Excel.Common/src/Results/MultivariateReportPolicy.vb",
+          "symbol": "Function PlotPlan",
+          "line": 78,
+          "sha256": "c19320fb872c3eb2da69d771cdac78edb477edcb06dfe63c67b1baf125354236"
+        },
+        {
+          "path": "BESHstatNG/src/Graphics/PcaPlotExcel.vb",
+          "symbol": "Class PcaPlotExcel",
+          "line": 21,
+          "sha256": "8d8db1cefdd342600209999e7cd7a44aca0d685ef3e3278d71a16ef543919a57"
+        }
+      ],
+      "actual_behavior": "CurrentnativeExcelappearance/font/theme/accessibility/navigationandscreenshotrefresharenotexecutedbyCodex;existingimagesarehistoricalillustrations,notfreshvalidation.",
+      "docs": [
+        "BESHStatNG_Help_MkDocs/docs/methods/principal-component-analysis.md"
+      ],
+      "status": "OPEN_EVIDENCE",
+      "disposition": "Retain explicit host limits; owner checklist/screenshot backlog remain owner pending. Managed model/command proof is not native execution or formal accessibility certification."
+    },
+    {
+      "id": "legacy.FactorAnalysis.native-evidence",
+      "method_key": "FactorAnalysis",
+      "route_or_option": "Native rendering, accessibility and screenshot observations",
+      "source": [
+        {
+          "path": "BESHstatNG/src/UI/Ui11PCA.vb",
+          "symbol": "Class Ui11PCA",
+          "line": 8,
+          "sha256": "794a2adcdc301473ab3adb287c85d847fead9e759b9878816b4da7ca48bdbf4a"
+        },
+        {
+          "path": "BESHstatNG/src/UI/Ui11PCA.vb",
+          "symbol": "Sub RunFA",
+          "line": 235,
+          "sha256": "794a2adcdc301473ab3adb287c85d847fead9e759b9878816b4da7ca48bdbf4a"
+        },
+        {
+          "path": "BESHstatNG/src/Graphics/FactorAnalysisPlotExcel.vb",
+          "symbol": "Class FactorAnalysisPlotExcel",
+          "line": 21,
+          "sha256": "91e33c3e7412e7d3e9f915bc3e4eb43ff0576adde7abb3e97e886714188a8440"
+        },
+        {
+          "path": "BESHStat.Excel.Common/src/Results/MultivariateReportPolicy.vb",
+          "symbol": "Function PlotPlan",
+          "line": 78,
+          "sha256": "c19320fb872c3eb2da69d771cdac78edb477edcb06dfe63c67b1baf125354236"
+        }
+      ],
+      "actual_behavior": "CurrentnativeExcelappearance/font/theme/accessibility/navigationandscreenshotrefresharenotexecutedbyCodex;existingimagesarehistoricalillustrations,notfreshvalidation.",
+      "docs": [
+        "BESHStatNG_Help_MkDocs/docs/methods/factor-analysis.md"
+      ],
+      "status": "OPEN_EVIDENCE",
+      "disposition": "Retain explicit host limits; owner checklist/screenshot backlog remain owner pending. Managed model/command proof is not native execution or formal accessibility certification."
+    },
+    {
+      "id": "legacy.HierarchicalClustering.native-evidence",
+      "method_key": "HierarchicalClustering",
+      "route_or_option": "Native rendering, accessibility and screenshot observations",
+      "source": [
+        {
+          "path": "BESHstatNG/src/UI/Ui11PCA.vb",
+          "symbol": "Class Ui11PCA",
+          "line": 8,
+          "sha256": "794a2adcdc301473ab3adb287c85d847fead9e759b9878816b4da7ca48bdbf4a"
+        },
+        {
+          "path": "BESHstatNG/src/UI/Ui11PCA.vb",
+          "symbol": "Sub RunHierarchicalClustering",
+          "line": 268,
+          "sha256": "794a2adcdc301473ab3adb287c85d847fead9e759b9878816b4da7ca48bdbf4a"
+        },
+        {
+          "path": "BESHstatNG/src/Graphics/ClusterAnalysisPlotExcel.vb",
+          "symbol": "Class ClusterAnalysisPlotExcel",
+          "line": 24,
+          "sha256": "d5fbbea7c21bb25bbce4981b83149a3515d8e4e829d518baa95725c45999fcd1"
+        }
+      ],
+      "actual_behavior": "CurrentnativeExcelappearance/font/theme/accessibility/navigationandscreenshotrefresharenotexecutedbyCodex;existingimagesarehistoricalillustrations,notfreshvalidation.",
+      "docs": [
+        "BESHStatNG_Help_MkDocs/docs/methods/hierarchical-clustering.md"
+      ],
+      "status": "OPEN_EVIDENCE",
+      "disposition": "Retain explicit host limits; owner checklist/screenshot backlog remain owner pending. Managed model/command proof is not native execution or formal accessibility certification."
+    },
+    {
+      "id": "legacy.KMeansClustering.native-evidence",
+      "method_key": "KMeansClustering",
+      "route_or_option": "Native rendering, accessibility and screenshot observations",
+      "source": [
+        {
+          "path": "BESHstatNG/src/UI/Ui11PCA.vb",
+          "symbol": "Class Ui11PCA",
+          "line": 8,
+          "sha256": "794a2adcdc301473ab3adb287c85d847fead9e759b9878816b4da7ca48bdbf4a"
+        },
+        {
+          "path": "BESHstatNG/src/UI/Ui11PCA.vb",
+          "symbol": "Sub RunKmeans",
+          "line": 320,
+          "sha256": "794a2adcdc301473ab3adb287c85d847fead9e759b9878816b4da7ca48bdbf4a"
+        },
+        {
+          "path": "BESHStat.Excel.Common/src/Results/MultivariateReportPolicy.vb",
+          "symbol": "Function PlotPlan",
+          "line": 78,
+          "sha256": "c19320fb872c3eb2da69d771cdac78edb477edcb06dfe63c67b1baf125354236"
+        }
+      ],
+      "actual_behavior": "CurrentnativeExcelappearance/font/theme/accessibility/navigationandscreenshotrefresharenotexecutedbyCodex;existingimagesarehistoricalillustrations,notfreshvalidation.",
+      "docs": [
+        "BESHStatNG_Help_MkDocs/docs/methods/k-means-clustering.md"
+      ],
+      "status": "OPEN_EVIDENCE",
+      "disposition": "Retain explicit host limits; owner checklist/screenshot backlog remain owner pending. Managed model/command proof is not native execution or formal accessibility certification."
+    },
+    {
+      "id": "legacy.DiscriminantAnalysis.native-evidence",
+      "method_key": "DiscriminantAnalysis",
+      "route_or_option": "Native rendering, accessibility and screenshot observations",
+      "source": [
+        {
+          "path": "BESHstatNG/src/UI/Ui11PCA.vb",
+          "symbol": "Class Ui11PCA",
+          "line": 8,
+          "sha256": "794a2adcdc301473ab3adb287c85d847fead9e759b9878816b4da7ca48bdbf4a"
+        },
+        {
+          "path": "BESHstatNG/src/UI/Ui11PCA.vb",
+          "symbol": "Sub RunDiscriminantAnalysis",
+          "line": 184,
+          "sha256": "794a2adcdc301473ab3adb287c85d847fead9e759b9878816b4da7ca48bdbf4a"
+        },
+        {
+          "path": "BESHStat.Excel.Common/src/Results/MultivariateReportPolicy.vb",
+          "symbol": "Function PlotPlan",
+          "line": 78,
+          "sha256": "c19320fb872c3eb2da69d771cdac78edb477edcb06dfe63c67b1baf125354236"
+        }
+      ],
+      "actual_behavior": "CurrentnativeExcelappearance/font/theme/accessibility/navigationandscreenshotrefresharenotexecutedbyCodex;existingimagesarehistoricalillustrations,notfreshvalidation.",
+      "docs": [
+        "BESHStatNG_Help_MkDocs/docs/methods/discriminant-analysis.md"
+      ],
+      "status": "OPEN_EVIDENCE",
+      "disposition": "Retain explicit host limits; owner checklist/screenshot backlog remain owner pending. Managed model/command proof is not native execution or formal accessibility certification."
+    },
+    {
+      "id": "legacy.HotellingSTSquaredTest.native-evidence",
+      "method_key": "HotellingSTSquaredTest",
+      "route_or_option": "Native rendering, accessibility and screenshot observations",
+      "source": [
+        {
+          "path": "BESHstatNG/src/UI/UiTwoInputRefedits.vb",
+          "symbol": "Class UiTwoInputRefedits",
+          "line": 14,
+          "sha256": "f8f4f16fd78a25db6a2e18a25f2234f885a52a30337d69099a0590bc699c42d0"
+        },
+        {
+          "path": "BESHstatNG/src/UI/UiTwoInputRefedits.vb",
+          "symbol": "Sub RunHotteling",
+          "line": 493,
+          "sha256": "f8f4f16fd78a25db6a2e18a25f2234f885a52a30337d69099a0590bc699c42d0"
+        }
+      ],
+      "actual_behavior": "CurrentnativeExcelappearance/font/theme/accessibility/navigationandscreenshotrefresharenotexecutedbyCodex;existingimagesarehistoricalillustrations,notfreshvalidation.",
+      "docs": [
+        "BESHStatNG_Help_MkDocs/docs/methods/hotellings-t-squared-test.md"
+      ],
+      "status": "OPEN_EVIDENCE",
+      "disposition": "Retain explicit host limits; owner checklist/screenshot backlog remain owner pending. Managed model/command proof is not native execution or formal accessibility certification."
+    },
+    {
+      "id": "legacy.BulletChart.native-evidence",
+      "method_key": "BulletChart",
+      "route_or_option": "Native rendering, accessibility and screenshot observations",
+      "source": [
+        {
+          "path": "BESHstatNG/src/UI/Ui01BulletChart.vb",
+          "symbol": "Class Ui01BulletChart",
+          "line": 16,
+          "sha256": "a601173c5946791c8c8565c7a1571f8a4c6901afdad78b6931bc465f66dabb53"
+        },
+        {
+          "path": "BESHstatNG/src/UI/Ui01BulletChart.vb",
+          "symbol": "Function GetPlotOptions",
+          "line": 581,
+          "sha256": "a601173c5946791c8c8565c7a1571f8a4c6901afdad78b6931bc465f66dabb53"
+        },
+        {
+          "path": "BESHStat.Excel.Common/src/Analysis/BulletChartPreparation.vb",
+          "symbol": "Public Module BulletChartPreparation",
+          "line": 11,
+          "sha256": "ef313013effe40febe76c92e226d004b0bd2b89bab4a022f68f4c938a82aec47"
+        },
+        {
+          "path": "BESHstatNG/src/Graphics/BulletChartExcel.vb",
+          "symbol": "Class BulletChartExcel",
+          "line": 176,
+          "sha256": "ba3cac0bc0b54541e12a491396a93aab87c0657dc86680e160193bbf8676756e"
+        }
+      ],
+      "actual_behavior": "CurrentnativeExcelappearance/font/theme/accessibility/navigationandscreenshotrefresharenotexecutedbyCodex;existingimagesarehistoricalillustrations,notfreshvalidation.",
+      "docs": [
+        "BESHStatNG_Help_MkDocs/docs/methods/bullet-chart.md"
+      ],
+      "status": "OPEN_EVIDENCE",
+      "disposition": "Retain explicit host limits; owner checklist/screenshot backlog remain owner pending. Managed model/command proof is not native execution or formal accessibility certification."
+    },
+    {
+      "id": "legacy.ConvexHull.native-evidence",
+      "method_key": "ConvexHull",
+      "route_or_option": "Native rendering, accessibility and screenshot observations",
+      "source": [
+        {
+          "path": "BESHstatNG/src/UI/Ui01ConvexHullPlot.vb",
+          "symbol": "Class Ui01ConvexHullPlot",
+          "line": 9,
+          "sha256": "1ee9481b191e85c9ea9b5b90e40d995a17128e9157e13e89ddcd56a8033e8239"
+        },
+        {
+          "path": "BESHstatNG/src/UI/Ui01ConvexHullPlot.vb",
+          "symbol": "Function GetPlotOptions",
+          "line": 420,
+          "sha256": "1ee9481b191e85c9ea9b5b90e40d995a17128e9157e13e89ddcd56a8033e8239"
+        },
+        {
+          "path": "BESHStat.Excel.Common/src/Analysis/HullChartPreparation.vb",
+          "symbol": "Public NotInheritable Class HullChartSettings",
+          "line": 11,
+          "sha256": "8e009ae3f47085c684c196502d8603f60339187f7cc750e240d728d519287100"
+        },
+        {
+          "path": "BESHstatNG/src/Graphics/ConvexHullPlot.vb",
+          "symbol": "Class ConvexHullPlot",
+          "line": 48,
+          "sha256": "4d1f2c83b7460f23532ab81ea4421eb03728682a6d5a723c1a55d839b4390196"
+        }
+      ],
+      "actual_behavior": "CurrentnativeExcelappearance/font/theme/accessibility/navigationandscreenshotrefresharenotexecutedbyCodex;existingimagesarehistoricalillustrations,notfreshvalidation.",
+      "docs": [
+        "BESHStatNG_Help_MkDocs/docs/methods/convex-hull-plot.md"
+      ],
+      "status": "OPEN_EVIDENCE",
+      "disposition": "Retain explicit host limits; owner checklist/screenshot backlog remain owner pending. Managed model/command proof is not native execution or formal accessibility certification."
+    },
+    {
+      "id": "legacy.DumbbellPlot.native-evidence",
+      "method_key": "DumbbellPlot",
+      "route_or_option": "Native rendering, accessibility and screenshot observations",
+      "source": [
+        {
+          "path": "BESHstatNG/src/UI/Ui01DumbbellPlot.vb",
+          "symbol": "Class Ui01DumbbellPlot",
+          "line": 16,
+          "sha256": "980bdfbbcb5c3175fa2797c56d6bf992e909d3c6a4e7d08b326433c0d3573132"
+        },
+        {
+          "path": "BESHstatNG/src/UI/Ui01DumbbellPlot.vb",
+          "symbol": "Function GetPlotOptions",
+          "line": 470,
+          "sha256": "980bdfbbcb5c3175fa2797c56d6bf992e909d3c6a4e7d08b326433c0d3573132"
+        },
+        {
+          "path": "BESHStat.Excel.Common/src/Analysis/DumbbellChartPreparation.vb",
+          "symbol": "Public NotInheritable Class DumbbellChartSettings",
+          "line": 11,
+          "sha256": "6b94166939d19c58fb9a1939169baed20172d8a6de8c8710d7d823c2bd525363"
+        },
+        {
+          "path": "BESHstatNG/src/Graphics/DumbbellPlotExcel.vb",
+          "symbol": "Class DumbbellPlotExcel",
+          "line": 198,
+          "sha256": "0e03b467255e7107d91078674f74674177f4440b22900d64b4beb366cbc67e51"
+        }
+      ],
+      "actual_behavior": "CurrentnativeExcelappearance/font/theme/accessibility/navigationandscreenshotrefresharenotexecutedbyCodex;existingimagesarehistoricalillustrations,notfreshvalidation.",
+      "docs": [
+        "BESHStatNG_Help_MkDocs/docs/methods/dumbbell-plot.md"
+      ],
+      "status": "OPEN_EVIDENCE",
+      "disposition": "Retain explicit host limits; owner checklist/screenshot backlog remain owner pending. Managed model/command proof is not native execution or formal accessibility certification."
+    },
+    {
+      "id": "legacy.LadderPlot.native-evidence",
+      "method_key": "LadderPlot",
+      "route_or_option": "Native rendering, accessibility and screenshot observations",
+      "source": [
+        {
+          "path": "BESHstatNG/src/UI/Ui01LadderPlot.vb",
+          "symbol": "Class Ui01LadderPlot",
+          "line": 15,
+          "sha256": "51224f50b852b3af0675f15d70ca942965568df5acf581e41d9175068e4708f8"
+        },
+        {
+          "path": "BESHstatNG/src/UI/Ui01LadderPlot.vb",
+          "symbol": "Function GetPlotOptions",
+          "line": 494,
+          "sha256": "51224f50b852b3af0675f15d70ca942965568df5acf581e41d9175068e4708f8"
+        },
+        {
+          "path": "BESHStat.Excel.Common/src/Analysis/LadderChartPreparation.vb",
+          "symbol": "Public NotInheritable Class LadderChartSettings",
+          "line": 26,
+          "sha256": "22780f9722312bbfe39369cebee4c4fe66349294e3c76fb6156aebe239009a84"
+        },
+        {
+          "path": "BESHstatNG/src/Graphics/LadderPlotExcel.vb",
+          "symbol": "Class LadderPlotExcel",
+          "line": 226,
+          "sha256": "f8c75d3b4a97bbebbe39a375678d93aa51c734692e9dedf35a25b7ee17b1c7d3"
+        }
+      ],
+      "actual_behavior": "CurrentnativeExcelappearance/font/theme/accessibility/navigationandscreenshotrefresharenotexecutedbyCodex;existingimagesarehistoricalillustrations,notfreshvalidation.",
+      "docs": [
+        "BESHStatNG_Help_MkDocs/docs/methods/ladder-plot.md"
+      ],
+      "status": "OPEN_EVIDENCE",
+      "disposition": "Retain explicit host limits; owner checklist/screenshot backlog remain owner pending. Managed model/command proof is not native execution or formal accessibility certification."
+    },
+    {
+      "id": "legacy.KiteChart.native-evidence",
+      "method_key": "KiteChart",
+      "route_or_option": "Native rendering, accessibility and screenshot observations",
+      "source": [
+        {
+          "path": "BESHstatNG/src/UI/Ui0OneRefeditMulticol.vb",
+          "symbol": "Class Ui0OneRefeditMulticol",
+          "line": 16,
+          "sha256": "75105b0e16a9132aedf1b12ff482f555031d22242a48fd0de667104609d4cfc3"
+        },
+        {
+          "path": "BESHstatNG/src/UI/Ui0OneRefeditMulticol.vb",
+          "symbol": "Sub RunKiteChart",
+          "line": 402,
+          "sha256": "75105b0e16a9132aedf1b12ff482f555031d22242a48fd0de667104609d4cfc3"
+        },
+        {
+          "path": "BESHStat.Core/src/Graphics/KiteChartCore.vb",
+          "symbol": "Public Class KiteChartOptions",
+          "line": 71,
+          "sha256": "d0d81eb4c88d0e19fc8cced0d48184f560e98e8aff8c480cae43c205f4d78c26"
+        },
+        {
+          "path": "BESHstatNG/src/Graphics/KiteChart.vb",
+          "symbol": "Class KiteChartExcel",
+          "line": 96,
+          "sha256": "b8061847d83d7f21a43a3870c58ecc0f12e3add31cd4c0dd6d9ac962251d6a70"
+        }
+      ],
+      "actual_behavior": "CurrentnativeExcelappearance/font/theme/accessibility/navigationandscreenshotrefresharenotexecutedbyCodex;existingimagesarehistoricalillustrations,notfreshvalidation.",
+      "docs": [
+        "BESHStatNG_Help_MkDocs/docs/methods/kite-chart.md"
+      ],
+      "status": "OPEN_EVIDENCE",
+      "disposition": "Retain explicit host limits; owner checklist/screenshot backlog remain owner pending. Managed model/command proof is not native execution or formal accessibility certification."
+    },
+    {
+      "id": "legacy.Polarplot.native-evidence",
+      "method_key": "Polarplot",
+      "route_or_option": "Native rendering, accessibility and screenshot observations",
+      "source": [
+        {
+          "path": "BESHstatNG/src/UI/Ui01PolarPlot.vb",
+          "symbol": "Class Ui01PolarPlot",
+          "line": 7,
+          "sha256": "45cf4e22847660812f850a34a8712d4cc3ce8b5a523ef99c342284fe992c86f7"
+        },
+        {
+          "path": "BESHstatNG/src/UI/Ui01PolarPlot.vb",
+          "symbol": "Function GetPlotOptions",
+          "line": 283,
+          "sha256": "45cf4e22847660812f850a34a8712d4cc3ce8b5a523ef99c342284fe992c86f7"
+        },
+        {
+          "path": "BESHStat.Excel.Common/src/Analysis/PolarChartPreparation.vb",
+          "symbol": "Public NotInheritable Class PolarChartSettings",
+          "line": 11,
+          "sha256": "d241587b8ebc3bfd83c7dd750ad8f482d8859ac89f1eabe911bcd53159f73cc1"
+        },
+        {
+          "path": "BESHstatNG/src/Graphics/PolarPlot.vb",
+          "symbol": "Class PolarPlotExcel",
+          "line": 202,
+          "sha256": "558ec24ddb6db26d1adae5f05a39f311e91dfbba006afd8857634877e5f87296"
+        }
+      ],
+      "actual_behavior": "CurrentnativeExcelappearance/font/theme/accessibility/navigationandscreenshotrefresharenotexecutedbyCodex;existingimagesarehistoricalillustrations,notfreshvalidation.",
+      "docs": [
+        "BESHStatNG_Help_MkDocs/docs/methods/polar-plot.md"
+      ],
+      "status": "OPEN_EVIDENCE",
+      "disposition": "Retain explicit host limits; owner checklist/screenshot backlog remain owner pending. Managed model/command proof is not native execution or formal accessibility certification."
+    },
+    {
+      "id": "legacy.SankeyPlot.native-evidence",
+      "method_key": "SankeyPlot",
+      "route_or_option": "Native rendering, accessibility and screenshot observations",
+      "source": [
+        {
+          "path": "BESHstatNG/src/UI/Ui01SankeyPlot.vb",
+          "symbol": "Class Ui01SankeyPlot",
+          "line": 13,
+          "sha256": "3a8e07c18a0fb70b09df40607f53ccc50ec3fccf5bf4a8302085ec63d28cb2bb"
+        },
+        {
+          "path": "BESHstatNG/src/UI/Ui01SankeyPlot.vb",
+          "symbol": "Function GetSelectedNodeOrder",
+          "line": 760,
+          "sha256": "3a8e07c18a0fb70b09df40607f53ccc50ec3fccf5bf4a8302085ec63d28cb2bb"
+        },
+        {
+          "path": "BESHStat.Excel.Common/src/Analysis/SankeyChartPreparation.vb",
+          "symbol": "Public NotInheritable Class SankeyChartSettings",
+          "line": 29,
+          "sha256": "3fb1fbadf0948f1889696abeec070cce9be9b7ad5a9bdca98fd6d0c87773d28c"
+        },
+        {
+          "path": "BESHstatNG/src/Graphics/SankeyPlotExcel.vb",
+          "symbol": "Class SankeyPlotExcel",
+          "line": 210,
+          "sha256": "ad6096539816045961a3c8a1cb611a2694963a6fe8527787a8137809fd1f69b6"
+        }
+      ],
+      "actual_behavior": "CurrentnativeExcelappearance/font/theme/accessibility/navigationandscreenshotrefresharenotexecutedbyCodex;existingimagesarehistoricalillustrations,notfreshvalidation.",
+      "docs": [
+        "BESHStatNG_Help_MkDocs/docs/methods/sankey-plot.md"
+      ],
+      "status": "OPEN_EVIDENCE",
+      "disposition": "Retain explicit host limits; owner checklist/screenshot backlog remain owner pending. Managed model/command proof is not native execution or formal accessibility certification."
+    },
+    {
+      "id": "legacy.ScatterPlotMatrix.native-evidence",
+      "method_key": "ScatterPlotMatrix",
+      "route_or_option": "Native rendering, accessibility and screenshot observations",
+      "source": [
+        {
+          "path": "BESHstatNG/src/UI/Ui11PCA.vb",
+          "symbol": "Class Ui11PCA",
+          "line": 8,
+          "sha256": "794a2adcdc301473ab3adb287c85d847fead9e759b9878816b4da7ca48bdbf4a"
+        },
+        {
+          "path": "BESHstatNG/src/UI/Ui11PCA.vb",
+          "symbol": "Sub RunSPM",
+          "line": 453,
+          "sha256": "794a2adcdc301473ab3adb287c85d847fead9e759b9878816b4da7ca48bdbf4a"
+        },
+        {
+          "path": "BESHstatNG/src/Graphics/ScatterPlotMatrix.vb",
+          "symbol": "Class ScatterPlotMatrix",
+          "line": 33,
+          "sha256": "f40331ed5340be4adbcf78deefb95190266df006a2f95bafc59765ef1c5abbd4"
+        }
+      ],
+      "actual_behavior": "CurrentnativeExcelappearance/font/theme/accessibility/navigationandscreenshotrefresharenotexecutedbyCodex;existingimagesarehistoricalillustrations,notfreshvalidation.",
+      "docs": [
+        "BESHStatNG_Help_MkDocs/docs/methods/scatter-plot-matrix.md"
+      ],
+      "status": "OPEN_EVIDENCE",
+      "disposition": "Retain explicit host limits; owner checklist/screenshot backlog remain owner pending. Managed model/command proof is not native execution or formal accessibility certification."
+    },
+    {
+      "id": "legacy.XYZ3DScatterplot.native-evidence",
+      "method_key": "XYZ3DScatterplot",
+      "route_or_option": "Native rendering, accessibility and screenshot observations",
+      "source": [
+        {
+          "path": "BESHstatNG/src/UI/Ui3XYZplot.vb",
+          "symbol": "Class Ui3XYZplot",
+          "line": 12,
+          "sha256": "058c1aaf1517ced3e0d51df7771341e553f6cb6836aa352872885039f491ecbf"
+        },
+        {
+          "path": "BESHstatNG/src/UI/Ui3XYZplot.vb",
+          "symbol": "Sub Recalculate",
+          "line": 379,
+          "sha256": "058c1aaf1517ced3e0d51df7771341e553f6cb6836aa352872885039f491ecbf"
+        },
+        {
+          "path": "BESHstatNG/src/Graphics/XYZscatter.vb",
+          "symbol": "Class XYZscatter",
+          "line": 50,
+          "sha256": "82bb41e12e12f23bcf30cb75d5a2953bc282aee008ba5e2581a4893835657a21"
+        }
+      ],
+      "actual_behavior": "CurrentnativeExcelappearance/font/theme/accessibility/navigationandscreenshotrefresharenotexecutedbyCodex;existingimagesarehistoricalillustrations,notfreshvalidation.",
+      "docs": [
+        "BESHStatNG_Help_MkDocs/docs/methods/xyz-3d-scatterplot.md"
+      ],
+      "status": "OPEN_EVIDENCE",
+      "disposition": "Retain explicit host limits; owner checklist/screenshot backlog remain owner pending. Managed model/command proof is not native execution or formal accessibility certification."
+    },
+    {
+      "id": "legacy.ROCCurve.retained-scientific-gap",
+      "method_key": "ROCCurve",
+      "route_or_option": "Retained ROC frozen binary64/reference mismatch",
+      "source": [
+        {
+          "path": "BESHstatNG/src/UI/UibyID.vb",
+          "symbol": "Sub RunROC",
+          "line": 1929,
+          "sha256": "43e5a1cc039810e8309c33c81f4a1f13a13839f1d5a13880bceb85b1b70a2f88"
+        },
+        {
+          "path": "BESHStatNG.Test/src/Charts/StatisticalPlotDataAdapterTests.vb",
+          "symbol": "RocWindowsAdapterRetainsFirstAndRepeatedStateAndReportShape",
+          "line": 19,
+          "sha256": "afe819282d094f0d6d576b21356e18295208adeb31055b6ee749bcc818759c62"
+        },
+        {
+          "path": "BESHStatNG.Test/src/Charts/NormalRocPlotAdapterTests.vb",
+          "symbol": "RocActualAdapterSnapshotsSeedStateAndTablesWithoutRendering",
+          "line": 21,
+          "sha256": "9b95c1c4920c784dae77922f1f9877cfdd76481da44ec75a3feeaaa914607f90"
+        }
+      ],
+      "actual_behavior": "Two retained ROC adapter cases compare frozen binary64 values and fail at slot0: expected4605493568939753472, actual4604930618986332160. The evidence alone does not determine whether the owning result, admission route or frozen oracle should change.",
+      "docs": [
+        "BESHStatNG_Help_MkDocs/docs/methods/roc-curve.md"
+      ],
+      "status": "OPEN_EVIDENCE",
+      "disposition": "Retain the exact old assertions/messages and require oracle/admission adjudication. This docs-only batch does not classify the mismatch as a proven new product defect, repair a solver or regenerate a snapshot."
+    },
+    {
+      "id": "legacy.T2x2Table.zero-cell-report-evidence",
+      "method_key": "T2x2Table",
+      "route_or_option": "Cross-scope retained zero-cell report/oracle mismatches",
+      "source": [
+        {
+          "path": "BESHStat.Excel.Common.Tests/src/ContingencyPolicyTests.vb",
+          "symbol": "ZeroCellsPreserveCoreUndefinedCIStringsWithoutParsing",
+          "line": 170,
+          "sha256": "987654d3af9c6ebcfef4d914adee572e37f9a6c06d2350bf9430988d98cac5d7"
+        }
+      ],
+      "actual_behavior": "Three retained ContingencyPolicyTests parameter cases (12,0,7,19), (12,5,0,19) and (0,5,7,19) report exact table element mismatches at indices2,2 and27 respectively. These are existing report/oracle comparison failures, not ROC cases or automatic evidence of a Cornfield solver defect.",
+      "docs": [
+        "BESHStatNG_Help_MkDocs/docs/methods/2x2-table.md"
+      ],
+      "status": "OPEN_EVIDENCE",
+      "disposition": "Cross-scope evidence only; the lead owns the 2x2 method reconciliation. Preserve exact prior failures and require separate report/oracle adjudication, without changing code, tests, tolerances or snapshots."
+    },
+    {
+      "id": "evidence.original71-review",
+      "route_or_option": "evidence.original71-review",
+      "source": [
+        {
+          "path": "planning/BATCH_04A71_STATUS.md",
+          "symbol": "BATCH_04A71_STATUS"
+        },
+        {
+          "path": "planning/BESHStatNG_CrossPlatform_MasterPlan.md",
+          "symbol": "BESHStatNG_CrossPlatform_MasterPlan"
+        }
+      ],
+      "actual_behavior": "Original71 was report-based conditional review; unavailable independent originalZIP/rawcensus review remains uncompleted. Corrected71 evidence is authenticated separately.",
+      "docs": [
+        "BESHStatNG_Help_MkDocs/docs/implementation-status.md"
+      ],
+      "status": "OPEN_EVIDENCE",
+      "disposition": "Retain the review boundary; do not reconstruct missing historical observations."
+    },
+    {
+      "id": "evidence.historical-input-preimages",
+      "route_or_option": "evidence.historical-input-preimages",
+      "source": [
+        {
+          "path": "planning/BATCH_04A81_STATUS.md",
+          "symbol": "BATCH_04A81_STATUS"
+        },
+        {
+          "path": "planning/BATCH_04A82_STATUS.md",
+          "symbol": "BATCH_04A82_STATUS"
+        }
+      ],
+      "actual_behavior": "81 source-only pre-edit records and original82 missing physical/EOL preimages/rawXML remain historical limitations.",
+      "docs": [
+        "BESHStatNG_Help_MkDocs/docs/implementation-status.md"
+      ],
+      "status": "OPEN_EVIDENCE",
+      "disposition": "Formal disposition belongs to owner/laterexit; current captures are not historical replacements."
+    }
+  ],
+  "protected_export_help_topics": {
+    "count": 205,
+    "status": "OPEN_IMPLEMENTATION",
+    "observation": "Existing protected HelpTopic literals have a double path slash; no genuine HTTP/native failure is established.",
+    "owner_decision": "Retain attributes now; authorize a separate bounded export-contract normalization and genuine link test if desired."
+  },
+  "native": {
+    "confirmed": "Owner-reported numerical-only CA B2:E6/New Worksheet original scenario",
+    "remaining": "OWNER_PENDING / NOT_RUN",
+    "screenshots": "Existing bytes retained; no fabricated/re-certified captures"
+  },
+  "historical_review_limits": [
+    "Original71report-basedconditionalreview; independent original ZIP/rawcensusreview unavailable",
+    "81source-onlypre-editrecords retained",
+    "Original82missingphysical/EOLpreimages/rawXML retained",
+    "Stopped48gates retained; formal74ownerdisposition required"
+  ]
+}

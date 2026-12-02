@@ -1,6 +1,6 @@
 # Correspondence Analysis
 
-**Windows workflow and availability.** Simple CA uses the separate contingency-table dialog, rather than the PCA/MCA dialog. Its first-column-label option and output destination remain distinct. Both numerical-only and labelled selections use the same count preparation, CA calculation and chart-availability checks. Portable CA report/plot contracts do not establish native execution parity. These dialog/chart workflows are not yet available in the Office/Excel Online add-in; portable contract tests do not provide a task-pane command.
+**Windows workflow and availability.** Simple CA uses the separate contingency-table dialog, rather than the PCA/MCA dialog. Its first-column-label option and output destination remain distinct. Both numerical-only and labelled selections use the same count preparation, CA calculation and chart-availability checks. Portable CA report/plot contracts do not establish native execution parity. These dialog/chart workflows are not yet available in an Office.js/Excel Online add-in; portable contract tests do not provide a task-pane command.
 
 **Includes:** Correspondence analysis (CA), Row/column contribution plots, Biplot.  
 **Purpose:** Explore association patterns in a contingency table by mapping **rows** and **columns** into a low-dimensional space using the **chi-square** metric.
@@ -63,6 +63,8 @@ Enter these counts in **B2:E6**, select exactly that range, and leave **Rows and
 Choose **New Worksheet**. All 20 cells are counts, including the first row and first column; no heading row or label column is removed. The report and plots use automatic identities **Row 1** through **Row 5** and **Col 1** through **Col 4**. The total is 193 and the first two eigenvalues and individual inertia percentages match the labelled example above.
 
 For the equivalent labelled selection, put the five job-group names in **A2:A6**, put the four coffee-consumption headings in **B1:E1**, and select **A1:E6** with **Rows and Columns Labels Selected** checked. The corner cell A1 is not a count. Explicit row and column labels are retained; the numerical CA solution and chart coordinates are unchanged. Axis signs may be mirrored by independent software.
+
+The owner confirmed the original numerical-only worked example in native Windows Excel after the input correction. That observation does not establish every destination, labelled input, visual theme or accessibility behavior; those remain separate checks.
 
 The same selection interpretation applies to **Output Range** and **New Workbook**. Whole-column selections use the existing bounded acquisition rules; use a clean table with no unrelated data farther down the selected columns. A numerical zero is a valid frequency cell; empty or nonnumeric observations follow the existing input-validation rules. Each row and column must have positive total mass for CA.
 

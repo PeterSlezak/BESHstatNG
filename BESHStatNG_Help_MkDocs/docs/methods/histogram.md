@@ -64,7 +64,7 @@ Data can be supplied in two layouts.
 Use **Group by Column** when each selected column represents one dataset or variable.
 
 - Select a rectangular range containing one or more numeric columns.
-- The **first row is treated as the variable name**.
+- A text cell at the start of a selected column can supply its variable name and is excluded from numeric observations. A numeric first selected cell remains an observation; it is not discarded merely because it is first.
 - Each selected column produces its own histogram.
 - Missing or non-numeric cells are removed during data import for the corresponding variable.
 
@@ -144,6 +144,10 @@ Four automatic binning rules are available:
 
 No single rule is optimal for every dataset. Sturges is a simple general-purpose choice; Doane adjusts for skewness; Scott uses the sample standard deviation; and Freedman–Diaconis uses the IQR and is therefore more robust to extreme observations.
 
+#### Pretty bin boundaries
+
+This independent checkbox starts **On**. On rounds the rule-derived partition to readable equally spaced boundaries. Off uses the actual unsnapped rule-derived edges and widths; it does not round the stored edges or reconstruct them from displayed midpoint labels. The same setting applies to the optional normal overlay and horizontal box alignment. See [raw rules and unavailable cases](#pretty-bin-boundaries-and-raw-rules).
+
 ---
 
 ## What BESHStatNG computes
@@ -151,7 +155,7 @@ No single rule is optimal for every dataset. Sturges is a simple general-purpose
 For each selected variable or group, BESHStatNG:
 
 1. determines an approximate number of histogram bins or a bin width using the selected rule;
-2. converts the result to human-friendly equally spaced bin edges;
+2. chooses rounded, human-friendly edges when **Pretty bin boundaries** is On, or preserves the raw rule-derived partition when it is Off;
 3. counts the observations in each bin;
 4. creates an Excel frequency histogram;
 5. optionally adds the normal-curve overlay;
@@ -214,11 +218,13 @@ $$
 h = \frac{3.5s}{n^{1/3}},
 $$
 
-where $s$ is the sample standard deviation. The corresponding target bin count is
+where $s$ is the sample standard deviation. With **Pretty bin boundaries On**, the legacy target count supplied to the rounding step is
 
 $$
 k = \operatorname{round}\left(\frac{x_{\max}-x_{\min}}{h}\right).
 $$
+
+With **Pretty bin boundaries Off**, the calculated width $h$ is retained and bins extend from the minimum until their stored right edge encloses the maximum. This uses ceiling coverage, with representable-edge checks, rather than rounding the width to obtain a target count.
 
 Because it depends on the standard deviation, Scott's rule can be influenced by extreme values.
 
@@ -236,11 +242,13 @@ $$
 h = \frac{2IQR}{n^{1/3}}.
 $$
 
-The corresponding target number of bins is
+With **Pretty bin boundaries On**, the legacy target count is
 
 $$
 k = \operatorname{round}\left(\frac{x_{\max}-x_{\min}}{h}\right).
 $$
+
+With **Pretty bin boundaries Off**, the calculated width $h$ is retained and the stored edges use ceiling coverage of the observed range. Raw Sturges and Doane instead use their nearest-even rounded target counts, with equally spaced endpoints at the observed minimum and maximum.
 
 Because it uses the IQR rather than the standard deviation, this rule is generally less sensitive to extreme observations.
 
@@ -248,7 +256,7 @@ Because it uses the IQR rather than the standard deviation, this rule is general
 
 ## Pretty bin edges
 
-After the selected rule determines a target bin count, BESHStatNG snaps the histogram edges to simple, readable values.
+When **Pretty bin boundaries** is On (the default), BESHStatNG snaps the rule-derived target partition to simple, readable values. Clearing the checkbox bypasses this snapping step; the [raw-rule section](#pretty-bin-boundaries-and-raw-rules) describes that separate path.
 
 The raw step is converted to a value following a **1–2–5–10 × 10^m** pattern, and the lower and upper limits are expanded outward to multiples of that step. Consequently, the final number of displayed bins can differ slightly from the theoretical bin count produced by the selected rule.
 
@@ -520,7 +528,7 @@ Doane gives the same partition here. Scott uses sample SD=sqrt(6), h approximate
 
 A finite constant or singleton sample gets one deterministic enclosing bin: width=max(1,abs(value)), with edges value-width/2 and value+width/2, when both finite and strictly ordered. Thus a constant5 has edges2.5,7.5 and midpoint5; it does not inherit a display-width-of1 assumption. If these edges or their midpoint cannot be represented, the raw plot is unavailable.
 
-For a nonconstant sample, undefined small-n Doane skewness/correction, zero-IQR FD or undefined/nonpositive Scott width explicitly falls back to **raw Sturges**. Requested and effective rules and the reason remain available; no hidden PrettyBreaks call or jitter is used. A genuinely nonzero but unrepresentable width/edge/midpoint is an unavailable geometry error, not a zero-spread fallback. An invalid requested rule stays invalid. Nonfinite inputs follow the existing host admission policy; a raw engine request with no usable finite sample is unavailable.
+For a nonconstant sample, Doane with two or fewer observations and zero-IQR Freedman–Diaconis explicitly fall back to **raw Sturges**. An undefined or nonpositive Scott width is unavailable rather than replaced with a different rule. Requested and effective rules and the reason remain available; no hidden PrettyBreaks call or jitter is used. A genuinely nonzero but unrepresentable width/edge/midpoint is an unavailable geometry error, not a zero-spread fallback. An invalid requested rule stays invalid. Nonfinite inputs follow the existing host admission policy; a raw engine request with no usable finite sample is unavailable.
 
 Raw calculations allow at most **10,000 bins**. An excessive request is rejected before allocation; widths are never silently capped or rescaled. Downstream output/range limits still apply. Adjacent edges and midpoints must remain finite and strictly increasing; collapsed geometry is rejected, never coalesced. This new resource limit applies to raw mode; it does not impose a new cap on valid Pretty On results. Legacy invalid Pretty On cases, including constant/zero-IQR FD overflow, retain their established engine/UDF error mapping and are reported through the affected GUI's normal diagnostic handling.
 

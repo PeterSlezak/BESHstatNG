@@ -358,7 +358,7 @@ methods:
 - key: KaplanMeierPlot
   title: Kaplan-Meier Plot
   slug: kaplan-meier-plot
-  short: "**Includes:** Kaplan–Meier survival estimate, Optional confidence bands, Tabular survival output (optional).  \nPlot survival over time and summarize survival probabilities (with censoring) for one or multiple groups."
+  short: "**Includes:** Kaplan–Meier survival estimates, optional pointwise log-log confidence limits based on Greenwood uncertainty at the selected alpha, censor marks, and optional tabular survival output.  \nPlot survival over time for one or more groups; the per-curve limits are not simultaneous bands or a test of between-group differences."
   ribbonIds:
   - btm2_4KM
   - btm6_1KM
@@ -551,7 +551,7 @@ methods:
 - key: NegativeBinomialRegressionNB2
   title: Negative Binomial Regression (NB2)
   slug: negative-binomial-regression-nb2
-  short: "**Includes:** Negative Binomial (NB2) regression, Overdispersion parameter (estimated), categorical factors, polynomial terms, continuous and categorical-factor interactions, optional starting values, optional offset/weights, covariance matrix, residuals.  \nModel overdispersed count outcomes using an NB2 variance function."
+  short: "**Includes:** The checked-in bounded Log-link NB2 fitted-dispersion route, categorical factors and interactions, optional starts/offsets/weights, covariance and residual output.  \nA qualified finite-interior local candidate has explicit input/work limits and unavailable inference fields; see the method page for limitations and the unresolved source/availability disposition. This does not claim a global maximum or finite-sample coverage."
   ribbonIds:
   - btm7_3GLM_NB2
   onActions:
@@ -565,7 +565,7 @@ methods:
 - key: NormalPlot
   title: Normal Plot
   slug: normal-plot
-  short: "**Includes:** Rank methods: Blom, Rankit, Van der Waerden, Line fits: SPSS, OLS, R-style, Optional descriptive stats, selectable Normal Q-Q and Detrended Q-Q charts (development source, 04A.69).  \nCreate a normal probability plot to visually assess normality and identify deviations such as skewness or heavy tails."
+  short: "**Includes:** Blom, Rankit or Van der Waerden normal scores with SPSS, OLS or R-style quartile references; optional descriptive statistics. Ordinary Normal Q-Q is on by default and Detrended Q-Q is independently off by default. Detrended Y is the stored signed normal-score deviation from the selected reference, with zero as a descriptive reference, not a confidence band or new inference. Windows source; native layout/accessibility retest remains owner pending."
   ribbonIds:
   - btm2_5Normal
   onActions:
@@ -906,7 +906,7 @@ methods:
 - key: UnivariateOutliers
   title: Univariate Outliers
   slug: univariate-outliers
-  short: "**Includes:** Grubbs’ test (single outlier), Rosner / generalized ESD (multiple outliers).  \nGrubbs now includes the first admitted observation in its existing statistic; automatic original-measurement/ordinal plots show unique rejected identity and stored critical thresholds. Rosner and other options remain unchanged; chart-first owned output, native owner retest pending."
+  short: "**Includes:** Grubbs' single-outlier test and Rosner/generalized ESD for multiple outliers. Grubbs includes the first admitted observation and automatically plots stored extreme candidates separately from other observations; candidate/not-flagged status is distinct from a uniquely flagged outlier. Original admitted ordinals/source rows and stored critical thresholds are retained. Chart-first owned output; native owner retest pending."
   ribbonIds:
   - btm1_2Outliers
   onActions:
@@ -1046,7 +1046,7 @@ methods:
 - key: PassingBablokRegression
   title: Passing–Bablok Regression
   slug: passing-bablok-regression
-  short: "**Includes:** Passing–Bablok nonparametric linear regression for method comparison, slope/intercept estimates, confidence intervals, and robust handling of outliers.  \nUse when comparing two measurement methods without assuming normal errors or homoscedasticity."
+  short: "**Includes:** Classical or grouped Passing-Bablok method-comparison regression, stored slope/intercept intervals and fitted/identity references. The Windows dialog retains fixed 95% coefficient intervals and has no alpha control. Intervals containing intercept 0 and slope 1 do not establish equivalence or practical interchangeability; grouped intervals retain the existing block-model qualification."
   ribbonIds:
   - btn10_1PassingBablok
   onActions:

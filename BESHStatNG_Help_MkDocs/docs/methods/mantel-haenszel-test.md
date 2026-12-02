@@ -93,7 +93,7 @@ c_k & d_k
 1. In Excel ribbon: **BESH Stat NG → Analyse → Contingency Table Analysis → Mantel–Haenszel Test**
 2. Select the **2-column** stacked table range.
 3. On the **Options** tab, set **Alpha** for the pooled odds-ratio confidence interval.  
-   Default: **0.05** (95% confidence interval).
+   Initial value: **Global Settings → Default Alpha** (factory value **0.05**, giving a 95% confidence interval).
 4. Choose output location (new worksheet/workbook or output range).
 5. Click **Compute**.
 

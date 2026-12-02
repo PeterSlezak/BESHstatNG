@@ -1,6 +1,6 @@
 # 2x2 Table
 
-**Includes:** Pearson chi-square, Fisher's exact (two-sided, one-sided, mid-p), measures of nominal association (Cramer's V, Phi, Pearson's contingency coefficient), odds ratio (OR) with Woolf and Cornfield confidence intervals, risk ratio (RR) with confidence interval at the selected level, and Liddell's exact test for paired (matched) 2x2 tables with exact odds-ratio confidence interval at the selected level.  
+**Includes:** Pearson chi-square, Fisher's exact (two-sided, one-sided, mid-p), measures of nominal association (Cramer's V, Phi, Pearson's contingency coefficient), odds ratio (OR) with Woolf and conditional mid-p (Cornfield) confidence intervals, risk ratio (RR) with confidence interval at the selected level, and Liddell's exact test for paired (matched) 2x2 tables with exact odds-ratio confidence interval at the selected level.
 **Purpose:** Analyze a 2x2 contingency table with both significance tests and effect-size estimates.
 
 ## Overview
@@ -91,7 +91,7 @@ Select a 2×2 range in the worksheet that contains the four **counts** (no total
   Treats the 2×2 table as matched-pairs data and reports **Liddell’s exact test** (exact McNemar), a matched-pairs odds-ratio estimate based on discordant pairs, and an exact confidence interval at the selected level.
 - **Alpha**  
   Two-sided significance level used for the OR, RR, and Liddell confidence intervals.  
-  Default: **0.05** (95% confidence interval).
+  Initial value: **Global Settings → Default Alpha** (factory value **0.05**, giving a 95% confidence interval).
 
 ---
 
@@ -100,7 +100,7 @@ Select a 2×2 range in the worksheet that contains the four **counts** (no total
 2. Choose **Screen Data** (manual entry) or **Worksheet Data** (select a 2x2 range).
 3. Select the desired options (tests and effect sizes).
 4. Set **Alpha** for confidence intervals.  
-   Default: **0.05** (95% confidence interval).
+   Initial value: **Global Settings → Default Alpha** (factory value **0.05**, giving a 95% confidence interval).
 5. Choose an output location (new worksheet / workbook / range).
 6. Click **Compute**.
 

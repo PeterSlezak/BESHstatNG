@@ -15,7 +15,7 @@ request/report policy preserves the existing category/reference ordering and
 does not add an Office screen. Existing screenshots are unchanged and have not
 been revalidated against live Excel in this batch.
 
-Ordinal logistic regression (also called the **proportional-odds cumulative logit model**) is used when the outcome is **ordered categorical** (e.g., 1 < 2 < 3) and you want to relate that ordering to one or more predictors. BESHStatNG fits a cumulative logit model that estimates a set of **cutpoints** (thresholds between outcome levels) and a common set of **slope coefficients** for the predictors. The fitted coefficients are interpreted via **odds ratios**: for a one-unit increase in a predictor, the odds of being in category \(Y \le k\) (versus \(Y > k\)) change by a multiplicative factor \(\exp(\beta)\), assumed to be the same for all cutpoints \(k\) (the proportional-odds assumption). The add-in reports parameter estimates with standard errors, Wald \(Z\) tests, confidence intervals, odds ratios, model fit statistics (log-likelihood, likelihood-ratio test, information criteria, pseudo-\(R^2\)), optional residual diagnostics, and a classification table based on the highest predicted category probability.
+Ordinal logistic regression (also called the **proportional-odds cumulative logit model**) is used when the outcome is **ordered categorical** (e.g., 1 < 2 < 3) and you want to relate that ordering to one or more predictors. BESHStatNG fits a cumulative logit model that estimates a set of **cutpoints** (thresholds between outcome levels) and a common set of **slope coefficients** for the predictors. The fitted coefficients are interpreted via **odds ratios**: for a one-unit increase in a predictor, the odds of being above a cutpoint \(Y > k\) (versus \(Y \le k\)) change by a multiplicative factor \(\exp(\beta)\), assumed to be the same for all cutpoints \(k\) (the proportional-odds assumption). The add-in reports parameter estimates with standard errors, Wald \(Z\) tests, confidence intervals, odds ratios, model fit statistics (log-likelihood, likelihood-ratio test, information criteria, pseudo-\(R^2\)), optional residual diagnostics, and a classification table based on the highest predicted category probability.
 
 ## User interface
 
@@ -56,7 +56,7 @@ Current limitations:
 - **Max. IRLS iterations:** maximum Newton/IRLS iterations.
 - **Compute residuals:** outputs fitted probabilities and residual diagnostics.
 - **Covariance Matrix of Parameters:** outputs the estimated covariance matrix.
-- **Alpha:** two-sided significance level used for Wald confidence intervals. Default: **0.05** (95% confidence interval).
+- **Alpha:** two-sided significance level used for Wald confidence intervals. It starts from the saved Default alpha preference (otherwise 0.05), and can be changed in the dialog.
 - **Reference category:**
   - **Last** (default): uses the natural ascending order of outcome levels.
   - **First:** reverses the order (useful if you want the opposite cumulative direction).
@@ -182,21 +182,29 @@ For each slope coefficient \(\beta\) and each cutpoint \(\alpha\), the table rep
 - **CI Lower/Upper:** Wald confidence interval at the selected level (estimate $\pm$ $z_{1-\alpha/2}\,\mathrm{SE}$).
 
 Interpretation of slope coefficients:
-Holding other variables constant, increasing predictor \(x_r\) by one unit multiplies the cumulative odds by \(\exp(\beta_r)\):
+Holding other variables constant, increasing predictor \(x_r\) by one unit multiplies the lower-tail cumulative odds by \(\exp(-\beta_r)\), because the implemented cumulative logit is cutpoint minus linear predictor:
 
 $$
-\frac{P(Y\le c_k | x_r+1)/P(Y>c_k | x_r+1)}{P(Y\le c_k | x_r)/P(Y>c_k | x_r)} = \exp(\beta_r).
+\frac{P(Y\le c_k | x_r+1)/P(Y>c_k | x_r+1)}{P(Y\le c_k | x_r)/P(Y>c_k | x_r)} = \exp(-\beta_r).
 $$
 
-**Text interpretation.** For a one-unit increase in predictor \(x_r\) (holding all other predictors constant), the log-odds of being in category \(Y \le k\) rather than \(Y > k\) change by \(\beta_r\) for every cutpoint \(k\). Equivalently, the **odds ratio** is \(\exp(\beta_r)\): if \(\exp(\beta_r)>1\), higher values of \(x_r\) increase the odds of being in a **lower** (or equal) outcome category versus a higher category; if \(\exp(\beta_r)<1\), higher values of \(x_r\) decrease those odds (shifting probability toward **higher** categories). Under the **proportional-odds assumption**, the same \(\beta_r\) (and therefore the same odds ratio) applies across all cutpoints \(k\); the cutpoints \(\alpha_k\) shift the baseline category probabilities but do not change the predictor effect.
+**Text interpretation.** The coefficient table retains the fitted slope \(\beta_r\)
+and the OR table prints \(\exp(\beta_r)\). In the default ascending outcome
+order, that reported OR describes **higher-category versus lower-or-equal odds**.
+A positive slope shifts probability toward higher categories; the reciprocal
+\(\exp(-\beta_r)\) describes lower-or-equal versus higher odds. The same slope
+applies at every cutpoint. Choosing **Reference = First** reverses the modeled
+category order, so translate the direction back to the original outcome labels
+before interpreting the reported OR. Exponentiated cutpoints remain a different
+quantity and are not predictor odds ratios.
 
 Example (from this help page output):
 
 - **PARED (β = 1.0477, OR = 2.8510, 95% CI for OR: 1.6934 to 4.7999, p = 8.09×10⁻⁵).**  
-  Interpreting the proportional-odds model as reported by BESHStatNG: changing **PARED from 0 to 1** multiplies the odds of being in a **lower or equal** category \(Y \le k\) (vs. a higher category \(Y > k\)) by **2.85**, and this multiplier is the same for every cutpoint \(k\). In other words, \( \exp(1.0477) = 2.8510 \) indicates substantially higher cumulative odds of being in the lower outcome categories when PARED = 1 (holding PUBLIC and GPA fixed).
+  Interpreting the proportional-odds model as reported by BESHStatNG: changing **PARED from 0 to 1** multiplies the odds of being in a **higher** category \(Y > k\) (vs. a lower-or-equal category \(Y \le k\)) by **2.85**, and this multiplier is the same for every cutpoint \(k\). In other words, \( \exp(1.0477) = 2.8510 \) indicates higher odds of being above each cutpoint in the default ascending outcome order when PARED = 1 (holding PUBLIC and GPA fixed).
 
 - **GPA (β = 0.6157, OR = 1.8510, 95% CI for OR: 1.1106 to 3.0851, p = 0.0182).**  
-  A **1-point increase in GPA** multiplies the cumulative odds of \(Y \le k\) (vs. \(Y > k\)) by **1.85** for every cutpoint \(k\). This corresponds to about an **85% increase** in the cumulative odds of being in a lower (or equal) category, holding the other predictors constant.
+  A **1-point increase in GPA** multiplies the odds of \(Y > k\) (vs. \(Y \le k\)) by **1.85** for every cutpoint \(k\). This corresponds to about an **85% increase** in the odds of being above the cutpoint, holding the other predictors constant.
 
 
 ### 2) OR / Wald Chi-square table

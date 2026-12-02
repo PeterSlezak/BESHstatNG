@@ -7,6 +7,8 @@
 
 ## Overview
 
+This matched-binary **Q** procedure is distinct from the **Cochran C variance-outlier** option in [Homogeneity of Variance](homogeneity-of-variance.md#cochran-c-variance-outlier-test-04a60). Q compares success proportions across related conditions; C compares the largest variance among independent, equally replicated groups.
+
 Cochran’s Q test is the binary-outcome analogue of the Friedman test:
 
 - **Friedman**: repeated-measures test for **ordinal/continuous** outcomes (ranks within each block).
