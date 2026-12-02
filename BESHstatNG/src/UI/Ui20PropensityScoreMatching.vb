@@ -769,23 +769,40 @@ Public Class Ui20PropensityScoreMatching
         WriteResultTablesToWorksheet(wb, ws, New List(Of ResultTable) From {sourceTable})
 
         Try
-            graphics.PsmLovePlotExcel.AddProjectedChart(ws, projection)
+            CreateLovePlotAfterSource(sourceTable,
+                Function(column) CDbl(DirectCast(ws.Cells(1,column),Global.Microsoft.Office.Interop.Excel.Range).Left),
+                Sub(left) graphics.PsmLovePlotExcel.AddProjectedChart(ws,projection,left:=left))
             ws.Columns.AutoFit()
         Catch ex As Exception
             Dim warningTable As ResultTable = PsmFormattedResultTables.MatrixToResultTable(
                 "Love plot chart warning",
                 PsmResult.EmptyTable("The Love plot data were written, but the Excel chart could not be created: " & ex.Message))
-            WriteResultTablesToWorksheet(wb, ws, New List(Of ResultTable) From {warningTable})
+            WriteLovePlotWarningAfterSource(sourceTable,warningTable,
+                Sub(tables,startRow) WriteResultTablesToWorksheet(wb,ws,tables,startRow))
         End Try
     End Sub
 
-    Private Sub WriteResultTablesToWorksheet(wb As Global.Microsoft.Office.Interop.Excel.Workbook, ws As Global.Microsoft.Office.Interop.Excel.Worksheet, tables As List(Of ResultTable))
+    Friend Shared Sub CreateLovePlotAfterSource(sourceTable As ResultTable,readColumnLeft As Func(Of Integer,Double),draw As Action(Of Double))
+        If sourceTable Is Nothing OrElse readColumnLeft Is Nothing OrElse draw Is Nothing Then Throw New ArgumentNullException(NameOf(sourceTable))
+        'The pinned output sheet supplies the actual position after its source
+        'table has been written and autofitted. One blank column separates the chart.
+        Dim left=readColumnLeft(sourceTable.TotalCols+2)
+        If Double.IsNaN(left) OrElse Double.IsInfinity(left) OrElse left<0 Then Throw New InvalidOperationException("The Love plot position after its source table is unavailable.")
+        draw(left)
+    End Sub
+
+    Friend Shared Sub WriteLovePlotWarningAfterSource(sourceTable As ResultTable,warningTable As ResultTable,write As Action(Of List(Of ResultTable),Integer))
+        If sourceTable Is Nothing OrElse warningTable Is Nothing OrElse write Is Nothing Then Throw New ArgumentNullException(NameOf(sourceTable))
+        write(New List(Of ResultTable) From {warningTable},sourceTable.TotalRows+3)
+    End Sub
+
+    Private Sub WriteResultTablesToWorksheet(wb As Global.Microsoft.Office.Interop.Excel.Workbook, ws As Global.Microsoft.Office.Interop.Excel.Worksheet, tables As List(Of ResultTable),Optional startRow As Integer=1)
         If tables Is Nothing OrElse tables.Count = 0 Then Return
 
         Dim writeRes As New ExcelDnaResultWriter()
         writeRes.wb = wb
         writeRes.ws = ws
-        writeRes.setRowPointer(1)
+        writeRes.setRowPointer(startRow)
         writeRes.setColumnPointer(1)
 
         Dim rr As New ProcessListofResultTables(tables)

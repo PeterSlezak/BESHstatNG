@@ -658,4 +658,7 @@ echo ========================================================</PostBuildEvent>
       <SubType>Form</SubType>
     </Compile>
   </ItemGroup>
+  <ItemGroup>
+    <Compile Include="src\Graphics\ChartAccessibility.vb" />
+  </ItemGroup>
 </Project>

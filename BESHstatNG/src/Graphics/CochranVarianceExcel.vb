@@ -72,6 +72,7 @@ Namespace graphics
                 End With
                 chart.HasLegend=True : chart.Legend.Position=XlLegendPosition.xlLegendPositionBottom
                 chart.HasTitle=True : chart.ChartTitle.Text=spec.Title : chart.ChartTitle.Font.Size=12
+                ChartAccessibility.Apply(spec.AccessibleDescription(),Sub(value) shape.AlternativeText=value)
                 checkpoint() : chart.Refresh() : checkpoint()
                 Return chart
             Catch

@@ -2,6 +2,7 @@ Option Explicit On
 Option Strict Off
 Option Infer On
 Imports BESHStatNG.Core
+Imports BESHStatNG.Excel.Common
 Imports BESHStatNG.Excel.Common.ChartPreparation
 
 Imports System
@@ -255,12 +256,15 @@ Public NotInheritable Class BulletChartExcel
             ConfigureChartContainer(chart, resolvedAppearance)
             AttachOverlay(chart, result, resolvedAppearance)
             chart.Refresh()
+            ChartAccessibility.Apply(ChartSemanticDescription.Create(If(String.IsNullOrWhiteSpace(resolvedAppearance.ChartTitle), "Bullet chart", resolvedAppearance.ChartTitle), "Measure scale", "Measure",
+                "Actual bars, target markers and supplied qualitative ranges are descriptive; they are not confidence or control limits.", seriesNames:=Array.ConvertAll(result.Items, Function(item) item.MeasureLabel)), Sub(value) chartShape.AlternativeText = value)
             Return chart
-        Catch
+        Catch failure As Exception
             If chartShape IsNot Nothing Then
                 Try
                     chartShape.Delete()
-                Catch
+                Catch cleanup As Exception
+                    failure.Data("OwnedChartCleanupFailure") = cleanup
                 End Try
             End If
             Throw
@@ -632,6 +636,7 @@ Public NotInheritable Class BulletChartExcel
                                                            CSng(rowLayout.BandTop),
                                                            CSng(bandWidth),
                                                            CSng(layout.BandHeight))
+            ChartAccessibility.Apply(LegacyChartDescriptions.BulletBand(item, band), Sub(value) bandShape.AlternativeText = value)
             bandShape.Name = ShapePrefix & "Band_" &
                              (rowIndex + 1).ToString(CultureInfo.InvariantCulture) & "_" &
                              (bandIndex + 1).ToString(CultureInfo.InvariantCulture)
@@ -680,6 +685,7 @@ Public NotInheritable Class BulletChartExcel
                                                       CSng(barTop),
                                                       CSng(barWidth),
                                                       CSng(barHeight))
+        ChartAccessibility.Apply("Actual bar. " & LegacyChartDescriptions.BulletItem(item), Sub(value) barShape.AlternativeText = value)
         barShape.Name = ShapePrefix & "Actual_" & (rowIndex + 1).ToString(CultureInfo.InvariantCulture)
 
         With barShape.Fill
@@ -712,6 +718,7 @@ Public NotInheritable Class BulletChartExcel
         Dim y2 As Double = geometry.Y2
 
         Dim marker As Object = chartShapes.AddLine(CSng(x), CSng(y1), CSng(x), CSng(y2))
+        ChartAccessibility.Apply("Target marker. " & LegacyChartDescriptions.BulletItem(item), Sub(value) marker.AlternativeText = value)
         marker.Name = ShapePrefix & "Target_" & (rowIndex + 1).ToString(CultureInfo.InvariantCulture)
         With marker.Line
             .Visible = True

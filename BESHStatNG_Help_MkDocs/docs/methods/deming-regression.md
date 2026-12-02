@@ -595,3 +595,7 @@ A practical workflow is often to report both:
 Use headers X,Y,SDx,SDy in A1:D1. For complete X/Y pairs on rows 2 and 5, the observation-specific SD mode takes SDx/SDy from rows 2 and 5 too. Equal counts on different physical rows do not establish alignment; a missing SD on an admitted pair row is diagnosed. Whole-column and equivalent bounded roles use the same admitted data.
 
 See [whole-column selection, headers, size limits and output anchors](../data-selection.md#whole-columns-in-windows-dialogs). Native Excel selection/placement remains an owner check.
+
+## Chart meaning and access
+
+The chart keeps its prepared paired data and fitted/identity references. Named visible roles and the embedded object description identify these lines; a fitted line is not a confidence band. See [chart descriptions and host limits](../implementation-notes.md#chart-descriptions-and-host-limits).

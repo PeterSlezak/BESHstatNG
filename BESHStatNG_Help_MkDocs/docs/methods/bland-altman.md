@@ -967,3 +967,7 @@ So modest discrepancies are expected even when the high-level method is the same
 - [Sample Size – Agreement (Bland–Altman)](sample-size-bland-altman.md)
 - [Resampling in BESH Stat NG](resampling.md)
 - [Home](../index.md)
+
+## Chart meaning and access
+
+Visible role labels distinguish bias and limits of agreement. The stored limits are bias ±1.96 SD; selected alpha controls confidence intervals around those estimates, not the coverage defining the limits themselves. Limits of agreement are not ordinary confidence intervals. Original and repeated/means plot modes retain their existing measurements and direction. See [chart descriptions and host limits](../implementation-notes.md#chart-descriptions-and-host-limits).

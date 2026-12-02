@@ -246,18 +246,20 @@ Public Class Ui4Cox
                 .Range(.Cells(2, 5 + 3 * bh.Keys.Count), .Cells(1 + fitVarNames.Length, 5 + 3 * bh.Keys.Count)).Interior.Color = RGB(255, 255, 0)
             End With
 
-            graphics.CoxSurvivalPlotExcel.PlotCox(WriteRes.ws, Strata1Times, Strata1SurvProb, 100, 200)
+            Dim survivalChart As Microsoft.Office.Interop.Excel.Chart = graphics.CoxSurvivalPlotExcel.CreateCoxPlot(WriteRes.ws, Strata1Times, Strata1SurvProb, 100, 200)
+            If survivalChart IsNot Nothing Then graphics.CoxSurvivalPlotExcel.CompleteOwnedCoxPlot(
+                Sub()
 
             'add new series to adjusted survival curve chart
             Dim strXChartDataAddr As String, strYChartDataAddr As String
-            With AppGlobals.app.ActiveSheet
+            With WriteRes.ws
                 strXChartDataAddr = .Cells(2, 1).Address(RowAbsolute:=True, ColumnAbsolute:=True)
                 strYChartDataAddr = .Cells(2, 2 + 3 * bh.Keys.Count).Address(RowAbsolute:=True, ColumnAbsolute:=True)
                 strXChartDataAddr += ":" + .Cells(1 + Strata1Times.Length, 1).Address(RowAbsolute:=True, ColumnAbsolute:=True)
                 strYChartDataAddr += ":" + .Cells(1 + Strata1SurvProb.Length, 2 + 3 * bh.Keys.Count).Address(RowAbsolute:=True, ColumnAbsolute:=True)
             End With
 
-            With AppGlobals.app.ActiveSheet.ChartObjects(1).Chart
+            With survivalChart
                 .SeriesCollection.NewSeries
                 With .SeriesCollection(.SeriesCollection.count)
                     .Name = "=""Adjusted"""
@@ -265,6 +267,10 @@ Public Class Ui4Cox
                     .Values = "='Adjusted Curves'!" & strYChartDataAddr
                 End With
             End With
+
+                End Sub,
+                Sub(value) DirectCast(survivalChart.Parent, Microsoft.Office.Interop.Excel.ChartObject).ShapeRange.AlternativeText = value,
+                Sub() DirectCast(survivalChart.Parent, Microsoft.Office.Interop.Excel.ChartObject).Delete())
 
             'Residuals outputs
             AppGlobals.app.Worksheets.Add()

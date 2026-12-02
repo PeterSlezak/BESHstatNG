@@ -33,7 +33,11 @@ class Projection18SourceContracts(unittest.TestCase):
             self.assertIn('MultivariateComponentProjectionPolicy.' + family + '(', body)
             self.assertIn('WindowsMultivariateWorkflowAdapter.Write' + family + 'Data(', body)
             self.assertIn('projection.ToReport(', body)
-            self.assertIn('WindowsMultivariateWorkflowAdapter.Render' + family + '(projection,', body)
+            self.assertIn('WindowsMultivariateWorkflowAdapter.Render' + family + 'Captured(projection,', body)
+            self.assertIn(', reportWorkbook)', body)
+            self.assertIn('Dim reportWorkbook As Workbook = AppGlobals.app.Workbooks.Add()', body)
+            self.assertIn('.wb = reportWorkbook', body)
+            self.assertNotIn('AppGlobals.app.ActiveWorkbook', body)
             self.assertEqual(body.count('.Calculate('), 1)
             self.assertLess(body.index('.Calculate('), body.index('Write' + family + 'Data('))
             self.assertLess(body.index('Write' + family + 'Data('), body.index('.wrapResults()'))
@@ -54,11 +58,15 @@ class Projection18SourceContracts(unittest.TestCase):
         body = c.members(c.FORMS[1], text(c.FORMS[1]))['RunCA']
         for call in ['CaptureLabelledCa(data, RowLabels)', 'ConvertLabelledCaCounts(data, countInput)',
                      'MultivariateComponentProjectionPolicy.SimpleCa(', 'MultivariateComponentProjectionPolicy.CaReport(',
-                     'RenderCa(projection, ca)', 'RenderCa(projection, ca, WriteRes.ws)', 'rr.writeToSheet(WriteRes, True)']:
+                     'RenderCaAvailable(projection, ca, workbook:=DirectCast(WriteRes.ws.Parent, Workbook))',
+                     'RenderCaAvailable(projection, ca, WriteRes.ws)', 'rr.writeToSheet(WriteRes, True)']:
             self.assertIn(call, body)
         self.assertIn('AreaCheck(WriteRes.RowID, WriteRes.ColID', body)
         self.assertIn('Output range not empty! Overwrite?', body)
         self.assertLess(body.index('ca.Calculate()'), body.index('CaReport('))
+        self.assertIn('AppendCorrespondenceChartWarnings(projection, ca, res)', body)
+        self.assertLess(body.index('AppendCorrespondenceChartWarnings('), body.index('AreaCheck('))
+        self.assertLess(body.index('rr.writeToSheet('), body.index('RenderCaAvailable('))
 
     def test_unlabelled_failure_is_not_bypassed_and_patch_is_unapplied(self):
         old = c.members(c.FORMS[1], c.original(c.FORMS[1]))['RunCA']

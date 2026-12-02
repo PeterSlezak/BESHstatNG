@@ -466,3 +466,7 @@ Use a line chart when precise values and a conventional numeric Y axis are more 
 - [Box and Whiskers](box-and-whiskers.md)
 - [Export Chart](../export-chart.md)
 - [Home](../index.md)
+
+## Chart meaning and access
+
+The description identifies the stored category/series roles. Kite widths are descriptive values on the existing scale, not confidence regions or significance decisions. Existing missing-value gaps and direct labels remain unchanged. See [chart descriptions and host limits](../implementation-notes.md#chart-descriptions-and-host-limits).

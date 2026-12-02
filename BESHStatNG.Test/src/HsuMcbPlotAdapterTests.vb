@@ -11,7 +11,7 @@ Imports Microsoft.VisualStudio.TestTools.UnitTesting
 Public Class HsuMcbPlotAdapterTests
     <TestMethod>
     Public Sub ShippingMcbEntryUsesTheSameManagedRecordedStandardPipeline()
-        Dim method=GetType(graphics.MultipleComparisonPlotExcel).GetMethod("AddHsuMcbData",Reflection.BindingFlags.Static Or Reflection.BindingFlags.NonPublic)
+        For Each method In GetType(graphics.MultipleComparisonPlotExcel).GetMethods(Reflection.BindingFlags.Static Or Reflection.BindingFlags.NonPublic).Where(Function(candidate) candidate.Name="AddHsuMcbData")
         Dim bytes=method.GetMethodBody().GetILAsByteArray(),found=False
         For i=0 To bytes.Length-5
             If bytes(i)<>&H28 Then Continue For
@@ -21,6 +21,7 @@ Public Class HsuMcbPlotAdapterTests
             End Try
         Next
         Assert.IsTrue(found)
+        Next
     End Sub
     <DataTestMethod> <DataRow(True,.05)> <DataRow(False,.05)> <DataRow(True,.01)> <DataRow(False,.01)>
     Public Sub ActualMcpCommandsKeepAllRowsExactAsymmetricErrorsTitlesStylesAndStack(highest As Boolean,alpha As Double)
@@ -44,7 +45,7 @@ Public Class HsuMcbPlotAdapterTests
         Assert.AreEqual(4,zero.Format.Line.DashStyle)
         Assert.IsFalse(shape.Chart.HasLegend)
         Assert.AreEqual(-4142,shape.Chart.Y.TickLabelPosition)
-        Assert.AreEqual(ComparisonChartPolicy.BuildTitle(data),shape.Chart.ChartTitle.Text)
+        Assert.AreEqual(ComparisonChartPolicy.BuildTitle(data) & vbLf & "Constrained zero bounds are not equivalence",shape.Chart.ChartTitle.Text)
         Assert.AreEqual("Mean minus best of other means",shape.Chart.X.AxisTitle.Text)
         CollectionAssert.AreEqual(New Double(){0,0},DirectCast(zero.XValues,Double()))
         Assert.AreEqual(prepared.BoundSpec.Scale.Min,shape.Chart.X.MinimumScale)

@@ -377,3 +377,7 @@ The chart is placed after actual output/preceding plot extents with a 24-point g
 
 
 Cochran maximum identities are compared from exact sufficient statistics of the admitted binary64 observations, so row permutations and mathematically exact ties retain every maximum without a display tolerance. Distinct variances that round to the same stored maximum produce an explicit unavailable diagnostic. ANOVA and standalone reports each prepare Cochran once and reuse it for tables and points. The selected standalone chart route guards source before acquisition and keeps the destination valid through consent/write/draw. It has no user Cancel button; synchronous calls cannot be interrupted, while close/disposal/stale state is checked at boundaries. ANOVA retains its existing cancellation lifecycle.
+
+## Chart meaning and access
+
+The Cochran C chart plots unbiased group variances in squared measurement units. The overall sample variance (N−1, descriptive) and alpha-dependent critical raw variance are separate named lines. A square/max identifies an observed maximum; a diamond/FLAG identifies a stored statistical flag, including exact tied maxima. The portable SVG uses the same redundant labels and glyphs. Unavailable inference or an unrepresentable chart leaves valid report components available. See [chart descriptions and host limits](../implementation-notes.md#chart-descriptions-and-host-limits).

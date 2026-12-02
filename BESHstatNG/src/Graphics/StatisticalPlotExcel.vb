@@ -59,7 +59,8 @@ Public NotInheritable Class StatisticalPlotExcel
             Sub(owned) owned.Chart.Refresh(),
             Sub(owned) owned.CaptureDimensions(),
             Sub(owned) owned.Delete(),
-            AddressOf LogCleanupFailure)
+            AddressOf LogCleanupFailure,
+            Sub(owned, description) owned.ApplyDescription(description))
     End Function
 
     Private Shared Sub BindSeries(series As Series, prepared As StatisticalPlotSeries)
@@ -139,7 +140,8 @@ Public NotInheritable Class StatisticalPlotExcel
         initialize As Action(Of TOwned), newSeries As Func(Of TOwned, TSeries),
         bind As Action(Of TSeries, StatisticalPlotSeries), configure As Action(Of TOwned, StatisticalPlotSpec),
         finish As Action(Of TOwned), captureDimensions As Action(Of TOwned), discard As Action(Of TOwned),
-        Optional cleanupFailure As Action(Of Exception) = Nothing) As TOwned
+        Optional cleanupFailure As Action(Of Exception) = Nothing,
+        Optional describe As Action(Of TOwned, String) = Nothing) As TOwned
         If spec Is Nothing Then Throw New ArgumentNullException(NameOf(spec))
         If Not spec.Available Then Throw New InvalidOperationException(spec.Diagnostic)
         If allocate Is Nothing OrElse initialize Is Nothing OrElse newSeries Is Nothing OrElse bind Is Nothing OrElse
@@ -157,6 +159,7 @@ Public NotInheritable Class StatisticalPlotExcel
                 bind(series, prepared)
             Next
             configure(owned, spec)
+            If describe IsNot Nothing Then describe(owned, ChartSemanticDescription.ForStatisticalPlot(spec))
             finish(owned)
             captureDimensions(owned)
             Return owned
@@ -241,6 +244,10 @@ Public NotInheritable Class OwnedStatisticalChart
             Return _height
         End Get
     End Property
+
+    Friend Sub ApplyDescription(description As String)
+        ChartAccessibility.Apply(description, Sub(text) _shape.AlternativeText = text)
+    End Sub
 
     Friend Sub CaptureDimensions()
         Dim dimensions = StatisticalPlotExcel.ValidateDimensions({CDbl(_shape.Width), CDbl(_shape.Height)})

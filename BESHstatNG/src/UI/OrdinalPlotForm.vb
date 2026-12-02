@@ -33,7 +33,7 @@ Partial Public Class Ui0OneRefeditMulticol
     End Function
 
     Private Function OrdinalPlotStamp() As String
-        Return String.Join("|", {CStr(Me.Tag), Me.RefEdit1.Address, Me.RefEditOutput.Address,
+        Return String.Join("|", {CStr(Me.Tag), Me.RefEdit1.Address, If(Me.optWorkbook.Checked OrElse Me.optWorksheet.Checked, "", Me.RefEditOutput.Address),
             Me.optOutputRange.Checked.ToString(), Me.optWorksheet.Checked.ToString(), Me.optWorkbook.Checked.ToString(),
             Me.ckNominalAssociation.Checked.ToString(), Me.ckFFH.Checked.ToString(), Me.ckOrdinal.Checked.ToString(),
             Me.ckCochranArmitage.Checked.ToString(), Me.spinBtnAlphaICC.Value.ToString(CultureInfo.InvariantCulture)})
@@ -43,14 +43,14 @@ Partial Public Class Ui0OneRefeditMulticol
         If ordinalPlotRunning Then Throw New InvalidOperationException("An ordinal-association plot analysis is already running on this form.")
         ordinalPlotRunning = True
         Try
+            Dim outputKind = If(Me.optWorkbook.Checked, 2, If(Me.optWorksheet.Checked, 1, 0))
             Dim stamp = OrdinalPlotStamp(), sourceAddress = Me.RefEdit1.InputAddress()
-            Dim sourceContext = Me.RefEdit1.ExcelWorkBook, outputContext = Me.RefEditOutput.ExcelWorkBook
+            Dim sourceContext = Me.RefEdit1.ExcelWorkBook, outputContext = If(outputKind = 0, Me.RefEditOutput.ExcelWorkBook, Nothing)
             Dim selectedInputCheck = WindowsInputRanges.CaptureInputContext({Me.RefEdit1})
             Dim sourceSheet = WorksheetFromRefAdress(sourceAddress, sourceContext)
-            Dim outputKind = If(Me.optWorkbook.Checked, 2, If(Me.optWorksheet.Checked, 1, 0))
             Dim current As Func(Of Boolean) = Function()
                                                  If Me.IsDisposed OrElse Not ordinalPlotRunning OrElse stamp <> OrdinalPlotStamp() OrElse
-                                                     Not Object.ReferenceEquals(sourceContext, Me.RefEdit1.ExcelWorkBook) OrElse Not Object.ReferenceEquals(outputContext, Me.RefEditOutput.ExcelWorkBook) Then Return False
+                                                     Not Object.ReferenceEquals(sourceContext, Me.RefEdit1.ExcelWorkBook) OrElse (outputKind = 0 AndAlso Not Object.ReferenceEquals(outputContext, Me.RefEditOutput.ExcelWorkBook)) Then Return False
                                                  Try
                                                      selectedInputCheck()
                                                  Catch ex As ArgumentException

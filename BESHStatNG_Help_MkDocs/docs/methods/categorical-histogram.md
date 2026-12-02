@@ -945,3 +945,7 @@ Use the Group and Value columns of the [eight-value example](../assets/data/raw-
 All five selections continue through the existing CategoricalHistogramExcel.AddChart path and retain palette/gap/overlap/legend options. Sign changes are rendering only; portable counts/densities/percentages stay positive. Density uses the actual raw nominal width even for one bin. Summing raw group counts equals the pooled ordinary raw histogram. There is no new categorical spill UDF. The legacy categorical series-binding commands are preserved as requested; managed numerical/command receipts are not native pixel acceptance.
 
 Raw excessive/collapsed/nonfinite geometry is unavailable with a clear diagnostic. Pretty On retains its prior invalid-data limitations. Native Excel/COM/browser/WASM NOT_RUN by Codex. Owner should retest all five selections, unequal/missing groups, group swaps, both layouts/whole vs bounded input, nondefault output, all four rules and both pretty settings, while preserving the prior automatic MW chart.
+
+## Chart meaning and access
+
+Read the selected frequency, percent or density normalization and orientation. Comparative horizontal charts put percentage on the horizontal value axis and measurement bins on the vertical category axis; comparative vertical charts retain the opposite physical orientation. Group names and pooled stored edges are retained. Overlapping distributions are not evidence of statistical equivalence. See [chart descriptions and host limits](../implementation-notes.md#chart-descriptions-and-host-limits).

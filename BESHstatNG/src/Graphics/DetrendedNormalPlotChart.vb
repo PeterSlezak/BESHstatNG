@@ -500,6 +500,9 @@ Namespace graphics
 
                     ApplyTitles(ch, plan)
                 End With
+                ChartAccessibility.Apply(Global.BESHStatNG.Excel.Common.ChartSemanticDescription.Create(plan.ChartTitle & " / " & plan.ChartSubtitle,
+                    plan.XAxisTitle,plan.YAxisTitle,"Descriptive signed deviation: stored normal score minus the selected reference value at observed x. Zero reference means zero deviation; no confidence band or normality-test decision is plotted."),
+                    Sub(value) shape.AlternativeText=value)
                 Return ch.Parent
             Catch
                 Try
@@ -513,7 +516,6 @@ Namespace graphics
         ' Separate method because a Try block cannot contain On Error statements.
         Private Shared Sub ApplyTitles(ch As Chart, plan As DetrendedNormalPlotPlan)
             With ch
-                On Error Resume Next
                 .Axes(XlAxisType.xlValue, XlAxisGroup.xlPrimary).HasTitle = False
                 .Axes(XlAxisType.xlValue, XlAxisGroup.xlPrimary).HasTitle = True
                 .Axes(XlAxisType.xlValue, XlAxisGroup.xlPrimary).AxisTitle.Text = plan.YAxisTitle
@@ -523,7 +525,6 @@ Namespace graphics
                 .HasTitle = False
                 .HasTitle = True
                 .ChartTitle.Text = plan.ChartTitle & vbLf & plan.ChartSubtitle
-                On Error GoTo 0
             End With
         End Sub
     End Class

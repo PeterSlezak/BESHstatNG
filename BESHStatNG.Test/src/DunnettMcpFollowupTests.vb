@@ -13,7 +13,7 @@ Public Class DunnettMcpFollowupTests
     Public Sub BothShippingEntriesDelegateToTheRecordedCommonPipeline()
         Dim owner=GetType(graphics.MultipleComparisonPlotExcel)
         For Each name In {"AddPlot","AddDunnettData"}
-            Dim method=owner.GetMethod(name,Reflection.BindingFlags.Static Or Reflection.BindingFlags.Public Or Reflection.BindingFlags.NonPublic)
+            For Each method In owner.GetMethods(Reflection.BindingFlags.Static Or Reflection.BindingFlags.Public Or Reflection.BindingFlags.NonPublic).Where(Function(candidate) candidate.Name=name)
             Dim bytes=method.GetMethodBody().GetILAsByteArray(),found=False
             For i=0 To bytes.Length-5
                 If bytes(i)<>&H28 Then Continue For
@@ -23,6 +23,7 @@ Public Class DunnettMcpFollowupTests
                 End Try
             Next
             Assert.IsTrue(found,name & " must use the same command pipeline exercised by managed drawings.")
+            Next
         Next
     End Sub
     Public Class DunnettPlotErrorBars
@@ -38,11 +39,36 @@ Public Class DunnettMcpFollowupTests
     End Class
     Public Class DunnettPlotPoint
         Public Property HasDataLabel As Boolean
+        Public FailMarker As Boolean
+        Public MarkerWrites As Integer
+        Private marker As Integer
+        Public Property MarkerStyle As Integer
+            Get
+                Return marker
+            End Get
+            Set(value As Integer)
+                MarkerWrites+=1
+                If FailMarker Then Throw New InvalidOperationException("injected point marker fault")
+                marker=value
+            End Set
+        End Property
         Public Property DataLabel As New DunnettPlotLabel
     End Class
     Public Class DunnettPlotLabel
         Inherits DunnettPlotTitle
+        Public FailPosition As Boolean
+        Public PositionWrites As Integer
+        Private positionValue As Integer
         Public Property Position As Integer
+            Get
+                Return positionValue
+            End Get
+            Set(value As Integer)
+                PositionWrites+=1
+                If FailPosition Then Throw New InvalidOperationException("injected label position fault")
+                positionValue=value
+            End Set
+        End Property
     End Class
     Public Class DunnettPlotAxis
         Public Property MinimumScale As Double
@@ -51,15 +77,26 @@ Public Class DunnettMcpFollowupTests
         Public Property CrossesAt As Double
         Public Property HasTitle As Boolean
         Public Property HasMajorGridlines As Boolean
+        Public Property MajorUnitIsAuto As Boolean
+        Public Property ReversePlotOrder As Boolean
         Public Property TickLabelPosition As Integer
         Public Property AxisTitle As New DunnettPlotTitle
         Public Property MajorGridlines As New DunnettPlotGrid
     End Class
     Public Class DunnettPlotGrid
         Public Deleted As Boolean
+        Public Property Border As New SemanticChartBorder
         Public Sub Delete()
             Deleted=True
         End Sub
+    End Class
+    Public Class SemanticChartBorder
+        Public Property Color As Integer
+        Public Property Weight As Integer
+    End Class
+    Public Class SemanticChartLegend
+        Public Property Position As Integer
+        Public Property Font As New FriedmanPlotsAdapterTests.FriedmanPlotStyleFont
     End Class
     Public Class DunnettPlotSeries
         Public Property Name As String
@@ -70,19 +107,24 @@ Public Class DunnettMcpFollowupTests
         Public Property MarkerSize As Integer
         Public Property MarkerForegroundColor As Integer
         Public Property MarkerBackgroundColor As Integer
+        Public Property Border As New SemanticChartBorder
         Public Property Format As New DunnettPlotFormat
         Public Property ErrorBars As New DunnettPlotErrorBars
         Public Plus As Double(), Minus As Double(), Direction As Integer, Include As Integer, ErrorType As Integer
         Public FailLabel As Boolean
+        Public FailLabelPosition As Boolean
+        Public FailMarker As Boolean
         Public ReadOnly Labels As New List(Of DunnettPlotPoint)
         Public Sub ErrorBar(Direction As Integer, Include As Integer, Type As Integer, Amount As Object, MinusValues As Object)
             Me.Direction=Direction : Me.Include=Include : ErrorType=Type
             Plus=DirectCast(Amount,Double()) : Minus=DirectCast(MinusValues,Double())
         End Sub
+        Public Sub ApplyDataLabels()
+        End Sub
         Public Function Points(Optional index As Integer=0) As Object
             If FailLabel Then Throw New InvalidOperationException("injected label fault")
             If index=0 Then Return New DunnettPlotPointCount With {.Count=DirectCast(XValues,Double()).Length}
-            While Labels.Count<index : Labels.Add(New DunnettPlotPoint) : End While
+            While Labels.Count<index : Labels.Add(New DunnettPlotPoint With {.FailMarker=FailMarker,.DataLabel=New DunnettPlotLabel With {.FailPosition=FailLabelPosition}}) : End While
             Return Labels(index-1)
         End Function
     End Class
@@ -90,28 +132,32 @@ Public Class DunnettMcpFollowupTests
         Public Property Count As Integer
     End Class
     Public Class DunnettPlotSeriesCollection
+        Public FailLabelsForAllSeries As Boolean
         Public ReadOnly Items As New List(Of DunnettPlotSeries)
         Public FailLabel As Boolean
+        Public FailLabelPosition As Boolean
+        Public FailMarker As Boolean
         Public ReadOnly Property Count As Integer
             Get
                 Return Items.Count
             End Get
         End Property
         Public Sub NewSeries()
-            Items.Add(New DunnettPlotSeries With {.FailLabel=FailLabel AndAlso Items.Count=0})
+            Items.Add(New DunnettPlotSeries With {.FailLabel=FailLabel AndAlso (Items.Count=0 OrElse FailLabelsForAllSeries),.FailLabelPosition=FailLabelPosition AndAlso Items.Count=0,.FailMarker=FailMarker AndAlso Items.Count=0})
         End Sub
     End Class
     Public Class DunnettPlotChart
         Public Property ChartType As Integer
         Public Property HasLegend As Boolean=True
         Public Property HasTitle As Boolean
+        Public Property Legend As New SemanticChartLegend
         Public Property ChartTitle As New DunnettPlotTitle
         Public ReadOnly Collection As New DunnettPlotSeriesCollection
         Public ReadOnly X As New DunnettPlotAxis, Y As New DunnettPlotAxis
         Public Function SeriesCollection(Optional index As Integer=0) As Object
             Return If(index=0,DirectCast(Collection,Object),Collection.Items(index-1))
         End Function
-        Public Function Axes(type As Integer,group As Integer) As DunnettPlotAxis
+        Public Function Axes(type As Integer,Optional group As Integer=1) As DunnettPlotAxis
             Assert.AreEqual(1,group)
             Return If(type=1,X,Y)
         End Function
@@ -122,8 +168,25 @@ Public Class DunnettMcpFollowupTests
         Public Property Width As Single
         Public Property Height As Single
         Public Property Chart As New DunnettPlotChart
+        Private alternative As String=""
+        Public FailAlternativeText As Boolean
+        Public AlternativeTextWrites As Integer
+        Public DeleteCount As Integer
+        Public Property AlternativeText As String
+            Get
+                Return alternative
+            End Get
+            Set(value As String)
+                AlternativeTextWrites+=1
+                If FailAlternativeText Then Throw New InvalidOperationException("injected alternative text fault")
+                alternative=value
+            End Set
+        End Property
         Public Deleted As Boolean
+        Public FailDelete As Boolean
         Public Sub Delete()
+            DeleteCount+=1
+            If FailDelete Then Throw New InvalidOperationException("injected owned delete fault")
             Deleted=True
         End Sub
     End Class
@@ -151,8 +214,8 @@ Public Class DunnettMcpFollowupTests
         Assert.AreEqual(4,zero.Format.Line.DashStyle)
         CollectionAssert.AreEqual(New Double(){0,0},DirectCast(zero.XValues,Double()))
         Assert.IsFalse(shape.Chart.HasLegend)
-        Assert.AreEqual("Dunnett Simultaneous " & ((1-alpha)*100).ToString("0") & "% CIs" & vbLf & "Differences of Means",shape.Chart.ChartTitle.Text)
-        Assert.AreEqual("Difference of means",shape.Chart.X.AxisTitle.Text)
+        Assert.AreEqual("Two-sided single-step Dunnett simultaneous " & ((1-alpha)*100).ToString("0") & "% CIs" & vbLf & "Treatment minus control; null = 0",shape.Chart.ChartTitle.Text)
+        Assert.AreEqual("Treatment minus control",shape.Chart.X.AxisTitle.Text)
         For i=0 To data.Estimates.Length-1
             Dim row=prepared.Result.Comparisons(i)
             Assert.AreEqual(row.Difference,DirectCast(points.XValues,Double())(i))

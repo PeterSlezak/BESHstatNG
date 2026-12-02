@@ -2,6 +2,7 @@ Option Explicit On
 Option Strict Off
 Option Infer On
 Imports BESHStatNG.Core
+Imports BESHStatNG.Excel.Common
 Imports BESHStatNG.Excel.Common.ChartPreparation
 
 Imports System
@@ -295,12 +296,15 @@ Public NotInheritable Class SankeyPlotExcel
             ConfigureChartContainer(chart, resolvedAppearance)
             AttachOverlay(chart, result, resolvedAppearance)
             chart.Refresh()
+            ChartAccessibility.Apply(ChartSemanticDescription.Create(If(String.IsNullOrWhiteSpace(resolvedAppearance.ChartTitle), "Sankey plot", resolvedAppearance.ChartTitle), "Source to target stage", "Flow weight",
+                "Ribbon width represents the stored flow weight between the named source and target nodes; it is not confidence or significance.", seriesNames:=result.StageNames), Sub(value) chartShape.AlternativeText = value)
             Return chart
-        Catch
+        Catch failure As Exception
             If chartShape IsNot Nothing Then
                 Try
                     chartShape.Delete()
-                Catch
+                Catch cleanup As Exception
+                    failure.Data("OwnedChartCleanupFailure") = cleanup
                 End Try
             End If
             Throw
@@ -787,6 +791,7 @@ Public NotInheritable Class SankeyPlotExcel
                          CSng(sourceX), CSng(sourceTop))
 
         Dim ribbonShape As Object = builder.ConvertToShape()
+        ChartAccessibility.Apply(LegacyChartDescriptions.SankeyLink(sourceNode, targetNode, link), Sub(value) ribbonShape.AlternativeText = value)
         ribbonShape.Name = ShapePrefix & "Ribbon_" & (linkIndex + 1).ToString(CultureInfo.InvariantCulture)
 
         Dim ribbonColor As Integer
@@ -839,6 +844,7 @@ Public NotInheritable Class SankeyPlotExcel
                                                        CSng(nodeTop),
                                                        CSng(appearance.NodeWidth),
                                                        CSng(nodeHeight))
+        ChartAccessibility.Apply(LegacyChartDescriptions.SankeyNode(node), Sub(value) nodeShape.AlternativeText = value)
         nodeShape.Name = ShapePrefix & "Node_" & (nodeIndex + 1).ToString(CultureInfo.InvariantCulture)
 
         With nodeShape.Fill

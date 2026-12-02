@@ -159,12 +159,12 @@ Let \(y_{(1)} \le \dots \le y_{(n)}\) be the sorted sample and \(m\) its median.
 \text{Lower}_i = m - y_{(i)}, \qquad \text{Upper}_i = y_{(n-i+1)} - m.
 \]
 
-The plot places points \((\text{Lower}_i,\text{Upper}_i)\) and overlays a 45° reference line \(y=x\).
+The plot places points \((\text{Upper}_i,\text{Lower}_i)\): horizontal X is **Upper distance to median** and vertical Y is **Lower distance to median**. It overlays the descriptive reference line \(y=x\).
 
 **Interpretation**
 
 - Points close to the 45° line → data are close to symmetric.
-- Systematic deviation from the line indicates asymmetry; the direction is consistent with the sign of \(\bar x - m\) (and the test statistic).
+- Below the line, the plotted upper-tail distance exceeds its paired lower-tail distance; above the line the reverse holds. The plot is descriptive; use the separate test report for inference.
 
 ---
 
@@ -244,3 +244,7 @@ BESHStatNG reports the **asymptotic normal-approximation** p-value (two-sided), 
 - [Normality Tests](normality-tests.md)
 - [Descriptive Statistics](descriptive-statistics.md)
 - [Box and Whiskers](box-and-whiskers.md)
+
+## Chart meaning and access
+
+The chart uses the existing stored upper/lower distances and a descriptive equality line; it adds no confidence interval or decision threshold. Its labels and object description identify horizontal upper-tail and vertical lower-tail distances. The dialog keeps the chart on the captured report worksheet and retires only its newly owned shape if required rendering fails. Native label/theme/alternative-text observations remain owner checks. See [chart descriptions and host limits](../implementation-notes.md#chart-descriptions-and-host-limits).

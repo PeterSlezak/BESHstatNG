@@ -1040,3 +1040,7 @@ For most plots, jitter around **0.01 to 0.08** is sufficient. Larger values shou
 - [Box and Whiskers](box-and-whiskers.md)
 - [Export Chart](../export-chart.md)
 - [Home](../index.md)
+
+## Chart meaning and access
+
+The description names first/second measurements, source-record/group order and descriptive connecting lines. Existing jitter and label options remain unchanged. The connections do not imply confidence intervals or statistical significance. See [chart descriptions and host limits](../implementation-notes.md#chart-descriptions-and-host-limits).

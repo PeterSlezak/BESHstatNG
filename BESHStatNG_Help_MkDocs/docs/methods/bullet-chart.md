@@ -1170,3 +1170,7 @@ When preparing several charts for repeated reporting, keep the palette, directio
 - [Box and Whiskers](box-and-whiskers.md)
 - [Export Chart](../export-chart.md)
 - [Home](../index.md)
+
+## Chart meaning and access
+
+Bars identify actual values, target markers identify supplied targets, and qualitative bands identify supplied descriptive ranges. Bands are not confidence/control limits and do not invent a favorable/unfavorable decision. The embedded chart and its native shapes carry semantic descriptions using the prepared measure identities. See [chart descriptions and host limits](../implementation-notes.md#chart-descriptions-and-host-limits).

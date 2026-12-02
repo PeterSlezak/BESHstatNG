@@ -649,3 +649,7 @@ orientation is retained rather than inferred from a plot label.
 - [2x2 Table](2x2-table.md)
 - [Mantel-Haenszel Test](mantel-haenszel-test.md)
 - [Home](../index.md)
+
+## Chart meaning and access
+
+Ordinal-association intervals use the stored Kendall tau-b/tau-c, Gamma and columns-dependent Somers D direction on a linear axis with no-effect reference 0. Wald endpoints outside [−1,1] remain visible. Missing intervals remain unavailable rather than becoming zero. New Worksheet/New Workbook ignore the disabled output range and retain the captured owner. See [chart descriptions and host limits](../implementation-notes.md#chart-descriptions-and-host-limits).

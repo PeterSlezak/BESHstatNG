@@ -489,3 +489,7 @@ are a preserved actual Core capture, not an independent coverage validation. At 
 - [R×C Table](rxc-table.md)
 - [Mantel-Haenszel Test](mantel-haenszel-test.md)
 - [Home](../index.md)
+
+## Chart meaning and access
+
+Odds-ratio and risk-ratio charts keep their method-specific stored interval endpoints on a logarithmic ratio axis with no-effect reference 1. Conditional mid-p coverage qualifications remain part of the description. Unavailable, zero, infinite or unrepresentable endpoints are not replaced with invented finite values. New Worksheet uses the selected data workbook; New Workbook ignores the disabled output field. Explicit Output Range retains strict bounded-address validation. See [chart descriptions and host limits](../implementation-notes.md#chart-descriptions-and-host-limits).

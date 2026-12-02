@@ -1,4 +1,5 @@
 Option Explicit On
+Imports System
 Imports BESHStatNG.Core
 Imports BESHStatNG.Core.Multivariate
 
@@ -26,6 +27,10 @@ Namespace graphics
         ''' Creates a scree plot of the initial factor-analysis eigenvalue profile.
         ''' </summary>
         Public Shared Sub ScreePlot(model As Global.BESHStatNG.Core.Multivariate.FactorAnalysis)
+            ScreePlotCaptured(model, Function() DirectCast(AppGlobals.app.ActiveWorkbook.Charts.Add(), Chart))
+        End Sub
+
+        Friend Shared Sub ScreePlotCaptured(model As Global.BESHStatNG.Core.Multivariate.FactorAnalysis, create As Func(Of Object))
             If model Is Nothing Then Throw New ArgumentNullException(NameOf(model))
 
             Dim initialEigenvalues() As Double = model.InitialEigenvalues
@@ -34,8 +39,9 @@ Namespace graphics
             Dim factorAxis() As Integer = MultivariatePlotGeometry.ComponentAxis(initialEigenvalues.Length)
             Dim initialPct() As Double = MultivariatePlotGeometry.InitialFactorPercent(initialEigenvalues, model.WorkingMatrix)
 
-            AppGlobals.app.Charts.Add()
-            With AppGlobals.app.ActiveWorkbook.ActiveChart
+            OwnedChartSheet.Render(create,
+                Sub(figure)
+            With figure
                 .Name = MultivariateChartPresentation.ScreeName
                 .ChartType = XlChartType.xlXYScatter
 
@@ -84,12 +90,17 @@ Namespace graphics
                 .ChartTitle.Font.Size = 18
                 .ChartTitle.Font.Bold = True
             End With
+                End Sub)
         End Sub
 
         ''' <summary>
         ''' Creates a 2D scatter plot of variable loadings on the first two retained factors.
         ''' </summary>
         Public Shared Sub LoadingPlot2D(model As Global.BESHStatNG.Core.Multivariate.FactorAnalysis)
+            LoadingPlot2DCaptured(model, Function() DirectCast(AppGlobals.app.ActiveWorkbook.Charts.Add(), Chart))
+        End Sub
+
+        Friend Shared Sub LoadingPlot2DCaptured(model As Global.BESHStatNG.Core.Multivariate.FactorAnalysis, create As Func(Of Object))
             If model Is Nothing Then Throw New ArgumentNullException(NameOf(model))
             If model.PatternMatrix Is Nothing OrElse model.NumberOfFactors < 2 Then Exit Sub
 
@@ -106,8 +117,9 @@ Namespace graphics
             Dim udAxisX As ChartAxisScaleResult = axes.X
             Dim udAxisY As ChartAxisScaleResult = axes.Y
 
-            AppGlobals.app.Charts.Add()
-            With AppGlobals.app.ActiveWorkbook.ActiveChart
+            OwnedChartSheet.Render(create,
+                Sub(figure)
+            With figure
                 .Name = MultivariateChartPresentation.FactorLoading2DName
                 .ChartType = XlChartType.xlXYScatter
 
@@ -202,12 +214,17 @@ Namespace graphics
                 .ChartTitle.Font.Size = 18
                 .ChartTitle.Font.Bold = True
             End With
+                End Sub)
         End Sub
 
         ''' <summary>
         ''' Creates a 3D scatter plot of variable loadings on the first three retained factors.
         ''' </summary>
         Public Shared Sub LoadingPlot3D(model As Global.BESHStatNG.Core.Multivariate.FactorAnalysis)
+            LoadingPlot3DCaptured(model, Function() DirectCast(AppGlobals.app.ActiveWorkbook.Charts.Add(), Chart))
+        End Sub
+
+        Friend Shared Sub LoadingPlot3DCaptured(model As Global.BESHStatNG.Core.Multivariate.FactorAnalysis, create As Func(Of Object))
             If model Is Nothing Then Throw New ArgumentNullException(NameOf(model))
             If model.PatternMatrix Is Nothing OrElse model.NumberOfFactors < 3 Then Exit Sub
 
@@ -230,7 +247,7 @@ Namespace graphics
                 .ScaleAxis(False)
                 .settingsInputs(True, True, True)
                 .SetDataLabels(model.VariableNames)
-                .draw()
+                .DrawCaptured(Nothing, create)
             End With
         End Sub
 

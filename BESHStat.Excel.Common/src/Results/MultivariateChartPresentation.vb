@@ -110,6 +110,53 @@ Imports BESHStatNG.Core.Multivariate
         Public Const YZeroName As String = "Y Zero Line"
         Public Const XZeroName As String = "X Zero Line"
 
+        ''' <summary>Availability over existing stored correspondence fields only; no fit or coordinates are computed.</summary>
+        Public Shared Function CorrespondencePlotDiagnostic(request As MultivariatePlotIntent, model As CA,
+                                                             Optional binding As MultivariatePlotDataProjection = Nothing) As String
+            If request Is Nothing Then Throw New ArgumentNullException(NameOf(request))
+            If model Is Nothing Then Throw New ArgumentNullException(NameOf(model))
+            Dim caption = If(request.Kind = MultivariatePlotKind.Correspondence, "Correspondence map",
+                If(request.RowContribution, "Row", "Column") & " contribution axis " & (request.Axis + 1).ToString(CultureInfo.InvariantCulture))
+            If request.Kind <> MultivariatePlotKind.Correspondence AndAlso request.Kind <> MultivariatePlotKind.Contribution Then Return caption & " unavailable: unsupported correspondence request."
+            If request.Axis < 0 OrElse model.FactorCount < request.MinimumDimensions Then
+                Return caption & " unavailable: requires " & request.MinimumDimensions.ToString(CultureInfo.InvariantCulture) & " stored axes; the result has " & model.FactorCount.ToString(CultureInfo.InvariantCulture) & "."
+            End If
+            If binding IsNot Nothing AndAlso (binding.RowPointShape Is Nothing OrElse Not binding.RowPointShape.Available OrElse
+                (request.Kind = MultivariatePlotKind.Correspondence AndAlso (binding.ColumnPointShape Is Nothing OrElse Not binding.ColumnPointShape.Available))) Then
+                Return caption & " unavailable: the prepared point shape is unavailable."
+            End If
+            If request.Kind = MultivariatePlotKind.Contribution Then
+                Dim values = If(request.RowContribution, model.RowContribution(request.Axis), model.ColContribution(request.Axis))
+                If Not FiniteCorrespondenceValues(values) Then Return caption & " unavailable: stored contribution values are empty or nonfinite."
+                Dim labels = ContributionLabels(model, request.RowContribution)
+                If labels Is Nothing OrElse labels.Length <> values.Length Then Return caption & " unavailable: stored contribution identities are incomplete."
+            Else
+                For axis = 0 To request.MinimumDimensions - 1
+                    If Not FiniteCorrespondenceValues(model.RowFactors(axis)) OrElse Not FiniteCorrespondenceValues(model.ColFactors(axis)) Then Return caption & " unavailable: stored coordinate values are empty or nonfinite."
+                Next
+                Dim percent = model.Percents
+                If percent Is Nothing OrElse percent.GetLength(0) < 2 OrElse percent.GetLength(1) < 1 OrElse
+                    Not FiniteCorrespondenceValue(percent(0,0)) OrElse Not FiniteCorrespondenceValue(percent(1,0)) Then Return caption & " unavailable: stored axis variance captions are unavailable or nonfinite."
+            End If
+            Return String.Empty
+        End Function
+
+        Public Shared Function CorrespondenceContributionDiagnostic(model As CA, axis As Integer, row As Boolean) As String
+            Return CorrespondencePlotDiagnostic(New MultivariatePlotIntent(MultivariatePlotKind.Contribution, MultivariatePlotDataRole.CoreContributions, axis:=axis, rowContribution:=row), model)
+        End Function
+
+        Public Shared Function CorrespondenceMapDiagnostic(model As CA) As String
+            Return CorrespondencePlotDiagnostic(New MultivariatePlotIntent(MultivariatePlotKind.Correspondence, MultivariatePlotDataRole.CoreCorrespondence), model)
+        End Function
+
+        Private Shared Function FiniteCorrespondenceValues(values As Double()) As Boolean
+            Return values IsNot Nothing AndAlso values.Length > 0 AndAlso values.All(AddressOf FiniteCorrespondenceValue)
+        End Function
+
+        Private Shared Function FiniteCorrespondenceValue(value As Double) As Boolean
+            Return Not Double.IsNaN(value) AndAlso Not Double.IsInfinity(value)
+        End Function
+
         Public Shared Function BiplotName(c As Double) As String
             Return "Biplot scale=" & c.ToString(CultureInfo.CurrentCulture)
         End Function

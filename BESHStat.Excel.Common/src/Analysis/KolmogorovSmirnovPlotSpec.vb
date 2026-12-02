@@ -103,6 +103,24 @@ Imports BESHStatNG.Excel.Common.ChartPreparation.CdfSeries
                 Return Statistic.Reject
             End Get
         End Property
+        Public Function AccessibleDescription() As String
+                If Not Available Then Return Diagnostic
+                Dim alpha=If(FittedResult Is Nothing,Statistic.Alpha,FittedResult.Alpha)
+                Dim decision=If(Not DecisionAvailable OrElse Not Reject.HasValue,"decision unavailable",If(Reject.Value,"nominal reject","nominal do not reject"))
+                Dim meaning="Right-continuous ECDF, reference CDF, and stored D+/D- maximum separation witnesses; no CDF confidence band. " &
+                    NullMode & "; calibration: " & CalibrationLabel & "; alpha=" & alpha.ToString("G17",CultureInfo.InvariantCulture) & "; " & decision & "."
+                Dim warning=If(FittedResult Is Nothing,Statistic.Diagnostic,FittedResult.Diagnostic)
+                If Statistic.HasTies Then meaning &= " Continuous-reference approximate calibration with ties; nominal decisions require this qualification."
+                If FittedResult IsNot Nothing Then
+                    meaning &= " Refitted-normal Monte Carlo with plus-one p; B=" & FittedResult.B.ToString(CultureInfo.InvariantCulture) &
+                        "; seed=" & FittedResult.Seed.ToString(CultureInfo.InvariantCulture) & ". " & FittedResult.UncertaintyMethod & "."
+                    If FittedResult.UncertaintyLower.HasValue AndAlso FittedResult.UncertaintyUpper.HasValue Then meaning &=
+                        " Simulation uncertainty [" & FittedResult.UncertaintyLower.Value.ToString("G17",CultureInfo.InvariantCulture) & ", " &
+                        FittedResult.UncertaintyUpper.Value.ToString("G17",CultureInfo.InvariantCulture) & "]; this concerns the simulated exceedance probability, not a CDF confidence band."
+                    If FittedResult.NearAlpha Then meaning &= " Boundary-uncertain Monte Carlo decision: the simulation interval includes alpha."
+                End If
+                Return ChartSemanticDescription.Create(Title,"Original measurement","Probability 0..1",meaning,warning,_series.Select(Function(item) item.Name))
+        End Function
         Public ReadOnly Property Series As IReadOnlyList(Of KolmogorovSmirnovPlotSeries)
             Get
                 Return _series
@@ -193,6 +211,11 @@ Imports BESHStatNG.Excel.Common.ChartPreparation.CdfSeries
                     New KolmogorovSmirnovPlotSeries(minusName, New SeriesPayload({minus.X, minus.X}, {minus.Empirical, minus.Reference}), &H800080, True, If(minus.IsGlobalMaximum, 3.0F, 1.25F), KolmogorovSmirnovPlotSeriesKind.DMinus)}
                 Dim probability = If(pValue.HasValue, If(statistic.HasTies, "p (approx.; ties)=", "p=") & pValue.GetValueOrDefault().ToString("G8", CultureInfo.InvariantCulture), "p unavailable")
                 Dim title = String.Format(CultureInfo.InvariantCulture, "KS ECDF / reference - {0} [{1}]; {2}; N={3}; D={4:G8}; {5}", groupLabel, groupId, nullMode, statistic.N, statistic.D, probability)
+                Dim alpha=If(fitted Is Nothing,statistic.Alpha,fitted.Alpha),decisionAvailable=If(fitted Is Nothing,statistic.DecisionAvailable,fitted.DecisionAvailable)
+                Dim reject=If(fitted Is Nothing,statistic.Reject,fitted.Reject)
+                title &= "; alpha=" & alpha.ToString("G6",CultureInfo.InvariantCulture) & "; " &
+                    If(Not decisionAvailable OrElse Not reject.HasValue,"decision unavailable",If(reject.GetValueOrDefault(),"nominal reject","nominal do not reject"))
+                If fitted IsNot Nothing AndAlso fitted.NearAlpha Then title &= "; boundary-uncertain MC"
                 Return New KolmogorovSmirnovPlotSpec(statistic, groupId, groupLabel, nullMode, calibrationLabel, pValue, title, xmin, xmax, lines, True, "Stored KS snapshot; straight sampled reference segments, no refitting or native visibility claim." & If(statistic.HasTies," " & If(fitted IsNot Nothing,fitted.Diagnostic,statistic.Diagnostic),""), fitted)
             Catch ex As OperationCanceledException
                 Throw
@@ -230,13 +253,33 @@ Imports BESHStatNG.Excel.Common.ChartPreparation.CdfSeries
         End Function
         ''' <summary>Portable documentation/review illustration only, from this exact spec.
         ''' This SVG is not a native screenshot or a second production chart route.</summary>
+        Private Shared Function TitleLines(value As String) As IReadOnlyList(Of String)
+            Dim lines As New List(Of String),line As New StringBuilder(),count=0
+            Dim elements=StringInfo.GetTextElementEnumerator(value)
+            While elements.MoveNext()
+                If count=100 Then
+                    lines.Add(line.ToString()) : line.Clear() : count=0
+                    If lines.Count=128 Then Throw New InvalidOperationException("KS portable title exceeds the bounded header layout; native chart and statistical result are retained.")
+                End If
+                line.Append(elements.GetTextElement()) : count+=1
+            End While
+            If line.Length>0 Then lines.Add(line.ToString())
+            Return lines.AsReadOnly()
+        End Function
         Public Function ToSvg() As String
             If Not Available Then Throw New InvalidOperationException(Diagnostic)
+            Dim heading=TitleLines(Title),offset=Math.Max(0,heading.Count-1)*18
             Dim ns As XNamespace = "http://www.w3.org/2000/svg"
-            Dim svg As New XElement(ns + "svg", New XAttribute("viewBox", "0 0 960 600"), New XAttribute("role", "img"), New XAttribute("data-native", "NOT_RUN"), New XElement(ns + "title", Title))
-            svg.Add(New XElement(ns + "rect", New XAttribute("width", 960), New XAttribute("height", 600), New XAttribute("fill", "white")))
-            svg.Add(New XElement(ns + "text", New XAttribute("x", 30), New XAttribute("y", 28), New XAttribute("font-size", 13), Title))
-            svg.Add(New XElement(ns + "path", New XAttribute("d", "M 70 60 L 70 430 L 920 430"), New XAttribute("fill", "none"), New XAttribute("stroke", "#444")))
+            Dim svg As New XElement(ns + "svg", New XAttribute("viewBox", "0 0 960 " & (600+offset).ToString(CultureInfo.InvariantCulture)), New XAttribute("role", "img"), New XAttribute("data-native", "NOT_RUN"), New XElement(ns + "title", Title))
+            svg.Add(New XAttribute("aria-label",Title),New XElement(ns + "desc",AccessibleDescription()))
+            svg.Add(New XElement(ns + "rect", New XAttribute("width", 960), New XAttribute("height", 600+offset), New XAttribute("fill", "white")))
+            For i=0 To heading.Count-1
+                svg.Add(New XElement(ns+"text",New XAttribute("data-role","chart-heading"),New XAttribute("x",30),New XAttribute("y",28+18*i),New XAttribute("font-size",13),New XAttribute("font-family","monospace"),
+                    New XAttribute("textLength",New StringInfo(heading(i)).LengthInTextElements*8),New XAttribute("lengthAdjust","spacingAndGlyphs"),heading(i)))
+            Next
+            Dim drawing As New XElement(ns+"g",New XAttribute("data-role","plot-body"),New XAttribute("transform","translate(0 " & offset.ToString(CultureInfo.InvariantCulture) & ")"))
+            svg.Add(drawing)
+            drawing.Add(New XElement(ns + "path", New XAttribute("d", "M 70 60 L 70 430 L 920 430"), New XAttribute("fill", "none"), New XAttribute("stroke", "#444")))
             For i = 0 To _series.Count - 1
                 Dim item = _series(i), x = item.Payload.XValues, y = item.Payload.YValues, path As New StringBuilder()
                 For j = 0 To x.Length - 1
@@ -246,10 +289,10 @@ Imports BESHStatNG.Excel.Common.ChartPreparation.CdfSeries
                 Dim color = "#" & (item.Color And &HFF).ToString("X2", CultureInfo.InvariantCulture) & ((item.Color >> 8) And &HFF).ToString("X2", CultureInfo.InvariantCulture) & ((item.Color >> 16) And &HFF).ToString("X2", CultureInfo.InvariantCulture)
                 Dim line As New XElement(ns + "path", New XAttribute("d", path.ToString()), New XAttribute("fill", "none"), New XAttribute("stroke", color), New XAttribute("stroke-width", item.Weight.ToString(CultureInfo.InvariantCulture)))
                 If item.Dashed Then line.Add(New XAttribute("stroke-dasharray", "6 4"))
-                svg.Add(line)
-                svg.Add(New XElement(ns + "text", New XAttribute("x", 70), New XAttribute("y", 475 + i * 22), New XAttribute("font-size", 13), New XAttribute("fill", color), item.Name))
+                drawing.Add(line)
+                drawing.Add(New XElement(ns + "text", New XAttribute("x", 70), New XAttribute("y", 475 + i * 22), New XAttribute("font-size", 13), New XAttribute("fill", "#222222"), item.Name))
             Next
-            svg.Add(New XElement(ns + "text", New XAttribute("x", 470), New XAttribute("y", 455), "Original measurement"), New XElement(ns + "text", New XAttribute("x", 10), New XAttribute("y", 55), "Probability 0..1"))
+            drawing.Add(New XElement(ns + "text", New XAttribute("x", 470), New XAttribute("y", 455), "Original measurement"), New XElement(ns + "text", New XAttribute("x", 10), New XAttribute("y", 55), "Probability 0..1"))
             Return svg.ToString(SaveOptions.DisableFormatting)
         End Function
     End Class

@@ -34,7 +34,7 @@ Partial Public Class Ui82x2
     End Function
 
     Private Function RatioPlotStamp() As String
-        Return String.Join("|", {CStr(Me.Tag), Me.RefEdit1_WorksheetData.Address, Me.RefEditOutput.Address,
+        Return String.Join("|", {CStr(Me.Tag), Me.RefEdit1_WorksheetData.Address, If(Me.optWorkbook.Checked OrElse Me.optWorksheet.Checked, "", Me.RefEditOutput.Address),
             Me.optWorksheetData.Checked.ToString(), Me.optScreenData.Checked.ToString(),
             Me.optOutputRange.Checked.ToString(), Me.optWorksheet.Checked.ToString(), Me.optWorkbook.Checked.ToString(),
             Me.ckFisher.Checked.ToString(), Me.ckChi2.Checked.ToString(), Me.ckAssociation.Checked.ToString(),
@@ -51,16 +51,16 @@ Partial Public Class Ui82x2
             If Not Me.optWorksheetData.Checked AndAlso Not Me.optScreenData.Checked Then
                 MsgBox("Select a count input source.", vbOKOnly, "2x2 table analysis") : Return
             End If
+            Dim outputKind = If(Me.optWorkbook.Checked, 2, If(Me.optWorksheet.Checked, 1, 0))
             Dim stamp = RatioPlotStamp(), sourceAddress = If(Me.optWorksheetData.Checked, Me.RefEdit1_WorksheetData.InputAddress(), "")
-            Dim sourceContext = Me.RefEdit1_WorksheetData.ExcelWorkBook, outputContext = Me.RefEditOutput.ExcelWorkBook
+            Dim sourceContext = Me.RefEdit1_WorksheetData.ExcelWorkBook, outputContext = If(outputKind = 0, Me.RefEditOutput.ExcelWorkBook, Nothing)
             Dim selectedInputCheck As System.Action = Nothing
             If Me.optWorksheetData.Checked Then selectedInputCheck = WindowsInputRanges.CaptureInputContext({Me.RefEdit1_WorksheetData})
             Dim sourceSheet As InteropExcel.Worksheet = Nothing
             If Me.optWorksheetData.Checked Then sourceSheet = WorksheetFromRefAdress(sourceAddress, sourceContext)
-            Dim outputKind = If(Me.optWorkbook.Checked, 2, If(Me.optWorksheet.Checked, 1, 0))
             Dim current As Func(Of Boolean) = Function()
                                                  If Me.IsDisposed OrElse Not ratioPlotRunning OrElse stamp <> RatioPlotStamp() OrElse
-                                                     Not Object.ReferenceEquals(sourceContext, Me.RefEdit1_WorksheetData.ExcelWorkBook) OrElse Not Object.ReferenceEquals(outputContext, Me.RefEditOutput.ExcelWorkBook) Then Return False
+                                                     Not Object.ReferenceEquals(sourceContext, Me.RefEdit1_WorksheetData.ExcelWorkBook) OrElse (outputKind = 0 AndAlso Not Object.ReferenceEquals(outputContext, Me.RefEditOutput.ExcelWorkBook)) Then Return False
                                                  Try
                                                      selectedInputCheck?.Invoke()
                                                  Catch ex As ArgumentException

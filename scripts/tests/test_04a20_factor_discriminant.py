@@ -38,7 +38,10 @@ class FactorDiscriminant20Contracts(unittest.TestCase):
             self.assertIn('report.LegacyTables()',b)
             self.assertIn('request.ResultsSheetName',b)
             self.assertLess(b.index(fit),b.index(writer))
-        self.assertIn('RenderFactorProjection(projection, fitFA)',t)
+        factor_body=re.search(r'    Private Sub RunFA\(.*?    End Sub',t,re.S)[0]
+        self.assertIn('RenderFactorProjectionCaptured(projection, fitFA, wb)',factor_body)
+        self.assertIn('Dim wb As Workbook =',factor_body)
+        self.assertNotIn('RenderFactorProjection(projection, fitFA)',factor_body)
 
     def test_da_prior_and_validation_phase_parse_order_is_exact(self):
         t=read('BESHstatNG/src/UI/Ui11PCA.vb')

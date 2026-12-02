@@ -53,8 +53,8 @@ charts exist and is validated; if it cannot be read, every provisional chart of 
 is removed (cleanup continues past individual delete failures) with a placement-only
 notice while written tables are kept. On the combined route the ordinary chart is created
 through `GeneralScatterPlotOwned`, which captures the allocated `Shape` at the allocation
-boundary and deletes exactly that shape if a later initialization step fails; the legacy
-`GeneralScatterPlot` body, signature and all other callers are unchanged. The 69
+boundary and deletes exactly that shape if a later initialization step fails. The public
+`GeneralScatterPlot` now uses that same ownership path; its signature and prepared geometry remain unchanged. The 69
 plan validates axis scales (finite, ordered, positive major unit, enclosing all points and
 the zero line) and widens locally to the exact extrema when the unchanged legacy scaler
 would clip (e.g. extent 9.99–19.99 legacy-scaled to 10–22); unrepresentable bounds make
@@ -98,7 +98,7 @@ arbitrary truncation, independent CI calculator or jitter is used.
 Windows ANOVA now adapts stored Dunnett estimates/endpoints to
 `MultipleComparisonPlotData` and shares the existing `MultipleComparisonPlotExcel`
 MCP pipeline with Tukey–Kramer. Actual managed recordings execute native-chart
-commands for blue circles, capped custom X error bars, labels, axes, title and
+commands for status-labeled square, circle and diamond markers, capped custom X error bars, labels, axes, title and
 zero series, plus cancellation and owned-chart cleanup. Portable geometry and its
 Python oracle remain independent supported contracts, not the active Windows renderer.
 Native font rendering, chart resize events and workbook/Help navigation remain
@@ -476,3 +476,14 @@ Ordinary portable/Windows plots use actual raw endpoints and width for axis/over
 The two existing histogram UDF exports gain a trailing optional prettyBreaks argument; omitted/True preserves defaults and explicit False uses raw geometry. Existing Boolean token forms are validated locally for this new argument. Non-exported CLR compatibility overloads retain two-argument delegates; explicit Excel-DNA registration/export metadata is checked for one export per unchanged Excel name. Common legacy preparation delegates remain callable. Width-aware raw normal preparation uses the partition's nominal h and existing100-point quartile fit; undefined spread retains valid GUI bins but makes a requested curve unavailable. Native execution remains NOT_RUN.
 
 Independent stdlib/Fraction reference inputs/conventions were frozen before raw implementation. Integer counts and stored-edge classification are exact. Width comparison uses relative4e-13 plus4ULPs of width; coordinates use relative4e-13 plus4ULPs of input scale. Adjacent binary64 edge tests have no tolerance. These engineering checks and managed captures do not confer scientific-golden or release status; the stopped04A.48 gates remain unchanged.
+
+
+## Chart descriptions and host limits
+
+Chart presentation consumes the prepared statistical result: effective alpha, interval/reference meaning, stored decision availability and source identities. Descriptive boxes, whiskers, KDE connections, rank-difference rulers, limits of agreement, control limits and Monte Carlo uncertainty are not interchangeable confidence intervals. Non-rejection is not equivalence. Text and named marker/line roles accompany inferential distinctions.
+
+Embedded Windows charts and supported shapes receive plain-language alternative text through their owned rendering boundary. Empty optional user titles remain supported; a family name is used in the description. Kaplan–Meier additionally keeps a visible uncertainty/censor caption because the ordinary legend omits those roles. Native chart sheets expose names/titles/labels through the installed interop but no Chart.AlternativeText member. This is a supported-property limitation, not screen-reader certification.
+
+Seven low-contrast swatches in the shared legacy palette are darker on a white default background; other swatches and feature palettes remain recognizable. Grayscale/theme/font layout still needs owner inspection. This work does not override user Excel themes or claim formal accessibility conformance.
+
+Chart-source worksheet functions continue to return their existing tables without creating charts or writing workbooks. There are no new worksheet exports, serialized fields or Office.js renderers. Managed command/proxy tests do not activate Excel. Native Excel, alternative-text pane, screen-reader, theme and visual smoke checks remain OWNER_PENDING / NOT_RUN; Mac/Online availability is not implied.

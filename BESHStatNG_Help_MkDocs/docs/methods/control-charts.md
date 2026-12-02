@@ -727,3 +727,7 @@ Records the complete request, stage definitions, reference limits, exclusions an
 Required selected measurement/count/sample-size/exposure/subgroup columns determine the data extent. Labels and sequence columns are read only for that interval and do not create extra observations. For row-1 headers and required data through row 7, input uses rows 2–7 under the selected header convention. Preview operations and Compute have separate local acquisition budgets.
 
 See [whole-column selection, headers, size limits and output anchors](../data-selection.md#whole-columns-in-windows-dialogs). Native Excel selection/placement remains an owner check.
+
+## Chart meaning and access
+
+Descriptions distinguish center/control limits, optional specification limits/target, stored rule signals and excluded points. R labels, when enabled, identify stored rule numbers. Control limits and specification limits are not ordinary confidence intervals. Requested semantic annotation failures propagate through the current run’s owned-chart rollback. See [chart descriptions and host limits](../implementation-notes.md#chart-descriptions-and-host-limits).

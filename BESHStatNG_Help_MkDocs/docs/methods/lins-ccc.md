@@ -475,3 +475,7 @@ CCC should not be treated as a full replacement for all method-comparison tools:
 - [Intraclass Correlation Coefficients](intraclass-correlation-coefficients.md)
 - [Resampling in BESH Stat NG](resampling.md)
 - [Home](../index.md)
+
+## Chart meaning and access
+
+The identity line is named as a descriptive reference, not a significance threshold. Paired values, directions and report statistics are preserved. The embedded chart description and visible legend identify data and reference roles. See [chart descriptions and host limits](../implementation-notes.md#chart-descriptions-and-host-limits).

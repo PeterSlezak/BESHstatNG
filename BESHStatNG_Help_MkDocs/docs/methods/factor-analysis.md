@@ -1174,3 +1174,9 @@ For validation, compare the **overall structure**: diagnostics, retained factor 
 - [K-Means Clustering](k-means-clustering.md)
 - [Hierarchical Clustering](hierarchical-clustering.md)
 - [Home](../index.md)
+
+## Chart meaning and access
+
+Scree and loading charts use the stored factor-analysis values and existing dimensional guards. Scree expresses the initial eigenvalue profile as percent variance; loading axes identify factors and the supplied variance quantities. Pattern and structure matrices retain their distinct meanings. Loading vectors and zero guides are descriptive and add no confidence region or significance decision.
+
+The Windows dialog keeps Data, Factor analysis results and its chart sheets in the actual newly created report workbook. Renderers keep the chart returned by that workbook's factory, including delegated 3D loadings, rather than rediscovering an active chart. Required rendering faults retire only the newly owned chart and preserve computed tables and unrelated charts. Chart sheets retain supported names, titles and variable labels; the installed interop has no `Chart.AlternativeText` member. Native label/theme and accessibility observations remain owner checks. See [chart descriptions and host limits](../implementation-notes.md#chart-descriptions-and-host-limits).

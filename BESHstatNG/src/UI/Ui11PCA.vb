@@ -262,7 +262,7 @@ Public Class Ui11PCA
         Dim rr = New ProcessListofResultTables(report.LegacyTables())
         rr.writeToSheet(wrSummary, True)
 
-        WindowsMultivariateWorkflowAdapter.RenderFactorProjection(projection, fitFA)
+        WindowsMultivariateWorkflowAdapter.RenderFactorProjectionCaptured(projection, fitFA, wb)
     End Sub
 
     Private Sub RunHierarchicalClustering(MyData As DataObj, inputs As MultivariateInputRun)
@@ -387,24 +387,26 @@ Public Class Ui11PCA
         'Dump results
         Dim WriteRes As ExcelDnaResultWriter = New ExcelDnaResultWriter
         inputs.Verify()
-        WriteRes.wb = AppGlobals.app.Workbooks.Add()
-        AppGlobals.app.ActiveWorkbook.ActiveSheet.name = "Data"
-        WriteRes.ws = AppGlobals.app.ActiveWorkbook.ActiveSheet
+        Dim reportWorkbook As Workbook = AppGlobals.app.Workbooks.Add()
+        Dim dataWorksheet As Worksheet = DirectCast(reportWorkbook.Worksheets(1), Worksheet)
+        dataWorksheet.Name = "Data"
+        WriteRes.wb = reportWorkbook
+        WriteRes.ws = dataWorksheet
         Dim projection = MultivariateComponentProjectionPolicy.Mca(New MultivariateMcaTransformIntent(intent, Me.ckFirstRow.Checked), mca, MyData.FinalData)
         WindowsMultivariateWorkflowAdapter.WriteMcaData(WriteRes, MyData.FinalData, mca, projection)
 
         'MCA numerical results
         Dim report = projection.ToReport(mca.wrapResults())
         Dim res = report.LegacyTables()
-        WriteRes = New ExcelDnaResultWriter
-        AppGlobals.app.ActiveWorkbook.Worksheets.Add()
-        AppGlobals.app.ActiveWorkbook.ActiveSheet.name = "MCA results"
-        WriteRes.ws = AppGlobals.app.ActiveWorkbook.ActiveSheet
+        WindowsMultivariateWorkflowAdapter.AppendCorrespondenceChartWarnings(projection, mca, res)
+        Dim resultsWorksheet As Worksheet = DirectCast(reportWorkbook.Worksheets.Add(Before:=dataWorksheet), Worksheet)
+        resultsWorksheet.Name = "MCA results"
+        WriteRes = New ExcelDnaResultWriter With {.wb = reportWorkbook, .ws = resultsWorksheet}
         Dim rr = New ProcessListofResultTables(res)
         rr.writeToSheet(WriteRes, True)
 
         'Add figures
-        WindowsMultivariateWorkflowAdapter.RenderMca(projection, mca)
+        WindowsMultivariateWorkflowAdapter.RenderMcaCaptured(projection, mca, reportWorkbook)
     End Sub
 
     Private Sub RunPCA(MyData As DataObj, inputs As MultivariateInputRun)
@@ -426,24 +428,25 @@ Public Class Ui11PCA
         'Dump results
         Dim WriteRes As ExcelDnaResultWriter = New ExcelDnaResultWriter
         inputs.Verify()
-        WriteRes.wb = AppGlobals.app.Workbooks.Add()
-        AppGlobals.app.ActiveWorkbook.ActiveSheet.name = "Data"
-        WriteRes.ws = AppGlobals.app.ActiveWorkbook.ActiveSheet
+        Dim reportWorkbook As Workbook = AppGlobals.app.Workbooks.Add()
+        Dim dataWorksheet As Worksheet = DirectCast(reportWorkbook.Worksheets(1), Worksheet)
+        dataWorksheet.Name = "Data"
+        WriteRes.wb = reportWorkbook
+        WriteRes.ws = dataWorksheet
         Dim projection = MultivariateComponentProjectionPolicy.Pca(intent, objPCA, options, MyData.FinalData)
         WindowsMultivariateWorkflowAdapter.WritePcaData(WriteRes, MyData.FinalData, objPCA, projection)
 
         'PCA numerical results
         Dim report = projection.ToReport(objPCA.wrapResults())
         Dim res = report.LegacyTables()
-        WriteRes = New ExcelDnaResultWriter
-        AppGlobals.app.ActiveWorkbook.Worksheets.Add()
-        AppGlobals.app.ActiveWorkbook.ActiveSheet.name = "PCA results"
-        WriteRes.ws = AppGlobals.app.ActiveWorkbook.ActiveSheet
+        Dim resultsWorksheet As Worksheet = DirectCast(reportWorkbook.Worksheets.Add(Before:=dataWorksheet), Worksheet)
+        resultsWorksheet.Name = "PCA results"
+        WriteRes = New ExcelDnaResultWriter With {.wb = reportWorkbook, .ws = resultsWorksheet}
         Dim rr = New ProcessListofResultTables(res)
         rr.writeToSheet(WriteRes, True)
 
         'Figures
-        WindowsMultivariateWorkflowAdapter.RenderPca(projection, objPCA)
+        WindowsMultivariateWorkflowAdapter.RenderPcaCaptured(projection, objPCA, reportWorkbook)
 
     End Sub
 

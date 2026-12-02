@@ -256,9 +256,25 @@ Namespace graphics
         ''' </summary>
         ''' <param name="ws">Worksheet where the ROC plot will be created.</param>
         Public Sub addROCplot(ws As Worksheet)
-            Dim series = PlotSeries()
+            RenderOwnedChart(Function() ws.Shapes.AddChart(Width:=300,Height:=270))
+        End Sub
 
-            With ws.Shapes.AddChart(Width:=300, Height:=270)
+        Friend Sub RenderOwnedChart(create As Func(Of Object))
+            Dim owned As Object=Nothing
+            Try
+                owned=create()
+                RenderAllocatedChart(owned)
+            Catch
+                If owned IsNot Nothing Then
+                    Try : owned.Delete() : Catch : End Try
+                End If
+                Throw
+            End Try
+        End Sub
+
+        Friend Sub RenderAllocatedChart(owned As Object)
+            Dim series=PlotSeries()
+            With owned
                 With .Chart
                     .ChartType = XlChartType.xlXYScatterLines
 
@@ -271,7 +287,7 @@ Namespace graphics
                     With .SeriesCollection(1)
                         .XValues = series.X
                         .Values = series.Y
-                        .Name = "ROC 1"
+                        .Name = "ROC curve"
                         .Format.Line.Weight = 1.5
                         .MarkerStyle = 8
                         .MarkerSize = 5
@@ -294,8 +310,7 @@ Namespace graphics
                         .MajorGridlines.Delete
                     End With
 
-                    .Legend.Delete()
-                    Try
+                    .HasLegend=True
                         .Axes(XlAxisType.xlValue, XlAxisGroup.xlPrimary).HasTitle = False
                         .Axes(XlAxisType.xlValue, XlAxisGroup.xlPrimary).HasTitle = True
                         .Axes(XlAxisType.xlValue, XlAxisGroup.xlPrimary).AxisTitle.text = "Sensitivity"
@@ -304,9 +319,7 @@ Namespace graphics
                         .Axes(XlAxisType.xlCategory, XlAxisGroup.xlPrimary).AxisTitle.text = "1 - Specificity"
                         .HasTitle = False
                         .HasTitle = True
-                        .ChartTitle.Text = "ROC curve"
-                    Catch
-                    End Try
+                        .ChartTitle.Text = "ROC curve (diagonal = chance)"
 
                     'add and plot reference line
                     .SeriesCollection.NewSeries
@@ -319,12 +332,23 @@ Namespace graphics
                             .Visible = True
                             .Weight = 1.25
                         End With
-                        .Name = "Reference Line"
+                        .Name = "Chance diagonal"
                         .Format.Fill.Visible = False
                     End With
                 End With
+                ChartAccessibility.Apply(ChartDescription(),Sub(value) owned.AlternativeText=value)
             End With
         End Sub
+
+        Private Function ClassLabel(index As Integer,fallback As String) As String
+            Return If(varNames IsNot Nothing AndAlso index<varNames.Length AndAlso Not String.IsNullOrWhiteSpace(varNames(index)),varNames(index),fallback)
+        End Function
+
+        Friend Function ChartDescription() As String
+            Return Global.BESHStatNG.Excel.Common.ChartSemanticDescription.Create("ROC curve","1 - Specificity (false-positive probability)","Sensitivity (true-positive probability)",
+                "Higher marker values indicate positive class. Positive group: " & ClassLabel(0,"group 1") & "; negative group: " & ClassLabel(1,"group 2") &
+                ". Chance diagonal is a reference, not a significance threshold. The curve has no confidence band and does not display the AUC confidence intervals.")
+        End Function
 
         ''' <summary>Copy-safe coordinates from the current compatibility state.
         ''' Does not compute statistics or create native objects.</summary>

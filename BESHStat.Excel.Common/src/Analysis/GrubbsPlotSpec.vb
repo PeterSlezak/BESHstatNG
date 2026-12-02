@@ -74,10 +74,29 @@ Imports System.Linq
             If supplied.Length <> count OrElse supplied.Any(Function(source) source.WorksheetRow = 0 OrElse source.WorksheetColumn = 0) Then notes.Add("Some physical worksheet coordinates are unavailable; admitted observation ordinals are shown without inventing rows or columns.")
 
             Dim lines As New List(Of StatisticalPlotSeries)
-            Dim ordinary = Enumerable.Range(0, count).Where(Function(index) Not selected.HasValue OrElse index <> selected.Value).ToArray()
-            lines.Add(New StatisticalPlotSeries(If(selected.HasValue, "Other admitted observations", "Admitted observations"),
-                                                ordinary.Select(Function(index) values(index)), ordinary.Select(Function(index) CDbl(index + 1)),
-                                                True, False, color:=&HD59B5B))
+            Dim candidateSet As New HashSet(Of Integer)(candidates)
+            Dim ordinary = Enumerable.Range(0, count).Where(Function(index) Not candidateSet.Contains(index)).ToArray()
+            If ordinary.Length>0 Then lines.Add(New StatisticalPlotSeries("Other admitted observations (not stored extreme candidates)",
+                ordinary.Select(Function(index) values(index)),ordinary.Select(Function(index) CDbl(index+1)),True,False,color:=&HD59B5B))
+            Dim unflaggedCandidates=candidates.Where(Function(index) Not selected.HasValue OrElse index<>selected.Value).ToArray()
+            If unflaggedCandidates.Length>0 Then
+                Dim labels As String()=Nothing
+                If count<=64 Then
+                    labels=Enumerable.Repeat(String.Empty,unflaggedCandidates.Length).ToArray()
+                    Dim spacing=Math.Max(1,CInt(Math.Ceiling(count/12.0R))),last=-spacing,shown=0
+                    For i=0 To unflaggedCandidates.Length-1
+                        Dim index=unflaggedCandidates(i)
+                        If shown=8 OrElse index-last<spacing Then Continue For
+                        labels(i)="Candidate; not flagged; admitted ordinal=" & (index+1).ToString(CultureInfo.InvariantCulture)
+                        Dim source As UnivariateObservationSource=Nothing
+                        If sourceMap.TryGetValue(index,source) AndAlso source.WorksheetRow>0 Then labels(i) &= "; row=" & source.WorksheetRow.ToString(CultureInfo.InvariantCulture)
+                        last=index : shown+=1
+                    Next
+                End If
+                lines.Add(New StatisticalPlotSeries("Stored extreme candidates (not flagged)",unflaggedCandidates.Select(Function(index) values(index)),
+                    unflaggedCandidates.Select(Function(index) CDbl(index+1)),True,False,labels,&HD59B5B,False,True))
+                notes.Add("Stored extreme candidates, not flagged: admitted ordinal(s) " & CandidateOrdinals(unflaggedCandidates) & ". Candidate status is distinct from a confirmed uniquely flagged observation.")
+            End If
             If selected.HasValue Then
                 Dim index = selected.Value
                 lines.Add(New StatisticalPlotSeries("Flagged observation (stored Grubbs decision)", {values(index)}, {CDbl(index + 1)},
@@ -98,6 +117,21 @@ Imports System.Linq
             Return New GrubbsPlotSpec(result, supplied, plot)
         End Function
 
+        Private Shared Function CandidateOrdinals(indices As IEnumerable(Of Integer)) As String
+            Dim ordered=indices.OrderBy(Function(index) index).ToArray(),parts As New List(Of String),first=ordered(0),last=first
+            For i=1 To ordered.Length-1
+                If ordered(i)=last+1 Then
+                    last=ordered(i)
+                Else
+                    parts.Add(OrdinalRange(first,last)) : first=ordered(i) : last=first
+                End If
+            Next
+            parts.Add(OrdinalRange(first,last))
+            Return String.Join(", ",parts)
+        End Function
+        Private Shared Function OrdinalRange(first As Integer,last As Integer) As String
+            Return (first+1).ToString(CultureInfo.InvariantCulture) & If(first=last,"","-" & (last+1).ToString(CultureInfo.InvariantCulture))
+        End Function
         Private Shared Function ObservationLabel(index As Integer, value As Double, sources As IReadOnlyDictionary(Of Integer, UnivariateObservationSource)) As String
             Dim label = "Value=" & Number(value) & "; admitted ordinal=" & (index + 1).ToString(CultureInfo.InvariantCulture)
             Dim source As UnivariateObservationSource = Nothing

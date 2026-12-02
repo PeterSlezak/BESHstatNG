@@ -105,7 +105,11 @@ class Psm25SourceContracts(unittest.TestCase):
         b=self.methods['WriteLovePlotSheetIfAvailable']
         self.assertEqual(1,b.count('New PsmLovePlotProjection(fitResult.LovePlotRows)'))
         self.assertIn('BuildProjectedDataTable(projection)',b)
-        self.assertIn('AddProjectedChart(ws, projection)',b)
+        self.assertIn('AddProjectedChart(ws,projection,left:=left)',b)
+        self.assertIn('CreateLovePlotAfterSource(sourceTable,',b)
+        self.assertIn('WriteLovePlotWarningAfterSource(sourceTable,warningTable,',b)
+        self.assertIn('readColumnLeft(sourceTable.TotalCols+2)',self.methods['CreateLovePlotAfterSource'])
+        self.assertIn('sourceTable.TotalRows+3',self.methods['WriteLovePlotWarningAfterSource'])
         self.assertIn('Love plot chart warning',b)
         self.assertLess(b.index('WriteResultTablesToWorksheet'),b.index('        Try'))
         self.assertLess(b.index('        Try'),b.index('AddProjectedChart'))

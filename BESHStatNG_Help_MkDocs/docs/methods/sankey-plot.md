@@ -913,3 +913,7 @@ Sankey diagrams can become crowded quickly. For clearer output:
 - [Kite Chart](kite-chart.md)
 - [Export Chart](../export-chart.md)
 - [Home](../index.md)
+
+## Chart meaning and access
+
+Native node and ribbon descriptions identify source/target stages and prepared weights. Percentages retain the selected existing basis. These are descriptive flows, not inferential decisions. Raster/vector chart export does not preserve the interactive alternative-text pane. See [chart descriptions and host limits](../implementation-notes.md#chart-descriptions-and-host-limits).

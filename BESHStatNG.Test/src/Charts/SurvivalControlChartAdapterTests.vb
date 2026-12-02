@@ -42,7 +42,12 @@ Assert.IsTrue(methods.Any(Function(m) m.DeclaringType Is GetType(SurvivalChartPr
 Dim analysis=km.Single(Function(m) m.GetParameters()(0).ParameterType Is GetType(Global.BESHStatNG.Core.survival.Survival_KM_LR))
 Assert.IsTrue(Calls(analysis).Any(Function(m) m.Equals(payload)))
 Assert.IsTrue(Calls(GetType(survival.KaplanMeierPlotExcelCompatibility).GetMethod("AddKMplot")).Any(Function(m) m.Equals(analysis)))
-Dim cox=Calls(GetType(graphics.CoxSurvivalPlotExcel).GetMethod("PlotCox"))
+Dim factory=GetType(graphics.CoxSurvivalPlotExcel).GetMethod("CreateCoxPlot",BindingFlags.Static Or BindingFlags.NonPublic)
+Assert.IsTrue(Calls(GetType(graphics.CoxSurvivalPlotExcel).GetMethod("PlotCox")).Any(Function(m) m.Equals(factory)))
+Dim ui=Calls(GetType(Ui4Cox).GetMethod("btCalculate_Click",BindingFlags.Instance Or BindingFlags.NonPublic))
+Assert.IsTrue(ui.Any(Function(m) m.Equals(factory)),"Shipping UI captures the created chart, not a collection-first lookup")
+Assert.IsTrue(ui.Any(Function(m) m.DeclaringType Is GetType(graphics.CoxSurvivalPlotExcel) AndAlso m.Name="CompleteOwnedCoxPlot"))
+Dim cox=Calls(factory)
 For Each name In New String(){"Validate","Axis","Snapshot"}
 Assert.IsTrue(cox.Any(Function(m) m.DeclaringType Is GetType(CoxCurveGeometry) AndAlso m.Name=name))
 Next

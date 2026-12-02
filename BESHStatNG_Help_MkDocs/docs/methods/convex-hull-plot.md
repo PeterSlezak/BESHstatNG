@@ -623,3 +623,7 @@ Use a convex hull when enclosing every observation is important and a convex out
 - [Export Chart](../export-chart.md)
 - [Convex hull – Wikipedia](https://en.wikipedia.org/wiki/Convex_hull)
 - [Home](../index.md)
+
+## Chart meaning and access
+
+The description identifies the stored groups, points and enclosing convex hull. A convex hull is descriptive geometry, not a confidence region. Existing marker/legend options and group ordering remain unchanged. See [chart descriptions and host limits](../implementation-notes.md#chart-descriptions-and-host-limits).

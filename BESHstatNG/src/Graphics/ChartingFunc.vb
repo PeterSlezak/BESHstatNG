@@ -1,5 +1,6 @@
 ﻿Option Explicit On
 Imports BESHStatNG.Core
+Imports BESHStatNG.Excel.Common
 Imports Microsoft.Office.Interop.Excel
 
 Namespace graphics
@@ -53,8 +54,8 @@ Namespace graphics
         ''' 
         ''' The function provides a palette of 16 distinct colors suitable for
         ''' multi‑series statistical plots.  
-        ''' If <paramref name="i"/> exceeds the predefined range, a fallback color is
-        ''' generated using <c>Timer * 60</c>.
+        ''' Swatches with insufficient graphic contrast on white are darkened;
+        ''' other swatches are retained. The sequence repeats deterministically after 16.
         ''' </summary>
         ''' <param name="i">Series index (1‑based).</param>
         ''' <returns>An RGB color value.</returns>
@@ -65,17 +66,17 @@ Namespace graphics
             ElseIf i = 2 Then
                 GetColor = RGB(0, 0, 255)     'blue
             ElseIf i = 3 Then
-                GetColor = RGB(0, 255, 0)     'green
+                GetColor = RGB(0, 128, 0)     'green
             ElseIf i = 4 Then
                 GetColor = RGB(255, 0, 255)   'purple
             ElseIf i = 5 Then
-                GetColor = RGB(255, 250, 0)   'yellow
+                GetColor = RGB(128, 112, 0)   'yellow
             ElseIf i = 6 Then
-                GetColor = RGB(0, 250, 255)   'cyan
+                GetColor = RGB(0, 128, 144)   'cyan
             ElseIf i = 7 Then
-                GetColor = RGB(189, 183, 107) 'darkkhaki
+                GetColor = RGB(128, 122, 68) 'darkkhaki
             ElseIf i = 8 Then
-                GetColor = RGB(255, 127, 0)   'darkorange
+                GetColor = RGB(192, 96, 0)   'darkorange
             ElseIf i = 9 Then
                 GetColor = RGB(210, 105, 30)  'chocolate
             ElseIf i = 10 Then
@@ -87,13 +88,14 @@ Namespace graphics
             ElseIf i = 13 Then
                 GetColor = RGB(100, 100, 100) 'medium gray
             ElseIf i = 14 Then
-                GetColor = RGB(150, 150, 150) 'medium2 gray
+                GetColor = RGB(145, 145, 145) 'medium2 gray
             ElseIf i = 15 Then
-                GetColor = RGB(200, 200, 200) 'light gray
+                GetColor = RGB(130, 130, 130) 'light gray
             ElseIf i = 16 Then
                 GetColor = RGB(0, 0, 0)       'black
             Else
-                GetColor = Timer * 60
+                Dim ordinal = CInt(((CLng(i) - 1L) Mod 16L + 16L) Mod 16L) + 1
+                Return GetColor(ordinal)
             End If
 
         End Function
@@ -124,61 +126,16 @@ Namespace graphics
         Public Function GeneralScatterPlot(arX() As Double, arY() As Double,
                                            strYname As String, strXname As String, ws As Worksheet,
                                            Optional strTitle As String = "Theil-Sen nonparametric regression plot") As Microsoft.Office.Interop.Excel.Chart
-            'sub for ploting nonparametric simple linear regression plot of Theil-Sen regression
-            'compute optimal scaling
-            Dim udPlotAxis As CHARTscale = ChartScaling(arX.Min(), arX.Max())
-
-            With ws.Shapes.AddChart
-                With .Chart
-                    .ChartType = XlChartType.xlXYScatter
-
-                    'delete extra series
-                    Do Until .SeriesCollection.Count = 0
-                        .SeriesCollection(1).Delete
-                    Loop
-
-                    .Legend.Delete()
-                    .Axes(XlAxisType.xlValue).MajorGridlines.Delete
-                    .Axes(XlAxisType.xlCategory).MinimumScale = udPlotAxis.Min
-                    .Axes(XlAxisType.xlCategory).MaximumScale = udPlotAxis.Max
-                    .Axes(XlAxisType.xlCategory).MajorUnit = udPlotAxis.Scale
-                    .Axes(XlAxisType.xlValue).CrossesAt = -1.0E+100
-                    .Axes(XlAxisType.xlCategory).CrossesAt = -1.0E+100
-
-                    .SeriesCollection.NewSeries
-                    With .SeriesCollection(1)
-                        .XValues = arX
-                        .Values = arY
-                        .Name = "Data"
-                        .MarkerStyle = 8
-                        .MarkerSize = 5
-                        .MarkerForegroundColor = RGB(100, 100, 100)
-                        .Format.Fill.Visible = False
-                    End With
-
-                    On Error Resume Next
-                    .Axes(XlAxisType.xlValue, XlAxisGroup.xlPrimary).HasTitle = False
-                    .Axes(XlAxisType.xlValue, XlAxisGroup.xlPrimary).HasTitle = True
-                    .Axes(XlAxisType.xlValue, XlAxisGroup.xlPrimary).AxisTitle.text = strYname
-                    .Axes(XlAxisType.xlCategory, XlAxisGroup.xlPrimary).HasTitle = False
-                    .Axes(XlAxisType.xlCategory, XlAxisGroup.xlPrimary).HasTitle = True
-                    .Axes(XlAxisType.xlCategory, XlAxisGroup.xlPrimary).AxisTitle.text = strXname
-                    .HasTitle = False
-                    .HasTitle = True
-                    .ChartTitle.Text = strTitle
-                    On Error GoTo 0
-                End With
-                Return .Chart
-            End With
-
+            Dim ownedShape As Shape = Nothing
+            Return GeneralScatterPlotOwned(arX, arY, strYname, strXname, ws, ownedShape, strTitle)
         End Function
 
-        ''' <summary>Combined-route-only ownership-aware twin of
+        ''' <summary>Ownership-aware renderer shared by
         ''' <see cref="GeneralScatterPlot"/>: identical scatter initialization and styling,
         ''' but the allocated <see cref="Shape"/> is captured at the allocation boundary
         ''' (returned through <paramref name="ownedShape"/>) and deleted exactly once if any
-        ''' later initialization step throws. The legacy <see cref="GeneralScatterPlot"/> body,
-        ''' signature and all existing callers are unchanged.</summary>
+        ''' later initialization step throws. The legacy <see cref="GeneralScatterPlot"/>
+        ''' signature delegates here so both routes use the same commands and cleanup.</summary>
         ''' <param name="arX">X‑coordinates.</param>
         ''' <param name="arY">Y‑coordinates.</param>
         ''' <param name="strYname">Y‑axis label.</param>
@@ -226,25 +183,33 @@ Namespace graphics
                             .Format.Fill.Visible = False
                         End With
                     End With
-                    'title block factored out: a Try block cannot contain On Error statements
+                    'Mandatory supported axis/title setters remain within this owned transaction.
                     ApplyScatterAxisTitles(shp.Chart, strYname, strXname, strTitle)
+                    ChartAccessibility.Apply(ScatterDescription(strTitle, strXname, strYname), Sub(text) shp.AlternativeText = text)
                     Return shp.Chart
                 End With
-            Catch
-                'incomplete creation: delete only the shape allocated above, never anything else
+            Catch failure As Exception
+                'Delete only this allocation; prevent a second outer rollback attempt.
+                ownedShape = Nothing
                 Try
                     shp.Delete()
-                Catch
+                Catch cleanup As Exception
+                    failure.Data("OwnedChartCleanupFailure") = cleanup
+                    If Not TypeOf failure Is OperationCanceledException AndAlso Not TypeOf failure Is DocumentLifecycleException Then
+                        Throw New AggregateException("Scatter creation failed and owned cleanup is incomplete.", failure, cleanup)
+                    End If
                 End Try
-                ownedShape = Nothing
                 Throw
             End Try
         End Function
 
-        ' Separate method because a Try block cannot contain On Error statements.
-        ' Identical title/axis command sequence to the one inside GeneralScatterPlot.
+        Private Function ScatterDescription(title As String, xTitle As String, yTitle As String) As String
+            Return ChartSemanticDescription.Create(If(String.IsNullOrWhiteSpace(title), "Scatter plot", title), xTitle, yTitle,
+                "Observed pairs on the displayed axes. Named analysis overlays retain their stated roles; no confidence band is implied.")
+        End Function
+
+        'Supported axis and chart titles are mandatory semantic output.
         Private Sub ApplyScatterAxisTitles(ch As Microsoft.Office.Interop.Excel.Chart, strYname As String, strXname As String, strTitle As String)
-            On Error Resume Next
             With ch
                 .Axes(XlAxisType.xlValue, XlAxisGroup.xlPrimary).HasTitle = False
                 .Axes(XlAxisType.xlValue, XlAxisGroup.xlPrimary).HasTitle = True
@@ -256,7 +221,6 @@ Namespace graphics
                 .HasTitle = True
                 .ChartTitle.Text = strTitle
             End With
-            On Error GoTo 0
         End Sub
 
         ''' <summary>

@@ -644,3 +644,7 @@ Then:
 The model, outcome and all enabled score/ID/exact-group roles are planned before the first read. Each role keeps its source-row identity and established final row intersection. A disabled supplied-score field is ignored outside supplied-score mode. A longer selected role is considered without allowing an unrelated worksheet column to set the extent.
 
 See [whole-column selection, headers, size limits and output anchors](../data-selection.md#whole-columns-in-windows-dialogs). Native Excel selection/placement remains an owner check.
+
+## Chart meaning and access
+
+The Love plot names the stored standardized-difference threshold as an imbalance guideline, not a confidence limit or p-value decision. Existing channel markers and source identities remain distinct. Labels wrap within bounded native dimensions; an unsupported label/count produces a chart warning while retaining the source table. The chart starts after the source table, and a chart warning is appended below it. See [chart descriptions and host limits](../implementation-notes.md#chart-descriptions-and-host-limits).

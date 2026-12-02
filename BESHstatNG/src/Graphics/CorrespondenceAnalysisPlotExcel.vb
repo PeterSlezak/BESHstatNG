@@ -1,4 +1,5 @@
 Option Explicit On
+Imports System
 Imports BESHStatNG.Core
 Imports BESHStatNG.Core.Multivariate
 
@@ -27,26 +28,38 @@ Namespace graphics
                                            lAxis As Integer,
                                            bRow As Boolean,
                                            Optional ws As Worksheet = Nothing)
+            ContributionPlotCaptured(model, lAxis, bRow, Function() DirectCast(AppGlobals.app.ActiveWorkbook.Charts.Add(), Chart), ws)
+        End Sub
+
+        Friend Shared Sub ContributionPlotCaptured(model As Global.BESHStatNG.Core.Multivariate.CA,
+                                           lAxis As Integer,
+                                           bRow As Boolean,
+                                           create As Func(Of Object), Optional ws As Worksheet = Nothing)
             If model Is Nothing Then Throw New ArgumentNullException(NameOf(model))
 
-            Dim figure As Chart
+            Dim figure As Chart = Nothing
+            Dim chartShape As Shape = Nothing
             Dim seriesID As Integer
             Dim contrib() As Double
 
+            Dim unavailable = MultivariateChartPresentation.CorrespondenceContributionDiagnostic(model, lAxis, bRow)
+            If unavailable <> String.Empty Then Throw New InvalidOperationException(unavailable)
             contrib = MultivariatePlotGeometry.Contribution(model, lAxis, bRow)
 
+            Try
             If ws Is Nothing Then
-                AppGlobals.app.Charts.Add()
-                figure = AppGlobals.app.ActiveWorkbook.ActiveChart
+                If create Is Nothing Then Throw New ArgumentNullException(NameOf(create))
+                figure = DirectCast(create(), Chart)
             Else
-                figure = ws.Shapes.AddChart.Chart
+                chartShape = ws.Shapes.AddChart
+                figure = chartShape.Chart
             End If
 
             With figure
                 .ChartType = XlChartType.xlColumnClustered
                 .HasTitle = False
                 .HasTitle = True
-                .ChartTitle.Text = MultivariateChartPresentation.ContributionTitle(lAxis)
+                .ChartTitle.Text = MultivariateChartPresentation.ContributionTitle(lAxis) & If(bRow, " (Rows)", " (Columns)")
                 If model.IsMultiple Then .Name = MultivariateChartPresentation.ContributionName(lAxis)
                 .HasLegend = False
 
@@ -61,14 +74,27 @@ Namespace graphics
                     .Values = contrib
                 End With
 
-                Try
-                    .Axes(XlAxisType.xlValue, XlAxisGroup.xlPrimary).HasTitle = False
-                    .Axes(XlAxisType.xlValue, XlAxisGroup.xlPrimary).HasTitle = True
-                    .Axes(XlAxisType.xlValue, XlAxisGroup.xlPrimary).AxisTitle.Text = MultivariateChartPresentation.ContributionAxisTitle
-                    .ChartTitle.Font.Bold = True
-                Catch
-                End Try
+                .Axes(XlAxisType.xlValue, XlAxisGroup.xlPrimary).HasTitle = False
+                .Axes(XlAxisType.xlValue, XlAxisGroup.xlPrimary).HasTitle = True
+                .Axes(XlAxisType.xlValue, XlAxisGroup.xlPrimary).AxisTitle.Text = MultivariateChartPresentation.ContributionAxisTitle
+                .ChartTitle.Font.Bold = True
             End With
+            If chartShape IsNot Nothing Then ChartAccessibility.Apply(ChartSemanticDescription.Create(
+                MultivariateChartPresentation.ContributionTitle(lAxis), If(bRow, "Rows", "Columns"), MultivariateChartPresentation.ContributionAxisTitle,
+                "Stored contributions to the selected correspondence axis; descriptive, not a significance threshold."),
+                Sub(value) chartShape.AlternativeText = value)
+            Catch failure As Exception
+                Try
+                    If chartShape IsNot Nothing Then
+                        chartShape.Delete()
+                    ElseIf figure IsNot Nothing Then
+                        figure.Delete()
+                    End If
+                Catch cleanup As Exception
+                    failure.Data("OwnedChartCleanupFailure") = cleanup
+                End Try
+                Throw
+            End Try
         End Sub
 
         ''' <summary>
@@ -76,21 +102,31 @@ Namespace graphics
         ''' </summary>
         Public Shared Sub CorrespondencePlot(model As Global.BESHStatNG.Core.Multivariate.CA,
                                              Optional ws As Worksheet = Nothing)
+            CorrespondencePlotCaptured(model, Function() DirectCast(AppGlobals.app.ActiveWorkbook.Charts.Add(), Chart), ws)
+        End Sub
+
+        Friend Shared Sub CorrespondencePlotCaptured(model As Global.BESHStatNG.Core.Multivariate.CA,
+                                             create As Func(Of Object), Optional ws As Worksheet = Nothing)
             If model Is Nothing Then Throw New ArgumentNullException(NameOf(model))
             If model.FactorCount < 2 Then Exit Sub
+            Dim unavailable = MultivariateChartPresentation.CorrespondenceMapDiagnostic(model)
+            If unavailable <> String.Empty Then Throw New InvalidOperationException(unavailable)
 
             Dim seriesID As Integer
-            Dim figure As Chart
+            Dim figure As Chart = Nothing
+            Dim chartShape As Shape = Nothing
 
             Dim axes = MultivariatePlotGeometry.CorrespondenceAxes(model)
             Dim udPlotAxisY As ChartAxisScaleResult = axes.Y
             Dim udPlotAxisX As ChartAxisScaleResult = axes.X
 
+            Try
             If ws Is Nothing Then
-                AppGlobals.app.Charts.Add()
-                figure = AppGlobals.app.ActiveWorkbook.ActiveChart
+                If create Is Nothing Then Throw New ArgumentNullException(NameOf(create))
+                figure = DirectCast(create(), Chart)
             Else
-                figure = ws.Shapes.AddChart.Chart
+                chartShape = ws.Shapes.AddChart
+                figure = chartShape.Chart
             End If
 
             With figure
@@ -103,16 +139,6 @@ Namespace graphics
                 Do Until .SeriesCollection.Count = 0
                     .SeriesCollection(1).Delete
                 Loop
-
-                .Axes(XlAxisType.xlValue).MajorGridlines.Delete
-                .Axes(XlAxisType.xlCategory).MinimumScale = udPlotAxisX.Min
-                .Axes(XlAxisType.xlCategory).MaximumScale = udPlotAxisX.Max
-                .Axes(XlAxisType.xlCategory).MajorUnit = udPlotAxisX.Scale
-                .Axes(XlAxisType.xlValue).CrossesAt = -1.0E+100
-                .Axes(XlAxisType.xlCategory).CrossesAt = -1.0E+100
-                .Axes(XlAxisType.xlValue).MinimumScale = udPlotAxisY.Min
-                .Axes(XlAxisType.xlValue).MaximumScale = udPlotAxisY.Max
-                .Axes(XlAxisType.xlValue).MajorUnit = udPlotAxisY.Scale
 
                 seriesID = 1
                 .SeriesCollection.NewSeries
@@ -140,7 +166,7 @@ Namespace graphics
                         .XValues = rows.XValues
                         .Values = rows.YValues
                         .Name = rows.Name
-                        .MarkerStyle = XlMarkerStyle.xlMarkerStyleCircle
+                        .MarkerStyle = XlMarkerStyle.xlMarkerStyleTriangle
                         .MarkerSize = 6
                         .MarkerForegroundColor = RGB(0, 0, 150)
                         .MarkerBackgroundColor = RGB(0, 0, 150)
@@ -180,6 +206,17 @@ Namespace graphics
                     End With
                 End With
 
+                'Bind the actual coordinate/reference series before native axis setup.
+                .Axes(XlAxisType.xlValue).MajorGridlines.Delete
+                .Axes(XlAxisType.xlCategory).MinimumScale = udPlotAxisX.Min
+                .Axes(XlAxisType.xlCategory).MaximumScale = udPlotAxisX.Max
+                .Axes(XlAxisType.xlCategory).MajorUnit = udPlotAxisX.Scale
+                .Axes(XlAxisType.xlValue).CrossesAt = -1.0E+100
+                .Axes(XlAxisType.xlCategory).CrossesAt = -1.0E+100
+                .Axes(XlAxisType.xlValue).MinimumScale = udPlotAxisY.Min
+                .Axes(XlAxisType.xlValue).MaximumScale = udPlotAxisY.Max
+                .Axes(XlAxisType.xlValue).MajorUnit = udPlotAxisY.Scale
+
                 Try
                     If Not MultivariateChartPresentation.ShowCorrespondenceRows(model) Then
                         .HasLegend = False
@@ -191,19 +228,33 @@ Namespace graphics
                 Catch
                 End Try
 
-                Try
-                    Dim pct As Double(,) = model.Percents
-                    .Axes(XlAxisType.xlValue, XlAxisGroup.xlPrimary).HasTitle = False
-                    .Axes(XlAxisType.xlValue, XlAxisGroup.xlPrimary).HasTitle = True
-                    .Axes(XlAxisType.xlValue, XlAxisGroup.xlPrimary).AxisTitle.Text = MultivariateChartPresentation.CorrespondenceCaption(pct(2, 1), 2)
-                    .Axes(XlAxisType.xlCategory, XlAxisGroup.xlPrimary).HasTitle = False
-                    .Axes(XlAxisType.xlCategory, XlAxisGroup.xlPrimary).HasTitle = True
-                    .Axes(XlAxisType.xlCategory, XlAxisGroup.xlPrimary).AxisTitle.Text = MultivariateChartPresentation.CorrespondenceCaption(pct(1, 1), 1)
-                    .ChartTitle.Text = MultivariateChartPresentation.CorrespondenceTitle
-                    .ChartTitle.Font.Bold = True
-                Catch
-                End Try
+                Dim pct As Double(,) = model.Percents
+                .Axes(XlAxisType.xlValue, XlAxisGroup.xlPrimary).HasTitle = False
+                .Axes(XlAxisType.xlValue, XlAxisGroup.xlPrimary).HasTitle = True
+                .Axes(XlAxisType.xlValue, XlAxisGroup.xlPrimary).AxisTitle.Text = MultivariateChartPresentation.CorrespondenceCaption(pct(1, 0), 2)
+                .Axes(XlAxisType.xlCategory, XlAxisGroup.xlPrimary).HasTitle = False
+                .Axes(XlAxisType.xlCategory, XlAxisGroup.xlPrimary).HasTitle = True
+                .Axes(XlAxisType.xlCategory, XlAxisGroup.xlPrimary).AxisTitle.Text = MultivariateChartPresentation.CorrespondenceCaption(pct(0, 0), 1)
+                .ChartTitle.Text = MultivariateChartPresentation.CorrespondenceTitle
+                .ChartTitle.Font.Bold = True
             End With
+            If chartShape IsNot Nothing Then ChartAccessibility.Apply(ChartSemanticDescription.Create(
+                MultivariateChartPresentation.CorrespondenceTitle, "Axis 1", "Axis 2",
+                "Columns use circles; rows, when present, use triangles. Zero guides mark coordinate origins, not significance thresholds. No confidence region is plotted.",
+                seriesNames:=If(MultivariateChartPresentation.ShowCorrespondenceRows(model), New String(){"Columns", "Rows"}, New String(){"Columns"})),
+                Sub(value) chartShape.AlternativeText = value)
+            Catch failure As Exception
+                Try
+                    If chartShape IsNot Nothing Then
+                        chartShape.Delete()
+                    ElseIf figure IsNot Nothing Then
+                        figure.Delete()
+                    End If
+                Catch cleanup As Exception
+                    failure.Data("OwnedChartCleanupFailure") = cleanup
+                End Try
+                Throw
+            End Try
         End Sub
 
     End Class

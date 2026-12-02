@@ -254,3 +254,7 @@ c(slope = b, intercept = a)
 - [Kendall's Rank Correlation](kendalls-rank-correlation.md)
 - [Spearman Rank Correlation](spearman-rank-correlation.md)
 - [Home](../index.md)
+
+## Chart meaning and access
+
+The visible legend and object description identify observations and the nonparametric fit. The line remains a descriptive fitted relationship; no confidence band is added. Only the newly owned chart is retired on an annotation failure. See [chart descriptions and host limits](../implementation-notes.md#chart-descriptions-and-host-limits).

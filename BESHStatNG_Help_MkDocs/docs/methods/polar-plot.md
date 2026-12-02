@@ -500,3 +500,7 @@ Use Polar Plot when every row already supplies an angle and a radius. The tool d
 - [Scatter Plot Matrix](scatter-plot-matrix.md)
 - [Export Chart](../export-chart.md)
 - [Home](../index.md)
+
+## Chart meaning and access
+
+The object description names radius, actual angle units and prepared group order. Existing zero angle, rotation, wrapping and marker choices remain unchanged. The paths are descriptive and carry no new inferential threshold. See [chart descriptions and host limits](../implementation-notes.md#chart-descriptions-and-host-limits).

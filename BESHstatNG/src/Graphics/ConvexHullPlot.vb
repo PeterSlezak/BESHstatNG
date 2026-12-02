@@ -2,6 +2,7 @@ Option Explicit On
 Option Strict Off
 Option Infer On
 Imports BESHStatNG.Core
+Imports BESHStatNG.Excel.Common
 Imports BESHStatNG.Excel.Common.ChartPreparation
 
 Imports System
@@ -181,12 +182,15 @@ Public NotInheritable Class ConvexHullPlotExcel
                             legendSeriesIndices,
                             resolvedAppearance.ShowLegend OrElse (result.HasGrouping AndAlso resolvedAppearance.ShowGroupLegend))
             chart.Refresh()
+            ChartAccessibility.Apply(ChartSemanticDescription.Create(If(String.IsNullOrWhiteSpace(resolvedAppearance.ChartTitle), "Convex hull plot", resolvedAppearance.ChartTitle), resolvedAppearance.XAxisTitle, resolvedAppearance.YAxisTitle,
+                "Points and their convex hull are descriptive geometry. The hull is not a confidence region.", seriesNames:=Array.ConvertAll(result.Groups, Function(group) group.Name)), Sub(value) chartShape.AlternativeText = value)
             Return chart
-        Catch
+        Catch failure As Exception
             If chartShape IsNot Nothing Then
                 Try
                     chartShape.Delete()
-                Catch
+                Catch cleanup As Exception
+                    failure.Data("OwnedChartCleanupFailure") = cleanup
                 End Try
             End If
             Throw

@@ -10,6 +10,12 @@ Imports BESHStatNG.Core.parametric
 Friend NotInheritable Class DunnettMcp
     Private Sub New()
     End Sub
+    Friend Shared Function MarkerStyles(result As DunnettResult) As Integer()
+        If result Is Nothing OrElse Not result.Available Then Throw New ArgumentException("An available original Dunnett result is required.")
+        Return result.Comparisons.Select(Function(row) CInt(If(row.BoundaryUnresolved,
+            Microsoft.Office.Interop.Excel.XlMarkerStyle.xlMarkerStyleDiamond,
+            If(row.Reject,Microsoft.Office.Interop.Excel.XlMarkerStyle.xlMarkerStyleSquare,Microsoft.Office.Interop.Excel.XlMarkerStyle.xlMarkerStyleCircle)))).ToArray()
+    End Function
     Friend Shared Function Prepare(result As DunnettResult, ByRef diagnostic As String) As MultipleComparisonPlotData
         diagnostic=""
         If result Is Nothing OrElse Not result.Available Then
@@ -26,7 +32,7 @@ Friend NotInheritable Class DunnettMcp
             End If
         Next
         Dim data As New MultipleComparisonPlotData With {.ProcedureName="Dunnett",.Alpha=result.Alpha,
-            .Labels=rows.Select(Function(r) Wrap(display(r.Group)) & vbLf & "vs " & Wrap(display(result.Control))).ToArray(),
+            .Labels=rows.Select(Function(r) Wrap(display(r.Group)) & vbLf & Wrap("vs " & display(result.Control)) & vbLf & Wrap(ComparisonChartPolicy.DunnettDecision(r))).ToArray(),
             .Estimates=rows.Select(Function(r) r.Difference).ToArray(),.LowerLimits=rows.Select(Function(r) r.Lower).ToArray(),.UpperLimits=rows.Select(Function(r) r.Upper).ToArray()}
         Dim lo=Math.Min(0,data.LowerLimits.Min()),hi=Math.Max(0,data.UpperLimits.Max())
         Dim scale=ChartAxisScalingCore.Compute(lo,hi)

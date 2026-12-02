@@ -389,3 +389,9 @@ fit$colcoord
 - [R×C Table](rxc-table.md)
 - [2×2 Table](2x2-table.md)
 - [Home](../index.md)
+
+## Chart meaning and access
+
+Row and column points retain their stored coordinates and identities and now use distinct triangle/circle roles, including duplicate display labels. Contribution charts identify whether the rows or columns are being displayed. These descriptive axes are not significance thresholds. Chart sheets retain supported names/titles; the interop Chart sheet type has no alternative-text property. See [chart descriptions and host limits](../implementation-notes.md#chart-descriptions-and-host-limits).
+
+Axis captions show each plotted axis's **individual percent inertia** from the owning Axis Inertia Contribution table, rather than cumulative percent or another axis's percentage. Only views supported by the stored dimensional and point-shape availability, finite coordinates/contributions and finite caption values are drawn. An unavailable view adds an explicit report warning while valid statistical tables and other available charts remain. Missing axes or undefined values are not replaced with zero.

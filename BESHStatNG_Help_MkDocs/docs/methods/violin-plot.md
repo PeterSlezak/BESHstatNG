@@ -1035,3 +1035,7 @@ When **Group by Column** is selected and the first selected cell is numeric, BES
 For A1=Group A, A2:A4=1,2,3 and B1=Group B, B2:B6=10,20,30,40,50, Group by Column with A:B retains group sizes 3 and 5. Text in the first selected row remains the group label, including numeric-looking text. Group by ID keeps ID/value rows aligned; it does not independently compact them.
 
 See [whole-column selection, headers, size limits and output anchors](../data-selection.md#whole-columns-in-windows-dialogs). Native Excel selection/placement remains an owner check.
+
+## Chart meaning and access
+
+Mean, minimum and maximum connections are independent, initially off and descriptive. The visible caption and object description identify each selected connection, including coincident roles, in admitted group order. They are not confidence limits or significance links. Density, box and source-group calculations are unchanged. See [chart descriptions and host limits](../implementation-notes.md#chart-descriptions-and-host-limits).

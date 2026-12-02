@@ -33,6 +33,12 @@ Public ReadOnly Property ReverseY As Boolean=True
 Public ReadOnly Property Title As String="Love plot: absolute standardized mean differences"
 Public ReadOnly Property XAxisTitle As String="Absolute standardized mean difference"
 Public Const ThresholdSeriesName As String="Threshold"
+Public Function ThresholdLabel() As String
+Return "Imbalance guideline |SMD| = " & Threshold.ToString("G6",Globalization.CultureInfo.InvariantCulture)
+End Function
+Public Function Description() As String
+Return ChartSemanticDescription.Create(Title,XAxisTitle,"Ordered covariates",ThresholdLabel & "; descriptive balance guideline, not a statistical significance threshold or confidence interval. Before, after matching and after weighting use distinct markers and named series; unavailable values are not zero. The accompanying source table gives per-variable values and flags.",seriesNames:=Names)
+End Function
 Public ReadOnly Property LabelSeriesOrdinal As Integer
 Public Function IncludesChannel(channel As Integer) As Boolean
 Return channelsData.Contains(channel)

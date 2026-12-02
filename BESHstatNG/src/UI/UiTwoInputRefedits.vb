@@ -550,7 +550,7 @@ Public Class UiTwoInputRefedits
 
 
     Private Function PairedPlotStamp() As String
-        Return String.Join("|", {CStr(Me.Tag), Me.RefEdit1.InputAddress(), Me.RefEdit2.InputAddress(), Me.RefEditOutput.Address,
+        Return String.Join("|", {CStr(Me.Tag), Me.RefEdit1.InputAddress(), Me.RefEdit2.InputAddress(), If(Me.optWorkbook.Checked OrElse Me.optWorksheet.Checked,"",Me.RefEditOutput.Address),
             Me.optWorkbook.Checked.ToString(), Me.optWorksheet.Checked.ToString(), Me.optOutputRange.Checked.ToString(),
             Me.ckDescriptiveStatistics.Checked.ToString(), Me.ckPairedDifferenceBoxPlot.Checked.ToString()})
     End Function
@@ -559,14 +559,14 @@ Public Class UiTwoInputRefedits
         If pairedPlotRunning Then Throw New InvalidOperationException("A paired difference plot request is already running.")
         pairedPlotRunning = True
         Try
-            Dim stamp = PairedPlotStamp(), firstContext = Me.RefEdit1.ExcelWorkBook, secondContext = Me.RefEdit2.ExcelWorkBook
-            Dim outputContext = Me.RefEditOutput.ExcelWorkBook
-            Dim sourceSheet = WorksheetFromRefAdress(Me.RefEdit1.InputAddress(), firstContext)
             Dim outputKind = If(Me.optWorkbook.Checked, 2, If(Me.optWorksheet.Checked, 1, 0))
+            Dim stamp = PairedPlotStamp(), firstContext = Me.RefEdit1.ExcelWorkBook, secondContext = Me.RefEdit2.ExcelWorkBook
+            Dim outputContext = If(outputKind=0,Me.RefEditOutput.ExcelWorkBook,Nothing)
+            Dim sourceSheet = WorksheetFromRefAdress(Me.RefEdit1.InputAddress(), firstContext)
             Dim current As Func(Of Boolean) = Function() Not Me.IsDisposed AndAlso pairedPlotRunning AndAlso stamp = PairedPlotStamp() AndAlso
                 Object.ReferenceEquals(firstContext, Me.RefEdit1.ExcelWorkBook) AndAlso Object.ReferenceEquals(secondContext, Me.RefEdit2.ExcelWorkBook) AndAlso
-                Object.ReferenceEquals(outputContext, Me.RefEditOutput.ExcelWorkBook)
-            Using session = StatisticalOutputSession.Capture(sourceSheet, outputKind, Me.RefEditOutput.Address, outputContext, current)
+                (outputKind<>0 OrElse Object.ReferenceEquals(outputContext, Me.RefEditOutput.ExcelWorkBook))
+            Using session = StatisticalOutputSession.Capture(sourceSheet, outputKind, If(outputKind=0,Me.RefEditOutput.OutputAddress(),""), outputContext, current)
                 Dim errorText As String = "", data = Me.getData(errorText, AddressOf session.EnsureCurrent)
                 session.EnsureCurrent()
                 If errorText <> "" Then

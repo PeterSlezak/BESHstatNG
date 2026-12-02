@@ -173,36 +173,40 @@ Namespace graphics
         ''' </summary>
         ''' <param name="ws">Worksheet where the plot will be created.</param>
         Public Sub addChart(ws As Worksheet)
-            Dim series = PlotSeries()
-
-            With GeneralScatterPlot(series.X, series.Y, "Normal Expected Scores", "Observed: " & Me.pvarName, ws)
-
-                On Error Resume Next
-                .Legend.Delete()
-                .HasTitle = False
-                .HasTitle = True
-                .ChartTitle.Text = "Normal Plot"
-                On Error GoTo 0
-
-                'add and plot reference line
-                'in arReferenceY() and arReferenceX() are stored Y and X coordinate of the largest and smallest value calculated
-                'according selected reference line type (SPSS or OLS or R)
-
-                .SeriesCollection.NewSeries
-                With .SeriesCollection(2)
-                    .XValues = series.ReferenceX
-                    .Values = series.ReferenceY
-                    .Name = "Reference Line"
-                    .MarkerStyle = XlMarkerStyle.xlMarkerStyleNone
-                    .Border.Color = RGB(255, 0, 0)
+            Dim series=PlotSeries(),allocated As Shape=Nothing,owned As ChartObject=Nothing
+            Try
+                Dim chart=GeneralScatterPlotOwned(series.X,series.Y,"Normal Expected Scores","Observed: " & pvarName,ws,allocated)
+                owned=DirectCast(chart.Parent,ChartObject)
+                ApplyOrdinaryChartTitles(chart,OrdinaryChartTitle())
+                chart.SeriesCollection.NewSeries()
+                With chart.SeriesCollection(2)
+                    .XValues=series.ReferenceX : .Values=series.ReferenceY
+                    .Name="Descriptive reference: " & series.LineMethod
+                    .MarkerStyle=XlMarkerStyle.xlMarkerStyleNone
+                    .Border.Color=RGB(255,0,0)
                     With .Format.Line
-                        .Visible = True
-                        .ForeColor.RGB = RGB(255, 0, 0)
-                        .Weight = 1.5
+                        .Visible=True : .ForeColor.RGB=RGB(255,0,0) : .Weight=1.5
                     End With
                 End With
-            End With
+                ChartAccessibility.Apply(OrdinaryChartDescription(series),Sub(value) allocated.AlternativeText=value)
+            Catch failure As Exception
+                If allocated IsNot Nothing Then
+                    DeleteFailedChart(failure, Sub() allocated.Delete())
+                ElseIf owned IsNot Nothing Then
+                    DeleteFailedChart(failure, Sub() owned.Delete())
+                End If
+                Throw
+            End Try
         End Sub
+
+        Friend Function OrdinaryChartTitle() As String
+            Return "Normal Q-Q Plot" & vbLf & pvarName & " - " & pstrNormalScores & " scores / " & pstrLineMethod & " reference (descriptive)"
+        End Function
+
+        Friend Function OrdinaryChartDescription(series As NormalPlotSeriesData) As String
+            Return Global.BESHStatNG.Excel.Common.ChartSemanticDescription.Create(OrdinaryChartTitle(),"Observed: " & pvarName,"Normal expected scores",
+                series.ScoreMethod & " normal scores; " & series.LineMethod & " descriptive reference line. Points and reference reuse the stored preparation; no confidence band or normality-test decision is plotted.")
+        End Function
 
         ''' <summary>Combined-mode overload only: identical ordinary chart style to
         ''' <see cref="addChart"/>, but anchored explicitly and returning the owned
@@ -219,13 +223,13 @@ Namespace graphics
             Try
                 Dim ch = GeneralScatterPlotOwned(series.X, series.Y, "Normal Expected Scores", "Observed: " & Me.pvarName, ws, allocated)
                 owned = DirectCast(ch.Parent, ChartObject)
-                ApplyOrdinaryChartTitles(ch)
+                ApplyOrdinaryChartTitles(ch,OrdinaryChartTitle())
                 With ch
                     .SeriesCollection.NewSeries
                     With .SeriesCollection(2)
                         .XValues = series.ReferenceX
                         .Values = series.ReferenceY
-                        .Name = "Reference Line"
+                        .Name = "Descriptive reference: " & series.LineMethod
                         .MarkerStyle = XlMarkerStyle.xlMarkerStyleNone
                         .Border.Color = RGB(255, 0, 0)
                         With .Format.Line
@@ -235,37 +239,36 @@ Namespace graphics
                         End With
                     End With
                 End With
+                ChartAccessibility.Apply(OrdinaryChartDescription(series),Sub(value) allocated.AlternativeText=value)
                 owned.Left = left
                 owned.Top = top
                 Return owned
-            Catch
+            Catch failure As Exception
                 If owned IsNot Nothing Then
-                    Try
-                        owned.Delete()
-                    Catch
-                    End Try
+                    DeleteFailedChart(failure, Sub() owned.Delete())
                 ElseIf allocated IsNot Nothing Then
-                    ' creation succeeded at the shape level but the ChartObject identity was
-                    ' never obtained: delete the allocated shape itself
-                    Try
-                        allocated.Delete()
-                    Catch
-                    End Try
+                    'No ChartObject identity was obtained; retire the allocated shape itself.
+                    DeleteFailedChart(failure, Sub() allocated.Delete())
                 End If
                 Throw
             End Try
         End Function
 
-        ' Separate method because a Try block cannot contain On Error statements.
-        Private Shared Sub ApplyOrdinaryChartTitles(ch As Chart)
-            With ch
-                On Error Resume Next
-                .Legend.Delete()
-                .HasTitle = False
-                .HasTitle = True
-                .ChartTitle.Text = "Normal Plot"
-                On Error GoTo 0
-            End With
+        Private Shared Sub DeleteFailedChart(failure As Exception, discard As System.Action)
+            Try
+                discard()
+            Catch cleanup As Exception
+                failure.Data("OwnedChartCleanupFailure") = cleanup
+                If Not TypeOf failure Is OperationCanceledException AndAlso Not TypeOf failure Is DocumentLifecycleException Then
+                    Throw New AggregateException("Normal Q-Q chart creation failed and owned cleanup is incomplete.", failure, cleanup)
+                End If
+            End Try
+        End Sub
+
+        Private Shared Sub ApplyOrdinaryChartTitles(ch As Chart,title As String)
+            ch.HasLegend=False
+            ch.HasTitle=True
+            ch.ChartTitle.Text=title
         End Sub
 
         ''' <summary>Creates the detrended normal Q-Q chart (marker-only delta series

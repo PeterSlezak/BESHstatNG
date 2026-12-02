@@ -928,3 +928,7 @@ For additional observations, a jitter of approximately **0.05 to 0.15** is usual
 - [Sankey Plot](sankey-plot.md)
 - [Export Chart](../export-chart.md)
 - [Home](../index.md)
+
+## Chart meaning and access
+
+First and second endpoint roles retain the chosen marker shape. Closed shapes use hollow/filled roles; X/plus/star/dash selections retain their explicit user style and the description supplies bounded category/endpoint pairs. Date/time endpoints use the existing Windows display format. Connectors are paired descriptive differences, not confidence intervals. See [chart descriptions and host limits](../implementation-notes.md#chart-descriptions-and-host-limits).

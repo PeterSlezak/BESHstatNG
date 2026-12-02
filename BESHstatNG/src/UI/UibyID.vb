@@ -1258,7 +1258,7 @@ Public Class UibyID
         'dysplay symmetry plot
         If Me.ckSymmetryPlot.Checked Then
             For i = 0 To k - 1
-                plots(i).AsymmetryPlot(data.varNames(i), (i + 1) * 280 - 200, 100)
+                plots(i).AsymmetryPlotOnWorksheet(WriteRes.ws, data.varNames(i), (i + 1) * 280 - 200, 100)
             Next
         End If
     End Sub
@@ -2077,7 +2077,7 @@ Public Class UibyID
         Dim prepared = WindowsAnovaWorkflowAdapter.PrepareSupplements(data, workflow.Options)
         Dim res = prepared.Tables
         box = prepared.Box
-        Dim plotData = workflow.ComparisonPlots
+        Dim plotData = graphics.MultipleComparisonPlotExcel.PrepareLegacyCharts(workflow.ComparisonPlots,res)
         Dim chartDiagnostic As String = ""
         Dim dunnettChart = If(workflow.Dunnett Is Nothing, Nothing, DunnettMcp.Prepare(workflow.Dunnett.Result, chartDiagnostic))
         If workflow.Dunnett IsNot Nothing Then
@@ -2123,14 +2123,14 @@ Public Class UibyID
                                                    Dim left = CDbl(writer.ws.Cells(writer.RowID, writer.ColID + totalColumns + 2).Left)
                                                    Dim bottom = CDbl(writer.ws.Cells(writer.RowID + 1, writer.ColID).Top)
                                                    Dim top = DunnettPlotRenderer.NextTop(bottom, If(chartTop.HasValue, chartTop.Value, bottom), If(boxBottom.HasValue, boxBottom.Value, bottom))
-                                                   graphics.MultipleComparisonPlotExcel.AddDunnettData(writer.ws, dunnettChart, left, top, Function() executionRun.Execution.Snapshot.IsCancellationRequested)
+                                                   graphics.MultipleComparisonPlotExcel.AddDunnettData(writer.ws, dunnettChart, left, top, Function() executionRun.Execution.Snapshot.IsCancellationRequested, ComparisonChartPolicy.DescribeDunnett(workflow.Dunnett.Result), DunnettMcp.MarkerStyles(workflow.Dunnett.Result))
                                                    chartTop = top + graphics.MultipleComparisonPlotExcel.SuggestedHeight(dunnettChart)
                                                End Sub)
                 If mcbPlot Then charts.Add(Sub()
                                                Dim left = CDbl(writer.ws.Cells(writer.RowID, writer.ColID + totalColumns + 2).Left)
                                                Dim bottom = CDbl(writer.ws.Cells(writer.RowID + 1, writer.ColID).Top)
                                                Dim top = DunnettPlotRenderer.NextTop(bottom, If(chartTop.HasValue, chartTop.Value, bottom), If(boxBottom.HasValue, boxBottom.Value, bottom))
-                                               graphics.MultipleComparisonPlotExcel.AddHsuMcbData(writer.ws, mcbChart, left, top, Function() executionRun.Execution.Snapshot.IsCancellationRequested)
+                                               graphics.MultipleComparisonPlotExcel.AddHsuMcbData(writer.ws, mcbChart, left, top, Function() executionRun.Execution.Snapshot.IsCancellationRequested, ComparisonChartPolicy.DescribeHsuMcb(workflow.HsuMcb.Result))
                                                chartTop = top + graphics.MultipleComparisonPlotExcel.SuggestedHeight(mcbChart)
                                            End Sub)
                 If cochranPlot IsNot Nothing AndAlso cochranPlot.Available Then charts.Add(Sub()

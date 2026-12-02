@@ -393,6 +393,7 @@ Public NotInheritable Class CumulativeDistributionPlotExcel
                 ConfigureTitle(owned, prepared.Title, appearance)
                 ConfigureAxes(owned, axes, appearance)
                 ConfigureLegend(owned, New List(Of Integer) From {1, 2, 3, 4}, appearance)
+                ChartAccessibility.Apply(prepared.AccessibleDescription(),Sub(value) DirectCast(owned.Parent,ChartObject).ShapeRange.AlternativeText=value)
             End Sub,
             Sub(owned) owned.Refresh(),
             Sub(owned) DirectCast(owned.Parent, ChartObject).Delete())
@@ -540,6 +541,7 @@ Public NotInheritable Class CumulativeDistributionPlotExcel
             ConfigureBackground(chart, resolvedAppearance)
             ConfigureAxes(chart, axisContext, resolvedAppearance)
             ConfigureLegend(chart, legendSeriesIndices, resolvedAppearance)
+            ChartAccessibility.Apply(ChartDescription(results,resolvedAppearance,isOverlay),Sub(value) chartShape.AlternativeText=value)
 
             chart.Refresh()
             Return chart
@@ -935,6 +937,17 @@ Public NotInheritable Class CumulativeDistributionPlotExcel
             .YNumberFormat = geometry.YNumberFormat,
             .YAxisTitle = geometry.YAxisTitle
         }
+    End Function
+
+    Friend Shared Function ChartDescription(results() As CumulativeDistributionPlotResult,appearance As CumulativeDistributionPlotAppearance,isOverlay As Boolean) As String
+        Dim roles=results.Select(Function(item) Global.BESHStatNG.Excel.Common.ChartPreparation.CdfChartPreparation.ResolveGroupLegendName(item) & ": " &
+            If(item.EmpiricalX.Length>0,ResolveEmpiricalSeriesName(item,appearance,results.Length) & " (" & item.Options.EmpiricalMethod.ToString() & "); ","") &
+            If(item.FittedX.Length>0,ResolveFittedSeriesName(item,appearance,results.Length) & " (" & item.Options.Distribution.ToString() & ")",""))
+        Dim caption=ResolveChartTitle(results,appearance,isOverlay)
+        Return Global.BESHStatNG.Excel.Common.ChartSemanticDescription.Create(If(String.IsNullOrWhiteSpace(caption),"Cumulative distribution plot",caption),
+            If(String.IsNullOrWhiteSpace(appearance.XAxisTitle),"Original measurement",appearance.XAxisTitle),results(0).Options.YScale.ToString(),
+            "Descriptive cumulative distribution. Exact ECDF and median-rank plotting probabilities are distinct empirical conventions. Fitted curves reuse stored fits; percentile references are descriptive percentiles, not confidence bands or significance thresholds.",
+            seriesNames:=roles)
     End Function
 
     Private Shared Function ResolveChartTitle(results() As CumulativeDistributionPlotResult,

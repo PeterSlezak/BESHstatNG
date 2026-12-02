@@ -535,3 +535,7 @@ The raw histogram's numeric span, overlay secondary X axis and horizontal box al
 `=BESH.PLOT.HIST_BINS(A2:A9,"sturges",FALSE)` returns the table above with existing Group/BinMidpoint/Frequency headers. `=BESH.PLOT.HIST_NORMAL(A2:A9,"sturges",FALSE)` returns100 curve points on the same frequency scale. Omitted prettyBreaks or TRUE retains the legacy path: `=BESH.PLOT.HIST_BINS(A2:A9,"sturges")`. The trailing option accepts Excel Booleans and the existing Boolean token forms true/t/yes/y/1 and false/f/no/n/0 (case-insensitive); invalid text is an argument error, never silently False. Existing rule aliases/default Sturges, spill shape, numeric types and group stacking remain. See [Plot Data UDFs](../udf/plot-data.md).
 
 Native Excel/COM/UIA/RefEdit/F5/browser/WASM were NOT_RUN by Codex. Owner retest should compare both checkbox states/all four rules, one-bin/degenerate cases, raw labels/counts against omitted/TRUE/FALSE UDF calls, overlay/box alignment, whole/bounded selections and nondefault output origins. No screenshot above proves the new option.
+
+## Chart meaning and access
+
+The object description distinguishes admitted-data frequencies, the optional fitted normal curve and the descriptive horizontal box. Pretty bin boundaries remains independent and initially on; off uses the actual stored raw edges and widths. The overlay and box use the prepared measurement scale. These layers do not encode a significance decision. See [chart descriptions and host limits](../implementation-notes.md#chart-descriptions-and-host-limits).

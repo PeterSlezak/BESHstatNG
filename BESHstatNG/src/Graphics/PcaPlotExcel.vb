@@ -1,4 +1,5 @@
 Option Explicit On
+Imports System
 Imports BESHStatNG.Core
 Imports BESHStatNG.Core.Multivariate
 
@@ -26,6 +27,10 @@ Namespace graphics
         ''' Creates a 3D scatter plot of variable loadings on PC1, PC2, and PC3.
         ''' </summary>
         Public Shared Sub LoadingPlot3D(model As Global.BESHStatNG.Core.Multivariate.PCA)
+            LoadingPlot3DCaptured(model, Function() DirectCast(AppGlobals.app.ActiveWorkbook.Charts.Add(), Chart))
+        End Sub
+
+        Friend Shared Sub LoadingPlot3DCaptured(model As Global.BESHStatNG.Core.Multivariate.PCA, create As Func(Of Object))
             If model Is Nothing Then Throw New ArgumentNullException(NameOf(model))
             If model.NoExtractComponents < 3 Then Exit Sub
 
@@ -46,7 +51,7 @@ Namespace graphics
                 .ScaleAxis(False)
                 .settingsInputs(True, True, True)
                 .SetDataLabels(model.VariableNames)
-                .draw()
+                .DrawCaptured(Nothing, create)
             End With
         End Sub
 
@@ -54,6 +59,10 @@ Namespace graphics
         ''' Creates a 2D scatter plot of variable loadings on PC1 vs PC2.
         ''' </summary>
         Public Shared Sub LoadingPlot2D(model As Global.BESHStatNG.Core.Multivariate.PCA)
+            LoadingPlot2DCaptured(model, Function() DirectCast(AppGlobals.app.ActiveWorkbook.Charts.Add(), Chart))
+        End Sub
+
+        Friend Shared Sub LoadingPlot2DCaptured(model As Global.BESHStatNG.Core.Multivariate.PCA, create As Func(Of Object))
             If model Is Nothing Then Throw New ArgumentNullException(NameOf(model))
             If model.NoExtractComponents < 2 Then Exit Sub
 
@@ -68,8 +77,9 @@ Namespace graphics
             Dim udAxisX As ChartAxisScaleResult = axes.X
             Dim udAxisY As ChartAxisScaleResult = axes.Y
 
-            AppGlobals.app.Charts.Add()
-            With AppGlobals.app.ActiveWorkbook.ActiveChart
+            OwnedChartSheet.Render(create,
+                Sub(figure)
+            With figure
                 .Name = MultivariateChartPresentation.PcaLoading2DName
                 .ChartType = XlChartType.xlXYScatter
 
@@ -103,18 +113,25 @@ Namespace graphics
                 Next id
 
                 AddZeroLines(.SeriesCollection, series_id, udAxisX, udAxisY)
-                DeleteLegendIfPresent(AppGlobals.app.ActiveWorkbook.ActiveChart)
-                SetAxisTitles(AppGlobals.app.ActiveWorkbook.ActiveChart,
+                DeleteLegendIfPresent(figure)
+                SetAxisTitles(figure,
                               MultivariateChartPresentation.ComponentCaption(pct(0), 0, False),
                               MultivariateChartPresentation.ComponentCaption(pct(1), 1, False),
                               MultivariateChartPresentation.PcaLoadingTitle)
             End With
+                End Sub)
         End Sub
 
         ''' <summary>
         ''' Creates a 3D scatter plot of observation scores on PC1, PC2, and PC3.
         ''' </summary>
         Public Shared Sub ScorePlot3D(model As Global.BESHStatNG.Core.Multivariate.PCA,
+                                      Optional rowLabels() As String = Nothing,
+                                      Optional groupLabels() As String = Nothing)
+            ScorePlot3DCaptured(model, Function() DirectCast(AppGlobals.app.ActiveWorkbook.Charts.Add(), Chart), rowLabels, groupLabels)
+        End Sub
+
+        Friend Shared Sub ScorePlot3DCaptured(model As Global.BESHStatNG.Core.Multivariate.PCA, create As Func(Of Object),
                                       Optional rowLabels() As String = Nothing,
                                       Optional groupLabels() As String = Nothing)
             If model Is Nothing Then Throw New ArgumentNullException(NameOf(model))
@@ -144,7 +161,7 @@ Namespace graphics
                 If normalizedGroups IsNot Nothing Then
                     .SetGroups(normalizedGroups)
                 End If
-                .draw()
+                .DrawCaptured(Nothing, create)
             End With
         End Sub
 
@@ -152,6 +169,12 @@ Namespace graphics
         ''' Creates a 2D scatter plot of observation scores on PC1 vs PC2.
         ''' </summary>
         Public Shared Sub ScorePlot2D(model As Global.BESHStatNG.Core.Multivariate.PCA,
+                                      Optional rowLabels() As String = Nothing,
+                                      Optional groupLabels() As String = Nothing)
+            ScorePlot2DCaptured(model, Function() DirectCast(AppGlobals.app.ActiveWorkbook.Charts.Add(), Chart), rowLabels, groupLabels)
+        End Sub
+
+        Friend Shared Sub ScorePlot2DCaptured(model As Global.BESHStatNG.Core.Multivariate.PCA, create As Func(Of Object),
                                       Optional rowLabels() As String = Nothing,
                                       Optional groupLabels() As String = Nothing)
             If model Is Nothing Then Throw New ArgumentNullException(NameOf(model))
@@ -169,8 +192,9 @@ Namespace graphics
             Dim udAxisX As ChartAxisScaleResult = axes.X
             Dim udAxisY As ChartAxisScaleResult = axes.Y
 
-            AppGlobals.app.Charts.Add()
-            With AppGlobals.app.ActiveWorkbook.ActiveChart
+            OwnedChartSheet.Render(create,
+                Sub(figure)
+            With figure
                 .Name = MultivariateChartPresentation.PcaScore2DName
                 .ChartType = XlChartType.xlXYScatter
 
@@ -191,18 +215,26 @@ Namespace graphics
                                                                     modelRowIds:=model.RowIds)
 
                 AddZeroLines(.SeriesCollection, seriesId, udAxisX, udAxisY)
-                ConfigureScoreLegend(AppGlobals.app.ActiveWorkbook.ActiveChart, groupSeriesCount)
-                SetAxisTitles(AppGlobals.app.ActiveWorkbook.ActiveChart,
+                ConfigureScoreLegend(figure, groupSeriesCount)
+                SetAxisTitles(figure,
                               MultivariateChartPresentation.ComponentCaption(pct(0), 0, True),
                               MultivariateChartPresentation.ComponentCaption(pct(1), 1, False),
                               MultivariateChartPresentation.PcaScoreTitle)
             End With
+                End Sub)
         End Sub
 
         ''' <summary>
         ''' Creates a PCA biplot (scores + loading vectors) in the PC1/PC2 plane.
         ''' </summary>
         Public Shared Sub Biplot(model As Global.BESHStatNG.Core.Multivariate.PCA,
+                                 Optional c As Double = 1.0,
+                                 Optional rowLabels() As String = Nothing,
+                                 Optional groupLabels() As String = Nothing)
+            BiplotCaptured(model, Function() DirectCast(AppGlobals.app.ActiveWorkbook.Charts.Add(), Chart), c, rowLabels, groupLabels)
+        End Sub
+
+        Friend Shared Sub BiplotCaptured(model As Global.BESHStatNG.Core.Multivariate.PCA, create As Func(Of Object),
                                  Optional c As Double = 1.0,
                                  Optional rowLabels() As String = Nothing,
                                  Optional groupLabels() As String = Nothing)
@@ -231,8 +263,9 @@ Namespace graphics
             Dim udAxisX As ChartAxisScaleResult = axes.X
             Dim udAxisY As ChartAxisScaleResult = axes.Y
 
-            AppGlobals.app.Charts.Add()
-            With AppGlobals.app.ActiveWorkbook.ActiveChart
+            OwnedChartSheet.Render(create,
+                Sub(figure)
+            With figure
                 .Name = MultivariateChartPresentation.BiplotName(c)
                 .ChartType = XlChartType.xlXYScatter
 
@@ -275,25 +308,31 @@ Namespace graphics
                 Next id
 
                 AddZeroLines(.SeriesCollection, series_id, udAxisX, udAxisY)
-                ConfigureScoreLegend(AppGlobals.app.ActiveWorkbook.ActiveChart, groupSeriesCount)
-                SetAxisTitles(AppGlobals.app.ActiveWorkbook.ActiveChart,
+                ConfigureScoreLegend(figure, groupSeriesCount)
+                SetAxisTitles(figure,
                               MultivariateChartPresentation.ComponentCaption(pct(0), 0, False),
                               MultivariateChartPresentation.ComponentCaption(pct(1), 1, False),
                               MultivariateChartPresentation.BiplotTitlePrefix & titl)
             End With
+                End Sub)
         End Sub
 
         ''' <summary>
         ''' Creates a scree plot of eigenvalues versus component index.
         ''' </summary>
         Public Shared Sub ScreePlot(model As Global.BESHStatNG.Core.Multivariate.PCA)
+            ScreePlotCaptured(model, Function() DirectCast(AppGlobals.app.ActiveWorkbook.Charts.Add(), Chart))
+        End Sub
+
+        Friend Shared Sub ScreePlotCaptured(model As Global.BESHStatNG.Core.Multivariate.PCA, create As Func(Of Object))
             If model Is Nothing Then Throw New ArgumentNullException(NameOf(model))
 
             Dim pct() As Double = model.PercentExpl
             Dim p As Integer = model.VariableCount
 
-            AppGlobals.app.Charts.Add()
-            With AppGlobals.app.ActiveWorkbook.ActiveChart
+            OwnedChartSheet.Render(create,
+                Sub(figure)
+            With figure
                 .Name = MultivariateChartPresentation.ScreeName
                 .ChartType = XlChartType.xlXYScatter
 
@@ -321,12 +360,13 @@ Namespace graphics
                     Next
                 End With
 
-                DeleteLegendIfPresent(AppGlobals.app.ActiveWorkbook.ActiveChart)
-                SetAxisTitles(AppGlobals.app.ActiveWorkbook.ActiveChart,
+                DeleteLegendIfPresent(figure)
+                SetAxisTitles(figure,
                               MultivariateChartPresentation.ComponentAxisTitle,
                               MultivariateChartPresentation.VarianceAxisTitle,
                               MultivariateChartPresentation.ScreeName)
             End With
+                End Sub)
         End Sub
 
         Private Shared Function AddScoreSeries2D(seriesCollection As Object,
@@ -499,6 +539,32 @@ Namespace graphics
             End With
         End Sub
 
+    End Class
+
+    ''' <summary>Retains the new chart-sheet identity and retires only that chart on a rendering fault.</summary>
+    Friend NotInheritable Class OwnedChartSheet
+        Private Sub New()
+        End Sub
+
+        Friend Shared Sub Render(create As Func(Of Object), render As System.Action(Of Chart))
+            If create Is Nothing Then Throw New ArgumentNullException(NameOf(create))
+            If render Is Nothing Then Throw New ArgumentNullException(NameOf(render))
+            Dim owned As Chart = Nothing
+            Try
+                owned = DirectCast(create(), Chart)
+                If owned Is Nothing Then Throw New InvalidOperationException("The chart factory returned no chart.")
+                render(owned)
+            Catch failure As Exception
+                If owned IsNot Nothing Then
+                    Try
+                        owned.Delete()
+                    Catch cleanup As Exception
+                        failure.Data("OwnedChartCleanupFailure") = cleanup
+                    End Try
+                End If
+                Throw
+            End Try
+        End Sub
     End Class
 
 End Namespace

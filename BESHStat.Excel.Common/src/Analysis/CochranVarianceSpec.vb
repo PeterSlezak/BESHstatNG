@@ -38,6 +38,14 @@ Imports BESHStatNG.Core.parametric
                 Return "Cochran C critical variance (alpha=" & Source.Alpha.ToString("G",CultureInfo.InvariantCulture) & "; " & Source.CriticalCalibration.ToString() & ")"
             End Get
         End Property
+        Public Function AccessibleDescription() As String
+                If Not Available Then Return Diagnostic
+                Return ChartSemanticDescription.Create(Title, "Group / batch identity", "Sample variance (original squared units)",
+                    "Unbiased group sample variances. Overall sample variance (N-1) is descriptive; " & CriticalLabel &
+                    ". Circle: other group; square/max: observed maximum not flagged; diamond/FLAG: statistically flagged.",
+                    seriesNames:=Source.Groups.Select(Function(row) CochranCPrepared.Display(row) & ": " &
+                        If(row.IsFlagged, "flagged", If(row.IsObservedMaximum, "observed maximum; not flagged", "not an observed maximum; not flagged"))))
+        End Function
         Public Shared Function Build(source As CochranCResult) As CochranVarianceSpec
             Dim unavailable As Func(Of String,CochranVarianceSpec)=Function(reason) New CochranVarianceSpec(source,{},Nothing,0,0,reason)
             If source Is Nothing OrElse Not source.Available Then Return unavailable("Cochran variance plot requires available inference; no chart for undefined C.")
@@ -70,12 +78,23 @@ Imports BESHStatNG.Core.parametric
         Public Function ToSvg() As String
             If Not Available Then Throw New InvalidOperationException(Diagnostic)
             Dim ns=XNamespace.Get("http://www.w3.org/2000/svg"),root As New XElement(ns+"svg",New XAttribute("viewBox",$"0 0 {Width} {Height}"),New XAttribute("role","img")),left=90.0,right=Width-30,bottom=Height-100-_labels.Max(Function(s) s.Split(ChrW(10)).Length)*12,top=80.0
-            root.Add(New XElement(ns+"title",Title & "; portable illustration, not a native screenshot"))
+            root.Add(New XAttribute("aria-label",Title),New XAttribute("font-family","sans-serif"),New XAttribute("font-size",10))
+            root.Add(New XElement(ns+"title",Title & "; portable illustration, not a native screenshot"),New XElement(ns+"desc",AccessibleDescription()))
             root.Add(New XAttribute("data-source",Source.SourceIdentity))
             Dim y As Func(Of Double,Double)=Function(v) bottom-v/Scale.Max*(bottom-top)
             For i=0 To Source.Groups.Count-1
                 Dim row=Source.Groups(i),x=left+(i+.5)*(right-left)/Source.Groups.Count
-                root.Add(New XElement(ns+"circle",New XAttribute("data-id",row.Id),New XAttribute("data-variance",row.Variance),New XAttribute("data-maximum",row.IsObservedMaximum),New XAttribute("data-flagged",row.IsFlagged),New XAttribute("cx",x),New XAttribute("cy",y(row.Variance)),New XAttribute("r",If(row.IsObservedMaximum,5,3.5)),New XAttribute("fill",If(row.IsFlagged,"#c00000","#1f4e79"))))
+                root.Add(New XElement(ns+"circle",New XAttribute("data-id",row.Id),New XAttribute("data-variance",row.Variance),New XAttribute("data-maximum",row.IsObservedMaximum),New XAttribute("data-flagged",row.IsFlagged),New XAttribute("cx",x),New XAttribute("cy",y(row.Variance)),New XAttribute("r",3.5),New XAttribute("fill",If(row.IsFlagged,"#c00000","#1f4e79"))))
+                If row.IsObservedMaximum Then
+                    Dim py=y(row.Variance),marker As XElement
+                    If row.IsFlagged Then
+                        marker=New XElement(ns+"path",New XAttribute("d",String.Format(CultureInfo.InvariantCulture,"M {0} {1} L {2} {3} L {0} {4} L {5} {3} Z",x,py-5,x+5,py,py+5,x-5)))
+                    Else
+                        marker=New XElement(ns+"rect",New XAttribute("x",x-5),New XAttribute("y",py-5),New XAttribute("width",10),New XAttribute("height",10))
+                    End If
+                    marker.Add(New XAttribute("data-role",If(row.IsFlagged,"flagged","observed-maximum")),New XAttribute("fill",If(row.IsFlagged,"#c00000","#1f4e79")))
+                    root.Add(marker,New XElement(ns+"text",New XAttribute("x",x),New XAttribute("y",py-9),New XAttribute("text-anchor","middle"),New XAttribute("font-size",9),If(row.IsFlagged,"FLAG","max")))
+                End If
                 Dim label As New XElement(ns+"text",New XAttribute("x",x),New XAttribute("y",bottom+18),New XAttribute("text-anchor","middle"))
                 For Each part In _labels(i).Split(ChrW(10))
                     label.Add(New XElement(ns+"tspan",New XAttribute("x",x),New XAttribute("dy",12),part))
@@ -90,7 +109,7 @@ Imports BESHStatNG.Core.parametric
                 Dim v=Scale.Max*i/4
                 root.Add(New XElement(ns+"text",New XAttribute("x",left-8),New XAttribute("y",y(v)),New XAttribute("text-anchor","end"),v.ToString("G5",CultureInfo.InvariantCulture)))
             Next
-            root.Add(New XElement(ns+"text",New XAttribute("x",left),New XAttribute("y",20),"Cochran C: sample variances (squared units); marker only"),New XElement(ns+"text",New XAttribute("x",left),New XAttribute("y",40),"Solid: Overall sample variance (N-1); descriptive"),New XElement(ns+"text",New XAttribute("x",left),New XAttribute("y",60),"Dashed: " & CriticalLabel),New XElement(ns+"text",New XAttribute("x",left),New XAttribute("y",Height-30),"Groups [identities]; larger marker = observed maximum, red = flagged; portable rendering"))
+            root.Add(New XElement(ns+"text",New XAttribute("x",left),New XAttribute("y",20),"Cochran C: sample variances (squared units); marker only"),New XElement(ns+"text",New XAttribute("x",left),New XAttribute("y",40),"Solid: Overall sample variance (N-1); descriptive"),New XElement(ns+"text",New XAttribute("x",left),New XAttribute("y",60),"Dashed: " & CriticalLabel),New XElement(ns+"text",New XAttribute("x",left),New XAttribute("y",Height-30),"Circle: other; square/max: observed maximum; diamond/FLAG: flagged"))
             Return root.ToString()
         End Function
     End Class

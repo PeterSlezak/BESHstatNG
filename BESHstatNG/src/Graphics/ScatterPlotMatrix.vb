@@ -1,4 +1,5 @@
 ﻿Option Explicit On
+Imports System
 Imports BESHStatNG.Core
 Imports Microsoft.Office.Interop.Excel
 
@@ -125,15 +126,22 @@ Namespace graphics
         ''' </summary>
         ''' <param name="figure">Optional existing chart to draw into; otherwise a new chart is created.</param>
         Sub compute(Optional figure As Chart = Nothing)
+            ComputeCaptured(figure, Function() DirectCast(wb.Charts.Add(), Chart))
+        End Sub
+
+        Friend Sub ComputeCaptured(figure As Chart, create As Func(Of Object))
+            Me.transformData()
+            If figure Is Nothing Then
+                OwnedChartSheet.Render(create, Sub(created) RenderPreparedMatrix(created))
+            Else
+                RenderPreparedMatrix(figure)
+            End If
+        End Sub
+
+        Private Sub RenderPreparedMatrix(figure As Chart)
 
             Dim seriesID As Integer, ii As Integer, tmp1() As Double, tmp2() As Double
 
-            If figure Is Nothing Then
-                wb.Charts.Add()
-                figure = wb.ActiveChart
-            End If
-
-            Me.transformData()
 
             With figure
                 Try
@@ -143,18 +151,6 @@ Namespace graphics
                 End Try
 
                 .ChartType = XlChartType.xlXYScatter
-                Try
-                    .Axes(XlAxisType.xlCategory).MinimumScale = 0
-                    .Axes(XlAxisType.xlCategory).MaximumScale = 1
-                    '.Axes(XlAxisType.xlCategory).ReversePlotOrder = True
-                    .Axes(XlAxisType.xlCategory).Delete
-                    .Axes(XlAxisType.xlValue).MinimumScale = 0
-                    .Axes(XlAxisType.xlValue).MaximumScale = 1
-                    .Axes(XlAxisType.xlValue).Delete
-                    .Axes(XlAxisType.xlValue).MajorGridlines.Delete
-                Catch
-                End Try
-
                 .PlotArea.Border.LineStyle = XlLineStyle.xlContinuous
 
                 'delete extra series
@@ -304,6 +300,23 @@ Namespace graphics
                         Next i
                     End With
                 End If
+                'Bind actual panel series before requesting native axis objects.
+                'The panel coordinate domains are required; optional native axis
+                'removal may retain its existing cosmetic fallback.
+                .Axes(XlAxisType.xlCategory).MinimumScale = 0
+                .Axes(XlAxisType.xlCategory).MaximumScale = 1
+                Try
+                    .Axes(XlAxisType.xlCategory).Delete
+                Catch
+                End Try
+                .Axes(XlAxisType.xlValue).MinimumScale = 0
+                .Axes(XlAxisType.xlValue).MaximumScale = 1
+                Try
+                    .Axes(XlAxisType.xlValue).Delete
+                    .Axes(XlAxisType.xlValue).MajorGridlines.Delete
+                Catch
+                End Try
+
                 Try
                     .Legend.Delete()
                 Catch

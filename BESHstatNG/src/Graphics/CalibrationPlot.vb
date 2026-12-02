@@ -1,5 +1,6 @@
 Option Explicit On
 Imports BESHStatNG.Core
+Imports BESHStatNG.Excel.Common
 Imports BESHStatNG.Core.regression
 Imports Microsoft.Office.Interop.Excel
 
@@ -83,6 +84,7 @@ Namespace graphics
             Dim axis As ChartAxisScaleResult = projection.Axis
 
             Dim shp = ws.Shapes.AddChart(Left:=left, Top:=top, Width:=width, Height:=height)
+            Try
             With shp.Chart
                 .ChartType = XlChartType.xlXYScatter
 
@@ -156,7 +158,18 @@ Namespace graphics
                 .ChartTitle.Text = Me.pTitle
             End With
 
+            ChartAccessibility.Apply(ChartSemanticDescription.Create(If(String.IsNullOrWhiteSpace(pTitle), "Calibration plot", pTitle), "Mean predicted probability", "Observed event rate",
+                "The identity diagonal represents perfect calibration; points are the existing observed bin summaries, not confidence intervals."),
+                Sub(value) shp.AlternativeText = value)
             Return shp.Chart
+            Catch failure As Exception
+                Try
+                    shp.Delete()
+                Catch cleanup As Exception
+                    failure.Data("OwnedChartCleanupFailure") = cleanup
+                End Try
+                Throw
+            End Try
         End Function
     End Class
 End Namespace

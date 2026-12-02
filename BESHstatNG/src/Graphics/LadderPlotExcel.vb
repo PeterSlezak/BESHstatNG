@@ -2,6 +2,7 @@ Option Explicit On
 Option Strict Off
 Option Infer On
 Imports BESHStatNG.Core
+Imports BESHStatNG.Excel.Common
 Imports BESHStatNG.Excel.Common.ChartPreparation
 Imports BESHStatNG.Excel.Common.ChartPreparation.LadderSeries
 
@@ -366,12 +367,15 @@ Public NotInheritable Class LadderPlotExcel
                 ApplyObservationSeriesAppearance(styleInfo.Series, styleInfo.Color, resolvedAppearance)
             Next
 
+            ChartAccessibility.Apply(ChartSemanticDescription.Create(If(String.IsNullOrWhiteSpace(resolvedAppearance.ChartTitle), "Ladder plot", resolvedAppearance.ChartTitle), "First and second measurements", resolvedAppearance.YAxisTitle,
+                "Each connector joins a paired observation. Endpoints are descriptive measurements, not confidence intervals.", seriesNames:=New String(){resolvedAppearance.FirstAxisLabel, resolvedAppearance.SecondAxisLabel}), Sub(value) chartShape.AlternativeText = value)
             Return chart
-        Catch
+        Catch failure As Exception
             If chartShape IsNot Nothing Then
                 Try
                     chartShape.Delete()
-                Catch
+                Catch cleanup As Exception
+                    failure.Data("OwnedChartCleanupFailure") = cleanup
                 End Try
             End If
             Throw

@@ -111,6 +111,7 @@ Public NotInheritable Class CategoricalHistogramExcel
                 End Sub)
 
             ConfigureChart(chart, result, resolvedAppearance)
+            ChartAccessibility.Apply(ChartDescription(result,resolvedAppearance),Sub(value) chartShape.AlternativeText=value)
             chart.Refresh()
             Return chart
         Catch
@@ -182,6 +183,30 @@ Public NotInheritable Class CategoricalHistogramExcel
             chartGroup.Overlap = appearance.SeriesOverlap
         End If
     End Sub
+
+    Friend Shared Function ChartDescription(result As CategoricalHistogramResult,appearance As CategoricalHistogramAppearance) As String
+        Dim meaning As String
+        Select Case result.Options.PlotType
+            Case CategoricalHistogramPlotType.BarsWithLegend
+                meaning="Group density histograms, each normalized independently."
+            Case CategoricalHistogramPlotType.StackedBar
+                meaning="Stacked group density contributions, normalized together over all groups."
+            Case CategoricalHistogramPlotType.DifferentSampleSizes
+                meaning="Raw frequencies in shared histogram bins; sample sizes may differ."
+            Case CategoricalHistogramPlotType.Comparative
+                meaning="Within-group percentages in common bins; each group is normalized independently. " &
+                    If(result.Options.ComparativeOrientation=CategoricalHistogramComparativeOrientation.Horizontal,
+                        "Group 1 is left; group 2 is right.","Group 1 is above zero; group 2 is below zero.") &
+                    " Negative signs are a plotting convention. Bar overlap is not a significance test."
+            Case Else
+                Throw New ArgumentOutOfRangeException(NameOf(result))
+        End Select
+        Dim caption=If(String.IsNullOrWhiteSpace(appearance.ChartTitle),If(result.Options.PlotType=CategoricalHistogramPlotType.Comparative,"Comparative histogram","Categorical histogram"),appearance.ChartTitle)
+        Dim horizontal=result.Options.PlotType=CategoricalHistogramPlotType.Comparative AndAlso result.Options.ComparativeOrientation=CategoricalHistogramComparativeOrientation.Horizontal
+        Dim bins=If(String.IsNullOrWhiteSpace(appearance.XAxisTitle),"Measurement / histogram bins",appearance.XAxisTitle),quantity=ResolveYAxisTitle(result,appearance)
+        Return Global.BESHStatNG.Excel.Common.ChartSemanticDescription.Create(caption,If(horizontal,quantity,bins),If(horizontal,bins,quantity),
+            meaning & " Descriptive histogram; no confidence intervals.",result.Diagnostic,result.Series.Select(Function(item) item.Name))
+    End Function
 
     Private Shared Function ResolveYAxisTitle(result As CategoricalHistogramResult,
                                                appearance As CategoricalHistogramAppearance) As String

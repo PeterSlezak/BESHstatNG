@@ -164,7 +164,7 @@ The selected grouping column:
 - creates separate score-series for the groups on 2D score plots and biplots,
 - is also passed to the 3D score plot for grouped display.
 
-On 2D plots, groups are shown with different marker colors and shapes and a legend is shown when more than one group is present. The first four groups use the familiar blue-circle, orange-triangle, gray-diamond, and yellow-square combination; additional groups continue with further distinct marker/color combinations.
+On 2D plots, groups use marker colors and shapes, with a legend when more than one group is present. The first four groups retain the blue-circle, orange-triangle, gray-diamond and yellow-square combination. The eight-shape and ten-color cycles repeat; keep the named groups and source table available when more groups share styles. The 3D renderer retains its selected common marker and group names, so grayscale group identification has a separate native limitation.
 
 Blank grouping values are retained and displayed as a `(missing)` group rather than being used to exclude an otherwise valid PCA observation.
 
@@ -668,3 +668,9 @@ R's `prcomp()` uses an SVD-based implementation, whereas BESHStatNG eigen-decomp
 Choose the intended worksheet and variables in the column lists. With headers in row 1 and data through row 7, internally selected full columns acquire the equivalent row-1-to-7 dataset. Optional row/group labels follow the retained source rows. A label in an unrelated far-down row does not create an observation. User-specified K-means centers, where offered, are a separate input with their own shape and shared operation budget.
 
 See [whole-column selection, headers, size limits and output anchors](../data-selection.md#whole-columns-in-windows-dialogs). Native Excel selection/placement remains an owner check.
+
+## Chart meaning and access
+
+Scree, score, loading and biplot charts consume the existing prepared PCA values and automatic plot plan. Scree shows percent variance explained; score/loading axes identify the supplied components and explained variance. Loading arrows, zero guides and biplot scaling are descriptive, not confidence regions or significance decisions. Row and group labels preserve admitted source identities.
+
+The Windows dialog retains the workbook returned when the report is created. Data, results and every chart sheet remain in that workbook even if another workbook becomes active; the results sheet remains before Data. Each renderer keeps the exact chart returned by its factory, including delegated 3D plots. A required rendering failure retires only the newly owned chart, preserving report tables and unrelated charts. Chart sheets support names, titles and labels through the installed interop, but no `Chart.AlternativeText` member; this does not certify screen-reader or native font/theme behavior. See [chart descriptions and host limits](../implementation-notes.md#chart-descriptions-and-host-limits).

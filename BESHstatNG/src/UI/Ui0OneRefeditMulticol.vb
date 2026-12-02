@@ -594,6 +594,8 @@ Public Class Ui0OneRefeditMulticol
             res.Insert(0, t)
         End If
 
+        If projection IsNot Nothing Then WindowsMultivariateWorkflowAdapter.AppendCorrespondenceChartWarnings(projection, ca, res)
+
         'Dump outputs
         Dim WriteRes = GetResultWriter() 'pass just table from the main test output
         Dim rr = New ProcessListofResultTables(res)
@@ -610,9 +612,9 @@ Public Class Ui0OneRefeditMulticol
         'Add Plots
         If projection IsNot Nothing Then
             If Me.optWorkbook.Checked Then
-                WindowsMultivariateWorkflowAdapter.RenderCa(projection, ca)
+                WindowsMultivariateWorkflowAdapter.RenderCaAvailable(projection, ca, workbook:=DirectCast(WriteRes.ws.Parent, Workbook))
             Else
-                WindowsMultivariateWorkflowAdapter.RenderCa(projection, ca, WriteRes.ws)
+                WindowsMultivariateWorkflowAdapter.RenderCaAvailable(projection, ca, WriteRes.ws)
             End If
         Else
             If Me.optWorkbook.Checked Then

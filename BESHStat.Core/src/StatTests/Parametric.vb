@@ -435,12 +435,29 @@ Namespace parametric
                 Dim lowerLimits(count - 1) As Double
                 Dim upperLimits(count - 1) As Double
 
+                'Chart labels alone receive identity disambiguation. Tables, raw
+                'contrasts and all interval calculations keep their existing values.
+                Dim groupNamesSeen As New Global.System.Collections.Generic.HashSet(Of String)(Global.System.StringComparer.Ordinal)
+                Dim captionsSeen As New Global.System.Collections.Generic.HashSet(Of String)(Global.System.StringComparer.Ordinal)
+                Dim ambiguousLabels As Boolean = False
+                For Each name As String In varNames
+                    If Not groupNamesSeen.Add(If(name, String.Empty)) Then ambiguousLabels = True
+                Next
                 For i As Integer = 0 To count - 1
                     labels(i) = varNames(Convert.ToInt32(arDiffs(i, 3))) & " vs. " & varNames(Convert.ToInt32(arDiffs(i, 4)))
+                    If Not captionsSeen.Add(labels(i)) Then ambiguousLabels = True
                     estimates(i) = Convert.ToDouble(arDiffs(i, 1))
                     lowerLimits(i) = Convert.ToDouble(arDiffs(i, 6))
                     upperLimits(i) = Convert.ToDouble(arDiffs(i, 7))
                 Next
+                If ambiguousLabels Then
+                    For i As Integer = 0 To count - 1
+                        Dim firstGroup As Integer = Convert.ToInt32(arDiffs(i, 3))
+                        Dim secondGroup As Integer = Convert.ToInt32(arDiffs(i, 4))
+                        labels(i) = varNames(firstGroup) & " [group " & (firstGroup + 1).ToString(Global.System.Globalization.CultureInfo.InvariantCulture) & "] vs. " &
+                            varNames(secondGroup) & " [group " & (secondGroup + 1).ToString(Global.System.Globalization.CultureInfo.InvariantCulture) & "]"
+                    Next
+                End If
                 plotData.Labels = labels
                 plotData.Estimates = estimates
                 plotData.LowerLimits = lowerLimits

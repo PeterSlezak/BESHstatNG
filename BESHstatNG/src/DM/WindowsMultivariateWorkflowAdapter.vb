@@ -4,6 +4,7 @@ Imports BESHStatNG.Core
 Imports BESHStatNG.Core.Multivariate
 Imports System
 Imports BESHStatNG.Excel.Common
+Imports BESHStatNG.AppInfrastructure
 
 ''' <summary>Post-acquisition bridge only. Original importers, controls, culture-aware
 ''' Excel numeric parsing, Core calculation and native writer lifetime remain Windows-owned.</summary>
@@ -25,32 +26,86 @@ Public NotInheritable Class WindowsMultivariateWorkflowAdapter
             RenderPcaRequest(binding.Request, projection.Input, model)
         Next
     End Sub
-    Private Shared Sub RenderPcaRequest(plot As MultivariatePlotIntent, input As MultivariateInputIntent, model As Global.BESHStatNG.Core.Multivariate.PCA)
+    Friend Shared Sub RenderPcaCaptured(projection As MultivariateComponentProjection, model As Global.BESHStatNG.Core.Multivariate.PCA,
+                                        workbook As Microsoft.Office.Interop.Excel.Workbook)
+        If workbook Is Nothing Then Throw New ArgumentNullException(NameOf(workbook))
+        Dim create As Func(Of Object) = Function() DirectCast(workbook.Charts.Add(), Microsoft.Office.Interop.Excel.Chart)
+        For Each binding In projection.PlotData
+            RenderPcaRequest(binding.Request, projection.Input, model, create)
+        Next
+    End Sub
+    Private Shared Sub RenderPcaRequest(plot As MultivariatePlotIntent, input As MultivariateInputIntent, model As Global.BESHStatNG.Core.Multivariate.PCA,
+                                        Optional create As Func(Of Object) = Nothing)
+        If create Is Nothing Then create = Function() DirectCast(AppGlobals.app.ActiveWorkbook.Charts.Add(), Microsoft.Office.Interop.Excel.Chart)
             Select Case plot.Kind
-                Case MultivariatePlotKind.Scree : graphics.PcaPlotExcel.ScreePlot(model)
-                Case MultivariatePlotKind.Scores2D : graphics.PcaPlotExcel.ScorePlot2D(model, input.RowLabels, input.GroupLabels)
-                Case MultivariatePlotKind.Loadings2D : graphics.PcaPlotExcel.LoadingPlot2D(model)
-                Case MultivariatePlotKind.Biplot : graphics.PcaPlotExcel.Biplot(model, plot.Scaling, input.RowLabels, input.GroupLabels)
-                Case MultivariatePlotKind.Scores3D : graphics.PcaPlotExcel.ScorePlot3D(model, input.RowLabels, input.GroupLabels)
-                Case MultivariatePlotKind.Loadings3D : graphics.PcaPlotExcel.LoadingPlot3D(model)
+                Case MultivariatePlotKind.Scree : graphics.PcaPlotExcel.ScreePlotCaptured(model, create)
+                Case MultivariatePlotKind.Scores2D : graphics.PcaPlotExcel.ScorePlot2DCaptured(model, create, input.RowLabels, input.GroupLabels)
+                Case MultivariatePlotKind.Loadings2D : graphics.PcaPlotExcel.LoadingPlot2DCaptured(model, create)
+                Case MultivariatePlotKind.Biplot : graphics.PcaPlotExcel.BiplotCaptured(model, create, plot.Scaling, input.RowLabels, input.GroupLabels)
+                Case MultivariatePlotKind.Scores3D : graphics.PcaPlotExcel.ScorePlot3DCaptured(model, create, input.RowLabels, input.GroupLabels)
+                Case MultivariatePlotKind.Loadings3D : graphics.PcaPlotExcel.LoadingPlot3DCaptured(model, create)
             End Select
     End Sub
     Public Shared Sub RenderMca(report As MultivariateReport, model As Global.BESHStatNG.Core.Multivariate.CA)
+        Dim warnings As New Collections.Generic.List(Of String)
         For Each plot In report.Plots
-            RenderMcaRequest(plot, model)
+            Dim warning = RenderMcaRequest(plot, model)
+            If warning <> String.Empty Then warnings.Add(warning)
         Next
+        ThrowCorrespondenceWarnings(warnings)
     End Sub
     Public Shared Sub RenderMca(projection As MultivariateComponentProjection, model As Global.BESHStatNG.Core.Multivariate.CA)
+        ThrowCorrespondenceWarnings(RenderCorrespondenceProjection(projection, model, Nothing, Nothing))
+    End Sub
+    Friend Shared Function RenderMcaCaptured(projection As MultivariateComponentProjection, model As Global.BESHStatNG.Core.Multivariate.CA,
+                                             workbook As Microsoft.Office.Interop.Excel.Workbook) As Collections.Generic.IReadOnlyList(Of String)
+        If workbook Is Nothing Then Throw New ArgumentNullException(NameOf(workbook))
+        Dim create As Func(Of Object) = Function() DirectCast(workbook.Charts.Add(), Microsoft.Office.Interop.Excel.Chart)
+        Return RenderCorrespondenceProjection(projection, model, create, Nothing)
+    End Function
+    Friend Shared Function AppendCorrespondenceChartWarnings(projection As MultivariateComponentProjection, model As Global.BESHStatNG.Core.Multivariate.CA,
+                                                            reports As Collections.Generic.ICollection(Of ResultTable)) As Collections.Generic.IReadOnlyList(Of String)
+        If projection Is Nothing Then Throw New ArgumentNullException(NameOf(projection))
+        If reports Is Nothing Then Throw New ArgumentNullException(NameOf(reports))
+        Dim warnings As New Collections.Generic.List(Of String)
         For Each binding In projection.PlotData
-            RenderMcaRequest(binding.Request, model)
+            Dim warning = MultivariateChartPresentation.CorrespondencePlotDiagnostic(binding.Request, model, binding)
+            If warning = String.Empty Then Continue For
+            warnings.Add(warning)
+            Dim table As New ResultTable
+            table.AddTitle("Correspondence chart unavailable")
+            table.SetBody(New Object(,) {{warning & " Statistical tables and other available charts are retained."}})
+            reports.Add(table)
         Next
+        Return warnings.AsReadOnly()
+    End Function
+    Private Shared Function RenderCorrespondenceProjection(projection As MultivariateComponentProjection, model As Global.BESHStatNG.Core.Multivariate.CA,
+                                                           create As Func(Of Object), worksheet As Microsoft.Office.Interop.Excel.Worksheet) As Collections.Generic.IReadOnlyList(Of String)
+        If projection Is Nothing Then Throw New ArgumentNullException(NameOf(projection))
+        Dim warnings As New Collections.Generic.List(Of String)
+        For Each binding In projection.PlotData
+            Dim warning = RenderMcaRequest(binding.Request, model, create, binding, worksheet)
+            If warning <> String.Empty Then warnings.Add(warning)
+        Next
+        Return warnings.AsReadOnly()
+    End Function
+    Private Shared Sub ThrowCorrespondenceWarnings(warnings As Collections.Generic.IEnumerable(Of String))
+        Dim message = String.Join(" ", warnings)
+        If message <> String.Empty Then Throw New InvalidOperationException(message)
     End Sub
-    Private Shared Sub RenderMcaRequest(plot As MultivariatePlotIntent, model As Global.BESHStatNG.Core.Multivariate.CA)
-            Select Case plot.Kind
-                Case MultivariatePlotKind.Correspondence : graphics.CorrespondenceAnalysisPlotExcel.CorrespondencePlot(model)
-                Case MultivariatePlotKind.Contribution : graphics.CorrespondenceAnalysisPlotExcel.ContributionPlot(model, plot.Axis, plot.RowContribution)
-            End Select
-    End Sub
+    Private Shared Function RenderMcaRequest(plot As MultivariatePlotIntent, model As Global.BESHStatNG.Core.Multivariate.CA,
+                                             Optional create As Func(Of Object) = Nothing,
+                                             Optional binding As MultivariatePlotDataProjection = Nothing,
+                                             Optional worksheet As Microsoft.Office.Interop.Excel.Worksheet = Nothing) As String
+        Dim warning = MultivariateChartPresentation.CorrespondencePlotDiagnostic(plot, model, binding)
+        If warning <> String.Empty Then Return warning
+        If create Is Nothing Then create = Function() DirectCast(AppGlobals.app.ActiveWorkbook.Charts.Add(), Microsoft.Office.Interop.Excel.Chart)
+        Select Case plot.Kind
+            Case MultivariatePlotKind.Correspondence : graphics.CorrespondenceAnalysisPlotExcel.CorrespondencePlotCaptured(model, create, worksheet)
+            Case MultivariatePlotKind.Contribution : graphics.CorrespondenceAnalysisPlotExcel.ContributionPlotCaptured(model, plot.Axis, plot.RowContribution, create, worksheet)
+        End Select
+        Return String.Empty
+    End Function
     Private Shared Sub WriteSection(writer As ResultTableWriterBase, section As MultivariateResultSection, payload As Object, tall As Boolean)
         writer.setRowPointer(section.StartRow)
         writer.setColumnPointer(section.StartColumn)
@@ -77,14 +132,15 @@ Public NotInheritable Class WindowsMultivariateWorkflowAdapter
     End Function
     Public Shared Sub RenderCa(projection As MultivariateComponentProjection, model As Global.BESHStatNG.Core.Multivariate.CA,
                                Optional ws As Microsoft.Office.Interop.Excel.Worksheet = Nothing)
-        For Each binding In projection.PlotData
-            Dim plot = binding.Request
-            Select Case plot.Kind
-                Case MultivariatePlotKind.Contribution : graphics.CorrespondenceAnalysisPlotExcel.ContributionPlot(model, plot.Axis, plot.RowContribution, ws)
-                Case MultivariatePlotKind.Correspondence : graphics.CorrespondenceAnalysisPlotExcel.CorrespondencePlot(model, ws)
-            End Select
-        Next
+        ThrowCorrespondenceWarnings(RenderCaAvailable(projection, model, ws))
     End Sub
+    Friend Shared Function RenderCaAvailable(projection As MultivariateComponentProjection, model As Global.BESHStatNG.Core.Multivariate.CA,
+                                             Optional ws As Microsoft.Office.Interop.Excel.Worksheet = Nothing,
+                                             Optional workbook As Microsoft.Office.Interop.Excel.Workbook = Nothing) As Collections.Generic.IReadOnlyList(Of String)
+        Dim create As Func(Of Object) = Nothing
+        If workbook IsNot Nothing Then create = Function() DirectCast(workbook.Charts.Add(), Microsoft.Office.Interop.Excel.Chart)
+        Return RenderCorrespondenceProjection(projection, model, create, ws)
+    End Function
     Public Shared Sub WriteClusterData(writer As ResultTableWriterBase, original(,) As Object, request As MultivariateKMeansRequest)
         writer.setRowPointer(request.DataSection.HeaderRow)
         writer.setColumnPointer(request.DataSection.FirstColumn)
@@ -118,6 +174,18 @@ Public NotInheritable Class WindowsMultivariateWorkflowAdapter
                 Case MultivariatePlotKind.Scree : graphics.FactorAnalysisPlotExcel.ScreePlot(model)
                 Case MultivariatePlotKind.Loadings2D : graphics.FactorAnalysisPlotExcel.LoadingPlot2D(model)
                 Case MultivariatePlotKind.Loadings3D : graphics.FactorAnalysisPlotExcel.LoadingPlot3D(model)
+            End Select
+        Next
+    End Sub
+    Friend Shared Sub RenderFactorProjectionCaptured(projection As MultivariateFactorProjection, model As Global.BESHStatNG.Core.Multivariate.FactorAnalysis,
+                                                     workbook As Microsoft.Office.Interop.Excel.Workbook)
+        If workbook Is Nothing Then Throw New ArgumentNullException(NameOf(workbook))
+        Dim create As Func(Of Object) = Function() DirectCast(workbook.Charts.Add(), Microsoft.Office.Interop.Excel.Chart)
+        For Each binding In projection.Plots
+            Select Case binding.Request.Kind
+                Case MultivariatePlotKind.Scree : graphics.FactorAnalysisPlotExcel.ScreePlotCaptured(model, create)
+                Case MultivariatePlotKind.Loadings2D : graphics.FactorAnalysisPlotExcel.LoadingPlot2DCaptured(model, create)
+                Case MultivariatePlotKind.Loadings3D : graphics.FactorAnalysisPlotExcel.LoadingPlot3DCaptured(model, create)
             End Select
         Next
     End Sub

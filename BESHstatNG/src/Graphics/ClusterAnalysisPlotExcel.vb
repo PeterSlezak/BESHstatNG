@@ -103,16 +103,23 @@ Namespace graphics
             Dim geometry As New DendrogramChartGeometry(layout)
             Dim presentation As New DendrogramChartPresentation(geometry, labelMode)
 
+            Dim ownsFigure As Boolean = figure Is Nothing
+            Dim ownedChartShape As Shape = Nothing
+            Try
             If figure Is Nothing Then
                 If ws Is Nothing Then
-                    If AppGlobals.app Is Nothing OrElse AppGlobals.app.ActiveWorkbook Is Nothing Then
+                    If AppGlobals.app Is Nothing Then
                         CoreServices.Errors.LogAndThrow(New InvalidOperationException("No active workbook is available for dendrogram chart creation."))
                     End If
-                    AppGlobals.app.ActiveWorkbook.Charts.Add()
-                    figure = CType(AppGlobals.app.ActiveChart, Chart)
+                    Dim chartWorkbook As Workbook = AppGlobals.app.ActiveWorkbook
+                    If chartWorkbook Is Nothing Then
+                        CoreServices.Errors.LogAndThrow(New InvalidOperationException("No active workbook is available for dendrogram chart creation."))
+                    End If
+                    figure = DirectCast(chartWorkbook.Charts.Add(), Chart)
                 Else
                     Dim anchor As Range = ws.Range(topLeftCellAddress)
-                    figure = ws.Shapes.AddChart(Left:=CDbl(anchor.Left), Top:=CDbl(anchor.Top), Width:=chartWidth, Height:=chartHeight).Chart
+                    ownedChartShape = ws.Shapes.AddChart(Left:=CDbl(anchor.Left), Top:=CDbl(anchor.Top), Width:=chartWidth, Height:=chartHeight)
+                    figure = ownedChartShape.Chart
                 End If
             End If
 
@@ -275,7 +282,26 @@ Namespace graphics
                 ApplyDendrogramAxisTitles(figure, presentation, labelMode, distanceAxisTitle)
             End With
 
+            Dim embedded = TryCast(figure.Parent, ChartObject)
+            If embedded IsNot Nothing Then ChartAccessibility.Apply(ChartSemanticDescription.Create(If(String.IsNullOrWhiteSpace(chartTitle), "Dendrogram", chartTitle),
+                "Objects and merge height", presentation.DistanceTitle(distanceAxisTitle),
+                "Dendrogram branches show the stored hierarchical merge geometry. The cut is the selected clustering cut, not a hypothesis threshold or confidence interval."),
+                Sub(value) embedded.ShapeRange.AlternativeText = value)
             Return figure
+            Catch failure As Exception
+                If ownsFigure Then
+                    Try
+                        If ownedChartShape IsNot Nothing Then
+                            ownedChartShape.Delete()
+                        ElseIf figure IsNot Nothing Then
+                            figure.Delete()
+                        End If
+                    Catch cleanup As Exception
+                        failure.Data("OwnedChartCleanupFailure") = cleanup
+                    End Try
+                End If
+                Throw
+            End Try
         End Function
         Private Shared Sub ApplyDendrogramAxisTitles(figure As Chart,
                                              presentation As DendrogramChartPresentation,

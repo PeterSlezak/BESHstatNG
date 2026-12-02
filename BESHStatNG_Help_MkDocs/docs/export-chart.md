@@ -155,3 +155,7 @@ The built-in .NET `System.Drawing` encoders for **PNG/JPG/TIFF/GIF** generally r
 
 !!! note
     If you need very large **PNG/TIFF/JPG** output, export to **BMP** and use an external converter that supports streaming/tiled conversion.
+
+## Chart meaning and access
+
+PNG/TIFF/JPG/GIF/BMP/EMF export copies the chart appearance and its visible labels. It does not preserve the interactive native alternative-text pane or a screen-reader text layer. Keep the report/source table with exported images when identities, intervals and qualifications are needed. No new export format or sidecar is introduced.

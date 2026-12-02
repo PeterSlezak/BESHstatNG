@@ -425,3 +425,7 @@ This reproduces the standard (unweighted) log-rank statistic. In R, `survdiff(rh
 - [Kaplan–Meier Plot](kaplan-meier-plot.md)
 - [Cox Proportional Hazards Model](cox-regression.md)
 - [Home](../index.md)
+
+## Chart meaning and access
+
+The associated Kaplan–Meier chart retains event steps, censor positions and captured-alpha pointwise log-log confidence limits (Greenwood), not a simultaneous band. Its caption and group line patterns identify those roles independently of color. The logrank report remains the inference authority. See [chart descriptions and host limits](../implementation-notes.md#chart-descriptions-and-host-limits).

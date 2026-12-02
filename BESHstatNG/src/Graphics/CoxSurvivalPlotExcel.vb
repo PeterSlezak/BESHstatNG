@@ -27,10 +27,14 @@ Namespace graphics
                                   survProb() As Double,
                                   Optional lTop As Long = 100,
                                   Optional lLeft As Long = 100)
+            CreateCoxPlot(ws, survTime, survProb, lTop, lLeft)
+        End Sub
 
+        Friend Shared Function CreateCoxPlot(ws As Worksheet, survTime() As Double, survProb() As Double,
+                                             Optional lTop As Long = 100, Optional lLeft As Long = 100) As Chart
             If ws Is Nothing Then Throw New ArgumentNullException(NameOf(ws))
             CoxCurveGeometry.Validate(survTime, survProb)
-            If survTime.Length = 0 Then Exit Sub
+            If survTime.Length = 0 Then Return Nothing
 
             'subroutine adds Adjusted survival and Cumulative hazards plots
             'inputs:
@@ -44,7 +48,9 @@ Namespace graphics
             Dim yMax As Double = SurvivalChartPresentation.MaximumProbability
             Dim majorUnit As Double = SurvivalChartPresentation.ProbabilityMajorUnit
 
-            With ws.Shapes.AddChart(Left:=lLeft, Top:=lTop)
+            Dim chartShape = ws.Shapes.AddChart(Left:=lLeft, Top:=lTop)
+            Try
+            With chartShape
                 With .Chart
                     .ChartType = XlChartType.xlXYScatterLinesNoMarkers
 
@@ -88,7 +94,34 @@ Namespace graphics
                     Catch
                     End Try
                 End With
+                ChartAccessibility.Apply(LegacyChartDescriptions.Cox(False), Sub(value) chartShape.AlternativeText = value)
             End With
+            Return chartShape.Chart
+            Catch failure As Exception
+                Try
+                    chartShape.Delete()
+                Catch cleanup As Exception
+                    failure.Data("OwnedChartCleanupFailure") = cleanup
+                End Try
+                Throw
+            End Try
+        End Function
+
+        Friend Shared Sub CompleteOwnedCoxPlot(appendAdjusted As System.Action, assignDescription As System.Action(Of String), retireOwned As System.Action)
+            If appendAdjusted Is Nothing Then Throw New ArgumentNullException(NameOf(appendAdjusted))
+            If assignDescription Is Nothing Then Throw New ArgumentNullException(NameOf(assignDescription))
+            If retireOwned Is Nothing Then Throw New ArgumentNullException(NameOf(retireOwned))
+            Try
+                appendAdjusted()
+                ChartAccessibility.Apply(LegacyChartDescriptions.Cox(True), assignDescription)
+            Catch failure As Exception
+                Try
+                    retireOwned()
+                Catch cleanup As Exception
+                    failure.Data("OwnedChartCleanupFailure") = cleanup
+                End Try
+                Throw
+            End Try
         End Sub
 
     End Class

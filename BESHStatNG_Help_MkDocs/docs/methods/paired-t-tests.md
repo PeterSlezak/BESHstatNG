@@ -198,3 +198,7 @@ After output/overwrite consent, the chart is created first, then the original re
 With headers in A1:B1 and values `(10,8)`, `(blank,6)`, `(20,blank)`, `(30,21)` in rows 2–5, select A:A and B:B, or the equivalent A1:A5 and B1:B5. Only rows 2 and 5 form complete pairs; differences are 2 and 9 in first-minus-second order.
 
 See [whole-column selection, headers, size limits and output anchors](../data-selection.md#whole-columns-in-windows-dialogs). Native Excel selection/placement remains an owner check.
+
+## Chart meaning and access
+
+The optional difference box uses the tested first-minus-second difference vector with physical paired-row alignment. Its quartiles and whiskers describe that vector; they are not a confidence interval for the mean difference. The captured output mode ignores disabled output fields for New Worksheet/New Workbook and validates an active explicit range once. See [chart descriptions and host limits](../implementation-notes.md#chart-descriptions-and-host-limits).

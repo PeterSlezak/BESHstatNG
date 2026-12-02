@@ -2,6 +2,7 @@ Option Explicit On
 Option Strict Off
 Option Infer On
 Imports BESHStatNG.Core
+Imports BESHStatNG.Excel.Common
 Imports BESHStatNG.Excel.Common.ChartPreparation
 
 Imports System
@@ -342,12 +343,15 @@ Public NotInheritable Class PolarPlotExcel
             ConfigureLegend(chart, legendSeriesIndices, showLegend)
             MakePlotAreaSquare(chart)
             chart.Refresh()
+            ChartAccessibility.Apply(ChartSemanticDescription.Create(If(String.IsNullOrWhiteSpace(resolvedAppearance.ChartTitle), "Polar plot", resolvedAppearance.ChartTitle), "Angle (" & result.AngleUnit.ToString() & ")", "Radius",
+                LegacyChartDescriptions.PolarMeaning(result), seriesNames:=Array.ConvertAll(result.GroupSeries, Function(group) group.Name)), Sub(value) chartShape.AlternativeText = value)
             Return chart
-        Catch
+        Catch failure As Exception
             If chartShape IsNot Nothing Then
                 Try
                     chartShape.Delete()
-                Catch
+                Catch cleanup As Exception
+                    failure.Data("OwnedChartCleanupFailure") = cleanup
                     'Retain the original rendering exception if chart cleanup fails.
                 End Try
             End If

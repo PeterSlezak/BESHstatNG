@@ -1,5 +1,6 @@
 ﻿Option Explicit On
 Imports BESHStatNG.Core.nonparametric
+Imports BESHStatNG.Excel.Common
 
 Imports System.Runtime.CompilerServices
 Imports Microsoft.Office.Interop.Excel
@@ -18,27 +19,24 @@ Namespace nonparametric
             If ws Is Nothing Then Throw New ArgumentNullException(NameOf(ws))
 
             Dim plotData As TheilSenPlotData = analysis.GetPlotData()
-            Dim ch = graphics.GeneralScatterPlot(
-                plotData.XValues,
-                plotData.YValues,
-                plotData.YName,
-                plotData.XName,
-                ws)
-
-            With ch
-                .SeriesCollection.NewSeries
-                With .SeriesCollection(2)
-                    .XValues = {plotData.MinX, plotData.MaxX}
-                    .Values = {plotData.FittedYAtMinX, plotData.FittedYAtMaxX}
-                    .Name = "Nonparametric Fit"
-                    .MarkerStyle = -4142
-                    .Border.Color = RGB(255, 0, 0)
-                    With .Format.Line
-                        .Visible = True
-                        .Weight = 1.5
+            Dim shape As Shape=Nothing, ch As Chart=Nothing
+            AgreementPlotExcelCompatibility.RenderOwnedReferences(Function()
+                ch=graphics.GeneralScatterPlotOwned(plotData.XValues,plotData.YValues,plotData.YName,plotData.XName,ws,shape)
+                Return shape
+            End Function,Sub(owned)
+                With ch
+                    .SeriesCollection.NewSeries()
+                    With .SeriesCollection(2)
+                        .XValues={plotData.MinX,plotData.MaxX}
+                        .Values={plotData.FittedYAtMinX,plotData.FittedYAtMaxX}
+                        .Name="Nonparametric Fit"
+                        .MarkerStyle=-4142 : .Border.Color=RGB(255,0,0)
+                        .Format.Line.Visible=True : .Format.Line.Weight=1.5
                     End With
                 End With
-            End With
+                AgreementPlotExcelCompatibility.ApplyTitles(ch,"Theil-Sen nonparametric regression plot",plotData.XName,plotData.YName)
+                AgreementPlotExcelCompatibility.ApplyReferenceSemantics(ch,2,{"Nonparametric Fit"},AgreementPlotPolicy.DescribeRegression("Theil-Sen nonparametric regression plot",plotData.XName,plotData.YName,False),Sub(value) owned.AlternativeText=value)
+            End Sub,Sub(owned) owned.Delete())
         End Sub
 
     End Module

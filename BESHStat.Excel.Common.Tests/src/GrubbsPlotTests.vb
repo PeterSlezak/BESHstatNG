@@ -90,8 +90,11 @@ Public Class GrubbsPlotTests
         Assert.IsTrue(prepared.Available, prepared.Diagnostic)
         Assert.IsFalse(result.Rejected)
         StringAssert.Contains(prepared.Plot.Title, "no rejected outlier")
-        Assert.IsFalse(prepared.Plot.Series.Any(Function(item) item.Emphasis AndAlso item.Markers))
-        Assert.AreEqual(result.N, prepared.Plot.Series.Single(Function(item) item.Markers).XValues.Length)
+        Assert.IsFalse(prepared.Plot.Series.Any(Function(item) item.Name.StartsWith("Flagged observation",StringComparison.Ordinal)))
+        Assert.AreEqual(result.N,prepared.Plot.Series.Where(Function(item) item.Markers).Sum(Function(item) item.XValues.Length))
+        Dim candidates=prepared.Plot.Series.Single(Function(item) item.Name="Stored extreme candidates (not flagged)")
+        Assert.IsTrue(candidates.Emphasis)
+        CollectionAssert.AreEqual(result.MaximumCandidateIndices.Select(Function(index) CDbl(index+1)).ToArray(),candidates.YValues)
         StringAssert.Contains(prepared.Diagnostic, "does not reject")
     End Sub
 
@@ -104,8 +107,11 @@ Public Class GrubbsPlotTests
         Assert.AreEqual(2, result.MaximumCandidateIndices.Length)
         Assert.IsFalse(result.SelectedIndex.HasValue)
         Assert.IsTrue(prepared.Available, prepared.Diagnostic)
-        Assert.IsFalse(prepared.Plot.Series.Any(Function(item) item.Emphasis AndAlso item.Markers))
-        Assert.AreEqual(values.Length, prepared.Plot.Series.Single(Function(item) item.Markers).XValues.Length)
+        Assert.IsFalse(prepared.Plot.Series.Any(Function(item) item.Name.StartsWith("Flagged observation",StringComparison.Ordinal)))
+        Assert.AreEqual(values.Length,prepared.Plot.Series.Where(Function(item) item.Markers).Sum(Function(item) item.XValues.Length))
+        Dim candidates=prepared.Plot.Series.Single(Function(item) item.Name="Stored extreme candidates (not flagged)")
+        Assert.IsTrue(candidates.Emphasis)
+        CollectionAssert.AreEqual(New Double(){19,20},candidates.YValues)
         StringAssert.Contains(prepared.Diagnostic, "Multiple observations")
         StringAssert.Contains(prepared.Plot.Title, "ambiguous extreme identity")
     End Sub
@@ -117,10 +123,11 @@ Public Class GrubbsPlotTests
         Dim prepared = GrubbsPlotSpec.Build(result, "group", "large synthetic")
         Assert.IsTrue(prepared.Available, prepared.Diagnostic)
         Assert.IsFalse(result.Rejected)
-        Dim points = prepared.Plot.Series.Single(Function(item) item.Markers)
-        CollectionAssert.AreEqual(values, points.XValues)
-        Assert.AreEqual(10000.0, points.YValues.Last())
-        Assert.AreEqual(0, points.Labels.Length)
+        Dim markerSeries=prepared.Plot.Series.Where(Function(item) item.Markers).ToArray()
+        Dim points=markerSeries.SelectMany(Function(item) item.XValues.Zip(item.YValues,Function(x,y) New With {.X=x,.Y=y})).OrderBy(Function(point) point.Y).ToArray()
+        CollectionAssert.AreEqual(values,points.Select(Function(point) point.X).ToArray())
+        Assert.AreEqual(10000.0,points.Last().Y)
+        Assert.IsTrue(markerSeries.All(Function(item) item.Labels.Length=0))
         Assert.IsTrue(prepared.Plot.YMajorUnit >= 1 AndAlso prepared.Plot.YMajorUnit <= 1000)
     End Sub
 

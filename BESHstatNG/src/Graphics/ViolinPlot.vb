@@ -186,7 +186,7 @@ Public NotInheritable Class ViolinPlotExcel
             Dim seriesCollection As SeriesCollection = DirectCast(chart.SeriesCollection(), SeriesCollection)
             DeleteAllSeries(seriesCollection)
             ConfigureBackground(chart, resolvedAppearance)
-            ConfigureTitle(chart, resolvedAppearance.ChartTitle)
+            ConfigureTitle(chart, ChartCaption(resolvedAppearance))
             ConfigureAxes(chart, axisContext, resolvedAppearance)
 
             'An invisible anchor series both keeps the scatter axes alive and supplies
@@ -195,6 +195,7 @@ Public NotInheritable Class ViolinPlotExcel
             chart.Refresh()
 
             DrawViolins(chart, result, axisContext, resolvedAppearance)
+            ChartAccessibility.Apply(ChartDescription(result,resolvedAppearance),Sub(value) chartShape.AlternativeText=value)
 
             chart.Refresh()
             Return chart
@@ -207,6 +208,27 @@ Public NotInheritable Class ViolinPlotExcel
             End If
             Throw
         End Try
+    End Function
+
+    Friend Shared Function ChartCaption(appearance As ViolinPlotAppearance) As String
+        If String.IsNullOrWhiteSpace(appearance.ChartTitle) Then Return appearance.ChartTitle
+        Dim connections=ConnectionCaption(appearance)
+        Return appearance.ChartTitle & If(connections="","",vbLf & connections)
+    End Function
+
+    Private Shared Function ConnectionCaption(appearance As ViolinPlotAppearance) As String
+        Dim roles As New List(Of String)
+        If appearance.ConnectMeans Then roles.Add("means")
+        If appearance.ConnectMinima Then roles.Add("minima")
+        If appearance.ConnectMaxima Then roles.Add("maxima")
+        Return If(roles.Count=0,"","Descriptive connections: " & String.Join("; ",roles))
+    End Function
+
+    Friend Shared Function ChartDescription(result As ViolinPlotResult,appearance As ViolinPlotAppearance) As String
+        Dim caption=ChartCaption(appearance)
+        Return Global.BESHStatNG.Excel.Common.ChartSemanticDescription.Create(If(String.IsNullOrWhiteSpace(caption),"Violin plot",caption),appearance.XAxisTitle,appearance.YAxisTitle,
+            "Descriptive kernel density and selected within-group summaries. Mean/minimum/maximum connections, when enabled, join corresponding stored summaries in displayed group order; not confidence intervals or significance. Coincident connections retain each named role. " & ConnectionCaption(appearance),
+            seriesNames:=result.Series.Select(Function(item) item.Name))
     End Function
 
     Private Shared Sub ValidateAppearance(appearance As ViolinPlotAppearance,

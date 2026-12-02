@@ -2,6 +2,7 @@ Option Explicit On
 Option Strict Off
 Option Infer On
 Imports BESHStatNG.Core
+Imports BESHStatNG.Excel.Common
 
 Imports System
 Imports System.Collections.Generic
@@ -205,12 +206,15 @@ Public NotInheritable Class KiteChartExcel
                             resolvedAppearance.ShowLegend,
                             resolvedAppearance.LegendPosition)
             chart.Refresh()
+            ChartAccessibility.Apply(ChartSemanticDescription.Create(If(String.IsNullOrWhiteSpace(resolvedAppearance.ChartTitle), "Kite chart", resolvedAppearance.ChartTitle), resolvedAppearance.XAxisTitle, resolvedAppearance.SeriesAxisTitle,
+                LegacyChartDescriptions.KiteMeaning(result), seriesNames:=Array.ConvertAll(result.Series, Function(series) series.Name)), Sub(value) chartShape.AlternativeText = value)
             Return chart
-        Catch
+        Catch failure As Exception
             If chartShape IsNot Nothing Then
                 Try
                     chartShape.Delete()
-                Catch
+                Catch cleanup As Exception
+                    failure.Data("OwnedChartCleanupFailure") = cleanup
                 End Try
             End If
             Throw
@@ -409,19 +413,17 @@ Public NotInheritable Class KiteChartExcel
             .Format.Line.Visible = False
             .Border.LineStyle = XlLineStyle.xlLineStyleNone
 
-            Try
-                .ApplyDataLabels()
-                Dim point As Point = DirectCast(.Points(1), Point)
-                point.DataLabel.Text = seriesName
-                point.DataLabel.Position = XlDataLabelPosition.xlLabelPositionAbove ' XlDataLabelPosition.xlLabelPositionLeft
-                point.DataLabel.Font.Size = appearance.SeriesLabelFontSize
-                point.DataLabel.Font.Bold = appearance.SeriesLabelBold
-                point.DataLabel.Font.Color = If(color = appearance.BackgroundColor,
-                                            appearance.TextColor,
-                                            color)
-            Catch
-                'Series labels are helpful but should never prevent chart creation.
-            End Try
+            'Requested direct labels carry series identity when the legend is hidden.
+            'A failed semantic label must follow the owning AddChart rollback.
+            .ApplyDataLabels()
+            Dim point As Point = DirectCast(.Points(1), Point)
+            point.DataLabel.Text = seriesName
+            point.DataLabel.Position = XlDataLabelPosition.xlLabelPositionAbove ' XlDataLabelPosition.xlLabelPositionLeft
+            point.DataLabel.Font.Size = appearance.SeriesLabelFontSize
+            point.DataLabel.Font.Bold = appearance.SeriesLabelBold
+            point.DataLabel.Font.Color = If(color = appearance.BackgroundColor,
+                                        appearance.TextColor,
+                                        color)
         End With
     End Sub
 

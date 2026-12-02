@@ -883,4 +883,49 @@
   <ItemGroup>
     <Content Include="..\BESHStat.Core.Tests\TestData\AndersonDarling\*"><Link>TestData\AndersonDarling\%(Filename)%(Extension)</Link><CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory></Content>
   </ItemGroup>
+  <ItemGroup>
+    <Compile Include="src\Charts\ProspectiveChartSemanticTests.vb" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="..\BESHStat.Excel.Common.Tests\src\ChartDistributionSemanticTests.vb" />
+    <Compile Include="..\BESHStat.Excel.Common.Tests\src\ChartSemanticDescriptionTests.vb" />
+    <Compile Include="..\BESHStat.Excel.Common.Tests\src\ComparisonSemanticDescriptionTests.vb" />
+    <Compile Include="..\BESHStat.Excel.Common.Tests\src\LegacyChartSemanticTests.vb" />
+    <Compile Include="src\ChartAccessibilityCommandTests.vb" />
+    <Compile Include="src\ChartDistributionAccessibilityTests.vb" />
+    <Compile Include="src\ChartPaletteTests.vb" />
+    <Compile Include="src\Charts\ChartDestinationSemanticTests.vb" />
+    <Compile Include="src\Charts\ChartSemanticCommandTests.vb" />
+    <Compile Include="src\Charts\LegacyChartAccessibilityTests.vb" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="..\BESHStat.Excel.Common.Tests\src\GrubbsCandidateSemanticTests.vb" />
+    <Compile Include="src\Charts\DumbbellDescriptionFormatTests.vb" />
+    <Compile Include="src\Charts\LegacyInteropChartCommandTests.vb" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="..\BESHStat.Core.Tests\src\Graphics\LegacyComparisonLabelTests.vb" />
+    <Compile Include="src\Charts\LegacyComparisonIdentityRouteTests.vb" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="..\BESHStat.Excel.Common.Tests\src\DescriptiveChartDirectionTests.vb" />
+    <Compile Include="src\Charts\SpecialtySeriesIdentityCommandTests.vb" />
+    <Compile Include="src\Charts\SymmetryInteropChartCommandTests.vb" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="src\Charts\ScatterOwnershipSemanticCommandTests.vb" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="src\Charts\KiteLabelCommandTests.vb" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="src\Charts\LegacyOwnerExtensionCommandTests.vb" />
+    <Compile Include="src\Charts\MultivariateCapturedCommandTests.vb" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="src\Charts\CorrespondenceCaptionCommandTests.vb" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="..\BESHStat.Excel.Common.Tests\src\CorrespondenceChartAvailabilityTests.vb" />
+  </ItemGroup>
 </Project>

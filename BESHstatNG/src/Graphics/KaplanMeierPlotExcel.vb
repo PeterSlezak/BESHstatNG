@@ -44,7 +44,9 @@ Namespace graphics
             Dim time() As Double = Nothing
             Dim probability() As Double = Nothing
 
-            With ws.Shapes.AddChart
+            Dim chartShape = ws.Shapes.AddChart
+            Try
+            With chartShape
                 With .Chart
                     .ChartType = XlChartType.xlXYScatterLinesNoMarkers
 
@@ -75,6 +77,7 @@ Namespace graphics
                                 .Visible = True
                                 .ForeColor.TintAndShade = 0
                                 .Weight = 2.25
+                                .DashStyle = SurvivalGroupDashStyle(i)
                                 .ForeColor.Brightness = 0
                             End With
                         End With
@@ -166,9 +169,17 @@ Namespace graphics
                     Catch
                     End Try
 
+                    .HasTitle = True
+                    .ChartTitle.Text = If(String.IsNullOrEmpty(sTitle), "Kaplan-Meier survival", sTitle) & Environment.NewLine &
+                        LegacyChartDescriptions.KaplanMeierAnnotation(plotData, bPlotCI)
+                    .ChartTitle.Font.Size = 11
+
                     For i As Integer = .SeriesCollection.Count To noGroups + 1 Step -1
                         .Legend.LegendEntries(i).Delete
                     Next
+
+                    ChartAccessibility.Apply(LegacyChartDescriptions.KaplanMeier(plotData, bPlotCI, SurvivalChartPresentation.KmTimeTitle(sXaxisUnit)),
+                        Sub(value) chartShape.AlternativeText = value)
 
                     If SurvivalChartPresentation.DeleteLegend(noGroups, bLegend) Then
                         Try
@@ -178,8 +189,22 @@ Namespace graphics
                     End If
                 End With
             End With
+            Catch failure As Exception
+                Try
+                    chartShape.Delete()
+                Catch cleanup As Exception
+                    failure.Data("OwnedChartCleanupFailure") = cleanup
+                End Try
+                Throw
+            End Try
         End Sub
 
+        Private Shared Function SurvivalGroupDashStyle(group As Integer) As Integer
+            If group < 0 Then Throw New ArgumentOutOfRangeException(NameOf(group))
+            'Supported Office dash values: solid, dash, round-dot, dash-dot, dash-dot-dot, long-dash, long-dash-dot.
+            Dim styles As Integer() = {1, 4, 3, 5, 6, 7, 8}
+            Return styles(group Mod styles.Length)
+        End Function
     End Class
 
 End Namespace

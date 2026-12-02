@@ -285,6 +285,7 @@ Public Class Ui3XYZplot
 
     Private NotInheritable Class XyzInputRun
         Friend Main As WindowsImportOperation
+        Friend ChartWorkbook As Workbook
         Friend Objects As WindowsImportOperation
         Friend Animation As WindowsImportOperation
         Friend CharacterColumns As Integer
@@ -319,7 +320,7 @@ Public Class Ui3XYZplot
         For index = 1 To 4
             If addresses(index) <> String.Empty AndAlso Not Object.ReferenceEquals(books(index), book) Then Throw New ArgumentException("XYZ coordinates, groups and labels must belong to one selected workbook.")
         Next
-        Dim inputs As New XyzInputRun()
+        Dim inputs As New XyzInputRun With {.ChartWorkbook = book}
         Dim reference = BuildPlotInputReference(addresses(0), addresses(1), addresses(2), addresses(3), addresses(4), book.Name, inputs.CharacterColumns)
         inputs.Main = ExcelDnaDataImporter.PrepareImports({reference}, {True}, book, checkpoint:=verify)
         If addresses(5) <> String.Empty Then
@@ -423,11 +424,6 @@ Public Class Ui3XYZplot
         End If
 
         inputs.Verify()
-        If Me.pFigure Is Nothing Then
-            AppGlobals.app.ActiveWorkbook.Charts.Add()
-            Me.pFigure = AppGlobals.app.ActiveWorkbook.ActiveChart
-        End If
-
         Dim XYZplot As New graphics.XYZscatter
         With XYZplot
             .dataInputs(Xdata, Ydata, Zdata)
@@ -456,7 +452,7 @@ Public Class Ui3XYZplot
             If Me.ckDataPointLabels.Checked Then .SetDataLabels(labelData)
             If grpData IsNot Nothing Then .SetGroups(grpData)
 
-            .draw(Me.pFigure)
+            Me.pFigure = .DrawCaptured(Me.pFigure, Function() DirectCast(inputs.ChartWorkbook.Charts.Add(), Chart))
         End With
 
         Catch ex As OperationCanceledException
@@ -712,11 +708,6 @@ Public Class Ui3XYZplot
 
         For i = 0 To n - 1
             inputs.Verify()
-            If Me.pFigure Is Nothing Then
-                AppGlobals.app.ActiveWorkbook.Charts.Add()
-                Me.pFigure = AppGlobals.app.ActiveWorkbook.ActiveChart
-            End If
-
             Dim rotX = fData.X(i, 0)
             Dim rotZ = fData.X(i, 1)
             Dim zoom = fData.X(i, 2)
@@ -725,7 +716,7 @@ Public Class Ui3XYZplot
 
             With XYZplot
                 .rotationAndZoomInputs(zoom, shiftY, shiftX, rotX, rotZ)
-                .draw(Me.pFigure)
+                Me.pFigure = .DrawCaptured(Me.pFigure, Function() DirectCast(inputs.ChartWorkbook.Charts.Add(), Chart))
             End With
 
             Dim framePath As String = Path.Combine(pAnimatedGifWorkDir, CStr(i) & ".gif")

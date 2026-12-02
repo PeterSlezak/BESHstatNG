@@ -167,6 +167,7 @@ Namespace graphics
 
             Dim anchor As Range = DirectCast(ws.Cells(r, c), Range)
             Dim chartShape As Shape = ws.Shapes.AddChart()
+            Try
             chartShape.Left = CSng(anchor.Left)
             chartShape.Top = CSng(anchor.Top)
             chartShape.Width = 480.0F
@@ -176,12 +177,17 @@ Namespace graphics
                 Sub(chart, q1, median, q3, low, high, outliers, xmin, xmax, ymin, ymax, centre, halfHeight)
                     AttachBoxPlotOverlay(DirectCast(chart, Chart), q1, median, q3, low, high, outliers,
                                          xmin, xmax, ymin, ymax, centre, halfHeight, preparedRawPlot IsNot Nothing)
-                End Sub)
+                End Sub,Sub(value) chartShape.AlternativeText=value)
+            Catch
+                Try : chartShape.Delete() : Catch : End Try
+                Throw
+            End Try
         End Sub
 
         ''' <summary>Actual histogram bar/XY/box command preparation on an allocated chart.</summary>
         Friend Sub RenderAllocatedChart(chartObject As Object, title As String, drawBox As Boolean,
-            attachBox As Action(Of Object, Double, Double, Double, Double, Double, Double(), Double, Double, Double, Double, Double, Double))
+            attachBox As Action(Of Object, Double, Double, Double, Double, Double, Double(), Double, Double, Double, Double, Double, Double),
+            Optional assignDescription As Action(Of String)=Nothing)
             Dim bOverlay As Boolean = (arGauss IsNot Nothing AndAlso arXi IsNot Nothing)
             Dim bDrawBoxPlot = drawBox AndAlso pHasBoxSummary
             Dim bNeedsSecondaryAxes = bOverlay
@@ -301,7 +307,15 @@ Namespace graphics
                 End If
 
             End With
+            If assignDescription IsNot Nothing Then ChartAccessibility.Apply(ChartDescription(title,drawBox),assignDescription)
         End Sub
+
+        Friend Function ChartDescription(title As String,drawBox As Boolean) As String
+            Dim meaning="Frequency counts in stored histogram bins; descriptive distribution."
+            If arGauss IsNot Nothing AndAlso arXi IsNot Nothing Then meaning &= " Fitted normal curve on the same frequency scale; no confidence band."
+            If drawBox AndAlso pHasBoxSummary Then meaning &= " Horizontal box shows quartiles, median and descriptive Tukey whiskers/outliers; not confidence intervals."
+            Return Global.BESHStatNG.Excel.Common.ChartSemanticDescription.Create(If(String.IsNullOrWhiteSpace(title),"Histogram",title),"Original measurement / histogram bins","Frequency",meaning,PlotData(drawBox).Diagnostic)
+        End Function
 
         'Keep embedded-chart event sinks alive for as long as their charts are usable.
         'Closed/deleted charts are pruned whenever another histogram overlay is attached.

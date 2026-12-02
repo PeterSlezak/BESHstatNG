@@ -305,16 +305,20 @@ Namespace graphics
                                 axisContext,
                                 options,
                                 panelIndex,
-                                panels.Length)
+                                panels.Length,
+                                Sub(value) chartShape.AlternativeText = value)
                 Next
-            Catch
+            Catch failure As Exception
+                Dim cleanupFailures As New List(Of Exception)
                 For i As Integer = createdCharts.Count - 1 To 0 Step -1
                     Try
                         createdCharts(i).Delete()
-                    Catch
+                    Catch cleanup As Exception
+                        cleanupFailures.Add(cleanup)
                         'Best-effort rollback of charts created by this call only.
                     End Try
                 Next
+                If cleanupFailures.Count > 0 Then failure.Data("OwnedChartCleanupFailures") = cleanupFailures.ToArray()
                 Throw
             End Try
 
@@ -328,7 +332,8 @@ Namespace graphics
                                        axisContext As SharedAxisContext,
                                        options As SpcControlChartAppearanceOptions,
                                        panelIndex As Integer,
-                                       panelCount As Integer)
+                                       panelCount As Integer,
+                                       assignDescription As Action(Of String))
             ClearSeries(chart)
             chart.ChartType = XlChartType.xlLineMarkers
             chart.DisplayBlanksAs = XlDisplayBlanksAs.xlNotPlotted
@@ -405,6 +410,7 @@ Namespace graphics
             If options.ShowStageBoundaries Then
                 AddStageBoundaries(chart, axisContext, options)
             End If
+            ChartAccessibility.Apply(LegacyChartDescriptions.ControlChart(result, panel, presentation, options.HorizontalAxisTitle), assignDescription)
         End Sub
 
         'Same post-CopyValidated snapshot for both Ui21 and Ui22 shared-renderer paths.
@@ -675,7 +681,7 @@ Namespace graphics
         End Sub
 
         Private Shared Sub AddStageBoundaries(
-            chart As Chart,
+            chart As Object,
             axisContext As SharedAxisContext,
             options As SpcControlChartAppearanceOptions)
 
@@ -697,11 +703,11 @@ Namespace graphics
                     boundaryObject.Line.ForeColor.RGB = options.StageBoundaryColor
                     boundaryObject.Line.DashStyle = MsoLineDash
                     boundaryObject.Line.Weight = options.StageBoundaryLineWeight
-                    boundaryObject.AlternativeText = boundary.AlternativeText
+                    ChartAccessibility.Apply(boundary.AlternativeText, Sub(value) boundaryObject.AlternativeText = value)
                 Next
             Catch
-                'Stage boundaries are annotations. Do not discard an otherwise valid
-                'control chart when a specific Excel version delays PlotArea geometry.
+                'Requested stage identity must not disappear behind a successful chart result.
+                Throw
             End Try
         End Sub
 
@@ -744,7 +750,7 @@ Namespace graphics
             Next
         End Sub
 
-        Private Shared Sub SetPointLabel(series As Series,
+        Friend Shared Sub SetPointLabel(series As Object,
                                          zeroBasedPointIndex As Integer,
                                          text As String,
                                          color As Integer,
@@ -752,14 +758,15 @@ Namespace graphics
                                          position As XlDataLabelPosition)
             If String.IsNullOrWhiteSpace(text) Then Return
             Try
-                Dim chartPoint As Point = CType(series.Points(zeroBasedPointIndex + 1), Point)
+                Dim chartPoint As Object = series.Points(zeroBasedPointIndex + 1)
                 chartPoint.HasDataLabel = True
                 chartPoint.DataLabel.Text = text
                 chartPoint.DataLabel.Position = position
                 chartPoint.DataLabel.Font.Size = fontSize
                 chartPoint.DataLabel.Font.Color = color
             Catch
-                'Data-label support differs slightly between Excel chart versions.
+                'Requested point/rule/limit identity is semantic output, not optional cosmetic success.
+                Throw
             End Try
         End Sub
 

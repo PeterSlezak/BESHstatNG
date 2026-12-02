@@ -64,6 +64,7 @@ Friend NotInheritable Class WindowsPairedPlotOutput
         Dim create As Func(Of PairedDifferencePlotData, Integer, OwnedStatisticalChart) = Function(plot, index)
             Dim box = CreateBox(plot, writer.ws)
             Return CreateOwned(Of OwnedStatisticalChart)(Sub(capture)
+                box.CallerOwnsCreatedStatisticalChart=True
                 box.CreatedStatisticalChart = Sub(shape)
                     capture(New OwnedStatisticalChart(shape))
                     Dim anchor = DirectCast(writer.ws.Cells(outputRow, outputColumn), InteropExcel.Range)
@@ -73,6 +74,7 @@ Friend NotInheritable Class WindowsPairedPlotOutput
                     box.AddBoxPlot()
                 Finally
                     box.CreatedStatisticalChart = Nothing
+                    box.CallerOwnsCreatedStatisticalChart=False
                 End Try
             End Sub, Sub(owned) owned.CaptureDimensions(), Sub(owned) owned.Delete())
         End Function

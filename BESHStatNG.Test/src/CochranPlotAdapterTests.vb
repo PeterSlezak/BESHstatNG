@@ -13,7 +13,7 @@ Imports Microsoft.VisualStudio.TestTools.UnitTesting
 Public Class CochranPlotAdapterTests
     Public Class Point
         Inherits DunnettMcpFollowupTests.DunnettPlotPoint
-        Public Property MarkerStyle As Integer
+        Public Shadows Property MarkerStyle As Integer
         Public Property MarkerSize As Integer
         Public Property MarkerForegroundColor As Integer
         Public Property MarkerBackgroundColor As Integer
@@ -67,6 +67,17 @@ Public Class CochranPlotAdapterTests
         Public Property Top As Single
         Public Property Width As Single
         Public Property Height As Single
+        Private description As String
+        Public FailDescription As Boolean
+        Public Property AlternativeText As String
+            Get
+                Return description
+            End Get
+            Set(value As String)
+                If FailDescription Then Throw New InvalidOperationException("synthetic alternative-text failure")
+                description=value
+            End Set
+        End Property
         Public Property Chart As New Chart
         Public Deleted As Boolean
         Public Sub Delete()
@@ -94,6 +105,9 @@ Public Class CochranPlotAdapterTests
         Assert.AreEqual(0.0,shape.Chart.Y.MinimumScale) : Assert.AreEqual(spec.Scale.Max,shape.Chart.Y.MaximumScale)
         Assert.AreEqual(spec.Title,shape.Chart.ChartTitle.Text)
         Assert.IsTrue(shape.Chart.HasLegend AndAlso shape.Chart.Refreshed)
+        StringAssert.Contains(shape.AlternativeText,"sample variances")
+        StringAssert.Contains(shape.AlternativeText,"alpha=" & alpha.ToString("G",CultureInfo.InvariantCulture))
+        StringAssert.Contains(shape.AlternativeText,If(flagged,"flagged","observed maximum; not flagged"))
         Assert.AreEqual(1,shape.Chart.X.TickLabelSpacing)
         Dim folder=Environment.GetEnvironmentVariable("BESH_5961_CAPTURE")
         If Not String.IsNullOrEmpty(folder) Then
@@ -117,6 +131,9 @@ Public Class CochranPlotAdapterTests
         Assert.ThrowsException(Of OperationCanceledException)(Sub() graphics.CochranVarianceExcel.Render(spec,314,987,Function() owned,Function()
                                                                                                                                           checks+=1 : Return checks=3
                                                                                                                                       End Function))
+        Assert.IsTrue(owned.Deleted) : Assert.IsFalse(prior.Deleted)
+        owned=New Shape With {.FailDescription=True}
+        Assert.ThrowsException(Of InvalidOperationException)(Sub() graphics.CochranVarianceExcel.Render(spec,314,987,Function() owned))
         Assert.IsTrue(owned.Deleted) : Assert.IsFalse(prior.Deleted)
         owned=New Shape : owned.Chart.Collection.FailLabel=True
         Assert.ThrowsException(Of InvalidOperationException)(Sub() graphics.CochranVarianceExcel.Render(spec,314,987,Function() owned))

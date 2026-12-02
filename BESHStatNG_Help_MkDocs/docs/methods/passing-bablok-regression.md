@@ -387,3 +387,7 @@ summary(fit_classic)
 - [Deming Regression](deming-regression.md)
 - [Theil-Sen Simple Regression](theil-sen-simple-regression.md)
 - [Home](../index.md)
+
+## Chart meaning and access
+
+The chart keeps its prepared paired data and fitted/identity references. Named visible roles and the embedded object description identify these lines; a fitted line is not a confidence band. See [chart descriptions and host limits](../implementation-notes.md#chart-descriptions-and-host-limits).

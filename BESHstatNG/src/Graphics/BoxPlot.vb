@@ -79,6 +79,9 @@ Namespace graphics
         ' Optional scoped ownership notification for the Friedman chart transaction.
         ' Nothing preserves every existing caller's creation/placement behavior.
         Friend Property CreatedStatisticalChart As Action(Of Shape)
+        'Only actual outer transactions opt into native cleanup ownership.
+        'Passive extent/placement callbacks do not own failure cleanup.
+        Friend Property CallerOwnsCreatedStatisticalChart As Boolean
         ''' <summary>Grouped input data (each group is a separate array).</summary>
         Private pPrepared As BoxPlotSeriesData
         Friend Property AxisOverride As ChartAxisScaleResult
@@ -265,12 +268,34 @@ Namespace graphics
             Dim axis = If(AxisOverride, BoxPlotDataCore.Axis(pMins, pMaxs))
 
             Dim chartShape As Object = Me.pWS.Shapes.AddChart
-            If CreatedStatisticalChart IsNot Nothing Then CreatedStatisticalChart.Invoke(CType(chartShape, Shape))
-            RenderAllocatedBox(chartShape, appearance, axis, chartWidth, chartHeight)
+            RenderOwnedBox(chartShape,Sub(owned)
+                If CreatedStatisticalChart IsNot Nothing Then CreatedStatisticalChart.Invoke(CType(owned,Shape))
+                RenderAllocatedBox(owned,appearance,axis,chartWidth,chartHeight)
+            End Sub,CallerOwnsCreatedStatisticalChart)
         End Sub
 
         ''' <summary>The shipping standard box command stream on its allocated identity.
         ''' Managed recorders model Excel's one-based collections; native allocation remains above.</summary>
+        Friend Shared Sub RenderOwnedBox(chartShape As Object,initialize As Action(Of Object),callerOwns As Boolean)
+            If chartShape Is Nothing Then Throw New ArgumentNullException(NameOf(chartShape))
+            If initialize Is Nothing Then Throw New ArgumentNullException(NameOf(initialize))
+            Try
+                initialize(chartShape)
+            Catch failure As Exception
+                If Not callerOwns Then
+                    Try
+                        chartShape.Delete()
+                    Catch cleanup As Exception
+                        failure.Data("OwnedChartCleanupFailure")=cleanup
+                        If Not TypeOf failure Is OperationCanceledException AndAlso Not TypeOf failure Is Global.BESHStatNG.Excel.Common.DocumentLifecycleException Then
+                            Throw New AggregateException("Box chart initialization failed and its owned shape cleanup is incomplete.",failure,cleanup)
+                        End If
+                    End Try
+                End If
+                Throw
+            End Try
+        End Sub
+
         Friend Sub RenderAllocatedBox(chartShape As Object, appearance As BoxPlotAppearance, axis As ChartAxisScaleResult,
                                       Optional chartWidth As Nullable(Of Double) = Nothing,
                                       Optional chartHeight As Nullable(Of Double) = Nothing)
@@ -523,7 +548,16 @@ Namespace graphics
                     Next i
                 End If
             End With
+            ChartAccessibility.Apply(ChartDescription(appearance),Sub(value) chartShape.AlternativeText=value)
         End Sub
+
+        Friend Function ChartDescription(appearance As BoxPlotAppearance) As String
+            Dim meaning="Descriptive Q1, median and Q3 box; existing Tukey whisker and outlier rule. Whiskers describe spread, not confidence intervals or a hypothesis-test decision."
+            If appearance Is Nothing OrElse appearance.ShowMean Then meaning &= " Diamond markers show group means."
+            If appearance IsNot Nothing AndAlso appearance.ShowMean AndAlso appearance.ConnectMeans Then meaning &= " Connections join descriptive group means in displayed order."
+            If ShowZeroReference Then meaning &= " Zero reference means no first-minus-second difference; this is not a confidence interval for the mean difference."
+            Return Global.BESHStatNG.Excel.Common.ChartSemanticDescription.Create(If(String.IsNullOrWhiteSpace(ChartTitle),"Box and Whiskers plot",ChartTitle),"Groups in source order",pYName,meaning,seriesNames:=SnapshotGroupNames())
+        End Function
 
         Private Shared Sub ValidateAppearance(appearance As BoxPlotAppearance)
             If appearance Is Nothing Then Throw New ArgumentNullException(NameOf(appearance))

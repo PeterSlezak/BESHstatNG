@@ -32,7 +32,7 @@ The lossless Windows reader retains its 10,000-cell per-range/combined-read
 limits; larger occupied spans are diagnosed before reading, without truncation.
 Whole-column input syntax is separate from output-anchor syntax. Dunnett's
 automatic Windows plot uses the same standard Excel MCP chart as Tukey–Kramer,
-with blue circles and capped custom horizontal error bars.
+with text-labeled status markers (square, circle or diamond) and capped custom horizontal error bars.
 
 BESHStatNG methods read data from the workbook and worksheet selected in the dialog. A later change of the active workbook must not redirect an existing selection. From a user perspective there are two main input patterns:
 

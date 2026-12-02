@@ -1,4 +1,5 @@
 ﻿Option Explicit On
+Imports System
 Imports BESHStatNG.Core
 Imports System.Xml
 Imports BESHStatNG.Core.AppInfrastructure, BESHStatNG.AppInfrastructure
@@ -548,10 +549,10 @@ Namespace graphics
         ''' </summary>
         ''' <param name="figure">Optional existing chart; otherwise a new chart is created.</param>
         Public Sub draw(Optional figure As Chart = Nothing)
+            DrawCaptured(figure, Function() DirectCast(AppGlobals.app.ActiveWorkbook.Charts.Add(), Chart))
+        End Sub
 
-            Dim i As Integer, j As Integer, grpID As Integer, zeros() As Double
-            'Arrays for By Group display
-            Dim ByGroupX() As Double, ByGroupY() As Double, ByGroupDataPointLabel() As String, ByGroupError_bar() As Double
+        Friend Function DrawCaptured(figure As Chart, create As Func(Of Object)) As Chart
 
             'Ensure axis bounds reflect current data + objects + manual limits
             If x_raw IsNot Nothing AndAlso y_raw IsNot Nothing AndAlso z_raw IsNot Nothing AndAlso x_raw.Length > 0 Then
@@ -564,22 +565,31 @@ Namespace graphics
 
 
             If figure Is Nothing Then
-                AppGlobals.app.ActiveWorkbook.Charts.Add()
-                figure = CType(AppGlobals.app.ActiveWorkbook.ActiveChart, Microsoft.Office.Interop.Excel.Chart)
+                OwnedChartSheet.Render(create,
+                    Sub(created)
+                        RenderPreparedChart(created)
+                        figure = created
+                    End Sub)
+            Else
+                RenderPreparedChart(figure)
             End If
+            Return figure
+        End Function
 
+        Private Sub RenderPreparedChart(figure As Chart)
+
+            Dim i As Integer, j As Integer, grpID As Integer, zeros() As Double
+            'Arrays for By Group display
+            Dim ByGroupX() As Double, ByGroupY() As Double, ByGroupDataPointLabel() As String, ByGroupError_bar() As Double
             With figure
-                Try
-                    'Reset LegendEntries by setting it to false and true afterwars
-                    .HasLegend = False
-                    .HasLegend = True
-                    .HasLegend = bGroups
-                    .Name = pChartName
-                    .HasTitle = False
-                    .HasTitle = True
-                    .HasTitle = False
-                Catch
-                End Try
+                'The supported chart name carries the chart-sheet identity.
+                .HasLegend = False
+                .HasLegend = True
+                .HasLegend = bGroups
+                .Name = pChartName
+                .HasTitle = False
+                .HasTitle = True
+                .HasTitle = False
                 .ChartType = XlChartType.xlXYScatter
 
                 '*** IMPORTANT RESET FOR REUSE ***
@@ -602,41 +612,37 @@ Namespace graphics
                 ' Deleting axes breaks redraw/reuse because the second draw may
                 ' not have axes to configure, and the Try/Catch skips scale locks.
                 '------------------------------------------------------------
-                Try
-                    .HasAxis(XlAxisType.xlCategory, XlAxisGroup.xlPrimary) = False
-                    .HasAxis(XlAxisType.xlValue, XlAxisGroup.xlPrimary) = False
-                    .HasAxis(XlAxisType.xlCategory, XlAxisGroup.xlPrimary) = True
-                    .HasAxis(XlAxisType.xlValue, XlAxisGroup.xlPrimary) = True
+                'Required projection domains must succeed or follow owned rollback.
+                .HasAxis(XlAxisType.xlCategory, XlAxisGroup.xlPrimary) = False
+                .HasAxis(XlAxisType.xlValue, XlAxisGroup.xlPrimary) = False
+                .HasAxis(XlAxisType.xlCategory, XlAxisGroup.xlPrimary) = True
+                .HasAxis(XlAxisType.xlValue, XlAxisGroup.xlPrimary) = True
 
-                    'X axis
-                    Dim axX As Axis = .Axes(XlAxisType.xlCategory, XlAxisGroup.xlPrimary)
-                    axX.MinimumScaleIsAuto = False
-                    axX.MaximumScaleIsAuto = False
-                    axX.MinimumScale = -1
-                    axX.MaximumScale = 1
-                    axX.HasMajorGridlines = False
-                    axX.HasMinorGridlines = False
-                    axX.MajorTickMark = XlTickMark.xlTickMarkNone
-                    axX.MinorTickMark = XlTickMark.xlTickMarkNone
-                    axX.TickLabelPosition = XlTickLabelPosition.xlTickLabelPositionNone
-                    axX.Border.LineStyle = XlLineStyle.xlLineStyleNone   'hide axis line (Excel-only)
+                'X axis
+                Dim axX As Axis = .Axes(XlAxisType.xlCategory, XlAxisGroup.xlPrimary)
+                axX.MinimumScaleIsAuto = False
+                axX.MaximumScaleIsAuto = False
+                axX.MinimumScale = -1
+                axX.MaximumScale = 1
+                axX.HasMajorGridlines = False
+                axX.HasMinorGridlines = False
+                axX.MajorTickMark = XlTickMark.xlTickMarkNone
+                axX.MinorTickMark = XlTickMark.xlTickMarkNone
+                axX.TickLabelPosition = XlTickLabelPosition.xlTickLabelPositionNone
+                axX.Border.LineStyle = XlLineStyle.xlLineStyleNone   'hide axis line (Excel-only)
 
-                    'Y axis
-                    Dim axY As Axis = .Axes(XlAxisType.xlValue, XlAxisGroup.xlPrimary)
-                    axY.MinimumScaleIsAuto = False
-                    axY.MaximumScaleIsAuto = False
-                    axY.MinimumScale = 0
-                    axY.MaximumScale = 2
-                    axY.HasMajorGridlines = False
-                    axY.HasMinorGridlines = False
-                    axY.MajorTickMark = XlTickMark.xlTickMarkNone
-                    axY.MinorTickMark = XlTickMark.xlTickMarkNone
-                    axY.TickLabelPosition = XlTickLabelPosition.xlTickLabelPositionNone
-                    axY.Border.LineStyle = XlLineStyle.xlLineStyleNone   'hide axis line (Excel-only)
-
-                Catch ex As Exception
-                    CoreServices.Logger.Debug("Axis setup failed: " & ex.Message)
-                End Try
+                'Y axis
+                Dim axY As Axis = .Axes(XlAxisType.xlValue, XlAxisGroup.xlPrimary)
+                axY.MinimumScaleIsAuto = False
+                axY.MaximumScaleIsAuto = False
+                axY.MinimumScale = 0
+                axY.MaximumScale = 2
+                axY.HasMajorGridlines = False
+                axY.HasMinorGridlines = False
+                axY.MajorTickMark = XlTickMark.xlTickMarkNone
+                axY.MinorTickMark = XlTickMark.xlTickMarkNone
+                axY.TickLabelPosition = XlTickLabelPosition.xlTickLabelPositionNone
+                axY.Border.LineStyle = XlLineStyle.xlLineStyleNone   'hide axis line (Excel-only)
 
 
                 'plot cage-------------------------------------------------------------

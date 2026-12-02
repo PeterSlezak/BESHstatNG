@@ -608,3 +608,6 @@ ci.auc(roc_obj, method = "delong")
 - [2×2 Table](2x2-table.md)
 - [Home](../index.md)
 
+## Chart meaning and access
+
+The named chance diagonal is a descriptive reference, not a significance threshold. The curve retains the prepared cutoff order, class direction and [0,1] probability axes. AUC confidence intervals belong to the report; no confidence band is drawn on the curve. See [chart descriptions and host limits](../implementation-notes.md#chart-descriptions-and-host-limits).

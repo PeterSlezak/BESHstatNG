@@ -36,6 +36,10 @@ Public Class HistogramRenderCommandTests
         Public Property Name As String
         Public Property ChartType As Integer
         Public Property AxisGroup As Integer
+        Public Property MarkerStyle As Integer
+        Public Property MarkerSize As Integer
+        Public Property MarkerForegroundColor As Integer
+        Public Property MarkerBackgroundColor As Integer
         Public Property Values As Object
         Public Property XValues As Object
         Public ReadOnly Property Border As New HistogramBorderRecord

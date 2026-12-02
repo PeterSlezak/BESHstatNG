@@ -414,3 +414,7 @@ This preserves backward visual compatibility while allowing the standalone box-p
 - [Categorical Histogram](categorical-histogram.md)
 - [Univariate Outliers](univariate-outliers.md)
 - [Homogeneity of Variance](homogeneity-of-variance.md)
+
+## Chart meaning and access
+
+Box, median, whiskers, mean and displayed outliers retain the selected existing descriptive definition. Whiskers and boxes are not confidence intervals. The chart description names the active roles and group order. An annotation failure follows the owned-chart cleanup boundary and does not authorize removal of pre-existing charts. See [chart descriptions and host limits](../implementation-notes.md#chart-descriptions-and-host-limits).

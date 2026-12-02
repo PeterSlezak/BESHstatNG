@@ -467,3 +467,7 @@ BESHStatNG additionally computes a per-time chi-square test on a log(−log) sca
 With time/status headers in A1:B1 and data through row 7, select A:A and B:B, or A1:A7 and B1:B7. Optional group/stratum IDs must refer to the same workbook and worksheet. Missing required roles exclude their original row; other observations do not move into that row.
 
 See [whole-column selection, headers, size limits and output anchors](../data-selection.md#whole-columns-in-windows-dialogs). Native Excel selection/placement remains an owner check.
+
+## Chart meaning and access
+
+When confidence limits are enabled, the visible semantic caption identifies pointwise log-log limits based on Greenwood uncertainty at the captured alpha. When disabled, it states that confidence limits are off. The caption also identifies + censor marks. These are not simultaneous confidence bands. Primary group line patterns repeat after seven groups; the description names the group/pattern association. The semantic caption remains visible even when the optional legend or user title text is empty. See [chart descriptions and host limits](../implementation-notes.md#chart-descriptions-and-host-limits).

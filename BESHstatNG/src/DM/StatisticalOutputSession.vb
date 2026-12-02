@@ -72,66 +72,95 @@ Friend NotInheritable Class StatisticalOutputSession
         If isCurrent Is Nothing Then Throw New ArgumentNullException(NameOf(isCurrent))
         Dim app As InteropExcel.Application = AppGlobals.app
         If app Is Nothing Then Throw New DocumentLifecycleException(DocumentInvalidationReason.Unverifiable)
-        Dim capturedBook = TryCast(app.ActiveWorkbook, InteropExcel.Workbook)
-        Dim capturedSheet = TryCast(app.ActiveSheet, InteropExcel.Worksheet)
-        Dim contextBook = TryCast(outputContext, InteropExcel.Workbook)
-        If outputContext IsNot Nothing AndAlso contextBook Is Nothing Then Throw New ArgumentException("The output workbook context is unsupported.", NameOf(outputContext))
-        Dim source As WindowsDocumentLifecycle = Nothing, destination As WindowsDocumentLifecycle = Nothing
-        Dim guard As OptionalChartInputGuard = Nothing
+        'Worksheet input already has its selected owner. Count-dialog input alone
+        'captures an initiating workbook once, before any output is created.
+        Dim initiatingBook As InteropExcel.Workbook = Nothing
+        Dim initiatingSheet As InteropExcel.Worksheet = Nothing
+        If sourceSheet Is Nothing Then
+            initiatingBook=TryCast(app.ActiveWorkbook,InteropExcel.Workbook)
+            initiatingSheet=TryCast(app.ActiveSheet,InteropExcel.Worksheet)
+        End If
+        Dim dataBook As InteropExcel.Workbook=Nothing
+        Dim startRow=1,startColumn=1
+        Dim host As New OptionalChartCaptureOperations With {
+            .CreateLifecycle=Function(outputOnly) WindowsDocumentLifecycle.Create(app,outputOnly),
+            .CaptureSources=Sub(document,leases,unused)
+                If sourceSheet IsNot Nothing Then
+                    dataBook=DirectCast(sourceSheet.Parent,InteropExcel.Workbook)
+                    Dim book=dataBook,sheet=sourceSheet
+                    leases.Add(document.Watch(Function() WindowsDocumentLifecycle.Observe(app,book,sheet)))
+                ElseIf initiatingBook IsNot Nothing Then
+                    dataBook=initiatingBook
+                    Dim book=initiatingBook,sheet=initiatingSheet
+                    leases.Add(document.Watch(Function() WindowsDocumentLifecycle.Observe(app,book,sheet),requiresWorksheet:=sheet IsNot Nothing))
+                End If
+            End Sub,
+            .SourceWorkbook=Function() dataBook,
+            .ReadOutputAddress=Function() outputAddress,
+            .ResolveOutput=Function(address)
+                If String.IsNullOrWhiteSpace(address) Then Throw New ArgumentException("An explicit output origin is required.",NameOf(outputAddress))
+                'Only the selected explicit-range mode may inspect its RefEdit owner.
+                Dim contextBook=TryCast(outputContext,InteropExcel.Workbook)
+                If contextBook Is Nothing Then Throw New ArgumentException("The selected output workbook is unavailable.",NameOf(outputContext))
+                Dim sheet=WorksheetFromRefAdress(address,contextBook)
+                Dim book=DirectCast(sheet.Parent,InteropExcel.Workbook)
+                Dim anchor=DirectCast(sheet.Range(address),InteropExcel.Range)
+                startRow=anchor.Row : startColumn=anchor.Column
+                Return Tuple.Create(DirectCast(book,Object),DirectCast(sheet,Object))
+            End Function,
+            .ObserveDestination=Function(book,sheet) WindowsDocumentLifecycle.Observe(app,DirectCast(book,InteropExcel.Workbook),TryCast(sheet,InteropExcel.Worksheet)),
+            .AttachInputEvents=Sub(guard) AttachSourceNotices(app,guard),
+            .NewWorkbookWriter=Function()
+                Dim book=app.Workbooks.Add()
+                Return New ExcelDnaResultWriter(1,1) With {.wb=book,.ws=DirectCast(book.Worksheets.Item(1),InteropExcel.Worksheet)}
+            End Function,
+            .NewWorksheetWriter=Function(book)
+                Dim selected=DirectCast(book,InteropExcel.Workbook)
+                Return New ExcelDnaResultWriter(1,1) With {.wb=selected,.ws=DirectCast(selected.Worksheets.Add(),InteropExcel.Worksheet)}
+            End Function,
+            .RangeWriter=Function(book,sheet,address) New ExcelDnaResultWriter(startRow,startColumn) With {.wb=DirectCast(book,InteropExcel.Workbook),.ws=DirectCast(sheet,InteropExcel.Worksheet)},
+            .WriterTarget=Function(writer) Tuple.Create(DirectCast(writer.wb,Object),DirectCast(writer.ws,Object))}
+        Return Capture(outputKind,host,isCurrent)
+    End Function
+
+    'Only host metadata/creation effects vary. This orchestration is called by
+    'the shipping native entry and managed tests, including its guards and binding.
+    Friend Shared Function Capture(outputKind As Integer,host As OptionalChartCaptureOperations,isCurrent As Func(Of Boolean)) As StatisticalOutputSession
+        If outputKind<0 OrElse outputKind>2 Then Throw New ArgumentOutOfRangeException(NameOf(outputKind))
+        If host Is Nothing Then Throw New ArgumentNullException(NameOf(host))
+        If isCurrent Is Nothing Then Throw New ArgumentNullException(NameOf(isCurrent))
+        If host.CreateLifecycle Is Nothing OrElse host.CaptureSources Is Nothing OrElse host.ObserveDestination Is Nothing OrElse host.AttachInputEvents Is Nothing OrElse host.WriterTarget Is Nothing Then Throw New ArgumentException("Statistical chart capture requires the host lifecycle and writer effects.",NameOf(host))
+        Dim source As WindowsDocumentLifecycle=Nothing,destination As WindowsDocumentLifecycle=Nothing
+        Dim guard As OptionalChartInputGuard=Nothing
         Try
-            source = WindowsDocumentLifecycle.Create(app)
-            destination = WindowsDocumentLifecycle.Create(app, outputOnly:=True)
+            source=host.CreateLifecycle(False)
+            destination=host.CreateLifecycle(True)
             Dim leases As New List(Of DocumentLifecycleLease)
-            If sourceSheet IsNot Nothing Then
-                Dim sourceBook = DirectCast(sourceSheet.Parent, InteropExcel.Workbook)
-                leases.Add(source.Watch(Function() WindowsDocumentLifecycle.Observe(app, sourceBook, sourceSheet)))
-            ElseIf capturedBook IsNot Nothing Then
-                'Four-count dialog input still belongs to the initiating workbook context.
-                Dim originalBook = capturedBook, originalSheet = capturedSheet
-                leases.Add(source.Watch(Function() WindowsDocumentLifecycle.Observe(app, originalBook, originalSheet), requiresWorksheet:=originalSheet IsNot Nothing))
-            End If
-            Dim targetBook As InteropExcel.Workbook = capturedBook, targetSheet As InteropExcel.Worksheet = Nothing
-            Dim startRow = 1, startColumn = 1
+            host.CaptureSources.Invoke(source,leases,False)
+            Dim target=OptionalChartDestinationSnapshot.Capture(outputKind,host.SourceWorkbook,host.ReadOutputAddress,host.ResolveOutput)
             Select Case outputKind
                 Case 0
-                    If String.IsNullOrWhiteSpace(outputAddress) Then Throw New ArgumentException("An explicit output origin is required.", NameOf(outputAddress))
-                    targetSheet = WorksheetFromRefAdress(outputAddress, If(contextBook, capturedBook))
-                    targetBook = DirectCast(targetSheet.Parent, InteropExcel.Workbook)
-                    Dim anchor = DirectCast(targetSheet.Range(outputAddress), InteropExcel.Range)
-                    startRow = anchor.Row : startColumn = anchor.Column
-                    Dim originalBook = targetBook, originalSheet = targetSheet
-                    destination.Watch(Function() WindowsDocumentLifecycle.Observe(app, originalBook, originalSheet))
+                    destination.Watch(Function() host.ObserveDestination(target.Workbook,target.Worksheet))
                 Case 1
-                    If targetBook Is Nothing Then Throw New DocumentLifecycleException(DocumentInvalidationReason.Unverifiable)
-                    Dim originalBook = targetBook
-                    destination.Watch(Function() WindowsDocumentLifecycle.Observe(app, originalBook, Nothing), requiresWorksheet:=False)
+                    destination.Watch(Function() host.ObserveDestination(target.Workbook,Nothing),requiresWorksheet:=False)
                 Case 2
-                    'No output object exists yet. It is bound immediately after acquisition.
+                    'Bind only the actual newly returned workbook/worksheet below.
             End Select
-            guard = New OptionalChartInputGuard(source, isCurrent, leases, destination)
-            AttachSourceNotices(app, guard)
-            Dim acquire As Func(Of ExcelDnaResultWriter) = Function()
-                Dim writer As New ExcelDnaResultWriter(startRow, startColumn)
-                Select Case outputKind
-                    Case 0
-                        writer.wb = targetBook : writer.ws = targetSheet
-                    Case 1
-                        writer.wb = targetBook
-                        writer.ws = DirectCast(targetBook.Worksheets.Add(), InteropExcel.Worksheet)
-                    Case 2
-                        Dim createdBook As InteropExcel.Workbook = app.Workbooks.Add()
-                        writer.wb = createdBook
-                        writer.ws = DirectCast(createdBook.Worksheets.Item(1), InteropExcel.Worksheet)
-                End Select
+            guard=New OptionalChartInputGuard(source,isCurrent,leases,destination)
+            host.AttachInputEvents.Invoke(guard)
+            Dim capturedGuard=guard
+            Dim acquire As Func(Of ExcelDnaResultWriter)=Function()
+                capturedGuard.EnsureCurrent()
+                Dim writer=target.AcquireWriter(host.NewWorkbookWriter,host.NewWorksheetWriter,host.RangeWriter)
+                capturedGuard.EnsureCurrent()
                 Return writer
             End Function
-            Dim capturedGuard = guard
-            Dim bind As Action(Of ExcelDnaResultWriter) = Sub(writer)
-                If writer.wb Is Nothing OrElse writer.ws Is Nothing Then Throw New InvalidOperationException("The acquired writer has no actual workbook/worksheet identity.")
-                Dim actualBook = writer.wb, actualSheet = writer.ws
-                capturedGuard.WatchOutput(Function() WindowsDocumentLifecycle.Observe(app, actualBook, actualSheet))
+            Dim bind As Action(Of ExcelDnaResultWriter)=Sub(writer)
+                Dim actual=host.WriterTarget(writer)
+                If actual Is Nothing OrElse actual.Item1 Is Nothing OrElse actual.Item2 Is Nothing Then Throw New InvalidOperationException("The acquired writer has no actual workbook/worksheet identity.")
+                capturedGuard.WatchOutput(Function() host.ObserveDestination(actual.Item1,actual.Item2))
             End Sub
-            Return New StatisticalOutputSession(guard, acquire, bind)
+            Return New StatisticalOutputSession(guard,acquire,bind)
         Catch failure As Exception
             Try
                 If guard IsNot Nothing Then
@@ -140,7 +169,7 @@ Friend NotInheritable Class StatisticalOutputSession
                     Try : source?.Dispose() : Finally : destination?.Dispose() : End Try
                 End If
             Catch cleanup As Exception
-                failure.Data("StatisticalOutputSessionCleanupFailure") = cleanup
+                failure.Data("StatisticalOutputSessionCleanupFailure")=cleanup
             End Try
             Throw
         End Try

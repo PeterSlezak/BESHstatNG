@@ -2,11 +2,13 @@ Option Explicit On
 Option Strict Off
 Option Infer On
 Imports BESHStatNG.Core
+Imports BESHStatNG.Excel.Common
 Imports BESHStatNG.Excel.Common.ChartPreparation
 Imports BESHStatNG.Excel.Common.ChartPreparation.DumbbellSeries
 
 Imports System
 Imports System.Collections.Generic
+Imports System.Linq
 Imports System.Globalization
 Imports Microsoft.Office.Interop.Excel
 
@@ -318,17 +320,46 @@ Public NotInheritable Class DumbbellPlotExcel
                 ApplyCategoryLabelOffset(categoryLabelSeries, resolvedAppearance.CategoryLabelOffsetPoints)
             End If
 
+            ApplyEndpointRole(firstSeries, True, Global.BESHStatNG.Excel.Common.ChartPreparation.DumbbellChartPreparation.ResolveSeriesName(resolvedAppearance.FirstSeriesName, "First"),
+                resolvedAppearance.FirstMarkerStyle, resolvedAppearance.FirstMarkerColor, resolvedAppearance.BackgroundColor)
+            ApplyEndpointRole(secondSeries, False, Global.BESHStatNG.Excel.Common.ChartPreparation.DumbbellChartPreparation.ResolveSeriesName(resolvedAppearance.SecondSeriesName, "Second"),
+                resolvedAppearance.SecondMarkerStyle, resolvedAppearance.SecondMarkerColor, resolvedAppearance.BackgroundColor)
+            ChartAccessibility.Apply(DescribeDumbbell(result, resolvedAppearance), Sub(value) chartShape.AlternativeText = value)
             Return chart
-        Catch
+        Catch failure As Exception
             If chartShape IsNot Nothing Then
                 Try
                     chartShape.Delete()
-                Catch
+                Catch cleanup As Exception
+                    failure.Data("OwnedChartCleanupFailure") = cleanup
                 End Try
             End If
             Throw
         End Try
     End Function
+
+    Friend Shared Function DescribeDumbbell(result As DumbbellPlotResult, appearance As DumbbellPlotAppearance) As String
+        If result Is Nothing Then Throw New ArgumentNullException(NameOf(result))
+        If appearance Is Nothing Then Throw New ArgumentNullException(NameOf(appearance))
+        Dim firstRole = Global.BESHStatNG.Excel.Common.ChartPreparation.DumbbellChartPreparation.ResolveSeriesName(appearance.FirstSeriesName, "First")
+        Dim secondRole = Global.BESHStatNG.Excel.Common.ChartPreparation.DumbbellChartPreparation.ResolveSeriesName(appearance.SecondSeriesName, "Second")
+        Dim pairs = result.Categories.Take(24).Select(Function(category) category.CategoryLabel & ": " & firstRole & "=" &
+            FormatEndpointValue(category.FirstValue, result.AxisValueKind, appearance.EndpointValueDisplayFormat) & "; " & secondRole & "=" &
+            FormatEndpointValue(category.SecondValue, result.AxisValueKind, appearance.EndpointValueDisplayFormat))
+        Return LegacyChartDescriptions.Dumbbell(result, appearance.ChartTitle, appearance.XAxisTitle, firstRole, secondRole,
+            SupportsFilledEndpointMarker(appearance.FirstMarkerStyle), SupportsFilledEndpointMarker(appearance.SecondMarkerStyle), pairs)
+    End Function
+
+    Friend Shared Function SupportsFilledEndpointMarker(style As XlMarkerStyle) As Boolean
+        Return style = XlMarkerStyle.xlMarkerStyleCircle OrElse style = XlMarkerStyle.xlMarkerStyleSquare OrElse
+            style = XlMarkerStyle.xlMarkerStyleDiamond OrElse style = XlMarkerStyle.xlMarkerStyleTriangle
+    End Function
+
+    Friend Shared Sub ApplyEndpointRole(series As Object, first As Boolean, name As String, style As XlMarkerStyle, color As Integer, background As Integer)
+        Dim closed = SupportsFilledEndpointMarker(style)
+        series.Name = name & If(first, " (first", " (second") & If(closed, If(first, "; hollow)", "; filled)"), ")")
+        If closed Then series.MarkerBackgroundColor = If(first, background, color)
+    End Sub
 
     Private Shared Sub AddConnectorSeries(seriesCollection As SeriesCollection,
                                           categories As DumbbellPlotCategory(),

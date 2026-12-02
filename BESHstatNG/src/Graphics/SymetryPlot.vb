@@ -1,3 +1,5 @@
+Imports System
+Imports BESHStatNG.Excel.Common
 Imports BESHStatNG.Core
 Imports BESHStatNG.Core.AppInfrastructure, BESHStatNG.AppInfrastructure
 Imports Microsoft.Office.Interop.Excel
@@ -87,25 +89,29 @@ Namespace graphics
         ''' <param name="lTop">Optional top coordinate for chart placement.</param>
         ''' <param name="lLeft">Optional left coordinate for chart placement.</param>
         Sub AsymmetryPlot(strTitle As String, Optional lTop As Integer = -1, Optional lLeft As Integer = -1)
+            Dim projection = PrepareGeometry()
+            RenderSymmetry(projection, strTitle, lTop, lLeft,
+                Function(top, left) DirectCast(AppGlobals.app.ActiveSheet, Worksheet).Shapes.AddChart(Left:=left, Top:=top, Width:=300, Height:=270))
+        End Sub
 
-            'Symmetry Plot provides a graphical test of whether a sample is symmetrically distributed about a measure of location;
-            'in this case, the median. Having such information about a sample is useful in that just about all tests of significance
-            'assume that the parent population from which the sample came is at least symmetrical about some location parameter and,
-            'in effect, that the sample should not markedly violate this condition either.
-            'It consists of:    Vertical axis = Y(n-i+1) - median;
-            '                   Horizontal axis = median - Y(i);
-            'where median is the sample median, Y is sample variable, and i goes from 1 to the index of the median point. This plot
-            'graphs the distance from the median of points above the median against the corresponding points below the median. The
-            'interpertation of this plot is that the closer these points lie to the 45 degree line, the more symmetric the data is.
-            'When data are skewed to the left than data on the symmetry plot lying above the reference comparison line and
-            'increasingly diverge from it, as one moves to the right. If the data are skewed to the right, then the plotted data
-            'appeared below the comparison line.
-            'Lovie S. Symmetry Plot. In Encyclopedia of Statistics in Behavioral Science, John Wiley & Sons, 2005, Vol 4, 1989–1990
+        Friend Sub AsymmetryPlotOnWorksheet(ws As Worksheet, strTitle As String, Optional lTop As Integer = -1, Optional lLeft As Integer = -1)
+            If ws Is Nothing Then Throw New ArgumentNullException(NameOf(ws))
+            Dim projection = PrepareGeometry()
+            RenderSymmetry(projection, strTitle, lTop, lLeft,
+                Function(top, left) ws.Shapes.AddChart(Left:=left, Top:=top, Width:=300, Height:=270))
+        End Sub
 
+        Private Function PrepareGeometry() As SymmetrySeriesData
             'Retain the historical caller-array sort and its evaluation timing.
             Dim Medn As Double = Median(Me.pData)
             Array.Sort(Me.pData)
-            Dim projection As SymmetrySeriesData = SymmetrySeriesData.FromSorted(Me.pData, Medn)
+            Return SymmetrySeriesData.FromSorted(Me.pData, Medn)
+        End Function
+
+        Friend Shared Sub RenderSymmetry(projection As SymmetrySeriesData, strTitle As String, lTop As Integer, lLeft As Integer,
+                                         create As Func(Of Integer, Integer, Object))
+            If projection Is Nothing Then Throw New ArgumentNullException(NameOf(projection))
+            If create Is Nothing Then Throw New ArgumentNullException(NameOf(create))
             Dim Xs As Double() = projection.XValues
             Dim Ys As Double() = projection.YValues
             Dim Xref As Double() = projection.ReferenceX
@@ -114,7 +120,10 @@ Namespace graphics
 
             If lLeft = -1 Then lLeft = 100
             If lTop = -1 Then lTop = 100
-            With AppGlobals.app.ActiveSheet.Shapes.AddChart(Left:=lLeft, Top:=lTop, Width:=300, Height:=270)
+            Dim chartShape As Shape = DirectCast(create(lTop, lLeft),Shape)
+            If chartShape Is Nothing Then Throw New InvalidOperationException("Symmetry chart creation returned no owned shape.")
+            Try
+            With chartShape
                 With .Chart
                     .ChartType = XlChartType.xlXYScatter
 
@@ -159,19 +168,31 @@ Namespace graphics
 
                     Try
                         .Legend.Delete()
+                    Catch
+                    End Try
                         .HasTitle = False
                         .HasTitle = True
                         .ChartTitle.text = "Symmetry plot - " & strTitle
                         .Axes(XlAxisType.xlValue, XlAxisGroup.xlPrimary).HasTitle = False
                         .Axes(XlAxisType.xlValue, XlAxisGroup.xlPrimary).HasTitle = True
-                        .Axes(XlAxisType.xlValue, XlAxisGroup.xlPrimary).AxisTitle.text = "Upper distance to median"
+                        .Axes(XlAxisType.xlValue, XlAxisGroup.xlPrimary).AxisTitle.text = "Lower distance to median"
                         .Axes(XlAxisType.xlCategory, XlAxisGroup.xlPrimary).HasTitle = False
                         .Axes(XlAxisType.xlCategory, XlAxisGroup.xlPrimary).HasTitle = True
-                        .Axes(XlAxisType.xlCategory, XlAxisGroup.xlPrimary).AxisTitle.text = "Lower distance to median"
-                    Catch
-                    End Try
+                        .Axes(XlAxisType.xlCategory, XlAxisGroup.xlPrimary).AxisTitle.text = "Upper distance to median"
                 End With
+                ChartAccessibility.Apply(ChartSemanticDescription.Create("Symmetry plot - " & If(strTitle, String.Empty),
+                    "Upper distance to median", "Lower distance to median",
+                    "Paired ordered distances from the sample median. The identity reference y = x compares upper and lower spread descriptively; it is not a confidence interval or a hypothesis decision threshold."),
+                    Sub(value) chartShape.AlternativeText = value)
             End With
+            Catch failure As Exception
+                Try
+                    chartShape.Delete()
+                Catch cleanup As Exception
+                    failure.Data("OwnedChartCleanupFailure") = cleanup
+                End Try
+                Throw
+            End Try
         End Sub
     End Class
 End Namespace

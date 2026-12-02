@@ -33,29 +33,52 @@ Public Class MultivariateChartAdapterTests
         End While
         Return result
     End Function
+    Private Shared Function CapturedRenderingCalls(host As Type, name As String) As Collections.Generic.List(Of MethodBase)
+        Dim publicEntry=host.GetMethod(name)
+        Dim captured=host.GetMethod(name & "Captured", BindingFlags.NonPublic Or BindingFlags.Static)
+        Assert.IsNotNull(captured, name & " captured owner entry")
+        Assert.IsTrue(Calls(publicEntry).Contains(captured), name & " public compatibility entry must delegate to the captured renderer")
+        Dim called=Calls(captured)
+        'The owned callback keeps native commands on the returned chart. Follow
+        'that exact compiler-emitted callback as well as the preparation body.
+        For Each renderer In called.Where(Function(method) method.Name.StartsWith("_Lambda$",StringComparison.Ordinal) AndAlso
+            (method.DeclaringType Is host OrElse method.DeclaringType.DeclaringType Is host)).ToArray()
+            called.AddRange(Calls(renderer))
+        Next
+        Return called
+    End Function
     <DataTestMethod><DataRow("LoadingPlot2D")><DataRow("LoadingPlot3D")><DataRow("ScorePlot2D")><DataRow("ScorePlot3D")><DataRow("Biplot")><DataRow("ScreePlot")>
     Public Sub EveryShippingPcaPathConsumesPortablePreparation(name As String)
-        Dim method = GetType(graphics.PcaPlotExcel).GetMethod(name), called = Calls(method)
+        Dim called = CapturedRenderingCalls(GetType(graphics.PcaPlotExcel), name)
         Assert.IsTrue(called.Any(Function(m) m.DeclaringType Is GetType(MultivariateChartPresentation)), name)
         If name <> "ScreePlot" Then Assert.IsTrue(called.Any(Function(m) m.DeclaringType Is GetType(MultivariatePlotGeometry)), name)
         If name.Contains("3D") Then
-            For Each operation In {"dataInputs", "axesLabelInputs", "showPlanePointInputs", "ScaleAxis", "settingsInputs", "SetDataLabels", "draw"}
+            For Each operation In {"dataInputs", "axesLabelInputs", "showPlanePointInputs", "ScaleAxis", "settingsInputs", "SetDataLabels", "DrawCaptured"}
                 Assert.IsTrue(called.Any(Function(m) m.DeclaringType Is GetType(graphics.XYZscatter) AndAlso m.Name = operation), operation)
             Next
         End If
     End Sub
     <DataTestMethod><DataRow("ScreePlot")><DataRow("LoadingPlot2D")><DataRow("LoadingPlot3D")>
     Public Sub EveryShippingFactorPathConsumesExactPercentAndCaptionPreparation(name As String)
-        Dim called = Calls(GetType(graphics.FactorAnalysisPlotExcel).GetMethod(name))
+        Dim called = CapturedRenderingCalls(GetType(graphics.FactorAnalysisPlotExcel), name)
         Assert.IsTrue(called.Any(Function(m) m.DeclaringType Is GetType(MultivariatePlotGeometry) AndAlso m.Name = If(name = "ScreePlot", "InitialFactorPercent", "FactorPercent")))
         Assert.IsTrue(called.Any(Function(m) m.DeclaringType Is GetType(MultivariateChartPresentation)))
     End Sub
     <TestMethod>
+    Public Sub PublicXyzDrawKeepsExistingFigureSignatureAndDelegatesCapturedOwner()
+        Dim entry=GetType(graphics.XYZscatter).GetMethod("draw")
+        Dim captured=GetType(graphics.XYZscatter).GetMethod("DrawCaptured",BindingFlags.NonPublic Or BindingFlags.Instance)
+        Assert.AreEqual(1,entry.GetParameters().Length)
+        Assert.IsTrue(entry.GetParameters()(0).IsOptional)
+        Assert.IsNull(entry.GetParameters()(0).DefaultValue)
+        Assert.IsTrue(Calls(entry).Contains(captured))
+    End Sub
+    <TestMethod>
     Public Sub BothShippingCaRoutesConsumePortableCoordinatesLabelsAndBounds()
-        Dim contribution = Calls(GetType(graphics.CorrespondenceAnalysisPlotExcel).GetMethod("ContributionPlot"))
+        Dim contribution = CapturedRenderingCalls(GetType(graphics.CorrespondenceAnalysisPlotExcel), "ContributionPlot")
         Assert.IsTrue(contribution.Any(Function(m) m.DeclaringType Is GetType(MultivariatePlotGeometry) AndAlso m.Name = "Contribution"))
         Assert.IsTrue(contribution.Any(Function(m) m.DeclaringType Is GetType(MultivariateChartPresentation) AndAlso m.Name = "ContributionLabels"))
-        Dim map = Calls(GetType(graphics.CorrespondenceAnalysisPlotExcel).GetMethod("CorrespondencePlot"))
+        Dim map = CapturedRenderingCalls(GetType(graphics.CorrespondenceAnalysisPlotExcel), "CorrespondencePlot")
         Assert.IsTrue(map.Any(Function(m) m.DeclaringType Is GetType(MultivariatePlotGeometry) AndAlso m.Name = "CorrespondenceAxes"))
         For Each name In {"CorrespondenceSeries", "CorrespondenceLabel", "CorrespondenceCaption"}
             Assert.IsTrue(map.Any(Function(m) m.DeclaringType Is GetType(MultivariateChartPresentation) AndAlso m.Name = name))

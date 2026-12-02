@@ -117,6 +117,23 @@ Public Class StandardBoxPlotCommandTests
         End Function
     End Class
     Public Class RecordedBoxShape
+        Public FailAlternativeText As Boolean
+        Public FailDelete As Boolean
+        Public DeleteCount As Integer
+        Private description As String
+        Public Property AlternativeText As String
+            Get
+                Return description
+            End Get
+            Set(value As String)
+                If FailAlternativeText Then Throw New InvalidOperationException("synthetic alternative-text failure")
+                description=value
+            End Set
+        End Property
+        Public Sub Delete()
+            DeleteCount+=1
+            If FailDelete Then Throw New InvalidOperationException("synthetic owned cleanup failure")
+        End Sub
         Public ReadOnly Property Chart As New RecordedBoxChart
         Public Property Width As Double = 500
         Public Property Height As Double = 300
@@ -149,6 +166,8 @@ Public Class StandardBoxPlotCommandTests
         Assert.AreEqual(50.0R, CDbl(series(series.Count).Values))
         Assert.AreEqual(1.0R, CDbl(series(series.Count).XValues))
         Assert.IsTrue(shape.Chart.Legend.Deleted)
+        StringAssert.Contains(shape.AlternativeText,"Whiskers describe spread, not confidence intervals")
+        StringAssert.Contains(shape.AlternativeText,plot.Label)
         If paired Then
             Assert.AreEqual("Paired differences (0 = no difference)", shape.Chart.ChartTitle.Text)
             Assert.AreEqual(plot.Label, shape.Chart.VerticalAxis.AxisTitle.Text)

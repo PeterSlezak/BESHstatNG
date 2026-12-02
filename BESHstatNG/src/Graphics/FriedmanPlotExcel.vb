@@ -156,6 +156,7 @@ Public NotInheritable Class FriedmanExcelSurface
         If box Is Nothing Then Throw New InvalidOperationException("Box output was not prepared.")
         Dim id = "BESH.Friedman52." & Guid.NewGuid().ToString("N") & ".box"
         box.SetWs = worksheet
+        box.CallerOwnsCreatedStatisticalChart=True
         box.CreatedStatisticalChart = Sub(shape)
                                  shapes.Add(id, shape)
                                  order.Add(id)
@@ -171,6 +172,7 @@ Public NotInheritable Class FriedmanExcelSurface
             Throw
         Finally
             box.CreatedStatisticalChart = Nothing
+            box.CallerOwnsCreatedStatisticalChart=False
         End Try
     End Function
     Public Sub Delete(id As String) Implements IFriedmanPlotSurface.Delete

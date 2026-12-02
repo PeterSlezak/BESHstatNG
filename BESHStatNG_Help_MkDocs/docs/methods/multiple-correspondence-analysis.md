@@ -307,3 +307,11 @@ fviz_contrib(res, choice = "var", axes = 2)
 - [Correspondence Analysis](correspondence-analysis.md) (simple CA on one contingency table)  
 - [Principal Component Analysis](principal-component-analysis.md)  
 - [Home](../index.md)
+
+## Chart meaning and access
+
+Contribution and coordinate plots retain the prepared category identities and axes. Row/column roles are named and use distinct markers where both are plotted; existing MCA row-point suppression remains. These are descriptive coordinates, not confidence regions. The Windows dialog keeps Data, MCA results and chart sheets in the actual newly created report workbook, with results before Data, even if another workbook becomes active. Renderers consume the exact returned chart identity, and required rendering faults retire only newly owned objects while preserving report tables and unrelated charts. Chart-sheet accessibility remains limited to supported names, titles and labels: the installed interop has no `Chart.AlternativeText` member. Native observations remain owner checks. See [chart descriptions and host limits](../implementation-notes.md#chart-descriptions-and-host-limits).
+
+Axis captions show each plotted axis's **individual percent inertia** from the owning Axis Inertia Contribution table, rather than cumulative percent or another axis's percentage. Only views supported by the stored dimensional and point-shape availability, finite coordinates/contributions and finite caption values are drawn. An unavailable view adds an explicit report warning while valid statistical tables and other available charts remain. Missing axes or undefined values are not replaced with zero.
+
+A one-axis result may retain its finite first-axis contribution chart while the two-dimensional map and second-axis contribution are unavailable. Read the stored result and warning for each view; this availability handling does not change the MCA fit or imply statistical significance.

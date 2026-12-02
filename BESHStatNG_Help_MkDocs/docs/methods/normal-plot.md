@@ -353,3 +353,7 @@ Core/Common contract documented here is unchanged.
 - [Descriptive Statistics](descriptive-statistics.md)
 - [Box and Whiskers](box-and-whiskers.md)
 - [Symmetry](symmetry.md)
+
+## Chart meaning and access
+
+The ordinary chart names the selected score method (Blom, Rankit or Van der Waerden) and reference method (SPSS, OLS or R-style quartiles). The detrended chart uses the same prepared scores/reference and signed normal-score residual, with zero as a descriptive reference. These are descriptive plots with no fabricated confidence band or new diagnostic test. See [chart descriptions and host limits](../implementation-notes.md#chart-descriptions-and-host-limits).
