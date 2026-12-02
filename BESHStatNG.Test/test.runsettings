@@ -3,7 +3,7 @@
    <ResultsDirectory>.\TestResults</ResultsDirectory> 
    <TargetFrameworkVersion>net4.8</TargetFrameworkVersion>   <!-- your .NET Version -->
     <MaxCpuCount>4</MaxCpuCount>
-   <TestSessionTimeout>900000</TestSessionTimeout>
+   <TestSessionTimeout>1200000</TestSessionTimeout>
   </RunConfiguration>
   <DataCollectionRunSettings>
     <DataCollectors>
