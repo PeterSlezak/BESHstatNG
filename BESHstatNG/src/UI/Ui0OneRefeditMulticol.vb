@@ -558,43 +558,12 @@ Public Class Ui0OneRefeditMulticol
     End Sub
 
     Private Sub RunCA(data As DataObj)
-        Dim ca As New Global.BESHStatNG.Core.Multivariate.CA, TableData(,) As Integer
+        Dim TableData(,) As Integer = Nothing
         Dim countInput As MultivariateContingencyInput = Nothing
-        Dim projection As MultivariateComponentProjection = Nothing
-
-        If Me.ckLabels.Checked Then
-            Dim RowLabels() As String = Global.BESHStatNG.Core.DataManagement.ArrayUtilities.Array2strArray(Global.BESHStatNG.Core.DataManagement.ArrayUtilities.GetColumn(data.FinalData, 0))
-            countInput = WindowsMultivariateWorkflowAdapter.CaptureLabelledCa(data, RowLabels)
-            TableData = WindowsMultivariateWorkflowAdapter.ConvertLabelledCaCounts(data, countInput)
-            ca.data(TableData, RowLabels, data.varNames.Skip(1).ToArray())
-            ca.Calculate()
-        Else
-            ReDim TableData(data.nRows - 1, data.nCols - 1)
-            For i = 0 To UBound(data.FinalData, 1)
-                For j = 0 To UBound(data.FinalData, 2) '1st column is Row labels
-                    TableData(i, j - 1) = CInt(data.FinalData(i, j))
-                Next
-            Next
-
-            ca.data(TableData)
-            ca.Calculate()
-        End If
-        Dim res As List(Of ResultTable)
-        If countInput IsNot Nothing Then
-            projection = MultivariateComponentProjectionPolicy.SimpleCa(countInput, ca, TableData)
-            res = MultivariateComponentProjectionPolicy.CaReport(projection, TableData, ca.wrapResults()).LegacyTables()
-        Else
-            res = ca.wrapResults()
-
-            Dim t As New ResultTable
-            t.AddTitle("Analyzed contingency table")
-            t.SetBody(TableData)
-            t.AddHeaderLeftRow(ca.rowNames)
-            t.AddHeaderTopRow(ca.ColumNames)
-            res.Insert(0, t)
-        End If
-
-        If projection IsNot Nothing Then WindowsMultivariateWorkflowAdapter.AppendCorrespondenceChartWarnings(projection, ca, res)
+        Dim ca = WindowsMultivariateWorkflowAdapter.PrepareCa(data, Me.ckLabels.Checked, countInput, TableData)
+        Dim projection = MultivariateComponentProjectionPolicy.SimpleCa(countInput, ca, TableData)
+        Dim res = MultivariateComponentProjectionPolicy.CaReport(projection, TableData, ca.wrapResults()).LegacyTables()
+        WindowsMultivariateWorkflowAdapter.AppendCorrespondenceChartWarnings(projection, ca, res)
 
         'Dump outputs
         Dim WriteRes = GetResultWriter() 'pass just table from the main test output
@@ -610,26 +579,10 @@ Public Class Ui0OneRefeditMulticol
         rr.writeToSheet(WriteRes, True)
 
         'Add Plots
-        If projection IsNot Nothing Then
-            If Me.optWorkbook.Checked Then
-                WindowsMultivariateWorkflowAdapter.RenderCaAvailable(projection, ca, workbook:=DirectCast(WriteRes.ws.Parent, Workbook))
-            Else
-                WindowsMultivariateWorkflowAdapter.RenderCaAvailable(projection, ca, WriteRes.ws)
-            End If
+        If Me.optWorkbook.Checked Then
+            WindowsMultivariateWorkflowAdapter.RenderCaAvailable(projection, ca, workbook:=DirectCast(WriteRes.ws.Parent, Workbook))
         Else
-            If Me.optWorkbook.Checked Then
-                graphics.CorrespondenceAnalysisPlotExcel.ContributionPlot(ca, 0, True)
-                graphics.CorrespondenceAnalysisPlotExcel.ContributionPlot(ca, 1, True)
-                graphics.CorrespondenceAnalysisPlotExcel.ContributionPlot(ca, 0, False)
-                graphics.CorrespondenceAnalysisPlotExcel.ContributionPlot(ca, 1, False)
-                graphics.CorrespondenceAnalysisPlotExcel.CorrespondencePlot(ca)
-            Else
-                graphics.CorrespondenceAnalysisPlotExcel.ContributionPlot(ca, 0, True, WriteRes.ws)
-                graphics.CorrespondenceAnalysisPlotExcel.ContributionPlot(ca, 1, True, WriteRes.ws)
-                graphics.CorrespondenceAnalysisPlotExcel.ContributionPlot(ca, 0, False, WriteRes.ws)
-                graphics.CorrespondenceAnalysisPlotExcel.ContributionPlot(ca, 1, False, WriteRes.ws)
-                graphics.CorrespondenceAnalysisPlotExcel.CorrespondencePlot(ca, WriteRes.ws)
-            End If
+            WindowsMultivariateWorkflowAdapter.RenderCaAvailable(projection, ca, WriteRes.ws)
         End If
     End Sub
 

@@ -927,5 +927,7 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="..\BESHStat.Excel.Common.Tests\src\CorrespondenceChartAvailabilityTests.vb" />
+    <Compile Include="src\Charts\CorrespondenceInputRouteTests.vb" />
+    <Compile Include="src\Charts\CorrespondenceDestinationTests.vb" />
   </ItemGroup>
 </Project>

@@ -230,8 +230,10 @@ Public Class WholeColumnTableFormTests
             Dim message = "", data = form.getCAdata(message)
             Assert.AreEqual("", message)
             CollectionAssert.AreEqual(New Double() {12, 5, 8, 7, 14, 9, 6, 8, 16}, data.DataDbl().Cast(Of Double)().ToArray())
-            'The separate unchanged RunCA no-label j-1 fault is recorded as inherited.
-            'Do not invoke native output or claim that consumer passed from this acquisition.
+            Dim input As MultivariateContingencyInput = Nothing, counts(,) As Integer = Nothing
+            Dim analysis = WindowsMultivariateWorkflowAdapter.PrepareCa(data, False, input, counts)
+            CollectionAssert.AreEqual(New Integer() {12, 5, 8, 7, 14, 9, 6, 8, 16}, counts.Cast(Of Integer)().ToArray())
+            CollectionAssert.AreEqual(New String() {"Row 1", "Row 2", "Row 3"}, analysis.rowNames)
         End Using
         Dim ordinal As New Grid
         ordinal.Matrix(New Object(,) {{12.0R, 5.0R, 8.0R}, {7.0R, 14.0R, 9.0R}, {6.0R, 8.0R, 16.0R}})
@@ -352,6 +354,52 @@ Public Class WholeColumnTableFormTests
             Configure(form, kite, "A:B")
             Assert.ThrowsException(Of ArgumentException)(Sub() form.PrepareTableInput())
             Assert.AreEqual(0, kite.Reads.Count)
+        End Using
+    End Sub
+
+    <DataTestMethod><DataRow(False, False, 0)><DataRow(False, True, 0)><DataRow(True, False, 0)><DataRow(True, True, 0)>
+    <DataRow(False, False, 1)><DataRow(False, True, 1)><DataRow(True, False, 1)><DataRow(True, True, 1)>
+    <DataRow(False, False, 2)><DataRow(False, True, 2)><DataRow(True, False, 2)><DataRow(True, True, 2)>
+    Public Sub ActualCaAcquisitionAndShippingPreparationKeepOffsetBoundsAndLabels(whole As Boolean, labelled As Boolean, shape As Integer)
+        Dim expected = CorrespondenceInputRouteTests.Counts(shape), grid As New Grid
+        Dim lastColumn = ChrW(AscW("B"c) + expected.GetLength(1) - 1).ToString()
+        For i = 0 To expected.GetLength(0) - 1
+            If labelled Then grid.Put(i + 2, 1, "Named row " & (i + 1))
+            For j = 0 To expected.GetLength(1) - 1
+                grid.Put(i + 2, j + 2, CDbl(expected(i, j)))
+            Next
+        Next
+        If labelled Then
+            grid.Put(1, 1, "Rows")
+            For j = 0 To expected.GetLength(1) - 1
+                grid.Put(1, j + 2, "Named column " & (j + 1))
+            Next
+        End If
+        Dim address = If(whole, If(labelled, "A:", "B:") & lastColumn,
+                         If(labelled, "A1:", "B2:") & lastColumn & (expected.GetLength(0) + 1))
+        Using form As New Ui0OneRefeditMulticol("Correspondence Analysis", HelpTopic.CorrespondenceAnalysis)
+            form.ckLabels.Checked = labelled : Configure(form, grid, address)
+            Dim message = "", data = form.getCAdata(message)
+            Assert.AreEqual("", message) : Assert.IsNotNull(data)
+            Dim input As MultivariateContingencyInput = Nothing, counts(,) As Integer = Nothing
+            Dim model = WindowsMultivariateWorkflowAdapter.PrepareCa(data, labelled, input, counts)
+            CollectionAssert.AreEqual(expected, counts)
+            CollectionAssert.AreEqual(Enumerable.Range(2, expected.GetLength(0)).ToArray(), data.RowIds)
+            CollectionAssert.AreEqual(data.RowIds, input.SourceRowIds)
+            CollectionAssert.AreEqual(Enumerable.Range(1, expected.GetLength(0)).Select(Function(i) If(labelled, "Named row ", "Row ") & i).ToArray(), model.rowNames)
+            CollectionAssert.AreEqual(Enumerable.Range(1, expected.GetLength(1)).Select(Function(i) If(labelled, "Named column ", "Col ") & i).ToArray(), model.ColumNames)
+            Assert.AreEqual(expected.GetLength(1) + If(labelled, 1, 0), grid.Reads.Count)
+        End Using
+    End Sub
+
+    <DataTestMethod><DataRow(False)><DataRow(True)>
+    Public Sub ActualCaNoNumericInputKeepsExistingValidation(whole As Boolean)
+        Dim grid As New Grid
+        grid.Matrix(New Object(,) {{"bad", "counts"}, {"no", "numbers"}})
+        Using form As New Ui0OneRefeditMulticol("Correspondence Analysis", HelpTopic.CorrespondenceAnalysis)
+            form.ckLabels.Checked = False : Configure(form, grid, If(whole, "A:B", "A1:B2"))
+            Dim message = "", data = form.getCAdata(message)
+            Assert.IsNull(data) : StringAssert.Contains(message, "no valid observations")
         End Using
     End Sub
 

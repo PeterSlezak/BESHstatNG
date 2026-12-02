@@ -1,6 +1,6 @@
 # Correspondence Analysis
 
-**Windows workflow and availability.** Simple CA uses the separate contingency-table dialog, rather than the PCA/MCA dialog. Its first-column-label option and output destination remain distinct. Known limitation: the existing Windows path without first-column row labels contains an indexing defect and can fail before output; this portability extraction does not repair that path. Portable CA report/plot contracts do not establish native execution parity. These dialog/chart workflows are not yet available in the Office/Excel Online add-in; portable contract tests do not provide a task-pane command.
+**Windows workflow and availability.** Simple CA uses the separate contingency-table dialog, rather than the PCA/MCA dialog. Its first-column-label option and output destination remain distinct. Both numerical-only and labelled selections use the same count preparation, CA calculation and chart-availability checks. Portable CA report/plot contracts do not establish native execution parity. These dialog/chart workflows are not yet available in the Office/Excel Online add-in; portable contract tests do not provide a task-pane command.
 
 **Includes:** Correspondence analysis (CA), Row/column contribution plots, Biplot.  
 **Purpose:** Explore association patterns in a contingency table by mapping **rows** and **columns** into a low-dimensional space using the **chi-square** metric.
@@ -47,6 +47,24 @@ From the example output, the first two eigenvalues are:
 These explain about 87.76% and 11.76% of the total inertia, respectively.
 
 ---
+
+### Numerical-only worked example
+
+Enter these counts in **B2:E6**, select exactly that range, and leave **Rows and Columns Labels Selected** unchecked:
+
+```text
+4   2   3   2
+4   3   7   4
+25  10  12  4
+18  24  33  13
+10  6   7   2
+```
+
+Choose **New Worksheet**. All 20 cells are counts, including the first row and first column; no heading row or label column is removed. The report and plots use automatic identities **Row 1** through **Row 5** and **Col 1** through **Col 4**. The total is 193 and the first two eigenvalues and individual inertia percentages match the labelled example above.
+
+For the equivalent labelled selection, put the five job-group names in **A2:A6**, put the four coffee-consumption headings in **B1:E1**, and select **A1:E6** with **Rows and Columns Labels Selected** checked. The corner cell A1 is not a count. Explicit row and column labels are retained; the numerical CA solution and chart coordinates are unchanged. Axis signs may be mirrored by independent software.
+
+The same selection interpretation applies to **Output Range** and **New Workbook**. Whole-column selections use the existing bounded acquisition rules; use a clean table with no unrelated data farther down the selected columns. A numerical zero is a valid frequency cell; empty or nonnumeric observations follow the existing input-validation rules. Each row and column must have positive total mass for CA.
 
 ## Screenshots
 
@@ -97,9 +115,8 @@ Choose one of:
 
 ## Output and interpretation
 
-**Contingency axes and current limitation.** With first-column row labels enabled, that column supplies row names and is excluded from the integer count matrix. Remaining columns preserve their source order and headings. The Windows host retains its existing numeric conversion, including rounding/coercion and error behavior. Output begins with `Analyzed contingency table`, followed by the existing Core tables; row contributions for axes 1 and 2, column contributions for axes 1 and 2, then the correspondence plot retain their existing order and destination.
+**Contingency axes and conversion.** With first-column row labels enabled, that column supplies row names and is excluded from the integer count matrix. Remaining columns preserve their source order and headings. The Windows host retains its existing numeric conversion, including rounding/coercion and error behavior. Output begins with `Analyzed contingency table`, followed by the existing Core tables; row contributions for axes 1 and 2, column contributions for axes 1 and 2, then the correspondence plot retain their existing order and destination.
 
-The unlabelled Windows indexing defect `C17-CA-NOLABEL-INDEX-01` remains open: nonempty input can fail at destination column -1 before calculation/output. A tested dormant correction is not active in this dialog. Low-dimensional plots retain their current renderer behavior; this extraction does not establish native workbook/chart equivalence.
 
 ### 1) Eigenvalues table
 

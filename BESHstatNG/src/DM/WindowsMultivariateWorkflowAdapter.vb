@@ -121,6 +121,23 @@ Public NotInheritable Class WindowsMultivariateWorkflowAdapter
         Return MultivariateCorrespondenceInputPolicy.Labelled(data.nRows, data.nCols, data.varNames, data.RowIds, labels)
     End Function
     Public Shared Function ConvertLabelledCaCounts(data As DataObj, input As MultivariateContingencyInput) As Integer(,)
+        Return ConvertCaCounts(data, input)
+    End Function
+    Friend Shared Function PrepareCa(data As DataObj, labelled As Boolean, ByRef input As MultivariateContingencyInput,
+                                     ByRef counts(,) As Integer) As CA
+        If labelled Then
+            Dim labels = Global.BESHStatNG.Core.DataManagement.ArrayUtilities.Array2strArray(Global.BESHStatNG.Core.DataManagement.ArrayUtilities.GetColumn(data.FinalData, 0))
+            input = CaptureLabelledCa(data, labels)
+        Else
+            input = MultivariateCorrespondenceInputPolicy.Unlabelled(data.nRows, data.nCols, data.varNames, data.RowIds)
+        End If
+        counts = ConvertCaCounts(data, input)
+        Dim model As New CA
+        model.data(counts, input.RowLabels, If(labelled, data.varNames.Skip(1).ToArray(), Nothing))
+        model.Calculate()
+        Return model
+    End Function
+    Private Shared Function ConvertCaCounts(data As DataObj, input As MultivariateContingencyInput) As Integer(,)
         If input.CandidateOnly Then Throw New InvalidOperationException("Dormant unlabelled CA mapping cannot activate the Windows conversion path.")
         Dim counts(input.RowCount - 1, input.CountColumnCount - 1) As Integer
         For i = 0 To UBound(data.FinalData, 1)
