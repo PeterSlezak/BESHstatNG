@@ -4,6 +4,8 @@ This folder contains implementation decisions, contract descriptions, migration 
 
 ## Where to start
 
+- [`typed-output-contracts.md`](typed-output-contracts.md) describes opt-in lossless output/chart transport, protected legacy profiles and managed consumer boundaries.
+
 - [`descriptive-implementation-names.md`](descriptive-implementation-names.md) explains current source/API naming, the managed-client migration and preserved wire identities.
 
 - [`portable-namespace-ownership.md`](portable-namespace-ownership.md) describes the distinct Core/Common namespaces, .NET consumer migration and stable external contracts; managed software verification is recorded in the batch status.

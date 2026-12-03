@@ -2219,25 +2219,49 @@
   ],
   "supplemental_corrections": {
     "shapiro-upper-tail-cancellation": {
-      "status": "IMPLEMENTED_SOFTWARE_REVIEW_PENDING",
+      "status": "IMPLEMENTED_SOFTWARE_OWNER_ACCEPTED",
       "historical": "Accepted72 retained n=4999 p=0, bits=0; original failures and raw captures preserved privately.",
       "correction": "Direct PNorm(-z) upper tail; unchanged W, coefficients, branches and eligibility.",
       "reference": "Fresh R4.5.1 on retained IEEE bytes: W=.95492905747488332, p=9.6406770638211072e-37; Decimal normal-tail cross-check.",
       "native": "OWNER_PENDING / NOT_RUN",
-      "evidence": ".beshstat-review/04A72/statistical-corrections-20261203/"
+      "evidence": ".beshstat-review/04A72/statistical-corrections-20261203/",
+      "historical_software_review_status": "IMPLEMENTED_SOFTWARE_REVIEW_PENDING",
+      "owner_observation_20261203": "Owner confirms accepted/merged0944fb77 and satisfactory representative SW/constant/Cornfield native retests; not full checklist or supplied captures."
     },
     "constant-descriptive-null-result": {
-      "status": "IMPLEMENTED_SOFTWARE_REVIEW_PENDING",
+      "status": "IMPLEMENTED_SOFTWARE_OWNER_ACCEPTED",
       "current_behavior": "Finite constant samples retain admitted observations and defined location/spread summaries. Singleton sample spread, standardized moments and SW inference are unavailable. All-zero constant CV is typed NaN; nonconstant zero-mean CV remains the separate existing issue. Missing SW is not dereferenced. Normality with KS off/fixed/fitted and descriptive supplements retains other groups; fixed-null KS may remain valid, fitted constant KS is unavailable. Normal Plot marks constant reference geometry unavailable per group and preserves valid groups; no constant chart or inference is invented.",
       "historical": "Original constant NRE and ASSUMPTION_CORE_FAILURE observations are retained privately and in historical_accepted72_observation; native not accepted.",
-      "native": "OWNER_PENDING / NOT_RUN"
+      "native": "OWNER_PENDING / NOT_RUN",
+      "historical_software_review_status": "IMPLEMENTED_SOFTWARE_REVIEW_PENDING",
+      "owner_observation_20261203": "Owner confirms accepted/merged0944fb77 and satisfactory representative SW/constant/Cornfield native retests; not full checklist or supplied captures."
     },
     "cornfield-interval-numerics": {
-      "status": "IMPLEMENTED_SOFTWARE_REVIEW_PENDING",
+      "status": "IMPLEMENTED_SOFTWARE_OWNER_ACCEPTED",
       "current_behavior": "Conditional equal-mid-tail fixed-margin inversion retains positive scaled weights, sample cross-product OR and existing alpha/support/work/log-domain limits. Endpoint solving now resolves the returned binary64 odds bracket instead of a coarse2e-11 log width, including distinct near-alpha-one endpoints. Independent base R and exact-combination Decimal80/120 references validate endpoints/tail residuals. Historical score-method and over-limit nonpasses remain preserved; three zero-cell report/oracle mismatches are unrelated and unchanged. Mid-p does not guarantee exact coverage.",
       "historical": "Original lower0.9742110725263585/upper22.15937807578533 lack authenticated same-method provenance; their exact original reference source remains unestablished. Independent current mid-p references adjudicate the assertion. Original highly unequal score endpoints remain overlimit; no historical golden rewritten.",
-      "native": "OWNER_PENDING / NOT_RUN"
+      "native": "OWNER_PENDING / NOT_RUN",
+      "historical_software_review_status": "IMPLEMENTED_SOFTWARE_REVIEW_PENDING",
+      "owner_observation_20261203": "Owner confirms accepted/merged0944fb77 and satisfactory representative SW/constant/Cornfield native retests; not full checklist or supplied captures."
     }
   },
-  "supplemental_entry": "62a8e5143c1bb860d2dbf36c9502b7a64a2446bc"
+  "supplemental_entry": "62a8e5143c1bb860d2dbf36c9502b7a64a2446bc",
+  "typed_contract_review": {
+    "batch": "04A.73",
+    "status": "IMPLEMENTED_SOFTWARE_OWNER_REVIEW_PENDING",
+    "coverage_matrix": "docs/architecture/manifests/typed-output-contracts.json",
+    "contract_document": "docs/architecture/typed-output-contracts.md",
+    "legacy_wire": "All previously accepted emitters/readers/schema names remain unchanged; new profiles are opt-in.",
+    "activation": "Two existing runtime IDs only; no new Office command or capability.",
+    "native": "NOT_RUN in04A73. Owner reports representative SW/constant/Cornfield retests satisfactory after supplemental acceptance; not entire checklist or new capture.",
+    "counters": "78/82 Phase04A;118/233 overall; no advance before owner acceptance.",
+    "remaining": "Full internal KDE/CDF/fitted-model/work graphs are not implicitly serialized; the eighteen explicit boundaries and exact exclusions are enumerated. Native/camera/browser execution stays NOT_RUN. No blanket76-method activation.",
+    "profiles": 18,
+    "definitive_receipt": ".beshstat-review/04A73/run-20261203/analysis/final-census-summary.json"
+  },
+  "owner_observation_20261203": {
+    "authority": "Owner04A73prompt3December2026",
+    "supplemental_software": "ACCEPTED_AND_MERGED",
+    "native": "Representative SW/constant/Cornfield retests satisfactory; not entire checklist. No new native execution/capture byCodex. Original CA reproduction remains the named prior confirmation."
+  }
 }

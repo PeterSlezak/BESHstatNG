@@ -29,9 +29,16 @@ The Windows code audit and successive application/graphics-policy extractions ar
 
 ## Build and test
 
+The opt-in [typed output transport](../docs/architecture/typed-output-contracts.md)
+restores existing table/metric/interval and portable plot objects. The
+[coverage matrix](../docs/architecture/manifests/typed-output-contracts.json)
+enumerates eighteen version-one profiles, their real producers and exclusions.
+Old raw schemas and Office output plans remain unchanged. The typed runtime
+registry still has four handlers for two IDs; transport does not enable methods.
+
 ```powershell
-dotnet build BESHStat.Excel.Common/BESHStat.Excel.Common.vbproj -c Release
-dotnet test BESHStat.Excel.Common.Tests/BESHStat.Excel.Common.Tests.vbproj -c Release
+dotnet build BESHStat.Excel.Common/BESHStat.Excel.Common.vbproj -c Debug --no-restore
+dotnet test BESHStat.Excel.Common.Tests/BESHStat.Excel.Common.Tests.vbproj -c Debug --no-restore
 ```
 
 The library targets `netstandard2.0`; its tests target `net10.0`. Actual workbook behavior must additionally be verified in the relevant hosts.

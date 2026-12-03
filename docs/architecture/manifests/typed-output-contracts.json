@@ -1,0 +1,2104 @@
+{
+  "status": "AUTHORED_BOUNDARY_AUDIT_WITH_SEPARATE_EXECUTION_RECEIPTS",
+  "qualification": "Source audit is not a fresh census, acceptance or native evidence. NOT_APPLICABLE excludes explicitly internal full-object serialization only, never silently claims full chart transport.",
+  "entry_head": "3ca4fa9caca1ce6b191dbfe3fb71b44fdf352260",
+  "head_at_generation": "3ca4fa9caca1ce6b191dbfe3fb71b44fdf352260",
+  "runtime": "Actual registration remains four handlers for two IDs; catalog does not enable all methods.",
+  "profiles": [
+    "beshstat.output.document",
+    "beshstat.plot.categorical-histogram",
+    "beshstat.plot.cochran",
+    "beshstat.plot.components",
+    "beshstat.plot.correspondence",
+    "beshstat.plot.friedman",
+    "beshstat.plot.grubbs",
+    "beshstat.plot.histogram",
+    "beshstat.plot.kaplan-meier",
+    "beshstat.plot.ks",
+    "beshstat.plot.mcp",
+    "beshstat.plot.normal-detrended",
+    "beshstat.plot.paired-differences",
+    "beshstat.plot.scatter",
+    "beshstat.plot.spc-panel",
+    "beshstat.plot.violin-connections",
+    "beshstat.result.intervals",
+    "beshstat.result.metrics"
+  ],
+  "rows": [
+    {
+      "id": "result.structure-v1",
+      "producer_path": "BESHStat.Excel.Common/src/Results/AnalysisResultDocument.vb",
+      "producer_symbol": "ToContractSnapshot",
+      "disposition": "ADDED_COMPATIBLE",
+      "boundary": "Existing AnalysisResultDocument.ToContractSnapshot plus separate AnalysisMetricArtifact numeric profile",
+      "representation_scope": "Old structural snapshot stays exact; new metrics profile explicitly retains Name/Value/Role/Unit and all float bits for actual handlers. Arbitrary Detail/work graphs are not implicitly serialized.",
+      "schemas": [
+        "beshstat.result.metrics"
+      ],
+      "test_references": [
+        {
+          "path": "BESHStat.Excel.Common.Tests/src/PortableResultContractSnapshotTests.vb",
+          "identity_suffix": "PortableResultContractSnapshotTests.FrozenResultCases_MatchMetricsTableOrderAndPvalueMetadata",
+          "source_exists": true,
+          "method_exists": true,
+          "executed_identities": []
+        },
+        {
+          "path": "BESHStat.Excel.Common.Tests/src/PortableWireIdentityTests.vb",
+          "identity_suffix": "PortableWireIdentityTests.RegisteredDetailTypesKeepFrozenSnapshotIdentities",
+          "source_exists": true,
+          "method_exists": true,
+          "executed_identities": []
+        },
+        {
+          "path": "BESHStat.Excel.Common.Tests/src/PortableMetricTransportTests.vb",
+          "identity_suffix": "PortableMetricTransportTests.ActualHandlerMetricsRetainOrderRolesValuesAndUnits",
+          "source_exists": true,
+          "method_exists": true,
+          "executed_identities": [
+            {
+              "identity": "BESHStat.Excel.Common.Tests.PortableMetricTransportTests.ActualHandlerMetricsRetainOrderRolesValuesAndUnits | ActualHandlerMetricsRetainOrderRolesValuesAndUnits (\"anova.oneway\")",
+              "method": "BESHStat.Excel.Common.Tests.PortableMetricTransportTests.ActualHandlerMetricsRetainOrderRolesValuesAndUnits",
+              "outcome": "Passed",
+              "trx": ".beshstat-review/04A73/run-20261203/verification/candidate13/BESHStat.Excel.Common.Tests.vbproj.trx"
+            },
+            {
+              "identity": "BESHStat.Excel.Common.Tests.PortableMetricTransportTests.ActualHandlerMetricsRetainOrderRolesValuesAndUnits | ActualHandlerMetricsRetainOrderRolesValuesAndUnits (\"nonparametric.kruskal-wallis\")",
+              "method": "BESHStat.Excel.Common.Tests.PortableMetricTransportTests.ActualHandlerMetricsRetainOrderRolesValuesAndUnits",
+              "outcome": "Passed",
+              "trx": ".beshstat-review/04A73/run-20261203/verification/candidate13/BESHStat.Excel.Common.Tests.vbproj.trx"
+            }
+          ]
+        },
+        {
+          "path": "BESHStat.Excel.Common.Tests/src/PortableMetricTransportTests.vb",
+          "identity_suffix": "PortableMetricTransportTests.SpecialBitsCustomRolesAndMalformedMetricsRemainExplicit",
+          "source_exists": true,
+          "method_exists": true,
+          "executed_identities": [
+            {
+              "identity": "BESHStat.Excel.Common.Tests.PortableMetricTransportTests.SpecialBitsCustomRolesAndMalformedMetricsRemainExplicit | SpecialBitsCustomRolesAndMalformedMetricsRemainExplicit",
+              "method": "BESHStat.Excel.Common.Tests.PortableMetricTransportTests.SpecialBitsCustomRolesAndMalformedMetricsRemainExplicit",
+              "outcome": "Passed",
+              "trx": ".beshstat-review/04A73/run-20261203/verification/candidate13/BESHStat.Excel.Common.Tests.vbproj.trx"
+            }
+          ]
+        }
+      ],
+      "internal_model_disposition": "NOT_APPLICABLE: full internal calculation/model state is not a wire boundary",
+      "host_disposition": "DEFERRED_HOST: native Excel/COM/browser/Office/Mac rendering NOT_RUN",
+      "source_audit_is_execution_evidence": false,
+      "producer_source_sha256": "ae383466c556824891faf7bac79c2a579dcb7004bf9cba1a270ad96a1318fb3b",
+      "execution_status": "EXECUTED_IN_SELECTED_RECEIPTS"
+    },
+    {
+      "id": "result.cell-output-v1",
+      "producer_path": "BESHStat.Excel.Common/src/Output/OfficeOutputPlanAdapter.vb",
+      "producer_symbol": "OfficeOutputValue",
+      "disposition": "VERIFIED",
+      "boundary": "OfficeOutputValue / ResultWriteRequest",
+      "representation_scope": "Existing finite-cell wire and unsupported scalar/error policies stay exact; new typed document is separate.",
+      "schemas": [],
+      "test_references": [
+        {
+          "path": "BESHStat.Excel.Common.Tests/src/PortableResultContractSnapshotTests.vb",
+          "identity_suffix": "PortableResultContractSnapshotTests.SpreadsheetCellPayload_SerializesUsingFrozenKindsAndPrimitiveValues",
+          "source_exists": true,
+          "method_exists": true,
+          "executed_identities": []
+        },
+        {
+          "path": "BESHStat.Excel.Common.Tests/src/PortableResultContractSnapshotTests.vb",
+          "identity_suffix": "PortableResultContractSnapshotTests.ResultWritePayload_SerializesExistingNonfiniteAndCellTypePolicy",
+          "source_exists": true,
+          "method_exists": true,
+          "executed_identities": []
+        }
+      ],
+      "internal_model_disposition": "NOT_APPLICABLE: full internal calculation/model state is not a wire boundary",
+      "host_disposition": "DEFERRED_HOST: native Excel/COM/browser/Office/Mac rendering NOT_RUN",
+      "source_audit_is_execution_evidence": false,
+      "producer_source_sha256": "97a63483a8792bc0c55a743f8bd00d582e524900708676b25213957d7cb713ca",
+      "execution_status": "NOT_RUN_IN_SELECTED_RECEIPTS"
+    },
+    {
+      "id": "result.opaque-plot-reference",
+      "producer_path": "BESHStat.Excel.Common/src/Output/OutputDocument.vb",
+      "producer_symbol": "OutputPlotArtifact",
+      "disposition": "ADDED_COMPATIBLE",
+      "boundary": "OutputDocument and StatisticalPlotSpec",
+      "representation_scope": "Ordered table/diagnostic/opaque-reference artifacts plus explicit scatter profile; no universal geometry extraction or added runtime handler.",
+      "schemas": [
+        "beshstat.output.document",
+        "beshstat.plot.scatter"
+      ],
+      "test_references": [
+        {
+          "path": "BESHStat.Excel.Common.Tests/src/PortableOutputCodecTests.vb",
+          "identity_suffix": "PortableOutputCodecTests.CompiledRuntimeRegistrationRemainsFourHandlersForTwoExistingIds",
+          "source_exists": true,
+          "method_exists": true,
+          "executed_identities": [
+            {
+              "identity": "BESHStat.Excel.Common.Tests.PortableOutputCodecTests.CompiledRuntimeRegistrationRemainsFourHandlersForTwoExistingIds | CompiledRuntimeRegistrationRemainsFourHandlersForTwoExistingIds",
+              "method": "BESHStat.Excel.Common.Tests.PortableOutputCodecTests.CompiledRuntimeRegistrationRemainsFourHandlersForTwoExistingIds",
+              "outcome": "Passed",
+              "trx": ".beshstat-review/04A73/run-20261203/verification/candidate13/BESHStat.Excel.Common.Tests.vbproj.trx"
+            }
+          ]
+        },
+        {
+          "path": "BESHStat.Excel.Common.Tests/src/PortableOutputCodecTests.vb",
+          "identity_suffix": "PortableOutputCodecTests.ScalarTypesBitsAnnotationsAndCultureAreLossless",
+          "source_exists": true,
+          "method_exists": true,
+          "executed_identities": [
+            {
+              "identity": "BESHStat.Excel.Common.Tests.PortableOutputCodecTests.ScalarTypesBitsAnnotationsAndCultureAreLossless | ScalarTypesBitsAnnotationsAndCultureAreLossless (\"en-US\")",
+              "method": "BESHStat.Excel.Common.Tests.PortableOutputCodecTests.ScalarTypesBitsAnnotationsAndCultureAreLossless",
+              "outcome": "Passed",
+              "trx": ".beshstat-review/04A73/run-20261203/verification/candidate13/BESHStat.Excel.Common.Tests.vbproj.trx"
+            },
+            {
+              "identity": "BESHStat.Excel.Common.Tests.PortableOutputCodecTests.ScalarTypesBitsAnnotationsAndCultureAreLossless | ScalarTypesBitsAnnotationsAndCultureAreLossless (\"de-DE\")",
+              "method": "BESHStat.Excel.Common.Tests.PortableOutputCodecTests.ScalarTypesBitsAnnotationsAndCultureAreLossless",
+              "outcome": "Passed",
+              "trx": ".beshstat-review/04A73/run-20261203/verification/candidate13/BESHStat.Excel.Common.Tests.vbproj.trx"
+            },
+            {
+              "identity": "BESHStat.Excel.Common.Tests.PortableOutputCodecTests.ScalarTypesBitsAnnotationsAndCultureAreLossless | ScalarTypesBitsAnnotationsAndCultureAreLossless (\"sk-SK\")",
+              "method": "BESHStat.Excel.Common.Tests.PortableOutputCodecTests.ScalarTypesBitsAnnotationsAndCultureAreLossless",
+              "outcome": "Passed",
+              "trx": ".beshstat-review/04A73/run-20261203/verification/candidate13/BESHStat.Excel.Common.Tests.vbproj.trx"
+            }
+          ]
+        }
+      ],
+      "internal_model_disposition": "NOT_APPLICABLE: full internal calculation/model state is not a wire boundary",
+      "host_disposition": "DEFERRED_HOST: native Excel/COM/browser/Office/Mac rendering NOT_RUN",
+      "source_audit_is_execution_evidence": false,
+      "producer_source_sha256": "ce08771f91d8edfb8cf615e5c7143fe678c0c63d79486813fb2145aeb5404a8f",
+      "execution_status": "EXECUTED_IN_SELECTED_RECEIPTS"
+    },
+    {
+      "id": "mcp.dunnett",
+      "producer_path": "BESHStat.Excel.Common/src/Analysis/DunnettPlotScene.vb",
+      "producer_symbol": "DunnettPlotScene",
+      "disposition": "ADDED_COMPATIBLE",
+      "boundary": "DunnettPrepared -> actual Windows DunnettMcp.Prepare -> MultipleComparisonPlotData",
+      "representation_scope": "Completed existing MCP payload, not the entire Dunnett inference/solver or native marker style array.",
+      "schemas": [
+        "beshstat.plot.mcp"
+      ],
+      "test_references": [
+        {
+          "path": "BESHStatNG.Test/src/PortableOutputLegacyTests.vb",
+          "identity_suffix": "PortableOutputLegacyTests.ActualWindowsDunnettPreparationProducesSamePortableMcpFields",
+          "source_exists": true,
+          "method_exists": true,
+          "executed_identities": []
+        },
+        {
+          "path": "BESHStat.Excel.Common.Tests/src/PortableFeatureTransportTests.vb",
+          "identity_suffix": "PortableFeatureTransportTests.ActualMcpAndCochranTablesRoundTripWithoutClaimingSceneTransport",
+          "source_exists": true,
+          "method_exists": true,
+          "executed_identities": [
+            {
+              "identity": "BESHStat.Excel.Common.Tests.PortableFeatureTransportTests.ActualMcpAndCochranTablesRoundTripWithoutClaimingSceneTransport | ActualMcpAndCochranTablesRoundTripWithoutClaimingSceneTransport",
+              "method": "BESHStat.Excel.Common.Tests.PortableFeatureTransportTests.ActualMcpAndCochranTablesRoundTripWithoutClaimingSceneTransport",
+              "outcome": "Passed",
+              "trx": ".beshstat-review/04A73/run-20261203/verification/candidate13/BESHStat.Excel.Common.Tests.vbproj.trx"
+            }
+          ]
+        }
+      ],
+      "internal_model_disposition": "NOT_APPLICABLE: full internal calculation/model state is not a wire boundary",
+      "host_disposition": "DEFERRED_HOST: native Excel/COM/browser/Office/Mac rendering NOT_RUN",
+      "source_audit_is_execution_evidence": false,
+      "producer_source_sha256": "60127221b891f356d19d8cb4628f120148aff1f07894eee88abf2692bf9a88a6",
+      "execution_status": "EXECUTED_IN_SELECTED_RECEIPTS"
+    },
+    {
+      "id": "mcp.hsu",
+      "producer_path": "BESHStat.Excel.Common/src/Analysis/HsuMcbBoundSpec.vb",
+      "producer_symbol": "HsuMcbBoundSpec",
+      "disposition": "ADDED_COMPATIBLE",
+      "boundary": "HsuMcbPrepared.BoundSpec.ToPlotData",
+      "representation_scope": "Completed existing MCP labels/alpha/estimates/endpoints; tied/both directions and unavailable producer boundaries; no full bound/inference model serialization.",
+      "schemas": [
+        "beshstat.plot.mcp"
+      ],
+      "test_references": [
+        {
+          "path": "BESHStat.Excel.Common.Tests/src/PortableMcpTransportTests.vb",
+          "identity_suffix": "PortableMcpTransportTests.ActualHsuBoundPayloadRetainsDirectionTiesAndGeometry",
+          "source_exists": true,
+          "method_exists": true,
+          "executed_identities": [
+            {
+              "identity": "BESHStat.Excel.Common.Tests.PortableMcpTransportTests.ActualHsuBoundPayloadRetainsDirectionTiesAndGeometry | ActualHsuBoundPayloadRetainsDirectionTiesAndGeometry (False,False)",
+              "method": "BESHStat.Excel.Common.Tests.PortableMcpTransportTests.ActualHsuBoundPayloadRetainsDirectionTiesAndGeometry",
+              "outcome": "Passed",
+              "trx": ".beshstat-review/04A73/run-20261203/verification/candidate13/BESHStat.Excel.Common.Tests.vbproj.trx"
+            },
+            {
+              "identity": "BESHStat.Excel.Common.Tests.PortableMcpTransportTests.ActualHsuBoundPayloadRetainsDirectionTiesAndGeometry | ActualHsuBoundPayloadRetainsDirectionTiesAndGeometry (False,True)",
+              "method": "BESHStat.Excel.Common.Tests.PortableMcpTransportTests.ActualHsuBoundPayloadRetainsDirectionTiesAndGeometry",
+              "outcome": "Passed",
+              "trx": ".beshstat-review/04A73/run-20261203/verification/candidate13/BESHStat.Excel.Common.Tests.vbproj.trx"
+            },
+            {
+              "identity": "BESHStat.Excel.Common.Tests.PortableMcpTransportTests.ActualHsuBoundPayloadRetainsDirectionTiesAndGeometry | ActualHsuBoundPayloadRetainsDirectionTiesAndGeometry (True,False)",
+              "method": "BESHStat.Excel.Common.Tests.PortableMcpTransportTests.ActualHsuBoundPayloadRetainsDirectionTiesAndGeometry",
+              "outcome": "Passed",
+              "trx": ".beshstat-review/04A73/run-20261203/verification/candidate13/BESHStat.Excel.Common.Tests.vbproj.trx"
+            },
+            {
+              "identity": "BESHStat.Excel.Common.Tests.PortableMcpTransportTests.ActualHsuBoundPayloadRetainsDirectionTiesAndGeometry | ActualHsuBoundPayloadRetainsDirectionTiesAndGeometry (True,True)",
+              "method": "BESHStat.Excel.Common.Tests.PortableMcpTransportTests.ActualHsuBoundPayloadRetainsDirectionTiesAndGeometry",
+              "outcome": "Passed",
+              "trx": ".beshstat-review/04A73/run-20261203/verification/candidate13/BESHStat.Excel.Common.Tests.vbproj.trx"
+            }
+          ]
+        },
+        {
+          "path": "BESHStat.Excel.Common.Tests/src/PortableMcpTransportTests.vb",
+          "identity_suffix": "PortableMcpTransportTests.UnrequestedAndUnsupportedHsuChartsDoNotBecomeInventedMcpPayloads",
+          "source_exists": true,
+          "method_exists": true,
+          "executed_identities": [
+            {
+              "identity": "BESHStat.Excel.Common.Tests.PortableMcpTransportTests.UnrequestedAndUnsupportedHsuChartsDoNotBecomeInventedMcpPayloads | UnrequestedAndUnsupportedHsuChartsDoNotBecomeInventedMcpPayloads",
+              "method": "BESHStat.Excel.Common.Tests.PortableMcpTransportTests.UnrequestedAndUnsupportedHsuChartsDoNotBecomeInventedMcpPayloads",
+              "outcome": "Passed",
+              "trx": ".beshstat-review/04A73/run-20261203/verification/candidate13/BESHStat.Excel.Common.Tests.vbproj.trx"
+            }
+          ]
+        }
+      ],
+      "internal_model_disposition": "NOT_APPLICABLE: full internal calculation/model state is not a wire boundary",
+      "host_disposition": "DEFERRED_HOST: native Excel/COM/browser/Office/Mac rendering NOT_RUN",
+      "source_audit_is_execution_evidence": false,
+      "producer_source_sha256": "cc7811958dd188c2c116e62e94bbf6d14313c5685e12c871fb8f0ede80a2ccc0",
+      "execution_status": "EXECUTED_IN_SELECTED_RECEIPTS"
+    },
+    {
+      "id": "mcp.friedman-nemenyi",
+      "producer_path": "BESHStat.Excel.Common/src/Analysis/FriedmanPlots.vb",
+      "producer_symbol": "FriedmanPlotSpec",
+      "disposition": "ADDED_COMPATIBLE",
+      "boundary": "Existing FriedmanPlotSpec52 DataContract plus separate explicit lossless Friedman profile",
+      "representation_scope": "All published spec/point/group facts, nullable source flags/status, ranks and provenance retain exact bits; unavailable partial facts remain. Existing raw DataMembers/namespaces/captures preserved; rank/Nemenyi/group calculation not rerun.",
+      "schemas": [
+        "beshstat.plot.friedman"
+      ],
+      "test_references": [
+        {
+          "path": "BESHStat.Excel.Common.Tests/src/FriedmanPlotsTests.vb",
+          "identity_suffix": "FriedmanPlotsTests.CultureCopySerializationAndUnicodeLabelsStayDeterministic",
+          "source_exists": true,
+          "method_exists": true,
+          "executed_identities": []
+        },
+        {
+          "path": "BESHStat.Excel.Common.Tests/src/FriedmanPlotsTests.vb",
+          "identity_suffix": "FriedmanPlotsTests.BothOffRetainsEveryExistingTableAndUdfContract",
+          "source_exists": true,
+          "method_exists": true,
+          "executed_identities": []
+        },
+        {
+          "path": "BESHStat.Excel.Common.Tests/src/PortableFeatureTransportTests.vb",
+          "identity_suffix": "PortableFeatureTransportTests.ActualMcpAndCochranTablesRoundTripWithoutClaimingSceneTransport",
+          "source_exists": true,
+          "method_exists": true,
+          "executed_identities": [
+            {
+              "identity": "BESHStat.Excel.Common.Tests.PortableFeatureTransportTests.ActualMcpAndCochranTablesRoundTripWithoutClaimingSceneTransport | ActualMcpAndCochranTablesRoundTripWithoutClaimingSceneTransport",
+              "method": "BESHStat.Excel.Common.Tests.PortableFeatureTransportTests.ActualMcpAndCochranTablesRoundTripWithoutClaimingSceneTransport",
+              "outcome": "Passed",
+              "trx": ".beshstat-review/04A73/run-20261203/verification/candidate13/BESHStat.Excel.Common.Tests.vbproj.trx"
+            }
+          ]
+        },
+        {
+          "path": "BESHStat.Excel.Common.Tests/src/PortableFriedmanTransportTests.vb",
+          "identity_suffix": "PortableFriedmanTransportTests.ActualReportProducerStoresRanksProvenanceAndUnavailablePartialFacts",
+          "source_exists": true,
+          "method_exists": true,
+          "executed_identities": [
+            {
+              "identity": "BESHStat.Excel.Common.Tests.PortableFriedmanTransportTests.ActualReportProducerStoresRanksProvenanceAndUnavailablePartialFacts | ActualReportProducerStoresRanksProvenanceAndUnavailablePartialFacts (\"identical\")",
+              "method": "BESHStat.Excel.Common.Tests.PortableFriedmanTransportTests.ActualReportProducerStoresRanksProvenanceAndUnavailablePartialFacts",
+              "outcome": "Passed",
+              "trx": ".beshstat-review/04A73/run-20261203/verification/candidate13/BESHStat.Excel.Common.Tests.vbproj.trx"
+            },
+            {
+              "identity": "BESHStat.Excel.Common.Tests.PortableFriedmanTransportTests.ActualReportProducerStoresRanksProvenanceAndUnavailablePartialFacts | ActualReportProducerStoresRanksProvenanceAndUnavailablePartialFacts (\"empty\")",
+              "method": "BESHStat.Excel.Common.Tests.PortableFriedmanTransportTests.ActualReportProducerStoresRanksProvenanceAndUnavailablePartialFacts",
+              "outcome": "Passed",
+              "trx": ".beshstat-review/04A73/run-20261203/verification/candidate13/BESHStat.Excel.Common.Tests.vbproj.trx"
+            },
+            {
+              "identity": "BESHStat.Excel.Common.Tests.PortableFriedmanTransportTests.ActualReportProducerStoresRanksProvenanceAndUnavailablePartialFacts | ActualReportProducerStoresRanksProvenanceAndUnavailablePartialFacts (\"invalid-label\")",
+              "method": "BESHStat.Excel.Common.Tests.PortableFriedmanTransportTests.ActualReportProducerStoresRanksProvenanceAndUnavailablePartialFacts",
+              "outcome": "Passed",
+              "trx": ".beshstat-review/04A73/run-20261203/verification/candidate13/BESHStat.Excel.Common.Tests.vbproj.trx"
+            },
+            {
+              "identity": "BESHStat.Excel.Common.Tests.PortableFriedmanTransportTests.ActualReportProducerStoresRanksProvenanceAndUnavailablePartialFacts | ActualReportProducerStoresRanksProvenanceAndUnavailablePartialFacts (\"negative-zero-alpha\")",
+              "method": "BESHStat.Excel.Common.Tests.PortableFriedmanTransportTests.ActualReportProducerStoresRanksProvenanceAndUnavailablePartialFacts",
+              "outcome": "Passed",
+              "trx": ".beshstat-review/04A73/run-20261203/verification/candidate13/BESHStat.Excel.Common.Tests.vbproj.trx"
+            },
+            {
+              "identity": "BESHStat.Excel.Common.Tests.PortableFriedmanTransportTests.ActualReportProducerStoresRanksProvenanceAndUnavailablePartialFacts | ActualReportProducerStoresRanksProvenanceAndUnavailablePartialFacts (\"tied\")",
+              "method": "BESHStat.Excel.Common.Tests.PortableFriedmanTransportTests.ActualReportProducerStoresRanksProvenanceAndUnavailablePartialFacts",
+              "outcome": "Passed",
+              "trx": ".beshstat-review/04A73/run-20261203/verification/candidate13/BESHStat.Excel.Common.Tests.vbproj.trx"
+            },
+            {
+              "identity": "BESHStat.Excel.Common.Tests.PortableFriedmanTransportTests.ActualReportProducerStoresRanksProvenanceAndUnavailablePartialFacts | ActualReportProducerStoresRanksProvenanceAndUnavailablePartialFacts (\"one\")",
+              "method": "BESHStat.Excel.Common.Tests.PortableFriedmanTransportTests.ActualReportProducerStoresRanksProvenanceAndUnavailablePartialFacts",
+              "outcome": "Passed",
+              "trx": ".beshstat-review/04A73/run-20261203/verification/candidate13/BESHStat.Excel.Common.Tests.vbproj.trx"
+            },
+            {
+              "identity": "BESHStat.Excel.Common.Tests.PortableFriedmanTransportTests.ActualReportProducerStoresRanksProvenanceAndUnavailablePartialFacts | ActualReportProducerStoresRanksProvenanceAndUnavailablePartialFacts (\"invalid-alpha\")",
+              "method": "BESHStat.Excel.Common.Tests.PortableFriedmanTransportTests.ActualReportProducerStoresRanksProvenanceAndUnavailablePartialFacts",
+              "outcome": "Passed",
+              "trx": ".beshstat-review/04A73/run-20261203/verification/candidate13/BESHStat.Excel.Common.Tests.vbproj.trx"
+            },
+            {
+              "identity": "BESHStat.Excel.Common.Tests.PortableFriedmanTransportTests.ActualReportProducerStoresRanksProvenanceAndUnavailablePartialFacts | ActualReportProducerStoresRanksProvenanceAndUnavailablePartialFacts (\"ordinary\")",
+              "method": "BESHStat.Excel.Common.Tests.PortableFriedmanTransportTests.ActualReportProducerStoresRanksProvenanceAndUnavailablePartialFacts",
+              "outcome": "Passed",
+              "trx": ".beshstat-review/04A73/run-20261203/verification/candidate13/BESHStat.Excel.Common.Tests.vbproj.trx"
+            },
+            {
+              "identity": "BESHStat.Excel.Common.Tests.PortableFriedmanTransportTests.ActualReportProducerStoresRanksProvenanceAndUnavailablePartialFacts | ActualReportProducerStoresRanksProvenanceAndUnavailablePartialFacts (\"long-label\")",
+              "method": "BESHStat.Excel.Common.Tests.PortableFriedmanTransportTests.ActualReportProducerStoresRanksProvenanceAndUnavailablePartialFacts",
+              "outcome": "Passed",
+              "trx": ".beshstat-review/04A73/run-20261203/verification/candidate13/BESHStat.Excel.Common.Tests.vbproj.trx"
+            },
+            {
+              "identity": "BESHStat.Excel.Common.Tests.PortableFriedmanTransportTests.ActualReportProducerStoresRanksProvenanceAndUnavailablePartialFacts | ActualReportProducerStoresRanksProvenanceAndUnavailablePartialFacts (\"nan\")",
+              "method": "BESHStat.Excel.Common.Tests.PortableFriedmanTransportTests.ActualReportProducerStoresRanksProvenanceAndUnavailablePartialFacts",
+              "outcome": "Passed",
+              "trx": ".beshstat-review/04A73/run-20261203/verification/candidate13/BESHStat.Excel.Common.Tests.vbproj.trx"
+            }
+          ]
+        },
+        {
+          "path": "BESHStat.Excel.Common.Tests/src/PortableFriedmanTransportTests.vb",
+          "identity_suffix": "PortableFriedmanTransportTests.CultureAndPermutedTreatmentsKeepSourceIdentityAndPointOrdinals",
+          "source_exists": true,
+          "method_exists": true,
+          "executed_identities": [
+            {
+              "identity": "BESHStat.Excel.Common.Tests.PortableFriedmanTransportTests.CultureAndPermutedTreatmentsKeepSourceIdentityAndPointOrdinals | CultureAndPermutedTreatmentsKeepSourceIdentityAndPointOrdinals (\"\")",
+              "method": "BESHStat.Excel.Common.Tests.PortableFriedmanTransportTests.CultureAndPermutedTreatmentsKeepSourceIdentityAndPointOrdinals",
+              "outcome": "Passed",
+              "trx": ".beshstat-review/04A73/run-20261203/verification/candidate13/BESHStat.Excel.Common.Tests.vbproj.trx"
+            },
+            {
+              "identity": "BESHStat.Excel.Common.Tests.PortableFriedmanTransportTests.CultureAndPermutedTreatmentsKeepSourceIdentityAndPointOrdinals | CultureAndPermutedTreatmentsKeepSourceIdentityAndPointOrdinals (\"sk-SK\")",
+              "method": "BESHStat.Excel.Common.Tests.PortableFriedmanTransportTests.CultureAndPermutedTreatmentsKeepSourceIdentityAndPointOrdinals",
+              "outcome": "Passed",
+              "trx": ".beshstat-review/04A73/run-20261203/verification/candidate13/BESHStat.Excel.Common.Tests.vbproj.trx"
+            }
+          ]
+        },
+        {
+          "path": "BESHStat.Excel.Common.Tests/src/PortableFriedmanTransportTests.vb",
+          "identity_suffix": "PortableFriedmanTransportTests.ExplicitSourceFlagsRankCoordinatesGroupsAndVersionRejectMalformedContracts",
+          "source_exists": true,
+          "method_exists": true,
+          "executed_identities": [
+            {
+              "identity": "BESHStat.Excel.Common.Tests.PortableFriedmanTransportTests.ExplicitSourceFlagsRankCoordinatesGroupsAndVersionRejectMalformedContracts | ExplicitSourceFlagsRankCoordinatesGroupsAndVersionRejectMalformedContracts",
+              "method": "BESHStat.Excel.Common.Tests.PortableFriedmanTransportTests.ExplicitSourceFlagsRankCoordinatesGroupsAndVersionRejectMalformedContracts",
+              "outcome": "Passed",
+              "trx": ".beshstat-review/04A73/run-20261203/verification/candidate13/BESHStat.Excel.Common.Tests.vbproj.trx"
+            }
+          ]
+        }
+      ],
+      "internal_model_disposition": "NOT_APPLICABLE: full internal calculation/model state is not a wire boundary",
+      "host_disposition": "DEFERRED_HOST: native Excel/COM/browser/Office/Mac rendering NOT_RUN",
+      "source_audit_is_execution_evidence": false,
+      "producer_source_sha256": "fa1d6f04a037a5aaa272e679f819495b36611cc32def7bd46ba21c09ab7e0149",
+      "execution_status": "EXECUTED_IN_SELECTED_RECEIPTS"
+    },
+    {
+      "id": "mcp.friedman-scene",
+      "producer_path": "BESHStat.Excel.Common/src/Analysis/FriedmanPlotScene.vb",
+      "producer_symbol": "FriedmanPlotScene",
+      "disposition": "NOT_APPLICABLE",
+      "boundary": "FriedmanPlotScene constructed from existing serialized spec",
+      "representation_scope": "Pixel/primitive scene is derived in-process rendering state, not a second exported inference/result schema. Existing spec and production SVG geometry remain covered.",
+      "schemas": [],
+      "test_references": [
+        {
+          "path": "BESHStat.Excel.Common.Tests/src/FriedmanPlotsTests.vb",
+          "identity_suffix": "FriedmanPlotsTests.ProductionSvgMatchesVersionedGeometryFixtures",
+          "source_exists": true,
+          "method_exists": true,
+          "executed_identities": []
+        },
+        {
+          "path": "BESHStat.Excel.Common.Tests/src/FriedmanPlotsTests.vb",
+          "identity_suffix": "FriedmanPlotsTests.PublicationStyleRetainsTrueCdSpansAndLeftLabels",
+          "source_exists": true,
+          "method_exists": true,
+          "executed_identities": []
+        }
+      ],
+      "internal_model_disposition": "NOT_APPLICABLE: full internal calculation/model state is not a wire boundary",
+      "host_disposition": "DEFERRED_HOST: native Excel/COM/browser/Office/Mac rendering NOT_RUN",
+      "source_audit_is_execution_evidence": false,
+      "producer_source_sha256": "e68abe500c7e05ed8201080efe7315cb5d44af2f8ac5d4b786e2577ab2f01e92",
+      "execution_status": "NOT_RUN_IN_SELECTED_RECEIPTS"
+    },
+    {
+      "id": "mcp.legacy-comparison",
+      "producer_path": "BESHStat.Core/src/StatTests/Parametric.vb",
+      "producer_symbol": "MultipleComparisonPlotData",
+      "disposition": "ADDED_COMPATIBLE",
+      "boundary": "MultipleComparisonPlotData",
+      "representation_scope": "Actual LSD/Bonferroni/Tukey/Games-Howell completed payload; geometry labels/order retained.",
+      "schemas": [
+        "beshstat.plot.mcp"
+      ],
+      "test_references": [
+        {
+          "path": "BESHStat.Excel.Common.Tests/src/PortableMcpTransportTests.vb",
+          "identity_suffix": "PortableMcpTransportTests.ActualLegacyMultipleComparisonPayloadsRetainProcedureAndStoredBounds",
+          "source_exists": true,
+          "method_exists": true,
+          "executed_identities": [
+            {
+              "identity": "BESHStat.Excel.Common.Tests.PortableMcpTransportTests.ActualLegacyMultipleComparisonPayloadsRetainProcedureAndStoredBounds | ActualLegacyMultipleComparisonPayloadsRetainProcedureAndStoredBounds",
+              "method": "BESHStat.Excel.Common.Tests.PortableMcpTransportTests.ActualLegacyMultipleComparisonPayloadsRetainProcedureAndStoredBounds",
+              "outcome": "Passed",
+              "trx": ".beshstat-review/04A73/run-20261203/verification/candidate13/BESHStat.Excel.Common.Tests.vbproj.trx"
+            }
+          ]
+        }
+      ],
+      "internal_model_disposition": "NOT_APPLICABLE: full internal calculation/model state is not a wire boundary",
+      "host_disposition": "DEFERRED_HOST: native Excel/COM/browser/Office/Mac rendering NOT_RUN",
+      "source_audit_is_execution_evidence": false,
+      "producer_source_sha256": "87f0b2beeebade213fa51f72a28048470ca14ce48eb4ea85ee11d66692276039",
+      "execution_status": "EXECUTED_IN_SELECTED_RECEIPTS"
+    },
+    {
+      "id": "normality.ad-case3",
+      "producer_path": "BESHStat.Excel.Common/src/Results/AssumptionReportPolicy.vb",
+      "producer_symbol": "AssumptionReportPolicy",
+      "disposition": "ADDED_COMPATIBLE",
+      "boundary": "AssumptionReportPolicy -> OutputDocument.FromModel",
+      "representation_scope": "Actual report cells/diagnostics preserve AD numeric-p unavailable boundary above 1.159. No invented AD inference result object.",
+      "schemas": [
+        "beshstat.output.document"
+      ],
+      "test_references": [
+        {
+          "path": "BESHStat.Excel.Common.Tests/src/PortableFeatureTransportTests.vb",
+          "identity_suffix": "PortableFeatureTransportTests.ActualNormalityAndDescriptiveTablesRoundTripEveryTypedCell",
+          "source_exists": true,
+          "method_exists": true,
+          "executed_identities": [
+            {
+              "identity": "BESHStat.Excel.Common.Tests.PortableFeatureTransportTests.ActualNormalityAndDescriptiveTablesRoundTripEveryTypedCell | ActualNormalityAndDescriptiveTablesRoundTripEveryTypedCell (0)",
+              "method": "BESHStat.Excel.Common.Tests.PortableFeatureTransportTests.ActualNormalityAndDescriptiveTablesRoundTripEveryTypedCell",
+              "outcome": "Passed",
+              "trx": ".beshstat-review/04A73/run-20261203/verification/candidate13/BESHStat.Excel.Common.Tests.vbproj.trx"
+            },
+            {
+              "identity": "BESHStat.Excel.Common.Tests.PortableFeatureTransportTests.ActualNormalityAndDescriptiveTablesRoundTripEveryTypedCell | ActualNormalityAndDescriptiveTablesRoundTripEveryTypedCell (1)",
+              "method": "BESHStat.Excel.Common.Tests.PortableFeatureTransportTests.ActualNormalityAndDescriptiveTablesRoundTripEveryTypedCell",
+              "outcome": "Passed",
+              "trx": ".beshstat-review/04A73/run-20261203/verification/candidate13/BESHStat.Excel.Common.Tests.vbproj.trx"
+            },
+            {
+              "identity": "BESHStat.Excel.Common.Tests.PortableFeatureTransportTests.ActualNormalityAndDescriptiveTablesRoundTripEveryTypedCell | ActualNormalityAndDescriptiveTablesRoundTripEveryTypedCell (2)",
+              "method": "BESHStat.Excel.Common.Tests.PortableFeatureTransportTests.ActualNormalityAndDescriptiveTablesRoundTripEveryTypedCell",
+              "outcome": "Passed",
+              "trx": ".beshstat-review/04A73/run-20261203/verification/candidate13/BESHStat.Excel.Common.Tests.vbproj.trx"
+            }
+          ]
+        }
+      ],
+      "internal_model_disposition": "NOT_APPLICABLE: full internal calculation/model state is not a wire boundary",
+      "host_disposition": "DEFERRED_HOST: native Excel/COM/browser/Office/Mac rendering NOT_RUN",
+      "source_audit_is_execution_evidence": false,
+      "producer_source_sha256": "569a4e8f88b2119e0edaf6374b76d165e15b8582a331656bc989c5637a44360d",
+      "execution_status": "EXECUTED_IN_SELECTED_RECEIPTS"
+    },
+    {
+      "id": "normality.sw-descriptive",
+      "producer_path": "BESHStat.Core/src/BaseStat/DescriptiveStat.vb",
+      "producer_symbol": "DescriptiveStat",
+      "disposition": "ADDED_COMPATIBLE",
+      "boundary": "Actual AssumptionReportPolicy descriptive/SW tables and UDF projection",
+      "representation_scope": "Retained n4999 admitted fixture, positive tiny p bits, constant/singleton/mixed typed cells; no new SW estimator or gate change.",
+      "schemas": [
+        "beshstat.output.document"
+      ],
+      "test_references": [
+        {
+          "path": "BESHStat.Excel.Common.Tests/src/PortableFeatureTransportTests.vb",
+          "identity_suffix": "PortableFeatureTransportTests.ActualTinyShapiroProbabilityRemainsStoredBinary64",
+          "source_exists": true,
+          "method_exists": true,
+          "executed_identities": [
+            {
+              "identity": "BESHStat.Excel.Common.Tests.PortableFeatureTransportTests.ActualTinyShapiroProbabilityRemainsStoredBinary64 | ActualTinyShapiroProbabilityRemainsStoredBinary64",
+              "method": "BESHStat.Excel.Common.Tests.PortableFeatureTransportTests.ActualTinyShapiroProbabilityRemainsStoredBinary64",
+              "outcome": "Passed",
+              "trx": ".beshstat-review/04A73/run-20261203/verification/candidate13/BESHStat.Excel.Common.Tests.vbproj.trx"
+            }
+          ]
+        },
+        {
+          "path": "BESHStat.Excel.Common.Tests/src/PortableFeatureTransportTests.vb",
+          "identity_suffix": "PortableFeatureTransportTests.ActualNormalityAndDescriptiveTablesRoundTripEveryTypedCell",
+          "source_exists": true,
+          "method_exists": true,
+          "executed_identities": [
+            {
+              "identity": "BESHStat.Excel.Common.Tests.PortableFeatureTransportTests.ActualNormalityAndDescriptiveTablesRoundTripEveryTypedCell | ActualNormalityAndDescriptiveTablesRoundTripEveryTypedCell (0)",
+              "method": "BESHStat.Excel.Common.Tests.PortableFeatureTransportTests.ActualNormalityAndDescriptiveTablesRoundTripEveryTypedCell",
+              "outcome": "Passed",
+              "trx": ".beshstat-review/04A73/run-20261203/verification/candidate13/BESHStat.Excel.Common.Tests.vbproj.trx"
+            },
+            {
+              "identity": "BESHStat.Excel.Common.Tests.PortableFeatureTransportTests.ActualNormalityAndDescriptiveTablesRoundTripEveryTypedCell | ActualNormalityAndDescriptiveTablesRoundTripEveryTypedCell (1)",
+              "method": "BESHStat.Excel.Common.Tests.PortableFeatureTransportTests.ActualNormalityAndDescriptiveTablesRoundTripEveryTypedCell",
+              "outcome": "Passed",
+              "trx": ".beshstat-review/04A73/run-20261203/verification/candidate13/BESHStat.Excel.Common.Tests.vbproj.trx"
+            },
+            {
+              "identity": "BESHStat.Excel.Common.Tests.PortableFeatureTransportTests.ActualNormalityAndDescriptiveTablesRoundTripEveryTypedCell | ActualNormalityAndDescriptiveTablesRoundTripEveryTypedCell (2)",
+              "method": "BESHStat.Excel.Common.Tests.PortableFeatureTransportTests.ActualNormalityAndDescriptiveTablesRoundTripEveryTypedCell",
+              "outcome": "Passed",
+              "trx": ".beshstat-review/04A73/run-20261203/verification/candidate13/BESHStat.Excel.Common.Tests.vbproj.trx"
+            }
+          ]
+        }
+      ],
+      "internal_model_disposition": "NOT_APPLICABLE: full internal calculation/model state is not a wire boundary",
+      "host_disposition": "DEFERRED_HOST: native Excel/COM/browser/Office/Mac rendering NOT_RUN",
+      "source_audit_is_execution_evidence": false,
+      "producer_source_sha256": "52558a273b118abad8b67db225840eac72bdf476989ffe026889b5d77f546c37",
+      "execution_status": "EXECUTED_IN_SELECTED_RECEIPTS"
+    },
+    {
+      "id": "normality.ks-fixed-refit",
+      "producer_path": "BESHStat.Excel.Common/src/Analysis/KolmogorovSmirnovPlotSpec.vb",
+      "producer_symbol": "KolmogorovSmirnovPlotSpec",
+      "disposition": "ADDED_COMPATIBLE",
+      "boundary": "KolmogorovSmirnovPlotSpec",
+      "representation_scope": "Stored fixed/statistic-only/refitted MC result, complete witnesses/fit/calibration/reference identity and geometry; no evaluator or RNG activation on read.",
+      "schemas": [
+        "beshstat.plot.ks"
+      ],
+      "test_references": [
+        {
+          "path": "BESHStat.Excel.Common.Tests/src/PortableKolmogorovSmirnovTransportTests.vb",
+          "identity_suffix": "PortableKolmogorovSmirnovTransportTests.FixedAndStatisticOnlyActualProducersRetainStoredInference",
+          "source_exists": true,
+          "method_exists": true,
+          "executed_identities": [
+            {
+              "identity": "BESHStat.Excel.Common.Tests.PortableKolmogorovSmirnovTransportTests.FixedAndStatisticOnlyActualProducersRetainStoredInference | FixedAndStatisticOnlyActualProducersRetainStoredInference (\"ties\")",
+              "method": "BESHStat.Excel.Common.Tests.PortableKolmogorovSmirnovTransportTests.FixedAndStatisticOnlyActualProducersRetainStoredInference",
+              "outcome": "Passed",
+              "trx": ".beshstat-review/04A73/run-20261203/verification/candidate13/BESHStat.Excel.Common.Tests.vbproj.trx"
+            },
+            {
+              "identity": "BESHStat.Excel.Common.Tests.PortableKolmogorovSmirnovTransportTests.FixedAndStatisticOnlyActualProducersRetainStoredInference | FixedAndStatisticOnlyActualProducersRetainStoredInference (\"ordinary\")",
+              "method": "BESHStat.Excel.Common.Tests.PortableKolmogorovSmirnovTransportTests.FixedAndStatisticOnlyActualProducersRetainStoredInference",
+              "outcome": "Passed",
+              "trx": ".beshstat-review/04A73/run-20261203/verification/candidate13/BESHStat.Excel.Common.Tests.vbproj.trx"
+            },
+            {
+              "identity": "BESHStat.Excel.Common.Tests.PortableKolmogorovSmirnovTransportTests.FixedAndStatisticOnlyActualProducersRetainStoredInference | FixedAndStatisticOnlyActualProducersRetainStoredInference (\"saturated\")",
+              "method": "BESHStat.Excel.Common.Tests.PortableKolmogorovSmirnovTransportTests.FixedAndStatisticOnlyActualProducersRetainStoredInference",
+              "outcome": "Passed",
+              "trx": ".beshstat-review/04A73/run-20261203/verification/candidate13/BESHStat.Excel.Common.Tests.vbproj.trx"
+            },
+            {
+              "identity": "BESHStat.Excel.Common.Tests.PortableKolmogorovSmirnovTransportTests.FixedAndStatisticOnlyActualProducersRetainStoredInference | FixedAndStatisticOnlyActualProducersRetainStoredInference (\"statistic-only\")",
+              "method": "BESHStat.Excel.Common.Tests.PortableKolmogorovSmirnovTransportTests.FixedAndStatisticOnlyActualProducersRetainStoredInference",
+              "outcome": "Passed",
+              "trx": ".beshstat-review/04A73/run-20261203/verification/candidate13/BESHStat.Excel.Common.Tests.vbproj.trx"
+            },
+            {
+              "identity": "BESHStat.Excel.Common.Tests.PortableKolmogorovSmirnovTransportTests.FixedAndStatisticOnlyActualProducersRetainStoredInference | FixedAndStatisticOnlyActualProducersRetainStoredInference (\"constant\")",
+              "method": "BESHStat.Excel.Common.Tests.PortableKolmogorovSmirnovTransportTests.FixedAndStatisticOnlyActualProducersRetainStoredInference",
+              "outcome": "Passed",
+              "trx": ".beshstat-review/04A73/run-20261203/verification/candidate13/BESHStat.Excel.Common.Tests.vbproj.trx"
+            }
+          ]
+        },
+        {
+          "path": "BESHStat.Excel.Common.Tests/src/PortableKolmogorovSmirnovTransportTests.vb",
+          "identity_suffix": "PortableKolmogorovSmirnovTransportTests.ActualRefittedMonteCarloRetainsCalibrationFitAndReferenceIdentity",
+          "source_exists": true,
+          "method_exists": true,
+          "executed_identities": [
+            {
+              "identity": "BESHStat.Excel.Common.Tests.PortableKolmogorovSmirnovTransportTests.ActualRefittedMonteCarloRetainsCalibrationFitAndReferenceIdentity | ActualRefittedMonteCarloRetainsCalibrationFitAndReferenceIdentity (\"ordinary\")",
+              "method": "BESHStat.Excel.Common.Tests.PortableKolmogorovSmirnovTransportTests.ActualRefittedMonteCarloRetainsCalibrationFitAndReferenceIdentity",
+              "outcome": "Passed",
+              "trx": ".beshstat-review/04A73/run-20261203/verification/candidate13/BESHStat.Excel.Common.Tests.vbproj.trx"
+            },
+            {
+              "identity": "BESHStat.Excel.Common.Tests.PortableKolmogorovSmirnovTransportTests.ActualRefittedMonteCarloRetainsCalibrationFitAndReferenceIdentity | ActualRefittedMonteCarloRetainsCalibrationFitAndReferenceIdentity (\"constant\")",
+              "method": "BESHStat.Excel.Common.Tests.PortableKolmogorovSmirnovTransportTests.ActualRefittedMonteCarloRetainsCalibrationFitAndReferenceIdentity",
+              "outcome": "Passed",
+              "trx": ".beshstat-review/04A73/run-20261203/verification/candidate13/BESHStat.Excel.Common.Tests.vbproj.trx"
+            },
+            {
+              "identity": "BESHStat.Excel.Common.Tests.PortableKolmogorovSmirnovTransportTests.ActualRefittedMonteCarloRetainsCalibrationFitAndReferenceIdentity | ActualRefittedMonteCarloRetainsCalibrationFitAndReferenceIdentity (\"ties\")",
+              "method": "BESHStat.Excel.Common.Tests.PortableKolmogorovSmirnovTransportTests.ActualRefittedMonteCarloRetainsCalibrationFitAndReferenceIdentity",
+              "outcome": "Passed",
+              "trx": ".beshstat-review/04A73/run-20261203/verification/candidate13/BESHStat.Excel.Common.Tests.vbproj.trx"
+            },
+            {
+              "identity": "BESHStat.Excel.Common.Tests.PortableKolmogorovSmirnovTransportTests.ActualRefittedMonteCarloRetainsCalibrationFitAndReferenceIdentity | ActualRefittedMonteCarloRetainsCalibrationFitAndReferenceIdentity (\"budget-unavailable\")",
+              "method": "BESHStat.Excel.Common.Tests.PortableKolmogorovSmirnovTransportTests.ActualRefittedMonteCarloRetainsCalibrationFitAndReferenceIdentity",
+              "outcome": "Passed",
+              "trx": ".beshstat-review/04A73/run-20261203/verification/candidate13/BESHStat.Excel.Common.Tests.vbproj.trx"
+            },
+            {
+              "identity": "BESHStat.Excel.Common.Tests.PortableKolmogorovSmirnovTransportTests.ActualRefittedMonteCarloRetainsCalibrationFitAndReferenceIdentity | ActualRefittedMonteCarloRetainsCalibrationFitAndReferenceIdentity (\"invalid-alpha\")",
+              "method": "BESHStat.Excel.Common.Tests.PortableKolmogorovSmirnovTransportTests.ActualRefittedMonteCarloRetainsCalibrationFitAndReferenceIdentity",
+              "outcome": "Passed",
+              "trx": ".beshstat-review/04A73/run-20261203/verification/candidate13/BESHStat.Excel.Common.Tests.vbproj.trx"
+            },
+            {
+              "identity": "BESHStat.Excel.Common.Tests.PortableKolmogorovSmirnovTransportTests.ActualRefittedMonteCarloRetainsCalibrationFitAndReferenceIdentity | ActualRefittedMonteCarloRetainsCalibrationFitAndReferenceIdentity (\"large-offset\")",
+              "method": "BESHStat.Excel.Common.Tests.PortableKolmogorovSmirnovTransportTests.ActualRefittedMonteCarloRetainsCalibrationFitAndReferenceIdentity",
+              "outcome": "Passed",
+              "trx": ".beshstat-review/04A73/run-20261203/verification/candidate13/BESHStat.Excel.Common.Tests.vbproj.trx"
+            }
+          ]
+        },
+        {
+          "path": "BESHStat.Excel.Common.Tests/src/PortableKolmogorovSmirnovTransportTests.vb",
+          "identity_suffix": "PortableKolmogorovSmirnovTransportTests.NearAlphaStoredWilsonUncertaintyIsTransportedWithoutRecalibration",
+          "source_exists": true,
+          "method_exists": true,
+          "executed_identities": [
+            {
+              "identity": "BESHStat.Excel.Common.Tests.PortableKolmogorovSmirnovTransportTests.NearAlphaStoredWilsonUncertaintyIsTransportedWithoutRecalibration | NearAlphaStoredWilsonUncertaintyIsTransportedWithoutRecalibration",
+              "method": "BESHStat.Excel.Common.Tests.PortableKolmogorovSmirnovTransportTests.NearAlphaStoredWilsonUncertaintyIsTransportedWithoutRecalibration",
+              "outcome": "Passed",
+              "trx": ".beshstat-review/04A73/run-20261203/verification/candidate13/BESHStat.Excel.Common.Tests.vbproj.trx"
+            }
+          ]
+        },
+        {
+          "path": "BESHStat.Excel.Common.Tests/src/PortableKolmogorovSmirnovTransportTests.vb",
+          "identity_suffix": "PortableKolmogorovSmirnovTransportTests.UnavailableReferenceMismatchRetainsDistinctStoredStatistics",
+          "source_exists": true,
+          "method_exists": true,
+          "executed_identities": [
+            {
+              "identity": "BESHStat.Excel.Common.Tests.PortableKolmogorovSmirnovTransportTests.UnavailableReferenceMismatchRetainsDistinctStoredStatistics | UnavailableReferenceMismatchRetainsDistinctStoredStatistics",
+              "method": "BESHStat.Excel.Common.Tests.PortableKolmogorovSmirnovTransportTests.UnavailableReferenceMismatchRetainsDistinctStoredStatistics",
+              "outcome": "Passed",
+              "trx": ".beshstat-review/04A73/run-20261203/verification/candidate13/BESHStat.Excel.Common.Tests.vbproj.trx"
+            }
+          ]
+        }
+      ],
+      "internal_model_disposition": "NOT_APPLICABLE: full internal calculation/model state is not a wire boundary",
+      "host_disposition": "DEFERRED_HOST: native Excel/COM/browser/Office/Mac rendering NOT_RUN",
+      "source_audit_is_execution_evidence": false,
+      "producer_source_sha256": "f4e936f9c0cab35e564887ab39a1333376470322dbc468c18542a4c4e81560cd",
+      "execution_status": "EXECUTED_IN_SELECTED_RECEIPTS"
+    },
+    {
+      "id": "outlier.grubbs",
+      "producer_path": "BESHStat.Excel.Common/src/Analysis/GrubbsPlotSpec.vb",
+      "producer_symbol": "GrubbsPlotSpec",
+      "disposition": "ADDED_COMPATIBLE",
+      "boundary": "Actual AssumptionReportPolicy Grubbs result -> PreparePlot",
+      "representation_scope": "Full stored Grubbs result, original source sidecar and scatter; exact available-domain checks; unavailable facts retained.",
+      "schemas": [
+        "beshstat.plot.grubbs"
+      ],
+      "test_references": [
+        {
+          "path": "BESHStat.Excel.Common.Tests/src/PortableGrubbsTransportTests.vb",
+          "identity_suffix": "PortableGrubbsTransportTests.ActualGrubbsProducerRestoresFullResultGeometryAndOriginalSourceOrder",
+          "source_exists": true,
+          "method_exists": true,
+          "executed_identities": [
+            {
+              "identity": "BESHStat.Excel.Common.Tests.PortableGrubbsTransportTests.ActualGrubbsProducerRestoresFullResultGeometryAndOriginalSourceOrder | ActualGrubbsProducerRestoresFullResultGeometryAndOriginalSourceOrder (\"partial-source\")",
+              "method": "BESHStat.Excel.Common.Tests.PortableGrubbsTransportTests.ActualGrubbsProducerRestoresFullResultGeometryAndOriginalSourceOrder",
+              "outcome": "Passed",
+              "trx": ".beshstat-review/04A73/run-20261203/verification/candidate13/BESHStat.Excel.Common.Tests.vbproj.trx"
+            },
+            {
+              "identity": "BESHStat.Excel.Common.Tests.PortableGrubbsTransportTests.ActualGrubbsProducerRestoresFullResultGeometryAndOriginalSourceOrder | ActualGrubbsProducerRestoresFullResultGeometryAndOriginalSourceOrder (\"duplicate-source\")",
+              "method": "BESHStat.Excel.Common.Tests.PortableGrubbsTransportTests.ActualGrubbsProducerRestoresFullResultGeometryAndOriginalSourceOrder",
+              "outcome": "Passed",
+              "trx": ".beshstat-review/04A73/run-20261203/verification/candidate13/BESHStat.Excel.Common.Tests.vbproj.trx"
+            },
+            {
+              "identity": "BESHStat.Excel.Common.Tests.PortableGrubbsTransportTests.ActualGrubbsProducerRestoresFullResultGeometryAndOriginalSourceOrder | ActualGrubbsProducerRestoresFullResultGeometryAndOriginalSourceOrder (\"missing-result\")",
+              "method": "BESHStat.Excel.Common.Tests.PortableGrubbsTransportTests.ActualGrubbsProducerRestoresFullResultGeometryAndOriginalSourceOrder",
+              "outcome": "Passed",
+              "trx": ".beshstat-review/04A73/run-20261203/verification/candidate13/BESHStat.Excel.Common.Tests.vbproj.trx"
+            },
+            {
+              "identity": "BESHStat.Excel.Common.Tests.PortableGrubbsTransportTests.ActualGrubbsProducerRestoresFullResultGeometryAndOriginalSourceOrder | ActualGrubbsProducerRestoresFullResultGeometryAndOriginalSourceOrder (\"tied\")",
+              "method": "BESHStat.Excel.Common.Tests.PortableGrubbsTransportTests.ActualGrubbsProducerRestoresFullResultGeometryAndOriginalSourceOrder",
+              "outcome": "Passed",
+              "trx": ".beshstat-review/04A73/run-20261203/verification/candidate13/BESHStat.Excel.Common.Tests.vbproj.trx"
+            },
+            {
+              "identity": "BESHStat.Excel.Common.Tests.PortableGrubbsTransportTests.ActualGrubbsProducerRestoresFullResultGeometryAndOriginalSourceOrder | ActualGrubbsProducerRestoresFullResultGeometryAndOriginalSourceOrder (\"constant\")",
+              "method": "BESHStat.Excel.Common.Tests.PortableGrubbsTransportTests.ActualGrubbsProducerRestoresFullResultGeometryAndOriginalSourceOrder",
+              "outcome": "Passed",
+              "trx": ".beshstat-review/04A73/run-20261203/verification/candidate13/BESHStat.Excel.Common.Tests.vbproj.trx"
+            },
+            {
+              "identity": "BESHStat.Excel.Common.Tests.PortableGrubbsTransportTests.ActualGrubbsProducerRestoresFullResultGeometryAndOriginalSourceOrder | ActualGrubbsProducerRestoresFullResultGeometryAndOriginalSourceOrder (\"no-reject\")",
+              "method": "BESHStat.Excel.Common.Tests.PortableGrubbsTransportTests.ActualGrubbsProducerRestoresFullResultGeometryAndOriginalSourceOrder",
+              "outcome": "Passed",
+              "trx": ".beshstat-review/04A73/run-20261203/verification/candidate13/BESHStat.Excel.Common.Tests.vbproj.trx"
+            },
+            {
+              "identity": "BESHStat.Excel.Common.Tests.PortableGrubbsTransportTests.ActualGrubbsProducerRestoresFullResultGeometryAndOriginalSourceOrder | ActualGrubbsProducerRestoresFullResultGeometryAndOriginalSourceOrder (\"unique\")",
+              "method": "BESHStat.Excel.Common.Tests.PortableGrubbsTransportTests.ActualGrubbsProducerRestoresFullResultGeometryAndOriginalSourceOrder",
+              "outcome": "Passed",
+              "trx": ".beshstat-review/04A73/run-20261203/verification/candidate13/BESHStat.Excel.Common.Tests.vbproj.trx"
+            },
+            {
+              "identity": "BESHStat.Excel.Common.Tests.PortableGrubbsTransportTests.ActualGrubbsProducerRestoresFullResultGeometryAndOriginalSourceOrder | ActualGrubbsProducerRestoresFullResultGeometryAndOriginalSourceOrder (\"unknown-coordinates\")",
+              "method": "BESHStat.Excel.Common.Tests.PortableGrubbsTransportTests.ActualGrubbsProducerRestoresFullResultGeometryAndOriginalSourceOrder",
+              "outcome": "Passed",
+              "trx": ".beshstat-review/04A73/run-20261203/verification/candidate13/BESHStat.Excel.Common.Tests.vbproj.trx"
+            },
+            {
+              "identity": "BESHStat.Excel.Common.Tests.PortableGrubbsTransportTests.ActualGrubbsProducerRestoresFullResultGeometryAndOriginalSourceOrder | ActualGrubbsProducerRestoresFullResultGeometryAndOriginalSourceOrder (\"mixed-source\")",
+              "method": "BESHStat.Excel.Common.Tests.PortableGrubbsTransportTests.ActualGrubbsProducerRestoresFullResultGeometryAndOriginalSourceOrder",
+              "outcome": "Passed",
+              "trx": ".beshstat-review/04A73/run-20261203/verification/candidate13/BESHStat.Excel.Common.Tests.vbproj.trx"
+            },
+            {
+              "identity": "BESHStat.Excel.Common.Tests.PortableGrubbsTransportTests.ActualGrubbsProducerRestoresFullResultGeometryAndOriginalSourceOrder | ActualGrubbsProducerRestoresFullResultGeometryAndOriginalSourceOrder (\"constant-null-source\")",
+              "method": "BESHStat.Excel.Common.Tests.PortableGrubbsTransportTests.ActualGrubbsProducerRestoresFullResultGeometryAndOriginalSourceOrder",
+              "outcome": "Passed",
+              "trx": ".beshstat-review/04A73/run-20261203/verification/candidate13/BESHStat.Excel.Common.Tests.vbproj.trx"
+            }
+          ]
+        },
+        {
+          "path": "BESHStat.Excel.Common.Tests/src/PortableGrubbsTransportTests.vb",
+          "identity_suffix": "PortableGrubbsTransportTests.GrubbsAvailableGeometryRequiresOwningDomainButUnavailableFactsRemainLossless",
+          "source_exists": true,
+          "method_exists": true,
+          "executed_identities": [
+            {
+              "identity": "BESHStat.Excel.Common.Tests.PortableGrubbsTransportTests.GrubbsAvailableGeometryRequiresOwningDomainButUnavailableFactsRemainLossless | GrubbsAvailableGeometryRequiresOwningDomainButUnavailableFactsRemainLossless",
+              "method": "BESHStat.Excel.Common.Tests.PortableGrubbsTransportTests.GrubbsAvailableGeometryRequiresOwningDomainButUnavailableFactsRemainLossless",
+              "outcome": "Passed",
+              "trx": ".beshstat-review/04A73/run-20261203/verification/candidate13/BESHStat.Excel.Common.Tests.vbproj.trx"
+            }
+          ]
+        }
+      ],
+      "internal_model_disposition": "NOT_APPLICABLE: full internal calculation/model state is not a wire boundary",
+      "host_disposition": "DEFERRED_HOST: native Excel/COM/browser/Office/Mac rendering NOT_RUN",
+      "source_audit_is_execution_evidence": false,
+      "producer_source_sha256": "3a3c49e7e8b1e9c811cc24c29729f4d1827f7bf8a321374ad0b1749902385fd5",
+      "execution_status": "EXECUTED_IN_SELECTED_RECEIPTS"
+    },
+    {
+      "id": "variance.cochran",
+      "producer_path": "BESHStat.Excel.Common/src/Analysis/CochranVarianceSpec.vb",
+      "producer_symbol": "CochranVarianceSpec",
+      "disposition": "ADDED_COMPATIBLE",
+      "boundary": "CochranVarianceSpec",
+      "representation_scope": "Stored Cochran result/unbiased variances/tied candidate identity and spec; no new test calculation on read.",
+      "schemas": [
+        "beshstat.plot.cochran"
+      ],
+      "test_references": [
+        {
+          "path": "BESHStat.Excel.Common.Tests/src/PortableCochranTransportTests.vb",
+          "identity_suffix": "PortableCochranTransportTests.ActualVarianceInferenceAndGeometryAreStoredFacts",
+          "source_exists": true,
+          "method_exists": true,
+          "executed_identities": [
+            {
+              "identity": "BESHStat.Excel.Common.Tests.PortableCochranTransportTests.ActualVarianceInferenceAndGeometryAreStoredFacts | ActualVarianceInferenceAndGeometryAreStoredFacts (\"constant\")",
+              "method": "BESHStat.Excel.Common.Tests.PortableCochranTransportTests.ActualVarianceInferenceAndGeometryAreStoredFacts",
+              "outcome": "Passed",
+              "trx": ".beshstat-review/04A73/run-20261203/verification/candidate13/BESHStat.Excel.Common.Tests.vbproj.trx"
+            },
+            {
+              "identity": "BESHStat.Excel.Common.Tests.PortableCochranTransportTests.ActualVarianceInferenceAndGeometryAreStoredFacts | ActualVarianceInferenceAndGeometryAreStoredFacts (\"unequal\")",
+              "method": "BESHStat.Excel.Common.Tests.PortableCochranTransportTests.ActualVarianceInferenceAndGeometryAreStoredFacts",
+              "outcome": "Passed",
+              "trx": ".beshstat-review/04A73/run-20261203/verification/candidate13/BESHStat.Excel.Common.Tests.vbproj.trx"
+            },
+            {
+              "identity": "BESHStat.Excel.Common.Tests.PortableCochranTransportTests.ActualVarianceInferenceAndGeometryAreStoredFacts | ActualVarianceInferenceAndGeometryAreStoredFacts (\"label\")",
+              "method": "BESHStat.Excel.Common.Tests.PortableCochranTransportTests.ActualVarianceInferenceAndGeometryAreStoredFacts",
+              "outcome": "Passed",
+              "trx": ".beshstat-review/04A73/run-20261203/verification/candidate13/BESHStat.Excel.Common.Tests.vbproj.trx"
+            },
+            {
+              "identity": "BESHStat.Excel.Common.Tests.PortableCochranTransportTests.ActualVarianceInferenceAndGeometryAreStoredFacts | ActualVarianceInferenceAndGeometryAreStoredFacts (\"tied\")",
+              "method": "BESHStat.Excel.Common.Tests.PortableCochranTransportTests.ActualVarianceInferenceAndGeometryAreStoredFacts",
+              "outcome": "Passed",
+              "trx": ".beshstat-review/04A73/run-20261203/verification/candidate13/BESHStat.Excel.Common.Tests.vbproj.trx"
+            },
+            {
+              "identity": "BESHStat.Excel.Common.Tests.PortableCochranTransportTests.ActualVarianceInferenceAndGeometryAreStoredFacts | ActualVarianceInferenceAndGeometryAreStoredFacts (\"ordinary\")",
+              "method": "BESHStat.Excel.Common.Tests.PortableCochranTransportTests.ActualVarianceInferenceAndGeometryAreStoredFacts",
+              "outcome": "Passed",
+              "trx": ".beshstat-review/04A73/run-20261203/verification/candidate13/BESHStat.Excel.Common.Tests.vbproj.trx"
+            },
+            {
+              "identity": "BESHStat.Excel.Common.Tests.PortableCochranTransportTests.ActualVarianceInferenceAndGeometryAreStoredFacts | ActualVarianceInferenceAndGeometryAreStoredFacts (\"large\")",
+              "method": "BESHStat.Excel.Common.Tests.PortableCochranTransportTests.ActualVarianceInferenceAndGeometryAreStoredFacts",
+              "outcome": "Passed",
+              "trx": ".beshstat-review/04A73/run-20261203/verification/candidate13/BESHStat.Excel.Common.Tests.vbproj.trx"
+            }
+          ]
+        },
+        {
+          "path": "BESHStat.Excel.Common.Tests/src/PortableCochranTransportTests.vb",
+          "identity_suffix": "PortableCochranTransportTests.SelfConsistentButOutOfDomainInferenceCannotBecomeAvailableTransport",
+          "source_exists": true,
+          "method_exists": true,
+          "executed_identities": [
+            {
+              "identity": "BESHStat.Excel.Common.Tests.PortableCochranTransportTests.SelfConsistentButOutOfDomainInferenceCannotBecomeAvailableTransport | SelfConsistentButOutOfDomainInferenceCannotBecomeAvailableTransport",
+              "method": "BESHStat.Excel.Common.Tests.PortableCochranTransportTests.SelfConsistentButOutOfDomainInferenceCannotBecomeAvailableTransport",
+              "outcome": "Passed",
+              "trx": ".beshstat-review/04A73/run-20261203/verification/candidate13/BESHStat.Excel.Common.Tests.vbproj.trx"
+            }
+          ]
+        }
+      ],
+      "internal_model_disposition": "NOT_APPLICABLE: full internal calculation/model state is not a wire boundary",
+      "host_disposition": "DEFERRED_HOST: native Excel/COM/browser/Office/Mac rendering NOT_RUN",
+      "source_audit_is_execution_evidence": false,
+      "producer_source_sha256": "f04c622a1ca5aec5cc43f256a8386838f79bb2b88002bff97f8736a59192b6ef",
+      "execution_status": "EXECUTED_IN_SELECTED_RECEIPTS"
+    },
+    {
+      "id": "histogram.pretty-raw",
+      "producer_path": "BESHStat.Core/src/Graphics/HistogramPlotDataCore.vb",
+      "producer_symbol": "HistogramPlotSeriesData",
+      "disposition": "ADDED_COMPATIBLE",
+      "boundary": "HistogramBinningCore.ComputeWithEdges -> HistogramBinningData",
+      "representation_scope": "All four rules/pretty choices, original boxed cells, actual stored edges/theoretical width/fallback diagnostic. Gaussian overlay/internal chart series are not claimed serialized.",
+      "schemas": [
+        "beshstat.plot.histogram"
+      ],
+      "test_references": [
+        {
+          "path": "BESHStat.Excel.Common.Tests/src/PortableHistogramTransportTests.vb",
+          "identity_suffix": "PortableHistogramTransportTests.ActualOrdinaryHistogramRetainsAllRulesAndPrettyChoice",
+          "source_exists": true,
+          "method_exists": true,
+          "executed_identities": [
+            {
+              "identity": "BESHStat.Excel.Common.Tests.PortableHistogramTransportTests.ActualOrdinaryHistogramRetainsAllRulesAndPrettyChoice | ActualOrdinaryHistogramRetainsAllRulesAndPrettyChoice (\"(Freedman-Diaconis)\",False)",
+              "method": "BESHStat.Excel.Common.Tests.PortableHistogramTransportTests.ActualOrdinaryHistogramRetainsAllRulesAndPrettyChoice",
+              "outcome": "Passed",
+              "trx": ".beshstat-review/04A73/run-20261203/verification/candidate13/BESHStat.Excel.Common.Tests.vbproj.trx"
+            },
+            {
+              "identity": "BESHStat.Excel.Common.Tests.PortableHistogramTransportTests.ActualOrdinaryHistogramRetainsAllRulesAndPrettyChoice | ActualOrdinaryHistogramRetainsAllRulesAndPrettyChoice (\"(Doane)\",False)",
+              "method": "BESHStat.Excel.Common.Tests.PortableHistogramTransportTests.ActualOrdinaryHistogramRetainsAllRulesAndPrettyChoice",
+              "outcome": "Passed",
+              "trx": ".beshstat-review/04A73/run-20261203/verification/candidate13/BESHStat.Excel.Common.Tests.vbproj.trx"
+            },
+            {
+              "identity": "BESHStat.Excel.Common.Tests.PortableHistogramTransportTests.ActualOrdinaryHistogramRetainsAllRulesAndPrettyChoice | ActualOrdinaryHistogramRetainsAllRulesAndPrettyChoice (\"(Scott)\",False)",
+              "method": "BESHStat.Excel.Common.Tests.PortableHistogramTransportTests.ActualOrdinaryHistogramRetainsAllRulesAndPrettyChoice",
+              "outcome": "Passed",
+              "trx": ".beshstat-review/04A73/run-20261203/verification/candidate13/BESHStat.Excel.Common.Tests.vbproj.trx"
+            },
+            {
+              "identity": "BESHStat.Excel.Common.Tests.PortableHistogramTransportTests.ActualOrdinaryHistogramRetainsAllRulesAndPrettyChoice | ActualOrdinaryHistogramRetainsAllRulesAndPrettyChoice (\"(Sturges)\",False)",
+              "method": "BESHStat.Excel.Common.Tests.PortableHistogramTransportTests.ActualOrdinaryHistogramRetainsAllRulesAndPrettyChoice",
+              "outcome": "Passed",
+              "trx": ".beshstat-review/04A73/run-20261203/verification/candidate13/BESHStat.Excel.Common.Tests.vbproj.trx"
+            },
+            {
+              "identity": "BESHStat.Excel.Common.Tests.PortableHistogramTransportTests.ActualOrdinaryHistogramRetainsAllRulesAndPrettyChoice | ActualOrdinaryHistogramRetainsAllRulesAndPrettyChoice (\"(Scott)\",True)",
+              "method": "BESHStat.Excel.Common.Tests.PortableHistogramTransportTests.ActualOrdinaryHistogramRetainsAllRulesAndPrettyChoice",
+              "outcome": "Passed",
+              "trx": ".beshstat-review/04A73/run-20261203/verification/candidate13/BESHStat.Excel.Common.Tests.vbproj.trx"
+            },
+            {
+              "identity": "BESHStat.Excel.Common.Tests.PortableHistogramTransportTests.ActualOrdinaryHistogramRetainsAllRulesAndPrettyChoice | ActualOrdinaryHistogramRetainsAllRulesAndPrettyChoice (\"(Doane)\",True)",
+              "method": "BESHStat.Excel.Common.Tests.PortableHistogramTransportTests.ActualOrdinaryHistogramRetainsAllRulesAndPrettyChoice",
+              "outcome": "Passed",
+              "trx": ".beshstat-review/04A73/run-20261203/verification/candidate13/BESHStat.Excel.Common.Tests.vbproj.trx"
+            },
+            {
+              "identity": "BESHStat.Excel.Common.Tests.PortableHistogramTransportTests.ActualOrdinaryHistogramRetainsAllRulesAndPrettyChoice | ActualOrdinaryHistogramRetainsAllRulesAndPrettyChoice (\"(Sturges)\",True)",
+              "method": "BESHStat.Excel.Common.Tests.PortableHistogramTransportTests.ActualOrdinaryHistogramRetainsAllRulesAndPrettyChoice",
+              "outcome": "Passed",
+              "trx": ".beshstat-review/04A73/run-20261203/verification/candidate13/BESHStat.Excel.Common.Tests.vbproj.trx"
+            },
+            {
+              "identity": "BESHStat.Excel.Common.Tests.PortableHistogramTransportTests.ActualOrdinaryHistogramRetainsAllRulesAndPrettyChoice | ActualOrdinaryHistogramRetainsAllRulesAndPrettyChoice (\"(Freedman-Diaconis)\",True)",
+              "method": "BESHStat.Excel.Common.Tests.PortableHistogramTransportTests.ActualOrdinaryHistogramRetainsAllRulesAndPrettyChoice",
+              "outcome": "Passed",
+              "trx": ".beshstat-review/04A73/run-20261203/verification/candidate13/BESHStat.Excel.Common.Tests.vbproj.trx"
+            }
+          ]
+        },
+        {
+          "path": "BESHStat.Excel.Common.Tests/src/PortableHistogramTransportTests.vb",
+          "identity_suffix": "PortableHistogramTransportTests.ActualRawHistogramRetainsDegenerateAndFallbackMetadata",
+          "source_exists": true,
+          "method_exists": true,
+          "executed_identities": [
+            {
+              "identity": "BESHStat.Excel.Common.Tests.PortableHistogramTransportTests.ActualRawHistogramRetainsDegenerateAndFallbackMetadata | ActualRawHistogramRetainsDegenerateAndFallbackMetadata",
+              "method": "BESHStat.Excel.Common.Tests.PortableHistogramTransportTests.ActualRawHistogramRetainsDegenerateAndFallbackMetadata",
+              "outcome": "Passed",
+              "trx": ".beshstat-review/04A73/run-20261203/verification/candidate13/BESHStat.Excel.Common.Tests.vbproj.trx"
+            }
+          ]
+        }
+      ],
+      "internal_model_disposition": "NOT_APPLICABLE: full internal calculation/model state is not a wire boundary",
+      "host_disposition": "DEFERRED_HOST: native Excel/COM/browser/Office/Mac rendering NOT_RUN",
+      "source_audit_is_execution_evidence": false,
+      "producer_source_sha256": "fd1294ad2f8e1ba029335fe7eaa4dae4e9de2b8eea63299b6c19aaac8d894134",
+      "execution_status": "EXECUTED_IN_SELECTED_RECEIPTS"
+    },
+    {
+      "id": "histogram.categorical-mw",
+      "producer_path": "BESHStat.Core/src/Graphics/CategoricalHistogramCore.vb",
+      "producer_symbol": "CategoricalHistogramResult",
+      "disposition": "ADDED_COMPATIBLE",
+      "boundary": "CategoricalHistogramCore.Compute and actual Windows Mann-Whitney adapter",
+      "representation_scope": "Actual options, groups, five per-group vectors, counts and optional original raw partition; MW accepted PrettyBreaks default remains true.",
+      "schemas": [
+        "beshstat.plot.categorical-histogram"
+      ],
+      "test_references": [
+        {
+          "path": "BESHStat.Excel.Common.Tests/src/PortableHistogramTransportTests.vb",
+          "identity_suffix": "PortableHistogramTransportTests.ActualCategoricalProducerRetainsEveryOptionAndExclusionCounts",
+          "source_exists": true,
+          "method_exists": true,
+          "executed_identities": [
+            {
+              "identity": "BESHStat.Excel.Common.Tests.PortableHistogramTransportTests.ActualCategoricalProducerRetainsEveryOptionAndExclusionCounts | ActualCategoricalProducerRetainsEveryOptionAndExclusionCounts (False)",
+              "method": "BESHStat.Excel.Common.Tests.PortableHistogramTransportTests.ActualCategoricalProducerRetainsEveryOptionAndExclusionCounts",
+              "outcome": "Passed",
+              "trx": ".beshstat-review/04A73/run-20261203/verification/candidate13/BESHStat.Excel.Common.Tests.vbproj.trx"
+            },
+            {
+              "identity": "BESHStat.Excel.Common.Tests.PortableHistogramTransportTests.ActualCategoricalProducerRetainsEveryOptionAndExclusionCounts | ActualCategoricalProducerRetainsEveryOptionAndExclusionCounts (True)",
+              "method": "BESHStat.Excel.Common.Tests.PortableHistogramTransportTests.ActualCategoricalProducerRetainsEveryOptionAndExclusionCounts",
+              "outcome": "Passed",
+              "trx": ".beshstat-review/04A73/run-20261203/verification/candidate13/BESHStat.Excel.Common.Tests.vbproj.trx"
+            }
+          ]
+        },
+        {
+          "path": "BESHStat.Excel.Common.Tests/src/PortableHistogramTransportTests.vb",
+          "identity_suffix": "PortableHistogramTransportTests.ActualRawCategoricalProducerRetainsConstantSingletonNearlyConstantAndFallbackFacts",
+          "source_exists": true,
+          "method_exists": true,
+          "executed_identities": [
+            {
+              "identity": "BESHStat.Excel.Common.Tests.PortableHistogramTransportTests.ActualRawCategoricalProducerRetainsConstantSingletonNearlyConstantAndFallbackFacts | ActualRawCategoricalProducerRetainsConstantSingletonNearlyConstantAndFallbackFacts",
+              "method": "BESHStat.Excel.Common.Tests.PortableHistogramTransportTests.ActualRawCategoricalProducerRetainsConstantSingletonNearlyConstantAndFallbackFacts",
+              "outcome": "Passed",
+              "trx": ".beshstat-review/04A73/run-20261203/verification/candidate13/BESHStat.Excel.Common.Tests.vbproj.trx"
+            }
+          ]
+        },
+        {
+          "path": "BESHStat.Excel.Common.Tests/src/PortableHistogramTransportTests.vb",
+          "identity_suffix": "PortableHistogramTransportTests.CategoricalOwningProducerKeepsExistingEmptyMissingNonfiniteAndInvalidOptionContracts",
+          "source_exists": true,
+          "method_exists": true,
+          "executed_identities": [
+            {
+              "identity": "BESHStat.Excel.Common.Tests.PortableHistogramTransportTests.CategoricalOwningProducerKeepsExistingEmptyMissingNonfiniteAndInvalidOptionContracts | CategoricalOwningProducerKeepsExistingEmptyMissingNonfiniteAndInvalidOptionContracts",
+              "method": "BESHStat.Excel.Common.Tests.PortableHistogramTransportTests.CategoricalOwningProducerKeepsExistingEmptyMissingNonfiniteAndInvalidOptionContracts",
+              "outcome": "Passed",
+              "trx": ".beshstat-review/04A73/run-20261203/verification/candidate13/BESHStat.Excel.Common.Tests.vbproj.trx"
+            }
+          ]
+        },
+        {
+          "path": "BESHStatNG.Test/src/PortableOutputLegacyTests.vb",
+          "identity_suffix": "PortableOutputLegacyTests.ActualMannWhitneyAdapterTransportsRawFdHistogramWithAcceptedDefault",
+          "source_exists": true,
+          "method_exists": true,
+          "executed_identities": []
+        }
+      ],
+      "internal_model_disposition": "NOT_APPLICABLE: full internal calculation/model state is not a wire boundary",
+      "host_disposition": "DEFERRED_HOST: native Excel/COM/browser/Office/Mac rendering NOT_RUN",
+      "source_audit_is_execution_evidence": false,
+      "producer_source_sha256": "f4d27367900463cd87384b7f806d560ac3e0bbd4c3f409dbd6a8ddc1016540f3",
+      "execution_status": "EXECUTED_IN_SELECTED_RECEIPTS"
+    },
+    {
+      "id": "distribution.violin-body",
+      "producer_path": "BESHStat.Core/src/Graphics/ViolinPlotCore.vb",
+      "producer_symbol": "ViolinPlotResult",
+      "disposition": "NOT_APPLICABLE",
+      "boundary": "ViolinPlotResult is an in-process KDE/body owner",
+      "representation_scope": "No full violin body/density wire is claimed. Required new connector boundary is the separate existing ViolinConnectionSpec v1; full internal model serialization is outside this bounded codec family.",
+      "schemas": [],
+      "test_references": [
+        {
+          "path": "BESHStat.Excel.Common.Tests/src/ViolinConnectionsSpecTests.vb",
+          "identity_suffix": "ViolinConnectionsSpecTests.AllEightSelectionsAreIndependentStableAndRoundTrip",
+          "source_exists": true,
+          "method_exists": true,
+          "executed_identities": []
+        },
+        {
+          "path": "BESHStat.Excel.Common.Tests/src/ViolinConnectionsSpecTests.vb",
+          "identity_suffix": "ViolinConnectionsSpecTests.SingleGroupAndUnavailableStatisticsNeverCreateConnectingEdges",
+          "source_exists": true,
+          "method_exists": true,
+          "executed_identities": []
+        }
+      ],
+      "internal_model_disposition": "NOT_APPLICABLE: full internal calculation/model state is not a wire boundary",
+      "host_disposition": "DEFERRED_HOST: native Excel/COM/browser/Office/Mac rendering NOT_RUN",
+      "source_audit_is_execution_evidence": false,
+      "producer_source_sha256": "99337434af005cc3a8076b7ad80e99f8f88ee05408627784c6fb913a7bc708c5",
+      "execution_status": "NOT_RUN_IN_SELECTED_RECEIPTS"
+    },
+    {
+      "id": "distribution.violin-connections",
+      "producer_path": "BESHStat.Excel.Common/src/Analysis/ViolinConnectionSpec.vb",
+      "producer_symbol": "ViolinConnectionSpec",
+      "disposition": "ADDED_COMPATIBLE",
+      "boundary": "Existing ViolinConnectionSpec DataContract plus separate explicit lossless connections profile",
+      "representation_scope": "Eight selections, typed group identity/source input ordinals, nullable anchors/breaks and raw clipping preserve zero/subnormal bits. Existing raw DataContract shape stays exact. Full KDE body is not claimed.",
+      "schemas": [
+        "beshstat.plot.violin-connections"
+      ],
+      "test_references": [
+        {
+          "path": "BESHStat.Excel.Common.Tests/src/ViolinConnectionsSpecTests.vb",
+          "identity_suffix": "ViolinConnectionsSpecTests.AllEightSelectionsAreIndependentStableAndRoundTrip",
+          "source_exists": true,
+          "method_exists": true,
+          "executed_identities": []
+        },
+        {
+          "path": "BESHStat.Excel.Common.Tests/src/ViolinConnectionsSpecTests.vb",
+          "identity_suffix": "ViolinConnectionsSpecTests.DefaultsAndCanonicalAllOnSnapshot",
+          "source_exists": true,
+          "method_exists": true,
+          "executed_identities": []
+        },
+        {
+          "path": "BESHStat.Excel.Common.Tests/src/PortableDistributionTransportTests.vb",
+          "identity_suffix": "PortableDistributionTransportTests.ActualViolinSelectionsRetainTypedCategoriesInputOrdinalsZeroAndSubnormalBits",
+          "source_exists": true,
+          "method_exists": true,
+          "executed_identities": [
+            {
+              "identity": "BESHStat.Excel.Common.Tests.PortableDistributionTransportTests.ActualViolinSelectionsRetainTypedCategoriesInputOrdinalsZeroAndSubnormalBits | ActualViolinSelectionsRetainTypedCategoriesInputOrdinalsZeroAndSubnormalBits (6)",
+              "method": "BESHStat.Excel.Common.Tests.PortableDistributionTransportTests.ActualViolinSelectionsRetainTypedCategoriesInputOrdinalsZeroAndSubnormalBits",
+              "outcome": "Passed",
+              "trx": ".beshstat-review/04A73/run-20261203/verification/candidate13/BESHStat.Excel.Common.Tests.vbproj.trx"
+            },
+            {
+              "identity": "BESHStat.Excel.Common.Tests.PortableDistributionTransportTests.ActualViolinSelectionsRetainTypedCategoriesInputOrdinalsZeroAndSubnormalBits | ActualViolinSelectionsRetainTypedCategoriesInputOrdinalsZeroAndSubnormalBits (1)",
+              "method": "BESHStat.Excel.Common.Tests.PortableDistributionTransportTests.ActualViolinSelectionsRetainTypedCategoriesInputOrdinalsZeroAndSubnormalBits",
+              "outcome": "Passed",
+              "trx": ".beshstat-review/04A73/run-20261203/verification/candidate13/BESHStat.Excel.Common.Tests.vbproj.trx"
+            },
+            {
+              "identity": "BESHStat.Excel.Common.Tests.PortableDistributionTransportTests.ActualViolinSelectionsRetainTypedCategoriesInputOrdinalsZeroAndSubnormalBits | ActualViolinSelectionsRetainTypedCategoriesInputOrdinalsZeroAndSubnormalBits (2)",
+              "method": "BESHStat.Excel.Common.Tests.PortableDistributionTransportTests.ActualViolinSelectionsRetainTypedCategoriesInputOrdinalsZeroAndSubnormalBits",
+              "outcome": "Passed",
+              "trx": ".beshstat-review/04A73/run-20261203/verification/candidate13/BESHStat.Excel.Common.Tests.vbproj.trx"
+            },
+            {
+              "identity": "BESHStat.Excel.Common.Tests.PortableDistributionTransportTests.ActualViolinSelectionsRetainTypedCategoriesInputOrdinalsZeroAndSubnormalBits | ActualViolinSelectionsRetainTypedCategoriesInputOrdinalsZeroAndSubnormalBits (4)",
+              "method": "BESHStat.Excel.Common.Tests.PortableDistributionTransportTests.ActualViolinSelectionsRetainTypedCategoriesInputOrdinalsZeroAndSubnormalBits",
+              "outcome": "Passed",
+              "trx": ".beshstat-review/04A73/run-20261203/verification/candidate13/BESHStat.Excel.Common.Tests.vbproj.trx"
+            },
+            {
+              "identity": "BESHStat.Excel.Common.Tests.PortableDistributionTransportTests.ActualViolinSelectionsRetainTypedCategoriesInputOrdinalsZeroAndSubnormalBits | ActualViolinSelectionsRetainTypedCategoriesInputOrdinalsZeroAndSubnormalBits (7)",
+              "method": "BESHStat.Excel.Common.Tests.PortableDistributionTransportTests.ActualViolinSelectionsRetainTypedCategoriesInputOrdinalsZeroAndSubnormalBits",
+              "outcome": "Passed",
+              "trx": ".beshstat-review/04A73/run-20261203/verification/candidate13/BESHStat.Excel.Common.Tests.vbproj.trx"
+            },
+            {
+              "identity": "BESHStat.Excel.Common.Tests.PortableDistributionTransportTests.ActualViolinSelectionsRetainTypedCategoriesInputOrdinalsZeroAndSubnormalBits | ActualViolinSelectionsRetainTypedCategoriesInputOrdinalsZeroAndSubnormalBits (3)",
+              "method": "BESHStat.Excel.Common.Tests.PortableDistributionTransportTests.ActualViolinSelectionsRetainTypedCategoriesInputOrdinalsZeroAndSubnormalBits",
+              "outcome": "Passed",
+              "trx": ".beshstat-review/04A73/run-20261203/verification/candidate13/BESHStat.Excel.Common.Tests.vbproj.trx"
+            },
+            {
+              "identity": "BESHStat.Excel.Common.Tests.PortableDistributionTransportTests.ActualViolinSelectionsRetainTypedCategoriesInputOrdinalsZeroAndSubnormalBits | ActualViolinSelectionsRetainTypedCategoriesInputOrdinalsZeroAndSubnormalBits (0)",
+              "method": "BESHStat.Excel.Common.Tests.PortableDistributionTransportTests.ActualViolinSelectionsRetainTypedCategoriesInputOrdinalsZeroAndSubnormalBits",
+              "outcome": "Passed",
+              "trx": ".beshstat-review/04A73/run-20261203/verification/candidate13/BESHStat.Excel.Common.Tests.vbproj.trx"
+            },
+            {
+              "identity": "BESHStat.Excel.Common.Tests.PortableDistributionTransportTests.ActualViolinSelectionsRetainTypedCategoriesInputOrdinalsZeroAndSubnormalBits | ActualViolinSelectionsRetainTypedCategoriesInputOrdinalsZeroAndSubnormalBits (5)",
+              "method": "BESHStat.Excel.Common.Tests.PortableDistributionTransportTests.ActualViolinSelectionsRetainTypedCategoriesInputOrdinalsZeroAndSubnormalBits",
+              "outcome": "Passed",
+              "trx": ".beshstat-review/04A73/run-20261203/verification/candidate13/BESHStat.Excel.Common.Tests.vbproj.trx"
+            }
+          ]
+        },
+        {
+          "path": "BESHStat.Excel.Common.Tests/src/PortableDistributionTransportTests.vb",
+          "identity_suffix": "PortableDistributionTransportTests.ActualUnavailableMeanPreservesPathBreakAndNeighbourSegmentStart",
+          "source_exists": true,
+          "method_exists": true,
+          "executed_identities": [
+            {
+              "identity": "BESHStat.Excel.Common.Tests.PortableDistributionTransportTests.ActualUnavailableMeanPreservesPathBreakAndNeighbourSegmentStart | ActualUnavailableMeanPreservesPathBreakAndNeighbourSegmentStart",
+              "method": "BESHStat.Excel.Common.Tests.PortableDistributionTransportTests.ActualUnavailableMeanPreservesPathBreakAndNeighbourSegmentStart",
+              "outcome": "Passed",
+              "trx": ".beshstat-review/04A73/run-20261203/verification/candidate13/BESHStat.Excel.Common.Tests.vbproj.trx"
+            }
+          ]
+        }
+      ],
+      "internal_model_disposition": "NOT_APPLICABLE: full internal calculation/model state is not a wire boundary",
+      "host_disposition": "DEFERRED_HOST: native Excel/COM/browser/Office/Mac rendering NOT_RUN",
+      "source_audit_is_execution_evidence": false,
+      "producer_source_sha256": "71396e6ba815996956e5538ee676104fe1b7a468c999125e03ba18ee0c55a45f",
+      "execution_status": "EXECUTED_IN_SELECTED_RECEIPTS"
+    },
+    {
+      "id": "distribution.paired-difference",
+      "producer_path": "BESHStat.Core/src/Graphics/PairedDifferencePlotData.vb",
+      "producer_symbol": "PairedDifferencePlotData",
+      "disposition": "ADDED_COMPATIBLE",
+      "boundary": "Actual PairedTtest.Differences -> PairedDifferencePlotData.Prepare -> explicit copy transport",
+      "representation_scope": "Completed first-minus-second differences, physical source rows, label/availability/diagnostic/axis and complete paired one-group box state restore without recomputing inference/Prepare.",
+      "schemas": [
+        "beshstat.plot.paired-differences"
+      ],
+      "test_references": [
+        {
+          "path": "BESHStat.Excel.Common.Tests/src/PortableDistributionTransportTests.vb",
+          "identity_suffix": "PortableDistributionTransportTests.ActualPairedCoreDifferencesRetainFirstMinusSecondAndPhysicalSourceRows",
+          "source_exists": true,
+          "method_exists": true,
+          "executed_identities": [
+            {
+              "identity": "BESHStat.Excel.Common.Tests.PortableDistributionTransportTests.ActualPairedCoreDifferencesRetainFirstMinusSecondAndPhysicalSourceRows | ActualPairedCoreDifferencesRetainFirstMinusSecondAndPhysicalSourceRows",
+              "method": "BESHStat.Excel.Common.Tests.PortableDistributionTransportTests.ActualPairedCoreDifferencesRetainFirstMinusSecondAndPhysicalSourceRows",
+              "outcome": "Passed",
+              "trx": ".beshstat-review/04A73/run-20261203/verification/candidate13/BESHStat.Excel.Common.Tests.vbproj.trx"
+            }
+          ]
+        },
+        {
+          "path": "BESHStat.Excel.Common.Tests/src/PortableDistributionTransportTests.vb",
+          "identity_suffix": "PortableDistributionTransportTests.PairedStoredGeometryAndUnavailableRawFactsAreComplete",
+          "source_exists": true,
+          "method_exists": true,
+          "executed_identities": [
+            {
+              "identity": "BESHStat.Excel.Common.Tests.PortableDistributionTransportTests.PairedStoredGeometryAndUnavailableRawFactsAreComplete | PairedStoredGeometryAndUnavailableRawFactsAreComplete (\"ties\")",
+              "method": "BESHStat.Excel.Common.Tests.PortableDistributionTransportTests.PairedStoredGeometryAndUnavailableRawFactsAreComplete",
+              "outcome": "Passed",
+              "trx": ".beshstat-review/04A73/run-20261203/verification/candidate13/BESHStat.Excel.Common.Tests.vbproj.trx"
+            },
+            {
+              "identity": "BESHStat.Excel.Common.Tests.PortableDistributionTransportTests.PairedStoredGeometryAndUnavailableRawFactsAreComplete | PairedStoredGeometryAndUnavailableRawFactsAreComplete (\"rows-mismatch\")",
+              "method": "BESHStat.Excel.Common.Tests.PortableDistributionTransportTests.PairedStoredGeometryAndUnavailableRawFactsAreComplete",
+              "outcome": "Passed",
+              "trx": ".beshstat-review/04A73/run-20261203/verification/candidate13/BESHStat.Excel.Common.Tests.vbproj.trx"
+            },
+            {
+              "identity": "BESHStat.Excel.Common.Tests.PortableDistributionTransportTests.PairedStoredGeometryAndUnavailableRawFactsAreComplete | PairedStoredGeometryAndUnavailableRawFactsAreComplete (\"nan\")",
+              "method": "BESHStat.Excel.Common.Tests.PortableDistributionTransportTests.PairedStoredGeometryAndUnavailableRawFactsAreComplete",
+              "outcome": "Passed",
+              "trx": ".beshstat-review/04A73/run-20261203/verification/candidate13/BESHStat.Excel.Common.Tests.vbproj.trx"
+            },
+            {
+              "identity": "BESHStat.Excel.Common.Tests.PortableDistributionTransportTests.PairedStoredGeometryAndUnavailableRawFactsAreComplete | PairedStoredGeometryAndUnavailableRawFactsAreComplete (\"zero\")",
+              "method": "BESHStat.Excel.Common.Tests.PortableDistributionTransportTests.PairedStoredGeometryAndUnavailableRawFactsAreComplete",
+              "outcome": "Passed",
+              "trx": ".beshstat-review/04A73/run-20261203/verification/candidate13/BESHStat.Excel.Common.Tests.vbproj.trx"
+            },
+            {
+              "identity": "BESHStat.Excel.Common.Tests.PortableDistributionTransportTests.PairedStoredGeometryAndUnavailableRawFactsAreComplete | PairedStoredGeometryAndUnavailableRawFactsAreComplete (\"negative\")",
+              "method": "BESHStat.Excel.Common.Tests.PortableDistributionTransportTests.PairedStoredGeometryAndUnavailableRawFactsAreComplete",
+              "outcome": "Passed",
+              "trx": ".beshstat-review/04A73/run-20261203/verification/candidate13/BESHStat.Excel.Common.Tests.vbproj.trx"
+            },
+            {
+              "identity": "BESHStat.Excel.Common.Tests.PortableDistributionTransportTests.PairedStoredGeometryAndUnavailableRawFactsAreComplete | PairedStoredGeometryAndUnavailableRawFactsAreComplete (\"constant\")",
+              "method": "BESHStat.Excel.Common.Tests.PortableDistributionTransportTests.PairedStoredGeometryAndUnavailableRawFactsAreComplete",
+              "outcome": "Passed",
+              "trx": ".beshstat-review/04A73/run-20261203/verification/candidate13/BESHStat.Excel.Common.Tests.vbproj.trx"
+            },
+            {
+              "identity": "BESHStat.Excel.Common.Tests.PortableDistributionTransportTests.PairedStoredGeometryAndUnavailableRawFactsAreComplete | PairedStoredGeometryAndUnavailableRawFactsAreComplete (\"empty\")",
+              "method": "BESHStat.Excel.Common.Tests.PortableDistributionTransportTests.PairedStoredGeometryAndUnavailableRawFactsAreComplete",
+              "outcome": "Passed",
+              "trx": ".beshstat-review/04A73/run-20261203/verification/candidate13/BESHStat.Excel.Common.Tests.vbproj.trx"
+            },
+            {
+              "identity": "BESHStat.Excel.Common.Tests.PortableDistributionTransportTests.PairedStoredGeometryAndUnavailableRawFactsAreComplete | PairedStoredGeometryAndUnavailableRawFactsAreComplete (\"singleton\")",
+              "method": "BESHStat.Excel.Common.Tests.PortableDistributionTransportTests.PairedStoredGeometryAndUnavailableRawFactsAreComplete",
+              "outcome": "Passed",
+              "trx": ".beshstat-review/04A73/run-20261203/verification/candidate13/BESHStat.Excel.Common.Tests.vbproj.trx"
+            },
+            {
+              "identity": "BESHStat.Excel.Common.Tests.PortableDistributionTransportTests.PairedStoredGeometryAndUnavailableRawFactsAreComplete | PairedStoredGeometryAndUnavailableRawFactsAreComplete (\"overflow\")",
+              "method": "BESHStat.Excel.Common.Tests.PortableDistributionTransportTests.PairedStoredGeometryAndUnavailableRawFactsAreComplete",
+              "outcome": "Passed",
+              "trx": ".beshstat-review/04A73/run-20261203/verification/candidate13/BESHStat.Excel.Common.Tests.vbproj.trx"
+            }
+          ]
+        },
+        {
+          "path": "BESHStat.Excel.Common.Tests/src/PortableDistributionTransportTests.vb",
+          "identity_suffix": "PortableDistributionTransportTests.DistributionShapesRolesPermutationsAndBreaksRejectMalformedPayloads",
+          "source_exists": true,
+          "method_exists": true,
+          "executed_identities": [
+            {
+              "identity": "BESHStat.Excel.Common.Tests.PortableDistributionTransportTests.DistributionShapesRolesPermutationsAndBreaksRejectMalformedPayloads | DistributionShapesRolesPermutationsAndBreaksRejectMalformedPayloads",
+              "method": "BESHStat.Excel.Common.Tests.PortableDistributionTransportTests.DistributionShapesRolesPermutationsAndBreaksRejectMalformedPayloads",
+              "outcome": "Passed",
+              "trx": ".beshstat-review/04A73/run-20261203/verification/candidate13/BESHStat.Excel.Common.Tests.vbproj.trx"
+            }
+          ]
+        },
+        {
+          "path": "BESHStatNG.Test/src/PairedDifferencePlotAdapterTests.vb",
+          "identity_suffix": "PairedDifferencePlotAdapterTests.ShippingPreparationPreservesOriginalReportWithIndependentPlotAndDescriptiveOptions",
+          "source_exists": true,
+          "method_exists": true,
+          "executed_identities": []
+        },
+        {
+          "path": "BESHStatNG.Test/src/PairedDifferencePlotAdapterTests.vb",
+          "identity_suffix": "PairedDifferencePlotAdapterTests.SwappedInputsReverseIndividualDifferencesAndTWhilePreservingPAndRows",
+          "source_exists": true,
+          "method_exists": true,
+          "executed_identities": []
+        }
+      ],
+      "internal_model_disposition": "NOT_APPLICABLE: full internal calculation/model state is not a wire boundary",
+      "host_disposition": "DEFERRED_HOST: native paired-difference optional chart retest NOT_RUN; host-free preparation itself is covered",
+      "source_audit_is_execution_evidence": false,
+      "producer_source_sha256": "00c255e916b3d930171304b75267386bbec75f8e61cbcc7b6e9ce3448293bac9",
+      "execution_status": "EXECUTED_IN_SELECTED_RECEIPTS"
+    },
+    {
+      "id": "distribution.box",
+      "producer_path": "BESHStat.Core/src/Graphics/BoxPlotDataCore.vb",
+      "producer_symbol": "BoxPlotSeriesData",
+      "disposition": "ADDED_COMPATIBLE",
+      "boundary": "Complete BoxPlotSeriesData state owned by paired-difference snapshot",
+      "representation_scope": "Paired one-group full box preserves raw/sorted values, outliers/flags/permutation, quartiles/whiskers/segments/jitter X/labels/positions and stored box axis. Generic multi-group box calculation work graphs are not a new wire claim; default-off controls stay unchanged.",
+      "schemas": [
+        "beshstat.plot.paired-differences"
+      ],
+      "test_references": [
+        {
+          "path": "BESHStat.Excel.Common.Tests/src/PortableDistributionTransportTests.vb",
+          "identity_suffix": "PortableDistributionTransportTests.PairedStoredGeometryAndUnavailableRawFactsAreComplete",
+          "source_exists": true,
+          "method_exists": true,
+          "executed_identities": [
+            {
+              "identity": "BESHStat.Excel.Common.Tests.PortableDistributionTransportTests.PairedStoredGeometryAndUnavailableRawFactsAreComplete | PairedStoredGeometryAndUnavailableRawFactsAreComplete (\"ties\")",
+              "method": "BESHStat.Excel.Common.Tests.PortableDistributionTransportTests.PairedStoredGeometryAndUnavailableRawFactsAreComplete",
+              "outcome": "Passed",
+              "trx": ".beshstat-review/04A73/run-20261203/verification/candidate13/BESHStat.Excel.Common.Tests.vbproj.trx"
+            },
+            {
+              "identity": "BESHStat.Excel.Common.Tests.PortableDistributionTransportTests.PairedStoredGeometryAndUnavailableRawFactsAreComplete | PairedStoredGeometryAndUnavailableRawFactsAreComplete (\"rows-mismatch\")",
+              "method": "BESHStat.Excel.Common.Tests.PortableDistributionTransportTests.PairedStoredGeometryAndUnavailableRawFactsAreComplete",
+              "outcome": "Passed",
+              "trx": ".beshstat-review/04A73/run-20261203/verification/candidate13/BESHStat.Excel.Common.Tests.vbproj.trx"
+            },
+            {
+              "identity": "BESHStat.Excel.Common.Tests.PortableDistributionTransportTests.PairedStoredGeometryAndUnavailableRawFactsAreComplete | PairedStoredGeometryAndUnavailableRawFactsAreComplete (\"nan\")",
+              "method": "BESHStat.Excel.Common.Tests.PortableDistributionTransportTests.PairedStoredGeometryAndUnavailableRawFactsAreComplete",
+              "outcome": "Passed",
+              "trx": ".beshstat-review/04A73/run-20261203/verification/candidate13/BESHStat.Excel.Common.Tests.vbproj.trx"
+            },
+            {
+              "identity": "BESHStat.Excel.Common.Tests.PortableDistributionTransportTests.PairedStoredGeometryAndUnavailableRawFactsAreComplete | PairedStoredGeometryAndUnavailableRawFactsAreComplete (\"zero\")",
+              "method": "BESHStat.Excel.Common.Tests.PortableDistributionTransportTests.PairedStoredGeometryAndUnavailableRawFactsAreComplete",
+              "outcome": "Passed",
+              "trx": ".beshstat-review/04A73/run-20261203/verification/candidate13/BESHStat.Excel.Common.Tests.vbproj.trx"
+            },
+            {
+              "identity": "BESHStat.Excel.Common.Tests.PortableDistributionTransportTests.PairedStoredGeometryAndUnavailableRawFactsAreComplete | PairedStoredGeometryAndUnavailableRawFactsAreComplete (\"negative\")",
+              "method": "BESHStat.Excel.Common.Tests.PortableDistributionTransportTests.PairedStoredGeometryAndUnavailableRawFactsAreComplete",
+              "outcome": "Passed",
+              "trx": ".beshstat-review/04A73/run-20261203/verification/candidate13/BESHStat.Excel.Common.Tests.vbproj.trx"
+            },
+            {
+              "identity": "BESHStat.Excel.Common.Tests.PortableDistributionTransportTests.PairedStoredGeometryAndUnavailableRawFactsAreComplete | PairedStoredGeometryAndUnavailableRawFactsAreComplete (\"constant\")",
+              "method": "BESHStat.Excel.Common.Tests.PortableDistributionTransportTests.PairedStoredGeometryAndUnavailableRawFactsAreComplete",
+              "outcome": "Passed",
+              "trx": ".beshstat-review/04A73/run-20261203/verification/candidate13/BESHStat.Excel.Common.Tests.vbproj.trx"
+            },
+            {
+              "identity": "BESHStat.Excel.Common.Tests.PortableDistributionTransportTests.PairedStoredGeometryAndUnavailableRawFactsAreComplete | PairedStoredGeometryAndUnavailableRawFactsAreComplete (\"empty\")",
+              "method": "BESHStat.Excel.Common.Tests.PortableDistributionTransportTests.PairedStoredGeometryAndUnavailableRawFactsAreComplete",
+              "outcome": "Passed",
+              "trx": ".beshstat-review/04A73/run-20261203/verification/candidate13/BESHStat.Excel.Common.Tests.vbproj.trx"
+            },
+            {
+              "identity": "BESHStat.Excel.Common.Tests.PortableDistributionTransportTests.PairedStoredGeometryAndUnavailableRawFactsAreComplete | PairedStoredGeometryAndUnavailableRawFactsAreComplete (\"singleton\")",
+              "method": "BESHStat.Excel.Common.Tests.PortableDistributionTransportTests.PairedStoredGeometryAndUnavailableRawFactsAreComplete",
+              "outcome": "Passed",
+              "trx": ".beshstat-review/04A73/run-20261203/verification/candidate13/BESHStat.Excel.Common.Tests.vbproj.trx"
+            },
+            {
+              "identity": "BESHStat.Excel.Common.Tests.PortableDistributionTransportTests.PairedStoredGeometryAndUnavailableRawFactsAreComplete | PairedStoredGeometryAndUnavailableRawFactsAreComplete (\"overflow\")",
+              "method": "BESHStat.Excel.Common.Tests.PortableDistributionTransportTests.PairedStoredGeometryAndUnavailableRawFactsAreComplete",
+              "outcome": "Passed",
+              "trx": ".beshstat-review/04A73/run-20261203/verification/candidate13/BESHStat.Excel.Common.Tests.vbproj.trx"
+            }
+          ]
+        },
+        {
+          "path": "BESHStatNG.Test/src/Charts/DistributionPlotDataAdapterTests.vb",
+          "identity_suffix": "DistributionPlotDataAdapterTests.ActualBoxBothConstructorsAliasesRepeatedAndFailureState",
+          "source_exists": true,
+          "method_exists": true,
+          "executed_identities": []
+        },
+        {
+          "path": "BESHStatNG.Test/src/StandardBoxPlotCommandTests.vb",
+          "identity_suffix": "StandardBoxPlotCommandTests.ActualStandardBoxCommandsPreserveOneBasedCollectionsQuartilesWhiskersOutliersAndZeroReference",
+          "source_exists": true,
+          "method_exists": true,
+          "executed_identities": []
+        }
+      ],
+      "internal_model_disposition": "NOT_APPLICABLE: full internal calculation/model state is not a wire boundary",
+      "host_disposition": "DEFERRED_HOST: native optional-box control/chart retest NOT_RUN; numeric prepared full paired-box transport is covered",
+      "source_audit_is_execution_evidence": false,
+      "producer_source_sha256": "e20d2f779f2290702d7106b42c83ae304fe0098559a638c0788ff26b564343c5",
+      "execution_status": "EXECUTED_IN_SELECTED_RECEIPTS"
+    },
+    {
+      "id": "distribution.normal-detrended",
+      "producer_path": "BESHStat.Excel.Common/src/Analysis/DetrendedNormalPlotSpec.vb",
+      "producer_symbol": "DetrendedNormalPlotSpec",
+      "disposition": "ADDED_COMPATIBLE",
+      "boundary": "DetrendedNormalPlotSpec",
+      "representation_scope": "Existing stored normal/detrended data, reference geometry, fit settings and availability, without fitting or manufacturing constant geometry.",
+      "schemas": [
+        "beshstat.plot.normal-detrended"
+      ],
+      "test_references": [
+        {
+          "path": "BESHStat.Excel.Common.Tests/src/PortableNormalPlotTransportTests.vb",
+          "identity_suffix": "PortableNormalPlotTransportTests.ActualProducerMatrixPreservesEveryStoredFact",
+          "source_exists": true,
+          "method_exists": true,
+          "executed_identities": [
+            {
+              "identity": "BESHStat.Excel.Common.Tests.PortableNormalPlotTransportTests.ActualProducerMatrixPreservesEveryStoredFact | ActualProducerMatrixPreservesEveryStoredFact (\"Blom\",\"SPSS\")",
+              "method": "BESHStat.Excel.Common.Tests.PortableNormalPlotTransportTests.ActualProducerMatrixPreservesEveryStoredFact",
+              "outcome": "Passed",
+              "trx": ".beshstat-review/04A73/run-20261203/verification/candidate13/BESHStat.Excel.Common.Tests.vbproj.trx"
+            },
+            {
+              "identity": "BESHStat.Excel.Common.Tests.PortableNormalPlotTransportTests.ActualProducerMatrixPreservesEveryStoredFact | ActualProducerMatrixPreservesEveryStoredFact (\"Van Der Waerden\",\"SPSS\")",
+              "method": "BESHStat.Excel.Common.Tests.PortableNormalPlotTransportTests.ActualProducerMatrixPreservesEveryStoredFact",
+              "outcome": "Passed",
+              "trx": ".beshstat-review/04A73/run-20261203/verification/candidate13/BESHStat.Excel.Common.Tests.vbproj.trx"
+            },
+            {
+              "identity": "BESHStat.Excel.Common.Tests.PortableNormalPlotTransportTests.ActualProducerMatrixPreservesEveryStoredFact | ActualProducerMatrixPreservesEveryStoredFact (\"Blom\",\"OLS\")",
+              "method": "BESHStat.Excel.Common.Tests.PortableNormalPlotTransportTests.ActualProducerMatrixPreservesEveryStoredFact",
+              "outcome": "Passed",
+              "trx": ".beshstat-review/04A73/run-20261203/verification/candidate13/BESHStat.Excel.Common.Tests.vbproj.trx"
+            },
+            {
+              "identity": "BESHStat.Excel.Common.Tests.PortableNormalPlotTransportTests.ActualProducerMatrixPreservesEveryStoredFact | ActualProducerMatrixPreservesEveryStoredFact (\"Rankit\",\"R\")",
+              "method": "BESHStat.Excel.Common.Tests.PortableNormalPlotTransportTests.ActualProducerMatrixPreservesEveryStoredFact",
+              "outcome": "Passed",
+              "trx": ".beshstat-review/04A73/run-20261203/verification/candidate13/BESHStat.Excel.Common.Tests.vbproj.trx"
+            },
+            {
+              "identity": "BESHStat.Excel.Common.Tests.PortableNormalPlotTransportTests.ActualProducerMatrixPreservesEveryStoredFact | ActualProducerMatrixPreservesEveryStoredFact (\"Rankit\",\"OLS\")",
+              "method": "BESHStat.Excel.Common.Tests.PortableNormalPlotTransportTests.ActualProducerMatrixPreservesEveryStoredFact",
+              "outcome": "Passed",
+              "trx": ".beshstat-review/04A73/run-20261203/verification/candidate13/BESHStat.Excel.Common.Tests.vbproj.trx"
+            },
+            {
+              "identity": "BESHStat.Excel.Common.Tests.PortableNormalPlotTransportTests.ActualProducerMatrixPreservesEveryStoredFact | ActualProducerMatrixPreservesEveryStoredFact (\"Blom\",\"R\")",
+              "method": "BESHStat.Excel.Common.Tests.PortableNormalPlotTransportTests.ActualProducerMatrixPreservesEveryStoredFact",
+              "outcome": "Passed",
+              "trx": ".beshstat-review/04A73/run-20261203/verification/candidate13/BESHStat.Excel.Common.Tests.vbproj.trx"
+            },
+            {
+              "identity": "BESHStat.Excel.Common.Tests.PortableNormalPlotTransportTests.ActualProducerMatrixPreservesEveryStoredFact | ActualProducerMatrixPreservesEveryStoredFact (\"Van Der Waerden\",\"R\")",
+              "method": "BESHStat.Excel.Common.Tests.PortableNormalPlotTransportTests.ActualProducerMatrixPreservesEveryStoredFact",
+              "outcome": "Passed",
+              "trx": ".beshstat-review/04A73/run-20261203/verification/candidate13/BESHStat.Excel.Common.Tests.vbproj.trx"
+            },
+            {
+              "identity": "BESHStat.Excel.Common.Tests.PortableNormalPlotTransportTests.ActualProducerMatrixPreservesEveryStoredFact | ActualProducerMatrixPreservesEveryStoredFact (\"Van Der Waerden\",\"OLS\")",
+              "method": "BESHStat.Excel.Common.Tests.PortableNormalPlotTransportTests.ActualProducerMatrixPreservesEveryStoredFact",
+              "outcome": "Passed",
+              "trx": ".beshstat-review/04A73/run-20261203/verification/candidate13/BESHStat.Excel.Common.Tests.vbproj.trx"
+            },
+            {
+              "identity": "BESHStat.Excel.Common.Tests.PortableNormalPlotTransportTests.ActualProducerMatrixPreservesEveryStoredFact | ActualProducerMatrixPreservesEveryStoredFact (\"Rankit\",\"SPSS\")",
+              "method": "BESHStat.Excel.Common.Tests.PortableNormalPlotTransportTests.ActualProducerMatrixPreservesEveryStoredFact",
+              "outcome": "Passed",
+              "trx": ".beshstat-review/04A73/run-20261203/verification/candidate13/BESHStat.Excel.Common.Tests.vbproj.trx"
+            }
+          ]
+        },
+        {
+          "path": "BESHStat.Excel.Common.Tests/src/PortableNormalPlotTransportTests.vb",
+          "identity_suffix": "PortableNormalPlotTransportTests.MissingAndConstantUnavailablePreserveLabelsAndNoFalseGeometry",
+          "source_exists": true,
+          "method_exists": true,
+          "executed_identities": [
+            {
+              "identity": "BESHStat.Excel.Common.Tests.PortableNormalPlotTransportTests.MissingAndConstantUnavailablePreserveLabelsAndNoFalseGeometry | MissingAndConstantUnavailablePreserveLabelsAndNoFalseGeometry",
+              "method": "BESHStat.Excel.Common.Tests.PortableNormalPlotTransportTests.MissingAndConstantUnavailablePreserveLabelsAndNoFalseGeometry",
+              "outcome": "Passed",
+              "trx": ".beshstat-review/04A73/run-20261203/verification/candidate13/BESHStat.Excel.Common.Tests.vbproj.trx"
+            }
+          ]
+        }
+      ],
+      "internal_model_disposition": "NOT_APPLICABLE: full internal calculation/model state is not a wire boundary",
+      "host_disposition": "DEFERRED_HOST: native Excel/COM/browser/Office/Mac rendering NOT_RUN",
+      "source_audit_is_execution_evidence": false,
+      "producer_source_sha256": "f2759f92b2bb3dd21735bb702915110a1b7e09d02f9ee32267c9d999bae27f78",
+      "execution_status": "EXECUTED_IN_SELECTED_RECEIPTS"
+    },
+    {
+      "id": "distribution.cdf",
+      "producer_path": "BESHStat.Excel.Common/src/Analysis/CdfChartPreparation.vb",
+      "producer_symbol": "CdfChartPreparation",
+      "disposition": "NOT_APPLICABLE",
+      "boundary": "CdfChartPreparation / CdfSeries (in-process prepared rendering facts)",
+      "representation_scope": "No new complete CDF wire is claimed. Existing CDF backend/preparation and native rendering contracts remain separate; not mislabeled as host-dependent math.",
+      "schemas": [],
+      "test_references": [
+        {
+          "path": "BESHStat.Excel.Common.Tests/src/SpecialtyChartCompletionPolicyTests.vb",
+          "identity_suffix": "SpecialtyChartCompletionPolicyTests.CultureFormattingAxisBoundsAndImmutableSettings",
+          "source_exists": true,
+          "method_exists": true,
+          "executed_identities": []
+        },
+        {
+          "path": "BESHStat.Core.Tests/src/Graphics/CumulativeDistributionPlotCoreTests.vb",
+          "identity_suffix": "CumulativeDistributionPlotCoreTests.ConstantSample_NormalFitFailsGracefullyButEmpiricalCurveRemainsAvailable",
+          "source_exists": true,
+          "method_exists": true,
+          "executed_identities": []
+        }
+      ],
+      "internal_model_disposition": "NOT_APPLICABLE: full internal calculation/model state is not a wire boundary",
+      "host_disposition": "DEFERRED_HOST: native Excel/COM/browser/Office/Mac rendering NOT_RUN",
+      "source_audit_is_execution_evidence": false,
+      "producer_source_sha256": "61d1dce79bd9df2bcb7b84f3d1bd4bde9483f181cd4fceca82590ca1f1c8d931",
+      "execution_status": "NOT_RUN_IN_SELECTED_RECEIPTS"
+    },
+    {
+      "id": "ratio.cornfield-or-rr",
+      "producer_path": "BESHStat.Excel.Common/src/Analysis/ContingencyForestPlot.vb",
+      "producer_symbol": "ContingencyForestPlot",
+      "disposition": "ADDED_COMPATIBLE",
+      "boundary": "ContingencyReportPolicy.Intervals -> ConfidenceIntervalSnapshot and ContingencyForestPlot",
+      "representation_scope": "Stored method IDs/labels/alpha/availability and same endpoints drive log/null1 scatter; conditional mid-p remains distinct from Woolf/RR. No inference recalculation.",
+      "schemas": [
+        "beshstat.result.intervals",
+        "beshstat.plot.scatter",
+        "beshstat.output.document"
+      ],
+      "test_references": [
+        {
+          "path": "BESHStat.Excel.Common.Tests/src/PortableIntervalTransportTests.vb",
+          "identity_suffix": "PortableIntervalTransportTests.ActualMethodIdentitiesAndIntervalsFeedSameForest",
+          "source_exists": true,
+          "method_exists": true,
+          "executed_identities": [
+            {
+              "identity": "BESHStat.Excel.Common.Tests.PortableIntervalTransportTests.ActualMethodIdentitiesAndIntervalsFeedSameForest | ActualMethodIdentitiesAndIntervalsFeedSameForest (0.05)",
+              "method": "BESHStat.Excel.Common.Tests.PortableIntervalTransportTests.ActualMethodIdentitiesAndIntervalsFeedSameForest",
+              "outcome": "Passed",
+              "trx": ".beshstat-review/04A73/run-20261203/verification/candidate13/BESHStat.Excel.Common.Tests.vbproj.trx"
+            },
+            {
+              "identity": "BESHStat.Excel.Common.Tests.PortableIntervalTransportTests.ActualMethodIdentitiesAndIntervalsFeedSameForest | ActualMethodIdentitiesAndIntervalsFeedSameForest (0.03)",
+              "method": "BESHStat.Excel.Common.Tests.PortableIntervalTransportTests.ActualMethodIdentitiesAndIntervalsFeedSameForest",
+              "outcome": "Passed",
+              "trx": ".beshstat-review/04A73/run-20261203/verification/candidate13/BESHStat.Excel.Common.Tests.vbproj.trx"
+            },
+            {
+              "identity": "BESHStat.Excel.Common.Tests.PortableIntervalTransportTests.ActualMethodIdentitiesAndIntervalsFeedSameForest | ActualMethodIdentitiesAndIntervalsFeedSameForest (0.999999999999)",
+              "method": "BESHStat.Excel.Common.Tests.PortableIntervalTransportTests.ActualMethodIdentitiesAndIntervalsFeedSameForest",
+              "outcome": "Passed",
+              "trx": ".beshstat-review/04A73/run-20261203/verification/candidate13/BESHStat.Excel.Common.Tests.vbproj.trx"
+            }
+          ]
+        },
+        {
+          "path": "BESHStat.Excel.Common.Tests/src/PortableFeatureTransportTests.vb",
+          "identity_suffix": "PortableFeatureTransportTests.ActualRatioReportsAndForestPlotsRetainSameEndpoints",
+          "source_exists": true,
+          "method_exists": true,
+          "executed_identities": [
+            {
+              "identity": "BESHStat.Excel.Common.Tests.PortableFeatureTransportTests.ActualRatioReportsAndForestPlotsRetainSameEndpoints | ActualRatioReportsAndForestPlotsRetainSameEndpoints (False)",
+              "method": "BESHStat.Excel.Common.Tests.PortableFeatureTransportTests.ActualRatioReportsAndForestPlotsRetainSameEndpoints",
+              "outcome": "Passed",
+              "trx": ".beshstat-review/04A73/run-20261203/verification/candidate13/BESHStat.Excel.Common.Tests.vbproj.trx"
+            },
+            {
+              "identity": "BESHStat.Excel.Common.Tests.PortableFeatureTransportTests.ActualRatioReportsAndForestPlotsRetainSameEndpoints | ActualRatioReportsAndForestPlotsRetainSameEndpoints (True)",
+              "method": "BESHStat.Excel.Common.Tests.PortableFeatureTransportTests.ActualRatioReportsAndForestPlotsRetainSameEndpoints",
+              "outcome": "Passed",
+              "trx": ".beshstat-review/04A73/run-20261203/verification/candidate13/BESHStat.Excel.Common.Tests.vbproj.trx"
+            }
+          ]
+        }
+      ],
+      "internal_model_disposition": "NOT_APPLICABLE: full internal calculation/model state is not a wire boundary",
+      "host_disposition": "DEFERRED_HOST: native Excel/COM/browser/Office/Mac rendering NOT_RUN",
+      "source_audit_is_execution_evidence": false,
+      "producer_source_sha256": "22ff32654a90798a72b38e1350bd4fc8cb8e337fe3bab021c2c514a5d2d99d22",
+      "execution_status": "EXECUTED_IN_SELECTED_RECEIPTS"
+    },
+    {
+      "id": "association.ordinal",
+      "producer_path": "BESHStat.Excel.Common/src/Analysis/OrdinalAssociationPlot.vb",
+      "producer_symbol": "OrdinalAssociationPlot",
+      "disposition": "ADDED_COMPATIBLE",
+      "boundary": "ContingencyReportPolicy ordinal intervals -> OrdinalAssociationPlot",
+      "representation_scope": "Untruncated signed intervals, method identity and linear/null0 scatter stay distinct from ratio geometry.",
+      "schemas": [
+        "beshstat.result.intervals",
+        "beshstat.plot.scatter"
+      ],
+      "test_references": [
+        {
+          "path": "BESHStat.Excel.Common.Tests/src/PortableIntervalTransportTests.vb",
+          "identity_suffix": "PortableIntervalTransportTests.ActualOrdinalUntruncatedEndpointsAndUnavailableSupportRemainTyped",
+          "source_exists": true,
+          "method_exists": true,
+          "executed_identities": [
+            {
+              "identity": "BESHStat.Excel.Common.Tests.PortableIntervalTransportTests.ActualOrdinalUntruncatedEndpointsAndUnavailableSupportRemainTyped | ActualOrdinalUntruncatedEndpointsAndUnavailableSupportRemainTyped",
+              "method": "BESHStat.Excel.Common.Tests.PortableIntervalTransportTests.ActualOrdinalUntruncatedEndpointsAndUnavailableSupportRemainTyped",
+              "outcome": "Passed",
+              "trx": ".beshstat-review/04A73/run-20261203/verification/candidate13/BESHStat.Excel.Common.Tests.vbproj.trx"
+            }
+          ]
+        },
+        {
+          "path": "BESHStat.Excel.Common.Tests/src/PortableFeatureTransportTests.vb",
+          "identity_suffix": "PortableFeatureTransportTests.ActualOrdinalReportsAndPlotsRetainSignedAxes",
+          "source_exists": true,
+          "method_exists": true,
+          "executed_identities": [
+            {
+              "identity": "BESHStat.Excel.Common.Tests.PortableFeatureTransportTests.ActualOrdinalReportsAndPlotsRetainSignedAxes | ActualOrdinalReportsAndPlotsRetainSignedAxes (True)",
+              "method": "BESHStat.Excel.Common.Tests.PortableFeatureTransportTests.ActualOrdinalReportsAndPlotsRetainSignedAxes",
+              "outcome": "Passed",
+              "trx": ".beshstat-review/04A73/run-20261203/verification/candidate13/BESHStat.Excel.Common.Tests.vbproj.trx"
+            },
+            {
+              "identity": "BESHStat.Excel.Common.Tests.PortableFeatureTransportTests.ActualOrdinalReportsAndPlotsRetainSignedAxes | ActualOrdinalReportsAndPlotsRetainSignedAxes (False)",
+              "method": "BESHStat.Excel.Common.Tests.PortableFeatureTransportTests.ActualOrdinalReportsAndPlotsRetainSignedAxes",
+              "outcome": "Passed",
+              "trx": ".beshstat-review/04A73/run-20261203/verification/candidate13/BESHStat.Excel.Common.Tests.vbproj.trx"
+            }
+          ]
+        }
+      ],
+      "internal_model_disposition": "NOT_APPLICABLE: full internal calculation/model state is not a wire boundary",
+      "host_disposition": "DEFERRED_HOST: native Excel/COM/browser/Office/Mac rendering NOT_RUN",
+      "source_audit_is_execution_evidence": false,
+      "producer_source_sha256": "aec18d41cbd2b281268a134fc8c1384d0a49c9c816770e5f79ce4bb9c03b2d84",
+      "execution_status": "EXECUTED_IN_SELECTED_RECEIPTS"
+    },
+    {
+      "id": "multivariate.ca-mca",
+      "producer_path": "BESHStat.Excel.Common/src/Results/MultivariateChartPresentation.vb",
+      "producer_symbol": "CorrespondenceSeries",
+      "disposition": "ADDED_COMPATIBLE",
+      "boundary": "CorrespondencePlotSnapshot.Capture(actual CA, actual Common component projection)",
+      "representation_scope": "Exact original193 numerical/labelled matrices, individual/cumulative inertia, actual semantic provenance and view bindings; MCA hidden individual coordinates remain distinct from legacy category/report labels. No partial fitted CA restoration.",
+      "schemas": [
+        "beshstat.plot.correspondence"
+      ],
+      "test_references": [
+        {
+          "path": "BESHStat.Excel.Common.Tests/src/PortableMultivariateTransportTests.vb",
+          "identity_suffix": "PortableMultivariateTransportTests.ActualOwner193CountTableAndLabelledEquivalentRetainIndividualAxisPercents",
+          "source_exists": true,
+          "method_exists": true,
+          "executed_identities": [
+            {
+              "identity": "BESHStat.Excel.Common.Tests.PortableMultivariateTransportTests.ActualOwner193CountTableAndLabelledEquivalentRetainIndividualAxisPercents | ActualOwner193CountTableAndLabelledEquivalentRetainIndividualAxisPercents (False)",
+              "method": "BESHStat.Excel.Common.Tests.PortableMultivariateTransportTests.ActualOwner193CountTableAndLabelledEquivalentRetainIndividualAxisPercents",
+              "outcome": "Passed",
+              "trx": ".beshstat-review/04A73/run-20261203/verification/candidate13/BESHStat.Excel.Common.Tests.vbproj.trx"
+            },
+            {
+              "identity": "BESHStat.Excel.Common.Tests.PortableMultivariateTransportTests.ActualOwner193CountTableAndLabelledEquivalentRetainIndividualAxisPercents | ActualOwner193CountTableAndLabelledEquivalentRetainIndividualAxisPercents (True)",
+              "method": "BESHStat.Excel.Common.Tests.PortableMultivariateTransportTests.ActualOwner193CountTableAndLabelledEquivalentRetainIndividualAxisPercents",
+              "outcome": "Passed",
+              "trx": ".beshstat-review/04A73/run-20261203/verification/candidate13/BESHStat.Excel.Common.Tests.vbproj.trx"
+            }
+          ]
+        },
+        {
+          "path": "BESHStat.Excel.Common.Tests/src/PortableMultivariateTransportTests.vb",
+          "identity_suffix": "PortableMultivariateTransportTests.ActualOneAxisCaPreservesUnavailableViewsWithoutInventingGeometry",
+          "source_exists": true,
+          "method_exists": true,
+          "executed_identities": [
+            {
+              "identity": "BESHStat.Excel.Common.Tests.PortableMultivariateTransportTests.ActualOneAxisCaPreservesUnavailableViewsWithoutInventingGeometry | ActualOneAxisCaPreservesUnavailableViewsWithoutInventingGeometry",
+              "method": "BESHStat.Excel.Common.Tests.PortableMultivariateTransportTests.ActualOneAxisCaPreservesUnavailableViewsWithoutInventingGeometry",
+              "outcome": "Passed",
+              "trx": ".beshstat-review/04A73/run-20261203/verification/candidate13/BESHStat.Excel.Common.Tests.vbproj.trx"
+            }
+          ]
+        },
+        {
+          "path": "BESHStat.Excel.Common.Tests/src/PortableMultivariateTransportTests.vb",
+          "identity_suffix": "PortableMultivariateTransportTests.ActualMcaRetainsCategoryOwnershipAmbiguityAndHiddenRows",
+          "source_exists": true,
+          "method_exists": true,
+          "executed_identities": [
+            {
+              "identity": "BESHStat.Excel.Common.Tests.PortableMultivariateTransportTests.ActualMcaRetainsCategoryOwnershipAmbiguityAndHiddenRows | ActualMcaRetainsCategoryOwnershipAmbiguityAndHiddenRows (16)",
+              "method": "BESHStat.Excel.Common.Tests.PortableMultivariateTransportTests.ActualMcaRetainsCategoryOwnershipAmbiguityAndHiddenRows",
+              "outcome": "Passed",
+              "trx": ".beshstat-review/04A73/run-20261203/verification/candidate13/BESHStat.Excel.Common.Tests.vbproj.trx"
+            },
+            {
+              "identity": "BESHStat.Excel.Common.Tests.PortableMultivariateTransportTests.ActualMcaRetainsCategoryOwnershipAmbiguityAndHiddenRows | ActualMcaRetainsCategoryOwnershipAmbiguityAndHiddenRows (0)",
+              "method": "BESHStat.Excel.Common.Tests.PortableMultivariateTransportTests.ActualMcaRetainsCategoryOwnershipAmbiguityAndHiddenRows",
+              "outcome": "Passed",
+              "trx": ".beshstat-review/04A73/run-20261203/verification/candidate13/BESHStat.Excel.Common.Tests.vbproj.trx"
+            },
+            {
+              "identity": "BESHStat.Excel.Common.Tests.PortableMultivariateTransportTests.ActualMcaRetainsCategoryOwnershipAmbiguityAndHiddenRows | ActualMcaRetainsCategoryOwnershipAmbiguityAndHiddenRows (5)",
+              "method": "BESHStat.Excel.Common.Tests.PortableMultivariateTransportTests.ActualMcaRetainsCategoryOwnershipAmbiguityAndHiddenRows",
+              "outcome": "Passed",
+              "trx": ".beshstat-review/04A73/run-20261203/verification/candidate13/BESHStat.Excel.Common.Tests.vbproj.trx"
+            }
+          ]
+        }
+      ],
+      "internal_model_disposition": "NOT_APPLICABLE: full internal calculation/model state is not a wire boundary",
+      "host_disposition": "DEFERRED_HOST: native Excel/COM/browser/Office/Mac rendering NOT_RUN",
+      "source_audit_is_execution_evidence": false,
+      "producer_source_sha256": "1267d961b743207f254b579dfba243e2105e1810c4f859984fcd39277b904067",
+      "execution_status": "EXECUTED_IN_SELECTED_RECEIPTS"
+    },
+    {
+      "id": "multivariate.pca",
+      "producer_path": "BESHStat.Excel.Common/src/Results/MultivariateChartPresentation.vb",
+      "producer_symbol": "MultivariatePointSeries",
+      "disposition": "ADDED_COMPATIBLE",
+      "boundary": "ComponentPlotSnapshot.Capture(actual PCA, actual Common projection)",
+      "representation_scope": "Scores/loadings, individual+cumulative percent, model row IDs, axes, ordered availability and actual biplot0/.5/1 geometry. Three-dimensional coordinates are data only; no camera/host state or fitted PCA reconstruction.",
+      "schemas": [
+        "beshstat.plot.components"
+      ],
+      "test_references": [
+        {
+          "path": "BESHStat.Excel.Common.Tests/src/PortableMultivariateTransportTests.vb",
+          "identity_suffix": "PortableMultivariateTransportTests.ActualPcaRetainsEveryComponentBiplotAndNonconsecutiveAdmittedRowIdentity",
+          "source_exists": true,
+          "method_exists": true,
+          "executed_identities": [
+            {
+              "identity": "BESHStat.Excel.Common.Tests.PortableMultivariateTransportTests.ActualPcaRetainsEveryComponentBiplotAndNonconsecutiveAdmittedRowIdentity | ActualPcaRetainsEveryComponentBiplotAndNonconsecutiveAdmittedRowIdentity (59)",
+              "method": "BESHStat.Excel.Common.Tests.PortableMultivariateTransportTests.ActualPcaRetainsEveryComponentBiplotAndNonconsecutiveAdmittedRowIdentity",
+              "outcome": "Passed",
+              "trx": ".beshstat-review/04A73/run-20261203/verification/candidate13/BESHStat.Excel.Common.Tests.vbproj.trx"
+            },
+            {
+              "identity": "BESHStat.Excel.Common.Tests.PortableMultivariateTransportTests.ActualPcaRetainsEveryComponentBiplotAndNonconsecutiveAdmittedRowIdentity | ActualPcaRetainsEveryComponentBiplotAndNonconsecutiveAdmittedRowIdentity (27)",
+              "method": "BESHStat.Excel.Common.Tests.PortableMultivariateTransportTests.ActualPcaRetainsEveryComponentBiplotAndNonconsecutiveAdmittedRowIdentity",
+              "outcome": "Passed",
+              "trx": ".beshstat-review/04A73/run-20261203/verification/candidate13/BESHStat.Excel.Common.Tests.vbproj.trx"
+            },
+            {
+              "identity": "BESHStat.Excel.Common.Tests.PortableMultivariateTransportTests.ActualPcaRetainsEveryComponentBiplotAndNonconsecutiveAdmittedRowIdentity | ActualPcaRetainsEveryComponentBiplotAndNonconsecutiveAdmittedRowIdentity (11)",
+              "method": "BESHStat.Excel.Common.Tests.PortableMultivariateTransportTests.ActualPcaRetainsEveryComponentBiplotAndNonconsecutiveAdmittedRowIdentity",
+              "outcome": "Passed",
+              "trx": ".beshstat-review/04A73/run-20261203/verification/candidate13/BESHStat.Excel.Common.Tests.vbproj.trx"
+            }
+          ]
+        }
+      ],
+      "internal_model_disposition": "NOT_APPLICABLE: full internal calculation/model state is not a wire boundary",
+      "host_disposition": "DEFERRED_HOST: native Excel/COM/browser/Office/Mac rendering NOT_RUN",
+      "source_audit_is_execution_evidence": false,
+      "producer_source_sha256": "1267d961b743207f254b579dfba243e2105e1810c4f859984fcd39277b904067",
+      "execution_status": "EXECUTED_IN_SELECTED_RECEIPTS"
+    },
+    {
+      "id": "survival.km",
+      "producer_path": "BESHStat.Core/src/Graphics/KaplanMeierSeriesGeometry.vb",
+      "producer_symbol": "KaplanMeierSeriesGeometry",
+      "disposition": "ADDED_COMPATIBLE",
+      "boundary": "Actual KaplanMeierSurvival.PlotData -> KaplanMeierPlotData",
+      "representation_scope": "Stored prepared matrix roles/sample/censor placement are transported; existing renderer slot ordinals are not relabeled physical worksheet rows.",
+      "schemas": [
+        "beshstat.plot.kaplan-meier"
+      ],
+      "test_references": [
+        {
+          "path": "BESHStat.Excel.Common.Tests/src/PortableSurvivalControlTransportTests.vb",
+          "identity_suffix": "PortableSurvivalControlTransportTests.ActualKaplanMeierCalculationFeedsTheSamePerPhaseGeometry",
+          "source_exists": true,
+          "method_exists": true,
+          "executed_identities": [
+            {
+              "identity": "BESHStat.Excel.Common.Tests.PortableSurvivalControlTransportTests.ActualKaplanMeierCalculationFeedsTheSamePerPhaseGeometry | ActualKaplanMeierCalculationFeedsTheSamePerPhaseGeometry (0.05,False)",
+              "method": "BESHStat.Excel.Common.Tests.PortableSurvivalControlTransportTests.ActualKaplanMeierCalculationFeedsTheSamePerPhaseGeometry",
+              "outcome": "Passed",
+              "trx": ".beshstat-review/04A73/run-20261203/verification/candidate13/BESHStat.Excel.Common.Tests.vbproj.trx"
+            },
+            {
+              "identity": "BESHStat.Excel.Common.Tests.PortableSurvivalControlTransportTests.ActualKaplanMeierCalculationFeedsTheSamePerPhaseGeometry | ActualKaplanMeierCalculationFeedsTheSamePerPhaseGeometry (0.05,True)",
+              "method": "BESHStat.Excel.Common.Tests.PortableSurvivalControlTransportTests.ActualKaplanMeierCalculationFeedsTheSamePerPhaseGeometry",
+              "outcome": "Passed",
+              "trx": ".beshstat-review/04A73/run-20261203/verification/candidate13/BESHStat.Excel.Common.Tests.vbproj.trx"
+            },
+            {
+              "identity": "BESHStat.Excel.Common.Tests.PortableSurvivalControlTransportTests.ActualKaplanMeierCalculationFeedsTheSamePerPhaseGeometry | ActualKaplanMeierCalculationFeedsTheSamePerPhaseGeometry (0.1,False)",
+              "method": "BESHStat.Excel.Common.Tests.PortableSurvivalControlTransportTests.ActualKaplanMeierCalculationFeedsTheSamePerPhaseGeometry",
+              "outcome": "Passed",
+              "trx": ".beshstat-review/04A73/run-20261203/verification/candidate13/BESHStat.Excel.Common.Tests.vbproj.trx"
+            },
+            {
+              "identity": "BESHStat.Excel.Common.Tests.PortableSurvivalControlTransportTests.ActualKaplanMeierCalculationFeedsTheSamePerPhaseGeometry | ActualKaplanMeierCalculationFeedsTheSamePerPhaseGeometry (0.1,True)",
+              "method": "BESHStat.Excel.Common.Tests.PortableSurvivalControlTransportTests.ActualKaplanMeierCalculationFeedsTheSamePerPhaseGeometry",
+              "outcome": "Passed",
+              "trx": ".beshstat-review/04A73/run-20261203/verification/candidate13/BESHStat.Excel.Common.Tests.vbproj.trx"
+            }
+          ]
+        }
+      ],
+      "internal_model_disposition": "NOT_APPLICABLE: full internal calculation/model state is not a wire boundary",
+      "host_disposition": "DEFERRED_HOST: native Excel/COM/browser/Office/Mac rendering NOT_RUN",
+      "source_audit_is_execution_evidence": false,
+      "producer_source_sha256": "0af8810aea2f7a6fe63fde6fe6d1266eae4da1258f2418e8359ae4d082ddf79b",
+      "execution_status": "EXECUTED_IN_SELECTED_RECEIPTS"
+    },
+    {
+      "id": "survival.cox-baseline",
+      "producer_path": "BESHStat.Core/src/Graphics/CoxCurveGeometry.vb",
+      "producer_symbol": "CoxCurveGeometry",
+      "disposition": "NOT_APPLICABLE",
+      "boundary": "CoxCurveGeometry / Cox baseline prepared series (in-process)",
+      "representation_scope": "No full Cox fitted model or new complete baseline-curve wire claimed. Existing numerical preparation/table contracts remain protected; native chart execution is separate.",
+      "schemas": [],
+      "test_references": [
+        {
+          "path": "BESHStat.Excel.Common.Tests/src/SurvivalControlChartPresentationTests.vb",
+          "identity_suffix": "SurvivalControlChartPresentationTests.ActualCoxResidualBlocksAndFirstStratumCurvesRemainAccepted",
+          "source_exists": true,
+          "method_exists": true,
+          "executed_identities": []
+        },
+        {
+          "path": "BESHStatNG.Test/src/Charts/SurvivalControlChartAdapterTests.vb",
+          "identity_suffix": "SurvivalControlChartAdapterTests.ShippingILConsumesKMAndCoxAtOriginalPhases",
+          "source_exists": true,
+          "method_exists": true,
+          "executed_identities": []
+        }
+      ],
+      "internal_model_disposition": "NOT_APPLICABLE: full internal calculation/model state is not a wire boundary",
+      "host_disposition": "DEFERRED_HOST: native Excel/COM/browser/Office/Mac rendering NOT_RUN",
+      "source_audit_is_execution_evidence": false,
+      "producer_source_sha256": "dff5ec6e3b10c8bbb511915c8e08afdb1f5c5f24088e1e963abc0a531b3cf8a5",
+      "execution_status": "NOT_RUN_IN_SELECTED_RECEIPTS"
+    },
+    {
+      "id": "survival.cox-residual-disabled",
+      "producer_path": "BESHStat.Excel.Common/src/Results/CoxResidualPlotAvailability.vb",
+      "producer_symbol": "CoxResidualPlotAvailability",
+      "disposition": "DEFERRED_HOST",
+      "boundary": "CoxResidualPlotAvailability",
+      "representation_scope": "Residual UI remains deliberately disabled. No transport changes activate it or certify native residual charts.",
+      "schemas": [],
+      "test_references": [],
+      "internal_model_disposition": "NOT_APPLICABLE: disabled native workflow is not an enabled portable handler",
+      "host_disposition": "DEFERRED_HOST: native Excel/COM/browser/Office/Mac rendering NOT_RUN",
+      "source_audit_is_execution_evidence": false,
+      "producer_source_sha256": "8b33a92dffd735e71667289c1d80e3daea997f79318eb8867c804f6b995decf2",
+      "execution_status": "NOT_RUN_IN_SELECTED_RECEIPTS"
+    },
+    {
+      "id": "spc.univariate",
+      "producer_path": "BESHStat.Excel.Common/src/Analysis/SpcUnivariateChartProjectionPolicy.vb",
+      "producer_symbol": "SpcUnivariateChartProjectionPolicy",
+      "disposition": "ADDED_COMPATIBLE",
+      "boundary": "Actual fitted SPC -> SpcUnivariateChartProjectionPolicy -> SpcPanelPresentation",
+      "representation_scope": "Exact prepared series roles/nullable gaps/specification ownership/limit labels. Not a full SpcFitResult/source-axis serialization claim.",
+      "schemas": [
+        "beshstat.plot.spc-panel"
+      ],
+      "test_references": [
+        {
+          "path": "BESHStat.Excel.Common.Tests/src/PortableSurvivalControlTransportTests.vb",
+          "identity_suffix": "PortableSurvivalControlTransportTests.ActualFittedSpcProjectionPreservesSeriesRolesGapsAndSpecificationOwnership",
+          "source_exists": true,
+          "method_exists": true,
+          "executed_identities": [
+            {
+              "identity": "BESHStat.Excel.Common.Tests.PortableSurvivalControlTransportTests.ActualFittedSpcProjectionPreservesSeriesRolesGapsAndSpecificationOwnership | ActualFittedSpcProjectionPreservesSeriesRolesGapsAndSpecificationOwnership (2)",
+              "method": "BESHStat.Excel.Common.Tests.PortableSurvivalControlTransportTests.ActualFittedSpcProjectionPreservesSeriesRolesGapsAndSpecificationOwnership",
+              "outcome": "Passed",
+              "trx": ".beshstat-review/04A73/run-20261203/verification/candidate13/BESHStat.Excel.Common.Tests.vbproj.trx"
+            },
+            {
+              "identity": "BESHStat.Excel.Common.Tests.PortableSurvivalControlTransportTests.ActualFittedSpcProjectionPreservesSeriesRolesGapsAndSpecificationOwnership | ActualFittedSpcProjectionPreservesSeriesRolesGapsAndSpecificationOwnership (1)",
+              "method": "BESHStat.Excel.Common.Tests.PortableSurvivalControlTransportTests.ActualFittedSpcProjectionPreservesSeriesRolesGapsAndSpecificationOwnership",
+              "outcome": "Passed",
+              "trx": ".beshstat-review/04A73/run-20261203/verification/candidate13/BESHStat.Excel.Common.Tests.vbproj.trx"
+            },
+            {
+              "identity": "BESHStat.Excel.Common.Tests.PortableSurvivalControlTransportTests.ActualFittedSpcProjectionPreservesSeriesRolesGapsAndSpecificationOwnership | ActualFittedSpcProjectionPreservesSeriesRolesGapsAndSpecificationOwnership (3)",
+              "method": "BESHStat.Excel.Common.Tests.PortableSurvivalControlTransportTests.ActualFittedSpcProjectionPreservesSeriesRolesGapsAndSpecificationOwnership",
+              "outcome": "Passed",
+              "trx": ".beshstat-review/04A73/run-20261203/verification/candidate13/BESHStat.Excel.Common.Tests.vbproj.trx"
+            },
+            {
+              "identity": "BESHStat.Excel.Common.Tests.PortableSurvivalControlTransportTests.ActualFittedSpcProjectionPreservesSeriesRolesGapsAndSpecificationOwnership | ActualFittedSpcProjectionPreservesSeriesRolesGapsAndSpecificationOwnership (0)",
+              "method": "BESHStat.Excel.Common.Tests.PortableSurvivalControlTransportTests.ActualFittedSpcProjectionPreservesSeriesRolesGapsAndSpecificationOwnership",
+              "outcome": "Passed",
+              "trx": ".beshstat-review/04A73/run-20261203/verification/candidate13/BESHStat.Excel.Common.Tests.vbproj.trx"
+            }
+          ]
+        }
+      ],
+      "internal_model_disposition": "NOT_APPLICABLE: full internal calculation/model state is not a wire boundary",
+      "host_disposition": "DEFERRED_HOST: native Excel/COM/browser/Office/Mac rendering NOT_RUN",
+      "source_audit_is_execution_evidence": false,
+      "producer_source_sha256": "a73f8790060a655ee4e8ea493ba492a42b9c484935e22bcbd43adcc731356bcf",
+      "execution_status": "EXECUTED_IN_SELECTED_RECEIPTS"
+    },
+    {
+      "id": "spc.multivariate",
+      "producer_path": "BESHStat.Excel.Common/src/Analysis/SpcMultivariateChartProjectionPolicy.vb",
+      "producer_symbol": "SpcMultivariateChartProjectionPolicy",
+      "disposition": "ADDED_COMPATIBLE",
+      "boundary": "Actual multivariate Fit -> SpcMultivariateChartProjectionPolicy.Prepare(...).ProjectSeries -> SpcPanelPresentation",
+      "representation_scope": "Actual fitted engines feed the existing shared rendering panel boundary; exact series roles/gaps/labels/bits verified by owning route test. This is not a full multivariate fitted-model or physical source-axis wire claim.",
+      "schemas": [
+        "beshstat.plot.spc-panel"
+      ],
+      "test_references": [
+        {
+          "path": "BESHStat.Excel.Common.Tests/src/PortableSpcMultivariateTransportTests.vb",
+          "identity_suffix": "PortableSpcMultivariateTransportTests.ActualMultivariateFitProjectionAndPanelIntentRetainRolesAndGaps",
+          "source_exists": true,
+          "method_exists": true,
+          "executed_identities": [
+            {
+              "identity": "BESHStat.Excel.Common.Tests.PortableSpcMultivariateTransportTests.ActualMultivariateFitProjectionAndPanelIntentRetainRolesAndGaps | ActualMultivariateFitProjectionAndPanelIntentRetainRolesAndGaps (1)",
+              "method": "BESHStat.Excel.Common.Tests.PortableSpcMultivariateTransportTests.ActualMultivariateFitProjectionAndPanelIntentRetainRolesAndGaps",
+              "outcome": "Passed",
+              "trx": ".beshstat-review/04A73/run-20261203/verification/candidate13/BESHStat.Excel.Common.Tests.vbproj.trx"
+            },
+            {
+              "identity": "BESHStat.Excel.Common.Tests.PortableSpcMultivariateTransportTests.ActualMultivariateFitProjectionAndPanelIntentRetainRolesAndGaps | ActualMultivariateFitProjectionAndPanelIntentRetainRolesAndGaps (2)",
+              "method": "BESHStat.Excel.Common.Tests.PortableSpcMultivariateTransportTests.ActualMultivariateFitProjectionAndPanelIntentRetainRolesAndGaps",
+              "outcome": "Passed",
+              "trx": ".beshstat-review/04A73/run-20261203/verification/candidate13/BESHStat.Excel.Common.Tests.vbproj.trx"
+            },
+            {
+              "identity": "BESHStat.Excel.Common.Tests.PortableSpcMultivariateTransportTests.ActualMultivariateFitProjectionAndPanelIntentRetainRolesAndGaps | ActualMultivariateFitProjectionAndPanelIntentRetainRolesAndGaps (4)",
+              "method": "BESHStat.Excel.Common.Tests.PortableSpcMultivariateTransportTests.ActualMultivariateFitProjectionAndPanelIntentRetainRolesAndGaps",
+              "outcome": "Passed",
+              "trx": ".beshstat-review/04A73/run-20261203/verification/candidate13/BESHStat.Excel.Common.Tests.vbproj.trx"
+            },
+            {
+              "identity": "BESHStat.Excel.Common.Tests.PortableSpcMultivariateTransportTests.ActualMultivariateFitProjectionAndPanelIntentRetainRolesAndGaps | ActualMultivariateFitProjectionAndPanelIntentRetainRolesAndGaps (3)",
+              "method": "BESHStat.Excel.Common.Tests.PortableSpcMultivariateTransportTests.ActualMultivariateFitProjectionAndPanelIntentRetainRolesAndGaps",
+              "outcome": "Passed",
+              "trx": ".beshstat-review/04A73/run-20261203/verification/candidate13/BESHStat.Excel.Common.Tests.vbproj.trx"
+            },
+            {
+              "identity": "BESHStat.Excel.Common.Tests.PortableSpcMultivariateTransportTests.ActualMultivariateFitProjectionAndPanelIntentRetainRolesAndGaps | ActualMultivariateFitProjectionAndPanelIntentRetainRolesAndGaps (0)",
+              "method": "BESHStat.Excel.Common.Tests.PortableSpcMultivariateTransportTests.ActualMultivariateFitProjectionAndPanelIntentRetainRolesAndGaps",
+              "outcome": "Passed",
+              "trx": ".beshstat-review/04A73/run-20261203/verification/candidate13/BESHStat.Excel.Common.Tests.vbproj.trx"
+            },
+            {
+              "identity": "BESHStat.Excel.Common.Tests.PortableSpcMultivariateTransportTests.ActualMultivariateFitProjectionAndPanelIntentRetainRolesAndGaps | ActualMultivariateFitProjectionAndPanelIntentRetainRolesAndGaps (5)",
+              "method": "BESHStat.Excel.Common.Tests.PortableSpcMultivariateTransportTests.ActualMultivariateFitProjectionAndPanelIntentRetainRolesAndGaps",
+              "outcome": "Passed",
+              "trx": ".beshstat-review/04A73/run-20261203/verification/candidate13/BESHStat.Excel.Common.Tests.vbproj.trx"
+            }
+          ]
+        }
+      ],
+      "internal_model_disposition": "NOT_APPLICABLE: full internal calculation/model state is not a wire boundary",
+      "host_disposition": "DEFERRED_HOST: native Excel/COM/browser/Office/Mac rendering NOT_RUN",
+      "source_audit_is_execution_evidence": false,
+      "producer_source_sha256": "608e78a7885ea9eb3198f6f0dd6eaf839a2591f34cb41bc8898eebb1cdaf5d28",
+      "execution_status": "EXECUTED_IN_SELECTED_RECEIPTS"
+    },
+    {
+      "id": "host.native-rendering",
+      "producer_path": "BESHstatNG/src/Graphics/NormalPlot.vb",
+      "producer_symbol": "addChartAt",
+      "disposition": "DEFERRED_HOST",
+      "boundary": "Actual chart/control adapters",
+      "representation_scope": "Excel chart allocation/styling/ownership/camera, Office/browser/Mac and native callbacks remain OWNER_PENDING/NOT_RUN; four registered handlers/two IDs do not enable all catalog methods.",
+      "schemas": [],
+      "test_references": [],
+      "internal_model_disposition": "NOT_APPLICABLE: full internal calculation/model state is not a wire boundary",
+      "host_disposition": "DEFERRED_HOST: native Excel/COM/browser/Office/Mac rendering NOT_RUN",
+      "source_audit_is_execution_evidence": false,
+      "producer_source_sha256": "434fa21ef6b5c6ddcb85415ea4e4d612009e3df28329ae2475abcf9debd72113",
+      "execution_status": "NOT_RUN_IN_SELECTED_RECEIPTS"
+    }
+  ],
+  "trx_pins": [
+    {
+      "path": ".beshstat-review/04A73/run-20261203/verification/candidate13/BESHStat.Excel.Common.Tests.vbproj.trx",
+      "sha256": "0797898d9c8a87798283a209ae2dbe2ad362dd56367c3c995c9c1b1109eb5678",
+      "bytes": 243297
+    },
+    {
+      "path": ".beshstat-review/04A73/run-20261203/verification/candidate13/Execution.Tests.csproj.trx",
+      "sha256": "11bbbaa6071660fc48d173f7c631dfb723e42a94c74d902a686d7128d75d6628",
+      "bytes": 5575
+    }
+  ],
+  "explicit_gate_issues": [
+    {
+      "id": "interval-null-element-grammar",
+      "status": "VERIFIED_PASS",
+      "owning_test": "PortableIntervalTransportTests.NullDuplicatesAndUnavailableBitsAreNotInventedInference",
+      "executed_identities": [
+        {
+          "identity": "BESHStat.Excel.Common.Tests.PortableIntervalTransportTests.NullDuplicatesAndUnavailableBitsAreNotInventedInference | NullDuplicatesAndUnavailableBitsAreNotInventedInference",
+          "method": "BESHStat.Excel.Common.Tests.PortableIntervalTransportTests.NullDuplicatesAndUnavailableBitsAreNotInventedInference",
+          "outcome": "Passed",
+          "trx": ".beshstat-review/04A73/run-20261203/verification/candidate13/BESHStat.Excel.Common.Tests.vbproj.trx"
+        }
+      ]
+    },
+    {
+      "id": "multivariate-leaf-axis-losslessness",
+      "status": "VERIFIED_PASS",
+      "owning_test": "PortableMultivariateTransportTests.LeafOrdinalTransportRequiresTheExistingObservationsAxisWithoutNormalizingKnownFields",
+      "executed_identities": [
+        {
+          "identity": "BESHStat.Excel.Common.Tests.PortableMultivariateTransportTests.LeafOrdinalTransportRequiresTheExistingObservationsAxisWithoutNormalizingKnownFields | LeafOrdinalTransportRequiresTheExistingObservationsAxisWithoutNormalizingKnownFields",
+          "method": "BESHStat.Excel.Common.Tests.PortableMultivariateTransportTests.LeafOrdinalTransportRequiresTheExistingObservationsAxisWithoutNormalizingKnownFields",
+          "outcome": "Passed",
+          "trx": ".beshstat-review/04A73/run-20261203/verification/candidate13/BESHStat.Excel.Common.Tests.vbproj.trx"
+        }
+      ]
+    },
+    {
+      "id": "multivariate-spc-owning-producer-transport",
+      "status": "VERIFIED_PASS",
+      "owning_test": "PortableSpcMultivariateTransportTests.ActualMultivariateFitProjectionAndPanelIntentRetainRolesAndGaps",
+      "executed_identities": [
+        {
+          "identity": "BESHStat.Excel.Common.Tests.PortableSpcMultivariateTransportTests.ActualMultivariateFitProjectionAndPanelIntentRetainRolesAndGaps | ActualMultivariateFitProjectionAndPanelIntentRetainRolesAndGaps (1)",
+          "method": "BESHStat.Excel.Common.Tests.PortableSpcMultivariateTransportTests.ActualMultivariateFitProjectionAndPanelIntentRetainRolesAndGaps",
+          "outcome": "Passed",
+          "trx": ".beshstat-review/04A73/run-20261203/verification/candidate13/BESHStat.Excel.Common.Tests.vbproj.trx"
+        },
+        {
+          "identity": "BESHStat.Excel.Common.Tests.PortableSpcMultivariateTransportTests.ActualMultivariateFitProjectionAndPanelIntentRetainRolesAndGaps | ActualMultivariateFitProjectionAndPanelIntentRetainRolesAndGaps (2)",
+          "method": "BESHStat.Excel.Common.Tests.PortableSpcMultivariateTransportTests.ActualMultivariateFitProjectionAndPanelIntentRetainRolesAndGaps",
+          "outcome": "Passed",
+          "trx": ".beshstat-review/04A73/run-20261203/verification/candidate13/BESHStat.Excel.Common.Tests.vbproj.trx"
+        },
+        {
+          "identity": "BESHStat.Excel.Common.Tests.PortableSpcMultivariateTransportTests.ActualMultivariateFitProjectionAndPanelIntentRetainRolesAndGaps | ActualMultivariateFitProjectionAndPanelIntentRetainRolesAndGaps (4)",
+          "method": "BESHStat.Excel.Common.Tests.PortableSpcMultivariateTransportTests.ActualMultivariateFitProjectionAndPanelIntentRetainRolesAndGaps",
+          "outcome": "Passed",
+          "trx": ".beshstat-review/04A73/run-20261203/verification/candidate13/BESHStat.Excel.Common.Tests.vbproj.trx"
+        },
+        {
+          "identity": "BESHStat.Excel.Common.Tests.PortableSpcMultivariateTransportTests.ActualMultivariateFitProjectionAndPanelIntentRetainRolesAndGaps | ActualMultivariateFitProjectionAndPanelIntentRetainRolesAndGaps (3)",
+          "method": "BESHStat.Excel.Common.Tests.PortableSpcMultivariateTransportTests.ActualMultivariateFitProjectionAndPanelIntentRetainRolesAndGaps",
+          "outcome": "Passed",
+          "trx": ".beshstat-review/04A73/run-20261203/verification/candidate13/BESHStat.Excel.Common.Tests.vbproj.trx"
+        },
+        {
+          "identity": "BESHStat.Excel.Common.Tests.PortableSpcMultivariateTransportTests.ActualMultivariateFitProjectionAndPanelIntentRetainRolesAndGaps | ActualMultivariateFitProjectionAndPanelIntentRetainRolesAndGaps (0)",
+          "method": "BESHStat.Excel.Common.Tests.PortableSpcMultivariateTransportTests.ActualMultivariateFitProjectionAndPanelIntentRetainRolesAndGaps",
+          "outcome": "Passed",
+          "trx": ".beshstat-review/04A73/run-20261203/verification/candidate13/BESHStat.Excel.Common.Tests.vbproj.trx"
+        },
+        {
+          "identity": "BESHStat.Excel.Common.Tests.PortableSpcMultivariateTransportTests.ActualMultivariateFitProjectionAndPanelIntentRetainRolesAndGaps | ActualMultivariateFitProjectionAndPanelIntentRetainRolesAndGaps (5)",
+          "method": "BESHStat.Excel.Common.Tests.PortableSpcMultivariateTransportTests.ActualMultivariateFitProjectionAndPanelIntentRetainRolesAndGaps",
+          "outcome": "Passed",
+          "trx": ".beshstat-review/04A73/run-20261203/verification/candidate13/BESHStat.Excel.Common.Tests.vbproj.trx"
+        }
+      ]
+    },
+    {
+      "id": "distribution-profile-expansion",
+      "status": "VERIFIED_PASS",
+      "owning_test": "PortableDistributionTransportTests.ActualPairedCoreDifferencesRetainFirstMinusSecondAndPhysicalSourceRows",
+      "executed_identities": [
+        {
+          "identity": "BESHStat.Excel.Common.Tests.PortableDistributionTransportTests.ActualPairedCoreDifferencesRetainFirstMinusSecondAndPhysicalSourceRows | ActualPairedCoreDifferencesRetainFirstMinusSecondAndPhysicalSourceRows",
+          "method": "BESHStat.Excel.Common.Tests.PortableDistributionTransportTests.ActualPairedCoreDifferencesRetainFirstMinusSecondAndPhysicalSourceRows",
+          "outcome": "Passed",
+          "trx": ".beshstat-review/04A73/run-20261203/verification/candidate13/BESHStat.Excel.Common.Tests.vbproj.trx"
+        }
+      ]
+    }
+  ],
+  "scope_exclusions": [
+    "Full KDE density-body calculation graph is internal; selected connector facts are covered separately by old and new portable schemas.",
+    "CDF numerical preparation is host-free internal state; no full CDF wire claim is made. Existing owning managed preparation/constant empirical behavior remains protected.",
+    "Complete fitted Cox/raw residual work graphs are not exported by these profiles; existing first-stratum baseline geometry/preparation is protected in process. Native disabled residual workflow remains disabled.",
+    "Generic multi-group standard box internals are not implicitly exported; full paired one-group box snapshot and default-off existing control/command contracts are separately covered.",
+    "Native Excel/COM/browser/Mac/Office/camera execution stays OWNER_PENDING / NOT_RUN."
+  ],
+  "execution_qualification": "Precommit focused selections only in this tracked snapshot. Definitive postcommit five-project receipts and final commit/tree are in the private review; no overlapping rerun totals are added.",
+  "definitive_receipt": ".beshstat-review/04A73/run-20261203/analysis/final-census-summary.json"
+}

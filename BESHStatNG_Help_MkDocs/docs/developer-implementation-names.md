@@ -7,3 +7,12 @@ Managed clients must update code/reflection references and recompile. Assembly n
 Scientific names such as ICC11, NB2 and AR1, genuine protocol versions and historical fixture/evidence identities remain meaningful. No old-name forwarding types are supplied. The repository architecture naming guide and private review symbol/path map provide the full migration crosswalk.
 
 Validation is managed Debug scope only. Native add-in loading, Excel chart rendering and old saved-data checks remain owner tasks. This maintenance change makes no new scientific or host availability claim.
+
+Typed output transport is opt-in. `PortableOutputCodec` uses stable versioned IDs
+independent of these CLR names. It retains table scalar types and IEEE bits,
+including tiny stored p-values, negative zero and explicit unavailable values;
+chart profiles carry stored geometry and metadata without recalculation. Existing
+raw DataContract and Office output formats remain unchanged. A serialized result
+does not enable a method in Office or certify a browser/WASM runtime. The repository
+architecture guide `docs/architecture/typed-output-contracts.md` and its coverage
+matrix distinguish supported profiles, internal/legacy data and deferred host work.

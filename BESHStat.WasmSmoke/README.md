@@ -25,4 +25,13 @@ Node's built-in test runner executes `.test.cjs` tests; these do not appear in M
 
 ## Future maintenance
 
+Managed typed-contract checks use the current Core/Common project references and
+the passive portableOutputContracts.mjs / portableStatisticalContracts.mjs
+readers. Tests consume actual emitted fixtures and inspect types, bits, identities,
+diagnostics and geometry without a host. See
+[typed output contracts](../docs/architecture/typed-output-contracts.md).
+An ordinary Debug/NoRestore Blazor build is compile evidence only. Browser,
+WASM-runtime, Office and native rendering checks require separate authorization;
+these modules do not register or activate new commands.
+
 Keep this project intentionally small: statistical/WASM compatibility, bridge regression fixtures and early interoperability experiments. Recent portable statistical/graphics projections can be exercised here for runtime compatibility where appropriate, but their existence does not supply an Office chart renderer or new enabled Office methods. The production-oriented four-tab workspace, capability-aware Ribbon, read-only model builders, persisted Options and guarded ANOVA/KW writer belong in `BESHStat.OfficeAddin`. Maintain separate manifests/ports and run both hosts during cross-platform regression work.
