@@ -1,0 +1,197 @@
+// Opt-in data reader. This module does not register commands or load a host/runtime.
+const limit = 8388608;
+function requireValue(ok, message) { if (!ok) throw new TypeError(message); }
+function fields(value, names) {
+    requireValue(value !== null && typeof value === 'object' && !Array.isArray(value) && names.every(k => Object.hasOwn(value, k)), 'Missing required record fields');
+}
+const hasText = value => /[^\u0009-\u000D\u0020\u0085\u00A0\u1680\u2000-\u200A\u2028\u2029\u202F\u205F\u3000]/.test(value);
+function text(value) {
+    requireValue(typeof value === 'string' && value.length <= limit, 'Invalid encoded text');
+    const bytes = atob(value);
+    requireValue(bytes.length % 2 === 0 && btoa(bytes) === value, 'Invalid UTF-16 encoding');
+    let result = '';
+    for (let i = 0; i < bytes.length; i += 2) result += String.fromCharCode(bytes.charCodeAt(i) | bytes.charCodeAt(i + 1) << 8);
+    return result;
+}
+function floating(bits, width) {
+    requireValue(typeof bits === 'string' && new RegExp(`^[0-9A-F]{${width * 2}}$`).test(bits), 'Invalid float bits');
+    const data = new DataView(new ArrayBuffer(width));
+    for (let i = 0; i < width; i++) data.setUint8(i, parseInt(bits.slice(i * 2, i * 2 + 2), 16));
+    return width === 8 ? data.getFloat64(0, false) : data.getFloat32(0, false);
+}
+export { text as decodeContractText, floating as decodeContractBits, object as parseContract, requireValue as validateContract, scalar as decodeContractScalar };
+function scalar(cell) {
+    fields(cell, ['kind', 'data']);
+    requireValue(cell && typeof cell.kind === 'string' && Object.hasOwn(cell, 'data'), 'Missing cell');
+    const { kind, data } = cell;
+    if (kind === 'null') { requireValue(data === null, 'Invalid null'); return { kind, value: null }; }
+    if (kind === 'string') return { kind, value: text(data) };
+    if (kind === 'double' || kind === 'single') return { kind, bits: data, value: floating(data, kind === 'double' ? 8 : 4) };
+    if (kind === 'boolean') { requireValue(data === 'true' || data === 'false', 'Invalid Boolean'); return { kind, value: data === 'true' }; }
+    const integer = { sbyte: [-128n, 127n], byte: [0n, 255n], int16: [-32768n, 32767n], uint16: [0n, 65535n], int32: [-2147483648n, 2147483647n], uint32: [0n, 4294967295n], int64: [-(1n << 63n), (1n << 63n) - 1n], uint64: [0n, (1n << 64n) - 1n] };
+    if (Object.hasOwn(integer, kind)) {
+        requireValue(typeof data === 'string' && /^(0|-[1-9][0-9]*|[1-9][0-9]*)$/.test(data) && data.length <= 20, 'Invalid integer');
+        const value = BigInt(data), [lo, hi] = integer[kind];
+        requireValue(value >= lo && value <= hi, 'Integer range');
+        return { kind, value }; // BigInt retains width/range without binary64 coercion.
+    }
+    if (kind === 'decimal') {
+        requireValue(typeof data === 'string' && /^[0-9A-F]{32}$/.test(data), 'Invalid decimal bits');
+        const flags = parseInt(data.slice(24), 16);
+        requireValue((flags & 0x7f00ffff) === 0 && ((flags >>> 16) & 255) <= 28, 'Invalid decimal flags');
+        return { kind, bits: data }; // Decimal is retained exactly; no approximate JS Number projection.
+    }
+    throw new TypeError('Unsupported scalar kind');
+}
+function object(json, schema) {
+    requireValue(typeof json === 'string' && json.length <= limit && new TextEncoder().encode(json).length <= limit, 'Payload limit');
+    checkStructure(json);
+    const root = JSON.parse(json);
+    fields(root, ['schema', 'version', 'textEncoding']);
+    requireValue(root && root.schema === schema && root.version === 1 && root.textEncoding === 'utf16le-base64', 'Unsupported contract');
+    return root;
+}
+function checkStructure(json) {
+    // Validate depth and duplicate keys before JSON.parse can erase duplicates.
+    let i = 0, nodes = 0;
+    const ws = () => { while (i < json.length && /[ \t\r\n]/.test(json[i])) i++; };
+    const string = () => {
+        const start = i++;
+        while (i < json.length) {
+            if (json[i++] === '"') return JSON.parse(json.slice(start, i));
+            if (json[i - 1] === '\\') i++;
+        }
+        throw new TypeError('Unterminated string');
+    };
+    const value = depth => {
+        requireValue(depth <= 32 && ++nodes <= 1500000, 'Depth/node limit'); ws();
+        if (json[i] === '{') {
+            i++; ws(); const seen = new Set();
+            if (json[i] === '}') { i++; return; }
+            while (true) {
+                requireValue(json[i] === '"', 'Object key'); const key = string();
+                requireValue(key !== '__type' && !seen.has(key), 'Duplicate key or CLR type hint'); seen.add(key); ws();
+                requireValue(json[i++] === ':', 'Missing colon'); value(depth + 1); ws();
+                const next = json[i++]; if (next === '}') return;
+                requireValue(next === ',', 'Object separator'); ws();
+            }
+        }
+        if (json[i] === '[') {
+            i++; ws(); if (json[i] === ']') { i++; return; }
+            while (true) { value(depth + 1); ws(); const next = json[i++]; if (next === ']') return; requireValue(next === ',', 'Array separator'); }
+        }
+        if (json[i] === '"') { string(); return; }
+        const token = /^(?:true|false|null|-?(?:0|[1-9][0-9]*)(?:\.[0-9]+)?(?:[eE][+-]?[0-9]+)?)/.exec(json.slice(i));
+        requireValue(token !== null, 'Invalid JSON value'); i += token[0].length;
+    };
+    value(1); ws(); requireValue(i === json.length, 'Trailing JSON');
+}
+export function readDocument(json) {
+    const root = object(json, 'beshstat.output.document');
+    fields(root, ['artifacts']);
+    requireValue(Array.isArray(root.artifacts) && root.artifacts.length <= 1024, 'Artifact limit');
+    let cells = 0, metadata = 0;
+    const ids = new Set();
+    return root.artifacts.map(a => {
+        fields(a, ['id', 'kind', 'caption', 'table', 'diagnostic', 'reference']);
+        const id = text(a.id), caption = text(a.caption);
+        requireValue(hasText(id) && !ids.has(id), 'Artifact identity'); ids.add(id);
+        if (a.kind === 'table') {
+            const t = a.table;
+            fields(t, ['rows', 'columns', 'values', 'titleRows', 'headerTopRows', 'headerLeftColumns', 'footerRows', 'isResultTable', 'pvalueColumns', 'pvalueCells']);
+            requireValue(t && a.diagnostic === null && a.reference === null && Number.isInteger(t.rows) && Number.isInteger(t.columns) && t.rows >= 0 && t.columns >= 0 && t.rows <= 100000 && t.columns <= 100000 && Array.isArray(t.values) && t.rows * t.columns === t.values.length && (cells += t.values.length) <= 100000, 'Table shape/limit');
+            for (const k of ['titleRows', 'headerTopRows', 'headerLeftColumns', 'footerRows']) requireValue(Number.isInteger(t[k]) && t[k] >= 0, 'Table metadata');
+            requireValue(t.titleRows + t.headerTopRows + t.footerRows <= t.rows && t.headerLeftColumns <= t.columns && typeof t.isResultTable === 'boolean' && Array.isArray(t.pvalueColumns) && Array.isArray(t.pvalueCells) && t.pvalueColumns.length <= 100000 && t.pvalueCells.length <= 100000 && (metadata += t.pvalueColumns.length + t.pvalueCells.length) <= 400000, 'Table annotations');
+            const int32 = n => Number.isInteger(n) && n >= -2147483648 && n <= 2147483647;
+            requireValue(t.pvalueColumns.every(int32) && t.pvalueCells.every(p => { fields(p, ['row', 'column']); return int32(p.row) && int32(p.column); }), 'P-value annotations');
+            return { id, caption, kind: a.kind, table: { rows: t.rows, columns: t.columns, titleRows: t.titleRows, headerTopRows: t.headerTopRows, headerLeftColumns: t.headerLeftColumns, footerRows: t.footerRows, isResultTable: t.isResultTable, pvalueColumns: [...t.pvalueColumns], pvalueCells: t.pvalueCells.map(p => ({ row: p.row, column: p.column })), values: t.values.map(scalar) } };
+        }
+        if (a.kind === 'diagnostic') {
+            const d = a.diagnostic;
+            fields(d, ['severity', 'code', 'message', 'fieldPath']);
+            requireValue(d && caption === '' && a.table === null && a.reference === null && (d.severity === 1 || d.severity === 2), 'Diagnostic');
+            const decoded = { severity: d.severity, code: text(d.code), message: text(d.message), fieldPath: text(d.fieldPath) };
+            requireValue(hasText(decoded.code) && hasText(decoded.message), 'Empty diagnostic');
+            return { id, caption, kind: a.kind, diagnostic: decoded };
+        }
+        if (a.kind === 'plot') {
+            fields(a.reference, ['key', 'purpose', 'description']);
+            requireValue(a.reference && a.table === null && a.diagnostic === null, 'Plot reference');
+            const reference = { key: text(a.reference.key), purpose: text(a.reference.purpose), description: text(a.reference.description) };
+            requireValue(hasText(reference.key) && hasText(reference.purpose), 'Empty plot reference');
+            return { id, caption, kind: a.kind, reference };
+        }
+        throw new TypeError('Unsupported artifact');
+    });
+}
+export function readPlot(json) {
+    const root = object(json, 'beshstat.plot.scatter'); fields(root, ['plot']); const p = root.plot;
+    fields(p, ['key', 'title', 'xTitle', 'yTitle', 'diagnostic', 'available', 'logarithmic', 'series', 'xmin', 'xmax', 'xmajor', 'ymin', 'ymax', 'ymajor']);
+    requireValue(p && Array.isArray(p.series) && p.series.length <= 1024 && typeof p.available === 'boolean' && typeof p.logarithmic === 'boolean', 'Invalid plot');
+    const result = { key: text(p.key), title: text(p.title), xTitle: text(p.xTitle), yTitle: text(p.yTitle), diagnostic: text(p.diagnostic), available: p.available, logarithmic: p.logarithmic };
+    for (const k of ['xmin', 'xmax', 'xmajor', 'ymin', 'ymax', 'ymajor']) { result[k] = floating(p[k], 8); result[k + 'Bits'] = p[k]; }
+    let count = 0, metadata = 0;
+    result.series = p.series.map(s => {
+        fields(s, ['name', 'x', 'y', 'labels', 'markers', 'connect', 'color', 'dashed', 'emphasis']);
+        requireValue(s && Array.isArray(s.x) && Array.isArray(s.y) && Array.isArray(s.labels) && s.x.length > 0 && s.x.length === s.y.length && (s.labels.length === 0 || s.labels.length === s.x.length) && (count += s.x.length) <= 100000 && (metadata += s.labels.length) <= 400000, 'Series shape/limit');
+        requireValue(typeof s.markers === 'boolean' && typeof s.connect === 'boolean' && (s.markers || s.connect) && typeof s.dashed === 'boolean' && typeof s.emphasis === 'boolean' && Number.isInteger(s.color) && s.color >= 0 && s.color <= 0xffffff, 'Series style');
+        const x = s.x.map(b => floating(b, 8)), y = s.y.map(b => floating(b, 8));
+        requireValue(x.every(Number.isFinite) && y.every(Number.isFinite), 'Nonfinite geometry');
+        return { name: text(s.name), x, y, xBits: [...s.x], yBits: [...s.y], labels: s.labels.map(text), markers: s.markers, connect: s.connect, color: s.color, dashed: s.dashed, emphasis: s.emphasis };
+    });
+    if (result.available) {
+        requireValue(result.series.length > 0 && [result.xmin, result.xmax, result.xmajor, result.ymin, result.ymax, result.ymajor].every(Number.isFinite) && result.xmin < result.xmax && result.ymin < result.ymax && result.xmajor > 0 && result.ymajor > 0 && (!result.logarithmic || result.xmin > 0), 'Plot axes');
+        requireValue(result.series.every(s => s.x.every(x => x >= result.xmin && x <= result.xmax && (!result.logarithmic || x > 0)) && s.y.every(y => y >= result.ymin && y <= result.ymax)), 'Clipped geometry');
+    } else requireValue(result.series.length === 0, 'Unavailable geometry');
+    return result;
+}
+export function readMcp(json) {
+    const root = object(json, 'beshstat.plot.mcp'); fields(root, ['mcp']); const m = root.mcp;
+    fields(m, ['procedure', 'alpha', 'labels', 'estimates', 'lower', 'upper']);
+    requireValue(m && Array.isArray(m.labels) && Array.isArray(m.estimates) && Array.isArray(m.lower) && Array.isArray(m.upper) && m.labels.length > 0 && m.labels.length <= 100000 && m.labels.length === m.estimates.length && m.labels.length === m.lower.length && m.labels.length === m.upper.length, 'MCP shape/limit');
+    return { procedure: m.procedure === null ? null : text(m.procedure), alpha: floating(m.alpha, 8), alphaBits: m.alpha,
+        labels: m.labels.map(label => { fields(label, ['text']); return label.text === null ? null : text(label.text); }),
+        estimates: m.estimates.map(b => floating(b, 8)), lower: m.lower.map(b => floating(b, 8)), upper: m.upper.map(b => floating(b, 8)),
+        estimateBits: [...m.estimates], lowerBits: [...m.lower], upperBits: [...m.upper] };
+}
+export function readDetrendedNormalPlot(json) {
+    const root = object(json, 'beshstat.plot.normal-detrended'); fields(root, ['plot']); const p = root.plot;
+    fields(p, ['available', 'diagnostic', 'scoreMethod', 'lineMethod', 'chartTitle', 'xTitle', 'yTitle', 'sourceOrdinals', 'x', 'delta', 'zeroLineX', 'zeroLineY']);
+    requireValue(p && typeof p.available === 'boolean' && ['x', 'delta', 'zeroLineX', 'zeroLineY', 'sourceOrdinals'].every(k => Array.isArray(p[k])) && p.x.length + p.zeroLineX.length <= 100000 && p.x.length === p.delta.length && p.x.length === p.sourceOrdinals.length && p.zeroLineX.length <= 2 && p.zeroLineY.length <= 2, 'Normal plot shape/limit');
+    const result = { available: p.available, diagnostic: text(p.diagnostic), scoreMethod: text(p.scoreMethod), lineMethod: text(p.lineMethod), chartTitle: text(p.chartTitle), xTitle: text(p.xTitle), yTitle: text(p.yTitle), sourceOrdinals: [...p.sourceOrdinals] };
+    for (const k of ['x', 'delta', 'zeroLineX', 'zeroLineY']) { result[k] = p[k].map(b => floating(b, 8)); result[k + 'Bits'] = [...p[k]]; }
+    requireValue(result.chartTitle === 'Detrended Normal Q-Q Plot' && result.xTitle === 'Observed value (x)' && result.yTitle === 'Signed delta y - yRef(x) (normal-score units)', 'Normal plot captions');
+    if (!p.available) requireValue(p.x.length === 0 && p.delta.length === 0 && p.zeroLineX.length === 0 && p.zeroLineY.length === 0 && p.sourceOrdinals.length === 0, 'Unavailable normal geometry');
+    else {
+        requireValue(p.x.length >= 2 && p.zeroLineX.length === 2 && p.zeroLineY.length === 2 && result.x[0] < result.x.at(-1) && ['Blom', 'Rankit', 'Van Der Waerden'].includes(result.scoreMethod) && ['SPSS', 'OLS', 'R'].includes(result.lineMethod), 'Normal plot policy');
+        const seen = new Set();
+        requireValue(result.x.every((v, i) => Number.isFinite(v) && (i === 0 || v >= result.x[i - 1])) && result.delta.every(Number.isFinite) && p.sourceOrdinals.every(n => { if (!Number.isInteger(n) || n < 0 || n >= p.x.length || seen.has(n)) return false; seen.add(n); return true; }), 'Normal point order');
+        requireValue(p.zeroLineX[0] === p.x[0] && p.zeroLineX[1] === p.x.at(-1) && result.zeroLineY.every(v => v === 0), 'Normal reference');
+    }
+    return result;
+}
+export function readIntervals(json) {
+    const root = object(json, 'beshstat.result.intervals');
+    fields(root, ['items']);
+    requireValue(Array.isArray(root.items) && root.items.length <= 1024, 'Interval count');
+    return root.items.map(item => {
+        if (item === null) return null;
+        fields(item, ['id', 'label', 'diagnostic', 'available', 'estimate', 'lower', 'upper', 'alpha', 'standardError']);
+        requireValue(item && typeof item.available === 'boolean' && Object.hasOwn(item, 'standardError'), 'Interval record');
+        const result = { id: text(item.id), label: text(item.label), diagnostic: text(item.diagnostic), available: item.available };
+        for (const key of ['estimate', 'lower', 'upper', 'alpha']) { result[key] = floating(item[key], 8); result[key + 'Bits'] = item[key]; }
+        result.standardError = item.standardError === null ? null : floating(item.standardError, 8);
+        result.standardErrorBits = item.standardError;
+        return result;
+    });
+}
+export function readMetrics(json) {
+    const root = object(json, 'beshstat.result.metrics'); fields(root, ['metrics']);
+    requireValue(Array.isArray(root.metrics) && root.metrics.length <= 1024, 'Metric count');
+    return root.metrics.map(item => {
+        fields(item, ['name', 'value', 'role', 'unit']);
+        const name = text(item.name);
+        requireValue(hasText(name) && (item.role === 0 || item.role === 1), 'Metric identity/role');
+        return { name, value: floating(item.value, 8), valueBits: item.value, role: item.role, unit: text(item.unit) };
+    });
+}
