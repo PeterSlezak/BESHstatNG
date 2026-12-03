@@ -91,7 +91,19 @@ Public Class NormalRocPlotAdapterTests
             For Each line In {"SPSS", "OLS", "R", "unknown"}
                 Dim actual As New graphics.NormalPlot(values, Nothing), old As New NormalPlotDataReference(DirectCast(values.Clone(), Double()), Nothing)
                 EqualBits(old.compute("unknown"), actual.compute("unknown"))
-                Assert.AreEqual(GraphicsFoundationsCompatibilityTests.ExceptionType(Sub() old.computeRefLIne(line)), GraphicsFoundationsCompatibilityTests.ExceptionType(Sub() actual.computeRefLIne(line)))
+                Dim legacyError = GraphicsFoundationsCompatibilityTests.ExceptionType(Sub() old.computeRefLIne(line))
+                If values.Length = 1 Then
+                    'Preserve the frozen helper's actual refusal while checking the
+                    'authorized per-group constant unavailability in the shipping owner.
+                    Dim expectedLegacyError As Type = If(line = "OLS", GetType(DivideByZeroException), If(line = "R", GetType(ArgumentNullException), Nothing))
+                    Assert.AreEqual(expectedLegacyError, legacyError)
+                    Dim reference = actual.computeRefLIne(line)
+                    Assert.AreEqual(2, reference.GetLength(0)) : Assert.AreEqual(2, reference.GetLength(1))
+                    Assert.IsTrue(Double.IsNaN(reference(0, 1)) AndAlso Double.IsNaN(reference(1, 1)))
+                    Assert.IsFalse(actual.DetrendedSpec().Available)
+                Else
+                    Assert.AreEqual(legacyError, GraphicsFoundationsCompatibilityTests.ExceptionType(Sub() actual.computeRefLIne(line)))
+                End If
             Next
         Next
         Assert.AreEqual(0.05, CDbl(GetType(graphics.ROC).GetMethod("compute").GetParameters()(0).DefaultValue))

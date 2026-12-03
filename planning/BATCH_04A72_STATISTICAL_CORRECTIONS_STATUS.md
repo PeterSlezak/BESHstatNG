@@ -1,6 +1,6 @@
 # Supplemental statistical corrections to accepted 04A.72
 
-Status: 04A72_STATISTICAL_CORRECTIONS_REVIEW_REQUIRED. The owner explicitly accepted
+Status: READY_FOR_04A72_STATISTICAL_CORRECTIONS_SOFTWARE_OWNER_REVIEW. The owner explicitly accepted
 04A.72 and authorized these three corrections. Authenticated clean entry main
 `62a8e5143c1bb860d2dbf36c9502b7a64a2446bc` contains accepted72
 `74545ec6000356f6ea948a9b2316dc73a119d2ab` (parent `b3bb5b837ab3fb15450a72d4a1882284f5c7b2f5`,
@@ -12,7 +12,7 @@ Owner-authorized accepted progress is 78/82 Phase04A and118/233 overall. The che
 plan's77/82 and117/233 overlay is stale relative to explicit owner acceptance.
 This supplement adds no numbered milestone or acceptance and authorizes no73/76/74.
 
-Shapiroâ€“Wilk: direct existing normal-tail evaluation corrects avoidable cancellation.
+Shapiro–Wilk: direct existing normal-tail evaluation corrects avoidable cancellation.
 Original binary64 dataset and p=0 failure are preserved; fresh R4.5.1 obtains
 W=.95492905747488332,p=9.6406770638211072e-37 on identical values. W, coefficients,
 domain and UI/Core eligibility distinctions remain. Existing UDF display policy remains.
@@ -60,3 +60,35 @@ fresh managed census, modern consumers, Help/Node, strict builds, deterministic
 generation and protected exports/wire/fixtures are required against local committed
 source. Exact outcomes and final commit/tree are in the private FEATURE_REPORT and
 machine receipts, not an automatic acceptance. Stop for owner review.
+
+## Definitive software verification receipt
+
+The initial complete run was24502PASS/260FAIL, including one newly obsolete
+singleton-constant exception assertion. Its exact branch now checks unavailable
+geometry while retaining frozen-helper/error/default checks. The18-case owning
+class/constant-adapter prospective run is17PASS/1unchangedROCFAIL. The final
+committed-byte repeat is overlaid only for that one canonical identity, yielding
+the unique reconciled counts below; this is not a second complete full run.
+All production/project and other test blobs remain exact aliases of74f9784d.
+
+All three corrections have passed their independent numerical/source reviews and
+focused shipping-route checks. Both actual Debug solutions and the fresh complete
+managed census execute against committed production/project bytes at
+`74f9784d563cae2f378096fa8d319d3951b8a271`; the final assertion/status follow-up
+changes only the independently bounded singleton test branch and prose. All other
+test blobs and every production/project blob are exact aliases in the private evidence.
+
+Reconciled fresh census: 24,503 PASS / 259 retained FAIL / 24,762 identities; all24,622 historical identities accounted for, 140 added PASS, 1 repaired historical FAIL, no new failure or retirement. Retained raw messages/stacks and exact assertion changes are preserved.
+
+Full Help70methods/100events, all916Node cases, strict latest/versioned MkDocs,
+metadata and deterministic regeneration pass.274exports/1006arguments,DNA,
+43raw payloads and17owning fixtures/508scalar leaves are exact; catalog and5checksums
+pass. Independent replay/manifest/report-equality and final archive integrity are
+included in the private delivery. Detailed command exits, including retained
+nonzero managed/consumer runs, remain in the receipts and are not called all-green.
+
+The software is ready for owner review, not accepted or native-certified. Native
+Excel/COM/UIA/browser/WASM/Mac/Office remain OWNER_PENDING / NOT_RUN; see the private
+NATIVE_OWNER_RETEST.md. General nonconstant zero-mean CV and unrelated retained
+scientific/report cases remain open. No merge/push/tag/new batch or acceptance-count
+advance. Stopped48 and original71/81/82 evidence limits above remain unchanged.
