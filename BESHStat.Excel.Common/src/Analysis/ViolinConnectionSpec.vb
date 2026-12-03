@@ -27,6 +27,13 @@ Imports System.Runtime.Serialization
         <DataMember(Name:="y", Order:=6)> Private yValue As Double?
         <DataMember(Name:="startsSegment", Order:=7)> Private segmentStart As Boolean
 
+        Friend Sub New(groupOrdinal As Integer, groupName As String, groupValueType As String, groupValueText As String,
+                       sourceOrdinals As Integer(), x As Double, y As Double?, startsSegment As Boolean)
+            ordinal = groupOrdinal : label = groupName : valueType = groupValueType : valueText = groupValueText
+            rows = If(sourceOrdinals Is Nothing, Nothing, DirectCast(sourceOrdinals.Clone(), Integer()))
+            xValue = x : yValue = y : segmentStart = startsSegment
+        End Sub
+
         Friend Sub New(anchor As ViolinSummaryAnchor)
             ordinal = anchor.GroupOrdinal : label = anchor.GroupName
             valueType = anchor.GroupValueType : valueText = anchor.GroupValueText
@@ -82,6 +89,10 @@ Imports System.Runtime.Serialization
         <DataMember(Name:="name", Order:=1)> Private nameValue As String
         <DataMember(Name:="points", Order:=2)> Private data As ViolinConnectionPoint()
 
+        Friend Sub New(role As String, name As String, points As ViolinConnectionPoint())
+            roleValue = role : nameValue = name : data = DirectCast(points.Clone(), ViolinConnectionPoint())
+        End Sub
+
         Friend Sub New(path As ViolinSummaryPath)
             Select Case path.Role
                 Case ViolinSummaryRole.Mean : roleValue = "mean" : nameValue = "Group means"
@@ -131,6 +142,10 @@ Imports System.Runtime.Serialization
     Public NotInheritable Class ViolinConnectionSpec
         <DataMember(Name:="version", Order:=0)> Private versionValue As Integer = 1
         <DataMember(Name:="series", Order:=1)> Private data As ViolinConnectionSeries()
+
+        Friend Sub New(series As ViolinConnectionSeries())
+            data = DirectCast(series.Clone(), ViolinConnectionSeries())
+        End Sub
 
         Public Sub New(result As ViolinPlotResult, domain As ViolinPlotDomainData,
                        Optional options As ViolinConnectionOptions = Nothing)

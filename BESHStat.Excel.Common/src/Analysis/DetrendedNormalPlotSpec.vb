@@ -18,7 +18,7 @@ Imports BESHStatNG.Core
     Public NotInheritable Class DetrendedNormalPlotSpec
         Private ReadOnly xData() As Double, deltaData() As Double, zeroLineXData() As Double, zeroLineYData() As Double, ordinalsData() As Integer
 
-        Private Sub New(x() As Double, delta() As Double, zeroLineX() As Double, zeroLineY() As Double, ordinals() As Integer,
+        Friend Sub New(x() As Double, delta() As Double, zeroLineX() As Double, zeroLineY() As Double, ordinals() As Integer,
                         scoreMethod As String, lineMethod As String, diagnostic As String, available As Boolean)
             xData = Copy(x) : deltaData = Copy(delta) : zeroLineXData = Copy(zeroLineX) : zeroLineYData = Copy(zeroLineY)
             ordinalsData = Copy(ordinals)

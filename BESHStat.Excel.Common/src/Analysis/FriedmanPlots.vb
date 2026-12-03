@@ -31,6 +31,10 @@ Imports BESHStatNG.Core.nonparametric
         <DataMember> Private rank As Double
         <DataMember> Private sum As Double
         <DataMember> Private normalized As Double
+        Friend Sub New(ordinal As Integer, label As String, meanRank As Double, sumRank As Double, normalizedX As Double)
+            id = ordinal : caption = label : rank = meanRank : sum = sumRank : normalized = normalizedX
+        End Sub
+
         Friend Sub New(t As FriedmanNemenyiTreatment, domain As Double)
             id = t.Ordinal : caption = t.Label.Replace(Convert.ToChar(13), "␍"c).Replace(Convert.ToChar(10), "␊"c).Replace(Convert.ToChar(9), "␉"c) & " [" & id.ToString(CultureInfo.InvariantCulture) & "]"
             rank = t.MeanRank : sum = t.SumRank : normalized = (rank - 1.0) / (domain - 1.0)
@@ -68,6 +72,10 @@ Imports BESHStatNG.Core.nonparametric
         <DataMember> Private leftValue As Double
         <DataMember> Private rightValue As Double
         <DataMember> Private laneValue As Integer
+        Friend Sub New(members As Integer(), leftRank As Double, rightRank As Double, lane As Integer)
+            ids = DirectCast(members.Clone(), Integer()) : leftValue = leftRank : rightValue = rightRank : laneValue = lane
+        End Sub
+
         Friend Sub New(points As FriedmanRankPoint(), lane As Integer)
             ids = points.Select(Function(p) p.Ordinal).ToArray()
             leftValue = points.First().MeanRank : rightValue = points.Last().MeanRank : laneValue = lane
@@ -114,6 +122,17 @@ Imports BESHStatNG.Core.nonparametric
         <DataMember> Private ties As Boolean?
         <DataMember> Private precisionDisagreement As Boolean
         <DataMember> Private sourceStatusValue As FriedmanNemenyiStatus
+
+        'Restores completed published facts without constructing a comparison graph or layout.
+        Friend Sub New(storedAvailable As Boolean, storedDiagnostic As String, storedMethod As String, storedIdentity As String,
+                       storedAlpha As Double, storedCd As Double?, treatments As Integer, blockCount As Integer, domain As Double,
+                       points As FriedmanRankPoint(), groups As FriedmanRankGroup(), noDiscrimination As Boolean?, hasTies As Boolean?,
+                       disagreement As Boolean, status As FriedmanNemenyiStatus)
+            available = storedAvailable : reason = storedDiagnostic : method = storedMethod : identity = storedIdentity
+            alphaValue = storedAlpha : cdValue = storedCd : count = treatments : blocks = blockCount : domainValue = domain
+            pointsValue = DirectCast(points.Clone(), FriedmanRankPoint()) : groupsValue = DirectCast(groups.Clone(), FriedmanRankGroup())
+            noInformation = noDiscrimination : ties = hasTies : precisionDisagreement = disagreement : sourceStatusValue = status
+        End Sub
 
         Private Sub New()
         End Sub

@@ -10,6 +10,16 @@ Public NotInheritable Class BoxGroupAggregateData
     Private ReadOnly sorted() As Double, raw() As Double, small() As Double, large() As Double
     Private ReadOnly smallFlags() As Boolean, largeFlags() As Boolean
     Private ReadOnly order As NormalPlotObservationOrder
+    'Stored display facts only; no descriptive summary, outlier rule or sorting is evaluated.
+    Friend Sub New(rawValues As Double(), sortedValues As Double(), smallValues As Double(), largeValues As Double(),
+                   lowerFlags As Boolean(), upperFlags As Boolean(), observationOrder As NormalPlotObservationOrder,
+                   q1 As Double, middle As Double, q3 As Double, storedIqr As Double, average As Double, min As Double, max As Double)
+        raw = DirectCast(rawValues.Clone(), Double()) : sorted = DirectCast(sortedValues.Clone(), Double())
+        small = DirectCast(smallValues.Clone(), Double()) : large = DirectCast(largeValues.Clone(), Double())
+        smallFlags = DirectCast(lowerFlags.Clone(), Boolean()) : largeFlags = DirectCast(upperFlags.Clone(), Boolean()) : order = observationOrder
+        N = raw.Length : LQuartile = q1 : Median = middle : UQuartile = q3 : IQR = storedIqr : Mean = average : Minimum = min : Maximum = max
+    End Sub
+
     Friend Sub New(values() As Double)
         raw = DirectCast(values.Clone(), Double())
         sorted = DirectCast(values.Clone(), Double())
@@ -80,6 +90,12 @@ Public NotInheritable Class BoxGroupPlotData
     Public ReadOnly Property UpperWhiskerLength As Double
     Public ReadOnly Property GroupOrdinal As Integer
     Private ReadOnly xs() As Double
+    Friend Sub New(summary As BoxGroupAggregateData, storedSegments As BoxSegmentData, lowerWhisker As Double,
+                   upperWhisker As Double, ordinal As Integer, observationX As Double())
+        Aggregate = summary : Segments = storedSegments : LowerWhiskerLength = lowerWhisker : UpperWhiskerLength = upperWhisker
+        GroupOrdinal = ordinal : xs = DirectCast(observationX.Clone(), Double())
+    End Sub
+
     Friend Sub New(values() As Double, ordinal As Integer, halfWidth As Double)
         Aggregate = BoxPlotDataCore.Aggregate(values)
         GroupOrdinal = ordinal
@@ -97,6 +113,12 @@ End Class
 
 Public NotInheritable Class BoxPlotSeriesData
     Private ReadOnly items() As BoxGroupPlotData, names() As String
+    Private ReadOnly capturedAxis As ChartAxisScaleResult
+    Friend Sub New(groups As BoxGroupPlotData(), labels As String(), axis As ChartAxisScaleResult)
+        items = DirectCast(groups.Clone(), BoxGroupPlotData()) : names = If(labels Is Nothing, Nothing, DirectCast(labels.Clone(), String()))
+        capturedAxis = axis
+    End Sub
+
     Friend Sub New(groups()() As Double, labels() As String, halfWidth As Double)
         names = If(labels Is Nothing, Nothing, DirectCast(labels.Clone(), String()))
         ReDim items(groups.Length - 1)
@@ -121,6 +143,7 @@ Public NotInheritable Class BoxPlotSeriesData
     End Property
     Public ReadOnly Property Axis As ChartAxisScaleResult
         Get
+            If capturedAxis IsNot Nothing Then Return capturedAxis
             Return ChartAxisScalingCore.Compute(items.Min(Function(g) g.Aggregate.Minimum), items.Max(Function(g) g.Aggregate.Maximum))
         End Get
     End Property

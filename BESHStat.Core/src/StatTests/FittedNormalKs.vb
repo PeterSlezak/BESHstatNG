@@ -172,6 +172,10 @@ Public NotInheritable Class FittedNormalKsResult
 End Class
 
 Friend NotInheritable Class FittedNormalKsSummary
+    ''' <summary>Restores stored calibration facts for the explicitly versioned portable contract; performs no calibration.</summary>
+    Friend Sub New(exceedances As Integer, probability As Double, lowerBound As Double, upperBound As Double)
+        Me.Exceedances = exceedances : Me.PValue = probability : Me.Lower = lowerBound : Me.Upper = upperBound
+    End Sub
     Friend Sub New(b As Integer, total As Integer)
         Exceedances = b
         PValue = (b + 1.0R) / (total + 1.0R)

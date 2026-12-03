@@ -1,0 +1,1 @@
+{"schema":"beshstat.plot.kaplan-meier","version":1,"textEncoding":"utf16le-base64","data":{"alpha":"0000000000000000","groupLabels":null,"maximumTimeByGroup":null,"censoredCountByGroup":null,"censorMarkerProbability":null,"censorMarkerTime":null,"lowerConfidenceLimit":null,"upperConfidenceLimit":null,"survivalTime":null,"survivalProbability":null}}

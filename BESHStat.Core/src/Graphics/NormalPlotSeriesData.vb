@@ -12,6 +12,12 @@ Imports System.Collections.Generic
 Public NotInheritable Class NormalPlotObservationOrder
     Private ReadOnly values() As Double, sortedSource() As Integer, sourceSorted() As Integer
 
+    'Restores an already captured permutation without sorting observation values.
+    Friend Sub New(sortedValues As Double(), sortedToSource As Integer(), sourceToSorted As Integer())
+        values = DirectCast(sortedValues.Clone(), Double())
+        sortedSource = DirectCast(sortedToSource.Clone(), Integer()) : sourceSorted = DirectCast(sourceToSorted.Clone(), Integer())
+    End Sub
+
     Public Sub New(input() As Double)
         values = NormalPlotDataCore.SortedCopy(input)
         ReDim sortedSource(values.Length - 1), sourceSorted(values.Length - 1)

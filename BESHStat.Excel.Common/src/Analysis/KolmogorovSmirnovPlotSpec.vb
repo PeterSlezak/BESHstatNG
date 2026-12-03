@@ -48,7 +48,7 @@ Imports BESHStatNG.Excel.Common.ChartPreparation.CdfSeries
     Public NotInheritable Class KolmogorovSmirnovPlotSpec
         Public Const MaximumPoints As Integer = 50000
         Private ReadOnly _series As IReadOnlyList(Of KolmogorovSmirnovPlotSeries)
-        Private Sub New(statistic As KsResult, groupId As String, groupLabel As String, nullMode As String,
+        Friend Sub New(statistic As KsResult, groupId As String, groupLabel As String, nullMode As String,
                         calibrationLabel As String, probability As Double?, title As String, xmin As Double,
                         xmax As Double, series As IEnumerable(Of KolmogorovSmirnovPlotSeries), available As Boolean, diagnostic As String,
                         Optional fitted As FittedNormalKsResult = Nothing)

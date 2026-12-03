@@ -943,4 +943,23 @@
     <Compile Include="src\Charts\CorrespondenceInputRouteTests.vb" />
     <Compile Include="src\Charts\CorrespondenceDestinationTests.vb" />
   </ItemGroup>
+  <ItemGroup>
+    <Compile Include="src\PortableOutputLegacyTests.vb" />
+    <Compile Include="..\BESHStat.Excel.Common.Tests\src\PortableFeatureTransportTests.vb"><Link>PortableCommon\PortableFeatureTransportTests.vb</Link></Compile>
+    <Compile Include="..\BESHStat.Excel.Common.Tests\src\PortableMcpTransportTests.vb"><Link>PortableCommon\PortableMcpTransportTests.vb</Link></Compile>
+    <Compile Include="..\BESHStat.Excel.Common.Tests\src\PortableNormalPlotTransportTests.vb"><Link>PortableCommon\PortableNormalPlotTransportTests.vb</Link></Compile>
+    <Compile Include="..\BESHStat.Excel.Common.Tests\src\PortableCochranTransportTests.vb"><Link>PortableCommon\PortableCochranTransportTests.vb</Link></Compile>
+    <Compile Include="..\BESHStat.Excel.Common.Tests\src\PortableGrubbsTransportTests.vb"><Link>PortableCommon\PortableGrubbsTransportTests.vb</Link></Compile>
+    <Compile Include="..\BESHStat.Excel.Common.Tests\src\PortableKolmogorovSmirnovTransportTests.vb"><Link>PortableCommon\PortableKolmogorovSmirnovTransportTests.vb</Link></Compile>
+    <Compile Include="..\BESHStat.Excel.Common.Tests\src\PortableHistogramTransportTests.vb"><Link>PortableCommon\PortableHistogramTransportTests.vb</Link></Compile>
+    <Compile Include="..\BESHStat.Excel.Common.Tests\src\PortableSurvivalControlTransportTests.vb"><Link>PortableCommon\PortableSurvivalControlTransportTests.vb</Link></Compile>
+    <Compile Include="..\BESHStat.Excel.Common.Tests\src\PortableIntervalTransportTests.vb"><Link>PortableCommon\PortableIntervalTransportTests.vb</Link></Compile>
+    <Compile Include="..\BESHStat.Excel.Common.Tests\src\PortableMultivariateTransportTests.vb"><Link>PortableCommon\PortableMultivariateTransportTests.vb</Link></Compile>
+    <Compile Include="..\BESHStat.Excel.Common.Tests\src\PortableFixtureReaderTests.vb"><Link>PortableCommon\PortableFixtureReaderTests.vb</Link></Compile>
+    <Compile Include="..\BESHStat.Excel.Common.Tests\src\PortableSpcMultivariateTransportTests.vb"><Link>PortableCommon\PortableSpcMultivariateTransportTests.vb</Link></Compile>
+    <Compile Include="..\BESHStat.Excel.Common.Tests\src\PortableDistributionTransportTests.vb"><Link>PortableCommon\PortableDistributionTransportTests.vb</Link></Compile>
+    <Compile Include="..\BESHStat.Excel.Common.Tests\src\PortableFriedmanTransportTests.vb"><Link>PortableCommon\PortableFriedmanTransportTests.vb</Link></Compile>
+    <Compile Include="..\BESHStat.Excel.Common.Tests\src\PortableMetricTransportTests.vb"><Link>PortableCommon\PortableMetricTransportTests.vb</Link></Compile>
+    <Content Include="..\BESHStat.WasmSmoke\tests\fixtures\typed-output\*.json"><Link>TestData\TypedOutput\%(Filename)%(Extension)</Link><CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory></Content>
+  </ItemGroup>
 </Project>

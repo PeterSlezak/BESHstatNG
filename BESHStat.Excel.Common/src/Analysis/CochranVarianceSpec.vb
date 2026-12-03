@@ -10,7 +10,7 @@ Imports BESHStatNG.Core.parametric
     'Original squared units. Both line roles travel with one exact inference result.
     Public NotInheritable Class CochranVarianceSpec
         Private ReadOnly _labels As String()
-        Private Sub New(source As CochranCResult,labels As String(),scale As ChartAxisScaleResult,width As Double,height As Double,diagnostic As String)
+        Friend Sub New(source As CochranCResult,labels As String(),scale As ChartAxisScaleResult,width As Double,height As Double,diagnostic As String)
             Me.Source=source : _labels=DirectCast(labels.Clone(),String()) : Me.Scale=scale : Me.Width=width : Me.Height=height : Me.Diagnostic=diagnostic
         End Sub
         Public ReadOnly Property Source As CochranCResult

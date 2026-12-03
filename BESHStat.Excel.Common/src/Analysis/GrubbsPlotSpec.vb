@@ -11,7 +11,7 @@ Imports System.Linq
 
     ''' <summary>Original-order observation geometry from one stored Grubbs calculation.</summary>
     Public NotInheritable Class GrubbsPlotSpec
-        Private Sub New(result As GrubbsResult, sources As IEnumerable(Of UnivariateObservationSource), plot As StatisticalPlotSpec)
+        Friend Sub New(result As GrubbsResult, sources As IEnumerable(Of UnivariateObservationSource), plot As StatisticalPlotSpec)
             Me.Result = result
             Me.Sources = New ReadOnlyCollection(Of UnivariateObservationSource)(sources.ToArray())
             Me.Plot = plot

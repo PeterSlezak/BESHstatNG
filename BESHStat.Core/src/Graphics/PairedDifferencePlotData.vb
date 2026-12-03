@@ -9,6 +9,14 @@ Imports System.Linq
 Public NotInheritable Class PairedDifferencePlotData
     Private ReadOnly values As Double()
     Private ReadOnly rows As Integer()
+    'Copies completed display facts; does not prepare differences, box summaries or axes.
+    Friend Sub New(completedDifferences As Double(), sourceRows As Integer(), storedLabel As String, storedAvailable As Boolean,
+                   storedDiagnostic As String, storedSeries As BoxPlotSeriesData, storedAxis As ChartAxisScaleResult)
+        values = DirectCast(completedDifferences.Clone(), Double())
+        rows = If(sourceRows Is Nothing, Nothing, DirectCast(sourceRows.Clone(), Integer()))
+        Label = storedLabel : Available = storedAvailable : Diagnostic = storedDiagnostic : Series = storedSeries : Axis = storedAxis
+    End Sub
+
     Private Sub New(completedDifferences As Double(), firstName As String, secondName As String, sourceRows As Integer())
         values = If(completedDifferences Is Nothing, Array.Empty(Of Double)(), DirectCast(completedDifferences.Clone(), Double()))
         rows = If(sourceRows Is Nothing, Nothing, DirectCast(sourceRows.Clone(), Integer()))

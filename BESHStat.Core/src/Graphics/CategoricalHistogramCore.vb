@@ -193,6 +193,13 @@ Public NotInheritable Class CategoricalHistogramResult
     Private ReadOnly _excludedObservationCount As Integer
 
     Private ReadOnly partitionData As HistogramBinningData
+
+    ' <summary>Existing optional partition for trusted portable contract transport.</summary>
+    Friend ReadOnly Property ContractPartition As HistogramBinningData
+        Get
+            Return partitionData
+        End Get
+    End Property
     Friend Sub New(binMidpoints As Double(), series As CategoricalHistogramSeries(), options As CategoricalHistogramOptions,
                    binWidth As Double, binMinimum As Double, binMaximum As Double, sourceObservationCount As Integer,
                    usableObservationCount As Integer, excludedObservationCount As Integer)

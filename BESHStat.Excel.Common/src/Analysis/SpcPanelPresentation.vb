@@ -68,6 +68,12 @@ Public NotInheritable Class SpcPanelPresentation
         End If
         Return SpcAxisBoundsCore.FromExtents(minimum,maximum,panel.Panel.PanelType)
     End Function
+    'Restores completed rendering intent without projecting channels or recomputing limits/signals.
+    Friend Sub New(series As IEnumerable(Of SpcSeriesIntent), includesBands As Boolean)
+        If series Is Nothing Then Throw New ArgumentNullException(NameOf(series))
+        Me.Series = series.ToList().AsReadOnly()
+        Me.IncludesBands = includesBands
+    End Sub
     Public Sub New(panel As SpcPanelSeriesProjection, specifications As SpcSpecificationLimits, zoneMode As Integer, showSpecs As Boolean, showTarget As Boolean, showExcluded As Boolean, showLabels As Boolean, showZoneLegend As Boolean)
         Dim result As New List(Of SpcSeriesIntent)
         IncludesBands=zoneMode=2 OrElse zoneMode=3
