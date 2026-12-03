@@ -195,7 +195,7 @@ When enabled, BESHStatNG reports:
 The test is run only when \(n>3\) and \(n<5000\) (see `DescriptiveStat.compute()`).
 
 !!! note "R comparison"
-    R provides `shapiro.test(x)` (valid for sample sizes up to 5000). BESHStatNG uses its existing implementation and legacy labels for \(W\) and p; identical output quantities do not establish numerical agreement in every tail. The current upper-tail subtraction can return zero for a very small positive probability (including a retained n=4,999 case). See [Normality Tests](normality-tests.md#1-shapirowilk-test-w).
+    R provides `shapiro.test(x)` (valid for sample sizes up to 5000). BESHStatNG retains the AS R94 W calculation and legacy labels. Direct normal-tail evaluation preserves representable tiny probabilities, including the retained n=4,999 case with independent R p approximately `9.6406770638211072e-37`. The descriptive/dialog gate remains `4 <= n < 5000`; Core supports `3 <= n <= 5000`. See [Normality Tests](normality-tests.md#1-shapirowilk-test-w).
 
 !!! warning "Retained constant-data failure"
     With Shapiro–Wilk enabled, a constant group in the eligible sample-size range can make the current descriptive calculation fail because its Shapiro–Wilk result is missing. This also affects **Full Descriptive Statistics** supplements in other dialogs; no successful output is promised for that combination. The failure remains open and is not repaired by these Help changes.

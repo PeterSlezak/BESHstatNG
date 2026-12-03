@@ -355,6 +355,13 @@
     <Compile Include="src\ViolinIdentifierAcquisitionTests.vb" />
     <Compile Include="src\FormSelectionGenerationTests.vb" />
     <Compile Include="src\AndersonDarlingAdapterTests.vb" />
+    <Compile Include="src\ShapiroWilkAdapterTests.vb" />
+    <Compile Include="..\BESHStat.Excel.Common.Tests\src\ShapiroWilkReportTests.vb"><Link>PortableCommon\ShapiroWilkReportTests.vb</Link></Compile>
+    <Compile Include="..\BESHStat.Core.Tests\src\StatTests\ShapiroWilkTailTests.vb"><Link>PortableCore\ShapiroWilkTailTests.vb</Link></Compile>
+    <Content Include="..\BESHStat.Core.Tests\TestData\ShapiroWilk\*.csv">
+      <Link>TestData\ShapiroWilk\%(Filename)%(Extension)</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
     <Compile Include="src\OptionalChartDestinationBaselineTests.vb" />
     <Compile Include="src\OptionalChartDestinationTests.vb" />
     <Compile Include="..\BESHStat.Core.Tests\src\StatTests\AndersonDarlingCalibrationTests.vb"><Link>PortableCore\AndersonDarlingCalibrationTests.vb</Link></Compile>

@@ -100,7 +100,7 @@ where the coefficients `a_i` depend on `n` and approximate expected normal order
 - For n > 11: uses the AS R94 large-sample approximation with parameters that depend on `log(n)`.
 - The final p-value is computed via the normal CDF (`PNorm`).
 
-**Retained limitation:** the current Shapiro–Wilk upper-tail subtraction can round a very small positive p-value to zero. A retained 4,999-observation case returns zero although an independent reference is about `9.64e-37`. A displayed zero must not be read as an exact mathematical probability of zero; this documentation does not repair that calculation.
+The final normal upper tail is evaluated directly by symmetry through `PNorm(-z)`, avoiding subtraction from one. The retained 4,999-observation example now preserves a positive probability near `9.6406770638211072e-37`, independently checked with R on the identical admitted binary64 values. W, AS R94 coefficients and sample-size branches are unchanged. Display thresholds do not replace the stored numeric probability; the existing worksheet UDF display policy is retained. Actual binary64 underflow remains distinct from cancellation.
 
 **Interpretation**
 

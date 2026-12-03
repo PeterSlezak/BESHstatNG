@@ -4046,18 +4046,22 @@
           "line": 230
         }
       ],
-      "actual_behavior": "SW is requested for 4 <= N < 5000. Its 1-PNorm upper-tail subtraction can return zero through cancellation. Constant input can return Nothing, which DescriptiveStat currently dereferences. For mean zero, CV remains at its initialized value rather than a mathematically defined CV.",
+      "actual_behavior": "SW now evaluates the normal upper tail directly and retains the representable positive n=4999 probability (R p=9.6406770638211072e-37). Core n=3..5000 and dialog/descriptive4<=n<5000 gates remain. Constant descriptive/normality and general zero-mean CV issues remain open at this intermediate correction.",
       "docs": [
         "BESHStatNG_Help_MkDocs/docs/methods/descriptive-statistics.md"
       ],
       "status": "OPEN_IMPLEMENTATION",
-      "disposition": "Disclose the retained faults/undefined-CV convention; no solver, exception, report or numerical-test change in72.",
+      "disposition": "SW implementation corrected; historical zero probability remains in the evidence. Constant handling remains open pending its separate supplemental correction; native OWNER_PENDING / NOT_RUN.",
       "known_issue_ids": [
         "shapiro-upper-tail-cancellation",
         "constant-descriptive-null-result",
         "zero-mean-cv-undefined"
       ],
-      "kind": "method_semantics"
+      "kind": "method_semantics",
+      "historical_accepted72_observation": {
+        "actual_behavior": "SW is requested for 4 <= N < 5000. Its 1-PNorm upper-tail subtraction can return zero through cancellation. Constant input can return Nothing, which DescriptiveStat currently dereferences. For mean zero, CV remains at its initialized value rather than a mathematically defined CV.",
+        "disposition": "Disclose the retained faults/undefined-CV convention; no solver, exception, report or numerical-test change in72."
+      }
     },
     {
       "id": "normalitytests-legacy-eligibility",
@@ -4195,17 +4199,21 @@
           "line": 257
         }
       ],
-      "actual_behavior": "A retained N=4999 SW case returns p=0 versus an independent value around9.64e-37. A legacy constant group can raise NullReference. Selected KS can isolate a legacy normality group failure, but adding full descriptives can still fail and clear tables despite an independently valid KS group.",
+      "actual_behavior": "SW now evaluates the normal upper tail directly and retains the representable positive n=4999 probability (R p=9.6406770638211072e-37). Core n=3..5000 and dialog/descriptive4<=n<5000 gates remain. Constant descriptive/normality and general zero-mean CV issues remain open at this intermediate correction.",
       "docs": [
         "BESHStatNG_Help_MkDocs/docs/methods/normality-tests.md"
       ],
       "status": "OPEN_IMPLEMENTATION",
-      "disposition": "Add explicit known-failure caveats; do not repair, retire, suppress or claim successful output for the affected combination.",
+      "disposition": "SW implementation corrected; historical zero probability remains in the evidence. Constant handling remains open pending its separate supplemental correction; native OWNER_PENDING / NOT_RUN.",
       "known_issue_ids": [
         "shapiro-upper-tail-cancellation",
         "constant-descriptive-null-result"
       ],
-      "kind": "method_semantics"
+      "kind": "method_semantics",
+      "historical_accepted72_observation": {
+        "actual_behavior": "A retained N=4999 SW case returns p=0 versus an independent value around9.64e-37. A legacy constant group can raise NullReference. Selected KS can isolate a legacy normality group failure, but adding full descriptives can still fail and clear tables despite an independently valid KS group.",
+        "disposition": "Add explicit known-failure caveats; do not repair, retire, suppress or claim successful output for the affected combination."
+      }
     },
     {
       "id": "normalplot-choice-blom-spss",
@@ -84109,5 +84117,15 @@
       "status": "OPEN_IMPLEMENTATION",
       "disposition": "Existing protected ExcelFunction HelpTopic concatenates a double path slash. No HTTP/native click validation or export-attribute change authorized; generated local documentation uses canonical single-slash routes."
     }
-  ]
+  ],
+  "supplemental_corrections": {
+    "shapiro-upper-tail-cancellation": {
+      "status": "IMPLEMENTED_SOFTWARE_REVIEW_PENDING",
+      "historical": "Accepted72 retained n=4999 p=0, bits=0; original failures and raw captures preserved privately.",
+      "correction": "Direct PNorm(-z) upper tail; unchanged W, coefficients, branches and eligibility.",
+      "reference": "Fresh R4.5.1 on retained IEEE bytes: W=.95492905747488332, p=9.6406770638211072e-37; Decimal normal-tail cross-check.",
+      "native": "OWNER_PENDING / NOT_RUN",
+      "evidence": ".beshstat-review/04A72/statistical-corrections-20261203/"
+    }
+  }
 }

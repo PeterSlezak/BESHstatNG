@@ -227,7 +227,8 @@ Namespace assumptions
                     S = Math.Exp(-0.4803 - 0.082676 * xx + 0.0030302 * xx ^ 2)
             End Select
 
-            PW = 1.0 - Global.BESHStatNG.Core.distributions.PNorm((y - m) / S)
+            'Phi(-z) evaluates the upper tail directly through erfc, including p << epsilon.
+            PW = Global.BESHStatNG.Core.distributions.PNorm(-((y - m) / S))
             out.Pvalue = PW
             out.TestStatistics1 = W
             Return out
