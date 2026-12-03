@@ -4,7 +4,7 @@ Option Strict On
 Imports System
 
 Namespace contingencytable
-    ''' <summary>NONSHIPPING, independently derived inversion of Fisher's conditional
+    ''' <summary>Independently derived inversion of Fisher's conditional
     ''' noncentral-hypergeometric law. No R/Python runtime or copied package code.</summary>
     Public NotInheritable Class ConditionalOddsIntervalCandidate
         Public NotInheritable Class Result
@@ -27,7 +27,6 @@ Namespace contingencytable
         Private Const MaxSupport As Integer = 4096
         Private Const MaxWork As Long = 2000000
         Private Const RootLogBound As Double = 700.0R
-        Private Const RootWidth As Double = 0.00000000002R
         Private Const ResidualRelativeBudget As Double = 0.0000002R
         Private Sub New()
         End Sub
@@ -96,6 +95,14 @@ Namespace contingencytable
             End Function
         End Class
 
+        Private Shared Function EndpointResolved(lo As Double, hi As Double) As Boolean
+            Dim middle As Double = lo + (hi - lo) / 2.0R
+            'Resolve the returned odds endpoint, including near log(theta)=0, without
+            'oversolving log-space subnormals or imposing an arbitrary finite root cap.
+            Return middle = lo OrElse middle = hi OrElse
+                BitConverter.DoubleToInt64Bits(Math.Exp(hi)) - BitConverter.DoubleToInt64Bits(Math.Exp(lo)) <= 1L
+        End Function
+
         Private Shared Function Root(w As Workspace, target As Double, lowerEndpoint As Boolean,
                                      ByRef residual As Double) As Double
             Dim lo As Double = -1.0R, hi As Double = 1.0R
@@ -115,16 +122,16 @@ Namespace contingencytable
                 If Not lowerEndpoint Then fh = -fh
             End While
             For iteration As Integer = 0 To 127
+                If EndpointResolved(lo, hi) Then Exit For
                 Dim middle As Double = lo + (hi - lo) / 2.0R
                 Dim fm As Double = w.Tail(middle, lowerEndpoint, target)
                 If Not lowerEndpoint Then fm = -fm
                 If fm <= 0.0R Then lo = middle Else hi = middle
-                If hi - lo <= RootWidth Then Exit For
             Next
             Dim rootLog As Double = lo + (hi - lo) / 2.0R
             residual = w.Tail(rootLog, lowerEndpoint, target)
-            If Not Finite(residual) OrElse Math.Abs(residual) > ResidualRelativeBudget * target OrElse hi - lo > RootWidth Then
-                Throw New InvalidOperationException("Conditional endpoint root could not be certified within the declared engineering residual/width budgets.")
+            If Not Finite(residual) OrElse Math.Abs(residual) > ResidualRelativeBudget * target OrElse Not EndpointResolved(lo, hi) Then
+                Throw New InvalidOperationException("Conditional endpoint root could not be certified within the declared engineering residual/representability budgets.")
             End If
             Return rootLog
         End Function

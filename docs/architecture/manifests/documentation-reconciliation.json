@@ -13,9 +13,9 @@
     "all_items": 1954,
     "status_counts": {
       "MATCH": 1776,
-      "OPEN_EVIDENCE": 85,
+      "OPEN_EVIDENCE": 89,
       "CORRECTED": 84,
-      "OPEN_IMPLEMENTATION": 6,
+      "OPEN_IMPLEMENTATION": 2,
       "NOT_APPLICABLE": 3
     },
     "kind_counts": {
@@ -5004,20 +5004,38 @@
       "source": [
         {
           "path": "BESHStat.Core/src/StatTests/ContingencyTable.vb",
-          "symbol": "Cornfield",
-          "line": 568
+          "symbol": "OddsRatioDetailed",
+          "line": 611,
+          "sha256": "c180fe37ba6df9a82747eaa8b3e20c4ca2e60f53e7957be7f03446205615c1ae"
+        },
+        {
+          "path": "BESHStat.Core/src/StatTests/ConditionalOddsIntervalCandidate.vb",
+          "symbol": "ConditionalOddsIntervalCandidate.Compute",
+          "line": 139,
+          "sha256": "94d14d911147493f7f6ae8768a4aa2123597be4d8619d5d2435b489d45dc80ce"
         }
       ],
-      "actual_behavior": "The conditional mid-p Cornfield solver, its availability boundaries and retained numerical discrepancies are unchanged. Its interval is not exact uniform-coverage inference or a newly validated solver result.",
+      "actual_behavior": "Conditional equal-mid-tail fixed-margin inversion retains positive scaled weights, sample cross-product OR and existing alpha/support/work/log-domain limits. Endpoint solving now resolves the returned binary64 odds bracket instead of a coarse2e-11 log width, including distinct near-alpha-one endpoints. Independent base R and exact-combination Decimal80/120 references validate endpoints/tail residuals. Historical score-method and over-limit nonpasses remain preserved; three zero-cell report/oracle mismatches are unrelated and unchanged. Mid-p does not guarantee exact coverage.",
       "docs": [
         "BESHStatNG_Help_MkDocs/docs/methods/2x2-table.md"
       ],
-      "status": "OPEN_IMPLEMENTATION",
-      "disposition": "Keep explicit numerical/coverage qualifications and historicalnonpasses; no solver change.",
+      "status": "OPEN_EVIDENCE",
+      "disposition": "Root precision corrected; prospective same-method references replace only the two Core expected Cornfield endpoints lacking same-method provenance. Preserve historical score/over-limit evidence and unchanged zero-cell/ROC report failures. Native/software owner acceptance pending.",
       "known_issue_ids": [
         "cornfield-interval-numerics"
       ],
-      "kind": "method_semantics"
+      "kind": "method_semantics",
+      "historical_accepted72_observation": {
+        "actual_behavior": "The conditional mid-p Cornfield solver, its availability boundaries and retained numerical discrepancies are unchanged. Its interval is not exact uniform-coverage inference or a newly validated solver result.",
+        "disposition": "Keep explicit numerical/coverage qualifications and historicalnonpasses; no solver change."
+      },
+      "historical_accepted72_source": [
+        {
+          "path": "BESHStat.Core/src/StatTests/ContingencyTable.vb",
+          "symbol": "Cornfield",
+          "line": 568
+        }
+      ]
     },
     {
       "id": "rxctable-option-pearson",
@@ -6826,6 +6844,18 @@
           "path": "BESHStat.Core/src/StatTests/Assumptions.vb",
           "symbol": "ShapiroWilk",
           "line": 230
+        },
+        {
+          "path": "BESHstatNG/src/Graphics/NormalPlot.vb",
+          "symbol": "NormalPlot.computeRefLIne",
+          "line": 118,
+          "sha256": "434fa21ef6b5c6ddcb85415ea4e4d612009e3df28329ae2475abcf9debd72113"
+        },
+        {
+          "path": "BESHstatNG/src/UI/UibyID.vb",
+          "symbol": "RunNormalPlot",
+          "line": 1306,
+          "sha256": "d14e1020a1ae403238336f4285e5c0a5ab89094cf971c4d3d3bd39d9afc05eac"
         }
       ],
       "actual_behavior": "Finite constant samples retain admitted observations and defined location/spread summaries. Singleton sample spread, standardized moments and SW inference are unavailable. All-zero constant CV is typed NaN; nonconstant zero-mean CV remains the separate existing issue. Missing SW is not dereferenced. Normality with KS off/fixed/fitted and descriptive supplements retains other groups; fixed-null KS may remain valid, fitted constant KS is unavailable. Normal Plot marks constant reference geometry unavailable per group and preserves valid groups; no constant chart or inference is invented.",
@@ -6852,13 +6882,15 @@
           "path": "BESHstatNG/src/UI/UibyID.vb",
           "symbol": "Class UibyID",
           "line": 12,
-          "sha256": "43e5a1cc039810e8309c33c81f4a1f13a13839f1d5a13880bceb85b1b70a2f88"
+          "sha256": "d14e1020a1ae403238336f4285e5c0a5ab89094cf971c4d3d3bd39d9afc05eac",
+          "historical_accepted72_sha256": "43e5a1cc039810e8309c33c81f4a1f13a13839f1d5a13880bceb85b1b70a2f88"
         },
         {
           "path": "BESHstatNG/src/UI/UibyID.vb",
           "symbol": "Sub RunBoxAndWhiskers",
           "line": 2146,
-          "sha256": "43e5a1cc039810e8309c33c81f4a1f13a13839f1d5a13880bceb85b1b70a2f88"
+          "sha256": "d14e1020a1ae403238336f4285e5c0a5ab89094cf971c4d3d3bd39d9afc05eac",
+          "historical_accepted72_sha256": "43e5a1cc039810e8309c33c81f4a1f13a13839f1d5a13880bceb85b1b70a2f88"
         },
         {
           "path": "BESHstatNG/src/Graphics/BoxPlot.vb",
@@ -6888,13 +6920,15 @@
           "path": "BESHstatNG/src/UI/UibyID.vb",
           "symbol": "Class UibyID",
           "line": 12,
-          "sha256": "43e5a1cc039810e8309c33c81f4a1f13a13839f1d5a13880bceb85b1b70a2f88"
+          "sha256": "d14e1020a1ae403238336f4285e5c0a5ab89094cf971c4d3d3bd39d9afc05eac",
+          "historical_accepted72_sha256": "43e5a1cc039810e8309c33c81f4a1f13a13839f1d5a13880bceb85b1b70a2f88"
         },
         {
           "path": "BESHstatNG/src/UI/UibyID.vb",
           "symbol": "Sub RunBoxAndWhiskers",
           "line": 2146,
-          "sha256": "43e5a1cc039810e8309c33c81f4a1f13a13839f1d5a13880bceb85b1b70a2f88"
+          "sha256": "d14e1020a1ae403238336f4285e5c0a5ab89094cf971c4d3d3bd39d9afc05eac",
+          "historical_accepted72_sha256": "43e5a1cc039810e8309c33c81f4a1f13a13839f1d5a13880bceb85b1b70a2f88"
         },
         {
           "path": "BESHstatNG/src/Graphics/BoxPlot.vb",
@@ -6924,13 +6958,15 @@
           "path": "BESHstatNG/src/UI/UibyID.vb",
           "symbol": "Class UibyID",
           "line": 12,
-          "sha256": "43e5a1cc039810e8309c33c81f4a1f13a13839f1d5a13880bceb85b1b70a2f88"
+          "sha256": "d14e1020a1ae403238336f4285e5c0a5ab89094cf971c4d3d3bd39d9afc05eac",
+          "historical_accepted72_sha256": "43e5a1cc039810e8309c33c81f4a1f13a13839f1d5a13880bceb85b1b70a2f88"
         },
         {
           "path": "BESHstatNG/src/UI/UibyID.vb",
           "symbol": "Sub RunBoxAndWhiskers",
           "line": 2146,
-          "sha256": "43e5a1cc039810e8309c33c81f4a1f13a13839f1d5a13880bceb85b1b70a2f88"
+          "sha256": "d14e1020a1ae403238336f4285e5c0a5ab89094cf971c4d3d3bd39d9afc05eac",
+          "historical_accepted72_sha256": "43e5a1cc039810e8309c33c81f4a1f13a13839f1d5a13880bceb85b1b70a2f88"
         },
         {
           "path": "BESHstatNG/src/Graphics/BoxPlot.vb",
@@ -6960,13 +6996,15 @@
           "path": "BESHstatNG/src/UI/UibyID.vb",
           "symbol": "Class UibyID",
           "line": 12,
-          "sha256": "43e5a1cc039810e8309c33c81f4a1f13a13839f1d5a13880bceb85b1b70a2f88"
+          "sha256": "d14e1020a1ae403238336f4285e5c0a5ab89094cf971c4d3d3bd39d9afc05eac",
+          "historical_accepted72_sha256": "43e5a1cc039810e8309c33c81f4a1f13a13839f1d5a13880bceb85b1b70a2f88"
         },
         {
           "path": "BESHstatNG/src/UI/UibyID.vb",
           "symbol": "Sub RunBoxAndWhiskers",
           "line": 2146,
-          "sha256": "43e5a1cc039810e8309c33c81f4a1f13a13839f1d5a13880bceb85b1b70a2f88"
+          "sha256": "d14e1020a1ae403238336f4285e5c0a5ab89094cf971c4d3d3bd39d9afc05eac",
+          "historical_accepted72_sha256": "43e5a1cc039810e8309c33c81f4a1f13a13839f1d5a13880bceb85b1b70a2f88"
         },
         {
           "path": "BESHstatNG/src/Graphics/BoxPlot.vb",
@@ -6996,13 +7034,15 @@
           "path": "BESHstatNG/src/UI/UibyID.vb",
           "symbol": "Class UibyID",
           "line": 12,
-          "sha256": "43e5a1cc039810e8309c33c81f4a1f13a13839f1d5a13880bceb85b1b70a2f88"
+          "sha256": "d14e1020a1ae403238336f4285e5c0a5ab89094cf971c4d3d3bd39d9afc05eac",
+          "historical_accepted72_sha256": "43e5a1cc039810e8309c33c81f4a1f13a13839f1d5a13880bceb85b1b70a2f88"
         },
         {
           "path": "BESHstatNG/src/UI/UibyID.vb",
           "symbol": "Function PrepareHistogram",
           "line": 1487,
-          "sha256": "43e5a1cc039810e8309c33c81f4a1f13a13839f1d5a13880bceb85b1b70a2f88"
+          "sha256": "d14e1020a1ae403238336f4285e5c0a5ab89094cf971c4d3d3bd39d9afc05eac",
+          "historical_accepted72_sha256": "43e5a1cc039810e8309c33c81f4a1f13a13839f1d5a13880bceb85b1b70a2f88"
         },
         {
           "path": "BESHStat.Core/src/Graphics/HistogramBinningCore.vb",
@@ -7039,13 +7079,15 @@
           "path": "BESHstatNG/src/UI/UibyID.vb",
           "symbol": "Class UibyID",
           "line": 12,
-          "sha256": "43e5a1cc039810e8309c33c81f4a1f13a13839f1d5a13880bceb85b1b70a2f88"
+          "sha256": "d14e1020a1ae403238336f4285e5c0a5ab89094cf971c4d3d3bd39d9afc05eac",
+          "historical_accepted72_sha256": "43e5a1cc039810e8309c33c81f4a1f13a13839f1d5a13880bceb85b1b70a2f88"
         },
         {
           "path": "BESHstatNG/src/UI/UibyID.vb",
           "symbol": "Function PrepareHistogram",
           "line": 1487,
-          "sha256": "43e5a1cc039810e8309c33c81f4a1f13a13839f1d5a13880bceb85b1b70a2f88"
+          "sha256": "d14e1020a1ae403238336f4285e5c0a5ab89094cf971c4d3d3bd39d9afc05eac",
+          "historical_accepted72_sha256": "43e5a1cc039810e8309c33c81f4a1f13a13839f1d5a13880bceb85b1b70a2f88"
         },
         {
           "path": "BESHStat.Core/src/Graphics/HistogramBinningCore.vb",
@@ -7082,13 +7124,15 @@
           "path": "BESHstatNG/src/UI/UibyID.vb",
           "symbol": "Class UibyID",
           "line": 12,
-          "sha256": "43e5a1cc039810e8309c33c81f4a1f13a13839f1d5a13880bceb85b1b70a2f88"
+          "sha256": "d14e1020a1ae403238336f4285e5c0a5ab89094cf971c4d3d3bd39d9afc05eac",
+          "historical_accepted72_sha256": "43e5a1cc039810e8309c33c81f4a1f13a13839f1d5a13880bceb85b1b70a2f88"
         },
         {
           "path": "BESHstatNG/src/UI/UibyID.vb",
           "symbol": "Function PrepareHistogram",
           "line": 1487,
-          "sha256": "43e5a1cc039810e8309c33c81f4a1f13a13839f1d5a13880bceb85b1b70a2f88"
+          "sha256": "d14e1020a1ae403238336f4285e5c0a5ab89094cf971c4d3d3bd39d9afc05eac",
+          "historical_accepted72_sha256": "43e5a1cc039810e8309c33c81f4a1f13a13839f1d5a13880bceb85b1b70a2f88"
         },
         {
           "path": "BESHStat.Core/src/Graphics/HistogramBinningCore.vb",
@@ -7125,13 +7169,15 @@
           "path": "BESHstatNG/src/UI/UibyID.vb",
           "symbol": "Class UibyID",
           "line": 12,
-          "sha256": "43e5a1cc039810e8309c33c81f4a1f13a13839f1d5a13880bceb85b1b70a2f88"
+          "sha256": "d14e1020a1ae403238336f4285e5c0a5ab89094cf971c4d3d3bd39d9afc05eac",
+          "historical_accepted72_sha256": "43e5a1cc039810e8309c33c81f4a1f13a13839f1d5a13880bceb85b1b70a2f88"
         },
         {
           "path": "BESHstatNG/src/UI/UibyID.vb",
           "symbol": "Function PrepareHistogram",
           "line": 1487,
-          "sha256": "43e5a1cc039810e8309c33c81f4a1f13a13839f1d5a13880bceb85b1b70a2f88"
+          "sha256": "d14e1020a1ae403238336f4285e5c0a5ab89094cf971c4d3d3bd39d9afc05eac",
+          "historical_accepted72_sha256": "43e5a1cc039810e8309c33c81f4a1f13a13839f1d5a13880bceb85b1b70a2f88"
         },
         {
           "path": "BESHStat.Core/src/Graphics/HistogramBinningCore.vb",
@@ -7168,13 +7214,15 @@
           "path": "BESHstatNG/src/UI/UibyID.vb",
           "symbol": "Class UibyID",
           "line": 12,
-          "sha256": "43e5a1cc039810e8309c33c81f4a1f13a13839f1d5a13880bceb85b1b70a2f88"
+          "sha256": "d14e1020a1ae403238336f4285e5c0a5ab89094cf971c4d3d3bd39d9afc05eac",
+          "historical_accepted72_sha256": "43e5a1cc039810e8309c33c81f4a1f13a13839f1d5a13880bceb85b1b70a2f88"
         },
         {
           "path": "BESHstatNG/src/UI/UibyID.vb",
           "symbol": "Function PrepareHistogram",
           "line": 1487,
-          "sha256": "43e5a1cc039810e8309c33c81f4a1f13a13839f1d5a13880bceb85b1b70a2f88"
+          "sha256": "d14e1020a1ae403238336f4285e5c0a5ab89094cf971c4d3d3bd39d9afc05eac",
+          "historical_accepted72_sha256": "43e5a1cc039810e8309c33c81f4a1f13a13839f1d5a13880bceb85b1b70a2f88"
         },
         {
           "path": "BESHStat.Core/src/Graphics/HistogramBinningCore.vb",
@@ -7211,13 +7259,15 @@
           "path": "BESHstatNG/src/UI/UibyID.vb",
           "symbol": "Class UibyID",
           "line": 12,
-          "sha256": "43e5a1cc039810e8309c33c81f4a1f13a13839f1d5a13880bceb85b1b70a2f88"
+          "sha256": "d14e1020a1ae403238336f4285e5c0a5ab89094cf971c4d3d3bd39d9afc05eac",
+          "historical_accepted72_sha256": "43e5a1cc039810e8309c33c81f4a1f13a13839f1d5a13880bceb85b1b70a2f88"
         },
         {
           "path": "BESHstatNG/src/UI/UibyID.vb",
           "symbol": "Function CategoricalHistogramSelection",
           "line": 1558,
-          "sha256": "43e5a1cc039810e8309c33c81f4a1f13a13839f1d5a13880bceb85b1b70a2f88"
+          "sha256": "d14e1020a1ae403238336f4285e5c0a5ab89094cf971c4d3d3bd39d9afc05eac",
+          "historical_accepted72_sha256": "43e5a1cc039810e8309c33c81f4a1f13a13839f1d5a13880bceb85b1b70a2f88"
         },
         {
           "path": "BESHStat.Core/src/Graphics/CategoricalHistogramCore.vb",
@@ -7253,13 +7303,15 @@
           "path": "BESHstatNG/src/UI/UibyID.vb",
           "symbol": "Class UibyID",
           "line": 12,
-          "sha256": "43e5a1cc039810e8309c33c81f4a1f13a13839f1d5a13880bceb85b1b70a2f88"
+          "sha256": "d14e1020a1ae403238336f4285e5c0a5ab89094cf971c4d3d3bd39d9afc05eac",
+          "historical_accepted72_sha256": "43e5a1cc039810e8309c33c81f4a1f13a13839f1d5a13880bceb85b1b70a2f88"
         },
         {
           "path": "BESHstatNG/src/UI/UibyID.vb",
           "symbol": "Function CategoricalHistogramSelection",
           "line": 1558,
-          "sha256": "43e5a1cc039810e8309c33c81f4a1f13a13839f1d5a13880bceb85b1b70a2f88"
+          "sha256": "d14e1020a1ae403238336f4285e5c0a5ab89094cf971c4d3d3bd39d9afc05eac",
+          "historical_accepted72_sha256": "43e5a1cc039810e8309c33c81f4a1f13a13839f1d5a13880bceb85b1b70a2f88"
         },
         {
           "path": "BESHStat.Core/src/Graphics/CategoricalHistogramCore.vb",
@@ -7295,13 +7347,15 @@
           "path": "BESHstatNG/src/UI/UibyID.vb",
           "symbol": "Class UibyID",
           "line": 12,
-          "sha256": "43e5a1cc039810e8309c33c81f4a1f13a13839f1d5a13880bceb85b1b70a2f88"
+          "sha256": "d14e1020a1ae403238336f4285e5c0a5ab89094cf971c4d3d3bd39d9afc05eac",
+          "historical_accepted72_sha256": "43e5a1cc039810e8309c33c81f4a1f13a13839f1d5a13880bceb85b1b70a2f88"
         },
         {
           "path": "BESHstatNG/src/UI/UibyID.vb",
           "symbol": "Function CategoricalHistogramSelection",
           "line": 1558,
-          "sha256": "43e5a1cc039810e8309c33c81f4a1f13a13839f1d5a13880bceb85b1b70a2f88"
+          "sha256": "d14e1020a1ae403238336f4285e5c0a5ab89094cf971c4d3d3bd39d9afc05eac",
+          "historical_accepted72_sha256": "43e5a1cc039810e8309c33c81f4a1f13a13839f1d5a13880bceb85b1b70a2f88"
         },
         {
           "path": "BESHStat.Core/src/Graphics/CategoricalHistogramCore.vb",
@@ -7337,13 +7391,15 @@
           "path": "BESHstatNG/src/UI/UibyID.vb",
           "symbol": "Class UibyID",
           "line": 12,
-          "sha256": "43e5a1cc039810e8309c33c81f4a1f13a13839f1d5a13880bceb85b1b70a2f88"
+          "sha256": "d14e1020a1ae403238336f4285e5c0a5ab89094cf971c4d3d3bd39d9afc05eac",
+          "historical_accepted72_sha256": "43e5a1cc039810e8309c33c81f4a1f13a13839f1d5a13880bceb85b1b70a2f88"
         },
         {
           "path": "BESHstatNG/src/UI/UibyID.vb",
           "symbol": "Function CategoricalHistogramSelection",
           "line": 1558,
-          "sha256": "43e5a1cc039810e8309c33c81f4a1f13a13839f1d5a13880bceb85b1b70a2f88"
+          "sha256": "d14e1020a1ae403238336f4285e5c0a5ab89094cf971c4d3d3bd39d9afc05eac",
+          "historical_accepted72_sha256": "43e5a1cc039810e8309c33c81f4a1f13a13839f1d5a13880bceb85b1b70a2f88"
         },
         {
           "path": "BESHStat.Core/src/Graphics/CategoricalHistogramCore.vb",
@@ -7379,13 +7435,15 @@
           "path": "BESHstatNG/src/UI/UibyID.vb",
           "symbol": "Class UibyID",
           "line": 12,
-          "sha256": "43e5a1cc039810e8309c33c81f4a1f13a13839f1d5a13880bceb85b1b70a2f88"
+          "sha256": "d14e1020a1ae403238336f4285e5c0a5ab89094cf971c4d3d3bd39d9afc05eac",
+          "historical_accepted72_sha256": "43e5a1cc039810e8309c33c81f4a1f13a13839f1d5a13880bceb85b1b70a2f88"
         },
         {
           "path": "BESHstatNG/src/UI/UibyID.vb",
           "symbol": "Function CategoricalHistogramSelection",
           "line": 1558,
-          "sha256": "43e5a1cc039810e8309c33c81f4a1f13a13839f1d5a13880bceb85b1b70a2f88"
+          "sha256": "d14e1020a1ae403238336f4285e5c0a5ab89094cf971c4d3d3bd39d9afc05eac",
+          "historical_accepted72_sha256": "43e5a1cc039810e8309c33c81f4a1f13a13839f1d5a13880bceb85b1b70a2f88"
         },
         {
           "path": "BESHStat.Core/src/Graphics/CategoricalHistogramCore.vb",
@@ -7421,13 +7479,15 @@
           "path": "BESHstatNG/src/UI/UibyID.vb",
           "symbol": "Class UibyID",
           "line": 12,
-          "sha256": "43e5a1cc039810e8309c33c81f4a1f13a13839f1d5a13880bceb85b1b70a2f88"
+          "sha256": "d14e1020a1ae403238336f4285e5c0a5ab89094cf971c4d3d3bd39d9afc05eac",
+          "historical_accepted72_sha256": "43e5a1cc039810e8309c33c81f4a1f13a13839f1d5a13880bceb85b1b70a2f88"
         },
         {
           "path": "BESHstatNG/src/UI/UibyID.vb",
           "symbol": "Sub RunViolinPlot",
           "line": 1633,
-          "sha256": "43e5a1cc039810e8309c33c81f4a1f13a13839f1d5a13880bceb85b1b70a2f88"
+          "sha256": "d14e1020a1ae403238336f4285e5c0a5ab89094cf971c4d3d3bd39d9afc05eac",
+          "historical_accepted72_sha256": "43e5a1cc039810e8309c33c81f4a1f13a13839f1d5a13880bceb85b1b70a2f88"
         },
         {
           "path": "BESHStat.Core/src/Graphics/ViolinPlotCore.vb",
@@ -7469,13 +7529,15 @@
           "path": "BESHstatNG/src/UI/UibyID.vb",
           "symbol": "Class UibyID",
           "line": 12,
-          "sha256": "43e5a1cc039810e8309c33c81f4a1f13a13839f1d5a13880bceb85b1b70a2f88"
+          "sha256": "d14e1020a1ae403238336f4285e5c0a5ab89094cf971c4d3d3bd39d9afc05eac",
+          "historical_accepted72_sha256": "43e5a1cc039810e8309c33c81f4a1f13a13839f1d5a13880bceb85b1b70a2f88"
         },
         {
           "path": "BESHstatNG/src/UI/UibyID.vb",
           "symbol": "Sub RunViolinPlot",
           "line": 1633,
-          "sha256": "43e5a1cc039810e8309c33c81f4a1f13a13839f1d5a13880bceb85b1b70a2f88"
+          "sha256": "d14e1020a1ae403238336f4285e5c0a5ab89094cf971c4d3d3bd39d9afc05eac",
+          "historical_accepted72_sha256": "43e5a1cc039810e8309c33c81f4a1f13a13839f1d5a13880bceb85b1b70a2f88"
         },
         {
           "path": "BESHStat.Core/src/Graphics/ViolinPlotCore.vb",
@@ -7517,13 +7579,15 @@
           "path": "BESHstatNG/src/UI/UibyID.vb",
           "symbol": "Class UibyID",
           "line": 12,
-          "sha256": "43e5a1cc039810e8309c33c81f4a1f13a13839f1d5a13880bceb85b1b70a2f88"
+          "sha256": "d14e1020a1ae403238336f4285e5c0a5ab89094cf971c4d3d3bd39d9afc05eac",
+          "historical_accepted72_sha256": "43e5a1cc039810e8309c33c81f4a1f13a13839f1d5a13880bceb85b1b70a2f88"
         },
         {
           "path": "BESHstatNG/src/UI/UibyID.vb",
           "symbol": "Sub RunViolinPlot",
           "line": 1633,
-          "sha256": "43e5a1cc039810e8309c33c81f4a1f13a13839f1d5a13880bceb85b1b70a2f88"
+          "sha256": "d14e1020a1ae403238336f4285e5c0a5ab89094cf971c4d3d3bd39d9afc05eac",
+          "historical_accepted72_sha256": "43e5a1cc039810e8309c33c81f4a1f13a13839f1d5a13880bceb85b1b70a2f88"
         },
         {
           "path": "BESHStat.Core/src/Graphics/ViolinPlotCore.vb",
@@ -7565,13 +7629,15 @@
           "path": "BESHstatNG/src/UI/UibyID.vb",
           "symbol": "Class UibyID",
           "line": 12,
-          "sha256": "43e5a1cc039810e8309c33c81f4a1f13a13839f1d5a13880bceb85b1b70a2f88"
+          "sha256": "d14e1020a1ae403238336f4285e5c0a5ab89094cf971c4d3d3bd39d9afc05eac",
+          "historical_accepted72_sha256": "43e5a1cc039810e8309c33c81f4a1f13a13839f1d5a13880bceb85b1b70a2f88"
         },
         {
           "path": "BESHstatNG/src/UI/UibyID.vb",
           "symbol": "Sub RunViolinPlot",
           "line": 1633,
-          "sha256": "43e5a1cc039810e8309c33c81f4a1f13a13839f1d5a13880bceb85b1b70a2f88"
+          "sha256": "d14e1020a1ae403238336f4285e5c0a5ab89094cf971c4d3d3bd39d9afc05eac",
+          "historical_accepted72_sha256": "43e5a1cc039810e8309c33c81f4a1f13a13839f1d5a13880bceb85b1b70a2f88"
         },
         {
           "path": "BESHStat.Core/src/Graphics/ViolinPlotCore.vb",
@@ -7613,13 +7679,15 @@
           "path": "BESHstatNG/src/UI/UibyID.vb",
           "symbol": "Class UibyID",
           "line": 12,
-          "sha256": "43e5a1cc039810e8309c33c81f4a1f13a13839f1d5a13880bceb85b1b70a2f88"
+          "sha256": "d14e1020a1ae403238336f4285e5c0a5ab89094cf971c4d3d3bd39d9afc05eac",
+          "historical_accepted72_sha256": "43e5a1cc039810e8309c33c81f4a1f13a13839f1d5a13880bceb85b1b70a2f88"
         },
         {
           "path": "BESHstatNG/src/UI/UibyID.vb",
           "symbol": "Sub RunViolinPlot",
           "line": 1633,
-          "sha256": "43e5a1cc039810e8309c33c81f4a1f13a13839f1d5a13880bceb85b1b70a2f88"
+          "sha256": "d14e1020a1ae403238336f4285e5c0a5ab89094cf971c4d3d3bd39d9afc05eac",
+          "historical_accepted72_sha256": "43e5a1cc039810e8309c33c81f4a1f13a13839f1d5a13880bceb85b1b70a2f88"
         },
         {
           "path": "BESHStat.Core/src/Graphics/ViolinPlotCore.vb",
@@ -7661,13 +7729,15 @@
           "path": "BESHstatNG/src/UI/UibyID.vb",
           "symbol": "Class UibyID",
           "line": 12,
-          "sha256": "43e5a1cc039810e8309c33c81f4a1f13a13839f1d5a13880bceb85b1b70a2f88"
+          "sha256": "d14e1020a1ae403238336f4285e5c0a5ab89094cf971c4d3d3bd39d9afc05eac",
+          "historical_accepted72_sha256": "43e5a1cc039810e8309c33c81f4a1f13a13839f1d5a13880bceb85b1b70a2f88"
         },
         {
           "path": "BESHstatNG/src/UI/UibyID.vb",
           "symbol": "Sub RunViolinPlot",
           "line": 1633,
-          "sha256": "43e5a1cc039810e8309c33c81f4a1f13a13839f1d5a13880bceb85b1b70a2f88"
+          "sha256": "d14e1020a1ae403238336f4285e5c0a5ab89094cf971c4d3d3bd39d9afc05eac",
+          "historical_accepted72_sha256": "43e5a1cc039810e8309c33c81f4a1f13a13839f1d5a13880bceb85b1b70a2f88"
         },
         {
           "path": "BESHStat.Core/src/Graphics/ViolinPlotCore.vb",
@@ -7709,13 +7779,15 @@
           "path": "BESHstatNG/src/UI/UibyID.vb",
           "symbol": "Class UibyID",
           "line": 12,
-          "sha256": "43e5a1cc039810e8309c33c81f4a1f13a13839f1d5a13880bceb85b1b70a2f88"
+          "sha256": "d14e1020a1ae403238336f4285e5c0a5ab89094cf971c4d3d3bd39d9afc05eac",
+          "historical_accepted72_sha256": "43e5a1cc039810e8309c33c81f4a1f13a13839f1d5a13880bceb85b1b70a2f88"
         },
         {
           "path": "BESHstatNG/src/UI/UibyID.vb",
           "symbol": "Sub RunCDFPlot",
           "line": 1693,
-          "sha256": "43e5a1cc039810e8309c33c81f4a1f13a13839f1d5a13880bceb85b1b70a2f88"
+          "sha256": "d14e1020a1ae403238336f4285e5c0a5ab89094cf971c4d3d3bd39d9afc05eac",
+          "historical_accepted72_sha256": "43e5a1cc039810e8309c33c81f4a1f13a13839f1d5a13880bceb85b1b70a2f88"
         },
         {
           "path": "BESHStat.Excel.Common/src/Analysis/CdfChartPreparation.vb",
@@ -7751,13 +7823,15 @@
           "path": "BESHstatNG/src/UI/UibyID.vb",
           "symbol": "Class UibyID",
           "line": 12,
-          "sha256": "43e5a1cc039810e8309c33c81f4a1f13a13839f1d5a13880bceb85b1b70a2f88"
+          "sha256": "d14e1020a1ae403238336f4285e5c0a5ab89094cf971c4d3d3bd39d9afc05eac",
+          "historical_accepted72_sha256": "43e5a1cc039810e8309c33c81f4a1f13a13839f1d5a13880bceb85b1b70a2f88"
         },
         {
           "path": "BESHstatNG/src/UI/UibyID.vb",
           "symbol": "Sub RunCDFPlot",
           "line": 1693,
-          "sha256": "43e5a1cc039810e8309c33c81f4a1f13a13839f1d5a13880bceb85b1b70a2f88"
+          "sha256": "d14e1020a1ae403238336f4285e5c0a5ab89094cf971c4d3d3bd39d9afc05eac",
+          "historical_accepted72_sha256": "43e5a1cc039810e8309c33c81f4a1f13a13839f1d5a13880bceb85b1b70a2f88"
         },
         {
           "path": "BESHStat.Excel.Common/src/Analysis/CdfChartPreparation.vb",
@@ -7793,13 +7867,15 @@
           "path": "BESHstatNG/src/UI/UibyID.vb",
           "symbol": "Class UibyID",
           "line": 12,
-          "sha256": "43e5a1cc039810e8309c33c81f4a1f13a13839f1d5a13880bceb85b1b70a2f88"
+          "sha256": "d14e1020a1ae403238336f4285e5c0a5ab89094cf971c4d3d3bd39d9afc05eac",
+          "historical_accepted72_sha256": "43e5a1cc039810e8309c33c81f4a1f13a13839f1d5a13880bceb85b1b70a2f88"
         },
         {
           "path": "BESHstatNG/src/UI/UibyID.vb",
           "symbol": "Sub RunCDFPlot",
           "line": 1693,
-          "sha256": "43e5a1cc039810e8309c33c81f4a1f13a13839f1d5a13880bceb85b1b70a2f88"
+          "sha256": "d14e1020a1ae403238336f4285e5c0a5ab89094cf971c4d3d3bd39d9afc05eac",
+          "historical_accepted72_sha256": "43e5a1cc039810e8309c33c81f4a1f13a13839f1d5a13880bceb85b1b70a2f88"
         },
         {
           "path": "BESHStat.Excel.Common/src/Analysis/CdfChartPreparation.vb",
@@ -7835,13 +7911,15 @@
           "path": "BESHstatNG/src/UI/UibyID.vb",
           "symbol": "Class UibyID",
           "line": 12,
-          "sha256": "43e5a1cc039810e8309c33c81f4a1f13a13839f1d5a13880bceb85b1b70a2f88"
+          "sha256": "d14e1020a1ae403238336f4285e5c0a5ab89094cf971c4d3d3bd39d9afc05eac",
+          "historical_accepted72_sha256": "43e5a1cc039810e8309c33c81f4a1f13a13839f1d5a13880bceb85b1b70a2f88"
         },
         {
           "path": "BESHstatNG/src/UI/UibyID.vb",
           "symbol": "Sub RunCDFPlot",
           "line": 1693,
-          "sha256": "43e5a1cc039810e8309c33c81f4a1f13a13839f1d5a13880bceb85b1b70a2f88"
+          "sha256": "d14e1020a1ae403238336f4285e5c0a5ab89094cf971c4d3d3bd39d9afc05eac",
+          "historical_accepted72_sha256": "43e5a1cc039810e8309c33c81f4a1f13a13839f1d5a13880bceb85b1b70a2f88"
         },
         {
           "path": "BESHStat.Excel.Common/src/Analysis/CdfChartPreparation.vb",
@@ -7877,13 +7955,15 @@
           "path": "BESHstatNG/src/UI/UibyID.vb",
           "symbol": "Class UibyID",
           "line": 12,
-          "sha256": "43e5a1cc039810e8309c33c81f4a1f13a13839f1d5a13880bceb85b1b70a2f88"
+          "sha256": "d14e1020a1ae403238336f4285e5c0a5ab89094cf971c4d3d3bd39d9afc05eac",
+          "historical_accepted72_sha256": "43e5a1cc039810e8309c33c81f4a1f13a13839f1d5a13880bceb85b1b70a2f88"
         },
         {
           "path": "BESHstatNG/src/UI/UibyID.vb",
           "symbol": "Sub RunCDFPlot",
           "line": 1693,
-          "sha256": "43e5a1cc039810e8309c33c81f4a1f13a13839f1d5a13880bceb85b1b70a2f88"
+          "sha256": "d14e1020a1ae403238336f4285e5c0a5ab89094cf971c4d3d3bd39d9afc05eac",
+          "historical_accepted72_sha256": "43e5a1cc039810e8309c33c81f4a1f13a13839f1d5a13880bceb85b1b70a2f88"
         },
         {
           "path": "BESHStat.Excel.Common/src/Analysis/CdfChartPreparation.vb",
@@ -7919,13 +7999,15 @@
           "path": "BESHstatNG/src/UI/UibyID.vb",
           "symbol": "Class UibyID",
           "line": 12,
-          "sha256": "43e5a1cc039810e8309c33c81f4a1f13a13839f1d5a13880bceb85b1b70a2f88"
+          "sha256": "d14e1020a1ae403238336f4285e5c0a5ab89094cf971c4d3d3bd39d9afc05eac",
+          "historical_accepted72_sha256": "43e5a1cc039810e8309c33c81f4a1f13a13839f1d5a13880bceb85b1b70a2f88"
         },
         {
           "path": "BESHstatNG/src/UI/UibyID.vb",
           "symbol": "Sub RunROC",
           "line": 1929,
-          "sha256": "43e5a1cc039810e8309c33c81f4a1f13a13839f1d5a13880bceb85b1b70a2f88"
+          "sha256": "d14e1020a1ae403238336f4285e5c0a5ab89094cf971c4d3d3bd39d9afc05eac",
+          "historical_accepted72_sha256": "43e5a1cc039810e8309c33c81f4a1f13a13839f1d5a13880bceb85b1b70a2f88"
         },
         {
           "path": "BESHstatNG/src/Graphics/ROC.vb",
@@ -7961,13 +8043,15 @@
           "path": "BESHstatNG/src/UI/UibyID.vb",
           "symbol": "Class UibyID",
           "line": 12,
-          "sha256": "43e5a1cc039810e8309c33c81f4a1f13a13839f1d5a13880bceb85b1b70a2f88"
+          "sha256": "d14e1020a1ae403238336f4285e5c0a5ab89094cf971c4d3d3bd39d9afc05eac",
+          "historical_accepted72_sha256": "43e5a1cc039810e8309c33c81f4a1f13a13839f1d5a13880bceb85b1b70a2f88"
         },
         {
           "path": "BESHstatNG/src/UI/UibyID.vb",
           "symbol": "Sub RunROC",
           "line": 1929,
-          "sha256": "43e5a1cc039810e8309c33c81f4a1f13a13839f1d5a13880bceb85b1b70a2f88"
+          "sha256": "d14e1020a1ae403238336f4285e5c0a5ab89094cf971c4d3d3bd39d9afc05eac",
+          "historical_accepted72_sha256": "43e5a1cc039810e8309c33c81f4a1f13a13839f1d5a13880bceb85b1b70a2f88"
         },
         {
           "path": "BESHstatNG/src/Graphics/ROC.vb",
@@ -8003,13 +8087,15 @@
           "path": "BESHstatNG/src/UI/UibyID.vb",
           "symbol": "Class UibyID",
           "line": 12,
-          "sha256": "43e5a1cc039810e8309c33c81f4a1f13a13839f1d5a13880bceb85b1b70a2f88"
+          "sha256": "d14e1020a1ae403238336f4285e5c0a5ab89094cf971c4d3d3bd39d9afc05eac",
+          "historical_accepted72_sha256": "43e5a1cc039810e8309c33c81f4a1f13a13839f1d5a13880bceb85b1b70a2f88"
         },
         {
           "path": "BESHstatNG/src/UI/UibyID.vb",
           "symbol": "Sub RunROC",
           "line": 1929,
-          "sha256": "43e5a1cc039810e8309c33c81f4a1f13a13839f1d5a13880bceb85b1b70a2f88"
+          "sha256": "d14e1020a1ae403238336f4285e5c0a5ab89094cf971c4d3d3bd39d9afc05eac",
+          "historical_accepted72_sha256": "43e5a1cc039810e8309c33c81f4a1f13a13839f1d5a13880bceb85b1b70a2f88"
         },
         {
           "path": "BESHstatNG/src/Graphics/ROC.vb",
@@ -11683,7 +11769,8 @@
           "path": "BESHstatNG/src/UI/UibyID.vb",
           "symbol": "Sub RunROC",
           "line": 1929,
-          "sha256": "43e5a1cc039810e8309c33c81f4a1f13a13839f1d5a13880bceb85b1b70a2f88"
+          "sha256": "d14e1020a1ae403238336f4285e5c0a5ab89094cf971c4d3d3bd39d9afc05eac",
+          "historical_accepted72_sha256": "43e5a1cc039810e8309c33c81f4a1f13a13839f1d5a13880bceb85b1b70a2f88"
         },
         {
           "path": "BESHStatNG.Test/src/Charts/StatisticalPlotDataAdapterTests.vb",
@@ -11754,7 +11841,8 @@
           "path": "BESHStatNG_Help_MkDocs/docs/_meta/udf_numerical_notes.yml",
           "symbol": "BESH.MULTI.FA_FIT:",
           "line": 133,
-          "sha256": "2fec1fb379ab5641222c53e980e4e4fd72922e721d9617f354057421b8f3d5aa"
+          "sha256": "256bb2f964cca8ff26183e79d5751eb0f692003287c933be90584b1d827a6e5f",
+          "historical_accepted72_sha256": "2fec1fb379ab5641222c53e980e4e4fd72922e721d9617f354057421b8f3d5aa"
         }
       ],
       "actual_behavior": "The finite curvature allowance >= -1e-5 is not exact PSD or a minimum/global optimum proof. Ill-conditioned nonconvergence and huge-unit arithmetic unavailability remain documented limitations. Archived lavaan and psych GLS criteria are not identical. No GLS-named active case was identified in the retained managed260-failure ledger.",
@@ -84148,6 +84236,13 @@
       "current_behavior": "Finite constant samples retain admitted observations and defined location/spread summaries. Singleton sample spread, standardized moments and SW inference are unavailable. All-zero constant CV is typed NaN; nonconstant zero-mean CV remains the separate existing issue. Missing SW is not dereferenced. Normality with KS off/fixed/fitted and descriptive supplements retains other groups; fixed-null KS may remain valid, fitted constant KS is unavailable. Normal Plot marks constant reference geometry unavailable per group and preserves valid groups; no constant chart or inference is invented.",
       "historical": "Original constant NRE and ASSUMPTION_CORE_FAILURE observations are retained privately and in historical_accepted72_observation; native not accepted.",
       "native": "OWNER_PENDING / NOT_RUN"
+    },
+    "cornfield-interval-numerics": {
+      "status": "IMPLEMENTED_SOFTWARE_REVIEW_PENDING",
+      "current_behavior": "Conditional equal-mid-tail fixed-margin inversion retains positive scaled weights, sample cross-product OR and existing alpha/support/work/log-domain limits. Endpoint solving now resolves the returned binary64 odds bracket instead of a coarse2e-11 log width, including distinct near-alpha-one endpoints. Independent base R and exact-combination Decimal80/120 references validate endpoints/tail residuals. Historical score-method and over-limit nonpasses remain preserved; three zero-cell report/oracle mismatches are unrelated and unchanged. Mid-p does not guarantee exact coverage.",
+      "historical": "Original lower0.9742110725263585/upper22.15937807578533 lack authenticated same-method provenance; their exact original reference source remains unestablished. Independent current mid-p references adjudicate the assertion. Original highly unequal score endpoints remain overlimit; no historical golden rewritten.",
+      "native": "OWNER_PENDING / NOT_RUN"
     }
-  }
+  },
+  "supplemental_entry": "62a8e5143c1bb860d2dbf36c9502b7a64a2446bc"
 }

@@ -4,12 +4,12 @@
 
 ## A. Current status and authority
 
-**Owner-authorized status overlay — 2 December 2026.** The owner confirms corrected 04A.71 merged and the original numerical-only CA native scenario resolved. Live main was authenticated at `b3bb5b837ab3fb15450a72d4a1882284f5c7b2f5`, the direct child of reviewed correction `351084499b893c44bf2f5a397411698fbcabec8c` (parent `a137fbcfd30370bfbcc62972dd21fda2f3c5e25e`). Current software implementation progress is **77/82 Phase 04A / 117/233 overall**. **04A.72 is authorized documentation/metadata reconciliation, delivered for software owner review, not accepted or merged and not added to those counters.** No 73/76/74, native campaign or stopped48 work follows. Older dated summaries, scope charters and counts below remain historical; this overlay and current Section D govern present status. Original71 remains report-based conditional review: unavailable independent original ZIP/raw-census review is not claimed complete. Native confirmation is limited to the reported CA scenario unless separately evidenced.
+**Owner-authorized status overlay — 3 December 2026.** The owner accepted and merged04A.72 and explicitly authorized only supplemental Shapiro–Wilk tail, constant-data descriptive/normality and conditional mid-p Cornfield numerical corrections before any next batch. Clean entry main is `62a8e5143c1bb860d2dbf36c9502b7a64a2446bc`, containing accepted72 `74545ec6000356f6ea948a9b2316dc73a119d2ab` (parent `b3bb5b837ab3fb15450a72d4a1882284f5c7b2f5`, tree `f3be1350a9aee33c2275a3703add4b285d588986`) and corrected71 `351084499b893c44bf2f5a397411698fbcabec8c`. Owner plan/test.runsettings and VersionAttributes/BuildDate remain preserved. Accepted progress is **78/82 Phase04A /118/233 overall**; this supplement adds no numbered milestone or acceptance. Work is isolated on local `04A.72-statistical-corrections`; software owner/native review remains pending. No73/76/74, native campaign or stopped48 work follows. Original71 report-based conditional review and81/82 missing historical evidence qualifications remain. Native confirmation remains limited to the owner-reported original CA scenario.
 
 
 Revision 2.30 updated the actual canonical Revision 2.29 supplied in the owner’s latest source ZIP and added exactly six new official batches (04A.77–82) at the owner’s request. Revision 2.31 synchronizes the detailed Phase 04A index at the owner’s request. All original 226 numbered identities and original prerequisites, the previously added 04A.76, and the six new batches are retained; only the named scope/dependency supersessions and index statuses change. The historical appendix is retained except for this expressly requested index refresh and its enclosing roadmap heading/legend. Original 2.12 technical requirements remain controlling except where an explicit later owner decision changes a named scope, such as raw-data MW, tied KS calibration, the first-observation Grubbs fix, the planned namespace/API cleanup and AD p-value restoration. The current Section D governs sequence and scope; a historical checkmark is not native, scientific-golden or release approval. No implementation or Git action is performed by this planning document.
 
-**Current position:** software integration includes 04A.49–71, 75 and 77–82, with stopped 48 excluded. Actual Git ancestry contains corrected71 and accepted80/corrected82/81/79/78/77 history; the owner's later main commit and BuildDate state are preserved. Work is isolated on local `04A.72`. The next authorized scope is only current documentation/metadata/Help reconciliation; execution, numerical algorithms, input/output behavior, availability, exports and wire contracts are protected. The limited Office development handlers remain separate from Windows shipping functionality and genuine Office/Mac/native qualification.
+**Current position:** software integration includes04A.49–72,75 and77–82, with stopped48 excluded. The only authorized supplemental changes are direct SW upper-tail evaluation, explicit constant descriptive/normality availability and per-group constant Normal Plot geometry, and representable-bracket conditional mid-p endpoint convergence. Each correction includes independently justified prospective tests and preserved original failures. Public export/argument, wire/schema, chart ownership, native restrictions and all unrelated numerics remain protected. See [supplemental status](BATCH_04A72_STATISTICAL_CORRECTIONS_STATUS.md).
 
 | Measure | Count / classification |
 |---|---:|
@@ -21,15 +21,15 @@ Revision 2.30 updated the actual canonical Revision 2.29 supplied in the owner�
 | Historically owner-accepted in Phases 00–04 | 40 |
 | Historically owner-accepted in 04A.01–47 | 47 |
 | Historical conservative acceptance subtotal (not final present-day acceptance count) | 87 |
-| 04A.49–71,75,77–82 later software implementation/integration milestones | 30 |
+| 04A.49–72,75,77–82 later software implementation/integration milestones | 31 |
 | 04A.48 stopped incomplete | 1 |
-| 04A remaining review-pending/planned implementation/exit batches (excluding 48) | 4 |
+| 04A remaining review-pending/planned implementation/exit batches (excluding 48) | 3 |
 | Phases 05–13 future roadmap | 111 |
-| **Overall implementation progress** | **117/233 (50.2%)** |
-| **Phase 04A implementation progress** | **77/82 (93.9%)** |
-| Phase 04A remaining dispositions, including stopped 48 | 5 |
+| **Overall implementation progress** | **118/233 (50.6%)** |
+| **Phase 04A implementation progress** | **78/82 (95.1%)** |
+| Phase 04A remaining dispositions, including stopped 48 | 4 |
 
-The current 30 later software milestones are counted once each; corrective commits and overlapping test runs are not additional numbered batches. Review-pending72 does not advance implementation/acceptance progress. These counts do not constitute scientific, native, Office or release readiness. Stopped48 remains incomplete and requires explicit owner disposition before formal exit; no new campaign is authorized. The prior 29 November 65/82 and105/233 summaries and their denominator discussion remain dated planning history.
+The current31 later software milestones are counted once each; corrective commits and overlapping test runs are not additional numbered batches. Accepted72 is counted once; the supplemental corrections do not advance implementation/acceptance progress. These counts do not constitute scientific, native, Office or release readiness. Stopped48 remains incomplete and requires explicit owner disposition before formal exit; no new campaign is authorized. The prior 29 November 65/82 and105/233 summaries and their denominator discussion remain dated planning history.
 
 ### Historical planning evidence basis and review limits (29 November)
 
@@ -119,7 +119,7 @@ The detailed Phase 04A index is synchronized with this Section D in Revision 2.3
 | **04A.82 (new)** | **Restore Anderson–Darling normality p-values from Stephens Chapter 4** | 79; after 81 in planned sequence | High; old formula reference, nonmutating inputs, stable endpoint/log tails, independent calibration checks |
 | **04A.80 (new)** | **Review active unit tests and remove scientifically superseded failing tests** | 77–79,81–82, completed features | High; actual full active Debug failure classification, retire obsolete methods/rows with evidence and corrected coverage; retain real defects |
 | 04A.71 | Cross-feature chart semantics and accessibility | Original 04A.49–70,04A.75,02.07; +77–82 | Final chart semantics after feature/refactor/correction work; not automatic native certification |
-| 04A.72 | Final docs/metadata/Ribbon/Help/screenshots backlog reconciliation | Original 04A.49–71,04A.75,00.02B; +77–82 | Delivered software-review pending; no acceptance/merge/counter advance. Source→Help inventory, corrected current descriptions, preserved native/history limits; ordinary docs remain same-batch |
+| 04A.72 | Final docs/metadata/Ribbon/Help/screenshots backlog reconciliation | Original 04A.49–71,04A.75,00.02B; +77–82 | Owner accepted/merged; supplemental statistical corrections software-review pending, with no additional milestone/counter advance. Source→Help inventory and native/history limits retained; ordinary docs remain same-batch |
 | 04A.73 | Typed result/chart serialization and .NET 10 WASM contracts | Original 04A.71–72,04.07; +78–79,82 | Verify renamed type/contract identities; no automatic Office activation; separate execution permission |
 | 04A.76 | Dunnett/Hsu MCB numerical performance optimization | Original 04A.53–58,04A.73,04A.75; +77–82 | Final implementation before 74; original numerical budgets, no new approximation policy |
 | 04A.74 | Original 04A migration/feature/graphics/documentation exit and handoff | Original 04A.48,04A.73,04A.75; +04A.76–82 | Still blocked as formal exit until explicit owner disposition of stopped 48 and applicable gates; no automatic handoff |

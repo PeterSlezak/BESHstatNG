@@ -275,10 +275,34 @@ promoted to Double before products and sums. This avoids early Int32-product ove
 `[[50000,100000],[150000,200000]]` has OR=2/3. It does not raise the existing input-count
 domain or certify all large-count interval calculations.
 
-Four known highly unequal endpoint comparisons still fail their original precision
-budgets; the earlier Core/S7 Cornfield characterization nonpasses also remain genuine.
-Zero-cell/empty-table limitations and existing availability behavior are unchanged.
-No Cornfield solver correction or exact confidence-interval coverage claim is included.
+The supplemental correction resolves each finite endpoint to the representable odds
+bracket in log-odds space, avoiding the earlier coarse-width stop. That stop could
+collapse distinct endpoints when alpha was near one. Positive scaled conditional
+weights and the established deterministic support/work/domain bounds are retained.
+For `[[99,32],[60,42]]`, alpha `0.05`, independent same-method limits are approximately
+`[1.232093077165249, 3.807037762040269]`.
+
+For observed cell a and fixed margins, weights are proportional to
+`choose(a+c,x) * choose(b+d,a+b-x) * theta^x` over the feasible support. The lower
+limit solves `P_theta(X>a)+0.5*P_theta(X=a)=alpha/2`; the upper solves
+`P_theta(X<a)+0.5*P_theta(X=a)=alpha/2`. Structural limits can be zero or infinity.
+This is conditional **mid-p**, without guaranteed exact nominal coverage.
+
+Historical failures remain preserved. The old Core lower endpoint `0.9742110725263585`
+and upper `22.15937807578533` are not verified same-method mid-p references; their
+exact original reference provenance remains unestablished. Independent mid-p limits
+for `[[12,8],[5,15]]` are approximately `[1.132554665354169,18.284424322570073]`.
+Four known highly unequal endpoint comparisons remain historical evidence: four
+distinct score endpoints (eight culture-specific
+observations) concern `[[2147483647,1000000],[50000,17]]` and
+`[[2147483647,1],[1,2147483647]]`. Both exceed the current conditional support limit
+and remain unavailable, rather than being claimed repaired numerical comparisons.
+The large-count `[[50000,100000],[150000,200000]]` likewise retains OR=2/3 but an
+unavailable conditional interval. Support remains limited to4096 values, work to
+2,000,000 units, and conditional alpha to `1e-12..1-1e-12`. No hidden endpoint cap,
+continuity correction, general count-domain extension or Fisher-interval substitution
+is introduced. Three retained zero-cell report/oracle mismatches concern labels and
+Infinity display, with no demonstrated causal link to the root precision correction.
 
 Small differences can occur due to tail definitions and rounding.
 
@@ -475,12 +499,15 @@ Download [the synthetic 2x2 counts](../assets/data/contingency-forest/positive-t
 | Method | Estimate | Lower limit | Upper limit |
 | --- | ---: | ---: | ---: |
 | Woolf OR | 3.5 | 0.9447895704716417 | 12.965850156331387 |
-| Conditional mid-p (Cornfield) OR | 3.5 | 0.9166940208899492 | 13.498577828615455 |
+| Conditional mid-p (Cornfield) OR | 3.5 | 0.9166940208906370 | 13.498577828685967 |
 | Column-risk RR (log-normal/Wald) | 1.8333333333333333 | 0.9646858235973779 | 3.4841510353881877 |
 
 Independent executed Python/base-R arithmetic verifies the ordinary Woolf and RR
 formulas within the predeclared numerical budgets. The conditional endpoints above
-are a preserved actual Core capture, not an independent coverage validation. At alpha
+now use independent exact-combination Decimal80/120 inversion, cross-checked with
+base R log-weight enumeration. The old Core capture `[0.9166940208899492,
+13.498577828615455]` remains historical evidence. Numerical validation is not
+an exact-coverage guarantee, and not an independent coverage validation. At alpha
 `0.01`, the independent Woolf interval is approximately `[0.6260748301426851,
 19.56635119352774]` and RR is `[0.7884299906862855, 4.263043200811586]`.
 

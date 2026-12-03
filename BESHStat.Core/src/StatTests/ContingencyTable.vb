@@ -614,7 +614,7 @@ Namespace contingencytable
             For Each count As Integer In table
                 If count < 0 Then Throw New ArgumentException("Counts must be nonnegative integers.")
             Next
-            ' NONSHIPPING C8 policy: independently derived conditional tail inversion.
+            ' Independently derived conditional mid-p tail inversion, with fixed margins.
             ' Sample cross-product OR is retained; no conditional-MLE substitution.
             Dim conditional = ConditionalOddsIntervalCandidate.Compute(table, alpha, False)
             Dim a As Double = table(0, 0), b As Double = table(0, 1), c As Double = table(1, 0), d As Double = table(1, 1)

@@ -270,8 +270,10 @@ Public Class ContingencyTable_Function_Tests
         Const expEst As Double = 4.5#
         Const expWoolfL As Double = 1.1656343450444522#
         Const expWoolfU As Double = 17.372514876633765#
-        Const expCornL As Double = 0.97421107252635852#
-        Const expCornU As Double = 22.15937807578533#
+        'Conditional equal-mid-tail inversion; the historical expectations lack
+        'same-method provenance. Independent exact choose-product Decimal80/120 reference.
+        Const expCornL As Double = 1.132554665354169#
+        Const expCornU As Double = 18.284424322570073#
 
         ContingencyTableTestHelpers.AssertAlmostEqual(expEst, woolf.Estimate, 0.000000000001, "OR estimate")
         ContingencyTableTestHelpers.AssertAlmostEqual(expWoolfL, woolf.LowerLimit, 0.000000002, "Woolf CI lower")

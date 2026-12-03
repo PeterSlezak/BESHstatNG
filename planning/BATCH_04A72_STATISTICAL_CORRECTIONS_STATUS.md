@@ -17,7 +17,7 @@ Original binary64 dataset and p=0 failure are preserved; fresh R4.5.1 obtains
 W=.95492905747488332,p=9.6406770638211072e-37 on identical values. W, coefficients,
 domain and UI/Core eligibility distinctions remain. Existing UDF display policy remains.
 Core prospective tests reject zero and compare W/p separately; source and full
-integration verification receipts are private. Cornfield and definitive committed-byte census/contracts remain pending.
+integration verification receipts are private. Definitive committed-byte census/contracts are recorded in the private final verification receipts.
 
 Evidence: `.beshstat-review/04A72/statistical-corrections-20261203/`. Entry72 archive
 SHA-256 `e418f2838afca48db423863ccb7e36282347e8e91807d6eadae6266a07de62e8`
@@ -39,3 +39,24 @@ preparation/ownership are checked by focused tests. Constant reference geometry 
 unavailable per group; valid group charts and tables remain. The five superseded
 current constant-failure assertions are changed individually, retaining frozen legacy
 NRE, cancellation and all unrelated assertions. Native acceptance remains pending.
+
+Cornfield: the current conditional mid-p scaled recurrence was already the intended
+method; the coarse log-root stop lost endpoint precision and could collapse a
+near-alpha-one interval. Solve to equal/adjacent positive binary64 odds endpoints
+or log midpoint stagnation, retaining support4096/work2000000/128 iterations,
+alpha1e-12..1-1e-12 and bounded log-domain policy. Independent exact-combination
+Decimal80/120, base R log-sum enumeration and small closed-form/Fraction references
+validate endpoints and residuals. Twenty of27 prospective Core cases failed before
+the change; all27 pass afterward. The old Core lower/upper expectations lacking same-method provenance
+are replaced individually with same-method mid-p references, retaining tolerances,
+Woolf/point assertions and all unrelated nonpasses. Four distinct highly unequal
+historical score endpoints (eight culture observations) remain current-support
+unavailable; large counts50000/100000/150000/200000 likewise retain conditional
+unavailability. Three zero-cell report/oracle cases and two ROC mismatches are unrelated.
+
+Final review artifacts distinguish actual executions, authenticated historical
+24362PASS/260FAIL baseline and unavailable evidence. Both Debug solutions, full
+fresh managed census, modern consumers, Help/Node, strict builds, deterministic
+generation and protected exports/wire/fixtures are required against local committed
+source. Exact outcomes and final commit/tree are in the private FEATURE_REPORT and
+machine receipts, not an automatic acceptance. Stop for owner review.

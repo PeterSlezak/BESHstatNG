@@ -26,12 +26,17 @@ class DistributionWorkflowSemanticsTests(unittest.TestCase):
     def test_known_shapiro_tail_and_constant_report_failures_stay_explicit(self):
         normality = page("normality-tests")
         descriptive = page("descriptive-statistics")
-        self.assertIn("4,999-observation case returns zero", normality)
-        self.assertIn("not be read as an exact mathematical probability of zero", normality)
-        self.assertIn("Full Descriptive Statistics** to KS with a constant group can fail", normality)
-        self.assertIn("Retained constant-data failure", descriptive)
-        self.assertIn("a constant group in the eligible sample-size range", descriptive)
-        self.assertIn("failure remains open", descriptive)
+        #The original active-defect assertions are preserved in accepted72 evidence.
+        #These prospective guards describe the independently verified correction.
+        self.assertIn("PNorm(-z)", normality)
+        self.assertIn("9.6406770638211072e-37", normality)
+        self.assertIn("NORMALITY_SW_UNAVAILABLE", normality)
+        self.assertIn("valid other-group results remain", normality)
+        self.assertIn("Constant data and unavailable quantities", descriptive)
+        self.assertIn("Singleton sample variance, SD and SEM are unavailable", descriptive)
+        self.assertIn("nonconstant zero-mean data", descriptive)
+        self.assertNotIn("**Retained constant-data failure:**", normality)
+        self.assertNotIn('!!! warning "Retained constant-data failure"', descriptive)
 
     def test_normal_plot_names_and_quartile_example_match_the_current_contract(self):
         text = page("normal-plot")

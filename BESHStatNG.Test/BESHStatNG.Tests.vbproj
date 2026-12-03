@@ -357,6 +357,9 @@
     <Compile Include="src\AndersonDarlingAdapterTests.vb" />
     <Compile Include="src\ShapiroWilkAdapterTests.vb" />
     <Compile Include="src\ConstantAssumptionAdapterTests.vb" />
+    <Compile Include="src\CornfieldAdapterTests.vb" />
+    <Compile Include="..\BESHStat.Excel.Common.Tests\src\CornfieldReportTests.vb"><Link>PortableCommon\CornfieldReportTests.vb</Link></Compile>
+    <Compile Include="..\BESHStat.Core.Tests\src\StatTests\CornfieldNumericalTests.vb"><Link>PortableCore\CornfieldNumericalTests.vb</Link></Compile>
     <Compile Include="..\BESHStat.Core.Tests\src\StatTests\ConstantDescriptiveTests.vb"><Link>PortableCore\ConstantDescriptiveTests.vb</Link></Compile>
     <Compile Include="..\BESHStat.Excel.Common.Tests\src\ConstantAssumptionReportTests.vb"><Link>PortableCommon\ConstantAssumptionReportTests.vb</Link></Compile>
     <Compile Include="..\BESHStat.Excel.Common.Tests\src\ShapiroWilkReportTests.vb"><Link>PortableCommon\ShapiroWilkReportTests.vb</Link></Compile>
