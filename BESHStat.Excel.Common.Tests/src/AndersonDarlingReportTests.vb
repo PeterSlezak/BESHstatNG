@@ -106,7 +106,8 @@ Public Class AndersonDarlingReportTests
         If ks Then
             Dim mixed = AssumptionReportPolicy.Build(New AssumptionReportInput({New Double() {4, 4, 4, 4, 4, 4, 4, 4}, Ordinary()}, {"constant", "valid"}), Options(True))
             Assert.IsTrue(mixed.Success)
-            Assert.IsTrue(mixed.Validation.Issues.Any(Function(issue) issue.Code = "KS_LEGACY_NORMALITY_UNAVAILABLE"))
+            Assert.IsTrue(mixed.Validation.Issues.Any(Function(issue) issue.Code = "NORMALITY_SW_UNAVAILABLE"))
+            Assert.IsTrue(mixed.Validation.Issues.Any(Function(issue) issue.Code = "NORMALITY_AD_STATISTIC_UNAVAILABLE"))
             Assert.IsInstanceOfType(mixed.Tables(0).ToArtifact(0).Model.Values(9, 2), GetType(Double))
         End If
         Dim cancelled = AssumptionReportPolicy.Build(input, Options(ks), New CancellationToken(True))

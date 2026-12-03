@@ -112,8 +112,10 @@ Public Class KolmogorovSmirnovNormalityReportTests
     Public Sub ExistingConstantDescriptiveFaultStillClearsTablesWithoutFalseSuccess()
         Dim input As New AssumptionReportInput({New Double(){1,1,2,3,4},New Double(){7,7,7,7,7},New Double(){1,2,3,4,5}},{"tied","constant","untied"})
         Dim result=AssumptionReportPolicy.Build(input,New AssumptionReportOptions(AssumptionReportKind.Normality,New KolmogorovSmirnovNormalityOptions(replicates:=1999),True,True,0.05))
-        Assert.IsFalse(result.Success) : Assert.AreEqual(0,result.Tables.Count)
-        Assert.IsTrue(result.Validation.Issues.Any(Function(i) i.Code="ASSUMPTION_CORE_FAILURE" AndAlso i.Message="Object reference not set to an instance of an object."))
+        Assert.IsTrue(result.Success) : Assert.AreEqual(5,result.Tables.Count)
+        Assert.IsTrue(result.Validation.Issues.Any(Function(i) i.Code="NORMALITY_SW_UNAVAILABLE"))
+        Assert.IsFalse(result.Validation.HasErrors)
+        Assert.IsInstanceOfType(result.Tables(0).ToArtifact(0).Model.Values(3,3),GetType(Double))
         Assert.IsTrue(result.KolmogorovSmirnov(0).PValue.HasValue)
     End Sub
 End Class

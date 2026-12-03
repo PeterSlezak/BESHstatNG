@@ -116,11 +116,25 @@ Namespace graphics
         ''' <param name="strMethod">Reference‑line method: SPSS, OLS, or R.</param>
         ''' <returns>A 2×2 matrix containing X and Y coordinates of the line endpoints.</returns>
         Public Function computeRefLIne(strMethod As String) As Double(,)
+            If IsConstant Then
+                'There is no fitted reference line for zero spread. Keep the existing
+                'coordinate shape with explicitly unavailable Y, for per-group planning.
+                pstrLineMethod = strMethod
+                pRefLine = {{pData(0), Double.NaN}, {pData(0), Double.NaN}}
+                Return pRefLine
+            End If
             pRefLine = NormalPlotDataCore.ReferenceLine(pData, pP, pZ, pstrNormalScores, strMethod)
             pstrLineMethod = strMethod
             pRefLine = PlotSeries().ReferenceLine
             Return pRefLine
         End Function
+
+        Friend ReadOnly Property IsConstant As Boolean
+            Get
+                Return n > 0 AndAlso Not Double.IsNaN(pData(0)) AndAlso Not Double.IsInfinity(pData(0)) AndAlso pData(0) = pData(n - 1)
+            End Get
+        End Property
+        Friend Const ConstantGeometryDiagnostic As String = "Normal plot unavailable: constant observations have no positive spread."
 
         ''' <summary>Copy-safe current coordinates, including caller edits to legacy
         ''' returned score/line arrays. Does not trigger scoring or fitting.</summary>
@@ -173,6 +187,7 @@ Namespace graphics
         ''' </summary>
         ''' <param name="ws">Worksheet where the plot will be created.</param>
         Public Sub addChart(ws As Worksheet)
+            If IsConstant Then Throw New InvalidOperationException(ConstantGeometryDiagnostic)
             Dim series=PlotSeries(),allocated As Shape=Nothing,owned As ChartObject=Nothing
             Try
                 Dim chart=GeneralScatterPlotOwned(series.X,series.Y,"Normal Expected Scores","Observed: " & pvarName,ws,allocated)
@@ -213,6 +228,7 @@ Namespace graphics
         ''' <see cref="ChartObject"/> so the caller can position the same object after the
         ''' report extent. The default <see cref="addChart"/> path is unchanged.</summary>
         Public Function addChartAt(ws As Worksheet, left As Double, top As Double) As ChartObject
+            If IsConstant Then Throw New InvalidOperationException(ConstantGeometryDiagnostic)
             Dim series = PlotSeries()
 
             ' Capture the owned identity at the allocation boundary; any later failure

@@ -18,7 +18,7 @@ All 76 catalog method identities, 79 programmable Help routes (76 methods, two u
 
 Dated batch reports, old release statements, historical roadmap numbering and Stage304 manifests remain version-bound records. Current guides qualify their old counts/names rather than rewriting sealed evidence. Existing screenshots retain their bytes and provenance; improved textual alternatives do not convert them into current native observations. Nonshipping/deferred paths remain inactive, including broader Office chart rendering and deferred UI capability. The original numerical-only CA owner observation is explicitly distinguished from the remaining native checklist.
 
-Each open implementation/evidence item has an owner-facing disposition. Known retained failures remain active; no test retirement, skip, numerical tolerance change, golden regeneration, native campaign or algorithm correction is part of this work. Source/compile identity and contract comparisons protect behavior while documentation changes.
+Each open implementation/evidence item has an owner-facing disposition. Historical retained failures remain in their original records. The accepted documentation-only reconciliation performed no numerical corrections. The owner-authorized supplemental correction now repairs SW upper-tail cancellation and shared constant handling, including explicit per-group constant Normal Plot geometry unavailability; precise prospective assertion changes are recorded privately. No blanket retirement, weakened existing tolerance, golden regeneration or native campaign is authorized. Source/compile identity and contract comparisons protect behavior while documentation changes.
 
 ## Verification and review boundaries
 

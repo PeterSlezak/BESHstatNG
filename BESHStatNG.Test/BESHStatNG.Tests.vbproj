@@ -356,6 +356,9 @@
     <Compile Include="src\FormSelectionGenerationTests.vb" />
     <Compile Include="src\AndersonDarlingAdapterTests.vb" />
     <Compile Include="src\ShapiroWilkAdapterTests.vb" />
+    <Compile Include="src\ConstantAssumptionAdapterTests.vb" />
+    <Compile Include="..\BESHStat.Core.Tests\src\StatTests\ConstantDescriptiveTests.vb"><Link>PortableCore\ConstantDescriptiveTests.vb</Link></Compile>
+    <Compile Include="..\BESHStat.Excel.Common.Tests\src\ConstantAssumptionReportTests.vb"><Link>PortableCommon\ConstantAssumptionReportTests.vb</Link></Compile>
     <Compile Include="..\BESHStat.Excel.Common.Tests\src\ShapiroWilkReportTests.vb"><Link>PortableCommon\ShapiroWilkReportTests.vb</Link></Compile>
     <Compile Include="..\BESHStat.Core.Tests\src\StatTests\ShapiroWilkTailTests.vb"><Link>PortableCore\ShapiroWilkTailTests.vb</Link></Compile>
     <Content Include="..\BESHStat.Core.Tests\TestData\ShapiroWilk\*.csv">

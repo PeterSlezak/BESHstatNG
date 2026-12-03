@@ -12,13 +12,12 @@ Owner-authorized accepted progress is 78/82 Phase04A and118/233 overall. The che
 plan's77/82 and117/233 overlay is stale relative to explicit owner acceptance.
 This supplement adds no numbered milestone or acceptance and authorizes no73/76/74.
 
-Shapiro–Wilk: direct existing normal-tail evaluation corrects avoidable cancellation.
+Shapiroâ€“Wilk: direct existing normal-tail evaluation corrects avoidable cancellation.
 Original binary64 dataset and p=0 failure are preserved; fresh R4.5.1 obtains
 W=.95492905747488332,p=9.6406770638211072e-37 on identical values. W, coefficients,
 domain and UI/Core eligibility distinctions remain. Existing UDF display policy remains.
 Core prospective tests reject zero and compare W/p separately; source and full
-integration verification receipts are private. Other two corrections and definitive
-committed-byte census/contracts remain pending in this intermediate status.
+integration verification receipts are private. Cornfield and definitive committed-byte census/contracts remain pending.
 
 Evidence: `.beshstat-review/04A72/statistical-corrections-20261203/`. Entry72 archive
 SHA-256 `e418f2838afca48db423863ccb7e36282347e8e91807d6eadae6266a07de62e8`
@@ -29,3 +28,14 @@ Native Excel/COM/UIA/browser/Mac/Office: OWNER_PENDING / NOT_RUN. Preserve
 04A48_STOPPED_BY_OWNER_INCOMPLETE: P=NO,N1=NO GO,N2=NO,C2 UNMET,
 C3 UNAPPROVED/NOT_GOLDEN,S0/S1 UNPROVEN,S2 DENY,MayRunNative=False,
 N1/N2 NOT_RELEASED_NOT_EXECUTED. No Campaign15 or golden replacement.
+
+Constant data: exact finite constants retain defined summaries without overflow.
+Singleton sample spread/CV, standardized moments and SW inference are typed NaN;
+nonconstant zero-mean CV remains unchanged and open. Common reports per-method
+unavailability instead of clearing independent groups. Fixed-null KS is independent;
+fitted constant KS is unavailable. The original fixed-KS/full-descriptive/box
+reproduction, shipping import/report/writer/UDF routes and actual normal-plot
+preparation/ownership are checked by focused tests. Constant reference geometry is
+unavailable per group; valid group charts and tables remain. The five superseded
+current constant-failure assertions are changed individually, retaining frozen legacy
+NRE, cancellation and all unrelated assertions. Native acceptance remains pending.

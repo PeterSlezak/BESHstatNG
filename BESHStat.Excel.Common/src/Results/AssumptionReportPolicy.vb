@@ -380,7 +380,16 @@ Imports System.Threading
                 Dim errorText As String = Nothing 'fresh per group; never shared diagnostic state
                 If eligible.Shapiro Then
                     Dim current = groups(g)
-                    PutTest(body, 0, g + 1, CoreTest(Function() Global.BESHStatNG.Core.assumptions.ShapiroWilk(current, errorText), issues, g, "shapiro"))
+                    Dim swResult = CoreTest(Function() Global.BESHStatNG.Core.assumptions.ShapiroWilk(current, errorText), issues, g, "shapiro", allowUnavailable:=True)
+                    If swResult Is Nothing OrElse Double.IsNaN(swResult.TestStatistics1) OrElse Double.IsInfinity(swResult.TestStatistics1) OrElse
+                       Double.IsNaN(swResult.Pvalue) OrElse Double.IsInfinity(swResult.Pvalue) Then
+                        PutNA(body, 0, g + 1, "Unavailable: Shapiro-Wilk sample has no certified statistic or probability.")
+                        Issue(issues, "NORMALITY_SW_UNAVAILABLE", SpreadsheetValidationSeverity.Warning,
+                              If(String.IsNullOrWhiteSpace(errorText), "Shapiro-Wilk returned unavailable; no statistic, probability or decision is inferred.", errorText),
+                              "groups[" & g.ToString(Globalization.CultureInfo.InvariantCulture) & "].shapiro")
+                    Else
+                        PutTest(body, 0, g + 1, swResult)
+                    End If
                 Else
                     PutNA(body, 0, g + 1, "NA n<4 or n>5000")
                     Issue(issues, "NORMALITY_SW_NOT_APPLICABLE", SpreadsheetValidationSeverity.Information, "NA n<4 or n>5000", "groups[" & g.ToString(Globalization.CultureInfo.InvariantCulture) & "].shapiro")
@@ -444,8 +453,8 @@ Imports System.Threading
             Return New AssumptionTableSpecification(body, {New String() {"Normality Tests"}.Concat(names).ToArray()}, pvalues:=pvalues)
         End Function
 
-        'Only opted-in KS requests isolate a failing legacy group so its independent
-        'KS diagnostic and other valid groups survive. Off retains the original boundary.
+        'Opted-in KS requests also isolate unexpected legacy computation failures.
+        'Expected per-method unavailability is handled in Normality for both routes.
         Private Shared Function NormalityKsSelected(groups As Double()(),names As String(),issues As List(Of SpreadsheetValidationIssue),token As CancellationToken) As AssumptionTableSpecification
             Dim labels={"Shapiro-Wilk test","Test statistics","Two-sided P-value","D'Agostino-Pearson K2 test","Test statistics","Two-sided P-value","Anderson Darling test","Adjusted AD statistic","Approximate upper-tail p-value"}
             Dim body(8,groups.Length) As Object,pvalues As New List(Of ResultTableCellAddress)
@@ -470,10 +479,11 @@ Imports System.Threading
             Return New AssumptionTableSpecification(body,{New String(){"Normality Tests"}.Concat(names).ToArray()},pvalues:=pvalues)
         End Function
 
-        Private Shared Function CoreTest(compute As Func(Of TestResult), issues As List(Of SpreadsheetValidationIssue), group As Integer, method As String) As TestResult
+        Private Shared Function CoreTest(compute As Func(Of TestResult), issues As List(Of SpreadsheetValidationIssue), group As Integer, method As String,
+                                         Optional allowUnavailable As Boolean = False) As TestResult
             Try
                 Dim result = compute()
-                If result Is Nothing Then Throw New NullReferenceException()
+                If result Is Nothing AndAlso Not allowUnavailable Then Throw New NullReferenceException()
                 Return result
             Catch ex As Exception
                 Issue(issues, "ASSUMPTION_METHOD_FAILURE", SpreadsheetValidationSeverity.Error, ex.Message,
@@ -488,8 +498,7 @@ Imports System.Threading
             Next
         End Sub
         Private Shared Sub PutTest(body As Object(,), row As Integer, col As Integer, result As TestResult)
-            'Deliberately retain the old failure boundary when Core returns Nothing.
-            'Build catches it and returns no accepted table; the legacy facade rethrows.
+            'Only an available owning result reaches the numeric report cells.
             body(row, col) = ""
             body(row + 1, col) = result.TestStatistics1
             body(row + 2, col) = result.Pvalue

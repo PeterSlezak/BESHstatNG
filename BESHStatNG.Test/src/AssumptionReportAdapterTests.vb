@@ -146,7 +146,9 @@ Public Class AssumptionReportAdapterTests
     Public Sub LegacyCoreFailureAndCancellationAbortBeforeCallerCanWrite()
         Dim before = New MultiGroupsUnpairedData With {.X = {New Double() {2, 2, 2, 2}}, .varNames = {"constant"}}
         Assert.ThrowsException(Of NullReferenceException)(Sub() LegacyAssumptionCharacterization.RunNormality(Copy(before)))
-        Assert.ThrowsException(Of NullReferenceException)(Sub() WindowsAssumptionReportAdapter.Prepare(Copy(before), New AssumptionReportOptions(AssumptionReportKind.Normality)))
+        Dim corrected = WindowsAssumptionReportAdapter.Prepare(Copy(before), New AssumptionReportOptions(AssumptionReportKind.Normality))
+        Assert.AreEqual(1, corrected.Tables.Count)
+        Assert.IsTrue(corrected.Computation.Validation.Issues.Any(Function(i) i.Code = "NORMALITY_SW_UNAVAILABLE"))
         Dim writes = 0
         Try
             Dim prepared = WindowsAssumptionReportAdapter.Prepare(Data(), New AssumptionReportOptions(AssumptionReportKind.Normality), New CancellationToken(True))

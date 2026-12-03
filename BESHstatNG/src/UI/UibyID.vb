@@ -1391,9 +1391,15 @@ Public Class UibyID
                 If Me.ckDescriptive_NormalPlot.Checked Then rr.writeToSheet(WriteRes, True)
             End If
 
+            Dim unavailable As New List(Of String)
             For i = 0 To normList.Count - 1
-                normList(i).addChart(WriteRes.ws)
+                If normList(i).IsConstant Then
+                    unavailable.Add(data.varNames(i) & ": " & graphics.NormalPlot.ConstantGeometryDiagnostic)
+                Else
+                    normList(i).addChart(WriteRes.ws)
+                End If
             Next
+            If unavailable.Count > 0 Then MsgBox(String.Join(vbCrLf, unavailable), vbExclamation, "Normal Plot")
             Exit Sub
         End If
 

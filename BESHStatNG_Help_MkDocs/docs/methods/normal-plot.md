@@ -166,9 +166,9 @@ cleanup of only this run’s provisional charts. If the final anchor cannot be r
 cleanup is attempted and any already written table is retained. These managed policies
 do not certify native layout or successful cleanup under every host fault.
 
-**Known descriptive limitation:** a constant group with eligible Shapiro–Wilk can
-still fail the existing descriptive calculation, including descriptive-only mode.
-The chart selections do not repair that failure; see
+**Constant descriptive data:** the shared calculation retains defined summaries
+and explicitly unavailable standardized moments/SW inference, including descriptive-only mode.
+Constant chart geometry remains unavailable; see
 [Descriptive Statistics](descriptive-statistics.md#shapirowilk-normality-test-optional).
 
 The **detrended** chart keeps observed value on X and replaces the ordinary normal-score Y coordinate with the **signed deviation from the selected reference line**:

@@ -112,7 +112,7 @@ s = \sqrt{s^2}
 \]
 
 !!! warning "CV when mean is near zero"
-    If \(\bar{x}\) is close to zero, CV can become very large or unstable. CV is undefined when \(\bar{x}=0\); the current implementation leaves its initialized value unchanged in that case, so a reported zero is not evidence of zero relative variability.
+    If \(\bar{x}\) is close to zero, CV can become very large or unstable. For an all-zero constant sample, CV is explicitly unavailable (typed NaN); a singleton also has no sample SD or CV. For nonconstant zero-mean data, the existing initialized-value behavior remains a separate unresolved issue: a reported zero is not evidence of zero relative variability. No general CV policy change is included in this correction.
 
 ### Minimum, maximum, range
 
@@ -197,8 +197,8 @@ The test is run only when \(n>3\) and \(n<5000\) (see `DescriptiveStat.compute()
 !!! note "R comparison"
     R provides `shapiro.test(x)` (valid for sample sizes up to 5000). BESHStatNG retains the AS R94 W calculation and legacy labels. Direct normal-tail evaluation preserves representable tiny probabilities, including the retained n=4,999 case with independent R p approximately `9.6406770638211072e-37`. The descriptive/dialog gate remains `4 <= n < 5000`; Core supports `3 <= n <= 5000`. See [Normality Tests](normality-tests.md#1-shapirowilk-test-w).
 
-!!! warning "Retained constant-data failure"
-    With Shapiro–Wilk enabled, a constant group in the eligible sample-size range can make the current descriptive calculation fail because its Shapiro–Wilk result is missing. This also affects **Full Descriptive Statistics** supplements in other dialogs; no successful output is promised for that combination. The failure remains open and is not repaired by these Help changes.
+!!! note "Constant data and unavailable quantities"
+    A finite constant group retains every admitted observation. Mean, median, quartiles and extrema equal that value; range and IQR are zero. With at least two observations, sample variance, SD and SEM are zero, and CV is zero for a nonzero constant mean. Singleton sample variance, SD and SEM are unavailable. Standardized skewness/kurtosis and Shapiro–Wilk inference are unavailable for every constant sample, represented by the existing typed NaN convention rather than numeric zero or a normality decision. The table shape and labels remain stable. Full descriptive supplements retain independent groups instead of dereferencing a missing SW result. Native forms/output retesting remains owner pending.
 
 ---
 

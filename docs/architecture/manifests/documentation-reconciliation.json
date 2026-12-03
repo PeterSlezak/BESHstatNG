@@ -3714,8 +3714,9 @@
         "BESHStatNG_Help_MkDocs/docs/methods/descriptive-statistics.md"
       ],
       "status": "CORRECTED",
-      "disposition": "Correct first-row admission/Core locator; distinguish undefined CV and retain SW tail/constant descriptive limitations.",
-      "kind": "method_semantics"
+      "disposition": "Correct first-row admission/Core locator; distinguish undefined CV and retain corrected SW tail/constant descriptives with owner native retest pending.",
+      "kind": "method_semantics",
+      "historical_accepted72_disposition": "Correct first-row admission/Core locator; distinguish undefined CV and retain SW tail/constant descriptive limitations."
     },
     {
       "id": "descriptivestatistics-output",
@@ -3820,8 +3821,9 @@
         "BESHStatNG_Help_MkDocs/docs/methods/normality-tests.md"
       ],
       "status": "CORRECTED",
-      "disposition": "Correct first-row admission; disclose retained SW tiny-tail/constant-report defects and typed AD unavailable-p semantics. Reconcile method summary labels or retained screenshot alternative text.",
-      "kind": "method_semantics"
+      "disposition": "Correct first-row admission; disclose retained corrected SW tiny-tail/constant handling with owner native retest pending and typed AD unavailable-p semantics. Reconcile method summary labels or retained screenshot alternative text.",
+      "kind": "method_semantics",
+      "historical_accepted72_disposition": "Correct first-row admission; disclose retained SW tiny-tail/constant-report defects and typed AD unavailable-p semantics. Reconcile method summary labels or retained screenshot alternative text."
     },
     {
       "id": "normalitytests-output",
@@ -3873,8 +3875,9 @@
         "BESHStatNG_Help_MkDocs/docs/methods/normal-plot.md"
       ],
       "status": "CORRECTED",
-      "disposition": "Use current portable type names; specify actual R-style centered ranks/quartiles and signed-residual Y quantity; clarify first-row/whole-column admission. Distinguish ordinary-only report-first output from detrended-enabled chart-first layout and retain the constant-descriptive failure caveat.",
-      "kind": "method_semantics"
+      "disposition": "Use current portable type names; specify actual R-style centered ranks/quartiles and signed-residual Y quantity; clarify first-row/whole-column admission. Distinguish ordinary-only report-first output from detrended-enabled chart-first layout and describe corrected constant descriptives and unavailable geometry.",
+      "kind": "method_semantics",
+      "historical_accepted72_disposition": "Use current portable type names; specify actual R-style centered ranks/quartiles and signed-residual Y quantity; clarify first-row/whole-column admission. Distinguish ordinary-only report-first output from detrended-enabled chart-first layout and retain the constant-descriptive failure caveat."
     },
     {
       "id": "normalplot-output",
@@ -3892,13 +3895,15 @@
           "line": 79
         }
       ],
-      "actual_behavior": "All three destinations remain available. Ordinary-only/default writes selected descriptive tables before adding ordinary charts. The detrended-enabled route instead obtains consent, creates owned charts before report/AutoFit, and moves those same objects beside the finished report with24-point spacing. Descriptive-only mode computes no scores but retains the existing constant-descriptive failure.",
+      "actual_behavior": "All three destinations remain available. Ordinary-only/default writes selected descriptive tables before adding ordinary charts. The detrended-enabled route instead obtains consent, creates owned charts before report/AutoFit, and moves those same objects beside the finished report with24-point spacing. Descriptive-only mode computes no scores but retains defined constant descriptives with unavailable inference.",
       "docs": [
         "BESHStatNG_Help_MkDocs/docs/methods/normal-plot.md"
       ],
       "status": "CORRECTED",
-      "disposition": "Use current portable type names; specify actual R-style centered ranks/quartiles and signed-residual Y quantity; clarify first-row/whole-column admission. Distinguish ordinary-only report-first output from detrended-enabled chart-first layout and retain the constant-descriptive failure caveat.",
-      "kind": "method_semantics"
+      "disposition": "Use current portable type names; specify actual R-style centered ranks/quartiles and signed-residual Y quantity; clarify first-row/whole-column admission. Distinguish ordinary-only report-first output from detrended-enabled chart-first layout and describe corrected constant descriptives and unavailable geometry.",
+      "kind": "method_semantics",
+      "historical_accepted72_actual_behavior": "All three destinations remain available. Ordinary-only/default writes selected descriptive tables before adding ordinary charts. The detrended-enabled route instead obtains consent, creates owned charts before report/AutoFit, and moves those same objects beside the finished report with24-point spacing. Descriptive-only mode computes no scores but retains the existing constant-descriptive failure.",
+      "historical_accepted72_disposition": "Use current portable type names; specify actual R-style centered ranks/quartiles and signed-residual Y quantity; clarify first-row/whole-column admission. Distinguish ordinary-only report-first output from detrended-enabled chart-first layout and retain the constant-descriptive failure caveat."
     },
     {
       "id": "symmetry-grouped-input",
@@ -4046,12 +4051,12 @@
           "line": 230
         }
       ],
-      "actual_behavior": "SW now evaluates the normal upper tail directly and retains the representable positive n=4999 probability (R p=9.6406770638211072e-37). Core n=3..5000 and dialog/descriptive4<=n<5000 gates remain. Constant descriptive/normality and general zero-mean CV issues remain open at this intermediate correction.",
+      "actual_behavior": "Finite constant samples retain admitted observations and defined location/spread summaries. Singleton sample spread, standardized moments and SW inference are unavailable. All-zero constant CV is typed NaN; nonconstant zero-mean CV remains the separate existing issue. Missing SW is not dereferenced. Normality with KS off/fixed/fitted and descriptive supplements retains other groups; fixed-null KS may remain valid, fitted constant KS is unavailable. Normal Plot marks constant reference geometry unavailable per group and preserves valid groups; no constant chart or inference is invented.",
       "docs": [
         "BESHStatNG_Help_MkDocs/docs/methods/descriptive-statistics.md"
       ],
       "status": "OPEN_IMPLEMENTATION",
-      "disposition": "SW implementation corrected; historical zero probability remains in the evidence. Constant handling remains open pending its separate supplemental correction; native OWNER_PENDING / NOT_RUN.",
+      "disposition": "Implementation corrected under the owner-authorized supplement; preserve historical failures. Software owner/native acceptance pending. General nonconstant zero-mean CV remains open.",
       "known_issue_ids": [
         "shapiro-upper-tail-cancellation",
         "constant-descriptive-null-result",
@@ -4108,8 +4113,9 @@
         "BESHStatNG_Help_MkDocs/docs/methods/normality-tests.md"
       ],
       "status": "CORRECTED",
-      "disposition": "Correct first-row admission; disclose retained SW tiny-tail/constant-report defects and typed AD unavailable-p semantics. Reconcile method summary labels or retained screenshot alternative text.",
-      "kind": "method_semantics"
+      "disposition": "Correct first-row admission; disclose retained corrected SW tiny-tail/constant handling with owner native retest pending and typed AD unavailable-p semantics. Reconcile method summary labels or retained screenshot alternative text.",
+      "kind": "method_semantics",
+      "historical_accepted72_disposition": "Correct first-row admission; disclose retained SW tiny-tail/constant-report defects and typed AD unavailable-p semantics. Reconcile method summary labels or retained screenshot alternative text."
     },
     {
       "id": "normalitytests-ks-fixed",
@@ -4199,12 +4205,12 @@
           "line": 257
         }
       ],
-      "actual_behavior": "SW now evaluates the normal upper tail directly and retains the representable positive n=4999 probability (R p=9.6406770638211072e-37). Core n=3..5000 and dialog/descriptive4<=n<5000 gates remain. Constant descriptive/normality and general zero-mean CV issues remain open at this intermediate correction.",
+      "actual_behavior": "Finite constant samples retain admitted observations and defined location/spread summaries. Singleton sample spread, standardized moments and SW inference are unavailable. All-zero constant CV is typed NaN; nonconstant zero-mean CV remains the separate existing issue. Missing SW is not dereferenced. Normality with KS off/fixed/fitted and descriptive supplements retains other groups; fixed-null KS may remain valid, fitted constant KS is unavailable. Normal Plot marks constant reference geometry unavailable per group and preserves valid groups; no constant chart or inference is invented.",
       "docs": [
         "BESHStatNG_Help_MkDocs/docs/methods/normality-tests.md"
       ],
-      "status": "OPEN_IMPLEMENTATION",
-      "disposition": "SW implementation corrected; historical zero probability remains in the evidence. Constant handling remains open pending its separate supplemental correction; native OWNER_PENDING / NOT_RUN.",
+      "status": "OPEN_EVIDENCE",
+      "disposition": "Implementation corrected under the owner-authorized supplement; preserve historical failures. Software owner/native acceptance pending. General nonconstant zero-mean CV remains open.",
       "known_issue_ids": [
         "shapiro-upper-tail-cancellation",
         "constant-descriptive-null-result"
@@ -4492,8 +4498,9 @@
         "BESHStatNG_Help_MkDocs/docs/methods/normal-plot.md"
       ],
       "status": "CORRECTED",
-      "disposition": "Use current portable type names; specify actual R-style centered ranks/quartiles and signed-residual Y quantity; clarify first-row/whole-column admission. Distinguish ordinary-only report-first output from detrended-enabled chart-first layout and retain the constant-descriptive failure caveat.",
-      "kind": "method_semantics"
+      "disposition": "Use current portable type names; specify actual R-style centered ranks/quartiles and signed-residual Y quantity; clarify first-row/whole-column admission. Distinguish ordinary-only report-first output from detrended-enabled chart-first layout and describe corrected constant descriptives and unavailable geometry.",
+      "kind": "method_semantics",
+      "historical_accepted72_disposition": "Use current portable type names; specify actual R-style centered ranks/quartiles and signed-residual Y quantity; clarify first-row/whole-column admission. Distinguish ordinary-only report-first output from detrended-enabled chart-first layout and retain the constant-descriptive failure caveat."
     },
     {
       "id": "normalplot-chart-toggles",
@@ -4521,8 +4528,9 @@
         "BESHStatNG_Help_MkDocs/docs/methods/normal-plot.md"
       ],
       "status": "CORRECTED",
-      "disposition": "Use current portable type names; specify actual R-style centered ranks/quartiles and signed-residual Y quantity; clarify first-row/whole-column admission. Distinguish ordinary-only report-first output from detrended-enabled chart-first layout and retain the constant-descriptive failure caveat.",
-      "kind": "method_semantics"
+      "disposition": "Use current portable type names; specify actual R-style centered ranks/quartiles and signed-residual Y quantity; clarify first-row/whole-column admission. Distinguish ordinary-only report-first output from detrended-enabled chart-first layout and describe corrected constant descriptives and unavailable geometry.",
+      "kind": "method_semantics",
+      "historical_accepted72_disposition": "Use current portable type names; specify actual R-style centered ranks/quartiles and signed-residual Y quantity; clarify first-row/whole-column admission. Distinguish ordinary-only report-first output from detrended-enabled chart-first layout and retain the constant-descriptive failure caveat."
     },
     {
       "id": "homogeneityofvariance-legacy-fligner-killeen",
@@ -4707,16 +4715,20 @@
           "line": 257
         }
       ],
-      "actual_behavior": "Constant/unresolved Grubbs geometry remains unavailable. Optional legacy descriptive SW can still fail on constants; corrected chart semantics do not repair that report failure.",
+      "actual_behavior": "Finite constant samples retain admitted observations and defined location/spread summaries. Singleton sample spread, standardized moments and SW inference are unavailable. All-zero constant CV is typed NaN; nonconstant zero-mean CV remains the separate existing issue. Missing SW is not dereferenced. Normality with KS off/fixed/fitted and descriptive supplements retains other groups; fixed-null KS may remain valid, fitted constant KS is unavailable. Normal Plot marks constant reference geometry unavailable per group and preserves valid groups; no constant chart or inference is invented.",
       "docs": [
         "BESHStatNG_Help_MkDocs/docs/methods/univariate-outliers.md"
       ],
-      "status": "OPEN_IMPLEMENTATION",
-      "disposition": "Retain existing explicit constant-plus-descriptive caveat and link to descriptive/normality known limitation.",
+      "status": "OPEN_EVIDENCE",
+      "disposition": "Implementation corrected under the owner-authorized supplement; preserve historical failures. Software owner/native acceptance pending. General nonconstant zero-mean CV remains open.",
       "known_issue_ids": [
         "constant-descriptive-null-result"
       ],
-      "kind": "method_semantics"
+      "kind": "method_semantics",
+      "historical_accepted72_observation": {
+        "actual_behavior": "Constant/unresolved Grubbs geometry remains unavailable. Optional legacy descriptive SW can still fail on constants; corrected chart semantics do not repair that report failure.",
+        "disposition": "Retain existing explicit constant-plus-descriptive caveat and link to descriptive/normality known limitation."
+      }
     },
     {
       "id": "symmetry-test-choice",
@@ -6816,16 +6828,20 @@
           "line": 230
         }
       ],
-      "actual_behavior": "The existing descriptive calculation can dereference a missing SW result for a constant eligible group. Turning off charts avoids score preparation but does not repair that descriptive failure.",
+      "actual_behavior": "Finite constant samples retain admitted observations and defined location/spread summaries. Singleton sample spread, standardized moments and SW inference are unavailable. All-zero constant CV is typed NaN; nonconstant zero-mean CV remains the separate existing issue. Missing SW is not dereferenced. Normality with KS off/fixed/fitted and descriptive supplements retains other groups; fixed-null KS may remain valid, fitted constant KS is unavailable. Normal Plot marks constant reference geometry unavailable per group and preserves valid groups; no constant chart or inference is invented.",
       "docs": [
         "BESHStatNG_Help_MkDocs/docs/methods/normal-plot.md"
       ],
-      "status": "OPEN_IMPLEMENTATION",
-      "disposition": "Disclose the shared retained constant-descriptive failure without changing the calculation or report behavior.",
+      "status": "OPEN_EVIDENCE",
+      "disposition": "Implementation corrected under the owner-authorized supplement; preserve historical failures. Software owner/native acceptance pending. General nonconstant zero-mean CV remains open.",
       "known_issue_ids": [
         "constant-descriptive-null-result"
       ],
-      "kind": "method_semantics"
+      "kind": "method_semantics",
+      "historical_accepted72_observation": {
+        "actual_behavior": "The existing descriptive calculation can dereference a missing SW result for a constant eligible group. Turning off charts avoids score preparation but does not repair that descriptive failure.",
+        "disposition": "Disclose the shared retained constant-descriptive failure without changing the calculation or report behavior."
+      }
     },
     {
       "id": "legacy.BoxAndWhiskers.input",
@@ -84126,6 +84142,12 @@
       "reference": "Fresh R4.5.1 on retained IEEE bytes: W=.95492905747488332, p=9.6406770638211072e-37; Decimal normal-tail cross-check.",
       "native": "OWNER_PENDING / NOT_RUN",
       "evidence": ".beshstat-review/04A72/statistical-corrections-20261203/"
+    },
+    "constant-descriptive-null-result": {
+      "status": "IMPLEMENTED_SOFTWARE_REVIEW_PENDING",
+      "current_behavior": "Finite constant samples retain admitted observations and defined location/spread summaries. Singleton sample spread, standardized moments and SW inference are unavailable. All-zero constant CV is typed NaN; nonconstant zero-mean CV remains the separate existing issue. Missing SW is not dereferenced. Normality with KS off/fixed/fitted and descriptive supplements retains other groups; fixed-null KS may remain valid, fitted constant KS is unavailable. Normal Plot marks constant reference geometry unavailable per group and preserves valid groups; no constant chart or inference is invented.",
+      "historical": "Original constant NRE and ASSUMPTION_CORE_FAILURE observations are retained privately and in historical_accepted72_observation; native not accepted.",
+      "native": "OWNER_PENDING / NOT_RUN"
     }
   }
 }

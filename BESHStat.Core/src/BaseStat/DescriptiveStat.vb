@@ -1,5 +1,7 @@
 ﻿Option Explicit On
 
+Option Strict On
+
 Imports System
 Imports System.Collections.Generic
 Imports System.Linq
@@ -230,6 +232,23 @@ Public Class DescriptiveStat
 
         arData = pData
 
+        'Exact finite constants have defined location but no standardized moments or
+        'normality inference. Avoid both overflow in sums and a missing SW result.
+        If pData.Length > 0 Then
+            Dim value As Double = pData(0)
+            If Not Double.IsNaN(value) AndAlso Not Double.IsInfinity(value) AndAlso pData.All(Function(x) x = value) Then
+                pValidN = pData.Length
+                pMean = value : pMedian = value : pLQuartile = value : pUQuartile = value
+                pMinimum = value : pMaximum = value : pIQR = 0.0R : pRange = 0.0R
+                pVariance = If(pValidN > 1, 0.0R, Double.NaN)
+                pSD = pVariance : pSEM = pVariance
+                pCoefficientofVariation = If(pValidN > 1 AndAlso value <> 0.0R, pSD / value, Double.NaN)
+                pSkewness = Double.NaN : pKurtosis = Double.NaN
+                pSWstat = Double.NaN : pSWPvalue = Double.NaN
+                Return
+            End If
+        End If
+
         'Quartiles computes using user defined subs
         Quartiles = QuartilesComp(arData)
         pLQuartile = Quartiles.Q1
@@ -254,8 +273,8 @@ Public Class DescriptiveStat
         'Compute Shapiro-Wilk test
         If pValidN > 3 And pValidN < 5000 And bShapiroWilk = True Then
             SWout = Global.BESHStatNG.Core.assumptions.ShapiroWilk(arData, strErrTmp)
-            pSWstat = SWout.TestStatistics1
-            pSWPvalue = SWout.Pvalue
+            pSWstat = If(SWout Is Nothing, Double.NaN, SWout.TestStatistics1)
+            pSWPvalue = If(SWout Is Nothing, Double.NaN, SWout.Pvalue)
         Else
             pSWstat = Double.NaN
             pSWPvalue = Double.NaN
