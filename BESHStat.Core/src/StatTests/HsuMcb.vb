@@ -201,13 +201,35 @@ Namespace parametric
             End If
             Try
                 Dim cache As New Dictionary(Of String,HsuMcbCalibration), calibrations As New List(Of HsuMcbCalibration)
+                'Direction affects projection only. Caller-specific work/time limits bypass shared reuse.
+                Dim shareCalibration = all.Length > 2 AndAlso maximumWork = 256000000 AndAlso perSolveWork = 64000000 AndAlso
+                    maximumMilliseconds = 300000 AndAlso McpCalibrationCache.Enabled
+                Dim completed = If(shareCalibration, New Dictionary(Of String, McpCalibrationCertificate)(StringComparer.Ordinal), Nothing)
                 For b=0 To all.Length-1
                     cancellation.ThrowIfCancellationRequested()
                     Dim candidate=all(b)
                     Dim competitors=all.Where(Function(g) g.Id<>candidate.Id).Select(Function(g) g.Count).OrderBy(Function(n) n).ToArray()
                     Dim key="Hsu56-v2:" & all(b).Count & ":" & String.Join(",",competitors) & ":" & df.ToString("R",CultureInfo.InvariantCulture) & ":" & alpha.ToString("R",CultureInfo.InvariantCulture)
                     Dim value As HsuMcbCalibration=Nothing,reused=cache.TryGetValue(key,value)
-                    If Not reused Then value=Calibrate(competitors,all(b).Count,df,alpha,work,cancellation,perSolveWork) : cache.Add(key,value)
+                    If Not reused Then
+                        If shareCalibration Then
+                            Dim sharedKey = McpCalibrationCache.Key("HsuMCB:one-sided:GK15-v1", competitors, candidate.Count, df, alpha)
+                            Dim saved As McpCalibrationCertificate = Nothing
+                            reused = McpCalibrationCache.TryGet(sharedKey, saved)
+                            If reused Then
+                                Dim probability As New HsuMcbProbability(saved.Probability, saved.ErrorBound, True, "", saved.Evaluations)
+                                value = New HsuMcbCalibration("", saved.Lower, saved.Upper, probability, 0, True)
+                            Else
+                                value = Calibrate(competitors, candidate.Count, df, alpha, work, cancellation, perSolveWork)
+                                completed.Add(sharedKey, New McpCalibrationCertificate(value.Lower, value.Upper, value.Upper,
+                                    value.Probability.Value, value.Probability.ErrorBound, value.Probability.Evaluations))
+                            End If
+                        Else
+                            'Retain the direct Student/custom-budget sequential route.
+                            value = Calibrate(competitors, candidate.Count, df, alpha, work, cancellation, perSolveWork)
+                        End If
+                        cache.Add(key, value)
+                    End If
                     calibrations.Add(New HsuMcbCalibration(all(b).Id,value.Lower,value.Upper,value.Probability,If(reused,0,value.Work),reused))
                 Next
                 Dim k=all.Length,s=CDbl(direction), h(k-1,k-1) As Double, margins(k-1) As Double,boundary(k-1) As Boolean,retained(k-1) As Boolean
@@ -245,6 +267,13 @@ Namespace parametric
                     Dim lowerCandidates=If(lower=0,feasibleIds,lowerIds),upperCandidates=If(upper=0,feasibleIds,ownPartition)
                     rows.Add(New HsuMcbComparison(all(i),referenceMean,references,estimate,originalLower,originalUpper,retained(i),boundary(i),margins(i),If(direction=BestDirection.HighestMean,lowerCandidates,upperCandidates),drivers,If(direction=BestDirection.HighestMean,upperCandidates,lowerCandidates),s*estimate>=0))
                 Next
+                cancellation.ThrowIfCancellationRequested()
+                'Never publish a cancelled, exhausted, invalid or partially projected family.
+                If completed IsNot Nothing Then
+                    For Each entry In completed
+                        McpCalibrationCache.Publish(entry.Key, entry.Value)
+                    Next
+                End If
                 Return New HsuMcbResult(all,direction,alpha,df,mse,sse,calibrations.ToArray(),rows.ToArray(),"",work.Used,work.Elapsed)
             Catch ex As HsuMcbWorkLimit
                 Return unavailable("HSU_MCB_WORK_LIMIT: cumulative/per-solve work, subdivision depth or elapsed-time budget exhausted; no partial family.")

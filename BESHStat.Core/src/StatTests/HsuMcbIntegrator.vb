@@ -5,12 +5,13 @@ Imports System.Collections.Generic
 Imports System.Linq
 Imports System.Threading
 Namespace parametric
-    'Isolated one-sided specialization of the proven one-factor quadrature pattern.
-    'Dunnett source, tolerances, defaults and two-sided arithmetic are untouched.
+    'One-sided specialization of the common-factor quadrature pattern.
+    'Each tail retains its own original arithmetic and error accounting.
     Friend NotInheritable Class HsuMcbIntegrator
         Private ReadOnly lambda As Double(), a As Double(), df As Double, token As CancellationToken, budget As Integer
         Private ReadOnly familyWork As HsuMcbWork
         Private evaluations As Integer
+        Private ReadOnly normal As McpNormalProbability
         Private ReadOnly valid As Boolean
         Private Shared ReadOnly nodes As Double() = {0.9914553711208126, 0.9491079123427585, 0.8648644233597691, 0.7415311855993945, 0.5860872354676911, 0.4058451513773972, 0.2077849550078985, 0}
         Private Shared ReadOnly weights As Double() = {0.02293532201052922, 0.06309209262997855, 0.1047900103222502, 0.1406532597155259, 0.1690047266392679, 0.1903505780647854, 0.2044329400752989, 0.2094821410847278}
@@ -23,6 +24,7 @@ Namespace parametric
             If valid Then
                 lambda = counts.Select(Function(n) Math.Sqrt(1.0 / (1.0 + CDbl(nc) / n))).ToArray()
                 a = counts.Select(Function(n) Math.Sqrt(1.0 / (1.0 + CDbl(n) / nc))).ToArray()
+                If counts.Length > 1 Then normal = New McpNormalProbability()
             Else
                 lambda = {} : a = {}
             End If
@@ -63,8 +65,8 @@ Namespace parametric
                     Dim positive As Double=0, negative As Double=0,p As Double=0,n As Double=0
                     For j=0 To a.Length-1
                         If j=0 OrElse a(j)<>a(j-1) Then
-                            p=Global.BESHStatNG.Core.distributions.PNorm((lambda(j)*z-b)/a(j))
-                            n=Global.BESHStatNG.Core.distributions.PNorm((-lambda(j)*z-b)/a(j))
+                            p=normal.Evaluate((lambda(j)*z-b)/a(j))
+                            n=normal.Evaluate((-lambda(j)*z-b)/a(j))
                         End If
                         positive+=p*(1-positive) : negative+=n*(1-negative)
                     Next
@@ -83,7 +85,7 @@ Namespace parametric
             'Every marginal numerator is N(0,1). Its tail is a lower bound on the
             'normal family tail and supplies an absolute error allocation without
             'over-resolving negligible pieces or weakening tiny-tail accuracy.
-            Dim absoluteBudget = Global.BESHStatNG.Core.distributions.PNorm(-b) * 1.0E-10
+            Dim absoluteBudget = normal.Evaluate(-b) * 1.0E-10
             For i = 1 To points.Length - 1
                 result += Integral(f, points(i - 1), points(i), 2.0E-9, err, absoluteTolerance:=absoluteBudget / (points.Length - 1))
             Next

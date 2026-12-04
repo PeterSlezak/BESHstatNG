@@ -155,8 +155,15 @@ Namespace parametric
             Dim evaluator As New DunnettIntegrator(counts, control.Count, df, cancellation, maximumEvaluations)
             Dim lo = Global.BESHStatNG.Core.distributions.T_Inv_2T(alpha, df), hi = Global.BESHStatNG.Core.distributions.T_Inv_2T(alpha / treatments.Length, df)
             Dim critical = lo
+            Dim calibrationKey As String = Nothing, saved As McpCalibrationCertificate = Nothing
+            'Nondefault budgets retain the original independent solve, even after warming.
+            If treatments.Length > 1 AndAlso maximumEvaluations = 64000000 AndAlso McpCalibrationCache.Enabled Then
+                calibrationKey = McpCalibrationCache.Key("Dunnett:two-sided:GK15-v1", counts, control.Count, df, alpha)
+            End If
+            Dim reused = calibrationKey IsNot Nothing AndAlso McpCalibrationCache.TryGet(calibrationKey, saved)
+            If reused Then lo = saved.Lower : hi = saved.Upper : critical = saved.Critical
             Try
-                If treatments.Length > 1 Then
+                If treatments.Length > 1 AndAlso Not reused Then
                     For iteration = 0 To 63
                         critical = lo + (hi - lo) / 2
                         Dim p = evaluator.Tail(critical)
@@ -190,6 +197,10 @@ Namespace parametric
                     If Not Finite(row.Lower) OrElse Not Finite(row.Upper) Then Return unavailable("DUNNETT_INTERVAL: simultaneous endpoints are not representable.")
                     rows.Add(row)
                 Next
+                cancellation.ThrowIfCancellationRequested()
+                If calibrationKey IsNot Nothing AndAlso Not reused Then
+                    McpCalibrationCache.Publish(calibrationKey, New McpCalibrationCertificate(lo, hi, critical))
+                End If
                 Return New DunnettResult(all, control, alpha, df, mse, critical, lo, hi, rows.ToArray(), "")
             Catch ex As DunnettWorkLimit
                 Return unavailable("DUNNETT_WORK_LIMIT: deterministic quadrature did not resolve the whole family within its work budget.")
@@ -218,6 +229,7 @@ Namespace parametric
     Friend NotInheritable Class DunnettIntegrator
         Private ReadOnly lambda As Double(), a As Double(), df As Double, token As CancellationToken, budget As Integer
         Private evaluations As Integer
+        Private ReadOnly normal As McpNormalProbability
         Private ReadOnly valid As Boolean
         Private Shared ReadOnly nodes As Double() = {0.9914553711208126, 0.9491079123427585, 0.8648644233597691, 0.7415311855993945, 0.5860872354676911, 0.4058451513773972, 0.2077849550078985, 0}
         Private Shared ReadOnly weights As Double() = {0.02293532201052922, 0.06309209262997855, 0.1047900103222502, 0.1406532597155259, 0.1690047266392679, 0.1903505780647854, 0.2044329400752989, 0.2094821410847278}
@@ -230,6 +242,7 @@ Namespace parametric
             If valid Then
                 lambda = counts.Select(Function(n) Math.Sqrt(1.0 / (1.0 + CDbl(nc) / n))).ToArray()
                 a = counts.Select(Function(n) Math.Sqrt(1.0 / (1.0 + CDbl(n) / nc))).ToArray()
+                If counts.Length > 1 Then normal = New McpNormalProbability()
             Else
                 lambda = {} : a = {}
             End If
@@ -266,7 +279,7 @@ Namespace parametric
                     Check()
                     Dim outsideFamily As Double = 0
                     For j = 0 To a.Length - 1
-                        Dim outside = Global.BESHStatNG.Core.distributions.PNorm((-b - lambda(j) * z) / a(j)) + Global.BESHStatNG.Core.distributions.PNorm((lambda(j) * z - b) / a(j))
+                        Dim outside = normal.Evaluate((-b - lambda(j) * z) / a(j)) + normal.Evaluate((lambda(j) * z - b) / a(j))
                         outsideFamily += outside * (1 - outsideFamily)
                         If outsideFamily = 1 Then Exit For
                     Next
@@ -285,7 +298,7 @@ Namespace parametric
             'Every marginal numerator is N(0,1). Its tail is a lower bound on the
             'normal family tail and supplies an absolute error allocation without
             'over-resolving negligible pieces or weakening tiny-tail accuracy.
-            Dim absoluteBudget = 2 * Global.BESHStatNG.Core.distributions.PNorm(-b) * 1.0E-10
+            Dim absoluteBudget = 2 * normal.Evaluate(-b) * 1.0E-10
             For i = 1 To points.Length - 1
                 result += Integral(f, points(i - 1), points(i), 2.0E-9, err, absoluteTolerance:=absoluteBudget / (points.Length - 1))
             Next

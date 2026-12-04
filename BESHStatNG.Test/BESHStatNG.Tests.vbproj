@@ -132,6 +132,9 @@
     <Compile Include="src\ContingencyAdapterTests.vb" />
     <Compile Include="src\AssumptionReportAdapterTests.vb" />
     <Compile Include="src\AnovaWorkflowAdapterTests.vb" />
+    <Compile Include="..\BESHStat.Core.Tests\src\StatTests\McpCalibrationTests.vb">
+      <Link>Mcp\McpCalibrationTests.vb</Link>
+    </Compile>
     <Compile Include="..\BESHStat.Core.Tests\src\StatTests\DunnettTests.vb">
       <Link>Dunnett\DunnettTests.vb</Link>
     </Compile>

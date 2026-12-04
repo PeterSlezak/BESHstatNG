@@ -100,6 +100,7 @@ Public Class HsuMcbTests
     End Sub
     <TestMethod>
     Public Sub BalancedCalibrationProjectionAndClosedZeroBounds()
+        McpCalibrationCache.Clear() ' Assert original within-analysis reuse from a cold design.
         Dim result=HsuMcb.Analyze(Balanced(),BestDirection.HighestMean)
         Assert.IsTrue(result.Available,result.Diagnostic)
         Assert.AreEqual(8.0,result.DegreesOfFreedom) : Assert.AreEqual(1.0,result.MeanSquareError)
@@ -218,6 +219,7 @@ Public Class HsuMcbTests
     End Sub
     <TestMethod>
     Public Sub ActiveQuadratureCancellationAndIndependentWorkTimeDomainLimits()
+        McpCalibrationCache.Clear() ' Require active quadrature, independently of prior tests.
         Dim groups={New DunnettGroup("a","",1,0,0),New DunnettGroup("b","",1,1,0),New DunnettGroup("c","",1,2,0),New DunnettGroup("d","",2,3,1)}
         Using cancel As New Threading.CancellationTokenSource()
             cancel.CancelAfter(10)
