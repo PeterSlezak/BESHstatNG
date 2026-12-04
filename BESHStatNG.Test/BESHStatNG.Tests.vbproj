@@ -960,6 +960,8 @@
     <Compile Include="..\BESHStat.Excel.Common.Tests\src\PortableDistributionTransportTests.vb"><Link>PortableCommon\PortableDistributionTransportTests.vb</Link></Compile>
     <Compile Include="..\BESHStat.Excel.Common.Tests\src\PortableFriedmanTransportTests.vb"><Link>PortableCommon\PortableFriedmanTransportTests.vb</Link></Compile>
     <Compile Include="..\BESHStat.Excel.Common.Tests\src\PortableMetricTransportTests.vb"><Link>PortableCommon\PortableMetricTransportTests.vb</Link></Compile>
+    <Compile Include="..\BESHStat.Excel.Common.Tests\src\PortableIntegerTokenTests.vb"><Link>PortableCommon\PortableIntegerTokenTests.vb</Link></Compile>
     <Content Include="..\BESHStat.WasmSmoke\tests\fixtures\typed-output\*.json"><Link>TestData\TypedOutput\%(Filename)%(Extension)</Link><CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory></Content>
+    <Content Include="..\BESHStat.WasmSmoke\tests\fixtures\integer-tokens\cases.json"><Link>TestData\IntegerTokens\cases.json</Link><CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory></Content>
   </ItemGroup>
 </Project>

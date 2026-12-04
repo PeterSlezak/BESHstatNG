@@ -33,3 +33,12 @@ MayRunNative=False, N1/N2 NOT_RELEASED_NOT_EXECUTED. No Campaign15 or historical
 recorder/golden rerun. Original71 report-level conditional review,81 source-only
 pre-edit evidence and82 missing historical physical/EOL/rawXML qualifications
 remain. Formal disposition belongs to74 and the owner;76/74 are not started.
+
+Focused correction authorized4December2026: original structural JSON numeric
+tokens are checked against the writer's canonical signed Int32 grammar before
+coercion. Decimal/exponent/-0/noninteger aliases reject only in declared fields;
+ordinary unknown metadata keeps strict general JSON numbers. Eighteen schemas,
+505 fields,261 fixtures, legacy formats and all science/host contracts remain.
+The bounded correction evidence and exact selected/historical reconciliation
+are under `.beshstat-review/04A73/integer-token-20261204/`. Software owner review
+remains pending; no milestone/acceptance counter advances or subsequent batch.

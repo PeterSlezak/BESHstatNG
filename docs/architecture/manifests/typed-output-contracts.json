@@ -2100,5 +2100,32 @@
     "Native Excel/COM/browser/Mac/Office/camera execution stays OWNER_PENDING / NOT_RUN."
   ],
   "execution_qualification": "Precommit focused selections only in this tracked snapshot. Definitive postcommit five-project receipts and final commit/tree are in the private review; no overlapping rerun totals are added.",
-  "definitive_receipt": ".beshstat-review/04A73/run-20261203/analysis/final-census-summary.json"
+  "definitive_receipt": ".beshstat-review/04A73/run-20261203/analysis/final-census-summary.json",
+  "structural_integer_policy": {
+    "id": "canonical-json-int32",
+    "status": "IMPLEMENTED_SOFTWARE_OWNER_REVIEW_PENDING",
+    "grammar": "0|-[1-9][0-9]*|[1-9][0-9]*",
+    "range": [
+      -2147483648,
+      2147483647
+    ],
+    "reject": [
+      "1.0",
+      "1e0",
+      "-0",
+      "1.0000000000000001",
+      "1e-400",
+      "out-of-range",
+      "wrong token type"
+    ],
+    "unknown_metadata": "Strict general JSON numbers remain accepted, including fractions/large exponents and matching names inside unknown subtrees; ignored on rewrite.",
+    "unsigned_and_scientific": "Existing string grammars/bit encodings unchanged.",
+    "schemas": 18,
+    "fields": 505,
+    "fixtures": "All261existingfixturebytespreserved",
+    "tests": "PortableIntegerTokenTests and portableIntegerTokens.test.mjs; shared raw mutation corpus, net48/net10/Node acceptance parity.",
+    "evidence": ".beshstat-review/04A73/integer-token-20261204/",
+    "baseline": "Reviewed3751022;24849PASS/259retainedFAIL/25108 complete historical census; bounded correction reruns separately reconciled, no second full census claimed.",
+    "native": "OWNER_PENDING / NOT_RUN; no activation, trimmed publish, AOT or browser/WASM runtime execution."
+  }
 }

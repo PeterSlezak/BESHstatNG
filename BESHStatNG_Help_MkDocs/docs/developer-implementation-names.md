@@ -16,3 +16,11 @@ raw DataContract and Office output formats remain unchanged. A serialized result
 does not enable a method in Office or certify a browser/WASM runtime. The repository
 architecture guide `docs/architecture/typed-output-contracts.md` and its coverage
 matrix distinguish supported profiles, internal/legacy data and deferred host work.
+
+The opt-in v1 transport requires canonical signed Int32 JSON tokens for structural
+fields: `0`, positive digits without leading zero, or a minus sign followed by
+nonzero-leading digits. Decimal/exponent spellings (`1.0`, `1e0`), `-0`, rounded
+near-integer fractions, underflow aliases and overflow reject on managed and
+passive JavaScript read boundaries. Existing unsigned metadata/scientific values
+remain exact strings. Ordinary unknown metadata may still contain fractional
+numbers or large exponents; no historical DataContract reader is tightened.

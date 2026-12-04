@@ -1,8 +1,29 @@
 // Opt-in data reader. This module does not register commands or load a host/runtime.
 const limit = 8388608;
+// Raw numeric spelling belongs to its parsed container, not to the rounded Number.
+// Weak references keep ignored future metadata from becoming a retained side graph.
+const invalidIntegerTokens = new WeakMap();
 function requireValue(ok, message) { if (!ok) throw new TypeError(message); }
 function fields(value, names) {
     requireValue(value !== null && typeof value === 'object' && !Array.isArray(value) && names.every(k => Object.hasOwn(value, k)), 'Missing required record fields');
+    for (const key of names) {
+        canonicalIntegerMember(value, key);
+        if (Array.isArray(value[key])) integerArray(value[key], 1);
+    }
+}
+function canonicalIntegerMember(owner, key) {
+    if (typeof owner[key] === 'number') {
+        requireValue(!invalidIntegerTokens.get(owner)?.has(key) && Number.isInteger(owner[key]) && owner[key] >= -2147483648 && owner[key] <= 2147483647, 'Noncanonical structural integer');
+    }
+}
+function integerArray(array, depth) {
+    requireValue(depth <= 32 && array.length <= 1500000, 'Structural array limit');
+    for (let index = 0; index < array.length; index++) {
+        canonicalIntegerMember(array, index);
+        if (Array.isArray(array[index])) integerArray(array[index], depth + 1);
+        // Object members are checked only against their owning declared fields.
+        // Unknown metadata inside a known record must retain its number policy.
+    }
 }
 const hasText = value => /[^\u0009-\u000D\u0020\u0085\u00A0\u1680\u2000-\u200A\u2028\u2029\u202F\u205F\u3000]/.test(value);
 function text(value) {
@@ -19,7 +40,7 @@ function floating(bits, width) {
     for (let i = 0; i < width; i++) data.setUint8(i, parseInt(bits.slice(i * 2, i * 2 + 2), 16));
     return width === 8 ? data.getFloat64(0, false) : data.getFloat32(0, false);
 }
-export { text as decodeContractText, floating as decodeContractBits, object as parseContract, requireValue as validateContract, scalar as decodeContractScalar };
+export { text as decodeContractText, floating as decodeContractBits, object as parseContract, requireValue as validateContract, fields as validateContractFields, scalar as decodeContractScalar };
 function scalar(cell) {
     fields(cell, ['kind', 'data']);
     requireValue(cell && typeof cell.kind === 'string' && Object.hasOwn(cell, 'data'), 'Missing cell');
@@ -45,14 +66,25 @@ function scalar(cell) {
 }
 function object(json, schema) {
     requireValue(typeof json === 'string' && json.length <= limit && new TextEncoder().encode(json).length <= limit, 'Payload limit');
-    checkStructure(json);
+    const invalidNumbers = checkStructure(json);
     const root = JSON.parse(json);
+    const annotate = (owner, children) => {
+        for (const [key, child] of children) {
+            if (child === false) {
+                if (!invalidIntegerTokens.has(owner)) invalidIntegerTokens.set(owner, new Set());
+                invalidIntegerTokens.get(owner).add(key);
+            } else annotate(owner[key], child);
+        }
+    };
+    if (invalidNumbers !== null) annotate(root, invalidNumbers);
     fields(root, ['schema', 'version', 'textEncoding']);
     requireValue(root && root.schema === schema && root.version === 1 && root.textEncoding === 'utf16le-base64', 'Unsupported contract');
     return root;
 }
 function checkStructure(json) {
-    // Validate depth and duplicate keys before JSON.parse can erase duplicates.
+    // Validate depth/duplicates and retain noncanonical numeric locations before
+    // JSON.parse can round them. Only declared numeric fields consume these flags;
+    // arbitrary ordinary metadata retains the full strict JSON number grammar.
     let i = 0, nodes = 0;
     const ws = () => { while (i < json.length && /[ \t\r\n]/.test(json[i])) i++; };
     const string = () => {
@@ -66,25 +98,37 @@ function checkStructure(json) {
     const value = depth => {
         requireValue(depth <= 32 && ++nodes <= 1500000, 'Depth/node limit'); ws();
         if (json[i] === '{') {
-            i++; ws(); const seen = new Set();
-            if (json[i] === '}') { i++; return; }
+            i++; ws(); const seen = new Set(), children = [];
+            if (json[i] === '}') { i++; return null; }
             while (true) {
                 requireValue(json[i] === '"', 'Object key'); const key = string();
                 requireValue(key !== '__type' && !seen.has(key), 'Duplicate key or CLR type hint'); seen.add(key); ws();
-                requireValue(json[i++] === ':', 'Missing colon'); value(depth + 1); ws();
-                const next = json[i++]; if (next === '}') return;
+                requireValue(json[i++] === ':', 'Missing colon'); const child = value(depth + 1); ws();
+                if (child !== null) children.push([key, child]);
+                const next = json[i++]; if (next === '}') return children.length ? children : null;
                 requireValue(next === ',', 'Object separator'); ws();
             }
         }
         if (json[i] === '[') {
-            i++; ws(); if (json[i] === ']') { i++; return; }
-            while (true) { value(depth + 1); ws(); const next = json[i++]; if (next === ']') return; requireValue(next === ',', 'Array separator'); }
+            i++; ws(); if (json[i] === ']') { i++; return null; }
+            const children = []; let index = 0;
+            while (true) {
+                const child = value(depth + 1); if (child !== null) children.push([index, child]); index++;
+                ws(); const next = json[i++]; if (next === ']') return children.length ? children : null;
+                requireValue(next === ',', 'Array separator');
+            }
         }
-        if (json[i] === '"') { string(); return; }
+        if (json[i] === '"') { string(); return null; }
         const token = /^(?:true|false|null|-?(?:0|[1-9][0-9]*)(?:\.[0-9]+)?(?:[eE][+-]?[0-9]+)?)/.exec(json.slice(i));
         requireValue(token !== null, 'Invalid JSON value'); i += token[0].length;
+        if (token[0] === 'true' || token[0] === 'false' || token[0] === 'null') return null;
+        // All declared numeric JSON fields are Int32. Unsigned metadata and
+        // scientific scalars already have their separate exact string grammars.
+        const integer = /^(?:0|-[1-9][0-9]*|[1-9][0-9]*)$/.test(token[0]) ? Number(token[0]) : NaN;
+        return Number.isInteger(integer) && integer >= -2147483648 && integer <= 2147483647 ? null : false;
     };
-    value(1); ws(); requireValue(i === json.length, 'Trailing JSON');
+    const invalidNumbers = value(1); ws(); requireValue(i === json.length, 'Trailing JSON');
+    return invalidNumbers;
 }
 export function readDocument(json) {
     const root = object(json, 'beshstat.output.document');

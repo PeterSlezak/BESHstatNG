@@ -1,7 +1,7 @@
 // Passive readers for explicitly versioned stored statistical snapshots.
 // No host registration, statistical computation, inference calibration or rendering.
 import {
-    decodeContractText, decodeContractBits, decodeContractScalar, parseContract, validateContract, readPlot
+    decodeContractText, decodeContractBits, decodeContractScalar, parseContract, validateContract, validateContractFields, readPlot
 } from './portableOutputContracts.mjs';
 
 const valuesLimit = 100000;
@@ -14,6 +14,7 @@ const hasName = value => /[^\u0009-\u000D\u0020\u0085\u00A0\u1680\u2000-\u200A\u
 
 function record(value, fields, label) {
     validateContract(value !== null && typeof value === 'object' && !Array.isArray(value), `Invalid ${label}`);
+    validateContractFields(value, Object.keys(fields));
     for (const [key, declared] of Object.entries(fields)) {
         validateContract(own(value, key), `Missing ${label}.${key}`);
         const nullable = declared.endsWith('?');

@@ -33,6 +33,26 @@ profiles/versions, missing required fields, invalid unions/shapes, duplicate key
 for additive compatibility; its content is not retained on rewrite. This is a new
 opt-in policy, not a change to any older reader's policy.
 
+Structural JSON integers use exactly `0`, `[1-9][0-9]*`, or
+`-[1-9][0-9]*`, within signed Int32 range before conversion. This applies to
+versions, dimensions, counts, ordinals, indices, enum integers and numeric array
+members; each field also retains its existing narrower domain/shape limits.
+`1.0`, `1e0`, `-0`, near-integer fractions such as `1.0000000000000001`,
+underflow aliases such as `1e-400`, and overflow are rejected. The writer already
+emits this canonical grammar; valid emitted bytes do not change. Unsigned KS
+seeds and typed scalar integers retain their separate canonical **string**
+grammars/ranges. Scientific floating values remain bit strings.
+
+Both managed readers (net48/net10) and the shared passive JavaScript parser
+validate the original numeric lexeme for declared integer fields before a
+rounded binary64 value can satisfy a shape check. A numeric spelling is associated
+with its owning field/array element, not merely its name: ordinary unknown
+metadata still accepts strict JSON fractions and arbitrarily large exponents,
+including nested members named `version` or `rows`. That metadata is ignored
+and dropped on rewrite as before. Duplicate and escaped-duplicate keys, `__type`,
+wrong token types, trailing roots and the existing resource limits still reject.
+Nested Grubbs scatter JSON passes through the same declared-field validation.
+
 Semantic text uses canonical base64 of little-endian UTF-16 code units, including
 empty text, controls and unmatched surrogates. No Unicode normalization occurs.
 Null cells have a separate `null` tag and null data. Strings remain strings.

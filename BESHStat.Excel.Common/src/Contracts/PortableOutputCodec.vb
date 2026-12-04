@@ -408,6 +408,7 @@ Partial Public NotInheritable Class PortableOutputCodec
         'exposes decoded property names, including escaped duplicates and special __type hints.
         Dim objects As New Dictionary(Of Integer, HashSet(Of String))(), contexts As New Dictionary(Of Integer, String)()
         Dim numbers As New Dictionary(Of Integer, System.Text.StringBuilder)()
+        Dim structuralIntegers As New HashSet(Of Integer)()
         Dim nodes As Integer = 0, roots As Integer = 0
         Using reader = JsonReaderWriterFactory.CreateJsonReader(bytes, Quotas())
             While reader.Read()
@@ -448,6 +449,10 @@ Partial Public NotInheritable Class PortableOutputCodec
                     If reader.GetAttribute("type") = "number" Then
                         If reader.IsEmptyElement Then Throw Invalid("Empty JSON number.")
                         numbers.Add(reader.Depth, New System.Text.StringBuilder())
+                        'Every declared numeric JSON member/array element in v1 is Int32.
+                        'Scientific numbers use typed bit strings. Unknown
+                        'metadata retains the general JSON number grammar below.
+                        If expected = "number" OrElse expected = "number?" Then structuralIntegers.Add(reader.Depth)
                     End If
                     If context IsNot Nothing AndAlso Not reader.IsEmptyElement Then contexts(reader.Depth) = context
                     If reader.GetAttribute("type") = "object" AndAlso Not reader.IsEmptyElement Then objects(reader.Depth) = New HashSet(Of String)(StringComparer.Ordinal)
@@ -459,6 +464,7 @@ Partial Public NotInheritable Class PortableOutputCodec
                     Dim number As System.Text.StringBuilder = Nothing
                     If numbers.TryGetValue(reader.Depth, number) Then
                         ValidateJsonNumber(number.ToString())
+                        If structuralIntegers.Remove(reader.Depth) Then ValidateStructuralInteger(number.ToString())
                         numbers.Remove(reader.Depth)
                     End If
                     objects.Remove(reader.Depth)
@@ -499,6 +505,23 @@ Partial Public NotInheritable Class PortableOutputCodec
     Private Shared Function JsonDigit(ch As Char) As Boolean
         Return ch >= "0"c AndAlso ch <= "9"c
     End Function
+
+    Private Shared Sub ValidateStructuralInteger(token As String)
+        'Use the writer's exact integer grammar before DataContract conversion can
+        'round a decimal/exponent alias. Existing owning validators retain their
+        'field-specific semantic bounds. Unsigned metadata uses canonical strings.
+        If token = "0" Then Return
+        If token.Length = 0 OrElse token.Length > 11 Then Throw Invalid("Structural integer range exceeded.")
+        Dim position = If(token(0) = "-"c, 1, 0)
+        If position = token.Length OrElse token(position) < "1"c OrElse token(position) > "9"c Then Throw Invalid("Noncanonical structural integer.")
+        While position < token.Length
+            If Not JsonDigit(token(position)) Then Throw Invalid("Noncanonical structural integer.")
+            position += 1
+        End While
+        Dim value As Long
+        If Not Long.TryParse(token, NumberStyles.AllowLeadingSign, Invariant, value) OrElse
+            value < Integer.MinValue OrElse value > Integer.MaxValue Then Throw Invalid("Structural integer range exceeded.")
+    End Sub
 
     Private Shared Function ValidateShape(expected As String, actual As String) As String
         If expected Is Nothing Then Return Nothing 'Ordinary unknown metadata is intentionally ignored.
