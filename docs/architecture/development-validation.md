@@ -102,3 +102,23 @@ these omit no additional active tests. Production framework and source contracts
 remain unchanged. A reviewed local commit receives one complete final managed
 run plus full Help/tooling/Node checks. Existing failures are not suppressed and
 a reduced failure count is not evidence of scientific acceptance.
+
+## MCP numerical performance verification
+
+See [Dunnett/Hsu execution](mcp-numerical-performance.md) for exact keys, bounds,
+budget bypass, telemetry and process-level fallback. Measure actual Debug
+Core/Common owners and both net10/net48 consumers. Freeze original assemblies
+privately; retain their source/compiler/runtime hashes. Serialize builds,
+profiling and timing. Record load, warmups, deadlines and every failed attempt.
+
+The private 04A.76 delivery contains compiler commands, frozen inputs/protocol,
+raw samples, named-field comparisons and independent R/Python results. A timeout
+has no finite speed factor. Cache payload bounds are not measured CLR heap
+sizes. Unsupported net48 allocation metrics remain unavailable. Same-object
+transport fidelity differs from separately calculated outputs and telemetry;
+immutable fixtures are never reblessed for a changed stopwatch/work cell.
+
+Run the Debug/NoRestore wrapper and remaining five-project suites after a
+retained-failure fail-fast exit. Reconcile all identities and failure messages;
+historical outcomes are not fresh executions. Native owner checks remain
+separate from managed adapters and passive Node tests.

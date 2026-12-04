@@ -1,0 +1,39 @@
+{
+  "scope": "Feature-owned source/documentation crosswalk; dated existing reconciliation/backlog inventories remain unchanged.",
+  "mcp_numerical_execution": {
+    "batch": "04A.76",
+    "status": "SOFTWARE_OWNER_REVIEW_PENDING",
+    "entry_main": "3279cb66fc2120bea3038811b815c29c2afbef0e",
+    "scope": "Exact normal coefficient storage and completed critical calibration reuse; no inference/accuracy/domain/transport/host change.",
+    "help": [
+      "BESHStatNG_Help_MkDocs/docs/methods/one-way-anova.md",
+      "BESHStatNG_Help_MkDocs/docs/implementation-notes.md"
+    ],
+    "architecture": "docs/architecture/mcp-numerical-performance.md",
+    "developer": "docs/architecture/development-validation.md",
+    "owners": [
+      "BESHStat.Core/src/StatTests/Dunnett.vb",
+      "BESHStat.Core/src/StatTests/HsuMcb.vb",
+      "BESHStat.Core/src/StatTests/HsuMcbIntegrator.vb",
+      "BESHStat.Core/src/StatTests/McpCalibrationCache.vb"
+    ],
+    "cache": {
+      "maximum_entries": 64,
+      "maximum_key_utf16_units": 512,
+      "accounted_payload_upper_bound_bytes": 73728,
+      "eviction": "FIFO publication order; no lock during solves; concurrent misses independent",
+      "admission": "Whole-family successful default-budget multi-contrast analyses only; all nondefault budgets bypass"
+    },
+    "protected": "Original fixtures, tolerances, decisions, 18 schemas/505 fields, exact structural Int32 grammar, worksheet/API/host defaults and framework targets unchanged.",
+    "verification": "Private final report/receipts separate fresh managed/Node/Help/scientific outcomes from historical identities, errors, telemetry and bounded NOT_RUN.",
+    "open_evidence": "Native/browser/Office/Mac/AOT NOT_RUN; stopped48, original71/81/82 qualifications and retained scientific backlog remain open; no83–87 activation.",
+    "progress": {
+      "phase": "79/87",
+      "overall": "119/238",
+      "forecast_after_separate_acceptance": [
+        "80/87",
+        "120/238"
+      ]
+    }
+  }
+}

@@ -840,6 +840,34 @@ References: [Hsu (1984), constrained simultaneous intervals](https://doi.org/10.
 The handbook supports the partitioning semantics; the unequal-size gap-box
 projection above specifies this implementation precisely.
 
+## Numerical performance and repeated analyses
+
+Dunnett and Hsu MCB retain their finite-df definitions, accuracy budgets and
+supported domains. Dunnett admits 2--21 groups, Hsu 2--20; both require positive
+finite pooled variance, residual df 1--1,000,000 and alpha 0.000001--0.5. Counts
+remain subject to the existing ratio limit of 10,000 (treatment/control for
+Dunnett, largest/smallest for Hsu). Singleton groups require zero within-group
+SSE. Unsupported or unresolved families remain unavailable as a whole.
+
+Numerical execution reuses constant coefficient storage and a bounded,
+process-local cache of completed critical calibrations. Repeated analyses with
+the exact same counts, df and alpha can reuse a bracket while changed means and
+variance still produce fresh contrasts, adjusted p-values, candidate partitions
+and bounds. Hsu's direction affects projection, so highest/lowest analyses can
+share calibration without choosing an observed winner. Control selection and
+original group identities remain explicit. Cache entries contain no data,
+labels or workbook identity, and nondefault numerical budgets bypass reuse.
+
+Reported work/reuse/elapsed values describe the current execution and may
+decrease on repeated designs; statistical values and decisions retain their
+meaning. Warm runs may finish promptly. Active numerical work retains existing
+cooperative cancellation and all-or-unavailable behavior. Cold unequal designs
+can remain expensive, and Dunnett still evaluates distinct observed statistics.
+Managed workload-specific timing is recorded in the software review; it is not
+a universal speed factor or native Excel timing. Controls, defaults, report
+destinations and chart ownership are unchanged. Native owner validation remains
+pending; see [implementation notes](../implementation-notes.md#mcp-numerical-execution).
+
 ## References
 
 -   Welch B.L. (1951) On the Comparison of Several Mean Values: An Alternative Approach. Biometrika 38(3/4), 330-336.

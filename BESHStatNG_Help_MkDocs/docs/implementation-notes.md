@@ -2,6 +2,23 @@
 
 Current source and host availability are summarized in [implementation status](implementation-status.md). The numeric inventories and test totals in migration sections below are dated checkpoint receipts, not current validation totals. Current Core/Common namespaces are `BESHStatNG.Core` / `BESHStatNG.Excel.Common`; Windows remains `BESHStatNG`. Managed code and neutral captures do not certify native Excel, Office, browser, Mac or accessibility behavior.
 
+## MCP numerical execution
+
+Dunnett and Hsu MCB reuse request-owned normal-distribution coefficient storage
+and successful immutable design calibrations in Core. The bounded cache stores
+no observations or workbook/group identities. Every analysis still validates
+its inputs and recomputes current-data inference and geometry. Custom work/time
+budgets retain an independent solve. Physical work/reuse/elapsed telemetry may
+change; finite-df definitions, accuracy, decisions, typed transport and existing
+host behavior remain protected. See the [one-way ANOVA limits and repeated-run
+notes](methods/one-way-anova.md#numerical-performance-and-repeated-analyses).
+
+The software review separates numerical-core, full-analysis and owning
+report/plot timings, with cold/warm states, raw samples and workload limits.
+Managed adapters and passive Node checks do not certify native latency or
+rendering. Native Excel, browser/WASM runtime, Office/Mac, trimming, AOT and
+deployment remain NOT_RUN. The stopped 04A.48 dispositions remain unchanged.
+
 ## Portable namespace ownership (migration checkpoint)
 
 Core types now use `BESHStatNG.Core`; Common types use `BESHStatNG.Excel.Common`, with the former outer `ExcelCommon` source wrapper removed. Windows keeps `BESHStatNG`. Project and assembly names and framework targets remain unchanged. For example, `BESHStatNG.ResultTable` becomes `BESHStatNG.Core.ResultTable`, and `BESHStatNG.ExcelCommon.AnalysisIds` becomes `BESHStatNG.Excel.Common.AnalysisIds`.
