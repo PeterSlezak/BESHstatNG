@@ -84295,5 +84295,41 @@
     "authority": "Owner04A73prompt3December2026",
     "supplemental_software": "ACCEPTED_AND_MERGED",
     "native": "Representative SW/constant/Cornfield retests satisfactory; not entire checklist. No new native execution/capture byCodex. Original CA reproduction remains the named prior confirmation."
+  },
+  "games_howell_correction": {
+    "entry": "8fff3e8720b87155ad0986d7737afa5b54bde399",
+    "scope": "Owner-authorized Games-Howell correction supplement; no numbered acceptance or83 activation",
+    "status": "SOFTWARE_OWNER_REVIEW_PENDING",
+    "sources": [
+      {
+        "path": "BESHStat.Core/src/StatTests/GamesHowellBounded.vb",
+        "symbol": "Compute / ComputeCore / CriticalCore"
+      },
+      {
+        "path": "BESHStat.Core/src/StatTests/GamesHowellUnavailableException.vb",
+        "symbol": "GamesHowellUnavailableException"
+      },
+      {
+        "path": "BESHStat.Core/src/StatTests/Parametric.vb",
+        "symbol": "OneWayANOVA.GamesHowell / wrapResults"
+      },
+      {
+        "path": "BESHStat.Excel.Common/src/Analysis/OneWayAnovaApplicationService.vb",
+        "symbol": "Run"
+      },
+      {
+        "path": "BESHStat.Excel.Common/src/Results/UdfTypedReportPreparation.vb",
+        "symbol": "BuildOneWayMcpTables"
+      }
+    ],
+    "docs": [
+      "BESHStatNG_Help_MkDocs/docs/methods/one-way-anova.md",
+      "docs/architecture/games-howell-numerics.md"
+    ],
+    "cause": "Visible6group family exhausted cumulative8m; every individual probability/critical succeeded. SF+critical checks11462250 at.05 /11697225 at.03.",
+    "policy": "Default min32m(max8m,1m per comparison family allowance); explicit original32..8m route retained; perprobability500k and original probability/root accuracy unchanged.",
+    "report_contract": "GUI expected GH-only unavailable retains independently valid results; no partial/stale GH pairs or chart. UDF prior3row unavailable GH/ALL/BOTH shape and unsupported rejection retained.",
+    "native": "OWNER_PENDING / NOT_RUN; managed reproduction does not certify unseen worksheet contents or native rendering.",
+    "retained_obligations": "259 inherited failures and83-87 routing, original71/81/82 limits, stopped48 and formal74 remain unchanged."
   }
 }

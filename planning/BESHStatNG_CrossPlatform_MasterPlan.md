@@ -229,6 +229,16 @@ The original29November scope/acceptance charter below is retained; its entry-sta
 
 **Same-batch documentation and delivery.** Update actual affected Help, method/option metadata if affected, release/availability notes, supported limits, progress/cancellation and benchmark caveats; do not claim a universal speed factor. Strict MkDocs and canonical LF generation checks. Separate local branch `04A.76`, direct work in the normal repo, one compact review delivery with source/diff, focused verification and benchmark evidence. Owner review/merge before 83. Preserve previous accepted branches and all historical failures/obligations, including the 80 active-test retirement ledger. Use renamed/migrated owning APIs and do not reintroduce numbered identifiers or redundant facades. No 04A.48 revival or retention action.
 
+**Owner-authorized Games-Howell correction supplement (5 December2026).** The
+post76 owner reproduction identified cumulative GH family-work exhaustion and
+requires a bounded GH-specific resource/status correction before later work.
+See [supplement status](BATCH_04A76_STATUS.md) and
+[bounded GH architecture](../docs/architecture/games-howell-numerics.md). This
+supplement does not change the retained Dunnett/Hsu technical charter, the five
+83-87 scopes/order, accepted counters or any stopped48/formal74 obligation.
+Preserve the owner's76 index checkmark and existing pending-summary ambiguity;
+no new numbered acceptance or83 authorization is inferred.
+
 ### 04A.83–87 — Additional scientific-quality and test-maintenance charter
 
 **Status for all five: PLANNED_NOT_STARTED.** These are new official numbered Phase 04A batches, not extra 04A.72 or 04A.73 corrections. Start only after the owner accepts and merges 76, with a separate bounded prompt/branch and review/merge per batch. Do not start implementation on the strength of the plan alone. Keep 76 narrowly focused on its original Dunnett/Hsu performance charter; use its actual benchmark results in 87.

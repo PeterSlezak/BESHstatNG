@@ -27,3 +27,14 @@ Use installed Debug/NoRestore VS2026/.NET10 tooling with the authenticated priva
 Original 04A.71's unavailable independent full ZIP/raw-census review remains a report-based conditional-review limitation. The narrow CA correction's available evidence is authenticated separately. Preserve the source-only pre-edit scope of 81 and missing original82 preimages/XML; a current capture cannot reconstruct those observations. No counter is advanced for review-pending documentation work.
 
 `04A48_STOPPED_BY_OWNER_INCOMPLETE` remains: P=NO; N1=NO GO; N2=NO; C2 UNMET; C3 UNAPPROVED/NOT_GOLDEN; S0/S1 UNPROVEN; S2 DENY; MayRunNative=False; N1/N2 NOT_RELEASED_NOT_EXECUTED. No later batch, phase exit, native certification, release or external publication follows from this reconciliation.
+
+## Games-Howell correction supplement
+
+The [bounded GH architecture](games-howell-numerics.md) and the dedicated
+`games_howell_correction` overlays in both maintained JSON inventories document
+the actual executable route, cumulative-work cause, unchanged numerical law and
+GUI method-only unavailability versus protected worksheet behavior. Existing
+1,954 inventory rows and91 backlog items retain their original identities and
+review scope; the overlay does not relabel old MATCH/native observations or
+retire unrelated failures. Final correction verification and native owner
+retest remain separate. No numbered acceptance or83 activation is recorded.

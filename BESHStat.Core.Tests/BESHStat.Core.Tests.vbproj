@@ -38,4 +38,7 @@
     <None Update="TestData\04A05Completion\*.csv" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
+  <ItemGroup>
+    <None Update="TestData\GamesHowellReferences\*" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>

@@ -17,3 +17,14 @@ The owner confirms only the original numerical-only CA B2:E6/New Worksheet defec
 Original71 remains report-based conditional review: unavailable independent original ZIP/raw-census review is not presented as complete. Corrected71's available compact references are authenticated separately. Preserve81 source-only pre-edit evidence and original82 missing historical physical/EOL preimages/rawXML. Current evidence cannot reconstruct those observations. `04A48_STOPPED_BY_OWNER_INCOMPLETE` remains P=NO;N1=NO GO;N2=NO;C2 UNMET;C3 UNAPPROVED/NOT_GOLDEN;S0/S1 UNPROVEN;S2 DENY;MayRunNative=False;N1/N2 NOT_RELEASED_NOT_EXECUTED. No Campaign15, ballot/golden rewrite, recorder rerun or formal exit is authorized.
 
 Private evidence/delivery is `.beshstat-review/04A72/run-20261202/`. Stop for software owner review. No merge, push, tag, subsequent73/76/74, native execution or release/publication.
+
+
+## Later Games-Howell source/documentation supplement
+
+The separately owner-authorized correction after reviewed76 records the real
+GH cumulative8m family-work failure and method-only unavailable behavior in
+[One-Way Help](../BESHStatNG_Help_MkDocs/docs/methods/one-way-anova.md) and
+[bounded GH architecture](../docs/architecture/games-howell-numerics.md). The
+maintained reconciliation/backlog JSONs add a scoped overlay; all original72
+rows, dated counts, evidence limits and unrelated open dispositions remain.
+This note is not a new72 acceptance, native retest, counter advance or83 start.

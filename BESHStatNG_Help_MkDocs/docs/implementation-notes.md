@@ -506,3 +506,21 @@ Embedded Windows charts and supported shapes receive plain-language alternative 
 Seven low-contrast swatches in the shared legacy palette are darker on a white default background; other swatches and feature palettes remain recognizable. Grayscale/theme/font layout still needs owner inspection. This work does not override user Excel themes or claim formal accessibility conformance.
 
 Chart-source worksheet functions continue to return their existing tables without creating charts or writing workbooks. There are no new worksheet exports, serialized fields or Office.js renderers. Managed command/proxy tests do not activate Excel. Native Excel, alternative-text pane, screen-reader, theme and visual smoke checks remain OWNER_PENDING / NOT_RUN; Mac/Online availability is not implied.
+
+
+### Games--Howell complete-family resource and status correction
+
+Actual six-group managed reproduction exhausted the previous cumulative8m work
+allowance although all individual direct-survival/critical calculations passed.
+The GH-only default is now a finite comparison-count family allowance with8m
+floor and32m cap; per-probability500k and original numerical-accuracy/root
+requirements stay unchanged. It is not a speed claim or a global Tukey/Dunnett/
+Hsu change. See the One-Way ANOVA method page for inference, supported bounds
+and the worked unequal explanation.
+
+A complete GH family/table/plot is published together. Expected GH-only
+unavailability retains other valid GUI results and reports safe method-specific
+status; no partial or stale GH chart is used. Whole-input errors, cancellation
+and unexpected failures propagate. Existing worksheet selectors, unsupported
+rejection and GH/ALL/BOTH unavailable shapes remain. No new export, control,
+serializer schema, native execution or Office/browser capability is added.

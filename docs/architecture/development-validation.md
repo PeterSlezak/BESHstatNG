@@ -122,3 +122,20 @@ Run the Debug/NoRestore wrapper and remaining five-project suites after a
 retained-failure fail-fast exit. Reconcile all identities and failure messages;
 historical outcomes are not fresh executions. Native owner checks remain
 separate from managed adapters and passive Node tests.
+
+## Games-Howell correction verification
+
+See [bounded GH computation](games-howell-numerics.md). Compare all15 ordinary
+pairs independently at.05/.03; retain original500k probability and accuracy
+requirements. Test forced explicit limits, larger unequal unavailable/cancelled
+cases and repeated successful/failed calls. GUI method-only status must preserve
+all independent selected results while exposing no GH partial/stale chart.
+Worksheet GH/ALL/BOTH shapes, selectors and unsupported rejection remain exact.
+
+The correction uses an isolated worktree; preserve owner-root outputs and source.
+Existing reference DLLs are historical observations, not fresh pre-edit builds.
+Final committed Debug/NoRestore five-project validation reconciles all25,892
+reviewed76 identities (25,633PASS/259retainedFAIL) plus new tests. Raw relocated
+source paths in stack traces are retained and explicitly distinguished from
+changed failure messages or unexplained frames. No test retirement or broader
+83-87 repair is part of this supplement. Native checks remain owner pending.

@@ -40,3 +40,27 @@ Native Excel/COM/UIA, actual browser/WASM, Office/Mac, trimming/AOT, signing,
 installer/package publication and deployment are NOT_RUN. The prospective native
 owner checklist grants no execution or release authority. Formal disposition74
 remains separate. No merge, push, tag or remote/worktree changes are performed.
+
+
+## Owner-authorized Games-Howell correction supplement
+
+Entry is owner main8fff3e8720b87155ad0986d7737afa5b54bde399, descending from
+reviewed76. Owner BuildDate and the76 index checkmark are preserved; active
+summary/status prose still has79/87 and119/238 pending, so that integration/status
+ambiguity is reported rather than silently reconciled. The supplement adds no
+numbered acceptance and begins no83 work.
+
+The supplied6group ordinary case needs11,462,250/.05 and11,697,225/.03 checked
+SF+critical units for all15pairs, exceeding the old8m family cap. A GH-only
+default min32m(max8m,1m per comparison) replaces that insufficient fixed default;
+explicit original budgets and500k per probability/accuracy contracts remain.
+No speed factor is claimed from an unavailable old result. Expected GH-only GUI
+unavailability now retains independently valid selected output with safe status
+and no GH partial/stale grid/chart. Existing UDF shapes/selectors and unsupported
+rejection remain protected. See [architecture](../docs/architecture/games-howell-numerics.md).
+
+Correction software review/delivery and fresh full verification remain required.
+The original reviewed76 full census25,633PASS/259retainedFAIL=25,892 identities
+is the historical entry baseline, not a fresh supplement run. Native GH owner
+retest is pending/NOT_RUN; all stopped48,71/81/82 and formal74 obligations above
+remain. No merge/push/tag, new native session or later-batch implementation.

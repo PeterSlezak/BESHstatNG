@@ -326,6 +326,48 @@ $$
 \Delta_{ij} \pm q_{1-\alpha}\sqrt{0.5(v_i + v_j)}
 $$
 
+
+#### Bounded calculation and unavailable Games--Howell results
+
+The calculation uses the direct studentized-range survival probability with all
+admitted groups and each pair's unrounded Welch degrees of freedom. It does not
+pool variances or require the omnibus ANOVA to reject. The critical value is
+pair-specific at the selected alpha; no further Bonferroni adjustment is applied.
+
+A complete family is returned together. If Games--Howell alone cannot complete
+within its supported design, work or numerical-accuracy limits, the GUI retains
+the independently valid ANOVA, other selected comparisons, homogeneity tests,
+descriptives and boxplot. It reports an explicit Games--Howell unavailable status
+and creates no Games--Howell comparison chart or partial pair grid. A failed or
+cancelled retry cannot reuse an earlier Games--Howell table or chart. Invalid
+whole inputs and cancellation keep their existing failure behavior.
+
+Supported Games--Howell designs have 2--32 groups, 2--10,001 finite observations
+per group, at most 100,000 observations, and pairwise fractional degrees of
+freedom in [1,10,000]. Numerical availability is also bounded. The family work
+allowance scales with the number of comparisons, with a fixed maximum; the
+probability and critical-value accuracy requirements are unchanged. Larger or
+difficult unequal families can remain unavailable. This is a completeness
+correction, not a speed or native-host certification claim.
+
+The worksheet function retains its established selectors and output shapes.
+An expected numerical/work failure returns its existing Games--Howell status
+table; `ALL`/`BOTH` keep that status shape rather than returning a partial stack
+of other comparisons. Unsupported designs retain the worksheet's existing
+rejection behavior. Worksheet functions create no charts.
+
+For a six-group unequal worked calculation with counts 7,7,5,7,5,5, all 15
+comparisons are required. A focal comparison with difference -0.1886, SE
+difference 0.03836352434 and fractional df 7.644803859 has q=6.952455032 and
+adjusted p about0.01119912. Its independent 95% interval is approximately
+[-0.33043848,-0.04676152], and its 97% interval is
+[-0.34591057,-0.03128943]. It rejects at both .05 and .03. Another comparison
+has p about0.05056274 and remains nonrejecting at either alpha; do not turn a
+rounded display into a boundary decision. These numbers illustrate the
+studentized-range law; use the full supplied data and original tolerances for
+reproduction, not counts alone. Native Excel rendering and retry checks remain
+owner pending.
+
 ---
 
 ## Output

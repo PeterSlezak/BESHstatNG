@@ -967,4 +967,10 @@
     <Content Include="..\BESHStat.WasmSmoke\tests\fixtures\typed-output\*.json"><Link>TestData\TypedOutput\%(Filename)%(Extension)</Link><CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory></Content>
     <Content Include="..\BESHStat.WasmSmoke\tests\fixtures\integer-tokens\cases.json"><Link>TestData\IntegerTokens\cases.json</Link><CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory></Content>
   </ItemGroup>
+  <ItemGroup>
+    <Compile Include="..\BESHStat.Core.Tests\src\StatTests\GamesHowellScientificReferenceTests.vb"><Link>StatTests\GamesHowellScientificReferenceTests.vb</Link></Compile>
+    <Compile Include="..\BESHStat.Excel.Common.Tests\src\GamesHowellWorkflowTests.vb"><Link>PortableCommon\GamesHowellWorkflowTests.vb</Link></Compile>
+    <Compile Include="src\GamesHowellWorkflowAdapterTests.vb" />
+    <Content Include="..\BESHStat.Core.Tests\TestData\GamesHowellReferences\*"><Link>TestData\GamesHowellReferences\%(Filename)%(Extension)</Link><CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory></Content>
+  </ItemGroup>
 </Project>
