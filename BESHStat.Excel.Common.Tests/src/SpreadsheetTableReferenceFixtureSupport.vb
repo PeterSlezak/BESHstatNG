@@ -120,15 +120,15 @@ Friend NotInheritable Class SpreadsheetTableReferenceFixture
             Require(requiredPins.Remove(relative), "Unexpected or duplicate source path")
             Dim actualSourceHash = FileHash(Path.Combine(SourceRoot(), relative))
             Dim frozenSourceHash = pin("sha256").GetValue(Of String)()
-            ' Historical fixture hashes stay frozen. Only the reviewed namespace-only
-            ' source identities below are admitted by this current-source guard.
+            ' Historical fixture hashes stay frozen. Namespace-only identities retain
+            ' exact pins; ANOVA additionally authenticates its reviewed GH-only transition.
             Select Case relative
                 Case "BESHStat.Excel.Common/src/Analysis/KruskalWallisApplicationService.vb"
                     Require(frozenSourceHash = "31ea5324a34fec6e44bda405ed8cacdb9c66b09797603457d4edada4e4a6a1f3" AndAlso
                             actualSourceHash = "a464220f4a5d125f739d0ba063733e3075cce1fef739d1f603b7259b19e5079a", "Source hash: " & relative)
                 Case "BESHStat.Excel.Common/src/Analysis/OneWayAnovaApplicationService.vb"
                     Require(frozenSourceHash = "c064aa54540f643df972aed60c84c2ab1bcc5a31b8212831445336f3f4919bd5" AndAlso
-                            actualSourceHash = "9a651600b6fc58eac49b0077753904f5c8536f1b27ca9a59a493dfc9055c901b", "Source hash: " & relative)
+                            MatchesReviewedAnovaSource(File.ReadAllBytes(Path.Combine(SourceRoot(), relative))), "Source hash: " & relative)
                 Case "BESHStat.Excel.Common/src/Analysis/SpreadsheetAnalysisContracts.vb"
                     Require(frozenSourceHash = "7c6ff02d9810d23e702ef07af8a6facc0d38920d97f58ea75971bbac180a5bae" AndAlso
                             actualSourceHash = "28a7ea65314c07204ae2501a3f327e1f6a572473df33987a0c3fba5cc0947c6c", "Source hash: " & relative)
@@ -242,6 +242,34 @@ Friend NotInheritable Class SpreadsheetTableReferenceFixture
                 element.WriteTo(writer)
         End Select
     End Sub
+
+    ' Test source provenance only: the baseline is exact canonical namespace-migrated
+    ' source from the accepted entry tree. It is not a new numerical/output golden.
+    Friend Shared Function MatchesReviewedAnovaSource(actualSource As Byte()) As Boolean
+        Dim baselinePath = Path.Combine(SourceRoot(), "BESHStat.Excel.Common.Tests", "TestData",
+                                        "SourceProvenance", "OneWayAnovaApplicationService.namespace-baseline.txt")
+        Require(FileHash(baselinePath) = "9a651600b6fc58eac49b0077753904f5c8536f1b27ca9a59a493dfc9055c901b",
+                "Reviewed ANOVA source baseline")
+        Dim baseline = Encoding.UTF8.GetString(File.ReadAllBytes(baselinePath))
+        Dim originalCall = "            If safeOptions.IncludeGamesHowell Then model.GamesHowell(safeOptions.Alpha)" & vbLf
+        Require(baseline.IndexOf(originalCall, StringComparison.Ordinal) >= 0 AndAlso
+                baseline.IndexOf(originalCall, StringComparison.Ordinal) = baseline.LastIndexOf(originalCall, StringComparison.Ordinal),
+                "One reviewed ANOVA Games-Howell call")
+        Dim reviewedCall = String.Join(vbLf, New String() {
+            "            If safeOptions.IncludeGamesHowell Then",
+            "                Try",
+            "                    model.GamesHowell(safeOptions.Alpha)",
+            "                Catch ex As GamesHowellUnavailableException",
+            "                    ' The model carries an explicit GH-only status, no pair grid/plot.",
+            "                    ' Retain independently valid ANOVA/Welch/other MCP results.",
+            "                    ' Cancellation, invalid whole requests and unexpected errors escape.",
+            "                End Try",
+            "            End If", ""})
+        Dim predicted = baseline.Replace(originalCall, reviewedCall)
+        Require(Hash(predicted) = "f8d5142eee3eb6a2f02ebff896bc198a03a4d7f816a49ee03754d9a5058e0f1f",
+                "Reviewed ANOVA Games-Howell transition")
+        Return actualSource IsNot Nothing AndAlso actualSource.SequenceEqual(Encoding.UTF8.GetBytes(predicted))
+    End Function
 
     Public Shared Function Hash(value As String) As String
         Return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(value))).ToLowerInvariant()

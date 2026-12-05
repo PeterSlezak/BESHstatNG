@@ -53,4 +53,22 @@ Public Class NamespaceSourceProvenanceTests
         pins(1)("sha256") = JsonValue.Create(original)
         Assert.ThrowsException(Of InvalidDataException)(Sub() SpreadsheetTableReferenceFixture.Validate(fixture))
     End Sub
+    <TestMethod>
+    Public Sub ReviewedAnovaSourceMatchesItsExactGamesHowellTransition()
+        Dim source = Path.Combine(SpreadsheetTableReferenceFixture.SourceRoot(),
+                                  "BESHStat.Excel.Common/src/Analysis/OneWayAnovaApplicationService.vb")
+        Assert.IsTrue(SpreadsheetTableReferenceFixture.MatchesReviewedAnovaSource(File.ReadAllBytes(source)))
+    End Sub
+
+    <DataTestMethod>
+    <DataRow("Public Class OneWayAnovaApplicationResult", "Public Class ChangedAnovaApplicationResult")>
+    <DataRow("Catch ex As GamesHowellUnavailableException", "Catch ex As Exception")>
+    Public Sub ReviewedAnovaSourceRejectsAnUnrelatedEditOrBroaderCatch(original As String, replacement As String)
+        Dim source = Path.Combine(SpreadsheetTableReferenceFixture.SourceRoot(),
+                                  "BESHStat.Excel.Common/src/Analysis/OneWayAnovaApplicationService.vb")
+        Dim accepted = File.ReadAllText(source)
+        Dim changed = accepted.Replace(original, replacement)
+        Assert.AreNotEqual(accepted, changed, "The requested tamper must change actual source.")
+        Assert.IsFalse(SpreadsheetTableReferenceFixture.MatchesReviewedAnovaSource(System.Text.Encoding.UTF8.GetBytes(changed)))
+    End Sub
 End Class
