@@ -5,7 +5,7 @@ Imports System.Collections.Generic
 Imports BESHStatNG.Core.AppInfrastructure
 
 Namespace parametric
-    ''' <summary>NONSHIPPING bounded Games-Howell numerical policy candidate.
+    ''' <summary>Bounded Games-Howell inference used by the one-way ANOVA owners.
     ''' The studentized-range law is reused from Core; no R code or runtime dependency.</summary>
     Public NotInheritable Class GamesHowellBounded
         Private Sub New()
@@ -33,6 +33,7 @@ Namespace parametric
             Public Evaluations As Integer
             Public Available As Boolean
             Public Diagnostic As String
+            Friend FailureReason As Nullable(Of GamesHowellUnavailableReason)
         End Class
         Private Shared Function Finite(x As Double) As Boolean
             Return Not Double.IsNaN(x) AndAlso Not Double.IsInfinity(x)
@@ -80,11 +81,17 @@ Namespace parametric
                     .EstimatedRelativeError = 0.000000000001R, .Evaluations = 1,
                     .Diagnostic = "Exact k=2 Student-t law; direct positive small CDF or SF. Zero without log-tail certificate is unavailable."}
             End If
+            Dim startWork = remainingWork
             Dim result As Global.BESHStatNG.Core.distributions.StudentizedRangeIntegration.Result =
                 Global.BESHStatNG.Core.distributions.StudentizedRangeIntegration.EvaluateGamesHowellProbability(q, df, groups, upperTail, remainingWork, workspace)
             Return New Probability With {.Value = result.Value, .LogValue = result.LogProbability,
                 .EstimatedRelativeError = result.EstimatedRelativeError, .Evaluations = result.Evaluations,
-                .Available = result.Converged, .Diagnostic = If(result.Converged,
+                .Available = result.Converged,
+                .FailureReason = If(result.Converged, CType(Nothing, Nullable(Of GamesHowellUnavailableReason)),
+                    If(result.Evaluations >= Math.Min(500000, startWork),
+                       If(remainingWork < 32, GamesHowellUnavailableReason.FamilyWorkLimit, GamesHowellUnavailableReason.ProbabilityWorkLimit),
+                       GamesHowellUnavailableReason.NumericalAccuracy)),
+                .Diagnostic = If(result.Converged,
                 "Positive defining-law quadrature; relative engineering estimate <=1e-7, not rigorous enclosure.",
                 "Unavailable within per-call/request work or numerical accuracy contract.")}
         End Function
@@ -101,7 +108,7 @@ Namespace parametric
             Dim value As Probability = Nothing
             For iteration As Integer = 0 To 63
                 value = Tail(hi, groups, df, upperTail, remainingWork, workspace)
-                If Not value.Available OrElse Not Finite(value.LogValue) Then Return New Probability With {.Value = Double.NaN, .Evaluations = startWork - remainingWork, .Diagnostic = "Quantile bracket unavailable."}
+                If Not value.Available OrElse Not Finite(value.LogValue) Then Return New Probability With {.Value = Double.NaN, .Evaluations = startWork - remainingWork, .Diagnostic = "Quantile bracket unavailable.", .FailureReason = value.FailureReason}
                 fhi = If(upperTail, value.LogValue - logTarget, logTarget - value.LogValue)
                 If fhi < -0.0000002R Then Exit For
                 lo = hi : flo = fhi : hi *= 2.0R
@@ -111,7 +118,7 @@ Namespace parametric
                 Dim trial As Double = If(lo > 0.0R AndAlso Finite(flo), (lo * fhi - hi * flo) / (fhi - flo), hi * 0.5R)
                 If Not Finite(trial) OrElse trial <= lo OrElse trial >= hi OrElse iteration Mod 6 = 5 Then trial = lo + 0.5R * (hi - lo)
                 value = Tail(trial, groups, df, upperTail, remainingWork, workspace)
-                If Not value.Available OrElse Not Finite(value.LogValue) Then Return New Probability With {.Value = Double.NaN, .Evaluations = startWork - remainingWork, .Diagnostic = "Quantile probability unavailable."}
+                If Not value.Available OrElse Not Finite(value.LogValue) Then Return New Probability With {.Value = Double.NaN, .Evaluations = startWork - remainingWork, .Diagnostic = "Quantile probability unavailable.", .FailureReason = value.FailureReason}
                 Dim f As Double = If(upperTail, value.LogValue - logTarget, logTarget - value.LogValue)
                 If Math.Abs(f) <= 0.0000005R Then
                     Dim left As Probability = Tail(trial * (1.0R - 0.000002R), groups, df, upperTail, remainingWork, workspace)
@@ -124,15 +131,31 @@ Namespace parametric
                                 .EstimatedRelativeError = 0.000002R, .Diagnostic = "Smaller-tail log residual <=5e-7 and relative q bracket +/-2e-6 independently verified; engineering estimates, not interval certificate."}
                         End If
                     End If
-                    Return New Probability With {.Value = Double.NaN, .Evaluations = startWork - remainingWork, .Diagnostic = "Quantile relative bracket could not be numerically verified."}
+                    Return New Probability With {.Value = Double.NaN, .Evaluations = startWork - remainingWork, .Diagnostic = "Quantile relative bracket could not be numerically verified.", .FailureReason = If(Not left.Available, left.FailureReason, right.FailureReason)}
                 End If
                 If f > 0.0R Then lo = trial : flo = f Else hi = trial : fhi = f
             Next
             Return New Probability With {.Value = Double.NaN, .Evaluations = startWork - remainingWork, .Diagnostic = "Quantile iteration cap."}
         End Function
+        ''' <summary>Default complete-family allowance: the original 8m floor,
+        ''' 1m checked units per comparison, capped at 32m. This is a family
+        ''' allowance, not a per-pair cap or a relaxed numerical tolerance.</summary>
+        Public Shared Function Compute(input As Double()(), alpha As Double) As Packet
+            Dim count = If(input Is Nothing, 0, input.Length)
+            Dim work = 8000000
+            If count >= 2 AndAlso count <= 32 Then work = Math.Min(32000000, Math.Max(work, (count * (count - 1) \ 2) * 1000000))
+            Return ComputeCore(input, alpha, work, 32000000)
+        End Function
+
+        ''' <summary>Preserves the original explicit caller-budget signature and
+        ''' admission. A warmed/default route cannot override a forced budget.</summary>
         Public Shared Function Compute(input As Double()(), alpha As Double, Optional maximumWork As Integer = 8000000) As Packet
+            Return ComputeCore(input, alpha, maximumWork, 8000000)
+        End Function
+
+        Private Shared Function ComputeCore(input As Double()(), alpha As Double, maximumWork As Integer, maximumAllowedWork As Integer) As Packet
             If input Is Nothing OrElse input.Length < 2 OrElse input.Length > 32 OrElse
-               Not Finite(alpha) OrElse alpha <= 0.0R OrElse alpha >= 1.0R OrElse maximumWork < 32 OrElse maximumWork > 8000000 Then
+               Not Finite(alpha) OrElse alpha <= 0.0R OrElse alpha >= 1.0R OrElse maximumWork < 32 OrElse maximumWork > maximumAllowedWork Then
                 Throw New ArgumentException("Games-Howell request outside the bounded candidate domain.")
             End If
             Dim k As Integer = input.Length, data(k - 1)() As Double, total As Integer = 0, largest As Double = 0.0R
@@ -145,7 +168,7 @@ Namespace parametric
                     largest = Math.Max(largest, Math.Abs(x))
                 Next
             Next
-            If largest = 0.0R Then Throw New ArithmeticException("Games-Howell inference unavailable: all variances are zero.")
+            If largest = 0.0R Then Throw New GamesHowellUnavailableException(GamesHowellUnavailableReason.DegenerateVariance, "Games-Howell inference unavailable: all variances are zero.")
             Dim exponent As Double = Math.Floor(Math.Log(largest) / Math.Log(2.0R))
             exponent = Math.Max(-1074.0R, Math.Min(1023.0R, exponent))
             Dim scale As Double = Math.Pow(2.0R, exponent), anchor As Double = data(0)(0) / scale
@@ -164,7 +187,7 @@ Namespace parametric
                     AddCompensated(delta * delta, sum, comp)
                 Next
                 vars(g) = (sum + comp) / (data(g).Length - 1)
-                If Not Finite(vars(g)) OrElse vars(g) < 0.0R OrElse (varying AndAlso vars(g) = 0.0R) Then Throw New ArithmeticException("Games-Howell variance unavailable at the requested numerical scale.")
+                If Not Finite(vars(g)) OrElse vars(g) < 0.0R OrElse (varying AndAlso vars(g) = 0.0R) Then Throw New GamesHowellUnavailableException(GamesHowellUnavailableReason.NonrepresentableResult, "Games-Howell variance unavailable at the requested numerical scale.")
             Next
             Dim remaining As Integer = maximumWork, packet As New Packet()
             Dim workspace As New Global.BESHStatNG.Core.distributions.StudentizedRangeIntegration.GamesHowellWorkspace()
@@ -175,32 +198,42 @@ Namespace parametric
                     Cancel()
                     Dim ai As Double = vars(i) / data(i).Length, aj As Double = vars(j) / data(j).Length
                     Dim a As Double = ai + aj
-                    If a <= 0.0R Then Throw New ArithmeticException("Games-Howell pair inference unavailable: both group variances are zero.")
+                    If a <= 0.0R Then Throw New GamesHowellUnavailableException(GamesHowellUnavailableReason.DegenerateVariance, "Games-Howell pair inference unavailable: both group variances are zero.", maximumWork - remaining, maximumWork, i, j)
                     Dim ti As Double = ai / a, tj As Double = aj / a
                     Dim df As Double = 1.0R / (ti * ti / (data(i).Length - 1) + tj * tj / (data(j).Length - 1))
                     Dim diff As Double = (means(i) - means(j)) * scale, se As Double = Math.Sqrt(a) * scale
                     Dim q As Double = Math.Sqrt(2.0R) * Math.Abs(means(i) - means(j)) / Math.Sqrt(a)
-                    If Not Finite(diff) OrElse Not Finite(se) OrElse se <= 0.0R OrElse Not Finite(q) Then Throw New ArithmeticException("Games-Howell difference/SE/statistic not representable.")
+                    If Not Finite(diff) OrElse Not Finite(se) OrElse se <= 0.0R OrElse Not Finite(q) Then Throw New GamesHowellUnavailableException(GamesHowellUnavailableReason.NonrepresentableResult, "Games-Howell difference/SE/statistic not representable.", maximumWork - remaining, maximumWork, i, j)
+                    If Not Finite(df) OrElse df < 1.0R OrElse df > 10000.0R Then Throw New GamesHowellUnavailableException(GamesHowellUnavailableReason.UnsupportedDegreesOfFreedom, "Games-Howell tail unavailable: Outside bounded finite studentized-range domain/work.", maximumWork - remaining, maximumWork, i, j)
                     Dim key As Long = BitConverter.DoubleToInt64Bits(df), qkey = Tuple.Create(BitConverter.DoubleToInt64Bits(q), key)
                     Dim p As Double, crit As Double
                     If Not tails.TryGetValue(qkey, p) Then
                         Dim result As Probability = Tail(q, k, df, True, remaining, workspace)
-                        If Not result.Available Then Throw New ArithmeticException("Games-Howell tail unavailable: " & result.Diagnostic)
+                        If Not result.Available Then Throw Unavailable("Games-Howell tail unavailable: " & result.Diagnostic, maximumWork, remaining, result, i, j)
                         p = result.Value : tails.Add(qkey, p)
                     End If
                     If Not criticals.TryGetValue(key, crit) Then
                         Dim result As Probability = CriticalCore(alpha, k, df, remaining, workspace)
-                        If Not result.Available Then Throw New ArithmeticException("Games-Howell confidence interval unavailable: " & result.Diagnostic)
+                        If Not result.Available Then Throw Unavailable("Games-Howell confidence interval unavailable: " & result.Diagnostic, maximumWork, remaining, result, i, j)
                         crit = result.Value : criticals.Add(key, crit)
                     End If
                     Dim margin As Double = crit * (se / Math.Sqrt(2.0R)), lower As Double = diff - margin, upper As Double = diff + margin
-                    If Not Finite(lower) OrElse Not Finite(upper) Then Throw New ArithmeticException("Games-Howell interval endpoints not representable.")
+                    If Not Finite(lower) OrElse Not Finite(upper) Then Throw New GamesHowellUnavailableException(GamesHowellUnavailableReason.NonrepresentableResult, "Games-Howell interval endpoints not representable.", maximumWork - remaining, maximumWork, i, j)
                     packet.Pairs.Add(New Pair With {.I = i, .J = j, .Difference = diff, .StandardError = se, .Q = q,
                         .DegreesOfFreedom = df, .P = p, .Lower = lower, .Upper = upper})
                 Next
             Next
             packet.Evaluations = maximumWork - remaining : packet.RemainingWork = remaining
             Return packet
+        End Function
+
+        Private Shared Function Unavailable(message As String, limit As Integer, remaining As Integer,
+                                            probability As Probability, i As Integer, j As Integer) As GamesHowellUnavailableException
+            Dim reason = probability.FailureReason.GetValueOrDefault(GamesHowellUnavailableReason.NumericalAccuracy)
+            If remaining < 32 Then
+                reason = GamesHowellUnavailableReason.FamilyWorkLimit
+            End If
+            Return New GamesHowellUnavailableException(reason, message, limit - remaining, limit, i, j)
         End Function
     End Class
 End Namespace

@@ -144,7 +144,15 @@ Imports System.Globalization
             If safeOptions.IncludeFisherLsd Then model.FisherLSD(False, safeOptions.Alpha)
             If safeOptions.IncludeBonferroni Then model.FisherLSD(True, safeOptions.Alpha)
             If safeOptions.IncludeTukeyKramer Then model.TukeyKramer(safeOptions.Alpha)
-            If safeOptions.IncludeGamesHowell Then model.GamesHowell(safeOptions.Alpha)
+            If safeOptions.IncludeGamesHowell Then
+                Try
+                    model.GamesHowell(safeOptions.Alpha)
+                Catch ex As GamesHowellUnavailableException
+                    ' The model carries an explicit GH-only status, no pair grid/plot.
+                    ' Retain independently valid ANOVA/Welch/other MCP results.
+                    ' Cancellation, invalid whole requests and unexpected errors escape.
+                End Try
+            End If
 
             Dim resultTables As List(Of Global.BESHStatNG.Core.ResultTable) = model.wrapResults()
             If resultTables Is Nothing OrElse resultTables.Count = 0 Then

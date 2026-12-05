@@ -1292,7 +1292,7 @@ Imports BESHStatNG.Excel.Common.UdfRegressionOutputReports
                 Case "GAMESHOWELL", "GAMES-HOWELL", "GH", "GAMES"
                     Try
                         mdl.GamesHowell(alphaValue)
-                    Catch ex As ArithmeticException
+                    Catch ex As Global.BESHStatNG.Core.parametric.GamesHowellUnavailableException When ex.Reason <> Global.BESHStatNG.Core.parametric.GamesHowellUnavailableReason.UnsupportedDesign
                         Return GamesHowellUnavailableTablesC9(mdl.wrapResults()(0), ex.Message)
                     End Try
                 Case "LSD", "FISHER", "FISHERLSD", "FISHER-LSD"
@@ -1305,7 +1305,7 @@ Imports BESHStatNG.Excel.Common.UdfRegressionOutputReports
                     mdl.TukeyKramer(alphaValue)
                     Try
                         mdl.GamesHowell(alphaValue)
-                    Catch ex As ArithmeticException
+                    Catch ex As Global.BESHStatNG.Core.parametric.GamesHowellUnavailableException When ex.Reason <> Global.BESHStatNG.Core.parametric.GamesHowellUnavailableReason.UnsupportedDesign
                         Return GamesHowellUnavailableTablesC9(mdl.wrapResults()(0), ex.Message)
                     End Try
                     stackAll = True
@@ -1315,7 +1315,7 @@ Imports BESHStatNG.Excel.Common.UdfRegressionOutputReports
             Return mdl.wrapResults()
         End Function
 
-        ' NONSHIPPING C9 optional presentation policy. Never publishes partial GH pairs.
+        ' Existing worksheet unavailable shape. Never publishes partial GH pairs.
         Private Shared Function GamesHowellUnavailableTablesC9(summary As Global.BESHStatNG.Core.ResultTable, reason As String) As List(Of Global.BESHStatNG.Core.ResultTable)
             Dim table As New Global.BESHStatNG.Core.ResultTable()
             Dim values(2, 1) As Object

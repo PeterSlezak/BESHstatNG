@@ -1,4 +1,4 @@
-﻿Option Explicit On
+Option Explicit On
 
 Imports BESHStatNG.Core.AppInfrastructure
 
@@ -397,6 +397,7 @@ Namespace parametric
             Private MCP_Bonferroni_PlotData As MultipleComparisonPlotData = Nothing
             Private MCP_Tukey_PlotData As MultipleComparisonPlotData = Nothing
             Private MCP_GamesHowell_PlotData As MultipleComparisonPlotData = Nothing
+            Private MCP_GamesHowell_Unavailable As GamesHowellUnavailableException = Nothing
 
             Public ReadOnly Property FisherLSDPlotData As MultipleComparisonPlotData
                 Get
@@ -560,6 +561,17 @@ Namespace parametric
                     t.AddHeaderTopRow({"Games-Howell multiple comparisons", "Mean difference (CI)", "SE difference", "q", "DF", "P-value"})
                     t.AddFootnote(BuildMcpCiFootnote(Me.MCP_GamesHowell_Alpha))
                     t.AddFootnote("Bounded Games-Howell numerical route: direct studentized-range survival, fractional Welch DF; unavailable outside the declared numerical/work domain. No additional multiplicity correction.")
+                    out.Add(t)
+                End If
+
+                If MCP_GamesHowell_Unavailable IsNot Nothing Then
+                    Dim reason = MCP_GamesHowell_Unavailable
+                    t = New ResultTable
+                    t.SetBody(New Object(,) {{"Availability", "Unavailable"},
+                        {"Reason", reason.SafeReason}, {"Diagnostic code", reason.DiagnosticCode},
+                        {"Checked work", reason.WorkUsed}, {"Work limit", reason.WorkLimit},
+                        {"Policy", "Bounded Games-Howell numerical/work policy; no partial pair grid."}})
+                    t.AddHeaderTopRow({"Games-Howell status", "Value"})
                     out.Add(t)
                 End If
 
@@ -862,28 +874,50 @@ Namespace parametric
             ''' are not sorted by effect size or p-value.
             ''' </remarks>
             Public Function GamesHowell(Optional alpha As Double = 0.05) As Object(,)
+                ' A failed/cancelled retry must not expose a previous GH table or plot.
+                Me.MCP_GamesHowell = Nothing
+                Me.MCP_GamesHowell_PlotData = Nothing
+                Me.MCP_GamesHowell_Unavailable = Nothing
                 ValidateAlpha(alpha)
-                ' C8 NONSHIPPING: one detached bounded calculation; publish only a complete pair grid.
-                Dim packet As GamesHowellBounded.Packet = GamesHowellBounded.Compute(data, alpha)
-                Dim count As Integer = packet.Pairs.Count
-                Dim output(count - 1, 5) As Object, arDiffs(count - 1, 8) As Object
-                Dim culture As System.Globalization.CultureInfo = System.Globalization.CultureInfo.CurrentCulture
-                For row As Integer = 0 To count - 1
-                    Dim pair As GamesHowellBounded.Pair = packet.Pairs(row)
-                    arDiffs(row, 0) = pair.StandardError : arDiffs(row, 1) = pair.Difference : arDiffs(row, 2) = pair.Q
-                    arDiffs(row, 3) = pair.I : arDiffs(row, 4) = pair.J : arDiffs(row, 5) = pair.P
-                    arDiffs(row, 6) = pair.Lower : arDiffs(row, 7) = pair.Upper : arDiffs(row, 8) = pair.DegreesOfFreedom
-                    output(row, 0) = varNames(pair.I) & " vs. " & varNames(pair.J)
-                    output(row, 1) = pair.Difference.ToString("G17", culture) & " (" & pair.Lower.ToString("G17", culture) & " to " & pair.Upper.ToString("G17", culture) & ")"
-                    output(row, 2) = pair.StandardError.ToString("G17", culture)
-                    output(row, 3) = pair.Q.ToString("G17", culture)
-                    output(row, 4) = pair.DegreesOfFreedom.ToString("G17", culture)
-                    output(row, 5) = pair.P
-                Next
-                Me.MCP_GamesHowell = output
-                Me.MCP_GamesHowell_Alpha = alpha
-                Me.MCP_GamesHowell_PlotData = BuildMcpPlotData(arDiffs, count, "Games-Howell", alpha)
-                Return output
+                Try
+                    ' Invalid whole data must not be masked by a method-domain limit.
+                    If data Is Nothing OrElse data.Length < 2 OrElse
+                        data.Any(Function(g) g Is Nothing OrElse g.Length = 0 OrElse
+                            g.Any(Function(x) Double.IsNaN(x) OrElse Double.IsInfinity(x))) Then
+                        Throw New ArgumentException("Games-Howell requires nonempty finite groups.")
+                    End If
+                    If data IsNot Nothing AndAlso (data.Length > 32 OrElse
+                        data.Any(Function(g) g IsNot Nothing AndAlso (g.Length < 2 OrElse g.Length > 10001)) OrElse
+                        data.Where(Function(g) g IsNot Nothing).Sum(Function(g) CLng(g.Length)) > 100000) Then
+                        Throw New GamesHowellUnavailableException(GamesHowellUnavailableReason.UnsupportedDesign,
+                            "Games-Howell group design outside the bounded domain.")
+                    End If
+                    ' One detached bounded calculation; publish table and plot together.
+                    Dim packet As GamesHowellBounded.Packet = GamesHowellBounded.Compute(data, alpha)
+                    Dim count As Integer = packet.Pairs.Count
+                    Dim output(count - 1, 5) As Object, arDiffs(count - 1, 8) As Object
+                    Dim culture As System.Globalization.CultureInfo = System.Globalization.CultureInfo.CurrentCulture
+                    For row As Integer = 0 To count - 1
+                        Dim pair As GamesHowellBounded.Pair = packet.Pairs(row)
+                        arDiffs(row, 0) = pair.StandardError : arDiffs(row, 1) = pair.Difference : arDiffs(row, 2) = pair.Q
+                        arDiffs(row, 3) = pair.I : arDiffs(row, 4) = pair.J : arDiffs(row, 5) = pair.P
+                        arDiffs(row, 6) = pair.Lower : arDiffs(row, 7) = pair.Upper : arDiffs(row, 8) = pair.DegreesOfFreedom
+                        output(row, 0) = varNames(pair.I) & " vs. " & varNames(pair.J)
+                        output(row, 1) = pair.Difference.ToString("G17", culture) & " (" & pair.Lower.ToString("G17", culture) & " to " & pair.Upper.ToString("G17", culture) & ")"
+                        output(row, 2) = pair.StandardError.ToString("G17", culture)
+                        output(row, 3) = pair.Q.ToString("G17", culture)
+                        output(row, 4) = pair.DegreesOfFreedom.ToString("G17", culture)
+                        output(row, 5) = pair.P
+                    Next
+                    Dim plot = BuildMcpPlotData(arDiffs, count, "Games-Howell", alpha)
+                    Me.MCP_GamesHowell = output
+                    Me.MCP_GamesHowell_Alpha = alpha
+                    Me.MCP_GamesHowell_PlotData = plot
+                    Return output
+                Catch ex As GamesHowellUnavailableException
+                    Me.MCP_GamesHowell_Unavailable = ex
+                    Throw
+                End Try
             End Function
         End Class
 
