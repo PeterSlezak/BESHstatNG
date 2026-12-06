@@ -21,6 +21,7 @@ Namespace distributions
         Private Const TruncationRelativeBudget As Double = 0.0000000000002
         Private Const InverseLogBudget As Double = 0.0000000002
         Private Const MinimumNormal As Double = 2.2250738585072014E-308
+        Private Const GamesHowellDensityCacheCapacity As Integer = 16384
 
         Private Shared ReadOnly KronrodNodes As Double() = {
             0.9914553711208126392, 0.9491079123427585245, 0.8648644233597690728,
@@ -100,6 +101,13 @@ Namespace distributions
             Friend MaximumEvaluations As Integer = 4000000
             Friend StrictWorkLimit As Boolean = False
             Friend StrictInversePhase As Boolean
+            Friend GamesHowellAdaptiveMesh As Boolean
+            Friend GamesHowellDensityMixture As Boolean
+            Friend GamesHowellDensityCache As Boolean
+            Friend UsedDensityMixture As Boolean
+            Friend DensityGroups As Double
+            Friend DensityPrecisionFactor As Double
+            Friend NormalRangeDensities As Dictionary(Of Double, Probability)
             Friend ErrorCoefficients As Global.BESHStatNG.Core.distributions.ErrorFunctionCoefficientWorkspace
             Friend ReadOnly RuleValuesPool As New Stack(Of Double())()
             Friend ReadOnly QuadraturePool As New Stack(Of QuadratureWorkspace)()
@@ -140,7 +148,7 @@ Namespace distributions
             End Sub
         End Class
 
-        ' NONSHIPPING C9 allocation-only workspace. One owner per GH Compute/Critical.
+        ' Request-owned quadrature storage; legacy callers retain their old route.
         Friend NotInheritable Class QuadratureWorkspace
             Friend ReadOnly Points As New List(Of Double)()
             Friend ReadOnly Mesh As New List(Of Double)()
@@ -148,6 +156,17 @@ Namespace distributions
         End Class
         Friend NotInheritable Class GamesHowellWorkspace
             Friend ReadOnly Scratch As New Context()
+
+            Friend Sub New(Optional optimizedIntegration As Boolean = False)
+                Scratch.GamesHowellAdaptiveMesh = optimizedIntegration
+                Scratch.GamesHowellDensityMixture = optimizedIntegration
+                If optimizedIntegration Then
+                    Dim disabled As Boolean
+                    AppContext.TryGetSwitch("BESHStatNG.DisableGamesHowellDensityCache", disabled)
+                    Scratch.GamesHowellDensityCache = Not disabled
+                    If Not disabled Then Scratch.NormalRangeDensities = New Dictionary(Of Double, Probability)()
+                End If
+            End Sub
         End Class
 
         Private Shared Function LogOnePlus(value As Double) As Double
@@ -276,7 +295,7 @@ Namespace distributions
 
         Private Shared Function Integrate(integrand As Func(Of Double, Sample),
                                            splits As List(Of Double), relativeBudget As Double,
-                                           context As Context) As Quadrature
+                                           context As Context, Optional initialPanelSpan As Double = 0.0R) As Quadrature
             Dim workspace As QuadratureWorkspace = Nothing
             If context.StrictWorkLimit Then
                 workspace = If(context.QuadraturePool.Count > 0, context.QuadraturePool.Pop(), New QuadratureWorkspace())
@@ -296,6 +315,8 @@ Namespace distributions
                 Dim span As Double = points(index) - points(index - 1)
                 If span > 4096.0 Then context.Success = False : Return New Quadrature(Double.NaN, Double.NaN, False)
                 Dim parts As Integer = Convert.ToInt32(Math.Ceiling(span))
+                If context.GamesHowellAdaptiveMesh Then parts = Convert.ToInt32(Math.Ceiling(span / 4.0R))
+                If initialPanelSpan > 0.0R Then parts = Convert.ToInt32(Math.Ceiling(span / initialPanelSpan))
                 For part As Integer = 0 To parts - 1
                     mesh.Add(points(index - 1) + span * part / parts)
                 Next
@@ -573,8 +594,114 @@ Namespace distributions
                 8.0 * MachineEpsilon * (1.0 + Math.Abs(logProbability)))
         End Function
 
+        ' For the normal range R and independent S=sqrt(chi-square/df), Tonelli gives
+        ' P(R/S>q)=integral f_R(r)*P(chi-square<df*(r/q)^2)dr. The density depends
+        ' only on k and r, so exact quadrature nodes can be shared across pair df.
+        Private Shared Function NormalRangeDensity(radius As Double, groups As Double, context As Context) As Probability
+            CheckCancellation()
+            If radius = 0.0R Then Return New Probability(Double.NegativeInfinity)
+            Dim cached As Probability
+            If context.GamesHowellDensityCache AndAlso context.NormalRangeDensities.TryGetValue(radius, cached) Then Return cached
+            Dim power As Double = groups - 2.0R, logRadius As Double = Math.Log(radius)
+            Dim logHeight As Double = power * Math.Min(0.0R, logRadius - 0.5R * LogTwoPi)
+            Dim logLower As Double = LowerLogBound(-1.0R + power * LogNormalInterval(1.0R - radius / 2.0R, logRadius, groups, context) - 0.0000000001R)
+            Dim endpoint As Double = 1.0R
+            Dim logBudget As Double = logLower + Math.Log(TruncationRelativeBudget * context.PrecisionFactor)
+            For iteration As Integer = 0 To 63
+                If UpperLogBound(-endpoint * endpoint - Math.Log(2.0R * endpoint)) <= logBudget Then Exit For
+                endpoint *= 1.5R
+            Next
+            If Double.IsInfinity(endpoint) OrElse UpperLogBound(-endpoint * endpoint - Math.Log(2.0R * endpoint)) > logBudget Then
+                Return New Probability(Double.NaN, 0.0R, False)
+            End If
+            Dim integrand As Func(Of Double, Sample) =
+                Function(value As Double) As Sample
+                    context.Tick()
+                    If Not context.Success Then Return New Sample(Double.NaN)
+                    Dim logInterval As Double = LogNormalInterval(value - radius / 2.0R, logRadius, groups, context)
+                    Dim sampleValue As Double = Math.Exp(-value * value + power * logInterval - logHeight)
+                    Return New Sample(sampleValue, (power + 1.0R) * 0.0000000000002R * sampleValue)
+                End Function
+            Dim integral As Quadrature = Integrate(integrand, New List(Of Double) From {0.0R, endpoint},
+                                                   NormalRelativeBudget * context.PrecisionFactor, context)
+            If Not integral.Success OrElse Not context.Success Then Return New Probability(Double.NaN, 0.0R, False)
+            Dim truncation As Double = Math.Exp(UpperLogBound(-endpoint * endpoint - Math.Log(2.0R * endpoint)) - logHeight)
+            Dim logDensity As Double = Math.Log(groups) + Math.Log(groups - 1.0R) - Math.Log(Math.PI) -
+                radius * radius / 4.0R + logHeight + Math.Log(integral.Value)
+            Dim errorEstimate As Double = (integral.ErrorEstimate + truncation) / integral.Value +
+                16.0R * MachineEpsilon * (1.0R + Math.Abs(logDensity))
+            Dim result As New Probability(logDensity, errorEstimate)
+            If context.Success AndAlso Not Double.IsNaN(logDensity) AndAlso Not Double.IsInfinity(logDensity) AndAlso
+               Not Double.IsNaN(errorEstimate) AndAlso Not Double.IsInfinity(errorEstimate) AndAlso
+               errorEstimate <= 0.000000025R AndAlso context.GamesHowellDensityCache AndAlso
+               context.NormalRangeDensities.Count < GamesHowellDensityCacheCapacity Then
+                context.NormalRangeDensities.Add(radius, result)
+            End If
+            Return result
+        End Function
+
+        Private Shared Function DensityMixture(logQ As Double, degreesOfFreedom As Double, groups As Double,
+                                              upperTail As Boolean, context As Context) As Probability
+            If context.DensityGroups <> groups OrElse context.DensityPrecisionFactor <> context.PrecisionFactor Then
+                If context.NormalRangeDensities IsNot Nothing Then context.NormalRangeDensities.Clear()
+                context.DensityGroups = groups
+                context.DensityPrecisionFactor = context.PrecisionFactor
+            End If
+            Dim logScale As Double = If(upperTail, MixtureSurvivalUpperBound(logQ, degreesOfFreedom, groups),
+                                       MixtureCdfUpperBound(logQ, degreesOfFreedom, groups))
+            Dim logBudget As Double = MixtureLowerBound(logQ, degreesOfFreedom, groups, upperTail) +
+                Math.Log(TruncationRelativeBudget * context.PrecisionFactor)
+            Dim endpoint As Double = 12.0R
+            For iteration As Integer = 0 To 63
+                If NormalSurvivalUpperBound(Math.Log(endpoint), groups) <= logBudget Then Exit For
+                endpoint *= 1.5R
+            Next
+            If Double.IsInfinity(endpoint) OrElse NormalSurvivalUpperBound(Math.Log(endpoint), groups) > logBudget Then
+                Return New Probability(Double.NaN, 0.0R, False)
+            End If
+            Dim integrand As Func(Of Double, Sample) =
+                Function(radius As Double) As Sample
+                    context.Tick()
+                    If Not context.Success Then Return New Sample(Double.NaN)
+                    Dim density As Probability = NormalRangeDensity(radius, groups, context)
+                    If Not density.Success OrElse Not context.Success Then Return New Sample(Double.NaN)
+                    Dim logX As Double = Math.Log(degreesOfFreedom) - LogTwo + 2.0R * (Math.Log(radius) - logQ)
+                    Dim x As Double = Math.Exp(logX)
+                    Dim mass As Double = If(upperTail,
+                        Global.BESHStatNG.Core.StatisticalSpecialFunctions.LowerIncompleteGamma(degreesOfFreedom / 2.0R, x),
+                        Global.BESHStatNG.Core.StatisticalSpecialFunctions.UpperIncompleteGamma(degreesOfFreedom / 2.0R, x))
+                    If Double.IsNaN(mass) OrElse Double.IsInfinity(mass) OrElse mass < 0.0R OrElse mass > 1.0R Then Return New Sample(Double.NaN)
+                    If mass = 0.0R Then Return New Sample(0.0R, Math.Exp(density.LogValue - logScale + Math.Log(Double.Epsilon)))
+                    Dim sampleValue As Double = Math.Exp(density.LogValue + Math.Log(mass) - logScale)
+                    Return New Sample(sampleValue, sampleValue * (density.RelativeError + 0.0000000002R))
+                End Function
+            ' A fixed unit initial grid preserves identical density-node keys across
+            ' q/df. Adaptive refinement still resolves the chi-square transition.
+            Dim integral As Quadrature = Integrate(integrand, New List(Of Double) From {0.0R, endpoint},
+                                                   OuterRelativeBudget * context.PrecisionFactor, context, 1.0R)
+            If Not integral.Success OrElse Not context.Success Then Return New Probability(Double.NaN, 0.0R, False)
+            Dim truncation As Double = Math.Exp(NormalSurvivalUpperBound(Math.Log(endpoint), groups) - logScale)
+            Dim logProbability As Double = logScale + Math.Log(integral.Value)
+            Return New Probability(logProbability, (integral.ErrorEstimate + truncation) / integral.Value +
+                16.0R * MachineEpsilon * (1.0R + Math.Abs(logProbability)))
+        End Function
+
         Private Shared Function Mixture(logQ As Double, degreesOfFreedom As Double, groups As Double,
                                           upperTail As Boolean, context As Context) As Probability
+            If context.GamesHowellDensityMixture Then
+                context.UsedDensityMixture = False
+                Dim logBound As Double = If(upperTail, MixtureSurvivalUpperBound(logQ, degreesOfFreedom, groups),
+                                           MixtureCdfUpperBound(logQ, degreesOfFreedom, groups))
+                If groups >= 4.0R AndAlso groups <= 32.0R AndAlso groups = Math.Floor(groups) AndAlso
+                   logQ >= Math.Log(0.25R) AndAlso logQ < 100.0R AndAlso logBound > -500.0R Then
+                    context.GamesHowellAdaptiveMesh = True
+                    context.UsedDensityMixture = True
+                    Return DensityMixture(logQ, degreesOfFreedom, groups, upperTail, context)
+                End If
+                ' Small ranges concentrate the direct CDF mixture at the origin;
+                ' retain the original scale mixture there and for extreme log tails.
+                context.GamesHowellAdaptiveMesh = False
+            End If
             If groups = 3.0 Then Return ThreeGroupProbability(logQ, degreesOfFreedom, upperTail, context)
             If Double.IsPositiveInfinity(degreesOfFreedom) Then
                 Dim upperBound As Double = If(upperTail, NormalSurvivalUpperBound(logQ, groups), NormalCdfUpperBound(logQ, groups))
@@ -662,16 +789,29 @@ Namespace distributions
             Return EvaluateProbabilityCore(q, degreesOfFreedom, groups, upperTail, New Context(), FinalRelativeBudget)
         End Function
 
-        ' C8 NONSHIPPING GH precision/work policy. Legacy callers keep all original defaults.
+        ' GH precision/work policy; explicit/reference and legacy callers retain their old route.
         Friend Shared Function EvaluateGamesHowellProbability(q As Double, degreesOfFreedom As Double,
                                                                groups As Double, upperTail As Boolean, ByRef remainingWork As Integer, Optional workspace As GamesHowellWorkspace = Nothing) As Result
             Dim context As Context = If(workspace Is Nothing, New Context(), workspace.Scratch)
             ' Clear logical state but retain Dictionary backing capacity across Tail calls.
             context.Evaluations = 0 : context.Success = True
+            context.UsedDensityMixture = False
             context.NormalNodes.Clear() : context.NormalCdfValues.Clear() : context.NormalSurvivalValues.Clear()
             context.PrecisionFactor = 10000.0R : context.MaximumEvaluations = Math.Min(500000, remainingWork)
             context.StrictWorkLimit = True : context.StrictInversePhase = False
             Dim result As Result = EvaluateProbabilityCore(q, degreesOfFreedom, groups, upperTail, context, 0.0000001R)
+            If Not result.Converged AndAlso context.GamesHowellDensityMixture AndAlso context.UsedDensityMixture AndAlso
+               context.Evaluations + 32 < context.MaximumEvaluations Then
+                Dim mesh As Boolean = context.GamesHowellAdaptiveMesh
+                context.GamesHowellDensityMixture = False : context.GamesHowellAdaptiveMesh = False
+                context.UsedDensityMixture = False : context.Success = True
+                Try
+                    ' Both attempts share the original per-probability checked budget.
+                    result = EvaluateProbabilityCore(q, degreesOfFreedom, groups, upperTail, context, 0.0000001R)
+                Finally
+                    context.GamesHowellDensityMixture = True : context.GamesHowellAdaptiveMesh = mesh
+                End Try
+            End If
             remainingWork -= context.Evaluations
             Return result
         End Function

@@ -144,7 +144,13 @@ Namespace parametric
             Dim count = If(input Is Nothing, 0, input.Length)
             Dim work = 8000000
             If count >= 2 AndAlso count <= 32 Then work = Math.Min(32000000, Math.Max(work, (count * (count - 1) \ 2) * 1000000))
-            Return ComputeCore(input, alpha, work, 32000000)
+            Dim optimized As Boolean = False
+            If count >= 4 AndAlso count <= 32 Then
+                Dim disabled As Boolean
+                AppContext.TryGetSwitch("BESHStatNG.DisableGamesHowellOptimizations", disabled)
+                optimized = Not disabled
+            End If
+            Return ComputeCore(input, alpha, work, 32000000, optimized)
         End Function
 
         ''' <summary>Preserves the original explicit caller-budget signature and
@@ -153,7 +159,8 @@ Namespace parametric
             Return ComputeCore(input, alpha, maximumWork, 8000000)
         End Function
 
-        Private Shared Function ComputeCore(input As Double()(), alpha As Double, maximumWork As Integer, maximumAllowedWork As Integer) As Packet
+        Private Shared Function ComputeCore(input As Double()(), alpha As Double, maximumWork As Integer, maximumAllowedWork As Integer,
+                                           Optional optimizedIntegration As Boolean = False) As Packet
             If input Is Nothing OrElse input.Length < 2 OrElse input.Length > 32 OrElse
                Not Finite(alpha) OrElse alpha <= 0.0R OrElse alpha >= 1.0R OrElse maximumWork < 32 OrElse maximumWork > maximumAllowedWork Then
                 Throw New ArgumentException("Games-Howell request outside the bounded candidate domain.")
@@ -190,9 +197,12 @@ Namespace parametric
                 If Not Finite(vars(g)) OrElse vars(g) < 0.0R OrElse (varying AndAlso vars(g) = 0.0R) Then Throw New GamesHowellUnavailableException(GamesHowellUnavailableReason.NonrepresentableResult, "Games-Howell variance unavailable at the requested numerical scale.")
             Next
             Dim remaining As Integer = maximumWork, packet As New Packet()
-            Dim workspace As New Global.BESHStatNG.Core.distributions.StudentizedRangeIntegration.GamesHowellWorkspace()
+            Dim workspace As New Global.BESHStatNG.Core.distributions.StudentizedRangeIntegration.GamesHowellWorkspace(optimizedIntegration)
             Dim criticals As New Dictionary(Of Long, Double)()
             Dim tails As New Dictionary(Of Tuple(Of Long, Long), Double)()
+            Dim referenceWorkspace As Global.BESHStatNG.Core.distributions.StudentizedRangeIntegration.GamesHowellWorkspace = Nothing
+            Dim referenceCriticals As HashSet(Of Long) = Nothing
+            Dim referenceTails As HashSet(Of Tuple(Of Long, Long)) = Nothing
             For i As Integer = 0 To k - 2
                 For j As Integer = i + 1 To k - 1
                     Cancel()
@@ -217,7 +227,47 @@ Namespace parametric
                         If Not result.Available Then Throw Unavailable("Games-Howell confidence interval unavailable: " & result.Diagnostic, maximumWork, remaining, result, i, j)
                         crit = result.Value : criticals.Add(key, crit)
                     End If
+                    ' Both numerical routes retain the original decision rule. If a
+                    ' declared error/bracket could affect its boundary, resolve this
+                    ' exact q/df with the original algorithm under the SAME family work.
+                    If optimizedIntegration AndAlso
+                       (Math.Abs(p - alpha) <= 0.0000008R * Math.Min(alpha, 1.0R - alpha) OrElse
+                        Math.Abs(q - crit) <= 0.000008R * Math.Max(q, crit)) Then
+                        If referenceWorkspace Is Nothing Then
+                            referenceWorkspace = New Global.BESHStatNG.Core.distributions.StudentizedRangeIntegration.GamesHowellWorkspace()
+                            referenceCriticals = New HashSet(Of Long)() : referenceTails = New HashSet(Of Tuple(Of Long, Long))()
+                        End If
+                        If Not referenceTails.Contains(qkey) Then
+                            Dim result = Tail(q, k, df, True, remaining, referenceWorkspace)
+                            If Not result.Available Then Throw Unavailable("Games-Howell tail unavailable: " & result.Diagnostic, maximumWork, remaining, result, i, j)
+                            p = result.Value : tails(qkey) = p : referenceTails.Add(qkey)
+                        End If
+                        If Not referenceCriticals.Contains(key) Then
+                            Dim result = CriticalCore(alpha, k, df, remaining, referenceWorkspace)
+                            If Not result.Available Then Throw Unavailable("Games-Howell confidence interval unavailable: " & result.Diagnostic, maximumWork, remaining, result, i, j)
+                            crit = result.Value : criticals(key) = crit : referenceCriticals.Add(key)
+                            ReplaceCritical(packet, key, crit, maximumWork, remaining)
+                        End If
+                        For Each previous In packet.Pairs
+                            If BitConverter.DoubleToInt64Bits(previous.DegreesOfFreedom) = key AndAlso
+                               BitConverter.DoubleToInt64Bits(previous.Q) = qkey.Item1 Then previous.P = p
+                        Next
+                    End If
                     Dim margin As Double = crit * (se / Math.Sqrt(2.0R)), lower As Double = diff - margin, upper As Double = diff + margin
+                    If optimizedIntegration AndAlso
+                       (Not Finite(lower) OrElse Not Finite(upper) OrElse
+                        Double.MaxValue - Math.Max(Math.Abs(lower), Math.Abs(upper)) <= Math.Abs(margin) * 0.000008R) AndAlso
+                       (referenceCriticals Is Nothing OrElse Not referenceCriticals.Contains(key)) Then
+                        If referenceWorkspace Is Nothing Then
+                            referenceWorkspace = New Global.BESHStatNG.Core.distributions.StudentizedRangeIntegration.GamesHowellWorkspace()
+                            referenceCriticals = New HashSet(Of Long)() : referenceTails = New HashSet(Of Tuple(Of Long, Long))()
+                        End If
+                        Dim result = CriticalCore(alpha, k, df, remaining, referenceWorkspace)
+                        If Not result.Available Then Throw Unavailable("Games-Howell confidence interval unavailable: " & result.Diagnostic, maximumWork, remaining, result, i, j)
+                        crit = result.Value : criticals(key) = crit : referenceCriticals.Add(key)
+                        ReplaceCritical(packet, key, crit, maximumWork, remaining)
+                        margin = crit * (se / Math.Sqrt(2.0R)) : lower = diff - margin : upper = diff + margin
+                    End If
                     If Not Finite(lower) OrElse Not Finite(upper) Then Throw New GamesHowellUnavailableException(GamesHowellUnavailableReason.NonrepresentableResult, "Games-Howell interval endpoints not representable.", maximumWork - remaining, maximumWork, i, j)
                     packet.Pairs.Add(New Pair With {.I = i, .J = j, .Difference = diff, .StandardError = se, .Q = q,
                         .DegreesOfFreedom = df, .P = p, .Lower = lower, .Upper = upper})
@@ -226,6 +276,19 @@ Namespace parametric
             packet.Evaluations = maximumWork - remaining : packet.RemainingWork = remaining
             Return packet
         End Function
+
+        Private Shared Sub ReplaceCritical(packet As Packet, dfBits As Long, critical As Double, limit As Integer, remaining As Integer)
+            ' The family is unpublished. Keep every reused exact-df calibration
+            ' consistent if a later boundary comparison selects the original route.
+            For Each pair In packet.Pairs
+                If BitConverter.DoubleToInt64Bits(pair.DegreesOfFreedom) <> dfBits Then Continue For
+                Dim margin As Double = critical * (pair.StandardError / Math.Sqrt(2.0R))
+                Dim lower As Double = pair.Difference - margin, upper As Double = pair.Difference + margin
+                If Not Finite(lower) OrElse Not Finite(upper) Then Throw New GamesHowellUnavailableException(GamesHowellUnavailableReason.NonrepresentableResult,
+                    "Games-Howell interval endpoints not representable.", limit - remaining, limit, pair.I, pair.J)
+                pair.Lower = lower : pair.Upper = upper
+            Next
+        End Sub
 
         Private Shared Function Unavailable(message As String, limit As Integer, remaining As Integer,
                                             probability As Probability, i As Integer, j As Integer) As GamesHowellUnavailableException
