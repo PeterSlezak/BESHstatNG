@@ -524,3 +524,20 @@ status; no partial or stale GH chart is used. Whole-input errors, cancellation
 and unexpected failures propagate. Existing worksheet selectors, unsupported
 rejection and GH/ALL/BOTH unavailable shapes remain. No new export, control,
 serializer schema, native execution or Office/browser capability is added.
+
+### Games--Howell unequal-family numerical execution
+
+Default GH now exchanges the positive defining integrals to integrate the normal
+range density against a direct chi-square tail. This retains the exact finite-df
+law and error/root checks, with bounded request-owned exact-radius reuse. There
+is no process-global GH cache, parallel pair execution, df rounding or work-cap
+increase. Original integration remains for small ranges/extreme tails, explicit
+budgets, developer fallback and decision/representability boundary resolution.
+See `docs/architecture/games-howell-numerics.md` in the repository for the law,
+cache payload bound, switches, independent references and validation protocol.
+
+The existing6000-point native all-label chart guard is preserved. Complete105pair
+families can receive a chart;190/496pair families retain complete tables/plot data
+and a chart-unavailable warning. No truncated or partial inferential grid is
+presented. Native performance remains owner pending; no new UI/export/schema,
+Office/browser activation or release claim is added.

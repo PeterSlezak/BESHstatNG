@@ -84331,5 +84331,33 @@
     "report_contract": "GUI expected GH-only unavailable retains independently valid results; no partial/stale GH pairs or chart. UDF prior3row unavailable GH/ALL/BOTH shape and unsupported rejection retained.",
     "native": "OWNER_PENDING / NOT_RUN; managed reproduction does not certify unseen worksheet contents or native rendering.",
     "retained_obligations": "259 inherited failures and83-87 routing, original71/81/82 limits, stopped48 and formal74 remain unchanged."
+  },
+  "games_howell_performance": {
+    "scope": "Owner-authorized Games-Howell performance supplement, 6 December 2026; no additional numbered acceptance",
+    "status": "SOFTWARE_OWNER_REVIEW_PENDING",
+    "sources": [
+      {
+        "path": "BESHStat.Core/src/StatTests/GamesHowellBounded.vb",
+        "symbol": "Compute / ComputeCore / ReplaceCritical"
+      },
+      {
+        "path": "BESHStat.Core/src/BaseStat/StudentizedRangeIntegration.vb",
+        "symbol": "DensityMixture / NormalRangeDensity / GamesHowellWorkspace"
+      }
+    ],
+    "docs": [
+      "BESHStatNG_Help_MkDocs/docs/methods/one-way-anova.md",
+      "docs/architecture/games-howell-numerics.md"
+    ],
+    "law": "Equivalent positive normal-range-density / chi-square mixture; exact fractional df and full k; original routes for small ranges/extreme tails/explicit budgets and numerical decision boundaries.",
+    "policy": "Unchanged default min32m(max8m,1m per pair), explicit32..8m, perprobability500k and original1e-7/5e-7/2e-6 engineering checks.",
+    "storage": "Request-owned exact-radius density dictionary, at most16384 entries/512KiB accounted payload excluding dictionary overhead; no global GH cache or parallel workers.",
+    "charts": "Existing6000point guard:105pair chart allowed;190/496pair native charts unavailable with warning, complete inference/plot data retained.",
+    "native": "Prior six-group correction owner confirmed; new performance native OWNER_PENDING / NOT_RUN.",
+    "follow_up_87": [
+      "Reproducible ignored-input preflight using genuine437file plan and exact hashes before census",
+      "Rationalize narrowly authenticated source-provenance guard transitions; never blanket bypass immutable pins"
+    ],
+    "retained": "259 inherited failures; original71/81/82 qualifications; stopped48 and formal74 unchanged;83next not authorized"
   }
 }

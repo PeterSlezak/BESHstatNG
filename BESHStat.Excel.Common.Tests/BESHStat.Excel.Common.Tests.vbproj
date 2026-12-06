@@ -14,6 +14,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\BESHStat.Excel.Common\BESHStat.Excel.Common.vbproj" />
+    <Compile Include="..\BESHStat.Core.Tests\TestSupport\GamesHowellCaseData.vb"><Link>TestSupport\GamesHowellCaseData.vb</Link></Compile>
     <None Include="..\BESHStat.WasmSmoke\tests\fixtures\typed-output\*.json" Link="TestData\TypedOutput\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\BESHStat.WasmSmoke\tests\fixtures\integer-tokens\cases.json" Link="TestData\IntegerTokens\cases.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\BESHStat.Core.Tests\TestData\ShapiroWilk\*.csv" Link="TestData\ShapiroWilk\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />

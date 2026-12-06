@@ -1,9 +1,14 @@
 # 04A.76 — Dunnett and Hsu MCB numerical performance
 
-Status: SOFTWARE_OWNER_REVIEW_PENDING. This batch does not advance accepted
-progress: **79/87 Phase 04A (90.8%); 119/238 overall (50.0%)**. Forecast only
-after separate acceptance/merge: 80/87 and 120/238. The next separately authorized
+Current 6 December status: base76 and the GH correction are integrated in main
+d543; owner confirms representative native success. Accepted base76 is counted
+once: **80/87 Phase04A (92.0%);120/238 overall (50.4%)**. The GH performance
+supplement is SOFTWARE_OWNER_REVIEW_PENDING and adds no numbered acceptance.
+The next separately authorized
 sequence is 83 → 84 → 85 → 86 → 87 → 74; none is started here.
+
+The original4December implementation account below is dated history; its pending
+acceptance forecast was subsequently resolved by owner-requested integration.
 
 Entry main is `3279cb66fc2120bea3038811b815c29c2afbef0e`. Reviewed corrected73
 `f7a431b9a164a3fbd5d0b97b3b375d8e6dbe94a5` is its ancestor with the supplied
@@ -64,3 +69,30 @@ The original reviewed76 full census25,633PASS/259retainedFAIL=25,892 identities
 is the historical entry baseline, not a fresh supplement run. Native GH owner
 retest is pending/NOT_RUN; all stopped48,71/81/82 and formal74 obligations above
 remain. No merge/push/tag, new native session or later-batch implementation.
+
+## Owner-authorized Games-Howell performance supplement (6 December 2026)
+
+Status: SOFTWARE_OWNER_REVIEW_PENDING. Actual main and performance entry are
+`d543e801e6fe61c50799d4ff930c09abea32dfdd`, tree
+`02f042818d4cdefbd7cc3fac0c1506f674cc758e`, including reviewed76 and the correction.
+The owner confirms the earlier six-group correction now works in live Excel.
+This is not native certification of the new performance path. Work is isolated
+on `04A.76-games-howell-performance`; owner VersionAttributes/outputs/config,
+all unrelated worktrees and fourteen intentional status deletions are preserved.
+
+See [GH architecture](../docs/architecture/games-howell-numerics.md) for the
+positive defining-law transformation, request-local cache, reference switches,
+unchanged default32m/individual500k limits and remaining boundary qualifications.
+All ordinary ten-group and two distinct unequal15/20/32 designs must complete
+at .05/.03 on both CLRs with independently checked all-pair values before READY.
+The previous25,685PASS/259retainedFAIL=25,944 ledger is historical entry evidence;
+final fresh identities and exact failures are separately reconciled. The earlier
+six-group >8m telemetry assertion is intentionally moved to the original-route
+regression because numerical work is now reduced; no scientific tolerance changes.
+
+Native20/32 all-label charts retain the existing6000-point warning while full
+statistical families and plot data survive. No chart truncation or policy change.
+No extra numbered acceptance/counter for either supplement. Accepted base76 is
+counted once in the current R2.32 layer;83 remains the next separately authorized
+batch, then84-87 and74. All historical48/71/81/82 and formal74 limits above remain.
+No automatic merge/push/tag, native execution or deployment.

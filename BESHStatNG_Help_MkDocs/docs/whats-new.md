@@ -165,3 +165,16 @@ The failed pooled-rank chart and its experimental corrections are retired. MW no
 
 
 Owner v6 supersedes the earlier redraw/data-first/readback claims. The stopped F5 rank-chart run failed in the real form; earlier managed counts were not native acceptance. The original typed ordinary renderer and Core/statistical bodies are restored exactly. Native v6 Excel/COM/UIA/RefEdit NOT_RUN by Codex, MayRunNative=False; owner must compare with the dedicated categorical form before any native success claim.
+
+## Games--Howell unequal-family performance supplement — review pending
+
+The default Games--Howell computation uses an equivalent positive defining-law
+integral with bounded request-local density reuse. All group identities,
+fractional Welch df, adjusted probabilities and pair-specific intervals retain
+their meaning. Accuracy/domain/work limits and the original reference route stay
+available; no family cap increase or global Tukey/Dunnett/Hsu change is included.
+See [One-Way ANOVA](methods/one-way-anova.md#unequal-family-execution-and-large-comparison-plots).
+The previous six-group correction is owner-confirmed in live Excel; new
+performance behavior still requires software review and owner-native retest.
+Large complete statistical families may exceed the existing6000-point chart
+height guard and show a chart-only warning. No numbered acceptance or83 start.

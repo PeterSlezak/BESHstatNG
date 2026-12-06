@@ -230,4 +230,34 @@ Public Class GamesHowellWorkflowAdapterTests
         Dim names = Enumerable.Range(0, 33).Select(Function(group) "G" & group).ToArray()
         Assert.AreEqual(ExcelError.ExcelErrorValue, ParametricUDFs.ANOVA1_MCP(WideUdfInput(groups, names), Nothing, "GH", 0.05R))
     End Sub
+
+    <DataTestMethod, DataRow("distinct", 15, 0.05), DataRow("hetero", 20, 0.03),
+     DataRow("distinct", 32, 0.05), DataRow("hetero", 32, 0.03)>
+    Public Sub ActualBridgePreparesEveryLargerPairAndItsManagedChart(design As String, count As Integer, alpha As Double)
+        Dim data As New MultiGroupsUnpairedData With {.X = GamesHowellCaseData.Create(design, count), .varNames = GamesHowellCaseData.Names(count)}
+        Dim workflow = WindowsAnovaWorkflowAdapter.AnalyzeGrouped(data,
+            New AnovaGroupedWorkflowOptions(SpreadsheetAnalysisKind.OneWayAnova, alpha:=alpha, gamesHowell:=True))
+        workflow.ThrowIfFailed()
+        Dim detail = DirectCast(workflow.LegacyAnalysis.Detail, OneWayAnovaApplicationResult)
+        Assert.IsNotNull(detail.GamesHowellPlotData)
+        Assert.AreEqual(count * (count - 1) \ 2, detail.GamesHowellPlotData.Labels.Length)
+        Assert.AreEqual(1, workflow.ComparisonPlots.Count)
+        Dim tables As New List(Of ResultTable)()
+        Dim charts = graphics.MultipleComparisonPlotExcel.PrepareLegacyCharts(workflow.ComparisonPlots, tables)
+        If count < 20 Then
+            Assert.AreEqual(1, charts.Count)
+            Assert.AreEqual("Games-Howell", charts(0).ProcedureName)
+            Assert.AreEqual(0, tables.Count)
+        Else
+            'The existing native layout guard encloses every label and refuses
+            'heights above6000; numerical availability does not expand that UI.
+            Assert.AreEqual(0, charts.Count)
+            Assert.AreEqual(1, tables.Count)
+            Assert.IsTrue(tables(0).ToOutputModel().Values.Cast(Of Object)().Any(
+                Function(value) TypeOf value Is String AndAlso CStr(value).Contains("6000")))
+            Assert.AreEqual(count * (count - 1) \ 2, detail.GamesHowellPlotData.Labels.Length)
+        End If
+        PortableMcpTransportTests.AssertExactMcpRoundTrip("games-howell-windows-large-" & design & count.ToString(CultureInfo.InvariantCulture) &
+            If(alpha = 0.05R, "-05", "-03"), detail.GamesHowellPlotData)
+    End Sub
 End Class

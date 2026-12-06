@@ -969,6 +969,8 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="..\BESHStat.Core.Tests\src\StatTests\GamesHowellScientificReferenceTests.vb"><Link>StatTests\GamesHowellScientificReferenceTests.vb</Link></Compile>
+    <Compile Include="..\BESHStat.Core.Tests\src\StatTests\GamesHowellScalabilityTests.vb"><Link>StatTests\GamesHowellScalabilityTests.vb</Link></Compile>
+    <Compile Include="..\BESHStat.Core.Tests\TestSupport\GamesHowellCaseData.vb"><Link>TestSupport\GamesHowellCaseData.vb</Link></Compile>
     <Compile Include="..\BESHStat.Excel.Common.Tests\src\GamesHowellWorkflowTests.vb"><Link>PortableCommon\GamesHowellWorkflowTests.vb</Link></Compile>
     <Compile Include="src\GamesHowellWorkflowAdapterTests.vb" />
     <Content Include="..\BESHStat.Core.Tests\TestData\GamesHowellReferences\*"><Link>TestData\GamesHowellReferences\%(Filename)%(Extension)</Link><CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory></Content>

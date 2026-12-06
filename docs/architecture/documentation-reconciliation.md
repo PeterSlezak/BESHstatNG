@@ -38,3 +38,16 @@ GUI method-only unavailability versus protected worksheet behavior. Existing
 review scope; the overlay does not relabel old MATCH/native observations or
 retire unrelated failures. Final correction verification and native owner
 retest remain separate. No numbered acceptance or83 activation is recorded.
+
+## Games-Howell performance supplement
+
+The current Core route and [GH architecture](games-howell-numerics.md), One-Way
+Help and implementation notes now describe the equivalent positive density
+mixture, request-local bounded storage, original fallback and unchanged work/
+accuracy/domain policy. The new maintained JSON overlay records this scope
+without changing any original inventory/backlog row. At 20/32 groups the existing
+6000-point native chart limit still emits a warning while retaining complete
+statistical tables and plot data; this is not numerical family unavailability.
+The earlier six-group native correction success is owner observation only;
+performance native retest remains pending. 83 is next only after separate owner
+acceptance/authorization; 87 receives preflight/provenance findings, not new work.

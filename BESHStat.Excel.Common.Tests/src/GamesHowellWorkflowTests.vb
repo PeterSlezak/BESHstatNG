@@ -242,4 +242,53 @@ Public Class GamesHowellWorkflowTests
             CoreServices.Regression.ClearCallbacks()
         End Try
     End Sub
+
+    <DataTestMethod, DataRow("distinct", 15, 0.05), DataRow("hetero", 20, 0.03),
+     DataRow("distinct", 32, 0.05), DataRow("hetero", 32, 0.03)>
+    Public Sub LargerFamiliesPrepareCompleteReportsPlotsAndExactTransport(design As String, count As Integer, alpha As Double)
+        Dim groups = GamesHowellCaseData.Create(design, count), names = GamesHowellCaseData.Names(count)
+        names(0) &= " Ω"
+        Dim packet = GamesHowellBounded.Compute(groups, alpha)
+        Dim actual = OneWayAnovaApplicationService.Run(New GroupedNumericData(names, groups),
+            New OneWayAnovaAnalysisOptions With {.Alpha = alpha, .IncludeGamesHowell = True})
+        Dim plot = actual.GamesHowellPlotData, table = actual.Tables.Last()
+        Assert.IsNotNull(plot)
+        Assert.AreEqual(count * (count - 1) \ 2, plot.Labels.Length)
+        CollectionAssert.AreEqual(names, actual.GroupNames)
+        CollectionAssert.AreEqual(groups.Select(Function(group) group.Length).ToArray(), actual.GroupCounts)
+        For row = 0 To packet.Pairs.Count - 1
+            Dim pair = packet.Pairs(row), label = names(pair.I) & " vs. " & names(pair.J)
+            Assert.AreEqual(label, plot.Labels(row))
+            Assert.AreEqual(label, CStr(table.Values(table.HeaderTopRows + row, 0)))
+            Assert.AreEqual(BitConverter.DoubleToInt64Bits(pair.Difference), BitConverter.DoubleToInt64Bits(plot.Estimates(row)))
+            Assert.AreEqual(BitConverter.DoubleToInt64Bits(pair.Lower), BitConverter.DoubleToInt64Bits(plot.LowerLimits(row)))
+            Assert.AreEqual(BitConverter.DoubleToInt64Bits(pair.Upper), BitConverter.DoubleToInt64Bits(plot.UpperLimits(row)))
+            Assert.AreEqual(BitConverter.DoubleToInt64Bits(pair.P), BitConverter.DoubleToInt64Bits(CDbl(table.Values(table.HeaderTopRows + row, 5))))
+        Next
+        Dim key = "games-howell-large-" & design & count.ToString(CultureInfo.InvariantCulture) & If(alpha = 0.05R, "-05", "-03")
+        PortableMcpTransportTests.AssertExactMcpRoundTrip(key, plot)
+        Dim workflow = AnovaWorkflowPolicy.RunGrouped(New AssumptionReportInput(groups, names),
+            New AnovaGroupedWorkflowOptions(SpreadsheetAnalysisKind.OneWayAnova, alpha:=alpha, gamesHowell:=True))
+        workflow.ThrowIfFailed()
+        CaptureDocument(key & "-report", OutputDocument.FromResult(workflow.LegacyAnalysis))
+    End Sub
+
+    <TestMethod>
+    Public Sub OriginalReferenceWorkLimitStillKeepsOtherGuiResults()
+        Dim previous As Boolean
+        AppContext.TryGetSwitch("BESHStatNG.DisableGamesHowellOptimizations", previous)
+        Try
+            AppContext.SetSwitch("BESHStatNG.DisableGamesHowellOptimizations", True)
+            Dim groups = GamesHowellCaseData.Create("distinct", 10), names = GamesHowellCaseData.Names(10)
+            Dim actual = OneWayAnovaApplicationService.Run(New GroupedNumericData(names, groups),
+                New OneWayAnovaAnalysisOptions With {.Alpha = 0.05R, .IncludeWelch = True, .IncludeFisherLsd = True,
+                    .IncludeBonferroni = True, .IncludeGamesHowell = True})
+            Assert.IsNull(actual.GamesHowellPlotData)
+            Assert.IsNotNull(actual.WelchResult)
+            Assert.IsTrue(actual.Tables.Count > 3)
+            Assert.AreEqual("GAMES_HOWELL_FAMILY_WORK_LIMIT", BodyValue(actual.Tables.Last(), "Diagnostic code"))
+        Finally
+            AppContext.SetSwitch("BESHStatNG.DisableGamesHowellOptimizations", previous)
+        End Try
+    End Sub
 End Class

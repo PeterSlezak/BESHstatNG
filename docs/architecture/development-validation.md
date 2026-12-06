@@ -139,3 +139,32 @@ reviewed76 identities (25,633PASS/259retainedFAIL) plus new tests. Raw relocated
 source paths in stack traces are retained and explicitly distinguished from
 changed failure messages or unexplained frames. No test retirement or broader
 83-87 repair is part of this supplement. Native checks remain owner pending.
+
+## Games-Howell scalability validation
+
+The performance supplement enters at accepted correction d543 and its reconciled
+25,944 identities / 259 retained failures. Require a fresh complete five-project
+census for the new shared numerical path; do not label carried historical runs
+fresh or repair unrelated 83-87 failures. Link the scalability tests/helper once
+to legacy; keep direct Core, Common mapping and actual Windows adapter coverage.
+
+Before a separate-worktree build or census, verify the approved 437 ignored input
+plan (6,002,676 bytes; SHA256
+`942b8a203a5b4200369023f2432d3cf8afa12d5f25d9b9031c937ec26328b270`).
+Copy only genuinely existing missing approved inputs with their exact hashes;
+never regenerate/promote goldens or turn missing-input failures into product
+claims. Preserve physical DNA/Ribbon CRLF, canonical methods.yml LF/no BOM/final
+LF, all five metadata checksums and the Common namespace/source provenance guard.
+
+Freeze original/candidate Debug assemblies, independent references and case
+definitions. Serialize builds, oracle work and timings. Separate original
+unavailable, original-law diagnostic, optimized cold, density-cache-off and
+repeated changed-mean scopes. Keep all raw samples, excluded warmups, failures,
+work/CPU/allocations and reference uncertainty; unavailable has no speed factor.
+See [GH architecture](games-howell-numerics.md) for the original-route switch,
+unchanged budgets and the existing 6000-point chart limit. Full statistical
+availability and automatic native chart allocation are separate contracts.
+
+The 04A.87 backlog must review reproducible ignored-input preflight and narrowly
+authenticated source-provenance guard transitions. No deduplication, test
+retirement or broad source-hash bypass is authorized in this supplement.

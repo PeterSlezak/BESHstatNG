@@ -28,3 +28,13 @@ GH cumulative8m family-work failure and method-only unavailable behavior in
 maintained reconciliation/backlog JSONs add a scoped overlay; all original72
 rows, dated counts, evidence limits and unrelated open dispositions remain.
 This note is not a new72 acceptance, native retest, counter advance or83 start.
+
+## Later Games-Howell performance supplement
+
+The 6 December owner-authorized performance work updates current GH Help,
+architecture and maintained JSON overlays, preserving all original72 rows and
+91 backlog identities. The equivalent numerical path retains accuracy/domain/
+resource and unavailable-status contracts; large-family native charts remain
+subject to the existing6000-point guard. Numerical/transport/test evidence and
+owner-native checks stay separate. Findings for87 include exact ignored-input
+preflight and source-provenance guard rationalization; no87 work begins here.

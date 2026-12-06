@@ -930,3 +930,27 @@ See [Cochran C assumptions and GEAR.DAT worked example](homogeneity-of-variance.
 ## Chart meaning and access
 
 Dunnett charts use treatment minus the selected control, two-sided single-step simultaneous intervals and the captured alpha. Square, circle and diamond markers identify the stored reject, do-not-reject and numerically unresolved statuses; the row text gives the decision too. Zero is the no-difference reference. Hsu MCB uses the selected highest/lowest direction and mean minus the best of the other means; its simultaneous constrained zero endpoints are weak bounds, not equivalence or ordinary zero-exclusion significance. Neither chart recomputes a decision from rounded endpoints. Duplicate legacy post-hoc display names retain their original group identities. See [chart descriptions and host limits](../implementation-notes.md#chart-descriptions-and-host-limits).
+
+### Unequal-family execution and large comparison plots
+
+The GH default now evaluates an equivalent positive normal-range-density /
+chi-square defining integral. It retains all groups, each unrounded fractional
+Welch df, direct adjusted survival probabilities, pair-specific criticals and
+signed confidence intervals. Request-local reuse saves repeated density work;
+it never reuses prior means, probabilities or decisions between analyses.
+Changing data always produces a fresh family. Small ranges, extreme tails and
+unresolved numerical boundaries retain the original integration. The supported
+domain,500k individual limit,32m maximum family allowance and numerical-accuracy
+requirements are unchanged. Some extreme designs can still be unavailable.
+
+The software review qualifies two unequal designs at each15/20/32 group size
+(105/190/496 pairs) and the original distinct ten-group case at alpha.05/.03.
+Managed workload timings are specific to those inputs/runtimes and are not an
+Excel speed guarantee. Prior owner native success covers the earlier six-group
+correction; this new numerical execution still needs owner-native retesting.
+
+The existing native chart height limit is6000points:105pairs fit, whereas190
+and496pair automatic charts are declined with an explicit chart warning. Full
+statistical tables and stored plot data remain available; no comparisons are
+dropped. Other valid requested charts retain their existing lifecycle. Distinguish
+this chart-only warning from a genuinely unavailable GH numerical family.

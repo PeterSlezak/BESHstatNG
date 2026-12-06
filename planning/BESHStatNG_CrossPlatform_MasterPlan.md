@@ -4,12 +4,19 @@
 
 ## A. Current status and authority
 
-**Current status overlay — 4 December 2026 (accepted corrected 04A.73; 04A.76 software review pending).** The owner accepted and merged 04A.72 and its supplemental SW/constant/Cornfield corrections through `0944fb77539a71d5345b2a70225bdbc3b0a409a4` (tree `43d26148da3b31ce200035bca403cbf71b72ec2f`). Representative native retests were satisfactory, not a complete native checklist. The owner confirms acceptance and merge of corrected 04A.73, including exact structural integer-token validation at `f7a431b9a164a3fbd5d0b97b3b375d8e6dbe94a5` (parent `3751022f2158b8dbdeef6e8172085d926ee809b5`, tree `4974edd4abf69781868019fa9f9a5e44b368bcf7`). That reviewed tip is an ancestor of the actual 04A.76 entry main `3279cb66fc2120bea3038811b815c29c2afbef0e`. 04A.76 is the only authorized implementation batch and remains software owner review-pending until separately accepted and merged. The five additional numbered batches 83–87 retain their approved planning scope and order after 76 and before 74; none is authorized here. Accepted progress is **79/87 Phase 04A (90.8%) / 119/238 overall (50.0%)**. No Office activation, actual WASM/browser/native execution, new scientific-method policy or formal exit is implied. Original71 report-level conditional review and81/82 missing historical evidence qualifications remain.
+**Current 6 December 2026 layer.** Actual main is the owner-requested integrated
+correction `d543e801e6fe61c50799d4ff930c09abea32dfdd`, containing reviewed76.
+The owner confirms representative native success of base76 and its six-group GH
+correction. Base76 is counted once: **80/87 (92.0%) / 120/238 (50.4%)**.
+The GH performance supplement is review-pending and adds no numbered acceptance.
+Only that supplement is authorized here;83-87 and74 remain separately gated.
+
+**Historical status overlay — 4 December 2026 (accepted corrected 04A.73; 04A.76 then software review pending).** The owner accepted and merged 04A.72 and its supplemental SW/constant/Cornfield corrections through `0944fb77539a71d5345b2a70225bdbc3b0a409a4` (tree `43d26148da3b31ce200035bca403cbf71b72ec2f`). Representative native retests were satisfactory, not a complete native checklist. The owner confirms acceptance and merge of corrected 04A.73, including exact structural integer-token validation at `f7a431b9a164a3fbd5d0b97b3b375d8e6dbe94a5` (parent `3751022f2158b8dbdeef6e8172085d926ee809b5`, tree `4974edd4abf69781868019fa9f9a5e44b368bcf7`). That reviewed tip is an ancestor of the actual 04A.76 entry main `3279cb66fc2120bea3038811b815c29c2afbef0e`. 04A.76 is the only authorized implementation batch and remains software owner review-pending until separately accepted and merged. The five additional numbered batches 83–87 retain their approved planning scope and order after 76 and before 74; none is authorized here. Accepted progress is **79/87 Phase 04A (90.8%) / 119/238 overall (50.0%)**. No Office activation, actual WASM/browser/native execution, new scientific-method policy or formal exit is implied. Original71 report-level conditional review and81/82 missing historical evidence qualifications remain.
 
 
 Revision 2.30 updated the actual canonical Revision 2.29 and added 04A.77–82; Revision 2.31 synchronized the detailed index (233 total / 82 in 04A). Revision 2.32 preserves all 233 existing numbered identities and original prerequisites, adding exactly 04A.83–87 and the named post-76 sequencing/exit dependencies. The source of this expansion is the 4 December managed test failure and duplication review, not a reopening of 04A.48. The original 2.12 technical requirements remain controlling except where explicit later owner decisions change a named scope. Section D governs prospective sequence and scope; a historical checkmark is not native, scientific-golden or release approval. No implementation or Git action is performed by this planning document.
 
-**Current position:** software integration includes 04A.49–73,75 and77–82, with stopped48 excluded. Supplemental SW tail, constant-data and conditional mid-p fixes and the 73 integer-token correction are accepted as correction work without an additional numbered milestone. Corrected04A.73 is owner-accepted and merged. [73 status](BATCH_04A73_STATUS.md) and [typed output contracts](../docs/architecture/typed-output-contracts.md) retain the additive transport boundary and deferred host checks. 76 is software review-pending and requires separate owner acceptance/merge. New83–87 are planned after76; each requires its own owner authorization and review/merge. Planning expansion and review-pending76 do not advance acceptance counters.
+**Current position:** software integration includes 04A.49–73 and75–82, with stopped48 excluded. Supplemental SW tail, constant-data, conditional mid-p, integer-token and GH corrections add no numbered milestone. [73 status](BATCH_04A73_STATUS.md) and [typed output contracts](../docs/architecture/typed-output-contracts.md) retain the additive transport boundary and deferred host checks. Base76 and its GH correction are integrated; the new GH performance supplement remains review-pending. Planned83–87 each require separate owner authorization and review/merge, followed by74. Neither supplement advances acceptance counters.
 
 | Measure | Count / classification |
 |---|---:|
@@ -26,11 +33,11 @@ Revision 2.30 updated the actual canonical Revision 2.29 and added 04A.77–82; 
 | 04A.48 stopped incomplete | 1 |
 | 04A remaining review-pending/planned implementation/exit batches (excluding 48) | 7 |
 | Phases 05–13 future roadmap | 111 |
-| **Overall implementation progress** | **119/238 (50.0%)** |
-| **Phase 04A implementation progress** | **79/87 (90.8%)** |
+| **Overall implementation progress** | **120/238 (50.4%)** |
+| **Phase 04A implementation progress** | **80/87 (92.0%)** |
 | Phase 04A remaining dispositions, including stopped 48 | 8 |
 
-The current32 later software milestones are counted once each; corrective commits and overlapping test runs are not additional numbered batches. Corrected73 advances the accepted numerator once; the five-batch expansion retains denominators87 and238. Only after separate owner acceptance and merge of76 would the forecast become80/87 Phase04A and120/238 overall; those are not current totals. These counts do not constitute scientific, native, Office or release readiness. Stopped48 remains incomplete and requires explicit owner disposition before formal exit; no new campaign is authorized. The prior 29 November65/82 and105/233 summaries and the 3 December78/82 and118/233 totals remain dated planning history.
+The 4 December layer counted32 later software milestones once each; corrective commits and overlapping test runs are not additional numbered batches. Corrected73 advances the accepted numerator once; the five-batch expansion retains denominators87 and238. That dated forecast became80/87 Phase04A and120/238 overall after owner-requested integration and confirmation, as recorded in the 6 December layer below. These counts do not constitute scientific, native, Office or release readiness. Stopped48 remains incomplete and requires explicit owner disposition before formal exit; no new campaign is authorized. The prior 29 November65/82 and105/233 summaries and the 3 December78/82 and118/233 totals remain dated planning history.
 
 ### Current planning evidence basis (4 December 2026)
 
@@ -113,7 +120,7 @@ The observations below are retained as dated history. Subsequent owner-accepted 
 
 ## D. Remaining Phase 04A implementation and exit plan
 
-The detailed Phase 04A index is synchronized with this Section D in Revision 2.32. All original IDs and prerequisites are retained; current scope changes and added dependencies below take precedence only for named items. **Dependency order (completed prefix retained):** 65–67 → 70 → 75 → 77 → 78 → 79 → 81 → 82 → 80 → 71 → 72 (including supplemental corrections) → 73 → 76 → 83 → 84 → 85 → 86 → 87 → 74. Corrected73 is accepted/merged; the current authorized work is04A.76 only, with software owner review pending and no authority to begin83. The earlier prefix is implemented/merged under separate owner elections;68–69 already integrated. Dependency order rather than numerical sorting governs execution.76 retains its optimization charter and is followed immediately by the five new batches, not by formal exit. Each batch needs separate owner authorization, evidence review and merge before the next dependent batch. Read-only research and disjoint worktrees may overlap only under explicitly bounded coordination; no automatic activation, no reopening48. Formal74 preserves all original prerequisites and additionally requires review/disposition of83–87.
+The detailed Phase 04A index is synchronized with this Section D in Revision 2.32. All original IDs and prerequisites are retained; current scope changes and added dependencies below take precedence only for named items. **Dependency order (completed prefix retained):** 65–67 → 70 → 75 → 77 → 78 → 79 → 81 → 82 → 80 → 71 → 72 (including supplemental corrections) → 73 → 76 → 83 → 84 → 85 → 86 → 87 → 74. Corrected73 and base76 are accepted/integrated; the current authorized work is the76 GH performance supplement only, with software owner review pending and no authority to begin83. The earlier prefix is implemented/merged under separate owner elections;68–69 already integrated. Dependency order rather than numerical sorting governs execution.76 retains its optimization charter and is followed immediately by the five new batches, not by formal exit. Each batch needs separate owner authorization, evidence review and merge before the next dependent batch. Read-only research and disjoint worktrees may overlap only under explicitly bounded coordination; no automatic activation, no reopening48. Formal74 preserves all original prerequisites and additionally requires review/disposition of83–87.
 
 | Batch | Current objective | Prerequisites / additive sequencing | Status / acceptance focus |
 |---|---|---|---|
@@ -131,7 +138,7 @@ The detailed Phase 04A index is synchronized with this Section D in Revision 2.3
 | 04A.71 | Cross-feature chart semantics and accessibility | Original 04A.49–70,04A.75,02.07; +77–82 | Final chart semantics after feature/refactor/correction work; not automatic native certification |
 | 04A.72 | Final docs/metadata/Ribbon/Help/screenshots backlog reconciliation | Original 04A.49–71,04A.75,00.02B; +77–82 | Owner accepted/merged including supplemental statistical corrections, with no additional milestone/counter advance. Source→Help inventory and native/history limits retained; ordinary docs remain same-batch |
 | 04A.73 | Typed result/chart serialization and .NET 10 WASM contracts | Original 04A.71–72,04.07; +78–79,82 | Owner accepted/merged, including corrected exact structural integer-token validation;18 additive typed transport profiles and managed .NET10/WASM build contracts. No automatic Office activation or runtime/native execution. See BATCH_04A73_STATUS.md. |
-| 04A.76 | Dunnett/Hsu MCB numerical performance optimization | Original 04A.53–58,04A.73,04A.75; +77–82 | Software owner review-pending; original numerical budgets, no new approximation policy; separate acceptance/merge required before83–87 |
+| 04A.76 | Dunnett/Hsu MCB numerical performance optimization | Original 04A.53–58,04A.73,04A.75; +77–82 | Base accepted/integrated; GH correction integrated and owner-native confirmed; GH performance supplement review-pending, no extra numbered acceptance or83 authorization |
 | **04A.83 (new)** | GEE fit-state/covariance cache correctness and named-field scientific reconciliation | 04A.76; existing 04A.09,04A.12 and model-lifecycle contracts | P1/high; reproduce stale-state concerns, repair proven causes and independently adjudicate 120 frozen GEE comparisons |
 | **04A.84 (new)** | NB2 independent-reference test restoration and high-confidence obsolete-test correction | 04A.83; existing 04A.05–12,04A.80 and 72 supplemental corrections | P1/P2; valid-alpha NB2 fits, fail-closed invalid/interrupted paths; evidence-backed narrow expectation replacements, no blanket test deletion |
 | **04A.85 (new)** | Regression, survival and mixed-model scientific reconciliation | 04A.84; existing 04A.09–15 and accepted regression/model contracts | P1/high; Gaussian/binomial GLM, mixed GLM/NB2, Cox/KM, MMRM TOEP; matching independent named-field references |
@@ -700,7 +707,7 @@ P=NO; N1=NO GO; N2=NO; C2=UNMET; C3=UNAPPROVED; NOT_GOLDEN;04A49_NOT_AUTHORIZED.
 
 ### Phase 04A — Windows code migration and selected Excel-DNA enhancements (in progress)
 
-**Current summary (Revision 2.32, 4 December 2026; corrected73 accepted):**79 of87 numbered Phase04A batches implemented/accepted for their bounded software scope (90.8%);47 earlier software-scope acceptances (01–47) plus32 later integrated milestones (49–73,75,77–82). Overall119 of238 (50.0%). Corrected73, including exact integer-token validation, is owner-accepted/merged.76 is software review-pending, followed after separate acceptance/merge by planned83–87 and then74 formal exit. Seven review-pending/planned batches plus stopped48 require disposition. Only after separate acceptance/merge of76 would forecast totals become80/87 and120/238. No native/release certification or automatic later-task authorization follows.
+**Current summary (Revision 2.32, 6 December 2026):**80 of87 numbered Phase04A batches accepted/integrated for their bounded software scope (92.0%);47 earlier software-scope acceptances (01–47) plus33 later milestones (49–73,75–82). Overall120 of238 (50.4%). Base76 and its GH correction are integrated in actual main d543; owner confirms representative native success. The GH performance supplement remains review-pending and adds no numbered acceptance. Planned83–87 and74, plus stopped48, still require separate disposition. No native/release certification or automatic later-task authorization follows.
 
 **Historical 29 November Revision 2.31 summary (superseded):** 65/82 implemented and 105/233 overall; see the prior plan snapshot for its exact dated wording and then-current owner integration observations.
 
@@ -792,7 +799,7 @@ P=NO; N1=NO GO; N2=NO; C2=UNMET; C3=UNAPPROVED; NOT_GOLDEN;04A49_NOT_AUTHORIZED.
 | **04A.71** **✓** | Cross-feature chart semantics/accessibility: CI/reference/alpha metadata, labels, warnings and palettes. | 04A.49–04A.70,04A.75,02.07; +04A.77–82 | After maintenance/corrections: charts never encode inference only in color/style; accessible labels, correct reference/CI semantics, axes and chart-first ownership. | Medium |
 | **04A.72** **✓** | Reconcile all changed Windows workflows with methods.yml/Ribbon/Help/MkDocs/screenshots, including legacy documentation backlog. | 04A.49–04A.71,04A.75,00.02B; +04A.77–82 | Complete source→Help and behavior-delta crosswalk, including renamed APIs and corrected methods; no false Office availability. Same-batch documentation remains mandatory. | Medium |
 | **04A.73** **✓** | New-feature typed result/chart-spec serialization and .NET 10 WASM-compatible contract checks; no Office UI activation. | 04A.71–04A.72,04.07; +04A.78–79,04A.82 | Owner accepted/merged, including18 additive profiles and corrected exact structural integer-token validation. Stable wire contracts, no COM deps; actual WASM/browser/trim/AOT/native execution separately authorized. | High |
-| **04A.76** **✓** | Dunnett and Hsu MCB numerical performance optimization, preserving validated inference and outputs. | 04A.53–58,04A.73,04A.75; +04A.77–82 | Software owner review-pending after accepted corrected73; before83–87. Profile, benchmark, optimize and independently verify original accuracy budgets/decisions/cancellation; no approximation-policy change without owner election. Separate owner acceptance/merge required. | High |
+| **04A.76** **✓** | Dunnett and Hsu MCB numerical performance optimization, preserving validated inference and outputs. | 04A.53–58,04A.73,04A.75; +04A.77–82 | Base accepted/integrated; GH performance supplement remains review-pending before83. Original accuracy/decision/cancellation charter retained; no approximation-policy change without owner election. Supplements add no numbered acceptance. | High |
 | **04A.83** | GEE repeated-fit convergence/covariance state correctness and named-field scientific reconciliation. | 04A.76;04A.09,04A.12 and existing lifecycle contracts | Reproduce and correct proven stale-state defects; independently reconcile 120 historical GEE fit/report observations; weight/intercept policy changes require separate election. | High |
 | **04A.84** | Restore independent NB2 reference tests and reconcile high-confidence obsolete expectations. | 04A.83;04A.05–12,04A.80,04A.72 supplemental | Valid-alpha NB2 fits, fail-closed boundary/interruptions, independent ROC/paired proportions and other verified narrow assertion corrections; 51 original observations assigned. | High |
 | **04A.85** | Gaussian/binomial GLM, mixed GLM/NB2, Cox/KM and MMRM scientific reconciliation. | 04A.84;04A.09–15 and accepted model contracts | Independent named-field comparisons on actual weighted/offset/tie/covariance designs, preserve status/provenance; 58 original observations assigned. | High |
@@ -1062,3 +1069,28 @@ Only **after all official 04A batches and formal exit/merge**, seek a fresh owne
 ## 16 November 2026 - append-only 04A.47 recovery authority
 
 Owner reports prior SAFE SOFTWARE acceptance with historical-evidence-loss exception, followed by recovery of the original SPC23 payload. Read-only authentication now matches its original SHA/size and both frozen authorities. The unchanged focused parents reproduce PASS / inherited FAIL. Full fresh Python and final publication remain pending at this note. The owner expressly approves the removed ignore rule: the payload is untracked/nonignored and must enter full original candidate privacy scope, but is excluded from the public ZIP. See evidence/04A47/recovery-v2/owner-authority-successor-v1.md. Exact Revision2.24 bytes are preserved separately; no original roadmap row/ID is changed. No merge, native authorization, scientific promotion, original-control discharge or04A.48 work follows. P=NO; N1=NO GO; N2=NO; C2=UNMET; C3=UNAPPROVED; NOT_GOLDEN; 04A48_NOT_AUTHORIZED.
+
+## Current Revision 2.32 supplement layer — 6 December 2026
+
+Owner-requested correction integration is authenticated in actual main d543,
+which contains reviewed76 eb9fde and correction d543. The owner confirms base76
+optimization and the six-group GH correction work in representative live Excel
+retests. Base76 is counted ONCE:80/87 Phase04A (92.0%),120/238 overall (50.4%).
+The older4December pending/79/119 overlay is retained above as dated history.
+Neither correction nor performance supplement adds a numbered acceptance.
+
+Current authorized implementation is ONLY the GH performance supplement on its
+dedicated branch, software-review pending. Preserve the existing finite-df law,
+accuracy, input domains, bounded work/cancellation and method-only unavailable
+contracts. See [current status](BATCH_04A76_STATUS.md) and
+[numerical architecture](../docs/architecture/games-howell-numerics.md).
+Next planned order stays83 ->84 ->85 ->86 ->87 ->74, with separate owner
+acceptance/authorization; no later batch begins here. Formal74 and stopped48,
+original71 conditional review,81 source-only and82 missing historical physical/
+EOL/XML evidence limits remain unchanged.
+
+Additional87 backlog requirement from this supplement: reproduce worktree ignored
+fixture preflight from the exact437-input/6,002,676-byte approved hash plan before
+full tests; rationalize source-provenance guards using narrowly authenticated
+transitions while retaining historical pins. No test deduplication/retirement,
+golden generation or broad guard bypass is performed in this supplement.
