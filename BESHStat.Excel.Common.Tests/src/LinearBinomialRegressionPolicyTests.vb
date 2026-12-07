@@ -265,11 +265,26 @@ Public Class LinearBinomialRegressionPolicyTests
         model.data(data, f.Ids) : model.setVarNames(f.Names) : model.settingInputs(o.Alpha, o.MaximumIterations, o.Epsilon)
         model.Fit(1, False)
         If constantResponse Then
-            ' Existing Core early exit has no Hosmer-Lemeshow payload; wrapResults throws.
-            ' C10-CORE-CONSTANT-01: characterize both paths, never fabricate a section.
+            ' A failed constant-response fit publishes its truthful status table, without
+            ' coefficient/HL payload or a claim that a finite MLE exists.
             Assert.IsFalse(model.Converged)
-            Assert.ThrowsException(Of NullReferenceException)(Sub() model.wrapResults(Nothing, Nothing))
-            Assert.ThrowsException(Of NullReferenceException)(Sub() Fit(intent))
+            Assert.IsFalse(model.HasReportData)
+            Assert.IsNull(model.PredictedResponses) : Assert.IsNull(model.AllResiduals)
+            Dim unavailable = model.wrapResults(Nothing, Nothing)
+            Assert.AreEqual(1, unavailable.Count)
+            Dim status = unavailable(0).ToOutputModel().Values
+            Assert.AreEqual("GLM results unavailable", CStr(status(0, 0)))
+            Assert.AreEqual("Status", CStr(status(1, 0)))
+            Assert.AreEqual("Fit did not produce the required inference and diagnostic payloads.", CStr(status(1, 1)))
+            Assert.AreEqual(" IRLS - Step size truncated: non-finite mu. Cannot correct step size.", CStr(status(2, 1)))
+            StringAssert.Contains(CStr(status(2, 1)), "non-finite mu")
+            StringAssert.Contains(CStr(status(3, 0)), "Hosmer-Lemeshow test unavailable")
+            Dim unavailableProjection = Fit(intent)
+            Assert.AreEqual(RegressionConvergence.NotConverged, unavailableProjection.Convergence)
+            Assert.IsTrue(unavailableProjection.Report.Diagnostics.Any(Function(d) d.Code = "regression.fit.not-converged"))
+            Assert.IsNull(unavailableProjection.Rows.Fitted) : Assert.IsNull(unavailableProjection.Rows.Residuals)
+            CollectionAssert.AreEqual(f.Ids, unavailableProjection.Rows.RowIds)
+            RegressionWorkflowPolicyTests.AssertTables(unavailable, unavailableProjection.Document)
             Return
         End If
         Dim projected = Fit(intent)
