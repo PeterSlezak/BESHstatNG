@@ -1,5 +1,7 @@
 # BESHStatNG — Cross-platform development master plan
 
+**7 December 2026 owner-authorized 04A.83 candidate:** Actual main `a8c62af0` includes accepted GH performance `3a769a7b`; the separate current owner instruction authorizes83 only. [83 status](BATCH_04A83_STATUS.md) records bounded implementation and review-pending evidence. Revision2.32, accepted80/87 and120/238 counters remain unchanged;81/87 and121/238 are acceptance-only forecasts. No84–87/74 activation or new native certification.
+
 **Revision 2.32 · 4 December 2026 · Add five post-04A.76 scientific-quality and test-rationalization batches (04A.83–87); synchronize current status, detailed roadmap and formal exit dependencies. 238 total / 87 in 04A.**
 
 ## A. Current status and authority
@@ -248,7 +250,7 @@ no new numbered acceptance or83 authorization is inferred.
 
 ### 04A.83–87 — Additional scientific-quality and test-maintenance charter
 
-**Status for all five: PLANNED_NOT_STARTED.** These are new official numbered Phase 04A batches, not extra 04A.72 or 04A.73 corrections. Start only after the owner accepts and merges 76, with a separate bounded prompt/branch and review/merge per batch. Do not start implementation on the strength of the plan alone. Keep 76 narrowly focused on its original Dunnett/Hsu performance charter; use its actual benchmark results in 87.
+**Current status: 04A.83 SOFTWARE_OWNER_REVIEW_PENDING under the separate7December instruction;04A.84–87 remain PLANNED_NOT_STARTED.** These are new official numbered Phase 04A batches, not extra 04A.72 or 04A.73 corrections. Start only after the owner accepts and merges 76, with a separate bounded prompt/branch and review/merge per batch. Do not start implementation on the strength of the plan alone. Keep 76 narrowly focused on its original Dunnett/Hsu performance charter; use its actual benchmark results in 87.
 
 #### Failure routing and accounting (planning baseline, not targets for test removal)
 

@@ -38,3 +38,7 @@ resource and unavailable-status contracts; large-family native charts remain
 subject to the existing6000-point guard. Numerical/transport/test evidence and
 owner-native checks stay separate. Findings for87 include exact ignored-input
 preflight and source-provenance guard rationalization; no87 work begins here.
+
+## Later 04A.83 GEE fit-state and reference reconciliation
+
+The separately authorized83candidate repairs proven admitted-fit cache ownership and documents actual unweighted/intercept/warning behavior. The [GEE architecture](../docs/architecture/gee-fit-state-and-reference.md) and maintained JSON overlay preserve all original72rows,91backlog identities and historical counts. All120GEE snapshot executions retain honest named-field dispositions and active guards; supported current fields, old topology, missing physical-source history and unmatched association/repair references are distinct. Eight old supplied-start guards stay with84. No original72acceptance, stopped48closure, native execution or accepted counter advance is implied.

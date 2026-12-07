@@ -154,8 +154,9 @@ Namespace WorksheetFunctions
         ''' Under a log link this is commonly used for log-exposure or log-person-time adjustment.
         ''' </param>
         ''' <param name="weights">
-        ''' Optional nonnegative case weights (single column).
-        ''' These weights enter the mean-estimating equations and residual calculations in the same row order as the response.
+        ''' Optional nonnegative case weights (single column), retained in response-row order.
+        ''' The current GEE fit, independence reference, scale and QIC do not use these weights.
+        ''' Post-fit classification may use them; the worksheet residual query is unweighted.
         ''' </param>
         ''' <param name="formula">
         ''' Optional right-hand-side formula used to expand the raw predictor matrix before fitting.

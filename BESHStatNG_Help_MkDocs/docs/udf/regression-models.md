@@ -428,8 +428,9 @@ while the naive option returns the model-based covariance
 The offset enters additively on the link scale:
 `η_ij = β_0 + x_ij'β + o_ij`.
 Under a log link this is commonly used for log-exposure or log-person-time adjustment.
-- **weights** — Optional nonnegative case weights (single column).
-These weights enter the mean-estimating equations and residual calculations in the same row order as the response.
+- **weights** — Optional nonnegative case weights (single column), retained in response-row order.
+The current GEE fit, independence reference, scale and QIC do not use these weights.
+Post-fit classification may use them; the worksheet residual query is unweighted.
 - **formula** — Optional right-hand-side formula used to expand the raw predictor matrix before fitting.
 If omitted or blank, all raw predictor columns are included as continuous main effects.
 Formula expansion can create transformed terms, continuous-continuous interactions, categorical indicators, categorical-continuous interactions, and categorical-categorical interactions while preserving a consistent design for prediction.

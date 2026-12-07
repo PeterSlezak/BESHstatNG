@@ -84359,5 +84359,34 @@
       "Rationalize narrowly authenticated source-provenance guard transitions; never blanket bypass immutable pins"
     ],
     "retained": "259 inherited failures; original71/81/82 qualifications; stopped48 and formal74 unchanged;83next not authorized"
+  },
+  "gee_fit_state_reference": {
+    "batch": "04A.83",
+    "entry": "a8c62af0d7231696449f1bdaf9890e90c96a78ec",
+    "status": "SOFTWARE_OWNER_REVIEW_PENDING",
+    "sources": [
+      {
+        "path": "BESHStat.Core/src/RegModels/GEE.vb",
+        "symbol": "ResetFitState / Fit / data / GetParameterCovarianceMatrix"
+      },
+      {
+        "path": "BESHstatNG/src/ExcelUDFs/Regression/GeeUDFs.vb",
+        "symbol": "GEE_FIT weights XML documentation only"
+      }
+    ],
+    "documentation": "docs/architecture/gee-fit-state-and-reference.md",
+    "original_observations": 120,
+    "original_assertions_replaced": 0,
+    "open": [
+      "Unstructured effective covariance repair independent reference",
+      "Toeplitz raw association moment repair convention",
+      "Jointly refitted correlated associations",
+      "Native/UI/UDF visible warning policy; native NOT_RUN",
+      "Arbitrary structural time-grid changes with retained association need separate investigation"
+    ],
+    "weight_intercept_policy": "Preserve retained/echoed weights, unweighted estimating/reference/scale/QIC paths, implicit intercept and existing acceptance. Typed warnings exist; legacy table/direct UDF do not explicitly publish them.",
+    "handoff_84": "Eight original supplied-start guards remain active and assigned to84.",
+    "accepted_counters": "80/87;120/238 unchanged pending owner acceptance",
+    "gates": "Definitive raw commands/identity ledger and sealed receipt in private04A83 evidence; retained259failures are not all-green."
   }
 }

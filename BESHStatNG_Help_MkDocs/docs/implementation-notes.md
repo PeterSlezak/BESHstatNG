@@ -541,3 +541,11 @@ families can receive a chart;190/496pair families retain complete tables/plot da
 and a chart-unavailable warning. No truncated or partial inferential grid is
 presented. Native performance remains owner pending; no new UI/export/schema,
 Office/browser activation or release claim is added.
+
+## GEE fit state and reference scope
+
+GEE convergence and cached covariance belong to the current admitted fit. Managed regressions distinguish interruption returning accepted partial parameters, cancellation exceptions, auxiliary-reference failure and successful retry. Existing report and UDF diagnostic projections retain convergence/rank status. Explicit invalid scaling/start/epsilon guards preserve the completed state; data mutation is not transactional and invalidates derived results before its first mutation. Raw/naive covariance availability describes the completed covariance stage, not a promise that later bias correction/QIC/report preparation succeeded.
+
+The original 30-design captures are NOT_GOLDEN observations. This reconciliation checks all designs and both managed runtimes/cultures/routes; added rank rows do not prove other numerical fields. Independent standard-library Python roots/matrices and base-R matrices support the tested definitions. geepack/statsmodels are unavailable and were not run. Four Unstructured designs retain an open effective-covariance-repair reference; Toeplitz raw association moments retain an unmatched repair convention. Jointly refitted correlated association models remain open. No old snapshot assertion is replaced or tolerance changed.
+
+Weights/intercept behavior and warning visibility are described in [GEE Help](methods/generalized-estimating-equations-gee.md). Typed warnings do not establish native visible warnings. Native Excel, browser/WASM execution and deployment remain NOT_RUN. The software-owner review retains the eight old supplied-start guards for separately authorized 84 and the formal exit obligations for 74.

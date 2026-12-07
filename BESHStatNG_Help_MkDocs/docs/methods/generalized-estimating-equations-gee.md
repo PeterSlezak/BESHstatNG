@@ -7,12 +7,15 @@
 
 ## Overview
 
+Independent comparisons must match retained rows, offsets, response coding, family/link, association/time, scale/df, covariance and termination. Do not pass observation weights to a package comparison of the current unweighted equations. Package defaults, elapsed-time AR in place of visit-position AR, or a converged reference for an interrupted fit are different methods. A calculation conditional on captured coefficients/correlation verifies fields at that state; it does not independently refit the association model. The original workflow captures remain NOT_GOLDEN observations. See the [implementation notes](../implementation-notes.md#gee-fit-state-and-reference-scope) for evidence limits.
+
+
 Generalized Estimating Equations (GEE) extend generalized linear models to data where observations are **correlated within clusters** (subjects, sites, families, etc.). GEE focuses on the **marginal mean model** and uses a **working correlation matrix** to improve efficiency while retaining consistent regression estimates when the mean model is correctly specified.
 
 Let cluster \(i=1,\dots,m\) have observations \(j=1,\dots,n_i\). Define:
 
 - response \(y_{ij}\)
-- covariate row vector \(\mathbf{x}_{ij}\in\mathbb{R}^p\) (including intercept if present)
+- covariate row vector \(\mathbf{x}_{ij}\in\mathbb{R}^p\) (including the intercept always added by Core)
 - linear predictor \(\eta_{ij}=\mathbf{x}_{ij}^\top\bf \beta + o_{ij}\) (offset \(o_{ij}\) optional)
 - mean \(\mu_{ij}=g^{-1}(\eta_{ij})\)
 
@@ -50,6 +53,11 @@ All implemented families, links, and correlation-structure mathematics are docum
 
 !!! note "Within-cluster ordering"
     The Windows importer supplies sorted data to Core. Equal time values retain the existing sort's tie behavior; a stable tie order is not guaranteed. Explicit visit labels help interpret the working-correlation matrix, but the current AR(1) fit uses adjacent within-cluster positions, not a continuous-time correlation based on numeric visit gaps. Irregular gaps therefore do not create a continuous-time model.
+
+!!! warning "Weights and intercept limitation"
+    Supplied weights are retained and echoed, and may enter post-fit binary-classification summaries. They do not enter the GEE mean equations, working association updates, Pearson scale, quasi-likelihood or QIC/QICu. The auxiliary independence model also receives no observation weights. Default fitted and worksheet residuals are unweighted. The Core-only explicit `Residuals(useWeights:=True)` scales Pearson, deviance and working residuals by the square root of the weight; raw residuals remain response minus fitted mean. This does not fit a weighted mean model. Core always adds an intercept; an intercept-off request remains request metadata.
+
+    Typed managed intent diagnostics and result-document warnings record these limits. The legacy worksheet-table projection and direct GEE worksheet functions do not explicitly publish those typed warning messages. Native warning visibility is NOT_RUN in this batch; consult this limitation when supplying weights or changing the intercept selection.
 
 ### Build Model
 
@@ -96,6 +104,11 @@ When **Family = Binomial**, the page exposes the additional **Perform Classifica
 - **Iterations Details**: outputs a per-iteration table of coefficients and the convergence statistic.
 - **Compute Residuals**: appends GLM-style residuals (raw, Pearson, deviance, etc.) to the **Data** worksheet after Prediction. The model tables are written to **GEE**, with optional **GEE Classification** results and charts.
 - **Alpha**: two-sided significance level used for Wald confidence intervals. Default: **0.05** (95% confidence interval).
+
+!!! note "Repeated fits, termination and covariance ownership"
+    Each admitted fit resets convergence, lazy bias-reduced covariance and other derived caches. A previously converged fit cannot certify an interrupted, cancelled or failed retry. Interruption after a real GEE iteration returns the latest accepted parameters with nonconverged status; cancellation throws. Covariance and residual getters cannot expose a previous generation. Current raw/naive covariance may be available after the covariance stage even when a later bias correction fails; full-rank robust joint inference still requires convergence, sufficient clusters and full cluster-score rank. Singular Mancl–DeRouen residual systems remain unavailable: no symmetrization or pseudoinverse is substituted.
+
+    Invalid scaling, epsilon and supplied-start requests retain their explicit unchanged-state guarantees. The data setter has no transactional rollback promise: it invalidates derived results before mutating raw inputs, including a rejected replacement. Supply valid data again before retrying. Caller-owned starting vectors and working-association state are retained. The verified changed-data cases use independence; arbitrary structural changes to retained association matrices require separate investigation.
 
 **Model specification**
 
@@ -442,9 +455,9 @@ For the example Poisson log-link model with offset `Ltime`:
 
 ---
 
-## R code reference (to reproduce results)
+## R code reference (illustrative comparison)
 
-The closest drop-in equivalents are in `geepack`. Use the same **family**, **link**, **offset**, and **working correlation** to match BESH Stat NG as closely as possible. For Toeplitz-style comparisons, use an equivalent stationary lag-correlation option in the comparison software when available; otherwise compare against AR(1) and unstructured fits as sensitivity analyses.
+`geepack` can provide an independent comparison where its mathematical definition matches the fitted design. Match retained rows and cluster order, response coding, family/link, offsets, association update, time convention, scale/df, covariance estimator and termination before comparing numbers. Do not pass observation weights to a package comparison of the current unweighted equations. Package defaults, an AR(1) fit substituted for Toeplitz, or a fully converged fit compared with an interrupted fit are not equivalent references. The example below is illustrative and does not qualify every family/correlation/SE option; geepack was unavailable and was not run for the current software review.
 
 ### Fit the model (geepack)
 
