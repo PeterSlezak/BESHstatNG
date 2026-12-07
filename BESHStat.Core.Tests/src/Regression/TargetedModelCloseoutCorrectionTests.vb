@@ -97,13 +97,20 @@ Public Class TargetedModelCloseoutCorrectionTests
         model.settingInputs(0.05, 100, 0.000001)
         CoreServices.Regression.InterruptionRequested = Function() True
         Try
-            model.Fit(1, False)
-            Dim field As FieldInfo = GetType(GLM_NB).GetField("pLastIterDispersionChange", BindingFlags.Instance Or BindingFlags.NonPublic)
-            Dim criterion As Double = CDbl(field.GetValue(model))
-            If Double.IsNaN(criterion) OrElse Double.IsInfinity(criterion) OrElse criterion > 0.000001 Then Assert.IsFalse(model.Converged)
+            Dim ex As InvalidOperationException = Assert.ThrowsException(Of InvalidOperationException)(Sub() model.Fit(1, False))
+            Assert.AreEqual("NB9 profile interrupted; terminal result unavailable.", ex.Message)
+            Assert.AreEqual("INTERRUPTED_ACCEPTED_FIT", model.FitAvailabilityCandidate)
+            Assert.IsFalse(model.Converged)
+            Assert.IsNull(model.results)
+            Assert.ThrowsException(Of InvalidOperationException)(Sub() GC.KeepAlive(model.NBalpha))
+            Assert.ThrowsException(Of InvalidOperationException)(Sub() GC.KeepAlive(model.VarCovar))
+            Assert.ThrowsException(Of InvalidOperationException)(Sub() GC.KeepAlive(model.PredictedResponses))
         Finally
             CoreServices.Regression.ClearCallbacks()
         End Try
+        model.Fit(1, False)
+        Assert.IsTrue(model.Converged, "The same valid request can retry after callback cleanup.")
+        Assert.AreEqual("FINITE_POSITIVE_LOCAL_ESTIMATE_AVAILABLE", model.FitAvailabilityCandidate)
     End Sub
 
     <DataTestMethod>

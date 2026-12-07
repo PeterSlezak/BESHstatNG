@@ -235,7 +235,7 @@ Public Class GLM_NB_Tests
         Dim m As New GLM_NB(New Global.BESHStatNG.Core.regression.Log())
         m.setVarNames(New String() {"y", "x1", "x2"})
         m.data(X)
-        m.settingInputs(1.0, 200, 0.00000000000001)
+        m.settingInputs(0.05, 200, 0.00000000000001)
         m.bComputeResiduals = True
         m.Fit(intercept:=1, False)
 
@@ -284,7 +284,10 @@ Public Class GLM_NB_Tests
         AssertAlmostEqual(GetExpected(exp, "Full", "pseudoR2"), m.PseudoR2, 0.0000000001, "PseudoR2")
 
         AssertAlmostEqual(GetExpected(exp, "Full", "AIC"), m.AIC, 0.000000001, "AIC")
-        AssertAlmostEqual(GetExpected(exp, "Full", "AICc"), m.AICc, 0.000000001, "AICc")
+        ' The immutable CSV retains the historical finite AICc. The accepted
+        ' current NB2 contract withholds an unestablished small-sample correction.
+        Assert.IsTrue(Double.IsNaN(m.AICc), "NB2 AICc must remain explicitly unavailable.")
+        Assert.AreEqual("UNAVAILABLE_NB2_SMALL_SAMPLE_CORRECTION_NOT_ESTABLISHED", m.GetJointInferenceCandidate().AICcStatus)
         AssertAlmostEqual(GetExpected(exp, "Full", "BIC"), m.BIC, 0.000000001, "BIC")
 
         ' LL derived from AIC identity: AIC = -2*LL + 2*(p+1)
@@ -318,7 +321,7 @@ Public Class GLM_NB_Tests
         Dim m As New GLM_NB(New Global.BESHStatNG.Core.regression.Log())
         m.setVarNames(New String() {"y"})
         m.data(X, Offset:=ZerosVector(X.GetLength(0)), Weights:=OnesVector(X.GetLength(0)))
-        m.settingInputs(1.0, 200, 0.000000000001)
+        m.settingInputs(0.05, 200, 0.000000000001)
         m.bComputeResiduals = False
         m.Fit(intercept:=1)
 
@@ -342,7 +345,9 @@ Public Class GLM_NB_Tests
         AssertAlmostEqual(GetExpected(exp, "InterceptOnly", "null_deviance"), m.results.ModelTableVals(3, 0), TOL_STAT, "Null deviance")
 
         AssertAlmostEqual(GetExpected(exp, "InterceptOnly", "AIC"), m.AIC, 0.000000001, "AIC")
-        AssertAlmostEqual(GetExpected(exp, "InterceptOnly", "AICc"), m.AICc, 0.000000001, "AICc")
+        ' Preserve the historical finite CSV field without reblessing it.
+        Assert.IsTrue(Double.IsNaN(m.AICc), "NB2 AICc must remain explicitly unavailable.")
+        Assert.AreEqual("UNAVAILABLE_NB2_SMALL_SAMPLE_CORRECTION_NOT_ESTABLISHED", m.GetJointInferenceCandidate().AICcStatus)
         AssertAlmostEqual(GetExpected(exp, "InterceptOnly", "BIC"), m.BIC, 0.000000001, "BIC")
 
         Dim llFromAIC As Double = -m.AIC / 2.0 + (coef.Length + 1)
