@@ -279,8 +279,9 @@ Public Class GLM_NB
         End Try
     End Sub
     ' NONSHIPPING NB8: atomicity is per selected GLM_NB getter invocation.
-    ' Inherited public fields, nonvirtual base dispatch and wrapResults remain
-    ' outside this bounded contract. No fit callback runs under pNbRequestLock.
+    ' Inherited public fields and nonselected report helpers retain their legacy
+    ' contracts. Base request/selected-query calls enter these same owning hooks.
+    ' No fit callback runs under pNbRequestLock.
     Private ReadOnly pNbRequestLock As New Object()
     Private pNbFitBusy As Integer
     Private pNbAvailability As String = "NOT_FITTED"
@@ -398,6 +399,10 @@ Public Class GLM_NB
 
     Public Shadows Sub data(x(,) As Double, Optional RowNums() As Integer = Nothing,
                             Optional Offset() As Double = Nothing, Optional Weights() As Double = Nothing)
+        SetDataCore(x, RowNums, Offset, Weights)
+    End Sub
+
+    Protected Overrides Sub SetDataCore(x(,) As Double, Optional RowNums() As Integer = Nothing, Optional Offset() As Double = Nothing, Optional Weights() As Double = Nothing)
         SyncLock pNbRequestLock
             RejectRequestMutationWhileBusyCandidate()
             If x Is Nothing Then Throw New ArgumentNullException(NameOf(x))
@@ -405,22 +410,30 @@ Public Class GLM_NB
             Dim rows As Integer() = If(RowNums Is Nothing, Nothing, DirectCast(RowNums.Clone(), Integer()))
             Dim offs As Double() = CloneVectorCandidate(Offset)
             Dim ws As Double() = CloneVectorCandidate(Weights)
-            MyBase.data(d, rows, offs, ws)
+            MyBase.SetDataCore(d, rows, offs, ws)
             pNbRequestedOffsetPresent = Offset IsNot Nothing
         End SyncLock
     End Sub
 
     Public Shadows Sub settingInputs(dAlpha As Double, lMaxiter As Integer, dEps As Double)
+        SetFitControlsCore(dAlpha, lMaxiter, dEps)
+    End Sub
+
+    Protected Overrides Sub SetFitControlsCore(dAlpha As Double, lMaxiter As Integer, dEps As Double)
         SyncLock pNbRequestLock
             RejectRequestMutationWhileBusyCandidate()
-            MyBase.settingInputs(dAlpha, lMaxiter, dEps)
+            MyBase.SetFitControlsCore(dAlpha, lMaxiter, dEps)
         End SyncLock
     End Sub
 
     Public Shadows Sub setVarNames(names() As String)
+        SetVariableNamesCore(names)
+    End Sub
+
+    Protected Overrides Sub SetVariableNamesCore(names() As String)
         SyncLock pNbRequestLock
             RejectRequestMutationWhileBusyCandidate()
-            MyBase.setVarNames(If(names Is Nothing, Nothing, DirectCast(names.Clone(), String())))
+            MyBase.SetVariableNamesCore(If(names Is Nothing, Nothing, DirectCast(names.Clone(), String())))
         End SyncLock
     End Sub
 
@@ -448,7 +461,8 @@ Public Class GLM_NB
 
     ' Compatibility mirrors are published before the selected immutable terminal.
     ' They intentionally do not claim atomicity through inherited GLM fields or
-    ' nonvirtual base getters. Every mutable numeric mirror is a separate clone.
+    ' nonselected diagnostic helpers. Selected base getters dispatch to the packet.
+    ' Every mutable numeric mirror is a separate clone.
     ' Requested vector presence is metadata, distinct from numerical any-nonzero pbOffset.
     ' The worker captures the request bit; a completed outer accessor captures its packet.
     Friend ReadOnly Property RequestedOffsetPresentCandidate As Boolean
@@ -492,73 +506,113 @@ Public Class GLM_NB
 
     Public Shadows ReadOnly Property ObservedResponses As Double()
         Get
-            If pNbPrivateWorker Then Return MyBase.ObservedResponses
-            Return CloneVectorCandidate(ReadTerminalCandidate().Responses)
+            Return ReadObservedResponsesCore()
         End Get
     End Property
+
+    Protected Overrides Function ReadObservedResponsesCore() As Double()
+            If pNbPrivateWorker Then Return MyBase.ReadObservedResponsesCore()
+            Return CloneVectorCandidate(ReadTerminalCandidate().Responses)
+    End Function
 
     Public Shadows ReadOnly Property ObservationWeights As Double()
         Get
-            If pNbPrivateWorker Then Return MyBase.ObservationWeights
-            Return CloneVectorCandidate(ReadTerminalCandidate().Weights)
+            Return ReadObservationWeightsCore()
         End Get
     End Property
+
+    Protected Overrides Function ReadObservationWeightsCore() As Double()
+            If pNbPrivateWorker Then Return MyBase.ReadObservationWeightsCore()
+            Return CloneVectorCandidate(ReadTerminalCandidate().Weights)
+    End Function
 
     Public Shadows ReadOnly Property PredictedResponses As Double()
         Get
-            If pNbPrivateWorker Then Return MyBase.PredictedResponses
-            Return CloneVectorCandidate(ReadTerminalCandidate().Means)
+            Return ReadPredictedResponsesCore()
         End Get
     End Property
+
+    Protected Overrides Function ReadPredictedResponsesCore() As Double()
+            If pNbPrivateWorker Then Return MyBase.ReadPredictedResponsesCore()
+            Return CloneVectorCandidate(ReadTerminalCandidate().Means)
+    End Function
 
     Public Shadows ReadOnly Property Xdata As Double(,)
         Get
-            If pNbPrivateWorker Then Return MyBase.Xdata
-            Return CloneMatrixCandidate(ReadTerminalCandidate().Design)
+            Return ReadDesignCore()
         End Get
     End Property
+
+    Protected Overrides Function ReadDesignCore() As Double(,)
+            If pNbPrivateWorker Then Return MyBase.ReadDesignCore()
+            Return CloneMatrixCandidate(ReadTerminalCandidate().Design)
+    End Function
 
     Public Shadows ReadOnly Property LinPred As Double()
         Get
-            If pNbPrivateWorker Then Return MyBase.LinPred
-            Return CloneVectorCandidate(ReadTerminalCandidate().Predictor)
+            Return ReadLinearPredictorCore()
         End Get
     End Property
+
+    Protected Overrides Function ReadLinearPredictorCore() As Double()
+            If pNbPrivateWorker Then Return MyBase.ReadLinearPredictorCore()
+            Return CloneVectorCandidate(ReadTerminalCandidate().Predictor)
+    End Function
 
     Public Shadows ReadOnly Property VarCovar As Double(,)
         Get
-            If pNbPrivateWorker Then Return MyBase.VarCovar
-            Return CloneMatrixCandidate(ReadTerminalCandidate().Covariance)
+            Return ReadCovarianceCore()
         End Get
     End Property
+
+    Protected Overrides Function ReadCovarianceCore() As Double(,)
+            If pNbPrivateWorker Then Return MyBase.ReadCovarianceCore()
+            Return CloneMatrixCandidate(ReadTerminalCandidate().Covariance)
+    End Function
 
     Public Shadows ReadOnly Property LogLikelihood As Double
         Get
-            If pNbPrivateWorker Then Return pNb9WeightedLogLikelihood
-            Return ReadTerminalCandidate().LL
+            Return ReadLogLikelihoodCore()
         End Get
     End Property
+
+    Protected Overrides Function ReadLogLikelihoodCore() As Double
+            If pNbPrivateWorker Then Return pNb9WeightedLogLikelihood
+            Return ReadTerminalCandidate().LL
+    End Function
 
     Public Shadows ReadOnly Property LogLikelihoodUnscaled As Double
         Get
-            If pNbPrivateWorker Then Return MyBase.LogLikelihoodUnscaled
-            Return ReadTerminalCandidate().LLUnscaled
+            Return ReadUnscaledLogLikelihoodCore()
         End Get
     End Property
+
+    Protected Overrides Function ReadUnscaledLogLikelihoodCore() As Double
+            If pNbPrivateWorker Then Return MyBase.ReadUnscaledLogLikelihoodCore()
+            Return ReadTerminalCandidate().LLUnscaled
+    End Function
 
     Public Shadows ReadOnly Property DFresid As Integer
         Get
-            If pNbPrivateWorker Then Return MyBase.DFresid
-            Return ReadTerminalCandidate().Degrees
+            Return ReadResidualDegreesCore()
         End Get
     End Property
 
+    Protected Overrides Function ReadResidualDegreesCore() As Integer
+            If pNbPrivateWorker Then Return MyBase.ReadResidualDegreesCore()
+            Return ReadTerminalCandidate().Degrees
+    End Function
+
     Public Shadows ReadOnly Property Converged As Boolean
         Get
-            If pNbPrivateWorker Then Return MyBase.Converged
-            Return System.Threading.Volatile.Read(pNbFitBusy) = 0 AndAlso System.Threading.Volatile.Read(pNbTerminal) IsNot Nothing
+            Return ReadConvergedCore()
         End Get
     End Property
+
+    Protected Overrides Function ReadConvergedCore() As Boolean
+            If pNbPrivateWorker Then Return MyBase.ReadConvergedCore()
+            Return System.Threading.Volatile.Read(pNbFitBusy) = 0 AndAlso System.Threading.Volatile.Read(pNbTerminal) IsNot Nothing
+    End Function
 
     Public Overrides Sub Fit(intercept As Integer, Optional bStartParams As Boolean = False,
                              Optional progress As IProgressReporter = Nothing)

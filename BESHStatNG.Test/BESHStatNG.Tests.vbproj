@@ -220,6 +220,9 @@
     <Compile Include="..\BESHStat.Core.Tests\src\Regression\Nb2FitLifecycleTests.vb">
       <Link>src\Nb2FitLifecycleTests.vb</Link>
     </Compile>
+    <Compile Include="..\BESHStat.Core.Tests\src\Regression\Nb2InheritedDispatchTests.vb">
+      <Link>src\Nb2InheritedDispatchTests.vb</Link>
+    </Compile>
     <Compile Include="..\BESHStat.Excel.Common.Tests\src\GeeWeightContractTests.vb">
       <Link>src\GeeWeightContractTests.vb</Link>
     </Compile>
