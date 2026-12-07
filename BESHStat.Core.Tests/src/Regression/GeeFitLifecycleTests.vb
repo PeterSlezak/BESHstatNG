@@ -5,6 +5,7 @@ Imports System
 Imports System.Collections.Generic
 Imports System.Globalization
 Imports System.Linq
+Imports System.Reflection
 Imports BESHStatNG.Core
 Imports BESHStatNG.Core.AppInfrastructure
 Imports BESHStatNG.Core.regression
@@ -197,6 +198,157 @@ Public Class GeeFitLifecycleTests
             Next
         Next
         Assert.IsTrue(found, "Actual owning report must contain the named convergence row.")
+    End Sub
+
+    Private Shared Function PrivateFitField(name As String) As FieldInfo
+        Dim field As FieldInfo = GetType(GEE).GetField(name, BindingFlags.Instance Or BindingFlags.NonPublic)
+        Assert.IsNotNull(field, "The narrow publication invariant must refer to the actual owning field: " & name)
+        Return field
+    End Function
+
+    Private Shared Sub SetPrivateFitField(fit As GEE, name As String, value As Object)
+        PrivateFitField(name).SetValue(fit, value)
+    End Sub
+
+    Private Shared Function CovarianceBits(matrix(,) As Double) As Long()
+        Return matrix.Cast(Of Double)().Select(Function(value) BitConverter.DoubleToInt64Bits(value)).ToArray()
+    End Function
+
+    <DataTestMethod>
+    <DataRow(True)>
+    <DataRow(False)>
+    Public Sub ReflectionInvariantRequiresCompletedCovariancePublication(zeroPlaceholder As Boolean)
+        ' Deliberately manufactured state invariant. This is not a reproducer of
+        ' an ordinary-data numerical failure, cancellation, or native execution.
+        Dim fit As GEE = GaussianModel()
+        fit.Fit(False)
+        Assert.IsTrue(Converged(fit))
+        Assert.AreEqual(fit.Nparams, fit.ClusterScoreNumericRank)
+        Assert.IsTrue(fit.NoGroup > fit.Nparams)
+        Assert.IsTrue(CBool(PrivateFitField("pCovarianceAvailable").GetValue(fit)))
+        Dim completed(,) As Double = fit.GetParameterCovarianceMatrix("robust")
+        Dim placeholder(,) As Double = If(zeroPlaceholder,
+            New Double(fit.Nparams - 1, fit.Nparams - 1) {}, DirectCast(completed.Clone(), Double(,)))
+        SetPrivateFitField(fit, "pCovRobust", placeholder)
+        SetPrivateFitField(fit, "pCovarianceAvailable", False)
+
+        Dim advertised As Boolean = fit.FullRankRobustJointInferenceAvailable
+        Dim returned(,) As Double = New Double(,) {{-777.0R}}
+        Dim retrieved As Boolean = fit.TryGetFullRankRobustJointCovariance(returned)
+        If TestContext IsNot Nothing Then TestContext.WriteLine(
+            "MANUFACTURED PUBLICATION INVARIANT, not an ordinary Fit failure: finite zero placeholder=" &
+            zeroPlaceholder.ToString() & "; converged=True; rank=p=" & fit.Nparams.ToString(CultureInfo.InvariantCulture) &
+            "; clusters=" & fit.NoGroup.ToString(CultureInfo.InvariantCulture) &
+            "; completion=False; advertised=" & advertised.ToString() & "; TryGet=" & retrieved.ToString() &
+            "; returned matrix=" & (returned IsNot Nothing).ToString())
+        Assert.IsNull(fit.GetParameterCovarianceMatrix("robust"), "The existing raw getter already gates this same incomplete stage.")
+        Assert.IsFalse(advertised, "Finite storage and converged/rank predicates cannot publish an incomplete covariance stage.")
+        Assert.IsFalse(retrieved)
+        Assert.IsNull(returned, "TryGet must clear the caller's ByRef matrix before returning False.")
+
+        ' Restore the real completed matrix, not the manufactured zero storage.
+        SetPrivateFitField(fit, "pCovRobust", completed)
+        SetPrivateFitField(fit, "pCovarianceAvailable", True)
+        Assert.IsTrue(fit.FullRankRobustJointInferenceAvailable)
+        Assert.IsTrue(fit.TryGetFullRankRobustJointCovariance(returned))
+        CollectionAssert.AreEqual(CovarianceBits(completed), CovarianceBits(returned))
+    End Sub
+
+    <DataTestMethod>
+    <DataRow("not-converged")>
+    <DataRow("insufficient-clusters")>
+    <DataRow("rank-deficient")>
+    <DataRow("nonfinite-matrix")>
+    <DataRow("missing-matrix")>
+    Public Sub ReflectionInvariantRetainsExistingFullRankPredicates(boundary As String)
+        ' One isolated predicate is invalidated on a genuine completed fit. The
+        ' publication fix must not replace the existing independent safeguards.
+        Dim fit As GEE = GaussianModel()
+        fit.Fit(False)
+        Assert.IsTrue(fit.FullRankRobustJointInferenceAvailable)
+        Assert.IsTrue(CBool(PrivateFitField("pCovarianceAvailable").GetValue(fit)))
+        Select Case boundary
+            Case "not-converged" : SetPrivateFitField(fit, "pConverged", False)
+            Case "insufficient-clusters" : SetPrivateFitField(fit, "pNoGroup", fit.Nparams)
+            Case "rank-deficient" : SetPrivateFitField(fit, "pClusterScoreRank", fit.Nparams - 1)
+            Case "nonfinite-matrix"
+                Dim matrix(,) As Double = fit.GetParameterCovarianceMatrix("robust")
+                matrix(0, 0) = Double.NaN
+                SetPrivateFitField(fit, "pCovRobust", matrix)
+            Case "missing-matrix" : SetPrivateFitField(fit, "pCovRobust", Nothing)
+            Case Else : Assert.Fail("Unknown explicitly enumerated invariant boundary.")
+        End Select
+        Dim advertised As Boolean = fit.FullRankRobustJointInferenceAvailable
+        Dim returned(,) As Double = New Double(,) {{-777.0R}}
+        Dim retrieved As Boolean = fit.TryGetFullRankRobustJointCovariance(returned)
+        If TestContext IsNot Nothing Then TestContext.WriteLine(
+            "MANUFACTURED SINGLE-PREDICATE INVARIANT: " & boundary &
+            "; completion=True; advertised=" & advertised.ToString() & "; TryGet=" & retrieved.ToString())
+        Assert.IsFalse(advertised, boundary)
+        Assert.IsFalse(retrieved, boundary)
+        Assert.IsNull(returned, boundary)
+    End Sub
+
+    <TestMethod>
+    Public Sub CompletedCovariancePublicationReturnsExactIndependentClones()
+        Dim fit As GEE = GaussianModel()
+        fit.Fit(False)
+        Assert.IsTrue(CBool(PrivateFitField("pCovarianceAvailable").GetValue(fit)))
+        Assert.IsTrue(fit.FullRankRobustJointInferenceAvailable)
+        Dim ordinary(,) As Double = fit.GetParameterCovarianceMatrix("robust")
+        Dim first(,) As Double = Nothing, second(,) As Double = Nothing
+        Assert.IsTrue(fit.TryGetFullRankRobustJointCovariance(first))
+        Assert.IsTrue(fit.TryGetFullRankRobustJointCovariance(second))
+        Assert.AreNotSame(first, second)
+        CollectionAssert.AreEqual(CovarianceBits(ordinary), CovarianceBits(first))
+        CollectionAssert.AreEqual(CovarianceBits(ordinary), CovarianceBits(second))
+        first(0, 0) = -98765.0R
+        Assert.IsTrue(fit.TryGetFullRankRobustJointCovariance(second))
+        CollectionAssert.AreEqual(CovarianceBits(ordinary), CovarianceBits(second), "Mutating a returned clone must not affect published covariance bits.")
+        Record("actual completed covariance publication", fit)
+    End Sub
+
+    <TestMethod>
+    Public Sub ReflectionInvariantFailedBiasConstructionCannotCachePlaceholder()
+        ' A synthetic private-call boundary, not an ordinary Fit failure: a
+        ' malformed bread dimension and temporarily empty loop force the final
+        ' matrix multiply to throw. No shipping fault-injection hook is added.
+        Dim fit As GEE = GaussianModel()
+        fit.Fit(False)
+        Dim raw(,) As Double = fit.GetParameterCovarianceMatrix("robust")
+        Dim naive(,) As Double = fit.GetParameterCovarianceMatrix("naive")
+        Assert.IsNull(PrivateFitField("pCovBiasCorr").GetValue(fit), "Robust construction has not queried the lazy bias estimator.")
+        Dim construction As MethodInfo = GetType(GEE).GetMethod("ComputeBScovMat", BindingFlags.Instance Or BindingFlags.NonPublic)
+        Assert.IsNotNull(construction)
+        Dim groups As Integer = fit.NoGroup
+        Dim failure As TargetInvocationException = Nothing
+        Try
+            SetPrivateFitField(fit, "pNoGroup", 0)
+            failure = Assert.ThrowsException(Of TargetInvocationException)(
+                Sub() construction.Invoke(fit, New Object() {New Double(,) {{1.0R}}}))
+        Finally
+            SetPrivateFitField(fit, "pNoGroup", groups)
+        End Try
+        Assert.IsInstanceOfType(failure.InnerException, GetType(ArgumentException))
+        Dim cached As Object = PrivateFitField("pCovBiasCorr").GetValue(fit)
+        If TestContext IsNot Nothing Then TestContext.WriteLine(
+            "MANUFACTURED PRIVATE BIAS PUBLICATION BOUNDARY, not an ordinary Fit failure: " &
+            failure.InnerException.Message & "; cached matrix after throw=" & (cached IsNot Nothing).ToString() &
+            "; completed raw covariance=" & CBool(PrivateFitField("pCovarianceAvailable").GetValue(fit)).ToString())
+        Assert.IsTrue(CBool(PrivateFitField("pCovarianceAvailable").GetValue(fit)), "Later bias construction must not revoke completed current raw covariance.")
+        CollectionAssert.AreEqual(CovarianceBits(raw), CovarianceBits(fit.GetParameterCovarianceMatrix("robust")))
+        CollectionAssert.AreEqual(CovarianceBits(naive), CovarianceBits(fit.GetParameterCovarianceMatrix("naive")))
+        Assert.IsTrue(fit.FullRankRobustJointInferenceAvailable)
+        Dim joint(,) As Double = Nothing
+        Assert.IsTrue(fit.TryGetFullRankRobustJointCovariance(joint))
+        CollectionAssert.AreEqual(CovarianceBits(raw), CovarianceBits(joint))
+        Assert.IsNull(cached, "A failed bias construction cannot cache a preallocated or partial matrix as success.")
+
+        Dim fresh As GEE = GaussianModel()
+        fresh.Fit(False)
+        Dim expected(,) As Double = fresh.GetParameterCovarianceMatrix("biasreduced")
+        CollectionAssert.AreEqual(CovarianceBits(expected), CovarianceBits(fit.GetParameterCovarianceMatrix("biasreduced")),
+                                  "A valid public lazy retry computes the complete covariance without using a failed placeholder.")
     End Sub
 
     <DataTestMethod>
@@ -407,7 +559,19 @@ Public Class GeeFitLifecycleTests
         StringAssert.Contains(ex.Message, "unavailable")
         Assert.IsFalse(fit.FullRankRobustJointInferenceAvailable)
         ' Selected bias correction failed after current naive/robust calculation.
-        ' Its policy for those current partial matrices is intentionally separate.
+        ' Their completed current stage remains available despite the later
+        ' selected-bias failure; compare it with a fresh actual robust fit.
+        Assert.IsTrue(CBool(PrivateFitField("pCovarianceAvailable").GetValue(fit)))
+        Dim completedRaw(,) As Double = fit.GetParameterCovarianceMatrix("robust")
+        Dim completedNaive(,) As Double = fit.GetParameterCovarianceMatrix("naive")
+        Assert.IsNotNull(completedRaw)
+        Assert.IsNotNull(completedNaive)
+        Dim rawReference As GEE = GaussianModel(input:=OneClusterInputs())
+        rawReference.Fit(False)
+        CollectionAssert.AreEqual(CovarianceBits(rawReference.GetParameterCovarianceMatrix("robust")), CovarianceBits(completedRaw),
+                                  "Later selected-bias failure preserves exact completed current raw covariance.")
+        CollectionAssert.AreEqual(CovarianceBits(rawReference.GetParameterCovarianceMatrix("naive")), CovarianceBits(completedNaive),
+                                  "Later selected-bias failure preserves exact completed current naive covariance.")
         Dim returnedBias(,) As Double = Nothing
         Try
             returnedBias = fit.GetParameterCovarianceMatrix("biascorr")

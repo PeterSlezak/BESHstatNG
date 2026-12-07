@@ -84387,6 +84387,17 @@
     "weight_intercept_policy": "Preserve retained/echoed weights, unweighted estimating/reference/scale/QIC paths, implicit intercept and existing acceptance. Typed warnings exist; legacy table/direct UDF do not explicitly publish them.",
     "handoff_84": "Eight original supplied-start guards remain active and assigned to84.",
     "accepted_counters": "80/87;120/238 unchanged pending owner acceptance",
-    "gates": "Definitive raw commands/identity ledger and sealed receipt in private04A83 evidence; retained259failures are not all-green."
+    "gates": "Definitive raw commands/identity ledger and sealed receipt in private04A83 evidence; retained259failures are not all-green.",
+    "covariance_publication_correction": {
+      "entry": "dd77ac8406a0cea1d55921209f76c5e0ea65cac7",
+      "status": "SOFTWARE_OWNER_REVIEW_PENDING",
+      "invariant": "Full-rank robust inference requires completed current covariance publication and all existing convergence/cluster/rank/finite predicates.",
+      "publication": "Existing arithmetic constructs local naive/robust matrices, then publishes them/flag; existing callers cache only fully returned/scaled bias covariance.",
+      "proof": "Explicit reflection/state-invariant and synthetic construction boundary; no ordinary-data CLR/native failure claim.",
+      "partial_policy": "Completed current raw/naive covariance can remain available after later selected-bias/QIC failure; no full-report-completion gate.",
+      "verification": "Bounded actual net10/net48 lifecycle, existing independent Gaussian/association, Common/UDF/adapter/protected checks. Unselected reviewed identities HISTORICAL_NOT_RERUN.",
+      "unchanged": "Original120failures/eight84guards/remaining science/weights/intercept/publication-policy/native/stopped48/history limits; no assertion retirement or reblessing.",
+      "evidence": ".beshstat-review/04A83/covariance-publication-guard-20261207/FEATURE_REPORT.md"
+    }
   }
 }

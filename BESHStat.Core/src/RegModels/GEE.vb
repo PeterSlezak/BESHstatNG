@@ -151,7 +151,7 @@ Public Class GEE
 
     Public ReadOnly Property FullRankRobustJointInferenceAvailable As Boolean
         Get
-            Return pConverged AndAlso pNoGroup > p AndAlso pClusterScoreRank = p AndAlso
+            Return pCovarianceAvailable AndAlso pConverged AndAlso pNoGroup > p AndAlso pClusterScoreRank = p AndAlso
                 pCovRobust IsNot Nothing AndAlso Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.MatrixIsFinite(pCovRobust)
         End Get
     End Property
@@ -1299,11 +1299,10 @@ Public Class GEE
             bcm = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Add(bcm, Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.OuterProduct(srt, srt))
         Next
 
-        ReDim pCovBiasCorr(p - 1, p - 1)
-        Me.pCovBiasCorr = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Multiply(cnaive, Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Multiply(bcm, cnaive))
-        Me.pCovBiasCorr = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Multiply(Me.pCovBiasCorr, pScalingFactor)
+        Dim covariance(,) As Double = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Multiply(cnaive, Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Multiply(bcm, cnaive))
+        covariance = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Multiply(covariance, pScalingFactor)
 
-        Return pCovBiasCorr
+        Return covariance
     End Function
 
     ''' <summary>
@@ -1445,20 +1444,22 @@ Public Class GEE
         pClusterScoreRank = Global.BESHStatNG.Core.regression.MixedModelNumericalDiagnostics.NumericRankBySvd(clusterScores)
         If pScale = 0 Then pScale = EstimateScale()
         Global.BESHStatNG.Core.AppInfrastructure.CoreServices.Log($"bmatfull={Global.BESHStatNG.Core.regression.GEECoreFormatting.ArrayToString(bmat)}")
-        ReDim pCovNaive(p - 1, p - 1), pCovRobust(p - 1, p - 1)
+        Dim covarianceNaive(p - 1, p - 1), covarianceRobust(p - 1, p - 1) As Double
         'compute matrix inversion
 
         Dim bmatInv(,) As Double = Nothing
         If independentDesign IsNot Nothing AndAlso finiteIndependentDesign AndAlso designRow = n Then bmatInv = TryIndependentBreadInverse(independentDesign)
         If bmatInv Is Nothing Then bmatInv = Global.BESHStatNG.Core.Matrix.MatrixDecompositionCore.InvertMatrix(bmat, method:="CHOL", allowPseudoinverse:=True)
-        Me.pCovRobust = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Multiply(bmatInv, Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Multiply(cmat, bmatInv))
+        covarianceRobust = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Multiply(bmatInv, Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Multiply(cmat, bmatInv))
 
         For i = 0 To p - 1
             For j = 0 To p - 1
-                pCovNaive(i, j) = bmatInv(i, j) * pScale * pScalingFactor
-                pCovRobust(i, j) = pCovRobust(i, j) * pScalingFactor
+                covarianceNaive(i, j) = bmatInv(i, j) * pScale * pScalingFactor
+                covarianceRobust(i, j) = covarianceRobust(i, j) * pScalingFactor
             Next
         Next
+        pCovNaive = covarianceNaive
+        pCovRobust = covarianceRobust
         pCovarianceAvailable = True
     End Sub
 
