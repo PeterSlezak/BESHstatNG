@@ -214,6 +214,12 @@
       <Link>src\GeeWorkflowSemanticTests.vb</Link>
     </Compile>
     <Compile Include="src\GeeWorkflowAdapterTests.vb" />
+    <Compile Include="..\BESHStat.Core.Tests\src\Regression\GeeFitLifecycleTests.vb">
+      <Link>src\GeeFitLifecycleTests.vb</Link>
+    </Compile>
+    <Compile Include="..\BESHStat.Excel.Common.Tests\src\GeeWeightContractTests.vb">
+      <Link>src\GeeWeightContractTests.vb</Link>
+    </Compile>
     <Compile Include="..\BESHStat.Excel.Common.Tests\src\SurvivalWorkflowBaselines.vb">
       <Link>src\SurvivalWorkflowBaselines.vb</Link>
     </Compile>

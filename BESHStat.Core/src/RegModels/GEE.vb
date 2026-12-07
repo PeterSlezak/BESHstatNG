@@ -168,6 +168,7 @@ Public Class GEE
     Private pCovRobust(,) As Double
     Private pCovNaive(,) As Double
     Private pCovBiasCorr(,) As Double
+    Private pCovarianceAvailable As Boolean = False
     Private pItInfo(,) As Double
     Private pConverged As Boolean = False
     Private pItration As Integer = 0
@@ -342,6 +343,9 @@ Public Class GEE
              Optional Offset() As Double = Nothing,
              Optional Weights() As Double = Nothing,
              Optional time() As Double = Nothing)
+        ' This setter mutates raw inputs before all preprocessing can succeed.
+        ' Invalidate derived results before the first mutation, including rejected data.
+        ResetFitState()
         pData = data 'it is assumed that dependent variable is in the first column
         pRepeats = repeat
 
@@ -383,6 +387,7 @@ Public Class GEE
             Me.pbMissingTime = True
             ReDim pTimeRaw(n - 1)
         Else
+            Me.pbMissingTime = False
             pTimeRaw = time
         End If
 
@@ -427,6 +432,7 @@ Public Class GEE
     ''' </remarks>
     Public ReadOnly Property PredictedResponses() As Double()
         Get
+            If pCachedMeans.Count <> pNoGroup OrElse pCachedMeans.Count = 0 Then Return Nothing
             Dim mu(n - 1) As Double
             Dim k As Integer = 0
             For i = 0 To pNoGroup - 1
@@ -490,7 +496,7 @@ Public Class GEE
     Public ReadOnly Property LinearPredictors() As Double()
         Get
             Dim etaFlat(n - 1) As Double
-            If pCachedMeans Is Nothing OrElse pCachedMeans.Count = 0 Then Return etaFlat
+            If pCachedMeans Is Nothing OrElse pCachedMeans.Count <> pNoGroup OrElse pCachedMeans.Count = 0 Then Return Nothing
 
             For g As Integer = 0 To pNoGroup - 1
                 Dim idx() As Integer = pGroupIndices(pGroupLabels(g))
@@ -548,6 +554,8 @@ Public Class GEE
     ''' </remarks>
     Public ReadOnly Property AllResiduals() As Object(,)
         Get
+            If pRawRes Is Nothing OrElse pDevianceRes Is Nothing OrElse pPearsonRes Is Nothing OrElse
+                pDevianceScaledRes Is Nothing OrElse pPearsonScaledRes Is Nothing OrElse pWorkingRes Is Nothing Then Return Nothing
             Dim t = New ResultTable
             Dim o(n - 1, 5) As Double
             For i = 0 To n - 1
@@ -699,7 +707,8 @@ Public Class GEE
     ''' not on the response scale.
     ''' </para>
     ''' <para>
-    ''' If the bias-reduced covariance was not stored during fitting, it is computed on demand from the fitted model state.
+    ''' Returns Nothing until the current admitted fit computes covariance. A prior generation is never reused.
+    ''' If the bias-reduced covariance was not stored during fitting, it is computed on demand from the current fitted state.
     ''' </para>
     ''' </remarks>
     Public Function GetParameterCovarianceMatrix(Optional covarianceType As String = Nothing) As Double(,)
@@ -710,9 +719,7 @@ Public Class GEE
             covType = Me.pStdErrType
         End If
 
-        If Me.pCovNaive Is Nothing OrElse Me.pCovRobust Is Nothing Then
-            ComputeCovMat()
-        End If
+        If Not pCovarianceAvailable Then Return Nothing
 
         Select Case covType.ToLowerInvariant().Replace(" ", "")
             Case "naive", "model", "modelbased"
@@ -956,6 +963,34 @@ Public Class GEE
         Return out
     End Function
 
+    ' Derived state belongs to one admitted fit/data generation. Controls,
+    ' caller-owned starts and the working association object remain caller-owned.
+    Private Sub ResetFitState()
+        pConverged = False
+        pCovarianceAvailable = False
+        results = Nothing
+        pCovNaive = Nothing
+        pCovRobust = Nothing
+        pCovBiasCorr = Nothing
+        pIndependenceNaiveVarCovar = Nothing
+        pCachedMeans.Clear()
+        pItInfo = Nothing
+        pItration = -1
+        pClusterScoreRank = 0
+        pScale = Double.NaN
+        pQL = Double.NaN
+        pQIC = Double.NaN
+        pQICu = Double.NaN
+        CompTime = Double.NaN
+        pSuppliedStartReportSnapshot = Nothing
+        pRawRes = Nothing
+        pPearsonRes = Nothing
+        pPearsonScaledRes = Nothing
+        pDevianceRes = Nothing
+        pDevianceScaledRes = Nothing
+        pWorkingRes = Nothing
+    End Sub
+
     ''' <summary>
     ''' Fits the GEE mean model by iterating between mean-parameter updates and association-parameter updates.
     ''' </summary>
@@ -1018,13 +1053,13 @@ Public Class GEE
                                 Not Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.VectorIsFinite(Me.startParams)) Then
             Throw New ArgumentException("GEE supplied starting parameters must be finite and match the coefficient count.", NameOf(startParams))
         End If
+        ResetFitState()
         Me.pSuppliedStartReportSnapshot = If(bStartParams, DirectCast(Me.startParams.Clone(), Double()), Nothing)
         CoreServices.Logger.Debug($"GEE.Fit start. family={pFamily.GetType().Name}; link={pLink.GetType().Name}; startParams={bStartParams}; maxIter={pMaxiter}; eps={pEps}; dataShape={pData.GetLength(0)}x{pData.GetLength(1)}; offset={pbOffset}")
         Dim update() As Double = Nothing, score() As Double = Nothing, del_params As Double, strTmpTrace As String = String.Empty
         Dim stopwatch As Stopwatch = Stopwatch.StartNew()
         Me.pScalingFactor = scalingFactor
         Dim power2Mode As Boolean = IsBuiltInPower2GEE(), power2Score As Double = Double.PositiveInfinity
-        If power2Mode Then Me.pConverged = False
         Me.results = New LMresult
         Me.results.varNames = Global.BESHStatNG.Core.DataManagement.ArrayUtilities.Slice(pVarNames, 1)
         ReDim pItInfo(p, pMaxiter)
@@ -1424,6 +1459,7 @@ Public Class GEE
                 pCovRobust(i, j) = pCovRobust(i, j) * pScalingFactor
             Next
         Next
+        pCovarianceAvailable = True
     End Sub
 
     ''' <summary>
@@ -1974,6 +2010,12 @@ Public Class GEE
     ''' </para>
     ''' </remarks>
     Private Sub PreProcessData()
+        pGroupIndices.Clear()
+        pUniqueTimesDict.Clear()
+        pEndogLi.Clear()
+        pExogLi.Clear()
+        pOffsetLi.Clear()
+        pTimeLi.Clear()
 
         Global.BESHStatNG.Core.AppInfrastructure.CoreServices.Log("proc started: Extracted Information:")
         Dim uniqueTimesColl = New Dictionary(Of Double, String)
