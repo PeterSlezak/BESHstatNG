@@ -1097,3 +1097,9 @@ fixture preflight from the exact437-input/6,002,676-byte approved hash plan befo
 full tests; rationalize source-provenance guards using narrowly authenticated
 transitions while retaining historical pins. No test deduplication/retirement,
 golden generation or broad guard bypass is performed in this supplement.
+
+### Owner-elected04A.84 inherited-dispatch supplement
+
+The separate owner instruction elects actual inherited NB2 request/selected-terminal contract repair from reviewed2435851e, not a typed-local fixture workaround. Existing public GLM nonvirtual and GLM_NB Shadows signatures remain; narrow protected virtual hooks route both static types into the owning NB2 clone/lock/busy/snapshot logic. Ordinary GLM implementations retain their existing arithmetic, aliasing and admission behavior. No all-inheritance policy, solver, statistical definition, public-field atomicity, exposure/activation or sampling-weight election is added.
+
+The fresh84 baseline is26150 identities:25930 PASS/220 retained FAIL. Four direct extended84 and four mixed85 observations can acquire intentional corrected-offset fields; their historical assertions/raw failures remain active and are mapped individually. No85 implementation or expectation amendment is performed. A fresh complete five-project census and protected/Help/consumer gates authenticate the committed supplement; raw nonzero exits remain visible. Revision2.32 and accepted81/87,121/238 stay unchanged, forecast82/87,122/238 only on future84 acceptance. Native, stopped48, original71/81/82 and formal74 qualifications persist; no Campaign15, historical recorder/golden or merge/push/tag.

@@ -1,5 +1,7 @@
 # 04A.84 — NB2 references and obsolete-test corrections
 
+Owner-elected inherited-contract supplement: continue04A.84 from2435851e, without acceptance/merge. GLM-typed NB2 data/controls/names and ten selected terminal getters now enter the same owning NB2 hooks as subclass-typed calls. Earlier review sections below are historical evidence. All12 extended historical assertions and four mixed85 assertions remain active; no fixture workaround, statistical definition, exposure/weight policy or next-batch implementation.
+
 SOFTWARE_OWNER_REVIEW_PENDING. Entry/main is authenticated `c92e04d33c85dd8fe94c85a152f02ad825dad5e5`, tree `96fcff42a8381aef2a29bbe17cdcb83e7793296a`, including accepted corrected83 and earlier GH/NB2 authorities. Revision2.32 remains current. Accepted counters81/87 Phase04A(93.1%) and121/238 overall(50.8%) count83 once;82/87 and122/238 remain future84 acceptance forecasts. No merge or85–87/74 implementation is authorized.
 
 The entry overlay reconciles26076 identities:25817 PASS/259 retained FAIL. It combines the complete83 census with exactly18 correction-only additions and does not claim a fresh26076-case run. Fresh focused entry reproduced all51 assigned failures plus54 passing adjacent cases. All70 additions from83/correction and the120 historical GEE failures are preserved. The eight old supplied-start guards are assigned84; the other208 baseline failures retain their assigned disposition.

@@ -2463,5 +2463,34 @@
     },
     "compiled_equivalence": "27621 shipping method signatures/full bodies exact; PE differences confined to explicit commit/version/MVID/debug provenance, not DLL byte equivalence",
     "final_docs_overlay": "Compiled inputs unchanged from12c41a34; no documentation-only full-census rerun"
+  },
+  "nb2_inherited_dispatch_supplement": {
+    "status": "SOFTWARE_OWNER_REVIEW_PENDING",
+    "entry": "2435851e113645ac5718298fb8143570a3d579aa",
+    "scope": "Owner-elected actual inherited request/selected-terminal dispatch; no fixture workaround",
+    "public_abi": "Existing nonvirtual GLM and Shadows NB2 signatures/flags retained; additive13 protected virtual hooks with NB2 overrides",
+    "request": "data,settingInputs,setVarNames share NB2 cloning/lock/busy/worker snapshot",
+    "selected_queries": [
+      "ObservedResponses",
+      "ObservationWeights",
+      "PredictedResponses",
+      "Xdata",
+      "LinPred",
+      "VarCovar",
+      "LogLikelihood",
+      "LogLikelihoodUnscaled",
+      "DFresid",
+      "Converged"
+    ],
+    "unchanged": "Ordinary GLM arithmetic/aliasing/admission; existing NB2 likelihood/conditional/joint/IC policy; public-field and nonselected report compatibility limits",
+    "historical": "All12 extended assertions retained; four mixed85 assertions unchanged; eight affected identities mapped without double counting",
+    "accepted_counters": "81/87;121/238; no extra numbered milestone",
+    "native": "NOT_RUN",
+    "remaining_policy": [
+      "NONSHIPPING exposure",
+      "Sampling calibration of likelihood powers",
+      "GEE warnings/weights/intercept/association",
+      "Malformed legacy RowNums admission is characterized, not newly elected"
+    ]
   }
 }

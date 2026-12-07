@@ -1,5 +1,7 @@
 # NB2 independent references and terminal state
 
+Current inherited-dispatch supplement: the owner elected the actual contract repair after the reviewed2435851e state. [Inherited request and terminal dispatch](nb2-inherited-request-and-terminal-dispatch.md) defines the implemented boundary. Earlier zero-effective-offset observations below remain immutable history, not current expected output for a requested nonzero offset. Acceptance remains81/87 and121/238; native remains NOT_RUN.
+
 04A.84 starts from owner-accepted corrected83 at `c92e04d33c85dd8fe94c85a152f02ad825dad5e5`, tree `96fcff42a8381aef2a29bbe17cdcb83e7793296a`. It changes prospective tests and descriptive documentation. Numerical algorithms, public control domains, covariance definitions, schema, exports and runtime activation are preserved. Accepted progress remains81/87 and121/238 while84 is reviewed.
 
 ## Independent numerical definitions
