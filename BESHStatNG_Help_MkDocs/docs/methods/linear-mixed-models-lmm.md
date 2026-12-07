@@ -314,3 +314,7 @@ For selected English-language books and articles on random-effects modeling, lon
 Selected subject, response, fixed/random-effect roles retain physical worksheet rows. Whole columns with headers in row 1 and required data through row 7 are acquired through row 7 before the existing model admission policy applies. A later active-sheet switch does not substitute another source.
 
 See [whole-column selection, headers, size limits and output anchors](../data-selection.md#whole-columns-in-windows-dialogs). Native Excel selection/placement remains an owner check.
+
+## Scientific reconciliation and fit lifecycle
+
+The shared engine recognizes zero-based and one-based contiguous positional row identities when returning fitted values and residuals. Default worksheet input therefore remains associated with its retained input rows despite subject/block computation order. Sparse physical IDs retain legacy block-order fallback; Common mapping sidecars and GUI writers must be checked separately. No LMM objective, covariance, inference, optimizer, row-admission or model domain is changed. See the MMRM implementation notes for the exact positional/fallback boundary; native GUI alignment with gapped worksheet IDs remains unverified.

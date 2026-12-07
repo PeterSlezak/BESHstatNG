@@ -471,3 +471,7 @@ See [whole-column selection, headers, size limits and output anchors](../data-se
 ## Chart meaning and access
 
 When confidence limits are enabled, the visible semantic caption identifies pointwise log-log limits based on Greenwood uncertainty at the captured alpha. When disabled, it states that confidence limits are off. The caption also identifies + censor marks. These are not simultaneous confidence bands. Primary group line patterns repeat after seven groups; the description names the group/pattern association. The semantic caption remains visible even when the optional legend or user title text is empty. See [chart descriptions and host limits](../implementation-notes.md#chart-descriptions-and-host-limits).
+
+## Scientific reconciliation and fit lifecycle
+
+Risk sets are counted before each distinct event time; product-limit steps and nonterminal Greenwood/log-log intervals must be matched to the actual event/censor convention and source order. Median intervals retain the existing Brookmeyer–Crowley inversion and unavailable quantile behavior. The all-events terminal step has survival zero; the existing terminal SE/interval zero convention is retained, with undefined raw Greenwood/log-log limits recorded as an unresolved policy distinction. Scientific event steps, pointwise intervals and logrank score/covariance are distinct from chart step duplication, time-zero vertices, censor marks, padding and axes. The latter presentation cases remain separately assigned; no chart geometry or activation is changed by this reconciliation.

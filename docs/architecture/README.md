@@ -27,3 +27,7 @@ Fitted-normal inference: [Anderson-Darling policy](fitted-normal-anderson-darlin
 
 
 Current source-to-Help, UDF signature, host-availability and evidence dispositions are maintained in [documentation reconciliation](documentation-reconciliation.md). Dated batch reports and Stage304 manifests remain historical records; their earlier counts and names are not current inventories.
+
+## Scientific reconciliation and fit lifecycle
+
+[Regression, survival and mixed-model evidence](regression-survival-mixed-science.md) records current owning corrections, retained scientific/policy gaps and native limits. Counts and final pins belong to the current batch status and sealed review receipts.

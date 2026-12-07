@@ -1256,7 +1256,7 @@ The offset enters additively on the linear-predictor scale:
 `η_i = β_0 + x_i'β + o_i`.
 Under a log link, a common choice for rate models is `o_i = log(t_i)`, where `t_i` is exposure or person-time.
 - **weights** — Optional nonnegative case weights (single column).
-These weights scale the contribution of each observation in the IRLS fitting equations and in the likelihood-based summaries.
+These weights multiply each observation contribution in the IRLS fitting equations. Legacy GLM likelihood/deviance/GOF summaries retain unweighted row sums; coefficient inference and explicitly versioned weight reports use separately documented conventions.
 - **includeIntercept** — TRUE to include an intercept term (default TRUE).
 When FALSE, the fitted predictor is constrained to pass through the origin on the link scale.
 - **formula** — Optional right-hand-side formula used to expand the raw predictor matrix before fitting.

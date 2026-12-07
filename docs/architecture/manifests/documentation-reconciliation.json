@@ -84497,5 +84497,28 @@
       "GEE warnings/weights/intercept/association",
       "Malformed legacy RowNums admission is characterized, not newly elected"
     ]
+  },
+  "regressionSurvivalMixedReview": {
+    "batch": "04A.85",
+    "status": "SOFTWARE_OWNER_REVIEW_PENDING",
+    "authority": "Revision2.33; accepted82/88 and122/239",
+    "architecture": "docs/architecture/regression-survival-mixed-science.md",
+    "retained": [
+      "Gaussian-log/probit root precision",
+      "TOEP lag2 covariance precision",
+      "probit exp(beta) interpretation",
+      "Cox PH and Efron residual conventions",
+      "KM terminal interval convention",
+      "available GLM stop-warning visibility",
+      "sparse physical GUI output alignment"
+    ],
+    "laterOrder": [
+      "04A.88",
+      "04A.86",
+      "04A.87",
+      "04A.74"
+    ],
+    "native": "NOT_RUN",
+    "immutableOriginals": true
   }
 }
