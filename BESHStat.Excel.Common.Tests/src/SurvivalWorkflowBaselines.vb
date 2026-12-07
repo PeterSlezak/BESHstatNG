@@ -127,6 +127,96 @@ Public NotInheritable Class SurvivalWorkflowFixture
         AddArray(lines, p.LowerConfidenceLimit) : AddArray(lines, p.UpperConfidenceLimit)
         AddArray(lines, p.CensorMarkerTime) : AddArray(lines, p.CensorMarkerProbability)
     End Sub
+    ' Preserve immutable observational bytes while asserting only independently proved
+    ' termination/guard successors. Every other original typed clause and budget remains.
+    Public Shared Sub AssertHistoricalCapture(expected() As String, actual() As String, key As String)
+        If key <> "Cox|Breslow|limit" AndAlso key <> "Cox|Exact|limit" AndAlso key <> "Cox|Breslow|noevents" Then
+            LinearBinomialRegressionFixture.AssertCapture(expected, actual, key)
+            Return
+        End If
+
+        Assert.AreEqual(expected.Length, actual.Length, key & " retained capture topology")
+        Dim successor = DirectCast(expected.Clone(), String())
+        If key = "Cox|Breslow|noevents" Then
+            Assert.AreEqual(3, expected.Length, "The original zero-event observation has no fitted tables.")
+            Assert.AreEqual("04A13-Core-NOT_GOLDEN", expected(0))
+            Assert.AreEqual(key, expected(1))
+            Assert.AreEqual("CORE_FAILURE|System.ApplicationException", expected(2), "Authenticate the actual original exception, not an assumed NRE.")
+            Assert.AreEqual("CORE_FAILURE|System.ArgumentException", actual(2), "The explicit zero-event guard refuses an unidentified coefficient fit.")
+            successor(2) = "CORE_FAILURE|System.ArgumentException"
+        Else
+            Dim oldTables = ReadHistoricalTables(expected), currentTables = ReadHistoricalTables(actual)
+            Dim oldInfo = RequireSingleHistoricalTable(oldTables, Function(t) t.RowCount = 10 AndAlso t.ColumnCount = 3 AndAlso
+                t.Cell(0, 1) = EncodedHistoricalText("Model Info") AndAlso t.Cell(0, 2) = EncodedHistoricalText("p-value"), "original model information")
+            Dim currentInfo = RequireSingleHistoricalTable(currentTables, Function(t) t.RowCount = 10 AndAlso t.ColumnCount = 3 AndAlso
+                t.Cell(0, 1) = EncodedHistoricalText("Model Info") AndAlso t.Cell(0, 2) = EncodedHistoricalText("p-value"), "current model information")
+            Assert.AreEqual(oldInfo.Metadata, currentInfo.Metadata)
+            Dim countRows = Enumerable.Range(1, oldInfo.RowCount - 1).Where(Function(r) oldInfo.Cell(r, 0) = EncodedHistoricalText("Number of iterations")).ToArray()
+            Assert.AreEqual(1, countRows.Length)
+            Dim countRow = countRows(0)
+            Assert.AreEqual(oldInfo.Cell(countRow, 0), currentInfo.Cell(countRow, 0))
+            Assert.AreEqual("Int32:Mg==", oldInfo.Cell(countRow, 1), "Original For-loop counter observed two after one accepted step.")
+            Assert.AreEqual("Int32:MQ==", currentInfo.Cell(countRow, 1), "MaximumIterations=1 admits exactly one recorded coefficient update.")
+            successor(oldInfo.FirstCell + countRow * oldInfo.ColumnCount + 1) = "Int32:MQ=="
+
+            Dim labels = New String() {"x1", "x2", "LogLikelihood", "LogLikelihood Change"}
+            Dim isIteration As Func(Of HistoricalCaptureTable, Boolean) = Function(t) t.RowCount = 5 AndAlso t.ColumnCount = 2 AndAlso
+                Enumerable.Range(0, labels.Length).All(Function(r) t.Cell(r + 1, 0) = EncodedHistoricalText(labels(r)))
+            Dim oldIteration = RequireSingleHistoricalTable(oldTables, isIteration, "original accepted-step trace")
+            Dim currentIteration = RequireSingleHistoricalTable(currentTables, isIteration, "current accepted-step trace")
+            Assert.AreEqual(oldIteration.Metadata, currentIteration.Metadata, "No iteration body column or geometry is replaced.")
+            Assert.AreEqual("TABLE 5 2 0 1 1 0  ", oldIteration.Metadata)
+            Assert.AreEqual(EncodedHistoricalText("Iteration 1"), oldIteration.Cell(0, 0))
+            Assert.AreEqual(EncodedHistoricalText("Iteration 2"), oldIteration.Cell(0, 1))
+            Assert.AreEqual("NULL", currentIteration.Cell(0, 0), "The left row-label header is empty.")
+            Assert.AreEqual(EncodedHistoricalText("Iteration 1"), currentIteration.Cell(0, 1), "The only actual coefficient column is the first accepted step.")
+            successor(oldIteration.FirstCell) = "NULL"
+            successor(oldIteration.FirstCell + 1) = EncodedHistoricalText("Iteration 1")
+        End If
+        LinearBinomialRegressionFixture.AssertCapture(successor, actual, key)
+    End Sub
+
+    Private NotInheritable Class HistoricalCaptureTable
+        Public Metadata As String
+        Public FirstCell As Integer
+        Public RowCount As Integer
+        Public ColumnCount As Integer
+        Public Values As String()
+        Public Function Cell(row As Integer, column As Integer) As String
+            Return Values(row * ColumnCount + column)
+        End Function
+    End Class
+
+    Private Shared Function ReadHistoricalTables(lines() As String) As List(Of HistoricalCaptureTable)
+        Dim result As New List(Of HistoricalCaptureTable)
+        Dim index As Integer = 0
+        While index < lines.Length
+            If Not lines(index).StartsWith("TABLE ", StringComparison.Ordinal) Then
+                index += 1
+                Continue While
+            End If
+            Dim metadata = lines(index).Split(" "c), dimensions = lines(index + 1).Split(" "c)
+            Dim rows = Integer.Parse(metadata(1), CultureInfo.InvariantCulture), columns = Integer.Parse(metadata(2), CultureInfo.InvariantCulture)
+            Assert.AreEqual(rows, Integer.Parse(dimensions(0), CultureInfo.InvariantCulture))
+            Assert.AreEqual(columns, Integer.Parse(dimensions(1), CultureInfo.InvariantCulture))
+            Assert.IsTrue(rows > 0 AndAlso columns > 0 AndAlso index + 2 + rows * columns <= lines.Length)
+            result.Add(New HistoricalCaptureTable With {.Metadata = lines(index), .FirstCell = index + 2, .RowCount = rows,
+                .ColumnCount = columns, .Values = lines.Skip(index + 2).Take(rows * columns).ToArray()})
+            index += 2 + rows * columns
+        End While
+        Return result
+    End Function
+
+    Private Shared Function RequireSingleHistoricalTable(tables As List(Of HistoricalCaptureTable), matches As Func(Of HistoricalCaptureTable, Boolean), context As String) As HistoricalCaptureTable
+        Dim selected = tables.Where(matches).ToArray()
+        Assert.AreEqual(1, selected.Length, context)
+        Return selected(0)
+    End Function
+
+    Private Shared Function EncodedHistoricalText(value As String) As String
+        Return "String:" & Convert.ToBase64String(Encoding.UTF8.GetBytes(value))
+    End Function
+
     Public Shared Function FileName(key As String, culture As String) As String
         Return key.Replace("|", "-").Replace(" ", "") & "-" & If(culture = "", "iv", culture) & If(Environment.Version.Major < 5, "-net48", "") & ".txt"
     End Function
@@ -151,7 +241,7 @@ Public Class SurvivalWorkflowBaselines
                         End Using
                     End Using
                 End If
-                LinearBinomialRegressionFixture.AssertCapture(IO.File.ReadAllLines(file), actual, key)
+                SurvivalWorkflowFixture.AssertHistoricalCapture(IO.File.ReadAllLines(file), actual, key)
             Next
         Finally
             CultureInfo.CurrentCulture = saved

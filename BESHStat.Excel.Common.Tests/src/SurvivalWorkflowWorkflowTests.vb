@@ -82,7 +82,7 @@ Public Class SurvivalWorkflowWorkflowTests
                     actual = {"04A13-Core-NOT_GOLDEN", key, "CORE_FAILURE|" & ex.GetType().FullName}
                 End Try
                 Dim file = Path.Combine(RegressionWorkflowFixture.Root(), "evidence", "04A13", "baselines", SurvivalWorkflowFixture.FileName(key, culture))
-                LinearBinomialRegressionFixture.AssertCapture(IO.File.ReadAllLines(file), actual, key)
+                SurvivalWorkflowFixture.AssertHistoricalCapture(IO.File.ReadAllLines(file), actual, key)
             Next
         Finally
             CultureInfo.CurrentCulture = saved

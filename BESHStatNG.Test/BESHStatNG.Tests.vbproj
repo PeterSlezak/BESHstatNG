@@ -223,6 +223,9 @@
     <Compile Include="..\BESHStat.Core.Tests\src\Regression\Nb2InheritedDispatchTests.vb">
       <Link>src\Nb2InheritedDispatchTests.vb</Link>
     </Compile>
+      <Compile Include="..\BESHStat.Core.Tests\src\Regression\CoxSchoenfeldResidualTests.vb">
+        <Link>src\CoxSchoenfeldResidualTests.vb</Link>
+      </Compile>
       <Compile Include="..\BESHStat.Core.Tests\src\Regression\PriorWeightedGlmReferenceTests.vb">
         <Link>src\PriorWeightedGlmReferenceTests.vb</Link>
       </Compile>

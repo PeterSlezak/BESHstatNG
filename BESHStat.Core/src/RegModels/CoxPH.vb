@@ -55,7 +55,7 @@ End Enum
 '''        – Deviance residuals
 '''        – Anscombe residuals
 '''        – Schoenfeld residuals
-'''        – Scaled Schoenfeld residuals (as in R's cox.zph)
+'''        – Centered scaled Schoenfeld residuals (event count times model covariance times raw residual; no added beta)
 '''        – dfbeta and dfbetas influence diagnostics
 '''        – Cumulative hazard residuals
 '''   • Stratification support
@@ -181,6 +181,23 @@ Public Class CoxPH
         Me.pVarNames = varnames
         Me.pmaxIter = If(maxIter < 1, 100, maxIter)
         Me.pEps = If(eps < 0, 0.00000001, eps)
+    End Sub
+
+    ' An admitted fit owns its optional diagnostics independently of an earlier fit.
+    Private Sub ResetFitDiagnostics()
+        Me.pVarCovRobust = Nothing
+        Me.pScoreResiduals = Nothing
+        Me.pMartingaleResiduals = Nothing
+        Me.pDevianceResiduals = Nothing
+        Me.pSchoenfeldResiduals = Nothing
+        Me.pScaledSchoenfeldResiduals = Nothing
+        Me.pDfbeta = Nothing
+        Me.pScaledDfbeta = Nothing
+        Me.pCoxSnell = Nothing
+        Me.pLikelihoodDisplacement = Nothing
+        Me.pPHtestIdentity = Nothing
+        Me.pPHtestLog = Nothing
+        Me.pPHtestRank = Nothing
     End Sub
 
     Public Function wrapResiduals() As List(Of Object(,))
@@ -609,6 +626,8 @@ Public Class CoxPH
         ' Group by stratum
         Dim strataGroups = Me.pRecords.GroupBy(Function(r) r.Stratum).ToList()
         Me.pConverged = False
+        Me.ResetFitDiagnostics()
+        Dim completedIterations As Integer = 0
         Dim info(p - 1, p - 1) As Double   ' will hold Hessian at final iteration
         ReDim pIterationDetails(p + 1, Me.pmaxIter - 1) 'parameters + LL + LL change
 
@@ -705,6 +724,7 @@ Public Class CoxPH
                     Me.pIterationDetails(jj, pIterations) = beta(jj)
                 End If
             Next
+            completedIterations += 1
             If llDiff <= Me.pEps Then
                 Me.pConverged = True
                 Exit For
@@ -715,8 +735,8 @@ Public Class CoxPH
                                 $"Elapsed Time: {Math.Round(stopwatch.Elapsed.TotalSeconds, 2)}[s]   Iterations: {Me.pIterations + 1}   LogLikelihood change = {llDiff}")
             End If
         Next
-        If Me.pConverged Then ReDim Preserve Me.pIterationDetails(p + 1, Me.pIterations)
-        Me.pIterations += 1 'because it starts from zero
+        If completedIterations > 0 Then ReDim Preserve Me.pIterationDetails(p + 1, completedIterations - 1)
+        Me.pIterations = completedIterations
 
         ' one more evaluation of Hessian at final beta for covariance
         Dim finalScore(p - 1) As Double
@@ -1524,7 +1544,8 @@ Public Class CoxPH
     '''
     ''' where M_i is the martingale residual.
     '''
-    ''' Corresponds to residuals(fit, type="deviance") in R.
+    ''' Uses this model's baseline-plugin martingale exposure. For Efron
+    ''' ties this need not equal R's fractional-risk residual convention.
     ''' </summary>
     ''' <returns>
     ''' A dictionary mapping subject Index → Double(0), containing deviance 
@@ -1572,7 +1593,7 @@ Public Class CoxPH
     '''
     ''' They are used extensively for:
     '''   • proportional hazards assumption diagnostics
-    '''   • generating the scaled Schoenfeld residuals in cox.zph
+    '''   • generating the model's centered scaled Schoenfeld residuals
     '''
     ''' Non-event subjects receive residuals of NaN.
     '''
@@ -1669,24 +1690,27 @@ Public Class CoxPH
                         Next
                     Next
 
-                    ' For each tied event l = 0..d-1, apply fractional Efron risk
+                    ' Every event at this time shares the mean over the fractional
+                    ' Efron risk sets. Assigning a different fraction to each event
+                    ' would make its residual depend on tied-record input order.
+                    Dim expectedCovariates(p - 1) As Double
                     For l = 0 To d - 1
-                        Dim ev = events(l)
                         Dim frac As Double = l / Convert.ToDouble(d)
-
                         Dim denomL As Double = denom - frac * sumExpEvents
-
-                        Dim xbarL(p - 1) As Double
                         For k = 0 To p - 1
                             Dim numL = num(k) - frac * sumXExpEvents(k)
-                            xbarL(k) = numL / denomL
+                            expectedCovariates(k) += numL / denomL
                         Next
+                    Next
+                    For k = 0 To p - 1
+                        expectedCovariates(k) /= Convert.ToDouble(d)
+                    Next
 
+                    For Each ev In events
                         Dim vec = New Double(p - 1) {}
                         For k = 0 To p - 1
-                            vec(k) = ev.Covariates(k) - xbarL(k)
+                            vec(k) = ev.Covariates(k) - expectedCovariates(k)
                         Next
-
                         result(ev.Index) = vec
                     Next
                 End If
@@ -1696,12 +1720,12 @@ Public Class CoxPH
     End Function
 
     ''' <summary>
-    ''' Computes scaled Schoenfeld residuals for Cox PH, matching the output
-    ''' used in R's cox.zph proportional hazards test.
+    ''' Computes centered scaled Schoenfeld residuals for Cox PH.
+    ''' Unlike R's displayed scaledsch values, these do not add beta.
     '''
-    ''' Scaled Schoenfeld residuals are defined as:
-    ''' 
-    '''     r_i* = V(β)^{-1} * r_i
+    ''' The existing scaling is:
+    '''
+    '''     r_i* = nEvents * V(β) * r_i
     ''' 
     ''' where:
     '''     V(β) = covariance matrix of β (model-based)
@@ -2415,23 +2439,12 @@ Public Class CoxPH
     End Function
 
     ''' <summary>
-    ''' Tests the proportional hazards assumption using a score test
-    ''' based on scaled Schoenfeld residuals (Grambsch–Therneau/cox.zph style).
-    '''
-    ''' For each covariate j:
-    '''   - Extract scaled Schoenfeld residuals z_{ij} at each event time t_i
-    '''   - Apply a time transform g(t_i)  (default: "rank")
-    '''   - Compute the correlation ρ_j between z_{ij} and g(t_i)
-    '''   - Test H0: slope = 0  via χ² = m * ρ_j²  with 1 df,
-    '''     where m is the number of events.
-    '''
-    ''' A global test is formed by summing the per-variable χ² statistics,
-    ''' with df equal to the number of covariates.
-    '''
-    ''' Notes:
-    '''   • This uses the existing ComputeScaledSchoenfeld() method.
-    '''   • Small numerical differences vs R's cox.zph are expected because
-    '''     we use a simpler time transform ("rank") instead of "km".
+    ''' Computes the existing marginal scaled-Schoenfeld time diagnostics.
+    ''' For centered transformed event times g and scaled residuals z, each
+    ''' statistic is (sum(g*z))^2 / (sum(g^2)*naiveCov(j,j)*eventCount).
+    ''' The global statistic sums the marginal statistics. Default ranks are
+    ''' first-occurrence event-only ranks. This is not the cox.zph joint
+    ''' score-information test; its inferential calibration remains distinct.
     ''' </summary>
     ''' <param name="timeTransform">
     '''   Time transform to use: "rank", "log", or "identity".
