@@ -20,6 +20,7 @@ Public Class StatisticalPlotDataAdapterTests
         Dim groups As Double()() = {New Double() {5, 1, 3, 3}, New Double() {0, 2, 3}}
         Dim old As New RocDataReference(groups, {"a", "b"}), actual As New graphics.ROC(groups, {"a", "b"})
         For Each alpha In {0.05, 0.1}
+            old = New RocDataReference(groups, {"a", "b"}) ' Fresh first-call oracle; the shipping accumulator is per calculation.
             old.compute(alpha) : actual.compute(alpha)
             GraphicsFoundationsCompatibilityTests.EqualValues({old.pAUC, old.pseAUC, old.pPvalue, old.pdelongSE},
                 {Value(Of Double)(actual, "pAUC"), Value(Of Double)(actual, "pseAUC"), Value(Of Double)(actual, "pPvalue"), Value(Of Double)(actual, "pdelongSE")})
@@ -27,6 +28,7 @@ Public Class StatisticalPlotDataAdapterTests
                 GraphicsFoundationsCompatibilityTests.EqualValues(Value(Of Double())(old, name), Value(Of Double())(actual, name))
             Next
             Assert.AreEqual(2, actual.wrapResults().Count)
+            Assert.AreEqual(4604930618986332160L, BitConverter.DoubleToInt64Bits(Value(Of Double)(actual, "pAUC")), "Independent9/12 pair-count AUC")
             GraphicsFoundationsCompatibilityTests.Record("WINDOWS-ROC-" & alpha, {old.pAUC, old.pseAUC, old.pPvalue, old.pdelongSE}, {Value(Of Double)(actual, "pAUC"), Value(Of Double)(actual, "pseAUC"), Value(Of Double)(actual, "pPvalue"), Value(Of Double)(actual, "pdelongSE")})
         Next
         Dim invalid As Double()() = {New Double() {1}, New Double() {2, 3}}
@@ -90,9 +92,16 @@ Public Class StatisticalPlotDataAdapterTests
         Dim scatter = DirectCast(Activator.CreateInstance(GetType(graphics.ScatterPlotMatrix), BindingFlags.Instance Or BindingFlags.Public Or BindingFlags.NonPublic,
             Nothing, New Object() {data, New String() {"a", "a"}, Nothing, 0.4}, Nothing), graphics.ScatterPlotMatrix)
         scatter.settingInputs(False, True) : scatter.transformData()
-        Dim old As New ScatterNormalizationReference With {.pData = data, .n = 3, .p = 2, .pbDisplayRegLines = True}
+        Dim old As New ScatterNormalizationReference With {.pData = data, .n = 3, .p = 2, .pMargin = 0.4, .pbDisplayRegLines = True}
         old.transformData()
-        Assert.AreEqual(0.1, Value(Of Double)(scatter, "pMargin"))
+        Assert.AreEqual(0.4, Value(Of Double)(scatter, "pMargin"))
+        Dim independent As Double(,) = {{0.23333333333333334, 0.8}, {0.2, 0.7166666666666667}, {0.3, 0.7}}
+        Dim scaled = Value(Of Double(,))(scatter, "ScaledData")
+        For i = 0 To 2
+            For j = 0 To 1
+                Assert.AreEqual(independent(i, j), scaled(i, j), 2.0E-12, "Caller margin affine normalization retains source order")
+            Next
+        Next
         GraphicsFoundationsCompatibilityTests.EqualValues(GraphicsFoundationsCompatibilityTests.Flat(old.ScaledData), GraphicsFoundationsCompatibilityTests.Flat(Value(Of Double(,))(scatter, "ScaledData")))
         GraphicsFoundationsCompatibilityTests.EqualValues(old.x_regline, Value(Of Double())(scatter, "x_regline"))
         GraphicsFoundationsCompatibilityTests.EqualValues(old.y_regline, Value(Of Double())(scatter, "y_regline"))

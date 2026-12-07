@@ -112,9 +112,17 @@ Public Class UdfInputPolicyTests
             Assert.IsTrue(UdfScalarChoice.TryFiniteText("1,5", value))
             Assert.AreEqual(15.0, value) ' Invariant thousands interpretation precedes current culture.
             Dim binary As Integer = 99
-            Assert.IsTrue(UdfScalarChoice.TryBinary(0.75, Nothing, binary))
-            Assert.AreEqual(0, binary)
-            Assert.ThrowsException(Of OverflowException)(Sub() UdfScalarChoice.TryBinary(1.0E+20, Nothing, binary))
+            ' Historical method name: optional integers still truncate; binary status does not.
+            For Each rejected In {0.75R, -1.0R, 2.0R, 1.0E+20R, Double.NaN, Double.PositiveInfinity, Double.NegativeInfinity}
+                Assert.IsFalse(UdfScalarChoice.TryBinary(rejected, Nothing, binary))
+                Assert.AreEqual(-1, binary)
+            Next
+            For Each accepted In {0.0R, 1.0R}
+                Assert.IsTrue(UdfScalarChoice.TryBinary(accepted, Nothing, binary))
+                Assert.AreEqual(CInt(accepted), binary)
+            Next
+            Assert.AreEqual(-1, UdfScalarChoice.OptionalInteger(-1.9R, 7))
+            Assert.ThrowsException(Of OverflowException)(Sub() UdfScalarChoice.OptionalInteger(Double.MaxValue, 0))
             Dim whole As Integer = 77
             Assert.IsFalse(UdfScalarChoice.TryWholeNumber(0.75, whole))
             Assert.AreEqual(0, whole)

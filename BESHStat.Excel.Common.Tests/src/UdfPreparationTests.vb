@@ -106,8 +106,14 @@ Public Class UdfPreparationTests
     <TestMethod>
     Public Sub ScalarChoicesRetainTruncationAndDistinctBooleanRules()
         Dim binary As Integer
-        Assert.IsTrue(UdfScalarChoice.TryBinary(0.75, Nothing, binary))
+        Assert.IsFalse(UdfScalarChoice.TryBinary(0.75, Nothing, binary))
+        Assert.AreEqual(-1, binary)
+        Assert.IsTrue(UdfScalarChoice.TryBinary(Nothing, True, binary))
+        Assert.AreEqual(1, binary)
+        Assert.IsTrue(UdfScalarChoice.TryBinary(Nothing, False, binary))
         Assert.AreEqual(0, binary)
+        Assert.IsFalse(UdfScalarChoice.TryBinary(0.75, True, binary), "A present invalid numeric value cannot fall through to a Boolean alternative.")
+        Assert.AreEqual(-1, binary)
         Assert.AreEqual(-1, UdfScalarChoice.OptionalInteger(-1.9, 7))
         Assert.IsTrue(UdfScalarChoice.OptionalBoolean("yes", False))
         Assert.IsFalse(UdfScalarChoice.OptionalBoolean("unknown", False))

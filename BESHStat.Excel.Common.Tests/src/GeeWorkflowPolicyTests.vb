@@ -196,8 +196,9 @@ Public Class GeeWorkflowPolicyTests
     <TestMethod>
     Public Sub ExistingValidStartFailureAndInsufficientDataRemainTruthful()
         Dim r = Request("Gaussian|Identity|Independence|Robust|start"), fit = r.CreateCoreModel()
-        Dim ex = Assert.ThrowsException(Of NullReferenceException)(Sub() fit.Fit(True))
-        Assert.IsTrue(ex.StackTrace.Contains("EstimateQIC"))
+        ' Historical name retained: valid supplied starts now initialize the QIC reference.
+        fit.Fit(True)
+        AssertSuppliedGaussianIndependenceReference(r, fit)
         Dim empty = GeeReportPolicy.Compose(r, New List(Of ResultTable), Nothing, Nothing, Nothing, Nothing)
         Assert.AreEqual(AnalysisDocumentStatus.Failed, empty.Document.Status)
         Dim shortMean As New RegressionRequest(RegressionAnalysisKind.GeneralizedLinearModel, "y",
@@ -205,6 +206,57 @@ Public Class GeeWorkflowPolicyTests
         Dim intent = GeeWorkflowPolicy.Project(shortMean, New GeeClusterVector("cluster", {"a"}, {17}))
         Assert.IsTrue(intent.Validation.Diagnostics.Any(Function(d) d.Code = "gee.data.insufficient"))
         Assert.ThrowsException(Of ArgumentException)(Sub() intent.CreateCoreModel())
+    End Sub
+
+    Public Shared Sub AssertSuppliedGaussianIndependenceReference(intent As GeeWorkflowIntent, fit As GEE)
+        ' Independently solved closed-form OLS on the unchanged 48 rows, y-offset;
+        ' cluster-score sandwich and unscaled independence bread. Weights are echoed.
+        ' Frozen budgets: 1e-10 coefficients/covariance/predictions/QL; 1e-9 QIC.
+        Dim beta() As Double = {2.0898764706156014R, 0.27383224968781567R}
+        Dim robust(,) As Double = {{0.000280423323927525R, -0.0003000426340523333R},
+                                  {-0.0003000426340523333R, 0.0003785070938163907R}}
+        Dim naive(,) As Double = {{0.0003764171705529292R, -0.00025247144062941717R},
+                                 {-0.00025247144062941717R, 0.00033662858750588954R}}
+        CollectionAssert.AreEqual(New Double() {2.0R, 0.3R}, fit.startParams)
+        CollectionAssert.AreEqual(New Double() {2.0R, 0.3R}, intent.MeanRequest.Primary.InitialValues)
+        Assert.AreEqual(48, fit.Nobs) : Assert.AreEqual(12, fit.NoGroup)
+        Assert.IsFalse(fit.UseP) : Assert.AreEqual(0.1R, fit.results.alpha)
+        For j = 0 To 1
+            Assert.AreEqual(beta(j), fit.results.Coeffs_est(j), 0.0000000001R)
+            Assert.AreEqual(Math.Sqrt(robust(j, j)), fit.results.Coeffs_SEs(j), 0.0000000001R)
+        Next
+        Dim currentRobust = fit.GetParameterCovarianceMatrix("Robust"), currentNaive = fit.GetParameterCovarianceMatrix("Naive")
+        For i = 0 To 1
+            For j = 0 To 1
+                Assert.AreEqual(robust(i, j), currentRobust(i, j), 0.0000000001R)
+                Assert.AreEqual(naive(i, j), currentNaive(i, j), 0.0000000001R)
+            Next
+        Next
+        For Each expected In New KeyValuePair(Of String, Double)() {
+            New KeyValuePair(Of String, Double)("Scale", 0.008979052323881584R),
+            New KeyValuePair(Of String, Double)("Quasi Likelihood", -0.215497255773158R),
+            New KeyValuePair(Of String, Double)("QICu", 4.430994511546316R),
+            New KeyValuePair(Of String, Double)("QIC", 0.4553405891658268R)}
+            Dim row = Array.IndexOf(fit.results.ModelTableLabels, expected.Key)
+            Assert.IsTrue(row >= 0, expected.Key)
+            Assert.AreEqual(expected.Value, CDbl(fit.results.ModelTableVals(row, 0)), If(expected.Key.StartsWith("QIC", StringComparison.Ordinal), 0.000000001R, 0.0000000001R), expected.Key)
+        Next
+        Dim report = GeeWorkflowPolicyTests.Report(intent, fit), data = intent.MeanRequest.Primary.Data
+        Assert.AreEqual(RegressionConvergence.Converged, report.Convergence)
+        Assert.AreEqual(AnalysisDocumentStatus.Succeeded, report.Document.Status)
+        Assert.IsTrue(fit.FullRankRobustJointInferenceAvailable)
+        CollectionAssert.AreEqual(intent.MeanRequest.Primary.RowIds, report.Rows.RowIds)
+        CollectionAssert.AreEqual(intent.MeanRequest.Weights.Values, report.ObservationWeights)
+        Assert.IsFalse(report.Rows.RowIds.Any(Function(id) New Integer() {22, 35, 51}.Contains(id)))
+        Dim fitted = report.Rows.Fitted, rawResidual = fit.RawResiduals
+        For i = 0 To 47
+            Dim predicted = beta(0) + beta(1) * data(i, 1) + intent.MeanRequest.Offset.Values(i)
+            Assert.AreEqual(predicted, fitted(i, 0), 0.0000000001R)
+            Assert.AreEqual(data(i, 0) - predicted, rawResidual(i), 0.0000000001R)
+        Next
+        Assert.AreEqual(49, report.Rows.Residuals.GetLength(0))
+        Assert.AreEqual(6, report.Rows.Residuals.GetLength(1))
+        SameTables(fit.wrapResults(), report.LegacyTables())
     End Sub
 
     <TestMethod>

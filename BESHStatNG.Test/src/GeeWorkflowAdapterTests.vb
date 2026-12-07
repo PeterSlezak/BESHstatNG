@@ -36,10 +36,25 @@ Public Class GeeWorkflowAdapterTests
                 CollectionAssert.AreEqual(raw.OffsetData, intent.MeanRequest.Offset.Values)
                 CollectionAssert.AreEqual(raw.WeightData, intent.MeanRequest.Weights.Values)
                 Dim fit = intent.CreateCoreModel()
-                If key.EndsWith("|start", StringComparison.Ordinal) Then
-                    Assert.ThrowsException(Of NullReferenceException)(Sub() fit.Fit(True)) : Continue For
+                If key.EndsWith("|limit", StringComparison.Ordinal) Then
+                    Dim ex = Assert.ThrowsException(Of InvalidOperationException)(Sub() fit.Fit(False))
+                    Assert.AreEqual("GEE independence reference fit did not converge; QIC cannot be initialized.", ex.Message)
+                    Assert.IsFalse(fit.FullRankRobustJointInferenceAvailable)
+                    Dim joint(,) As Double = {{17.0R}}
+                    Assert.IsFalse(fit.TryGetFullRankRobustJointCovariance(joint)) : Assert.IsNull(joint)
+                    For Each covariance In {"Robust", "Naive", "Bias Reduced"}
+                        Assert.IsNull(fit.GetParameterCovarianceMatrix(covariance))
+                    Next
+                    Assert.IsNull(fit.results.Coeffs_est) : Assert.IsNull(fit.PredictedResponses)
+                    Assert.IsNull(fit.LinearPredictors) : Assert.IsNull(fit.AllResiduals)
+                    Dim unavailable = GeeReportPolicy.Compose(intent, New List(Of ResultTable), Nothing, Nothing, Nothing, Nothing)
+                    Assert.AreEqual(AnalysisDocumentStatus.Failed, unavailable.Document.Status)
+                    Assert.AreEqual(RegressionConvergence.Unknown, unavailable.Convergence)
+                    Assert.IsNull(unavailable.Rows.Fitted) : Assert.IsNull(unavailable.Rows.Residuals)
+                    Continue For
                 End If
-                fit.Fit(False)
+                fit.Fit(key.EndsWith("|start", StringComparison.Ordinal))
+                If key.EndsWith("|start", StringComparison.Ordinal) Then GeeWorkflowPolicyTests.AssertSuppliedGaussianIndependenceReference(intent, fit)
                 Dim residuals = GeeReportPolicy.Residuals(intent, fit.AllResiduals)
                 Dim report = Global.BESHStatNG.Excel.Common.GeeReportPolicy.Compose(intent, fit.wrapResults(), fit.PredictedResponses, residuals,
                     fit.ObservedResponses, fit.ObservationWeights, fit.WorkingCorrelationMatrix)
