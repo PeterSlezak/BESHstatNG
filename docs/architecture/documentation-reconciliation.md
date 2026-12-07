@@ -55,3 +55,9 @@ acceptance/authorization; 87 receives preflight/provenance findings, not new wor
 ## Later 04A.83 GEE fit-state and reference reconciliation
 
 The separately authorized83candidate repairs proven admitted-fit cache ownership and documents actual unweighted/intercept/warning behavior. The [GEE architecture](gee-fit-state-and-reference.md) and maintained JSON overlay preserve all original72rows,91backlog identities and historical counts. All120GEE snapshot executions retain honest named-field dispositions and active guards; supported current fields, old topology, missing physical-source history and unmatched association/repair references are distinct. Eight old supplied-start guards stay with84. No original72acceptance, stopped48closure, native execution or accepted counter advance is implied.
+
+## NB2 reference and prospective assertion reconciliation
+
+The84 layer distinguishes significance alpha from estimated dispersion, conditional expected from joint observed inference, weighted likelihood from calibrated sampling inference, and rejected requests from admitted unavailable terminal states. See [NB2 references and terminal state](nb2-reference-and-terminal-state.md). Original observational fixtures and all historical raw captures remain immutable; prospective tests are individually supported successors/additions. The direct shared fixture drops a requested offset through base dispatch, while the correctly typed intent retains it; no common numerical oracle or whole-snapshot reblessing hides that difference. Shared-fixture repair/availability/weight policy remain owner decisions with explicit85 cross-impacts.
+
+Current acceptance is81/87 and121/238 for accepted83;84 remains owner-review pending. Final managed26150/25930 PASS/220 FAIL and exact compiler/source/assembly/IL evidence are separate from native certification. Native and stopped48 gates are unchanged.

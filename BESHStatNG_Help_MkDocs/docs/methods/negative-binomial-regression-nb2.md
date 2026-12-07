@@ -403,3 +403,9 @@ out <- data.frame(
 - [Generalized Linear Models (GLM)](generalized-linear-models-glm.md)
 - [Zero-Inflated Poisson Regression](zero-inflated-poisson-regression.md)
 - [Home](../index.md)
+
+## Managed route qualification
+
+The correctly typed NB2 Common request and worksheet-fit routes retain the requested fixed log-mean offset. A historical shared test fixture instead calls `data()` through a base GLM variable; the current bounded NB2 worker then receives zero offsets despite a nonzero request. Its independently verified effective zero-offset fit is a different model from the intended offset fit. Repairing that shared fixture or expanding the inherited-call contract requires a separate owner decision. This qualification does not change worksheet acceptance, activate a new route or certify native input delivery.
+
+The coefficient table uses conditional expected information and plug-in dispersion; joint observed information remains a separate supplemental report. Arbitrary likelihood powers are not automatically calibrated sampling or frequency weights. Original frozen report snapshots, ambiguous historical iteration rows, unavailable AICc/null-refitted LR inference and source candidate/Windows exposure remain qualified even where current named numerical fields have independent support.

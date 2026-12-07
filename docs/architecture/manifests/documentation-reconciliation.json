@@ -84439,6 +84439,34 @@
       "87": "Brittle provenance/fixture roots and duplicate routes recorded only"
     },
     "accepted_counters": "81/87;121/238;84 forecast82/87 and122/238 only on acceptance",
-    "stopped48": "P=NO,N1=NO GO,N2=NO,C2 UNMET,C3 UNAPPROVED/NOT_GOLDEN,S0/S1 UNPROVEN,S2 DENY,MayRunNative=False,N1/N2 NOT_RELEASED_NOT_EXECUTED"
+    "stopped48": "P=NO,N1=NO GO,N2=NO,C2 UNMET,C3 UNAPPROVED/NOT_GOLDEN,S0/S1 UNPROVEN,S2 DENY,MayRunNative=False,N1/N2 NOT_RELEASED_NOT_EXECUTED",
+    "final_managed": {
+      "source_commit": "12c41a348e7dcf8ae364a68d33f2ad538aea20d6",
+      "source_tree": "c084c0fd1bbb587e71124ffe69d441750def40e0",
+      "total": 26150,
+      "PASS": 25930,
+      "retained_FAIL": 220,
+      "new_PASS": 74,
+      "assigned_obsolete_to_PASS": 39,
+      "assigned_retained_FAIL": 12,
+      "missing": 0,
+      "unexplained_new_failure": 0,
+      "retirements": 0,
+      "all220_messages_exact": true,
+      "exact_framework_stack_pairs": 2
+    },
+    "base_dispatch_offset": {
+      "status": "POLICY_OWNER_DECISION_REQUIRED",
+      "actual": "Base GLM.data bypasses subclass requested-offset flag; selected NB2 mean receives zero offsets although original request is nonzero",
+      "reference": "Separate independent zero-offset diagnostic; intended typed offset reference is unchanged",
+      "scope": "Four direct84 frozen identities; a shared-fixture change also affects four mixedNB2 identities assigned85",
+      "alternatives": [
+        "Separately reviewed typed NB2 fixture successor",
+        "Separate broader inherited/base request contract repair"
+      ],
+      "repair": "NOT_IMPLEMENTED"
+    },
+    "compiled_equivalence": "27621 shipping method signatures/full bodies exact; PE differences confined to explicit commit/version/MVID/debug provenance, not DLL byte equivalence",
+    "final_docs_overlay": "Compiled inputs unchanged from12c41a34; no documentation-only full-census rerun"
   }
 }

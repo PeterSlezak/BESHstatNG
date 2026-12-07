@@ -1,6 +1,6 @@
 # Factor Analysis
 
-Factorability output retains determinant, KMO, Bartlett statistic/df/p and RMSR identities. Undefined/singular diagnostics retain their existing method-specific availability rules. Windows UDF presentation may format a small p-value as text; this does not change the underlying Common numeric diagnostic. Factor scores and communalities preserve source row order.
+Factorability output retains determinant, KMO, Bartlett statistic/df/p and RMSR identities. Undefined/singular diagnostics retain their existing method-specific availability rules. Windows UDF presentation may format a small p-value as text; this does not change the underlying Common numeric diagnostic. Factor scores preserve observation/source row order; communalities preserve variable order.
 
 **Windows workflow and availability.** The Windows defaults remain Principal Axis, squared multiple correlations, error on missing values, Varimax and regression scores. The initial retention selection is two fixed factors; eigenvalue and cumulative-variance choices retain their existing Core boundaries and percentage units. The Data sheet retains the clustering-style `OriginalRow` header. Reports and the scree/2D/3D loading plot requests preserve their existing order; unsupported dimensions remain subject to the existing renderer guards. These dialog/chart workflows are not yet available in an Office.js/Excel Online add-in; portable contract tests do not provide a task-pane command.
 
