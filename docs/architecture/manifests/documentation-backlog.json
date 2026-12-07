@@ -2394,5 +2394,46 @@
       "unchanged": "Original120failures/eight84guards/remaining science/weights/intercept/publication-policy/native/stopped48/history limits; no assertion retirement or reblessing.",
       "evidence": ".beshstat-review/04A83/covariance-publication-guard-20261207/FEATURE_REPORT.md"
     }
+  },
+  "owner_acceptance_20261207": {
+    "accepted": "83 including covariance-publication correction; no new native observation",
+    "commit": "c92e04d33c85dd8fe94c85a152f02ad825dad5e5",
+    "counters": "81/87;121/238",
+    "supersedes": "Historical83 pending and80/87,120/238 layer below; original evidence retained"
+  },
+  "nb2_reference_restoration": {
+    "status": "SOFTWARE_OWNER_REVIEW_PENDING",
+    "entry": "c92e04d33c85dd8fe94c85a152f02ad825dad5e5",
+    "documentation": "docs/architecture/nb2-reference-and-terminal-state.md",
+    "assigned_observations": 51,
+    "entry_identities": 26076,
+    "entry_outcomes": {
+      "PASS": 25817,
+      "retained_FAIL": 259
+    },
+    "entry_nature": "83 complete plus correction overlay, not fresh full run",
+    "fresh_entry_selected": {
+      "PASS": 54,
+      "FAIL": 51
+    },
+    "production_change": "XML documentation only; executable numerics/admission/geometry/export signatures unchanged",
+    "original_fixtures": "Immutable; four NB2 supplied hashes authenticate exact CRLF representation of canonical LF bytes",
+    "assertion_policy": "Only individually proved obsolete clauses; original identities and remaining meaningful clauses retained, no tolerance weakening",
+    "historical_extended_nb2": "12 active failures retained; named scientific/projection evidence is prospective and does not rebless snapshots",
+    "scientific_method": "Independent base R dnbinom likelihood/analytic-score roots, conditional expected and separate joint observed information, exact integer/binomial/pair/matrix/moment references",
+    "open": [
+      "NONSHIPPING NB2 labels versus existing Windows exposure",
+      "Arbitrary weight calibration and availability policy",
+      "Whole historical extended snapshot successor owner election",
+      "GEE effective association/joint refit references and warning/weight/intercept policy",
+      "Native and matching loadable XLL NOT_RUN"
+    ],
+    "handoff": {
+      "85": "Mixed regression/survival/MMRM science unchanged",
+      "86": "Layout/precision unchanged",
+      "87": "Brittle provenance/fixture roots and duplicate routes recorded only"
+    },
+    "accepted_counters": "81/87;121/238;84 forecast82/87 and122/238 only on acceptance",
+    "stopped48": "P=NO,N1=NO GO,N2=NO,C2 UNMET,C3 UNAPPROVED/NOT_GOLDEN,S0/S1 UNPROVEN,S2 DENY,MayRunNative=False,N1/N2 NOT_RELEASED_NOT_EXECUTED"
   }
 }

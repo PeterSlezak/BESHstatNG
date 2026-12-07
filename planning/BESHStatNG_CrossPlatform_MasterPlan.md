@@ -1,12 +1,12 @@
 # BESHStatNG — Cross-platform development master plan
 
-**7 December 2026 owner-authorized 04A.83 candidate:** Actual main `a8c62af0` includes accepted GH performance `3a769a7b`; the separate current owner instruction authorizes83 only. [83 status](BATCH_04A83_STATUS.md) records bounded implementation and review-pending evidence. Revision2.32, accepted80/87 and120/238 counters remain unchanged;81/87 and121/238 are acceptance-only forecasts. No84–87/74 activation or new native certification.
+**7 December 2026 owner-confirmed acceptance and 04A.84 authorization:** Actual entry main `c92e04d33c85dd8fe94c85a152f02ad825dad5e5` (tree `96fcff42a8381aef2a29bbe17cdcb83e7793296a`) contains accepted 83 and its covariance-publication correction, as well as accepted GH performance. Accepted progress is **81/87 Phase 04A (93.1%) / 121/238 overall (50.8%)**. Only [84](BATCH_04A84_STATUS.md) is authorized and remains review pending; 82/87 and 122/238 are forecasts conditional on future owner acceptance. Revision 2.32 and the sequence 84→85→86→87→74 remain controlling. Merge confirmation supplies no new native observation.
 
 **Revision 2.32 · 4 December 2026 · Add five post-04A.76 scientific-quality and test-rationalization batches (04A.83–87); synchronize current status, detailed roadmap and formal exit dependencies. 238 total / 87 in 04A.**
 
 ## A. Current status and authority
 
-**Current 6 December 2026 layer.** Actual main is the owner-requested integrated
+**Historical 6 December 2026 layer.** Actual main is the owner-requested integrated
 correction `d543e801e6fe61c50799d4ff930c09abea32dfdd`, containing reviewed76.
 The owner confirms representative native success of base76 and its six-group GH
 correction. Base76 is counted once: **80/87 (92.0%) / 120/238 (50.4%)**.
@@ -18,7 +18,7 @@ Only that supplement is authorized here;83-87 and74 remain separately gated.
 
 Revision 2.30 updated the actual canonical Revision 2.29 and added 04A.77–82; Revision 2.31 synchronized the detailed index (233 total / 82 in 04A). Revision 2.32 preserves all 233 existing numbered identities and original prerequisites, adding exactly 04A.83–87 and the named post-76 sequencing/exit dependencies. The source of this expansion is the 4 December managed test failure and duplication review, not a reopening of 04A.48. The original 2.12 technical requirements remain controlling except where explicit later owner decisions change a named scope. Section D governs prospective sequence and scope; a historical checkmark is not native, scientific-golden or release approval. No implementation or Git action is performed by this planning document.
 
-**Current position:** software integration includes 04A.49–73 and75–82, with stopped48 excluded. Supplemental SW tail, constant-data, conditional mid-p, integer-token and GH corrections add no numbered milestone. [73 status](BATCH_04A73_STATUS.md) and [typed output contracts](../docs/architecture/typed-output-contracts.md) retain the additive transport boundary and deferred host checks. Base76 and its GH correction are integrated; the new GH performance supplement remains review-pending. Planned83–87 each require separate owner authorization and review/merge, followed by74. Neither supplement advances acceptance counters.
+**Current position:** software integration includes 04A.49–73 and75–83, with stopped48 excluded. Supplemental SW tail, constant-data, conditional mid-p, integer-token, GH and covariance-publication corrections add no numbered milestone. [83 status](BATCH_04A83_STATUS.md) and [typed output contracts](../docs/architecture/typed-output-contracts.md) retain open scientific and native qualifications. 84 is authorized for independent NB2 restoration and narrowly proved obsolete-test corrections; 85–87 and formal74 require separate authorization. No additional policy, activation or native certification is inferred.
 
 | Measure | Count / classification |
 |---|---:|
@@ -33,11 +33,12 @@ Revision 2.30 updated the actual canonical Revision 2.29 and added 04A.77–82; 
 | Historical conservative acceptance subtotal (not final present-day acceptance count) | 87 |
 | 04A.49–73,75,77–82 later software implementation/integration milestones | 32 |
 | 04A.48 stopped incomplete | 1 |
-| 04A remaining review-pending/planned implementation/exit batches (excluding 48) | 7 |
+| 04A.83 owner-accepted software milestone | 1 |
+| 04A remaining review-pending/planned implementation/exit batches (excluding 48) | 6 |
 | Phases 05–13 future roadmap | 111 |
-| **Overall implementation progress** | **120/238 (50.4%)** |
-| **Phase 04A implementation progress** | **80/87 (92.0%)** |
-| Phase 04A remaining dispositions, including stopped 48 | 8 |
+| **Overall implementation progress** | **121/238 (50.8%)** |
+| **Phase 04A implementation progress** | **81/87 (93.1%)** |
+| Phase 04A remaining dispositions, including stopped 48 | 7 |
 
 The 4 December layer counted32 later software milestones once each; corrective commits and overlapping test runs are not additional numbered batches. Corrected73 advances the accepted numerator once; the five-batch expansion retains denominators87 and238. That dated forecast became80/87 Phase04A and120/238 overall after owner-requested integration and confirmation, as recorded in the 6 December layer below. These counts do not constitute scientific, native, Office or release readiness. Stopped48 remains incomplete and requires explicit owner disposition before formal exit; no new campaign is authorized. The prior 29 November65/82 and105/233 summaries and the 3 December78/82 and118/233 totals remain dated planning history.
 
@@ -250,7 +251,7 @@ no new numbered acceptance or83 authorization is inferred.
 
 ### 04A.83–87 — Additional scientific-quality and test-maintenance charter
 
-**Current status: 04A.83 SOFTWARE_OWNER_REVIEW_PENDING under the separate7December instruction;04A.84–87 remain PLANNED_NOT_STARTED.** These are new official numbered Phase 04A batches, not extra 04A.72 or 04A.73 corrections. Start only after the owner accepts and merges 76, with a separate bounded prompt/branch and review/merge per batch. Do not start implementation on the strength of the plan alone. Keep 76 narrowly focused on its original Dunnett/Hsu performance charter; use its actual benchmark results in 87.
+**Current status: 04A.83 accepted, including covariance publication; 04A.84 authorized and SOFTWARE_OWNER_REVIEW_PENDING; 04A.85–87 remain PLANNED_NOT_STARTED.** These are new official numbered Phase 04A batches, not extra 04A.72 or 04A.73 corrections. Start only after the owner accepts and merges 76, with a separate bounded prompt/branch and review/merge per batch. Do not start implementation on the strength of the plan alone. Keep 76 narrowly focused on its original Dunnett/Hsu performance charter; use its actual benchmark results in 87.
 
 #### Failure routing and accounting (planning baseline, not targets for test removal)
 

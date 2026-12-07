@@ -1,5 +1,7 @@
 # 04A.83 — GEE fit state and scientific evidence
 
+Owner acceptance overlay, 7 December 2026: corrected commit `c92e04d3` is integrated into actual main with original reviewed `dd77ac84` as parent. The following candidate/correction sections are dated evidence history. Accepted progress now counts83 once: 81/87 and121/238. The 120 historical GEE failures and unresolved association/reference/native qualifications persist. The separate84 instruction authorizes supplied-start expectation reconciliation only; no new weight/intercept warning or mathematical policy is elected.
+
 Software-owner review pending; final sealed private receipt determines completed validation status. Entry main a8c62af0d7231696449f1bdaf9890e90c96a78ec includes authenticated GH performance3a769a7b/tree90fab99d, correctiond543, original76eb9fde31 and corrected73f7a431b9. Main/owner VersionAttributes, private configuration, historical deletions and unrelated worktrees are preserved. No native execution of the latest GH supplement is inferred from integration.
 
 The complete fresh entry reproduces26,006 identities:25,747PASS/259retainedFAIL. Scope is owning-Core admitted-fit convergence/covariance/cache repair and named-field scientific reconciliation of120GEE observations; original snapshot tests and their failures remain active. New lifecycle, independent Gaussian covariance, weight/diagnostic and actual report/UDF projection tests are prospective coverage. No84start guards, statistical policies, schema, exports or framework targets change.

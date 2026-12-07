@@ -1,5 +1,9 @@
 # Negative Binomial Regression (NB2)
 
+Managed reference restoration distinguishes reporting significance from dispersion: `settingInputs(0.05, 200, epsilon)` requests 95% coefficient intervals; it does not set NB dispersion. A separate valid alpha of0.03 requests97% intervals without changing the mean, dispersion or p-values. The original80-row reference CSVs remain immutable; their historical finite AICc is superseded only by the explicit current unavailable status. Independent likelihood roots and covariance/residual checks do not certify native execution or global optimality.
+
+A rejected pre-admission request preserves an earlier completed terminal packet where the API promises that behavior. An admitted failed, interrupted or cancelled refit discards the terminal packet; selected result queries fail until a successful retry. The worksheet fit registers a handle only after completion, and dropped/unknown handles return `#N/A`. A completed current handle supplies detached output copies. No partial NB2 candidate is published as converged.
+
 **Includes:** Negative Binomial (NB2) regression, Overdispersion parameter (estimated), categorical factors, polynomial terms, continuous and categorical-factor interactions, optional starting values, optional offset/weights, covariance matrix, residuals.  
 **Purpose:** Model overdispersed count outcomes using an NB2 variance function.
 

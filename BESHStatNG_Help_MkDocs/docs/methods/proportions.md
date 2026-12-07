@@ -1,5 +1,7 @@
 # Proportions
 
+Paired inputs are disjoint first-only, second-only and both counts within total N. For N=100 and counts20,15,40, the table is[[25,20],[15,40]], the marginals are0.60 and0.55, and the exact two-sided discordant-pair binomial p-value is0.4995598332025112. The difference interval retains its separately documented method; it is not inferred from that p-value.
+
 **Includes:** Single proportion, Two independent proportions (**Superiority**, **Noninferiority**, **Equivalence**), and Two paired proportions.  
 **Purpose:** Estimate one or more binomial proportions and compare proportions between groups.
 

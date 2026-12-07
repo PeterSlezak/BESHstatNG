@@ -35,9 +35,9 @@ Namespace WorksheetFunctions
     ''' </para>
     ''' <para>
     ''' Unlike the fixed-dispersion Negative Binomial family exposed through the general GLM worksheet functions,
-    ''' this module uses <see cref="GLM_NB"/>, which estimates the dispersion parameter from the data by alternating between:
-    ''' fitting the mean model for a fixed dispersion value and re-estimating dispersion from the current fitted means.
-    ''' That design mirrors the <c>glm.nb</c>-style outer loop documented in <see cref="GLM_NB.Fit(Integer, Boolean, Global.BESHStatNG.Core.AppInfrastructure.IProgressReporter)"/>.
+    ''' this module reaches the bounded log-link profile estimator in <see cref="GLM_NB"/>.
+    ''' Conditional mean fits and observed-Newton polishing support a finite dispersion scan and score refinement.
+    ''' A published finite-interior local candidate is not a global-MLE or finite-sample coverage claim.
     ''' </para>
     ''' <para>
     ''' The fit function stores the estimated model in an in-memory cache for the current Excel session and returns a text handle.
@@ -117,10 +117,10 @@ Namespace WorksheetFunctions
         ''' If the power link is selected, this parameter is required and must be finite and nonzero.
         ''' </param>
         ''' <param name="maxIter">
-        ''' Maximum number of fitting iterations for the outer alternating optimization procedure (default 20).
+        ''' Maximum conditional-fit iterations (default 20); the current bounded estimator requires at least eight.
         ''' </param>
         ''' <param name="tol">
-        ''' Positive convergence tolerance for the alternating optimization procedure (default 1E-8).
+        ''' Positive finite conditional-fit tolerance (default 1E-8); profile score, curvature and work gates also apply.
         ''' </param>
         ''' <param name="alpha">
         ''' Two-sided significance level used for confidence intervals stored in the fitted result object (default 0.05).
@@ -143,13 +143,15 @@ Namespace WorksheetFunctions
         ''' so exponentiated coefficients represent multiplicative effects on the conditional mean count.
         ''' </para>
         ''' <para>
-        ''' The underlying <see cref="GLM_NB"/> implementation uses an alternating procedure:
+        ''' The current bounded estimator admits only the built-in log link, 2..1024 rows, 1..16 parameters and n greater than p.
+        ''' Counts must be integers 0..4096 with total count work at most 65536; offsets/design must be finite,
+        ''' and weights finite nonnegative with positive total. The objective is sum w log full NB2 mass.
+        ''' Significance alpha is strictly between zero and one and is distinct from estimated dispersion alpha.
+        ''' Only a completed terminal candidate registers a handle; interrupted, cancelled or exhausted fits return an error.
+        ''' Coefficient intervals use conditional expected Fisher information with plug-in dispersion and normal quantiles.
+        ''' Joint observed inference is separate; AICc and null-refitted LR inference remain unavailable.
+        ''' Source NONSHIPPING labels versus existing Windows exposure require a separate owner policy decision.
         ''' </para>
-        ''' <list type="number">
-        ''' <item><description>Fit an initial Poisson GLM to obtain starting mean-model coefficients and fitted means.</description></item>
-        ''' <item><description>Estimate an initial overdispersion value.</description></item>
-        ''' <item><description>Repeatedly refit the Negative Binomial mean model for the current dispersion and then update the dispersion from the current fitted means.</description></item>
-        ''' </list>
         ''' <para>
         ''' Internally the model reports overdispersion in the NB2 parameterization <c>α</c>, while some software instead reports
         ''' <c>θ = 1/α</c>. Both quantities are made available through the test/diagnostic output returned by <c>BESH.REGR.GLMNB_TESTS</c>.

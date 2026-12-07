@@ -1,5 +1,7 @@
 # Normality Tests
 
+The report runs its normality stages on a private input copy. D’Agostino remains defined for the admitted4999-row case; an extremely small mathematical tail can underflow to numeric zero. This does not change the separate Shapiro–Wilk tiny-positive-tail, fitted-normal AD eligibility or constant-data unavailable policies.
+
 **Includes:** Shapiro–Wilk (W), D’Agostino–Pearson (K²), fitted-normal Anderson–Darling (adjusted AD statistic), and optional fixed-normal or refitted-normal Monte Carlo KS.
 **Purpose:** Check whether a sample distribution is consistent with normality—often used before parametric tests (t-tests, ANOVA, linear regression).
 

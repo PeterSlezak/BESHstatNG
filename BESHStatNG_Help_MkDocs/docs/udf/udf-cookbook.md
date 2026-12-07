@@ -1,5 +1,7 @@
 # UDF Cookbook
 
+For estimated NB2, a supported example is `=BESH.REGR.GLMNB_FIT(A2:A81,B2:C81,"x1,x2",,,,,,,,200,1E-8,0.03)`: the final argument is significance alpha for97% intervals, distinct from fitted dispersion. Use exact finite integer counts and the bounded log-link/control domain documented in the function reference. An error result is not a handle. Source candidate/Windows exposure and weight calibration still require owner policy; this example is prospective and has not been run in Excel.
+
 This page is a practical guide to the BESHStatNG worksheet functions.
 
 Use it when you want to:
