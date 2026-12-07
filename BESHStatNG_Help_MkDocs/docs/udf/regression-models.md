@@ -858,8 +858,8 @@ If omitted or blank, all raw predictor columns are included as continuous main e
 This controls how bare column tokens are interpreted inside `formula`.
 - **power** — Optional power parameter used only when `link` is `power`.
 If the power link is selected, this parameter is required and must be finite and nonzero.
-- **maxIter** — Maximum number of fitting iterations for the outer alternating optimization procedure (default 20).
-- **tol** — Positive convergence tolerance for the alternating optimization procedure (default 1E-8).
+- **maxIter** — Maximum conditional-fit iterations (default 20); the current bounded estimator requires at least eight.
+- **tol** — Positive finite conditional-fit tolerance (default 1E-8); profile score, curvature and work gates also apply.
 - **alpha** — Two-sided significance level used for confidence intervals stored in the fitted result object (default 0.05).
 This parameter does not control the Negative Binomial dispersion; it controls reporting intervals only.
 
@@ -880,11 +880,14 @@ Under the default log link,
 `log(μ_i) = β_0 + x_i'β + o_i`,
 so exponentiated coefficients represent multiplicative effects on the conditional mean count.
 
-The underlying GLM_NB implementation uses an alternating procedure:
-
-- Fit an initial Poisson GLM to obtain starting mean-model coefficients and fitted means.
-- Estimate an initial overdispersion value.
-- Repeatedly refit the Negative Binomial mean model for the current dispersion and then update the dispersion from the current fitted means.
+The current bounded estimator admits only the built-in log link, 2..1024 rows, 1..16 parameters and n greater than p.
+Counts must be integers 0..4096 with total count work at most 65536; offsets/design must be finite,
+and weights finite nonnegative with positive total. The objective is sum w log full NB2 mass.
+Significance alpha is strictly between zero and one and is distinct from estimated dispersion alpha.
+Only a completed terminal candidate registers a handle; interrupted, cancelled or exhausted fits return an error.
+Coefficient intervals use conditional expected Fisher information with plug-in dispersion and normal quantiles.
+Joint observed inference is separate; AICc and null-refitted LR inference remain unavailable.
+Source NONSHIPPING labels versus existing Windows exposure require a separate owner policy decision.
 
 Internally the model reports overdispersion in the NB2 parameterization `α`, while some software instead reports
 `θ = 1/α`. Both quantities are made available through the test/diagnostic output returned by `BESH.REGR.GLMNB_TESTS`.

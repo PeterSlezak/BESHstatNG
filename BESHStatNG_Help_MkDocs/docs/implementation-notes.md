@@ -1,5 +1,7 @@
 # Implementation notes
 
+04A.84 restores independent NB2 reference-test admission (significance alpha0.05, distinct from estimated dispersion) and narrowly corrects proved obsolete expected behavior. Production numerical algorithms, admission policies, chart geometry, schemas and export signatures are unchanged. Extended NB2 historical observations remain immutable and separately reconciled; a prospective current projection test does not promote them to scientific goldens. See the architecture/reference and batch84 review records for field definitions and open policy decisions.
+
 Current source and host availability are summarized in [implementation status](implementation-status.md). The numeric inventories and test totals in migration sections below are dated checkpoint receipts, not current validation totals. Current Core/Common namespaces are `BESHStatNG.Core` / `BESHStatNG.Excel.Common`; Windows remains `BESHStatNG`. Managed code and neutral captures do not certify native Excel, Office, browser, Mac or accessibility behavior.
 
 ## MCP numerical execution

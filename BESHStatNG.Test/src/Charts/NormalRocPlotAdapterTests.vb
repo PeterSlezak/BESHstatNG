@@ -23,11 +23,20 @@ Public Class NormalRocPlotAdapterTests
         Dim actual As New graphics.ROC(groups, {"positive", "negative"}), old As New RocDataReference(groups, {"positive", "negative"})
         Assert.IsNull(actual.PlotSeries().X)
         For Each alpha In {0.05, 0.1, 0.01}
+            ' The shipping calculation starts at zero on every call. Keep the immutable
+            ' seeded primitive's first-call inference/geometry oracle, freshly instantiated.
+            old = New RocDataReference(groups, {"positive", "negative"})
             old.compute(alpha) : actual.compute(alpha)
             Dim series = actual.PlotSeries()
             EqualBits(old.par1minusSpec, series.X) : EqualBits(old.parSensitivity, series.Y)
             EqualBits(old.parCutOff, series.Cutoffs) : EqualBits(old.parSpecificity, series.Specificity)
             EqualBits({old.pAUC, old.pseAUC, old.pPvalue, old.pdelongSE}, {Field(Of Double)(actual, "pAUC"), Field(Of Double)(actual, "pseAUC"), Field(Of Double)(actual, "pPvalue"), Field(Of Double)(actual, "pdelongSE")})
+            Assert.AreEqual(4604930618986332160L, BitConverter.DoubleToInt64Bits(Field(Of Double)(actual, "pAUC")), "Independent9/12 Mann-Whitney wins including half ties")
+            Assert.AreEqual(0.2041241452319315, Field(Of Double)(actual, "pdelongSE"), 2.0E-12, "Independent DeLong placements")
+            Dim interval = Field(Of ConfidenceIntervalResult)(actual, "pCI"), delong = Field(Of ConfidenceIntervalResult)(actual, "pdelongCI")
+            Assert.AreEqual(alpha, interval.alpha) : Assert.AreEqual(alpha, delong.alpha)
+            Assert.AreEqual(old.pCI.LowerLimit, interval.LowerLimit) : Assert.AreEqual(old.pCI.UpperLimit, interval.UpperLimit)
+            Assert.AreEqual(old.pdelongCI.LowerLimit, delong.LowerLimit) : Assert.AreEqual(old.pdelongCI.UpperLimit, delong.UpperLimit)
             Assert.AreEqual(2, actual.wrapResults().Count)
             Dim saved = Bits(series.X) : series.X(0) = 999
             Assert.AreEqual(saved, Bits(actual.PlotSeries().X))
@@ -44,6 +53,14 @@ Public Class NormalRocPlotAdapterTests
         'The current accepted constructor retains the group alias for later recompute.
         groups(0)(0) = 77 : old.compute() : actual.compute()
         EqualBits(old.parCutOff, actual.PlotSeries().Cutoffs)
+        groups(0)(1) = 77 : actual.compute(0.05)
+        Assert.AreEqual(11.0 / 12.0, Field(Of Double)(actual, "pAUC"), "Mutated aliased input has eleven pair wins")
+        Dim changedInterval = Field(Of ConfidenceIntervalResult)(actual, "pCI")
+        Dim width95 = changedInterval.UpperLimit - changedInterval.LowerLimit
+        actual.compute(0.1)
+        Assert.AreEqual(11.0 / 12.0, Field(Of Double)(actual, "pAUC"))
+        changedInterval = Field(Of ConfidenceIntervalResult)(actual, "pCI")
+        Assert.IsTrue(changedInterval.UpperLimit - changedInterval.LowerLimit < width95, "AUC is alpha-invariant while the90% interval narrows")
     End Sub
 
     <DataTestMethod>

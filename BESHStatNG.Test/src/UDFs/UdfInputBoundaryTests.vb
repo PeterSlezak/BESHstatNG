@@ -72,14 +72,31 @@ Public Class UdfInputBoundaryTests
 
     <TestMethod>
     Public Sub AlphaDefaultCandidateAndScalarEligibilityRemainUncorrected()
-        Assert.AreEqual(0.05, UdfDataImport.ParseAlphaOrDefault(ExcelMissing.Value, 0.2))
-        Assert.ThrowsException(Of ArgumentException)(Sub() UdfDataImport.ParseAlphaOrDefault("bad", 0.2))
-        Assert.IsFalse(ExcelArgNumeric.TryGetDouble("2.5").HasValue)
-        Assert.IsFalse(ExcelArgNumeric.TryGetDouble(True).HasValue)
-        Assert.IsFalse(ExcelArgNumeric.TryGetDouble(Double.NaN).HasValue)
-        Dim number As Double = 77
-        Assert.IsFalse(ExcelArgNumeric.TryGetFiniteDouble(ExcelError.ExcelErrorNA, number))
-        Assert.IsTrue(Double.IsNaN(number))
+        ' Historical name retained for identity continuity; missing alpha uses the caller's default.
+        Dim saved = CultureInfo.CurrentCulture
+        Try
+            For Each culture In {"", "sk-SK"}
+                CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo(culture)
+                For Each missing As Object In New Object() {Nothing, ExcelMissing.Value, ExcelEmpty.Value}
+                    Assert.AreEqual(0.2R, UdfDataImport.ParseAlphaOrDefault(missing, 0.2R))
+                    Assert.AreEqual(0.05R, UdfDataImport.ParseAlphaOrDefault(missing, 0.05R))
+                Next
+                Assert.AreEqual(0.2R, UdfDataImport.ParseAlphaOrDefault(0.2R, 0.05R))
+                Assert.AreEqual(0.2R, UdfDataImport.ParseAlphaOrDefault("0.2", 0.05R))
+                For Each invalid As Object In New Object() {"bad", 0.0R, 1.0R, -0.1R, Double.NaN, Double.PositiveInfinity, Double.NegativeInfinity, True}
+                    Assert.ThrowsException(Of ArgumentException)(Sub() UdfDataImport.ParseAlphaOrDefault(invalid, 0.2R))
+                Next
+                Assert.ThrowsException(Of ArgumentException)(Sub() UdfDataImport.ParseAlphaOrDefault(ExcelMissing.Value, 1.0R))
+                Assert.IsFalse(ExcelArgNumeric.TryGetDouble("2.5").HasValue)
+                Assert.IsFalse(ExcelArgNumeric.TryGetDouble(True).HasValue)
+                Assert.IsFalse(ExcelArgNumeric.TryGetDouble(Double.NaN).HasValue)
+                Dim number As Double = 77
+                Assert.IsFalse(ExcelArgNumeric.TryGetFiniteDouble(ExcelError.ExcelErrorNA, number))
+                Assert.IsTrue(Double.IsNaN(number))
+            Next
+        Finally
+            CultureInfo.CurrentCulture = saved
+        End Try
     End Sub
 
     <DataTestMethod> <DataRow("")> <DataRow("sk-SK")>

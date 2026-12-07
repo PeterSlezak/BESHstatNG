@@ -93,10 +93,19 @@ Public Class UdfPreparationAdapterTests
         Assert.IsFalse(ExcelArgNumeric.TryGetDouble(True).HasValue)
         Assert.IsFalse(ExcelArgNumeric.TryGetDouble("1").HasValue)
         Dim result As Integer
-        Assert.IsTrue(ExcelArgNumeric.TryGetBinary01(0.75, result))
+        For Each rejected As Object In New Object() {0.75R, -1.0R, 2.0R, Double.MaxValue, Double.NaN, Double.PositiveInfinity, Double.NegativeInfinity,
+                                                     Nothing, ExcelMissing.Value, ExcelEmpty.Value, ExcelError.ExcelErrorNA, "1"}
+            Assert.IsFalse(ExcelArgNumeric.TryGetBinary01(rejected, result))
+            Assert.AreEqual(-1, result)
+        Next
+        Assert.IsTrue(ExcelArgNumeric.TryGetBinary01(0.0R, result))
         Assert.AreEqual(0, result)
+        Assert.IsTrue(ExcelArgNumeric.TryGetBinary01(1.0R, result))
+        Assert.AreEqual(1, result)
         Assert.IsTrue(ExcelArgNumeric.TryGetBinary01(True, result))
         Assert.AreEqual(1, result)
+        Assert.IsTrue(ExcelArgNumeric.TryGetBinary01(False, result))
+        Assert.AreEqual(0, result)
     End Sub
 
     Private Delegate Function LeveneParser(argument As Object, ByRef useMedian As Boolean, ByRef title As String) As Boolean
@@ -876,7 +885,7 @@ Public Class UdfPreparationAdapterTests
             Assert.IsFalse(ExcelArgNumeric.TryGetOptionalPositiveInteger(New AliasNumber(box, 2.25R), box.Value))
             Assert.AreEqual(17, box.Value)
             box.Value = 42
-            Assert.ThrowsException(Of OverflowException)(Sub() ExcelArgNumeric.TryGetBinary01(New AliasNumber(box, Double.MaxValue), box.Value))
+            Assert.IsFalse(ExcelArgNumeric.TryGetBinary01(New AliasNumber(box, Double.MaxValue), box.Value))
             Assert.AreEqual(17, box.Value)
         Finally
             CultureInfo.CurrentCulture = old
@@ -1403,9 +1412,50 @@ Public Class UdfPreparationAdapterTests
                 Assert.AreEqual("duplicate", table(0, 0))
                 Dim scores = DirectCast(MultivariateAnalysisUDFs.FA_SCORES(key, False), Object(,))
                 Assert.AreEqual(17, scores(0, 0)) : Assert.AreEqual(3, scores(1, 0))
-                Dim failure = MultivariateAnalysisUDFs.FA_FACTORABILITY(key, False)
-                Assert.IsInstanceOfType(failure, GetType(String))
-                StringAssert.StartsWith(CStr(failure), "IndexOutOfRangeException:")
+                ' Independent base-R PCA2 calculation on the original input; no UDF rounding.
+                Dim expectedContributions As Double(,) = {{0.985566356892501, 0.00702645775281122}, {0.886988242905859, 0.112408947801821}, {0.93822292056997, 0.0576377852105591}}
+                Dim expectedCommunalities = {0.99259281464531235, 0.99939719070767918, 0.99586070578052877}
+                For i = 0 To 2
+                    Assert.AreEqual(If(i < 2, "duplicate", "Z"), table(i, 0))
+                    Assert.AreEqual(1.0, CDbl(table(i, 1)), 2.0E-8)
+                    For j = 0 To 1
+                        Assert.AreEqual(expectedContributions(i, j), CDbl(table(i, j + 2)), 2.0E-8)
+                    Next
+                    Assert.AreEqual(expectedCommunalities(i), CDbl(table(i, 4)), 2.0E-8)
+                    Assert.AreEqual(1.0 - expectedCommunalities(i), CDbl(table(i, 5)), 2.0E-8)
+                Next
+                Dim expectedScores As Double(,) = {{-1.33904962260002858, 0.68122372154982513}, {-1.05027648781759808, -1.39204128702839691}, {-0.63639826122691112, 1.28716934929454485}, {-0.34762512644448068, -0.78609565928367742}, {0.34762512644448068, 0.78609565928367742}, {0.49571224807777392, -0.73365969041675116}, {1.19096250096673528, 0.83853162815060345}, {1.33904962260002858, -0.68122372154982513}}
+                Dim sourceIds = {17, 3, 9, 4, 5, 6, 7, 8}
+                Assert.AreEqual(8, scores.GetLength(0)) : Assert.AreEqual(3, scores.GetLength(1))
+                For j = 0 To 1
+                    ' A single factor eigenvector may have either sign; all row values must agree.
+                    Dim sign = Math.Sign(CDbl(scores(0, j + 1)) * expectedScores(0, j))
+                    Assert.AreNotEqual(0, sign)
+                    For i = 0 To 7
+                        Assert.AreEqual(sourceIds(i), CInt(scores(i, 0)))
+                        Assert.AreEqual(expectedScores(i, j), sign * CDbl(scores(i, j + 1)), 2.0E-8)
+                    Next
+                Next
+                Dim labels = {"Determinant of correlation matrix", "Overall KMO", "Bartlett Chi-square", "Bartlett df", "Bartlett p-value", "RMSR"}
+                Dim expected = {0.0060468631897202677, 0.58326916939227469, 26.392447382581508, 3.0, 0.0000078929765526367665, 0.0035412259977833675}
+                For Each header In {False, True}
+                    Dim diagnostics = DirectCast(MultivariateAnalysisUDFs.FA_FACTORABILITY(key, header), Object(,)), start = If(header, 1, 0)
+                    Assert.AreEqual(6 + start, diagnostics.GetLength(0)) : Assert.AreEqual(2, diagnostics.GetLength(1))
+                    If header Then
+                        Assert.AreEqual("Statistic", diagnostics(0, 0)) : Assert.AreEqual("Value", diagnostics(0, 1))
+                    End If
+                    For i = 0 To 5
+                        Assert.AreEqual(labels(i), diagnostics(start + i, 0))
+                        If i = 4 Then
+                            ' Actual Windows producer formats p-value rows; Common retains the raw Double.
+                            Assert.IsInstanceOfType(diagnostics(start + i, 1), GetType(String))
+                            Assert.AreEqual(expected(i).ToString("0.00000000", CultureInfo.CurrentCulture), CStr(diagnostics(start + i, 1)))
+                        Else
+                            Assert.IsInstanceOfType(diagnostics(start + i, 1), If(i = 3, GetType(Integer), GetType(Double)))
+                            Assert.AreEqual(expected(i), CDbl(diagnostics(start + i, 1)), If(i = 5, 2.0E-8, 2.0E-9))
+                        End If
+                    Next
+                Next
             End Sub)
     End Sub
 

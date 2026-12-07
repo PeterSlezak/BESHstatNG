@@ -335,15 +335,23 @@ Public Class GLM
 
     Public ReadOnly Property ObservedResponses() As Double()
         Get
-            Return Me.y
+            Return ReadObservedResponsesCore()
         End Get
     End Property
 
+    Protected Overridable Function ReadObservedResponsesCore() As Double()
+            Return Me.y
+    End Function
+
     Public ReadOnly Property ObservationWeights() As Double()
         Get
-            Return Me.pWeights
+            Return ReadObservationWeightsCore()
         End Get
     End Property
+
+    Protected Overridable Function ReadObservationWeightsCore() As Double()
+            Return Me.pWeights
+    End Function
 
     ''' <summary>
     ''' Returns the (unscaled) covariance matrix of the coefficient estimates: <c>(Xᵀ W X)⁻¹</c>.
@@ -359,9 +367,13 @@ Public Class GLM
     ''' </remarks>
     Public ReadOnly Property VarCovar() As Double(,)
         Get
-            If Me.pbVarCovarComputed Then Return PublicCovarianceV1(pVarCovar) Else Return PublicCovarianceV1(computeVarCovar())
+            Return ReadCovarianceCore()
         End Get
     End Property
+
+    Protected Overridable Function ReadCovarianceCore() As Double(,)
+            If Me.pbVarCovarComputed Then Return PublicCovarianceV1(pVarCovar) Else Return PublicCovarianceV1(computeVarCovar())
+    End Function
 
     ''' <summary>
     ''' Pearson dispersion estimate <c>φ</c> computed as <c>X² / (n − p)</c>.
@@ -387,9 +399,13 @@ Public Class GLM
     ''' </summary>
     Public ReadOnly Property DFresid() As Integer
         Get
-            Return Me.n - Me.p
+            Return ReadResidualDegreesCore()
         End Get
     End Property
+
+    Protected Overridable Function ReadResidualDegreesCore() As Integer
+            Return Me.n - Me.p
+    End Function
 
     ''' <summary>
     ''' Pearson goodness-of-fit statistic <c>X²</c>.
@@ -509,9 +525,13 @@ Public Class GLM
     ''' </remarks>
     Public ReadOnly Property LogLikelihood() As Double
         Get
-            Return pFamily.loglike(Me.y, Me.mu, Me.ScaleSECoef)
+            Return ReadLogLikelihoodCore()
         End Get
     End Property
+
+    Protected Overridable Function ReadLogLikelihoodCore() As Double
+            Return pFamily.loglike(Me.y, Me.mu, Me.ScaleSECoef)
+    End Function
 
     ''' <summary>
     ''' Unscaled log-likelihood of the fitted model: <c>loglike(y, μ, 1)</c>.
@@ -521,9 +541,13 @@ Public Class GLM
     ''' </remarks>
     Public ReadOnly Property LogLikelihoodUnscaled() As Double
         Get
-            Return pFamily.loglike(Me.y, Me.mu, 1.0)
+            Return ReadUnscaledLogLikelihoodCore()
         End Get
     End Property
+
+    Protected Overridable Function ReadUnscaledLogLikelihoodCore() As Double
+            Return pFamily.loglike(Me.y, Me.mu, 1.0)
+    End Function
 
     ''' <summary>
     ''' Akaike Information Criterion (AIC) using the unscaled log-likelihood.
@@ -621,19 +645,27 @@ Public Class GLM
     ''' </remarks>
     Public ReadOnly Property PredictedResponses() As Double()
         Get
-            If Me.results IsNot Nothing AndAlso Not Me.HasReportData Then Return Nothing
-            Return Me.mu
+            Return ReadPredictedResponsesCore()
         End Get
     End Property
+
+    Protected Overridable Function ReadPredictedResponsesCore() As Double()
+            If Me.results IsNot Nothing AndAlso Not Me.HasReportData Then Return Nothing
+            Return Me.mu
+    End Function
 
     ''' <summary>
     ''' Returns the design matrix <c>X</c> used in fitting (including intercept column if selected).
     ''' </summary>
     Public ReadOnly Property Xdata() As Double(,)
-        Get  'predictor variables including intercept in the 1st column
-            Return Me.x
+        Get
+            Return ReadDesignCore()
         End Get
     End Property
+
+    Protected Overridable Function ReadDesignCore() As Double(,)
+            Return Me.x
+    End Function
 
     ''' <summary>
     ''' Returns the fitted linear predictor <c>η</c> for each observation (including the offset).
@@ -644,9 +676,13 @@ Public Class GLM
     ''' </remarks>
     Public ReadOnly Property LinPred() As Double()
         Get
-            Return Global.BESHStatNG.Core.DataManagement.ArrayUtilities.GetColumn(Me.pLin_pred, 0)
+            Return ReadLinearPredictorCore()
         End Get
     End Property
+
+    Protected Overridable Function ReadLinearPredictorCore() As Double()
+            Return Global.BESHStatNG.Core.DataManagement.ArrayUtilities.GetColumn(Me.pLin_pred, 0)
+    End Function
 
     ''' <summary>
     ''' Indicates whether the IRLS algorithm met the convergence criterion.
@@ -656,9 +692,13 @@ Public Class GLM
     ''' </remarks>
     Public ReadOnly Property Converged() As Boolean
         Get
-            Return Me.pbConverged
+            Return ReadConvergedCore()
         End Get
     End Property
+
+    Protected Overridable Function ReadConvergedCore() As Boolean
+            Return Me.pbConverged
+    End Function
 
     ''' <summary>
     ''' Supplies the observation-level dataset and optional offset/weights to the model.
@@ -686,6 +726,10 @@ Public Class GLM
          Optional RowNums() As Integer = Nothing,
          Optional Offset() As Double = Nothing,
          Optional Weights() As Double = Nothing)
+        SetDataCore(x, RowNums, Offset, Weights)
+    End Sub
+
+    Protected Overridable Sub SetDataCore(x(,) As Double, Optional RowNums() As Integer = Nothing, Optional Offset() As Double = Nothing, Optional Weights() As Double = Nothing)
 
         pData = x
         CoreServices.Logger.Trace($"GLM.data start. rows={x.GetLength(0)}; cols={x.GetLength(1)}; rowNumsProvided={RowNums IsNot Nothing}; offsetProvided={Offset IsNot Nothing}; weightsProvided={Weights IsNot Nothing}")
@@ -731,6 +775,10 @@ Public Class GLM
     ''' <param name="lMaxiter">Maximum IRLS iterations.</param>
     ''' <param name="dEps">Convergence tolerance for deviance change.</param>
     Public Sub settingInputs(dAlpha As Double, lMaxiter As Integer, dEps As Double)
+        SetFitControlsCore(dAlpha, lMaxiter, dEps)
+    End Sub
+
+    Protected Overridable Sub SetFitControlsCore(dAlpha As Double, lMaxiter As Integer, dEps As Double)
         pAlpha = dAlpha
         pMaxiter = lMaxiter
         pEps = dEps
@@ -746,6 +794,10 @@ Public Class GLM
     ''' These labels do not affect estimation; they are used by <see cref="wrapResults"/> and by <c>LMresult</c>.
     ''' </remarks>
     Public Sub setVarNames(names() As String)
+        SetVariableNamesCore(names)
+    End Sub
+
+    Protected Overridable Sub SetVariableNamesCore(names() As String)
         Me.pVarNames = names
     End Sub
 

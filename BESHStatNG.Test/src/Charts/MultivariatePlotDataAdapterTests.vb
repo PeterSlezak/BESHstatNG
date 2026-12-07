@@ -96,6 +96,8 @@ Public Class MultivariatePlotDataAdapterTests
             Next
         Next
         Dim names = Enumerable.Repeat("same", p).ToArray(), old As New ScatterPlotGeometryReference(data, names, Nothing, 0.37)
+        ' Change only this comparison instance's obsolete forced margin; keep the frozen helper immutable.
+        GetType(ScatterPlotGeometryReference).GetField("pMargin", BindingFlags.Instance Or BindingFlags.NonPublic).SetValue(old, 0.37)
         Dim actual = Activator.CreateInstance(GetType(graphics.ScatterPlotMatrix), BindingFlags.Instance Or BindingFlags.Public Or BindingFlags.NonPublic, Nothing, New Object() {data, names, Nothing, 0.37}, Nothing)
         For Each corr In {True, False, True}
             For Each showRegression As Boolean In {True, False}
@@ -104,8 +106,48 @@ Public Class MultivariatePlotDataAdapterTests
                     XyzAndScatterGeometryCompatibilityTests.Invoke(obj, "transformData")
                 Next
                 EqualFields(old, actual, "pMargin", "ScaledData", "CorrMatrix", "x_var_labels", "x_corr_labels", "y_corr_labels", "x_regline", "y_regline")
+                EqualFields(old, actual, "pbDisplayCorrCoef", "pbDisplayRegLines")
+                AssertScatterCoordinates(data, actual, 0.37, showRegression)
             Next
         Next
-        Assert.AreEqual(0.1, XyzAndScatterGeometryCompatibilityTests.Field(Of Double)(actual, "pMargin"))
+        Assert.AreEqual(0.37, XyzAndScatterGeometryCompatibilityTests.Field(Of Double)(actual, "pMargin"))
+        ' Existing constructor accepts these margins; verify normalization without adding admission policy.
+        For Each margin In {-0.2, 0.0, 0.5}
+            Dim boundary = Activator.CreateInstance(GetType(graphics.ScatterPlotMatrix), BindingFlags.Instance Or BindingFlags.Public Or BindingFlags.NonPublic, Nothing, New Object() {data, names, Nothing, margin}, Nothing)
+            XyzAndScatterGeometryCompatibilityTests.Invoke(boundary, "settingInputs", False, False)
+            XyzAndScatterGeometryCompatibilityTests.Invoke(boundary, "transformData")
+            Assert.AreEqual(margin, XyzAndScatterGeometryCompatibilityTests.Field(Of Double)(boundary, "pMargin"))
+            AssertScatterCoordinates(data, boundary, margin, False)
+        Next
+    End Sub
+
+    Private Shared Sub AssertScatterCoordinates(data As Double(,), actual As Object, margin As Double, regression As Boolean)
+        Dim n = data.GetLength(0), p = data.GetLength(1), expected(n - 1, p - 1) As Double
+        Dim scaled = XyzAndScatterGeometryCompatibilityTests.Field(Of Double(,))(actual, "ScaledData")
+        For j = 0 To p - 1
+            Dim column = Enumerable.Range(0, n).Select(Function(i) data(i, j)).ToArray(), minimum = column.Min(), span = column.Max() - minimum
+            For i = 0 To n - 1
+                expected(i, j) = j / CDbl(p) + margin / p + (data(i, j) - minimum) / span * (1 - 2 * margin) / p
+                Assert.AreEqual(expected(i, j), scaled(i, j), 2.0E-12, "Independent affine normalization preserves row/variable identity")
+            Next
+        Next
+        If Not regression Then Return
+        Dim xs = XyzAndScatterGeometryCompatibilityTests.Field(Of Double())(actual, "x_regline"), ys = XyzAndScatterGeometryCompatibilityTests.Field(Of Double())(actual, "y_regline"), index = 0
+        For i = 0 To p - 1
+            For j = 0 To p - 1
+                If i = j Then Continue For
+                Dim meanX = Enumerable.Range(0, n).Average(Function(r) expected(r, i)), meanY = Enumerable.Range(0, n).Average(Function(r) expected(r, j))
+                Dim cross = Enumerable.Range(0, n).Sum(Function(r) (expected(r, i) - meanX) * (expected(r, j) - meanY))
+                Dim variance = Enumerable.Range(0, n).Sum(Function(r) (expected(r, i) - meanX) ^ 2)
+                Dim slope = cross / variance, intercept = meanY - slope * meanX
+                For Each x In New Double() {(i + margin) / p, (i + 1 - margin) / p}
+                    Assert.AreEqual(x, xs(index), 2.0E-12)
+                    Assert.AreEqual(intercept + slope * x, ys(index), 2.0E-12)
+                    index += 1
+                Next
+                Assert.AreEqual(-100.0, xs(index)) : Assert.AreEqual(-100.0, ys(index)) : index += 1
+            Next
+        Next
+        Assert.AreEqual(index, xs.Length) : Assert.AreEqual(index, ys.Length)
     End Sub
 End Class

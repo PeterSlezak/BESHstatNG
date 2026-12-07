@@ -12,6 +12,63 @@ Imports Microsoft.VisualStudio.TestTools.UnitTesting
 
 <TestClass>
 Public Class ExtendedRegressionPolicyTests
+    <DataTestMethod, DataRow(False, ""), DataRow(True, ""), DataRow(False, "sk-SK"), DataRow(True, "sk-SK")>
+    Public Sub WeightedOffsetNb2NamedFieldsAndProjectionRemainIndependentOfFrozenShape(alternate As Boolean, culture As String)
+        Dim saved = CultureInfo.CurrentCulture
+        Try
+            CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo(culture)
+            Dim intent = ExtendedRegressionFamilyPolicy.Project(Request("NB2", alternate))
+            Assert.IsTrue(intent.Validation.IsValid)
+            Dim r = intent.Request, o = intent.Options, p = intent.Primary
+            Dim model As New GLM_NB(intent.CreateLink()) With {.bReturnCov = o.Covariance, .bComputeResiduals = o.Residuals, .bIterationDetails = o.IterationDetails}
+            model.data(p.Data, p.RowIds, r.Offset.Values, r.Weights.Values)
+            model.setVarNames(p.Names) : model.settingInputs(o.Alpha, o.MaximumIterations, o.Epsilon)
+            model.Fit(intent.PrimaryIntercept, False)
+            Assert.IsTrue(model.Converged)
+            Assert.AreEqual(80, p.RowIds.Length)
+            ' Independently optimized sum w*log NB mass using installed R dnbinom,
+            ' analytic joint score and three starts; no historical snapshot rewrite.
+            Dim beta = {0.86025174210098521, 0.14098910618305707, 0.036571890533228325}
+            Dim covariance As Double(,) = {{0.0136214212776408, -0.000389954851938175, -0.000450562511264347},
+                {-0.000389954851938175, 0.0122936711328352, 0.0000304752630695381},
+                {-0.000450562511264347, 0.000030475263069538, 0.0268874744242476}}
+            Assert.AreEqual(1.2191078861768969, model.NBalpha, 0.00000003)
+            Assert.AreEqual(-248.30135690014362, model.LogLikelihood, 0.000000004)
+            Dim actualCovariance = model.VarCovar
+            For j = 0 To 2
+                Assert.AreEqual(beta(j), model.results.Coeffs_est(j), 0.00000002)
+                For k = 0 To 2
+                    Assert.AreEqual(covariance(j, k), actualCovariance(j, k), 0.00000003)
+                Next
+            Next
+            Dim predictions = model.PredictedResponses, predictor = model.LinPred
+            For i = 0 To 79
+                Assert.AreEqual(7 + 3 * i, p.RowIds(i))
+                Assert.AreEqual(0.03 * ((i + 1) Mod 3), r.Offset.Values(i), 0.0)
+                Assert.AreEqual(1.0 + ((i + 1) Mod 2), r.Weights.Values(i), 0.0)
+                Dim eta = beta(0) + beta(1) * p.Data(i, 1) + beta(2) * p.Data(i, 2) + r.Offset.Values(i)
+                Assert.AreEqual(eta, predictor(i), 0.0000002)
+                Assert.AreEqual(Math.Exp(eta), predictions(i), 0.0000002)
+            Next
+            Assert.IsTrue(Double.IsNaN(model.AIC), "Arbitrary power weights do not establish sampling AIC.")
+            Assert.IsTrue(Double.IsNaN(model.BIC))
+            Assert.IsTrue(Double.IsNaN(model.AICc))
+            Dim f As New RegressionWorkflowFixture With {.Data = p.Data, .Names = p.Names, .Ids = p.RowIds,
+                .Tables = model.wrapResults(r.Offset.Key, r.Weights.Key), .Fitted = RegressionWorkflowFixture.Column(predictions), .Converged = model.Converged}
+            If o.Residuals Then f.Residual = model.AllResiduals
+            Dim report = Compose(intent, f, model.NBalpha)
+            RegressionWorkflowPolicyTests.AssertTables(f.Tables, report.Document)
+            Dim before = RegressionWorkflowFixture.Canonical(f)
+            f.Tables = report.LegacyTables()
+            CollectionAssert.AreEqual(before, RegressionWorkflowFixture.Canonical(f), "Current typed report projection must be lossless, independently of old snapshot topology.")
+            CollectionAssert.AreEqual(p.RowIds, report.Rows.RowIds)
+            Assert.AreEqual(RegressionConvergence.Converged, report.Convergence)
+            Assert.AreEqual(model.NBalpha, report.EstimatedDispersion.Value, 0.0)
+            Assert.AreEqual(o.Residuals, report.Rows.Residuals IsNot Nothing)
+        Finally
+            CultureInfo.CurrentCulture = saved
+        End Try
+    End Sub
     Public Shared Function Request(kindName As String, alternate As Boolean) As RegressionRequest
         Dim kind = RegressionWorkflowPolicyTests.KindFromName(kindName)
         Dim f = RegressionWorkflowFixture.Load(If(kindName = "NB2", "glm_nb2_full.csv", If(kindName = "ZIP", "zip_dataset_basic_count.csv", If(kindName = "Ordinal", "ordinal_logit_dataset_basic.csv", "mlogit_dataset_grouped_basic.csv"))))

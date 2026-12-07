@@ -29,13 +29,12 @@ Public Class AssumptionReportTests
         Assert.AreEqual(n >= 9, eligible.DAgostino)
         Assert.AreEqual(n > 1, eligible.AndersonDarling)
         If n >= 4999 Then
-            'Existing Core integer denominator overflows; no arithmetic correction is authorized.
-            Assert.ThrowsException(Of OverflowException)(Sub() Global.BESHStatNG.Core.assumptions.DAgostino(DirectCast(original.Clone(), Double()), ""))
-            Assert.IsFalse(result.Success)
-            Assert.AreEqual(0, result.Tables.Count)
-            Assert.AreEqual("ASSUMPTION_CORE_FAILURE", result.Validation.Issues.Last().Code)
-            Assert.ThrowsException(Of OverflowException)(Sub() result.ThrowIfFailed())
-            Return
+            ' Independent biased-moment/D'Agostino transforms on this exact generated input.
+            ' The chi-square2 tail exp(-K2/2) is below the positive Double range.
+            Dim direct = Global.BESHStatNG.Core.assumptions.DAgostino(DirectCast(original.Clone(), Double()), "")
+            Assert.AreEqual(4256.080801494699, direct.TestStatistics1, 2.0E-8)
+            Assert.AreEqual(0.0, direct.Pvalue)
+            result.ThrowIfFailed()
         End If
         Assert.IsTrue(result.Success, String.Join("; ", result.Validation.Issues.Select(Function(i) i.Code & ": " & i.Message)))
         Dim table = result.Tables(0).ToLegacyTable().ToOutputModel()
@@ -55,13 +54,30 @@ Public Class AssumptionReportTests
             Assert.IsTrue(result.Validation.Issues.Any(Function(i) i.Code = "NORMALITY_SW_NOT_APPLICABLE"))
         End If
         If n >= 9 Then
-            Dim expected = Global.BESHStatNG.Core.assumptions.DAgostino(DirectCast(original.Clone(), Double()), "")
+            ' Match the actual preceding Shapiro-Wilk stage, which sorts the report's working copy.
+            Dim ordered = DirectCast(original.Clone(), Double())
+            Array.Sort(ordered)
+            Dim expected = Global.BESHStatNG.Core.assumptions.DAgostino(ordered, "")
+            Assert.AreEqual(expected.TestStatistics1, CDbl(table.Values(5, 1)), 1.0E-12)
             Assert.AreEqual(expected.Pvalue, CDbl(table.Values(6, 1)), 1.0E-12)
+            If n = 4999 Then Assert.AreEqual(4256.080801494699, CDbl(table.Values(5, 1)), 2.0E-8, "Independent omnibus reference also verifies the report stage")
         Else
             Assert.AreEqual("NA n<9", table.Values(4, 1))
         End If
         Dim ad = Global.BESHStatNG.Core.assumptions.AndersonDarlingTEST(DirectCast(original.Clone(), Double()))
-        Assert.AreEqual(ad.Pvalue, CDbl(table.Values(9, 1)), 1.0E-12)
+        If n = 4999 Then
+            ' The defined fitted-normal statistic exceeds the accepted1.159 calibration limit.
+            Assert.AreEqual(55.54935226107054, ad.TestStatistics1, 1.0E-8, "Independent fitted-normal A2 with Stephens adjustment")
+            Assert.AreEqual(ad.TestStatistics1, CDbl(table.Values(8, 1)), 1.0E-12)
+            Assert.IsTrue(Double.IsNaN(ad.Pvalue), "No tail probability is certified beyond the accepted calibration range")
+            Dim unavailable = "Beyond the approximate 0.005 critical value (adjusted AD statistic exceeds 1.159). Approximate fitted-normal AD calibration unavailable; no p-value or decision is inferred."
+            Assert.AreEqual(unavailable, ad.strSpecialInformation)
+            Assert.AreEqual(unavailable, table.Values(7, 1))
+            Assert.AreEqual(unavailable, table.Values(9, 1))
+            Assert.IsTrue(result.Validation.Issues.Any(Function(i) i.Code = "NORMALITY_AD_CALIBRATION_UNAVAILABLE"))
+        Else
+            Assert.AreEqual(ad.Pvalue, CDbl(table.Values(9, 1)), 1.0E-12)
+        End If
         CollectionAssert.AreEqual(Sample(n), original)
     End Sub
 

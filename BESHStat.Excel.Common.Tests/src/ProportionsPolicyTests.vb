@@ -88,7 +88,18 @@ Public Class ProportionsPolicyTests
         Assert.IsTrue(input.Success)
         CollectionAssert.AreEqual(New Integer() {both,firstOnly,secondOnly,100-firstOnly-secondOnly-both},input.Data.PairedOutcomeTable().Cast(Of Integer)().ToArray())
         Assert.AreEqual(100,input.Data.PairedOutcomeTable().Cast(Of Integer)().Sum())
-        Assert.IsFalse(ProportionsReportPolicy.Analyze(input.Data).Success, "No silent choice between conflicting scientific mappings")
+        ' Accepted disjoint-count mapping: the exact test uses only first/second-only discordants.
+        Dim actual = ProportionsReportPolicy.Analyze(input.Data)
+        Assert.IsTrue(actual.Success)
+        Dim expectedP = If(firstOnly = 0, 1.0, If(secondOnly = 15, 0.49955983320251107, 0.20263875106454066))
+        Dim expectedLower = If(firstOnly = 0, -0.03699349820698566, If(secondOnly = 15, -0.06621645084685057, -0.23344652337644076))
+        Dim expectedUpper = If(firstOnly = 0, 0.03699349820698566, If(secondOnly = 15, 0.16406403959847038, 0.03846740737044596))
+        Assert.AreEqual(expectedP, CDbl(actual.Tables(0).Body(8, 1)), 2.0E-12, "Independent two-sided integer-binomial McNemar tail")
+        Assert.AreEqual((firstOnly + both) / 100.0, CDbl(actual.Tables(0).Body(2, 1)))
+        Assert.AreEqual((secondOnly + both) / 100.0, CDbl(actual.Tables(0).Body(4, 1)))
+        Assert.AreEqual((firstOnly - secondOnly) / 100.0, CDbl(actual.Tables(0).Body(6, 1)), 1.0E-15)
+        Assert.AreEqual(expectedLower, actual.Metrics.Single(Function(m) m.Name = "paired.lower").Value, 2.0E-10)
+        Assert.AreEqual(expectedUpper, actual.Metrics.Single(Function(m) m.Name = "paired.upper").Value, 2.0E-10)
         Dim interval=Global.BESHStatNG.Core.contingencytable.PairedProportions(100,firstOnly,secondOnly,both)
         Dim test As New Global.BESHStatNG.Core.TestResult With {.Pvalue=0.123}
         Dim projected=ProportionsReportPolicy.ProjectPaired(input.Data,interval,test)
@@ -121,8 +132,11 @@ Public Class ProportionsPolicyTests
         Assert.IsFalse(result.Success)
         Assert.AreEqual(0,result.Tables.Count)
         Assert.AreEqual("proportions.core",result.Validation.Issues(0).Code)
-        ' Existing Core Integer intermediate overflow, not a new golden or corrected formula.
-        Assert.ThrowsException(Of OverflowException)(Function() Global.BESHStatNG.Core.contingencytable.PairedProportions(1000,100,80,300))
+        ' Accepted widening preserves the correlated Wilson/Newcombe interval without Integer overflow.
+        Dim paired = Global.BESHStatNG.Core.contingencytable.PairedProportions(1000,100,80,300)
+        Assert.AreEqual(0.02, paired.Estimate, 1.0E-15)
+        Assert.AreEqual(-0.00632864323784765, paired.LowerLimit, 2.0E-10)
+        Assert.AreEqual(0.04627639527407369, paired.UpperLimit, 2.0E-10)
     End Sub
 
     <TestMethod>

@@ -190,13 +190,40 @@ Public Class SurvivalWorkflowAdapterTests
 
     <TestMethod>
     Public Sub InvalidUdfRowsAreFilteredWhilePortableDiagnosticsPreserveThem()
-        Dim args As Object() = {New Object(,) {{1.0}, {-1.0}, {2.0}, {3.0}, {4.0}},
-            New Object(,) {{1.0}, {1.0}, {0.5}, {2.0}, {0.0}}, ExcelMissing.Value, Nothing}
-        Assert.IsTrue(ImportCall("TryGetKaplanMeierRecords", args))
-        Dim records = DirectCast(args(3), List(Of SurvivalRecord))
-        Assert.AreEqual(3, records.Count)
-        CollectionAssert.AreEqual({1.0, 2.0, 4.0}, records.Select(Function(r) r.Time).ToArray())
-        Assert.IsTrue(records.All(Function(r) r.Index = 0), "UDF arrays expose positional input, not original worksheet coordinates.")
+        Dim saved = CultureInfo.CurrentCulture
+        Try
+            For Each culture In {"", "sk-SK"}
+                CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo(culture)
+                Dim args As Object() = {New Object(,) {{1.0}, {-1.0}, {2.0}, {3.0}, {4.0}},
+                    New Object(,) {{1.0}, {1.0}, {0.5}, {2.0}, {0.0}}, ExcelMissing.Value, Nothing}
+                Assert.IsTrue(ImportCall("TryGetKaplanMeierRecords", args))
+                Dim records = DirectCast(args(3), List(Of SurvivalRecord))
+                Assert.AreEqual(2, records.Count)
+                CollectionAssert.AreEqual({1.0, 4.0}, records.Select(Function(r) r.Time).ToArray())
+                CollectionAssert.AreEqual({1, 0}, records.Select(Function(r) r.Censorship).ToArray())
+                Assert.IsTrue(records.All(Function(r) r.Index = 0), "UDF arrays expose positional input, not original worksheet coordinates.")
+
+                ' The actual Windows capture retains rejected numeric rows for portable diagnostics.
+                Dim raw As New DataObj
+                raw.DataImportRawMatrix(New Object(,) {{1.0, 1.0}, {-1.0, 1.0}, {2.0, 0.5}, {3.0, 2.0}, {4.0, 0.0}},
+                    {"time", "status"}, firstSourceRow:=101, CharCols:=0)
+                Dim intent = WindowsSurvivalWorkflowAdapter.Capture(raw, 0, Nothing, Nothing, False, False,
+                    SurvivalAnalysisMode.KaplanMeier, New SurvivalOptions)
+                Assert.IsFalse(intent.Validation.IsValid)
+                CollectionAssert.AreEqual({101, 102, 103, 104, 105}, intent.Input.Time.RowIds)
+                CollectionAssert.AreEqual({1.0, -1.0, 2.0, 3.0, 4.0}, intent.Input.Time.Values)
+                CollectionAssert.AreEqual({1.0, 1.0, 0.5, 2.0, 0.0}, intent.Input.Status.Values)
+                CollectionAssert.AreEqual({"survival.time", "survival.status", "survival.status"}, intent.Validation.Diagnostics.Select(Function(d) d.Code).ToArray())
+                CollectionAssert.AreEqual({102, 103, 104}, intent.Validation.Diagnostics.Select(Function(d) d.SourceRowId.Value).ToArray())
+                Assert.IsTrue(intent.Validation.Diagnostics.All(Function(d) d.Blocking))
+                StringAssert.Contains(intent.Validation.Diagnostics(0).Message, "nonnegative")
+                StringAssert.Contains(intent.Validation.Diagnostics(1).Message, "exactly 0")
+                StringAssert.Contains(intent.Validation.Diagnostics(2).Message, "exactly 0")
+                Assert.ThrowsException(Of ArgumentException)(Sub() intent.Execute())
+            Next
+        Finally
+            CultureInfo.CurrentCulture = saved
+        End Try
     End Sub
 
     <TestMethod>

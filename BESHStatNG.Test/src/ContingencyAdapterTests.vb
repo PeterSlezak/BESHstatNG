@@ -87,11 +87,21 @@ Public Class ContingencyAdapterTests
     Public Sub PairedCompatibilityEvidenceIsExplicitlyLegacy_NotACorrectedGolden()
         Dim result=WindowsContingencyInputAdapter.AnalyzeProportions(ProportionsMode.Paired,IndependentProportionsHypothesis.Superiority,100,20,0,15,40,0.1,0)
         Assert.IsTrue(result.Success)
-        Dim oldTable As Integer(,)={{-20,40},{105,-25}}
-        Assert.AreEqual(Global.BESHStatNG.Core.contingencytable.Liddell_McNemar(oldTable).Item1.Pvalue,CDbl(result.Tables(0).Body(8,1)))
+        ' Disjoint first-only20/second-only15/both40/neither25, exact Binomial(35,.5) tail.
+        Assert.AreEqual(0.49955983320251107, CDbl(result.Tables(0).Body(8, 1)), 2.0E-12)
+        Assert.AreEqual(60, CInt(result.Tables(0).Body(1, 1)))
+        Assert.AreEqual(0.6, CDbl(result.Tables(0).Body(2, 1)))
+        Assert.AreEqual(55, CInt(result.Tables(0).Body(3, 1)))
+        Assert.AreEqual(0.55, CDbl(result.Tables(0).Body(4, 1)))
+        Assert.AreEqual(40, CInt(result.Tables(0).Body(5, 1)))
         Assert.AreEqual(Global.BESHStatNG.Core.contingencytable.PairedProportions(100,20,15,40,0.1).Estimate,CDbl(result.Tables(0).Body(6,1)))
         Assert.IsFalse(WindowsContingencyInputAdapter.AnalyzeProportions(ProportionsMode.Paired,IndependentProportionsHypothesis.Superiority,100,60,0,50,0,0.05,0).Success)
-        Assert.IsFalse(WindowsContingencyInputAdapter.AnalyzeProportions(ProportionsMode.Paired,IndependentProportionsHypothesis.Superiority,1000,100,0,80,300,0.05,0).Success)
+        Dim large = WindowsContingencyInputAdapter.AnalyzeProportions(ProportionsMode.Paired,IndependentProportionsHypothesis.Superiority,1000,100,0,80,300,0.05,0)
+        Assert.IsTrue(large.Success)
+        Assert.AreEqual(0.02, CDbl(large.Tables(0).Body(6, 1)), 1.0E-15)
+        Assert.AreEqual(0.1565314695781511, CDbl(large.Tables(0).Body(8, 1)), 2.0E-12)
+        Assert.AreEqual(-0.00632864323784765, large.Metrics.Single(Function(m) m.Name = "paired.lower").Value, 2.0E-10)
+        Assert.AreEqual(0.04627639527407369, large.Metrics.Single(Function(m) m.Name = "paired.upper").Value, 2.0E-10)
     End Sub
 
     <TestMethod>

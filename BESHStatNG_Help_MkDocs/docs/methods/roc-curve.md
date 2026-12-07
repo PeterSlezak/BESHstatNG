@@ -1,5 +1,7 @@
 # ROC Curve
 
+AUC is the positive-versus-negative pair fraction with half credit for ties. Repeating the same calculation starts a fresh accumulator. For positive(5,1,3,3) and negative(0,2,3), the pair sum is9/12 and AUC is0.75 on both calls. Confidence alpha changes interval endpoints, not AUC.
+
 **Includes:** ROC curve points, AUC (Wilcoxon), **DeLong** SE / CI, **Hanley–McNeil** SE / CI, p-value, Cutoff table.
 **Purpose:** Assess binary classifier performance and explore sensitivity/specificity tradeoffs across thresholds.
 

@@ -65,7 +65,23 @@ Public Class UdfCorrespondenceClusteringTests
 
     <DataTestMethod, DataRow(True), DataRow(False)>
     Public Sub FactorabilityRetainsOriginalInclusiveBoundFailure(header As Boolean)
-        Assert.ThrowsException(Of IndexOutOfRangeException)(Sub() UdfMultivariateReportPreparation.BuildFactorability(Factor(), header))
+        ' The accepted six-statistic shape includes the final RMSR row within its allocated bounds.
+        Dim output = UdfMultivariateReportPreparation.BuildFactorability(Factor(), header)
+        Dim start = If(header, 1, 0)
+        Assert.AreEqual(6 + start, output.GetLength(0))
+        Assert.AreEqual(2, output.GetLength(1))
+        If header Then
+            Assert.AreEqual("Statistic", output(0, 0))
+            Assert.AreEqual("Value", output(0, 1))
+        End If
+        Dim labels = {"Determinant of correlation matrix", "Overall KMO", "Bartlett Chi-square", "Bartlett df", "Bartlett p-value", "RMSR"}
+        ' Independent base-R cor/solve/eigen/pchisq calculation for the exact 8-by-3 fixture.
+        Dim values = {0.0060468631897202677, 0.58326916939227469, 26.392447382581508, 3.0, 0.0000078929765526367665, 0.0035412259977833675}
+        For i = 0 To labels.Length - 1
+            Assert.AreEqual(labels(i), output(start + i, 0))
+            Assert.IsInstanceOfType(output(start + i, 1), If(i = 3, GetType(Integer), GetType(Double)))
+            Assert.AreEqual(values(i), CDbl(output(start + i, 1)), If(i = 5, 2.0E-8, 2.0E-9), labels(i))
+        Next
     End Sub
 
     <TestMethod>

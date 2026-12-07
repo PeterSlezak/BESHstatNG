@@ -19,7 +19,9 @@ Public Class GuiOptionBindingContractTests
    CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo(culture)
    Dim key = "Gaussian|Identity|Independence|Robust|start", raw = GeeWorkflowFixture.Raw(key), intent = GeeWorkflowPolicyTests.Request(key, raw)
    Dim fit = intent.CreateCoreModel()
-   Assert.ThrowsException(Of NullReferenceException)(Sub() fit.Fit(True))
+   ' Historical test identity retained; the accepted supplied-start initialization succeeds.
+   fit.Fit(True)
+   GeeWorkflowPolicyTests.AssertSuppliedGaussianIndependenceReference(intent, fit)
   Finally
    CultureInfo.CurrentCulture = saved
   End Try

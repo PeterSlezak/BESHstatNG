@@ -51,9 +51,35 @@ Public Class GeneralizedEstimatingEquationCoreCharacterizationTests
     <TestMethod>
     Public Sub SuppliedStartsLeaveExistingQicIndependenceReferenceUnavailable()
         Dim fit = Model() : fit.startParams = {2.0, 0.4}
-        Dim ex = Assert.ThrowsException(Of NullReferenceException)(Sub() fit.Fit(True))
-        Assert.IsTrue(ex.StackTrace.Contains("EstimateQIC"))
+        ' Historical identity retained; supplied starts now initialize the independence QIC reference.
+        fit.Fit(True)
+        CollectionAssert.AreEqual(New Double() {2.0, 0.4}, fit.startParams)
         Dim nextFit = Model() : nextFit.Fit(False)
         Assert.IsNotNull(nextFit.wrapResults())
+        Assert.IsNotNull(fit.wrapResults())
+        Assert.AreEqual(24, fit.PredictedResponses.Length)
+        Assert.AreEqual(25, fit.AllResiduals.GetLength(0))
+        Assert.IsTrue(fit.FullRankRobustJointInferenceAvailable)
+        For j = 0 To 1
+            Assert.AreEqual(nextFit.results.Coeffs_est(j), fit.results.Coeffs_est(j), 0.000002R)
+        Next
+        For Each name In {"Robust", "Naive", "Bias Reduced"}
+            Dim supplied = fit.GetParameterCovarianceMatrix(name), automatic = nextFit.GetParameterCovarianceMatrix(name)
+            Assert.IsNotNull(supplied)
+            For i = 0 To 1
+                For j = 0 To 1
+                    Assert.IsFalse(Double.IsNaN(supplied(i, j)) OrElse Double.IsInfinity(supplied(i, j)))
+                    Assert.AreEqual(automatic(i, j), supplied(i, j), 0.000002R, name)
+                Next
+            Next
+        Next
+        For Each label In {"Scale", "Quasi Likelihood", "QIC", "QICu"}
+            Dim row = Array.IndexOf(fit.results.ModelTableLabels, label), freshRow = Array.IndexOf(nextFit.results.ModelTableLabels, label)
+            Assert.IsTrue(row >= 0 AndAlso freshRow >= 0, label)
+            Dim value = CDbl(fit.results.ModelTableVals(row, 0))
+            Assert.IsFalse(Double.IsNaN(value) OrElse Double.IsInfinity(value), label)
+            Assert.AreEqual(CDbl(nextFit.results.ModelTableVals(freshRow, 0)), value, 0.00002R, label)
+        Next
+        Assert.AreEqual("True", CStr(fit.results.ModelTableVals(Array.IndexOf(fit.results.ModelTableLabels, "Converged?"), 0)))
     End Sub
 End Class

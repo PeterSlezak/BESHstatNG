@@ -367,6 +367,13 @@ Public Class RegressionWorkflowPolicyTests
     Public Sub ExistingNb2ConvergenceFailureIsCharacterizedWithoutNumericalChange()
         Dim f = RegressionWorkflowFixture.Load("glm_nb2_full.csv"), model As New GLM_NB(New Log())
         model.data(f.Data, f.Ids, f.Offset, f.Weights) : model.setVarNames(f.Names) : model.settingInputs(0.05, 1, 0.000001)
-        StringAssert.Contains(Assert.ThrowsException(Of ArgumentException)(Sub() model.Fit(1, False)).Message, "Algorithm failed")
+        ' Historical identity retained: maxiter=1 is rejected before an admitted NB2 fit.
+        Assert.AreEqual("NB9 fit controls are outside the explicit candidate domain.",
+                        Assert.ThrowsException(Of InvalidOperationException)(Sub() model.Fit(1, False)).Message)
+        Assert.IsFalse(model.Converged)
+        Assert.AreEqual("NB8 selected query requires a successfully published terminal fit.",
+                        Assert.ThrowsException(Of InvalidOperationException)(Sub()
+                            Dim unused = model.PredictedResponses
+                        End Sub).Message)
     End Sub
 End Class

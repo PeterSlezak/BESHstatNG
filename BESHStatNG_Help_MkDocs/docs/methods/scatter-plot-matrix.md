@@ -1,5 +1,7 @@
 # Scatter Plot Matrix
 
+Managed scatter geometry retains the caller-supplied margin after the existing normalization rules. Repeating a calculation does not force the margin back to0.1. Point order, source identities and feature switches remain part of the existing chart contract.
+
 **Includes:** Scatter plot matrix, Optional correlation coefficients, Optional regression lines.  
 **Purpose:** Quickly explore pairwise relationships among many variables.
 
@@ -93,14 +95,14 @@ This tool uses the “multivariate selection” UI (listboxes):
 
 BESHStatNG draws a single Excel XY chart and maps every scatterplot panel into the unit square \([0,1]\times[0,1]\) divided into a \(p\times p\) grid (where \(p\) is the number of selected variables).
 
-Each variable is min–max scaled into the horizontal/vertical interval of its panel, with a fixed margin.
+Each variable is min–max scaled into the horizontal/vertical interval of its panel, with the caller's margin after the existing normalization rules.
 
 Let:
 
 - \(x_{ij}\) be the raw value for observation \(i\) and variable \(j\)
 - \(\min_j = \min_i(x_{ij})\), \(\max_j = \max_i(x_{ij})\)
 - \(p\) be the number of selected variables
-- margin \(m = 0.1\)
+- margin \(m\), defaulting to \(0.1\) when no different margin is supplied
 
 Define the panel bounds:
 

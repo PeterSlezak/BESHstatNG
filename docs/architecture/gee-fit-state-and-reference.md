@@ -1,5 +1,7 @@
 # GEE fit ownership and scientific references
 
+Accepted-source overlay, 7 December 2026: owner confirms integration of corrected83 at `c92e04d3`. The historical candidate narrative below remains intact. 84 preserves all70 new lifecycle/reference identities and the120 historical GEE failure dispositions; its eight supplied-start guards are separate prospective assertion corrections. Current accepted counters are81/87 and121/238; native remains NOT_RUN.
+
 04A.83 is a bounded software-owner-review candidate from main a8c62af0d7231696449f1bdaf9890e90c96a78ec. Revision 2.32 and the owner's explicit 7 December authorization govern this work. Accepted counters remain 80/87 Phase04A and120/238 overall; 81/87 and121/238 are forecasts only on owner acceptance. No84–87 or74 implementation is authorized here.
 
 ## Owning state boundary

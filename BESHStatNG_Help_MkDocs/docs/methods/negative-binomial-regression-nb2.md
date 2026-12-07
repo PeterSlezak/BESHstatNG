@@ -1,5 +1,9 @@
 # Negative Binomial Regression (NB2)
 
+Managed reference restoration distinguishes reporting significance from dispersion: `settingInputs(0.05, 200, epsilon)` requests 95% coefficient intervals; it does not set NB dispersion. A separate valid alpha of0.03 requests97% intervals without changing the mean, dispersion or p-values. The original80-row reference CSVs remain immutable; their historical finite AICc is superseded only by the explicit current unavailable status. Independent likelihood roots and covariance/residual checks do not certify native execution or global optimality.
+
+A rejected pre-admission request preserves an earlier completed terminal packet where the API promises that behavior. An admitted failed, interrupted or cancelled refit discards the terminal packet; selected result queries fail until a successful retry. The worksheet fit registers a handle only after completion, and dropped/unknown handles return `#N/A`. A completed current handle supplies detached output copies. No partial NB2 candidate is published as converged.
+
 **Includes:** Negative Binomial (NB2) regression, Overdispersion parameter (estimated), categorical factors, polynomial terms, continuous and categorical-factor interactions, optional starting values, optional offset/weights, covariance matrix, residuals.  
 **Purpose:** Model overdispersed count outcomes using an NB2 variance function.
 
@@ -399,3 +403,11 @@ out <- data.frame(
 - [Generalized Linear Models (GLM)](generalized-linear-models-glm.md)
 - [Zero-Inflated Poisson Regression](zero-inflated-poisson-regression.md)
 - [Home](../index.md)
+
+## Managed route qualification
+
+Both GLM-typed and GLM_NB-typed requests now enter the same NB2 mutation and worker-snapshot boundary. Data, row identities, offsets, weights and names are copied; controls and these request methods reject updates during an active fit. Explicit all-zero offset presence is retained separately from its numerical effect. The ten selected response/weight/mean/design/predictor/covariance/likelihood/df/convergence getters use the same current terminal packet through either static type, including busy/unavailable errors and detached returned arrays.
+
+The original reviewed historical fixture lost a requested offset through base dispatch. Those original zero-effective-offset captures remain diagnostic history; they are not current expectations for nonzero-offset requests. The correction changes inherited dispatch, without a fixture-local workaround, solver change, new admission domain, weight interpretation or activation. Legacy public fields and nonselected report/diagnostic helpers retain their existing compatibility limits; this is not a new whole-object transaction guarantee. Native input delivery and the separate NONSHIPPING/exposure policy remain unapproved by managed testing.
+
+The coefficient table uses conditional expected information and plug-in dispersion; joint observed information remains a separate supplemental report. Arbitrary likelihood powers are not automatically calibrated sampling or frequency weights. Original frozen report snapshots, ambiguous historical iteration rows, unavailable AICc/null-refitted LR inference and source candidate/Windows exposure remain qualified even where current named numerical fields have independent support.

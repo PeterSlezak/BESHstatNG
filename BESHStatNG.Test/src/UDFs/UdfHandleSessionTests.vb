@@ -5,6 +5,7 @@ Imports System.Collections
 Imports System.Globalization
 Imports System.Linq
 Imports System.Reflection
+Imports System.IO
 Imports System.Threading
 Imports System.Threading.Tasks
 Imports BESHStatNG.WorksheetFunctions
@@ -13,6 +14,78 @@ Imports Microsoft.VisualStudio.TestTools.UnitTesting
 
 <TestClass, DoNotParallelize>
 Public Class UdfHandleSessionTests
+    <DataTestMethod, DataRow(""), DataRow("sk-SK")>
+    Public Sub NegativeBinomialReferenceHandlesPublishOnlyCompletedFits(culture As String)
+        Dim saved = CultureInfo.CurrentCulture
+        Dim oldInterrupt = Global.BESHStatNG.Core.AppInfrastructure.CoreServices.Regression.InterruptionRequested
+        Dim oldCancel = Global.BESHStatNG.Core.AppInfrastructure.CoreServices.Regression.CancellationRequested
+        Dim cache = DirectCast(GetType(GlmNbUDFs).GetField("_glmNbCache", BindingFlags.NonPublic Or BindingFlags.Static).GetValue(Nothing), IDictionary)
+        Dim handle As String = Nothing
+        Try
+            CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo(culture)
+            Dim lines = File.ReadAllLines(Path.Combine(RegressionWorkflowFixture.Root(), "BESHStat.Core.Tests", "TestData", "glm_nb2_full.csv"))
+            Dim y(lines.Length - 2, 0), x(lines.Length - 2, 1) As Object
+            For i = 1 To lines.Length - 1
+                Dim cells = lines(i).Split(","c)
+                y(i - 1, 0) = Double.Parse(cells(1), CultureInfo.InvariantCulture)
+                x(i - 1, 0) = Double.Parse(cells(2), CultureInfo.InvariantCulture)
+                x(i - 1, 1) = Double.Parse(cells(3), CultureInfo.InvariantCulture)
+            Next
+            Dim count = cache.Count
+            Dim rejected = GlmNbUDFs.GLMNB_FIT(y, x, "x1,x2", maxIter:=1, alpha:=0.05)
+            Assert.IsFalse(TypeOf rejected Is String AndAlso CStr(rejected).StartsWith("GLMNB:", StringComparison.Ordinal))
+            Assert.AreEqual(count, cache.Count, "A rejected request must not register a handle.")
+            Global.BESHStatNG.Core.AppInfrastructure.CoreServices.Regression.InterruptionRequested = Function() True
+            Dim interrupted = GlmNbUDFs.GLMNB_FIT(y, x, "x1,x2", maxIter:=200, alpha:=0.05)
+            Assert.IsFalse(TypeOf interrupted Is String AndAlso CStr(interrupted).StartsWith("GLMNB:", StringComparison.Ordinal))
+            Assert.AreEqual(count, cache.Count)
+            Global.BESHStatNG.Core.AppInfrastructure.CoreServices.Regression.InterruptionRequested = Nothing
+            Global.BESHStatNG.Core.AppInfrastructure.CoreServices.Regression.CancellationRequested = Function() True
+            Dim cancelled = GlmNbUDFs.GLMNB_FIT(y, x, "x1,x2", maxIter:=200, alpha:=0.05)
+            Assert.IsFalse(TypeOf cancelled Is String AndAlso CStr(cancelled).StartsWith("GLMNB:", StringComparison.Ordinal))
+            Assert.AreEqual(count, cache.Count)
+            Global.BESHStatNG.Core.AppInfrastructure.CoreServices.Regression.CancellationRequested = Nothing
+            handle = TryCast(GlmNbUDFs.GLMNB_FIT(y, x, "x1,x2", maxIter:=200, tol:=0.00000001, alpha:=0.03), String)
+            Assert.IsNotNull(handle)
+            Assert.IsTrue(handle.StartsWith("GLMNB:", StringComparison.Ordinal), handle)
+            Assert.AreEqual(count + 1, cache.Count)
+            Dim summary = DirectCast(GlmNbUDFs.GLMNB_SUMMARY(handle), Object(,))
+            Dim standard = DirectCast(GlmNbUDFs.GLMNB_SUMMARY(handle, alpha:=0.05), Object(,))
+            Assert.AreEqual("97% CI Lower", summary(0, 6))
+            Assert.AreEqual("95% CI Lower", standard(0, 6))
+            ' Independent R joint root and conditional expected-information reference.
+            Dim beta = {0.9022339061269381, 0.15236608166737403, -0.028313810414366689}
+            Dim se = {0.135073670303233, 0.128527649767416, 0.18968129787289}
+            For j = 0 To 2
+                Assert.AreEqual(beta(j), CDbl(summary(j + 1, 2)), 0.00000002)
+                Assert.AreEqual(se(j), CDbl(summary(j + 1, 3)), 0.00000002)
+                Assert.AreEqual(summary(j + 1, 5), standard(j + 1, 5), "Alpha changes CI, not the existing formatted p-value.")
+                Assert.AreEqual(beta(j) - 2.17009037758456 * se(j), CDbl(summary(j + 1, 6)), 0.0000002)
+                Assert.AreEqual(beta(j) + 2.17009037758456 * se(j), CDbl(summary(j + 1, 7)), 0.0000002)
+            Next
+            Dim residual = DirectCast(GlmNbUDFs.GLMNB_RESID(handle, "all"), Object(,))
+            Assert.AreEqual(81, residual.GetLength(0))
+            Assert.AreEqual(7, residual.GetLength(1))
+            For i = 0 To 79
+                Dim mu = Math.Exp(beta(0) + beta(1) * CDbl(x(i, 0)) + beta(2) * CDbl(x(i, 1)))
+                Assert.AreEqual(CDbl(y(i, 0)) - mu, CDbl(residual(i + 1, 0)), 0.0000002, "physical input row " & (i + 1).ToString(CultureInfo.InvariantCulture))
+            Next
+            summary(1, 2) = -999.0 : residual(1, 0) = -999.0
+            Assert.AreEqual(beta(0), CDbl(DirectCast(GlmNbUDFs.GLMNB_SUMMARY(handle), Object(,))(1, 2)), 0.00000002)
+            Assert.AreNotEqual(-999.0, DirectCast(GlmNbUDFs.GLMNB_RESID(handle, "all"), Object(,))(1, 0))
+            Assert.AreEqual(True, GlmNbUDFs.GLMNB_DROP(handle))
+            Assert.AreEqual(ExcelError.ExcelErrorNA, GlmNbUDFs.GLMNB_SUMMARY(handle))
+            Assert.AreEqual(ExcelError.ExcelErrorNA, GlmNbUDFs.GLMNB_TESTS(handle))
+            Assert.AreEqual(ExcelError.ExcelErrorNA, GlmNbUDFs.GLMNB_RESID(handle))
+            Assert.AreEqual(False, GlmNbUDFs.GLMNB_DROP(handle))
+            Assert.AreEqual(count, cache.Count)
+        Finally
+            If handle IsNot Nothing Then cache.Remove(handle)
+            CultureInfo.CurrentCulture = saved
+            Global.BESHStatNG.Core.AppInfrastructure.CoreServices.Regression.InterruptionRequested = oldInterrupt
+            Global.BESHStatNG.Core.AppInfrastructure.CoreServices.Regression.CancellationRequested = oldCancel
+        End Try
+    End Sub
     Private Shared Function Column(kind As String) As Object(,)
         Dim a(35, 0) As Object
         For i = 0 To 35
