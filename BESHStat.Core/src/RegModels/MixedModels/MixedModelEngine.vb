@@ -1000,7 +1000,8 @@ Namespace regression
             Dim n As Integer = pRequest.Data.Nobs
             Dim fitted(n - 1) As Double
             Dim residual(n - 1) As Double
-            Dim useOriginalOrder As Boolean = CanUseOriginalRowOrder()
+            Dim rowIndexBase As Integer
+            Dim useOriginalOrder As Boolean = TryGetOriginalRowOrderBase(rowIndexBase)
             Dim seq As Integer = 0
 
             Dim thetaG() As Double = res.ThetaG
@@ -1018,7 +1019,7 @@ Namespace regression
                 Dim rows() As Integer = block.RowIndices
 
                 For i As Integer = 0 To block.Nobs - 1
-                    Dim target As Integer = If(useOriginalOrder, rows(i), seq)
+                    Dim target As Integer = If(useOriginalOrder, rows(i) - rowIndexBase, seq)
                     fitted(target) = mean(i)
                     residual(target) = resid(i)
                     seq += 1
@@ -1763,21 +1764,38 @@ Namespace regression
             Return s2
         End Function
 
-        Private Function CanUseOriginalRowOrder() As Boolean
+        Private Function TryGetOriginalRowOrderBase(ByRef rowIndexBase As Integer) As Boolean
+            rowIndexBase = 0
             If pRequest.Data Is Nothing Then Return False
-            Dim seen(pRequest.Data.Nobs - 1) As Boolean
-            For Each block As MixedModelSubjectBlock In pRequest.Data.Blocks
-                ThrowIfCancellationRequested()
-                For Each r As Integer In block.RowIndices
-                    If r < 0 OrElse r >= pRequest.Data.Nobs Then Return False
-                    If seen(r) Then Return False
-                    seen(r) = True
+            ' FromArrays defaults to one-based positions. Explicit zero-based
+            ' positions keep their existing meaning; other IDs keep block order.
+            For basis As Integer = 0 To 1
+                Dim seen(pRequest.Data.Nobs - 1) As Boolean
+                Dim valid As Boolean = True
+                For Each block As MixedModelSubjectBlock In pRequest.Data.Blocks
+                    ThrowIfCancellationRequested()
+                    For Each r As Integer In block.RowIndices
+                        ' Check the lower bound before subtraction: arbitrary source
+                        ' IDs, including Int32.MinValue, retain the legacy fallback.
+                        If r < basis OrElse r - basis >= pRequest.Data.Nobs Then
+                            valid = False
+                            Exit For
+                        End If
+                        Dim position As Integer = r - basis
+                        If seen(position) Then
+                            valid = False
+                            Exit For
+                        End If
+                        seen(position) = True
+                    Next
+                    If Not valid Then Exit For
                 Next
+                If valid AndAlso seen.All(Function(value) value) Then
+                    rowIndexBase = basis
+                    Return True
+                End If
             Next
-            For i As Integer = 0 To seen.Length - 1
-                If Not seen(i) Then Return False
-            Next
-            Return True
+            Return False
         End Function
 
         ' Inference and denominator-degree-of-freedom helpers are implemented in
