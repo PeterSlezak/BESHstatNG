@@ -963,6 +963,40 @@ Public Class GLM
         Return Global.BESHStatNG.Core.DataManagement.ArrayUtilities.Slice(names, 1)
     End Function
 
+    ' Restore the fresh-instance derived state at the existing admitted-fit boundary.
+    ' Request data, row IDs, weights, offsets, names, starts, controls and ridge/scale
+    ' selections remain caller-owned inputs. HasReportData defines fit availability;
+    ' raw unavailable getters retain their existing fresh-instance behavior.
+    Private Sub ResetFitOutputs()
+        Me.results = New LMresult
+        Me.pBoundaryReportV1 = Nothing
+        Me.pbVarCovarComputed = False
+        Me.pVarCovar = Nothing
+        Me.y = Nothing
+        Me.x = Nothing
+        Me.mu = Nothing
+        Me.pLin_pred = Nothing
+        Me.pFinalWeights = Nothing
+        Me.pRaw_res = Nothing
+        Me.pPearsChisq_res = Nothing
+        Me.pDeviance_res = Nothing
+        Me.pStPearsChisq_res = Nothing
+        Me.pStDeviance_res = Nothing
+        Me.pLeverage = Nothing
+        Me.pCookDistance = Nothing
+        Me.pItInfo = Nothing
+        Me.pOdds = Nothing
+        Me.pSuccess = 0
+        Me.pFail = 0
+        Me.pIRLSiterations = 0
+        Me.pNullDeviance = 0.0R
+        Me.pFinalDeviance = 0.0R
+        Me.pNullLogLikelihood = 0.0R
+        Me.pLastIterLLchange = 0.0R
+        Me.CompTime = 0.0R
+        Me.strError = Nothing
+    End Sub
+
     ''' <summary>
     ''' Fits the GLM by IRLS and populates <see cref="results"/> and diagnostic properties.
     ''' </summary>
@@ -1011,21 +1045,12 @@ Public Class GLM
         Dim power2Mode As Boolean = IsBuiltInPower2Fit()
 
         Dim stopwatch As Stopwatch = Stopwatch.StartNew()
-        Me.results = New LMresult
-        Me.pBoundaryReportV1 = Nothing
-        Me.pbVarCovarComputed = False
-        Me.pVarCovar = Nothing
+        Me.ResetFitOutputs()
 
-        ' Reset report/fit-lifecycle state so an early exit cannot expose an earlier run's
-        ' optional test, covariance or residual payload. No estimator formula changes.
+        ' Preserve the existing Binomial-specific unavailable-report defaults.
         If TypeOf Me.pFamily Is Global.BESHStatNG.Core.regression.Binomial Then
             Me.pHosmerLemeshowTab = Nothing
             Me.pHosmerLemeshowTest = New TestResult
-            Me.pRaw_res = Nothing
-            Me.pFinalWeights = Nothing
-            Me.pVarCovar = Nothing
-            Me.pbVarCovarComputed = False
-            Me.pSuccess = 0 : Me.pFail = 0
             Me.bSeparation = False : Me.bQuasiSeparation = False
             Me.strError = String.Empty
         End If

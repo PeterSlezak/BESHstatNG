@@ -120,7 +120,7 @@ Namespace WorksheetFunctions
         ''' </param>
         ''' <param name="weights">
         ''' Optional nonnegative case weights (single column).
-        ''' These weights scale the contribution of each observation in the IRLS fitting equations and in the likelihood-based summaries.
+        ''' These weights multiply each observation contribution in the IRLS fitting equations. Legacy GLM likelihood/deviance/GOF summaries retain unweighted row sums; coefficient inference and explicitly versioned weight reports use separately documented conventions.
         ''' </param>
         ''' <param name="includeIntercept">
         ''' TRUE to include an intercept term (default TRUE).
@@ -328,7 +328,7 @@ Namespace WorksheetFunctions
                 mdl.setVarNames(fitVarNames)
                 mdl.Fit(If(interceptFlag, 1, 0), False)
 
-                If mdl.results Is Nothing OrElse mdl.results.Coeffs_est Is Nothing OrElse mdl.results.Coeffs_SEs Is Nothing Then
+                If mdl.results Is Nothing OrElse mdl.results.Coeffs_est Is Nothing OrElse mdl.results.Coeffs_SEs Is Nothing OrElse Not mdl.HasReportData Then
                     If Not String.IsNullOrWhiteSpace(mdl.strError) Then Return mdl.strError.Trim()
                     Return ExcelError.ExcelErrorValue
                 End If

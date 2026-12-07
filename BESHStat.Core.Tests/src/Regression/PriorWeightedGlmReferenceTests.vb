@@ -58,7 +58,7 @@ Public Class PriorWeightedGlmReferenceTests
         End Select
     End Function
 
-    Private Shared Function Data(file As String) As Double(,)
+    Friend Shared Function Data(file As String) As Double(,)
         Dim directory As New DirectoryInfo(AppDomain.CurrentDomain.BaseDirectory)
         While directory IsNot Nothing
             Dim path = IO.Path.Combine(directory.FullName, "BESHStat.Core.Tests", "TestData", file)
