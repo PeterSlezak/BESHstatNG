@@ -17,6 +17,10 @@ Kenward-Roger inference requires REML. In the ribbon dialog, selecting Kenward-R
 
 Worksheet acquisition and missing-row filtering remain in Windows. Retained source-row identities accompany the fitted subject blocks; within-subject sorting is a computation order, not a replacement for worksheet row numbers. MMRM sorts within subject by visit. Observed-design estimated means and reference-grid LS-means use different specifications; weighting, covariate references, baseline, control and contrast direction must match when comparing results.
 
+The **Data** sheet keeps retained observations in acquisition order, with their physical source **Row ID** values, including gaps left by screened-out worksheet rows. Each fitted value and selected residual is joined to that identity beside the original response, expanded fixed design, subject and visit. If row or column identities cannot be verified, output is rejected with a diagnostic before a result workbook is created. An unavailable fitted or selected residual vector leaves that column absent and records a diagnostic.
+
+This row-association correction preserves the fitted model, solver, covariance and inference definitions. Its verification is managed; native Excel retesting of this correction and a matching loaded XLL remain **NOT_RUN**. Existing covariance/root-precision and reference limitations remain subject to their separate scientific review.
+
 ## Overview
 
 A **mixed model for repeated measures (MMRM)** is a likelihood-based model for continuous outcomes measured repeatedly on the same subject. It is widely used in clinical trials, biomedical studies, and other longitudinal analyses where the main questions are usually visit-specific adjusted means, treatment differences, changes from baseline, or differences in change from baseline.
@@ -177,6 +181,8 @@ The MMRM output workbook is designed to support both practical interpretation an
 | Convergence diagnostics | Whether the optimizer reached a stable solution and whether warnings require attention. |
 | Fitted values and residuals | Row-level predictions and residuals for diagnostics and export. |
 
+**Fitted marginal** is \(X\hat\beta\), and **Residual** is the raw marginal residual \(y-X\hat\beta\). This MMRM workflow has no user-specified G-side random effects; these columns do not add subject-specific BLUP predictions. Matching row identities does not establish convergence or resolve an outstanding covariance/reference discrepancy.
+
 For detailed interpretation of every output block, see [Options and output reference](mmrm/options-and-output.md). For estimand-focused interpretation, see [LS-means, contrasts, and estimands](mmrm/lsmeans-and-contrasts.md).
 
 ---
@@ -190,6 +196,8 @@ Users who prefer reproducible worksheet formulas can use the `BESH.REGR.MMRM_*` 
 3. optionally define custom linear estimates through the LS-mean estimate function.
 
 The full method-oriented worksheet guide is in [Worksheet functions](mmrm/worksheet-functions.md). The generated syntax reference starts at [BESH.REGR.MMRM_FIT](../udf/regression-models.md#beshregrmmrm_fit).
+
+The **Row** column returned by `BESH.REGR.MMRM_FITTED` and `BESH.REGR.MMRM_RESID` remains the one-based position among retained valid fit rows (`1..n`). It is distinct from the physical source **Row ID** shown on the ribbon output's Data sheet; worksheet-function labels and shapes are unchanged.
 
 ---
 

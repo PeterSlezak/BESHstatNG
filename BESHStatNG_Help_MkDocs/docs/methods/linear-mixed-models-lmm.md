@@ -17,6 +17,10 @@ Kenward-Roger inference requires REML. In the ribbon dialog, selecting Kenward-R
 
 Worksheet acquisition and missing-row filtering remain in Windows. Retained source-row identities accompany the fitted subject blocks; within-subject sorting is a computation order, not a replacement for worksheet row numbers. LMM sorts within subject by visit when a visit variable is supplied. Random-intercept and random-intercept-plus-slope choices have dimensional restrictions; authoring multiple or interacting random effects can promote the selected simple structure to VC/Diag.
 
+The **Data** sheet keeps retained observations in acquisition order, with their physical source **Row ID** values, including gaps left by screened-out worksheet rows. Each fitted value and selected residual is joined to that identity beside the original response, expanded designs, subject and optional visit. If row or column identities cannot be verified, output is rejected with a diagnostic before a result workbook is created. An unavailable fitted or selected residual vector leaves that column absent and records a diagnostic.
+
+This row-association correction preserves the fitted model, solver, covariance and inference definitions. Its verification is managed; native Excel retesting of this correction and a matching loaded XLL remain **NOT_RUN**.
+
 ## Overview
 
 A **linear mixed model (LMM)** extends ordinary linear regression by adding random effects. Fixed effects describe the average relationship between the response and predictors in the population. Random effects describe how subjects, clusters, batches, sites, or other grouping units deviate from that population average.
@@ -205,6 +209,8 @@ The LMM output workbook is designed to support model interpretation, review, and
 | Fitted values and residuals | Row-level predictions and residuals for diagnostics and export. |
 | Diagnostics and trace output | Convergence messages, iteration behavior, and numerical diagnostic information when requested. |
 
+**Fitted marginal** is the fixed-effect mean \(X\hat\beta\), and **Residual** is \(y-X\hat\beta\). Subject-specific BLUPs belong to the separate random-effects output. The Data-sheet columns do not add \(Z\hat b\) or report the conditional residual \(y-X\hat\beta-Z\hat b\).
+
 For detailed interpretation of every output block, see [Options and output reference](lmm/options-and-output.md).
 
 ---
@@ -233,6 +239,8 @@ Common extractor functions include:
 | `BESH.REGR.LMM_DROP` / `BESH.REGR.LMM_CLEAR_ALL` | Remove one handle or clear all cached LMM handles. |
 
 The method-oriented worksheet guide is in [Worksheet functions](lmm/worksheet-functions.md). The generated syntax reference starts at [BESH.REGR.LMM_FIT](../udf/regression-models.md#beshregrlmm_fit).
+
+The **Row** column returned by `BESH.REGR.LMM_FITTED` and `BESH.REGR.LMM_RESID` remains the one-based position among retained valid fit rows (`1..n`). It is distinct from the physical source **Row ID** shown on the ribbon output's Data sheet; worksheet-function labels and shapes are unchanged.
 
 ---
 

@@ -52,3 +52,7 @@ Owner-elected84 supplement repairs actual inherited NB2 request/selected-query d
 ## Scientific reconciliation and fit lifecycle
 
 04A.85 adds the [model-family evidence and backlog](../docs/architecture/regression-survival-mixed-science.md), without reopening72/48 or certifying native behavior. Conditional science versus joint-root precision, exact assertion successors and retained policies are explicit.86 receives report/geometry/precision;87 receives input/source-guard and length-only coverage findings.88 charter and85→88→86→87→74 sequence remain owner-controlled.
+
+## Observation-row alignment supplement — 8 December 2026
+
+The owner-elected85 supplement closes the managed sparse-physical-ID GUI association defect through an actual-produced Core vector axis and shared detached Data-sheet preparation used by both LMM/MMRM forms. Existing positional permutations, arbitrary-ID Core block order, all model values and UDF retained-position labels remain intact. Native writer retest is prospective. The original85 scientific open cases, immutable72 rows/backlog identities, all214 retained failures and stopped48/original71/81/82/formal74 qualifications retain their exact dispositions.87 receives the demonstrated length-only row-order blind spot; no deduplication or later batch is implemented. See the [85 status](BATCH_04A85_STATUS.md) and [owning contract](../docs/architecture/regression-survival-mixed-science.md#observation-row-alignment).
