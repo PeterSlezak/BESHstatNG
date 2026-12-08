@@ -22,7 +22,7 @@ Only that supplement is authorized here;83-87 and74 remain separately gated.
 
 Revision 2.30 updated canonical Revision 2.29 and added 04A.77–82; Revision 2.31 synchronized the detailed index (233 total / 82 in 04A). Revision 2.32 preserved all 233 identities and added 04A.83–87. Revision 2.33 preserves all 238 existing identities, adds exactly 04A.88, and inserts it after 85 and before 86 so its scientific and user-facing changes are included in final report reconciliation and test rationalization. This is the newly owner-elected GEE feature scope, not a reopening of 04A.48 or a change to any other statistical model. The original 2.12 technical requirements remain controlling except where explicit later owner decisions change a named scope. Section D governs prospective sequence; historical checkmarks are not native, scientific-golden or release approval. No implementation or Git action is performed by this planning document.
 
-**Current position:** software integration includes 04A.49–73 and 75–84, with stopped48 excluded. Supplemental SW tail, constant-data, conditional mid-p, integer-token, GH and GEE covariance-publication corrections add no numbered milestone. [83 status](BATCH_04A83_STATUS.md), [GEE scientific architecture](../docs/architecture/gee-fit-state-and-reference.md) and [84 status](BATCH_04A84_STATUS.md) retain scientific and native qualifications. Accepted84 restored independent NB2 references, corrected39 of51 assigned failing executions and repaired the inherited NB2 dispatch defect. All12 extended NB2 frozen failures and208 other failures retain their dispositions; no snapshot reblessing or new statistical policy follows. Next planned sequence is 85 → 88 → 86 → 87 → 74. Each later start requires separate authorization. No additional policy, activation or native certification is inferred.
+**Current position:** software integration includes 04A.49–73 and 75–85, with stopped48 excluded. 88 has a qualified REVIEW_REQUIRED delivery and remains unaccepted. Supplemental SW tail, constant-data, conditional mid-p, integer-token, GH and GEE covariance-publication corrections add no numbered milestone. [83 status](BATCH_04A83_STATUS.md), [GEE scientific architecture](../docs/architecture/gee-fit-state-and-reference.md) and [84 status](BATCH_04A84_STATUS.md) retain scientific and native qualifications. Accepted84 restored independent NB2 references, corrected39 of51 assigned failing executions and repaired the inherited NB2 dispatch defect. All12 extended NB2 frozen failures and208 other failures retain their dispositions; no snapshot reblessing or new statistical policy follows. Current separately gated sequence is 88 → 86 → 87 → 74. Each later start requires separate authorization. No additional policy, activation or native certification is inferred.
 
 | Measure | Count / classification |
 |---|---:|
@@ -38,14 +38,14 @@ Revision 2.30 updated canonical Revision 2.29 and added 04A.77–82; Revision 2.
 | Historical conservative acceptance subtotal (not final present-day acceptance count) | 87 |
 | 04A.49–73,75–82 later owner-accepted software implementation/integration milestones (including 76 once) | 33 |
 | 04A.48 stopped incomplete | 1 |
-| 04A.83–84 owner-accepted software milestones | 2 |
-| 04A remaining planned implementation/exit batches (85,88,86,87,74; excluding 48) | 5 |
+| 04A.83–85 owner-accepted software milestones | 3 |
+| 04A remaining unaccepted implementation/exit batches (88,86,87,74; excluding 48) | 4 |
 | Phases 05–13 future roadmap | 111 |
 | **Overall implementation progress** | **123/239 (51.5%)** |
 | **Phase 04A implementation progress** | **83/88 (94.3%)** |
-| Phase 04A remaining dispositions, including stopped 48 | 6 |
+| Phase 04A remaining dispositions, including stopped 48 | 5 |
 
-Accepted numerators are82 Phase04A /122 overall:47 earlier Phase04A milestones plus35 later milestones (49–73,75–84), and40 accepted Phase00–04 milestones. The owner-requested corrected84 merge advances the numerator once. The additional88 remains planned, not completed. Corrective commits and overlapping test runs are not additional numbered batches. The earlier 29 November, 3/4/6 December and 7 December Revision 2.32 counts remain dated planning history. Stopped48 still requires explicit owner disposition before formal exit; no new campaign is authorized. These are bounded software milestone counts, not scientific, native, Office or release readiness.
+Accepted numerators are83 Phase04A /123 overall:47 earlier Phase04A milestones plus36 later milestones (49–73,75–85), and40 accepted Phase00–04 milestones. Corrected85 acceptance advances the numerator once. 88 remains REVIEW_REQUIRED and unaccepted. The former82/122 figures belong to the historical accepted84 planning layer. Corrective commits and overlapping test runs are not additional numbered batches. The earlier 29 November, 3/4/6 December and 7 December Revision 2.32 counts remain dated planning history. Stopped48 still requires explicit owner disposition before formal exit; no new campaign is authorized. These are bounded software milestone counts, not scientific, native, Office or release readiness.
 
 ### Current planning evidence basis (7 December 2026)
 
@@ -752,7 +752,7 @@ P=NO; N1=NO GO; N2=NO; C2=UNMET; C3=UNAPPROVED; NOT_GOLDEN;04A49_NOT_AUTHORIZED.
 
 ### Phase 04A — Windows code migration and selected Excel-DNA enhancements (in progress)
 
-**Current summary (Revision 2.33, 8 December 2026):** 83 of 88 Phase04A numbered batches accepted/integrated (94.3%); 123/239 overall (51.5%). Corrected83–85 are accepted/merged. 88 alone is authorized/in progress; 86/87/74 remain pending. Forecast after 88 acceptance only: 84/88 and 124/239. No native/release certification or automatic later-task authorization follows.
+**Current summary (Revision 2.33, 8 December 2026):** 83 of 88 Phase04A numbered batches accepted/integrated (94.3%); 123/239 overall (51.5%). Corrected83–85 are accepted/merged. 88 alone has a REVIEW_REQUIRED delivery and is not accepted; 86/87/74 remain pending. Forecast after 88 acceptance only: 84/88 and 124/239. No native/release certification or automatic later-task authorization follows.
 
 **Historical 7 December index summary (superseded):** **Current summary (Revision 2.33, 7 December 2026):** 82 of88 Phase04A numbered batches accepted/integrated for their bounded software scope (93.2%);47 earlier software-scope acceptances (01–47) plus35 later milestones (49–73,75–84). Overall122 of239 (51.0%). 76 including its GH supplements and83 including covariance publication are integrated. Corrected84 including the inherited NB2 dispatch supplement is accepted/merged. 88 is newly planned for genuine GEE weights, optional intercept and diagnostics. 85→88→86→87→74 and stopped48 require separate disposition. No native/release certification or automatic later-task authorization follows.
 
@@ -760,7 +760,7 @@ P=NO; N1=NO GO; N2=NO; C2=UNMET; C3=UNAPPROVED; NOT_GOLDEN;04A49_NOT_AUTHORIZED.
 
 **Historical 29 November Revision 2.31 summary (superseded):** 65/82 implemented and 105/233 overall; see the prior plan snapshot for its exact dated wording and then-current owner integration observations.
 
-**Legend:** ✓ = earlier owner-accepted bounded software scope (01–47) or later implemented/merged milestone (49–73,75–84); not blanket native/scientific/release acceptance. Unmarked = pending/not accepted;85,88,86,87 planned. EXIT GATE = pending formal exit. Sections C–D govern current evidence, scope and prerequisites, including task-specific sequencing decisions where48 remains incomplete. Stable numbering and execution order:65–67 → 70 → 75 → 77–79 → 81–82 → 80 → 71–73 → 76 → 83 → 84 → 85 → 88 → 86 → 87 → 74 (68–69 already merged). No new batch is authorized merely by inclusion in this index.
+**Legend:** ✓ = earlier owner-accepted bounded software scope (01–47) or later implemented/merged milestone (49–73,75–85); not blanket native/scientific/release acceptance. Unmarked = pending/not accepted;88 is REVIEW_REQUIRED and 86/87 remain planned. EXIT GATE = pending formal exit. Sections C–D govern current evidence, scope and prerequisites, including task-specific sequencing decisions where48 remains incomplete. Stable numbering and execution order:65–67 → 70 → 75 → 77–79 → 81–82 → 80 → 71–73 → 76 → 83 → 84 → 85 → 88 → 86 → 87 → 74 (68–69 already merged). No new batch is authorized merely by inclusion in this index.
 
 **Historical earlier index summary (retained; superseded):** 04A.01–04A.42 are owner-accepted;merged42 main is authenticated at `3955a6e9142256df6bc1fd53a924010c58367b51`;43 is in progress and44 is unauthorized. Original native/scientific restrictions persist.
 
