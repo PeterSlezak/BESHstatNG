@@ -420,19 +420,20 @@ Accepted values include `independence` (default), `exchangeable`, `autoregressiv
 The working structure affects efficiency and covariance estimation but not the interpretation of the mean model itself.
 - **stdErrType** — Covariance estimator used for coefficient standard errors.
 Accepted values are `robust` (default), `naive`, and `bias reduced`.
-The robust option returns the sandwich covariance
+With omitted or unit weights the robust option returns the sandwich covariance
 `B^{-1} C B^{-1}`,
-while the naive option returns the model-based covariance
+while the default unweighted naive option returns the model-based covariance
 `φ B^{-1}`.
 - **offset** — Optional numeric offset vector (single column).
 The offset enters additively on the link scale:
 `η_ij = β_0 + x_ij'β + o_ij`.
 Under a log link this is commonly used for log-exposure or log-person-time adjustment.
 - **weights** — Optional nonnegative case weights (single column), retained in response-row order.
-The current GEE fit, independence reference, scale and QIC do not use these weights.
-Post-fit classification may use them; the worksheet residual query is unweighted.
+Finite positive case weights enter the score as D' V^-1 W (y-mu); zero-weight rows are excluded before design and cluster construction.
+Nonunit weights support Independence and Exchangeable; weighted QIC/QICu are unavailable. Classification uses case weights separately; residual queries default to raw unweighted definitions.
 - **formula** — Optional right-hand-side formula used to expand the raw predictor matrix before fitting.
 If omitted or blank, all raw predictor columns are included as continuous main effects.
+Use RHS `0 + A` or `A - 1` for no intercept, and `1` for an intercept-only model.
 Formula expansion can create transformed terms, continuous-continuous interactions, categorical indicators, categorical-continuous interactions, and categorical-categorical interactions while preserving a consistent design for prediction.
 - **formulaAddressing** — Formula-addressing mode: `relative` (default), `absolute`, or `names`.
 This controls whether formula tokens refer to columns by relative worksheet letters, absolute worksheet letters, or supplied variable names.
@@ -446,7 +447,7 @@ This affects inferential reporting only and does not change the fitted coefficie
 - **useP** — Optional logical flag controlling the denominator adjustments used in scale and association-parameter updates.
 When TRUE, the fitting routine applies parameter-count adjustments analogous to small-sample corrections used in some GEE software.
 - **startParams** — Optional starting values for the mean-model coefficients, supplied as a one-row/one-column range or a comma/space-separated text list.
-The intercept starting value must be first, followed by the predictor coefficients in the expanded design-matrix order.
+When included, the intercept starting value is first; otherwise supply only predictor coefficients in expanded design order.
 
 ### Returns
 
@@ -457,7 +458,7 @@ The handle can be passed to the associated summary, diagnostics, residual, predi
 
 This function fits the population-averaged model defined by
 `g(μ_ij)=β_0+x_ij'β+o_ij`
-together with the estimating equations
+together with the default omitted/unit-weight estimating equations
 `Σ_i D_i'V_i^{-1}(y_i-μ_i)=0`.
 The family determines `A_i`, the working-correlation structure determines `R_i(α)`, and the selected covariance type determines how standard errors are reported.
 
@@ -465,11 +466,23 @@ Estimation alternates between updating the mean coefficients using a Fisher-scor
 and updating the working association parameters from the current standardized residual pattern.
 Convergence is judged from the largest absolute or relative coefficient change across iterations.
 
+For nonunit case weights define `K_i = D_i' V0_i^{-1} W_i`,
+`B = sum_i K_i D_i`, and `s_i = K_i (y_i-mu_i)`, where V0 omits the common scale.
+The coefficient score is `sum_i s_i = 0`; B need not be symmetric.
+Robust covariance is `B^{-1} (sum_i s_i s_i') B^{-T}`.
+Model-based covariance assumes actual residual covariance `Sigma_i = phi V0_i` and is
+`B^{-1} (sum_i K_i Sigma_i K_i') B^{-T}`; it is not the frequency-weight naive inverse.
+Bias reduction solves `(I-D_i B^{-1} K_i) a_i = y_i-mu_i` before forming adjusted cluster scores.
+A failed/rank-deficient inference solve is unavailable; no ridge covariance is manufactured.
+Nonunit weights currently support Independence and Exchangeable. Weighted QL is available;
+weighted QIC/QICu are unavailable and their diagnostic values are NaN.
+
 The returned coefficients are marginal, not cluster-specific.
 For example, under a Binomial-logit GEE, exponentiating a slope yields a marginal odds ratio;
 under a log link, exponentiating a slope yields a multiplicative effect on the marginal mean.
 
-Rows containing invalid or non-finite values in the response, predictors, time variable, offset, or weights are removed before fitting.
+Acquisition excludes rows with missing, nonnumeric or non-finite required values rather than imputing them.
+Negative finite case weights are rejected. Zero-weight rows are excluded before categorical coding and effective cluster construction.
 Clusters are then sorted internally, and observations within each cluster are ordered by the supplied time variable when one is provided.
 
 If `formulaAddressing="absolute"` is used, the predictor argument should be a direct worksheet range so absolute worksheet column letters can be resolved.
@@ -743,7 +756,7 @@ Let
 `B = Σ_i D_i' V_i^{-1} D_i`
 and
 `u_i = D_i' V_i^{-1} (y_i - μ_i)`.
-Then the main covariance estimators reported for generalized estimating equations are:
+With omitted or unit weights the main covariance estimators are:
 
 Naive / model-based:
 `Var_naive(β̂) = φ B^{-1}`
@@ -758,6 +771,17 @@ This function returns the full matrix rather than only the standard errors.
 Therefore:
 the square root of each diagonal entry equals the corresponding coefficient standard error,
 and the off-diagonal terms quantify the joint sampling dependence between coefficient estimators.
+
+For nonunit case weights define `K_i = D_i' V0_i^{-1} W_i`,
+`B = sum_i K_i D_i`, and `s_i = K_i (y_i-mu_i)`, where V0 omits the common scale.
+The coefficient score is `sum_i s_i = 0`; B need not be symmetric.
+Robust covariance is `B^{-1} (sum_i s_i s_i') B^{-T}`.
+Model-based covariance assumes actual residual covariance `Sigma_i = phi V0_i` and is
+`B^{-1} (sum_i K_i Sigma_i K_i') B^{-T}`; it is not the frequency-weight naive inverse.
+Bias reduction solves `(I-D_i B^{-1} K_i) a_i = y_i-mu_i` before forming adjusted cluster scores.
+A failed/rank-deficient inference solve is unavailable; no ridge covariance is manufactured.
+Nonunit weights currently support Independence and Exchangeable. Weighted QL is available;
+weighted QIC/QICu are unavailable and their diagnostic values are NaN.
 
 The matrix is on the linear-predictor coefficient scale.
 For example, under a log link it is the covariance of log-rate or log-mean parameters,

@@ -2515,5 +2515,34 @@
     ],
     "native": "NOT_RUN",
     "immutableOriginals": true
+  },
+  "gee_case_weights": {
+    "status": "IMPLEMENTATION_IN_PROGRESS_REVIEW_REQUIRED",
+    "authority": "8 December 2026 owner authorization for 04A.88 only",
+    "source": [
+      "BESHStat.Core/src/RegModels/GEE.vb",
+      "BESHStat.Core/src/RegModels/GEEcovStruct.vb",
+      "BESHStat.Excel.Common/src/Analysis/GeeWorkflowPolicy.vb",
+      "BESHStat.Excel.Common/src/Results/GeeReportPolicy.vb",
+      "BESHstatNG/src/UI/Ui13GEE.vb",
+      "BESHstatNG/src/ExcelUDFs/Regression/GeeUDFs.vb"
+    ],
+    "docs": [
+      "BESHStatNG_Help_MkDocs/docs/methods/generalized-estimating-equations-gee.md",
+      "docs/architecture/gee-case-weights.md",
+      "planning/BATCH_04A88_STATUS.md"
+    ],
+    "current_behavior": "Prospective right-weight case equations and effective optional-intercept design; weighted Independence/Exchangeable, transpose sandwich and explicit Sigma=phiV0 model covariance, general leverage correction. Zero rows excluded before fitted coding. Ordinary GUI and supported worksheet diagnostics expose actual options and availability.",
+    "open": [
+      "Weighted AR(1) time/association, weighted Toeplitz/Unstructured moments/repair and independent full joint refits require owner disposition; currently rejected before fitting.",
+      "Weighted QIC/QICu unavailable; weighted QL has matched-row/weight/family/scale comparison limits.",
+      "Full integrated managed verification and native matching-XLL owner retest are separate pending gates."
+    ],
+    "historical": "Earlier GEE retained-evidence/weight_intercept_policy overlays remain immutable descriptions of their dated generations, superseded only prospectively for the named88 feature. No old NOT_GOLDEN capture is refreshed or retired.",
+    "native": "NOT_RUN; no activation, stopped48 authority or release change",
+    "runtime_activation_ids": [
+      "anova.oneway",
+      "nonparametric.kruskal-wallis"
+    ]
   }
 }

@@ -65,3 +65,8 @@ Current acceptance is81/87 and121/238 for accepted83;84 remains owner-review pen
 ## Scientific reconciliation and fit lifecycle
 
 [04A.85 model-family reconciliation](regression-survival-mixed-science.md) distinguishes independently checked conditional mathematics from jointly solved roots, narrow assertion successors, retained historical snapshots and later presentation/policy work. GLM weighted inference and unweighted reporting, Cox tied residuals/cache/count state, and positional mixed-model output are described in actual method Help. No existing export, schema, callback, method identity or activation changes.
+
+
+## Prospective GEE weight/design reconciliation
+
+The `gee_case_weights` overlays record the new [case-weight/design contract](gee-case-weights.md), actual GUI/UDF wiring and explicit unavailable combinations/criteria. Earlier GEE overlays retain their dated scope; their unweighted/forced-intercept statements describe historical source generations. The new feature does not recertify those captures, relax unrelated scientific decisions or start86/87/74. Current support and test evidence remain subject to software-owner review; native warning/loaded-XLL observations are NOT_RUN.

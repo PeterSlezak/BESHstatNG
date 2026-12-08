@@ -48,3 +48,8 @@ Original 04A.81 source-only pre-edit observations, original 04A.82 missing histo
 ## Scientific reconciliation and fit lifecycle
 
 Regression/survival/mixed reconciliation is pending software-owner review. Current managed corrections clear stale GLM outputs, gate unavailable GLM handle registration, average Efron tied Schoenfeld risk means, invalidate optional Cox caches, report completed Cox steps and preserve contiguous positional mixed-model output order. Retained root-precision, PH/KM calibration, probit interpretation and sparse physical GUI alignment questions remain explicit. Native execution and current loadable XLL are NOT_RUN; accepted roadmap counters remain82/88 and122/239.
+
+
+## GEE case-weight and optional-intercept development
+
+The authorized GEE feature changes prospective nonunit-weight/intercept-off requests and publishes actual fit/availability diagnostics through GUI legacy tables and supported worksheet results. [GEE Help](methods/generalized-estimating-equations-gee.md#observation-weights-and-effective-rows) distinguishes the elected operator, effective rows/design, weighted Independence/Exchangeable, rejected weighted structures and unavailable QIC/QICu. The installed package versions were probed and exercised with field-specific limitations; independent references remain essential. Software verification and owner-native matching-XLL retest are pending. The existing GEE history and all unrelated model/native dispositions remain active.

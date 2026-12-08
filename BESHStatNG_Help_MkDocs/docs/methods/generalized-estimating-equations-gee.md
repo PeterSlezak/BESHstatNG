@@ -7,7 +7,7 @@
 
 ## Overview
 
-Independent comparisons must match retained rows, offsets, response coding, family/link, association/time, scale/df, covariance and termination. Do not pass observation weights to a package comparison of the current unweighted equations. Package defaults, elapsed-time AR in place of visit-position AR, or a converged reference for an interrupted fit are different methods. A calculation conditional on captured coefficients/correlation verifies fields at that state; it does not independently refit the association model. The original workflow captures remain NOT_GOLDEN observations. See the [implementation notes](../implementation-notes.md#gee-fit-state-and-reference-scope) for evidence limits.
+Independent comparisons must match retained rows, offsets, response coding, family/link, association/time, scale/df, covariance and termination. For a case-weighted comparison, match the actual score operator as well as weights. geepack and statsmodels do not implement every weighted convention identically. Package defaults, elapsed-time AR in place of visit-position AR, or a converged reference for an interrupted fit are different methods. A calculation conditional on captured coefficients/correlation verifies fields at that state; it does not independently refit the association model. The original workflow captures remain NOT_GOLDEN observations. See the [implementation notes](../implementation-notes.md#gee-fit-state-and-reference-scope) for evidence limits.
 
 
 Generalized Estimating Equations (GEE) extend generalized linear models to data where observations are **correlated within clusters** (subjects, sites, families, etc.). GEE focuses on the **marginal mean model** and uses a **working correlation matrix** to improve efficiency while retaining consistent regression estimates when the mean model is correctly specified.
@@ -15,7 +15,7 @@ Generalized Estimating Equations (GEE) extend generalized linear models to data 
 Let cluster \(i=1,\dots,m\) have observations \(j=1,\dots,n_i\). Define:
 
 - response \(y_{ij}\)
-- covariate row vector \(\mathbf{x}_{ij}\in\mathbb{R}^p\) (including the intercept always added by Core)
+- covariate row vector \(\mathbf{x}_{ij}\in\mathbb{R}^p\) (including one automatic intercept only when requested)
 - linear predictor \(\eta_{ij}=\mathbf{x}_{ij}^\top\bf \beta + o_{ij}\) (offset \(o_{ij}\) optional)
 - mean \(\mu_{ij}=g^{-1}(\eta_{ij})\)
 
@@ -46,7 +46,7 @@ All implemented families, links, and correlation-structure mathematics are docum
 1. **Dependent Variable (Outcome)**: response \(y\).
 2. **Offset** (optional): a known additive term \(o_{ij}\) in \(\eta_{ij}\).  
    For log-link count models this is typically \(\log(\text{exposure})\).
-3. **Weights** (optional): accepted in the UI and echoed in the output header. *(Current implementation does not apply weights in the estimating equations.)*
+3. **Weights** (optional): observation case weights for the supported weighted structures below; the fitted equations use positive weights and exclude zero-weight rows.
 4. **Cluster ID**: subject/cluster identifier. The current Windows GUI import uses the default numeric-data filter: nonnumeric cluster labels can cause rows to be excluded. Use numeric cluster codes and check the retained observations. This limitation is unchanged by the portable workflow extraction.
 5. **Within Cluster Ordering**: the visit/time/order variable. The importer sorts retained observations by Cluster ID and then this variable. If omitted, it sorts by Cluster ID and original source Row ID before Core assigns synthetic sequential positions within each cluster. All selected roles move with the observation.
 6. **Predictor Variable(s)**: covariates in the linear predictor.
@@ -54,24 +54,54 @@ All implemented families, links, and correlation-structure mathematics are docum
 !!! note "Within-cluster ordering"
     The Windows importer supplies sorted data to Core. Equal time values retain the existing sort's tie behavior; a stable tie order is not guaranteed. Explicit visit labels help interpret the working-correlation matrix, but the current AR(1) fit uses adjacent within-cluster positions, not a continuous-time correlation based on numeric visit gaps. Irregular gaps therefore do not create a continuous-time model.
 
-!!! warning "Weights and intercept limitation"
-    Supplied weights are retained and echoed, and may enter post-fit binary-classification summaries. They do not enter the GEE mean equations, working association updates, Pearson scale, quasi-likelihood or QIC/QICu. The auxiliary independence model also receives no observation weights. Default fitted and worksheet residuals are unweighted. The Core-only explicit `Residuals(useWeights:=True)` scales Pearson, deviance and working residuals by the square root of the weight; raw residuals remain response minus fitted mean. This does not fit a weighted mean model. Core always adds an intercept; an intercept-off request remains request metadata.
+### Observation weights and effective rows
 
-    Typed managed intent diagnostics and result-document warnings record these limits. The legacy worksheet-table projection and direct GEE worksheet functions do not explicitly publish those typed warning messages. Native warning visibility is NOT_RUN in this batch; consult this limitation when supplying weights or changing the intercept selection.
+Select the actual weight variable to fit deterministic **observation case weights**. Omitted or all-one weights preserve the default unweighted fit. Positive fractional and unequal weights enter the estimating equations once; these are neither replicated independent observations, analytic inverse variances nor complex-survey/IPW inference. Zero-weight rows are excluded before the effective categorical design and clusters are built. Missing weights follow explicit missing-row handling; negative, nonfinite, mismatched and all-zero weights are invalid. The report distinguishes admitted rows, effective rows, independent clusters and sum of weights. A cluster with no effective rows does not remain an independent cluster.
+
+| Weights | Working structure | Availability |
+|---|---|---|
+| Effective positive weights all one after zero exclusion | Existing Independence, Exchangeable, AR(1), Toeplitz, Unstructured | Existing qualified conventions; optional intercept uses the actual design |
+| Positive nonunit | Independence | Right-multiplied case-weight score; model-based, robust and leverage-adjusted covariance subject to rank/solve availability |
+| Positive nonunit | Exchangeable | Implemented, with joint-root/start verification and branch-policy cases still open for software-owner review; no all-family completion claim |
+| Positive nonunit | AR(1), Toeplitz, Unstructured | Rejected before fitting pending verified weighted association/time/repair definitions |
+
+The weighted score is `sum Dᵀ V0⁻¹ W (y−mu)=0`, with unscaled `V0=A½ R A½`. Its bread can be nonsymmetric. Robust covariance uses an inverse transpose on the right. Weighted model-based covariance assumes actual residual covariance `phi*V0`, rather than treating weights as inverse variances. Bias reduction solves the general leverage residual system; a singular or unreliable system makes that inference unavailable. No covariance is manufactured by a ridge or arbitrary clamping. See the implementation contract for the derivation and reference limits.
+
+Weighted Pearson scale divides `sum(w*r²/A)` by `sum(w)`, with the existing `UseP` multiplier `n/(n−p)` when selected. The normalized Exchangeable moment uses `sqrt(w_j*w_k)` per observation pair and its actual normalization; effective rows and parameter count govern finite-count corrections. Global weight rescaling preserves the fitted mean and these normalized covariance/scale definitions, while changing weighted quasi-likelihood.
+
+Weighted Exchangeable fitting uses bounded domain/admissible-correlation iteration and tests both mean score and the raw association moment. The default maximum remains 20 iterations; increase it explicitly when needed and inspect nonconvergence diagnostics. Some nonlinear weighted equations have multiple valid roots. A current-root convergence certificate does not prove uniqueness; initial values can select a branch. The outstanding noncanonical branch/start cases remain review-required rather than being hidden by refreshed expected values.
+
+For weighted Sqrt/Power fits, supplied and trial linear predictors must stay in the inherited stable positive-eta derivative branch; Gaussian Power(1) retains its real-valued identity behavior. Inverse keeps its positive-eta numerical qualification. An explicit branch-unavailable message does not prove that the mathematical mean model has no solution.
+
+Weighted QL is the sum of weighted family quasi-likelihood contributions. Weighted QIC/QICu are explicitly unavailable until a matching comparison law is qualified; they are not computed from an unweighted auxiliary fit. Compare QL only for the same retained rows, weights, family primitive/additive constants and scale convention. Default unweighted QL/QIC/QICu keep their established definitions.
+
+The new weighted leverage adjustment is unavailable for any cluster larger than 1,024 effective rows; this bounds its dense residual-system work. Raw robust/model covariance remains separately retrievable after a later failed leverage correction. Positive weights that underflow after computational normalization, nonfinite totals/fields, rank deficiency and unreliable solves produce explicit numerical unavailability. These are resource/conditioning limits, not a frequency-weight interpretation or arbitrary covariance repair.
+
+Raw response, Pearson, deviance and working residuals are unweighted by default. The explicit Core weighted residual projection applies `sqrt(w)` once to the relevant residuals; scale is a separate option. Classification evaluation weights have a separate descriptive role. Profile/contrast combination weights are not observation case weights.
+
+For a hand-checkable intercept-only Independence example, use responses `1,3,3,1,4,6,6,4`, four two-row clusters and weights `1,1,1,1,8,8,8,8`. The fitted intercept is `14/3`, weighted Pearson scale is `17/9` with `UseP=False`, and weighted QL is `−34`. Robust variance is `64/729`; the stated model covariance under `Sigma=phi*V0` is `1105/2916`, and the leverage-adjusted variance is `12448/65025`. Omitted weights retain intercept `3.5` and the established unweighted outputs. Package model-based variances can differ because their weight/variance assumptions differ; coefficient agreement alone does not qualify every field.
+
+### Optional intercept
+
+The **Intercept** checkbox controls the fitted design. On adds one automatic constant column; off fits only expanded predictors. Intercept-only is valid on; off with no predictors is rejected. An explicitly supplied constant predictor remains a predictor, with rank/availability checked. The coefficient names, starts, covariance dimensions, prediction and contrast axes all follow the actual fitted columns. Categorical no-intercept designs retain full coding where required and prediction reuses fitted levels.
+
+In `BESH.REGR.GEE_FIT`, use the existing formula argument with `0 + A` or `A - 1` in relative addressing for predictor-only fitting; default formula requests retain the intercept. Names addressing retains its existing quoted-name syntax, for example `0 + 'x'`. No worksheet argument or export has been added. An R reference uses `y ~ x - 1`; Python's array API receives the explicit predictor-only design `X = data[["x"]].to_numpy()` without adding a constant. Correlated geepack weighting uses a different operator, so it is not automatically a numerical oracle for this fit.
+
+Fit diagnostics identify the effective options, counts, convergence/rank, covariance and criterion availability. They are projected into ordinary GEE result tables and supported worksheet status/summary paths. An unavailable field or unsupported request is reported explicitly. Native visibility still requires the owner's matching-XLL retest.
 
 ### Build Model
 
 ![GEE - build model](../assets/images/034gee/034gee_input2.png)
 
 - **Add >>** adds the selected variable(s) as continuous main effects.
-- **Add as Categorical Factor >>** marks the selected variable(s) as categorical main effects. Internally, BESHStatNG expands each selected factor into reference-coded indicator columns; if the factor is used in an interaction, the interaction is built from those expanded columns.
+- **Add as Categorical Factor >>** marks the selected variable(s) as categorical main effects. GEE uses reference coding with the intercept and full coding where required without it; interactions use the fitted expanded columns. Check rank when combining several factors or full interactions.
 - **Poly >>** creates polynomial terms for the selected variable(s). The degree is taken from the numeric box next to the button.
 - **2-way Interactions >>** creates all pairwise interactions among the currently selected variables.
 - **Custom Interaction >>** creates one multi-way interaction term spanning all currently selected variables.
-- **Intercept** is always included.
+- **Intercept** follows the checkbox; starts must match the effective expanded coefficient count.
 - **Initial parameter values** (optional):
   - If provided, they are used as the starting \(\bf \beta^{(0)}\).
-  - The number of supplied values must match the number of **expanded** GEE mean-model coefficients, including the intercept.
+  - The number of supplied values must match the number of **expanded** GEE mean-model coefficients, including the automatic intercept only when enabled.
   - If omitted, starting values are obtained by fitting a **GLM under independence** (see *Estimation* below).
 
 !!! note "Starting values and the QIC reference fit"
@@ -175,7 +205,7 @@ Let \(\mathbf{X}_i\) be the \(n_i\times p\) design matrix for cluster \(i\), and
 = \mathrm{diag}\!\left(\frac{d\mu_{i1}}{d\eta_{i1}},\dots,\frac{d\mu_{in_i}}{d\eta_{in_i}}\right)\mathbf{X}_i.
 \]
 
-The GEE score is
+For the default unweighted path (the weighted operator is specified above), the GEE score is
 
 \[
 \mathbf{U}(\bf \beta)=\sum_{i=1}^m \mathbf{D}_i^\top \mathbf{V}_i^{-1}\,(\mathbf{y}_i-\bf \mu_i),
@@ -204,7 +234,7 @@ At each iteration:
 
 ### Starting values
 
-If initial values are not supplied, the add-in obtains \(\bf \beta^{(0)}\) by fitting the **corresponding GLM under independence** (same family/link/offset) and uses that fit as the starting point for GEE.
+If initial values are not supplied, the add-in obtains \(\bf \beta^{(0)}\) by fitting the **corresponding GLM under independence** (same family/link/offset, effective design and observation weights) and uses that fit as the starting point for GEE.
 
 ### Convergence criterion (SAS-style parameter change)
 
@@ -457,7 +487,7 @@ For the example Poisson log-link model with offset `Ltime`:
 
 ## R code reference (illustrative comparison)
 
-`geepack` can provide an independent comparison where its mathematical definition matches the fitted design. Match retained rows and cluster order, response coding, family/link, offsets, association update, time convention, scale/df, covariance estimator and termination before comparing numbers. Do not pass observation weights to a package comparison of the current unweighted equations. Package defaults, an AR(1) fit substituted for Toeplitz, or a fully converged fit compared with an interrupted fit are not equivalent references. The example below is illustrative and does not qualify every family/correlation/SE option; geepack was unavailable and was not run for the current software review.
+`geepack` can provide an independent comparison where its mathematical definition matches the fitted design. Match retained rows and cluster order, response coding, family/link, offsets, association update, time convention, scale/df, covariance estimator and termination before comparing numbers. For a case-weighted comparison, match the actual score operator as well as weights. geepack and statsmodels do not implement every weighted convention identically. Package defaults, an AR(1) fit substituted for Toeplitz, or a fully converged fit compared with an interrupted fit are not equivalent references. The example below is illustrative and does not qualify every family/correlation/SE option; R 4.5.1/geepack 1.3.13 and Python 3.14.7/statsmodels 0.15.0 are installed and independently exercised in the current development evidence. Package comparisons are field-specific: the inspected statsmodels correlated weighted covariance/bias/association paths have limitations, and geepack uses a different correlated-weight operator. Full joint-reference coverage remains separately qualified.
 
 ### Fit the model (geepack)
 
