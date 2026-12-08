@@ -907,6 +907,13 @@ Public Class GEE
     ''' analytic-variance or complex-survey weights.
     ''' </para>
     ''' <para>
+    ''' Weighted Toeplitz/Unstructured covariance-only working-block solves
+    ''' use at most three compensated-residual refinement corrections under
+    ''' the same effective R and existing backward/rank/condition guards.
+    ''' Mean/root solve arithmetic is separate; covariance availability does
+    ''' not establish convergence.
+    ''' </para>
+    ''' <para>
     ''' Weighted Mancl-DeRouen covariance uses leverage
     ''' <c>H_i = D_i B^-1 K_i</c>, solves <c>(I-H_i) a_i = r_i</c>, and
     ''' sandwiches adjusted scores <c>K_i a_i</c> with transpose on the right.
@@ -3228,7 +3235,11 @@ Public Class GEE
     ''' temporary would exceed 32 MiB instead obtains an actual-design projection
     ''' of declared family/link starting means and certifies the same independent
     ''' estimating equations with the existing nondense kernel. Valid supplied
-    ''' nonunit starts bypass this unused reference stage. Only the retained
+    ''' nonunit starts bypass this unused reference stage. When an exact
+    ''' nonunit Binomial Identity auxiliary point is unavailable, the declared
+    ''' actual-family/link design candidates precede the same unchanged
+    ''' Independence reference solver. A valid candidate does not certify
+    ''' that reference or a completed fit. Only the retained
     ''' unweighted criteria use the independence inverse; weighted QIC/QICu
     ''' remain explicitly unavailable.
     ''' A named Power(2) or Gamma inverse/log auxiliary failure instead triggers a separately
@@ -3491,6 +3502,8 @@ Public Class GEE
     ''' </list>
     ''' <para>
     ''' Scaled variants divide Pearson/Deviance residuals by <c>sqrt(φ)</c> where <c>φ</c> is obtained from <c>GetResidualScale()</c>.
+    ''' The retained residual convention uses scale one when that scale is
+    ''' below <c>1e-12</c>; this is distinct from the displayed Pearson scale.
     ''' </para>
     ''' </remarks>
     Private Sub ComputeResiduals(Optional tol As Double = 0.000000000001,
