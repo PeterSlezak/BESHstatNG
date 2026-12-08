@@ -61,3 +61,50 @@ Actual Help/catalog/metadata/UDF/static checks passed, including 74 Help methods
 Owner dispositions are required for the 15 unresolved Exchangeable cases (11 nonconvergence, two Binomial–Log fit exceptions and two independently certified Gaussian–Inverse alternate roots), root/start policy, weighted AR(1)/Toeplitz/Unstructured completion versus bounded rejection, weighted criterion availability and the 13 old passing legacy guards. The branch does not claim complete all-family/all-correlation support. No coupled solver, preferred-root election, altered tolerance or new expected historical result was applied. Private integrity replay establishes source/archive integrity only and cannot remove these blockers.
 
 Native Excel/COM/UIA, Office/Mac, actual browser/WASM execution, trim/AOT, signing, installer, deployment and release are NOT_RUN. The passive root Debug build did invoke the installed browser-wasm native linker; that is compiler provenance, not native host or browser execution. Managed Debug exclusions do not certify a loadable XLL. See the private `FEATURE_REPORT.md`, `NATIVE_OWNER_RETEST.md` and `DELIVERY_RECEIPT.json` for exact commands, source/archive pins, limitations and future owner checks. Stop at software-owner review; 86/87/74 remain unstarted.
+
+<!-- 04A88 final same-batch correction layer: actual pinned successor evidence -->
+
+## 8 December 2026 — final same-batch correction review layer
+
+**04A88_REVIEW_REQUIRED; not accepted.** The final executed source/test generation is `2f3b2542c6c9aba28c7f862b5117ac2479f19755` (tree `0c3a356a262a51ed796423af7fef84c07bb54c60`). One fresh complete five-project census contains **27,828 identities = 27,614 PASS / 214 FAIL**. The raw dual-baseline ledger retains every identity from accepted85 and the original unaccepted88 delivery, with no missing, skipped or retired identity. These histories remain separate; passing accounting or integrity tools do not turn retained nonzero test exits into success.
+
+| Project | PASS | FAIL |
+| --- | ---: | ---: |
+| Core | 2,678 | 4 |
+| Common | 10,535 | 109 |
+| Legacy | 13,844 | 100 |
+| OfficeAddin.Tests | 509 | 1 |
+| Execution.Tests | 48 | 0 |
+
+| Historical population | PASS→PASS | PASS→FAIL | FAIL→PASS | FAIL→FAIL | New PASS | New FAIL | Missing |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Accepted85:26,435 | 26,221 | 0 | 0 | 214 | 1,393 | 0 | 0 |
+| Original unaccepted88:26,994 | 26,737 | 0 | 43 | 214 | 834 | 0 | 0 |
+
+Outcome changes remain individually scoped scientific/assertion successors with preserved original clauses and raw messages/stacks/output hashes; the table is accounting, not an automatic disposition.
+
+All four explicit Walsh304 runtime/culture observations pass their frozen fields: 4,702,480 numerical comparisons, no finite-budget or unexpected-unavailable-field failures, and no symmetry/PSD failures. They are supplemental scientific observations, not additional census identities or a universal convergence proof. The actual hard300 records remain separate:
+
+| Runtime/culture | Completed | Converged | Throws | Finite90 fields | Outside budget | Explicitly unavailable | Unexplained missing/nonfinite |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| net10/invariant | 288 | 164 | 12 | 151,596 | 0 | 180 | 0 |
+| net10/sk-SK | 288 | 164 | 12 | 151,596 | 0 | 180 | 0 |
+| net48/invariant | 287 | 165 | 13 | 151,087 | 0 | 162 | 0 |
+| net48/sk-SK | 287 | 165 | 13 | 151,087 | 0 | 162 | 0 |
+
+These explicit correction-case observations and preserved earlier mean/stopping records carry their actual source-generation qualifications. Covariance/residual refinements do not imply a retrospective full refit or universal root availability. The independent qualified-root failures, default Independence-reference/seed limits, reference-open cases and unavailable inference remain distinct from corrected finite-field precision.
+
+Remaining material limits and requested owner disposition:
+
+- The hard unbalanced fixture still has eleven known-independent-root requests that do not converge or complete in net10 and ten in net48 under the elected bounded default route. The original mandatory200 I/E cases and both supplied low-root cases now pass in both explicit cultures/runtimes; those successes do not close these additional exact case IDs. Owner disposition is needed on further bounded solver work versus explicit data-specific exceptions before full-scope readiness.
+- Twelve hard-fixture Binomial Identity requests (three extended structures, both intercept modes and UseP settings) still do not establish the required stationary default Independence reference. The invalid logarithmic seed was replaced by validated family/link candidates; the stationary-reference requirement was not bypassed. No infeasibility claim follows. Retaining precise default refusals/valid explicit starts where available versus a different initialization/root policy needs owner disposition; no worksheet descriptor or argument was changed.
+- Each hard300 population retains145 request IDs without a qualified independent full-refit result under the declared reference attempts. Twenty of those converge in the product per runtime. Conditional field checks and the separate qualified304 positive fixtures do not manufacture the missing independent full-refit evidence or close historical83 reference gaps.
+- Available current hard-case fields pass the unchanged90-digit budgets. Of the original64 true net10 error fields,60 remain finite and pass while four MD cells belong to a matrix now explicitly refused by the existing reconstructed general leverage backward-error guard. Net48 also has one new guarded bread refusal on an already nonconvergent reference-open NB2 Power2/no-intercept/Unstructured/UseP request. The exact conditions are near the retained numerical boundary; no guard is widened and unavailability is not relabeled as a finite numerical correction or mathematical singularity.
+
+All five built-in structures have real unequal-weight fitting paths. The elected right-weight score, physical effective-n UseP scaling, general nonsymmetric bread/transpose sandwich and stated model covariance assumption remain. AR uses effective setter occurrence positions, with upstream host sorting; Toeplitz uses global sorted effective-label slots and Unstructured uses label pairs. Raw moments and identity-shrunk effective matrices are distinct. Precise identification/domain/rank/conditioning/resource refusals, bounded nonconvergence and field unavailability remain possible. Weighted QIC/QICu and MD/dense AR output beyond their documented bounds remain unavailable. Implementation breadth and matched positive fixtures do not establish all-request scientific readiness.
+
+Final-generation actual Core/Common prepared-output transport passes on the same document, including 229 scalar cells, exact types/bits/UTF16/nulls/NaN/axes, original nine-admitted/eight-effective/one-zero-excluded counts and source row23, alongside the explicitly scoped Core8/8/0 stage. It adds no census identities and compares no bits across independent refits. Registered GUI/UDF adapter/query/writer execution remains separately established by its actual host tests; this passive producer is not a live Excel run. SUMMARY/TESTS and prepared legacy output retain meaningful diagnostics and ordinary default layouts. The twelve original target host clauses/identities and the separate exact auxiliary-limit successor retain their scoped coverage.
+
+Accepted progress remains **83/88 (94.3%) Phase04A and 123/239 (51.5%) overall**. Forecast only after owner acceptance: **84/88 and 124/239**. All239 numbered identities, both indexes, the complete88 charter and order **88→86→87→74** are preserved. No new numbered sub-batch, original-failure quota, later-batch start, merge/push/tag or automatic acceptance follows.
+
+Native Excel/COM/UIA, Office/Mac, actual browser/WASM, trim/AOT, signing, installer, deployment and release remain NOT_RUN. Managed Debug exclusions do not certify a loadable XLL. Future owner retesting must bind the correct worktree/solutions, bitness and actually built/loaded unpacked XLL plus adjacent DLL hashes/MVIDs. Stopped04A48 remains incomplete: P=NO, N1=NO GO, N2=NO, C2 UNMET, C3 UNAPPROVED/NOT_GOLDEN, S0/S1 UNPROVEN, S2 DENY, MayRunNative=False and N1/N2 NOT_RELEASED_NOT_EXECUTED. No Campaign15, historical recorder/golden rerun, retrospective closure or formal74 waiver is authorized. Original71 report-conditional,81 source-only,82 missing historical physical/EOL/rawXML and other scientific/native dispositions remain unchanged.
