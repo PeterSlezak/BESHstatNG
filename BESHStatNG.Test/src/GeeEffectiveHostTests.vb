@@ -27,6 +27,18 @@ Public Class GeeEffectiveHostTests
         Assert.IsInstanceOfType(value, GetType(Object(,)), Convert.ToString(value, CultureInfo.InvariantCulture))
         Return DirectCast(value, Object(,))
     End Function
+    Private Shared Sub AssertSummaryPrefixAndDiagnosticFooter(summary As Object(,), coefficientCount As Integer)
+        Assert.AreEqual(8, summary.GetLength(1))
+        Assert.IsTrue(summary.GetLength(0) > coefficientCount + 1, "Prospective GEE diagnostics are explicit footer rows, not hidden coefficient columns.")
+        Assert.AreEqual("Parameter", summary(0, 0))
+        For row = 1 To coefficientCount
+            Assert.IsTrue(CStr(summary(row, 1)) = "Intercept" OrElse CStr(summary(row, 1)) = "Slope")
+        Next
+        For row = coefficientCount + 1 To summary.GetLength(0) - 1
+            Assert.AreEqual("GEE diagnostic", summary(row, 0))
+        Next
+        Assert.AreEqual(1, summary.Cast(Of Object)().OfType(Of String)().Count(Function(value) value.StartsWith("Original admitted observations:", StringComparison.Ordinal)))
+    End Sub
     Private Shared Sub Inputs(ByRef y As Object(,), ByRef x As Object(,), ByRef cluster As Object(,), ByRef weights As Object(,), ByRef offset As Object(,))
         y = New Object(,) {{3}, {7}, {8}, {11}, {14}, {16}, {19}, {21}}
         x = New Object(,) {{1}, {2}, {3}, {4}, {5}, {6}, {7}, {8}}
@@ -57,7 +69,7 @@ Public Class GeeEffectiveHostTests
             handle = CStr(value) : Assert.IsTrue(handle.StartsWith("GEE:", StringComparison.Ordinal), handle)
             Assert.AreEqual(before + 1, Cache().Count)
             Dim beta = IndependentBeta(y, x, weights), summary = Table(GEEUDFs.GEE_SUMMARY(handle))
-            Assert.AreEqual(2, summary.GetLength(0)) : Assert.AreEqual("x", summary(1, 0)) : Assert.AreEqual("Slope", summary(1, 1))
+            AssertSummaryPrefixAndDiagnosticFooter(summary, 1) : Assert.AreEqual("x", summary(1, 0)) : Assert.AreEqual("Slope", summary(1, 1))
             Assert.AreEqual(beta, CDbl(summary(1, 2)), Budget)
             RecordField("weighted-no-intercept-offset", "beta", beta, CDbl(summary(1, 2)), Budget)
             Dim diagnostics = Table(GEEUDFs.GEE_TESTS(handle)).Cast(Of Object)().OfType(Of String)().ToArray()
@@ -107,7 +119,7 @@ Public Class GeeEffectiveHostTests
                 formula:="0 + factor(A)", maxIter:=100, tol:=0.0000000001), String)
             Assert.IsNotNull(handle) : Assert.IsTrue(handle.StartsWith("GEE:", StringComparison.Ordinal), handle)
             Dim summary = Table(GEEUDFs.GEE_SUMMARY(handle))
-            Assert.AreEqual(3, summary.GetLength(0))
+            AssertSummaryPrefixAndDiagnosticFooter(summary, 2)
             For i = 1 To 2 : Assert.AreEqual("Slope", summary(i, 1)) : Assert.AreNotEqual("Intercept", summary(i, 0)) : Next
             Dim prediction = Table(GEEUDFs.GEE_PRED(handle, New Object(,) {{1}, {2}}, includeHeader:=False))
             Assert.AreEqual(8.0 / 3.0, CDbl(prediction(0, 0)), Budget)
@@ -117,7 +129,7 @@ Public Class GeeEffectiveHostTests
             Assert.AreEqual(5, Table(GEEUDFs.GEE_RESID(handle, "raw", False)).GetLength(0))
             Assert.IsFalse(TypeOf GEEUDFs.GEE_PRED(handle, New Object(,) {{9}}) Is Object(,))
             Dim diagnostics = Table(GEEUDFs.GEE_TESTS(handle)).Cast(Of Object)().OfType(Of String)().ToArray()
-            Assert.IsTrue(diagnostics.Any(Function(s) s.Contains("zero-weight rows excluded: 1")))
+            Assert.IsTrue(diagnostics.Any(Function(s) s.Contains("zero-weight rows excluded before fit: 1")))
         Finally
             If handle IsNot Nothing Then GEEUDFs.GEE_DROP(handle)
         End Try
@@ -265,7 +277,7 @@ Public Class GeeEffectiveHostTests
                 formula:="0 + factor(A, ref=2) + factor(A, ref=2):B", maxIter:=200, tol:=0.0000000001), String)
             Assert.IsNotNull(handle) : Assert.IsTrue(handle.StartsWith("GEE:", StringComparison.Ordinal), handle)
             Dim summary = Table(GEEUDFs.GEE_SUMMARY(handle)), predicted = Table(GEEUDFs.GEE_PRED(handle, x, includeHeader:=False))
-            Assert.AreEqual(5, summary.GetLength(0))
+            AssertSummaryPrefixAndDiagnosticFooter(summary, 4)
             For i = 1 To 4 : Assert.AreEqual("Slope", summary(i, 1)) : Assert.AreNotEqual("Intercept", summary(i, 0)) : Next
             For i = 0 To 23
                 Dim category = i Mod 2
@@ -322,7 +334,7 @@ Public Class GeeEffectiveHostTests
         processor.writeToSheet(writer, True)
         Dim actual = writer.Blocks.SelectMany(Function(b) b.Model.Values.Cast(Of Object)()).OfType(Of String)().ToArray()
         Assert.IsTrue(actual.Contains("GEE fit and availability diagnostics"))
-        Assert.IsTrue(actual.Any(Function(s) s.Contains("Admitted observations: 9; effective observations: 8; effective clusters: 4; zero-weight rows excluded: 1")))
+        Assert.IsTrue(actual.Any(Function(s) s.Contains("Original admitted observations: 9; effective observations: 8; effective clusters: 4; zero-weight rows excluded before fit: 1")))
         CollectionAssert.AreEqual(raw.RowIds, report.Rows.RowIds)
         Assert.AreEqual(8, report.Rows.Fitted.GetLength(0))
     End Sub

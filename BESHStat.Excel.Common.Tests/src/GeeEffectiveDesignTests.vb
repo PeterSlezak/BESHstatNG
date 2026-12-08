@@ -93,7 +93,7 @@ Public Class GeeEffectiveDesignTests
             Assert.IsFalse(report.Document.Warnings.Any(Function(w) w.Message.Contains("do not weight") OrElse w.Message.Contains("always includes")))
             Dim legacy = report.LegacyTables().SelectMany(Function(t) t.ToOutputModel().Values.Cast(Of Object)()).OfType(Of String)().ToArray()
             Assert.IsTrue(legacy.Contains("GEE fit and availability diagnostics"))
-            Assert.IsTrue(legacy.Any(Function(v) v.Contains("Admitted observations: 8; effective observations: 8; effective clusters: 4")))
+            Assert.IsTrue(legacy.Any(Function(v) v.Contains("Original admitted observations: 8; effective observations: 8; effective clusters: 4")))
             For i = 0 To values.GetLength(0) - 1
                 Assert.AreEqual(1 + values(i, 1) * numerator / denominator, report.Rows.Fitted(i, 0), BetaBudget)
             Next

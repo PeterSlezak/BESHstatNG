@@ -72,7 +72,7 @@ Namespace WorksheetFunctions
             Public Property HasOffset As Boolean
             Public Property HasWeights As Boolean
             Public Property IncludeIntercept As Boolean = True
-            Public Property AdmissionDiagnostics As String()
+            Public Property AdmissionSummary As GeeAdmissionSummary
             Public Property HasTime As Boolean
             Public Property FittedDesign As Double(,)
             Public Property FittedTimeValues As Double()
@@ -210,7 +210,13 @@ Namespace WorksheetFunctions
         ''' <para>
         ''' Estimation alternates between updating the mean coefficients using a Fisher-scoring-style linear solve
         ''' and updating the working association parameters from the current standardized residual pattern.
-        ''' Convergence is judged from the largest absolute or relative coefficient change across iterations.
+        ''' Omitted/unit-weight fits retain the existing coefficient-change convergence policy.
+        ''' Weighted Exchangeable additionally certifies the current score and raw association moment. Its specified Independence or explicit coefficient start with rho0 is primary; a certified primary root is retained.
+        ''' Only a classified numerical failure or absent primary certificate permits a bounded safeguarded coupled fallback using declared seeds and the remaining requested controls. The first certified root wins; QL and oracle proximity do not choose a root.
+        ''' Multiple valid roots can exist. Inspect the actual route, stop reason and nonconvergence diagnostics; a finite budget does not guarantee convergence or uniqueness.
+        ''' The nonunit independence-reference stage first uses at most 128 scoring attempts, then strict normalized-score Jacobian fallback only with remaining controls.
+        ''' Weighted Exchangeable bounds auxiliary GLM seed Maxiter to 383 and reference attempts to 384; these are separate from the main 128-primary plus four 64-attempt fallback budget sharing the requested Maxiter+1 allowance.
+        ''' Lower requested controls remain effective. Weighted Independence retains its existing requested reference allowance. A failed/cancelled seed stage publishes no trial mean or independence covariance, while an accepted main fit retains its established partial-output policy.
         ''' </para>
         ''' <para>
         ''' For nonunit case weights define <c>K_i = D_i' V0_i^{-1} W_i</c>,
@@ -222,7 +228,12 @@ Namespace WorksheetFunctions
         ''' Bias reduction solves <c>(I-D_i B^{-1} K_i) a_i = y_i-mu_i</c> before forming adjusted cluster scores.
         ''' A failed/rank-deficient inference solve is unavailable; no ridge covariance is manufactured.
         ''' Nonunit weights currently support Independence and Exchangeable. Weighted QL is available;
-        ''' weighted QIC/QICu are unavailable and their diagnostic values are NaN.
+        ''' weighted QIC/QICu are unavailable and their diagnostic values are NaN. Compare weighted QL only with identical retained rows, weights, family primitive/additive constants and scale convention.
+        ''' Weighted bias reduction evaluates the same general leverage law stably: t_i=(sum other-cluster B_j)^{-1} K_i r_i and a_i=r_i+D_i t_i, with covariance from the scaled influence Gram.
+        ''' Strict general leverage/other-cluster solves and reconstructed residual checks remain required. Two tested nonconverged Binomial-Log predictor-only Exchangeable states have unavailable MD under this guard; no all-cases MD guarantee is made.
+        ''' Weighted bias reduction remains unavailable above 1024 effective rows per cluster or when its solves are unreliable; already completed raw model/robust covariance remains distinct from this later failure.
+        ''' The fitted GEE forces Pearson scale for all families. EstimateScale(False) and residual-specific fixed-family/no-scale routes can use 1 instead and must not be confused with the fitted covariance scale.
+        ''' Weighted AR(1), Toeplitz and Unstructured completion remains pending its specified time/pair/matrix law and independent verification.
         ''' </para>
         ''' <para>
         ''' The returned coefficients are marginal, not cluster-specific.
@@ -233,6 +244,8 @@ Namespace WorksheetFunctions
         ''' Acquisition excludes rows with missing, nonnumeric or non-finite required values rather than imputing them.
         ''' Negative finite case weights are rejected. Zero-weight rows are excluded before categorical coding and effective cluster construction.
         ''' Clusters are then sorted internally, and observations within each cluster are ordered by the supplied time variable when one is provided.
+        ''' The saved typed admission summary reports original admitted rows before zero-weight exclusion, effective rows/clusters and case-weight sum. Core diagnostics separately name the rows supplied to its setter.
+        ''' TESTS and qualified SUMMARY outputs expose these distinct stages; Core does not reconstruct upstream excluded rows from an already filtered input.
         ''' </para>
         ''' <para>
         ''' If <c>formulaAddressing="absolute"</c> is used, the predictor argument should be a direct worksheet range so absolute worksheet column letters can be resolved.
@@ -437,7 +450,7 @@ Namespace WorksheetFunctions
                     .DesignSpec = designBuild.DesignSpec,
                     .OmitCategoricalReference = includeIntercept,
                     .IncludeIntercept = includeIntercept,
-                    .AdmissionDiagnostics = {"Admitted observations: " & imported.AdmittedObservationCount.ToString(CultureInfo.InvariantCulture) & "; effective observations: " & imported.nRows.ToString(CultureInfo.InvariantCulture) & "; zero-weight rows excluded: " & imported.ExcludedZeroWeightRowIds.Length.ToString(CultureInfo.InvariantCulture) & "."},
+                    .AdmissionSummary = GeeWorkflowPolicy.CaptureAdmission(imported),
                     .HasOffset = (fitOffset IsNot Nothing),
                     .HasWeights = (fitWeights IsNot Nothing),
                     .HasTime = imported.bTime,
@@ -469,6 +482,13 @@ Namespace WorksheetFunctions
         ''' A rectangular coefficient table with one row per estimated mean-model parameter.
         ''' </returns>
         ''' <remarks>
+        ''' <para>
+        ''' The first rows retain the coefficient table on the link scale. For a genuine nonunit-weight,
+        ''' predictor-only, zero-exclusion or qualified fit, additional eight-column rows labelled
+        ''' 'GEE diagnostic' expose original admission and actual fit/availability/root-route diagnostics.
+        ''' Ordinary converged omitted/unit-weight intercept-on fits without exclusions and with available
+        ''' full-rank inference retain the original table shape. Diagnostic rows are not coefficients.
+        ''' </para>
         ''' <para>
         ''' The coefficient table is reported on the link scale.
         ''' For each parameter the function returns the estimate <c>β̂</c>, its selected standard error,
@@ -515,6 +535,18 @@ Namespace WorksheetFunctions
                 Dim names() As String = Global.BESHStatNG.Excel.Common.GEEUDFsMetadata.BuildParameterNames(h.VarNames, beta.Length, h.IncludeIntercept)
                 Dim hdr As Boolean = GetOptionalBool(includeHeader, True)
                 Dim out As Object(,) = Global.BESHStatNG.Excel.Common.UdfCoxGeeReportPreparation.BuildGeeSummaryTable(beta, se, names, hdr, alphaValue, h.IncludeIntercept)
+                If h.AdmissionSummary IsNot Nothing Then
+                    Dim converged As Boolean = False
+                    Dim labels = If(h.Model.results.ModelTableLabels, Array.Empty(Of String)())
+                    Dim convergenceRow = Array.IndexOf(labels, "Converged?")
+                    Dim values = h.Model.results.ModelTableVals
+                    If convergenceRow >= 0 AndAlso values IsNot Nothing AndAlso values.GetLength(0) > convergenceRow Then Boolean.TryParse(Convert.ToString(values(convergenceRow, 0), CultureInfo.InvariantCulture), converged)
+                    Dim qualified = h.Model.HasNonUnitWeights OrElse Not h.IncludeIntercept OrElse
+                        h.AdmissionSummary.ExcludedZeroWeightRowIds.Length > 0 OrElse Not converged OrElse
+                        Not h.Model.FullRankRobustJointInferenceAvailable OrElse se.Any(Function(value) Double.IsNaN(value) OrElse Double.IsInfinity(value))
+                    If qualified Then out = UdfCoxGeeReportPreparation.AppendGeeDiagnostics(out,
+                        {h.AdmissionSummary.ToDiagnostic()}.Concat(h.Model.Diagnostics).Distinct())
+                End If
 
                 Return PreparePValueTableForUdf(out, 6)
 
@@ -576,7 +608,7 @@ Namespace WorksheetFunctions
                 out(r, 2) = ""
                 out(r, 3) = ""
 
-                Return PreparePValueTableForUdf(UdfCoxGeeReportPreparation.AppendGeeDiagnostics(out, h.Model.Diagnostics.Concat(If(h.AdmissionDiagnostics, Array.Empty(Of String)()))), 4)
+                Return PreparePValueTableForUdf(UdfCoxGeeReportPreparation.AppendGeeDiagnostics(out, h.Model.Diagnostics.Concat(If(h.AdmissionSummary Is Nothing, Array.Empty(Of String)(), {h.AdmissionSummary.ToDiagnostic()})).Distinct()), 4)
 
             Catch ex As Exception
                 Return LoggedUdfExceptionText("BESH.REGR.GEE_TESTS", ex)

@@ -92,13 +92,62 @@ Imports BESHStatNG.Core.regression
         End Property
     End Class
 
-    Public NotInheritable Class GeeWorkflowIntent
-        Private ReadOnly _options As GeeWorkflowOptions
-        Private ReadOnly _excludedRows As Integer()
-        Public ReadOnly Property AdmittedObservationCount As Integer
+    ''' <summary>Original GEE admission after required-value acquisition, before zero-case-weight
+    ''' filtering/design expansion. This immutable host summary is distinct from the Core setter's input stage.</summary>
+    Public NotInheritable Class GeeAdmissionSummary
+        Private ReadOnly _effectiveRows, _excludedRows As Integer()
+        Friend Sub New(admitted As Integer, effectiveRows As Integer(), excludedRows As Integer(),
+                       clusters As Integer, effectiveWeights As Double())
+            OriginalAdmittedObservationCount = admitted
+            _effectiveRows = If(effectiveRows Is Nothing, Array.Empty(Of Integer)(), DirectCast(effectiveRows.Clone(), Integer()))
+            _excludedRows = If(excludedRows Is Nothing, Array.Empty(Of Integer)(), DirectCast(excludedRows.Clone(), Integer()))
+            EffectiveClusterCount = clusters
+            HasSuppliedWeights = effectiveWeights IsNot Nothing
+            SumOfCaseWeights = If(effectiveWeights Is Nothing, CDbl(_effectiveRows.Length),
+                If(effectiveWeights.Length = _effectiveRows.Length, effectiveWeights.Sum(), Double.NaN))
+            HasNonUnitEffectiveWeights = effectiveWeights IsNot Nothing AndAlso effectiveWeights.Any(Function(value) value <> 1.0)
+        End Sub
+        Public ReadOnly Property OriginalAdmittedObservationCount As Integer
+        Public ReadOnly Property EffectiveObservationCount As Integer
+            Get
+                Return _effectiveRows.Length
+            End Get
+        End Property
+        Public ReadOnly Property EffectiveClusterCount As Integer
+        Public ReadOnly Property SumOfCaseWeights As Double
+        Public ReadOnly Property HasSuppliedWeights As Boolean
+        Public ReadOnly Property HasNonUnitEffectiveWeights As Boolean
+        Public ReadOnly Property EffectiveSourceRowIds As Integer()
+            Get
+                Return DirectCast(_effectiveRows.Clone(), Integer())
+            End Get
+        End Property
         Public ReadOnly Property ExcludedZeroWeightRowIds As Integer()
             Get
                 Return DirectCast(_excludedRows.Clone(), Integer())
+            End Get
+        End Property
+        Public Function ToDiagnostic() As String
+            Dim culture = Globalization.CultureInfo.InvariantCulture
+            Return "Original admitted observations: " & OriginalAdmittedObservationCount.ToString(culture) &
+                "; effective observations: " & EffectiveObservationCount.ToString(culture) &
+                "; effective clusters: " & EffectiveClusterCount.ToString(culture) &
+                "; zero-weight rows excluded before fit: " & _excludedRows.Length.ToString(culture) &
+                "; sum of case weights: " & SumOfCaseWeights.ToString("R", culture) & "."
+        End Function
+    End Class
+
+    Public NotInheritable Class GeeWorkflowIntent
+        Private ReadOnly _options As GeeWorkflowOptions
+        Public ReadOnly Property AdmissionSummary As GeeAdmissionSummary
+        Public ReadOnly Property AdmittedObservationCount As Integer
+            Get
+                Return AdmissionSummary.OriginalAdmittedObservationCount
+            End Get
+        End Property
+        Public ReadOnly Property ExcludedZeroWeightRowIds As Integer()
+            Get
+                Return AdmissionSummary.ExcludedZeroWeightRowIds
             End Get
         End Property
         Friend Sub New(mean As RegressionRequest, cluster As GeeClusterVector, time As RegressionVector,
@@ -106,7 +155,8 @@ Imports BESHStatNG.Core.regression
                        admittedCount As Integer, excludedRows As Integer())
             MeanRequest = mean : Me.Cluster = cluster : Me.Time = time : _options = options.Copy()
             Me.Order = order : Me.Validation = validation
-            AdmittedObservationCount = admittedCount : _excludedRows = DirectCast(excludedRows.Clone(), Integer())
+            AdmissionSummary = New GeeAdmissionSummary(admittedCount, mean.Primary.RowIds, excludedRows, order.ClusterCount,
+                If(mean.Weights Is Nothing, Nothing, mean.Weights.Values))
         End Sub
         ''' <summary>GLM describes the marginal mean only; the workflow/report identity is GEE.</summary>
         Public ReadOnly Property MeanRequest As RegressionRequest
@@ -217,6 +267,16 @@ Imports BESHStatNG.Core.regression
             Dim selected = FamilyUtils.createFamily(familyCode)
             Return Link.LinkList.Values.Where(Function(value) selected.testLink(value)).ToList().AsReadOnly()
         End Function
+        ''' <summary>Captures original host admission once after the GEE-only zero-weight filter.
+        ''' The saved summary and row axes are reused by registered worksheet queries.</summary>
+        Public Shared Function CaptureAdmission(raw As geeData) As GeeAdmissionSummary
+            If raw Is Nothing Then Throw New ArgumentNullException(NameOf(raw))
+            Dim excluded = raw.ExcludedZeroWeightRowIds
+            Dim admitted = If(raw.AdmittedObservationCount > 0, raw.AdmittedObservationCount, raw.nRows + excluded.Length)
+            Dim clusterCount = If(raw.ClusterIdData Is Nothing, 0, raw.ClusterIdData.Distinct().Count())
+            Return New GeeAdmissionSummary(admitted, raw.RowIds, excluded, clusterCount, If(raw.bWeights, raw.WeightData, Nothing))
+        End Function
+
         Public Shared Function ExpandedParameterCount(data(,) As Double, includeIntercept As Boolean) As Integer
             Return If(data Is Nothing, 0, data.GetLength(1) - 1 + If(includeIntercept, 1, 0))
         End Function

@@ -1008,8 +1008,12 @@
   <ItemGroup>
     <Compile Include="..\BESHStat.Core.Tests\src\Regression\GeeWeightedDesignTests.vb"><Link>src\GeeWeightedDesignTests.vb</Link></Compile>
     <Compile Include="..\BESHStat.Core.Tests\src\Regression\GeeWeightedFamilyReferenceTests.vb"><Link>src\GeeWeightedFamilyReferenceTests.vb</Link></Compile>
+    <Compile Include="..\BESHStat.Core.Tests\src\Regression\GeeWeightedSolverLifecycleTests.vb"><Link>src\GeeWeightedSolverLifecycleTests.vb</Link></Compile>
+    <Compile Include="..\BESHStat.Core.Tests\src\Regression\GeeWeightedCorrelationRepairTests.vb"><Link>src\GeeWeightedCorrelationRepairTests.vb</Link></Compile>
     <Compile Include="..\BESHStat.Excel.Common.Tests\src\GeeEffectiveDesignTests.vb"><Link>src\GeeEffectiveDesignTests.vb</Link></Compile>
     <Compile Include="src\GeeEffectiveHostTests.vb" />
+    <Compile Include="..\BESHStat.Excel.Common.Tests\src\GeeAdmissionDiagnosticsTests.vb"><Link>src\GeeAdmissionDiagnosticsTests.vb</Link></Compile>
+    <Compile Include="src\GeeAdmissionHostTests.vb" />
     <Content Include="..\BESHStat.Core.Tests\TestData\GeeWeightedReferences\*"><Link>TestData\GeeWeightedReferences\%(Filename)%(Extension)</Link><CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory></Content>
   </ItemGroup>
 </Project>

@@ -116,6 +116,21 @@ Public Class GEE
     Private pWeightLi As New List(Of Double())
     Private pDiagnostics As New List(Of String)
     Private pWeightedBreadConditionMaximum As Double
+    Private pWeightedJacobianConditionMaximum As Double
+    Private pWeightedFinalScore As Double = Double.NaN
+    Private pWeightedFinalMoment As Double = Double.NaN
+
+    Friend NotInheritable Class WeightedNumericalException
+        Inherits InvalidOperationException
+        Friend Sub New(message As String, Optional cause As Exception = Nothing)
+            MyBase.New(message, cause)
+        End Sub
+    End Class
+
+    Private Function MeanStepFailure(message As String) As InvalidOperationException
+        If pHasNonUnitWeights Then Return New WeightedNumericalException(message)
+        Return New InvalidOperationException(message)
+    End Function
 
     Public ReadOnly Property IncludeIntercept As Boolean
         Get
@@ -151,7 +166,19 @@ Public Class GEE
         Get
             Dim snapshot As New List(Of String)(pDiagnostics)
             If pHasNonUnitWeights AndAlso pCachedMeans.Count > 0 Then snapshot.Add("Weighted bread maximum encountered infinity-norm condition bound=" & pWeightedBreadConditionMaximum.ToString("R", System.Globalization.CultureInfo.InvariantCulture) & "; every completed weighted solve requires finite full numerical rank and a backward-error check.")
-            If pHasNonUnitWeights AndAlso pCachedMeans.Count > 0 AndAlso pCovStruct.GetType() Is GetType(Global.BESHStatNG.Core.regression.Exchangable) Then snapshot.Add(DirectCast(pCovStruct, Global.BESHStatNG.Core.regression.Exchangable).WeightedAssociationDiagnostic)
+            If pWeightedJacobianConditionMaximum > 0.0 Then snapshot.Add("Weighted score/coupled Jacobian maximum encountered infinity-norm condition bound=" & pWeightedJacobianConditionMaximum.ToString("R", System.Globalization.CultureInfo.InvariantCulture) & "; general scaled solve, no covariance ridge or pseudoinverse.")
+            If pHasNonUnitWeights AndAlso pCachedMeans.Count > 0 Then
+                Dim associationStatus As String = If(pCovStruct.GetType() Is GetType(Global.BESHStatNG.Core.regression.Independence), "not applicable (Independence)", pWeightedFinalMoment.ToString("R", System.Globalization.CultureInfo.InvariantCulture))
+                If pCovStruct.GetType() Is GetType(Global.BESHStatNG.Core.regression.Exchangable) AndAlso pClusterSize.Max() <= 1 Then associationStatus = "unavailable (association unidentified with all-singleton clusters)"
+                snapshot.Add("Current normalized weighted score residual=" & pWeightedFinalScore.ToString("R", System.Globalization.CultureInfo.InvariantCulture) & "; current association-moment residual=" & associationStatus & ".")
+                If pCovStruct.GetType() Is GetType(Global.BESHStatNG.Core.regression.Exchangable) Then
+                    If pClusterSize.Max() <= 1 Then
+                        snapshot.Add("Weighted Exchangeable association is unidentified: all effective clusters are singletons. Effective rho=0 and identity working blocks are conventions, not an estimated association.")
+                    Else
+                        snapshot.Add(DirectCast(pCovStruct, Global.BESHStatNG.Core.regression.Exchangable).WeightedAssociationDiagnostic)
+                    End If
+                End If
+            End If
             Return snapshot.ToArray()
         End Get
     End Property
@@ -1078,6 +1105,8 @@ Public Class GEE
         pConverged = False
         pDiagnostics.Clear()
         pWeightedBreadConditionMaximum = 0.0
+        pWeightedJacobianConditionMaximum = 0.0
+        pWeightedFinalScore = Double.NaN : pWeightedFinalMoment = Double.NaN
         pCovarianceAvailable = False
         results = Nothing
         pCovNaive = Nothing
@@ -1165,6 +1194,7 @@ Public Class GEE
             Throw New ArgumentException("GEE supplied starting parameters must be finite and match the coefficient count.", NameOf(startParams))
         End If
         If bStartParams AndAlso WeightedDerivativeBranchUnavailable(startParams) Then Throw New InvalidOperationException("Weighted GEE supplied starts enter an inverse-link derivative branch below the retained 1e-12 numerical floor. This branch is unavailable; mathematical family-domain infeasibility is not asserted. No fit state was changed.")
+        Try
         ResetFitState()
         If pHasNonUnitWeights AndAlso pCovStruct.GetType() Is GetType(Global.BESHStatNG.Core.regression.Exchangable) Then DirectCast(pCovStruct, Global.BESHStatNG.Core.regression.Exchangable).ResetWeightedAssociation()
         Me.pSuppliedStartReportSnapshot = If(bStartParams, DirectCast(Me.startParams.Clone(), Double()), Nothing)
@@ -1175,24 +1205,44 @@ Public Class GEE
         Dim power2Mode As Boolean = IsBuiltInPower2GEE(), power2Score As Double = Double.PositiveInfinity
         Me.results = New LMresult
         Me.results.bIntercept = pIncludeIntercept
-        AddDiagnostic($"GEE effective rows: {n}; admitted rows: {pAdmittedObservationCount}; excluded zero-weight rows: {pExcludedZeroWeightRowIds.Length}; clusters: {pNoGroup}; sum of case weights: {SumOfWeights.ToString("R", System.Globalization.CultureInfo.InvariantCulture)}; intercept: {pIncludeIntercept}.")
+        AddDiagnostic($"Core setter input rows: {pAdmittedObservationCount}; Core effective rows: {n}; zero-weight rows excluded by Core setter: {pExcludedZeroWeightRowIds.Length}; clusters: {pNoGroup}; sum of case weights: {SumOfWeights.ToString("R", System.Globalization.CultureInfo.InvariantCulture)}; intercept: {pIncludeIntercept}.")
         If pHasNonUnitWeights Then AddDiagnostic("Case weights enter the fitted score as D' V0^-1 W; they are not frequency replication, inverse-variance or survey weights. Model covariance assumes actual residual Sigma=phi V0.")
-        If pHasNonUnitWeights AndAlso pCovStruct.GetType() Is GetType(Global.BESHStatNG.Core.regression.Exchangable) Then AddDiagnostic("Convergence certifies the current estimating-equation and association-moment root; it does not establish uniqueness. The fitted root can depend on initialization.")
+        If pHasNonUnitWeights AndAlso pCovStruct.GetType() Is GetType(Global.BESHStatNG.Core.regression.Exchangable) Then
+            If pClusterSize.Max() <= 1 Then
+                AddDiagnostic("With all-singleton clusters, convergence certifies only the mean estimating equations. Exchangeable association is unavailable; identity working blocks are an effective convention.")
+            Else
+                AddDiagnostic("Convergence certifies the current estimating-equation and association-moment root; it does not establish uniqueness. The fitted root can depend on initialization.")
+            End If
+        End If
         If pHasNonUnitWeights AndAlso pCovStruct.GetType() Is GetType(Global.BESHStatNG.Core.regression.Exchangable) AndAlso pUniqueTimesDict.Count <> pClusterSize.Max() Then AddDiagnostic($"The working-correlation display is {pUniqueTimesDict.Count} by {pUniqueTimesDict.Count} on distinct time labels. Each Exchangeable solve uses its actual cluster observation count (maximum {pClusterSize.Max()}) with the same effective rho; repeated labels do not collapse observations.")
         Me.results.varNames = Global.BESHStatNG.Core.DataManagement.ArrayUtilities.Slice(pVarNames, 1)
-        ReDim pItInfo(p, pMaxiter)
+        Dim traceMaximum As Integer = If(pHasNonUnitWeights AndAlso pCovStruct.GetType() Is GetType(Global.BESHStatNG.Core.regression.Exchangable), Math.Min(pMaxiter, 383), pMaxiter)
+        ReDim pItInfo(p, traceMaximum)
 
         'Initialize the independence covariance used by QIC for either start policy.
         'A supplied vector remains the GEE starting vector; it is not replaced by the GLM fit.
         Dim suppliedStarts() As Double = If(bStartParams, DirectCast(Me.startParams.Clone(), Double()), Nothing)
-        Dim independenceStarts() As Double = GetStartParams(suppliedStarts)
-        Dim meanParams() As Double = If(bStartParams, suppliedStarts, independenceStarts)
-        Me.UpdateCachedMeans(meanParams)
+        Dim independenceStarts() As Double = Nothing, meanParams() As Double = Nothing
+        Try
+            independenceStarts = GetStartParams(suppliedStarts)
+            meanParams = If(bStartParams, suppliedStarts, independenceStarts)
+            Me.UpdateCachedMeans(meanParams)
+        Catch
+            'Reference/seed proposals are not accepted GEE fits. They must not be
+            'observable as current predictions if initialization fails or is cancelled.
+            pCachedMeans.Clear()
+            pIndependenceNaiveVarCovar = Nothing
+            AddDiagnostic("GEE initialization did not establish an accepted mean-model state; reference trial predictions are unavailable.")
+            Throw
+        End Try
 
         Dim prevParams() As Double = CType(meanParams.Clone(), Double())
         Dim consecOK As Integer = 0
         Const SAS_REL_THRESH As Double = 0.08   'SAS GENMOD GEE threshold :contentReference[oaicite:1]{index=1}
 
+        If pHasNonUnitWeights AndAlso pCovStruct.GetType() Is GetType(Global.BESHStatNG.Core.regression.Exchangable) Then
+            meanParams = FitWeightedExchangeable(meanParams, progress, stopwatch, del_params)
+        Else
         For pItration = 0 To Me.pMaxiter
             CoreServices.Regression.ThrowIfCancellationRequested("GEE calculation cancelled by user.")
             If pItration > 0 AndAlso CoreServices.Regression.IsInterruptionRequested() Then
@@ -1202,10 +1252,6 @@ Public Class GEE
 
             'Compute step (same as your current code)
             Me.updateMeanParams(update, score)
-            If pHasNonUnitWeights AndAlso pCovStruct.GetType() Is GetType(Global.BESHStatNG.Core.regression.Exchangable) Then
-                For column As Integer = 0 To update.Length - 1 : update(column) *= 0.5 : Next
-                AddDiagnostic("Weighted Exchangeable fitting uses deterministic half mean and association steps toward the unchanged joint equations. If the iteration limit is reached, increase the iteration limit and inspect the joint convergence diagnostics.")
-            End If
             Global.BESHStatNG.Core.AppInfrastructure.CoreServices.Log($"Iteration={pItration + 1} update:{Global.BESHStatNG.Core.regression.GEECoreFormatting.ArrayToString(update)} score: {Global.BESHStatNG.Core.regression.GEECoreFormatting.ArrayToString(score)}")
 
             'Apply step (same as your current code)
@@ -1244,12 +1290,10 @@ Public Class GEE
             'keep your rule: don't exit until assoc updated at least once
             Dim currentScoreOK As Boolean = True
             If pHasNonUnitWeights Then
-                If pCovStruct.GetType() Is GetType(Global.BESHStatNG.Core.regression.Exchangable) Then pCovStruct.updateAssoc(Me, strTmpTrace)
                 Dim unused() As Double = Nothing, currentScore() As Double = Nothing, bound(p - 1) As Double
                 updateMeanParams(unused, currentScore, bound, scoreOnly:=True)
                 Dim scoreSquare As Double = 0.0
                 currentScoreOK = QuasiScoreMeasure(currentScore, bound, scoreSquare) <= pEps
-                If pCovStruct.GetType() Is GetType(Global.BESHStatNG.Core.regression.Exchangable) Then currentScoreOK = currentScoreOK AndAlso DirectCast(pCovStruct, Global.BESHStatNG.Core.regression.Exchangable).WeightedMomentResidual <= pEps
             End If
             If (consecOK >= 2) AndAlso (pItration > 0) AndAlso (Not power2Mode OrElse power2Score <= pEps) AndAlso currentScoreOK Then
                 pConverged = True
@@ -1257,7 +1301,7 @@ Public Class GEE
             End If
 
             'Update dependence structure
-            If Not pHasNonUnitWeights OrElse pCovStruct.GetType() IsNot GetType(Global.BESHStatNG.Core.regression.Exchangable) Then pCovStruct.updateAssoc(Me, strTmpTrace)
+            pCovStruct.updateAssoc(Me, strTmpTrace)
             If strTmpTrace <> String.Empty Then Global.BESHStatNG.Core.AppInfrastructure.CoreServices.Log($"strTmpTrace= {strTmpTrace}")
 
             'UI progress
@@ -1271,8 +1315,10 @@ Public Class GEE
             prevParams = CType(meanParams.Clone(), Double())
 
         Next pItration
+        End If
         '-----------------------------------------------
 
+        If pHasNonUnitWeights Then CaptureWeightedFinalCertificate()
         If Not pConverged Then Global.BESHStatNG.Core.AppInfrastructure.CoreServices.Log($"Iteration limit reached prior to convergence", Global.BESHStatNG.Core.AppInfrastructure.LogMsgType.Warn)
         If pItration > -1 Then ReDim Preserve pItInfo(pItInfo.GetUpperBound(0), pItration)
 
@@ -1332,6 +1378,9 @@ Public Class GEE
         CoreServices.Logger.Debug($"GEE.Fit completed. converged={Me.pConverged}; iterations={Me.pItration}; logLikelihood={Me.pQL}; compTime={Me.CompTime}")
 
         If progress IsNot Nothing Then progress.Report(100)
+        Catch failure As WeightedNumericalException
+            Throw New InvalidOperationException(failure.Message, failure)
+        End Try
     End Sub
 
     ''' <summary>
@@ -1352,63 +1401,261 @@ Public Class GEE
         Return Math.Sqrt(v)
     End Function
 
-    ''' <summary>
-    ''' Computes the bias-corrected (bias-reduced) sandwich covariance estimator following Mancl–DeRouen style logic.
-    ''' </summary>
-    ''' <param name="cnaive">
-    ''' The model-based covariance matrix used as the baseline, typically <c>φ B⁻¹</c> (possibly scaled).
-    ''' </param>
-    ''' <returns>Bias-reduced covariance matrix for <c>β̂</c>.</returns>
-    ''' <remarks>
-    ''' <para>
-    ''' Robust sandwich covariance can be downward biased when the number of clusters is small.
-    ''' Bias-reduced methods adjust cluster contributions using a leverage-type correction.
-    ''' </para>
-    ''' <para>
-    ''' In broad terms, the correction uses a cluster “hat” matrix:
-    ''' </para>
-    ''' <para>
-    ''' <c>Hᵢ = Dᵢ B⁻¹ Dᵢᵀ Vᵢ⁻¹</c>
-    ''' </para>
-    ''' <para>
-    ''' and forms adjusted residual-like quantities involving <c>(I − Hᵢ)</c>.
-    ''' The generally nonsymmetric <c>(I − Hᵢ)</c> system is solved with strict rank/conditioning checks before
-    ''' recomputing cluster score contributions, and finally returns:
-    ''' </para>
-    ''' <para>
-    ''' <c>Var_bc(β̂) = B⁻¹ (Σᵢ uᵢ* uᵢ*ᵀ) B⁻¹</c>
-    ''' </para>
-    ''' <para>
-    ''' where <c>uᵢ*</c> are the adjusted cluster score contributions produced by the transformation.
-    ''' </para>
-    ''' <para>
-    ''' The implementation also respects the class scaling factor (<c>pScalingFactor</c>).
-    ''' </para>
-    ''' </remarks>
+    Private Function WeightedPoint(beta() As Double, rho As Double) As Double()
+        Dim point(p) As Double
+        Array.Copy(beta, point, p) : point(p) = rho
+        Return point
+    End Function
+
+    Private Sub CaptureWeightedFinalCertificate()
+        Dim unused() As Double = Nothing, score() As Double = Nothing, bound(p - 1) As Double, square As Double = 0.0
+        updateMeanParams(unused, score, bound, scoreOnly:=True)
+        pWeightedFinalScore = QuasiScoreMeasure(score, bound, square)
+        If pCovStruct.GetType() Is GetType(Global.BESHStatNG.Core.regression.Exchangable) Then
+            Dim workingStructure = DirectCast(pCovStruct, Global.BESHStatNG.Core.regression.Exchangable), maximumSize As Integer = 1
+            Dim moment As Double = workingStructure.EvaluateWeightedMoment(Me, maximumSize)
+            pWeightedFinalMoment = If(maximumSize <= 1, Double.NaN, Math.Abs(moment - workingStructure.WeightedAssociation))
+        End If
+    End Sub
+
+    Private Sub RestoreWeightedJointState(point() As Double, route As String)
+        Dim workingStructure = DirectCast(pCovStruct, Global.BESHStatNG.Core.regression.Exchangable)
+        Dim beta(p - 1) As Double : Array.Copy(point, beta, p)
+        If Not workingStructure.TrySetWeightedAssociation(point(p), pClusterSize.Max()) OrElse Not TrySetQuasiMeanCache(beta) Then Throw New WeightedNumericalException("Weighted GEE could not restore its last accepted finite mean/association state.")
+        Dim maximumSize As Integer = 1
+        Dim moment As Double = workingStructure.EvaluateWeightedMoment(Me, maximumSize)
+        workingStructure.RecordWeightedMoment(moment, route)
+    End Sub
+
+    Private Function TryWeightedJointPoint(point() As Double, ByRef residual() As Double,
+                                           ByRef scoreMeasure As Double, ByRef momentMeasure As Double,
+                                           ByRef evaluations As Long, evaluationBudget As Long,
+                                           route As String) As Boolean
+        If evaluations >= evaluationBudget Then Return False
+        evaluations += 1
+        CoreServices.Regression.ThrowIfCancellationRequested("Coupled weighted GEE calculation cancelled.")
+        If point Is Nothing OrElse point.Length <> p + 1 OrElse Not Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.VectorIsFinite(point) Then Return False
+        Dim workingStructure = DirectCast(pCovStruct, Global.BESHStatNG.Core.regression.Exchangable)
+        If Not workingStructure.TrySetWeightedAssociation(point(p), pClusterSize.Max()) Then Return False
+        Dim beta(p - 1) As Double : Array.Copy(point, beta, p)
+        If Not TrySetQuasiMeanCache(beta) Then Return False
+        Dim unused() As Double = Nothing, score() As Double = Nothing, bound(p - 1) As Double
+        updateMeanParams(unused, score, bound, scoreOnly:=True)
+        Dim square As Double = 0.0
+        scoreMeasure = QuasiScoreMeasure(score, bound, square)
+        If Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(scoreMeasure) Then Return False
+        ReDim residual(p)
+        For j As Integer = 0 To p - 1
+            residual(j) = If(bound(j) > 0.0, score(j) / bound(j), If(score(j) = 0.0, 0.0, Double.NaN))
+        Next
+        Dim maximumSize As Integer = 1
+        Dim moment As Double = workingStructure.EvaluateWeightedMoment(Me, maximumSize)
+        If Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(moment) Then Return False
+        residual(p) = moment - point(p) : momentMeasure = Math.Abs(residual(p))
+        workingStructure.RecordWeightedMoment(moment, route)
+        Return Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.VectorIsFinite(residual)
+    End Function
+
+    Private Function WeightedJointJacobian(point() As Double, residual() As Double, scales() As Double,
+                                           ByRef evaluations As Long, evaluationBudget As Long,
+                                           route As String) As Double(,)
+        Const initialDifference As Double = 0.000006055454452393343R
+        Dim jacobian(p, p) As Double
+        Try
+            For column As Integer = 0 To p
+                Dim fraction As Double = initialDifference, found As Boolean = False
+                Dim oneSided() As Double = Nothing, oneSidedFraction As Double = 0.0, oneSidedSign As Double = 1.0
+                For halving As Integer = 0 To 20
+                    Dim plus() As Double = DirectCast(point.Clone(), Double()), minus() As Double = DirectCast(point.Clone(), Double())
+                    plus(column) += fraction * scales(column) : minus(column) -= fraction * scales(column)
+                    Dim positive() As Double = Nothing, negative() As Double = Nothing, ignoredScore As Double = 0.0, ignoredMoment As Double = 0.0
+                    Dim validPlus As Boolean = TryWeightedJointPoint(plus, positive, ignoredScore, ignoredMoment, evaluations, evaluationBudget, route)
+                    Dim validMinus As Boolean = TryWeightedJointPoint(minus, negative, ignoredScore, ignoredMoment, evaluations, evaluationBudget, route)
+                    If validPlus AndAlso validMinus Then
+                        For row As Integer = 0 To p : jacobian(row, column) = (positive(row) - negative(row)) / (2.0 * fraction) : Next
+                        found = True : Exit For
+                    End If
+                    If oneSided Is Nothing AndAlso (validPlus OrElse validMinus) Then
+                        oneSided = If(validPlus, positive, negative) : oneSidedFraction = fraction : oneSidedSign = If(validPlus, 1.0, -1.0)
+                    End If
+                    fraction *= 0.5
+                Next
+                If Not found AndAlso oneSided IsNot Nothing Then
+                    For row As Integer = 0 To p : jacobian(row, column) = oneSidedSign * (oneSided(row) - residual(row)) / oneSidedFraction : Next
+                    AddDiagnostic("A coupled weighted GEE Jacobian column used a feasible one-sided difference after bounded two-sided domain checks.")
+                    found = True
+                End If
+                If Not found Then Throw New WeightedNumericalException("A coupled weighted GEE Jacobian column could not be established within bounded domain/working-correlation checks.")
+            Next
+            Return jacobian
+        Finally
+            RestoreWeightedJointState(point, route)
+        End Try
+    End Function
+
+    Private Sub SaveWeightedIteration(beta() As Double, criterion As Double, index As Integer)
+        pItration = index
+        For j As Integer = 0 To p - 1 : pItInfo(j, index) = beta(j) : Next
+        pItInfo(p, index) = criterion
+    End Sub
+
+    Private Function FitWeightedExchangeable(initial() As Double, progress As IProgressReporter,
+                                             stopwatch As Stopwatch, ByRef parameterChange As Double) As Double()
+        Dim workingStructure = DirectCast(pCovStruct, Global.BESHStatNG.Core.regression.Exchangable)
+        Dim totalBudget As Long = CLng(pMaxiter) + 1L, primaryBudget As Integer = CInt(Math.Min(totalBudget, 128L))
+        Dim used As Integer = 0, evaluations As Long = 0L
+        Dim evaluationFactor As Long = 64L * (CLng(p) + 2L)
+        Dim evaluationBudget As Long = If(totalBudget > Long.MaxValue \ evaluationFactor, Long.MaxValue, evaluationFactor * totalBudget)
+        Dim beta() As Double = DirectCast(initial.Clone(), Double()), previous() As Double = DirectCast(initial.Clone(), Double())
+        Dim latest() As Double = WeightedPoint(beta, workingStructure.WeightedAssociation), initialPoint() As Double = DirectCast(latest.Clone(), Double())
+        Dim reason As String = "primary iteration budget exhausted", route As String = If(pSuppliedStartReportSnapshot Is Nothing, "primary weighted Independence start with rho0", "primary explicit user start with rho0")
+        Dim interrupted As Boolean = False, consecutive As Integer = 0
+        Dim power2 As Boolean = IsBuiltInPower2GEE(), powerScore As Double = Double.PositiveInfinity
+        RestoreWeightedJointState(latest, route)
+        Try
+            For iteration As Integer = 0 To primaryBudget - 1
+                CoreServices.Regression.ThrowIfCancellationRequested("Weighted GEE calculation cancelled.")
+                If used > 0 AndAlso CoreServices.Regression.IsInterruptionRequested() Then interrupted = True : reason = "interrupted by user" : Exit For
+                used += 1
+                Try
+                    Dim update() As Double = Nothing, score() As Double = Nothing
+                    updateMeanParams(update, score)
+                    For j As Integer = 0 To p - 1 : update(j) *= 0.5 : Next
+                    beta = AcceptQuasiMeanStep(beta, update, pCovStruct, powerScore)
+                    parameterChange = 0.0
+                    For j As Integer = 0 To p - 1
+                        Dim change As Double = Math.Abs(beta(j) - previous(j))
+                        If Math.Abs(beta(j)) > 0.08 Then change /= Math.Abs(beta(j))
+                        parameterChange = Math.Max(parameterChange, change)
+                    Next
+                    consecutive = If(parameterChange < pEps, consecutive + 1, 0)
+                    SaveWeightedIteration(beta, parameterChange, used - 1)
+                    Dim trace As String = String.Empty : workingStructure.updateAssoc(Me, trace)
+                    Dim unused() As Double = Nothing, current() As Double = Nothing, bound(p - 1) As Double, square As Double = 0.0
+                    updateMeanParams(unused, current, bound, scoreOnly:=True)
+                    latest = WeightedPoint(beta, workingStructure.WeightedAssociation)
+                    If consecutive >= 2 AndAlso iteration > 0 AndAlso (Not power2 OrElse powerScore <= pEps) AndAlso QuasiScoreMeasure(current, bound, square) <= pEps AndAlso workingStructure.WeightedMomentResidual <= pEps Then
+                        pConverged = True : reason = If(pClusterSize.Max() <= 1, "current mean-score certificate; association unidentified; effective identity convention", "current joint score/moment certificate") : Exit For
+                    End If
+                Catch failure As WeightedNumericalException
+                    reason = failure.Message
+                    RestoreWeightedJointState(latest, route)
+                    Array.Copy(latest, beta, p)
+                    SaveWeightedIteration(beta, Double.NaN, used - 1)
+                    Exit For
+                End Try
+                If progress IsNot Nothing Then progress.Report(CInt(100L * used / totalBudget), "Weighted GEE primary route; iteration " & used.ToString(System.Globalization.CultureInfo.InvariantCulture))
+                previous = DirectCast(beta.Clone(), Double())
+            Next
+            If pConverged OrElse interrupted Then
+                AddDiagnostic("Weighted GEE route: " & route & "; stop: " & reason & "; attempted steps: " & used.ToString(System.Globalization.CultureInfo.InvariantCulture) & ".")
+                Return beta
+            End If
+            Dim primaryLatest() As Double = DirectCast(latest.Clone(), Double())
+            Dim seeds As New List(Of Double()) From {initialPoint, primaryLatest}
+            If pClusterSize.Max() > 1 Then
+                seeds.Add(WeightedPoint(initial, -0.5 / (pClusterSize.Max() - 1)))
+                seeds.Add(WeightedPoint(initial, 0.5))
+            End If
+            AddDiagnostic("Weighted GEE primary route did not establish the joint certificate: " & reason & ". Safeguarded coupled fallback is permitted only with remaining controls.")
+            For seedIndex As Integer = 0 To seeds.Count - 1
+                If used >= totalBudget OrElse evaluations >= evaluationBudget Then Exit For
+                Dim selectedSeed() As Double = seeds(seedIndex)
+                If seedIndex > 0 AndAlso seeds.Take(seedIndex).Any(Function(item) item.SequenceEqual(selectedSeed)) Then Continue For
+                Dim point() As Double = DirectCast(selectedSeed.Clone(), Double())
+                route = "coupled fallback seed " & seedIndex.ToString(System.Globalization.CultureInfo.InvariantCulture)
+                Dim seedStartedAt As Integer = used
+                reason = "coupled seed iteration budget exhausted"
+                For attempt As Integer = 0 To 63
+                    If used >= totalBudget Then reason = "shared fit iteration budget exhausted" : Exit For
+                    If evaluations >= evaluationBudget Then reason = "coupled point-evaluation budget exhausted" : Exit For
+                    CoreServices.Regression.ThrowIfCancellationRequested("Coupled weighted GEE calculation cancelled.")
+                    If CoreServices.Regression.IsInterruptionRequested() Then interrupted = True : reason = "interrupted by user" : Exit For
+                    used += 1
+                    SaveWeightedIteration(beta, Double.NaN, used - 1)
+                    Dim residual() As Double = Nothing, scoreMeasure As Double = 0.0, momentMeasure As Double = 0.0
+                    If Not TryWeightedJointPoint(point, residual, scoreMeasure, momentMeasure, evaluations, evaluationBudget, route) Then reason = "seed/point does not establish a finite feasible joint residual" : Exit For
+                    Try
+                        Dim scales(p) As Double
+                        For j As Integer = 0 To p - 1 : scales(j) = Math.Max(1.0, Math.Abs(point(j))) : Next
+                        scales(p) = 1.0
+                        Dim jacobian(,) As Double = WeightedJointJacobian(point, residual, scales, evaluations, evaluationBudget, route)
+                        Dim inverse(,) As Double = InvertWeightedSystem(jacobian, True)
+                        Dim correction() As Double = Global.BESHStatNG.Core.DataManagement.ArrayUtilities.GetColumn(Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Multiply(inverse, residual), 0)
+                        Dim correctionNorm As Double = 0.0
+                        For j As Integer = 0 To p : correction(j) = -correction(j) : correctionNorm = Math.Max(correctionNorm, Math.Abs(correction(j))) : Next
+                        If scoreMeasure <= pEps AndAlso momentMeasure <= pEps AndAlso correctionNorm <= pEps Then
+                            latest = DirectCast(point.Clone(), Double()) : Array.Copy(point, beta, p)
+                            parameterChange = correctionNorm
+                            SaveWeightedIteration(beta, correctionNorm, used - 1)
+                            pConverged = True : reason = If(pClusterSize.Max() <= 1, "current mean-score and scaled Newton-correction certificate; association unidentified; effective identity convention", "current joint score/moment and scaled Newton-correction certificate") : Exit For
+                        End If
+                        Dim merit As Double = residual.Sum(Function(value) value * value), fraction As Double = 1.0, accepted As Boolean = False
+                        For line As Integer = 0 To 31
+                            Dim candidate() As Double = DirectCast(point.Clone(), Double())
+                            For j As Integer = 0 To p : candidate(j) += fraction * correction(j) * scales(j) : Next
+                            Dim trial() As Double = Nothing, trialScore As Double = 0.0, trialMoment As Double = 0.0
+                            If TryWeightedJointPoint(candidate, trial, trialScore, trialMoment, evaluations, evaluationBudget, route) Then
+                                Dim trialMerit As Double = trial.Sum(Function(value) value * value)
+                                If trialMerit <= (1.0 - 0.0001 * fraction) * merit Then
+                                    point = candidate : latest = DirectCast(point.Clone(), Double()) : Array.Copy(point, beta, p)
+                                    parameterChange = fraction * correctionNorm
+                                    SaveWeightedIteration(beta, parameterChange, used - 1)
+                                    accepted = True : Exit For
+                                End If
+                            End If
+                            fraction *= 0.5
+                        Next
+                        If Not accepted Then reason = "bounded coupled merit line search did not establish an accepted step" : Exit For
+                    Catch failure As WeightedNumericalException
+                        reason = failure.Message : Exit For
+                    Finally
+                        RestoreWeightedJointState(latest, route)
+                    End Try
+                    If progress IsNot Nothing Then progress.Report(CInt(100L * used / totalBudget), "Weighted GEE " & route & "; attempted step " & used.ToString(System.Globalization.CultureInfo.InvariantCulture))
+                Next
+                AddDiagnostic("Weighted GEE route attempt: " & route & "; outcome: " & If(pConverged, "certified", If(interrupted, "interrupted", "not certified")) & "; stop: " & reason & "; attempted steps on this seed: " & (used - seedStartedAt).ToString(System.Globalization.CultureInfo.InvariantCulture) & ".")
+                If pConverged OrElse interrupted Then Exit For
+            Next
+            AddDiagnostic("Weighted GEE route: " & route & "; stop: " & reason & "; attempted steps: " & used.ToString(System.Globalization.CultureInfo.InvariantCulture) & "; coupled point evaluations: " & evaluations.ToString(System.Globalization.CultureInfo.InvariantCulture) & "/" & evaluationBudget.ToString(System.Globalization.CultureInfo.InvariantCulture) & ". Root dependence is not a uniqueness claim.")
+            Return beta
+        Finally
+            RestoreWeightedJointState(latest, route)
+            pItration = used - 1
+        End Try
+    End Function
+
     'General inverse of the potentially nonsymmetric weighted bread. Reuse the
     'strict SVD engine, check numerical rank/conditioning, and certify A A^-1.
-    Private Function InvertWeightedBread(bread(,) As Double) As Double(,)
+    Private Function InvertWeightedSystem(bread(,) As Double, Optional jacobian As Boolean = False) As Double(,)
         Const eps As Double = 0.00000000000000022204460492503131R
-        If Not Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.MatrixIsFinite(bread) Then Throw New InvalidOperationException("Weighted GEE bread is non-finite; estimation/inference unavailable.")
+        Dim dimension As Integer = bread.GetLength(0), purpose As String = If(jacobian, "coupled Jacobian", "bread")
+        If bread.GetLength(1) <> dimension OrElse Not Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.MatrixIsFinite(bread) Then Throw New WeightedNumericalException("Weighted GEE " & purpose & " is non-finite or nonsquare; estimation/inference unavailable.")
         Dim inverse(,) As Double
         Try
             inverse = Global.BESHStatNG.Core.Matrix.MatrixDecompositionCore.InvertMatrix(bread, method:="SVD", allowPseudoinverse:=False)
         Catch ex As ApplicationException
-            Throw New InvalidOperationException("Weighted GEE bread is singular or numerically rank-deficient; no generalized-inverse fit is published.", ex)
+            Throw New WeightedNumericalException("Weighted GEE " & purpose & " is singular or numerically rank-deficient; no generalized-inverse fit is published.", ex)
         End Try
         Dim norm As Double = 0.0, inverseNorm As Double = 0.0
-        For i As Integer = 0 To p - 1
+        For i As Integer = 0 To dimension - 1
             Dim row As Double = 0.0, inverseRow As Double = 0.0
-            For j As Integer = 0 To p - 1 : row += Math.Abs(bread(i, j)) : inverseRow += Math.Abs(inverse(i, j)) : Next
+            For j As Integer = 0 To dimension - 1 : row += Math.Abs(bread(i, j)) : inverseRow += Math.Abs(inverse(i, j)) : Next
             norm = Math.Max(norm, row) : inverseNorm = Math.Max(inverseNorm, inverseRow)
         Next
         Dim condition As Double = norm * inverseNorm
-        If Global.BESHStatNG.Core.AppInfrastructure.IsFinite(condition) Then pWeightedBreadConditionMaximum = Math.Max(pWeightedBreadConditionMaximum, condition)
-        If Not Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.MatrixIsFinite(inverse) OrElse Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(condition) OrElse p * eps * condition > Math.Sqrt(eps) Then Throw New InvalidOperationException("Weighted GEE bread is too ill-conditioned for reliable estimation/inference.")
+        If Global.BESHStatNG.Core.AppInfrastructure.IsFinite(condition) Then
+            If jacobian Then
+                pWeightedJacobianConditionMaximum = Math.Max(pWeightedJacobianConditionMaximum, condition)
+            Else
+                pWeightedBreadConditionMaximum = Math.Max(pWeightedBreadConditionMaximum, condition)
+            End If
+        End If
+        If Not Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.MatrixIsFinite(inverse) OrElse Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(condition) OrElse dimension * eps * condition > Math.Sqrt(eps) Then Throw New WeightedNumericalException("Weighted GEE " & purpose & " is too ill-conditioned for reliable estimation/inference.")
         Dim product As Double(,) = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Multiply(bread, inverse)
-        For i As Integer = 0 To p - 1
-            For j As Integer = 0 To p - 1
-                If Math.Abs(product(i, j) - If(i = j, 1.0, 0.0)) > 64.0 * p * eps * Math.Max(1.0, condition) Then Throw New InvalidOperationException("Weighted GEE bread solve failed its backward-error check.")
+        For i As Integer = 0 To dimension - 1
+            For j As Integer = 0 To dimension - 1
+                If Math.Abs(product(i, j) - If(i = j, 1.0, 0.0)) > 64.0 * dimension * eps * Math.Max(1.0, condition) Then Throw New WeightedNumericalException("Weighted GEE " & purpose & " solve failed its backward-error check.")
             Next
         Next
         Return inverse
@@ -1431,6 +1678,73 @@ Public Class GEE
         Return operatorMatrix
     End Function
 
+    Private Sub ValidateWeightedMdResidual(system(,) As Double, rhs() As Double, adjusted() As Double)
+        Const eps As Double = 0.00000000000000022204460492503131R
+        Dim normSystem As Double = 0.0, normRhs As Double = 0.0, normAdjusted As Double = 0.0, normResidual As Double = 0.0
+        For i As Integer = 0 To rhs.Length - 1
+            Dim row As Double = 0.0, fitted As Double = 0.0
+            For j As Integer = 0 To rhs.Length - 1 : row += Math.Abs(system(i, j)) : fitted += system(i, j) * adjusted(j) : Next
+            normSystem = Math.Max(normSystem, row) : normRhs = Math.Max(normRhs, Math.Abs(rhs(i)))
+            normAdjusted = Math.Max(normAdjusted, Math.Abs(adjusted(i))) : normResidual = Math.Max(normResidual, Math.Abs(fitted - rhs(i)))
+        Next
+        Dim tolerance As Double = 64.0 * rhs.Length * eps * Math.Max(1.0, normSystem * normAdjusted + normRhs)
+        If Not Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.VectorIsFinite(adjusted) OrElse Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(normResidual) OrElse Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(tolerance) OrElse normResidual > tolerance Then Throw New InvalidOperationException("Weighted GEE bias-reduced covariance unavailable: reconstructed general leverage adjustment failed its existing backward-error bound.")
+    End Sub
+
+    Private Sub AccumulateWeightedMdInfluence(first As Integer, last As Integer, outsideBread(,) As Double,
+                                              operators As List(Of Double(,)), derivatives As List(Of Double(,)),
+                                              inverse(,) As Double, ByRef covariance(,) As Double)
+        CoreServices.Regression.ThrowIfCancellationRequested("Weighted GEE bias-reduced influence calculation cancelled.")
+        If first = last Then
+            Dim k(,) As Double = operators(first), d(,) As Double = derivatives(first)
+            Dim residual() As Double = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Subtract(pEndogLi(first), pCachedMeans(first).Item1)
+            If residual.Length > 1024 Then
+                AddDiagnostic("Weighted bias-reduced covariance is unavailable for clusters exceeding 1024 observations; completed robust/model covariance remains available.")
+                Throw New InvalidOperationException("Weighted GEE bias-reduced covariance is unavailable for clusters exceeding 1024 observations: the bounded dense leverage correction was not executed. Raw robust/model covariance remains available.")
+            End If
+            Dim system(,) As Double = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Subtract(Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.IdentityMatrix(residual.Length - 1), Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Multiply(Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Multiply(d, inverse), k))
+            'Retain the elected general I-H rank, conditioning and backward-error
+            'availability guard. Its rounded adjustment is not composed through B again.
+            SolveBiasReducedResidualSystem(system, residual)
+            Dim score() As Double = Global.BESHStatNG.Core.DataManagement.ArrayUtilities.GetColumn(Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Multiply(k, residual), 0)
+            Dim leaveoutInverse(,) As Double = InvertWeightedSystem(outsideBread)
+            Dim influence() As Double = Global.BESHStatNG.Core.DataManagement.ArrayUtilities.GetColumn(Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Multiply(leaveoutInverse, score), 0)
+            Dim normSystem As Double = 0.0, normScore As Double = 0.0, normInfluence As Double = 0.0, errorNorm As Double = 0.0
+            For i As Integer = 0 To p - 1
+                Dim row As Double = 0.0, fitted As Double = 0.0
+                For j As Integer = 0 To p - 1 : row += Math.Abs(outsideBread(i, j)) : fitted += outsideBread(i, j) * influence(j) : Next
+                normSystem = Math.Max(normSystem, row) : normScore = Math.Max(normScore, Math.Abs(score(i)))
+                normInfluence = Math.Max(normInfluence, Math.Abs(influence(i))) : errorNorm = Math.Max(errorNorm, Math.Abs(fitted - score(i)))
+            Next
+            Const eps As Double = 0.00000000000000022204460492503131R
+            Dim tolerance As Double = 64.0 * p * eps * Math.Max(1.0, normSystem * normInfluence + normScore)
+            If Not Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.VectorIsFinite(influence) OrElse Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(errorNorm) OrElse Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(tolerance) OrElse errorNorm > tolerance Then Throw New InvalidOperationException("Weighted GEE bias-reduced covariance unavailable: leave-other-cluster influence solve failed its backward-error check.")
+            Dim adjusted() As Double = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Add(residual, Global.BESHStatNG.Core.DataManagement.ArrayUtilities.GetColumn(Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Multiply(d, influence), 0))
+            ValidateWeightedMdResidual(system, residual, adjusted)
+            For i As Integer = 0 To p - 1
+                For j As Integer = i To p - 1
+                    Dim value As Double = influence(i) * influence(j)
+                    covariance(i, j) += value
+                    If i <> j Then covariance(j, i) += value
+                Next
+            Next
+            Return
+        End If
+        'Recompute aggregate blocks by levels: O(log G * sum m_i*p^2) work,
+        'O(log G*p^2) auxiliary storage. Never subtract a dominant own bread
+        'from the rounded global total, and never perform G^2 cluster sums.
+        Dim middle As Integer = first + (last - first) \ 2
+        Dim leftBread(p - 1, p - 1) As Double, rightBread(p - 1, p - 1) As Double
+        For group As Integer = first To middle
+            leftBread = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Add(leftBread, Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Multiply(operators(group), derivatives(group)))
+        Next
+        For group As Integer = middle + 1 To last
+            rightBread = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Add(rightBread, Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Multiply(operators(group), derivatives(group)))
+        Next
+        AccumulateWeightedMdInfluence(first, middle, Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Add(outsideBread, rightBread), operators, derivatives, inverse, covariance)
+        AccumulateWeightedMdInfluence(middle + 1, last, Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Add(outsideBread, leftBread), operators, derivatives, inverse, covariance)
+    End Sub
+
     Private Function ComputeWeightedCovariance(biasReduced As Boolean) As Double(,)
         Dim bread(p - 1, p - 1) As Double, meat(p - 1, p - 1) As Double, modelMeat(p - 1, p - 1) As Double
         Dim operators As New List(Of Double(,)), derivatives As New List(Of Double(,))
@@ -1440,22 +1754,29 @@ Public Class GEE
             bread = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Add(bread, Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Multiply(k, d))
             operators.Add(k) : derivatives.Add(d)
         Next
-        Dim inverse(,) As Double = InvertWeightedBread(bread), scores(pNoGroup - 1, p - 1) As Double
+        Dim inverse(,) As Double = InvertWeightedSystem(bread), scores(pNoGroup - 1, p - 1) As Double
         If Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(pScale) OrElse pScale < 0.0 Then Throw New InvalidOperationException("Weighted GEE inference requires a finite nonnegative Pearson scale.")
+        If biasReduced Then
+            Dim biasCovariance(p - 1, p - 1) As Double, outsideBread(p - 1, p - 1) As Double
+            AccumulateWeightedMdInfluence(0, pNoGroup - 1, outsideBread, operators, derivatives, inverse, biasCovariance)
+            biasCovariance = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Multiply(biasCovariance, pScalingFactor)
+            If Not Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.MatrixIsFinite(biasCovariance) Then Throw New InvalidOperationException("Weighted GEE bias-reduced covariance is non-finite; no partial matrix was published.")
+            AddDiagnostic("Weighted bias-reduced covariance uses the algebraically equivalent leave-other-cluster influence solve and Gram sum, with unchanged general leverage/rank/condition and dense-cluster availability guards.")
+            Return biasCovariance
+        End If
         For group As Integer = 0 To pNoGroup - 1
             CoreServices.Regression.ThrowIfCancellationRequested("Weighted GEE covariance calculation cancelled.")
             Dim k(,) As Double = operators(group), d(,) As Double = derivatives(group)
             Dim residual() As Double = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Subtract(pEndogLi(group), pCachedMeans(group).Item1)
-            If biasReduced Then
-                If residual.Length > 1024 Then
-                    AddDiagnostic("Weighted bias-reduced covariance is unavailable for clusters exceeding 1024 observations; completed robust/model covariance remains available.")
-                    Throw New InvalidOperationException("Weighted GEE bias-reduced covariance is unavailable for clusters exceeding 1024 observations: the bounded dense leverage correction was not executed. Raw robust/model covariance remains available.")
-                End If
-                Dim leverage(,) As Double = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Multiply(Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Multiply(d, inverse), k)
-                residual = SolveBiasReducedResidualSystem(Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Subtract(Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.IdentityMatrix(residual.Length - 1), leverage), residual)
-            End If
             Dim score() As Double = Global.BESHStatNG.Core.DataManagement.ArrayUtilities.GetColumn(Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Multiply(k, residual), 0)
-            meat = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Add(meat, Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.OuterProduct(score, score))
+            Dim influence() As Double = Global.BESHStatNG.Core.DataManagement.ArrayUtilities.GetColumn(Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Multiply(inverse, score), 0)
+            For i As Integer = 0 To p - 1
+                For j As Integer = i To p - 1
+                    Dim value As Double = influence(i) * influence(j)
+                    meat(i, j) += value
+                    If i <> j Then meat(j, i) += value
+                Next
+            Next
             For j As Integer = 0 To p - 1 : scores(group, j) = score(j) : Next
             If Not biasReduced Then
                 'For the two admitted structures, construct the actual V0 explicitly.
@@ -1478,8 +1799,7 @@ Public Class GEE
                 Next
             End If
         Next
-        Dim covariance(,) As Double = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Multiply(Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Multiply(inverse, meat), Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Transpose(inverse))
-        covariance = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Multiply(covariance, pScalingFactor)
+        Dim covariance(,) As Double = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Multiply(meat, pScalingFactor)
         If Not Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.MatrixIsFinite(covariance) Then Throw New InvalidOperationException("Weighted GEE covariance is non-finite; no partial matrix was published.")
         If biasReduced Then Return covariance
         Dim model(,) As Double = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Multiply(Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Multiply(inverse, modelMeat), Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Transpose(inverse))
@@ -1490,8 +1810,39 @@ Public Class GEE
         Return covariance
     End Function
 
+    ''' <summary>
+    ''' Computes the Mancl-DeRouen-style bias-reduced sandwich covariance.
+    ''' </summary>
+    ''' <param name="cnaive">The established model-based covariance baseline for the omitted/unit-weight route.
+    ''' Nonunit-weight covariance is derived from the actual score operator, not inferred from this baseline.</param>
+    ''' <returns>A completed bias-reduced coefficient covariance, or an explicit availability failure.</returns>
+    ''' <remarks>
+    ''' <para>For nonunit case weights, K_i = D_i^T V0_i^-1 W_i, B = sum(K_i D_i),
+    ''' H_i = D_i B^-1 K_i, and (I-H_i) a_i = r_i. The generally nonsymmetric
+    ''' leverage system requires finite full numerical rank, conditioning and backward-error certificates.</para>
+    ''' <para>With adjusted score s_i* = K_i a_i, the covariance is
+    ''' scalingFactor * B^-1 sum(s_i* s_i*^T) B^-T. Both sandwich sides retain the
+    ''' correct transpose; W_i is applied once at the observation operator.</para>
+    ''' <para>The weighted implementation evaluates the same influence stably as
+    ''' t_i = (sum_{j != i} K_j D_j)^-1 K_i r_i and a_i = r_i + D_i t_i,
+    ''' then forms scalingFactor * sum(t_i t_i^T). It additionally certifies the
+    ''' leave-other-cluster solve and reconstructed general leverage residual.
+    ''' No covariance ridge, generalized inverse or blanket symmetrization is used.</para>
+    ''' <para>The omitted/unit-weight route retains its established symmetric-bread arithmetic,
+    ''' scale and finite-sample conventions. Weighted dense leverage corrections above1024
+    ''' observations per cluster are unavailable. A failed lazy correction leaves already
+    ''' completed raw robust/model covariance available and publishes no partial bias matrix.</para>
+    ''' </remarks>
     Private Function ComputeBScovMat(cnaive(,) As Double) As Double(,)
-        If pHasNonUnitWeights Then Return ComputeWeightedCovariance(True)
+        If pHasNonUnitWeights Then
+            Try
+                Return ComputeWeightedCovariance(True)
+            Catch failure As WeightedNumericalException
+                'Lazy public queries retain the established public exception type.
+                'Only the fully completed local matrix may become the bias cache.
+                Throw New InvalidOperationException(failure.Message, failure)
+            End Try
+        End If
         'Fit the bias-corrected sandwich estimate of Mancl and DeRouen.
         Global.BESHStatNG.Core.AppInfrastructure.CoreServices.Log("proc started: gee.ComputeBScovMat")
 
@@ -1609,28 +1960,23 @@ Public Class GEE
     End Function
 
     ''' <summary>
-    ''' Computes both naive (model-based) and robust (sandwich) covariance matrices for <c>β̂</c>.
+    ''' Computes model-based and robust sandwich coefficient covariance matrices.
     ''' </summary>
     ''' <remarks>
-    ''' <para>
-    ''' Let <c>B = Σᵢ Dᵢᵀ Vᵢ⁻¹ Dᵢ</c> and <c>uᵢ = Dᵢᵀ Vᵢ⁻¹ (yᵢ − μᵢ)</c>.
-    ''' This method computes:
-    ''' </para>
-    ''' <para>
-    ''' <c>Var_naive = φ B⁻¹</c>
-    ''' </para>
-    ''' <para>
-    ''' <c>Var_robust = B⁻¹ (Σᵢ uᵢ uᵢᵀ) B⁻¹</c>
-    ''' </para>
-    ''' <para>
-    ''' Numerically, your code:
-    ''' </para>
-    ''' <list type="bullet">
-    ''' <item><description>accumulates <c>B</c> and <c>C = Σ uᵢuᵢᵀ</c> cluster-by-cluster,</description></item>
-    ''' <item><description>computes <c>B⁻¹</c> from the finite full-rank weighted design for built-in Independence; otherwise retains Cholesky-based inversion with pseudoinverse fallback,</description></item>
-    ''' <item><description>sets <c>Var_robust = B⁻¹ C B⁻¹</c>,</description></item>
-    ''' <item><description>sets <c>Var_naive = (B⁻¹) * φ</c>, then applies <c>pScalingFactor</c>.</description></item>
-    ''' </list>
+    ''' <para>For nonunit case weights, K_i = D_i^T V0_i^-1 W_i,
+    ''' B = sum(K_i D_i), and s_i = K_i r_i. Robust covariance is
+    ''' scalingFactor * B^-1 sum(s_i s_i^T) B^-T, evaluated as the equivalent
+    ''' influence Gram sum. The bread may be nonsymmetric and requires a strict general solve.</para>
+    ''' <para>Weighted model covariance assumes actual residual Sigma_i = phi V0_i and is
+    ''' scalingFactor * B^-1 sum(K_i Sigma_i K_i^T) B^-T. It is not phi B^-1
+    ''' under unequal case weights. The working matrices actually used by the solve determine Sigma_i.</para>
+    ''' <para>The omitted/unit-weight route retains the established symmetric-bread,
+    ''' covariance scaling and qualified rank policy. Its mathematical sandwich can likewise
+    ''' be written with B^-T because that bread is symmetric; its existing arithmetic is unchanged.</para>
+    ''' <para>Covariance is published only after a finite completed local matrix is available.
+    ''' Joint robust inference additionally requires the reported cluster-score rank and fit
+    ''' availability conditions. Later bias-reduction or criterion failures do not erase
+    ''' successful raw covariance retrieval.</para>
     ''' </remarks>
     Private Sub ComputeCovMat()
         If pHasNonUnitWeights Then
@@ -1866,7 +2212,7 @@ Public Class GEE
 
         bread = bmat
         If scoreOnly Then Return
-        Dim tmp = If(pHasNonUnitWeights, InvertWeightedBread(bmat), Global.BESHStatNG.Core.Matrix.MatrixDecompositionCore.InvertMatrix(bmat, method:="CHOL", allowPseudoinverse:=True))
+        Dim tmp = If(pHasNonUnitWeights, InvertWeightedSystem(bmat), Global.BESHStatNG.Core.Matrix.MatrixDecompositionCore.InvertMatrix(bmat, method:="CHOL", allowPseudoinverse:=True))
         update = Global.BESHStatNG.Core.DataManagement.ArrayUtilities.GetColumn(Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Multiply(tmp, score_), 0)
 
     End Sub
@@ -2069,15 +2415,15 @@ Public Class GEE
                                          ByRef acceptedScore As Double) As Double()
         Dim activeFloor As Boolean = False
         If Not TrySetQuasiMeanCache(accepted, activeFloor) Then
-            If activeFloor Then Throw New InvalidOperationException("GEE numerical certification is unavailable in the retained 1e-12 variance-floor region; this is not mathematical domain infeasibility.")
-            Throw New InvalidOperationException("GEE quasi step requires a finite in-domain accepted mean.")
+            If activeFloor Then Throw MeanStepFailure("GEE numerical certification is unavailable in the retained 1e-12 variance-floor region; this is not mathematical domain infeasibility.")
+            Throw MeanStepFailure("GEE quasi step requires a finite in-domain accepted mean.")
         End If
         Dim publishCandidate As Boolean = False
         Try
         Dim unused() As Double = Nothing, score() As Double = Nothing, bound(p - 1) As Double, bread(,) As Double = Nothing
         updateMeanParams(unused, score, bound, bread, working, True)
         Dim oldMerit As Double = 0.0, oldScore As Double = QuasiScoreMeasure(score, bound, oldMerit)
-        If Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(oldScore) OrElse Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(oldMerit) Then Throw New InvalidOperationException("GEE quasi mean score is not finite at the accepted point.")
+        If Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(oldScore) OrElse Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(oldMerit) Then Throw MeanStepFailure("GEE quasi mean score is not finite at the accepted point.")
         Dim independence As Boolean = working.GetType() Is GetType(Global.BESHStatNG.Core.regression.Independence)
         Dim oldObjective As Double = If(independence, IndependenceQuasiObjective(), 0.0)
         Const machineEpsilon As Double = 0.00000000000000022204460492503131
@@ -2105,9 +2451,133 @@ Public Class GEE
             fraction *= 0.5
         Next
         TrySetQuasiMeanCache(accepted)
-        Throw New InvalidOperationException("GEE quasi mean step did not establish a finite above-floor working point and decreasing merit within bounded backtracking; convergence is unavailable. This is not a proof of mathematical infeasibility.")
+        Throw MeanStepFailure("GEE quasi mean step did not establish a finite above-floor working point and decreasing merit within bounded backtracking; convergence is unavailable. This is not a proof of mathematical infeasibility.")
         Finally
             If Not publishCandidate Then TrySetQuasiMeanCache(accepted)
+        End Try
+    End Function
+
+    Private Function TryIndependentScorePoint(beta() As Double, ByRef residual() As Double, ByRef measure As Double,
+                                               ByRef evaluations As Long, evaluationBudget As Long) As Boolean
+        If evaluations >= evaluationBudget Then Return False
+        evaluations += 1
+        CoreServices.Regression.ThrowIfCancellationRequested("Weighted GEE independence reference cancelled.")
+        If Not TrySetQuasiMeanCache(beta) Then Return False
+        Dim unused() As Double = Nothing, score() As Double = Nothing, bound(p - 1) As Double
+        updateMeanParams(unused, score, bound, working:=New Global.BESHStatNG.Core.regression.Independence(), scoreOnly:=True)
+        Dim square As Double = 0.0
+        measure = QuasiScoreMeasure(score, bound, square)
+        If Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(measure) Then Return False
+        ReDim residual(p - 1)
+        For j As Integer = 0 To p - 1
+            residual(j) = If(bound(j) > 0.0, score(j) / bound(j), If(score(j) = 0.0, 0.0, Double.NaN))
+        Next
+        Return Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.VectorIsFinite(residual)
+    End Function
+
+    Private Function IndependentScoreJacobian(beta() As Double, residual() As Double, scales() As Double,
+                                               ByRef evaluations As Long, evaluationBudget As Long) As Double(,)
+        Const initialDifference As Double = 0.000006055454452393343R
+        Dim jacobian(p - 1, p - 1) As Double
+        Try
+            For column As Integer = 0 To p - 1
+                Dim fraction As Double = initialDifference, found As Boolean = False
+                Dim oneSided() As Double = Nothing, oneSidedFraction As Double = 0.0, oneSidedSign As Double = 1.0
+                For halving As Integer = 0 To 20
+                    Dim plus() As Double = DirectCast(beta.Clone(), Double()), minus() As Double = DirectCast(beta.Clone(), Double())
+                    plus(column) += fraction * scales(column) : minus(column) -= fraction * scales(column)
+                    Dim positive() As Double = Nothing, negative() As Double = Nothing, ignored As Double = 0.0
+                    Dim validPlus As Boolean = TryIndependentScorePoint(plus, positive, ignored, evaluations, evaluationBudget)
+                    Dim validMinus As Boolean = TryIndependentScorePoint(minus, negative, ignored, evaluations, evaluationBudget)
+                    If validPlus AndAlso validMinus Then
+                        For row As Integer = 0 To p - 1 : jacobian(row, column) = (positive(row) - negative(row)) / (2.0 * fraction) : Next
+                        found = True : Exit For
+                    End If
+                    If oneSided Is Nothing AndAlso (validPlus OrElse validMinus) Then
+                        oneSided = If(validPlus, positive, negative) : oneSidedFraction = fraction : oneSidedSign = If(validPlus, 1.0, -1.0)
+                    End If
+                    fraction *= 0.5
+                Next
+                If Not found AndAlso oneSided IsNot Nothing Then
+                    For row As Integer = 0 To p - 1 : jacobian(row, column) = oneSidedSign * (oneSided(row) - residual(row)) / oneSidedFraction : Next
+                    found = True
+                    AddDiagnostic("A weighted Independence reference Jacobian column used a feasible one-sided difference after bounded two-sided domain checks.")
+                End If
+                If Not found Then Throw New WeightedNumericalException("Weighted Independence reference Jacobian is unavailable within bounded domain checks.")
+            Next
+            Return jacobian
+        Finally
+            TrySetQuasiMeanCache(beta)
+        End Try
+    End Function
+
+    Private Function PublishIndependentReference(beta() As Double) As Double()
+        Dim design(n - 1, p - 1) As Double, row As Integer = 0
+        For g As Integer = 0 To pNoGroup - 1
+            Dim dmat As Double(,) = MeanDeriv(pExogLi(g), pCachedMeans(g).Item2, g, False)
+            For i As Integer = 0 To dmat.GetLength(0) - 1
+                Dim sdev As Double = SafeStDevFromMu(pCachedMeans(g).Item1(i))
+                For j As Integer = 0 To p - 1 : design(row, j) = Math.Sqrt(If(pHasNonUnitWeights, NumericalWeight(g, i), 1.0)) * dmat(i, j) / sdev : Next
+                row += 1
+            Next
+        Next
+        Dim inverse As Double(,) = TryIndependentBreadInverse(design)
+        If inverse Is Nothing Then Throw New InvalidOperationException("GEE independence reference information is not finite full rank; QIC is unavailable.")
+        pIndependenceNaiveVarCovar = inverse 'Unscaled B_ind^-1, never Pearson/scaling-factor covariance.
+        Return beta
+    End Function
+
+    Private Function RefineIndependentScoreReference(latest() As Double, original() As Double, used As Integer, totalBudget As Long) As Double()
+        Dim evaluations As Long = 0L, evaluationBudget As Long = If(totalBudget > Long.MaxValue \ 64L \ (CLng(p) + 1L), Long.MaxValue, 64L * (CLng(p) + 1L) * totalBudget)
+        Dim seeds As New List(Of Double()) From {DirectCast(latest.Clone(), Double()), DirectCast(original.Clone(), Double())}
+        Dim reason As String = "reference shared iteration budget exhausted"
+        Try
+            For seedIndex As Integer = 0 To seeds.Count - 1
+                If used >= totalBudget OrElse evaluations >= evaluationBudget Then Exit For
+                If seedIndex > 0 AndAlso seeds(0).SequenceEqual(seeds(seedIndex)) Then Continue For
+                Dim beta() As Double = DirectCast(seeds(seedIndex).Clone(), Double()), seedSteps As Integer = 0
+                reason = "reference seed iteration budget exhausted"
+                For attempt As Integer = 0 To 127
+                    If used >= totalBudget Then reason = "reference shared iteration budget exhausted" : Exit For
+                    If evaluations >= evaluationBudget Then reason = "reference point-evaluation budget exhausted" : Exit For
+                    used += 1 : seedSteps += 1
+                    Dim residual() As Double = Nothing, measure As Double = 0.0
+                    If Not TryIndependentScorePoint(beta, residual, measure, evaluations, evaluationBudget) Then reason = "reference seed does not establish a finite feasible score" : Exit For
+                    Try
+                        Dim scales(p - 1) As Double
+                        For j As Integer = 0 To p - 1 : scales(j) = Math.Max(1.0, Math.Abs(beta(j))) : Next
+                        Dim jacobian(,) As Double = IndependentScoreJacobian(beta, residual, scales, evaluations, evaluationBudget)
+                        Dim correction() As Double = Global.BESHStatNG.Core.DataManagement.ArrayUtilities.GetColumn(Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Multiply(InvertWeightedSystem(jacobian, True), residual), 0)
+                        Dim correctionNorm As Double = 0.0
+                        For j As Integer = 0 To p - 1 : correction(j) = -correction(j) : correctionNorm = Math.Max(correctionNorm, Math.Abs(correction(j))) : Next
+                        If measure <= pEps AndAlso correctionNorm <= pEps Then
+                            latest = DirectCast(beta.Clone(), Double())
+                            AddDiagnostic("Weighted Independence reference: strict score-Newton fallback seed " & seedIndex.ToString(System.Globalization.CultureInfo.InvariantCulture) & "; current score/correction certificate; attempted steps: " & used.ToString(System.Globalization.CultureInfo.InvariantCulture) & ".")
+                            Return PublishIndependentReference(beta)
+                        End If
+                        Dim merit As Double = residual.Sum(Function(value) value * value), fraction As Double = 1.0, accepted As Boolean = False
+                        For line As Integer = 0 To 31
+                            Dim candidate() As Double = DirectCast(beta.Clone(), Double())
+                            For j As Integer = 0 To p - 1 : candidate(j) += fraction * correction(j) * scales(j) : Next
+                            Dim trial() As Double = Nothing, trialMeasure As Double = 0.0
+                            If TryIndependentScorePoint(candidate, trial, trialMeasure, evaluations, evaluationBudget) AndAlso trial.Sum(Function(value) value * value) <= (1.0 - 0.0001 * fraction) * merit Then
+                                beta = candidate : latest = DirectCast(beta.Clone(), Double()) : accepted = True : Exit For
+                            End If
+                            fraction *= 0.5
+                        Next
+                        If Not accepted Then reason = "bounded reference score-Newton line search did not establish an accepted step" : Exit For
+                    Catch failure As WeightedNumericalException
+                        reason = failure.Message : Exit For
+                    Finally
+                        TrySetQuasiMeanCache(latest)
+                    End Try
+                Next
+                AddDiagnostic("Weighted Independence reference fallback seed " & seedIndex.ToString(System.Globalization.CultureInfo.InvariantCulture) & "; stop: " & reason & "; seed attempted steps: " & seedSteps.ToString(System.Globalization.CultureInfo.InvariantCulture) & ".")
+            Next
+            AddDiagnostic("Weighted Independence reference unavailable: " & reason & "; attempted steps: " & used.ToString(System.Globalization.CultureInfo.InvariantCulture) & "; point evaluations: " & evaluations.ToString(System.Globalization.CultureInfo.InvariantCulture) & "/" & evaluationBudget.ToString(System.Globalization.CultureInfo.InvariantCulture) & ".")
+            Throw New InvalidOperationException("GEE independence estimating equations did not establish a stationary reference within the existing iteration limit; QIC is unavailable.")
+        Finally
+            TrySetQuasiMeanCache(latest)
         End Try
     End Function
 
@@ -2155,12 +2625,20 @@ Public Class GEE
             End If
         End If
         Dim independent As New Global.BESHStatNG.Core.regression.Independence(), consecutive As Integer = 0
-        For iteration As Integer = 0 To pMaxiter
+        Dim original() As Double = DirectCast(beta.Clone(), Double()), used As Integer = 0
+        Dim maximum As Integer = IndependenceReferenceMaximumIteration(), primaryMaximum As Integer = If(pHasNonUnitWeights, Math.Min(maximum, 127), maximum)
+        For iteration As Integer = 0 To primaryMaximum
             CoreServices.Regression.ThrowIfCancellationRequested("GEE independence reference cancelled.")
+            used += 1
             Dim direction() As Double = Nothing, score() As Double = Nothing, bound(p - 1) As Double, bread(,) As Double = Nothing
-            updateMeanParams(direction, score, bound, bread, independent)
             Dim measure As Double = 0.0, previous As Double() = DirectCast(beta.Clone(), Double())
-            beta = AcceptQuasiMeanStep(beta, direction, independent, measure)
+            Try
+                updateMeanParams(direction, score, bound, bread, independent)
+                beta = AcceptQuasiMeanStep(beta, direction, independent, measure)
+            Catch failure As WeightedNumericalException When pHasNonUnitWeights
+                AddDiagnostic("Weighted Independence reference primary numerical stop: " & failure.Message)
+                Exit For
+            End Try
             Dim change As Double = 0.0
             For j As Integer = 0 To p - 1
                 Dim value As Double = Math.Abs(beta(j) - previous(j))
@@ -2168,22 +2646,12 @@ Public Class GEE
                 change = Math.Max(change, value)
             Next
             consecutive = If(change < pEps AndAlso measure <= pEps, consecutive + 1, 0)
-            If consecutive >= 2 Then
-                Dim design(n - 1, p - 1) As Double, row As Integer = 0
-                For g As Integer = 0 To pNoGroup - 1
-                    Dim dmat As Double(,) = MeanDeriv(pExogLi(g), pCachedMeans(g).Item2, g, False)
-                    For i As Integer = 0 To dmat.GetLength(0) - 1
-                        Dim sdev As Double = SafeStDevFromMu(pCachedMeans(g).Item1(i))
-                        For j As Integer = 0 To p - 1 : design(row, j) = Math.Sqrt(If(pHasNonUnitWeights, NumericalWeight(g, i), 1.0)) * dmat(i, j) / sdev : Next
-                        row += 1
-                    Next
-                Next
-                Dim inverse As Double(,) = TryIndependentBreadInverse(design)
-                If inverse Is Nothing Then Throw New InvalidOperationException("GEE independence reference information is not finite full rank; QIC is unavailable.")
-                pIndependenceNaiveVarCovar = inverse ' Unscaled B_ind^-1, never Pearson/scaling-factor covariance.
-                Return beta
-            End If
+            If consecutive >= 2 Then Return PublishIndependentReference(beta)
         Next
+        If pHasNonUnitWeights Then
+            AddDiagnostic("Weighted Independence reference primary did not establish a stationary certificate within its bounded allocation; fallback shares the remaining existing controls.")
+            Return RefineIndependentScoreReference(beta, original, used, CLng(maximum) + 1L)
+        End If
         Throw New InvalidOperationException("GEE independence estimating equations did not establish a stationary reference within the existing iteration limit; QIC is unavailable.")
     End Function
 
@@ -2192,6 +2660,14 @@ Public Class GEE
         If auxiliary.results IsNot Nothing AndAlso auxiliary.results.Coeffs_est IsNot Nothing Then candidate = auxiliary.results.Coeffs_est
         ' Auxiliary coefficients are only a seed. No unconverged covariance is reused.
         Return SolveIndependentQuasiReference(supplied, candidate)
+    End Function
+
+    Private Function IndependenceReferenceMaximumIteration() As Integer
+        If pHasNonUnitWeights AndAlso pCovStruct.GetType() Is GetType(Global.BESHStatNG.Core.regression.Exchangable) Then
+            If pMaxiter > 383 Then AddDiagnostic("Weighted Exchangeable auxiliary seed and independent-reference work are bounded to 384 attempts; lower requested iteration controls are retained.")
+            Return Math.Min(pMaxiter, 383)
+        End If
+        Return pMaxiter
     End Function
 
     ''' <summary>
@@ -2247,7 +2723,7 @@ Public Class GEE
                 .data(Me.pData, Me.pRowNums, Weights:=If(pHasNonUnitWeights, Me.pWeights.Select(Function(value) value / pWeightNormalization).ToArray(), Nothing))
             End If
             .bHosmerLemeshow = False
-            .settingInputs(pAlpha, pMaxiter, pEps)
+            .settingInputs(pAlpha, IndependenceReferenceMaximumIteration(), pEps)
             .setVarNames(Me.pVarNames)
             If suppliedStarts Is Nothing Then
                 .Fit(If(pIncludeIntercept, 1, 0))
@@ -2263,7 +2739,6 @@ Public Class GEE
                 Throw New InvalidOperationException("GEE independence reference covariance is non-finite; QIC cannot be initialized.")
             End If
             pIndependenceNaiveVarCovar = DirectCast(independenceCovariance.Clone(), Double(,))
-            If pHasNonUnitWeights Then Return SolveIndependentQuasiReference(suppliedStarts, .results.Coeffs_est)
         End With
         Catch ex As InvalidOperationException When CanUseIndependentQuasiFallback() OrElse pHasNonUnitWeights
             Return StartIndependentQuasiFallback(glm, suppliedStarts)
@@ -2272,6 +2747,7 @@ Public Class GEE
         Catch ex As ArgumentException When CanUseIndependentQuasiFallback() OrElse pHasNonUnitWeights
             Return StartIndependentQuasiFallback(glm, suppliedStarts)
         End Try
+        If pHasNonUnitWeights Then Return SolveIndependentQuasiReference(suppliedStarts, glm.results.Coeffs_est)
         Global.BESHStatNG.Core.AppInfrastructure.CoreServices.Log($"start params: {Global.BESHStatNG.Core.regression.GEECoreFormatting.ArrayToString(glm.results.Coeffs_est)}")
 
         Return glm.results.Coeffs_est

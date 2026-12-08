@@ -330,8 +330,10 @@ Public Class GeeWeightedDesignTests
         Try
             CoreServices.Regression.InterruptionRequested = Nothing
             CoreServices.Regression.CancellationRequested = Function()
-                Dim inSearch As Boolean = New System.Diagnostics.StackTrace().GetFrames().Any(Function(frame) frame.GetMethod().Name = "AcceptQuasiMeanStep")
-                If Not inSearch Then acceptedAtEntry = Nothing : Return False
+                Dim frames = New System.Diagnostics.StackTrace().GetFrames()
+                Dim inSearch As Boolean = frames.Any(Function(frame) frame.GetMethod().Name = "AcceptQuasiMeanStep")
+                Dim inSeed As Boolean = frames.Any(Function(frame) frame.GetMethod().Name = "GetStartParams")
+                If Not inSearch OrElse inSeed Then acceptedAtEntry = Nothing : Return False
                 Dim current() As Double = model.LinearPredictors
                 If current Is Nothing Then Return False
                 If acceptedAtEntry Is Nothing Then acceptedAtEntry = DirectCast(current.Clone(), Double()) : Return False
@@ -350,6 +352,40 @@ Public Class GeeWeightedDesignTests
         CollectionAssert.AreEqual(cancelledAccepted, model.LinearPredictors, "Cancellation restores the accepted cache rather than the rejected trial.")
         Assert.IsNull(model.GetParameterCovarianceMatrix("Robust"))
         Assert.IsFalse(model.FullRankRobustJointInferenceAvailable)
+    End Sub
+
+    <TestMethod>
+    Public Sub CancellationDuringARealSeedBacktrackClearsReferenceTrialsAndAllowsRetry()
+        Dim fixture As String = System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "TestData", "GeeWeightedReferences", "family-case-fields.tsv")
+        Dim blocks() As String = System.IO.File.ReadLines(fixture).Skip(66).First().Split(Convert.ToChar(9))(1).Split(";"c)
+        Dim parse As Func(Of String, Double()) = Function(text) text.Split(","c).Select(Function(value) Double.Parse(value, CultureInfo.InvariantCulture)).ToArray()
+        Dim x() As Double = parse(blocks(0)), y() As Double = parse(blocks(1)), values(11, 1) As Double, groups(11) As Object
+        For i As Integer = 0 To 11 : values(i, 0) = y(i) : values(i, 1) = x(i) : groups(i) = i \ 3 : Next
+        Dim model As New GEE(New Binomial(), New Log(), New Exchangable())
+        model.SetDataWithDesign(values, groups, True, Offset:=parse(blocks(3)), Weights:=parse(blocks(2)), time:=parse(blocks(4)))
+        model.setVarNames({"y", "x"}, "cluster") : model.settingInputs(0.05, 1000, 0.0000000000001R, False)
+        Dim acceptedAtEntry() As Double = Nothing, observedRejected As Boolean = False
+        Dim oldCancel As Func(Of Boolean) = CoreServices.Regression.CancellationRequested
+        Try
+            CoreServices.Regression.CancellationRequested = Function()
+                Dim frames = New System.Diagnostics.StackTrace().GetFrames()
+                If Not frames.Any(Function(frame) frame.GetMethod().Name = "GetStartParams") OrElse Not frames.Any(Function(frame) frame.GetMethod().Name = "AcceptQuasiMeanStep") Then acceptedAtEntry = Nothing : Return False
+                Dim current() As Double = model.LinearPredictors
+                If current Is Nothing Then Return False
+                If acceptedAtEntry Is Nothing Then acceptedAtEntry = DirectCast(current.Clone(), Double()) : Return False
+                If Not current.SequenceEqual(acceptedAtEntry) Then observedRejected = True : Return True
+                Return False
+            End Function
+            Assert.ThrowsException(Of OperationCanceledException)(Sub() model.Fit(False))
+        Finally
+            CoreServices.Regression.CancellationRequested = oldCancel
+        End Try
+        Assert.IsTrue(observedRejected, "The ordinary public callback observed a real rejected seed-stage proposal.")
+        Assert.IsNull(model.LinearPredictors) : Assert.IsNull(model.PredictedResponsesInInputOrder)
+        Assert.IsNull(model.results.Coeffs_est) : Assert.IsNull(model.GetParameterCovarianceMatrix("Robust"))
+        Assert.IsFalse(model.FullRankRobustJointInferenceAvailable)
+        model.Fit(False)
+        Assert.AreEqual("True", Convert.ToString(model.results.ModelTableVals(Array.IndexOf(model.results.ModelTableLabels, "Converged?"), 0), CultureInfo.InvariantCulture))
     End Sub
 
     <TestMethod>

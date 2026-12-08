@@ -237,10 +237,28 @@ Public Class GeeWeightedFamilyReferenceTests
     <DataRow("Gamma|Power|power2.0|interceptFalse|Exchangeable|UsePFalse", 198)>
     <DataRow("Gamma|Power|power2.0|interceptFalse|Exchangeable|UsePTrue", 199)>
     Public Sub FullJointWeightedFamilyReference(id As String, referenceRow As Integer)
+        CheckReferenceCase(id, referenceRow, False)
+    End Sub
+
+    <DataTestMethod>
+    <DataRow("Gaussian|Inverse|power0.5|interceptTrue|Exchangeable|UsePFalse", 18)>
+    <DataRow("Gaussian|Inverse|power0.5|interceptTrue|Exchangeable|UsePTrue", 19)>
+    Public Sub SuppliedStartCanSelectIndependentlyCertifiedLowRootThroughDeclaredFallback(id As String, referenceRow As Integer)
+        CheckReferenceCase(id, referenceRow, True)
+    End Sub
+
+    Private Sub CheckReferenceCase(id As String, referenceRow As Integer, suppliedLowRoot As Boolean)
         Dim fixturePath As String = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "TestData", "GeeWeightedReferences", "family-case-fields.tsv")
         Dim fixtureFields() As String = File.ReadLines(fixturePath).Skip(referenceRow).First().Split(Convert.ToChar(9))
         Assert.AreEqual(id, fixtureFields(0), "Independent case identity must match its exact row.")
         Dim frozen As String = fixtureFields(1)
+        If Not suppliedLowRoot AndAlso (referenceRow = 18 OrElse referenceRow = 19) Then
+            'Owner D4 elects the independently certified primary root. Keep the
+            'original low-root fixture byte-exact and select only this two-row
+            'complete independent successor, never an output-driven rebaseline.
+            Dim primaryPath As String = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "TestData", "GeeWeightedReferences", "primary-root-fields.tsv")
+            frozen = File.ReadLines(primaryPath).Single(Function(line) line.StartsWith(id & Convert.ToChar(9), StringComparison.Ordinal)).Split(Convert.ToChar(9))(1)
+        End If
         Dim identity() As String = id.Split("|"c), blocks() As String = frozen.Split(";"c)
         Dim family As Family
         Select Case identity(0)
@@ -271,9 +289,23 @@ Public Class GeeWeightedFamilyReferenceTests
         model.setVarNames({"y", "x"}, "cluster", "offset", "case weights", "time")
         model.settingInputs(0.05R, 1000, 0.0000000000001R, useP)
         model.bComputeResiduals = True
-        model.Fit(False)
+        If suppliedLowRoot Then
+            'This exact valid beta/rho0 request was independently frozen before
+            'product comparison. Its primary fails the joint certificate, and
+            'the declared first-certified fallback reaches the original low root.
+            model.startParams = New Double() {-1.2999999999999998R, 1.4999999999999998R}
+            model.Fit(True)
+        Else
+            model.Fit(False)
+        End If
         TestContext.WriteLine("GEE_STATE|id={0}|beta={1}|alpha={2:R}|mu={3}|diagnostics={4}", id, String.Join(",", model.results.Coeffs_est.Select(Function(value) value.ToString("R", CultureInfo.InvariantCulture))), model.WorkingCorrelationMatrix(0, 1), String.Join(",", model.PredictedResponsesInInputOrder.Select(Function(value) value.ToString("R", CultureInfo.InvariantCulture))), String.Join(" || ", model.Diagnostics))
         Assert.AreEqual("True", Convert.ToString(model.results.ModelTableVals(Array.IndexOf(model.results.ModelTableLabels, "Converged?"), 0), CultureInfo.InvariantCulture), "A reference comparison requires the actual current joint score/moment convergence certificate.")
+        If suppliedLowRoot Then
+            Assert.IsTrue(model.Diagnostics.Any(Function(message) message.Contains("route: coupled fallback seed")), "The original low root is an actual public supplied-start fit through the declared fallback, not an injected private association state.")
+            Assert.IsTrue(model.Diagnostics.Any(Function(message) message.Contains("primary route did not establish the joint certificate")))
+        ElseIf referenceRow = 18 OrElse referenceRow = 19 Then
+            Assert.IsTrue(model.Diagnostics.Any(Function(message) message.Contains("route: primary weighted Independence start with rho0")), "The elected high root must be the certified primary; no alternate-root search by oracle or QL.")
+        End If
         CheckVector("beta", ParseCsv(blocks(6)), model.results.Coeffs_est)
         Dim expectedScalars() As Double = ParseCsv(blocks(7))
         Check("alpha", expectedScalars(0), model.WorkingCorrelationMatrix(0, 1))

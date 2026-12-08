@@ -76,7 +76,235 @@ Namespace regression
                     Return s
             End Select
         End Function
+
+        Friend Function RepairWeightedWorkingCorrelation(raw(,) As Double) As WeightedWorkingCorrelationRepair
+            Const eps As Double = 0.00000000000000022204460492503131R
+            If raw Is Nothing Then Throw New ArgumentNullException(NameOf(raw))
+            Dim q As Integer = raw.GetLength(0)
+            If q = 0 OrElse raw.GetLength(1) <> q Then Throw New ArgumentException("Weighted working-correlation repair requires a nonempty square matrix.", NameOf(raw))
+            If q > 128 Then Throw New InvalidOperationException("Weighted working-correlation repair is unavailable above 128 global visit positions under the bounded matrix-work budget; mathematical infeasibility is not asserted.")
+            For i As Integer = 0 To q - 1
+                If raw(i, i) <> 1.0 Then Throw New ArgumentException("Weighted raw working correlation must have exact unit diagonal; no normalization was performed.", NameOf(raw))
+                For j As Integer = 0 To q - 1
+                    If Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(raw(i, j)) OrElse raw(i, j) <> raw(j, i) Then Throw New ArgumentException("Weighted raw working correlation must be finite and exactly symmetric; no averaging was performed.", NameOf(raw))
+                Next
+            Next
+            Dim rawMinimum As Double = 0.0, rawMaximum As Double = 0.0
+            WeightedSignedSpectralExtrema(raw, rawMinimum, rawMaximum)
+            Dim limit As Double = Math.Sqrt(eps) / (q * eps), condition As Double = 0.0, effectiveMinimum As Double = 0.0, effectiveMaximum As Double = 0.0
+            Dim certificate As WeightedConditionCertificate
+            If CertifyWeightedWorkingMatrix(raw, limit, condition, effectiveMinimum, effectiveMaximum, certificate) Then Return New WeightedWorkingCorrelationRepair(raw, raw, 0.0, 0.0, rawMinimum, rawMaximum, effectiveMinimum, effectiveMaximum, condition, limit, False, certificate.ConditionUpperBound, certificate.ResidualBound, certificate.UOrthogonalityBound, certificate.VOrthogonalityBound, certificate.SingularLowerBound, certificate.SingularUpperBound, certificate.NormalizedGuardUpper)
+            Dim numerator As Double = rawMaximum - limit * rawMinimum
+            If Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(numerator) Then Throw New InvalidOperationException("Weighted raw working correlation exceeds the finite spectral-arithmetic budget; repair is unavailable.")
+            Dim analyticTau As Double = If(numerator <= 0.0, 0.0, numerator / (numerator + limit - 1.0))
+            If Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(analyticTau) OrElse analyticTau < 0.0 OrElse analyticTau > 1.0 Then Throw New InvalidOperationException("Weighted working-correlation identity shrink did not establish a finite admissible amount.")
+            Dim candidate(,) As Double = ShrinkWeightedWorkingMatrix(raw, analyticTau)
+            If CertifyWeightedWorkingMatrix(candidate, limit, condition, effectiveMinimum, effectiveMaximum, certificate) Then Return New WeightedWorkingCorrelationRepair(raw, candidate, analyticTau, analyticTau, rawMinimum, rawMaximum, effectiveMinimum, effectiveMaximum, condition, limit, False, certificate.ConditionUpperBound, certificate.ResidualBound, certificate.UOrthogonalityBound, certificate.VOrthogonalityBound, certificate.SingularLowerBound, certificate.SingularUpperBound, certificate.NormalizedGuardUpper)
+            Dim lower As Double = analyticTau, upper As Double = 1.0
+            If Not CertifyWeightedWorkingMatrix(ShrinkWeightedWorkingMatrix(raw, upper), limit, condition, effectiveMinimum, effectiveMaximum, certificate) Then Throw New InvalidOperationException("Weighted working-correlation identity endpoint could not be certified; repair is unavailable.")
+            For attempt As Integer = 0 To 63
+                CoreServices.Regression.ThrowIfCancellationRequested("Weighted working-correlation rounding repair cancelled.")
+                Dim middle As Double = lower + (upper - lower) / 2.0
+                If middle = lower OrElse middle = upper Then Exit For
+                candidate = ShrinkWeightedWorkingMatrix(raw, middle)
+                If CertifyWeightedWorkingMatrix(candidate, limit, condition, effectiveMinimum, effectiveMaximum, certificate) Then
+                    upper = middle
+                Else
+                    lower = middle
+                End If
+            Next
+            candidate = ShrinkWeightedWorkingMatrix(raw, upper)
+            If Not CertifyWeightedWorkingMatrix(candidate, limit, condition, effectiveMinimum, effectiveMaximum, certificate) Then Throw New InvalidOperationException("Weighted working-correlation repair did not certify the actual effective matrix within bounded rounding checks.")
+            Return New WeightedWorkingCorrelationRepair(raw, candidate, analyticTau, upper, rawMinimum, rawMaximum, effectiveMinimum, effectiveMaximum, condition, limit, True, certificate.ConditionUpperBound, certificate.ResidualBound, certificate.UOrthogonalityBound, certificate.VOrthogonalityBound, certificate.SingularLowerBound, certificate.SingularUpperBound, certificate.NormalizedGuardUpper)
+        End Function
+
+        Private Function ShrinkWeightedWorkingMatrix(raw(,) As Double, tau As Double) As Double(,)
+            Dim q As Integer = raw.GetLength(0), result(q - 1, q - 1) As Double
+            For i As Integer = 0 To q - 1
+                result(i, i) = 1.0
+                For j As Integer = i + 1 To q - 1
+                    result(i, j) = (1.0 - tau) * raw(i, j) : result(j, i) = result(i, j)
+                Next
+            Next
+            Return result
+        End Function
+
+        Private Sub WeightedSignedSpectralExtrema(raw(,) As Double, ByRef minimum As Double, ByRef maximum As Double)
+            Dim q As Integer = raw.GetLength(0), shift As Double = 0.0
+            For i As Integer = 0 To q - 1
+                Dim row As Double = 0.0
+                For j As Integer = 0 To q - 1 : row += Math.Abs(raw(i, j)) : Next
+                shift = Math.Max(shift, row)
+            Next
+            If Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(shift) OrElse shift > Double.MaxValue / 4.0 Then Throw New InvalidOperationException("Weighted raw working correlation exceeds the finite spectral-arithmetic budget; repair is unavailable.")
+            Dim shifted(,) As Double = DirectCast(raw.Clone(), Double(,))
+            For i As Integer = 0 To q - 1 : shifted(i, i) += shift : Next
+            CoreServices.Regression.ThrowIfCancellationRequested("Weighted working-correlation spectral check cancelled.")
+            Dim spectrum() As Double = Global.BESHStatNG.Core.Matrix.MatrixDecompositionCore.DecomposeSvd(shifted).SingularValues
+            CoreServices.Regression.ThrowIfCancellationRequested("Weighted working-correlation spectral check cancelled.")
+            minimum = Double.PositiveInfinity : maximum = Double.NegativeInfinity
+            For Each value As Double In spectrum
+                Dim signed As Double = Math.Abs(value) - shift
+                If Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(signed) Then Throw New InvalidOperationException("Weighted working-correlation signed spectrum is non-finite; repair is unavailable.")
+                minimum = Math.Min(minimum, signed) : maximum = Math.Max(maximum, signed)
+            Next
+        End Sub
+
+        Private Structure WeightedConditionCertificate
+            Friend ConditionUpperBound As Double
+            Friend ResidualBound As Double
+            Friend UOrthogonalityBound As Double
+            Friend VOrthogonalityBound As Double
+            Friend SingularLowerBound As Double
+            Friend SingularUpperBound As Double
+            Friend NormalizedGuardUpper As Double
+        End Structure
+
+        Private Function WeightedNextUp(value As Double) As Double
+            If Double.IsNaN(value) OrElse Double.IsPositiveInfinity(value) Then Return value
+            If Double.IsNegativeInfinity(value) Then Return -Double.MaxValue
+            If value = 0.0 Then Return Double.Epsilon
+            Dim bits As Long = BitConverter.DoubleToInt64Bits(value)
+            Return BitConverter.Int64BitsToDouble(bits + If(value > 0.0, 1L, -1L))
+        End Function
+
+        Private Function WeightedNextDown(value As Double) As Double
+            If Double.IsNaN(value) OrElse Double.IsNegativeInfinity(value) Then Return value
+            If Double.IsPositiveInfinity(value) Then Return Double.MaxValue
+            If value = 0.0 Then Return -Double.Epsilon
+            Dim bits As Long = BitConverter.DoubleToInt64Bits(value)
+            Return BitConverter.Int64BitsToDouble(bits + If(value > 0.0, -1L, 1L))
+        End Function
+
+        Private Sub WeightedIntervalProductSum(ByRef lower As Double, ByRef upper As Double, first As Double, second As Double,
+                                                Optional triple As Boolean = False, Optional third As Double = 1.0)
+            Dim product As Double = first * second, productLower As Double = WeightedNextDown(product), productUpper As Double = WeightedNextUp(product)
+            If triple Then
+                Dim originalLower As Double = productLower
+                If third >= 0.0 Then
+                    productLower = WeightedNextDown(productLower * third) : productUpper = WeightedNextUp(productUpper * third)
+                Else
+                    productLower = WeightedNextDown(productUpper * third) : productUpper = WeightedNextUp(originalLower * third)
+                End If
+            End If
+            lower = WeightedNextDown(lower + productLower) : upper = WeightedNextUp(upper + productUpper)
+        End Sub
+
+        Private Function WeightedOrthogonalityBound(factor(,) As Double) As Double
+            Dim q As Integer = factor.GetLength(0), squared As Double = 0.0
+            For i As Integer = 0 To q - 1
+                CoreServices.Regression.ThrowIfCancellationRequested("Weighted working-correlation orthogonality certificate cancelled.")
+                For j As Integer = 0 To q - 1
+                    Dim lower As Double = 0.0, upper As Double = 0.0
+                    For k As Integer = 0 To q - 1 : WeightedIntervalProductSum(lower, upper, factor(k, i), factor(k, j)) : Next
+                    Dim target As Double = If(i = j, 1.0, 0.0)
+                    Dim bound As Double = Math.Max(Math.Abs(WeightedNextDown(lower - target)), Math.Abs(WeightedNextUp(upper - target)))
+                    squared = WeightedNextUp(squared + WeightedNextUp(bound * bound))
+                Next
+            Next
+            Return WeightedNextUp(Math.Sqrt(squared))
+        End Function
+
+        Private Function WeightedSvdResidualBound(matrix(,) As Double, svd As Global.BESHStatNG.Core.Matrix.MatrixDecompositionCore.SvdResult) As Double
+            Dim q As Integer = matrix.GetLength(0), squared As Double = 0.0
+            For i As Integer = 0 To q - 1
+                CoreServices.Regression.ThrowIfCancellationRequested("Weighted working-correlation reconstruction certificate cancelled.")
+                For j As Integer = 0 To q - 1
+                    Dim lower As Double = 0.0, upper As Double = 0.0
+                    For k As Integer = 0 To q - 1 : WeightedIntervalProductSum(lower, upper, svd.U(i, k), svd.SingularValues(k), True, svd.V(j, k)) : Next
+                    Dim bound As Double = Math.Max(Math.Abs(WeightedNextDown(matrix(i, j) - upper)), Math.Abs(WeightedNextUp(matrix(i, j) - lower)))
+                    squared = WeightedNextUp(squared + WeightedNextUp(bound * bound))
+                Next
+            Next
+            Return WeightedNextUp(Math.Sqrt(squared))
+        End Function
+
+        Private Function WeightedSvdConditionCertificate(matrix(,) As Double, svd As Global.BESHStatNG.Core.Matrix.MatrixDecompositionCore.SvdResult,
+                                                         ByRef certificate As WeightedConditionCertificate) As Boolean
+            Const eps As Double = 0.00000000000000022204460492503131R
+            Dim uBound As Double = WeightedOrthogonalityBound(svd.U), vBound As Double = WeightedOrthogonalityBound(svd.V)
+            Dim residual As Double = WeightedSvdResidualBound(matrix, svd)
+            If Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(uBound) OrElse Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(vBound) OrElse Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(residual) OrElse uBound >= 1.0 OrElse vBound >= 1.0 Then Return False
+            Dim uLower As Double = WeightedNextDown(1.0 - uBound), vLower As Double = WeightedNextDown(1.0 - vBound)
+            If uLower <= 0.0 OrElse vLower <= 0.0 Then Return False
+            Dim minimum As Double = svd.SingularValues.Min(Function(value) Math.Abs(value)), maximum As Double = svd.SingularValues.Max(Function(value) Math.Abs(value))
+            Dim rootULower As Double = WeightedNextDown(Math.Sqrt(uLower)), rootVLower As Double = WeightedNextDown(Math.Sqrt(vLower))
+            Dim lowerProduct As Double = WeightedNextDown(rootULower * rootVLower)
+            Dim lower As Double = WeightedNextDown(WeightedNextDown(lowerProduct * minimum) - residual)
+            Dim rootUUpper As Double = WeightedNextUp(Math.Sqrt(WeightedNextUp(1.0 + uBound))), rootVUpper As Double = WeightedNextUp(Math.Sqrt(WeightedNextUp(1.0 + vBound)))
+            Dim upperProduct As Double = WeightedNextUp(rootUUpper * rootVUpper)
+            Dim upper As Double = WeightedNextUp(WeightedNextUp(upperProduct * maximum) + residual)
+            If Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(lower) OrElse Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(upper) OrElse lower <= 0.0 Then Return False
+            Dim conditionUpper As Double = WeightedNextUp(upper / lower)
+            Dim guard As Double = WeightedNextUp(WeightedNextUp(CDbl(matrix.GetLength(0)) * eps) * conditionUpper)
+            certificate = New WeightedConditionCertificate With {.ConditionUpperBound = conditionUpper, .ResidualBound = residual, .UOrthogonalityBound = uBound, .VOrthogonalityBound = vBound, .SingularLowerBound = lower, .SingularUpperBound = upper, .NormalizedGuardUpper = guard}
+            Return Global.BESHStatNG.Core.AppInfrastructure.IsFinite(conditionUpper) AndAlso Global.BESHStatNG.Core.AppInfrastructure.IsFinite(guard) AndAlso guard <= Math.Sqrt(eps)
+        End Function
+
+        Private Function CertifyWeightedWorkingMatrix(candidate(,) As Double, limit As Double, ByRef condition As Double,
+                                                       ByRef minimum As Double, ByRef maximum As Double, ByRef certificate As WeightedConditionCertificate) As Boolean
+            CoreServices.Regression.ThrowIfCancellationRequested("Weighted working-correlation verification cancelled.")
+            Dim fault As Integer = 0
+            Global.BESHStatNG.Core.Matrix.MatrixFactorizationCore.Cholesky(candidate, fault, False)
+            CoreServices.Regression.ThrowIfCancellationRequested("Weighted working-correlation verification cancelled.")
+            If fault <> 0 Then Return False
+            Dim svd = Global.BESHStatNG.Core.Matrix.MatrixDecompositionCore.DecomposeSvd(candidate)
+            CoreServices.Regression.ThrowIfCancellationRequested("Weighted working-correlation verification cancelled.")
+            Dim smallest As Double = svd.SingularValues.Min(Function(value) Math.Abs(value)), largest As Double = svd.SingularValues.Max(Function(value) Math.Abs(value))
+            condition = If(smallest > 0.0, largest / smallest, Double.PositiveInfinity)
+            If Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(condition) OrElse condition > limit OrElse Not WeightedSvdConditionCertificate(candidate, svd, certificate) Then Return False
+            WeightedSignedSpectralExtrema(candidate, minimum, maximum)
+            Return minimum > 0.0 AndAlso Global.BESHStatNG.Core.AppInfrastructure.IsFinite(maximum)
+        End Function
     End Module
+
+    'Internal result for the elected weighted global working-matrix repair.
+    'Scalar entry access serves actual cluster operators without cloning each cell;
+    'matrix properties are detached for diagnostics and independent verification.
+    Friend NotInheritable Class WeightedWorkingCorrelationRepair
+        Private ReadOnly pRaw(,) As Double
+        Private ReadOnly pEffective(,) As Double
+        Friend Sub New(raw(,) As Double, effective(,) As Double, analytic As Double, applied As Double,
+                       rawMinimum As Double, rawMaximum As Double, effectiveMinimum As Double, effectiveMaximum As Double,
+                       condition As Double, limit As Double, rounding As Boolean, conditionUpper As Double, residualBound As Double,
+                       uBound As Double, vBound As Double, singularLower As Double, singularUpper As Double, guardUpper As Double)
+            pRaw = DirectCast(raw.Clone(), Double(,)) : pEffective = DirectCast(effective.Clone(), Double(,))
+            AnalyticTau = analytic : AppliedTau = applied : RawMinimumEigenvalue = rawMinimum : RawMaximumEigenvalue = rawMaximum
+            EffectiveMinimumEigenvalue = effectiveMinimum : EffectiveMaximumEigenvalue = effectiveMaximum
+            ConditionNumber = condition : ConditionLimit = limit : RoundingAdjusted = rounding
+            ConditionUpperBound = conditionUpper : SvdResidualBound = residualBound : UOrthogonalityBound = uBound : VOrthogonalityBound = vBound
+            SingularLowerBound = singularLower : SingularUpperBound = singularUpper : NormalizedGuardUpper = guardUpper
+        End Sub
+        Friend ReadOnly Property RawMatrix As Double(,)
+            Get
+                Return DirectCast(pRaw.Clone(), Double(,))
+            End Get
+        End Property
+        Friend ReadOnly Property EffectiveMatrix As Double(,)
+            Get
+                Return DirectCast(pEffective.Clone(), Double(,))
+            End Get
+        End Property
+        Friend Function EffectiveEntry(row As Integer, column As Integer) As Double
+            Return pEffective(row, column)
+        End Function
+        Friend ReadOnly Property AnalyticTau As Double
+        Friend ReadOnly Property AppliedTau As Double
+        Friend ReadOnly Property RawMinimumEigenvalue As Double
+        Friend ReadOnly Property RawMaximumEigenvalue As Double
+        Friend ReadOnly Property EffectiveMinimumEigenvalue As Double
+        Friend ReadOnly Property EffectiveMaximumEigenvalue As Double
+        Friend ReadOnly Property ConditionNumber As Double
+        Friend ReadOnly Property ConditionLimit As Double
+        Friend ReadOnly Property RoundingAdjusted As Boolean
+        Friend ReadOnly Property ConditionUpperBound As Double
+        Friend ReadOnly Property SvdResidualBound As Double
+        Friend ReadOnly Property UOrthogonalityBound As Double
+        Friend ReadOnly Property VOrthogonalityBound As Double
+        Friend ReadOnly Property SingularLowerBound As Double
+        Friend ReadOnly Property SingularUpperBound As Double
+        Friend ReadOnly Property NormalizedGuardUpper As Double
+    End Class
 
     ''' <summary>
     ''' Abstract base class for all Generalized Estimating Equation (GEE)
@@ -214,11 +442,12 @@ Namespace regression
         Private pWeightedMomentResidual As Double
         Private pWeightedRawMoment As Double = Double.NaN
         Private pWeightedWorkingCondition As Double = Double.NaN
+        Private pWeightedSolverDescription As String = "primary half relaxation"
 
         Friend ReadOnly Property WeightedAssociationDiagnostic As String
             Get
                 Dim culture As System.Globalization.CultureInfo = System.Globalization.CultureInfo.InvariantCulture
-                Return "Weighted Exchangeable association: raw moment=" & pWeightedRawMoment.ToString("R", culture) & "; effective rho=" & pDepParams.ToString("R", culture) & "; absolute moment residual=" & pWeightedMomentResidual.ToString("R", culture) & "; effective working-correlation condition=" & pWeightedWorkingCondition.ToString("R", culture) & "; bounded half relaxation applied."
+                Return "Weighted Exchangeable association: raw moment=" & pWeightedRawMoment.ToString("R", culture) & "; effective rho=" & pDepParams.ToString("R", culture) & "; absolute moment residual=" & pWeightedMomentResidual.ToString("R", culture) & "; effective working-correlation condition=" & pWeightedWorkingCondition.ToString("R", culture) & "; solver=" & pWeightedSolverDescription & "."
             End Get
         End Property
 
@@ -238,6 +467,7 @@ Namespace regression
             pDepParams = 0.0
             pWeightedMomentResidual = Double.PositiveInfinity
             pWeightedRawMoment = Double.NaN : pWeightedWorkingCondition = Double.NaN
+            pWeightedSolverDescription = "primary half relaxation"
         End Sub
 
         Public Overrides Function tostring() As String
@@ -324,9 +554,10 @@ Namespace regression
             End If
         End Sub
 
-        Private Sub UpdateWeightedAssociation(gee As GEE)
+        Friend Function EvaluateWeightedMoment(gee As GEE, ByRef maximumSize As Integer) As Double
             Dim numerator As Double = 0.0, pairWeight As Double = 0.0, pearson As Double = 0.0, weightSum As Double = 0.0
-            Dim pairCount As Double = 0.0, maximumSize As Integer = 1
+            Dim pairCount As Double = 0.0
+            maximumSize = 1
             Dim cached = gee.pCachedMeans, observed = gee.pEndogLi
             For group As Integer = 0 To gee.NoGroup - 1
                 Dim means() As Double = cached(group).Item1, w() As Double = gee.ClusterObservationWeights(group)
@@ -343,6 +574,38 @@ Namespace regression
                     prefixRootWeight += rootWeight : prefixWeightedResidual += rootWeight * residual(i)
                 Next
             Next
+            If maximumSize = 1 Then Return 0.0
+            Dim correction As Double = If(gee.UseP, CDbl(gee.Nobs - gee.Nparams) / gee.Nobs, 1.0)
+            Dim scale As Double = pearson / (weightSum * correction)
+            Dim pairCorrection As Double = If(gee.UseP, (pairCount - gee.Nparams) / pairCount, 1.0)
+            If Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(scale) OrElse scale <= 0.0 OrElse pairCorrection <= 0.0 Then Return Double.NaN
+            Return numerator / (scale * pairWeight * pairCorrection)
+        End Function
+
+        Friend Function TrySetWeightedAssociation(value As Double, maximumSize As Integer) As Boolean
+            If Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(value) Then Return False
+            Const eps As Double = 0.00000000000000022204460492503131R
+            If maximumSize <= 1 Then
+                If value <> 0.0 Then Return False
+                pDepParams = 0.0 : pWeightedWorkingCondition = 1.0
+                Return True
+            End If
+            Dim lower As Double = -1.0 / (maximumSize - 1)
+            Dim eigen1 As Double = 1.0 - value, eigen2 As Double = 1.0 + (maximumSize - 1) * value
+            Dim condition As Double = Math.Max(eigen1, eigen2) / Math.Min(eigen1, eigen2)
+            If value <= lower OrElse value >= 1.0 OrElse Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(condition) OrElse maximumSize * eps * condition > Math.Sqrt(eps) Then Return False
+            pDepParams = value : pWeightedWorkingCondition = condition
+            Return True
+        End Function
+
+        Friend Sub RecordWeightedMoment(value As Double, solver As String)
+            pWeightedRawMoment = value : pWeightedMomentResidual = Math.Abs(value - pDepParams)
+            pWeightedSolverDescription = solver
+        End Sub
+
+        Private Sub UpdateWeightedAssociation(gee As GEE)
+            Dim maximumSize As Integer = 1
+            Dim raw As Double = EvaluateWeightedMoment(gee, maximumSize)
             If maximumSize = 1 Then
                 pDepParams = 0.0
                 pWeightedMomentResidual = 0.0
@@ -350,29 +613,22 @@ Namespace regression
                 gee.AddDiagnostic("Exchangeable association is not estimable with singleton clusters; the effective correlation is identity.")
                 Return
             End If
-            Dim correction As Double = If(gee.UseP, CDbl(gee.Nobs - gee.Nparams) / gee.Nobs, 1.0)
-            Dim scale As Double = pearson / (weightSum * correction)
-            Dim pairCorrection As Double = If(gee.UseP, (pairCount - gee.Nparams) / pairCount, 1.0)
-            Dim raw As Double = numerator / (scale * pairWeight * pairCorrection)
             pWeightedRawMoment = raw
-            Dim lower As Double = -1.0 / (maximumSize - 1)
-            If Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(scale) OrElse scale <= 0.0 OrElse pairCorrection <= 0.0 OrElse Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(raw) Then Throw New InvalidOperationException("Weighted Exchangeable association moment is undefined: a finite positive Pearson scale and positive effective pair degrees of freedom are required.")
+            If Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(raw) Then Throw New GEE.WeightedNumericalException("Weighted Exchangeable association moment is undefined: a finite positive Pearson scale and positive effective pair degrees of freedom are required.")
             'Relax the association ITERATE, not the moment equation or covariance.
             'Half relaxation stabilizes alternating mean/moment roots. Backtrack
             'further only to retain an admissible, numerically reliable working R.
             Dim fraction As Double = 0.5, candidate As Double = pDepParams
             Dim accepted As Boolean = False
-            Const eps As Double = 0.00000000000000022204460492503131R
             For attempt As Integer = 0 To 100
                 candidate = pDepParams + fraction * (raw - pDepParams)
-                Dim eigen1 As Double = 1.0 - candidate, eigen2 As Double = 1.0 + (maximumSize - 1) * candidate
-                Dim condition As Double = Math.Max(eigen1, eigen2) / Math.Min(eigen1, eigen2)
-                If candidate > lower AndAlso candidate < 1.0 AndAlso Global.BESHStatNG.Core.AppInfrastructure.IsFinite(condition) AndAlso maximumSize * eps * condition <= Math.Sqrt(eps) Then pWeightedWorkingCondition = condition : accepted = True : Exit For
+                If TrySetWeightedAssociation(candidate, maximumSize) Then accepted = True : Exit For
                 fraction *= 0.5
             Next
-            If Not accepted Then Throw New InvalidOperationException("Weighted Exchangeable update cannot establish a positive-definite well-conditioned working correlation within bounded association backtracking; inference unavailable.")
+            If Not accepted Then Throw New GEE.WeightedNumericalException("Weighted Exchangeable update cannot establish a positive-definite well-conditioned working correlation within bounded association backtracking; inference unavailable.")
             pDepParams = candidate
             pWeightedMomentResidual = Math.Abs(raw - candidate)
+            pWeightedSolverDescription = "primary half relaxation"
             gee.AddDiagnostic("Weighted Exchangeable association uses normalized sqrt(w_j)*sqrt(w_k) Pearson pair moments. Association iterates use bounded admissible relaxation; convergence additionally requires the unchanged raw moment equation and mean score. No covariance ridge or final moment repair is applied.")
         End Sub
 

@@ -21,10 +21,12 @@ Imports System.Linq
             Dim warnings = report.Document.Warnings.Concat(intent.Validation.Diagnostics.Where(Function(d) Not d.Blocking).
                 Select(Function(d) New AnalysisWarning(d.Code, d.Message, d.FieldPath))).Concat(
                 If(fitDiagnostics, Enumerable.Empty(Of String)()).Select(Function(message) New AnalysisWarning("gee.fit.diagnostic", message, "fit")))
+            If fitDiagnostics IsNot Nothing Then warnings = warnings.Concat({New AnalysisWarning("gee.admission.summary", intent.AdmissionSummary.ToDiagnostic(), "input.admission")})
+            warnings = warnings.GroupBy(Function(warning) New With {Key .Code = warning.Code, Key .Message = warning.Message, Key .Field = warning.FieldPath}).Select(Function(group) group.First())
             Dim faults = If(report.Document.Tables.Count = 0 AndAlso corePredictions Is Nothing,
                 New AnalysisFault() {New AnalysisFault("gee.fit.unavailable", "Core supplied no usable fit/report payload.")}, Array.Empty(Of AnalysisFault)())
             Dim models = report.Document.Tables.Select(Function(t) t.Model).ToList()
-            Dim messages = If(fitDiagnostics Is Nothing, Array.Empty(Of String)(), fitDiagnostics.Concat(intent.Validation.Diagnostics.Where(Function(d) Not d.Blocking).Select(Function(d) d.Message)).Distinct().ToArray())
+            Dim messages = If(fitDiagnostics Is Nothing, Array.Empty(Of String)(), fitDiagnostics.Concat(intent.Validation.Diagnostics.Where(Function(d) Not d.Blocking).Select(Function(d) d.Message)).Concat({intent.AdmissionSummary.ToDiagnostic()}).Distinct().ToArray())
             If messages.Length > 0 Then
                 Dim diagnostic As New ResultTable, values(messages.Length - 1, 0) As Object
                 For i = 0 To messages.Length - 1 : values(i, 0) = messages(i) : Next
@@ -142,8 +144,7 @@ Imports System.Linq
             If model Is Nothing Then Throw New ArgumentNullException(NameOf(model))
             Dim report = Compose(intent, model.wrapResults(), model.PredictedResponses,
                 If(intent.MeanRequest.Options.Residuals, model.AllResiduals(), Nothing), model.ObservedResponses(), model.ObservationWeights(), model.WorkingCorrelationMatrix)
-            Dim diagnostics As New List(Of String)(model.Diagnostics)
-            diagnostics.Add("Admitted observations: " & intent.AdmittedObservationCount.ToString(Globalization.CultureInfo.InvariantCulture) & "; effective observations: " & intent.MeanRequest.Primary.RowIds.Length.ToString(Globalization.CultureInfo.InvariantCulture) & "; effective clusters: " & intent.Order.ClusterCount.ToString(Globalization.CultureInfo.InvariantCulture) & "; zero-weight rows excluded: " & intent.ExcludedZeroWeightRowIds.Length.ToString(Globalization.CultureInfo.InvariantCulture) & ".")
+            Dim diagnostics = model.Diagnostics
             Return New GeeReport(intent, report.MeanReport, model.PredictedResponses, model.ObservedResponses, model.ObservationWeights, model.WorkingCorrelationMatrix, diagnostics)
         End Function
 

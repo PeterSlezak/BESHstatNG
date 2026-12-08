@@ -38,7 +38,8 @@ Public Class GeeWorkflowAdapterTests
                 Dim fit = intent.CreateCoreModel()
                 If key.EndsWith("|limit", StringComparison.Ordinal) Then
                     Dim ex = Assert.ThrowsException(Of InvalidOperationException)(Sub() fit.Fit(False))
-                    Assert.AreEqual("GEE independence reference fit did not converge; QIC cannot be initialized.", ex.Message)
+                    ' D6 prospective exact-message successor; original clause and complete preimage retained privately.
+                    Assert.AreEqual("GEE independence estimating equations did not establish a stationary reference within the existing iteration limit; QIC is unavailable.", ex.Message)
                     Assert.IsFalse(fit.FullRankRobustJointInferenceAvailable)
                     Dim joint(,) As Double = {{17.0R}}
                     Assert.IsFalse(fit.TryGetFullRankRobustJointCovariance(joint)) : Assert.IsNull(joint)
