@@ -164,7 +164,7 @@ Namespace regression
         ''' Returns the identity matrix as the dependence‑parameter matrix.
         ''' </summary>
         Public Overrides Function DepParams(gee As GEE, Optional bFullCov As Boolean = True) As Double(,)
-            Return Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.IdentityMatrix(gee.TimesDict.Count - 1)
+            Return Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.IdentityMatrix(gee.pUniqueTimesDict.Count - 1)
         End Function
 
         ''' <summary>
@@ -198,7 +198,7 @@ Namespace regression
         ''' Returns an identity working‑correlation matrix for the cluster.
         ''' </summary>
         Public Overrides Function covarianceMatrix(endog_expval() As Double, gee As GEE, index As Integer) As Double(,)
-            Return Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.IdentityMatrix(gee.TimesDict.Count - 1)
+            Return Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.IdentityMatrix(gee.pUniqueTimesDict.Count - 1)
         End Function
     End Class
 
@@ -211,6 +211,34 @@ Namespace regression
     Public Class Exchangable
         Inherits GEEcovStruct
         Private Shadows pDepParams As Double
+        Private pWeightedMomentResidual As Double
+        Private pWeightedRawMoment As Double = Double.NaN
+        Private pWeightedWorkingCondition As Double = Double.NaN
+
+        Friend ReadOnly Property WeightedAssociationDiagnostic As String
+            Get
+                Dim culture As System.Globalization.CultureInfo = System.Globalization.CultureInfo.InvariantCulture
+                Return "Weighted Exchangeable association: raw moment=" & pWeightedRawMoment.ToString("R", culture) & "; effective rho=" & pDepParams.ToString("R", culture) & "; absolute moment residual=" & pWeightedMomentResidual.ToString("R", culture) & "; effective working-correlation condition=" & pWeightedWorkingCondition.ToString("R", culture) & "; bounded half relaxation applied."
+            End Get
+        End Property
+
+        Friend ReadOnly Property WeightedMomentResidual As Double
+            Get
+                Return pWeightedMomentResidual
+            End Get
+        End Property
+
+        Friend ReadOnly Property WeightedAssociation As Double
+            Get
+                Return pDepParams
+            End Get
+        End Property
+
+        Friend Sub ResetWeightedAssociation()
+            pDepParams = 0.0
+            pWeightedMomentResidual = Double.PositiveInfinity
+            pWeightedRawMoment = Double.NaN : pWeightedWorkingCondition = Double.NaN
+        End Sub
 
         Public Overrides Function tostring() As String
             Return "Exchangable"
@@ -221,9 +249,9 @@ Namespace regression
         ''' and off‑diagonal entries equal to the estimated correlation parameter ρ.
         ''' </summary>
         Public Overrides Function DepParams(gee As GEE, Optional bFullCov As Boolean = True) As Double(,)
-            Dim out(gee.TimesDict.Count - 1, gee.TimesDict.Count - 1) As Double
-            For i = 0 To gee.TimesDict.Count - 1
-                For j = 0 To gee.TimesDict.Count - 1
+            Dim out(gee.pUniqueTimesDict.Count - 1, gee.pUniqueTimesDict.Count - 1) As Double
+            For i = 0 To gee.pUniqueTimesDict.Count - 1
+                For j = 0 To gee.pUniqueTimesDict.Count - 1
                     out(i, j) = If(i = j, 1, Me.pDepParams)
                 Next
             Next
@@ -252,10 +280,14 @@ Namespace regression
         ''' Supports both Pearson‑based and model‑based scale estimation.
         ''' </summary>
         Public Overrides Sub updateAssoc(gee As GEE, ByRef Optional strTrace As String = Nothing)
+            If gee.HasNonUnitWeights Then
+                UpdateWeightedAssociation(gee)
+                Return
+            End If
             Dim fsum1 As Double, fsum2 As Double, residsq_sum As Double, ngrp As Long, npr As Double, n_pairs As Double
             Dim tmpTrace As String = String.Empty, scaleEst As Double
-            Dim tmpCachedMeans As List(Of (Double(), Double(,))) = gee.CachedMeans
-            Dim tmpEndogLi As List(Of Double()) = gee.EndogClustered
+            Dim tmpCachedMeans As List(Of (Double(), Double(,))) = gee.pCachedMeans
+            Dim tmpEndogLi As List(Of Double()) = gee.pEndogLi
 
             For i = 0 To gee.NoGroup - 1
                 Dim expval() As Double = tmpCachedMeans(i).Item1
@@ -290,6 +322,58 @@ Namespace regression
                 residsq_sum /= scaleEst
                 Me.pDepParams = residsq_sum / fsum2
             End If
+        End Sub
+
+        Private Sub UpdateWeightedAssociation(gee As GEE)
+            Dim numerator As Double = 0.0, pairWeight As Double = 0.0, pearson As Double = 0.0, weightSum As Double = 0.0
+            Dim pairCount As Double = 0.0, maximumSize As Integer = 1
+            Dim cached = gee.pCachedMeans, observed = gee.pEndogLi
+            For group As Integer = 0 To gee.NoGroup - 1
+                Dim means() As Double = cached(group).Item1, w() As Double = gee.ClusterObservationWeights(group)
+                Dim residual(means.Length - 1) As Double
+                maximumSize = Math.Max(maximumSize, means.Length)
+                Dim prefixRootWeight As Double = 0.0, prefixWeightedResidual As Double = 0.0
+                For i As Integer = 0 To means.Length - 1
+                    Dim variance As Double = Math.Max(0.000000000001R, gee.Family.Variance(means(i)))
+                    residual(i) = (observed(group)(i) - means(i)) / Math.Sqrt(variance)
+                    pearson += w(i) * residual(i) * residual(i) : weightSum += w(i)
+                    Dim rootWeight As Double = Math.Sqrt(w(i))
+                    numerator += rootWeight * residual(i) * prefixWeightedResidual
+                    pairWeight += rootWeight * prefixRootWeight : pairCount += i
+                    prefixRootWeight += rootWeight : prefixWeightedResidual += rootWeight * residual(i)
+                Next
+            Next
+            If maximumSize = 1 Then
+                pDepParams = 0.0
+                pWeightedMomentResidual = 0.0
+                pWeightedRawMoment = 0.0 : pWeightedWorkingCondition = 1.0
+                gee.AddDiagnostic("Exchangeable association is not estimable with singleton clusters; the effective correlation is identity.")
+                Return
+            End If
+            Dim correction As Double = If(gee.UseP, CDbl(gee.Nobs - gee.Nparams) / gee.Nobs, 1.0)
+            Dim scale As Double = pearson / (weightSum * correction)
+            Dim pairCorrection As Double = If(gee.UseP, (pairCount - gee.Nparams) / pairCount, 1.0)
+            Dim raw As Double = numerator / (scale * pairWeight * pairCorrection)
+            pWeightedRawMoment = raw
+            Dim lower As Double = -1.0 / (maximumSize - 1)
+            If Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(scale) OrElse scale <= 0.0 OrElse pairCorrection <= 0.0 OrElse Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(raw) Then Throw New InvalidOperationException("Weighted Exchangeable association moment is undefined: a finite positive Pearson scale and positive effective pair degrees of freedom are required.")
+            'Relax the association ITERATE, not the moment equation or covariance.
+            'Half relaxation stabilizes alternating mean/moment roots. Backtrack
+            'further only to retain an admissible, numerically reliable working R.
+            Dim fraction As Double = 0.5, candidate As Double = pDepParams
+            Dim accepted As Boolean = False
+            Const eps As Double = 0.00000000000000022204460492503131R
+            For attempt As Integer = 0 To 100
+                candidate = pDepParams + fraction * (raw - pDepParams)
+                Dim eigen1 As Double = 1.0 - candidate, eigen2 As Double = 1.0 + (maximumSize - 1) * candidate
+                Dim condition As Double = Math.Max(eigen1, eigen2) / Math.Min(eigen1, eigen2)
+                If candidate > lower AndAlso candidate < 1.0 AndAlso Global.BESHStatNG.Core.AppInfrastructure.IsFinite(condition) AndAlso maximumSize * eps * condition <= Math.Sqrt(eps) Then pWeightedWorkingCondition = condition : accepted = True : Exit For
+                fraction *= 0.5
+            Next
+            If Not accepted Then Throw New InvalidOperationException("Weighted Exchangeable update cannot establish a positive-definite well-conditioned working correlation within bounded association backtracking; inference unavailable.")
+            pDepParams = candidate
+            pWeightedMomentResidual = Math.Abs(raw - candidate)
+            gee.AddDiagnostic("Weighted Exchangeable association uses normalized sqrt(w_j)*sqrt(w_k) Pearson pair moments. Association iterates use bounded admissible relaxation; convergence additionally requires the unchanged raw moment equation and mean score. No covariance ridge or final moment repair is applied.")
         End Sub
 
         ''' <summary>
@@ -371,9 +455,9 @@ Namespace regression
         ''' Returns the AR(1) correlation matrix with entries ρ^{|i−j|}.
         ''' </summary>
         Public Overrides Function DepParams(gee As GEE, Optional bFullCov As Boolean = True) As Double(,)
-            Dim out(gee.TimesDict.Count - 1, gee.TimesDict.Count - 1) As Double
-            For i = 0 To gee.TimesDict.Count - 1
-                For j = i To gee.TimesDict.Count - 1
+            Dim out(gee.pUniqueTimesDict.Count - 1, gee.pUniqueTimesDict.Count - 1) As Double
+            For i = 0 To gee.pUniqueTimesDict.Count - 1
+                For j = i To gee.pUniqueTimesDict.Count - 1
                     If i = j Then
                         out(i, j) = 1
                     Else
@@ -448,8 +532,8 @@ Namespace regression
             ' - equal spacing between time points
             ' - time-points can be missing but only at the end (i.e. right-censored)
             Dim tmpTrace As String = String.Empty, totN As Integer, totN1 As Integer, lg0 As Double, lg1 As Double
-            Dim tmpCachedMeans As List(Of (Double(), Double(,))) = gee.CachedMeans
-            Dim tmpEndogLi As List(Of Double()) = gee.EndogClustered
+            Dim tmpCachedMeans As List(Of (Double(), Double(,))) = gee.pCachedMeans
+            Dim tmpEndogLi As List(Of Double()) = gee.pEndogLi
             Dim scaleEst As Double = gee.EstimateScale()
             Dim lag0 As Double = 0.0
             Dim lag1 As Double = 0.0
@@ -608,7 +692,7 @@ Namespace regression
         End Function
 
         Public Overrides Function DepParams(gee As GEE, Optional bFullCov As Boolean = True) As Double(,)
-            Dim q As Integer = Math.Max(1, gee.TimesDict.Count)
+            Dim q As Integer = Math.Max(1, gee.pUniqueTimesDict.Count)
             If Me.pDepParams Is Nothing OrElse Me.pDepParams.GetLength(0) <> q Then
                 Me.pDepParams = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.IdentityMatrix(q - 1)
             End If
@@ -661,7 +745,7 @@ Namespace regression
         End Sub
 
         Public Overrides Sub updateAssoc(gee As GEE, ByRef Optional strTrace As String = Nothing)
-            Dim q As Integer = Math.Max(1, gee.TimesDict.Count)
+            Dim q As Integer = Math.Max(1, gee.pUniqueTimesDict.Count)
             Dim corr(q - 1, q - 1) As Double
             For i = 0 To q - 1
                 corr(i, i) = 1.0R
@@ -683,10 +767,10 @@ Namespace regression
             Dim scaleEst As Double = gee.EstimateScale(True)
             If Double.IsNaN(scaleEst) OrElse Double.IsInfinity(scaleEst) OrElse scaleEst <= 0.0R Then scaleEst = 1.0R
 
-            Dim tmpCachedMeans As List(Of (Double(), Double(,))) = gee.CachedMeans
-            Dim tmpEndogLi As List(Of Double()) = gee.EndogClustered
-            Dim tmpTimeLi As List(Of Double()) = gee.TimeClustered
-            Dim dict As Dictionary(Of Double, Integer) = gee.TimesDict
+            Dim tmpCachedMeans As List(Of (Double(), Double(,))) = gee.pCachedMeans
+            Dim tmpEndogLi As List(Of Double()) = gee.pEndogLi
+            Dim tmpTimeLi As List(Of Double()) = gee.pTimeLi
+            Dim dict As Dictionary(Of Double, Integer) = gee.pUniqueTimesDict
 
             For g = 0 To gee.NoGroup - 1
                 Dim expval() As Double = tmpCachedMeans(g).Item1
@@ -773,11 +857,11 @@ Namespace regression
 
         Public Overrides Function covarianceMatrix(endog_expval() As Double, gee As GEE, index As Integer) As Double(,)
             Dim out(,) As Double
-            If Me.pDepParams Is Nothing Then Me.pDepParams = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.IdentityMatrix(Math.Max(1, gee.TimesDict.Count) - 1)
+            If Me.pDepParams Is Nothing Then Me.pDepParams = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.IdentityMatrix(Math.Max(1, gee.pUniqueTimesDict.Count) - 1)
 
             If gee.hasTime Then
-                Dim time_li As List(Of Double()) = gee.TimeClustered
-                Dim dict As Dictionary(Of Double, Integer) = gee.TimesDict
+                Dim time_li As List(Of Double()) = gee.pTimeLi
+                Dim dict As Dictionary(Of Double, Integer) = gee.pUniqueTimesDict
                 ReDim out(time_li(index).GetUpperBound(0), time_li(index).GetUpperBound(0))
 
                 Dim i As Integer = 0
@@ -790,7 +874,7 @@ Namespace regression
                     i += 1
                 Next idi
             Else
-                Dim endog_li As List(Of Double()) = gee.EndogClustered
+                Dim endog_li As List(Of Double()) = gee.pEndogLi
                 ReDim out(endog_li(index).GetUpperBound(0), endog_li(index).GetUpperBound(0))
                 For i = 0 To endog_li(index).GetUpperBound(0)
                     For j = 0 To endog_li(index).GetUpperBound(0)
@@ -882,11 +966,11 @@ Namespace regression
         ''' </summary>
         Public Overrides Sub updateAssoc(gee As GEE, ByRef Optional strTrace As String = Nothing)
             Dim tmpTrace As String = String.Empty, wsum As Double
-            Dim tmpTimeLi As List(Of Double()) = gee.TimeClustered
-            Dim tmpCachedMeans As List(Of (Double(), Double(,))) = gee.CachedMeans
-            Dim tmpEndogLi As List(Of Double()) = gee.EndogClustered
+            Dim tmpTimeLi As List(Of Double()) = gee.pTimeLi
+            Dim tmpCachedMeans As List(Of (Double(), Double(,))) = gee.pCachedMeans
+            Dim tmpEndogLi As List(Of Double()) = gee.pEndogLi
 
-            Dim dict As Dictionary(Of Double, Integer) = gee.TimesDict 'dictionary - unique time values, counts
+            Dim dict As Dictionary(Of Double, Integer) = gee.pUniqueTimesDict 'dictionary - unique time values, counts
             Dim q As Integer = dict.Count
             Dim cov(q - 1, q - 1) As Double, csum(q - 1, q - 1) As Double 'it automaticialy initialize all elements to 0
 
@@ -962,13 +1046,13 @@ Namespace regression
         ''' </summary>
         Public Overrides Function covarianceMatrix(endog_expval() As Double, gee As GEE, index As Integer) As Double(,)
             Dim out(,) As Double
-            If pDepParams Is Nothing Then Me.pDepParams = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.IdentityMatrix(gee.UniqueTimesDict.Count - 1)
+            If pDepParams Is Nothing Then Me.pDepParams = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.IdentityMatrix(gee.pUniqueTimesDict.Count - 1)
             If gee.hasTime Then
                 'TODO: need to test this on live data. I assume that the subset of the pDepParams matrix should be returned
                 ' based on what times we have in the current cluster
 
-                Dim time_li As List(Of Double()) = gee.TimeClustered
-                Dim dict As Dictionary(Of Double, Integer) = gee.TimesDict 'dictionary - unique time values, counts
+                Dim time_li As List(Of Double()) = gee.pTimeLi
+                Dim dict As Dictionary(Of Double, Integer) = gee.pUniqueTimesDict 'dictionary - unique time values, counts
                 ReDim out(time_li(index).GetUpperBound(0), time_li(index).GetUpperBound(0))
 
                 Dim i As Integer = 0
@@ -981,7 +1065,7 @@ Namespace regression
                     i += 1
                 Next idi
             Else
-                Dim endog_li As List(Of Double()) = gee.EndogClustered
+                Dim endog_li As List(Of Double()) = gee.pEndogLi
                 ReDim out(endog_li(index).GetUpperBound(0), endog_li(index).GetUpperBound(0))
                 For i = 0 To endog_li(index).GetUpperBound(0)
                     For j = 0 To endog_li(index).GetUpperBound(0)

@@ -85,6 +85,17 @@ Imports BESHStatNG.Core.AppInfrastructure
 ''' Columns 1..(p−1) are predictors. An intercept column is added internally.
 ''' Clusters are defined by the <c>repeat()</c> array (e.g., subject id).
 ''' </para>
+''' <para>
+''' The existing <see cref="data"/> signature retains an automatic intercept;
+''' <see cref="SetDataWithDesign"/> also admits a real predictor-only design.
+''' Positive nonunit case weights use <c>K = Dᵀ V0⁻¹ W</c>, <c>U = Σ K r</c>,
+''' and the generally nonsymmetric <c>B = Σ K D</c>, with V0 unscaled.
+''' Robust and adjusted-score covariance use <c>B⁻¹ M B⁻ᵀ</c>.
+''' Weighted model covariance assumes actual residual covariance <c>Σ = φ V0</c>;
+''' weights do not redefine it as an analytic or frequency-weight variance.
+''' Weighted QIC/QICu are explicitly unavailable. Unit/default requests retain
+''' the existing unweighted arithmetic and criterion definitions.
+''' </para>
 ''' </remarks>
 Public Class GEE
 
@@ -97,6 +108,71 @@ Public Class GEE
     Private pbOffset As Boolean
     Private pWeights() As Double
     Private pbWeights As Boolean
+    Private pIncludeIntercept As Boolean = True
+    Private pHasNonUnitWeights As Boolean
+    Private pWeightNormalization As Double = 1.0
+    Private pAdmittedObservationCount As Integer
+    Private pExcludedZeroWeightRowIds() As Integer = New Integer() {}
+    Private pWeightLi As New List(Of Double())
+    Private pDiagnostics As New List(Of String)
+    Private pWeightedBreadConditionMaximum As Double
+
+    Public ReadOnly Property IncludeIntercept As Boolean
+        Get
+            Return pIncludeIntercept
+        End Get
+    End Property
+
+    Public ReadOnly Property HasNonUnitWeights As Boolean
+        Get
+            Return pHasNonUnitWeights
+        End Get
+    End Property
+
+    Public ReadOnly Property AdmittedObservationCount As Integer
+        Get
+            Return pAdmittedObservationCount
+        End Get
+    End Property
+
+    Public ReadOnly Property ExcludedZeroWeightRowIds As Integer()
+        Get
+            Return DirectCast(pExcludedZeroWeightRowIds.Clone(), Integer())
+        End Get
+    End Property
+
+    Public ReadOnly Property SumOfWeights As Double
+        Get
+            Return If(pWeights Is Nothing, 0.0, pWeights.Sum())
+        End Get
+    End Property
+
+    Public ReadOnly Property Diagnostics As String()
+        Get
+            Dim snapshot As New List(Of String)(pDiagnostics)
+            If pHasNonUnitWeights AndAlso pCachedMeans.Count > 0 Then snapshot.Add("Weighted bread maximum encountered infinity-norm condition bound=" & pWeightedBreadConditionMaximum.ToString("R", System.Globalization.CultureInfo.InvariantCulture) & "; every completed weighted solve requires finite full numerical rank and a backward-error check.")
+            If pHasNonUnitWeights AndAlso pCachedMeans.Count > 0 AndAlso pCovStruct.GetType() Is GetType(Global.BESHStatNG.Core.regression.Exchangable) Then snapshot.Add(DirectCast(pCovStruct, Global.BESHStatNG.Core.regression.Exchangable).WeightedAssociationDiagnostic)
+            Return snapshot.ToArray()
+        End Get
+    End Property
+
+    Friend Function ClusterObservationWeights(index As Integer) As Double()
+        Return pWeightLi(index).Select(Function(value) value / pWeightNormalization).ToArray()
+    End Function
+
+    Private Function NumericalWeight(group As Integer, row As Integer) As Double
+        Return pWeightLi(group)(row) / pWeightNormalization
+    End Function
+
+    Private Function NumericalWeightSum(group As Integer) As Double
+        Dim total As Double = 0.0
+        For row As Integer = 0 To pWeightLi(group).Length - 1 : total += NumericalWeight(group, row) : Next
+        Return total
+    End Function
+
+    Friend Sub AddDiagnostic(message As String)
+        If Not pDiagnostics.Contains(message) Then pDiagnostics.Add(message)
+    End Sub
     Private pVarNames() As String
     Private pClusterIdVarName As String = String.Empty
     Private pTimeVarName As String = String.Empty
@@ -108,11 +184,11 @@ Public Class GEE
     Private pbMissingTime As Boolean = False '.True. if time variable was not provided
     Private pNoGroup As Integer
     Private pGroupLabels() As String
-    Private pEndogLi As New List(Of Double()) 'list of dependent variable arrays corresponding to the cluster structure
+    Friend pEndogLi As New List(Of Double()) 'Core covariance structures borrow internal views; public queries copy.
     Private pExogLi As New List(Of Double(,)) 'list of independent variable(s) arrays corresponding to the cluster structure
     Private pOffsetLi As New List(Of Double()) 'list of offset variable arrays corresponding to the cluster structure
-    Private pTimeLi As New List(Of Double())
-    Private pCachedMeans As New List(Of (Double(), Double(,)))
+    Friend pTimeLi As New List(Of Double())
+    Friend pCachedMeans As New List(Of (Double(), Double(,)))
     Private pClusterSize() As Integer
 
     Private pEps As Double = 0.00000001
@@ -123,7 +199,7 @@ Public Class GEE
     Private pStdErrType As String = "Robust"
     Private pScaleType As Integer = 0 '0 means None. Otherwise provide a value of the scale parameter
     Private CompTime As Double
-    Private pUniqueTimesDict As New Dictionary(Of Double, Integer)
+    Friend pUniqueTimesDict As New Dictionary(Of Double, Integer)
     Private pGroupIndices As New Dictionary(Of String, Integer())
 
     Private n As Integer
@@ -317,8 +393,8 @@ Public Class GEE
     ''' </param>
     ''' <param name="Weights">
     ''' Optional nonnegative weights (length n). If omitted, all weights are 1 and <c>pbWeights</c> is False.
-    ''' <b>Note:</b> in your current implementation, weights are not incorporated into the scale estimate
-    ''' and are not explicitly applied in the core estimating equation unless the covariance structure uses them.
+    ''' Positive case weights enter the fitted score, bread and inference. Zero rows are excluded before clustering.
+    ''' Omitted or all-one weights preserve the existing mathematical path.
     ''' </param>
     ''' <param name="time">
     ''' Optional within-cluster ordering variable (length n). If omitted, synthetic times 0..(mᵢ−1) are generated per cluster.
@@ -343,55 +419,74 @@ Public Class GEE
              Optional Offset() As Double = Nothing,
              Optional Weights() As Double = Nothing,
              Optional time() As Double = Nothing)
-        ' This setter mutates raw inputs before all preprocessing can succeed.
-        ' Invalidate derived results before the first mutation, including rejected data.
+        'The original setter invalidates before a rejected dataset. Preserve that
+        'lifecycle boundary; the additive design setter validates before admission.
         ResetFitState()
-        pData = data 'it is assumed that dependent variable is in the first column
-        pRepeats = repeat
+        SetDataWithDesign(data, repeat, True, RowNums, Offset, Weights, time)
 
-        Me.n = pRepeats.GetUpperBound(0) + 1
-        Me.p = pData.GetUpperBound(1) + 1 '# of independent vars + intercept (pData 1st column is dependent var it should be equal to dims itself)
-        Me.pDFmodel = p - 1
-        Me.pDFresid = n - p
+    End Sub
 
-        If n <= p Then
-            CoreServices.Errors.LogAndThrow(New ArgumentException($"Not enough observations to fit model: n={n}, parameters={p}. Need n > p."))
-        End If
-
-        If RowNums Is Nothing Then
-            ReDim pRowNums(Me.n - 1)
-            For i = 0 To Me.n - 1
-                pRowNums(i) = i
+    ''' <summary>Supplies a real intercept-on or predictor-only design without changing the existing data ABI.</summary>
+    Public Sub SetDataWithDesign(data(,) As Double, repeat() As Object, includeIntercept As Boolean,
+                                 Optional RowNums() As Integer = Nothing,
+                                 Optional Offset() As Double = Nothing,
+                                 Optional Weights() As Double = Nothing,
+                                 Optional time() As Double = Nothing)
+        'Validate the new options before admitted-state mutation. Preprocessing itself
+        'retains its documented nontransactional boundary for unexpected failures.
+        If data Is Nothing OrElse repeat Is Nothing OrElse data.GetLength(0) = 0 OrElse data.GetLength(1) = 0 OrElse repeat.Length <> data.GetLength(0) Then Throw New ArgumentException("GEE requires aligned nonempty response/predictor rows and cluster IDs.")
+        Dim admitted As Integer = repeat.Length
+        If RowNums IsNot Nothing AndAlso RowNums.Length <> admitted Then Throw New ArgumentException("GEE row identities must match the data rows.", NameOf(RowNums))
+        If Offset IsNot Nothing AndAlso Offset.Length <> admitted Then Throw New ArgumentException("GEE offsets must match the data rows.", NameOf(Offset))
+        If time IsNot Nothing AndAlso time.Length <> admitted Then Throw New ArgumentException("GEE times must match the data rows.", NameOf(time))
+        If Weights IsNot Nothing AndAlso Weights.Length <> admitted Then Throw New ArgumentException("GEE observation weights must match the data rows.", NameOf(Weights))
+        Dim keep As New List(Of Integer), excluded As New List(Of Integer), nonunit As Boolean = False
+        Dim weightTotal As Double = 0.0
+        For row As Integer = 0 To admitted - 1
+            Dim weight As Double = If(Weights Is Nothing, 1.0, Weights(row))
+            If Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(weight) OrElse weight < 0.0 Then Throw New ArgumentException("GEE case weights must be finite and nonnegative; missing weights are not imputed.", NameOf(Weights))
+            If weight = 0.0 Then
+                excluded.Add(If(RowNums Is Nothing, row, RowNums(row)))
+                Continue For
+            End If
+            If repeat(row) Is Nothing Then Throw New ArgumentException("GEE effective rows require cluster identifiers.", NameOf(repeat))
+            For column As Integer = 0 To data.GetLength(1) - 1
+                If Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(data(row, column)) Then Throw New ArgumentException("GEE effective response and predictor values must be finite.", NameOf(data))
             Next
-        Else
-            Me.pRowNums = RowNums
+            If Offset IsNot Nothing AndAlso Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(Offset(row)) Then Throw New ArgumentException("GEE offsets must be finite.", NameOf(Offset))
+            If time IsNot Nothing AndAlso Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(time(row)) Then Throw New ArgumentException("GEE times must be finite.", NameOf(time))
+            keep.Add(row)
+            nonunit = nonunit OrElse weight <> 1.0
+            weightTotal += weight
+        Next
+        Dim parameterCount As Integer = data.GetLength(1) - If(includeIntercept, 0, 1)
+        If parameterCount <= 0 Then Throw New ArgumentException("GEE without an intercept requires at least one predictor.", NameOf(includeIntercept))
+        If keep.Count <= parameterCount Then Throw New ArgumentException($"Not enough effective observations to fit GEE: n={keep.Count}, parameters={parameterCount}. Need n > p.")
+        If Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(weightTotal) OrElse weightTotal <= 0.0 Then Throw New ArgumentException("GEE total effective case weight must be finite and positive.", NameOf(Weights))
+        If nonunit Then
+            Dim largestWeight As Double = keep.Max(Function(row) Weights(row))
+            For Each row As Integer In keep
+                If Weights(row) / largestWeight = 0.0 Then Throw New ArgumentException("GEE positive case weights span an unsupported numerical range: normalization would underflow an admitted weight to zero.", NameOf(Weights))
+            Next
         End If
-
-        If Offset Is Nothing Then
-            ReDim pOffset(n - 1) 'it automaticaly assign zeros
-            Me.pbOffset = False
-        Else
-            Me.pbOffset = True
-            pOffset = Offset
-        End If
-
-        If Weights Is Nothing Then
-            Me.pWeights = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.ConstantVector(Me.n - 1, 1) 'it automaticaly assign zeros
-            Me.pbWeights = False
-        Else
-            Me.pbWeights = True
-            pWeights = Weights
-        End If
-
-        If time Is Nothing Then
-            Me.pbMissingTime = True
-            ReDim pTimeRaw(n - 1)
-        Else
-            Me.pbMissingTime = False
-            pTimeRaw = time
-        End If
-
-        'get data into the required format
+        If nonunit AndAlso pCovStruct.GetType() IsNot GetType(Global.BESHStatNG.Core.regression.Independence) AndAlso pCovStruct.GetType() IsNot GetType(Global.BESHStatNG.Core.regression.Exchangable) Then Throw New NotSupportedException("Nonunit GEE case weights support Independence and Exchangeable association only. Weighted AR(1), Toeplitz and Unstructured association estimation is unavailable.")
+        ResetFitState()
+        n = keep.Count : p = parameterCount
+        pIncludeIntercept = includeIntercept : pHasNonUnitWeights = nonunit
+        pWeightNormalization = If(nonunit, keep.Max(Function(row) Weights(row)), 1.0)
+        pAdmittedObservationCount = admitted : pExcludedZeroWeightRowIds = excluded.ToArray()
+        pDFmodel = p - If(includeIntercept, 1, 0) : pDFresid = n - p
+        ReDim pData(n - 1, data.GetLength(1) - 1), pRepeats(n - 1), pRowNums(n - 1), pOffset(n - 1), pWeights(n - 1), pTimeRaw(n - 1)
+        pbOffset = Offset IsNot Nothing : pbWeights = Weights IsNot Nothing : pbMissingTime = time Is Nothing
+        For row As Integer = 0 To n - 1
+            Dim original As Integer = keep(row)
+            For column As Integer = 0 To data.GetLength(1) - 1 : pData(row, column) = data(original, column) : Next
+            pRepeats(row) = repeat(original)
+            pRowNums(row) = If(RowNums Is Nothing, original, RowNums(original))
+            pOffset(row) = If(Offset Is Nothing, 0.0, Offset(original))
+            pWeights(row) = If(Weights Is Nothing, 1.0, Weights(original))
+            If time IsNot Nothing Then pTimeRaw(row) = time(original)
+        Next
         PreProcessData()
     End Sub
 
@@ -478,6 +573,19 @@ Public Class GEE
             Next
 
             Return yFlat
+        End Get
+    End Property
+
+    ''' <summary>Fitted means aligned to the effective input rows, including interleaved clusters.</summary>
+    Public ReadOnly Property PredictedResponsesInInputOrder As Double()
+        Get
+            If pCachedMeans.Count <> pNoGroup OrElse pCachedMeans.Count = 0 Then Return Nothing
+            Dim values(n - 1) As Double
+            For group As Integer = 0 To pNoGroup - 1
+                Dim indices() As Integer = pGroupIndices(pGroupLabels(group))
+                For row As Integer = 0 To indices.Length - 1 : values(indices(row)) = pCachedMeans(group).Item1(row) : Next
+            Next
+            Return values
         End Get
     End Property
 
@@ -750,7 +858,7 @@ Public Class GEE
     ''' </remarks>
     Public ReadOnly Property TimesDict() As Dictionary(Of Double, Integer)
         Get
-            Return Me.pUniqueTimesDict
+            Return New Dictionary(Of Double, Integer)(Me.pUniqueTimesDict)
         End Get
     End Property
 
@@ -762,7 +870,7 @@ Public Class GEE
     ''' </remarks>
     Public ReadOnly Property TimeClustered() As List(Of Double())
         Get
-            Return Me.pTimeLi
+            Return Me.pTimeLi.Select(Function(values) DirectCast(values.Clone(), Double())).ToList()
         End Get
     End Property
 
@@ -778,7 +886,7 @@ Public Class GEE
     ''' </remarks>
     Public ReadOnly Property CachedMeans() As List(Of (Double(), Double(,)))
         Get
-            Return Me.pCachedMeans
+            Return Me.pCachedMeans.Select(Function(values) (DirectCast(values.Item1.Clone(), Double()), DirectCast(values.Item2.Clone(), Double(,)))).ToList()
         End Get
     End Property
 
@@ -787,7 +895,7 @@ Public Class GEE
     ''' </summary>
     Public ReadOnly Property EndogClustered() As List(Of Double())
         Get
-            Return Me.pEndogLi
+            Return Me.pEndogLi.Select(Function(values) DirectCast(values.Clone(), Double())).ToList()
         End Get
     End Property
 
@@ -796,7 +904,7 @@ Public Class GEE
     ''' </summary>
     Public ReadOnly Property UniqueTimesDict() As Dictionary(Of Double, Integer)
         Get
-            Return Me.pUniqueTimesDict
+            Return New Dictionary(Of Double, Integer)(Me.pUniqueTimesDict)
         End Get
     End Property
 
@@ -923,7 +1031,7 @@ Public Class GEE
         out.Add(t)
 
         'Covariance MatrixType - Model based (Naive)
-        Dim strVars() As String = Enumerable.Concat(New String() {"Intercept"}, Global.BESHStatNG.Core.DataManagement.ArrayUtilities.Slice(pVarNames, 1)).ToArray()
+        Dim strVars() As String = If(pIncludeIntercept, Enumerable.Concat(New String() {"Intercept"}, Global.BESHStatNG.Core.DataManagement.ArrayUtilities.Slice(pVarNames, 1)).ToArray(), Global.BESHStatNG.Core.DataManagement.ArrayUtilities.Slice(pVarNames, 1))
         t = New ResultTable
         t.SetBody(Me.pCovNaive)
         t.AddHeaderLeftRow(strVars)
@@ -956,7 +1064,8 @@ Public Class GEE
             Dim ItLabels(Me.pItration) As String
             For i = 0 To Me.pItration : ItLabels(i) = $"Iteration {i + 1}" : Next
             t.AddHeaderTopRow(ItLabels)
-            t.AddHeaderLeftRow(Enumerable.Concat(Me.pVarNames, New String() {"Parameter Change"}).ToArray())
+            Dim parameterNames() As String = If(pIncludeIntercept, Me.pVarNames, Global.BESHStatNG.Core.DataManagement.ArrayUtilities.Slice(pVarNames, 1))
+            t.AddHeaderLeftRow(Enumerable.Concat(parameterNames, New String() {"Parameter Change"}).ToArray())
             out.Add(t)
         End If
 
@@ -967,6 +1076,8 @@ Public Class GEE
     ' caller-owned starts and the working association object remain caller-owned.
     Private Sub ResetFitState()
         pConverged = False
+        pDiagnostics.Clear()
+        pWeightedBreadConditionMaximum = 0.0
         pCovarianceAvailable = False
         results = Nothing
         pCovNaive = Nothing
@@ -1053,7 +1164,9 @@ Public Class GEE
                                 Not Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.VectorIsFinite(Me.startParams)) Then
             Throw New ArgumentException("GEE supplied starting parameters must be finite and match the coefficient count.", NameOf(startParams))
         End If
+        If bStartParams AndAlso WeightedDerivativeBranchUnavailable(startParams) Then Throw New InvalidOperationException("Weighted GEE supplied starts enter an inverse-link derivative branch below the retained 1e-12 numerical floor. This branch is unavailable; mathematical family-domain infeasibility is not asserted. No fit state was changed.")
         ResetFitState()
+        If pHasNonUnitWeights AndAlso pCovStruct.GetType() Is GetType(Global.BESHStatNG.Core.regression.Exchangable) Then DirectCast(pCovStruct, Global.BESHStatNG.Core.regression.Exchangable).ResetWeightedAssociation()
         Me.pSuppliedStartReportSnapshot = If(bStartParams, DirectCast(Me.startParams.Clone(), Double()), Nothing)
         CoreServices.Logger.Debug($"GEE.Fit start. family={pFamily.GetType().Name}; link={pLink.GetType().Name}; startParams={bStartParams}; maxIter={pMaxiter}; eps={pEps}; dataShape={pData.GetLength(0)}x{pData.GetLength(1)}; offset={pbOffset}")
         Dim update() As Double = Nothing, score() As Double = Nothing, del_params As Double, strTmpTrace As String = String.Empty
@@ -1061,6 +1174,11 @@ Public Class GEE
         Me.pScalingFactor = scalingFactor
         Dim power2Mode As Boolean = IsBuiltInPower2GEE(), power2Score As Double = Double.PositiveInfinity
         Me.results = New LMresult
+        Me.results.bIntercept = pIncludeIntercept
+        AddDiagnostic($"GEE effective rows: {n}; admitted rows: {pAdmittedObservationCount}; excluded zero-weight rows: {pExcludedZeroWeightRowIds.Length}; clusters: {pNoGroup}; sum of case weights: {SumOfWeights.ToString("R", System.Globalization.CultureInfo.InvariantCulture)}; intercept: {pIncludeIntercept}.")
+        If pHasNonUnitWeights Then AddDiagnostic("Case weights enter the fitted score as D' V0^-1 W; they are not frequency replication, inverse-variance or survey weights. Model covariance assumes actual residual Sigma=phi V0.")
+        If pHasNonUnitWeights AndAlso pCovStruct.GetType() Is GetType(Global.BESHStatNG.Core.regression.Exchangable) Then AddDiagnostic("Convergence certifies the current estimating-equation and association-moment root; it does not establish uniqueness. The fitted root can depend on initialization.")
+        If pHasNonUnitWeights AndAlso pCovStruct.GetType() Is GetType(Global.BESHStatNG.Core.regression.Exchangable) AndAlso pUniqueTimesDict.Count <> pClusterSize.Max() Then AddDiagnostic($"The working-correlation display is {pUniqueTimesDict.Count} by {pUniqueTimesDict.Count} on distinct time labels. Each Exchangeable solve uses its actual cluster observation count (maximum {pClusterSize.Max()}) with the same effective rho; repeated labels do not collapse observations.")
         Me.results.varNames = Global.BESHStatNG.Core.DataManagement.ArrayUtilities.Slice(pVarNames, 1)
         ReDim pItInfo(p, pMaxiter)
 
@@ -1084,10 +1202,14 @@ Public Class GEE
 
             'Compute step (same as your current code)
             Me.updateMeanParams(update, score)
+            If pHasNonUnitWeights AndAlso pCovStruct.GetType() Is GetType(Global.BESHStatNG.Core.regression.Exchangable) Then
+                For column As Integer = 0 To update.Length - 1 : update(column) *= 0.5 : Next
+                AddDiagnostic("Weighted Exchangeable fitting uses deterministic half mean and association steps toward the unchanged joint equations. If the iteration limit is reached, increase the iteration limit and inspect the joint convergence diagnostics.")
+            End If
             Global.BESHStatNG.Core.AppInfrastructure.CoreServices.Log($"Iteration={pItration + 1} update:{Global.BESHStatNG.Core.regression.GEECoreFormatting.ArrayToString(update)} score: {Global.BESHStatNG.Core.regression.GEECoreFormatting.ArrayToString(score)}")
 
             'Apply step (same as your current code)
-            If power2Mode Then
+            If power2Mode OrElse pHasNonUnitWeights Then
                 meanParams = AcceptQuasiMeanStep(meanParams, update, pCovStruct, power2Score)
             Else
                 meanParams = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Add(meanParams, update)
@@ -1120,13 +1242,22 @@ Public Class GEE
 
             'check for convergence (SAS: two successive iterations)
             'keep your rule: don't exit until assoc updated at least once
-            If (consecOK >= 2) AndAlso (pItration > 0) AndAlso (Not power2Mode OrElse power2Score <= pEps) Then
+            Dim currentScoreOK As Boolean = True
+            If pHasNonUnitWeights Then
+                If pCovStruct.GetType() Is GetType(Global.BESHStatNG.Core.regression.Exchangable) Then pCovStruct.updateAssoc(Me, strTmpTrace)
+                Dim unused() As Double = Nothing, currentScore() As Double = Nothing, bound(p - 1) As Double
+                updateMeanParams(unused, currentScore, bound, scoreOnly:=True)
+                Dim scoreSquare As Double = 0.0
+                currentScoreOK = QuasiScoreMeasure(currentScore, bound, scoreSquare) <= pEps
+                If pCovStruct.GetType() Is GetType(Global.BESHStatNG.Core.regression.Exchangable) Then currentScoreOK = currentScoreOK AndAlso DirectCast(pCovStruct, Global.BESHStatNG.Core.regression.Exchangable).WeightedMomentResidual <= pEps
+            End If
+            If (consecOK >= 2) AndAlso (pItration > 0) AndAlso (Not power2Mode OrElse power2Score <= pEps) AndAlso currentScoreOK Then
                 pConverged = True
                 Exit For
             End If
 
             'Update dependence structure
-            pCovStruct.updateAssoc(Me, strTmpTrace)
+            If Not pHasNonUnitWeights OrElse pCovStruct.GetType() IsNot GetType(Global.BESHStatNG.Core.regression.Exchangable) Then pCovStruct.updateAssoc(Me, strTmpTrace)
             If strTmpTrace <> String.Empty Then Global.BESHStatNG.Core.AppInfrastructure.CoreServices.Log($"strTmpTrace= {strTmpTrace}")
 
             'UI progress
@@ -1145,9 +1276,11 @@ Public Class GEE
         If Not pConverged Then Global.BESHStatNG.Core.AppInfrastructure.CoreServices.Log($"Iteration limit reached prior to convergence", Global.BESHStatNG.Core.AppInfrastructure.LogMsgType.Warn)
         If pItration > -1 Then ReDim Preserve pItInfo(pItInfo.GetUpperBound(0), pItration)
 
+        If Not pConverged Then AddDiagnostic("GEE did not converge; inspect the termination/iteration controls and treat inference as qualified.")
         Me.pScale = EstimateScale(True)
         Me.ComputeCovMat()
         If pStdErrType = "Bias Reduced" Then Me.pCovBiasCorr = ComputeBScovMat(pCovNaive)
+        AddDiagnostic($"Cluster score rank: {pClusterScoreRank}/{p}; stationary rank bound: {StationaryRobustRankUpperBound}; full-rank robust joint inference available: {FullRankRobustJointInferenceAvailable}.")
 
         'Save results
         Me.results.alpha = pAlpha
@@ -1252,7 +1385,113 @@ Public Class GEE
     ''' The implementation also respects the class scaling factor (<c>pScalingFactor</c>).
     ''' </para>
     ''' </remarks>
+    'General inverse of the potentially nonsymmetric weighted bread. Reuse the
+    'strict SVD engine, check numerical rank/conditioning, and certify A A^-1.
+    Private Function InvertWeightedBread(bread(,) As Double) As Double(,)
+        Const eps As Double = 0.00000000000000022204460492503131R
+        If Not Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.MatrixIsFinite(bread) Then Throw New InvalidOperationException("Weighted GEE bread is non-finite; estimation/inference unavailable.")
+        Dim inverse(,) As Double
+        Try
+            inverse = Global.BESHStatNG.Core.Matrix.MatrixDecompositionCore.InvertMatrix(bread, method:="SVD", allowPseudoinverse:=False)
+        Catch ex As ApplicationException
+            Throw New InvalidOperationException("Weighted GEE bread is singular or numerically rank-deficient; no generalized-inverse fit is published.", ex)
+        End Try
+        Dim norm As Double = 0.0, inverseNorm As Double = 0.0
+        For i As Integer = 0 To p - 1
+            Dim row As Double = 0.0, inverseRow As Double = 0.0
+            For j As Integer = 0 To p - 1 : row += Math.Abs(bread(i, j)) : inverseRow += Math.Abs(inverse(i, j)) : Next
+            norm = Math.Max(norm, row) : inverseNorm = Math.Max(inverseNorm, inverseRow)
+        Next
+        Dim condition As Double = norm * inverseNorm
+        If Global.BESHStatNG.Core.AppInfrastructure.IsFinite(condition) Then pWeightedBreadConditionMaximum = Math.Max(pWeightedBreadConditionMaximum, condition)
+        If Not Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.MatrixIsFinite(inverse) OrElse Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(condition) OrElse p * eps * condition > Math.Sqrt(eps) Then Throw New InvalidOperationException("Weighted GEE bread is too ill-conditioned for reliable estimation/inference.")
+        Dim product As Double(,) = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Multiply(bread, inverse)
+        For i As Integer = 0 To p - 1
+            For j As Integer = 0 To p - 1
+                If Math.Abs(product(i, j) - If(i = j, 1.0, 0.0)) > 64.0 * p * eps * Math.Max(1.0, condition) Then Throw New InvalidOperationException("Weighted GEE bread solve failed its backward-error check.")
+            Next
+        Next
+        Return inverse
+    End Function
+
+    Private Function WeightedClusterOperator(index As Integer, ByRef derivative(,) As Double, ByRef inverseWorking(,) As Double) As Double(,)
+        Dim means() As Double = pCachedMeans(index).Item1, size As Integer = means.Length
+        derivative = MeanDeriv(pExogLi(index), pCachedMeans(index).Item2, index, False)
+        Dim deviation(size - 1) As Double
+        For row As Integer = 0 To size - 1 : deviation(row) = SafeStDevFromMu(means(row)) : Next
+        Dim ignored() As Double = Nothing, zeros(size - 1) As Double
+        pCovStruct.covarianceMatrixSolve(means, index, Me, deviation, derivative, zeros, inverseWorking, ignored)
+        If Not Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.MatrixIsFinite(inverseWorking) Then Throw New InvalidOperationException("Weighted GEE effective working covariance solve is non-finite.")
+        'V0 is symmetric. Solving p right-hand sides avoids constructing a dense
+        'cluster inverse merely to form D'V0^-1W.
+        Dim operatorMatrix(,) As Double = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Transpose(inverseWorking)
+        For row As Integer = 0 To p - 1
+            For column As Integer = 0 To size - 1 : operatorMatrix(row, column) *= NumericalWeight(index, column) : Next
+        Next
+        Return operatorMatrix
+    End Function
+
+    Private Function ComputeWeightedCovariance(biasReduced As Boolean) As Double(,)
+        Dim bread(p - 1, p - 1) As Double, meat(p - 1, p - 1) As Double, modelMeat(p - 1, p - 1) As Double
+        Dim operators As New List(Of Double(,)), derivatives As New List(Of Double(,))
+        For group As Integer = 0 To pNoGroup - 1
+            Dim d(,) As Double = Nothing, inverseV(,) As Double = Nothing
+            Dim k(,) As Double = WeightedClusterOperator(group, d, inverseV)
+            bread = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Add(bread, Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Multiply(k, d))
+            operators.Add(k) : derivatives.Add(d)
+        Next
+        Dim inverse(,) As Double = InvertWeightedBread(bread), scores(pNoGroup - 1, p - 1) As Double
+        If Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(pScale) OrElse pScale < 0.0 Then Throw New InvalidOperationException("Weighted GEE inference requires a finite nonnegative Pearson scale.")
+        For group As Integer = 0 To pNoGroup - 1
+            CoreServices.Regression.ThrowIfCancellationRequested("Weighted GEE covariance calculation cancelled.")
+            Dim k(,) As Double = operators(group), d(,) As Double = derivatives(group)
+            Dim residual() As Double = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Subtract(pEndogLi(group), pCachedMeans(group).Item1)
+            If biasReduced Then
+                If residual.Length > 1024 Then
+                    AddDiagnostic("Weighted bias-reduced covariance is unavailable for clusters exceeding 1024 observations; completed robust/model covariance remains available.")
+                    Throw New InvalidOperationException("Weighted GEE bias-reduced covariance is unavailable for clusters exceeding 1024 observations: the bounded dense leverage correction was not executed. Raw robust/model covariance remains available.")
+                End If
+                Dim leverage(,) As Double = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Multiply(Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Multiply(d, inverse), k)
+                residual = SolveBiasReducedResidualSystem(Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Subtract(Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.IdentityMatrix(residual.Length - 1), leverage), residual)
+            End If
+            Dim score() As Double = Global.BESHStatNG.Core.DataManagement.ArrayUtilities.GetColumn(Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Multiply(k, residual), 0)
+            meat = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Add(meat, Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.OuterProduct(score, score))
+            For j As Integer = 0 To p - 1 : scores(group, j) = score(j) : Next
+            If Not biasReduced Then
+                'For the two admitted structures, construct the actual V0 explicitly.
+                'The model assumption is Sigma=phi V0, not V0/W.
+                Dim means() As Double = pCachedMeans(group).Item1
+                Dim association As Double = If(pCovStruct.GetType() Is GetType(Global.BESHStatNG.Core.regression.Exchangable), DirectCast(pCovStruct, Global.BESHStatNG.Core.regression.Exchangable).WeightedAssociation, 0.0)
+                Dim transformed(p - 1, means.Length - 1) As Double, total(p - 1) As Double
+                For i As Integer = 0 To p - 1
+                    For j As Integer = 0 To means.Length - 1
+                        transformed(i, j) = k(i, j) * SafeStDevFromMu(means(j))
+                        total(i) += transformed(i, j)
+                    Next
+                Next
+                For i As Integer = 0 To p - 1
+                    For j As Integer = 0 To p - 1
+                        Dim dot As Double = 0.0
+                        For row As Integer = 0 To means.Length - 1 : dot += transformed(i, row) * transformed(j, row) : Next
+                        modelMeat(i, j) += pScale * ((1.0 - association) * dot + association * total(i) * total(j))
+                    Next
+                Next
+            End If
+        Next
+        Dim covariance(,) As Double = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Multiply(Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Multiply(inverse, meat), Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Transpose(inverse))
+        covariance = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Multiply(covariance, pScalingFactor)
+        If Not Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.MatrixIsFinite(covariance) Then Throw New InvalidOperationException("Weighted GEE covariance is non-finite; no partial matrix was published.")
+        If biasReduced Then Return covariance
+        Dim model(,) As Double = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Multiply(Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Multiply(inverse, modelMeat), Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Transpose(inverse))
+        model = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Multiply(model, pScalingFactor)
+        If Not Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.MatrixIsFinite(model) Then Throw New InvalidOperationException("Weighted GEE model covariance is non-finite; no partial matrix was published.")
+        pClusterScoreRank = Global.BESHStatNG.Core.regression.MixedModelNumericalDiagnostics.NumericRankBySvd(scores)
+        pCovNaive = model : pCovRobust = covariance : pCovarianceAvailable = True
+        Return covariance
+    End Function
+
     Private Function ComputeBScovMat(cnaive(,) As Double) As Double(,)
+        If pHasNonUnitWeights Then Return ComputeWeightedCovariance(True)
         'Fit the bias-corrected sandwich estimate of Mancl and DeRouen.
         Global.BESHStatNG.Core.AppInfrastructure.CoreServices.Log("proc started: gee.ComputeBScovMat")
 
@@ -1394,6 +1633,10 @@ Public Class GEE
     ''' </list>
     ''' </remarks>
     Private Sub ComputeCovMat()
+        If pHasNonUnitWeights Then
+            ComputeWeightedCovariance(False)
+            Return
+        End If
         'Returns the sampling covariance matrix of the regression parameters and related quantities.
         Global.BESHStatNG.Core.AppInfrastructure.CoreServices.Log("proc started: gee.ComputeCovMat")
         Dim strTmpTrace As String = String.Empty
@@ -1520,9 +1763,13 @@ Public Class GEE
                 ResId = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Divide(Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Subtract(endog, expval), sdev)
 
                 For j = 0 To ResId.GetUpperBound(0)
-                    estScale += ResId(j) * ResId(j)
+                    If pHasNonUnitWeights Then
+                        estScale += NumericalWeight(i, j) * ResId(j) * ResId(j)
+                    Else
+                        estScale += ResId(j) * ResId(j)
+                    End If
                 Next
-                fSum += ResId.Length()
+                fSum += If(pHasNonUnitWeights, NumericalWeightSum(i), CDbl(ResId.Length()))
             Next
 
             estScale /= If(Me.pbUseP, (fSum * (n - p) / n), fSum)
@@ -1574,6 +1821,15 @@ Public Class GEE
 
             Dim wresid = resid
             Dim wdmat = dmat
+            If pHasNonUnitWeights Then
+                wresid = DirectCast(resid.Clone(), Double())
+                wdmat = DirectCast(dmat.Clone(), Double(,))
+                For row As Integer = 0 To resid.Length - 1
+                    wresid(row) *= NumericalWeight(i, row)
+                    For column As Integer = 0 To p - 1 : wdmat(row, column) *= NumericalWeight(i, row) : Next
+                Next
+            End If
+
             Dim vinv_d(,) As Double = Nothing, vinv_resid() As Double = Nothing
             strTmpTrace = String.Empty
             workingStructure.covarianceMatrixSolve(expval, i, Me, sdev, wdmat, wresid, vinv_d, vinv_resid, strTmpTrace) ' vinv_d, vinv_resid - are results
@@ -1582,16 +1838,26 @@ Public Class GEE
             bmat = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Add(bmat, Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Multiply(Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Transpose(dmat), vinv_d))
             score_ = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Add(score_, Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Multiply(Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Transpose(dmat), vinv_resid))
             If scoreBound IsNot Nothing Then
+                If pHasNonUnitWeights Then
+                    Dim unweightedSolved(,) As Double = Nothing, ignoredWeighted() As Double = Nothing
+                    workingStructure.covarianceMatrixSolve(expval, i, Me, sdev, dmat, resid, unweightedSolved, ignoredWeighted, strTmpTrace)
+                    For row As Integer = 0 To endog.Length - 1
+                        For column As Integer = 0 To p - 1
+                            scoreBound(column) += Math.Abs(unweightedSolved(row, column)) * NumericalWeight(i, row) * (Math.Abs(endog(row)) + Math.Abs(expval(row)))
+                        Next
+                    Next
+                Else
                 Dim inverseWorking(,) As Double = Nothing, ignored() As Double = Nothing
                 Dim identity As Double(,) = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.IdentityMatrix(resid.GetUpperBound(0))
                 workingStructure.covarianceMatrixSolve(expval, i, Me, sdev, identity, resid, inverseWorking, ignored, strTmpTrace)
                 For row As Integer = 0 To endog.Length - 1
                     Dim signal As Double = 0.0
                     For column As Integer = 0 To endog.Length - 1
-                        signal += Math.Abs(inverseWorking(row, column)) * (Math.Abs(endog(column)) + Math.Abs(expval(column)))
+                        signal += Math.Abs(inverseWorking(row, column)) * (Math.Abs(endog(column)) + Math.Abs(expval(column))) * If(pHasNonUnitWeights, NumericalWeight(i, column), 1.0)
                     Next
                     For j As Integer = 0 To p - 1 : scoreBound(j) += Math.Abs(dmat(row, j)) * signal : Next
                 Next
+                End If
             End If
         Next
 
@@ -1600,7 +1866,7 @@ Public Class GEE
 
         bread = bmat
         If scoreOnly Then Return
-        Dim tmp = Global.BESHStatNG.Core.Matrix.MatrixDecompositionCore.InvertMatrix(bmat, method:="CHOL", allowPseudoinverse:=True)
+        Dim tmp = If(pHasNonUnitWeights, InvertWeightedBread(bmat), Global.BESHStatNG.Core.Matrix.MatrixDecompositionCore.InvertMatrix(bmat, method:="CHOL", allowPseudoinverse:=True))
         update = Global.BESHStatNG.Core.DataManagement.ArrayUtilities.GetColumn(Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Multiply(tmp, score_), 0)
 
     End Sub
@@ -1744,6 +2010,7 @@ Public Class GEE
                 Dim value As Double = If(pbOffset, pOffsetLi(g)(i), 0.0)
                 For j As Integer = 0 To p - 1 : value += exog(i, j) * beta(j) : Next
                 If Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(value) Then Return False
+                If pHasNonUnitWeights AndAlso TypeOf pLink Is Global.BESHStatNG.Core.regression.Power AndAlso DirectCast(pLink, Global.BESHStatNG.Core.regression.Power).pwr <> 1.0 AndAlso value < 0.000000000001R Then floorActive = True : Return False
                 If IsBuiltInPower2GEE() Then
                     If value <= 0.0 Then Return False
                     means(i) = Math.Sqrt(value)
@@ -1752,7 +2019,10 @@ Public Class GEE
                     means(i) = pLink.inverse(value)
                 End If
                 eta(i, 0) = value
-                If Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(means(i)) OrElse means(i) <= 0.0 Then Return False
+                Dim identityLink As Boolean = pLink.GetType() Is GetType(Global.BESHStatNG.Core.regression.Identity) OrElse (pLink.GetType() Is GetType(Global.BESHStatNG.Core.regression.Power) AndAlso DirectCast(pLink, Global.BESHStatNG.Core.regression.Power).pwr = 1.0)
+                Dim realGaussian As Boolean = pFamily.GetType() Is GetType(Global.BESHStatNG.Core.regression.Gaussian) AndAlso identityLink
+                If Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(means(i)) OrElse (Not realGaussian AndAlso means(i) <= 0.0) Then Return False
+                If pFamily.GetType() Is GetType(Global.BESHStatNG.Core.regression.Binomial) AndAlso means(i) >= 1.0 Then Return False
                 Dim variance As Double = pFamily.Variance(means(i))
                 If Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(variance) OrElse variance < 0.0 Then Return False
                 If variance < 0.000000000001 Then floorActive = True : Return False
@@ -1761,6 +2031,18 @@ Public Class GEE
         Next
         pCachedMeans = proposed
         Return True
+    End Function
+
+    Private Function WeightedDerivativeBranchUnavailable(beta() As Double) As Boolean
+        If Not pHasNonUnitWeights OrElse Not TypeOf pLink Is Global.BESHStatNG.Core.regression.Power OrElse DirectCast(pLink, Global.BESHStatNG.Core.regression.Power).pwr = 1.0 Then Return False
+        For group As Integer = 0 To pNoGroup - 1
+            For row As Integer = 0 To pExogLi(group).GetLength(0) - 1
+                Dim eta As Double = If(pbOffset, pOffsetLi(group)(row), 0.0)
+                For column As Integer = 0 To p - 1 : eta += pExogLi(group)(row, column) * beta(column) : Next
+                If eta < 0.000000000001R Then Return True
+            Next
+        Next
+        Return False
     End Function
 
     Private Shared Function QuasiScoreMeasure(score As Double(), bound As Double(), ByRef squared As Double) As Double
@@ -1777,7 +2059,7 @@ Public Class GEE
         Dim value As Double = 0.0
         For g As Integer = 0 To pNoGroup - 1
             For i As Integer = 0 To pEndogLi(g).Length - 1
-                value -= 2.0 * pFamily.geeQuasiLike(pEndogLi(g)(i), pCachedMeans(g).Item1(i))
+                value -= 2.0 * If(pHasNonUnitWeights, NumericalWeight(g, i), 1.0) * pFamily.geeQuasiLike(pEndogLi(g)(i), pCachedMeans(g).Item1(i))
             Next
         Next
         Return value
@@ -1790,6 +2072,8 @@ Public Class GEE
             If activeFloor Then Throw New InvalidOperationException("GEE numerical certification is unavailable in the retained 1e-12 variance-floor region; this is not mathematical domain infeasibility.")
             Throw New InvalidOperationException("GEE quasi step requires a finite in-domain accepted mean.")
         End If
+        Dim publishCandidate As Boolean = False
+        Try
         Dim unused() As Double = Nothing, score() As Double = Nothing, bound(p - 1) As Double, bread(,) As Double = Nothing
         updateMeanParams(unused, score, bound, bread, working, True)
         Dim oldMerit As Double = 0.0, oldScore As Double = QuasiScoreMeasure(score, bound, oldMerit)
@@ -1816,12 +2100,15 @@ Public Class GEE
                     ' require decrease in the actual estimating-equation residual.
                     good = good AndAlso (merit < oldMerit OrElse measure <= pEps)
                 End If
-                If good Then acceptedScore = measure : Return candidate
+                If good Then acceptedScore = measure : publishCandidate = True : Return candidate
             End If
             fraction *= 0.5
         Next
         TrySetQuasiMeanCache(accepted)
         Throw New InvalidOperationException("GEE quasi mean step did not establish a finite above-floor working point and decreasing merit within bounded backtracking; convergence is unavailable. This is not a proof of mathematical infeasibility.")
+        Finally
+            If Not publishCandidate Then TrySetQuasiMeanCache(accepted)
+        End Try
     End Function
 
     Private Function SolveIndependentQuasiReference(supplied As Double(), auxiliary As Double()) As Double()
@@ -1846,6 +2133,20 @@ Public Class GEE
                 beta(0) = 1.0 / meanMagnitude - minimumOffset
             Else
                 beta(0) = Math.Log(meanMagnitude) - (minimumOffset / 2.0 + maximumOffset / 2.0)
+            End If
+            If Not pIncludeIntercept Then
+                'Project the constant target linear predictor onto the real predictor-only
+                'design. Never smuggle an intercept into a fallback or reference fit.
+                Dim target As Double = beta(0), design(n - 1, p - 1) As Double, rhs(n - 1) As Double, row As Integer = 0
+                For g As Integer = 0 To pNoGroup - 1
+                    For i As Integer = 0 To pExogLi(g).GetLength(0) - 1
+                        rhs(row) = target
+                        For j As Integer = 0 To p - 1 : design(row, j) = pExogLi(g)(i, j) : Next
+                        row += 1
+                    Next
+                Next
+                Dim projection As Double(,) = Global.BESHStatNG.Core.Matrix.MatrixDecompositionCore.ComputePseudoInverse(design)
+                beta = Global.BESHStatNG.Core.DataManagement.ArrayUtilities.GetColumn(Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Multiply(projection, rhs), 0)
             End If
             Dim initialFloorActive As Boolean = False
             If Not TrySetQuasiMeanCache(beta, initialFloorActive) Then
@@ -1873,7 +2174,7 @@ Public Class GEE
                     Dim dmat As Double(,) = MeanDeriv(pExogLi(g), pCachedMeans(g).Item2, g, False)
                     For i As Integer = 0 To dmat.GetLength(0) - 1
                         Dim sdev As Double = SafeStDevFromMu(pCachedMeans(g).Item1(i))
-                        For j As Integer = 0 To p - 1 : design(row, j) = dmat(i, j) / sdev : Next
+                        For j As Integer = 0 To p - 1 : design(row, j) = Math.Sqrt(If(pHasNonUnitWeights, NumericalWeight(g, i), 1.0)) * dmat(i, j) / sdev : Next
                         row += 1
                     Next
                 Next
@@ -1909,22 +2210,50 @@ Public Class GEE
 
         Global.BESHStatNG.Core.AppInfrastructure.CoreServices.Log("proc started: gee.getStartParams")
 
+        If Not pIncludeIntercept AndAlso n <= pData.GetLength(1) Then
+            'The ordinary GLM guard uses the raw y+predictor width. This new
+            'predictor-only request has n>p and must not inherit that extra column.
+            'Build a candidate in the actual design and certify the independent root.
+            Dim design(n - 1, p - 1) As Double, target(n - 1) As Double, row As Integer = 0
+            Dim weightedMean As Double = 0.0, total As Double = 0.0
+            For group As Integer = 0 To pNoGroup - 1
+                For i As Integer = 0 To pEndogLi(group).Length - 1
+                    Dim weight As Double = If(pHasNonUnitWeights, NumericalWeight(group, i), 1.0)
+                    weightedMean += weight * pEndogLi(group)(i) : total += weight
+                Next
+            Next
+            weightedMean /= total
+            If pFamily.GetType() Is GetType(Global.BESHStatNG.Core.regression.Binomial) Then weightedMean = Math.Max(0.0001, Math.Min(0.9999, weightedMean))
+            If pFamily.GetType() IsNot GetType(Global.BESHStatNG.Core.regression.Gaussian) OrElse pLink.GetType() IsNot GetType(Global.BESHStatNG.Core.regression.Identity) Then weightedMean = Math.Max(0.0001, weightedMean)
+            Dim targetEta As Double = pLink.transform(weightedMean)
+            For group As Integer = 0 To pNoGroup - 1
+                For i As Integer = 0 To pEndogLi(group).Length - 1
+                    target(row) = targetEta - pOffsetLi(group)(i)
+                    For j As Integer = 0 To p - 1 : design(row, j) = pExogLi(group)(i, j) : Next
+                    row += 1
+                Next
+            Next
+            Dim leftInverse(,) As Double = Global.BESHStatNG.Core.Matrix.MatrixDecompositionCore.ComputePseudoInverse(design)
+            Dim candidate() As Double = Global.BESHStatNG.Core.DataManagement.ArrayUtilities.GetColumn(Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Multiply(leftInverse, target), 0)
+            Return SolveIndependentQuasiReference(suppliedStarts, candidate)
+        End If
+
         Dim glm As New GLM(pFamily, pLink)
         Try
         With glm
             If pbOffset Then
-                .data(Me.pData, Me.pRowNums, Me.pOffset)
+                .data(Me.pData, Me.pRowNums, Me.pOffset, If(pHasNonUnitWeights, Me.pWeights.Select(Function(value) value / pWeightNormalization).ToArray(), Nothing))
             Else
-                .data(Me.pData, Me.pRowNums)
+                .data(Me.pData, Me.pRowNums, Weights:=If(pHasNonUnitWeights, Me.pWeights.Select(Function(value) value / pWeightNormalization).ToArray(), Nothing))
             End If
             .bHosmerLemeshow = False
             .settingInputs(pAlpha, pMaxiter, pEps)
             .setVarNames(Me.pVarNames)
             If suppliedStarts Is Nothing Then
-                .Fit(1)
+                .Fit(If(pIncludeIntercept, 1, 0))
             Else
                 .startParams = DirectCast(suppliedStarts.Clone(), Double())
-                .Fit(1, True)
+                .Fit(If(pIncludeIntercept, 1, 0), True)
             End If
             If Not .Converged Then
                 Throw New InvalidOperationException("GEE independence reference fit did not converge; QIC cannot be initialized.")
@@ -1934,12 +2263,13 @@ Public Class GEE
                 Throw New InvalidOperationException("GEE independence reference covariance is non-finite; QIC cannot be initialized.")
             End If
             pIndependenceNaiveVarCovar = DirectCast(independenceCovariance.Clone(), Double(,))
+            If pHasNonUnitWeights Then Return SolveIndependentQuasiReference(suppliedStarts, .results.Coeffs_est)
         End With
-        Catch ex As InvalidOperationException When CanUseIndependentQuasiFallback()
+        Catch ex As InvalidOperationException When CanUseIndependentQuasiFallback() OrElse pHasNonUnitWeights
             Return StartIndependentQuasiFallback(glm, suppliedStarts)
-        Catch ex As ApplicationException When CanUseIndependentQuasiFallback()
+        Catch ex As ApplicationException When CanUseIndependentQuasiFallback() OrElse pHasNonUnitWeights
             Return StartIndependentQuasiFallback(glm, suppliedStarts)
-        Catch ex As ArgumentException When CanUseIndependentQuasiFallback()
+        Catch ex As ArgumentException When CanUseIndependentQuasiFallback() OrElse pHasNonUnitWeights
             Return StartIndependentQuasiFallback(glm, suppliedStarts)
         End Try
         Global.BESHStatNG.Core.AppInfrastructure.CoreServices.Log($"start params: {Global.BESHStatNG.Core.regression.GEECoreFormatting.ArrayToString(glm.results.Coeffs_est)}")
@@ -1977,10 +2307,19 @@ Public Class GEE
         For i = 0 To pNoGroup - 1
             Dim expval = pCachedMeans(i).Item1
             For j = 0 To expval.GetUpperBound(0)
-                pQL += pFamily.geeQuasiLike(Convert.ToDouble(pEndogLi(i)(j)), expval(j))
+                pQL += If(pHasNonUnitWeights, pWeightLi(i)(j), 1.0) * pFamily.geeQuasiLike(Convert.ToDouble(pEndogLi(i)(j)), expval(j))
             Next
         Next
 
+        If pHasNonUnitWeights Then
+            If Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(pQL) Then
+                pQL = Double.NaN
+                AddDiagnostic("Weighted quasi-likelihood is unavailable because its original case-weight sum exceeds finite numerical representation; fitted coefficients and completed covariance remain available.")
+            End If
+            pQIC = Double.NaN : pQICu = Double.NaN
+            AddDiagnostic("Weighted quasi-likelihood uses the admitted case weights when finite. Weighted QIC/QICu are unavailable: the weighted model-selection criterion and comparability law have not been independently established.")
+            Return
+        End If
         Dim NaiveInv(,) As Double = Global.BESHStatNG.Core.Matrix.MatrixDecompositionCore.InvertMatrix(pIndependenceNaiveVarCovar)
         Dim tmp = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Multiply(NaiveInv, pCovRobust)
 
@@ -2016,6 +2355,7 @@ Public Class GEE
         pEndogLi.Clear()
         pExogLi.Clear()
         pOffsetLi.Clear()
+        pWeightLi.Clear()
         pTimeLi.Clear()
 
         Global.BESHStatNG.Core.AppInfrastructure.CoreServices.Log("proc started: Extracted Information:")
@@ -2034,7 +2374,7 @@ Public Class GEE
             pGroupLabels(i) = grp.ToString()
             pClusterSize(i) = tmpGrp(grp)
             Dim indices(pClusterSize(i) - 1) As Integer, tmpEndog(pClusterSize(i) - 1) As Double, tmpExog(pClusterSize(i) - 1, Me.p - 1) As Double
-            Dim tmpOffset(pClusterSize(i) - 1) As Double, tmpTime(pClusterSize(i) - 1) As Double
+            Dim tmpOffset(pClusterSize(i) - 1) As Double, tmpTime(pClusterSize(i) - 1) As Double, tmpWeight(pClusterSize(i) - 1) As Double
 
             Dim k As Integer = 0
             For j = 0 To n - 1
@@ -2042,6 +2382,7 @@ Public Class GEE
                     indices(k) = j
                     tmpEndog(k) = pData(j, 0) 'Response/Endog variable should always be in the first column
                     tmpOffset(k) = pOffset(j)
+                    tmpWeight(k) = pWeights(j)
                     If Not pbMissingTime Then
                         tmpTime(k) = pTimeRaw(j)
                         If Not uniqueTimesColl.ContainsKey(Convert.ToDouble(pTimeRaw(j), System.Globalization.CultureInfo.CurrentCulture)) Then
@@ -2050,10 +2391,10 @@ Public Class GEE
                     End If
 
                     For ii = 0 To p - 1
-                        If ii = 0 Then
-                            tmpExog(k, ii) = 1 'intercept
+                        If pIncludeIntercept AndAlso ii = 0 Then
+                            tmpExog(k, ii) = 1
                         Else
-                            tmpExog(k, ii) = pData(j, ii) 'independent variables
+                            tmpExog(k, ii) = pData(j, ii + If(pIncludeIntercept, 0, 1))
                         End If
                     Next
                     k += 1
@@ -2064,6 +2405,7 @@ Public Class GEE
             pEndogLi.Add(tmpEndog)
             pExogLi.Add(tmpExog)
             pOffsetLi.Add(tmpOffset)
+            pWeightLi.Add(tmpWeight)
             If pbMissingTime Then
                 For k = 0 To pClusterSize(i) - 1
                     tmpTime(k) = Convert.ToDouble(k)
@@ -2178,7 +2520,7 @@ Public Class GEE
 
                 ' Deviance residual: sign(y-mu)*sqrt(D_i)
                 ' Family implements residDev_(y, mu) as the deviance contribution D_i.
-                Dim Di As Double = pFamily.residDev_(yi, mui)
+                Dim Di As Double = WeightedGeeDevianceContribution(yi, mui)
                 If Di >= 0 AndAlso Not Double.IsNaN(Di) Then
                     Dim dr As Double = Math.Sign(ri) * Math.Sqrt(Di)
                     If useWeights Then dr *= Math.Sqrt(wi)
@@ -2201,6 +2543,26 @@ Public Class GEE
             Next
         Next
     End Sub
+
+    Private Function WeightedGeeDevianceContribution(observed As Double, mean As Double) As Double
+        'Use the authoritative family primitive ordinarily. Only the new weighted
+        'NB2 near-equality evaluation needs a cancellation-free numerical form of
+        'that SAME deviance; ordinary GLM/NB2 and all unit-weight GEE stay unchanged.
+        If Not pHasNonUnitWeights OrElse pFamily.GetType() IsNot GetType(Global.BESHStatNG.Core.regression.NegativeBinomial) OrElse mean <= 0.0 OrElse observed < 0.0 Then Return pFamily.residDev_(observed, mean)
+        Dim alpha As Double = pFamily.pdAlpha, relative As Double = (observed - mean) / mean
+        If Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(alpha) OrElse alpha <= 0.0 OrElse Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(relative) OrElse Math.Abs(relative) > 0.01 Then Return pFamily.residDev_(observed, mean)
+        Dim denominator As Double = 1.0 + alpha * mean, theta As Double = alpha * mean / denominator
+        If Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(denominator) Then Return pFamily.residDev_(observed, mean)
+        'D = 2 ∫mean^y (y-t)/V(t) dt. For NB2, expand
+        '1/[(1+u)(1+theta*u)]. The retained 12 terms have relative
+        'remainder < 2e-25 for |relative|<=.01 and 0<=theta<1.
+        Dim power As Double = relative * relative, thetaPower As Double = 1.0, geometric As Double = 1.0, sum As Double = 0.0
+        For k As Integer = 0 To 11
+            sum += geometric * power / ((k + 1.0) * (k + 2.0))
+            power *= -relative : thetaPower *= theta : geometric += thetaPower
+        Next
+        Return (2.0 * mean / denominator) * sum
+    End Function
 
     ''' <summary>
     ''' Returns the scale parameter <c>φ</c> to use for scaled residuals, matching <see cref="EstimateScale"/> conventions.

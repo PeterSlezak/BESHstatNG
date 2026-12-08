@@ -40,5 +40,6 @@
 
   <ItemGroup>
     <None Update="TestData\GamesHowellReferences\*" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="TestData\GeeWeightedReferences\*" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

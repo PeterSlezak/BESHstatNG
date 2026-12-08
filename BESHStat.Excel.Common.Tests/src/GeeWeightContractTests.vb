@@ -13,7 +13,8 @@ Imports Microsoft.VisualStudio.TestTools.UnitTesting
 Public Class GeeWeightContractTests
     Public Property TestContext As TestContext
     ' Frozen independent scalar budgets: arithmetic fit/covariance 2e-10 absolute;
-    ' neither weighted GEE nor an intercept-off model is requested by these tests.
+    ' Historical test identities are retained; prospective weighting is independently
+    ' checked against exact rational score/bread/sandwich algebra.
     Private Const Budget As Double = 0.0000000002
 
     Private Shared Function Intent(weighted As Boolean, Optional requestedIntercept As Boolean = True) As GeeWorkflowIntent
@@ -139,49 +140,58 @@ Public Class GeeWeightContractTests
         Dim weightedIntent = Intent(True), unweightedIntent = Intent(False)
         Dim fit = weightedIntent.CreateCoreModel(), other = unweightedIntent.CreateCoreModel()
         fit.Fit(False) : other.Fit(False)
-        ' Mean = 28/8. A frequency-weighted mean would instead be 168/36.
-        Assert.AreEqual(3.5, fit.results.Coeffs_est(0), Budget)
-        Assert.IsTrue(Math.Abs(fit.results.Coeffs_est(0) - 168.0 / 36.0) > 1.0)
-        Assert.AreEqual(other.results.Coeffs_est(0), fit.results.Coeffs_est(0), Budget)
-        ' Residual SSE=26; four cluster residual sums are -3,-3,+3,+3.
-        ' phi=26/8; B=8; naive=phi/8; robust=36/64.
-        Assert.AreEqual(3.25, Diagnostic(fit, "Scale"), Budget)
-        Assert.AreEqual(0.40625, fit.GetParameterCovarianceMatrix("naive")(0, 0), Budget)
-        Assert.AreEqual(0.5625, fit.GetParameterCovarianceMatrix("robust")(0, 0), Budget)
-        ' Each two-observation cluster has H=ones(2,2)/8. Solving
-        ' (I-H)r* = r multiplies its residual sum by 4/3; MD=64/64=1.
-        Assert.AreEqual(1.0, fit.GetParameterCovarianceMatrix("biasreduced")(0, 0), Budget)
-        Assert.AreEqual(-13.0, Diagnostic(fit, "Quasi Likelihood"), Budget)
-        Assert.AreEqual(28.0, Diagnostic(fit, "QICu"), Budget)
-        Assert.AreEqual(35.0, Diagnostic(fit, "QIC"), Budget)
-        For Each name In {"naive", "robust", "biasreduced"}
-            Assert.AreEqual(other.GetParameterCovarianceMatrix(name)(0, 0), fit.GetParameterCovarianceMatrix(name)(0, 0), Budget, name)
-        Next
-        For Each label In {"Scale", "Quasi Likelihood", "QICu", "QIC"}
-            Assert.AreEqual(Diagnostic(other, label), Diagnostic(fit, label), Budget, label)
-        Next
+        ' Historical method name retained; nonunit case weights now enter the fitted score.
+        ' Exact independent fractions: sumw=36, beta=14/3, phi=17/9.
+        Assert.AreEqual(14.0 / 3.0, fit.results.Coeffs_est(0), Budget)
+        Assert.AreEqual(17.0 / 9.0, Diagnostic(fit, "Scale"), Budget)
+        Assert.AreEqual(1105.0 / 2916.0, fit.GetParameterCovarianceMatrix("naive")(0, 0), Budget)
+        Assert.AreEqual(64.0 / 729.0, fit.GetParameterCovarianceMatrix("robust")(0, 0), Budget)
+        Assert.AreEqual(12448.0 / 65025.0, fit.GetParameterCovarianceMatrix("biasreduced")(0, 0), Budget)
+        Assert.AreEqual(-34.0, Diagnostic(fit, "Quasi Likelihood"), Budget)
+        Assert.IsTrue(Double.IsNaN(Diagnostic(fit, "QIC")))
+        Assert.IsTrue(Double.IsNaN(Diagnostic(fit, "QICu")))
+        Assert.IsTrue(fit.Diagnostics.Any(Function(message) message.Contains("Weighted QIC/QICu are unavailable")))
+        ' Omitted weights retain every accepted unweighted scalar anchor.
+        Assert.AreEqual(3.5, other.results.Coeffs_est(0), Budget)
+        Assert.AreEqual(3.25, Diagnostic(other, "Scale"), Budget)
+        Assert.AreEqual(0.40625, other.GetParameterCovarianceMatrix("naive")(0, 0), Budget)
+        Assert.AreEqual(0.5625, other.GetParameterCovarianceMatrix("robust")(0, 0), Budget)
+        Assert.AreEqual(1.0, other.GetParameterCovarianceMatrix("biasreduced")(0, 0), Budget)
+        Assert.AreEqual(-13.0, Diagnostic(other, "Quasi Likelihood"), Budget)
+        Assert.AreEqual(28.0, Diagnostic(other, "QICu"), Budget)
+        Assert.AreEqual(35.0, Diagnostic(other, "QIC"), Budget)
         CollectionAssert.AreEqual(New Double() {1, 1, 1, 1, 8, 8, 8, 8}, fit.ObservationWeights)
         CollectionAssert.AreEqual(New Double() {1, 1, 1, 1, 1, 1, 1, 1}, other.ObservationWeights)
     End Sub
 
     <TestMethod>
     Public Sub TypedReportPreservesWeightAndImplicitInterceptDiagnosticsWithRowIdentity()
-        Dim intentValue = Intent(True, requestedIntercept:=False), fit = intentValue.CreateCoreModel()
+        ' Historical method identity retained. Empty predictor-only requests are rejected.
+        Dim emptyIntent = Intent(True, requestedIntercept:=False)
+        Assert.IsFalse(emptyIntent.Validation.IsValid)
+        Assert.IsFalse(emptyIntent.EffectiveIntercept)
+        Assert.AreEqual(0, emptyIntent.ExpectedParameterCount)
+        Assert.IsTrue(emptyIntent.Validation.Diagnostics.Any(Function(d) d.Code = "gee.design.empty" AndAlso d.Blocking))
+        Assert.ThrowsException(Of ArgumentException)(Sub() emptyIntent.CreateCoreModel())
+        Dim intentValue = Intent(True), fit = intentValue.CreateCoreModel()
         Assert.IsTrue(intentValue.Validation.IsValid)
         Assert.IsTrue(intentValue.EffectiveIntercept)
-        Assert.IsFalse(intentValue.WeightsEnterEstimatingEquations)
+        Assert.IsTrue(intentValue.WeightsEnterEstimatingEquations)
         Assert.AreEqual(1, intentValue.ExpectedParameterCount)
         fit.Fit(False)
-        Assert.AreEqual(3.5, fit.results.Coeffs_est(0), Budget)
-        Dim report = GeeReportPolicy.Compose(intentValue, fit.wrapResults(), fit.PredictedResponses,
-            fit.AllResiduals, fit.ObservedResponses, fit.ObservationWeights, fit.WorkingCorrelationMatrix)
+        Assert.AreEqual(14.0 / 3.0, fit.results.Coeffs_est(0), Budget)
+        Dim report = GeeReportPolicy.ComposeFromCore(intentValue, fit)
         For Each code In {"gee.weights.estimating-equations", "gee.intercept.implicit"}
-            Assert.IsTrue(intentValue.Validation.Diagnostics.Any(Function(d) d.Code = code AndAlso Not d.Blocking), code)
-            Assert.IsTrue(report.Document.Warnings.Any(Function(w) w.Code = code AndAlso w.Message.Length > 0), code)
+            Assert.IsFalse(intentValue.Validation.Diagnostics.Any(Function(d) d.Code = code), code)
+            Assert.IsFalse(report.Document.Warnings.Any(Function(w) w.Code = code), code)
         Next
+        Assert.IsTrue(report.Document.Warnings.Any(Function(w) w.Code = "gee.fit.diagnostic" AndAlso w.Message.Contains("Weighted QIC/QICu are unavailable")))
         CollectionAssert.AreEqual(intentValue.MeanRequest.Primary.RowIds, report.Rows.RowIds)
         CollectionAssert.AreEqual(fit.ObservationWeights, report.ObservationWeights)
-        GeeWorkflowPolicyTests.SameTables(fit.wrapResults(), report.LegacyTables())
+        Dim original = fit.wrapResults(), legacy = report.LegacyTables()
+        Assert.AreEqual(original.Count + 1, legacy.Count)
+        GeeWorkflowPolicyTests.SameTables(original, legacy.Take(original.Count).ToList())
+        Assert.IsTrue(legacy.Last().ToOutputModel().Values.Cast(Of Object)().Any(Function(value) TypeOf value Is String AndAlso CStr(value).Contains("Weighted QIC/QICu are unavailable")))
         Dim returnedWeights = report.ObservationWeights : returnedWeights(0) = -99
         Assert.AreEqual(1.0, report.ObservationWeights(0))
     End Sub
@@ -200,9 +210,10 @@ Public Class GeeWeightContractTests
             Assert.AreEqual(unweightedDeviance(i) * weightRoot, fit.DevianceResiduals(i), Budget)
             Assert.AreEqual(unweightedWorking(i) * weightRoot, fit.WorkingResiduals(i), Budget)
         Next
-        Assert.AreEqual(3.5, fit.results.Coeffs_est(0), Budget)
+        Assert.AreEqual(14.0 / 3.0, fit.results.Coeffs_est(0), Budget)
         Assert.AreEqual(scale, Diagnostic(fit, "Scale"), Budget)
-        Assert.AreEqual(qic, Diagnostic(fit, "QIC"), Budget)
+        Assert.IsTrue(Double.IsNaN(qic))
+        Assert.IsTrue(Double.IsNaN(Diagnostic(fit, "QIC")))
         fit.Residuals()
         CollectionAssert.AreEqual(unweightedRaw, fit.RawResiduals)
         CollectionAssert.AreEqual(unweightedPearson, fit.PearsonResiduals)

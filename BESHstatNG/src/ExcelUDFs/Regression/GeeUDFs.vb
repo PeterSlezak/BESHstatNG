@@ -35,7 +35,7 @@ Namespace WorksheetFunctions
     ''' Supported working structures include independence, exchangeable correlation, autoregressive correlation, Toeplitz lag correlation, And an unstructured correlation matrix.
     ''' </para>
     ''' <para>
-    ''' The fitted coefficients solve the estimating equations
+    ''' For omitted or unit case weights, the fitted coefficients solve the estimating equations
     ''' <c>Σ_i D_i' V_i^{-1} (y_i - μ_i) = 0</c>,
     ''' where <c>D_i = ∂μ_i/∂β</c>.
     ''' Estimation alternates between updating the mean parameters and updating the working association parameters.
@@ -49,7 +49,7 @@ Namespace WorksheetFunctions
     ''' </para>
     ''' <para>
     ''' Predictor formulas reuse the same regression-formula infrastructure as the generalized linear-model UDFs.
-    ''' The estimator always includes an intercept in the mean model, so categorical expansions omit a reference level accordingly.
+    ''' The intercept is included by default. GEE-only RHS '0 + A' or 'A - 1' removes it; categorical expansions then retain all fitted levels.
     ''' </para>
     ''' </remarks>
     Public Module GEEUDFs
@@ -71,6 +71,8 @@ Namespace WorksheetFunctions
             Public Property OmitCategoricalReference As Boolean
             Public Property HasOffset As Boolean
             Public Property HasWeights As Boolean
+            Public Property IncludeIntercept As Boolean = True
+            Public Property AdmissionDiagnostics As String()
             Public Property HasTime As Boolean
             Public Property FittedDesign As Double(,)
             Public Property FittedTimeValues As Double()
@@ -142,9 +144,9 @@ Namespace WorksheetFunctions
         ''' <param name="stdErrType">
         ''' Covariance estimator used for coefficient standard errors.
         ''' Accepted values are <c>robust</c> (default), <c>naive</c>, and <c>bias reduced</c>.
-        ''' The robust option returns the sandwich covariance
+        ''' With omitted or unit weights the robust option returns the sandwich covariance
         ''' <c>B^{-1} C B^{-1}</c>,
-        ''' while the naive option returns the model-based covariance
+        ''' while the default unweighted naive option returns the model-based covariance
         ''' <c>φ B^{-1}</c>.
         ''' </param>
         ''' <param name="offset">
@@ -155,12 +157,13 @@ Namespace WorksheetFunctions
         ''' </param>
         ''' <param name="weights">
         ''' Optional nonnegative case weights (single column), retained in response-row order.
-        ''' The current GEE fit, independence reference, scale and QIC do not use these weights.
-        ''' Post-fit classification may use them; the worksheet residual query is unweighted.
+        ''' Finite positive case weights enter the score as D' V^-1 W (y-mu); zero-weight rows are excluded before design and cluster construction.
+        ''' Nonunit weights support Independence and Exchangeable; weighted QIC/QICu are unavailable. Classification uses case weights separately; residual queries default to raw unweighted definitions.
         ''' </param>
         ''' <param name="formula">
         ''' Optional right-hand-side formula used to expand the raw predictor matrix before fitting.
         ''' If omitted or blank, all raw predictor columns are included as continuous main effects.
+        ''' Use RHS <c>0 + A</c> or <c>A - 1</c> for no intercept, and <c>1</c> for an intercept-only model.
         ''' Formula expansion can create transformed terms, continuous-continuous interactions, categorical indicators, categorical-continuous interactions, and categorical-categorical interactions while preserving a consistent design for prediction.
         ''' </param>
         ''' <param name="formulaAddressing">
@@ -190,7 +193,7 @@ Namespace WorksheetFunctions
         ''' </param>
         ''' <param name="startParams">
         ''' Optional starting values for the mean-model coefficients, supplied as a one-row/one-column range or a comma/space-separated text list.
-        ''' The intercept starting value must be first, followed by the predictor coefficients in the expanded design-matrix order.
+        ''' When included, the intercept starting value is first; otherwise supply only predictor coefficients in expanded design order.
         ''' </param>
         ''' <returns>
         ''' A text handle identifying the fitted model within the current Excel session.
@@ -200,7 +203,7 @@ Namespace WorksheetFunctions
         ''' <para>
         ''' This function fits the population-averaged model defined by
         ''' <c>g(μ_ij)=β_0+x_ij'β+o_ij</c>
-        ''' together with the estimating equations
+        ''' together with the default omitted/unit-weight estimating equations
         ''' <c>Σ_i D_i'V_i^{-1}(y_i-μ_i)=0</c>.
         ''' The family determines <c>A_i</c>, the working-correlation structure determines <c>R_i(α)</c>, and the selected covariance type determines how standard errors are reported.
         ''' </para>
@@ -210,12 +213,25 @@ Namespace WorksheetFunctions
         ''' Convergence is judged from the largest absolute or relative coefficient change across iterations.
         ''' </para>
         ''' <para>
+        ''' For nonunit case weights define <c>K_i = D_i' V0_i^{-1} W_i</c>,
+        ''' <c>B = sum_i K_i D_i</c>, and <c>s_i = K_i (y_i-mu_i)</c>, where V0 omits the common scale.
+        ''' The coefficient score is <c>sum_i s_i = 0</c>; B need not be symmetric.
+        ''' Robust covariance is <c>B^{-1} (sum_i s_i s_i') B^{-T}</c>.
+        ''' Model-based covariance assumes actual residual covariance <c>Sigma_i = phi V0_i</c> and is
+        ''' <c>B^{-1} (sum_i K_i Sigma_i K_i') B^{-T}</c>; it is not the frequency-weight naive inverse.
+        ''' Bias reduction solves <c>(I-D_i B^{-1} K_i) a_i = y_i-mu_i</c> before forming adjusted cluster scores.
+        ''' A failed/rank-deficient inference solve is unavailable; no ridge covariance is manufactured.
+        ''' Nonunit weights currently support Independence and Exchangeable. Weighted QL is available;
+        ''' weighted QIC/QICu are unavailable and their diagnostic values are NaN.
+        ''' </para>
+        ''' <para>
         ''' The returned coefficients are marginal, not cluster-specific.
         ''' For example, under a Binomial-logit GEE, exponentiating a slope yields a marginal odds ratio;
         ''' under a log link, exponentiating a slope yields a multiplicative effect on the marginal mean.
         ''' </para>
         ''' <para>
-        ''' Rows containing invalid or non-finite values in the response, predictors, time variable, offset, or weights are removed before fitting.
+        ''' Acquisition excludes rows with missing, nonnumeric or non-finite required values rather than imputing them.
+        ''' Negative finite case weights are rejected. Zero-weight rows are excluded before categorical coding and effective cluster construction.
         ''' Clusters are then sorted internally, and observations within each cluster are ordered by the supplied time variable when one is provided.
         ''' </para>
         ''' <para>
@@ -266,8 +282,10 @@ Namespace WorksheetFunctions
                     Return ExcelError.ExcelErrorValue
                 End If
 
-                Dim formulaText As String = AsString(formula)
-                If String.IsNullOrWhiteSpace(formulaText) Then formulaText = Nothing
+                imported.ExcludeZeroWeightRows()
+                Dim formulaText As String = Nothing, includeIntercept As Boolean, interceptOnly As Boolean, formulaError As String = Nothing
+                If Not GeeFormulaPolicy.TryParseIntercept(AsString(formula), formulaText, includeIntercept, interceptOnly, formulaError) Then Return "#VALUE! " & formulaError
+                If imported.nCols = 1 AndAlso String.IsNullOrWhiteSpace(formulaText) Then interceptOnly = True
 
                 Dim addressingMode As String = Global.BESHStatNG.UdfDataImport.GetFormulaAddressingMode(formulaAddressing, "relative")
                 Dim allowRelativeColumnLetters As Boolean = False
@@ -293,7 +311,16 @@ Namespace WorksheetFunctions
 
                 Dim designBuild As RegressionFormulaRegressionDataBuildResult = Nothing
                 Dim designErr As String = Nothing
-                If Not RegressionFormulaDesignService.TryBuildExpandedRegressionDataMatrixFromFormula(raw:=imported,
+                If interceptOnly Then
+                    Dim response(imported.nRows - 1, 0) As Double
+                    For i = 0 To imported.nRows - 1 : response(i, 0) = CDbl(imported.FinalData(i, 0)) : Next
+                    designBuild = New RegressionFormulaRegressionDataBuildResult With {
+                        .RegressionDataMatrix = response, .RegressionDataVarNames = {imported.varNames(0)},
+                        .ExpandedPredictorNames = Array.Empty(Of String)(), .FullRawPredictorNames = Array.Empty(Of String)(),
+                        .FullRawPredictorKeys = Array.Empty(Of String)(), .FullRawPredictorAbsoluteLetters = Array.Empty(Of String)(),
+                        .RequiredRawPredictorNames = Array.Empty(Of String)(), .RequiredRawPredictorKeys = Array.Empty(Of String)(),
+                        .DesignSpec = New RegressionFormulaDesignSpec()}
+                ElseIf Not RegressionFormulaDesignService.TryBuildExpandedRegressionDataMatrixFromFormula(raw:=imported,
                                                                                                      yKey:=imported.varNames(0),
                                                                                                      result:=designBuild,
                                                                                                      errorMessage:=designErr,
@@ -302,7 +329,7 @@ Namespace WorksheetFunctions
                                                                                                      allowRelativeColumnLetters:=allowRelativeColumnLetters,
                                                                                                      allowAbsoluteColumnLetters:=allowAbsoluteColumnLetters,
                                                                                                      allowQuotedVariableNames:=allowQuotedVariableNames,
-                                                                                                     omitCategoricalReference:=True) Then
+                                                                                                     omitCategoricalReference:=includeIntercept) Then
                     Return ExcelError.ExcelErrorValue
                 End If
 
@@ -370,8 +397,8 @@ Namespace WorksheetFunctions
                 Global.BESHStatNG.Excel.Common.GeeWorkflowPolicy.ConfigureUdfFit(mdl,
                     New Global.BESHStatNG.Excel.Common.RegressionOptions With {.Alpha = alphaValue, .MaximumIterations = maxIterValue, .Epsilon = tolValue,
                         .Residuals = False, .IterationDetails = False}, New Global.BESHStatNG.Excel.Common.GeeWorkflowOptions With {.UseP = usePValue})
-                mdl.data(fitData,
-                         fitCluster,
+                mdl.SetDataWithDesign(fitData,
+                         fitCluster, includeIntercept,
                          rowIds,
                          fitOffset,
                          fitWeights,
@@ -385,7 +412,7 @@ Namespace WorksheetFunctions
                 Dim parsedStartParams() As Double = Nothing
                 If Not IsMissingArg(startParams) Then
                     If Not Global.BESHStatNG.UdfDataImport.TryGetLooseNumericVector(startParams, parsedStartParams) Then Return ExcelError.ExcelErrorValue
-                    If parsedStartParams Is Nothing OrElse parsedStartParams.Length <> fitVarNames.Length Then Return ExcelError.ExcelErrorNum
+                    If parsedStartParams Is Nothing OrElse parsedStartParams.Length <> GeeWorkflowPolicy.ExpandedParameterCount(fitData, includeIntercept) Then Return ExcelError.ExcelErrorNum
                     mdl.startParams = parsedStartParams
                 End If
 
@@ -408,11 +435,13 @@ Namespace WorksheetFunctions
                     .RequiredRawVarNames = Global.BESHStatNG.Excel.Common.UdfScalarUtilitiesMetadata.CloneStringArray(If(designBuild.RequiredRawPredictorNames, New String() {})),
                     .RequiredRawPredictorKeys = Global.BESHStatNG.Excel.Common.UdfScalarUtilitiesMetadata.CloneStringArray(If(designBuild.RequiredRawPredictorKeys, New String() {})),
                     .DesignSpec = designBuild.DesignSpec,
-                    .OmitCategoricalReference = True,
+                    .OmitCategoricalReference = includeIntercept,
+                    .IncludeIntercept = includeIntercept,
+                    .AdmissionDiagnostics = {"Admitted observations: " & imported.AdmittedObservationCount.ToString(CultureInfo.InvariantCulture) & "; effective observations: " & imported.nRows.ToString(CultureInfo.InvariantCulture) & "; zero-weight rows excluded: " & imported.ExcludedZeroWeightRowIds.Length.ToString(CultureInfo.InvariantCulture) & "."},
                     .HasOffset = (fitOffset IsNot Nothing),
                     .HasWeights = (fitWeights IsNot Nothing),
                     .HasTime = imported.bTime,
-                    .FittedDesign = Global.BESHStatNG.Core.WorksheetCompatibility.UdfNumericPreparation.BuildGeeFittedDesignWithIntercept(fitData),
+                    .FittedDesign = Global.BESHStatNG.Core.WorksheetCompatibility.UdfNumericPreparation.BuildGeeFittedDesign(fitData, includeIntercept),
  .FittedTimeValues = Global.BESHStatNG.Core.WorksheetCompatibility.UdfNumericPreparation.CloneDoubleArray(fitTime),
                     .ClusterVarName = imported.ClusterIdVarName,
                     .FamilyName = fam.ToString(),
@@ -483,9 +512,9 @@ Namespace WorksheetFunctions
                 If beta Is Nothing OrElse se Is Nothing Then Return ExcelError.ExcelErrorNA
                 If beta.Length <> se.Length Then Return ExcelError.ExcelErrorNA
 
-                Dim names() As String = Global.BESHStatNG.Excel.Common.GEEUDFsMetadata.BuildParameterNames(h.VarNames, beta.Length)
+                Dim names() As String = Global.BESHStatNG.Excel.Common.GEEUDFsMetadata.BuildParameterNames(h.VarNames, beta.Length, h.IncludeIntercept)
                 Dim hdr As Boolean = GetOptionalBool(includeHeader, True)
-                Dim out As Object(,) = Global.BESHStatNG.Excel.Common.UdfCoxGeeReportPreparation.BuildGeeSummaryTable(beta, se, names, hdr, alphaValue)
+                Dim out As Object(,) = Global.BESHStatNG.Excel.Common.UdfCoxGeeReportPreparation.BuildGeeSummaryTable(beta, se, names, hdr, alphaValue, h.IncludeIntercept)
 
                 Return PreparePValueTableForUdf(out, 6)
 
@@ -547,7 +576,7 @@ Namespace WorksheetFunctions
                 out(r, 2) = ""
                 out(r, 3) = ""
 
-                Return PreparePValueTableForUdf(out, 4)
+                Return PreparePValueTableForUdf(UdfCoxGeeReportPreparation.AppendGeeDiagnostics(out, h.Model.Diagnostics.Concat(If(h.AdmissionDiagnostics, Array.Empty(Of String)()))), 4)
 
             Catch ex As Exception
                 Return LoggedUdfExceptionText("BESH.REGR.GEE_TESTS", ex)
@@ -631,7 +660,7 @@ Namespace WorksheetFunctions
         ''' <c>B = Σ_i D_i' V_i^{-1} D_i</c>
         ''' and
         ''' <c>u_i = D_i' V_i^{-1} (y_i - μ_i)</c>.
-        ''' Then the main covariance estimators reported for generalized estimating equations are:
+        ''' With omitted or unit weights the main covariance estimators are:
         ''' </para>
         ''' <para>
         ''' <b>Naive / model-based:</b>
@@ -650,6 +679,18 @@ Namespace WorksheetFunctions
         ''' Therefore:
         ''' the square root of each diagonal entry equals the corresponding coefficient standard error,
         ''' and the off-diagonal terms quantify the joint sampling dependence between coefficient estimators.
+        ''' </para>
+        ''' <para>
+        ''' For nonunit case weights define <c>K_i = D_i' V0_i^{-1} W_i</c>,
+        ''' <c>B = sum_i K_i D_i</c>, and <c>s_i = K_i (y_i-mu_i)</c>, where V0 omits the common scale.
+        ''' The coefficient score is <c>sum_i s_i = 0</c>; B need not be symmetric.
+        ''' Robust covariance is <c>B^{-1} (sum_i s_i s_i') B^{-T}</c>.
+        ''' Model-based covariance assumes actual residual covariance <c>Sigma_i = phi V0_i</c> and is
+        ''' <c>B^{-1} (sum_i K_i Sigma_i K_i') B^{-T}</c>; it is not the frequency-weight naive inverse.
+        ''' Bias reduction solves <c>(I-D_i B^{-1} K_i) a_i = y_i-mu_i</c> before forming adjusted cluster scores.
+        ''' A failed/rank-deficient inference solve is unavailable; no ridge covariance is manufactured.
+        ''' Nonunit weights currently support Independence and Exchangeable. Weighted QL is available;
+        ''' weighted QIC/QICu are unavailable and their diagnostic values are NaN.
         ''' </para>
         ''' <para>
         ''' The matrix is on the linear-predictor coefficient scale.
@@ -682,7 +723,7 @@ Namespace WorksheetFunctions
                 Dim mat(,) As Double = h.Model.GetParameterCovarianceMatrix(covName)
                 If mat Is Nothing Then Return ExcelError.ExcelErrorNA
 
-                Dim names() As String = Global.BESHStatNG.Excel.Common.GEEUDFsMetadata.BuildParameterNames(h.VarNames, mat.GetLength(0))
+                Dim names() As String = Global.BESHStatNG.Excel.Common.GEEUDFsMetadata.BuildParameterNames(h.VarNames, mat.GetLength(0), h.IncludeIntercept)
                 Dim hdr As Boolean = GetOptionalBool(includeHeader, True)
 
                 Return BuildLabeledMatrixOutput(mat, names, names, hdr)
@@ -846,6 +887,7 @@ Namespace WorksheetFunctions
                 Dim expandedX(,) As Double = Nothing
 
                 If rawPredictorKeys.Length < 1 Then
+                    If Not h.IncludeIntercept Then Return ExcelError.ExcelErrorValue
                     If Not Global.BESHStatNG.UdfDataImport.TryGetInterceptOnlyPredictionInputs(newOffset, h.HasOffset, nRows, offsetVals) Then
                         Return ExcelError.ExcelErrorValue
                     End If
@@ -873,7 +915,7 @@ Namespace WorksheetFunctions
                 Dim out As Object(,) = Global.BESHStatNG.Excel.Common.UdfCoxGeeReportPreparation.CreateGeePredictionTable(nRows, hdr, r0)
 
                 For i As Integer = 0 To nRows - 1
-                    Dim eta As Double = Global.BESHStatNG.Core.WorksheetCompatibility.UdfNumericPreparation.ComputeLinearPredictor(expandedX, i, beta, True, offsetVals)
+                    Dim eta As Double = Global.BESHStatNG.Core.WorksheetCompatibility.UdfNumericPreparation.ComputeLinearPredictor(expandedX, i, beta, h.IncludeIntercept, offsetVals)
                     Dim mu As Double = h.LinkObject.inverse(eta)
 
                     out(r0 + i, 0) = SafeExcelNumber(mu)
@@ -1240,7 +1282,7 @@ Namespace WorksheetFunctions
                 End If
 
                 Dim responseScale As Boolean = ParseGeeLsmEstimateScale(scale)
-                Dim parameterNames() As String = Global.BESHStatNG.Excel.Common.GEEUDFsMetadata.BuildParameterNames(h.VarNames, beta.Length)
+                Dim parameterNames() As String = Global.BESHStatNG.Excel.Common.GEEUDFsMetadata.BuildParameterNames(h.VarNames, beta.Length, h.IncludeIntercept)
 
                 If h.FittedDesign Is Nothing OrElse h.FittedDesign.GetLength(1) <> beta.Length Then
                     Return "BESH.REGR.GEE_LSMESTIMATE error: the fit does not contain usable fitted design rows and names."

@@ -33,8 +33,8 @@ Public NotInheritable Class WindowsGeeWorkflowAdapter
         Dim mean As New RegressionRequest(RegressionAnalysisKind.GeneralizedLinearModel, response, primary, meanOptions,
             If(raw.bOffset, New RegressionVector(raw.OffsetVarName, raw.OffsetData, raw.RowIds), Nothing),
             If(raw.bWeights, New RegressionVector(raw.WeightVarName, raw.WeightData, raw.RowIds), Nothing))
-        Return GeeWorkflowPolicy.Project(mean, New GeeClusterVector(raw.ClusterIdVarName, raw.ClusterIdData, raw.RowIds),
-            If(raw.bTime, New RegressionVector(raw.TimeVarName, raw.TimeData, raw.RowIds), Nothing), options)
+        Return GeeWorkflowPolicy.ProjectWithAdmission(mean, New GeeClusterVector(raw.ClusterIdVarName, raw.ClusterIdData, raw.RowIds),
+            If(raw.bTime, New RegressionVector(raw.TimeVarName, raw.TimeData, raw.RowIds), Nothing), options, raw.AdmittedObservationCount, raw.ExcludedZeroWeightRowIds)
     End Function
     ''' <summary>C12-NATIVE-CLASSIFICATION-01: quarantine the original post-fit selected-family
     ''' behavior in Windows. Common GEE classification correctly uses the fitted family.

@@ -84,6 +84,15 @@ Imports BESHStatNG.Core
             Return labels
         End Function
 
+        Public Shared Function BuildParameterNames(predictorNames() As String, coefficientCount As Integer, includeIntercept As Boolean) As String()
+            If includeIntercept Then Return BuildParameterNames(predictorNames, coefficientCount)
+            Dim output(coefficientCount - 1) As String
+            For i = 0 To coefficientCount - 1
+                output(i) = If(predictorNames IsNot Nothing AndAlso i < predictorNames.Length, predictorNames(i), "Param" & (i + 1).ToString(CultureInfo.InvariantCulture))
+            Next
+            Return output
+        End Function
+
         Public Shared Function BuildParameterNames(predictorNames() As String, coefficientCount As Integer) As String()
             If coefficientCount < 1 Then Return New String() {}
 

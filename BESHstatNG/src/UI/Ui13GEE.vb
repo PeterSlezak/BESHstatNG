@@ -467,13 +467,12 @@ Public Class Ui13GEE
                                               ByRef fitData(,) As Double,
                                               ByRef fitVarNames() As String)
 
-        'The current GEE engine always includes an intercept internally, so categorical
-        'predictors should always omit their reference level when expanded.
+        'The actual intercept choice controls categorical reference coding.
         RegressionDesignCore.BuildExpandedRegressionDataMatrix(raw:=MyData,
                                                        yKey:=CStr(Me.lbY.Items(0)),
                                                        effectItems:=Me.lbSelectedEffectsList.Items,
                                                        termSpecs:=Me.TermSpecs,
-                                                       omitCategoricalReference:=GeeWorkflowPolicy.OmitCategoricalReference,
+                                                       omitCategoricalReference:=Me.cbIntercept.Checked,
                                                        outData:=fitData,
                                                        outVarNames:=fitVarNames)
     End Sub
@@ -507,7 +506,7 @@ Public Class Ui13GEE
                                 vbNewLine &
                                 $"Expected {expectedCount}, received {vals.Length}." &
                                 vbNewLine &
-                                "Initial value for the intercept should be the first one in the list."
+                                If(Me.cbIntercept.Checked, "Initial value for the intercept should be the first one in the list.", "Provide predictor starts in the displayed expanded-design order.")
 
             setTextBoxProperties(Me.tbInitValues, Color.Red, msg)
             MsgBox(msg, vbExclamation, "Input Error!")
@@ -626,11 +625,12 @@ Public Class Ui13GEE
             Dim fitData(,) As Double = Nothing
             Dim fitVarNames() As String = Nothing
 
+            MyData.ExcludeZeroWeightRows()
             BuildExpandedRegressionInputs(MyData, fitData, fitVarNames)
 
             If bInitialValues Then
-                'GEE currently always includes an intercept internally.
-                Dim expectedCount As Integer = GeeWorkflowPolicy.ExpandedParameterCount(fitData)
+                'Validate starts against the actual expanded coefficient design.
+                Dim expectedCount As Integer = GeeWorkflowPolicy.ExpandedParameterCount(fitData, Me.cbIntercept.Checked)
 
                 If Not ValidateExpandedInitialValuesCount(expectedCount) Then
                     Exit Sub
@@ -663,7 +663,7 @@ Public Class Ui13GEE
             Dim intent = WindowsGeeWorkflowAdapter.Capture(CStr(Me.lbY.Items(0)), MyData, fitData, fitVarNames,
                 RegressionEffectsController.Snapshot(Me.lbSelectedEffectsList, Me.TermSpecs), options, geeOptions,
                 If(bInitialValues, GetNumbersFromStrList(Me.tbInitValues.Text, False), Nothing))
-            'Intent.Validation is diagnostic metadata, not a new Windows strict-refusal gate.
+            If Not intent.Validation.IsValid Then Throw New ArgumentException(String.Join(Environment.NewLine, intent.Validation.Diagnostics.Where(Function(d) d.Blocking).Select(Function(d) d.Message)))
             fitGEE = intent.CreateCoreModel()
 
             fitGEE.Fit(bInitialValues, progress:=New AppInfrastructure.WinFormsProgressReporter(Me.ProgressBar1, Me.lblProgress))
@@ -736,8 +736,7 @@ Public Class Ui13GEE
             'Create new worksheet in workbook. It will automaticaly be an activesheet
             'We need to start new writer to start writing on this new sheet
             Dim res = fitGEE.wrapResults()
-            Dim report = Global.BESHStatNG.Excel.Common.GeeReportPolicy.Compose(intent, res, corePredictions, residualValues,
-                fitGEE.ObservedResponses(), fitGEE.ObservationWeights(), fitGEE.WorkingCorrelationMatrix)
+            Dim report = Global.BESHStatNG.Excel.Common.GeeReportPolicy.ComposeFromCore(intent, fitGEE)
             res = report.LegacyTables()
             WriteRes = New ExcelDnaResultWriter
             AppGlobals.app.ActiveWorkbook.Worksheets.Add()

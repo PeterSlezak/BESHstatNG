@@ -44,6 +44,39 @@ Public Class geeData
         Me.bTime = False
     End Sub
 
+    Private _admittedObservationCount As Integer
+    Private _excludedZeroWeightRowIds As Integer() = Array.Empty(Of Integer)()
+    Public ReadOnly Property AdmittedObservationCount As Integer
+        Get
+            Return _admittedObservationCount
+        End Get
+    End Property
+    Public ReadOnly Property ExcludedZeroWeightRowIds As Integer()
+        Get
+            Return DirectCast(_excludedZeroWeightRowIds.Clone(), Integer())
+        End Get
+    End Property
+
+    ''' <summary>GEE-only admission before categorical design expansion. Zero weights are excluded, not replicated or imputed.</summary>
+    Public Sub ExcludeZeroWeightRows()
+        If Not bWeights Then Return
+        If WeightData Is Nothing OrElse WeightData.Length <> nRows OrElse RowIds Is Nothing OrElse RowIds.Length <> nRows Then Throw New ArgumentException("gee.weights.alignment: Weights and source rows must align.")
+        Dim keep As New Dictionary(Of Integer, Integer), excluded As New List(Of Integer)
+        For i As Integer = 0 To nRows - 1
+            Dim w = WeightData(i)
+            If Double.IsNaN(w) OrElse Double.IsInfinity(w) OrElse w < 0 Then Throw New ArgumentException("gee.weights.value: Case weights must be finite and nonnegative; positive rows enter fitting.")
+            If w = 0 Then
+                excluded.Add(RowIds(i))
+            Else
+                keep.Add(i, RowIds(i))
+            End If
+        Next
+        If excluded.Count = 0 Then Return
+        If keep.Count = 0 Then Throw New ArgumentException("gee.weights.empty: No positive-weight observations remain.")
+        _excludedZeroWeightRowIds = excluded.ToArray()
+        SubsetByRowIdValues(keep)
+    End Sub
+
     Public Overrides Sub SubsetByRowIdValues(rIds As Dictionary(Of Integer, Integer))
         Me.FinalData = RowArrayUtilities.SubsetRowsByIds(Me.FinalData, rIds.Keys)
         Me.ClusterIdData = RowArrayUtilities.SubsetItemsByIds(Me.ClusterIdData, rIds.Keys)
@@ -65,6 +98,8 @@ Public Class geeData
     End Sub
 
     Protected Overrides Sub OnDataImported()
+        _admittedObservationCount = nRows
+        _excludedZeroWeightRowIds = Array.Empty(Of Integer)()
         If Me.bZeroValid OrElse Me.FinalData Is Nothing Then Return
         FinalizeGeeImport()
     End Sub

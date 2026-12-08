@@ -96,13 +96,23 @@ Public Class GeeWorkflowSemanticTests
     Public Sub CorrelationCovarianceUsePAndWeightsRetainActualCoreSemantics()
         Dim r = GeeWorkflowPolicyTests.Request("Gaussian|Identity|Exchangable|Robust|time"), o = r.Options : o.UseP = True
         Dim intent = GeeWorkflowPolicy.Project(r.MeanRequest, r.Cluster, r.Time, o), fit = intent.CreateCoreModel()
+        ' Scientific successor uses a tighter requested solver tolerance, frozen before candidate comparison.
+        fit.settingInputs(0.1, 200, 0.000000000001R, True)
         fit.Fit(False) : Assert.IsTrue(fit.UseP)
+        Assert.AreEqual(2.0938675456623037R, fit.results.Coeffs_est(0), 0.0000000001R)
+        Assert.AreEqual(0.2976393878852652R, fit.results.Coeffs_est(1), 0.0000000001R)
         Dim mean = r.MeanRequest
         Dim unweighted As New RegressionRequest(mean.Kind, mean.ResponseKey, mean.Primary, mean.Options, mean.Offset, Nothing)
         Dim noWeights = GeeWorkflowPolicy.Project(unweighted, r.Cluster, r.Time, r.Options), baseline = r.CreateCoreModel(), other = noWeights.CreateCoreModel()
+        baseline.settingInputs(0.1, 200, 0.000000000001R, False)
+        other.settingInputs(0.1, 200, 0.000000000001R, False)
         baseline.Fit(False) : other.Fit(False)
-        CollectionAssert.AreEqual(baseline.results.Coeffs_est, other.results.Coeffs_est)
-        CollectionAssert.AreEqual(baseline.results.Coeffs_SEs, other.results.Coeffs_SEs)
+        ' Full joint weighted score+sqrt-pair association reference, not a conditional check.
+        Assert.AreEqual(2.0933442224721412R, baseline.results.Coeffs_est(0), 0.0000000001R)
+        Assert.AreEqual(0.2983262495723573R, baseline.results.Coeffs_est(1), 0.0000000001R)
+        Assert.AreEqual(Math.Sqrt(0.00004450863145490845R), baseline.results.Coeffs_SEs(0), 0.0000000001R)
+        Assert.AreEqual(Math.Sqrt(0.000051008463071142226R), baseline.results.Coeffs_SEs(1), 0.0000000001R)
+        Assert.IsTrue(Math.Abs(baseline.results.Coeffs_est(0) - other.results.Coeffs_est(0)) > 0.01)
         Assert.AreNotEqual(1.0, baseline.ObservationWeights.Max())
         Assert.IsTrue(other.ObservationWeights.All(Function(v) v = 1))
         For Each se In GeeWorkflowPolicy.StandardErrorNames()
