@@ -114,7 +114,8 @@ Namespace WorksheetFunctions
         ''' </param>
         ''' <param name="time">
         ''' Optional within-cluster ordering variable (single column).
-        ''' When supplied, observations are ordered within each cluster by this variable before fitting.
+        ''' GUI/UDF geeData import orders observations within each cluster by this variable before the Core setter. Direct Core/Common requests retain setter occurrence.
+        ''' Weighted AR uses observed occurrence adjacency rather than numeric gaps; Toeplitz/Unstructured use their sorted global effective label slots/pairs.
         ''' When omitted, the current row order within each cluster is used.
         ''' </param>
         ''' <param name="varNames">
@@ -158,7 +159,7 @@ Namespace WorksheetFunctions
         ''' <param name="weights">
         ''' Optional nonnegative case weights (single column), retained in response-row order.
         ''' Finite positive case weights enter the score as D' V^-1 W (y-mu); zero-weight rows are excluded before design and cluster construction.
-        ''' Nonunit weights support Independence and Exchangeable; weighted QIC/QICu are unavailable. Classification uses case weights separately; residual queries default to raw unweighted definitions.
+        ''' Nonunit weights use the right-weight estimating equations and admitted per-structure association laws for all five built-in working structures. Inspect current root, domain, conditioning and resource diagnostics; implementation is not a universal convergence/inference guarantee. Weighted QIC/QICu are unavailable. Classification uses case weights separately; residual queries default to raw unweighted definitions.
         ''' </param>
         ''' <param name="formula">
         ''' Optional right-hand-side formula used to expand the raw predictor matrix before fitting.
@@ -202,19 +203,22 @@ Namespace WorksheetFunctions
         ''' <remarks>
         ''' <para>
         ''' This function fits the population-averaged model defined by
-        ''' <c>g(μ_ij)=β_0+x_ij'β+o_ij</c>
+        ''' <c>g(μ_ij)=X_effective,ij β+o_ij</c>, with one automatic intercept only when requested,
         ''' together with the default omitted/unit-weight estimating equations
         ''' <c>Σ_i D_i'V_i^{-1}(y_i-μ_i)=0</c>.
         ''' The family determines <c>A_i</c>, the working-correlation structure determines <c>R_i(α)</c>, and the selected covariance type determines how standard errors are reported.
         ''' </para>
         ''' <para>
-        ''' Estimation alternates between updating the mean coefficients using a Fisher-scoring-style linear solve
+        ''' Omitted/unit-weight estimation alternates between updating the mean coefficients using a Fisher-scoring-style linear solve
         ''' and updating the working association parameters from the current standardized residual pattern.
         ''' Omitted/unit-weight fits retain the existing coefficient-change convergence policy.
         ''' Weighted Exchangeable additionally certifies the current score and raw association moment. Its specified Independence or explicit coefficient start with rho0 is primary; a certified primary root is retained.
         ''' Only a classified numerical failure or absent primary certificate permits a bounded safeguarded coupled fallback using declared seeds and the remaining requested controls. The first certified root wins; QL and oracle proximity do not choose a root.
         ''' Multiple valid roots can exist. Inspect the actual route, stop reason and nonconvergence diagnostics; a finite budget does not guarantee convergence or uniqueness.
-        ''' The nonunit independence-reference stage first uses at most 128 scoring attempts, then strict normalized-score Jacobian fallback only with remaining controls.
+        ''' The nonunit automatic independence-reference stage first uses at most 128 scoring attempts, then strict normalized-score Jacobian fallback only with remaining controls.
+        ''' For automatic nonunit starts above 2048 effective rows, a GEE-only nondense family-start/weighted-projection candidate route bypasses the inherited auxiliary GLM n-by-n offset temporary exceeding 32 MiB per array.
+        ''' Projection candidates use the actual p-column design and subtract offset once; only the existing stationary weighted Independence certificate makes a start usable. A seed pseudoinverse does not substitute for strict main/inference solves. Ordinary GLM and omitted/unit resources/seed chronology are unchanged.
+        ''' A valid explicit nonunit coefficient start is used directly without an unused stationary Independence prerequisite, since weighted QIC/QICu are unavailable.
         ''' Weighted Exchangeable bounds auxiliary GLM seed Maxiter to 383 and reference attempts to 384; these are separate from the main 128-primary plus four 64-attempt fallback budget sharing the requested Maxiter+1 allowance.
         ''' Lower requested controls remain effective. Weighted Independence retains its existing requested reference allowance. A failed/cancelled seed stage publishes no trial mean or independence covariance, while an accepted main fit retains its established partial-output policy.
         ''' </para>
@@ -227,13 +231,20 @@ Namespace WorksheetFunctions
         ''' <c>B^{-1} (sum_i K_i Sigma_i K_i') B^{-T}</c>; it is not the frequency-weight naive inverse.
         ''' Bias reduction solves <c>(I-D_i B^{-1} K_i) a_i = y_i-mu_i</c> before forming adjusted cluster scores.
         ''' A failed/rank-deficient inference solve is unavailable; no ridge covariance is manufactured.
-        ''' Nonunit weights currently support Independence and Exchangeable. Weighted QL is available;
+        ''' Nonunit weights support all five built-in structures subject to their domain, root, conditioning and resource availability rules. Finite original-weight QL is available;
         ''' weighted QIC/QICu are unavailable and their diagnostic values are NaN. Compare weighted QL only with identical retained rows, weights, family primitive/additive constants and scale convention.
         ''' Weighted bias reduction evaluates the same general leverage law stably: t_i=(sum other-cluster B_j)^{-1} K_i r_i and a_i=r_i+D_i t_i, with covariance from the scaled influence Gram.
         ''' Strict general leverage/other-cluster solves and reconstructed residual checks remain required. Two tested nonconverged Binomial-Log predictor-only Exchangeable states have unavailable MD under this guard; no all-cases MD guarantee is made.
         ''' Weighted bias reduction remains unavailable above 1024 effective rows per cluster or when its solves are unreliable; already completed raw model/robust covariance remains distinct from this later failure.
         ''' The fitted GEE forces Pearson scale for all families. EstimateScale(False) and residual-specific fixed-family/no-scale routes can use 1 instead and must not be confused with the fitted covariance scale.
-        ''' Weighted AR(1), Toeplitz and Unstructured completion remains pending its specified time/pair/matrix law and independent verification.
+        ''' Weighted AR(1) uses effective observed occurrence positions, ignoring numeric label gaps/repeats; WCORR uses position=1..maximum cluster length.
+        ''' Toeplitz uses global sorted distinct effective label-slot lag, and Unstructured uses those label pairs; without time, synthesized positions provide labels.
+        ''' Repeated mapped labels within a weighted Toeplitz/Unstructured cluster and unidentified required pairs/lags are precise prefit refusals. Sparse UseP cell handling and raw/effective identity-shrink matrices are explicit diagnostics.
+        ''' AR/Toeplitz/Unstructured use a coupled primary from the elected mean start and raw association zero; only a failed or uncertified primary permits declared deterministic fallback, and the first certified root wins.
+        ''' Only exact Gaussian-Identity full-structure fits still uncertified after all four declared coupled routes may try conditional-mean elimination, beta(a)=B(a)^{-1}c(a), then the unchanged raw association equations.
+        ''' Its zero/latest-association seeds use only remaining shared attempts/evaluations/work and still require the original full score/moment/scaled-Jacobian certificate. Cancellation, interruption or exhausted controls never start this extra route; previously certified results return before it.
+        ''' Their bounded coupled primary/fallback shares at most 256 main attempts within requested controls, with a separate 256 automatic seed/reference bound; total unknowns at most 128, T/UN global slots at most 128 and physical pairs at most 2^20. A published algebra-work proxy is not CPU time, exact flops or overall fit cost.
+        ''' Dense AR WCORR above 1024 positions is unavailable without erasing other valid analytic fit fields; default/unit labels and numerical routes remain unchanged.
         ''' </para>
         ''' <para>
         ''' The returned coefficients are marginal, not cluster-specific.
@@ -635,13 +646,17 @@ Namespace WorksheetFunctions
         ''' The interpretation depends on the selected working structure:
         ''' independence returns an identity matrix,
         ''' exchangeable returns a matrix with common off-diagonal correlation,
-        ''' autoregressive returns a banded-decay structure with entries of the form <c>ρ^{|t-s|}</c>,
+        ''' autoregressive returns a positional decay structure with entries of the form <c>ρ^{|j-k|}</c>,
         ''' Toeplitz returns a stationary lag-correlation structure with one fitted parameter per lag,
         ''' and unstructured returns a fully estimated symmetric correlation matrix.
         ''' </para>
         ''' <para>
-        ''' When within-cluster time was supplied at fitting, the row and column labels correspond to the ordered time values used internally by the model.
-        ''' Otherwise a generic sequential labeling is returned.
+        ''' Nonunit-weight built-in AR uses effective within-cluster setter occurrence positions, even when numeric time labels were supplied or repeated.
+        ''' Its displayed axis is position=1 through the maximum effective cluster length; numeric gaps are ignored and excluded observations compress this axis. GUI/UDF import ordering occurs before the Core setter.
+        ''' Weighted Toeplitz uses global sorted distinct effective label-slot lag; Unstructured uses those global label pairs. Their row/column labels are t=label, with synthesized occurrence labels when time is omitted.
+        ''' For repaired weighted Toeplitz/Unstructured requests this function returns the actual effective working matrix, not the raw moment matrix. Raw parameters, raw moments, identity-shrink tau and conditioning/availability remain visible through TESTS and qualified SUMMARY diagnostics.
+        ''' Dense AR output above 1024 positions returns the established unavailable result (#N/A), with a meaningful diagnostic, without erasing other valid analytic fit fields.
+        ''' Omitted/unit-weight requests retain their existing labels and output conventions.
         ''' </para>
         ''' </remarks>
         <ExcelFunction(
@@ -721,7 +736,7 @@ Namespace WorksheetFunctions
         ''' <c>B^{-1} (sum_i K_i Sigma_i K_i') B^{-T}</c>; it is not the frequency-weight naive inverse.
         ''' Bias reduction solves <c>(I-D_i B^{-1} K_i) a_i = y_i-mu_i</c> before forming adjusted cluster scores.
         ''' A failed/rank-deficient inference solve is unavailable; no ridge covariance is manufactured.
-        ''' Nonunit weights currently support Independence and Exchangeable. Weighted QL is available;
+        ''' Nonunit weights support all five built-in structures subject to their domain, root, conditioning and resource availability rules. Finite original-weight QL is available;
         ''' weighted QIC/QICu are unavailable and their diagnostic values are NaN.
         ''' </para>
         ''' <para>

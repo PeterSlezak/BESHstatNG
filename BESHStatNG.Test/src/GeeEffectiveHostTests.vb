@@ -137,12 +137,73 @@ Public Class GeeEffectiveHostTests
 
     <DataTestMethod><DataRow("Autoregressive")><DataRow("Toeplitz")><DataRow("Unstructured")>
     Public Sub UnsupportedWeightedWorksheetAssociationNeverRegistersHandle(correlation As String)
-        Dim y(,) As Object = Nothing, x(,) As Object = Nothing, cluster(,) As Object = Nothing, weights(,) As Object = Nothing, offset(,) As Object = Nothing
-        Inputs(y, x, cluster, weights, offset)
-        Dim before = Cache().Count
-        Dim result = GEEUDFs.GEE_FIT(y, x, cluster, family:="gaussian", link:="identity", weights:=weights, covariance:=correlation, formula:="A - 1")
-        Assert.IsFalse(TypeOf result Is String AndAlso CStr(result).StartsWith("GEE:", StringComparison.Ordinal))
-        Assert.AreEqual(before, Cache().Count)
+        ' Historical method identity retained; D2 positive successors and exact old
+        ' refusal clauses/source preimages are mapped in the private evidence.
+        Dim saved = CultureInfo.CurrentCulture, handle As String = Nothing
+        Try
+            For Each culture In {"", "sk-SK"}
+                CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo(culture)
+                Dim y(,) As Object = Nothing, x(,) As Object = Nothing, cluster(,) As Object = Nothing, weights(,) As Object = Nothing, offset(,) As Object = Nothing
+                Inputs(y, x, cluster, weights, offset)
+                Dim before = Cache().Count
+                ' Keep the exact original request/default controls as an actual route.
+                handle = TryCast(GEEUDFs.GEE_FIT(y, x, cluster, family:="gaussian", link:="identity", weights:=weights, covariance:=correlation, formula:="A - 1"), String)
+                Assert.IsNotNull(handle) : Assert.IsTrue(handle.StartsWith("GEE:", StringComparison.Ordinal), handle)
+                Assert.AreEqual(before + 1, Cache().Count)
+                Assert.AreEqual(8, Table(GEEUDFs.GEE_RESID(handle, "raw", False)).GetLength(0))
+                Assert.AreEqual(2, Table(GEEUDFs.GEE_WCORR(handle, False)).GetLength(0))
+                AssertSummaryPrefixAndDiagnosticFooter(Table(GEEUDFs.GEE_SUMMARY(handle)), 1)
+                Assert.AreEqual(True, GEEUDFs.GEE_DROP(handle)) : handle = Nothing
+                Assert.AreEqual(before, Cache().Count)
+
+                ' Independently frozen identified counterpart, including the offset.
+                handle = TryCast(GEEUDFs.GEE_FIT(y, x, cluster, family:="gaussian", link:="identity", weights:=weights, offset:=offset,
+                    covariance:=correlation, formula:="A - 1", maxIter:=200, tol:=0.0000000001), String)
+                Assert.IsNotNull(handle) : Assert.IsTrue(handle.StartsWith("GEE:", StringComparison.Ordinal), handle)
+                Dim cached = Cache()(handle), fit = DirectCast(cached.GetType().GetProperty("Model").GetValue(cached), GEE)
+                Assert.IsNull(fit.RawResiduals, "Worksheet fit keeps its existing lazy residual contract.")
+                Assert.AreEqual(8, Table(GEEUDFs.GEE_RESID(handle, "all", False)).GetLength(0))
+                Assert.IsNotNull(fit.RawResiduals, "The actual registered residual query prepares the current residual cache.")
+                GeeWeightedHostReference.AssertCore(TestContext, correlation & "|UDF-offset-two-slots|" & culture, fit)
+                Dim summary = Table(GEEUDFs.GEE_SUMMARY(handle)) : AssertSummaryPrefixAndDiagnosticFooter(summary, 1)
+                Assert.AreEqual("Slope", summary(1, 1))
+                GeeWeightedHostReference.Check(TestContext, correlation, "beta-summary", GeeWeightedHostReference.Beta, CDbl(summary(1, 2)))
+                GeeWeightedHostReference.Check(TestContext, correlation, "SE-summary", GeeWeightedHostReference.RobustSE, CDbl(summary(1, 3)))
+                GeeWeightedHostReference.Check(TestContext, correlation, "z-summary", GeeWeightedHostReference.RobustZ, CDbl(summary(1, 4)))
+                GeeWeightedHostReference.Check(TestContext, correlation, "CIlo-summary", GeeWeightedHostReference.RobustLower95, CDbl(summary(1, 6)))
+                GeeWeightedHostReference.Check(TestContext, correlation, "CIhi-summary", GeeWeightedHostReference.RobustUpper95, CDbl(summary(1, 7)))
+                Dim kinds As String() = {"naive", "robust", "bias reduced"}
+                For index = 0 To kinds.Length - 1
+                    Dim covariance = Table(GEEUDFs.GEE_VCOV(handle, kinds(index), False))
+                    GeeWeightedHostReference.Check(TestContext, correlation, "cov-" & kinds(index), GeeWeightedHostReference.ExpectedCovariance(index), CDbl(covariance(0, 0)))
+                    covariance(0, 0) = -99.0
+                    Assert.AreNotEqual(-99.0, CDbl(Table(GEEUDFs.GEE_VCOV(handle, kinds(index), False))(0, 0)))
+                Next
+                Dim working = Table(GEEUDFs.GEE_WCORR(handle))
+                Dim labels = If(correlation = "Autoregressive", New String() {"position=1", "position=2"}, New String() {"t=0", "t=1"})
+                For index = 0 To 1 : Assert.AreEqual(labels(index), working(0, index + 1)) : Assert.AreEqual(labels(index), working(index + 1, 0)) : Next
+                GeeWeightedHostReference.Check(TestContext, correlation, "R-query", GeeWeightedHostReference.Rho, CDbl(working(1, 2)))
+                Dim prediction = Table(GEEUDFs.GEE_PRED(handle, x, offset, False)), residual = Table(GEEUDFs.GEE_RESID(handle, "all", False))
+                For row = 0 To 7
+                    Dim expected = 1.0 + GeeWeightedHostReference.Beta * (row + 1)
+                    GeeWeightedHostReference.Check(TestContext, correlation, "mu-query[" & row & "]", expected, CDbl(prediction(row, 0)))
+                    GeeWeightedHostReference.Check(TestContext, correlation, "eta-query[" & row & "]", expected, CDbl(prediction(row, 1)))
+                    GeeWeightedHostReference.Check(TestContext, correlation, "resRaw-query[" & row & "]", CDbl(y(row, 0)) - expected, CDbl(residual(row, 0)))
+                Next
+                Dim fittedPredictorName = CStr(summary(1, 0))
+                Assert.AreEqual("X1", fittedPredictorName, "Omitted varNames retains the actual default fitted axis.")
+                Dim contrast = Table(GEEUDFs.GEE_LSMESTIMATE(handle, New Object(,) {{"label", "weight", fittedPredictorName}, {"at one", 1, 1}}, "robust"))
+                GeeWeightedHostReference.Check(TestContext, correlation, "observedDesignContrast", GeeWeightedHostReference.Beta, CDbl(contrast(1, 1)))
+                Dim diagnostics = Table(GEEUDFs.GEE_TESTS(handle)).Cast(Of Object)().OfType(Of String)().ToArray()
+                Assert.IsTrue(diagnostics.Any(Function(value) value.Contains("Weighted QIC/QICu are unavailable")))
+                Assert.AreEqual(True, GEEUDFs.GEE_DROP(handle))
+                Assert.AreEqual(ExcelError.ExcelErrorNA, GEEUDFs.GEE_SUMMARY(handle)) : Assert.AreEqual(ExcelError.ExcelErrorNA, GEEUDFs.GEE_WCORR(handle))
+                handle = Nothing : Assert.AreEqual(before, Cache().Count)
+            Next
+        Finally
+            If handle IsNot Nothing Then GEEUDFs.GEE_DROP(handle)
+            CultureInfo.CurrentCulture = saved
+        End Try
     End Sub
 
     <TestMethod>

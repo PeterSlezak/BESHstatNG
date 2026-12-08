@@ -157,8 +157,22 @@ Public Class GeeWeightedDesignTests
 
     <DataTestMethod, DataRow("Autoregressive"), DataRow("Toeplitz"), DataRow("Unstructured")>
     Public Sub UnverifiedWeightedAssociationsAreRejectedExplicitly(correlation As String)
-        Dim errorFound As NotSupportedException = Assert.ThrowsException(Of NotSupportedException)(Sub() Anchor({1, 1, 1, 1, 8, 8, 8, 8}, covariance:=correlation))
-        StringAssert.Contains(errorFound.Message, "association estimation is unavailable")
+        'Identity and original clause are retained in the private successor ledger.
+        'Same genuine eight-row input now has independent exact full-structure fields.
+        Dim model As GEE = Anchor({1, 1, 1, 1, 8, 8, 8, 8}, covariance:=correlation)
+        model.Fit(False)
+        Assert.AreEqual("True", Convert.ToString(model.results.ModelTableVals(Array.IndexOf(model.results.ModelTableLabels, "Converged?"), 0), CultureInfo.InvariantCulture))
+        Dim check As Action(Of String, Double, Double) = Sub(name, expected, actual)
+            Dim allowed As Double = If(name.StartsWith("cov", StringComparison.Ordinal), 0.0000000002R + 0.00000001R * Math.Abs(expected), 0.0000000001R + 0.000000001R * Math.Abs(expected))
+            TestContext.WriteLine(String.Format(CultureInfo.InvariantCulture, "EDGE_FIELD|{0}|{1}|expected={2:R}|actual={3:R}|error={4:R}|budget={5:R}", correlation, name, expected, actual, Math.Abs(expected - actual), allowed))
+            Assert.IsTrue(Not Double.IsNaN(actual) AndAlso Not Double.IsInfinity(actual) AndAlso Math.Abs(expected - actual) <= allowed, name)
+        End Sub
+        check("beta", 14.0 / 3.0, model.results.Coeffs_est(0)) : check("phi", 17.0 / 9.0, Value(model, "Scale")) : check("QL", -34.0, Value(model, "Quasi Likelihood"))
+        check("rho", -1.0 / 17.0, model.WorkingCorrelationMatrix(0, 1))
+        check("covRobust", 64.0 / 729.0, model.GetParameterCovarianceMatrix("Robust")(0, 0))
+        check("covModel", 260.0 / 729.0, model.GetParameterCovarianceMatrix("Naive")(0, 0))
+        check("covMD", 12448.0 / 65025.0, model.GetParameterCovarianceMatrix("Bias Reduced")(0, 0))
+        Assert.IsTrue(model.HasNonUnitWeights AndAlso model.FullRankRobustJointInferenceAvailable)
     End Sub
 
     <TestMethod>

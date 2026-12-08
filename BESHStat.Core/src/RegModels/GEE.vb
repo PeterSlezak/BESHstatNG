@@ -119,6 +119,8 @@ Public Class GEE
     Private pWeightedJacobianConditionMaximum As Double
     Private pWeightedFinalScore As Double = Double.NaN
     Private pWeightedFinalMoment As Double = Double.NaN
+    Private pWeightedAssociationState As Global.BESHStatNG.Core.regression.WeightedAssociationState
+    Private pWeightedCorrelationBudget As Global.BESHStatNG.Core.regression.WeightedCorrelationWorkBudget
 
     Friend NotInheritable Class WeightedNumericalException
         Inherits InvalidOperationException
@@ -132,36 +134,84 @@ Public Class GEE
         Return New InvalidOperationException(message)
     End Function
 
+    ''' <summary>Whether the effective fitted design automatically includes one intercept column.</summary>
     Public ReadOnly Property IncludeIntercept As Boolean
         Get
             Return pIncludeIntercept
         End Get
     End Property
 
+    ''' <summary>Whether at least one effective positive case weight differs from one.</summary>
     Public ReadOnly Property HasNonUnitWeights As Boolean
         Get
             Return pHasNonUnitWeights
         End Get
     End Property
 
+    ''' <summary>True only for a nonunit-weight built-in AR request whose working axis is observed positions.</summary>
+    Public ReadOnly Property WorkingCorrelationUsesObservationPositions As Boolean
+        Get
+            Return pHasNonUnitWeights AndAlso pCovStruct.GetType() Is GetType(Global.BESHStatNG.Core.regression.Autoregressive)
+        End Get
+    End Property
+
+    Friend ReadOnly Property IsWeightedFullCorrelationRequest As Boolean
+        Get
+            Return pHasNonUnitWeights AndAlso (pCovStruct.GetType() Is GetType(Global.BESHStatNG.Core.regression.Autoregressive) OrElse pCovStruct.GetType() Is GetType(Global.BESHStatNG.Core.regression.Toeplitz) OrElse pCovStruct.GetType() Is GetType(Global.BESHStatNG.Core.regression.Unstructured))
+        End Get
+    End Property
+
+    Friend ReadOnly Property WeightedArParameter As Double
+        Get
+            If pWeightedAssociationState Is Nothing Then Throw New InvalidOperationException("No current weighted working-association state is available.")
+            Return pWeightedAssociationState.ArParameter
+        End Get
+    End Property
+
+    Friend Function WeightedFullGlobalMatrix(raw As Boolean) As Double(,)
+        If pWeightedAssociationState Is Nothing OrElse pCachedMeans.Count = 0 Then Return Nothing
+        Return pWeightedAssociationState.GlobalMatrix(raw)
+    End Function
+
+    Friend Function WeightedFullClusterMatrix(group As Integer) As Double(,)
+        If pWeightedAssociationState Is Nothing Then Return Nothing
+        Return pWeightedAssociationState.ClusterMatrix(group)
+    End Function
+
+    Friend Sub SolveWeightedFullWorking(group As Integer, stDev() As Double, design(,) As Double, residual() As Double,
+                                        ByRef solvedDesign(,) As Double, ByRef solvedResidual() As Double)
+        Dim correlation(,) As Double = WeightedFullClusterMatrix(group)
+        If correlation Is Nothing Then Throw New WeightedNumericalException("The current dense weighted working block is unavailable; no unweighted solve was substituted.")
+        Dim fault As Integer = 0
+        Dim lower(,) As Double = Global.BESHStatNG.Core.Matrix.MatrixFactorizationCore.Cholesky(correlation, fault, False)
+        If fault <> 0 OrElse Not Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.MatrixIsFinite(lower) Then Throw New WeightedNumericalException("The actual effective weighted working block did not establish a finite Cholesky solve; no additional repair was substituted.")
+        solvedDesign = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Divide(Global.BESHStatNG.Core.Matrix.MatrixFactorizationCore.CholeskySolve(lower, Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Divide(design, stDev)), stDev)
+        solvedResidual = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Divide(Global.BESHStatNG.Core.Matrix.MatrixFactorizationCore.CholeskySolve(lower, Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Divide(residual, stDev)), stDev)
+    End Sub
+
+    ''' <summary>Rows received by the current Core setter before its zero-weight exclusion; upstream host admission counts are separate.</summary>
     Public ReadOnly Property AdmittedObservationCount As Integer
         Get
             Return pAdmittedObservationCount
         End Get
     End Property
 
+    ''' <summary>A detached copy of source row identifiers excluded by the current Core setter because their case weight is zero.</summary>
     Public ReadOnly Property ExcludedZeroWeightRowIds As Integer()
         Get
             Return DirectCast(pExcludedZeroWeightRowIds.Clone(), Integer())
         End Get
     End Property
 
+    ''' <summary>Sum of original positive effective case weights, separately from row and cluster counts.</summary>
     Public ReadOnly Property SumOfWeights As Double
         Get
             Return If(pWeights Is Nothing, 0.0, pWeights.Sum())
         End Get
     End Property
 
+    ''' <summary>A detached current-fit diagnostic snapshot, including availability, numerical route, working-matrix repair and bounded-work status.</summary>
+    ''' <remarks>Encountered condition bounds include numerical trial solves; final score/moment residuals describe the retained current point. No uniqueness or survey-coverage claim is implied.</remarks>
     Public ReadOnly Property Diagnostics As String()
         Get
             Dim snapshot As New List(Of String)(pDiagnostics)
@@ -170,6 +220,7 @@ Public Class GEE
             If pHasNonUnitWeights AndAlso pCachedMeans.Count > 0 Then
                 Dim associationStatus As String = If(pCovStruct.GetType() Is GetType(Global.BESHStatNG.Core.regression.Independence), "not applicable (Independence)", pWeightedFinalMoment.ToString("R", System.Globalization.CultureInfo.InvariantCulture))
                 If pCovStruct.GetType() Is GetType(Global.BESHStatNG.Core.regression.Exchangable) AndAlso pClusterSize.Max() <= 1 Then associationStatus = "unavailable (association unidentified with all-singleton clusters)"
+                If pWeightedAssociationState IsNot Nothing AndAlso pWeightedAssociationState.AssociationCount = 0 Then associationStatus = "unavailable (one-position identity working convention; no identified association)"
                 snapshot.Add("Current normalized weighted score residual=" & pWeightedFinalScore.ToString("R", System.Globalization.CultureInfo.InvariantCulture) & "; current association-moment residual=" & associationStatus & ".")
                 If pCovStruct.GetType() Is GetType(Global.BESHStatNG.Core.regression.Exchangable) Then
                     If pClusterSize.Max() <= 1 Then
@@ -179,6 +230,7 @@ Public Class GEE
                     End If
                 End If
             End If
+            If pWeightedAssociationState IsNot Nothing AndAlso pCachedMeans.Count > 0 Then snapshot.AddRange(pWeightedAssociationState.DiagnosticSnapshot())
             Return snapshot.ToArray()
         End Get
     End Property
@@ -387,8 +439,13 @@ Public Class GEE
     ''' <c>|βⱼ(new) − βⱼ(old)| / |βⱼ(new)|</c>. The iteration’s criterion is the maximum over <c>j</c>.
     ''' </para>
     ''' <para>
-    ''' The fit is declared converged only after this criterion is below <c>dEps</c> for two consecutive iterations,
-    ''' and at least one association-parameter update has occurred.
+    ''' The retained unit/default route is declared converged after this criterion
+    ''' is below <c>dEps</c> for two consecutive iterations and an association
+    ''' update has occurred. New nonunit paths additionally require the current
+    ''' normalized estimating-score and, when identified, raw association-moment
+    ''' and scaled-correction certificates. Their declared deterministic
+    ''' iteration/evaluation/work budgets may terminate with explicit
+    ''' nonconvergence even when a mathematical root exists.
     ''' </para>
     ''' </remarks>
     Public Sub settingInputs(dAlpha As Double, lMaxiter As Integer, dEps As Double, bUseP As Boolean)
@@ -424,8 +481,10 @@ Public Class GEE
     ''' Omitted or all-one weights preserve the existing mathematical path.
     ''' </param>
     ''' <param name="time">
-    ''' Optional within-cluster ordering variable (length n). If omitted, synthetic times 0..(mᵢ−1) are generated per cluster.
-    ''' Used to build the “unique times” dictionary required by certain correlation structures (e.g., AR(1), unstructured).
+    ''' Optional within-cluster time labels (length n). If omitted, synthetic observed
+    ''' positions are generated per cluster. The Core setter retains occurrence order.
+    ''' Nonunit AR uses observed-position lags; Toeplitz and Unstructured map sorted
+    ''' unique global labels to lag slots and visit pairs, respectively.
     ''' </param>
     ''' <exception cref="ArgumentException">
     ''' Thrown if the number of observations <c>n</c> is not greater than the number of parameters <c>p</c>.
@@ -491,12 +550,15 @@ Public Class GEE
         If keep.Count <= parameterCount Then Throw New ArgumentException($"Not enough effective observations to fit GEE: n={keep.Count}, parameters={parameterCount}. Need n > p.")
         If Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(weightTotal) OrElse weightTotal <= 0.0 Then Throw New ArgumentException("GEE total effective case weight must be finite and positive.", NameOf(Weights))
         If nonunit Then
+            For Each row As Integer In keep
+                If Not pFamily.validata(data(row, 0)) Then Throw New ArgumentException("GEE effective response is outside the existing family domain; no fit or dataset was admitted.", NameOf(data))
+            Next
             Dim largestWeight As Double = keep.Max(Function(row) Weights(row))
             For Each row As Integer In keep
                 If Weights(row) / largestWeight = 0.0 Then Throw New ArgumentException("GEE positive case weights span an unsupported numerical range: normalization would underflow an admitted weight to zero.", NameOf(Weights))
             Next
         End If
-        If nonunit AndAlso pCovStruct.GetType() IsNot GetType(Global.BESHStatNG.Core.regression.Independence) AndAlso pCovStruct.GetType() IsNot GetType(Global.BESHStatNG.Core.regression.Exchangable) Then Throw New NotSupportedException("Nonunit GEE case weights support Independence and Exchangeable association only. Weighted AR(1), Toeplitz and Unstructured association estimation is unavailable.")
+        If nonunit AndAlso pCovStruct.GetType() IsNot GetType(Global.BESHStatNG.Core.regression.Independence) AndAlso pCovStruct.GetType() IsNot GetType(Global.BESHStatNG.Core.regression.Exchangable) AndAlso pCovStruct.GetType() IsNot GetType(Global.BESHStatNG.Core.regression.Autoregressive) AndAlso pCovStruct.GetType() IsNot GetType(Global.BESHStatNG.Core.regression.Toeplitz) AndAlso pCovStruct.GetType() IsNot GetType(Global.BESHStatNG.Core.regression.Unstructured) Then Throw New NotSupportedException("Nonunit GEE case weights require an admitted built-in working-correlation structure; no custom unweighted solve was substituted.")
         ResetFitState()
         n = keep.Count : p = parameterCount
         pIncludeIntercept = includeIntercept : pHasNonUnitWeights = nonunit
@@ -767,8 +829,13 @@ Public Class GEE
     ''' Returns the fitted working correlation matrix <c>R(α)</c> used inside the generalized estimating equations.
     ''' </summary>
     ''' <value>
-    ''' A square matrix whose dimension equals the number of distinct within-cluster time positions
-    ''' represented by the fitted working-correlation structure.
+    ''' A detached display matrix for the fitted working-correlation structure.
+    ''' For a nonunit-weight AR request its axis is observed within-cluster
+    ''' occurrence positions up to the largest cluster size; above 1024 it is
+    ''' unavailable (Nothing) while analytic fit/covariance queries can remain usable.
+    ''' Nonunit Toeplitz/Unstructured return the effective global label-slot matrix
+    ''' after the explicitly diagnosed identity shrink. The old unit/default
+    ''' display axis and shape are preserved.
     ''' </value>
     ''' <remarks>
     ''' <para>
@@ -792,6 +859,12 @@ Public Class GEE
     ''' <para>
     ''' The returned matrix is the fitted working structure used to improve efficiency and to define the model-based covariance calculations.
     ''' It should not be interpreted as the empirical sample correlation matrix of the observed outcomes.
+    ''' For nonunit AR, numeric time-label distances and repeated labels do not change
+    ''' observed-position lags. Core retains setter occurrence order; host imports
+    ''' may sort upstream. Toeplitz uses sorted global label-slot lags and
+    ''' Unstructured uses global label pairs. Their raw moment matrix may differ
+    ''' from this effective matrix; actual cluster blocks use the corresponding
+    ''' principal effective matrix with the retained observation mapping.
     ''' </para>
     ''' </remarks>
     Public ReadOnly Property WorkingCorrelationMatrix() As Double(,)
@@ -817,24 +890,31 @@ Public Class GEE
     ''' </returns>
     ''' <remarks>
     ''' <para>
-    ''' Let
-    ''' <c>B = Σ_i D_i' V_i^{-1} D_i</c>
-    ''' and
-    ''' <c>u_i = D_i' V_i^{-1}(y_i - μ_i)</c>.
-    ''' Then the common covariance estimators for generalized estimating equations are:
+    ''' For the retained unweighted/unit route, the symmetric bread is
+    ''' <c>B = sum(D_i' V0_i^-1 D_i)</c>; the existing model covariance is
+    ''' <c>phi B^-1</c> and the robust sandwich uses the same symmetric inverse
+    ''' on either side. Its accepted arithmetic and scale definitions are unchanged.
     ''' </para>
     ''' <para>
-    ''' <b>Model-based / naive:</b>
-    ''' <c>Var_naive(β̂) = φ B^{-1}</c>
+    ''' Positive nonunit case weights use <c>K_i = D_i' V0_i^-1 W_i</c>,
+    ''' <c>s_i = K_i (y_i-mu_i)</c> and the potentially nonsymmetric
+    ''' <c>B = sum(K_i D_i)</c>. Robust covariance is
+    ''' <c>B^-1 sum(s_i s_i') B^-T</c>. Model-based covariance assumes actual
+    ''' residual <c>Sigma_i = phi V0_i</c> and equals
+    ''' <c>B^-1 sum(K_i Sigma_i K_i') B^-T</c>; it is generally not
+    ''' <c>phi B^-1</c>. The requested positive covariance scaling factor is
+    ''' applied once. These weights are neither frequency replication nor
+    ''' analytic-variance or complex-survey weights.
     ''' </para>
     ''' <para>
-    ''' <b>Empirical / robust sandwich:</b>
-    ''' <c>Var_robust(β̂) = B^{-1} (Σ_i u_i u_i') B^{-1}</c>
-    ''' </para>
-    ''' <para>
-    ''' <b>Bias-reduced sandwich:</b>
-    ''' a leverage-adjusted sandwich estimator intended to reduce small-sample downward bias
-    ''' in the robust covariance when the number of clusters is limited.
+    ''' Weighted Mancl-DeRouen covariance uses leverage
+    ''' <c>H_i = D_i B^-1 K_i</c>, solves <c>(I-H_i) a_i = r_i</c>, and
+    ''' sandwiches adjusted scores <c>K_i a_i</c> with transpose on the right.
+    ''' The numerically equivalent leave-other-cluster-bread influence is used
+    ''' with general-solve, backward-error and leverage certification. Dense
+    ''' leverage is unavailable above 1024 observations in a cluster or when
+    ''' the required numerical certificates fail; existing raw covariance
+    ''' remains retrievable after a later bias-covariance failure.
     ''' </para>
     ''' <para>
     ''' The square roots of the diagonal entries are the coefficient standard errors used in Wald statistics
@@ -1053,7 +1133,16 @@ Public Class GEE
 
         'Working correlation matrix
         t = New ResultTable
-        t.SetBody(Me.pCovStruct.DepParams(Me))
+        Dim workingMatrix(,) As Double = Me.pCovStruct.DepParams(Me)
+        If workingMatrix Is Nothing AndAlso IsWeightedFullCorrelationRequest Then
+            t.SetBody(New Object(,) {{"Unavailable: dense AR working-correlation output exceeds 1024 positions; analytic fitted means and available covariance remain valid."}})
+        Else
+            t.SetBody(workingMatrix)
+            If WorkingCorrelationUsesObservationPositions Then
+                Dim labels() As String = Enumerable.Range(1, workingMatrix.GetLength(0)).Select(Function(index) "position=" & index.ToString(System.Globalization.CultureInfo.InvariantCulture)).ToArray()
+                t.AddHeaderTopRow(labels) : t.AddHeaderLeftRow(labels)
+            End If
+        End If
         t.AddTitle("Working Correlation MatrixType")
         out.Add(t)
 
@@ -1107,6 +1196,7 @@ Public Class GEE
         pWeightedBreadConditionMaximum = 0.0
         pWeightedJacobianConditionMaximum = 0.0
         pWeightedFinalScore = Double.NaN : pWeightedFinalMoment = Double.NaN
+        pWeightedAssociationState = Nothing : pWeightedCorrelationBudget = Nothing
         pCovarianceAvailable = False
         results = Nothing
         pCovNaive = Nothing
@@ -1216,7 +1306,16 @@ Public Class GEE
         End If
         If pHasNonUnitWeights AndAlso pCovStruct.GetType() Is GetType(Global.BESHStatNG.Core.regression.Exchangable) AndAlso pUniqueTimesDict.Count <> pClusterSize.Max() Then AddDiagnostic($"The working-correlation display is {pUniqueTimesDict.Count} by {pUniqueTimesDict.Count} on distinct time labels. Each Exchangeable solve uses its actual cluster observation count (maximum {pClusterSize.Max()}) with the same effective rho; repeated labels do not collapse observations.")
         Me.results.varNames = Global.BESHStatNG.Core.DataManagement.ArrayUtilities.Slice(pVarNames, 1)
-        Dim traceMaximum As Integer = If(pHasNonUnitWeights AndAlso pCovStruct.GetType() Is GetType(Global.BESHStatNG.Core.regression.Exchangable), Math.Min(pMaxiter, 383), pMaxiter)
+        If IsWeightedFullCorrelationRequest Then
+            pWeightedCorrelationBudget = New Global.BESHStatNG.Core.regression.WeightedCorrelationWorkBudget()
+            pWeightedAssociationState = New Global.BESHStatNG.Core.regression.WeightedAssociationState(Me, pCovStruct.GetType().Name, pWeightedCorrelationBudget)
+            If pWeightedAssociationState.AssociationCount = 0 Then
+                AddDiagnostic("This working structure has no identified association parameter; effective identity blocks are a convention and the deterministic solver certifies the mean root only.")
+            Else
+                AddDiagnostic("Weighted full association uses a deterministic primary coupled root from the elected Independence mean start and raw association zero; fallback is permitted only after primary failure. Convergence does not establish uniqueness.")
+            End If
+        End If
+        Dim traceMaximum As Integer = If(IsWeightedFullCorrelationRequest, Math.Min(pMaxiter, 255), If(pHasNonUnitWeights AndAlso pCovStruct.GetType() Is GetType(Global.BESHStatNG.Core.regression.Exchangable), Math.Min(pMaxiter, 383), pMaxiter))
         ReDim pItInfo(p, traceMaximum)
 
         'Initialize the independence covariance used by QIC for either start policy.
@@ -1224,14 +1323,25 @@ Public Class GEE
         Dim suppliedStarts() As Double = If(bStartParams, DirectCast(Me.startParams.Clone(), Double()), Nothing)
         Dim independenceStarts() As Double = Nothing, meanParams() As Double = Nothing
         Try
-            independenceStarts = GetStartParams(suppliedStarts)
-            meanParams = If(bStartParams, suppliedStarts, independenceStarts)
+            If pHasNonUnitWeights AndAlso bStartParams Then
+                Dim activeFloor As Boolean = False
+                If Not TrySetQuasiMeanCache(suppliedStarts, activeFloor) Then
+                    If activeFloor Then Throw New InvalidOperationException("GEE numerical certification is unavailable in the retained 1e-12 variance-floor region for the supplied starting point; coefficients were not changed and mathematical domain infeasibility is not claimed.")
+                    Throw New ArgumentException("Supplied GEE starts do not define a finite differentiable working-mean point.", NameOf(suppliedStarts))
+                End If
+                meanParams = suppliedStarts
+                AddDiagnostic("The valid supplied weighted mean start is used directly. A stationary Independence reference is not a prerequisite for the selected working structure; weighted QIC/QICu remain unavailable.")
+            Else
+                independenceStarts = GetStartParams(suppliedStarts)
+                meanParams = If(bStartParams, suppliedStarts, independenceStarts)
+            End If
             Me.UpdateCachedMeans(meanParams)
         Catch
             'Reference/seed proposals are not accepted GEE fits. They must not be
             'observable as current predictions if initialization fails or is cancelled.
             pCachedMeans.Clear()
             pIndependenceNaiveVarCovar = Nothing
+            pWeightedAssociationState = Nothing
             AddDiagnostic("GEE initialization did not establish an accepted mean-model state; reference trial predictions are unavailable.")
             Throw
         End Try
@@ -1240,7 +1350,9 @@ Public Class GEE
         Dim consecOK As Integer = 0
         Const SAS_REL_THRESH As Double = 0.08   'SAS GENMOD GEE threshold :contentReference[oaicite:1]{index=1}
 
-        If pHasNonUnitWeights AndAlso pCovStruct.GetType() Is GetType(Global.BESHStatNG.Core.regression.Exchangable) Then
+        If IsWeightedFullCorrelationRequest Then
+            meanParams = FitWeightedFullAssociation(meanParams, progress, del_params)
+        ElseIf pHasNonUnitWeights AndAlso pCovStruct.GetType() Is GetType(Global.BESHStatNG.Core.regression.Exchangable) Then
             meanParams = FitWeightedExchangeable(meanParams, progress, stopwatch, del_params)
         Else
         For pItration = 0 To Me.pMaxiter
@@ -1361,7 +1473,7 @@ Public Class GEE
                                      {Me.pClusterSize.Min(), ""},
                                      {Me.pClusterSize.Max(), ""},
                                      {Me.pClusterSize.Average(), ""},
-                                     {Me.pUniqueTimesDict.Count, ""},
+                                     {If(WorkingCorrelationUsesObservationPositions, pWeightedAssociationState.AxisSize, Me.pUniqueTimesDict.Count), ""},
                                      {Me.pScale, ""},
                                      {Me.pQIC, Me.p},
                                      {Me.pQICu, Me.p},
@@ -1379,6 +1491,8 @@ Public Class GEE
 
         If progress IsNot Nothing Then progress.Report(100)
         Catch failure As WeightedNumericalException
+            Throw New InvalidOperationException(failure.Message, failure)
+        Catch failure As Global.BESHStatNG.Core.regression.WeightedCorrelationWorkLimitException
             Throw New InvalidOperationException(failure.Message, failure)
         End Try
     End Sub
@@ -1411,7 +1525,12 @@ Public Class GEE
         Dim unused() As Double = Nothing, score() As Double = Nothing, bound(p - 1) As Double, square As Double = 0.0
         updateMeanParams(unused, score, bound, scoreOnly:=True)
         pWeightedFinalScore = QuasiScoreMeasure(score, bound, square)
-        If pCovStruct.GetType() Is GetType(Global.BESHStatNG.Core.regression.Exchangable) Then
+        If pWeightedAssociationState IsNot Nothing Then
+            Dim moments() As Double = pWeightedAssociationState.EvaluateMoments(Me), parameters() As Double = pWeightedAssociationState.Parameters()
+            pWeightedAssociationState.RecordMoments(moments)
+            pWeightedFinalMoment = If(moments.Length = 0, Double.NaN, 0.0)
+            For index As Integer = 0 To moments.Length - 1 : pWeightedFinalMoment = Math.Max(pWeightedFinalMoment, Math.Abs(moments(index) - parameters(index))) : Next
+        ElseIf pCovStruct.GetType() Is GetType(Global.BESHStatNG.Core.regression.Exchangable) Then
             Dim workingStructure = DirectCast(pCovStruct, Global.BESHStatNG.Core.regression.Exchangable), maximumSize As Integer = 1
             Dim moment As Double = workingStructure.EvaluateWeightedMoment(Me, maximumSize)
             pWeightedFinalMoment = If(maximumSize <= 1, Double.NaN, Math.Abs(moment - workingStructure.WeightedAssociation))
@@ -1627,6 +1746,319 @@ Public Class GEE
 
     'General inverse of the potentially nonsymmetric weighted bread. Reuse the
     'strict SVD engine, check numerical rank/conditioning, and certify A A^-1.
+    Private Function FullWeightedPoint(beta() As Double, association() As Double) As Double()
+        Dim point(p + association.Length - 1) As Double
+        Array.Copy(beta, point, p) : Array.Copy(association, 0, point, p, association.Length)
+        Return point
+    End Function
+
+    Private Sub RestoreFullWeightedPoint(point() As Double, saved As Global.BESHStatNG.Core.regression.WeightedAssociationState.Snapshot)
+        pWeightedAssociationState.Restore(saved)
+        Dim beta(p - 1) As Double : Array.Copy(point, beta, p)
+        If Not TrySetQuasiMeanCache(beta) Then Throw New WeightedNumericalException("Weighted GEE could not restore its last accepted full mean/working-map snapshot.")
+    End Sub
+
+    Private Function TryFullWeightedPoint(point() As Double, preconditioned As Boolean, ByRef residual() As Double,
+                                          ByRef meanMeasure As Double, ByRef momentMeasure As Double,
+                                          ByRef evaluations As Long, evaluationBudget As Long, ByRef reason As String) As Boolean
+        If evaluations >= evaluationBudget Then reason = "joint point-evaluation budget exhausted" : Return False
+        CoreServices.Regression.ThrowIfCancellationRequested("Weighted full-association point evaluation cancelled.")
+        If point Is Nothing OrElse point.Length <> pWeightedAssociationState.Dimension OrElse Not Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.VectorIsFinite(point) Then reason = "joint point is nonfinite or misaligned" : Return False
+        pWeightedAssociationState.ChargePoint() : evaluations += 1
+        Dim beta(p - 1) As Double, association(point.Length - p - 1) As Double
+        Array.Copy(point, beta, p) : Array.Copy(point, p, association, 0, association.Length)
+        If Not pWeightedAssociationState.TrySetParameters(association, reason) Then Return False
+        If Not TrySetQuasiMeanCache(beta) Then reason = "joint mean point is outside its finite differentiable family/link branch" : Return False
+        Dim unused() As Double = Nothing, score() As Double = Nothing, bound(p - 1) As Double, bread(,) As Double = Nothing
+        updateMeanParams(unused, score, bound, bread, scoreOnly:=True)
+        Dim square As Double = 0.0
+        meanMeasure = QuasiScoreMeasure(score, bound, square)
+        If Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(meanMeasure) Then reason = "current normalized mean score is not finite" : Return False
+        ReDim residual(point.Length - 1)
+        Try
+            If preconditioned Then
+                pWeightedCorrelationBudget.Charge(256L * p * p * p, "fallback mean-score preconditioning SVD")
+                Dim correction() As Double = Global.BESHStatNG.Core.DataManagement.ArrayUtilities.GetColumn(Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Multiply(InvertWeightedSystem(bread), score), 0)
+                For j As Integer = 0 To p - 1 : residual(j) = correction(j) / Math.Max(1.0, Math.Abs(beta(j))) : Next
+            Else
+                For j As Integer = 0 To p - 1 : residual(j) = If(bound(j) > 0.0, score(j) / bound(j), If(score(j) = 0.0, 0.0, Double.NaN)) : Next
+            End If
+            Dim moments() As Double = pWeightedAssociationState.EvaluateMoments(Me)
+            momentMeasure = 0.0
+            For j As Integer = 0 To moments.Length - 1 : residual(p + j) = moments(j) - association(j) : momentMeasure = Math.Max(momentMeasure, Math.Abs(residual(p + j))) : Next
+            If Not Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.VectorIsFinite(residual) OrElse Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(residual.Sum(Function(value) value * value)) Then reason = "joint residual merit exceeds finite numerical representation" : Return False
+            pWeightedAssociationState.RecordMoments(moments)
+            Return True
+        Catch failure As WeightedNumericalException
+            reason = failure.Message : Return False
+        End Try
+    End Function
+
+    Private Function FullWeightedJacobian(point() As Double, residual() As Double, scales() As Double,
+                                          preconditioned As Boolean, ByRef evaluations As Long, evaluationBudget As Long) As Double(,)
+        Const initialDifference As Double = 0.000006055454452393343R
+        Dim dimension As Integer = point.Length
+        pWeightedCorrelationBudget.Charge(CLng(dimension) * dimension, "joint Jacobian preparation")
+        Dim jacobian(dimension - 1, dimension - 1) As Double, saved = pWeightedAssociationState.Capture()
+        Try
+            For column As Integer = 0 To dimension - 1
+                Dim fraction As Double = initialDifference, found As Boolean = False
+                Dim oneSided() As Double = Nothing, oneSidedFraction As Double = 0.0, oneSidedSign As Double = 1.0
+                For halving As Integer = 0 To 20
+                    Dim plus() As Double = DirectCast(point.Clone(), Double()), minus() As Double = DirectCast(point.Clone(), Double())
+                    plus(column) += fraction * scales(column) : minus(column) -= fraction * scales(column)
+                    Dim positive() As Double = Nothing, negative() As Double = Nothing, ignoredMean As Double = 0.0, ignoredMoment As Double = 0.0, reason As String = Nothing
+                    Dim validPlus As Boolean = TryFullWeightedPoint(plus, preconditioned, positive, ignoredMean, ignoredMoment, evaluations, evaluationBudget, reason)
+                    Dim validMinus As Boolean = TryFullWeightedPoint(minus, preconditioned, negative, ignoredMean, ignoredMoment, evaluations, evaluationBudget, reason)
+                    If validPlus AndAlso validMinus Then
+                        For row As Integer = 0 To dimension - 1 : jacobian(row, column) = (positive(row) - negative(row)) / (2.0 * fraction) : Next
+                        found = True : Exit For
+                    End If
+                    If oneSided Is Nothing AndAlso (validPlus OrElse validMinus) Then
+                        oneSided = If(validPlus, positive, negative) : oneSidedFraction = fraction : oneSidedSign = If(validPlus, 1.0, -1.0)
+                    End If
+                    fraction *= 0.5
+                Next
+                If Not found AndAlso oneSided IsNot Nothing Then
+                    For row As Integer = 0 To dimension - 1 : jacobian(row, column) = oneSidedSign * (oneSided(row) - residual(row)) / oneSidedFraction : Next
+                    found = True
+                    AddDiagnostic("A full weighted GEE Jacobian column used a feasible one-sided difference after bounded two-sided checks.")
+                End If
+                If Not found Then Throw New WeightedNumericalException("A full weighted GEE Jacobian column could not be established within bounded domain/working-map checks.")
+            Next
+            Return jacobian
+        Finally
+            RestoreFullWeightedPoint(point, saved)
+        End Try
+    End Function
+
+    Private Function TryGaussianProfiledPoint(association() As Double, ByRef point() As Double,
+                                              ByRef residual() As Double, ByRef jointResidual() As Double,
+                                              ByRef meanMeasure As Double, ByRef momentMeasure As Double,
+                                              ByRef evaluations As Long, evaluationBudget As Long, ByRef reason As String) As Boolean
+        If evaluations >= evaluationBudget Then reason = "joint point-evaluation budget exhausted" : Return False
+        CoreServices.Regression.ThrowIfCancellationRequested("Weighted Gaussian profiled mean evaluation cancelled.")
+        pWeightedAssociationState.ChargePoint() : evaluations += 1
+        If Not pWeightedAssociationState.TrySetParameters(association, reason) Then Return False
+        If Not TrySetQuasiMeanCache(New Double(p - 1) {}) Then reason = "Gaussian beta-zero offset point is not finite" : Return False
+        Try
+            'For Gaussian Identity, U=c-B beta exactly; score at beta=zero is
+            'c=sum X'R^-1W(y-offset). This subtracts the actual offset once.
+            Dim unused() As Double = Nothing, score() As Double = Nothing, bound(p - 1) As Double, bread(,) As Double = Nothing
+            updateMeanParams(unused, score, bound, bread, scoreOnly:=True)
+            pWeightedCorrelationBudget.Charge(256L * p * p * p, "profiled Gaussian conditional mean SVD")
+            Dim beta() As Double = Global.BESHStatNG.Core.DataManagement.ArrayUtilities.GetColumn(Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Multiply(InvertWeightedSystem(bread), score), 0)
+            If Not Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.VectorIsFinite(beta) Then reason = "Gaussian conditional mean coefficients are nonfinite" : Return False
+            point = FullWeightedPoint(beta, association)
+            If Not TryFullWeightedPoint(point, False, jointResidual, meanMeasure, momentMeasure, evaluations, evaluationBudget, reason) Then Return False
+            residual = New Double(association.Length - 1) {}
+            Array.Copy(jointResidual, p, residual, 0, association.Length)
+            Return True
+        Catch failure As WeightedNumericalException
+            reason = failure.Message : Return False
+        End Try
+    End Function
+
+    Private Function GaussianProfiledJacobian(association() As Double, point() As Double, residual() As Double,
+                                               scales() As Double, ByRef evaluations As Long, evaluationBudget As Long) As Double(,)
+        Const initialDifference As Double = 0.000006055454452393343R
+        Dim count As Integer = association.Length, jacobian(count - 1, count - 1) As Double, saved = pWeightedAssociationState.Capture()
+        pWeightedCorrelationBudget.Charge(CLng(count) * count, "profiled Gaussian association Jacobian preparation")
+        Try
+            For column As Integer = 0 To count - 1
+                Dim fraction As Double = initialDifference, found As Boolean = False
+                Dim oneSided() As Double = Nothing, oneFraction As Double = 0.0, oneSign As Double = 1.0
+                For halving As Integer = 0 To 20
+                    Dim plus() As Double = DirectCast(association.Clone(), Double()), minus() As Double = DirectCast(association.Clone(), Double())
+                    plus(column) += fraction * scales(column) : minus(column) -= fraction * scales(column)
+                    Dim positive() As Double = Nothing, negative() As Double = Nothing, trialPoint() As Double = Nothing, ignoredJoint() As Double = Nothing
+                    Dim ignoredMean As Double = 0.0, ignoredMoment As Double = 0.0, reason As String = Nothing
+                    Dim validPlus As Boolean = TryGaussianProfiledPoint(plus, trialPoint, positive, ignoredJoint, ignoredMean, ignoredMoment, evaluations, evaluationBudget, reason)
+                    Dim validMinus As Boolean = TryGaussianProfiledPoint(minus, trialPoint, negative, ignoredJoint, ignoredMean, ignoredMoment, evaluations, evaluationBudget, reason)
+                    If validPlus AndAlso validMinus Then
+                        For row As Integer = 0 To count - 1 : jacobian(row, column) = (positive(row) - negative(row)) / (2.0 * fraction) : Next
+                        found = True : Exit For
+                    End If
+                    If oneSided Is Nothing AndAlso (validPlus OrElse validMinus) Then
+                        oneSided = If(validPlus, positive, negative) : oneFraction = fraction : oneSign = If(validPlus, 1.0, -1.0)
+                    End If
+                    fraction *= 0.5
+                Next
+                If Not found AndAlso oneSided IsNot Nothing Then
+                    For row As Integer = 0 To count - 1 : jacobian(row, column) = oneSign * (oneSided(row) - residual(row)) / oneFraction : Next
+                    found = True
+                    AddDiagnostic("A profiled Gaussian association Jacobian column used a feasible one-sided difference after bounded two-sided checks.")
+                End If
+                If Not found Then Throw New WeightedNumericalException("A profiled Gaussian association Jacobian column could not be established within bounded working-map checks.")
+            Next
+            Return jacobian
+        Finally
+            RestoreFullWeightedPoint(point, saved)
+        End Try
+    End Function
+
+    Private Sub FitGaussianProfiledFallback(progress As IProgressReporter, ByRef beta() As Double,
+                                            ByRef latest() As Double, ByRef latestMap As Global.BESHStatNG.Core.regression.WeightedAssociationState.Snapshot,
+                                            ByRef used As Integer, totalBudget As Integer, ByRef evaluations As Long, evaluationBudget As Long,
+                                            ByRef route As String, ByRef reason As String, ByRef parameterChange As Double,
+                                            ByRef interrupted As Boolean, ByRef workExhausted As Boolean)
+        Dim count As Integer = pWeightedAssociationState.AssociationCount, entryAssociation(count - 1) As Double
+        Array.Copy(latest, p, entryAssociation, 0, count)
+        For seed As Integer = 0 To 1
+            If used >= totalBudget OrElse evaluations >= evaluationBudget OrElse workExhausted OrElse interrupted Then Exit For
+            Dim association() As Double = If(seed = 0, New Double(count - 1) {}, DirectCast(entryAssociation.Clone(), Double())), phaseStart As Integer = used
+            route = If(seed = 0, "profiled Gaussian mean fallback association zero", "profiled Gaussian mean fallback entry last accepted association")
+            reason = "profiled Gaussian fallback iteration allocation exhausted"
+            For attempt As Integer = 0 To 63
+                If used >= totalBudget Then reason = "shared full-association fit iteration budget exhausted" : Exit For
+                If evaluations >= evaluationBudget Then reason = "joint point-evaluation budget exhausted" : Exit For
+                CoreServices.Regression.ThrowIfCancellationRequested("Weighted Gaussian profiled fallback cancelled.")
+                If used > 0 AndAlso CoreServices.Regression.IsInterruptionRequested() Then interrupted = True : reason = "interrupted by user" : Exit For
+                used += 1 : SaveWeightedIteration(beta, Double.NaN, used - 1)
+                Try
+                    Dim point() As Double = Nothing, residual() As Double = Nothing, jointResidual() As Double = Nothing, meanMeasure As Double = 0.0, momentMeasure As Double = 0.0
+                    If Not TryGaussianProfiledPoint(association, point, residual, jointResidual, meanMeasure, momentMeasure, evaluations, evaluationBudget, reason) Then Exit For
+                    Dim scales(count - 1) As Double
+                    For j As Integer = 0 To count - 1 : scales(j) = Math.Max(1.0, Math.Abs(association(j))) : Next
+                    Dim jacobian(,) As Double = GaussianProfiledJacobian(association, point, residual, scales, evaluations, evaluationBudget)
+                    pWeightedCorrelationBudget.Charge(256L * count * count * count, "profiled Gaussian association Jacobian SVD")
+                    Dim correction() As Double = Global.BESHStatNG.Core.DataManagement.ArrayUtilities.GetColumn(Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Multiply(InvertWeightedSystem(jacobian, True), residual), 0)
+                    If Not Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.VectorIsFinite(correction) Then Throw New WeightedNumericalException("Profiled Gaussian moment correction exceeds finite numerical representation.")
+                    Dim correctionNorm As Double = 0.0
+                    For j As Integer = 0 To count - 1 : correction(j) = -correction(j) : correctionNorm = Math.Max(correctionNorm, Math.Abs(correction(j))) : Next
+                    If meanMeasure <= pEps AndAlso momentMeasure <= pEps AndAlso correctionNorm <= pEps Then
+                        'Keep the original full scaled-correction certificate; a
+                        'small reduced moment residual alone is insufficient.
+                        Dim fullScales(point.Length - 1) As Double
+                        For j As Integer = 0 To point.Length - 1 : fullScales(j) = Math.Max(1.0, Math.Abs(point(j))) : Next
+                        Dim fullJacobian(,) As Double = FullWeightedJacobian(point, jointResidual, fullScales, False, evaluations, evaluationBudget)
+                        pWeightedCorrelationBudget.Charge(256L * point.Length * point.Length * point.Length, "profiled final original joint Jacobian SVD")
+                        Dim fullCorrection() As Double = Global.BESHStatNG.Core.DataManagement.ArrayUtilities.GetColumn(Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Multiply(InvertWeightedSystem(fullJacobian, True), jointResidual), 0)
+                        Dim fullNorm As Double = fullCorrection.Select(Function(value) Math.Abs(value)).Max()
+                        If Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.VectorIsFinite(fullCorrection) AndAlso fullNorm <= pEps Then
+                            latest = DirectCast(point.Clone(), Double()) : latestMap = pWeightedAssociationState.Capture() : Array.Copy(point, beta, p)
+                            parameterChange = fullNorm : SaveWeightedIteration(beta, fullNorm, used - 1) : pConverged = True
+                            reason = "current original mean-score/raw-moment/full scaled-correction certificate after exact Gaussian conditional mean elimination" : Exit For
+                        End If
+                    End If
+                    Dim merit As Double = residual.Sum(Function(value) value * value), fraction As Double = 1.0, accepted As Boolean = False
+                    For line As Integer = 0 To 31
+                        Dim candidate() As Double = DirectCast(association.Clone(), Double())
+                        For j As Integer = 0 To count - 1 : candidate(j) += fraction * correction(j) * scales(j) : Next
+                        Dim trialPoint() As Double = Nothing, trial() As Double = Nothing, trialJoint() As Double = Nothing, trialMean As Double = 0.0, trialMoment As Double = 0.0, trialReason As String = Nothing
+                        If TryGaussianProfiledPoint(candidate, trialPoint, trial, trialJoint, trialMean, trialMoment, evaluations, evaluationBudget, trialReason) AndAlso trial.Sum(Function(value) value * value) <= (1.0 - 0.0001 * fraction) * merit Then
+                            association = candidate : latest = DirectCast(trialPoint.Clone(), Double()) : latestMap = pWeightedAssociationState.Capture() : Array.Copy(trialPoint, beta, p)
+                            parameterChange = fraction * correctionNorm : SaveWeightedIteration(beta, parameterChange, used - 1) : accepted = True : Exit For
+                        End If
+                        fraction *= 0.5
+                    Next
+                    If Not accepted Then reason = "bounded profiled Gaussian moment merit line search did not establish an accepted point" : Exit For
+                Catch failure As Global.BESHStatNG.Core.regression.WeightedCorrelationWorkLimitException
+                    workExhausted = True : reason = failure.Message : Exit For
+                Catch failure As WeightedNumericalException
+                    reason = failure.Message : Exit For
+                Finally
+                    RestoreFullWeightedPoint(latest, latestMap)
+                End Try
+                If progress IsNot Nothing Then progress.Report(CInt(100L * used / totalBudget), "Weighted GEE full association " & route & "; attempted step " & used.ToString(System.Globalization.CultureInfo.InvariantCulture))
+            Next
+            AddDiagnostic("Weighted full-association route attempt: " & route & "; outcome=" & If(pConverged, "certified", If(interrupted, "interrupted", "not certified")) & "; stop=" & reason & "; attempted steps=" & (used - phaseStart).ToString(System.Globalization.CultureInfo.InvariantCulture) & ".")
+            If pConverged OrElse interrupted OrElse workExhausted Then Exit For
+        Next
+    End Sub
+
+
+    Private Function FitWeightedFullAssociation(initial() As Double, progress As IProgressReporter, ByRef parameterChange As Double) As Double()
+        Dim totalBudget As Integer = CInt(Math.Min(CLng(pMaxiter) + 1L, 256L)), used As Integer = 0, evaluations As Long = 0L
+        Dim dimension As Integer = pWeightedAssociationState.Dimension, evaluationBudget As Long = Math.Min(64L * (dimension + 1L) * totalBudget, 8192L)
+        Dim beta() As Double = DirectCast(initial.Clone(), Double()), original() As Double = FullWeightedPoint(initial, pWeightedAssociationState.Parameters())
+        Dim latest() As Double = Nothing, latestMap As Global.BESHStatNG.Core.regression.WeightedAssociationState.Snapshot = Nothing
+        Dim route As String = "primary Independence/supplied mean start with association zero", reason As String = "primary coupled iteration allocation exhausted"
+        Dim interrupted As Boolean = False, workExhausted As Boolean = False
+        Try
+            Dim firstResidual() As Double = Nothing, firstMean As Double = 0.0, firstMoment As Double = 0.0
+            If Not TryFullWeightedPoint(original, False, firstResidual, firstMean, firstMoment, evaluations, evaluationBudget, reason) Then Throw New WeightedNumericalException("Weighted GEE could not establish an accepted initial joint point: " & reason & ". No unweighted fit or association substitute was published.")
+            latest = DirectCast(original.Clone(), Double()) : latestMap = pWeightedAssociationState.Capture()
+            For phase As Integer = 0 To 3
+                If used >= totalBudget OrElse evaluations >= evaluationBudget OrElse workExhausted OrElse interrupted Then Exit For
+                Dim preconditioned As Boolean = phase > 0, point() As Double
+                Select Case phase
+                    Case 0
+                        point = DirectCast(original.Clone(), Double())
+                    Case 1
+                        point = DirectCast(latest.Clone(), Double())
+                        route = "left-preconditioned fallback latest accepted point continuation"
+                    Case Else
+                        point = DirectCast(original.Clone(), Double())
+                        Dim value As Double = If(phase = 2, If(pWeightedAssociationState.IsAutoregressive, -0.5, -0.5 / Math.Max(1, pWeightedAssociationState.AxisSize - 1)), 0.5)
+                        For j As Integer = p To point.Length - 1 : point(j) = value : Next
+                        route = If(phase = 2, "left-preconditioned fallback original mean with negative interior association", "left-preconditioned fallback original mean with positive interior association")
+                End Select
+                Dim phaseStart As Integer = used
+                reason = If(phase = 0, "primary coupled iteration allocation exhausted", "fallback coupled iteration allocation exhausted")
+                For attempt As Integer = 0 To 63
+                    If used >= totalBudget Then reason = "shared full-association fit iteration budget exhausted" : Exit For
+                    If evaluations >= evaluationBudget Then reason = "joint point-evaluation budget exhausted" : Exit For
+                    CoreServices.Regression.ThrowIfCancellationRequested("Weighted full-association solve cancelled.")
+                    If used > 0 AndAlso CoreServices.Regression.IsInterruptionRequested() Then interrupted = True : reason = "interrupted by user" : Exit For
+                    used += 1 : SaveWeightedIteration(beta, Double.NaN, used - 1)
+                    Try
+                        Dim residual() As Double = Nothing, meanMeasure As Double = 0.0, momentMeasure As Double = 0.0
+                        If Not TryFullWeightedPoint(point, preconditioned, residual, meanMeasure, momentMeasure, evaluations, evaluationBudget, reason) Then Exit For
+                        Dim scales(dimension - 1) As Double
+                        For j As Integer = 0 To dimension - 1 : scales(j) = Math.Max(1.0, Math.Abs(point(j))) : Next
+                        Dim jacobian(,) As Double = FullWeightedJacobian(point, residual, scales, preconditioned, evaluations, evaluationBudget)
+                        pWeightedCorrelationBudget.Charge(256L * dimension * dimension * dimension, "general joint Jacobian SVD")
+                        Dim correction() As Double = Global.BESHStatNG.Core.DataManagement.ArrayUtilities.GetColumn(Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Multiply(InvertWeightedSystem(jacobian, True), residual), 0)
+                        If Not Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.VectorIsFinite(correction) Then Throw New WeightedNumericalException("Full weighted GEE Newton correction exceeds finite numerical representation.")
+                        Dim correctionNorm As Double = 0.0
+                        For j As Integer = 0 To dimension - 1 : correction(j) = -correction(j) : correctionNorm = Math.Max(correctionNorm, Math.Abs(correction(j))) : Next
+                        If meanMeasure <= pEps AndAlso momentMeasure <= pEps AndAlso correctionNorm <= pEps Then
+                            latest = DirectCast(point.Clone(), Double()) : latestMap = pWeightedAssociationState.Capture() : Array.Copy(point, beta, p)
+                            parameterChange = correctionNorm : SaveWeightedIteration(beta, correctionNorm, used - 1)
+                            pConverged = True : reason = If(pWeightedAssociationState.AssociationCount = 0, "current mean-score/scaled-correction certificate; association unavailable and effective identity convention", "current original mean-score/raw-moment/scaled-correction certificate") : Exit For
+                        End If
+                        Dim merit As Double = residual.Sum(Function(value) value * value), fraction As Double = 1.0, accepted As Boolean = False
+                        For line As Integer = 0 To 31
+                            Dim candidate() As Double = DirectCast(point.Clone(), Double())
+                            For j As Integer = 0 To dimension - 1 : candidate(j) += fraction * correction(j) * scales(j) : Next
+                            Dim trial() As Double = Nothing, trialMean As Double = 0.0, trialMoment As Double = 0.0, trialReason As String = Nothing
+                            If TryFullWeightedPoint(candidate, preconditioned, trial, trialMean, trialMoment, evaluations, evaluationBudget, trialReason) AndAlso trial.Sum(Function(value) value * value) <= (1.0 - 0.0001 * fraction) * merit Then
+                                point = candidate : latest = DirectCast(point.Clone(), Double()) : latestMap = pWeightedAssociationState.Capture() : Array.Copy(point, beta, p)
+                                parameterChange = fraction * correctionNorm : SaveWeightedIteration(beta, parameterChange, used - 1) : accepted = True : Exit For
+                            End If
+                            fraction *= 0.5
+                        Next
+                        If Not accepted Then reason = "bounded full joint merit line search did not establish an accepted point" : Exit For
+                    Catch failure As Global.BESHStatNG.Core.regression.WeightedCorrelationWorkLimitException
+                        workExhausted = True : reason = failure.Message : Exit For
+                    Catch failure As WeightedNumericalException
+                        reason = failure.Message : Exit For
+                    Finally
+                        RestoreFullWeightedPoint(latest, latestMap)
+                    End Try
+                    If progress IsNot Nothing Then progress.Report(CInt(100L * used / totalBudget), "Weighted GEE full association " & route & "; attempted step " & used.ToString(System.Globalization.CultureInfo.InvariantCulture))
+                Next
+                AddDiagnostic("Weighted full-association route attempt: " & route & "; outcome=" & If(pConverged, "certified", If(interrupted, "interrupted", "not certified")) & "; stop=" & reason & "; attempted steps=" & (used - phaseStart).ToString(System.Globalization.CultureInfo.InvariantCulture) & ".")
+                If pConverged OrElse interrupted OrElse workExhausted Then Exit For
+            Next
+            If Not pConverged AndAlso Not interrupted AndAlso Not workExhausted AndAlso used < totalBudget AndAlso evaluations < evaluationBudget AndAlso
+               pWeightedAssociationState.AssociationCount > 0 AndAlso pFamily.GetType() Is GetType(Global.BESHStatNG.Core.regression.Gaussian) AndAlso pLink.GetType() Is GetType(Global.BESHStatNG.Core.regression.Identity) Then
+                AddDiagnostic("The four original full-association routes did not certify a root. Exact Gaussian Identity conditional-mean elimination is attempted only as a deterministic fallback within the same remaining iteration, point-evaluation and algebra-work budgets; no alternate scientific equation or QL root preference is used.")
+                FitGaussianProfiledFallback(progress, beta, latest, latestMap, used, totalBudget, evaluations, evaluationBudget, route, reason, parameterChange, interrupted, workExhausted)
+            End If
+            AddDiagnostic("Weighted full-association route=" & route & "; stop=" & reason & "; total attempted steps=" & used.ToString(System.Globalization.CultureInfo.InvariantCulture) & "/" & totalBudget.ToString(System.Globalization.CultureInfo.InvariantCulture) & "; attempted point evaluations=" & evaluations.ToString(System.Globalization.CultureInfo.InvariantCulture) & "/" & evaluationBudget.ToString(System.Globalization.CultureInfo.InvariantCulture) & ". Final root certification uses the original score and raw moment equations; no uniqueness claim.")
+            Return beta
+        Finally
+            If latest Is Nothing Then
+                pCachedMeans.Clear()
+            Else
+                RestoreFullWeightedPoint(latest, latestMap)
+            End If
+            pItration = used - 1
+        End Try
+    End Function
+
     Private Function InvertWeightedSystem(bread(,) As Double, Optional jacobian As Boolean = False) As Double(,)
         Const eps As Double = 0.00000000000000022204460492503131R
         Dim dimension As Integer = bread.GetLength(0), purpose As String = If(jacobian, "coupled Jacobian", "bread")
@@ -1745,6 +2177,50 @@ Public Class GEE
         AccumulateWeightedMdInfluence(middle + 1, last, Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Add(outsideBread, leftBread), operators, derivatives, inverse, covariance)
     End Sub
 
+    Private Sub AddFullWeightedModelInfluence(ByRef covariance(,) As Double, vector() As Double, inverse(,) As Double, innovation As Double)
+        Dim influence() As Double = Global.BESHStatNG.Core.DataManagement.ArrayUtilities.GetColumn(Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Multiply(inverse, vector), 0)
+        Dim scale As Double = Math.Sqrt(pScale) * Math.Sqrt(innovation)
+        For i As Integer = 0 To p - 1 : influence(i) *= scale : Next
+        If Not Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.VectorIsFinite(influence) Then Throw New InvalidOperationException("Weighted model influence exceeds finite numerical representation; no partial covariance was published.")
+        For i As Integer = 0 To p - 1
+            For j As Integer = i To p - 1
+                Dim value As Double = influence(i) * influence(j)
+                covariance(i, j) += value
+                If i <> j Then covariance(j, i) += value
+            Next
+        Next
+    End Sub
+
+    Private Function ComputeFullWeightedModelCovariance(operators As List(Of Double(,)), inverse(,) As Double) As Double(,)
+        Dim covariance(p - 1, p - 1) As Double
+        For group As Integer = 0 To pNoGroup - 1
+            CoreServices.Regression.ThrowIfCancellationRequested("Weighted actual-working-matrix model covariance cancelled.")
+            Dim k(,) As Double = operators(group), means() As Double = pCachedMeans(group).Item1, size As Integer = means.Length
+            If pWeightedAssociationState.IsAutoregressive Then
+                'T R T' = v0 v0' +(1-rho^2)sum(j>=1)vj vj',
+                'vj=T[:,j]+rho*v(j+1), T=K diag(sigma). No dense AR block.
+                Dim suffix(p - 1) As Double, rho As Double = pWeightedAssociationState.ArParameter
+                For row As Integer = size - 1 To 0 Step -1
+                    If row Mod 256 = 0 Then CoreServices.Regression.ThrowIfCancellationRequested("Weighted analytic AR model covariance cancelled.")
+                    For coefficient As Integer = 0 To p - 1 : suffix(coefficient) = k(coefficient, row) * SafeStDevFromMu(means(row)) + rho * suffix(coefficient) : Next
+                    AddFullWeightedModelInfluence(covariance, suffix, inverse, If(row = 0, 1.0, 1.0 - rho * rho))
+                Next
+            Else
+                Dim correlation(,) As Double = pWeightedAssociationState.ClusterMatrix(group), fault As Integer = 0
+                Dim lower(,) As Double = Global.BESHStatNG.Core.Matrix.MatrixFactorizationCore.Cholesky(correlation, fault, False)
+                If fault <> 0 OrElse Not Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.MatrixIsFinite(lower) Then Throw New InvalidOperationException("Actual effective weighted working matrix did not establish its model-covariance factor; no additional repair was substituted.")
+                For column As Integer = 0 To size - 1
+                    Dim vector(p - 1) As Double
+                    For coefficient As Integer = 0 To p - 1
+                        For row As Integer = column To size - 1 : vector(coefficient) += k(coefficient, row) * SafeStDevFromMu(means(row)) * lower(row, column) : Next
+                    Next
+                    AddFullWeightedModelInfluence(covariance, vector, inverse, 1.0)
+                Next
+            End If
+        Next
+        Return covariance
+    End Function
+
     Private Function ComputeWeightedCovariance(biasReduced As Boolean) As Double(,)
         Dim bread(p - 1, p - 1) As Double, meat(p - 1, p - 1) As Double, modelMeat(p - 1, p - 1) As Double
         Dim operators As New List(Of Double(,)), derivatives As New List(Of Double(,))
@@ -1764,6 +2240,7 @@ Public Class GEE
             AddDiagnostic("Weighted bias-reduced covariance uses the algebraically equivalent leave-other-cluster influence solve and Gram sum, with unchanged general leverage/rank/condition and dense-cluster availability guards.")
             Return biasCovariance
         End If
+        Dim fullModel(,) As Double = If(pWeightedAssociationState Is Nothing, Nothing, ComputeFullWeightedModelCovariance(operators, inverse))
         For group As Integer = 0 To pNoGroup - 1
             CoreServices.Regression.ThrowIfCancellationRequested("Weighted GEE covariance calculation cancelled.")
             Dim k(,) As Double = operators(group), d(,) As Double = derivatives(group)
@@ -1778,8 +2255,8 @@ Public Class GEE
                 Next
             Next
             For j As Integer = 0 To p - 1 : scores(group, j) = score(j) : Next
-            If Not biasReduced Then
-                'For the two admitted structures, construct the actual V0 explicitly.
+            If Not biasReduced AndAlso pWeightedAssociationState Is Nothing Then
+                'For the two original weighted structures, construct the actual V0 explicitly.
                 'The model assumption is Sigma=phi V0, not V0/W.
                 Dim means() As Double = pCachedMeans(group).Item1
                 Dim association As Double = If(pCovStruct.GetType() Is GetType(Global.BESHStatNG.Core.regression.Exchangable), DirectCast(pCovStruct, Global.BESHStatNG.Core.regression.Exchangable).WeightedAssociation, 0.0)
@@ -1802,7 +2279,7 @@ Public Class GEE
         Dim covariance(,) As Double = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Multiply(meat, pScalingFactor)
         If Not Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.MatrixIsFinite(covariance) Then Throw New InvalidOperationException("Weighted GEE covariance is non-finite; no partial matrix was published.")
         If biasReduced Then Return covariance
-        Dim model(,) As Double = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Multiply(Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Multiply(inverse, modelMeat), Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Transpose(inverse))
+        Dim model(,) As Double = If(pWeightedAssociationState Is Nothing, Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Multiply(Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Multiply(inverse, modelMeat), Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Transpose(inverse)), fullModel)
         model = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Multiply(model, pScalingFactor)
         If Not Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.MatrixIsFinite(model) Then Throw New InvalidOperationException("Weighted GEE model covariance is non-finite; no partial matrix was published.")
         pClusterScoreRank = Global.BESHStatNG.Core.regression.MixedModelNumericalDiagnostics.NumericRankBySvd(scores)
@@ -2663,6 +3140,10 @@ Public Class GEE
     End Function
 
     Private Function IndependenceReferenceMaximumIteration() As Integer
+        If IsWeightedFullCorrelationRequest Then
+            If pMaxiter > 255 Then AddDiagnostic("Weighted full-association auxiliary seed and independent-reference work are bounded to 256 attempts; lower requested iteration controls are retained. The main correlation work proxy is separate.")
+            Return Math.Min(pMaxiter, 255)
+        End If
         If pHasNonUnitWeights AndAlso pCovStruct.GetType() Is GetType(Global.BESHStatNG.Core.regression.Exchangable) Then
             If pMaxiter > 383 Then AddDiagnostic("Weighted Exchangeable auxiliary seed and independent-reference work are bounded to 384 attempts; lower requested iteration controls are retained.")
             Return Math.Min(pMaxiter, 383)
@@ -2670,13 +3151,62 @@ Public Class GEE
         Return pMaxiter
     End Function
 
+    Private Function TryWeightedResourceSeed(route As Integer, weightedMean As Double, ByRef reason As String) As Double()
+        If route = 2 Then Return New Double(p - 1) {}
+        Dim design(n - 1, p - 1) As Double, target(n - 1) As Double, row As Integer = 0
+        For group As Integer = 0 To pNoGroup - 1
+            CoreServices.Regression.ThrowIfCancellationRequested("Weighted nondense reference initialization cancelled.")
+            For local As Integer = 0 To pEndogLi(group).Length - 1
+                Dim mean As Double = If(route = 0, pFamily.startingMu(pEndogLi(group)(local), weightedMean), pFamily.startingMu(weightedMean, weightedMean))
+                Dim eta As Double = pLink.transform(mean)
+                If Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(eta) Then reason = "the declared family/link target is not finite" : Return Nothing
+                Dim rootWeight As Double = Math.Sqrt(NumericalWeight(group, local))
+                target(row) = (eta - If(pbOffset, pOffsetLi(group)(local), 0.0)) * rootWeight
+                For column As Integer = 0 To p - 1 : design(row, column) = pExogLi(group)(local, column) * rootWeight : Next
+                row += 1
+            Next
+        Next
+        Try
+            Dim projection(,) As Double = Global.BESHStatNG.Core.Matrix.MatrixDecompositionCore.ComputePseudoInverse(design)
+            Dim candidate() As Double = Global.BESHStatNG.Core.DataManagement.ArrayUtilities.GetColumn(Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Multiply(projection, target), 0)
+            If Not Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.VectorIsFinite(candidate) Then reason = "the actual-design seed projection is nonfinite" : Return Nothing
+            Return candidate
+        Catch failure As ApplicationException
+            reason = "the actual-design candidate projection did not establish its bounded numerical factorization" : Return Nothing
+        End Try
+    End Function
+
+    Private Function GetNondenseWeightedStart() As Double()
+        Dim total As Double = 0.0, weightedMean As Double = 0.0
+        For group As Integer = 0 To pNoGroup - 1 : total += NumericalWeightSum(group) : Next
+        For group As Integer = 0 To pNoGroup - 1
+            For row As Integer = 0 To pEndogLi(group).Length - 1 : weightedMean += (NumericalWeight(group, row) / total) * pEndogLi(group)(row) : Next
+        Next
+        AddDiagnostic("Weighted default initialization bypasses the auxiliary GLM under the declared 32 MiB per-array budget for inherited n-by-n auxiliary temporaries. The existing nondense weighted Independence reference kernel must certify the elected start; ordinary GLM and unit requests are unchanged.")
+        For route As Integer = 0 To 2
+            Dim reason As String = Nothing, candidate() As Double = TryWeightedResourceSeed(route, weightedMean, reason)
+            If candidate IsNot Nothing AndAlso TrySetQuasiMeanCache(candidate) Then
+                AddDiagnostic("Weighted nondense Independence initialization uses declared candidate " & route.ToString(System.Globalization.CultureInfo.InvariantCulture) & " (rowwise family/link projection, constant family/link projection, then beta-zero offset-only in that order); this is a seed until the reference score/rank certificate succeeds.")
+                Return SolveIndependentQuasiReference(Nothing, candidate)
+            End If
+            AddDiagnostic("Weighted nondense initialization candidate " & route.ToString(System.Globalization.CultureInfo.InvariantCulture) & " was not a certified finite differentiable seed: " & If(reason, "actual mean/domain/floor validation failed") & ".")
+        Next
+        Throw New InvalidOperationException("Weighted GEE could not establish a finite nondense Independence seed within its declared candidates; initialization is unavailable, not proved mathematically infeasible.")
+    End Function
+
     ''' <summary>
-    ''' Estimates starting values for <c>β</c> by fitting a corresponding independence GLM.
+    ''' Obtains default starting values from the actual-design independence equations.
     ''' </summary>
     ''' <returns>Initial coefficient vector suitable for starting the GEE iteration.</returns>
     ''' <remarks>
-    ''' This method fits a GLM using the same family/link (and offset, if present),
-    ''' stores the resulting unscaled independence information inverse for later QIC calculations.
+    ''' Small default requests obtain a GLM seed using the actual family/link,
+    ''' design and offset. A nonunit request whose inherited auxiliary dense
+    ''' temporary would exceed 32 MiB instead obtains an actual-design projection
+    ''' of declared family/link starting means and certifies the same independent
+    ''' estimating equations with the existing nondense kernel. Valid supplied
+    ''' nonunit starts bypass this unused reference stage. Only the retained
+    ''' unweighted criteria use the independence inverse; weighted QIC/QICu
+    ''' remain explicitly unavailable.
     ''' A named Power(2) or Gamma inverse/log auxiliary failure instead triggers a separately
     ''' stationary independent quasi-equation solve; an unconverged GLM covariance is never reused,
     ''' and returns the certified independence coefficient estimates as the initial <c>β</c>.
@@ -2685,6 +3215,7 @@ Public Class GEE
         'estimate starting parameters using the GLM fit
 
         Global.BESHStatNG.Core.AppInfrastructure.CoreServices.Log("proc started: gee.getStartParams")
+        If pHasNonUnitWeights AndAlso CLng(n) * n > 4194304L Then Return GetNondenseWeightedStart()
 
         If Not pIncludeIntercept AndAlso n <= pData.GetLength(1) Then
             'The ordinary GLM guard uses the raw y+predictor width. This new

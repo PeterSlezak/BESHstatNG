@@ -60,6 +60,13 @@ Imports BESHStatNG.Core
         Public Shared Function BuildGeeTimeLabels(model As GEE, size As Integer) As String()
             Dim labels(size - 1) As String
 
+            If model.WorkingCorrelationUsesObservationPositions Then
+                For i As Integer = 0 To size - 1
+                    labels(i) = "position=" & (i + 1).ToString(CultureInfo.InvariantCulture)
+                Next
+                Return labels
+            End If
+
             Dim dict = model.TimesDict
             If dict Is Nothing OrElse dict.Count <> size Then
                 For i As Integer = 0 To size - 1

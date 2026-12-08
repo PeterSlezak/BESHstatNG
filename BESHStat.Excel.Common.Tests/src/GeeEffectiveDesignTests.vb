@@ -12,6 +12,7 @@ Imports Microsoft.VisualStudio.TestTools.UnitTesting
 
 <TestClass, DoNotParallelize>
 Public Class GeeEffectiveDesignTests
+    Public Property TestContext As TestContext
     ' Frozen before candidate outputs: HOST_FIXTURES_FROZEN.json; independent scalar WLS law.
     Private Const BetaBudget As Double = 0.0000000002
 
@@ -139,12 +140,53 @@ Public Class GeeEffectiveDesignTests
 
     <DataTestMethod><DataRow("Autoregressive")><DataRow("Toeplitz")><DataRow("Unstructured")>
     Public Sub UnverifiedWeightedAssociationsHaveBlockingSupportStatus(correlation As String)
-        Dim initial = WeightedIntent(False)
-        Dim intent = GeeWorkflowPolicy.Project(initial.MeanRequest, initial.Cluster, initial.Time,
-            New GeeWorkflowOptions With {.Correlation = correlation, .RequestedIntercept = False})
-        Assert.IsFalse(intent.Validation.IsValid)
-        Assert.IsTrue(intent.Validation.Diagnostics.Any(Function(d) d.Code = "gee.weights.correlation.unsupported" AndAlso d.Blocking))
-        Assert.ThrowsException(Of NotSupportedException)(Sub() intent.CreateCoreModel())
+        ' Historical method identity retained. D2 now supplies real per-structure fitting;
+        ' exact former refusal clauses/input and source preimages are retained privately.
+        Dim saved = CultureInfo.CurrentCulture
+        Try
+            For Each culture In {"", "sk-SK"}
+                CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo(culture)
+                Dim initial = WeightedIntent(False), options = initial.MeanRequest.Options
+                options.MaximumIterations = 200
+                Dim mean As New RegressionRequest(RegressionAnalysisKind.GeneralizedLinearModel, "y", initial.MeanRequest.Primary, options, initial.MeanRequest.Offset, initial.MeanRequest.Weights)
+                Dim intent = GeeWorkflowPolicy.Project(mean, initial.Cluster,
+                    New RegressionVector("visit", {0, 1, 0, 1, 0, 1, 0, 1}, mean.Primary.RowIds),
+                    New GeeWorkflowOptions With {.Correlation = correlation, .RequestedIntercept = False})
+                Assert.IsTrue(intent.Validation.IsValid)
+                Assert.IsFalse(intent.Validation.Diagnostics.Any(Function(d) d.Code = "gee.weights.correlation.unsupported"))
+                Dim fit = intent.CreateCoreModel() : fit.Fit(False)
+                GeeWeightedHostReference.AssertCore(TestContext, correlation & "|identified-two-slots|" & culture, fit)
+                Dim report = GeeReportPolicy.ComposeFromCore(intent, fit)
+                CollectionAssert.AreEqual(mean.Primary.RowIds, report.Rows.RowIds)
+                Assert.AreEqual(8, report.Rows.Fitted.GetLength(0)) : Assert.AreEqual(9, report.Rows.Residuals.GetLength(0))
+                Assert.IsTrue(report.Document.Warnings.Any(Function(warning) warning.Code = "gee.admission.summary"))
+                Dim labels = GEEUDFsMetadata.BuildGeeTimeLabels(fit, 2)
+                CollectionAssert.AreEqual(If(correlation = "Autoregressive", New String() {"position=1", "position=2"}, New String() {"t=0", "t=1"}), labels)
+
+                ' Preserve the original irregular eight-row input. Its AR position law is
+                ' identified; its T/UN sparse global cells are scientifically undefined.
+                Dim sparse = GeeWorkflowPolicy.Project(initial.MeanRequest, initial.Cluster, initial.Time,
+                    New GeeWorkflowOptions With {.Correlation = correlation, .RequestedIntercept = False})
+                Assert.IsTrue(sparse.Validation.IsValid)
+                Dim original = sparse.CreateCoreModel()
+                If correlation = "Autoregressive" Then
+                    original.Fit(False)
+                    GeeWeightedHostReference.AssertCore(TestContext, correlation & "|original-irregular-labels|" & culture, original)
+                Else
+                    Dim expected = If(correlation = "Unstructured",
+                        "Weighted Unstructured association requires every global visit pair with a positive corrected normalizer; a missing pair or count equal to p with UseP is undefined. No zero completion was performed.",
+                        "Weighted Toeplitz association requires at least one usable global pair cell for every slot lag; a wholly unidentified lag is unavailable. No zero lag was invented.")
+                    Dim ex = Assert.ThrowsException(Of NotSupportedException)(Sub() original.Fit(False))
+                    Assert.AreEqual(expected, ex.Message)
+                    Assert.IsNull(original.results.Coeffs_est) : Assert.IsNull(original.PredictedResponses) : Assert.IsNull(original.LinearPredictors) : Assert.IsNull(original.AllResiduals)
+                    Assert.IsNull(original.GetParameterCovarianceMatrix("Robust")) : Assert.IsFalse(original.FullRankRobustJointInferenceAvailable)
+                    Dim missing = GeeReportPolicy.Compose(sparse, New List(Of ResultTable), Nothing, Nothing, Nothing, Nothing)
+                    Assert.AreEqual(AnalysisDocumentStatus.Failed, missing.Document.Status) : Assert.AreEqual(0, missing.Document.Tables.Count)
+                End If
+            Next
+        Finally
+            CultureInfo.CurrentCulture = saved
+        End Try
     End Sub
 
     <DataTestMethod>

@@ -349,13 +349,12 @@ Imports BESHStatNG.Core.regression
             If Not o.RequestedIntercept AndAlso (p.Data Is Nothing OrElse p.Data.GetLength(1) < 2) Then add("design.empty", "options.intercept", "A model without an intercept requires at least one predictor column.", True)
             If excluded.Count > 0 Then add("weights.zero-excluded", "weights", excluded.Count.ToString(Globalization.CultureInfo.InvariantCulture) & " zero-weight source rows were excluded before effective cluster construction.", False)
             If p.RowIds IsNot Nothing AndAlso p.RowIds.Length = 0 Then add("weights.empty", "weights", "No effective positive-weight observations remain.", True)
-            Dim hasNonunitWeights = request.Weights IsNot Nothing AndAlso request.Weights.Values IsNot Nothing AndAlso request.Weights.Values.Any(Function(w) RegressionRequestPolicy.Finite(w) AndAlso w > 0 AndAlso w <> 1)
             If o.TraceRequested Then add("trace.ui-only", "options.trace", "The legacy trace checkbox has no per-model RunGEE assignment; Core logging remains authoritative.", False)
             If request.Options.MaximumIterations = Integer.MaxValue Then add("options.iterations.overflow", "options.maximumIterations", "Core iteration count plus one overflows Int32.", True)
             If Not [Enum].IsDefined(GetType(GeeStandardError), o.StandardError) Then add("options.standard-error", "options.standardError", "Unsupported GEE standard-error selection.", True)
             Try
                 Dim correlation = GEEcovStructUtils.createGEEcovMat(o.Correlation)
-                If hasNonunitWeights AndAlso Not TypeOf correlation Is Independence AndAlso Not TypeOf correlation Is Exchangable Then add("weights.correlation.unsupported", "options.correlation", "Unequal case weights currently require Independence or Exchangeable working correlation; weighted AR(1), Toeplitz and Unstructured joint association estimation is not verified.", True)
+                ' Core owns pre-fit validation of the resolved structure's weighted association domain.
             Catch ex As Exception
                 add("options.correlation", "options.correlation", "Unsupported Core working-correlation selection.", True)
             End Try

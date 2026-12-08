@@ -84522,7 +84522,7 @@
     "immutableOriginals": true
   },
   "gee_case_weights": {
-    "status": "IMPLEMENTATION_IN_PROGRESS_REVIEW_REQUIRED",
+    "status": "IMPLEMENTED_WITH_AVAILABILITY_LIMITS_REVIEW_PENDING",
     "authority": "8 December 2026 owner authorization for 04A.88 only",
     "source": [
       "BESHStat.Core/src/RegModels/GEE.vb",
@@ -84537,9 +84537,9 @@
       "docs/architecture/gee-case-weights.md",
       "planning/BATCH_04A88_STATUS.md"
     ],
-    "current_behavior": "Prospective right-weight case equations and effective optional-intercept design; weighted Independence/Exchangeable, transpose sandwich and explicit Sigma=phiV0 model covariance, general leverage correction. Zero rows excluded before fitted coding. Ordinary GUI and supported worksheet diagnostics expose actual options and availability.",
+    "current_behavior": "Prospective right-weight case equations and effective optional-intercept design for all five built-in structures; transpose sandwich, explicit Sigma=phiV0 model covariance and guarded general leverage correction. AR uses observed setter positions, Toeplitz global label-slot lag and Unstructured label pairs with actual effective repaired maps. Zero rows are excluded before coding. Typed original admission and explicit Core setter stages, root/repair/resource availability and actual SUMMARY/TESTS/legacy diagnostics are visible. Large nonunit default starts use a GEE-only nondense certified reference route; ordinary GLM and omitted/unit behavior is unchanged.",
     "open": [
-      "Weighted AR(1) time/association, weighted Toeplitz/Unstructured moments/repair and independent full joint refits require owner disposition; currently rejected before fitting.",
+      "Current-root convergence and inference remain qualified by domain, identification, rank, conditioning and bounded resource rules; no universal root, small-sample coverage or all-fields availability claim. Independent full refits, conditional actual-point fields and actual host projections are separate evidence scopes.",
       "Weighted QIC/QICu unavailable; weighted QL has matched-row/weight/family/scale comparison limits.",
       "Full integrated managed verification and native matching-XLL owner retest are separate pending gates."
     ],

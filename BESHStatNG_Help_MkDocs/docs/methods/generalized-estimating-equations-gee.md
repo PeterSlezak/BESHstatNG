@@ -62,24 +62,46 @@ Select the actual weight variable to fit deterministic **observation case weight
 |---|---|---|
 | Effective positive weights all one after zero exclusion | Existing Independence, Exchangeable, AR(1), Toeplitz, Unstructured | Existing qualified conventions; optional intercept uses the actual design |
 | Positive nonunit | Independence | Right-multiplied case-weight score; model-based, robust and leverage-adjusted covariance subject to rank/solve availability |
-| Positive nonunit | Exchangeable | Implemented, with joint-root/start verification and branch-policy cases still open for software-owner review; no all-family completion claim |
-| Positive nonunit | AR(1), Toeplitz, Unstructured | Rejected before fitting pending verified weighted association/time/repair definitions |
+| Positive nonunit | Exchangeable | Right-weight score and safeguarded joint solver; model-based, robust and leverage-adjusted fields subject to current root, rank, solve and resource availability |
+| Positive nonunit | AR(1), Toeplitz, Unstructured | Implemented per-structure weighted score and coupled solver; defined axes, repair, domain refusals and numerical/resource availability below |
+
+The prospective correction remains in progress for software-owner review. Focused managed and independent checks support the stated Independence/Exchangeable fields and root routes; weighted AR(1), Toeplitz and Unstructured use the frozen per-structure time/pair/matrix law. Reference coverage remains field-specific and implementation does not guarantee that every request certifies a root or all inference. This table describes current availability, without certifying every family/link/correlation request or changing historical reference and native qualifications.
 
 The weighted score is `sum Dᵀ V0⁻¹ W (y−mu)=0`, with unscaled `V0=A½ R A½`. Its bread can be nonsymmetric. Robust covariance uses an inverse transpose on the right. Weighted model-based covariance assumes actual residual covariance `phi*V0`, rather than treating weights as inverse variances. Bias reduction solves the general leverage residual system; a singular or unreliable system makes that inference unavailable. No covariance is manufactured by a ridge or arbitrary clamping. See the implementation contract for the derivation and reference limits.
 
-Weighted Pearson scale divides `sum(w*r²/A)` by `sum(w)`, with the existing `UseP` multiplier `n/(n−p)` when selected. The normalized Exchangeable moment uses `sqrt(w_j*w_k)` per observation pair and its actual normalization; effective rows and parameter count govern finite-count corrections. Global weight rescaling preserves the fitted mean and these normalized covariance/scale definitions, while changing weighted quasi-likelihood.
+The fitted GEE forces Pearson scale for every family, including Binomial, Poisson and fixed-dispersion NB2. Weighted Pearson scale divides `sum(w*r²/A)` by `sum(w)`, with the existing `UseP` multiplier `n/(n−p)` when selected. `EstimateScale(False)` and residual-specific scale can instead use 1 for fixed-family/no-scale requests; that is a different route and does not change the fitted covariance scale. The normalized Exchangeable moment uses `sqrt(w_j*w_k)` per observation pair and its actual normalization; effective rows and parameter count govern finite-count corrections. Global weight rescaling preserves the fitted mean and these normalized covariance/scale definitions, while changing weighted quasi-likelihood.
 
-Weighted Exchangeable fitting uses bounded domain/admissible-correlation iteration and tests both mean score and the raw association moment. The default maximum remains 20 iterations; increase it explicitly when needed and inspect nonconvergence diagnostics. Some nonlinear weighted equations have multiple valid roots. A current-root convergence certificate does not prove uniqueness; initial values can select a branch. The outstanding noncanonical branch/start cases remain review-required rather than being hidden by refreshed expected values.
+This rescaling property applies within the nonunit-weight convention. If a rescaling makes every effective weight exactly one, the preserved legacy route applies, including its existing stopping, time and correlation-repair conventions. Do not infer identical computed results or identical time/repair semantics across that boundary. Original-weight QL still changes with the weight scale.
+
+Weighted Exchangeable fitting first follows the specified weighted Independence initialization and rho=0, or a valid explicit coefficient start and rho=0. A certified primary root is retained. If the primary route encounters a classified numerical failure or does not certify the current score and raw association moment within its bounded primary budget, a safeguarded coupled mean/association solver may use the remaining requested iteration budget. It tries declared deterministic seeds in order and stops at the first certified root; it does not select a root by quasi-likelihood or closeness to a reference value. The primary route uses at most 128 mean-step attempts; all routes share the existing requested maximum plus one attempt. A small limit can therefore leave no fallback budget. The default maximum remains 20. Inspect the reported route, stopping reason, score/moment residuals and availability; budget exhaustion is nonconvergence, not proof that no mathematical solution exists.
+
+Some nonlinear weighted equations have multiple valid roots. For one independently checked Gaussian–Inverse Exchangeable input, both beta `(-0.08359121780255, 0.46671377000556)`, rho `-0.39615577466230`, and beta `(0.03701924690220, 0.36496924737064)`, rho `0.97275475141243`, satisfy the equations. The elected primary start reaches the latter; a specified coefficient start can reach the former. Current-root convergence does not prove uniqueness. Changing starts can change estimates and inference; the reported route must accompany a comparison.
+
+Automatic initialization has a separate bounded independence-reference stage. Its nonunit-weight primary uses at most 128 scoring attempts; only a failed or uncertified primary permits strict score-Jacobian fallback with the remaining reference controls. Weighted Exchangeable caps its auxiliary GLM seed Maxiter at 383 and reference attempts at 384, separately from the main 128-primary/four 64-attempt fallback allowance. Lower requested limits remain effective; weighted Independence keeps its existing requested reference allowance. A failed or cancelled seed/reference stage exposes no trial predictions or covariance because no main GEE point has yet been accepted. An accepted main fit retains its established partial-output policy.
+
+For nonunit automatic starts above 2,048 effective rows, the fitted design and weighted Independence reference use a GEE-only nondense candidate route, bypassing an inherited auxiliary-GLM n-by-n offset temporary larger than 32 MiB per array. Ordinary GLM and omitted/unit requests are unchanged. Rowwise/constant family starting-mean transforms and then beta0/offset are declared candidates, not certified fits; offset enters once and the stationary reference still needs its numerical certificate. A valid explicit nonunit coefficient start bypasses the unused reference and remains the selected main start. Unavailable initialization is not a proof of mathematical infeasibility.
 
 For weighted Sqrt/Power fits, supplied and trial linear predictors must stay in the inherited stable positive-eta derivative branch; Gaussian Power(1) retains its real-valued identity behavior. Inverse keeps its positive-eta numerical qualification. An explicit branch-unavailable message does not prove that the mathematical mean model has no solution.
 
 Weighted QL is the sum of weighted family quasi-likelihood contributions. Weighted QIC/QICu are explicitly unavailable until a matching comparison law is qualified; they are not computed from an unweighted auxiliary fit. Compare QL only for the same retained rows, weights, family primitive/additive constants and scale convention. Default unweighted QL/QIC/QICu keep their established definitions.
 
-The new weighted leverage adjustment is unavailable for any cluster larger than 1,024 effective rows; this bounds its dense residual-system work. Raw robust/model covariance remains separately retrievable after a later failed leverage correction. Positive weights that underflow after computational normalization, nonfinite totals/fields, rank deficiency and unreliable solves produce explicit numerical unavailability. These are resource/conditioning limits, not a frequency-weight interpretation or arbitrary covariance repair.
+The weighted leverage adjustment evaluates the same general `(I−H_i)a_i=r_i` law stably using `t_i=(sum other-cluster B_j)⁻¹ K_i r_i` and `a_i=r_i+D_i t_i`, then forms its scaled influence Gram covariance. General leverage and other-cluster solve guards, including the reconstructed residual check, still determine availability. It remains unavailable for any cluster larger than 1,024 effective rows. Two tested nonconverged Binomial–Log predictor-only Exchangeable states have unavailable MD because that reconstructed residual check fails; their finite raw model/robust covariance does not certify MD or convergence. Raw robust/model covariance remains separately retrievable after a later failed leverage correction. Positive weights that underflow after computational normalization, nonfinite totals/fields, rank deficiency and unreliable solves produce explicit numerical unavailability. These are resource/conditioning limits, not a frequency-weight interpretation or arbitrary covariance repair.
 
 Raw response, Pearson, deviance and working residuals are unweighted by default. The explicit Core weighted residual projection applies `sqrt(w)` once to the relevant residuals; scale is a separate option. Classification evaluation weights have a separate descriptive role. Profile/contrast combination weights are not observation case weights.
 
 For a hand-checkable intercept-only Independence example, use responses `1,3,3,1,4,6,6,4`, four two-row clusters and weights `1,1,1,1,8,8,8,8`. The fitted intercept is `14/3`, weighted Pearson scale is `17/9` with `UseP=False`, and weighted QL is `−34`. Robust variance is `64/729`; the stated model covariance under `Sigma=phi*V0` is `1105/2916`, and the leverage-adjusted variance is `12448/65025`. Omitted weights retain intercept `3.5` and the established unweighted outputs. Package model-based variances can differ because their weight/variance assumptions differ; coefficient agreement alone does not qualify every field.
+
+### Weighted working-correlation axes and availability
+
+AR(1) uses adjacent effective observed positions, with correlation `rho^abs(j-k)`. Numeric time labels, gaps and repeats do not change that geometry. Missing/zero exclusions compress the observed axis; this is not elapsed-time or planned-wave correlation. WCORR labels are `position=1`, `position=2`, and so on. GUI/UDF import sorts cluster/time before fitting, while direct Core/Common retains setter occurrence. All-singleton data have identity blocks and explicitly unidentified association.
+
+Toeplitz uses lag between global sorted distinct effective label slots; Unstructured uses those label pairs. Numeric gaps are not elapsed-time distances, and globally absent planned labels are not reserved. Without time, synthesized within-cluster positions provide the labels. WCORR retains `t=<label>` axes. Raw Toeplitz/Unstructured moments and effective working matrices differ when the documented minimal identity shrink is needed. Mean updates and covariance use the effective matrix; diagnostics expose both stages and the repair/conditioning qualification.
+
+**Rejected before fitting:** repeated mapped labels within one weighted Toeplitz/Unstructured cluster; a required Unstructured pair with no observations or zero UseP denominator; or a Toeplitz lag without a usable pair cell. Repeated labels across clusters are valid. Toeplitz omits zero-denominator cells from both numerator and denominator; sparse positive cells below the parameter count retain the existing uncorrected fallback with a warning. A missing cell may be supported by another cell at the same lag, but Unstructured does not invent a missing pair correlation.
+
+Resource limits are also explicit: total mean-plus-association unknowns at most 128, Toeplitz/Unstructured global slots at most 128, and their physical within-cluster pair count at most 2^20. All constraints apply together. The bounded coupled primary/fallback uses at most 256 main attempts within the requested controls, with a separate bounded seed/reference stage. A deterministic arithmetic-size work proxy is not a native timing or total-cost claim. No certificate before the budget ends means nonconvergence/unavailability. Dense AR WCORR output above 1,024 positions is unavailable while other valid analytic fit fields remain usable; this is separate from the existing MD cluster bound. Scientific coverage and availability remain specific to the tested inputs/fields and the current fit; software-owner review and native retesting remain separate.
+
+An exact Gaussian–Identity request still uncertified after all four declared coupled routes can additionally eliminate its conditional mean exactly for each association candidate, then solve the same raw moment equations. Zero association and the last accepted association are the declared seeds. This route uses only remaining shared controls and still requires the original full score/moment/scaled-Jacobian certificate; it cannot replace an already certified primary, use QL to select a root, or retry cancellation/interruption. Its actual use and termination are visible in diagnostics.
 
 ### Optional intercept
 
@@ -87,7 +109,11 @@ The **Intercept** checkbox controls the fitted design. On adds one automatic con
 
 In `BESH.REGR.GEE_FIT`, use the existing formula argument with `0 + A` or `A - 1` in relative addressing for predictor-only fitting; default formula requests retain the intercept. Names addressing retains its existing quoted-name syntax, for example `0 + 'x'`. No worksheet argument or export has been added. An R reference uses `y ~ x - 1`; Python's array API receives the explicit predictor-only design `X = data[["x"]].to_numpy()` without adding a constant. Correlated geepack weighting uses a different operator, so it is not automatically a numerical oracle for this fit.
 
-Fit diagnostics identify the effective options, counts, convergence/rank, covariance and criterion availability. They are projected into ordinary GEE result tables and supported worksheet status/summary paths. An unavailable field or unsupported request is reported explicitly. Native visibility still requires the owner's matching-XLL retest.
+The original admission summary is captured after required-value acquisition and before zero-weight filtering/design expansion. It reports original admitted observations, effective observations/clusters, zero-weight exclusions and the sum of effective case weights. Excluded source IDs remain separate from the retained fitted/residual axes. Core also reports its explicitly named setter input and effective stages: a host can admit nine rows, exclude one zero-weight row, then pass eight rows to Core. Core then reports setter input eight and zero exclusions by that setter, while the original summary correctly reports nine and one. These describe different stages; Core does not reconstruct upstream rows from an eight-row input.
+
+`BESH.REGR.GEE_TESTS` exposes the retained original-admission summary and actual Core diagnostics. `BESH.REGR.GEE_SUMMARY` keeps its eight coefficient columns and parameter rows, then appends rows labelled `GEE diagnostic` for nonunit weights, predictor-only fits, zero-weight exclusions, nonconvergence or unavailable/rank-qualified inference. The diagnostic message occupies the second column; the remaining cells are empty. These rows are not coefficients. Zero exclusions remain visible when all remaining weights are one and the intercept is on. Ordinary converged omitted/unit-weight intercept-on fits without exclusions and with available full-rank inference retain the original table shape. Ordinary Windows output includes the same admission/fit diagnostics in its prepared legacy table; native visibility still requires the owner matching-XLL retest.
+
+An unavailable field or unsupported request is reported explicitly. Weighted AR(1), Toeplitz and Unstructured share the stated case-weight score while retaining their separate association/time laws; the table does not certify every root, field or request.
 
 ### Build Model
 
@@ -102,10 +128,10 @@ Fit diagnostics identify the effective options, counts, convergence/rank, covari
 - **Initial parameter values** (optional):
   - If provided, they are used as the starting \(\bf \beta^{(0)}\).
   - The number of supplied values must match the number of **expanded** GEE mean-model coefficients, including the automatic intercept only when enabled.
-  - If omitted, starting values are obtained by fitting a **GLM under independence** (see *Estimation* below).
+  - If omitted, the current independent mean/reference route uses the actual design, weights and offsets; an auxiliary GLM can supply a candidate, while large nonunit requests use the bounded nondense route described above.
 
 !!! note "Starting values and the QIC reference fit"
-    The current Core path prepares the independence reference needed by QIC for both automatic and supplied starting values. A valid supplied vector remains the starting vector for the GEE iteration; it is not replaced by the reference-fit coefficients. An unresolved, nonconverged or nonfinite independence reference produces an explicit unavailable/failure diagnostic instead of a fabricated QIC. Some supported family/link paths have a separate stationary independence-equation fallback; this is not a general guarantee that every starting vector will converge.
+    Omitted/unit-weight fits retain the independence reference needed by the existing QIC definition. Nonunit automatic fits use the independent mean initialization with the same effective design, weights and offsets; they do not initialize weighted QIC from it. A valid explicit nonunit coefficient vector is used directly without an unused reference prerequisite, and is not replaced by automatic coefficients. An unresolved independence mean/reference has an explicit unavailable/failure diagnostic. Some family/link paths have a separate stationary independence-equation fallback; this does not guarantee that every request or start will converge.
 
 Current limitations:
 
@@ -215,7 +241,7 @@ and the estimator solves \(\mathbf{U}(\hat{\bf \beta})=\mathbf{0}\).
 
 ### Iterative algorithm (Fisher scoring / Newton step)
 
-BESH Stat NG uses the standard linearization update:
+The omitted/unit-weight route uses the following standard linearization update. Nonunit-weight scoring and coupled routes use the operators and certificates specified above:
 
 \[
 \bf \beta^{(t+1)}
@@ -234,7 +260,7 @@ At each iteration:
 
 ### Starting values
 
-If initial values are not supplied, the add-in obtains \(\bf \beta^{(0)}\) by fitting the **corresponding GLM under independence** (same family/link/offset, effective design and observation weights) and uses that fit as the starting point for GEE.
+If initial values are not supplied, the independent mean/reference route uses the same family/link, effective design, weights and offsets. An auxiliary GLM can supply a candidate for the existing small-request route; a nonunit default request above 2,048 effective rows uses the nondense GEE-only route. The weighted reference still needs its stationary/full-rank certificate. A valid explicit nonunit start is used directly without an unused reference prerequisite. These routes do not change ordinary GLM or omitted/unit initialization.
 
 ### Convergence criterion (SAS-style parameter change)
 
@@ -250,16 +276,16 @@ d_j^{(t)} =
 d^{(t)} = \max_j d_j^{(t)}.
 \]
 
-Convergence is declared when \(d^{(t)} < \varepsilon\) for **two successive iterations**.
+The existing coefficient-change rule requires \(d^{(t)} < \varepsilon\) for **two successive iterations**, alongside any existing specialized-path qualification. Nonunit routes additionally need the current signed-score and association-moment certificates; a coupled route also checks its scaled Newton correction. Small coefficient change alone does not establish a weighted joint root.
 
 !!! note
-    The “Relative Parameter Values Change” reported in the results table is the final \(d^{(t)}\).
+    The “Relative Parameter Values Change” reports the actual last accepted coefficient change. It is separate from association residuals and the scaled Newton certificate; inspect the route/termination diagnostics as well.
 
 ---
 
 ## Scale (dispersion) and the n-p correction
 
-After the final iteration the add-in estimates a Pearson-type scale:
+After the final iteration the add-in forces a Pearson-type fit scale for all families, including Binomial, Poisson and fixed-dispersion NB2. For omitted/unit weights the established expression is:
 
 \[
 \hat\phi = \frac{\sum_{i,j} r_{ij}^2}{n}
@@ -431,7 +457,7 @@ The main results sheet contains:
 
 1. **Coefficient table** (Coefficient, SE, Z, P-value, confidence interval at the selected level).
 2. **Model Analysis** block (family/link, dependence structure, SE type, counts of clusters/observations, scale, QIC/QICu/quasi-likelihood, iterations, convergence).
-3. **Working Correlation Matrix** (dimension = number of unique within-cluster time values).
+3. **Working Correlation Matrix**: weighted AR uses the maximum effective observed-position axis; Toeplitz/Unstructured use the global effective label axis. Unbalanced clusters use their actual positional/principal blocks. A bounded unavailable dense matrix is labelled explicitly while other valid results remain usable. Omitted/unit display conventions are unchanged.
 4. **Covariance matrices**:
    - Model-based (Naive)
    - Empirical (Robust)

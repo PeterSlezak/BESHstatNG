@@ -37,21 +37,23 @@ Public Class GeeWorkflowFailureAndProvenanceTests
         Dim intent = GeeWorkflowPolicy.Project(mean, New GeeClusterVector("cluster", clusters, raw.RowIds), New RegressionVector("visit", times, raw.RowIds), go)
         Dim oldFamily = FamilyUtils.createFamily(o.Family.Value.ToString()) : oldFamily.pdAlpha = 0.8
         Dim direct As New GEE(oldFamily, LinkUtils.createLink(o.Link.Value.ToString()), GEEcovStructUtils.createGEEcovMat(go.Correlation), "Robust")
-        If kind = "singleton-ar" OrElse kind = "duplicate-unstructured" Then
-            'Prospective support-refusal successors: the identical historical nonunit
-            'weights were ignored before 04A.88. These combinations now fail before fit.
-            'Exact old clauses/source pins remain in the local 04A.88 successor receipt;
-            'no historical capture or other degenerate row is replaced or retired.
-            Assert.IsFalse(intent.Validation.IsValid)
-            Assert.IsTrue(intent.Validation.Diagnostics.Any(Function(d) d.Code = "gee.weights.correlation.unsupported" AndAlso d.Blocking))
-            Const expected As String = "Nonunit GEE case weights support Independence and Exchangeable association only. Weighted AR(1), Toeplitz and Unstructured association estimation is unavailable."
-            Dim directRefusal = Assert.ThrowsException(Of NotSupportedException)(Sub() direct.data(data, clusters, raw.RowIds, raw.OffsetData, raw.WeightData, times))
+        If kind = "duplicate-unstructured" Then
+            ' Prospective D2 per-structure domain successor; original generic-refusal
+            ' clauses and complete source preimage are retained privately.
+            Assert.IsTrue(intent.Validation.IsValid)
+            Assert.IsFalse(intent.Validation.Diagnostics.Any(Function(d) d.Code = "gee.weights.correlation.unsupported"))
+            Const expected As String = "Weighted Unstructured requires distinct within-cluster time labels: duplicate mapped visits would make the actual working block singular. No row was silently removed."
+            direct.data(data, clusters, raw.RowIds, raw.OffsetData, raw.WeightData, times)
+            direct.setVarNames(raw.varNames, "cluster", "offset", "weight", "visit")
+            direct.settingInputs(o.Alpha, o.MaximumIterations, o.Epsilon, go.UseP)
+            Dim projected = intent.CreateCoreModel()
+            Dim directRefusal = Assert.ThrowsException(Of NotSupportedException)(Sub() direct.Fit(False))
             Assert.AreEqual(GetType(NotSupportedException), directRefusal.GetType())
             Assert.AreEqual(expected, directRefusal.Message)
-            Dim projectedRefusal = Assert.ThrowsException(Of NotSupportedException)(Function() intent.CreateCoreModel())
+            Dim projectedRefusal = Assert.ThrowsException(Of NotSupportedException)(Sub() projected.Fit(False))
             Assert.AreEqual(GetType(NotSupportedException), projectedRefusal.GetType())
             Assert.AreEqual(expected, projectedRefusal.Message)
-            Assert.IsNull(direct.results) : Assert.IsNull(direct.PredictedResponses)
+            Assert.IsNull(direct.results.Coeffs_est) : Assert.IsNull(direct.PredictedResponses)
             Assert.IsNull(direct.LinearPredictors) : Assert.IsNull(direct.AllResiduals)
             For Each covariance In {"Naive", "Robust", "Bias Reduced"}
                 Assert.IsNull(direct.GetParameterCovarianceMatrix(covariance))
@@ -65,7 +67,9 @@ Public Class GeeWorkflowFailureAndProvenanceTests
             Assert.AreEqual(0, missing.Document.Tables.Count)
             Assert.IsNull(missing.Rows.Fitted) : Assert.IsNull(missing.Rows.Residuals)
             Assert.IsTrue(missing.Document.Faults.Any(Function(f) f.Code = "gee.fit.unavailable"))
-            TestContext.WriteLine("GEE12_DEGENERATE|" & kind & "|PREADMISSION_SUPPORT_REFUSAL|" & directRefusal.GetType().FullName & "|" & expected)
+            Assert.IsNull(projected.results.Coeffs_est) : Assert.IsNull(projected.PredictedResponses)
+            Assert.IsNull(projected.LinearPredictors) : Assert.IsNull(projected.AllResiduals)
+            TestContext.WriteLine("GEE12_DEGENERATE|" & kind & "|PREFIT_DOMAIN_REFUSAL|" & directRefusal.GetType().FullName & "|" & expected)
             Return
         End If
         direct.data(data, clusters, raw.RowIds, raw.OffsetData, raw.WeightData, times)
@@ -74,6 +78,14 @@ Public Class GeeWorkflowFailureAndProvenanceTests
         direct.bComputeResiduals = True : direct.bIterationDetails = True
         Dim oldOutcome = Outcome(direct, raw.RowIds), newOutcome = Outcome(intent.CreateCoreModel(), raw.RowIds)
         Assert.AreEqual(oldOutcome, newOutcome, kind)
+        If kind = "singleton-ar" Then
+            Assert.IsTrue(oldOutcome.StartsWith("CORE_REPORT|", StringComparison.Ordinal))
+            Assert.IsTrue(direct.WorkingCorrelationUsesObservationPositions)
+            Assert.IsTrue(direct.Diagnostics.Any(Function(message) message.StartsWith("Association is unavailable/unidentified", StringComparison.Ordinal)))
+            Dim working = direct.WorkingCorrelationMatrix
+            Assert.AreEqual(1, working.GetLength(0)) : Assert.AreEqual(1.0, working(0, 0))
+            CollectionAssert.AreEqual(New String() {"position=1"}, GEEUDFsMetadata.BuildGeeTimeLabels(direct, 1))
+        End If
         TestContext.WriteLine("GEE12_DEGENERATE|" & kind & "|" & If(oldOutcome.StartsWith("CORE_REPORT|", StringComparison.Ordinal), "CORE_REPORT", oldOutcome))
         If Not oldOutcome.StartsWith("CORE_REPORT|", StringComparison.Ordinal) Then
             Dim missing = GeeReportPolicy.Compose(intent, New List(Of ResultTable), Nothing, Nothing, Nothing, Nothing)

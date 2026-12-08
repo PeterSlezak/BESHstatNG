@@ -56,7 +56,17 @@ class GeeCaseWeightDocumentationTests(unittest.TestCase):
         self.assertIn('not executable in the current Office task pane', self.guide)
         architecture = (ROOT / 'docs/architecture/gee-case-weights.md').read_text('utf-8')
         self.assertIn('0.97275475141243', architecture)
-        self.assertIn('No alternative coupled solver', architecture)
+        # D3/D6 prospective solver-contract successor; exact old clause/source retained privately.
+        for text in ['A certified primary root is retained.',
+                     'safeguarded coupled mean/association solver',
+                     'remaining requested iteration budget',
+                     'at most 128 mean-step attempts',
+                     'does not select a root by quasi-likelihood',
+                     'No ridge, pseudoinverse',
+                     'covariance from the coupled Jacobian',
+                     'Cancellation/interruption does not trigger a new seed',
+                     'Current-root convergence does not prove uniqueness.']:
+            self.assertIn(text, architecture)
         self.assertIn('not retrospectively certify', architecture)
 
 

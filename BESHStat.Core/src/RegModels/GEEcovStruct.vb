@@ -1,4 +1,4 @@
-﻿Option Explicit On
+Option Explicit On
 Option Strict On
 
 Imports System
@@ -77,12 +77,13 @@ Namespace regression
             End Select
         End Function
 
-        Friend Function RepairWeightedWorkingCorrelation(raw(,) As Double) As WeightedWorkingCorrelationRepair
+        Friend Function RepairWeightedWorkingCorrelation(raw(,) As Double, Optional workBudget As WeightedCorrelationWorkBudget = Nothing) As WeightedWorkingCorrelationRepair
             Const eps As Double = 0.00000000000000022204460492503131R
             If raw Is Nothing Then Throw New ArgumentNullException(NameOf(raw))
             Dim q As Integer = raw.GetLength(0)
             If q = 0 OrElse raw.GetLength(1) <> q Then Throw New ArgumentException("Weighted working-correlation repair requires a nonempty square matrix.", NameOf(raw))
-            If q > 128 Then Throw New InvalidOperationException("Weighted working-correlation repair is unavailable above 128 global visit positions under the bounded matrix-work budget; mathematical infeasibility is not asserted.")
+            If q > 128 Then Throw WeightedWorkingFailure("Weighted working-correlation repair is unavailable above 128 global visit positions under the bounded matrix-work budget; mathematical infeasibility is not asserted.", workBudget)
+            If workBudget IsNot Nothing Then workBudget.Charge(CLng(q) * q, "working raw matrix admission")
             For i As Integer = 0 To q - 1
                 If raw(i, i) <> 1.0 Then Throw New ArgumentException("Weighted raw working correlation must have exact unit diagonal; no normalization was performed.", NameOf(raw))
                 For j As Integer = 0 To q - 1
@@ -90,36 +91,38 @@ Namespace regression
                 Next
             Next
             Dim rawMinimum As Double = 0.0, rawMaximum As Double = 0.0
-            WeightedSignedSpectralExtrema(raw, rawMinimum, rawMaximum)
+            WeightedSignedSpectralExtrema(raw, rawMinimum, rawMaximum, workBudget)
             Dim limit As Double = Math.Sqrt(eps) / (q * eps), condition As Double = 0.0, effectiveMinimum As Double = 0.0, effectiveMaximum As Double = 0.0
             Dim certificate As WeightedConditionCertificate
-            If CertifyWeightedWorkingMatrix(raw, limit, condition, effectiveMinimum, effectiveMaximum, certificate) Then Return New WeightedWorkingCorrelationRepair(raw, raw, 0.0, 0.0, rawMinimum, rawMaximum, effectiveMinimum, effectiveMaximum, condition, limit, False, certificate.ConditionUpperBound, certificate.ResidualBound, certificate.UOrthogonalityBound, certificate.VOrthogonalityBound, certificate.SingularLowerBound, certificate.SingularUpperBound, certificate.NormalizedGuardUpper)
+            If CertifyWeightedWorkingMatrix(raw, limit, condition, effectiveMinimum, effectiveMaximum, certificate, workBudget) Then Return New WeightedWorkingCorrelationRepair(raw, raw, 0.0, 0.0, rawMinimum, rawMaximum, effectiveMinimum, effectiveMaximum, condition, limit, False, certificate.ConditionUpperBound, certificate.ResidualBound, certificate.UOrthogonalityBound, certificate.VOrthogonalityBound, certificate.SingularLowerBound, certificate.SingularUpperBound, certificate.NormalizedGuardUpper)
             Dim numerator As Double = rawMaximum - limit * rawMinimum
-            If Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(numerator) Then Throw New InvalidOperationException("Weighted raw working correlation exceeds the finite spectral-arithmetic budget; repair is unavailable.")
+            If Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(numerator) Then Throw WeightedWorkingFailure("Weighted raw working correlation exceeds the finite spectral-arithmetic budget; repair is unavailable.", workBudget)
             Dim analyticTau As Double = If(numerator <= 0.0, 0.0, numerator / (numerator + limit - 1.0))
-            If Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(analyticTau) OrElse analyticTau < 0.0 OrElse analyticTau > 1.0 Then Throw New InvalidOperationException("Weighted working-correlation identity shrink did not establish a finite admissible amount.")
-            Dim candidate(,) As Double = ShrinkWeightedWorkingMatrix(raw, analyticTau)
-            If CertifyWeightedWorkingMatrix(candidate, limit, condition, effectiveMinimum, effectiveMaximum, certificate) Then Return New WeightedWorkingCorrelationRepair(raw, candidate, analyticTau, analyticTau, rawMinimum, rawMaximum, effectiveMinimum, effectiveMaximum, condition, limit, False, certificate.ConditionUpperBound, certificate.ResidualBound, certificate.UOrthogonalityBound, certificate.VOrthogonalityBound, certificate.SingularLowerBound, certificate.SingularUpperBound, certificate.NormalizedGuardUpper)
+            If Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(analyticTau) OrElse analyticTau < 0.0 OrElse analyticTau > 1.0 Then Throw WeightedWorkingFailure("Weighted working-correlation identity shrink did not establish a finite admissible amount.", workBudget)
+            Dim candidate(,) As Double = ShrinkWeightedWorkingMatrix(raw, analyticTau, workBudget)
+            If CertifyWeightedWorkingMatrix(candidate, limit, condition, effectiveMinimum, effectiveMaximum, certificate, workBudget) Then Return New WeightedWorkingCorrelationRepair(raw, candidate, analyticTau, analyticTau, rawMinimum, rawMaximum, effectiveMinimum, effectiveMaximum, condition, limit, False, certificate.ConditionUpperBound, certificate.ResidualBound, certificate.UOrthogonalityBound, certificate.VOrthogonalityBound, certificate.SingularLowerBound, certificate.SingularUpperBound, certificate.NormalizedGuardUpper)
             Dim lower As Double = analyticTau, upper As Double = 1.0
-            If Not CertifyWeightedWorkingMatrix(ShrinkWeightedWorkingMatrix(raw, upper), limit, condition, effectiveMinimum, effectiveMaximum, certificate) Then Throw New InvalidOperationException("Weighted working-correlation identity endpoint could not be certified; repair is unavailable.")
+            If Not CertifyWeightedWorkingMatrix(ShrinkWeightedWorkingMatrix(raw, upper, workBudget), limit, condition, effectiveMinimum, effectiveMaximum, certificate, workBudget) Then Throw WeightedWorkingFailure("Weighted working-correlation identity endpoint could not be certified; repair is unavailable.", workBudget)
             For attempt As Integer = 0 To 63
                 CoreServices.Regression.ThrowIfCancellationRequested("Weighted working-correlation rounding repair cancelled.")
                 Dim middle As Double = lower + (upper - lower) / 2.0
                 If middle = lower OrElse middle = upper Then Exit For
-                candidate = ShrinkWeightedWorkingMatrix(raw, middle)
-                If CertifyWeightedWorkingMatrix(candidate, limit, condition, effectiveMinimum, effectiveMaximum, certificate) Then
+                candidate = ShrinkWeightedWorkingMatrix(raw, middle, workBudget)
+                If CertifyWeightedWorkingMatrix(candidate, limit, condition, effectiveMinimum, effectiveMaximum, certificate, workBudget) Then
                     upper = middle
                 Else
                     lower = middle
                 End If
             Next
-            candidate = ShrinkWeightedWorkingMatrix(raw, upper)
-            If Not CertifyWeightedWorkingMatrix(candidate, limit, condition, effectiveMinimum, effectiveMaximum, certificate) Then Throw New InvalidOperationException("Weighted working-correlation repair did not certify the actual effective matrix within bounded rounding checks.")
+            candidate = ShrinkWeightedWorkingMatrix(raw, upper, workBudget)
+            If Not CertifyWeightedWorkingMatrix(candidate, limit, condition, effectiveMinimum, effectiveMaximum, certificate, workBudget) Then Throw WeightedWorkingFailure("Weighted working-correlation repair did not certify the actual effective matrix within bounded rounding checks.", workBudget)
             Return New WeightedWorkingCorrelationRepair(raw, candidate, analyticTau, upper, rawMinimum, rawMaximum, effectiveMinimum, effectiveMaximum, condition, limit, True, certificate.ConditionUpperBound, certificate.ResidualBound, certificate.UOrthogonalityBound, certificate.VOrthogonalityBound, certificate.SingularLowerBound, certificate.SingularUpperBound, certificate.NormalizedGuardUpper)
         End Function
 
-        Private Function ShrinkWeightedWorkingMatrix(raw(,) As Double, tau As Double) As Double(,)
-            Dim q As Integer = raw.GetLength(0), result(q - 1, q - 1) As Double
+        Private Function ShrinkWeightedWorkingMatrix(raw(,) As Double, tau As Double, Optional workBudget As WeightedCorrelationWorkBudget = Nothing) As Double(,)
+            Dim q As Integer = raw.GetLength(0)
+            If workBudget IsNot Nothing Then workBudget.Charge(CLng(q) * q, "working matrix shrink construction")
+            Dim result(q - 1, q - 1) As Double
             For i As Integer = 0 To q - 1
                 result(i, i) = 1.0
                 For j As Integer = i + 1 To q - 1
@@ -129,23 +132,24 @@ Namespace regression
             Return result
         End Function
 
-        Private Sub WeightedSignedSpectralExtrema(raw(,) As Double, ByRef minimum As Double, ByRef maximum As Double)
+        Private Sub WeightedSignedSpectralExtrema(raw(,) As Double, ByRef minimum As Double, ByRef maximum As Double, Optional workBudget As WeightedCorrelationWorkBudget = Nothing)
             Dim q As Integer = raw.GetLength(0), shift As Double = 0.0
             For i As Integer = 0 To q - 1
                 Dim row As Double = 0.0
                 For j As Integer = 0 To q - 1 : row += Math.Abs(raw(i, j)) : Next
                 shift = Math.Max(shift, row)
             Next
-            If Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(shift) OrElse shift > Double.MaxValue / 4.0 Then Throw New InvalidOperationException("Weighted raw working correlation exceeds the finite spectral-arithmetic budget; repair is unavailable.")
+            If Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(shift) OrElse shift > Double.MaxValue / 4.0 Then Throw WeightedWorkingFailure("Weighted raw working correlation exceeds the finite spectral-arithmetic budget; repair is unavailable.", workBudget)
+            If workBudget IsNot Nothing Then workBudget.Charge(CLng(q) * q, "working spectral shift construction")
             Dim shifted(,) As Double = DirectCast(raw.Clone(), Double(,))
             For i As Integer = 0 To q - 1 : shifted(i, i) += shift : Next
             CoreServices.Regression.ThrowIfCancellationRequested("Weighted working-correlation spectral check cancelled.")
-            Dim spectrum() As Double = Global.BESHStatNG.Core.Matrix.MatrixDecompositionCore.DecomposeSvd(shifted).SingularValues
+            Dim spectrum() As Double = WeightedWorkingSvd(shifted, workBudget).SingularValues
             CoreServices.Regression.ThrowIfCancellationRequested("Weighted working-correlation spectral check cancelled.")
             minimum = Double.PositiveInfinity : maximum = Double.NegativeInfinity
             For Each value As Double In spectrum
                 Dim signed As Double = Math.Abs(value) - shift
-                If Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(signed) Then Throw New InvalidOperationException("Weighted working-correlation signed spectrum is non-finite; repair is unavailable.")
+                If Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(signed) Then Throw WeightedWorkingFailure("Weighted working-correlation signed spectrum is non-finite; repair is unavailable.", workBudget)
                 minimum = Math.Min(minimum, signed) : maximum = Math.Max(maximum, signed)
             Next
         End Sub
@@ -160,7 +164,7 @@ Namespace regression
             Friend NormalizedGuardUpper As Double
         End Structure
 
-        Private Function WeightedNextUp(value As Double) As Double
+        Friend Function WeightedNextUp(value As Double) As Double
             If Double.IsNaN(value) OrElse Double.IsPositiveInfinity(value) Then Return value
             If Double.IsNegativeInfinity(value) Then Return -Double.MaxValue
             If value = 0.0 Then Return Double.Epsilon
@@ -168,7 +172,7 @@ Namespace regression
             Return BitConverter.Int64BitsToDouble(bits + If(value > 0.0, 1L, -1L))
         End Function
 
-        Private Function WeightedNextDown(value As Double) As Double
+        Friend Function WeightedNextDown(value As Double) As Double
             If Double.IsNaN(value) OrElse Double.IsNegativeInfinity(value) Then Return value
             If Double.IsPositiveInfinity(value) Then Return Double.MaxValue
             If value = 0.0 Then Return -Double.Epsilon
@@ -220,8 +224,9 @@ Namespace regression
         End Function
 
         Private Function WeightedSvdConditionCertificate(matrix(,) As Double, svd As Global.BESHStatNG.Core.Matrix.MatrixDecompositionCore.SvdResult,
-                                                         ByRef certificate As WeightedConditionCertificate) As Boolean
+                                                         ByRef certificate As WeightedConditionCertificate, Optional workBudget As WeightedCorrelationWorkBudget = Nothing) As Boolean
             Const eps As Double = 0.00000000000000022204460492503131R
+            If workBudget IsNot Nothing Then workBudget.Charge(3L * matrix.GetLength(0) * matrix.GetLength(0) * matrix.GetLength(0), "working interval reconstruction/orthogonality certificate")
             Dim uBound As Double = WeightedOrthogonalityBound(svd.U), vBound As Double = WeightedOrthogonalityBound(svd.V)
             Dim residual As Double = WeightedSvdResidualBound(matrix, svd)
             If Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(uBound) OrElse Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(vBound) OrElse Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(residual) OrElse uBound >= 1.0 OrElse vBound >= 1.0 Then Return False
@@ -242,20 +247,35 @@ Namespace regression
         End Function
 
         Private Function CertifyWeightedWorkingMatrix(candidate(,) As Double, limit As Double, ByRef condition As Double,
-                                                       ByRef minimum As Double, ByRef maximum As Double, ByRef certificate As WeightedConditionCertificate) As Boolean
+                                                       ByRef minimum As Double, ByRef maximum As Double, ByRef certificate As WeightedConditionCertificate, Optional workBudget As WeightedCorrelationWorkBudget = Nothing) As Boolean
             CoreServices.Regression.ThrowIfCancellationRequested("Weighted working-correlation verification cancelled.")
             Dim fault As Integer = 0
+            If workBudget IsNot Nothing Then workBudget.Charge(CLng(candidate.GetLength(0)) * candidate.GetLength(0) * candidate.GetLength(0), "working Cholesky certificate")
             Global.BESHStatNG.Core.Matrix.MatrixFactorizationCore.Cholesky(candidate, fault, False)
             CoreServices.Regression.ThrowIfCancellationRequested("Weighted working-correlation verification cancelled.")
             If fault <> 0 Then Return False
-            Dim svd = Global.BESHStatNG.Core.Matrix.MatrixDecompositionCore.DecomposeSvd(candidate)
+            Dim svd = WeightedWorkingSvd(candidate, workBudget)
             CoreServices.Regression.ThrowIfCancellationRequested("Weighted working-correlation verification cancelled.")
             Dim smallest As Double = svd.SingularValues.Min(Function(value) Math.Abs(value)), largest As Double = svd.SingularValues.Max(Function(value) Math.Abs(value))
             condition = If(smallest > 0.0, largest / smallest, Double.PositiveInfinity)
-            If Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(condition) OrElse condition > limit OrElse Not WeightedSvdConditionCertificate(candidate, svd, certificate) Then Return False
-            WeightedSignedSpectralExtrema(candidate, minimum, maximum)
+            If Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(condition) OrElse condition > limit OrElse Not WeightedSvdConditionCertificate(candidate, svd, certificate, workBudget) Then Return False
+            WeightedSignedSpectralExtrema(candidate, minimum, maximum, workBudget)
             Return minimum > 0.0 AndAlso Global.BESHStatNG.Core.AppInfrastructure.IsFinite(maximum)
         End Function
+        Private Function WeightedWorkingFailure(message As String, workBudget As WeightedCorrelationWorkBudget) As InvalidOperationException
+            If workBudget Is Nothing Then Return New InvalidOperationException(message)
+            Return New GEE.WeightedNumericalException(message)
+        End Function
+
+        Private Function WeightedWorkingSvd(matrix(,) As Double, workBudget As WeightedCorrelationWorkBudget) As Global.BESHStatNG.Core.Matrix.MatrixDecompositionCore.SvdResult
+            If workBudget IsNot Nothing Then workBudget.Charge(256L * matrix.GetLength(0) * matrix.GetLength(0) * matrix.GetLength(0), "working SVD certificate")
+            Try
+                Return Global.BESHStatNG.Core.Matrix.MatrixDecompositionCore.DecomposeSvd(matrix)
+            Catch failure As ApplicationException When workBudget IsNot Nothing
+                Throw New GEE.WeightedNumericalException("Weighted working-matrix SVD did not establish its bounded numerical certificate.", failure)
+            End Try
+        End Function
+
     End Module
 
     'Internal result for the elected weighted global working-matrix repair.
@@ -711,6 +731,7 @@ Namespace regression
         ''' Returns the AR(1) correlation matrix with entries ρ^{|i−j|}.
         ''' </summary>
         Public Overrides Function DepParams(gee As GEE, Optional bFullCov As Boolean = True) As Double(,)
+            If gee.WorkingCorrelationUsesObservationPositions Then Return gee.WeightedFullGlobalMatrix(Not bFullCov)
             Dim out(gee.pUniqueTimesDict.Count - 1, gee.pUniqueTimesDict.Count - 1) As Double
             For i = 0 To gee.pUniqueTimesDict.Count - 1
                 For j = i To gee.pUniqueTimesDict.Count - 1
@@ -737,6 +758,7 @@ Namespace regression
                                                ByRef Optional strTrace As String = Nothing)
             'The AR(1) working correlation matrix structure is computed assuming the measurements are equally spaced for all subjects.
             Dim tmpTrace As String = String.Empty
+            Dim rho As Double = If(gee.WorkingCorrelationUsesObservationPositions, gee.WeightedArParameter, Me.pDepParams)
 
             Dim k As Integer = expval.Length
             If k = 1 Then 'wdmat/wresid has one row
@@ -754,7 +776,7 @@ Namespace regression
                 Dim mat(1, 1) As Double
                 For i = 0 To 1
                     For j = 0 To 1
-                        mat(i, j) = If(i = j, 1.0 / (1.0 - Me.pDepParams ^ 2), -Me.pDepParams / (1.0 - Me.pDepParams ^ 2))
+                        mat(i, j) = If(i = j, 1.0 / (1.0 - rho ^ 2), -rho / (1.0 - rho ^ 2))
                     Next
                 Next
                 res_wdmat = covMatSolveAR1_2(wdmat, stDev, mat, tmpTrace)
@@ -766,9 +788,9 @@ Namespace regression
                 ' c0 is on the diagonal, except for the 1st and last position.
                 ' c1 is on the first and last position of the diagonal.
                 ' c2 is on the sub/super diagonal.
-                Dim c0 As Double = (1.0 + pDepParams ^ 2) / (1.0 - pDepParams ^ 2)
-                Dim c1 As Double = 1.0 / (1.0 - pDepParams ^ 2)
-                Dim c2 As Double = -pDepParams / (1.0 - pDepParams ^ 2)
+                Dim c0 As Double = (1.0 + rho ^ 2) / (1.0 - rho ^ 2)
+                Dim c1 As Double = 1.0 / (1.0 - rho ^ 2)
+                Dim c2 As Double = -rho / (1.0 - rho ^ 2)
 
                 res_wdmat = covMatSolveAR1_3(wdmat, stDev, c0, c1, c2, tmpTrace)
                 If tmpTrace <> String.Empty Then strTrace = strTrace & Environment.NewLine & tmpTrace
@@ -836,6 +858,7 @@ Namespace regression
         ''' arbitrary time patterns; calling this method raises an exception.
         ''' </summary>
         Public Overrides Function covarianceMatrix(endog_expval() As Double, gee As GEE, index As Integer) As Double(,)
+            If gee.WorkingCorrelationUsesObservationPositions Then Return gee.WeightedFullClusterMatrix(index)
             CoreServices.Errors.LogAndThrow(New NotImplementedException("convarianceMatrix not applicable"))
             Return Nothing
         End Function
@@ -948,6 +971,7 @@ Namespace regression
         End Function
 
         Public Overrides Function DepParams(gee As GEE, Optional bFullCov As Boolean = True) As Double(,)
+            If gee.IsWeightedFullCorrelationRequest Then Return gee.WeightedFullGlobalMatrix(Not bFullCov)
             Dim q As Integer = Math.Max(1, gee.pUniqueTimesDict.Count)
             If Me.pDepParams Is Nothing OrElse Me.pDepParams.GetLength(0) <> q Then
                 Me.pDepParams = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.IdentityMatrix(q - 1)
@@ -959,6 +983,10 @@ Namespace regression
                                                wdmat(,) As Double, wresid() As Double,
                                                ByRef res_wdmat(,) As Double, ByRef res_wresid() As Double,
                                                ByRef Optional strTrace As String = Nothing)
+            If gee.IsWeightedFullCorrelationRequest Then
+                gee.SolveWeightedFullWorking(index, stDev, wdmat, wresid, res_wdmat, res_wresid)
+                Return
+            End If
 
             Dim vco(,) As Double = Nothing, iErr As Integer, bSuccess As Boolean
             Dim vmat(,) As Double = covarianceMatrix(expval, gee, index)
@@ -1112,6 +1140,7 @@ Namespace regression
         End Sub
 
         Public Overrides Function covarianceMatrix(endog_expval() As Double, gee As GEE, index As Integer) As Double(,)
+            If gee.IsWeightedFullCorrelationRequest Then Return gee.WeightedFullClusterMatrix(index)
             Dim out(,) As Double
             If Me.pDepParams Is Nothing Then Me.pDepParams = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.IdentityMatrix(Math.Max(1, gee.pUniqueTimesDict.Count) - 1)
 
@@ -1164,10 +1193,19 @@ Namespace regression
         '''   <item><description>Applying nearest‑positive‑definite correction if needed</description></item>
         ''' </list>
         ''' </summary>
+        Public Overrides Function DepParams(gee As GEE, Optional bFullCov As Boolean = True) As Double(,)
+            If gee.IsWeightedFullCorrelationRequest Then Return gee.WeightedFullGlobalMatrix(Not bFullCov)
+            Return MyBase.DepParams(gee, bFullCov)
+        End Function
+
         Public Overrides Sub covarianceMatrixSolve(expval() As Double, index As Integer, gee As GEE, stDev() As Double,
                                                wdmat(,) As Double, wresid() As Double,
                                                ByRef res_wdmat(,) As Double, ByRef res_wresid() As Double,
                                                ByRef Optional strTrace As String = Nothing)
+            If gee.IsWeightedFullCorrelationRequest Then
+                gee.SolveWeightedFullWorking(index, stDev, wdmat, wresid, res_wdmat, res_wresid)
+                Return
+            End If
 
             Dim vco(,) As Double = Nothing, iErr As Integer, bSuccess As Boolean
 
@@ -1301,6 +1339,7 @@ Namespace regression
         ''' matrix for the current cluster, based on observed time points.
         ''' </summary>
         Public Overrides Function covarianceMatrix(endog_expval() As Double, gee As GEE, index As Integer) As Double(,)
+            If gee.IsWeightedFullCorrelationRequest Then Return gee.WeightedFullClusterMatrix(index)
             Dim out(,) As Double
             If pDepParams Is Nothing Then Me.pDepParams = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.IdentityMatrix(gee.pUniqueTimesDict.Count - 1)
             If gee.hasTime Then
@@ -1334,4 +1373,335 @@ Namespace regression
         End Function
 
     End Class
+    Friend NotInheritable Class WeightedCorrelationWorkLimitException
+        Inherits InvalidOperationException
+        Friend Sub New(message As String)
+            MyBase.New(message)
+        End Sub
+    End Class
+
+    Friend NotInheritable Class WeightedCorrelationWorkBudget
+        Friend Const Limit As Long = 10000000000L
+        Private pUsed As Long
+        Friend ReadOnly Property Used As Long
+            Get
+                Return pUsed
+            End Get
+        End Property
+        Friend Sub Charge(units As Long, purpose As String)
+            If units < 0L OrElse units > Limit - pUsed Then Throw New WeightedCorrelationWorkLimitException("Weighted GEE main correlation algebra-work proxy budget exhausted before " & purpose & "; used=" & pUsed.ToString(System.Globalization.CultureInfo.InvariantCulture) & "; limit=" & Limit.ToString(System.Globalization.CultureInfo.InvariantCulture) & ". This proxy is not CPU time or a mathematical infeasibility claim; auxiliary/reference work has its separate 256-attempt bound.")
+            pUsed += units
+        End Sub
+    End Class
+
+    Friend NotInheritable Class WeightedAssociationState
+        Private ReadOnly pKind As String
+        Private ReadOnly pN As Integer
+        Private ReadOnly pP As Integer
+        Private ReadOnly pUseP As Boolean
+        Private ReadOnly pSizes() As Integer
+        Private ReadOnly pMaps As New List(Of Integer())
+        Private ReadOnly pWeights As New List(Of Double())
+        Private ReadOnly pPairs As New List(Of (Integer, Integer))
+        Private ReadOnly pCounts(,) As Integer
+        Private ReadOnly pCellWeights(,) As Double
+        Private ReadOnly pNormalizers() As Double
+        Private ReadOnly pBudget As WeightedCorrelationWorkBudget
+        Private ReadOnly pMaximum As Integer
+        Private ReadOnly pQ As Integer
+        Private ReadOnly pDimension As Integer
+        Private ReadOnly pPairCount As Long
+        Private ReadOnly pPointCost As Long
+        Private ReadOnly pSparseFallbacks As Integer
+        Private ReadOnly pOmittedCells As Integer
+        Private ReadOnly pAdjacentCount As Long
+        Private ReadOnly pAdjacentWeight As Double
+        Private ReadOnly pWeightSum As Double
+        Private pParameters() As Double
+        Private pMoments() As Double
+        Private pRepair As WeightedWorkingCorrelationRepair
+        Private pArCondition As Double = Double.NaN
+        Private pArGuard As Double = Double.NaN
+
+        Friend Sub New(gee As GEE, kind As String, budget As WeightedCorrelationWorkBudget)
+            pKind = kind : pN = gee.Nobs : pP = gee.Nparams : pUseP = gee.UseP : pBudget = budget
+            pSizes = gee.pEndogLi.Select(Function(values) values.Length).ToArray() : pMaximum = pSizes.Max()
+            Dim totalCubic As Long = 0L, pairCount As Long = 0L, adjacentCount As Long = 0L, weightSum As Double = 0.0, adjacentWeight As Double = 0.0
+            For group As Integer = 0 To pSizes.Length - 1
+                CoreServices.Regression.ThrowIfCancellationRequested("Weighted GEE association admission cancelled.")
+                Dim weights() As Double = gee.ClusterObservationWeights(group) : pWeights.Add(weights)
+                weightSum += weights.Sum() : adjacentCount += pSizes(group) - 1L
+                For row As Integer = 1 To weights.Length - 1 : adjacentWeight += Math.Sqrt(weights(row - 1)) * Math.Sqrt(weights(row)) : Next
+                If kind <> "Autoregressive" Then
+                    If pSizes(group) > 128 Then Throw New NotSupportedException("Weighted " & kind & " actual cluster order exceeds the bounded 128-slot working map or contains duplicate mapped visits; no matrix was allocated.")
+                    pairCount += CLng(pSizes(group)) * (pSizes(group) - 1L) \ 2L
+                    totalCubic += CLng(pSizes(group)) * pSizes(group) * pSizes(group)
+                End If
+            Next
+            pWeightSum = weightSum : pAdjacentCount = adjacentCount : pAdjacentWeight = adjacentWeight : pPairCount = pairCount
+            pQ = If(kind = "Autoregressive", pMaximum, gee.pUniqueTimesDict.Count)
+            If kind <> "Autoregressive" AndAlso pQ > 128 Then Throw New NotSupportedException("Weighted " & kind & " has more than 128 effective global visit slots; the bounded working-matrix budget is unavailable, not mathematically infeasible.")
+            If kind <> "Autoregressive" AndAlso pairCount > 1048576L Then Throw New NotSupportedException("Weighted " & kind & " exceeds the 1048576 physical-pair working budget; no association fit was started.")
+            Dim associationCount As Integer = If(kind = "Autoregressive", If(pMaximum > 1, 1, 0), If(kind = "Toeplitz", pQ - 1, CInt(CLng(pQ) * (pQ - 1L) \ 2L)))
+            pDimension = pP + associationCount
+            If pDimension > 128 Then Throw New NotSupportedException("Weighted " & kind & " mean plus association dimension exceeds the bounded 128-column coupled-solve budget; no joint Jacobian was allocated.")
+            If kind = "Autoregressive" AndAlso associationCount > 0 AndAlso (pAdjacentWeight <= 0.0 OrElse (pUseP AndAlso pAdjacentCount <= pP)) Then Throw New NotSupportedException("Weighted AR(1) adjacent-pair moment is unidentified or has nonpositive corrected pair degrees of freedom; no association fit was started.")
+            pPointCost = 8L * pN * pP * pP + pN + If(kind = "Autoregressive", CLng(pMaximum), 8L * pairCount + 2L * totalCubic)
+            If pPointCost > WeightedCorrelationWorkBudget.Limit Then Throw New NotSupportedException("Weighted " & kind & " exceeds the main correlation algebra-work proxy for even one point; no numerical fit was started.")
+            pCounts = New Integer(If(kind = "Autoregressive", 0, pQ - 1), If(kind = "Autoregressive", 0, pQ - 1)) {}
+            pCellWeights = New Double(If(kind = "Autoregressive", 0, pQ - 1), If(kind = "Autoregressive", 0, pQ - 1)) {}
+            pNormalizers = New Double(associationCount - 1) {}
+            If kind <> "Autoregressive" Then
+                For group As Integer = 0 To pSizes.Length - 1
+                    Dim map(pSizes(group) - 1) As Integer, seen As New HashSet(Of Integer)
+                    For row As Integer = 0 To map.Length - 1
+                        map(row) = gee.pUniqueTimesDict(gee.pTimeLi(group)(row))
+                        If Not seen.Add(map(row)) Then Throw New NotSupportedException("Weighted " & kind & " requires distinct within-cluster time labels: duplicate mapped visits would make the actual working block singular. No row was silently removed.")
+                    Next
+                    pMaps.Add(map)
+                    For first As Integer = 0 To map.Length - 2
+                        For second As Integer = first + 1 To map.Length - 1
+                            Dim a As Integer = Math.Min(map(first), map(second)), b As Integer = Math.Max(map(first), map(second))
+                            pCounts(a, b) += 1 : pCellWeights(a, b) += Math.Sqrt(pWeights(group)(first)) * Math.Sqrt(pWeights(group)(second))
+                        Next
+                    Next
+                Next
+                Dim sparse As Integer = 0, omitted As Integer = 0
+                For a As Integer = 0 To pQ - 2
+                    For b As Integer = a + 1 To pQ - 1
+                        Dim count As Integer = pCounts(a, b), correction As Double = CellCorrection(count)
+                        If pUseP AndAlso count > 0 AndAlso count < pP Then sparse += 1
+                        If pUseP AndAlso count = pP Then omitted += 1
+                        If kind = "Unstructured" Then
+                            If count = 0 OrElse correction <= 0.0 Then Throw New NotSupportedException("Weighted Unstructured association requires every global visit pair with a positive corrected normalizer; a missing pair or count equal to p with UseP is undefined. No zero completion was performed.")
+                            pPairs.Add((a, b))
+                            Dim normalizer As Double = pCellWeights(a, b) * correction
+                            If Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(normalizer) OrElse normalizer <= 0.0 Then Throw New NotSupportedException("Weighted Unstructured corrected pair weight is not finitely representable; no zero completion was performed.")
+                            pNormalizers(pPairs.Count - 1) = normalizer
+                        ElseIf count > 0 AndAlso correction > 0.0 Then
+                            Dim normalizer As Double = pCellWeights(a, b) * correction
+                            If Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(normalizer) OrElse normalizer <= 0.0 Then Throw New NotSupportedException("Weighted Toeplitz corrected pair weight is not finitely representable.")
+                            pNormalizers(b - a - 1) += normalizer
+                        End If
+                    Next
+                Next
+                If kind = "Toeplitz" AndAlso pNormalizers.Any(Function(value) value <= 0.0 OrElse Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(value)) Then Throw New NotSupportedException("Weighted Toeplitz association requires at least one usable global pair cell for every slot lag; a wholly unidentified lag is unavailable. No zero lag was invented.")
+                pSparseFallbacks = sparse : pOmittedCells = omitted
+            End If
+            pParameters = New Double(associationCount - 1) {} : pMoments = Enumerable.Repeat(Double.NaN, associationCount).ToArray()
+            If kind = "Autoregressive" Then pBudget.Charge(pMaximum, "initial AR working-condition bound")
+            Dim reason As String = Nothing
+            If Not TrySetParameters(pParameters, reason) Then Throw New InvalidOperationException("Weighted " & kind & " could not establish its identity initial working map: " & reason)
+        End Sub
+
+        Private Function CellCorrection(count As Integer) As Double
+            If pUseP AndAlso count >= pP Then Return CDbl(count - pP) / count
+            Return 1.0
+        End Function
+
+        Friend ReadOnly Property Dimension As Integer
+            Get
+                Return pDimension
+            End Get
+        End Property
+        Friend ReadOnly Property AssociationCount As Integer
+            Get
+                Return pParameters.Length
+            End Get
+        End Property
+        Friend ReadOnly Property AxisSize As Integer
+            Get
+                Return pQ
+            End Get
+        End Property
+        Friend ReadOnly Property IsAutoregressive As Boolean
+            Get
+                Return pKind = "Autoregressive"
+            End Get
+        End Property
+        Friend ReadOnly Property ArParameter As Double
+            Get
+                Return If(pParameters.Length = 0, 0.0, pParameters(0))
+            End Get
+        End Property
+        Friend Sub ChargePoint()
+            pBudget.Charge(pPointCost, "candidate mean/moment evaluation")
+        End Sub
+        Friend Function Parameters() As Double()
+            Return DirectCast(pParameters.Clone(), Double())
+        End Function
+
+        Friend Function EvaluateMoments(gee As GEE) As Double()
+            Dim result(pParameters.Length - 1) As Double
+            If result.Length = 0 Then Return result
+            Dim cross(If(IsAutoregressive, 0, pQ - 1), If(IsAutoregressive, 0, pQ - 1)) As Double
+            Dim lag0 As Double = 0.0, lag1 As Double = 0.0
+            For group As Integer = 0 To pSizes.Length - 1
+                CoreServices.Regression.ThrowIfCancellationRequested("Weighted GEE association moments cancelled.")
+                Dim means() As Double = gee.pCachedMeans(group).Item1, observed() As Double = gee.pEndogLi(group), residual(means.Length - 1) As Double
+                For row As Integer = 0 To residual.Length - 1 : residual(row) = (observed(row) - means(row)) / Math.Sqrt(Math.Max(0.000000000001R, gee.Family.Variance(means(row)))) : Next
+                If IsAutoregressive Then
+                    If means.Length > 1 Then
+                        For row As Integer = 0 To residual.Length - 1
+                            lag0 += pWeights(group)(row) * residual(row) * residual(row)
+                            If row > 0 Then lag1 += Math.Sqrt(pWeights(group)(row - 1)) * Math.Sqrt(pWeights(group)(row)) * residual(row - 1) * residual(row)
+                        Next
+                    End If
+                Else
+                    For first As Integer = 0 To residual.Length - 2
+                        For second As Integer = first + 1 To residual.Length - 1
+                            Dim a As Integer = Math.Min(pMaps(group)(first), pMaps(group)(second)), b As Integer = Math.Max(pMaps(group)(first), pMaps(group)(second))
+                            cross(a, b) += Math.Sqrt(pWeights(group)(first)) * Math.Sqrt(pWeights(group)(second)) * residual(first) * residual(second)
+                        Next
+                    Next
+                End If
+            Next
+            If IsAutoregressive Then
+                Dim scaleCorrection As Double = If(pUseP, CDbl(pN - pP) / pN, 1.0), pairCorrection As Double = If(pUseP, CDbl(pAdjacentCount - pP) / pAdjacentCount, 1.0)
+                result(0) = (lag1 / (pAdjacentWeight * pairCorrection)) / (lag0 / (pWeightSum * scaleCorrection))
+            Else
+                Dim scale As Double = gee.EstimateScale(True)
+                If Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(scale) OrElse scale <= 0.0 Then Throw New GEE.WeightedNumericalException("Weighted " & pKind & " association requires a finite positive forced Pearson scale; no scale substitute was used.")
+                If pKind = "Unstructured" Then
+                    For index As Integer = 0 To pPairs.Count - 1 : result(index) = cross(pPairs(index).Item1, pPairs(index).Item2) / (scale * pNormalizers(index)) : Next
+                Else
+                    For a As Integer = 0 To pQ - 2
+                        For b As Integer = a + 1 To pQ - 1
+                            If pCounts(a, b) > 0 AndAlso CellCorrection(pCounts(a, b)) > 0.0 Then result(b - a - 1) += cross(a, b)
+                        Next
+                    Next
+                    For index As Integer = 0 To result.Length - 1 : result(index) /= scale * pNormalizers(index) : Next
+                End If
+            End If
+            If Not Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.VectorIsFinite(result) Then Throw New GEE.WeightedNumericalException("Weighted " & pKind & " association moment is undefined or outside finite numerical representation; no clamp or zero replacement was applied.")
+            Return result
+        End Function
+
+        Friend Sub RecordMoments(moments() As Double)
+            pMoments = DirectCast(moments.Clone(), Double())
+        End Sub
+        Friend Function TrySetParameters(parameters() As Double, ByRef reason As String) As Boolean
+            If parameters Is Nothing OrElse parameters.Length <> pParameters.Length OrElse Not Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.VectorIsFinite(parameters) Then reason = "raw association vector is not finite or aligned" : Return False
+            Dim same As Boolean = True
+            For index As Integer = 0 To parameters.Length - 1
+                If BitConverter.DoubleToInt64Bits(parameters(index)) <> BitConverter.DoubleToInt64Bits(pParameters(index)) Then same = False : Exit For
+            Next
+            If same AndAlso (pRepair IsNot Nothing OrElse (IsAutoregressive AndAlso Global.BESHStatNG.Core.AppInfrastructure.IsFinite(pArCondition))) Then Return True
+            If IsAutoregressive Then
+                Dim rho As Double = If(parameters.Length = 0, 0.0, parameters(0)), condition As Double = 0.0, guard As Double = 0.0
+                If Not TryArCondition(rho, condition, guard) Then reason = "AR rho is outside its strictly interior, certified positional working-correlation domain" : Return False
+                pParameters = DirectCast(parameters.Clone(), Double()) : pArCondition = condition : pArGuard = guard
+                Return True
+            End If
+            Dim raw(pQ - 1, pQ - 1) As Double
+            For a As Integer = 0 To pQ - 1 : raw(a, a) = 1.0 : Next
+            If pKind = "Toeplitz" Then
+                For a As Integer = 0 To pQ - 2
+                    For b As Integer = a + 1 To pQ - 1 : raw(a, b) = parameters(b - a - 1) : raw(b, a) = raw(a, b) : Next
+                Next
+            Else
+                For index As Integer = 0 To pPairs.Count - 1 : raw(pPairs(index).Item1, pPairs(index).Item2) = parameters(index) : raw(pPairs(index).Item2, pPairs(index).Item1) = parameters(index) : Next
+            End If
+            Try
+                Dim repaired As WeightedWorkingCorrelationRepair = GEEcovStructUtils.RepairWeightedWorkingCorrelation(raw, pBudget)
+                pParameters = DirectCast(parameters.Clone(), Double()) : pRepair = repaired
+                Return True
+            Catch failure As GEE.WeightedNumericalException
+                reason = failure.Message : Return False
+            End Try
+        End Function
+
+        Private Function TryArCondition(rho As Double, ByRef condition As Double, ByRef guard As Double) As Boolean
+            Const eps As Double = 0.00000000000000022204460492503131R
+            Dim radius As Double = Math.Abs(rho)
+            If Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(radius) OrElse radius >= 1.0 Then Return False
+            If radius = 0.0 OrElse pMaximum = 1 Then
+                condition = 1.0
+            Else
+                Dim left As Integer = (pMaximum - 1) \ 2, right As Integer = pMaximum - 1 - left
+                Dim norm As Double = 1.0, power As Double = 1.0
+                For lag As Integer = 1 To right
+                    If lag Mod 1024 = 0 Then CoreServices.Regression.ThrowIfCancellationRequested("Weighted AR working-condition bound cancelled.")
+                    power = GEEcovStructUtils.WeightedNextUp(power * radius)
+                    norm = GEEcovStructUtils.WeightedNextUp(norm + If(lag <= left, GEEcovStructUtils.WeightedNextUp(2.0 * power), power))
+                Next
+                Dim denominator As Double = GEEcovStructUtils.WeightedNextDown(1.0 - radius)
+                Dim inverseNorm As Double = If(pMaximum = 2, GEEcovStructUtils.WeightedNextUp(1.0 / denominator), GEEcovStructUtils.WeightedNextUp(GEEcovStructUtils.WeightedNextUp(1.0 + radius) / denominator))
+                condition = GEEcovStructUtils.WeightedNextUp(norm * inverseNorm)
+            End If
+            guard = GEEcovStructUtils.WeightedNextUp(GEEcovStructUtils.WeightedNextUp(CDbl(pMaximum) * eps) * condition)
+            Return Global.BESHStatNG.Core.AppInfrastructure.IsFinite(condition) AndAlso Global.BESHStatNG.Core.AppInfrastructure.IsFinite(guard) AndAlso guard <= Math.Sqrt(eps)
+        End Function
+
+        Friend Function GlobalMatrix(raw As Boolean) As Double(,)
+            If Not IsAutoregressive Then Return If(raw, pRepair.RawMatrix, pRepair.EffectiveMatrix)
+            If raw Then Return New Double(,) {{ArParameter}}
+            If pMaximum > 1024 Then Return Nothing
+            Return ArMatrix(pMaximum)
+        End Function
+
+        Friend Function ClusterMatrix(group As Integer) As Double(,)
+            If IsAutoregressive Then
+                If pSizes(group) > 1024 Then Return Nothing
+                Return ArMatrix(pSizes(group))
+            End If
+            Dim map() As Integer = pMaps(group), result(map.Length - 1, map.Length - 1) As Double
+            For i As Integer = 0 To map.Length - 1
+                For j As Integer = 0 To map.Length - 1 : result(i, j) = pRepair.EffectiveEntry(map(i), map(j)) : Next
+            Next
+            Return result
+        End Function
+
+        Private Function ArMatrix(size As Integer) As Double(,)
+            Dim result(size - 1, size - 1) As Double
+            For i As Integer = 0 To size - 1
+                If i Mod 32 = 0 Then CoreServices.Regression.ThrowIfCancellationRequested("Weighted AR dense working-matrix output cancelled.")
+                result(i, i) = 1.0
+                For j As Integer = i + 1 To size - 1 : result(i, j) = Math.Pow(ArParameter, j - i) : result(j, i) = result(i, j) : Next
+            Next
+            Return result
+        End Function
+
+        Friend NotInheritable Class Snapshot
+            Friend ReadOnly Owner As WeightedAssociationState
+            Friend ReadOnly Parameters() As Double
+            Friend ReadOnly Moments() As Double
+            Friend ReadOnly Repair As WeightedWorkingCorrelationRepair
+            Friend ReadOnly ArCondition As Double
+            Friend ReadOnly ArGuard As Double
+            Friend Sub New(ownerState As WeightedAssociationState)
+                Owner = ownerState : Parameters = DirectCast(ownerState.pParameters.Clone(), Double()) : Moments = DirectCast(ownerState.pMoments.Clone(), Double())
+                Repair = ownerState.pRepair : ArCondition = ownerState.pArCondition : ArGuard = ownerState.pArGuard
+            End Sub
+        End Class
+
+        Friend Function Capture() As Snapshot
+            Return New Snapshot(Me)
+        End Function
+        Friend Sub Restore(saved As Snapshot)
+            If saved Is Nothing OrElse Not Object.ReferenceEquals(saved.Owner, Me) Then Throw New InvalidOperationException("Weighted GEE working-map snapshot does not belong to this current fit.")
+            pParameters = DirectCast(saved.Parameters.Clone(), Double()) : pMoments = DirectCast(saved.Moments.Clone(), Double())
+            pRepair = saved.Repair : pArCondition = saved.ArCondition : pArGuard = saved.ArGuard
+        End Sub
+
+        Friend Function DiagnosticSnapshot() As String()
+            Dim culture As System.Globalization.CultureInfo = System.Globalization.CultureInfo.InvariantCulture
+            Dim rawText As String = String.Join(",", pParameters.Select(Function(value) value.ToString("R", culture)))
+            Dim momentText As String = String.Join(",", pMoments.Select(Function(value) value.ToString("R", culture)))
+            Dim rows As New List(Of String)
+            If IsAutoregressive Then
+                rows.Add("Weighted AR(1) uses effective within-cluster setter occurrence positions, including repeated labels; numeric time distances and missing-label gaps are ignored/compressed. Existing GUI/UDF import ordering occurs before the Core setter. Raw rho=" & rawText & "; current adjacent moment=" & momentText & "; conservative working-condition upper=" & pArCondition.ToString("R", culture) & "; normalized condition guard upper=" & pArGuard.ToString("R", culture) & ". No association shrink or final rho clamp.")
+                If pMaximum > 1024 Then rows.Add("The dense positional working-correlation matrix is unavailable above 1024 positions. Analytic AR mean/model/robust fitting remains available; WCORR alone is unavailable and weighted dense bias reduction retains its separate 1024-observation bound.")
+            Else
+                rows.Add("Weighted " & pKind & " uses global sorted distinct effective observed time-label slots (synthesized occurrence slots without time); raw parameters=" & rawText & "; current raw moments=" & momentText & ". Actual cluster operators use the corresponding principal effective repaired matrix.")
+                rows.Add("Weighted global identity shrink: analytic tau=" & pRepair.AnalyticTau.ToString("R", culture) & "; applied tau=" & pRepair.AppliedTau.ToString("R", culture) & "; SVD condition point estimate=" & pRepair.ConditionNumber.ToString("R", culture) & "; condition upper certificate=" & pRepair.ConditionUpperBound.ToString("R", culture) & "; normalized guard upper=" & pRepair.NormalizedGuardUpper.ToString("R", culture) & "; rounding adjusted=" & pRepair.RoundingAdjusted.ToString() & "; reconstruction bound=" & pRepair.SvdResidualBound.ToString("R", culture) & "; U/V orthogonality bounds=" & pRepair.UOrthogonalityBound.ToString("R", culture) & "," & pRepair.VOrthogonalityBound.ToString("R", culture) & ".")
+                If pSparseFallbacks > 0 Then rows.Add("Weighted " & pKind & " retains the existing UseP sparse-cell convention: " & pSparseFallbacks.ToString(culture) & " observed global pair cells have count below p and use the uncorrected denominator; weights do not supply frequency degrees of freedom.")
+                If pOmittedCells > 0 Then rows.Add("Weighted Toeplitz omitted " & pOmittedCells.ToString(culture) & " global pair cells with count equal to p and zero corrected denominator from both lag sums, preserving the existing per-cell rule.")
+            End If
+            If AssociationCount = 0 Then rows.Add("Association is unavailable/unidentified for this one-position working structure; effective identity blocks are a convention and only the mean-score root is certified.")
+            rows.Add("Weighted main correlation algebra-work proxy used=" & pBudget.Used.ToString(culture) & "; limit=" & WeightedCorrelationWorkBudget.Limit.ToString(culture) & "; candidate cost proxy=" & pPointCost.ToString(culture) & ". This is not CPU time, exact flops or overall-fit cost. Auxiliary/reference work has its separate 256-attempt bound; later covariance/output availability has separate guards.")
+            Return rows.ToArray()
+        End Function
+    End Class
+
 End Namespace
