@@ -2098,8 +2098,17 @@ Public Class GEE
         derivative = MeanDeriv(pExogLi(index), pCachedMeans(index).Item2, index, False)
         Dim deviation(size - 1) As Double
         For row As Integer = 0 To size - 1 : deviation(row) = SafeStDevFromMu(means(row)) : Next
-        Dim ignored() As Double = Nothing, zeros(size - 1) As Double
-        pCovStruct.covarianceMatrixSolve(means, index, Me, deviation, derivative, zeros, inverseWorking, ignored)
+        If pWeightedAssociationState IsNot Nothing AndAlso Not pWeightedAssociationState.IsAutoregressive Then
+            'Covariance only: mean/root arithmetic keeps the existing working
+            'solve. Refine the same admitted R^-1(D/sigma), then divide by sigma.
+            Dim rhs(,) As Double = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Divide(derivative, deviation)
+            Dim refined(,) As Double = Global.BESHStatNG.Core.regression.GEEcovStructUtils.SolveWeightedCovarianceWorkingBlock(pWeightedAssociationState.ClusterMatrix(index), rhs)
+            inverseWorking = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Divide(refined, deviation)
+            AddDiagnostic("Weighted Toeplitz/Unstructured covariance-only working-block solves use at most three compensated-residual refinement corrections with the same effective R and existing backward/rank/condition guards; covariance availability does not establish convergence.")
+        Else
+            Dim ignored() As Double = Nothing, zeros(size - 1) As Double
+            pCovStruct.covarianceMatrixSolve(means, index, Me, deviation, derivative, zeros, inverseWorking, ignored)
+        End If
         If Not Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.MatrixIsFinite(inverseWorking) Then Throw New InvalidOperationException("Weighted GEE effective working covariance solve is non-finite.")
         'V0 is symmetric. Solving p right-hand sides avoids constructing a dense
         'cluster inverse merely to form D'V0^-1W.
@@ -3069,6 +3078,21 @@ Public Class GEE
             End If
         ElseIf auxiliary IsNot Nothing AndAlso TrySetQuasiMeanCache(auxiliary) Then
             beta = DirectCast(auxiliary.Clone(), Double()) ' A candidate only; score and information are certified below.
+        ElseIf pHasNonUnitWeights AndAlso pFamily.GetType() Is GetType(Global.BESHStatNG.Core.regression.Binomial) AndAlso pLink.GetType() Is GetType(Global.BESHStatNG.Core.regression.Identity) Then
+            Dim totalWeight As Double = 0.0, responseMean As Double = 0.0, found As Boolean = False
+            For group As Integer = 0 To pNoGroup - 1 : totalWeight += NumericalWeightSum(group) : Next
+            For group As Integer = 0 To pNoGroup - 1
+                For row As Integer = 0 To pEndogLi(group).Length - 1 : responseMean += (NumericalWeight(group, row) / totalWeight) * pEndogLi(group)(row) : Next
+            Next
+            For route As Integer = 0 To 2
+                Dim reason As String = Nothing, candidate() As Double = TryWeightedResourceSeed(route, responseMean, reason)
+                If candidate IsNot Nothing AndAlso TrySetQuasiMeanCache(candidate) Then
+                    beta = candidate : found = True
+                    AddDiagnostic("Weighted Binomial Identity uses validated family/link seed candidate " & route.ToString(System.Globalization.CultureInfo.InvariantCulture) & " after the auxiliary mean point was unavailable. The actual design/offset is retained; the unchanged Independence estimating equations must still establish their stationary certificate.")
+                    Exit For
+                End If
+            Next
+            If Not found Then Throw New InvalidOperationException("Weighted Binomial Identity initialization is unavailable after the declared finite family/link design candidates; no logarithmic mean substitution or mathematical infeasibility claim was made.")
         Else
             Dim meanMagnitude As Double = 0.0, minimumOffset As Double = 0.0, maximumOffset As Double = 0.0
             For i As Integer = 0 To n - 1 : meanMagnitude += Math.Abs(pData(i, 0)) / n : Next

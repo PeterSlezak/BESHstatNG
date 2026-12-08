@@ -77,6 +77,116 @@ Namespace regression
             End Select
         End Function
 
+        ''' <summary>Solves an already certified weighted T/UN covariance block with bounded compensated-residual refinement.</summary>
+        ''' <remarks>Covariance only: this does not estimate/repair R or change the mean solver. All inputs are read without mutation.</remarks>
+        Friend Function SolveWeightedCovarianceWorkingBlock(correlation(,) As Double, rightHandSides(,) As Double) As Double(,)
+            Const eps As Double = 0.00000000000000022204460492503131R
+            Const safeMagnitude As Double = 6.6969287949141708E+299R '2^996
+            Const scaleDown As Double = 0.0000000037252902984619140625R '2^-28
+            Const scaleUp As Double = 268435456.0R '2^28
+            If correlation Is Nothing OrElse rightHandSides Is Nothing Then Throw New ArgumentNullException("Weighted covariance working-block inputs")
+            Dim size As Integer = correlation.GetLength(0), columns As Integer = rightHandSides.GetLength(1)
+            If size < 1 OrElse size > 128 OrElse correlation.GetLength(1) <> size OrElse rightHandSides.GetLength(0) <> size OrElse columns < 1 OrElse columns > 128 Then Throw New ArgumentException("Weighted covariance working-block dimensions exceed the admitted 128-slot/column scope.")
+            Dim normMatrix As Double = 0.0
+            For row As Integer = 0 To size - 1
+                Dim rowNorm As Double = 0.0
+                If correlation(row, row) <> 1.0 Then Throw New ArgumentException("Weighted covariance working block must retain exact unit diagonal.")
+                For column As Integer = 0 To size - 1
+                    If Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(correlation(row, column)) OrElse correlation(row, column) <> correlation(column, row) OrElse Math.Abs(correlation(row, column)) > 1.0 Then Throw New ArgumentException("Weighted covariance working block must be finite symmetric correlation; no repair was substituted.")
+                    rowNorm += Math.Abs(correlation(row, column))
+                Next
+                normMatrix = Math.Max(normMatrix, rowNorm)
+            Next
+            If Not Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.MatrixIsFinite(rightHandSides) Then Throw New GEE.WeightedNumericalException("Weighted covariance working RHS is nonfinite.")
+            CoreServices.Regression.ThrowIfCancellationRequested("Weighted covariance working-block solve cancelled.")
+            Dim fault As Integer = 0, lower(,) As Double = Global.BESHStatNG.Core.Matrix.MatrixFactorizationCore.Cholesky(correlation, fault, False)
+            If fault <> 0 OrElse Not Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.MatrixIsFinite(lower) Then Throw New GEE.WeightedNumericalException("The actual covariance working block did not establish its existing finite Cholesky solve.")
+            Dim rhs(,) As Double = DirectCast(rightHandSides.Clone(), Double(,)), scales(columns - 1) As Double
+            For column As Integer = 0 To columns - 1
+                Dim maximum As Double = 0.0
+                For row As Integer = 0 To size - 1 : maximum = Math.Max(maximum, Math.Abs(rhs(row, column))) : Next
+                scales(column) = If(maximum > safeMagnitude, scaleDown, 1.0)
+                For row As Integer = 0 To size - 1 : rhs(row, column) *= scales(column) : Next
+            Next
+            Dim solution(,) As Double = Global.BESHStatNG.Core.Matrix.MatrixFactorizationCore.CholeskySolve(lower, rhs)
+            If Not Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.MatrixIsFinite(solution) Then Throw New GEE.WeightedNumericalException("Weighted covariance working solve exceeds finite representation.")
+            For pass As Integer = 0 To 2
+                CoreServices.Regression.ThrowIfCancellationRequested("Weighted covariance working-block refinement cancelled.")
+                Dim residual(,) As Double = CompensatedWorkingResidual(correlation, rhs, solution)
+                Dim correction(,) As Double = Global.BESHStatNG.Core.Matrix.MatrixFactorizationCore.CholeskySolve(lower, residual), changed As Boolean = False
+                If Not Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.MatrixIsFinite(correction) Then Throw New GEE.WeightedNumericalException("Weighted covariance working refinement correction is nonfinite.")
+                For row As Integer = 0 To size - 1
+                    For column As Integer = 0 To columns - 1
+                        Dim updated As Double = solution(row, column) + correction(row, column)
+                        If Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(updated) Then Throw New GEE.WeightedNumericalException("Weighted covariance working refinement exceeds finite representation.")
+                        changed = changed OrElse updated <> solution(row, column) : solution(row, column) = updated
+                    Next
+                Next
+                If Not changed Then Exit For
+            Next
+            Dim finalResidual(,) As Double = CompensatedWorkingResidual(correlation, rhs, solution)
+            For column As Integer = 0 To columns - 1
+                Dim normSolution As Double = 0.0, normRhs As Double = 0.0, normResidual As Double = 0.0
+                For row As Integer = 0 To size - 1
+                    normSolution = Math.Max(normSolution, Math.Abs(solution(row, column))) : normRhs = Math.Max(normRhs, Math.Abs(rhs(row, column))) : normResidual = Math.Max(normResidual, Math.Abs(finalResidual(row, column)))
+                Next
+                Dim magnitude As Double = Math.Max(1.0, Math.Max(normSolution, normRhs))
+                Dim normalizedLimit As Double = 64.0 * size * eps * Math.Max(1.0 / magnitude, normMatrix * (normSolution / magnitude) + normRhs / magnitude)
+                If Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(normalizedLimit) OrElse normResidual / magnitude > normalizedLimit Then Throw New GEE.WeightedNumericalException("Weighted covariance working refinement did not establish the unchanged normwise backward-error certificate.")
+                Dim unscale As Double = If(scales(column) = 1.0, 1.0, scaleUp)
+                For row As Integer = 0 To size - 1
+                    solution(row, column) *= unscale
+                    If Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(solution(row, column)) Then Throw New GEE.WeightedNumericalException("Weighted covariance working solution is outside finite representation after exact power-of-two scaling.")
+                Next
+            Next
+            Return solution
+        End Function
+
+        Private Function CompensatedWorkingResidual(correlation(,) As Double, rhs(,) As Double, solution(,) As Double) As Double(,)
+            Const safeMagnitude As Double = 6.6969287949141708E+299R
+            Const scaleDown As Double = 0.0000000037252902984619140625R
+            Const scaleUp As Double = 268435456.0R
+            Dim size As Integer = correlation.GetLength(0), columns As Integer = rhs.GetLength(1), residual(size - 1, columns - 1) As Double
+            For column As Integer = 0 To columns - 1
+                CoreServices.Regression.ThrowIfCancellationRequested("Weighted covariance compensated residual cancelled.")
+                Dim maximum As Double = 0.0
+                For row As Integer = 0 To size - 1 : maximum = Math.Max(maximum, Math.Max(Math.Abs(solution(row, column)), Math.Abs(rhs(row, column)))) : Next
+                Dim scale As Double = If(maximum > safeMagnitude, scaleDown, 1.0), unscale As Double = If(scale = 1.0, 1.0, scaleUp)
+                For row As Integer = 0 To size - 1
+                    If row Mod 32 = 0 Then CoreServices.Regression.ThrowIfCancellationRequested("Weighted covariance compensated row evaluation cancelled.")
+                    Dim high As Double = 0.0, low As Double = 0.0
+                    For inner As Integer = 0 To size - 1
+                        Dim product As Double = 0.0, productError As Double = 0.0, nextHigh As Double = 0.0, additionError As Double = 0.0
+                        WorkingTwoProduct(correlation(row, inner), solution(inner, column) * scale, product, productError)
+                        WorkingTwoSum(high, product, nextHigh, additionError)
+                        Dim nextLow As Double = low + productError + additionError
+                        WorkingTwoSum(nextHigh, nextLow, high, low)
+                    Next
+                    Dim difference As Double = 0.0, differenceError As Double = 0.0
+                    WorkingTwoSum(rhs(row, column) * scale, -high, difference, differenceError)
+                    residual(row, column) = (difference + (differenceError - low)) * unscale
+                    If Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(residual(row, column)) Then Throw New GEE.WeightedNumericalException("Weighted covariance compensated residual exceeds finite representation.")
+                Next
+            Next
+            Return residual
+        End Function
+
+        Private Sub WorkingTwoSum(first As Double, second As Double, ByRef high As Double, ByRef low As Double)
+            high = first + second
+            Dim secondRounded As Double = high - first
+            low = (first - (high - secondRounded)) + (second - secondRounded)
+        End Sub
+
+        Private Sub WorkingTwoProduct(first As Double, second As Double, ByRef high As Double, ByRef low As Double)
+            Const splitter As Double = 134217729.0R
+            high = first * second
+            Dim firstSplit As Double = splitter * first, secondSplit As Double = splitter * second
+            Dim firstHigh As Double = firstSplit - (firstSplit - first), firstLow As Double = first - firstHigh
+            Dim secondHigh As Double = secondSplit - (secondSplit - second), secondLow As Double = second - secondHigh
+            low = ((firstHigh * secondHigh - high) + firstHigh * secondLow + firstLow * secondHigh) + firstLow * secondLow
+        End Sub
+
+
         Friend Function RepairWeightedWorkingCorrelation(raw(,) As Double, Optional workBudget As WeightedCorrelationWorkBudget = Nothing) As WeightedWorkingCorrelationRepair
             Const eps As Double = 0.00000000000000022204460492503131R
             If raw Is Nothing Then Throw New ArgumentNullException(NameOf(raw))
