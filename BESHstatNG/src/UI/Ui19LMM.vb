@@ -568,7 +568,7 @@ Public Class Ui19LMM
 
             InvokeLMMUi(Sub()
                             AppendLMMClassInfoTable(result, lmmGuiData)
-                            WriteLMMResults(lmmGuiData, result, y, x, fixedNames, z, randomNames, subjectId, visit, inputOperation, workflow.Decision)
+                            WriteLMMResults(lmmGuiData, result, workflow, inputOperation, workflow.Decision)
                         End Sub)
         Finally
             ReleaseLMMLargeRunReferences(result, model, req)
@@ -899,22 +899,18 @@ Public Class Ui19LMM
     End Function
 
     Private Sub WriteLMMResults(lmmGuiData As LmmGuiData,
-                                result As Global.BESHStatNG.Core.regression.MixedModelResult,
-                                y() As Double,
-                                x(,) As Double,
-                                fixedNames() As String,
-                                z(,) As Double,
-                                randomNames() As String,
-                                subjectId() As Object,
-                                visit() As Double, inputOperation As WindowsImportOperation, Optional decision As MixedModelFitDecision = Nothing)
+                                 result As Global.BESHStatNG.Core.regression.MixedModelResult,
+                                 workflow As MixedModelWorkflowRequest,
+                                 inputOperation As WindowsImportOperation, Optional decision As MixedModelFitDecision = Nothing)
 
         If result Is Nothing Then CoreServices.Errors.LogAndThrow(New ArgumentNullException(NameOf(result)))
         If lmmGuiData Is Nothing OrElse lmmGuiData.Raw Is Nothing Then CoreServices.Errors.LogAndThrow(New ArgumentNullException(NameOf(lmmGuiData)))
 
+        Dim dataSheet = WindowsMixedModelWorkflowAdapter.PrepareDataSheet(workflow, result, Me.ckResiduals.Checked)
         inputOperation.Verify()
         Dim wb As Object = AppGlobals.app.Workbooks.Add()
 
-        WriteLMMDataSheet(wb, lmmGuiData, result, y, x, fixedNames, z, randomNames, subjectId, visit)
+        WriteLMMDataSheet(wb, dataSheet)
         WriteLMMModelSheet(wb, result, decision)
 
         If MixedModelReportPolicy.ShouldWriteTrace(Me.ckTrace.Checked, Me.ckIterationsDetails.Checked, result.strTrace) Then
@@ -923,83 +919,14 @@ Public Class Ui19LMM
 
     End Sub
 
-    Private Sub WriteLMMDataSheet(wb As Object,
-                                  lmmGuiData As LmmGuiData,
-                                  result As Global.BESHStatNG.Core.regression.MixedModelResult,
-                                  y() As Double,
-                                  x(,) As Double,
-                                  fixedNames() As String,
-                                  z(,) As Double,
-                                  randomNames() As String,
-                                  subjectId() As Object,
-                                  visit() As Double)
+    Private Sub WriteLMMDataSheet(wb As Object, dataSheet As MixedModelObservationSheet)
         Dim writeRes As New ExcelDnaResultWriter
         writeRes.wb = wb
         writeRes.ws = wb.ActiveSheet
         writeRes.ws.Name = "Data"
-
-        writeRes.write({"Row ID"})
+        writeRes.write(dataSheet.Headers)
         writeRes.setRowPointer(2)
-        writeRes.write(lmmGuiData.Raw.RowIds, bTall:=True)
-        writeRes.setRowPointer()
-        writeRes.shiftColumnPointer(1)
-
-        writeRes.write({RegressionDesignCore.GetCoefBaseName(lmmGuiData.ResponseKey)})
-        writeRes.setRowPointer(2)
-        writeRes.write(y, bTall:=True)
-        writeRes.setRowPointer()
-        writeRes.shiftColumnPointer(1)
-
-        If fixedNames IsNot Nothing AndAlso fixedNames.Length > 0 Then
-            writeRes.write(fixedNames)
-            writeRes.setRowPointer(2)
-            writeRes.write(x)
-            writeRes.setRowPointer()
-            writeRes.shiftColumnPointer(fixedNames.Length)
-        End If
-
-        If randomNames IsNot Nothing AndAlso randomNames.Length > 0 Then
-            Dim zHeaders(randomNames.Length - 1) As String
-            For j As Integer = 0 To randomNames.Length - 1
-                zHeaders(j) = "Z: " & randomNames(j)
-            Next
-
-            writeRes.write(zHeaders)
-            writeRes.setRowPointer(2)
-            writeRes.write(z)
-            writeRes.setRowPointer()
-            writeRes.shiftColumnPointer(randomNames.Length)
-        End If
-
-        writeRes.write({RegressionDesignCore.GetCoefBaseName(lmmGuiData.SubjectKey)})
-        writeRes.setRowPointer(2)
-        writeRes.write(subjectId, bTall:=True)
-        writeRes.setRowPointer()
-        writeRes.shiftColumnPointer(1)
-
-        If visit IsNot Nothing Then
-            writeRes.write({RegressionDesignCore.GetCoefBaseName(lmmGuiData.VisitKey)})
-            writeRes.setRowPointer(2)
-            writeRes.write(visit, bTall:=True)
-            writeRes.setRowPointer()
-            writeRes.shiftColumnPointer(1)
-        End If
-
-        If result.FittedMarginal IsNot Nothing AndAlso result.FittedMarginal.Length = y.Length Then
-            writeRes.write({"Fitted marginal"})
-            writeRes.setRowPointer(2)
-            writeRes.write(result.FittedMarginal, bTall:=True)
-            writeRes.setRowPointer()
-            writeRes.shiftColumnPointer(1)
-        End If
-
-        If MixedModelReportPolicy.ShouldWriteResidual(Me.ckResiduals.Checked, result.ResidualRaw, y.Length) Then
-            writeRes.write({"Residual"})
-            writeRes.setRowPointer(2)
-            writeRes.write(result.ResidualRaw, bTall:=True)
-            writeRes.setRowPointer()
-            writeRes.shiftColumnPointer(1)
-        End If
+        writeRes.write(dataSheet.Values)
     End Sub
 
     Private Sub WriteLMMModelSheet(wb As Object, result As Global.BESHStatNG.Core.regression.MixedModelResult, Optional decision As MixedModelFitDecision = Nothing)

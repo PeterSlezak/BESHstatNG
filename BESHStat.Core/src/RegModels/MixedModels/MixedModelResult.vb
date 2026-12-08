@@ -374,6 +374,32 @@ Namespace regression
         ''' <summary>Raw marginal residuals <c>y - X beta</c> in the original row order when possible.</summary>
         Public Property ResidualRaw As Double() = Array.Empty(Of Double)()
 
+        Private pObservationRows As Integer() = Array.Empty(Of Integer)()
+        Private pObservationData As WeakReference(Of MixedModelBlockData)
+
+        ''' <summary>Source row IDs in the exact axis of FittedMarginal and ResidualRaw.
+        ''' Position permutations and legacy block-order fallback retain their existing semantics.
+        ''' The returned IDs are detached; no axis is published for an unavailable vector stage.</summary>
+        Public ReadOnly Property ObservationRowIds As Integer()
+            Get
+                Return DirectCast(pObservationRows.Clone(), Integer())
+            End Get
+        End Property
+
+        ''' <summary>Authenticates the immutable data snapshot used to populate the observation vectors.
+        ''' This weak identity does not retain Y/X/Z or post-estimation workspaces.</summary>
+        Public Function ObservationRowsBelongTo(data As MixedModelBlockData) As Boolean
+            Dim origin As MixedModelBlockData = Nothing
+            Return data IsNot Nothing AndAlso pObservationData IsNot Nothing AndAlso
+                pObservationData.TryGetTarget(origin) AndAlso Object.ReferenceEquals(origin, data)
+        End Function
+
+        Friend Sub PublishObservationRows(data As MixedModelBlockData, rows() As Integer)
+            pObservationRows = DirectCast(rows.Clone(), Integer())
+            pObservationData = New WeakReference(Of MixedModelBlockData)(data)
+        End Sub
+
+
         ''' <summary>Dictionary of subject-specific BLUP vectors.  Empty for MMRM/no-random-effects fits.</summary>
         Public Property RandomEffects As Dictionary(Of String, Double()) = New Dictionary(Of String, Double())()
 

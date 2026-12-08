@@ -997,22 +997,24 @@ Namespace regression
         ''' Computes marginal fitted values, residuals, and optional subject-level BLUPs.
         ''' </summary>
         Private Sub PopulateFittedResidualsAndBLUPs(res As MixedModelResult)
-            Dim n As Integer = pRequest.Data.Nobs
+            Dim observationData As MixedModelBlockData = pRequest.Data
+            Dim n As Integer = observationData.Nobs
             Dim fitted(n - 1) As Double
             Dim residual(n - 1) As Double
+            Dim observationRows(n - 1) As Integer
             Dim rowIndexBase As Integer
-            Dim useOriginalOrder As Boolean = TryGetOriginalRowOrderBase(rowIndexBase)
+            Dim useOriginalOrder As Boolean = TryGetOriginalRowOrderBase(observationData, rowIndexBase)
             Dim seq As Integer = 0
 
             Dim thetaG() As Double = res.ThetaG
             Dim thetaR() As Double = res.ThetaR
             Dim activeG As MixedModelGStruct = ActiveGStruct()
             Dim gMat(,) As Double = Nothing
-            If activeG IsNot Nothing AndAlso Not activeG.IsDegenerateZeroG() AndAlso pRequest.Data.Q > 0 Then
-                gMat = activeG.BuildG(thetaG, pRequest.Data.Q, pStrTrace)
+            If activeG IsNot Nothing AndAlso Not activeG.IsDegenerateZeroG() AndAlso observationData.Q > 0 Then
+                gMat = activeG.BuildG(thetaG, observationData.Q, pStrTrace)
             End If
 
-            For Each block As MixedModelSubjectBlock In pRequest.Data.Blocks
+            For Each block As MixedModelSubjectBlock In observationData.Blocks
                 ThrowIfCancellationRequested()
                 Dim mean() As Double = MixedModelCovariance.ComputeMarginalMean(block, res.Beta)
                 Dim resid() As Double = MixedModelCovariance.ComputeMarginalResidual(block, res.Beta)
@@ -1022,11 +1024,12 @@ Namespace regression
                     Dim target As Integer = If(useOriginalOrder, rows(i) - rowIndexBase, seq)
                     fitted(target) = mean(i)
                     residual(target) = resid(i)
+                    observationRows(target) = rows(i)
                     seq += 1
                 Next
 
                 If gMat IsNot Nothing AndAlso block.HasRandomEffectsDesign() Then
-                    Dim vi(,) As Double = MixedModelCovariance.BuildVi(block, pRequest.Data, activeG,
+                    Dim vi(,) As Double = MixedModelCovariance.BuildVi(block, observationData, activeG,
                                                                        pRequest.ResidualStruct, thetaG, thetaR, pStrTrace)
                     Dim vInv(,) As Double = MixedModelCovariance.InverseSPD(vi, pStrTrace)
                     Dim bHat() As Double = MixedModelCovariance.ComputeBLUP(block, res.Beta, gMat, vInv, pStrTrace)
@@ -1036,6 +1039,7 @@ Namespace regression
 
             res.FittedMarginal = fitted
             res.ResidualRaw = residual
+            res.PublishObservationRows(observationData, observationRows)
         End Sub
 
         ''' <summary>
@@ -1764,20 +1768,20 @@ Namespace regression
             Return s2
         End Function
 
-        Private Function TryGetOriginalRowOrderBase(ByRef rowIndexBase As Integer) As Boolean
+        Private Function TryGetOriginalRowOrderBase(data As MixedModelBlockData, ByRef rowIndexBase As Integer) As Boolean
             rowIndexBase = 0
-            If pRequest.Data Is Nothing Then Return False
+            If data Is Nothing Then Return False
             ' FromArrays defaults to one-based positions. Explicit zero-based
             ' positions keep their existing meaning; other IDs keep block order.
             For basis As Integer = 0 To 1
-                Dim seen(pRequest.Data.Nobs - 1) As Boolean
+                Dim seen(data.Nobs - 1) As Boolean
                 Dim valid As Boolean = True
-                For Each block As MixedModelSubjectBlock In pRequest.Data.Blocks
+                For Each block As MixedModelSubjectBlock In data.Blocks
                     ThrowIfCancellationRequested()
                     For Each r As Integer In block.RowIndices
                         ' Check the lower bound before subtraction: arbitrary source
                         ' IDs, including Int32.MinValue, retain the legacy fallback.
-                        If r < basis OrElse r - basis >= pRequest.Data.Nobs Then
+                        If r < basis OrElse r - basis >= data.Nobs Then
                             valid = False
                             Exit For
                         End If

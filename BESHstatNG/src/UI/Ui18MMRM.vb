@@ -463,7 +463,7 @@ Public Class Ui18MMRM
 
             InvokeMMRMUi(Sub()
                              AppendMMRMEstimatedMeanTables(result, x, fixedNames, visit, mmrmGuiData, workflow.Decision)
-                             WriteMMRMResults(mmrmGuiData, result, y, x, fixedNames, subjectId, visit, inputOperation, workflow.Decision)
+                             WriteMMRMResults(mmrmGuiData, result, workflow, inputOperation, workflow.Decision)
                          End Sub)
         Finally
             ReleaseMMRMLargeRunReferences(result, model, req)
@@ -679,19 +679,17 @@ Public Class Ui18MMRM
     '--------------------------------------------------------------------------
     Private Sub WriteMMRMResults(mmrmGuiData As MmrmData,
                                  result As Global.BESHStatNG.Core.regression.MixedModelResult,
-                                 y() As Double,
-                                 x(,) As Double,
-                                 fixedNames() As String,
-                                 subjectId() As Object,
-                                 visit() As Double, inputOperation As WindowsImportOperation, Optional decision As MixedModelFitDecision = Nothing)
+                                 workflow As MixedModelWorkflowRequest,
+                                 inputOperation As WindowsImportOperation, Optional decision As MixedModelFitDecision = Nothing)
 
         If result Is Nothing Then CoreServices.Errors.LogAndThrow(New ArgumentNullException(NameOf(result)))
         If mmrmGuiData Is Nothing OrElse mmrmGuiData.Raw Is Nothing Then CoreServices.Errors.LogAndThrow(New ArgumentNullException(NameOf(mmrmGuiData)))
 
+        Dim dataSheet = WindowsMixedModelWorkflowAdapter.PrepareDataSheet(workflow, result, Me.ckResiduals.Checked)
         inputOperation.Verify()
         Dim wb As Object = AppGlobals.app.Workbooks.Add()
 
-        WriteMMRMDataSheet(wb, mmrmGuiData, result, y, x, fixedNames, subjectId, visit)
+        WriteMMRMDataSheet(wb, dataSheet)
         WriteMMRMModelSheet(wb, result, decision)
 
         If MixedModelReportPolicy.ShouldWriteTrace(Me.ckTrace.Checked, Me.ckIterationsDetails.Checked, result.strTrace) Then
@@ -700,68 +698,14 @@ Public Class Ui18MMRM
 
     End Sub
 
-    Private Sub WriteMMRMDataSheet(wb As Object,
-                                   mmrmGuiData As MmrmData,
-                                   result As Global.BESHStatNG.Core.regression.MixedModelResult,
-                                   y() As Double,
-                                   x(,) As Double,
-                                   fixedNames() As String,
-                                   subjectId() As Object,
-                                   visit() As Double)
-
+    Private Sub WriteMMRMDataSheet(wb As Object, dataSheet As MixedModelObservationSheet)
         Dim writeRes As New ExcelDnaResultWriter
         writeRes.wb = wb
         writeRes.ws = wb.ActiveSheet
         writeRes.ws.Name = "Data"
-
-        writeRes.write({"Row ID"})
+        writeRes.write(dataSheet.Headers)
         writeRes.setRowPointer(2)
-        writeRes.write(mmrmGuiData.Raw.RowIds, bTall:=True)
-        writeRes.setRowPointer()
-        writeRes.shiftColumnPointer(1)
-
-        writeRes.write({RegressionDesignCore.GetCoefBaseName(mmrmGuiData.ResponseKey)})
-        writeRes.setRowPointer(2)
-        writeRes.write(y, bTall:=True)
-        writeRes.setRowPointer()
-        writeRes.shiftColumnPointer(1)
-
-        If fixedNames IsNot Nothing AndAlso fixedNames.Length > 0 Then
-            writeRes.write(fixedNames)
-            writeRes.setRowPointer(2)
-            writeRes.write(x)
-            writeRes.setRowPointer()
-            writeRes.shiftColumnPointer(fixedNames.Length)
-        End If
-
-        writeRes.write({RegressionDesignCore.GetCoefBaseName(mmrmGuiData.SubjectKey)})
-        writeRes.setRowPointer(2)
-        writeRes.write(subjectId, bTall:=True)
-        writeRes.setRowPointer()
-        writeRes.shiftColumnPointer(1)
-
-        writeRes.write({RegressionDesignCore.GetCoefBaseName(mmrmGuiData.VisitKey)})
-        writeRes.setRowPointer(2)
-        writeRes.write(visit, bTall:=True)
-        writeRes.setRowPointer()
-        writeRes.shiftColumnPointer(1)
-
-        If result.FittedMarginal IsNot Nothing AndAlso result.FittedMarginal.Length = y.Length Then
-            writeRes.write({"Fitted marginal"})
-            writeRes.setRowPointer(2)
-            writeRes.write(result.FittedMarginal, bTall:=True)
-            writeRes.setRowPointer()
-            writeRes.shiftColumnPointer(1)
-        End If
-
-        If MixedModelReportPolicy.ShouldWriteResidual(Me.ckResiduals.Checked, result.ResidualRaw, y.Length) Then
-            writeRes.write({"Residual"})
-            writeRes.setRowPointer(2)
-            writeRes.write(result.ResidualRaw, bTall:=True)
-            writeRes.setRowPointer()
-            writeRes.shiftColumnPointer(1)
-        End If
-
+        writeRes.write(dataSheet.Values)
     End Sub
 
     Private Sub WriteMMRMModelSheet(wb As Object, result As Global.BESHStatNG.Core.regression.MixedModelResult, Optional decision As MixedModelFitDecision = Nothing)

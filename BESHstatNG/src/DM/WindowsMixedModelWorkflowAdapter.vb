@@ -4,6 +4,7 @@ Imports BESHStatNG.Core
 Imports BESHStatNG.Core.AppInfrastructure
 Imports System
 Imports System.Collections.Generic
+Imports System.Linq
 Imports System.Runtime.CompilerServices
 Imports BESHStatNG.Excel.Common
 Imports BESHStatNG.Core.regression, BESHStatNG.regression
@@ -43,6 +44,21 @@ Public NotInheritable Class WindowsMixedModelWorkflowAdapter
             Global.BESHStatNG.Core.AppInfrastructure.CoreServices.Logger.Debug(notice.Message)
         End If
     End Sub
+    ''' <summary>Validates the captured request/result join before any workbook is created.
+    ''' Host error/log ownership stays here; mapping and detached output belong to Common.</summary>
+    Public Shared Function PrepareDataSheet(request As MixedModelWorkflowRequest, result As MixedModelResult,
+                                            residuals As Boolean) As MixedModelObservationSheet
+        Dim prepared = MixedModelObservationPolicy.Prepare(request, result, residuals)
+        If Not prepared.Available Then
+            Dim message = String.Join("; ", prepared.Diagnostics.Select(Function(d) d.Code & ": " & d.Message))
+            CoreServices.Errors.LogAndThrow(New InvalidOperationException(message))
+        End If
+        For Each diagnostic In prepared.Diagnostics
+            If Not diagnostic.Blocking Then CoreServices.Logger.Warn(diagnostic.Code & ": " & diagnostic.Message)
+        Next
+        Return prepared
+    End Function
+
     Private Shared Function Snapshot(raw As DataObj, blocks As MixedModelBlockData, subjects() As Object) As MixedModelWorkflowData
         Dim evidence = ExcelDnaDataImporter.GetPhysicalImportEvidence(raw.CoreTable)
         Return MixedModelWorkflowData.FromAcquiredBlocks(blocks, raw.RowIds, subjects, If(evidence Is Nothing, Nothing, evidence.Data))
