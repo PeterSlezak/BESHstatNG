@@ -3552,9 +3552,21 @@ Public Class GEE
     End Sub
 
     Private Function WeightedGeeDevianceContribution(observed As Double, mean As Double) As Double
-        'Use the authoritative family primitive ordinarily. Only the new weighted
-        'NB2 near-equality evaluation needs a cancellation-free numerical form of
-        'that SAME deviance; ordinary GLM/NB2 and all unit-weight GEE stay unchanged.
+        'Use the authoritative family primitive ordinarily. The new weighted
+        'Gamma/NB2 near-equality evaluations use cancellation-free forms of
+        'the SAME deviances; ordinary GLM/NB2 and unit GEE stay unchanged.
+        If pHasNonUnitWeights AndAlso pFamily.GetType() Is GetType(Global.BESHStatNG.Core.regression.Gamma) AndAlso observed > 0.0 AndAlso mean > 0.0 Then
+            Dim gammaRelative As Double = (observed - mean) / mean
+            If Global.BESHStatNG.Core.AppInfrastructure.IsFinite(gammaRelative) AndAlso Math.Abs(gammaRelative) <= 0.01 Then
+                'D=2*(delta-log(1+delta)); 12 terms have absolute remainder
+                '<=2*abs(delta)^14/[14*(1-abs(delta))] for abs(delta)<=.01.
+                Dim gammaPower As Double = 1.0, gammaSum As Double = 0.0
+                For k As Integer = 0 To 11
+                    gammaSum += gammaPower / (k + 2.0) : gammaPower *= -gammaRelative
+                Next
+                Return 2.0 * gammaRelative * gammaRelative * gammaSum
+            End If
+        End If
         If Not pHasNonUnitWeights OrElse pFamily.GetType() IsNot GetType(Global.BESHStatNG.Core.regression.NegativeBinomial) OrElse mean <= 0.0 OrElse observed < 0.0 Then Return pFamily.residDev_(observed, mean)
         Dim alpha As Double = pFamily.pdAlpha, relative As Double = (observed - mean) / mean
         If Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(alpha) OrElse alpha <= 0.0 OrElse Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(relative) OrElse Math.Abs(relative) > 0.01 Then Return pFamily.residDev_(observed, mean)

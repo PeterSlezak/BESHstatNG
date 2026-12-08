@@ -1012,6 +1012,7 @@
     <Compile Include="..\BESHStat.Core.Tests\src\Regression\GeeWeightedCorrelationRepairTests.vb"><Link>src\GeeWeightedCorrelationRepairTests.vb</Link></Compile>
     <Compile Include="..\BESHStat.Core.Tests\src\Regression\GeeWeightedStructureAvailabilityTests.vb"><Link>src\GeeWeightedStructureAvailabilityTests.vb</Link></Compile>
     <Compile Include="..\BESHStat.Core.Tests\src\Regression\GeeWeightedFullStructureReferenceTests.vb"><Link>src\GeeWeightedFullStructureReferenceTests.vb</Link></Compile>
+    <Compile Include="..\BESHStat.Core.Tests\src\Regression\GeeWeightedGammaDevianceTests.vb"><Link>src\GeeWeightedGammaDevianceTests.vb</Link></Compile>
     <Compile Include="..\BESHStat.Excel.Common.Tests\src\GeeEffectiveDesignTests.vb"><Link>src\GeeEffectiveDesignTests.vb</Link></Compile>
     <Compile Include="src\GeeEffectiveHostTests.vb" />
     <Compile Include="..\BESHStat.Excel.Common.Tests\src\GeeAdmissionDiagnosticsTests.vb"><Link>src\GeeAdmissionDiagnosticsTests.vb</Link></Compile>
