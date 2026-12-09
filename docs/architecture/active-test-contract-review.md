@@ -1,5 +1,10 @@
 # Active test contracts and retirement coverage
 
+Current 04A.87 guidance is in [managed test architecture](managed-test-architecture.md).
+Historical retirement elections recorded below apply only to their exact old
+sets. They do not authorize any additional method, DataRow, runtime or unique
+assertion retirement. The current 184 failures remain active and visible.
+
 Active tests follow the current owning contract. A historical failure, merged
 implementation or passing replacement alone does not justify retirement. The
 [case map](manifests/active-test-retirements.json) identifies 92 freshly failing

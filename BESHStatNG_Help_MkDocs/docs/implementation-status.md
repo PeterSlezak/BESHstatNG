@@ -1,5 +1,22 @@
 # Current implementation and evidence limits
 
+**9 December 2026 — 04A.87 test architecture in review preparation:** The owner
+accepts 04A.86 and authorizes only test consolidation, coverage accounting and
+execution-efficiency work. Accepted progress remains **85/88 Phase 04A (96.6%)
+and 125/239 overall (52.3%)**. The fresh entry census is 27,964 executions:
+27,780 PASS / 184 retained FAIL. No existing case or unique route is retired;
+the 25 ambiguous Legacy display pairs receive prospective typed labels with
+their historical raw-ordinal ambiguity retained. Shared fresh fixture helpers,
+per-case reference parsing and a test-only selected-line reader preserve real
+fits and numerical assertions. Separate local input and full/fast runner tools
+do not change the existing default verification script. Fast is an opt-in
+current-build snapshot recheck with explicit NOT_RUN omissions and real
+nonzero exits; it cannot replace full review verification. Shipping methods,
+UDFs, schemas, activation and the retained large-MCP chart guard are unchanged.
+Final full-census and contract verification remain pending in this dated layer.
+Formal74, stopped48, all scientific limitations and native/release gates remain.
+
+
 **9 December 2026 — owner-accepted 04A.86 integration:** The owner accepts reviewed `4074b1697acf27ba444b4327400ff2f2ef619978` and requests its local merge into main. Accepted software progress is **85/88 Phase 04A (96.6%) and 125/239 overall (52.3%)**. The reviewed fresh census remains **27,964 identities: 27,780 PASS / 184 retained FAIL**, including 100 passing additions and 30 verified historical assertion successors. Integration changes acceptance/status documentation only; reviewed executable, test and fixture blobs are preserved. All 184 retained failures, 88 D1–D11, stopped48, 71/81/82, scientific/native/evidence and release qualifications remain. Earlier dated pending statuses and counters below are historical. Neither 87 nor formal74 is started or authorized; no push, tag, native execution or release follows.
 
 **9 December 2026 - owner-approved 04A.88 integration:** The owner marked85 and88 accepted in main commit `99361a0676df4509aaee7c31087d8383ea517640` and explicitly requested merging reviewed `567e8aa420e2d73924963d8995f021b1d1e42c68`. This merge integrates the qualified weighted GEE, optional-intercept and diagnostic implementation while retaining all D7-D11 dispositions. Accepted software progress is **84/88 Phase04A (95.5%) and124/239 overall (51.9%)**. The reviewed final census remains27,864 identities:27,650 PASS/214 retained FAIL; executable/test/fixture content is unchanged by the integration, with the owner's BuildDate metadata preserved. Earlier dated review layers below remain historical, including their then-pending acceptance/forecast statements. No new native/scientific-golden/release authority follows. No86/87/74 start: the remaining86->87->74 sequence requires separate owner authorization. All04A48_STOPPED_BY_OWNER_INCOMPLETE restrictions,71/81/82 qualifications and residual ballots remain; no formal74 waiver.

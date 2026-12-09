@@ -1,5 +1,11 @@
 # Development validation
 
+For the current five-project coverage, exact ignored-input preflight, serial
+Debug/NoRestore setup, optional current-build fast profile and retirement rules,
+see [managed test architecture](managed-test-architecture.md). That guide
+qualifies retained failures and timing evidence; this page's older historical
+receipts do not establish an all-green current census.
+
 Core/Common remain `netstandard2.0`; portable MSTest projects run on `net10.0`.
 The Windows host and legacy tests remain .NET Framework 4.8. WasmSmoke remains
 an experimental smoke host and targets `net10.0`; installers retain their targets.

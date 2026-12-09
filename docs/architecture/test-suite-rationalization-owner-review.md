@@ -1,5 +1,10 @@
 # Automated-test rationalization owner review
 
+This is the historical unnumbered maintenance receipt. For current 04A.87
+commands and coverage rules, use [managed test architecture](managed-test-architecture.md).
+Its serial five-project workflow supersedes the older parallel/Release-capable
+tooling for this batch. The historical body and its authorization remain below.
+
 `READY_FOR_OWNER_TEST_RATIONALIZATION_REVIEW` — unnumbered maintenance, not a Phase 04A feature batch. The complete regression matrix still **FAILS** because inherited failures remain real. This decision concerns review of the bounded test-only change, not an all-green product, scientific/native acceptance or publication.
 
 ## Authorization and actual source

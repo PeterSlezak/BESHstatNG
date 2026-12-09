@@ -2577,5 +2577,53 @@
       "missing_retired_skipped": 0
     },
     "source_to_help_crosswalk": "docs/architecture/report-geometry-precision.md"
+  },
+  "managed_test_architecture": {
+    "status": "IN_PROGRESS_PENDING_FULL_VERIFICATION_AND_OWNER_REVIEW",
+    "authority": "Owner authorizes04A.87 only on9December2026; no specific retirement election",
+    "architecture": "docs/architecture/managed-test-architecture.md",
+    "source_to_docs": [
+      {
+        "source": "BESHStat.Core.Tests/TestSupport/OriginalNb2Data.vb",
+        "contract": "fresh independent arrays; original reference bytes and real fits"
+      },
+      {
+        "source": "BESHStat.Core.Tests/src/TestSupport/ReferenceFixtureLines.vb",
+        "contract": "selected ASCII/LF materialization; original BCL fallback/exception semantics"
+      },
+      {
+        "source": "BESHStat.Excel.Common.Tests/src/SurvivalWorkflowReferenceTests.vb",
+        "contract": "per-case independent reference parsing, unchanged budgets"
+      },
+      {
+        "source": "BESHStat.Excel.Common.Tests/TestSupport/TypedTestCaseDisplay.vb",
+        "contract": "50prospective Legacy labels; old parameter/raw-ordinal NOT_OBSERVABLE; modern attributes unchanged"
+      },
+      {
+        "source": "scripts/protected_test_inputs.py",
+        "contract": "fixed437-input authority; default verify-only; no overwrite/download/golden generation"
+      },
+      {
+        "source": "scripts/run_managed_verification.py",
+        "contract": "default full unfiltered; opt-in current-build snapshot fast; exact omissions/exits"
+      }
+    ],
+    "shipping_method_metadata": "UNCHANGED: no method/UDF contract changes; methods.yml and generated outputs verified separately",
+    "entry_census": {
+      "total": 27964,
+      "passed": 27780,
+      "retained_failed": 184
+    },
+    "retirements_applied": 0,
+    "accepted_progress": "85/88;125/239; unchanged pending separate87 acceptance",
+    "coverage_limits": [
+      "Original audit names only1of69 old unmapped groups; unnamed68scan ledger unavailable; fresh5580entry groups fully mapped",
+      "40reconstructed Office Roslyn missing Razor-type diagnostics qualified by actual compiler/PE/call evidence",
+      "Historical25pair old parameter-to-raw-ordinal remains NOT_OBSERVABLE",
+      "Fast requires refreshed genuine current full snapshot after build/source/settings/policy drift",
+      "Full baseline lateCommon/earlyLegacy timing confounded; no causal full-wall claim"
+    ],
+    "retained_science": "184active failures;83-86/88decisions unchanged;large-MCP6000pointchart guard retained byowner",
+    "native": "NOT_RUN; stopped48/71/81/82 and formal74/release gates retained"
   }
 }
