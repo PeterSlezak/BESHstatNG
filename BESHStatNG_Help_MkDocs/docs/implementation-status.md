@@ -1,5 +1,7 @@
 # Current implementation and evidence limits
 
+**Current9December review state: READY_FOR_04A88_SOFTWARE_OWNER_REVIEW with D7-D11 qualifications; not accepted.** Full current disposition is in the dated final bounded closure layer below. Earlier dated statuses retain their historical meaning.
+
 This guide describes checked-in Windows behavior and the development host boundaries as reconciled on 2 December 2026. A documented method, portable routine, successful build or managed chart recording is not proof of native Excel, Office, browser, Mac or accessibility validation.
 
 ## Products and contracts
@@ -94,3 +96,20 @@ The owner approved D7-D11 as binding same-batch dispositions. D7 accepts the twe
 The new source change clarifies the nonunit automatic-reference failure only; the omitted/unit path and numerical algorithms remain unchanged. Genuine exact-input Core and registered worksheet regressions cover refusal, absent handle/covariance, cleanup and positive retry. Prior archives, raw failures, original captures and reference-open evidence remain immutable. A fresh five-project managed census is required because active code/tests changed; final receipts are local under `.beshstat-review/04A88/final-bounded-20261209/`. The prior27,828-identity census is inherited evidence, not a new execution.
 
 Accepted progress remains83/88 (94.3%) and123/239 (51.5%);84/88 and124/239 remain forecasts after separate owner acceptance/integration. Sequence88->86->87->74 and all239 identities/both indexes are unchanged. No next batch, native run, release/host activation or stopped48 authority is inferred. All04A48_STOPPED_BY_OWNER_INCOMPLETE restrictions and earlier71/81/82 qualifications remain.
+
+
+## 9 December 2026 - qualified final bounded software-review closure
+
+**READY_FOR_04A88_SOFTWARE_OWNER_REVIEW, with explicit owner-elected D7-D11 qualifications. This is a review candidate, not owner acceptance or integration.** The final executable/test generation is `90ebd51cfbbecfc3782435bbfe334a71fa73e163` (tree `53ebb0ade82ebcfd621580e934d573515bbc71c2`). The one bounded reduced-association investigation found no safe certified improvement; the existing production solver, equations, per-type rules and numerical guards are retained. The final reporting change explains built-in weighted Binomial Identity reference failure while preserving the original other-family limit message. The first candidate exposed that exact-message regression; it was corrected in production, without weakening the retained assertion, and its complete failed census remains preserved separately.
+
+The final fresh five-project managed census contains **27,864 identities: 27,650 PASS / 214 retained FAIL**. All27,828 prior-correction identities remain present with unchanged outcomes;36 new exact-data refusal/cleanup/retry identities pass. Accepted85 and original88 remain distinct earlier populations. All214 historical failures, including120 GEE, remain active. No missing, retired or skipped identity, tolerance change, snapshot refresh or failure quota is introduced. Actual wrapper/retained-suite nonzero exits remain nonzero. The original mandatory202/304 positive packets and required host/availability/lifecycle/contract checks qualify; the original hard300 science is inherited through exact unchanged numerical-route evidence, not claimed freshly rerun.
+
+| Decision | Qualified disposition |
+|---|---|
+| D7 | Twelve exact hard Binomial Identity default-initialization refusals retained. Independent exact-input LP, full-rank and Decimal90 KKT evidence supports two boundary optima; high-precision numerical evidence is not an interval certificate. This does not establish correlated-model infeasibility. |
+| D8 | One bounded reduced-association attempt completed with no safe certified improvement. Eight net10/seven net48 known-root default requests remain documented numerical limits; Poisson Sqrt/Power(0.5) are aliases. No further fallback campaign. |
+| D9 |145 prior reference-open cases per hard300 population and qualified root/metric differences remain. No exhaustive search, uniqueness assertion or golden promotion. Existing explicit-start observations remain a distinct packet. |
+| D10 | Numerical covariance availability guards, four previously erroneous now-unavailable MD cells, additional net48 bread refusal, MD1,024-row bound and unavailable weighted QIC/QICu are retained. No manufactured inference. |
+| D11 | These elected limits permit qualified software-owner review after the required gates. Separate owner acceptance/merge and native verification remain outstanding. |
+
+All five weighted structures and real optional-intercept/row/diagnostic contracts remain. Accepted progress remains **83/88 (94.3%) and123/239 (51.5%)**;84/88 and124/239 remain forecasts only. All239 identities, both indexes, the88 charter and sequence88->86->87->74 are preserved. No86/87/74 work, merge/push/tag, release/host activation or native run is authorized by this status. Native Excel/COM/UIA, actual browser/WASM, Mac/Office, signing/installer/deployment/Release are NOT_RUN. Preserve04A48_STOPPED_BY_OWNER_INCOMPLETE and all prior71/81/82/scientific/native/residual qualifications. The private final seal/independent replay receipt supplies the exact final archive/source integrity outcome; source review status does not manufacture a native or historical observation.
