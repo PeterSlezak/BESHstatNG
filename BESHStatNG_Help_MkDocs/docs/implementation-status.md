@@ -1,5 +1,7 @@
 # Current implementation and evidence limits
 
+**9 December 2026 — current 04A.87 review result:** `READY_FOR_04A87_SOFTWARE_OWNER_REVIEW`. The fresh full managed census is28,050executions:27,866PASS/184retainedFAIL, with86passing additions and no missing/retired/skipped cases or outcome changes. FiftyLegacy null/empty display successors preserve typed inputs and historical raw-ordinal ambiguity. Test-only helpers/reference reading and opt-in same-build verification preserve shipping behavior; full remains authoritative and selected known failures keep nonzero exits. Supplemental historical Python source/campaign checks remain separately failed/open with exact evidence, without unapproved historical input provisioning or retirement. Accepted progress remains85/88 and125/239 pending separate87acceptance. All scientific/native/stopped48 and formal74limitations remain.
+
 **9 December 2026 — 04A.87 test architecture in review preparation:** The owner
 accepts 04A.86 and authorizes only test consolidation, coverage accounting and
 execution-efficiency work. Accepted progress remains **85/88 Phase 04A (96.6%)

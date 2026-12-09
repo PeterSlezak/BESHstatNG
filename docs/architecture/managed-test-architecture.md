@@ -13,7 +13,7 @@ Core and Common production libraries retain `netstandard2.0`; modern tests use
 Shared test source is deliberately compiled once in each necessary runtime.
 That cross-runtime execution is coverage, not implementation duplication.
 
-The current inventory joins all 27,964 entry executions to 5,580 compiled/source
+The entry inventory joins all 27,964 entry executions to 5,580 compiled/source
 method groups. It records evaluated Compile/Link items, attributes, providers,
 setup, calls, references and raw identity occurrences. The 75 pairs of matching
 AST token bodies remain candidates for semantic review. Matching text alone
@@ -163,3 +163,11 @@ and 52 regression/survival/mixed retained failures. Native Excel/COM/UIA,
 browser/WASM, Mac/Online, trim/AOT, signing, installer, deployment and release
 remain `NOT_RUN`. The stopped 04A.48 dispositions and separate formal 04A.74
 exit requirements are not discharged by managed test consolidation.
+
+## Verified review result
+
+`READY_FOR_04A87_SOFTWARE_OWNER_REVIEW`; separate owner review remains pending. The final full census is28050=27866PASS/184FAIL, with86passing additions and0missing/retired/skipped/outcome changes. Core/Legacy quiet focused median walls improve8.475%/8.118%; Common varies+.573%. Full-wall causality is not inferred. Actual declaration anchors4688/shared920/token candidates78 include three conditional-header pairs sharing common bodies; helper owners3to1 is the maintenance reduction. Fast executes16693cases with11357NOT_RUN and preserves its real nonzero exit.
+
+Additional unfiltered historical Python discovery remains NOT PASS (666 tests;84FAIL348ERROR;432 raw blocks/419 method-lifecycle identities). All owning test sources are exact at accepted entry/final;316 FileNotFoundError observations reference114 missing paths outside437,113 owner-local files not copied. Posthoc unfiltered BASE-source reproduction is qualified593/83FAIL351ERROR/nonzero, with431 raw display/occurrence pairs,1093 exact named path operations,6 same-failed-filename clauses whose dumped project text changes only with authorized Compile registration, and explicitly named disposable-Git/omitted-input/2refused-read-only-command contexts. No blanket inherited/PASS/native/retirement claim. Mandatory five-managed/Node/Help/protected/new73 gates remain separately observed; no specific new87 regression is demonstrated.
+
+See [batch status](../../planning/BATCH_04A87_STATUS.md) and the private exact coverage/performance/source/decision receipts. No shipping method metadata changed.

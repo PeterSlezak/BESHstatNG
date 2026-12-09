@@ -2579,7 +2579,7 @@
     "source_to_help_crosswalk": "docs/architecture/report-geometry-precision.md"
   },
   "managed_test_architecture": {
-    "status": "IN_PROGRESS_PENDING_FULL_VERIFICATION_AND_OWNER_REVIEW",
+    "status": "READY_FOR_04A87_SOFTWARE_OWNER_REVIEW",
     "authority": "Owner authorizes04A.87 only on9December2026; no specific retirement election",
     "architecture": "docs/architecture/managed-test-architecture.md",
     "source_to_docs": [
@@ -2608,7 +2608,7 @@
         "contract": "default full unfiltered; opt-in current-build snapshot fast; exact omissions/exits"
       }
     ],
-    "shipping_method_metadata": "UNCHANGED: no method/UDF contract changes; methods.yml and generated outputs verified separately",
+    "shipping_method_metadata": "UNCHANGED; actual21generated outputs two-pass byte-idempotent, methods.yml LF/noBOM/finalLF, five checksum occurrences across4outputs verified",
     "entry_census": {
       "total": 27964,
       "passed": 27780,
@@ -2624,6 +2624,33 @@
       "Full baseline lateCommon/earlyLegacy timing confounded; no causal full-wall claim"
     ],
     "retained_science": "184active failures;83-86/88decisions unchanged;large-MCP6000pointchart guard retained byowner",
-    "native": "NOT_RUN; stopped48/71/81/82 and formal74/release gates retained"
+    "native": "NOT_RUN; stopped48/71/81/82 and formal74/release gates retained",
+    "final_census": {
+      "total": 28050,
+      "passed": 27866,
+      "retained_failed": 184,
+      "passing_additions": 86,
+      "missing_retired_skipped_outcome_changes": 0
+    },
+    "coverage": {
+      "runtime_groups": 5608,
+      "old_bound_assertions_mapped": 29325,
+      "physical_declaration_anchors": 4688,
+      "shared_anchors": 920,
+      "token_candidates": 78,
+      "conditional_header_pairs": 3
+    },
+    "focused_median_wall_change_percent": {
+      "Core": -8.475,
+      "Common": 0.573,
+      "Legacy": -8.118
+    },
+    "fast": {
+      "selected": 16693,
+      "not_run": 11357,
+      "actual_exit": 1,
+      "current_build_snapshot_only": true
+    },
+    "supplemental_python": "Additional unfiltered historical Python discovery remains NOT PASS (666 tests;84FAIL348ERROR;432 raw blocks/419 method-lifecycle identities). All owning test sources are exact at accepted entry/final;316 FileNotFoundError observations reference114 missing paths outside437,113 owner-local files not copied. Posthoc unfiltered BASE-source reproduction is qualified593/83FAIL351ERROR/nonzero, with431 raw display/occurrence pairs,1093 exact named path operations,6 same-failed-filename clauses whose dumped project text changes only with authorized Compile registration, and explicitly named disposable-Git/omitted-input/2refused-read-only-command contexts. No blanket inherited/PASS/native/retirement claim. Mandatory five-managed/Node/Help/protected/new73 gates remain separately observed; no specific new87 regression is demonstrated."
   }
 }

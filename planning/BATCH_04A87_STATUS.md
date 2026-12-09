@@ -1,85 +1,137 @@
-# 04A.87 — unit-test consolidation, coverage and execution efficiency
+# 04A.87 — test consolidation, coverage and execution efficiency
 
-Status: IN_PROGRESS. Owner authorization:9December2026,04A.87only. No specific
-test/DataRow/runtime execution or unique assertion/route retirement is elected.
-Accepted software progress remains85/88(96.6%) and125/239(52.3%);87acceptance,
-formal74, native execution and release remain separately gated.
+**READY_FOR_04A87_SOFTWARE_OWNER_REVIEW.** Software-owner review is pending. No existing test method, DataRow,
+provider case, runtime execution or unique assertion/route is retired. Accepted
+progress stays **85/88 Phase 04A (96.6%) / 125/239 overall (52.3%)** until a
+separate owner acceptance/integration. No merge, push, tag or74 start follows.
 
-Entry main is `54167a0cb7d8e0627f3d84ae4228d7e902b04daa`, containing accepted86
-`4074b1697acf27ba444b4327400ff2f2ef619978`, its merge and acceptance records,
-then the owner's VersionAttributes-only commit. Root was clean. The owner ignore
-rules, physical DNA/Ribbon/VersionAttributes and14 historical deletions remain.
-All work is isolated on `04A.87`; raw evidence stays private under
-`.beshstat-review/04A87/run-20261209/`, never tracked or published.
+## Authenticated entry and source
 
-## Authenticated current baseline
+Entry main is `54167a0cb7d8e0627f3d84ae4228d7e902b04daa`, with accepted86
+`4074b1697acf27ba444b4327400ff2f2ef619978` as an ancestor. Its later acceptance
+documents and owner's VersionAttributes-only commit are preserved. Work is on
+isolated `04A.87`. Evidence stays local under
+`.beshstat-review/04A87/run-20261209/`; the sealed delivery and receipts identify
+the exact review head/tree and tested generation
+`94757ba9321a737e18881e0028c3b06881f45eee`. The final authored-doc overlay has
+separate exact executable/test/fixture/runner mode/blob equivalence checks.
 
-The accepted86 archive/manifest and definitive five raw TRXs are authenticated.
-One fresh pre-edit five-project Debug/NoRestore/no-build census matches exactly:
-**27,964=27,780PASS/184retainedFAIL**, zero missing/added/outcome changes/skips.
-All27,964 identities join to5,580 actual compiled/source method groups. The25
-Legacy duplicate-display groups retain50passing occurrences and their exact
-typed null/empty sets; historical parameter-to-rawordinal is NOT_OBSERVABLE.
-The single earlier Unicode display alias remains authenticated history.
+Owner .gitignore, physical DNA/Ribbon/VersionAttributes, private configuration/
+keys, other worktrees/indexes/refs and14 historical deletions are protected.
+All437 approved inputs /6,002,676bytes are authenticated with genuine before-copy
+observations and exact original bytes; the new preflight independently verifies
+them with0copies/overwrites. No restore, dependency/framework change, source
+exclusion, native launch or original golden promotion occurs.
 
-All437 approved inputs/6,002,676bytes were authenticated, actual destination
-absence/existence recorded before copy, and exact original bytes provisioned.
-Nine serial fresh Debug/NoRestore build targets passed; no new omission, restore,
-package or framework change. Actual evaluated Compile/Link, compiler/reference,
-adjacent DLL/PE/MVID and process/timing receipts are retained privately.
+## Exact managed verification
 
-The pre-edit execution wall was1491.886seconds. Core207.303seconds is unaffected
-by the disclosed observer bookkeeping confound; lateCommon/earlyLegacy overlap
-an independently stopped Python bookkeeping process. Those whole timing samples
-remain qualified, with no stable causal full-wall claim. Three exclusive quiet
-focused samples passed391Core/42Common/433Legacy each (2,598nonadditive cases).
-Median walls are61.478/2.328/82.037seconds. Later post-change comparisons remain
-pending; summed case durations are never presented as wall or assumed savings.
+One fresh pre-edit full population matches accepted86 exactly:
+**27,964 =27,780 PASS /184 FAIL**. One definitive final five-project population
+is **28,050 =27,866 PASS /184 FAIL**:
 
-All16 baseline output differences are independently classified: named measured
-timing/memory, loaded source paths, six KR path pairs with all9CSV exports exact,
-two explicit KMeans seed/label permutations with exact partitions, and two
-unspecified DA split observations retaining NOT_EXPOSED effective seed. All184
-failure messages are byte-exact;388 same-source/same-line stack prefixes move
-from the86to87 worktree. No blanket normalization or new scientific acceptance.
+| Actual project/runtime | PASS | retained FAIL | total | additions |
+|---|---:|---:|---:|---:|
+| Core net10 |2754|0|2754|33|
+| Common net10 |10577|92|10669|10|
+| Legacy net48 |13977|92|14069|43|
+| OfficeAddin.Tests net10 |510|0|510|0|
+| Execution.Tests net10 |48|0|48|0|
+| Total |27866|184|28050|86|
 
-## Authorized implementation and preserved distinctions
+All27,964 old executions are accounted for:27,914 exact raw identities plus50
+prospective typed Legacy labels in25 two-element sets. Historical null/empty
+raw occurrence-to-parameter mapping remains `NOT_OBSERVABLE`; it is never
+guessed. Every addition passes. There are0missing/retired/skipped cases and0
+outcome changes. All184 failure identities/messages/stacks are byte-exact.
+Eight output pairs have64 individually named operations: four measured elapsed/
+memory pairs, two explicit KMeans seed/label-permutation pairs and two existing
+unspecified DA split observations. No blanket normalization or new scientific
+policy is inferred; opaque/unspecified seed limitations remain explicit.
 
-Work targets canonical fresh NB2 construction, per-case survival reference
-parsing, bounded selected-line GEE fixture reading and explicit local input/
-profile verification. No mutable model/array sharing between tests, global test
-cache, scientific tolerance change, fake shipping route or source-pin bypass is
-authorized. The Hsu duplicate-call candidate is rejected pending proof of its
-guaranteed-warm-cache route equivalence; its original source/calls remain.
+Nine actual serial Debug/NoRestore build commands pass, including root and
+standalone Legacy solutions, actual Legacy project, four modern test projects
+and existing consumers. The required unchanged VS2026 verification wrapper
+passes Core and stops on92 Common failures with exit1. Remaining full Legacy,
+Office and Execution run once separately; actual nonzero parent/child exits
+remain. Focused, discovery and fast runs are never added to this census.
+Actual32compiler inventories,588reference files,513adjacent DLLs and10own PE
+images/MVIDs are recorded. Protected exports/arguments/HelpTopics, DNA/Ribbon,
+43old payloads,17charts/508leaves,18profiles/505fields,261fixtures/377integer
+mutations, two runtime IDs/four handlers,23supplemental passive checks/2824typed
+scalars and229-cell GEE transport retain their exact contracts. Node1807cases,
+Help74methods/104events, catalog/static/metadata/fragment and both strict MkDocs
+gates pass. All21generated outputs are second-pass byte-idempotent with0changed
+outputs; methods.yml remains LF/noBOM/finalLF with five checksums across4outputs.
 
-Prospective labels may distinguish only the50Legacy null/empty executions.
-ModernMSTest adapter names differ from its public formatter, so original modern
-attributes/names remain through actualNETCOREAPP compilation. Legacy default
-display is proven exact; old pair-to-new labels is setwise, not an invented
-assignment of historical ordinals. All original cases and meaningful clauses
-remain. RETIREMENT_PROPOSALS is delivered even if empty; proposals never apply
-without an exact separate owner election.
+## Consolidation, identities and measured benefit
 
-The old audit's116 candidate anchors and75 current AST-body pairs are candidates,
-not semantic equivalence or retirement proof. Fresh5580group mapping is complete;
-the original report names only1of69 old unmapped groups and its other68-name
-scan ledger remains OPEN_EVIDENCE. Office's40 reconstructed Roslyn missing-type
-errors are explicitly scoped Razor-generation limits with actual compiler/PE
-evidence; they are not product/test compilation errors or all-binding success.
+Three duplicate NB2 read/parse owners become one test-only fresh-data owner;
+all real fits, offsets/weights/row IDs, guards and assertions remain. Cox's six
+reference cases read once per case rather than once per each of three fields:
+18to6 reads/runtime. The GEE selected-line reader avoids skipped-line string
+materialization while retaining original BCL fallback/encoding/error semantics,
+per-call buffers and all608 runtime-qualified real fitting/reference cases.
+It still scans/validates prefixes; avoided materialization input bytes are not
+claimed as avoided IO or measured allocations. No global mutable cache exists.
+The Hsu3to2-call candidate is rejected/unapplied: guaranteed warm-cache route
+equivalence and meaningful benefit were not established.
 
-Final integrated source/coverage proof, post-change timings, full fresh census,
-protected contracts, Node/Help/docs/idempotence gates and independent sealed
-patch replay remain pending. No new PASS or readiness is inferred here.
+All28,050 cases join to5,608 actual compiled/source groups. Every29,325 original
+bound assertion clause is mapped. Same-observer physical declaration anchors
+change4671to4688, shared anchors909to920 and token candidates75to78. The three
+additional candidate pairs are runtime-conditional declaration headers sharing
+one unchanged physical body; all original75 remain candidates, not retirement
+authority. Separately derived common-body counts are4685/923. Helper ownership
+and runtime execution counts are distinct from these anchor counts.
 
-All184 prior failures remain active:120GEE,12extendedNB2,52regression/survival/
-mixed. Retain all86assertion successors/100additions and56weighted-KM cases,
-actual independent references, exact transport and every required runtime/host.
-The existing6000-point chart-height guard is retained by explicit owner choice;
-pagination is not authorized. All88D1–D11,85/84 limitations,71/81/82 and residual
-decisions remain. `04A48_STOPPED_BY_OWNER_INCOMPLETE`:P=NO,N1=NO GO,N2=NO,
-C2 UNMET,C3 UNAPPROVED/NOT_GOLDEN,S0/S1 UNPROVEN,S2 DENY,MayRunNative=False,
-N1/N2 NOT_RELEASED_NOT_EXECUTED. No Campaign15 or formal74 waiver.
+Fresh final-runtime provider and compiled-attribute proofs retain765typed rows
+across2295culture checks. Exactly50Legacy labels change;357Legacy defaults and
+358modern raw names remain. Original modern constructor/fixed/named attribute
+blobs are exact. Office's40 reconstructed Roslyn missing Razor-type diagnostics
+retain the actual compiler/PE/IL fallback; no all-binding claim. The original
+audit names only1of69 old unmapped groups; its unnamed68-name scan artifact
+remains an exact historical evidence gap, while current group mapping is complete.
 
-Native Excel/COM/UIA, actual browser/WASM, Mac/Online, trim/AOT execution, signing,
-installer/deployment/release remain NOT_RUN. Managed omissions do not establish
-XLL loadability. No merge/push/tag, automatic87acceptance or74start follows.
+Three quiet comparable samples on each side execute391Core/42Common/433Legacy
+per sample. All866selected identities and output/message hashes match across
+all six samples. Median walls: Core61.478to56.268s(-8.475%); Legacy82.037to
+75.377s(-8.118%); Common2.328to2.341s(+.573%, small absolute variation). Fresh
+CLI/JIT processes use a warmed filesystem; no cold-disk measurement is claimed.
+The full entry wall1491.886s has a disclosed lateCommon/earlyLegacy bookkeeping
+confound. Final1470.442s includes different wrapper/coordinator orchestration.
+These single full observations establish no stable causal full-suite speedup.
+
+The optional fast profile executes16693cases and explicitly leaves11357
+`NOT_RUN_FAST_PROFILE`. It includes real modern/Legacy adapter/UDF, numerical,
+lifecycle, derivative, ownership and cancellation routes and selected known
+failures; its actual nonzero exit is preserved. Full remains authoritative.
+Fast requires a genuine current full-census build/source/provider binding and
+fails closed after source/binary/settings/policy drift. This is a same-build
+recheck, not first verification of an untested build or full-suite acceleration.
+The new tools'73synthetic tests pass; independent binding validation also passes.
+
+## Supplemental Python observations and retained limits
+
+Additional unfiltered historical Python discovery remains NOT PASS (666 tests;84FAIL348ERROR;432 raw blocks/419 method-lifecycle identities). All owning test sources are exact at accepted entry/final;316 FileNotFoundError observations reference114 missing paths outside437,113 owner-local files not copied. Posthoc unfiltered BASE-source reproduction is qualified593/83FAIL351ERROR/nonzero, with431 raw display/occurrence pairs,1093 exact named path operations,6 same-failed-filename clauses whose dumped project text changes only with authorized Compile registration, and explicitly named disposable-Git/omitted-input/2refused-read-only-command contexts. No blanket inherited/PASS/native/retirement claim. Mandatory five-managed/Node/Help/protected/new73 gates remain separately observed; no specific new87 regression is demonstrated.
+
+No old Python test is filtered, skipped, weakened, retired or relabelled PASS.
+The unfiltered optional run and every failed/protected reproduction attempt are
+retained separately. No historical owner/native input outside the437 plan is
+copied or synthesized. Their exact source/input/owner-disposition ledgers stay
+distinct from the authoritative five-project managed census.
+
+All184 scientific failures remain active:120GEE,12extendedNB2,52regression/
+survival/mixed. Preserve86's30successors/100additions and56weighted-KM cases,
+83lifecycle,84NB2,85row/terminal/conditional limits and88D1–D11. The owner retains
+the6000-point chart-height guard; pagination is not implemented. RETIREMENT_
+PROPOSALS is empty; none of the75candidate pairs or supplemental Python cases
+receives an implied retirement election. Native/exit handoff and independent
+sealed source/patch/accounting replay receipts accompany delivery.
+
+`04A48_STOPPED_BY_OWNER_INCOMPLETE`: P=NO,N1=NO GO,N2=NO,C2 UNMET,
+C3 UNAPPROVED/NOT_GOLDEN,S0/S1 UNPROVEN,S2 DENY,MayRunNative=False,
+N1/N2 NOT_RELEASED_NOT_EXECUTED. Preserve71report-conditional,81source-only,
+82missing historical physical/EOL/rawXML and residual ballots. Native Excel/
+COM/UIA,browser/WASM,Mac/Online,trim/AOT,signing,installer/deployment/release
+remain NOT_RUN. No Campaign15,historical recorder/golden rerun,retrospective
+closure,formal74waiver or automatic acceptance follows.
