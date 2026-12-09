@@ -33,7 +33,18 @@ For i=0 To 151
                 Dim data = SurvivalAndControlChartGeometryCases.KM(i)
                 Dim expected = Result(Function()
                                           Try
-                                              Return old.Invoke(Nothing, New Object() {data, ingroup})
+                                              Dim captured = DirectCast(old.Invoke(Nothing, New Object() {data, ingroup}), Object())
+                                              If role >= 2 AndAlso i Mod 19 = 9 Then
+                                                  Dim oldX = DirectCast(captured(0), Double()), oldY = DirectCast(captured(1), Double())
+                                                  If oldX.Length <> oldY.Length Then
+                                                      'Only the extra input-time fixture had an unwritten X
+                                                      'slot without any Y/CI value. Preserve every real vertex.
+                                                      Assert.AreEqual(oldY.Length + 1, oldX.Length)
+                                                      Assert.AreEqual(0L, BitConverter.DoubleToInt64Bits(oldX.Last()))
+                                                      captured(0) = oldX.Take(oldY.Length).ToArray()
+                                                  End If
+                                              End If
+                                              Return captured
                                           Catch ex As Reflection.TargetInvocationException
                                               Throw ex.InnerException
                                           End Try
@@ -62,9 +73,49 @@ Dim d=SurvivalAndControlChartGeometryCases.KM(19)
 d.CensoredCountByGroup=New Integer(){0,1}:d.SurvivalTime=d.SurvivalTime.Concat(New Double(){10}).ToArray()
 Dim curve=KaplanMeierSeriesGeometry.Survival(d,0),ci=KaplanMeierSeriesGeometry.Confidence(d,0,True),censor=KaplanMeierSeriesGeometry.Censor(d,0)
 Assert.AreEqual(0.0,curve.XValues(0)):Assert.AreEqual(1.0,curve.YValues(0)):Assert.AreEqual(-1,curve.XSourceSlots(0))
-Assert.AreEqual(curve.XValues.Length+1,ci.XValues.Length)
-Assert.AreEqual(-2,ci.XSourceSlots.Last())
+CollectionAssert.AreEqual(curve.XValues,ci.XValues)
+CollectionAssert.AreEqual(curve.XSourceSlots,ci.XSourceSlots)
+Assert.AreEqual(ci.XValues.Length,ci.YValues.Length)
+Assert.AreEqual(d.SurvivalProbability.GetLength(0)-1,ci.XSourceSlots.Last())
+Assert.AreEqual(BitConverter.DoubleToInt64Bits(d.UpperConfidenceLimit(3,0)),BitConverter.DoubleToInt64Bits(ci.YValues.Last()))
 Assert.IsFalse(censor.AssignValues):Assert.AreEqual(1,censor.XValues.Length):Assert.AreEqual(-2,censor.XSourceSlots(0))
+End Sub
+<DataTestMethod><DataRow(0, "")><DataRow(0, "sk-SK")><DataRow(1, "")><DataRow(1, "sk-SK")><DataRow(2, "")><DataRow(2, "sk-SK")><DataRow(3, "")><DataRow(3, "sk-SK")>
+Public Sub CensorMarkersAtTiedTimesFollowPostEventRiskSet(scenario As Integer, culture As String)
+Dim saved=CultureInfo.CurrentCulture
+Try
+CultureInfo.CurrentCulture=CultureInfo.GetCultureInfo(culture)
+Dim times As Double(),status As Integer(),expected As Double()
+Select Case scenario
+Case 0
+times={0.5,1,1,2}:status={1,1,0,0}:expected={0.5,0.5}
+Case 1
+times={1,1,1,2}:status={1,1,0,0}:expected={0.5,0.5}
+Case 2
+times={0,0,1}:status={1,0,1}:expected={2.0/3.0}
+Case Else
+times={1,1,2,3}:status={1,0,1,0}:expected={0.75,0.375}
+End Select
+Dim records As New Collections.Generic.List(Of SurvivalRecord)
+For i=0 To times.Length-1
+records.Add(New SurvivalRecord With {.Time=times(i),.Censorship=status(i),.Group=0,.strGroup="Žluťoučký",.Stratum="0",.strStratum="0",.Index=101+i*6})
+Next
+Dim before=records.Select(Function(r) r.Index).ToArray(),model As New Survival_KM_LR(records),plot=model.GetKaplanMeierPlotData()
+Assert.AreEqual(expected.Length,plot.CensoredCountByGroup(0))
+Dim marker=KaplanMeierSeriesGeometry.Censor(plot,0),slot=0
+For i=0 To records.Count-1
+If records(i).Censorship<>0 Then Continue For
+Assert.AreEqual(records(i).Time,marker.XValues(slot))
+Assert.AreEqual(expected(slot),marker.YValues(slot),0.000000000001,"Independent post-event product-limit probability")
+Assert.AreEqual(BitConverter.DoubleToInt64Bits(plot.CensorMarkerProbability(slot,0)),BitConverter.DoubleToInt64Bits(marker.YValues(slot)),"Exact prepared result projection")
+slot+=1
+Next
+CollectionAssert.AreEqual(before,records.Select(Function(r) r.Index).ToArray())
+CollectionAssert.AreEqual(Enumerable.Range(0,expected.Length).ToArray(),marker.XSourceSlots)
+Assert.AreEqual("Žluťoučký",plot.GroupLabels(0))
+Finally
+CultureInfo.CurrentCulture=saved
+End Try
 End Sub
 <TestMethod> Public Sub SparseCensorCountFailureStaysAtCensorPhase()
 Dim d=SurvivalAndControlChartGeometryCases.KM(20)

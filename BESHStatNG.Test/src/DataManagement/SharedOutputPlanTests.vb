@@ -382,17 +382,52 @@ Public Class SharedOutputPlanTests
                 CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo(cultureName)
                 Dim layout = OutputLayoutPlanner.Create(OutputDocument.FromResult(result), destination)
                 Dim prepared = ExcelDnaSharedOutputPlanAdapter.Prepare(layout, payload, destination, "Results")
+                Dim commonDocument = OutputDocument.FromResult(result)
+                Dim semantic = OutputSemanticPlanner.Create(commonDocument, Nothing, 0.01, cultureName)
+                Dim officeLayout = OutputLayoutPlanner.Create(commonDocument, destination, semanticPlan:=semantic)
+                Dim office = OfficeOutputPlanAdapter.Prepare(commonDocument, semantic, officeLayout, False)
                 Assert.AreEqual(fixture.Tables.Length, prepared.Commands.Count)
+                Assert.AreEqual(prepared.Commands.Count, office.Tables.Count)
                 Dim nextRow As Integer = 6
                 For i As Integer = 0 To prepared.Commands.Count - 1
                     Dim command = prepared.Commands(i)
                     Assert.AreEqual(nextRow, command.Bounds.StartRow)
                     Assert.AreEqual(3, command.Bounds.StartColumn)
                     Assert.AreEqual(i, command.SourceOrdinal)
-                    Assert.AreEqual(fixture.Tables(i).Rows, command.Model.RowCount)
+                    Dim ghSuccessor = name = "anova-all-posthoc" AndAlso i = 4
+                    Assert.AreEqual(fixture.Tables(i).Rows + If(ghSuccessor, 1, 0), command.Model.RowCount)
+                    If ghSuccessor Then
+                        Assert.AreEqual(2, command.Model.FooterRows)
+                        Assert.AreEqual("Bounded Games-Howell numerical route: direct studentized-range survival, fractional Welch DF; unavailable outside the declared numerical/work domain. No additional multiplicity correction.", command.Model.Values(5, 0))
+                        For column As Integer = 1 To 5
+                            Assert.IsNull(command.Model.Values(5, column))
+                        Next
+                        Assert.AreEqual(34, command.Bounds.EndRow)
+                    End If
                     Assert.AreEqual(fixture.Tables(i).Columns, command.Model.ColumnCount)
                     Assert.AreEqual(fixture.Tables(i).TopLeft, command.Model.Values(0, 0))
                     AssertModelMatchesRequest(payload(i), command.Model)
+                    Dim officeTable = office.Tables(i)
+                    Assert.AreEqual(command.Bounds.StartRow, officeTable.Bounds.StartRow)
+                    Assert.AreEqual(command.Bounds.EndRow, officeTable.Bounds.EndRow)
+                    Assert.AreEqual(command.Bounds.StartColumn, officeTable.Bounds.StartColumn)
+                    Assert.AreEqual(command.Bounds.EndColumn, officeTable.Bounds.EndColumn)
+                    For Each cell In officeTable.Cells
+                        Dim raw = command.Model.Values(cell.Row, cell.Column)
+                        If raw Is Nothing Then
+                            Assert.AreEqual("blank", cell.Value.Kind)
+                        ElseIf TypeOf raw Is String Then
+                            Assert.AreEqual("text", cell.Value.Kind)
+                            Assert.AreEqual(CStr(raw), cell.Value.TextValue)
+                        ElseIf TypeOf raw Is Boolean Then
+                            Assert.AreEqual("boolean", cell.Value.Kind)
+                            Assert.AreEqual(CBool(raw), cell.Value.BooleanValue.Value)
+                        Else
+                            Assert.AreEqual("number", cell.Value.Kind)
+                            Assert.AreEqual(BitConverter.DoubleToInt64Bits(Convert.ToDouble(raw, CultureInfo.InvariantCulture)),
+                                            BitConverter.DoubleToInt64Bits(cell.Value.NumberValue.Value), "Same prepared Windows/Office scalar bits")
+                        End If
+                    Next
                     Assert.AreEqual(0.01, command.PvalueHighlightAlpha)
                     Assert.AreEqual(payload(i).PvalueNumberFormat, command.PvalueNumberFormat)
                     Assert.IsFalse(command.AutoFit)

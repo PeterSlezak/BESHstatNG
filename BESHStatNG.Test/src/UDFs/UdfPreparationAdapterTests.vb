@@ -396,7 +396,15 @@ Public Class UdfPreparationAdapterTests
             Assert.AreEqual(1.0, DirectCast(DistributionUDFs.F_PDF(-0.0, 2, Double.PositiveInfinity), Double))
             Assert.AreEqual(0.0, DirectCast(DistributionUDFs.F_PDF(0, Double.PositiveInfinity, 10), Double))
             Dim cdf = DirectCast(DistributionUDFs.PRTRNG(3.5, 20, 5), Double)
-            Assert.AreEqual(1.0 - cdf, DirectCast(DistributionUDFs.PRTRNG_TAIL(3.5, 20, 5), Double))
+            Dim preparedTail = Global.BESHStatNG.Core.WorksheetCompatibility.UdfNumericPreparation.PrepareStudentizedRangeTail(3.5, 20, 5)
+            Assert.IsTrue(preparedTail.HasValue)
+            Dim tailResult As Object = DistributionUDFs.PRTRNG_TAIL(3.5, 20, 5)
+            Assert.IsInstanceOfType(tailResult, GetType(Double))
+            Assert.AreEqual(BitConverter.DoubleToInt64Bits(preparedTail.Value), BitConverter.DoubleToInt64Bits(DirectCast(tailResult, Double)))
+            ' Independent CDF/tail computations retain the method budget; the
+            ' prepared result's boxed projection above remains bit-exact.
+            Assert.AreEqual(1.0R, cdf + DirectCast(tailResult, Double), 0.00000000001R)
+            Assert.AreEqual(0.136502351570404009R, DirectCast(tailResult, Double), 0.136502351570404009R * 0.00000000001R)
             Dim density = Global.BESHStatNG.Core.distributions.Distributions.F_PDF(1.25, 5, 10)
             Assert.AreEqual(BitConverter.DoubleToInt64Bits(density), BitConverter.DoubleToInt64Bits(DirectCast(DistributionUDFs.F_PDF(1.25, 5, 10), Double)))
         Finally

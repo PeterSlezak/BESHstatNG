@@ -231,6 +231,40 @@ graphical user interface, the post-hoc procedures use the saved **Default alpha*
 $100(1-\alpha)\%$; for example, `alpha = 0.05` gives 95% confidence intervals and `alpha = 0.01` gives 99% confidence intervals.
 The output tables include a footnote indicating the confidence-interval level used.
 
+#### Report order, precision and chart availability
+
+The main table contains the classical ANOVA. Selecting Welch adds columns to
+that table. Selected pairwise tables follow in this order: LSD, Bonferroni,
+Tukey--Kramer, Games--Howell. Dunnett and Hsu MCB remain separate, independently
+selected procedures; choosing all four legacy pairwise methods does not enable
+them. Pair labels retain the original group order and mean difference direction.
+
+Games--Howell includes both the confidence-level footnote and a second footnote
+describing its bounded numerical availability. That second footnote occupies a
+report row. Subsequent output follows the complete table, including both
+footnotes, with the usual intertable gap; it does not overwrite that row.
+
+Stored numeric p-values determine significance before display rounding. The
+simultaneous CI endpoints used by comparison plots come from the numerical
+result, not from parsing the formatted CI text. LSD, Bonferroni and Tukey--Kramer
+retain their existing shorter CI display; Games--Howell displays more digits.
+Independent implementations can differ in their last digits without changing
+the underlying method. Such a difference still requires a method-specific
+accuracy check; equal rounded displays alone do not establish numerical parity.
+
+For example, groups `(1,2,3)`, `(2,3,4)` and `(5,6,7)` give classical ANOVA
+`SS between = 26`, `SS within = 6`, `F = 13`, df `(2,6)`, and upper-tail
+`p = 0.006591796875`. Tukey--Kramer uses all three pairs and residual df6;
+its adjusted p-values are approximately `0.4827272795`, `0.006493721154`
+and `0.02422905341`, in A--B, A--C, B--C order. These are simultaneous
+studentized-range probabilities, not three separate unadjusted t tests.
+
+An available numerical family can still exceed the Windows chart's readable
+6000-point height limit. In that case the output identifies the chart as
+unavailable while retaining all statistical comparisons and stored plot data.
+No comparison is dropped to make a chart fit. See the
+[large comparison plot limits](#unequal-family-execution-and-large-comparison-plots).
+
 Below are the main statistics used (notation: group means $\bar{y}_i$, $\bar{y}_j$).
 
 #### Fisher's LSD (pairwise t-tests using pooled MSwithin)

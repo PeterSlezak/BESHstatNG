@@ -1392,7 +1392,7 @@ Namespace WorksheetFunctions
                     If v < 0.0R AndAlso v > -0.0000000001R Then v = 0.0R
                     Dim seLink As Double = If(v >= 0.0R, Math.Sqrt(v), Double.NaN)
                     Dim z As Double = If(seLink > 0.0R, eta / seLink, Double.NaN)
-                    Dim pValue As Double = If(Double.IsNaN(z), Double.NaN, 2.0R * (1.0R - Global.BESHStatNG.Core.distributions.PNorm(Math.Abs(z))))
+                    Dim pValue As Double = If(Double.IsNaN(z), Double.NaN, Global.BESHStatNG.Core.distributions.Erfc(Math.Abs(z) / Math.Sqrt(2.0R)))
                     Dim lo As Double = eta - zCrit * seLink
                     Dim hi As Double = eta + zCrit * seLink
                     Dim estOut As Double = eta

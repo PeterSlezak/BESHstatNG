@@ -116,3 +116,23 @@ The final fresh five-project managed census contains **27,864 identities: 27,650
 | D11 | These elected limits permit qualified software-owner review after the required gates. Separate owner acceptance/merge and native verification remain outstanding. |
 
 All five weighted structures and real optional-intercept/row/diagnostic contracts remain. Accepted progress remains **83/88 (94.3%) and123/239 (51.5%)**;84/88 and124/239 remain forecasts only. All239 identities, both indexes, the88 charter and sequence88->86->87->74 are preserved. No86/87/74 work, merge/push/tag, release/host activation or native run is authorized by this status. Native Excel/COM/UIA, actual browser/WASM, Mac/Office, signing/installer/deployment/Release are NOT_RUN. Preserve04A48_STOPPED_BY_OWNER_INCOMPLETE and all prior71/81/82/scientific/native/residual qualifications. The private final seal/independent replay receipt supplies the exact final archive/source integrity outcome; source review status does not manufacture a native or historical observation.
+
+## Report, geometry and precision reconciliation (review pending)
+
+The owner-authorized 04A.86 work reconciles named ANOVA, Cornfield, Kaplan–Meier and distribution/repeated-measures report clauses while protecting exact prepared-result transport. The report-reconciliation architecture record distinguishes numerical reference budgets, typed projection and rounded text, and records the unchanged large-MCP chart guard and optional pagination proposal. Immutable historical captures and accepted scientific/availability decisions remain. Software verification and owner disposition are recorded in the batch status; native Excel/browser execution and release are not certified.
+
+
+The managed report reconciliation now places tied KM censor marks after events,
+preserves native admitted source IDs, and creates/moves only the chart owned by
+the consented output operation. Stored ANOVA/conditional-mid-p results and full
+MCP comparison data retain their mathematical meaning. Nonlogit exponentiated
+Binomial coefficients carry an explicit link-scale label; normal-Z report/query
+tails retain tiny positive values through the existing direct law. GLM and NB2
+trace labels describe their actual stored quantities and dimensions.
+
+The fresh review census is27,964:27,780 PASS/184 retained FAIL, with100 passing
+additions and30 verified historical assertion successors. A preserved failed
+full attempt and its precise weighted-censor test-only closure remain in the
+private evidence. This review does not accept/integrate the batch, advance
+milestone counters, activate another Office handler, or certify native loading.
+Existing scientific, stopped48, historical-evidence and release limits remain.

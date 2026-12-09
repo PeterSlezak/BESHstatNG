@@ -35,7 +35,8 @@ Namespace WorksheetFunctions
         ''' <remarks>
         ''' <para>
         ''' This is a worksheet-friendly wrapper around the internal implementation
-        ''' <c>distributions.Distributions.PRTRNG(q, v, r, iFault)</c> (Algorithm AS 190).
+        ''' <c>distributions.Distributions.PRTRNG(q, v, r, iFault)</c>, using the
+        ''' supported finite-degree scale mixture and direct distribution identities.
         ''' </para>
         ''' <para>
         ''' The Studentized range distribution is commonly used for Tukey-style multiple comparison
@@ -84,8 +85,9 @@ Namespace WorksheetFunctions
         ''' </returns>
         ''' <remarks>
         ''' <para>
-        ''' This function is computed as <c>1 - BESH.DIST.PRTRNG(q, v, r)</c> with safeguards for
-        ''' floating-point rounding.
+        ''' This function evaluates the upper tail directly. The mathematical
+        ''' complement relation does not require bit identity with subtracting a
+        ''' separately rounded lower CDF; direct evaluation preserves small positive tails.
         ''' </para>
         ''' </remarks>
         ''' <example>

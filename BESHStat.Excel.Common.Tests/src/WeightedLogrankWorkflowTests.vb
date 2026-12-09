@@ -97,6 +97,37 @@ Public NotInheritable Class WeightedLogrankWorkflowReference
         Assert.ThrowsException(Of AssertFailedException)(Sub() LinearBinomialRegressionFixture.AssertCapture(expected, oldSnapshot, key & " old risk-set probe"))
         Return expected
     End Function
+
+    'Only named censor-height presentation clauses succeed the retained85 risk-set
+    'reference. Original references/pins/old-result rejection and all other clauses stay.
+    Friend Shared Sub AssertStoredCensorProjection(expected() As String, actual() As String, key As String)
+        Assert.AreEqual(expected.Length, actual.Length, key & " complete original capture topology")
+        Assert.IsTrue(ReferenceRows().Any(Function(row) String.Equals(row(0), key, StringComparison.Ordinal)))
+        If key.EndsWith("|three", StringComparison.Ordinal) Then
+            LinearBinomialRegressionFixture.AssertCapture(expected, actual, key)
+            Return
+        End If
+        Dim oldArrays = Enumerable.Range(0, expected.Length).Where(Function(i) expected(i).StartsWith("ARRAY|", StringComparison.Ordinal)).ToArray()
+        Dim newArrays = Enumerable.Range(0, actual.Length).Where(Function(i) actual(i).StartsWith("ARRAY|", StringComparison.Ordinal)).ToArray()
+        Assert.AreEqual(9, oldArrays.Length, "The final array alone is censor-marker probability.")
+        CollectionAssert.AreEqual(oldArrays, newArrays)
+        Assert.AreEqual("ARRAY|4,2", expected(oldArrays(8)), "Four marker slots by two literal groups; no observation is dropped.")
+        Dim successor = DirectCast(expected.Clone(), String())
+        Dim isZero = key.EndsWith("|zero", StringComparison.Ordinal)
+        Dim oldValues = If(isZero, New Double() {0.75, 0.6875}, New Double() {0.875, 0.8125})
+        'Exact independent risk-set products for group A at censor times2 and3.
+        'Logrank weighting/stratification changes no group KM censor-height law.
+        Dim reference = If(isZero, New Double() {11.0 / 16.0, 99.0 / 160.0}, New Double() {13.0 / 16.0, 143.0 / 192.0})
+        For slot = 0 To 1
+            Dim line = oldArrays(8) + 1 + (2 * slot + 1)
+            Assert.IsTrue(expected(line).StartsWith("D:", StringComparison.Ordinal))
+            Assert.IsTrue(actual(line).StartsWith("D:", StringComparison.Ordinal))
+            Assert.AreEqual(oldValues(slot), Number(expected(line).Substring(2)), "Authenticate the exact original pre-event censor clause.")
+            Assert.AreEqual(reference(slot), Number(actual(line).Substring(2)), 0.000000000001, "Independent post-event censor risk-set value; inherited85 KM budget.")
+            successor(line) = "D:" & reference(slot).ToString("R", CultureInfo.InvariantCulture)
+        Next
+        LinearBinomialRegressionFixture.AssertCapture(successor, actual, key)
+    End Sub
 End Class
 
 <TestClass>
@@ -110,7 +141,7 @@ Public Class WeightedLogrankWorkflowTests
                 Dim original As String() = Nothing
                 Dim expected = WeightedLogrankWorkflowReference.CorrectedExpected(key, culture, original)
                 Dim actual = SurvivalWorkflowFixture.Snapshot(key)
-                LinearBinomialRegressionFixture.AssertCapture(expected, actual, key)
+                WeightedLogrankWorkflowReference.AssertStoredCensorProjection(expected, actual, key)
             Next
         Finally
             CultureInfo.CurrentCulture = saved
@@ -131,7 +162,7 @@ Public Class WeightedLogrankWorkflowTests
                 Dim report = SurvivalReportPolicy.Compose(intent, model.wrapResults())
                 Dim actual = SurvivalWorkflowFixture.Snapshot(key, kmModel:=model, projectedTables:=report.LegacyTables())
                 Assert.AreEqual(1, report.BlankRowsBetweenTables)
-                LinearBinomialRegressionFixture.AssertCapture(expected, actual, key)
+                WeightedLogrankWorkflowReference.AssertStoredCensorProjection(expected, actual, key)
             Next
         Finally
             CultureInfo.CurrentCulture = saved

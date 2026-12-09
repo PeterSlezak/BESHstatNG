@@ -298,6 +298,20 @@ $$
 
 This matches the table labeled **“not assuming sphericity. Recommended”**.
 
+The paired sample standard deviation uses divisor \(N-1\). Upper-tail probabilities
+are evaluated directly with the same studentized-range law and degrees of freedom;
+subtracting a separately rounded lower CDF can differ in its last binary digit.
+Comparison directions and condition order remain those of the selected columns.
+Confidence limits use the simultaneous studentized-range critical value above.
+
+The legacy table stores mean differences, limits, statistics and probabilities as
+Single-precision display strings. Display rounding can lose a further digit on
+.NET Framework; parsing those strings does not recover the unrounded probability.
+For example, four complete rows `(1,2,3)`, `(2,2,4)`, `(3,4,5)`, `(4,3,6)` give
+the first comparison's unrounded p approximately `0.8666013343875675`, displayed
+as `0.8666013` by that report. Rounded report text must not be used as input to
+another statistical calculation.
+
 ### B) Assuming sphericity (single pooled variance)
 
 BESHStatNG additionally provides a Tukey–Kramer table using a single pooled variance term from the ANOVA output and:

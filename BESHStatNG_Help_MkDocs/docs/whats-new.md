@@ -176,3 +176,23 @@ height guard and show a chart-only warning. No numbered acceptance or83 start.
 ### Weighted GEE initialization clarification
 
 Automatic nonunit initialization requires an interior stationary Independence reference. Such a reference may not exist at a Binomial Identity boundary optimum; this does not establish correlated-model infeasibility. Failed initialization registers no fitted handle. Strict guards, all five per-type working structures and the deterministic solver remain unchanged after the final bounded investigation found no safe certified improvement. Root dependence, reference-open cases, data-dependent noncompletion, guarded MD/bread availability and unavailable weighted QIC/QICu remain explicit. See the [GEE guide](methods/generalized-estimating-equations-gee.md#automatic-initialization-and-numerical-availability).
+
+## Report, geometry and precision reconciliation (review pending)
+
+The owner-authorized 04A.86 work reconciles named ANOVA, Cornfield, Kaplan–Meier and distribution/repeated-measures report clauses while protecting exact prepared-result transport. The report-reconciliation architecture record distinguishes numerical reference budgets, typed projection and rounded text, and records the unchanged large-MCP chart guard and optional pagination proposal. Immutable historical captures and accepted scientific/availability decisions remain. Software verification and owner disposition are recorded in the batch status; native Excel/browser execution and release are not certified.
+
+
+The managed report reconciliation now places tied KM censor marks after events,
+preserves native admitted source IDs, and creates/moves only the chart owned by
+the consented output operation. Stored ANOVA/conditional-mid-p results and full
+MCP comparison data retain their mathematical meaning. Nonlogit exponentiated
+Binomial coefficients carry an explicit link-scale label; normal-Z report/query
+tails retain tiny positive values through the existing direct law. GLM and NB2
+trace labels describe their actual stored quantities and dimensions.
+
+The fresh review census is27,964:27,780 PASS/184 retained FAIL, with100 passing
+additions and30 verified historical assertion successors. A preserved failed
+full attempt and its precise weighted-censor test-only closure remain in the
+private evidence. This review does not accept/integrate the batch, advance
+milestone counters, activate another Office handler, or certify native loading.
+Existing scientific, stopped48, historical-evidence and release limits remain.

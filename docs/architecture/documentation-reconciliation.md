@@ -70,3 +70,23 @@ Current acceptance is81/87 and121/238 for accepted83;84 remains owner-review pen
 ## Prospective GEE weight/design reconciliation
 
 The `gee_case_weights` overlays record the new [case-weight/design contract](gee-case-weights.md), actual GUI/UDF wiring and explicit unavailable combinations/criteria. Earlier GEE overlays retain their dated scope; their unweighted/forced-intercept statements describe historical source generations. The new feature does not recertify those captures, relax unrelated scientific decisions or start86/87/74. The same-batch owner-elected correction uses a certified primary Exchangeable root with bounded deterministic coupled fallback, without a QL or closest-reference root preference. Earlier fifteen failed comparisons and thirteen host regressions remain original evidence, with prospective successors limited to independently justified fields/clauses. The original-admission summary and explicitly named Core setter stages preserve zero-excluded source IDs; qualified worksheet SUMMARY diagnostics are actual output rows. Weighted QIC/QICu and MD solve/resource limits remain explicit. Weighted AR(1)/Toeplitz/Unstructured now implement the owner-retained per-type time/pair laws, effective working-map certification and bounded solver/resource rules. Their evidence distinguishes independent full refits, conditional actual-point fields and actual host projection; no single scope substitutes for the others. Nonunit large automatic starts have a GEE-only nondense seed/reference route, preserving ordinary GLM and omitted/unit behavior. Current support and test evidence remain subject to software-owner review; native warning/loaded-XLL observations are NOT_RUN.
+
+## Report, geometry and precision reconciliation (review pending)
+
+The owner-authorized 04A.86 work reconciles named ANOVA, Cornfield, Kaplan–Meier and distribution/repeated-measures report clauses while protecting exact prepared-result transport. [The architecture note](report-geometry-precision.md) distinguishes numerical reference budgets, typed projection and rounded text, and records the unchanged large-MCP chart guard and optional pagination proposal. Immutable historical captures and accepted scientific/availability decisions remain. Software verification and owner disposition are recorded in the batch status; native Excel/browser execution and release are not certified.
+
+
+The managed report reconciliation now places tied KM censor marks after events,
+preserves native admitted source IDs, and creates/moves only the chart owned by
+the consented output operation. Stored ANOVA/conditional-mid-p results and full
+MCP comparison data retain their mathematical meaning. Nonlogit exponentiated
+Binomial coefficients carry an explicit link-scale label; normal-Z report/query
+tails retain tiny positive values through the existing direct law. GLM and NB2
+trace labels describe their actual stored quantities and dimensions.
+
+The fresh review census is27,964:27,780 PASS/184 retained FAIL, with100 passing
+additions and30 verified historical assertion successors. A preserved failed
+full attempt and its precise weighted-censor test-only closure remain in the
+private evidence. This review does not accept/integrate the batch, advance
+milestone counters, activate another Office handler, or certify native loading.
+Existing scientific, stopped48, historical-evidence and release limits remain.

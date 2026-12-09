@@ -301,8 +301,22 @@ The large-count `[[50000,100000],[150000,200000]]` likewise retains OR=2/3 but a
 unavailable conditional interval. Support remains limited to4096 values, work to
 2,000,000 units, and conditional alpha to `1e-12..1-1e-12`. No hidden endpoint cap,
 continuity correction, general count-domain extension or Fisher-interval substitution
-is introduced. Three retained zero-cell report/oracle mismatches concern labels and
-Infinity display, with no demonstrated causal link to the root precision correction.
+is introduced. Historical zero-cell report/oracle mismatches concern the old
+`OR`/`Cornfield` labels and numeric infinity display. The current report names
+`OR (sample cross-product)` and `Conditional mid-p (Cornfield)` explicitly.
+An infinite point estimate is displayed as `Infinity`, while a degenerate-margin
+estimate is labelled `Undefined (degenerate margins)`. The typed interval and
+metric values retain their actual zero, finite, infinity or undefined values.
+These are presentation successors; the original captures remain immutable.
+
+For `[[12,5],[7,19]]`, alpha `0.05`, the sample OR is `6.514285714285714` and
+independent conditional mid-p limits are approximately
+`[1.6283392757903494,26.47153538803337]`. For the zero-cell table
+`[[0,5],[7,19]]`, the sample OR is zero and the interval is approximately
+`[0,2.7980200406378124]`; its Woolf interval is unavailable. Neither result
+acquires a finite logarithmic forest bar by parsing or clipping its display text.
+Interval text is rounded for presentation and may use a decimal comma under
+Slovak culture; plotting uses stored numeric endpoints directly.
 
 Small differences can occur due to tail definitions and rounding.
 

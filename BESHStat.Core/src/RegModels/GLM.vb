@@ -863,9 +863,21 @@ Public Class GLM
             t.AddHeaderLeftRow({"Cases where Y>0", "Cases where Y=0"})
             out.Add(t)
 
-            ' Odds ratios only make sense when there are slope parameters
+            ' Exponentiation has an odds-ratio interpretation for the logit link.
             Dim nSlopes As Integer = Me.p - If(Me.pbIntercept, 1, 0)
-            If nSlopes > 0 Then out.Add(Me.results.OR_toPrint)
+            If nSlopes > 0 Then
+                If TypeOf pLink Is Global.BESHStatNG.Core.regression.Logit Then
+                    out.Add(Me.results.OR_toPrint)
+                Else
+                    t = New ResultTable
+                    t.SetBody(Me.results.ParameterOdds)
+                    Dim ciLabel As String = $"{100.0 * (1.0 - Me.results.alpha):0.##}%"
+                    t.AddHeaderTopRow({"exp(coefficient)", "Wald Chi2", "P-value", ciLabel & " CI Lower", ciLabel & " CI Upper"})
+                    t.AddHeaderLeftRow(Me.results.varNames)
+                    t.AddFootnote("For the " & Me.pLink.ToString() & " link, exp(coefficient) is not an odds ratio; interpret coefficients on the link scale.")
+                    out.Add(t)
+                End If
+            End If
 
             If bHosmerLemeshow AndAlso Me.pHosmerLemeshowTab IsNot Nothing AndAlso Me.pHosmerLemeshowTest IsNot Nothing Then
                 'Hosmer Lemeshow Test
@@ -884,11 +896,23 @@ Public Class GLM
         If Me.bIterationDetails Then
             t = New ResultTable
             t.SetBody(Me.pItInfo)
-            Dim ItLabels(Me.pIRLSiterations - 1) As String
-            For i = 0 To Me.pIRLSiterations - 1 : ItLabels(i) = $"Iteration {i + 1}" : Next
+            Dim selectedNbProfile As Boolean = TypeOf Me Is GLM_NB AndAlso
+                Me.pItInfo.GetLength(0) = Me.p + 3 AndAlso Me.pItInfo.GetLength(1) = 1
+            Dim ItLabels(Me.pItInfo.GetLength(1) - 1) As String
+            For i = 0 To ItLabels.Length - 1
+                ItLabels(i) = If(selectedNbProfile, "Selected profile", $"Iteration {i + 1}")
+            Next
             t.AddHeaderTopRow(ItLabels)
-            Dim vars = ConcatArrays(If(Me.pVarNames, Array.Empty(Of String)()), {"LogLikelihood", "LogLikelihood Change"})
-            If Me.pbIntercept AndAlso Me.pVarNames IsNot Nothing AndAlso Me.pVarNames.Length > 0 Then vars(0) = "Intercept"
+            Dim coefficientLabels(Me.p - 1) As String
+            For i = 0 To Me.p - 1
+                Dim nameIndex As Integer = i - If(Me.pbIntercept, 1, 0)
+                coefficientLabels(i) = If(Me.pbIntercept AndAlso i = 0, "Intercept",
+                    If(Me.results.varNames IsNot Nothing AndAlso nameIndex >= 0 AndAlso nameIndex < Me.results.varNames.Length,
+                        Me.results.varNames(Math.Max(0, nameIndex)), "Coefficient " & (i + 1).ToString(Globalization.CultureInfo.InvariantCulture)))
+            Next
+            Dim vars = ConcatArrays(coefficientLabels, If(selectedNbProfile,
+                New String() {"Dispersion alpha", "Unweighted log likelihood at selected profile", "Maximum normalized joint score"},
+                New String() {"Unweighted deviance", "Absolute objective deviance change"}))
             t.AddHeaderLeftRow(vars)
             out.Add(t)
         End If
@@ -1368,7 +1392,7 @@ Public Class GLM
                 pItInfo(Me.p + 1, pIRLSiterations) = pLastIterLLchange
                 If progress IsNot Nothing Then
                     progress.Report(Convert.ToInt32(100.0 * (Me.pIRLSiterations + 1) / (Me.pMaxiter + 1)),
-                                    $"Elapsed Time: {Math.Round(stopwatch.Elapsed.TotalSeconds, 2)}[s]   Iterations: {Me.pIRLSiterations + 1}   LogLikelihood change = {pLastIterLLchange}")
+                                    $"Elapsed Time: {Math.Round(stopwatch.Elapsed.TotalSeconds, 2)}[s]   Iterations: {Me.pIRLSiterations + 1}   Absolute objective deviance change = {pLastIterLLchange}")
                 End If
 
                 If pLastIterLLchange < pEps AndAlso (Not power2Mode OrElse Power2ScaledScore(x, mu) <= pEps) Then
@@ -1417,8 +1441,8 @@ Public Class GLM
 
         Me.results.ModelTableLabels = {"Family", "Link Function", "Null deviance", "Residual deviance", "Log Likelihood",
                 "# observations", "Deviance G² (likelihood ratio) chisq", "Deviance goodness of fit chisq",
-                "Pearson goodness of fit chisq", "Pseudo(McFadden) R²", "AIC", "AICc", "BIC", "Scale",
-                "Number of Iterations", "Relative Log - Likelihood Change", "Converged?"}
+                "Pearson goodness of fit chisq", "Pseudo R² (deviance ratio)", "AIC", "AICc", "BIC", "Scale",
+                "Number of Iterations", "Absolute objective deviance change", "Converged?"}
         Me.results.ModelTableVals = {{Me.pFamily.ToString(), "", ""},
                                     {Me.pLink.ToString(), "", ""},
                                     {Me.pNullDeviance, "", ""},

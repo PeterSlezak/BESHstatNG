@@ -1,4 +1,38 @@
 # Authored development-source corrections. ExcelFunction attributes remain export authority.
+BESH.DIST.PRTRNG:
+  remarks: |
+    The supported lower CDF uses finite-degree chi-square scale mixing and
+    direct two-/three-group distribution identities with bounded quadrature.
+    The retained function-wizard description names AS190; it is not a claim
+    that the current supported finite-domain numerical path is that old algorithm.
+    Positive infinite degrees of freedom alone select the infinite-df limit.
+    Invalid domains or unresolved numerical work return the existing #NUM! error.
+BESH.DIST.PRTRNG.TAIL:
+  remarks: |
+    The upper tail is evaluated directly under the same studentized-range law.
+    Mathematically it equals one minus the lower CDF; subtracting a separately
+    rounded CDF need not produce identical binary64 bits. For q=3.5, v=20 and
+    r=5, the upper tail is approximately 0.136502351570404. Direct evaluation
+    also preserves small positive tails when a lower CDF rounds to one.
+    The returned prepared numeric value is transported without rounding through
+    the worksheet wrapper; invalid inputs retain boxed #NUM! and the supported
+    q=0 endpoints are lower CDF zero and upper tail one.
+BESH.REGR.GLM_SUMMARY:
+  remarks: |
+    Coefficients and confidence limits are on the selected link scale. Identity
+    coefficients act on the mean, log coefficients on log(mu), and logit
+    coefficients on log(mu/(1-mu)). No exponentiation is applied automatically.
+    An exponentiated logit slope has an odds-ratio interpretation; exponentiating
+    a probit coefficient does not make it an odds ratio.
+
+    Standard errors use the fitted coefficient covariance. Wald z is beta/SE;
+    the two-sided normal-reference p-value is evaluated directly as
+    erfc(abs(z)/sqrt(2)), avoiding cancellation in 2*(1-Phi(abs(z))). Confidence
+    limits remain beta plus/minus the selected normal critical value times SE.
+    Small positive probabilities remain numeric where representable. Subnormal
+    values have coarse quantum precision; numerical underflow to zero is
+    distinct from an unavailable or undefined result. This computation does not
+    change fitted coefficients, covariance, calibration or convergence status.
 BESH.NP.MW_P_EXACT:
   remarks: |
     The exact calculation conditions on all indexed pooled-label allocations, including
@@ -59,6 +93,36 @@ BESH.CT.ODDS_RATIO:
     Degenerate margins, including an empty table, give an undefined sample
     estimate and an explicitly uninformative conditional interval from zero
     to infinity. The Woolf interval is unavailable when cells are not positive.
+
+    Reports use `OR (sample cross-product)` and
+    `Conditional mid-p (Cornfield)` labels explicitly.
+    Rounded confidence-interval text follows the display culture;
+    the separate typed endpoint values remain authoritative. Infinity and
+    undefined estimates receive truthful text without changing stored nonfinite
+    values. A log-axis forest row requiring nonpositive or nonfinite coordinates
+    is omitted with its availability reason; the numeric report is retained.
+BESH.SURV.KM_TABLE:
+  remarks: |
+    Compute the Kaplan-Meier survival curve for the whole sample when group is
+    omitted, or separately for each supplied group. Time and status must be
+    single-column ranges, with nonnegative times and status coded 1=event,
+    0=censored. An optional group range must have the same number of rows.
+    Rows with missing/non-numeric time or invalid status are ignored; when
+    groups are supplied, blank group IDs are ignored.
+
+    The returned table has no header row and seven columns: Group ID, Time,
+    At risk, S(t), SE(S(t)), Lower confidence limit, Upper confidence limit.
+    Each row describes an event/censoring time for its group. Confidence level
+    is one minus the selected two-sided alpha.
+
+    The Kaplan-Meier table reports pointwise survival uncertainty. At ordinary
+    nonterminal survival levels, standard errors use Greenwood's sum and the
+    confidence limits use the log-log transformation. Terminal survival zero
+    retains the existing qualified zero-standard-error/zero-limit convention;
+    it is not evidence that boundary uncertainty has been resolved. Missing
+    confidence limits are unavailable and are not fabricated as zero or one.
+    These are pointwise intervals, not a simultaneous confidence band. This
+    table UDF returns a table and does not create an Excel chart.
 BESH.PS.TABLE:
   remarks: |
     This convenience function selects the named tables actually supported by

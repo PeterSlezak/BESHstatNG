@@ -241,12 +241,28 @@ The add-in reports (per coefficient) the estimate, standard error, Wald \(Z\), p
 
 $$
 Z_j=\frac{\hat\beta_j}{\mathrm{SE}(\hat\beta_j)}, \qquad
-p_j = 2\left[1-\Phi\!\left(|Z_j|\right)\right].
+p_j = 2\Phi\!\left(-|Z_j|\right) = \operatorname{erfc}\!\left(|Z_j|/\sqrt{2}\right).
 $$
 
 $$
 \hat\beta_j \pm z_{1-\alpha/2}\,\mathrm{SE}(\hat\beta_j).
 $$
+
+For a Binomial model, the additional exponentiated-coefficient table is labeled
+**OR** only for the **logit** link. For probit and other non-logit links it is
+labeled **exp(coefficient)** and states that these values are not odds ratios.
+The exponentiated numbers and their confidence limits are retained; this label
+does not convert a probit coefficient into an effect on odds. Interpret the raw
+coefficient on the selected link scale. Worksheet `GLM_SUMMARY` returns those
+raw coefficients and confidence limits without automatic exponentiation.
+
+The normal-reference p-value is evaluated directly, avoiding subtraction of a
+CDF that has rounded to one. For example, \(|Z|=12\) gives approximately
+`3.552964224155358e-33`, a positive two-sided probability. Subnormal probabilities
+have coarse quantum precision; sufficiently small probabilities underflow to
+zero. An undefined statistic remains undefined. This precision correction does
+not change fitted coefficients, covariance, reference-law calibration or fit
+availability.
 
 ### Covariance matrix and standard errors (model-based)
 
@@ -279,7 +295,7 @@ $$
   
 - **Deviance GOF chi-square**: \(D\) on \(\mathrm{df}_{\text{res}}\),
 - **Pearson GOF chi-square**: \(\chi^2_P\) on \(\mathrm{df}_{\text{res}}\),
-- **Pseudo (McFadden) \(R^2\)**:
+- **Pseudo \(R^2\) (deviance ratio)**:
 
 $$
   R^2_{\text{pseudo}} = 1 - \frac{D}{D_0}.
@@ -549,4 +565,6 @@ Each admitted fit clears earlier derived responses, predictors, covariance, resi
 
 All-one and separated binomial fits do not establish a finite MLE merely because an IRLS iterate is finite. An unavailable report withholds missing inference/calibration and predictions rather than inventing statistics. Existing workflow controls (100 iterations, epsilon 1e-6) can satisfy objective-change convergence while differing from a refined stationary root: Gaussian-log and probit precision remain explicitly open under the frozen reference budgets. Separate tighter-control reference tests do not alter those workflows or defaults.
 
-Residual columns retain their existing unweighted family definitions, prior-weight information leverage, standardized residual and Cook-distance conventions. Classification uses the selected probability threshold and weighted confusion totals; legacy Hosmer–Lemeshow remains its separately defined unweighted calculation. Exponentiating a probit coefficient is not a constant odds ratio; the existing exponentiation table requires an owner decision about suppression, neutral labelling or profile contrasts. The generic pseudo-R² is the existing deviance ratio, despite its legacy McFadden label. Tiny normal-tail cancellation and iteration rows labelled likelihood while containing deviance are retained precision/presentation follow-ups. No new weight, inference, admission or availability policy is elected here.
+Residual columns retain their existing unweighted family definitions, prior-weight information leverage, standardized residual and Cook-distance conventions. Classification uses the selected probability threshold and weighted confusion totals; legacy Hosmer–Lemeshow remains its separately defined unweighted calculation. Non-logit exponentiation tables now use the neutral exp(coefficient) label and explicitly exclude an odds-ratio interpretation. The pseudo-R² retains its existing value and is labeled as a deviance ratio. Coefficient normal-tail cancellation is corrected through direct evaluation of the same reference law.
+
+Ordinary GLM iteration rows show unweighted deviance and the absolute change in the weighted objective deviance; these are not log-likelihood or relative-change rows. The inherited NB2 report instead shows the selected profile, with dispersion alpha, the **unweighted log likelihood at the selected profile**, and maximum normalized joint score. The separately qualified NB2 model summary reports the **weighted** likelihood; with nonunit weights those two quantities differ. The profile's single numeric column is retained without extra iteration columns inferred from the profile-evaluation count. Coefficient labels follow the actual fitted intercept/predictor axis. No new weight, inference, admission or availability policy is elected here.

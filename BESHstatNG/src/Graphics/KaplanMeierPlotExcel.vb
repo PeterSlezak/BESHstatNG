@@ -34,6 +34,12 @@ Namespace graphics
         Public Shared Sub Plot(plotData As Global.BESHStatNG.Core.survival.KaplanMeierPlotData,
                                ws As Worksheet, bPlotCI As Boolean, bLegend As Boolean,
                                sTitle As String, sXaxisUnit As String)
+            CreateKaplanMeierPlot(plotData, ws, bPlotCI, bLegend, sTitle, sXaxisUnit)
+        End Sub
+
+        Friend Shared Function CreateKaplanMeierPlot(plotData As Global.BESHStatNG.Core.survival.KaplanMeierPlotData,
+                                                     ws As Worksheet, bPlotCI As Boolean, bLegend As Boolean,
+                                                     sTitle As String, sXaxisUnit As String) As Shape
             If ws Is Nothing Then Throw New ArgumentNullException(NameOf(ws))
             Dim noGroups As Integer = plotData.GroupLabels.Length
             Dim bCen As Boolean
@@ -189,6 +195,7 @@ Namespace graphics
                     End If
                 End With
             End With
+            Return chartShape
             Catch failure As Exception
                 Try
                     chartShape.Delete()
@@ -197,7 +204,7 @@ Namespace graphics
                 End Try
                 Throw
             End Try
-        End Sub
+        End Function
 
         Private Shared Function SurvivalGroupDashStyle(group As Integer) As Integer
             If group < 0 Then Throw New ArgumentOutOfRangeException(NameOf(group))

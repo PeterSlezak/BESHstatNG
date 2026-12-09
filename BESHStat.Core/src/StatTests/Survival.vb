@@ -1293,7 +1293,6 @@ Namespace survival
         Private Sub KaplanMeierPlotDataPrep(ByRef CenMarkersProb(,) As Double, ByRef CenMarkersTime(,) As Double,
                                                 ByRef LLCI(,) As Double, ByRef ULCI(,) As Double,
                                                 ByRef SurvivalTimePlot() As Double, ByRef SurvivalProbPlot(,) As Double)
-            Dim k As Integer
             Dim n As Integer = Me.pSortedRecords.Count()
             Dim MaxTime() As Double = Me.pSortedRecords.GroupBy(Function(r) r.Group) _
                                                            .OrderBy(Function(g) g.Key) _
@@ -1338,16 +1337,11 @@ Namespace survival
                     End If
                     'censor markers
                     If Me.pSortedRecords(i - 1).Censorship = 0 And Me.pSortedRecords(i - 1).Group = j Then
-                        'find the highest probability value for censoring observation and for the current survival time
-                        k = i - 1
-                        If k > 1 Then
-                            Do While Me.pSortedRecords(k).Time = Me.pSortedRecords(k - 1).Time
-                                k -= 1
-                                If k = 0 Then Exit Do
-                            Loop
-                        End If
-                        CenMarkersTime(ii(j), j) = Me.pSortedRecords(k).Time
-                        CenMarkersProb(ii(j), j) = pSurvivalProb(k, j)
+                        'Events precede censors at equal times in pSortedRecords.
+                        'A censor does not change S(t); its current position therefore
+                        'carries the post-event probability for its own group.
+                        CenMarkersTime(ii(j), j) = Me.pSortedRecords(i - 1).Time
+                        CenMarkersProb(ii(j), j) = pSurvivalProb(i, j)
                         ii(j) += 1
                     End If
                 Next j

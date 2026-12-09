@@ -41,7 +41,7 @@ Imports System.Globalization
                 End If
 
                 Dim z As Double = beta / se
-                Dim pv As Double = 2.0 * Global.BESHStatNG.Core.distributions.PNorm(-Math.Abs(z))
+                Dim pv As Double = Global.BESHStatNG.Core.distributions.Erfc(Math.Abs(z) / Math.Sqrt(2.0))
                 Dim hr As Object = expForDisplay(beta)
                 Dim lcl As Object = expForDisplay(beta - zCrit * se)
                 Dim ucl As Object = expForDisplay(beta + zCrit * se)
@@ -173,7 +173,7 @@ Imports System.Globalization
 
             For i As Integer = 0 To beta.Length - 1
                 Dim z As Double = If(se(i) > 0.0R, beta(i) / se(i), Double.NaN)
-                Dim pv As Double = If(se(i) > 0.0R, 2.0R * Global.BESHStatNG.Core.distributions.PNorm(-Math.Abs(z)), Double.NaN)
+                Dim pv As Double = If(se(i) > 0.0R, Global.BESHStatNG.Core.distributions.Erfc(Math.Abs(z) / Math.Sqrt(2.0R)), Double.NaN)
 
                 out(r0 + i, 0) = names(i)
                 out(r0 + i, 1) = If(i = 0, "Intercept", "Slope")
