@@ -286,10 +286,17 @@ Public Class PortableResultContractSnapshotTests
             Assert.AreEqual(expected.GetProperty("topLeft").GetString(),
                             Convert.ToString(model.Values(0, 0), CultureInfo.InvariantCulture),
                             fixtureId & ": table " & tableIndex.ToString(CultureInfo.InvariantCulture))
-            Assert.AreEqual(expected.GetProperty("rows").GetInt32(), model.RowCount, fixtureId)
+            Dim ghSuccessor = fixtureId = "anova-all-posthoc" AndAlso tableIndex = 4
+            Assert.AreEqual(expected.GetProperty("rows").GetInt32() + If(ghSuccessor, 1, 0), model.RowCount, fixtureId)
+            If ghSuccessor Then
+                Assert.AreEqual(AnovaProjectionAssertions.GamesHowellFootnote, CStr(model.Values(5, 0)))
+                For column As Integer = 1 To 5
+                    Assert.IsNull(model.Values(5, column), "Added footer padding remains blank")
+                Next
+            End If
             Assert.AreEqual(expected.GetProperty("columns").GetInt32(), model.ColumnCount, fixtureId)
             Assert.AreEqual(expected.GetProperty("headerTopRows").GetInt32(), model.HeaderTopRows, fixtureId)
-            Assert.AreEqual(expected.GetProperty("footerRows").GetInt32(), model.FooterRows, fixtureId)
+            Assert.AreEqual(expected.GetProperty("footerRows").GetInt32() + If(ghSuccessor, 1, 0), model.FooterRows, fixtureId)
 
             Dim columns As JsonElement = expected.GetProperty("pvalueColumns")
             Assert.AreEqual(columns.GetArrayLength(), model.PvalueColumns.Count, fixtureId)

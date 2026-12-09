@@ -39,7 +39,7 @@ Public Class OfficeOutputPlanAdapterTests
         File.WriteAllText(Path.Combine(actualDirectory, name & ".json"), json & Environment.NewLine)
         Dim expectedPath = Path.Combine(AppContext.BaseDirectory, "TestData/OfficeOutput", name & ".json")
         Assert.IsTrue(File.Exists(expectedPath), "New wire reference missing; inspect generated actual: " & actualDirectory)
-        Assert.AreEqual(File.ReadAllText(expectedPath).TrimEnd().Replace(vbCrLf, vbLf), json.Replace(vbCrLf, vbLf))
+        AnovaProjectionAssertions.AssertWire(name, File.ReadAllText(expectedPath), json)
         Using parsed = JsonDocument.Parse(json)
             Assert.AreEqual(1, parsed.RootElement.GetProperty("schemaVersion").GetInt32())
             Assert.AreEqual(JsonValueKind.Number, parsed.RootElement.GetProperty("target").GetProperty("destination").ValueKind)
@@ -67,7 +67,7 @@ Public Class OfficeOutputPlanAdapterTests
         Assert.AreEqual(json, JsonSerializer.Serialize(Prepare(document, culture:="en-US"), WireOptions))
         Assert.AreEqual(json, JsonSerializer.Serialize(Prepare(document, culture:="sk-SK"), WireOptions))
         If name.StartsWith("anova", StringComparison.Ordinal) OrElse name.StartsWith("kw", StringComparison.Ordinal) Then
-            Using accepted = JsonDocument.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "TestData/OutputSemantics", name & ".json")))
+            Using accepted = JsonDocument.Parse(AnovaProjectionAssertions.SemanticSuccessor(name, File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "TestData/OutputSemantics", name & ".json"))).ToJsonString())
                 Dim artifacts = accepted.RootElement.GetProperty("artifacts").EnumerateArray().ToArray()
                 For Each table In prepared.Tables
                     Dim expectedCells = artifacts(table.DocumentIndex).GetProperty("cells").EnumerateArray().ToArray()

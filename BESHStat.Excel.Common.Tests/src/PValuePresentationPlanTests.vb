@@ -245,7 +245,7 @@ Public Class PValuePresentationPlanTests
         File.WriteAllText(Path.Combine(actualDirectory, name & ".json"), normalized & Environment.NewLine)
         Dim fixturePath As String = Path.Combine(AppContext.BaseDirectory, "TestData", "OutputSemantics", name & ".json")
         Assert.IsTrue(File.Exists(fixturePath), "Missing reviewed fixture; actual: " & actualDirectory)
-        Assert.AreEqual(File.ReadAllText(fixturePath).TrimEnd(), normalized, name)
+        AnovaProjectionAssertions.AssertSemantic(name, File.ReadAllText(fixturePath), normalized)
         Assert.AreEqual(normalized, Normalize(OutputSemanticPlanner.Create(document, settings, 0.05, "")))
         For Each artifact As OutputArtifactStylePlan In plan.Artifacts
             Assert.AreEqual(artifact.Cells.Count, artifact.Cells.Select(Function(c) c.LocalId).Distinct().Count())

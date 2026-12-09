@@ -363,7 +363,11 @@ Public Class UnivariateSelectionPolicyTests
             Assert.AreEqual(row("candidate_sha256").GetValue(Of String)(), SpreadsheetTableReferenceFixture.FileHash(candidatePath))
             Dim observed = SpreadsheetTableReferenceFixture.Observe(fixture)
             Dim serialized = SpreadsheetTableReferenceFixture.Canonical(observed)
-            Assert.AreEqual(SpreadsheetTableReferenceFixture.Canonical(JsonNode.Parse(File.ReadAllText(candidatePath))), serialized)
+            If id = "C30-SYN-ANOVA" Then
+                AnovaProjectionAssertions.AssertCandidate(SpreadsheetTableReferenceFixture.Canonical(JsonNode.Parse(File.ReadAllText(candidatePath))), serialized)
+            Else
+                Assert.AreEqual(SpreadsheetTableReferenceFixture.Canonical(JsonNode.Parse(File.ReadAllText(candidatePath))), serialized)
+            End If
             Dim output = Environment.GetEnvironmentVariable("BESHSTAT_04A03_OBSERVATIONS")
             If Not String.IsNullOrEmpty(output) Then
                 Dim full = Path.GetFullPath(output)

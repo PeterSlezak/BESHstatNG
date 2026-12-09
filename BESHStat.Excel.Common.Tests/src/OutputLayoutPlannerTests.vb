@@ -361,7 +361,7 @@ Public Class OutputLayoutPlannerTests
         Assert.IsTrue(requests.All(Function(r) r.OutputTarget.StartRow = 6 AndAlso r.OutputTarget.StartColumn = 3), "CreateMany still owns no spacing.")
         Assert.AreEqual(6, target.StartRow)
         Assert.AreEqual(3, target.StartColumn)
-        Using fixture As JsonDocument = JsonDocument.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "TestData", "OutputSemantics", name & ".json")))
+        Using fixture As JsonDocument = JsonDocument.Parse(AnovaProjectionAssertions.SemanticSuccessor(name, File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "TestData", "OutputSemantics", name & ".json"))).ToJsonString())
             Dim expected As JsonElement() = fixture.RootElement.GetProperty("artifacts").EnumerateArray().ToArray()
             Assert.AreEqual(expected.Length, plan.Placements.Count)
             For i As Integer = 0 To expected.Length - 1
@@ -447,7 +447,7 @@ Public Class OutputLayoutPlannerTests
         Dim actual As String = Project(plan)
         Dim path As String = IO.Path.Combine(AppContext.BaseDirectory, "TestData", "OutputLayout", name & ".txt")
         TestContext.WriteLine(actual)
-        Assert.AreEqual(File.ReadAllText(path).Replace(vbCrLf, vbLf).TrimEnd(), actual, name)
+        Assert.AreEqual(AnovaProjectionAssertions.LayoutSuccessor(name, File.ReadAllText(path).Replace(vbCrLf, vbLf).TrimEnd()), actual, name)
     End Sub
 
     Private Shared Function GenericDocument() As OutputDocument

@@ -149,10 +149,25 @@ public sealed class AnalysisPilotTests
         var expected = root.GetProperty("tables").EnumerateArray().ToArray();
         Assert.AreEqual(expected.Length, state.Tables.Count);
         for (int i = 0; i < expected.Length; i++)
-        { Assert.AreEqual($"table-{i}", state.Tables[i].Id); Assert.AreEqual(expected[i].GetProperty("rows").GetInt32(), state.Tables[i].Rows); Assert.AreEqual(expected[i].GetProperty("columns").GetInt32(), state.Tables[i].Columns); }
+        {
+            bool ghSuccessor = name == "anova-all-posthoc" && i == 4;
+            Assert.AreEqual($"table-{i}", state.Tables[i].Id);
+            Assert.AreEqual(expected[i].GetProperty("rows").GetInt32() + (ghSuccessor ? 1 : 0), state.Tables[i].Rows);
+            Assert.AreEqual(expected[i].GetProperty("columns").GetInt32(), state.Tables[i].Columns);
+        }
         await state.InspectAsync(); Assert.IsTrue(state.CanWrite); Assert.AreEqual(0, workbook.Writes);
         await state.WriteAsync(); Assert.AreEqual(OutputWriteState.Completed, state.WriteOutcome!.State);
         Assert.AreEqual(expected.Length, workbook.Plan!.Tables.Count); Assert.IsTrue(workbook.Plan.Tables.All(t => !t.AutoFit));
+        if (name == "anova-all-posthoc")
+        {
+            var gh = workbook.Plan.Tables[4];
+            Assert.AreEqual(6, gh.RowCount);
+            var footer = gh.Cells.Where(c => c.Row == 5).ToArray();
+            Assert.AreEqual(6, footer.Length);
+            Assert.AreEqual("Bounded Games-Howell numerical route: direct studentized-range survival, fractional Welch DF; unavailable outside the declared numerical/work domain. No additional multiplicity correction.", footer[0].Value.TextValue);
+            Assert.IsTrue(footer.All(c => c.Role == "Footer" && !c.IsPValue && !c.IsSignificant));
+            Assert.IsTrue(footer.Skip(1).All(c => c.Value.Kind == "blank"));
+        }
         Assert.IsTrue(workbook.Plan.Tables.SelectMany(t => t.Cells).Where(c => c.IsPValue).All(c => c.NumberFormat == workbook.Plan.PvalueNumberFormat));
         Assert.AreEqual(1, workbook.Writes); Assert.IsFalse(state.CanWrite);
         await state.WriteAsync(); Assert.AreEqual(1, workbook.Writes);

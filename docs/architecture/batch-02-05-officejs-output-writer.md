@@ -1,5 +1,41 @@
 # Batch 02.05 — Office.js shared output plan writer
 
+## Current ANOVA projection reconciliation (9 December 2026)
+
+The dated 02.05 implementation receipt below remains historical. Current ANOVA
+reconciliation preserves the original wire schema, descriptor identities and
+the two runnable Office analysis IDs (`anova.oneway`,
+`nonparametric.kruskal-wallis`) with their four registered handlers. It adds no
+host activation or unsupported command.
+
+The all-posthoc three-group example still has **five tables**: the ANOVA/Welch
+table followed by LSD, Bonferroni, Tukey--Kramer and Games--Howell. GH now has six
+rows because its confidence-level footer is followed by the accepted bounded
+numerical-availability footer. This latter footer originated in accepted72,
+not a new table or newly selected statistical procedure. At a C6 anchor and
+one-row gaps, blocks occupy C6:K9, C11:G15, C17:G21, C23:G27 and C29:H34;
+the complete selection envelope is C6:K34. The original C6:K33 record remains
+immutable historical evidence. All preceding blocks/gaps, table IDs/order,
+p-value roles and significance decisions are unchanged.
+
+Tests reconcile only named independent numerical-generation and GH-footer
+clauses. Historical wire and semantic payloads remain byte-identical. Unchanged
+fields retain exact comparisons; actual prepared numeric bits, cell types,
+nulls, Unicode, rows/columns, metadata and source identity remain exact within
+each producer-to-adapter path. Separately computed reference probabilities use
+their existing method-specific accuracy budgets. Rounded CI text is presentation
+and never statistical input. The Windows and Office projections consume the
+same prepared source in managed comparison tests; their host ownership,
+consent/cancellation, partial-write and disabled-action guards remain required.
+Managed execution and passive JavaScript mocks do not certify a native Excel,
+browser/WASM, Mac or Online run. Final review receipts record the actual checks
+and any remaining verification limits.
+
+The Help description is maintained in
+[One-way ANOVA](../../BESHStatNG_Help_MkDocs/docs/methods/one-way-anova.md#report-order-precision-and-chart-availability).
+
+## Historical 02.05 delivery
+
 Implemented on user-created `codex/02-05`; pending independent review and
 acceptance. Starting HEAD `f2a6aa7` contains accepted 02.04 `c923927` in its
 ancestry. The user reports 02.04 accepted, merged and live Windows Excel-DNA
