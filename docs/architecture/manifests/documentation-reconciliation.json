@@ -84549,5 +84549,29 @@
       "anova.oneway",
       "nonparametric.kruskal-wallis"
     ]
+  },
+  "report_geometry_precision": {
+    "status": "IN_PROGRESS_OWNER_REVIEW_PENDING",
+    "authority": "04A.86 authorized 9 December 2026; no acceptance or later batch authorization",
+    "architecture": "docs/architecture/report-geometry-precision.md",
+    "contracts": [
+      "exact same-prepared-object bits/types/nulls/Unicode/axes",
+      "method-specific independent numerical reference budgets",
+      "separate rounded text presentation"
+    ],
+    "historical_scope": "30 exact retained final88 FAIL identities, remaining184 active; immutable fixtures and raw records",
+    "qualified_science": [
+      "72 conditional mid-p Cornfield and SW tiny tails",
+      "73 exact structural integer tokens",
+      "76 MCP law/budgets and6000-point native chart guard",
+      "83 covariance lifecycle",
+      "84 nonunit NB2 and inherited dispatch",
+      "85 row identity and terminal KM/mixed limits",
+      "88 D1-D11 including conditional availability and weighted QIC/QICu unavailable"
+    ],
+    "owner_proposals": [
+      "Optional MCP pagination with full ordered comparisons/common scale/consent/owned cleanup; not implemented"
+    ],
+    "native": "NOT_RUN; existing stopped48/71/81/82 and release restrictions remain"
   }
 }

@@ -73,11 +73,12 @@ returns `#NUM!`.
 
 ### Notes
 
-This is a worksheet-friendly wrapper around the internal implementation
-`distributions.Distributions.PRTRNG(q, v, r, iFault)` (Algorithm AS 190).
-
-The Studentized range distribution is commonly used for Tukey-style multiple comparison
-procedures (e.g., Tukey HSD) after ANOVA.
+The supported lower CDF uses finite-degree chi-square scale mixing and
+direct two-/three-group distribution identities with bounded quadrature.
+The retained function-wizard description names AS190; it is not a claim
+that the current supported finite-domain numerical path is that old algorithm.
+Positive infinite degrees of freedom alone select the infinite-df limit.
+Invalid domains or unresolved numerical work return the existing #NUM! error.
 
 ### Example
 
@@ -108,8 +109,14 @@ The probability `P(Q > q)`. If inputs are invalid, returns `#NUM!`.
 
 ### Notes
 
-This function is computed as `1 - BESH.DIST.PRTRNG(q, v, r)` with safeguards for
-floating-point rounding.
+The upper tail is evaluated directly under the same studentized-range law.
+Mathematically it equals one minus the lower CDF; subtracting a separately
+rounded CDF need not produce identical binary64 bits. For q=3.5, v=20 and
+r=5, the upper tail is approximately 0.136502351570404. Direct evaluation
+also preserves small positive tails when a lower CDF rounds to one.
+The returned prepared numeric value is transported without rounding through
+the worksheet wrapper; invalid inputs retain boxed #NUM! and the supported
+q=0 endpoints are lower CDF zero and upper tail one.
 
 ### Example
 

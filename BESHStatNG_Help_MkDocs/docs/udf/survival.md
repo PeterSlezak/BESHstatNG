@@ -432,30 +432,14 @@ group, time, at risk, survival, SE, lower confidence limit, upper confidence lim
 
 ### Notes
 
-This function computes the Kaplan–Meier estimate of the survival function `S(t)`
-for the full sample (when `group` is omitted) or separately for each group
-(when `group` is provided).
-
-The output includes, for each event/censoring time, the number at risk, the estimated survival
-probability, Greenwood standard error, and a two-sided confidence interval at level `1 - alpha`.
-Confidence limits are computed on a transformed scale to keep limits within `[0,1]`.
-
-Input rules
-
-- `time` must be a single-column range of non-negative times.
-- `status` must be a single-column range coded as 1=event, 0=censored.
-- `group` is optional; if provided, it must be a single-column range with the same number of rows as `time`.
-- Rows with missing/non-numeric time or invalid status are ignored. If `group` is provided, blank group IDs are ignored.
-
-Returned table (no header row):
-
-- Col 1: Group ID
-- Col 2: Time
-- Col 3: At risk
-- Col 4: S(t)
-- Col 5: SE(S(t))
-- Col 6: Lower confidence limit
-- Col 7: Upper confidence limit
+The Kaplan-Meier table reports pointwise survival uncertainty. At ordinary
+nonterminal survival levels, standard errors use Greenwood's sum and the
+confidence limits use the log-log transformation. Terminal survival zero
+retains the existing qualified zero-standard-error/zero-limit convention;
+it is not evidence that boundary uncertainty has been resolved. Missing
+confidence limits are unavailable and are not fabricated as zero or one.
+These are pointwise intervals, not a simultaneous confidence band. This
+table UDF returns a table and does not create an Excel chart.
 
 ### Example
 

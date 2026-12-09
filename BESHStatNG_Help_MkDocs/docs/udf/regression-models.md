@@ -1514,21 +1514,20 @@ Wald `z` statistic, two-sided p-value, and lower/upper confidence limits.
 
 ### Notes
 
-The reported coefficients are on the link scale of the fitted model.
-Thus the interpretation depends on the chosen link:
-identity-link coefficients act directly on the mean,
-log-link coefficients act on `log(μ)`, and
-logit-link coefficients act on `log(μ/(1-μ))`.
+Coefficients and confidence limits are on the selected link scale. Identity
+coefficients act on the mean, log coefficients on log(mu), and logit
+coefficients on log(mu/(1-mu)). No exponentiation is applied automatically.
+An exponentiated logit slope has an odds-ratio interpretation; exponentiating
+a probit coefficient does not make it an odds ratio.
 
-Standard errors are derived from the estimated covariance matrix of the coefficients, and the table reports the Wald statistic
-`z_j = β̂_j / SE(β̂_j)`
-together with the usual two-sided large-sample p-value
-`2 Φ(-|z_j|)`.
-Confidence intervals are shown as
-`β̂_j ± z_{1-α/2} SE(β̂_j)`.
-
-No exponentiation is applied automatically.
-When an odds-ratio or rate-ratio interpretation is desired, users can exponentiate the returned coefficients and confidence limits externally.
+Standard errors use the fitted coefficient covariance. Wald z is beta/SE;
+the two-sided normal-reference p-value is evaluated directly as
+erfc(abs(z)/sqrt(2)), avoiding cancellation in 2*(1-Phi(abs(z))). Confidence
+limits remain beta plus/minus the selected normal critical value times SE.
+Small positive probabilities remain numeric where representable. Subnormal
+values have coarse quantum precision; numerical underflow to zero is
+distinct from an unavailable or undefined result. This computation does not
+change fitted coefficients, covariance, calibration or convergence status.
 
 ## BESH.REGR.GLM_TESTS
 

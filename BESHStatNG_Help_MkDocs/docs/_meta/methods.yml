@@ -274,7 +274,7 @@ methods:
 - key: GeneralizedLinearModelsGLM
   title: Generalized Linear Models (GLM)
   slug: generalized-linear-models-glm
-  short: "**Includes:** GLM families: Gaussian, Binomial, Poisson, Negative Binomial, Gamma, Links per family (selectable), categorical factors, polynomial terms, continuous and categorical-factor interactions, optional starting values, optional weights and offset, IRLS with user-set iterations/ε, optional covariance matrix and residuals.  \nFit generalized linear models to a wide range of outcome types with configurable link functions."
+  short: "**Includes:** GLM families: Gaussian, Binomial, Poisson, Negative Binomial, Gamma, Links per family (selectable), categorical factors, polynomial terms, continuous and categorical-factor interactions, optional starting values, optional weights and offset, IRLS with user-set iterations/ε, optional covariance matrix and residuals.  \nFit generalized linear models to a wide range of outcome types with configurable link functions. Only logit-linked Binomial exponentiated coefficients are odds ratios; other Binomial links use an explicit exponentiated-coefficient label."
   ribbonIds:
   - btm7_2GLM
   onActions:
@@ -358,7 +358,7 @@ methods:
 - key: KaplanMeierPlot
   title: Kaplan-Meier Plot
   slug: kaplan-meier-plot
-  short: "**Includes:** Kaplan–Meier survival estimates, optional pointwise log-log confidence limits based on Greenwood uncertainty at the selected alpha, censor marks, and optional tabular survival output.  \nPlot survival over time for one or more groups; the per-curve limits are not simultaneous bands or a test of between-group differences."
+  short: "**Includes:** Kaplan–Meier survival estimates, optional pointwise log-log confidence limits based on Greenwood uncertainty at the selected alpha, censor marks at post-event survival for tied times, and optional tabular survival output.  \nPlot survival over time for one or more groups; the per-curve limits are not simultaneous bands or a test of between-group differences."
   ribbonIds:
   - btm2_4KM
   - btm6_1KM
