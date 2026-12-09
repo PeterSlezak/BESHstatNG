@@ -494,7 +494,16 @@ Public Class Parametric_Tests
             Assert.AreEqual(CSng(comps(k).q), qAct, tolCI, "Q mismatch (RM2)")
 
             Dim pStop = ParsePStop(CStr(got(k, 3)))
-            Assert.AreEqual(CSng(comps(k).p), pStop.Item1, TOL_SNG, "p mismatch (RM2)")
+            ' The legacy report stores Single.ToString() text. Framework G7 can
+            ' round again when that text is parsed; preserve that presentation
+            ' contract independently of raw statistical probability precision.
+            Dim expectedDisplay As String = CSng(comps(k).p).ToString(CultureInfo.CurrentCulture)
+            Assert.AreEqual(ParseSingleWithCulture(expectedDisplay), pStop.Item1, TOL_SNG, "p display mismatch (RM2)")
+            Assert.IsFalse(pStop.Item2, "Unexpected stop marker (RM2)")
+            Dim referenceP As Double() = {0.866601334387567475R, 0.0R, 0.070224529046785749R}
+            Dim rawP = Global.BESHStatNG.Core.WorksheetCompatibility.UdfNumericPreparation.PrepareStudentizedRangeTail(comps(k).q, CDbl(df), CDbl(noGroups))
+            Assert.IsTrue(rawP.HasValue)
+            Assert.AreEqual(referenceP(k), rawP.Value, referenceP(k) * 0.00000000001R, "Independent paired studentized-range p (RM2)")
         Next
     End Sub
 

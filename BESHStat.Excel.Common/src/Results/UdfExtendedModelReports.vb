@@ -138,7 +138,7 @@ Imports System.Linq
             Dim zCrit As Double = Global.BESHStatNG.Core.distributions.ZCritTwoSided(ciAlpha)
             For i As Integer = 0 To coeffs.Length - 1
                 Dim z As Double = If(ses(i) > 0.0R, coeffs(i) / ses(i), Double.NaN)
-                Dim pv As Double = If(ses(i) > 0.0R, 2.0R * Global.BESHStatNG.Core.distributions.PNorm(-Math.Abs(z)), Double.NaN)
+                Dim pv As Double = If(ses(i) > 0.0R, Global.BESHStatNG.Core.distributions.Erfc(Math.Abs(z) / Math.Sqrt(2.0R)), Double.NaN)
                 rows.Add(New Object() {
                     componentLabel,
                     predictorNames(i),
@@ -201,7 +201,7 @@ Imports System.Linq
                     Dim beta As Double = result.Coeffs_est(i)
                     Dim se As Double = result.Coeffs_SEs(i)
                     Dim z As Double = If(se > 0.0, beta / se, Double.NaN)
-                    Dim pv As Double = If(se > 0.0, 2.0 * Global.BESHStatNG.Core.distributions.PNorm(-Math.Abs(z)), Double.NaN)
+                    Dim pv As Double = If(se > 0.0, Global.BESHStatNG.Core.distributions.Erfc(Math.Abs(z) / Math.Sqrt(2.0)), Double.NaN)
                     Dim pname As String = names(i)
                     Dim isInterceptParam As Boolean = pname IsNot Nothing AndAlso pname.Trim().EndsWith(": Intercept", StringComparison.OrdinalIgnoreCase)
 
@@ -346,7 +346,7 @@ Imports System.Linq
                     Dim beta As Double = result.Coeffs_est(i)
                     Dim se As Double = result.Coeffs_SEs(i)
                     Dim z As Double = If(se > 0.0, beta / se, Double.NaN)
-                    Dim pv As Double = If(se > 0.0, 2.0 * Global.BESHStatNG.Core.distributions.PNorm(-Math.Abs(z)), Double.NaN)
+                    Dim pv As Double = If(se > 0.0, Global.BESHStatNG.Core.distributions.Erfc(Math.Abs(z) / Math.Sqrt(2.0)), Double.NaN)
 
                     Dim isSlope As Boolean = (i < predictorCount)
 

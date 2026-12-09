@@ -115,13 +115,29 @@ Public Class UdfNumericPreparationTests
             Dim cdf = UdfNumericPreparation.PrepareStudentizedRangeCdf(tuple(0), tuple(1), tuple(2))
             Assert.IsTrue(cdf.HasValue)
             Assert.AreEqual(BitConverter.DoubleToInt64Bits(raw), BitConverter.DoubleToInt64Bits(cdf.Value))
-            Dim expected As Double = 1.0 - raw
-            If expected < 0 Then expected = 0.0
-            If expected > 1 Then expected = 1.0
+            ' The direct upper-tail engine is the preparation authority. A separately
+            ' rounded complement is an independent computation, not a bit projection.
+            Dim expected As Double = Global.BESHStatNG.Core.distributions.Distributions.StudentizedRangeUpperTail(tuple(0), tuple(1), tuple(2), fault)
+            Assert.AreEqual(0, fault)
             Assert.AreEqual(BitConverter.DoubleToInt64Bits(expected), BitConverter.DoubleToInt64Bits(UdfNumericPreparation.PrepareStudentizedRangeTail(tuple(0), tuple(1), tuple(2)).Value))
+            Assert.AreEqual(1.0R, raw + expected, 0.00000000001R)
         Next
         Dim density = Global.BESHStatNG.Core.distributions.Distributions.F_PDF(1.25, 5.0, 10.0)
         Assert.AreEqual(BitConverter.DoubleToInt64Bits(density), BitConverter.DoubleToInt64Bits(UdfNumericPreparation.PrepareFDistributionDensity(1.25, 5.0, 10.0).Value))
+    End Sub
+
+    <DataTestMethod>
+    <DataRow(3.5R, 20.0R, 5.0R, 0.136502351570404009R)>
+    <DataRow(0.7385489458759964R, 3.0R, 3.0R, 0.866601334387567475R)>
+    <DataRow(5.169842621131975R, 3.0R, 3.0R, 0.070224529046785749R)>
+    Public Sub PreparedRangeTailMatchesIndependentLawAtOriginalPrecision(q As Double, df As Double, groups As Double, expected As Double)
+        ' Independent Decimal normal-range/chi-square mixture (r5,df20), and
+        ' planar-rotation closed-form survival (r3,df3), with bounded reference error.
+        ' This is the existing method-specific 1e-11 relative integration budget.
+        Dim actual = UdfNumericPreparation.PrepareStudentizedRangeTail(q, df, groups)
+        Assert.IsTrue(actual.HasValue)
+        Assert.AreEqual(expected, actual.Value, expected * 0.00000000001R)
+        Assert.AreEqual(expected < 0.05R, actual.Value < 0.05R)
     End Sub
 
     <TestMethod>

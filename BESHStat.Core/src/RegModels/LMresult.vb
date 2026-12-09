@@ -39,7 +39,7 @@ Imports System.Linq
 ''' </para>
 ''' 
 ''' <para id="LM_PvaluesZ"><b>6. Two‑Sided P‑values (Z)</b><br/>
-''' pᵢ = 2(1 − Φ(|Zᵢ|)), where Φ is the standard normal CDF. Implemented in <c>Coeffs_PvaluesZ</c>.
+''' pᵢ = erfc(|Zᵢ|/√2) = 2Φ(−|Zᵢ|), evaluated directly to retain small positive tails. Implemented in <c>Coeffs_PvaluesZ</c>.
 ''' </para>
 ''' 
 ''' <para id="LM_PvaluesT"><b>7. Two‑Sided P‑values (T)</b><br/>
@@ -217,7 +217,7 @@ Public Class LMresult
         Get
             Dim out(Me.Coeffs_est.Length - 1) As Double
             For i = 0 To Me.Coeffs_est.Length - 1
-                out(i) = (1.0 - Global.BESHStatNG.Core.distributions.PNorm(Math.Abs(Me.Coeffs_Zstat(i)))) * 2.0
+                out(i) = Global.BESHStatNG.Core.distributions.Erfc(Math.Abs(Me.Coeffs_Zstat(i)) / Math.Sqrt(2.0))
             Next
             Return out
         End Get

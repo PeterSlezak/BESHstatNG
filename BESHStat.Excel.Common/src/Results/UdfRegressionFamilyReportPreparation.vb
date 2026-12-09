@@ -58,7 +58,7 @@ Imports System.Globalization
 
             For i As Integer = 0 To beta.Length - 1
                 Dim z As Double = If(se(i) > 0.0R, beta(i) / se(i), Double.NaN)
-                Dim pv As Double = If(se(i) > 0.0R, 2.0R * Global.BESHStatNG.Core.distributions.PNorm(-Math.Abs(z)), Double.NaN)
+                Dim pv As Double = If(se(i) > 0.0R, Global.BESHStatNG.Core.distributions.Erfc(Math.Abs(z) / Math.Sqrt(2.0R)), Double.NaN)
 
                 out(r0 + i, 0) = names(i)
                 out(r0 + i, 1) = If(interceptIncluded AndAlso i = 0, "Intercept", "Slope")
