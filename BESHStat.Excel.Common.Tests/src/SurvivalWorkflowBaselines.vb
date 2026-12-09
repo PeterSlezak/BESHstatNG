@@ -130,6 +130,10 @@ Public NotInheritable Class SurvivalWorkflowFixture
     ' Preserve immutable observational bytes while asserting only independently proved
     ' termination/guard successors. Every other original typed clause and budget remains.
     Public Shared Sub AssertHistoricalCapture(expected() As String, actual() As String, key As String)
+        If key = "KM|Logrank|single" OrElse key = "KM|Logrank|mixed" Then
+            AssertPostEventCensorSuccessor(expected, actual, key)
+            Return
+        End If
         If key <> "Cox|Breslow|limit" AndAlso key <> "Cox|Exact|limit" AndAlso key <> "Cox|Breslow|noevents" Then
             LinearBinomialRegressionFixture.AssertCapture(expected, actual, key)
             Return
@@ -173,6 +177,37 @@ Public NotInheritable Class SurvivalWorkflowFixture
             successor(oldIteration.FirstCell) = "NULL"
             successor(oldIteration.FirstCell + 1) = EncodedHistoricalText("Iteration 1")
         End If
+        LinearBinomialRegressionFixture.AssertCapture(successor, actual, key)
+    End Sub
+
+    Private Shared Sub AssertPostEventCensorSuccessor(expected() As String, actual() As String, key As String)
+        Assert.AreEqual(expected.Length, actual.Length, "Retain complete original report/plot topology.")
+        Dim oldArrays = Enumerable.Range(0, expected.Length).Where(Function(i) expected(i).StartsWith("ARRAY|", StringComparison.Ordinal)).ToArray()
+        Dim newArrays = Enumerable.Range(0, actual.Length).Where(Function(i) actual(i).StartsWith("ARRAY|", StringComparison.Ordinal)).ToArray()
+        Assert.AreEqual(9, oldArrays.Length, "Labels, maxima, counts, time, S, lower/upper CI, censor time/probability.")
+        CollectionAssert.AreEqual(oldArrays, newArrays)
+        Dim start = oldArrays(8) + 1, successor = DirectCast(expected.Clone(), String())
+        Dim slots As Integer(), oldValues As Double(), reference As Double()
+        If key = "KM|Logrank|single" Then
+            Assert.AreEqual("ARRAY|6,1", expected(oldArrays(8)))
+            slots = {0, 1, 2, 3, 4, 5}
+            oldValues = {1, 0.9166666666666667, 0.873015873015873, 0.5351614329942505, 0.48651039363113674, 0.37839697282421747}
+            'Independent exact risk-set products at censor times 1,2,3,7,8,9.
+            reference = {11.0 / 12.0, 55.0 / 63.0, 110.0 / 133.0, 1100.0 / 2261.0, 1100.0 / 2907.0, 2750.0 / 8721.0}
+        Else
+            Assert.AreEqual("ARRAY|8,2", expected(oldArrays(8)))
+            slots = {1, 3} : oldValues = {0.875, 0.8125}
+            'Group A only, censor times 2 and3; the all-censored b column is unchanged.
+            reference = {13.0 / 16.0, 143.0 / 192.0}
+        End If
+        For i = 0 To slots.Length - 1
+            Dim line = start + slots(i)
+            Assert.IsTrue(expected(line).StartsWith("D:", StringComparison.Ordinal))
+            Assert.IsTrue(actual(line).StartsWith("D:", StringComparison.Ordinal))
+            Assert.AreEqual(oldValues(i), Double.Parse(expected(line).Substring(2), CultureInfo.InvariantCulture), 0.000000000000001, "Authenticate the named old pre-event censor observation.")
+            Assert.AreEqual(reference(i), Double.Parse(actual(line).Substring(2), CultureInfo.InvariantCulture), 0.000000000001, "Independent post-event censor risk-set value; inherited85 budget.")
+            successor(line) = "D:" & reference(i).ToString("R", CultureInfo.InvariantCulture)
+        Next
         LinearBinomialRegressionFixture.AssertCapture(successor, actual, key)
     End Sub
 

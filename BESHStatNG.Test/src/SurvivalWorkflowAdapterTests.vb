@@ -14,6 +14,65 @@ Imports Microsoft.VisualStudio.TestTools.UnitTesting
 
 <TestClass>
 Public Class SurvivalWorkflowAdapterTests
+    <DataTestMethod><DataRow(False)><DataRow(True)>
+    Public Sub NativeConvertedRecordsAcquireOnlyTheirOriginalPhysicalSourceRows(stratified As Boolean)
+        Dim saved = CultureInfo.CurrentCulture
+        Try
+            For Each culture In {"", "sk-SK"}
+                CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo(culture)
+                Dim source = SurvivalWorkflowFixture.Records("KM|Peto|" & If(stratified, "strata", "groups"))
+                Dim values(source.Count - 1, 3) As Object
+                For i = 0 To source.Count - 1
+                    values(i, 0) = source(i).strGroup : values(i, 1) = source(i).strStratum
+                    values(i, 2) = source(i).Time : values(i, 3) = source(i).Censorship
+                Next
+                Dim table = CoreDataTable.FromObjectMatrix(values, {"group", "stratum", "time", "status"})
+                table.RowIds = source.Select(Function(r) r.Index).Reverse().ToArray()
+                Dim data As New DataObj : data.LoadCoreDataTable(table, CharCols:=2)
+                Dim groups = source.Select(Function(r) r.strGroup).ToArray(), strata = source.Select(Function(r) r.strStratum).ToArray()
+                Dim intent = WindowsSurvivalWorkflowAdapter.Capture(data, 2, groups, strata, True, stratified,
+                    If(stratified, SurvivalAnalysisMode.LogRank, SurvivalAnalysisMode.KaplanMeier), New SurvivalOptions With {.Weight = SurvivalWeight.Peto})
+                Dim errorText = ""
+                Dim converted = Global.BESHStatNG.Core.survival.CreatSurvivalData(source.Select(Function(r) r.Time).ToArray(),
+                    source.Select(Function(r) r.Censorship).ToArray(), groups, strata, errorText)
+                Assert.AreEqual("", errorText)
+                Assert.IsTrue(converted.All(Function(r) r.Index = 0), "Exercise the actual unindexed native construction route.")
+                Dim original = SurvivalWorkflowPolicy.CopyRecords(converted)
+                WindowsSurvivalWorkflowAdapter.BindSourceRows(converted, intent.Input.Time.RowIds)
+                CollectionAssert.AreEqual(data.RowIds, converted.Select(Function(r) r.Index).ToArray())
+                For i = 0 To converted.Count - 1
+                    Assert.AreEqual(BitConverter.DoubleToInt64Bits(original(i).Time), BitConverter.DoubleToInt64Bits(converted(i).Time))
+                    Assert.AreEqual(original(i).Censorship, converted(i).Censorship)
+                    Assert.AreEqual(original(i).Group, converted(i).Group) : Assert.AreEqual(original(i).strGroup, converted(i).strGroup)
+                    Assert.AreEqual(original(i).Stratum, converted(i).Stratum) : Assert.AreEqual(original(i).strStratum, converted(i).strStratum)
+                    Assert.IsNull(converted(i).Covariates)
+                Next
+                Dim model = intent.ExecuteAcquiredRecords(converted)
+                Dim sorted = DirectCast(GetType(Global.BESHStatNG.Core.survival.Survival_KM_LR).GetField("pSortedRecords", Reflection.BindingFlags.Instance Or Reflection.BindingFlags.NonPublic).GetValue(model), List(Of Global.BESHStatNG.Core.survival.SurvivalRecord))
+                CollectionAssert.AreEquivalent(data.RowIds, sorted.Select(Function(r) r.Index).ToArray())
+                For Each observedRecord As Global.BESHStatNG.Core.survival.SurvivalRecord In sorted
+                    Dim ordinal = Array.IndexOf(data.RowIds, observedRecord.Index)
+                    Assert.AreEqual(converted(ordinal).Time, observedRecord.Time)
+                    Assert.AreEqual(converted(ordinal).Censorship, observedRecord.Censorship)
+                    Assert.AreEqual(converted(ordinal).strGroup, observedRecord.strGroup)
+                Next
+            Next
+        Finally
+            CultureInfo.CurrentCulture = saved
+        End Try
+    End Sub
+
+    <DataTestMethod><DataRow(False)><DataRow(True)>
+    Public Sub SourceRowBindingRejectsAmbiguousAxesBeforeMutatingAnyRecord(duplicate As Boolean)
+        Dim records As New List(Of Global.BESHStatNG.Core.survival.SurvivalRecord) From {
+            New Global.BESHStatNG.Core.survival.SurvivalRecord With {.Time = 1, .Censorship = 1},
+            New Global.BESHStatNG.Core.survival.SurvivalRecord With {.Time = 2, .Censorship = 0}}
+        Dim ids = If(duplicate, New Integer() {101, 101}, New Integer() {101})
+        Dim failure = Assert.ThrowsException(Of ArgumentException)(Sub() WindowsSurvivalWorkflowAdapter.BindSourceRows(records, ids))
+        Assert.AreEqual("sourceRows", failure.ParamName)
+        Assert.IsTrue(records.All(Function(r) r.Index = 0))
+        Assert.AreEqual(1.0, records(0).Time) : Assert.AreEqual(0, records(1).Censorship)
+    End Sub
     Private NotInheritable Class MemoryWriter
         Inherits ResultTableWriterBase
         Public ReadOnly Blocks As New List(Of ResultTableOutputBlock)

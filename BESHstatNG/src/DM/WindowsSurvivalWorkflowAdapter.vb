@@ -2,6 +2,7 @@ Option Explicit On
 Option Strict On
 Imports BESHStatNG.Core
 Imports BESHStatNG.Core.DataManagement
+Imports BESHStatNG.Core.survival
 Imports System
 Imports System.Collections.Generic
 Imports System.Linq
@@ -29,6 +30,20 @@ Public NotInheritable Class WindowsSurvivalWorkflowAdapter
             New SurvivalRoleColumns(timeColumn, timeColumn + 1, If(hasGroup, 0, -1), If(hasStrata, If(hasGroup, 1, 0), -1)))
         Return New SurvivalWorkflowIntent(mode, input, options)
     End Function
+
+    ''' <summary>Bind already converted, admission-ordered native records to the
+    ''' independently retained source-row axis, without reinterpreting status or groups.</summary>
+    Friend Shared Sub BindSourceRows(records As List(Of SurvivalRecord), sourceRows() As Integer)
+        If records Is Nothing Then Throw New ArgumentNullException(NameOf(records))
+        If sourceRows Is Nothing OrElse sourceRows.Length <> records.Count OrElse sourceRows.Distinct().Count() <> sourceRows.Length Then
+            Throw New ArgumentException("Admitted survival records require an aligned, distinct source-row axis.", NameOf(sourceRows))
+        End If
+        For i = 0 To records.Count - 1
+            Dim record = records(i)
+            record.Index = sourceRows(i)
+            records(i) = record
+        Next
+    End Sub
 End Class
 
 Public NotInheritable Class WindowsCoxWorkflowAdapter

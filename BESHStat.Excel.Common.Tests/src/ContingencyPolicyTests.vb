@@ -17,11 +17,37 @@ Public Class ContingencyPolicyTests
         Assert.AreEqual(before.Count, after.Tables.Count)
         For i = 0 To before.Count - 1
             Dim a = before(i).ToOutputModel(), b = after.Tables(i).ToCoreTable().ToOutputModel()
-            CollectionAssert.AreEqual(a.Values.Cast(Of Object)().ToArray(), b.Values.Cast(Of Object)().ToArray(), "Table " & i.ToString())
+            Dim expected = DirectCast(a.Values.Clone(), Object(,))
+            If CStr(expected(0, 0)) = "Odds Ratio" Then
+                'Keep the original characterization untouched. Only these accepted
+                'method/estimate labels and nonfinite presentation cells have successors.
+                Assert.AreEqual(4, a.RowCount) : Assert.AreEqual(2, a.ColumnCount)
+                Assert.AreEqual("OR", expected(1, 0))
+                expected(1, 0) = "OR (sample cross-product)"
+                Dim estimate = CDbl(expected(1, 1))
+                If Double.IsNaN(estimate) Then
+                    expected(1, 1) = "Undefined (degenerate margins)"
+                ElseIf Double.IsPositiveInfinity(estimate) Then
+                    expected(1, 1) = "Infinity"
+                End If
+                Dim oldLabel = CStr(expected(3, 0))
+                Assert.IsTrue(oldLabel.EndsWith(" (Cornfield)", StringComparison.Ordinal))
+                expected(3, 0) = oldLabel.Substring(0, oldLabel.Length - " (Cornfield)".Length) & " (Conditional mid-p (Cornfield))"
+            End If
+            CollectionAssert.AreEqual(expected.Cast(Of Object)().ToArray(), b.Values.Cast(Of Object)().ToArray(), "Table " & i.ToString())
+            For r = 0 To expected.GetLength(0) - 1
+                For c = 0 To expected.GetLength(1) - 1
+                    Dim left = expected(r, c), right = b.Values(r, c)
+                    If left IsNot Nothing Then Assert.AreEqual(left.GetType(), right.GetType(), "Boxed table cell type")
+                    If TypeOf left Is Double Then Assert.AreEqual(BitConverter.DoubleToInt64Bits(CDbl(left)), BitConverter.DoubleToInt64Bits(CDbl(right)), "Exact same-result scalar bits")
+                Next
+            Next
             Assert.AreEqual(a.RowCount, b.RowCount)
             Assert.AreEqual(a.ColumnCount, b.ColumnCount)
             Assert.AreEqual(a.HeaderTopRows, b.HeaderTopRows)
             Assert.AreEqual(a.HeaderLeftColumns, b.HeaderLeftColumns)
+            Assert.AreEqual(a.TitleRows, b.TitleRows) : Assert.AreEqual(a.FooterRows, b.FooterRows)
+            Assert.AreEqual(a.IsResultTable, b.IsResultTable)
             CollectionAssert.AreEqual(a.PvalueColumns.ToArray(), b.PvalueColumns.ToArray())
             CollectionAssert.AreEqual(a.PvalueCells.ToArray(), b.PvalueCells.ToArray())
         Next
@@ -171,6 +197,61 @@ Public Class ContingencyPolicyTests
         Dim input=ContingencyInputPolicy.FromDialog(a,b,c,d).Data
         Dim options As New TwoByTwoReportOptions With {.OddsRatio=True,.RiskRatio=True}
         SameTables(ContingencyLegacyCharacterization.TwoByTwo(input.CoreCounts,options),ContingencyReportPolicy.TwoByTwo(input,options))
+    End Sub
+
+    <DataTestMethod><DataRow("")><DataRow("sk-SK")>
+    Public Sub ConditionalReportFieldsAndBoundaryAvailabilityUseStoredResults(culture As String)
+        Dim saved = CultureInfo.CurrentCulture
+        Try
+            CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo(culture)
+            Dim counts As Integer(,) = {{12, 5, 7, 19}, {12, 5, 7, 19}, {12, 5, 7, 19}, {0, 5, 7, 19}, {12, 0, 7, 19}, {12, 5, 0, 19}}
+            Dim alpha As Double() = {0.05, 0.1, 0.075, 0.05, 0.05, 0.05}
+            'Independent exact choose-product Decimal80/120 mid-tail inversions.
+            'The established relative/log-endpoint budget remains 2e-13.
+            Dim limits As Double(,) = {{1.6283392757903494, 26.47153538803337}, {1.9998794875651183, 20.635089624670595},
+                {1.83014161064938, 22.953782965676725}, {0, 2.7980200406378124}, {6.9851861603645435, Double.PositiveInfinity}, {9.025876250257127, Double.PositiveInfinity}}
+            For i = 0 To alpha.Length - 1
+                Dim input = ContingencyInputPolicy.FromDialog(counts(i, 0), counts(i, 1), counts(i, 2), counts(i, 3)).Data
+                Dim options As New TwoByTwoReportOptions With {.Alpha = alpha(i), .OddsRatio = True, .RiskRatio = True}
+                Dim report = ContingencyReportPolicy.TwoByTwo(input, options)
+                SameTables(ContingencyLegacyCharacterization.TwoByTwo(input.CoreCounts, options), report)
+                Dim interval = report.Intervals.Single(Function(v) v.Id = "or.cornfield")
+                Assert.IsTrue(interval.Available)
+                For endpoint = 0 To 1
+                    Dim actual = If(endpoint = 0, interval.LowerLimit, interval.UpperLimit), expected = limits(i, endpoint)
+                    If expected = 0 OrElse Double.IsInfinity(expected) Then
+                        Assert.AreEqual(expected, actual)
+                    Else
+                        Assert.IsTrue(Math.Abs(Math.Log(actual / expected)) <= 0.0000000000002)
+                    End If
+                Next
+                Assert.AreEqual(BitConverter.DoubleToInt64Bits(interval.LowerLimit), BitConverter.DoubleToInt64Bits(report.Metrics.Single(Function(m) m.Name = "or.cornfield.lower").Value))
+                Assert.AreEqual(BitConverter.DoubleToInt64Bits(interval.UpperLimit), BitConverter.DoubleToInt64Bits(report.Metrics.Single(Function(m) m.Name = "or.cornfield.upper").Value))
+                Dim table = report.Tables.Single(Function(t) t.Header(0) = "Odds Ratio"), legacy = Global.BESHStatNG.Core.contingencytable.OddsRatio(input.CoreCounts, alpha(i))
+                Assert.AreEqual("OR (sample cross-product)", table.Body(0, 0))
+                Assert.AreEqual(legacy.Item2.CIlabel & " (Conditional mid-p (Cornfield))", table.Body(2, 0))
+                Assert.AreEqual(legacy.Item2.strConfidenceInterval(CIformat.LL_to_UL), table.Body(2, 1))
+                Dim forest = ContingencyForestPlot.BuildOddsRatio(report.Intervals)
+                If i < 3 Then
+                    Assert.IsTrue(forest.Available) : Assert.IsTrue(forest.Logarithmic)
+                    Dim line = forest.Series.Single(Function(s) s.Name = "Conditional mid-p (Cornfield) interval")
+                    Assert.AreEqual(BitConverter.DoubleToInt64Bits(interval.LowerLimit), BitConverter.DoubleToInt64Bits(line.XValues(0)))
+                    Assert.AreEqual(BitConverter.DoubleToInt64Bits(interval.UpperLimit), BitConverter.DoubleToInt64Bits(line.XValues(3)))
+                    Assert.IsTrue(forest.Series.Any(Function(s) s.Name = "Null ratio = 1"))
+                Else
+                    Assert.IsFalse(forest.Available, "Zero/infinite ratio endpoints cannot acquire finite log-axis bars.")
+                    Assert.IsFalse(report.Intervals.Single(Function(v) v.Id = "or.woolf").Available)
+                    If i = 3 Then
+                        Assert.IsInstanceOfType(table.Body(0, 1), GetType(Double)) : Assert.AreEqual(0.0, CDbl(table.Body(0, 1)))
+                    Else
+                        Assert.AreEqual("Infinity", table.Body(0, 1))
+                        Assert.IsTrue(Double.IsPositiveInfinity(interval.Estimate), "Typed infinity is retained behind its presentation label.")
+                    End If
+                End If
+            Next
+        Finally
+            CultureInfo.CurrentCulture = saved
+        End Try
     End Sub
 
     <TestMethod>

@@ -22,7 +22,7 @@ Median survival and its Brookmeyer-Crowley interval are always requested by the
 Windows dialog. Detailed tables, equality of medians and fixed-time comparisons are
 separate options. Equality of medians requires multiple groups; fixed-time comparison
 requires exactly two. The two-group wrapper retains a heading-only fixed-time table
-when that calculation is unchecked. Output remains tables followed by the Excel plot.
+when that calculation is unchecked. The completed output places tables above the Excel plot.
 Plot CI and legend default on, title display off, and X-axis units to days. Alpha
 starts from the application preference (otherwise .05).
 
@@ -30,9 +30,28 @@ Enter binary status explicitly: the existing GUI integer conversion can round
 fractional values, while worksheet helpers can truncate them. These permissive legacy
 conversions are not supported event coding. Portable diagnostics identify such values
 without introducing a new Windows refusal. Undefined medians/limits remain undefined.
-The existing plot-data implementation can fail when no observation is censored, and
-its censor-count axis can omit a group without censoring. These limitations have not
-been corrected or native-verified in this extraction.
+Plot data retain one censor-count entry per group, including zero, so an all-events
+group can be prepared without inventing censor observations. With no censors, its
+marker series has no assigned values. Native chart rendering remains an owner check.
+
+Survival curves start at the synthetic origin `(0,1)` and retain each pre/post-event
+step at its actual time, including time zero and repeated times. Confidence-limit
+coordinates align with their survival-time slots; an extra input-time entry does
+not create an unmatched trailing zero vertex. A censor tied with one or more events
+is marked at that group's **post-event** survival probability. For example, times
+`[0.5,1,1,2]` with status `[1,1,0,0]` give censor marks `(1,0.5)` and `(2,0.5)`.
+No observation or physical worksheet-row identity is inferred from a chart slot.
+
+After destination checks and overwrite consent, the dialog creates its provisional
+chart before writing tables, then moves that same chart below the completed report
+with 24-point spacing and its original dimensions. Decline creates no chart.
+Cancellation or a report failure removes only the owned provisional chart; any
+already written report cells are not described as an atomic rollback. A chart-only
+failure retains valid tables and reports that the chart was unavailable. Existing
+charts are preserved. A source change while calculation/output preparation is in
+progress requires a fresh run. New Worksheet uses the selected data workbook;
+New Workbook does not consult the disabled output reference. An explicit range
+retains its selected workbook and sheet, even when another workbook becomes active.
 
 
 ---
@@ -474,4 +493,14 @@ When confidence limits are enabled, the visible semantic caption identifies poin
 
 ## Scientific reconciliation and fit lifecycle
 
-Risk sets are counted before each distinct event time; product-limit steps and nonterminal Greenwood/log-log intervals must be matched to the actual event/censor convention and source order. Median intervals retain the existing Brookmeyer–Crowley inversion and unavailable quantile behavior. The all-events terminal step has survival zero; the existing terminal SE/interval zero convention is retained, with undefined raw Greenwood/log-log limits recorded as an unresolved policy distinction. Scientific event steps, pointwise intervals and logrank score/covariance are distinct from chart step duplication, time-zero vertices, censor marks, padding and axes. The latter presentation cases remain separately assigned; no chart geometry or activation is changed by this reconciliation.
+Risk sets are counted before each distinct event time and include censors at that
+time. Product-limit steps and nonterminal Greenwood/log-log intervals use the actual
+event/censor convention and source order. Median intervals retain the existing
+Brookmeyer–Crowley inversion and unavailable quantile behavior. The all-events
+terminal step has survival zero; the existing terminal SE/interval zero convention
+is retained, with undefined raw Greenwood/log-log limits recorded as an unresolved
+policy distinction. A missing confidence limit is unavailable; it must not be read
+as a fabricated zero/one bound or extrapolated beyond the available curve. The
+censor-position and aligned-vertex corrections do not redefine these inferential
+limits or the log-rank calculation. Historical malformed-array exception captures
+and old padding expectations remain retained evidence.

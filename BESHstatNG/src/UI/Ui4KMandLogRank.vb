@@ -137,30 +137,62 @@ Public Class Ui4KMandLogRank
                 .EqualityOfMedians = Me.ckBCtest.Checked, .FixedTimeComparison = Me.ckCSCatFTP.Checked,
                 .OutputTarget = If(Me.optWorkbook.Checked, SurvivalOutputTarget.NewWorkbook,
                     If(Me.optWorksheet.Checked, SurvivalOutputTarget.NewWorksheet, SurvivalOutputTarget.SelectedRange))})
-        Dim LRKM = intent.ExecuteAcquiredRecords(SurvD)
-        Dim report = SurvivalReportPolicy.Compose(intent, LRKM.wrapResults())
-        Dim res = report.LegacyTables()
-
-        'Dump outputs
         checkpoint()
-        WriteRes = GetResultWriter() 'pass just table from the main test output
-        Dim rr = New ProcessListofResultTables(res)
-        Dim totrows As Integer = rr.TotRows + res.Count - 1 'one blank row as a separator
-        Dim totcols As Integer = rr.TotCols
-        If AreaCheck(WriteRes.RowID, WriteRes.ColID, totrows, totcols, WriteRes.ws) Then
-            If MsgBox("Output range not empty! Overwrite?", vbYesNo + vbExclamation, "Overwrite?") = vbNo Then
-                Exit Sub
-            End If
-        End If
-
-        rr.writeToSheet(WriteRes, True)
-
-        Dim strTitle = If(Me.ckDisplayTitle.Checked, Me.tbTitleText.Text, String.Empty)
-        Dim plot = SurvivalReportPolicy.Plot(LRKM, alphaValue, New SurvivalOptions With {.Alpha = alphaValue,
-            .PlotConfidenceIntervals = Me.ckPlotCI.Checked, .ShowLegend = Me.ckShowLegend.Checked,
-            .DisplayTitle = Me.ckDisplayTitle.Checked, .Title = strTitle, .XUnits = Me.cbXunits.Text})
-        graphics.KaplanMeierPlotExcel.Plot(plot.ToCoreData(), WriteRes.ws, plot.Options.PlotConfidenceIntervals,
-            plot.Options.ShowLegend, strTitle, plot.Options.XUnits)
+        Dim outputKind = If(Me.optWorkbook.Checked, 2, If(Me.optWorksheet.Checked, 1, 0))
+        Dim outputSelection = If(outputKind = 0, Me.RefEditOutput.Address, Nothing)
+        Dim outputAddress = If(outputKind = 0, Me.RefEditOutput.OutputAddress(), Nothing)
+        Dim outputContext = If(outputKind = 0, DirectCast(Me.RefEditOutput.ExcelWorkBook, Object), Nothing)
+        Dim sourceSheet = DirectCast(Me.RefEdit1_SurvivalTime.ResolveInputRange().Worksheet, Worksheet)
+        Using session = StatisticalOutputSession.Capture(sourceSheet, outputKind, outputAddress, outputContext,
+            Function()
+                If Me.IsDisposed Then Return False
+                checkpoint()
+                Return outputKind = If(Me.optWorkbook.Checked, 2, If(Me.optWorksheet.Checked, 1, 0)) AndAlso
+                    (outputKind <> 0 OrElse (Me.RefEditOutput.Address = outputSelection AndAlso
+                        Object.ReferenceEquals(outputContext, Me.RefEditOutput.ExcelWorkBook)))
+            End Function)
+            WindowsSurvivalWorkflowAdapter.BindSourceRows(SurvD, intent.Input.Time.RowIds)
+            Dim LRKM = intent.ExecuteAcquiredRecords(SurvD)
+            Dim report = SurvivalReportPolicy.Compose(intent, LRKM.wrapResults())
+            Dim res = report.LegacyTables()
+            Dim rr = New ProcessListofResultTables(res)
+            Dim totrows As Integer = rr.TotRows + res.Count - 1 'one blank row as a separator
+            Dim totcols As Integer = rr.TotCols
+            Dim strTitle = If(Me.ckDisplayTitle.Checked, Me.tbTitleText.Text, String.Empty)
+            Dim plot = SurvivalReportPolicy.Plot(LRKM, alphaValue, New SurvivalOptions With {.Alpha = alphaValue,
+                .PlotConfidenceIntervals = Me.ckPlotCI.Checked, .ShowLegend = Me.ckShowLegend.Checked,
+                .DisplayTitle = Me.ckDisplayTitle.Checked, .Title = strTitle, .XUnits = Me.cbXunits.Text})
+            session.EnsureCurrent()
+            session.FreezeInput()
+            WriteRes = session.AcquireWriter()
+            Dim outputRow = WriteRes.RowID, outputColumn = WriteRes.ColID
+            Dim originalWidth As Double, originalHeight As Double
+            Dim create As Func(Of Shape) = Function()
+                Dim owned = graphics.KaplanMeierPlotExcel.CreateKaplanMeierPlot(plot.ToCoreData(), WriteRes.ws,
+                    plot.Options.PlotConfidenceIntervals, plot.Options.ShowLegend, strTitle, plot.Options.XUnits)
+                Try
+                    originalWidth = owned.Width : originalHeight = owned.Height
+                    Return owned
+                Catch failure As Exception
+                    Try : owned.Delete() : Catch cleanup As Exception : failure.Data("OwnedChartCleanupFailure") = cleanup : End Try
+                    Throw
+                End Try
+            End Function
+            Dim approved As Func(Of Boolean) = Function() Not AreaCheck(outputRow, outputColumn, totrows, totcols, WriteRes.ws) OrElse
+                MsgBox("Output range not empty! Overwrite?", vbYesNo + vbExclamation, "Overwrite?") = vbYes
+            Dim move As Action(Of Shape, Double) = Sub(owned, top)
+                If owned.Width <> originalWidth Then owned.Width = originalWidth
+                If owned.Height <> originalHeight Then owned.Height = originalHeight
+                owned.Left = CSng(WriteRes.ws.Cells(outputRow, outputColumn).Left)
+                owned.Top = CSng(top)
+            End Sub
+            'Reuse the existing chart-first ownership policy. No collection lookup or redraw.
+            MannWhitneyChartOutput.Execute(approved, create, Sub() rr.writeToSheet(WriteRes, True), Nothing,
+                Function() CDbl(WriteRes.ws.Cells(WriteRes.RowID + 1, outputColumn).Top), move, Sub(owned) owned.Delete(),
+                Function() session.Guard.Checkpoint(),
+                Sub(failure) MsgBox("The Kaplan-Meier chart could not be completed. Numerical tables were written." & Environment.NewLine & failure.Message,
+                                   vbExclamation, AppGlobals.gsAPP_TITLE))
+        End Using
     End Sub
 
     Private Function getData(ByRef strErr As String, ByRef checkpoint As System.Action,

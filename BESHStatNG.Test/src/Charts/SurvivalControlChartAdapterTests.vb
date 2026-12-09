@@ -34,7 +34,9 @@ End Function
 <TestMethod> Public Sub ShippingILConsumesKMAndCoxAtOriginalPhases()
 Dim km=GetType(graphics.KaplanMeierPlotExcel).GetMethods().Where(Function(m) m.Name="Plot").ToArray()
 Dim payload=km.Single(Function(m) m.GetParameters()(0).ParameterType Is GetType(Global.BESHStatNG.Core.survival.KaplanMeierPlotData))
-Dim methods=Calls(payload)
+Dim factoryKm=GetType(graphics.KaplanMeierPlotExcel).GetMethod("CreateKaplanMeierPlot",BindingFlags.Static Or BindingFlags.NonPublic)
+Assert.IsTrue(Calls(payload).Any(Function(m) m.Equals(factoryKm)))
+Dim methods=Calls(factoryKm)
 For Each name In New String(){"Survival","Censor","Confidence"}
 Assert.IsTrue(methods.Any(Function(m) m.DeclaringType Is GetType(KaplanMeierSeriesGeometry) AndAlso m.Name=name))
 Next
@@ -52,6 +54,18 @@ For Each name In New String(){"Validate","Axis","Snapshot"}
 Assert.IsTrue(cox.Any(Function(m) m.DeclaringType Is GetType(CoxCurveGeometry) AndAlso m.Name=name))
 Next
 Assert.AreEqual(2,cox.Where(Function(m) m.DeclaringType Is GetType(CoxCurveGeometry) AndAlso m.Name="Snapshot").Count())
+End Sub
+<TestMethod> Public Sub ShippingKaplanMeierUsesPinnedDestinationAndChartFirstOwnership()
+Dim run=GetType(Ui4KMandLogRank).GetMethod("RunKM",BindingFlags.Instance Or BindingFlags.NonPublic),callsRun=Calls(run)
+Assert.IsTrue(callsRun.Any(Function(m) m.DeclaringType Is GetType(StatisticalOutputSession) AndAlso m.Name="Capture"))
+Assert.IsTrue(callsRun.Any(Function(m) m.DeclaringType Is GetType(StatisticalOutputSession) AndAlso m.Name="FreezeInput"))
+Assert.IsTrue(callsRun.Any(Function(m) m.DeclaringType Is GetType(StatisticalOutputSession) AndAlso m.Name="AcquireWriter"))
+Assert.IsTrue(callsRun.Any(Function(m) m.DeclaringType Is GetType(MannWhitneyChartOutput) AndAlso m.Name="Execute"))
+Assert.IsTrue(callsRun.Any(Function(m) m.DeclaringType Is GetType(WindowsSurvivalWorkflowAdapter) AndAlso m.Name="BindSourceRows"))
+Dim flags=BindingFlags.Instance Or BindingFlags.Public Or BindingFlags.NonPublic
+Dim destinationClosures=GetType(Ui4KMandLogRank).GetNestedTypes(BindingFlags.NonPublic).Where(Function(t) t.GetFields(flags).Any(Function(f) f.Name.Contains("outputContext"))).ToArray()
+Assert.AreEqual(1,destinationClosures.Length,"Identify the actual output-owner callback by its captured context.")
+Assert.IsTrue(destinationClosures(0).GetMethods(flags).Where(Function(m) m.GetMethodBody() IsNot Nothing).Any(Function(m) Calls(m).Any(Function(c) c.DeclaringType Is GetType(Object) AndAlso c.Name="ReferenceEquals")))
 End Sub
 <TestMethod> Public Sub ActualSharedSpcPreparationAndBlankMarshalling()
 Dim host=GetType(graphics.SpcControlChartExcel),flags=BindingFlags.Static Or BindingFlags.Public Or BindingFlags.NonPublic

@@ -187,9 +187,21 @@ Public Class SurvivalWorkflowWorkflowTests
         Dim key = "KM|Logrank|" & scenario, intent = SurvivalWorkflowRequests.Km(key), model = intent.Execute()
         Dim options As New SurvivalOptions With {.Alpha = intent.Options.Alpha, .PlotConfidenceIntervals = False, .ShowLegend = False, .DisplayTitle = True, .Title = "Custom title", .XUnits = "years"}
         If scenario = "events" Then
-            Assert.ThrowsException(Of InvalidOperationException)(Function() model.GetKaplanMeierPlotData(intent.Options.Alpha))
-            Assert.ThrowsException(Of InvalidOperationException)(Function() SurvivalReportPolicy.Plot(model, intent.Options.Alpha, options))
-            Return
+            'Accepted censor-axis preparation supports zero censors. Keep the
+            'original all-events input, now with full step/risk-set assertions.
+            Dim allEvents = model.GetKaplanMeierPlotData(intent.Options.Alpha)
+            CollectionAssert.AreEqual({0}, allEvents.CensoredCountByGroup)
+            Dim orderedTimes = intent.Input.Time.Values.OrderBy(Function(t) t).ToArray()
+            Assert.AreEqual(2 * orderedTimes.Length, allEvents.SurvivalTime.Length)
+            Assert.AreEqual(allEvents.SurvivalTime.Length, allEvents.SurvivalProbability.GetLength(0))
+            For i = 0 To orderedTimes.Length - 1
+                Assert.AreEqual(orderedTimes(i), allEvents.SurvivalTime(2 * i))
+                Assert.AreEqual(orderedTimes(i), allEvents.SurvivalTime(2 * i + 1))
+                Assert.AreEqual(CDbl(orderedTimes.Length - i) / orderedTimes.Length, allEvents.SurvivalProbability(2 * i, 0), 0.000000000001)
+                Assert.AreEqual(CDbl(orderedTimes.Length - i - 1) / orderedTimes.Length, allEvents.SurvivalProbability(2 * i + 1, 0), 0.000000000001)
+            Next
+            Dim censor = KaplanMeierSeriesGeometry.Censor(allEvents, 0)
+            Assert.IsFalse(censor.AssignValues) : CollectionAssert.AreEqual({-2}, censor.XSourceSlots)
         End If
         Dim payload = SurvivalReportPolicy.Plot(model, intent.Options.Alpha, options)
         Dim expected As New List(Of String), actual As New List(Of String)
@@ -214,6 +226,50 @@ Public Class SurvivalWorkflowWorkflowTests
                 last = value
             Next
         Next
+    End Sub
+
+    <DataTestMethod><DataRow("")><DataRow("sk-SK")>
+    Public Sub TiedCensorPlotTransportPreservesGroupAndPhysicalRows(culture As String)
+        Dim saved = CultureInfo.CurrentCulture
+        Try
+            CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo(culture)
+            Dim ids As Integer() = {101, 107, 113, 127, 139, 151, 163, 179}
+            Dim input As New SurvivalInput(New RegressionVector("time", {0.5, 1, 1, 2, 0, 1, 1, 2}, ids),
+                New RegressionVector("status", {1.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 1.0}, ids),
+                New SurvivalLabels("group", {"Žluťoučký", "Žluťoučký", "Žluťoučký", "Žluťoučký", "a", "a", "a", "a"}, ids))
+            Dim intent As New SurvivalWorkflowIntent(SurvivalAnalysisMode.KaplanMeier, input,
+                New SurvivalOptions With {.MedianConfidenceInterval = False, .DetailedTable = False, .EqualityOfMedians = False, .FixedTimeComparison = False})
+            Assert.IsTrue(intent.Validation.IsValid)
+            Dim records = SurvivalWorkflowPolicy.CreateRecords(input, SurvivalAnalysisMode.KaplanMeier)
+            CollectionAssert.AreEqual(ids, records.Select(Function(r) r.Index).ToArray())
+            Dim model = intent.Execute(), core = model.GetKaplanMeierPlotData(), payload = SurvivalReportPolicy.Plot(model, 0.05, intent.Options), projected = payload.ToCoreData()
+            Dim raw = PortableOutputCodec.WriteKaplanMeier(core), restored = PortableOutputCodec.ReadKaplanMeier(raw)
+            Assert.AreEqual(raw, PortableOutputCodec.WriteKaplanMeier(projected), "Same prepared Core data through Common, including types/Unicode/axis order.")
+            Assert.AreEqual(raw, PortableOutputCodec.WriteKaplanMeier(restored))
+            CollectionAssert.AreEqual({"Žluťoučký", "a"}, core.GroupLabels)
+            CollectionAssert.AreEqual({2, 2}, core.CensoredCountByGroup)
+            Assert.AreEqual(0.5, core.CensorMarkerProbability(0, 0), 0.000000000001)
+            Assert.AreEqual(0.5, core.CensorMarkerProbability(1, 0), 0.000000000001)
+            Assert.AreEqual(1.0, core.CensorMarkerProbability(0, 1))
+            Assert.AreEqual(2.0 / 3.0, core.CensorMarkerProbability(1, 1), 0.000000000001)
+            For g = 0 To 1
+                Dim markers = KaplanMeierSeriesGeometry.Censor(core, g), other = KaplanMeierSeriesGeometry.Censor(restored, g)
+                CollectionAssert.AreEqual(markers.XValues, other.XValues) : CollectionAssert.AreEqual(markers.YValues, other.YValues)
+                CollectionAssert.AreEqual({0, 1}, markers.XSourceSlots)
+                For i = 0 To 1
+                    Assert.AreEqual(BitConverter.DoubleToInt64Bits(core.CensorMarkerProbability(i, g)), BitConverter.DoubleToInt64Bits(other.YValues(i)))
+                Next
+            Next
+            CollectionAssert.AreEqual(ids, input.Time.RowIds)
+            Dim destination = Environment.GetEnvironmentVariable("BESH_TYPED_CAPTURE")
+            If Not String.IsNullOrEmpty(destination) Then
+                Dim folder = Path.Combine(destination, If(GetType(Object).Assembly.GetName().Name = "mscorlib", "net48", "net10"))
+                Directory.CreateDirectory(folder)
+                File.WriteAllText(Path.Combine(folder, "kaplan-meier-tied-censor-prospective-v1-" & If(culture = "", "invariant", culture) & ".json"), raw, New System.Text.UTF8Encoding(False))
+            End If
+        Finally
+            CultureInfo.CurrentCulture = saved
+        End Try
     End Sub
 
     <TestMethod>
