@@ -84551,7 +84551,7 @@
     ]
   },
   "report_geometry_precision": {
-    "status": "IN_PROGRESS_OWNER_REVIEW_PENDING",
+    "status": "IMPLEMENTED_SOFTWARE_REVIEW_PENDING",
     "authority": "04A.86 authorized 9 December 2026; no acceptance or later batch authorization",
     "architecture": "docs/architecture/report-geometry-precision.md",
     "contracts": [
@@ -84572,6 +84572,15 @@
     "owner_proposals": [
       "Optional MCP pagination with full ordered comparisons/common scale/consent/owned cleanup; not implemented"
     ],
-    "native": "NOT_RUN; existing stopped48/71/81/82 and release restrictions remain"
+    "native": "NOT_RUN; existing stopped48/71/81/82 and release restrictions remain",
+    "managed_census": {
+      "total": 27964,
+      "passed": 27780,
+      "retained_failed": 184,
+      "new_passing": 100,
+      "assigned30_passing": 30,
+      "missing_retired_skipped": 0
+    },
+    "source_to_help_crosswalk": "docs/architecture/report-geometry-precision.md"
   }
 }

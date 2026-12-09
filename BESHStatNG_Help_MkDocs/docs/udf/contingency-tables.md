@@ -345,8 +345,9 @@ Degenerate margins, including an empty table, give an undefined sample
 estimate and an explicitly uninformative conditional interval from zero
 to infinity. The Woolf interval is unavailable when cells are not positive.
 
-Reports name the sample cross-product estimate and conditional mid-p method
-explicitly. Rounded confidence-interval text follows the display culture;
+Reports use `OR (sample cross-product)` and
+`Conditional mid-p (Cornfield)` labels explicitly.
+Rounded confidence-interval text follows the display culture;
 the separate typed endpoint values remain authoritative. Infinity and
 undefined estimates receive truthful text without changing stored nonfinite
 values. A log-axis forest row requiring nonpositive or nonfinite coordinates

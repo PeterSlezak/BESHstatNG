@@ -74,3 +74,45 @@ remains P=NO, N1=NO GO, N2=NO, C2 UNMET, C3 UNAPPROVED/NOT_GOLDEN,
 S0/S1 UNPROVEN, S2 DENY, MayRunNative=False, N1/N2 NOT_RELEASED_NOT_EXECUTED.
 Native Excel/COM/UIA, actual browser/WASM, Mac/Online, trim/AOT execution,
 signing, installation and release require their own authority and observations.
+
+
+## Model report precision and actual trace meaning
+
+The named normal-Z report/query paths use the existing Core complementary error
+function directly for the same two-sided law, `erfc(abs(z)/sqrt(2))`. This avoids
+cancellation at ordinary tiny tails and double-rounding of a subnormal half-tail.
+For example z=38.5 has a two-sided probability rounding to one binary64 quantum;
+doubling an already underflowed one-sided value loses it. Undefined statistics
+remain undefined; genuine mathematical/representational underflow is separate.
+The existing finite-domain, SE and inference-availability guards are retained.
+This changes p presentation precision, not the fitted model or its calibration.
+
+Only logit-linked Binomial exponentiated coefficients have the odds-ratio label.
+Other Binomial links retain the same exponentiated numeric body with an explicit
+`exp(coefficient)` heading and link-scale explanation. The UDF GLM summary already
+reports raw coefficient/SE/Z/p/CI columns and keeps that contract.
+
+Ordinary GLM iteration rows distinguish unweighted deviance from absolute
+weighted-objective deviance change; its pseudo-R-squared label states a deviance
+ratio. Inherited NB2's actual one-column selected-profile trace retains every
+numeric cell and names alpha, **unweighted log likelihood at the selected
+profile**, and maximum joint score. It does not claim that the stored unweighted
+trace likelihood is the separately qualified weighted fitting objective. Empty
+evaluation-count header columns are removed. NB2 nonunit IC/LR/GOF qualifications,
+AICc unavailability and NONSHIPPING policy remain open.
+
+| Area | Owning source | Authored Help authority |
+|---|---|---|
+| ANOVA and plan clauses | Core `Parametric.vb`; Common output/presentation/Office plans | `methods/one-way-anova.md` |
+| Cornfield estimate/CI projection | Common `ContingencyReportPolicy.vb`, stored Core conditional interval | `methods/2x2-table.md`, `_meta/udf_numerical_notes.yml` |
+| KM curve/row/owned-chart route | Core `Survival.vb`, Common survival policy, Windows survival adapter/form/renderer | `methods/kaplan-meier-plot.md`, authored UDF notes |
+| Distribution/RM precision | Existing studentized-range engine and numeric preparation; Windows boxed adapter | `DistributionUDFs.vb` XML, authored UDF notes, RM ANOVA page |
+| GLM/NB2/Z report meaning | `GLM.vb`, `LMresult.vb`, named Common report preparations, GEE LSM query | GLM method page, authored UDF notes |
+
+The final software evidence includes exact runtime-qualified before/after case
+mapping, named field/geometry ledgers, direct-law references, same-object transport,
+actual managed host commands and passive readers. No original capture is promoted
+to a scientific golden and no test execution is retired or duplicated in totals.
+The independent historical audit was located during the final authority crosscheck;
+its exact relevant text/hash and late-read timing are recorded honestly. Its dated
+five-to-six table interpretation is resolved by actual table and row identities.

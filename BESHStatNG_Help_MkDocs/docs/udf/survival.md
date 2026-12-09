@@ -432,6 +432,18 @@ group, time, at risk, survival, SE, lower confidence limit, upper confidence lim
 
 ### Notes
 
+Compute the Kaplan-Meier survival curve for the whole sample when group is
+omitted, or separately for each supplied group. Time and status must be
+single-column ranges, with nonnegative times and status coded 1=event,
+0=censored. An optional group range must have the same number of rows.
+Rows with missing/non-numeric time or invalid status are ignored; when
+groups are supplied, blank group IDs are ignored.
+
+The returned table has no header row and seven columns: Group ID, Time,
+At risk, S(t), SE(S(t)), Lower confidence limit, Upper confidence limit.
+Each row describes an event/censoring time for its group. Confidence level
+is one minus the selected two-sided alpha.
+
 The Kaplan-Meier table reports pointwise survival uncertainty. At ordinary
 nonterminal survival levels, standard errors use Greenwood's sum and the
 confidence limits use the log-log transformation. Terminal survival zero
