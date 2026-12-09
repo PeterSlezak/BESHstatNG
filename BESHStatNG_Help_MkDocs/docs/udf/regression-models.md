@@ -400,7 +400,8 @@ Rows must align with `y`, `clusterId`, and the optional time, offset, and weight
 Observations with the same identifier are treated as belonging to the same marginal-response cluster.
 The identifier may be numeric or text.
 - **time** — Optional within-cluster ordering variable (single column).
-When supplied, observations are ordered within each cluster by this variable before fitting.
+GUI/UDF geeData import orders observations within each cluster by this variable before the Core setter. Direct Core/Common requests retain setter occurrence.
+Weighted AR uses observed occurrence adjacency rather than numeric gaps; Toeplitz/Unstructured use their sorted global effective label slots/pairs.
 When omitted, the current row order within each cluster is used.
 - **varNames** — Optional raw predictor names supplied as a comma-separated list or as a one-row/one-column range.
 These names are used by the formula parser and by the returned coefficient table.
@@ -420,19 +421,20 @@ Accepted values include `independence` (default), `exchangeable`, `autoregressiv
 The working structure affects efficiency and covariance estimation but not the interpretation of the mean model itself.
 - **stdErrType** — Covariance estimator used for coefficient standard errors.
 Accepted values are `robust` (default), `naive`, and `bias reduced`.
-The robust option returns the sandwich covariance
+With omitted or unit weights the robust option returns the sandwich covariance
 `B^{-1} C B^{-1}`,
-while the naive option returns the model-based covariance
+while the default unweighted naive option returns the model-based covariance
 `φ B^{-1}`.
 - **offset** — Optional numeric offset vector (single column).
 The offset enters additively on the link scale:
 `η_ij = β_0 + x_ij'β + o_ij`.
 Under a log link this is commonly used for log-exposure or log-person-time adjustment.
 - **weights** — Optional nonnegative case weights (single column), retained in response-row order.
-The current GEE fit, independence reference, scale and QIC do not use these weights.
-Post-fit classification may use them; the worksheet residual query is unweighted.
+Finite positive case weights enter the score as D' V^-1 W (y-mu); zero-weight rows are excluded before design and cluster construction.
+Nonunit weights use the right-weight estimating equations and admitted per-structure association laws for all five built-in working structures. Inspect current root, domain, conditioning and resource diagnostics; implementation is not a universal convergence/inference guarantee. Weighted QIC/QICu are unavailable. Classification uses case weights separately; residual queries default to raw unweighted definitions.
 - **formula** — Optional right-hand-side formula used to expand the raw predictor matrix before fitting.
 If omitted or blank, all raw predictor columns are included as continuous main effects.
+Use RHS `0 + A` or `A - 1` for no intercept, and `1` for an intercept-only model.
 Formula expansion can create transformed terms, continuous-continuous interactions, categorical indicators, categorical-continuous interactions, and categorical-categorical interactions while preserving a consistent design for prediction.
 - **formulaAddressing** — Formula-addressing mode: `relative` (default), `absolute`, or `names`.
 This controls whether formula tokens refer to columns by relative worksheet letters, absolute worksheet letters, or supplied variable names.
@@ -446,7 +448,7 @@ This affects inferential reporting only and does not change the fitted coefficie
 - **useP** — Optional logical flag controlling the denominator adjustments used in scale and association-parameter updates.
 When TRUE, the fitting routine applies parameter-count adjustments analogous to small-sample corrections used in some GEE software.
 - **startParams** — Optional starting values for the mean-model coefficients, supplied as a one-row/one-column range or a comma/space-separated text list.
-The intercept starting value must be first, followed by the predictor coefficients in the expanded design-matrix order.
+When included, the intercept starting value is first; otherwise supply only predictor coefficients in expanded design order.
 
 ### Returns
 
@@ -456,21 +458,61 @@ The handle can be passed to the associated summary, diagnostics, residual, predi
 ### Notes
 
 This function fits the population-averaged model defined by
-`g(μ_ij)=β_0+x_ij'β+o_ij`
-together with the estimating equations
+`g(μ_ij)=X_effective,ij β+o_ij`, with one automatic intercept only when requested,
+together with the default omitted/unit-weight estimating equations
 `Σ_i D_i'V_i^{-1}(y_i-μ_i)=0`.
 The family determines `A_i`, the working-correlation structure determines `R_i(α)`, and the selected covariance type determines how standard errors are reported.
 
-Estimation alternates between updating the mean coefficients using a Fisher-scoring-style linear solve
+Omitted/unit-weight estimation alternates between updating the mean coefficients using a Fisher-scoring-style linear solve
 and updating the working association parameters from the current standardized residual pattern.
-Convergence is judged from the largest absolute or relative coefficient change across iterations.
+Omitted/unit-weight fits retain the existing coefficient-change convergence policy.
+Weighted Exchangeable additionally certifies the current score and raw association moment. Its specified Independence or explicit coefficient start with rho0 is primary; a certified primary root is retained.
+Only a classified numerical failure or absent primary certificate permits a bounded safeguarded coupled fallback using declared seeds and the remaining requested controls. The first certified root wins; QL and oracle proximity do not choose a root.
+Multiple valid roots can exist. Inspect the actual route, stop reason and nonconvergence diagnostics; a finite budget does not guarantee convergence or uniqueness.
+The nonunit automatic independence-reference stage first uses at most 128 scoring attempts, then strict normalized-score Jacobian fallback only with remaining controls.
+For automatic nonunit starts above 2048 effective rows, a GEE-only nondense family-start/weighted-projection candidate route bypasses the inherited auxiliary GLM n-by-n offset temporary exceeding 32 MiB per array.
+Projection candidates use the actual p-column design and subtract offset once; only the existing stationary weighted Independence certificate makes a start usable. A seed pseudoinverse does not substitute for strict main/inference solves. Ordinary GLM and omitted/unit resources/seed chronology are unchanged.
+A valid explicit nonunit coefficient start is used directly without an unused stationary Independence prerequisite, since weighted QIC/QICu are unavailable.
+Weighted Exchangeable bounds auxiliary GLM seed Maxiter to 383 and reference attempts to 384; these are separate from the main 128-primary plus four 64-attempt fallback budget sharing the requested Maxiter+1 allowance.
+Lower requested controls remain effective. Weighted Independence retains its existing requested reference allowance. A failed/cancelled seed stage publishes no trial mean or independence covariance, while an accepted main fit retains its established partial-output policy.
+
+For nonunit case weights define `K_i = D_i' V0_i^{-1} W_i`,
+`B = sum_i K_i D_i`, and `s_i = K_i (y_i-mu_i)`, where V0 omits the common scale.
+The coefficient score is `sum_i s_i = 0`; B need not be symmetric.
+Robust covariance is `B^{-1} (sum_i s_i s_i') B^{-T}`.
+Model-based covariance assumes actual residual covariance `Sigma_i = phi V0_i` and is
+`B^{-1} (sum_i K_i Sigma_i K_i') B^{-T}`; it is not the frequency-weight naive inverse.
+Bias reduction solves `(I-D_i B^{-1} K_i) a_i = y_i-mu_i` before forming adjusted cluster scores.
+A failed/rank-deficient inference solve is unavailable; no ridge covariance is manufactured.
+Nonunit weights support all five built-in structures subject to their domain, root, conditioning and resource availability rules. Finite original-weight QL is available;
+weighted QIC/QICu are unavailable and their diagnostic values are NaN. Compare weighted QL only with identical retained rows, weights, family primitive/additive constants and scale convention.
+Weighted bias reduction evaluates the same general leverage law stably: t_i=(sum other-cluster B_j)^{-1} K_i r_i and a_i=r_i+D_i t_i, with covariance from the scaled influence Gram.
+Strict general leverage/other-cluster solves and reconstructed residual checks remain required. Two tested nonconverged Binomial-Log predictor-only Exchangeable states have unavailable MD under this guard; no all-cases MD guarantee is made.
+Weighted bias reduction remains unavailable above 1024 effective rows per cluster or when its solves are unreliable; already completed raw model/robust covariance remains distinct from this later failure.
+The fitted GEE forces Pearson scale for all families. EstimateScale(False) and residual-specific fixed-family/no-scale routes can use 1 instead and must not be confused with the fitted covariance scale.
+Weighted AR(1) uses effective observed occurrence positions, ignoring numeric label gaps/repeats; WCORR uses position=1..maximum cluster length.
+Toeplitz uses global sorted distinct effective label-slot lag, and Unstructured uses those label pairs; without time, synthesized positions provide labels.
+Repeated mapped labels within a weighted Toeplitz/Unstructured cluster and unidentified required pairs/lags are precise prefit refusals. Sparse UseP cell handling and raw/effective identity-shrink matrices are explicit diagnostics.
+AR/Toeplitz/Unstructured use a coupled primary from the elected mean start and raw association zero; only a failed or uncertified primary permits declared deterministic fallback, and the first certified root wins.
+Only exact Gaussian-Identity full-structure fits still uncertified after all four declared coupled routes may try conditional-mean elimination, beta(a)=B(a)^{-1}c(a), then the unchanged raw association equations.
+Its zero/latest-association seeds use only remaining shared attempts/evaluations/work and still require the original full score/moment/scaled-Jacobian certificate. Cancellation, interruption or exhausted controls never start this extra route; previously certified results return before it.
+Their bounded coupled primary/fallback shares at most 256 main attempts within requested controls, with a separate 256 automatic seed/reference bound; total unknowns at most 128, T/UN global slots at most 128 and physical pairs at most 2^20. A published algebra-work proxy is not CPU time, exact flops or overall fit cost.
+Dense AR WCORR above 1024 positions is unavailable without erasing other valid analytic fit fields; default/unit labels and numerical routes remain unchanged.
+Automatic nonunit initialization requires an interior stationary Independence reference under the existing numerical guards.
+Such a reference may not exist, for example when a Binomial Identity likelihood has its optimum on a mean boundary.
+Failure to establish this reference does not establish correlated-model infeasibility or universal lack of support for the family/link.
+Failed initialization returns an explanation and registers no fitted handle. A valid explicit start does not guarantee a completed correlated fit.
+Multiple roots, data-dependent numerical noncompletion and guarded inference unavailability remain possible; a finite covariance alone is not a convergence certificate.
 
 The returned coefficients are marginal, not cluster-specific.
 For example, under a Binomial-logit GEE, exponentiating a slope yields a marginal odds ratio;
 under a log link, exponentiating a slope yields a multiplicative effect on the marginal mean.
 
-Rows containing invalid or non-finite values in the response, predictors, time variable, offset, or weights are removed before fitting.
+Acquisition excludes rows with missing, nonnumeric or non-finite required values rather than imputing them.
+Negative finite case weights are rejected. Zero-weight rows are excluded before categorical coding and effective cluster construction.
 Clusters are then sorted internally, and observations within each cluster are ordered by the supplied time variable when one is provided.
+The saved typed admission summary reports original admitted rows before zero-weight exclusion, effective rows/clusters and case-weight sum. Core diagnostics separately name the rows supplied to its setter.
+TESTS and qualified SUMMARY outputs expose these distinct stages; Core does not reconstruct upstream excluded rows from an already filtered input.
 
 If `formulaAddressing="absolute"` is used, the predictor argument should be a direct worksheet range so absolute worksheet column letters can be resolved.
 
@@ -634,6 +676,12 @@ A rectangular coefficient table with one row per estimated mean-model parameter.
 
 ### Notes
 
+The first rows retain the coefficient table on the link scale. For a genuine nonunit-weight,
+predictor-only, zero-exclusion or qualified fit, additional eight-column rows labelled
+'GEE diagnostic' expose original admission and actual fit/availability/root-route diagnostics.
+Ordinary converged omitted/unit-weight intercept-on fits without exclusions and with available
+full-rank inference retain the original table shape. Diagnostic rows are not coefficients.
+
 The coefficient table is reported on the link scale.
 For each parameter the function returns the estimate `β̂`, its selected standard error,
 the Wald statistic `Z = β̂ / SE(β̂)`, the associated large-sample two-sided p-value,
@@ -743,7 +791,7 @@ Let
 `B = Σ_i D_i' V_i^{-1} D_i`
 and
 `u_i = D_i' V_i^{-1} (y_i - μ_i)`.
-Then the main covariance estimators reported for generalized estimating equations are:
+With omitted or unit weights the main covariance estimators are:
 
 Naive / model-based:
 `Var_naive(β̂) = φ B^{-1}`
@@ -758,6 +806,17 @@ This function returns the full matrix rather than only the standard errors.
 Therefore:
 the square root of each diagonal entry equals the corresponding coefficient standard error,
 and the off-diagonal terms quantify the joint sampling dependence between coefficient estimators.
+
+For nonunit case weights define `K_i = D_i' V0_i^{-1} W_i`,
+`B = sum_i K_i D_i`, and `s_i = K_i (y_i-mu_i)`, where V0 omits the common scale.
+The coefficient score is `sum_i s_i = 0`; B need not be symmetric.
+Robust covariance is `B^{-1} (sum_i s_i s_i') B^{-T}`.
+Model-based covariance assumes actual residual covariance `Sigma_i = phi V0_i` and is
+`B^{-1} (sum_i K_i Sigma_i K_i') B^{-T}`; it is not the frequency-weight naive inverse.
+Bias reduction solves `(I-D_i B^{-1} K_i) a_i = y_i-mu_i` before forming adjusted cluster scores.
+A failed/rank-deficient inference solve is unavailable; no ridge covariance is manufactured.
+Nonunit weights support all five built-in structures subject to their domain, root, conditioning and resource availability rules. Finite original-weight QL is available;
+weighted QIC/QICu are unavailable and their diagnostic values are NaN.
 
 The matrix is on the linear-predictor coefficient scale.
 For example, under a log link it is the covariance of log-rate or log-mean parameters,
@@ -793,12 +852,16 @@ It is the association structure used by the algorithm, not the empirical sample 
 The interpretation depends on the selected working structure:
 independence returns an identity matrix,
 exchangeable returns a matrix with common off-diagonal correlation,
-autoregressive returns a banded-decay structure with entries of the form `ρ^{|t-s|}`,
+autoregressive returns a positional decay structure with entries of the form `ρ^{|j-k|}`,
 Toeplitz returns a stationary lag-correlation structure with one fitted parameter per lag,
 and unstructured returns a fully estimated symmetric correlation matrix.
 
-When within-cluster time was supplied at fitting, the row and column labels correspond to the ordered time values used internally by the model.
-Otherwise a generic sequential labeling is returned.
+Nonunit-weight built-in AR uses effective within-cluster setter occurrence positions, even when numeric time labels were supplied or repeated.
+Its displayed axis is position=1 through the maximum effective cluster length; numeric gaps are ignored and excluded observations compress this axis. GUI/UDF import ordering occurs before the Core setter.
+Weighted Toeplitz uses global sorted distinct effective label-slot lag; Unstructured uses those global label pairs. Their row/column labels are t=label, with synthesized occurrence labels when time is omitted.
+For repaired weighted Toeplitz/Unstructured requests this function returns the actual effective working matrix, not the raw moment matrix. Raw parameters, raw moments, identity-shrink tau and conditioning/availability remain visible through TESTS and qualified SUMMARY diagnostics.
+Dense AR output above 1024 positions returns the established unavailable result (#N/A), with a meaningful diagnostic, without erasing other valid analytic fit fields.
+Omitted/unit-weight requests retain their existing labels and output conventions.
 
 ## BESH.REGR.GLMNB_DROP
 

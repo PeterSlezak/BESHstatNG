@@ -97,11 +97,11 @@ Public Class GeeWorkflowPolicyTests
         Dim r = Request("Gaussian|Identity|Independence|Robust|time"), options = r.Options
         options.RequestedIntercept = False : options.TraceRequested = True
         Dim intent = GeeWorkflowPolicy.Project(r.MeanRequest, r.Cluster, r.Time, options)
-        Assert.IsTrue(intent.EffectiveIntercept)
-        Assert.IsTrue(intent.Validation.Diagnostics.Any(Function(d) d.Code = "gee.intercept.implicit"))
+        Assert.IsFalse(intent.EffectiveIntercept)
+        Assert.IsFalse(intent.Validation.Diagnostics.Any(Function(d) d.Code = "gee.intercept.implicit"))
         Assert.IsTrue(intent.Validation.Diagnostics.Any(Function(d) d.Code = "gee.trace.ui-only"))
-        Assert.IsFalse(intent.WeightsEnterEstimatingEquations)
-        Assert.AreEqual(2, intent.ExpectedParameterCount)
+        Assert.IsTrue(intent.WeightsEnterEstimatingEquations)
+        Assert.AreEqual(1, intent.ExpectedParameterCount)
     End Sub
 
     <TestMethod>
@@ -209,14 +209,20 @@ Public Class GeeWorkflowPolicyTests
     End Sub
 
     Public Shared Sub AssertSuppliedGaussianIndependenceReference(intent As GeeWorkflowIntent, fit As GEE)
-        ' Independently solved closed-form OLS on the unchanged 48 rows, y-offset;
-        ' cluster-score sandwich and unscaled independence bread. Weights are echoed.
+        ' Independently solved WLS on the unchanged 48 rows, y-offset;
+        ' exact case-weight score and transpose sandwich. Unit/omitted anchors remain below.
         ' Frozen budgets: 1e-10 coefficients/covariance/predictions/QL; 1e-9 QIC.
-        Dim beta() As Double = {2.0898764706156014R, 0.27383224968781567R}
+        Dim weighted As Boolean = intent.MeanRequest.Weights IsNot Nothing AndAlso intent.MeanRequest.Weights.Values.Any(Function(value) value <> 1.0)
+        Dim beta() As Double = If(weighted, New Double() {2.1143063356355984R, 0.2708134760453207R},
+            New Double() {2.0898764706156014R, 0.27383224968781567R})
         Dim robust(,) As Double = {{0.000280423323927525R, -0.0003000426340523333R},
                                   {-0.0003000426340523333R, 0.0003785070938163907R}}
         Dim naive(,) As Double = {{0.0003764171705529292R, -0.00025247144062941717R},
                                  {-0.00025247144062941717R, 0.00033662858750588954R}}
+        If weighted Then
+            robust = New Double(,) {{0.0002653460486528585R, -0.00028615813992126317R}, {-0.00028615813992126317R, 0.0003668199030137288R}}
+            naive = New Double(,) {{0.00041332625025733096R, -0.000276648614985346R}, {-0.000276648614985346R, 0.0003672183306623859R}}
+        End If
         CollectionAssert.AreEqual(New Double() {2.0R, 0.3R}, fit.startParams)
         CollectionAssert.AreEqual(New Double() {2.0R, 0.3R}, intent.MeanRequest.Primary.InitialValues)
         Assert.AreEqual(48, fit.Nobs) : Assert.AreEqual(12, fit.NoGroup)
@@ -233,13 +239,17 @@ Public Class GeeWorkflowPolicyTests
             Next
         Next
         For Each expected In New KeyValuePair(Of String, Double)() {
-            New KeyValuePair(Of String, Double)("Scale", 0.008979052323881584R),
-            New KeyValuePair(Of String, Double)("Quasi Likelihood", -0.215497255773158R),
-            New KeyValuePair(Of String, Double)("QICu", 4.430994511546316R),
-            New KeyValuePair(Of String, Double)("QIC", 0.4553405891658268R)}
+            New KeyValuePair(Of String, Double)("Scale", If(weighted, 0.008431664115955799R, 0.008979052323881584R)),
+            New KeyValuePair(Of String, Double)("Quasi Likelihood", If(weighted, -0.40471987756587835R, -0.215497255773158R)),
+            New KeyValuePair(Of String, Double)("QICu", If(weighted, Double.NaN, 4.430994511546316R)),
+            New KeyValuePair(Of String, Double)("QIC", If(weighted, Double.NaN, 0.4553405891658268R))}
             Dim row = Array.IndexOf(fit.results.ModelTableLabels, expected.Key)
             Assert.IsTrue(row >= 0, expected.Key)
-            Assert.AreEqual(expected.Value, CDbl(fit.results.ModelTableVals(row, 0)), If(expected.Key.StartsWith("QIC", StringComparison.Ordinal), 0.000000001R, 0.0000000001R), expected.Key)
+            If Double.IsNaN(expected.Value) Then
+                Assert.IsTrue(Double.IsNaN(CDbl(fit.results.ModelTableVals(row, 0))), expected.Key)
+            Else
+                Assert.AreEqual(expected.Value, CDbl(fit.results.ModelTableVals(row, 0)), If(expected.Key.StartsWith("QIC", StringComparison.Ordinal), 0.000000001R, 0.0000000001R), expected.Key)
+            End If
         Next
         Dim report = GeeWorkflowPolicyTests.Report(intent, fit), data = intent.MeanRequest.Primary.Data
         Assert.AreEqual(RegressionConvergence.Converged, report.Convergence)

@@ -160,6 +160,17 @@ Namespace WorksheetCompatibility
             Return out
         End Function
 
+        ''' <summary>Constructs exactly the effective GEE coefficient design from response-plus-predictor data.</summary>
+        Public Shared Function BuildGeeFittedDesign(fitData(,) As Double, includeIntercept As Boolean) As Double(,)
+            If includeIntercept Then Return BuildGeeFittedDesignWithIntercept(fitData)
+            If fitData Is Nothing OrElse fitData.GetLength(1) < 2 Then Throw New ArgumentException("gee.design.empty: A no-intercept design requires predictors.")
+            Dim output(fitData.GetLength(0) - 1, fitData.GetLength(1) - 2) As Double
+            For i = 0 To output.GetLength(0) - 1
+                For j = 0 To output.GetLength(1) - 1 : output(i, j) = fitData(i, j + 1) : Next
+            Next
+            Return output
+        End Function
+
         ' Original source: BESHstatNG/src/ExcelUDFs/Regression/GeeUDFs.vb / CloneDoubleArray
         Public Shared Function CloneDoubleArray(values() As Double) As Double()
             If values Is Nothing Then Return Nothing

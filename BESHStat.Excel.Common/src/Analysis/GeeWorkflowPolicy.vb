@@ -15,8 +15,7 @@ Imports BESHStatNG.Core.regression
     End Enum
 
     ''' <summary>GEE-only options. Family/link/inference/start/section options remain in the
-    ''' accepted RegressionRequest. The Windows intercept switch is recorded separately
-    ''' from the implicit intercept always added by the existing Core GEE.</summary>
+    ''' accepted RegressionRequest. The intercept switch determines the actual fitted design.</summary>
     Public NotInheritable Class GeeWorkflowOptions
         Public Property Correlation As String = "Independence"
         Public Property StandardError As GeeStandardError = GeeStandardError.Robust
@@ -93,12 +92,71 @@ Imports BESHStatNG.Core.regression
         End Property
     End Class
 
+    ''' <summary>Original GEE admission after required-value acquisition, before zero-case-weight
+    ''' filtering/design expansion. This immutable host summary is distinct from the Core setter's input stage.</summary>
+    Public NotInheritable Class GeeAdmissionSummary
+        Private ReadOnly _effectiveRows, _excludedRows As Integer()
+        Friend Sub New(admitted As Integer, effectiveRows As Integer(), excludedRows As Integer(),
+                       clusters As Integer, effectiveWeights As Double())
+            OriginalAdmittedObservationCount = admitted
+            _effectiveRows = If(effectiveRows Is Nothing, Array.Empty(Of Integer)(), DirectCast(effectiveRows.Clone(), Integer()))
+            _excludedRows = If(excludedRows Is Nothing, Array.Empty(Of Integer)(), DirectCast(excludedRows.Clone(), Integer()))
+            EffectiveClusterCount = clusters
+            HasSuppliedWeights = effectiveWeights IsNot Nothing
+            SumOfCaseWeights = If(effectiveWeights Is Nothing, CDbl(_effectiveRows.Length),
+                If(effectiveWeights.Length = _effectiveRows.Length, effectiveWeights.Sum(), Double.NaN))
+            HasNonUnitEffectiveWeights = effectiveWeights IsNot Nothing AndAlso effectiveWeights.Any(Function(value) value <> 1.0)
+        End Sub
+        Public ReadOnly Property OriginalAdmittedObservationCount As Integer
+        Public ReadOnly Property EffectiveObservationCount As Integer
+            Get
+                Return _effectiveRows.Length
+            End Get
+        End Property
+        Public ReadOnly Property EffectiveClusterCount As Integer
+        Public ReadOnly Property SumOfCaseWeights As Double
+        Public ReadOnly Property HasSuppliedWeights As Boolean
+        Public ReadOnly Property HasNonUnitEffectiveWeights As Boolean
+        Public ReadOnly Property EffectiveSourceRowIds As Integer()
+            Get
+                Return DirectCast(_effectiveRows.Clone(), Integer())
+            End Get
+        End Property
+        Public ReadOnly Property ExcludedZeroWeightRowIds As Integer()
+            Get
+                Return DirectCast(_excludedRows.Clone(), Integer())
+            End Get
+        End Property
+        Public Function ToDiagnostic() As String
+            Dim culture = Globalization.CultureInfo.InvariantCulture
+            Return "Original admitted observations: " & OriginalAdmittedObservationCount.ToString(culture) &
+                "; effective observations: " & EffectiveObservationCount.ToString(culture) &
+                "; effective clusters: " & EffectiveClusterCount.ToString(culture) &
+                "; zero-weight rows excluded before fit: " & _excludedRows.Length.ToString(culture) &
+                "; sum of case weights: " & SumOfCaseWeights.ToString("R", culture) & "."
+        End Function
+    End Class
+
     Public NotInheritable Class GeeWorkflowIntent
         Private ReadOnly _options As GeeWorkflowOptions
+        Public ReadOnly Property AdmissionSummary As GeeAdmissionSummary
+        Public ReadOnly Property AdmittedObservationCount As Integer
+            Get
+                Return AdmissionSummary.OriginalAdmittedObservationCount
+            End Get
+        End Property
+        Public ReadOnly Property ExcludedZeroWeightRowIds As Integer()
+            Get
+                Return AdmissionSummary.ExcludedZeroWeightRowIds
+            End Get
+        End Property
         Friend Sub New(mean As RegressionRequest, cluster As GeeClusterVector, time As RegressionVector,
-                       options As GeeWorkflowOptions, order As GeeClusterPlan, validation As RegressionValidation)
+                       options As GeeWorkflowOptions, order As GeeClusterPlan, validation As RegressionValidation,
+                       admittedCount As Integer, excludedRows As Integer())
             MeanRequest = mean : Me.Cluster = cluster : Me.Time = time : _options = options.Copy()
             Me.Order = order : Me.Validation = validation
+            AdmissionSummary = New GeeAdmissionSummary(admittedCount, mean.Primary.RowIds, excludedRows, order.ClusterCount,
+                If(mean.Weights Is Nothing, Nothing, mean.Weights.Values))
         End Sub
         ''' <summary>GLM describes the marginal mean only; the workflow/report identity is GEE.</summary>
         Public ReadOnly Property MeanRequest As RegressionRequest
@@ -113,12 +171,12 @@ Imports BESHStatNG.Core.regression
         End Property
         Public ReadOnly Property EffectiveIntercept As Boolean
             Get
-                Return True
+                Return _options.RequestedIntercept
             End Get
         End Property
         Public ReadOnly Property ExpectedParameterCount As Integer
             Get
-                Return If(MeanRequest.Primary.Data Is Nothing, 0, MeanRequest.Primary.Data.GetLength(1))
+                Return GeeWorkflowPolicy.ExpandedParameterCount(MeanRequest.Primary.Data, EffectiveIntercept)
             End Get
         End Property
         Public ReadOnly Property RequestedAlpha As Double
@@ -133,7 +191,7 @@ Imports BESHStatNG.Core.regression
         End Property
         Public ReadOnly Property WeightsEnterEstimatingEquations As Boolean
             Get
-                Return False
+                Return MeanRequest.Weights IsNot Nothing
             End Get
         End Property
         Public ReadOnly Property CoreStandardErrorName As String
@@ -159,7 +217,7 @@ Imports BESHStatNG.Core.regression
         Public Function CreateCoreModel() As GEE
             Dim o = MeanRequest.Options, primary = MeanRequest.Primary
             Dim fit As New GEE(CreateFamily(), CreateLink(), CreateCorrelation(), CoreStandardErrorName)
-            fit.data(primary.Data, Cluster.Values, primary.RowIds,
+            fit.SetDataWithDesign(primary.Data, Cluster.Values, EffectiveIntercept, primary.RowIds,
                      If(MeanRequest.Offset Is Nothing, Nothing, MeanRequest.Offset.Values),
                      If(MeanRequest.Weights Is Nothing, Nothing, MeanRequest.Weights.Values),
                      If(Time Is Nothing, Nothing, Time.Values))
@@ -209,6 +267,27 @@ Imports BESHStatNG.Core.regression
             Dim selected = FamilyUtils.createFamily(familyCode)
             Return Link.LinkList.Values.Where(Function(value) selected.testLink(value)).ToList().AsReadOnly()
         End Function
+        ''' <summary>Captures original host admission once after the GEE-only zero-weight filter.
+        ''' The saved summary and row axes are reused by registered worksheet queries.</summary>
+        Public Shared Function CaptureAdmission(raw As geeData) As GeeAdmissionSummary
+            If raw Is Nothing Then Throw New ArgumentNullException(NameOf(raw))
+            Dim excluded = raw.ExcludedZeroWeightRowIds
+            Dim admitted = If(raw.AdmittedObservationCount > 0, raw.AdmittedObservationCount, raw.nRows + excluded.Length)
+            Dim clusterCount = If(raw.ClusterIdData Is Nothing, 0, raw.ClusterIdData.Distinct().Count())
+            Return New GeeAdmissionSummary(admitted, raw.RowIds, excluded, clusterCount, If(raw.bWeights, raw.WeightData, Nothing))
+        End Function
+
+        Public Shared Function ExpandedParameterCount(data(,) As Double, includeIntercept As Boolean) As Integer
+            Return If(data Is Nothing, 0, data.GetLength(1) - 1 + If(includeIntercept, 1, 0))
+        End Function
+
+        Private Shared Function SubsetVector(vector As RegressionVector, rows As Integer(), keep As Integer()) As RegressionVector
+            If vector Is Nothing Then Return Nothing
+            Dim values = vector.Values
+            If values Is Nothing OrElse vector.RowIds Is Nothing OrElse Not vector.RowIds.SequenceEqual(rows) OrElse values.Length <> rows.Length Then Return vector
+            Return New RegressionVector(vector.Key, keep.Select(Function(i) values(i)).ToArray(), keep.Select(Function(i) rows(i)).ToArray())
+        End Function
+
         Public Shared Function ExpandedParameterCount(data(,) As Double) As Integer
             Return If(data Is Nothing, 0, data.GetLength(1))
         End Function
@@ -216,12 +295,43 @@ Imports BESHStatNG.Core.regression
         Public Shared Function Project(mean As RegressionRequest, cluster As GeeClusterVector,
                                        Optional time As RegressionVector = Nothing,
                                        Optional options As GeeWorkflowOptions = Nothing) As GeeWorkflowIntent
+            Return ProjectWithAdmission(mean, cluster, time, options, 0, Nothing)
+        End Function
+
+        Public Shared Function ProjectWithAdmission(mean As RegressionRequest, cluster As GeeClusterVector,
+                                                    time As RegressionVector, options As GeeWorkflowOptions,
+                                                    admittedCount As Integer, preExcludedRows As Integer()) As GeeWorkflowIntent
             If mean Is Nothing OrElse mean.Primary Is Nothing OrElse mean.Kind <> RegressionAnalysisKind.GeneralizedLinearModel Then Throw New ArgumentException("gee.mean.required: A typed marginal GLM mean specification is required.")
             Dim o = If(options, New GeeWorkflowOptions()).Copy()
-            ' Preserve authored terms; describe the intercept that Core actually fits.
             Dim p = mean.Primary
+            Dim originalRows = p.RowIds, originalData = p.Data
+            Dim admitted = If(admittedCount > 0, admittedCount, If(originalRows Is Nothing, 0, originalRows.Length))
+            Dim excluded As New List(Of Integer)(If(preExcludedRows, Array.Empty(Of Integer)()))
+            Dim keep As Integer() = If(originalRows Is Nothing, Array.Empty(Of Integer)(), Enumerable.Range(0, originalRows.Length).ToArray())
+            Dim suppliedWeights = If(mean.Weights Is Nothing, Nothing, mean.Weights.Values)
+            Dim alignedWeights = suppliedWeights IsNot Nothing AndAlso originalRows IsNot Nothing AndAlso mean.Weights.RowIds IsNot Nothing AndAlso mean.Weights.RowIds.SequenceEqual(originalRows) AndAlso suppliedWeights.Length = originalRows.Length
+            If alignedWeights AndAlso suppliedWeights.All(Function(w) RegressionRequestPolicy.Finite(w) AndAlso w >= 0) Then
+                excluded.AddRange(keep.Where(Function(i) suppliedWeights(i) = 0).Select(Function(i) originalRows(i)))
+                keep = keep.Where(Function(i) suppliedWeights(i) > 0).ToArray()
+            End If
+            If originalData IsNot Nothing AndAlso originalRows IsNot Nothing AndAlso originalData.GetLength(0) = originalRows.Length AndAlso keep.Length <> originalRows.Length Then
+                Dim selected(keep.Length - 1, originalData.GetLength(1) - 1) As Double
+                For i = 0 To keep.Length - 1
+                    For j = 0 To originalData.GetLength(1) - 1 : selected(i, j) = originalData(keep(i), j) : Next
+                Next
+                Dim selectedRows = keep.Select(Function(i) originalRows(i)).ToArray()
+                p = New RegressionComponent(selected, p.Names, selectedRows, p.Effects, p.SourceKeys, p.InitialValues,
+                    If(p.ResponseSources Is Nothing, Nothing, keep.Select(Function(i) p.ResponseSources(i))))
+                mean = New RegressionRequest(mean.Kind, mean.ResponseKey, p, If(mean.OptionsDefaulted, Nothing, mean.Options),
+                    SubsetVector(mean.Offset, originalRows, keep), SubsetVector(mean.Weights, originalRows, keep))
+                If cluster IsNot Nothing AndAlso cluster.RowIds IsNot Nothing AndAlso cluster.RowIds.SequenceEqual(originalRows) Then
+                    Dim clusterValues = cluster.Values
+                    If clusterValues IsNot Nothing AndAlso clusterValues.Length = originalRows.Length Then cluster = New GeeClusterVector(cluster.Key, keep.Select(Function(i) clusterValues(i)).ToArray(), selectedRows)
+                End If
+                time = SubsetVector(time, originalRows, keep)
+            End If
             Dim effective As New RegressionComponent(p.Data, p.Names, p.RowIds,
-                If(p.Effects Is Nothing, Nothing, New RegressionEffectModel(p.Effects.Effects, True)), p.SourceKeys, p.InitialValues, p.ResponseSources)
+                If(p.Effects Is Nothing, Nothing, New RegressionEffectModel(p.Effects.Effects, o.RequestedIntercept)), p.SourceKeys, p.InitialValues, p.ResponseSources)
             Dim request As New RegressionRequest(mean.Kind, mean.ResponseKey, effective, If(mean.OptionsDefaulted, Nothing, mean.Options), mean.Offset, mean.Weights)
             Dim generic = RegressionRequestPolicy.Validate(request), issues As New List(Of RegressionDiagnostic)
             For Each diagnostic In generic.Diagnostics
@@ -236,13 +346,15 @@ Imports BESHStatNG.Core.regression
                           issues.Add(New RegressionDiagnostic("gee." & code, field, message, blocking:=blocking))
                       End Sub
             If options Is Nothing Then add("options.defaulted", "options", "GEE defaults were used.", False)
-            If Not o.RequestedIntercept Then add("intercept.implicit", "options.intercept", "Core GEE always includes an intercept; the UI selection is retained as request metadata.", False)
-            If request.Weights IsNot Nothing Then add("weights.estimating-equations", "weights", "Weights are retained/echoed and exposed for classification; they do not weight the GEE estimating equations.", False)
+            If Not o.RequestedIntercept AndAlso (p.Data Is Nothing OrElse p.Data.GetLength(1) < 2) Then add("design.empty", "options.intercept", "A model without an intercept requires at least one predictor column.", True)
+            If excluded.Count > 0 Then add("weights.zero-excluded", "weights", excluded.Count.ToString(Globalization.CultureInfo.InvariantCulture) & " zero-weight source rows were excluded before effective cluster construction.", False)
+            If p.RowIds IsNot Nothing AndAlso p.RowIds.Length = 0 Then add("weights.empty", "weights", "No effective positive-weight observations remain.", True)
             If o.TraceRequested Then add("trace.ui-only", "options.trace", "The legacy trace checkbox has no per-model RunGEE assignment; Core logging remains authoritative.", False)
             If request.Options.MaximumIterations = Integer.MaxValue Then add("options.iterations.overflow", "options.maximumIterations", "Core iteration count plus one overflows Int32.", True)
             If Not [Enum].IsDefined(GetType(GeeStandardError), o.StandardError) Then add("options.standard-error", "options.standardError", "Unsupported GEE standard-error selection.", True)
             Try
-                GEEcovStructUtils.createGEEcovMat(o.Correlation)
+                Dim correlation = GEEcovStructUtils.createGEEcovMat(o.Correlation)
+                ' Core owns pre-fit validation of the resolved structure's weighted association domain.
             Catch ex As Exception
                 add("options.correlation", "options.correlation", "Unsupported Core working-correlation selection.", True)
             End Try
@@ -258,7 +370,7 @@ Imports BESHStatNG.Core.regression
                     add("time.nonfinite", "time", "Time values contain non-finite entries; nothing is dropped or coerced.", True)
                 End If
             End If
-            If p.Data IsNot Nothing AndAlso p.Data.GetLength(0) <= ExpandedParameterCount(p.Data) Then add("data.insufficient", "primary.data", "Core GEE requires more observations than mean coefficients.", True)
+            If p.Data IsNot Nothing AndAlso p.Data.GetLength(0) <= ExpandedParameterCount(p.Data, o.RequestedIntercept) Then add("data.insufficient", "primary.data", "Core GEE requires more observations than mean coefficients.", True)
             Dim flattened As New List(Of Integer), positions(rows.Length - 1) As Integer, visits As New List(Of Double), groupCount As Integer = 0
             If validCluster Then
                 Dim groups = ids.Select(Function(value, index) New With {.Value = value, .Index = index}).GroupBy(Function(v) v.Value).ToList()
@@ -280,7 +392,7 @@ Imports BESHStatNG.Core.regression
             Dim order As New GeeClusterPlan(rows, flattened.ToArray(), positions, visits.Distinct().OrderBy(Function(v) v).ToArray(), groupCount)
             If validCluster AndAlso Not order.PredictionOrderMatchesInput Then add("order.cluster-concatenated", "output.prediction", "Core predictions use cluster-concatenated order; the explicit row map is required to align them with original input.", False)
             Return New GeeWorkflowIntent(request, cluster, time, o, order,
-                New RegressionValidation(issues, ExpandedParameterCount(p.Data), 0, Array.Empty(Of Integer)()))
+                New RegressionValidation(issues, ExpandedParameterCount(p.Data, o.RequestedIntercept), 0, Array.Empty(Of Integer)()), admitted, excluded.ToArray())
         End Function
 
         ''' <summary>Characterization/planning of the exact existing importer sort. The shipping
@@ -293,5 +405,69 @@ Imports BESHStatNG.Core.regression
             Next
             If rows.Length > 0 Then RowArrayUtilities.SortRows(values, "0,A,1,A", 0, rows.Length - 1)
             Return Enumerable.Range(0, rows.Length).Select(Function(i) DirectCast(values(i, 2), Integer)).ToArray()
+        End Function
+    End Class
+
+    ''' <summary>GEE-only intercept grammar. Shared regression formula parsing remains unchanged.</summary>
+    Public NotInheritable Class GeeFormulaPolicy
+        Private Sub New()
+        End Sub
+        Public Shared Function TryParseIntercept(formulaText As String, ByRef predictorFormula As String,
+                                                 ByRef includeIntercept As Boolean, ByRef interceptOnly As Boolean,
+                                                 ByRef errorMessage As String) As Boolean
+            predictorFormula = If(formulaText, String.Empty).Trim()
+            includeIntercept = True : interceptOnly = False : errorMessage = Nothing
+            If predictorFormula.Length = 0 Then Return True
+            If predictorFormula = "1" Then interceptOnly = True : predictorFormula = Nothing : Return True
+            Dim operators As New List(Of Integer), quoted As Boolean = False, depth As Integer = 0
+            Dim i As Integer = 0
+            While i < predictorFormula.Length
+                Dim ch = predictorFormula(i)
+                If ch = "'"c Then
+                    If quoted AndAlso i + 1 < predictorFormula.Length AndAlso predictorFormula(i + 1) = "'"c Then
+                        i += 2 : Continue While
+                    End If
+                    quoted = Not quoted
+                ElseIf Not quoted Then
+                    If ch = "("c Then depth += 1
+                    If ch = ")"c Then depth -= 1
+                    If depth = 0 AndAlso (ch = "+"c OrElse ch = "-"c) Then operators.Add(i)
+                End If
+                i += 1
+            End While
+            If quoted OrElse depth <> 0 Then errorMessage = "gee.formula.syntax: Unbalanced quotes or parentheses." : Return False
+            Dim leadingZero As Boolean = operators.Count > 0 AndAlso predictorFormula(operators(0)) = "+"c AndAlso predictorFormula.Substring(0, operators(0)).Trim() = "0"
+            Dim textForOperators = predictorFormula
+            Dim minus = operators.Where(Function(at) textForOperators(at) = "-"c).ToArray()
+            Dim trailingMinusOne As Boolean = minus.Length = 1 AndAlso minus(0) = operators.Last() AndAlso predictorFormula.Substring(minus(0) + 1).Trim() = "1"
+            If minus.Length > 0 AndAlso Not trailingMinusOne Then errorMessage = "gee.formula.intercept: Only a trailing '- 1' is supported as subtraction." : Return False
+            If leadingZero AndAlso trailingMinusOne Then errorMessage = "gee.formula.intercept: Supply either leading '0 +' or trailing '- 1', once." : Return False
+            If trailingMinusOne Then
+                predictorFormula = predictorFormula.Substring(0, minus(0)).Trim() : includeIntercept = False
+            ElseIf leadingZero Then
+                predictorFormula = predictorFormula.Substring(operators(0) + 1).Trim() : includeIntercept = False
+            End If
+            If predictorFormula.Length = 0 OrElse predictorFormula = "0" OrElse predictorFormula = "1" Then errorMessage = "gee.formula.empty: No-intercept fitting requires predictor terms." : Return False
+            ' Detect standalone intercept tokens without interpreting quoted names or factor arguments.
+            quoted = False : depth = 0
+            Dim start = 0
+            For at = 0 To predictorFormula.Length
+                Dim boundary = at = predictorFormula.Length
+                If Not boundary Then
+                    Dim ch = predictorFormula(at)
+                    If ch = "'"c Then quoted = Not quoted
+                    If Not quoted Then
+                        If ch = "("c Then depth += 1
+                        If ch = ")"c Then depth -= 1
+                        boundary = depth = 0 AndAlso ch = "+"c
+                    End If
+                End If
+                If boundary Then
+                    Dim token = predictorFormula.Substring(start, at - start).Trim()
+                    If token = "0" OrElse token = "1" OrElse token = String.Empty Then errorMessage = "gee.formula.intercept: Intercept tokens are allowed only as sole '1', leading '0 +' or trailing '- 1'." : Return False
+                    start = at + 1
+                End If
+            Next
+            Return True
         End Function
     End Class

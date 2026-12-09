@@ -226,6 +226,8 @@ Notes:
 
 ## Working correlation structures (GEE)
 
+The correlation formulas in this section describe the legacy/default omitted-or-unit-weight conventions. Nonunit GEE uses the same admitted family/link domains with the separately documented [case-weight score, per-structure observed-position/global-label mapping, raw versus effective repair and availability rules](generalized-estimating-equations-gee.md#weighted-working-correlation-axes-and-availability). GEE NB2 dispersion is supplied and fixed; this feature does not estimate it or change ordinary GLM/NB2 fitting.
+
 GEE models the marginal mean correctly if the mean is specified correctly; the working correlation \(\mathbf{R}(\bf \alpha)\) is used to improve efficiency and to define the model-based covariance.
 
 BESH Stat NG supports:

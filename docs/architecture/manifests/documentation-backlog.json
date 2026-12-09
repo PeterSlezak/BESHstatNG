@@ -2515,5 +2515,34 @@
     ],
     "native": "NOT_RUN",
     "immutableOriginals": true
+  },
+  "gee_case_weights": {
+    "status": "IMPLEMENTED_WITH_AVAILABILITY_LIMITS_REVIEW_PENDING",
+    "authority": "8 December 2026 owner authorization for 04A.88 only",
+    "source": [
+      "BESHStat.Core/src/RegModels/GEE.vb",
+      "BESHStat.Core/src/RegModels/GEEcovStruct.vb",
+      "BESHStat.Excel.Common/src/Analysis/GeeWorkflowPolicy.vb",
+      "BESHStat.Excel.Common/src/Results/GeeReportPolicy.vb",
+      "BESHstatNG/src/UI/Ui13GEE.vb",
+      "BESHstatNG/src/ExcelUDFs/Regression/GeeUDFs.vb"
+    ],
+    "docs": [
+      "BESHStatNG_Help_MkDocs/docs/methods/generalized-estimating-equations-gee.md",
+      "docs/architecture/gee-case-weights.md",
+      "planning/BATCH_04A88_STATUS.md"
+    ],
+    "current_behavior": "Prospective right-weight case equations and effective optional-intercept design for all five built-in structures; transpose sandwich, explicit Sigma=phiV0 model covariance and guarded general leverage correction. AR uses observed setter positions, Toeplitz global label-slot lag and Unstructured label pairs with actual effective repaired maps. Zero rows are excluded before coding. Typed original admission and explicit Core setter stages, root/repair/resource availability and actual SUMMARY/TESTS/legacy diagnostics are visible. Large nonunit default starts use a GEE-only nondense certified reference route; ordinary GLM and omitted/unit behavior is unchanged.",
+    "open": [
+      "Current-root convergence and inference remain qualified by domain, identification, rank, conditioning and bounded resource rules; no universal root, small-sample coverage or all-fields availability claim. Independent full refits, conditional actual-point fields and actual host projections are separate evidence scopes.",
+      "Weighted QIC/QICu unavailable; weighted QL has matched-row/weight/family/scale comparison limits.",
+      "Full integrated managed verification and native matching-XLL owner retest are separate pending gates."
+    ],
+    "historical": "Earlier GEE retained-evidence/weight_intercept_policy overlays remain immutable descriptions of their dated generations, superseded only prospectively for the named88 feature. No old NOT_GOLDEN capture is refreshed or retired.",
+    "native": "NOT_RUN; no activation, stopped48 authority or release change",
+    "runtime_activation_ids": [
+      "anova.oneway",
+      "nonparametric.kruskal-wallis"
+    ]
   }
 }

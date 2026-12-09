@@ -4,6 +4,7 @@ Option Infer On
 Imports BESHStatNG.Core
 Imports BESHStatNG.Core.distributions
 
+Imports System.Linq
 Imports System
 Imports System.Collections.Generic
 Imports System.Globalization
@@ -184,6 +185,28 @@ Imports System.Globalization
                 out(r0 + i, 7) = beta(i) + zCrit * se(i)
             Next
             Return out
+        End Function
+
+        Public Shared Function BuildGeeSummaryTable(beta As Double(), se As Double(), names As String(), hdr As Boolean, alphaValue As Double, includeIntercept As Boolean) As Object(,)
+            Dim output = BuildGeeSummaryTable(beta, se, names, hdr, alphaValue)
+            If Not includeIntercept Then
+                For i = 0 To beta.Length - 1 : output(i + If(hdr, 1, 0), 1) = "Slope" : Next
+            End If
+            Return output
+        End Function
+
+        Public Shared Function AppendGeeDiagnostics(prefix As Object(,), diagnostics As IEnumerable(Of String)) As Object(,)
+            Dim messages = If(diagnostics, Enumerable.Empty(Of String)()).ToArray()
+            Dim output(prefix.GetLength(0) + messages.Length - 1, prefix.GetLength(1) - 1) As Object
+            For i = 0 To prefix.GetLength(0) - 1
+                For j = 0 To prefix.GetLength(1) - 1 : output(i, j) = prefix(i, j) : Next
+            Next
+            For i = 0 To messages.Length - 1
+                output(prefix.GetLength(0) + i, 0) = "GEE diagnostic"
+                output(prefix.GetLength(0) + i, 1) = messages(i)
+                For j = 2 To prefix.GetLength(1) - 1 : output(prefix.GetLength(0) + i, j) = "" : Next
+            Next
+            Return output
         End Function
 
         Public Shared Function BuildGeeTestsPrefix(labels As String(), vals As Object(,), hdr As Boolean, ByRef r As Integer) As Object(,)

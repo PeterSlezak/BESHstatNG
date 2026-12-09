@@ -13,15 +13,27 @@ Imports System.Linq
         Private ReadOnly _observed, _weights, _corePredictions As Double()
         Private ReadOnly _correlation As Double(,)
         Friend Sub New(intent As GeeWorkflowIntent, report As RegressionReportPlan, corePredictions() As Double,
-                       observed() As Double, weights() As Double, correlation(,) As Double)
+                       observed() As Double, weights() As Double, correlation(,) As Double,
+                       Optional fitDiagnostics As IEnumerable(Of String) = Nothing)
             Me.Intent = intent : MeanReport = report
             _observed = Copy(observed) : _weights = Copy(weights) : _corePredictions = Copy(corePredictions)
             _correlation = If(correlation Is Nothing, Nothing, DirectCast(correlation.Clone(), Double(,)))
             Dim warnings = report.Document.Warnings.Concat(intent.Validation.Diagnostics.Where(Function(d) Not d.Blocking).
-                Select(Function(d) New AnalysisWarning(d.Code, d.Message, d.FieldPath)))
+                Select(Function(d) New AnalysisWarning(d.Code, d.Message, d.FieldPath))).Concat(
+                If(fitDiagnostics, Enumerable.Empty(Of String)()).Select(Function(message) New AnalysisWarning("gee.fit.diagnostic", message, "fit")))
+            If fitDiagnostics IsNot Nothing Then warnings = warnings.Concat({New AnalysisWarning("gee.admission.summary", intent.AdmissionSummary.ToDiagnostic(), "input.admission")})
+            warnings = warnings.GroupBy(Function(warning) New With {Key .Code = warning.Code, Key .Message = warning.Message, Key .Field = warning.FieldPath}).Select(Function(group) group.First())
             Dim faults = If(report.Document.Tables.Count = 0 AndAlso corePredictions Is Nothing,
                 New AnalysisFault() {New AnalysisFault("gee.fit.unavailable", "Core supplied no usable fit/report payload.")}, Array.Empty(Of AnalysisFault)())
-            Document = New AnalysisResultDocument("regression.gee", report.Document.Tables.Select(Function(t) t.Model),
+            Dim models = report.Document.Tables.Select(Function(t) t.Model).ToList()
+            Dim messages = If(fitDiagnostics Is Nothing, Array.Empty(Of String)(), fitDiagnostics.Concat(intent.Validation.Diagnostics.Where(Function(d) Not d.Blocking).Select(Function(d) d.Message)).Concat({intent.AdmissionSummary.ToDiagnostic()}).Distinct().ToArray())
+            If messages.Length > 0 Then
+                Dim diagnostic As New ResultTable, values(messages.Length - 1, 0) As Object
+                For i = 0 To messages.Length - 1 : values(i, 0) = messages(i) : Next
+                diagnostic.AddHeaderTopRow({"GEE fit and availability diagnostics"}) : diagnostic.SetBody(values)
+                models.Add(diagnostic.ToOutputModel())
+            End If
+            Document = New AnalysisResultDocument("regression.gee", models,
                 Array.Empty(Of KeyValuePair(Of String, Double))(), Nothing, warnings, faults)
         End Sub
         Private Shared Function Copy(values() As Double) As Double()
@@ -128,6 +140,14 @@ Imports System.Linq
             Next
             Return DirectCast(residual.Clone(), Object(,))
         End Function
+        Public Shared Function ComposeFromCore(intent As GeeWorkflowIntent, model As GEE) As GeeReport
+            If model Is Nothing Then Throw New ArgumentNullException(NameOf(model))
+            Dim report = Compose(intent, model.wrapResults(), model.PredictedResponses,
+                If(intent.MeanRequest.Options.Residuals, model.AllResiduals(), Nothing), model.ObservedResponses(), model.ObservationWeights(), model.WorkingCorrelationMatrix)
+            Dim diagnostics = model.Diagnostics
+            Return New GeeReport(intent, report.MeanReport, model.PredictedResponses, model.ObservedResponses, model.ObservationWeights, model.WorkingCorrelationMatrix, diagnostics)
+        End Function
+
         Public Shared Function Compose(intent As GeeWorkflowIntent, tables As IEnumerable(Of ResultTable), corePredictions() As Double,
                                        residuals(,) As Object, observed() As Double, weights() As Double,
                                        Optional workingCorrelation(,) As Double = Nothing) As GeeReport

@@ -1,5 +1,7 @@
 # What's New
 
+- GEE adds observation case weights for all five built-in working structures, actual optional-intercept designs and explicit fit/criterion diagnostics. Weighted Exchangeable uses an elected deterministic primary root and bounded safeguarded coupled fallback, with visible route/nonconvergence status. Original admission is distinguished from Core setter input, and qualified worksheet SUMMARY tables include diagnostic rows. Weighted AR uses observed positions; Toeplitz/Unstructured retain global label-slot/pair laws, raw/effective repair diagnostics and precise undefined-request refusals. Bounded nondense initialization supports large nonunit requests; weighted QIC/QICu and bounded dense matrix/MD queries retain explicit availability limits. Native review remains pending. See [GEE options and limitations](methods/generalized-estimating-equations-gee.md#observation-weights-and-effective-rows).
+
 - Documentation reconciliation: current method guides, input/default and interval terminology, implementation names and host/evidence limits now agree with checked-in source. Accepted worksheet exports retain their declarations; six opt-in UDFs now show their actual syntax and return contracts. Numerical-only Correspondence Analysis accepts all 20 B2:E6 counts (total 193) and shares the labelled chart pipeline; the owner confirmed the original native scenario resolved. Other native checks remain pending. See [implementation status](implementation-status.md).
 
 
@@ -169,3 +171,8 @@ The previous six-group correction is owner-confirmed in live Excel; new
 performance behavior still requires software review and owner-native retest.
 Large complete statistical families may exceed the existing6000-point chart
 height guard and show a chart-only warning. No numbered acceptance or83 start.
+
+
+### Weighted GEE initialization clarification
+
+Automatic nonunit initialization requires an interior stationary Independence reference. Such a reference may not exist at a Binomial Identity boundary optimum; this does not establish correlated-model infeasibility. Failed initialization registers no fitted handle. Strict guards, all five per-type working structures and the deterministic solver remain unchanged after the final bounded investigation found no safe certified improvement. Root dependence, reference-open cases, data-dependent noncompletion, guarded MD/bread availability and unavailable weighted QIC/QICu remain explicit. See the [GEE guide](methods/generalized-estimating-equations-gee.md#automatic-initialization-and-numerical-availability).

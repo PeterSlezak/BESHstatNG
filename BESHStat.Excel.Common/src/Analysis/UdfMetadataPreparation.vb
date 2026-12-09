@@ -60,6 +60,13 @@ Imports BESHStatNG.Core
         Public Shared Function BuildGeeTimeLabels(model As GEE, size As Integer) As String()
             Dim labels(size - 1) As String
 
+            If model.WorkingCorrelationUsesObservationPositions Then
+                For i As Integer = 0 To size - 1
+                    labels(i) = "position=" & (i + 1).ToString(CultureInfo.InvariantCulture)
+                Next
+                Return labels
+            End If
+
             Dim dict = model.TimesDict
             If dict Is Nothing OrElse dict.Count <> size Then
                 For i As Integer = 0 To size - 1
@@ -82,6 +89,15 @@ Imports BESHStatNG.Core
             Next
 
             Return labels
+        End Function
+
+        Public Shared Function BuildParameterNames(predictorNames() As String, coefficientCount As Integer, includeIntercept As Boolean) As String()
+            If includeIntercept Then Return BuildParameterNames(predictorNames, coefficientCount)
+            Dim output(coefficientCount - 1) As String
+            For i = 0 To coefficientCount - 1
+                output(i) = If(predictorNames IsNot Nothing AndAlso i < predictorNames.Length, predictorNames(i), "Param" & (i + 1).ToString(CultureInfo.InvariantCulture))
+            Next
+            Return output
         End Function
 
         Public Shared Function BuildParameterNames(predictorNames() As String, coefficientCount As Integer) As String()
