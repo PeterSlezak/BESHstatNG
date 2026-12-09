@@ -245,6 +245,11 @@ Namespace WorksheetFunctions
         ''' Its zero/latest-association seeds use only remaining shared attempts/evaluations/work and still require the original full score/moment/scaled-Jacobian certificate. Cancellation, interruption or exhausted controls never start this extra route; previously certified results return before it.
         ''' Their bounded coupled primary/fallback shares at most 256 main attempts within requested controls, with a separate 256 automatic seed/reference bound; total unknowns at most 128, T/UN global slots at most 128 and physical pairs at most 2^20. A published algebra-work proxy is not CPU time, exact flops or overall fit cost.
         ''' Dense AR WCORR above 1024 positions is unavailable without erasing other valid analytic fit fields; default/unit labels and numerical routes remain unchanged.
+        ''' Automatic nonunit initialization requires an interior stationary Independence reference under the existing numerical guards.
+        ''' Such a reference may not exist, for example when a Binomial Identity likelihood has its optimum on a mean boundary.
+        ''' Failure to establish this reference does not establish correlated-model infeasibility or universal lack of support for the family/link.
+        ''' Failed initialization returns an explanation and registers no fitted handle. A valid explicit start does not guarantee a completed correlated fit.
+        ''' Multiple roots, data-dependent numerical noncompletion and guarded inference unavailability remain possible; a finite covariance alone is not a convergence certificate.
         ''' </para>
         ''' <para>
         ''' The returned coefficients are marginal, not cluster-specific.

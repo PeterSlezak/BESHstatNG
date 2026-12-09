@@ -6,6 +6,7 @@ Imports System.Collections.Generic
 Imports System.Globalization
 Imports System.Linq
 Imports System.Reflection
+Imports System.IO
 Imports BESHStatNG.Core
 Imports BESHStatNG.Excel.Common
 Imports BESHStatNG.WorksheetFunctions
@@ -14,6 +15,48 @@ Imports Microsoft.VisualStudio.TestTools.UnitTesting
 
 <TestClass, DoNotParallelize>
 Public Class GeeAdmissionHostTests
+    <DataTestMethod, DataRow(True, "AR1", False), DataRow(False, "AR1", False), DataRow(True, "Toeplitz", False), DataRow(False, "Toeplitz", False), DataRow(True, "Unstructured", False), DataRow(False, "Unstructured", False)>
+    <DataRow(True, "AR1", True), DataRow(False, "AR1", True), DataRow(True, "Toeplitz", True), DataRow(False, "Toeplitz", True), DataRow(True, "Unstructured", True), DataRow(False, "Unstructured", True)>
+    Public Sub ActualBoundaryReferenceRefusalRegistersNoHandleAndPositiveIdentityRetryWorks(intercept As Boolean, working As String, useP As Boolean)
+        Dim folder = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "TestData", "GeeWeightedReferences")
+        Dim input = File.ReadLines(Path.Combine(folder, "identity-initialization-inputs.tsv")).Single(Function(line) line.StartsWith(intercept.ToString() & Convert.ToChar(9), StringComparison.Ordinal)).Split(Convert.ToChar(9))(1).Split(";"c)
+        Dim parse As Func(Of String, Double()) = Function(text) text.Split(","c).Select(Function(value) Double.Parse(value, CultureInfo.InvariantCulture)).ToArray()
+        Dim response = parse(input(0)), predictors = parse(input(1)), columns = If(intercept, 2, 3), n = response.Length
+        Dim y(n - 1, 0) As Object, x(n - 1, columns - 1) As Object, cluster(n - 1, 0) As Object, offset(n - 1, 0) As Object, weights(n - 1, 0) As Object, times(n - 1, 0) As Object
+        Dim clusterValues = input(2).Split(","c), offsetValues = parse(input(3)), weightValues = parse(input(4)), timeValues = parse(input(5))
+        For i = 0 To n - 1
+            y(i, 0) = response(i) : cluster(i, 0) = clusterValues(i) : offset(i, 0) = offsetValues(i) : weights(i, 0) = weightValues(i) : times(i, 0) = timeValues(i)
+            For j = 0 To columns - 1 : x(i, j) = predictors(i * columns + j) : Next
+        Next
+        Dim saved = CultureInfo.CurrentCulture
+        Try
+            For Each culture In {"", "sk-SK"}
+                CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo(culture)
+                Dim before = Cache().Count
+                Dim names As Object(,) = If(intercept, New Object(,) {{"x", "z"}}, New Object(,) {{"x", "z", "xz"}})
+                Dim value = GEEUDFs.GEE_FIT(y, x, cluster, times, varNames:=names, family:="binomial", link:="identity", covariance:=working,
+                    weights:=weights, offset:=offset, formula:=If(intercept, "'x' + 'z'", "0 + 'x' + 'z' + 'xz'"), formulaAddressing:="names", useP:=useP, maxIter:=1000, tol:=0.0000000000001R)
+                Assert.IsFalse(TypeOf value Is String AndAlso CStr(value).StartsWith("GEE:", StringComparison.Ordinal))
+                StringAssert.Contains(Convert.ToString(value, CultureInfo.InvariantCulture), "interior stationary Independence reference")
+                StringAssert.Contains(Convert.ToString(value, CultureInfo.InvariantCulture), "does not establish correlated-model infeasibility")
+                Assert.AreEqual(before, Cache().Count)
+                Dim handle As String = Nothing
+                Try
+                    Dim py As Object(,) = {{0}, {1}, {1}, {0}, {0}, {1}, {1}, {0}}, px As Object(,) = {{-3}, {-2}, {-1}, {0}, {0}, {1}, {2}, {3}}
+                    Dim pc As Object(,) = {{1}, {2}, {3}, {4}, {5}, {6}, {7}, {8}}, pw As Object(,) = {{1}, {2}, {2}, {1}, {1}, {2}, {2}, {1}}
+                    handle = TryCast(GEEUDFs.GEE_FIT(py, px, pc, family:="binomial", link:="identity", covariance:=working, weights:=pw, useP:=useP, maxIter:=1000, tol:=0.0000000000001R), String)
+                    Assert.IsNotNull(handle) : Assert.IsTrue(handle.StartsWith("GEE:", StringComparison.Ordinal), handle)
+                    Assert.IsInstanceOfType(GEEUDFs.GEE_SUMMARY(handle), GetType(Object(,)))
+                    Assert.IsInstanceOfType(GEEUDFs.GEE_TESTS(handle), GetType(Object(,)))
+                Finally
+                    If handle IsNot Nothing AndAlso handle.StartsWith("GEE:", StringComparison.Ordinal) Then GEEUDFs.GEE_DROP(handle)
+                End Try
+                Assert.AreEqual(before, Cache().Count)
+            Next
+        Finally
+            CultureInfo.CurrentCulture = saved
+        End Try
+    End Sub
     Private Shared Function Cache() As IDictionary
         Return DirectCast(GetType(GEEUDFs).GetField("_geeCache", BindingFlags.NonPublic Or BindingFlags.Static).GetValue(Nothing), IDictionary)
     End Function

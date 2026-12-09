@@ -3068,7 +3068,7 @@ Public Class GEE
                 AddDiagnostic("Weighted Independence reference fallback seed " & seedIndex.ToString(System.Globalization.CultureInfo.InvariantCulture) & "; stop: " & reason & "; seed attempted steps: " & seedSteps.ToString(System.Globalization.CultureInfo.InvariantCulture) & ".")
             Next
             AddDiagnostic("Weighted Independence reference unavailable: " & reason & "; attempted steps: " & used.ToString(System.Globalization.CultureInfo.InvariantCulture) & "; point evaluations: " & evaluations.ToString(System.Globalization.CultureInfo.InvariantCulture) & "/" & evaluationBudget.ToString(System.Globalization.CultureInfo.InvariantCulture) & ".")
-            Throw New InvalidOperationException("GEE independence estimating equations did not establish a stationary reference within the existing iteration limit; QIC is unavailable.")
+            Throw New InvalidOperationException("Weighted GEE automatic initialization did not establish an interior stationary Independence reference within the existing numerical controls. Such a reference may not exist, for example at a Binomial Identity boundary optimum; this does not establish correlated-model infeasibility. No fitted result is available. Weighted QIC/QICu are unavailable.")
         Finally
             TrySetQuasiMeanCache(latest)
         End Try

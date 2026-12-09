@@ -180,3 +180,8 @@ The previous six-group correction is owner-confirmed in live Excel; new
 performance behavior still requires software review and owner-native retest.
 Large complete statistical families may exceed the existing6000-point chart
 height guard and show a chart-only warning. No numbered acceptance or83 start.
+
+
+### Weighted GEE initialization clarification
+
+Automatic nonunit initialization requires an interior stationary Independence reference. Such a reference may not exist at a Binomial Identity boundary optimum; this does not establish correlated-model infeasibility. Failed initialization registers no fitted handle. Strict guards, all five per-type working structures and the deterministic solver remain unchanged after the final bounded investigation found no safe certified improvement. Root dependence, reference-open cases, data-dependent noncompletion, guarded MD/bread availability and unavailable weighted QIC/QICu remain explicit. See the [GEE guide](methods/generalized-estimating-equations-gee.md#automatic-initialization-and-numerical-availability).
