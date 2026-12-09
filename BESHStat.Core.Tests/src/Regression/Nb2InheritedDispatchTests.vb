@@ -23,25 +23,17 @@ Public Class Nb2InheritedDispatchTests
     End Class
 
     Private Shared Function Input() As RequestInput
-        Dim directory As New DirectoryInfo(AppDomain.CurrentDomain.BaseDirectory)
-        While directory IsNot Nothing
-            Dim path = IO.Path.Combine(directory.FullName, "BESHStat.Core.Tests", "TestData", "glm_nb2_full.csv")
-            If File.Exists(path) Then
-                Dim lines = File.ReadAllLines(path), value As New RequestInput
-                Assert.AreEqual(81, lines.Length, "The original weighted-offset workflow uses all80 original observations.")
-                ReDim value.Data(79, 2) : ReDim value.Rows(79) : ReDim value.Offsets(79) : ReDim value.Weights(79)
-                For i = 0 To 79
-                    Dim cells = lines(i + 1).Split(","c)
-                    For j = 0 To 2 : value.Data(i, j) = Double.Parse(cells(j + 1), CultureInfo.InvariantCulture) : Next
-                    value.Rows(i) = 7 + 3 * i
-                    value.Offsets(i) = 0.03 * ((i + 1) Mod 3)
-                    value.Weights(i) = 1.0 + ((i + 1) Mod 2)
-                Next
-                Return value
-            End If
-            directory = directory.Parent
-        End While
-        Throw New FileNotFoundException("Original glm_nb2_full.csv is required; no substitute reference is created.")
+        Dim lines = OriginalNb2Data.ReadLines("Original glm_nb2_full.csv is required; no substitute reference is created.")
+        Dim value As New RequestInput
+        Assert.AreEqual(81, lines.Length, "The original weighted-offset workflow uses all80 original observations.")
+        value.Data = OriginalNb2Data.ParseValues(lines)
+        ReDim value.Rows(79) : ReDim value.Offsets(79) : ReDim value.Weights(79)
+        For i = 0 To 79
+            value.Rows(i) = 7 + 3 * i
+            value.Offsets(i) = 0.03 * ((i + 1) Mod 3)
+            value.Weights(i) = 1.0 + ((i + 1) Mod 2)
+        Next
+        Return value
     End Function
 
     Private Shared Function NewModel() As GLM_NB

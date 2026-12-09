@@ -64,7 +64,7 @@ Public Class InfrastructurePolicyAdapterTests
     End Sub
 
     <DataTestMethod>
-    <DataRow(Nothing, "BESH-Stat-NG")> <DataRow("", "BESH-Stat-NG")> <DataRow(" ", "BESH-Stat-NG")> <DataRow("custom", "custom")>
+    <DataRow(Nothing, "BESH-Stat-NG", DisplayName:="ActualMessageAdapterConstructorDelegatesCaptionOnly [title:null]")> <DataRow("", "BESH-Stat-NG", DisplayName:="ActualMessageAdapterConstructorDelegatesCaptionOnly [title:string:0:]")> <DataRow(" ", "BESH-Stat-NG")> <DataRow("custom", "custom")>
     Public Sub ActualMessageAdapterConstructorDelegatesCaptionOnly(title As String, expected As String)
         Dim service As New WinFormsUserMessageService(title)
         Dim field = GetType(WinFormsUserMessageService).GetField("_applicationTitle", BindingFlags.NonPublic Or BindingFlags.Instance)

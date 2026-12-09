@@ -90,7 +90,14 @@ Public Class ModelReportPrecisionTests
     <DataRow("NB2-nonunit", True)>
     Public Sub ActualModelTraceUsesProducerNamesAndPreservesEveryNumericCell(modelKind As String, includeIntercept As Boolean)
         Dim isNb As Boolean = modelKind.StartsWith("NB2", StringComparison.Ordinal)
-        Dim input = If(isNb, OriginalNbInput(), PriorWeightedGlmReferenceTests.Data("glm_gaussian_full.csv"))
+        Dim input As Double(,)
+        If isNb Then
+            Dim lines = OriginalNb2Data.ReadLines("Original glm_nb2_full.csv is required; no substitute reference is created.")
+            Assert.AreEqual(81, lines.Length, "The unchanged original80-row NB2 input is required.")
+            input = OriginalNb2Data.ParseValues(lines)
+        Else
+            input = PriorWeightedGlmReferenceTests.Data("glm_gaussian_full.csv")
+        End If
         Dim fit As GLM = If(isNb, DirectCast(New GLM_NB(New Log()), GLM), New GLM(New Gaussian(), New Identity()))
         fit.setVarNames({"response", "x1 Ž", "x2 α"})
         fit.settingInputs(0.05R, 200, 0.000000000001R)
@@ -139,22 +146,4 @@ Public Class ModelReportPrecisionTests
         CollectionAssert.AreEqual(ids, fit.pRowNums)
     End Sub
 
-    Private Shared Function OriginalNbInput() As Double(,)
-        Dim directory As New DirectoryInfo(AppDomain.CurrentDomain.BaseDirectory)
-        While directory IsNot Nothing
-            Dim path = IO.Path.Combine(directory.FullName, "BESHStat.Core.Tests", "TestData", "glm_nb2_full.csv")
-            If File.Exists(path) Then
-                Dim lines = File.ReadAllLines(path)
-                Assert.AreEqual(81, lines.Length, "The unchanged original80-row NB2 input is required.")
-                Dim data(79, 2) As Double
-                For i As Integer = 0 To 79
-                    Dim cells = lines(i + 1).Split(","c)
-                    For j As Integer = 0 To 2 : data(i, j) = Double.Parse(cells(j + 1), CultureInfo.InvariantCulture) : Next
-                Next
-                Return data
-            End If
-            directory = directory.Parent
-        End While
-        Throw New FileNotFoundException("Original glm_nb2_full.csv is required; no substitute reference is created.")
-    End Function
 End Class

@@ -14,27 +14,9 @@ Imports Microsoft.VisualStudio.TestTools.UnitTesting
 
 <TestClass, DoNotParallelize>
 Public Class Nb2FitLifecycleTests
-    Private Shared Function FullData() As Double(,)
-        Dim root As New DirectoryInfo(AppDomain.CurrentDomain.BaseDirectory)
-        While root IsNot Nothing
-            Dim path As String = IO.Path.Combine(root.FullName, "BESHStat.Core.Tests", "TestData", "glm_nb2_full.csv")
-            If File.Exists(path) Then
-                Dim lines As String() = File.ReadAllLines(path)
-                Dim values(lines.Length - 2, 2) As Double
-                For i As Integer = 1 To lines.Length - 1
-                    Dim parts As String() = lines(i).Split(","c)
-                    For j As Integer = 0 To 2 : values(i - 1, j) = Double.Parse(parts(j + 1), CultureInfo.InvariantCulture) : Next
-                Next
-                Return values
-            End If
-            root = root.Parent
-        End While
-        Throw New FileNotFoundException("Original glm_nb2_full.csv is required.")
-    End Function
-
     Private Shared Function Model(Optional explicitVectors As Boolean = True, Optional alpha As Double = 0.05,
                                   Optional iterations As Integer = 200) As GLM_NB
-        Dim data As Double(,) = FullData(), fit As New GLM_NB(New Log()) With {.bReturnCov = True, .bComputeResiduals = True}
+        Dim data As Double(,) = OriginalNb2Data.ReadValues("Original glm_nb2_full.csv is required."), fit As New GLM_NB(New Log()) With {.bReturnCov = True, .bComputeResiduals = True}
         fit.setVarNames({"y", "x1", "x2"})
         If explicitVectors Then
             fit.data(data, Offset:=New Double(data.GetLength(0) - 1) {}, Weights:=Enumerable.Repeat(1.0, data.GetLength(0)).ToArray())
@@ -203,7 +185,7 @@ Public Class Nb2FitLifecycleTests
                                        Dim ex As InvalidOperationException = Assert.ThrowsException(Of InvalidOperationException)(Sub() fit.Fit(1))
                                        Assert.AreEqual("NB8 overlapping or reentrant Fit rejected before mutation.", ex.Message)
                                        Assert.ThrowsException(Of InvalidOperationException)(Sub() fit.settingInputs(0.2, 200, 0.0001))
-                                       Assert.ThrowsException(Of InvalidOperationException)(Sub() fit.data(FullData()))
+                                       Assert.ThrowsException(Of InvalidOperationException)(Sub() fit.data(OriginalNb2Data.ReadValues("Original glm_nb2_full.csv is required.")))
                                        Assert.ThrowsException(Of InvalidOperationException)(Sub() fit.setVarNames({"bad"}))
                                    End Sub
         fit.Fit(1, progress:=progress)
@@ -239,7 +221,7 @@ Public Class Nb2FitLifecycleTests
     <DataRow("offset-size")><DataRow("nonfinite-predictor")>
     Public Sub InvalidInputDomainPreservesPriorCompletedFitAndCanRetry(kind As String)
         Dim fit As GLM_NB = Model() : fit.Fit(1)
-        Dim before As Double() = fit.PredictedResponses, input As Double(,) = FullData()
+        Dim before As Double() = fit.PredictedResponses, input As Double(,) = OriginalNb2Data.ReadValues("Original glm_nb2_full.csv is required.")
         Dim weights As Double() = Enumerable.Repeat(1.0, input.GetLength(0)).ToArray(), offsets(input.GetLength(0) - 1) As Double
         Dim expected As String
         Select Case kind
@@ -263,7 +245,7 @@ Public Class Nb2FitLifecycleTests
         StringAssert.Contains(ex.Message, expected)
         AssertReference(fit)
         CollectionAssert.AreEqual(before, fit.PredictedResponses)
-        input = FullData() : fit.data(input, Offset:=New Double(input.GetLength(0) - 1) {}, Weights:=Enumerable.Repeat(1.0, input.GetLength(0)).ToArray())
+        input = OriginalNb2Data.ReadValues("Original glm_nb2_full.csv is required.") : fit.data(input, Offset:=New Double(input.GetLength(0) - 1) {}, Weights:=Enumerable.Repeat(1.0, input.GetLength(0)).ToArray())
         fit.Fit(1) : AssertReference(fit)
     End Sub
 

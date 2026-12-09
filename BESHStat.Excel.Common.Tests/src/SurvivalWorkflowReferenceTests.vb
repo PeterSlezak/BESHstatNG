@@ -11,10 +11,13 @@ Imports Microsoft.VisualStudio.TestTools.UnitTesting
 
 <TestClass>
 Public Class SurvivalWorkflowReferenceTests
-    Private Shared Function Reference(caseKey As String, field As String) As Double
+    Private Shared Function ReadReferenceRows() As String()()
         Dim path = IO.Path.Combine(RegressionWorkflowFixture.Root(), "evidence", "04A13", "R-candidate-reference-v2.csv")
-        Dim row = File.ReadAllLines(path).Skip(1).Select(Function(line) line.Replace("""", "").Split(","c)).
-            Single(Function(parts) parts(0) = caseKey AndAlso parts(1) = field)
+        Return File.ReadAllLines(path).Skip(1).Select(Function(line) line.Replace("""", "").Split(","c)).ToArray()
+    End Function
+
+    Friend Shared Function Reference(referenceRows As String()(), caseKey As String, field As String) As Double
+        Dim row = referenceRows.Single(Function(parts) parts(0) = caseKey AndAlso parts(1) = field)
         Return Double.Parse(row(2), CultureInfo.InvariantCulture)
     End Function
 
@@ -24,10 +27,11 @@ Public Class SurvivalWorkflowReferenceTests
         Dim suffix = If(stratified, "strata", "plain"), intent = SurvivalWorkflowRequests.Cox("Cox|" & tie & "|" & suffix)
         Dim result = intent.CreateCoreModel().Fit(intent.Options.Ties)
         Assert.IsTrue(result.Converged)
+        Dim references = ReadReferenceRows()
         Dim key = "Cox|" & tie.ToLowerInvariant() & "|" & suffix
-        Assert.AreEqual(Reference(key, "x1"), result.Coefficients(0), 0.0000005)
-        Assert.AreEqual(Reference(key, "x2"), result.Coefficients(1), 0.0000005)
-        Assert.AreEqual(Reference(key, "loglik"), result.LogLikelihood, 0.000001)
+        Assert.AreEqual(Reference(references, key, "x1"), result.Coefficients(0), 0.0000005)
+        Assert.AreEqual(Reference(references, key, "x2"), result.Coefficients(1), 0.0000005)
+        Assert.AreEqual(Reference(references, key, "loglik"), result.LogLikelihood, 0.000001)
     End Sub
 
     <DataTestMethod><DataRow("b")><DataRow("A")>
@@ -36,8 +40,10 @@ Public Class SurvivalWorkflowReferenceTests
         Dim tables = fit.SurvivalCurveTabularOutput()
         Dim index = Array.IndexOf(intent.Input.GroupLabels, group)
         Dim records = DirectCast(tables(index), System.Collections.Generic.List(Of SurvivalTableRecord))
+        Dim references As String()() = Nothing
         For Each row In records
-            Assert.AreEqual(Reference("KM|" & group, "S@" & row.Time.ToString("0", CultureInfo.InvariantCulture)), row.Prob, 0.000000000001)
+            If references Is Nothing Then references = ReadReferenceRows()
+            Assert.AreEqual(Reference(references, "KM|" & group, "S@" & row.Time.ToString("0", CultureInfo.InvariantCulture)), row.Prob, 0.000000000001)
         Next
     End Sub
 End Class

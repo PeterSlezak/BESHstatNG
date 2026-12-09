@@ -60,8 +60,13 @@ Public Class MixedModelWorkflowWorkflowTests
             "Auto (analytic where available)", "Analytic score", "Analytic score + finite-difference validation", "Numerical finite difference", "Analytic validation"}.
             Select(Function(s) New Object() {s})
     End Function
+#If NETCOREAPP Then
     <DataTestMethod><DynamicData(NameOf(ParserTokens), DynamicDataSourceType.Method)>
     Public Sub ExtractedOptionParsersMatchExactOriginalAliases(token As String)
+#Else
+    <DataTestMethod><DynamicData(NameOf(ParserTokens), DynamicDataSourceType.Method, DynamicDataDisplayName:=NameOf(TypedTestCaseDisplay.GetDisplayName), DynamicDataDisplayNameDeclaringType:=GetType(TypedTestCaseDisplay))>
+    Public Sub ExtractedOptionParsersMatchExactOriginalAliases(token As String)
+#End If
         For Each culture In {"en-US", "sk-SK"}
             Dim saved = CultureInfo.CurrentCulture
             Try

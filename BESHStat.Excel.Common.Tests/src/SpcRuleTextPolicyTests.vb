@@ -86,8 +86,13 @@ Public Class SpcRuleTextPolicyTests
         End Try
     End Sub
 
+#If NETCOREAPP Then
     <DataTestMethod, DynamicData(NameOf(Rejections), DynamicDataSourceType.Method)>
     Public Sub InvalidAndNullRuleTextRetainsExactErrorContract(name As String, value As String, culture As String)
+#Else
+    <DataTestMethod, DynamicData(NameOf(Rejections), DynamicDataSourceType.Method, DynamicDataDisplayName:=NameOf(TypedTestCaseDisplay.GetDisplayName), DynamicDataDisplayNameDeclaringType:=GetType(TypedTestCaseDisplay))>
+    Public Sub InvalidAndNullRuleTextRetainsExactErrorContract(name As String, value As String, culture As String)
+#End If
         Dim prior = CultureInfo.CurrentCulture
         Try
             CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo(culture)

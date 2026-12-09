@@ -165,7 +165,7 @@ Public Class ControlChartPreparationAdapterTests
         End Try
     End Sub
 
-    <DataTestMethod, DynamicData(NameOf(SpcRuleTextPolicyTests.Rejections), GetType(SpcRuleTextPolicyTests), DynamicDataSourceType.Method)>
+    <DataTestMethod, DynamicData(NameOf(SpcRuleTextPolicyTests.Rejections), GetType(SpcRuleTextPolicyTests), DynamicDataSourceType.Method, DynamicDataDisplayName:=NameOf(TypedTestCaseDisplay.GetDisplayName), DynamicDataDisplayNameDeclaringType:=GetType(TypedTestCaseDisplay))>
     Public Sub RetainedRuleForwardsKeepInvalidAndNullErrorContracts(name As String, value As String, culture As String)
         Dim prior = CultureInfo.CurrentCulture
         Try

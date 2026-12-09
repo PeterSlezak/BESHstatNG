@@ -182,8 +182,13 @@ Public Class MultivariateSelectionTests
             End If
         Next
     End Function
+#If NETCOREAPP Then
     <DataTestMethod><DynamicData(NameOf(Choices), DynamicDataSourceType.Method)>
     Public Sub ChoiceMatchesFrozenPrechange(name As String, value As Object)
+#Else
+    <DataTestMethod><DynamicData(NameOf(Choices), DynamicDataSourceType.Method, DynamicDataDisplayName:=NameOf(TypedTestCaseDisplay.GetDisplayName), DynamicDataDisplayNameDeclaringType:=GetType(TypedTestCaseDisplay))>
+    Public Sub ChoiceMatchesFrozenPrechange(name As String, value As Object)
+#End If
         Dim saved = CultureInfo.CurrentCulture
         Try
             For Each culture In {"", "sk-SK"}

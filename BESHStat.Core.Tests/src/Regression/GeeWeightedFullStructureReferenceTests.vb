@@ -387,7 +387,7 @@ Public Class GeeWeightedFullStructureReferenceTests
 
     Private Sub CheckReferenceCase(id As String, rowIndex As Integer, edge As Boolean)
         Dim folder As String = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "TestData", "GeeWeightedReferences")
-        Dim row() As String = File.ReadLines(Path.Combine(folder, If(edge, "full-structure-edge-case-fields.tsv", "full-structure-case-fields.tsv"))).Skip(rowIndex).First().Split(Convert.ToChar(9))
+        Dim row() As String = ReferenceFixtureLines.ReadLine(Path.Combine(folder, If(edge, "full-structure-edge-case-fields.tsv", "full-structure-case-fields.tsv")), rowIndex).Split(Convert.ToChar(9))
         Assert.AreEqual(id, row(0))
         Dim inputRow() As String = File.ReadLines(Path.Combine(folder, If(edge, "full-structure-edge-inputs.tsv", "full-structure-inputs.tsv"))).Single(Function(line) line.StartsWith(row(1) & Convert.ToChar(9), StringComparison.Ordinal)).Split(Convert.ToChar(9))
         Dim input() As String = inputRow(1).Split(";"c), expected() As String = row(4).Split(";"c)

@@ -1031,4 +1031,13 @@
     <Compile Include="..\BESHStat.Excel.Common.Tests\src\AnovaProjectionReconciliationTests.vb"><Link>ReportProjection\AnovaProjectionReconciliationTests.vb</Link></Compile>
     <Compile Include="src\Charts\KaplanMeierChartLifecycleTests.vb"></Compile>
   </ItemGroup>
+  <ItemGroup>
+    <Compile Include="..\BESHStat.Core.Tests\TestSupport\OriginalNb2Data.vb"><Link>TestSupport\OriginalNb2Data.vb</Link></Compile>
+    <Compile Include="..\BESHStat.Core.Tests\src\Regression\OriginalNb2DataTests.vb"><Link>TestSupport\OriginalNb2DataTests.vb</Link></Compile>
+    <Compile Include="..\BESHStat.Excel.Common.Tests\TestSupport\TypedTestCaseDisplay.vb"><Link>TestSupport\TypedTestCaseDisplay.vb</Link></Compile>
+    <Compile Include="..\BESHStat.Excel.Common.Tests\src\TypedTestCaseDisplayTests.vb"><Link>TestSupport\TypedTestCaseDisplayTests.vb</Link></Compile>
+    <Compile Include="..\BESHStat.Excel.Common.Tests\src\SurvivalReferenceParsingTests.vb"><Link>TestSupport\SurvivalReferenceParsingTests.vb</Link></Compile>
+    <Compile Include="..\BESHStat.Core.Tests\src\TestSupport\ReferenceFixtureLines.vb"><Link>TestSupport\ReferenceFixtureLines.vb</Link></Compile>
+    <Compile Include="..\BESHStat.Core.Tests\src\ReferenceFixtureLinesTests.vb"><Link>TestSupport\ReferenceFixtureLinesTests.vb</Link></Compile>
+  </ItemGroup>
 </Project>
