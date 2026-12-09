@@ -84584,8 +84584,8 @@
     "source_to_help_crosswalk": "docs/architecture/report-geometry-precision.md"
   },
   "managed_test_architecture": {
-    "status": "READY_FOR_04A87_SOFTWARE_OWNER_REVIEW",
-    "authority": "Owner authorizes04A.87 only on9December2026; no specific retirement election",
+    "status": "ACCEPTED_SOFTWARE_INTEGRATED_ON_MAIN",
+    "authority": "Owner-directed local merge of reviewed04A.87 on9December2026; no retirement election/native/release/formal74 waiver",
     "architecture": "docs/architecture/managed-test-architecture.md",
     "source_to_docs": [
       {
@@ -84620,7 +84620,7 @@
       "retained_failed": 184
     },
     "retirements_applied": 0,
-    "accepted_progress": "85/88;125/239; unchanged pending separate87 acceptance",
+    "accepted_progress": "86/88 Phase04A(97.7%);126/239overall(52.7%); supplements not double counted",
     "coverage_limits": [
       "Original audit names only1of69 old unmapped groups; unnamed68scan ledger unavailable; fresh5580entry groups fully mapped",
       "40reconstructed Office Roslyn missing Razor-type diagnostics qualified by actual compiler/PE/call evidence",
@@ -84656,6 +84656,16 @@
       "actual_exit": 1,
       "current_build_snapshot_only": true
     },
-    "supplemental_python": "Additional unfiltered historical Python discovery remains NOT PASS (666 tests;84FAIL348ERROR;432 raw blocks/419 method-lifecycle identities). All owning test sources are exact at accepted entry/final;316 FileNotFoundError observations reference114 missing paths outside437,113 owner-local files not copied. Posthoc unfiltered BASE-source reproduction is qualified593/83FAIL351ERROR/nonzero, with431 raw display/occurrence pairs,1093 exact named path operations,6 same-failed-filename clauses whose dumped project text changes only with authorized Compile registration, and explicitly named disposable-Git/omitted-input/2refused-read-only-command contexts. No blanket inherited/PASS/native/retirement claim. Mandatory five-managed/Node/Help/protected/new73 gates remain separately observed; no specific new87 regression is demonstrated."
+    "supplemental_python": "Additional unfiltered historical Python discovery remains NOT PASS (666 tests;84FAIL348ERROR;432 raw blocks/419 method-lifecycle identities). All owning test sources are exact at accepted entry/final;316 FileNotFoundError observations reference114 missing paths outside437,113 owner-local files not copied. Posthoc unfiltered BASE-source reproduction is qualified593/83FAIL351ERROR/nonzero, with431 raw display/occurrence pairs,1093 exact named path operations,6 same-failed-filename clauses whose dumped project text changes only with authorized Compile registration, and explicitly named disposable-Git/omitted-input/2refused-read-only-command contexts. No blanket inherited/PASS/native/retirement claim. Mandatory five-managed/Node/Help/protected/new73 gates remain separately observed; no specific new87 regression is demonstrated.",
+    "integration": {
+      "reviewed_head": "8702895c1edd5acfe927830f354b7bf1cd1e4364",
+      "reviewed_tree": "b22eaec1c7b36ca8b71891e22cb8a42424c4afd1",
+      "merge": "LOCAL_FAST_FORWARD",
+      "source_test_fixture_runner_blobs": "UNCHANGED",
+      "supplemental_python": "NOT_PASS_QUALIFIED_OPEN_RETAINED",
+      "retirement_elections_applied": 0,
+      "native": "NOT_RUN",
+      "formal74": "PLANNED_NOT_STARTED"
+    }
   }
 }

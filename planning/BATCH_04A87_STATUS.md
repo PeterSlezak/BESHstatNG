@@ -1,5 +1,7 @@
 # 04A.87 — test consolidation, coverage and execution efficiency
 
+**9 December 2026 — owner-directed 04A.87 acceptance and main integration:** The owner requests merging reviewed `8702895c1edd5acfe927830f354b7bf1cd1e4364` into local main. The exact reviewed tree is integrated by fast-forward, with executable, test, fixture and runner blobs unchanged. Accepted software progress is **86/88 Phase 04A (97.7%) and 126/239 overall (52.7%)**. The reviewed fresh full census remains **28,050 executions: 27,866 PASS / 184 retained FAIL**, with86passing additions and no missing, retired, skipped or changed outcomes. The supplemental historical Python population remains **NOT PASS / QUALIFIED OPEN EVIDENCE**; neither its failures nor the184managed failures are waived. All retirement proposals remain empty/unapplied, the historical null/empty ordinal qualification remains, and all88D1–D11, stopped48,71/81/82, scientific/native/evidence and release limits remain. Earlier dated pending-review statements and counters below are historical. **Formal74 remains PLANNED_NOT_STARTED**; no push, tag, native execution or release is authorized by this merge.
+
 **READY_FOR_04A87_SOFTWARE_OWNER_REVIEW.** Software-owner review is pending. No existing test method, DataRow,
 provider case, runtime execution or unique assertion/route is retired. Accepted
 progress stays **85/88 Phase 04A (96.6%) / 125/239 overall (52.3%)** until a
