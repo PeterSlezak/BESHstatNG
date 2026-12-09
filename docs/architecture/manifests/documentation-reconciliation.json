@@ -84551,8 +84551,8 @@
     ]
   },
   "report_geometry_precision": {
-    "status": "IMPLEMENTED_SOFTWARE_REVIEW_PENDING",
-    "authority": "04A.86 authorized 9 December 2026; no acceptance or later batch authorization",
+    "status": "ACCEPTED_SOFTWARE_INTEGRATED_ON_MAIN",
+    "authority": "04A.86 accepted and local main integration authorized by owner on 9 December 2026; no87/74, native or release authorization",
     "architecture": "docs/architecture/report-geometry-precision.md",
     "contracts": [
       "exact same-prepared-object bits/types/nulls/Unicode/axes",

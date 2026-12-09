@@ -1,5 +1,7 @@
 # Current implementation and evidence limits
 
+**9 December 2026 — owner-accepted 04A.86 integration:** The owner accepts reviewed `4074b1697acf27ba444b4327400ff2f2ef619978` and requests its local merge into main. Accepted software progress is **85/88 Phase 04A (96.6%) and 125/239 overall (52.3%)**. The reviewed fresh census remains **27,964 identities: 27,780 PASS / 184 retained FAIL**, including 100 passing additions and 30 verified historical assertion successors. Integration changes acceptance/status documentation only; reviewed executable, test and fixture blobs are preserved. All 184 retained failures, 88 D1–D11, stopped48, 71/81/82, scientific/native/evidence and release qualifications remain. Earlier dated pending statuses and counters below are historical. Neither 87 nor formal74 is started or authorized; no push, tag, native execution or release follows.
+
 **9 December 2026 - owner-approved 04A.88 integration:** The owner marked85 and88 accepted in main commit `99361a0676df4509aaee7c31087d8383ea517640` and explicitly requested merging reviewed `567e8aa420e2d73924963d8995f021b1d1e42c68`. This merge integrates the qualified weighted GEE, optional-intercept and diagnostic implementation while retaining all D7-D11 dispositions. Accepted software progress is **84/88 Phase04A (95.5%) and124/239 overall (51.9%)**. The reviewed final census remains27,864 identities:27,650 PASS/214 retained FAIL; executable/test/fixture content is unchanged by the integration, with the owner's BuildDate metadata preserved. Earlier dated review layers below remain historical, including their then-pending acceptance/forecast statements. No new native/scientific-golden/release authority follows. No86/87/74 start: the remaining86->87->74 sequence requires separate owner authorization. All04A48_STOPPED_BY_OWNER_INCOMPLETE restrictions,71/81/82 qualifications and residual ballots remain; no formal74 waiver.
 
 
@@ -117,7 +119,7 @@ The final fresh five-project managed census contains **27,864 identities: 27,650
 
 All five weighted structures and real optional-intercept/row/diagnostic contracts remain. Accepted progress remains **83/88 (94.3%) and123/239 (51.5%)**;84/88 and124/239 remain forecasts only. All239 identities, both indexes, the88 charter and sequence88->86->87->74 are preserved. No86/87/74 work, merge/push/tag, release/host activation or native run is authorized by this status. Native Excel/COM/UIA, actual browser/WASM, Mac/Office, signing/installer/deployment/Release are NOT_RUN. Preserve04A48_STOPPED_BY_OWNER_INCOMPLETE and all prior71/81/82/scientific/native/residual qualifications. The private final seal/independent replay receipt supplies the exact final archive/source integrity outcome; source review status does not manufacture a native or historical observation.
 
-## Report, geometry and precision reconciliation (review pending)
+## Report, geometry and precision reconciliation (accepted software scope)
 
 The owner-authorized 04A.86 work reconciles named ANOVA, Cornfield, Kaplan–Meier and distribution/repeated-measures report clauses while protecting exact prepared-result transport. The report-reconciliation architecture record distinguishes numerical reference budgets, typed projection and rounded text, and records the unchanged large-MCP chart guard and optional pagination proposal. Immutable historical captures and accepted scientific/availability decisions remain. Software verification and owner disposition are recorded in the batch status; native Excel/browser execution and release are not certified.
 
@@ -133,6 +135,7 @@ trace labels describe their actual stored quantities and dimensions.
 The fresh review census is27,964:27,780 PASS/184 retained FAIL, with100 passing
 additions and30 verified historical assertion successors. A preserved failed
 full attempt and its precise weighted-censor test-only closure remain in the
-private evidence. This review does not accept/integrate the batch, advance
-milestone counters, activate another Office handler, or certify native loading.
+private evidence. The owner accepted this qualified software scope and its
+local main integration on 9 December 2026. This status update does not rerun
+the census, activate another Office handler, or certify native loading.
 Existing scientific, stopped48, historical-evidence and release limits remain.

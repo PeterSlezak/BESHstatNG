@@ -1,7 +1,7 @@
 # 04A.86 — report, chart geometry and numerical precision reconciliation
 
-Status: IMPLEMENTED_SOFTWARE_REVIEW_PENDING. Owner authorization: 9 December 2026, 04A.86 only.
-No acceptance, integration, 87/74 start or native/release authority follows.
+Status: ACCEPTED_SOFTWARE_INTEGRATED_ON_MAIN. Owner acceptance and local merge authorization: 9 December 2026.
+Accepted review head: `4074b1697acf27ba444b4327400ff2f2ef619978`. No 87/74 start or native/release authority follows.
 
 Authenticated entry is main `c1fb2a4cc86f1748d7cf62ecdd92fd3a154a6fed`, whose
 second parent is accepted final88 `567e8aa420e2d73924963d8995f021b1d1e42c68`.
@@ -22,8 +22,8 @@ evidence is complete in the private review. The final seal/independent replay
 decision is supplied by its external delivery receipt.
 
 Retain all 88 D1–D11 and prior scientific/native/evidence qualifications,
-including `04A48_STOPPED_BY_OWNER_INCOMPLETE`. Independent software-owner review
-is the final disposition gate. No merge, push or tag is authorized.
+including `04A48_STOPPED_BY_OWNER_INCOMPLETE`. The owner accepted the qualified
+software review and authorized its local main integration. No push or tag is authorized.
 
 
 ## Verified implementation and accounting
@@ -34,8 +34,9 @@ FAIL**, zero missing/retired/skipped cases and 100 passing additions. All 30
 assigned historical executions now pass through independently justified
 prospective assertion successors; immutable historical fixtures remain exact.
 The remaining184 allocation stays active under its prior model/scientific
-qualifications. Accepted milestone counters remain unchanged; this is review,
-not owner acceptance/integration or native certification.
+qualifications. Owner acceptance advances software progress once to **85/88
+Phase 04A (96.6%) and 125/239 overall (52.3%)**. This integration preserves the
+reviewed executable/test/fixture blobs and does not certify native execution.
 
 Production corrections cover post-event tied KM censor marks, native admitted
 source-row binding and chart ownership, existing direct normal-tail evaluation
