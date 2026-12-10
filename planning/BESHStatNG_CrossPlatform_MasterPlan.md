@@ -907,7 +907,7 @@ P=NO; N1=NO GO; N2=NO; C2=UNMET; C3=UNAPPROVED; NOT_GOLDEN;04A49_NOT_AUTHORIZED.
 | Batch | Objective / delivered scope | Depends on | Evidence / completion criterion | Risk |
 |---|---|---|---|---|
 | **05.01** **✓** | Bring ANOVA+KW supplementary outputs to shared handler | 02.07,04.04 | Optional variance/descriptive/box and Dunn/posthoc parity → No Windows-only statistical supplemental calculations | High |
-| **05.02** | Descriptive statistics table workflow and shared summary options | 05.01,01.04 | Reference means/SD/quantiles and p-value metadata → Complete descriptive table parity | Medium |
+| **05.02** **✓** | Descriptive statistics table workflow and shared summary options | 05.01,01.04 | Reference means/SD/quantiles and p-value metadata → Complete descriptive table parity | Medium |
 | **05.03** | Independent two-sample t-tests with variance choices | 01.04,04.04,02.05 | Equal/unequal variance and CI reference → Independent t table parity | Medium |
 | **05.04** | Mann–Whitney core workflow and rank-table contract | 01.04,04.04 | Mann–Whitney ties/exact cases → Rank grouping/result contract proven | Medium |
 | **05.05** | Common blocked/subject input-to-report adapter | 01.06,04.04 | Blocked data validator and row mapping → Shared blocked-report boundary usable | High |
