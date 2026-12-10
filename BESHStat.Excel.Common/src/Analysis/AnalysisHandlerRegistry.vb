@@ -4,6 +4,7 @@ Option Strict On
 Imports System
 Imports System.Collections.Generic
 Imports System.Globalization
+Imports System.Linq
 
 
 
@@ -50,16 +51,24 @@ Imports System.Globalization
 
             For Each handler As IAnalysisHandler In handlers
                 If handler.InputType.IsInstanceOfType(input) Then
-                    Dim result As SpreadsheetAnalysisResult = handler.Execute(input, options)
+                    Dim capturedOptions = If(options Is Nothing, Nothing, options.CaptureSnapshot())
+                    Dim warnings As New List(Of AnalysisWarning)
+                    If capturedOptions IsNot Nothing Then
+                        'Evaluate the preserved subtype warning policy exactly once,
+                        'before execution. Its side effects cannot mutate the values
+                        'captured for the handler or change a late alpha diagnostic.
+                        Dim warningOptions = capturedOptions.CaptureSnapshot()
+                        Dim reported = warningOptions.GetWarnings()
+                        If reported IsNot Nothing Then warnings.AddRange(reported)
+                    End If
+                    Dim result As SpreadsheetAnalysisResult = handler.Execute(input, capturedOptions)
                     If descriptor.LegacyKind.HasValue AndAlso result.AnalysisKind <> descriptor.LegacyKind.Value Then
                         Throw New InvalidOperationException("Handler returned an incompatible analysis kind for " & analysisId & ".")
                     End If
-                    If options IsNot Nothing Then
-                        Dim reported As IEnumerable(Of AnalysisWarning) = options.GetWarnings()
-                        If reported IsNot Nothing Then
-                            Dim warnings As New List(Of AnalysisWarning)(reported)
-                            If warnings.Count > 0 Then result = result.WithWarnings(warnings)
-                        End If
+                    If warnings.Count > 0 Then
+                        Dim combined As New List(Of AnalysisWarning)(result.Document.Warnings)
+                        combined.AddRange(warnings)
+                        result = result.WithWarnings(combined)
                     End If
                     Return result
                 End If
@@ -173,7 +182,7 @@ Imports System.Globalization
                 metrics(AnalysisMetricNames.WelchPValue) = detail.WelchPValue
                 metrics(AnalysisMetricNames.WelchDenominatorDf) = detail.WelchDenominatorDf
             End If
-            Return New SpreadsheetAnalysisResult(SpreadsheetAnalysisKind.OneWayAnova, detail.Tables, metrics, detail)
+            Return New SpreadsheetAnalysisResult(SpreadsheetAnalysisKind.OneWayAnova, detail.Tables, metrics, detail, SupplementaryWarnings(detail.Supplements))
         End Function
 
         Private Shared Function WrapKruskalWallis(detail As KruskalWallisApplicationResult) As SpreadsheetAnalysisResult
@@ -183,6 +192,14 @@ Imports System.Globalization
                 {AnalysisMetricNames.PValue, detail.PValue},
                 {AnalysisMetricNames.TieCorrectedPValue, detail.TieCorrectedPValue}
             }
-            Return New SpreadsheetAnalysisResult(SpreadsheetAnalysisKind.KruskalWallis, detail.Tables, metrics, detail)
+            Return New SpreadsheetAnalysisResult(SpreadsheetAnalysisKind.KruskalWallis, detail.Tables, metrics, detail, SupplementaryWarnings(detail.Supplements))
+        End Function
+
+        Private Shared Function SupplementaryWarnings(supplements As GroupedAnalysisSupplementaryResult) As IEnumerable(Of AnalysisWarning)
+            If supplements Is Nothing Then Return Array.Empty(Of AnalysisWarning)()
+            'Retain report issue order and duplicates. Field paths explicitly refer
+            'to the nested report rather than falsely identifying an omnibus cell.
+            Return supplements.Report.Validation.Issues.Where(Function(issue) issue.Severity = SpreadsheetValidationSeverity.Warning).
+                Select(Function(issue) New AnalysisWarning(issue.Code, issue.Message, "supplements.report." & issue.FieldPath)).ToArray()
         End Function
     End Class

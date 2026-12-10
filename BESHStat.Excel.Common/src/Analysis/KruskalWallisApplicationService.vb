@@ -4,6 +4,7 @@ Imports BESHStatNG.Core
 Imports BESHStatNG.Core.nonparametric
 
 Imports System.Collections.Generic
+Imports System.Linq
 
 
 
@@ -33,6 +34,24 @@ Imports System.Collections.Generic
         End Sub
 
         Public ReadOnly Property Tables As List(Of Global.BESHStatNG.Core.ResultTableOutputModel)
+        Private _primaryTables As List(Of Global.BESHStatNG.Core.ResultTableOutputModel)
+        Public ReadOnly Property PrimaryTables As List(Of Global.BESHStatNG.Core.ResultTableOutputModel)
+            Get
+                Return If(_primaryTables, Tables).ToList()
+            End Get
+        End Property
+        Public ReadOnly Property Supplements As GroupedAnalysisSupplementaryResult
+            Get
+                Return _supplements
+            End Get
+        End Property
+        Private _supplements As GroupedAnalysisSupplementaryResult
+        Friend Sub Complete(supplements As GroupedAnalysisSupplementaryResult)
+            If _supplements IsNot Nothing Then Throw New InvalidOperationException("KW preparation is already complete.")
+            _primaryTables = Tables.ToList() : _supplements = supplements
+            supplements.CapturePlots(Nothing)
+            Tables.AddRange(supplements.AppendTables(Array.Empty(Of Global.BESHStatNG.Core.ResultTableOutputModel)()))
+        End Sub
 
         Public ReadOnly Property Table As Global.BESHStatNG.Core.ResultTableOutputModel
             Get
@@ -59,12 +78,12 @@ Imports System.Collections.Generic
         End Sub
 
         Public Shared Function Run(input As SpreadsheetRangeData) As KruskalWallisApplicationResult
-            Return Run(GroupedNumericRangeParser.Parse(input), Nothing)
+            Return Run(SourcedGroupedNumericData.FromLegacyRange(input), Nothing)
         End Function
 
         Public Shared Function Run(input As SpreadsheetRangeData,
                                    options As KruskalWallisAnalysisOptions) As KruskalWallisApplicationResult
-            Return Run(GroupedNumericRangeParser.Parse(input), options)
+            Return Run(SourcedGroupedNumericData.FromLegacyRange(input), options)
         End Function
 
         Public Shared Function Run(grouped As GroupedNumericData) As KruskalWallisApplicationResult
@@ -76,7 +95,9 @@ Imports System.Collections.Generic
             If grouped Is Nothing Then Throw New ArgumentNullException(NameOf(grouped))
 
             Dim safeOptions As KruskalWallisAnalysisOptions = NormalizeOptions(options)
-            Dim model As New Global.BESHStatNG.Core.nonparametric.KruskallWalis(grouped.Groups, grouped.GroupNames)
+            Dim snapshot As New AssumptionReportInput(grouped.Groups, grouped.GroupNames, SourcedGroupedNumericData.SourcesOf(grouped))
+            AnovaWorkflowPolicy.ValidateGroupedInput(snapshot)
+            Dim model As New Global.BESHStatNG.Core.nonparametric.KruskallWalis(snapshot.Groups, snapshot.Names)
             Dim testResult As Global.BESHStatNG.Core.TestResult = model.compute()
 
             If safeOptions.IncludeDunnComparisons Then
@@ -93,14 +114,19 @@ Imports System.Collections.Generic
                 outputTables.Add(table.ToOutputModel())
             Next
 
-            Return New KruskalWallisApplicationResult(
+            Dim result As New KruskalWallisApplicationResult(
                 outputTables,
                 testResult.TestStatistics1,
                 testResult.TestStatistics2,
                 testResult.Pvalue,
                 testResult.Pvalue2,
-                DirectCast(grouped.GroupNames.Clone(), String()),
-                grouped.GroupCounts)
+                snapshot.Names,
+                snapshot.Groups.Select(Function(g) g.Length).ToArray())
+            Dim workflow As New AnovaGroupedWorkflowOptions(SpreadsheetAnalysisKind.KruskalWallis, alpha:=safeOptions.Alpha,
+                dunn:=safeOptions.IncludeDunnComparisons, homogeneity:=safeOptions.Homogeneity,
+                descriptive:=safeOptions.IncludeDescriptive, boxSummary:=safeOptions.IncludeBoxPlot)
+            result.Complete(GroupedAnalysisSupplementaryResult.Prepare(snapshot, workflow, safeOptions.PreparationCancellation))
+            Return result
         End Function
 
         Private Shared Function NormalizeOptions(options As KruskalWallisAnalysisOptions) As KruskalWallisAnalysisOptions
@@ -114,6 +140,8 @@ Imports System.Collections.Generic
 
             Return New KruskalWallisAnalysisOptions With {
                 .IncludeDunnComparisons = source.IncludeDunnComparisons,
+                .PreparationCancellation = source.PreparationCancellation,
+                .Homogeneity = source.Homogeneity, .IncludeDescriptive = source.IncludeDescriptive, .IncludeBoxPlot = source.IncludeBoxPlot,
                 .Alpha = safeAlpha
             }
         End Function

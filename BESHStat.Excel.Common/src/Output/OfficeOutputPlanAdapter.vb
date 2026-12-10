@@ -6,6 +6,11 @@ Imports System
 Imports System.Collections.Generic
 Imports System.Globalization
 Imports System.Numerics
+Imports System.Linq
+Imports System.IO
+Imports System.Text
+Imports System.Runtime.Serialization
+Imports System.Runtime.Serialization.Json
 Imports BESHStatNG.Core.AppInfrastructure
 
 
@@ -25,6 +30,10 @@ Imports BESHStatNG.Core.AppInfrastructure
         Public ReadOnly Property BooleanValue As Boolean?
 
         Public Shared Function FromCell(cell As OutputCell) As OfficeOutputValue
+            Return FromCell(cell, False)
+        End Function
+
+        Public Shared Function FromCell(cell As OutputCell, allowPortableErrors As Boolean) As OfficeOutputValue
             If cell Is Nothing Then Throw New ArgumentNullException(NameOf(cell))
             Select Case cell.Kind
                 Case OutputCellKind.Blank : Return New OfficeOutputValue("blank")
@@ -45,6 +54,9 @@ Imports BESHStatNG.Core.AppInfrastructure
                     End If
                     If Double.IsNaN(number) OrElse Double.IsInfinity(number) Then Throw New ArgumentException("Nonfinite Office output number.")
                     Return New OfficeOutputValue("number", number:=number)
+                Case OutputCellKind.Error
+                    If allowPortableErrors Then Return New OfficeOutputValue("portable-error", text:=OfficePortableError.Encode(cell))
+                    Throw New ArgumentException("Office output does not support error or trusted formula cells.")
                 Case Else
                     ' No formula dialect or native error transport is authorized in this adapter.
                     Throw New ArgumentException("Office output does not support error or trusted formula cells.")
@@ -74,9 +86,12 @@ Imports BESHStatNG.Core.AppInfrastructure
 
     Public NotInheritable Class OfficeOutputCell
         Friend Sub New(style As OutputCellStyle, numberFormat As String)
+            Me.New(style, numberFormat, False)
+        End Sub
+        Friend Sub New(style As OutputCellStyle, numberFormat As String, allowPortableErrors As Boolean)
             Row = style.Row
             Column = style.Column
-            Value = OfficeOutputValue.FromCell(style.Cell)
+            Value = OfficeOutputValue.FromCell(style.Cell, allowPortableErrors)
             Role = style.Role.ToString()
             Me.NumberFormat = numberFormat
             IsPValue = style.IsPValue
@@ -137,7 +152,11 @@ Imports BESHStatNG.Core.AppInfrastructure
             UsedBounds = layout.UsedBounds
             PvalueNumberFormat = format
         End Sub
-        Public ReadOnly Property SchemaVersion As Integer = 1
+        Public ReadOnly Property SchemaVersion As Integer
+            Get
+                Return If(Tables.Any(Function(t) t.Cells.Any(Function(c) c.Value.Kind = "portable-error")), 2, 1)
+            End Get
+        End Property
         Public ReadOnly Property Target As OfficeOutputTarget
         Public ReadOnly Property ArtifactCount As Integer
         Public ReadOnly Property SourceTableCount As Integer
@@ -153,6 +172,16 @@ Imports BESHStatNG.Core.AppInfrastructure
 
         Public Shared Function Prepare(document As OutputDocument, semantics As OutputSemanticPlan,
                                        layout As OutputLayoutPlan, Optional autoFit As Boolean = True) As OfficeOutputPlan
+            Return PrepareCore(document, semantics, layout, autoFit, False)
+        End Function
+
+        ''' <summary>Explicit additive v2 path: portable errors retain typed metadata and are displayed as diagnostic text, never native Excel errors or formulas.</summary>
+        Public Shared Function PrepareWithPortableErrors(document As OutputDocument, semantics As OutputSemanticPlan,
+                                                        layout As OutputLayoutPlan, Optional autoFit As Boolean = True) As OfficeOutputPlan
+            Return PrepareCore(document, semantics, layout, autoFit, True)
+        End Function
+        Private Shared Function PrepareCore(document As OutputDocument, semantics As OutputSemanticPlan,
+                                            layout As OutputLayoutPlan, autoFit As Boolean, allowPortableErrors As Boolean) As OfficeOutputPlan
             If document Is Nothing OrElse semantics Is Nothing OrElse layout Is Nothing Then Throw New ArgumentNullException("plan")
             If Not Object.ReferenceEquals(document, semantics.SourceDocument) Then Throw New ArgumentException("Stale semantic source document.")
             If layout.Destination <> SpreadsheetOutputDestination.CurrentWorksheet AndAlso
@@ -215,14 +244,14 @@ Imports BESHStatNG.Core.AppInfrastructure
                     Dim column As Integer = cellIndex Mod columns
                     Dim expected = canonical.CellAt(row, column)
                     If style.ArtifactId <> artifact.Id OrElse style.Row <> row OrElse style.Column <> column OrElse
-                       Not SameCell(expected, style.Cell) Then Throw New ArgumentException("Stale or reordered semantic cell.")
+                       Not SameCell(expected, style.Cell, allowPortableErrors) Then Throw New ArgumentException("Stale or reordered semantic cell.")
                     Dim resolvedFormat As String
                     Select Case style.NumberFormat.Kind
                         Case OutputNumberFormatKind.General : resolvedFormat = "General"
                         Case OutputNumberFormatKind.PValue : resolvedFormat = format
                         Case Else : Throw New ArgumentException("Unsupported Office number format intent.")
                     End Select
-                    Dim projected As New OfficeOutputCell(style, resolvedFormat)
+                    Dim projected As New OfficeOutputCell(style, resolvedFormat, allowPortableErrors)
                     Dim text As String = projected.Value.TextValue
                     If text IsNot Nothing AndAlso text.Length > 32767 Then Throw New ArgumentException("Office text exceeds the worksheet cell limit.")
                     estimatedBytes += 1024L + If(text Is Nothing, 0L, (CLng(text.Length) + 1L) * 2L) + CLng(resolvedFormat.Length) * 2L
@@ -235,7 +264,7 @@ Imports BESHStatNG.Core.AppInfrastructure
             Return New OfficeOutputPlan(layout, ordinal, tables, format)
         End Function
 
-        Private Shared Function SameCell(left As OutputCell, right As OutputCell) As Boolean
+        Private Shared Function SameCell(left As OutputCell, right As OutputCell, allowPortableErrors As Boolean) As Boolean
             If right Is Nothing OrElse left.Kind <> right.Kind OrElse left.NumberKind <> right.NumberKind Then Return False
             Select Case left.Kind
                 Case OutputCellKind.Blank : Return True
@@ -244,7 +273,42 @@ Imports BESHStatNG.Core.AppInfrastructure
                 Case OutputCellKind.Number
                     If left.NumberKind = OutputNumberKind.ExactDecimal Then Return left.DecimalValue.Value = right.DecimalValue.Value
                     Return BitConverter.DoubleToInt64Bits(left.BinaryValue.Value) = BitConverter.DoubleToInt64Bits(right.BinaryValue.Value)
+                Case OutputCellKind.Error
+                    If Not allowPortableErrors Then Throw New ArgumentException("Unsupported Office output scalar.")
+                    Return Nullable.Equals(left.ErrorKind, right.ErrorKind) AndAlso String.Equals(left.ErrorCode, right.ErrorCode, StringComparison.Ordinal) AndAlso
+                        String.Equals(left.OriginalError, right.OriginalError, StringComparison.Ordinal) AndAlso
+                        Nullable.Equals(left.NativeErrorCode, right.NativeErrorCode) AndAlso
+                        String.Equals(left.SafeErrorDetail, right.SafeErrorDetail, StringComparison.Ordinal)
                 Case Else : Throw New ArgumentException("Unsupported Office output scalar.")
             End Select
+        End Function
+    End Class
+
+    'The v1 union remains byte/shape compatible: only the explicit v2 discriminator
+    'uses textValue for this complete descriptor. The writer projects Display as quoted
+    'text while retaining the typed descriptor in the bound immutable plan.
+    <DataContract>
+    Friend NotInheritable Class OfficePortableError
+        <DataMember(Name:="kind", Order:=1)> Public Property Kind As Integer
+        <DataMember(Name:="code", Order:=2)> Public Property Code As String
+        <DataMember(Name:="original", Order:=3)> Public Property Original As String
+        <DataMember(Name:="nativeCode", Order:=4)> Public Property NativeCode As Integer?
+        <DataMember(Name:="detail", Order:=5)> Public Property Detail As String
+        <DataMember(Name:="display", Order:=6)> Public Property Display As String
+        Public Shared Function Encode(cell As OutputCell) As String
+            Dim display As String
+            Select Case cell.ErrorCode
+                Case "number.nan" : display = "Undefined (NaN)"
+                Case "number.positive-infinity" : display = "Undefined (+Infinity)"
+                Case "number.negative-infinity" : display = "Undefined (-Infinity)"
+                Case Else : display = "Unavailable (" & cell.ErrorCode & ")"
+            End Select
+            Dim value As New OfficePortableError With {.Kind=CInt(cell.ErrorKind.Value), .Code=cell.ErrorCode,
+                .Original=cell.OriginalError, .NativeCode=cell.NativeErrorCode, .Detail=cell.SafeErrorDetail, .Display=display}
+            Using stream As New MemoryStream()
+                Dim serializer As New DataContractJsonSerializer(GetType(OfficePortableError))
+                serializer.WriteObject(stream, value)
+                Return Encoding.UTF8.GetString(stream.ToArray())
+            End Using
         End Function
     End Class

@@ -21,6 +21,11 @@ Imports System.Collections.Generic
     ''' extensible without relying on late binding or host-specific dictionaries.
     ''' </summary>
     Public MustInherit Class SpreadsheetAnalysisOptions
+        ''' <summary>Per-request copy preserving the concrete option subtype and its
+        ''' warning policy. Built-in nested statistical option values are immutable.</summary>
+        Friend Function CaptureSnapshot() As SpreadsheetAnalysisOptions
+            Return DirectCast(MemberwiseClone(), SpreadsheetAnalysisOptions)
+        End Function
         ''' <summary>Option validation notes that do not change existing calculation defaults.</summary>
         Public Overridable Function GetWarnings() As IEnumerable(Of AnalysisWarning)
             Return Array.Empty(Of AnalysisWarning)()
@@ -43,6 +48,15 @@ Imports System.Collections.Generic
         Public Property IncludeBonferroni As Boolean
         Public Property IncludeTukeyKramer As Boolean
         Public Property IncludeGamesHowell As Boolean
+        'Additive opt-in choices. Old omitted requests retain their original output.
+        Public Property Homogeneity As HomogeneityMethods
+        Public Property IncludeDescriptive As Boolean
+        Public Property IncludeBoxPlot As Boolean
+        Public Property Dunnett As DunnettOptions
+        Public Property HsuMcb As HsuMcbOptions
+        Public Property CochranC As CochranCOptions
+        Friend Property CochranPreparation As Func(Of AssumptionReportInput, CochranCOptions, Double, System.Threading.CancellationToken, CochranCPrepared)
+        Friend Property PreparationCancellation As System.Threading.CancellationToken
         Public Property Alpha As Double
 
         Public Overrides Function GetWarnings() As IEnumerable(Of AnalysisWarning)
@@ -69,6 +83,10 @@ Imports System.Collections.Generic
         End Sub
 
         Public Property IncludeDunnComparisons As Boolean
+        Friend Property PreparationCancellation As System.Threading.CancellationToken
+        Public Property Homogeneity As HomogeneityMethods
+        Public Property IncludeDescriptive As Boolean
+        Public Property IncludeBoxPlot As Boolean
         Public Property Alpha As Double
 
         Public Overrides Function GetWarnings() As IEnumerable(Of AnalysisWarning)

@@ -57,6 +57,9 @@ Public Class NamespaceSourceProvenanceTests
     Public Sub ReviewedAnovaSourceMatchesItsExactGamesHowellTransition()
         Dim source = Path.Combine(SpreadsheetTableReferenceFixture.SourceRoot(),
                                   "BESHStat.Excel.Common/src/Analysis/OneWayAnovaApplicationService.vb")
+        Dim predecessor = GroupedAnalysisSourceLineage.AcceptedPredecessor(GroupedAnalysisSourceLineage.AnovaPath)
+        Assert.IsTrue(SpreadsheetTableReferenceFixture.MatchesReviewedAnovaPredecessor(predecessor),
+                      "The original exact namespace/Games-Howell transition remains a prerequisite.")
         Assert.IsTrue(SpreadsheetTableReferenceFixture.MatchesReviewedAnovaSource(File.ReadAllBytes(source)))
     End Sub
 

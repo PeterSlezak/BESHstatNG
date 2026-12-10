@@ -110,4 +110,42 @@
   <data name="ExportPlaceholder" xml:space="preserve"><value>Chart export is not yet implemented in this Office add-in.</value></data>
   <data name="AboutLicense" xml:space="preserve"><value>License: Apache License 2.0</value></data>
   <data name="Documentation" xml:space="preserve"><value>Documentation</value></data>
+  <data name="StatisticalOptions" xml:space="preserve"><value>Statistical options</value></data>
+  <data name="SupplementaryOutputs" xml:space="preserve"><value>Supplementary outputs</value></data>
+  <data name="IncludeDescriptive" xml:space="preserve"><value>Include descriptive summaries</value></data>
+  <data name="IncludeBoxPlot" xml:space="preserve"><value>Prepare box summary and box plot data</value></data>
+  <data name="PlotDataOnly" xml:space="preserve"><value>Plot data and geometry are prepared by the shared analysis. This Office version writes tables only; charts are not rendered.</value></data>
+  <data name="VarianceChecks" xml:space="preserve"><value>Variance and homogeneity checks</value></data>
+  <data name="IncludeFligner" xml:space="preserve"><value>Include Fligner–Killeen test</value></data>
+  <data name="IncludeLevene" xml:space="preserve"><value>Include median-centered Levene test</value></data>
+  <data name="IncludeSquaredRanks" xml:space="preserve"><value>Include squared ranks test</value></data>
+  <data name="IncludeBartlett" xml:space="preserve"><value>Include Bartlett test</value></data>
+  <data name="IncludeWelch" xml:space="preserve"><value>Include Welch ANOVA</value></data>
+  <data name="IncludeLsd" xml:space="preserve"><value>Include Fisher LSD comparisons</value></data>
+  <data name="IncludeBonferroni" xml:space="preserve"><value>Include Bonferroni comparisons</value></data>
+  <data name="IncludeTukey" xml:space="preserve"><value>Include Tukey–Kramer comparisons</value></data>
+  <data name="IncludeGamesHowell" xml:space="preserve"><value>Include Games–Howell comparisons</value></data>
+  <data name="IncludeDunn" xml:space="preserve"><value>Include Dunn comparisons</value></data>
+  <data name="ControlAndBestComparisons" xml:space="preserve"><value>Comparisons with a control or the best</value></data>
+  <data name="IncludeDunnett" xml:space="preserve"><value>Include Dunnett comparisons with an explicit control</value></data>
+  <data name="DunnettControl" xml:space="preserve"><value>Dunnett control group</value></data>
+  <data name="SelectControl" xml:space="preserve"><value>Select an admitted control group</value></data>
+  <data name="ControlCaptured" xml:space="preserve"><value>The explicit control is bound to the loaded groups, observations and source locations. Run reads and checks them again.</value></data>
+  <data name="ControlRequired" xml:space="preserve"><value>Use Validate input to load groups, then explicitly select a control. Changed groups or source locations require a fresh selection.</value></data>
+  <data name="IncludeHsu" xml:space="preserve"><value>Include Hsu multiple comparisons with the best</value></data>
+  <data name="HsuDirection" xml:space="preserve"><value>Best direction</value></data>
+  <data name="HighestMeanBest" xml:space="preserve"><value>Highest mean is best</value></data>
+  <data name="LowestMeanBest" xml:space="preserve"><value>Lowest mean is best</value></data>
+  <data name="IncludeCochran" xml:space="preserve"><value>Include Cochran C variance-outlier test</value></data>
+  <data name="CochranLoadGroups" xml:space="preserve"><value>Validate input to check equal replication. Cochran C requires equal group sizes, each at least two observations.</value></data>
+  <data name="CochranEligible" xml:space="preserve"><value>Loaded groups have equal replication. Numerical availability is reported by the shared test.</value></data>
+  <data name="CochranUnequal" xml:space="preserve"><value>Loaded groups have unequal replication. Cochran C will report unavailable; other selected outputs remain independent.</value></data>
+  <data name="PlotDataAvailable" xml:space="preserve"><value>Plot data available; chart not rendered</value></data>
+  <data name="PlotDataUnavailable" xml:space="preserve"><value>Plot data unavailable; chart not rendered</value></data>
+  <data name="OptionsInvalid" xml:space="preserve"><value>Check supplementary options and explicitly reload any stale control before running again.</value></data>
+  <data name="SupplementaryAlphaInvalid" xml:space="preserve"><value>Dunnett and Hsu comparisons require alpha from 0.000001 through 0.5. Other choices retain their existing alpha rules.</value></data>
+  <data name="SelectBestDirection" xml:space="preserve"><value>Select highest or lowest mean as best</value></data>
+  <data name="UndefinedOutput" xml:space="preserve"><value>Undefined values in selected supplementary outputs are written as labelled diagnostic text, such as Undefined (NaN). Their original typed error metadata remains in the prepared result; these are not native Excel error cells.</value></data>
+  <data name="PlotGeometryAvailable" xml:space="preserve"><value>Complete portable geometry available; chart not rendered.</value></data>
+  <data name="PlotGeometryUnavailable" xml:space="preserve"><value>Complete plot data retained; portable geometry unavailable. Chart not rendered.</value></data>
 </root>

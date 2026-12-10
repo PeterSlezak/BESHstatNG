@@ -39,7 +39,19 @@
             <dl>@foreach (var metric in s.Metrics.Take(12)) { <dt>@metric.Name</dt><dd>@metric.Value.ToString("G10", System.Globalization.CultureInfo.InvariantCulture)</dd> }</dl>
             @foreach (var issueCode in s.WarningCodes.Take(20)) { <p>Warning: <code>@issueCode</code></p> }
             @foreach (var issueCode in s.FaultCodes.Take(20)) { <p role="alert">Fault: <code>@issueCode</code></p> }
-            @if (s.NonCellArtifacts > 0) { <p>This analysis produces @s.NonCellArtifacts additional items. This version writes result tables only.</p> }
+            @if (s.Plots.Count > 0) { <p>@Text["PlotDataOnly"]</p> }
+            @foreach (var plot in s.Plots)
+            {
+                <details class="plot-data" aria-label="@plot.Description">
+                    <summary>@plot.Caption: @Text[plot.Data is not null ? "PlotDataAvailable" : "PlotDataUnavailable"]</summary>
+                    <p>@plot.Description</p>
+                    @if (plot.Data is { } data)
+                    {
+                        <p role="status">@Text[data.Available ? "PlotGeometryAvailable" : "PlotGeometryUnavailable"]</p>
+                        <p role="status">@data.Diagnostic</p>
+                    }
+                </details>
+            }
             <OutputPicker State="s" HostAvailable="HostAvailable" />
             <p>Write results checks the destination first. Occupied cells require an explicit Yes or No.</p>
             @if (s.Inspection?.ConfirmationRequired != true)

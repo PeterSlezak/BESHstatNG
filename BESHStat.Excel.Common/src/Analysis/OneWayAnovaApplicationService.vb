@@ -5,6 +5,7 @@ Imports BESHStatNG.Core.parametric
 
 Imports System.Collections.Generic
 Imports System.Globalization
+Imports System.Linq
 
 
 
@@ -59,6 +60,25 @@ Imports System.Globalization
         End Sub
 
         Public ReadOnly Property Tables As List(Of Global.BESHStatNG.Core.ResultTableOutputModel)
+        Public ReadOnly Property PrimaryTables As List(Of Global.BESHStatNG.Core.ResultTableOutputModel)
+            Get
+                Return If(_primaryTables, Tables).ToList()
+            End Get
+        End Property
+        Private _primaryTables As List(Of Global.BESHStatNG.Core.ResultTableOutputModel)
+        Public ReadOnly Property Supplements As GroupedAnalysisSupplementaryResult
+            Get
+                Return _supplements
+            End Get
+        End Property
+        Private _supplements As GroupedAnalysisSupplementaryResult
+        Friend Sub Complete(supplements As GroupedAnalysisSupplementaryResult)
+            If _supplements IsNot Nothing Then Throw New InvalidOperationException("ANOVA preparation is already complete.")
+            _primaryTables = Tables.ToList()
+            _supplements = supplements
+            supplements.CapturePlots(Me)
+            Tables.AddRange(supplements.AppendTables(Array.Empty(Of Global.BESHStatNG.Core.ResultTableOutputModel)()))
+        End Sub
 
         Public ReadOnly Property Table As Global.BESHStatNG.Core.ResultTableOutputModel
             Get
@@ -112,12 +132,12 @@ Imports System.Globalization
         End Sub
 
         Public Shared Function Run(input As SpreadsheetRangeData) As OneWayAnovaApplicationResult
-            Return Run(GroupedNumericRangeParser.Parse(input), Nothing)
+            Return Run(SourcedGroupedNumericData.FromLegacyRange(input), Nothing)
         End Function
 
         Public Shared Function Run(input As SpreadsheetRangeData,
                                    options As OneWayAnovaAnalysisOptions) As OneWayAnovaApplicationResult
-            Return Run(GroupedNumericRangeParser.Parse(input), options)
+            Return Run(SourcedGroupedNumericData.FromLegacyRange(input), options)
         End Function
 
         Public Shared Function Run(grouped As GroupedNumericData) As OneWayAnovaApplicationResult
@@ -133,7 +153,9 @@ Imports System.Globalization
             If grouped Is Nothing Then Throw New ArgumentNullException(NameOf(grouped))
 
             Dim safeOptions As OneWayAnovaAnalysisOptions = NormalizeOptions(options)
-            Dim model As New Global.BESHStatNG.Core.parametric.OneWayANOVA(grouped.Groups, grouped.GroupNames)
+            Dim snapshot As New AssumptionReportInput(grouped.Groups, grouped.GroupNames, SourcedGroupedNumericData.SourcesOf(grouped))
+            AnovaWorkflowPolicy.ValidateGroupedInput(snapshot)
+            Dim model As New Global.BESHStatNG.Core.parametric.OneWayANOVA(snapshot.Groups, snapshot.Names)
             Dim raw As Object(,) = model.compute()
 
             Dim welch As Global.BESHStatNG.Core.TestResult = Nothing
@@ -167,17 +189,23 @@ Imports System.Globalization
             Dim fStatistic As Double = Convert.ToDouble(raw(0, 3), CultureInfo.InvariantCulture)
             Dim pValue As Double = Convert.ToDouble(raw(0, 4), CultureInfo.InvariantCulture)
 
-            Return New OneWayAnovaApplicationResult(
+            Dim result As New OneWayAnovaApplicationResult(
                 outputTables,
                 fStatistic,
                 pValue,
-                DirectCast(grouped.GroupNames.Clone(), String()),
-                grouped.GroupCounts,
+                snapshot.Names,
+                snapshot.Groups.Select(Function(g) g.Length).ToArray(),
                 welch,
                 model.FisherLSDPlotData,
                 model.BonferroniPlotData,
                 model.TukeyKramerPlotData,
                 model.GamesHowellPlotData)
+            Dim workflow As New AnovaGroupedWorkflowOptions(SpreadsheetAnalysisKind.OneWayAnova, safeOptions.Dunnett, safeOptions.HsuMcb,
+                safeOptions.CochranC, safeOptions.Alpha, safeOptions.IncludeWelch, safeOptions.IncludeFisherLsd, safeOptions.IncludeBonferroni,
+                safeOptions.IncludeTukeyKramer, safeOptions.IncludeGamesHowell, homogeneity:=safeOptions.Homogeneity,
+                descriptive:=safeOptions.IncludeDescriptive, boxSummary:=safeOptions.IncludeBoxPlot)
+            result.Complete(GroupedAnalysisSupplementaryResult.Prepare(snapshot, workflow, result, safeOptions.CochranPreparation, safeOptions.PreparationCancellation))
+            Return result
         End Function
 
         Private Shared Function NormalizeOptions(options As OneWayAnovaAnalysisOptions) As OneWayAnovaAnalysisOptions
@@ -195,6 +223,9 @@ Imports System.Globalization
                 .IncludeBonferroni = source.IncludeBonferroni,
                 .IncludeTukeyKramer = source.IncludeTukeyKramer,
                 .IncludeGamesHowell = source.IncludeGamesHowell,
+                .Homogeneity = source.Homogeneity, .IncludeDescriptive = source.IncludeDescriptive, .IncludeBoxPlot = source.IncludeBoxPlot,
+                .Dunnett = source.Dunnett, .HsuMcb = source.HsuMcb, .CochranC = source.CochranC, .CochranPreparation = source.CochranPreparation,
+                .PreparationCancellation = source.PreparationCancellation,
                 .Alpha = safeAlpha
             }
         End Function

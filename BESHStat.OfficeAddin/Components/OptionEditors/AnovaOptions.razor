@@ -1,13 +1,54 @@
 @implements IAnalysisOptionEditor<AnovaOptionDraft>
+@implements IDisposable
+@inject OfficeStrings Text
+@using BESHStatNG.Core.parametric
 <fieldset>
-    <legend>Statistical options</legend>
+    <legend>@Text["StatisticalOptions"]</legend>
     <AlphaEditor Draft="Draft" />
-    <BooleanOption Id="anova-welch" Label="Include Welch ANOVA" @bind-Value="Draft.IncludeWelch" />
-    <BooleanOption Id="anova-fisher" Label="Include Fisher LSD comparisons" @bind-Value="Draft.IncludeFisherLsd" />
-    <BooleanOption Id="anova-bonferroni" Label="Include Bonferroni comparisons" @bind-Value="Draft.IncludeBonferroni" />
-    <BooleanOption Id="anova-tukey" Label="Include Tukey–Kramer comparisons" @bind-Value="Draft.IncludeTukeyKramer" />
-    <BooleanOption Id="anova-games" Label="Include Games–Howell comparisons" @bind-Value="Draft.IncludeGamesHowell" />
+    <BooleanOption Id="anova-welch" Label="@Text["IncludeWelch"]" @bind-Value="Draft.IncludeWelch" />
+    <BooleanOption Id="anova-fisher" Label="@Text["IncludeLsd"]" @bind-Value="Draft.IncludeFisherLsd" />
+    <BooleanOption Id="anova-bonferroni" Label="@Text["IncludeBonferroni"]" @bind-Value="Draft.IncludeBonferroni" />
+    <BooleanOption Id="anova-tukey" Label="@Text["IncludeTukey"]" @bind-Value="Draft.IncludeTukeyKramer" />
+    <BooleanOption Id="anova-games" Label="@Text["IncludeGamesHowell"]" @bind-Value="Draft.IncludeGamesHowell" />
+    <fieldset>
+        <legend>@Text["ControlAndBestComparisons"]</legend>
+        @if (Draft.IncludeDunnett || Draft.IncludeHsuMcb) { <p class="option-hint">@Text["SupplementaryAlphaInvalid"]</p> }
+        <BooleanOption Id="anova-dunnett" Label="@Text["IncludeDunnett"]" @bind-Value="Draft.IncludeDunnett" />
+        @if (Draft.IncludeDunnett)
+        {
+            <label for="anova-control">@Text["DunnettControl"]</label>
+            <select id="anova-control" value="@Draft.SelectedControlIdentity" @onchange="e => Draft.SelectControl(e.Value as string)"
+                    disabled="@(Draft.ControlChoices.Count == 0)" aria-invalid="@((!Draft.ControlSelectionCurrent).ToString().ToLowerInvariant())" aria-describedby="anova-control-hint">
+                <option value="">@Text["SelectControl"]</option>
+                @foreach (var choice in Draft.ControlChoices)
+                {
+                    <option value="@AnovaOptionDraft.ControlIdentity(choice)">@choice.ToString()</option>
+                }
+            </select>
+            <p id="anova-control-hint" role="@(!Draft.ControlSelectionCurrent ? "alert" : "status")">@Text[Draft.ControlSelectionCurrent ? "ControlCaptured" : "ControlRequired"]</p>
+        }
+        <BooleanOption Id="anova-hsu" Label="@Text["IncludeHsu"]" @bind-Value="Draft.IncludeHsuMcb" />
+        @if (Draft.IncludeHsuMcb)
+        {
+            <label for="anova-hsu-direction">@Text["HsuDirection"]</label>
+            <select id="anova-hsu-direction" value="@((int)Draft.HsuDirection)" @onchange="ChangeDirection" aria-invalid="@((Draft.HsuDirection is not (BestDirection.HighestMean or BestDirection.LowestMean)).ToString().ToLowerInvariant())">
+                <option value="0" disabled>@Text["SelectBestDirection"]</option>
+                <option value="@((int)BestDirection.HighestMean)">@Text["HighestMeanBest"]</option>
+                <option value="@((int)BestDirection.LowestMean)">@Text["LowestMeanBest"]</option>
+            </select>
+        }
+    </fieldset>
+    <GroupedSupplementaryOptions Draft="Draft" Prefix="anova" />
+    <BooleanOption Id="anova-cochran" Label="@Text["IncludeCochran"]" @bind-Value="Draft.IncludeCochranC" />
+    @if (Draft.IncludeCochranC)
+    {
+        <p id="anova-cochran-hint" role="status">@Text[Draft.CapturedGroupCounts.Count == 0 ? "CochranLoadGroups" : Draft.CochranEqualReplication ? "CochranEligible" : "CochranUnequal"]</p>
+    }
 </fieldset>
 @code {
     [Parameter, EditorRequired] public AnovaOptionDraft Draft { get; set; } = default!;
+    protected override void OnInitialized() { Draft.CapturedInputChanged += Refresh; Text.Changed += Refresh; }
+    private void Refresh() => _ = InvokeAsync(StateHasChanged);
+    private void ChangeDirection(ChangeEventArgs args) => Draft.HsuDirection = int.TryParse(args.Value as string, out var value) ? (BestDirection)value : (BestDirection)0;
+    public void Dispose() { Draft.CapturedInputChanged -= Refresh; Text.Changed -= Refresh; }
 }

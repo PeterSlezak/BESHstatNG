@@ -138,7 +138,8 @@ Imports System.Globalization
     End Class
 
     ''' <summary>
-    ''' Opaque host-neutral reference and purpose only. No plot data, geometry or rendering promise.
+    ''' A logical plot reference. The additive Data contract carries full neutral
+    ''' data/geometry when present; old references retain Data = Nothing.
     ''' ReferenceKey is a logical key, not a file path, URL, workbook address or host object.
     ''' </summary>
     Public NotInheritable Class OutputPlotArtifact
@@ -157,6 +158,13 @@ Imports System.Globalization
         Public ReadOnly Property ReferenceKey As String
         Public ReadOnly Property Purpose As String
         Public ReadOnly Property Description As String
+        Public ReadOnly Property Data As OutputPlotData
+        Public Sub New(id As String, referenceKey As String, purpose As String, data As OutputPlotData,
+                       caption As String, description As String)
+            Me.New(id, referenceKey, purpose, caption, description)
+            If data Is Nothing Then Throw New ArgumentNullException(NameOf(data))
+            Me.Data = data
+        End Sub
     End Class
 
     ''' <summary>
@@ -206,6 +214,19 @@ Imports System.Globalization
         ''' </summary>
         Public Shared Function FromAnalysis(source As AnalysisResultDocument,
                                             Optional trailingArtifacts As IEnumerable(Of OutputArtifact) = Nothing) As OutputDocument
+            Return CreateFromAnalysis(source, False, trailingArtifacts)
+        End Function
+
+        ''' <summary>Explicit full prepared presentation for production hosts. Old
+        ''' FromAnalysis/FromResult calls preserve their tables-only MCP projection.
+        ''' All data comes from the same completed preparation; no statistics run here.</summary>
+        Public Shared Function FromPreparedAnalysis(source As AnalysisResultDocument,
+                                                    Optional trailingArtifacts As IEnumerable(Of OutputArtifact) = Nothing) As OutputDocument
+            Return CreateFromAnalysis(source, True, trailingArtifacts)
+        End Function
+
+        Private Shared Function CreateFromAnalysis(source As AnalysisResultDocument, includePreparedPlots As Boolean,
+                                                   trailingArtifacts As IEnumerable(Of OutputArtifact)) As OutputDocument
             If source Is Nothing Then Throw New ArgumentNullException(NameOf(source))
             Dim items As New List(Of OutputArtifact)()
             For Each table As AnalysisTableArtifact In source.Tables
@@ -223,7 +244,21 @@ Imports System.Globalization
                     OutputDiagnosticSeverity.Fault, fault.Code, fault.Message, fault.FieldPath))
                 index += 1
             Next
+            If source.TypedDetail IsNot Nothing Then
+                Dim anova As OneWayAnovaApplicationResult = Nothing, kw As KruskalWallisApplicationResult = Nothing
+                If source.TypedDetail.TryGet(anova) AndAlso anova.Supplements IsNot Nothing AndAlso (includePreparedPlots OrElse anova.Supplements.HasSupplementarySelections) Then
+                    items.AddRange(anova.Supplements.PlotArtifacts)
+                ElseIf source.TypedDetail.TryGet(kw) AndAlso kw.Supplements IsNot Nothing AndAlso (includePreparedPlots OrElse kw.Supplements.HasSupplementarySelections) Then
+                    items.AddRange(kw.Supplements.PlotArtifacts)
+                End If
+            End If
             If trailingArtifacts IsNot Nothing Then items.AddRange(trailingArtifacts)
-            Return New OutputDocument(items)
+            Dim document As New OutputDocument(items)
+            If items.Exists(Function(a) TypeOf a Is OutputPlotArtifact AndAlso DirectCast(a, OutputPlotArtifact).Data IsNot Nothing) AndAlso
+               source.TypedDetail IsNot Nothing Then
+                Dim anova As OneWayAnovaApplicationResult = Nothing, kw As KruskalWallisApplicationResult = Nothing
+                If source.TypedDetail.TryGet(anova) OrElse source.TypedDetail.TryGet(kw) Then Return GroupedPlotTransportPolicy.Project(document)
+            End If
+            Return document
         End Function
     End Class

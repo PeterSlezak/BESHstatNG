@@ -110,4 +110,42 @@
   <data name="ExportPlaceholder" xml:space="preserve"><value>Export grafov v tomto doplnku Office zatiaľ nie je implementovaný.</value></data>
   <data name="AboutLicense" xml:space="preserve"><value>Licencia: Apache License 2.0</value></data>
   <data name="Documentation" xml:space="preserve"><value>Dokumentácia</value></data>
+  <data name="StatisticalOptions" xml:space="preserve"><value>Štatistické možnosti</value></data>
+  <data name="SupplementaryOutputs" xml:space="preserve"><value>Doplnkové výstupy</value></data>
+  <data name="IncludeDescriptive" xml:space="preserve"><value>Zahrnúť opisné štatistiky</value></data>
+  <data name="IncludeBoxPlot" xml:space="preserve"><value>Pripraviť súhrn a údaje krabicového grafu</value></data>
+  <data name="PlotDataOnly" xml:space="preserve"><value>Údaje a geometria grafov sa pripravujú v spoločnej analýze. Táto verzia Office zapisuje iba tabuľky; grafy sa nevykresľujú.</value></data>
+  <data name="VarianceChecks" xml:space="preserve"><value>Testy rozptylu a homogenity</value></data>
+  <data name="IncludeFligner" xml:space="preserve"><value>Zahrnúť Flignerov–Killeenov test</value></data>
+  <data name="IncludeLevene" xml:space="preserve"><value>Zahrnúť Leveneho test so stredom v mediáne</value></data>
+  <data name="IncludeSquaredRanks" xml:space="preserve"><value>Zahrnúť test štvorcov poradí</value></data>
+  <data name="IncludeBartlett" xml:space="preserve"><value>Zahrnúť Bartlettov test</value></data>
+  <data name="IncludeWelch" xml:space="preserve"><value>Zahrnúť Welchovu ANOVA</value></data>
+  <data name="IncludeLsd" xml:space="preserve"><value>Zahrnúť Fisherove LSD porovnania</value></data>
+  <data name="IncludeBonferroni" xml:space="preserve"><value>Zahrnúť Bonferroniho porovnania</value></data>
+  <data name="IncludeTukey" xml:space="preserve"><value>Zahrnúť Tukeyho–Kramerove porovnania</value></data>
+  <data name="IncludeGamesHowell" xml:space="preserve"><value>Zahrnúť Gamesove–Howellove porovnania</value></data>
+  <data name="IncludeDunn" xml:space="preserve"><value>Zahrnúť Dunnove porovnania</value></data>
+  <data name="ControlAndBestComparisons" xml:space="preserve"><value>Porovnania s kontrolou alebo najlepšou skupinou</value></data>
+  <data name="IncludeDunnett" xml:space="preserve"><value>Zahrnúť Dunnettove porovnania s vybranou kontrolou</value></data>
+  <data name="DunnettControl" xml:space="preserve"><value>Kontrolná skupina pre Dunnettov test</value></data>
+  <data name="SelectControl" xml:space="preserve"><value>Vyberte načítanú kontrolnú skupinu</value></data>
+  <data name="ControlCaptured" xml:space="preserve"><value>Vybraná kontrola je viazaná na načítané skupiny, pozorovania a zdrojové bunky. Spustenie ich znova načíta a overí.</value></data>
+  <data name="ControlRequired" xml:space="preserve"><value>Načítajte skupiny tlačidlom Overiť vstup a potom vyberte kontrolu. Zmena skupín alebo zdrojových buniek vyžaduje nový výber.</value></data>
+  <data name="IncludeHsu" xml:space="preserve"><value>Zahrnúť Hsuove viacnásobné porovnania s najlepšou skupinou</value></data>
+  <data name="HsuDirection" xml:space="preserve"><value>Smer najlepšej hodnoty</value></data>
+  <data name="HighestMeanBest" xml:space="preserve"><value>Najvyšší priemer je najlepší</value></data>
+  <data name="LowestMeanBest" xml:space="preserve"><value>Najnižší priemer je najlepší</value></data>
+  <data name="IncludeCochran" xml:space="preserve"><value>Zahrnúť Cochranov C test odľahlého rozptylu</value></data>
+  <data name="CochranLoadGroups" xml:space="preserve"><value>Overte vstup na kontrolu rovnakého počtu pozorovaní. Cochranov C test vyžaduje rovnaké veľkosti skupín, každú aspoň s dvoma pozorovaniami.</value></data>
+  <data name="CochranEligible" xml:space="preserve"><value>Načítané skupiny majú rovnaký počet pozorovaní. Numerickú dostupnosť uvádza spoločný test.</value></data>
+  <data name="CochranUnequal" xml:space="preserve"><value>Načítané skupiny majú nerovnaký počet pozorovaní. Cochranov C test bude nedostupný; ostatné vybrané výstupy zostávajú nezávislé.</value></data>
+  <data name="PlotDataAvailable" xml:space="preserve"><value>Údaje grafu sú dostupné; graf sa nevykreslil</value></data>
+  <data name="PlotDataUnavailable" xml:space="preserve"><value>Údaje grafu sú nedostupné; graf sa nevykreslil</value></data>
+  <data name="OptionsInvalid" xml:space="preserve"><value>Skontrolujte doplnkové možnosti a pred opätovným spustením znova vyberte neaktuálnu kontrolu.</value></data>
+  <data name="SupplementaryAlphaInvalid" xml:space="preserve"><value>Dunnettove a Hsuove porovnania vyžadujú alfa od 0.000001 do 0.5. Ostatné možnosti zachovávajú svoje pravidlá pre alfa.</value></data>
+  <data name="SelectBestDirection" xml:space="preserve"><value>Vyberte najvyšší alebo najnižší priemer ako najlepší</value></data>
+  <data name="UndefinedOutput" xml:space="preserve"><value>Nedefinované hodnoty vo vybraných doplnkových výstupoch sa zapisujú ako označený diagnostický text, napríklad Undefined (NaN). Pôvodné typované chybové metadáta zostávajú v pripravenom výsledku; nejde o natívne chybové bunky Excelu.</value></data>
+  <data name="PlotGeometryAvailable" xml:space="preserve"><value>Úplná prenosná geometria je dostupná; graf sa nevykreslil.</value></data>
+  <data name="PlotGeometryUnavailable" xml:space="preserve"><value>Úplné údaje grafu sú zachované; prenosná geometria je nedostupná. Graf sa nevykreslil.</value></data>
 </root>

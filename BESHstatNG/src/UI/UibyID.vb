@@ -2045,6 +2045,26 @@ Public Class UibyID
         Return WindowsAssumptionReportAdapter.Descriptive(data, statsToReturn)
     End Function
 
+    'Capture controls once on the owning UI thread. Subsequent computation and output
+    'consume this immutable request, including the independent box selection.
+    Friend Function CaptureGroupedAnalysisOptions(alpha As Double) As AnovaGroupedWorkflowOptions
+        If Me.Tag = HelpTopic.OneWayANOVA Then
+            Return New AnovaGroupedWorkflowOptions(SpreadsheetAnalysisKind.OneWayAnova,
+                alpha:=alpha, welch:=Me.ckWelch.Checked, lsd:=Me.ckLSD.Checked,
+                bonferroni:=Me.ckBonferroni.Checked, tukey:=Me.ckTukey.Checked, gamesHowell:=Me.ckGamesHowell.Checked,
+                homogeneity:=GetHomogeneityMethods(), descriptive:=Me.ckDescriptiveStatistics.Checked,
+                boxSummary:=Me.ckBoxPlot.Checked,
+                dunnett:=CreateDunnettGuiOptions(), hsuMcb:=CreateHsuMcbGuiOptions(), cochranC:=CreateCochranGuiOptions())
+        End If
+        If Me.Tag = HelpTopic.KruskalWallisTest Then
+            Return New AnovaGroupedWorkflowOptions(SpreadsheetAnalysisKind.KruskalWallis,
+                alpha:=alpha, dunn:=True,
+                homogeneity:=GetHomogeneityMethods(), descriptive:=Me.ckDescriptiveStatistics.Checked,
+                boxSummary:=Me.ckBoxPlot.Checked)
+        End If
+        Throw New InvalidOperationException("Grouped ANOVA options require the one-way ANOVA or Kruskal-Wallis form.")
+    End Function
+
     Private Async Function RunOneWayANOVA(data As MultiGroupsUnpairedData, diagnostic As WindowsDiagnosticRun) As System.Threading.Tasks.Task
         'Stage 3.03: all one-way ANOVA variants now cross the generic shared-analysis
         'request/result boundary. Welch and post-hoc procedures are orchestrated once in
@@ -2055,12 +2075,7 @@ Public Class UibyID
     Private Async Function RunOneWayANOVAThroughSharedLayer(data As MultiGroupsUnpairedData, diagnostic As WindowsDiagnosticRun) As System.Threading.Tasks.Task
         Dim alpha As Double = AppGlobals.DefaultAlpha
         Dim box As graphics.BoxPlot = Nothing
-        Dim options As New AnovaGroupedWorkflowOptions(SpreadsheetAnalysisKind.OneWayAnova,
-            alpha:=alpha, welch:=Me.ckWelch.Checked, lsd:=Me.ckLSD.Checked,
-            bonferroni:=Me.ckBonferroni.Checked, tukey:=Me.ckTukey.Checked, gamesHowell:=Me.ckGamesHowell.Checked,
-            homogeneity:=GetHomogeneityMethods(), descriptive:=Me.ckDescriptiveStatistics.Checked,
-            boxSummary:=Me.ckBoxPlot.Checked,
-            dunnett:=CreateDunnettGuiOptions(), hsuMcb:=CreateHsuMcbGuiOptions(), cochranC:=CreateCochranGuiOptions())
+        Dim options = CaptureGroupedAnalysisOptions(alpha)
         Dim workflow As AnovaGroupedWorkflowResult
         If options.Dunnett IsNot Nothing OrElse options.HsuMcb IsNot Nothing OrElse options.CochranC IsNot Nothing Then
             Dim captured = WindowsAnovaWorkflowAdapter.CaptureDunnettInput(data)
@@ -2080,7 +2095,7 @@ Public Class UibyID
         If sharedResult Is Nothing Then
             Throw New InvalidOperationException("The shared one-way ANOVA dispatcher did not return its typed detail result.")
         End If
-        Dim prepared = WindowsAnovaWorkflowAdapter.PrepareSupplements(data, workflow.Options)
+        Dim prepared = WindowsAnovaWorkflowAdapter.PrepareSupplements(workflow, executionRun.Execution.Token)
         Dim res = prepared.Tables
         box = prepared.Box
         Dim plotData = graphics.MultipleComparisonPlotExcel.PrepareLegacyCharts(workflow.ComparisonPlots,res)
@@ -2106,7 +2121,7 @@ Public Class UibyID
                 Dim cochranPlot = workflow.CochranC?.Plot
                 Dim trackBox = dunnettPlot OrElse mcbPlot OrElse (cochranPlot IsNot Nothing AndAlso cochranPlot.Available)
                 Dim boxBottom As Double? = Nothing
-                If Me.ckBoxPlot.Checked Then charts.Add(Sub()
+                If options.BoxSummary Then charts.Add(Sub()
                                                             box.SetWs = writer.ws
                                                             If trackBox Then box.CreatedStatisticalChart = Sub(shape) boxBottom = CDbl(shape.Top) + CDbl(shape.Height)
                                                             Try
@@ -2205,11 +2220,8 @@ Public Class UibyID
     Private Sub RunKruskallWalis(data As MultiGroupsUnpairedData, diagnostic As WindowsDiagnosticRun)
         Dim alpha As Double = AppGlobals.DefaultAlpha
         Dim box As graphics.BoxPlot = Nothing
-        Dim options As New AnovaGroupedWorkflowOptions(SpreadsheetAnalysisKind.KruskalWallis,
-            alpha:=alpha, dunn:=True,
-            homogeneity:=GetHomogeneityMethods(), descriptive:=Me.ckDescriptiveStatistics.Checked,
-            boxSummary:=Me.ckBoxPlot.Checked)
-        Dim workflow = WindowsAnovaWorkflowAdapter.AnalyzeGrouped(data, options)
+        Dim options = CaptureGroupedAnalysisOptions(alpha)
+        Dim workflow = WindowsAnovaWorkflowAdapter.AnalyzeGrouped(data, options, executionRun.Execution.Token)
         Dim analysisResult = workflow.LegacyAnalysis
 
         executionRun.Checkpoint(ExecutionStage.Analysis, 60)
@@ -2218,14 +2230,14 @@ Public Class UibyID
         If sharedResult Is Nothing Then
             Throw New InvalidOperationException("The shared Kruskal-Wallis dispatcher did not return its typed detail result.")
         End If
-        Dim prepared = WindowsAnovaWorkflowAdapter.PrepareSupplements(data, workflow.Options)
+        Dim prepared = WindowsAnovaWorkflowAdapter.PrepareSupplements(workflow, executionRun.Execution.Token)
         Dim res = prepared.Tables
         box = prepared.Box
 
         If Not RunSharedOutput(Global.BESHStatNG.Excel.Common.AnalysisIds.KruskalWallis, analysisResult, res, alpha,
             Function(writer, totalColumns)
                 Dim charts As New List(Of System.Action)()
-                If Me.ckBoxPlot.Checked Then charts.Add(Sub()
+                If options.BoxSummary Then charts.Add(Sub()
                                                             box.SetWs = writer.ws
                                                             box.AddBoxPlot()
                                                         End Sub)

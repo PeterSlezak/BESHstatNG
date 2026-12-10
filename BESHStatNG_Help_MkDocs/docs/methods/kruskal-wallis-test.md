@@ -93,9 +93,15 @@ BESHStatNG splits the values by unique group IDs and runs the test.
 
 ### Output destination
 
+Windows Excel-DNA offers:
+
 - Output range (current sheet)
 - New worksheet
 - New workbook
+
+The production Office task pane supports an output cell on an existing worksheet
+or a new worksheet. **New Workbook is unavailable in Office**; Chart Export
+remains disabled. The Windows screenshots do not certify Office chart support.
 
 ---
 
@@ -122,6 +128,79 @@ These are described in detail here:
 - [Homogeneity of Variance](homogeneity-of-variance.md)
 
 ---
+
+## Shared supplementary outputs and Office options
+
+The production Office **Kruskal-Wallis** editor exposes **Include Dunn
+comparisons**, descriptive summaries, box summary/plot data, Fligner--Killeen,
+median-centered Levene, squared ranks and Bartlett. These choices use the same
+admitted groups as H and tie-corrected H; selecting a supplement does not change
+missing-value handling or the original category order.
+
+Windows always requests Dunn comparisons and starts all four homogeneity tests,
+descriptives and box checked. Existing Office drafts and omitted typed options
+keep **Dunn on**, with the newly exposed descriptive, box and homogeneity
+options **off**. Selections are independent. There is no Dunnett, Hsu or Cochran
+C control in this editor. Windows captures the global `DefaultAlpha`; Office
+inherits its global default unless explicitly changed for the analysis. The
+typed fallback remains 0.05. Alpha and options are captured once per run.
+English/Slovak labels are available, with Force English on by default.
+
+The Dunn contract reports signed **mean rank difference**, nonnegative Z and
+the **Bonferroni-adjusted** two-sided p-value for each pair in source order.
+It does **not** add a raw-p column or confidence intervals. Its alpha argument
+is retained for compatibility; it does not change the reported adjusted p-values.
+No native Dunn forest chart is provided. All-equal data leave tie-corrected
+H and Dunn quantities undefined when their denominators are zero; these states
+are retained rather than replaced by invented finite inference.
+
+The shared box table contains Q1, median, Q3 and small/large outlier counts;
+the neutral data also retain means, whiskers, actual outliers and source
+provenance. **Box whiskers describe spread, not mean confidence intervals.**
+Office writes the selected tables and displays **Plot data available; chart not
+rendered** when box geometry and its portable payload are available. It retains
+the lossless payload and accessibility description within existing transport
+limits; it does not render a native/SVG/Canvas
+box chart here. Windows retains its standard native box chart.
+New native/browser execution is **NOT_RUN** until separately observed; Excel
+Online/browser and Mac desktop chart parity are not certified.
+
+The full prepared box observations and geometry remain in shared memory when
+an optional portable payload exceeds the existing cell, metadata or byte
+limits. Office omits that payload with an explicit **plot transport unavailable**
+diagnostic and retains independent valid tables; no observations are truncated
+and no chart is claimed. Existing table-output limits still apply. Windows keeps
+its established table-first transaction, native box chart and cleanup behavior.
+Every supplied box source mapping must belong to a stored group and an
+observation within that group's admitted count. Managed and passive boundaries
+both reject out-of-range mappings while retaining honestly absent or partial
+provenance. Physical worksheet row identifiers are never compact observation
+ordinals. These checks do not change ranks, ties or the box statistics.
+
+For selected supplementary outputs, undefined results retain complete typed
+error metadata in the prepared document and the explicit Office table wire v2.
+The worksheet displays quoted diagnostic **text**, such as `Undefined (NaN)` or
+the signed `Undefined (+Infinity)` / `Undefined (-Infinity)` states. These are
+not native Excel error cells or replacement finite statistics. Error kind,
+code, original value/error, native code and safe detail remain in the bound
+descriptor. Existing default wire v1 requests keep their original error refusal.
+Selected plot data use the new versioned document contract while old default
+document bytes retain compatibility.
+
+### Small tied-data example
+
+Enter the same wide input used by the [ANOVA example](one-way-anova.md#small-reproducible-selection)
+in A1:C4: A=(1,2,3), B=(2,3,4), C=(5,6,7). At alpha 0.05, select Dunn,
+descriptives and box data, with all variance checks off. Pooled midrank sums
+are **8, 13, 24**. The raw H reference is **268/45** and tie-corrected H is
+**1072/177**, both with df=2; their upper-tail p-values are respectively
+exp(-134/45) and exp(-536/177). The three Dunn rows are **A vs B, A vs C,
+B vs C**, with signed differences -5/3, -16/3, -11/3. Their common standard
+error is sqrt(59/12); each displayed adjusted p-value is
+min(1, 3 times the two-sided normal tail). The box/descriptive values are the
+same as in the ANOVA example. The report order is omnibus, selected Dunn,
+descriptives, selected homogeneity, then box summary; this example omits the
+homogeneity table. Office reports box-data availability without a rendered chart.
 
 ## Output and how to read it
 
@@ -246,7 +325,8 @@ dat <- read.csv("020kruskalwalliscsv.csv")
 vals <- c(dat[[1]], dat[[2]], dat[[3]])
 grp  <- factor(rep(names(dat), each = nrow(dat)))
 
-# Drop non-finite values (BESHStatNG ignores invalid cells)
+# This CSV reference uses finite observed values. Apply the relevant host's
+# admission policy before comparing it with an add-in report.
 ok <- is.finite(vals)
 vals <- vals[ok]
 grp  <- grp[ok]
@@ -324,7 +404,7 @@ c(SquaredRanks_X2 = X2, p_value = p_sq)
 
 ## Notes
 
-- **Invalid / missing cells:** empty cells, text, logical values, and Excel error values are ignored during data import (only numeric values are used).
+- **Invalid / missing cells:** the Windows legacy importer ignores nonnumeric cells. Office validates cells under its captured grouped-input policy, retaining source diagnostics; do not assume that Excel errors, text or nonfinite values are silently ignored in every host. Once admitted, the same observations drive the test and every supplement.
 - **Post-hoc testing:** Dunn’s test is typically interpreted after a significant (or near-significant) Kruskal–Wallis result, but you may still explore pairwise differences cautiously.
 - **Multiple testing:** BESHStatNG uses Bonferroni adjustment for Dunn’s test (controls family-wise error rate; conservative when many groups).
 

@@ -2,7 +2,8 @@ import { createRangeCapture } from "./rangeCapture.mjs";
 import { tablePresenter, applyPresentation, loadPresentation, presentationMatches } from "./tablePresentation.mjs";
 import { allocateWorksheetName, validWorksheetName, worksheetNameKey } from "./worksheetNames.mjs";
 
-// Production session protocol v1. Common table wire v1 is consumed unchanged.
+// Production session protocol v1. Common table wire v1 remains unchanged.
+// Explicit table wire v2 adds portable error descriptors displayed as quoted text.
 // Tokens prove continuity of this Office document object, never a durable workbook ID.
 const MAX = 10000, CHUNK = 2000;
 const fail = code => { throw Object.assign(new Error(code), { safeCode: code }); };
@@ -35,7 +36,18 @@ function traceResult(op, result) {
 }
 const representation = value => value === null ? "null" : typeof value === "string"
     ? /^#[0-9a-f]{6}$/i.test(value) ? "hex6" : /^[a-z]+$/i.test(value) ? "letters" : "other-string" : typeof value;
-const displayed = v => v.kind === "blank" ? "" : v.kind === "number" ? v.numberValue : v.kind === "boolean" ? v.booleanValue : v.textValue;
+function portableError(value) {
+    let error;
+    try { error = JSON.parse(value.textValue); } catch { fail("output.rejected"); }
+    if (!error || typeof error !== "object" || Array.isArray(error) ||
+        !equal(Object.keys(error).sort(), ["code", "detail", "display", "kind", "nativeCode", "original"]) ||
+        !Number.isInteger(error.kind) || error.kind < 0 || error.kind > 9 || !boundedText(error.code) ||
+        typeof error.display !== "string" || !error.display.length || error.display.length > 32767 ||
+        (error.nativeCode !== null && (!Number.isInteger(error.nativeCode) || error.nativeCode < -2147483648 || error.nativeCode > 2147483647)) ||
+        [error.original, error.detail].some(text => text !== null && (typeof text !== "string" || text.length > 32767))) fail("output.rejected");
+    return error;
+}
+const displayed = v => v.kind === "portable-error" ? portableError(v).display : v.kind === "blank" ? "" : v.kind === "number" ? v.numberValue : v.kind === "boolean" ? v.booleanValue : v.textValue;
 
 export function matchesNativeOutputValue(actual, value, web = false) {
     const expected = displayed(value);
@@ -51,13 +63,13 @@ export function matchesNativeOutputValue(actual, value, web = false) {
 }
 
 export function validateProductionPlan(plan, intent) {
-    if (plan?.schemaVersion !== 1 || !intent || ![0, 1].includes(intent.destination) || plan.target?.destination !== intent.destination ||
+    if (![1, 2].includes(plan?.schemaVersion) || !intent || ![0, 1].includes(intent.destination) || plan.target?.destination !== intent.destination ||
         plan.target?.worksheetName !== intent.worksheetName || plan.target?.startRow !== intent.startRow || plan.target?.startColumn !== intent.startColumn ||
         !boundedText(intent.planIdentity) || !boundedText(intent.targetIdentity, 1024) || !boundedText(intent.workbookIdentity, 1024) ||
         !boundedText(intent.worksheetName, 31) || !Array.isArray(intent.regions) || !Array.isArray(plan.tables) || !plan.tables.length ||
         plan.tables.length > 64 || plan.tableCount !== plan.tables.length || plan.tables.length !== intent.regions.length ||
         intent.guards?.length || intent.reservations?.length) fail("output.rejected");
-    let count = 0, bytes = 0;
+    let count = 0, bytes = 0, portableErrors = 0;
     const ids = new Set();
     for (let i = 0; i < plan.tables.length; i++) {
         const t = plan.tables[i], r = intent.regions[i], b = t.bounds;
@@ -70,19 +82,22 @@ export function validateProductionPlan(plan, intent) {
         for (let j = 0; j < t.cells.length; j++) {
             const c = t.cells[j], v = c.value;
             if (c.row !== Math.floor(j / t.columnCount) || c.column !== j % t.columnCount || !v ||
-                !["blank", "number", "text", "boolean"].includes(v.kind) || typeof c.numberFormat !== "string" || c.numberFormat.length > 256 ||
+                !(["blank", "number", "text", "boolean"].includes(v.kind) || (plan.schemaVersion === 2 && v.kind === "portable-error")) || typeof c.numberFormat !== "string" || c.numberFormat.length > 256 ||
                 !["Body", "Title", "TopColumnHeader", "LeftRowHeader", "Footer"].includes(c.role) ||
                 typeof c.strongEmphasis !== "boolean" || typeof c.isPValue !== "boolean" || typeof c.isSignificant !== "boolean" ||
                 (v.kind === "number" && (typeof v.numberValue !== "number" || !Number.isFinite(v.numberValue))) ||
                 (v.kind === "text" && (typeof v.textValue !== "string" || v.textValue.length > 32767)) ||
-                (v.kind === "boolean" && typeof v.booleanValue !== "boolean")) fail("output.rejected");
+                (v.kind === "boolean" && typeof v.booleanValue !== "boolean") ||
+                (v.kind === "portable-error" && (typeof v.textValue !== "string" || v.textValue.length > 32767 || c.isSignificant))) fail("output.rejected");
             if (!equal(Object.keys(v).sort(), ["booleanValue", "kind", "numberValue", "textValue"]) ||
-                (v.kind !== "number" && v.numberValue !== null) || (v.kind !== "text" && v.textValue !== null) ||
+                (v.kind !== "number" && v.numberValue !== null) || (!["text", "portable-error"].includes(v.kind) && v.textValue !== null) ||
                 (v.kind !== "boolean" && v.booleanValue !== null)) fail("output.rejected");
+            if (v.kind === "portable-error") { portableError(v); portableErrors++; }
             bytes += 1024 + 2 * ((v.textValue?.length || 0) + c.numberFormat.length);
             if (bytes > 67108864) fail("output.rejected");
         }
     }
+    if (plan.schemaVersion === 2 && portableErrors === 0) fail("output.rejected");
 }
 
 export function createProductionWriter(scope = globalThis, { timeoutMs = 30000 } = {}) {
@@ -376,7 +391,7 @@ export function createProductionWriter(scope = globalThis, { timeoutMs = 30000 }
                 canCreateWorksheet: true, worksheetNameValid: true, newWorksheetNameCollision: false } };
         });
     }
-    const nativeValue = v => v.kind === "blank" ? "" : v.kind === "number" ? v.numberValue : v.kind === "boolean" ? v.booleanValue : "'" + v.textValue;
+    const nativeValue = v => v.kind === "portable-error" ? "'" + portableError(v).display : v.kind === "blank" ? "" : v.kind === "number" ? v.numberValue : v.kind === "boolean" ? v.booleanValue : "'" + v.textValue;
     async function mutationSync(context, op, stage) {
         trace(op, `${stage}.sync.start`);
         try { await context.sync(); }

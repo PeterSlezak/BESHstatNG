@@ -24,6 +24,7 @@ public sealed class AnalysisPilotState : IAsyncDisposable
     public bool NativeWriteSubmitted => writing;
     public string? RunId => diagnosticRun?.RunId;
     private double runAlpha;
+    private bool runPortableErrors;
     private long preferenceRevision;
     private readonly CancellationTokenSource lifetime = new();
     private CancellationTokenSource? pending;
@@ -59,6 +60,8 @@ public sealed class AnalysisPilotState : IAsyncDisposable
     public UserFault? Fault => RequiresRecovery ? UserFaultMapper.FromWriteState(OutputWriteState.PartiallyWritten, WriteCodes.MutationUncertain, true)
         : WriteOutcome is { } outcome && outcome.Code == Code ? UserFaultMapper.FromWriteResult(outcome)
         : result?.Faults.FirstOrDefault() is { } fault ? UserFaultMapper.FromAnalysisFault(fault) : null;
+    public IReadOnlyList<OutputPlotArtifact> Plots => document?.Artifacts.OfType<OutputPlotArtifact>().ToArray() ?? [];
+    internal OutputDocument? PreparedDocument => document;
     public int NonCellArtifacts => document?.Artifacts.Count(a => a is not OutputTableArtifact) ?? 0;
     public string Code { get; private set; } = "input.not-acquired";
     public string Guidance => RequiresRecovery ? RecoveryGuidance : Code switch {
@@ -194,10 +197,12 @@ public sealed class AnalysisPilotState : IAsyncDisposable
         // Fallback is independent of event support. The existing reader acquires the selection.
         InputReference.Edit(""); return AcquireAsync();
     }
-    private void OptionsChanged() => Invalidate();
-    public void Invalidate()
+    private void OptionsChanged() => InvalidateCore(clearChoices: false);
+    public void Invalidate() => InvalidateCore(clearChoices: true);
+    private void InvalidateCore(bool clearChoices)
     {
         if (disposed) return;
+        if (clearChoices) draft.InvalidateInput();
         foreach (var reference in References) reference.Stop();
         generation++; pending?.Cancel(); source = null; grouped = null; sourceToken = session = null;
         result = null; document = null; Tables = []; ClearOutput(); Code = RequiresRecovery ? "output.mutation-uncertain" : "input.preview-stale";
@@ -278,6 +283,7 @@ public sealed class AnalysisPilotState : IAsyncDisposable
         if (RequiresRecovery) { Code = "output.mutation-uncertain"; return; }
         source = null; grouped = null; sourceToken = session = null; result = null; document = null; Tables = []; ClearOutput();
         Preview = null; InputRole = null; InputNotices = [];
+        draft.CaptureInput(null);
         if (Picking || !Supported || !Enum.IsDefined(Orientation) || !Enum.IsDefined(Header)) { Code = "analysis.invalid-request"; return; }
         var longFormat = Orientation == SpreadsheetGroupedOrientation.LongFormat;
         var inputs = longFormat ? new[] { CategoryReference, ValueReference } : new[] { InputReference };
@@ -367,6 +373,7 @@ public sealed class AnalysisPilotState : IAsyncDisposable
         if (!Accept(version, token)) return;
         Code = Safe(pin?.Code);
         if (pin?.Code != "workbook.ok" || string.IsNullOrWhiteSpace(pin.SourceToken) || string.IsNullOrWhiteSpace(pin.SessionIdentity)) return;
+        draft.CaptureInput(parsed.Data);
         source = primary; grouped = parsed.Data; sourceToken = pin.SourceToken; session = pin.SessionIdentity; sourceRevision = draft.Revision;
         if (!longFormat) InputReference.FromSnapshot(primary, pin.SourceToken, resolvedInputs[0]?.OriginalReference);
     }
@@ -384,15 +391,21 @@ public sealed class AnalysisPilotState : IAsyncDisposable
         var check = await host.CheckSourceAsync(sourceToken!, token);
         if (!Accept(version, token)) return;
         if (check?.Code != "workbook.ok") { Invalidate(); Code = Safe(check?.Code); return; }
+        if (draft.ValidateInput() is { } optionError) { Code = optionError; return; }
         var options = draft.Snapshot();
-        runAlpha = draft.ValidatedAlpha;
+        runAlpha = options switch { OneWayAnovaAnalysisOptions a => a.Alpha, KruskalWallisAnalysisOptions k => k.Alpha, _ => draft.ValidatedAlpha };
+        runPortableErrors = options switch {
+            OneWayAnovaAnalysisOptions a => a.IncludeDescriptive || a.IncludeBoxPlot || a.Homogeneity != HomogeneityMethods.None || a.Dunnett is not null || a.HsuMcb is not null || a.CochranC is not null,
+            KruskalWallisAnalysisOptions k => k.IncludeDescriptive || k.IncludeBoxPlot || k.Homogeneity != HomogeneityMethods.None,
+            _ => false
+        };
         SetStage(ExecutionStage.Analysis);
         await ReportAsync("diagnostic.stage.entered", "analysis");
         await Task.Yield(); // Render busy before synchronous Common computation, without claiming interruptibility.
         if (!Accept(version, token)) return;
         var computed = SharedAnalysisApplicationService.RunDocument(descriptor.Id, grouped, options);
         if (!Accept(version, token)) return;
-        result = computed; document = OutputDocument.FromAnalysis(computed);
+        result = computed; document = OutputDocument.FromPreparedAnalysis(computed);
         Tables = Array.AsReadOnly(document.Artifacts.OfType<OutputTableArtifact>().Select(t => new TablePreview(t.Id, t.RowCount, t.ColumnCount)).ToArray());
         Code = computed.Faults.Count == 0 ? "analysis.completed" : computed.Faults[0].Code;
         await ReportAsync(computed.Faults.Count == 0 ? "diagnostic.analysis.completed" : "diagnostic.run.failed", "analysis");
@@ -458,7 +471,7 @@ public sealed class AnalysisPilotState : IAsyncDisposable
                 Capabilities = [HostCapabilityIds.WriteResultTables, HostCapabilityIds.CurrentWorksheet, HostCapabilityIds.NewWorksheet] };
             var decision = TargetPlanner.Create(target, capabilities);
             decision.EnsureSupported();
-            var wire = OutputPlanPresentation.Prepare(document, decision.ToTarget(), runAlpha, preferences);
+            var wire = OutputPlanPresentation.Prepare(document, decision.ToTarget(), runAlpha, preferences, runPortableErrors);
             var writeIntent = new WriteIntent(Guid.NewGuid().ToString("N"), Guid.NewGuid().ToString("N"), decision.ToTarget(),
                 wire.Tables.Select(t => new WriteRegion(t.ArtifactId, t.Bounds)), workbookIdentity: session,
                 worksheetIdentity: Destination == SpreadsheetOutputDestination.CurrentWorksheet ? targetId : null);

@@ -114,10 +114,15 @@ Common assumptions and checks:
 
 ### Output
 
-Choose one: 
+In Windows Excel-DNA, choose one:
 - **Output Range** 
 - **New Worksheet** 
 - **New Workbook**
+
+The production Office task pane supports an output cell on an existing worksheet
+or a new worksheet. **New Workbook is unavailable in Office**; Chart Export
+remains disabled. The Windows screenshots above do not establish Office chart
+support.
 
 ---
 
@@ -138,6 +143,101 @@ Choose one:
     -   Bonferroni
 
 ---
+
+## Shared supplementary outputs and Office options
+
+The production Office **One-Way ANOVA** editor exposes Welch, the four legacy
+multiple-comparison choices, descriptive summaries, box summary/plot data,
+Fligner--Killeen, median-centered Levene, squared ranks, Bartlett, Dunnett, Hsu
+MCB and Cochran C. Each supplementary choice is independent: selecting box data
+does not enable descriptives or variance tests, and selecting Dunnett or Hsu
+does not require an omnibus rejection.
+
+**Defaults differ by host.** Windows starts with Welch, LSD, Bonferroni,
+Tukey--Kramer, Games--Howell, all four homogeneity tests, descriptives and box
+checked. Dunnett, Hsu and Cochran C start off; Hsu's direction starts at highest
+mean. Existing Office drafts and omitted typed options retain all ANOVA
+supplementary choices **off**. New controls do not change an old request's
+output. Windows captures the global `DefaultAlpha`; Office inherits its global
+default unless an explicit analysis alpha is entered. The typed fallback is
+0.05. Alpha and options are captured once per run. Office labels support
+English/Slovak, with Force English on by default.
+
+For **Dunnett**, use **Validate input** to load the admitted groups, explicitly
+select the control, then Run. A control is bound to the loaded observations,
+group identity and physical sources. Changed input requires a fresh selection;
+the editor rejects an absent or stale control rather than silently selecting
+the first group. Hsu offers **Highest mean is best** and **Lowest mean is best**.
+Cochran C shows the loaded groups' equal-replication eligibility; unequal n
+produces an unavailable Cochran report while other valid selections remain.
+The existing numerical eligibility and footnotes below still apply.
+
+Both hosts consume shared supplementary preparation from the same admitted
+groups used for the omnibus result. The box table contains Q1, median, Q3 and
+small/large outlier counts; its stored geometry also contains means, whiskers,
+outlier values and category order. **Box whiskers describe spread, not mean
+confidence intervals.** Blanks and rejected cells are handled by the selected
+host's existing admission policy before any of these outputs are prepared;
+supplementary selections do not reshape the samples.
+
+The current Office version writes tables and carries lossless neutral plot
+data/geometry with accessibility descriptions within the existing transport
+limits. It visibly reports
+**Plot data available; chart not rendered** for available box/MCP/variance plot
+data. An unavailable numerical family has its own diagnostic. Office does not
+render these charts or a replacement SVG/Canvas picture in this batch.
+Windows retains its standard native box, MCP and Cochran charts, subject to
+the existing display guards. A chart-only limitation retains complete inference
+and prepared plot data; a Games--Howell numerical unavailability remains specific to GH.
+Actual Excel Online/browser and Mac desktop chart parity are not certified;
+new native/browser execution is **NOT_RUN** until separately observed.
+
+Large optional plot payloads can exceed the existing portable cell, metadata or
+byte limits even when the analysis and native prepared data are valid. The
+shared result retains all observations, comparison data and independent tables
+in memory. Office then shows an explicit **plot transport unavailable**
+diagnostic and omits that optional payload; it does not truncate observations
+or claim a rendered chart. Geometry availability and transport availability are
+separate. Existing table-output limits still apply. Windows keeps its established
+table-first write order and native cleanup, with no change to the 6,000-point
+chart-height guard.
+
+Portable readers validate that available MCP geometry matches its stored
+comparison identity, pair order, interval endpoints, estimate markers, labels
+and decision roles. Box source mappings must identify an admitted group and an
+observation within that group's count; honestly absent or partial provenance is
+allowed. These are consistency checks on stored data, without recomputing
+statistics or treating box spread as confidence intervals.
+
+For selected supplementary outputs, undefined results keep their complete typed
+error metadata in the prepared document and the explicit Office table wire v2.
+Worksheet cells display quoted diagnostic **text**, such as `Undefined (NaN)`,
+`Undefined (+Infinity)` or `Undefined (-Infinity)`; they are not native Excel
+error cells or substitute finite estimates. The descriptor retains the error
+kind, code, original value/error, native code and safe detail. Existing default
+wire v1 requests retain their original error refusal. Selected plot data use
+the new versioned document contract; old default document bytes stay compatible.
+
+### Small reproducible selection
+
+Enter this wide input in A1:C4, with required headers:
+
+| A | B | C |
+|---:|---:|---:|
+| 1 | 2 | 5 |
+| 2 | 3 | 6 |
+| 3 | 4 | 7 |
+
+At alpha 0.05, classical F is **13** with df (2,6), and its exact reference
+p-value is **0.006591796875**. Welch F is **78/7** with df (2,4).
+To reproduce the accepted five-table layout at output C6, select only Welch
+and all four legacy MCP choices, leaving all other supplements off. The table
+envelope is **C6:K34**; Games--Howell occupies **C29:H34**, including its numerical
+footnote. Then independently select descriptives and box data to append their
+tables; the original omnibus and pairwise results stay unchanged. Group means
+are 2, 3 and 6; each sample SD is 1. Q1/median/Q3 are (1,2,3), (2,3,4),
+(5,6,7), with no outliers. Office shows the prepared box data's availability
+without claiming a rendered chart.
 
 ## Statistical details
 

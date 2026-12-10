@@ -1,0 +1,124 @@
+{
+  "schema": "beshstat.test.grouped-analysis-source-lineage",
+  "version": 1,
+  "authority": "Software owner, 10 December 2026; bounded 05.01 correction decision1",
+  "classification": "SOURCE_IDENTITY_ONLY_NOT_SCIENTIFIC_GOLDEN",
+  "canonical_bytes": "UTF-8 without BOM; LF only; final LF; byte-exact snapshots",
+  "physical_worktree_policy": "Exact canonical bytes required by the existing .gitattributes/source-pin convention; no implicit normalization or acceptance of arbitrary physical bytes",
+  "entries": [
+    {
+      "path": "BESHStat.Excel.Common/src/Analysis/SpreadsheetAnalysisContracts.vb",
+      "historical_fixture_sha256": "7c6ff02d9810d23e702ef07af8a6facc0d38920d97f58ea75971bbac180a5bae",
+      "stages": {
+        "accepted-predecessor": {
+          "snapshot": "BESHStat.Excel.Common.Tests/TestData/SourceProvenance/GroupedAnalysis/SpreadsheetAnalysisContracts.accepted-predecessor.txt",
+          "bytes": 8315,
+          "sha256": "28a7ea65314c07204ae2501a3f327e1f6a572473df33987a0c3fba5cc0947c6c"
+        },
+        "original-supplementary-candidate": {
+          "snapshot": "BESHStat.Excel.Common.Tests/TestData/SourceProvenance/GroupedAnalysis/SpreadsheetAnalysisContracts.original-supplementary-candidate.txt",
+          "bytes": 9552,
+          "sha256": "1a325a04adf72d1909429e23806b9d7b9d4096e82128e6ede1a7b3f147437edf"
+        },
+        "corrected-successor": {
+          "snapshot": "BESHStat.Excel.Common.Tests/TestData/SourceProvenance/GroupedAnalysis/SpreadsheetAnalysisContracts.corrected-successor.txt",
+          "bytes": 9552,
+          "sha256": "1a325a04adf72d1909429e23806b9d7b9d4096e82128e6ede1a7b3f147437edf"
+        }
+      },
+      "transitions": [
+        {
+          "version": 1,
+          "predecessor": "accepted-predecessor",
+          "successor": "original-supplementary-candidate",
+          "predecessor_sha256": "28a7ea65314c07204ae2501a3f327e1f6a572473df33987a0c3fba5cc0947c6c",
+          "successor_sha256": "1a325a04adf72d1909429e23806b9d7b9d4096e82128e6ede1a7b3f147437edf"
+        },
+        {
+          "version": 2,
+          "predecessor": "original-supplementary-candidate",
+          "successor": "corrected-successor",
+          "predecessor_sha256": "1a325a04adf72d1909429e23806b9d7b9d4096e82128e6ede1a7b3f147437edf",
+          "successor_sha256": "1a325a04adf72d1909429e23806b9d7b9d4096e82128e6ede1a7b3f147437edf",
+          "classification": "explicit_identity_transition_source_unchanged_by_bounded_correction"
+        }
+      ]
+    },
+    {
+      "path": "BESHStat.Excel.Common/src/Analysis/OneWayAnovaApplicationService.vb",
+      "historical_fixture_sha256": "c064aa54540f643df972aed60c84c2ab1bcc5a31b8212831445336f3f4919bd5",
+      "stages": {
+        "accepted-predecessor": {
+          "snapshot": "BESHStat.Excel.Common.Tests/TestData/SourceProvenance/GroupedAnalysis/OneWayAnovaApplicationService.accepted-predecessor.txt",
+          "bytes": 9166,
+          "sha256": "f8d5142eee3eb6a2f02ebff896bc198a03a4d7f816a49ee03754d9a5058e0f1f"
+        },
+        "original-supplementary-candidate": {
+          "snapshot": "BESHStat.Excel.Common.Tests/TestData/SourceProvenance/GroupedAnalysis/OneWayAnovaApplicationService.original-supplementary-candidate.txt",
+          "bytes": 11485,
+          "sha256": "b1be2b3648efedff2b99d1508277cd12c074120c5859405c74a263dc8ac9a40e"
+        },
+        "corrected-successor": {
+          "snapshot": "BESHStat.Excel.Common.Tests/TestData/SourceProvenance/GroupedAnalysis/OneWayAnovaApplicationService.corrected-successor.txt",
+          "bytes": 11485,
+          "sha256": "b1be2b3648efedff2b99d1508277cd12c074120c5859405c74a263dc8ac9a40e"
+        }
+      },
+      "transitions": [
+        {
+          "version": 1,
+          "predecessor": "accepted-predecessor",
+          "successor": "original-supplementary-candidate",
+          "predecessor_sha256": "f8d5142eee3eb6a2f02ebff896bc198a03a4d7f816a49ee03754d9a5058e0f1f",
+          "successor_sha256": "b1be2b3648efedff2b99d1508277cd12c074120c5859405c74a263dc8ac9a40e"
+        },
+        {
+          "version": 2,
+          "predecessor": "original-supplementary-candidate",
+          "successor": "corrected-successor",
+          "predecessor_sha256": "b1be2b3648efedff2b99d1508277cd12c074120c5859405c74a263dc8ac9a40e",
+          "successor_sha256": "b1be2b3648efedff2b99d1508277cd12c074120c5859405c74a263dc8ac9a40e",
+          "classification": "explicit_identity_transition_source_unchanged_by_bounded_correction"
+        }
+      ]
+    },
+    {
+      "path": "BESHStat.Excel.Common/src/Analysis/KruskalWallisApplicationService.vb",
+      "historical_fixture_sha256": "31ea5324a34fec6e44bda405ed8cacdb9c66b09797603457d4edada4e4a6a1f3",
+      "stages": {
+        "accepted-predecessor": {
+          "snapshot": "BESHStat.Excel.Common.Tests/TestData/SourceProvenance/GroupedAnalysis/KruskalWallisApplicationService.accepted-predecessor.txt",
+          "bytes": 5216,
+          "sha256": "a464220f4a5d125f739d0ba063733e3075cce1fef739d1f603b7259b19e5079a"
+        },
+        "original-supplementary-candidate": {
+          "snapshot": "BESHStat.Excel.Common.Tests/TestData/SourceProvenance/GroupedAnalysis/KruskalWallisApplicationService.original-supplementary-candidate.txt",
+          "bytes": 7162,
+          "sha256": "e1ddcde8d41039d55a15bb62e375c2ff8b22bd08ae8cd170b00e8069a5c94da7"
+        },
+        "corrected-successor": {
+          "snapshot": "BESHStat.Excel.Common.Tests/TestData/SourceProvenance/GroupedAnalysis/KruskalWallisApplicationService.corrected-successor.txt",
+          "bytes": 7162,
+          "sha256": "e1ddcde8d41039d55a15bb62e375c2ff8b22bd08ae8cd170b00e8069a5c94da7"
+        }
+      },
+      "transitions": [
+        {
+          "version": 1,
+          "predecessor": "accepted-predecessor",
+          "successor": "original-supplementary-candidate",
+          "predecessor_sha256": "a464220f4a5d125f739d0ba063733e3075cce1fef739d1f603b7259b19e5079a",
+          "successor_sha256": "e1ddcde8d41039d55a15bb62e375c2ff8b22bd08ae8cd170b00e8069a5c94da7"
+        },
+        {
+          "version": 2,
+          "predecessor": "original-supplementary-candidate",
+          "successor": "corrected-successor",
+          "predecessor_sha256": "e1ddcde8d41039d55a15bb62e375c2ff8b22bd08ae8cd170b00e8069a5c94da7",
+          "successor_sha256": "e1ddcde8d41039d55a15bb62e375c2ff8b22bd08ae8cd170b00e8069a5c94da7",
+          "classification": "explicit_identity_transition_source_unchanged_by_bounded_correction"
+        }
+      ]
+    }
+  ]
+}

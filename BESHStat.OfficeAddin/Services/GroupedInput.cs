@@ -66,6 +66,7 @@ internal static class GroupedInput
             }
         }
         issues.AddRange(extra);
-        return new(view, input, parsed.Data, issues.AsReadOnly(), view.Notices, parsed.Success && extra.Count == 0);
+        var data = parsed.Data is null ? null : new SourcedGroupedNumericData(parsed.Data.GroupNames, parsed.Data.Groups, view.MapSources(parsed.ObservationSources));
+        return new(view, input, data, issues.AsReadOnly(), view.Notices, parsed.Success && extra.Count == 0);
     }
 }

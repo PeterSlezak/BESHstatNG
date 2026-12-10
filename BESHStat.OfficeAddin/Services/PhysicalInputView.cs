@@ -25,6 +25,20 @@ internal sealed class PhysicalInputView(IReadOnlyList<SpreadsheetRangeData> phys
             row > 0 ? FirstRow + row - 1 : 0, range.StartColumn);
     }
 
+    public IReadOnlyList<UnivariateObservationSource> MapSources(IReadOnlyList<UnivariateObservationSource> sources)
+    {
+        if (physical.Count == 1) return sources;
+        // Common's two-column long view retains admitted group/observation ordinals.
+        // Restore only the numeric observation's real source cell; never use physical rows as ordinals.
+        var values = physical[1];
+        return Array.AsReadOnly(sources.Select(source => {
+            var row = FirstRow + source.SelectedRow - 1;
+            return new UnivariateObservationSource(source.GroupIndex, source.ObservationIndex,
+                row - values.StartRow + 1, 1, row, values.StartColumn,
+                values.WorkbookId, values.WorksheetId, values.WorksheetName, values.Address);
+        }).ToArray());
+    }
+
     public static bool Aligned(SpreadsheetRangeData category, SpreadsheetRangeData values) =>
         category.ColumnCount == 1 && values.ColumnCount == 1 && category.StartColumn != values.StartColumn &&
         category.WorkbookId == values.WorkbookId && category.WorkbookName == values.WorkbookName &&

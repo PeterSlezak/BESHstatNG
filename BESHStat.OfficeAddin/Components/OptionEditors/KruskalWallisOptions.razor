@@ -1,9 +1,15 @@
 @implements IAnalysisOptionEditor<KruskalWallisOptionDraft>
+@implements IDisposable
+@inject OfficeStrings Text
 <fieldset>
-    <legend>Statistical options</legend>
+    <legend>@Text["StatisticalOptions"]</legend>
     <AlphaEditor Draft="Draft" />
-    <BooleanOption Id="kw-dunn" Label="Include Dunn comparisons" @bind-Value="Draft.IncludeDunnComparisons" />
+    <BooleanOption Id="kw-dunn" Label="@Text["IncludeDunn"]" @bind-Value="Draft.IncludeDunnComparisons" />
+    <GroupedSupplementaryOptions Draft="Draft" Prefix="kw" />
 </fieldset>
 @code {
     [Parameter, EditorRequired] public KruskalWallisOptionDraft Draft { get; set; } = default!;
+    protected override void OnInitialized() => Text.Changed += Refresh;
+    private void Refresh() => _ = InvokeAsync(StateHasChanged);
+    public void Dispose() => Text.Changed -= Refresh;
 }

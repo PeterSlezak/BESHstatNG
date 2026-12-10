@@ -1,4 +1,7 @@
 // Opt-in data reader. This module does not register commands or load a host/runtime.
+// Passive ESM imports share the existing statistical decoders. Their reverse
+// imports use function bindings only; no decoder runs during module loading.
+import { readBox, readCochranPlot } from './portableStatisticalContracts.mjs';
 const limit = 8388608;
 // Raw numeric spelling belongs to its parsed container, not to the rounded Number.
 // Weak references keep ignored future metadata from becoming a retained side graph.
@@ -64,7 +67,7 @@ function scalar(cell) {
     }
     throw new TypeError('Unsupported scalar kind');
 }
-function object(json, schema) {
+function object(json, schema, versions = [1]) {
     requireValue(typeof json === 'string' && json.length <= limit && new TextEncoder().encode(json).length <= limit, 'Payload limit');
     const invalidNumbers = checkStructure(json);
     const root = JSON.parse(json);
@@ -78,7 +81,7 @@ function object(json, schema) {
     };
     if (invalidNumbers !== null) annotate(root, invalidNumbers);
     fields(root, ['schema', 'version', 'textEncoding']);
-    requireValue(root && root.schema === schema && root.version === 1 && root.textEncoding === 'utf16le-base64', 'Unsupported contract');
+    requireValue(root && root.schema === schema && versions.includes(root.version) && root.textEncoding === 'utf16le-base64', 'Unsupported contract');
     return root;
 }
 function checkStructure(json) {
@@ -131,12 +134,12 @@ function checkStructure(json) {
     return invalidNumbers;
 }
 export function readDocument(json) {
-    const root = object(json, 'beshstat.output.document');
+    const root = object(json, 'beshstat.output.document', [1, 2]);
     fields(root, ['artifacts']);
     requireValue(Array.isArray(root.artifacts) && root.artifacts.length <= 1024, 'Artifact limit');
-    let cells = 0, metadata = 0;
+    let cells = 0, metadata = 0, typedPlots = 0;
     const ids = new Set();
-    return root.artifacts.map(a => {
+    const artifacts = root.artifacts.map(a => {
         fields(a, ['id', 'kind', 'caption', 'table', 'diagnostic', 'reference']);
         const id = text(a.id), caption = text(a.caption);
         requireValue(hasText(id) && !ids.has(id), 'Artifact identity'); ids.add(id);
@@ -163,10 +166,102 @@ export function readDocument(json) {
             requireValue(a.reference && a.table === null && a.diagnostic === null, 'Plot reference');
             const reference = { key: text(a.reference.key), purpose: text(a.reference.purpose), description: text(a.reference.description) };
             requireValue(hasText(reference.key) && hasText(reference.purpose), 'Empty plot reference');
+            if (Object.hasOwn(a.reference, 'data') && a.reference.data !== null) {
+                requireValue(root.version === 2, 'Typed plot data requires document version two');
+                const raw = a.reference.data;
+                fields(raw, ['version', 'kind', 'payload', 'geometry', 'available', 'diagnostic', 'sources']);
+                requireValue(raw.version === 1 && typeof raw.kind === 'string' && typeof raw.available === 'boolean'
+                    && Array.isArray(raw.sources) && raw.sources.length <= 100000 && (metadata += raw.sources.length) <= 400000, 'Typed plot data shape/version');
+                const data = { version: raw.version, kind: raw.kind, payload: text(raw.payload), geometryPayload: text(raw.geometry),
+                    available: raw.available, diagnostic: text(raw.diagnostic) };
+                if (data.kind === 'box') {
+                    data.boxPlot = readBox(data.payload);
+                    const box = data.boxPlot, axis = box.axis;
+                    // Representation checks of stored coordinates, not new box statistics.
+                    const available = [axis.min, axis.max, axis.scale].every(Number.isFinite) && axis.min < axis.max && axis.scale > 0
+                        && box.groups.every(g => [g.aggregate.q1, g.aggregate.median, g.aggregate.q3, g.aggregate.mean, g.lowerWhisker, g.upperWhisker].every(Number.isFinite));
+                    requireValue(data.geometryPayload === '' && data.available === available && data.diagnostic === (available ? ''
+                        : 'Box plot geometry is not representable; complete stored statistics and observations remain available.'), 'Invalid box geometry state');
+                } else if (data.kind === 'comparison') {
+                    data.comparisonData = readMcp(data.payload);
+                    data.scatterGeometry = readPlot(data.geometryPayload);
+                    validateComparisonCorrespondence(data.comparisonData, data.scatterGeometry, data.available);
+                } else if (data.kind === 'cochran') {
+                    data.cochranPlot = readCochranPlot(data.payload);
+                    requireValue(data.geometryPayload === '' && data.cochranPlot.available === data.available
+                        && data.cochranPlot.diagnostic === data.diagnostic, 'Inconsistent Cochran geometry state');
+                } else throw new TypeError('Unknown supplementary plot data kind');
+                const seen = new Set();
+                data.sources = raw.sources.map(source => {
+                    const coordinates = ['group', 'observation', 'selectedRow', 'selectedColumn', 'worksheetRow', 'worksheetColumn'];
+                    fields(source, [...coordinates, 'workbookId', 'worksheetId', 'worksheetName', 'address']);
+                    requireValue(coordinates.every(k => Number.isInteger(source[k]) && source[k] >= 0), 'Invalid plot source coordinates');
+                    const identity = `${source.group}:${source.observation}`;
+                    requireValue(!seen.has(identity), 'Ambiguous plot source identity'); seen.add(identity);
+                    if (data.boxPlot) requireValue(source.group < data.boxPlot.groups.length
+                        && source.observation < data.boxPlot.groups[source.group].aggregate.n, 'Plot source outside admitted box groups');
+                    return { groupIndex: source.group, observationIndex: source.observation,
+                        selectedRow: source.selectedRow, selectedColumn: source.selectedColumn,
+                        worksheetRow: source.worksheetRow, worksheetColumn: source.worksheetColumn,
+                        workbookId: text(source.workbookId), worksheetId: text(source.worksheetId),
+                        worksheetName: text(source.worksheetName), address: text(source.address) };
+                });
+                reference.data = data; typedPlots++;
+            }
             return { id, caption, kind: a.kind, reference };
         }
         throw new TypeError('Unsupported artifact');
     });
+    requireValue(root.version !== 2 || typedPlots > 0, 'Document version two requires typed plot data');
+    return artifacts;
+}
+// Representation correspondence only: no statistical fit, interval calibration,
+// decision from a bound, or axis-scaling algorithm runs at this boundary.
+function coordinateBits(value) {
+    const data = new DataView(new ArrayBuffer(8)); data.setFloat64(0, value, false);
+    return Array.from({ length: 8 }, (_, i) => data.getUint8(i).toString(16).padStart(2, '0')).join('').toUpperCase();
+}
+function storedComparisonRole(procedure, label) {
+    if ((procedure ?? '').toLowerCase() !== 'dunnett') return 'estimate';
+    // The label's categorical status is copied from the owning result. Bind it
+    // without re-deriving a rejection from numeric endpoints or rounded strings.
+    if (label.endsWith('; Numerically unresolved at decision boundary; stored strict decision: Reject difference = 0')
+        || label.endsWith('; Numerically unresolved at decision boundary; stored strict decision: Do not reject difference = 0')) return 'diamond: numerically unresolved';
+    if (label.endsWith('; Reject difference = 0')) return 'square: reject';
+    if (label.endsWith('; Do not reject difference = 0; not equivalence')) return 'circle: do not reject';
+    throw new TypeError('Missing stored Dunnett decision role');
+}
+function comparisonAxisTitle(procedure) {
+    const name = (procedure ?? '').toLowerCase();
+    if (name === 'dunnett') return 'Treatment minus control';
+    if (name === 'hsu mcb (highest)' || name === 'hsu mcb (lowest)') return 'Mean minus best of other means';
+    if (["fisher's lsd", 'bonferroni', 'tukey-kramer', 'games-howell'].includes(name)) return 'Difference of means (first group minus second)';
+    return 'Difference of means';
+}
+function validateComparisonSeries(series, name, xBits, y, markers, connect, dashed, labels) {
+    const same = (a, b) => a.length === b.length && a.every((v, i) => v === b[i]);
+    requireValue(series.name === name && series.markers === markers && series.connect === connect
+        && series.dashed === dashed && series.emphasis === false && same(series.labels, labels)
+        && same(series.xBits, xBits) && same(series.yBits, y.map(coordinateBits)),
+    'Comparison geometry contradicts stored comparison data or roles');
+}
+function validateComparisonCorrespondence(data, plot, available) {
+    requireValue(plot.available === available && plot.key === (data.procedure ?? ''), 'Inconsistent comparison geometry identity or state');
+    // Unavailable geometry is separately declared and has no partial series.
+    // A native-only diagnostic on the outer artifact need not equal its reason.
+    if (!available) return;
+    const count = data.estimates.length;
+    requireValue(plot.series.length === 1 + 2 * count && !plot.logarithmic
+        && plot.xTitle === comparisonAxisTitle(data.procedure) && plot.yTitle === 'Ordered comparisons',
+    'Inconsistent comparison geometry layout or axes');
+    validateComparisonSeries(plot.series[0], 'Null/reference = 0', ['0000000000000000', '0000000000000000'], [.5, count + .5], false, true, true, []);
+    for (let i = 0; i < count; i++) {
+        const label = data.labels[i] ?? '', y = count - i;
+        validateComparisonSeries(plot.series[1 + 2 * i], 'Stored interval: ' + label,
+            [data.lowerBits[i], data.upperBits[i]], [y, y], false, true, false, []);
+        validateComparisonSeries(plot.series[2 + 2 * i], storedComparisonRole(data.procedure, label),
+            [data.estimateBits[i]], [y], true, false, false, [label]);
+    }
 }
 export function readPlot(json) {
     const root = object(json, 'beshstat.plot.scatter'); fields(root, ['plot']); const p = root.plot;

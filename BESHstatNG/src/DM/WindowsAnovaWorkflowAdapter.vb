@@ -40,7 +40,9 @@ Public NotInheritable Class WindowsAnovaWorkflowAdapter
 
     Public Shared Function PrepareSupplements(data As MultiGroupsUnpairedData, options As AnovaGroupedWorkflowOptions,
                                              Optional cancellation As CancellationToken = Nothing) As WindowsPreparedAssumptionReport
-        Dim report = AnovaWorkflowPolicy.BuildSupplements(New AssumptionReportInput(data.X, data.varNames), options, cancellation)
+        If data Is Nothing Then Throw New ArgumentNullException(NameOf(data))
+        Dim prepared = GroupedAnalysisSupplementaryResult.Prepare(New AssumptionReportInput(data.X, data.varNames), options, cancellation)
+        Dim report = prepared.Report
         Dim working = report.LegacyWorkingGroups
         If working IsNot Nothing Then
             For g = 0 To working.Length - 1
@@ -48,16 +50,34 @@ Public NotInheritable Class WindowsAnovaWorkflowAdapter
             Next
         End If
         report.ThrowIfFailed()
-        Dim tables = report.Tables.Select(Function(t) t.ToLegacyTable()).ToList()
+        Return AdaptSupplements(prepared, cancellation)
+    End Function
+
+    ''' <summary>Consume the exact shared preparation already used by the typed handler.
+    ''' No input recapture, supplementary computation or provenance substitution occurs.</summary>
+    Public Shared Function PrepareSupplements(workflow As AnovaGroupedWorkflowResult,
+                                             Optional cancellation As CancellationToken = Nothing) As WindowsPreparedAssumptionReport
+        If workflow Is Nothing Then Throw New ArgumentNullException(NameOf(workflow))
+        workflow.ThrowIfFailed()
+        Return AdaptSupplements(workflow.Supplements, cancellation)
+    End Function
+
+    Private Shared Function AdaptSupplements(prepared As GroupedAnalysisSupplementaryResult,
+                                            cancellation As CancellationToken) As WindowsPreparedAssumptionReport
+        If prepared Is Nothing Then Throw New InvalidOperationException("Shared grouped supplements were not prepared.")
+        cancellation.ThrowIfCancellationRequested()
+        prepared.Report.ThrowIfFailed()
+        Dim tables = prepared.Tables.Select(Function(t) t.ToLegacyTable()).ToList()
         Dim box As graphics.BoxPlot = Nothing
-        If options.BoxSummary Then
-            cancellation.ThrowIfCancellationRequested()
-            box = New graphics.BoxPlot(data.X, data.varNames)
+        If prepared.BoxPlot IsNot Nothing Then
+            'Calculate/CalcForPlotting hydrate native series arrays from cached Core
+            'aggregates, outlier flags, segments and whiskers on this constructor path.
+            box = New graphics.BoxPlot(prepared.BoxPlot, "")
             box.Calculate() : box.CalcForPlotting()
-            tables.Add(AssumptionReportPolicy.BoxSummary(data.varNames, box.Q1, box.Medians, box.Q3, box.SmallOutliers, box.BigOutliers).ToLegacyTable())
+            box.AxisOverride = prepared.BoxPlot.Axis
         End If
         cancellation.ThrowIfCancellationRequested()
-        Return New WindowsPreparedAssumptionReport(tables, box, report)
+        Return New WindowsPreparedAssumptionReport(tables, box, prepared.Report)
     End Function
 
     Public Shared Function Repeated(data As MultiGroupsPairedData, options As RepeatedAnovaWorkflowOptions,

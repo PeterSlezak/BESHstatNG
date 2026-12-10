@@ -120,7 +120,7 @@ Imports System.Globalization
             For i As Integer = 0 To groups.Count - 1
                 dataGroups(i) = groups(i).ToArray()
             Next
-            Return New SpreadsheetGroupedParseResult(New GroupedNumericData(names.ToArray(), dataGroups),
+            Return New SpreadsheetGroupedParseResult(New SourcedGroupedNumericData(names.ToArray(), dataGroups, sources),
                 New SpreadsheetValidationReport(issues), sources)
         End Function
 

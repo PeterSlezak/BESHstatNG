@@ -673,6 +673,34 @@ function boxSeries(raw, limits) {
 }
 function floatsOn(target, raw, keys) { for (const key of keys) number(target, key, raw[key]); }
 
+// Grouped boxes use the same stored series representation as paired boxes.
+// Derived nonfinite statistics/axes remain data; the enclosing typed artifact
+// states whether the geometry is available. Nothing is recomputed here.
+export function readBox(json) {
+    const raw = envelope(json, 'beshstat.plot.box', { series: 'object' }).series;
+    const series = boxSeries(raw, budget());
+    validateContract(series.groups.length > 0 && series.labels !== null && series.labels.length === series.groups.length
+        && series.positions.length === series.groups.length, 'Grouped box axes/labels');
+    series.groups.forEach((group, index) => {
+        const a = group.aggregate, n = a.n;
+        validateContract(raw.labels[index] !== null && group.ordinal === index && series.positionsBits[index] === doubleBits(index + 1)
+            && n >= 1 && n <= valuesLimit && a.raw.length === n && a.sorted.length === n
+            && a.smallFlags.length === n && a.largeFlags.length === n && a.sortedToInput.length === n && group.x.length === n, 'Grouped box observation shape');
+        const seen = new Set(); let prior = -Infinity;
+        for (let i = 0; i < n; i++) {
+            const ordinal = a.sortedToInput[i], value = a.sorted[i];
+            validateContract(ordinal >= 0 && ordinal < n && !seen.has(ordinal) && a.sortedBits[i] === a.rawBits[ordinal]
+                && finite(value) && value >= prior && finite(group.x[i]), 'Grouped box sorted permutation/coordinates');
+            seen.add(ordinal); prior = value;
+        }
+        for (const [flags, outliers] of [['smallFlags', 'small'], ['largeFlags', 'large']]) {
+            const bits = a.sortedBits.filter((_, i) => a[flags][i]);
+            validateContract(bits.length === a[outliers + 'Bits'].length && bits.every((value, i) => value === a[outliers + 'Bits'][i]), 'Grouped box outliers/flags');
+        }
+    });
+    return series;
+}
+
 export function readPairedDifferences(json) {
     const raw = envelope(json, 'beshstat.plot.paired-differences', { data: 'object' }).data;
     record(raw, { differences: 'array', sourceRows: 'array?', label: 'string', available: 'boolean', diagnostic: 'string', axis: 'object?', series: 'object?' }, 'Paired difference payload');

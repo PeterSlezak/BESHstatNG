@@ -9,6 +9,7 @@ Imports System.Runtime.Serialization
 Imports System.Runtime.Serialization.Json
 Imports System.Text
 Imports System.Xml
+Imports System.Linq
 Imports BESHStatNG.Core
 
 ''' <summary>
@@ -59,12 +60,22 @@ Partial Public NotInheritable Class PortableOutputCodec
                     item.Kind = "plot"
                     item.Reference = New WireReference With {.Key = EncodeText(plot.ReferenceKey, budget),
                         .Purpose = EncodeText(plot.Purpose, budget), .Description = EncodeText(plot.Description, budget)}
+                    If plot.Data IsNot Nothing Then
+                        If Not plot.Data.TransportAvailable Then Throw Invalid("Supplementary plot data exceeds the portable transport limits.")
+                        ValidateSupplementaryPlotData(plot.Data.Kind, plot.Data.Payload, plot.Data.GeometryPayload,
+                            plot.Data.Available, plot.Data.Diagnostic, plot.Data.Sources)
+                        item.Reference.Data = New WirePlotData With {.Version = plot.Data.Version, .Kind = plot.Data.Kind,
+                            .Payload = EncodeText(plot.Data.Payload, budget), .Geometry = EncodeText(plot.Data.GeometryPayload, budget),
+                            .Available = plot.Data.Available, .Diagnostic = EncodeText(plot.Data.Diagnostic, budget),
+                            .Sources = CapturePlotSources(plot.Data.Sources, budget)}
+                    End If
                 Case Else
                     Throw Invalid("Unknown artifact kind.")
             End Select
             artifacts.Add(item)
         Next
-        Return Serialize(New WireDocument With {.Schema = DocumentSchema, .Version = 1, .TextEncoding = TextEncoding, .Artifacts = artifacts.ToArray()})
+        Dim version = If(document.Artifacts.OfType(Of OutputPlotArtifact)().Any(Function(p) p.Data IsNot Nothing), 2, 1)
+        Return Serialize(New WireDocument With {.Schema = DocumentSchema, .Version = version, .TextEncoding = TextEncoding, .Artifacts = artifacts.ToArray()})
     End Function
 
     ''' <summary>Reads through the existing constructors; malformed wire throws FormatException, null API input ArgumentNullException.</summary>
@@ -72,7 +83,7 @@ Partial Public NotInheritable Class PortableOutputCodec
         If json Is Nothing Then Throw New ArgumentNullException(NameOf(json))
         Try
         Dim wire = Deserialize(Of WireDocument)(json)
-        ValidateEnvelope(wire.Schema, wire.Version, wire.TextEncoding, DocumentSchema)
+        If wire.Schema <> DocumentSchema OrElse (wire.Version <> 1 AndAlso wire.Version <> 2) OrElse wire.TextEncoding <> TextEncoding Then Throw Invalid("Unsupported document schema, version or text encoding.")
         If wire.Artifacts Is Nothing OrElse wire.Artifacts.Length > MaximumArtifacts Then Throw Invalid("Invalid artifact array.")
         Dim budget As New Budget(), artifacts As New List(Of OutputArtifact)()
         For Each item In wire.Artifacts
@@ -89,16 +100,135 @@ Partial Public NotInheritable Class PortableOutputCodec
                         DecodeText(d.Message, budget), DecodeText(d.FieldPath, budget)))
                 Case "plot"
                     If item.Reference Is Nothing OrElse item.Table IsNot Nothing OrElse item.Diagnostic IsNot Nothing Then Throw Invalid("Invalid plot reference union.")
-                    artifacts.Add(New OutputPlotArtifact(id, DecodeText(item.Reference.Key, budget), DecodeText(item.Reference.Purpose, budget),
-                        caption, DecodeText(item.Reference.Description, budget)))
+                    If item.Reference.Data Is Nothing Then
+                        artifacts.Add(New OutputPlotArtifact(id, DecodeText(item.Reference.Key, budget), DecodeText(item.Reference.Purpose, budget),
+                            caption, DecodeText(item.Reference.Description, budget)))
+                    Else
+                        If wire.Version <> 2 Then Throw Invalid("Typed plot data requires document version two.")
+                        Dim data = item.Reference.Data
+                        If data.Version <> 1 Then Throw Invalid("Unsupported supplementary plot data version.")
+                        Dim payload = DecodeText(data.Payload, budget), geometry = DecodeText(data.Geometry, budget), diagnostic = DecodeText(data.Diagnostic, budget)
+                        Dim sources = RestorePlotSources(data.Sources, budget).ToArray()
+                        ValidateSupplementaryPlotData(data.Kind, payload, geometry, data.Available, diagnostic, sources)
+                        artifacts.Add(New OutputPlotArtifact(id, DecodeText(item.Reference.Key, budget), DecodeText(item.Reference.Purpose, budget),
+                            New OutputPlotData(data.Kind, payload, geometry, data.Available, diagnostic, sources), caption, DecodeText(item.Reference.Description, budget)))
+                    End If
                 Case Else
                     Throw Invalid("Unknown artifact kind.")
             End Select
         Next
+        If wire.Version = 2 AndAlso Not artifacts.OfType(Of OutputPlotArtifact)().Any(Function(p) p.Data IsNot Nothing) Then Throw Invalid("Document version two requires typed plot data.")
         Return New OutputDocument(artifacts)
         Catch ex As ArgumentException
             Throw New FormatException("Invalid portable output document.", ex)
         End Try
+    End Function
+
+    'These checks compare stored representation only. They neither fit a model nor
+    'recompute an interval, decision, box statistic or axis scaling policy.
+    Private Shared Sub ValidateSupplementaryPlotData(kind As String, payload As String, geometry As String,
+                                                      available As Boolean, diagnostic As String,
+                                                      sources As IEnumerable(Of UnivariateObservationSource))
+        Dim boxGroups As BoxGroupPlotData() = Nothing
+        Select Case kind
+            Case "box"
+                Dim box = ReadBox(payload)
+                boxGroups = box.Groups
+                Dim axis = box.Axis
+                Dim finite As Func(Of Double, Boolean) = Function(v) Not Double.IsNaN(v) AndAlso Not Double.IsInfinity(v)
+                Dim represented = {axis.Min, axis.Max, axis.Scale}.All(finite) AndAlso axis.Min < axis.Max AndAlso axis.Scale > 0 AndAlso
+                    boxGroups.All(Function(g) {g.Aggregate.LQuartile, g.Aggregate.Median, g.Aggregate.UQuartile, g.Aggregate.Mean,
+                        g.LowerWhiskerLength, g.UpperWhiskerLength}.All(finite))
+                Dim expectedDiagnostic = If(represented, "", "Box plot geometry is not representable; complete stored statistics and observations remain available.")
+                If geometry <> "" OrElse represented <> available OrElse diagnostic <> expectedDiagnostic Then Throw Invalid("Invalid box geometry state.")
+            Case "comparison"
+                ValidateComparisonCorrespondence(ReadMcp(payload), ReadPlot(geometry), available)
+            Case "cochran"
+                Dim plot = ReadCochranPlot(payload)
+                If geometry <> "" OrElse plot.Available <> available OrElse plot.Diagnostic <> diagnostic Then Throw Invalid("Inconsistent Cochran geometry state.")
+            Case Else
+                Throw Invalid("Unknown supplementary plot data kind.")
+        End Select
+        If sources Is Nothing Then Throw Invalid("Missing plot source mapping.")
+        Dim seen As New HashSet(Of Tuple(Of Integer, Integer))
+        For Each source In sources
+            If source Is Nothing OrElse source.GroupIndex < 0 OrElse source.ObservationIndex < 0 OrElse source.SelectedRow < 0 OrElse
+                source.SelectedColumn < 0 OrElse source.WorksheetRow < 0 OrElse source.WorksheetColumn < 0 OrElse
+                Not seen.Add(Tuple.Create(source.GroupIndex, source.ObservationIndex)) Then Throw Invalid("Invalid plot source mapping.")
+            'Absent/partial mappings are honest provenance. Every supplied mapping,
+            'including an unavailable box's mapping, must belong to its stored data.
+            If boxGroups IsNot Nothing AndAlso (source.GroupIndex >= boxGroups.Length OrElse
+                source.ObservationIndex >= boxGroups(source.GroupIndex).Aggregate.N) Then Throw Invalid("Plot source outside admitted box groups.")
+        Next
+    End Sub
+
+    Private Shared Sub ValidateComparisonCorrespondence(data As Global.BESHStatNG.Core.parametric.MultipleComparisonPlotData,
+                                                          plot As StatisticalPlotSpec, available As Boolean)
+        If plot.Available <> available OrElse Not String.Equals(plot.Key, If(data.ProcedureName, ""), StringComparison.Ordinal) Then
+            Throw Invalid("Inconsistent comparison geometry identity or state.")
+        End If
+        'Unavailable geometry is a separate declared state. Its diagnostic can be
+        'different from a meaningful native-only diagnostic on the outer artifact.
+        If Not available Then Return
+        Dim count = data.Estimates.Length
+        If plot.Series.Count <> 1 + 2 * count OrElse plot.Logarithmic OrElse
+            Not String.Equals(plot.XAxisTitle, ComparisonChartPolicy.AxisTitle(data), StringComparison.Ordinal) OrElse
+            plot.YAxisTitle <> "Ordered comparisons" Then Throw Invalid("Inconsistent comparison geometry layout or axes.")
+        Dim reference = plot.Series(0)
+        ValidateComparisonSeries(reference, "Null/reference = 0", {0.0, 0.0}, {0.5, count + 0.5}, False, True, True, Array.Empty(Of String)())
+        For i = 0 To count - 1
+            Dim label = If(data.Labels(i), ""), y = CDbl(count - i)
+            ValidateComparisonSeries(plot.Series(1 + 2 * i), "Stored interval: " & label,
+                {data.LowerLimits(i), data.UpperLimits(i)}, {y, y}, False, True, False, Array.Empty(Of String)())
+            ValidateComparisonSeries(plot.Series(2 + 2 * i), StoredComparisonRole(data.ProcedureName, label),
+                {data.Estimates(i)}, {y}, True, False, False, {label})
+        Next
+    End Sub
+
+    Private Shared Sub ValidateComparisonSeries(series As StatisticalPlotSeries, name As String, x As Double(), y As Double(),
+                                                 markers As Boolean, connect As Boolean, dashed As Boolean, labels As String())
+        If Not String.Equals(series.Name, name, StringComparison.Ordinal) OrElse series.Markers <> markers OrElse series.Connect <> connect OrElse
+            series.Dashed <> dashed OrElse series.Emphasis OrElse Not series.Labels.SequenceEqual(labels, StringComparer.Ordinal) OrElse
+            Not series.XValues.Select(Function(v) BitConverter.DoubleToInt64Bits(v)).SequenceEqual(x.Select(Function(v) BitConverter.DoubleToInt64Bits(v))) OrElse
+            Not series.YValues.Select(Function(v) BitConverter.DoubleToInt64Bits(v)).SequenceEqual(y.Select(Function(v) BitConverter.DoubleToInt64Bits(v))) Then
+            Throw Invalid("Comparison geometry contradicts stored comparison data or roles.")
+        End If
+    End Sub
+
+    Private Shared Function StoredComparisonRole(procedure As String, label As String) As String
+        If Not String.Equals(procedure, "Dunnett", StringComparison.OrdinalIgnoreCase) Then Return "estimate"
+        'Dunnett labels already carry the owning result's original strict status.
+        'Bind that stored categorical metadata; do not infer a decision from bounds.
+        If label.EndsWith("; Numerically unresolved at decision boundary; stored strict decision: Reject difference = 0", StringComparison.Ordinal) OrElse
+            label.EndsWith("; Numerically unresolved at decision boundary; stored strict decision: Do not reject difference = 0", StringComparison.Ordinal) Then Return "diamond: numerically unresolved"
+        If label.EndsWith("; Reject difference = 0", StringComparison.Ordinal) Then Return "square: reject"
+        If label.EndsWith("; Do not reject difference = 0; not equivalence", StringComparison.Ordinal) Then Return "circle: do not reject"
+        Throw Invalid("Missing stored Dunnett decision role.")
+    End Function
+
+    Private Shared Function CapturePlotSources(sources As IEnumerable(Of UnivariateObservationSource), budget As Budget) As WirePlotSource()
+        Dim output As New List(Of WirePlotSource)
+        For Each source In sources
+            budget.AddMetadata(1)
+            output.Add(New WirePlotSource With {.Group = source.GroupIndex, .Observation = source.ObservationIndex,
+                .SelectedRow = source.SelectedRow, .SelectedColumn = source.SelectedColumn, .WorksheetRow = source.WorksheetRow, .WorksheetColumn = source.WorksheetColumn,
+                .WorkbookId = EncodeText(source.WorkbookId, budget), .WorksheetId = EncodeText(source.WorksheetId, budget),
+                .WorksheetName = EncodeText(source.WorksheetName, budget), .Address = EncodeText(source.Address, budget)})
+        Next
+        Return output.ToArray()
+    End Function
+
+    Private Shared Function RestorePlotSources(sources As WirePlotSource(), budget As Budget) As IEnumerable(Of UnivariateObservationSource)
+        If sources Is Nothing Then Throw Invalid("Missing plot source mapping.")
+        budget.AddMetadata(sources.Length)
+        Dim output As New List(Of UnivariateObservationSource), seen As New HashSet(Of Tuple(Of Integer, Integer))
+        For Each source In sources
+            If source Is Nothing OrElse source.Group < 0 OrElse source.Observation < 0 OrElse source.SelectedRow < 0 OrElse source.SelectedColumn < 0 OrElse
+                source.WorksheetRow < 0 OrElse source.WorksheetColumn < 0 OrElse Not seen.Add(Tuple.Create(source.Group, source.Observation)) Then Throw Invalid("Invalid plot source mapping.")
+            output.Add(New UnivariateObservationSource(source.Group, source.Observation, source.SelectedRow, source.SelectedColumn, source.WorksheetRow, source.WorksheetColumn,
+                DecodeText(source.WorkbookId, budget), DecodeText(source.WorksheetId, budget), DecodeText(source.WorksheetName, budget), DecodeText(source.Address, budget)))
+        Next
+        Return output
     End Function
 
     Public Shared Function WritePlot(plot As StatisticalPlotSpec) As String
@@ -575,6 +705,19 @@ Partial Public NotInheritable Class PortableOutputCodec
                 If name = "code" OrElse name = "message" OrElse name = "fieldPath" Then Return "string"
             Case "reference"
                 If name = "key" OrElse name = "purpose" OrElse name = "description" Then Return "string"
+                If name = "data" Then Return "object:plot-data?"
+            Case "plot-data"
+                Select Case name
+                    Case "version" : Return "number"
+                    Case "kind", "payload", "geometry", "diagnostic" : Return "string"
+                    Case "available" : Return "boolean"
+                    Case "sources" : Return "array:plot-source"
+                End Select
+            Case "plot-source"
+                Select Case name
+                    Case "group", "observation", "selectedRow", "selectedColumn", "worksheetRow", "worksheetColumn" : Return "number"
+                    Case "workbookId", "worksheetId", "worksheetName", "address" : Return "string"
+                End Select
             Case "scatter"
                 Select Case name
                     Case "key", "title", "xTitle", "yTitle", "xmin", "xmax", "xmajor", "ymin", "ymax", "ymajor", "diagnostic" : Return "string"
@@ -678,6 +821,32 @@ Partial Public NotInheritable Class PortableOutputCodec
         <DataMember(Name:="key", Order:=0, IsRequired:=True)> Public Property Key As String
         <DataMember(Name:="purpose", Order:=1, IsRequired:=True)> Public Property Purpose As String
         <DataMember(Name:="description", Order:=2, IsRequired:=True)> Public Property Description As String
+        <DataMember(Name:="data", Order:=3, EmitDefaultValue:=False)> Public Property Data As WirePlotData
+    End Class
+
+    <DataContract(Name:="plot-data", Namespace:=ContractNamespace)>
+    Private NotInheritable Class WirePlotData
+        <DataMember(Name:="version", Order:=0, IsRequired:=True)> Public Property Version As Integer
+        <DataMember(Name:="kind", Order:=1, IsRequired:=True)> Public Property Kind As String
+        <DataMember(Name:="payload", Order:=2, IsRequired:=True)> Public Property Payload As String
+        <DataMember(Name:="geometry", Order:=3, IsRequired:=True)> Public Property Geometry As String
+        <DataMember(Name:="available", Order:=4, IsRequired:=True)> Public Property Available As Boolean
+        <DataMember(Name:="diagnostic", Order:=5, IsRequired:=True)> Public Property Diagnostic As String
+        <DataMember(Name:="sources", Order:=6, IsRequired:=True)> Public Property Sources As WirePlotSource()
+    End Class
+
+    <DataContract(Name:="plot-source", Namespace:=ContractNamespace)>
+    Private NotInheritable Class WirePlotSource
+        <DataMember(Name:="group", Order:=0, IsRequired:=True)> Public Property Group As Integer
+        <DataMember(Name:="observation", Order:=1, IsRequired:=True)> Public Property Observation As Integer
+        <DataMember(Name:="selectedRow", Order:=2, IsRequired:=True)> Public Property SelectedRow As Integer
+        <DataMember(Name:="selectedColumn", Order:=3, IsRequired:=True)> Public Property SelectedColumn As Integer
+        <DataMember(Name:="worksheetRow", Order:=4, IsRequired:=True)> Public Property WorksheetRow As Integer
+        <DataMember(Name:="worksheetColumn", Order:=5, IsRequired:=True)> Public Property WorksheetColumn As Integer
+        <DataMember(Name:="workbookId", Order:=6, IsRequired:=True)> Public Property WorkbookId As String
+        <DataMember(Name:="worksheetId", Order:=7, IsRequired:=True)> Public Property WorksheetId As String
+        <DataMember(Name:="worksheetName", Order:=8, IsRequired:=True)> Public Property WorksheetName As String
+        <DataMember(Name:="address", Order:=9, IsRequired:=True)> Public Property Address As String
     End Class
 
     <DataContract(Name:="scatter", Namespace:=ContractNamespace)>

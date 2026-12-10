@@ -221,6 +221,83 @@ Public Class AnovaWorkflowAdapterTests
         Assert.ThrowsException(Of ArgumentException)(Sub() WindowsAnovaWorkflowAdapter.Repeated(Nothing, New RepeatedAnovaWorkflowOptions()))
     End Sub
 
+    <DataTestMethod> <DataRow(False, "")> <DataRow(True, "")> <DataRow(False, "sk-SK")> <DataRow(True, "sk-SK")>
+    Public Sub PreparedGroupedSupplementsFeedNativeBoxWithoutRecapturingMutableInput(kruskal As Boolean, culture As String)
+        Dim saved = Thread.CurrentThread.CurrentCulture
+        Try
+            Thread.CurrentThread.CurrentCulture = CultureInfo.GetCultureInfo(culture)
+            Dim data = Groups(), original = Copy(data)
+            Dim kind = If(kruskal, SpreadsheetAnalysisKind.KruskalWallis, SpreadsheetAnalysisKind.OneWayAnova)
+            Dim workflow = WindowsAnovaWorkflowAdapter.AnalyzeGrouped(data,
+                New AnovaGroupedWorkflowOptions(kind, homogeneity:=HomogeneityMethods.All, descriptive:=True, boxSummary:=True))
+            Dim captured = workflow.Supplements
+            Assert.IsNotNull(captured)
+            For g = 0 To original.X.Length - 1
+                CollectionAssert.AreEqual(original.X(g), captured.Input.Groups(g))
+            Next
+            'A late host mutation must never re-enter statistical preparation or change
+            'the report/plot generated for this admitted snapshot.
+            data.X(0)(0) = Double.NaN : data.varNames(0) = "changed after preparation"
+            Dim actual = WindowsAnovaWorkflowAdapter.PrepareSupplements(workflow)
+            Assert.AreSame(captured.Report, actual.Computation)
+            Assert.AreSame(captured.BoxPlot, GetType(graphics.BoxPlot).GetField("pPrepared", Reflection.BindingFlags.Instance Or Reflection.BindingFlags.NonPublic).GetValue(actual.Box))
+            Assert.AreEqual(captured.Tables.Count, actual.Tables.Count)
+            For t = 0 To actual.Tables.Count - 1
+                SameModel(captured.Tables(t).ToLegacyTable().ToOutputModel(), actual.Tables(t).ToOutputModel())
+            Next
+            SameModel(actual.Tables.Last().ToOutputModel(), actual.Box.wrapResults().ToOutputModel())
+            CollectionAssert.AreEqual(original.varNames, captured.BoxPlot.Labels)
+            Dim shape As New StandardBoxPlotCommandTests.RecordedBoxShape
+            actual.Box.RenderAllocatedBox(shape, Nothing, captured.BoxPlot.Axis)
+            CollectionAssert.AreEqual(original.varNames, DirectCast(shape.Chart.SeriesCollection(1).XValues, String()))
+            CollectionAssert.AreEqual(captured.BoxPlot.Groups.Select(Function(g) g.Aggregate.Mean).ToArray(), DirectCast(shape.Chart.SeriesCollection(8).Values, Double()))
+            CollectionAssert.AreEqual(captured.BoxPlot.Groups.Select(Function(g) g.LowerWhiskerLength).ToArray(), DirectCast(shape.Chart.SeriesCollection(7).Errors(0)(4), Double()))
+            StringAssert.Contains(shape.AlternativeText, "Whiskers describe spread, not confidence intervals")
+            Assert.ThrowsException(Of OperationCanceledException)(Sub() WindowsAnovaWorkflowAdapter.PrepareSupplements(workflow, New CancellationToken(True)))
+        Finally
+            Thread.CurrentThread.CurrentCulture = saved
+        End Try
+    End Sub
+
+    <DataTestMethod> <DataRow(False)> <DataRow(True)>
+    Public Sub ActualGroupedFormCapturesLegacyDefaultsAndIndependentSelectionsOnce(kruskal As Boolean)
+        Using form As New UibyID(If(kruskal, HelpTopic.KruskalWallisTest, HelpTopic.OneWayANOVA))
+            Dim captured = form.CaptureGroupedAnalysisOptions(0.01)
+            Assert.AreEqual(0.01, captured.Alpha)
+            Assert.AreEqual(HomogeneityMethods.All, captured.Homogeneity)
+            Assert.IsTrue(captured.Descriptive) : Assert.IsTrue(captured.BoxSummary)
+            Assert.IsNull(captured.Dunnett) : Assert.IsNull(captured.HsuMcb) : Assert.IsNull(captured.CochranC)
+            If kruskal Then
+                Assert.IsTrue(captured.Dunn)
+                Assert.IsFalse(captured.Welch OrElse captured.Lsd OrElse captured.Bonferroni OrElse captured.Tukey OrElse captured.GamesHowell)
+            Else
+                Assert.IsTrue(captured.Welch AndAlso captured.Lsd AndAlso captured.Bonferroni AndAlso captured.Tukey AndAlso captured.GamesHowell)
+            End If
+            form.ckWelch.Checked = False : form.ckLSD.Checked = False : form.ckBonferroni.Checked = False
+            form.ckTukey.Checked = False : form.ckGamesHowell.Checked = False
+            form.ckLevene.Checked = False : form.ckBartlett.Checked = False
+            form.ckSquaredRanks.Checked = False : form.ckFlignerKilleen.Checked = False
+            form.ckDescriptiveStatistics.Checked = False : form.ckBoxPlot.Checked = False
+            Dim changed = form.CaptureGroupedAnalysisOptions(0.2)
+            Assert.AreEqual(0.01, captured.Alpha)
+            Assert.AreEqual(HomogeneityMethods.All, captured.Homogeneity)
+            Assert.IsTrue(captured.Descriptive AndAlso captured.BoxSummary)
+            Assert.AreEqual(HomogeneityMethods.None, changed.Homogeneity)
+            Assert.IsFalse(changed.Descriptive OrElse changed.BoxSummary)
+            Assert.IsFalse(changed.Welch OrElse changed.Lsd OrElse changed.Bonferroni OrElse changed.Tukey OrElse changed.GamesHowell)
+            'Selecting a box independently does not silently re-enable descriptive
+            'tables, variance tests or any post-hoc procedure.
+            form.ckBoxPlot.Checked = True
+            Dim boxOnly = form.CaptureGroupedAnalysisOptions(0.2)
+            Assert.IsTrue(boxOnly.BoxSummary) : Assert.IsFalse(boxOnly.Descriptive)
+            Assert.AreEqual(HomogeneityMethods.None, boxOnly.Homogeneity)
+            Assert.IsFalse(boxOnly.Welch OrElse boxOnly.Lsd OrElse boxOnly.Bonferroni OrElse boxOnly.Tukey OrElse boxOnly.GamesHowell)
+        End Using
+        Using form As New UibyID(HelpTopic.MannWhitneyTest)
+            Assert.ThrowsException(Of InvalidOperationException)(Function() form.CaptureGroupedAnalysisOptions(0.05))
+        End Using
+    End Sub
+
     <DataTestMethod> <DataRow("")> <DataRow("sk-SK")>
     Public Sub NumericTextColumnKeepsRawEvidenceAndSurvivingFrameworkCoercion(culture As String)
         Dim saved = Thread.CurrentThread.CurrentCulture

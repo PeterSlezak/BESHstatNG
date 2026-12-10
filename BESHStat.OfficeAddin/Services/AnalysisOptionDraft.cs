@@ -1,5 +1,6 @@
 using System.Globalization;
 using BESHStatNG.Excel.Common;
+using BESHStatNG.Core.parametric;
 
 namespace BESHStat.OfficeAddin.Services;
 
@@ -49,51 +50,123 @@ public abstract class AnalysisOptionDraft : IDisposable
     protected double ValidAlpha => IsValid ? alpha : throw new InvalidOperationException("Options draft is invalid or closed.");
     internal double ValidatedAlpha => ValidAlpha;
     protected void SetFlag(ref bool field, bool value) { if (!disposed && field != value) { field = value; Revision++; Changed?.Invoke(); } }
+    protected void SetChoice<T>(ref T field, T value) { if (!disposed && !EqualityComparer<T>.Default.Equals(field, value)) { field = value; Revision++; Changed?.Invoke(); } }
+    internal virtual void CaptureInput(GroupedNumericData? data) { }
+    internal virtual void InvalidateInput() => CaptureInput(null);
+    internal virtual string? ValidateInput() => null;
     public abstract SpreadsheetAnalysisOptions Snapshot();
     public abstract void Reset();
     public void Dispose() { disposed = true; Changed = null; }
 }
 
-public sealed class AnovaOptionDraft : AnalysisOptionDraft
+/// <summary>Supplementary choices remain opt-in for existing Office drafts and typed requests.</summary>
+public abstract class GroupedSupplementaryDraft : AnalysisOptionDraft
 {
-    private bool welch, fisherLsd, bonferroni, tukeyKramer, gamesHowell;
-    public AnovaOptionDraft(OneWayAnovaAnalysisOptions options) : base(options.Alpha)
+    private bool descriptive, box;
+    private HomogeneityMethods homogeneity;
+    protected AssumptionReportInput? CapturedInput { get; private set; }
+    public event Action? CapturedInputChanged;
+    public IReadOnlyList<int> CapturedGroupCounts { get; private set; } = [];
+    protected GroupedSupplementaryDraft(double alpha, HomogeneityMethods homogeneity, bool descriptive, bool box) : base(alpha)
+    { this.homogeneity = homogeneity; this.descriptive = descriptive; this.box = box; }
+    public bool IncludeDescriptive { get => descriptive; set => SetFlag(ref descriptive, value); }
+    public bool IncludeBoxPlot { get => box; set => SetFlag(ref box, value); }
+    public HomogeneityMethods Homogeneity { get => homogeneity; set => SetChoice(ref homogeneity, value); }
+    public bool IncludeFlignerKilleen { get => Has(HomogeneityMethods.FlignerKilleen); set => Set(HomogeneityMethods.FlignerKilleen, value); }
+    public bool IncludeLeveneMedian { get => Has(HomogeneityMethods.LeveneMedian); set => Set(HomogeneityMethods.LeveneMedian, value); }
+    public bool IncludeSquaredRanks { get => Has(HomogeneityMethods.SquaredRanks); set => Set(HomogeneityMethods.SquaredRanks, value); }
+    public bool IncludeBartlett { get => Has(HomogeneityMethods.Bartlett); set => Set(HomogeneityMethods.Bartlett, value); }
+    private bool Has(HomogeneityMethods flag) => (homogeneity & flag) != 0;
+    private void Set(HomogeneityMethods flag, bool enabled) => Homogeneity = enabled ? homogeneity | flag : homogeneity & ~flag;
+    internal override void CaptureInput(GroupedNumericData? data)
+    {
+        CapturedInput = data is null ? null : new AssumptionReportInput(data.Groups, data.GroupNames, SourcedGroupedNumericData.SourcesOf(data));
+        CapturedGroupCounts = data is null ? [] : Array.AsReadOnly(data.GroupCounts);
+        ObserveInput();
+        CapturedInputChanged?.Invoke();
+    }
+    protected virtual void ObserveInput() { }
+    protected void ResetSupplementary() { Homogeneity = HomogeneityMethods.None; IncludeDescriptive = false; IncludeBoxPlot = false; }
+}
+
+public sealed class AnovaOptionDraft : GroupedSupplementaryDraft
+{
+    private bool welch, fisherLsd, bonferroni, tukeyKramer, gamesHowell, dunnett, hsu, cochran;
+    private bool dunnettPlot = true, hsuPlot = true, cochranPlot = true;
+    private BestDirection direction = BestDirection.HighestMean;
+    private DunnettControlSelection? control;
+    public AnovaOptionDraft(OneWayAnovaAnalysisOptions options) : base(options.Alpha, options.Homogeneity, options.IncludeDescriptive, options.IncludeBoxPlot)
     {
         welch = options.IncludeWelch; fisherLsd = options.IncludeFisherLsd;
         bonferroni = options.IncludeBonferroni; tukeyKramer = options.IncludeTukeyKramer;
         gamesHowell = options.IncludeGamesHowell;
+        dunnett = options.Dunnett is not null; control = options.Dunnett?.Control;
+        hsu = options.HsuMcb is not null; direction = options.HsuMcb?.Direction ?? BestDirection.HighestMean;
+        cochran = options.CochranC is not null;
+        dunnettPlot = options.Dunnett?.SimultaneousCiPlot ?? true;
+        hsuPlot = options.HsuMcb?.SimultaneousBoundPlot ?? true;
+        cochranPlot = options.CochranC?.VariancePlot ?? true;
     }
     public bool IncludeWelch { get => welch; set => SetFlag(ref welch, value); }
     public bool IncludeFisherLsd { get => fisherLsd; set => SetFlag(ref fisherLsd, value); }
     public bool IncludeBonferroni { get => bonferroni; set => SetFlag(ref bonferroni, value); }
     public bool IncludeTukeyKramer { get => tukeyKramer; set => SetFlag(ref tukeyKramer, value); }
     public bool IncludeGamesHowell { get => gamesHowell; set => SetFlag(ref gamesHowell, value); }
+    public bool IncludeDunnett { get => dunnett; set => SetFlag(ref dunnett, value); }
+    public bool IncludeHsuMcb { get => hsu; set => SetFlag(ref hsu, value); }
+    public bool IncludeCochranC { get => cochran; set => SetFlag(ref cochran, value); }
+    public BestDirection HsuDirection { get => direction; set => SetChoice(ref direction, value); }
+    public IReadOnlyList<DunnettControlSelection> ControlChoices { get; private set; } = [];
+    public static string ControlIdentity(DunnettControlSelection choice) => choice.Snapshot + "/" + choice.GroupId;
+    public string SelectedControlIdentity => control is null ? "" : ControlIdentity(control);
+    public void SelectControl(string? identity) => SetChoice(ref control, ControlChoices.SingleOrDefault(c => ControlIdentity(c) == identity));
+    public bool ControlSelectionCurrent
+    {
+        get { try { if (control is null || CapturedInput is null) return false; control.Validate(CapturedInput); return true; } catch (ArgumentException) { return false; } }
+    }
+    public bool CochranEqualReplication => CapturedGroupCounts.Count >= 2 && CapturedGroupCounts[0] >= 2 && CapturedGroupCounts.All(n => n == CapturedGroupCounts[0]);
+    internal override void InvalidateInput() { control = null; base.InvalidateInput(); }
+    protected override void ObserveInput() => ControlChoices = CapturedInput is null ? [] : DunnettControlSelection.Choices(CapturedInput);
+    internal override string? ValidateInput()
+    {
+        if ((dunnett || hsu) && (ValidatedAlpha < 0.000001 || ValidatedAlpha > 0.5)) return "options.mcp-alpha-domain";
+        if (dunnett && !ControlSelectionCurrent) return "options.dunnett-control-stale";
+        if (hsu && direction is not (BestDirection.HighestMean or BestDirection.LowestMean)) return "options.hsu-direction-invalid";
+        return null;
+    }
     public override void Reset()
     {
         var defaults = new OneWayAnovaAnalysisOptions();
-        RestoreInheritedAlpha();
+        RestoreInheritedAlpha(); ResetSupplementary();
         IncludeWelch = defaults.IncludeWelch; IncludeFisherLsd = defaults.IncludeFisherLsd;
         IncludeBonferroni = defaults.IncludeBonferroni; IncludeTukeyKramer = defaults.IncludeTukeyKramer;
         IncludeGamesHowell = defaults.IncludeGamesHowell;
+        IncludeDunnett = IncludeHsuMcb = IncludeCochranC = false;
+        dunnettPlot = hsuPlot = cochranPlot = true;
+        HsuDirection = BestDirection.HighestMean; SelectControl(null);
     }
     public override SpreadsheetAnalysisOptions Snapshot() => new OneWayAnovaAnalysisOptions
     {
         Alpha = ValidAlpha, IncludeWelch = welch, IncludeFisherLsd = fisherLsd,
-        IncludeBonferroni = bonferroni, IncludeTukeyKramer = tukeyKramer, IncludeGamesHowell = gamesHowell
+        IncludeBonferroni = bonferroni, IncludeTukeyKramer = tukeyKramer, IncludeGamesHowell = gamesHowell,
+        Homogeneity = Homogeneity, IncludeDescriptive = IncludeDescriptive, IncludeBoxPlot = IncludeBoxPlot,
+        Dunnett = dunnett ? new DunnettOptions(control!, simultaneousCiPlot: dunnettPlot) : null,
+        HsuMcb = hsu ? new HsuMcbOptions(direction, simultaneousBoundPlot: hsuPlot) : null,
+        CochranC = cochran ? new CochranCOptions(variancePlot: cochranPlot) : null
     };
 }
 
-public sealed class KruskalWallisOptionDraft : AnalysisOptionDraft
+public sealed class KruskalWallisOptionDraft : GroupedSupplementaryDraft
 {
     private bool dunn;
-    public KruskalWallisOptionDraft(KruskalWallisAnalysisOptions options) : base(options.Alpha) => dunn = options.IncludeDunnComparisons;
+    public KruskalWallisOptionDraft(KruskalWallisAnalysisOptions options) : base(options.Alpha, options.Homogeneity, options.IncludeDescriptive, options.IncludeBoxPlot) => dunn = options.IncludeDunnComparisons;
     public bool IncludeDunnComparisons { get => dunn; set => SetFlag(ref dunn, value); }
     public override void Reset()
     {
         var defaults = new KruskalWallisAnalysisOptions();
-        RestoreInheritedAlpha();
+        RestoreInheritedAlpha(); ResetSupplementary();
         IncludeDunnComparisons = defaults.IncludeDunnComparisons;
     }
     public override SpreadsheetAnalysisOptions Snapshot() => new KruskalWallisAnalysisOptions
-    { Alpha = ValidAlpha, IncludeDunnComparisons = dunn };
+    { Alpha = ValidAlpha, IncludeDunnComparisons = dunn, Homogeneity = Homogeneity, IncludeDescriptive = IncludeDescriptive, IncludeBoxPlot = IncludeBoxPlot };
 }

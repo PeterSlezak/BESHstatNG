@@ -75,9 +75,12 @@ Imports System.Threading
         Public Function ToAnalysisOptions() As SpreadsheetAnalysisOptions
             If Kind = SpreadsheetAnalysisKind.OneWayAnova Then
                 Return New OneWayAnovaAnalysisOptions With {.Alpha = Alpha, .IncludeWelch = Welch, .IncludeFisherLsd = Lsd,
-                    .IncludeBonferroni = Bonferroni, .IncludeTukeyKramer = Tukey, .IncludeGamesHowell = GamesHowell}
+                    .IncludeBonferroni = Bonferroni, .IncludeTukeyKramer = Tukey, .IncludeGamesHowell = GamesHowell,
+                    .Homogeneity = Homogeneity, .IncludeDescriptive = Descriptive, .IncludeBoxPlot = BoxSummary,
+                    .Dunnett = Dunnett, .HsuMcb = HsuMcb, .CochranC = CochranC}
             End If
-            If Kind = SpreadsheetAnalysisKind.KruskalWallis Then Return New KruskalWallisAnalysisOptions With {.Alpha = Alpha, .IncludeDunnComparisons = Dunn}
+            If Kind = SpreadsheetAnalysisKind.KruskalWallis Then Return New KruskalWallisAnalysisOptions With {.Alpha = Alpha, .IncludeDunnComparisons = Dunn,
+                .Homogeneity = Homogeneity, .IncludeDescriptive = Descriptive, .IncludeBoxPlot = BoxSummary}
             Throw New ArgumentOutOfRangeException(NameOf(Kind))
         End Function
     End Class
@@ -117,6 +120,9 @@ Imports System.Threading
             Me.Dunnett = dunnett
             Me.HsuMcb = hsuMcb
             Me.CochranC=cochranC
+            Dim oneWay = If(analysis Is Nothing, Nothing, TryCast(analysis.Detail, OneWayAnovaApplicationResult))
+            Dim kw = If(analysis Is Nothing, Nothing, TryCast(analysis.Detail, KruskalWallisApplicationResult))
+            Me.Supplements = If(oneWay IsNot Nothing, oneWay.Supplements, If(kw Is Nothing, Nothing, kw.Supplements))
         End Sub
         Public ReadOnly Property Options As AnovaGroupedWorkflowOptions
         Public ReadOnly Property Input As AssumptionReportInput
@@ -127,6 +133,7 @@ Imports System.Threading
         Public ReadOnly Property Dunnett As DunnettPrepared
         Public ReadOnly Property HsuMcb As HsuMcbPrepared
         Public ReadOnly Property CochranC As CochranCPrepared
+        Public ReadOnly Property Supplements As GroupedAnalysisSupplementaryResult
         Public ReadOnly Property Validation As SpreadsheetValidationReport
         Public ReadOnly Property Success As Boolean
             Get
@@ -310,17 +317,9 @@ Imports System.Threading
                 cancellation.ThrowIfCancellationRequested()
                 If input Is Nothing OrElse options Is Nothing Then Throw New ArgumentException("Named groups and explicit workflow options are required.")
                 Dim groups = input.Groups, names = input.Names
-                If groups Is Nothing OrElse names Is Nothing OrElse groups.Length < 2 OrElse groups.Length <> names.Length OrElse
-                   groups.Any(Function(g) g Is Nothing OrElse g.Length = 0 OrElse g.Any(Function(v) Double.IsNaN(v) OrElse Double.IsInfinity(v))) Then Throw New ArgumentException("At least two nonempty finite groups and matching names are required.")
+                ValidateGroupedInput(input)
                 If (CInt(options.Homogeneity) And Not CInt(HomogeneityMethods.All)) <> 0 Then Throw New ArgumentException("Unsupported homogeneity options.")
                 If input.Sources.Count = 0 Then Issue(issues, "ANOVA_SOURCE_UNAVAILABLE", "No physical observation mapping was supplied; none is invented.", "sources", SpreadsheetValidationSeverity.Information)
-                Dim seenSources As New HashSet(Of Tuple(Of Integer, Integer))
-                For Each source In input.Sources
-                    If source Is Nothing OrElse source.GroupIndex < 0 OrElse source.GroupIndex >= groups.Length OrElse
-                       source.ObservationIndex < 0 OrElse source.ObservationIndex >= groups(source.GroupIndex).Length OrElse
-                       source.SelectedRow < 0 OrElse source.SelectedColumn < 0 OrElse source.WorksheetRow < 0 OrElse source.WorksheetColumn < 0 Then Throw New ArgumentException("Original observation source mapping is invalid.")
-                    If Not seenSources.Add(Tuple.Create(source.GroupIndex, source.ObservationIndex)) Then Throw New ArgumentException("An original observation has ambiguous source mappings.")
-                Next
                 'Preserve existing invalid-alpha normalization AND warning policy in the unchanged dispatcher.
                 If options.Dunnett IsNot Nothing Then
                     If options.Kind <> SpreadsheetAnalysisKind.OneWayAnova Then Throw New ArgumentException("Dunnett requires independent one-way ANOVA groups.")
@@ -333,12 +332,20 @@ Imports System.Threading
                     If options.Kind <> SpreadsheetAnalysisKind.OneWayAnova Then Throw New ArgumentException("Hsu MCB requires independent one-way ANOVA groups.")
                     options.HsuMcb.Validate(options.Alpha)
                 End If
-                result = SharedAnalysisApplicationService.Run(New SpreadsheetAnalysisRequest(options.Kind, New GroupedNumericData(names, groups), options.ToAnalysisOptions()))
+                Dim typedOptions = options.ToAnalysisOptions()
+                Dim oneWayOptions = TryCast(typedOptions, OneWayAnovaAnalysisOptions)
+                If oneWayOptions IsNot Nothing Then
+                    oneWayOptions.CochranPreparation = prepareCochran
+                    oneWayOptions.PreparationCancellation = cancellation
+                End If
+                Dim kwOptions = TryCast(typedOptions, KruskalWallisAnalysisOptions)
+                If kwOptions IsNot Nothing Then kwOptions.PreparationCancellation = cancellation
+                result = SharedAnalysisApplicationService.Run(New SpreadsheetAnalysisRequest(options.Kind, New SourcedGroupedNumericData(names, groups, input.Sources), typedOptions))
                 Dim detail = TryCast(result.Detail, OneWayAnovaApplicationResult)
                 If detail IsNot Nothing Then
-                    If options.Dunnett IsNot Nothing Then dunnett = DunnettPrepared.Prepare(input, options.Dunnett, options.Alpha, detail, cancellation)
-                    If options.CochranC IsNot Nothing Then cochranC=prepareCochran(input,options.CochranC,options.Alpha,cancellation)
-                    If options.HsuMcb IsNot Nothing Then hsuMcb = HsuMcbPrepared.Prepare(input, options.HsuMcb, options.Alpha, detail, cancellation)
+                    dunnett = detail.Supplements.Dunnett
+                    cochranC = detail.Supplements.CochranC
+                    hsuMcb = detail.Supplements.HsuMcb
                     If options.Lsd AndAlso detail.FisherLsdPlotData IsNot Nothing Then plots.Add(detail.FisherLsdPlotData)
                     If options.Bonferroni AndAlso detail.BonferroniPlotData IsNot Nothing Then plots.Add(detail.BonferroniPlotData)
                     If options.Tukey AndAlso detail.TukeyKramerPlotData IsNot Nothing Then plots.Add(detail.TukeyKramerPlotData)
@@ -348,6 +355,11 @@ Imports System.Threading
                     Issue(issues, warning.Code, warning.Message, warning.FieldPath, SpreadsheetValidationSeverity.Warning)
                 Next
                 ObserveUndefined(result.Tables, issues)
+                'The Windows report composes optional families and ordinary supplements
+                'with its established diagnostic rows. Its primary projection is unchanged.
+                Dim kw = TryCast(result.Detail, KruskalWallisApplicationResult)
+                Dim primary = If(detail IsNot Nothing, detail.PrimaryTables, kw.PrimaryTables)
+                result = New SpreadsheetAnalysisResult(result.AnalysisKind, primary, result.Metrics, result.Detail, result.Document.Warnings)
                 cancellation.ThrowIfCancellationRequested()
             Catch ex As Exception
                 failure = ex : result = Nothing : plots.Clear()
@@ -355,6 +367,20 @@ Imports System.Threading
             End Try
             Return New AnovaGroupedWorkflowResult(input, options, result, issues, plots, failure, dunnett, hsuMcb, cochranC)
         End Function
+
+        Friend Shared Sub ValidateGroupedInput(input As AssumptionReportInput)
+            If input Is Nothing Then Throw New ArgumentNullException(NameOf(input))
+            Dim groups = input.Groups, names = input.Names
+            If groups Is Nothing OrElse names Is Nothing OrElse groups.Length < 2 OrElse groups.Length <> names.Length OrElse
+                groups.Any(Function(g) g Is Nothing OrElse g.Length = 0 OrElse g.Any(Function(v) Double.IsNaN(v) OrElse Double.IsInfinity(v))) Then Throw New ArgumentException("At least two nonempty finite groups and matching names are required.")
+            Dim seenSources As New HashSet(Of Tuple(Of Integer, Integer))
+            For Each source In input.Sources
+                If source Is Nothing OrElse source.GroupIndex < 0 OrElse source.GroupIndex >= groups.Length OrElse
+                    source.ObservationIndex < 0 OrElse source.ObservationIndex >= groups(source.GroupIndex).Length OrElse
+                    source.SelectedRow < 0 OrElse source.SelectedColumn < 0 OrElse source.WorksheetRow < 0 OrElse source.WorksheetColumn < 0 Then Throw New ArgumentException("Original observation source mapping is invalid.")
+                If Not seenSources.Add(Tuple.Create(source.GroupIndex, source.ObservationIndex)) Then Throw New ArgumentException("An original observation has ambiguous source mappings.")
+            Next
+        End Sub
 
         Public Shared Function BuildSupplements(input As AssumptionReportInput, options As AnovaGroupedWorkflowOptions,
                                                 Optional cancellation As CancellationToken = Nothing) As AssumptionReportResult

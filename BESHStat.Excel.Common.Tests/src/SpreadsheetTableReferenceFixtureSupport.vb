@@ -120,18 +120,21 @@ Friend NotInheritable Class SpreadsheetTableReferenceFixture
             Require(requiredPins.Remove(relative), "Unexpected or duplicate source path")
             Dim actualSourceHash = FileHash(Path.Combine(SourceRoot(), relative))
             Dim frozenSourceHash = pin("sha256").GetValue(Of String)()
-            ' Historical fixture hashes stay frozen. Namespace-only identities retain
-            ' exact pins; ANOVA additionally authenticates its reviewed GH-only transition.
+            ' Historical fixture hashes stay frozen. The unchanged parser retains its
+            ' exact namespace pin. Three explicitly scoped source successors require
+            ' versioned lineage; ANOVA also retains the exact reviewed GH predecessor.
             Select Case relative
                 Case "BESHStat.Excel.Common/src/Analysis/KruskalWallisApplicationService.vb"
                     Require(frozenSourceHash = "31ea5324a34fec6e44bda405ed8cacdb9c66b09797603457d4edada4e4a6a1f3" AndAlso
-                            actualSourceHash = "a464220f4a5d125f739d0ba063733e3075cce1fef739d1f603b7259b19e5079a", "Source hash: " & relative)
+                            GroupedAnalysisSourceLineage.MatchesSource(relative, frozenSourceHash,
+                                File.ReadAllBytes(Path.Combine(SourceRoot(), relative))), "Source hash: " & relative)
                 Case "BESHStat.Excel.Common/src/Analysis/OneWayAnovaApplicationService.vb"
                     Require(frozenSourceHash = "c064aa54540f643df972aed60c84c2ab1bcc5a31b8212831445336f3f4919bd5" AndAlso
                             MatchesReviewedAnovaSource(File.ReadAllBytes(Path.Combine(SourceRoot(), relative))), "Source hash: " & relative)
                 Case "BESHStat.Excel.Common/src/Analysis/SpreadsheetAnalysisContracts.vb"
                     Require(frozenSourceHash = "7c6ff02d9810d23e702ef07af8a6facc0d38920d97f58ea75971bbac180a5bae" AndAlso
-                            actualSourceHash = "28a7ea65314c07204ae2501a3f327e1f6a572473df33987a0c3fba5cc0947c6c", "Source hash: " & relative)
+                            GroupedAnalysisSourceLineage.MatchesSource(relative, frozenSourceHash,
+                                File.ReadAllBytes(Path.Combine(SourceRoot(), relative))), "Source hash: " & relative)
                 Case "BESHStat.Excel.Common/src/Input/GroupedNumericRangeParser.vb"
                     Require(frozenSourceHash = "44bf9cd1d949ea4f6fdfe5e4db374d74113ecfa68fde5788d865334c0dae68eb" AndAlso
                             actualSourceHash = "2e48513d9fb925031f0fca81836e07c2fe513ec0990bc05e7a160a5de8a2ac35", "Source hash: " & relative)
@@ -246,11 +249,23 @@ Friend NotInheritable Class SpreadsheetTableReferenceFixture
     ' Test source provenance only: the baseline is exact canonical namespace-migrated
     ' source from the accepted entry tree. It is not a new numerical/output golden.
     Friend Shared Function MatchesReviewedAnovaSource(actualSource As Byte()) As Boolean
+        Return GroupedAnalysisSourceLineage.MatchesSource(GroupedAnalysisSourceLineage.AnovaPath,
+            "c064aa54540f643df972aed60c84c2ab1bcc5a31b8212831445336f3f4919bd5", actualSource)
+    End Function
+
+    ' Retain the original exact namespace/GH prediction. The prospective lineage
+    ' authenticates this predecessor before accepting its bounded successor.
+    Friend Shared Function MatchesReviewedAnovaPredecessor(actualSource As Byte()) As Boolean
         Dim baselinePath = Path.Combine(SourceRoot(), "BESHStat.Excel.Common.Tests", "TestData",
                                         "SourceProvenance", "OneWayAnovaApplicationService.namespace-baseline.txt")
-        Require(FileHash(baselinePath) = "9a651600b6fc58eac49b0077753904f5c8536f1b27ca9a59a493dfc9055c901b",
+        Return MatchesReviewedGamesHowellTransition(actualSource, File.ReadAllBytes(baselinePath))
+    End Function
+
+    Friend Shared Function MatchesReviewedGamesHowellTransition(actualSource As Byte(), namespaceBaseline As Byte()) As Boolean
+        Require(namespaceBaseline IsNot Nothing AndAlso
+                Convert.ToHexString(SHA256.HashData(namespaceBaseline)).ToLowerInvariant() = "9a651600b6fc58eac49b0077753904f5c8536f1b27ca9a59a493dfc9055c901b",
                 "Reviewed ANOVA source baseline")
-        Dim baseline = Encoding.UTF8.GetString(File.ReadAllBytes(baselinePath))
+        Dim baseline = Encoding.UTF8.GetString(namespaceBaseline)
         Dim originalCall = "            If safeOptions.IncludeGamesHowell Then model.GamesHowell(safeOptions.Alpha)" & vbLf
         Require(baseline.IndexOf(originalCall, StringComparison.Ordinal) >= 0 AndAlso
                 baseline.IndexOf(originalCall, StringComparison.Ordinal) = baseline.LastIndexOf(originalCall, StringComparison.Ordinal),

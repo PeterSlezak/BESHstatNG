@@ -1,0 +1,157 @@
+Option Explicit On
+Option Strict On
+Imports System
+Imports System.Collections.Generic
+Imports System.Linq
+Imports BESHStatNG.Core
+Imports BESHStatNG.Core.parametric
+
+''' <summary>Complete versioned neutral data and geometry, captured before output planning.
+''' Replay getters return captured typed data, or decode stored bits when read from transport.
+''' Available describes geometry, never a host renderer or native certification.</summary>
+Public NotInheritable Class OutputPlotData
+    Private ReadOnly _box As BoxPlotSeriesData
+    Private ReadOnly _comparison As MultipleComparisonPlotData
+    Private ReadOnly _scatter As StatisticalPlotSpec
+    Private ReadOnly _cochran As CochranVarianceSpec
+    Friend Sub New(kind As String, payload As String, geometry As String, available As Boolean, diagnostic As String,
+                   Optional sources As IEnumerable(Of UnivariateObservationSource) = Nothing)
+        Me.Kind = kind : Me.Payload = payload : Me.GeometryPayload = geometry
+        Me.Available = available : Me.Diagnostic = diagnostic
+        Me.TransportAvailable = True : Me.TransportDiagnostic = ""
+        Me.Sources = Array.AsReadOnly(If(sources, Array.Empty(Of UnivariateObservationSource)()).ToArray())
+    End Sub
+    Private Sub New(kind As String, payload As String, geometry As String, available As Boolean, diagnostic As String,
+                    transportAvailable As Boolean, transportDiagnostic As String, box As BoxPlotSeriesData,
+                    comparison As MultipleComparisonPlotData, scatter As StatisticalPlotSpec, cochran As CochranVarianceSpec,
+                    Optional sources As IEnumerable(Of UnivariateObservationSource) = Nothing)
+        Me.New(kind, payload, geometry, available, diagnostic, sources)
+        Me.TransportAvailable = transportAvailable : Me.TransportDiagnostic = transportDiagnostic
+        _box = box : _comparison = CopyComparison(comparison) : _scatter = scatter : _cochran = cochran
+    End Sub
+    Public ReadOnly Property Version As Integer = 1
+    Public ReadOnly Property Kind As String
+    Public ReadOnly Property Payload As String
+    Public ReadOnly Property GeometryPayload As String
+    Public ReadOnly Property Available As Boolean
+    Public ReadOnly Property Diagnostic As String
+    ''' <summary>Nested plot payload serialization availability, independent of geometry/native availability.
+    ''' Enclosing provenance/document budgets are checked by the grouped document projection.</summary>
+    Public ReadOnly Property TransportAvailable As Boolean
+    Public ReadOnly Property TransportDiagnostic As String
+    Public ReadOnly Property Sources As IReadOnlyList(Of UnivariateObservationSource)
+    Friend Function WithSources(sources As IEnumerable(Of UnivariateObservationSource)) As OutputPlotData
+        Return New OutputPlotData(Kind, Payload, GeometryPayload, Available, Diagnostic, TransportAvailable, TransportDiagnostic,
+                                  _box, _comparison, _scatter, _cochran, sources)
+    End Function
+    Public ReadOnly Property BoxPlot As BoxPlotSeriesData
+        Get
+            If Kind <> "box" Then Return Nothing
+            Return If(_box, PortableOutputCodec.ReadBox(Payload))
+        End Get
+    End Property
+    Public ReadOnly Property ComparisonData As MultipleComparisonPlotData
+        Get
+            If Kind <> "comparison" Then Return Nothing
+            Return If(_comparison IsNot Nothing, CopyComparison(_comparison), PortableOutputCodec.ReadMcp(Payload))
+        End Get
+    End Property
+    Public ReadOnly Property ScatterGeometry As StatisticalPlotSpec
+        Get
+            If Kind <> "comparison" Then Return Nothing
+            Return If(_scatter, PortableOutputCodec.ReadPlot(GeometryPayload))
+        End Get
+    End Property
+    Public ReadOnly Property CochranPlot As CochranVarianceSpec
+        Get
+            If Kind <> "cochran" Then Return Nothing
+            Return If(_cochran, PortableOutputCodec.ReadCochranPlot(Payload))
+        End Get
+    End Property
+    Public Shared Function FromBox(data As BoxPlotSeriesData) As OutputPlotData
+        Dim axis = data.Axis
+        Dim finite As Func(Of Double, Boolean) = Function(v) Not Double.IsNaN(v) AndAlso Not Double.IsInfinity(v)
+        Dim available = {axis.Min, axis.Max, axis.Scale}.All(finite) AndAlso axis.Min < axis.Max AndAlso axis.Scale > 0 AndAlso
+            data.Groups.All(Function(g) {g.Aggregate.LQuartile, g.Aggregate.Median, g.Aggregate.UQuartile, g.Aggregate.Mean, g.LowerWhiskerLength, g.UpperWhiskerLength}.All(finite))
+        Dim payload = "", transportDiagnostic = ""
+        Try
+            payload = PortableOutputCodec.WriteBox(data)
+        Catch ex As ArgumentException When GroupedPlotTransportPolicy.IsLimitFailure(ex) OrElse GroupedPlotTransportPolicy.IsOversizedTextFailure(ex, data.Labels)
+            transportDiagnostic = GroupedPlotTransportPolicy.UnavailableMessage
+        End Try
+        Return New OutputPlotData("box", payload, "", available,
+            If(available, "", "Box plot geometry is not representable; complete stored statistics and observations remain available."),
+            transportDiagnostic = "", transportDiagnostic, data, Nothing, Nothing, Nothing)
+    End Function
+    Public Shared Function FromCochran(data As CochranVarianceSpec) As OutputPlotData
+        Dim payload = "", transportDiagnostic = ""
+        Try
+            payload = PortableOutputCodec.WriteCochranPlot(data)
+        Catch ex As ArgumentException When GroupedPlotTransportPolicy.IsLimitFailure(ex) OrElse
+            GroupedPlotTransportPolicy.IsOversizedTextFailure(ex, data.Labels.Concat(If(data.Source Is Nothing,
+                Array.Empty(Of String)(), data.Source.Groups.Select(Function(g) g.Label).Concat(data.Source.Groups.Select(Function(g) g.Id)).Concat({data.Source.SourceIdentity, data.Source.Diagnostic}))))
+            transportDiagnostic = GroupedPlotTransportPolicy.UnavailableMessage
+        End Try
+        Return New OutputPlotData("cochran", payload, "", data.Available, data.Diagnostic,
+            transportDiagnostic = "", transportDiagnostic, Nothing, Nothing, Nothing, data)
+    End Function
+    Public Shared Function FromComparison(data As MultipleComparisonPlotData,
+                                          Optional markerRoles As IEnumerable(Of String) = Nothing,
+                                          Optional unavailableReason As String = "") As OutputPlotData
+        Dim payload = "", transportDiagnostic = ""
+        Try
+            payload = PortableOutputCodec.WriteMcp(data)
+        Catch ex As ArgumentException When GroupedPlotTransportPolicy.IsLimitFailure(ex) OrElse
+            GroupedPlotTransportPolicy.IsOversizedTextFailure(ex, data.Labels.Where(Function(s) s IsNot Nothing).Concat(If(data.ProcedureName Is Nothing, Array.Empty(Of String)(), {data.ProcedureName})))
+            transportDiagnostic = GroupedPlotTransportPolicy.UnavailableMessage
+        End Try
+        Dim spec As StatisticalPlotSpec
+        Try
+            If data.Estimates.Length > (PortableOutputCodec.MaximumArtifacts - 1) \ 2 Then
+                spec = StatisticalPlotSpec.Unavailable(data.ProcedureName, ComparisonChartPolicy.NativeTitle(data),
+                    "Complete comparison data retained; the existing scatter transport series budget cannot represent this family's geometry.")
+                Return CaptureComparison(data, payload, spec, spec.Diagnostic, transportDiagnostic)
+            End If
+            Dim geometry As New MultipleComparisonGeometry(data.Estimates, data.LowerLimits, data.UpperLimits)
+            Dim axis = ChartAxisScalingCore.Compute(geometry.MinimumX, geometry.MaximumX)
+            Dim ys = geometry.YValues, labels = data.Labels, roles = If(markerRoles, Enumerable.Repeat("estimate", ys.Length)).ToArray()
+            If roles.Length <> ys.Length Then Throw New ArgumentException("Comparison marker roles must match the admitted pair order.")
+            Dim series As New List(Of StatisticalPlotSeries)
+            series.Add(New StatisticalPlotSeries("Null/reference = 0", {0.0, 0.0}, {0.5, ys.Length + 0.5}, False, True, dashed:=True))
+            For i = 0 To ys.Length - 1
+                series.Add(New StatisticalPlotSeries("Stored interval: " & labels(i), {data.LowerLimits(i), data.UpperLimits(i)}, {ys(i), ys(i)}, False, True))
+                series.Add(New StatisticalPlotSeries(roles(i), {data.Estimates(i)}, {ys(i)}, True, False, {labels(i)}))
+            Next
+            spec = New StatisticalPlotSpec(data.ProcedureName, ComparisonChartPolicy.NativeTitle(data), ComparisonChartPolicy.AxisTitle(data),
+                "Ordered comparisons", axis.Min, axis.Max, axis.Scale, 0.2, ComparisonChartPolicy.ValueAxisMaximum(ys.Length), 1,
+                False, series)
+            If unavailableReason <> "" Then
+                'Keep complete neutral data. Host-specific chart guards are not a data-loss policy.
+                Return CaptureComparison(data, payload, spec, unavailableReason, transportDiagnostic)
+            End If
+        Catch ex As ArgumentException
+            spec = StatisticalPlotSpec.Unavailable(data.ProcedureName, ComparisonChartPolicy.NativeTitle(data), ex.Message)
+        Catch ex As ArithmeticException
+            spec = StatisticalPlotSpec.Unavailable(data.ProcedureName, ComparisonChartPolicy.NativeTitle(data), "Comparison geometry arithmetic is not representable; complete comparison data retained.")
+        End Try
+        Return CaptureComparison(data, payload, spec, spec.Diagnostic, transportDiagnostic)
+    End Function
+    Private Shared Function CaptureComparison(data As MultipleComparisonPlotData, payload As String, spec As StatisticalPlotSpec,
+                                              diagnostic As String, transportDiagnostic As String) As OutputPlotData
+        Dim geometry = ""
+        Try
+            geometry = PortableOutputCodec.WritePlot(spec)
+        Catch ex As ArgumentException When GroupedPlotTransportPolicy.IsLimitFailure(ex) OrElse
+            GroupedPlotTransportPolicy.IsOversizedTextFailure(ex, {spec.Key, spec.Title, spec.XAxisTitle, spec.YAxisTitle, spec.Diagnostic}.Concat(spec.Series.Select(Function(s) s.Name)).Concat(spec.Series.SelectMany(Function(s) s.Labels)))
+            transportDiagnostic = GroupedPlotTransportPolicy.UnavailableMessage
+        End Try
+        Return New OutputPlotData("comparison", payload, geometry, spec.Available, diagnostic,
+            transportDiagnostic = "", transportDiagnostic, Nothing, data, spec, Nothing)
+    End Function
+    Private Shared Function CopyComparison(data As MultipleComparisonPlotData) As MultipleComparisonPlotData
+        If data Is Nothing Then Return Nothing
+        Return New MultipleComparisonPlotData With {.ProcedureName = data.ProcedureName, .Alpha = data.Alpha,
+            .Labels = DirectCast(data.Labels.Clone(), String()), .Estimates = DirectCast(data.Estimates.Clone(), Double()),
+            .LowerLimits = DirectCast(data.LowerLimits.Clone(), Double()), .UpperLimits = DirectCast(data.UpperLimits.Clone(), Double())}
+    End Function
+End Class

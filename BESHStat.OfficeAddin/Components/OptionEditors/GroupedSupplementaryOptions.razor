@@ -1,0 +1,23 @@
+@implements IDisposable
+@inject OfficeStrings Text
+<fieldset>
+    <legend>@Text["SupplementaryOutputs"]</legend>
+    <BooleanOption Id="@(Prefix + "-descriptive")" Label="@Text["IncludeDescriptive"]" @bind-Value="Draft.IncludeDescriptive" />
+    <BooleanOption Id="@(Prefix + "-box")" Label="@Text["IncludeBoxPlot"]" @bind-Value="Draft.IncludeBoxPlot" />
+    <p class="option-hint">@Text["PlotDataOnly"]</p>
+    <p class="option-hint">@Text["UndefinedOutput"]</p>
+    <fieldset>
+        <legend>@Text["VarianceChecks"]</legend>
+        <BooleanOption Id="@(Prefix + "-fligner")" Label="@Text["IncludeFligner"]" @bind-Value="Draft.IncludeFlignerKilleen" />
+        <BooleanOption Id="@(Prefix + "-levene")" Label="@Text["IncludeLevene"]" @bind-Value="Draft.IncludeLeveneMedian" />
+        <BooleanOption Id="@(Prefix + "-squared-ranks")" Label="@Text["IncludeSquaredRanks"]" @bind-Value="Draft.IncludeSquaredRanks" />
+        <BooleanOption Id="@(Prefix + "-bartlett")" Label="@Text["IncludeBartlett"]" @bind-Value="Draft.IncludeBartlett" />
+    </fieldset>
+</fieldset>
+@code {
+    [Parameter, EditorRequired] public GroupedSupplementaryDraft Draft { get; set; } = default!;
+    [Parameter, EditorRequired] public string Prefix { get; set; } = "";
+    protected override void OnInitialized() => Text.Changed += Refresh;
+    private void Refresh() => _ = InvokeAsync(StateHasChanged);
+    public void Dispose() => Text.Changed -= Refresh;
+}

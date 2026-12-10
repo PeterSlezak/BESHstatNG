@@ -95,7 +95,7 @@ Imports BESHStatNG.Core.parametric
         Public ReadOnly Property Result As DunnettResult
         Public ReadOnly Property Scene As DunnettPlotScene
         Public ReadOnly Property Tables As IReadOnlyList(Of AnovaReportTable)
-        Private Shared Function Display(group As DunnettGroup) As String
+        Friend Shared Function Display(group As DunnettGroup) As String
             Return If(group.Label, "") & " [" & group.Id & "]"
         End Function
         Private Shared Function BuildTables(result As DunnettResult) As List(Of ResultTable)

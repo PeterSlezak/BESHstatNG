@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { readDocument, readPlot, readMcp, readDetrendedNormalPlot, readIntervals, readMetrics } from '../wwwroot/js/portableOutputContracts.mjs';
-import { readCochranPlot, readGrubbs, readKolmogorovSmirnovPlot, readHistogram, readCategoricalHistogram, readKaplanMeier, readSpcPanel, readCorrespondence, readComponents, readViolinConnections, readPairedDifferences, readFriedmanPlot } from '../wwwroot/js/portableStatisticalContracts.mjs';
+import { readBox, readCochranPlot, readGrubbs, readKolmogorovSmirnovPlot, readHistogram, readCategoricalHistogram, readKaplanMeier, readSpcPanel, readCorrespondence, readComponents, readViolinConnections, readPairedDifferences, readFriedmanPlot } from '../wwwroot/js/portableStatisticalContracts.mjs';
 
 const directory = fileURLToPath(new URL('./fixtures/typed-output/', import.meta.url));
 for (const name of readdirSync(directory).filter(n => n.endsWith('.json')).sort()) {
@@ -108,4 +108,241 @@ test('required own fields cannot be supplied by an ambient object prototype', ()
     const mapped = readDocument(JSON.stringify(root));
     assert.equal(Object.hasOwn(mapped[0].table, 'futureMetadata'), false);
     assert.equal(Object.hasOwn(mapped[0].table, '__proto__'), false);
+});
+
+// Prospective supplementary contracts. Existing immutable producer fixtures are
+// reused as stored geometry inputs, never rewritten or treated as new science.
+const encodeSupplementText = value => Buffer.from(value, 'utf16le').toString('base64');
+const supplementBits = value => { const b = Buffer.alloc(8); b.writeDoubleBE(value); return b.toString('hex').toUpperCase(); };
+const supplementEnvelope = (schema, fields) => ({ schema, version: 1, textEncoding: 'utf16le-base64', ...fields });
+function supplementaryBox() {
+    const paired = JSON.parse(readFileSync(directory + 'paired-differences-actual-core.json', 'utf8'));
+    paired.data.series.labels[0].value = encodeSupplementText('Žltý 雪 😀\ud800');
+    return supplementEnvelope('beshstat.plot.box', { series: paired.data.series });
+}
+function supplementaryDocument(kind = 'box') {
+    let payload, geometry = '', available = true, diagnostic = '';
+    if (kind === 'box') payload = JSON.stringify(supplementaryBox());
+    if (kind === 'comparison') {
+        payload = JSON.stringify(supplementEnvelope('beshstat.plot.mcp', { mcp: {
+            procedure: encodeSupplementText("Fisher's LSD"), alpha: supplementBits(.05), labels: [{ text: encodeSupplementText('A vs B 雪') }],
+            estimates: [supplementBits(-0)], lower: [supplementBits(-1)], upper: [supplementBits(1)] } }));
+        const point = { name: encodeSupplementText('estimate'), x: [supplementBits(-0)], y: [supplementBits(1)], labels: [encodeSupplementText('A vs B 雪')],
+            markers: true, connect: false, color: 39771, dashed: false, emphasis: false };
+        const reference = { name: encodeSupplementText('Null/reference = 0'), x: [supplementBits(0), supplementBits(0)], y: [supplementBits(.5), supplementBits(1.5)], labels: [],
+            markers: false, connect: true, color: 39771, dashed: true, emphasis: false };
+        const interval = { name: encodeSupplementText('Stored interval: A vs B 雪'), x: [supplementBits(-1), supplementBits(1)], y: [supplementBits(1), supplementBits(1)], labels: [],
+            markers: false, connect: true, color: 39771, dashed: false, emphasis: false };
+        geometry = JSON.stringify(supplementEnvelope('beshstat.plot.scatter', { plot: {
+            key: encodeSupplementText("Fisher's LSD"), title: encodeSupplementText('Stored CI'), xTitle: encodeSupplementText('Difference of means (first group minus second)'),
+            yTitle: encodeSupplementText('Ordered comparisons'), diagnostic: '', available: true, logarithmic: false, series: [reference, interval, point],
+            xmin: supplementBits(-2), xmax: supplementBits(2), xmajor: supplementBits(1), ymin: supplementBits(.2), ymax: supplementBits(2), ymajor: supplementBits(1) } }));
+    }
+    if (kind === 'cochran') {
+        payload = readFileSync(directory + 'cochran-ordinary-plot.json', 'utf8');
+        const plot = readCochranPlot(payload); available = plot.available; diagnostic = plot.diagnostic;
+    }
+    return { schema: 'beshstat.output.document', version: 2, textEncoding: 'utf16le-base64', artifacts: [{
+        id: encodeSupplementText('plot-supplement'), kind: 'plot', caption: encodeSupplementText('Data; not a rendered chart'), table: null, diagnostic: null,
+        reference: { key: encodeSupplementText('grouped'), purpose: encodeSupplementText('Stored supplementary data'), description: encodeSupplementText('Stored axes and original sources'),
+            data: { version: 1, kind, payload: encodeSupplementText(payload), geometry: encodeSupplementText(geometry), available, diagnostic: encodeSupplementText(diagnostic), sources: [] } }
+    }] };
+}
+const readSupplement = root => readDocument(JSON.stringify(root))[0].reference.data;
+
+test('supplementary document v2 retains full box statistics geometry and UTF16 bits', () => {
+    const root = supplementaryDocument(), wire = supplementaryBox().series;
+    const decoded = readSupplement(root), box = decoded.boxPlot;
+    assert.equal(decoded.version, 1); assert.equal(decoded.kind, 'box'); assert.equal(decoded.available, true);
+    assert.equal(decoded.payload, Buffer.from(root.artifacts[0].reference.data.payload, 'base64').toString('utf16le'));
+    assert.equal(decoded.geometryPayload, ''); assert.equal(box.labels[0], 'Žltý 雪 😀\ud800');
+    assert.deepEqual(box.positionsBits, wire.positions); assert.equal(box.axis.minBits, wire.axis.min); assert.equal(box.axis.maxBits, wire.axis.max);
+    const actual = box.groups[0], source = wire.groups[0];
+    assert.deepEqual(actual.xBits, source.x); assert.deepEqual(actual.aggregate.rawBits, source.aggregate.raw);
+    assert.deepEqual(actual.aggregate.sortedBits, source.aggregate.sorted); assert.deepEqual(actual.aggregate.sortedToInput, source.aggregate.sortedToInput);
+    assert.deepEqual(actual.aggregate.largeBits, source.aggregate.large); assert.deepEqual(actual.aggregate.smallFlags, source.aggregate.smallFlags);
+    assert.equal(actual.lowerWhiskerBits, source.lowerWhisker); assert.equal(actual.segments.medianBits, source.segments.median);
+});
+
+test('supplementary document v2 reuses exact MCP and scatter readers including signed zero', () => {
+    const root = supplementaryDocument('comparison'), decoded = readSupplement(root);
+    assert.equal(Object.is(decoded.comparisonData.estimates[0], -0), true);
+    assert.equal(decoded.comparisonData.estimateBits[0], '8000000000000000');
+    assert.equal(decoded.scatterGeometry.series[2].xBits[0], '8000000000000000');
+    assert.equal(decoded.scatterGeometry.xmin, -2); assert.equal(decoded.scatterGeometry.yTitle, 'Ordered comparisons');
+    assert.equal(decoded.scatterGeometry.series[2].labels[0], 'A vs B 雪');
+    assert.equal(decoded.geometryPayload, Buffer.from(root.artifacts[0].reference.data.geometry, 'base64').toString('utf16le'));
+});
+
+test('supplementary document v2 reuses available and unavailable Cochran stored contracts', () => {
+    const available = readSupplement(supplementaryDocument('cochran'));
+    assert.equal(available.available, available.cochranPlot.available);
+    assert.equal(available.diagnostic, available.cochranPlot.diagnostic);
+    const root = supplementaryDocument('cochran'), payload = readFileSync(directory + 'cochran-unequal-plot.json', 'utf8');
+    const expected = readCochranPlot(payload), data = root.artifacts[0].reference.data;
+    data.payload = encodeSupplementText(payload); data.available = expected.available; data.diagnostic = encodeSupplementText(expected.diagnostic);
+    assert.deepEqual(readSupplement(root).cochranPlot, expected);
+});
+
+test('supplementary contracts preserve old v1 presentation and reject v2 without typed data', () => {
+    const source = readFileSync(directory + 'scalar-types-en-US.json', 'utf8');
+    const old = JSON.parse(source), expected = readDocument(source);
+    assert.deepEqual(readDocument(JSON.stringify(old)), expected);
+    old.version = 2; assert.throws(() => readDocument(JSON.stringify(old)));
+    const typed = supplementaryDocument(); typed.version = 1; assert.throws(() => readDocument(JSON.stringify(typed)));
+    const opaque = supplementaryDocument(); opaque.version = 1; delete opaque.artifacts[0].reference.data;
+    assert.equal(Object.hasOwn(readDocument(JSON.stringify(opaque))[0].reference, 'data'), false);
+    opaque.artifacts[0].reference.data = null; assert.equal(readDocument(JSON.stringify(opaque)).length, 1);
+});
+
+test('supplementary version union availability and complete required fields fail safely', () => {
+    const mutations = [r => r.version = 3, r => r.artifacts[0].reference.data.version = 2,
+        r => r.artifacts[0].reference.data.kind = 'invented', r => r.artifacts[0].reference.data.available = false,
+        r => r.artifacts[0].reference.data.geometry = encodeSupplementText('{}'), r => delete r.artifacts[0].reference.data.sources,
+        r => r.artifacts[0].reference.data.payload = null, r => r.artifacts[0].reference.data.diagnostic = encodeSupplementText('invented')];
+    for (const mutate of mutations) { const root = supplementaryDocument(); mutate(root); assert.throws(() => readDocument(JSON.stringify(root))); }
+});
+
+test('supplementary nested envelopes retain strict version integer duplicate and type-hint guards', () => {
+    for (const mutate of [json => json.replace('"version":1', '"version":2'),
+        json => json.replace('"version":1', '"version":1e0'), json => json.replace('"version":1', '"version":1,"version":1'),
+        json => json.replace('"series":{', '"series":{"__type":"Injected",')]) {
+        const root = supplementaryDocument(), data = root.artifacts[0].reference.data;
+        data.payload = encodeSupplementText(mutate(Buffer.from(data.payload, 'base64').toString('utf16le')));
+        assert.throws(() => readDocument(JSON.stringify(root)));
+    }
+    const root = supplementaryDocument();
+    assert.throws(() => readDocument(JSON.stringify(root).replace('"version":2', '"version":2e0')));
+});
+
+test('supplementary physical sources preserve gapped rows and original compact ordinals', () => {
+    const root = supplementaryDocument(), data = root.artifacts[0].reference.data;
+    data.sources = [1000000, 1000002, 1000005].map((row, i) => ({ group: 0, observation: i, selectedRow: row - 999999, selectedColumn: 7,
+        worksheetRow: row, worksheetColumn: 7, workbookId: encodeSupplementText('book'), worksheetId: encodeSupplementText('sheet'),
+        worksheetName: encodeSupplementText('Žltý 雪'), address: encodeSupplementText('G1000000:G1000010') }));
+    const decoded = readSupplement(root).sources;
+    assert.deepEqual(decoded.map(s => s.worksheetRow), [1000000, 1000002, 1000005]);
+    assert.deepEqual(decoded.map(s => s.observationIndex), [0, 1, 2]);
+    assert.equal(decoded[0].worksheetName, 'Žltý 雪'); assert.equal(decoded[2].worksheetColumn, 7);
+    for (const mutate of [r => r.sources[0].group = -1, r => r.sources[0].observation = 5000,
+        r => r.sources[0].selectedRow = -1, r => r.sources[0].worksheetColumn = -1,
+        r => r.sources[0].group = 4, r => r.sources.push(structuredClone(r.sources[0]))]) {
+        const changed = structuredClone(root); mutate(changed.artifacts[0].reference.data); assert.throws(() => readDocument(JSON.stringify(changed)));
+    }
+    const json = JSON.stringify(root).replace('"worksheetRow":1000000', '"worksheetRow":1e6');
+    assert.throws(() => readDocument(json));
+});
+
+test('supplementary box shape permutation and outlier correspondence are validated without recalculation', () => {
+    for (const mutate of [s => s.groups[0].ordinal = 1, s => s.positions[0] = supplementBits(2), s => s.labels = [],
+        s => s.groups[0].aggregate.sortedToInput[0] = 4, s => s.groups[0].aggregate.largeFlags[4] = false,
+        s => s.groups[0].aggregate.n = 6, s => s.groups[0].aggregate.raw[0] = supplementBits(999)]) {
+        const box = supplementaryBox(); mutate(box.series); assert.throws(() => readBox(JSON.stringify(box)));
+    }
+});
+
+test('supplementary box unrepresentable geometry retains complete raw and derived bit payloads', () => {
+    const root = supplementaryDocument(), box = supplementaryBox(), data = root.artifacts[0].reference.data;
+    box.series.axis.min = 'FFF0000000000000'; box.series.groups[0].aggregate.mean = '7FF8000000000001';
+    data.payload = encodeSupplementText(JSON.stringify(box)); data.available = false;
+    data.diagnostic = encodeSupplementText('Box plot geometry is not representable; complete stored statistics and observations remain available.');
+    const decoded = readSupplement(root);
+    assert.equal(decoded.available, false); assert.equal(decoded.boxPlot.axis.min, -Infinity);
+    assert.equal(decoded.boxPlot.groups[0].aggregate.meanBits, '7FF8000000000001');
+    assert.deepEqual(decoded.boxPlot.groups[0].aggregate.rawBits, box.series.groups[0].aggregate.raw);
+    data.available = true; assert.throws(() => readDocument(JSON.stringify(root)));
+});
+
+test('supplementary direct box reader stays v1 and permits ordinary unknown metadata only', () => {
+    const box = supplementaryBox(); box.series.futureMetadata = { value: 1e30 };
+    assert.equal(readBox(JSON.stringify(box)).groups.length, 1);
+    box.version = 2; assert.throws(() => readBox(JSON.stringify(box)));
+    const comparison = supplementaryDocument('comparison'); comparison.artifacts[0].reference.data.available = false;
+    assert.throws(() => readDocument(JSON.stringify(comparison)));
+});
+
+const mutateSupplementGeometry = (root, mutate) => {
+    const data = root.artifacts[0].reference.data;
+    const geometry = JSON.parse(Buffer.from(data.geometry, 'base64').toString('utf16le'));
+    mutate(geometry.plot);
+    const json = JSON.stringify(geometry);
+    assert.equal(readPlot(json).available, true, 'Mutated geometry is independently admissible; the document must bind its original data');
+    data.geometry = encodeSupplementText(json);
+};
+for (const [name, mutate] of [
+    ['interval lower endpoint', p => p.series[1].x[0] = supplementBits(-.75)],
+    ['interval upper endpoint', p => p.series[1].x[1] = supplementBits(.75)],
+    ['estimate marker', p => p.series[2].x[0] = supplementBits(-.5)],
+    ['negative zero estimate bits', p => p.series[2].x[0] = supplementBits(0)],
+    ['interval ordinate', p => p.series[1].y[0] = supplementBits(.75)],
+    ['marker ordinate', p => p.series[2].y[0] = supplementBits(.75)],
+    ['interval label identity', p => p.series[1].name = encodeSupplementText('Stored interval: other row')],
+    ['marker label identity', p => p.series[2].labels[0] = encodeSupplementText('other row')],
+    ['marker inference role', p => p.series[2].name = encodeSupplementText('square: reject')],
+    ['reference values', p => p.series[0].x[0] = supplementBits(-.01)],
+    ['comparison series order', p => [p.series[1], p.series[2]] = [p.series[2], p.series[1]]],
+    ['procedure identity', p => p.key = encodeSupplementText('Other procedure')],
+    ['axis meaning', p => p.xTitle = encodeSupplementText('Other measurement')],
+    ['interval line role', p => p.series[1].dashed = true],
+    ['estimate emphasis role', p => p.series[2].emphasis = true]
+]) test(`supplementary comparison document rejects contradictory ${name}`, () => {
+    const root = supplementaryDocument('comparison');
+    assert.equal(readSupplement(root).comparisonData.estimateBits[0], '8000000000000000');
+    mutateSupplementGeometry(root, mutate);
+    assert.throws(() => readSupplement(root), /comparison/i);
+});
+
+test('supplementary comparison binds each Dunnett stored categorical decision without inferring from endpoints', () => {
+    for (const [role, suffix] of [
+        ['square: reject', '; Reject difference = 0'],
+        ['circle: do not reject', '; Do not reject difference = 0; not equivalence'],
+        ['diamond: numerically unresolved', '; Numerically unresolved at decision boundary; stored strict decision: Reject difference = 0'],
+        ['diamond: numerically unresolved', '; Numerically unresolved at decision boundary; stored strict decision: Do not reject difference = 0']
+    ]) {
+        const root = supplementaryDocument('comparison'), data = root.artifacts[0].reference.data;
+        const payload = JSON.parse(Buffer.from(data.payload, 'base64').toString('utf16le'));
+        const geometry = JSON.parse(Buffer.from(data.geometry, 'base64').toString('utf16le'));
+        const label = 'Treatment vs control' + suffix;
+        payload.mcp.procedure = encodeSupplementText('Dunnett'); payload.mcp.labels[0].text = encodeSupplementText(label);
+        geometry.plot.key = encodeSupplementText('Dunnett'); geometry.plot.xTitle = encodeSupplementText('Treatment minus control');
+        geometry.plot.series[1].name = encodeSupplementText('Stored interval: ' + label);
+        geometry.plot.series[2].name = encodeSupplementText(role); geometry.plot.series[2].labels[0] = encodeSupplementText(label);
+        data.payload = encodeSupplementText(JSON.stringify(payload)); data.geometry = encodeSupplementText(JSON.stringify(geometry));
+        assert.equal(readSupplement(root).scatterGeometry.series[2].name, role);
+        mutateSupplementGeometry(root, p => p.series[2].name = encodeSupplementText('estimate'));
+        assert.throws(() => readSupplement(root), /comparison/i);
+    }
+});
+
+test('supplementary comparison preserves separately unavailable geometry and native-only diagnostics', () => {
+    const root = supplementaryDocument('comparison'), data = root.artifacts[0].reference.data;
+    const geometry = JSON.parse(Buffer.from(data.geometry, 'base64').toString('utf16le'));
+    geometry.plot.available = false; geometry.plot.series = [];
+    geometry.plot.diagnostic = encodeSupplementText('Existing scatter transport limit');
+    data.available = false; data.geometry = encodeSupplementText(JSON.stringify(geometry));
+    data.diagnostic = encodeSupplementText('Native chart height guard is independent');
+    data.futureMetadata = { arbitrary: 'ordinary future metadata' };
+    const decoded = readSupplement(root);
+    assert.equal(decoded.available, false); assert.equal(decoded.comparisonData.estimateBits[0], '8000000000000000');
+    assert.equal(decoded.scatterGeometry.diagnostic, 'Existing scatter transport limit');
+    assert.equal(decoded.diagnostic, 'Native chart height guard is independent');
+    assert.equal(Object.hasOwn(decoded, 'futureMetadata'), false);
+});
+
+test('supplementary box provenance permits absent and partial membership and rejects exact out-of-range boundaries', () => {
+    const root = supplementaryDocument(), data = root.artifacts[0].reference.data;
+    assert.equal(readSupplement(root).sources.length, 0);
+    const n = supplementaryBox().series.groups[0].aggregate.n;
+    data.sources = [{ group: 0, observation: n - 1, selectedRow: 100, selectedColumn: 2,
+        worksheetRow: 1000000, worksheetColumn: 2, workbookId: encodeSupplementText('book'), worksheetId: encodeSupplementText('sheet'),
+        worksheetName: encodeSupplementText('源'), address: encodeSupplementText('B1:B1000000') }];
+    assert.equal(readSupplement(root).sources[0].observationIndex, n - 1);
+    for (const [group, observation] of [[999, 0], [0, n]]) {
+        const changed = structuredClone(root); Object.assign(changed.artifacts[0].reference.data.sources[0], { group, observation });
+        assert.throws(() => readSupplement(changed));
+    }
+    for (const member of ['group', 'observation']) {
+        const source = JSON.stringify(root), value = data.sources[0][member];
+        assert.throws(() => readDocument(source.replace(`"${member}":${value}`, `"${member}":${value}e0`)));
+    }
 });
