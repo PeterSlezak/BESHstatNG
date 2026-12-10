@@ -246,10 +246,13 @@ Imports System.Globalization
             Next
             If source.TypedDetail IsNot Nothing Then
                 Dim anova As OneWayAnovaApplicationResult = Nothing, kw As KruskalWallisApplicationResult = Nothing
+                Dim descriptive As DescriptiveStatisticsApplicationResult = Nothing
                 If source.TypedDetail.TryGet(anova) AndAlso anova.Supplements IsNot Nothing AndAlso (includePreparedPlots OrElse anova.Supplements.HasSupplementarySelections) Then
                     items.AddRange(anova.Supplements.PlotArtifacts)
                 ElseIf source.TypedDetail.TryGet(kw) AndAlso kw.Supplements IsNot Nothing AndAlso (includePreparedPlots OrElse kw.Supplements.HasSupplementarySelections) Then
                     items.AddRange(kw.Supplements.PlotArtifacts)
+                ElseIf source.TypedDetail.TryGet(descriptive) Then
+                    items.AddRange(descriptive.PlotArtifacts)
                 End If
             End If
             If trailingArtifacts IsNot Nothing Then items.AddRange(trailingArtifacts)
@@ -257,7 +260,8 @@ Imports System.Globalization
             If items.Exists(Function(a) TypeOf a Is OutputPlotArtifact AndAlso DirectCast(a, OutputPlotArtifact).Data IsNot Nothing) AndAlso
                source.TypedDetail IsNot Nothing Then
                 Dim anova As OneWayAnovaApplicationResult = Nothing, kw As KruskalWallisApplicationResult = Nothing
-                If source.TypedDetail.TryGet(anova) OrElse source.TypedDetail.TryGet(kw) Then Return GroupedPlotTransportPolicy.Project(document)
+                Dim descriptive As DescriptiveStatisticsApplicationResult = Nothing
+                If source.TypedDetail.TryGet(anova) OrElse source.TypedDetail.TryGet(kw) OrElse source.TypedDetail.TryGet(descriptive) Then Return GroupedPlotTransportPolicy.Project(document)
             End If
             Return document
         End Function

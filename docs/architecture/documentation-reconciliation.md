@@ -1,6 +1,6 @@
 # Source-to-documentation reconciliation
 
-The maintained [Help implementation guide](../../BESHStatNG_Help_MkDocs/docs/implementation-status.md) separates current Windows behavior, portable contracts, the two development Office analyses and unconfirmed native/platform observations. The machine-readable [reconciliation inventory](manifests/documentation-reconciliation.json) and [remaining backlog](manifests/documentation-backlog.json) use stable method, route, option and export identities. An inventory MATCH means the stated contract was checked against its cited source/evidence, not scientific or native certification.
+The maintained [Help implementation guide](../../BESHStatNG_Help_MkDocs/docs/implementation-status.md) separates current Windows behavior, portable contracts, the three development Office analyses and unconfirmed native/platform observations. The machine-readable [reconciliation inventory](manifests/documentation-reconciliation.json) and [remaining backlog](manifests/documentation-backlog.json) use stable method, route, option and export identities. An inventory MATCH means the stated contract was checked against its cited source/evidence, not scientific or native certification.
 
 ## Authorities and descriptive changes
 

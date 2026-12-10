@@ -226,6 +226,18 @@ Public Class DescriptiveStat
     End Function
 
     Public Sub compute(Optional bShapiroWilk As Boolean = True)
+        ComputeCore(bShapiroWilk, Nothing)
+    End Sub
+
+    'Capture the quartile owner's sorted scratch before optional SW performs its
+    'own legacy in-place sort. Summary objects remain local to the report request.
+    Friend Function ComputeForBox(bShapiroWilk As Boolean) As Double()
+        Dim snapshot As Double() = Nothing
+        ComputeCore(bShapiroWilk, Sub(values) snapshot = DirectCast(values.Clone(), Double()))
+        Return snapshot
+    End Function
+
+    Private Sub ComputeCore(bShapiroWilk As Boolean, captureSorted As Action(Of Double()))
 
         Dim Quartiles As udQuartiles, arData() As Double
         Dim strErrTmp As String = String.Empty, SWout = New TestResult
@@ -245,6 +257,7 @@ Public Class DescriptiveStat
                 pCoefficientofVariation = If(pValidN > 1 AndAlso value <> 0.0R, pSD / value, Double.NaN)
                 pSkewness = Double.NaN : pKurtosis = Double.NaN
                 pSWstat = Double.NaN : pSWPvalue = Double.NaN
+                If captureSorted IsNot Nothing Then captureSorted(arData)
                 Return
             End If
         End If
@@ -269,6 +282,8 @@ Public Class DescriptiveStat
         If pValidN > 1 Then pSD = stDev(pData)
         If pValidN > 0 Then pSEM = pSD / Math.Sqrt(pValidN)
         If pMean <> 0 Then pCoefficientofVariation = pSD / pMean
+
+        If captureSorted IsNot Nothing Then captureSorted(arData)
 
         'Compute Shapiro-Wilk test
         If pValidN > 3 And pValidN < 5000 And bShapiroWilk = True Then

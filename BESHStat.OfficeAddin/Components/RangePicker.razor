@@ -1,4 +1,5 @@
 ﻿@using BESHStatNG.Excel.Common
+@inject OfficeStrings Text
 <fieldset disabled="@State.Busy">
     <legend>Input data</legend>
     <label for="group-arrangement">Grouped data arrangement</label>
@@ -20,7 +21,10 @@
     {
         <RangeReferencePicker State="State.InputReference" Id="input-reference" Label="Input range (worksheet-qualified A1)" HostAvailable="HostAvailable" />
     }
-    <p>Whole columns are supported for input; Run reads only a bounded used-data span. Whole rows/sheets are unavailable. Required uses the first row for columns/long format, or first column for rows. None uses no header. Auto uses Common header inference. Long-format cells stay paired by physical worksheet row, including blanks. At least two groups and two numeric observations per group are required.</p>
+    <p>Whole columns are supported for input; Run reads only a bounded used-data span. Whole rows/sheets are unavailable. Required uses the first row for columns/long format, or first column for rows. None uses no header. Auto uses Common header inference. Long-format cells stay paired by physical worksheet row, including blanks.
+        @if (State.MinimumGroups == 1 && State.MinimumObservations == 1) { @Text["DescriptiveInputMinimum"] }
+        else { <span>At least @State.MinimumGroups groups and @State.MinimumObservations numeric observations per group are required.</span> }
+    </p>
     <button type="button" disabled="@(!HostAvailable || State.Picking || State.RequiresRecovery)" @onclick="State.ValidateAsync">Validate input (optional)</button>
     <button type="button" @onclick="State.Reset">Reset form</button>
     <p class="option-hint">Reset keeps the selected group and method; input, headers, options and output return to defaults.</p>

@@ -38,8 +38,15 @@ public sealed class FoundationTests
         Assert.IsTrue(result.CommonPassed);
         Assert.AreEqual(AnalysisCatalog.All.Count, result.DescriptorCount);
         Assert.AreEqual(AnalysisHandlerRegistry.All.Count, result.HandlerCount);
-        Assert.AreEqual(2, result.DescriptorCount);
-        Assert.AreEqual(4, result.HandlerCount);
+        Assert.AreEqual(3, result.DescriptorCount);
+        Assert.AreEqual(6, result.HandlerCount);
+        Assert.AreEqual(2, AnalysisCatalog.All.Count(d => d.Id is "anova.oneway" or "nonparametric.kruskal-wallis"));
+        Assert.AreEqual(4, AnalysisHandlerRegistry.All.Count(h => h.AnalysisId is "anova.oneway" or "nonparametric.kruskal-wallis"));
+        Assert.AreEqual(1, AnalysisCatalog.All.Count(d => d.Id == "descriptive.statistics"));
+        var descriptive = AnalysisHandlerRegistry.All.Where(h => h.AnalysisId == "descriptive.statistics").ToArray();
+        Assert.AreEqual(2, descriptive.Length);
+        CollectionAssert.AreEquivalent(new[] { typeof(SpreadsheetRangeData), typeof(GroupedNumericData) }, descriptive.Select(h => h.InputType).ToArray());
+        Assert.IsTrue(descriptive.All(h => h.OptionsType == typeof(DescriptiveStatisticsAnalysisOptions)));
         Assert.AreEqual("probe.passed", result.Code);
     }
 

@@ -31,12 +31,13 @@
         <p id="run-guidance">Run reads and validates fresh input, then calculates. Finish or cancel selection capture first. Synchronous calculation and submitted Excel writes cannot be interrupted safely.</p>
         <button type="button" disabled="@(!HostAvailable || !s.CanRun)" @onclick="s.RunAsync" aria-describedby="run-guidance">Run analysis</button>
         <button type="button" disabled="@(!s.Busy)" @onclick="s.Cancel">Cancel operation</button>
-        @if (s.Tables.Count > 0)
+        @if (s.PreparedDocument is not null)
         {
             <h4>Read-only result preview</h4>
             <ul>@foreach (var t in s.Tables.Take(64)) { <li>@t.Id: @t.Rows rows × @t.Columns columns</li> }</ul>
             <p>Preview shows statistics and table sizes. Write results saves the complete tables to Excel.</p>
             <dl>@foreach (var metric in s.Metrics.Take(12)) { <dt>@metric.Name</dt><dd>@metric.Value.ToString("G10", System.Globalization.CultureInfo.InvariantCulture)</dd> }</dl>
+            @foreach (var table in s.ValueTables) { <PreparedTablePreview Table="table" /> }
             @foreach (var issueCode in s.WarningCodes.Take(20)) { <p>Warning: <code>@issueCode</code></p> }
             @foreach (var issueCode in s.FaultCodes.Take(20)) { <p role="alert">Fault: <code>@issueCode</code></p> }
             @if (s.Plots.Count > 0) { <p>@Text["PlotDataOnly"]</p> }
@@ -52,6 +53,8 @@
                     }
                 </details>
             }
+            @if (s.Tables.Count > 0)
+            {
             <OutputPicker State="s" HostAvailable="HostAvailable" />
             <p>Write results checks the destination first. Occupied cells require an explicit Yes or No.</p>
             @if (s.Inspection?.ConfirmationRequired != true)
@@ -72,6 +75,8 @@
                     </div>
                 }
             }
+            }
+            else if (s.Plots.Count > 0) { <p role="status">@Text["DescriptiveBoxOnly"]</p> }
         }
         @if (s.WriteOutcome is { } outcome)
         {

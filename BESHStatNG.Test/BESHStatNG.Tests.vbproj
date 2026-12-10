@@ -1045,4 +1045,9 @@
     <Compile Include="..\BESHStat.Excel.Common.Tests\src\PortablePlotConsistencyTests.vb"><Link>PortableCommon\PortablePlotConsistencyTests.vb</Link></Compile>
     <Compile Include="..\BESHStat.Excel.Common.Tests\src\GroupedPlotTransportLimitTests.vb"><Link>PortableCommon\GroupedPlotTransportLimitTests.vb</Link></Compile>
   </ItemGroup>
+  <ItemGroup>
+    <Compile Include="..\BESHStat.Excel.Common.Tests\src\DescriptiveStatisticsWorkflowTests.vb"><Link>PortableCommon\DescriptiveStatisticsWorkflowTests.vb</Link></Compile>
+    <Compile Include="..\BESHStat.Excel.Common.Tests\src\DescriptiveBoxPreparationTests.vb"><Link>PortableCommon\DescriptiveBoxPreparationTests.vb</Link></Compile>
+    <Compile Include="src\DescriptiveStatisticsWindowsTests.vb" />
+  </ItemGroup>
 </Project>

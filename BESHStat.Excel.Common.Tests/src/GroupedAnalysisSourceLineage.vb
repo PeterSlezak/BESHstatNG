@@ -71,7 +71,7 @@ Friend NotInheritable Class GroupedAnalysisSourceLineage
         Try
             Dim successors = ValidateRegistry(ReadManifest(), AddressOf ReadSnapshot)
             RequireCanonical(actual)
-            Return actual.SequenceEqual(successors(relative)) AndAlso Hash(actual) = expected.Successor
+            Return actual.SequenceEqual(GroupedAnalysisSourceSuccessor.Resolve(relative, successors(relative)))
         Catch ex As Exception When TypeOf ex Is IOException OrElse TypeOf ex Is InvalidOperationException OrElse
                                    TypeOf ex Is JsonException OrElse TypeOf ex Is FormatException OrElse
                                    TypeOf ex Is KeyNotFoundException OrElse TypeOf ex Is ArgumentException

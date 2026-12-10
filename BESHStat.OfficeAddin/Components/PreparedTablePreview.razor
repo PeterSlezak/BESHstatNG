@@ -1,0 +1,33 @@
+@using BESHStatNG.Excel.Common
+@using System.Globalization
+@inject OfficeStrings Text
+@{
+    var model = Table.Model;
+}
+<div class="prepared-table-preview">
+    <table aria-label="@Text["DescriptiveRawPreview"]" data-prepared-table="@Table.Id">
+        <caption>@Text["DescriptiveRawPreview"]</caption>
+        <tbody>
+            @for (var row = 0; row < Math.Min(model.RowCount, 32); row++)
+            {
+                <tr>
+                    @for (var column = 0; column < Math.Min(model.ColumnCount, 9); column++)
+                    {
+                        @if (row < model.TitleRows + model.HeaderTopRows || column < model.HeaderLeftColumns)
+                        { <th scope="@(row < model.TitleRows + model.HeaderTopRows ? "col" : "row")">@Display(model.Values[row, column])</th> }
+                        else { <td>@Display(model.Values[row, column])</td> }
+                    }
+                </tr>
+            }
+        </tbody>
+    </table>
+    @if (model.RowCount > 32 || model.ColumnCount > 9) { <p>@Text["DescriptivePreviewBound"]</p> }
+</div>
+@code {
+    [Parameter, EditorRequired] public OutputTableArtifact Table { get; set; } = default!;
+    private static string Display(object? value) => value switch {
+        null => "", double number => number.ToString("G17", CultureInfo.InvariantCulture),
+        float number => number.ToString("G9", CultureInfo.InvariantCulture),
+        IFormattable formatted => formatted.ToString(null, CultureInfo.InvariantCulture), _ => value.ToString() ?? ""
+    };
+}

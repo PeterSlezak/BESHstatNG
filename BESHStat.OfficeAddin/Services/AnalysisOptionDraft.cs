@@ -52,8 +52,12 @@ public abstract class AnalysisOptionDraft : IDisposable
     protected void SetFlag(ref bool field, bool value) { if (!disposed && field != value) { field = value; Revision++; Changed?.Invoke(); } }
     protected void SetChoice<T>(ref T field, T value) { if (!disposed && !EqualityComparer<T>.Default.Equals(field, value)) { field = value; Revision++; Changed?.Invoke(); } }
     internal virtual void CaptureInput(GroupedNumericData? data) { }
+    internal virtual GroupedInputConstraints InputConstraints => new();
+    internal virtual bool PreviewValues => false;
+    internal virtual bool UsePortableErrors => false;
     internal virtual void InvalidateInput() => CaptureInput(null);
     internal virtual string? ValidateInput() => null;
+    internal virtual SpreadsheetAnalysisOptions SnapshotForInput(SpreadsheetGroupedOrientation orientation, SpreadsheetHeaderMode header) => Snapshot();
     public abstract SpreadsheetAnalysisOptions Snapshot();
     public abstract void Reset();
     public void Dispose() { disposed = true; Changed = null; }

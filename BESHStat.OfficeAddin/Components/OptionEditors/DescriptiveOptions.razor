@@ -1,0 +1,27 @@
+@implements IAnalysisOptionEditor<DescriptiveOptionDraft>
+@implements IDisposable
+@inject OfficeStrings Text
+@using BESHStatNG.Excel.Common
+<fieldset aria-describedby="descriptive-options-hint">
+    <legend>@Text["DescriptiveStatisticsOptions"]</legend>
+    <p id="descriptive-options-hint">@Text["DescriptiveOptionsHint"]</p>
+    @foreach (var statistic in DescriptiveOptionDraft.Choices.Where(s => s != DescriptiveStatistic.ShapiroWilk))
+    {
+        <BooleanOption @key="statistic" Id="@DescriptiveOptionDraft.ControlId(statistic)" Label="@Text[DescriptiveOptionDraft.LabelKey(statistic)]"
+            Value="@Draft.Selected(statistic)" ValueChanged="value => Draft.SetStatistic(statistic, value)" />
+    }
+    <fieldset>
+        <legend>@Text["DescriptiveOptionalOutputs"]</legend>
+        <BooleanOption Id="descriptive-shapirowilk" Label="@Text["DescriptiveStatShapiroWilk"]" @bind-Value="Draft.IncludeShapiroWilk" />
+        <p>@Text["DescriptiveShapiroHint"]</p>
+        <BooleanOption Id="descriptive-box" Label="@Text["DescriptiveBoxData"]" @bind-Value="Draft.IncludeBoxPlot" />
+        <p>@Text["DescriptiveBoxHint"]</p>
+    </fieldset>
+    @if (!Draft.HasOutput) { <p id="descriptive-output-error" role="alert">@Text["DescriptiveSelectOutput"]</p> }
+</fieldset>
+@code {
+    [Parameter, EditorRequired] public DescriptiveOptionDraft Draft { get; set; } = default!;
+    protected override void OnInitialized() { Text.Changed += Refresh; Draft.Changed += Refresh; }
+    private void Refresh() => _ = InvokeAsync(StateHasChanged);
+    public void Dispose() { Text.Changed -= Refresh; Draft.Changed -= Refresh; }
+}

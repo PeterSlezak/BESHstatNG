@@ -198,6 +198,10 @@ Imports System.Threading
             Me.New(tables,issues,stages,working,failure,cochranC,ks,Nothing)
         End Sub
         Friend Sub New(tables As IEnumerable(Of AssumptionTableSpecification),issues As IEnumerable(Of SpreadsheetValidationIssue),stages As IEnumerable(Of AssumptionOutputStage),working As Double()(),failure As Exception,cochranC As CochranCPrepared,ks As IReadOnlyList(Of KolmogorovSmirnovGroupResult),grubbs As IReadOnlyList(Of GrubbsGroupResult))
+            Me.New(tables, issues, stages, working, failure, cochranC, ks, grubbs, Nothing)
+        End Sub
+        Friend Sub New(tables As IEnumerable(Of AssumptionTableSpecification),issues As IEnumerable(Of SpreadsheetValidationIssue),stages As IEnumerable(Of AssumptionOutputStage),working As Double()(),failure As Exception,cochranC As CochranCPrepared,ks As IReadOnlyList(Of KolmogorovSmirnovGroupResult),grubbs As IReadOnlyList(Of GrubbsGroupResult),box As BoxPlotSeriesData)
+            Me.BoxPlot = box
             Me.GrubbsResults=If(grubbs,Array.Empty(Of GrubbsGroupResult)())
             Me.KolmogorovSmirnov=If(ks,Array.Empty(Of KolmogorovSmirnovGroupResult)())
             Me.Tables = tables.ToList().AsReadOnly()
@@ -208,6 +212,7 @@ Imports System.Threading
             Me.CochranC=cochranC
         End Sub
         Public ReadOnly Property GrubbsResults As IReadOnlyList(Of GrubbsGroupResult)
+        Public ReadOnly Property BoxPlot As BoxPlotSeriesData
         Public ReadOnly Property KolmogorovSmirnov As IReadOnlyList(Of KolmogorovSmirnovGroupResult)
         Public ReadOnly Property CochranC As CochranCPrepared
         Public ReadOnly Property Tables As IReadOnlyList(Of AssumptionTableSpecification)
@@ -244,6 +249,9 @@ Imports System.Threading
             Return BuildWithCochranPlot(input,options,cancellation,AddressOf CochranCPrepared.Prepare)
         End Function
         Friend Shared Function BuildWithCochranPlot(input As AssumptionReportInput,options As AssumptionReportOptions,cancellation As CancellationToken,prepareCochran As Func(Of AssumptionReportInput,CochranCOptions,Double,CancellationToken,CochranCPrepared)) As AssumptionReportResult
+            Return BuildWithPreparedBox(input, options, cancellation, prepareCochran, input)
+        End Function
+        Friend Shared Function BuildWithPreparedBox(input As AssumptionReportInput,options As AssumptionReportOptions,cancellation As CancellationToken,prepareCochran As Func(Of AssumptionReportInput,CochranCOptions,Double,CancellationToken,CochranCPrepared),originalBoxInput As AssumptionReportInput) As AssumptionReportResult
             Dim tables As New List(Of AssumptionTableSpecification)
             Dim issues As New List(Of SpreadsheetValidationIssue)
             Dim stages As New List(Of AssumptionOutputStage)
@@ -253,6 +261,7 @@ Imports System.Threading
             Dim cochranC As CochranCPrepared=Nothing
             Dim ks As IReadOnlyList(Of KolmogorovSmirnovGroupResult)=Array.Empty(Of KolmogorovSmirnovGroupResult)()
             Dim grubbs As New List(Of GrubbsGroupResult)
+            Dim box As BoxPlotSeriesData = Nothing
             Validate(input, options, groups, names, issues)
             If issues.Any(Function(i) i.Severity = SpreadsheetValidationSeverity.Error) Then Return New AssumptionReportResult(tables, issues, stages, groups, Nothing)
             Try
@@ -280,13 +289,13 @@ Imports System.Threading
                         If options.Homogeneity <> HomogeneityMethods.None Then tables.Add(Homogeneity(groups, options.Homogeneity))
                         If cochranC IsNot Nothing Then tables.AddRange(cochranC.Tables)
                     Case AssumptionReportKind.Descriptive
-                        tables.Add(Descriptive(groups, names, options.Statistics, cancellation))
+                        tables.Add(Descriptive(groups, names, options.Statistics, cancellation, originalBoxInput, options.IncludeBoxSummary, box))
                     Case AssumptionReportKind.Symmetry
                         tables.Add(Symmetry(groups, names, options.Symmetry, cancellation))
                 End Select
                 If tables.Count > 0 Then stages.Add(AssumptionOutputStage.PrimaryTable)
                 If options.IncludeDescriptive AndAlso options.Kind <> AssumptionReportKind.Descriptive Then
-                    tables.Add(Descriptive(groups, names, Nothing, cancellation))
+                    tables.Add(Descriptive(groups, names, Nothing, cancellation, originalBoxInput, False, box))
                     stages.Add(AssumptionOutputStage.DescriptiveTable)
                 End If
                 If options.IncludeBoxSummary Then stages.Add(AssumptionOutputStage.WindowsBoxSummaryAndChart)
@@ -318,7 +327,7 @@ Imports System.Threading
                 tables.Clear()
                 stages.Clear()
             End If
-            Return New AssumptionReportResult(tables, issues, stages, groups, failure, cochranC,ks,grubbs.AsReadOnly())
+            Return New AssumptionReportResult(tables, issues, stages, groups, failure, cochranC,ks,grubbs.AsReadOnly(),If(failure Is Nothing, box, Nothing))
         End Function
 
         Private Shared Sub Validate(input As AssumptionReportInput, options As AssumptionReportOptions, groups As Double()(), names As String(), issues As List(Of SpreadsheetValidationIssue))
@@ -504,16 +513,22 @@ Imports System.Threading
             body(row + 2, col) = result.Pvalue
         End Sub
 
-        Private Shared Function Descriptive(groups As Double()(), names As String(), statistics As IReadOnlyList(Of String), token As CancellationToken) As AssumptionTableSpecification
+        Private Shared Function Descriptive(groups As Double()(), names As String(), statistics As IReadOnlyList(Of String), token As CancellationToken,
+                                            original As AssumptionReportInput, boxRequested As Boolean, ByRef box As BoxPlotSeriesData) As AssumptionTableSpecification
             Dim body As Object(,) = Nothing
             Dim selected = If(statistics Is Nothing, Nothing, statistics.ToList())
+            Dim shapiro = selected Is Nothing OrElse selected.Any(Function(key) String.Equals(key, "swstat", StringComparison.OrdinalIgnoreCase) OrElse String.Equals(key, "swpvalue", StringComparison.OrdinalIgnoreCase))
+            Dim boxSorted As Double()() = Nothing
+            Dim summaries = ComputeDescriptiveSummaries(groups, shapiro, token, boxRequested, boxSorted)
             For g = 0 To groups.Length - 1
                 token.ThrowIfCancellationRequested()
-                Dim ds As New DescriptiveStat(groups(g))
-                ds.compute()
-                Dim column = ds.wrapSelf(g = 0, selected)
+                Dim column = summaries(g).wrapSelf(g = 0, selected)
                 body = If(g = 0, column, Global.BESHStatNG.Core.DataManagement.ArrayUtilities.VerticalStackArrays(body, column))
             Next
+            If boxRequested Then
+                token.ThrowIfCancellationRequested()
+                box = BoxPlotDataCore.FromDescriptive(original.Groups, boxSorted, names, summaries)
+            End If
             Dim pvalues As New List(Of ResultTableCellAddress)
             For row = 0 To body.GetLength(0) - 1
                 If String.Equals(TryCast(body(row, 0), String), "Two-sided p-value", StringComparison.OrdinalIgnoreCase) Then
@@ -523,6 +538,33 @@ Imports System.Threading
                 End If
             Next
             Return New AssumptionTableSpecification(body, {New String() {""}.Concat(names).ToArray()}, title:="Descriptive Statistics", pvalues:=pvalues)
+        End Function
+
+        'The standalone caller has already validated this immutable admitted input.
+        'Obtain the same box facts without publishing a table or running normality.
+        Friend Shared Function PrepareDescriptiveBox(input As AssumptionReportInput, cancellation As CancellationToken) As BoxPlotSeriesData
+            cancellation.ThrowIfCancellationRequested()
+            Dim sorted As Double()() = Nothing
+            Dim summaries = ComputeDescriptiveSummaries(input.Groups, False, cancellation, True, sorted)
+            cancellation.ThrowIfCancellationRequested()
+            Return BoxPlotDataCore.FromDescriptive(input.Groups, sorted, input.Names, summaries)
+        End Function
+
+        Private Shared Function ComputeDescriptiveSummaries(groups As Double()(), shapiro As Boolean, token As CancellationToken,
+                                                            boxRequested As Boolean, ByRef boxSorted As Double()()) As DescriptiveStat()
+            Dim summaries(groups.Length - 1) As DescriptiveStat
+            ReDim boxSorted(groups.Length - 1)
+            For g = 0 To groups.Length - 1
+                token.ThrowIfCancellationRequested()
+                Dim ds As New DescriptiveStat(groups(g))
+                If boxRequested Then
+                    boxSorted(g) = ds.ComputeForBox(shapiro)
+                Else
+                    ds.compute(shapiro)
+                End If
+                summaries(g) = ds
+            Next
+            Return summaries
         End Function
 
         Private Shared Function Homogeneity(groups As Double()(), selected As HomogeneityMethods) As AssumptionTableSpecification

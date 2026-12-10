@@ -28,6 +28,7 @@ public sealed class AnalysisEditorRegistry
         this.preferences = preferences;
         Register<OneWayAnovaAnalysisOptions, AnovaOptionDraft, AnovaOptions>("anova.oneway.options.v1", o => new(o));
         Register<KruskalWallisAnalysisOptions, KruskalWallisOptionDraft, KruskalWallisOptions>("nonparametric.kruskal-wallis.options.v1", o => new(o));
+        Register<DescriptiveStatisticsAnalysisOptions, DescriptiveOptionDraft, DescriptiveOptions>("descriptive.statistics.options.v1", o => new(o));
     }
     private void Register<TOptions, TDraft, TComponent>(string schema, Func<TOptions, TDraft> create)
         where TOptions : SpreadsheetAnalysisOptions where TDraft : AnalysisOptionDraft

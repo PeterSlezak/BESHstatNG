@@ -14,8 +14,17 @@ Public Class PortableOutputCodecTests
     <TestMethod>
     Public Sub CompiledRuntimeRegistrationRemainsFourHandlersForTwoExistingIds()
         Dim handlers = AnalysisHandlerRegistry.All
-        Assert.AreEqual(4, handlers.Count)
-        CollectionAssert.AreEqual(New String() {"anova.oneway", "nonparametric.kruskal-wallis"}, handlers.Select(Function(h) h.AnalysisId).Distinct(StringComparer.Ordinal).OrderBy(Function(id) id, StringComparer.Ordinal).ToArray())
+        Assert.AreEqual(6, handlers.Count)
+        Dim original = handlers.Where(Function(h) h.AnalysisId = "anova.oneway" OrElse h.AnalysisId = "nonparametric.kruskal-wallis").ToArray()
+        Assert.AreEqual(4, original.Length)
+        CollectionAssert.AreEqual(New String() {"anova.oneway", "nonparametric.kruskal-wallis"}, original.Select(Function(h) h.AnalysisId).Distinct(StringComparer.Ordinal).OrderBy(Function(id) id, StringComparer.Ordinal).ToArray())
+        CollectionAssert.AreEqual(New String() {"anova.oneway", "descriptive.statistics", "nonparametric.kruskal-wallis"}, handlers.Select(Function(h) h.AnalysisId).Distinct(StringComparer.Ordinal).OrderBy(Function(id) id, StringComparer.Ordinal).ToArray())
+        Dim descriptive = handlers.Where(Function(h) h.AnalysisId = "descriptive.statistics").ToArray()
+        Assert.AreEqual(2, descriptive.Length)
+        CollectionAssert.AreEqual(New Type() {GetType(GroupedNumericData), GetType(SpreadsheetRangeData)}, descriptive.Select(Function(h) h.InputType).OrderBy(Function(t) t.Name, StringComparer.Ordinal).ToArray())
+        For Each handler In descriptive
+            Assert.AreEqual(GetType(DescriptiveStatisticsAnalysisOptions), handler.OptionsType)
+        Next
         For Each handler In handlers
             StringAssert.StartsWith(handler.GetType().Namespace, "BESHStatNG.Excel.Common")
             Console.WriteLine("COMPILED_HANDLER {0} {1} {2} {3}", handler.AnalysisId, handler.GetType().FullName, handler.InputType.FullName, handler.OptionsType.FullName)

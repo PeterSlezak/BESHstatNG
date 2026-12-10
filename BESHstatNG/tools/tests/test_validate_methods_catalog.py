@@ -50,7 +50,8 @@ class MethodsCatalogValidationTests(unittest.TestCase):
     def test_registered_ids_are_stable_and_only_two_are_executable(self):
         ids = {m["key"]: m["analysisId"] for m in self.original["methods"] if "analysisId" in m}
         self.assertEqual({"OneWayANOVA": "anova.oneway",
-                          "KruskalWallisTest": "nonparametric.kruskal-wallis"}, ids)
+                          "KruskalWallisTest": "nonparametric.kruskal-wallis",
+                          "DescriptiveStatistics": "descriptive.statistics"}, ids)
 
     def test_regression_bullet_agreement_and_multiple_category_links(self):
         methods = {m["key"]: m for m in self.original["methods"]}

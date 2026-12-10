@@ -12,7 +12,7 @@ import yaml
 ROOT = Path(__file__).resolve().parents[2]
 RIBBON = ROOT / 'BESHstatNG/Resources/RibbonXML.xml'
 CATALOG = ROOT / 'BESHStatNG_Help_MkDocs/docs/_meta/methods.yml'
-SUPPORTED = {'anova.oneway': 'BeshAnova', 'nonparametric.kruskal-wallis': 'BeshKruskal'}
+SUPPORTED = {'anova.oneway': 'BeshAnova', 'nonparametric.kruskal-wallis': 'BeshKruskal', 'descriptive.statistics': 'BeshDescriptive'}
 UTILITIES = {'About': ('about', 'BeshAbout'), 'Help': ('help', 'BeshHelp'), 'Settings': ('options', 'BeshSettings'),
              'ShowLog': ('diagnostics', 'BeshLog'), 'ExportChart': ('export', 'BeshUnavailable')}
 
@@ -81,7 +81,7 @@ def projections(ledger):
         group = f'<Group id="Besh.Analysis{g+1}">'+label(f'G{g}.Label','Analysis '+str(g+1))+icon
         for ci, category in enumerate(ledger['categories']):
             if ci//4 != g: continue
-            group += f'<Control xsi:type="Menu" id="Besh.Category{ci}">'+label(f'C{ci}.Label',category)+tip(f'C{ci}',category,'Only ANOVA and Kruskal-Wallis have Office editors. Other entries are disabled.')+icon+'<Items>'
+            group += f'<Control xsi:type="Menu" id="Besh.Category{ci}">'+label(f'C{ci}.Label',category)+tip(f'C{ci}',category,'ANOVA, Kruskal-Wallis and Descriptive Statistics have Office editors. Other entries are disabled.')+icon+'<Items>'
             for ri,r in enumerate(rows):
                 if r['kind']!='method' or r['category']!=category: continue
                 caption = r['caption'] + ('' if r['available'] else ' (not yet available)')

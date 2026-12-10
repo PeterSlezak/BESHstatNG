@@ -111,7 +111,24 @@ Imports System.Collections.Generic
                     AnalysisAvailability.ImplementedInCommon,
                     AnalysisExecutionCost.Low,
                     Array.Empty(Of String)(),
-                    SpreadsheetAnalysisKind.KruskalWallis)
+                    SpreadsheetAnalysisKind.KruskalWallis),
+                New AnalysisDescriptor(
+                    AnalysisIds.DescriptiveStatistics,
+                    GeneratedMethodMetadata.GetByAnalysisId(AnalysisIds.DescriptiveStatistics).DisplayName,
+                    GeneratedMethodMetadata.GetByAnalysisId(AnalysisIds.DescriptiveStatistics).Category,
+                    GeneratedMethodMetadata.GetByAnalysisId(AnalysisIds.DescriptiveStatistics).Description,
+                    GeneratedMethodMetadata.GetByAnalysisId(AnalysisIds.DescriptiveStatistics).HelpUrl,
+                    1,
+                    "grouped-numeric.wide.v1",
+                    "descriptive.statistics.options.v1",
+                    New Type() {GetType(SpreadsheetRangeData), GetType(GroupedNumericData)},
+                    GetType(DescriptiveStatisticsAnalysisOptions),
+                    Function() CType(New DescriptiveStatisticsAnalysisOptions(), SpreadsheetAnalysisOptions),
+                    AnalysisOutputKinds.Tables Or AnalysisOutputKinds.TypedDetail,
+                    AnalysisAvailability.ImplementedInCommon,
+                    AnalysisExecutionCost.Low,
+                    Array.Empty(Of String)(),
+                    SpreadsheetAnalysisKind.DescriptiveStatistics)
             }
             ValidateDescriptors(entries)
             Return Array.AsReadOnly(entries)

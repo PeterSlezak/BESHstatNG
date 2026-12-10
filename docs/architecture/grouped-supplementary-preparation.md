@@ -1,5 +1,7 @@
 # Shared grouped supplementary preparation
 
+The standalone [Descriptive Statistics workflow](descriptive-summary-preparation.md) now reuses the same `AssumptionReportPolicy`/Core summary owner with explicit immutable statistic selection. The ANOVA/Kruskal–Wallis supplementary layout and defaults described here remain unchanged.
+
 Batch 05.01 keeps the two existing analysis identities, `anova.oneway` and
 `nonparametric.kruskal-wallis`, and their four typed registrations: each accepts
 `SpreadsheetRangeData` or `GroupedNumericData`. Core/Common remain netstandard2.0.

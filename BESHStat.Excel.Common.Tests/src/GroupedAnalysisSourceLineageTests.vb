@@ -29,7 +29,7 @@ Public Class GroupedAnalysisSourceLineageTests
         For Each row In Registry()("entries").AsArray()
             Dim relative = row("path").GetValue(Of String)(), historical = row("historical_fixture_sha256").GetValue(Of String)()
             Assert.IsTrue(GroupedAnalysisSourceLineage.MatchesSource(relative, historical, Current(relative)), relative)
-            CollectionAssert.AreEqual(successors(relative), Current(relative))
+            CollectionAssert.AreEqual(GroupedAnalysisSourceSuccessor.Resolve(relative, successors(relative)), Current(relative))
             Assert.AreEqual(2, row("transitions").AsArray().Count)
             Assert.AreNotEqual(row("stages")("accepted-predecessor")("sha256").GetValue(Of String)(),
                                row("stages")("original-supplementary-candidate")("sha256").GetValue(Of String)())

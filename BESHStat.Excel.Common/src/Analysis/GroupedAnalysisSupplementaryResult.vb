@@ -106,7 +106,7 @@ Public NotInheritable Class GroupedAnalysisSupplementaryResult
         report.ThrowIfFailed()
         cancellation.ThrowIfCancellationRequested()
         'Use admitted original values, never sorted legacy scratch or physical row IDs as ordinals.
-        Dim box = If(options.BoxSummary, BoxPlotDataCore.Compute(input.Groups, input.Names), Nothing)
+        Dim box = If(options.BoxSummary, If(report.BoxPlot, BoxPlotDataCore.Compute(input.Groups, input.Names)), Nothing)
         cancellation.ThrowIfCancellationRequested()
         Return New GroupedAnalysisSupplementaryResult(input, report, box, dunnett, hsu, cochran)
     End Function

@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "sources": {
     "ribbonSha256": "162370cb5d317f58dac392e8b62bedd4a6817e138c3763fcf5a39e80d32021e3",
-    "catalogSha256": "bb967636b3d5d341870f38c3f1e949eaff40412b04ec3c457e666171b6263a20"
+    "catalogSha256": "fe3ef99fc13b2aae27b255056e0c3f0928eeecab4fcba63c2e2c05636218a183"
   },
   "categories": [
     "Assumptions",
@@ -93,16 +93,16 @@
       "caption": "Descriptive Statistics",
       "callback": "OnbtmDescriptivePressed",
       "catalogKey": "DescriptiveStatistics",
-      "analysisId": null,
+      "analysisId": "descriptive.statistics",
       "kind": "method",
       "commandId": "method.DescriptiveStatistics",
       "manifestId": "Besh.btm1_5Desc",
       "officeGroup": "Besh.Analysis1",
-      "function": "BeshUnavailable",
+      "function": "BeshDescriptive",
       "destination": "analysis",
-      "available": false,
-      "capability": "not-implemented",
-      "disposition": "disabled; no execution"
+      "available": true,
+      "capability": "registered-editor/ExcelApi1.17",
+      "disposition": "editor-only; explicit Run/Write"
     },
     {
       "windowsId": "btm2_1Histogram",

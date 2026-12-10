@@ -18,7 +18,7 @@ Public NotInheritable Class WindowsAssumptionReportAdapter
 
     Public Shared Function Prepare(data As MultiGroupsUnpairedData, options As AssumptionReportOptions,
                                    Optional cancellation As CancellationToken = Nothing) As WindowsPreparedAssumptionReport
-        Dim input = If(data Is Nothing, Nothing, If(options IsNot Nothing AndAlso (options.KolmogorovSmirnov IsNot Nothing OrElse (options.Kind=AssumptionReportKind.Outliers AndAlso options.OutlierMethod=AssumptionOutlierMethod.Grubbs)),WindowsKolmogorovSmirnovNormality.CaptureInput(data),New AssumptionReportInput(data.X,data.varNames)))
+        Dim input = If(data Is Nothing, Nothing, If(options IsNot Nothing AndAlso (options.Kind = AssumptionReportKind.Descriptive OrElse options.KolmogorovSmirnov IsNot Nothing OrElse (options.Kind=AssumptionReportKind.Outliers AndAlso options.OutlierMethod=AssumptionOutlierMethod.Grubbs)),WindowsKolmogorovSmirnovNormality.CaptureInput(data),New AssumptionReportInput(data.X,data.varNames)))
         Dim result = AssumptionReportPolicy.Build(input, options, cancellation)
         For Each issue In result.Validation.Issues
             Select Case issue.Code
@@ -42,7 +42,10 @@ Public NotInheritable Class WindowsAssumptionReportAdapter
         Dim box As graphics.BoxPlot = Nothing
         If result.Stages.Contains(AssumptionOutputStage.WindowsBoxSummaryAndChart) Then
             cancellation.ThrowIfCancellationRequested()
-            box = New graphics.BoxPlot(data.X, data.varNames)
+            'Standalone descriptives share one admitted snapshot for table and plot.
+            'Legacy computational scratch is still replayed above for existing callers.
+            box = If(options.Kind = AssumptionReportKind.Descriptive,
+                If(result.BoxPlot Is Nothing, New graphics.BoxPlot(input.Groups, input.Names), New graphics.BoxPlot(result.BoxPlot, "")), New graphics.BoxPlot(data.X, data.varNames))
             box.Calculate()
             box.CalcForPlotting()
             tables.Add(AssumptionReportPolicy.BoxSummary(data.varNames, box.Q1, box.Medians, box.Q3, box.SmallOutliers, box.BigOutliers).ToLegacyTable())

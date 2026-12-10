@@ -40,8 +40,8 @@ class RibbonTests(unittest.TestCase):
             self.assertEqual(b'\x89PNG\r\n\x1a\n',raw[:8]);self.assertEqual((size,size),struct.unpack('>II',raw[16:24]));self.assertTrue(raw.endswith(b'IEND\xaeB`\x82'))
     def test_only_supported_methods_and_working_utilities_enabled(self):
         rows=ribbon.inventory()['occurrences'];active=[r for r in rows if r['available']]
-        self.assertEqual(6,len(active));self.assertFalse(next(r for r in rows if r['catalogKey']=='ExportChart')['available'])
-        self.assertEqual({'anova.oneway','nonparametric.kruskal-wallis'},{r['analysisId'] for r in active if r['kind']=='method'})
+        self.assertEqual(7,len(active));self.assertFalse(next(r for r in rows if r['catalogKey']=='ExportChart')['available'])
+        self.assertEqual({'anova.oneway','nonparametric.kruskal-wallis','descriptive.statistics'},{r['analysisId'] for r in active if r['kind']=='method'})
     def test_checked_in_ledger_matches_actual_source_hashes(self):
         expected=json.loads((ribbon.ROOT/'docs/architecture/batch-04-07-ribbon-parity.json').read_text(encoding='utf-8'))
         self.assertEqual(ribbon.inventory(),expected)

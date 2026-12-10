@@ -148,4 +148,31 @@
   <data name="UndefinedOutput" xml:space="preserve"><value>Nedefinované hodnoty vo vybraných doplnkových výstupoch sa zapisujú ako označený diagnostický text, napríklad Undefined (NaN). Pôvodné typované chybové metadáta zostávajú v pripravenom výsledku; nejde o natívne chybové bunky Excelu.</value></data>
   <data name="PlotGeometryAvailable" xml:space="preserve"><value>Úplná prenosná geometria je dostupná; graf sa nevykreslil.</value></data>
   <data name="PlotGeometryUnavailable" xml:space="preserve"><value>Úplné údaje grafu sú zachované; prenosná geometria je nedostupná. Graf sa nevykreslil.</value></data>
+  <data name="DescriptiveStatisticsOptions" xml:space="preserve"><value>Opisné štatistiky</value></data>
+  <data name="DescriptiveOptionsHint" xml:space="preserve"><value>Vyberte štatistiky v zobrazenom poradí. Predvolene sú vybrané všetky štatistiky, Shapirov–Wilkov test a údaje krabicového grafu. Hodnoty sa vypočítajú raz v spoločnej príprave súhrnu.</value></data>
+  <data name="DescriptiveOptionalOutputs" xml:space="preserve"><value>Voliteľné výstupy</value></data>
+  <data name="DescriptiveShapiroHint" xml:space="preserve"><value>W a jeho pôvodná p-hodnota sa uvádzajú spolu, ak sú prípustné (4–4999 pozorovaní). Rozhodnutie o prijatí alebo zamietnutí sa nepridáva. Zvýraznenie sa riadi globálnym nastavením p-hodnôt.</value></data>
+  <data name="DescriptiveBoxData" xml:space="preserve"><value>Pripraviť súhrn a údaje krabicového grafu</value></data>
+  <data name="DescriptiveBoxHint" xml:space="preserve"><value>Krabice opisujú mediány, kvartily, fúzy podľa 1,5 IQR a odľahlé hodnoty. Office pripraví údaje; graf nevykreslí. Samotné údaje grafu nevytvoria štatistickú tabuľku.</value></data>
+  <data name="DescriptiveSelectOutput" xml:space="preserve"><value>Pred spustením vyberte aspoň jednu štatistiku alebo údaje krabicového grafu.</value></data>
+  <data name="DescriptiveInputMinimum" xml:space="preserve"><value>Opisné štatistiky prijímajú jednu alebo viac premenných/skupín s aspoň jedným konečným číselným pozorovaním v každej skupine.</value></data>
+  <data name="DescriptiveRawPreview" xml:space="preserve"><value>Pripravené hodnoty (pôvodná presnosť)</value></data>
+  <data name="DescriptivePreviewBound" xml:space="preserve"><value>Náhľad zobrazuje najviac 32 riadkov a 9 stĺpcov. Zápis uloží celé pripravené tabuľky.</value></data>
+  <data name="DescriptiveBoxOnly" xml:space="preserve"><value>Údaje krabicového grafu sú uvedené vyššie. Žiadne bunky sa nezapíšu, pretože neboli vybrané štatistiky. Vykreslenie grafu v Office nie je dostupné.</value></data>
+  <data name="DescriptiveStatCount" xml:space="preserve"><value>Platné údaje (n)</value></data>
+  <data name="DescriptiveStatMean" xml:space="preserve"><value>Priemer</value></data>
+  <data name="DescriptiveStatMedian" xml:space="preserve"><value>Medián</value></data>
+  <data name="DescriptiveStatCoefficientOfVariation" xml:space="preserve"><value>Variačný koeficient</value></data>
+  <data name="DescriptiveStatVariance" xml:space="preserve"><value>Výberový rozptyl</value></data>
+  <data name="DescriptiveStatStandardDeviation" xml:space="preserve"><value>Výberová smerodajná odchýlka (SD)</value></data>
+  <data name="DescriptiveStatStandardError" xml:space="preserve"><value>Štandardná chyba priemeru (SEM)</value></data>
+  <data name="DescriptiveStatSkewness" xml:space="preserve"><value>Šikmosť</value></data>
+  <data name="DescriptiveStatKurtosis" xml:space="preserve"><value>Špicatosť</value></data>
+  <data name="DescriptiveStatFirstQuartile" xml:space="preserve"><value>Prvý kvartil (Q1)</value></data>
+  <data name="DescriptiveStatThirdQuartile" xml:space="preserve"><value>Tretí kvartil (Q3)</value></data>
+  <data name="DescriptiveStatInterquartileRange" xml:space="preserve"><value>Medzikvartilové rozpätie (IQR)</value></data>
+  <data name="DescriptiveStatMinimum" xml:space="preserve"><value>Minimum</value></data>
+  <data name="DescriptiveStatMaximum" xml:space="preserve"><value>Maximum</value></data>
+  <data name="DescriptiveStatRange" xml:space="preserve"><value>Rozpätie</value></data>
+  <data name="DescriptiveStatShapiroWilk" xml:space="preserve"><value>Shapirov–Wilkov W a p-hodnota</value></data>
 </root>

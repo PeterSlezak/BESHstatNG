@@ -21,10 +21,15 @@ Public NotInheritable Class BoxGroupAggregateData
     End Sub
 
     Friend Sub New(values() As Double)
+        Me.New(values, Nothing, Nothing)
+    End Sub
+    'Only the shared report owner supplies an already computed summary and its
+    'sorted scratch. Neither mutable summary nor caller arrays are retained.
+    Friend Sub New(values() As Double, prepared As DescriptiveStat, preparedSorted As Double())
         raw = DirectCast(values.Clone(), Double())
-        sorted = DirectCast(values.Clone(), Double())
-        Dim ds As New DescriptiveStat(sorted)
-        ds.compute(False)
+        sorted = DirectCast(If(preparedSorted, values).Clone(), Double())
+        Dim ds = If(prepared, New DescriptiveStat(sorted))
+        If prepared Is Nothing Then ds.compute(False)
         N = values.Length : LQuartile = ds.LQuartile : Median = ds.Median : UQuartile = ds.UQuartile
         IQR = ds.IQR : Mean = ds.Mean : Minimum = ds.Minimum : Maximum = ds.Maximum
         ReDim smallFlags(sorted.Length - 1), largeFlags(sorted.Length - 1)
@@ -36,7 +41,7 @@ Public NotInheritable Class BoxGroupAggregateData
             If largeFlags(i) Then highs.Add(sorted(i))
         Next
         small = lows.ToArray() : large = highs.ToArray()
-        order = New NormalPlotObservationOrder(raw)
+        order = If(prepared Is Nothing, New NormalPlotObservationOrder(raw), BoxPlotDataCore.OrderFromSorted(raw, sorted))
     End Sub
     Public ReadOnly Property N As Integer
     Public ReadOnly Property LQuartile As Double
@@ -158,6 +163,31 @@ Public NotInheritable Class BoxPlotDataCore
     Public Shared Function Compute(groups()() As Double, labels() As String, Optional jitterHalfWidth As Double = 0.12) As BoxPlotSeriesData
         Return New BoxPlotSeriesData(groups, labels, jitterHalfWidth)
     End Function
+    Friend Shared Function FromDescriptive(original As Double()(), sorted As Double()(), labels As String(), summaries As DescriptiveStat()) As BoxPlotSeriesData
+        Dim groups(original.Length - 1) As BoxGroupPlotData
+        For i = 0 To groups.Length - 1
+            Dim aggregate As New BoxGroupAggregateData(original(i), summaries(i), sorted(i))
+            groups(i) = New BoxGroupPlotData(aggregate, BoxSegmentsCore.Compute(aggregate.LQuartile, aggregate.Median, aggregate.UQuartile),
+                LowerWhiskerSorted(aggregate, sorted(i), sorted(i).Length, aggregate.SmallOutliers.Length),
+                UpperWhiskerSorted(aggregate, sorted(i), sorted(i).Length, aggregate.LargeOutliers.Length), i,
+                DistributionPlotGeometryCore.ObservationX(i + 1.0, original(i).Length, 0.12))
+        Next
+        Return New BoxPlotSeriesData(groups, labels, Nothing)
+    End Function
+    Friend Shared Function OrderFromSorted(raw As Double(), sorted As Double()) As NormalPlotObservationOrder
+        Dim ordinals As New Collections.Generic.Dictionary(Of Long, Collections.Generic.Queue(Of Integer))
+        For i = 0 To raw.Length - 1
+            Dim bits = BitConverter.DoubleToInt64Bits(raw(i))
+            If Not ordinals.ContainsKey(bits) Then ordinals.Add(bits, New Collections.Generic.Queue(Of Integer))
+            ordinals(bits).Enqueue(i)
+        Next
+        Dim sortedToRaw(raw.Length - 1) As Integer, rawToSorted(raw.Length - 1) As Integer, stableSorted(raw.Length - 1) As Double
+        For i = 0 To sorted.Length - 1
+            Dim source = ordinals(BitConverter.DoubleToInt64Bits(sorted(i))).Dequeue()
+            sortedToRaw(i) = source : rawToSorted(source) = i : stableSorted(i) = raw(source)
+        Next
+        Return New NormalPlotObservationOrder(stableSorted, sortedToRaw, rawToSorted)
+    End Function
     Public Shared Function Compute(values(,) As Double, labels() As String, Optional jitterHalfWidth As Double = 0.12) As BoxPlotSeriesData
         Dim groups(values.GetLength(1) - 1)() As Double
         For i As Integer = 0 To groups.Length - 1
@@ -171,6 +201,9 @@ Public NotInheritable Class BoxPlotDataCore
     Public Shared Function UpperWhisker(summary As BoxGroupAggregateData, currentValues() As Double, observationCount As Integer, largeCount As Long) As Double
         Dim sorted = DirectCast(currentValues.Clone(), Double())
         Array.Sort(sorted)
+        Return UpperWhiskerSorted(summary, sorted, observationCount, largeCount)
+    End Function
+    Private Shared Function UpperWhiskerSorted(summary As BoxGroupAggregateData, sorted As Double(), observationCount As Integer, largeCount As Long) As Double
         If summary.Maximum > summary.UQuartile Then
             If largeCount = 0 Then Return summary.Maximum - summary.UQuartile
             Dim j As Long
@@ -184,6 +217,9 @@ Public NotInheritable Class BoxPlotDataCore
     Public Shared Function LowerWhisker(summary As BoxGroupAggregateData, currentValues() As Double, observationCount As Integer, smallCount As Long) As Double
         Dim sorted = DirectCast(currentValues.Clone(), Double())
         Array.Sort(sorted)
+        Return LowerWhiskerSorted(summary, sorted, observationCount, smallCount)
+    End Function
+    Private Shared Function LowerWhiskerSorted(summary As BoxGroupAggregateData, sorted As Double(), observationCount As Integer, smallCount As Long) As Double
         If summary.LQuartile > summary.Minimum Then
             If smallCount = 0 Then Return summary.LQuartile - summary.Minimum
             Dim j As Long

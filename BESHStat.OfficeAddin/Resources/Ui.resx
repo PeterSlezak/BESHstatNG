@@ -148,4 +148,31 @@
   <data name="UndefinedOutput" xml:space="preserve"><value>Undefined values in selected supplementary outputs are written as labelled diagnostic text, such as Undefined (NaN). Their original typed error metadata remains in the prepared result; these are not native Excel error cells.</value></data>
   <data name="PlotGeometryAvailable" xml:space="preserve"><value>Complete portable geometry available; chart not rendered.</value></data>
   <data name="PlotGeometryUnavailable" xml:space="preserve"><value>Complete plot data retained; portable geometry unavailable. Chart not rendered.</value></data>
+  <data name="DescriptiveStatisticsOptions" xml:space="preserve"><value>Descriptive statistics</value></data>
+  <data name="DescriptiveOptionsHint" xml:space="preserve"><value>Choose statistics in the displayed order. Defaults select every statistic, Shapiro–Wilk and box data. Values are computed once in the shared summary preparation.</value></data>
+  <data name="DescriptiveOptionalOutputs" xml:space="preserve"><value>Optional outputs</value></data>
+  <data name="DescriptiveShapiroHint" xml:space="preserve"><value>W and its raw p-value are reported together when eligible (4–4999 observations). No accept/reject decision is added. Display highlighting follows the global p-value preference.</value></data>
+  <data name="DescriptiveBoxData" xml:space="preserve"><value>Prepare box summary and box plot data</value></data>
+  <data name="DescriptiveBoxHint" xml:space="preserve"><value>Boxes describe medians, quartiles, 1.5 IQR whiskers and outliers. Office prepares data; it does not render a chart. Box-only requests produce no statistical table.</value></data>
+  <data name="DescriptiveSelectOutput" xml:space="preserve"><value>Select at least one statistic or box plot data before running.</value></data>
+  <data name="DescriptiveInputMinimum" xml:space="preserve"><value>Descriptive statistics accept one or more variables/groups, with at least one finite numeric observation per group.</value></data>
+  <data name="DescriptiveRawPreview" xml:space="preserve"><value>Prepared values (raw precision)</value></data>
+  <data name="DescriptivePreviewBound" xml:space="preserve"><value>Preview shows at most 32 rows and 9 columns. Writing saves the complete prepared tables.</value></data>
+  <data name="DescriptiveBoxOnly" xml:space="preserve"><value>Box data are available above. No cells are written because no statistics were selected. Chart rendering is unavailable in Office.</value></data>
+  <data name="DescriptiveStatCount" xml:space="preserve"><value>Valid data (n)</value></data>
+  <data name="DescriptiveStatMean" xml:space="preserve"><value>Mean</value></data>
+  <data name="DescriptiveStatMedian" xml:space="preserve"><value>Median</value></data>
+  <data name="DescriptiveStatCoefficientOfVariation" xml:space="preserve"><value>Coefficient of variation</value></data>
+  <data name="DescriptiveStatVariance" xml:space="preserve"><value>Sample variance</value></data>
+  <data name="DescriptiveStatStandardDeviation" xml:space="preserve"><value>Sample standard deviation (SD)</value></data>
+  <data name="DescriptiveStatStandardError" xml:space="preserve"><value>Standard error of the mean (SEM)</value></data>
+  <data name="DescriptiveStatSkewness" xml:space="preserve"><value>Skewness</value></data>
+  <data name="DescriptiveStatKurtosis" xml:space="preserve"><value>Kurtosis</value></data>
+  <data name="DescriptiveStatFirstQuartile" xml:space="preserve"><value>First quartile (Q1)</value></data>
+  <data name="DescriptiveStatThirdQuartile" xml:space="preserve"><value>Third quartile (Q3)</value></data>
+  <data name="DescriptiveStatInterquartileRange" xml:space="preserve"><value>Interquartile range (IQR)</value></data>
+  <data name="DescriptiveStatMinimum" xml:space="preserve"><value>Minimum</value></data>
+  <data name="DescriptiveStatMaximum" xml:space="preserve"><value>Maximum</value></data>
+  <data name="DescriptiveStatRange" xml:space="preserve"><value>Range</value></data>
+  <data name="DescriptiveStatShapiroWilk" xml:space="preserve"><value>Shapiro–Wilk W and p-value</value></data>
 </root>

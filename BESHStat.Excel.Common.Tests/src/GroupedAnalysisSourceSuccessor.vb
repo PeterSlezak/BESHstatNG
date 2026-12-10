@@ -1,0 +1,53 @@
+Option Explicit On
+Option Strict On
+Imports System
+Imports System.Collections.Generic
+Imports System.IO
+Imports System.Linq
+Imports System.Text
+Imports System.Text.Json.Nodes
+
+' A finite prospective edge, separate from the immutable three-stage predecessor.
+' It authorizes exactly the descriptive enum addition, never an arbitrary refresh.
+Friend NotInheritable Class GroupedAnalysisSourceSuccessor
+    Friend Const ManifestPath As String = "BESHStat.Excel.Common.Tests/TestData/SourceProvenance/GroupedAnalysis/descriptive-successor.v1.json"
+    Friend Const ManifestHash As String = "f7bcec43a5238bb091e9c37b46c95969e3682451c0c73215c89cec4ace7c0a43"
+    Friend Const SnapshotPath As String = "BESHStat.Excel.Common.Tests/TestData/SourceProvenance/GroupedAnalysis/SpreadsheetAnalysisContracts.descriptive-successor.txt"
+    Friend Const PredecessorHash As String = "1a325a04adf72d1909429e23806b9d7b9d4096e82128e6ede1a7b3f147437edf"
+    Friend Const SuccessorHash As String = "5d358a2ad7c16b6cbc8b1b472dbe72fd0ff61f2e82d9efe1607e53e39e4cbbb3"
+    Friend Shared Function ReadManifest() As Byte()
+        Return File.ReadAllBytes(Path.Combine(SpreadsheetTableReferenceFixture.SourceRoot(), ManifestPath))
+    End Function
+    Friend Shared Function Resolve(relative As String, predecessor As Byte()) As Byte()
+        If relative <> GroupedAnalysisSourceLineage.ContractsPath Then
+            Require(relative = GroupedAnalysisSourceLineage.AnovaPath OrElse relative = GroupedAnalysisSourceLineage.KruskalPath, "Finite source successor path")
+            Dim historical = GroupedAnalysisSourceLineage.ValidateRegistry(GroupedAnalysisSourceLineage.ReadManifest(), AddressOf GroupedAnalysisSourceLineage.ReadSnapshot)
+            Require(predecessor IsNot Nothing AndAlso predecessor.SequenceEqual(historical(relative)), "Untouched source must retain its exact corrected stage")
+            Return predecessor
+        End If
+        Return ValidateRegistry(ReadManifest(), AddressOf GroupedAnalysisSourceLineage.ReadSnapshot, predecessor)
+    End Function
+    Friend Shared Function ValidateRegistry(raw As Byte(), read As Func(Of String, Byte()), predecessor As Byte()) As Byte()
+        Dim historical = GroupedAnalysisSourceLineage.ValidateRegistry(GroupedAnalysisSourceLineage.ReadManifest(), AddressOf GroupedAnalysisSourceLineage.ReadSnapshot)
+        Require(predecessor IsNot Nothing AndAlso predecessor.SequenceEqual(historical(GroupedAnalysisSourceLineage.ContractsPath)) AndAlso Hash(predecessor) = PredecessorHash, "Exact corrected predecessor source retained")
+        Require(raw IsNot Nothing AndAlso read IsNot Nothing AndAlso Hash(raw) = ManifestHash, "Exact prospective source manifest")
+        Dim root = JsonNode.Parse(Encoding.UTF8.GetString(raw)).AsObject()
+        Require(root.Count = 5 AndAlso root("schema").GetValue(Of String)() = "beshstat.test.grouped-analysis-prospective-successor" AndAlso root("version").GetValue(Of Integer)() = 1 AndAlso root("classification").GetValue(Of String)() = "SOURCE_IDENTITY_ONLY_NOT_SCIENTIFIC_GOLDEN", "Prospective source manifest identity")
+        Require(root("predecessor_manifest")("path").GetValue(Of String)() = GroupedAnalysisSourceLineage.ManifestRelativePath AndAlso root("predecessor_manifest")("sha256").GetValue(Of String)() = GroupedAnalysisSourceLineage.ManifestSha256, "Three-stage predecessor manifest retained")
+        Dim rows = root("entries").AsArray()
+        Require(rows.Count = 1, "Exactly one prospective source edge")
+        Dim row = rows(0)
+        Require(row("path").GetValue(Of String)() = GroupedAnalysisSourceLineage.ContractsPath AndAlso row("predecessor_stage").GetValue(Of String)() = "corrected-successor" AndAlso row("predecessor_sha256").GetValue(Of String)() = PredecessorHash AndAlso row("successor_stage").GetValue(Of String)() = "descriptive-enum-successor" AndAlso row("successor_sha256").GetValue(Of String)() = SuccessorHash AndAlso row("successor_snapshot").GetValue(Of String)() = SnapshotPath, "Finite named source edge")
+        Dim successor = read(SnapshotPath)
+        Require(successor IsNot Nothing AndAlso successor.Length = row("successor_bytes").GetValue(Of Integer)() AndAlso Hash(successor) = SuccessorHash, "Exact prospective source snapshot")
+        Dim oldText = Encoding.UTF8.GetString(predecessor), newText = Encoding.UTF8.GetString(successor)
+        Require(oldText.Replace("KruskalWallis = 2", "KruskalWallis = 2" & vbLf & "        DescriptiveStatistics = 3") = newText, "Only additive descriptive enum capability")
+        Return successor
+    End Function
+    Private Shared Function Hash(raw As Byte()) As String
+        Return Convert.ToHexString(Security.Cryptography.SHA256.HashData(raw)).ToLowerInvariant()
+    End Function
+    Private Shared Sub Require(condition As Boolean, message As String)
+        If Not condition Then Throw New InvalidDataException(message)
+    End Sub
+End Class

@@ -1,276 +1,115 @@
 # Descriptive Statistics
 
-**Includes:** n, mean, median, SD / variance, SEM, CV, skewness / kurtosis, Q1 / Q3, IQR, min / max / range, Shapiro–Wilk (optional).  
-**Purpose:** Compute a compact set of summary statistics for one or multiple variables, optionally adding a normality check.
+Summarize one variable or several independent variables with the existing Core descriptive engine. Selected rows report sample size, location, spread and shape; optional Shapiro–Wilk rows and box data are independent choices.
 
----
+## Input and defaults
 
-## Overview
+The Windows **Descriptive Statistics** dialog starts in **Group by ID** mode. Choose one group-label range and one value range on the same worksheet in the selected workbook, or switch to **Group by Column** and select one or more numeric columns. Nonadjacent selected columns remain separate variables. Windows recognizes text headings through its existing importer; a numeric first cell remains data. Each wide column has its own admitted observations, so an interior missing value does not remove another column's value. Long input pairs group and value by their physical worksheet row, retaining first-appearance group order.
 
-The **Descriptive Statistics** tool summarizes each selected dataset (each column / group) with common measures of location, spread, and shape.
+The production Office task pane adds a registered **Descriptive Statistics** editor. Use the existing grouped selectors for columns, rows, or long/by-ID data, with explicit **Required**, **None**, or **Auto** header policy. The direct shared range overload defaults to groups in columns with a required header. One nonempty group with one numeric observation is allowed; this method does not impose ANOVA's two-group minimum. Typed/Office empty groups fail validation. Windows' existing column selector omits wholly empty imported columns and rejects an all-empty selection. Neither route turns an empty group into zero or another variable's values.
 
-Typical use cases:
+All fifteen ordinary statistic checkboxes, **Shapiro–Wilk**, and **Box and Whiskers Plot** start selected in the standalone Windows, typed and Office descriptive routes. Ordinary rows appear in this order:
 
-- Quick summary of multiple variables (mean, SD, quartiles, etc.)
-- Comparing groups before running hypothesis tests
-- Finding potential outliers via **box-and-whiskers** visualization
-- Checking normality via **Shapiro–Wilk** (when enabled)
+| Selection | Output row label | Stored value and interpretation |
+|---|---|---|
+| n | Valid Data | Integer admitted count |
+| Mean | Mean | Arithmetic mean |
+| Median | Median | Middle order statistic, or midpoint of the two middle values |
+| CV | Coefficient of Variation | Sample SD divided by signed mean, a proportion |
+| Variance | Variance | Sample variance, denominator n−1 |
+| SD | SD | Square root of sample variance |
+| SEM | SEM | SD / √n |
+| Skewness | Skewness | Uncorrected standardized third central moment |
+| Kurtosis | Kurtosis | Uncorrected Pearson fourth central moment; normal reference 3 |
+| Q1 | Q1 | Lower quartile using the rule below |
+| Q3 | Q3 | Upper quartile using the rule below |
+| IQR | IQR | Q3 − Q1 |
+| Minimum | Minimum | Smallest admitted value |
+| Maximum | Maximum | Largest admitted value |
+| Range | Range | Maximum − Minimum |
+| Shapiro–Wilk | Shapiro-Wilk W; Two-sided p-value | One checkbox produces the W/p pair |
 
----
+The shared selection is an immutable list of statistic identities. Omitted options use these defaults. An explicitly empty selection stays empty: with a box request it returns only box data, without an invented statistical table; with no box it reports `DESCRIPTIVE_NO_OUTPUT`. The legacy Windows wrapper preserves its existing empty-selection table/box behavior. The full descriptive supplements in ANOVA/Kruskal–Wallis retain their old row order and opt-in Office defaults; selecting the new standalone method does not run either omnibus model.
 
-## Dialog: input and options
+### Missing and invalid values
 
-### Input tab
+Windows retains its existing importer policy: text headings and skipped nonnumeric/blank cells are interpreted before shared preparation. The legacy importer has already normalized host errors and cannot reconstruct original error metadata. In the typed range and Office routes, default policy skips blank observations independently but rejects text observations, Excel errors, NaN and infinity; numeric text, Boolean numbers and date serials are not implicitly converted. Long rows without a category follow the existing grouped parser diagnostics. Header detection never compacts category and value arrays separately. The routes can therefore differ in admission for invalid cells; compare host results only after verifying identical admitted values and options.
 
-You can define datasets in two ways (same conventions as other Assumptions tools):
+Original labels, observation order and available worksheet coordinates are captured before sorting. When summaries and box data are both selected, Core box preparation reuses those summaries and the scratch captured before the optional SW sort; it does not refit or sort a second descriptive sample. Exact signed-zero bits remain associated with their original observations. Existing supplementary reports retain a narrow compatibility fallback when an earlier homogeneity stage has reordered mixed signed-zero ties; their accepted box values/coordinates remain unchanged. Duplicate/Unicode labels do not imply that different variables are the same group. Direct grouped arrays without source metadata do not acquire fabricated worksheet identities. Whole-column selections use existing used-range bounds; the ordinary host acquisition budget remains **10,000 selected cells**, including selected role ranges. No transport or input cap is increased.
 
-**A) Group by Column**
+![Descriptive Statistics input tab](../assets/images/005descriptive_statistics/005descriptive_statistics_input.png)
 
-- Select a rectangular range where **each column is one variable**.
-- Include a **text heading** in the first selected row to name each group. A numeric first-row value is retained as an observation; the importer does not automatically discard one numeric row as a header.
-- Non-numeric / empty cells are ignored per column.
+## Definitions and unavailable results
 
-**B) Group by ID**
-Use this for a “long” format:
+For admitted values x₁…xₙ, the mean is Σx/n and sample variance is Σ(x−mean)²/(n−1). SD = √variance and SEM = SD/√n. CV = SD/mean retains the sign of a negative mean and is not multiplied by 100. Near-zero means make CV unstable. For nonconstant zero-mean data, the inherited engine leaves CV at its initialized numeric zero; this is a known convention limitation, not evidence of zero relative variability. **The owner explicitly deferred a numerical CV change; retaining this zero is not scientific endorsement.** No CV formula, estimator or numerical policy is changed by the bounded correction.
 
-| GroupID | Value |
-|---|---|
-| A | 12.3 |
-| A | 11.7 |
-| B | 9.8 |
-| ... | ... |
+Quartiles use the empirical CDF rule (**SAS PCTLDEF=5**, **R `quantile(..., type=2)`**). After sorting, put r = pn for p=¼ or ¾. At an integer r, use the midpoint of order statistics r and r+1; otherwise use order statistic ceil(r). Median uses the usual middle-value/midpoint rule. This is different from R's default type 7 and from Excel's interpolated default quartiles.
 
-- **Group ID:** range containing group labels
-- **Data:** numeric values
-- Output is produced per group label.
+Let mₖ = Σ(x−mean)ᵏ/n. Skewness = m₃/m₂^(3/2), and **Pearson kurtosis** = m₄/m₂². These are moment estimates without small-sample bias corrections; kurtosis is not excess kurtosis. Original measurement units apply to location, SD, SEM, extrema and range; variance has squared units, while CV, skewness and kurtosis are dimensionless.
 
-![Descriptive Statistics – Input tab](../assets/images/005descriptive_statistics/005descriptive_statistics_input.png)
+### Constant data and unavailable quantities
 
----
+A finite constant sample retains its count and location. Quartiles/extrema equal the constant, and IQR/range are zero. With n≥2, variance, SD and SEM are zero and CV is zero for a nonzero constant mean. Singleton sample variance, SD and SEM are unavailable; singleton CV is also unavailable. Constant skewness, kurtosis and Shapiro–Wilk inference are unavailable. Existing NaN/nonfinite results remain typed unavailable/nonfinite fields with diagnostics; neither the table nor transport turns them into finite zeros. Large finite inputs can still overflow existing intermediate arithmetic; finite input alone does not certify every summary.
 
-### Options tab
+## Optional Shapiro–Wilk rows
 
-You can select which statistics to output and whether to include:
+The descriptive route computes W and p only for **4 ≤ n < 5000**. Outside this range both remain NaN/unavailable; the standalone typed route also reports `DESCRIPTIVE_SW_UNAVAILABLE`. Constant samples have no normality inference. If Shapiro–Wilk is deselected, preparation uses the existing selection-aware Core call to avoid calculating it; the ordinary descriptive engine still computes its established bundle of summaries.
 
-- **Box and Whiskers Plot**
-- **Shapiro–Wilk Test**
+The engine retains the **AS R94** calculation and compatibility labels, including **Two-sided p-value**. The stored p is the normality-test probability, not a significance decision, confidence interval or adjusted p-value. No extra reject/accept row is added. Global `DefaultAlpha` and p-value display preferences control existing presentation/emphasis; they do not change W or raw p. Small-value display thresholds must not replace the numeric cell.
 
-![Descriptive Statistics – Options tab](../assets/images/005descriptive_statistics/005descriptive_statistics_options.png)
+Direct normal-tail evaluation preserves representable tiny probabilities. The retained 4,999-observation fixture has independently computed R p≈`9.6406770638211072e-37`; the stored probability remains positive even if displayed as a threshold or scientific notation. Actual binary64 underflow remains a separate limitation. Core's general Shapiro function supports a wider endpoint domain (3 through 5000); that does not change this dialog's eligibility. Broader standalone normality choices are not activated by this workflow. See [Normality Tests](normality-tests.md#1-shapirowilk-test-w).
 
----
+## Output tables and box data
 
-## What it does
+The descriptive table has a title, one variable heading per group, labels down the left and selected statistics down the rows. Counts stay integers and numeric results stay binary64 values. Only the p row carries p-value semantic flags and the existing p-value number format; descriptive rows are not significance decisions. Undefined/nonfinite values and quoted diagnostics use the existing typed table wire contract. Preview, output planning and writing consume one prepared result rather than recalculating statistics in the UI or JavaScript.
 
-For each dataset \(x_1, x_2, \dots, x_n\) (after cleaning), BESHStatNG computes the selected statistics below.
+With ordinary statistics and the box option, the accepted Windows route also emits its existing box summary (Groups, Q1, Median, Q3, Outliers s, Outliers big), writes tables first and then draws its native boxplot. Office retains that summary and the same portable box data. With an explicitly empty typed statistic selection, box-only returns box data without a fabricated summary table. Windows' compatibility wrapper retains its prior behavior.
 
-!!! note "Implementation"
-    The calculations are implemented in Core `DescriptiveStat.compute()` (`BESHStat.Core/src/BaseStat/DescriptiveStat.vb`) and supporting Core statistics routines.
+The owner-authorized box-only correction uses the same prepared Core summary/box path as the selected-statistic route, with Shapiro–Wilk disabled. Forty alternating negative/positive zero observations now retain their admitted bits in one serializable box artifact with **zero statistical tables and no table-write action**. Transport and the existing geometry availability/status are preserved, including the finite legacy zero-range axis fallback and flat constant boxes. An axis viewing range does not imply nonzero data spread. This is a managed/passive transport case, not evidence that real Excel preserves signed-zero bits or renders a chart. The old direct public Core constructor's mixed-zero wire refusal and the Windows legacy empty-table/box-summary behavior remain unchanged.
 
----
+Box quartiles use the same CDF rule. Whiskers end at the most extreme admitted observations inside the fences Q1−1.5×IQR and Q3+1.5×IQR. **Outliers s** counts observations below the lower fence; **Outliers big** counts those above the upper fence. Original observation indices and available source coordinates identify outliers; rows are not relabeled after sorting. These are descriptive spread summaries, **not confidence intervals**.
 
-## Mathematical definitions
+Office currently has **no general chart renderer**: it writes supported tables and reports whether plot data/geometry are available, without claiming a rendered chart. Complete owning box data remain in memory. If the existing lossless serialization cap prevents an optional plot projection, that artifact reports an explicit transport-unavailable reason while independent tables remain available. No truncation, refit or larger cap is used. New Workbook and Chart Export remain unavailable in Office. Native Windows, Excel Online/Edge and Mac execution of this change is **NOT_RUN / UNOBSERVED** until separately retested by the owner; managed tests do not certify those hosts.
 
-### Sample size
+## Worked example
 
-\[
-n = \text{number of valid (numeric) observations}
-\]
+In a disposable worksheet enter two columns, including headings:
 
-### Mean
+| A | B |
+|---:|---:|
+| 1 | 2 |
+| 2 | 2 |
+| 3 | 5 |
+| 4 | 9 |
+| 5 | *(blank)* |
 
-\[
-\bar{x} = \frac{1}{n}\sum_{i=1}^n x_i
-\]
+Choose groups in columns and the required-header mode in Office, or **Group by Column** in Windows. Select the ordinary statistics; optionally select Shapiro–Wilk and box data. The blank in B is omitted independently, so A has five observations and B has four.
 
-### Median
+| Output row | A | B |
+|---|---:|---:|
+| Valid Data | 5 | 4 |
+| Mean | 3 | 4.5 |
+| Median | 3 | 3.5 |
+| Coefficient of Variation | 0.5270462766947299 | 0.7370277311900888 |
+| Variance | 2.5 | 11 |
+| SD | 1.5811388300841898 | 3.3166247903554 |
+| SEM | 0.7071067811865476 | 1.6583123951777 |
+| Skewness | 0 | 0.6330096580207194 |
+| Kurtosis | 1.7 | 1.7933884297520661 |
+| Q1 | 2 | 2 |
+| Q3 | 4 | 7 |
+| IQR | 2 | 5 |
+| Minimum | 1 | 2 |
+| Maximum | 5 | 9 |
+| Range | 4 | 7 |
 
-BESHStatNG uses the standard median of the sorted data:
+These ordinary references follow exact rational formulas and the stated quartile convention. Independent R 4.5.1 Shapiro references are W≈0.9867621554477194, p≈0.9671739359680398 for A, and W≈0.8543819714865815, p≈0.2406699130282542 for B. Product arithmetic may differ in the last few binary64 digits within the field-specific verification budgets. The table stores numeric probabilities; presentation may show fewer digits. Both box summaries have zero lower and upper outliers. This example does not change the existing ANOVA/Kruskal–Wallis supplementary examples or their results.
 
-- if \(n\) is odd: the middle value
-- if \(n\) is even: the average of the two middle values
-
-### Variance and standard deviation
-
-BESHStatNG reports the **sample variance** and **sample standard deviation**:
-
-\[
-s^2 = \frac{1}{n-1}\sum_{i=1}^n (x_i-\bar{x})^2
-\qquad
-s = \sqrt{s^2}
-\]
-
-### Standard error of the mean (SEM)
-
-\[
-\mathrm{SEM} = \frac{s}{\sqrt{n}}
-\]
-
-### Coefficient of variation (CV)
-
-\[
-\mathrm{CV} = \frac{s}{\bar{x}}
-\]
-
-!!! warning "CV when mean is near zero"
-    If \(\bar{x}\) is close to zero, CV can become very large or unstable. For an all-zero constant sample, CV is explicitly unavailable (typed NaN); a singleton also has no sample SD or CV. For nonconstant zero-mean data, the existing initialized-value behavior remains a separate unresolved issue: a reported zero is not evidence of zero relative variability. No general CV policy change is included in this correction.
-
-### Minimum, maximum, range
-
-\[
-\min(x),\quad \max(x),\quad \mathrm{Range}=\max(x)-\min(x)
-\]
-
----
-
-## Quartiles and IQR
-
-BESHStatNG computes quartiles using the **CDF method (SAS Method 5)**:
-
-1. Sort the data \(x_{(1)} \le \dots \le x_{(n)}\).
-2. For \(p \in \{0.25, 0.75\}\), compute the rank \(r = p\,n\).
-
-If \(r\) is an integer, the quartile is the mean of the values at ranks \(r\) and \(r+1\):
-
-\[
-Q_p = \frac{x_{(r)} + x_{(r+1)}}{2}
-\]
-
-If \(r\) is not an integer, let \(k=\mathrm{ceil}(r)\) (the smallest integer \(\ge r\)), and take:
-
-\[
-Q_p = x_{(k)}
-\]
-
-Then:
-
-\[
-Q_1 = Q_{0.25},\quad Q_3 = Q_{0.75},\quad \mathrm{IQR} = Q_3 - Q_1
-\]
-
-!!! tip "R and SAS comparison for quartiles"
-    BESHStatNG computes \(Q_1\) and \(Q_3\) using **SAS percentile definition 5** (often referred to as *CDF method / PCTLDEF=5*: empirical distribution function with averaging at discontinuities).
-    This rule is equivalent to **R** `quantile(x, probs = c(0.25, 0.5, 0.75), type = 2)` (the *averaged inverse empirical CDF*).
-
-    **Defaults differ:** R’s default is `type = 7` (linear interpolation with \(h = 1 + (n-1)p\)), so quartiles may not match unless you set `type = 2`.
-    In **SAS**, many procedures (for example `PROC UNIVARIATE`) default to `PCTLDEF=5`, but you can change the definition via `PCTLDEF=` (or `QNTLDEF=` in procedures that use that option).
-
----
-
-## Skewness and kurtosis
-
-BESHStatNG uses the **moment (population) definitions** based on central moments divided by \(n\):
-
-\[
-m_2 = \frac{1}{n}\sum_{i=1}^n (x_i-\bar{x})^2,
-\quad
-m_3 = \frac{1}{n}\sum_{i=1}^n (x_i-\bar{x})^3,
-\quad
-m_4 = \frac{1}{n}\sum_{i=1}^n (x_i-\bar{x})^4
-\]
-
-### Skewness
-
-\[
-\mathrm{Skewness} = \frac{m_3}{m_2^{3/2}}
-\]
-
-### Kurtosis (Pearson kurtosis)
-
-\[
-\mathrm{Kurtosis} = \frac{m_4}{m_2^{2}}
-\]
-
-!!! note "Kurtosis scale"
-    This is **Pearson kurtosis** (normal distribution has kurtosis \(=3\)). It is **not** “excess kurtosis” (which would be kurtosis \(-3\)).
-
----
-
-## Shapiro–Wilk normality test (optional)
-
-When enabled, BESHStatNG reports:
-
-- **Shapiro–Wilk \(W\)** statistic
-- **Two-sided p-value**
-
-The test is run only when \(n>3\) and \(n<5000\) (see `DescriptiveStat.compute()`).
-
-!!! note "R comparison"
-    R provides `shapiro.test(x)` (valid for sample sizes up to 5000). BESHStatNG retains the AS R94 W calculation and legacy labels. Direct normal-tail evaluation preserves representable tiny probabilities, including the retained n=4,999 case with independent R p approximately `9.6406770638211072e-37`. The descriptive/dialog gate remains `4 <= n < 5000`; Core supports `3 <= n <= 5000`. See [Normality Tests](normality-tests.md#1-shapirowilk-test-w).
-
-!!! note "Constant data and unavailable quantities"
-    A finite constant group retains every admitted observation. Mean, median, quartiles and extrema equal that value; range and IQR are zero. With at least two observations, sample variance, SD and SEM are zero, and CV is zero for a nonzero constant mean. Singleton sample variance, SD and SEM are unavailable. Standardized skewness/kurtosis and Shapiro–Wilk inference are unavailable for every constant sample, represented by the existing typed NaN convention rather than numeric zero or a normality decision. The table shape and labels remain stable. Full descriptive supplements retain independent groups instead of dereferencing a missing SW result. Native forms/output retesting remains owner pending.
-
----
-
-## Box and Whiskers plot (optional)
-
-When enabled, BESHStatNG generates a boxplot and an extra small summary table containing:
-
-- \(Q_1\), median, \(Q_3\)
-- number of **small outliers** and **big outliers**
-
-Outliers are detected using **Tukey’s 1.5×IQR rule** (implemented in `src/Graphics/BoxPlot.vb`).
-
-Lower threshold:
-
-\[
-Q_1 - 1.5\,\mathrm{IQR}
-\]
-
-Upper threshold:
-
-\[
-Q_3 + 1.5\,\mathrm{IQR}
-\]
-
-A value is counted as a **small outlier** (lower tail) if:
-
-\[
-x < Q_1 - 1.5\,\mathrm{IQR}
-\]
-
-A value is counted as a **big outlier** (upper tail) if:
-
-\[
-x > Q_3 + 1.5\,\mathrm{IQR}
-\]
-
-!!! note "Naming"
-    In the output table, **Outliers s** means *small (lower)* outliers and **Outliers big** means *upper* outliers.
-
----
-
-## Example (using `001Normality.csv`)
-
-You can reproduce the screenshots using the example dataset:
-
-- [001Normality.csv](../assets/data/001normality/001Normality.csv)
-
-**Steps**
-
-1. Open `001Normality.csv` in Excel.
-2. Select the two columns **Age** and **%Fat** (including the header row).
-3. Ribbon → **BESH Stat NG → Analyse → Assumptions → Descriptive Statistics**
-4. Choose **Group by Column** and select the data range.
-5. Enable:
-   - the desired statistics
-   - **Box and Whiskers Plot**
-   - **Shapiro–Wilk Test**
-6. Output to **New Worksheet** → **Compute**.
-
-**Interpretation (based on the example output)**
-
-- Both variables are summarized (mean, median, SD, quartiles, etc.).
-- The boxplot highlights potential outliers in **%Fat** (two lower-tail outliers are flagged in the “Outliers s” column).
-- Shapiro–Wilk p-values below 0.05 suggest evidence against normality for those variables in this small sample (interpret alongside plots and context).
-
-![Descriptive Statistics – Example output](../assets/images/005descriptive_statistics/005descriptive_statistics_results.png)
-
----
+For guarded output, select an empty existing-sheet anchor or a new worksheet. A fresh occupied-cell inspection requests overwrite consent. Changing input, options or destination retires old results/consent. Declining writes nothing; a partial/uncertain write requires manual inspection and must not be automatically retried.
 
 ## See also
 
 - [Box and Whiskers](box-and-whiskers.md)
 - [Normality Tests](normality-tests.md)
 - [Symmetry](symmetry.md)
-- [Home](../index.md)
+- [Implementation status](../implementation-status.md)

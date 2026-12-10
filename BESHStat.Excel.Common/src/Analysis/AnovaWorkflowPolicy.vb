@@ -386,6 +386,7 @@ Imports System.Threading
                                                 Optional cancellation As CancellationToken = Nothing) As AssumptionReportResult
             Dim tables As New List(Of AssumptionTableSpecification), issues As New List(Of SpreadsheetValidationIssue)
             Dim working = If(input Is Nothing, Nothing, input.Groups), failure As Exception = Nothing
+            Dim box As BoxPlotSeriesData = Nothing
             Dim stages As New List(Of AssumptionOutputStage)
             Try
                 If input Is Nothing OrElse options Is Nothing Then Throw New ArgumentException("Input and workflow options are required.")
@@ -399,8 +400,10 @@ Imports System.Threading
                     Dim kind = If(stage = AnovaWorkflowStage.Descriptive, AssumptionReportKind.Descriptive, AssumptionReportKind.Homogeneity)
                     'These are computational scratch vectors, possibly sorted by an earlier
                     'supplement. Original provenance remains on input, never on this scratch.
-                    Dim report = AssumptionReportPolicy.Build(New AssumptionReportInput(working, input.Names),
-                        New AssumptionReportOptions(kind, homogeneity:=options.Homogeneity), cancellation)
+                    Dim report = AssumptionReportPolicy.BuildWithPreparedBox(New AssumptionReportInput(working, input.Names),
+                        New AssumptionReportOptions(kind, homogeneity:=options.Homogeneity,
+                            boxSummary:=stage = AnovaWorkflowStage.Descriptive AndAlso options.BoxSummary AndAlso CanReuseBoxSummary(working, input.Groups)), cancellation, AddressOf CochranCPrepared.Prepare, input)
+                    If report.BoxPlot IsNot Nothing Then box = report.BoxPlot
                     working = report.LegacyWorkingGroups
                     issues.AddRange(report.Validation.Issues)
                     report.ThrowIfFailed()
@@ -411,7 +414,19 @@ Imports System.Threading
                 failure = ex : tables.Clear() : stages.Clear()
                 Issue(issues, If(TypeOf ex Is OperationCanceledException, "ANOVA_CANCELLED", "ANOVA_SUPPLEMENT_FAILURE"), ex.Message, "supplements")
             End Try
-            Return New AssumptionReportResult(tables, issues, stages, working, failure)
+            Return New AssumptionReportResult(tables, issues, stages, working, failure, Nothing, Nothing, Nothing, If(failure Is Nothing, box, Nothing))
+        End Function
+
+        Private Shared Function CanReuseBoxSummary(working As Double()(), original As Double()()) As Boolean
+            For g = 0 To original.Length - 1
+                'An earlier legacy homogeneity stage can reorder signed-zero ties.
+                'Retain the accepted independent box path in that exact case; reusing
+                'its later summary would change original box bits and coordinates.
+                If original(g).Any(Function(v) BitConverter.DoubleToInt64Bits(v) = Long.MinValue) AndAlso
+                   original(g).Any(Function(v) BitConverter.DoubleToInt64Bits(v) = 0L) AndAlso
+                   Not original(g).Select(Function(v) BitConverter.DoubleToInt64Bits(v)).SequenceEqual(working(g).Select(Function(v) BitConverter.DoubleToInt64Bits(v))) Then Return False
+            Next
+            Return True
         End Function
 
         Public Shared Function RunRepeated(matrix As Double(,), names As String(), options As RepeatedAnovaWorkflowOptions,

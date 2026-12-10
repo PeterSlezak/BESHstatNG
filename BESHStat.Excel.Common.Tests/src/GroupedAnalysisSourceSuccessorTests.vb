@@ -1,0 +1,59 @@
+Option Explicit On
+Option Strict On
+Imports System
+Imports System.IO
+Imports System.Linq
+Imports System.Text
+Imports System.Text.Json.Nodes
+Imports Microsoft.VisualStudio.TestTools.UnitTesting
+
+<TestClass>
+Public Class GroupedAnalysisSourceSuccessorTests
+    Private Shared Function Predecessor() As Byte()
+        Return GroupedAnalysisSourceLineage.ValidateRegistry(GroupedAnalysisSourceLineage.ReadManifest(), AddressOf GroupedAnalysisSourceLineage.ReadSnapshot)(GroupedAnalysisSourceLineage.ContractsPath)
+    End Function
+    <TestMethod>
+    Public Sub ExactDescriptiveEnumSuccessorRetainsEveryPredecessorStageAndOldContractByte()
+        Dim old = Predecessor()
+        Dim current = GroupedAnalysisSourceSuccessor.ValidateRegistry(GroupedAnalysisSourceSuccessor.ReadManifest(), AddressOf GroupedAnalysisSourceLineage.ReadSnapshot, old)
+        CollectionAssert.AreEqual(File.ReadAllBytes(Path.Combine(SpreadsheetTableReferenceFixture.SourceRoot(), GroupedAnalysisSourceLineage.ContractsPath)), current)
+        Assert.AreEqual(Encoding.UTF8.GetString(old).Replace("KruskalWallis = 2", "KruskalWallis = 2" & vbLf & "        DescriptiveStatistics = 3"), Encoding.UTF8.GetString(current))
+        Assert.IsFalse(GroupedAnalysisSourceLineage.MatchesSource(GroupedAnalysisSourceLineage.ContractsPath, "7c6ff02d9810d23e702ef07af8a6facc0d38920d97f58ea75971bbac180a5bae", old), "The authenticated old stage is no longer the current successor.")
+        For Each path In {GroupedAnalysisSourceLineage.AnovaPath, GroupedAnalysisSourceLineage.KruskalPath}
+            Dim snapshot = GroupedAnalysisSourceLineage.ValidateRegistry(GroupedAnalysisSourceLineage.ReadManifest(), AddressOf GroupedAnalysisSourceLineage.ReadSnapshot)(path)
+            Assert.AreSame(snapshot, GroupedAnalysisSourceSuccessor.Resolve(path, snapshot))
+        Next
+    End Sub
+    <DataTestMethod>
+    <DataRow("schema")> <DataRow("version")> <DataRow("classification")>
+    <DataRow("predecessor-manifest")> <DataRow("path")> <DataRow("predecessor-hash")>
+    <DataRow("successor-hash")> <DataRow("successor-stage")> <DataRow("snapshot-path")> <DataRow("extra-source")>
+    Public Sub ProspectiveEdgeRejectsUnknownOrCorruptedBindings(defect As String)
+        Dim root = JsonNode.Parse(Encoding.UTF8.GetString(GroupedAnalysisSourceSuccessor.ReadManifest())).AsObject(), row = root("entries")(0)
+        Select Case defect
+            Case "schema" : root("schema") = JsonValue.Create("unreviewed")
+            Case "version" : root("version") = JsonValue.Create(2)
+            Case "classification" : root("classification") = JsonValue.Create("GOLDEN")
+            Case "predecessor-manifest" : root("predecessor_manifest")("sha256") = JsonValue.Create(New String("0"c, 64))
+            Case "path" : row("path") = JsonValue.Create(GroupedAnalysisSourceLineage.AnovaPath)
+            Case "predecessor-hash" : row("predecessor_sha256") = JsonValue.Create(New String("0"c, 64))
+            Case "successor-hash" : row("successor_sha256") = JsonValue.Create(New String("0"c, 64))
+            Case "successor-stage" : row("successor_stage") = JsonValue.Create("unknown-successor")
+            Case "snapshot-path" : row("successor_snapshot") = JsonValue.Create("../outside.txt")
+            Case "extra-source" : root("entries").AsArray().Add(row.DeepClone())
+        End Select
+        Assert.ThrowsException(Of InvalidDataException)(Sub() GroupedAnalysisSourceSuccessor.ValidateRegistry(Encoding.UTF8.GetBytes(root.ToJsonString() & vbLf), AddressOf GroupedAnalysisSourceLineage.ReadSnapshot, Predecessor()))
+    End Sub
+    <TestMethod>
+    Public Sub ProspectiveSnapshotMutationAndWrongPredecessorAreRejectedIndependently()
+        Dim read As Func(Of String, Byte()) = Function(relative) GroupedAnalysisSourceLineage.ReadSnapshot(relative).Concat(New Byte() {10}).ToArray()
+        Assert.ThrowsException(Of InvalidDataException)(Sub() GroupedAnalysisSourceSuccessor.ValidateRegistry(GroupedAnalysisSourceSuccessor.ReadManifest(), read, Predecessor()))
+        Assert.ThrowsException(Of InvalidDataException)(Sub() GroupedAnalysisSourceSuccessor.ValidateRegistry(GroupedAnalysisSourceSuccessor.ReadManifest(), AddressOf GroupedAnalysisSourceLineage.ReadSnapshot, Predecessor().Concat(New Byte() {10}).ToArray()))
+    End Sub
+    <DataTestMethod>
+    <DataRow("../SpreadsheetAnalysisContracts.vb")>
+    <DataRow("BESHStat.Excel.Common/src/Analysis/OtherService.vb")>
+    Public Sub ProspectiveResolverRejectsUnlistedPaths(relative As String)
+        Assert.ThrowsException(Of InvalidDataException)(Sub() GroupedAnalysisSourceSuccessor.Resolve(relative, Predecessor()))
+    End Sub
+End Class

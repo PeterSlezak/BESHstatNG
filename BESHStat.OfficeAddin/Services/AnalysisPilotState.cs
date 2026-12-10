@@ -62,6 +62,10 @@ public sealed class AnalysisPilotState : IAsyncDisposable
         : result?.Faults.FirstOrDefault() is { } fault ? UserFaultMapper.FromAnalysisFault(fault) : null;
     public IReadOnlyList<OutputPlotArtifact> Plots => document?.Artifacts.OfType<OutputPlotArtifact>().ToArray() ?? [];
     internal OutputDocument? PreparedDocument => document;
+    public IReadOnlyList<OutputTableArtifact> ValueTables => draft.PreviewValues
+        ? document?.Artifacts.OfType<OutputTableArtifact>().ToArray() ?? [] : [];
+    public int MinimumGroups => constraints.MinimumGroups;
+    public int MinimumObservations => constraints.MinimumObservations;
     public int NonCellArtifacts => document?.Artifacts.Count(a => a is not OutputTableArtifact) ?? 0;
     public string Code { get; private set; } = "input.not-acquired";
     public string Guidance => RequiresRecovery ? RecoveryGuidance : Code switch {
@@ -103,7 +107,7 @@ public sealed class AnalysisPilotState : IAsyncDisposable
         }
     }
     public bool CanRun => !disposed && preferenceSession?.Applying != true && !RequiresRecovery && !Picking && !Busy && Supported;
-    public bool CanInspect => !disposed && preferenceSession?.Applying != true && !RequiresRecovery && !Picking && !Busy && Current && OutputDraftValid && document is not null && result?.Faults.Count == 0 && Supported;
+    public bool CanInspect => !disposed && preferenceSession?.Applying != true && !RequiresRecovery && !Picking && !Busy && Current && OutputDraftValid && document is not null && Tables.Count > 0 && result?.Faults.Count == 0 && Supported;
     private bool OutputDraftValid => Destination == SpreadsheetOutputDestination.NewWorksheet ||
         (Destination == SpreadsheetOutputDestination.CurrentWorksheet && OutputReference.IsValid);
     public bool CanWrite => CanInspect && plan is not null && intent is not null && Inspection is not null;
@@ -127,7 +131,7 @@ public sealed class AnalysisPilotState : IAsyncDisposable
         OfficePreferenceSession? preferenceSession = null, DiagnosticEmitter? diagnostics = null)
     {
         this.descriptor = descriptor; this.draft = draft; this.workbook = workbook; this.host = host;
-        this.constraints = constraints ?? new(); this.preferences = preferences ?? PreferenceSnapshot.Defaults();
+        this.constraints = constraints ?? draft.InputConstraints; this.preferences = preferences ?? PreferenceSnapshot.Defaults();
         this.preferenceSession = preferenceSession; diagnosticEmitter = diagnostics;
         preferenceRevision = preferenceSession?.Revision ?? 0;
         preferenceParticipation = preferenceSession?.Participate(() => !Busy && !Picking, RetirePreferencesAsync);
@@ -392,13 +396,13 @@ public sealed class AnalysisPilotState : IAsyncDisposable
         if (!Accept(version, token)) return;
         if (check?.Code != "workbook.ok") { Invalidate(); Code = Safe(check?.Code); return; }
         if (draft.ValidateInput() is { } optionError) { Code = optionError; return; }
-        var options = draft.Snapshot();
+        var options = draft.SnapshotForInput(Orientation, Header);
         runAlpha = options switch { OneWayAnovaAnalysisOptions a => a.Alpha, KruskalWallisAnalysisOptions k => k.Alpha, _ => draft.ValidatedAlpha };
-        runPortableErrors = options switch {
+        runPortableErrors = draft.UsePortableErrors || (options switch {
             OneWayAnovaAnalysisOptions a => a.IncludeDescriptive || a.IncludeBoxPlot || a.Homogeneity != HomogeneityMethods.None || a.Dunnett is not null || a.HsuMcb is not null || a.CochranC is not null,
             KruskalWallisAnalysisOptions k => k.IncludeDescriptive || k.IncludeBoxPlot || k.Homogeneity != HomogeneityMethods.None,
             _ => false
-        };
+        });
         SetStage(ExecutionStage.Analysis);
         await ReportAsync("diagnostic.stage.entered", "analysis");
         await Task.Yield(); // Render busy before synchronous Common computation, without claiming interruptibility.
@@ -425,7 +429,7 @@ public sealed class AnalysisPilotState : IAsyncDisposable
     {
         SetStage(ExecutionStage.Output);
         await ReportAsync("diagnostic.output.attempted", "output");
-        if (Picking || !Current || document is null || result?.Faults.Count != 0 || source is null) { Code = "input.preview-stale"; return; }
+        if (Picking || !Current || document is null || Tables.Count == 0 || result?.Faults.Count != 0 || source is null) { Code = "input.preview-stale"; return; }
         if (!OutputDraftValid) { Code = "output.rejected"; return; }
         ClearOutput();
         var check = await host.CheckSourceAsync(sourceToken!, token);

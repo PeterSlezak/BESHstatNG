@@ -149,7 +149,15 @@ Imports System.Linq
                 New TypedAnalysisHandler(Of GroupedNumericData, KruskalWallisAnalysisOptions, KruskalWallisApplicationResult)(
                     AnalysisIds.KruskalWallis,
                     Function(input, options) KruskalWallisApplicationService.Run(input, options),
-                    AddressOf WrapKruskalWallis)
+                    AddressOf WrapKruskalWallis),
+                New TypedAnalysisHandler(Of SpreadsheetRangeData, DescriptiveStatisticsAnalysisOptions, DescriptiveStatisticsApplicationResult)(
+                    AnalysisIds.DescriptiveStatistics,
+                    Function(input, options) DescriptiveStatisticsApplicationService.Run(input, options),
+                    AddressOf WrapDescriptive),
+                New TypedAnalysisHandler(Of GroupedNumericData, DescriptiveStatisticsAnalysisOptions, DescriptiveStatisticsApplicationResult)(
+                    AnalysisIds.DescriptiveStatistics,
+                    Function(input, options) DescriptiveStatisticsApplicationService.Run(input, options),
+                    AddressOf WrapDescriptive)
             }
             ValidateRegistrations(AnalysisCatalog.All, handlers)
             Return Array.AsReadOnly(handlers)
@@ -193,6 +201,11 @@ Imports System.Linq
                 {AnalysisMetricNames.TieCorrectedPValue, detail.TieCorrectedPValue}
             }
             Return New SpreadsheetAnalysisResult(SpreadsheetAnalysisKind.KruskalWallis, detail.Tables, metrics, detail, SupplementaryWarnings(detail.Supplements))
+        End Function
+
+        Private Shared Function WrapDescriptive(detail As DescriptiveStatisticsApplicationResult) As SpreadsheetAnalysisResult
+            Return New SpreadsheetAnalysisResult(SpreadsheetAnalysisKind.DescriptiveStatistics,
+                detail.Tables.Select(Function(t) t.Model).ToList(), New Dictionary(Of String, Double)(StringComparer.Ordinal), detail, detail.Warnings)
         End Function
 
         Private Shared Function SupplementaryWarnings(supplements As GroupedAnalysisSupplementaryResult) As IEnumerable(Of AnalysisWarning)

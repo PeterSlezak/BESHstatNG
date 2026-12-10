@@ -1,0 +1,21 @@
+{
+  "schema": "beshstat.test.grouped-analysis-prospective-successor",
+  "version": 1,
+  "classification": "SOURCE_IDENTITY_ONLY_NOT_SCIENTIFIC_GOLDEN",
+  "predecessor_manifest": {
+    "path": "BESHStat.Excel.Common.Tests/TestData/SourceProvenance/GroupedAnalysis/lineage.v1.json",
+    "sha256": "3d7e0569647529301495f6acf9871e96b89f23e9d877bcd236b29f5f85ce4552"
+  },
+  "entries": [
+    {
+      "path": "BESHStat.Excel.Common/src/Analysis/SpreadsheetAnalysisContracts.vb",
+      "predecessor_stage": "corrected-successor",
+      "predecessor_sha256": "1a325a04adf72d1909429e23806b9d7b9d4096e82128e6ede1a7b3f147437edf",
+      "successor_stage": "descriptive-enum-successor",
+      "successor_sha256": "5d358a2ad7c16b6cbc8b1b472dbe72fd0ff61f2e82d9efe1607e53e39e4cbbb3",
+      "successor_snapshot": "BESHStat.Excel.Common.Tests/TestData/SourceProvenance/GroupedAnalysis/SpreadsheetAnalysisContracts.descriptive-successor.txt",
+      "successor_bytes": 9586,
+      "authorized_change": "Append DescriptiveStatistics = 3; old enum values, contracts and all substantive statistical assertions retained."
+    }
+  ]
+}

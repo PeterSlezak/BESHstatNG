@@ -32,7 +32,8 @@ internal static class GroupedInput
         var view = new PhysicalInputView(sources); var input = view.ParserInput;
         var parsed = GroupedNumericRangeParser.ParseWithDiagnostics(input, new() {
             Orientation = policy.Orientation, Header = policy.Header, CategoryColumnIndex = 0, ValueColumnIndex = 1,
-            MinimumObservationsPerGroup = policy.Constraints.MinimumObservations });
+            MinimumObservationsPerGroup = policy.Constraints.MinimumObservations,
+            MinimumGroups = Math.Min(2, policy.Constraints.MinimumGroups) });
         var issues = parsed.Validation.Issues.Select(i => view.Issue(i.Code, i.FieldPath, i.SelectedRow, i.SelectedColumn)).ToList();
         var extra = new List<InputIssue>();
         if (policy.Header == SpreadsheetHeaderMode.Required && input.Rows.Count > 0 && input.Rows.All(r => r is not null && r.Count == input.ColumnCount))

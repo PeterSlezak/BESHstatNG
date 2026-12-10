@@ -14,6 +14,7 @@ Imports System.Collections.Generic
     Public Enum SpreadsheetAnalysisKind
         OneWayAnova = 1
         KruskalWallis = 2
+        DescriptiveStatistics = 3
     End Enum
 
     ''' <summary>

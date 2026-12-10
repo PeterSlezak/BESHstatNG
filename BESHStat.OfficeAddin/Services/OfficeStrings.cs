@@ -45,6 +45,7 @@ public sealed class OfficeStrings : IDisposable
     public void Dispose() { disposed = true; preferences.Changed -= ApplyLanguage; Changed = null; }
     public string ActionMessage(string code) => this[code switch {
         "analysis.completed" => "ResultReady",
+        "options.descriptive-no-output" => "DescriptiveSelectOutput",
         "options.mcp-alpha-domain" => "SupplementaryAlphaInvalid",
         "options.dunnett-control-stale" or "options.hsu-direction-invalid" => "OptionsInvalid",
         "user.cancelled" or "output.cancelled" => "Cancelled",

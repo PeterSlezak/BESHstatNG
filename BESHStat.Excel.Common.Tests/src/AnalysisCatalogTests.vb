@@ -17,12 +17,14 @@ Public Class AnalysisCatalogTests
     Public Sub Catalog_ExposesExactlyTwoStableUniquePublishedIds()
         Assert.AreEqual("anova.oneway", AnalysisIds.OneWayAnova)
         Assert.AreEqual("nonparametric.kruskal-wallis", AnalysisIds.KruskalWallis)
-        Assert.AreEqual(2, AnalysisCatalog.All.Count)
-        Assert.AreEqual(2, AnalysisCatalog.All.Select(Function(d) d.Id).Distinct(StringComparer.Ordinal).Count())
-        Assert.AreEqual(2, AnalysisCatalog.All.Select(Function(d) d.LegacyKind.Value).Distinct().Count())
+        Assert.AreEqual("descriptive.statistics", AnalysisIds.DescriptiveStatistics)
+        CollectionAssert.AreEqual(New String() {AnalysisIds.OneWayAnova, AnalysisIds.KruskalWallis}, AnalysisCatalog.All.Take(2).Select(Function(d) d.Id).ToArray())
+        Assert.AreEqual(3, AnalysisCatalog.All.Count)
+        Assert.AreEqual(3, AnalysisCatalog.All.Select(Function(d) d.Id).Distinct(StringComparer.Ordinal).Count())
+        Assert.AreEqual(3, AnalysisCatalog.All.Select(Function(d) d.LegacyKind.Value).Distinct().Count())
         AnalysisCatalog.ValidateDescriptors(AnalysisCatalog.All)
         CollectionAssert.AreEqual(
-            New String() {AnalysisIds.OneWayAnova, AnalysisIds.KruskalWallis},
+            New String() {AnalysisIds.OneWayAnova, AnalysisIds.KruskalWallis, AnalysisIds.DescriptiveStatistics},
             AnalysisCatalog.All.Select(Function(d) d.Id).ToArray())
     End Sub
 
@@ -30,6 +32,7 @@ Public Class AnalysisCatalogTests
     Public Sub Catalog_RoundTripsLegacyEnums_AndRejectsUnknownKeys()
         Assert.AreEqual(1, CInt(SpreadsheetAnalysisKind.OneWayAnova))
         Assert.AreEqual(2, CInt(SpreadsheetAnalysisKind.KruskalWallis))
+        Assert.AreEqual(3, CInt(SpreadsheetAnalysisKind.DescriptiveStatistics))
 
         For Each descriptor As IAnalysisDescriptor In AnalysisCatalog.All
             Assert.IsTrue(descriptor.LegacyKind.HasValue)

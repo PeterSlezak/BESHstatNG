@@ -236,9 +236,9 @@
                         <bt:Image size="80" resid="Icon.80" />
                       </Icon>
                       <Action xsi:type="ExecuteFunction">
-                        <FunctionName>BeshUnavailable</FunctionName>
+                        <FunctionName>BeshDescriptive</FunctionName>
                       </Action>
-                      <Enabled>false</Enabled>
+                      <Enabled>true</Enabled>
                     </Item>
                   </Items>
                 </Control>
@@ -1637,7 +1637,7 @@
         <bt:String id="M2.Title" DefaultValue="Homogeneity of Variance" />
         <bt:String id="M3.Label" DefaultValue="Symmetry (not yet available)" />
         <bt:String id="M3.Title" DefaultValue="Symmetry" />
-        <bt:String id="M4.Label" DefaultValue="Descriptive Statistics (not yet available)" />
+        <bt:String id="M4.Label" DefaultValue="Descriptive Statistics" />
         <bt:String id="M4.Title" DefaultValue="Descriptive Statistics" />
         <bt:String id="C1.Label" DefaultValue="Graphics" />
         <bt:String id="C1.Title" DefaultValue="Graphics" />
@@ -1820,13 +1820,13 @@
         <bt:String id="U2.Tip" DefaultValue="Open options in this BESHStatNG pane." />
         <bt:String id="U3.Tip" DefaultValue="Open diagnostics in this BESHStatNG pane." />
         <bt:String id="U4.Tip" DefaultValue="Chart export is not implemented in Office." />
-        <bt:String id="C0.Tip" DefaultValue="Only ANOVA and Kruskal-Wallis have Office editors. Other entries are disabled." />
+        <bt:String id="C0.Tip" DefaultValue="ANOVA, Kruskal-Wallis and Descriptive Statistics have Office editors. Other entries are disabled." />
         <bt:String id="M0.Tip" DefaultValue="Not yet available in Office. The specification builder is read-only, not a fitted method." />
         <bt:String id="M1.Tip" DefaultValue="Not yet available in Office. The specification builder is read-only, not a fitted method." />
         <bt:String id="M2.Tip" DefaultValue="Not yet available in Office. The specification builder is read-only, not a fitted method." />
         <bt:String id="M3.Tip" DefaultValue="Not yet available in Office. The specification builder is read-only, not a fitted method." />
-        <bt:String id="M4.Tip" DefaultValue="Not yet available in Office. The specification builder is read-only, not a fitted method." />
-        <bt:String id="C1.Tip" DefaultValue="Only ANOVA and Kruskal-Wallis have Office editors. Other entries are disabled." />
+        <bt:String id="M4.Tip" DefaultValue="Open the supported editor; no automatic calculation." />
+        <bt:String id="C1.Tip" DefaultValue="ANOVA, Kruskal-Wallis and Descriptive Statistics have Office editors. Other entries are disabled." />
         <bt:String id="M5.Tip" DefaultValue="Not yet available in Office. The specification builder is read-only, not a fitted method." />
         <bt:String id="M6.Tip" DefaultValue="Not yet available in Office. The specification builder is read-only, not a fitted method." />
         <bt:String id="M7.Tip" DefaultValue="Not yet available in Office. The specification builder is read-only, not a fitted method." />
@@ -1844,13 +1844,13 @@
         <bt:String id="M19.Tip" DefaultValue="Not yet available in Office. The specification builder is read-only, not a fitted method." />
         <bt:String id="M20.Tip" DefaultValue="Not yet available in Office. The specification builder is read-only, not a fitted method." />
         <bt:String id="M21.Tip" DefaultValue="Not yet available in Office. The specification builder is read-only, not a fitted method." />
-        <bt:String id="C2.Tip" DefaultValue="Only ANOVA and Kruskal-Wallis have Office editors. Other entries are disabled." />
+        <bt:String id="C2.Tip" DefaultValue="ANOVA, Kruskal-Wallis and Descriptive Statistics have Office editors. Other entries are disabled." />
         <bt:String id="M22.Tip" DefaultValue="Not yet available in Office. The specification builder is read-only, not a fitted method." />
         <bt:String id="M23.Tip" DefaultValue="Not yet available in Office. The specification builder is read-only, not a fitted method." />
         <bt:String id="M24.Tip" DefaultValue="Open the supported editor; no automatic calculation." />
         <bt:String id="M25.Tip" DefaultValue="Not yet available in Office. The specification builder is read-only, not a fitted method." />
         <bt:String id="M26.Tip" DefaultValue="Not yet available in Office. The specification builder is read-only, not a fitted method." />
-        <bt:String id="C3.Tip" DefaultValue="Only ANOVA and Kruskal-Wallis have Office editors. Other entries are disabled." />
+        <bt:String id="C3.Tip" DefaultValue="ANOVA, Kruskal-Wallis and Descriptive Statistics have Office editors. Other entries are disabled." />
         <bt:String id="M27.Tip" DefaultValue="Not yet available in Office. The specification builder is read-only, not a fitted method." />
         <bt:String id="M28.Tip" DefaultValue="Not yet available in Office. The specification builder is read-only, not a fitted method." />
         <bt:String id="M29.Tip" DefaultValue="Open the supported editor; no automatic calculation." />
@@ -1860,17 +1860,17 @@
         <bt:String id="M33.Tip" DefaultValue="Not yet available in Office. The specification builder is read-only, not a fitted method." />
         <bt:String id="M34.Tip" DefaultValue="Not yet available in Office. The specification builder is read-only, not a fitted method." />
         <bt:String id="M35.Tip" DefaultValue="Not yet available in Office. The specification builder is read-only, not a fitted method." />
-        <bt:String id="C4.Tip" DefaultValue="Only ANOVA and Kruskal-Wallis have Office editors. Other entries are disabled." />
+        <bt:String id="C4.Tip" DefaultValue="ANOVA, Kruskal-Wallis and Descriptive Statistics have Office editors. Other entries are disabled." />
         <bt:String id="M36.Tip" DefaultValue="Not yet available in Office. The specification builder is read-only, not a fitted method." />
         <bt:String id="M37.Tip" DefaultValue="Not yet available in Office. The specification builder is read-only, not a fitted method." />
         <bt:String id="M38.Tip" DefaultValue="Not yet available in Office. The specification builder is read-only, not a fitted method." />
         <bt:String id="M39.Tip" DefaultValue="Not yet available in Office. The specification builder is read-only, not a fitted method." />
         <bt:String id="M40.Tip" DefaultValue="Not yet available in Office. The specification builder is read-only, not a fitted method." />
-        <bt:String id="C5.Tip" DefaultValue="Only ANOVA and Kruskal-Wallis have Office editors. Other entries are disabled." />
+        <bt:String id="C5.Tip" DefaultValue="ANOVA, Kruskal-Wallis and Descriptive Statistics have Office editors. Other entries are disabled." />
         <bt:String id="M41.Tip" DefaultValue="Not yet available in Office. The specification builder is read-only, not a fitted method." />
         <bt:String id="M42.Tip" DefaultValue="Not yet available in Office. The specification builder is read-only, not a fitted method." />
         <bt:String id="M43.Tip" DefaultValue="Not yet available in Office. The specification builder is read-only, not a fitted method." />
-        <bt:String id="C6.Tip" DefaultValue="Only ANOVA and Kruskal-Wallis have Office editors. Other entries are disabled." />
+        <bt:String id="C6.Tip" DefaultValue="ANOVA, Kruskal-Wallis and Descriptive Statistics have Office editors. Other entries are disabled." />
         <bt:String id="M44.Tip" DefaultValue="Not yet available in Office. The specification builder is read-only, not a fitted method." />
         <bt:String id="M45.Tip" DefaultValue="Not yet available in Office. The specification builder is read-only, not a fitted method." />
         <bt:String id="M46.Tip" DefaultValue="Not yet available in Office. The specification builder is read-only, not a fitted method." />
@@ -1881,7 +1881,7 @@
         <bt:String id="M51.Tip" DefaultValue="Not yet available in Office. The specification builder is read-only, not a fitted method." />
         <bt:String id="M52.Tip" DefaultValue="Not yet available in Office. The specification builder is read-only, not a fitted method." />
         <bt:String id="M53.Tip" DefaultValue="Not yet available in Office. The specification builder is read-only, not a fitted method." />
-        <bt:String id="C7.Tip" DefaultValue="Only ANOVA and Kruskal-Wallis have Office editors. Other entries are disabled." />
+        <bt:String id="C7.Tip" DefaultValue="ANOVA, Kruskal-Wallis and Descriptive Statistics have Office editors. Other entries are disabled." />
         <bt:String id="M54.Tip" DefaultValue="Not yet available in Office. The specification builder is read-only, not a fitted method." />
         <bt:String id="M55.Tip" DefaultValue="Not yet available in Office. The specification builder is read-only, not a fitted method." />
         <bt:String id="M56.Tip" DefaultValue="Not yet available in Office. The specification builder is read-only, not a fitted method." />
@@ -1890,7 +1890,7 @@
         <bt:String id="M59.Tip" DefaultValue="Not yet available in Office. The specification builder is read-only, not a fitted method." />
         <bt:String id="M60.Tip" DefaultValue="Not yet available in Office. The specification builder is read-only, not a fitted method." />
         <bt:String id="M61.Tip" DefaultValue="Not yet available in Office. The specification builder is read-only, not a fitted method." />
-        <bt:String id="C8.Tip" DefaultValue="Only ANOVA and Kruskal-Wallis have Office editors. Other entries are disabled." />
+        <bt:String id="C8.Tip" DefaultValue="ANOVA, Kruskal-Wallis and Descriptive Statistics have Office editors. Other entries are disabled." />
         <bt:String id="M62.Tip" DefaultValue="Not yet available in Office. The specification builder is read-only, not a fitted method." />
         <bt:String id="M63.Tip" DefaultValue="Not yet available in Office. The specification builder is read-only, not a fitted method." />
         <bt:String id="M64.Tip" DefaultValue="Not yet available in Office. The specification builder is read-only, not a fitted method." />
@@ -1899,16 +1899,16 @@
         <bt:String id="M67.Tip" DefaultValue="Not yet available in Office. The specification builder is read-only, not a fitted method." />
         <bt:String id="M68.Tip" DefaultValue="Not yet available in Office. The specification builder is read-only, not a fitted method." />
         <bt:String id="M69.Tip" DefaultValue="Not yet available in Office. The specification builder is read-only, not a fitted method." />
-        <bt:String id="C9.Tip" DefaultValue="Only ANOVA and Kruskal-Wallis have Office editors. Other entries are disabled." />
+        <bt:String id="C9.Tip" DefaultValue="ANOVA, Kruskal-Wallis and Descriptive Statistics have Office editors. Other entries are disabled." />
         <bt:String id="M70.Tip" DefaultValue="Not yet available in Office. The specification builder is read-only, not a fitted method." />
         <bt:String id="M71.Tip" DefaultValue="Not yet available in Office. The specification builder is read-only, not a fitted method." />
         <bt:String id="M72.Tip" DefaultValue="Not yet available in Office. The specification builder is read-only, not a fitted method." />
         <bt:String id="M73.Tip" DefaultValue="Not yet available in Office. The specification builder is read-only, not a fitted method." />
         <bt:String id="M74.Tip" DefaultValue="Not yet available in Office. The specification builder is read-only, not a fitted method." />
         <bt:String id="M75.Tip" DefaultValue="Not yet available in Office. The specification builder is read-only, not a fitted method." />
-        <bt:String id="C10.Tip" DefaultValue="Only ANOVA and Kruskal-Wallis have Office editors. Other entries are disabled." />
+        <bt:String id="C10.Tip" DefaultValue="ANOVA, Kruskal-Wallis and Descriptive Statistics have Office editors. Other entries are disabled." />
         <bt:String id="M76.Tip" DefaultValue="Not yet available in Office. The specification builder is read-only, not a fitted method." />
-        <bt:String id="C11.Tip" DefaultValue="Only ANOVA and Kruskal-Wallis have Office editors. Other entries are disabled." />
+        <bt:String id="C11.Tip" DefaultValue="ANOVA, Kruskal-Wallis and Descriptive Statistics have Office editors. Other entries are disabled." />
         <bt:String id="M77.Tip" DefaultValue="Not yet available in Office. The specification builder is read-only, not a fitted method." />
         <bt:String id="M78.Tip" DefaultValue="Not yet available in Office. The specification builder is read-only, not a fitted method." />
       </bt:LongStrings>
