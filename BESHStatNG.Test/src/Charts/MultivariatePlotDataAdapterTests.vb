@@ -125,24 +125,27 @@ Public Class MultivariatePlotDataAdapterTests
         Dim n = data.GetLength(0), p = data.GetLength(1), expected(n - 1, p - 1) As Double
         Dim scaled = XyzAndScatterGeometryCompatibilityTests.Field(Of Double(,))(actual, "ScaledData")
         For j = 0 To p - 1
-            Dim column = Enumerable.Range(0, n).Select(Function(i) data(i, j)).ToArray(), minimum = column.Min(), span = column.Max() - minimum
+            Dim jj As Integer = j
+            Dim column = Enumerable.Range(0, n).Select(Function(i) data(i, jj)).ToArray(), minimum = column.Min(), span = column.Max() - minimum
             For i = 0 To n - 1
                 expected(i, j) = j / CDbl(p) + margin / p + (data(i, j) - minimum) / span * (1 - 2 * margin) / p
-                Assert.AreEqual(expected(i, j), scaled(i, j), 2.0E-12, "Independent affine normalization preserves row/variable identity")
+                Assert.AreEqual(expected(i, j), scaled(i, j), 0.000000000002, "Independent affine normalization preserves row/variable identity")
             Next
         Next
         If Not regression Then Return
         Dim xs = XyzAndScatterGeometryCompatibilityTests.Field(Of Double())(actual, "x_regline"), ys = XyzAndScatterGeometryCompatibilityTests.Field(Of Double())(actual, "y_regline"), index = 0
         For i = 0 To p - 1
+            Dim ii As Integer = i
             For j = 0 To p - 1
+                Dim jj As Integer = j
                 If i = j Then Continue For
-                Dim meanX = Enumerable.Range(0, n).Average(Function(r) expected(r, i)), meanY = Enumerable.Range(0, n).Average(Function(r) expected(r, j))
-                Dim cross = Enumerable.Range(0, n).Sum(Function(r) (expected(r, i) - meanX) * (expected(r, j) - meanY))
-                Dim variance = Enumerable.Range(0, n).Sum(Function(r) (expected(r, i) - meanX) ^ 2)
+                Dim meanX = Enumerable.Range(0, n).Average(Function(r) expected(r, ii)), meanY = Enumerable.Range(0, n).Average(Function(r) expected(r, jj))
+                Dim cross = Enumerable.Range(0, n).Sum(Function(r) (expected(r, ii) - meanX) * (expected(r, jj) - meanY))
+                Dim variance = Enumerable.Range(0, n).Sum(Function(r) (expected(r, ii) - meanX) ^ 2)
                 Dim slope = cross / variance, intercept = meanY - slope * meanX
                 For Each x In New Double() {(i + margin) / p, (i + 1 - margin) / p}
-                    Assert.AreEqual(x, xs(index), 2.0E-12)
-                    Assert.AreEqual(intercept + slope * x, ys(index), 2.0E-12)
+                    Assert.AreEqual(x, xs(index), 0.000000000002)
+                    Assert.AreEqual(intercept + slope * x, ys(index), 0.000000000002)
                     index += 1
                 Next
                 Assert.AreEqual(-100.0, xs(index)) : Assert.AreEqual(-100.0, ys(index)) : index += 1

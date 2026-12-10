@@ -31,10 +31,11 @@ For i=0 To 151
             For group = 0 To 3
                 Dim ingroup As Integer = group
                 Dim data = SurvivalAndControlChartGeometryCases.KM(i)
+                Dim ii As Integer = i
                 Dim expected = Result(Function()
                                           Try
                                               Dim captured = DirectCast(old.Invoke(Nothing, New Object() {data, ingroup}), Object())
-                                              If role >= 2 AndAlso i Mod 19 = 9 Then
+                                              If role >= 2 AndAlso ii Mod 19 = 9 Then
                                                   Dim oldX = DirectCast(captured(0), Double()), oldY = DirectCast(captured(1), Double())
                                                   If oldX.Length <> oldY.Length Then
                                                       'Only the extra input-time fixture had an unwritten X
