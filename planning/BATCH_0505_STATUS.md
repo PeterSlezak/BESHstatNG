@@ -1,0 +1,9 @@
+# 05.05 software-owner review
+
+IMPLEMENTED / REVIEW_PENDING. No acceptance/integration is claimed. Entry main1880eca3f7af09c5da5225e6770f88bdd0535ff4/tree1117a526b9850b3a58b3f5547045e10dc41da96a authenticates accepted05.04; accepted progress4/31Phase05,130/239overall. Projected5/31,131/239 only after separate acceptance/integration. Dependencies01.06,04.04 unchanged; all239identities/305historical occurrences preserved.
+
+Common immutable blocked/subject admission, sparse masks/source mapping and mapping-aware repeated-ANOVA/Friedman reports are implemented. Native preparation is minimally routed; Office production subject/visit state exposes a current-preview-only read-only bridge. No new statistical engine, public ID/handler, wire schema, renderer or future-method Run/Write activation. Existing five IDs/ten signatures remain exact.
+
+Definitive current-profile evidence, actual counts/commands, compiler/source identity, protected continuity, failed-attempt dispositions and full patch replay are delivered privately under .beshstat-review/05.05/run-20261211. Existing29394identities/29261passes/133retainedfailures are the accepted comparable baseline; actual additions are reported from raw final TRXs, never fabricated. Current437 exact successor accepted; original historical profile/51reference-only recoveries remain separately preserved. No new historical campaign or reference rebaseline.
+
+Retain04A D1–D14,05.01 D1–D7,05.02 D1–D5,05.03 D1–D2 and05.04 accepted limitations in distinct namespaces. Phase04A closed86/88verified with48/74administrative closure. CV zero-mean NOT SCIENTIFICALLY ENDORSED, inherited ANOVA/KW,TOST,MWnormal0/HL,GEE/NB2/regression/survival/mixed and historicalPythonNOT_PASS/OPEN_EVIDENCE remain untouched. Native Excel-DNA/production Office/Excel Online in Edge/browser-WASM NOT_RUN;Mac UNOBSERVED;no release certification.

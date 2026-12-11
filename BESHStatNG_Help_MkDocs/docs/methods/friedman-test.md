@@ -1,5 +1,7 @@
 # Friedman Test
 
+The existing native preparation now consumes the shared immutable blocked-input/report boundary under review. Wide complete-case behavior, report labels/numerics/options and native rendering remain unchanged. Long typed subjects retain per-measurement physical sources through the mapping-aware Common seam. This foundation does **not** activate this method in production Office. See [blocked/subject input contract](../implementation-notes.md#blockedsubject-preparation-boundary). Current native/Office/browser execution NOT_RUN;Mac UNOBSERVED. Historical screenshots/findings below remain historical.
+
 **Includes:** Friedman test (T1 chi-square, T2 Iman–Davenport F), Mean Rank and Sum Rank table, Conover and Dunn comparisons, separate classical Nemenyi critical difference and all-pairs table, optional CD diagram and mean-rank plot, Descriptive stats (optional), Box and Whiskers plot (optional).
 **Purpose:** Nonparametric repeated-measures alternative to one-way repeated-measures ANOVA.
 

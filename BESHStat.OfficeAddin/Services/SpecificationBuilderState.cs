@@ -87,6 +87,23 @@ public sealed class SpecificationBuilderState : IAsyncDisposable
         return Schedule(false);
     }
     public Task PreviewAsync()=>CanPreview?Schedule(true):Task.CompletedTask;
+    /// <summary>Read-only future-consumer bridge over the current verified subject/visit capture.
+    /// No analysis registration, output permission or write plan is created.</summary>
+    public SpreadsheetTypedParseResult<BlockedSubjectPreparation> PrepareBlockedInput(
+        BlockedSubjectOptions policy, IReadOnlyList<SpreadsheetCategoryValue>? subjectOrder = null,
+        IReadOnlyList<SpreadsheetCategoryValue>? visitOrder = null, CancellationToken cancellation = default)
+    {
+        cancellation.ThrowIfCancellationRequested();
+        if (disposed || Busy || RequiresRecovery || preferences?.Applying == true || source is null ||
+            Status != SpecificationStatus.Ready || Preview?.Valid != true || Draft.Family != SpecificationFamily.Repeated)
+            throw new InvalidOperationException("A current verified subject/visit preview is required.");
+        var version = generation; var revision = Draft.Revision;
+        var prepared = BlockedSubjectCompilation.Compile(source, Draft, policy, subjectOrder, visitOrder, cancellation);
+        cancellation.ThrowIfCancellationRequested();
+        if (version != generation || revision != Draft.Revision || Status != SpecificationStatus.Ready)
+            throw new InvalidOperationException("The subject/visit capture was retired.");
+        return prepared;
+    }
     public void DocumentChanged()
     {
         if(disposed)return;

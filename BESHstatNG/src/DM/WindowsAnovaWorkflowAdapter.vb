@@ -82,8 +82,16 @@ Public NotInheritable Class WindowsAnovaWorkflowAdapter
 
     Public Shared Function Repeated(data As MultiGroupsPairedData, options As RepeatedAnovaWorkflowOptions,
                                     Optional cancellation As CancellationToken = Nothing) As WindowsPreparedAnovaReport
-        Dim result = AnovaWorkflowPolicy.RunRepeated(If(data Is Nothing, Nothing, data.X), If(data Is Nothing, Nothing, data.varNames),
-            options, WindowsPairedInputAdapter.GetBlockEvidence(data), cancellation)
+        cancellation.ThrowIfCancellationRequested()
+        Dim evidence = WindowsPairedInputAdapter.GetBlockEvidence(data)
+        Dim input As BlockedSubjectPreparation
+        Try
+            input = BlockedSubjectInputAdapter.FromComplete(If(data Is Nothing, Nothing, data.X), If(data Is Nothing, Nothing, data.varNames), evidence)
+        Catch ex As ArgumentException When evidence IsNot Nothing
+            ' Preserve the existing native validation exception boundary for stale acquired data.
+            Throw New SpreadsheetInputValidationException(New SpreadsheetValidationReport({New SpreadsheetValidationIssue("ANOVA_SOURCE_MAP", SpreadsheetValidationSeverity.Error, ex.Message, "sources")}))
+        End Try
+        Dim result = BlockedSubjectReportPolicy.Repeated(input, options, cancellation).Report
         If data IsNot Nothing AndAlso result.LegacyWorkingMatrix IsNot Nothing Then Array.Copy(result.LegacyWorkingMatrix, data.X, data.X.Length)
         result.ThrowIfFailed()
         Dim tables = result.ToLegacyTables(), box As graphics.BoxPlot = Nothing

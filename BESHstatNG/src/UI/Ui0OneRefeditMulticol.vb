@@ -1,4 +1,4 @@
-﻿Option Explicit On
+Option Explicit On
 Imports BESHStatNG.Core
 Imports BESHStatNG.Core.Agreement
 Imports BESHStatNG.Core.DataManagement
@@ -808,7 +808,8 @@ Public Class Ui0OneRefeditMulticol
     End Sub
 
     Friend Shared Function CreateFriedmanPreparation(data As MultiGroupsPairedData, alpha As Double, options As FriedmanPlotOptions) As FriedmanPreparation
-        Return FriedmanReportPolicy.Prepare(data.X, data.varNames, alpha, options)
+        Dim input = BlockedSubjectInputAdapter.FromComplete(data.X, data.varNames, WindowsPairedInputAdapter.GetBlockEvidence(data))
+        Return BlockedSubjectReportPolicy.Friedman(input, alpha, options).Report
     End Function
 
     Friend Shared Function PrepareFriedmanBox(data As MultiGroupsPairedData) As graphics.BoxPlot

@@ -1057,4 +1057,6 @@
   <ItemGroup><Compile Include="src\IndependentMeanWindowsTests.vb" /></ItemGroup>
   <ItemGroup><Compile Include="..\BESHStat.Excel.Common.Tests\src\MannWhitneyWorkflowTests.vb"><Link>PortableCommon\MannWhitneyWorkflowTests.vb</Link></Compile><Content Include="..\BESHStat.Excel.Common.Tests\TestData\MannWhitneyReferences\*"><Link>TestData\MannWhitneyReferences\%(Filename)%(Extension)</Link><CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory></Content></ItemGroup>
   <ItemGroup><Compile Include="..\BESHStat.Excel.Common.Tests\src\MannWhitneyAdmissionTests.vb"><Link>PortableCommon\MannWhitneyAdmissionTests.vb</Link></Compile></ItemGroup>
+  <ItemGroup><Compile Include="..\BESHStat.Excel.Common.Tests\src\BlockedSubjectPreparationTests.vb"><Link>PortableCommon\BlockedSubjectPreparationTests.vb</Link></Compile></ItemGroup>
+  <ItemGroup><Compile Include="src\BlockedSubjectWindowsTests.vb" /></ItemGroup>
 </Project>

@@ -432,6 +432,18 @@ Imports System.Threading
         Public Shared Function RunRepeated(matrix As Double(,), names As String(), options As RepeatedAnovaWorkflowOptions,
                                            Optional sources As SpreadsheetNumericBlocks = Nothing,
                                            Optional cancellation As CancellationToken = Nothing) As AnovaModelReportResult
+            Return RunRepeatedCore(matrix, names, options, sources, cancellation, False)
+        End Function
+
+        Friend Shared Function RunMappedRepeated(input As BlockedSubjectPreparation, options As RepeatedAnovaWorkflowOptions,
+                                                  cancellation As CancellationToken) As AnovaModelReportResult
+            cancellation.ThrowIfCancellationRequested()
+            Return RunRepeatedCore(input.CompleteMatrix(), input.TreatmentNames.ToArray(), options, input.WideSources, cancellation, input.SourceFrame IsNot Nothing OrElse input.WideSources IsNot Nothing)
+        End Function
+
+        Private Shared Function RunRepeatedCore(matrix As Double(,), names As String(), options As RepeatedAnovaWorkflowOptions,
+                                                sources As SpreadsheetNumericBlocks, cancellation As CancellationToken,
+                                                mapped As Boolean) As AnovaModelReportResult
             Dim working = If(matrix Is Nothing, Nothing, DirectCast(matrix.Clone(), Double(,)))
             Dim labels = If(names Is Nothing, Nothing, DirectCast(names.Clone(), String()))
             Dim issues As New List(Of SpreadsheetValidationIssue), calls As New List(Of String), tables As New List(Of ResultTable)
@@ -443,7 +455,9 @@ Imports System.Threading
                 For Each value In working
                     If Double.IsNaN(value) OrElse Double.IsInfinity(value) Then Throw New ArgumentException("Repeated ANOVA requires finite complete blocks.")
                 Next
-                ValidateSources(working, sources, issues)
+                ' Logical/per-cell mapping is validated and retained by the immutable blocked owner.
+                ' The old wide API still applies its exact physical-row guard.
+                If Not mapped Then ValidateSources(working, sources, issues)
                 If issues.Any(Function(i) i.Severity = SpreadsheetValidationSeverity.Error) Then Throw New SpreadsheetInputValidationException(New SpreadsheetValidationReport(issues))
                 Dim model As New Global.BESHStatNG.Core.parametric.OneWayRmANOVA(working, labels)
                 calls.Add("compute") : model.compute()

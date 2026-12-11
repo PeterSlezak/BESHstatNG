@@ -1,5 +1,7 @@
 # One-Way Repeated-Measures ANOVA
 
+The existing native preparation now consumes the shared immutable blocked-input/report boundary under review. Wide complete-case behavior, report labels/numerics/options and native rendering remain unchanged. Long typed subjects retain per-measurement physical sources through the mapping-aware Common seam. This foundation does **not** activate this method in production Office. See [blocked/subject input contract](../implementation-notes.md#blockedsubject-preparation-boundary). Current native/Office/browser execution NOT_RUN;Mac UNOBSERVED. Historical screenshots/findings below remain historical.
+
 **Includes:** RM ANOVA, Sphericity: Mauchly test (optional), Corrections: Greenhouse–Geisser, Huynh–Feldt (optional), Post-hoc: Tukey–Kramer (optional), Descriptive stats / box plot (optional).  
 **Purpose:** Compare means across repeated conditions for the same subjects, with optional sphericity diagnostics and corrections.
 

@@ -1,5 +1,7 @@
 # BESHStat.OfficeAddin — Office.js / Blazor WebAssembly Excel host
 
+The production subject/visit builder exposes `SpecificationBuilderState.PrepareBlockedInput` as a guarded read-only managed boundary. `BlockedSubjectCompilation` reuses its captured `WorksheetColumnCatalog`, explicit role map and Common blocked preparation. It preserves nonadjacent physical columns and refuses stale/cancelled/invalid roles. No blocked statistical method, Run/Write action, output artifact or sixth analysis ID is added. Five registered methods/ten handlers and guarded table destinations remain unchanged. See [blocked architecture](../docs/architecture/blocked-subject-preparation.md). Real Office/browser NOT_RUN.
+
 Mann–Whitney is now the fifth registered shared method (ten typed signatures), under software-owner review. Its production editor exposes the existing shift/descriptive/box selections and HL alpha, all enabled at the default0.05. Group1/Group2 ranges admit independent unequal samples including eligible singletons; long input aligns physical rows. Guarded current/new-sheet writes reuse one prepared document and retire it on destination/input/options/workbook edits. Prepared box data and the existing categorical histogram payload are available with explicit diagnostics; neither is a rendered Office chart. Native/browser execution remains NOT_RUN. See [method help](../BESHStatNG_Help_MkDocs/docs/methods/mann-whitney-test.md).
 
 
