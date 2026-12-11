@@ -10,15 +10,16 @@ Imports Microsoft.VisualStudio.TestTools.UnitTesting
 Public Class UnpairedAnalysisRegistrationTests
     <TestMethod>
     Public Sub ExactlyOneMethodAndTwoTypedSignaturesFollowTheOriginalThreeAndSixInOrder()
-        CollectionAssert.AreEqual(New String() {"anova.oneway", "nonparametric.kruskal-wallis", "descriptive.statistics", "parametric.unpaired-t-test"}, AnalysisCatalog.All.Select(Function(d) d.Id).ToArray())
-        CollectionAssert.AreEqual(New String() {"anova.oneway", "anova.oneway", "nonparametric.kruskal-wallis", "nonparametric.kruskal-wallis", "descriptive.statistics", "descriptive.statistics", "parametric.unpaired-t-test", "parametric.unpaired-t-test"}, AnalysisHandlerRegistry.All.Select(Function(h) h.AnalysisId).ToArray())
+        CollectionAssert.AreEqual(New String() {"anova.oneway", "nonparametric.kruskal-wallis", "descriptive.statistics", "parametric.unpaired-t-test"}, AnalysisCatalog.All.Take(4).Select(Function(d) d.Id).ToArray())
+        CollectionAssert.AreEqual(New String() {"anova.oneway", "anova.oneway", "nonparametric.kruskal-wallis", "nonparametric.kruskal-wallis", "descriptive.statistics", "descriptive.statistics", "parametric.unpaired-t-test", "parametric.unpaired-t-test"}, AnalysisHandlerRegistry.All.Take(8).Select(Function(h) h.AnalysisId).ToArray())
         For i = 0 To 3
             Assert.AreEqual(GetType(SpreadsheetRangeData), AnalysisHandlerRegistry.All(2 * i).InputType)
             Assert.AreEqual(GetType(GroupedNumericData), AnalysisHandlerRegistry.All(2 * i + 1).InputType)
         Next
         Assert.AreEqual(GetType(UnpairedTTestAnalysisOptions), AnalysisCatalog.All(3).OptionsType)
         Assert.AreEqual(4, CInt(SpreadsheetAnalysisKind.UnpairedTTest))
-        For Each key In New String() {"UnpairedTTest", "PairedSingleSampleTTests", "MannWhitneyTest", "Histogram"}
+        Assert.AreEqual(AnalysisIds.MannWhitney, GeneratedMethodMetadata.GetByKey("MannWhitneyTest").AnalysisId)
+        For Each key In New String() {"UnpairedTTest", "PairedSingleSampleTTests", "Histogram"}
             Assert.IsFalse(GeneratedMethodMetadata.GetByKey(key).AnalysisId IsNot Nothing)
         Next
         Assert.ThrowsException(Of NotSupportedException)(Function() SharedAnalysisApplicationService.Run("parametric.paired-t-test", New GroupedNumericData({"A", "B"}, {New Double() {1, 2}, New Double() {2, 3}})))

@@ -161,7 +161,11 @@ Imports System.Linq
                 New TypedAnalysisHandler(Of SpreadsheetRangeData, UnpairedTTestAnalysisOptions, UnpairedTTestApplicationResult)(
                     AnalysisIds.UnpairedTTest, Function(input, options) UnpairedTTestApplicationService.Run(input, options), AddressOf WrapUnpaired),
                 New TypedAnalysisHandler(Of GroupedNumericData, UnpairedTTestAnalysisOptions, UnpairedTTestApplicationResult)(
-                    AnalysisIds.UnpairedTTest, Function(input, options) UnpairedTTestApplicationService.Run(input, options), AddressOf WrapUnpaired)
+                    AnalysisIds.UnpairedTTest, Function(input, options) UnpairedTTestApplicationService.Run(input, options), AddressOf WrapUnpaired),
+                New TypedAnalysisHandler(Of SpreadsheetRangeData, MannWhitneyOptions, MannWhitneyApplicationResult)(
+                    AnalysisIds.MannWhitney, Function(input, options) MannWhitneyApplicationService.Run(input, options), AddressOf WrapMannWhitney),
+                New TypedAnalysisHandler(Of GroupedNumericData, MannWhitneyOptions, MannWhitneyApplicationResult)(
+                    AnalysisIds.MannWhitney, Function(input, options) MannWhitneyApplicationService.Run(input, options), AddressOf WrapMannWhitney)
             }
             ValidateRegistrations(AnalysisCatalog.All, handlers)
             Return Array.AsReadOnly(handlers)
@@ -205,6 +209,12 @@ Imports System.Linq
                 {AnalysisMetricNames.TieCorrectedPValue, detail.TieCorrectedPValue}
             }
             Return New SpreadsheetAnalysisResult(SpreadsheetAnalysisKind.KruskalWallis, detail.Tables, metrics, detail, SupplementaryWarnings(detail.Supplements))
+        End Function
+
+        Private Shared Function WrapMannWhitney(detail As MannWhitneyApplicationResult) As SpreadsheetAnalysisResult
+            Return New SpreadsheetAnalysisResult(SpreadsheetAnalysisKind.MannWhitney,
+                detail.Tables.Select(Function(t) t.Artifact.Model).ToList(),
+                detail.Metrics.ToDictionary(Function(m) m.Key, Function(m) m.Value, StringComparer.Ordinal), detail, detail.Warnings)
         End Function
 
         Private Shared Function WrapUnpaired(detail As UnpairedTTestApplicationResult) As SpreadsheetAnalysisResult

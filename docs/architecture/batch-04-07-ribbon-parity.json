@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "sources": {
     "ribbonSha256": "162370cb5d317f58dac392e8b62bedd4a6817e138c3763fcf5a39e80d32021e3",
-    "catalogSha256": "184a2977ab47c067126bbe3734c61c6fc9dd86bc9150e4a2b6113ce979d64c6b"
+    "catalogSha256": "6674d3638aec2d4983401eafd61fc84f13fc0342154c3557e03517540253f044"
   },
   "categories": [
     "Assumptions",
@@ -484,7 +484,7 @@
       "caption": "Mann-Whitney Test",
       "callback": "OnbtmMannWhitneyPressed",
       "catalogKey": "MannWhitneyTest",
-      "analysisId": null,
+      "analysisId": "nonparametric.mann-whitney",
       "kind": "method",
       "commandId": "method.MannWhitneyTest",
       "manifestId": "Besh.btm4_1MannWhiteny",

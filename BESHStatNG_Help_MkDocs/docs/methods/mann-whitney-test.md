@@ -1,5 +1,26 @@
 # Mann-Whitney Test
 
+## Shared workflow under software-owner review
+
+The production Office route is **Nonparametric → Mann-Whitney Test**, stable ID `nonparametric.mann-whitney`. Windows retains its existing `btm4_1MannWhiteny` callback and dialog. This adds shared preparation; historical screenshots below are not new native evidence.
+
+Exactly two nonempty finite independent groups are required; singletons remain eligible for the rank test. Separate ranges may be nonadjacent and unequal in length. Blanks are excluded independently, never as paired deletion. Long/ID input aligns category and measurement by physical worksheet row before exclusions and retains the parser's group order. Required/Auto/None headers, source coordinates, duplicate and Unicode wide labels follow the existing typed input contract. Numeric text and cell errors are rejected by typed/Office admission; native importer compatibility is a distinct policy. Direct arrays acquire no workbook provenance.
+
+Shift, full descriptives and box options default **on** independently. Alpha defaults to0.05 (or the existing host preference); it selects HL confidence level1−alpha, not the exact-test branch. Typed/Office alpha must be finite and strictly between0 and1; the native control retains .001–.999, three decimal places and clamped application default. English/Slovak controls respect ForceEnglish. No histogram checkbox, alternative-hypothesis or exact/normal selector is added.
+
+For group1 A=(1,2,2,5), group2 B=(2,4,6), original-order midranks are (1,3,3,6;3,5,7). R1=13,R2=15, mean ranks3.25 and5; U1=3,U2=9. U1 counts group1 wins plus half ties. Across all35 indexed allocations, inclusive lower=7/35=.2, upper=31/35=.8857142857142857 and twice-min two-sided=14/35=.4. The preserved fixed+0.5 tie-corrected normal two-sided p is approximately .3590120537864295. Ranks are typed preparation fields; the historical report gains no extra rank rows. A two-sided probability alone does not establish a directional conclusion or unconditional median equality.
+
+HL uses group1−group2 pair differences; the worked point is−1.5. At alpha=.05 this small design reaches the inherited Conover-table index0 refusal: the shared workflow retains the rank table and computed point, diagnoses the unavailable interval and adds no fabricated shift table. For A=(1,2,2,5,7),B=(2,4,6,8,10), HL=−3 with95% limits−8 to3 at alpha=.05; alpha=.10 uses the existing approximate index/exclusive-percentile method,90% limits−6 to approximately .8. The actual Conover gate is n1,n2≤20 and |alpha−.05|<1e−7. Other levels/sizes use the existing normal index; dense pair differences, small-sample index refusal, nonfinite bounds and existing large-pair branch remain limitations. There is no new inversion method or resource-cap increase.
+
+Exact probabilities are available for **total** n≤50, conditional on indexed pooled midranks, with inclusive tails and min(1,2×min(tails)); n≥51 displays `NE`, without substituting a normal probability. The normal branch retains min(U1,U2) and fixed+0.5 continuity. For all-equal input its legacy raw normal value can be0 despite zero variance; this is **not valid evidence of a difference**. Shared preparation reports an unavailable-normal diagnostic and suppresses automatic significance annotation for that cell; exact p=1 remains separately available when eligible. Numerical legacy behavior is preserved.
+
+The selected full descriptive table retains its existing Shapiro–Wilk behavior. Box-only preparation adds the historical box summary without hidden descriptive/SW calculation. Raw bits, original ordinals and physical gaps use the accepted shared prepared-box owner; optional transport quota refusal retains valid inference and full native prepared data. The old public Core mixed-zero constructor/refusal is unchanged. Quartiles use the empirical-CDF convention **SAS Method5 / R type2**, averaging adjacent order statistics at integer np.
+
+The automatic comparative histogram uses **original measurements**, Comparative/Vertical/Freedman–Diaconis with existing PrettyBreaks behavior. For the4-versus3 worked data the common bins contain counts(3,1) and(2,1), percentages(75,25) and(66.6667,33.3333). Opaque sample suffixes distinguish duplicate names. Constant/zero-IQR FD refusal is chart-only; tables and elected boxes survive. Windows retains consent→create histogram→write tables→box→move the **same chart** below max(report,box)+24pt, restoring size only if changed and cleaning only its owned provisional chart on failure. No chart is requested after decline/stale consent.
+
+Office supports current/existing and new worksheets through the guarded production writer; NewWorkbook and chart export remain unavailable. It shows prepared box data and a separately encoded histogram payload/diagnostic using the existing categorical codec. The document has a logical histogram reference; it does not pretend the closed plot-data schema can contain that family. **No Office chart renderer is implemented.** Preview and write consume one immutable preparation. Option, input, header, role, workbook and destination edits retire result, plan and consent; cancellation/partial-write uncertainty retain existing protections. Current native/Office/browser execution is NOT_RUN; Mac UNOBSERVED.
+
+
 **Includes:** Exact p-values (n ≤ 50), Normal approximation (ties + continuity correction), Hodges–Lehmann estimate of shift + confidence interval at the selected level (optional).  
 **Purpose:** Nonparametric alternative to the two-sample t-test for comparing **two independent groups**.
 
@@ -287,9 +308,9 @@ y <- y[is.finite(y)]
 
 n1 <- length(x); n2 <- length(y)
 
-# --- Descriptive stats (quartiles matching BESHStatNG: type = 5) ---
-q1 <- quantile(x, probs = c(0.25, 0.5, 0.75), type = 5, names = FALSE)
-q2 <- quantile(y, probs = c(0.25, 0.5, 0.75), type = 5, names = FALSE)
+# --- Descriptive stats (quartiles matching BESHStatNG: type = 2) ---
+q1 <- quantile(x, probs = c(0.25, 0.5, 0.75), type = 2, names = FALSE)
+q2 <- quantile(y, probs = c(0.25, 0.5, 0.75), type = 2, names = FALSE)
 
 # --- Normal approximation p-value (ties + continuity correction) ---
 # (forces asymptotic calculation, even when an exact p-value is available)
@@ -356,7 +377,7 @@ p_two <- min(1,2*min(p_lower,p_upper))
 
 !!! tip "Quartiles in R"
     BESHStatNG uses the **CDF method (SAS Method 5)** for quartiles.  
-    To match its \(Q_1\), Median and \(Q_3\) in R, use `quantile(..., type = 5)` (as shown above).
+    To match its \(Q_1\), Median and \(Q_3\) in R, use `quantile(..., type = 2)` (as shown above).
 
 ---
 

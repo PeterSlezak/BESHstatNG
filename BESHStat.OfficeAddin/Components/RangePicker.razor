@@ -13,9 +13,9 @@
     </select>
     @if (State.IndependentSamples)
     {
-        <RangeReferencePicker State="State.CategoryReference" Id="control-reference" Label="@Text["IndependentTControl"]" HostAvailable="HostAvailable" />
-        <RangeReferencePicker State="State.ValueReference" Id="experimental-reference" Label="@Text["IndependentTExperimental"]" HostAvailable="HostAvailable" />
-        <p>@Text["IndependentTInputHint"]</p>
+        <RangeReferencePicker State="State.CategoryReference" Id="@(State.IsMannWhitney ? "sample-one-reference" : "control-reference")" Label="@Text[State.IsMannWhitney ? "MannWhitneyFirst" : "IndependentTControl"]" HostAvailable="HostAvailable" />
+        <RangeReferencePicker State="State.ValueReference" Id="@(State.IsMannWhitney ? "sample-two-reference" : "experimental-reference")" Label="@Text[State.IsMannWhitney ? "MannWhitneySecond" : "IndependentTExperimental"]" HostAvailable="HostAvailable" />
+        <p>@Text[State.IsMannWhitney ? "MannWhitneyDirection" : "IndependentTInputHint"]</p>
     }
     else if (State.Orientation == SpreadsheetGroupedOrientation.LongFormat)
     {

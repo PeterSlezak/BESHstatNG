@@ -1,4 +1,4 @@
-﻿Option Explicit On
+Option Explicit On
 
 Imports System.Collections.Generic
 Imports System.Collections.ObjectModel
@@ -118,6 +118,28 @@ Namespace nonparametric
 
         ''' <summary>Total number of ties in the combined sample.</summary>
         Private NumberOfTies As Integer
+        Private rankSnapshot As MannWhitneyRankSnapshot
+        Private shiftPointAvailable As Boolean
+        Private shiftMethod As String = ""
+        Private Structure RankedObservation
+            Friend Sub New(value As Double, group As Integer, ordinal As Integer)
+                Key = value : Me.Group = group : Me.Ordinal = ordinal
+            End Sub
+            Friend ReadOnly Key As Double
+            Friend ReadOnly Group As Integer
+            Friend ReadOnly Ordinal As Integer
+        End Structure
+        Public ReadOnly Property PreparedRanks As MannWhitneyRankSnapshot
+            Get
+                If rankSnapshot Is Nothing Then Throw New InvalidOperationException("Compute must complete before capturing ranks.")
+                Return rankSnapshot
+            End Get
+        End Property
+        Public ReadOnly Property PreparedShift As MannWhitneyShiftSnapshot
+            Get
+                Return New MannWhitneyShiftSnapshot(Shift, shiftPointAvailable, bShift, shiftMethod)
+            End Get
+        End Property
 
         ''' <summary>
         ''' Initializes a new Mann–Whitney test instance.
@@ -226,6 +248,7 @@ Namespace nonparametric
         Public Function ComputeShift(Optional alpha As Double = 0.05) As ConfidenceIntervalResult
 
             Dim diffs() As Double, Quantile As Integer, low_k As Double, up_k As Double, k As Integer, G As Integer
+            shiftPointAvailable = False
             Me.Shift = New ConfidenceIntervalResult
             Me.Shift.alpha = alpha
             Const exactAlpha As Double = 0.05
@@ -242,14 +265,18 @@ Namespace nonparametric
             Dim zCrit As Double = Global.BESHStatNG.Core.distributions.ZCritTwoSided(alpha)
 
             If Me.n1 <= 20 And Me.n2 <= 20 AndAlso Math.Abs(alpha - exactAlpha) < 0.0000001 Then
+                shiftMethod = "conover-95-table"
                 Me.Shift.Estimate = Median(diffs)
+                shiftPointAvailable = True
                 Quantile = MannWhitneyQuantiles(Me.n1, Me.n2)
                 k = Quantile - Me.n1 * (Me.n1 + 1) / 2
                 Me.Shift.LowerLimit = diffs(k - 1)
                 Me.Shift.UpperLimit = diffs(n1 * n2 - (k - 1) - 1)
 
             ElseIf Me.n1 * Me.n2 < 1048576 Then 'use build in excel functions to find median/quantiles
+                shiftMethod = "normal-index-exclusive-percentile"
                 Me.Shift.Estimate = Median(diffs)
+                shiftPointAvailable = True
 
                 Quantile = Convert.ToDouble(Me.n1) * (Me.n + 1.0) / 2.0 - zCrit * Math.Sqrt(Convert.ToDouble(Me.n1) * Convert.ToDouble(Me.n2) * (Me.n + 1) / 12.0)
                 k = Quantile - Me.n1 * (Me.n1 + 1) / 2
@@ -259,7 +286,9 @@ Namespace nonparametric
                 Me.Shift.LowerLimit = Percentile_Exc(diffs, low_k)
                 Me.Shift.UpperLimit = Percentile_Exc(diffs, up_k)
             Else
+                shiftMethod = "direct-index"
                 Me.Shift.Estimate = diffs(Convert.ToInt64((n1 * n2) / 2))
+                shiftPointAvailable = True
                 Quantile = Convert.ToDouble(Me.n1) * (Me.n + 1.0) / 2.0 - zCrit * Math.Sqrt(Convert.ToDouble(Me.n1) * Convert.ToDouble(n2) * (Me.n + 1.0) / 12.0)
                 k = Quantile - Me.n1 * (Me.n1 + 1) / 2
                 Me.Shift.LowerLimit = diffs(k - 1)
@@ -308,6 +337,7 @@ Namespace nonparametric
             'calculate value of U statistics and p-values from group1 and group2 values
 
             Dim P_value As Double, u As Double
+            rankSnapshot = Nothing
             Me.MWresult = New TestResult
 
             'get # of valid values
@@ -317,12 +347,12 @@ Namespace nonparametric
             n = n1 + n2
 
             ' Combine and iRank all observations
-            Dim combined As New List(Of KeyValuePair(Of Double, Integer))
+            Dim combined As New List(Of RankedObservation)
             For i = 0 To n1 - 1
-                combined.Add(New KeyValuePair(Of Double, Integer)(Me.data(0)(i), 1))
+                combined.Add(New RankedObservation(Me.data(0)(i), 1, i))
             Next
             For i = 0 To n2 - 1
-                combined.Add(New KeyValuePair(Of Double, Integer)(Me.data(1)(i), 2))
+                combined.Add(New RankedObservation(Me.data(1)(i), 2, i))
             Next
             combined.Sort(Function(a, b) a.Key.CompareTo(b.Key))
 
@@ -344,9 +374,14 @@ Namespace nonparametric
             End While
 
             ' Observed iRank sum for group1
-            Dim rankSum1 As Double
+            Dim rankSum1 As Double, rankSum2 As Double
+            Dim firstRanks(n1 - 1), secondRanks(n2 - 1) As Double
             For i = 0 To n - 1
-                If combined(i).Value = 1 Then rankSum1 += ranks(i)
+                If combined(i).Group = 1 Then
+                    rankSum1 += ranks(i) : firstRanks(combined(i).Ordinal) = ranks(i)
+                Else
+                    rankSum2 += ranks(i) : secondRanks(combined(i).Ordinal) = ranks(i)
+                End If
             Next
 
             'Test statistics
@@ -362,6 +397,7 @@ Namespace nonparametric
             Dim smallerSize As Integer = If(smallerGroupLabel = 1, n1, n2)
             Dim largerSize As Integer = n - smallerSize
 
+            Dim allocationCount As Long = 0
             If n <= 50 Then 'exact calculation
                 ' --- Step 1:Build distribution using dynamic programming (dictionary) ---
                 ' Dynamic programming: key = (count, U), value = ways
@@ -419,6 +455,7 @@ Namespace nonparametric
                 Next
                 If progress IsNot Nothing Then progress.Report(100)
 
+                allocationCount = totalComb
                 Me.MWresult.bExactAvailable = True
                 Me.MWresult.pValueExactLowerSide = pLower / totalComb
                 Me.MWresult.pValueExactUpperSide = pUpper / totalComb
@@ -442,6 +479,7 @@ Namespace nonparametric
             Me.MWresult.TestStatistics1 = U1
             Me.MWresult.TestStatistics2 = U2
 
+            rankSnapshot = New MannWhitneyRankSnapshot(firstRanks, secondRanks, rankSum1, rankSum2, Me.MWresult, sig, z, allocationCount)
             Return Me.MWresult
         End Function
 

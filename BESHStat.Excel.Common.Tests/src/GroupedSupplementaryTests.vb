@@ -90,7 +90,7 @@ Public Class GroupedSupplementaryTests
             Dim first = supplemental.Input.Groups
             first(0)(0) = -999
             Assert.AreEqual(1.0, supplemental.Input.Groups(0)(0))
-            Assert.AreEqual(8, AnalysisHandlerRegistry.All.Count)
+            Assert.AreEqual(10, AnalysisHandlerRegistry.All.Count)
         Assert.AreEqual(4, AnalysisHandlerRegistry.All.Where(Function(h) h.AnalysisId = AnalysisIds.OneWayAnova OrElse h.AnalysisId = AnalysisIds.KruskalWallis).Count())
         Assert.AreEqual(2, AnalysisHandlerRegistry.All.Where(Function(h) h.AnalysisId = AnalysisIds.DescriptiveStatistics).Count())
         Finally
@@ -411,7 +411,7 @@ Public Class GroupedSupplementaryTests
         Next
         Assert.AreEqual(AnalysisWarningCodes.AlphaDefaulted, result.Document.Warnings.Last().Code)
         Assert.AreEqual(result.Document.Warnings.Count, OutputDocument.FromResult(result).Artifacts.OfType(Of OutputDiagnosticArtifact)().Count())
-        Assert.AreEqual(8, AnalysisHandlerRegistry.All.Count)
+        Assert.AreEqual(10, AnalysisHandlerRegistry.All.Count)
         Assert.AreEqual(4, AnalysisHandlerRegistry.All.Where(Function(h) h.AnalysisId = AnalysisIds.OneWayAnova OrElse h.AnalysisId = AnalysisIds.KruskalWallis).Count())
         Assert.AreEqual(2, AnalysisHandlerRegistry.All.Where(Function(h) h.AnalysisId = AnalysisIds.DescriptiveStatistics).Count())
     End Sub
@@ -450,7 +450,7 @@ Public Class GroupedSupplementaryTests
         Assert.AreEqual(1, result.Document.Warnings.Count)
         Assert.AreEqual("synthetic.warning", result.Document.Warnings(0).Code)
         Assert.AreEqual("0.03", result.Document.Warnings(0).Message)
-        Assert.AreEqual(8, AnalysisHandlerRegistry.All.Count)
+        Assert.AreEqual(10, AnalysisHandlerRegistry.All.Count)
         Assert.AreEqual(4, AnalysisHandlerRegistry.All.Where(Function(h) h.AnalysisId = AnalysisIds.OneWayAnova OrElse h.AnalysisId = AnalysisIds.KruskalWallis).Count())
         Assert.AreEqual(2, AnalysisHandlerRegistry.All.Where(Function(h) h.AnalysisId = AnalysisIds.DescriptiveStatistics).Count())
     End Sub

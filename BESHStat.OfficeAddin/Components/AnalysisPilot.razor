@@ -44,8 +44,9 @@
             @foreach (var plot in s.Plots)
             {
                 <details class="plot-data" aria-label="@plot.Description">
-                    <summary>@plot.Caption: @Text[plot.Data is not null ? "PlotDataAvailable" : "PlotDataUnavailable"]</summary>
+                    <summary>@plot.Caption: @Text[plot.Data is not null || plot.ReferenceKey == "mann-whitney-comparative-histogram" && s.HistogramPayload is not null ? "PlotDataAvailable" : "PlotDataUnavailable"]</summary>
                     <p>@plot.Description</p>
+                    @if (plot.ReferenceKey == "mann-whitney-comparative-histogram" && s.HistogramPayload is not null) { <p>@Text["MannWhitneyHistogramData"]</p> }
                     @if (plot.Data is { } data)
                     {
                         <p role="status">@Text[data.Available ? "PlotGeometryAvailable" : "PlotGeometryUnavailable"]</p>

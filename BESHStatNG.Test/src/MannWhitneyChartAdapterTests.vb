@@ -402,7 +402,10 @@ Public Class MannWhitneyChartAdapterTests
     <TestMethod>
     Public Sub ProductionRoutesCallOrdinaryComputeAndAddChartWithoutASecondMwCalculation()
         Dim flags=Reflection.BindingFlags.NonPublic Or Reflection.BindingFlags.Public Or Reflection.BindingFlags.Static Or Reflection.BindingFlags.Instance
-        Assert.IsTrue(CallsMethod(GetType(WindowsMannWhitneyChart).GetMethod("Prepare",flags),"BESHStatNG.Core.CategoricalHistogramCore","Compute"))
+        Assert.IsTrue(CallsMethod(GetType(WindowsMannWhitneyChart).GetMethod("Prepare",flags),"BESHStatNG.Excel.Common.MannWhitneyApplicationService","PrepareCompatibilityInput"))
+        Assert.IsTrue(CallsMethod(GetType(MannWhitneyApplicationService).GetMethod("PrepareCompatibilityInput",flags),"BESHStatNG.Excel.Common.MannWhitneyApplicationService","Prepare"))
+        Assert.IsTrue(CallsMethod(GetType(MannWhitneyApplicationService).GetMethod("Prepare",flags),"BESHStatNG.Core.CategoricalHistogramCore","Compute"))
+        Assert.IsFalse(CallsMethod(GetType(WindowsMannWhitneyChart).GetMethod("Prepare",flags),"BESHStatNG.Core.nonparametric.MannWhitney","Compute"))
         For Each route In {"RunMannWhitney","RunCategoricalHistogram"}
             Assert.IsTrue(CallsMethod(GetType(UibyID).GetMethod(route,flags),"BESHStatNG.CategoricalHistogramExcel","AddChart"),route)
         Next

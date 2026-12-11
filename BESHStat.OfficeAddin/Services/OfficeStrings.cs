@@ -46,6 +46,7 @@ public sealed class OfficeStrings : IDisposable
     public string ActionMessage(string code) => this[code switch {
         "analysis.completed" => "ResultReady",
         "options.unpaired-invalid" => "IndependentTInvalid",
+        "options.mann-whitney-invalid" => "MannWhitneyInvalid",
         "options.unpaired-direction" => "IndependentTDirectionError",
         "options.descriptive-no-output" => "DescriptiveSelectOutput",
         "options.mcp-alpha-domain" => "SupplementaryAlphaInvalid",

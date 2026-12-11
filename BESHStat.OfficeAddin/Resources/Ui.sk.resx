@@ -197,4 +197,13 @@
   <data name="IndependentTSupplements" xml:space="preserve"><value>Opisné štatistiky zahŕňajú existujúce riadky Shapiro–Wilkovho testu. Samotné boxové dáta tento test nespúšťajú. Office poskytuje pripravené boxové dáta; vykreslenie grafu nie je dostupné.</value></data>
   <data name="IndependentTInvalid" xml:space="preserve"><value>Skontrolujte hypotézu, rozptyl, alfu a konečnú kladnú medzu.</value></data>
   <data name="IndependentTDirectionError" xml:space="preserve"><value>Pre NI/TOST vyberte výslovne usporiadané stĺpce alebo riadky: najprv kontrolnú, potom experimentálnu skupinu. Smer podľa ID nie je dostupný.</value></data>
+  <data name="MannWhitneyOptions" xml:space="preserve"><value>Možnosti Mannovho–Whitneyho testu</value></data>
+  <data name="MannWhitneyAlpha" xml:space="preserve"><value>Alfa intervalu spoľahlivosti posunu (obojstranná)</value></data>
+  <data name="MannWhitneyShift" xml:space="preserve"><value>Hodgesov–Lehmannov posun a interval spoľahlivosti</value></data>
+  <data name="MannWhitneyDirection" xml:space="preserve"><value>Poradie vstupov je skupina 1, skupina 2; U1 počíta vyššie hodnoty skupiny 1 a polovicu zhôd. Posun je skupina 1 mínus skupina 2. Obojstranná p-hodnota sama neurčuje smer.</value></data>
+  <data name="MannWhitneyHistogram" xml:space="preserve"><value>Porovnávací histogram pôvodných meraní sa pripravuje automaticky. Office zapisuje tabuľky a poskytuje pripravené údaje; tento graf nevykresľuje.</value></data>
+  <data name="MannWhitneyInvalid" xml:space="preserve"><value>Zadajte konečnú hodnotu alfa medzi nulou a jednotkou.</value></data>
+  <data name="MannWhitneyFirst" xml:space="preserve"><value>Vzorka 1 / Skupina 1</value></data>
+  <data name="MannWhitneySecond" xml:space="preserve"><value>Vzorka 2 / Skupina 2</value></data>
+  <data name="MannWhitneyHistogramData" xml:space="preserve"><value>Kompletné pripravené údaje porovnávacieho histogramu sú dostupné. Vykreslenie grafu v Office zostáva nedostupné.</value></data>
 </root>

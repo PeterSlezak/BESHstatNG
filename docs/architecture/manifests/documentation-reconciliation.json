@@ -12942,7 +12942,7 @@
         "categories": [
           "Nonparametric"
         ],
-        "analysis_id": null,
+        "analysis_id": "nonparametric.mann-whitney",
         "ribbon_ids": [
           "btm4_1MannWhiteny"
         ],
@@ -12959,7 +12959,7 @@
         "BESHStatNG_Help_MkDocs/docs/methods/mann-whitney-test.md"
       ],
       "status": "MATCH",
-      "disposition": "Catalog identity and source route retained; family semantics reviewed separately."
+      "disposition": "Additive shared Mann–Whitney activation; stable historical identity/routes retained. Other methods unchanged."
     },
     {
       "id": "catalog:MantelHaenszelTest",

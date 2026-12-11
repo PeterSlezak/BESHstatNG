@@ -509,6 +509,7 @@ Public Class UibyID
         End If
         Dim two = New TwoGroupsData With {.X1 = admitted.X(0), .X2 = admitted.X(1), .name1 = admitted.varNames(0), .name2 = admitted.varNames(1)}
         If Me.Tag = HelpTopic.UnpairedTTest Then WindowsUnpairedTTestAdapter.Remember(two, admitted)
+        If Me.Tag = HelpTopic.MannWhitneyTest Then WindowsIndependentInputIdentity.Remember(two, admitted)
         Return two
     End Function
 
@@ -1095,6 +1096,7 @@ Public Class UibyID
                 data.varNames = {MWdata.name1, MWdata.name2}
 
                 If Me.Tag = HelpTopic.MannWhitneyTest Then
+                    WindowsIndependentInputIdentity.Transfer(MWdata, data)
                     Me.RunMannWhitney(data)
                 ElseIf Me.Tag = HelpTopic.UnpairedTTest Then
                     WindowsUnpairedTTestAdapter.Transfer(MWdata, data)

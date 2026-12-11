@@ -30,6 +30,7 @@ public sealed class AnalysisEditorRegistry
         Register<KruskalWallisAnalysisOptions, KruskalWallisOptionDraft, KruskalWallisOptions>("nonparametric.kruskal-wallis.options.v1", o => new(o));
         Register<DescriptiveStatisticsAnalysisOptions, DescriptiveOptionDraft, DescriptiveOptions>("descriptive.statistics.options.v1", o => new(o));
         Register<UnpairedTTestAnalysisOptions, UnpairedTTestOptionDraft, UnpairedTTestOptions>("parametric.unpaired-t-test.options.v1", o => new(o));
+        Register<MannWhitneyOptions, MannWhitneyOptionDraft, MannWhitneyEditor>("nonparametric.mann-whitney.options.v1", o => new(o));
     }
     private void Register<TOptions, TDraft, TComponent>(string schema, Func<TOptions, TDraft> create)
         where TOptions : SpreadsheetAnalysisOptions where TDraft : AnalysisOptionDraft

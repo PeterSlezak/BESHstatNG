@@ -60,4 +60,5 @@
     <Compile Include="..\BESHStat.Core.Tests\src\Graphics\MultivariateSeriesReference.vb"><Link>MultivariateCharts\MultivariateSeriesReference.vb</Link></Compile>
   </ItemGroup>
   <ItemGroup><None Update="TestData\IndependentMeanReferences\*" CopyToOutputDirectory="PreserveNewest" /></ItemGroup>
+  <ItemGroup><None Update="TestData\MannWhitneyReferences\*" CopyToOutputDirectory="PreserveNewest" /></ItemGroup>
 </Project>

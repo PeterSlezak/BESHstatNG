@@ -22,10 +22,10 @@ Public Class AnalysisHandlerRegistryTests
     <TestMethod>
     Public Sub Registry_CoversEveryImplementedDescriptorAndBothInputShapes()
         AnalysisHandlerRegistry.ValidateRegistrations(AnalysisCatalog.All, AnalysisHandlerRegistry.All)
-        Assert.AreEqual(8, AnalysisHandlerRegistry.All.Count)
+        Assert.AreEqual(10, AnalysisHandlerRegistry.All.Count)
         Assert.AreEqual(4, AnalysisHandlerRegistry.All.Where(Function(h) h.AnalysisId = AnalysisIds.OneWayAnova OrElse h.AnalysisId = AnalysisIds.KruskalWallis).Count())
         CollectionAssert.AreEqual(New Type() {GetType(SpreadsheetRangeData), GetType(GroupedNumericData)}, AnalysisHandlerRegistry.All.Where(Function(h) h.AnalysisId = AnalysisIds.DescriptiveStatistics).Select(Function(h) h.InputType).ToArray())
-        Assert.AreEqual(4, AnalysisCatalog.All.Count)
+        Assert.AreEqual(5, AnalysisCatalog.All.Count)
         For Each descriptor As IAnalysisDescriptor In AnalysisCatalog.All
             Dim matches As IAnalysisHandler() = AnalysisHandlerRegistry.All.
                 Where(Function(h) String.Equals(h.AnalysisId, descriptor.Id, StringComparison.Ordinal)).ToArray()
@@ -71,8 +71,8 @@ Public Class AnalysisHandlerRegistryTests
         Dim grouped As GroupedNumericData = GroupedNumericRangeParser.Parse(range)
         For Each descriptor As IAnalysisDescriptor In AnalysisCatalog.All
             Dim options As SpreadsheetAnalysisOptions = descriptor.CreateDefaultOptions()
-            Dim admittedRange = If(descriptor.Id = AnalysisIds.UnpairedTTest, IndependentRange(range), range)
-            Dim admittedGroups = If(descriptor.Id = AnalysisIds.UnpairedTTest, GroupedNumericRangeParser.Parse(admittedRange), grouped)
+            Dim admittedRange = If((descriptor.Id = AnalysisIds.UnpairedTTest OrElse descriptor.Id = AnalysisIds.MannWhitney), IndependentRange(range), range)
+            Dim admittedGroups = If((descriptor.Id = AnalysisIds.UnpairedTTest OrElse descriptor.Id = AnalysisIds.MannWhitney), GroupedNumericRangeParser.Parse(admittedRange), grouped)
             Dim fromRange As SpreadsheetAnalysisResult = SharedAnalysisApplicationService.Run(descriptor.Id, admittedRange, options)
             Dim fromGrouped As SpreadsheetAnalysisResult = SharedAnalysisApplicationService.Run(descriptor.Id, admittedGroups, options)
             CompareResults(fromRange, fromGrouped, descriptor.Id)
@@ -83,7 +83,7 @@ Public Class AnalysisHandlerRegistryTests
     Public Sub Registry_NullOptionsPreserveAnalysisSpecificDefaults()
         Dim grouped As GroupedNumericData = GroupedNumericRangeParser.Parse(BuildRange())
         For Each descriptor As IAnalysisDescriptor In AnalysisCatalog.All
-            Dim admitted = If(descriptor.Id = AnalysisIds.UnpairedTTest, GroupedNumericRangeParser.Parse(IndependentRange(BuildRange())), grouped)
+            Dim admitted = If((descriptor.Id = AnalysisIds.UnpairedTTest OrElse descriptor.Id = AnalysisIds.MannWhitney), GroupedNumericRangeParser.Parse(IndependentRange(BuildRange())), grouped)
             Dim withNull As SpreadsheetAnalysisResult = SharedAnalysisApplicationService.Run(descriptor.Id, admitted)
             Dim withDefaults As SpreadsheetAnalysisResult = SharedAnalysisApplicationService.Run(descriptor.Id, admitted, descriptor.CreateDefaultOptions())
             CompareResults(withNull, withDefaults, descriptor.Id)
@@ -163,7 +163,7 @@ Public Class AnalysisHandlerRegistryTests
     <TestMethod>
     Public Sub DocumentationOnlyMethodsCannotDispatch()
         Assert.AreEqual(76, GeneratedMethodMetadata.All.Count)
-        Assert.AreEqual(4, AnalysisCatalog.All.Count)
+        Assert.AreEqual(5, AnalysisCatalog.All.Count)
         Dim docsOnly As AnalysisMethodMetadata = GeneratedMethodMetadata.All.First(Function(m) m.AnalysisId Is Nothing)
         Dim grouped As GroupedNumericData = GroupedNumericRangeParser.Parse(BuildRange())
         Assert.ThrowsException(Of NotSupportedException)(
