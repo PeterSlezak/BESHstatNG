@@ -1,5 +1,7 @@
 # What's New
 
+- Owner-approved local integration accepts05.04 at `baf2aa534e8538cd240c4f4332f6863450ee182c`. Mann–Whitney now shares existing rank/exact/normal/HL, descriptive/box and raw-data histogram preparation across Common, the chart-first native adapter and production Office editor. Accepted progress is4/31 Phase05 and130/239 overall; Phase04A stays86/88 verified plus two administrative closures. The sealed current-reference29394 census is29261PASS/133retainedFAIL, all140 additions pass;51 owner-reference-only recoveries are separately evidenced and the historical184-failure ledger remains unchanged. Native/browser NOT_RUN;Mac UNOBSERVED;no release certification or next-batch authorization. See [current implementation status](implementation-status.md).
+
 - Under owner review, Mann–Whitney now shares existing midranks, inclusive exact tails, fixed-continuity normal approximation and optional HL shift across Common, the Windows chart-first adapter and the production Office editor. Original measurements drive the automatic FD comparative histogram. Office writes guarded tables and exposes prepared chart data without a renderer. The owner-approved reference successor is reported separately from feature results. Native/browser NOT_RUN; Mac UNOBSERVED. See [Mann–Whitney](methods/mann-whitney-test.md).
 
 
