@@ -247,12 +247,15 @@ Imports System.Globalization
             If source.TypedDetail IsNot Nothing Then
                 Dim anova As OneWayAnovaApplicationResult = Nothing, kw As KruskalWallisApplicationResult = Nothing
                 Dim descriptive As DescriptiveStatisticsApplicationResult = Nothing
+                Dim unpaired As UnpairedTTestApplicationResult = Nothing
                 If source.TypedDetail.TryGet(anova) AndAlso anova.Supplements IsNot Nothing AndAlso (includePreparedPlots OrElse anova.Supplements.HasSupplementarySelections) Then
                     items.AddRange(anova.Supplements.PlotArtifacts)
                 ElseIf source.TypedDetail.TryGet(kw) AndAlso kw.Supplements IsNot Nothing AndAlso (includePreparedPlots OrElse kw.Supplements.HasSupplementarySelections) Then
                     items.AddRange(kw.Supplements.PlotArtifacts)
                 ElseIf source.TypedDetail.TryGet(descriptive) Then
                     items.AddRange(descriptive.PlotArtifacts)
+                ElseIf source.TypedDetail.TryGet(unpaired) Then
+                    items.AddRange(unpaired.PlotArtifacts)
                 End If
             End If
             If trailingArtifacts IsNot Nothing Then items.AddRange(trailingArtifacts)
@@ -261,7 +264,8 @@ Imports System.Globalization
                source.TypedDetail IsNot Nothing Then
                 Dim anova As OneWayAnovaApplicationResult = Nothing, kw As KruskalWallisApplicationResult = Nothing
                 Dim descriptive As DescriptiveStatisticsApplicationResult = Nothing
-                If source.TypedDetail.TryGet(anova) OrElse source.TypedDetail.TryGet(kw) OrElse source.TypedDetail.TryGet(descriptive) Then Return GroupedPlotTransportPolicy.Project(document)
+                Dim unpaired As UnpairedTTestApplicationResult = Nothing
+                If source.TypedDetail.TryGet(anova) OrElse source.TypedDetail.TryGet(kw) OrElse source.TypedDetail.TryGet(descriptive) OrElse source.TypedDetail.TryGet(unpaired) Then Return GroupedPlotTransportPolicy.Project(document)
             End If
             Return document
         End Function

@@ -15,6 +15,7 @@ Imports System.Collections.Generic
         OneWayAnova = 1
         KruskalWallis = 2
         DescriptiveStatistics = 3
+        UnpairedTTest = 4
     End Enum
 
     ''' <summary>

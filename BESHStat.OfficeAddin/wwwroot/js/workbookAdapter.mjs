@@ -315,6 +315,7 @@ export function createWorkbookTransport(scope = globalThis, { now = () => perfor
         stopWorksheetDiscovery: owner => worksheets.stop(owner),
         pinSource: (snapshot, callback, handle) => pilot("pinSource", snapshot, callback, handle),
         pinSources: (sources, callback) => pilot("pinSources", sources, callback),
+        pinIndependentSources: (sources, callback) => pilot("pinIndependentSources", sources, callback),
         resolveReference: (reference, handle) => pilot("resolveReference", reference, handle),
         captureSelection: single => pilot("captureSelection", single),
         beginCapture: (owner, output, callback) => pilot("beginCapture", owner, output, callback),

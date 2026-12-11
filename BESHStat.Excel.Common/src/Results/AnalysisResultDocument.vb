@@ -350,7 +350,9 @@ Imports System.Collections.Generic
         Private Shared Function IsKnownPValue(name As String) As Boolean
             Return String.Equals(name, AnalysisMetricNames.PValue, StringComparison.Ordinal) OrElse
                    String.Equals(name, AnalysisMetricNames.WelchPValue, StringComparison.Ordinal) OrElse
-                   String.Equals(name, AnalysisMetricNames.TieCorrectedPValue, StringComparison.Ordinal)
+                   String.Equals(name, AnalysisMetricNames.TieCorrectedPValue, StringComparison.Ordinal) OrElse
+                   String.Equals(name, "LowerComponentPValue", StringComparison.Ordinal) OrElse
+                   String.Equals(name, "UpperComponentPValue", StringComparison.Ordinal)
         End Function
     End Class
 

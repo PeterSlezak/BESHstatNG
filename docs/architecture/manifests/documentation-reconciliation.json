@@ -14098,7 +14098,7 @@
         "categories": [
           "Parametric"
         ],
-        "analysis_id": null,
+        "analysis_id": "parametric.unpaired-t-test",
         "ribbon_ids": [
           "btm3_2UnpairedT"
         ],
@@ -14115,7 +14115,7 @@
         "BESHStatNG_Help_MkDocs/docs/methods/unpaired-two-sample-t-tests.md"
       ],
       "status": "MATCH",
-      "disposition": "Catalog identity and source route retained; family semantics reviewed separately."
+      "disposition": "Stable method/slug/native callback retained; authorized additive Common/Office independent t workflow uses one new analysis ID."
     },
     {
       "id": "catalog:UnpairedTTest",
@@ -62088,7 +62088,7 @@
           "symbol": "AnalysisEditorRegistry"
         }
       ],
-      "actual_behavior": "Only anova.oneway and nonparametric.kruskal-wallis have development editors/handlers. Four typed registrations are two analyses, not four methods; genuine Office/Mac execution is not established by managed tests.",
+      "actual_behavior": "Four development methods: anova.oneway, nonparametric.kruskal-wallis, descriptive.statistics and parametric.unpaired-t-test, with eight typed signatures. Independent t uses the existing ordinary, NI and TOST engines. Native Office/Mac execution is not established by managed/passive tests.",
       "docs": [
         "BESHStat.OfficeAddin/README.md",
         "BESHStatNG_Help_MkDocs/docs/implementation-status.md"
@@ -62212,12 +62212,12 @@
           "symbol": "batch-04-07-ribbon-parity"
         }
       ],
-      "actual_behavior": "Existing real generator updates the stale catalog hash only;84command occurrences, generatedC#bindings and developmentmanifest unchanged.",
+      "actual_behavior": "The canonical generator retains84 command occurrences and stable callbacks/bindings; the existing unpaired t command now navigates the registered production editor through its canonical analysis ID.",
       "docs": [
         "docs/architecture/documentation-reconciliation.md"
       ],
       "status": "CORRECTED",
-      "disposition": "Descriptive catalog/hash update only; no functional command or availability delta."
+      "disposition": "Exactly one additive method availability change; no callback rename, release or native execution claim."
     },
     {
       "id": "evidence.original71-review",

@@ -13,5 +13,6 @@ Option Strict On
         Public Const OneWayAnova As String = "anova.oneway"
         Public Const KruskalWallis As String = "nonparametric.kruskal-wallis"
         Public Const DescriptiveStatistics As String = "descriptive.statistics"
+        Public Const UnpairedTTest As String = "parametric.unpaired-t-test"
 
     End Class

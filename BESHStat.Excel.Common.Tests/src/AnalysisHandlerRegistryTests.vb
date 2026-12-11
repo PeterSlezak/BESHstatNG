@@ -22,10 +22,10 @@ Public Class AnalysisHandlerRegistryTests
     <TestMethod>
     Public Sub Registry_CoversEveryImplementedDescriptorAndBothInputShapes()
         AnalysisHandlerRegistry.ValidateRegistrations(AnalysisCatalog.All, AnalysisHandlerRegistry.All)
-        Assert.AreEqual(6, AnalysisHandlerRegistry.All.Count)
+        Assert.AreEqual(8, AnalysisHandlerRegistry.All.Count)
         Assert.AreEqual(4, AnalysisHandlerRegistry.All.Where(Function(h) h.AnalysisId = AnalysisIds.OneWayAnova OrElse h.AnalysisId = AnalysisIds.KruskalWallis).Count())
         CollectionAssert.AreEqual(New Type() {GetType(SpreadsheetRangeData), GetType(GroupedNumericData)}, AnalysisHandlerRegistry.All.Where(Function(h) h.AnalysisId = AnalysisIds.DescriptiveStatistics).Select(Function(h) h.InputType).ToArray())
-        Assert.AreEqual(3, AnalysisCatalog.All.Count)
+        Assert.AreEqual(4, AnalysisCatalog.All.Count)
         For Each descriptor As IAnalysisDescriptor In AnalysisCatalog.All
             Dim matches As IAnalysisHandler() = AnalysisHandlerRegistry.All.
                 Where(Function(h) String.Equals(h.AnalysisId, descriptor.Id, StringComparison.Ordinal)).ToArray()
@@ -71,8 +71,10 @@ Public Class AnalysisHandlerRegistryTests
         Dim grouped As GroupedNumericData = GroupedNumericRangeParser.Parse(range)
         For Each descriptor As IAnalysisDescriptor In AnalysisCatalog.All
             Dim options As SpreadsheetAnalysisOptions = descriptor.CreateDefaultOptions()
-            Dim fromRange As SpreadsheetAnalysisResult = SharedAnalysisApplicationService.Run(descriptor.Id, range, options)
-            Dim fromGrouped As SpreadsheetAnalysisResult = SharedAnalysisApplicationService.Run(descriptor.Id, grouped, options)
+            Dim admittedRange = If(descriptor.Id = AnalysisIds.UnpairedTTest, IndependentRange(range), range)
+            Dim admittedGroups = If(descriptor.Id = AnalysisIds.UnpairedTTest, GroupedNumericRangeParser.Parse(admittedRange), grouped)
+            Dim fromRange As SpreadsheetAnalysisResult = SharedAnalysisApplicationService.Run(descriptor.Id, admittedRange, options)
+            Dim fromGrouped As SpreadsheetAnalysisResult = SharedAnalysisApplicationService.Run(descriptor.Id, admittedGroups, options)
             CompareResults(fromRange, fromGrouped, descriptor.Id)
         Next
     End Sub
@@ -81,8 +83,9 @@ Public Class AnalysisHandlerRegistryTests
     Public Sub Registry_NullOptionsPreserveAnalysisSpecificDefaults()
         Dim grouped As GroupedNumericData = GroupedNumericRangeParser.Parse(BuildRange())
         For Each descriptor As IAnalysisDescriptor In AnalysisCatalog.All
-            Dim withNull As SpreadsheetAnalysisResult = SharedAnalysisApplicationService.Run(descriptor.Id, grouped)
-            Dim withDefaults As SpreadsheetAnalysisResult = SharedAnalysisApplicationService.Run(descriptor.Id, grouped, descriptor.CreateDefaultOptions())
+            Dim admitted = If(descriptor.Id = AnalysisIds.UnpairedTTest, GroupedNumericRangeParser.Parse(IndependentRange(BuildRange())), grouped)
+            Dim withNull As SpreadsheetAnalysisResult = SharedAnalysisApplicationService.Run(descriptor.Id, admitted)
+            Dim withDefaults As SpreadsheetAnalysisResult = SharedAnalysisApplicationService.Run(descriptor.Id, admitted, descriptor.CreateDefaultOptions())
             CompareResults(withNull, withDefaults, descriptor.Id)
         Next
     End Sub
@@ -160,7 +163,7 @@ Public Class AnalysisHandlerRegistryTests
     <TestMethod>
     Public Sub DocumentationOnlyMethodsCannotDispatch()
         Assert.AreEqual(76, GeneratedMethodMetadata.All.Count)
-        Assert.AreEqual(3, AnalysisCatalog.All.Count)
+        Assert.AreEqual(4, AnalysisCatalog.All.Count)
         Dim docsOnly As AnalysisMethodMetadata = GeneratedMethodMetadata.All.First(Function(m) m.AnalysisId Is Nothing)
         Dim grouped As GroupedNumericData = GroupedNumericRangeParser.Parse(BuildRange())
         Assert.ThrowsException(Of NotSupportedException)(
@@ -255,4 +258,9 @@ Public Class AnalysisHandlerRegistryTests
             Next
         Next
     End Sub
+    'The original three-group fixture remains exact for the prior methods.
+    Private Shared Function IndependentRange(source As SpreadsheetRangeData) As SpreadsheetRangeData
+        Return New SpreadsheetRangeData With {.RowCount = source.RowCount, .ColumnCount = 2,
+            .Rows = source.Rows.Select(Function(r) r.Take(2).ToList()).ToList()}
+    End Function
 End Class

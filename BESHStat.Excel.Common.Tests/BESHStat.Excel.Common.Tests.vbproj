@@ -59,4 +59,5 @@
     <Compile Include="..\BESHStat.Core.Tests\src\Graphics\MultivariateGeometryCases.vb"><Link>MultivariateCharts\MultivariateGeometryCases.vb</Link></Compile>
     <Compile Include="..\BESHStat.Core.Tests\src\Graphics\MultivariateSeriesReference.vb"><Link>MultivariateCharts\MultivariateSeriesReference.vb</Link></Compile>
   </ItemGroup>
+  <ItemGroup><None Update="TestData\IndependentMeanReferences\*" CopyToOutputDirectory="PreserveNewest" /></ItemGroup>
 </Project>

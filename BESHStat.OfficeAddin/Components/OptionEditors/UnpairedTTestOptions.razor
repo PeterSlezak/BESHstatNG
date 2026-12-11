@@ -1,0 +1,41 @@
+@implements IAnalysisOptionEditor<UnpairedTTestOptionDraft>
+@implements IDisposable
+@inject OfficeStrings Text
+@using BESHStatNG.Excel.Common
+<fieldset>
+    <legend>@Text["IndependentTOptions"]</legend>
+    <label for="unpaired-hypothesis">@Text["IndependentTHypothesis"]</label>
+    <select id="unpaired-hypothesis" value="@((int)Draft.Hypothesis)" @onchange="HypothesisChanged">
+        <option value="0">@Text["IndependentTDifference"]</option>
+        <option value="1">@Text["IndependentTNonInferiority"]</option>
+        <option value="2">@Text["IndependentTEquivalence"]</option>
+    </select>
+    <label for="unpaired-variance">@Text["IndependentTVariance"]</label>
+    <select id="unpaired-variance" value="@((int)Draft.Variance)" @onchange="VarianceChanged">
+        <option value="0">@Text["IndependentTWelch"]</option><option value="1">@Text["IndependentTPooled"]</option>
+    </select>
+    <label for="unpaired-alpha">@Text[Draft.Directional ? "IndependentTOneAlpha" : "IndependentTTwoAlpha"]</label>
+    <input id="unpaired-alpha" type="text" inputmode="decimal" value="@Draft.AlphaText" @oninput="e => Draft.SetAlpha(e.Value?.ToString())"
+        aria-invalid="@((Draft.AlphaError is not null || !Draft.AlphaDomainValid).ToString().ToLowerInvariant())" aria-describedby="unpaired-alpha-hint" />
+    <p id="unpaired-alpha-hint">@Text[Draft.Directional ? "IndependentTOneAlphaHint" : "IndependentTTwoAlphaHint"]</p>
+    @if (Draft.Directional)
+    {
+        <label for="unpaired-margin">@Text[Draft.Hypothesis == IndependentMeanHypothesis.NonInferiority ? "IndependentTNIMargin" : "IndependentTTOSTMargin"]</label>
+        <input id="unpaired-margin" type="text" inputmode="decimal" value="@Draft.MarginText" @oninput="e => Draft.MarginText = e.Value?.ToString() ?? string.Empty"
+            aria-invalid="@((!Draft.MarginValid).ToString().ToLowerInvariant())" aria-describedby="unpaired-margin-hint" />
+        <p id="unpaired-margin-hint">@Text["IndependentTMarginHint"]</p>
+        <p>@Text["IndependentTDirection"]</p>
+    }
+    <BooleanOption Id="unpaired-descriptive" Label="@Text["IncludeDescriptive"]" @bind-Value="Draft.IncludeDescriptive" />
+    <BooleanOption Id="unpaired-box" Label="@Text["DescriptiveBoxData"]" @bind-Value="Draft.IncludeBoxPlot" />
+    <p>@Text["IndependentTSupplements"]</p>
+    @if (!Draft.IsValid) { <p role="alert">@Text["IndependentTInvalid"]</p> }
+</fieldset>
+@code {
+    [Parameter, EditorRequired] public UnpairedTTestOptionDraft Draft { get; set; } = default!;
+    protected override void OnInitialized() { Draft.Changed += Refresh; Text.Changed += Refresh; }
+    private void Refresh() => _ = InvokeAsync(StateHasChanged);
+    private void HypothesisChanged(ChangeEventArgs e) => Draft.Hypothesis = int.TryParse(e.Value?.ToString(), out var value) ? (IndependentMeanHypothesis)value : (IndependentMeanHypothesis)(-1);
+    private void VarianceChanged(ChangeEventArgs e) => Draft.Variance = int.TryParse(e.Value?.ToString(), out var value) ? (IndependentVariance)value : (IndependentVariance)(-1);
+    public void Dispose() { Draft.Changed -= Refresh; Text.Changed -= Refresh; }
+}

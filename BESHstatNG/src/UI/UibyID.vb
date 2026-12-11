@@ -507,7 +507,9 @@ Public Class UibyID
             errorText = "Mann–Whitney requires exactly two admitted nonempty groups."
             Return Nothing
         End If
-        Return New TwoGroupsData With {.X1 = admitted.X(0), .X2 = admitted.X(1), .name1 = admitted.varNames(0), .name2 = admitted.varNames(1)}
+        Dim two = New TwoGroupsData With {.X1 = admitted.X(0), .X2 = admitted.X(1), .name1 = admitted.varNames(0), .name2 = admitted.varNames(1)}
+        If Me.Tag = HelpTopic.UnpairedTTest Then WindowsUnpairedTTestAdapter.Remember(two, admitted)
+        Return two
     End Function
 
     Friend Function CaptureOptionalChartInput(twoSamples As Boolean) As OptionalChartInputGuard
@@ -1095,6 +1097,7 @@ Public Class UibyID
                 If Me.Tag = HelpTopic.MannWhitneyTest Then
                     Me.RunMannWhitney(data)
                 ElseIf Me.Tag = HelpTopic.UnpairedTTest Then
+                    WindowsUnpairedTTestAdapter.Transfer(MWdata, data)
                     Me.RunTtest(data)
                 ElseIf Me.Tag = HelpTopic.ROCCurve Then
                     Me.RunROC(data)
@@ -1955,55 +1958,19 @@ Public Class UibyID
         rroc.addROCplot(WriteRes.ws)
     End Sub
 
+    Friend Function CaptureUnpairedTTestOptions() As UnpairedTTestAnalysisOptions
+        Dim hypothesis = If(Me.optHypothesisNonInferiority_UTT.Checked, IndependentMeanHypothesis.NonInferiority,
+            If(Me.optHypothesisEquivalence_UTT.Checked, IndependentMeanHypothesis.Equivalence, IndependentMeanHypothesis.TwoSidedDifference))
+        Dim margin As Nullable(Of Double) = Nothing
+        If hypothesis <> IndependentMeanHypothesis.TwoSidedDifference Then margin = Me.GetUnpairedTtestMargin()
+        Return New UnpairedTTestAnalysisOptions(hypothesis, If(Me.optVarianceEqual_UTT.Checked, IndependentVariance.Pooled, IndependentVariance.Welch),
+            CDbl(Me.spinBtnAlpha_UTT.Value), margin, Me.ckDescriptiveStatistics_UTT.Checked, Me.ckBoxPlot_UTT.Checked,
+            explicitInputOrder:=Me.optByColumn.Checked, orientation:=If(Me.optByID.Checked, SpreadsheetGroupedOrientation.LongFormat, SpreadsheetGroupedOrientation.GroupsInColumns))
+    End Function
+
     Private Sub RunTtest(data As MultiGroupsUnpairedData)
-        Dim box As graphics.BoxPlot = Nothing
-        Dim res As New List(Of ResultTable)
-
-        If Me.optHypothesisSuperiority_UTT.Checked Then
-            Dim alphaValue As Double = CDbl(Me.spinBtnAlpha_UTT.Value)
-            Dim ttest = New Global.BESHStatNG.Core.parametric.UnpairedTtest(data.X, data.varNames)
-            ttest.compute(alphaValue)
-            Dim core As List(Of ResultTable) = ttest.wrapResults()
-
-            If Me.optVarianceEqual_UTT.Checked Then
-                res.Add(core(0))
-            Else
-                res.Add(core(1))
-            End If
-
-        ElseIf Me.optHypothesisNonInferiority_UTT.Checked Then
-            Dim ni = Global.BESHStatNG.Core.equivalencetests.EquivalenceNonInferiorityMethods.TestUnpairedMeansNonInferiority(
-            controlSample:=data.X(0),
-            experimentalSample:=data.X(1),
-            nonInferiorityMargin:=Me.GetUnpairedTtestMargin(),
-            alphaOneSided:=CDbl(Me.spinBtnAlpha_UTT.Value),
-            assumeEqualVariances:=Me.optVarianceEqual_UTT.Checked)
-
-            res.Add(Me.BuildUnpairedTtestNonInferiorityTable(ni, data.varNames))
-
-        ElseIf Me.optHypothesisEquivalence_UTT.Checked Then
-            Dim margin As Double = Me.GetUnpairedTtestMargin()
-            Dim eqv = Global.BESHStatNG.Core.equivalencetests.EquivalenceNonInferiorityMethods.TestUnpairedMeansEquivalence(
-            controlSample:=data.X(0),
-            experimentalSample:=data.X(1),
-            lowerMargin:=-margin,
-            upperMargin:=margin,
-            alphaOneSided:=CDbl(Me.spinBtnAlpha_UTT.Value),
-            assumeEqualVariances:=Me.optVarianceEqual_UTT.Checked)
-
-            res.Add(Me.BuildUnpairedTtestEquivalenceTable(eqv, data.varNames))
-        End If
-
-        'Compute descriptive statistics
-        If Me.ckDescriptiveStatistics_UTT.Checked Then res.Add(Me.ComputeDescriptiveStats(data))
-
-        'Box plot if requested
-        If Me.ckBoxPlot_UTT.Checked Then
-            box = New graphics.BoxPlot(data.X, data.varNames)
-            box.Calculate()
-            box.CalcForPlotting()
-            res.Add(box.wrapResults())
-        End If
+        Dim prepared = WindowsUnpairedTTestAdapter.Prepare(data, CaptureUnpairedTTestOptions())
+        Dim res = prepared.Tables, box = prepared.Box
 
         'Dump outputs
         Dim WriteRes = GetResultWriter()
@@ -2656,8 +2623,8 @@ Public Class UibyID
                 MsgBox("Enter a numeric positive margin using '.' as the decimal separator.", vbExclamation)
                 Return True
             End If
-            If marginValue <= 0 Then
-                MsgBox("Margin must be greater than zero.", vbExclamation)
+            If Double.IsNaN(marginValue) OrElse Double.IsInfinity(marginValue) OrElse marginValue <= 0 Then
+                MsgBox("Margin must be finite and greater than zero.", vbExclamation)
                 Return True
             End If
         End If
@@ -2670,66 +2637,10 @@ Public Class UibyID
         If Not Double.TryParse(Me.tbMargin_UTT.Text, Globalization.NumberStyles.Float, Globalization.CultureInfo.InvariantCulture, marginValue) Then
             CoreServices.Errors.LogAndThrow(New ArgumentException("A numeric positive margin is required for noninferiority / equivalence."))
         End If
-        If marginValue <= 0 Then
-            CoreServices.Errors.LogAndThrow(New ArgumentException("Margin must be greater than zero."))
+        If Double.IsNaN(marginValue) OrElse Double.IsInfinity(marginValue) OrElse marginValue <= 0 Then
+            CoreServices.Errors.LogAndThrow(New ArgumentException("Margin must be finite and greater than zero."))
         End If
         Return marginValue
-    End Function
-
-    Private Function BuildUnpairedTtestNonInferiorityTable(resNi As Global.BESHStatNG.Core.equivalencetests.MeanNonInferiorityResult, groupNames() As String) As ResultTable
-        Dim t = New ResultTable
-        Dim varianceLabel As String = If(resNi.AssumeEqualVariances, "Equal variances (pooled)", "Welch unequal variances")
-
-        t.AddHeaderTopRow({"Unpaired T-test", ""})
-        t.AddHeaderTopRow({"Noninferiority", ""})
-        t.SetBody({
-                {"Control / Reference group", groupNames(0)},
-                {"Experimental / Test group", groupNames(1)},
-                {"Variance assumption", varianceLabel},
-                {"Mean difference (Experimental - Control)", resNi.DifferenceExperimentalMinusControl},
-                {"SE", resNi.StandardError},
-                {"df", resNi.DegreesOfFreedom},
-                {"One-sided alpha", resNi.AlphaOneSided},
-                {"NI margin", resNi.NonInferiorityMargin},
-                {"NI limit", resNi.NonInferiorityLimit},
-                {"t", resNi.TestStatistic},
-                {"One-sided p-value", resNi.PValue},
-                {"Lower one-sided confidence limit", resNi.LowerOneSidedConfidenceLimit},
-                {"Two-sided confidence interval", resNi.TwoSidedEquivalentConfidenceInterval.strConfidenceInterval(CIformat.LL_to_UL)},
-                {"Conclusion", resNi.Conclusion}
-            })
-        t.AddPvalueCellToFormat(11, 2)
-        Return t
-    End Function
-
-    Private Function BuildUnpairedTtestEquivalenceTable(resEq As Global.BESHStatNG.Core.equivalencetests.MeanEquivalenceResult, groupNames() As String) As ResultTable
-        Dim t = New ResultTable
-        Dim varianceLabel As String = If(resEq.AssumeEqualVariances, "Equal variances (pooled)", "Welch unequal variances")
-
-        t.AddHeaderTopRow({"Unpaired T-test", ""})
-        t.AddHeaderTopRow({"Equivalence (TOST)", ""})
-        t.SetBody({
-                {"Control / Reference group", groupNames(0)},
-                {"Experimental / Test group", groupNames(1)},
-                {"Variance assumption", varianceLabel},
-                {"Mean difference (Experimental - Control)", resEq.DifferenceExperimentalMinusControl},
-                {"SE", resEq.StandardError},
-                {"df", resEq.DegreesOfFreedom},
-                {"One-sided alpha", resEq.AlphaOneSided},
-                {"Lower margin", resEq.LowerMargin},
-                {"Upper margin", resEq.UpperMargin},
-                {"Lower-component t", resEq.LowerComponentStatistic},
-                {"Lower-component p-value", resEq.LowerComponentPValue},
-                {"Upper-component t", resEq.UpperComponentStatistic},
-                {"Upper-component p-value", resEq.UpperComponentPValue},
-                {"TOST p-value", resEq.TostPValue},
-                {"Equivalent confidence interval", resEq.EquivalentConfidenceInterval.strConfidenceInterval(CIformat.LL_to_UL)},
-                {"Conclusion", resEq.Conclusion}
-            })
-        t.AddPvalueCellToFormat(11, 2)
-        t.AddPvalueCellToFormat(13, 2)
-        t.AddPvalueCellToFormat(14, 2)
-        Return t
     End Function
 
 End Class

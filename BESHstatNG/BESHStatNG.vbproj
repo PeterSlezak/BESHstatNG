@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <Project ToolsVersion="15.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <Import Project="..\packages\ExcelDna.AddIn.1.9.0\build\ExcelDna.AddIn.props" Condition="Exists('..\packages\ExcelDna.AddIn.1.9.0\build\ExcelDna.AddIn.props')" />
   <Import Project="$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props" Condition="Exists('$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props')" />
@@ -133,6 +133,7 @@
     <Compile Include="src\DM\WindowsSpreadsheetTransport.vb" />
     <Compile Include="src\DM\WindowsContingencyInputAdapter.vb" />
     <Compile Include="src\DM\WindowsAssumptionReportAdapter.vb" />
+    <Compile Include="src\DM\WindowsUnpairedTTestAdapter.vb" />
     <Compile Include="src\DM\WindowsKolmogorovSmirnovNormality.vb" />
     <Compile Include="src\DM\WindowsKsChartOutput.vb" />
     <Compile Include="src\UI\UibyID.KolmogorovSmirnovNormality.vb">

@@ -1,0 +1,14 @@
+{
+  "schema": "beshstat.test.unpaired-analysis-prospective-successor",
+  "version": 1,
+  "classification": "SOURCE_IDENTITY_ONLY_NOT_SCIENTIFIC_GOLDEN",
+  "predecessor_manifest": {
+    "path": "BESHStat.Excel.Common.Tests/TestData/SourceProvenance/GroupedAnalysis/descriptive-successor.v1.json",
+    "sha256": "f7bcec43a5238bb091e9c37b46c95969e3682451c0c73215c89cec4ace7c0a43"
+  },
+  "path": "BESHStat.Excel.Common/src/Analysis/SpreadsheetAnalysisContracts.vb",
+  "predecessor_sha256": "5d358a2ad7c16b6cbc8b1b472dbe72fd0ff61f2e82d9efe1607e53e39e4cbbb3",
+  "successor_sha256": "fa7daa4b8af0ff3397937b40fed02dae9cafb8c948e415ce93525a97145c617b",
+  "successor_snapshot": "BESHStat.Excel.Common.Tests/TestData/SourceProvenance/GroupedAnalysis/SpreadsheetAnalysisContracts.unpaired-successor.txt",
+  "successor_bytes": 9612
+}

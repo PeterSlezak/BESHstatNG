@@ -11,7 +11,7 @@ public abstract class AnalysisOptionDraft : IDisposable
     private bool disposed;
     public string AlphaText { get; private set; } = "";
     public string? AlphaError { get; private set; }
-    public bool IsValid => !disposed && AlphaError is null;
+    public virtual bool IsValid => !disposed && AlphaError is null;
     public long Revision { get; private set; }
     public bool AlphaInherited { get; private set; } = true;
     private double defaultAlpha;

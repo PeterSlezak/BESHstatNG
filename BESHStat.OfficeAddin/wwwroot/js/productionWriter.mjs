@@ -268,7 +268,7 @@ export function createProductionWriter(scope = globalThis, { timeoutMs = 30000 }
             return { code: "workbook.ok", sourceToken: pinned.token, sessionIdentity: pinned.token };
         });
     }
-    async function pinSources(sources, callback = null) {
+    async function pinSources(sources, callback = null, independent = false) {
         return guarded(async op => {
             await ranges.stop(); invalidate(); op.cancelled = false; op.invalidated = false;
             ranges.retire();
@@ -284,8 +284,8 @@ export function createProductionWriter(scope = globalThis, { timeoutMs = 30000 }
                     startColumn: s.startColumn, rowCount: s.rowCount, columnCount: 1 } };
             });
             const [a, b] = parts.map(p => p.meta);
-            if (a.worksheetId !== b.worksheetId || a.worksheetName !== b.worksheetName || a.startColumn === b.startColumn ||
-                Math.max(a.startRow, b.startRow) > Math.min(a.startRow + a.rowCount - 1, b.startRow + b.rowCount - 1)) fail("input.long-alignment");
+            if (!independent && (a.worksheetId !== b.worksheetId || a.worksheetName !== b.worksheetName || a.startColumn === b.startColumn ||
+                Math.max(a.startRow, b.startRow) > Math.min(a.startRow + a.rowCount - 1, b.startRow + b.rowCount - 1))) fail("input.long-alignment");
             if (a.rowCount + b.rowCount > MAX) fail("input.total-cells");
             const pinned = { epoch, document: document(), token: token(), callback, parts, meta: a };
             if (!pinned.document) fail("user.document-changed");
@@ -474,7 +474,7 @@ export function createProductionWriter(scope = globalThis, { timeoutMs = 30000 }
         }, true);
     }
     async function dispose() { disposed = true; invalidate(); await ranges.dispose(); await detach(); }
-    return Object.freeze({ pinSource, pinSources, checkSource, resolveNewWorksheetName, prepareOutput, execute,
+    return Object.freeze({ pinSource, pinSources, pinIndependentSources: (sources, callback) => pinSources(sources, callback, true), checkSource, resolveNewWorksheetName, prepareOutput, execute,
         resolveReference: (reference, handle) => guarded(() => ranges.resolve(reference, handle), false, true),
         captureSelection: single => guarded(() => ranges.selection(single), false, true),
         beginCapture: (owner, output, callback) => guarded(() => ranges.begin(owner, output, callback), false, true),

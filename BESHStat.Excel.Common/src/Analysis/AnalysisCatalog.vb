@@ -128,7 +128,19 @@ Imports System.Collections.Generic
                     AnalysisAvailability.ImplementedInCommon,
                     AnalysisExecutionCost.Low,
                     Array.Empty(Of String)(),
-                    SpreadsheetAnalysisKind.DescriptiveStatistics)
+                    SpreadsheetAnalysisKind.DescriptiveStatistics),
+                New AnalysisDescriptor(
+                    AnalysisIds.UnpairedTTest,
+                    GeneratedMethodMetadata.GetByAnalysisId(AnalysisIds.UnpairedTTest).DisplayName,
+                    GeneratedMethodMetadata.GetByAnalysisId(AnalysisIds.UnpairedTTest).Category,
+                    GeneratedMethodMetadata.GetByAnalysisId(AnalysisIds.UnpairedTTest).Description,
+                    GeneratedMethodMetadata.GetByAnalysisId(AnalysisIds.UnpairedTTest).HelpUrl,
+                    1, "grouped-numeric.wide.v1", "parametric.unpaired-t-test.options.v1",
+                    New Type() {GetType(SpreadsheetRangeData), GetType(GroupedNumericData)},
+                    GetType(UnpairedTTestAnalysisOptions), Function() CType(New UnpairedTTestAnalysisOptions(), SpreadsheetAnalysisOptions),
+                    AnalysisOutputKinds.Tables Or AnalysisOutputKinds.Metrics Or AnalysisOutputKinds.TypedDetail,
+                    AnalysisAvailability.ImplementedInCommon, AnalysisExecutionCost.Low, Array.Empty(Of String)(),
+                    SpreadsheetAnalysisKind.UnpairedTTest)
             }
             ValidateDescriptors(entries)
             Return Array.AsReadOnly(entries)

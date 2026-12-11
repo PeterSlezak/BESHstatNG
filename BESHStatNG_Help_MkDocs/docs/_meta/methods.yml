@@ -919,6 +919,7 @@ methods:
   categories:
   - Assumptions
 - key: UnpairedTwoSampleTTests
+  analysisId: parametric.unpaired-t-test
   title: Unpaired (two sample) T tests
   slug: unpaired-two-sample-t-tests
   short: "**Includes:** two-sample t-test for superiority, noninferiority, and equivalence (TOST) for two independent means; choice of Welch unequal variances or equal variances (pooled); optional descriptive statistics and box-and-whiskers plot. \nCompare two independent groups under (or relaxing) the equal-variance assumption."

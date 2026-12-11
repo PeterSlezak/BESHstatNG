@@ -157,7 +157,11 @@ Imports System.Linq
                 New TypedAnalysisHandler(Of GroupedNumericData, DescriptiveStatisticsAnalysisOptions, DescriptiveStatisticsApplicationResult)(
                     AnalysisIds.DescriptiveStatistics,
                     Function(input, options) DescriptiveStatisticsApplicationService.Run(input, options),
-                    AddressOf WrapDescriptive)
+                    AddressOf WrapDescriptive),
+                New TypedAnalysisHandler(Of SpreadsheetRangeData, UnpairedTTestAnalysisOptions, UnpairedTTestApplicationResult)(
+                    AnalysisIds.UnpairedTTest, Function(input, options) UnpairedTTestApplicationService.Run(input, options), AddressOf WrapUnpaired),
+                New TypedAnalysisHandler(Of GroupedNumericData, UnpairedTTestAnalysisOptions, UnpairedTTestApplicationResult)(
+                    AnalysisIds.UnpairedTTest, Function(input, options) UnpairedTTestApplicationService.Run(input, options), AddressOf WrapUnpaired)
             }
             ValidateRegistrations(AnalysisCatalog.All, handlers)
             Return Array.AsReadOnly(handlers)
@@ -201,6 +205,12 @@ Imports System.Linq
                 {AnalysisMetricNames.TieCorrectedPValue, detail.TieCorrectedPValue}
             }
             Return New SpreadsheetAnalysisResult(SpreadsheetAnalysisKind.KruskalWallis, detail.Tables, metrics, detail, SupplementaryWarnings(detail.Supplements))
+        End Function
+
+        Private Shared Function WrapUnpaired(detail As UnpairedTTestApplicationResult) As SpreadsheetAnalysisResult
+            Return New SpreadsheetAnalysisResult(SpreadsheetAnalysisKind.UnpairedTTest,
+                detail.Tables.Select(Function(t) t.Artifact.Model).ToList(),
+                detail.Metrics.ToDictionary(Function(m) m.Key, Function(m) m.Value, StringComparer.Ordinal), detail, detail.Warnings)
         End Function
 
         Private Shared Function WrapDescriptive(detail As DescriptiveStatisticsApplicationResult) As SpreadsheetAnalysisResult

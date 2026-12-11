@@ -1050,4 +1050,9 @@
     <Compile Include="..\BESHStat.Excel.Common.Tests\src\DescriptiveBoxPreparationTests.vb"><Link>PortableCommon\DescriptiveBoxPreparationTests.vb</Link></Compile>
     <Compile Include="src\DescriptiveStatisticsWindowsTests.vb" />
   </ItemGroup>
+  <ItemGroup>
+    <Compile Include="..\BESHStat.Excel.Common.Tests\src\IndependentMeanWorkflowTests.vb"><Link>PortableCommon\IndependentMeanWorkflowTests.vb</Link></Compile>
+    <Content Include="..\BESHStat.Excel.Common.Tests\TestData\IndependentMeanReferences\*"><Link>TestData\IndependentMeanReferences\%(Filename)%(Extension)</Link><CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory></Content>
+  </ItemGroup>
+  <ItemGroup><Compile Include="src\IndependentMeanWindowsTests.vb" /></ItemGroup>
 </Project>

@@ -51,7 +51,8 @@ class MethodsCatalogValidationTests(unittest.TestCase):
         ids = {m["key"]: m["analysisId"] for m in self.original["methods"] if "analysisId" in m}
         self.assertEqual({"OneWayANOVA": "anova.oneway",
                           "KruskalWallisTest": "nonparametric.kruskal-wallis",
-                          "DescriptiveStatistics": "descriptive.statistics"}, ids)
+                          "DescriptiveStatistics": "descriptive.statistics",
+                          "UnpairedTwoSampleTTests": "parametric.unpaired-t-test"}, ids)
 
     def test_regression_bullet_agreement_and_multiple_category_links(self):
         methods = {m["key"]: m for m in self.original["methods"]}

@@ -1487,6 +1487,15 @@ Namespace parametric
             '''   <item><description><c>DF2</c> — Welch degrees of freedom</description></item>
             ''' </list>
             ''' </returns>
+            ''' <summary>Copies the selected already computed inference, including numeric CI endpoints.</summary>
+            Public Function PreparedResult(assumeEqualVariances As Boolean) As UnpairedTTestSnapshot
+                If TtestRes Is Nothing Then Throw New InvalidOperationException("Compute the unpaired t-test before requesting prepared inference.")
+                If assumeEqualVariances Then
+                    Return New UnpairedTTestSnapshot(TtestRes.TestStatistics1, TtestRes.Pvalue, TtestRes.DF1, SE, diffCI)
+                End If
+                Return New UnpairedTTestSnapshot(TtestRes.TestStatistics2, TtestRes.Pvalue2, TtestRes.DF2, SEunq, diffCIunq)
+            End Function
+
             Public Function compute(Optional alpha As Double = 0.05) As TestResult
                 Dim out = New TestResult
                 Dim n1 As Integer = data(0).Length

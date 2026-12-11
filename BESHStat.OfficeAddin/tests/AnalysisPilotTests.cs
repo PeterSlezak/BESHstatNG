@@ -8,7 +8,7 @@ namespace BESHStat.OfficeAddin.Tests;
 [TestClass]
 public sealed class AnalysisPilotTests
 {
-    internal sealed class Host : IPilotHost, IRangeCaptureHost, ICompositeSourceHost, IPilotSafetyHost, IWorksheetNameHost, IWorksheetDiscoveryHost
+    internal sealed class Host : IPilotHost, IRangeCaptureHost, ICompositeSourceHost, IIndependentSourceHost, IPilotSafetyHost, IWorksheetNameHost, IWorksheetDiscoveryHost
     {
         public event Action? Invalidated;
         public event Action<string,string>? WorksheetsInvalidated;
@@ -53,6 +53,7 @@ public sealed class AnalysisPilotTests
         public IReadOnlyList<PhysicalSource>? Sources;
         public Task<PilotReply?> PinSourcesAsync(IReadOnlyList<PhysicalSource> sources, CancellationToken token)
         { Sources = sources; return PinSourceAsync(sources[0].Snapshot, token); }
+        public Task<PilotReply?> PinIndependentSourcesAsync(IReadOnlyList<PhysicalSource> sources, CancellationToken token) => PinSourcesAsync(sources, token);
         public void ChangeDocument() => Invalidated?.Invoke();
         public string CheckCode = "workbook.ok";
         public OutputOccupancy Occupancy;

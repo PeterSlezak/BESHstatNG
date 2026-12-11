@@ -1,5 +1,56 @@
 # Unpaired (two sample) T tests
 
+## Shared independent-means workflow under software-owner review
+
+The shared method ID is `parametric.unpaired-t-test`. The existing Windows controls and production Office task-pane editor use the same Common preparation and existing Core engines. Native Windows Excel-DNA, production Office/Excel Online in Edge and browser/WASM execution remain **NOT_RUN**; Mac is **UNOBSERVED**. This implementation is not release certification. The screenshots farther below are historical native documentation, not new host-test evidence.
+
+### Inputs and actual defaults
+
+Defaults are **Welch**, **Superiority (ordinary two-sided difference)**, alpha **0.05**, **descriptive statistics on**, and **box plot/data on**. The margin starts empty. Variance choice is explicit; the F-test probability in the existing Welch table never automatically selects pooled versus Welch.
+
+Admit exactly two independently sampled groups with at least two finite observations each. Unequal sample sizes are valid. Blanks are excluded separately within each wide sample; this is not paired deletion. Wide samples with identical or Unicode labels remain separate variables. Common supports Required/None/Auto headers and grouped columns/rows or long format. Auto rejects ambiguous headers. Invalid kinds, numeric text, error cells, NaN and infinity are errors under the portable admission policy; Windows retains its existing importer policy, so compare hosts only with identical admitted values and explicit equivalent options.
+
+Windows uses its existing two independently bounded selected-column readers (potentially separate worksheet/workbook contexts), or its existing by-ID importer. Office groups-in-columns input uses two explicit single-column references, possibly nonadjacent or on different row bounds/sheets in the current workbook; groups-in-rows uses ordered rows. Long/by-ID values align with group IDs by physical worksheet row before exclusion. Directional NI/TOST refuse long/by-ID input: **control/reference is input 1, experimental/test is input 2**. Labels alone do not reverse a contrast. Source coordinates are retained when actually supplied; direct arrays have no invented workbook identity.
+
+Ordinary two-sided inference uses finite 0 < alpha < 1 and reports the **input 1 minus input 2** contrast. The native alpha control retains three decimals, bounds .001–.999, and the clamped application default. NI/TOST require **0 < one-sided alpha < .5**, a finite positive explicit margin and an explicit input order. Office labels and errors support English/Slovak and ForceEnglish; storage and decimal-point entry are invariant.
+
+### Worked ordinary comparison
+
+Use input 1/control A=(1,2,3,4,5), input 2/experimental B=(2,2,5,9). Sample sizes are 5 and 4, means 3 and 4.5, unbiased variances 2.5 and 11. The ordinary difference A−B is −1.5 at two-sided alpha .05. Independent reference: installed R4.5.1 `t.test(A,B,var.equal=TRUE/FALSE,conf.level=.95)`.
+
+| Variance | df | SE | t (input 1 − input 2) | Two-sided p | 95% CI for −1.5 |
+|---|---:|---:|---:|---:|---|
+| Pooled | 7 | 1.66261412068036 | -0.902193708896317 | 0.396934566964753 | [-5.43145767080138, 2.43145767080138] |
+| Welch | 4.08870967741935 | 1.80277563773199 | -0.832050294337844 | 0.451218831862812 | [-6.4627688469333, 3.4627688469333] |
+
+Pooled df is the integer n1+n2−2; Welch df is real-valued. The existing table labels are `Combined SE`, `t`, `df`, `Two sided p-value`, and `mean diff (95% Confidence Interval)`, with an additional `F test p-value` in the Welch table. The combined CI text retains native formatting; underlying endpoints stay numeric in the owning result and metric transport snapshot. Swapping the actual samples reverses t and interval endpoints; two-sided p is unchanged.
+
+### Existing NI and TOST modes
+
+These modes use B−A=+1.5. For positive margin m, NI tests against −m with t=(d+m)/SE and upper-tail p. Its lower one-sided confidence limit uses `qt(1-alpha,df)` and equals the lower endpoint of the equivalent two-sided **90% CI at one-sided alpha .05**. TOST has lower component t=(d+m)/SE (upper-tail p), upper component t=(d−m)/SE (lower-tail p), and max component p. Existing decisions use p <= alpha (both components for TOST); no decision is inferred from a nonsignificant ordinary test.
+
+| Variance | Margin | NI t | NI one-sided p | Upper TOST t | Upper TOST p | TOST p | NI / TOST |
+|---|---:|---:|---:|---:|---:|---:|---|
+| Pooled | 1 | 1.50365618149386 | 0.0881886963691453 | 0.300731236298772 | 0.613822436902164 | 0.613822436902164 | No / refused: estimate outside margins |
+| Pooled | 4 | 3.3080435992865 | 0.00648820057752959 | -1.50365618149386 | 0.0881886963691453 | 0.0881886963691453 | Yes / No |
+| Pooled | 6 | 4.51096854448159 | 0.00138090991966339 | -2.70658112668895 | 0.0151743504607948 | 0.0151743504607948 | Yes / Yes |
+| Welch | 1 | 1.38675049056307 | 0.118168680148145 | 0.277350098112615 | 0.602514381986744 | 0.602514381986744 | No / refused: estimate outside margins |
+| Welch | 4 | 3.05085107923876 | 0.0184594123623081 | -1.38675049056307 | 0.118168680148145 | 0.118168680148145 | Yes / No |
+| Welch | 6 | 4.16025147168922 | 0.00675556914617283 | -2.49615088301353 | 0.0328468065346365 | 0.0328468065346365 | Yes / Yes |
+
+At one-sided alpha .05 the equivalent B−A interval is [-1.64995314156154, 4.64995314156154] pooled, or [-2.31940820292493, 5.31940820292493] Welch. Its level differs from the ordinary 95% CI. NI/TOST retain their existing field labels, group-role rows, margin/limit rows, component rows, CI text and conclusion order. **The current TOST engine refuses an observed difference on or outside the margins**; the margin1 rows therefore illustrate refusal, not a newly available TOST result. Both margin modes require nonzero finite SE/df. Do not equate exact p-boundary and separately rounded CI-boundary assessments.
+
+### Supplementary output, unavailable cases and host boundaries
+
+One immutable admitted input and option snapshot owns inference, reports and box data. Native ordering remains inference table, optional descriptives, optional box summary, then rendering by the existing native chart routine. Selected descriptives retain all existing rows including Shapiro–Wilk; box-only avoids hidden descriptives and SW. Boxes describe quartiles/whiskers/outliers, not mean confidence intervals. Signed zeros, original observation ordinals and physical gaps retain their accepted mappings. The old public Core mixed-zero box constructor/refusal remains unchanged.
+
+Ordinary degenerate samples preserve the existing engine's nonfinite/unavailable/refusal behavior; a finite input is not a guarantee of estimable inference. Native error metadata and optional geometry status remain explicit. Optional plot transport caps do not refit, truncate or raise limits: full prepared native box data and valid inference stay available with diagnostics. Office exposes prepared box data/geometry and writes tables through the existing guarded current-sheet/new-sheet writer; it does not render a chart or support NewWorkbook here. Edits to options, roles, headers, source/workbook or destination retire the affected prepared result, plan and consent. Preview and actual write consume one preparation.
+
+Retain inherited qualifications: nonconstant zero-mean CV initialized-zero policy is **NOT SCIENTIFICALLY ENDORSED**; large-ANOVA roundoff and large-KW overflow limitations are unchanged. Historical Python NOT_PASS/OPEN_EVIDENCE and the 184 retained managed failures remain separate. Paired t, Mann–Whitney, standalone normality/variance/symmetry tests, sample size and a general Office chart renderer are outside this batch.
+
+---
+
+
 **Includes:** two-sample t-test for superiority, noninferiority, and equivalence (TOST) for two independent means; choice of **Welch unequal variances** or **equal variances (pooled)**; optional descriptive statistics and box-and-whiskers plot.  
 **Purpose:** compare the means of **two independent groups**.
 

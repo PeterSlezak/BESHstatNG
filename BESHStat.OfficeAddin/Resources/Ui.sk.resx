@@ -175,4 +175,26 @@
   <data name="DescriptiveStatMaximum" xml:space="preserve"><value>Maximum</value></data>
   <data name="DescriptiveStatRange" xml:space="preserve"><value>Rozpätie</value></data>
   <data name="DescriptiveStatShapiroWilk" xml:space="preserve"><value>Shapirov–Wilkov W a p-hodnota</value></data>
+  <data name="IndependentTOptions" xml:space="preserve"><value>Nezávislý dvojvýberový t-test</value></data>
+  <data name="IndependentTHypothesis" xml:space="preserve"><value>Hypotéza</value></data>
+  <data name="IndependentTDifference" xml:space="preserve"><value>Obojstranný rozdiel (superiorita)</value></data>
+  <data name="IndependentTNonInferiority" xml:space="preserve"><value>Noninferiorita</value></data>
+  <data name="IndependentTEquivalence" xml:space="preserve"><value>Ekvivalencia (TOST)</value></data>
+  <data name="IndependentTVariance" xml:space="preserve"><value>Predpoklad rozptylov</value></data>
+  <data name="IndependentTWelch" xml:space="preserve"><value>Welch (nerovnaké rozptyly)</value></data>
+  <data name="IndependentTPooled" xml:space="preserve"><value>Rovnaké rozptyly (spoločný odhad)</value></data>
+  <data name="IndependentTOneAlpha" xml:space="preserve"><value>Jednostranná alfa</value></data>
+  <data name="IndependentTTwoAlpha" xml:space="preserve"><value>Obojstranná alfa</value></data>
+  <data name="IndependentTOneAlphaHint" xml:space="preserve"><value>Použite desatinnú bodku; konečná 0 &lt; alfa &lt; 0,5. Ekvivalentný obojstranný IS má úroveň 1 − 2 alfa.</value></data>
+  <data name="IndependentTTwoAlphaHint" xml:space="preserve"><value>Použite desatinnú bodku; konečná 0 &lt; alfa &lt; 1. Obojstranný IS má úroveň 1 − alfa.</value></data>
+  <data name="IndependentTNIMargin" xml:space="preserve"><value>Veľkosť medze noninferiority</value></data>
+  <data name="IndependentTTOSTMargin" xml:space="preserve"><value>Medza ekvivalencie (±)</value></data>
+  <data name="IndependentTMarginHint" xml:space="preserve"><value>Zadajte konečnú kladnú medzu s desatinnou bodkou. Predvolená medza sa neodvodzuje.</value></data>
+  <data name="IndependentTDirection" xml:space="preserve"><value>Kontrolná/referenčná skupina je vstup 1; experimentálna/testovacia je vstup 2. Pri skupinách v riadkoch je prvý vybraný riadok kontrolný/referenčný a druhý experimentálny/testovací. NI/TOST používajú rozdiel experimentálna mínus kontrolná; smer podľa ID nie je dostupný.</value></data>
+  <data name="IndependentTControl" xml:space="preserve"><value>Kontrolná / referenčná skupina — vstup 1</value></data>
+  <data name="IndependentTExperimental" xml:space="preserve"><value>Experimentálna / testovacia skupina — vstup 2</value></data>
+  <data name="IndependentTInputHint" xml:space="preserve"><value>Vyberte dva nezávislé stĺpce, aj s rôznymi riadkami alebo hárkami v tomto zošite. Prázdne bunky sa vylučujú samostatne. Bežný rozdiel je vstup 1 mínus vstup 2.</value></data>
+  <data name="IndependentTSupplements" xml:space="preserve"><value>Opisné štatistiky zahŕňajú existujúce riadky Shapiro–Wilkovho testu. Samotné boxové dáta tento test nespúšťajú. Office poskytuje pripravené boxové dáta; vykreslenie grafu nie je dostupné.</value></data>
+  <data name="IndependentTInvalid" xml:space="preserve"><value>Skontrolujte hypotézu, rozptyl, alfu a konečnú kladnú medzu.</value></data>
+  <data name="IndependentTDirectionError" xml:space="preserve"><value>Pre NI/TOST vyberte výslovne usporiadané stĺpce alebo riadky: najprv kontrolnú, potom experimentálnu skupinu. Smer podľa ID nie je dostupný.</value></data>
 </root>

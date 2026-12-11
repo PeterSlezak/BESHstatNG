@@ -16,7 +16,7 @@ Public Class GroupedAnalysisSourceSuccessorTests
     Public Sub ExactDescriptiveEnumSuccessorRetainsEveryPredecessorStageAndOldContractByte()
         Dim old = Predecessor()
         Dim current = GroupedAnalysisSourceSuccessor.ValidateRegistry(GroupedAnalysisSourceSuccessor.ReadManifest(), AddressOf GroupedAnalysisSourceLineage.ReadSnapshot, old)
-        CollectionAssert.AreEqual(File.ReadAllBytes(Path.Combine(SpreadsheetTableReferenceFixture.SourceRoot(), GroupedAnalysisSourceLineage.ContractsPath)), current)
+        CollectionAssert.AreEqual(File.ReadAllBytes(Path.Combine(SpreadsheetTableReferenceFixture.SourceRoot(), GroupedAnalysisSourceLineage.ContractsPath)), UnpairedAnalysisSourceSuccessor.Resolve(GroupedAnalysisSourceLineage.ContractsPath, current))
         Assert.AreEqual(Encoding.UTF8.GetString(old).Replace("KruskalWallis = 2", "KruskalWallis = 2" & vbLf & "        DescriptiveStatistics = 3"), Encoding.UTF8.GetString(current))
         Assert.IsFalse(GroupedAnalysisSourceLineage.MatchesSource(GroupedAnalysisSourceLineage.ContractsPath, "7c6ff02d9810d23e702ef07af8a6facc0d38920d97f58ea75971bbac180a5bae", old), "The authenticated old stage is no longer the current successor.")
         For Each path In {GroupedAnalysisSourceLineage.AnovaPath, GroupedAnalysisSourceLineage.KruskalPath}

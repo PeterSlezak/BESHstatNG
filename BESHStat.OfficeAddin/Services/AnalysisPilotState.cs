@@ -123,6 +123,8 @@ public sealed class AnalysisPilotState : IAsyncDisposable
     public SpreadsheetHeaderMode Header { get; private set; } = SpreadsheetHeaderMode.Required;
     public bool Picking => References.Any(r => r.Armed || r.Busy);
     private RangeReferenceState[] References => [InputReference, CategoryReference, ValueReference, OutputReference];
+    public bool IndependentSamples => descriptor.Id == AnalysisIds.UnpairedTTest && Orientation == SpreadsheetGroupedOrientation.GroupsInColumns;
+    public bool IsIndependentTTest => descriptor.Id == AnalysisIds.UnpairedTTest;
     public string Interpretation => $"{Orientation}; headers: {Header}";
     public event Action? Changed;
 
@@ -179,7 +181,16 @@ public sealed class AnalysisPilotState : IAsyncDisposable
         if (Destination == SpreadsheetOutputDestination.CurrentWorksheet && StartCell != OutputReference.Text) { StartCell = OutputReference.Text; DestinationEdited(); }
         Changed?.Invoke();
     }
-    private void DestinationEdited() { generation++; pending?.Cancel(); ClearOutput(); QueueRetirement(true); Changed?.Invoke(); }
+    private void RetireDestinationOutput()
+    {
+        if (IsIndependentTTest)
+        {
+            result = null; document = null; Tables = [];
+            Code = RequiresRecovery ? "output.mutation-uncertain" : "input.preview-stale";
+        }
+        ClearOutput();
+    }
+    private void DestinationEdited() { generation++; pending?.Cancel(); RetireDestinationOutput(); QueueRetirement(true); Changed?.Invoke(); }
     private void QueueRetirement(bool outputOnly = false) => retirement = RetireAfterAsync(retirement, outputOnly);
     private async Task RetireAfterAsync(Task previous, bool outputOnly)
     {
@@ -227,7 +238,7 @@ public sealed class AnalysisPilotState : IAsyncDisposable
     {
         if (disposed || (Destination == destination && StartCell == cell && NewSheetName == name)) return;
         generation++; pending?.Cancel(); Destination = destination; StartCell = cell; NewSheetName = name;
-        if (destination == SpreadsheetOutputDestination.CurrentWorksheet) OutputReference.Edit(cell); ClearOutput(); QueueRetirement(true); Changed?.Invoke();
+        if (destination == SpreadsheetOutputDestination.CurrentWorksheet) OutputReference.Edit(cell); RetireDestinationOutput(); QueueRetirement(true); Changed?.Invoke();
     }
     public void Cancel()
     {
@@ -290,19 +301,20 @@ public sealed class AnalysisPilotState : IAsyncDisposable
         draft.CaptureInput(null);
         if (Picking || !Supported || !Enum.IsDefined(Orientation) || !Enum.IsDefined(Header)) { Code = "analysis.invalid-request"; return; }
         var longFormat = Orientation == SpreadsheetGroupedOrientation.LongFormat;
-        var inputs = longFormat ? new[] { CategoryReference, ValueReference } : new[] { InputReference };
+        var multiple = longFormat || IndependentSamples;
+        var inputs = multiple ? new[] { CategoryReference, ValueReference } : new[] { InputReference };
         var refs = new List<SpreadsheetRangeReference>();
         var limits = new InputSizeLimits();
         var budget = new InputAcquisitionBudget(limits, token);
         var effectiveBudget = new InputAcquisitionBudget(limits, token);
         foreach (var input in inputs)
         {
-            InputRole = longFormat ? (input == CategoryReference ? "Group/category (ID) range" : "Numeric values range") : "Input range";
-            if (allowSelection && !longFormat && input.Text.Length == 0) break;
+            InputRole = IndependentSamples ? (input == CategoryReference ? "Control/reference input 1" : "Experimental/test input 2") : longFormat ? (input == CategoryReference ? "Group/category (ID) range" : "Numeric values range") : "Input range";
+            if (allowSelection && !multiple && input.Text.Length == 0) break;
             SpreadsheetRangeReference reference;
             try { reference = RangeReferenceState.Parse(input.Text, false); }
             catch (ArgumentException) { Code = "input.invalid-reference"; return; }
-            if (longFormat && reference.ColumnCount != 1) { Code = "input.long-shape"; return; }
+            if (multiple && reference.ColumnCount != 1) { Code = "input.long-shape"; return; }
             if (!RangeReferenceState.WholeColumns(reference)) budget.AddRange(reference.RowCount, reference.ColumnCount);
             refs.Add(reference);
         }
@@ -317,7 +329,7 @@ public sealed class AnalysisPilotState : IAsyncDisposable
         double bytes = 0;
         foreach (var input in inputs)
         {
-            InputRole = longFormat ? (input == CategoryReference ? "Group/category (ID) range" : "Numeric values range") : "Input range";
+            InputRole = IndependentSamples ? (input == CategoryReference ? "Control/reference input 1" : "Experimental/test input 2") : longFormat ? (input == CategoryReference ? "Group/category (ID) range" : "Numeric values range") : "Input range";
             var reference = input.Text.Length > 0 ? await input.ResolveAsync(token) : null;
             if (!Accept(version, token)) return;
             if (input.Text.Length > 0 && reference?.Reference is null) { Code = input.Code; return; }
@@ -331,7 +343,7 @@ public sealed class AnalysisPilotState : IAsyncDisposable
         }
         foreach (var reference in resolvedInputs)
         {
-            InputRole = longFormat ? (physical.Count == 0 ? "Group/category (ID) range" : "Numeric values range") : "Input range";
+            InputRole = IndependentSamples ? (physical.Count == 0 ? "Control/reference input 1" : "Experimental/test input 2") : longFormat ? (physical.Count == 0 ? "Group/category (ID) range" : "Numeric values range") : "Input range";
             var acquired = reference is null ? await workbook.ReadSelectionAsync(cancellationToken: token)
                 : await workbook.ReadRangeAsync(reference.Reference!, cancellationToken: token);
             if (!Accept(version, token)) return;
@@ -346,7 +358,8 @@ public sealed class AnalysisPilotState : IAsyncDisposable
         if (longFormat && !PhysicalInputView.Aligned(physical[0].Snapshot, physical[1].Snapshot)) { Code = "input.long-alignment"; return; }
         SetStage(ExecutionStage.Validation);
         await ReportAsync("diagnostic.stage.entered", "validation");
-        var parsed = GroupedInput.Parse(physical.Select(p => p.Snapshot).ToArray(), new(Orientation, Header, constraints));
+        var parsed = IndependentSamples ? IndependentInput.Parse(physical.Select(p => p.Snapshot).ToArray(), Header)
+            : GroupedInput.Parse(physical.Select(p => p.Snapshot).ToArray(), new(Orientation, Header, constraints));
         var snapshot = parsed.ParserInput;
         InputNotices = InputNotices.Concat(parsed.Notices).ToArray();
         var primary = physical[0].Snapshot;
@@ -366,7 +379,13 @@ public sealed class AnalysisPilotState : IAsyncDisposable
         if (!valid) { Code = "input.validation-failed"; return; }
         PilotReply? pin;
         SetStage(ExecutionStage.Acquisition);
-        if (longFormat)
+        if (IndependentSamples)
+        {
+            if (host is not IIndependentSourceHost independentHost || physical.Any(p => string.IsNullOrWhiteSpace(p.Handle)))
+            { Code = "office.unsupported-api"; return; }
+            pin = await independentHost.PinIndependentSourcesAsync(physical, token);
+        }
+        else if (longFormat)
         {
             if (host is not ICompositeSourceHost composite || physical.Any(p => string.IsNullOrWhiteSpace(p.Handle)))
             { Code = "office.unsupported-api"; return; }
@@ -379,7 +398,7 @@ public sealed class AnalysisPilotState : IAsyncDisposable
         if (pin?.Code != "workbook.ok" || string.IsNullOrWhiteSpace(pin.SourceToken) || string.IsNullOrWhiteSpace(pin.SessionIdentity)) return;
         draft.CaptureInput(parsed.Data);
         source = primary; grouped = parsed.Data; sourceToken = pin.SourceToken; session = pin.SessionIdentity; sourceRevision = draft.Revision;
-        if (!longFormat) InputReference.FromSnapshot(primary, pin.SourceToken, resolvedInputs[0]?.OriginalReference);
+        if (!multiple) InputReference.FromSnapshot(primary, pin.SourceToken, resolvedInputs[0]?.OriginalReference);
     }
 
     public Task RunAsync() => Operation(async (token, version) => {
@@ -388,6 +407,8 @@ public sealed class AnalysisPilotState : IAsyncDisposable
         diagnosticRun = diagnosticEmitter is null ? null : await diagnosticEmitter.StartAsync(descriptor.Id, preferences.TraceEnabled);
         ShowPreview = validationRequested;
         if (Picking || !Supported) { Code = "analysis.invalid-request"; return; }
+        if (draft is UnpairedTTestOptionDraft { Directional: true } && Orientation == SpreadsheetGroupedOrientation.LongFormat)
+        { Invalidate(); Code = "options.unpaired-direction"; return; }
         await AcquireWithinOperationAsync(token, version);
         if (!Accept(version, token)) return;
         if (!Current || Preview?.Valid != true || grouped is null) { ShowPreview = true; return; }

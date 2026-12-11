@@ -72,3 +72,9 @@ public interface IPilotSafetyHost
     WriteResult? LastWriteOutcome { get; }
     void RecordWriteOutcome(WriteResult outcome);
 }
+
+/// <summary>Explicit independent single-column ranges, each bound to its own resolved selection.</summary>
+public interface IIndependentSourceHost
+{
+    Task<PilotReply?> PinIndependentSourcesAsync(IReadOnlyList<PhysicalSource> sources, CancellationToken token);
+}

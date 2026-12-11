@@ -1,4 +1,4 @@
-﻿@using BESHStatNG.Excel.Common
+@using BESHStatNG.Excel.Common
 @inject OfficeStrings Text
 <fieldset disabled="@State.Busy">
     <legend>Input data</legend>
@@ -11,7 +11,13 @@
     <select id="group-headers" value="@((int)State.Header)" @onchange="e => Interpret(e, false)">
         <option value="0">Required</option><option value="1">None</option><option value="2">Auto — reject ambiguous</option>
     </select>
-    @if (State.Orientation == SpreadsheetGroupedOrientation.LongFormat)
+    @if (State.IndependentSamples)
+    {
+        <RangeReferencePicker State="State.CategoryReference" Id="control-reference" Label="@Text["IndependentTControl"]" HostAvailable="HostAvailable" />
+        <RangeReferencePicker State="State.ValueReference" Id="experimental-reference" Label="@Text["IndependentTExperimental"]" HostAvailable="HostAvailable" />
+        <p>@Text["IndependentTInputHint"]</p>
+    }
+    else if (State.Orientation == SpreadsheetGroupedOrientation.LongFormat)
     {
         <RangeReferencePicker State="State.CategoryReference" Id="category-reference" Label="Group/category (ID) range — Group / category column" HostAvailable="HostAvailable" />
         <RangeReferencePicker State="State.ValueReference" Id="values-reference" Label="Numeric values range — Values column" HostAvailable="HostAvailable" />

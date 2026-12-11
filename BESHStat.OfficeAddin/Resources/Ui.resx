@@ -175,4 +175,26 @@
   <data name="DescriptiveStatMaximum" xml:space="preserve"><value>Maximum</value></data>
   <data name="DescriptiveStatRange" xml:space="preserve"><value>Range</value></data>
   <data name="DescriptiveStatShapiroWilk" xml:space="preserve"><value>Shapiro–Wilk W and p-value</value></data>
+  <data name="IndependentTOptions" xml:space="preserve"><value>Independent two-sample t-test</value></data>
+  <data name="IndependentTHypothesis" xml:space="preserve"><value>Hypothesis</value></data>
+  <data name="IndependentTDifference" xml:space="preserve"><value>Two-sided difference (superiority)</value></data>
+  <data name="IndependentTNonInferiority" xml:space="preserve"><value>Noninferiority</value></data>
+  <data name="IndependentTEquivalence" xml:space="preserve"><value>Equivalence (TOST)</value></data>
+  <data name="IndependentTVariance" xml:space="preserve"><value>Variance assumption</value></data>
+  <data name="IndependentTWelch" xml:space="preserve"><value>Welch (unequal variances)</value></data>
+  <data name="IndependentTPooled" xml:space="preserve"><value>Equal variances (pooled)</value></data>
+  <data name="IndependentTOneAlpha" xml:space="preserve"><value>One-sided alpha</value></data>
+  <data name="IndependentTTwoAlpha" xml:space="preserve"><value>Two-sided alpha</value></data>
+  <data name="IndependentTOneAlphaHint" xml:space="preserve"><value>Use a decimal point; finite 0 &lt; alpha &lt; 0.5. Equivalent two-sided CI level is 1 − 2 alpha.</value></data>
+  <data name="IndependentTTwoAlphaHint" xml:space="preserve"><value>Use a decimal point; finite 0 &lt; alpha &lt; 1. Two-sided CI level is 1 − alpha.</value></data>
+  <data name="IndependentTNIMargin" xml:space="preserve"><value>NI margin magnitude</value></data>
+  <data name="IndependentTTOSTMargin" xml:space="preserve"><value>Equivalence margin (±)</value></data>
+  <data name="IndependentTMarginHint" xml:space="preserve"><value>Enter a finite positive margin using a decimal point. No default margin is inferred.</value></data>
+  <data name="IndependentTDirection" xml:space="preserve"><value>Control/reference is input 1; experimental/test is input 2. For groups in rows, the first selected row is control/reference and the second is experimental/test. NI/TOST use experimental minus control and refuse by-ID direction.</value></data>
+  <data name="IndependentTControl" xml:space="preserve"><value>Control / Reference group — Input 1</value></data>
+  <data name="IndependentTExperimental" xml:space="preserve"><value>Experimental / Test group — Input 2</value></data>
+  <data name="IndependentTInputHint" xml:space="preserve"><value>Choose two independent single columns, possibly on different worksheet rows or sheets in this workbook. Blanks are excluded separately. Ordinary difference is input 1 minus input 2.</value></data>
+  <data name="IndependentTSupplements" xml:space="preserve"><value>Descriptives include the existing Shapiro–Wilk rows. Box-only does not run Shapiro–Wilk. Office exposes prepared box data; chart rendering is unavailable.</value></data>
+  <data name="IndependentTInvalid" xml:space="preserve"><value>Check the hypothesis, variance, alpha and finite positive margin.</value></data>
+  <data name="IndependentTDirectionError" xml:space="preserve"><value>For NI/TOST select explicitly ordered columns or rows: control first, experimental second. By-ID direction is unavailable.</value></data>
 </root>
