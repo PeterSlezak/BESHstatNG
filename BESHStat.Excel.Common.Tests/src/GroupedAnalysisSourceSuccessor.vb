@@ -25,7 +25,7 @@ Friend NotInheritable Class GroupedAnalysisSourceSuccessor
             Require(predecessor IsNot Nothing AndAlso predecessor.SequenceEqual(historical(relative)), "Untouched source must retain its exact corrected stage")
             Return predecessor
         End If
-        Return UnpairedAnalysisSourceSuccessor.Resolve(relative, ValidateRegistry(ReadManifest(), AddressOf GroupedAnalysisSourceLineage.ReadSnapshot, predecessor))
+        Return MannWhitneySourceSuccessor.Resolve(relative, UnpairedAnalysisSourceSuccessor.Resolve(relative, ValidateRegistry(ReadManifest(), AddressOf GroupedAnalysisSourceLineage.ReadSnapshot, predecessor)))
     End Function
     Friend Shared Function ValidateRegistry(raw As Byte(), read As Func(Of String, Byte()), predecessor As Byte()) As Byte()
         Dim historical = GroupedAnalysisSourceLineage.ValidateRegistry(GroupedAnalysisSourceLineage.ReadManifest(), AddressOf GroupedAnalysisSourceLineage.ReadSnapshot)

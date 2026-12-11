@@ -197,4 +197,13 @@
   <data name="IndependentTSupplements" xml:space="preserve"><value>Descriptives include the existing Shapiro–Wilk rows. Box-only does not run Shapiro–Wilk. Office exposes prepared box data; chart rendering is unavailable.</value></data>
   <data name="IndependentTInvalid" xml:space="preserve"><value>Check the hypothesis, variance, alpha and finite positive margin.</value></data>
   <data name="IndependentTDirectionError" xml:space="preserve"><value>For NI/TOST select explicitly ordered columns or rows: control first, experimental second. By-ID direction is unavailable.</value></data>
+  <data name="MannWhitneyOptions" xml:space="preserve"><value>Mann–Whitney options</value></data>
+  <data name="MannWhitneyAlpha" xml:space="preserve"><value>Alpha for the shift confidence interval (two-sided)</value></data>
+  <data name="MannWhitneyShift" xml:space="preserve"><value>Hodges–Lehmann shift and confidence interval</value></data>
+  <data name="MannWhitneyDirection" xml:space="preserve"><value>Input order is Group 1, Group 2; U1 counts Group 1 wins plus half ties. Shift is Group 1 minus Group 2. Compare independent distributions; a two-sided p alone gives no direction.</value></data>
+  <data name="MannWhitneyHistogram" xml:space="preserve"><value>A comparative histogram of original measurements is prepared automatically. Office writes tables and provides prepared data; it does not render this chart.</value></data>
+  <data name="MannWhitneyInvalid" xml:space="preserve"><value>Enter a finite alpha strictly between zero and one.</value></data>
+  <data name="MannWhitneyFirst" xml:space="preserve"><value>Sample 1 / Group 1</value></data>
+  <data name="MannWhitneySecond" xml:space="preserve"><value>Sample 2 / Group 2</value></data>
+  <data name="MannWhitneyHistogramData" xml:space="preserve"><value>Complete prepared comparative-histogram data are available. Chart rendering remains unavailable in Office.</value></data>
 </root>

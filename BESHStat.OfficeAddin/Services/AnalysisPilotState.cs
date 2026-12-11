@@ -123,8 +123,14 @@ public sealed class AnalysisPilotState : IAsyncDisposable
     public SpreadsheetHeaderMode Header { get; private set; } = SpreadsheetHeaderMode.Required;
     public bool Picking => References.Any(r => r.Armed || r.Busy);
     private RangeReferenceState[] References => [InputReference, CategoryReference, ValueReference, OutputReference];
-    public bool IndependentSamples => descriptor.Id == AnalysisIds.UnpairedTTest && Orientation == SpreadsheetGroupedOrientation.GroupsInColumns;
+    public bool IndependentSamples => (descriptor.Id == AnalysisIds.UnpairedTTest || IsMannWhitney) && Orientation == SpreadsheetGroupedOrientation.GroupsInColumns;
     public bool IsIndependentTTest => descriptor.Id == AnalysisIds.UnpairedTTest;
+    public bool IsMannWhitney => descriptor.Id == AnalysisIds.MannWhitney;
+    public string? HistogramPayload
+    {
+        get { MannWhitneyApplicationResult? prepared = null;
+            return result?.TypedDetail is { } detail && detail.TryGet(ref prepared) ? prepared!.HistogramPayload : null; }
+    }
     public string Interpretation => $"{Orientation}; headers: {Header}";
     public event Action? Changed;
 
@@ -183,7 +189,7 @@ public sealed class AnalysisPilotState : IAsyncDisposable
     }
     private void RetireDestinationOutput()
     {
-        if (IsIndependentTTest)
+        if (IsIndependentTTest || IsMannWhitney)
         {
             result = null; document = null; Tables = [];
             Code = RequiresRecovery ? "output.mutation-uncertain" : "input.preview-stale";
@@ -309,7 +315,7 @@ public sealed class AnalysisPilotState : IAsyncDisposable
         var effectiveBudget = new InputAcquisitionBudget(limits, token);
         foreach (var input in inputs)
         {
-            InputRole = IndependentSamples ? (input == CategoryReference ? "Control/reference input 1" : "Experimental/test input 2") : longFormat ? (input == CategoryReference ? "Group/category (ID) range" : "Numeric values range") : "Input range";
+            InputRole = IndependentSamples ? (IsMannWhitney ? (input == CategoryReference ? "Sample 1 / Group 1" : "Sample 2 / Group 2") : (input == CategoryReference ? "Control/reference input 1" : "Experimental/test input 2")) : longFormat ? (input == CategoryReference ? "Group/category (ID) range" : "Numeric values range") : "Input range";
             if (allowSelection && !multiple && input.Text.Length == 0) break;
             SpreadsheetRangeReference reference;
             try { reference = RangeReferenceState.Parse(input.Text, false); }
@@ -329,7 +335,7 @@ public sealed class AnalysisPilotState : IAsyncDisposable
         double bytes = 0;
         foreach (var input in inputs)
         {
-            InputRole = IndependentSamples ? (input == CategoryReference ? "Control/reference input 1" : "Experimental/test input 2") : longFormat ? (input == CategoryReference ? "Group/category (ID) range" : "Numeric values range") : "Input range";
+            InputRole = IndependentSamples ? (IsMannWhitney ? (input == CategoryReference ? "Sample 1 / Group 1" : "Sample 2 / Group 2") : (input == CategoryReference ? "Control/reference input 1" : "Experimental/test input 2")) : longFormat ? (input == CategoryReference ? "Group/category (ID) range" : "Numeric values range") : "Input range";
             var reference = input.Text.Length > 0 ? await input.ResolveAsync(token) : null;
             if (!Accept(version, token)) return;
             if (input.Text.Length > 0 && reference?.Reference is null) { Code = input.Code; return; }
@@ -343,7 +349,7 @@ public sealed class AnalysisPilotState : IAsyncDisposable
         }
         foreach (var reference in resolvedInputs)
         {
-            InputRole = IndependentSamples ? (physical.Count == 0 ? "Control/reference input 1" : "Experimental/test input 2") : longFormat ? (physical.Count == 0 ? "Group/category (ID) range" : "Numeric values range") : "Input range";
+            InputRole = IndependentSamples ? (IsMannWhitney ? (physical.Count == 0 ? "Sample 1 / Group 1" : "Sample 2 / Group 2") : (physical.Count == 0 ? "Control/reference input 1" : "Experimental/test input 2")) : longFormat ? (physical.Count == 0 ? "Group/category (ID) range" : "Numeric values range") : "Input range";
             var acquired = reference is null ? await workbook.ReadSelectionAsync(cancellationToken: token)
                 : await workbook.ReadRangeAsync(reference.Reference!, cancellationToken: token);
             if (!Accept(version, token)) return;
@@ -358,7 +364,7 @@ public sealed class AnalysisPilotState : IAsyncDisposable
         if (longFormat && !PhysicalInputView.Aligned(physical[0].Snapshot, physical[1].Snapshot)) { Code = "input.long-alignment"; return; }
         SetStage(ExecutionStage.Validation);
         await ReportAsync("diagnostic.stage.entered", "validation");
-        var parsed = IndependentSamples ? IndependentInput.Parse(physical.Select(p => p.Snapshot).ToArray(), Header)
+        var parsed = IndependentSamples ? IndependentInput.Parse(physical.Select(p => p.Snapshot).ToArray(), Header, constraints.MinimumObservations)
             : GroupedInput.Parse(physical.Select(p => p.Snapshot).ToArray(), new(Orientation, Header, constraints));
         var snapshot = parsed.ParserInput;
         InputNotices = InputNotices.Concat(parsed.Notices).ToArray();

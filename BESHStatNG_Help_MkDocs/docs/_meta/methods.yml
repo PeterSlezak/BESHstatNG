@@ -466,6 +466,7 @@ methods:
   categories:
   - Survival Analysis
 - key: MannWhitneyTest
+  analysisId: nonparametric.mann-whitney
   title: Mann-Whitney Test
   slug: mann-whitney-test
   short: "**Includes:** Exact p-values (when available), Normal approximation (ties + continuity correction), Hodges–Lehmann shift estimate (optional).  \nNonparametric alternative to the two-sample t-test for comparing two independent groups. Automatic ordinary comparative histogram (vertical), using Freedman–Diaconis common bins of original admitted measurements after successful Windows GUI output, with no separate checkbox: within-group percentages, first group up and second down. Chart-only unavailability preserves tables; native v6 owner retest pending."

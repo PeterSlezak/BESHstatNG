@@ -16,6 +16,7 @@ Imports System.Collections.Generic
         KruskalWallis = 2
         DescriptiveStatistics = 3
         UnpairedTTest = 4
+        MannWhitney = 5
     End Enum
 
     ''' <summary>

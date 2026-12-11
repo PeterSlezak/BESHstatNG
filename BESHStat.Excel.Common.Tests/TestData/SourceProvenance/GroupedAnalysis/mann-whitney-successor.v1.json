@@ -1,0 +1,14 @@
+{
+  "schema": "beshstat.test.mann-whitney-analysis-prospective-successor",
+  "version": 1,
+  "classification": "SOURCE_IDENTITY_ONLY_NOT_SCIENTIFIC_GOLDEN",
+  "predecessor_manifest": {
+    "path": "BESHStat.Excel.Common.Tests/TestData/SourceProvenance/GroupedAnalysis/unpaired-successor.v1.json",
+    "sha256": "557fc6daac139dfd6bfa6209db691d88620ed0c727ed875c57790233994edfbe"
+  },
+  "path": "BESHStat.Excel.Common/src/Analysis/SpreadsheetAnalysisContracts.vb",
+  "predecessor_sha256": "fa7daa4b8af0ff3397937b40fed02dae9cafb8c948e415ce93525a97145c617b",
+  "successor_sha256": "722c69f1223b6ff4ab0a1e9a0fd2c4a2e962f56eb3365859d9a55dfc0e7f751a",
+  "successor_snapshot": "BESHStat.Excel.Common.Tests/TestData/SourceProvenance/GroupedAnalysis/SpreadsheetAnalysisContracts.mann-whitney-successor.txt",
+  "successor_bytes": 9636
+}

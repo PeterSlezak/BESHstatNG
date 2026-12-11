@@ -352,7 +352,11 @@ Imports System.Collections.Generic
                    String.Equals(name, AnalysisMetricNames.WelchPValue, StringComparison.Ordinal) OrElse
                    String.Equals(name, AnalysisMetricNames.TieCorrectedPValue, StringComparison.Ordinal) OrElse
                    String.Equals(name, "LowerComponentPValue", StringComparison.Ordinal) OrElse
-                   String.Equals(name, "UpperComponentPValue", StringComparison.Ordinal)
+                   String.Equals(name, "UpperComponentPValue", StringComparison.Ordinal) OrElse
+                   String.Equals(name, "NormalPValue", StringComparison.Ordinal) OrElse
+                   String.Equals(name, "ExactLowerPValue", StringComparison.Ordinal) OrElse
+                   String.Equals(name, "ExactUpperPValue", StringComparison.Ordinal) OrElse
+                   String.Equals(name, "ExactTwoSidedPValue", StringComparison.Ordinal)
         End Function
     End Class
 

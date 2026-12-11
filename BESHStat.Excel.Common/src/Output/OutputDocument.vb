@@ -248,6 +248,7 @@ Imports System.Globalization
                 Dim anova As OneWayAnovaApplicationResult = Nothing, kw As KruskalWallisApplicationResult = Nothing
                 Dim descriptive As DescriptiveStatisticsApplicationResult = Nothing
                 Dim unpaired As UnpairedTTestApplicationResult = Nothing
+                Dim mannWhitney As MannWhitneyApplicationResult = Nothing
                 If source.TypedDetail.TryGet(anova) AndAlso anova.Supplements IsNot Nothing AndAlso (includePreparedPlots OrElse anova.Supplements.HasSupplementarySelections) Then
                     items.AddRange(anova.Supplements.PlotArtifacts)
                 ElseIf source.TypedDetail.TryGet(kw) AndAlso kw.Supplements IsNot Nothing AndAlso (includePreparedPlots OrElse kw.Supplements.HasSupplementarySelections) Then
@@ -256,6 +257,8 @@ Imports System.Globalization
                     items.AddRange(descriptive.PlotArtifacts)
                 ElseIf source.TypedDetail.TryGet(unpaired) Then
                     items.AddRange(unpaired.PlotArtifacts)
+                ElseIf source.TypedDetail.TryGet(mannWhitney) Then
+                    items.AddRange(mannWhitney.PlotArtifacts)
                 End If
             End If
             If trailingArtifacts IsNot Nothing Then items.AddRange(trailingArtifacts)
@@ -265,7 +268,8 @@ Imports System.Globalization
                 Dim anova As OneWayAnovaApplicationResult = Nothing, kw As KruskalWallisApplicationResult = Nothing
                 Dim descriptive As DescriptiveStatisticsApplicationResult = Nothing
                 Dim unpaired As UnpairedTTestApplicationResult = Nothing
-                If source.TypedDetail.TryGet(anova) OrElse source.TypedDetail.TryGet(kw) OrElse source.TypedDetail.TryGet(descriptive) OrElse source.TypedDetail.TryGet(unpaired) Then Return GroupedPlotTransportPolicy.Project(document)
+                Dim mannWhitney As MannWhitneyApplicationResult = Nothing
+                If source.TypedDetail.TryGet(anova) OrElse source.TypedDetail.TryGet(kw) OrElse source.TypedDetail.TryGet(descriptive) OrElse source.TypedDetail.TryGet(unpaired) OrElse source.TypedDetail.TryGet(mannWhitney) Then Return GroupedPlotTransportPolicy.Project(document)
             End If
             Return document
         End Function

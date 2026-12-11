@@ -140,7 +140,19 @@ Imports System.Collections.Generic
                     GetType(UnpairedTTestAnalysisOptions), Function() CType(New UnpairedTTestAnalysisOptions(), SpreadsheetAnalysisOptions),
                     AnalysisOutputKinds.Tables Or AnalysisOutputKinds.Metrics Or AnalysisOutputKinds.TypedDetail,
                     AnalysisAvailability.ImplementedInCommon, AnalysisExecutionCost.Low, Array.Empty(Of String)(),
-                    SpreadsheetAnalysisKind.UnpairedTTest)
+                    SpreadsheetAnalysisKind.UnpairedTTest),
+                New AnalysisDescriptor(
+                    AnalysisIds.MannWhitney,
+                    GeneratedMethodMetadata.GetByAnalysisId(AnalysisIds.MannWhitney).DisplayName,
+                    GeneratedMethodMetadata.GetByAnalysisId(AnalysisIds.MannWhitney).Category,
+                    GeneratedMethodMetadata.GetByAnalysisId(AnalysisIds.MannWhitney).Description,
+                    GeneratedMethodMetadata.GetByAnalysisId(AnalysisIds.MannWhitney).HelpUrl,
+                    1, "grouped-numeric.wide.v1", "nonparametric.mann-whitney.options.v1",
+                    New Type() {GetType(SpreadsheetRangeData), GetType(GroupedNumericData)},
+                    GetType(MannWhitneyOptions), Function() CType(New MannWhitneyOptions(), SpreadsheetAnalysisOptions),
+                    AnalysisOutputKinds.Tables Or AnalysisOutputKinds.Metrics Or AnalysisOutputKinds.TypedDetail,
+                    AnalysisAvailability.ImplementedInCommon, AnalysisExecutionCost.Low, Array.Empty(Of String)(),
+                    SpreadsheetAnalysisKind.MannWhitney)
             }
             ValidateDescriptors(entries)
             Return Array.AsReadOnly(entries)

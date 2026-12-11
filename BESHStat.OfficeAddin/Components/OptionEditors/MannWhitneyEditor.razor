@@ -1,0 +1,22 @@
+@using BESHStatNG.Excel.Common
+@implements IAnalysisOptionEditor<MannWhitneyOptionDraft>
+@implements IDisposable
+@inject OfficeStrings Text
+<fieldset disabled="@Busy">
+    <legend>@Text["MannWhitneyOptions"]</legend>
+    <label for="mann-whitney-alpha">@Text["MannWhitneyAlpha"]</label>
+    <input id="mann-whitney-alpha" type="text" inputmode="decimal" value="@Draft.AlphaText" @oninput="e => Draft.SetAlpha(e.Value?.ToString() ?? string.Empty)" />
+    <label><input id="mann-whitney-shift" type="checkbox" checked="@Draft.IncludeShift" @onchange="e => Draft.IncludeShift = e.Value is true" />@Text["MannWhitneyShift"]</label>
+    <label><input id="mann-whitney-descriptive" type="checkbox" checked="@Draft.IncludeDescriptive" @onchange="e => Draft.IncludeDescriptive = e.Value is true" />@Text["IncludeDescriptive"]</label>
+    <label><input id="mann-whitney-box" type="checkbox" checked="@Draft.IncludeBoxPlot" @onchange="e => Draft.IncludeBoxPlot = e.Value is true" />@Text["DescriptiveBoxData"]</label>
+    <p>@Text["MannWhitneyDirection"]</p>
+    <p>@Text["MannWhitneyHistogram"]</p>
+    @if (!Draft.IsValid) { <p role="alert">@Text["MannWhitneyInvalid"]</p> }
+</fieldset>
+@code {
+    [Parameter,EditorRequired] public MannWhitneyOptionDraft Draft { get; set; } = default!;
+    [Parameter] public bool Busy { get; set; }
+    protected override void OnInitialized() { Draft.Changed += Refresh; Text.Changed += Refresh; }
+    private void Refresh() => _ = InvokeAsync(StateHasChanged);
+    public void Dispose() { Draft.Changed -= Refresh; Text.Changed -= Refresh; }
+}

@@ -77,6 +77,11 @@ Friend NotInheritable Class WindowsPreparedMannWhitney
     Friend Sub New(tables As List(Of ResultTable),box As graphics.BoxPlot,histogram As CategoricalHistogramResult,diagnostic As String)
         Me.Tables=tables : Me.Box=box : Me.Histogram=histogram : Me.HistogramDiagnostic=diagnostic
     End Sub
+    Friend Sub New(tables As List(Of ResultTable), box As graphics.BoxPlot, histogram As CategoricalHistogramResult,
+                   diagnostic As String, prepared As MannWhitneyApplicationResult)
+        Me.New(tables, box, histogram, diagnostic) : Me.PreparedResult = prepared
+    End Sub
+    Friend ReadOnly Property PreparedResult As MannWhitneyApplicationResult
     Friend ReadOnly Property Tables As List(Of ResultTable)
     Friend ReadOnly Property Box As graphics.BoxPlot
     Friend ReadOnly Property Histogram As CategoricalHistogramResult
@@ -86,43 +91,20 @@ Friend NotInheritable Class WindowsMannWhitneyChart
     Private Sub New()
     End Sub
     Friend Shared Function Prepare(data As MultiGroupsUnpairedData,shift As Boolean,descriptive As Boolean,boxSummary As Boolean,createHistogram As Boolean,alpha As Double,Optional progress As IProgressReporter=Nothing) As WindowsPreparedMannWhitney
-        'Capture original admitted measurements before any in-place statistical work.
-        'The ordinary engine owns FD/PrettyBreaks and all fallback behavior.
-        Dim histogram As CategoricalHistogramResult=Nothing,diagnostic As String=""
-        If createHistogram Then
-            Try
-                Dim input=HistogramInput(data.X,data.varNames)
-                histogram=Global.BESHStatNG.Core.CategoricalHistogramCore.Compute(input.Item1,input.Item2,New CategoricalHistogramOptions With {
-                    .PlotType=CategoricalHistogramPlotType.Comparative,
-                    .ComparativeOrientation=CategoricalHistogramComparativeOrientation.Vertical,
-                    .BinningRule=CategoricalHistogramBinningRule.FreedmanDiaconis})
-            Catch ex As Exception
-                diagnostic="The comparative histogram could not be prepared; numerical results are retained."
-            End Try
+        Dim prepared = MannWhitneyApplicationService.PrepareCompatibilityInput(WindowsIndependentInputIdentity.Capture(data),
+            New MannWhitneyOptions(shift, descriptive, boxSummary, alpha), progress:=progress)
+        Dim tables = prepared.Tables.Select(Function(table) table.ToLegacyTable()).ToList()
+        Dim box As graphics.BoxPlot = Nothing
+        If prepared.BoxPlot IsNot Nothing Then
+            box = New graphics.BoxPlot(prepared.BoxPlot, "") : box.Calculate() : box.CalcForPlotting()
         End If
-        Dim mw As New Global.BESHStatNG.Core.nonparametric.MannWhitney(data.X,data.varNames(0),data.varNames(1))
-        mw.Compute(progress)
-        If shift Then mw.ComputeShift(alpha)
-        Dim tables=mw.wrapResults()
-        If descriptive Then tables.Add(WindowsAssumptionReportAdapter.Descriptive(data))
-        Dim box As graphics.BoxPlot=Nothing
-        If boxSummary Then
-            box=New graphics.BoxPlot(data.X,data.varNames) : box.Calculate() : box.CalcForPlotting()
-            tables.Add(box.wrapResults())
-        End If
-        Return New WindowsPreparedMannWhitney(tables,box,histogram,diagnostic)
+        Return New WindowsPreparedMannWhitney(tables, box, If(createHistogram, prepared.Histogram, Nothing),
+            If(createHistogram, prepared.HistogramDiagnostic, ""), prepared)
     End Function
     'A tiny input adapter only: concatenate once and attach opaque distinct labels.
     'Fixed different suffixes prevent numeric-name coercion or suffix collisions
     'from merging levels, while retaining each original nonblank sample name.
     Friend Shared Function HistogramInput(samples As Double()(),names As String()) As Tuple(Of Double(),String())
-        If samples Is Nothing OrElse samples.Length<>2 OrElse names Is Nothing OrElse names.Length<>2 Then Throw New ArgumentException("Two admitted samples and names are required.")
-        Dim labels(1) As String
-        For i=0 To 1
-            labels(i)=If(String.IsNullOrWhiteSpace(names(i)),"Group " & (i+1),names(i)) & " [sample " & (i+1) & "]"
-        Next
-        Dim values=samples(0).Concat(samples(1)).ToArray()
-        Dim groups=Enumerable.Repeat(labels(0),samples(0).Length).Concat(Enumerable.Repeat(labels(1),samples(1).Length)).ToArray()
-        Return Tuple.Create(values,groups)
+        Return MannWhitneyApplicationService.HistogramInput(samples, names)
     End Function
 End Class
