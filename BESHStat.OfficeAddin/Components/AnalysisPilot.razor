@@ -11,10 +11,8 @@
         <RangePicker State="s" HostAvailable="HostAvailable" />
         @foreach (var notice in s.InputNotices)
         {
-            <p role="@(notice.Populated > 0 ? "alert" : "status")" class="@(notice.Populated > 0 ? "option-error" : "option-hint")">@notice.Message <code>@notice.Code</code></p>
+            <p role="@(notice.Populated > 0 ? "alert" : "status")" class="@(notice.Populated > 0 ? "option-error" : "option-hint")">@notice.Message</p>
         }
-        @if (s.ShowPreview) { <ValidationPreview Preview="s.Preview" Current="s.Current" Interpretation="@s.Interpretation" Code="@s.Code" Guidance="@s.Guidance" /> }
-        <p id="pilot-status" role="status">Status: <code>@s.Code</code></p>
         @if (s.Busy)
         {
             <div role="status" aria-label="@Text["Progress"]">
@@ -22,20 +20,36 @@
                 @Text[s.NativeWriteSubmitted ? "Writing" : s.Stage switch { BESHStatNG.Excel.Common.ExecutionStage.Analysis => "Calculating", BESHStatNG.Excel.Common.ExecutionStage.Output => "Inspecting", BESHStatNG.Excel.Common.ExecutionStage.Confirmation => "Confirming", _ => "Acquiring" }]
             </div>
         }
-        @if (s.Code != "input.not-acquired")
+        else if (s.Code is not ("input.not-acquired" or "output.occupancy-occupied" or "output.confirmation-required"))
         {
-            <p id="operation-message" role="@(s.RequiresRecovery || s.Fault?.Severity is BESHStatNG.Excel.Common.UserFaultSeverity.Error or BESHStatNG.Excel.Common.UserFaultSeverity.Warning || (!s.Busy && s.Code is not ("analysis.completed" or "output.completed" or "user.cancelled" or "output.cancelled" or "output.confirmation-required")) ? "alert" : "status")">@Text.ActionMessage(s.RequiresRecovery ? "output.mutation-uncertain" : s.Code)</p>
+            <p @ref="operationMessage" id="operation-message" tabindex="-1"
+               aria-label="@(s.ShowPreview && s.Preview?.Valid != true ? Text["InputValidationIssues"] : null)"
+               role="@(s.RequiresRecovery || s.Fault?.Severity is BESHStatNG.Excel.Common.UserFaultSeverity.Error or BESHStatNG.Excel.Common.UserFaultSeverity.Warning || s.Code is not ("workbook.ok" or "analysis.completed" or "output.completed" or "user.cancelled" or "output.cancelled") ? "alert" : "status")">@Text.ActionMessage(s.RequiresRecovery ? "output.mutation-uncertain" : s.Code)</p>
         }
-        @if (!s.Busy && s.Inspection?.ConfirmationRequired == true) { <p role="status">@Text["Confirming"]</p> }
-        <details><summary>@Text["Technical"]</summary><code>@s.Code</code><p>@s.Guidance</p></details>
-        <p id="run-guidance">Run reads and validates fresh input, then calculates. Finish or cancel selection capture first. Synchronous calculation and submitted Excel writes cannot be interrupted safely.</p>
+        @if (!s.Busy && s.UnexpectedCellWarningCount > 0)
+        {
+            <p id="unexpected-cell-warning" role="status">@Text.Format(s.UnexpectedCellWarningCount == 1 ? "UnexpectedCellIgnored" : "UnexpectedCellsIgnored", s.UnexpectedCellWarningCount)</p>
+        }
+        <details>
+            <summary>@Text["Technical"]</summary>
+            <p id="pilot-status"><code>@s.Code</code></p>
+            @if (s.RequiresRecovery || s.Code is "office.unsupported-api" or "input.long-shape" or "input.long-header-alignment" or
+                "input.invalid-reference" or "input.invalid-selection" or "input.long-alignment" or "input.empty-columns" or "input.range-count" or
+                "input.total-cells" or "input.estimated-bytes" or "input.range-cells" or "output.target-unwritable" or "output.target-merged" or
+                "output.sheet-name-collision" or "output.sheet-name-unavailable" or "output.target-invalid" or "output.rejected")
+            { <p>@s.Guidance</p> }
+            @foreach (var notice in s.InputNotices) { <p><code>@notice.Code</code></p> }
+            @if (s.ShowPreview || s.UnexpectedCellWarningCount > 0)
+            { <ValidationPreview Preview="s.Preview" Interpretation="@s.Interpretation" /> }
+        </details>
+        <p id="run-guidance">@Text["RunHint"]</p>
         <button type="button" disabled="@(!HostAvailable || !s.CanRun)" @onclick="s.RunAsync" aria-describedby="run-guidance">Run analysis</button>
-        <button type="button" disabled="@(!s.Busy)" @onclick="s.Cancel">Cancel operation</button>
+        <button type="button" disabled="@(!s.Busy)" @onclick="s.Cancel" aria-describedby="cancel-hint">Cancel operation</button>
+        <span id="cancel-hint" hidden>@Text["CancelHint"]</span>
         @if (s.PreparedDocument is not null)
         {
             <h4>Read-only result preview</h4>
             <ul>@foreach (var t in s.Tables.Take(64)) { <li>@t.Id: @t.Rows rows × @t.Columns columns</li> }</ul>
-            <p>Preview shows statistics and table sizes. Write results saves the complete tables to Excel.</p>
             <dl>@foreach (var metric in s.Metrics.Take(12)) { <dt>@metric.Name</dt><dd>@metric.Value.ToString("G10", System.Globalization.CultureInfo.InvariantCulture)</dd> }</dl>
             @foreach (var table in s.ValueTables) { <PreparedTablePreview Table="table" /> }
             @foreach (var issueCode in s.WarningCodes.Take(20)) { <p>Warning: <code>@issueCode</code></p> }
@@ -57,7 +71,6 @@
             @if (s.Tables.Count > 0)
             {
             <OutputPicker State="s" HostAvailable="HostAvailable" />
-            <p>Write results checks the destination first. Occupied cells require an explicit Yes or No.</p>
             @if (s.Inspection?.ConfirmationRequired != true)
             { <button type="button" disabled="@(!HostAvailable || !s.CanInspect)" @onclick="s.WriteResultsAsync">Write results</button> }
             <details><summary>Advanced output check</summary>
@@ -96,12 +109,23 @@
     private int readiness;
     private bool disposed;
     private bool previousHostAvailable, reportedBusy;
+    private ElementReference operationMessage;
+    private InputPreview? focusedPreview;
+    private string? focusedCode;
     protected override void OnInitialized() { state = new(Descriptor, Draft, Workbook, Host, preferenceSession: Preferences, diagnostics: Diagnostics); state.Changed += Refresh; Text.Changed += Refresh; readiness = ReadinessGeneration; previousHostAvailable = HostAvailable; }
     protected override void OnParametersSet()
     {
         var invalidate = readiness != ReadinessGeneration || (previousHostAvailable && !HostAvailable);
         readiness = ReadinessGeneration; previousHostAvailable = HostAvailable;
         if (invalidate) state?.Invalidate();
+    }
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (state is not { Busy: false, ShowPreview: true } s || s.Preview is { Valid: true } ||
+            (ReferenceEquals(focusedPreview, s.Preview) && focusedCode == s.Code)) return;
+        focusedPreview = s.Preview;
+        focusedCode = s.Code;
+        try { await operationMessage.FocusAsync(); } catch (InvalidOperationException) { }
     }
     private void Refresh()
     {

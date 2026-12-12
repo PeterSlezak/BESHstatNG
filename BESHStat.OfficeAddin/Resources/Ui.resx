@@ -60,7 +60,7 @@
   <data name="StaleInput" xml:space="preserve"><value>The preview is out of date. Run again to read and validate the same input references.</value></data>
   <data name="StaleConsent" xml:space="preserve"><value>Output consent expired. Check the destination again before confirming a new write.</value></data>
   <data name="Uncertain" xml:space="preserve"><value>Excel may have changed cells. Inspect the workbook manually. Do not retry this write. Wait for native work to finish, then close and reopen the pane. No rollback is available.</value></data>
-  <data name="ValidationFailed" xml:space="preserve"><value>Correct the input issues below, then Run again.</value></data>
+  <data name="ValidationFailed" xml:space="preserve"><value>Open Technical details to find the input errors. Correct them and run again.</value></data>
   <data name="Timeout" xml:space="preserve"><value>Reading exceeded its time limit. Select less data and Run again.</value></data>
   <data name="CheckInput" xml:space="preserve"><value>Check the input ranges and validation details, then Run again.</value></data>
   <data name="CheckOutput" xml:space="preserve"><value>Check the output destination and consent before writing.</value></data>
@@ -139,7 +139,7 @@
   <data name="IncludeCochran" xml:space="preserve"><value>Include Cochran C variance-outlier test</value></data>
   <data name="CochranLoadGroups" xml:space="preserve"><value>Validate input to check equal replication. Cochran C requires equal group sizes, each at least two observations.</value></data>
   <data name="CochranEligible" xml:space="preserve"><value>Loaded groups have equal replication. Numerical availability is reported by the shared test.</value></data>
-  <data name="CochranUnequal" xml:space="preserve"><value>Loaded groups have unequal replication. Cochran C will report unavailable; other selected outputs remain independent.</value></data>
+  <data name="CochranUnequal" xml:space="preserve"><value>Cochran C requires equal group sizes with at least two observations per group. Other selected analyses can run.</value></data>
   <data name="PlotDataAvailable" xml:space="preserve"><value>Plot data available; chart not rendered</value></data>
   <data name="PlotDataUnavailable" xml:space="preserve"><value>Plot data unavailable; chart not rendered</value></data>
   <data name="OptionsInvalid" xml:space="preserve"><value>Check supplementary options and explicitly reload any stale control before running again.</value></data>
@@ -206,4 +206,29 @@
   <data name="MannWhitneyFirst" xml:space="preserve"><value>Sample 1 / Group 1</value></data>
   <data name="MannWhitneySecond" xml:space="preserve"><value>Sample 2 / Group 2</value></data>
   <data name="MannWhitneyHistogramData" xml:space="preserve"><value>Complete prepared comparative-histogram data are available. Chart rendering remains unavailable in Office.</value></data>
+  <data name="UnexpectedCells" xml:space="preserve"><value>Non-numeric input cells</value></data>
+  <data name="UnexpectedCellsIgnore" xml:space="preserve"><value>Ignore non-numeric cells</value></data>
+  <data name="UnexpectedCellsWarn" xml:space="preserve"><value>Show a warning when non-numeric cells are ignored</value></data>
+  <data name="UnexpectedCellsError" xml:space="preserve"><value>Stop analysis and show an error</value></data>
+  <data name="UnexpectedCellsHint" xml:space="preserve"><value>Applies to text, Booleans and Excel errors in numeric observation cells.</value></data>
+  <data name="UnexpectedCellsInvalid" xml:space="preserve"><value>Choose how to handle non-numeric observation cells.</value></data>
+  <data name="UnexpectedCellIgnored" xml:space="preserve"><value>1 non-numeric observation cell was ignored.</value></data>
+  <data name="UnexpectedCellsIgnored" xml:space="preserve"><value>{0} non-numeric observation cells were ignored.</value></data>
+  <data name="UnavailableMethodsHint" xml:space="preserve"><value>Methods marked “Not yet available” cannot run in Office.</value></data>
+  <data name="LongInputHint" xml:space="preserve"><value>Use two columns on the same worksheet. Match category and value by worksheet row.</value></data>
+  <data name="GroupedInputMinimum" xml:space="preserve"><value>Requires at least {0} groups and {1} numeric observations per group.</value></data>
+  <data name="RunHint" xml:space="preserve"><value>Finish range selection before running. Run reads fresh input.</value></data>
+  <data name="CancelHint" xml:space="preserve"><value>Calculation and submitted Excel writes may finish after cancellation.</value></data>
+  <data name="InputValidated" xml:space="preserve"><value>Input is valid.</value></data>
+  <data name="RawInputSummary" xml:space="preserve"><value>Captured input: {0} × {1}. Numbers {2}, blanks {3}, text {4}, Booleans {5}, Excel errors {6}.</value></data>
+  <data name="AdmittedInputSummary" xml:space="preserve"><value>Admitted observations per group: {0}.</value></data>
+  <data name="InputIssues" xml:space="preserve"><value>Input issues</value></data>
+  <data name="InputValidationIssues" xml:space="preserve"><value>Input validation issues</value></data>
+  <data name="InputPreview" xml:space="preserve"><value>Redacted input preview</value></data>
+  <data name="InputSeverityError" xml:space="preserve"><value>Error</value></data>
+  <data name="InputSeverityWarning" xml:space="preserve"><value>Warning</value></data>
+  <data name="InputSeverityInformation" xml:space="preserve"><value>Information</value></data>
+  <data name="InputIssueLocation" xml:space="preserve"><value>Selected row/column {0}/{1}, worksheet {2}</value></data>
+  <data name="UnknownCoordinate" xml:space="preserve"><value>location unavailable</value></data>
+  <data name="InputDetailsTruncated" xml:space="preserve"><value>Additional issues omitted from this list: {0}.</value></data>
 </root>

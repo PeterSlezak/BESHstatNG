@@ -14,15 +14,16 @@ internal sealed class PhysicalInputView(IReadOnlyList<SpreadsheetRangeData> phys
             .Select(row => physical.Select(s => s.Rows[row - s.StartRow][0]).ToList()).ToList()
     };
 
-    public InputIssue Issue(string code, string field, int row, int column)
+    public InputIssue Issue(string code, string field, int row, int column,
+        SpreadsheetValidationSeverity severity = SpreadsheetValidationSeverity.Error)
     {
         if (physical.Count == 1)
-            return new(code, field, row, column, row > 0 ? physical[0].StartRow + row - 1 : 0,
-                column > 0 ? physical[0].StartColumn + column - 1 : 0);
-        if (column is not (1 or 2)) return new(code, field, row, 0, row > 0 ? FirstRow + row - 1 : 0, 0);
+            return new(code, field, row, column, row > 0 && physical[0].StartRow > 0 ? physical[0].StartRow + row - 1 : 0,
+                column > 0 && physical[0].StartColumn > 0 ? physical[0].StartColumn + column - 1 : 0, severity);
+        if (column is not (1 or 2)) return new(code, field, row, 0, row > 0 ? FirstRow + row - 1 : 0, 0, severity);
         var range = physical[column - 1];
         return new(code, $"{(column == 1 ? "category" : "values")}.{field}", row > 0 ? FirstRow + row - range.StartRow : 0, 1,
-            row > 0 ? FirstRow + row - 1 : 0, range.StartColumn);
+            row > 0 ? FirstRow + row - 1 : 0, range.StartColumn, severity);
     }
 
     public IReadOnlyList<UnivariateObservationSource> MapSources(IReadOnlyList<UnivariateObservationSource> sources)

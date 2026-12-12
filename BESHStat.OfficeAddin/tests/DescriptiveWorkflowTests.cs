@@ -133,7 +133,8 @@ public sealed class DescriptiveWorkflowTests
     public async Task GuardedDescriptiveWorkflowRejectsStaleConsentAndRetainsUncertainWrite(string action)
     {
         using var draft = new DescriptiveOptionDraft(new()); var workbook = new AnalysisPilotTests.Workbook(Wide()); var host = new AnalysisPilotTests.Host { Occupancy = OutputOccupancy.Occupied };
-        await using var state = new AnalysisPilotState(Descriptor, draft, workbook, host); EditRange(state); await state.RunAsync(); await state.InspectAsync(); Assert.IsTrue(state.CanWrite, state.Code);
+        using var preferences = await OfficeNumericInputTests.StrictPreferences();
+        await using var state = new AnalysisPilotState(Descriptor, draft, workbook, host, preferenceSession: preferences); EditRange(state); await state.RunAsync(); await state.InspectAsync(); Assert.IsTrue(state.CanWrite, state.Code);
         switch (action) {
             case "none": foreach (var s in DescriptiveOptionDraft.Choices) draft.SetStatistic(s, false); draft.IncludeBoxPlot = false; await state.RunAsync(); Assert.AreEqual("options.descriptive-no-output", state.Code); break;
             case "invalid": workbook.Range.Rows[2][0] = SpreadsheetCellValue.TextCell("bad"); await state.RunAsync(); Assert.AreEqual("input.validation-failed", state.Code); break;

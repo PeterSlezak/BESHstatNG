@@ -9,11 +9,13 @@ public sealed class PreferenceStorageReply
     public string Status { get; set; } = "unavailable";
     public PreferenceData? Data { get; set; }
     public bool? ForceEnglish { get; set; } = true;
+    public UnexpectedNumericCellPolicy? UnexpectedNumericCellPolicy { get; set; }
 }
 public interface IOfficePreferenceStorage
 {
     Task<PreferenceStorageReply> LoadAsync();
-    Task<PreferenceStorageReply> SaveAsync(PreferenceData data, bool? forceEnglish = null);
+    Task<PreferenceStorageReply> SaveAsync(PreferenceData data, bool? forceEnglish = null,
+        UnexpectedNumericCellPolicy? unexpectedNumericCellPolicy = null);
 }
 public interface IOfficeWorkspaceBrowser
 {
@@ -41,9 +43,10 @@ public sealed class OfficeBrowser(IServiceProvider services) : IOfficePreference
         try { return await (await Preferences())!.InvokeAsync<PreferenceStorageReply>("loadPreferences").AsTask().WaitAsync(TimeSpan.FromSeconds(5)); }
         catch { return new(); }
     }
-    public async Task<PreferenceStorageReply> SaveAsync(PreferenceData data, bool? forceEnglish = null)
+    public async Task<PreferenceStorageReply> SaveAsync(PreferenceData data, bool? forceEnglish = null,
+        UnexpectedNumericCellPolicy? unexpectedNumericCellPolicy = null)
     {
-        try { return await (await Preferences())!.InvokeAsync<PreferenceStorageReply>("savePreferences", data, forceEnglish).AsTask().WaitAsync(TimeSpan.FromSeconds(5)); }
+        try { return await (await Preferences())!.InvokeAsync<PreferenceStorageReply>("savePreferences", data, forceEnglish, unexpectedNumericCellPolicy).AsTask().WaitAsync(TimeSpan.FromSeconds(5)); }
         catch { return new(); }
     }
     public async Task<string?> DisplayLocaleAsync()

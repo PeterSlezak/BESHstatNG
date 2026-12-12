@@ -1,4 +1,5 @@
 @implements IDisposable
+@using BESHStatNG.Excel.Common
 @inject OfficePreferenceSession Preferences
 @inject OfficeStrings Text
 
@@ -13,6 +14,17 @@
         <legend>@Text["Options"]</legend>
         <label for="global-force-english"><input id="global-force-english" type="checkbox" checked="@draft.ForceEnglish" @onchange="e => Edit(() => draft.ForceEnglish = e.Value is true)" aria-describedby="force-english-hint" /> @Text["ForceEnglish"]</label>
         <p id="force-english-hint" class="option-hint">@Text["ForceEnglishHint"]</p>
+        <label for="global-unexpected-cells">@Text["UnexpectedCells"]</label>
+        <select id="global-unexpected-cells" value="@((int)draft.UnexpectedCells)"
+                @onchange="e => Edit(() => draft.UnexpectedCells = int.TryParse(e.Value as string, out var mode) ? (UnexpectedNumericCellPolicy)mode : (UnexpectedNumericCellPolicy)(-1))"
+                aria-describedby="global-unexpected-cells-hint global-unexpected-cells-error" aria-invalid="@Invalid("unexpected-cells")">
+            @foreach (var policy in NumericPolicies)
+            {
+                <option value="@((int)policy)">@Text.UnexpectedCellPolicyLabel(policy)</option>
+            }
+        </select>
+        <p id="global-unexpected-cells-hint" class="option-hint">@Text["UnexpectedCellsHint"]</p>
+        <p id="global-unexpected-cells-error" class="option-error" aria-live="polite">@Error("unexpected-cells")</p>
         <label for="global-alpha">@Text["Alpha"]</label>
         <input id="global-alpha" type="text" inputmode="decimal" value="@draft.Alpha" @oninput="e => Edit(() => draft.Alpha = e.Value?.ToString() ?? string.Empty)" aria-describedby="global-alpha-hint global-alpha-error" aria-invalid="@Invalid("alpha")" />
         <p id="global-alpha-hint" class="option-hint">@Text["AlphaHint"]</p>
@@ -49,10 +61,13 @@
         <dt>@Text["SmallValues"]</dt><dd>@Text[Preferences.Effective.SmallValueDisplay switch { BESHStatNG.Core.AppInfrastructure.PValueSmallValueDisplay.ScientificNotation => "Scientific", BESHStatNG.Core.AppInfrastructure.PValueSmallValueDisplay.FixedDecimal => "Fixed", _ => "LessThan" }]</dd>
         <dt>@Text["UpperBound"]</dt><dd>@Text[Preferences.Effective.UseUpperBound ? "On" : "Off"]</dd>
         <dt>@Text["ForceEnglish"]</dt><dd id="effective-force-english">@Text[Preferences.ForceEnglish ? "On" : "Off"]</dd>
+        <dt>@Text["UnexpectedCells"]</dt><dd id="effective-unexpected-cells">@Text.UnexpectedCellPolicyLabel(Preferences.UnexpectedCells)</dd>
         <dt>@Text["InterfaceLanguage"]</dt><dd id="effective-interface-language" role="status">@Text.LanguageName</dd>
     </dl>
 </section>
 @code {
+    private static readonly UnexpectedNumericCellPolicy[] NumericPolicies =
+        [UnexpectedNumericCellPolicy.Ignore, UnexpectedNumericCellPolicy.Warn, UnexpectedNumericCellPolicy.Error];
     private readonly GlobalOptionsDraft draft = new();
     private bool failed, dirty, disposed;
     private long revision;
@@ -61,13 +76,13 @@
     private string Invalid(string field) => draft.Errors.ContainsKey(field) ? "true" : "false";
     private string Error(string field) => draft.Errors.TryGetValue(field, out var key) ? Text[key] : "";
     private void Edit(Action edit) { edit(); dirty = true; failed = false; draft.Validate(); }
-    private void Revert() { draft.Revert(Preferences.Effective, Preferences.ForceEnglish); revision = Preferences.Revision; dirty = failed = false; }
+    private void Revert() { draft.Revert(Preferences.Effective, Preferences.ForceEnglish, Preferences.UnexpectedCells); revision = Preferences.Revision; dirty = failed = false; }
     private void Defaults() { draft.Revert(BESHStatNG.Excel.Common.PreferenceSnapshot.Defaults()); dirty = true; failed = false; }
     private async Task Save(bool sessionOnly)
     {
         var candidate = draft.Validate();
         if (candidate is null) return;
-        var success = await Preferences.SaveAsync(candidate, sessionOnly, draft.ForceEnglish);
+        var success = await Preferences.SaveAsync(candidate, sessionOnly, draft.ForceEnglish, draft.UnexpectedCells);
         if (disposed) return;
         failed = !success;
         if (!failed) Revert();

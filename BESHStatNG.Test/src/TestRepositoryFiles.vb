@@ -48,7 +48,7 @@ Friend NotInheritable Class TestRepositoryFiles
         Return fullPath
     End Function
 
-    Private Shared Function FindRepositoryRoot(startDirectory As String) As String
+    Friend Shared Function FindRepositoryRoot(startDirectory As String) As String
         If String.IsNullOrWhiteSpace(startDirectory) Then Return Nothing
         Dim folder As New DirectoryInfo(startDirectory)
         While folder IsNot Nothing

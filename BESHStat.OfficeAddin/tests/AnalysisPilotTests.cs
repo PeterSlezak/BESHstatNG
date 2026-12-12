@@ -187,7 +187,8 @@ public sealed class AnalysisPilotTests
         if (defect == "one-group") { r.ColumnCount = 1; r.Rows = r.Rows.Select(row => row.Take(1).ToList()).ToList(); }
         if (defect == "empty-group") for (int i = 1; i < r.Rows.Count; i++) r.Rows[i][0] = new();
         var host = new Host(); using var draft = new AnovaOptionDraft(new());
-        await using var state = new AnalysisPilotState(AnalysisCatalog.GetById(AnalysisIds.OneWayAnova), draft, new Workbook(r), host);
+        using var preferences = await OfficeNumericInputTests.StrictPreferences();
+        await using var state = new AnalysisPilotState(AnalysisCatalog.GetById(AnalysisIds.OneWayAnova), draft, new Workbook(r), host, preferenceSession: preferences);
         await state.AcquireAsync(); Assert.IsFalse(state.Current); Assert.IsFalse(state.Preview!.Valid);
         Assert.IsTrue(state.Preview.Issues.Count > 0); Assert.AreEqual(0, host.Pins);
         Assert.IsFalse(JsonSerializer.Serialize(state.Preview).Contains("SECRET"));
@@ -352,7 +353,8 @@ public sealed class AnalysisPilotTests
     {
         using var f = Fixture("anova-base"); using var draft = new AnovaOptionDraft(new()); var range = Range(f.RootElement);
         range.Rows[1][0] = SpreadsheetCellValue.BlankCell(); var workbook = new Workbook(range);
-        await using var state = new AnalysisPilotState(AnalysisCatalog.GetById(AnalysisIds.OneWayAnova), draft, workbook, new Host());
+        using var preferences = await OfficeNumericInputTests.StrictPreferences();
+        await using var state = new AnalysisPilotState(AnalysisCatalog.GetById(AnalysisIds.OneWayAnova), draft, workbook, new Host(), preferenceSession: preferences);
         await state.AcquireAsync(); Assert.IsTrue(state.CanRun); Assert.AreEqual(2, state.Preview!.GroupCounts[0]);
         range.Rows[1][0] = SpreadsheetCellValue.TextCell(""); await state.AcquireAsync();
         Assert.IsFalse(state.Current); Assert.IsTrue(state.Preview!.Issues.Count > 0);

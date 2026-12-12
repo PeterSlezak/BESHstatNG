@@ -37,6 +37,11 @@ Imports System.Globalization
 
         Public Shared Function ParseVector(input As SpreadsheetRangeData,
                           Optional options As SpreadsheetVectorParseOptions = Nothing) As SpreadsheetTypedParseResult(Of SpreadsheetVectorNumericInput)
+            Return ParseVector(input, options, Nothing)
+        End Function
+
+        Public Shared Function ParseVector(input As SpreadsheetRangeData, options As SpreadsheetVectorParseOptions,
+                          admission As UnexpectedNumericObservationAdmission) As SpreadsheetTypedParseResult(Of SpreadsheetVectorNumericInput)
             Dim issues As New List(Of SpreadsheetValidationIssue)()
             If Not ValidRange(input, issues) Then Return Finish(Of SpreadsheetVectorNumericInput)(Nothing, issues)
             Dim config As SpreadsheetVectorParseOptions = If(options, New SpreadsheetVectorParseOptions())
@@ -82,7 +87,7 @@ Imports System.Globalization
                 Dim r As Integer = If(inColumn, i, fixedIndex)
                 Dim c As Integer = If(inColumn, fixedIndex, i)
                 Dim found As SpreadsheetNumericObservation = Nothing
-                Dim valid As Boolean = ReadObservation(input, r, c, config.CellPolicy, issues, found)
+                Dim valid As Boolean = ReadObservation(input, r, c, config.CellPolicy, issues, found, admission)
                 If Not valid Then Continue For
                 If found IsNot Nothing Then
                     observations.Add(found)
@@ -210,7 +215,8 @@ Imports System.Globalization
         Private Shared Function ReadObservation(input As SpreadsheetRangeData, row As Integer, column As Integer,
                              policy As SpreadsheetCellPolicyOptions,
                              issues As List(Of SpreadsheetValidationIssue),
-                             ByRef observation As SpreadsheetNumericObservation) As Boolean
+                             ByRef observation As SpreadsheetNumericObservation,
+                             Optional admission As UnexpectedNumericObservationAdmission = Nothing) As Boolean
             observation = Nothing
             Dim cell As SpreadsheetCellValue = input.Rows(row)(column)
             Dim evaluated As SpreadsheetCellEvaluation
@@ -221,6 +227,7 @@ Imports System.Globalization
                          ex.Message, "observations", row + 1, column + 1)
                 Return False
             End Try
+            If admission IsNot Nothing AndAlso admission.TrySkip(input, evaluated, row, column) Then Return False
             If evaluated.IsMissing Then Return True
             If evaluated.IsError Then
                 AddIssue(issues, input, "cell.excel-error", SpreadsheetValidationSeverity.[Error],

@@ -14,6 +14,10 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts/verify-beshstatng.ps
 
 Execute from the repository root. Some older Visual Studio test discovery advisories may remain without implying failure; review the actual results/TRX report.
 
+The standard Legacy project compiles the Common categorical preparation fixtures and the native categorical adapter fixtures. Test Explorer and unfiltered VSTest discovery include both.
+
+The repository-path tests create synthetic checkouts under a unique temporary directory. The fixture checks the same repository markers used by the resolver (the solution and Legacy test project) and rejects any parent inside a qualifying checkout. If process TEMP points into a checkout, the fixture tries the Windows user Temp directory. This works from Test Explorer and VSTest without changing user or machine settings. If neither location is suitable, the test reports how to supply an external process TEMP directory.
+
 ## Validation scope
 
 The `src/Charts/Graphics30AdapterTests.vb` through `Graphics35AdapterTests.vb` coverage, together with focused geometry/preparation tests, protects Windows consumption of the new Core/Common chart payloads. These are software-compatibility/adapter checks, not actual Excel COM chart-rendering or GUI automation results. Historical managed failures, concurrent-test timing incidents and source-identity assertions remain documented in the acceptance dossiers; do not relabel them as passing tests.

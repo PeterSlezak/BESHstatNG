@@ -261,6 +261,74 @@ public sealed class AnalysisComponentTests
     }
 
     [TestMethod]
+    public async Task ProductionEditorsRenderNativeDefaultsAndOneAccessibleObservationWarning()
+    {
+        var workbook = new AnalysisPilotTests.Workbook(OfficeNumericInputTests.DirtyRange());
+        var host = new AnalysisPilotTests.Host();
+        await using var services = Services().AddSingleton<IWorkbookAdapter>(workbook).AddSingleton<IPilotHost>(host)
+            .AddSingleton<IOfficeHostReadiness>(new Ready(HostState.Excel)).BuildServiceProvider();
+        await using var renderer = new EventRenderer(services);
+        await renderer.Mount<App>();
+        await renderer.InitializationSettled();
+        var grouped = new[] { "descriptive", "box", "fligner", "levene", "squared-ranks", "bartlett" };
+        var controls = new Dictionary<string, string[]>
+        {
+            [AnalysisIds.OneWayAnova] = ["anova-welch", "anova-fisher", "anova-bonferroni", "anova-tukey", "anova-games", .. grouped.Select(k => "anova-" + k)],
+            [AnalysisIds.KruskalWallis] = ["kw-dunn", .. grouped.Select(k => "kw-" + k)],
+            [AnalysisIds.DescriptiveStatistics] = ["descriptive-box", "descriptive-shapirowilk", .. DescriptiveOptionDraft.Choices.Select(DescriptiveOptionDraft.ControlId)],
+            [AnalysisIds.UnpairedTTest] = ["unpaired-descriptive", "unpaired-box"],
+            [AnalysisIds.MannWhitney] = ["mann-whitney-shift", "mann-whitney-descriptive", "mann-whitney-box"],
+        };
+        bool IsChecked(string id) => Equals(renderer.Attribute("id", id, "checked"), true);
+        var uncheckedOnReset = new[] { "anova-dunnett", "anova-hsu", "anova-cochran" };
+        foreach (var (method, ids) in controls)
+        {
+            await renderer.Choose(method);
+            Assert.IsTrue(renderer.Has("id", "method-help"));
+            Assert.IsFalse(renderer.Has("text", AnalysisCatalog.GetById(method).Description));
+            Assert.IsTrue(ids.All(IsChecked), method);
+            await renderer.Change(ids[0], false);
+            Assert.IsFalse(IsChecked(ids[0]), method);
+            if (method == AnalysisIds.OneWayAnova)
+            {
+                Assert.IsTrue(uncheckedOnReset.All(id => !IsChecked(id)));
+                foreach (var id in uncheckedOnReset) await renderer.Change(id, true);
+                Assert.IsTrue(renderer.Has("id", "anova-control") && renderer.Has("id", "anova-hsu-direction"));
+                Assert.IsTrue(renderer.Has("id", "anova-cochran-hint"));
+            }
+            if (method == AnalysisIds.UnpairedTTest)
+            {
+                Assert.AreEqual("0", renderer.Attribute("id", "unpaired-hypothesis", "value"));
+                Assert.AreEqual("0", renderer.Attribute("id", "unpaired-variance", "value"));
+            }
+            await renderer.ClickText("Reset form");
+            Assert.IsTrue(ids.All(IsChecked), method);
+            if (method == AnalysisIds.OneWayAnova) Assert.IsTrue(uncheckedOnReset.All(id => !IsChecked(id)));
+        }
+
+        await renderer.Choose(AnalysisIds.OneWayAnova);
+        Assert.IsFalse(renderer.Has("id", "anova-cochran-hint"));
+        var preferences = services.GetRequiredService<OfficePreferenceSession>();
+        Assert.IsTrue(await preferences.SaveAsync(preferences.Effective, sessionOnly: true, unexpectedCells: UnexpectedNumericCellPolicy.Warn));
+        await renderer.Event("id", "input-reference", "oninput", new ChangeEventArgs { Value = "'Hárok 1'!A8:C13" });
+        await renderer.ClickText("Validate input (optional)");
+        Assert.AreEqual("Input is valid.", renderer.Attribute("id", "operation-message", "text"));
+        Assert.AreEqual("status", renderer.Attribute("id", "unexpected-cell-warning", "role"));
+        Assert.AreEqual("2 non-numeric observation cells were ignored.", renderer.Attribute("id", "unexpected-cell-warning", "text"));
+        Assert.AreEqual(1, renderer.Count("id", "unexpected-cell-warning"));
+        await renderer.ClickText("Run analysis");
+        Assert.IsTrue(renderer.Has("id", "output-start"));
+        Assert.AreEqual(1, renderer.Count("id", "unexpected-cell-warning"));
+        Assert.IsTrue(await preferences.SaveAsync(preferences.Effective, sessionOnly: true, unexpectedCells: UnexpectedNumericCellPolicy.Error));
+        Assert.IsFalse(renderer.Has("id", "output-start"));
+        await renderer.ClickText("Run analysis");
+        Assert.AreEqual("alert", renderer.Attribute("id", "operation-message", "role"));
+        Assert.IsFalse(renderer.Has("id", "unexpected-cell-warning"));
+        Assert.IsFalse(renderer.Has("id", "output-start"));
+        Assert.AreEqual(0, workbook.Writes);
+    }
+
+    [TestMethod]
     public async Task RenderedValidationIsOptionalAndClearsOnEditAndResetKeepsMethod()
     {
         using var fixture = AnalysisPilotTests.Fixture("anova-base");

@@ -18,17 +18,24 @@ public sealed class OfficePreferenceTests
     {
         public PreferenceData? Saved;
         public bool? SavedForceEnglish = true;
+        public UnexpectedNumericCellPolicy? SavedUnexpectedCells;
         public string LoadStatus = "missing", SaveStatus = "saved";
         public bool Throw;
         public TaskCompletionSource<PreferenceStorageReply>? PendingLoad, PendingSave;
         public int Saves;
-        public Task<PreferenceStorageReply> LoadAsync() => Throw ? throw new InvalidOperationException("PRIVATE") : PendingLoad?.Task ?? Task.FromResult(new PreferenceStorageReply { Status = Saved is null ? LoadStatus : "loaded", Data = Saved, ForceEnglish = SavedForceEnglish });
-        public Task<PreferenceStorageReply> SaveAsync(PreferenceData data, bool? forceEnglish = null)
+        public Task<PreferenceStorageReply> LoadAsync() => Throw ? throw new InvalidOperationException("PRIVATE") : PendingLoad?.Task ?? Task.FromResult(new PreferenceStorageReply { Status = Saved is null ? LoadStatus : "loaded", Data = Saved, ForceEnglish = SavedForceEnglish, UnexpectedNumericCellPolicy = SavedUnexpectedCells });
+        public Task<PreferenceStorageReply> SaveAsync(PreferenceData data, bool? forceEnglish = null,
+            UnexpectedNumericCellPolicy? unexpectedNumericCellPolicy = null)
         {
             Saves++;
             if (Throw) throw new OperationCanceledException("PRIVATE");
-            if (SaveStatus == "saved") { Saved = data; SavedForceEnglish = forceEnglish ?? SavedForceEnglish; }
-            return PendingSave?.Task ?? Task.FromResult(new PreferenceStorageReply { Status = SaveStatus, ForceEnglish = SavedForceEnglish });
+            if (SaveStatus == "saved")
+            {
+                Saved = data;
+                SavedForceEnglish = forceEnglish ?? SavedForceEnglish;
+                SavedUnexpectedCells = unexpectedNumericCellPolicy ?? SavedUnexpectedCells;
+            }
+            return PendingSave?.Task ?? Task.FromResult(new PreferenceStorageReply { Status = SaveStatus, ForceEnglish = SavedForceEnglish, UnexpectedNumericCellPolicy = SavedUnexpectedCells });
         }
     }
     internal sealed class Browser(string? locale = "en") : IOfficeWorkspaceBrowser
@@ -38,6 +45,46 @@ public sealed class OfficePreferenceTests
         public Task<string?> DisplayLocaleAsync() => Task.FromResult(locale);
         public Task<string> OpenHelpAsync(string url) { Url = url; return Task.FromResult(Result); }
         public Task<bool> CopyAsync(string log) { Copied = log; return Task.FromResult(true); }
+    }
+
+    [TestMethod]
+    public async Task UnexpectedObservationPreferenceMigratesAndPersistsWithOtherSettings()
+    {
+        var original = Snapshot().ToData();
+        var storage = new Storage { Saved = original, SavedForceEnglish = false };
+        using var session = new OfficePreferenceSession(new OfficePreferenceStore(storage));
+        await session.InitializeAsync();
+        Assert.AreEqual(UnexpectedNumericCellPolicy.Ignore, session.UnexpectedCells);
+        Assert.AreSame(original, storage.Saved);
+        Assert.AreEqual(0, storage.Saves);
+        Assert.IsFalse(session.ForceEnglish);
+        foreach (var policy in Enum.GetValues<UnexpectedNumericCellPolicy>())
+        {
+            Assert.IsTrue(await session.SaveAsync(session.Effective, unexpectedCells: policy));
+            using var next = new OfficePreferenceSession(new OfficePreferenceStore(storage));
+            await next.InitializeAsync();
+            Assert.AreEqual(policy, next.UnexpectedCells);
+            Assert.IsFalse(next.ForceEnglish);
+            Assert.AreEqual(original.DefaultAlpha, next.Effective.DefaultAlpha);
+            Assert.AreEqual(original.DefaultRandomSeed, next.Effective.DefaultRandomSeed);
+        }
+        var badPolicy = (UnexpectedNumericCellPolicy)99;
+        var draft = new GlobalOptionsDraft();
+        draft.Revert(session.Effective, session.ForceEnglish, session.UnexpectedCells);
+        Assert.AreEqual(session.UnexpectedCells, draft.UnexpectedCells);
+        draft.UnexpectedCells = badPolicy;
+        Assert.IsNull(draft.Validate());
+        Assert.IsFalse(await session.SaveAsync(session.Effective, unexpectedCells: badPolicy));
+        var revision = session.Revision;
+        storage.SaveStatus = "unavailable";
+        Assert.IsFalse(await session.SaveAsync(session.Effective, unexpectedCells: UnexpectedNumericCellPolicy.Error));
+        Assert.AreEqual(revision, session.Revision);
+        Assert.AreEqual(UnexpectedNumericCellPolicy.Warn, session.UnexpectedCells);
+        Assert.IsTrue(await session.SaveAsync(session.Effective, sessionOnly: true, unexpectedCells: UnexpectedNumericCellPolicy.Error));
+        Assert.AreEqual(UnexpectedNumericCellPolicy.Warn, storage.SavedUnexpectedCells);
+        Assert.AreEqual(UnexpectedNumericCellPolicy.Error, session.UnexpectedCells);
+        storage.SavedUnexpectedCells = badPolicy;
+        Assert.AreEqual(PreferenceStatus.InvalidData, (await new OfficePreferenceStore(storage).LoadOfficeAsync()).Preferences.Status);
     }
 
     [TestMethod]

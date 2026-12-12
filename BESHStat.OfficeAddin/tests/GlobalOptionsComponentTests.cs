@@ -28,6 +28,12 @@ public sealed class GlobalOptionsComponentTests
         await using var services = Services(storage).BuildServiceProvider();
         await using (var ui = new AnalysisComponentTests.EventRenderer(services)) {
             await ui.Mount<App>(); await ui.Event("id", "options-tab", "onclick", new MouseEventArgs());
+            Assert.IsTrue(ui.Labelled("global-unexpected-cells"));
+            Assert.AreEqual("1", ui.Attribute("id", "global-unexpected-cells", "value"));
+            await ui.Change("global-unexpected-cells", "99");
+            Assert.AreEqual("true", ui.Attribute("id", "global-unexpected-cells", "aria-invalid"));
+            await ui.Event("id", "global-discard", "onclick", new MouseEventArgs());
+            Assert.AreEqual("1", ui.Attribute("id", "global-unexpected-cells", "value"));
             foreach (var id in new[] { "global-alpha", "global-seed", "global-trace", "global-digits", "global-mode", "global-upper" }) Assert.IsTrue(ui.Labelled(id), id);
             await ui.Event("id", "global-alpha", "oninput", new ChangeEventArgs { Value = "0,01" });
             Assert.AreEqual("true", ui.Attribute("id", "global-alpha", "aria-invalid"));
@@ -39,16 +45,19 @@ public sealed class GlobalOptionsComponentTests
             await ui.Event("id", "global-digits", "oninput", new ChangeEventArgs { Value = "4" });
             await ui.Event("id", "global-trace", "onchange", new ChangeEventArgs { Value = false });
             await ui.Change("global-mode", "1"); await ui.Event("id", "global-upper", "onchange", new ChangeEventArgs { Value = false });
+            await ui.Change("global-unexpected-cells", "2");
             Assert.AreEqual(0, storage.Saves);
             await ui.Event("id", "global-save", "onclick", new MouseEventArgs());
             Assert.AreEqual(1, storage.Saves); Assert.AreEqual(1L, services.GetRequiredService<OfficePreferenceSession>().Revision);
             StringAssert.Contains((string)ui.Attribute("id", "preference-state", "text")!, "Saved persistently");
             await ui.Event("id", "global-defaults", "onclick", new MouseEventArgs());
+            Assert.AreEqual("1", ui.Attribute("id", "global-unexpected-cells", "value"));
             Assert.AreEqual("0.05", ui.Attribute("id", "global-alpha", "value")); Assert.AreEqual(.01, services.GetRequiredService<OfficePreferenceSession>().Effective.DefaultAlpha);
             await ui.Event("id", "global-discard", "onclick", new MouseEventArgs()); Assert.AreEqual("0.01", ui.Attribute("id", "global-alpha", "value"));
         }
         await using var reopened = Services(storage).BuildServiceProvider();
         await using var pane = new AnalysisComponentTests.EventRenderer(reopened); await pane.Mount<App>();
+        Assert.AreEqual("2", pane.Attribute("id", "global-unexpected-cells", "value"));
         Assert.AreEqual("0.01", pane.Attribute("id", "global-alpha", "value")); Assert.AreEqual("12345", pane.Attribute("id", "global-seed", "value"));
         Assert.AreEqual("4", pane.Attribute("id", "global-digits", "value")); Assert.AreEqual("1", pane.Attribute("id", "global-mode", "value"));
         Assert.AreNotEqual(true, pane.Attribute("id", "global-trace", "checked")); Assert.AreNotEqual(true, pane.Attribute("id", "global-upper", "checked"));

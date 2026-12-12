@@ -103,7 +103,8 @@ public sealed class ProductionUxTests
         var pair = RangeReferenceTests.Arrangement(AnalysisPilotTests.Range(f.RootElement), SpreadsheetGroupedOrientation.LongFormat, SpreadsheetHeaderMode.Required);
         pair.StartRow = 20; pair.Rows[2][role] = SpreadsheetCellValue.ErrorCell("#N/A");
         var workbook = new AnalysisPilotTests.Workbook(pair); var host = new AnalysisPilotTests.Host();
-        await using var state = new AnalysisPilotState(AnalysisCatalog.GetById(AnalysisIds.OneWayAnova), draft, workbook, host);
+        using var preferences = await OfficeNumericInputTests.StrictPreferences();
+        await using var state = new AnalysisPilotState(AnalysisCatalog.GetById(AnalysisIds.OneWayAnova), draft, workbook, host, preferenceSession: preferences);
         state.SetInterpretation(SpreadsheetGroupedOrientation.LongFormat, SpreadsheetHeaderMode.Required); SetLongSources(state, workbook, pair);
         await state.RunAsync(); Assert.AreEqual("input.validation-failed", state.Code); Assert.IsTrue(state.ShowPreview);
         Assert.IsTrue(state.Preview!.Issues.Any(i => i.WorksheetRow == 22 && i.WorksheetColumn == (role == 0 ? 5 : 10)));

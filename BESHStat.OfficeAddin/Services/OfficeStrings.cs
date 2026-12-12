@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Resources;
+using BESHStatNG.Excel.Common;
 
 namespace BESHStat.OfficeAddin.Services;
 
@@ -43,8 +44,16 @@ public sealed class OfficeStrings : IDisposable
         if (Changed is { } observers) foreach (Action observer in observers.GetInvocationList()) try { observer(); } catch { }
     }
     public void Dispose() { disposed = true; preferences.Changed -= ApplyLanguage; Changed = null; }
+    public string Format(string key, params object[] values) => string.Format(Culture, this[key], values);
+    public string UnexpectedCellPolicyLabel(UnexpectedNumericCellPolicy policy) => this[policy switch {
+        UnexpectedNumericCellPolicy.Ignore => "UnexpectedCellsIgnore",
+        UnexpectedNumericCellPolicy.Warn => "UnexpectedCellsWarn",
+        UnexpectedNumericCellPolicy.Error => "UnexpectedCellsError",
+        _ => "UnexpectedCellsInvalid"
+    }];
     public string ActionMessage(string code) => this[code switch {
         "analysis.completed" => "ResultReady",
+        "workbook.ok" => "InputValidated",
         "options.unpaired-invalid" => "IndependentTInvalid",
         "options.mann-whitney-invalid" => "MannWhitneyInvalid",
         "options.unpaired-direction" => "IndependentTDirectionError",
@@ -61,6 +70,7 @@ public sealed class OfficeStrings : IDisposable
         "output.cancellation-requested" => "CancelRequested",
         "output.inspecting" => "Inspecting",
         "output.confirmation-required" => "Confirming",
+        "output.occupancy-occupied" => "Confirming",
         "output.completed" => "WriteCompleted",
         "host.busy" => "Wait",
         _ when code.StartsWith("input.", StringComparison.Ordinal) => "CheckInput",

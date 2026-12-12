@@ -59,7 +59,7 @@ public sealed class GroupedSupplementaryTests
         Assert.IsTrue(snapshot.IncludeDescriptive && snapshot.IncludeBoxPlot); Assert.AreEqual(HomogeneityMethods.All, snapshot.Homogeneity);
         Assert.AreEqual(BestDirection.LowestMean, snapshot.HsuMcb.Direction); Assert.IsTrue(snapshot.HsuMcb.SimultaneousBoundPlot); Assert.IsNotNull(snapshot.CochranC);
         Assert.IsNull(original.Dunnett); Assert.IsNull(original.HsuMcb); Assert.IsNull(original.CochranC);
-        Assert.AreEqual(HomogeneityMethods.None, anova.Homogeneity); Assert.IsFalse(anova.IncludeHsuMcb || anova.IncludeCochranC); Assert.IsTrue(kw.IncludeDunnComparisons);
+        Assert.AreEqual(HomogeneityMethods.All, anova.Homogeneity); Assert.IsFalse(anova.IncludeHsuMcb || anova.IncludeCochranC); Assert.IsTrue(kw.IncludeDunnComparisons);
     }
 
     [DataTestMethod]

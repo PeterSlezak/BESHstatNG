@@ -79,6 +79,11 @@ Imports System.Globalization
 
         Public Shared Function Parse(input As SpreadsheetRangeData,
                                      Optional options As SpreadsheetGroupedParseOptions = Nothing) As SpreadsheetGroupedParseResult
+            Return Parse(input, options, Nothing)
+        End Function
+
+        Public Shared Function Parse(input As SpreadsheetRangeData, options As SpreadsheetGroupedParseOptions,
+                                     admission As UnexpectedNumericObservationAdmission) As SpreadsheetGroupedParseResult
             Dim config As SpreadsheetGroupedParseOptions = If(options, SpreadsheetGroupedParseOptions.LegacyWideHeaders())
             Dim issues As New List(Of SpreadsheetValidationIssue)()
             If Not ValidateShape(input, config, issues) Then
@@ -90,11 +95,11 @@ Imports System.Globalization
             Dim sources As New List(Of UnivariateObservationSource)()
             Select Case config.Orientation
                 Case SpreadsheetGroupedOrientation.GroupsInColumns
-                    ParseWideColumns(input, config, names, groups, issues, sources)
+                    ParseWideColumns(input, config, names, groups, issues, sources, admission)
                 Case SpreadsheetGroupedOrientation.GroupsInRows
-                    ParseWideRows(input, config, names, groups, issues, sources)
+                    ParseWideRows(input, config, names, groups, issues, sources, admission)
                 Case SpreadsheetGroupedOrientation.LongFormat
-                    ParseLong(input, config, names, groups, issues, sources)
+                    ParseLong(input, config, names, groups, issues, sources, admission)
             End Select
 
             If names.Count < config.MinimumGroups Then
@@ -184,21 +189,23 @@ Imports System.Globalization
 
         Private Shared Sub ParseWideColumns(input As SpreadsheetRangeData, config As SpreadsheetGroupedParseOptions,
                                             names As List(Of String), groups As List(Of List(Of Double)),
-                                            issues As List(Of SpreadsheetValidationIssue), sources As List(Of UnivariateObservationSource))
+                                            issues As List(Of SpreadsheetValidationIssue), sources As List(Of UnivariateObservationSource),
+                                            admission As UnexpectedNumericObservationAdmission)
             Dim headers As Boolean = HasWideHeader(input, config, True, issues)
             If HasErrors(issues) Then Return
             For c As Integer = 0 To input.ColumnCount - 1
                 names.Add(If(headers, HeaderText(input.Rows(0)(c), c), AutoLabel(c)))
                 groups.Add(New List(Of Double)())
                 For r As Integer = If(headers, 1, 0) To input.RowCount - 1
-                    AddNumeric(input, config, input.Rows(r)(c), r, c, names(c), groups(c), issues, sources, c)
+                    AddNumeric(input, config, input.Rows(r)(c), r, c, names(c), groups(c), issues, sources, c, admission)
                 Next
             Next
         End Sub
 
         Private Shared Sub ParseWideRows(input As SpreadsheetRangeData, config As SpreadsheetGroupedParseOptions,
                                          names As List(Of String), groups As List(Of List(Of Double)),
-                                         issues As List(Of SpreadsheetValidationIssue), sources As List(Of UnivariateObservationSource))
+                                         issues As List(Of SpreadsheetValidationIssue), sources As List(Of UnivariateObservationSource),
+                                         admission As UnexpectedNumericObservationAdmission)
             Dim headers As Boolean = HasWideHeader(input, config, False, issues)
             If HasErrors(issues) Then Return
             For r As Integer = 0 To input.RowCount - 1
@@ -206,7 +213,7 @@ Imports System.Globalization
                 names.Add(label)
                 Dim values As New List(Of Double)()
                 For c As Integer = If(headers, 1, 0) To input.ColumnCount - 1
-                    AddNumeric(input, config, input.Rows(r)(c), r, c, label, values, issues, sources, r)
+                    AddNumeric(input, config, input.Rows(r)(c), r, c, label, values, issues, sources, r, admission)
                 Next
                 groups.Add(values)
             Next
@@ -259,7 +266,8 @@ Imports System.Globalization
 
         Private Shared Sub ParseLong(input As SpreadsheetRangeData, config As SpreadsheetGroupedParseOptions,
                                      names As List(Of String), groups As List(Of List(Of Double)),
-                                     issues As List(Of SpreadsheetValidationIssue), sources As List(Of UnivariateObservationSource))
+                                     issues As List(Of SpreadsheetValidationIssue), sources As List(Of UnivariateObservationSource),
+                                     admission As UnexpectedNumericObservationAdmission)
             Dim headers As Boolean = config.Header = SpreadsheetHeaderMode.Required
             If config.Header = SpreadsheetHeaderMode.Auto Then
                 Dim valueCell As SpreadsheetCellValue = input.Rows(0)(config.ValueColumnIndex)
@@ -332,14 +340,15 @@ Imports System.Globalization
                     names.Add(label)
                     groups.Add(New List(Of Double)())
                 End If
-                AddNumeric(input, config, valueCell, r, config.ValueColumnIndex, label, groups(idx), issues, sources, idx)
+                AddNumeric(input, config, valueCell, r, config.ValueColumnIndex, label, groups(idx), issues, sources, idx, admission)
             Next
         End Sub
 
         Private Shared Sub AddNumeric(input As SpreadsheetRangeData, config As SpreadsheetGroupedParseOptions,
                                       cell As SpreadsheetCellValue, r As Integer, c As Integer,
                                       groupName As String, values As List(Of Double),
-                                      issues As List(Of SpreadsheetValidationIssue), sources As List(Of UnivariateObservationSource), groupIndex As Integer)
+                                      issues As List(Of SpreadsheetValidationIssue), sources As List(Of UnivariateObservationSource),
+                                      groupIndex As Integer, admission As UnexpectedNumericObservationAdmission)
             Dim ev As SpreadsheetCellEvaluation
             Try
                 ev = SpreadsheetCellValuePolicy.Evaluate(cell, config.CellPolicy)
@@ -348,6 +357,7 @@ Imports System.Globalization
                     ex.Message, "observations", r + 1, c + 1)
                 Return
             End Try
+            If admission IsNot Nothing AndAlso admission.TrySkip(input, ev, r, c) Then Return
             If ev.IsError AndAlso Not ev.IsMissing Then
                 Add(issues, input, "cell.excel-error", SpreadsheetValidationSeverity.[Error],
                     "Excel error in group '" & groupName & "' is not a numeric observation.", "observations", r + 1, c + 1)
