@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RunSettings>
+  <!-- Select this profile only for BESHStatNG.Test. Other test projects have their own policy. -->
+  <RunConfiguration>
+    <ResultsDirectory>.\TestResults</ResultsDirectory>
+    <TargetFrameworkVersion>net4.8</TargetFrameworkVersion>
+    <MaxCpuCount>1</MaxCpuCount>
+    <DisableParallelization>true</DisableParallelization>
+    <TestSessionTimeout>1200000</TestSessionTimeout>
+    <EnvironmentVariables>
+      <BESHSTAT_WINDOWS_SELECTIVE_PARALLEL>0</BESHSTAT_WINDOWS_SELECTIVE_PARALLEL>
+    </EnvironmentVariables>
+  </RunConfiguration>
+  <MSTest>
+    <Parallelize>
+      <Workers>1</Workers>
+      <Scope>ClassLevel</Scope>
+    </Parallelize>
+  </MSTest>
+  <DataCollectionRunSettings>
+    <DataCollectors>
+      <DataCollector friendlyName="Blame" enabled="True">
+        <Configuration>
+          <CollectDump />
+        </Configuration>
+      </DataCollector>
+    </DataCollectors>
+  </DataCollectionRunSettings>
+  <LoggerRunSettings>
+    <Loggers>
+      <Logger friendlyName="trx" />
+    </Loggers>
+  </LoggerRunSettings>
+</RunSettings>

@@ -136,7 +136,9 @@
     </Compile>
     <Compile Include="src\AssumptionReportAdapterTests.vb" />
     <Compile Include="src\AnovaWorkflowAdapterTests.vb" />
-    <Compile Include="..\BESHStat.Excel.Common.Tests\src\GroupedSupplementaryTests.vb"><Link>PortableCommon\GroupedSupplementaryTests.vb</Link></Compile>
+    <Compile Include="..\BESHStat.Excel.Common.Tests\src\GroupedSupplementaryTests.vb">
+      <Link>PortableCommon\GroupedSupplementaryTests.vb</Link>
+    </Compile>
     <Compile Include="..\BESHStat.Core.Tests\src\StatTests\McpCalibrationTests.vb">
       <Link>Mcp\McpCalibrationTests.vb</Link>
     </Compile>
@@ -228,19 +230,19 @@
     <Compile Include="..\BESHStat.Core.Tests\src\Regression\Nb2InheritedDispatchTests.vb">
       <Link>src\Nb2InheritedDispatchTests.vb</Link>
     </Compile>
-      <Compile Include="..\BESHStat.Core.Tests\src\Regression\CoxSchoenfeldResidualTests.vb">
-        <Link>src\CoxSchoenfeldResidualTests.vb</Link>
-      </Compile>
-      <Compile Include="..\BESHStat.Core.Tests\src\Regression\PriorWeightedGlmReferenceTests.vb">
-        <Link>src\PriorWeightedGlmReferenceTests.vb</Link>
-      </Compile>
-      <Compile Include="..\BESHStat.Core.Tests\src\MixedModels\MixedModelRowOrderTests.vb">
-        <Link>src\MixedModelRowOrderTests.vb</Link>
-      </Compile>
-      <Compile Include="..\BESHStat.Core.Tests\src\Regression\GlmFitLifecycleTests.vb">
-        <Link>src\GlmFitLifecycleTests.vb</Link>
-      </Compile>
-      <Compile Include="src\UDFs\GlmUnavailableHandleTests.vb" />
+    <Compile Include="..\BESHStat.Core.Tests\src\Regression\CoxSchoenfeldResidualTests.vb">
+      <Link>src\CoxSchoenfeldResidualTests.vb</Link>
+    </Compile>
+    <Compile Include="..\BESHStat.Core.Tests\src\Regression\PriorWeightedGlmReferenceTests.vb">
+      <Link>src\PriorWeightedGlmReferenceTests.vb</Link>
+    </Compile>
+    <Compile Include="..\BESHStat.Core.Tests\src\MixedModels\MixedModelRowOrderTests.vb">
+      <Link>src\MixedModelRowOrderTests.vb</Link>
+    </Compile>
+    <Compile Include="..\BESHStat.Core.Tests\src\Regression\GlmFitLifecycleTests.vb">
+      <Link>src\GlmFitLifecycleTests.vb</Link>
+    </Compile>
+    <Compile Include="src\UDFs\GlmUnavailableHandleTests.vb" />
     <Compile Include="..\BESHStat.Excel.Common.Tests\src\GeeWeightContractTests.vb">
       <Link>src\GeeWeightContractTests.vb</Link>
     </Compile>
@@ -372,6 +374,7 @@
       <Link>Regression09\RegressionWorkflowPolicyTests.vb</Link>
     </Compile>
     <Compile Include="src\LegacyAssumptionCharacterization.vb" />
+    <Compile Include="src\WindowsParallelTestPolicy.vb" />
     <Compile Include="src\WorkflowCompletionAdapterTests.vb" />
     <Compile Include="src\SpreadsheetTransportAdapterTests.vb" />
     <Compile Include="src\SpreadsheetTransportLeaseTests.vb" />
@@ -391,20 +394,36 @@
     <Compile Include="src\ShapiroWilkAdapterTests.vb" />
     <Compile Include="src\ConstantAssumptionAdapterTests.vb" />
     <Compile Include="src\CornfieldAdapterTests.vb" />
-    <Compile Include="..\BESHStat.Excel.Common.Tests\src\CornfieldReportTests.vb"><Link>PortableCommon\CornfieldReportTests.vb</Link></Compile>
-    <Compile Include="..\BESHStat.Core.Tests\src\StatTests\CornfieldNumericalTests.vb"><Link>PortableCore\CornfieldNumericalTests.vb</Link></Compile>
-    <Compile Include="..\BESHStat.Core.Tests\src\StatTests\ConstantDescriptiveTests.vb"><Link>PortableCore\ConstantDescriptiveTests.vb</Link></Compile>
-    <Compile Include="..\BESHStat.Excel.Common.Tests\src\ConstantAssumptionReportTests.vb"><Link>PortableCommon\ConstantAssumptionReportTests.vb</Link></Compile>
-    <Compile Include="..\BESHStat.Excel.Common.Tests\src\ShapiroWilkReportTests.vb"><Link>PortableCommon\ShapiroWilkReportTests.vb</Link></Compile>
-    <Compile Include="..\BESHStat.Core.Tests\src\StatTests\ShapiroWilkTailTests.vb"><Link>PortableCore\ShapiroWilkTailTests.vb</Link></Compile>
+    <Compile Include="..\BESHStat.Excel.Common.Tests\src\CornfieldReportTests.vb">
+      <Link>PortableCommon\CornfieldReportTests.vb</Link>
+    </Compile>
+    <Compile Include="..\BESHStat.Core.Tests\src\StatTests\CornfieldNumericalTests.vb">
+      <Link>PortableCore\CornfieldNumericalTests.vb</Link>
+    </Compile>
+    <Compile Include="..\BESHStat.Core.Tests\src\StatTests\ConstantDescriptiveTests.vb">
+      <Link>PortableCore\ConstantDescriptiveTests.vb</Link>
+    </Compile>
+    <Compile Include="..\BESHStat.Excel.Common.Tests\src\ConstantAssumptionReportTests.vb">
+      <Link>PortableCommon\ConstantAssumptionReportTests.vb</Link>
+    </Compile>
+    <Compile Include="..\BESHStat.Excel.Common.Tests\src\ShapiroWilkReportTests.vb">
+      <Link>PortableCommon\ShapiroWilkReportTests.vb</Link>
+    </Compile>
+    <Compile Include="..\BESHStat.Core.Tests\src\StatTests\ShapiroWilkTailTests.vb">
+      <Link>PortableCore\ShapiroWilkTailTests.vb</Link>
+    </Compile>
     <Content Include="..\BESHStat.Core.Tests\TestData\ShapiroWilk\*.csv">
       <Link>TestData\ShapiroWilk\%(Filename)%(Extension)</Link>
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
     <Compile Include="src\OptionalChartDestinationBaselineTests.vb" />
     <Compile Include="src\OptionalChartDestinationTests.vb" />
-    <Compile Include="..\BESHStat.Core.Tests\src\StatTests\AndersonDarlingCalibrationTests.vb"><Link>PortableCore\AndersonDarlingCalibrationTests.vb</Link></Compile>
-    <Compile Include="..\BESHStat.Excel.Common.Tests\src\AndersonDarlingReportTests.vb"><Link>PortableCommon\AndersonDarlingReportTests.vb</Link></Compile>
+    <Compile Include="..\BESHStat.Core.Tests\src\StatTests\AndersonDarlingCalibrationTests.vb">
+      <Link>PortableCore\AndersonDarlingCalibrationTests.vb</Link>
+    </Compile>
+    <Compile Include="..\BESHStat.Excel.Common.Tests\src\AndersonDarlingReportTests.vb">
+      <Link>PortableCommon\AndersonDarlingReportTests.vb</Link>
+    </Compile>
     <Compile Include="..\BESHStat.Core.Tests\src\StatTests\ContingencyIntervalReferences.vb">
       <Link>TestSupport\ContingencyIntervalReferences.vb</Link>
     </Compile>
@@ -547,7 +566,9 @@
       <Link>src\WeightedLogrankWorkflowTests.vb</Link>
     </Compile>
     <Compile Include="src\UDFs\AuthorizedWindowsWorksheetContracts.vb" />
-    <Compile Include="..\BESHStat.Excel.Common.Tests\src\SpcRuleTextPolicyTests.vb"><Link>SharedTests\SpcRuleTextPolicyTests.vb</Link></Compile>
+    <Compile Include="..\BESHStat.Excel.Common.Tests\src\SpcRuleTextPolicyTests.vb">
+      <Link>SharedTests\SpcRuleTextPolicyTests.vb</Link>
+    </Compile>
   </ItemGroup>
   <ItemGroup>
     <EmbeddedResource Include="My Project\Resources.resx">
@@ -929,7 +950,10 @@
     <Compile Include="..\BESHStat.Excel.Common.Tests\src\OrdinalReportPlotTests.vb" />
   </ItemGroup>
   <ItemGroup>
-    <Content Include="..\BESHStat.Core.Tests\TestData\AndersonDarling\*"><Link>TestData\AndersonDarling\%(Filename)%(Extension)</Link><CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory></Content>
+    <Content Include="..\BESHStat.Core.Tests\TestData\AndersonDarling\*">
+      <Link>TestData\AndersonDarling\%(Filename)%(Extension)</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
   </ItemGroup>
   <ItemGroup>
     <Compile Include="src\Charts\ProspectiveChartSemanticTests.vb" />
@@ -980,89 +1004,223 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="src\PortableOutputLegacyTests.vb" />
-    <Compile Include="..\BESHStat.Excel.Common.Tests\src\PortableFeatureTransportTests.vb"><Link>PortableCommon\PortableFeatureTransportTests.vb</Link></Compile>
-    <Compile Include="..\BESHStat.Excel.Common.Tests\src\PortableMcpTransportTests.vb"><Link>PortableCommon\PortableMcpTransportTests.vb</Link></Compile>
-    <Compile Include="..\BESHStat.Excel.Common.Tests\src\PortableNormalPlotTransportTests.vb"><Link>PortableCommon\PortableNormalPlotTransportTests.vb</Link></Compile>
-    <Compile Include="..\BESHStat.Excel.Common.Tests\src\PortableCochranTransportTests.vb"><Link>PortableCommon\PortableCochranTransportTests.vb</Link></Compile>
-    <Compile Include="..\BESHStat.Excel.Common.Tests\src\PortableGrubbsTransportTests.vb"><Link>PortableCommon\PortableGrubbsTransportTests.vb</Link></Compile>
-    <Compile Include="..\BESHStat.Excel.Common.Tests\src\PortableKolmogorovSmirnovTransportTests.vb"><Link>PortableCommon\PortableKolmogorovSmirnovTransportTests.vb</Link></Compile>
-    <Compile Include="..\BESHStat.Excel.Common.Tests\src\PortableHistogramTransportTests.vb"><Link>PortableCommon\PortableHistogramTransportTests.vb</Link></Compile>
-    <Compile Include="..\BESHStat.Excel.Common.Tests\src\PortableSurvivalControlTransportTests.vb"><Link>PortableCommon\PortableSurvivalControlTransportTests.vb</Link></Compile>
-    <Compile Include="..\BESHStat.Excel.Common.Tests\src\PortableIntervalTransportTests.vb"><Link>PortableCommon\PortableIntervalTransportTests.vb</Link></Compile>
-    <Compile Include="..\BESHStat.Excel.Common.Tests\src\PortableMultivariateTransportTests.vb"><Link>PortableCommon\PortableMultivariateTransportTests.vb</Link></Compile>
-    <Compile Include="..\BESHStat.Excel.Common.Tests\src\PortableFixtureReaderTests.vb"><Link>PortableCommon\PortableFixtureReaderTests.vb</Link></Compile>
-    <Compile Include="..\BESHStat.Excel.Common.Tests\src\PortableSpcMultivariateTransportTests.vb"><Link>PortableCommon\PortableSpcMultivariateTransportTests.vb</Link></Compile>
-    <Compile Include="..\BESHStat.Excel.Common.Tests\src\PortableDistributionTransportTests.vb"><Link>PortableCommon\PortableDistributionTransportTests.vb</Link></Compile>
-    <Compile Include="..\BESHStat.Excel.Common.Tests\src\PortableFriedmanTransportTests.vb"><Link>PortableCommon\PortableFriedmanTransportTests.vb</Link></Compile>
-    <Compile Include="..\BESHStat.Excel.Common.Tests\src\PortableMetricTransportTests.vb"><Link>PortableCommon\PortableMetricTransportTests.vb</Link></Compile>
-    <Compile Include="..\BESHStat.Excel.Common.Tests\src\PortableIntegerTokenTests.vb"><Link>PortableCommon\PortableIntegerTokenTests.vb</Link></Compile>
-    <Content Include="..\BESHStat.WasmSmoke\tests\fixtures\typed-output\*.json"><Link>TestData\TypedOutput\%(Filename)%(Extension)</Link><CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory></Content>
-    <Content Include="..\BESHStat.WasmSmoke\tests\fixtures\integer-tokens\cases.json"><Link>TestData\IntegerTokens\cases.json</Link><CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory></Content>
+    <Compile Include="..\BESHStat.Excel.Common.Tests\src\PortableFeatureTransportTests.vb">
+      <Link>PortableCommon\PortableFeatureTransportTests.vb</Link>
+    </Compile>
+    <Compile Include="..\BESHStat.Excel.Common.Tests\src\PortableMcpTransportTests.vb">
+      <Link>PortableCommon\PortableMcpTransportTests.vb</Link>
+    </Compile>
+    <Compile Include="..\BESHStat.Excel.Common.Tests\src\PortableNormalPlotTransportTests.vb">
+      <Link>PortableCommon\PortableNormalPlotTransportTests.vb</Link>
+    </Compile>
+    <Compile Include="..\BESHStat.Excel.Common.Tests\src\PortableCochranTransportTests.vb">
+      <Link>PortableCommon\PortableCochranTransportTests.vb</Link>
+    </Compile>
+    <Compile Include="..\BESHStat.Excel.Common.Tests\src\PortableGrubbsTransportTests.vb">
+      <Link>PortableCommon\PortableGrubbsTransportTests.vb</Link>
+    </Compile>
+    <Compile Include="..\BESHStat.Excel.Common.Tests\src\PortableKolmogorovSmirnovTransportTests.vb">
+      <Link>PortableCommon\PortableKolmogorovSmirnovTransportTests.vb</Link>
+    </Compile>
+    <Compile Include="..\BESHStat.Excel.Common.Tests\src\PortableHistogramTransportTests.vb">
+      <Link>PortableCommon\PortableHistogramTransportTests.vb</Link>
+    </Compile>
+    <Compile Include="..\BESHStat.Excel.Common.Tests\src\PortableSurvivalControlTransportTests.vb">
+      <Link>PortableCommon\PortableSurvivalControlTransportTests.vb</Link>
+    </Compile>
+    <Compile Include="..\BESHStat.Excel.Common.Tests\src\PortableIntervalTransportTests.vb">
+      <Link>PortableCommon\PortableIntervalTransportTests.vb</Link>
+    </Compile>
+    <Compile Include="..\BESHStat.Excel.Common.Tests\src\PortableMultivariateTransportTests.vb">
+      <Link>PortableCommon\PortableMultivariateTransportTests.vb</Link>
+    </Compile>
+    <Compile Include="..\BESHStat.Excel.Common.Tests\src\PortableFixtureReaderTests.vb">
+      <Link>PortableCommon\PortableFixtureReaderTests.vb</Link>
+    </Compile>
+    <Compile Include="..\BESHStat.Excel.Common.Tests\src\PortableSpcMultivariateTransportTests.vb">
+      <Link>PortableCommon\PortableSpcMultivariateTransportTests.vb</Link>
+    </Compile>
+    <Compile Include="..\BESHStat.Excel.Common.Tests\src\PortableDistributionTransportTests.vb">
+      <Link>PortableCommon\PortableDistributionTransportTests.vb</Link>
+    </Compile>
+    <Compile Include="..\BESHStat.Excel.Common.Tests\src\PortableFriedmanTransportTests.vb">
+      <Link>PortableCommon\PortableFriedmanTransportTests.vb</Link>
+    </Compile>
+    <Compile Include="..\BESHStat.Excel.Common.Tests\src\PortableMetricTransportTests.vb">
+      <Link>PortableCommon\PortableMetricTransportTests.vb</Link>
+    </Compile>
+    <Compile Include="..\BESHStat.Excel.Common.Tests\src\PortableIntegerTokenTests.vb">
+      <Link>PortableCommon\PortableIntegerTokenTests.vb</Link>
+    </Compile>
+    <Content Include="..\BESHStat.WasmSmoke\tests\fixtures\typed-output\*.json">
+      <Link>TestData\TypedOutput\%(Filename)%(Extension)</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="..\BESHStat.WasmSmoke\tests\fixtures\integer-tokens\cases.json">
+      <Link>TestData\IntegerTokens\cases.json</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
   </ItemGroup>
   <ItemGroup>
-    <Compile Include="..\BESHStat.Core.Tests\src\StatTests\GamesHowellScientificReferenceTests.vb"><Link>StatTests\GamesHowellScientificReferenceTests.vb</Link></Compile>
-    <Compile Include="..\BESHStat.Core.Tests\src\StatTests\GamesHowellScalabilityTests.vb"><Link>StatTests\GamesHowellScalabilityTests.vb</Link></Compile>
-    <Compile Include="..\BESHStat.Core.Tests\TestSupport\GamesHowellCaseData.vb"><Link>TestSupport\GamesHowellCaseData.vb</Link></Compile>
-    <Compile Include="..\BESHStat.Excel.Common.Tests\src\GamesHowellWorkflowTests.vb"><Link>PortableCommon\GamesHowellWorkflowTests.vb</Link></Compile>
+    <Compile Include="..\BESHStat.Core.Tests\src\StatTests\GamesHowellScientificReferenceTests.vb">
+      <Link>StatTests\GamesHowellScientificReferenceTests.vb</Link>
+    </Compile>
+    <Compile Include="..\BESHStat.Core.Tests\src\StatTests\GamesHowellScalabilityTests.vb">
+      <Link>StatTests\GamesHowellScalabilityTests.vb</Link>
+    </Compile>
+    <Compile Include="..\BESHStat.Core.Tests\TestSupport\GamesHowellCaseData.vb">
+      <Link>TestSupport\GamesHowellCaseData.vb</Link>
+    </Compile>
+    <Compile Include="..\BESHStat.Excel.Common.Tests\src\GamesHowellWorkflowTests.vb">
+      <Link>PortableCommon\GamesHowellWorkflowTests.vb</Link>
+    </Compile>
     <Compile Include="src\GamesHowellWorkflowAdapterTests.vb" />
-    <Content Include="..\BESHStat.Core.Tests\TestData\GamesHowellReferences\*"><Link>TestData\GamesHowellReferences\%(Filename)%(Extension)</Link><CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory></Content>
+    <Content Include="..\BESHStat.Core.Tests\TestData\GamesHowellReferences\*">
+      <Link>TestData\GamesHowellReferences\%(Filename)%(Extension)</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
   </ItemGroup>
   <ItemGroup>
-    <Compile Include="..\BESHStat.Core.Tests\src\MixedModels\MixedModelObservationAxisTests.vb"><Link>src\MixedModelObservationAxisTests.vb</Link></Compile>
-    <Compile Include="..\BESHStat.Excel.Common.Tests\src\MixedModelObservationTests.vb"><Link>src\MixedModelObservationTests.vb</Link></Compile>
+    <Compile Include="..\BESHStat.Core.Tests\src\MixedModels\MixedModelObservationAxisTests.vb">
+      <Link>src\MixedModelObservationAxisTests.vb</Link>
+    </Compile>
+    <Compile Include="..\BESHStat.Excel.Common.Tests\src\MixedModelObservationTests.vb">
+      <Link>src\MixedModelObservationTests.vb</Link>
+    </Compile>
     <Compile Include="src\MixedModelObservationAdapterTests.vb" />
   </ItemGroup>
   <ItemGroup>
-    <Compile Include="..\BESHStat.Core.Tests\src\Regression\GeeWeightedDesignTests.vb"><Link>src\GeeWeightedDesignTests.vb</Link></Compile>
-    <Compile Include="..\BESHStat.Core.Tests\src\Regression\GeeWeightedFamilyReferenceTests.vb"><Link>src\GeeWeightedFamilyReferenceTests.vb</Link></Compile>
-    <Compile Include="..\BESHStat.Core.Tests\src\Regression\GeeWeightedSolverLifecycleTests.vb"><Link>src\GeeWeightedSolverLifecycleTests.vb</Link></Compile>
-    <Compile Include="..\BESHStat.Core.Tests\src\Regression\GeeWeightedCorrelationRepairTests.vb"><Link>src\GeeWeightedCorrelationRepairTests.vb</Link></Compile>
-    <Compile Include="..\BESHStat.Core.Tests\src\Regression\GeeWeightedStructureAvailabilityTests.vb"><Link>src\GeeWeightedStructureAvailabilityTests.vb</Link></Compile>
-    <Compile Include="..\BESHStat.Core.Tests\src\Regression\GeeWeightedFullStructureReferenceTests.vb"><Link>src\GeeWeightedFullStructureReferenceTests.vb</Link></Compile>
-    <Compile Include="..\BESHStat.Core.Tests\src\Regression\GeeWeightedGammaDevianceTests.vb"><Link>src\GeeWeightedGammaDevianceTests.vb</Link></Compile>
-    <Compile Include="..\BESHStat.Core.Tests\src\Regression\GeeWeightedWorkingSolvePrecisionTests.vb"><Link>src\GeeWeightedWorkingSolvePrecisionTests.vb</Link></Compile>
-    <Compile Include="..\BESHStat.Core.Tests\src\Regression\GeeWeightedInitializationTests.vb"><Link>src\GeeWeightedInitializationTests.vb</Link></Compile>
-    <Compile Include="..\BESHStat.Excel.Common.Tests\src\GeeEffectiveDesignTests.vb"><Link>src\GeeEffectiveDesignTests.vb</Link></Compile>
+    <Compile Include="..\BESHStat.Core.Tests\src\Regression\GeeWeightedDesignTests.vb">
+      <Link>src\GeeWeightedDesignTests.vb</Link>
+    </Compile>
+    <Compile Include="..\BESHStat.Core.Tests\src\Regression\GeeWeightedFamilyReferenceTests.vb">
+      <Link>src\GeeWeightedFamilyReferenceTests.vb</Link>
+    </Compile>
+    <Compile Include="..\BESHStat.Core.Tests\src\Regression\GeeWeightedSolverLifecycleTests.vb">
+      <Link>src\GeeWeightedSolverLifecycleTests.vb</Link>
+    </Compile>
+    <Compile Include="..\BESHStat.Core.Tests\src\Regression\GeeWeightedCorrelationRepairTests.vb">
+      <Link>src\GeeWeightedCorrelationRepairTests.vb</Link>
+    </Compile>
+    <Compile Include="..\BESHStat.Core.Tests\src\Regression\GeeWeightedStructureAvailabilityTests.vb">
+      <Link>src\GeeWeightedStructureAvailabilityTests.vb</Link>
+    </Compile>
+    <Compile Include="..\BESHStat.Core.Tests\src\Regression\GeeWeightedFullStructureReferenceTests.vb">
+      <Link>src\GeeWeightedFullStructureReferenceTests.vb</Link>
+    </Compile>
+    <Compile Include="..\BESHStat.Core.Tests\src\Regression\GeeWeightedGammaDevianceTests.vb">
+      <Link>src\GeeWeightedGammaDevianceTests.vb</Link>
+    </Compile>
+    <Compile Include="..\BESHStat.Core.Tests\src\Regression\GeeWeightedWorkingSolvePrecisionTests.vb">
+      <Link>src\GeeWeightedWorkingSolvePrecisionTests.vb</Link>
+    </Compile>
+    <Compile Include="..\BESHStat.Core.Tests\src\Regression\GeeWeightedInitializationTests.vb">
+      <Link>src\GeeWeightedInitializationTests.vb</Link>
+    </Compile>
+    <Compile Include="..\BESHStat.Excel.Common.Tests\src\GeeEffectiveDesignTests.vb">
+      <Link>src\GeeEffectiveDesignTests.vb</Link>
+    </Compile>
     <Compile Include="src\GeeEffectiveHostTests.vb" />
-    <Compile Include="..\BESHStat.Excel.Common.Tests\src\GeeAdmissionDiagnosticsTests.vb"><Link>src\GeeAdmissionDiagnosticsTests.vb</Link></Compile>
+    <Compile Include="..\BESHStat.Excel.Common.Tests\src\GeeAdmissionDiagnosticsTests.vb">
+      <Link>src\GeeAdmissionDiagnosticsTests.vb</Link>
+    </Compile>
     <Compile Include="src\GeeAdmissionHostTests.vb" />
-    <Compile Include="..\BESHStat.Excel.Common.Tests\src\GeeWeightedHostReference.vb"><Link>src\GeeWeightedHostReference.vb</Link></Compile>
+    <Compile Include="..\BESHStat.Excel.Common.Tests\src\GeeWeightedHostReference.vb">
+      <Link>src\GeeWeightedHostReference.vb</Link>
+    </Compile>
     <Compile Include="src\GeeWeightedWorkingAxisHostTests.vb" />
-    <Content Include="..\BESHStat.Core.Tests\TestData\GeeWeightedReferences\*"><Link>TestData\GeeWeightedReferences\%(Filename)%(Extension)</Link><CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory></Content>
+    <Content Include="..\BESHStat.Core.Tests\TestData\GeeWeightedReferences\*">
+      <Link>TestData\GeeWeightedReferences\%(Filename)%(Extension)</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
   </ItemGroup>
   <ItemGroup>
-    <Compile Include="..\BESHStat.Core.Tests\src\Regression\ModelReportPrecisionTests.vb"><Link>ReportPrecision\ModelReportPrecisionTests.vb</Link></Compile>
-    <Compile Include="..\BESHStat.Excel.Common.Tests\src\ModelReportProjectionPrecisionTests.vb"><Link>ReportPrecision\ModelReportProjectionPrecisionTests.vb</Link></Compile>
+    <Compile Include="..\BESHStat.Core.Tests\src\Regression\ModelReportPrecisionTests.vb">
+      <Link>ReportPrecision\ModelReportPrecisionTests.vb</Link>
+    </Compile>
+    <Compile Include="..\BESHStat.Excel.Common.Tests\src\ModelReportProjectionPrecisionTests.vb">
+      <Link>ReportPrecision\ModelReportProjectionPrecisionTests.vb</Link>
+    </Compile>
   </ItemGroup>
   <ItemGroup>
-    <Compile Include="..\BESHStat.Excel.Common.Tests\src\AnovaProjectionReconciliationTests.vb"><Link>ReportProjection\AnovaProjectionReconciliationTests.vb</Link></Compile>
-    <Compile Include="src\Charts\KaplanMeierChartLifecycleTests.vb"></Compile>
+    <Compile Include="..\BESHStat.Excel.Common.Tests\src\AnovaProjectionReconciliationTests.vb">
+      <Link>ReportProjection\AnovaProjectionReconciliationTests.vb</Link>
+    </Compile>
+    <Compile Include="src\Charts\KaplanMeierChartLifecycleTests.vb">
+    </Compile>
   </ItemGroup>
   <ItemGroup>
-    <Compile Include="..\BESHStat.Core.Tests\TestSupport\OriginalNb2Data.vb"><Link>TestSupport\OriginalNb2Data.vb</Link></Compile>
-    <Compile Include="..\BESHStat.Core.Tests\src\Regression\OriginalNb2DataTests.vb"><Link>TestSupport\OriginalNb2DataTests.vb</Link></Compile>
-    <Compile Include="..\BESHStat.Excel.Common.Tests\TestSupport\TypedTestCaseDisplay.vb"><Link>TestSupport\TypedTestCaseDisplay.vb</Link></Compile>
-    <Compile Include="..\BESHStat.Excel.Common.Tests\src\TypedTestCaseDisplayTests.vb"><Link>TestSupport\TypedTestCaseDisplayTests.vb</Link></Compile>
-    <Compile Include="..\BESHStat.Excel.Common.Tests\src\SurvivalReferenceParsingTests.vb"><Link>TestSupport\SurvivalReferenceParsingTests.vb</Link></Compile>
-    <Compile Include="..\BESHStat.Core.Tests\src\TestSupport\ReferenceFixtureLines.vb"><Link>TestSupport\ReferenceFixtureLines.vb</Link></Compile>
-    <Compile Include="..\BESHStat.Core.Tests\src\ReferenceFixtureLinesTests.vb"><Link>TestSupport\ReferenceFixtureLinesTests.vb</Link></Compile>
+    <Compile Include="..\BESHStat.Core.Tests\TestSupport\OriginalNb2Data.vb">
+      <Link>TestSupport\OriginalNb2Data.vb</Link>
+    </Compile>
+    <Compile Include="..\BESHStat.Core.Tests\src\Regression\OriginalNb2DataTests.vb">
+      <Link>TestSupport\OriginalNb2DataTests.vb</Link>
+    </Compile>
+    <Compile Include="..\BESHStat.Excel.Common.Tests\TestSupport\TypedTestCaseDisplay.vb">
+      <Link>TestSupport\TypedTestCaseDisplay.vb</Link>
+    </Compile>
+    <Compile Include="..\BESHStat.Excel.Common.Tests\src\TypedTestCaseDisplayTests.vb">
+      <Link>TestSupport\TypedTestCaseDisplayTests.vb</Link>
+    </Compile>
+    <Compile Include="..\BESHStat.Excel.Common.Tests\src\SurvivalReferenceParsingTests.vb">
+      <Link>TestSupport\SurvivalReferenceParsingTests.vb</Link>
+    </Compile>
+    <Compile Include="..\BESHStat.Core.Tests\src\TestSupport\ReferenceFixtureLines.vb">
+      <Link>TestSupport\ReferenceFixtureLines.vb</Link>
+    </Compile>
+    <Compile Include="..\BESHStat.Core.Tests\src\ReferenceFixtureLinesTests.vb">
+      <Link>TestSupport\ReferenceFixtureLinesTests.vb</Link>
+    </Compile>
   </ItemGroup>
   <ItemGroup>
-    <Compile Include="..\BESHStat.Excel.Common.Tests\src\PortablePlotConsistencyTests.vb"><Link>PortableCommon\PortablePlotConsistencyTests.vb</Link></Compile>
-    <Compile Include="..\BESHStat.Excel.Common.Tests\src\GroupedPlotTransportLimitTests.vb"><Link>PortableCommon\GroupedPlotTransportLimitTests.vb</Link></Compile>
+    <Compile Include="..\BESHStat.Excel.Common.Tests\src\PortablePlotConsistencyTests.vb">
+      <Link>PortableCommon\PortablePlotConsistencyTests.vb</Link>
+    </Compile>
+    <Compile Include="..\BESHStat.Excel.Common.Tests\src\GroupedPlotTransportLimitTests.vb">
+      <Link>PortableCommon\GroupedPlotTransportLimitTests.vb</Link>
+    </Compile>
   </ItemGroup>
   <ItemGroup>
-    <Compile Include="..\BESHStat.Excel.Common.Tests\src\DescriptiveStatisticsWorkflowTests.vb"><Link>PortableCommon\DescriptiveStatisticsWorkflowTests.vb</Link></Compile>
-    <Compile Include="..\BESHStat.Excel.Common.Tests\src\DescriptiveBoxPreparationTests.vb"><Link>PortableCommon\DescriptiveBoxPreparationTests.vb</Link></Compile>
+    <Compile Include="..\BESHStat.Excel.Common.Tests\src\DescriptiveStatisticsWorkflowTests.vb">
+      <Link>PortableCommon\DescriptiveStatisticsWorkflowTests.vb</Link>
+    </Compile>
+    <Compile Include="..\BESHStat.Excel.Common.Tests\src\DescriptiveBoxPreparationTests.vb">
+      <Link>PortableCommon\DescriptiveBoxPreparationTests.vb</Link>
+    </Compile>
     <Compile Include="src\DescriptiveStatisticsWindowsTests.vb" />
   </ItemGroup>
   <ItemGroup>
-    <Compile Include="..\BESHStat.Excel.Common.Tests\src\IndependentMeanWorkflowTests.vb"><Link>PortableCommon\IndependentMeanWorkflowTests.vb</Link></Compile>
-    <Content Include="..\BESHStat.Excel.Common.Tests\TestData\IndependentMeanReferences\*"><Link>TestData\IndependentMeanReferences\%(Filename)%(Extension)</Link><CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory></Content>
+    <Compile Include="..\BESHStat.Excel.Common.Tests\src\IndependentMeanWorkflowTests.vb">
+      <Link>PortableCommon\IndependentMeanWorkflowTests.vb</Link>
+    </Compile>
+    <Content Include="..\BESHStat.Excel.Common.Tests\TestData\IndependentMeanReferences\*">
+      <Link>TestData\IndependentMeanReferences\%(Filename)%(Extension)</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
   </ItemGroup>
-  <ItemGroup><Compile Include="src\IndependentMeanWindowsTests.vb" /></ItemGroup>
-  <ItemGroup><Compile Include="..\BESHStat.Excel.Common.Tests\src\MannWhitneyWorkflowTests.vb"><Link>PortableCommon\MannWhitneyWorkflowTests.vb</Link></Compile><Content Include="..\BESHStat.Excel.Common.Tests\TestData\MannWhitneyReferences\*"><Link>TestData\MannWhitneyReferences\%(Filename)%(Extension)</Link><CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory></Content></ItemGroup>
-  <ItemGroup><Compile Include="..\BESHStat.Excel.Common.Tests\src\MannWhitneyAdmissionTests.vb"><Link>PortableCommon\MannWhitneyAdmissionTests.vb</Link></Compile></ItemGroup>
-  <ItemGroup><Compile Include="..\BESHStat.Excel.Common.Tests\src\BlockedSubjectPreparationTests.vb"><Link>PortableCommon\BlockedSubjectPreparationTests.vb</Link></Compile></ItemGroup>
-  <ItemGroup><Compile Include="src\BlockedSubjectWindowsTests.vb" /></ItemGroup>
+  <ItemGroup>
+    <Compile Include="src\IndependentMeanWindowsTests.vb" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="..\BESHStat.Excel.Common.Tests\src\MannWhitneyWorkflowTests.vb">
+      <Link>PortableCommon\MannWhitneyWorkflowTests.vb</Link>
+    </Compile>
+    <Content Include="..\BESHStat.Excel.Common.Tests\TestData\MannWhitneyReferences\*">
+      <Link>TestData\MannWhitneyReferences\%(Filename)%(Extension)</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="..\BESHStat.Excel.Common.Tests\src\MannWhitneyAdmissionTests.vb">
+      <Link>PortableCommon\MannWhitneyAdmissionTests.vb</Link>
+    </Compile>
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="..\BESHStat.Excel.Common.Tests\src\BlockedSubjectPreparationTests.vb">
+      <Link>PortableCommon\BlockedSubjectPreparationTests.vb</Link>
+    </Compile>
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="src\BlockedSubjectWindowsTests.vb" />
+  </ItemGroup>
 </Project>
