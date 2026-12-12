@@ -160,6 +160,22 @@ Public NotInheritable Class GeeWorkflowFixture
                 successorFolder = "GaussianIdentityIndependenceRobustStart" : expectedLength = 562
             Case "Gaussian|Identity|Independence|Robust|time", "Gaussian|Identity|Independence|Robust|notime"
                 successorFolder = "GaussianIdentityIndependenceRobustDefaultStart" : expectedLength = 551
+            Case "Gaussian|Identity|Independence|Naive|time"
+                successorFolder = "GaussianIdentityIndependenceCovarianceVariants" : expectedLength = 551
+            Case "Gaussian|Identity|Independence|Bias Reduced|time"
+                successorFolder = "GaussianIdentityIndependenceCovarianceVariants" : expectedLength = 565
+            Case "Gaussian|Identity|Independence|Robust|intercept"
+                successorFolder = "IndependenceAdditionalVariants" : expectedLength = 533
+            Case "Gaussian|Identity|Independence|Robust|irregular", "Binomial|Logit|Independence|Robust|time", "Binomial|Probit|Independence|Naive|time"
+                successorFolder = "IndependenceAdditionalVariants" : expectedLength = 551
+            Case "Gaussian|Identity|Exchangable|Robust|time", "Gaussian|Identity|Exchangable|Robust|irregular", "Gaussian|Identity|Exchangable|Naive|time"
+                successorFolder = "ExchangeableGaussianVariants" : expectedLength = 655
+            Case "Gaussian|Identity|Exchangable|Bias Reduced|time"
+                successorFolder = "ExchangeableGaussianVariants" : expectedLength = 669
+            Case "Gaussian|Identity|Autoregressive|Robust|time", "Gaussian|Identity|Autoregressive|Robust|irregular", "Gaussian|Identity|Autoregressive|Naive|time"
+                successorFolder = "AutoregressiveGaussianVariants" : expectedLength = 569
+            Case "Gaussian|Identity|Autoregressive|Bias Reduced|time"
+                successorFolder = "AutoregressiveGaussianVariants" : expectedLength = 583
             Case IterationLimitKey
                 successorFolder = "GaussianIdentityIndependenceRobustLimit" : expectedLength = 6 : successfulReport = False
             Case Else
@@ -198,8 +214,12 @@ Public NotInheritable Class GeeWorkflowFixture
             index = CompareSuccessorMatrix(expected, actual, comparable, index + 1, key, True)
         Next
         AssertExpectedMarker(expected, actual, index, "WORKING_CORRELATION", key)
-        ' The three approved successful cases all have exact Independence working matrices.
-        index = CompareSuccessorMatrix(expected, actual, comparable, index + 1, key, False)
+        ' Independence working matrices remain exact. For reviewed Exchangeable and
+        ' positional Autoregressive successors, rho is estimated numerically; compare
+        ' elementwise using the same scalar tolerance and exact matrix dimensions.
+        Dim compareWorkingNumerically As Boolean = key.StartsWith("Gaussian|Identity|Exchangable|", StringComparison.Ordinal) OrElse
+                                                    key.StartsWith("Gaussian|Identity|Autoregressive|", StringComparison.Ordinal)
+        index = CompareSuccessorMatrix(expected, actual, comparable, index + 1, key, compareWorkingNumerically)
         Assert.AreEqual(expected.Length - 3, index, key & " observed/linear/weights tail length")
         Assert.IsTrue(expected(index).StartsWith("OBSERVED|", StringComparison.Ordinal), key & " observed prefix")
         Assert.IsTrue(expected(index + 2).StartsWith("WEIGHTS|", StringComparison.Ordinal), key & " weights prefix")
