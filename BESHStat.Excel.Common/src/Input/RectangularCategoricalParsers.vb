@@ -268,6 +268,15 @@ Imports System.Globalization
         ''' <summary>Aggregate aligned individual categorical observations into a first-appearance-ordered cross-tab.</summary>
         Public Shared Function ParseContingencyPairs(input As SpreadsheetRangeData,
               Optional options As SpreadsheetContingencyPairsParseOptions = Nothing) As SpreadsheetTypedParseResult(Of SpreadsheetContingencyTableInput)
+            Dim admitted As New List(Of Tuple(Of Integer, Integer, Integer))
+            Return CaptureContingencyPairs(input, options, 0, admitted)
+        End Function
+
+        ' The existing admission/order/category loop is shared with bounded provenance preparation.
+        ' Public legacy parsing passes zero: its established signature/defaults/diagnostics stay unchanged.
+        Friend Shared Function CaptureContingencyPairs(input As SpreadsheetRangeData,
+              options As SpreadsheetContingencyPairsParseOptions, maximumDenseCells As Integer,
+              admitted As List(Of Tuple(Of Integer, Integer, Integer))) As SpreadsheetTypedParseResult(Of SpreadsheetContingencyTableInput)
             Dim config As SpreadsheetContingencyPairsParseOptions = If(options, New SpreadsheetContingencyPairsParseOptions())
             Dim issues As New List(Of SpreadsheetValidationIssue)()
             If Not ValidRange(input, issues) Then Return Finish(Of SpreadsheetContingencyTableInput)(Nothing, issues)
@@ -329,11 +338,16 @@ Imports System.Globalization
                     secondLevels.Add(second)
                 End If
                 pairs.Add(Tuple.Create(a, b))
+                admitted.Add(Tuple.Create(r, a, b))
             Next
             If firstLevels.Count < config.MinimumRows OrElse secondLevels.Count < config.MinimumColumns Then
                 Add(issues, input, "contingency.shape", SpreadsheetValidationSeverity.[Error], "Not enough distinct categories for a contingency table.", "pairs")
             End If
             If HasErrors(issues) Then Return Finish(Of SpreadsheetContingencyTableInput)(Nothing, issues)
+            If maximumDenseCells > 0 AndAlso CLng(firstLevels.Count) * secondLevels.Count > maximumDenseCells Then
+                Add(issues, input, "categorical.dense-budget", SpreadsheetValidationSeverity.Error, "The distinct-level cross product exceeds 10000 cells; no dense table was allocated.", "pairs")
+                Return Finish(Of SpreadsheetContingencyTableInput)(Nothing, issues)
+            End If
             Dim matrix(firstLevels.Count - 1)() As Long
             For r As Integer = 0 To matrix.Length - 1
                 Dim countRow(secondLevels.Count - 1) As Long

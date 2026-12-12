@@ -355,13 +355,25 @@ Public Class RefEditFormAcquisitionTests
                       Assert.IsTrue(report.Success)
                       CollectionAssert.AreEqual({12, 8, 6, 14}, report.Input.CoreCounts.Cast(Of Integer)().ToArray())
                       CollectionAssert.AreEqual({1, 1, 2, 2}, report.Input.Sources.Select(Function(cell) cell.WorksheetRow).ToArray())
-                      Assert.IsTrue(report.Input.Sources.All(Function(cell) cell.WorksheetColumn = 0), "The current count adapter's recorded column provenance remains unspecified; do not fabricate it.")
+                      'Known physical transport is now retained. The historical unknown-column
+                      'assertion remains executable below for an actual transportless older input.
+                      CollectionAssert.AreEqual({1, 2, 1, 2}, report.Input.Sources.Select(Function(cell) cell.WorksheetColumn).ToArray())
+                      CollectionAssert.AreEqual({1, 1, 2, 2}, report.Input.Sources.Select(Function(cell) cell.SelectedRow).ToArray())
+                      CollectionAssert.AreEqual({1, 1, 1, 1}, report.Input.Sources.Select(Function(cell) cell.SelectedColumn).ToArray())
+                      Dim older As New DataObj
+                      older.LoadCoreDataTable(imported.CoreTable.Clone(), CharCols:=0, SkipRow:=0, cloneTable:=False)
+                      Assert.IsNull(ExcelDnaDataImporter.GetPhysicalImportEvidence(older.CoreTable))
+                      Dim olderReport = Ui82x2.PrepareRatioReport(older, 999, 999, 999, 999, options, True)
+                      Assert.IsTrue(olderReport.Success)
+                      Assert.IsTrue(olderReport.Input.Sources.All(Function(cell) cell.WorksheetColumn = 0), "The current count adapter's recorded column provenance remains unspecified; do not fabricate it.")
+                      CollectionAssert.AreEqual({1, 1, 2, 2}, olderReport.Input.Sources.Select(Function(cell) cell.WorksheetRow).ToArray())
                       Dim physical = ExcelDnaDataImporter.GetPhysicalImportEvidence(imported.CoreTable).Data
                       Assert.AreEqual(1, physical.SourceAt(0, 0).WorksheetColumn)
                       Assert.AreEqual(2, physical.SourceAt(1, 1).WorksheetColumn)
                       Assert.AreEqual(2, physical.SourceAt(1, 1).WorksheetRow)
                       For index = 0 To report.Tables.Count - 1
                           CollectionAssert.AreEqual(boundedReference.Tables(index).Body.Cast(Of Object)().ToArray(), report.Tables(index).Body.Cast(Of Object)().ToArray())
+                          CollectionAssert.AreEqual(report.Tables(index).Body.Cast(Of Object)().ToArray(), olderReport.Tables(index).Body.Cast(Of Object)().ToArray())
                       Next
                       Assert.IsTrue(report.Intervals.Where(Function(interval) interval.Id.StartsWith("or.", StringComparison.Ordinal)).All(Function(interval) interval.Estimate = 3.5))
                       Assert.AreEqual(11.0 / 6.0, report.Intervals.Single(Function(interval) interval.Id = "rr").Estimate, "Preserve the accepted risk-ratio orientation and convention.")
