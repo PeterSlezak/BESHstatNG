@@ -26,8 +26,7 @@ Public Class GuiWorkflowStateTests
   Return form.GetType().GetMethod(name, BindingFlags.Instance Or BindingFlags.NonPublic Or BindingFlags.Public).Invoke(form, args)
  End Function
  Public Shared Iterator Function Bindings() As IEnumerable(Of Object())
-  Dim root = Environment.GetEnvironmentVariable("BESHSTAT_04A02_SOURCE_ROOT")
-  For Each entry In XDocument.Load(Path.Combine(root, "evidence/04A46/fixtures/bindings-wave-a-v1.xml")).Root.Elements()
+  For Each entry In XDocument.Load(TestRepositoryFiles.RequiredFile("evidence/04A46/fixtures/bindings-wave-a-v1.xml")).Root.Elements()
    Yield New Object() {CStr(entry.Attribute("owner")), CStr(entry.Attribute("method")), CStr(entry.Attribute("source")), CStr(entry.Attribute("event"))}
   Next
  End Function

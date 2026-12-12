@@ -130,8 +130,6 @@
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
     <Compile Include="src\ContingencyAdapterTests.vb" />
-    <Compile Include="src\CategoricalNativePreparationTests.vb" />
-    <Compile Include="..\BESHStat.Excel.Common.Tests\src\CategoricalPreparationTests.vb"><Link>PortableCommon\CategoricalPreparationTests.vb</Link></Compile>
     <Compile Include="src\AssumptionReportAdapterTests.vb" />
     <Compile Include="src\AnovaWorkflowAdapterTests.vb" />
     <Compile Include="..\BESHStat.Excel.Common.Tests\src\GroupedSupplementaryTests.vb"><Link>PortableCommon\GroupedSupplementaryTests.vb</Link></Compile>
@@ -521,6 +519,8 @@
     <Compile Include="src\InfrastructurePolicyAdapterTests.vb" />
     <Compile Include="src\WindowsRuntimeHarness.vb" />
     <Compile Include="src\WindowsRuntimeHarnessTests.vb" />
+    <Compile Include="src\TestRepositoryFiles.vb" />
+    <Compile Include="src\TestRepositoryFilesTests.vb" />
     <Compile Include="src\RibbonProjection.vb" />
     <Compile Include="src\OptionProjection.vb" />
     <Compile Include="src\WindowsRuntimeHarnessFormTests.vb" />

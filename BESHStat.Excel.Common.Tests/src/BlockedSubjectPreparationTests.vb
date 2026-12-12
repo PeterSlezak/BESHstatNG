@@ -456,8 +456,9 @@ Public Class BlockedSubjectPreparationTests
     End Sub
     Private Shared Function CompleteEvidence(matrix As Double(,), selected As Integer(,), physical As Integer(,), Optional names As String()=Nothing) As SpreadsheetNumericBlocks
         Dim blocks As New List(Of IEnumerable(Of SpreadsheetNumericObservation))
-        For r=0 To matrix.GetLength(0)-1
-            blocks.Add(Enumerable.Range(0,matrix.GetLength(1)).Select(Function(c) New SpreadsheetNumericObservation(matrix(r,c),r+2,selected(r,c),6+r*3,physical(r,c))).ToArray())
+        For r = 0 To matrix.GetLength(0) - 1
+            Dim rr As Integer = r
+            blocks.Add(Enumerable.Range(0, matrix.GetLength(1)).Select(Function(c) New SpreadsheetNumericObservation(matrix(rr, c), rr + 2, selected(rr, c), 6 + rr * 3, physical(rr, c))).ToArray())
         Next
         Return New SpreadsheetNumericBlocks(If(names,New String() {"A","B"}),blocks)
     End Function

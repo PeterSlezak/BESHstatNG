@@ -25,7 +25,7 @@ Public Class GuiOptionBindingStateTests
   Return form.GetType().GetMethod(name, BindingFlags.Instance Or BindingFlags.Static Or BindingFlags.NonPublic Or BindingFlags.Public).Invoke(form, values)
  End Function
  Public Shared Iterator Function Bindings() As IEnumerable(Of Object())
-  For Each e In XDocument.Load(Path.Combine(Environment.GetEnvironmentVariable("BESHSTAT_04A02_SOURCE_ROOT"), "evidence/04A47/fixtures/bindings-a-v1.xml")).Root.Elements()
+  For Each e In XDocument.Load(TestRepositoryFiles.RequiredFile("evidence/04A47/fixtures/bindings-a-v1.xml")).Root.Elements()
    Yield New Object() {CStr(e.Attribute("owner")), CStr(e.Attribute("handler")), CStr(e.Attribute("control")), CStr(e.Attribute("event"))}
   Next
  End Function

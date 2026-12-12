@@ -12,11 +12,8 @@ Imports Microsoft.VisualStudio.TestTools.UnitTesting
 
 <TestClass, DoNotParallelize>
 Public Class WindowsRuntimeHarnessTests
-    Private Shared Function Root() As String
-        Return Environment.GetEnvironmentVariable("BESHSTAT_04A02_SOURCE_ROOT")
-    End Function
     Private Shared Function Xml() As String
-        Return File.ReadAllText(Path.Combine(Root(), "BESHstatNG/Resources/RibbonXML.xml"))
+        Return File.ReadAllText(TestRepositoryFiles.RequiredFile("BESHstatNG/Resources/RibbonXML.xml"))
     End Function
     Public Shared Iterator Function Actions() As IEnumerable(Of Object())
         For Each element In XDocument.Parse(Xml()).Descendants().Where(Function(e) e.Attribute("onAction") IsNot Nothing)
@@ -29,7 +26,7 @@ Public Class WindowsRuntimeHarnessTests
         Dim actual = CallbackHarness.Resolve(GetType(Global.BESHStatNG.Ribbon), callback, "onAction")
         Assert.AreEqual("BESHStatNG.Ribbon", actual.DeclaringType.FullName)
         CallbackHarness.DispatchFake(Xml(), controlId)
-        Dim source = File.ReadAllText(Path.Combine(Root(), "BESHstatNG/BESHStatAddIn.vb"))
+        Dim source = File.ReadAllText(TestRepositoryFiles.RequiredFile("BESHstatNG/BESHStatAddIn.vb"))
         Dim body = Regex.Match(source, "(?ms)^    Public Sub " & callback & "\(.*?^    End Sub").Value
         Assert.IsTrue(body.Length > 0)
         Dim destination = Regex.Match(body, "New (Ui\w+)\(")
