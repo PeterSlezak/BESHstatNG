@@ -10,8 +10,13 @@ Imports Microsoft.VisualStudio.TestTools.UnitTesting
 Imports BESHStatNG.Core.parametric
 Imports BESHStatNG.Core.AppInfrastructure
 
+#If BESHSTAT_WINDOWS_PARALLEL_POLICY Then
+<TestClass>
+Public Class GamesHowellScalabilityTests
+#Else
 <TestClass, DoNotParallelize>
 Public Class GamesHowellScalabilityTests
+#End If
     Private Const DisableIntegration As String = "BESHStatNG.DisableGamesHowellOptimizations"
     Private Const DisableDensityCache As String = "BESHStatNG.DisableGamesHowellDensityCache"
     Private Shared ReadOnly Invariant As CultureInfo = CultureInfo.InvariantCulture
@@ -90,8 +95,14 @@ Public Class GamesHowellScalabilityTests
                         "These unequal cases must exercise distinct exact-df calibrations, not collapse into one cached critical.")
     End Sub
 
+#If BESHSTAT_WINDOWS_PARALLEL_POLICY Then
+    <DoNotParallelize>
     <DataTestMethod, DataRow(0.05), DataRow(0.03)>
     Public Sub OriginalReferenceWorkIsRetainedWhileDefaultEliminatesNumericalWork(alpha As Double)
+#Else
+    <DataTestMethod, DataRow(0.05), DataRow(0.03)>
+    Public Sub OriginalReferenceWorkIsRetainedWhileDefaultEliminatesNumericalWork(alpha As Double)
+#End If
         Dim data = GamesHowellCaseData.Visible(), original = ScopedCompute(data, alpha, DisableIntegration, True)
         Dim optimized = GamesHowellBounded.Compute(data, alpha)
         Assert.IsTrue(original.Evaluations > 8000000, "The genuine original-law reference still needs more than the former allowance.")
@@ -107,8 +118,14 @@ Public Class GamesHowellScalabilityTests
         Next
     End Sub
 
+#If BESHSTAT_WINDOWS_PARALLEL_POLICY Then
+    <DoNotParallelize>
     <TestMethod>
     Public Sub DensityCacheOffKeepsScientificBitsAndCannotBypassExplicitBudget()
+#Else
+    <TestMethod>
+    Public Sub DensityCacheOffKeepsScientificBitsAndCannotBypassExplicitBudget()
+#End If
         Dim data = GamesHowellCaseData.Create("distinct", 4), normal = GamesHowellBounded.Compute(data, 0.05R)
         Dim uncached = ScopedCompute(data, 0.05R, DisableDensityCache, True)
         CollectionAssert.AreEqual(ScientificBits(normal), ScientificBits(uncached))
@@ -153,8 +170,14 @@ Public Class GamesHowellScalabilityTests
         Next
     End Sub
 
+#If BESHSTAT_WINDOWS_PARALLEL_POLICY Then
+    <DoNotParallelize>
     <TestMethod>
     Public Sub BoundaryDecisionUsesOriginalCalibrationWithoutPublishingPartialPairs()
+#Else
+    <TestMethod>
+    Public Sub BoundaryDecisionUsesOriginalCalibrationWithoutPublishingPartialPairs()
+#End If
         Dim data = GamesHowellCaseData.Create("balanced", 6), remaining = 8000000
         Dim critical = GamesHowellBounded.Critical(0.05R, 6, 14.0R, remaining)
         Assert.IsTrue(critical.Available)
@@ -172,8 +195,14 @@ Public Class GamesHowellScalabilityTests
         Assert.AreEqual(15000000, actual.Evaluations + actual.RemainingWork)
     End Sub
 
+#If BESHSTAT_WINDOWS_PARALLEL_POLICY Then
+    <DoNotParallelize>
     <TestMethod>
     Public Sub RequestDensityCacheIsBoundedClearableAndCancellableOnHits()
+#Else
+    <TestMethod>
+    Public Sub RequestDensityCacheIsBoundedClearableAndCancellableOnHits()
+#End If
         Dim assembly = GetType(GamesHowellBounded).Assembly
         Dim owner = assembly.GetType("BESHStatNG.Core.distributions.StudentizedRangeIntegration", True)
         Dim workspaceType = owner.GetNestedType("GamesHowellWorkspace", BindingFlags.NonPublic)
@@ -210,8 +239,14 @@ Public Class GamesHowellScalabilityTests
         Assert.AreEqual(0, DirectCast(scratchType.GetField("NormalRangeDensities", flags).GetValue(freshScratch), System.Collections.IDictionary).Count)
     End Sub
 
+#If BESHSTAT_WINDOWS_PARALLEL_POLICY Then
+    <DoNotParallelize>
     <TestMethod>
     Public Sub IndependentConcurrentRequestsHaveNoSharedDensityOrInferenceState()
+#Else
+    <TestMethod>
+    Public Sub IndependentConcurrentRequestsHaveNoSharedDensityOrInferenceState()
+#End If
         Dim firstData = GamesHowellCaseData.Create("distinct", 10), secondData = GamesHowellCaseData.Create("hetero", 15)
         Dim first = GamesHowellBounded.Compute(firstData, 0.05R), second = GamesHowellBounded.Compute(secondData, 0.03R)
         Dim a = System.Threading.Tasks.Task.Run(Function() GamesHowellBounded.Compute(firstData, 0.05R))
@@ -245,8 +280,14 @@ Public Class GamesHowellScalabilityTests
         Within(original.Value, critical.Value, 0.000002R * original.Value, "high-alpha original fallback")
     End Sub
 
+#If BESHSTAT_WINDOWS_PARALLEL_POLICY Then
+    <DoNotParallelize>
     <TestMethod>
     Public Sub ActiveCancellationDiscardsTheRequestAndAllowsAFreshCompleteFamily()
+#Else
+    <TestMethod>
+    Public Sub ActiveCancellationDiscardsTheRequestAndAllowsAFreshCompleteFamily()
+#End If
         Dim data = GamesHowellCaseData.Create("distinct", 32), polls = 0
         Try
             '32 summary checks precede integration;100 checks therefore require

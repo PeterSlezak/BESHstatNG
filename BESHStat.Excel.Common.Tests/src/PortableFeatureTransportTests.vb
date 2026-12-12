@@ -16,8 +16,13 @@ Imports Microsoft.VisualStudio.TestTools.UnitTesting
 'These tests transport actual owning-producer presentation outputs. They do not
 'claim that a table/StatisticalPlotSpec snapshot serializes a specialized scene,
 'an inference object, source sidecar, Monte Carlo session or native chart lifecycle.
+#If BESHSTAT_WINDOWS_PARALLEL_POLICY Then
+<TestClass>
+Public Class PortableFeatureTransportTests
+#Else
 <TestClass> <DoNotParallelize>
 Public Class PortableFeatureTransportTests
+#End If
 
     Private Shared Sub SameDouble(expected As Double, actual As Double, location As String)
         Assert.AreEqual(BitConverter.DoubleToInt64Bits(expected), BitConverter.DoubleToInt64Bits(actual), location)

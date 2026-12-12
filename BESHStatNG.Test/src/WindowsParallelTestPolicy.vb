@@ -1,4 +1,4 @@
-﻿Option Strict On
+Option Strict On
 Option Explicit On
 
 Imports System
@@ -14,38 +14,63 @@ Imports Microsoft.VisualStudio.TestTools.UnitTesting
 Public Class WindowsParallelPolicyTests
     Private Const ParallelProfileVariable As String = "BESHSTAT_WINDOWS_SELECTIVE_PARALLEL"
 
-    ' Only the initial, statically reviewed cohort is eligible for ClassLevel execution.
+    ' The initial cohort and timing-prioritized extensions are eligible for ClassLevel execution.
+    ' Expensive Hsu/Games-Howell classes have explicit method-level serial exclusions.
     ' Add a class here only after reviewing its complete call graph and checking
     ' repeated serial/parallel results. Remove its serial exclusion at the same time.
     Private Shared Function ReviewedClasses() As HashSet(Of Type)
         Return New HashSet(Of Type)(New Type() {
+            GetType(AgreementWorkflowTests),
             GetType(AndersonDarlingCalibrationTests),
+            GetType(AndersonDarlingReportTests),
+            GetType(AssumptionReportAdapterTests),
             GetType(ChartSemanticDescriptionTests),
             GetType(ComparisonChartGeometryTests),
             GetType(ComparisonSemanticDescriptionTests),
             GetType(ConfidenceIntervalSnapshotTests),
             GetType(ConstantAssumptionReportTests),
             GetType(ConstantDescriptiveTests),
+            GetType(ControlChartPreparationTests),
+            GetType(ControlChartRenderingTests),
             GetType(CornfieldNumericalTests),
             GetType(CornfieldReportTests),
             GetType(DescriptiveChartDirectionTests),
             GetType(Distributions_Tests),
+            GetType(DunnettPlotTests),
+            GetType(DunnettPreparationTests),
+            GetType(DunnettTests),
             GetType(EquivalenceNonInferiorityMethods_Tests),
             GetType(FittedNormalKsTests),
+            GetType(GamesHowellScalabilityTests),
+            GetType(GamesHowellWorkflowTests),
+            GetType(GeeWeightedFullStructureReferenceTests),
+            GetType(GeeWorkflowBaselines),
             GetType(GrubbsFirstObservationTests),
             GetType(GrubbsResultTests),
+            GetType(HsuMcbTests),
             GetType(KolmogorovSmirnovInferenceReportTests),
             GetType(KolmogorovSmirnovTests),
             GetType(LegacyComparisonLabelTests),
-            GetType(MatrixMult_Tests),
             GetType(Matrix_Array_Utilities_Tests),
             GetType(Matrix_Basic_Operations_Tests),
             GetType(Matrix_Decomposition_Tests),
             GetType(Matrix_Factorization_Tests),
             GetType(Matrix_Statistics_Tests),
+            GetType(MatrixMult_Tests),
+            GetType(MixedModelFittingFitParityTests),
+            GetType(MixedModelFittingFittingTests),
+            GetType(MixedModelKRFiniteDifferenceDerivativeValidationTests),
+            GetType(MixedModelPostEstimationPostEstimationTests),
+            GetType(MultivariateClusteringTests),
+            GetType(MultivariateControlChartPreparationTests),
+            GetType(MultivariateControlChartProjectionTests),
+            GetType(MultivariateConversionTests),
             GetType(MultivariateGeometryTests),
+            GetType(MultivariateSelectionTests),
             GetType(PairedDifferencePlotTests),
             GetType(PolarAndControlChartBoundsTests),
+            GetType(PortableFeatureTransportTests),
+            GetType(PropensityScoreWorkflowTests),
             GetType(ROC_Tests),
             GetType(ShapiroWilkReportTests),
             GetType(ShapiroWilkTailTests),
@@ -58,6 +83,7 @@ Public Class WindowsParallelPolicyTests
             GetType(SpcTimeWeightedChartTests),
             GetType(SpecialtyPlotGeometryCompatibilityTests),
             GetType(StatFunc_Tests),
+            GetType(SurvivalControlChartPresentationTests),
             GetType(ViolinDataCompatibilityTests)
         })
     End Function
@@ -69,6 +95,12 @@ Public Class WindowsParallelPolicyTests
         If String.Equals(Environment.GetEnvironmentVariable(ParallelProfileVariable),
                          "1", StringComparison.Ordinal) Then
             ValidatePolicy()
+            For Each captureVariable As String In {"BESH_DUNNETT_SCENES", "BESH_MCB_CAPTURE", "BESH_TYPED_CAPTURE",
+                                                     "BESH_DUNNETT_CAPTURE", "BESH_DUNNETT_PROBABILITIES", "BESHSTAT_04A12_CAPTURE"}
+                If Not String.IsNullOrEmpty(Environment.GetEnvironmentVariable(captureVariable)) Then
+                    Throw New InvalidOperationException("Use test.serial.runsettings for historical reference capture: " & captureVariable & " is set.")
+                End If
+            Next
             context.WriteLine("BESHStatNG Windows selective parallel policy: " & ReviewedClasses().Count.ToString() & " reviewed classes; other test classes must be serial.")
         End If
     End Sub
@@ -103,17 +135,44 @@ Public Class WindowsParallelPolicyTests
                 errors.Add(candidate.FullName & ": reviewed class was not found as a concrete MSTest class.")
             End If
         Next
+        ' These exceptions must be real attributes on the compiled methods; the guard
+        ' deliberately fails closed if any linked source change is absent.
+        RequireSerialMethods(GetType(HsuMcbTests), errors,
+                             NameOf(HsuMcbTests.BalancedCalibrationProjectionAndClosedZeroBounds),
+                             NameOf(HsuMcbTests.DeclaredEngineeringDomainAndCumulativeBudget),
+                             NameOf(HsuMcbTests.ActiveQuadratureCancellationAndIndependentWorkTimeDomainLimits))
+        RequireSerialMethods(GetType(GamesHowellWorkflowTests), errors,
+                             NameOf(GamesHowellWorkflowTests.ModelRetryClearsUnavailableCancelledAndPreviousGamesHowellState),
+                             NameOf(GamesHowellWorkflowTests.InvalidWholeDataAndCancellationAreNotMethodOnlySuccess),
+                             NameOf(GamesHowellWorkflowTests.OriginalReferenceWorkLimitStillKeepsOtherGuiResults))
+        RequireSerialMethods(GetType(GamesHowellScalabilityTests), errors,
+                             NameOf(GamesHowellScalabilityTests.OriginalReferenceWorkIsRetainedWhileDefaultEliminatesNumericalWork),
+                             NameOf(GamesHowellScalabilityTests.DensityCacheOffKeepsScientificBitsAndCannotBypassExplicitBudget),
+                             NameOf(GamesHowellScalabilityTests.BoundaryDecisionUsesOriginalCalibrationWithoutPublishingPartialPairs),
+                             NameOf(GamesHowellScalabilityTests.RequestDensityCacheIsBoundedClearableAndCancellableOnHits),
+                             NameOf(GamesHowellScalabilityTests.IndependentConcurrentRequestsHaveNoSharedDensityOrInferenceState),
+                             NameOf(GamesHowellScalabilityTests.ActiveCancellationDiscardsTheRequestAndAllowsAFreshCompleteFamily))
         If errors.Count > 0 Then
             Throw New InvalidOperationException(
                 "Windows parallel policy rejected this assembly. Use the serial profile and mark unreviewed classes DoNotParallelize." &
                 Environment.NewLine & String.Join(Environment.NewLine, errors.OrderBy(Function(message) message)))
         End If
     End Sub
+
+    Private Shared Sub RequireSerialMethods(owner As Type, errors As List(Of String), ParamArray names As String())
+        For Each name As String In names
+            Dim method = owner.GetMethod(name)
+            If method Is Nothing OrElse Not method.IsDefined(GetType(DoNotParallelizeAttribute), False) Then
+                errors.Add(owner.Name & "." & name & ": shared-state or timing-sensitive test must have DoNotParallelize.")
+            End If
+        Next
+    End Sub
 End Class
 
 ' The following classes are serial-only in BESHStatNG.Test. Some may eventually
 ' be admitted to parallel execution after additional source and runtime review.
-' The 75 existing class-level DoNotParallelize attributes are not repeated.
+' Explicit class-level DoNotParallelize attributes in linked source are not repeated.
+' Stage 3 extension: 259 Windows-only class exclusions remain here.
 
 <DoNotParallelize>
 Partial Public Class AcquisitionAdapterTests
@@ -128,23 +187,11 @@ Partial Public Class AgreementWorkflowAdapterTests
 End Class
 
 <DoNotParallelize>
-Partial Public Class AgreementWorkflowTests
-End Class
-
-<DoNotParallelize>
-Partial Public Class AndersonDarlingReportTests
-End Class
-
-<DoNotParallelize>
 Partial Public Class AnovaProjectionReconciliationTests
 End Class
 
 <DoNotParallelize>
 Partial Public Class AnovaWorkflowAdapterTests
-End Class
-
-<DoNotParallelize>
-Partial Public Class AssumptionReportAdapterTests
 End Class
 
 <DoNotParallelize>
@@ -264,15 +311,7 @@ Partial Public Class ControlChartPreparationAdapterTests
 End Class
 
 <DoNotParallelize>
-Partial Public Class ControlChartPreparationTests
-End Class
-
-<DoNotParallelize>
 Partial Public Class ControlChartRenderingAdapterTests
-End Class
-
-<DoNotParallelize>
-Partial Public Class ControlChartRenderingTests
 End Class
 
 <DoNotParallelize>
@@ -352,19 +391,7 @@ Partial Public Class DunnettPlotAdapterTests
 End Class
 
 <DoNotParallelize>
-Partial Public Class DunnettPlotTests
-End Class
-
-<DoNotParallelize>
 Partial Public Class DunnettPreparationAdapterTests
-End Class
-
-<DoNotParallelize>
-Partial Public Class DunnettPreparationTests
-End Class
-
-<DoNotParallelize>
-Partial Public Class DunnettTests
 End Class
 
 <DoNotParallelize>
@@ -409,10 +436,6 @@ End Class
 
 <DoNotParallelize>
 Partial Public Class GeeWorkflowAdapterTests
-End Class
-
-<DoNotParallelize>
-Partial Public Class GeeWorkflowBaselines
 End Class
 
 <DoNotParallelize>
@@ -493,10 +516,6 @@ End Class
 
 <DoNotParallelize>
 Partial Public Class HsuMcbPreparationTests
-End Class
-
-<DoNotParallelize>
-Partial Public Class HsuMcbTests
 End Class
 
 <DoNotParallelize>
@@ -636,14 +655,6 @@ Partial Public Class MixedModelFittingAdapterTests
 End Class
 
 <DoNotParallelize>
-Partial Public Class MixedModelFittingFitParityTests
-End Class
-
-<DoNotParallelize>
-Partial Public Class MixedModelFittingFittingTests
-End Class
-
-<DoNotParallelize>
 Partial Public Class MixedModelFormulaServiceTests
 End Class
 
@@ -653,10 +664,6 @@ End Class
 
 <DoNotParallelize>
 Partial Public Class MixedModelInferenceWorkspaceCleanupTests
-End Class
-
-<DoNotParallelize>
-Partial Public Class MixedModelKRFiniteDifferenceDerivativeValidationTests
 End Class
 
 <DoNotParallelize>
@@ -717,10 +724,6 @@ End Class
 
 <DoNotParallelize>
 Partial Public Class MixedModelPostEstimationKRLinearInferenceTests
-End Class
-
-<DoNotParallelize>
-Partial Public Class MixedModelPostEstimationPostEstimationTests
 End Class
 
 <DoNotParallelize>
@@ -796,15 +799,7 @@ Partial Public Class MultivariateClusteringAdapterTests
 End Class
 
 <DoNotParallelize>
-Partial Public Class MultivariateClusteringTests
-End Class
-
-<DoNotParallelize>
 Partial Public Class MultivariateControlChartPreparationAdapterTests
-End Class
-
-<DoNotParallelize>
-Partial Public Class MultivariateControlChartPreparationTests
 End Class
 
 <DoNotParallelize>
@@ -812,15 +807,7 @@ Partial Public Class MultivariateControlChartProjectionAdapterTests
 End Class
 
 <DoNotParallelize>
-Partial Public Class MultivariateControlChartProjectionTests
-End Class
-
-<DoNotParallelize>
 Partial Public Class MultivariateConversionAdapterTests
-End Class
-
-<DoNotParallelize>
-Partial Public Class MultivariateConversionTests
 End Class
 
 <DoNotParallelize>
@@ -841,10 +828,6 @@ End Class
 
 <DoNotParallelize>
 Partial Public Class MultivariateSelectionAdapterTests
-End Class
-
-<DoNotParallelize>
-Partial Public Class MultivariateSelectionTests
 End Class
 
 <DoNotParallelize>
@@ -1004,10 +987,6 @@ Partial Public Class PropensityScoreWorkflowAdapterTests
 End Class
 
 <DoNotParallelize>
-Partial Public Class PropensityScoreWorkflowTests
-End Class
-
-<DoNotParallelize>
 Partial Public Class ProspectiveChartSemanticTests
 End Class
 
@@ -1145,10 +1124,6 @@ End Class
 
 <DoNotParallelize>
 Partial Public Class SurvivalControlChartGeometryTests
-End Class
-
-<DoNotParallelize>
-Partial Public Class SurvivalControlChartPresentationTests
 End Class
 
 <DoNotParallelize>

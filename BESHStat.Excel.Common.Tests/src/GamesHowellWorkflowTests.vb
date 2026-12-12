@@ -12,8 +12,13 @@ Imports BESHStatNG.Core.parametric
 Imports BESHStatNG.Excel.Common
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
 
+#If BESHSTAT_WINDOWS_PARALLEL_POLICY Then
+<TestClass>
+Public Class GamesHowellWorkflowTests
+#Else
 <TestClass> <DoNotParallelize>
 Public Class GamesHowellWorkflowTests
+#End If
     'Public owner-supplied visible observations, in admitted first-occurrence order.
     'This helper is linked once into legacy for the actual Windows adapter tests.
     Friend Shared Function VisibleNames() As String()
@@ -157,8 +162,14 @@ Public Class GamesHowellWorkflowTests
         CaptureDocument("games-howell-unavailable-report", OutputDocument.FromResult(workflow.LegacyAnalysis))
     End Sub
 
+#If BESHSTAT_WINDOWS_PARALLEL_POLICY Then
+    <DoNotParallelize>
     <TestMethod>
     Public Sub ModelRetryClearsUnavailableCancelledAndPreviousGamesHowellState()
+#Else
+    <TestMethod>
+    Public Sub ModelRetryClearsUnavailableCancelledAndPreviousGamesHowellState()
+#End If
         Dim data = DegeneratePairGroups(), model As New OneWayANOVA(data, {"A", "B", "C"})
         model.compute()
         Dim failure = Assert.ThrowsException(Of GamesHowellUnavailableException)(Sub() model.GamesHowell())
@@ -219,8 +230,14 @@ Public Class GamesHowellWorkflowTests
         Assert.IsFalse(stack)
     End Sub
 
+#If BESHSTAT_WINDOWS_PARALLEL_POLICY Then
+    <DoNotParallelize>
     <TestMethod>
     Public Sub InvalidWholeDataAndCancellationAreNotMethodOnlySuccess()
+#Else
+    <TestMethod>
+    Public Sub InvalidWholeDataAndCancellationAreNotMethodOnlySuccess()
+#End If
         Dim options As New AnovaGroupedWorkflowOptions(SpreadsheetAnalysisKind.OneWayAnova, gamesHowell:=True)
         Dim cancelled = AnovaWorkflowPolicy.RunGrouped(New AssumptionReportInput(VisibleGroups(), VisibleNames()),
             options, New CancellationToken(True))
@@ -273,8 +290,14 @@ Public Class GamesHowellWorkflowTests
         CaptureDocument(key & "-report", OutputDocument.FromResult(workflow.LegacyAnalysis))
     End Sub
 
+#If BESHSTAT_WINDOWS_PARALLEL_POLICY Then
+    <DoNotParallelize>
     <TestMethod>
     Public Sub OriginalReferenceWorkLimitStillKeepsOtherGuiResults()
+#Else
+    <TestMethod>
+    Public Sub OriginalReferenceWorkLimitStillKeepsOtherGuiResults()
+#End If
         Dim previous As Boolean
         AppContext.TryGetSwitch("BESHStatNG.DisableGamesHowellOptimizations", previous)
         Try

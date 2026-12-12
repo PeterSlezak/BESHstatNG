@@ -42,6 +42,11 @@
   <PropertyGroup>
     <OptionExplicit>On</OptionExplicit>
   </PropertyGroup>
+  <!-- Limit additional parallel admissions to this Windows test assembly. -->
+  <PropertyGroup>
+    <DefineConstants Condition="'$(DefineConstants)' != ''">$(DefineConstants),BESHSTAT_WINDOWS_PARALLEL_POLICY=True</DefineConstants>
+    <DefineConstants Condition="'$(DefineConstants)' == ''">BESHSTAT_WINDOWS_PARALLEL_POLICY=True</DefineConstants>
+  </PropertyGroup>
   <PropertyGroup>
     <OptionCompare>Binary</OptionCompare>
   </PropertyGroup>

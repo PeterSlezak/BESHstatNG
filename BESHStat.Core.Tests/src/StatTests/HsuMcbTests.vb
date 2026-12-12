@@ -98,8 +98,14 @@ Public Class HsuMcbTests
         Next
         Dim document As New XDocument(root) : document.Save(IO.Path.Combine(directory,key & ".xml"))
     End Sub
+#If BESHSTAT_WINDOWS_PARALLEL_POLICY Then
+    <DoNotParallelize>
     <TestMethod>
     Public Sub BalancedCalibrationProjectionAndClosedZeroBounds()
+#Else
+    <TestMethod>
+    Public Sub BalancedCalibrationProjectionAndClosedZeroBounds()
+#End If
         McpCalibrationCache.Clear() ' Assert original within-analysis reuse from a cold design.
         Dim result=HsuMcb.Analyze(Balanced(),BestDirection.HighestMean)
         Assert.IsTrue(result.Available,result.Diagnostic)
@@ -142,8 +148,14 @@ Public Class HsuMcbTests
         raw(0)=Nothing : Assert.IsNotNull(result.Groups(0))
         Assert.ThrowsException(Of NotSupportedException)(Sub() DirectCast(result.CandidateIds,Collections.Generic.IList(Of String)).Add("invented"))
     End Sub
+#If BESHSTAT_WINDOWS_PARALLEL_POLICY Then
+    <DoNotParallelize>
     <DataTestMethod> <DataRow(0)> <DataRow(1)> <DataRow(2)> <DataRow(3)> <DataRow(4)> <DataRow(5)> <DataRow(6)> <DataRow(7)> <DataRow(8)> <DataRow(9)>
     Public Sub DeclaredEngineeringDomainAndCumulativeBudget(index As Integer)
+#Else
+    <DataTestMethod> <DataRow(0)> <DataRow(1)> <DataRow(2)> <DataRow(3)> <DataRow(4)> <DataRow(5)> <DataRow(6)> <DataRow(7)> <DataRow(8)> <DataRow(9)>
+    Public Sub DeclaredEngineeringDomainAndCumulativeBudget(index As Integer)
+#End If
         'Frozen before this matrix's first execution; probability-level cases are separate.
         Dim sizes={New Integer(){1,2},New Integer(){2,2},New Integer(){1,1,1,6},Enumerable.Repeat(4,5).ToArray(),Enumerable.Repeat(4,10).ToArray(),Enumerable.Repeat(6,20).ToArray(),New Integer(){500001,500001},New Integer(){1,1,10000},Enumerable.Repeat(2,5).Concat(Enumerable.Repeat(5,5)).Concat(Enumerable.Repeat(20,5)).Concat(Enumerable.Repeat(100,5)).ToArray(),Enumerable.Repeat(20001,5).ToArray()}
         Dim alphas={.000001,.001,.1,.001,.1,.001,.000001,.05,.05,.01},n=sizes(index)
@@ -217,8 +229,14 @@ Public Class HsuMcbTests
         Assert.IsFalse(HsuMcb.Analyze({},BestDirection.HighestMean).Available)
         Assert.IsFalse(HsuMcb.Analyze({New DunnettGroup("a","",2,Double.NaN,1),New DunnettGroup("b","",2,0,1)},BestDirection.HighestMean).Available)
     End Sub
+#If BESHSTAT_WINDOWS_PARALLEL_POLICY Then
+    <DoNotParallelize>
     <TestMethod>
     Public Sub ActiveQuadratureCancellationAndIndependentWorkTimeDomainLimits()
+#Else
+    <TestMethod>
+    Public Sub ActiveQuadratureCancellationAndIndependentWorkTimeDomainLimits()
+#End If
         McpCalibrationCache.Clear() ' Require active quadrature, independently of prior tests.
         Dim groups={New DunnettGroup("a","",1,0,0),New DunnettGroup("b","",1,1,0),New DunnettGroup("c","",1,2,0),New DunnettGroup("d","",2,3,1)}
         Using cancel As New Threading.CancellationTokenSource()

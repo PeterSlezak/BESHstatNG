@@ -9,8 +9,13 @@ Imports BESHStatNG.Core
 Imports BESHStatNG.Core.regression
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
 
+#If BESHSTAT_WINDOWS_PARALLEL_POLICY Then
+<TestClass>
+Public Class GeeWeightedFullStructureReferenceTests
+#Else
 <TestClass, DoNotParallelize>
 Public Class GeeWeightedFullStructureReferenceTests
+#End If
     Public Property TestContext As TestContext
     Private Shared Function Parse(value As String) As Double()
         Return value.Split(","c).Select(Function(item) Double.Parse(item, CultureInfo.InvariantCulture)).ToArray()
