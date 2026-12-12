@@ -137,6 +137,10 @@ Partial Public Class AdvancedInputParserTests
 End Class
 
 <DoNotParallelize>
+Partial Public Class AgreementProtocolTests
+End Class
+
+<DoNotParallelize>
 Partial Public Class AnalysisCatalogTests
 End Class
 

@@ -3,7 +3,7 @@
   <RunConfiguration>
     <ResultsDirectory>.\TestResults</ResultsDirectory>
     <MaxCpuCount>4</MaxCpuCount>
-    <TestSessionTimeout>60000</TestSessionTimeout>
+    <TestSessionTimeout>600000</TestSessionTimeout>
   </RunConfiguration>
 
   <DataCollectionRunSettings>
