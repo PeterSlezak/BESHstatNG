@@ -206,3 +206,10 @@ pwr.t.test(d = dz2, sig.level = 0.01, power = 0.90, type = "paired")
 - [Unpaired (two sample) T tests](unpaired-two-sample-t-tests.md)
 - [Normality Tests](normality-tests.md)
 - [Home](../index.md)
+
+
+## Range-free scalar preparation
+
+The shared scalar request takes a finite nonzero expected difference and a positive SD. Beta is the type-II error probability. For difference 5, SD 10, alpha 0.05 and beta 0.2, the existing normal approximation followed by t-quantile refinement gives 34 pairs. Its stopping rule is the existing strict count comparison. It does not report achieved power for this approximation.
+
+The managed foundation uses the existing numerical owner. Public Office sample-size editors and writing await their method-specific batches. [Shared scalar contracts](../implementation-notes.md#range-free-sample-size-planning).

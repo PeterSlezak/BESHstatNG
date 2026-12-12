@@ -344,3 +344,10 @@ c(D = D, qBar = qBar, nC = nC, nE = nE, N = nC + nE)
 - [Kaplan-Meier Plot](kaplan-meier-plot.md)
 - [Cox Regression](cox-regression.md)
 - [Home](../index.md)
+
+
+## Range-free scalar preparation
+
+The range-free foundation retains the native two-sided design. Required events and estimated subjects have separate units. HR 0.75, control and experimental event fractions 0.4 and 0.3, and kappa 1 give 380 events and 543 subjects in each arm. The existing owner rounds events, total enrollment and allocation in its original sequence. UDF one-sided options retain their own supported route.
+
+The managed foundation uses the existing numerical owner. Public Office sample-size editors and writing await their method-specific batches. [Shared scalar contracts](../implementation-notes.md#range-free-sample-size-planning).

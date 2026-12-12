@@ -1376,3 +1376,12 @@ The bounded correction on 05.07 ties native agreement role values, pointwise Dem
 The corrected isolated managed census recorded 29,885 executions, 29,824 passes and 61 retained failures. The correction added 21 passing executions. Native Excel-DNA, live Office and browser WASM are NOT_RUN. Mac is UNOBSERVED.
 
 Accepted progress remains 6/31 in Phase 05, 132/239 overall (55.2%) and 86/88 verified for closed Phase 04A. 05.07 remains IMPLEMENTED/REVIEW_PENDING.
+
+
+### 05.08 scalar sample-size framework review pending · 2026-12-12
+
+05.08 is IMPLEMENTED/REVIEW_PENDING on the isolated branch from integrated 05.07 merge `6387e305c560b2088275acbd4334be5a89fd33aa`. The thirteen existing planning variants have typed scalar schemas, immutable validated requests and detached results through the existing numerical dispatcher. Office supplies read-only engineering preparation without worksheet acquisition. Native text and manual Save retain their existing owners.
+
+The authenticated entry comparison has 29,886 identities, including 48 owner GEE recoveries and one added Windows parallel-policy identity after corrected 05.07. The definitive 05.08 population has 30,074 executions, 30,061 passes and 13 retained failures. All 188 feature additions pass. Later owner Common parallel-test work is recorded separately from this isolated census. Native Excel-DNA, live Office and browser WASM are NOT_RUN. Mac is UNOBSERVED.
+
+Observed 05.07 integration establishes accepted progress of 7/31 in Phase 05 (22.6%) and 133/239 overall (55.6%). Closed Phase 04A remains 86/88 verified. After owner acceptance and integration, 05.08 would bring progress to 8/31 (25.8%) and 134/239 (56.1%). This review entry supplies no owner-acceptance tick.

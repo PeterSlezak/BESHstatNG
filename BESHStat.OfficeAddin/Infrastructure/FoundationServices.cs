@@ -25,6 +25,7 @@ public static class FoundationServices
         services.TryAddScoped<IOfficeWorkspaceBrowser>(p => p.GetRequiredService<OfficeBrowser>());
         services.TryAddScoped<global::BESHStatNG.Excel.Common.IPreferenceStore, OfficePreferenceStore>();
         services.TryAddScoped<OfficePreferenceSession>();
+        services.TryAddScoped<SampleSizePlanningState>();
         services.TryAddScoped<OfficeStrings>();
         services.TryAddScoped<OfficeHelp>();
         services.TryAddScoped<OfficeCommandRegistry>();

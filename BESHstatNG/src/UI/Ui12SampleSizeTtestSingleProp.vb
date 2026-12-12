@@ -498,16 +498,25 @@ Public Class Ui12SampleSizeTtestSingleProp
 
     Private Sub btnSaveToSheet_Click(sender As Object, e As System.EventArgs) Handles btnSaveToSheet.Click
         If Me.tbOutput.Text <> String.Empty Then
-            AppGlobals.app.ActiveWorkbook.Worksheets.Add()
-            Dim sh As Worksheet = AppGlobals.app.ActiveWorkbook.ActiveSheet
-            sh.Cells(1, 1) = Me.Text
-            Dim i As Integer = 2
-            For Each s As String In Me.tbOutput.Lines
-                Dim line As String = s
-                sh.Cells(i, 1) = line
-                i += 1
-            Next
+            Dim sh As Worksheet = Nothing
+            SavePlanningLines(Me.Text, Me.tbOutput.Lines,
+                Sub()
+                    AppGlobals.app.ActiveWorkbook.Worksheets.Add()
+                    sh = AppGlobals.app.ActiveWorkbook.ActiveSheet
+                End Sub,
+                Sub(row, column, value) sh.Cells(row, column) = value)
         End If
+    End Sub
+
+    Friend Shared Sub SavePlanningLines(title As String, lines As String(), createWorksheet As System.Action,
+                                        writeCell As System.Action(Of Integer, Integer, String))
+        createWorksheet()
+        writeCell(1, 1, title)
+        Dim row As Integer = 2
+        For Each line In lines
+            writeCell(row, 1, line)
+            row += 1
+        Next
     End Sub
 
     Private Sub cbHypothesisType_SelectedIndexChanged(sender As Object, e As System.EventArgs) Handles cbHypothesisType.SelectedIndexChanged

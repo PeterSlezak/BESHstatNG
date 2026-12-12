@@ -40,3 +40,8 @@ For native captures with physical evidence, the Windows adapter binds the evalua
 Passing–Bablok freezes the coefficients, confidence limits, mode and alpha when the Core fit completes. Its prepared tables, intervals and plot come from that completion. The native output path checks overwrite consent, writes the tables and then draws the owned chart.
 
 See the [Help implementation notes](../../BESHStatNG_Help_MkDocs/docs/implementation-notes.md#agreement-input-and-result-foundation) for examples and the managed/passive transport limits.
+
+
+## Scalar sample-size preparation
+
+The range-free sample-size schema binds role names, types, presence and effective preferences to one validated request. Execution uses the existing planning dispatcher once and detaches tables, typed fields and native text before exposure. The production Office engineering state has a preference and draft lifecycle without a worksheet dependency. [Scalar contracts and examples](../../BESHStatNG_Help_MkDocs/docs/implementation-notes.md#range-free-sample-size-planning).

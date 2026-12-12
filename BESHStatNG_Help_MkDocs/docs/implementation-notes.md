@@ -623,3 +623,16 @@ For `X = [1, 2, 3, 4, 5]` and `Y = [2, 3, 5, 6, 9]`, simple Passing–Bablok has
 Grouped Passing–Bablok retains the owner’s cross-group slope rules. Repeated Bland–Altman tracks the pairs that contribute to within-subject variance and to displayed subject means. These may differ from the pairs shown in the all-observations plot. ICC and weighted kappa provide tables. Generic passive table projection uses the existing types, while agreement plot geometry stays managed and is used by the existing Windows chart adapter. No new Office plot wire representation or supervised write permission is supplied.
 
 The prepared Passing–Bablok result uses one completed fit for the coefficient table, full-precision confidence intervals and fitted line. It retains the alpha used during that fit and the actual grouped or ordinary mode. Mutating a confidence interval returned through the older numerical API does not change the prepared result.
+
+
+## Range-free sample-size planning
+
+All 13 existing planning variants have a typed scalar schema with ordered role keys, units, defaults and required or optional presence. The request needs no worksheet selection. Required scalar fields always undergo validation, including when the Office observation preference is Ignore or Warn. Those modes apply to worksheet observations.
+
+The draft captures effective preference alpha unless alpha was explicitly supplied. Beta is the type-II error probability and remains the supplied value. Target power is derived as `1 - beta`. Bland–Altman precision has no beta or power field. Cox distinguishes omitted R-squared from explicit zero and omitted event proportion from invalid supplied zero. ICC carries one exact integer measurement count. Mode change and Reset restore the new mode’s own role set and defaults.
+
+The validated execution calls the existing planning dispatch once. The result detaches its typed fields, native text and table values from the mutable compatibility result. Counts retain their owner’s allocation and rounding conventions. Paired t uses normal initialization and t refinement, unpaired t floors controls, superiority proportions floor controls, margin proportions ceil controls, and equivalence retains both components and final per-arm maxima. Logrank separates events and enrollment. Cox event-only results have no numerical enrollment estimate. ICC reports subjects and achieved power. Bland–Altman reports pairs and achieved LoA CI half-width. No p-value is invented for planning output.
+
+The production Office engineering service prepares read-only scalar results with preference and draft retirement. Native dialogs keep their existing validation, text, culture and manual Save behavior. Existing UDF parsing and optional controls retain their established boundary. The passive table reader can inspect prepared values through its current table contract. Public Office editors and output permissions are reserved for 05.21, 05.22, 05.27 and 05.28.
+
+These are existing approximation and search conventions. Representative independent quantile checks establish the documented examples. They provide no comprehensive scientific certification. Live native, Office and browser execution remain owner retest activities.

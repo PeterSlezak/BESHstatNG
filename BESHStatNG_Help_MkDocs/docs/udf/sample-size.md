@@ -53,6 +53,8 @@ around the Bland-Altman limits of agreement.
 
 The result is the number of complete pairs of measurements required.
 
+The managed scalar framework uses the same numerical planning owners and preserves the UDF-specific admission and optional controls. Beta is type-II error and target power is 1 minus beta where applicable. Counts retain their original per-arm rounding convention. See [scalar planning contracts](../implementation-notes.md#range-free-sample-size-planning).
+
 ### Example
 
 ```
@@ -114,6 +116,8 @@ such as treatment assignment, exposure status, or membership in one of two group
 The function can be used either for pure event-count planning or, when an overall event proportion is available,
 for an approximate total-sample-size calculation.
 
+The managed scalar framework uses the same numerical planning owners and preserves the UDF-specific admission and optional controls. Beta is type-II error and target power is 1 minus beta where applicable. Counts retain their original per-arm rounding convention. See [scalar planning contracts](../implementation-notes.md#range-free-sample-size-planning).
+
 ### Example
 
 ```
@@ -172,6 +176,8 @@ such as age, biomarker level, dose, or another quantitative measurement.
 
 The hazard ratio is interpreted per one-unit increase, so the units of the covariate must be chosen carefully.
 
+The managed scalar framework uses the same numerical planning owners and preserves the UDF-specific admission and optional controls. Beta is type-II error and target power is 1 minus beta where applicable. Counts retain their original per-arm rounding convention. See [scalar planning contracts](../implementation-notes.md#range-free-sample-size-planning).
+
 ### Example
 
 ```
@@ -217,6 +223,8 @@ Use this function when planning a reliability study in which each subject is ass
 or by multiple raters, and the goal is to demonstrate that the intraclass correlation exceeds a pre-specified minimum.
 
 The design is based on a one-way random-effects testing framework and requires at least two observations per subject.
+
+The managed scalar framework uses the same numerical planning owners and preserves the UDF-specific admission and optional controls. Beta is type-II error and target power is 1 minus beta where applicable. Counts retain their original per-arm rounding convention. See [scalar planning contracts](../implementation-notes.md#range-free-sample-size-planning).
 
 ### Example
 
@@ -276,6 +284,8 @@ then inflates that event count to a total sample size using the expected event p
 
 The event proportions should reflect the anticipated follow-up duration, accrual pattern, and censoring context for the study.
 
+The managed scalar framework uses the same numerical planning owners and preserves the UDF-specific admission and optional controls. Beta is type-II error and target power is 1 minus beta where applicable. Counts retain their original per-arm rounding convention. See [scalar planning contracts](../implementation-notes.md#range-free-sample-size-planning).
+
 ### Example
 
 ```
@@ -327,6 +337,8 @@ Existing formulas that omit `hypothesisType` and `margin` continue to use the or
 
 The function returns both uncorrected and corrected/Fisher-style recommendations because the required sample size depends on the intended test framework.
 
+The managed scalar framework uses the same numerical planning owners and preserves the UDF-specific admission and optional controls. Beta is type-II error and target power is 1 minus beta where applicable. Counts retain their original per-arm rounding convention. See [scalar planning contracts](../implementation-notes.md#range-free-sample-size-planning).
+
 ### Example
 
 ```
@@ -372,6 +384,8 @@ against a prespecified reference value.
 
 The calculation uses a normal approximation and rounds the result up to the next whole subject.
 When the anticipated proportion is very close to the null proportion, the required sample size can become very large.
+
+The managed scalar framework uses the same numerical planning owners and preserves the UDF-specific admission and optional controls. Beta is type-II error and target power is 1 minus beta where applicable. Counts retain their original per-arm rounding convention. See [scalar planning contracts](../implementation-notes.md#range-free-sample-size-planning).
 
 ### Example
 
@@ -419,6 +433,8 @@ such as before/after measurements or measurements from matched units.
 
 The calculation assumes a two-sided hypothesis test and refines the required size using the t distribution.
 The result is the number of complete pairs, not the number of individual observations.
+
+The managed scalar framework uses the same numerical planning owners and preserves the UDF-specific admission and optional controls. Beta is type-II error and target power is 1 minus beta where applicable. Counts retain their original per-arm rounding convention. See [scalar planning contracts](../implementation-notes.md#range-free-sample-size-planning).
 
 ### Example
 
@@ -478,6 +494,8 @@ Existing formulas that omit `hypothesisType` and `margin` continue to work as be
 
 For equivalence, the returned table includes separate results for the lower and upper TOST components,
 plus the final group sizes determined by the driving bound.
+
+The managed scalar framework uses the same numerical planning owners and preserves the UDF-specific admission and optional controls. Beta is type-II error and target power is 1 minus beta where applicable. Counts retain their original per-arm rounding convention. See [scalar planning contracts](../implementation-notes.md#range-free-sample-size-planning).
 
 ### Example
 

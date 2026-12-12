@@ -144,3 +144,10 @@ n_single_prop_addin(p = 0.2, p0 = 0.15, alpha = 0.01, beta = 0.1)
 - [Sample Size – Paired T-test](sample-size-paired-t-test.md)
 - [Proportions](proportions.md)
 - [Home](../index.md)
+
+
+## Range-free scalar preparation
+
+The new scalar admission requires both proportions strictly between zero and one and distinct for superiority. The existing approximation uses anticipated-proportion variance and rounds the required count upward. Planning 0.5 against 0.4 at alpha 0.05 and beta 0.2 gives 197 subjects. Existing UDF endpoint handling keeps its original contract.
+
+The managed foundation uses the existing numerical owner. Public Office sample-size editors and writing await their method-specific batches. [Shared scalar contracts](../implementation-notes.md#range-free-sample-size-planning).

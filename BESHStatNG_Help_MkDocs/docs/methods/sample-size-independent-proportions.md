@@ -158,13 +158,13 @@ Let:
 - \(\kappa = n_C / n_E\) = control-to-experimental allocation ratio
 - \(z_q = \Phi^{-1}(q)\) = standard normal quantile
 
-For all modes, the tool first computes the required number of **experimental subjects** and then maps controls as:
+For superiority, the tool computes the required number of **experimental subjects** and maps controls as:
 
 \[
-n_C = \left\lceil \kappa n_E \right\rceil
+n_C = \left\lfloor \kappa n_E \right\rfloor
 \]
 
-So both control and experimental sample sizes are rounded **up** to integers in the current backend implementation.
+For noninferiority, control allocation uses the ceiling of \(\kappa n_E\). Equivalence keeps both component allocations and their per-arm maxima. Its upper component swaps groups and uses the reciprocal ratio before mapping counts back to the original control and experimental roles.
 
 ### 1) Superiority
 
@@ -352,12 +352,12 @@ ss_indep_prop_superiority <- function(pC, pE, kappa, alpha, beta) {
   )^2 / (kappa * (pE - pC)^2)
 
   nE_unc <- ceiling(nE_unc)
-  nC_unc <- ceiling(kappa * nE_unc)
+  nC_unc <- floor(kappa * nE_unc)
 
   nE_cor <- (nE_unc / 4) *
     (1 + sqrt(1 + (2 * (kappa + 1)) / (nE_unc * kappa * abs(pC - pE))))^2
   nE_cor <- ceiling(nE_cor)
-  nC_cor <- ceiling(kappa * nE_cor)
+  nC_cor <- floor(kappa * nE_cor)
 
   list(
     uncorrected = c(nC = nC_unc, nE = nE_unc),
@@ -417,3 +417,10 @@ For equivalence with symmetric bounds \([-\Delta, +\Delta]\), compute both bound
 - [Sample Size – Single Proportion](sample-size-single-proportion.md)
 - [Sample Size – Unpaired T-test](sample-size-unpaired-t-test.md)
 - [Home](../index.md)
+
+
+## Range-free scalar preparation
+
+Control and experimental proportions are distinct named roles. Superiority floors control allocations, while the margin-based owners ceil them. For control 0.5, experimental 0.4 and kappa 0.65, the existing uncorrected counts are 319 controls and 491 experimental subjects, with corrected counts 336 and 517. Upper equivalence transforms the component by swapping groups and taking the reciprocal ratio, then maps the counts back. The reported corrected planning label does not certify an exact Fisher-power calculation.
+
+The managed foundation uses the existing numerical owner. Public Office sample-size editors and writing await their method-specific batches. [Shared scalar contracts](../implementation-notes.md#range-free-sample-size-planning).
