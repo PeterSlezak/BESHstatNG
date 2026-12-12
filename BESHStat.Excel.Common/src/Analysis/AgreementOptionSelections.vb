@@ -40,7 +40,7 @@ Imports BESHStatNG.Core.Agreement
         Public Function CreateOptions() As DemingOptions
             Return Copy(options)
         End Function
-        Private Shared Function Copy(source As DemingOptions) As DemingOptions
+        Friend Shared Function Copy(source As DemingOptions) As DemingOptions
             Return New DemingOptions With {.Alpha = source.Alpha, .CiMethod = source.CiMethod, .VarianceModel = source.VarianceModel,
                 .Lambda = source.Lambda, .SDx = If(source.SDx Is Nothing, Nothing, CType(source.SDx.Clone(), Double())),
                 .SDy = If(source.SDy Is Nothing, Nothing, CType(source.SDy.Clone(), Double())), .CVx = source.CVx, .CVy = source.CVy,
@@ -64,7 +64,7 @@ Imports BESHStatNG.Core.Agreement
         Public Function CreateOptions() As LinConcordanceOptions
             Return Copy(options)
         End Function
-        Private Shared Function Copy(source As LinConcordanceOptions) As LinConcordanceOptions
+        Friend Shared Function Copy(source As LinConcordanceOptions) As LinConcordanceOptions
             Return New LinConcordanceOptions With {.Alpha = source.Alpha, .CiMethod = source.CiMethod, .BootstrapReplicates = source.BootstrapReplicates,
                 .NullConcordance = source.NullConcordance, .SubjectIds = If(source.SubjectIds Is Nothing, Nothing, CType(source.SubjectIds.Clone(), Object()))}
         End Function
@@ -84,7 +84,7 @@ Imports BESHStatNG.Core.Agreement
         Public Function CreateOptions() As KappaOptions
             Return Copy(options)
         End Function
-        Private Shared Function Copy(source As KappaOptions) As KappaOptions
+        Friend Shared Function Copy(source As KappaOptions) As KappaOptions
             Return New KappaOptions With {.Alpha = source.Alpha, .Weighting = source.Weighting, .CiMethod = source.CiMethod,
                 .BootstrapReplicates = source.BootstrapReplicates, .CustomWeights = If(source.CustomWeights Is Nothing, Nothing, CType(source.CustomWeights.Clone(), Double(,))),
                 .Categories = If(source.Categories Is Nothing, Nothing, CType(source.Categories.Clone(), Object()))}
@@ -102,7 +102,7 @@ Imports BESHStatNG.Core.Agreement
         Public Function CreateOptions() As BlandAltmanOptions
             Return Copy(options)
         End Function
-        Private Shared Function Copy(source As BlandAltmanOptions) As BlandAltmanOptions
+        Friend Shared Function Copy(source As BlandAltmanOptions) As BlandAltmanOptions
             Return New BlandAltmanOptions With {.Alpha = source.Alpha, .Mode = source.Mode, .Scale = source.Scale, .CiMethod = source.CiMethod,
                 .XAxisMode = source.XAxisMode, .PlotMode = source.PlotMode, .UseTDistribution = source.UseTDistribution,
                 .BootstrapReplicates = source.BootstrapReplicates, .SubjectIds = If(source.SubjectIds Is Nothing, Nothing, CType(source.SubjectIds.Clone(), Object())),

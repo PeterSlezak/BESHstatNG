@@ -73,6 +73,18 @@ Namespace Agreement
         Private pBootstrapRunInfo As ResamplingRunInfo = Nothing
         Private pJackknifeRunInfo As ResamplingRunInfo = Nothing
 
+        Friend ReadOnly Property FittedBootstrapSeed As Integer?
+            Get
+                If Not pIsFitted OrElse pBootstrapRunInfo Is Nothing OrElse pBootstrapRunInfo.SeedUsed = Integer.MinValue Then Return Nothing
+                Return pBootstrapRunInfo.SeedUsed
+            End Get
+        End Property
+
+        Friend Function FittedNotes() As String
+            If Not pIsFitted Then Throw New InvalidOperationException("Weighted kappa has not completed.")
+            Return String.Join(" ", pComputationNotes)
+        End Function
+
         ''' <summary>
         ''' Initializes a new weighted-kappa analysis object from paired raw ratings.
         ''' </summary>
@@ -206,6 +218,11 @@ Namespace Agreement
                 Return Me.pResult
             End Get
         End Property
+
+        Friend Function PairInput() As (Reference As Object(), Test As Object(), ReferenceName As String, TestName As String)
+            If pConstructedFromTable Then Throw New InvalidOperationException("The owning kappa model was not created from paired ratings.")
+            Return (DirectCast(pRater1Raw.Clone(), Object()), DirectCast(pRater2Raw.Clone(), Object()), pVarR1, pVarR2)
+        End Function
 
         ''' <summary>
         ''' Fits the weighted-kappa model and returns the agreement result.
@@ -518,12 +535,12 @@ Namespace Agreement
             Return False
         End Function
 
-        Private Function NormalizeCategoryValue(value As Object) As Object
+        Friend Shared Function NormalizeCategoryValue(value As Object) As Object
             If TypeOf value Is String Then Return Convert.ToString(value, Globalization.CultureInfo.CurrentCulture).Trim()
             Return value
         End Function
 
-        Private Function CategoryKey(value As Object) As String
+        Friend Shared Function CategoryKey(value As Object) As String
             If TypeOf value Is Double Then Return Convert.ToDouble(value).ToString("R", Globalization.CultureInfo.InvariantCulture)
             If TypeOf value Is Single Then Return Convert.ToSingle(value).ToString("R", Globalization.CultureInfo.InvariantCulture)
             If TypeOf value Is IFormattable Then

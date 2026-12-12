@@ -20,6 +20,9 @@ public sealed class SpecificationBuilderState : IAsyncDisposable
     private long generation, scheduledVersion;
     private bool disposed, resetting;
     private WorksheetColumnCatalog? source;
+    private AgreementCapture? agreementCapture;
+    private sealed record AgreementCapture(WorksheetColumnCatalog Catalog, string Token, long Generation,
+        long DraftRevision, long PreferenceRevision);
     public WorksheetCatalog? Worksheets { get; private set; }
     public string SelectedWorksheetId { get; private set; } = "";
     public SpecificationDraft Draft { get; } = new();
@@ -55,7 +58,7 @@ public sealed class SpecificationBuilderState : IAsyncDisposable
     }
     private async Task RetirePreferencesAsync() { ClearPreview(); await Retire(); Code = "spec.draft-changed"; Status = SpecificationStatus.DraftChanged; Notify(); }
     private void Notify(){if(!disposed)Changed?.Invoke();}
-    private void ClearPreview(){Preview=null;FactorLevels=[];CategoricalPreparation=null;}
+    private void ClearPreview(){Preview=null;FactorLevels=[];CategoricalPreparation=null;agreementCapture=null;}
     private void DraftChanged()
     {
         if(resetting || disposed)return;
@@ -124,6 +127,80 @@ public sealed class SpecificationBuilderState : IAsyncDisposable
             throw new InvalidOperationException("The categorical capture was retired.");
         CategoricalPreparation = prepared.Data;
         return prepared;
+    }
+
+    /// <summary>Engineering preparation over the verified physical worksheet capture. No analysis or output is authorized.</summary>
+    public Task<SpreadsheetTypedParseResult<PreparedAgreementPairs>> PrepareAgreementPairsAsync(
+        SpecificationColumn reference, SpecificationColumn test, SpreadsheetIncompleteObservationPolicy missing,
+        SpecificationColumn? key = null, SpecificationColumn? referenceSd = null, SpecificationColumn? testSd = null,
+        CancellationToken cancellation = default) => PrepareAgreementAsync((catalog, frame, header, unexpected) =>
+        {
+            var roles = new AgreementPairRoles(AgreementColumn(catalog, reference), AgreementColumn(catalog, test),
+                key is null ? null : AgreementColumn(catalog, key),
+                referenceSd is null ? null : AgreementColumn(catalog, referenceSd),
+                testSd is null ? null : AgreementColumn(catalog, testSd));
+            return AgreementPairPreparation.PrepareNumeric(frame, roles, header, missing, unexpected, cancellation: cancellation);
+        }, cancellation);
+
+    public Task<SpreadsheetTypedParseResult<PreparedAgreementPairs>> PrepareAgreementRatersAsync(
+        SpecificationColumn first, SpecificationColumn second, SpreadsheetIncompleteObservationPolicy missing,
+        CancellationToken cancellation = default) => PrepareAgreementAsync((catalog, frame, header, _) =>
+            AgreementPairPreparation.PrepareRaters(frame,
+                new AgreementPairRoles(AgreementColumn(catalog, first), AgreementColumn(catalog, second)),
+                header, missing, cancellation: cancellation), cancellation);
+
+    public Task<SpreadsheetTypedParseResult<PreparedAgreementIcc>> PrepareAgreementIccAsync(
+        IReadOnlyList<SpecificationColumn> raters, bool oneWay, SpreadsheetIncompleteObservationPolicy missing,
+        SpecificationColumn? subject = null, CancellationToken cancellation = default)
+    {
+        var selected = raters.ToArray();
+        return PrepareAgreementAsync((catalog, frame, header, unexpected) => AgreementIccPreparation.Prepare(frame,
+            selected.Select(rater => AgreementColumn(catalog, rater)).ToArray(), oneWay, header, missing,
+            subject is null ? null : AgreementColumn(catalog, subject), unexpected, cancellation: cancellation), cancellation);
+    }
+
+    private async Task<SpreadsheetTypedParseResult<T>> PrepareAgreementAsync<T>(
+        Func<WorksheetColumnCatalog, SpreadsheetTransportFrame, SpreadsheetHeaderMode, UnexpectedNumericCellPolicy,
+            SpreadsheetTypedParseResult<T>> prepare, CancellationToken cancellation) where T : SpreadsheetAnalysisInput
+    {
+        cancellation.ThrowIfCancellationRequested();
+        var capture = agreementCapture;
+        if (capture is null || !CurrentAgreementCapture(capture))
+            throw new InvalidOperationException("Refresh variables to obtain a current verified agreement capture.");
+        using var bound = CancellationTokenSource.CreateLinkedTokenSource(cancellation, lifetime.Token);
+        var header = Draft.Header;
+        var unexpected = preferences?.UnexpectedCells ?? UnexpectedNumericCellPolicy.Ignore;
+        await CheckAgreementCaptureAsync(capture, bound.Token);
+        var frame = SpreadsheetSelectionTransport.Capture(capture.Catalog.PhysicalCopy());
+        var result = frame.Success ? prepare(capture.Catalog, frame.Data, header, unexpected)
+            : new SpreadsheetTypedParseResult<T>(null!, frame.Validation);
+        await CheckAgreementCaptureAsync(capture, bound.Token);
+        return result;
+    }
+
+    private bool CurrentAgreementCapture(AgreementCapture capture) =>
+        !disposed && !Busy && !RequiresRecovery && preferences?.Applying != true &&
+        ReferenceEquals(agreementCapture, capture) && ReferenceEquals(source, capture.Catalog) &&
+        generation == capture.Generation && Draft.Revision == capture.DraftRevision &&
+        (preferences?.Revision ?? 0) == capture.PreferenceRevision;
+
+    private async Task CheckAgreementCaptureAsync(AgreementCapture capture, CancellationToken cancellation)
+    {
+        if (!CurrentAgreementCapture(capture)) throw new InvalidOperationException("The agreement capture was retired.");
+        var verified = await host.CheckSourceAsync(capture.Token, cancellation);
+        cancellation.ThrowIfCancellationRequested();
+        if (verified?.Code != "workbook.ok" || !CurrentAgreementCapture(capture))
+            throw new InvalidOperationException("The agreement capture is no longer current.");
+    }
+
+    private static int AgreementColumn(WorksheetColumnCatalog catalog, SpecificationColumn selected)
+    {
+        var current = catalog.Columns.FirstOrDefault(column => column.Index == selected.Index);
+        if (current is null || current.DocumentIdentity != selected.DocumentIdentity || current.WorksheetId != selected.WorksheetId ||
+            current.SelectedColumn != selected.SelectedColumn || current.WorksheetColumn != selected.WorksheetColumn ||
+            !ReferenceEquals(current.Header, selected.Header))
+            throw new InvalidOperationException("Choose a role from the current worksheet column catalog.");
+        return current.SelectedColumn - 1;
     }
     public void DocumentChanged()
     {
@@ -202,6 +279,7 @@ public sealed class SpecificationBuilderState : IAsyncDisposable
             var check=await host.CheckSourceAsync(pin.SourceToken,bound.Token);
             if(!Accept())return;
             if(check?.Code!="workbook.ok"){Reject(check?.Code);return;}
+            agreementCapture = new(source, pin.SourceToken, version, Draft.Revision, preferences?.Revision ?? 0);
             if(compiled is not null)
             {
                 Preview=compiled with {HostSessionIdentity=pin.SessionIdentity};
@@ -219,7 +297,7 @@ public sealed class SpecificationBuilderState : IAsyncDisposable
     public async ValueTask DisposeAsync()
     {
         if(disposed)return;
-        disposed=true;generation++;pending?.Cancel();lifetime.Cancel();Status=SpecificationStatus.Disposed;CategoricalPreparation=null;
+        disposed=true;generation++;pending?.Cancel();lifetime.Cancel();Status=SpecificationStatus.Disposed;CategoricalPreparation=null;agreementCapture=null;
         preferenceParticipation?.Dispose();
         Draft.Changed-=DraftChanged;host.Invalidated-=HostChanged;if(discovery is not null)discovery.WorksheetsInvalidated-=CatalogChanged;
         await operation;

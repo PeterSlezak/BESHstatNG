@@ -393,3 +393,12 @@ summary(fit_classic)
 ## Chart meaning and access
 
 The chart keeps its prepared paired data and fitted/identity references. Named visible roles and the embedded object description identify these lines; a fitted line is not a confidence band. See [chart descriptions and host limits](../implementation-notes.md#chart-descriptions-and-host-limits).
+
+
+## Agreement preparation
+
+Select the reference method as X and the test method as Y. Grouped fitting uses the supplied group IDs and retains cross-group slope selection. The fitted and unity lines use the stored coefficients and actual observation span. The Windows chart accompanies the native report. The shared Office engineering preparation provides the selected pair identities without adding an agreement command.
+
+The coefficient table and fitted line share the same completed fit. The report retains the fit’s confidence level and identifies the ordinary or grouped mode even when both modes give the same coefficient estimates.
+
+[Agreement input and result foundation](../implementation-notes.md#agreement-input-and-result-foundation)

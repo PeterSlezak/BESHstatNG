@@ -109,6 +109,12 @@ Imports System.Globalization
 
         Public Shared Function ParsePaired(input As SpreadsheetRangeData,
                           Optional options As SpreadsheetPairedParseOptions = Nothing) As SpreadsheetTypedParseResult(Of SpreadsheetPairedNumericInput)
+            Return ParsePaired(input, options, Nothing, False, Threading.CancellationToken.None)
+        End Function
+
+        Friend Shared Function ParsePaired(input As SpreadsheetRangeData, options As SpreadsheetPairedParseOptions,
+                          admission As UnexpectedNumericObservationAdmission, requireUsableHeaders As Boolean,
+                          cancellation As Threading.CancellationToken) As SpreadsheetTypedParseResult(Of SpreadsheetPairedNumericInput)
             Dim issues As New List(Of SpreadsheetValidationIssue)()
             If Not ValidRange(input, issues) Then Return Finish(Of SpreadsheetPairedNumericInput)(Nothing, issues)
             Dim config As SpreadsheetPairedParseOptions = If(options, New SpreadsheetPairedParseOptions())
@@ -138,17 +144,29 @@ Imports System.Globalization
             If AnyError(issues) Then Return Finish(Of SpreadsheetPairedNumericInput)(Nothing, issues)
             Dim firstName As String = If(header, LabelText(firstHeaderCell), "Series 1")
             Dim secondName As String = If(header, LabelText(secondHeaderCell), "Series 2")
+            If header AndAlso requireUsableHeaders Then
+                If firstName.Length = 0 Then AddIssue(issues, input, "paired.header", SpreadsheetValidationSeverity.Error,
+                    "A usable reference header is required.", "header.reference", r1 + 1, c1 + 1)
+                If secondName.Length = 0 Then AddIssue(issues, input, "paired.header", SpreadsheetValidationSeverity.Error,
+                    "A usable test header is required.", "header.test", r2 + 1, c2 + 1)
+                If AnyError(issues) Then Return Finish(Of SpreadsheetPairedNumericInput)(Nothing, issues)
+            End If
             Dim pairs As New List(Of SpreadsheetNumericPair)()
             For i As Integer = If(header, 1, 0) To If(columns, input.RowCount, input.ColumnCount) - 1
+                cancellation.ThrowIfCancellationRequested()
                 Dim firstRow As Integer = If(columns, i, config.FirstIndex)
                 Dim firstColumn As Integer = If(columns, config.FirstIndex, i)
                 Dim secondRow As Integer = If(columns, i, config.SecondIndex)
                 Dim secondColumn As Integer = If(columns, config.SecondIndex, i)
                 Dim first As SpreadsheetNumericObservation = Nothing
                 Dim second As SpreadsheetNumericObservation = Nothing
-                Dim firstValid As Boolean = ReadObservation(input, firstRow, firstColumn, config.CellPolicy, issues, first)
-                Dim secondValid As Boolean = ReadObservation(input, secondRow, secondColumn, config.CellPolicy, issues, second)
-                If Not firstValid OrElse Not secondValid Then Continue For
+                Dim skipCount As Integer = If(admission Is Nothing, 0, admission.SkippedObservations.Count)
+                Dim firstValid As Boolean = ReadObservation(input, firstRow, firstColumn, config.CellPolicy, issues, first, admission)
+                Dim firstSkipped As Boolean = admission IsNot Nothing AndAlso admission.SkippedObservations.Count > skipCount
+                skipCount = If(admission Is Nothing, 0, admission.SkippedObservations.Count)
+                Dim secondValid As Boolean = ReadObservation(input, secondRow, secondColumn, config.CellPolicy, issues, second, admission)
+                Dim secondSkipped As Boolean = admission IsNot Nothing AndAlso admission.SkippedObservations.Count > skipCount
+                If Not (firstValid OrElse firstSkipped) OrElse Not (secondValid OrElse secondSkipped) Then Continue For
                 If first IsNot Nothing AndAlso second IsNot Nothing Then
                     pairs.Add(New SpreadsheetNumericPair(first, second))
                 ElseIf config.Missing = SpreadsheetIncompleteObservationPolicy.Reject Then
@@ -156,7 +174,7 @@ Imports System.Globalization
                              "Both observations are required for an aligned pair.", "pairs",
                              If(first Is Nothing, firstRow + 1, secondRow + 1),
                              If(first Is Nothing, firstColumn + 1, secondColumn + 1))
-                ElseIf config.WarnOnSkippedPairs Then
+                ElseIf config.WarnOnSkippedPairs AndAlso Not (firstSkipped OrElse secondSkipped) Then
                     AddIssue(issues, input, "paired.incomplete-skipped", SpreadsheetValidationSeverity.Warning,
                              "A whole incomplete pair was skipped to preserve alignment.", "pairs",
                              If(first Is Nothing, firstRow + 1, secondRow + 1),
@@ -168,7 +186,7 @@ Imports System.Globalization
                          "Too few complete numeric pairs were supplied.", "pairs")
             End If
             If AnyError(issues) Then Return Finish(Of SpreadsheetPairedNumericInput)(Nothing, issues)
-            Return Finish(New SpreadsheetPairedNumericInput(firstName, secondName, pairs), issues)
+            Return Finish(New SpreadsheetPairedNumericInput(firstName, secondName, pairs, header), issues)
         End Function
 
         ''' <summary>Delegates to the 01.03 configurable grouped parser; no competing grouped algorithm.</summary>

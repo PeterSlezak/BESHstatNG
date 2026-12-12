@@ -65,9 +65,26 @@ Namespace Agreement
         Private pSubjectMeanPlotX As Double() = Nothing
         Private pSubjectMeanPlotY As Double() = Nothing
         Private pSubjectLabels As Object() = Nothing
+        Private pFittedIndices As List(Of Integer)
+        Private pRepeatedIndices As List(Of Integer)
+        Private pSubjectMeanIndices As List(Of Integer())
+        Friend Property RecordSourceMembership As Boolean
+
+        Friend Function FittedSourceMembership() As (Observations As Integer(), RepeatedSD As Integer(), SubjectMeans As Integer()())
+            If Not pIsFitted OrElse pFittedIndices Is Nothing Then Throw New InvalidOperationException("Fit source membership was not captured.")
+            Return (pFittedIndices.ToArray(), pRepeatedIndices.ToArray(),
+                pSubjectMeanIndices.Select(Function(indices) DirectCast(indices.Clone(), Integer())).ToArray())
+        End Function
 
         Private pBootstrapRunInfo As ResamplingRunInfo = Nothing
         Private pJackknifeRunInfo As ResamplingRunInfo = Nothing
+
+        Friend ReadOnly Property FittedBootstrapSeed As Integer?
+            Get
+                If Not pIsFitted OrElse pBootstrapRunInfo Is Nothing OrElse pBootstrapRunInfo.SeedUsed = Integer.MinValue Then Return Nothing
+                Return pBootstrapRunInfo.SeedUsed
+            End Get
+        End Property
 
         ''' <summary>
         ''' Initializes a new Bland–Altman agreement-analysis object for two paired numeric variables.
@@ -198,7 +215,10 @@ Namespace Agreement
                     requireSubjectIds = False
             End Select
 
-            Dim filtered = FilterFinitePairsAndSubjects(pReferenceData, pTestData, opts.SubjectIds, requireSubjectIds)
+            pFittedIndices = If(RecordSourceMembership, New List(Of Integer), Nothing)
+            pRepeatedIndices = If(RecordSourceMembership, New List(Of Integer), Nothing)
+            pSubjectMeanIndices = If(RecordSourceMembership, New List(Of Integer()), Nothing)
+            Dim filtered = FilterFinitePairsAndSubjects(pReferenceData, pTestData, opts.SubjectIds, requireSubjectIds, pFittedIndices)
             Dim x As Double() = filtered.Reference
             Dim y As Double() = filtered.Test
             Dim subjectIds As Object() = filtered.SubjectIds
@@ -249,7 +269,7 @@ Namespace Agreement
                         Return Nothing
                     End If
                 Else
-                    Dim repeated = ComputeRepeatedStatistics(subjectIds, plotX, d, opts)
+                    Dim repeated = ComputeRepeatedStatistics(subjectIds, plotX, d, opts, pFittedIndices, pRepeatedIndices, pSubjectMeanIndices)
 
                     If repeated.UseRepeated Then
                         pUsedRepeatedModel = True
@@ -480,6 +500,11 @@ Namespace Agreement
         ''' </remarks> 
         Friend Function GetPlotData() As BlandAltmanPlotData
             If Not pIsFitted OrElse pResult Is Nothing Then Fit()
+            Return GetFittedPlotData()
+        End Function
+
+        Friend Function GetFittedPlotData() As BlandAltmanPlotData
+            If Not pIsFitted OrElse pResult Is Nothing Then Throw New InvalidOperationException("Bland-Altman has not completed.")
 
             Dim mainX As Double() = pResult.PlotX
             Dim mainY As Double() = pResult.PlotY
@@ -551,7 +576,8 @@ Namespace Agreement
         Friend Shared Function FilterFinitePairsAndSubjects(reference As Double(),
                                                     test As Double(),
                                                     subjectIds As Object(),
-                                                    requireSubjectIds As Boolean) As (Reference As Double(), Test As Double(), SubjectIds As Object(), DroppedCount As Integer)
+                                                    requireSubjectIds As Boolean,
+                                                    Optional retainedIndices As List(Of Integer) = Nothing) As (Reference As Double(), Test As Double(), SubjectIds As Object(), DroppedCount As Integer)
             If reference Is Nothing Then CoreServices.Errors.LogAndThrow(New ArgumentNullException(NameOf(reference)))
             If test Is Nothing Then CoreServices.Errors.LogAndThrow(New ArgumentNullException(NameOf(test)))
             If reference.Length <> test.Length Then
@@ -573,6 +599,7 @@ Namespace Agreement
                 End If
 
                 If keep Then
+                    retainedIndices?.Add(i)
                     xr.Add(reference(i))
                     yt.Add(test(i))
                     If sid IsNot Nothing Then
@@ -816,7 +843,10 @@ Namespace Agreement
         Private Shared Function ComputeRepeatedStatistics(subjectIds As Object(),
                                                   plotX As Double(),
                                                   differences As Double(),
-                                                  opts As BlandAltmanOptions) As (UseRepeated As Boolean,
+                                                  opts As BlandAltmanOptions,
+                                                  Optional retainedIndices As List(Of Integer) = Nothing,
+                                                  Optional repeatedIndices As List(Of Integer) = Nothing,
+                                                  Optional plotMembership As List(Of Integer()) = Nothing) As (UseRepeated As Boolean,
                                                                                   WithinSubjectSD As Double,
                                                                                   BetweenSubjectSD As Double,
                                                                                   SubjectCount As Integer,
@@ -830,12 +860,17 @@ Namespace Agreement
                                                                                   Note As String)
 
             Dim groups As New Dictionary(Of String, SubjectAccumulator)(StringComparer.Ordinal)
+            Dim membership As Dictionary(Of SubjectAccumulator, List(Of Integer)) = Nothing
+            If retainedIndices IsNot Nothing Then membership = New Dictionary(Of SubjectAccumulator, List(Of Integer))
             For i As Integer = 0 To subjectIds.Length - 1
                 Dim key As String = Convert.ToString(subjectIds(i), Globalization.CultureInfo.InvariantCulture)
                 If Not groups.ContainsKey(key) Then
-                    groups.Add(key, New SubjectAccumulator(subjectIds(i)))
+                    Dim accumulator As New SubjectAccumulator(subjectIds(i))
+                    groups.Add(key, accumulator)
+                    membership?.Add(accumulator, New List(Of Integer))
                 End If
                 groups(key).Add(plotX(i), differences(i))
+                If membership IsNot Nothing Then membership(groups(key)).Add(retainedIndices(i))
             Next
 
             Dim minPairs As Integer = Math.Max(2, opts.MinPairsPerSubject)
@@ -891,6 +926,7 @@ Namespace Agreement
             Dim sw As Double = Math.Sqrt(ssWithin / dfWithin)
             Dim eligibleMeanDiffs As Double() = eligible.Select(Function(s) s.DifferenceMean).ToArray()
             Dim betweenSubjectSD As Double = If(eligibleMeanDiffs.Length >= 2, StatFunc.stDev(eligibleMeanDiffs), Double.NaN)
+            If membership IsNot Nothing Then repeatedIndices.AddRange(eligible.SelectMany(Function(subject) membership(subject)).OrderBy(Function(index) index))
 
             ' Only materialize subject-mean arrays when the selected plot mode can actually use them.
             If opts.PlotMode = RepeatedBlandAltmanPlotMode.AllObservations Then
@@ -904,6 +940,7 @@ Namespace Agreement
             End If
 
             Dim plotSubjects As List(Of SubjectAccumulator) = displaySubjects
+            If membership IsNot Nothing Then plotMembership.AddRange(plotSubjects.Select(Function(subject) membership(subject).ToArray()))
 
             Dim subjectMeanPlotX As Double() = plotSubjects.Select(Function(s) s.XMean).ToArray()
             Dim subjectMeanPlotY As Double() = plotSubjects.Select(Function(s) s.DifferenceMean).ToArray()

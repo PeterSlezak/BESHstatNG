@@ -17,6 +17,8 @@ Public Class Ui0OneRefeditMulticol
     Private inputContextCheck As System.Action
     Friend Property InputOperationFactory As Func(Of String(), Boolean(), System.Action, WindowsImportOperation)
     Private ReadOnly iccSourceAxes As New System.Runtime.CompilerServices.ConditionalWeakTable(Of MultiGroupsUnpairedData, AgreementInputAxis)
+    Private ReadOnly iccRaggedInputs As New System.Runtime.CompilerServices.ConditionalWeakTable(Of MultiGroupsUnpairedData, PreparedAgreementIcc)
+    Private ReadOnly iccCompleteInputs As New System.Runtime.CompilerServices.ConditionalWeakTable(Of MultiGroupsPairedData, PreparedAgreementIcc)
 
     Private Const KiteChartWidthPoints As Double = 720.0R
     Private Const KiteChartHeightPoints As Double = 440.0R
@@ -202,6 +204,7 @@ Public Class Ui0OneRefeditMulticol
             End If
             out.X = columData.DataDbl()
             out.varNames = columData.varNames
+            If Me.Tag = HelpTopic.IntraclassCorrelationCoefficients Then iccCompleteInputs.Add(out, WindowsPairedInputAdapter.CaptureIcc(columData, out.X, False, operation))
 
             Return out
         Else
@@ -256,6 +259,7 @@ Public Class Ui0OneRefeditMulticol
         Dim varnames(g - 1) As String
         out.varNames = varnames
         iccSourceAxes.Add(out, New AgreementInputAxis(g, columData.varNames, columData.RowIds))
+        iccRaggedInputs.Add(out, WindowsPairedInputAdapter.CaptureIcc(columData, tmp, True, operation))
         Return out
     End Function
 
@@ -484,6 +488,7 @@ Public Class Ui0OneRefeditMulticol
         Dim errText As String = String.Empty
         Dim icc As New Global.BESHStatNG.Core.Agreement.IntraclassCorrelation
         Dim iccNum As ConfidenceIntervalResult = Nothing
+        Dim repeatability As ConfidenceIntervalResult = Nothing
         Dim data1 As MultiGroupsUnpairedData = Nothing
         Dim data2 As MultiGroupsPairedData = Nothing
 
@@ -501,46 +506,57 @@ Public Class Ui0OneRefeditMulticol
         Dim intent As New IccRequestIntent(Me.optICC11.Checked, Me.optICC1k.Checked, Me.optICC21.Checked,
             Me.optICC2k.Checked, Me.optICC31.Checked, Me.optICC3k.Checked, CDbl(Me.spinBtnAlphaICC.Value), Me.ckRepeatabilityCoefficient.Checked)
         Dim axis As AgreementInputAxis = Nothing
+        Dim prepared As PreparedAgreementIcc = Nothing
         If data1 IsNot Nothing Then
             iccSourceAxes.TryGetValue(data1, axis)
+            If iccRaggedInputs.TryGetValue(data1, prepared) Then prepared.VerifyNative(data1.X)
         Else
             Dim evidence = WindowsPairedInputAdapter.GetBlockEvidence(data2)
             axis = If(evidence Is Nothing, New AgreementInputAxis(data2.X.GetLength(0), data2.varNames, Nothing), AgreementInputAxis.FromBlocks(evidence))
+            If iccCompleteInputs.TryGetValue(data2, prepared) Then
+                If Not prepared.Raters.SequenceEqual(data2.varNames, StringComparer.Ordinal) Then Throw New ArgumentException("The native ICC measurement labels changed after import.")
+                prepared.VerifyNative(data2.X)
+            ElseIf evidence IsNot Nothing Then
+                prepared = AgreementIccPreparation.FromComplete(data2.X, data2.varNames, evidence)
+            End If
         End If
         Dim strIccType As String = String.Empty
-        If intent.Choice = IccEstimatorChoice.OneOne Then
+        Dim captured As AgreementPreparedReport = Nothing
+        If prepared IsNot Nothing Then
+            captured = AgreementExecution.Icc(prepared, intent)
+        ElseIf intent.Choice = IccEstimatorChoice.OneOne Then
             iccNum = icc.ICC11(data1.X, intent.Alpha)
-            If intent.Repeatability Then icc.RepeatabilityCoefficient_OneWay(data1.X, False, intent.Alpha)
+            If intent.Repeatability Then repeatability = icc.RepeatabilityCoefficient_OneWay(data1.X, False, intent.Alpha)
             strIccType = intent.Label(0)
 
         ElseIf intent.Choice = IccEstimatorChoice.OneAverage Then
             iccNum = icc.ICC1k(data1.X, intent.Alpha)
-            If intent.Repeatability Then icc.RepeatabilityCoefficient_OneWay(data1.X, True, intent.Alpha)
+            If intent.Repeatability Then repeatability = icc.RepeatabilityCoefficient_OneWay(data1.X, True, intent.Alpha)
             strIccType = intent.Label(0)
 
         ElseIf intent.Choice = IccEstimatorChoice.TwoOne Then
             iccNum = icc.ICC21(data2.X, intent.Alpha)
-            If intent.Repeatability Then icc.RepeatabilityCoefficient_TwoWay(data2.X, True, False, intent.Alpha)
+            If intent.Repeatability Then repeatability = icc.RepeatabilityCoefficient_TwoWay(data2.X, True, False, intent.Alpha)
             strIccType = intent.Label(0)
 
         ElseIf intent.Choice = IccEstimatorChoice.TwoAverage Then
             iccNum = icc.ICC2k(data2.X, intent.Alpha)
-            If intent.Repeatability Then icc.RepeatabilityCoefficient_TwoWay(data2.X, True, True, intent.Alpha)
+            If intent.Repeatability Then repeatability = icc.RepeatabilityCoefficient_TwoWay(data2.X, True, True, intent.Alpha)
             strIccType = intent.Label(data2.X.GetLength(1))
 
         ElseIf intent.Choice = IccEstimatorChoice.ThreeOne Then
             iccNum = icc.ICC31(data2.X, intent.Alpha)
-            If intent.Repeatability Then icc.RepeatabilityCoefficient_TwoWay(data2.X, False, False, intent.Alpha)
+            If intent.Repeatability Then repeatability = icc.RepeatabilityCoefficient_TwoWay(data2.X, False, False, intent.Alpha)
             strIccType = intent.Label(0)
 
         ElseIf intent.Choice = IccEstimatorChoice.ThreeAverage Then
             iccNum = icc.ICC3k(data2.X, intent.Alpha)
-            If intent.Repeatability Then icc.RepeatabilityCoefficient_TwoWay(data2.X, False, True, intent.Alpha)
+            If intent.Repeatability Then repeatability = icc.RepeatabilityCoefficient_TwoWay(data2.X, False, True, intent.Alpha)
             strIccType = intent.Label(data2.X.GetLength(1))
 
         End If
 
-        Dim presentation As New AgreementReportPlan(AgreementMethod.Icc, icc.wrapResults(iccNum, strIccType), axis)
+        Dim presentation As New AgreementReportPlan(AgreementMethod.Icc, If(captured Is Nothing, icc.wrapResults(iccNum, strIccType), captured.TablesForWriter()), axis)
         Dim res = presentation.TablesForWriter()
 
         'Dump outputs

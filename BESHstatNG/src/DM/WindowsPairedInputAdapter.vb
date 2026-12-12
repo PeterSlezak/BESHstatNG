@@ -6,6 +6,7 @@ Imports System.Collections.Generic
 Imports System.Globalization
 Imports System.Linq
 Imports BESHStatNG.Excel.Common
+Imports BESHStatNG.Core.DataManagement
 
 ''' <summary>Pure adapter after Windows acquisition. No active application, controls or writes.</summary>
 Public NotInheritable Class WindowsPairedInputAdapter
@@ -22,6 +23,197 @@ Public NotInheritable Class WindowsPairedInputAdapter
     End Class
     Private Sub New()
     End Sub
+
+    Friend Shared Function CaptureAgreement(imported As DataObj, values As Object(,),
+                                           Optional operation As WindowsImportOperation = Nothing) As LegacyAgreementCapture
+        Dim frame = AgreementFrame(imported)
+        operation?.VerifyAgreementRole(0, imported, frame)
+        Dim expected = VerifyAgreementImport(imported, frame)
+        Dim evaluated = ArrayUtilities.Array2objArray(expected.DataDbl)
+        VerifyAgreementMatrix(values, evaluated)
+        Return New LegacyAgreementCapture(frame, expected.RowIds, expected.varNames, evaluated, evaluated,
+            New AgreementPairRoles(0, 1), True, False, operation?.AgreementIdentity)
+    End Function
+
+    Friend Shared Function CaptureMixedAgreement(imported As DataObj, values As Object(,), keyed As Boolean, categorical As Boolean,
+                                                header As Boolean, operation As WindowsImportOperation) As LegacyAgreementCapture
+        Dim frame = AgreementFrame(imported)
+        Dim characterColumns = If(keyed OrElse categorical, 1, -1)
+        Dim skipRows = If(header, 1, 0)
+        operation.VerifyAgreementRole(0, imported, frame, characterColumns, skipRows)
+        Dim expected = VerifyAgreementImport(imported, frame, characterColumns, skipRows, categorical AndAlso Not header)
+        VerifyAgreementMatrix(values, expected.FinalData)
+        Dim roles = If(keyed, New AgreementPairRoles(1, 2, 0), New AgreementPairRoles(0, 1))
+        Dim evaluated = DirectCast(expected.FinalData.Clone(), Object(,))
+        If Not categorical Then
+            For Each column In {roles.ReferenceColumn, roles.TestColumn}
+                Dim converted = ArrayUtilities.Array2dblArray(ArrayUtilities.GetColumn(expected.FinalData, column))
+                For row = 0 To converted.Length - 1
+                    evaluated(row, column) = converted(row)
+                Next
+            Next
+        End If
+        Return New LegacyAgreementCapture(frame, expected.RowIds, expected.varNames, expected.FinalData, evaluated,
+            roles, Not categorical, header, operation.AgreementIdentity)
+    End Function
+
+    ' Replay the original DataObj projection on the independently verified physical table.
+    ' This preserves culture conversion, the actual header skip, ragged column slots and native bit patterns.
+    Private Shared Function VerifyAgreementImport(imported As DataObj, frame As SpreadsheetTransportFrame,
+                                                 Optional characterColumns As Integer = -1, Optional skipRows As Integer = 0,
+                                                 Optional defaultCategoricalNames As Boolean = False) As DataObj
+        If frame Is Nothing Then Return imported
+        Dim expected As New DataObj With {.bAllowMissing = imported.AllowMissing}
+        expected.LoadCoreDataTable(imported.CoreTable, characterColumns, skipRows, cloneTable:=False)
+        If defaultCategoricalNames Then expected.varNames = {"Group 1", "Group 2"}
+        If imported.RowIds Is Nothing OrElse Not imported.RowIds.SequenceEqual(expected.RowIds) OrElse
+           imported.varNames Is Nothing OrElse Not imported.varNames.SequenceEqual(expected.varNames, StringComparer.Ordinal) Then
+            Throw New ArgumentException("The native agreement input changed its imported rows or variable names.")
+        End If
+        VerifyAgreementMatrix(imported.FinalData, expected.FinalData)
+        Return expected
+    End Function
+
+    Private Shared Sub VerifyAgreementMatrix(actual As Object(,), expected As Object(,))
+        If actual Is Nothing OrElse expected Is Nothing OrElse actual.GetLength(0) <> expected.GetLength(0) OrElse
+           actual.GetLength(1) <> expected.GetLength(1) Then Throw ChangedAgreementMatrix()
+        For row = 0 To actual.GetLength(0) - 1
+            For column = 0 To actual.GetLength(1) - 1
+                If Not LegacyAgreementCapture.SamePrimitive(actual(row, column), expected(row, column)) Then Throw ChangedAgreementMatrix()
+            Next
+        Next
+    End Sub
+
+    Private Shared Function ChangedAgreementMatrix() As ArgumentException
+        Return New ArgumentException("The evaluated agreement values do not match the imported measurement slots.")
+    End Function
+
+    Private Shared Function AgreementFrame(imported As DataObj) As SpreadsheetTransportFrame
+        Dim table = imported.CoreTable
+        Dim physical = ExcelDnaDataImporter.GetPhysicalImportEvidence(table)
+        Dim frame As SpreadsheetTransportFrame = Nothing
+        If physical IsNot Nothing Then
+            If Not physical.Success Then Throw New SpreadsheetInputValidationException(physical.Validation)
+            frame = physical.Data
+            Dim culture = CultureInfo.CurrentCulture
+            Dim expected = frame.ToCoreDataTable(ExcelDnaDataImporter.PhysicalColumnNames(frame), New SpreadsheetCellPolicyOptions With {
+                .Errors = SpreadsheetErrorPolicy.TreatAsMissing, .MissingText = SpreadsheetMissingTextPolicy.BlankOrWhitespaceText,
+                .NumericText = If(culture.Equals(CultureInfo.InvariantCulture), SpreadsheetNumericTextPolicy.Invariant, SpreadsheetNumericTextPolicy.ExplicitCulture),
+                .NumericCultureName = culture.Name})
+            If table.RowIds Is Nothing OrElse Not table.RowIds.SequenceEqual(expected.RowIds) OrElse table.ColumnNames Is Nothing OrElse
+               Not table.ColumnNames.SequenceEqual(expected.ColumnNames, StringComparer.Ordinal) OrElse table.RowCount <> expected.RowCount OrElse
+               table.ColumnCount <> expected.ColumnCount OrElse table.FirstSourceRow <> expected.FirstSourceRow OrElse
+               table.FirstSourceColumn <> expected.FirstSourceColumn OrElse table.SourceInfo Is Nothing OrElse
+               table.SourceInfo.SheetName <> expected.SourceInfo.SheetName OrElse table.NumericMatrix Is Nothing OrElse
+               table.NumericMatrix.GetLength(0) <> expected.RowCount OrElse table.NumericMatrix.GetLength(1) <> expected.ColumnCount Then
+                Throw New ArgumentException("The imported agreement range disagrees with its physical source map.")
+            End If
+            For row = 0 To expected.RowCount - 1
+                For column = 0 To expected.ColumnCount - 1
+                    Dim actualValue = table.ObjectMatrix(row, column), expectedValue = expected.ObjectMatrix(row, column)
+                    If Not LegacyAgreementCapture.SamePrimitive(actualValue, expectedValue) OrElse
+                       BitConverter.DoubleToInt64Bits(table.NumericMatrix(row, column)) <> BitConverter.DoubleToInt64Bits(expected.NumericMatrix(row, column)) Then
+                        Throw New ArgumentException("The native agreement input changed after physical acquisition.")
+                    End If
+                Next
+            Next
+        End If
+        Return frame
+    End Function
+
+    Friend Shared Function CaptureIcc(imported As DataObj, values As Double(,), oneWay As Boolean,
+                                     Optional operation As WindowsImportOperation = Nothing) As PreparedAgreementIcc
+        Dim frame = AgreementFrame(imported)
+        operation?.VerifyAgreementRole(0, imported, frame)
+        Dim expected = VerifyAgreementImport(imported, frame)
+        If oneWay <> expected.AllowMissing Then Throw New ArgumentException("The known native ICC admission policy does not match the selected design.")
+        VerifyAgreementMatrix(ArrayUtilities.Array2objArray(values), ArrayUtilities.Array2objArray(expected.DataDbl))
+        Dim raw = If(frame Is Nothing, Nothing, frame.Data)
+        Dim selected = expected.RowIds
+        Dim table = expected.CoreTable
+        If selected Is Nothing OrElse selected.Length <> values.GetLength(0) OrElse
+           selected.Any(Function(row) row < 1) OrElse selected.Distinct().Count() <> selected.Length Then
+            Throw New ArgumentException("The native ICC subject rows disagree with the source capture.")
+        End If
+        Dim sourceColumns = If(table Is Nothing, values.GetLength(1), table.ColumnCount)
+        Dim originalColumns = Enumerable.Range(0, sourceColumns).Where(Function(column) Not oneWay OrElse
+            selected.Any(Function(row) expected.RawData(row, column) IsNot Nothing)).ToArray()
+        If originalColumns.Length <> values.GetLength(1) OrElse expected.varNames.Length <> originalColumns.Length Then
+            Throw New ArgumentException("The native ICC measurement columns disagree with the source capture.")
+        End If
+        Dim columnLookup = originalColumns.Select(Function(column, index) (column, index)).ToDictionary(Function(p) p.column, Function(p) p.index)
+        Dim selectedLookup = selected.Select(Function(row, index) (row, index)).ToDictionary(Function(p) p.row, Function(p) p.index)
+        Dim sourceRows = If(frame Is Nothing, selected, frame.RowIds.ToArray())
+        Dim records As New List(Of AgreementIccSubject)
+        Dim admitted = 0
+        For row = 0 To sourceRows.Length - 1
+            Dim capturedIndex As Integer
+            Dim included = selectedLookup.TryGetValue(sourceRows(row), capturedIndex)
+            If included AndAlso capturedIndex <> admitted Then Throw New ArgumentException("The native ICC subject order changed.")
+            Dim measurements As New List(Of AgreementCell)
+            For column = 0 To sourceColumns - 1
+                Dim compactColumn As Integer
+                Dim value As Object = Nothing
+                If included AndAlso columnLookup.TryGetValue(column, compactColumn) AndAlso Not Double.IsNaN(values(capturedIndex, compactColumn)) Then
+                    value = values(capturedIndex, compactColumn)
+                End If
+                measurements.Add(If(frame Is Nothing, New AgreementCell(Nothing, Nothing, value),
+                    AgreementPairPreparation.SourceCell(frame, raw, row, column, value)))
+            Next
+            records.Add(New AgreementIccSubject(row + 1, Nothing, measurements, included, sourceRows(row)))
+            If included Then admitted += 1
+        Next
+        If admitted <> selected.Length Then Throw New ArgumentException("A native ICC subject is outside the physical capture.")
+        Dim labels = If(table Is Nothing, expected.varNames, table.ColumnNames)
+        Return New PreparedAgreementIcc(frame, oneWay, labels, records, New SpreadsheetValidationReport(Array.Empty(Of SpreadsheetValidationIssue)()),
+            Array.Empty(Of SpreadsheetValidationIssue)())
+    End Function
+
+    Friend Shared Function CaptureAgreementAuxiliary(operation As WindowsImportOperation, isReference As Boolean,
+                                                    pairs As PreparedAgreementPairs) As LegacyAgreementStandardDeviations
+        pairs.VerifyNativeOperation(operation?.AgreementIdentity)
+        Dim roleIndex = If(isReference, 1, 2)
+        Dim imported As New DataObj
+        operation.ImportInto(roleIndex, imported)
+        Dim frame = AgreementFrame(imported)
+        operation.VerifyAgreementRole(roleIndex, imported, frame)
+        Dim expected = VerifyAgreementImport(imported, frame)
+        Dim rows = pairs.Pairs.Select(Function(pair) pair.LegacyWorksheetRow).ToArray()
+        Dim values = SelectStandardDeviationRows(expected, rows, If(isReference, "SDx", "SDy"))
+        Dim raw = If(frame Is Nothing, Nothing, frame.Data)
+        Dim positions = If(frame Is Nothing, Nothing, frame.RowIds.Select(Function(row, index) (row, index)).ToDictionary(Function(p) p.row, Function(p) p.index))
+        Dim cells(values.Length - 1) As AgreementCell
+        For index = 0 To cells.Length - 1
+            If Double.IsNaN(values(index)) OrElse Double.IsInfinity(values(index)) OrElse values(index) <= 0.0R Then
+                Throw New ArgumentException("Each admitted pair requires a finite positive pointwise SD.")
+            End If
+            Dim capturedIndex As Integer
+            If positions Is Nothing Then
+                cells(index) = New AgreementCell(Nothing, Nothing, values(index))
+            ElseIf positions.TryGetValue(rows(index), capturedIndex) Then
+                cells(index) = AgreementPairPreparation.SourceCell(frame, raw, capturedIndex, 0, values(index))
+            Else
+                Throw New ArgumentException("The pointwise SD row is outside the physical capture.")
+            End If
+        Next
+        Return New LegacyAgreementStandardDeviations(operation.AgreementIdentity, isReference, rows, cells)
+    End Function
+
+    Friend Shared Function SelectStandardDeviationRows(imported As DataObj, expectedRows As Integer(), label As String) As Double()
+        If imported Is Nothing OrElse imported.bZeroValid OrElse imported.nCols <> 1 OrElse imported.RowIds Is Nothing OrElse expectedRows Is Nothing OrElse expectedRows.Length = 0 Then Throw New ArgumentException("The " & label & " range must contain one numeric column aligned with the X/Y worksheet rows.")
+        Dim positions As New Dictionary(Of Integer, Integer)
+        For index = 0 To imported.RowIds.Length - 1
+            positions.Add(imported.RowIds(index), index)
+        Next
+        Dim result(expectedRows.Length - 1) As Double
+        Dim values = imported.DataDbl
+        For index = 0 To expectedRows.Length - 1
+            Dim position As Integer
+            If Not positions.TryGetValue(expectedRows(index), position) Then Throw New ArgumentException("The " & label & " range has no valid value on paired worksheet row " & expectedRows(index).ToString(CultureInfo.InvariantCulture) & ".")
+            result(index) = values(position, 0)
+        Next
+        Return result
+    End Function
 
     ''' <summary>Preserve legacy importer conversion, including text numeric culture and whole-row dropping.
     ''' Physical columns are unknown: joined acquisition does not supply trustworthy per-column coordinates.</summary>

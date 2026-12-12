@@ -147,6 +147,7 @@ Namespace Agreement
             Private groups As Object() = Nothing
             Private pInterceptCI As New ConfidenceIntervalResult
             Private pSlopeCI As New ConfidenceIntervalResult
+            Private pCompletedFit As CompletedFit
             Private pVarX As String
             Private pVarY As String
             Private pVarGrp As String = String.Empty
@@ -203,31 +204,39 @@ Namespace Agreement
             End Sub
 
             Public Function wrapResults() As List(Of ResultTable)
+                Return BuildTables(Me.pVarX, Me.pVarY, Me.x.Length, Me.pInterceptCI, Me.pSlopeCI,
+                    Me.groups IsNot Nothing, Me.pVarGrp, Me.pNoGroups, Me.pMinGroupSize, Me.pMaxGroupSize, Me.pMeanGroupSize)
+            End Function
+
+            Private Shared Function BuildTables(referenceName As String, testName As String, sampleSize As Integer,
+                                                intercept As ConfidenceIntervalResult, slope As ConfidenceIntervalResult,
+                                                showGroups As Boolean, groupName As String, groupCount As Integer,
+                                                minimumGroupSize As Integer, maximumGroupSize As Integer, meanGroupSize As Double) As List(Of ResultTable)
                 Dim out = New List(Of ResultTable)
                 Dim t = New ResultTable
-                t.SetBody({{"Test method", Me.pVarY},
-                           {"Reference method", Me.pVarX},
-                           {"Sample size", Me.x.Length}})
+                t.SetBody({{"Test method", testName},
+                           {"Reference method", referenceName},
+                           {"Sample size", sampleSize}})
                 t.AddTitle("Method Comparison Regression")
                 out.Add(t)
 
 
                 t = New ResultTable
                 t.AddTitle("Passing-Bablok")
-                t.SetBody({{Me.pSlopeCI.Estimate, Me.pSlopeCI.strConfidenceInterval(CIformat.LL_to_UL), "Proportional differences"},
-                           {Me.pInterceptCI.Estimate, Me.pInterceptCI.strConfidenceInterval(CIformat.LL_to_UL), "Systematic differences"}})
+                t.SetBody({{slope.Estimate, slope.strConfidenceInterval(CIformat.LL_to_UL), "Proportional differences"},
+                           {intercept.Estimate, intercept.strConfidenceInterval(CIformat.LL_to_UL), "Systematic differences"}})
                 t.AddHeaderLeftRow({"Slope", "Intercept"})
-                t.AddHeaderTopRow({"Estimate", Me.pSlopeCI.CIlabel, "Meaning"})
-                If Me.groups IsNot Nothing Then t.AddFootnote($"Group var = {Me.pVarGrp}")
+                t.AddHeaderTopRow({"Estimate", slope.CIlabel, "Meaning"})
+                If showGroups Then t.AddFootnote($"Group var = {groupName}")
                 out.Add(t)
 
-                If Me.groups IsNot Nothing Then
+                If showGroups Then
                     t = New ResultTable
                     t.AddTitle("Groups Information")
-                    t.SetBody({{"Number of Groups", Me.pNoGroups},
-                               {"Min Group Size", Me.pMinGroupSize},
-                               {"Max Group Size", Me.pMaxGroupSize},
-                               {"Mean Group Size", Me.pMeanGroupSize}})
+                    t.SetBody({{"Number of Groups", groupCount},
+                               {"Min Group Size", minimumGroupSize},
+                               {"Max Group Size", maximumGroupSize},
+                               {"Mean Group Size", meanGroupSize}})
                     out.Add(t)
                 End If
 
@@ -260,7 +269,10 @@ Namespace Agreement
             ''' </list>
             ''' </remarks>
             Public Function PassingBablokCI() As (InterceptCI As ConfidenceIntervalResult, SlopeCI As ConfidenceIntervalResult)
-
+                pCompletedFit = Nothing
+                Dim x = DirectCast(Me.x.Clone(), Double())
+                Dim y = DirectCast(Me.y.Clone(), Double())
+                Dim fitAlpha = Me.alpha
                 Dim slopes As List(Of Double) = BuildSlopes(x, y, groups:=Nothing, useGroups:=False)
                 If slopes Is Nothing OrElse slopes.Count = 0 Then Throw New InvalidOperationException("No valid pairwise slopes could be computed.")
 
@@ -292,7 +304,7 @@ Namespace Agreement
                 Dim a As Double = MedianOfResiduals(y, x, b)
 
                 ' w = z_{1 - alpha/2}
-                Dim q As Double = 1.0 - (alpha / 2.0)
+                Dim q As Double = 1.0 - (fitAlpha / 2.0)
                 Dim w As Double = Global.BESHStatNG.Core.distributions.NormSInv(q)
 
                 ' sigma = sqrt(n(n-1)(2n+5)/18)
@@ -322,16 +334,17 @@ Namespace Agreement
 
                 Me.pInterceptCI = New ConfidenceIntervalResult With {
                     .Estimate = a,
-                    .alpha = Me.alpha,
+                    .alpha = fitAlpha,
                     .LowerLimit = aL,
                     .UpperLimit = aU}
 
                 Me.pSlopeCI = New ConfidenceIntervalResult With {
                     .Estimate = b,
-                    .alpha = Me.alpha,
+                    .alpha = fitAlpha,
                     .LowerLimit = bL,
                     .UpperLimit = bU}
 
+                pCompletedFit = New CompletedFit(x, y, pVarX, pVarY, Nothing, Nothing, pInterceptCI, pSlopeCI)
                 Return (Me.pInterceptCI, Me.pSlopeCI)
             End Function
 
@@ -369,8 +382,13 @@ Namespace Agreement
             ''' </para>
             ''' </remarks>
             Public Function GroupedBlockPassingBablok() As (InterceptCI As ConfidenceIntervalResult, SlopeCI As ConfidenceIntervalResult)
+                pCompletedFit = Nothing
 
-                If groups Is Nothing Then Throw New ArgumentNullException(NameOf(groups))
+                If Me.groups Is Nothing Then Throw New ArgumentNullException(NameOf(Me.groups))
+                Dim x = DirectCast(Me.x.Clone(), Double())
+                Dim y = DirectCast(Me.y.Clone(), Double())
+                Dim groups = DirectCast(Me.groups.Clone(), Object())
+                Dim fitAlpha = Me.alpha
                 Dim slopes As List(Of Double) = BuildSlopes(x, y, groups, useGroups:=True)
                 If slopes.Count = 0 Then Throw New InvalidOperationException("No valid cross-group pairwise slopes could be computed.")
 
@@ -396,7 +414,7 @@ Namespace Agreement
 
                 Dim a As Double = MedianOfResiduals(y, x, b)
 
-                Dim q As Double = 1.0 - (alpha / 2.0)
+                Dim q As Double = 1.0 - (fitAlpha / 2.0)
                 Dim w As Double = Global.BESHStatNG.Core.distributions.NormSInv(q)
 
                 ' --- Grouped (Block) Passing–Bablok: variance correction for C~ (conservative) ---
@@ -442,34 +460,113 @@ Namespace Agreement
 
                 Me.pInterceptCI = New ConfidenceIntervalResult With {
                     .Estimate = a,
-                    .alpha = Me.alpha,
+                    .alpha = fitAlpha,
                     .LowerLimit = aL,
                     .UpperLimit = aU}
 
                 Me.pSlopeCI = New ConfidenceIntervalResult With {
                     .Estimate = b,
-                    .alpha = Me.alpha,
+                    .alpha = fitAlpha,
                     .LowerLimit = bL,
                     .UpperLimit = bU}
 
+                pCompletedFit = New CompletedFit(x, y, pVarX, pVarY, groups, pVarGrp, pInterceptCI, pSlopeCI, groupCounts)
                 Return (Me.pInterceptCI, Me.pSlopeCI)
             End Function
 
             Friend Function GetPlotData() As PassingBablokPlotData
                 If Me.pInterceptCI Is Nothing OrElse Me.pSlopeCI Is Nothing Then Me.PassingBablokCI()
+                Return CopyPlotData()
+            End Function
 
+            Friend Function GetCompletedFit() As CompletedFit
+                Dim completed = pCompletedFit
+                If completed Is Nothing Then Throw New InvalidOperationException("Passing-Bablok has not completed.")
+                Return completed
+            End Function
+
+            Private Function CopyPlotData() As PassingBablokPlotData
+                Return BuildPlotData(Me.x, Me.y, Me.pVarX, Me.pVarY, Me.pInterceptCI.Estimate, Me.pSlopeCI.Estimate)
+            End Function
+
+            Private Shared Function BuildPlotData(x As Double(), y As Double(), referenceName As String, testName As String,
+                                                  intercept As Double, slope As Double) As PassingBablokPlotData
                 Return New PassingBablokPlotData With {
-                    .XValues = DirectCast(Me.x.Clone(), Double()),
-                    .YValues = DirectCast(Me.y.Clone(), Double()),
-                    .XName = Me.pVarX,
-                    .YName = Me.pVarY,
+                    .XValues = DirectCast(x.Clone(), Double()),
+                    .YValues = DirectCast(y.Clone(), Double()),
+                    .XName = referenceName,
+                    .YName = testName,
                     .Title = "Passing-Bablok Regression",
-                    .MinX = Me.x.Min(),
-                    .MaxX = Me.x.Max(),
-                    .Intercept = Me.pInterceptCI.Estimate,
-                    .Slope = Me.pSlopeCI.Estimate
+                    .MinX = x.Min(),
+                    .MaxX = x.Max(),
+                    .Intercept = intercept,
+                    .Slope = slope
                 }
             End Function
+
+            ' These inputs are copied before fitting. Only the detached completion is used by new report consumers.
+            Friend NotInheritable Class CompletedFit
+                Private ReadOnly x As Double()
+                Private ReadOnly y As Double()
+                Private ReadOnly referenceName As String
+                Private ReadOnly testName As String
+                Private ReadOnly groups As Object()
+                Private ReadOnly groupName As String
+                Private ReadOnly groupSizes As Integer()
+                Private ReadOnly intercept As ConfidenceIntervalResult
+                Private ReadOnly slope As ConfidenceIntervalResult
+
+                Friend Sub New(x As Double(), y As Double(), referenceName As String, testName As String, groups As Object(),
+                               groupName As String, intercept As ConfidenceIntervalResult, slope As ConfidenceIntervalResult,
+                               Optional groupSizes As Integer() = Nothing)
+                    Me.x = x
+                    Me.y = y
+                    Me.referenceName = referenceName
+                    Me.testName = testName
+                    Me.groups = groups
+                    Me.groupName = groupName
+                    Me.groupSizes = groupSizes
+                    Me.intercept = CopyInterval(intercept)
+                    Me.slope = CopyInterval(slope)
+                    Alpha = slope.alpha
+                End Sub
+
+                Friend ReadOnly Property Alpha As Double
+                Friend ReadOnly Property GroupLabel As String
+                    Get
+                        Return groupName
+                    End Get
+                End Property
+                Friend ReadOnly Property Grouped As Boolean
+                    Get
+                        Return groups IsNot Nothing
+                    End Get
+                End Property
+
+                Friend Function CopyGroupKeys() As Object()
+                    Return If(groups Is Nothing, Nothing, DirectCast(groups.Clone(), Object()))
+                End Function
+
+                Friend Function CopyIntervals() As (InterceptCI As ConfidenceIntervalResult, SlopeCI As ConfidenceIntervalResult)
+                    Return (CopyInterval(intercept), CopyInterval(slope))
+                End Function
+
+                Friend Function PlotData() As PassingBablokPlotData
+                    Return BuildPlotData(x, y, referenceName, testName, intercept.Estimate, slope.Estimate)
+                End Function
+
+                Friend Function Tables() As List(Of ResultTable)
+                    Dim ci = CopyIntervals()
+                    Return BuildTables(referenceName, testName, x.Length, ci.InterceptCI, ci.SlopeCI,
+                        Grouped, groupName, If(Grouped, groupSizes.Length, 0), If(Grouped, groupSizes.Min(), 0),
+                        If(Grouped, groupSizes.Max(), 0), If(Grouped, groupSizes.Average(), 0.0))
+                End Function
+
+                Private Shared Function CopyInterval(value As ConfidenceIntervalResult) As ConfidenceIntervalResult
+                    Return New ConfidenceIntervalResult With {.Estimate = value.Estimate, .LowerLimit = value.LowerLimit,
+                        .UpperLimit = value.UpperLimit, .StdErr = value.StdErr, .alpha = value.alpha}
+                End Function
+            End Class
 
             ' ----------------------------
             ' Helpers (internal)

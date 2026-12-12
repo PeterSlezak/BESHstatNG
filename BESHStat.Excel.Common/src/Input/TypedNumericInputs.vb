@@ -105,6 +105,10 @@ Imports System.Collections.ObjectModel
         Private ReadOnly _pairs As ReadOnlyCollection(Of SpreadsheetNumericPair)
 
         Public Sub New(firstName As String, secondName As String, pairs As IEnumerable(Of SpreadsheetNumericPair))
+            Me.New(firstName, secondName, pairs, Nothing)
+        End Sub
+
+        Friend Sub New(firstName As String, secondName As String, pairs As IEnumerable(Of SpreadsheetNumericPair), hasHeader As Boolean?)
             If pairs Is Nothing Then Throw New ArgumentNullException(NameOf(pairs))
             Dim copied As New List(Of SpreadsheetNumericPair)()
             For Each item As SpreadsheetNumericPair In pairs
@@ -113,11 +117,13 @@ Imports System.Collections.ObjectModel
             Next
             Me.FirstName = If(firstName, String.Empty)
             Me.SecondName = If(secondName, String.Empty)
+            Me.HasHeader = hasHeader
             _pairs = copied.AsReadOnly()
         End Sub
 
         Public ReadOnly Property FirstName As String
         Public ReadOnly Property SecondName As String
+        Friend ReadOnly Property HasHeader As Boolean?
         Public ReadOnly Property Pairs As IReadOnlyList(Of SpreadsheetNumericPair)
             Get
                 Return _pairs

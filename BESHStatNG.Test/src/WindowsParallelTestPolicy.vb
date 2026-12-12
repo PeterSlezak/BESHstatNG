@@ -190,6 +190,10 @@ Partial Public Class AgreementPlanningTests
 End Class
 
 <DoNotParallelize>
+Partial Public Class AgreementProtocolTests
+End Class
+
+<DoNotParallelize>
 Partial Public Class AgreementWorkflowAdapterTests
 End Class
 

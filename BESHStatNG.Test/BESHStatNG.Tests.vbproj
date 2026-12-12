@@ -219,6 +219,9 @@
     <Compile Include="..\BESHStat.Excel.Common.Tests\src\GeeWorkflowBaselines.vb">
       <Link>src\GeeWorkflowBaselines.vb</Link>
     </Compile>
+    <Compile Include="..\BESHStat.Excel.Common.Tests\src\AgreementProtocolTests.vb">
+      <Link>PortableCommon\AgreementProtocolTests.vb</Link>
+    </Compile>
     <Compile Include="..\BESHStat.Excel.Common.Tests\src\GeeWorkflowPolicyTests.vb">
       <Link>src\GeeWorkflowPolicyTests.vb</Link>
     </Compile>

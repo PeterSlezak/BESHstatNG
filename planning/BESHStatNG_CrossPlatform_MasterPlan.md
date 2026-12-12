@@ -1358,3 +1358,21 @@ This status is software implementation/review readiness only, not owner acceptan
 ### 12 December 2026 — Office usability verification correction, owner review pending
 
 The owner approved restoring the two categorical test links in the standard Legacy project and isolating the repository-resolver test fixtures from real checkout ancestors. The Office usability correction remains separate from the numbered roadmap. Accepted progress is 6/31 Phase 05, 132/239 overall and 86/88 verified Phase 04A. The private correction report carries the standard managed census and retained qualifications. Owner integration will preserve the later main planning and GEE changes.
+
+
+### 05.07 agreement protocol review pending — 2026-12-12
+
+05.07 is IMPLEMENTED/REVIEW_PENDING on the isolated branch from integrated main `ced13e92e1e7ac0dab335e84bae8cdd79c78662d`. The Common foundation prepares ordered agreement inputs and captures the existing owners’ reports and neutral plot series. Native charts use the prepared geometry with the existing table-first workflow. Office provides read-only engineering preparation over its checked capture and effective observation policy. Its five public analyses and ten handlers remain in place.
+
+The authenticated entry census reconciled 72 GEE outcome changes from separately integrated owner work. The definitive 05.07 population has 29,864 managed executions, 29,803 passes and 61 retained failures. The 23 added identities pass. The later GEE and parallel-test commits on main are recorded separately and fall outside this census. Native Excel-DNA, live Office and browser WASM are NOT_RUN. Mac is UNOBSERVED.
+
+Accepted progress remains 6/31 in Phase 05, 132/239 overall (55.2%), and 86/88 verified for closed Phase 04A. Projected after owner acceptance and integration, 05.07 would bring progress to 7/31 (22.6%) and 133/239 (55.6%). No completion tick or subsequent batch starts here.
+
+
+### 05.07 agreement-binding correction review pending · 2026-12-12
+
+The bounded correction on 05.07 ties native agreement role values, pointwise Deming SDs and retained origins to the actual import. Passing–Bablok preparation binds the intervals, coefficient tables and geometry to one completed fit. The existing scientific conventions, Office controls and transport qualifications are retained. The owner’s later GEE and parallel-test changes are outside the isolated census.
+
+The corrected isolated managed census recorded 29,885 executions, 29,824 passes and 61 retained failures. The correction added 21 passing executions. Native Excel-DNA, live Office and browser WASM are NOT_RUN. Mac is UNOBSERVED.
+
+Accepted progress remains 6/31 in Phase 05, 132/239 overall (55.2%) and 86/88 verified for closed Phase 04A. 05.07 remains IMPLEMENTED/REVIEW_PENDING.

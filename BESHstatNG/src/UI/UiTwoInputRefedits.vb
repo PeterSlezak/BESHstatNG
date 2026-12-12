@@ -17,6 +17,7 @@ Public Class UiTwoInputRefedits
     Friend Property InputOperationFactory As Func(Of String(), Boolean(), Boolean, WindowsImportOperation)
     Private pairedPlotRunning As Boolean
     Private ReadOnly agreementSourceRows As New System.Runtime.CompilerServices.ConditionalWeakTable(Of TwoGroupsPairedData, Integer())
+    Private ReadOnly agreementCaptures As New System.Runtime.CompilerServices.ConditionalWeakTable(Of TwoGroupsPairedData, LegacyAgreementCapture)
 
 
     Sub New(analysis As String, tagn As Integer)
@@ -127,7 +128,17 @@ Public Class UiTwoInputRefedits
         If columData.RowIds IsNot Nothing Then
             agreementSourceRows.Add(out, CType(columData.RowIds.Clone(), Integer()))
         End If
+        If out.X IsNot Nothing AndAlso (Me.Tag = HelpTopic.DemingRegression OrElse Me.Tag = HelpTopic.LinsCCC) Then
+            agreementCaptures.Add(out, WindowsPairedInputAdapter.CaptureAgreement(columData, ArrayUtilities.Array2objArray(out.X), acquisition))
+        End If
         Return out
+    End Function
+
+    Private Function BindNumericAgreement(data As TwoGroupsPairedData, first As Double(), second As Double()) As PreparedAgreementPairs
+        Dim capture As LegacyAgreementCapture = Nothing
+        If Not agreementCaptures.TryGetValue(data, capture) Then Return Nothing
+        Return capture.Bind(ArrayUtilities.Array2objArray(data.X), {data.name1, data.name2}, New AgreementPairRoles(0, 1), True,
+            first.Select(Function(value) CObj(value)).ToArray(), second.Select(Function(value) CObj(value)).ToArray())
     End Function
 
     Private Function SelectedInputWorkbookName() As String
@@ -152,7 +163,8 @@ Public Class UiTwoInputRefedits
         Return ExcelDnaDataImporter.PrepareImports(references, physical, Me.RefEdit1.ExcelWorkBook, aligned, verify)
     End Function
 
-    Friend Function getPairedCategoricalData(ByRef strErr As String, ByRef acquisition As WindowsImportOperation) As (x As Object(), y As Object(), name1 As String, name2 As String, axis As AgreementInputAxis)
+    Friend Function getPairedCategoricalData(ByRef strErr As String, ByRef acquisition As WindowsImportOperation,
+                                             Optional ByRef prepared As PreparedAgreementPairs = Nothing) As (x As Object(), y As Object(), name1 As String, name2 As String, axis As AgreementInputAxis)
         Dim columData = New DataObj
         Dim refFinal = WindowsInputRanges.JoinAlignedInputs({Me.RefEdit1.InputAddress(), Me.RefEdit2.InputAddress()}, SelectedInputWorkbookName())
 
@@ -170,6 +182,11 @@ Public Class UiTwoInputRefedits
             columData.varNames(0) = "Group 1"
             columData.varNames(1) = "Group 2"
         End If
+
+        Dim capture = WindowsPairedInputAdapter.CaptureMixedAgreement(columData, columData.FinalData, keyed:=False,
+            categorical:=True, header:=iStart = 1, operation:=acquisition)
+        Dim first = ArrayUtilities.GetColumn(columData.FinalData, 0), second = ArrayUtilities.GetColumn(columData.FinalData, 1)
+        prepared = capture.Bind(columData.FinalData, columData.varNames, New AgreementPairRoles(0, 1), False, first, second)
 
         Return (Global.BESHStatNG.Core.DataManagement.ArrayUtilities.GetColumn(columData.FinalData, 0),
                 Global.BESHStatNG.Core.DataManagement.ArrayUtilities.GetColumn(columData.FinalData, 1),
@@ -300,7 +317,8 @@ Public Class UiTwoInputRefedits
     Private Sub RunCohensKappa()
         Dim errText As String = String.Empty
         Dim acquisition As WindowsImportOperation = Nothing
-        Dim catData = Me.getPairedCategoricalData(errText, acquisition)
+        Dim prepared As PreparedAgreementPairs = Nothing
+        Dim catData = Me.getPairedCategoricalData(errText, acquisition, prepared)
         If errText <> String.Empty Then
             MsgBox(errText, vbExclamation)
             Exit Sub
@@ -322,16 +340,17 @@ Public Class UiTwoInputRefedits
             tt.Options = opts
 
             Dim useResampling As Boolean = selection.UsesResampling
+            Dim progress As IProgressReporter = Nothing
             If useResampling Then
                 Me.progressBarExactCalc.Visible = True
                 Me.progressBarExactCalc.Value = 0
-                tt.Fit(New AppInfrastructure.WinFormsProgressReporter(Me.progressBarExactCalc))
+                progress = New AppInfrastructure.WinFormsProgressReporter(Me.progressBarExactCalc)
             Else
                 Me.progressBarExactCalc.Visible = False
-                tt.Fit()
             End If
 
-            Dim presentation As New AgreementReportPlan(AgreementMethod.Kappa, tt.wrapResults(), catData.axis)
+            Dim captured = AgreementExecution.FitNativeKappa(prepared, tt, selection, progress)
+            Dim presentation As New AgreementReportPlan(AgreementMethod.Kappa, captured.TablesForWriter(), catData.axis)
             Dim res = presentation.TablesForWriter()
             acquisition.Verify()
             WriteRes = GetResultWriter()
@@ -357,6 +376,7 @@ Public Class UiTwoInputRefedits
 
         Dim first = Global.BESHStatNG.Core.DataManagement.ArrayUtilities.GetColumn(data.X, 0)
         Dim second = Global.BESHStatNG.Core.DataManagement.ArrayUtilities.GetColumn(data.X, 1)
+        Dim preparedInput = BindNumericAgreement(data, first, second)
         Dim physicalRows As Integer() = Nothing
         agreementSourceRows.TryGetValue(data, physicalRows)
         Dim axis As New AgreementInputAxis(first.Length, {data.name1, data.name2}, physicalRows, first, second)
@@ -375,16 +395,22 @@ Public Class UiTwoInputRefedits
         tt.Options = opts
 
         Try
+            Dim progress As IProgressReporter = Nothing
             If useBootstrap Then
                 Me.progressBarExactCalc.Visible = True
                 Me.progressBarExactCalc.Value = 0
-                tt.Fit(New AppInfrastructure.WinFormsProgressReporter(Me.progressBarExactCalc))
+                progress = New AppInfrastructure.WinFormsProgressReporter(Me.progressBarExactCalc)
             Else
                 Me.progressBarExactCalc.Visible = False
-                tt.Fit()
             End If
 
-            Dim presentation As New AgreementReportPlan(AgreementMethod.LinConcordance, tt.wrapResults(), axis)
+            Dim captured As AgreementPreparedReport = Nothing
+            If preparedInput Is Nothing Then
+                tt.Fit(progress)
+            Else
+                captured = AgreementExecution.FitNativeLin(preparedInput, tt, selection, progress)
+            End If
+            Dim presentation As New AgreementReportPlan(AgreementMethod.LinConcordance, If(captured Is Nothing, tt.wrapResults(), captured.TablesForWriter()), axis)
             Dim res = presentation.TablesForWriter()
 
             WriteRes = GetResultWriter()
@@ -399,7 +425,7 @@ Public Class UiTwoInputRefedits
             End If
 
             rr.writeToSheet(WriteRes, True)
-            If presentation.PlotRequested Then tt.AddPlot(WriteRes.ws)
+            If presentation.PlotRequested Then AddPreparedPlot(If(captured Is Nothing, AgreementPlotPayload.FromFitted(tt), captured.Plot), WriteRes.ws)
         Finally
             Me.progressBarExactCalc.Value = 0
             Me.progressBarExactCalc.Visible = False
@@ -410,6 +436,7 @@ Public Class UiTwoInputRefedits
         Dim WriteRes = New ExcelDnaResultWriter
         Dim first = Global.BESHStatNG.Core.DataManagement.ArrayUtilities.GetColumn(data.X, 0)
         Dim second = Global.BESHStatNG.Core.DataManagement.ArrayUtilities.GetColumn(data.X, 1)
+        Dim preparedInput = BindNumericAgreement(data, first, second)
         Dim physicalRows As Integer() = Nothing
         agreementSourceRows.TryGetValue(data, physicalRows)
         Dim axis As New AgreementInputAxis(first.Length, {data.name1, data.name2}, physicalRows, first, second)
@@ -429,18 +456,22 @@ Public Class UiTwoInputRefedits
             Case 2
                 opts.VarianceModel = DemingRequestSelection.VarianceForIndex(Me.cmbDemingVarianceModel.SelectedIndex)
                 Dim errText As String = String.Empty
-                opts.SDx = Me.GetDemingStandardDeviationVector(acquisition, 1, physicalRows, "SDx", errText)
+                If preparedInput Is Nothing Then Throw New ArgumentException("Pointwise Deming requires the acquired native pair roles.")
+                Dim referenceSd = GetDemingStandardDeviations(acquisition, preparedInput, True, errText)
                 If errText <> String.Empty Then
                     MsgBox(errText, vbExclamation)
                     Me.TabMultipage.SelectedTab = Me.TabPageOptionsDeming
                     Exit Sub
                 End If
-                opts.SDy = Me.GetDemingStandardDeviationVector(acquisition, 2, physicalRows, "SDy", errText)
+                Dim testSd = GetDemingStandardDeviations(acquisition, preparedInput, False, errText)
                 If errText <> String.Empty Then
                     MsgBox(errText, vbExclamation)
                     Me.TabMultipage.SelectedTab = Me.TabPageOptionsDeming
                     Exit Sub
                 End If
+                preparedInput = preparedInput.WithNativeStandardDeviations(referenceSd, testSd)
+                opts.SDx = referenceSd.Values()
+                opts.SDy = testSd.Values()
             Case Else
                 opts.VarianceModel = DemingRequestSelection.VarianceForIndex(Me.cmbDemingVarianceModel.SelectedIndex)
                 opts.Lambda = CDbl(Me.spinBtnErrorRatio.Value)
@@ -453,22 +484,22 @@ Public Class UiTwoInputRefedits
         Dim useBootstrap As Boolean = selection.Execution = DemingExecutionIntent.Bootstrap
 
         Try
-            If selection.Execution = DemingExecutionIntent.AnalyticalMcr Then
-                tt.DemingAnalyticalCI_MCR()
-            ElseIf selection.Execution = DemingExecutionIntent.AnalyticalClosedForm Then
-                tt.DemingAnalyticalCI()
-            ElseIf selection.Execution = DemingExecutionIntent.Jackknife Then
-                tt.FitJackknifeCI()
-            ElseIf useBootstrap Then
+            Dim progress As IProgressReporter = Nothing
+            If useBootstrap Then
                 Me.progressBarExactCalc.Visible = True
                 Me.progressBarExactCalc.Value = 0
-                tt.Fit(New AppInfrastructure.WinFormsProgressReporter(Me.progressBarExactCalc))
+                progress = New AppInfrastructure.WinFormsProgressReporter(Me.progressBarExactCalc)
             Else
-                Me.progressBarExactCalc.Visible = False
-                tt.Fit()
+                If selection.Execution = DemingExecutionIntent.Fit Then Me.progressBarExactCalc.Visible = False
             End If
 
-            Dim presentation As New AgreementReportPlan(AgreementMethod.Deming, tt.wrapResults(), axis)
+            Dim captured As AgreementPreparedReport = Nothing
+            If preparedInput Is Nothing Then
+                AgreementExecution.ExecuteDeming(tt, selection.Execution, progress:=progress)
+            Else
+                captured = AgreementExecution.FitNativeDeming(preparedInput, tt, selection, progress)
+            End If
+            Dim presentation As New AgreementReportPlan(AgreementMethod.Deming, If(captured Is Nothing, tt.wrapResults(), captured.TablesForWriter()), axis)
             Dim res = presentation.TablesForWriter()
 
             'Dump outputs
@@ -483,7 +514,7 @@ Public Class UiTwoInputRefedits
             End If
 
             rr.writeToSheet(WriteRes, True)
-            If presentation.PlotRequested Then tt.AddPlot(WriteRes.ws)
+            If presentation.PlotRequested Then AddPreparedPlot(If(captured Is Nothing, AgreementPlotPayload.FromFitted(tt), captured.Plot), WriteRes.ws)
         Finally
             Me.progressBarExactCalc.Value = 0
             Me.progressBarExactCalc.Visible = False
@@ -769,34 +800,19 @@ Public Class UiTwoInputRefedits
         Return CreateRefEditResultWriter(Me.optWorkbook.Checked, Me.optWorksheet.Checked, Me.RefEditOutput, Me.RefEdit1.ExcelWorkBook)
     End Function
 
-    Private Function GetDemingStandardDeviationVector(acquisition As WindowsImportOperation, roleIndex As Integer,
-                                                      expectedRows As Integer(), labelText As String,
-                                                      ByRef errText As String) As Double()
+    Private Shared Function GetDemingStandardDeviations(acquisition As WindowsImportOperation, pairs As PreparedAgreementPairs,
+                                                        isReference As Boolean, ByRef errText As String) As LegacyAgreementStandardDeviations
         errText = String.Empty
         Try
-            Dim sdData As New DataObj
-            acquisition.ImportInto(roleIndex, sdData)
-            Return SelectStandardDeviationRows(sdData, expectedRows, labelText)
+            Return WindowsPairedInputAdapter.CaptureAgreementAuxiliary(acquisition, isReference, pairs)
         Catch ex As Exception
-            errText = $"Unable to import the {labelText} range. {ex.Message}"
+            errText = $"Unable to import the {If(isReference, "SDx", "SDy")} range. {ex.Message}"
             Return Nothing
         End Try
     End Function
 
     Friend Shared Function SelectStandardDeviationRows(imported As DataObj, expectedRows As Integer(), label As String) As Double()
-        If imported Is Nothing OrElse imported.bZeroValid OrElse imported.nCols <> 1 OrElse imported.RowIds Is Nothing OrElse expectedRows Is Nothing OrElse expectedRows.Length = 0 Then Throw New ArgumentException("The " & label & " range must contain one numeric column aligned with the X/Y worksheet rows.")
-        Dim positions As New Dictionary(Of Integer, Integer)
-        For index = 0 To imported.RowIds.Length - 1
-            positions.Add(imported.RowIds(index), index)
-        Next
-        Dim result(expectedRows.Length - 1) As Double
-        Dim values = imported.DataDbl
-        For index = 0 To expectedRows.Length - 1
-            Dim position As Integer
-            If Not positions.TryGetValue(expectedRows(index), position) Then Throw New ArgumentException("The " & label & " range has no valid value on paired worksheet row " & expectedRows(index).ToString(Globalization.CultureInfo.InvariantCulture) & ".")
-            result(index) = values(position, 0)
-        Next
-        Return result
+        Return WindowsPairedInputAdapter.SelectStandardDeviationRows(imported, expectedRows, label)
     End Function
 
     Private Sub SetDemingExtendedControlsVisible(isVisible As Boolean)

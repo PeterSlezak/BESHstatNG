@@ -218,3 +218,7 @@ private evidence. The owner accepted this qualified software scope and its
 local main integration on 9 December 2026. This status update does not rerun
 the census, activate another Office handler, or certify native loading.
 Existing scientific, stopped48, historical-evidence and release limits remain.
+
+## Agreement foundation under review
+
+The agreement protocol prepares detached numeric pairs, wide ICC designs and categorical ratings. Existing Core fits produce typed estimates and tables. Passing–Bablok, Deming, Lin CCC and Bland–Altman also produce managed plot geometry used by the existing Windows chart adapter. The Office specification builder has a read-only engineering preparation path over a checked capture and its effective observation policy. Public Office agreement commands and Office chart rendering remain unavailable. See the [agreement implementation notes](implementation-notes.md#agreement-input-and-result-foundation).

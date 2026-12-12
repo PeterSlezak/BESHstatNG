@@ -13,6 +13,7 @@ Imports System.Linq
         Kappa
         BlandAltman
         Icc
+        PassingBablok
     End Enum
     ''' <summary>Ordered existing Core tables and host plot/area intent. Core table objects remain
     ''' caller-owned; fresh list snapshots prevent stale section-list reuse. No table math or drawing.</summary>

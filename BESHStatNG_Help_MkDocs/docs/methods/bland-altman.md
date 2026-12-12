@@ -971,3 +971,10 @@ So modest discrepancies are expected even when the high-level method is the same
 ## Chart meaning and access
 
 Visible role labels distinguish bias and limits of agreement. The stored limits are bias ±1.96 SD; selected alpha controls confidence intervals around those estimates, not the coverage defining the limits themselves. Limits of agreement are not ordinary confidence intervals. Original and repeated/means plot modes retain their existing measurements and direction. See [chart descriptions and host limits](../implementation-notes.md#chart-descriptions-and-host-limits).
+
+
+## Agreement preparation
+
+With reference as X and test as Y, the raw difference is test minus reference. Subject means are derived from the indicated contributors. The repeated model’s within-subject SD can exclude subjects that still appear in the all-observations display. Bias and limits of agreement are the stored point estimates. Confidence intervals and optional decision limits belong in the accompanying report.
+
+[Agreement input and result foundation](../implementation-notes.md#agreement-input-and-result-foundation)

@@ -89,6 +89,8 @@ For any host acceptance, check both empty and occupied outputs, option-change re
 
 ## Development direction and limits
 
+Agreement has a read-only engineering preparation path over the specification builder’s checked worksheet capture. It requires explicit catalog roles and verifies the source token, draft generation and effective preference revision before returning. Numeric pairs and ICC measurement slots follow the existing **Non-numeric input cells** preference. Rater and subject roles keep their own rules. Fit and plot examples are managed proofs. The task pane continues to expose its five existing analyses and their existing output permissions.
+
 The Windows migration inventory and substantial reusable Core/Common graphics work have already been accepted. Remaining work includes the unresolved scientific/native and Gate C restrictions, additional verified Common handlers and Office editors, browser/Office chart renderers and export, possible Office Custom Functions, deployment/hosting and platform qualification. Reusable survival and SPC plot payloads are now present in Core/Common and consumed by Windows; corresponding Office features still require their own authorized host integration and validation. A documented method is not an implemented Office method. New Workbook output and native Office chart export remain unavailable. No Mac general-availability or LibreOffice integration is asserted.
 
 See the [current cross-platform roadmap](../planning/README.md) and [architecture/acceptance evidence](../docs/architecture/README.md).

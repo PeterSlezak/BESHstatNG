@@ -127,6 +127,99 @@ Public Class ChartSemanticCommandTests
         Assert.AreEqual("Test & result",valid.Chart.Y.AxisTitle.Text)
     End Sub
 
+    <TestMethod>
+    Public Sub AgreementNeutralConcordancePayloadDrivesNativeReferenceAndRollback()
+        Dim input = AgreementPairPreparation.FromNumericArrays({1.0, 2.0, 3.0, 4.0, 5.0}, {2.0, 3.0, 5.0, 6.0, 9.0}, "Reference", "Test").Data
+        Dim report = AgreementExecution.LinConcordance(input, New LinRequestSelection(New LinConcordanceOptions(), True, False, False))
+        Dim shape As New DunnettMcpFollowupTests.DunnettPlotShape
+        shape.Chart.Collection.NewSeries()
+        AgreementPlotExcelCompatibility.DrawPreparedPlot(shape.Chart, report.Plot, Sub(text) shape.AlternativeText = text)
+        Assert.AreEqual(2, shape.Chart.Collection.Count)
+        Assert.AreEqual(1.0, shape.Chart.X.MinimumScale)
+        Assert.AreEqual(9.0, shape.Chart.Y.MaximumScale)
+        Assert.AreEqual("Reference", shape.Chart.X.AxisTitle.Text)
+        Assert.AreEqual("Test", shape.Chart.Y.AxisTitle.Text)
+        Assert.IsTrue(shape.Chart.HasLegend)
+        StringAssert.Contains(shape.AlternativeText, "common axis limits")
+        Dim identity = shape.Chart.Collection.Items(1)
+        CollectionAssert.AreEqual(report.Plot.Series(1).XValues.ToArray(), DirectCast(identity.XValues, Double()))
+        CollectionAssert.AreEqual(report.Plot.Series(1).YValues.ToArray(), DirectCast(identity.Values, Double()))
+
+        Dim failing As New DunnettMcpFollowupTests.DunnettPlotShape With {.FailAlternativeText = True}
+        failing.Chart.Collection.NewSeries()
+        Assert.ThrowsException(Of InvalidOperationException)(Sub() AgreementPlotExcelCompatibility.RenderOwnedReferences(Function() failing,
+            Sub(chartOwner) AgreementPlotExcelCompatibility.DrawPreparedPlot(chartOwner.Chart, report.Plot, Sub(text) chartOwner.AlternativeText = text),
+            Sub(chartOwner) chartOwner.Delete()))
+        Assert.AreEqual(1, failing.DeleteCount)
+        Assert.AreEqual(0, shape.DeleteCount)
+    End Sub
+
+    <DataTestMethod>
+    <DataRow("decline")>
+    <DataRow("approve")>
+    <DataRow("chart failure")>
+    Public Sub PassingBablokBoundReportUsesNativeConsentTableAndChartOrder(outcome As String)
+        Dim x = {1.0, 2.0, 3.0, 4.0, 5.0}
+        Dim y = {2.0, 3.0, 5.0, 6.0, 9.0}
+        Dim input = AgreementPairPreparation.FromNumericArrays(x, y, "Reference", "Test").Data
+        Dim model As New PassinbBablok(x, y, "Reference", "Test")
+        model.PassingBablokCI()
+        Dim report = AgreementExecution.PassingBablokReport(input, model)
+        Dim tables = report.TablesForWriter()
+        Dim dimensions As New ProcessListofResultTables(tables)
+        Dim writer As New GridWriter(New Dictionary(Of Tuple(Of Integer, Integer), Object), 1)
+        Dim owned As New DunnettMcpFollowupTests.DunnettPlotShape With {.FailAlternativeText = outcome = "chart failure"}
+        Dim other As New DunnettMcpFollowupTests.DunnettPlotShape
+        Dim checks = 0
+        Dim charts = 0
+
+        Dim deliver As Action = Sub()
+            Ui9ANOVA2nested.WritePassingBablokOutput(tables, writer,
+                Function(rows, cols)
+                    checks += 1
+                    Assert.AreEqual(dimensions.TotRows + tables.Count + tables.Count - 1, rows)
+                    Assert.AreEqual(dimensions.TotCols, cols)
+                    Assert.AreEqual(0, writer.Blocks.Count)
+                    Assert.AreEqual(0, charts)
+                    Return outcome <> "decline"
+                End Function,
+                Sub()
+                    charts += 1
+                    Assert.IsTrue(writer.Blocks.Count >= tables.Count)
+                    AgreementPlotExcelCompatibility.RenderOwnedReferences(
+                        Function()
+                            owned.Chart.Collection.NewSeries()
+                            Return owned
+                        End Function,
+                        Sub(shape) AgreementPlotExcelCompatibility.DrawPreparedPlot(shape.Chart, report.Plot,
+                                                                                   Sub(text) shape.AlternativeText = text),
+                        Sub(shape) shape.Delete())
+                End Sub)
+        End Sub
+
+        If outcome = "chart failure" Then
+            Assert.ThrowsException(Of InvalidOperationException)(deliver)
+        Else
+            deliver()
+        End If
+        Assert.AreEqual(1, checks)
+        Assert.AreEqual(0, other.DeleteCount)
+        If outcome = "decline" Then
+            Assert.AreEqual(0, charts)
+            Assert.AreEqual(0, writer.Blocks.Count)
+            Assert.AreEqual(0, owned.Chart.Collection.Count)
+            Return
+        End If
+        Assert.AreEqual(1, charts)
+        Assert.IsTrue(writer.Blocks.Count >= tables.Count)
+        Assert.AreEqual(If(outcome = "chart failure", 1, 0), owned.DeleteCount)
+        Assert.AreEqual(3, owned.Chart.Collection.Count)
+        CollectionAssert.AreEqual(New Double() {1.75, 8.25}, DirectCast(owned.Chart.Collection.Items(1).Values, Double()))
+        CollectionAssert.AreEqual(New Double() {1.0, 5.0}, DirectCast(owned.Chart.Collection.Items(2).Values, Double()))
+        Assert.AreEqual("Reference", owned.Chart.X.AxisTitle.Text)
+        Assert.AreEqual("Test", owned.Chart.Y.AxisTitle.Text)
+    End Sub
+
     <DataTestMethod><DataRow("nan")><DataRow("infinite")><DataRow("negative")>
     Public Sub LovePlotInvalidPositionAfterTableCannotCreateOrOverlapAChart(kind As String)
         Dim table As New ResultTable

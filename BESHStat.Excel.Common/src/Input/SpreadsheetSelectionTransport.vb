@@ -22,9 +22,12 @@ Imports System.Linq
             WorksheetRow = physicalRow
             WorksheetColumn = physicalColumn
             WorkbookName = If(source.WorkbookName, String.Empty)
+            WorkbookId = If(source.WorkbookId, String.Empty)
             WorksheetName = If(source.WorksheetName, String.Empty)
             WorksheetId = If(source.WorksheetId, String.Empty)
             Address = If(source.Address, String.Empty)
+            SelectionId = If(source.SelectionId, String.Empty)
+            SelectionRevision = If(source.SelectionRevision, String.Empty)
         End Sub
         Public ReadOnly Property AreaIndex As Integer
         Public ReadOnly Property SelectedRow As Integer
@@ -32,9 +35,12 @@ Imports System.Linq
         Public ReadOnly Property WorksheetRow As Integer
         Public ReadOnly Property WorksheetColumn As Integer
         Public ReadOnly Property WorkbookName As String
+        Public ReadOnly Property WorkbookId As String
         Public ReadOnly Property WorksheetName As String
         Public ReadOnly Property WorksheetId As String
         Public ReadOnly Property Address As String
+        Public ReadOnly Property SelectionId As String
+        Public ReadOnly Property SelectionRevision As String
     End Class
 
     ''' <summary>Detached frame and explicit origin sidecar. Joined logical columns are
@@ -47,15 +53,22 @@ Imports System.Linq
         Private ReadOnly sourceRows As Integer(,)
         Private ReadOnly areaColumns As Integer()
         Private ReadOnly localColumns As Integer()
+        Private ReadOnly areaRows As Integer()()
 
         Friend Sub New(data As SpreadsheetRangeData, areas As SpreadsheetRangeData(), rowIds As Integer(),
-                       selectedRows As Integer(,), columnAreas As Integer(), columnOffsets As Integer())
+                       selectedRows As Integer(,), columnAreas As Integer(), columnOffsets As Integer(),
+                       Optional originalRows As Integer()() = Nothing)
             snapshot = SpreadsheetSelectionTransport.Copy(data)
             origins = areas.Select(Function(a) SpreadsheetSelectionTransport.Copy(a)).ToArray()
             rows = CType(rowIds.Clone(), Integer())
             sourceRows = CType(selectedRows.Clone(), Integer(,))
             areaColumns = CType(columnAreas.Clone(), Integer())
             localColumns = CType(columnOffsets.Clone(), Integer())
+            areaRows = If(originalRows Is Nothing,
+                If(areas.Length = 1 AndAlso areas(0).RowCount = rowIds.Length, New Integer()() {CType(rowIds.Clone(), Integer())},
+                    areas.Select(Function(area) Enumerable.Range(0, area.RowCount).
+                        Select(Function(index) If(area.StartRow > 0, area.StartRow + index, 0)).ToArray()).ToArray()),
+                originalRows.Select(Function(axis) CType(axis.Clone(), Integer())).ToArray())
         End Sub
         Public ReadOnly Property Data As SpreadsheetRangeData
             Get
@@ -72,6 +85,9 @@ Imports System.Linq
                 Return Array.AsReadOnly(origins.Select(Function(a) SpreadsheetSelectionTransport.Copy(a)).ToArray())
             End Get
         End Property
+        Public Function AreaSourceRows(areaIndex As Integer) As IReadOnlyList(Of Integer)
+            Return Array.AsReadOnly(areaRows(areaIndex))
+        End Function
         Public Function SourceAt(rowIndex As Integer, columnIndex As Integer) As SpreadsheetTransportCoordinate
             If rowIndex < 0 OrElse rowIndex >= rows.Length OrElse columnIndex < 0 OrElse columnIndex >= areaColumns.Length Then Throw New ArgumentOutOfRangeException()
             Dim area = areaColumns(columnIndex), column = localColumns(columnIndex)
@@ -203,6 +219,51 @@ Imports System.Linq
                 data.Rows.Add(cells)
             Next
             Return Result(New SpreadsheetTransportFrame(data, input.Ranges.ToArray(), rowIds, selected, columnAreas.ToArray(), columnOffsets.ToArray()), issues)
+        End Function
+
+        ''' <summary>Two explicitly mapped, single-column selections from one verified worksheet.
+        ''' Retains their original selected row ordering and maps the actual physical intersection.</summary>
+        Public Shared Function JoinPairColumns(first As SpreadsheetRangeData, firstRows As IReadOnlyList(Of Integer),
+                                               second As SpreadsheetRangeData, secondRows As IReadOnlyList(Of Integer),
+                                               Optional limits As InputSizeLimits = Nothing) As SpreadsheetTypedParseResult(Of SpreadsheetTransportFrame)
+            Dim issues As New List(Of SpreadsheetValidationIssue)
+            Dim firstValid = Shape(first, issues, "ranges[0]")
+            Dim secondValid = Shape(second, issues, "ranges[1]")
+            If Not firstValid OrElse Not secondValid Then Return Result(Nothing, issues)
+            If first.ColumnCount <> 1 OrElse second.ColumnCount <> 1 OrElse first.StartColumn <= 0 OrElse second.StartColumn <= 0 OrElse
+               first.StartColumn = second.StartColumn OrElse first.DateSystem <> second.DateSystem OrElse
+               Not Nullable.Equals(first.DateSerialOrigin, second.DateSerialOrigin) Then
+                Add(issues, "transport.pair-roles", "Paired areas require distinct known columns and the same date context.", "ranges")
+                Return Result(Nothing, issues)
+            End If
+            Dim budget As New InputAcquisitionBudget(limits)
+            Try
+                budget.AddRange(first.RowCount, first.ColumnCount)
+                budget.AddRange(second.RowCount, second.ColumnCount)
+            Catch ex As SpreadsheetInputValidationException
+                Return New SpreadsheetTypedParseResult(Of SpreadsheetTransportFrame)(Nothing, ex.Report)
+            End Try
+            Dim xRows = If(firstRows Is Nothing, Nothing, firstRows.ToArray())
+            Dim yRows = If(secondRows Is Nothing, Nothing, secondRows.ToArray())
+            Dim aligned = PairedBlockInputPolicy.AlignRows(first, xRows, second, yRows)
+            issues.AddRange(aligned.Validation.Issues)
+            If Not aligned.Success Then Return Result(Nothing, issues)
+            If (first.StartRow > 0 AndAlso xRows(0) <> first.StartRow) OrElse (second.StartRow > 0 AndAlso yRows(0) <> second.StartRow) Then
+                Add(issues, "transport.row-map", "The first selected row conflicts with its physical origin.", "ranges")
+                Return Result(Nothing, issues)
+            End If
+            Dim data As New SpreadsheetRangeData With {.RowCount = aligned.Data.FirstRows.Count, .ColumnCount = 2,
+                .WorkbookId = first.WorkbookId, .WorkbookName = first.WorkbookName, .WorksheetId = first.WorksheetId,
+                .WorksheetName = first.WorksheetName, .DateSystem = first.DateSystem, .DateSerialOrigin = first.DateSerialOrigin}
+            Dim rows(data.RowCount - 1) As Integer, selected(data.RowCount - 1, 1) As Integer
+            For index = 0 To data.RowCount - 1
+                Dim x = aligned.Data.FirstRows(index), y = aligned.Data.SecondRows(index)
+                rows(index) = xRows(x - 1)
+                selected(index, 0) = x
+                selected(index, 1) = y
+                data.Rows.Add(New List(Of SpreadsheetCellValue) From {first.Rows(x - 1)(0), second.Rows(y - 1)(0)})
+            Next
+            Return Result(New SpreadsheetTransportFrame(data, {first, second}, rows, selected, {0, 1}, {0, 0}, {xRows, yRows}), issues)
         End Function
 
         Private Shared Function SameSource(a As SpreadsheetRangeData, b As SpreadsheetRangeData) As Boolean

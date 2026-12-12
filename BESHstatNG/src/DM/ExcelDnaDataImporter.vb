@@ -250,6 +250,22 @@ Public Class ExcelDnaDataImporter
             Global.BESHStatNG.Excel.Common.SpreadsheetAreaAlignment.PhysicalIntersection)
         If Not joined.Success Then Throw New Global.BESHStatNG.Excel.Common.SpreadsheetInputValidationException(joined.Validation)
         Dim frame = joined.Data
+        Dim names = PhysicalColumnNames(frame)
+        Dim policy As New Global.BESHStatNG.Excel.Common.SpreadsheetCellPolicyOptions With {
+            .Errors = Global.BESHStatNG.Excel.Common.SpreadsheetErrorPolicy.TreatAsMissing,
+            .MissingText = Global.BESHStatNG.Excel.Common.SpreadsheetMissingTextPolicy.BlankOrWhitespaceText,
+            .NumericText = If(Globalization.CultureInfo.CurrentCulture.Equals(Globalization.CultureInfo.InvariantCulture),
+                Global.BESHStatNG.Excel.Common.SpreadsheetNumericTextPolicy.Invariant, Global.BESHStatNG.Excel.Common.SpreadsheetNumericTextPolicy.ExplicitCulture),
+            .NumericCultureName = Globalization.CultureInfo.CurrentCulture.Name}
+        Dim result = frame.ToCoreDataTable(names, policy)
+        result.SourceInfo.Address = original
+        ' ImportInto transfers this very table (cloneTable=False), so both the
+        ' original area/row sidecar and exclusion warnings remain retrievable.
+        physicalEvidence.Add(result, joined)
+        Return result
+    End Function
+
+    Friend Shared Function PhysicalColumnNames(frame As Global.BESHStatNG.Excel.Common.SpreadsheetTransportFrame) As String()
         Dim first = frame.Data
         Dim names(first.ColumnCount - 1) As String
         For c As Integer = 0 To names.Length - 1
@@ -265,18 +281,7 @@ Public Class ExcelDnaDataImporter
                     names(c) = "Var" & Global.BESHStatNG.Excel.Common.SpreadsheetRangeAddress.ColumnLetters(frame.SourceAt(0, c).WorksheetColumn)
             End Select
         Next
-        Dim policy As New Global.BESHStatNG.Excel.Common.SpreadsheetCellPolicyOptions With {
-            .Errors = Global.BESHStatNG.Excel.Common.SpreadsheetErrorPolicy.TreatAsMissing,
-            .MissingText = Global.BESHStatNG.Excel.Common.SpreadsheetMissingTextPolicy.BlankOrWhitespaceText,
-            .NumericText = If(Globalization.CultureInfo.CurrentCulture.Equals(Globalization.CultureInfo.InvariantCulture),
-                Global.BESHStatNG.Excel.Common.SpreadsheetNumericTextPolicy.Invariant, Global.BESHStatNG.Excel.Common.SpreadsheetNumericTextPolicy.ExplicitCulture),
-            .NumericCultureName = Globalization.CultureInfo.CurrentCulture.Name}
-        Dim result = frame.ToCoreDataTable(names, policy)
-        result.SourceInfo.Address = original
-        ' ImportInto transfers this very table (cloneTable=False), so both the
-        ' original area/row sidecar and exclusion warnings remain retrievable.
-        physicalEvidence.Add(result, joined)
-        Return result
+        Return names
     End Function
 
     Friend Shared Sub ValidatePhysicalMergeState(merged As Object)
@@ -331,8 +336,23 @@ Friend NotInheritable Class WindowsImportOperation
     Private ReadOnly checkpoint As System.Action
     Private ReadOnly consumed As Boolean()
     Private ReadOnly plannedSelections As String()()
+    Private ReadOnly importedRoles As ImportedRole()
     Private ReadOnly budget As InputAcquisitionBudget
     Private failed As Boolean
+    Friend ReadOnly Property AgreementIdentity As Object = New Object()
+
+    Private NotInheritable Class ImportedRole
+        Friend Sub New(target As DataObj, table As CoreDataTable, characterColumns As Integer, skipRows As Integer)
+            Me.Target = New WeakReference(Of DataObj)(target)
+            Me.Table = New WeakReference(Of CoreDataTable)(table)
+            Me.CharacterColumns = characterColumns
+            Me.SkipRows = skipRows
+        End Sub
+        Friend ReadOnly Target As WeakReference(Of DataObj)
+        Friend ReadOnly Table As WeakReference(Of CoreDataTable)
+        Friend ReadOnly CharacterColumns As Integer
+        Friend ReadOnly SkipRows As Integer
+    End Class
 
     Friend Sub New(count As Integer, acquireTable As Func(Of Integer, CoreDataTable), checkpoint As System.Action,
                    Optional plannedSelections As String()() = Nothing, Optional elapsedMilliseconds As Func(Of Double) = Nothing)
@@ -342,6 +362,7 @@ Friend NotInheritable Class WindowsImportOperation
         Me.checkpoint = checkpoint
         budget = New InputAcquisitionBudget(elapsedMilliseconds:=elapsedMilliseconds)
         consumed = New Boolean(count - 1) {}
+        importedRoles = New ImportedRole(count - 1) {}
         If plannedSelections IsNot Nothing Then
             If plannedSelections.Length <> count Then Throw New ArgumentException("Planned input roles disagree with their reader.")
             Me.plannedSelections = plannedSelections.Select(Function(selection) CType(selection.Clone(), String())).ToArray()
@@ -358,6 +379,32 @@ Friend NotInheritable Class WindowsImportOperation
         If plannedSelections Is Nothing Then Throw New InvalidOperationException("This reader has no worksheet selection plan.")
         Return CType(plannedSelections(index).Clone(), String())
     End Function
+
+    Friend Sub VerifyAgreementRole(index As Integer, imported As DataObj, frame As Global.BESHStatNG.Excel.Common.SpreadsheetTransportFrame,
+                                   Optional characterColumns As Integer = -1, Optional skipRows As Integer = 0)
+        Dim role = importedRoles(index)
+        Dim target As DataObj = Nothing
+        Dim table As CoreDataTable = Nothing
+        If role Is Nothing OrElse Not role.Target.TryGetTarget(target) OrElse Not Object.ReferenceEquals(target, imported) OrElse
+           Not role.Table.TryGetTarget(table) OrElse Not Object.ReferenceEquals(table, imported.CoreTable) OrElse
+           role.CharacterColumns <> characterColumns OrElse role.SkipRows <> skipRows Then
+            Throw New ArgumentException("The evaluated agreement input does not match the acquired role and header decision.")
+        End If
+        If plannedSelections Is Nothing OrElse frame Is Nothing Then Return
+        Dim areas = frame.Areas
+        Dim planned = plannedSelections(index)
+        If areas.Count <> planned.Length Then Throw New ArgumentException("The acquired agreement ranges do not match the planned role.")
+        For column = 0 To planned.Length - 1
+            Dim source = areas(column)
+            Dim selected = WindowsInputRanges.Areas(planned(column), If(planned(column).Contains("!"), Nothing, source.WorksheetName))(0)
+            If selected.StartRow <> source.StartRow OrElse selected.RowCount <> source.RowCount OrElse
+               selected.StartColumn <> source.StartColumn OrElse selected.ColumnCount <> source.ColumnCount OrElse
+               Not String.Equals(selected.WorksheetName, source.WorksheetName, StringComparison.OrdinalIgnoreCase) OrElse
+               (selected.WorkbookName <> "" AndAlso Not String.Equals(selected.WorkbookName, source.WorkbookName, StringComparison.OrdinalIgnoreCase)) Then
+                Throw New ArgumentException("The acquired agreement range does not match the planned role.")
+            End If
+        Next
+    End Sub
 
     Friend Sub AddAuxiliaryRange(rows As Long, columns As Long)
         If failed OrElse consumed.Any(Function(value) value) Then Throw New InvalidOperationException("Plan every auxiliary input before reading values.")
@@ -407,6 +454,8 @@ Friend NotInheritable Class WindowsImportOperation
 
     Friend Sub ImportInto(index As Integer, target As DataObj, Optional characterColumns As Integer = -1, Optional skipRows As Integer = 0)
         If target Is Nothing Then Throw New ArgumentNullException(NameOf(target))
-        target.LoadCoreDataTable(Acquire(index), CharCols:=characterColumns, SkipRow:=skipRows, cloneTable:=False)
+        Dim table = Acquire(index)
+        target.LoadCoreDataTable(table, CharCols:=characterColumns, SkipRow:=skipRows, cloneTable:=False)
+        importedRoles(index) = New ImportedRole(target, table, characterColumns, skipRows)
     End Sub
 End Class

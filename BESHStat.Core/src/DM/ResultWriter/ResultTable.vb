@@ -50,6 +50,18 @@ Public Class ResultTable
     Private Body(,) As Object = Nothing
     Public bLeftHeaderAdjustUp As Boolean = False
 
+    Friend Function CopyStructure() As ResultTable
+        Return New ResultTable With {
+            .HeaderTop = HeaderTop.Select(Function(row) DirectCast(row.Clone(), String())).ToList(),
+            .HeaderLeft = HeaderLeft.Select(Function(column) DirectCast(column.Clone(), String())).ToList(),
+            .Footnotes = New List(Of String)(Footnotes),
+            .Titles = New List(Of String)(Titles),
+            .PvalueColumns = New List(Of Integer)(PvalueColumns),
+            .PvalueCells = New List(Of ResultTableCellAddress)(PvalueCells),
+            .Body = If(Body Is Nothing, Nothing, DirectCast(Body.Clone(), Object(,))),
+            .bLeftHeaderAdjustUp = bLeftHeaderAdjustUp}
+    End Function
+
     ''' <summary>
     ''' Returns the total number of rows in the final assembled table,
     ''' including titles, top headers, body rows, and footnotes.
