@@ -107,9 +107,15 @@ Imports System.Linq
 
         Public Shared Function ParsePairs(input As SpreadsheetRangeData, options As SpreadsheetPairedParseOptions,
                                           Optional rowIds As IReadOnlyList(Of Integer) = Nothing) As SpreadsheetTypedParseResult(Of SpreadsheetPairedNumericInput)
+            Return ParsePairs(input, options, rowIds, Nothing, False, Threading.CancellationToken.None)
+        End Function
+
+        Friend Shared Function ParsePairs(input As SpreadsheetRangeData, options As SpreadsheetPairedParseOptions,
+                                          rowIds As IReadOnlyList(Of Integer), admission As UnexpectedNumericObservationAdmission,
+                                          requireUsableHeaders As Boolean, cancellation As Threading.CancellationToken) As SpreadsheetTypedParseResult(Of SpreadsheetPairedNumericInput)
             Dim issues As New List(Of SpreadsheetValidationIssue)
             If Not Shape(input, rowIds, issues) Then Return New SpreadsheetTypedParseResult(Of SpreadsheetPairedNumericInput)(Nothing, New SpreadsheetValidationReport(issues))
-            Dim parsed = TypedNumericRangeParsers.ParsePaired(input, options)
+            Dim parsed = TypedNumericRangeParsers.ParsePaired(input, options, admission, requireUsableHeaders, cancellation)
             For Each i In parsed.Validation.Issues
                 issues.Add(New SpreadsheetValidationIssue(i.Code, i.Severity, i.Message, i.FieldPath, i.SelectedRow, i.SelectedColumn,
                     If(i.SelectedRow > 0, Physical(input, rowIds, i.SelectedRow - 1), i.WorksheetRow), i.WorksheetColumn))
@@ -119,7 +125,7 @@ Imports System.Linq
             For Each p In parsed.Data.Pairs
                 pairs.Add(New SpreadsheetNumericPair(Remap(p.First, input, rowIds), Remap(p.Second, input, rowIds)))
             Next
-            Return New SpreadsheetTypedParseResult(Of SpreadsheetPairedNumericInput)(New SpreadsheetPairedNumericInput(parsed.Data.FirstName, parsed.Data.SecondName, pairs), New SpreadsheetValidationReport(issues))
+            Return New SpreadsheetTypedParseResult(Of SpreadsheetPairedNumericInput)(New SpreadsheetPairedNumericInput(parsed.Data.FirstName, parsed.Data.SecondName, pairs, parsed.Data.HasHeader), New SpreadsheetValidationReport(issues))
         End Function
 
         Private Shared Function Remap(o As SpreadsheetNumericObservation, input As SpreadsheetRangeData, rows As IReadOnlyList(Of Integer)) As SpreadsheetNumericObservation

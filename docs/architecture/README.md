@@ -31,3 +31,12 @@ Current source-to-Help, UDF signature, host-availability and evidence dispositio
 ## Scientific reconciliation and fit lifecycle
 
 [Regression, survival and mixed-model evidence](regression-survival-mixed-science.md) records current owning corrections, retained scientific/policy gaps and native limits. Counts and final pins belong to the current batch status and sealed review receipts.
+## Agreement preparation and execution
+
+[`AgreementPairPreparation`](../../BESHStat.Excel.Common/src/Input/AgreementPairPreparation.vb) and [`AgreementIccPreparation`](../../BESHStat.Excel.Common/src/Input/AgreementIccPreparation.vb) own agreement role admission over detached spreadsheet transport. `AgreementExecution` uses completed Core fits to build immutable intervals, table artifacts and available plot series. Chart reference geometry stays with `AgreementPlotPolicy`. Repeated Bland–Altman supplies fitted contributor indices from the owning analysis. Native compatibility adapters retain original acquisition, fit options and output lifecycle. The Office specification builder verifies the raw capture and its preference generation for read-only preparation.
+
+For native captures with physical evidence, the Windows adapter binds the evaluated measurements from the existing importer to the selected roles before fitting. Known-pointwise Deming also binds the two SD selections to their roles and to each retained pair's physical row. Physical origins and excluded observations are reported only where acquisition retained the evidence. The internal ICC compatibility route for complete blocks still carries its deferred provenance limitation.
+
+Passing–Bablok freezes the coefficients, confidence limits, mode and alpha when the Core fit completes. Its prepared tables, intervals and plot come from that completion. The native output path checks overwrite consent, writes the tables and then draws the owned chart.
+
+See the [Help implementation notes](../../BESHStatNG_Help_MkDocs/docs/implementation-notes.md#agreement-input-and-result-foundation) for examples and the managed/passive transport limits.

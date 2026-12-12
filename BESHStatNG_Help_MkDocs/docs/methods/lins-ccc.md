@@ -479,3 +479,10 @@ CCC should not be treated as a full replacement for all method-comparison tools:
 ## Chart meaning and access
 
 The identity line is named as a descriptive reference, not a significance threshold. Paired values, directions and report statistics are preserved. The embedded chart description and visible legend identify data and reference roles. See [chart descriptions and host limits](../implementation-notes.md#chart-descriptions-and-host-limits).
+
+
+## Agreement preparation
+
+The current estimator uses sample variances and covariance when deriving the concordance point estimate. The plot uses common limits from both axes, with an identity reference rather than a fitted regression. The hypothesis p-value applies to the selected null concordance in the report.
+
+[Agreement input and result foundation](../implementation-notes.md#agreement-input-and-result-foundation)

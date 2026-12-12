@@ -579,3 +579,10 @@ Prefer to report:
 - [Bland–Altman Plot](bland-altman.md)
 - [Resampling in BESH Stat NG](resampling.md)
 - [Home](../index.md)
+
+
+## Agreement preparation
+
+Choose both raters in the same pair order. The underlying owner builds one shared square category matrix. It trims text and uses invariant comparison keys, so a numeric rating and a text rating with the same normalized key may share a category. Use explicit category order where the chosen weights depend on distance. Kappa reports tables without an agreement chart.
+
+[Agreement input and result foundation](../implementation-notes.md#agreement-input-and-result-foundation)

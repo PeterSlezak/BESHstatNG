@@ -593,3 +593,12 @@ See [whole-column selection, headers, size limits and output anchors](../data-se
 ## Chart meaning and access
 
 The chart keeps its prepared paired data and fitted/identity references. Named visible roles and the embedded object description identify these lines; a fitted line is not a confidence band. See [chart descriptions and host limits](../implementation-notes.md#chart-descriptions-and-host-limits).
+
+
+## Agreement preparation
+
+When using known pointwise SDs, select SDx and SDy alongside the reference and test methods. Each retained X/Y pair needs both positive SDs on its original row. A gap does not shift any SD onto a different pair. Keep the constant ratio, constant CV and pointwise SD models distinct when comparing results.
+
+The two SD selections are checked independently against their X and Y roles. They may occupy nonadjacent columns and may legitimately contain equal values. SDs on excluded pair rows are unused.
+
+[Agreement input and result foundation](../implementation-notes.md#agreement-input-and-result-foundation)

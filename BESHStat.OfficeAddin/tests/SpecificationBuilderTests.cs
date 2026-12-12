@@ -222,6 +222,71 @@ public sealed class SpecificationBuilderTests
     }
 
     [TestMethod]
+    public async Task AgreementPreparationChecksCurrentCaptureAndOfficePolicyWithoutOutputAuthorization()
+    {
+        var source = WorksheetDiscoveryTests.AtRowOne(Source(
+            ["Reference", null, "Test", "First rating", "Second rating", "Subject"],
+            [1, null, 2, "Low", "Low", "S1"], [2, null, 3, "Low", "High", "S2"],
+            [50, null, SpreadsheetCellValue.ErrorCell("#VALUE!"), "High", "High", "S3"],
+            [3, null, 5, "High", "High", "S4"], [4, null, 6, "Low", "Low", "S5"],
+            [5, null, 9, "Low", "High", "S6"]));
+        var host = new AnalysisPilotTests.Host(); host.ConfigureWorksheet(source);
+        var workbook = new AnalysisPilotTests.Workbook(source);
+        using var preferences = new OfficePreferenceSession(new OfficePreferenceStore(new OfficePreferenceTests.Storage()));
+        await preferences.InitializeAsync();
+        await using var state = new SpecificationBuilderState(workbook, host, preferences);
+        await state.InitializeAsync();
+        var roles = state.Columns.ToArray();
+        var reads = workbook.Reads;
+        var policy = SpreadsheetIncompleteObservationPolicy.Skip;
+        var ignored = await state.PrepareAgreementPairsAsync(roles[0], roles[1], policy);
+        Assert.IsTrue(ignored.Success);
+        Assert.AreEqual(5, ignored.Data.Pairs.Count);
+        Assert.AreEqual(4, ignored.Data.Records[2].Test.Origin.WorksheetRow);
+        Assert.AreEqual(4, ignored.Data.Records[2].Test.Origin.WorksheetColumn);
+        Assert.AreEqual(0, ignored.Validation.Issues.Count);
+        Assert.IsNull(state.Preview);
+        Assert.AreEqual(reads, workbook.Reads);
+        var prepared = AgreementExecution.PassingBablok(ignored.Data, .05);
+        Assert.AreSame(ignored.Data, prepared.PairInput);
+
+        Assert.IsTrue(await preferences.SaveAsync(preferences.Effective, sessionOnly: true, unexpectedCells: UnexpectedNumericCellPolicy.Warn));
+        await Assert.ThrowsExceptionAsync<InvalidOperationException>(
+            () => state.PrepareAgreementPairsAsync(roles[0], roles[1], policy));
+        await state.RefreshAsync();
+        await Assert.ThrowsExceptionAsync<InvalidOperationException>(
+            () => state.PrepareAgreementPairsAsync(roles[0], roles[1], policy));
+        roles = state.Columns.ToArray();
+        var warned = await state.PrepareAgreementPairsAsync(roles[0], roles[1], policy);
+        Assert.IsTrue(warned.Success);
+        Assert.AreEqual(1, warned.Data.SkippedObservationCount);
+        Assert.AreEqual("agreement.observations-skipped", warned.Validation.Issues.Single().Code);
+        Assert.AreEqual(prepared.Intervals[1].Estimate, AgreementExecution.PassingBablok(warned.Data, .05).Intervals[1].Estimate);
+        var raters = await state.PrepareAgreementRatersAsync(roles[2], roles[3], policy);
+        Assert.IsTrue(raters.Success);
+        Assert.AreEqual(6, raters.Data.Pairs.Count);
+        Assert.AreEqual(SpreadsheetCellKind.Text, raters.Data.Pairs[0].Reference.Raw.Kind);
+        var icc = await state.PrepareAgreementIccAsync([roles[0], roles[1]], true, policy, roles[4]);
+        Assert.IsTrue(icc.Success);
+        Assert.AreEqual(1, icc.Data.SkippedObservationCount);
+        Assert.IsNull(icc.Data.Subjects[2].Measurements[1].Value);
+        Assert.AreEqual("S3", icc.Data.Subjects[2].Key.Value);
+
+        Assert.IsTrue(await preferences.SaveAsync(preferences.Effective, sessionOnly: true, unexpectedCells: UnexpectedNumericCellPolicy.Error));
+        await state.RefreshAsync();
+        roles = state.Columns.ToArray();
+        var rejected = await state.PrepareAgreementPairsAsync(roles[0], roles[1], policy);
+        Assert.IsFalse(rejected.Success);
+        Assert.IsNull(rejected.Data);
+        Assert.AreEqual("cell.excel-error", rejected.Validation.Issues.Single().Code);
+        Assert.AreEqual(0, host.Inspections);
+        Assert.AreEqual(0, workbook.Writes);
+        state.Cancel();
+        await Assert.ThrowsExceptionAsync<InvalidOperationException>(
+            () => state.PrepareAgreementPairsAsync(roles[0], roles[1], policy));
+    }
+
+    [TestMethod]
     public async Task LocalRoleAndTermEditingHasNoAdditionalReadsWritesOrCompiledPreview()
     {
         var f=await State();await using var state=f.State;var reads=f.Workbook.Reads;var pins=f.Host.Pins;

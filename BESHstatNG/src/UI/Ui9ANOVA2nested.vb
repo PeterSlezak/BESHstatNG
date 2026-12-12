@@ -12,6 +12,7 @@ Public Class Ui9ANOVA2nested
     Private inputContextCheck As System.Action
     Friend Property InputOperationFactory As Func(Of String(), Boolean(), System.Action, WindowsImportOperation)
     Private ReadOnly blandSourceRows As New System.Runtime.CompilerServices.ConditionalWeakTable(Of MultiGroupsPairedDataObj, Integer())
+    Private ReadOnly agreementCaptures As New System.Runtime.CompilerServices.ConditionalWeakTable(Of MultiGroupsPairedDataObj, LegacyAgreementCapture)
 
     Sub New(analysis As String, tagn As Integer)
 
@@ -40,7 +41,7 @@ Public Class Ui9ANOVA2nested
             Me.lblRefedit2_Nested.Text = "Reference method (X)"
             Me.lblRefedit3_Data.Text = "Test method (Y)"
             Me.cmbBlandMode.Items.AddRange(New Object() {"Auto", "Simple pairs", "Repeated by subject"})
-            Me.cmbBlandScale.Items.AddRange(New Object() {"Raw difference", "% of paired mean", "% of reference", "% of test", "Log ratio"})
+            Me.cmbBlandScale.Items.AddRange(PairedOptionPolicy.CopyBlandScaleLabels())
             Me.cmbBlandXAxis.Items.AddRange(New Object() {"Mean of methods", "Reference method", "Test method"})
             Me.cmbBlandPlotMode.Items.AddRange(New Object() {"All observations", "Subject means only", "All observations + subject means"})
             Me.cmbBlandPlotMode.SelectedIndex = 2
@@ -150,6 +151,8 @@ Public Class Ui9ANOVA2nested
 
         out.X = byIdData.FinalData
         out.varNames = byIdData.varNames
+        agreementCaptures.Add(out, WindowsPairedInputAdapter.CaptureMixedAgreement(byIdData, out.X, keyed:=hasGroup,
+            categorical:=False, header:=False, operation:=operation))
 
         If Me.Tag = HelpTopic.BlandAltman AndAlso byIdData.RowIds IsNot Nothing Then blandSourceRows.Add(out, CType(byIdData.RowIds.Clone(), Integer()))
         Return out
@@ -214,21 +217,23 @@ Public Class Ui9ANOVA2nested
         Dim physicalRows As Integer() = Nothing
         blandSourceRows.TryGetValue(d, physicalRows)
         Dim axis As New AgreementInputAxis(x.Length, {referenceName, testName}, physicalRows, x, y, subIds)
-        Dim ba As New Global.BESHStatNG.Core.Agreement.BlandAltmanAgreement(axis.First(), axis.Second(), referenceName, testName, opts)
-        Dim fit = ba.Fit()
-        Dim res = ba.wrapResults()
+        Dim preparedInput = BindAgreement(d, x, y, subIds)
 
-        If runDecisionLimits Then
-            Dim biasAssessment = Global.BESHStatNG.Core.equivalencetests.EquivalenceNonInferiorityMethods.AssessAllowableBias(
-            fit, lowerAllowable, upperAllowable)
-
-            Dim loaAssessment = Global.BESHStatNG.Core.equivalencetests.EquivalenceNonInferiorityMethods.AssessBlandAltmanAgainstDecisionLimits(
-            fit, lowerAllowable, upperAllowable)
-
-            Dim scaleText As String = If(String.IsNullOrWhiteSpace(Me.cmbBlandScale.Text), "Raw difference", Me.cmbBlandScale.Text)
-            AgreementReportPlan.AppendDecisionTables(res,
-                Me.BuildBlandAllowableBiasTable(biasAssessment, scaleText, fit.UsedRepeatedModel),
-                Me.BuildBlandDecisionLimitTable(loaAssessment, scaleText, fit.UsedRepeatedModel))
+        Dim limits = If(runDecisionLimits, New BlandAgreementDecisionLimits(lowerAllowable, upperAllowable), Nothing)
+        Dim ba As Global.BESHStatNG.Core.Agreement.BlandAltmanAgreement = Nothing
+        Dim captured As AgreementPreparedReport = Nothing
+        Dim res As List(Of ResultTable)
+        If preparedInput Is Nothing Then
+            ba = New Global.BESHStatNG.Core.Agreement.BlandAltmanAgreement(axis.First(), axis.Second(), referenceName, testName, opts)
+            Dim fit = ba.Fit()
+            res = ba.wrapResults()
+            If limits IsNot Nothing Then
+                Dim scaleText As String = If(String.IsNullOrWhiteSpace(Me.cmbBlandScale.Text), "Raw difference", Me.cmbBlandScale.Text)
+                limits.AppendTables(res, fit, scaleText)
+            End If
+        Else
+            captured = AgreementExecution.FitNativeBland(preparedInput, selection, limits)
+            res = captured.TablesForWriter()
         End If
 
         Dim presentation As New AgreementReportPlan(AgreementMethod.BlandAltman, res, axis)
@@ -243,12 +248,12 @@ Public Class Ui9ANOVA2nested
         End If
 
         rr.writeToSheet(WriteRes, True)
-        If presentation.PlotRequested Then ba.AddPlot(WriteRes.ws)
+        If presentation.PlotRequested Then AddPreparedPlot(If(captured Is Nothing, AgreementPlotPayload.FromFitted(ba), captured.Plot), WriteRes.ws)
     End Sub
 
     Private Sub RunPassingBablok(d As MultiGroupsPairedDataObj)
-        Dim WriteRes = New ExcelDnaResultWriter
         Dim bGrouped As Boolean = False
+        Dim preparedInput As PreparedAgreementPairs = Nothing
         Dim x() As Double = Nothing, y() As Double = Nothing, grp() As Object = Nothing
         Dim pb As Global.BESHStatNG.Core.Agreement.PassinbBablok = Nothing
 
@@ -262,31 +267,43 @@ Public Class Ui9ANOVA2nested
             grp = Global.BESHStatNG.Core.DataManagement.ArrayUtilities.GetColumn(d.X, 0)
             x = Global.BESHStatNG.Core.DataManagement.ArrayUtilities.Array2dblArray(Global.BESHStatNG.Core.DataManagement.ArrayUtilities.GetColumn(d.X, 1))
             y = Global.BESHStatNG.Core.DataManagement.ArrayUtilities.Array2dblArray(Global.BESHStatNG.Core.DataManagement.ArrayUtilities.GetColumn(d.X, 2))
+            preparedInput = BindAgreement(d, x, y, grp)
             pb = New Global.BESHStatNG.Core.Agreement.PassinbBablok(x, y, d.varNames(1), d.varNames(2), grp, d.varNames(0))
             pb.GroupedBlockPassingBablok()
         Else
             x = Global.BESHStatNG.Core.DataManagement.ArrayUtilities.Array2dblArray(Global.BESHStatNG.Core.DataManagement.ArrayUtilities.GetColumn(d.X, 0))
             y = Global.BESHStatNG.Core.DataManagement.ArrayUtilities.Array2dblArray(Global.BESHStatNG.Core.DataManagement.ArrayUtilities.GetColumn(d.X, 1))
+            preparedInput = BindAgreement(d, x, y, Nothing)
             pb = New Global.BESHStatNG.Core.Agreement.PassinbBablok(x, y, d.varNames(0), d.varNames(1))
             pb.PassingBablokCI()
         End If
 
-        Dim res = pb.wrapResults()
-        Dim rr = New ProcessListofResultTables(res)
-
-        'Dump outputs
-        WriteRes = GetResultWriter() 'pass just table from the main test output
-        Dim totrows As Integer = rr.TotRows + res.Count + res.Count - 1
-        Dim totcols As Integer = rr.TotCols
-        If AreaCheck(WriteRes.RowID, WriteRes.ColID, totrows, totcols, WriteRes.ws) Then
-            If MsgBox("Output range not empty! Overwrite?", vbYesNo + vbExclamation, "Overwrite?") = vbNo Then
-                Exit Sub
-            End If
-        End If
-
-        rr.writeToSheet(WriteRes, True)
-        pb.AddPlot(WriteRes.ws)
+        Dim captured = If(preparedInput Is Nothing, Nothing, AgreementExecution.PassingBablokReport(preparedInput, pb))
+        Dim res = If(captured Is Nothing, pb.wrapResults(), captured.TablesForWriter())
+        Dim writer = GetResultWriter()
+        WritePassingBablokOutput(res, writer,
+            Function(rows, cols)
+                If Not AreaCheck(writer.RowID, writer.ColID, rows, cols, writer.ws) Then Return True
+                Return MsgBox("Output range not empty! Overwrite?", vbYesNo + vbExclamation, "Overwrite?") <> vbNo
+            End Function,
+            Sub() AddPreparedPlot(If(captured Is Nothing, AgreementPlotPayload.FromFitted(pb), captured.Plot), writer.ws))
     End Sub
+
+    Friend Shared Sub WritePassingBablokOutput(tables As List(Of ResultTable), writer As ExcelDnaResultWriter,
+                                               approve As Func(Of Integer, Integer, Boolean), drawPlot As System.Action)
+        Dim report As New ProcessListofResultTables(tables)
+        If Not approve(report.TotRows + tables.Count + tables.Count - 1, report.TotCols) Then Return
+        report.writeToSheet(writer, True)
+        drawPlot()
+    End Sub
+
+    Private Function BindAgreement(data As MultiGroupsPairedDataObj, reference As Double(), test As Double(), keys As Object()) As PreparedAgreementPairs
+        Dim capture As LegacyAgreementCapture = Nothing
+        If Not agreementCaptures.TryGetValue(data, capture) Then Return Nothing
+        Dim roles = If(keys Is Nothing, New AgreementPairRoles(0, 1), New AgreementPairRoles(1, 2, 0))
+        Return capture.Bind(data.X, data.varNames, roles, True, reference.Select(Function(value) CObj(value)).ToArray(),
+            test.Select(Function(value) CObj(value)).ToArray(), keys)
+    End Function
 
     Private Sub Run2WayNested(d As MultiGroupsPairedDataObj)
         Dim WriteRes = New ExcelDnaResultWriter
@@ -445,49 +462,4 @@ Public Class Ui9ANOVA2nested
             scaleHint & repeatedHint
     End Sub
 
-    Private Function BuildBlandAllowableBiasTable(resBias As Global.BESHStatNG.Core.equivalencetests.MarginCiAssessmentResult,
-                                              analysisScaleText As String,
-                                              usedRepeatedModel As Boolean) As ResultTable
-        Dim t As New ResultTable
-        t.AddHeaderTopRow({"Allowable-bias assessment", ""})
-        t.SetBody({
-                {"Analysis scale", analysisScaleText},
-                {"Repeated-measures model used", usedRepeatedModel},
-                {"Lower acceptable limit", resBias.LowerMargin},
-                {"Upper acceptable limit", resBias.UpperMargin},
-                {"Bias estimate", resBias.Estimate},
-                {"Bias confidence interval", resBias.ConfidenceInterval.strConfidenceInterval(CIformat.LL_to_UL)},
-                {"Point estimate within limits", resBias.IsPointEstimateWithinMargins},
-                {"Confidence interval within limits", resBias.IsConfidenceIntervalWithinMargins},
-                {"Lower-bound noninferiority supported", resBias.SupportsLowerNonInferiority},
-                {"Upper-bound noninferiority supported", resBias.SupportsUpperNonInferiority},
-                {"Conclusion", resBias.Conclusion}
-            })
-        t.AddFootnote("The acceptable limits are interpreted on the active Bland–Altman analysis scale.")
-        Return t
-    End Function
-
-    Private Function BuildBlandDecisionLimitTable(resDecision As Global.BESHStatNG.Core.equivalencetests.BlandAltmanDecisionLimitAssessmentResult,
-                                              analysisScaleText As String,
-                                              usedRepeatedModel As Boolean) As ResultTable
-        Dim t As New ResultTable
-        t.AddHeaderTopRow({"Bland–Altman decision-limit assessment", ""})
-        t.SetBody({
-                {"Analysis scale", analysisScaleText},
-                {"Repeated-measures model used", usedRepeatedModel},
-                {"Lower acceptable limit", resDecision.LowerAllowableLimit},
-                {"Upper acceptable limit", resDecision.UpperAllowableLimit},
-                {"Bias estimate", resDecision.BlandAltman.BiasCI.Estimate},
-                {"Bias confidence interval", resDecision.BlandAltman.BiasCI.strConfidenceInterval(CIformat.LL_to_UL)},
-                {"Lower limit of agreement", resDecision.BlandAltman.LowerLoACI.Estimate},
-                {"Lower LoA confidence interval", resDecision.BlandAltman.LowerLoACI.strConfidenceInterval(CIformat.LL_to_UL)},
-                {"Upper limit of agreement", resDecision.BlandAltman.UpperLoACI.Estimate},
-                {"Upper LoA confidence interval", resDecision.BlandAltman.UpperLoACI.strConfidenceInterval(CIformat.LL_to_UL)},
-                {"Observed LoA within allowable limits", resDecision.AreObservedLoAWithinAllowableLimits},
-                {"LoA confidence intervals within allowable limits", resDecision.AreLoAConfidenceIntervalsWithinAllowableLimits},
-                {"Conclusion", resDecision.Conclusion}
-            })
-        t.AddFootnote("The acceptable limits are interpreted on the active Bland–Altman analysis scale.")
-        Return t
-    End Function
 End Class

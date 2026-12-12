@@ -49,6 +49,13 @@ Namespace Agreement
         Private pCItype As String = String.Empty
         Private pBootstrapRunInfo As ResamplingRunInfo = Nothing
         Private pJackknifeRunInfo As ResamplingRunInfo = Nothing
+
+        Friend ReadOnly Property FittedBootstrapSeed As Integer?
+            Get
+                If Not pIsFitted OrElse pBootstrapRunInfo Is Nothing OrElse pBootstrapRunInfo.SeedUsed = Integer.MinValue Then Return Nothing
+                Return pBootstrapRunInfo.SeedUsed
+            End Get
+        End Property
         Private pFilteredReference As Double() = Nothing
         Private pFilteredTest As Double() = Nothing
         Private pKeptPairIndices As Integer() = Nothing
@@ -155,6 +162,10 @@ Namespace Agreement
                 Return Me.pResult
             End Get
         End Property
+
+        Friend Function PairInput() As (Reference As Double(), Test As Double(), ReferenceName As String, TestName As String)
+            Return (DirectCast(pRawReference.Clone(), Double()), DirectCast(pRawTest.Clone(), Double()), pVarX, pVarY)
+        End Function
 
         ''' <summary>
         ''' Gets the most recently computed confidence interval for the intercept.
@@ -365,6 +376,11 @@ Namespace Agreement
         ''' <param name="ws">Target Excel worksheet.</param>
         Friend Function GetPlotData() As DemingPlotData
             If Not Me.pIsFitted OrElse Me.pResult Is Nothing Then Me.Fit()
+            Return GetFittedPlotData()
+        End Function
+
+        Friend Function GetFittedPlotData() As DemingPlotData
+            If Not pIsFitted OrElse pResult Is Nothing Then Throw New InvalidOperationException("Deming regression has not completed.")
 
             Return New DemingPlotData With {
                  .XValues = DirectCast(Me.pFilteredReference.Clone(), Double()),

@@ -359,7 +359,7 @@ Imports System.Globalization
             Return Finish(New SpreadsheetContingencyTableInput(firstLevels, secondLevels, matrix), issues)
         End Function
 
-        Private Shared Function ReadCategory(input As SpreadsheetRangeData, r As Integer, c As Integer,
+        Friend Shared Function ReadCategory(input As SpreadsheetRangeData, r As Integer, c As Integer,
                     policy As SpreadsheetCellPolicyOptions, ignoreTextCase As Boolean,
                     issues As List(Of SpreadsheetValidationIssue), ByRef category As SpreadsheetCategoryValue,
                     ByRef missing As Boolean) As Boolean

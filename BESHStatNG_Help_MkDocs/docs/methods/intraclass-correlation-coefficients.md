@@ -498,3 +498,12 @@ Most ICC packages (e.g., **irr**, **psych**) compute ICCs and CIs, but do not di
 - [Deming Regression](deming-regression.md)
 - [Passing–Bablok Regression](passing-bablok-regression.md)
 - [Home](../index.md)
+
+
+## Agreement preparation
+
+For one-way ICC, keep a row per subject. Measurements may be ragged within a row, with missing positions left blank. Two-way models compare complete rows at the same raters and retain the rater order. Choose single or average measurement explicitly. ICC reports tables and does not have an agreement chart.
+
+The verified Windows capture checks each evaluated measurement against its original subject row and rater slot, including slots after an interior blank.
+
+[Agreement input and result foundation](../implementation-notes.md#agreement-input-and-result-foundation)

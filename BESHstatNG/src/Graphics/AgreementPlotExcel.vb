@@ -11,6 +11,56 @@ Imports Microsoft.Office.Interop.Excel
 
 ''' <summary>Windows projection of stored agreement results; owns only the allocated plot shape.</summary>
 Public Module AgreementPlotExcelCompatibility
+    Friend Sub AddPreparedPlot(payload As AgreementPlotPayload, ws As Worksheet)
+        If payload Is Nothing Then Throw New ArgumentNullException(NameOf(payload))
+        If ws Is Nothing Then Throw New ArgumentNullException(NameOf(ws))
+        If payload.Availability <> AgreementPlotAvailability.Available Then Throw New InvalidOperationException(payload.Reason)
+        Dim observed = payload.Series(0)
+        Dim shape As Shape = Nothing, chart As Chart = Nothing
+        RenderOwnedReferences(Function()
+            chart = graphics.GeneralScatterPlotOwned(observed.XValues.ToArray(), observed.YValues.ToArray(),
+                payload.YLabel, payload.XLabel, ws, shape, payload.Title)
+            Return shape
+        End Function, Sub(owned) DrawPreparedPlot(chart, payload, Sub(value) owned.AlternativeText = value), Sub(owned) owned.Delete())
+    End Sub
+
+    Friend Sub DrawPreparedPlot(chart As Object, payload As AgreementPlotPayload, assignDescription As Action(Of String))
+        If payload.Availability <> AgreementPlotAvailability.Available Then Throw New InvalidOperationException(payload.Reason)
+        Dim references = payload.Series.Skip(1).Select(Function(series) New AgreementPlotSeries(series.Name,
+            series.XValues.ToArray(), series.YValues.ToArray())).ToArray()
+        Dim title = payload.Title
+        Select Case payload.Method
+            Case AgreementMethod.PassingBablok, AgreementMethod.Deming
+                AddRegressionReferences(chart, references)
+            Case AgreementMethod.BlandAltman
+                For index = 0 To 2
+                    AddReferenceSeries(chart, references(index), If(index = 0, RGB(31,119,180), RGB(214,39,40)), 1.5, False, True)
+                Next
+                If references.Length > 3 Then
+                    chart.SeriesCollection.NewSeries()
+                    With chart.SeriesCollection(chart.SeriesCollection.Count)
+                        .XValues = references(3).XValues : .Values = references(3).YValues : .Name = references(3).Name
+                        .MarkerStyle = XlMarkerStyle.xlMarkerStyleDiamond : .MarkerSize = 7 : .Format.Line.Visible = False
+                    End With
+                End If
+                title &= vbLf & "Bias and limits of agreement; not confidence intervals"
+            Case AgreementMethod.LinConcordance
+                For Each axis In {XlAxisType.xlCategory, XlAxisType.xlValue}
+                    chart.Axes(axis).MinimumScale = payload.CommonMinimum.Value
+                    chart.Axes(axis).MaximumScale = payload.CommonMaximum.Value
+                Next
+                chart.SeriesCollection.NewSeries()
+                With chart.SeriesCollection(chart.SeriesCollection.Count)
+                    .Name = references(0).Name : .XValues = references(0).XValues : .Values = references(0).YValues
+                    .MarkerStyle = XlMarkerStyle.xlMarkerStyleNone : .Format.Line.Visible = True
+                End With
+            Case Else
+                Throw New ArgumentException("The selected agreement family has no chart.", NameOf(payload))
+        End Select
+        ApplyTitles(chart, title, payload.XLabel, payload.YLabel)
+        ApplyReferenceSemantics(chart, 2, references.Select(Function(line) line.Name), payload.AccessibleDescription, assignDescription)
+    End Sub
+
     <Extension()>
     Public Sub AddPlot(analysis As Global.BESHStatNG.Core.Agreement.PassinbBablok, ws As Worksheet)
         If analysis Is Nothing Then Throw New ArgumentNullException(NameOf(analysis))

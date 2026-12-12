@@ -72,6 +72,18 @@ Namespace Agreement
         Private pFilteredReference As Double() = Nothing
         Private pFilteredTest As Double() = Nothing
         Private pComputationNotes As New List(Of String)
+
+        Friend ReadOnly Property FittedBootstrapSeed As Integer?
+            Get
+                If Not pIsFitted OrElse pBootstrapRunInfo Is Nothing OrElse pBootstrapRunInfo.SeedUsed = Integer.MinValue Then Return Nothing
+                Return pBootstrapRunInfo.SeedUsed
+            End Get
+        End Property
+
+        Friend Function FittedNotes() As String
+            If Not pIsFitted Then Throw New InvalidOperationException("Lin concordance has not completed.")
+            Return String.Join(" ", pComputationNotes)
+        End Function
         Private pBootstrapRunInfo As ResamplingRunInfo = Nothing
 
         ''' <summary>
@@ -151,6 +163,10 @@ Namespace Agreement
                 Return Me.pResult
             End Get
         End Property
+
+        Friend Function PairInput() As (Reference As Double(), Test As Double(), ReferenceName As String, TestName As String)
+            Return (DirectCast(pReferenceData.Clone(), Double()), DirectCast(pTestData.Clone(), Double()), pVarX, pVarY)
+        End Function
 
         ''' <summary>
         ''' Fits Lin's concordance correlation coefficient and associated summaries.
@@ -332,6 +348,11 @@ Namespace Agreement
         ''' </remarks>
         Friend Function GetPlotData(Optional chartTitle As String = "Lin concordance plot") As LinConcordancePlotData
             If Not Me.pIsFitted OrElse Me.pResult Is Nothing Then Me.Fit()
+            Return GetFittedPlotData(chartTitle)
+        End Function
+
+        Friend Function GetFittedPlotData(Optional chartTitle As String = "Lin concordance plot") As LinConcordancePlotData
+            If Not pIsFitted OrElse pResult Is Nothing Then Throw New InvalidOperationException("Lin concordance has not completed.")
 
             Dim minVal As Double = Math.Min(Me.pFilteredReference.Min(), Me.pFilteredTest.Min())
             Dim maxVal As Double = Math.Max(Me.pFilteredReference.Max(), Me.pFilteredTest.Max())

@@ -17,8 +17,21 @@ Imports System.Collections.Generic
 
     ''' <summary>Numeric request validation; host cultures and control state are captured by the caller.</summary>
     Public NotInheritable Class PairedOptionPolicy
+        Private Shared ReadOnly NativeBlandScaleLabels As String() = {"Raw difference", "% of paired mean", "% of reference", "% of test", "Log ratio"}
+
         Private Sub New()
         End Sub
+
+        Friend Shared Function CopyBlandScaleLabels() As String()
+            Return DirectCast(NativeBlandScaleLabels.Clone(), String())
+        End Function
+
+        Friend Shared Function BlandScaleLabel(scale As BlandAltmanScale) As String
+            Dim index = CInt(scale)
+            If index < 0 OrElse index >= NativeBlandScaleLabels.Length Then Throw New ArgumentOutOfRangeException(NameOf(scale))
+            Return NativeBlandScaleLabels(index)
+        End Function
+
         Public Shared Function Validate(alpha As Double, alternative As PairedAlternative, direction As PairedDifferenceDirection) As SpreadsheetValidationReport
             Dim issues As New List(Of SpreadsheetValidationIssue)
             If Not Finite(alpha) OrElse alpha <= 0 OrElse alpha >= 1 Then Add(issues, "paired.alpha", "Alpha must be finite and strictly between zero and one.", "options.alpha")

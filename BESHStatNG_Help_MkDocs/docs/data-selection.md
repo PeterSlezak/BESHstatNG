@@ -272,3 +272,13 @@ Ordinary and categorical Histogram tabs each have an independent default-On **Pr
 ### Categorical counts and aligned pairs
 
 Count-table axis labels and count cells have separate roles. Missing counts refuse unless missing-as-zero is explicitly selected; an observed zero is already a valid count. Aligned raw pairs instead admit or skip whole records under the explicit missing policy, preserve typed levels and first admitted appearance order, and retain aggregate contributors. Physical gaps remain gaps; unknown physical coordinates remain zero. These Common preparation APIs do not add a public Office method or infer a second role from the single categorical builder. See the [implementation notes](implementation-notes.md) for worked counts, denominators, contrast direction and the actual read-only boundary.
+
+### Selecting agreement measurements
+
+Select reference measurements as X and test measurements as Y. A missing or ignored measurement excludes its whole pair when the explicit missing policy permits exclusion. Separate worksheet areas must share verified row identity. Rows outside the physical intersection cannot supply a pair. With direct arrays, order identifies each pair and worksheet origins are unknown. Subject, group and pointwise SD columns have their own roles and must refer to the same original observations.
+
+Windows uses the selected header option, including when a header contains a number. The agreement capture keeps the original worksheet positions and the importer’s evaluated values wherever both are available. An origin or excluded cell that the importer did not retain remains unknown.
+
+One-way ICC retains within-subject gaps and allows different measurement counts across subjects. A two-way ICC requires complete subject rows at the same raters. Kappa takes two aligned categorical ratings over a shared set of levels. The original cell types remain available even where the existing kappa owner normalizes two values to the same key.
+
+In the Office read-only engineering capture, **Ignore** omits unexpected numeric observations, **Warn** also reports omissions and **Error** refuses preparation. An explicit Reject choice still requires complete observations. Date-formatted numeric serials remain numeric. The preference does not reinterpret rater or subject labels or SD parameters. Agreement selection and output controls are currently available in Windows Excel-DNA. See [the implementation notes](implementation-notes.md#agreement-input-and-result-foundation).
