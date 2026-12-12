@@ -944,7 +944,7 @@ P=NO; N1=NO GO; N2=NO; C2=UNMET; C3=UNAPPROVED; NOT_GOLDEN;04A49_NOT_AUTHORIZED.
 | **05.04** **✓** | Mann–Whitney core workflow and rank-table contract | 01.04,04.04 | Mann–Whitney ties/exact cases → Rank grouping/result contract proven | Medium |
 | **05.05** **✓** | Common blocked/subject input-to-report adapter | 01.06,04.04 | Blocked data validator and row mapping → Shared blocked-report boundary usable | High |
 | **05.06** **✓** | Contingency and proportions input-to-report foundation | 01.05,04.04 | Counts/levels/rates and p-value metadata → Common categorical reporting path established | Medium |
-| **05.07** | Agreement input/output protocol and neutral plot payload | 01.04,04.04 | Pairs, reliability options, result metadata → Agreement result schema ready | High |
+| **05.07** **✓** | Agreement input/output protocol and neutral plot payload | 01.04,04.04 | Pairs, reliability options, result metadata → Agreement result schema ready | High |
 | **05.08** | Sample-size option/input/output framework | 03.01,04.04 | No-range scalar options and rounding contracts → Can dispatch range-free analytical requests | Medium |
 | **05.09** | Normality tests and distribution checks | 05.02 | Normality algorithms and missing values → All normality choices use shared results | Medium |
 | **05.10** | Outlier tests and flagged-row annotations | 05.02 | Outlier flags and source row mapping → Flags and row IDs agree | Medium |
