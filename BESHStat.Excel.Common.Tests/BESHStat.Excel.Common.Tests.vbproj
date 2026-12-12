@@ -5,6 +5,9 @@
     <LangVersion>latest</LangVersion>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
+    <!-- Only the standalone Common assembly uses this opt-in test policy symbol. -->
+    <DefineConstants Condition="'$(DefineConstants)' != ''">$(DefineConstants),BESHSTAT_COMMON_PARALLEL_POLICY=True</DefineConstants>
+    <DefineConstants Condition="'$(DefineConstants)' == ''">BESHSTAT_COMMON_PARALLEL_POLICY=True</DefineConstants>
   </PropertyGroup>
 
   <ItemGroup>

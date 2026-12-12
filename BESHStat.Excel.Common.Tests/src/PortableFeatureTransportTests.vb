@@ -16,7 +16,7 @@ Imports Microsoft.VisualStudio.TestTools.UnitTesting
 'These tests transport actual owning-producer presentation outputs. They do not
 'claim that a table/StatisticalPlotSpec snapshot serializes a specialized scene,
 'an inference object, source sidecar, Monte Carlo session or native chart lifecycle.
-#If BESHSTAT_WINDOWS_PARALLEL_POLICY Then
+#If BESHSTAT_WINDOWS_PARALLEL_POLICY Or BESHSTAT_COMMON_PARALLEL_POLICY Then
 <TestClass>
 Public Class PortableFeatureTransportTests
 #Else

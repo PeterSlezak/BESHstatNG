@@ -12,7 +12,7 @@ Imports BESHStatNG.Core.parametric
 Imports BESHStatNG.Excel.Common
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
 
-#If BESHSTAT_WINDOWS_PARALLEL_POLICY Then
+#If BESHSTAT_WINDOWS_PARALLEL_POLICY Or BESHSTAT_COMMON_PARALLEL_POLICY Then
 <TestClass>
 Public Class GamesHowellWorkflowTests
 #Else
@@ -162,7 +162,7 @@ Public Class GamesHowellWorkflowTests
         CaptureDocument("games-howell-unavailable-report", OutputDocument.FromResult(workflow.LegacyAnalysis))
     End Sub
 
-#If BESHSTAT_WINDOWS_PARALLEL_POLICY Then
+#If BESHSTAT_WINDOWS_PARALLEL_POLICY Or BESHSTAT_COMMON_PARALLEL_POLICY Then
     <DoNotParallelize>
     <TestMethod>
     Public Sub ModelRetryClearsUnavailableCancelledAndPreviousGamesHowellState()
@@ -230,7 +230,7 @@ Public Class GamesHowellWorkflowTests
         Assert.IsFalse(stack)
     End Sub
 
-#If BESHSTAT_WINDOWS_PARALLEL_POLICY Then
+#If BESHSTAT_WINDOWS_PARALLEL_POLICY Or BESHSTAT_COMMON_PARALLEL_POLICY Then
     <DoNotParallelize>
     <TestMethod>
     Public Sub InvalidWholeDataAndCancellationAreNotMethodOnlySuccess()
@@ -290,7 +290,7 @@ Public Class GamesHowellWorkflowTests
         CaptureDocument(key & "-report", OutputDocument.FromResult(workflow.LegacyAnalysis))
     End Sub
 
-#If BESHSTAT_WINDOWS_PARALLEL_POLICY Then
+#If BESHSTAT_WINDOWS_PARALLEL_POLICY Or BESHSTAT_COMMON_PARALLEL_POLICY Then
     <DoNotParallelize>
     <TestMethod>
     Public Sub OriginalReferenceWorkLimitStillKeepsOtherGuiResults()
