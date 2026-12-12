@@ -31,7 +31,7 @@
                 }
             }
         </select>
-        <p id="analysis-availability" class="option-hint">Documented methods are listed by group. Methods labelled “Not yet available” have no supported options editor in this Office add-in.</p>
+        <p id="analysis-availability" class="option-hint">@Text["UnavailableMethodsHint"]</p>
         <p id="analysis-navigation-status" role="status">@(state?.Rejection ?? (state?.SelectedGroup is { HasSupportedEditor: false } ? AnalysisNavigationState.GroupUnavailableReason : ""))</p>
     </div>
     <button id="spec-toggle" type="button" disabled="@(pilotBusy || builderBusy || switching)" aria-expanded="@builderActive.ToString().ToLowerInvariant()" @onclick="ToggleBuilder">
@@ -48,7 +48,6 @@
         <div @key="selected.Id" class="analysis-editor" aria-labelledby="selected-analysis-title">
             <h3 id="selected-analysis-title">@selected.DisplayName</h3>
             <HelpAction Id="method-help" AnalysisId="@selected.Id" Label="@Text["MethodHelp"]" />
-            <p>@selected.Description</p>
             <span id="option-schema" hidden>@selected.OptionsSchemaId</span>
             @if (state.Editor is { } editor)
             {

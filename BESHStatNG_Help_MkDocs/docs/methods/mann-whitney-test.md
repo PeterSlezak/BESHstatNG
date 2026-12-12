@@ -385,7 +385,7 @@ p_two <- min(1,2*min(p_lower,p_upper))
 
 - **All-equal samples:** corrected exact tails and two-sided p are 1. The unchanged zero-tie-variance normal branch can return p=0; that legacy approximation output is not valid evidence of a difference. No normal-branch repair is included here.
 
-- **Invalid / missing cells:** empty cells, text, logical values, and Excel error values are ignored during data import (only numeric values are used).
+- **Invalid / missing cells:** Windows ignores empty cells, text, Booleans and Excel error values during import. In Office, [Non-numeric input cells](../global-settings.md#non-numeric-input-cells-in-office) applies independently to each sample.
 - **Exact results availability:** BESHStatNG computes exact p-values when the total sample size \(n \le 50\). Otherwise it reports the normal approximation.
 - **Effect size (optional reporting):** a simple “common language” effect size is \(U_1/(n_1n_2)\), interpretable as the estimated probability that a random Group 1 observation exceeds a random Group 2 observation (with midrank handling for ties).
 

@@ -137,10 +137,10 @@ median-centered Levene, squared ranks and Bartlett. These choices use the same
 admitted groups as H and tie-corrected H; selecting a supplement does not change
 missing-value handling or the original category order.
 
-Windows always requests Dunn comparisons and starts all four homogeneity tests,
-descriptives and box checked. Existing Office drafts and omitted typed options
-keep **Dunn on**, with the newly exposed descriptive, box and homogeneity
-options **off**. Selections are independent. There is no Dunnett, Hsu or Cochran
+Windows always requests Dunn comparisons. Office starts and resets with **Dunn on**,
+plus all four homogeneity tests, descriptives and box checked, matching
+the Windows defaults. Omitted typed options keep Dunn on and the supplements off.
+Selections are independent. There is no Dunnett, Hsu or Cochran
 C control in this editor. Windows captures the global `DefaultAlpha`; Office
 inherits its global default unless explicitly changed for the analysis. The
 typed fallback remains 0.05. Alpha and options are captured once per run.
@@ -404,7 +404,7 @@ c(SquaredRanks_X2 = X2, p_value = p_sq)
 
 ## Notes
 
-- **Invalid / missing cells:** the Windows legacy importer ignores nonnumeric cells. Office validates cells under its captured grouped-input policy, retaining source diagnostics; do not assume that Excel errors, text or nonfinite values are silently ignored in every host. Once admitted, the same observations drive the test and every supplement.
+- **Invalid / missing cells:** the Windows legacy importer ignores nonnumeric cells. The Office [numeric input preference](../global-settings.md#non-numeric-input-cells-in-office) determines whether to skip unexpected cells silently, warn, or refuse the input. The same observations drive the test and every supplement.
 - **Post-hoc testing:** Dunn’s test is typically interpreted after a significant (or near-significant) Kruskal–Wallis result, but you may still explore pairwise differences cautiously.
 - **Multiple testing:** BESHStatNG uses Bonferroni adjustment for Dunn’s test (controls family-wise error rate; conservative when many groups).
 

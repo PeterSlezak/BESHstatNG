@@ -153,12 +153,11 @@ MCB and Cochran C. Each supplementary choice is independent: selecting box data
 does not enable descriptives or variance tests, and selecting Dunnett or Hsu
 does not require an omnibus rejection.
 
-**Defaults differ by host.** Windows starts with Welch, LSD, Bonferroni,
+**Office and Windows defaults.** Office starts and resets with Welch, Fisher LSD, Bonferroni,
 Tukey--Kramer, Games--Howell, all four homogeneity tests, descriptives and box
 checked. Dunnett, Hsu and Cochran C start off; Hsu's direction starts at highest
-mean. Existing Office drafts and omitted typed options retain all ANOVA
-supplementary choices **off**. New controls do not change an old request's
-output. Windows captures the global `DefaultAlpha`; Office inherits its global
+mean. These choices match the Windows dialog. Omitted typed options retain the
+historical minimal request. Windows captures the global `DefaultAlpha`; Office inherits its global
 default unless an explicit analysis alpha is entered. The typed fallback is
 0.05. Alpha and options are captured once per run. Office labels support
 English/Slovak, with Force English on by default.
@@ -168,9 +167,11 @@ select the control, then Run. A control is bound to the loaded observations,
 group identity and physical sources. Changed input requires a fresh selection;
 the editor rejects an absent or stale control rather than silently selecting
 the first group. Hsu offers **Highest mean is best** and **Lowest mean is best**.
-Cochran C shows the loaded groups' equal-replication eligibility; unequal n
-produces an unavailable Cochran report while other valid selections remain.
-The existing numerical eligibility and footnotes below still apply.
+Cochran C uses the observations remaining after admission. In Office, unequal group
+sizes or fewer than two observations per group make Cochran C unavailable. The editor
+shows the reason, and valid ordinary and Welch inference can still proceed. Eligible
+groups use the existing numerical rules and footnotes below. See
+[Office numeric observation selection](../data-selection.md#numeric-observations-in-the-office-task-pane).
 
 Both hosts consume shared supplementary preparation from the same admitted
 groups used for the omnibus result. The box table contains Q1, median, Q3 and

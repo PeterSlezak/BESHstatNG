@@ -1,12 +1,36 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { preferenceKey, maximumPreferenceBytes, loadPreferences, savePreferences, inspectPreferenceJson } from '../wwwroot/js/preferences.mjs';
+import { preferenceKey, maximumPreferenceBytes, loadPreferences, savePreferences as saveEnvelope, inspectPreferenceJson } from '../wwwroot/js/preferences.mjs';
+const savePreferences = (data, forceEnglish, environment) => saveEnvelope(data, forceEnglish, undefined, environment);
 const data = () => ({ schemaVersion: 1, defaultAlpha: 0.01, defaultRandomSeed: 12345, traceEnabled: false,
     pValues: { decimalPlaces: 4, smallValueDisplay: 1, useUpperBound: false } });
 function environment() {
     const values = new Map([['other.application', 'private']]);
     return { values, localStorage: { getItem: k => values.get(k) ?? null, setItem: (k, v) => values.set(k, v),
         clear() { throw new Error('clear is prohibited'); }, removeItem() { throw new Error('deletion is prohibited'); } } };
+}
+test('Office numeric policy migrates old bytes on explicit save and pins the old-reader rollback boundary', () => {
+    const env = environment();
+    const old = JSON.stringify({ ...data(), forceEnglish: false });
+    env.values.set(preferenceKey, old);
+    assert.deepEqual(loadPreferences(env), { status: 'loaded', data: data(), forceEnglish: false });
+    assert.equal(env.values.get(preferenceKey), old);
+    const oldReaderKeys = new Set(Object.keys(JSON.parse(old)));
+    for (const mode of [0, 1, 2]) {
+        assert.deepEqual(saveEnvelope(data(), false, mode, env), { status: 'saved', forceEnglish: false, unexpectedNumericCellPolicy: mode });
+        assert.deepEqual(loadPreferences(env), { status: 'loaded', data: data(), forceEnglish: false, unexpectedNumericCellPolicy: mode });
+        assert.deepEqual(Object.keys(JSON.parse(env.values.get(preferenceKey))).filter(key => !oldReaderKeys.has(key)), ['unexpectedNumericCellPolicy']);
+    }
+});
+for (const mode of [null, '1', false, -1, 3, 1.5, {}, []]) {
+    test(`Malformed stored Office numeric policy ${JSON.stringify(mode)} is preserved`, () => {
+        const env = environment();
+        const raw = JSON.stringify({ ...data(), unexpectedNumericCellPolicy: mode });
+        env.values.set(preferenceKey, raw);
+        assert.deepEqual(loadPreferences(env), { status: 'invalid' });
+        assert.deepEqual(saveEnvelope(data(), false, 1, env), { status: 'invalid' });
+        assert.equal(env.values.get(preferenceKey), raw);
+    });
 }
 test('Save → independent pane/reload → Load exactly restores Common DTO and touches one key', () => {
     const env = environment(); assert.equal(loadPreferences(env).status, 'missing');

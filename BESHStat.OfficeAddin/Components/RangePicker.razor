@@ -15,25 +15,23 @@
     {
         <RangeReferencePicker State="State.CategoryReference" Id="@(State.IsMannWhitney ? "sample-one-reference" : "control-reference")" Label="@Text[State.IsMannWhitney ? "MannWhitneyFirst" : "IndependentTControl"]" HostAvailable="HostAvailable" />
         <RangeReferencePicker State="State.ValueReference" Id="@(State.IsMannWhitney ? "sample-two-reference" : "experimental-reference")" Label="@Text[State.IsMannWhitney ? "MannWhitneySecond" : "IndependentTExperimental"]" HostAvailable="HostAvailable" />
-        <p>@Text[State.IsMannWhitney ? "MannWhitneyDirection" : "IndependentTInputHint"]</p>
     }
     else if (State.Orientation == SpreadsheetGroupedOrientation.LongFormat)
     {
         <RangeReferencePicker State="State.CategoryReference" Id="category-reference" Label="Group/category (ID) range — Group / category column" HostAvailable="HostAvailable" />
         <RangeReferencePicker State="State.ValueReference" Id="values-reference" Label="Numeric values range — Values column" HostAvailable="HostAvailable" />
-        <p>Choose distinct columns on the same worksheet. Only matching worksheet rows are paired; extra selected rows are reported. Required/Auto headers must start on the same row. Group/category ID identifies a group, not a repeated-measures subject.</p>
     }
     else
     {
         <RangeReferencePicker State="State.InputReference" Id="input-reference" Label="Input range (worksheet-qualified A1)" HostAvailable="HostAvailable" />
     }
-    <p>Whole columns are supported for input; Run reads only a bounded used-data span. Whole rows/sheets are unavailable. Required uses the first row for columns/long format, or first column for rows. None uses no header. Auto uses Common header inference. Long-format cells stay paired by physical worksheet row, including blanks.
+    <p>
+        @if (State.Orientation == SpreadsheetGroupedOrientation.LongFormat) { @Text["LongInputHint"] <text> </text> }
         @if (State.MinimumGroups == 1 && State.MinimumObservations == 1) { @Text["DescriptiveInputMinimum"] }
-        else { <span>At least @State.MinimumGroups groups and @State.MinimumObservations numeric observations per group are required.</span> }
+        else { @Text.Format("GroupedInputMinimum", State.MinimumGroups, State.MinimumObservations) }
     </p>
     <button type="button" disabled="@(!HostAvailable || State.Picking || State.RequiresRecovery)" @onclick="State.ValidateAsync">Validate input (optional)</button>
     <button type="button" @onclick="State.Reset">Reset form</button>
-    <p class="option-hint">Reset keeps the selected group and method; input, headers, options and output return to defaults.</p>
     @if (!HostAvailable) { <p role="status">Input reading requires an Excel-ready host.</p> }
 </fieldset>
 @code {

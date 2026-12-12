@@ -12,6 +12,7 @@ public sealed class OfficePreferenceSession(IPreferenceStore store) : IDisposabl
     private bool disposed;
     public PreferenceSnapshot Effective { get; private set; } = PreferenceSnapshot.Defaults();
     public bool ForceEnglish { get; private set; } = true;
+    public UnexpectedNumericCellPolicy UnexpectedCells { get; private set; } = UnexpectedNumericCellPolicy.Ignore;
     public PreferenceResult State { get; private set; } = PreferenceSnapshot.Normalize(null);
     public long Revision { get; private set; }
     public bool Initialized { get; private set; }
@@ -26,7 +27,12 @@ public sealed class OfficePreferenceSession(IPreferenceStore store) : IDisposabl
             var loaded = await SafeLoadAsync();
             if (disposed) return;
             var result = loaded.Preferences;
-            if (result.CanUseStoredData) { Effective = result.Snapshot; ForceEnglish = loaded.ForceEnglish; }
+            if (result.CanUseStoredData)
+            {
+                Effective = result.Snapshot;
+                ForceEnglish = loaded.ForceEnglish;
+                UnexpectedCells = loaded.UnexpectedCells;
+            }
             State = new(Effective, result.Status, result.Persistence, result.Codes);
             Initialized = true;
             Notify();
@@ -45,14 +51,17 @@ public sealed class OfficePreferenceSession(IPreferenceStore store) : IDisposabl
     private sealed record Participant(Func<bool> Ready, Func<Task> Retire, List<Participant> Owners) : IDisposable
     { public void Dispose() => Owners.Remove(this); }
 
-    public async Task<bool> SaveAsync(PreferenceSnapshot candidate, bool sessionOnly = false, bool? forceEnglish = null)
+    public async Task<bool> SaveAsync(PreferenceSnapshot candidate, bool sessionOnly = false, bool? forceEnglish = null,
+        UnexpectedNumericCellPolicy? unexpectedCells = null)
     {
+        if (unexpectedCells is { } mode && !Enum.IsDefined(mode)) return false;
         await InitializeAsync();
         // Reject rather than queue a stale click behind a submitted native write.
         if (!CanApply || !await gate.WaitAsync(0)) return false;
         Applying = true; Notify();
         try {
             var candidateLanguage = forceEnglish ?? ForceEnglish;
+            var candidatePolicy = unexpectedCells ?? UnexpectedCells;
             // Retire BEFORE touching storage. A failed retirement must not leak a failed Save on reload.
             try { foreach (var owner in participants.ToArray()) await owner.Retire(); }
             catch { State = new(Effective, PreferenceStatus.Failed, PreferencePersistence.Unavailable); return false; }
@@ -60,8 +69,8 @@ public sealed class OfficePreferenceSession(IPreferenceStore store) : IDisposabl
             PreferenceResult saved;
             try {
                 if (sessionOnly) saved = await session.SaveAsync(candidate);
-                else if (store is IOfficePreferenceStore office) saved = (await office.SaveOfficeAsync(candidate, candidateLanguage)).Preferences;
-                else if (candidateLanguage != ForceEnglish) saved = new(Effective, PreferenceStatus.Failed, PreferencePersistence.Unavailable);
+                else if (store is IOfficePreferenceStore office) saved = (await office.SaveOfficeAsync(candidate, candidateLanguage, candidatePolicy)).Preferences;
+                else if (candidateLanguage != ForceEnglish || candidatePolicy != UnexpectedCells) saved = new(Effective, PreferenceStatus.Failed, PreferencePersistence.Unavailable);
                 else saved = await store.SaveAsync(candidate);
             }
             catch { saved = new(Effective, PreferenceStatus.StorageUnavailable, PreferencePersistence.Unavailable); }
@@ -70,6 +79,7 @@ public sealed class OfficePreferenceSession(IPreferenceStore store) : IDisposabl
             }
             Effective = saved.Snapshot;
             ForceEnglish = candidateLanguage;
+            UnexpectedCells = candidatePolicy;
             State = saved;
             Revision++;
             return true;

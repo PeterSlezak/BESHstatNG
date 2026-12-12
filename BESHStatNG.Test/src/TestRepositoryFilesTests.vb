@@ -10,14 +10,51 @@ Public Class TestRepositoryFilesTests
     Private Const FixturePath As String = "evidence/04A46/fixtures/bindings-wave-a-v1.xml"
 
     Private Shared Sub WithTemporaryDirectory(action As Action(Of String))
-        Dim temp = Path.Combine(Path.GetTempPath(), "BESHStatNG-TestRepositoryFiles-" & Guid.NewGuid().ToString("N"))
-        Directory.CreateDirectory(temp)
+        Dim temp = CreateIsolatedTemporaryDirectory()
         Try
-            action(temp)
+            Console.WriteLine("Synthetic fixture root: " & temp.FullName)
+            action(temp.FullName)
         Finally
-            Directory.Delete(temp, True)
+            If (File.GetAttributes(temp.FullName) And FileAttributes.ReparsePoint) <> 0 Then
+                Throw New IOException("The temporary fixture directory became a reparse point: " & temp.FullName)
+            End If
+            temp.Delete(True)
         End Try
     End Sub
+
+    Private Shared Function CreateIsolatedTemporaryDirectory() As DirectoryInfo
+        Dim localData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData)
+        Dim userTemp = If(String.IsNullOrWhiteSpace(localData), Nothing, Path.Combine(localData, "Temp"))
+        Dim creationFailure As Exception = Nothing
+        For Each candidate In {Path.GetTempPath(), userTemp}
+            If String.IsNullOrWhiteSpace(candidate) Then Continue For
+            Dim parent As New DirectoryInfo(Path.GetFullPath(candidate))
+            If Not parent.Exists OrElse HasReparsePointAncestor(parent) OrElse
+                TestRepositoryFiles.FindRepositoryRoot(parent.FullName) IsNot Nothing Then Continue For
+
+            Dim child = New DirectoryInfo(Path.Combine(parent.FullName, "BESHStatNG-TestRepositoryFiles-" & Guid.NewGuid().ToString("N")))
+            If Not String.Equals(child.Parent.FullName, parent.FullName, StringComparison.OrdinalIgnoreCase) OrElse child.Exists Then Continue For
+            Try
+                child.Create()
+                Return child
+            Catch ex As IOException
+                creationFailure = ex
+            Catch ex As UnauthorizedAccessException
+                creationFailure = ex
+            End Try
+        Next
+        Throw New IOException("No writable temporary directory outside a BESHStatNG checkout was found. " &
+                              "Set TEMP for the test process to an existing external directory or make the Windows user Temp directory writable.",
+                              creationFailure)
+    End Function
+
+    Private Shared Function HasReparsePointAncestor(directory As DirectoryInfo) As Boolean
+        While directory IsNot Nothing
+            If (directory.Attributes And FileAttributes.ReparsePoint) <> 0 Then Return True
+            directory = directory.Parent
+        End While
+        Return False
+    End Function
 
     Private Shared Function MakeRepository(parent As String, name As String, includeFixture As Boolean) As String
         Dim root = Path.Combine(parent, name)
@@ -54,8 +91,9 @@ Public Class TestRepositoryFilesTests
             Sub(temp)
                 Dim root = MakeRepository(temp, "checkout", True)
                 Dim isolated = Directory.CreateDirectory(Path.Combine(temp, "isolated")).FullName
-                Assert.AreEqual(Path.GetFullPath(Path.Combine(root, FixturePath)),
-                                TestRepositoryFiles.RequiredFile(FixturePath, Nothing, isolated, OutputDirectory(root)))
+                Dim actual = TestRepositoryFiles.RequiredFile(FixturePath, Nothing, isolated, OutputDirectory(root))
+                Assert.AreEqual(Path.GetFullPath(Path.Combine(root, FixturePath)), actual)
+                Console.WriteLine("Resolved assembly-directory fixture: " & actual)
             End Sub)
     End Sub
 
@@ -126,6 +164,7 @@ Public Class TestRepositoryFilesTests
                 Dim failure = Assert.ThrowsException(Of DirectoryNotFoundException)(
                     Sub() TestRepositoryFiles.RequiredFile(FixturePath, Nothing, temp))
                 StringAssert.Contains(failure.Message, "BESHSTAT_04A02_SOURCE_ROOT")
+                Console.WriteLine("Expected " & failure.GetType().Name & ": " & failure.Message)
             End Sub)
     End Sub
 End Class

@@ -63,7 +63,7 @@ public abstract class AnalysisOptionDraft : IDisposable
     public void Dispose() { disposed = true; Changed = null; }
 }
 
-/// <summary>Supplementary choices remain opt-in for existing Office drafts and typed requests.</summary>
+/// <summary>Supplementary choices and captured group identities for grouped editors.</summary>
 public abstract class GroupedSupplementaryDraft : AnalysisOptionDraft
 {
     private bool descriptive, box;
@@ -90,11 +90,19 @@ public abstract class GroupedSupplementaryDraft : AnalysisOptionDraft
         CapturedInputChanged?.Invoke();
     }
     protected virtual void ObserveInput() { }
-    protected void ResetSupplementary() { Homogeneity = HomogeneityMethods.None; IncludeDescriptive = false; IncludeBoxPlot = false; }
+    protected void ResetSupplementary(HomogeneityMethods methods, bool includeDescriptive, bool includeBoxPlot)
+    { Homogeneity = methods; IncludeDescriptive = includeDescriptive; IncludeBoxPlot = includeBoxPlot; }
 }
 
 public sealed class AnovaOptionDraft : GroupedSupplementaryDraft
 {
+    internal static OneWayAnovaAnalysisOptions OfficeDefaults(double alpha) => new()
+    {
+        Alpha = alpha, IncludeWelch = true, IncludeFisherLsd = true, IncludeBonferroni = true,
+        IncludeTukeyKramer = true, IncludeGamesHowell = true, Homogeneity = HomogeneityMethods.All,
+        IncludeDescriptive = true, IncludeBoxPlot = true
+    };
+
     private bool welch, fisherLsd, bonferroni, tukeyKramer, gamesHowell, dunnett, hsu, cochran;
     private bool dunnettPlot = true, hsuPlot = true, cochranPlot = true;
     private BestDirection direction = BestDirection.HighestMean;
@@ -140,12 +148,15 @@ public sealed class AnovaOptionDraft : GroupedSupplementaryDraft
     }
     public override void Reset()
     {
-        var defaults = new OneWayAnovaAnalysisOptions();
-        RestoreInheritedAlpha(); ResetSupplementary();
+        RestoreInheritedAlpha();
+        var defaults = OfficeDefaults(ValidAlpha);
+        ResetSupplementary(defaults.Homogeneity, defaults.IncludeDescriptive, defaults.IncludeBoxPlot);
         IncludeWelch = defaults.IncludeWelch; IncludeFisherLsd = defaults.IncludeFisherLsd;
         IncludeBonferroni = defaults.IncludeBonferroni; IncludeTukeyKramer = defaults.IncludeTukeyKramer;
         IncludeGamesHowell = defaults.IncludeGamesHowell;
-        IncludeDunnett = IncludeHsuMcb = IncludeCochranC = false;
+        IncludeDunnett = defaults.Dunnett is not null;
+        IncludeHsuMcb = defaults.HsuMcb is not null;
+        IncludeCochranC = defaults.CochranC is not null;
         dunnettPlot = hsuPlot = cochranPlot = true;
         HsuDirection = BestDirection.HighestMean; SelectControl(null);
     }
@@ -158,17 +169,31 @@ public sealed class AnovaOptionDraft : GroupedSupplementaryDraft
         HsuMcb = hsu ? new HsuMcbOptions(direction, simultaneousBoundPlot: hsuPlot) : null,
         CochranC = cochran ? new CochranCOptions(variancePlot: cochranPlot) : null
     };
+    internal override SpreadsheetAnalysisOptions SnapshotForInput(SpreadsheetGroupedOrientation orientation, SpreadsheetHeaderMode header)
+    {
+        var options = (OneWayAnovaAnalysisOptions)Snapshot();
+        // The editor explains ineligibility; keep the primary and Welch report available.
+        if (!CochranEqualReplication) options.CochranC = null;
+        return options;
+    }
 }
 
 public sealed class KruskalWallisOptionDraft : GroupedSupplementaryDraft
 {
+    internal static KruskalWallisAnalysisOptions OfficeDefaults(double alpha) => new()
+    {
+        Alpha = alpha, IncludeDunnComparisons = true, Homogeneity = HomogeneityMethods.All,
+        IncludeDescriptive = true, IncludeBoxPlot = true
+    };
+
     private bool dunn;
     public KruskalWallisOptionDraft(KruskalWallisAnalysisOptions options) : base(options.Alpha, options.Homogeneity, options.IncludeDescriptive, options.IncludeBoxPlot) => dunn = options.IncludeDunnComparisons;
     public bool IncludeDunnComparisons { get => dunn; set => SetFlag(ref dunn, value); }
     public override void Reset()
     {
-        var defaults = new KruskalWallisAnalysisOptions();
-        RestoreInheritedAlpha(); ResetSupplementary();
+        RestoreInheritedAlpha();
+        var defaults = OfficeDefaults(ValidAlpha);
+        ResetSupplementary(defaults.Homogeneity, defaults.IncludeDescriptive, defaults.IncludeBoxPlot);
         IncludeDunnComparisons = defaults.IncludeDunnComparisons;
     }
     public override SpreadsheetAnalysisOptions Snapshot() => new KruskalWallisAnalysisOptions

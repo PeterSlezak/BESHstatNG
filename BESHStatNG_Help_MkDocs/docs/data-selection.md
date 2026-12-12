@@ -1,5 +1,26 @@
 # How to select data
 
+## Numeric observations in the Office task pane
+
+Choose **Required**, **None**, or **Auto** for headers. Required headers come from the first row for column and long layouts and the first column for row layouts. Auto may require an explicit choice when the header is ambiguous. Whole-column input is bounded to occupied rows before validation, within the pane's acquisition limits.
+
+The [Non-numeric input cells setting](global-settings.md#non-numeric-input-cells-in-office) controls unexpected cells in numeric observation positions. Blanks follow the existing missing-value rules. A finite numeric value counts, including a numeric formula result, zero or a date-formatted Excel serial. Text resembling a number or a date is still text. A semantic date/time role uses its own date/time policy. Malformed capture, nonfinite numbers and invalid required roles fail validation under every setting.
+
+For example, select only `'Hárok 1'!A8:C13` in One-Way ANOVA with **Groups in columns** and **Required** headers:
+
+| Row | A | B | C |
+|---|---|---|---|
+| 8 | A | B | C |
+| 9 | 1 | 2 | 4 |
+| 10 | 2 | 3 | 5 |
+| 11 | 2 | 4 | 5 |
+| 12 | 3 | 4 | 6 |
+| 13 | Excel error `#VALUE!` | numeric 2, formatted `m/d/yyyy` | text `a` |
+
+Ignore and Warn admit 4, 5 and 4 observations, with means 2, 3 and 5 respectively. The classic ANOVA gives (F(2,10) = 11.73076923076923) and (p approx 0.00238380362993459). Warn reports two skipped observation cells, A13 and C13. Error refuses the same two cells. If B13 holds literal date-looking text, Ignore and Warn admit 4, 4 and 4 observations and Error identifies all three invalid cells. A value in C14 lies outside the selection.
+
+Wide groups and separate independent samples retain their own lengths. In long format the category and value are matched by physical worksheet row. Skipping a value never shifts another value to a different category. Category order and required roles follow their existing rules. A group that falls below the analysis minimum still fails validation. The setting does not apply to subject/visit preparation, category labels, required contingency counts, proportion denominators, weights, censoring or model roles.
+
 ## Dunnett control selection in one-way ANOVA
 
 [Dunnett comparisons](methods/one-way-anova.md#windows-selection-and-report-04a54)

@@ -619,7 +619,7 @@ TOSTtwo.raw(m1 = mean(experimental), m2 = mean(control),
 ## Notes
 
 - **Minimum sample size:** at least **2 observations per group** are required.
-- **Missing cells / non-numeric cells:** ignored during import.
+- **Missing cells / non-numeric cells:** Windows ignores them on import. The Office [numeric input preference](../global-settings.md#non-numeric-input-cells-in-office) applies independently to the control and experimental samples.
 - **Direction of effect:** for noninferiority and equivalence, the difference is
 
 \[

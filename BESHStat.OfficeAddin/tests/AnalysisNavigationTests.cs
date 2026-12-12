@@ -101,12 +101,13 @@ public sealed class AnalysisNavigationTests
         var actual = (OneWayAnovaAnalysisOptions)state.Editor!.Draft.Snapshot();
         Assert.AreEqual(0.05, actual.Alpha);
         Assert.AreEqual(expected.Alpha, actual.Alpha);
-        CollectionAssert.AreEqual(Flags(expected), Flags(actual));
+        Assert.IsTrue(Flags(expected).All(flag => !flag));
+        Assert.IsTrue(Flags(actual).All(flag => flag));
         actual.IncludeWelch = !actual.IncludeWelch;
         actual.Alpha = .9;
         var unchanged = (OneWayAnovaAnalysisOptions)state.Editor.Draft.Snapshot();
         Assert.AreEqual(expected.Alpha, unchanged.Alpha);
-        CollectionAssert.AreEqual(Flags(expected), Flags(unchanged));
+        Assert.IsTrue(Flags(unchanged).All(flag => flag));
         Select(state, AnalysisIds.KruskalWallis);
         var kw = (KruskalWallisAnalysisOptions)state.Editor!.Draft.Snapshot();
         var kwDefault = (KruskalWallisAnalysisOptions)state.Selected!.CreateDefaultOptions();
@@ -209,7 +210,7 @@ public sealed class AnalysisNavigationTests
         Select(state, AnalysisIds.OneWayAnova);
         Assert.AreNotSame(anova, state.Editor!.Draft);
         Assert.AreEqual(.05, ((OneWayAnovaAnalysisOptions)state.Editor.Draft.Snapshot()).Alpha);
-        Assert.IsFalse(((AnovaOptionDraft)state.Editor.Draft).IncludeWelch);
+        Assert.IsTrue(((AnovaOptionDraft)state.Editor.Draft).IncludeWelch);
         state.Dispose(); state.Dispose();
         Assert.IsFalse(state.Select(AnalysisIds.KruskalWallis));
         anova.SetAlpha(".8"); anova.IncludeWelch = false;
@@ -352,7 +353,7 @@ public sealed class AnalysisNavigationTests
         using var state = State();
         Select(state, AnalysisIds.OneWayAnova);
         var draft = (AnovaOptionDraft)state.Editor!.Draft;
-        draft.IncludeWelch = true; draft.SetAlpha("invalid");
+        draft.IncludeWelch = false; draft.SetAlpha("invalid");
         Assert.IsTrue(state.SelectGroup("Parametric"));
         Assert.IsTrue(state.Select(AnalysisIds.OneWayAnova));
         Assert.AreSame(draft, state.Editor!.Draft);
@@ -363,7 +364,7 @@ public sealed class AnalysisNavigationTests
         Assert.IsFalse(draft.IsValid);
         Select(state, AnalysisIds.OneWayAnova);
         var reset = (AnovaOptionDraft)state.Editor!.Draft;
-        Assert.IsFalse(reset.IncludeWelch);
+        Assert.IsTrue(reset.IncludeWelch);
         Assert.AreEqual("0.05", reset.AlphaText);
         Assert.IsFalse(state.Select(""));
         Assert.IsFalse(reset.IsValid);

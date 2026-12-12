@@ -2,7 +2,8 @@ using BESHStatNG.Excel.Common;
 
 namespace BESHStat.OfficeAddin.Services;
 
-public sealed record InputIssue(string Code, string Field, int SelectedRow, int SelectedColumn, int WorksheetRow, int WorksheetColumn);
+public sealed record InputIssue(string Code, string Field, int SelectedRow, int SelectedColumn, int WorksheetRow, int WorksheetColumn,
+    SpreadsheetValidationSeverity Severity = SpreadsheetValidationSeverity.Error);
 public sealed record InputPreview(int Rows, int Columns, int Numbers, int Blanks, int Text, int Booleans, int Errors,
     IReadOnlyList<int> GroupCounts, IReadOnlyList<InputIssue> Issues, bool Valid);
 public sealed record TablePreview(string Id, int Rows, int Columns);
@@ -35,13 +36,17 @@ public sealed class AnalysisPilotState : IAsyncDisposable
     private SpreadsheetRangeData? source;
     private GroupedNumericData? grouped;
     private string? sourceToken, session;
-    private long sourceRevision;
+    private long sourceRevision, sourcePreferenceRevision;
+    private IReadOnlyList<InputIssue> skippedObservations = [];
     private AnalysisResultDocument? result;
     private OutputDocument? document;
     private OfficeOutputPlan? plan;
     private WriteIntent? intent;
     public InputPreview? Preview { get; private set; }
     public bool ShowPreview { get; private set; }
+    private bool HasSkippedWarning => skippedObservations.Count > 0 &&
+        skippedObservations[0].Severity == SpreadsheetValidationSeverity.Warning;
+    public int UnexpectedCellWarningCount => (Current || document is not null) && HasSkippedWarning ? skippedObservations.Count : 0;
     public IReadOnlyList<InputNotice> InputNotices { get; private set; } = [];
     private bool validationRequested;
     public string? InputRole { get; private set; }
@@ -96,7 +101,8 @@ public sealed class AnalysisPilotState : IAsyncDisposable
         _ => "Run reads and validates the input before calculation. Validate input is optional. Save results requires a separate explicit write."
     };
     public bool Busy { get; private set; }
-    public bool Current => source is not null && sourceToken is not null && sourceRevision == draft.Revision && draft.IsValid;
+    public bool Current => source is not null && sourceToken is not null && sourceRevision == draft.Revision && draft.IsValid &&
+        sourcePreferenceRevision == (preferenceSession?.Revision ?? 0);
     private bool Supported
     {
         get
@@ -189,6 +195,7 @@ public sealed class AnalysisPilotState : IAsyncDisposable
     }
     private void RetireDestinationOutput()
     {
+        RetireSkippedObservations();
         if (IsIndependentTTest || IsMannWhitney)
         {
             result = null; document = null; Tables = [];
@@ -227,10 +234,16 @@ public sealed class AnalysisPilotState : IAsyncDisposable
         foreach (var reference in References) reference.Stop();
         generation++; pending?.Cancel(); source = null; grouped = null; sourceToken = session = null;
         result = null; document = null; Tables = []; ClearOutput(); Code = RequiresRecovery ? "output.mutation-uncertain" : "input.preview-stale";
-        Preview = null; ShowPreview = false; validationRequested = false; InputRole = null; InputNotices = [];
+        Preview = null; skippedObservations = []; ShowPreview = false; validationRequested = false; InputRole = null; InputNotices = [];
         QueueRetirement(); Changed?.Invoke();
     }
     private void ClearOutput() { plan = null; intent = null; Inspection = null; Geometry = null; SheetNameNotice = null; ResolvedWorksheetName = null; }
+    private void RetireSkippedObservations()
+    {
+        if (HasSkippedWarning && Preview is { } preview)
+            Preview = preview with { Issues = preview.Issues.Take(preview.Issues.Count - skippedObservations.Count).ToArray() };
+        skippedObservations = [];
+    }
     public void Reset()
     {
         if (Busy || disposed) return;
@@ -301,12 +314,15 @@ public sealed class AnalysisPilotState : IAsyncDisposable
     {
         SetStage(ExecutionStage.Acquisition);
         await ReportAsync("diagnostic.stage.entered", "acquisition");
+        if (!Accept(version, token)) return;
         if (RequiresRecovery) { Code = "output.mutation-uncertain"; return; }
         source = null; grouped = null; sourceToken = session = null; result = null; document = null; Tables = []; ClearOutput();
-        Preview = null; InputRole = null; InputNotices = [];
+        Preview = null; skippedObservations = []; InputRole = null; InputNotices = [];
         draft.CaptureInput(null);
         if (Picking || !Supported || !Enum.IsDefined(Orientation) || !Enum.IsDefined(Header)) { Code = "analysis.invalid-request"; return; }
         var longFormat = Orientation == SpreadsheetGroupedOrientation.LongFormat;
+        var cellPolicy = preferenceSession?.UnexpectedCells ?? UnexpectedNumericCellPolicy.Ignore;
+        var acquisitionPreferenceRevision = preferenceSession?.Revision ?? 0;
         var multiple = longFormat || IndependentSamples;
         var inputs = multiple ? new[] { CategoryReference, ValueReference } : new[] { InputReference };
         var refs = new List<SpreadsheetRangeReference>();
@@ -364,8 +380,10 @@ public sealed class AnalysisPilotState : IAsyncDisposable
         if (longFormat && !PhysicalInputView.Aligned(physical[0].Snapshot, physical[1].Snapshot)) { Code = "input.long-alignment"; return; }
         SetStage(ExecutionStage.Validation);
         await ReportAsync("diagnostic.stage.entered", "validation");
-        var parsed = IndependentSamples ? IndependentInput.Parse(physical.Select(p => p.Snapshot).ToArray(), Header, constraints.MinimumObservations)
-            : GroupedInput.Parse(physical.Select(p => p.Snapshot).ToArray(), new(Orientation, Header, constraints));
+        if (!Accept(version, token)) return;
+        var snapshots = physical.Select(p => p.Snapshot).ToArray();
+        var parsed = IndependentSamples ? IndependentInput.Parse(snapshots, Header, constraints.MinimumObservations, cellPolicy)
+            : GroupedInput.Parse(snapshots, new(Orientation, Header, constraints, cellPolicy));
         var snapshot = parsed.ParserInput;
         InputNotices = InputNotices.Concat(parsed.Notices).ToArray();
         var primary = physical[0].Snapshot;
@@ -377,11 +395,13 @@ public sealed class AnalysisPilotState : IAsyncDisposable
             OutputReference.SetDefault(defaultOutput);
         }
         var valid = parsed.Valid;
+        skippedObservations = parsed.SkippedObservations;
+        var issues = HasSkippedWarning ? parsed.Issues.Concat(skippedObservations).ToArray() : parsed.Issues;
         var cells = snapshot.Rows.Where(r => r is not null).SelectMany(r => r).ToArray();
         int Count(SpreadsheetCellKind kind) => cells.Count(c => c?.Kind == kind);
         Preview = new(snapshot.RowCount, snapshot.ColumnCount, Count(SpreadsheetCellKind.Number), Count(SpreadsheetCellKind.Blank),
             Count(SpreadsheetCellKind.Text), Count(SpreadsheetCellKind.Bool), Count(SpreadsheetCellKind.CellError),
-            Array.AsReadOnly(parsed.Data?.GroupCounts ?? []), parsed.Issues, valid);
+            Array.AsReadOnly(parsed.Data?.GroupCounts ?? []), issues, valid);
         if (!valid) { Code = "input.validation-failed"; return; }
         PilotReply? pin;
         SetStage(ExecutionStage.Acquisition);
@@ -404,6 +424,7 @@ public sealed class AnalysisPilotState : IAsyncDisposable
         if (pin?.Code != "workbook.ok" || string.IsNullOrWhiteSpace(pin.SourceToken) || string.IsNullOrWhiteSpace(pin.SessionIdentity)) return;
         draft.CaptureInput(parsed.Data);
         source = primary; grouped = parsed.Data; sourceToken = pin.SourceToken; session = pin.SessionIdentity; sourceRevision = draft.Revision;
+        sourcePreferenceRevision = acquisitionPreferenceRevision;
         if (!multiple) InputReference.FromSnapshot(primary, pin.SourceToken, resolvedInputs[0]?.OriginalReference);
     }
 

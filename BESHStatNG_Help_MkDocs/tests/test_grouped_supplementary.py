@@ -64,11 +64,11 @@ class GroupedSupplementaryHelpTests(unittest.TestCase):
     def test_pages_explain_intentional_host_defaults_and_independent_choices(self):
         anova = (DOCS / "methods/one-way-anova.md").read_text(encoding="utf-8-sig")
         kw = (DOCS / "methods/kruskal-wallis-test.md").read_text(encoding="utf-8-sig")
-        for term in ("Defaults differ by host", "all four homogeneity tests", "DefaultAlpha",
+        for term in ("Office and Windows defaults", "Office starts and resets", "all four homogeneity tests", "DefaultAlpha",
                      "Dunnett, Hsu and Cochran C start off", "Force English", "stale control",
                      "0.006591796875", "78/7", "C6:K34", "C29:H34"):
             self.assertIn(term, anova)
-        for term in ("Dunn on", "options **off**", "DefaultAlpha", "1072/177", "268/45",
+        for term in ("Dunn on", "Omitted typed options keep Dunn on and the supplements off.", "DefaultAlpha", "1072/177", "268/45",
                      "Bonferroni-adjusted", "No native Dunn forest chart", "confidence intervals",
                      "All-equal data", "same observations drive the test and every supplement"):
             self.assertIn(term, kw)

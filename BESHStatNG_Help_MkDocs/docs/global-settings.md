@@ -263,6 +263,22 @@ Closing the dialog without clicking **Save** leaves the current settings unchang
 
 The **Help** button opens this documentation page.
 
+## Non-numeric input cells in Office
+
+In the Office task pane, open **Options** and choose **Non-numeric input cells**. The choice applies to numeric observation positions in One-Way ANOVA, Kruskal–Wallis, Descriptive Statistics, the independent two-sample t-test, and Mann–Whitney.
+
+| Choice | What happens when an observation cell contains unexpected text, a Boolean, or an Excel error |
+|---|---|
+| **Ignore non-numeric cells** (default) | Skips the cell and uses the remaining observations. |
+| **Show a warning when non-numeric cells are ignored** | Uses the same observations and reports one count. Open **Technical details** for selected and worksheet coordinates. |
+| **Stop analysis and show an error** | Refuses the input and identifies the offending cells. Correct the range before running again. |
+
+Save applies the setting to the pane and saves it in this browser origin alongside language, alpha, seed, trace and p-value presentation. Applying a preference retires the current preview and any output confirmation. If storage is unavailable, the separate session-only action applies it until the pane closes. Discard restores the active setting. **Reset form** restores method choices while keeping your global options.
+
+An older saved record without this field loads with **Ignore** and keeps its other settings. Loading leaves the saved bytes intact. An explicit Office save adds the numeric policy to the same record. Older builds with a strict field list reject that newer record. They leave its bytes in storage. The new build can read them again. Windows Excel-DNA retains its own settings and importer.
+
+See [Office numeric observation selection](data-selection.md#numeric-observations-in-the-office-task-pane) for a worked example and header, alignment and date rules.
+
 ## See also
 
 - [Getting started](getting-started.md)
