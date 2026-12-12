@@ -16,8 +16,13 @@ Imports System.Text.RegularExpressions
 Imports BESHStatNG.Excel.Common
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
 
+#If BESHSTAT_WINDOWS_PARALLEL_POLICY Then
+<TestClass>
+Public Class PortableIntegerTokenTests
+#Else
 <TestClass> <DoNotParallelize>
 Public Class PortableIntegerTokenTests
+#End If
     Private Shared ReadOnly Readers As New HashSet(Of String)(StringComparer.Ordinal) From {
         "ReadDocument", "ReadPlot", "ReadMcp", "ReadDetrendedNormalPlot", "ReadKolmogorovSmirnovPlot",
         "ReadGrubbs", "ReadCochranPlot", "ReadHistogram", "ReadCategoricalHistogram", "ReadKaplanMeier",

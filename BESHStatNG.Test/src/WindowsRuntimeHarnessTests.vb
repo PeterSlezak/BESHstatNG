@@ -10,7 +10,7 @@ Imports System.Xml.Linq
 Imports BESHStatNG.Test.WindowsRuntimeHarness
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
 
-<TestClass, DoNotParallelize>
+<TestClass>
 Public Class WindowsRuntimeHarnessTests
     Private Shared Function Xml() As String
         Return File.ReadAllText(TestRepositoryFiles.RequiredFile("BESHstatNG/Resources/RibbonXML.xml"))

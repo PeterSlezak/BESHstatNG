@@ -332,8 +332,14 @@ Public Class SurvivalWorkflowWorkflowTests
         Assert.IsFalse(New CoxWorkflowIntent(normal.Input, Nothing).Validation.IsValid)
     End Sub
 
+#If BESHSTAT_WINDOWS_PARALLEL_POLICY Then
+    <DoNotParallelize>
     <TestMethod>
     Public Sub CoxConvergenceFaultAndCallbackSemanticsAreTruthful()
+#Else
+    <TestMethod>
+    Public Sub CoxConvergenceFaultAndCallbackSemanticsAreTruthful()
+#End If
         Dim intent = SurvivalWorkflowRequests.Cox("Cox|Breslow|limit"), model = intent.CreateCoreModel(), result = model.Fit(intent.Options.Ties)
         Assert.IsFalse(result.Converged)
         Assert.IsFalse(CoxReportPolicy.Compose(intent, model.wrapResults(), result).Converged.Value)

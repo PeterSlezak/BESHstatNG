@@ -70,8 +70,10 @@ Public Class WindowsParallelPolicyTests
             GetType(PairedDifferencePlotTests),
             GetType(PolarAndControlChartBoundsTests),
             GetType(PortableFeatureTransportTests),
+            GetType(PortableIntegerTokenTests),
             GetType(PropensityScoreWorkflowTests),
             GetType(ROC_Tests),
+            GetType(SharedOutputPlanTests),
             GetType(ShapiroWilkReportTests),
             GetType(ShapiroWilkTailTests),
             GetType(SpcCapabilityTests),
@@ -81,10 +83,13 @@ Public Class WindowsParallelPolicyTests
             GetType(SpcRuleEvaluatorTests),
             GetType(SpcShewhartChartTests),
             GetType(SpcTimeWeightedChartTests),
+            GetType(SpecialtyChartCompletionPreparationTests),
             GetType(SpecialtyPlotGeometryCompatibilityTests),
             GetType(StatFunc_Tests),
             GetType(SurvivalControlChartPresentationTests),
-            GetType(ViolinDataCompatibilityTests)
+            GetType(SurvivalWorkflowWorkflowTests),
+            GetType(ViolinDataCompatibilityTests),
+            GetType(WindowsRuntimeHarnessTests)
         })
     End Function
 
@@ -152,6 +157,8 @@ Public Class WindowsParallelPolicyTests
                              NameOf(GamesHowellScalabilityTests.RequestDensityCacheIsBoundedClearableAndCancellableOnHits),
                              NameOf(GamesHowellScalabilityTests.IndependentConcurrentRequestsHaveNoSharedDensityOrInferenceState),
                              NameOf(GamesHowellScalabilityTests.ActiveCancellationDiscardsTheRequestAndAllowsAFreshCompleteFamily))
+        RequireSerialMethods(GetType(SurvivalWorkflowWorkflowTests), errors,
+                             NameOf(SurvivalWorkflowWorkflowTests.CoxConvergenceFaultAndCallbackSemanticsAreTruthful))
         If errors.Count > 0 Then
             Throw New InvalidOperationException(
                 "Windows parallel policy rejected this assembly. Use the serial profile and mark unreviewed classes DoNotParallelize." &
@@ -1055,10 +1062,6 @@ Partial Public Class SankeyPlotFacadeTests
 End Class
 
 <DoNotParallelize>
-Partial Public Class SharedOutputPlanTests
-End Class
-
-<DoNotParallelize>
 Partial Public Class SpcRuleTextPolicyTests
 End Class
 
@@ -1072,10 +1075,6 @@ End Class
 
 <DoNotParallelize>
 Partial Public Class SpecialtyChartCompletionNativeStateTests
-End Class
-
-<DoNotParallelize>
-Partial Public Class SpecialtyChartCompletionPreparationTests
 End Class
 
 <DoNotParallelize>
@@ -1140,10 +1139,6 @@ End Class
 
 <DoNotParallelize>
 Partial Public Class SurvivalWorkflowReferenceTests
-End Class
-
-<DoNotParallelize>
-Partial Public Class SurvivalWorkflowWorkflowTests
 End Class
 
 <DoNotParallelize>
