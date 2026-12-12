@@ -37,13 +37,13 @@ Public Class Ui82x2
             Dim report As Global.BESHStatNG.Excel.Common.ContingencyReportResult
             If Me.optWorksheetData.Checked Then
                 inputContextCheck = WindowsInputRanges.CaptureInputContext({Me.RefEdit1_WorksheetData})
-                Dim input = WindowsContingencyInputAdapter.ParseWorksheet(Me.getDataMultipleGroups(),
+                Dim input = WindowsContingencyInputAdapter.PrepareWorksheet(Me.getDataMultipleGroups(),
                     New Global.BESHStatNG.Excel.Common.SpreadsheetContingencyCountParseOptions With {.HasColumnHeaders = False, .HasRowLabels = False}, True)
                 If Not input.Success Then
                     MsgBox(input.Validation.Issues.First(Function(i) i.Severity = Global.BESHStatNG.Excel.Common.SpreadsheetValidationSeverity.Error).Message, vbOKOnly, "2x2 table analysis")
                     Exit Sub
                 End If
-                report = Global.BESHStatNG.Excel.Common.ContingencyReportPolicy.TwoByTwo(input.Data, options)
+                report = WindowsContingencyInputAdapter.AnalyzePrepared(input.Data, options)
             ElseIf Me.optScreenData.Checked Then
                 report = WindowsContingencyInputAdapter.AnalyzeDialog(CDbl(Me.spinBtnA.Value), CDbl(Me.spinBtnB.Value),
                     CDbl(Me.spinBtnC.Value), CDbl(Me.spinBtnD.Value), options)

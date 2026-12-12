@@ -42,3 +42,6 @@ dotnet test BESHStat.Excel.Common.Tests/BESHStat.Excel.Common.Tests.vbproj -c De
 ```
 
 The library targets `netstandard2.0`; its tests target `net10.0`. Actual workbook behavior must additionally be verified in the relevant hosts.
+
+
+Categorical preparation now connects immutable count/pair/proportions inputs to existing contingency/proportions report owners once. Typed axis identity, original count cells or exact aligned-pair contributors, separate count/rate denominators and actual p-format metadata remain available in memory. See [categorical preparation](../docs/architecture/categorical-preparation.md). This adds no registered Office analysis, wire family or statistical algorithm.

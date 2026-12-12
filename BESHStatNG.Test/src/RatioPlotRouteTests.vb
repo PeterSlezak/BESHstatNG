@@ -108,7 +108,11 @@ Public Class RatioPlotRouteTests
         AssertCalls(route, GetType(Ui82x2), "PrepareRatioPlots")
         AssertCalls(route, GetType(WindowsContingencyPlotOutput), "Execute")
         AssertCalls(GetType(Ui82x2).GetMethod("PrepareRatioReport", BindingFlags.NonPublic Or BindingFlags.Static), GetType(WindowsContingencyInputAdapter), "AnalyzeDialog")
-        AssertCalls(GetType(Ui82x2).GetMethod("PrepareRatioReport", BindingFlags.NonPublic Or BindingFlags.Static), GetType(ContingencyReportPolicy), "TwoByTwo")
+        ' Prospective shared-preparation route; original direct-call assertion is retained in the source-lineage record.
+        AssertCalls(GetType(Ui82x2).GetMethod("PrepareRatioReport", BindingFlags.NonPublic Or BindingFlags.Static), GetType(WindowsContingencyInputAdapter), "PrepareWorksheet")
+        AssertCalls(GetType(Ui82x2).GetMethod("PrepareRatioReport", BindingFlags.NonPublic Or BindingFlags.Static), GetType(WindowsContingencyInputAdapter), "AnalyzePrepared")
+        AssertCalls(GetType(WindowsContingencyInputAdapter).GetMethod("AnalyzePrepared"), GetType(CategoricalReportPreparation), "TwoByTwo")
+        AssertCalls(GetType(CategoricalReportPreparation).GetMethod("TwoByTwo"), GetType(ContingencyReportPolicy), "TwoByTwo")
     End Sub
 
     Private Shared Sub AssertCalls(method As MethodInfo, owner As Type, name As String)

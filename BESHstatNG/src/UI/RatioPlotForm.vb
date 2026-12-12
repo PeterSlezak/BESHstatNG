@@ -15,10 +15,10 @@ Partial Public Class Ui82x2
     Friend Shared Function PrepareRatioReport(imported As DataObj, a As Double, b As Double, c As Double, d As Double,
                                              options As TwoByTwoReportOptions, useWorksheet As Boolean) As ContingencyReportResult
         If useWorksheet Then
-            Dim input = WindowsContingencyInputAdapter.ParseWorksheet(imported,
+            Dim input = WindowsContingencyInputAdapter.PrepareWorksheet(imported,
                 New SpreadsheetContingencyCountParseOptions With {.HasColumnHeaders = False, .HasRowLabels = False}, True)
             If Not input.Success Then Return New ContingencyReportResult(Array.Empty(Of ContingencySemanticTable)(), input.Validation.Issues)
-            Return ContingencyReportPolicy.TwoByTwo(input.Data, options)
+            Return WindowsContingencyInputAdapter.AnalyzePrepared(input.Data, options)
         End If
         Return WindowsContingencyInputAdapter.AnalyzeDialog(a, b, c, d, options)
     End Function

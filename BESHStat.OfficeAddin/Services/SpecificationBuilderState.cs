@@ -55,7 +55,7 @@ public sealed class SpecificationBuilderState : IAsyncDisposable
     }
     private async Task RetirePreferencesAsync() { ClearPreview(); await Retire(); Code = "spec.draft-changed"; Status = SpecificationStatus.DraftChanged; Notify(); }
     private void Notify(){if(!disposed)Changed?.Invoke();}
-    private void ClearPreview(){Preview=null;FactorLevels=[];}
+    private void ClearPreview(){Preview=null;FactorLevels=[];CategoricalPreparation=null;}
     private void DraftChanged()
     {
         if(resetting || disposed)return;
@@ -102,6 +102,27 @@ public sealed class SpecificationBuilderState : IAsyncDisposable
         cancellation.ThrowIfCancellationRequested();
         if (version != generation || revision != Draft.Revision || Status != SpecificationStatus.Ready)
             throw new InvalidOperationException("The subject/visit capture was retired.");
+        return prepared;
+    }
+    public PreparedContingencyInput? CategoricalPreparation { get; private set; }
+    /// <summary>Read-only engineering preparation over the verified categorical capture and its selected first role.
+    /// The caller explicitly selects the second catalog role; this adds no UI, public analysis, write consent or plan.</summary>
+    public SpreadsheetTypedParseResult<PreparedContingencyInput> PrepareCategoricalPairs(
+        int secondColumn, CancellationToken cancellation = default)
+    {
+        CategoricalPreparation = null;
+        cancellation.ThrowIfCancellationRequested();
+        if (disposed || Busy || RequiresRecovery || preferences?.Applying == true || source is null ||
+            Status != SpecificationStatus.Ready || Preview?.Valid != true || Draft.Family != SpecificationFamily.Categorical)
+            throw new InvalidOperationException("A current verified categorical preview is required.");
+        CategoricalPreparation = null;
+        var version = generation; var revision = Draft.Revision; var capture = source;
+        var prepared = CategoricalCompilation.CompilePairs(capture, Draft, secondColumn, cancellation);
+        cancellation.ThrowIfCancellationRequested();
+        if (disposed || version != generation || revision != Draft.Revision || source != capture ||
+            Status != SpecificationStatus.Ready || Preview?.Valid != true)
+            throw new InvalidOperationException("The categorical capture was retired.");
+        CategoricalPreparation = prepared.Data;
         return prepared;
     }
     public void DocumentChanged()
@@ -198,7 +219,7 @@ public sealed class SpecificationBuilderState : IAsyncDisposable
     public async ValueTask DisposeAsync()
     {
         if(disposed)return;
-        disposed=true;generation++;pending?.Cancel();lifetime.Cancel();Status=SpecificationStatus.Disposed;
+        disposed=true;generation++;pending?.Cancel();lifetime.Cancel();Status=SpecificationStatus.Disposed;CategoricalPreparation=null;
         preferenceParticipation?.Dispose();
         Draft.Changed-=DraftChanged;host.Invalidated-=HostChanged;if(discovery is not null)discovery.WorksheetsInvalidated-=CatalogChanged;
         await operation;

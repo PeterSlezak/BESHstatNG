@@ -246,3 +246,8 @@ Select the two paired inputs in their intended subtraction order, on the same wo
 ### Histogram raw bin selection
 
 Ordinary and categorical Histogram tabs each have an independent default-On **Pretty bin boundaries** option. Off changes the bin partition after the existing admission step, not selected source ownership or missing-value rules. Categorical raw bins pool the admitted measurements across groups before classification. Long group/value rows remain aligned; wide groups may have unequal admitted sizes. Whole-column input must be bounded by selected-column occupancy before payload reads and stays within the existing transport budget. Raw bins have a separate10,000-bin resource ceiling; this is not permission to increase input-cell budgets. See [raw histogram conventions and worked tables](methods/histogram.md#pretty-bin-boundaries-and-raw-rules).
+
+
+### Categorical counts and aligned pairs
+
+Count-table axis labels and count cells have separate roles. Missing counts refuse unless missing-as-zero is explicitly selected; an observed zero is already a valid count. Aligned raw pairs instead admit or skip whole records under the explicit missing policy, preserve typed levels and first admitted appearance order, and retain aggregate contributors. Physical gaps remain gaps; unknown physical coordinates remain zero. These Common preparation APIs do not add a public Office method or infer a second role from the single categorical builder. See the [implementation notes](implementation-notes.md) for worked counts, denominators, contrast direction and the actual read-only boundary.
