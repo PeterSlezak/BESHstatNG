@@ -176,6 +176,16 @@ Public NotInheritable Class GeeWorkflowFixture
                 successorFolder = "AutoregressiveGaussianVariants" : expectedLength = 569
             Case "Gaussian|Identity|Autoregressive|Bias Reduced|time"
                 successorFolder = "AutoregressiveGaussianVariants" : expectedLength = 583
+            Case "Gaussian|Identity|Toeplitz|Robust|time", "Gaussian|Identity|Toeplitz|Robust|irregular", "Gaussian|Identity|Toeplitz|Naive|time"
+                successorFolder = "ToeplitzGaussianVariants" : expectedLength = 563
+            Case "Gaussian|Identity|Toeplitz|Bias Reduced|time"
+                successorFolder = "ToeplitzGaussianVariants" : expectedLength = 577
+            Case "Gaussian|Identity|Unstructured|Robust|time", "Gaussian|Identity|Unstructured|Robust|irregular", "Gaussian|Identity|Unstructured|Naive|time"
+                successorFolder = "UnstructuredGaussianVariants" : expectedLength = 563
+            Case "Gaussian|Identity|Unstructured|Bias Reduced|time"
+                successorFolder = "UnstructuredGaussianVariants" : expectedLength = 577
+            Case "Gamma|Log|Independence|Robust|time", "NegativeBinomial|Log|Independence|Robust|time", "Gaussian|Power|Independence|Robust|time", "Poisson|Log|Independence|Robust|time"
+                successorFolder = "IndependenceRemainingFamilies" : expectedLength = 551
             Case IterationLimitKey
                 successorFolder = "GaussianIdentityIndependenceRobustLimit" : expectedLength = 6 : successfulReport = False
             Case Else
@@ -214,11 +224,13 @@ Public NotInheritable Class GeeWorkflowFixture
             index = CompareSuccessorMatrix(expected, actual, comparable, index + 1, key, True)
         Next
         AssertExpectedMarker(expected, actual, index, "WORKING_CORRELATION", key)
-        ' Independence working matrices remain exact. For reviewed Exchangeable and
-        ' positional Autoregressive successors, rho is estimated numerically; compare
-        ' elementwise using the same scalar tolerance and exact matrix dimensions.
+        ' Independence working matrices remain exact. For reviewed Exchangeable,
+        ' positional Autoregressive, Toeplitz and Unstructured successors, association is estimated
+        ' numerically; use the same scalar tolerance and exact matrix dimensions.
         Dim compareWorkingNumerically As Boolean = key.StartsWith("Gaussian|Identity|Exchangable|", StringComparison.Ordinal) OrElse
-                                                    key.StartsWith("Gaussian|Identity|Autoregressive|", StringComparison.Ordinal)
+                                                   key.StartsWith("Gaussian|Identity|Autoregressive|", StringComparison.Ordinal) OrElse
+                                                   key.StartsWith("Gaussian|Identity|Toeplitz|", StringComparison.Ordinal) OrElse
+                                                   key.StartsWith("Gaussian|Identity|Unstructured|", StringComparison.Ordinal)
         index = CompareSuccessorMatrix(expected, actual, comparable, index + 1, key, compareWorkingNumerically)
         Assert.AreEqual(expected.Length - 3, index, key & " observed/linear/weights tail length")
         Assert.IsTrue(expected(index).StartsWith("OBSERVED|", StringComparison.Ordinal), key & " observed prefix")
