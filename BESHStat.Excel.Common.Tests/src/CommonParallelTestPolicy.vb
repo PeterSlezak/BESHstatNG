@@ -715,3 +715,7 @@ End Class
 <DoNotParallelize>
 Partial Public Class WriteResultTests
 End Class
+
+<DoNotParallelize>
+Partial Public Class SampleSizeScalarFrameworkTests
+End Class

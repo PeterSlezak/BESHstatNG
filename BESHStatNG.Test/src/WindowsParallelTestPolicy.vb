@@ -194,6 +194,10 @@ Partial Public Class AgreementProtocolTests
 End Class
 
 <DoNotParallelize>
+Partial Public Class SampleSizeScalarFrameworkTests
+End Class
+
+<DoNotParallelize>
 Partial Public Class AgreementWorkflowAdapterTests
 End Class
 

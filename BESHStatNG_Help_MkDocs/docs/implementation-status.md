@@ -222,3 +222,6 @@ Existing scientific, stopped48, historical-evidence and release limits remain.
 ## Agreement foundation under review
 
 The agreement protocol prepares detached numeric pairs, wide ICC designs and categorical ratings. Existing Core fits produce typed estimates and tables. Passing–Bablok, Deming, Lin CCC and Bland–Altman also produce managed plot geometry used by the existing Windows chart adapter. The Office specification builder has a read-only engineering preparation path over a checked capture and its effective observation policy. Public Office agreement commands and Office chart rendering remain unavailable. See the [agreement implementation notes](implementation-notes.md#agreement-input-and-result-foundation).
+
+
+The managed range-free sample-size foundation covers all 13 existing planning variants. Office provides read-only engineering preparation. Public sample-size editors and writing await the later method-specific batches.

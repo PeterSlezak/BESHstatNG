@@ -281,3 +281,10 @@ If you tighten the target half-width, the required sample size increases quickly
 - [Sample Size – Intraclass Correlation (ICC)](sample-size-icc.md)
 - [Sample Size UDFs](../udf/sample-size.md)
 - [Home](../index.md)
+
+
+## Range-free scalar preparation
+
+This objective plans confidence-interval precision for the limits of agreement. Beta and target power are inapplicable. Positive difference SD 10, desired LoA CI half-width 5, multiplier 1.96 and alpha 0.05 give 48 pairs, with achieved half-width about 4.997117209581114. The multiplier is part of the LoA definition. This is separate from an ordinary mean-difference confidence interval.
+
+The managed foundation uses the existing numerical owner. Public Office sample-size editors and writing await their method-specific batches. [Shared scalar contracts](../implementation-notes.md#range-free-sample-size-planning).

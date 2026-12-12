@@ -382,3 +382,10 @@ For unequal allocation, use the same logic but replace `power.t.test()` with a c
 - [Unpaired (two sample) T tests](unpaired-two-sample-t-tests.md)
 - [Sample Size – Independent Proportions](sample-size-independent-proportions.md)
 - [Home](../index.md)
+
+
+## Range-free scalar preparation
+
+Allocation kappa is control divided by experimental. The existing superiority and margin-based t owners refine the experimental count and floor its control allocation. Difference 5, SD 10 and kappa 0.65 give 52 controls and 81 experimental subjects at alpha 0.05 and beta 0.2. NI and equivalence use the existing one-sided alpha conversion. Equivalence retains both component counts and their per-arm maxima.
+
+The managed foundation uses the existing numerical owner. Public Office sample-size editors and writing await their method-specific batches. [Shared scalar contracts](../implementation-notes.md#range-free-sample-size-planning).

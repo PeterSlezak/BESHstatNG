@@ -4,6 +4,7 @@
 @inject BESHStat.OfficeAddin.Services.IWorkbookAdapter Workbook
 @inject BESHStat.OfficeAddin.Services.WorkbookDiagnostics ReadDiagnostics
 @inject OfficePreferenceSession Preferences
+@inject SampleSizePlanningState ScalarPlanning
 @inject OfficeStrings Text
 @inject BESHStatNG.Excel.Common.DiagnosticEmitter Diagnostics
 @inject OfficeCommandCoordinator Commands
@@ -209,7 +210,7 @@
         Preferences.Changed += RefreshPreferences;
         var diagnostic = await Diagnostics.StartAsync("office", Preferences.Effective.TraceEnabled);
         if (retry) await diagnostic.ReportAsync("diagnostic.host.retry", "invocation");
-        if (retry) readinessGeneration++;
+        if (retry) { readinessGeneration++; ScalarPlanning.DocumentChanged(); }
         loading = true;
         readCode = null;
         rangeRows = rangeColumns = 0;
@@ -240,6 +241,7 @@
         Preferences.Changed -= RefreshPreferences;
         Text.Changed -= RefreshPreferences;
         lifetime.Cancel();
+        await ScalarPlanning.DisposeAsync();
         await Workbook.DisposeAsync();
         await Host.DisposeAsync();
         lifetime.Dispose();
