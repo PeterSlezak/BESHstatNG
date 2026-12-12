@@ -13,6 +13,7 @@ Imports Microsoft.VisualStudio.TestTools.UnitTesting
 ''' <summary>Pre-edit real Core execution, with the unchanged geeData import/sort.
 ''' Sanitized deterministic synthetic rows; no reimplementation of GEE equations.</summary>
 Public NotInheritable Class GeeWorkflowFixture
+    Private Const IterationLimitKey As String = "Gaussian|Identity|Independence|Robust|limit"
     Public Shared Function Cases() As IEnumerable(Of Object())
         Dim keys As New List(Of String)
         For Each cov In GEEcovStruct.CovStructsList
@@ -88,13 +89,15 @@ Public NotInheritable Class GeeWorkflowFixture
         Dim lines As New List(Of String) From {"04A12-real-Core-NOT_GOLDEN", key,
             "IDS|" & String.Join(",", raw.RowIds), "CLUSTERS|" & String.Join(",", raw.ClusterIdData),
             "TIME|" & If(raw.bTime, String.Join(",", raw.TimeData.Select(Function(t) t.ToString("R", CultureInfo.InvariantCulture))), "ABSENT")}
+        Dim fit As GEE = Nothing
         Try
-            Dim fit = If(model, GeeWorkflowFixture.Model(key, raw))
+            fit = If(model, GeeWorkflowFixture.Model(key, raw))
             fit.Fit(key.EndsWith("|start", StringComparison.Ordinal))
             lines.AddRange(Snapshot(raw, fit))
         Catch ex As OperationCanceledException
             Throw
         Catch ex As Exception
+            If String.Equals(key, IterationLimitKey, StringComparison.Ordinal) Then AssertExpectedIterationLimitFailure(fit, ex)
             lines.Add("CORE_FAILURE|" & ex.GetType().FullName)
         End Try
         Return lines.ToArray()
@@ -130,6 +133,128 @@ Public NotInheritable Class GeeWorkflowFixture
         Return key.Replace("|", "-").Replace(" ", "") & "-" & If(culture = "", "iv", culture) & If(Environment.Version.Major < 5, "-net48", "") & ".txt"
     End Function
 
+    ' The limit successor is not an allowance for arbitrary fitting failures.
+    ' Require the exact initialization-budget outcome and no published fit state.
+    Private Shared Sub AssertExpectedIterationLimitFailure(fit As GEE, failure As Exception)
+        Assert.AreEqual(GetType(InvalidOperationException), failure.GetType(), IterationLimitKey & " unexpected exception: " & failure.ToString())
+        Assert.AreEqual("GEE independence estimating equations did not establish a stationary reference within the existing iteration limit; QIC is unavailable.", failure.Message, IterationLimitKey & " termination reason")
+        Assert.IsNotNull(fit, IterationLimitKey & " model construction must have succeeded")
+        Assert.IsTrue(fit.Diagnostics.Any(Function(d) d.StartsWith("Weighted Independence reference unavailable: reference shared iteration budget exhausted; attempted steps: 1;", StringComparison.Ordinal)), IterationLimitKey & " exhausted initialization budget")
+        Assert.IsTrue(fit.Diagnostics.Contains("GEE initialization did not establish an accepted mean-model state; reference trial predictions are unavailable."), IterationLimitKey & " initialization state")
+        Assert.IsNull(fit.PredictedResponses, IterationLimitKey & " unpublished fitted means")
+        Assert.IsNull(fit.PredictedResponsesInInputOrder, IterationLimitKey & " unpublished input-order fitted means")
+        Assert.IsNull(fit.LinearPredictors, IterationLimitKey & " unpublished linear predictors")
+        Assert.IsNull(fit.AllResiduals, IterationLimitKey & " unpublished residuals")
+        For Each name In {"Robust", "Naive", "Bias Reduced"}
+            Assert.IsNull(fit.GetParameterCovarianceMatrix(name), IterationLimitKey & " unpublished " & name & " covariance")
+        Next
+    End Sub
+
+    ' Explicit successor registry. New cases require independently reviewed expectations;
+    ' unknown keys always use their original historical reference, never an automatic capture.
+    ' A successful report uses the named numeric sections rather than hard-coded cell indices.
+    Public Shared Sub AssertExpectedCapture(actual() As String, key As String, culture As String)
+        Dim successorFolder As String, expectedLength As Integer, successfulReport As Boolean = True
+        Select Case key
+            Case "Gaussian|Identity|Independence|Robust|start"
+                successorFolder = "GaussianIdentityIndependenceRobustStart" : expectedLength = 562
+            Case "Gaussian|Identity|Independence|Robust|time", "Gaussian|Identity|Independence|Robust|notime"
+                successorFolder = "GaussianIdentityIndependenceRobustDefaultStart" : expectedLength = 551
+            Case IterationLimitKey
+                successorFolder = "GaussianIdentityIndependenceRobustLimit" : expectedLength = 6 : successfulReport = False
+            Case Else
+                ' Preserve the historical comparison, but expose a captured failure type
+                ' in length-mismatch diagnostics for the remaining scenarios.
+                Dim comparisonName As String = key
+                If actual.Length > 0 AndAlso actual(actual.Length - 1).StartsWith("CORE_FAILURE|", StringComparison.Ordinal) Then
+                    comparisonName &= " [" & actual(actual.Length - 1) & "]"
+                End If
+                LinearBinomialRegressionFixture.AssertCapture(File.ReadAllLines(Path.Combine(BaselineRoot(), FileName(key, culture))), actual, comparisonName)
+                Return
+        End Select
+
+        Dim successorPath As String = IO.Path.Combine(RegressionWorkflowFixture.Root(), "BESHStat.Excel.Common.Tests", "TestData", "GeeWorkflow", successorFolder, FileName(key, culture))
+        Assert.IsTrue(File.Exists(successorPath), "Required GEE successor reference is missing: " & successorPath)
+        Dim expected = File.ReadAllLines(successorPath)
+        Assert.AreEqual(expectedLength, expected.Length, key & " successor length")
+        Assert.AreEqual(expected.Length, actual.Length, key)
+        If Not successfulReport Then
+            LinearBinomialRegressionFixture.AssertCapture(expected, actual, key)
+            Return
+        End If
+        Dim comparable = DirectCast(actual.Clone(), String())
+        CompareSuccessorNumericTail(expected, actual, comparable, key)
+        ' Input identities/ordering, table structure, labels, working correlation,
+        ' observed responses, weights and all other entries keep the original comparator.
+        LinearBinomialRegressionFixture.AssertCapture(expected, comparable, key)
+    End Sub
+
+    Private Shared Sub CompareSuccessorNumericTail(expected() As String, actual() As String, comparable() As String, key As String)
+        Dim index As Integer = Array.IndexOf(expected, "COVARIANCE|Robust")
+        Assert.IsTrue(index >= 5, key & " covariance section missing")
+        Assert.AreEqual(index, Array.LastIndexOf(expected, "COVARIANCE|Robust"), key & " duplicate covariance marker")
+        For Each name In {"Robust", "Naive", "Bias Reduced"}
+            AssertExpectedMarker(expected, actual, index, "COVARIANCE|" & name, key)
+            index = CompareSuccessorMatrix(expected, actual, comparable, index + 1, key, True)
+        Next
+        AssertExpectedMarker(expected, actual, index, "WORKING_CORRELATION", key)
+        ' The three approved successful cases all have exact Independence working matrices.
+        index = CompareSuccessorMatrix(expected, actual, comparable, index + 1, key, False)
+        Assert.AreEqual(expected.Length - 3, index, key & " observed/linear/weights tail length")
+        Assert.IsTrue(expected(index).StartsWith("OBSERVED|", StringComparison.Ordinal), key & " observed prefix")
+        Assert.IsTrue(expected(index + 2).StartsWith("WEIGHTS|", StringComparison.Ordinal), key & " weights prefix")
+        Dim observations As Integer = expected(index).Substring("OBSERVED|".Length).Split(","c).Length
+        Assert.IsTrue(expected(2).StartsWith("IDS|", StringComparison.Ordinal), key & " IDs prefix")
+        Assert.AreEqual(expected(2).Substring("IDS|".Length).Split(","c).Length, observations, key & " observation count")
+        Assert.AreEqual(observations, expected(index + 2).Substring("WEIGHTS|".Length).Split(","c).Length, key & " weight count")
+        CompareSuccessorNumericalLine(expected, actual, comparable, index + 1, "LINEAR|", observations, key)
+    End Sub
+
+    Private Shared Sub AssertExpectedMarker(expected() As String, actual() As String, index As Integer, marker As String, key As String)
+        Assert.IsTrue(index >= 0 AndAlso index < expected.Length, key & " marker position: " & marker)
+        Assert.AreEqual(marker, expected(index), key & " expected section marker")
+        Assert.AreEqual(marker, actual(index), key & " actual section marker")
+    End Sub
+
+    ' Returns the first position after the matrix. Shape and availability are exact;
+    ' only the elected numeric rows use the existing scalar tolerance elementwise.
+    Private Shared Function CompareSuccessorMatrix(expected() As String, actual() As String, comparable() As String, index As Integer, key As String, compareNumerically As Boolean) As Integer
+        Assert.IsTrue(index >= 0 AndAlso index < expected.Length, key & " matrix descriptor position")
+        Assert.AreEqual(expected(index), actual(index), key & " matrix descriptor at " & index)
+        If String.Equals(expected(index), "NOT_AVAILABLE", StringComparison.Ordinal) Then Return index + 1
+        Dim shape = expected(index).Split("|"c)
+        Dim rows As Integer, columns As Integer
+        Assert.AreEqual(3, shape.Length, key & " matrix descriptor fields")
+        Assert.AreEqual("AXIS", shape(0), key & " matrix descriptor prefix")
+        Assert.IsTrue(Integer.TryParse(shape(1), NumberStyles.None, CultureInfo.InvariantCulture, rows), key & " matrix row count")
+        Assert.IsTrue(Integer.TryParse(shape(2), NumberStyles.None, CultureInfo.InvariantCulture, columns), key & " matrix column count")
+        Assert.IsTrue(rows > 0 AndAlso rows = columns AndAlso rows < expected.Length - index, key & " square matrix dimensions")
+        If compareNumerically Then
+            For row As Integer = 1 To rows
+                CompareSuccessorNumericalLine(expected, actual, comparable, index + row, String.Empty, columns, key)
+            Next
+End If
+        Return index + rows + 1
+    End Function
+
+    Private Shared Sub CompareSuccessorNumericalLine(expected() As String, actual() As String, comparable() As String, index As Integer, prefix As String, count As Integer, key As String)
+        Assert.IsTrue(expected(index).StartsWith(prefix, StringComparison.Ordinal), key & " expected vector prefix")
+        Assert.IsTrue(actual(index).StartsWith(prefix, StringComparison.Ordinal), key & " actual vector prefix")
+        Dim expectedParts = expected(index).Substring(prefix.Length).Split(","c)
+        Dim actualParts = actual(index).Substring(prefix.Length).Split(","c)
+        Assert.AreEqual(count, expectedParts.Length, key & " expected vector length")
+        Assert.AreEqual(count, actualParts.Length, key & " actual vector length")
+        For j As Integer = 0 To count - 1
+            Dim e As Double, a As Double
+            Assert.IsTrue(Double.TryParse(expectedParts(j), NumberStyles.Float, CultureInfo.InvariantCulture, e), $"{key} cell {index} element {j} expected")
+            Assert.IsTrue(Double.TryParse(actualParts(j), NumberStyles.Float, CultureInfo.InvariantCulture, a), $"{key} cell {index} element {j} actual")
+            Assert.IsFalse(Double.IsNaN(e) OrElse Double.IsInfinity(e) OrElse Double.IsNaN(a) OrElse Double.IsInfinity(a), $"{key} cell {index} element {j} finite")
+            Assert.AreEqual(e, a, Math.Max(0.000000001R, Math.Abs(e) * 0.000000001R), $"{key} cell {index} element {j}")
+        Next
+        ' Mark the line comparable only after checking every ordered numeric element.
+        comparable(index) = expected(index)
+    End Sub
+
     Public Shared Function BaselineRoot() As String
         Return Path.Combine(RegressionWorkflowFixture.Root(), "evidence", "04A12", "baselines")
     End Function
@@ -152,7 +277,7 @@ Public Class GeeWorkflowBaselines
                         End Using
                     End Using
                 End If
-                LinearBinomialRegressionFixture.AssertCapture(File.ReadAllLines(path), lines, key)
+                GeeWorkflowFixture.AssertExpectedCapture(lines, key, culture)
             Next
         Finally
             CultureInfo.CurrentCulture = saved

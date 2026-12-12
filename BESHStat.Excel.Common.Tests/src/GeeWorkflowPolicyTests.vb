@@ -46,7 +46,7 @@ Public Class GeeWorkflowPolicyTests
                 CollectionAssert.AreEqual(raw.RowIds, intent.Order.InputRowIds)
                 Assert.IsTrue(intent.Order.PredictionOrderMatchesInput)
                 Dim actual = GeeWorkflowFixture.Execute(key, fit, raw)
-                LinearBinomialRegressionFixture.AssertCapture(File.ReadAllLines(Path.Combine(GeeWorkflowFixture.BaselineRoot(), GeeWorkflowFixture.FileName(key, culture))), actual, key)
+                GeeWorkflowFixture.AssertExpectedCapture(actual, key, culture)
                 If actual.Last().StartsWith("CORE_FAILURE|", StringComparison.Ordinal) Then Continue For
                 Dim report = GeeWorkflowPolicyTests.Report(intent, fit)
                 Assert.AreEqual("regression.gee", report.Document.AnalysisId)
