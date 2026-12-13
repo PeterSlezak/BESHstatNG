@@ -1,5 +1,90 @@
 # BESHStatNG — Cross-platform development master plan
 
+**Revision 2.34 · 13 December 2026 · Current progress update and new planned 07.11 — R-compatible Cox proportional hazards assumption tests.**
+
+## Current authoritative status — 13 December 2026
+
+This revision records the owner's acceptance of 05.08, the conditional authorization of 05.09 and the addition of exactly one future numbered batch, 07.11, at the end of Phase 07. This dated layer and the synchronized Phase 05/07 indexes supersede earlier *status, counts and sequencing statements* where they conflict. The older dated records remain historical evidence; they do not supply current authority or imply scientific, native-host or release acceptance.
+
+### Roadmap progress and next authorized work
+
+| Measure | Current value |
+|---|---:|
+| Original historical numbered roadmap | 226 |
+| Later Phase 04A additions (04A.76–88) | 13 |
+| Newly planned Phase 07 addition (07.11) | 1 |
+| **Current numbered roadmap** | **240** |
+| Phases 00–04 | **40/40 owner-accepted** |
+| Phase 04A — permanently closed by owner | **86/88 verified/accepted (97.7%)**; 2 administrative closures |
+| Phase 05 — owner-accepted software | **8/31 (25.8%)** |
+| Phase 05 — acceptance and integration independently evidenced | **7/31 (22.6%)** |
+| Phase 07 | **0/11**; 07.11 newly planned |
+| **Overall owner-accepted software progress** | **134/240 (55.8%)** |
+| **Overall acceptance and integration evidenced** | **133/240 (55.4%)** |
+| Numbered identities not owner-accepted as verified software | **106** (104 future/unaccepted + 2 closed without verified pass) |
+| Current authorized implementation | **05.09 — Normality tests and distribution checks**, after verified 05.08 integration |
+| New future batch | **07.11 — PLANNED_NOT_STARTED**; separate implementation authorization required |
+
+The previously published 134/239 (56.1%) is the accepted software numerator against the former roadmap. Adding 07.11 increases only the denominator, not the accepted numerator. The checkmark in the Phase 05 index denotes owner acceptance of the bounded software scope; 05.08's checkmark does not assert that its intended commit/push has already occurred. The most recent conversation establishes acceptance and intent to integrate 05.08, not an observed successor main commit. Reverify live main, the integrated candidate and owner-side changes at entry to 05.09. No 05.09 delivery or verified completion has yet been supplied.
+
+| Phase | Total | Accepted software | Remaining or administratively closed |
+|---|---:|---:|---:|
+| 00 — Architecture | 8 | 8 | 0 |
+| 01 — Spreadsheet input | 11 | 11 | 0 |
+| 02 — Output contracts | 8 | 8 | 0 |
+| 03 — Common infrastructure | 6 | 6 | 0 |
+| 04 — Production Office foundation | 7 | 7 | 0 |
+| 04A — Windows migration/enhancements | 88 | 86 | 2 administratively closed |
+| 05 — Statistical workflows | 31 | 8 | 23 |
+| 06 — Regression/advanced categorical | 11 | 0 | 11 |
+| 07 — Survival/clustered/mixed | 11 | 0 | 11 |
+| 08 — Multivariate | 7 | 0 | 7 |
+| 09 — SPC/PSM | 6 | 0 | 6 |
+| 10 — Charts/renderers/export | 15 | 0 | 15 |
+| 11 — Custom Functions | 19 | 0 | 19 |
+| 12 — Deployment/version lifecycle | 6 | 0 | 6 |
+| 13 — Verification/release hardening | 6 | 0 | 6 |
+| **Total** | **240** | **134** | **106** |
+
+Phase 04A remains `PHASE_04A_CLOSED_BY_OWNER`: 04A.48 is stopped incomplete and 04A.74 administratively closed; neither is a verified pass. Unnumbered corrections are not extra roadmap milestones. No reopening, historic failure waiver or native/golden promotion follows.
+
+### Accepted Phase 05 milestones and evidence
+
+All counts below identify the reviewed generation of each milestone, not a fresh execution of the current owner checkout. Recoveries from separate owner test/reference work remain separately attributed.
+
+| Batch | Accepted scope / current status | Reviewed PASS | Retained FAIL | Total |
+|---|---|---:|---:|---:|
+| 05.01 | Shared ANOVA/Kruskal–Wallis supplementary outputs; corrected source binding; integrated | 28,553 | 184 | 28,737 |
+| 05.02 | Shared descriptive outputs; corrected signed-zero box-only path; integrated | 28,776 | 184 | 28,960 |
+| 05.03 | Independent t-test workflow; integrated | 29,070 | 184 | 29,254 |
+| 05.04 | Mann–Whitney workflow; integrated; 51 reference-only recoveries separately evidenced | 29,261 | 133 | 29,394 |
+| 05.05 | Corrected blocked/subject provenance foundation; integrated | 29,485 | 133 | 29,618 |
+| 05.06 | Categorical/contingency/proportions foundation; integrated | 29,683 | 133 | 29,816 |
+| Office usability (unnumbered) | Native-style defaults; Ignore/Warn/Error; restored categorical links and resolver isolation; integrated | 29,708 | 133 | 29,841 |
+| 05.07 | Corrected six-family agreement foundation and completed-fit binding; integrated | 29,824 | 61 | 29,885 |
+| 05.08 | Thirteen scalar sample-size variants; owner accepted, integration verification pending | **30,061** | **13** | **30,074** |
+| 05.09 | Authorized only after integrated-main verification; implementation/review result not supplied | — | — | — |
+
+The accepted 05.08 delivery is the latest reviewed software baseline: **30,074 = 30,061 PASS / 13 retained FAIL**, 188 new passing executions, no missing or unexplained outcome changes. Suite counts are Core 2,758/0; Common 11,541/13; Legacy 15,006/0; Office 708/0; Execution 48/0. Entry comparison 29,886 = 29,873 PASS / 13 FAIL includes 48 separately reproduced owner GEE recoveries (24 per Common/Legacy) and one Windows parallel-policy guard; the earlier 72 owner GEE recoveries and 51 reference-only recoveries remain separately pinned. The 13 retained Common comparisons comprise eight Cox, two binomial, two MMRM Toeplitz and one GLM execution. The Cox subset is not presumed to be entirely PH-test failures or automatically recoverable by 07.11; require assertion-level classification.
+
+The observed integrated 05.07 merge used by 05.08 is `6387e305c560b2088275acbd4334be5a89fd33aa`, tree `a81ef74e1f0faf5de72d68d5c2d32c2fce8c7782`. Accepted 05.08 final review tree is `649e91b0342d1c21c08253ed33953400989d3cae`, freeze SHA-256 `d408705b90c6bf5a52b30a4f7fce1ae7077211684aff1a1f0e1e22065a9ceba4`; ZIP SHA-256 `e2c025aa34ac0dc512a3d8186cd63d690b9d1c2f7bc2be6f30173d96cc1c80b5`; receipt SHA-256 `1ebe766ca2fe1a4b61d7abcf729e48b229cf047010760107aa4de0fa0ce112ec`. Preserve the later owner main commits `9ae33bae2f06eef0e9cf3f5ac64c6b2cae7b57ae` and `e8bf28ed3cc5ffd9c85d5e40c133cc4701878270` and any further legitimate owner changes; the isolated 05.08 census is not a census of those later commits. Retain actual nonzero wrapper/Stage 3.04 exits, the accepted nine-runtime-CSV directory-equality failure and unavailable outer coordinator transcript. Future checks distinguish known runtime outputs from immutable dependency inventories without a blanket CSV exemption. Maintain the accepted 437-file profile (5,985,987 bytes), original scientific and reference qualifications, the Common/Legacy parallel policies, serial eligibility, categorical/resolver/agreement/scalar links, and actual documentation updates.
+
+### Current implementation authority
+
+Only 05.09 is authorized as the next numbered implementation, conditional on authenticating the actual 05.08 main integration and reconciling intervening owner changes. Its approved prompt is `BESHStatNG_0509_Normality_Tests_and_Distribution_Checks_Codex_Prompt.md` (SHA-256 `403917a7842144f486badaf83785d45dd1530dc524d8eb98c124c31c5baddef4`). The baseline retains five public Office IDs and ten handlers; the 05.09 prompt permits one new Normality Tests workflow (six IDs/twelve handlers if implemented and accepted), not an additional graphics workflow or early Phase 10 renderer. Preserve the prior AD/KS scientific corrections, actual input provenance, preference and native/transport boundaries. 05.10 and subsequent batches are not automatically authorized.
+
+Use Debug-only current-profile verification under the actual verified owner parallel/serial policies, exact identity accounting, independent affected numerical references and actual Help/MkDocs updates. Native Excel-DNA, live Office/Excel Online in Edge and browser WASM remain NOT_RUN for the reviewed 05.08 generation; Mac remains UNOBSERVED. No deployment, release, installer or scientific-golden conclusion is made.
+
+### New Phase 07 scope and sequence
+
+Add **07.11 — R-compatible Cox proportional hazards assumption tests**, risk High, dependencies **07.02,07.05**, as a distinct final Phase 07 batch after 07.10. Those dependencies ensure the existing Cox fit workflow and shared diagnostic boundary are available. No existing batch ID, dependency, technical objective or order is changed. The detailed 07.11 charter and supplied reference proposal appear directly below the Phase 07 table. 07.02 and 07.05 retain their original parity objectives; the specifically new R-compatible PH test semantics belong to 07.11, not a silent change to prior parity baselines. This revision is planning authorization only for 07.11, not authorization to start it during 05.09 or to reopen Phase 04A.
+
+### Source and change control
+
+The actual base of this Revision 2.34 is the canonical `planning/BESHStatNG_CrossPlatform_MasterPlan.md` from `BESHStatNG_0508_private_review.zip`, 310,987 bytes, SHA-256 `1ca79487346e60c25624984c48e450201c8ac7ebd59d8409d53c3a10da49fe78`, Git blob `e4fa04dcfb871e347fee538997201aad1d34a714`. The archive, manifest, freeze and canonical/physical plan body were authenticated. The separate supplied `BESHStatNG_Cox_PH_R_Compatibility_Report.md` (9 December 2026), 6,731 bytes, SHA-256 `79fb9a47fd333d2719fbc208e7eb86d984cc2fbc738374f8268fe7a3dd89a409`, supplies the new charter. Historical status prose, prior evidence identities and original batch objectives/dependencies are retained; only the named status/index updates and additive 07.11 charter change the living plan. Earlier statements of exact historic snapshot identity refer to their retained originals, not to the newly synchronized copy of the index. This file does not perform any Git action, implementation or test execution. Merge it with the live planning file non-destructively if main contains newer owner edits.
+
+---
+
 **Office task-pane usability correction, separate software-owner review.** The correction covers the five existing Office editors, Excel-DNA-style form defaults and a browser-local numeric observation preference. It uses the owner's integrated main as entry source and leaves the numbered implementation sequence intact. Review evidence and native/Office retest status travel with the private correction delivery.
 
 **11 December 2026 — 05.05 blocked/subject boundary: IMPLEMENTED / REVIEW_PENDING.** Entry authenticates integrated main `1880eca3f7af09c5da5225e6770f88bdd0535ff4`, tree `1117a526b9850b3a58b3f5547045e10dc41da96a`: reviewed05.04 implementation plus four individually reconciled acceptance documents. The owner accepted05.04 recommendations and CURRENT_OWNER_AUTHORIZED_437_SUCCESSOR (437files/5985987bytes;394original+43authorized maintained versions). Accepted05.04 census remains29394=29261PASS/133retainedFAIL, including140additions and51 separately evidenced reference-only recoveries; historical-original ledgers remain immutable. No fresh entry census is claimed.
@@ -442,22 +527,22 @@ Acceptance: independently reviewed semantic coverage matrix, no lost unapproved 
 
 71 rechecks chart semantics, labels, accessible distinctions, axes/enclosure and chart ownership; 72 reconciles Help/Ribbon/metadata/availability; 73 verifies stable portable serialization and managed .NET 10/WASM contracts (actual host execution remains separate); 76 optimizes the accepted MCP numerical engines under original accuracy budgets. 83–85 reconcile scientific state and reference failures; 88 delivers actual weighted/optional-intercept GEE and warning publication, with the elected scientific support matrix, explicit unresolved policy dispositions and preserved old default contracts; 86 reconciles report/precision failures including the new feature projections, and 87 validates semantic coverage and full-profile test accounting after consolidation. 74 is the original exit gate plus these prerequisites, not a new 04A.48 campaign. It must reconcile each original 259-failure observation and all new/retained/retired identities, all unresolved scientific/evidence/policy decisions, full-profile coverage and measured performance, documentation, protected legacy and new typed transport contracts, and owner native/host verification status. Require explicit owner disposition of stopped48 and applicable gates; no automatic all-green requirement, acceptance, handoff or release. Preserve missing historical evidence qualifications and any unresolved issues; do not force closure by deleting evidence or tests.
 
-## E. Phases 05–13 — unchanged future plan
+## E. Phases 05–13 — current phase index (Revision 2.34)
 
 | Phase | Batches | Status and purpose |
 |---|---:|---|
-| 05 | 31 | Future low/medium complexity statistical workflows, reusable Office handlers and UI |
+| 05 | 31 | 8 owner-accepted; 7 integrated as evidenced; 05.09 authorized after 05.08 integration verification |
 | 06 | 11 | Regression and advanced categorical models |
-| 07 | 10 | Survival, clustered and mixed models |
+| 07 | 11 | Survival, clustered and mixed models; add planned 07.11 R-compatible Cox PH assumption tests |
 | 08 | 7 | Multivariate analysis |
 | 09 | 6 | SPC and PSM |
 | 10 | 15 | Chart specifications, renderers and export |
 | 11 | 19 | Cross-platform Excel custom functions |
 | 12 | 6 | Office product deployment and version lifecycle |
 | 13 | 6 | Cross-platform verification and release hardening |
-| **Total** | **111** | No new owner authorization or implementation claim |
+| **Total** | **112** | 8 owner-accepted; 104 future/unaccepted; 07.11 planned only |
 
-Use the unchanged detailed roadmap to reconcile reusable work already done in 04A rather than duplicate it. Do not jump into Office workflows or declare Mac/Online release based on Windows source migration. LibreOffice remains a future feasibility consideration only.
+Use the synchronized detailed roadmap to reconcile reusable work already done in 04A rather than duplicate it. Do not jump into Office workflows or declare Mac/Online release based on Windows source migration. LibreOffice remains a future feasibility consideration only.
 
 ## F. Practical execution and verification discipline
 
@@ -469,6 +554,8 @@ Use the unchanged detailed roadmap to reconcile reusable work already done in 04
 6. Scope of native authority unchanged: MayRunNative=False; owner manual tests or separately explicit bounded native authorization only, and no Mac/Online/browser/WASM/release/publication inference. 81's product-wide native RefEdit confirmation requires actual owner/manual evidence or that separate authority. No new gates discharged by this plan.
 
 ## G. Precedence and preservation
+
+Revision 2.34 current authority: the 13 December 2026 opening layer and synchronized Phase 05/07 indexes supersede earlier dated status/denominator statements; all prior technical and evidence restrictions retain their scope. The 07.11 addition does not authorize implementation or change any other batch dependency.
 
 Current authority: this Revision 2.33 status layer, synchronized Phase 04A index and later explicit owner decisions; actual verified live Git tree for source and status; checked-in notes and authenticated receipts; original 2.12 technical charter and retained historical text. The previously accepted bounded feature/maintenance corrections and new 83–88 planning scopes do not waive original scientific/native obligations. No automatic 04A.48 restart. Retain all original numbered rows/dependencies and frozen history, adding only named scope/dependency changes above. If live repository differs from the delivered snapshot, reconcile non-destructively; do not overwrite owner edits.
 
@@ -747,9 +834,9 @@ P=NO; N1=NO GO; N2=NO; C2=UNMET; C3=UNAPPROVED; NOT_GOLDEN;04A49_NOT_AUTHORIZED.
 6. **UDFs.** Preserve the 268 source-declared exports. Phase 11 validates an Office Custom Functions JS↔WASM bridge before migrating stateless, spill and model-handle categories. Respect result shape/error semantics, workbook-scoped handles, cache/recalc invalidation, memory limits and no unrelated workbook write from a Custom Function.
 7. **Lifecycle/security.** Preserve bounded tiled reads, source/output lease checks, cancellation truthfulness, permission checks, privacy-safe logging, HTTPS/CSP and workbook/worksheet disposal safety. Windows MSI/XLL packaging/signing remains a separate release track.
 
-## 4. Complete numbered roadmap (239 batches; Phase 04A index current as of Revision 2.33)
+## 4. Complete numbered roadmap (240 batches; Phase 05/07 indexes updated in Revision 2.34)
 
-**How to read:** Every original ID and dependency is retained. The rows below are a **concise execution index**, not new authority to broaden scope or activate a batch. Original detailed tests/manual smoke/source hints remain in Revision 2.12 and immutable batch dossiers. `Accepted` means owner acceptance of the explicitly reviewed scope, not scientific/native release. Risk labels are retained where present. **Revision 2.33 clarification:** the Phase 04A table is the current 88-row index, including 76–88; other phase rows retain their historical text. Sections A–G take precedence over superseded historical status statements.
+**How to read:** Every original ID and dependency is retained. The rows below are a **concise execution index**, not new authority to broaden scope or activate a batch. Original detailed tests/manual smoke/source hints remain in Revision 2.12 and immutable batch dossiers. `Accepted` means owner acceptance of the explicitly reviewed scope, not scientific/native release. Risk labels are retained where present. **Revision 2.34 clarification:** the Phase 04A table retains its 88 original/added rows; the Phase 05 checkmarks record 05.07/05.08 owner acceptance, with 05.08 integration not yet independently confirmed. Phase 07 adds 07.11 only. The 13 December 2026 current status layer takes precedence over superseded historical status statements.
 ### Phase 00 — Architecture locks and compatibility seam
 
 *All 8 numbered batches in this phase were owner-accepted.*
@@ -934,7 +1021,7 @@ P=NO; N1=NO GO; N2=NO; C2=UNMET; C3=UNAPPROVED; NOT_GOLDEN;04A49_NOT_AUTHORIZED.
 
 ### Phase 05 — Low-to-medium complexity statistical workflows
 
-*Current: 05.01 owner-accepted and integrated; 05.02 IN_PROGRESS / REVIEW_PENDING, separately authorized 10 December 2026.* The descriptive workflow retains dependencies 05.01 and 01.04. PHASE_04A_CLOSED_BY_OWNER supersedes the former 04A.74 sequencing prerequisite; original scientific/native unmet requirements remain historical limitations. Later batches require separate approval.
+*Current: 05.01–05.08 owner-accepted (8/31); integration observed through 05.07. 05.08 integration remains to be verified; 05.09 is separately authorized conditional on that verification.* PHASE_04A_CLOSED_BY_OWNER supersedes the former 04A.74 sequencing prerequisite; original scientific/native unmet requirements remain historical limitations. Later batches require separate approval.
 
 | Batch | Objective / delivered scope | Depends on | Evidence / completion criterion | Risk |
 |---|---|---|---|---|
@@ -945,7 +1032,7 @@ P=NO; N1=NO GO; N2=NO; C2=UNMET; C3=UNAPPROVED; NOT_GOLDEN;04A49_NOT_AUTHORIZED.
 | **05.05** **✓** | Common blocked/subject input-to-report adapter | 01.06,04.04 | Blocked data validator and row mapping → Shared blocked-report boundary usable | High |
 | **05.06** **✓** | Contingency and proportions input-to-report foundation | 01.05,04.04 | Counts/levels/rates and p-value metadata → Common categorical reporting path established | Medium |
 | **05.07** **✓** | Agreement input/output protocol and neutral plot payload | 01.04,04.04 | Pairs, reliability options, result metadata → Agreement result schema ready | High |
-| **05.08** | Sample-size option/input/output framework | 03.01,04.04 | No-range scalar options and rounding contracts → Can dispatch range-free analytical requests | Medium |
+| **05.08** **✓** | Sample-size option/input/output framework | 03.01,04.04 | No-range scalar options and rounding contracts → Can dispatch range-free analytical requests | Medium |
 | **05.09** | Normality tests and distribution checks | 05.02 | Normality algorithms and missing values → All normality choices use shared results | Medium |
 | **05.10** | Outlier tests and flagged-row annotations | 05.02 | Outlier flags and source row mapping → Flags and row IDs agree | Medium |
 | **05.11** | Variance, homogeneity and symmetry workflows | 05.02 | Levene/Bartlett/Fligner/symmetry fixtures → All tables/p-values match Windows | Medium |
@@ -990,7 +1077,7 @@ P=NO; N1=NO GO; N2=NO; C2=UNMET; C3=UNAPPROVED; NOT_GOLDEN;04A49_NOT_AUTHORIZED.
 
 ### Phase 07 — Survival, clustered and mixed models
 
-*Planned.* Survival/mixed models and new separately validated competing risks; table workflows before Phase 10 curves.
+*Planned (11 batches).* Survival/mixed models, separately validated competing risks and the new 07.11 R-compatible Cox PH assumption tests. Table workflows before Phase 10 curves. 07.11 is PLANNED_NOT_STARTED; no implementation authority follows from this planning addition.
 
 | Batch | Objective / delivered scope | Depends on | Evidence / completion criterion | Risk |
 |---|---|---|---|---|
@@ -1004,6 +1091,72 @@ P=NO; N1=NO GO; N2=NO; C2=UNMET; C3=UNAPPROVED; NOT_GOLDEN;04A49_NOT_AUTHORIZED.
 | **07.08** | Aalen–Johansen cause-specific cumulative-incidence estimator for competing risks; portable event codes, risk sets, uncertainty only when validated. | 07.01,01.06,02.07 | Independent competing-risk oracle, ties/censor/event-code cases; no golden declaration without review. | High |
 | **07.09** | Fine–Gray subdistribution-hazard regression: cause-specific failure request, covariates, baseline/CIF predictions and independent validation. | 07.08,07.02,06.01,03.03 | Independent R cmprsk/reference checks, assumptions and convergence faults; no false Cox PH equivalence. | High |
 | **07.10** | Wire validated Aalen–Johansen and Fine–Gray tabular workflows into Windows and Office feature surfaces with truthful capabilities. | 07.08–07.09,04.05,02.07,03.03 | Validated tables/host exposure; no 10.x plots before tabular validation. | High |
+| **07.11** | R-compatible Cox proportional hazards assumption tests (score-information diagnostics, including KM transformation) | 07.02,07.05 | Pinned R survival::cox.zph reference, coefficient/term/global χ², df, p and transformed-time parity; ties/censor/strata/robust/Exact/degeneracy and portable host checks → Verified PH diagnostics without changing fitting or residual definitions | High |
+
+#### 07.11 — Detailed implementation and acceptance charter
+
+**Status:** PLANNED_NOT_STARTED. **Risk:** High. **Depends on:** 07.02,07.05. **Placement:** after 07.10; separately authorize implementation.  
+**Owner-elected objective:** a focused portable statistical correctness enhancement for Cox PH assumption testing, not a new Cox fitting algorithm, competing-risk method, chart-renderer activation or reopening of Phase 04A.
+
+The following is the supplied 9 December 2026 proposal, incorporated with heading levels nested. Its source paths/line numbers identify that earlier snapshot and must be rediscovered against actual 07.11 entry code. Its worked numerical targets are provisional Python reconstructions; they are not R-executed results or golden values. At implementation, authenticate the actual current fit design and source membership and pin the installed/reference R `survival` release and relevant source. No claim of R compatibility may be made solely from these provisional targets. Preserve the existing fitting defaults and non-PH output contracts unless explicitly changed and reviewed; adding the R-default KM transformation is not by itself authorization to change the existing BESHStatNG default. Any supported change in PH result schema, grouping or output availability must be explicit, tested and documented. Existing retained failures remain historical; only demonstrated, individually reconciled PH-specific changes may receive current expectation successors. Keep actual R execution and native-host observations distinct.
+
+##### BESHStatNG — R-compatible Cox proportional hazards assumption tests
+
+**Development recommendation — 9 December 2026**
+
+###### Objective and current limitation
+
+Replace the marginal scaled-Schoenfeld diagnostics in `BESHStat.Core/src/RegModels/CoxPH.vb`, `ComputePHScoreTest()` (lines 2441–2527 in the supplied snapshot), with the score-information test used by modern R `survival::cox.zph()`. This is a focused statistical correctness enhancement, not a reopening of Phase 04A.
+
+The existing implementation ranks events sequentially, assigning distinct ranks to simultaneous events; R instead ranks **all fitted observations**, including censored observations, using average ranks for ties. R centers the resulting transformation over events only. BESHStatNG also computes separate marginal residual statistics and sums them for its global test. R uses the joint information matrix of a Cox model augmented with time-varying coefficients. Fixing ranks alone does not achieve equivalence.
+
+###### Required implementation
+
+1. **Time transformations:** preserve identity, log and rank; add R's default Kaplan–Meier transformation `1 − S(t−)` from the pooled fitted survival observations. Rank all fitted times together (also across strata) with average ranks; center each transformation across events. Handle undefined log times and degenerate transformations explicitly.
+2. **Formal score test:** use the fitted design matrix, event indicators, strata and final coefficients. For each event time within a stratum, calculate the risk-set score contribution `u_t` and observed information contribution `I_t` using the relevant Breslow or Efron tie method, including censored subjects still at risk. For centered transformed event time `g_t`, accumulate `U = Σ g_t u_t`, `A = Σ I_t`, `B = Σ g_t I_t`, and `C = Σ g_t² I_t`. The nuisance-adjusted information is `J = C − Bᵀ A⁻¹ B`. For one coefficient use `U_j²/J_jj`; for a term with several coefficients use the corresponding subvector and submatrix, with degrees of freedom equal to the estimable coefficient count. The global statistic is `Uᵀ J⁻¹ U`, not a sum of marginal statistics. Use stable linear solves and chi-square upper-tail probabilities; report unavailable tests for non-estimable/degenerate cases rather than fabricating p-values.
+3. **Compatibility boundaries:** R's current source passes an Efron flag to its diagnostic kernel; for an Exact-fitted model it uses the Breslow diagnostic calculation, evaluated at the Exact-fitted coefficients. Reproduce and explicitly document this convention if retaining Exact support. Do not change the Exact fitting algorithm. Use model-based information, not sandwich covariance. Existing per-coefficient reports should match `cox.zph(..., terms=FALSE, global=TRUE)`; add term-level grouping to match R's default `terms=TRUE` for multi-column factors if the design metadata supports it (report actual df). Do not claim default factor-term equivalence without grouping. Do not silently change existing residual outputs to R's beta-added plotting values; treat plots as a separate output contract.
+4. **Integration:** implement once in the portable Core; update `CoxPH.vb` result construction (around lines 441–457 and 807–810), the Common `CoxWorkflowPolicy.vb` route as needed, Windows and other available host projections, and actual Help/MkDocs documentation. Keep unrelated estimates, baseline curves and residual definitions unchanged. Use descriptive identifiers without roadmap suffixes.
+
+###### Worked regression test
+
+Use the existing synthetic `Cox|Efron|starts` fixture: 24 rows, 18 events, two continuous covariates `x1` and `x2`, starts `(0.1, −0.1)`. Fit the original model and compare the tests with this independent Python reconstruction of the R score-information algorithm (unrounded fitted coefficients). These are provisional numerical targets, not results from an executed R session.
+
+| Transform | x1 χ² | x1 p | x2 χ² | x2 p | Global χ² | Global p |
+|---|---:|---:|---:|---:|---:|---:|
+| Identity | 2.966820392 | 0.084988748 | 1.213951196 | 0.270551007 | 8.600242942 | 0.013566911 |
+| Log | 2.730015088 | 0.098478355 | 1.436260513 | 0.230745430 | 6.528863052 | 0.038218655 |
+| Rank | 2.889588305 | 0.089153705 | 1.172150378 | 0.278959836 | 8.495809353 | 0.014294153 |
+| KM | 3.050796930 | 0.080697536 | 1.244218730 | 0.264659548 | 9.791547643 | 0.007478120 |
+
+Individual df = 1; global df = 2. The current rank statistic for x1 is 3.700206389, rather than the proposed 2.889588305. The new global rank statistic is not the sum of the individual tests.
+
+```r
+library(survival)
+d <- read.csv("Cox_Efron_starts_test_data.csv")
+fit <- coxph(Surv(time, status) ~ x1 + x2, data=d, ties="efron",
+             init=c(0.1, -0.1), x=TRUE,
+             control=coxph.control(iter.max=50, eps=1e-10))
+packageVersion("survival")
+for (tr in c("identity", "log", "rank", "km")) {
+  print(tr)
+  print(cox.zph(fit, transform=tr, terms=FALSE, global=TRUE)$table,
+        digits=15)
+}
+```
+
+###### Acceptance criteria
+
+- Generate independent expected values with a pinned, recorded R survival release (3.0 or later), using equivalent model settings. Compare χ², df, p-values and transformed times with justified numerical tolerances. The Python targets are supporting checks, not replacements for R execution.
+- Include Efron/Breslow, tied events and censoring, row permutations, no ties, stratified models, correlated covariates, categorical term mapping, robust variance on/off, Exact-fitted diagnostic convention, and degenerate/no-event cases. Confirm tie-order invariance and identical results across Core/Common/host routes. Preserve correct existing failure semantics.
+- Preserve historical captures; add clearly versioned current-expectation fixtures only for scientifically changed PH results and any deliberately changed report structure. Do not relax unrelated tolerances. Perform focused Debug verification, update Help and disclose unrun native Excel checks.
+
+###### Sources and verification limitations
+
+- Supplied source ZIP `BESHstatNG(20261209-215047).zip`: `CoxPH.vb`, `CoxWorkflowPolicy.vb`, `SurvivalWorkflowBaselines.vb`.
+- R upstream [cox.zph.R](https://github.com/therneau/survival/blob/master/R/cox.zph.R) (transforms, test construction, tie dispatch) and [zph1.c](https://github.com/therneau/survival/blob/master/src/zph1.c) (right-censored risk-set information).
+- R [cox.zph documentation](https://www.stat.math.ethz.ch/R-manual/R-patched/library/survival/html/cox.zph.html).
+
+The R source was inspected and numerical targets were reconstructed independently in Python. R and compiled VB.NET were not executed here; the proposal is not an implemented or certified correction.
 
 ### Phase 08 — Multivariate analysis
 
