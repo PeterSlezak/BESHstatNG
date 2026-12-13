@@ -18,3 +18,22 @@ Provenance (SHA256):
 - pairs.csv: f5589748491cb61391e4bc0352842402ff6134a57883ebfba07a9f237ce34dd8
 - expanded-reference.R: 65e948883d2b3f775a7fbcf46fe1c0c22c1a2f2315fb819b65f5ae7e4b01304a
 - frozen-budgets.json: 25943cfd70209c7b63ee1f8bd5e01024dfa6d5520a93602dccf5e952cbdacc25
+
+## Current fixture location (13 December 2026)
+
+The source snapshot's `GamesHowellScientificReferenceTests.vb` reads
+`visible-long.tsv` and `visible-pairs.tsv` (30 comparison rows). The former
+matches the historical SHA-256 above exactly. The latter is the current
+checked-in TSV consumed by the test:
+
+- `visible-pairs.tsv`: SHA-256
+  `6581fb36534d5840740b0a4e0e73121021de64a9a6efb1190168a21c7951151c`
+  (6,574 bytes, LF, 30 data rows).
+
+The original `pairs.csv`, `expanded-reference.R` and `frozen-budgets.json`
+are historical provenance pins; those exact bodies are not present in the
+supplied source snapshot. The current TSV hash does not replace or
+independently authenticate the historical CSV hash. `scalability-pairs.csv`
+is a separate checked-in scalability fixture used by
+`GamesHowellScalabilityTests.vb`. Preserve all existing data, tolerances
+and historical evidence; this README note makes no new scientific claim.

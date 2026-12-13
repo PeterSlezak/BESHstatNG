@@ -32,13 +32,15 @@ Key design goals include:
 
 ## Development direction
 
-BESHStatNG is evolving toward a **portable statistical engine**, a common spreadsheet application layer and separate host integrations. The existing Windows ribbon, WinForms dialogs, native Excel charts, UDFs and MSI remain the **supported user product**. `BESHStat.Core` owns statistical and graphics calculations; `BESHStat.Excel.Common` owns validated spreadsheet inputs, typed analysis requests, output semantics and lifecycle contracts; Excel-DNA and Office.js perform their respective host-specific operations. Their .NET namespaces are now `BESHStatNG.Core` and `BESHStatNG.Excel.Common`; Windows retains `BESHStatNG`. The [namespace ownership and compatibility note](docs/architecture/portable-namespace-ownership.md) explains the intentional CLR source/binary change, unchanged assembly and worksheet identities, and managed verification and owner review status.
+BESHStatNG is evolving toward a **portable statistical engine**, a shared spreadsheet application layer and separate host integrations. The Windows Ribbon, WinForms dialogs, Excel-native charts, UDFs and MSI remain the supported product. `BESHStat.Core` owns numerical/statistical calculations and plot geometry; `BESHStat.Excel.Common` owns validated inputs, typed requests, reports, output semantics and lifecycle contracts; Excel-DNA and Office.js own their host-specific operations. The portable libraries retain their project/assembly names but use the .NET namespaces `BESHStatNG.Core` and `BESHStatNG.Excel.Common`; the Windows root namespace remains `BESHStatNG`. See the [namespace ownership note](docs/architecture/portable-namespace-ownership.md).
 
-The independent Office.js/Blazor WebAssembly development host contains software-scope ANOVA/Kruskal–Wallis workflows for One-Way ANOVA and Kruskal–Wallis, including source capture, live results, post-hoc comparisons, guarded output, readback and fresh overwrite consent. Its four-tab task pane provides **Analysis, Options, Export Chart (not implemented), and Diagnostics / Log**, alongside a capability-aware Ribbon, Help, About, global p-value settings, and read-only worksheet-based model-specification previews. Other documented methods may appear as unavailable; **this is not a production Mac or Excel Online release**.
+Phase 04A is closed by the software owner (86/88 verified; 04A.48 stopped incomplete and 04A.74 administratively closed). Its reusable calculation, report and graphics work includes regression, survival, multivariate analysis, SPC, PSM, ROC/Q–Q, box/histogram/violin, multiple comparisons, agreement and other specialty-chart geometry. Windows still owns native Excel chart rendering, COM lifetimes, events and export. Extracting a plot payload does not create an Office chart renderer or certify numerical/native equivalence.
 
-Source and ownership audits cover the accepted software scopes; they do not discharge stopped 04A.48's original source-census, scientific or native obligations. Migration work includes portable regression, survival, multivariate, SPC and PSM workflows; output semantics; ROC/Q–Q, box/histogram/violin, XYZ/scatter-matrix/3D coordinates; specialty-chart geometry; and comparison, agreement and Love-plot series preparation. **Windows continues to own native Excel charts, rendering, COM lifetimes and events.** Reusable Kaplan–Meier/Cox and SPC chart preparation is present in Core/Common and consumed by Windows; it does not supply an Office chart renderer. Subsequent Office method and chart exposure requires its own handlers, UI, rendering and host validation. LibreOffice remains an architectural possibility, not an implemented client.
+Phase 05 is implementing and validating shared statistical workflows. The current snapshot includes the five runnable Office analyses listed below, shared blocked/subject and categorical input foundations, corrected agreement input/result/plot binding and a range-free scalar framework for all 13 existing sample-size variants. The latter foundations are not additional public Office analysis commands. See the [cross-platform status](#cross-platform-development-status) and [current roadmap](planning/BESHStatNG_CrossPlatform_MasterPlan.md).
 
 ## Major capabilities
+
+The following inventory describes the Windows implementation in the repository. Consult the current signed release and its published Help for the features available in a particular installed version. It is not a list of runnable Office.js methods.
 
 ### Regression and longitudinal models
 
@@ -109,13 +111,13 @@ BESHStatNG includes both univariate and multivariate Statistical Process Control
 - One-way ANOVA
 - Repeated-measures ANOVA
 - Two-way nested ANOVA
-- Multiple-comparison procedures including Fisher's LSD, Bonferroni, Tukey-Kramer, and Games-Howell
+- Multiple-comparison procedures including Fisher's LSD, Bonferroni, Tukey-Kramer, Games-Howell, Dunnett and Hsu's multiple comparisons with the best (MCB)
 - Multiple-comparison confidence-interval plots
 - Mann-Whitney, Wilcoxon signed-rank, Kruskal-Wallis, Friedman, Cochran's Q, and Skillings-Mack tests
 - Spearman and Kendall rank correlation
 - Hotelling's T-squared test
 - Theil-Sen simple regression
-- normality, variance-homogeneity, symmetry, and outlier diagnostics
+- Normality diagnostics (Shapiro–Wilk, D’Agostino–Pearson, fitted-normal Anderson–Darling and optional fixed-normal/refitted-normal Kolmogorov–Smirnov); variance-homogeneity, symmetry and outlier diagnostics
 
 ### Agreement and method comparison
 
@@ -271,7 +273,22 @@ BESHStatNG includes a separate unit-test project and public validation materials
 - regression, resampling, and numerical-validation tests
 - public test-result artifacts for release transparency
 
-Development migration acceptance is separate from scientific and native-host approval. Historical test failures and errors remain recorded, and compatibility snapshots do not establish independent statistical or Excel chart equivalence.
+### Latest reviewed managed baseline
+
+The owner-accepted 05.08 isolated **Debug** generation recorded 30,074 executions:
+
+| Project | PASS | Retained FAIL |
+|---|---:|---:|
+| Core | 2,758 | 0 |
+| Common | 11,541 | 13 |
+| Windows Legacy | 15,006 | 0 |
+| OfficeAddin.Tests | 708 | 0 |
+| WASM Execution.Tests | 48 | 0 |
+| **Total** | **30,061** | **13** |
+
+All 188 added 05.08 executions passed. The 48 earlier GEE recoveries and one added parallel-policy guard belong to the owner’s integrated entry changes, not the sample-size implementation. The 13 retained failures are Common comparisons (eight Cox, two binomial, two MMRM Toeplitz and one GLM). They are not resolved by documentation updates. The current reference profile remains `CURRENT_OWNER_AUTHORIZED_437_SUCCESSOR` (437 files); historical references and failures are preserved. The later owner parallel-test changes are outside the reviewed census and must be reconciled in subsequent entry verification.
+
+These are reviewed historical results for a pinned source generation, **not a fresh execution of this repository snapshot**. Development acceptance is separate from scientific and native-host approval. A managed PASS, compatibility snapshot or built WASM asset does not certify native chart equivalence, a new release or every statistical approximation.
 
 See the current public summary on the [Validation page](https://beshstat.eu/validation/).
 
@@ -288,13 +305,27 @@ BESHStatNG provides separate builds for 32-bit and 64-bit Excel where applicable
 
 ## Cross-platform development status
 
-The source includes two portable **.NET Standard 2.0** libraries, the supported Windows **.NET Framework 4.8** Excel-DNA host, a **.NET 10** Office.js/Blazor WebAssembly development host and a separate WebAssembly smoke/regression harness.
+**Source and planning status — 13 December 2026.** The repository contains two portable **.NET Standard 2.0** libraries, the supported Windows **.NET Framework 4.8** Excel-DNA host, a **.NET 10** Office.js/Blazor WebAssembly development host and a separate WASM regression harness. The source version in `Directory.Build.props` is `1.2.6.0`; this is not a claim that a new release has been packaged or published.
 
-The Office development host implements typed, bounded workbook input; a method catalog and capability-limited Ribbon; runnable **One-Way ANOVA and Kruskal–Wallis**; grouped-column, grouped-row and long-format data; guarded existing/new-worksheet result writing; settings, Help, sanitized diagnostics and a read-only model/specification builder. Managed and simulated-host checks cover these scoped capabilities; current genuine Office-host confirmation is not established by this documentation reconciliation; the application is **not** a generally distributed Mac, Excel Online or Office desktop product. Its Chart Export tab is currently informational, New Workbook output is unavailable, and the broader documented method catalog does not imply executable Office support.
+### Office development host
 
-Cross-platform completion still requires reconciliation of deferred numerical/native issues, broader registered Office workflows, Office chart rendering/export, possible Office Custom Functions and explicit platform qualification. Portable plot calculations already extracted from Windows are **not** automatically available in the Office task pane. Local builds and simulated browser tests do not establish genuine Office-host, Mac or release-wide platform support; earlier owner statements remain separate historical evidence.
+The typed Common registry currently contains **five analysis IDs and ten handlers**, with corresponding Office editors:
 
-Consult [`BESHStat.OfficeAddin/README.md`](BESHStat.OfficeAddin/README.md), the [shared application layer](BESHStat.Excel.Common/README.md) and the [roadmap](planning/README.md) for current scope and development boundaries.
+| Analysis | Current software scope |
+|---|---|
+| One-Way ANOVA | Ordinary and Welch inference, eligible multiple comparisons and grouped supplementary outputs |
+| Kruskal–Wallis | Rank-based inference, Dunn comparisons and grouped supplements |
+| Descriptive Statistics | Shared summary tables and optional box data |
+| Independent two-sample t-test | Welch/pooled, superiority and supported noninferiority/equivalence options |
+| Mann–Whitney | Shared inference, shift estimate and prepared comparative histogram/box data |
+
+All five have guarded table-output paths in the development host; a plot-only request is not a table-write request. Available data arrangements depend on the method. The workspace provides the Analysis, Options, Export Chart (informational only), and Diagnostics / Log tabs, version-aware Help, and guarded read/write workflows. Numeric observation admission uses the global **Non-numeric input cells** preference (Ignore, Warn, Error), with role-specific rules; invalid model/scalar options are not silently omitted. New Workbook output, rendered Office charts and Office Chart Export remain unavailable. Read-only specification/preparation services for blocked/subject designs, categorical data, agreement and sample-size planning do not fit/write unsupported public workflows.
+
+### Accepted development progress
+
+The Office host remains an **unreleased development implementation**, not a generally available Mac, Excel Online or Office desktop product. For the latest reviewed generation, genuine Excel-DNA, live Office/Edge and browser WASM are `NOT_RUN`; Mac is `UNOBSERVED`. Earlier host observations are historical and do not certify the current generation. Broader workflows, chart rendering/export (Phase 10), possible Office Custom Functions, deployment and platform qualification remain separate work. LibreOffice is an architectural consideration, not an implemented client.
+
+See the [Office host README](BESHStat.OfficeAddin/README.md), [Common README](BESHStat.Excel.Common/README.md), [planning README](planning/README.md) and [verification guide](scripts/README.md).
 
 ## Build from source
 
@@ -310,13 +341,13 @@ This repository includes the **Windows add-in**, two portable libraries, a produ
 The portable libraries target **.NET Standard 2.0**; the modern test and WebAssembly projects target **.NET 10**. They can be built and tested separately with compatible SDKs. For example:
 
 ```powershell
-dotnet test BESHStat.Core.Tests/BESHStat.Core.Tests.vbproj -c Release
-dotnet test BESHStat.Excel.Common.Tests/BESHStat.Excel.Common.Tests.vbproj -c Release
-dotnet build BESHStat.WasmSmoke/BESHStat.WasmSmoke.csproj -c Release
-dotnet build BESHStat.OfficeAddin/BESHStat.OfficeAddin.csproj -c Release
+dotnet test BESHStat.Core.Tests/BESHStat.Core.Tests.vbproj -c Debug --no-restore
+dotnet test BESHStat.Excel.Common.Tests/BESHStat.Excel.Common.Tests.vbproj -c Debug --no-restore --settings BESHStat.Excel.Common.Tests/test.common.serial.runsettings
+dotnet build BESHStat.WasmSmoke/BESHStat.WasmSmoke.csproj -c Debug --no-restore
+dotnet build BESHStat.OfficeAddin/BESHStat.OfficeAddin.csproj -c Debug --no-restore
 ```
 
-The legacy `BESHStatNG.Test` project targets .NET Framework 4.8 and is usually run from Visual Studio/Test Explorer on Windows. The Office.js project is under active development and separate from the WebAssembly regression harness; building either does **not** install a production Mac/Excel Online product. Consult the project-level README files for details.
+The commands assume packages/workloads have already been restored or installed. Current development-review gates use Debug/no-restore; Release, signing, packaging and genuine Excel checks are separately authorized. The legacy `BESHStatNG.Test` project targets .NET Framework 4.8 and uses Visual Studio 2026/Test Explorer or its VSTest console. The Common and Legacy assemblies have separate opt-in selective-parallel runsettings, with serial profiles for reference capture and shared-state work; see [verification scripts](scripts/README.md). Building either WebAssembly project does **not** install a production Mac/Excel Online product.
 
 ## Repository structure
 
@@ -325,7 +356,7 @@ The legacy `BESHStatNG.Test` project targets .NET Framework 4.8 and is usually r
 | [`BESHstatNG/`](BESHstatNG/README.md) | Excel-DNA add-in, Ribbon/WinForms UI, worksheet functions, Excel COM integration and native charting | **Stable Windows host** |
 | [`BESHStat.Core/`](BESHStat.Core/README.md) | Portable numerical, statistical and graphics calculation engine | Shared library under active development |
 | [`BESHStat.Excel.Common/`](BESHStat.Excel.Common/README.md) | Host-neutral spreadsheet input, analysis orchestration and result contracts | Shared layer under active development |
-| [`BESHStat.OfficeAddin/`](BESHStat.OfficeAddin/README.md) | Blazor WebAssembly/Office.js development host, four-tab workspace and Ribbon, settings, read-only builders and guarded ANOVA/KW writes | **Development host; owner-accepted scoped flows, not a released product** |
+| [`BESHStat.OfficeAddin/`](BESHStat.OfficeAddin/README.md) | Blazor WebAssembly/Office.js development host, four-tab workspace and Ribbon, settings, read-only builders and five registered analyses, read-only preparation services and guarded table writes | **Development host; owner-accepted scoped flows, not a released product** |
 | [`BESHStat.WasmSmoke/`](BESHStat.WasmSmoke/README.md) | Independent Blazor WASM + Office.js compatibility and regression harness | **Experimental test harness** |
 | [`BESHStatNG.Test/`](BESHStatNG.Test/README.md) | Windows/legacy regression and validation tests | Tests |
 | [`BESHStat.Core.Tests/`](BESHStat.Core.Tests/README.md) | Core numerical and statistical unit tests | Tests |
@@ -360,9 +391,9 @@ Useful links:
 
 ## Project status
 
-The **Windows Excel-DNA add-in remains the supported and distributed product**, with active updates to statistical methods, native Excel charts, documentation and numerical verification. The portable Core/Common projects and the Office.js/Blazor host form a **separate, actively validated cross-platform development path**. The Office prototype has advanced beyond connectivity demonstrations to real Excel Online acceptance of selected analysis, navigation and safe-write workflows, but **no general-availability Mac or Excel Online edition is released**.
+The **Windows Excel-DNA add-in remains the supported and distributed product**. Core/Common and the Office.js/Blazor host are the actively developed cross-platform path. The current roadmap accepts software through 05.08, with 05.09 (Normality tests and distribution checks) authorized after integration verification. No 05.09 completion or public Normality Tests activation is shown by the current source registry. The new Cox PH enhancement (07.11) is a future, independently verified statistical correction, not a reopening of Phase 04A.
 
-The Windows migration audit and substantial Core/Common extraction have been accepted; the next planned implementation is reusable survival and SPC chart data, with later scientific/native reconciliation and additional Office workflows still subject to separate validation. The current [development roadmap](planning/BESHStatNG_CrossPlatform_MasterPlan.md) distinguishes accepted code from planned features and restricted release gates. Published Windows release information is in [What's New](https://beshstat.eu/beshstatng/help/latest/whats-new/) and [Releases](https://github.com/PeterSlezak/BESHstatNG/releases).
+See the [development roadmap](planning/BESHStatNG_CrossPlatform_MasterPlan.md) and [verification status](#validation-and-numerical-checking). Published Windows release information is in [What's New](https://beshstat.eu/beshstatng/help/latest/whats-new/) and [Releases](https://github.com/PeterSlezak/BESHstatNG/releases).
 
 ## Support and links
 

@@ -1,6 +1,6 @@
 # BESHStatNG_Help_MkDocs — method and UDF documentation
 
-This project contains the source for the [published BESHStatNG help](https://beshstat.eu/beshstatng/help/latest/), including authored method guides, UDF reference pages, examples, downloadable datasets, screenshots, settings guidance and release notes. The published material primarily documents the **supported Windows Excel-DNA product**; Office.js/WebAssembly remains a development client. Its current four-tab task pane links to version-aware home, method, global-settings and Chart Export help; chart export itself is not implemented in Office.
+This project contains the source for the [published BESHStatNG help](https://beshstat.eu/beshstatng/help/latest/), including authored method guides, UDF reference pages, examples, downloadable datasets, screenshots, settings guidance and release notes. The published material primarily documents the **supported Windows Excel-DNA product**; Office.js/WebAssembly remains an unreleased development client. The source version in `../Directory.Build.props` is `1.2.6.0` in the 13 December 2026 snapshot; source or local build version does not prove publication. Its current four-tab task pane links to version-aware home, method, global-settings and Chart Export help; chart export itself is not implemented in Office.
 
 ## Sources of truth
 
@@ -9,7 +9,28 @@ This project contains the source for the [published BESHStatNG help](https://bes
 - `<ExcelFunction>` attributes in `../BESHstatNG/src/ExcelUDFs/` are authoritative for actual worksheet-function exports.
 - `udf_method_links.yml` provides curated links from UDF entries to method help; method metadata should be reconciled, not duplicated in independently edited inventories.
 
-The YAML describes **documented methods**, not proof that the Office.js application exposes an executable handler for each. The generated Common method catalog is navigation/help metadata; actual execution is guarded by the typed analysis-handler registry. Recent portability extractions for Windows graphics and reports did **not** publish new Office method/plot capability or change the authoritative published Windows help on their own.
+The YAML describes **documented methods**, not proof that the Office.js application exposes an executable handler for each. The generated Common method catalog is navigation/help metadata; actual execution is guarded by the typed analysis-handler registry. The current Common runtime registry contains five analysis IDs and ten handlers; the Office editors cover One-Way ANOVA, Kruskal–Wallis, Descriptive Statistics, independent two-sample t-test and Mann–Whitney. Portable graphics/report foundations alone neither activate another public Office method nor establish published Help availability.
+
+## Current documentation scope
+
+The owner-accepted Phase 05 work through 05.08 covers shared supplements,
+descriptive/independent-sample workflows, native-style Office defaults and
+Ignore/Warn/Error numeric observation admission, blocked/categorical input
+foundations, six-family agreement preparation and all thirteen existing
+range-free sample-size variants. Maintain their method Help, option metadata,
+worked examples and availability notes as part of the same implementation.
+Blocked, categorical, agreement and sample-size preparation in Office is
+read-only engineering scope, not additional public Run/Write commands.
+Preserve existing Windows statistical and UDF behavior; do not describe the
+new stricter scalar-request validation as a change to every legacy UDF.
+
+05.09 (Normality tests and distribution checks) is the next authorized workflow
+after 05.08 integration verification. Existing native normality Help should
+retain Shapiro–Wilk tiny-tail, Anderson–Darling calibration-domain and KS
+fixed/refitted/tied-data qualifications. The planned 07.11 Cox PH score-information
+enhancement is not an implemented R-compatibility result. Lin CCC's existing
+sample-moment convention and other retained scientific limitations remain
+documented until separately authorized correction.
 
 ## Relevant scripts
 
@@ -45,6 +66,14 @@ The Help resolver first verifies the exact requested published version's method 
 
 ## Validation before documentation changes
 
+The accepted 05.08 review records both strict MkDocs builds (latest/versioned),
+21 generated outputs byte-identical across two passes, and retained historical
+metadata/Help inventories (274 Windows exports, 1,006 arguments, 205 HelpTopics).
+One generated UDF-page successor is documented for authored prose; do not
+assume all historical generated hashes can never change. The 1,860 Node checks
+are the combined Office/WASM/Help population. These are reviewed results, not
+a fresh validation of this README revision or evidence of live publication.
+
 From the repository root:
 
 ```powershell
@@ -60,4 +89,4 @@ For UDF updates inspect `python generate_udf_docs_v2.py --help`; use its support
 
 ## Development direction
 
-Maintain one consistent method identity across published help, Windows Ribbon behavior and Common navigation. Portability-only changes do not require rebranding every existing Windows chart as available in Office; when a future batch changes user-facing behavior, update the method page, metadata/help route, relevant host help and examples in that same change. Clearly distinguish Windows Chart Export from the Office Export Chart informational tab, and never portray all documented Windows methods/UDFs as already available on Mac/Excel Online. Continue generating help/UDF pages from their appropriate authorities and test output before publishing.
+Maintain one consistent method identity across published help, Windows Ribbon behavior and Common navigation. Portability-only changes do not require rebranding every existing Windows chart as available in Office; when a future batch changes user-facing behavior, update the method page, metadata/help route, relevant host help and examples in that same change. Clearly distinguish Windows Chart Export from the Office Export Chart informational tab, and never portray all documented Windows methods/UDFs as already available on Mac/Excel Online. The latest reviewed generation has native Excel-DNA, live Office/Edge and browser WASM NOT_RUN; Mac UNOBSERVED. See [planning/README.md](../planning/README.md) for accepted progress and future work. Continue generating help/UDF pages from their appropriate authorities and test output before publishing.
