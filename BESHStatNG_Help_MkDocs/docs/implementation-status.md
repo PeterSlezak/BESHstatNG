@@ -1,5 +1,7 @@
 # Current implementation and evidence limits
 
+**Office Normality Tests candidate.** The Normality Tests editor prepares results from grouped columns or aligned ID/value ranges and supports consented worksheet table writes. Box and KS charts have passive geometry and status. Native and live Office chart execution remain pending. See [Normality Tests](methods/normality-tests.md).
+
 **Office task-pane usability correction, under software-owner review.** The five existing analysis editors use their Windows-style initial and Reset form choices. The global [numeric observation preference](global-settings.md#non-numeric-input-cells-in-office) applies to eligible Office observations. The blocked and categorical role boundaries continue to use their existing input policies. The task pane offers plot data and guarded table writes. Production Office and native retests are pending.
 
 **11 December 2026 — 05.05 blocked/subject boundary: IMPLEMENTED / REVIEW_PENDING.** Entry authenticates integrated main `1880eca3f7af09c5da5225e6770f88bdd0535ff4`, tree `1117a526b9850b3a58b3f5547045e10dc41da96a`: reviewed05.04 implementation plus four individually reconciled acceptance documents. The owner accepted05.04 recommendations and CURRENT_OWNER_AUTHORIZED_437_SUCCESSOR (437files/5985987bytes;394original+43authorized maintained versions). Accepted05.04 census remains29394=29261PASS/133retainedFAIL, including140additions and51 separately evidenced reference-only recoveries; historical-original ledgers remain immutable. No fresh entry census is claimed.

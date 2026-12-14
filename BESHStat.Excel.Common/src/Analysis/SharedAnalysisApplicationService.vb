@@ -2,6 +2,7 @@ Option Explicit On
 Option Strict On
 
 Imports System.Globalization
+Imports System.Threading
 
 
 
@@ -44,9 +45,14 @@ Imports System.Globalization
         Public Shared Function RunDocument(analysisId As String,
                                            input As SpreadsheetAnalysisInput,
                                            Optional options As SpreadsheetAnalysisOptions = Nothing) As AnalysisResultDocument
+            Return RunDocument(analysisId, input, options, CancellationToken.None)
+        End Function
+
+        Public Shared Function RunDocument(analysisId As String, input As SpreadsheetAnalysisInput,
+                                           options As SpreadsheetAnalysisOptions, cancellation As CancellationToken) As AnalysisResultDocument
             Dim safeId As String = If(String.IsNullOrWhiteSpace(analysisId), "analysis.unknown", analysisId)
             Try
-                Return Run(analysisId, input, options).Document
+                Return AnalysisHandlerRegistry.Run(analysisId, input, options, cancellation).Document
             Catch ex As NotSupportedException
                 Return AnalysisResultDocument.Failure(safeId,
                     New AnalysisFault(AnalysisFaultCodes.UnsupportedAnalysis, "The requested analysis is not supported.", "analysisId"))

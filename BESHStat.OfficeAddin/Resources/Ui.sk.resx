@@ -231,4 +231,17 @@
   <data name="InputIssueLocation" xml:space="preserve"><value>Riadok/stĺpec výberu {0}/{1}, v hárku {2}</value></data>
   <data name="UnknownCoordinate" xml:space="preserve"><value>poloha nie je k dispozícii</value></data>
   <data name="InputDetailsTruncated" xml:space="preserve"><value>Počet ďalších nezobrazených problémov: {0}.</value></data>
+  <data name="NormalityTests" xml:space="preserve"><value>Testy normality</value></data>
+  <data name="NormalityPrimaryTests" xml:space="preserve"><value>Shapirov–Wilkov, D’Agostinov–Pearsonov a Andersonov–Darlingov test</value></data>
+  <data name="NormalityDescriptives" xml:space="preserve"><value>Opisná štatistika</value></data>
+  <data name="NormalityBox" xml:space="preserve"><value>Údaje pre krabicový graf</value></data>
+  <data name="NormalityKs" xml:space="preserve"><value>Kolmogorovov–Smirnovov test</value></data>
+  <data name="NormalityKsMode" xml:space="preserve"><value>Referenčné normálne rozdelenie</value></data>
+  <data name="NormalityFitted" xml:space="preserve"><value>Odhad priemeru a smerodajnej odchýlky (Monte Carlo)</value></data>
+  <data name="NormalityFixed" xml:space="preserve"><value>Zadaný priemer a smerodajná odchýlka</value></data>
+  <data name="NormalityReplicates" xml:space="preserve"><value>Počet opakovaní Monte Carlo</value></data>
+  <data name="NormalityMean" xml:space="preserve"><value>Referenčný priemer</value></data>
+  <data name="NormalitySd" xml:space="preserve"><value>Referenčná smerodajná odchýlka</value></data>
+  <data name="NormalityAlpha" xml:space="preserve"><value>Hladina významnosti (alfa)</value></data>
+  <data name="NormalityInvalid" xml:space="preserve"><value>Zadajte alfu medzi 0 a 1 a platné nastavenia zvoleného referenčného rozdelenia.</value></data>
 </root>

@@ -15,5 +15,6 @@ Option Strict On
         Public Const DescriptiveStatistics As String = "descriptive.statistics"
         Public Const UnpairedTTest As String = "parametric.unpaired-t-test"
         Public Const MannWhitney As String = "nonparametric.mann-whitney"
+        Public Const NormalityTests As String = "assumptions.normality-tests"
 
     End Class

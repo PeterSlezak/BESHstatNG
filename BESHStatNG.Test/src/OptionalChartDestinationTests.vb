@@ -509,41 +509,52 @@ Public Class OptionalChartDestinationTests
         Return text.ToString()
     End Function
 
-    Private Shared Sub ExecuteKs(prepared As WindowsPreparedAssumptionReport, guard As OptionalChartInputGuard,
-                                  writer As RecordingWriter, withBox As Boolean)
-        Dim charts = KolmogorovSmirnovChartPreparation.Prepare(prepared.Computation.KolmogorovSmirnov)
+    Private Shared Function ExecuteKs(form As UibyID, prepared As WindowsPreparedAssumptionReport, guard As OptionalChartInputGuard,
+                                      withBox As Boolean) As RecordingWriter
+        Dim writer As RecordingWriter = Nothing
         Dim events As New List(Of String), owned As New List(Of OwnedChart), preexisting As New OwnedChart
-        'The actual KS form appends this existing status table after preparation.
-        prepared.Tables.Add(charts.StatusTable.ToLegacyTable())
-        Dim output As New ProcessListofResultTables(prepared.Tables)
-        KolmogorovSmirnovChartOutput.Execute(guard, charts, Function() True,
-            Function(spec, index)
+        Dim destination = form.SelectedOptionalDestination()
+        KolmogorovSmirnovChartOutput.Execute(guard, Function() prepared,
+            Function()
+                writer = DirectCast(InvokePrivate(form, "GetResultWriter"), RecordingWriter)
+                events.Add($"acquire|{destination}|{writer.RowID}|{writer.ColID}")
+                Return writer
+            End Function,
+            Sub(active, target) InvokePrivate(form, "BindOptionalOutput", active, target),
+            Function(target, rows, columns)
+                Assert.AreSame(writer, target)
+                events.Add($"consent|True|{rows}|{columns}")
+                Return True
+            End Function,
+            Function(target, spec, index)
+                Assert.AreSame(writer, target)
                 Assert.AreEqual(0, writer.Blocks.Count)
                 Dim item As New OwnedChart With {.Id = spec.GroupId}
-                owned.Add(item) : events.Add("create") : Return item
+                owned.Add(item) : events.Add($"create|{item.Id}|{target.RowID}|{target.ColID}") : Return item
             End Function,
-            Sub()
-                Assert.AreEqual(charts.Specs.Count, owned.Count)
-                events.Add("write") : output.writeToSheet(writer, True)
-            End Sub,
-            If(withBox, DirectCast(Function()
-                                      events.Add("box") : Return 700.0R
-                                  End Function, Func(Of Double)), Nothing),
-            Function() 500.0R,
-            Function(item, top)
+            Function(target, result)
+                Assert.IsTrue(withBox)
+                Assert.AreSame(prepared, result)
+                Assert.IsTrue(writer.Blocks.Count > 0)
+                events.Add("box|700") : Return 700.0R
+            End Function,
+            Function(target) 500.0R,
+            Function(target, item, top)
                 Assert.IsTrue(owned.Contains(item)) : Assert.IsTrue(writer.Blocks.Count > 0)
-                Assert.AreEqual(If(withBox, 724.0R, 524.0R) + events.Where(Function(value) value = "move").Count() * 124.0R, top)
-                events.Add("move") : Return top + 100.0R
+                Assert.AreEqual(If(withBox, 724.0R, 524.0R) + events.Where(Function(value) value.StartsWith("move|", StringComparison.Ordinal)).Count() * 124.0R, top)
+                events.Add($"move|{item.Id}|{top}") : Return top + 100.0R
             End Function,
             Sub(item) item.Deleted = True,
             Sub(ex) Assert.Fail(ex.ToString()))
         Assert.IsFalse(preexisting.Deleted)
         Assert.IsTrue(owned.All(Function(item) Not item.Deleted))
-        Assert.AreEqual(charts.Specs.Count, events.Where(Function(value) value = "create").Count())
-        Assert.AreEqual(charts.Specs.Count, events.Where(Function(value) value = "move").Count())
-        Assert.AreEqual(1, events.Where(Function(value) value = "write").Count())
-        Assert.AreEqual(If(withBox, 1, 0), events.Where(Function(value) value = "box").Count())
-    End Sub
+        Assert.AreEqual(prepared.Computation.KolmogorovSmirnov.Count, owned.Count)
+        Assert.AreEqual(owned.Count, events.Where(Function(value) value.StartsWith("move|", StringComparison.Ordinal)).Count())
+        Assert.AreEqual(If(withBox, 1, 0), events.Where(Function(value) value.StartsWith("box|", StringComparison.Ordinal)).Count())
+        Console.WriteLine("NORMALITY_KS_NATIVE_ORDER=" & String.Join(";", events) & ";tables=" &
+                          String.Join(",", writer.Blocks.Select(Function(b) $"{b.Model.Values(0, 0)}|{b.StartRow}|{b.StartColumn}")))
+        Return writer
+    End Function
 
     <DataTestMethod><DataRow(True)><DataRow(False)>
     Public Sub FixedKsWholeAndBoundedLayoutsKeepStatisticsSourcesAndOwnedChartsForAllDestinations(wide As Boolean)
@@ -577,8 +588,7 @@ Public Class OptionalChartDestinationTests
                                           Assert.AreEqual(If(wide, group + 1, 2), areas(source.SelectedColumn - 1).StartColumn)
                                       Next
                                   Next
-                                  Dim writer = AcquireAndBind(form, guard)
-                                  ExecuteKs(prepared, guard, writer, False)
+                                  ExecuteKs(form, prepared, guard, False)
                                   Assert.AreEqual(1, host.WriterAcquisitions)
                                   Assert.AreEqual(If(kind = 0, 1, 0), host.AddressReads)
                               Finally
@@ -615,8 +625,7 @@ Public Class OptionalChartDestinationTests
                           CollectionAssert.AreEqual(New String() {"Normality Tests", "Kolmogorov-Smirnov / result [group-1]", "Descriptive Statistics", "Groups"},
                               prepared.Tables.Select(Function(table) CStr(table.ToOutputModel().Values(0, 0))).ToArray())
                           CollectionAssert.AreEqual(samples(0), prepared.Computation.KolmogorovSmirnov(0).Statistic.OriginalValues)
-                          Dim writer = AcquireAndBind(form, guard)
-                          ExecuteKs(prepared, guard, writer, True)
+                          Dim writer = ExecuteKs(form, prepared, guard, True)
                           Assert.AreEqual(5, prepared.Tables.Count)
                           Assert.AreEqual("KS group", prepared.Tables(4).ToOutputModel().Values(0, 0))
                           Assert.IsTrue(writer.Blocks.Count >= 5)

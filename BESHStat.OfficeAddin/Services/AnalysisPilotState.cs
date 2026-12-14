@@ -146,6 +146,7 @@ public sealed class AnalysisPilotState : IAsyncDisposable
     {
         this.descriptor = descriptor; this.draft = draft; this.workbook = workbook; this.host = host;
         this.constraints = constraints ?? draft.InputConstraints; this.preferences = preferences ?? PreferenceSnapshot.Defaults();
+        if (draft is NormalityOptionDraft) Header = SpreadsheetHeaderMode.Auto;
         this.preferenceSession = preferenceSession; diagnosticEmitter = diagnostics;
         preferenceRevision = preferenceSession?.Revision ?? 0;
         preferenceParticipation = preferenceSession?.Participate(() => !Busy && !Picking, RetirePreferencesAsync);
@@ -383,7 +384,7 @@ public sealed class AnalysisPilotState : IAsyncDisposable
         if (!Accept(version, token)) return;
         var snapshots = physical.Select(p => p.Snapshot).ToArray();
         var parsed = IndependentSamples ? IndependentInput.Parse(snapshots, Header, constraints.MinimumObservations, cellPolicy)
-            : GroupedInput.Parse(snapshots, new(Orientation, Header, constraints, cellPolicy));
+            : GroupedInput.Parse(snapshots, new(Orientation, Header, constraints, cellPolicy), verifyObservations: draft is NormalityOptionDraft);
         var snapshot = parsed.ParserInput;
         InputNotices = InputNotices.Concat(parsed.Notices).ToArray();
         var primary = physical[0].Snapshot;
@@ -455,8 +456,14 @@ public sealed class AnalysisPilotState : IAsyncDisposable
         await ReportAsync("diagnostic.stage.entered", "analysis");
         await Task.Yield(); // Render busy before synchronous Common computation, without claiming interruptibility.
         if (!Accept(version, token)) return;
-        var computed = SharedAnalysisApplicationService.RunDocument(descriptor.Id, grouped, options);
+        var computed = SharedAnalysisApplicationService.RunDocument(descriptor.Id, grouped, options, token);
         if (!Accept(version, token)) return;
+        if (draft is NormalityOptionDraft)
+        {
+            var after = await host.CheckSourceAsync(sourceToken!, token);
+            if (!Accept(version, token)) return;
+            if (after?.Code != "workbook.ok") { Invalidate(); Code = Safe(after?.Code); return; }
+        }
         result = computed; document = OutputDocument.FromPreparedAnalysis(computed);
         Tables = Array.AsReadOnly(document.Artifacts.OfType<OutputTableArtifact>().Select(t => new TablePreview(t.Id, t.RowCount, t.ColumnCount)).ToArray());
         Code = computed.Faults.Count == 0 ? "analysis.completed" : computed.Faults[0].Code;

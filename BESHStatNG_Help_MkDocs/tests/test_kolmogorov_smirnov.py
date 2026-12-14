@@ -33,7 +33,8 @@ class KsDocumentationTests(unittest.TestCase):
         for phrase in ['20 statistic-available groups','50,000 points','before report writes/AutoFit/box creation','right-continuous','not native Excel screenshots','D− magnitude']:
             self.assertIn(phrase,page)
         host=(ROOT/'BESHstatNG/src/UI/UibyID.KolmogorovSmirnovNormality.vb').read_text(encoding='utf-8')
-        self.assertIn('CumulativeDistributionPlotExcel.AddKsChart(writer.ws,spec,initialLeft,nextProvisionalTop)',host)
+        self.assertIn('CumulativeDistributionPlotExcel.AddKsChart(writer.ws,spec,initialLeft,nextProvisionalTop)',
+                      re.sub(r'\s*,\s*', ',', host))
         self.assertIn('KolmogorovSmirnovChartOutput.Execute',host)
         renderer=(ROOT/'BESHstatNG/src/Graphics/CumulativeDistributionPlotExcel.vb').read_text(encoding='utf-8')
         self.assertIn('prepared.Kind = Global.BESHStatNG.Excel.Common.KolmogorovSmirnovPlotSeriesKind.DPlus',renderer)

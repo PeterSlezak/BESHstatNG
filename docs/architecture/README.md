@@ -1,5 +1,7 @@
 # Engineering architecture and verification notes
 
+The Normality Tests workflow dispatches a typed range or admitted grouped request. Common projects the existing assumption reports, box geometry and optional fixed or refitted KS result. The Office editor previews those prepared values and uses the existing consented worksheet table writer.
+
 This folder contains implementation decisions, contract descriptions, migration reviews, numerical/input/output invariants, testing instructions and historical acceptance reports. It complements the current source and project-level READMEs; it is not the public BESHStatNG help site.
 
 ## Where to start

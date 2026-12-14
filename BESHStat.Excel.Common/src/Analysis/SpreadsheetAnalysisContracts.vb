@@ -17,6 +17,7 @@ Imports System.Collections.Generic
         DescriptiveStatistics = 3
         UnpairedTTest = 4
         MannWhitney = 5
+        NormalityTests = 6
     End Enum
 
     ''' <summary>

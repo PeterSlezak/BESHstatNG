@@ -25,8 +25,16 @@ Friend NotInheritable Class GroupedAnalysisSourceSuccessor
             Require(predecessor IsNot Nothing AndAlso predecessor.SequenceEqual(historical(relative)), "Untouched source must retain its exact corrected stage")
             Return predecessor
         End If
-        Return MannWhitneySourceSuccessor.Resolve(relative, UnpairedAnalysisSourceSuccessor.Resolve(relative, ValidateRegistry(ReadManifest(), AddressOf GroupedAnalysisSourceLineage.ReadSnapshot, predecessor)))
+        Return AppendNormalityEnum(MannWhitneySourceSuccessor.Resolve(relative, UnpairedAnalysisSourceSuccessor.Resolve(relative, ValidateRegistry(ReadManifest(), AddressOf GroupedAnalysisSourceLineage.ReadSnapshot, predecessor))))
     End Function
+    Friend Shared Function AppendNormalityEnum(predecessor As Byte()) As Byte()
+        Require(predecessor IsNot Nothing AndAlso Hash(predecessor) = MannWhitneySourceSuccessor.SuccessorHash, "Retain exact Mann-Whitney predecessor")
+        Dim prior = Encoding.UTF8.GetString(predecessor)
+        Dim nextVersion = Encoding.UTF8.GetBytes(prior.Replace("MannWhitney = 5", "MannWhitney = 5" & vbLf & "        NormalityTests = 6"))
+        Require(Hash(nextVersion) = "c2304887a8ba58a10acc2b6d22faf54dd570811ee6b43a604782ff252a7f7204", "Exact Normality enum-only successor")
+        Return nextVersion
+    End Function
+
     Friend Shared Function ValidateRegistry(raw As Byte(), read As Func(Of String, Byte()), predecessor As Byte()) As Byte()
         Dim historical = GroupedAnalysisSourceLineage.ValidateRegistry(GroupedAnalysisSourceLineage.ReadManifest(), AddressOf GroupedAnalysisSourceLineage.ReadSnapshot)
         Require(predecessor IsNot Nothing AndAlso predecessor.SequenceEqual(historical(GroupedAnalysisSourceLineage.ContractsPath)) AndAlso Hash(predecessor) = PredecessorHash, "Exact corrected predecessor source retained")

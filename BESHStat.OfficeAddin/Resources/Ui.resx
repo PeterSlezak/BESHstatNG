@@ -231,4 +231,17 @@
   <data name="InputIssueLocation" xml:space="preserve"><value>Selected row/column {0}/{1}, worksheet {2}</value></data>
   <data name="UnknownCoordinate" xml:space="preserve"><value>location unavailable</value></data>
   <data name="InputDetailsTruncated" xml:space="preserve"><value>Additional issues omitted from this list: {0}.</value></data>
+  <data name="NormalityTests" xml:space="preserve"><value>Normality Tests</value></data>
+  <data name="NormalityPrimaryTests" xml:space="preserve"><value>Shapiro–Wilk, D’Agostino–Pearson and Anderson–Darling</value></data>
+  <data name="NormalityDescriptives" xml:space="preserve"><value>Descriptive statistics</value></data>
+  <data name="NormalityBox" xml:space="preserve"><value>Box plot data</value></data>
+  <data name="NormalityKs" xml:space="preserve"><value>Kolmogorov–Smirnov</value></data>
+  <data name="NormalityKsMode" xml:space="preserve"><value>Normal reference</value></data>
+  <data name="NormalityFitted" xml:space="preserve"><value>Fit mean and SD (Monte Carlo)</value></data>
+  <data name="NormalityFixed" xml:space="preserve"><value>Fixed mean and SD</value></data>
+  <data name="NormalityReplicates" xml:space="preserve"><value>Monte Carlo replicates</value></data>
+  <data name="NormalityMean" xml:space="preserve"><value>Reference mean</value></data>
+  <data name="NormalitySd" xml:space="preserve"><value>Reference standard deviation</value></data>
+  <data name="NormalityAlpha" xml:space="preserve"><value>Significance level (alpha)</value></data>
+  <data name="NormalityInvalid" xml:space="preserve"><value>Enter alpha between 0 and 1 and valid settings for the selected normal reference.</value></data>
 </root>

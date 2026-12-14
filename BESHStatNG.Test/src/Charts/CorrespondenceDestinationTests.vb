@@ -5,6 +5,7 @@ Imports System.Collections.Generic
 Imports System.Globalization
 Imports System.Linq
 Imports System.Reflection
+Imports System.Runtime.ExceptionServices
 Imports System.Runtime.Remoting.Messaging
 Imports System.Threading
 Imports BESHStatNG
@@ -17,6 +18,20 @@ Imports InteropExcel = Microsoft.Office.Interop.Excel
 
 <TestClass><DoNotParallelize>
 Public Class CorrespondenceDestinationTests
+    Private NotInheritable Class RecordedRange
+        Friend ReadOnly Row As Integer
+        Friend ReadOnly Column As Integer
+        Friend ReadOnly Rows As Integer
+        Friend ReadOnly Columns As Integer
+
+        Friend Sub New(row As Integer, column As Integer, Optional rows As Integer = 1, Optional columns As Integer = 1)
+            Me.Row = row
+            Me.Column = column
+            Me.Rows = rows
+            Me.Columns = columns
+        End Sub
+    End Class
+
     'These are managed interface proxies. No Excel application, COM server,
     'workbook file or native UI is created. The actual destination helper and
     'actual CA chart commands execute against this recorded effect boundary.
@@ -33,13 +48,19 @@ Public Class CorrespondenceDestinationTests
         Friend ReadOnly OutputSheet As InteropExcel.Worksheet
         Friend ReadOnly AddedSheet As InteropExcel.Worksheet
         Friend ReadOnly NewBookSheet As InteropExcel.Worksheet
+        Friend ReadOnly NormalityEvents As New List(Of String)
+        Friend ReadOnly NormalityValues As New List(Of Object(,))
+        Friend ReadOnly PreflightCells As New List(Of Tuple(Of String, Integer, Integer))
+        Friend ReadOnly ProbeNormality As Boolean
+        Friend Fault As String
         Friend SourceOpen As Boolean = True
         Friend WorkbookAdds As Integer
         Friend WorksheetAdds As Integer
         Friend OutputRangeReads As Integer
         Friend ActiveOwnerReads As Integer
 
-        Friend Sub New()
+        Friend Sub New(Optional probeNormality As Boolean = False)
+            Me.ProbeNormality = probeNormality
             Application = Native(Of InteropExcel.Application)("application")
             SourceBook = Native(Of InteropExcel.Workbook)("source-book")
             OutputBook = Native(Of InteropExcel.Workbook)("output-book")
@@ -54,9 +75,9 @@ Public Class CorrespondenceDestinationTests
             Return DirectCast(Proxy(GetType(T), identity), T)
         End Function
 
-        Private Function Proxy(kind As Type, identity As String) As Object
+        Private Function Proxy(kind As Type, identity As String, Optional rectangle As RecordedRange = Nothing) As Object
             Dim state As New ChartDistributionAccessibilityTests.QqState
-            state.CallHandler = Function(t, message) Dispatch(t, identity, message)
+            state.CallHandler = Function(t, message) Dispatch(t, identity, message, rectangle)
             Return New ChartDistributionAccessibilityTests.QqProxy(kind, state).GetTransparentProxy()
         End Function
 
@@ -83,7 +104,8 @@ Public Class CorrespondenceDestinationTests
             Return SourceCharts
         End Function
 
-        Private Function Dispatch(kind As Type, identity As String, message As IMethodCallMessage) As Tuple(Of Boolean, Object)
+        Private Function Dispatch(kind As Type, identity As String, message As IMethodCallMessage,
+                                  rectangle As RecordedRange) As Tuple(Of Boolean, Object)
             Dim method = DirectCast(message.MethodBase, MethodInfo), name = method.Name
             Events.Add(identity & ":" & kind.Name & "." & name)
             If name = "get_ActiveWorkbook" OrElse name = "get_ActiveSheet" OrElse name = "get_ActiveChart" Then
@@ -94,6 +116,7 @@ Public Class CorrespondenceDestinationTests
             If kind Is GetType(InteropExcel.Workbooks) Then
                 If name = "Add" Then
                     WorkbookAdds += 1
+                    If ProbeNormality Then NormalityEvents.Add("create|New.xlsx")
                     Return Done(NewBook)
                 End If
                 If name = "get_Item" OrElse name = "Item" Then
@@ -119,6 +142,7 @@ Public Class CorrespondenceDestinationTests
                     End If
                     Assert.AreEqual("source-book-worksheets", identity, "New Worksheet must use the captured source book.")
                     WorksheetAdds += 1
+                    If ProbeNormality Then NormalityEvents.Add("create|Source.xlsx/added-sheet")
                     Return Done(AddedSheet)
                 End If
                 If name = "get_Item" OrElse name = "Item" OrElse name = "get__Default" Then Return Done(Sheet(identity))
@@ -128,9 +152,23 @@ Public Class CorrespondenceDestinationTests
                 If name = "get_Parent" Then Return Done(Book(identity))
                 If name = "get_Columns" Then Return Done(Proxy(GetType(InteropExcel.Range), identity & "-columns"))
                 If name = "get_Rows" Then Return Done(Proxy(GetType(InteropExcel.Range), identity & "-rows"))
+                If ProbeNormality AndAlso name = "get_Cells" Then
+                    Return Done(Proxy(GetType(InteropExcel.Range), identity & "|cells", New RecordedRange(1, 1)))
+                End If
                 If name = "get_Range" OrElse name = "Range" Then
+                    If ProbeNormality AndAlso TypeOf message.Args(0) Is InteropExcel.Range Then
+                        Dim first = DirectCast(message.Args(0), InteropExcel.Range)
+                        Dim last = DirectCast(message.Args(1), InteropExcel.Range)
+                        Return Done(Proxy(GetType(InteropExcel.Range), identity & "|block",
+                                          New RecordedRange(first.Row, first.Column, last.Row - first.Row + 1, last.Column - first.Column + 1)))
+                    End If
                     Assert.AreEqual("output-sheet", identity)
                     OutputRangeReads += 1
+                    If ProbeNormality Then
+                        Assert.AreEqual("J2:J2", CStr(message.Args(0)))
+                        NormalityEvents.Add("resolve|Output.xlsx/output-sheet|J2")
+                        Return Done(Proxy(GetType(InteropExcel.Range), "output-sheet|selection", New RecordedRange(2, 10)))
+                    End If
                     Assert.AreEqual("C7:D9", CStr(message.Args(0)))
                     Return Done(Proxy(GetType(InteropExcel.Range), "output-range"))
                 End If
@@ -138,15 +176,63 @@ Public Class CorrespondenceDestinationTests
             End If
             If kind Is GetType(InteropExcel.Shapes) AndAlso name = "AddChart" Then
                 Dim commands As New LegacyInteropChartCommandTests.NativeCommands
+                If ProbeNormality Then NormalityEvents.Add("box|" & Book(identity).Name & "/" & identity.Replace("-shapes", ""))
                 Charts(identity).Add(commands)
                 Return Done(commands.Native(Of InteropExcel.Shape)())
             End If
             If kind Is GetType(InteropExcel.Range) Then
+                If rectangle IsNot Nothing Then Return DispatchNormalityRange(identity, name, message, rectangle)
                 If name = "get_Count" Then Return Done(If(identity.EndsWith("-rows", StringComparison.Ordinal), 1048576, 16384))
                 If name = "get_Worksheet" Then Return Done(OutputSheet)
                 If name = "get_Row" Then Return Done(7)
                 If name = "get_Column" Then Return Done(3)
             End If
+            If ProbeNormality AndAlso kind Is GetType(InteropExcel.Borders) AndAlso
+                (name = "get_Item" OrElse name = "get__Default") Then Return Done(Proxy(GetType(InteropExcel.Border), identity))
+            Return Tuple.Create(False, DirectCast(Nothing, Object))
+        End Function
+
+        Private Function DispatchNormalityRange(identity As String, name As String, message As IMethodCallMessage,
+                                                 rectangle As RecordedRange) As Tuple(Of Boolean, Object)
+            Select Case name
+                Case "get_Row" : Return Done(rectangle.Row)
+                Case "get_Column" : Return Done(rectangle.Column)
+                Case "get_Worksheet" : Return Done(Sheet(identity))
+                Case "get_Count" : Return Done(rectangle.Rows * rectangle.Columns)
+                Case "get_Rows"
+                    Return Done(Proxy(GetType(InteropExcel.Range), identity & "|rows",
+                                      New RecordedRange(rectangle.Row, rectangle.Column, rows:=rectangle.Rows)))
+                Case "get_Columns"
+                    Return Done(Proxy(GetType(InteropExcel.Range), identity & "|columns",
+                                      New RecordedRange(rectangle.Row, rectangle.Column, columns:=rectangle.Columns)))
+                Case "get_Cells"
+                    Return Done(Proxy(GetType(InteropExcel.Range), identity & "|cells", rectangle))
+                Case "get_Item", "get__Default", "Item", "_Default"
+                    Dim row = Convert.ToInt32(message.Args(0), CultureInfo.InvariantCulture)
+                    Dim column = If(message.ArgCount > 1 AndAlso message.Args(1) IsNot Type.Missing,
+                                    Convert.ToInt32(message.Args(1), CultureInfo.InvariantCulture), 1)
+                    Dim sheetIdentity = identity.Split("|"c)(0)
+                    Return Done(Proxy(GetType(InteropExcel.Range), sheetIdentity & "|cell",
+                                      New RecordedRange(rectangle.Row + row - 1, rectangle.Column + column - 1)))
+                Case "get_Value", "get_Value2"
+                    If NormalityValues.Count = 0 Then
+                        Dim sheetIdentity = identity.Split("|"c)(0)
+                        If PreflightCells.Count = 0 Then
+                            NormalityEvents.Add($"preflight|{Book(sheetIdentity).Name}/{sheetIdentity}|{rectangle.Row}|{rectangle.Column}")
+                        End If
+                        PreflightCells.Add(Tuple.Create(sheetIdentity, rectangle.Row, rectangle.Column))
+                        If Fault = "preflight" Then Throw New InvalidOperationException("controlled destination preflight failure")
+                        If Fault = "declined" Then Return Done("managed occupied cell")
+                    End If
+                    Return Done(Nothing)
+                Case "set_Value", "set_Value2"
+                    Dim values = DirectCast(message.Args(message.ArgCount - 1), Object(,))
+                    Dim sheetIdentity = identity.Split("|"c)(0)
+                    NormalityEvents.Add($"table|{Book(sheetIdentity).Name}/{sheetIdentity}|{rectangle.Row}|{rectangle.Column}|{values.GetLength(0)}|{values.GetLength(1)}|{values(0, 0)}")
+                    If Fault = "table" Then Throw New InvalidOperationException("controlled native table failure")
+                    NormalityValues.Add(DirectCast(values.Clone(), Object(,)))
+                    Return Done(Nothing)
+            End Select
             Return Tuple.Create(False, DirectCast(Nothing, Object))
         End Function
     End Class
@@ -168,8 +254,13 @@ Public Class CorrespondenceDestinationTests
     End Sub
 
     Private Shared Sub BindOutput(control As Excel2007RefEdit, world As DestinationWorld, address As String)
+        BindRefEdit(control, world.OutputBook, world.OutputSheet, address)
+    End Sub
+
+    Private Shared Sub BindRefEdit(control As Excel2007RefEdit, book As InteropExcel.Workbook,
+                                   sheet As InteropExcel.Worksheet, address As String)
         Dim owner = GetType(Excel2007RefEdit).GetField("inputOwner", BindingFlags.NonPublic Or BindingFlags.Instance).GetValue(control)
-        owner.GetType().GetMethod("Publish", BindingFlags.NonPublic Or BindingFlags.Instance).Invoke(owner, {CObj(world.OutputBook), CObj(world.OutputSheet)})
+        owner.GetType().GetMethod("Publish", BindingFlags.NonPublic Or BindingFlags.Instance).Invoke(owner, {CObj(book), CObj(sheet)})
         control.Address = address
     End Sub
 
@@ -185,6 +276,125 @@ Public Class CorrespondenceDestinationTests
         Next
         Return values.Select(Function(value) BitConverter.DoubleToInt64Bits(value)).ToArray()
     End Function
+
+    <DataTestMethod>
+    <DataRow("range", True, True, "")>
+    <DataRow("worksheet", True, True, "")>
+    <DataRow("workbook", True, True, "")>
+    <DataRow("range", False, False, "")>
+    <DataRow("range", True, False, "")>
+    <DataRow("range", False, True, "")>
+    <DataRow("range", True, True, "declined")>
+    <DataRow("range", True, True, "preflight")>
+    <DataRow("range", True, True, "table")>
+    Public Sub ActualNoKsFormRecordsDestinationConsentAndReportFirstOrder(mode As String, descriptive As Boolean,
+                                                                         box As Boolean, fault As String)
+        OnSta(Sub()
+                  Dim world As New DestinationWorld(probeNormality:=True) With {.Fault = fault}
+                  Dim previous = AppGlobals.app
+                  Try
+                      Assert.IsNull(previous, "This recording must use only a managed Excel interface.")
+                      AppGlobals.app = world.Application
+                      Using form As New UibyID(HelpTopic.NormalityTests)
+                          form.ckKolmogorovSmirnov.Checked = False
+                          form.ckDescriptiveStatistics.Checked = descriptive
+                          form.ckBoxPlot.Checked = box
+                          form.optOutputRange.Checked = mode = "range"
+                          form.optWorksheet.Checked = mode = "worksheet"
+                          form.optWorkbook.Checked = mode = "workbook"
+                          BindRefEdit(form.RefEdit2, world.SourceBook, world.SourceSheet, "'[Source.xlsx]Source'!A1:A9")
+                          If mode = "range" Then
+                              BindOutput(form.RefEditOutput, world, "'[Output.xlsx]Output'!J2")
+                          Else
+                              form.RefEditOutput.Address = "stale disabled range"
+                              form.RefEditOutput.InputWorksheetName =
+                                  Function() As String
+                                      Throw New InvalidOperationException("The disabled destination must not be resolved.")
+                                  End Function
+                          End If
+                          form.NormalityOverwriteConfirmation =
+                              Function()
+                                  Assert.AreEqual("declined", fault, "Only the occupied explicit cell should ask.")
+                                  world.NormalityEvents.Add("consent|declined")
+                                  Return False
+                              End Function
+                          Assert.IsNull(form.BeginOptionalChartRun())
+                          Dim execute As Action = Sub() RunNoKs(form, NormalityData())
+                          If fault = "preflight" OrElse fault = "table" Then
+                              Dim failure = Assert.ThrowsException(Of InvalidOperationException)(execute)
+                              Assert.AreEqual(If(fault = "preflight", "controlled destination preflight failure",
+                                                 "controlled native table failure"), failure.Message)
+                              world.NormalityEvents.Add("fault|" & failure.Message)
+                          Else
+                              execute()
+                          End If
+
+                          Dim target = If(mode = "range", "Output.xlsx/output-sheet",
+                                          If(mode = "worksheet", "Source.xlsx/added-sheet", "New.xlsx/new-book-sheet"))
+                          Dim startRow = If(mode = "range", 2, 1)
+                          Dim startColumn = If(mode = "range", 10, 1)
+                          Dim expected = WindowsAssumptionReportAdapter.Prepare(NormalityData(),
+                              New AssumptionReportOptions(AssumptionReportKind.Normality, descriptive:=descriptive, boxSummary:=box))
+                          Dim report As New ProcessListofResultTables(expected.Tables)
+                          Dim expectsOutput = fault = ""
+                          Dim expectedEvents As New List(Of String) From {
+                              If(mode = "range", "resolve|Output.xlsx/output-sheet|J2",
+                                 If(mode = "worksheet", "create|Source.xlsx/added-sheet", "create|New.xlsx")),
+                              $"preflight|{target}|{startRow}|{startColumn}"}
+                          Dim nextRow = startRow
+                          For index = 0 To If(expectsOutput, expected.Tables.Count, If(fault = "table", 1, 0)) - 1
+                              Dim model = expected.Tables(index).ToOutputModel()
+                              expectedEvents.Add($"table|{target}|{nextRow}|{startColumn}|{model.RowCount}|{model.ColumnCount}|{model.Values(0, 0)}")
+                              If expectsOutput Then CollectionAssert.AreEqual(model.Values.Cast(Of Object)().ToArray(),
+                                                                              world.NormalityValues(index).Cast(Of Object)().ToArray())
+                              nextRow += model.RowCount + 1
+                          Next
+                          If expectsOutput AndAlso box Then expectedEvents.Add("box|" & target)
+                          If fault = "declined" Then expectedEvents.Add("consent|declined")
+                          If fault = "preflight" Then expectedEvents.Add("fault|controlled destination preflight failure")
+                          If fault = "table" Then expectedEvents.Add("fault|controlled native table failure")
+                          CollectionAssert.AreEqual(expectedEvents, world.NormalityEvents)
+                          Assert.AreEqual(If(mode = "range", 1, 0), world.OutputRangeReads)
+                          Assert.AreEqual(If(mode = "worksheet", 1, 0), world.WorksheetAdds)
+                          Assert.AreEqual(If(mode = "workbook", 1, 0), world.WorkbookAdds)
+                          Assert.AreEqual(0, world.ActiveOwnerReads)
+                          Assert.AreEqual(If(expectsOutput, expected.Tables.Count, 0), world.NormalityValues.Count)
+                          Dim charts = world.OutputCharts.Concat(world.SourceCharts).Concat(world.NewBookCharts).ToArray()
+                          Assert.AreEqual(If(expectsOutput AndAlso box, 1, 0), charts.Length)
+                          If charts.Length > 0 Then
+                              Assert.AreEqual(0, charts(0).Deletes)
+                              CollectionAssert.Contains(charts(0).Titles, "Box and Whiskers plot")
+                          End If
+                          If fault <> "declined" AndAlso fault <> "preflight" Then
+                              Assert.AreEqual((report.TotRows + expected.Tables.Count - 1) * report.TotCols, world.PreflightCells.Count)
+                              Assert.AreEqual(startRow + report.TotRows + expected.Tables.Count - 2, world.PreflightCells.Last().Item2)
+                              Assert.AreEqual(startColumn + report.TotCols - 1, world.PreflightCells.Last().Item3)
+                          End If
+                          Console.WriteLine("NORMALITY_NATIVE_FORM|" & mode & "|descriptive=" & descriptive &
+                                            "|box=" & box & "|probed=" & world.PreflightCells.Count &
+                                            "|reportRows=" & (report.TotRows + expected.Tables.Count - 1) &
+                                            "|reportColumns=" & report.TotCols & "|" & String.Join(";", world.NormalityEvents))
+                      End Using
+                  Finally
+                      AppGlobals.app = previous
+                  End Try
+              End Sub)
+    End Sub
+
+    Private Shared Function NormalityData() As MultiGroupsUnpairedData
+        Return New MultiGroupsUnpairedData With {
+            .X = {New Double() {3.0R, 1.0R, 2.0R, 2.0R, 1.0R, 2.0R, 3.0R, 2.0R}},
+            .varNames = {"A"}}
+    End Function
+
+    Private Shared Sub RunNoKs(form As UibyID, data As MultiGroupsUnpairedData)
+        Dim method = GetType(UibyID).GetMethod("RunNormality", BindingFlags.Instance Or BindingFlags.NonPublic)
+        Try
+            method.Invoke(form, {data})
+        Catch ex As TargetInvocationException When ex.InnerException IsNot Nothing
+            ExceptionDispatchInfo.Capture(ex.InnerException).Throw()
+        End Try
+    End Sub
 
     <DataTestMethod><DataRow("range")><DataRow("worksheet")><DataRow("workbook")>
     Public Sub ActualCaDestinationHelperAndRendererKeepSelectedOwnersAndRawGeometry(mode As String)

@@ -53,7 +53,8 @@ class MethodsCatalogValidationTests(unittest.TestCase):
                           "KruskalWallisTest": "nonparametric.kruskal-wallis",
                           "DescriptiveStatistics": "descriptive.statistics",
                           "UnpairedTwoSampleTTests": "parametric.unpaired-t-test",
-                          "MannWhitneyTest": "nonparametric.mann-whitney"}, ids)
+                          "MannWhitneyTest": "nonparametric.mann-whitney",
+                          "NormalityTests": "assumptions.normality-tests"}, ids)
 
     def test_regression_bullet_agreement_and_multiple_category_links(self):
         methods = {m["key"]: m for m in self.original["methods"]}

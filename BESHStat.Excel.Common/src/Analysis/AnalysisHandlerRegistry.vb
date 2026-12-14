@@ -5,6 +5,7 @@ Imports System
 Imports System.Collections.Generic
 Imports System.Globalization
 Imports System.Linq
+Imports System.Threading
 
 
 
@@ -34,6 +35,12 @@ Imports System.Linq
         Public Shared Function Run(analysisId As String,
                                    input As SpreadsheetAnalysisInput,
                                    options As SpreadsheetAnalysisOptions) As SpreadsheetAnalysisResult
+            Return Run(analysisId, input, options, CancellationToken.None)
+        End Function
+
+        Friend Shared Function Run(analysisId As String, input As SpreadsheetAnalysisInput, options As SpreadsheetAnalysisOptions,
+                                   cancellation As CancellationToken) As SpreadsheetAnalysisResult
+            cancellation.ThrowIfCancellationRequested()
             If String.IsNullOrWhiteSpace(analysisId) Then Throw New ArgumentException("Analysis ID is required.", NameOf(analysisId))
             If input Is Nothing Then Throw New ArgumentNullException(NameOf(input))
 
@@ -61,7 +68,10 @@ Imports System.Linq
                         Dim reported = warningOptions.GetWarnings()
                         If reported IsNot Nothing Then warnings.AddRange(reported)
                     End If
-                    Dim result As SpreadsheetAnalysisResult = handler.Execute(input, capturedOptions)
+                    Dim cancellable = TryCast(handler, ICancellableAnalysisHandler)
+                    Dim result = If(cancellable Is Nothing, handler.Execute(input, capturedOptions),
+                                    cancellable.Execute(input, capturedOptions, cancellation))
+                    cancellation.ThrowIfCancellationRequested()
                     If descriptor.LegacyKind.HasValue AndAlso result.AnalysisKind <> descriptor.LegacyKind.Value Then
                         Throw New InvalidOperationException("Handler returned an incompatible analysis kind for " & analysisId & ".")
                     End If
@@ -165,7 +175,11 @@ Imports System.Linq
                 New TypedAnalysisHandler(Of SpreadsheetRangeData, MannWhitneyOptions, MannWhitneyApplicationResult)(
                     AnalysisIds.MannWhitney, Function(input, options) MannWhitneyApplicationService.Run(input, options), AddressOf WrapMannWhitney),
                 New TypedAnalysisHandler(Of GroupedNumericData, MannWhitneyOptions, MannWhitneyApplicationResult)(
-                    AnalysisIds.MannWhitney, Function(input, options) MannWhitneyApplicationService.Run(input, options), AddressOf WrapMannWhitney)
+                    AnalysisIds.MannWhitney, Function(input, options) MannWhitneyApplicationService.Run(input, options), AddressOf WrapMannWhitney),
+                New TypedAnalysisHandler(Of SpreadsheetRangeData, NormalityAnalysisOptions, NormalityAnalysisResult)(
+                    AnalysisIds.NormalityTests, Function(input, options, cancellation) NormalityApplicationService.Run(input, options, cancellation), AddressOf WrapNormality),
+                New TypedAnalysisHandler(Of GroupedNumericData, NormalityAnalysisOptions, NormalityAnalysisResult)(
+                    AnalysisIds.NormalityTests, Function(input, options, cancellation) NormalityApplicationService.Run(input, options, cancellation), AddressOf WrapNormality)
             }
             ValidateRegistrations(AnalysisCatalog.All, handlers)
             Return Array.AsReadOnly(handlers)
@@ -221,6 +235,12 @@ Imports System.Linq
             Return New SpreadsheetAnalysisResult(SpreadsheetAnalysisKind.UnpairedTTest,
                 detail.Tables.Select(Function(t) t.Artifact.Model).ToList(),
                 detail.Metrics.ToDictionary(Function(m) m.Key, Function(m) m.Value, StringComparer.Ordinal), detail, detail.Warnings)
+        End Function
+
+        Private Shared Function WrapNormality(detail As NormalityAnalysisResult) As SpreadsheetAnalysisResult
+            Return New SpreadsheetAnalysisResult(SpreadsheetAnalysisKind.NormalityTests,
+                detail.Tables.Select(Function(t) t.Model).ToList(), New Dictionary(Of String, Double)(StringComparer.Ordinal),
+                detail, detail.Warnings)
         End Function
 
         Private Shared Function WrapDescriptive(detail As DescriptiveStatisticsApplicationResult) As SpreadsheetAnalysisResult
