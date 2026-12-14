@@ -45,8 +45,13 @@ public sealed class OfficeStrings : IDisposable
     }
     public void Dispose() { disposed = true; preferences.Changed -= ApplyLanguage; Changed = null; }
     public string Format(string key, params object[] values) => string.Format(Culture, this[key], values);
-    public string AnalysisTitle(string? id, string displayName) =>
-        id == AnalysisIds.UnivariateOutliers ? this["UnivariateOutliers"] : displayName;
+    public string AnalysisTitle(string? id, string displayName) => id switch
+    {
+        AnalysisIds.UnivariateOutliers => this["UnivariateOutliers"],
+        AnalysisIds.HomogeneityOfVariance => this["HomogeneityOfVariance"],
+        AnalysisIds.Symmetry => this["Symmetry"],
+        _ => displayName
+    };
     public string UnexpectedCellPolicyLabel(UnexpectedNumericCellPolicy policy) => this[policy switch {
         UnexpectedNumericCellPolicy.Ignore => "UnexpectedCellsIgnore",
         UnexpectedNumericCellPolicy.Warn => "UnexpectedCellsWarn",
@@ -62,6 +67,7 @@ public sealed class OfficeStrings : IDisposable
         "options.univariate-outliers-invalid" => "OutlierInvalid",
         "options.unpaired-direction" => "IndependentTDirectionError",
         "options.descriptive-no-output" => "DescriptiveSelectOutput",
+        "options.homogeneity-no-output" => "HomogeneitySelectOutput",
         "options.mcp-alpha-domain" => "SupplementaryAlphaInvalid",
         "options.dunnett-control-stale" or "options.hsu-direction-invalid" => "OptionsInvalid",
         "user.cancelled" or "output.cancelled" => "Cancelled",

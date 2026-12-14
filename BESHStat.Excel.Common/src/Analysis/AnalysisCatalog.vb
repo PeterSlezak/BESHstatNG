@@ -176,7 +176,31 @@ Imports System.Collections.Generic
                     GetType(UnivariateOutliersOptions), Function() CType(New UnivariateOutliersOptions(), SpreadsheetAnalysisOptions),
                     AnalysisOutputKinds.Tables Or AnalysisOutputKinds.TypedDetail Or AnalysisOutputKinds.ChartDocument,
                     AnalysisAvailability.ImplementedInCommon, AnalysisExecutionCost.Moderate, Array.Empty(Of String)(),
-                    SpreadsheetAnalysisKind.UnivariateOutliers)
+                    SpreadsheetAnalysisKind.UnivariateOutliers),
+                New AnalysisDescriptor(
+                    AnalysisIds.HomogeneityOfVariance,
+                    GeneratedMethodMetadata.GetByAnalysisId(AnalysisIds.HomogeneityOfVariance).DisplayName,
+                    GeneratedMethodMetadata.GetByAnalysisId(AnalysisIds.HomogeneityOfVariance).Category,
+                    GeneratedMethodMetadata.GetByAnalysisId(AnalysisIds.HomogeneityOfVariance).Description,
+                    GeneratedMethodMetadata.GetByAnalysisId(AnalysisIds.HomogeneityOfVariance).HelpUrl,
+                    1, "grouped-numeric.wide.v1", "assumptions.homogeneity-of-variance.options.v1",
+                    New Type() {GetType(SpreadsheetRangeData), GetType(GroupedNumericData)},
+                    GetType(HomogeneityAnalysisOptions), Function() CType(New HomogeneityAnalysisOptions(), SpreadsheetAnalysisOptions),
+                    AnalysisOutputKinds.Tables Or AnalysisOutputKinds.TypedDetail Or AnalysisOutputKinds.ChartDocument,
+                    AnalysisAvailability.ImplementedInCommon, AnalysisExecutionCost.Moderate, Array.Empty(Of String)(),
+                    SpreadsheetAnalysisKind.HomogeneityOfVariance),
+                New AnalysisDescriptor(
+                    AnalysisIds.Symmetry,
+                    GeneratedMethodMetadata.GetByAnalysisId(AnalysisIds.Symmetry).DisplayName,
+                    GeneratedMethodMetadata.GetByAnalysisId(AnalysisIds.Symmetry).Category,
+                    GeneratedMethodMetadata.GetByAnalysisId(AnalysisIds.Symmetry).Description,
+                    GeneratedMethodMetadata.GetByAnalysisId(AnalysisIds.Symmetry).HelpUrl,
+                    1, "grouped-numeric.wide.v1", "assumptions.symmetry.options.v1",
+                    New Type() {GetType(SpreadsheetRangeData), GetType(GroupedNumericData)},
+                    GetType(SymmetryAnalysisOptions), Function() CType(New SymmetryAnalysisOptions(), SpreadsheetAnalysisOptions),
+                    AnalysisOutputKinds.Tables Or AnalysisOutputKinds.TypedDetail Or AnalysisOutputKinds.ChartDocument,
+                    AnalysisAvailability.ImplementedInCommon, AnalysisExecutionCost.Moderate, Array.Empty(Of String)(),
+                    SpreadsheetAnalysisKind.Symmetry)
             }
             ValidateDescriptors(entries)
             Return Array.AsReadOnly(entries)

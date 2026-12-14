@@ -55,7 +55,9 @@ class MethodsCatalogValidationTests(unittest.TestCase):
                           "UnpairedTwoSampleTTests": "parametric.unpaired-t-test",
                           "MannWhitneyTest": "nonparametric.mann-whitney",
                           "NormalityTests": "assumptions.normality-tests",
-                          "UnivariateOutliers": "assumptions.univariate-outliers"}, ids)
+                          "UnivariateOutliers": "assumptions.univariate-outliers",
+                          "HomogeneityOfVariance": "assumptions.homogeneity-of-variance",
+                          "Symmetry": "assumptions.symmetry"}, ids)
 
     def test_regression_bullet_agreement_and_multiple_category_links(self):
         methods = {m["key"]: m for m in self.original["methods"]}

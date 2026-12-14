@@ -18,8 +18,19 @@ Public Class GroupedAnalysisSourceSuccessorTests
         Dim current = GroupedAnalysisSourceSuccessor.ValidateRegistry(GroupedAnalysisSourceSuccessor.ReadManifest(), AddressOf GroupedAnalysisSourceLineage.ReadSnapshot, old)
         Dim normality = GroupedAnalysisSourceSuccessor.AppendNormalityEnum(MannWhitneySourceSuccessor.Resolve(
             GroupedAnalysisSourceLineage.ContractsPath, UnpairedAnalysisSourceSuccessor.Resolve(GroupedAnalysisSourceLineage.ContractsPath, current)))
+        Dim outliers = GroupedAnalysisSourceSuccessor.AppendOutlierEnum(normality)
+        Dim successor = GroupedAnalysisSourceSuccessor.AppendVarianceSymmetryEnums(outliers)
         CollectionAssert.AreEqual(File.ReadAllBytes(Path.Combine(SpreadsheetTableReferenceFixture.SourceRoot(), GroupedAnalysisSourceLineage.ContractsPath)),
-                                  GroupedAnalysisSourceSuccessor.AppendOutlierEnum(normality))
+                                  successor)
+        Const approvedMembers As String = "        HomogeneityOfVariance = 8" & vbLf & "        Symmetry = 9" & vbLf
+        Dim successorText = Encoding.UTF8.GetString(successor)
+        Dim insertion = successorText.IndexOf(approvedMembers, StringComparison.Ordinal)
+        Assert.IsTrue(insertion >= 0)
+        Assert.AreEqual(insertion, successorText.LastIndexOf(approvedMembers, StringComparison.Ordinal))
+        CollectionAssert.AreEqual(outliers, Encoding.UTF8.GetBytes(successorText.Remove(insertion, approvedMembers.Length)))
+        Assert.ThrowsException(Of InvalidDataException)(Sub() GroupedAnalysisSourceSuccessor.AppendVarianceSymmetryEnums(normality))
+        Assert.ThrowsException(Of InvalidDataException)(
+            Sub() GroupedAnalysisSourceSuccessor.AppendVarianceSymmetryEnums(outliers.Concat(New Byte() {10}).ToArray()))
         Assert.AreEqual(Encoding.UTF8.GetString(old).Replace("KruskalWallis = 2", "KruskalWallis = 2" & vbLf & "        DescriptiveStatistics = 3"), Encoding.UTF8.GetString(current))
         Assert.IsFalse(GroupedAnalysisSourceLineage.MatchesSource(GroupedAnalysisSourceLineage.ContractsPath, "7c6ff02d9810d23e702ef07af8a6facc0d38920d97f58ea75971bbac180a5bae", old), "The authenticated old stage is no longer the current successor.")
         For Each path In {GroupedAnalysisSourceLineage.AnovaPath, GroupedAnalysisSourceLineage.KruskalPath}

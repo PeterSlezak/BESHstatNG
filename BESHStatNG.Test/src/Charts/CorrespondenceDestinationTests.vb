@@ -51,7 +51,9 @@ Public Class CorrespondenceDestinationTests
         Friend ReadOnly NormalityEvents As New List(Of String)
         Friend ReadOnly NormalityValues As New List(Of Object(,))
         Friend ReadOnly PreflightCells As New List(Of Tuple(Of String, Integer, Integer))
+        Friend ReadOnly NativeFormats As New List(Of Tuple(Of String, Integer, Integer, String))
         Friend ReadOnly ProbeNormality As Boolean
+        Friend ChartKind As String = "box"
         Friend Fault As String
         Friend SourceOpen As Boolean = True
         Friend WorkbookAdds As Integer
@@ -175,8 +177,8 @@ Public Class CorrespondenceDestinationTests
                 If name = "get_Shapes" Then Return Done(Proxy(GetType(InteropExcel.Shapes), identity & "-shapes"))
             End If
             If kind Is GetType(InteropExcel.Shapes) AndAlso name = "AddChart" Then
-                Dim commands As New LegacyInteropChartCommandTests.NativeCommands
-                If ProbeNormality Then NormalityEvents.Add("box|" & Book(identity).Name & "/" & identity.Replace("-shapes", ""))
+                Dim commands As New LegacyInteropChartCommandTests.NativeCommands With {.FailAlternativeText = Fault = "chart"}
+                If ProbeNormality Then NormalityEvents.Add(ChartKind & "|" & Book(identity).Name & "/" & identity.Replace("-shapes", ""))
                 Charts(identity).Add(commands)
                 Return Done(commands.Native(Of InteropExcel.Shape)())
             End If
@@ -197,6 +199,11 @@ Public Class CorrespondenceDestinationTests
             Select Case name
                 Case "get_Row" : Return Done(rectangle.Row)
                 Case "get_Column" : Return Done(rectangle.Column)
+                Case "set_NumberFormat"
+                    If rectangle.Rows = 1 AndAlso rectangle.Columns = 1 Then NativeFormats.Add(
+                        Tuple.Create(identity.Split("|"c)(0), rectangle.Row, rectangle.Column,
+                                     Convert.ToString(message.Args(message.ArgCount - 1), CultureInfo.InvariantCulture)))
+                    Return Done(Nothing)
                 Case "get_Worksheet" : Return Done(Sheet(identity))
                 Case "get_Count" : Return Done(rectangle.Rows * rectangle.Columns)
                 Case "get_Rows"
@@ -222,7 +229,7 @@ Public Class CorrespondenceDestinationTests
                         End If
                         PreflightCells.Add(Tuple.Create(sheetIdentity, rectangle.Row, rectangle.Column))
                         If Fault = "preflight" Then Throw New InvalidOperationException("controlled destination preflight failure")
-                        If Fault = "declined" Then Return Done("managed occupied cell")
+                        If Fault = "declined" OrElse Fault = "approved" Then Return Done("managed occupied cell")
                     End If
                     Return Done(Nothing)
                 Case "set_Value", "set_Value2"
@@ -575,6 +582,160 @@ Public Class CorrespondenceDestinationTests
             ExceptionDispatchInfo.Capture(ex.InnerException).Throw()
         End Try
     End Sub
+
+    <DataTestMethod>
+    <DataRow("homogeneity", "range", True, True, "")>
+    <DataRow("homogeneity", "worksheet", True, True, "")>
+    <DataRow("homogeneity", "workbook", False, False, "")>
+    <DataRow("homogeneity", "range", True, True, "preflight")>
+    <DataRow("homogeneity", "range", True, True, "table")>
+    <DataRow("homogeneity", "range", True, True, "declined")>
+    <DataRow("homogeneity", "range", True, True, "approved")>
+    <DataRow("symmetry", "range", True, True, "")>
+    <DataRow("symmetry", "worksheet", False, True, "")>
+    <DataRow("symmetry", "workbook", True, False, "")>
+    <DataRow("symmetry", "range", True, True, "preflight")>
+    <DataRow("symmetry", "range", True, True, "table")>
+    <DataRow("symmetry", "range", True, True, "chart")>
+    <DataRow("symmetry", "range", True, True, "declined")>
+    <DataRow("symmetry", "range", True, True, "approved")>
+    Public Sub ActualAssumptionFormsKeepNativeTableFormatsBeforeBoundCharts(
+            analysis As String, mode As String, descriptive As Boolean, chart As Boolean, fault As String)
+        OnSta(Sub()
+                  Dim symmetry = analysis = "symmetry"
+                  Dim kind = If(symmetry, AssumptionReportKind.Symmetry, AssumptionReportKind.Homogeneity)
+                  Dim topic = If(symmetry, HelpTopic.Symmetry, HelpTopic.HomogeneityOfVariance)
+                  Dim world As New DestinationWorld(True) With {.Fault = fault, .ChartKind = If(symmetry, "symmetry", "box")}
+                  Dim occupied = fault = "declined" OrElse fault = "approved"
+                  Dim consentCount As Integer
+                  Dim previous = AppGlobals.app
+                  Try
+                      Assert.IsNull(previous, "This recording uses managed interfaces only.")
+                      AppGlobals.app = world.Application
+                      Using form As New UibyID(topic)
+                          Assert.IsTrue(form.ckFlignerKilleen.Checked AndAlso form.ckLevene.Checked AndAlso
+                                        form.ckSquaredRanks.Checked AndAlso form.ckBartlett.Checked)
+                          Assert.IsTrue(form.ckDescriptiveStatistics.Checked AndAlso form.ckBoxPlot.Checked)
+                          Assert.IsTrue(form.optMGG.Checked AndAlso form.ckSymmetryPlot.Checked AndAlso form.ckDescriptive_Symmetry.Checked)
+                          Assert.IsFalse(form.ckCochranC.Checked)
+                          form.ckDescriptiveStatistics.Checked = descriptive
+                          form.ckBoxPlot.Checked = chart
+                          form.ckDescriptive_Symmetry.Checked = descriptive
+                          form.ckSymmetryPlot.Checked = chart
+                          form.optOutputRange.Checked = mode = "range"
+                          form.optWorksheet.Checked = mode = "worksheet"
+                          form.optWorkbook.Checked = mode = "workbook"
+                          form.VarianceSymmetryOverwriteConfirmation =
+                              Function()
+                                  Assert.IsTrue(occupied)
+                                  consentCount += 1
+                                  world.NormalityEvents.Add("consent|" & fault)
+                                  Return fault = "approved"
+                              End Function
+                          BindRefEdit(form.RefEdit2, world.SourceBook, world.SourceSheet, "'[Source.xlsx]Source'!A8:C15")
+                          If mode = "range" Then BindOutput(form.RefEditOutput, world, "'[Output.xlsx]Output'!J2")
+                          Assert.IsNull(form.BeginOptionalChartRun())
+
+                          Dim input = If(symmetry, SymmetryRecordingInput(), HomogeneityRecordingInput())
+                          Dim expected = WindowsAssumptionReportAdapter.Prepare(
+                              New MultiGroupsUnpairedData With {.X = input.X.Select(Function(g) DirectCast(g.Clone(), Double())).ToArray(),
+                                                               .varNames = DirectCast(input.varNames.Clone(), String())},
+                              New AssumptionReportOptions(kind, homogeneity:=HomogeneityMethods.All, descriptive:=descriptive,
+                                                          boxSummary:=Not symmetry AndAlso chart))
+                          Dim method = GetType(UibyID).GetMethod(If(symmetry, "RunSymmetry", "RunHomogeneityVar"),
+                                                               BindingFlags.Instance Or BindingFlags.NonPublic)
+                          Dim execute As Action = Sub()
+                                                      Try
+                                                          method.Invoke(form, {input})
+                                                      Catch ex As TargetInvocationException When ex.InnerException IsNot Nothing
+                                                          ExceptionDispatchInfo.Capture(ex.InnerException).Throw()
+                                                      End Try
+                                                  End Sub
+                          If fault = "" OrElse occupied Then
+                              execute()
+                          Else
+                              Dim failure = Assert.ThrowsException(Of InvalidOperationException)(execute)
+                              If fault = "preflight" Then StringAssert.Contains(failure.Message, "controlled destination preflight failure")
+                              If fault = "table" Then StringAssert.Contains(failure.Message, "controlled native table failure")
+                              If fault = "chart" Then world.NormalityEvents.Add("chart-fault|" & failure.Message)
+                          End If
+
+                          Dim writes = fault = "" OrElse fault = "chart" OrElse fault = "approved"
+                          Dim target = If(mode = "range", "output-sheet", If(mode = "worksheet", "added-sheet", "new-book-sheet"))
+                          Dim startRow = If(mode = "range", 2, 1)
+                          Dim startColumn = If(mode = "range", 10, 1)
+                          Assert.AreEqual(target, world.PreflightCells(0).Item1)
+                          Assert.AreEqual(startRow, world.PreflightCells(0).Item2)
+                          Assert.AreEqual(startColumn, world.PreflightCells(0).Item3)
+                          Assert.AreEqual(If(occupied, 1, 0), consentCount)
+                          If occupied Then
+                              CollectionAssert.AreEqual({"resolve|Output.xlsx/output-sheet|J2",
+                                                         "preflight|Output.xlsx/output-sheet|2|10",
+                                                         "consent|" & fault}, world.NormalityEvents.Take(3).ToArray())
+                              If fault = "declined" Then
+                                  Assert.AreEqual(3, world.NormalityEvents.Count)
+                                  Assert.AreEqual(0, world.NativeFormats.Count)
+                              End If
+                          End If
+                          Assert.AreEqual(If(mode = "worksheet", 1, 0), world.WorksheetAdds)
+                          Assert.AreEqual(If(mode = "workbook", 1, 0), world.WorkbookAdds)
+                          Assert.AreEqual(0, world.ActiveOwnerReads)
+                          Assert.AreEqual(If(writes, expected.Tables.Count, 0), world.NormalityValues.Count)
+                          If writes Then
+                              Dim format = ExcelDnaResultWriter.ResolvePValueNumberFormat(Nothing, AppGlobals.PValuePresentation)
+                              Dim expectedPvalueCells As New List(Of Tuple(Of String, Integer, Integer, String))
+                              Dim tableRow = startRow
+                              For index = 0 To expected.Tables.Count - 1
+                                  Dim model = expected.Tables(index).ToOutputModel()
+                                  CollectionAssert.AreEqual(model.Values.Cast(Of Object)().ToArray(),
+                                                            world.NormalityValues(index).Cast(Of Object)().ToArray())
+                                  For Each pvalue In UdfSpillPreparation.PvalueCells(model, model.RowCount, model.ColumnCount)
+                                      expectedPvalueCells.Add(Tuple.Create(target, tableRow + pvalue.RowOrdinal,
+                                                                           startColumn + pvalue.ColumnOrdinal, format))
+                                  Next
+                                  tableRow += model.RowCount + 1
+                              Next
+                              CollectionAssert.AreEqual(expectedPvalueCells.ToArray(),
+                                  world.NativeFormats.Where(Function(item) item.Item4 = format).ToArray(),
+                                  "All actual p-value number format writes follow the native report metadata.")
+                          End If
+                          Dim charts = world.OutputCharts.Concat(world.SourceCharts).Concat(world.NewBookCharts).ToArray()
+                          Dim expectedCharts = If(fault = "chart", 1, If(writes AndAlso chart, If(symmetry, input.X.Length, 1), 0))
+                          Assert.AreEqual(expectedCharts, charts.Length)
+                          If charts.Length > 0 Then
+                              Dim firstChart = world.NormalityEvents.FindIndex(Function(item) item.StartsWith(world.ChartKind & "|", StringComparison.Ordinal))
+                              Dim lastTable = world.NormalityEvents.FindLastIndex(Function(item) item.StartsWith("table|", StringComparison.Ordinal))
+                              Assert.IsTrue(lastTable >= 0 AndAlso firstChart > lastTable)
+                              Assert.AreEqual(If(mode = "range", expectedCharts, 0), world.OutputCharts.Count)
+                              Assert.AreEqual(If(mode = "worksheet", expectedCharts, 0), world.SourceCharts.Count)
+                              Assert.AreEqual(If(mode = "workbook", expectedCharts, 0), world.NewBookCharts.Count)
+                              Assert.AreEqual(If(fault = "chart", 1, 0), charts.Sum(Function(item) item.Deletes))
+                              If symmetry AndAlso fault = "" Then
+                                  LegacyInteropChartCommandTests.Bits({4.0R, 2.0R, 1.0R}, charts(0).Series(0).X)
+                                  LegacyInteropChartCommandTests.Bits({4.0R, 2.0R, 1.0R}, charts(0).Series(0).Y)
+                                  LegacyInteropChartCommandTests.Bits({10.0R, 5.0R, 1.0R}, charts(1).Series(0).X)
+                                  LegacyInteropChartCommandTests.Bits({2.0R, 1.0R, 1.0R}, charts(1).Series(0).Y)
+                                  LegacyInteropChartCommandTests.Bits({8.5R, 2.5R, 0.5R}, charts(2).Series(0).X)
+                                  LegacyInteropChartCommandTests.Bits({1.5R, 0.5R, 0.5R}, charts(2).Series(0).Y)
+                              End If
+                          End If
+                          Console.WriteLine($"VARIANCE_SYMMETRY_NATIVE|{analysis}|{mode}|{fault}|{String.Join(";", world.NormalityEvents)}")
+                      End Using
+                  Finally
+                      AppGlobals.app = previous
+                  End Try
+              End Sub)
+    End Sub
+
+    Private Shared Function HomogeneityRecordingInput() As MultiGroupsUnpairedData
+        Return New MultiGroupsUnpairedData With {.X = {New Double() {1, 2, 3, 5, 6, 7}, New Double() {1, 1, 2, 4, 8, 12},
+                                                        New Double() {3, 4, 5, 6, 7, 8}}, .varNames = {"A", "B", "C"}}
+    End Function
+
+    Private Shared Function SymmetryRecordingInput() As MultiGroupsUnpairedData
+        Return New MultiGroupsUnpairedData With {.X = {New Double() {-4, -2, -1, 0, 1, 2, 4}, New Double() {0, 1, 1, 2, 3, 7, 12},
+                                                        New Double() {0, 1, 1, 2, 4, 10}}, .varNames = {"A", "B", "C"}}
+    End Function
 
     <DataTestMethod><DataRow("range")><DataRow("worksheet")><DataRow("workbook")>
     Public Sub ActualCaDestinationHelperAndRendererKeepSelectedOwnersAndRawGeometry(mode As String)

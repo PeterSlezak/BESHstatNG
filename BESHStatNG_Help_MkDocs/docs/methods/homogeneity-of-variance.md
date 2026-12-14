@@ -23,7 +23,32 @@ This dialog can compute the **four legacy variance-homogeneity tests**, plus the
 
 ---
 
-## Example dataset (reproduce the screenshots)
+## Office development editor
+
+Open **Homogeneity of Variance** from Assumptions. All four variance tests, full descriptive statistics, and the box supplement start selected. Cochran C starts cleared. Reset restores those choices. Choose any subset, including Cochran C alone or supplements alone. A fully cleared selection has no writable report.
+
+Use independent columns, or align separate group ID and response ranges by worksheet row. Automatic headers retain numeric first-row observations. Numeric and text IDs that display as the same value still form distinct groups. Blanks are omitted within each group. Ignore and Warn admit the same numeric data. Warn identifies unexpected physical cells, and Error refuses the input. A numeric Excel date serial is an observation. Literal date text follows the unexpected-cell policy.
+
+**Validate → Run → Inspect → Write** stages a report for the current worksheet or a named new worksheet. Inspect creates no sheet or chart. A protected or stale target requires a new inspection, and occupied output requires consent. The box and variance geometries are available for inspection when supported. Office writes the report tables and leaves the source cells unchanged.
+
+### Worked examples
+
+- [H1 balanced columns](../assets/data/variance-symmetry/variance-balanced-wide.csv). Use A1:C7 with headers. The unbiased variances for A, B and C are 5.6, 19.866666666666667 and 3.5.
+- [H2 unequal groups](../assets/data/variance-symmetry/variance-unequal-long.csv). Use the two columns as aligned ID and response selections with headings. Group sizes are 5, 7 and 4. The four ordinary tests are applicable. Cochran C reports unavailable because replication differs.
+- [Independent reference script](../assets/data/variance-symmetry/reproduce.py). It calculates these examples and the symmetry examples from the supplied data.
+
+| Test | H1 statistic | H1 p | H2 statistic | H2 p |
+|---|---:|---:|---:|---:|
+| Fligner–Killeen | 1.634586143613 | .441625486449 | 3.996532124678 | .135570149744 |
+| Median Levene | 1.409883720930 | .274738297902 | 2.150749847747 | .155986645486 |
+| Squared Ranks | 7.297550306621 | .026022983431 | 4.396867364992 | .110976847279 |
+| Bartlett | 3.848085519638 | .146015461847 | 3.016114899404 | .221339523775 |
+
+These are omnibus comparisons across the groups. Windows and Office list the selected tests in the same order, in consecutive three-row blocks. The last row of each block carries the p-value. Squared Ranks uses squared midranks of deviations from group **means**. Levene in both editors uses group **medians**. Bartlett requires positive within-group variance and independent, normally distributed observations. If Office cannot evaluate a test, its statistic and p-value cells are blank and the report gives a warning for that test. Other selected tests and valid supplements remain usable.
+
+Cochran C uses the inherited global alpha when selected, from \(10^{-6}\) through 0.5. It requires equal replication \(n\geq2\), 2–200 independent groups, at most 10,000 observations, and representable sample variances and tail probabilities. The upper tail is exact on disjoint exceedances at \(C\geq 0.5\) or for two groups on support. At lower values it is an upper bound. Critical calibration is qualified separately. The report flags maxima by the stored strict \(C>C_{\rm crit}\) comparison. It retains ties and the original group identities. For the existing [GEAR example](../assets/data/cochran60/gear-wide.csv), batch 6 is flagged at .05 with \(C=.2771266540642722\) and \(C_{\rm crit}=.2438829521600298\), and remains unflagged at .01. The variance plot separates the overall sample variance and the critical raw variance. Flags in the Tukey box supplement describe individual observations.
+
+## Windows example dataset
 
 Download the sample CSV used below:
 
@@ -41,7 +66,7 @@ In Excel, paste/import the CSV into a sheet and use **Group by ID**:
 
 ---
 
-## Dialog screenshots
+## Windows dialog screenshots
 
 ### Input tab (Group by ID)
 ![Homogeneity of variance – Input tab](../assets/images/003homogeneity_of_variances/003homogeneity_of_variances_input.png)
@@ -76,7 +101,7 @@ Use this when your data are stored in “long format”:
 
 - **Group ID:** the range containing group labels (text or numbers).
 - **Data:** the numeric values.
-- The tests run separately on each group defined by unique Group IDs.
+- The four variance tests compare the groups jointly.
 
 Output location:
 

@@ -254,4 +254,15 @@
   <data name="NormalitySd" xml:space="preserve"><value>Referenčná smerodajná odchýlka</value></data>
   <data name="NormalityAlpha" xml:space="preserve"><value>Hladina významnosti (alfa)</value></data>
   <data name="NormalityInvalid" xml:space="preserve"><value>Zadajte alfu medzi 0 a 1 a platné nastavenia zvoleného referenčného rozdelenia.</value></data>
+  <data name="HomogeneityOfVariance" xml:space="preserve"><value>Homogenita rozptylov</value></data>
+  <data name="HomogeneitySelectOutput" xml:space="preserve"><value>Vyberte aspoň jeden test rozptylov, Cochranov C test, opisné štatistiky alebo doplnkový krabicový graf.</value></data>
+  <data name="CochranInheritedAlpha" xml:space="preserve"><value>Cochranov C test používa globálnu hladinu alfa {0}.</value></data>
+  <data name="CochranAlphaDomain" xml:space="preserve"><value>Pre Cochranov C test nastavte globálnu hladinu alfa od 0,000001 do 0,5.</value></data>
+  <data name="Symmetry" xml:space="preserve"><value>Symetria</value></data>
+  <data name="SymmetryMethod" xml:space="preserve"><value>Test symetrie</value></data>
+  <data name="SymmetryMgg" xml:space="preserve"><value>Miao–Gel–Gastwirthov test</value></data>
+  <data name="SymmetryCm" xml:space="preserve"><value>Cabilio–Masarov test</value></data>
+  <data name="SymmetryInvalid" xml:space="preserve"><value>Vyberte jeden z dostupných testov symetrie.</value></data>
+  <data name="IncludeSymmetryPlot" xml:space="preserve"><value>Zahrnúť údaje pre graf symetrie</value></data>
+  <data name="AssumptionInputMinimum" xml:space="preserve"><value>Každá skupina potrebuje aspoň jedno konečné číselné pozorovanie. Výsledky uvádzajú, ktoré vybrané postupy sú pre skupiny dostupné.</value></data>
 </root>

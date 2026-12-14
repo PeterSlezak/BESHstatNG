@@ -86,6 +86,129 @@ function scatter(json, limits) {
     return decoded;
 }
 
+const symmetryAxes = ['Upper distance to median', 'Lower distance to median'];
+const symmetryUnavailable = [
+    'Symmetry geometry requires at least two admitted observations.',
+    'Symmetry geometry requires finite admitted observations.',
+    'The median, distances or enclosing axes are not finitely representable.',
+    'Symmetry geometry exceeds the 50,000-point limit. The complete result tables are retained.'
+];
+const medianDistance = (value, median) => value <= median ? median - value : value - median;
+
+export function readSymmetryPlot(json) {
+    const wire = envelope(json, 'beshstat.plot.symmetry', { plot: 'object' }).plot;
+    record(wire, { group: 'int32', label: 'string', method: 'string', observations: 'array', ordinals: 'array',
+        median: 'string?', sources: 'array', scatter: 'string' }, 'Symmetry plot');
+    const limits = budget();
+    validateContract(wire.group >= 0 && wire.group < 2147483647 && ['miao-gel-gastwirth', 'cabilio-masaro'].includes(wire.method),
+        'Invalid symmetry group or method');
+    limits.values(wire.observations.length);
+    limits.metadata(wire.sources.length);
+    const groupIndex = wire.group, groupId = 'group-' + (groupIndex + 1), groupLabel = text(wire.label, limits);
+    const result = { groupIndex, groupId, groupLabel, method: wire.method, sortedOrdinals: integers(wire.ordinals, limits, 'symmetry ordinals') };
+    numbers(result, 'observations', wire.observations);
+    optionalNumber(result, 'median', wire.median);
+    if (Object.hasOwn(wire, 'inference')) {
+        const source = record(wire.inference, { statistic: 'string?', probability: 'string?' }, 'Symmetry inference');
+        const inference = {};
+        optionalNumber(inference, 'statistic', source.statistic);
+        optionalNumber(inference, 'probability', source.probability);
+        validateContract((inference.statistic === null) === (inference.probability === null)
+            && (inference.statistic === null || (finite(inference.statistic)
+                && finite(inference.probability) && inference.probability >= 0 && inference.probability <= 1)),
+        'Symmetry inference requires a finite statistic and probability or a paired unavailable state');
+        result.inference = inference;
+    }
+    result.plot = scatter(text(wire.scatter, limits), limits);
+    const identities = new Set(), cells = new Set(), N = result.observations.length;
+    result.sources = wire.sources.map(value => {
+        record(value, { group: 'int32', observation: 'int32', selectedRow: 'int32', selectedColumn: 'int32',
+            worksheetRow: 'int32', worksheetColumn: 'int32', workbookId: 'string', worksheetId: 'string',
+            worksheetName: 'string', address: 'string' }, 'Symmetry source');
+        const { group, observation, selectedRow, selectedColumn, worksheetRow, worksheetColumn } = value;
+        validateContract(group === groupIndex && observation >= 0 && observation < N && !identities.has(observation)
+            && selectedRow >= 0 && selectedRow <= 1048576 && selectedColumn >= 0 && selectedColumn <= 16384
+            && worksheetRow >= 0 && worksheetRow <= 1048576 && worksheetColumn >= 0 && worksheetColumn <= 16384,
+        'Invalid, duplicate or out-of-range symmetry source identity');
+        identities.add(observation);
+        const workbookId = text(value.workbookId, limits), worksheetId = text(value.worksheetId, limits);
+        const worksheetName = text(value.worksheetName, limits), address = text(value.address, limits);
+        validateSymmetrySelection(address, selectedRow, selectedColumn, worksheetRow, worksheetColumn);
+        if (worksheetRow > 0 && worksheetColumn > 0) {
+            const sheet = worksheetId.length ? 'id:' + worksheetId : 'name:' + worksheetName.toUpperCase();
+            const location = JSON.stringify([workbookId, sheet, worksheetRow, worksheetColumn]);
+            validateContract(!cells.has(location), 'Two symmetry observations have the same known worksheet cell');
+            cells.add(location);
+        }
+        return { groupIndex, observationIndex: observation, selectedRow, selectedColumn, worksheetRow, worksheetColumn,
+            workbookId, worksheetId, worksheetName, address };
+    });
+    validateSymmetryGeometry(result);
+    result.available = result.plot.available;
+    result.diagnostic = result.plot.diagnostic;
+    return result;
+}
+function validateSymmetrySelection(address, selectedRow, selectedColumn, worksheetRow, worksheetColumn) {
+    // Unknown host address strings stay opaque. A bare A1 range provides an
+    // absolute offset that must agree with the captured relative coordinates.
+    const match = /^(\$?[A-Za-z]{1,3})\$?([1-9][0-9]{0,6})(?::(\$?[A-Za-z]{1,3})\$?([1-9][0-9]{0,6}))?$/.exec(address);
+    if (!match || match[0] !== address) return;
+    const column = value => [...value.replace('$', '').toUpperCase()]
+        .reduce((n, letter) => n * 26 + letter.charCodeAt(0) - 64, 0);
+    const firstColumn = column(match[1]), lastColumn = column(match[3] ?? match[1]);
+    const firstRow = Number(match[2]), lastRow = Number(match[4] ?? match[2]);
+    const fits = (relative, physical, first, last) => relative <= last - first + 1
+        && (physical === 0 || (physical >= first && physical <= last && (relative === 0 || physical === first + relative - 1)));
+    validateContract(lastColumn >= firstColumn && lastColumn <= 16384 && lastRow >= firstRow && lastRow <= 1048576
+        && fits(selectedRow, worksheetRow, firstRow, lastRow) && fits(selectedColumn, worksheetColumn, firstColumn, lastColumn),
+    'Stored symmetry source disagrees with its selected range');
+}
+function validateSymmetryGeometry(result) {
+    const { plot, median, observations: sample, sortedOrdinals: sorted, groupId, groupLabel } = result;
+    validateContract(plot.key === 'symmetry:' + groupId && plot.title === 'Symmetry plot - ' + groupLabel
+        && plot.xTitle === symmetryAxes[0] && plot.yTitle === symmetryAxes[1] && !plot.logarithmic,
+    'Invalid symmetry plot identity or axes');
+    const pairs = Math.floor(sample.length / 2);
+    const absent = sample.length < 2 ? symmetryUnavailable[0] : !sample.every(finite) ? symmetryUnavailable[1]
+        : pairs + 2 > 50000 ? symmetryUnavailable[3] : '';
+    if (absent !== '') {
+        validateContract(!plot.available && plot.diagnostic === absent && sorted.length === 0 && median === null,
+            'Invalid unavailable symmetry sample or geometry');
+        return;
+    }
+    const seen = new Set();
+    validateContract(sorted.length === sample.length && sorted.every((index, i) => {
+        if (index < 0 || index >= sample.length || seen.has(index)) return false;
+        seen.add(index);
+        return i === 0 || sample[index] > sample[sorted[i - 1]] || (sample[index] === sample[sorted[i - 1]] && index > sorted[i - 1]);
+    }), 'Invalid or reordered symmetry observation identity');
+    const midpoint = sample.length % 2 === 0 ? (sample[sorted[pairs - 1]] + sample[sorted[pairs]]) / 2 : sample[sorted[pairs]];
+    validateContract(finite(midpoint) ? median === midpoint : median === null, 'Symmetry median disagrees with sorted observations');
+    if (!plot.available) {
+        validateContract(plot.diagnostic === symmetryUnavailable[2], 'Invalid unavailable symmetry geometry');
+        return;
+    }
+    validateContract(median !== null && plot.diagnostic === '' && plot.series.length === 2
+        && plot.xminBits === '0000000000000000' && plot.yminBits === '0000000000000000'
+        && plot.xmaxBits === plot.ymaxBits && plot.xmajorBits === plot.ymajorBits, 'Invalid stored symmetry axis bounds or series');
+    const [observed, reference] = plot.series;
+    const seriesRole = (series, name, markers) => series.name === name && series.markers === markers
+        && series.connect !== markers && !series.emphasis && !series.dashed && series.color === 0 && series.labels.length === 0;
+    validateContract(seriesRole(observed, 'Symmetry data', true) && seriesRole(reference, 'Identity reference (y = x)', false)
+        && observed.x.length === pairs && reference.x.length === 2, 'Invalid symmetry series roles or pair count');
+    for (let i = 0; i < pairs; i++) {
+        const expectedX = medianDistance(sample[sorted[sample.length - 1 - i]], median);
+        const expectedY = medianDistance(sample[sorted[i]], median);
+        validateContract(Object.is(observed.x[i], expectedX) && Object.is(observed.y[i], expectedY),
+            'Symmetry distances disagree with the original upper/lower observations');
+    }
+    const lowerDominates = observed.y[0] >= observed.x[0];
+    const first = lowerDominates ? observed.y[0] : observed.x[0];
+    const last = lowerDominates ? observed.y[pairs - 1] : medianDistance(sample[sorted[sample.length - 1 - pairs]], median);
+    validateContract(Object.is(reference.x[0], first) && Object.is(reference.x[1], last)
+        && reference.xBits.every((bits, i) => bits === reference.yBits[i]), 'Symmetry reference is not the stored identity line');
+}
+
 export function readCochranPlot(json) {
     const wire = envelope(json, 'beshstat.plot.cochran', { plot: 'object' }).plot;
     record(wire, { result: 'object?', labels: 'array', scale: 'array?', width: 'string', height: 'string',

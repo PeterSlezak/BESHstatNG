@@ -19,6 +19,8 @@ Imports System.Collections.Generic
         MannWhitney = 5
         NormalityTests = 6
         UnivariateOutliers = 7
+        HomogeneityOfVariance = 8
+        Symmetry = 9
     End Enum
 
     ''' <summary>

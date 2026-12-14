@@ -74,6 +74,24 @@ Public NotInheritable Class OutputPlotData
             Return PortableOutputCodec.ReadGrubbs(Payload)
         End Get
     End Property
+    Public ReadOnly Property SymmetryPlot As SymmetryPlotSpec
+        Get
+            If Kind <> "symmetry" OrElse Not TransportAvailable Then Return Nothing
+            Return PortableOutputCodec.ReadSymmetryPlot(Payload)
+        End Get
+    End Property
+    Public Shared Function FromSymmetry(spec As SymmetryPlotSpec) As OutputPlotData
+        If spec Is Nothing Then Throw New ArgumentNullException(NameOf(spec))
+        Dim payload = "", reason = ""
+        Try
+            payload = PortableOutputCodec.WriteSymmetryPlot(spec)
+        Catch ex As ArgumentException When GroupedPlotTransportPolicy.IsLimitFailure(ex) OrElse
+            GroupedPlotTransportPolicy.IsOversizedTextFailure(ex, {spec.GroupLabel, spec.Plot.Title, spec.Diagnostic})
+            reason = GroupedPlotTransportPolicy.UnavailableMessage
+        End Try
+        Return New OutputPlotData("symmetry", payload, "", spec.Available, spec.Diagnostic, reason = "", reason,
+                                  Nothing, Nothing, Nothing, Nothing)
+    End Function
     Friend Shared Function FromGrubbs(spec As GrubbsPlotSpec) As OutputPlotData
         Dim payload = "", reason = ""
         Try

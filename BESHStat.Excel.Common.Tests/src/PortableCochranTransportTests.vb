@@ -4,12 +4,66 @@ Imports System
 Imports System.IO
 Imports System.Linq
 Imports System.Globalization
+Imports System.Text
 Imports BESHStatNG.Core.parametric
 Imports BESHStatNG.Excel.Common
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
 
 <TestClass>
 Public Class PortableCochranTransportTests
+
+    <TestMethod>
+    Public Sub NamedCochranDocumentChecksItsRecordedSummaryGroupFlagsAndPValueRole()
+        Dim source = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "TestData", "TypedOutput", "homogeneity-cochran-office-current.json"))
+        Dim restored = PortableOutputCodec.ReadDocument(source)
+        Assert.AreEqual(source, PortableOutputCodec.WriteDocument(restored))
+        Dim plot = restored.Artifacts.OfType(Of OutputPlotArtifact)().Single(Function(artifact) artifact.Id = "plot-cochran")
+        Dim typed = plot.Data.CochranPlot.Source
+        Dim summaryStart = source.IndexOf(Encoded("Cochran C variance-outlier test"), StringComparison.Ordinal)
+        Dim groupStart = source.IndexOf(Encoded("Cochran group [identity]"), StringComparison.Ordinal)
+        Assert.IsTrue(summaryStart >= 0 AndAlso groupStart > summaryStart)
+        Const replacementBits As String = "3FC0000000000000"
+        For Each fact In {("C", typed.Statistic), ("p (upper bound)", typed.ProbabilityBound)}
+            Dim before = """,""data"":""" & Encoded(fact.Item1) & """},{""kind"":""double"",""data"":""" & Bits(fact.Item2)
+            Dim after = before.Substring(0, before.Length - 16) & replacementBits
+            Assert.ThrowsException(Of FormatException)(
+                Sub() PortableOutputCodec.ReadDocument(ReplaceAtOrAfter(source, summaryStart, before, after)), fact.Item1)
+        Next
+        Dim maximumAndFlag = String.Format(CultureInfo.InvariantCulture,
+            "{{""kind"":""boolean"",""data"":""{0}""}},{{""kind"":""boolean"",""data"":""{1}""}}",
+            typed.Groups(0).IsObservedMaximum.ToString().ToLowerInvariant(), typed.Groups(0).IsFlagged.ToString().ToLowerInvariant())
+        Dim flipped = maximumAndFlag.Substring(0, maximumAndFlag.LastIndexOf("""data"":""", StringComparison.Ordinal)) &
+            """data"":""" & (Not typed.Groups(0).IsFlagged).ToString().ToLowerInvariant() & """}"
+        Assert.ThrowsException(Of FormatException)(
+            Sub() PortableOutputCodec.ReadDocument(ReplaceAtOrAfter(source, groupStart, maximumAndFlag, flipped)), "flagged group")
+        Assert.ThrowsException(Of FormatException)(
+            Sub() PortableOutputCodec.ReadDocument(ReplaceAtOrAfter(source, summaryStart,
+                """pvalueCells"":[{""row"":10,""column"":2}]", """pvalueCells"":[]")), "p-value role")
+        For Each fact In {("statistic", typed.Statistic), ("probability", typed.ProbabilityBound)}
+            Dim before = """" & fact.Item1 & """:""" & Bits(fact.Item2)
+            Dim after = """" & fact.Item1 & """:""" & replacementBits
+            Dim changed = ReplaceAtOrAfter(plot.Data.Payload, 0, before, after)
+            Dim original = Encoded(plot.Data.Payload)
+            Assert.ThrowsException(Of FormatException)(
+                Sub() PortableOutputCodec.ReadDocument(ReplaceAtOrAfter(source, 0, original, Encoded(changed))), fact.Item1)
+        Next
+    End Sub
+
+    Private Shared Function Bits(value As Double) As String
+        Return BitConverter.DoubleToInt64Bits(value).ToString("X16", CultureInfo.InvariantCulture)
+    End Function
+
+    Private Shared Function Encoded(value As String) As String
+        Return Convert.ToBase64String(Encoding.Unicode.GetBytes(value)).Replace("/", "\/")
+    End Function
+
+    Private Shared Function ReplaceAtOrAfter(body As String, start As Integer, before As String, after As String) As String
+        Assert.AreNotEqual(before, after)
+        Dim position = body.IndexOf(before, start, StringComparison.Ordinal)
+        Assert.IsTrue(position >= start, before)
+        Return body.Substring(0, position) & after & body.Substring(position + before.Length)
+    End Function
+
     Private Shared Sub SameNumbers(a As Double(), b As Double())
         CollectionAssert.AreEqual(a.Select(AddressOf BitConverter.DoubleToInt64Bits).ToArray(), b.Select(AddressOf BitConverter.DoubleToInt64Bits).ToArray())
     End Sub

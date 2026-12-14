@@ -78,7 +78,7 @@ public sealed class OfficeCommandTests
         Assert.AreEqual(GeneratedMethodMetadata.All.Count+6,registry.All.Count);
         Assert.AreEqual(84,GeneratedRibbonCommands.All.Count);Assert.AreEqual(12,GeneratedRibbonCommands.All.Where(r=>r.CommandId.StartsWith("method.")).Select(r=>r.Category).Distinct().Count());
         var editors=registry.All.Where(c=>c.Capability==OfficeCommandCapability.MethodEditor).Select(c=>c.AnalysisId).Order().ToArray();
-        CollectionAssert.AreEqual(new[]{AnalysisIds.OneWayAnova,AnalysisIds.KruskalWallis,AnalysisIds.DescriptiveStatistics,AnalysisIds.UnpairedTTest,AnalysisIds.MannWhitney,AnalysisIds.NormalityTests,AnalysisIds.UnivariateOutliers}.Order().ToArray(),editors);
+        CollectionAssert.AreEqual(new[]{AnalysisIds.OneWayAnova,AnalysisIds.KruskalWallis,AnalysisIds.DescriptiveStatistics,AnalysisIds.UnpairedTTest,AnalysisIds.MannWhitney,AnalysisIds.NormalityTests,AnalysisIds.UnivariateOutliers,AnalysisIds.HomogeneityOfVariance,AnalysisIds.Symmetry}.Order().ToArray(),editors);
         foreach(var m in GeneratedMethodMetadata.All){Assert.IsTrue(registry.TryGet("method."+m.Key,out var command));Assert.IsTrue(command!.Sources.Count>0);}
         foreach(var group in GeneratedRibbonCommands.All.GroupBy(s=>s.WindowsId))Assert.AreEqual(1,group.Count());
     }
@@ -237,6 +237,66 @@ public sealed class OfficeCommandTests
         CollectionAssert.IsSubsetOf(new[] { "A9", "A11" }, cells);
     }
 
+    [DataTestMethod]
+    [DataRow("HomogeneityOfVariance", AnalysisIds.HomogeneityOfVariance, "en-US", "Homogeneity of Variance")]
+    [DataRow("HomogeneityOfVariance", AnalysisIds.HomogeneityOfVariance, "sk-SK", "Homogenita rozptylov")]
+    [DataRow("Symmetry", AnalysisIds.Symmetry, "en-US", "Symmetry")]
+    [DataRow("Symmetry", AnalysisIds.Symmetry, "sk-SK", "Symetria")]
+    public async Task RenderedAssumptionRibbonOpensTheLocalEditorAndWritesItsInspectedTables(
+        string key, string id, string locale, string heading)
+    {
+        var bridge = new Bridge();
+        var browser = new Browser(locale);
+        var storage = new Storage { Saved = Snapshot(.01).ToData(), SavedForceEnglish = false };
+        var workbook = new AnalysisPilotTests.Workbook(VarianceSymmetryWorkflowTests.Wide());
+        var host = new AnalysisPilotTests.Host { Occupancy = OutputOccupancy.Occupied };
+        await using var services = AnalysisComponentTests.Services().AddSingleton<IOfficeCommandBridge>(bridge)
+            .AddSingleton<IOfficeWorkspaceBrowser>(browser).AddSingleton<IOfficePreferenceStorage>(storage)
+            .AddSingleton<BESHStat.OfficeAddin.Infrastructure.IOfficeHostReadiness>(new Ready())
+            .AddSingleton<IWorkbookAdapter>(workbook).AddSingleton<IPilotHost>(host).BuildServiceProvider();
+        await using var ui = new AnalysisComponentTests.EventRenderer(services);
+        await ui.Mount<App>();
+        string? command = null;
+        await ui.Dispatcher.InvokeAsync(async () => command = await bridge.Dispatch!("method." + key));
+        Assert.AreEqual("command.navigated", command);
+        Assert.AreEqual(id, ui.Attribute("id", "analysis-method", "value"));
+        Assert.AreEqual(heading, ui.Attribute("id", "selected-analysis-title", "text"));
+        StringAssert.Contains((string)ui.Attribute("id", "method-help", "href")!, $"route={key}");
+        Assert.AreEqual(0, workbook.Reads);
+        Assert.IsFalse(ui.Has("id", "analysis-alpha"));
+        if (id == AnalysisIds.HomogeneityOfVariance)
+        {
+            foreach (var flag in new[] { "fligner", "levene", "squared-ranks", "bartlett", "descriptive", "box" })
+                Assert.AreEqual(true, ui.Attribute("id", "homogeneity-" + flag, "checked"));
+            Assert.AreNotEqual(true, ui.Attribute("id", "homogeneity-cochran", "checked"));
+            await ui.Event("id", "homogeneity-cochran", "onchange", new ChangeEventArgs { Value = true });
+            StringAssert.Contains((string)ui.Attribute("id", "homogeneity-cochran-alpha", "text")!, locale == "sk-SK" ? "0,01" : "0.01");
+        }
+        else
+        {
+            Assert.AreEqual("MiaoGelGastwirth", ui.Attribute("id", "symmetry-method", "value"));
+            Assert.AreEqual(true, ui.Attribute("id", "symmetry-descriptive", "checked"));
+            Assert.AreEqual(true, ui.Attribute("id", "symmetry-plot", "checked"));
+            await ui.Event("id", "symmetry-method", "onchange", new ChangeEventArgs { Value = "CabilioMasaro" });
+            Assert.AreEqual("CabilioMasaro", ui.Attribute("id", "symmetry-method", "value"));
+        }
+        await ui.Event("id", "input-reference", "oninput", new ChangeEventArgs { Value = "Input!A8:C15" });
+        await ui.ClickText("Validate input (optional)");
+        Assert.AreEqual(0, workbook.Writes);
+        Assert.IsFalse(ui.Has("id", "output-start"));
+        await ui.ClickText("Run analysis");
+        Assert.IsTrue(ui.Has("id", "output-start"));
+        await ui.ClickText("Inspect output destination");
+        Assert.AreEqual(0, workbook.Writes);
+        await ui.ClickText("Yes, overwrite inspected output");
+        Assert.AreEqual(1, workbook.Writes);
+        Assert.IsTrue(workbook.Consent!.Approved);
+        var cells = workbook.Plan!.Tables[0].Cells;
+        Assert.AreEqual(id == AnalysisIds.HomogeneityOfVariance ? 4 : 3, cells.Count(cell => cell.IsPValue));
+        if (id == AnalysisIds.Symmetry)
+            Assert.IsTrue(cells.Any(cell => cell.Value.TextValue == "Cabilio-Masaro"));
+    }
+
     [TestMethod]
     public void ManifestResourcesDisabledItemsAndLedgerAreExact()
     {
@@ -247,7 +307,7 @@ public sealed class OfficeCommandTests
         Assert.AreEqual(12,controls.Count(c=>(string?)c.Attribute(xsi+"type")=="Menu"));Assert.IsFalse(xml.Descendants(ov+"Item").Any(i=>i.Descendants(ov+"Items").Any()));
         Assert.AreEqual(1,xml.Descendants(ov+"Runtime").Count());Assert.AreEqual("long",(string?)xml.Descendants(ov+"Runtime").Single().Attribute("lifetime"));Assert.IsFalse(xml.Descendants(ov+"TaskpaneID").Any());
         foreach(var source in GeneratedRibbonCommands.All){var control=controls.Single(c=>(string?)c.Attribute("id")==source.ManifestId);var enabled=control.Element(ov+"Enabled")!.Value=="true";
-            Assert.AreEqual(source.CommandId is "method.OneWayANOVA" or "method.KruskalWallisTest" or "method.DescriptiveStatistics" or "method.NormalityTests" or "method.UnivariateOutliers" or "about" or "help" or "options" or "diagnostics",enabled,source.ManifestId);}
+            Assert.AreEqual(source.CommandId is "method.OneWayANOVA" or "method.KruskalWallisTest" or "method.DescriptiveStatistics" or "method.NormalityTests" or "method.UnivariateOutliers" or "method.HomogeneityOfVariance" or "method.Symmetry" or "about" or "help" or "options" or "diagnostics",enabled,source.ManifestId);}
         var resources=xml.Descendants().Where(e=>e.Parent?.Name.LocalName is "Images" or "Urls" or "ShortStrings" or "LongStrings").Select(e=>(string?)e.Attribute("id")).ToHashSet();
         foreach(var attr in xml.Descendants().Attributes("resid")){Assert.IsTrue(resources.Contains(attr.Value),attr.Value);Assert.IsTrue(attr.Value.Length<=32);}
         foreach(var str in xml.Descendants(bt+"String"))Assert.IsTrue(((string?)str.Attribute("DefaultValue"))!.Length<=(str.Parent!.Name.LocalName=="ShortStrings"?125:250));

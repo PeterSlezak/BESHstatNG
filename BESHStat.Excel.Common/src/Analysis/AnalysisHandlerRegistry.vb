@@ -183,7 +183,15 @@ Imports System.Threading
                 New TypedAnalysisHandler(Of SpreadsheetRangeData, UnivariateOutliersOptions, UnivariateOutliersResult)(
                     AnalysisIds.UnivariateOutliers, Function(input, options, cancellation) UnivariateOutliersApplicationService.Run(input, options, cancellation), AddressOf WrapOutliers),
                 New TypedAnalysisHandler(Of GroupedNumericData, UnivariateOutliersOptions, UnivariateOutliersResult)(
-                    AnalysisIds.UnivariateOutliers, Function(input, options, cancellation) UnivariateOutliersApplicationService.Run(input, options, cancellation), AddressOf WrapOutliers)
+                    AnalysisIds.UnivariateOutliers, Function(input, options, cancellation) UnivariateOutliersApplicationService.Run(input, options, cancellation), AddressOf WrapOutliers),
+                New TypedAnalysisHandler(Of SpreadsheetRangeData, HomogeneityAnalysisOptions, AssumptionAnalysisResult)(
+                    AnalysisIds.HomogeneityOfVariance, Function(input, options, cancellation) HomogeneityApplicationService.Run(input, options, cancellation), AddressOf WrapHomogeneity),
+                New TypedAnalysisHandler(Of GroupedNumericData, HomogeneityAnalysisOptions, AssumptionAnalysisResult)(
+                    AnalysisIds.HomogeneityOfVariance, Function(input, options, cancellation) HomogeneityApplicationService.Run(input, options, cancellation), AddressOf WrapHomogeneity),
+                New TypedAnalysisHandler(Of SpreadsheetRangeData, SymmetryAnalysisOptions, AssumptionAnalysisResult)(
+                    AnalysisIds.Symmetry, Function(input, options, cancellation) SymmetryApplicationService.Run(input, options, cancellation), AddressOf WrapSymmetry),
+                New TypedAnalysisHandler(Of GroupedNumericData, SymmetryAnalysisOptions, AssumptionAnalysisResult)(
+                    AnalysisIds.Symmetry, Function(input, options, cancellation) SymmetryApplicationService.Run(input, options, cancellation), AddressOf WrapSymmetry)
             }
             ValidateRegistrations(AnalysisCatalog.All, handlers)
             Return Array.AsReadOnly(handlers)
@@ -251,6 +259,19 @@ Imports System.Threading
             Return New SpreadsheetAnalysisResult(SpreadsheetAnalysisKind.UnivariateOutliers,
                 detail.Tables.Select(Function(t) t.Model).ToList(), New Dictionary(Of String, Double)(StringComparer.Ordinal),
                 detail, detail.Warnings)
+        End Function
+
+        Private Shared Function WrapHomogeneity(detail As AssumptionAnalysisResult) As SpreadsheetAnalysisResult
+            Return WrapAssumption(detail, SpreadsheetAnalysisKind.HomogeneityOfVariance)
+        End Function
+
+        Private Shared Function WrapSymmetry(detail As AssumptionAnalysisResult) As SpreadsheetAnalysisResult
+            Return WrapAssumption(detail, SpreadsheetAnalysisKind.Symmetry)
+        End Function
+
+        Private Shared Function WrapAssumption(detail As AssumptionAnalysisResult, kind As SpreadsheetAnalysisKind) As SpreadsheetAnalysisResult
+            Return New SpreadsheetAnalysisResult(kind, detail.Tables.Select(Function(t) t.Model).ToList(),
+                New Dictionary(Of String, Double)(StringComparer.Ordinal), detail, detail.Warnings)
         End Function
 
         Private Shared Function WrapDescriptive(detail As DescriptiveStatisticsApplicationResult) As SpreadsheetAnalysisResult

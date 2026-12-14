@@ -1,6 +1,7 @@
 // One shared runtime, no workbook calls, no storage queue, no untrusted URLs.
 const actions = Object.freeze({ BeshAnova:'method.OneWayANOVA', BeshKruskal:'method.KruskalWallisTest', BeshDescriptive:'method.DescriptiveStatistics', BeshNormality:'method.NormalityTests',
-    BeshOutliers:'method.UnivariateOutliers', BeshAbout:'about', BeshHelp:'help', BeshSettings:'options', BeshLog:'diagnostics', BeshUnavailable:'export' });
+    BeshOutliers:'method.UnivariateOutliers', BeshHomogeneity:'method.HomogeneityOfVariance', BeshSymmetry:'method.Symmetry',
+    BeshAbout:'about', BeshHelp:'help', BeshSettings:'options', BeshLog:'diagnostics', BeshUnavailable:'export' });
 const allowed = new Set(['analysis', ...Object.values(actions)]);
 export function createCommandBridge(scope = globalThis, now = () => Date.now()) {
     let binding, pending, serial = 0, installed = false;

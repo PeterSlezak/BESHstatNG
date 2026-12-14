@@ -4,7 +4,7 @@ import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { readDocument, readPlot, readMcp, readDetrendedNormalPlot, readIntervals, readMetrics } from '../wwwroot/js/portableOutputContracts.mjs';
-import { readBox, readCochranPlot, readGrubbs, readKolmogorovSmirnovPlot, readHistogram, readCategoricalHistogram, readKaplanMeier, readSpcPanel, readCorrespondence, readComponents, readViolinConnections, readPairedDifferences, readFriedmanPlot } from '../wwwroot/js/portableStatisticalContracts.mjs';
+import { readBox, readCochranPlot, readGrubbs, readKolmogorovSmirnovPlot, readHistogram, readCategoricalHistogram, readKaplanMeier, readSpcPanel, readCorrespondence, readComponents, readViolinConnections, readPairedDifferences, readFriedmanPlot, readSymmetryPlot } from '../wwwroot/js/portableStatisticalContracts.mjs';
 
 const directory = fileURLToPath(new URL('./fixtures/typed-output/', import.meta.url));
 for (const name of readdirSync(directory).filter(n => n.endsWith('.json')).sort()) {
@@ -37,7 +37,7 @@ for (const name of readdirSync(directory).filter(n => n.endsWith('.json')).sort(
             assert.equal(result.available, root.plot.available);
             assert.equal(result.series.length, root.plot.series.length);
         } else {
-            const readers = { 'beshstat.plot.cochran': readCochranPlot, 'beshstat.plot.grubbs': readGrubbs,
+            const readers = { 'beshstat.plot.cochran': readCochranPlot, 'beshstat.plot.grubbs': readGrubbs, 'beshstat.plot.symmetry': readSymmetryPlot,
                 'beshstat.plot.ks': readKolmogorovSmirnovPlot, 'beshstat.plot.histogram': readHistogram,
                 'beshstat.plot.categorical-histogram': readCategoricalHistogram, 'beshstat.plot.kaplan-meier': readKaplanMeier,
                 'beshstat.plot.spc-panel': readSpcPanel, 'beshstat.result.intervals': readIntervals,
@@ -51,6 +51,185 @@ for (const name of readdirSync(directory).filter(n => n.endsWith('.json')).sort(
     });
 }
 const ksText = value => Buffer.from(value, 'utf16le').toString('base64');
+
+const symmetryFixture = name => readFileSync(directory + 'symmetry-' + name + '.json', 'utf8');
+const readUtf16 = value => Buffer.from(value, 'base64').toString('utf16le');
+function rejectSymmetryVariants(reader, original, variants) {
+    for (const [name, mutate] of variants) {
+        const root = JSON.parse(original);
+        mutate(root);
+        const changed = JSON.stringify(root);
+        const capture = process.env.BESH_SYMMETRY_JS_CAPTURE;
+        if (capture) {
+            mkdirSync(capture, { recursive: true });
+            writeFileSync(join(capture, name + '.json'), changed, 'utf8');
+        }
+        assert.throws(() => reader(changed), TypeError, name);
+    }
+}
+
+test('Symmetry snapshots bind upper and lower distances to the original gapped sources', () => {
+    const source = symmetryFixture('odd-partial-source');
+    const spec = readSymmetryPlot(source);
+    assert.equal(spec.median, 4);
+    assert.deepEqual(spec.observations, [20, 0, 10, 2, 4]);
+    assert.deepEqual(spec.sortedOrdinals, [1, 3, 4, 2, 0]);
+    assert.deepEqual(spec.sources.map(({ observationIndex, worksheetRow, worksheetColumn }) => [observationIndex, worksheetRow, worksheetColumn]),
+        [[0, 8, 2], [1, 9, 2], [4, 0, 2]]);
+    assert.equal(spec.plot.xTitle, 'Upper distance to median');
+    assert.equal(spec.plot.yTitle, 'Lower distance to median');
+    assert.deepEqual(spec.plot.series.map(series => [series.x, series.y, series.markers, series.connect]),
+        [[[16, 6], [4, 2], true, false], [[16, 0], [16, 0], false, true]]);
+    const nestedChange = action => root => {
+        const scatter = JSON.parse(readUtf16(root.plot.scatter));
+        action(scatter.plot);
+        root.plot.scatter = ksText(JSON.stringify(scatter));
+    };
+    rejectSymmetryVariants(readSymmetryPlot, source, [
+        ['duplicate-ordinal', root => { root.plot.ordinals[1] = root.plot.ordinals[0]; }],
+        ['out-of-range-ordinal', root => { root.plot.ordinals[1] = 77; }],
+        ['inconsistent-source-group', root => { root.plot.sources[0].group = 4; }],
+        ['inconsistent-source-selection', root => { root.plot.sources[0].selectedRow = 2; }],
+        ['inconsistent-source-range', root => { root.plot.sources[0].worksheetRow = 7; }],
+        ['invalid-source-uppercase-bits', root => { root.plot.median = '401A00000000000a'; }],
+        ['duplicate-known-source', root => {
+            root.plot.sources[1].selectedRow = root.plot.sources[0].selectedRow;
+            root.plot.sources[1].worksheetRow = root.plot.sources[0].worksheetRow;
+        }],
+        ['unknown-method', root => { root.plot.method = 'unsupported'; }],
+        ['wrong-median', root => { root.plot.median = '4020000000000000'; }],
+        ['axis-role-swap', nestedChange(plot => { [plot.xTitle, plot.yTitle] = [plot.yTitle, plot.xTitle]; })],
+        ['wrong-distance', nestedChange(plot => { plot.series[0].x[0] = '402E000000000000'; })],
+        ['wrong-diagonal', nestedChange(plot => { plot.series[1].x[1] = plot.series[1].y[1] = '3FF0000000000000'; })],
+        ['wrong-marker-role', nestedChange(plot => { plot.series[0].connect = true; })],
+        ['wrong-major-scale-identity', nestedChange(plot => { plot.xmajor = '3FF0000000000000'; })]
+    ]);
+});
+
+test('Symmetry reads constant and unavailable geometry without inventing identities', () => {
+    const constant = readSymmetryPlot(symmetryFixture('constant'));
+    assert.equal(constant.available, true);
+    assert.deepEqual(constant.plot.series[0].x, [0, 0]);
+    assert.deepEqual(constant.plot.series[0].y, [0, 0]);
+    const singleton = readSymmetryPlot(symmetryFixture('singleton'));
+    assert.equal(singleton.available, false);
+    assert.equal(singleton.median, null);
+    assert.deepEqual(singleton.plot.series, []);
+    assert.deepEqual(singleton.observations, [7]);
+    const unrepresentable = readSymmetryPlot(symmetryFixture('unrepresentable'));
+    assert.equal(unrepresentable.available, false);
+    assert.equal(unrepresentable.median, 0);
+    assert.deepEqual(unrepresentable.plot.series, []);
+    const signed = symmetryFixture('signed-zero');
+    const signedResult = readSymmetryPlot(signed);
+    assert.ok(Object.is(signedResult.observations[1], -0));
+    assert.deepEqual(signedResult.sortedOrdinals, [4, 1, 3, 2, 0]);
+    rejectSymmetryVariants(readSymmetryPlot, signed, [
+        ['same-value-ordinal-swap', root => { [root.plot.ordinals[1], root.plot.ordinals[2]] = [root.plot.ordinals[2], root.plot.ordinals[1]]; }]
+    ]);
+});
+
+test('Symmetry document checks the matching method and stable group in the primary table', () => {
+    const source = symmetryFixture('result-document');
+    const decoded = readDocument(source);
+    const plots = decoded.filter(artifact => artifact.kind === 'plot');
+    assert.equal(plots.length, 2);
+    assert.equal(plots[0].reference.data.symmetryPlot.available, true);
+    assert.equal(plots[1].reference.data.symmetryPlot.available, false);
+    assert.deepEqual(decoded[0].table.pvalueCells, [{ row: 2, column: 1 }, { row: 2, column: 2 }]);
+    const stored = plots[0].reference.data.symmetryPlot.inference;
+    assert.equal(stored.statisticBits, decoded[0].table.values[7].bits);
+    assert.equal(stored.probabilityBits, decoded[0].table.values[10].bits);
+    const defaultInference = plots[1].reference.data.symmetryPlot.inference;
+    assert.equal(defaultInference.statistic, 0);
+    assert.equal(defaultInference.probability, 1);
+    const root = JSON.parse(source);
+    const figure = root.artifacts.find(item => item.id === ksText('plot-symmetry-group-2'));
+    const withoutGeometry = structuredClone(root);
+    delete withoutGeometry.artifacts.find(item => item.id === figure.id).reference.data;
+    assert.equal(readDocument(JSON.stringify(withoutGeometry)).filter(item => item.kind === 'plot').length, 2);
+    rejectSymmetryVariants(readDocument, source, [
+        ['document-wrong-method', root => { root.artifacts[0].table.values[1].data = ksText('Miao-Gel-Gastwirth'); }],
+        ['document-group-label', root => { root.artifacts[0].table.values[4].data = ksText('Some other group'); }],
+        ['document-wrong-ordinal', root => { root.artifacts.find(item => item.kind === 'plot').id = ksText('plot-symmetry-group-3'); }],
+        ['document-outside-role', root => { root.artifacts.find(item => item.kind === 'plot').reference.key = ksText('some other reference'); }],
+        ['document-missing-result-table', root => { root.artifacts.splice(0, 1); }],
+        ['document-missing-group-reference', root => { root.artifacts = root.artifacts.filter(item => item.id !== figure.id); }],
+        ['document-symmetry-statistic', root => { root.artifacts[0].table.values[7].data = '3FE0000000000000'; }],
+        ['document-symmetry-probability', root => { root.artifacts[0].table.values[10].data = '3FE0000000000000'; }],
+        ['document-symmetry-pvalue-row', root => { root.artifacts[0].table.pvalueCells[0].row = 1; }],
+        ['document-symmetry-pvalue-removed', root => { root.artifacts[0].table.pvalueCells = []; }],
+        ['document-symmetry-missing-inference', root => {
+            const data = root.artifacts.find(item => item.kind === 'plot').reference.data;
+            const spec = JSON.parse(readUtf16(data.payload));
+            delete spec.plot.inference;
+            data.payload = ksText(JSON.stringify(spec));
+        }]
+    ]);
+    const tableOnly = structuredClone(root);
+    tableOnly.artifacts = tableOnly.artifacts.filter(item => item.kind !== 'plot');
+    tableOnly.version = 1;
+    const noPlot = JSON.stringify(tableOnly);
+    assert.ok(readDocument(noPlot).every(item => item.kind !== 'plot'));
+    rejectSymmetryVariants(readDocument, noPlot, [
+        ['table-only-symmetry-pvalue-column', root => { root.artifacts[0].table.pvalueCells[0].column = 2; }],
+        ['table-only-symmetry-probability-bound', root => { root.artifacts[0].table.values[10].data = '4000000000000000'; }],
+        ['table-only-symmetry-nonfinite', root => { root.artifacts[0].table.values[7].data = '7FF0000000000000'; }],
+        ['table-only-symmetry-zero-convention', root => { root.artifacts[0].table.values[11].data = '3FE0000000000000'; }]
+    ]);
+
+    const mixed = symmetryFixture('unavailable-result-document');
+    const unavailable = readDocument(mixed);
+    assert.equal(unavailable[0].table.values[7].kind, 'null');
+    assert.equal(unavailable[0].table.values[10].kind, 'null');
+    const inference = unavailable.find(item => item.kind === 'plot').reference.data.symmetryPlot.inference;
+    assert.equal(inference.statistic, null);
+    assert.equal(inference.probability, null);
+    assert.equal(unavailable[0].table.values[11].kind, 'double');
+    rejectSymmetryVariants(readDocument, mixed, [
+        ['unavailable-symmetry-forged-cell', root => { root.artifacts[0].table.values[7] = { kind: 'double', data: '0000000000000000' }; }]
+    ]);
+});
+
+
+test('Named Cochran document checks stored C, probability, group flags and p-value placement', () => {
+    const source = readFileSync(directory + 'homogeneity-cochran-office-current.json', 'utf8');
+    const decoded = readDocument(source);
+    const typed = decoded.find(artifact => artifact.id === 'plot-cochran').reference.data.cochranPlot.result;
+    const table = title => decoded.find(artifact => artifact.kind === 'table' && artifact.table.values[0]?.value === title).table;
+    const summaryTitle = 'Cochran C variance-outlier test', groupTitle = 'Cochran group [identity]';
+    assert.equal(table(summaryTitle).values[17].bits, typed.statisticBits);
+    assert.equal(table(summaryTitle).values[21].bits, typed.probabilityBits);
+    assert.deepEqual(table(summaryTitle).pvalueCells, [{ row: 10, column: 2 }]);
+    assert.equal(table(groupTitle).values[13].value, typed.groups[0].flagged);
+    const invalidAlpha = readDocument(readFileSync(directory + 'cochran-invalid-alpha-direct.json', 'utf8'));
+    const unavailable = invalidAlpha.find(artifact => artifact.id === 'plot-cochran').reference.data.cochranPlot.result;
+    assert.equal(unavailable.available, false);
+    assert.ok(Number.isNaN(unavailable.alpha));
+    const diagnosticTable = invalidAlpha[0].table;
+    assert.equal(diagnosticTable.values[15].bits, unavailable.alphaBits);
+    assert.equal(diagnosticTable.values[17].kind, 'null');
+    assert.equal(invalidAlpha.filter(artifact => artifact.kind === 'table').length, 1);
+    const groupTable = root => root.artifacts.find(artifact => artifact.table?.values[0]?.data === ksText(groupTitle)).table;
+    const summary = root => root.artifacts.find(artifact => artifact.table?.values[0]?.data === ksText(summaryTitle)).table;
+    const mutateStored = mutate => doc => {
+        const node = doc.artifacts.find(artifact => artifact.id === ksText('plot-cochran')).reference.data;
+        const payload = JSON.parse(readUtf16(node.payload));
+        mutate(payload.plot.result);
+        node.payload = ksText(JSON.stringify(payload));
+    };
+    const forgedBits = '3FC0000000000000';
+    rejectSymmetryVariants(readDocument, source, [
+        ['cochran-table-c', root => { summary(root).values[17].data = forgedBits; }],
+        ['cochran-table-p', root => { summary(root).values[21].data = forgedBits; }],
+        ['cochran-table-group-flag', root => { groupTable(root).values[13].data = typed.groups[0].flagged ? 'false' : 'true'; }],
+        ['cochran-table-p-role', root => { summary(root).pvalueCells = []; }],
+        ['cochran-stored-c', mutateStored(result => { result.statistic = forgedBits; })],
+        ['cochran-stored-p', mutateStored(result => { result.probability = forgedBits; })],
+        ['cochran-stored-group-flag', mutateStored(result => { result.groups[0].flagged = !typed.groups[0].flagged; })]
+    ]);
+});
+
 const outlierDocument = () => readFileSync(directory + 'outliers-grubbs-wide.json', 'utf8');
 
 test('Outlier producer document retains flag, ordinate, typed value and gapped physical source', () => {

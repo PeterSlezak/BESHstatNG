@@ -41,6 +41,8 @@ Partial Public NotInheritable Class PortableOutputCodec
         If document Is Nothing Then Throw New ArgumentNullException(NameOf(document))
         If document.Artifacts.Count > MaximumArtifacts Then Throw Invalid("Too many artifacts.")
         ValidateOutlierAnnotations(document)
+        ValidateSymmetryOutput(document)
+        ValidateCochranOutput(document)
         Dim outliers = SelectPortableOutlierWitness(document)
         Dim budget As New Budget(), artifacts As New List(Of WireArtifact)()
         For Each artifact In document.Artifacts
@@ -126,6 +128,8 @@ Partial Public NotInheritable Class PortableOutputCodec
         If wire.Version = 2 AndAlso Not artifacts.OfType(Of OutputPlotArtifact)().Any(Function(p) p.Data IsNot Nothing) Then Throw Invalid("Document version two requires typed plot data.")
         Dim document As New OutputDocument(artifacts, wire.OutlierAnnotations)
         ValidateOutlierAnnotations(document)
+        ValidateSymmetryOutput(document)
+        ValidateCochranOutput(document)
         Return document
         Catch ex As ArgumentException
             Throw New FormatException("Invalid portable output document.", ex)
@@ -171,6 +175,12 @@ Partial Public NotInheritable Class PortableOutputCodec
             Case "cochran"
                 Dim plot = ReadCochranPlot(payload)
                 If geometry <> "" OrElse plot.Available <> available OrElse plot.Diagnostic <> diagnostic Then Throw Invalid("Inconsistent Cochran geometry state.")
+            Case "symmetry"
+                Dim plot = ReadSymmetryPlot(payload)
+                If id <> "plot-symmetry-" & plot.GroupId OrElse geometry <> "" OrElse plot.Available <> available OrElse
+                    plot.Diagnostic <> diagnostic OrElse sources Is Nothing OrElse sources.Any() Then
+                    Throw Invalid("Inconsistent symmetry geometry, source map or group identity.")
+                End If
             Case "grubbs"
                 Dim spec = ReadGrubbs(payload)
                 Const prefix As String = "plot-grubbs-group-"

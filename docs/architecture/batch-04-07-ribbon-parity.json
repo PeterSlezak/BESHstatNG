@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "sources": {
     "ribbonSha256": "cc3bf8062eae48c388dcae6b2eb1592402689cfd5f211c44c0ded72112f16dcd",
-    "catalogSha256": "16f177fec8abd7352a5e7511cbbe5dda9a8d88f5498a242dbcb564ba253b30e3"
+    "catalogSha256": "84d2b4f3fd545ff9e12e4182f91ff53ab24127f5d427fd38a46e013343fc1c00"
   },
   "categories": [
     "Assumptions",
@@ -59,16 +59,16 @@
       "caption": "Homogeneity of Variance",
       "callback": "OnbtmHomogeneityVarPressed",
       "catalogKey": "HomogeneityOfVariance",
-      "analysisId": null,
+      "analysisId": "assumptions.homogeneity-of-variance",
       "kind": "method",
       "commandId": "method.HomogeneityOfVariance",
       "manifestId": "Besh.btm1_3HomogeneityVar",
       "officeGroup": "Besh.Analysis1",
-      "function": "BeshUnavailable",
+      "function": "BeshHomogeneity",
       "destination": "analysis",
-      "available": false,
-      "capability": "not-implemented",
-      "disposition": "disabled; no execution"
+      "available": true,
+      "capability": "registered-editor/ExcelApi1.17",
+      "disposition": "editor-only; explicit Run/Write"
     },
     {
       "windowsId": "btm1_4Symmetry",
@@ -76,16 +76,16 @@
       "caption": "Symmetry",
       "callback": "OnbtmSymmetryPressed",
       "catalogKey": "Symmetry",
-      "analysisId": null,
+      "analysisId": "assumptions.symmetry",
       "kind": "method",
       "commandId": "method.Symmetry",
       "manifestId": "Besh.btm1_4Symmetry",
       "officeGroup": "Besh.Analysis1",
-      "function": "BeshUnavailable",
+      "function": "BeshSymmetry",
       "destination": "analysis",
-      "available": false,
-      "capability": "not-implemented",
-      "disposition": "disabled; no execution"
+      "available": true,
+      "capability": "registered-editor/ExcelApi1.17",
+      "disposition": "editor-only; explicit Run/Write"
     },
     {
       "windowsId": "btm1_5Desc",

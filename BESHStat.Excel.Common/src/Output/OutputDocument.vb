@@ -252,6 +252,7 @@ Imports System.Globalization
                 index += 1
             Next
             Dim outlierWitness As PortableOutputCodec.OutlierWitness = Nothing
+            Dim verifySymmetry As Boolean = False
             If source.TypedDetail IsNot Nothing Then
                 Dim anova As OneWayAnovaApplicationResult = Nothing, kw As KruskalWallisApplicationResult = Nothing
                 Dim descriptive As DescriptiveStatisticsApplicationResult = Nothing
@@ -259,6 +260,7 @@ Imports System.Globalization
                 Dim mannWhitney As MannWhitneyApplicationResult = Nothing
                 Dim normality As NormalityAnalysisResult = Nothing
                 Dim outliers As UnivariateOutliersResult = Nothing
+                Dim varianceOrSymmetry As AssumptionAnalysisResult = Nothing
                 If source.TypedDetail.TryGet(anova) AndAlso anova.Supplements IsNot Nothing AndAlso (includePreparedPlots OrElse anova.Supplements.HasSupplementarySelections) Then
                     items.AddRange(anova.Supplements.PlotArtifacts)
                 ElseIf source.TypedDetail.TryGet(kw) AndAlso kw.Supplements IsNot Nothing AndAlso (includePreparedPlots OrElse kw.Supplements.HasSupplementarySelections) Then
@@ -274,11 +276,15 @@ Imports System.Globalization
                 ElseIf source.TypedDetail.TryGet(outliers) Then
                     items.AddRange(outliers.PlotArtifacts)
                     outlierWitness = PortableOutputCodec.CaptureOutlierWitness(outliers)
+                ElseIf source.TypedDetail.TryGet(varianceOrSymmetry) Then
+                    items.AddRange(varianceOrSymmetry.PlotArtifacts)
+                    verifySymmetry = TypeOf varianceOrSymmetry.Options Is SymmetryAnalysisOptions
                 End If
             End If
             If trailingArtifacts IsNot Nothing Then items.AddRange(trailingArtifacts)
             Dim document As New OutputDocument(items, outlierWitness)
             If outlierWitness IsNot Nothing Then PortableOutputCodec.ValidateOutlierAnnotations(document)
+            If verifySymmetry Then PortableOutputCodec.ValidateSymmetryOutput(document)
             If items.Exists(Function(a) TypeOf a Is OutputPlotArtifact AndAlso DirectCast(a, OutputPlotArtifact).Data IsNot Nothing) AndAlso
                source.TypedDetail IsNot Nothing Then
                 Dim anova As OneWayAnovaApplicationResult = Nothing, kw As KruskalWallisApplicationResult = Nothing
@@ -287,9 +293,11 @@ Imports System.Globalization
                 Dim mannWhitney As MannWhitneyApplicationResult = Nothing
                 Dim normality As NormalityAnalysisResult = Nothing
                 Dim outliers As UnivariateOutliersResult = Nothing
+                Dim varianceOrSymmetry As AssumptionAnalysisResult = Nothing
                 If source.TypedDetail.TryGet(anova) OrElse source.TypedDetail.TryGet(kw) OrElse source.TypedDetail.TryGet(descriptive) OrElse
                     source.TypedDetail.TryGet(unpaired) OrElse source.TypedDetail.TryGet(mannWhitney) OrElse
-                    source.TypedDetail.TryGet(normality) OrElse source.TypedDetail.TryGet(outliers) Then Return GroupedPlotTransportPolicy.Project(document)
+                    source.TypedDetail.TryGet(normality) OrElse source.TypedDetail.TryGet(outliers) OrElse
+                    source.TypedDetail.TryGet(varianceOrSymmetry) Then Return GroupedPlotTransportPolicy.Project(document)
             End If
             Return document
         End Function

@@ -7,14 +7,16 @@ Imports System.Linq
 Imports System.Text
 Imports System.Text.Json.Nodes
 
-' A finite prospective edge, separate from the immutable three-stage predecessor.
-' It authorizes exactly the descriptive enum addition, never an arbitrary refresh.
+' Finite prospective enum edges, separate from the immutable three-stage predecessor.
+' Every edge keeps a pinned predecessor and successor.
 Friend NotInheritable Class GroupedAnalysisSourceSuccessor
     Friend Const ManifestPath As String = "BESHStat.Excel.Common.Tests/TestData/SourceProvenance/GroupedAnalysis/descriptive-successor.v1.json"
     Friend Const ManifestHash As String = "f7bcec43a5238bb091e9c37b46c95969e3682451c0c73215c89cec4ace7c0a43"
     Friend Const SnapshotPath As String = "BESHStat.Excel.Common.Tests/TestData/SourceProvenance/GroupedAnalysis/SpreadsheetAnalysisContracts.descriptive-successor.txt"
     Friend Const PredecessorHash As String = "1a325a04adf72d1909429e23806b9d7b9d4096e82128e6ede1a7b3f147437edf"
     Friend Const SuccessorHash As String = "5d358a2ad7c16b6cbc8b1b472dbe72fd0ff61f2e82d9efe1607e53e39e4cbbb3"
+    Private Const OutlierSuccessorHash As String = "98f8e9ac274719fc0a35a02ae65470f3908fe65b2292e4a677afdfdbaca026e4"
+    Private Const VarianceSymmetrySuccessorHash As String = "b779f1e7e940089584e1e330fb4448f3a4cac8fdd1cddee2fe1b97ed6c26ea57"
     Friend Shared Function ReadManifest() As Byte()
         Return File.ReadAllBytes(Path.Combine(SpreadsheetTableReferenceFixture.SourceRoot(), ManifestPath))
     End Function
@@ -25,15 +27,32 @@ Friend NotInheritable Class GroupedAnalysisSourceSuccessor
             Require(predecessor IsNot Nothing AndAlso predecessor.SequenceEqual(historical(relative)), "Untouched source must retain its exact corrected stage")
             Return predecessor
         End If
-        Return AppendOutlierEnum(AppendNormalityEnum(MannWhitneySourceSuccessor.Resolve(relative,
-            UnpairedAnalysisSourceSuccessor.Resolve(relative, ValidateRegistry(ReadManifest(), AddressOf GroupedAnalysisSourceLineage.ReadSnapshot, predecessor)))))
+        Dim descriptive = ValidateRegistry(ReadManifest(), AddressOf GroupedAnalysisSourceLineage.ReadSnapshot, predecessor)
+        Dim unpaired = UnpairedAnalysisSourceSuccessor.Resolve(relative, descriptive)
+        Dim mannWhitney = MannWhitneySourceSuccessor.Resolve(relative, unpaired)
+        Dim normality = AppendNormalityEnum(mannWhitney)
+        Return AppendVarianceSymmetryEnums(AppendOutlierEnum(normality))
     End Function
+    Friend Shared Function AppendVarianceSymmetryEnums(predecessor As Byte()) As Byte()
+        Require(predecessor IsNot Nothing AndAlso Hash(predecessor) = OutlierSuccessorHash,
+                "Retain exact Univariate Outliers predecessor")
+        Const lastMember As String = vbLf & "        UnivariateOutliers = 7" & vbLf
+        Const enumTail As String = lastMember & "    End Enum" & vbLf
+        Const additions As String = "        HomogeneityOfVariance = 8" & vbLf & "        Symmetry = 9" & vbLf
+        Dim prior = Encoding.UTF8.GetString(predecessor)
+        Dim offset = prior.IndexOf(enumTail, StringComparison.Ordinal)
+        Require(offset >= 0 AndAlso offset = prior.LastIndexOf(enumTail, StringComparison.Ordinal), "Exact spreadsheet analysis enum boundary")
+        Dim successor = Encoding.UTF8.GetBytes(prior.Insert(offset + lastMember.Length, additions))
+        Require(Hash(successor) = VarianceSymmetrySuccessorHash, "Exact homogeneity and symmetry enum-only successor")
+        Return successor
+    End Function
+
     Friend Shared Function AppendOutlierEnum(predecessor As Byte()) As Byte()
         Require(predecessor IsNot Nothing AndAlso Hash(predecessor) = "c2304887a8ba58a10acc2b6d22faf54dd570811ee6b43a604782ff252a7f7204",
                 "Retain exact Normality predecessor")
         Dim prior = Encoding.UTF8.GetString(predecessor)
         Dim successor = Encoding.UTF8.GetBytes(prior.Replace("NormalityTests = 6", "NormalityTests = 6" & vbLf & "        UnivariateOutliers = 7"))
-        Require(Hash(successor) = "98f8e9ac274719fc0a35a02ae65470f3908fe65b2292e4a677afdfdbaca026e4",
+        Require(Hash(successor) = OutlierSuccessorHash,
                 "Exact Univariate Outliers enum-only successor")
         Return successor
     End Function

@@ -17,5 +17,7 @@ Option Strict On
         Public Const MannWhitney As String = "nonparametric.mann-whitney"
         Public Const NormalityTests As String = "assumptions.normality-tests"
         Public Const UnivariateOutliers As String = "assumptions.univariate-outliers"
+        Public Const HomogeneityOfVariance As String = "assumptions.homogeneity-of-variance"
+        Public Const Symmetry As String = "assumptions.symmetry"
 
     End Class

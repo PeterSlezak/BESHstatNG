@@ -19,6 +19,7 @@ Public Class PortableFixtureReaderTests
             Case "beshstat.plot.normal-detrended" : Return PortableOutputCodec.WriteDetrendedNormalPlot(PortableOutputCodec.ReadDetrendedNormalPlot(json))
             Case "beshstat.plot.ks" : Return PortableOutputCodec.WriteKolmogorovSmirnovPlot(PortableOutputCodec.ReadKolmogorovSmirnovPlot(json))
             Case "beshstat.plot.grubbs" : Return PortableOutputCodec.WriteGrubbs(PortableOutputCodec.ReadGrubbs(json))
+            Case "beshstat.plot.symmetry" : Return PortableOutputCodec.WriteSymmetryPlot(PortableOutputCodec.ReadSymmetryPlot(json))
             Case "beshstat.plot.cochran" : Return PortableOutputCodec.WriteCochranPlot(PortableOutputCodec.ReadCochranPlot(json))
             Case "beshstat.plot.histogram" : Return PortableOutputCodec.WriteHistogram(PortableOutputCodec.ReadHistogram(json))
             Case "beshstat.plot.categorical-histogram" : Return PortableOutputCodec.WriteCategoricalHistogram(PortableOutputCodec.ReadCategoricalHistogram(json))

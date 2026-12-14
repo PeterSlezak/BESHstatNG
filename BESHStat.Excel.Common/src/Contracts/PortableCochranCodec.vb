@@ -86,6 +86,52 @@ Partial Public NotInheritable Class PortableOutputCodec
         End Try
     End Function
 
+    ''' <summary>Bind the named prepared report to its stored Cochran result without recalibration.</summary>
+    Private Shared Sub ValidateCochranOutput(document As OutputDocument)
+        Dim ranked = document.Artifacts.OfType(Of OutputPlotArtifact)().Where(
+            Function(plot) (plot.Id = "plot-cochran" OrElse plot.ReferenceKey = "cochran-variance") AndAlso
+                plot.Data IsNot Nothing AndAlso plot.Data.TransportAvailable AndAlso plot.Data.Kind = "cochran").ToArray()
+        If ranked.Length = 0 Then Return
+        If ranked.Length <> 1 OrElse ranked(0).Id <> "plot-cochran" OrElse ranked(0).ReferenceKey <> "cochran-variance" Then
+            Throw Invalid("Invalid Cochran report plot identity.")
+        End If
+        Dim result = ranked(0).Data.CochranPlot.Source
+        If result Is Nothing Then Throw Invalid("Missing stored Cochran report result.")
+        Dim reports = document.Artifacts.OfType(Of OutputTableArtifact)().Select(Function(artifact) artifact.Model).ToArray()
+        Dim storedReport = New CochranCPrepared(result).Tables
+        For Each table In storedReport
+            Dim expected = table.ToArtifact(0).Model
+            Dim title = expected.Values(0, 0)
+            Dim matches = reports.Where(Function(model) model.RowCount > 0 AndAlso model.ColumnCount > 0 AndAlso
+                Object.Equals(model.Values(0, 0), title)).ToArray()
+            If matches.Length <> 1 Then Throw Invalid("Missing or repeated table for the stored Cochran result.")
+            Dim actual = matches(0)
+            If actual.RowCount <> expected.RowCount OrElse actual.ColumnCount <> expected.ColumnCount OrElse
+                actual.TitleRows <> expected.TitleRows OrElse actual.HeaderTopRows <> expected.HeaderTopRows OrElse
+                actual.HeaderLeftColumns <> expected.HeaderLeftColumns OrElse actual.FooterRows <> expected.FooterRows OrElse
+                actual.IsResultTable <> expected.IsResultTable OrElse Not actual.PvalueColumns.SequenceEqual(expected.PvalueColumns) OrElse
+                Not actual.PvalueCells.SequenceEqual(expected.PvalueCells) Then
+                Throw Invalid("Cochran report layout or p-value role disagrees with the stored result.")
+            End If
+            For r = 0 To expected.RowCount - expected.FooterRows - 1
+                For c = 0 To expected.ColumnCount - 1
+                    Dim wanted = expected.Values(r, c), supplied = actual.Values(r, c)
+                    Dim equal As Boolean
+                    If TypeOf wanted Is Double Then
+                        equal = TypeOf supplied Is Double AndAlso DoubleBits(CDbl(supplied)) = DoubleBits(CDbl(wanted))
+                    Else
+                        equal = Object.Equals(supplied, wanted)
+                    End If
+                    If Not equal Then Throw Invalid("Cochran table value or flag disagrees with the stored result.")
+                Next
+            Next
+        Next
+        If Not result.Available AndAlso reports.Any(Function(model) model.RowCount > 0 AndAlso model.ColumnCount > 0 AndAlso
+            Object.Equals(model.Values(0, 0), "Cochran group [identity]")) Then
+            Throw Invalid("Unavailable Cochran inference cannot supply a group flags table.")
+        End If
+    End Sub
+
     Private Shared Sub ValidateCochranPlot(plot As CochranVarianceSpec)
         If plot.Source IsNot Nothing AndAlso plot.Source.Available Then
             Dim s = plot.Source

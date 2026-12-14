@@ -315,9 +315,10 @@ methods:
   categories:
   - Graphics
 - key: HomogeneityOfVariance
+  analysisId: assumptions.homogeneity-of-variance
   title: Homogeneity of Variance
   slug: homogeneity-of-variance
-  short: "**Includes:** Fligner–Killeen, Levene (Brown–Forsythe/median), Squared Ranks, Bartlett.  \nTest whether multiple groups have similar variances, which is an important assumption for many parametric comparisons. Optional Cochran C variance outlier (off by default): equal replication, upper-tail p bound and automatic marker-only variance chart with descriptive overall variance and separate critical threshold."
+  short: "**Includes:** Fligner–Killeen, median Levene (Brown–Forsythe), Squared Ranks, and Bartlett. Optional equal-replication Cochran C uses the global alpha and reports its upper-tail calibration. The Office development editor writes consented grouped reports and exposes passive box and Cochran geometry."
   ribbonIds:
   - btm1_3HomogeneityVar
   onActions:
@@ -865,9 +866,10 @@ methods:
   categories:
   - Nonparametric
 - key: Symmetry
+  analysisId: assumptions.symmetry
   title: Symmetry
   slug: symmetry
-  short: "**Includes:** Miao–Gel–Gastwirth test, Cabilio–Masaro test, Asymmetry plot (optional).  \nEvaluate whether a distribution is symmetric around its center and visualize asymmetry when needed."
+  short: "**Includes:** Miao–Gel–Gastwirth or Cabilio–Masaro per-group asymptotic tests. The Office development editor writes consented grouped reports and exposes optional paired-tail distances with a descriptive equality line."
   ribbonIds:
   - btm1_4Symmetry
   onActions:

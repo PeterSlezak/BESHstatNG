@@ -391,9 +391,11 @@ Useful links:
 
 ## Project status
 
-The **Windows Excel-DNA add-in remains the supported and distributed product**. Core/Common and the Office.js/Blazor host are the actively developed cross-platform path. The owner accepted and integrated 05.09, including the Normality Tests editor. The owner authorized 05.10 (Outlier tests and flagged-row annotations) for implementation and separate review. The Cox PH enhancement (07.11) remains planned with independent statistical verification.
+The **Windows Excel-DNA add-in remains the supported and distributed product**. Core/Common and the Office.js/Blazor host are the actively developed cross-platform path. The owner accepted 05.10, which is integrated in main. The owner authorized 05.11 (Variance, homogeneity and symmetry workflows) for implementation and separate review. The Cox PH enhancement (07.11) remains planned with independent statistical verification.
 
-The 05.10 correction candidate makes Grubbs and two-sided Rosner generalized ESD available in the Office development editor with consented reports that retain source-row identities. The shared Rosner correction can change Windows and worksheet-function results. [Univariate Outliers](BESHStatNG_Help_MkDocs/docs/methods/univariate-outliers.md)
+The 05.10 Outliers editor provides Grubbs and two-sided Rosner generalized ESD with consented reports that retain source-row identities. The shared Rosner correction can change Windows and worksheet-function results. [Univariate Outliers](BESHStatNG_Help_MkDocs/docs/methods/univariate-outliers.md)
+
+The 05.11 candidate adds consented Office table workflows for [Homogeneity of Variance](BESHStatNG_Help_MkDocs/docs/methods/homogeneity-of-variance.md) and [Symmetry](BESHStatNG_Help_MkDocs/docs/methods/symmetry.md), with passive geometry and the existing grouped input policies.
 
 See the [development roadmap](planning/BESHStatNG_CrossPlatform_MasterPlan.md) and [verification status](#validation-and-numerical-checking). Published Windows release information is in [What's New](https://beshstat.eu/beshstatng/help/latest/whats-new/) and [Releases](https://github.com/PeterSlezak/BESHstatNG/releases).
 

@@ -1,0 +1,23 @@
+@implements IAnalysisOptionEditor<SymmetryOptionDraft>
+@implements IDisposable
+@inject OfficeStrings Text
+@using BESHStatNG.Excel.Common
+
+<fieldset>
+    <legend>@Text["Symmetry"]</legend>
+    <label for="symmetry-method">@Text["SymmetryMethod"]</label>
+    <select id="symmetry-method" @bind="Draft.Method">
+        <option value="@AssumptionSymmetryMethod.MiaoGelGastwirth">@Text["SymmetryMgg"]</option>
+        <option value="@AssumptionSymmetryMethod.CabilioMasaro">@Text["SymmetryCm"]</option>
+    </select>
+    @if (!Draft.IsValid) { <p role="alert">@Text["SymmetryInvalid"]</p> }
+    <BooleanOption Id="symmetry-descriptive" Label="@Text["IncludeDescriptive"]" @bind-Value="Draft.IncludeDescriptive" />
+    <BooleanOption Id="symmetry-plot" Label="@Text["IncludeSymmetryPlot"]" @bind-Value="Draft.IncludeSymmetryPlot" />
+</fieldset>
+
+@code {
+    [Parameter, EditorRequired] public SymmetryOptionDraft Draft { get; set; } = default!;
+    protected override void OnInitialized() { Text.Changed += Refresh; Draft.Changed += Refresh; }
+    private void Refresh() => _ = InvokeAsync(StateHasChanged);
+    public void Dispose() { Text.Changed -= Refresh; Draft.Changed -= Refresh; }
+}

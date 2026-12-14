@@ -267,10 +267,15 @@ Imports System.Threading
             If Not (effectiveAlpha > 0.0R AndAlso effectiveAlpha < 1.0R) Then Throw New ArgumentOutOfRangeException(NameOf(effectiveAlpha))
             Return BuildWithPreparedBox(input, options, cancellation, AddressOf CochranCPrepared.Prepare, input, effectiveAlpha)
         End Function
+        Friend Shared Function BuildPortableVarianceOrSymmetry(input As AssumptionReportInput, options As AssumptionReportOptions,
+                                                                cancellation As CancellationToken) As AssumptionReportResult
+            Return BuildWithPreparedBox(input, options, cancellation, AddressOf CochranCPrepared.Prepare, input, Nothing, True)
+        End Function
         Private Shared Function BuildWithPreparedBox(input As AssumptionReportInput, options As AssumptionReportOptions,
                                                       cancellation As CancellationToken,
                                                       prepareCochran As Func(Of AssumptionReportInput, CochranCOptions, Double, CancellationToken, CochranCPrepared),
-                                                      originalBoxInput As AssumptionReportInput, portableOutlierAlpha As Double?) As AssumptionReportResult
+                                                      originalBoxInput As AssumptionReportInput, portableOutlierAlpha As Double?,
+                                                      Optional portableInference As Boolean = False) As AssumptionReportResult
             Dim tables As New List(Of AssumptionTableSpecification)
             Dim issues As New List(Of SpreadsheetValidationIssue)
             Dim stages As New List(Of AssumptionOutputStage)
@@ -306,12 +311,14 @@ Imports System.Threading
                     Case AssumptionReportKind.Outliers
                         tables.Add(Outliers(groups, names, options, issues, cancellation, grubbs, rosner, input.Sources, portableOutlierAlpha))
                     Case AssumptionReportKind.Homogeneity
-                        If options.Homogeneity <> HomogeneityMethods.None Then tables.Add(Homogeneity(groups, options.Homogeneity))
+                        If options.Homogeneity <> HomogeneityMethods.None Then
+                            tables.Add(Homogeneity(groups, options.Homogeneity, cancellation, If(portableInference, issues, Nothing)))
+                        End If
                         If cochranC IsNot Nothing Then tables.AddRange(cochranC.Tables)
                     Case AssumptionReportKind.Descriptive
                         tables.Add(Descriptive(groups, names, options.Statistics, cancellation, originalBoxInput, options.IncludeBoxSummary, box))
                     Case AssumptionReportKind.Symmetry
-                        tables.Add(Symmetry(groups, names, options.Symmetry, cancellation))
+                        tables.Add(Symmetry(groups, names, options.Symmetry, cancellation, If(portableInference, issues, Nothing)))
                 End Select
                 If tables.Count > 0 Then stages.Add(AssumptionOutputStage.PrimaryTable)
                 If options.IncludeDescriptive AndAlso options.Kind <> AssumptionReportKind.Descriptive Then
@@ -588,25 +595,52 @@ Imports System.Threading
             Return summaries
         End Function
 
-        Private Shared Function Homogeneity(groups As Double()(), selected As HomogeneityMethods) As AssumptionTableSpecification
+        Private Shared Function Homogeneity(groups As Double()(), selected As HomogeneityMethods, token As CancellationToken,
+                                            portableIssues As List(Of SpreadsheetValidationIssue)) As AssumptionTableSpecification
             Dim body As Object(,) = Nothing
             For Each method In {HomogeneityMethods.FlignerKilleen, HomogeneityMethods.LeveneMedian, HomogeneityMethods.SquaredRanks, HomogeneityMethods.Bartlett}
                 If (selected And method) = 0 Then Continue For
-                Dim result As TestResult, label As String
+                token.ThrowIfCancellationRequested()
+                Dim calculate As Func(Of Double()(), TestResult), label As String
                 Select Case method
                     Case HomogeneityMethods.FlignerKilleen
-                        result = Global.BESHStatNG.Core.assumptions.FlignerKilleenTEST(groups) : label = "Fligner-Killeen"
+                        calculate = AddressOf Global.BESHStatNG.Core.assumptions.FlignerKilleenTEST : label = "Fligner-Killeen"
                     Case HomogeneityMethods.LeveneMedian
-                        result = Global.BESHStatNG.Core.assumptions.LeveneTEST(groups, True) : label = "Levene"
+                        calculate = Function(samples) Global.BESHStatNG.Core.assumptions.LeveneTEST(samples, True) : label = "Levene"
                     Case HomogeneityMethods.SquaredRanks
-                        result = Global.BESHStatNG.Core.assumptions.SquaredRanksTestVARIANCE(groups) : label = "Squared Ranks"
+                        calculate = AddressOf Global.BESHStatNG.Core.assumptions.SquaredRanksTestVARIANCE : label = "Squared Ranks"
                     Case Else
-                        result = Global.BESHStatNG.Core.assumptions.BartlettTEST(groups) : label = "Bartlett"
+                        calculate = AddressOf Global.BESHStatNG.Core.assumptions.BartlettTEST : label = "Bartlett"
                 End Select
-                Dim block As Object(,) = {{label, ""}, {"Test statistics", result.TestStatistics1}, {"P-value", result.Pvalue}}
+                Dim statistic As Object = Nothing, probability As Object = Nothing
+                If portableIssues Is Nothing Then
+                    Dim legacy = calculate(groups)
+                    statistic = legacy.TestStatistics1
+                    probability = legacy.Pvalue
+                Else
+                    Dim reason As String = Nothing
+                    If groups.Length < 2 Then
+                        reason = "At least two independent groups are required."
+                    ElseIf method = HomogeneityMethods.Bartlett AndAlso groups.Any(Function(g) g.Length < 2 OrElse g.All(Function(x) x = g(0))) Then
+                        reason = "Bartlett requires at least two observations and positive variance in each group."
+                    ElseIf method = HomogeneityMethods.LeveneMedian AndAlso groups.All(Function(g) g.Length = 1) Then
+                        reason = "Levene requires residual degrees of freedom."
+                    End If
+                    Dim result As TestResult = Nothing
+                    If reason Is Nothing Then
+                        Try
+                            result = calculate(groups)
+                        Catch ex As ArithmeticException
+                            reason = "The calculation exceeded representable numerical limits."
+                        End Try
+                    End If
+                    ProjectInference(result, reason, label, "options." & method.ToString(), portableIssues, statistic, probability)
+                End If
+                Dim block As Object(,) = {{label, ""}, {"Test statistics", statistic}, {"P-value", probability}}
                 body = If(body Is Nothing, block, Global.BESHStatNG.Core.DataManagement.ArrayUtilities.HorizontalStackArrays(body, block))
             Next
             Dim pvalues As New List(Of ResultTableCellAddress)
+            'The established array helper appends each 3-by-2 block below the preceding block.
             For row = 3 To body.GetLength(0) Step 3
                 pvalues.Add(New ResultTableCellAddress(row, 2))
             Next
@@ -695,21 +729,54 @@ Imports System.Threading
             End Select
         End Sub
 
-        Private Shared Function Symmetry(groups As Double()(), names As String(), method As AssumptionSymmetryMethod, token As CancellationToken) As AssumptionTableSpecification
+        Private Shared Function Symmetry(groups As Double()(), names As String(), method As AssumptionSymmetryMethod, token As CancellationToken,
+                                         portableIssues As List(Of SpreadsheetValidationIssue)) As AssumptionTableSpecification
             Dim label = If(method = AssumptionSymmetryMethod.MiaoGelGastwirth, "Miao-Gel-Gastwirth", "Cabilio-Masaro")
             Dim body(1, groups.Length - 1) As Object
             Dim pvalues As New List(Of ResultTableCellAddress)
             For g = 0 To groups.Length - 1
                 token.ThrowIfCancellationRequested()
-                Dim result = Global.BESHStatNG.Core.assumptions.SymmetryTest(groups(g), label)
-                body(0, g) = result.TestStatistics1
-                body(1, g) = result.Pvalue
+                If portableIssues Is Nothing Then
+                    Dim legacy = Global.BESHStatNG.Core.assumptions.SymmetryTest(groups(g), label)
+                    body(0, g) = legacy.TestStatistics1
+                    body(1, g) = legacy.Pvalue
+                Else
+                    Dim sample = groups(g)
+                    Dim result As TestResult = Nothing
+                    Dim reason As String = Nothing
+                    Try
+                        result = Global.BESHStatNG.Core.assumptions.SymmetryTest(sample, label)
+                    Catch ex As ArithmeticException
+                        reason = "The calculation exceeded representable numerical limits."
+                    End Try
+                    Dim field = "groups[" & g.ToString(Globalization.CultureInfo.InvariantCulture) & "]"
+                    ProjectInference(result, reason, names(g), field, portableIssues, body(0, g), body(1, g))
+                    If TypeOf body(0, g) Is Double AndAlso sample.All(Function(value) value = sample(0)) Then
+                        Issue(portableIssues, "ASSUMPTION_SYMMETRY_ZERO_DISPERSION", SpreadsheetValidationSeverity.Warning,
+                              names(g) & ": the legacy zero-dispersion convention reports statistic 0 and p-value 1.", field)
+                    End If
+                End If
                 pvalues.Add(New ResultTableCellAddress(2, g + 1))
             Next
             Dim first(names.Length - 1) As String
             first(0) = label
             Return New AssumptionTableSpecification(body, {first, names}, left:={"Asymetry test", "Test Statistic", "Two-sided P-value"}, pvalues:=pvalues)
         End Function
+
+        Private Shared Sub ProjectInference(result As TestResult, reason As String, label As String, field As String,
+                                            issues As List(Of SpreadsheetValidationIssue), ByRef statistic As Object, ByRef probability As Object)
+            If reason Is Nothing AndAlso result IsNot Nothing AndAlso
+               Not Double.IsNaN(result.TestStatistics1) AndAlso Not Double.IsInfinity(result.TestStatistics1) AndAlso
+               result.Pvalue >= 0.0R AndAlso result.Pvalue <= 1.0R Then
+                statistic = result.TestStatistics1
+                probability = result.Pvalue
+                Return
+            End If
+            Dim message = If(reason, "The statistic or probability is undefined for the admitted observations.")
+            Issue(issues, "ASSUMPTION_INFERENCE_UNAVAILABLE", SpreadsheetValidationSeverity.Warning, label & ": " & message, field)
+            statistic = Nothing
+            probability = Nothing
+        End Sub
 
         ''' <summary>Maps already computed host box statistics; no Tukey/plot calculations or rendering.</summary>
         Public Shared Function BoxSummary(names As String(), q1 As Double(), medians As Double(), q3 As Double(), small As Long(), big As Long()) As AssumptionTableSpecification

@@ -1,7 +1,7 @@
 // Opt-in data reader. This module does not register commands or load a host/runtime.
 // Passive ESM imports share the existing statistical decoders. Their reverse
 // imports use function bindings only; no decoder runs during module loading.
-import { readBox, readCochranPlot, readGrubbs, readKolmogorovSmirnovPlot } from './portableStatisticalContracts.mjs';
+import { readBox, readCochranPlot, readGrubbs, readKolmogorovSmirnovPlot, readSymmetryPlot } from './portableStatisticalContracts.mjs';
 import { validateOutlierAnnotations } from './portableOutlierAnnotations.mjs';
 const limit = 8388608;
 // Raw numeric spelling belongs to its parsed container, not to the rounded Number.
@@ -204,6 +204,12 @@ export function readDocument(json) {
                     data.cochranPlot = readCochranPlot(data.payload);
                     requireValue(data.geometryPayload === '' && data.cochranPlot.available === data.available
                         && data.cochranPlot.diagnostic === data.diagnostic, 'Inconsistent Cochran geometry state');
+                } else if (data.kind === 'symmetry') {
+                    data.symmetryPlot = readSymmetryPlot(data.payload);
+                    const symmetry = data.symmetryPlot;
+                    requireValue(id === 'plot-symmetry-' + symmetry.groupId && data.geometryPayload === ''
+                        && symmetry.available === data.available && symmetry.diagnostic === data.diagnostic && raw.sources.length === 0,
+                    'Inconsistent symmetry geometry, source map or group identity');
                 } else if (data.kind === 'grubbs') {
                     data.grubbsPlot = readGrubbs(data.payload);
                     const prefix = 'plot-grubbs-group-';
@@ -247,8 +253,136 @@ export function readDocument(json) {
     });
     requireValue(root.version !== 2 || typedPlots > 0, 'Document version two requires typed plot data');
     validateOutlierAnnotations(artifacts, root.outlierAnnotations);
+    validateSymmetryOutput(artifacts);
+    validateCochranOutput(artifacts);
     return artifacts;
 }
+
+function validateSymmetryOutput(artifacts) {
+    const plots = artifacts.filter(artifact => artifact.kind === 'plot' && (artifact.id.startsWith('plot-symmetry-')
+        || artifact.reference.key === 'symmetry' || artifact.reference.data?.kind === 'symmetry'));
+    const table = artifacts.find(artifact => artifact.id === 'table-0' && artifact.kind === 'table')?.table;
+    if (!table || table.rows < 2 || table.columns < 2) {
+        requireValue(plots.length === 0, 'Missing primary symmetry result table');
+        return;
+    }
+    const matchesText = (index, expected) => table.values[index]?.kind === 'string' && table.values[index].value === expected;
+    const caption = table.values[1].kind === 'string' ? table.values[1].value : null;
+    const namedMethod = ['Miao-Gel-Gastwirth', 'Cabilio-Masaro'].includes(caption);
+    if (plots.length === 0 && !namedMethod && !matchesText(table.columns, 'Asymetry test')) return;
+    const groupCount = table.columns - 1;
+    requireValue(table.rows === 4 && table.titleRows === 0 && table.footerRows === 0 && table.isResultTable
+        && table.headerTopRows === 2 && table.headerLeftColumns === 1 && namedMethod
+        && matchesText(table.columns, 'Asymetry test') && matchesText(2 * table.columns, 'Test Statistic')
+        && matchesText(3 * table.columns, 'Two-sided P-value') && table.pvalueColumns.length === 0
+        && table.pvalueCells.length === groupCount, 'Invalid symmetry result table or p-value roles');
+    requireValue(plots.length === 0 || plots.length === groupCount,
+        'The symmetry report must retain one plot reference for each admitted group');
+    const warnings = new Map();
+    for (const artifact of artifacts) {
+        const warning = artifact.diagnostic;
+        if (warning?.severity !== 1) continue;
+        if (!warnings.has(warning.fieldPath)) warnings.set(warning.fieldPath, new Set());
+        warnings.get(warning.fieldPath).add(warning.code);
+    }
+    const results = [];
+    for (let group = 0; group < groupCount; group++) {
+        const { row, column } = table.pvalueCells[group];
+        requireValue(row === 2 && column === group + 1 && table.values[table.columns + column].kind === 'string',
+            'Invalid symmetry group heading or p-value role');
+        const statistic = table.values[2 * table.columns + column], probability = table.values[3 * table.columns + column];
+        const unavailable = statistic.kind === 'null' && probability.kind === 'null';
+        requireValue(unavailable || (statistic.kind === 'double' && Number.isFinite(statistic.value)
+            && probability.kind === 'double' && Number.isFinite(probability.value)
+            && probability.value >= 0 && probability.value <= 1), 'Invalid symmetry inference cell types or domain');
+        const status = warnings.get('groups[' + group + ']');
+        requireValue(unavailable === (status?.has('ASSUMPTION_INFERENCE_UNAVAILABLE') ?? false),
+            'Symmetry unavailable cells and their diagnostic disagree');
+        if (status?.has('ASSUMPTION_SYMMETRY_ZERO_DISPERSION')) {
+            requireValue(!unavailable && statistic.bits === '0000000000000000' && probability.value === 1,
+                'The symmetry zero-dispersion convention requires statistic zero and probability one');
+        }
+        results.push({ statisticBits: unavailable ? null : statistic.bits, probabilityBits: unavailable ? null : probability.bits });
+    }
+    for (const artifact of plots) {
+        const prefix = 'plot-symmetry-group-';
+        const ordinal = Number(artifact.id.slice(prefix.length));
+        requireValue(Number.isInteger(ordinal) && ordinal > 0 && ordinal <= groupCount && artifact.id === prefix + ordinal
+            && artifact.reference.key === 'symmetry' && matchesText(table.columns + ordinal, artifact.caption),
+        'Invalid symmetry plot reference group identity');
+        if (!artifact.reference.data) continue;
+        const spec = artifact.reference.data.symmetryPlot;
+        requireValue(spec && spec.groupIndex === ordinal - 1, 'Invalid stored symmetry plot group identity');
+        const method = spec.method === 'miao-gel-gastwirth' ? 'Miao-Gel-Gastwirth' : 'Cabilio-Masaro';
+        requireValue(artifact.reference.key === 'symmetry' && artifact.caption === spec.groupLabel
+            && spec.groupIndex < groupCount && caption === method
+            && matchesText(table.columns + 1 + spec.groupIndex, spec.groupLabel),
+        'Symmetry plot method or group disagrees with the primary result table');
+        const stored = spec.inference, actual = results[spec.groupIndex];
+        requireValue(stored && stored.statisticBits === actual.statisticBits && stored.probabilityBits === actual.probabilityBits,
+            'Missing or inconsistent stored symmetry group inference');
+    }
+}
+
+function validateCochranOutput(artifacts) {
+    const ranked = artifacts.filter(artifact => artifact.reference?.data?.cochranPlot
+        && (artifact.id === 'plot-cochran' || artifact.reference.key === 'cochran-variance'));
+    if (ranked.length === 0) return;
+    requireValue(ranked.length === 1 && ranked[0].id === 'plot-cochran' && ranked[0].reference.key === 'cochran-variance',
+        'Invalid Cochran report plot identity');
+    const result = ranked[0].reference.data.cochranPlot.result;
+    requireValue(result !== null, 'Missing stored Cochran report result');
+    const tables = artifacts.filter(artifact => artifact.kind === 'table').map(artifact => artifact.table);
+    const matchesText = (cell, value) => cell?.kind === 'string' && cell.value === value;
+    const tagged = (kind, value) => ({ kind, value });
+    const textCell = value => tagged('string', value);
+    const boolCell = value => tagged('boolean', value);
+    const intCell = value => tagged('int32', BigInt(value));
+    const blank = tagged('null', null);
+    const numberCell = key => Number.isFinite(result[key]) ? tagged('double', result[key + 'Bits']) : blank;
+    const availableCount = value => result.available ? intCell(value) : blank;
+    const groupTitle = 'Cochran group [identity]';
+    const compareTable = (expected, footer, probability) => {
+        const matching = tables.filter(table => matchesText(table.values[0], expected[0][0].value));
+        requireValue(matching.length === 1, 'Missing or repeated table for the stored Cochran result');
+        const table = matching[0];
+        requireValue(table.columns === expected[0].length && table.rows === expected.length + footer
+            && table.titleRows === 0 && table.headerTopRows === 1 && table.headerLeftColumns === 0
+            && table.footerRows === footer && table.isResultTable && table.pvalueColumns.length === 0
+            && table.pvalueCells.length === Number(probability) && (!probability
+                || (table.pvalueCells[0].row === 10 && table.pvalueCells[0].column === 2)),
+        'Cochran report layout or p-value role disagrees with the stored result');
+        requireValue(expected.flat().every((wanted, index) => {
+            const supplied = table.values[index];
+            return wanted.kind === supplied.kind && wanted.value === (wanted.kind === 'double' ? supplied.bits : supplied.value);
+        }), 'Cochran table value or flag disagrees with the stored result');
+    };
+    const calibration = key => textCell(!result.available ? 'Unavailable'
+        : result.groupCount === 2 || result[key] >= 0.5 ? 'ExactDisjointTail' : 'ConservativeUpperBound');
+    const summary = [
+        ['Cochran C variance-outlier test', textCell('Value')],
+        ['Procedure', textCell('Classical equal-replication upper-tail C; F/beta union calibration')],
+        ['Available', boolCell(result.available)], ['Diagnostic', textCell(result.diagnostic)],
+        ['Groups k', availableCount(result.groupCount)], ['Replication n', availableCount(result.replicates)],
+        ['Per-group df', availableCount(result.replicates - 1)], ['Alpha', tagged('double', result.alphaBits)],
+        ['C', numberCell('statistic')], ['C critical', numberCell('critical')], ['p (upper bound)', numberCell('probability')],
+        ['Tail calibration', calibration('statistic')], ['Critical calibration', calibration('critical')],
+        ['Strict C > critical', result.available ? boolCell(result.reject) : blank],
+        ['Numerical boundary unresolved', boolCell(result.unresolved)], ['Sum of sample variances', numberCell('sumVariance')],
+        ['Pooled within-group variance', numberCell('pooledVariance')], ['Overall sample variance (N-1)', numberCell('overallVariance')],
+        ['Critical variance (Ccrit * sum)', numberCell('criticalVariance')]
+    ].map(([label, cell]) => [textCell(label), cell]);
+    compareTable(summary, 3, true);
+    if (!result.available) {
+        requireValue(!tables.some(table => matchesText(table.values[0], groupTitle)), 'Unavailable Cochran inference cannot supply a group flags table');
+        return;
+    }
+    const groupHeader = [groupTitle, 'n', 'df', 'Sample variance', 'Variance share', 'Observed maximum', 'Flagged maximum'].map(textCell);
+    const groupRows = result.groups.map(row => [textCell((row.label || '(blank)') + ' [' + row.id + ']'), intCell(row.count),
+        intCell(row.count - 1), tagged('double', row.varianceBits), tagged('double', row.shareBits), boolCell(row.maximum), boolCell(row.flagged)]);
+    compareTable([groupHeader, ...groupRows], 0, false);
+}
+
 // Representation correspondence only: no statistical fit, interval calibration,
 // decision from a bound, or axis-scaling algorithm runs at this boundary.
 function coordinateBits(value) {

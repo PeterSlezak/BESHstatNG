@@ -265,6 +265,8 @@ Returns `#NUM!` if fewer than two non-empty groups remain.
 Classical Levene's test centers observations around the group mean.
 The Brown–Forsythe variant centers them around the group median and is more robust when group distributions are skewed or heavy-tailed.
 
+The Homogeneity of Variance editors use the median-centered Brown–Forsythe route. This worksheet function retains its separate center argument and mean-centered default.
+
 ### Example
 
 ```
@@ -450,6 +452,8 @@ Returns `#NUM!` if fewer than two usable observations remain.
 
 These tests assess whether the sample distribution is symmetric around an unknown median.
 The Miao–Gel–Gastwirth option uses a robust scale estimate, while the Cabilio–Masaro option is based on the difference between the mean and the median.
+
+The Symmetry editors share these two asymptotic tests. This worksheet function retains its separate admission rule requiring at least two usable observations.
 
 ### Example
 

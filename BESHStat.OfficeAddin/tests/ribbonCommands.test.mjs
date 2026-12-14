@@ -18,7 +18,7 @@ function fixture(){
     return {scope,bridge,calls,handlers,event:{completed(){done++;}},get done(){return done;},reference:{invokeMethodAsync:async(_,id)=>{calls.push(id);return 'command.navigated';}}};
 }
 test('associations install once and every event completes without Excel or storage access',async()=>{
-    const f=fixture();assert.equal(f.bridge.install(),true);f.bridge.install();assert.equal(f.handlers.size,10);
+    const f=fixture();assert.equal(f.bridge.install(),true);f.bridge.install();assert.equal(f.handlers.size,12);
     f.bridge.bind('owner',f.reference);await f.bridge.ready('owner');
     for(const name of ['BeshAnova','BeshKruskal','BeshDescriptive','BeshNormality','BeshAbout','BeshSettings','BeshLog','BeshHelp']) assert.equal(await f.handlers.get(name)(f.event),'command.navigated');
     assert.equal(f.done,8);assert.ok(f.calls.includes('method.NormalityTests'));assert.ok(f.calls.includes('method.OneWayANOVA'));assert.ok(f.calls.includes('method.KruskalWallisTest'));assert.ok(f.calls.includes('method.DescriptiveStatistics'));
@@ -38,6 +38,17 @@ test('outlier ribbon command opens the registered method without calculation or 
     assert.deepEqual(f.calls, ['show', 'method.UnivariateOutliers']);
     assert.equal(f.done, 1);
 });
+for (const [action, method] of [['BeshHomogeneity', 'HomogeneityOfVariance'], ['BeshSymmetry', 'Symmetry']]) {
+    test(`${method} ribbon command opens its registered editor`, async () => {
+        const f = fixture();
+        assert.equal(f.bridge.install(), true);
+        f.bridge.bind('assumption-owner', f.reference);
+        await f.bridge.ready('assumption-owner');
+        assert.equal(await f.handlers.get(action)(f.event), 'command.navigated');
+        assert.deepEqual(f.calls, ['show', 'method.' + method]);
+        assert.equal(f.done, 1);
+    });
+}
 test('cold commands collapse to latest bounded intent and are consumed once',async()=>{
     const f=fixture();assert.equal(await f.bridge.invoke('options',f.event),'command.pending');await f.bridge.invoke('about',f.event);
     f.bridge.bind('owner',f.reference);await f.bridge.ready('owner');await f.bridge.ready('owner');

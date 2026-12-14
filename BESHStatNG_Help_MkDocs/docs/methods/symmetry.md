@@ -17,7 +17,29 @@ BESHStatNG can optionally generate a **symmetry plot** (also called a Lovie symm
 
 ---
 
-## Dialog: inputs and options
+## Office development editor
+
+Open **Symmetry** from Assumptions. The initial test and Reset choice are Miao–Gel–Gastwirth. Full descriptive statistics and the symmetry plot also start selected and can be toggled independently. Cabilio–Masaro uses the same admitted groups. Both tests give a per-group two-sided normal-approximation p-value. Neither test uses the global alpha to compute the statistic or probability.
+
+Use independent columns or aligned group ID and response ranges. Numeric and text IDs with the same displayed label remain separate. Blanks are omitted within each group. Ignore and Warn admit the same values. Warn identifies unexpected physical cells, while Error refuses a result. Numeric Excel date serials are observations. Literal date text follows the unexpected-cell policy.
+
+With **Validate → Run → Inspect → Write**, the current or a new worksheet receives the report tables after any required consent. The symmetry geometry is passive in Office. It shows upper distances on X and lower distances on Y, with a descriptive equality line. The middle observation in an odd group remains in inference and descriptives. Only the plotted pairs omit it.
+
+The legacy zero-dispersion handling reports statistic 0 and p-value 1 for constant groups, including a singleton. Treat that as a convention rather than evidence of population symmetry. The worksheet function has its own minimum input checks. Very small varying groups can return finite asymptotic values, which warrant caution. If Office cannot represent a group's statistic or p-value, both cells are blank and the report names the affected group in a warning. Valid results for other groups remain available. Missing or unavailable geometry does not remove a valid table. Failure to reject establishes neither symmetry nor normality.
+
+### Worked examples
+
+Use [wide columns](../assets/data/variance-symmetry/symmetry-wide.csv) or [long IDs and values](../assets/data/variance-symmetry/symmetry-long.csv). The [reference script](../assets/data/variance-symmetry/reproduce.py) reproduces these values.
+
+| Group | MGG Z | MGG p | CM Z | CM p | Paired distances (upper, lower) |
+|---|---:|---:|---:|---:|---|
+| Symmetric odd | 0 | 1 | 0 | 1 | (4,4), (2,2), (1,1) |
+| Asymmetric odd | 1.676485289593 | .093643175236 | 1.393057314850 | .163602459557 | (10,2), (5,1), (1,1) |
+| Asymmetric even | 1.662989762227 | .096314484832 | 1.318732912279 | .187258419608 | (8.5,1.5), (2.5,0.5), (0.5,0.5) |
+
+Reflection reverses the sign of Z and exchanges the X/Y distances. Its p-value stays the same. The equality line is a visual reference.
+
+## Windows dialog
 
 ### Input tab
 

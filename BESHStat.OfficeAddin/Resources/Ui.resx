@@ -242,6 +242,17 @@
   <data name="OutlierDescriptives" xml:space="preserve"><value>Full descriptive statistics</value></data>
   <data name="OutlierBox" xml:space="preserve"><value>Box-and-whisker summary</value></data>
   <data name="OutlierInputMinimum" xml:space="preserve"><value>Each group needs at least one finite number. Groups too small to test can still have descriptive results.</value></data>
+  <data name="HomogeneityOfVariance" xml:space="preserve"><value>Homogeneity of Variance</value></data>
+  <data name="HomogeneitySelectOutput" xml:space="preserve"><value>Select at least one variance test, Cochran C, descriptive statistics, or the box plot supplement.</value></data>
+  <data name="CochranInheritedAlpha" xml:space="preserve"><value>Cochran C uses the global alpha of {0}.</value></data>
+  <data name="CochranAlphaDomain" xml:space="preserve"><value>Set the global alpha between 0.000001 and 0.5 to use Cochran C.</value></data>
+  <data name="Symmetry" xml:space="preserve"><value>Symmetry</value></data>
+  <data name="SymmetryMethod" xml:space="preserve"><value>Symmetry test</value></data>
+  <data name="SymmetryMgg" xml:space="preserve"><value>Miao–Gel–Gastwirth test</value></data>
+  <data name="SymmetryCm" xml:space="preserve"><value>Cabilio–Masaro test</value></data>
+  <data name="SymmetryInvalid" xml:space="preserve"><value>Select one of the available symmetry tests.</value></data>
+  <data name="IncludeSymmetryPlot" xml:space="preserve"><value>Include symmetry plot data</value></data>
+  <data name="AssumptionInputMinimum" xml:space="preserve"><value>Each group needs a finite numeric observation. Results indicate which selected procedures are available for the admitted groups.</value></data>
   <data name="NormalityPrimaryTests" xml:space="preserve"><value>Shapiro–Wilk, D’Agostino–Pearson and Anderson–Darling</value></data>
   <data name="NormalityDescriptives" xml:space="preserve"><value>Descriptive statistics</value></data>
   <data name="NormalityBox" xml:space="preserve"><value>Box plot data</value></data>

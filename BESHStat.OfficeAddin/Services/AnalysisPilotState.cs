@@ -133,6 +133,7 @@ public sealed class AnalysisPilotState : IAsyncDisposable
     public bool IsIndependentTTest => descriptor.Id == AnalysisIds.UnpairedTTest;
     public bool IsMannWhitney => descriptor.Id == AnalysisIds.MannWhitney;
     public bool IsUnivariateOutliers => descriptor.Id == AnalysisIds.UnivariateOutliers;
+    public bool IsVarianceOrSymmetry => descriptor.Id is AnalysisIds.HomogeneityOfVariance or AnalysisIds.Symmetry;
     public string? HistogramPayload
     {
         get { MannWhitneyApplicationResult? prepared = null;

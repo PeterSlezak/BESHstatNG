@@ -1233,6 +1233,8 @@ Public Class UibyID
         End If
     End Sub
 
+    Friend Property VarianceSymmetryOverwriteConfirmation As Func(Of Boolean)
+
     Private Sub RunSymmetry(data As MultiGroupsUnpairedData)
         Dim prepared = WindowsAssumptionReportAdapter.Prepare(data,
             New AssumptionReportOptions(AssumptionReportKind.Symmetry,
@@ -1253,9 +1255,10 @@ Public Class UibyID
         Dim totrows As Integer = rr.TotRows + res.Count - 1 'one blank row as a separator
         Dim totcols As Integer = rr.TotCols
         If AreaCheck(WriteRes.RowID, WriteRes.ColID, totrows, totcols, WriteRes.ws) Then
-            If MsgBox("Output range not empty! Overwrite?", vbYesNo + vbExclamation, "Overwrite?") = vbNo Then
-                Exit Sub
-            End If
+            Dim declined = If(VarianceSymmetryOverwriteConfirmation IsNot Nothing,
+                              Not VarianceSymmetryOverwriteConfirmation.Invoke(),
+                              MsgBox("Output range not empty! Overwrite?", vbYesNo + vbExclamation, "Overwrite?") = vbNo)
+            If declined Then Exit Sub
         End If
 
         rr.writeToSheet(WriteRes, True)
@@ -1285,7 +1288,10 @@ Public Class UibyID
         Dim rr = New ProcessListofResultTables(res)
         Dim totrows As Integer = rr.TotRows + res.Count - 1 'one blank row as a separator
         Dim totcols As Integer = rr.TotCols
-        Dim approved As Func(Of Boolean) = Function() OptionalChartConsent(inputGuard, Function() Not AreaCheck(WriteRes.RowID, WriteRes.ColID, totrows, totcols, WriteRes.ws) OrElse MsgBox("Output range not empty! Overwrite?", vbYesNo + vbExclamation, "Overwrite?") = vbYes)
+        Dim approved As Func(Of Boolean) = Function() OptionalChartConsent(inputGuard,
+            Function() Not AreaCheck(WriteRes.RowID, WriteRes.ColID, totrows, totcols, WriteRes.ws) OrElse
+                If(VarianceSymmetryOverwriteConfirmation IsNot Nothing, VarianceSymmetryOverwriteConfirmation.Invoke(),
+                   MsgBox("Output range not empty! Overwrite?", vbYesNo + vbExclamation, "Overwrite?") = vbYes))
         Dim reportBottom As Func(Of Double) = Function() CDbl(WriteRes.ws.Cells(WriteRes.RowID + 1, WriteRes.ColID).Top)
         Dim rankPlot = prepared.Computation.CochranC?.Plot
         Dim boxAction As Func(Of Double) = Nothing

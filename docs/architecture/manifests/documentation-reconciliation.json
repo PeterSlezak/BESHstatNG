@@ -12571,7 +12571,7 @@
         "categories": [
           "Assumptions"
         ],
-        "analysis_id": null,
+        "analysis_id": "assumptions.homogeneity-of-variance",
         "ribbon_ids": [
           "btm1_3HomogeneityVar"
         ],
@@ -13954,7 +13954,7 @@
         "categories": [
           "Assumptions"
         ],
-        "analysis_id": null,
+        "analysis_id": "assumptions.symmetry",
         "ribbon_ids": [
           "btm1_4Symmetry"
         ],

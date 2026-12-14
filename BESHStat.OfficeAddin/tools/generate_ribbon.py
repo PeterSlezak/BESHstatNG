@@ -13,7 +13,8 @@ ROOT = Path(__file__).resolve().parents[2]
 RIBBON = ROOT / 'BESHstatNG/Resources/RibbonXML.xml'
 CATALOG = ROOT / 'BESHStatNG_Help_MkDocs/docs/_meta/methods.yml'
 SUPPORTED = {'anova.oneway': 'BeshAnova', 'nonparametric.kruskal-wallis': 'BeshKruskal', 'descriptive.statistics': 'BeshDescriptive',
-             'assumptions.normality-tests': 'BeshNormality', 'assumptions.univariate-outliers': 'BeshOutliers'}
+             'assumptions.normality-tests': 'BeshNormality', 'assumptions.univariate-outliers': 'BeshOutliers',
+             'assumptions.homogeneity-of-variance': 'BeshHomogeneity', 'assumptions.symmetry': 'BeshSymmetry'}
 UTILITIES = {'About': ('about', 'BeshAbout'), 'Help': ('help', 'BeshHelp'), 'Settings': ('options', 'BeshSettings'),
              'ShowLog': ('diagnostics', 'BeshLog'), 'ExportChart': ('export', 'BeshUnavailable')}
 

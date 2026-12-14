@@ -33,6 +33,8 @@ public sealed class AnalysisEditorRegistry
         Register<MannWhitneyOptions, MannWhitneyOptionDraft, MannWhitneyEditor>("nonparametric.mann-whitney.options.v1", o => new(o));
         Register<NormalityAnalysisOptions, NormalityOptionDraft, NormalityOptions>("assumptions.normality-tests.options.v1", o => new(o));
         Register<UnivariateOutliersOptions, UnivariateOutliersOptionDraft, UnivariateOutliersEditor>("assumptions.univariate-outliers.options.v1", o => new(o));
+        Register<HomogeneityAnalysisOptions, HomogeneityOptionDraft, HomogeneityEditor>("assumptions.homogeneity-of-variance.options.v1", o => new(o));
+        Register<SymmetryAnalysisOptions, SymmetryOptionDraft, SymmetryEditor>("assumptions.symmetry.options.v1", o => new(o));
     }
     private void Register<TOptions, TDraft, TComponent>(string schema, Func<TOptions, TDraft> create)
         where TOptions : SpreadsheetAnalysisOptions where TDraft : AnalysisOptionDraft

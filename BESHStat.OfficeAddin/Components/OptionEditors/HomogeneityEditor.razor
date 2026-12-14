@@ -1,0 +1,33 @@
+@implements IAnalysisOptionEditor<HomogeneityOptionDraft>
+@implements IDisposable
+@inject OfficeStrings Text
+
+<fieldset>
+    <legend>@Text["HomogeneityOfVariance"]</legend>
+    <GroupedSupplementaryOptions Draft="Draft" Prefix="homogeneity" />
+    <BooleanOption Id="homogeneity-cochran" Label="@Text["IncludeCochran"]" @bind-Value="Draft.IncludeCochranC" />
+    @if (Draft.IncludeCochranC)
+    {
+        <p id="homogeneity-cochran-alpha">@Text.Format("CochranInheritedAlpha", Draft.LocalAlpha(Text.Culture))</p>
+        <p>@Text[Draft.CapturedGroupCounts.Count == 0 ? "CochranLoadGroups" : Draft.CochranEqualReplication ? "CochranEligible" : "CochranUnequal"]</p>
+        @if (!Draft.CochranAlphaValid) { <p role="alert">@Text["CochranAlphaDomain"]</p> }
+    }
+    @if (!Draft.HasOutput) { <p role="alert">@Text["HomogeneitySelectOutput"]</p> }
+</fieldset>
+
+@code {
+    [Parameter, EditorRequired] public HomogeneityOptionDraft Draft { get; set; } = default!;
+    protected override void OnInitialized()
+    {
+        Text.Changed += Refresh;
+        Draft.Changed += Refresh;
+        Draft.CapturedInputChanged += Refresh;
+    }
+    private void Refresh() => _ = InvokeAsync(StateHasChanged);
+    public void Dispose()
+    {
+        Text.Changed -= Refresh;
+        Draft.Changed -= Refresh;
+        Draft.CapturedInputChanged -= Refresh;
+    }
+}

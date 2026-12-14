@@ -28,6 +28,7 @@
     <p>
         @if (State.Orientation == SpreadsheetGroupedOrientation.LongFormat) { @Text["LongInputHint"] <text> </text> }
         @if (State.IsUnivariateOutliers) { @Text["OutlierInputMinimum"] }
+        else if (State.IsVarianceOrSymmetry) { @Text["AssumptionInputMinimum"] }
         else if (State.MinimumGroups == 1 && State.MinimumObservations == 1) { @Text["DescriptiveInputMinimum"] }
         else { @Text.Format("GroupedInputMinimum", State.MinimumGroups, State.MinimumObservations) }
     </p>

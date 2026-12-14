@@ -204,9 +204,9 @@
                         <bt:Image size="80" resid="Icon.80" />
                       </Icon>
                       <Action xsi:type="ExecuteFunction">
-                        <FunctionName>BeshUnavailable</FunctionName>
+                        <FunctionName>BeshHomogeneity</FunctionName>
                       </Action>
-                      <Enabled>false</Enabled>
+                      <Enabled>true</Enabled>
                     </Item>
                     <Item id="Besh.btm1_4Symmetry">
                       <Label resid="M3.Label" />
@@ -220,9 +220,9 @@
                         <bt:Image size="80" resid="Icon.80" />
                       </Icon>
                       <Action xsi:type="ExecuteFunction">
-                        <FunctionName>BeshUnavailable</FunctionName>
+                        <FunctionName>BeshSymmetry</FunctionName>
                       </Action>
-                      <Enabled>false</Enabled>
+                      <Enabled>true</Enabled>
                     </Item>
                     <Item id="Besh.btm1_5Desc">
                       <Label resid="M4.Label" />
@@ -1633,9 +1633,9 @@
         <bt:String id="M0.Title" DefaultValue="Normality Tests" />
         <bt:String id="M1.Label" DefaultValue="Univariate Outliers" />
         <bt:String id="M1.Title" DefaultValue="Univariate Outliers" />
-        <bt:String id="M2.Label" DefaultValue="Homogeneity of Variance (not yet available)" />
+        <bt:String id="M2.Label" DefaultValue="Homogeneity of Variance" />
         <bt:String id="M2.Title" DefaultValue="Homogeneity of Variance" />
-        <bt:String id="M3.Label" DefaultValue="Symmetry (not yet available)" />
+        <bt:String id="M3.Label" DefaultValue="Symmetry" />
         <bt:String id="M3.Title" DefaultValue="Symmetry" />
         <bt:String id="M4.Label" DefaultValue="Descriptive Statistics" />
         <bt:String id="M4.Title" DefaultValue="Descriptive Statistics" />
@@ -1823,8 +1823,8 @@
         <bt:String id="C0.Tip" DefaultValue="ANOVA, Kruskal-Wallis and Descriptive Statistics have Office editors. Other entries are disabled." />
         <bt:String id="M0.Tip" DefaultValue="Open the supported editor; no automatic calculation." />
         <bt:String id="M1.Tip" DefaultValue="Open the supported editor; no automatic calculation." />
-        <bt:String id="M2.Tip" DefaultValue="Not yet available in Office. The specification builder is read-only, not a fitted method." />
-        <bt:String id="M3.Tip" DefaultValue="Not yet available in Office. The specification builder is read-only, not a fitted method." />
+        <bt:String id="M2.Tip" DefaultValue="Open the supported editor; no automatic calculation." />
+        <bt:String id="M3.Tip" DefaultValue="Open the supported editor; no automatic calculation." />
         <bt:String id="M4.Tip" DefaultValue="Open the supported editor; no automatic calculation." />
         <bt:String id="C1.Tip" DefaultValue="ANOVA, Kruskal-Wallis and Descriptive Statistics have Office editors. Other entries are disabled." />
         <bt:String id="M5.Tip" DefaultValue="Not yet available in Office. The specification builder is read-only, not a fitted method." />

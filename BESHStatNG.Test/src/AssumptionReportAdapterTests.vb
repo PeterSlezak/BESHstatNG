@@ -69,6 +69,208 @@ Public Class AssumptionReportAdapterTests
         SameMutation(before, after)
     End Sub
 
+    <DataTestMethod>
+    <DataRow("balanced")>
+    <DataRow("unequal")>
+    <DataRow("strong")>
+    Public Sub PortableOmnibusAndNativeTablesPreserveTheFourIndependentResults(fixture As String)
+        Dim groups As Double()()
+        Dim statistics As Double(), pvalues As Double()
+        Select Case fixture
+            Case "balanced"
+                groups = {New Double() {1, 2, 3, 5, 6, 7}, New Double() {1, 1, 2, 4, 8, 12}, New Double() {3, 4, 5, 6, 7, 8}}
+                statistics = {1.6345861436133435R, 1.409883720930233R, 7.297550306621271R, 3.84808551963849R}
+                pvalues = {0.44162548644850785R, 0.2747382979017405R, 0.026022983431343245R, 0.1460154618470358R}
+            Case "unequal"
+                groups = {New Double() {1, 2, 2, 4, 6}, New Double() {0, 2, 4, 6, 8, 10, 12}, New Double() {3, 4, 5, 8}}
+                statistics = {3.9965321246780174R, 2.1507498477466505R, 4.396867364991995R, 3.0161148994036506R}
+                pvalues = {0.13557014974417436R, 0.1559866454857168R, 0.11097684727926098R, 0.22133952377503485R}
+            Case Else
+                groups = {New Double() {0, -1, 1, -2, 2, -3, 3}, New Double() {0, -2, 2, -4, 4, -6, 6},
+                          New Double() {0, -50, 50, -100, 100, -150, 150}}
+                statistics = {9.953265514920558R, 15.607185628742513R, 11.167400246700536R, 61.291609586806004R}
+                pvalues = {0.006897248207306539R, 0.0001171183852356237R, 0.003758632354136125R, 4.9056446353660175E-14R}
+        End Select
+        Dim names = {"A", "B", "C"}
+        Dim initial As New MultiGroupsUnpairedData With {.X = groups, .varNames = names}
+        Dim withSupplements = fixture <> "strong"
+        Dim selectedCochran = fixture = "unequal"
+        Dim cochran = If(selectedCochran, New CochranCOptions(True), Nothing)
+        Dim native = WindowsAssumptionReportAdapter.Prepare(Copy(initial),
+            New AssumptionReportOptions(AssumptionReportKind.Homogeneity, cochran, homogeneity:=HomogeneityMethods.All,
+                                        descriptive:=withSupplements, boxSummary:=withSupplements))
+        Dim portable = HomogeneityApplicationService.Run(New GroupedNumericData(names, groups),
+            New HomogeneityAnalysisOptions(includeCochranC:=selectedCochran,
+                                           includeDescriptive:=withSupplements, includeBoxPlot:=withSupplements))
+        AssertExactAssumptionTables(native, portable)
+        Dim primary = portable.Tables(0).Model
+        Assert.AreEqual(13, primary.RowCount)
+        Assert.AreEqual(2, primary.ColumnCount)
+        CollectionAssert.AreEqual({3, 6, 9, 12}, primary.PvalueCells.Select(Function(c) c.BodyRow).ToArray())
+        CollectionAssert.AreEqual({2, 2, 2, 2}, primary.PvalueCells.Select(Function(c) c.BodyColumn).ToArray())
+        Dim expectedLabels = {"Fligner-Killeen", "Levene", "Squared Ranks", "Bartlett"}
+        For index = 0 To 3
+            Assert.AreEqual(expectedLabels(index), CStr(primary.Values(index * 3 + 1, 0)))
+            Assert.AreEqual("Test statistics", CStr(primary.Values(index * 3 + 2, 0)))
+            Assert.AreEqual("P-value", CStr(primary.Values(index * 3 + 3, 0)))
+            Assert.AreEqual(statistics(index), CDbl(primary.Values(index * 3 + 2, 1)), 1.0E-12R)
+            Dim probability = CDbl(primary.Values(index * 3 + 3, 1))
+            If pvalues(index) < 1.0E-10R Then
+                'The legacy owner subtracts a CDF near one. Test the positive tail
+                'within a half ULP of that CDF and a relative tail bound.
+                Assert.IsTrue(probability > 0.0R)
+                Assert.AreEqual(pvalues(index), probability, 5.552E-17R)
+                Assert.IsTrue(Math.Abs(probability / pvalues(index) - 1.0R) < 0.0012R)
+            Else
+                Assert.AreEqual(pvalues(index), probability, 3.0E-13R)
+            End If
+        Next
+        If selectedCochran Then
+            Assert.IsFalse(portable.Report.CochranC.Result.Available)
+            Assert.IsFalse(portable.Report.CochranC.Plot.Available)
+        Else
+            Assert.IsNull(portable.Report.CochranC)
+        End If
+        For index = 0 To groups.Length - 1
+            CollectionAssert.AreEqual(groups(index), portable.Input.Groups(index))
+        Next
+    End Sub
+
+    <DataTestMethod>
+    <DataRow(True, True, True)>
+    <DataRow(True, False, False)>
+    <DataRow(False, True, False)>
+    <DataRow(False, False, True)>
+    Public Sub PortableSymmetryPreservesBothTestsAndLegacyDistanceGeometry(
+            mgg As Boolean, descriptives As Boolean, plot As Boolean)
+        'The unsorted first and third groups and duplicated observations distinguish
+        'original order from the median/graphics scratch coordinates.
+        Dim groups = {New Double() {4, -4, -2, 0, 1, 2, -1}, New Double() {0, 1, 1, 2, 3, 7, 12},
+                      New Double() {0, 10, 4, 1, 2, 1}, New Double() {8, 8, 8}}
+        Dim names = {"A", "1", "1", "Constant"}
+        Dim method = If(mgg, AssumptionSymmetryMethod.MiaoGelGastwirth, AssumptionSymmetryMethod.CabilioMasaro)
+        Dim native = WindowsAssumptionReportAdapter.Prepare(
+            Copy(New MultiGroupsUnpairedData With {.X = groups, .varNames = names}),
+            New AssumptionReportOptions(AssumptionReportKind.Symmetry, symmetry:=method, descriptive:=descriptives))
+        Dim portable = SymmetryApplicationService.Run(New GroupedNumericData(names, groups),
+            New SymmetryAnalysisOptions(method, descriptives, plot))
+        AssertExactAssumptionTables(native, portable)
+        Dim statistics = If(mgg, {0.0R, 1.676485289592978R, 1.662989762226627R, 0.0R},
+                            {0.0R, 1.393057314849696R, 1.318732912279465R, 0.0R})
+        Dim pvalues = If(mgg, {1.0R, 0.093643175235510R, 0.096314484831641R, 1.0R},
+                         {1.0R, 0.163602459556601R, 0.187258419607795R, 1.0R})
+        Dim model = portable.Tables(0).Model
+        CollectionAssert.AreEqual({1, 2, 3, 4}, model.PvalueCells.Select(Function(c) c.BodyColumn).ToArray())
+        Assert.AreEqual(If(plot, groups.Length, 0), portable.PlotArtifacts.Count)
+        For index = 0 To groups.Length - 1
+            Assert.AreEqual(statistics(index), CDbl(model.Values(2, index + 1)), 3.0E-13R)
+            Assert.AreEqual(pvalues(index), CDbl(model.Values(3, index + 1)), 3.0E-13R)
+            CollectionAssert.AreEqual(groups(index), portable.Input.Groups(index))
+            If Not plot Then Continue For
+            Dim spec = portable.PlotArtifacts(index).Data.SymmetryPlot
+            Assert.AreEqual($"group-{index + 1}", spec.GroupId)
+            CollectionAssert.AreEqual(groups(index), spec.Observations.ToArray())
+            If Not spec.Available Then
+                Assert.AreEqual(3, index, spec.Diagnostic)
+                Continue For
+            End If
+            Dim sorted = groups(index).OrderBy(Function(value) value).ToArray()
+            Dim series = SymmetrySeriesData.FromSorted(sorted, StatFunc.Median(DirectCast(sorted.Clone(), Double())))
+            CollectionAssert.AreEqual(series.XValues, spec.Plot.Series(0).XValues)
+            CollectionAssert.AreEqual(series.YValues, spec.Plot.Series(0).YValues)
+            CollectionAssert.AreEqual(series.ReferenceX, spec.Plot.Series(1).XValues)
+            CollectionAssert.AreEqual(series.ReferenceY, spec.Plot.Series(1).YValues)
+            Assert.AreEqual(series.Axis.Max, spec.Plot.XMaximum)
+            Assert.AreEqual(series.Axis.Max, spec.Plot.YMaximum)
+            Assert.AreEqual(series.Axis.Scale, spec.Plot.XMajorUnit)
+            Assert.AreEqual(series.Axis.Scale, spec.Plot.YMajorUnit)
+        Next
+    End Sub
+
+    <DataTestMethod>
+    <DataRow(True)>
+    <DataRow(False)>
+    Public Sub SymmetryReflectionAndPositiveTransformRetainTheExpectedTestAndDistanceRoles(mgg As Boolean)
+        Dim sample = New Double() {12, 0, 7, 1, 3, 1, 2}
+        Dim reflected = sample.Select(Function(value) -value).ToArray()
+        Dim scaled = sample.Select(Function(value) 5.0R * value + 13.0R).ToArray()
+        Dim method = If(mgg, AssumptionSymmetryMethod.MiaoGelGastwirth, AssumptionSymmetryMethod.CabilioMasaro)
+        Dim options As New SymmetryAnalysisOptions(method, includeDescriptive:=False, includeSymmetryPlot:=True)
+        Dim original = SymmetryApplicationService.Run(New GroupedNumericData({"A"}, {sample}), options)
+        Dim opposite = SymmetryApplicationService.Run(New GroupedNumericData({"A"}, {reflected}), options)
+        Dim transformed = SymmetryApplicationService.Run(New GroupedNumericData({"A"}, {scaled}), options)
+        Dim sourceTable = original.Tables(0).Model, inverse = opposite.Tables(0).Model, linear = transformed.Tables(0).Model
+        Assert.AreEqual(-CDbl(sourceTable.Values(2, 1)), CDbl(inverse.Values(2, 1)), 3.0E-13R)
+        Assert.AreEqual(CDbl(sourceTable.Values(2, 1)), CDbl(linear.Values(2, 1)), 3.0E-13R)
+        Assert.AreEqual(CDbl(sourceTable.Values(3, 1)), CDbl(inverse.Values(3, 1)), 3.0E-13R)
+        Assert.AreEqual(CDbl(sourceTable.Values(3, 1)), CDbl(linear.Values(3, 1)), 3.0E-13R)
+        Dim originalPlot = original.PlotArtifacts(0).Data.SymmetryPlot.Plot.Series(0)
+        Dim inversePlot = opposite.PlotArtifacts(0).Data.SymmetryPlot.Plot.Series(0)
+        Dim linearPlot = transformed.PlotArtifacts(0).Data.SymmetryPlot.Plot.Series(0)
+        CollectionAssert.AreEqual(originalPlot.XValues, inversePlot.YValues)
+        CollectionAssert.AreEqual(originalPlot.YValues, inversePlot.XValues)
+        CollectionAssert.AreEqual(originalPlot.XValues.Select(Function(value) 5.0R * value).ToArray(), linearPlot.XValues)
+        CollectionAssert.AreEqual(originalPlot.YValues.Select(Function(value) 5.0R * value).ToArray(), linearPlot.YValues)
+    End Sub
+
+    <DataTestMethod>
+    <DataRow(0.05R, 0.24388295216002978R, 0.00008600938779510383R, True)>
+    <DataRow(0.01R, 0.2813869215735419R, 0.00009923578767493577R, False)>
+    Public Sub StandaloneCochranGearMatchesNativeAndAcceptedAnovaExactly(
+            alpha As Double, critical As Double, rawCritical As Double, rejects As Boolean)
+        Dim input = CochranPlotTests.Input()
+        Dim legacyOptions As New AssumptionReportOptions(AssumptionReportKind.Homogeneity, New CochranCOptions(True),
+                                                         alpha:=CDec(alpha), descriptive:=True, boxSummary:=True)
+        Dim legacy = WindowsAssumptionReportAdapter.Prepare(
+            New MultiGroupsUnpairedData With {.X = input.Groups, .varNames = input.Names}, legacyOptions)
+        Dim standalone = HomogeneityApplicationService.Run(New GroupedNumericData(input.Names, input.Groups),
+            New HomogeneityAnalysisOptions(HomogeneityMethods.None, includeCochranC:=True, alpha:=alpha))
+        AssertExactAssumptionTables(legacy, standalone)
+        Dim anova = AnovaWorkflowPolicy.RunGrouped(input, New AnovaGroupedWorkflowOptions(
+            SpreadsheetAnalysisKind.OneWayAnova, Nothing, Nothing, New CochranCOptions(True), alpha:=alpha))
+        Dim prepared = standalone.Report.CochranC
+        Assert.AreSame(prepared.Result, prepared.Plot.Source)
+        Assert.AreEqual(PortableOutputCodec.WriteCochranPlot(legacy.Computation.CochranC.Plot),
+                        PortableOutputCodec.WriteCochranPlot(prepared.Plot))
+        Assert.AreEqual(PortableOutputCodec.WriteCochranPlot(anova.CochranC.Plot),
+                        PortableOutputCodec.WriteCochranPlot(prepared.Plot))
+        Assert.AreEqual(0.2771266540642722R, prepared.Result.Statistic, 3.0E-14R)
+        Assert.AreEqual(0.012103905445215026R, prepared.Result.ProbabilityBound, 3.0E-14R)
+        Assert.AreEqual(critical, prepared.Result.Critical, 3.0E-14R)
+        Assert.AreEqual(rawCritical, prepared.Result.CriticalVariance, 3.0E-16R)
+        Assert.AreEqual(0.00003942464646464646R, prepared.Result.OverallVariance, 3.0E-16R)
+        Assert.AreEqual(0.00003526666666666667R, prepared.Result.PooledVariance, 3.0E-16R)
+        Assert.AreEqual(rejects, prepared.Result.Reject)
+        Assert.AreEqual(rejects, prepared.Result.Groups(5).IsFlagged)
+        Assert.AreEqual(1, prepared.Result.Groups.Where(Function(row) row.IsObservedMaximum).Count())
+    End Sub
+
+    Private Shared Sub AssertExactAssumptionTables(native As WindowsPreparedAssumptionReport, portable As AssumptionAnalysisResult)
+        Assert.AreEqual(native.Tables.Count, portable.Tables.Count)
+        For index = 0 To native.Tables.Count - 1
+            Dim expected = native.Tables(index).ToOutputModel(), actual = portable.Tables(index).Model
+            Assert.AreEqual(expected.RowCount, actual.RowCount)
+            Assert.AreEqual(expected.ColumnCount, actual.ColumnCount)
+            Assert.AreEqual(expected.HeaderTopRows, actual.HeaderTopRows)
+            Assert.AreEqual(expected.HeaderLeftColumns, actual.HeaderLeftColumns)
+            Assert.AreEqual(expected.TitleRows, actual.TitleRows)
+            Assert.AreEqual(expected.FooterRows, actual.FooterRows)
+            CollectionAssert.AreEqual(expected.PvalueCells.ToArray(), actual.PvalueCells.ToArray())
+            CollectionAssert.AreEqual(expected.PvalueColumns.ToArray(), actual.PvalueColumns.ToArray())
+            For row = 0 To expected.RowCount - 1
+                For column = 0 To expected.ColumnCount - 1
+                    Dim old = expected.Values(row, column), observed = actual.Values(row, column)
+                    Dim address = $"table={index} row={row} column={column}"
+                    Assert.AreEqual(old, observed, address)
+                    If old Is Nothing Then Continue For
+                    Assert.AreEqual(old.GetType(), observed.GetType(), address)
+                    If TypeOf old Is Double Then Assert.AreEqual(BitConverter.DoubleToInt64Bits(CDbl(old)),
+                                                                BitConverter.DoubleToInt64Bits(CDbl(observed)), address)
+                Next
+            Next
+        Next
+    End Sub
+
     <DataTestMethod> <DataRow(False)> <DataRow(True)>
     Public Sub FullAndSelectedDescriptiveSnapshotsForAllExistingCallers(selected As Boolean)
         Dim before = Data(), after = Copy(before)
