@@ -853,6 +853,7 @@ methods:
   categories:
   - Nonparametric
 - key: SpearmanRankCorrelation
+  analysisId: nonparametric.spearman-rank-correlation
   title: Spearman Rank Correlation
   slug: spearman-rank-correlation
   short: "**Includes:** Spearman’s ρ (rank correlation), p-value / CI where applicable.  \nMeasure monotonic association between two variables using ranks (robust to non-normality and outliers)."

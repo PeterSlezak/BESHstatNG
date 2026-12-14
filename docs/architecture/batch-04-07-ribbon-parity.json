@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "sources": {
     "ribbonSha256": "cc3bf8062eae48c388dcae6b2eb1592402689cfd5f211c44c0ded72112f16dcd",
-    "catalogSha256": "ef8a3eeb89717fb320179f966460b3264b8f0e1370d8ea1e1e825723b5cc081f"
+    "catalogSha256": "5ac4a6d03455eec7b1f4c54a07449909b1877d151ce1e985175d518d7271182f"
   },
   "categories": [
     "Assumptions",
@@ -586,16 +586,16 @@
       "caption": "Spearman Rank Correlation",
       "callback": "OnbtmSpearmanPressed",
       "catalogKey": "SpearmanRankCorrelation",
-      "analysisId": null,
+      "analysisId": "nonparametric.spearman-rank-correlation",
       "kind": "method",
       "commandId": "method.SpearmanRankCorrelation",
       "manifestId": "Besh.btm4_7Spearman",
       "officeGroup": "Besh.Analysis1",
-      "function": "BeshUnavailable",
+      "function": "BeshSpearman",
       "destination": "analysis",
-      "available": false,
-      "capability": "not-implemented",
-      "disposition": "disabled; no execution"
+      "available": true,
+      "capability": "registered-editor/ExcelApi1.17",
+      "disposition": "editor-only; explicit Run/Write"
     },
     {
       "windowsId": "btm4_8Kendall",

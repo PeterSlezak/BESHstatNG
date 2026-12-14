@@ -76,6 +76,8 @@ function checkMembership(cell, source) {
     'Paired role does not identify the selected physical cell');
 }
 
+export { sourceSelection as readPairedSelection, observation as readPairedObservation, checkMembership as checkPairedMembership };
+
 function primaryTable(table, witness) {
     validateContract(table.rows === 8 && table.columns === 2 && table.titleRows === 0 && table.footerRows === 0
         && table.headerTopRows === 1 && table.headerLeftColumns === 0 && table.isResultTable && table.pvalueColumns.length === 0

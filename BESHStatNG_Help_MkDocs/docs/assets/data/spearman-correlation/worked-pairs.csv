@@ -1,0 +1,15 @@
+case,x,y
+untied,1,1
+untied,2,3
+untied,3,2
+untied,4,6
+untied,5,4
+untied,6,5
+tied,1,2
+tied,1,1
+tied,2,1
+tied,3,4
+tied,3,3
+tied,4,3
+tied,5,5
+tied,5,4

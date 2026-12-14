@@ -355,6 +355,7 @@ Namespace WorksheetFunctions
         ''' <para>
         ''' Spearman's ρ is the Pearson correlation computed on the ranks of the data (average ranks are used for ties).
         ''' The result measures the strength of a monotonic association between X and Y.
+        ''' If either rank vector is constant, the coefficient is undefined and the function returns <c>#NUM!</c>.
         ''' </para>
         ''' <para>
         ''' Input requirements:
@@ -397,6 +398,7 @@ Namespace WorksheetFunctions
 
             Dim test = New SpearmanRho(x, y, "X", "Y")
             test.Compute(Nothing, alphaValue)
+            If Not test.RhoAvailable Then Return ExcelError.ExcelErrorNum
             Return test.correlCoef
         End Function
 
@@ -422,15 +424,13 @@ Namespace WorksheetFunctions
         ''' </returns>
         ''' <remarks>
         ''' <para>
-        ''' The test computes Spearman's ρ from ranked data (average ranks for ties), then produces a p-value using:
+        ''' This function returns the primary two-sided Student t approximation applied to Spearman's ρ.
+        ''' When the rank association is perfect, the approximate p-value uses the limiting value zero.
+        ''' The worksheet function does not return the exact conditional permutation probability.
         ''' </para>
-        ''' <list type="bullet">
-        '''   <item><description>Exact permutation p-values for small samples when feasible.</description></item>
-        '''   <item><description>An accurate approximation for moderate sample sizes without ties.</description></item>
-        '''   <item><description>A large-sample approximation based on a t-statistic for general cases.</description></item>
-        ''' </list>
         ''' <para>
         ''' Input requirements match <see cref="SPEARMAN_RHO"/>. At least 3 valid numeric pairs are required.
+        ''' If either rank vector is constant, the function returns <c>#NUM!</c>.
         ''' </para>
         ''' </remarks>
         ''' <example>
@@ -464,6 +464,7 @@ Namespace WorksheetFunctions
 
             Dim test = New SpearmanRho(x, y, "X", "Y")
             test.Compute(Nothing, alphaValue)
+            If Not test.TAvailable Then Return ExcelError.ExcelErrorNum
             Return test.pvalue
         End Function
 

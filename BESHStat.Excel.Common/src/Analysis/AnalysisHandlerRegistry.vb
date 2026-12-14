@@ -195,7 +195,11 @@ Imports System.Threading
                 New TypedAnalysisHandler(Of SpreadsheetPairedRangeInput, PairedTTestAnalysisOptions, PairedTTestAnalysisResult)(
                     AnalysisIds.PairedTTest, Function(input, options, cancellation) PairedTTestApplicationService.Run(input, options, cancellation), AddressOf WrapPaired),
                 New TypedAnalysisHandler(Of SpreadsheetPairedNumericInput, PairedTTestAnalysisOptions, PairedTTestAnalysisResult)(
-                    AnalysisIds.PairedTTest, Function(input, options, cancellation) PairedTTestApplicationService.Run(input, options, cancellation), AddressOf WrapPaired)
+                    AnalysisIds.PairedTTest, Function(input, options, cancellation) PairedTTestApplicationService.Run(input, options, cancellation), AddressOf WrapPaired),
+                New TypedAnalysisHandler(Of SpreadsheetPairedRangeInput, SpearmanCorrelationAnalysisOptions, SpearmanCorrelationAnalysisResult)(
+                    AnalysisIds.SpearmanRankCorrelation, Function(input, options, cancellation) SpearmanCorrelationApplicationService.Run(input, options, cancellation), AddressOf WrapSpearman),
+                New TypedAnalysisHandler(Of SpreadsheetPairedNumericInput, SpearmanCorrelationAnalysisOptions, SpearmanCorrelationAnalysisResult)(
+                    AnalysisIds.SpearmanRankCorrelation, Function(input, options, cancellation) SpearmanCorrelationApplicationService.Run(input, options, cancellation), AddressOf WrapSpearman)
             }
             ValidateRegistrations(AnalysisCatalog.All, handlers)
             Return Array.AsReadOnly(handlers)
@@ -275,6 +279,11 @@ Imports System.Threading
 
         Private Shared Function WrapPaired(detail As PairedTTestAnalysisResult) As SpreadsheetAnalysisResult
             Return New SpreadsheetAnalysisResult(SpreadsheetAnalysisKind.PairedTTest, detail.Tables.Select(Function(t) t.Model).ToList(),
+                New Dictionary(Of String, Double)(StringComparer.Ordinal), detail, detail.Warnings)
+        End Function
+
+        Private Shared Function WrapSpearman(detail As SpearmanCorrelationAnalysisResult) As SpreadsheetAnalysisResult
+            Return New SpreadsheetAnalysisResult(SpreadsheetAnalysisKind.SpearmanRankCorrelation, detail.Tables.Select(Function(t) t.Model).ToList(),
                 New Dictionary(Of String, Double)(StringComparer.Ordinal), detail, detail.Warnings)
         End Function
 

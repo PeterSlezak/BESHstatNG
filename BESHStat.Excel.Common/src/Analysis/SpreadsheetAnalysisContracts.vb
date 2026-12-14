@@ -22,6 +22,7 @@ Imports System.Collections.Generic
         HomogeneityOfVariance = 8
         Symmetry = 9
         PairedTTest = 10
+        SpearmanRankCorrelation = 11
     End Enum
 
     ''' <summary>

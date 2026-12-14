@@ -32,7 +32,19 @@ Friend NotInheritable Class GroupedAnalysisSourceSuccessor
         Dim unpaired = UnpairedAnalysisSourceSuccessor.Resolve(relative, descriptive)
         Dim mannWhitney = MannWhitneySourceSuccessor.Resolve(relative, unpaired)
         Dim normality = AppendNormalityEnum(mannWhitney)
-        Return AppendPairedTTestEnum(AppendVarianceSymmetryEnums(AppendOutlierEnum(normality)))
+        Return AppendSpearmanEnum(AppendPairedTTestEnum(AppendVarianceSymmetryEnums(AppendOutlierEnum(normality))))
+    End Function
+    Friend Shared Function AppendSpearmanEnum(predecessor As Byte()) As Byte()
+        Require(predecessor IsNot Nothing AndAlso Hash(predecessor) = PairedTTestSuccessorHash,
+                "Retain exact paired t-test predecessor")
+        Const lastMember As String = vbLf & "        PairedTTest = 10" & vbLf
+        Const enumTail As String = lastMember & "    End Enum" & vbLf
+        Dim prior = Encoding.UTF8.GetString(predecessor)
+        Dim offset = prior.IndexOf(enumTail, StringComparison.Ordinal)
+        Require(offset >= 0 AndAlso offset = prior.LastIndexOf(enumTail, StringComparison.Ordinal), "Exact spreadsheet analysis enum boundary")
+        Dim successor = Encoding.UTF8.GetBytes(prior.Insert(offset + lastMember.Length, "        SpearmanRankCorrelation = 11" & vbLf))
+        Require(Hash(successor) = "850435c254a522bfaf1483522e0481181461b8df9b86a3eb067670c1a8b376c4", "Exact Spearman enum-only successor")
+        Return successor
     End Function
     Friend Shared Function AppendPairedTTestEnum(predecessor As Byte()) As Byte()
         Require(predecessor IsNot Nothing AndAlso Hash(predecessor) = VarianceSymmetrySuccessorHash,

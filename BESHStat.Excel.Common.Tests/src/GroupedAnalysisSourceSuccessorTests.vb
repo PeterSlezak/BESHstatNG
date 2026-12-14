@@ -21,8 +21,16 @@ Public Class GroupedAnalysisSourceSuccessorTests
         Dim outliers = GroupedAnalysisSourceSuccessor.AppendOutlierEnum(normality)
         Dim successor = GroupedAnalysisSourceSuccessor.AppendVarianceSymmetryEnums(outliers)
         Dim paired = GroupedAnalysisSourceSuccessor.AppendPairedTTestEnum(successor)
+        Dim spearman = GroupedAnalysisSourceSuccessor.AppendSpearmanEnum(paired)
         CollectionAssert.AreEqual(File.ReadAllBytes(Path.Combine(SpreadsheetTableReferenceFixture.SourceRoot(), GroupedAnalysisSourceLineage.ContractsPath)),
-                                  paired)
+                                  spearman)
+        Const spearmanMember As String = "        SpearmanRankCorrelation = 11" & vbLf
+        Dim spearmanText = Encoding.UTF8.GetString(spearman)
+        Dim spearmanInsertion = spearmanText.IndexOf(spearmanMember, StringComparison.Ordinal)
+        Assert.IsTrue(spearmanInsertion >= 0)
+        Assert.AreEqual(spearmanInsertion, spearmanText.LastIndexOf(spearmanMember, StringComparison.Ordinal))
+        CollectionAssert.AreEqual(paired, Encoding.UTF8.GetBytes(spearmanText.Remove(spearmanInsertion, spearmanMember.Length)))
+        Assert.ThrowsException(Of InvalidDataException)(Sub() GroupedAnalysisSourceSuccessor.AppendSpearmanEnum(successor))
         Const pairedMember As String = "        PairedTTest = 10" & vbLf
         Dim pairedText = Encoding.UTF8.GetString(paired)
         Dim pairedInsertion = pairedText.IndexOf(pairedMember, StringComparison.Ordinal)

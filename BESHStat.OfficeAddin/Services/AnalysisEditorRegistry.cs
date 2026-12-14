@@ -36,6 +36,7 @@ public sealed class AnalysisEditorRegistry
         Register<HomogeneityAnalysisOptions, HomogeneityOptionDraft, HomogeneityEditor>("assumptions.homogeneity-of-variance.options.v1", o => new(o));
         Register<SymmetryAnalysisOptions, SymmetryOptionDraft, SymmetryEditor>("assumptions.symmetry.options.v1", o => new(o));
         Register<PairedTTestAnalysisOptions, PairedTTestOptionDraft, PairedTTestEditor>("parametric.paired-t-test.options.v1", o => new(o));
+        Register<SpearmanCorrelationAnalysisOptions, SpearmanOptionDraft, SpearmanEditor>("nonparametric.spearman-rank-correlation.options.v1", o => new(o));
     }
     private void Register<TOptions, TDraft, TComponent>(string schema, Func<TOptions, TDraft> create)
         where TOptions : SpreadsheetAnalysisOptions where TDraft : AnalysisOptionDraft

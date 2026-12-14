@@ -280,7 +280,7 @@ public sealed class PairedTTestWorkflowTests
         }).ToList()
     };
 
-    private static SpreadsheetRangeData Column(int column, int start, params object?[] values)
+    internal static SpreadsheetRangeData Column(int column, int start, params object?[] values)
     {
         var letters = SpreadsheetRangeAddress.ColumnLetters(column);
         return new SpreadsheetRangeData { WorksheetId = "sheet-1", WorksheetName = "Input",

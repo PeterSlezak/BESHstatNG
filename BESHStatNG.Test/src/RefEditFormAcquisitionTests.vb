@@ -16,7 +16,7 @@ Imports Microsoft.VisualStudio.TestTools.UnitTesting
 Public Class RefEditFormAcquisitionTests
     'Only worksheet metadata/values are synthetic. Address parsing, operation planning,
     'transport, real form acquisition, DataObj admission and consumers remain shipping code.
-    Private NotInheritable Class WorksheetValues
+    Friend NotInheritable Class WorksheetValues
         Friend ReadOnly Cells As New Dictionary(Of String, Object)(StringComparer.Ordinal)
         Friend ReadOnly Reads As New List(Of String)
         Friend ReadOnly Finds As New List(Of String)

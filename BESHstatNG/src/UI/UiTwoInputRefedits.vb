@@ -693,25 +693,21 @@ Public Class UiTwoInputRefedits
     End Sub
 
     Private Sub RunSpearman(data As TwoGroupsPairedData)
-        Dim WriteRes = New ExcelDnaResultWriter
         Dim alphaValue As Double = CDbl(Me.spinBtnAlphaGlobal.Value)
-
-        Dim spearman = New Global.BESHStatNG.Core.nonparametric.SpearmanRho(Global.BESHStatNG.Core.DataManagement.ArrayUtilities.GetColumn(data.X, 0), Global.BESHStatNG.Core.DataManagement.ArrayUtilities.GetColumn(data.X, 1), data.name1, data.name2)
-        spearman.Compute(New AppInfrastructure.WinFormsProgressReporter(Me.progressBarExactCalc), alphaValue)
-        Dim res = spearman.wrapResults()
-
-        'Compute descriptive statistics
-        If Me.ckDescriptiveStatistics.Checked Then res.Add(Me.ComputeDescriptiveStatistics(data))
-
-        'Dump outputs
-        WriteRes = GetResultWriter() 'pass just table from the main test output
+        Dim res = SpearmanCorrelationApplicationService.PrepareLegacy(data.X, data.name1, data.name2,
+            alphaValue, Me.ckDescriptiveStatistics.Checked, New AppInfrastructure.WinFormsProgressReporter(Me.progressBarExactCalc))
+        Dim WriteRes = GetResultWriter()
+        WriteRes.PvalueHighlightAlphaOverride = alphaValue
         Dim rr = New ProcessListofResultTables(res)
         Dim totrows As Integer = rr.TotRows + res.Count - 1 'one blank row as a separator
         Dim totcols As Integer = rr.TotCols
         If AreaCheck(WriteRes.RowID, WriteRes.ColID, totrows, totcols, WriteRes.ws) Then
-            If MsgBox("Output range not empty! Overwrite?", vbYesNo + vbExclamation, "Overwrite?") = vbNo Then
+            If Not If(PairedOverwriteConfirmation Is Nothing,
+                      MsgBox("Output range not empty! Overwrite?", vbYesNo + vbExclamation, "Overwrite?") <> vbNo,
+                      PairedOverwriteConfirmation.Invoke()) Then
                 Exit Sub
             End If
+            If Me.optOutputRange.Checked Then inputContextCheck?.Invoke()
         End If
 
         rr.writeToSheet(WriteRes, True)

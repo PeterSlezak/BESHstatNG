@@ -212,7 +212,19 @@ Imports System.Collections.Generic
                     GetType(PairedTTestAnalysisOptions), Function() CType(New PairedTTestAnalysisOptions(), SpreadsheetAnalysisOptions),
                     AnalysisOutputKinds.Tables Or AnalysisOutputKinds.TypedDetail Or AnalysisOutputKinds.ChartDocument,
                     AnalysisAvailability.ImplementedInCommon, AnalysisExecutionCost.Low, Array.Empty(Of String)(),
-                    SpreadsheetAnalysisKind.PairedTTest)
+                    SpreadsheetAnalysisKind.PairedTTest),
+                New AnalysisDescriptor(
+                    AnalysisIds.SpearmanRankCorrelation,
+                    GeneratedMethodMetadata.GetByAnalysisId(AnalysisIds.SpearmanRankCorrelation).DisplayName,
+                    GeneratedMethodMetadata.GetByAnalysisId(AnalysisIds.SpearmanRankCorrelation).Category,
+                    GeneratedMethodMetadata.GetByAnalysisId(AnalysisIds.SpearmanRankCorrelation).Description,
+                    GeneratedMethodMetadata.GetByAnalysisId(AnalysisIds.SpearmanRankCorrelation).HelpUrl,
+                    1, "paired-numeric.physical-columns.v1", "nonparametric.spearman-rank-correlation.options.v1",
+                    New Type() {GetType(SpreadsheetPairedRangeInput), GetType(SpreadsheetPairedNumericInput)},
+                    GetType(SpearmanCorrelationAnalysisOptions), Function() CType(New SpearmanCorrelationAnalysisOptions(), SpreadsheetAnalysisOptions),
+                    AnalysisOutputKinds.Tables Or AnalysisOutputKinds.TypedDetail,
+                    AnalysisAvailability.ImplementedInCommon, AnalysisExecutionCost.Moderate, Array.Empty(Of String)(),
+                    SpreadsheetAnalysisKind.SpearmanRankCorrelation)
             }
             ValidateDescriptors(entries)
             Return Array.AsReadOnly(entries)

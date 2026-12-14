@@ -4,17 +4,17 @@ The main development and migration plan is [`BESHStatNG_CrossPlatform_MasterPlan
 
 ## Current authoritative status — 14 December 2026
 
-The master plan retains **Revision 2.34** and records the owner's acceptance of 05.11 in its latest 14 December update. Actual integration was verified against local main `aeb97309d5936128f939a8704e8d2e8880a5f34b`.
+The master plan retains **Revision 2.34** and records the owner's acceptance of 05.12 in its latest 14 December update. Actual integration was verified against local main `032228625c41a209b82cdc72767e20a32042938c`.
 
 | Measure | Owner-accepted software |
 |---|---:|
 | Phases 00–04 | 40/40 |
 | Phase 04A — closed by owner | 86/88 verified (97.7%) |
-| Phase 05 | 11/31 (35.5%) |
+| Phase 05 | 12/31 (38.7%) |
 | Phase 07 | 0/11 |
-| Overall | **137/240 (57.1%)** |
+| Overall | **138/240 (57.5%)** |
 
-Owner acceptance and Git integration are both evidenced through 05.11. The 05.12 implementation remains a candidate for separate review.
+Owner acceptance and Git integration are evidenced through 05.12. The owner authorized the 05.13 shared Spearman correction and Office workflow for implementation and separate review.
 
 Phase 04A remains permanently closed: 04A.48 is stopped incomplete and 04A.74 is administratively closed, not verified passes. Unnumbered correction/usability work does not add roadmap identities. The addition of one future Phase 07 batch changes the denominator from 239 to 240 without changing the accepted numerator.
 
@@ -28,7 +28,8 @@ Phase 04A remains permanently closed: 04A.48 is stopped incomplete and 04A.74 is
 | 05.09 | Normality tests and distribution checks accepted and integrated |
 | 05.10 | Outlier tests and flagged-row annotations accepted and integrated, including the Rosner correction |
 | 05.11 | Variance, homogeneity and symmetry workflows accepted and integrated, including the five-file Help packaging correction |
-| 05.12 | Paired tests as a distinct workflow authorized for implementation and separate review |
+| 05.12 | Paired tests as a distinct workflow accepted and integrated |
+| 05.13 | Spearman correction and correlation workflow authorized for implementation and separate review |
 | 07.11 | **PLANNED_NOT_STARTED** — R-compatible Cox proportional hazards assumption tests; dependencies 07.02 and 07.05, after 07.10 |
 
 07.11 is a future score-information diagnostic enhancement with independent R `survival::cox.zph()` verification. It preserves current Cox fitting and unrelated outputs, and does not reopen Phase 04A or imply that all retained Cox reference comparisons are PH-related.
@@ -39,6 +40,6 @@ The accepted 05.09 Debug composite is **30,144 executions = 30,131 PASS / 13 ret
 
 For current implementation consult project READMEs, the checked-in source, owner acceptance records and the [architecture dossiers](../docs/architecture/README.md). Historical dated plan layers and the [Windows portability audit proposal](BESHStatNG_Phase04A_Windows_Portability_Audit_20261018.md) preserve their original scope; their old next-batch instructions and counts are not current. Do not rerender or rewrite sealed evidence to make it agree with the latest status.
 
-The accepted Office baseline has six public analysis IDs and twelve handlers. The supported product is the Windows Excel-DNA add-in. Native Excel-DNA, genuine Office in Edge and browser WASM are NOT_RUN for the latest reviewed generation. Mac is UNOBSERVED. Scientific qualifications, release, installer, signing, deployment and real-host validation retain separate verification. LibreOffice remains an architectural consideration.
+The accepted Office baseline has ten public analysis IDs and twenty handlers. The supported product is the Windows Excel-DNA add-in. Native Excel-DNA, genuine Office in Edge and browser WASM are NOT_RUN for the latest reviewed generation. Mac is UNOBSERVED. Scientific qualifications, release, installer, signing, deployment and real-host validation retain separate verification. LibreOffice remains an architectural consideration.
 
 When updating the roadmap, preserve existing identities, order, dependencies and historical evidence, distinguish accepted versus integrated software, and verify current registered handlers, host capabilities, project targets and actual test populations. Use [the repository verification guide](../scripts/README.md) for development checks.

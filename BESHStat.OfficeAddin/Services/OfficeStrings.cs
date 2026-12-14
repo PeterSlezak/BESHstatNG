@@ -51,6 +51,7 @@ public sealed class OfficeStrings : IDisposable
         AnalysisIds.HomogeneityOfVariance => this["HomogeneityOfVariance"],
         AnalysisIds.Symmetry => this["Symmetry"],
         AnalysisIds.PairedTTest => this["PairedTTest"],
+        AnalysisIds.SpearmanRankCorrelation => this["SpearmanRankCorrelation"],
         _ => displayName
     };
     public string UnexpectedCellPolicyLabel(UnexpectedNumericCellPolicy policy) => this[policy switch {

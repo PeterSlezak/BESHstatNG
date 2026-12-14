@@ -44,6 +44,7 @@ Partial Public NotInheritable Class PortableOutputCodec
         ValidateSymmetryOutput(document)
         ValidateCochranOutput(document)
         ValidatePairedTTestOutput(document)
+        ValidateSpearmanOutput(document)
         Dim outliers = SelectPortableOutlierWitness(document)
         Dim budget As New Budget(), artifacts As New List(Of WireArtifact)()
         For Each artifact In document.Artifacts
@@ -82,7 +83,8 @@ Partial Public NotInheritable Class PortableOutputCodec
         Dim version = If(outliers IsNot Nothing, 3,
             If(document.Artifacts.OfType(Of OutputPlotArtifact)().Any(Function(p) p.Data IsNot Nothing), 2, 1))
         Return Serialize(New WireDocument With {.Schema = DocumentSchema, .Version = version, .TextEncoding = TextEncoding,
-            .Artifacts = artifacts.ToArray(), .OutlierAnnotations = outliers, .PairedTTest = document.PairedWitness})
+            .Artifacts = artifacts.ToArray(), .OutlierAnnotations = outliers, .PairedTTest = document.PairedWitness,
+            .Spearman = document.Spearman})
     End Function
 
     ''' <summary>Reads through the existing constructors; malformed wire throws FormatException, null API input ArgumentNullException.</summary>
@@ -127,11 +129,12 @@ Partial Public NotInheritable Class PortableOutputCodec
             End Select
         Next
         If wire.Version = 2 AndAlso Not artifacts.OfType(Of OutputPlotArtifact)().Any(Function(p) p.Data IsNot Nothing) Then Throw Invalid("Document version two requires typed plot data.")
-        Dim document As New OutputDocument(artifacts, wire.OutlierAnnotations, wire.PairedTTest)
+        Dim document As New OutputDocument(artifacts, wire.OutlierAnnotations, wire.PairedTTest, wire.Spearman)
         ValidateOutlierAnnotations(document)
         ValidateSymmetryOutput(document)
         ValidateCochranOutput(document)
         ValidatePairedTTestOutput(document)
+        ValidateSpearmanOutput(document)
         Return document
         Catch ex As ArgumentException
             Throw New FormatException("Invalid portable output document.", ex)
@@ -747,6 +750,7 @@ Partial Public NotInheritable Class PortableOutputCodec
                     Case "artifacts" : If owner = "document" Then Return "array:artifact"
                     Case "outlierAnnotations" : If owner = "document" Then Return "object:outlier-witness"
                     Case "pairedTTest" : If owner = "document" Then Return "object:paired-t-witness"
+                    Case "spearman" : If owner = "document" Then Return "object:spearman-witness"
                     Case "plot" : If owner = "plot-envelope" Then Return "object:scatter"
                 End Select
             Case "artifact"
@@ -801,7 +805,7 @@ Partial Public NotInheritable Class PortableOutputCodec
                     Case "color" : Return "number"
                 End Select
         End Select
-        Return If(PairedTTestMemberShape(owner, name), OutlierMemberShape(owner, name))
+        Return If(SpearmanMemberShape(owner, name), If(PairedTTestMemberShape(owner, name), OutlierMemberShape(owner, name)))
     End Function
 
     Private Shared Function Invalid(message As String) As ArgumentException
@@ -833,6 +837,7 @@ Partial Public NotInheritable Class PortableOutputCodec
         <DataMember(Name:="artifacts", Order:=3, IsRequired:=True)> Public Property Artifacts As WireArtifact()
         <DataMember(Name:="outlierAnnotations", Order:=4, EmitDefaultValue:=False)> Public Property OutlierAnnotations As OutlierWitness
         <DataMember(Name:="pairedTTest", Order:=5, EmitDefaultValue:=False)> Public Property PairedTTest As PairedTTestWitness
+        <DataMember(Name:="spearman", Order:=6, EmitDefaultValue:=False)> Public Property Spearman As SpearmanWitness
     End Class
 
     <DataContract(Name:="plot-envelope", Namespace:=ContractNamespace)>
@@ -854,7 +859,7 @@ Partial Public NotInheritable Class PortableOutputCodec
     End Class
 
     <DataContract(Name:="table", Namespace:=ContractNamespace)>
-    Private NotInheritable Class WireTable
+    Friend NotInheritable Class WireTable
         <DataMember(Name:="rows", Order:=0, IsRequired:=True)> Public Property Rows As Integer
         <DataMember(Name:="columns", Order:=1, IsRequired:=True)> Public Property Columns As Integer
         <DataMember(Name:="values", Order:=2, IsRequired:=True)> Public Property Values As WireCell()
@@ -874,7 +879,7 @@ Partial Public NotInheritable Class PortableOutputCodec
     End Class
 
     <DataContract(Name:="address", Namespace:=ContractNamespace)>
-    Private NotInheritable Class WireAddress
+    Friend NotInheritable Class WireAddress
         <DataMember(Name:="row", Order:=0, IsRequired:=True)> Public Property Row As Integer
         <DataMember(Name:="column", Order:=1, IsRequired:=True)> Public Property Column As Integer
     End Class

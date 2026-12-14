@@ -20,7 +20,7 @@ public abstract class AnalysisOptionDraft : IDisposable
 
     protected AnalysisOptionDraft(double initialAlpha) { defaultAlpha = initialAlpha; ApplyAlpha(initialAlpha.ToString("G", CultureInfo.InvariantCulture)); AlphaInherited = true; }
 
-    internal void FollowGlobalAlpha(double value)
+    internal virtual void FollowGlobalAlpha(double value)
     {
         defaultAlpha = value;
         if (AlphaInherited && AlphaText != value.ToString("G", CultureInfo.InvariantCulture)) RestoreInheritedAlpha();
