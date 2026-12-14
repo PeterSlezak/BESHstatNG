@@ -132,6 +132,7 @@ public sealed class AnalysisPilotState : IAsyncDisposable
     public bool IndependentSamples => (descriptor.Id == AnalysisIds.UnpairedTTest || IsMannWhitney) && Orientation == SpreadsheetGroupedOrientation.GroupsInColumns;
     public bool IsIndependentTTest => descriptor.Id == AnalysisIds.UnpairedTTest;
     public bool IsMannWhitney => descriptor.Id == AnalysisIds.MannWhitney;
+    public bool IsUnivariateOutliers => descriptor.Id == AnalysisIds.UnivariateOutliers;
     public string? HistogramPayload
     {
         get { MannWhitneyApplicationResult? prepared = null;
@@ -146,7 +147,7 @@ public sealed class AnalysisPilotState : IAsyncDisposable
     {
         this.descriptor = descriptor; this.draft = draft; this.workbook = workbook; this.host = host;
         this.constraints = constraints ?? draft.InputConstraints; this.preferences = preferences ?? PreferenceSnapshot.Defaults();
-        if (draft is NormalityOptionDraft) Header = SpreadsheetHeaderMode.Auto;
+        Header = draft.InitialInputHeader;
         this.preferenceSession = preferenceSession; diagnosticEmitter = diagnostics;
         preferenceRevision = preferenceSession?.Revision ?? 0;
         preferenceParticipation = preferenceSession?.Participate(() => !Busy && !Picking, RetirePreferencesAsync);
@@ -249,7 +250,7 @@ public sealed class AnalysisPilotState : IAsyncDisposable
     {
         if (Busy || disposed) return;
         Invalidate(); foreach (var reference in References) reference.Reset();
-        Orientation = SpreadsheetGroupedOrientation.GroupsInColumns; Header = SpreadsheetHeaderMode.Required;
+        Orientation = SpreadsheetGroupedOrientation.GroupsInColumns; Header = draft.ResetInputHeader;
         Destination = SpreadsheetOutputDestination.CurrentWorksheet; StartCell = "J1"; NewSheetName = "BESHStat results";
         draft.Reset(); Code = RequiresRecovery ? "output.mutation-uncertain" : "input.not-acquired";
         Changed?.Invoke();
@@ -384,7 +385,7 @@ public sealed class AnalysisPilotState : IAsyncDisposable
         if (!Accept(version, token)) return;
         var snapshots = physical.Select(p => p.Snapshot).ToArray();
         var parsed = IndependentSamples ? IndependentInput.Parse(snapshots, Header, constraints.MinimumObservations, cellPolicy)
-            : GroupedInput.Parse(snapshots, new(Orientation, Header, constraints, cellPolicy), verifyObservations: draft is NormalityOptionDraft);
+            : GroupedInput.Parse(snapshots, new(Orientation, Header, constraints, cellPolicy), verifyObservations: draft.RequiresObservationBinding);
         var snapshot = parsed.ParserInput;
         InputNotices = InputNotices.Concat(parsed.Notices).ToArray();
         var primary = physical[0].Snapshot;
@@ -446,7 +447,12 @@ public sealed class AnalysisPilotState : IAsyncDisposable
         if (check?.Code != "workbook.ok") { Invalidate(); Code = Safe(check?.Code); return; }
         if (draft.ValidateInput() is { } optionError) { Code = optionError; return; }
         var options = draft.SnapshotForInput(Orientation, Header);
-        runAlpha = options switch { OneWayAnovaAnalysisOptions a => a.Alpha, KruskalWallisAnalysisOptions k => k.Alpha, _ => draft.ValidatedAlpha };
+        runAlpha = options switch {
+            OneWayAnovaAnalysisOptions a => a.Alpha,
+            KruskalWallisAnalysisOptions k => k.Alpha,
+            UnivariateOutliersOptions o => o.Alpha,
+            _ => draft.ValidatedAlpha
+        };
         runPortableErrors = draft.UsePortableErrors || (options switch {
             OneWayAnovaAnalysisOptions a => a.IncludeDescriptive || a.IncludeBoxPlot || a.Homogeneity != HomogeneityMethods.None || a.Dunnett is not null || a.HsuMcb is not null || a.CochranC is not null,
             KruskalWallisAnalysisOptions k => k.IncludeDescriptive || k.IncludeBoxPlot || k.Homogeneity != HomogeneityMethods.None,
@@ -458,7 +464,7 @@ public sealed class AnalysisPilotState : IAsyncDisposable
         if (!Accept(version, token)) return;
         var computed = SharedAnalysisApplicationService.RunDocument(descriptor.Id, grouped, options, token);
         if (!Accept(version, token)) return;
-        if (draft is NormalityOptionDraft)
+        if (draft.RequiresObservationBinding)
         {
             var after = await host.CheckSourceAsync(sourceToken!, token);
             if (!Accept(version, token)) return;

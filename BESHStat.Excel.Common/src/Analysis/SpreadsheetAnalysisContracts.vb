@@ -18,6 +18,7 @@ Imports System.Collections.Generic
         UnpairedTTest = 4
         MannWhitney = 5
         NormalityTests = 6
+        UnivariateOutliers = 7
     End Enum
 
     ''' <summary>

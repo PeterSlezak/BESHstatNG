@@ -164,7 +164,19 @@ Imports System.Collections.Generic
                     GetType(NormalityAnalysisOptions), Function() CType(New NormalityAnalysisOptions(), SpreadsheetAnalysisOptions),
                     AnalysisOutputKinds.Tables Or AnalysisOutputKinds.TypedDetail Or AnalysisOutputKinds.ChartDocument,
                     AnalysisAvailability.ImplementedInCommon, AnalysisExecutionCost.Moderate, Array.Empty(Of String)(),
-                    SpreadsheetAnalysisKind.NormalityTests)
+                    SpreadsheetAnalysisKind.NormalityTests),
+                New AnalysisDescriptor(
+                    AnalysisIds.UnivariateOutliers,
+                    GeneratedMethodMetadata.GetByAnalysisId(AnalysisIds.UnivariateOutliers).DisplayName,
+                    GeneratedMethodMetadata.GetByAnalysisId(AnalysisIds.UnivariateOutliers).Category,
+                    GeneratedMethodMetadata.GetByAnalysisId(AnalysisIds.UnivariateOutliers).Description,
+                    GeneratedMethodMetadata.GetByAnalysisId(AnalysisIds.UnivariateOutliers).HelpUrl,
+                    1, "grouped-numeric.wide.v1", "assumptions.univariate-outliers.options.v1",
+                    New Type() {GetType(SpreadsheetRangeData), GetType(GroupedNumericData)},
+                    GetType(UnivariateOutliersOptions), Function() CType(New UnivariateOutliersOptions(), SpreadsheetAnalysisOptions),
+                    AnalysisOutputKinds.Tables Or AnalysisOutputKinds.TypedDetail Or AnalysisOutputKinds.ChartDocument,
+                    AnalysisAvailability.ImplementedInCommon, AnalysisExecutionCost.Moderate, Array.Empty(Of String)(),
+                    SpreadsheetAnalysisKind.UnivariateOutliers)
             }
             ValidateDescriptors(entries)
             Return Array.AsReadOnly(entries)

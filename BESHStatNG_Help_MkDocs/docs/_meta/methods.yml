@@ -907,9 +907,10 @@ methods:
   categories:
   - Parametric
 - key: UnivariateOutliers
+  analysisId: assumptions.univariate-outliers
   title: Univariate Outliers
   slug: univariate-outliers
-  short: "**Includes:** Grubbs' single-outlier test and Rosner/generalized ESD for multiple outliers. Grubbs includes the first admitted observation and automatically plots stored extreme candidates separately from other observations; candidate/not-flagged status is distinct from a uniquely flagged outlier. Original admitted ordinals/source rows and stored critical thresholds are retained. Chart-first owned output; native owner retest pending."
+  short: "**Includes:** Grubbs' single-outlier test and Rosner's two-sided generalized ESD for up to ten outliers. The Office development editor writes a row annotation table with original admitted ordinals, available source coordinates and candidate or confirmed status. Grubbs geometry is passive in Office and chart-first in Windows."
   ribbonIds:
   - btm1_2Outliers
   onActions:

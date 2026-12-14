@@ -68,6 +68,23 @@ Public NotInheritable Class OutputPlotData
             Return If(_cochran, PortableOutputCodec.ReadCochranPlot(Payload))
         End Get
     End Property
+    Public ReadOnly Property GrubbsPlot As GrubbsPlotSpec
+        Get
+            If Kind <> "grubbs" OrElse Not TransportAvailable Then Return Nothing
+            Return PortableOutputCodec.ReadGrubbs(Payload)
+        End Get
+    End Property
+    Friend Shared Function FromGrubbs(spec As GrubbsPlotSpec) As OutputPlotData
+        Dim payload = "", reason = ""
+        Try
+            payload = PortableOutputCodec.WriteGrubbs(spec)
+        Catch ex As ArgumentException When GroupedPlotTransportPolicy.IsLimitFailure(ex) OrElse
+            GroupedPlotTransportPolicy.IsOversizedTextFailure(ex, {spec.Plot.Title, spec.Diagnostic})
+            reason = GroupedPlotTransportPolicy.UnavailableMessage
+        End Try
+        Return New OutputPlotData("grubbs", payload, "", spec.Available, spec.Diagnostic, reason = "", reason,
+                                  Nothing, Nothing, Nothing, Nothing)
+    End Function
     Friend Shared Function FromKolmogorovSmirnov(spec As KolmogorovSmirnovPlotSpec,
                                                 sources As IEnumerable(Of UnivariateObservationSource)) As OutputPlotData
         Dim payload = "", reason = ""

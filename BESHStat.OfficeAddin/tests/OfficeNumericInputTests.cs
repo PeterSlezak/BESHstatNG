@@ -164,6 +164,7 @@ public sealed class OfficeNumericInputTests
     [DataRow(AnalysisIds.DescriptiveStatistics)]
     [DataRow(AnalysisIds.UnpairedTTest)]
     [DataRow(AnalysisIds.MannWhitney)]
+    [DataRow(AnalysisIds.UnivariateOutliers)]
     public async Task RegisteredMethodsUseSameAdmissionAcrossModes(string id)
     {
         using var preferences = new OfficePreferenceSession(new InMemoryPreferenceStore());

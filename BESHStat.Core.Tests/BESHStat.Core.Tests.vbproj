@@ -35,6 +35,7 @@
     <None Update="TestData\Dunnett53\*.tsv" CopyToOutputDirectory="PreserveNewest" />
     <None Update="TestData\HsuMcb56\*" CopyToOutputDirectory="PreserveNewest" />
     <None Update="TestData\Cochran60\*" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="TestData\Rosner\generalized-esd.json" CopyToOutputDirectory="PreserveNewest" />
     <None Update="TestData\04A05Completion\*.csv" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 

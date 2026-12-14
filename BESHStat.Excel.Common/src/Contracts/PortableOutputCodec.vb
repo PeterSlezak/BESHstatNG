@@ -40,6 +40,8 @@ Partial Public NotInheritable Class PortableOutputCodec
     Public Shared Function WriteDocument(document As OutputDocument) As String
         If document Is Nothing Then Throw New ArgumentNullException(NameOf(document))
         If document.Artifacts.Count > MaximumArtifacts Then Throw Invalid("Too many artifacts.")
+        ValidateOutlierAnnotations(document)
+        Dim outliers = SelectPortableOutlierWitness(document)
         Dim budget As New Budget(), artifacts As New List(Of WireArtifact)()
         For Each artifact In document.Artifacts
             Dim item As New WireArtifact With {.Id = EncodeText(artifact.Id, budget), .Caption = EncodeText(artifact.Caption, budget)}
@@ -74,8 +76,10 @@ Partial Public NotInheritable Class PortableOutputCodec
             End Select
             artifacts.Add(item)
         Next
-        Dim version = If(document.Artifacts.OfType(Of OutputPlotArtifact)().Any(Function(p) p.Data IsNot Nothing), 2, 1)
-        Return Serialize(New WireDocument With {.Schema = DocumentSchema, .Version = version, .TextEncoding = TextEncoding, .Artifacts = artifacts.ToArray()})
+        Dim version = If(outliers IsNot Nothing, 3,
+            If(document.Artifacts.OfType(Of OutputPlotArtifact)().Any(Function(p) p.Data IsNot Nothing), 2, 1))
+        Return Serialize(New WireDocument With {.Schema = DocumentSchema, .Version = version, .TextEncoding = TextEncoding,
+            .Artifacts = artifacts.ToArray(), .OutlierAnnotations = outliers})
     End Function
 
     ''' <summary>Reads through the existing constructors; malformed wire throws FormatException, null API input ArgumentNullException.</summary>
@@ -83,7 +87,9 @@ Partial Public NotInheritable Class PortableOutputCodec
         If json Is Nothing Then Throw New ArgumentNullException(NameOf(json))
         Try
         Dim wire = Deserialize(Of WireDocument)(json)
-        If wire.Schema <> DocumentSchema OrElse (wire.Version <> 1 AndAlso wire.Version <> 2) OrElse wire.TextEncoding <> TextEncoding Then Throw Invalid("Unsupported document schema, version or text encoding.")
+        If wire.Schema <> DocumentSchema OrElse wire.Version < 1 OrElse wire.Version > 3 OrElse
+            wire.TextEncoding <> TextEncoding OrElse (wire.Version = 3) <> (wire.OutlierAnnotations IsNot Nothing) Then Throw Invalid("Unsupported document schema, version or text encoding.")
+        If wire.OutlierAnnotations IsNot Nothing AndAlso wire.OutlierAnnotations.Method = "None" Then Throw Invalid("An outlier annotation witness requires an inference method.")
         If wire.Artifacts Is Nothing OrElse wire.Artifacts.Length > MaximumArtifacts Then Throw Invalid("Invalid artifact array.")
         Dim budget As New Budget(), artifacts As New List(Of OutputArtifact)()
         For Each item In wire.Artifacts
@@ -104,7 +110,7 @@ Partial Public NotInheritable Class PortableOutputCodec
                         artifacts.Add(New OutputPlotArtifact(id, DecodeText(item.Reference.Key, budget), DecodeText(item.Reference.Purpose, budget),
                             caption, DecodeText(item.Reference.Description, budget)))
                     Else
-                        If wire.Version <> 2 Then Throw Invalid("Typed plot data requires document version two.")
+                        If wire.Version = 1 Then Throw Invalid("Typed plot data requires a typed document version.")
                         Dim data = item.Reference.Data
                         If data.Version <> 1 Then Throw Invalid("Unsupported supplementary plot data version.")
                         Dim payload = DecodeText(data.Payload, budget), geometry = DecodeText(data.Geometry, budget), diagnostic = DecodeText(data.Diagnostic, budget)
@@ -118,7 +124,9 @@ Partial Public NotInheritable Class PortableOutputCodec
             End Select
         Next
         If wire.Version = 2 AndAlso Not artifacts.OfType(Of OutputPlotArtifact)().Any(Function(p) p.Data IsNot Nothing) Then Throw Invalid("Document version two requires typed plot data.")
-        Return New OutputDocument(artifacts)
+        Dim document As New OutputDocument(artifacts, wire.OutlierAnnotations)
+        ValidateOutlierAnnotations(document)
+        Return document
         Catch ex As ArgumentException
             Throw New FormatException("Invalid portable output document.", ex)
         End Try
@@ -163,6 +171,27 @@ Partial Public NotInheritable Class PortableOutputCodec
             Case "cochran"
                 Dim plot = ReadCochranPlot(payload)
                 If geometry <> "" OrElse plot.Available <> available OrElse plot.Diagnostic <> diagnostic Then Throw Invalid("Inconsistent Cochran geometry state.")
+            Case "grubbs"
+                Dim spec = ReadGrubbs(payload)
+                Const prefix As String = "plot-grubbs-group-"
+                Dim ordinal As Integer
+                If Not id.StartsWith(prefix, StringComparison.Ordinal) OrElse
+                    Not Integer.TryParse(id.Substring(prefix.Length), NumberStyles.None, CultureInfo.InvariantCulture, ordinal) OrElse
+                    ordinal < 1 OrElse id <> prefix & ordinal.ToString(CultureInfo.InvariantCulture) OrElse
+                    spec.Plot.Key <> "grubbs:group-" & ordinal.ToString(CultureInfo.InvariantCulture) OrElse
+                    geometry <> "" OrElse spec.Available <> available OrElse spec.Diagnostic <> diagnostic OrElse
+                    sources Is Nothing OrElse sources.Any() OrElse spec.Result Is Nothing Then
+                    Throw Invalid("Inconsistent Grubbs geometry or group identity.")
+                End If
+                Dim seenSources As New HashSet(Of Integer)
+                For Each source In spec.Sources
+                    If source Is Nothing OrElse source.GroupIndex <> ordinal - 1 OrElse
+                        source.ObservationIndex < 0 OrElse source.ObservationIndex >= spec.Result.N OrElse
+                        source.SelectedRow < 0 OrElse source.SelectedColumn < 0 OrElse source.WorksheetRow < 0 OrElse
+                        source.WorksheetColumn < 0 OrElse Not seenSources.Add(source.ObservationIndex) Then
+                        Throw Invalid("Invalid Grubbs document source identity.")
+                    End If
+                Next
             Case Else
                 Throw Invalid("Unknown supplementary plot data kind.")
         End Select
@@ -698,6 +727,7 @@ Partial Public NotInheritable Class PortableOutputCodec
                     Case "schema", "textEncoding" : Return "string"
                     Case "version" : Return "number"
                     Case "artifacts" : If owner = "document" Then Return "array:artifact"
+                    Case "outlierAnnotations" : If owner = "document" Then Return "object:outlier-witness"
                     Case "plot" : If owner = "plot-envelope" Then Return "object:scatter"
                 End Select
             Case "artifact"
@@ -752,7 +782,7 @@ Partial Public NotInheritable Class PortableOutputCodec
                     Case "color" : Return "number"
                 End Select
         End Select
-        Return Nothing
+        Return OutlierMemberShape(owner, name)
     End Function
 
     Private Shared Function Invalid(message As String) As ArgumentException
@@ -782,6 +812,7 @@ Partial Public NotInheritable Class PortableOutputCodec
         <DataMember(Name:="version", Order:=1, IsRequired:=True)> Public Property Version As Integer
         <DataMember(Name:="textEncoding", Order:=2, IsRequired:=True)> Public Property TextEncoding As String
         <DataMember(Name:="artifacts", Order:=3, IsRequired:=True)> Public Property Artifacts As WireArtifact()
+        <DataMember(Name:="outlierAnnotations", Order:=4, EmitDefaultValue:=False)> Public Property OutlierAnnotations As OutlierWitness
     End Class
 
     <DataContract(Name:="plot-envelope", Namespace:=ContractNamespace)>
@@ -856,7 +887,7 @@ Partial Public NotInheritable Class PortableOutputCodec
     End Class
 
     <DataContract(Name:="plot-source", Namespace:=ContractNamespace)>
-    Private NotInheritable Class WirePlotSource
+    Friend NotInheritable Class WirePlotSource
         <DataMember(Name:="group", Order:=0, IsRequired:=True)> Public Property Group As Integer
         <DataMember(Name:="observation", Order:=1, IsRequired:=True)> Public Property Observation As Integer
         <DataMember(Name:="selectedRow", Order:=2, IsRequired:=True)> Public Property SelectedRow As Integer

@@ -118,6 +118,11 @@ Public Class LegacyInteropChartCommandTests
             If TypeOf callInfo.Args(0) Is IConvertible Then Return Convert.ToInt32(callInfo.Args(0),CultureInfo.InvariantCulture)
             Return 0
         End Function
+        Private Shared Function CaptureSeriesValues(value As Object) As Array
+            'The native box plot also sends a scalar for each single-point outlier series.
+            If TypeOf value Is Double Then Return New Double() {DirectCast(value, Double)}
+            Return DirectCast(DirectCast(value, Array).Clone(), Array)
+        End Function
         Private Function Dispatch(kind As Type,callInfo As IMethodCallMessage,seriesOrdinal As Integer,point As Integer) As Tuple(Of Boolean,Object)
             Dim method=DirectCast(callInfo.MethodBase,MethodInfo),name=method.Name
             'Full and embedded PIA types have the same proven native contract. Observers
@@ -192,10 +197,10 @@ Public Class LegacyInteropChartCommandTests
                     If seriesOrdinal>0 Then format.Line.DashChanged=Sub(value) Series(seriesOrdinal-1).Dash=value
                     Return Done(format)
                 Case "set_XValues"
-                    Series(seriesOrdinal-1).X=DirectCast(DirectCast(callInfo.Args(0),Array).Clone(),Array) : Return Done(Nothing)
+                    Series(seriesOrdinal-1).X=CaptureSeriesValues(callInfo.Args(0)) : Return Done(Nothing)
                 Case "set_Values"
                     If FailValuesSeriesOrdinal=seriesOrdinal Then Throw New InvalidOperationException("synthetic Values setter failure")
-                    Series(seriesOrdinal-1).Y=DirectCast(DirectCast(callInfo.Args(0),Array).Clone(),Array) : Return Done(Nothing)
+                    Series(seriesOrdinal-1).Y=CaptureSeriesValues(callInfo.Args(0)) : Return Done(Nothing)
                 Case "set_Name"
                     If kind Is GetType(InteropExcel.Series) Then
                         NamedSeriesOrdinals.Add(seriesOrdinal)

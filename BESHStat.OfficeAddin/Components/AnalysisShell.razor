@@ -27,7 +27,7 @@
             {
                 @foreach (var method in selectedGroup.Methods)
                 {
-                    <option @key="method.Key" value="@method.Value" disabled="@(!method.CanEdit)">@method.DisplayName@(!method.CanEdit ? " — Not yet available" : "")</option>
+                    <option @key="method.Key" value="@method.Value" disabled="@(!method.CanEdit)">@Text.AnalysisTitle(method.AnalysisId, method.DisplayName)@(!method.CanEdit ? " — Not yet available" : "")</option>
                 }
             }
         </select>
@@ -46,7 +46,7 @@
     @if (state?.Selected is { } selected)
     {
         <div @key="selected.Id" class="analysis-editor" aria-labelledby="selected-analysis-title">
-            <h3 id="selected-analysis-title">@selected.DisplayName</h3>
+            <h3 id="selected-analysis-title">@Text.AnalysisTitle(selected.Id, selected.DisplayName)</h3>
             <HelpAction Id="method-help" AnalysisId="@selected.Id" Label="@Text["MethodHelp"]" />
             <span id="option-schema" hidden>@selected.OptionsSchemaId</span>
             @if (state.Editor is { } editor)

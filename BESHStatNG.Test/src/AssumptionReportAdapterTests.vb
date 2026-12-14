@@ -101,6 +101,31 @@ Public Class AssumptionReportAdapterTests
         SameMutation(before, after)
     End Sub
 
+    <TestMethod>
+    Public Sub NativeRosnerRetainsOriginalPartialLocationsWithoutChangingReportShape()
+        Dim values = New Double() {50, -40}.Concat(Enumerable.Range(0, 28).Select(Function(i) CDbl(i Mod 7 - 3))).ToArray()
+        Dim before As New MultiGroupsUnpairedData With {.varNames = {"A"}, .X = {values}}
+        Dim after = Copy(before)
+        Dim origins = {
+            New UnivariateObservationSource(0, 0, 2, 1, 9, 0, "", "", "Data", "A8:A39"),
+            New UnivariateObservationSource(0, 1, 4, 1, 11, 0, "", "", "Data", "A8:A39")}
+        WindowsUnivariateInputAdapter.AttachOriginalSelection(after, New AssumptionReportInput(after.X, after.varNames, origins))
+        Dim expected = LegacyAssumptionCharacterization.RunOutliers(before, False, True, 0.05D)
+        Dim options As New AssumptionReportOptions(AssumptionReportKind.Outliers, AssumptionOutlierMethod.Rosner, 0.05D)
+        Dim prepared = WindowsAssumptionReportAdapter.Prepare(after, options)
+        Same(expected, prepared.Tables(0))
+        Assert.AreEqual(1, prepared.Tables.Count)
+        SameMutation(before, after)
+        Dim group = prepared.Computation.RosnerResults.Single()
+        Assert.AreEqual("group-1", group.GroupId)
+        Assert.AreEqual(2, group.Result.RejectedCount)
+        Assert.AreEqual(0, group.Result.Steps(0).ObservationIndex)
+        Assert.AreEqual(1, group.Result.Steps(1).ObservationIndex)
+        CollectionAssert.AreEqual(New Integer() {9, 11}, group.Sources.Select(Function(source) source.WorksheetRow).ToArray())
+        CollectionAssert.AreEqual(New Integer() {0, 0}, group.Sources.Select(Function(source) source.WorksheetColumn).ToArray())
+        CollectionAssert.AreEqual(New Double() {50, -40}, group.Result.ToLegacyValues())
+    End Sub
+
     <DataTestMethod> <DataRow(False, False, "")> <DataRow(True, False, "")> <DataRow(False, True, "")> <DataRow(True, True, "")>
     <DataRow(False, False, "sk-SK")> <DataRow(True, False, "sk-SK")> <DataRow(False, True, "sk-SK")> <DataRow(True, True, "sk-SK")>
     Public Sub RealBoxAndSupplementsKeepFrozenNonAdProjectionAndCalibratedLabels(desc As Boolean, box As Boolean, culture As String)

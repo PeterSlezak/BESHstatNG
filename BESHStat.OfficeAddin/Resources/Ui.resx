@@ -232,6 +232,16 @@
   <data name="UnknownCoordinate" xml:space="preserve"><value>location unavailable</value></data>
   <data name="InputDetailsTruncated" xml:space="preserve"><value>Additional issues omitted from this list: {0}.</value></data>
   <data name="NormalityTests" xml:space="preserve"><value>Normality Tests</value></data>
+  <data name="UnivariateOutliers" xml:space="preserve"><value>Univariate Outliers</value></data>
+  <data name="OutlierMethod" xml:space="preserve"><value>Outlier test</value></data>
+  <data name="OutlierGrubbs" xml:space="preserve"><value>Grubbs test (single outlier)</value></data>
+  <data name="OutlierRosner" xml:space="preserve"><value>Rosner generalized ESD (up to 10 outliers)</value></data>
+  <data name="OutlierNone" xml:space="preserve"><value>None (supplements only)</value></data>
+  <data name="OutlierAlpha" xml:space="preserve"><value>Significance level (alpha)</value></data>
+  <data name="OutlierInvalid" xml:space="preserve"><value>Select an available test and enter an active alpha from 0.001 through 0.999.</value></data>
+  <data name="OutlierDescriptives" xml:space="preserve"><value>Full descriptive statistics</value></data>
+  <data name="OutlierBox" xml:space="preserve"><value>Box-and-whisker summary</value></data>
+  <data name="OutlierInputMinimum" xml:space="preserve"><value>Each group needs at least one finite number. Groups too small to test can still have descriptive results.</value></data>
   <data name="NormalityPrimaryTests" xml:space="preserve"><value>Shapiro–Wilk, D’Agostino–Pearson and Anderson–Darling</value></data>
   <data name="NormalityDescriptives" xml:space="preserve"><value>Descriptive statistics</value></data>
   <data name="NormalityBox" xml:space="preserve"><value>Box plot data</value></data>

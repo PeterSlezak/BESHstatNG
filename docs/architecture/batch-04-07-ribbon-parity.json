@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "sources": {
-    "ribbonSha256": "162370cb5d317f58dac392e8b62bedd4a6817e138c3763fcf5a39e80d32021e3",
-    "catalogSha256": "ced748eb88a2825d080564eab3bec33f8374c78018bce6a31fc340ad49c9e310"
+    "ribbonSha256": "cc3bf8062eae48c388dcae6b2eb1592402689cfd5f211c44c0ded72112f16dcd",
+    "catalogSha256": "16f177fec8abd7352a5e7511cbbe5dda9a8d88f5498a242dbcb564ba253b30e3"
   },
   "categories": [
     "Assumptions",
@@ -42,16 +42,16 @@
       "caption": "Univariate Outliers",
       "callback": "OnbtmOutliersPressed",
       "catalogKey": "UnivariateOutliers",
-      "analysisId": null,
+      "analysisId": "assumptions.univariate-outliers",
       "kind": "method",
       "commandId": "method.UnivariateOutliers",
       "manifestId": "Besh.btm1_2Outliers",
       "officeGroup": "Besh.Analysis1",
-      "function": "BeshUnavailable",
+      "function": "BeshOutliers",
       "destination": "analysis",
-      "available": false,
-      "capability": "not-implemented",
-      "disposition": "disabled; no execution"
+      "available": true,
+      "capability": "registered-editor/ExcelApi1.17",
+      "disposition": "editor-only; explicit Run/Write"
     },
     {
       "windowsId": "btm1_3HomogeneityVar",

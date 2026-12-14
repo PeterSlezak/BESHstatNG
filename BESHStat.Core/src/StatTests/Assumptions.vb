@@ -2,6 +2,7 @@ Option Explicit On
 Option Strict On
 
 Imports System
+Imports System.Collections.Generic
 Imports System.Linq
 Imports System.Numerics
 Imports BESHStatNG.Core.AppInfrastructure
@@ -1625,108 +1626,123 @@ Namespace assumptions
         End Function
 
         ''' <summary>
-        ''' Performs the Rosner Generalized Extreme Studentized Deviate (ESD) test for detecting multiple outliers
-        ''' in a univariate dataset (up to 10 outliers).
+        ''' Performs the two-sided Rosner generalized ESD test for up to ten outliers.
         ''' </summary>
-        ''' <param name="x">
-        ''' A one-dimensional array of doubles containing the sample data.
-        ''' </param>
-        ''' <param name="Alpha">
-        ''' The significance level for the test (default = 0.05 for 5%).
-        ''' </param>
-        ''' <returns>
-        ''' A <c>Double()</c> array containing the detected outliers (maximum 10 values).
-        ''' If no outliers are detected or the sample size is too small, <c>Nothing</c> is returned.
-        ''' </returns>
+        ''' <param name="x">The sample values in admission order.</param>
+        ''' <param name="Alpha">The significance level (default 0.05).</param>
+        ''' <returns>The selected outlier values in removal order, or Nothing when none are returned.</returns>
         ''' <remarks>
-        ''' - Based on Rosner B. (1983), *Percentage Points for a Generalized ESD Many-Outlier Procedure*, 
-        '''   Technometrics, 25(2), 165–172.  
-        ''' - The test uses approximate percentiles based on the t-distribution.  
-        ''' - Not recommended for small samples (n &lt; 25); fails entirely for n &lt; 15.  
-        ''' - Iteratively removes the most extreme value and compares the test statistic R(i) to its critical value λ(i).  
-        ''' - The number of outliers is determined by the largest i such that R(i) &gt; λ(i).  
+        ''' Uses Rosner B. (1983), Technometrics 25(2), 165-172. The minimum sample size is 15,
+        ''' with a small-sample warning below 25. The largest significant step determines the
+        ''' length of the selected removal prefix.
         ''' </remarks>
-        ''' <example>
-        ''' ' Example: dataset with potential multiple outliers
-        ''' Dim data() As Double = {10, 12, 11, 13, 50, 52, 9, 8, 7, 100}
-        ''' Dim result() As Double = Rosner(data, 0.05)
-        ''' If result Is Nothing Then
-        '''     Console.WriteLine("No outliers detected.")
-        ''' Else
-        '''     Console.WriteLine("Outliers detected: "  String.Join(", ", result))
-        ''' End If
-        ''' ' Output: Outliers detected: 100, 52, 50
-        ''' </example>
         Public Function Rosner(x() As Double, Optional Alpha As Double = 0.05#) As Double()
+            Return ComputeRosner(x, Alpha).ToLegacyValues()
+        End Function
 
-            Dim r(9) As Double, Outliers(9) As Double, Lambda(9) As Double, NoOutliers As Integer
-            Dim Mean As Double, ss As Double
-            Dim ibig As Integer
-            Dim sd As Double, a As Double, p As Double, Tcrit As Double, big As Double, i As Integer
+        ''' <summary>Returns the same test decision with evaluated steps and original observation identities.</summary>
+        Public Function RosnerDetailed(x() As Double, Optional alpha As Double = 0.05R) As RosnerResult
+            Return ComputeRosner(x, alpha)
+        End Function
 
-            Dim n As Integer = x.Length
-
-            If n < 15 Then
-                CoreServices.Log("Rosner: Sample size too small for calucalation (n < 15).", Global.BESHStatNG.Core.AppInfrastructure.LogMsgType.Warn)
-                Return Nothing
-            ElseIf n < 25 Then
-                CoreServices.Log("Rosner: Too small sample size for this test (n < 25). Inference done by the test could be incorect. For more information see (Technometrics, 25(2), 165-172).",
-                        Global.BESHStatNG.Core.AppInfrastructure.LogMsgType.Warn)
+        Private Function ComputeRosner(x() As Double, alpha As Double) As RosnerResult
+            Dim original = DirectCast(x.Clone(), Double())
+            Const maximumRemovals As Integer = 10
+            Dim steps As New List(Of RosnerRemovalStep)(maximumRemovals)
+            If original.Length < 15 Then
+                CoreServices.Log("Rosner: Sample size too small for calculation (n < 15).", LogMsgType.Warn)
+                Return New RosnerResult(original, alpha, steps, 0, RosnerTermination.InsufficientSample)
+            End If
+            If original.Length < 25 Then
+                CoreServices.Log("Rosner: Interpret results with caution for n < 25 (Technometrics, 25(2), 165-172).",
+                                 LogMsgType.Warn)
+            End If
+            If Not (alpha > 0.0R AndAlso alpha < 1.0R) Then
+                Return New RosnerResult(original, alpha, steps, 0, RosnerTermination.InvalidAlpha)
+            End If
+            If original.Any(Function(value) Not IsFiniteRosnerValue(value)) Then
+                Return New RosnerResult(original, alpha, steps, 0, RosnerTermination.NonfiniteSample)
             End If
 
-            Dim fn = n
-            Dim q(n - 1) As Double
-            Dim sum As Double = x.Sum()
-            Dim sums = SumSq(x) 'sum of squares
-
-            Dim ii As Integer = 0
-            Do While ii <= Math.Min(9, n - 1) '10 - max # of detected outliers
-                ss = sums - (sum * sum) / fn
-                sd = Math.Sqrt(ss / (fn - 1))
-                Mean = sum / fn
-                big = 0 : ibig = 0
-
-                For i = 0 To n - 1
-                    If q(i) <> 1 Then
-                        a = Math.Abs(x(i) - Mean)
-                        If a > big Then
-                            big = a
-                            ibig = i
-                        End If
-                    End If
+            Dim active As New List(Of Integer)(Enumerable.Range(0, original.Length))
+            Dim rejectedCount = 0
+            Dim termination = RosnerTermination.Completed
+            For iteration = 1 To maximumRemovals
+                ' The minimum admitted sample size leaves at least six observations for every permitted step.
+                Dim remainingCount = active.Count
+                Dim minimum = original(active(0))
+                Dim maximum = minimum
+                For Each index In active
+                    Dim value = original(index)
+                    minimum = Math.Min(minimum, value)
+                    maximum = Math.Max(maximum, value)
                 Next
+                If minimum = maximum Then
+                    termination = RosnerTermination.ExhaustedVariance
+                    Exit For
+                End If
 
-                r(ii) = big / sd
-                q(ibig) = 1
-                Outliers(ii) = x(ibig)
-                ii += 1
-                sum -= x(ibig)
-                sums -= x(ibig) * x(ibig)
-                fn -= 1
-            Loop
+                ' Center before scaling to retain small differences on a large common offset.
+                ' Scaling before squaring keeps the moments finite for very small and very large values.
+                Dim spread = maximum - minimum
+                Dim origin = If(Double.IsInfinity(spread), minimum / 2.0R + maximum / 2.0R,
+                                minimum + spread / 2.0R)
+                Dim scale = Math.Max(maximum - origin, origin - minimum)
+                Dim total = 0.0R, totalCorrection = 0.0R
+                For Each index In active
+                    RosnerAccumulate(total, totalCorrection, (original(index) - origin) / scale)
+                Next
+                Dim centeredMean = (total + totalCorrection) / remainingCount
+                Dim mean = origin + centeredMean * scale
+                Dim squared = 0.0R, squaredCorrection = 0.0R
+                Dim maximumDeviation = -1.0R
+                Dim candidates As New List(Of Integer)
+                Dim chosenPosition = 0
+                For position = 0 To remainingCount - 1
+                    Dim index = active(position)
+                    Dim deviation = Math.Abs((original(index) - origin) / scale - centeredMean)
+                    RosnerAccumulate(squared, squaredCorrection, deviation * deviation)
+                    If deviation > maximumDeviation Then
+                        maximumDeviation = deviation
+                        chosenPosition = position
+                        candidates.Clear()
+                    End If
+                    If deviation = maximumDeviation Then candidates.Add(index)
+                Next
+                Dim centeredSd = Math.Sqrt((squared + squaredCorrection) / (remainingCount - 1))
+                Dim sd = centeredSd * scale
+                Dim observed = maximumDeviation / centeredSd
 
-            'compute the 10 critical values, which coresponds to 10 Ri values
-            For i = 1 To Math.Min(10, n)
-                p = 1.0 - (Alpha / (2.0 * (n - i + 1)))
-                Tcrit = Global.BESHStatNG.Core.distributions.T_Inv(p, (n - i - 1))
-                Lambda(i - 1) = ((n - 1) * Tcrit) / Math.Sqrt((n - i - 1 + Tcrit ^ 2) * (n - i + 1))
+                ' Use the equivalent lower-tail quantile to avoid subtracting a small probability from 1.
+                Dim criticalT = -Global.BESHStatNG.Core.distributions.T_Inv(alpha / (2.0R * remainingCount), remainingCount - 2)
+                ' Divide through by t before squaring to avoid overflow in the critical value formula.
+                Dim critical = (remainingCount - 1) / Math.Sqrt(remainingCount) /
+                    Math.Sqrt(1.0R + ((remainingCount - 2) / criticalT) / criticalT)
+                If Not (sd > 0.0R AndAlso criticalT > 0.0R AndAlso critical > 0.0R) OrElse
+                   Not IsFiniteRosnerValue(mean) OrElse Not IsFiniteRosnerValue(sd) OrElse Not IsFiniteRosnerValue(observed) OrElse
+                   Not IsFiniteRosnerValue(criticalT) OrElse Not IsFiniteRosnerValue(critical) Then
+                    termination = RosnerTermination.NumericalFailure
+                    Exit For
+                End If
+
+                Dim chosen = active(chosenPosition)
+                Dim stepValue = New RosnerRemovalStep(iteration, remainingCount, candidates.ToArray(),
+                                                      original(chosen), mean, sd, observed, critical)
+                steps.Add(stepValue)
+                If stepValue.IsSignificant Then rejectedCount = iteration
+                active.RemoveAt(chosenPosition)
             Next
+            Return New RosnerResult(original, alpha, steps, rejectedCount, termination)
+        End Function
 
-            '# of outliers is determined by finding the largest i such that R(i) > lambda(i)
-            NoOutliers = 0
-            i = 0
-            Do While r(i) > Lambda(i)
-                NoOutliers += 1
-                i += 1
-                If i = Math.Min(10, n) Then Exit Do
-            Loop
+        Private Sub RosnerAccumulate(ByRef total As Double, ByRef correction As Double, value As Double)
+            Dim updated = total + value
+            correction += If(Math.Abs(total) >= Math.Abs(value), (total - updated) + value, (value - updated) + total)
+            total = updated
+        End Sub
 
-            If NoOutliers > 0 Then ReDim Preserve Outliers(NoOutliers - 1)
-            If NoOutliers = 0 Then
-                Return Nothing
-            Else
-                Return Outliers
-            End If
+        Private Function IsFiniteRosnerValue(value As Double) As Boolean
+            Return Not Double.IsNaN(value) AndAlso Not Double.IsInfinity(value)
         End Function
 
     End Module

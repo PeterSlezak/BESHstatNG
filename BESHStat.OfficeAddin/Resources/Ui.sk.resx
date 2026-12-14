@@ -232,6 +232,16 @@
   <data name="UnknownCoordinate" xml:space="preserve"><value>poloha nie je k dispozícii</value></data>
   <data name="InputDetailsTruncated" xml:space="preserve"><value>Počet ďalších nezobrazených problémov: {0}.</value></data>
   <data name="NormalityTests" xml:space="preserve"><value>Testy normality</value></data>
+  <data name="UnivariateOutliers" xml:space="preserve"><value>Jednorozmerné odľahlé hodnoty</value></data>
+  <data name="OutlierMethod" xml:space="preserve"><value>Test odľahlých hodnôt</value></data>
+  <data name="OutlierGrubbs" xml:space="preserve"><value>Grubbsov test (jedna odľahlá hodnota)</value></data>
+  <data name="OutlierRosner" xml:space="preserve"><value>Rosnerov zovšeobecnený ESD test (najviac 10 odľahlých hodnôt)</value></data>
+  <data name="OutlierNone" xml:space="preserve"><value>Žiadny (iba doplnky)</value></data>
+  <data name="OutlierAlpha" xml:space="preserve"><value>Hladina významnosti (alfa)</value></data>
+  <data name="OutlierInvalid" xml:space="preserve"><value>Vyberte dostupný test a zadajte aktívnu hladinu alfa od 0,001 do 0,999.</value></data>
+  <data name="OutlierDescriptives" xml:space="preserve"><value>Úplná opisná štatistika</value></data>
+  <data name="OutlierBox" xml:space="preserve"><value>Súhrn pre krabicový graf</value></data>
+  <data name="OutlierInputMinimum" xml:space="preserve"><value>Každá skupina potrebuje aspoň jedno konečné číslo. Aj príliš malé skupiny môžu mať opisné výsledky.</value></data>
   <data name="NormalityPrimaryTests" xml:space="preserve"><value>Shapirov–Wilkov, D’Agostinov–Pearsonov a Andersonov–Darlingov test</value></data>
   <data name="NormalityDescriptives" xml:space="preserve"><value>Opisná štatistika</value></data>
   <data name="NormalityBox" xml:space="preserve"><value>Údaje pre krabicový graf</value></data>

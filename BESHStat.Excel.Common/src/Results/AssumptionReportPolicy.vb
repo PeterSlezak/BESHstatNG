@@ -201,7 +201,14 @@ Imports System.Threading
             Me.New(tables, issues, stages, working, failure, cochranC, ks, grubbs, Nothing)
         End Sub
         Friend Sub New(tables As IEnumerable(Of AssumptionTableSpecification),issues As IEnumerable(Of SpreadsheetValidationIssue),stages As IEnumerable(Of AssumptionOutputStage),working As Double()(),failure As Exception,cochranC As CochranCPrepared,ks As IReadOnlyList(Of KolmogorovSmirnovGroupResult),grubbs As IReadOnlyList(Of GrubbsGroupResult),box As BoxPlotSeriesData)
+            Me.New(tables, issues, stages, working, failure, cochranC, ks, grubbs, box, Nothing)
+        End Sub
+        Friend Sub New(tables As IEnumerable(Of AssumptionTableSpecification), issues As IEnumerable(Of SpreadsheetValidationIssue),
+                       stages As IEnumerable(Of AssumptionOutputStage), working As Double()(), failure As Exception,
+                       cochranC As CochranCPrepared, ks As IReadOnlyList(Of KolmogorovSmirnovGroupResult),
+                       grubbs As IReadOnlyList(Of GrubbsGroupResult), box As BoxPlotSeriesData, rosner As IReadOnlyList(Of RosnerGroupResult))
             Me.BoxPlot = box
+            Me.RosnerResults = If(rosner, Array.Empty(Of RosnerGroupResult)())
             Me.GrubbsResults=If(grubbs,Array.Empty(Of GrubbsGroupResult)())
             Me.KolmogorovSmirnov=If(ks,Array.Empty(Of KolmogorovSmirnovGroupResult)())
             Me.Tables = tables.ToList().AsReadOnly()
@@ -212,6 +219,7 @@ Imports System.Threading
             Me.CochranC=cochranC
         End Sub
         Public ReadOnly Property GrubbsResults As IReadOnlyList(Of GrubbsGroupResult)
+        Public ReadOnly Property RosnerResults As IReadOnlyList(Of RosnerGroupResult)
         Public ReadOnly Property BoxPlot As BoxPlotSeriesData
         Public ReadOnly Property KolmogorovSmirnov As IReadOnlyList(Of KolmogorovSmirnovGroupResult)
         Public ReadOnly Property CochranC As CochranCPrepared
@@ -252,6 +260,17 @@ Imports System.Threading
             Return BuildWithPreparedBox(input, options, cancellation, prepareCochran, input)
         End Function
         Friend Shared Function BuildWithPreparedBox(input As AssumptionReportInput,options As AssumptionReportOptions,cancellation As CancellationToken,prepareCochran As Func(Of AssumptionReportInput,CochranCOptions,Double,CancellationToken,CochranCPrepared),originalBoxInput As AssumptionReportInput) As AssumptionReportResult
+            Return BuildWithPreparedBox(input, options, cancellation, prepareCochran, originalBoxInput, Nothing)
+        End Function
+        Friend Shared Function BuildPortableOutliers(input As AssumptionReportInput, options As AssumptionReportOptions,
+                                                      cancellation As CancellationToken, effectiveAlpha As Double) As AssumptionReportResult
+            If Not (effectiveAlpha > 0.0R AndAlso effectiveAlpha < 1.0R) Then Throw New ArgumentOutOfRangeException(NameOf(effectiveAlpha))
+            Return BuildWithPreparedBox(input, options, cancellation, AddressOf CochranCPrepared.Prepare, input, effectiveAlpha)
+        End Function
+        Private Shared Function BuildWithPreparedBox(input As AssumptionReportInput, options As AssumptionReportOptions,
+                                                      cancellation As CancellationToken,
+                                                      prepareCochran As Func(Of AssumptionReportInput, CochranCOptions, Double, CancellationToken, CochranCPrepared),
+                                                      originalBoxInput As AssumptionReportInput, portableOutlierAlpha As Double?) As AssumptionReportResult
             Dim tables As New List(Of AssumptionTableSpecification)
             Dim issues As New List(Of SpreadsheetValidationIssue)
             Dim stages As New List(Of AssumptionOutputStage)
@@ -261,6 +280,7 @@ Imports System.Threading
             Dim cochranC As CochranCPrepared=Nothing
             Dim ks As IReadOnlyList(Of KolmogorovSmirnovGroupResult)=Array.Empty(Of KolmogorovSmirnovGroupResult)()
             Dim grubbs As New List(Of GrubbsGroupResult)
+            Dim rosner As New List(Of RosnerGroupResult)
             Dim box As BoxPlotSeriesData = Nothing
             Validate(input, options, groups, names, issues)
             If issues.Any(Function(i) i.Severity = SpreadsheetValidationSeverity.Error) Then Return New AssumptionReportResult(tables, issues, stages, groups, Nothing)
@@ -284,7 +304,7 @@ Imports System.Threading
                             tables.AddRange(ks.Select(Function(g) g.Table))
                         End If
                     Case AssumptionReportKind.Outliers
-                        tables.Add(Outliers(groups, names, options, issues, cancellation,grubbs,input.Sources))
+                        tables.Add(Outliers(groups, names, options, issues, cancellation, grubbs, rosner, input.Sources, portableOutlierAlpha))
                     Case AssumptionReportKind.Homogeneity
                         If options.Homogeneity <> HomogeneityMethods.None Then tables.Add(Homogeneity(groups, options.Homogeneity))
                         If cochranC IsNot Nothing Then tables.AddRange(cochranC.Tables)
@@ -327,7 +347,8 @@ Imports System.Threading
                 tables.Clear()
                 stages.Clear()
             End If
-            Return New AssumptionReportResult(tables, issues, stages, groups, failure, cochranC,ks,grubbs.AsReadOnly(),If(failure Is Nothing, box, Nothing))
+            Return New AssumptionReportResult(tables, issues, stages, groups, failure, cochranC, ks,
+                                             grubbs.AsReadOnly(), If(failure Is Nothing, box, Nothing), rosner.AsReadOnly())
         End Function
 
         Private Shared Sub Validate(input As AssumptionReportInput, options As AssumptionReportOptions, groups As Double()(), names As String(), issues As List(Of SpreadsheetValidationIssue))
@@ -592,8 +613,13 @@ Imports System.Threading
             Return New AssumptionTableSpecification(body, {New String() {"Homogeneity of Variances", ""}}, pvalues:=pvalues)
         End Function
 
-        Private Shared Function Outliers(groups As Double()(), names As String(), options As AssumptionReportOptions, issues As List(Of SpreadsheetValidationIssue), token As CancellationToken,grubbs As List(Of GrubbsGroupResult),sources As IReadOnlyList(Of UnivariateObservationSource)) As AssumptionTableSpecification
+        Private Shared Function Outliers(groups As Double()(), names As String(), options As AssumptionReportOptions,
+                                         issues As List(Of SpreadsheetValidationIssue), token As CancellationToken,
+                                         grubbs As List(Of GrubbsGroupResult), rosner As List(Of RosnerGroupResult),
+                                         sources As IReadOnlyList(Of UnivariateObservationSource), portableAlpha As Double?) As AssumptionTableSpecification
             Dim body As Object(,) = Nothing, left As String() = Nothing
+            Dim alpha = If(portableAlpha, CDbl(options.Alpha))
+            Dim alphaCell = If(portableAlpha.HasValue, CObj(alpha), CObj(options.Alpha))
             If options.OutlierMethod = AssumptionOutlierMethod.Grubbs Then
                 ReDim body(3, groups.Length - 1)
                 left = {"Sample", "Alpha", "Critical Test Statistic", "Sample Test Statistic", "Result"}
@@ -603,32 +629,71 @@ Imports System.Threading
             End If
             For g = 0 To groups.Length - 1
                 token.ThrowIfCancellationRequested()
+                Dim index = g
                 If options.OutlierMethod = AssumptionOutlierMethod.Grubbs Then
-                    Dim detailed=Global.BESHStatNG.Core.assumptions.GrubbsDetailed(groups(g),CDbl(options.Alpha)),index=g
-                    grubbs.Add(New GrubbsGroupResult(g,names(g),detailed,sources.Where(Function(source) source.GroupIndex=index)))
+                    Dim sample = groups(g)
+                    Dim tooSmall = portableAlpha.HasValue AndAlso sample.Length < 3
+                    Dim detailed As GrubbsResult
+                    If tooSmall Then
+                        Dim reason = "Grubbs requires at least three admitted observations."
+                        detailed = New GrubbsResult(sample, sample.Average(), Double.NaN, Double.NaN, Double.NaN,
+                                                    alpha, Array.Empty(Of Integer)(), reason, "")
+                        Issue(issues, "GRUBBS_NOT_APPLICABLE", SpreadsheetValidationSeverity.Warning, reason,
+                              "groups[" & g.ToString(Globalization.CultureInfo.InvariantCulture) & "].grubbs")
+                    Else
+                        detailed = Global.BESHStatNG.Core.assumptions.GrubbsDetailed(sample, alpha)
+                    End If
+                    grubbs.Add(New GrubbsGroupResult(g, names(g), detailed, sources.Where(Function(source) source.GroupIndex = index)))
                     Dim result = detailed.ToLegacyResult()
-                    body(0, g) = options.Alpha
-                    body(1, g) = result.TestStatistics1
-                    body(2, g) = result.TestStatistics2
+                    body(0, g) = alphaCell
+                    If Not tooSmall Then
+                        body(1, g) = result.TestStatistics1
+                        body(2, g) = result.TestStatistics2
+                    End If
                     body(3, g) = result.strSpecialInformation
                 ElseIf options.OutlierMethod = AssumptionOutlierMethod.Rosner Then
-                    Dim values = Global.BESHStatNG.Core.assumptions.Rosner(groups(g), CDbl(options.Alpha))
-                    body(0, g) = options.Alpha
-                    body(1, g) = If(values Is Nothing, 0, values.Length)
+                    Dim detailed = Global.BESHStatNG.Core.assumptions.RosnerDetailed(groups(g), alpha)
+                    rosner.Add(New RosnerGroupResult(g, names(g), detailed,
+                                                    sources.Where(Function(source) source IsNot Nothing AndAlso source.GroupIndex = index)))
+                    body(0, g) = alphaCell
+                    body(1, g) = If(portableAlpha.HasValue AndAlso Not detailed.StatisticAvailable,
+                                    CObj("Unavailable"), CObj(detailed.RejectedCount))
                     body(2, g) = "List of Outliers:"
-                    If values IsNot Nothing Then
-                        For r = 0 To values.Length - 1
-                            body(r + 3, g) = values(r)
-                        Next
-                    Else
-                        Issue(issues, "ROSNER_NO_RESULT", SpreadsheetValidationSeverity.Information, "Core returned no outlier array; the legacy table displays zero.", "groups[" & g.ToString(Globalization.CultureInfo.InvariantCulture) & "].rosner")
-                    End If
-                    If groups(g).Length < 15 Then Issue(issues, "ROSNER_NOT_APPLICABLE", SpreadsheetValidationSeverity.Warning, "Core returns no result below 15 observations; legacy table displays zero.", "groups[" & g.ToString(Globalization.CultureInfo.InvariantCulture) & "].rosner")
-                    If groups(g).Length >= 15 AndAlso groups(g).Length < 25 Then Issue(issues, "ROSNER_SMALL_SAMPLE", SpreadsheetValidationSeverity.Warning, "Core warns for samples below 25 observations.", "groups[" & g.ToString(Globalization.CultureInfo.InvariantCulture) & "].rosner")
+                    For r = 0 To detailed.RejectedCount - 1
+                        body(r + 3, g) = detailed.Steps(r).Value
+                    Next
+                    RosnerDiagnostics(detailed, g, issues)
                 End If
             Next
             Return New AssumptionTableSpecification(body, {names}, left:=left, adjust:=True)
         End Function
+
+        Private Shared Sub RosnerDiagnostics(result As RosnerResult, groupIndex As Integer,
+                                             issues As List(Of SpreadsheetValidationIssue))
+            Dim path = "groups[" & groupIndex.ToString(Globalization.CultureInfo.InvariantCulture) & "].rosner"
+            If result.SmallSampleWarning Then
+                Issue(issues, "ROSNER_SMALL_SAMPLE", SpreadsheetValidationSeverity.Warning,
+                      "Interpret the Rosner test with caution for samples below 25 observations.", path)
+            End If
+            Select Case result.Termination
+                Case RosnerTermination.InsufficientSample
+                    Issue(issues, "ROSNER_NOT_APPLICABLE", SpreadsheetValidationSeverity.Warning,
+                          "The Rosner test requires at least 15 admitted observations.", path)
+                Case RosnerTermination.InvalidAlpha
+                    Issue(issues, "ROSNER_INVALID_ALPHA", SpreadsheetValidationSeverity.Warning,
+                          "The Rosner test requires a significance level strictly between zero and one.", path)
+                Case RosnerTermination.NonfiniteSample
+                    Issue(issues, "ROSNER_NONFINITE_SAMPLE", SpreadsheetValidationSeverity.Warning,
+                          "The Rosner test requires finite sample values.", path)
+                Case RosnerTermination.ExhaustedVariance
+                    Issue(issues, "ROSNER_VARIANCE_EXHAUSTED",
+                          If(result.StatisticAvailable, SpreadsheetValidationSeverity.Information, SpreadsheetValidationSeverity.Warning),
+                          "No further Rosner step can be evaluated because the remaining sample has zero variance.", path)
+                Case RosnerTermination.NumericalFailure
+                    Issue(issues, "ROSNER_NUMERICAL_FAILURE", SpreadsheetValidationSeverity.Warning,
+                          "No further Rosner step can be evaluated because its statistics are outside the supported numeric range.", path)
+            End Select
+        End Sub
 
         Private Shared Function Symmetry(groups As Double()(), names As String(), method As AssumptionSymmetryMethod, token As CancellationToken) As AssumptionTableSpecification
             Dim label = If(method = AssumptionSymmetryMethod.MiaoGelGastwirth, "Miao-Gel-Gastwirth", "Cabilio-Masaro")

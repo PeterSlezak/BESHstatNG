@@ -179,7 +179,11 @@ Imports System.Threading
                 New TypedAnalysisHandler(Of SpreadsheetRangeData, NormalityAnalysisOptions, NormalityAnalysisResult)(
                     AnalysisIds.NormalityTests, Function(input, options, cancellation) NormalityApplicationService.Run(input, options, cancellation), AddressOf WrapNormality),
                 New TypedAnalysisHandler(Of GroupedNumericData, NormalityAnalysisOptions, NormalityAnalysisResult)(
-                    AnalysisIds.NormalityTests, Function(input, options, cancellation) NormalityApplicationService.Run(input, options, cancellation), AddressOf WrapNormality)
+                    AnalysisIds.NormalityTests, Function(input, options, cancellation) NormalityApplicationService.Run(input, options, cancellation), AddressOf WrapNormality),
+                New TypedAnalysisHandler(Of SpreadsheetRangeData, UnivariateOutliersOptions, UnivariateOutliersResult)(
+                    AnalysisIds.UnivariateOutliers, Function(input, options, cancellation) UnivariateOutliersApplicationService.Run(input, options, cancellation), AddressOf WrapOutliers),
+                New TypedAnalysisHandler(Of GroupedNumericData, UnivariateOutliersOptions, UnivariateOutliersResult)(
+                    AnalysisIds.UnivariateOutliers, Function(input, options, cancellation) UnivariateOutliersApplicationService.Run(input, options, cancellation), AddressOf WrapOutliers)
             }
             ValidateRegistrations(AnalysisCatalog.All, handlers)
             Return Array.AsReadOnly(handlers)
@@ -239,6 +243,12 @@ Imports System.Threading
 
         Private Shared Function WrapNormality(detail As NormalityAnalysisResult) As SpreadsheetAnalysisResult
             Return New SpreadsheetAnalysisResult(SpreadsheetAnalysisKind.NormalityTests,
+                detail.Tables.Select(Function(t) t.Model).ToList(), New Dictionary(Of String, Double)(StringComparer.Ordinal),
+                detail, detail.Warnings)
+        End Function
+
+        Private Shared Function WrapOutliers(detail As UnivariateOutliersResult) As SpreadsheetAnalysisResult
+            Return New SpreadsheetAnalysisResult(SpreadsheetAnalysisKind.UnivariateOutliers,
                 detail.Tables.Select(Function(t) t.Model).ToList(), New Dictionary(Of String, Double)(StringComparer.Ordinal),
                 detail, detail.Warnings)
         End Function
