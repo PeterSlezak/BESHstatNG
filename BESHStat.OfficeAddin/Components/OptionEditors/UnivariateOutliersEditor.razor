@@ -1,0 +1,28 @@
+@implements IAnalysisOptionEditor<UnivariateOutliersOptionDraft>
+@implements IDisposable
+@inject OfficeStrings Text
+@using BESHStatNG.Excel.Common
+
+<fieldset>
+    <legend>@Text["UnivariateOutliers"]</legend>
+    <label for="outlier-method">@Text["OutlierMethod"]</label>
+    <select id="outlier-method" @bind="Draft.Method">
+        <option value="@AssumptionOutlierMethod.Grubbs">@Text["OutlierGrubbs"]</option>
+        <option value="@AssumptionOutlierMethod.Rosner">@Text["OutlierRosner"]</option>
+        <option value="@AssumptionOutlierMethod.None">@Text["OutlierNone"]</option>
+    </select>
+    <label for="analysis-alpha">@Text["OutlierAlpha"]</label>
+    <input id="analysis-alpha" inputmode="decimal" value="@Draft.LocalAlpha(Text.Culture)" disabled="@(!Draft.EditAlpha)"
+        @onchange="args => Draft.SetLocalAlpha(args.Value?.ToString(), Text.Culture)"
+        aria-invalid="@(!Draft.IsValid && Draft.EditAlpha ? "true" : "false")" />
+    @if (!Draft.IsValid) { <p role="alert">@Text["OutlierInvalid"]</p> }
+    <BooleanOption Id="outlier-descriptives" Label="@Text["OutlierDescriptives"]" @bind-Value="Draft.IncludeDescriptive" />
+    <BooleanOption Id="outlier-box" Label="@Text["OutlierBox"]" @bind-Value="Draft.IncludeBoxPlot" />
+</fieldset>
+
+@code {
+    [Parameter, EditorRequired] public UnivariateOutliersOptionDraft Draft { get; set; } = default!;
+    protected override void OnInitialized() { Text.Changed += Refresh; Draft.Changed += Refresh; }
+    private void Refresh() => _ = InvokeAsync(StateHasChanged);
+    public void Dispose() { Text.Changed -= Refresh; Draft.Changed -= Refresh; }
+}

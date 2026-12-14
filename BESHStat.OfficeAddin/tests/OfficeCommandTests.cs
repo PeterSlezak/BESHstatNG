@@ -78,7 +78,7 @@ public sealed class OfficeCommandTests
         Assert.AreEqual(GeneratedMethodMetadata.All.Count+6,registry.All.Count);
         Assert.AreEqual(84,GeneratedRibbonCommands.All.Count);Assert.AreEqual(12,GeneratedRibbonCommands.All.Where(r=>r.CommandId.StartsWith("method.")).Select(r=>r.Category).Distinct().Count());
         var editors=registry.All.Where(c=>c.Capability==OfficeCommandCapability.MethodEditor).Select(c=>c.AnalysisId).Order().ToArray();
-        CollectionAssert.AreEqual(new[]{AnalysisIds.OneWayAnova,AnalysisIds.KruskalWallis,AnalysisIds.DescriptiveStatistics,AnalysisIds.UnpairedTTest,AnalysisIds.MannWhitney,AnalysisIds.NormalityTests}.Order().ToArray(),editors);
+        CollectionAssert.AreEqual(new[]{AnalysisIds.OneWayAnova,AnalysisIds.KruskalWallis,AnalysisIds.DescriptiveStatistics,AnalysisIds.UnpairedTTest,AnalysisIds.MannWhitney,AnalysisIds.NormalityTests,AnalysisIds.UnivariateOutliers}.Order().ToArray(),editors);
         foreach(var m in GeneratedMethodMetadata.All){Assert.IsTrue(registry.TryGet("method."+m.Key,out var command));Assert.IsTrue(command!.Sources.Count>0);}
         foreach(var group in GeneratedRibbonCommands.All.GroupBy(s=>s.WindowsId))Assert.AreEqual(1,group.Count());
     }
@@ -143,6 +143,100 @@ public sealed class OfficeCommandTests
         Assert.AreEqual(0, workbook.Writes);
     }
 
+    [DataTestMethod]
+    [DataRow("en-US", "Univariate Outliers", "Outlier test")]
+    [DataRow("sk-SK", "Jednorozmerné odľahlé hodnoty", "Test odľahlých hodnôt")]
+    public async Task RenderedOutlierCommandNavigatesValidatesAndWritesOnlyAfterConsent(
+        string locale, string heading, string methodLabel)
+    {
+        var bridge = new Bridge();
+        var browser = new Browser(locale);
+        var storage = new Storage { Saved = PreferenceSnapshot.Defaults().ToData(), SavedForceEnglish = false };
+        var workbook = new AnalysisPilotTests.Workbook(UnivariateOutliersWorkflowTests.WideInput());
+        var host = new AnalysisPilotTests.Host { Occupancy = OutputOccupancy.Occupied };
+        await using var services = AnalysisComponentTests.Services().AddSingleton<IOfficeCommandBridge>(bridge)
+            .AddSingleton<IOfficeWorkspaceBrowser>(browser).AddSingleton<IOfficePreferenceStorage>(storage)
+            .AddSingleton<BESHStat.OfficeAddin.Infrastructure.IOfficeHostReadiness>(new Ready())
+            .AddSingleton<IWorkbookAdapter>(workbook).AddSingleton<IPilotHost>(host).BuildServiceProvider();
+        await using var ui = new AnalysisComponentTests.EventRenderer(services);
+        await ui.Mount<App>();
+        string? command = null;
+        await ui.Dispatcher.InvokeAsync(async () => command = await bridge.Dispatch!("method.UnivariateOutliers"));
+        Assert.AreEqual("command.navigated", command);
+        Assert.AreEqual(AnalysisIds.UnivariateOutliers, ui.Attribute("id", "analysis-method", "value"));
+        Assert.AreEqual(heading, ui.Attribute("id", "selected-analysis-title", "text"));
+        Assert.AreEqual(methodLabel, ui.Attribute("for", "outlier-method", "text"));
+        Assert.AreEqual("Grubbs", ui.Attribute("id", "outlier-method", "value"));
+        Assert.AreEqual(true, ui.Attribute("id", "outlier-descriptives", "checked"));
+        Assert.AreEqual(true, ui.Attribute("id", "outlier-box", "checked"));
+        Assert.AreEqual(0, workbook.Reads);
+        var help = services.GetRequiredService<OfficeHelp>();
+        Assert.AreEqual(help.Method(AnalysisIds.UnivariateOutliers).Url, ui.Attribute("id", "method-help", "href"));
+        StringAssert.Contains(help.Method(AnalysisIds.UnivariateOutliers).Url, "route=UnivariateOutliers");
+        StringAssert.Contains(GeneratedMethodMetadata.GetByAnalysisId(AnalysisIds.UnivariateOutliers).HelpUrl, "univariate-outliers");
+
+        await ui.Event("id", "analysis-alpha", "onchange", new ChangeEventArgs { Value = "invalid" });
+        await ui.Event("id", "input-reference", "oninput", new ChangeEventArgs { Value = "Input!A8:C15" });
+        await ui.ClickText("Validate input (optional)");
+        Assert.AreEqual(0, workbook.Reads);
+        await ui.Event("id", "outlier-method", "onchange", new ChangeEventArgs { Value = "None" });
+        Assert.AreEqual(true, ui.Attribute("id", "analysis-alpha", "disabled"));
+        await ui.ClickText("Reset form");
+        Assert.AreEqual("Grubbs", ui.Attribute("id", "outlier-method", "value"));
+        Assert.AreNotEqual(true, ui.Attribute("id", "analysis-alpha", "disabled"));
+
+        await ui.Event("id", "input-reference", "oninput", new ChangeEventArgs { Value = "Input!A8:C15" });
+        await ui.ClickText("Validate input (optional)");
+        Assert.IsFalse(ui.Has("id", "output-start"));
+        await ui.ClickText("Run analysis");
+        Assert.IsTrue(ui.Has("id", "output-start"));
+        await ui.ClickText("Inspect output destination");
+        Assert.AreEqual(0, workbook.Writes);
+        await ui.ClickText("No, keep existing output");
+        Assert.IsFalse(workbook.Consent!.Approved);
+        await ui.ClickText("Inspect output destination");
+        await ui.ClickText("Yes, overwrite inspected output");
+        Assert.IsTrue(workbook.Consent!.Approved);
+        Assert.AreEqual(2, workbook.Writes);
+        Assert.IsTrue(workbook.Plan!.Tables.SelectMany(table => table.Cells).Any(cell => cell.Value.TextValue == "Confirmed outlier"));
+    }
+
+    [TestMethod]
+    public async Task RenderedOutlierCommandSelectsRosnerAndWritesBothMaskedObservations()
+    {
+        var bridge = new Bridge();
+        var workbook = new AnalysisPilotTests.Workbook(UnivariateOutliersWorkflowTests.RosnerWideInput());
+        var host = new AnalysisPilotTests.Host { Occupancy = OutputOccupancy.Occupied };
+        await using var services = AnalysisComponentTests.Services().AddSingleton<IOfficeCommandBridge>(bridge)
+            .AddSingleton<IOfficeWorkspaceBrowser>(new Browser())
+            .AddSingleton<BESHStat.OfficeAddin.Infrastructure.IOfficeHostReadiness>(new Ready())
+            .AddSingleton<IWorkbookAdapter>(workbook).AddSingleton<IPilotHost>(host).BuildServiceProvider();
+        await using var ui = new AnalysisComponentTests.EventRenderer(services);
+        await ui.Mount<App>();
+        await ui.Dispatcher.InvokeAsync(async () => await bridge.Dispatch!("method.UnivariateOutliers"));
+        Assert.AreEqual("Grubbs", ui.Attribute("id", "outlier-method", "value"));
+        Assert.AreEqual("Rosner generalized ESD (up to 10 outliers)", ui.Options("outlier-method").Single(option => option.Value == "Rosner").Label);
+        await ui.Event("id", "outlier-method", "onchange", new ChangeEventArgs { Value = "Rosner" });
+        Assert.AreEqual("Rosner", ui.Attribute("id", "outlier-method", "value"));
+        await ui.Event("id", "input-reference", "oninput", new ChangeEventArgs { Value = "Input!A8:B39" });
+        await ui.Event("id", "analysis-alpha", "onchange", new ChangeEventArgs { Value = "0.0009" });
+        await ui.ClickText("Validate input (optional)");
+        Assert.AreEqual(0, workbook.Reads);
+        await ui.Event("id", "analysis-alpha", "onchange", new ChangeEventArgs { Value = "0.05" });
+        await ui.ClickText("Validate input (optional)");
+        Assert.IsFalse(ui.Has("id", "output-start"));
+        await ui.ClickText("Run analysis");
+        Assert.IsTrue(ui.Has("id", "output-start"));
+        await ui.ClickText("Inspect output destination");
+        Assert.AreEqual(0, workbook.Writes);
+        await ui.ClickText("Yes, overwrite inspected output");
+        Assert.AreEqual(1, workbook.Writes);
+        Assert.IsTrue(workbook.Consent!.Approved);
+        var cells = workbook.Plan!.Tables.SelectMany(table => table.Cells).Select(cell => cell.Value.TextValue).ToArray();
+        Assert.AreEqual(2, cells.Count(value => value == "Confirmed outlier"));
+        CollectionAssert.IsSubsetOf(new[] { "A9", "A11" }, cells);
+    }
+
     [TestMethod]
     public void ManifestResourcesDisabledItemsAndLedgerAreExact()
     {
@@ -153,7 +247,7 @@ public sealed class OfficeCommandTests
         Assert.AreEqual(12,controls.Count(c=>(string?)c.Attribute(xsi+"type")=="Menu"));Assert.IsFalse(xml.Descendants(ov+"Item").Any(i=>i.Descendants(ov+"Items").Any()));
         Assert.AreEqual(1,xml.Descendants(ov+"Runtime").Count());Assert.AreEqual("long",(string?)xml.Descendants(ov+"Runtime").Single().Attribute("lifetime"));Assert.IsFalse(xml.Descendants(ov+"TaskpaneID").Any());
         foreach(var source in GeneratedRibbonCommands.All){var control=controls.Single(c=>(string?)c.Attribute("id")==source.ManifestId);var enabled=control.Element(ov+"Enabled")!.Value=="true";
-            Assert.AreEqual(source.CommandId is "method.OneWayANOVA" or "method.KruskalWallisTest" or "method.DescriptiveStatistics" or "method.NormalityTests" or "about" or "help" or "options" or "diagnostics",enabled,source.ManifestId);}
+            Assert.AreEqual(source.CommandId is "method.OneWayANOVA" or "method.KruskalWallisTest" or "method.DescriptiveStatistics" or "method.NormalityTests" or "method.UnivariateOutliers" or "about" or "help" or "options" or "diagnostics",enabled,source.ManifestId);}
         var resources=xml.Descendants().Where(e=>e.Parent?.Name.LocalName is "Images" or "Urls" or "ShortStrings" or "LongStrings").Select(e=>(string?)e.Attribute("id")).ToHashSet();
         foreach(var attr in xml.Descendants().Attributes("resid")){Assert.IsTrue(resources.Contains(attr.Value),attr.Value);Assert.IsTrue(attr.Value.Length<=32);}
         foreach(var str in xml.Descendants(bt+"String"))Assert.IsTrue(((string?)str.Attribute("DefaultValue"))!.Length<=(str.Parent!.Name.LocalName=="ShortStrings"?125:250));

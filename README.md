@@ -391,7 +391,9 @@ Useful links:
 
 ## Project status
 
-The **Windows Excel-DNA add-in remains the supported and distributed product**. Core/Common and the Office.js/Blazor host are the actively developed cross-platform path. The current roadmap accepts software through 05.08, with 05.09 (Normality tests and distribution checks) authorized after integration verification. No 05.09 completion or public Normality Tests activation is shown by the current source registry. The new Cox PH enhancement (07.11) is a future, independently verified statistical correction, not a reopening of Phase 04A.
+The **Windows Excel-DNA add-in remains the supported and distributed product**. Core/Common and the Office.js/Blazor host are the actively developed cross-platform path. The owner accepted and integrated 05.09, including the Normality Tests editor. The owner authorized 05.10 (Outlier tests and flagged-row annotations) for implementation and separate review. The Cox PH enhancement (07.11) remains planned with independent statistical verification.
+
+The 05.10 correction candidate makes Grubbs and two-sided Rosner generalized ESD available in the Office development editor with consented reports that retain source-row identities. The shared Rosner correction can change Windows and worksheet-function results. [Univariate Outliers](BESHStatNG_Help_MkDocs/docs/methods/univariate-outliers.md)
 
 See the [development roadmap](planning/BESHStatNG_CrossPlatform_MasterPlan.md) and [verification status](#validation-and-numerical-checking). Published Windows release information is in [What's New](https://beshstat.eu/beshstatng/help/latest/whats-new/) and [Releases](https://github.com/PeterSlezak/BESHstatNG/releases).
 

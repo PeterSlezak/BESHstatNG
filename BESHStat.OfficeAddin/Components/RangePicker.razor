@@ -27,7 +27,8 @@
     }
     <p>
         @if (State.Orientation == SpreadsheetGroupedOrientation.LongFormat) { @Text["LongInputHint"] <text> </text> }
-        @if (State.MinimumGroups == 1 && State.MinimumObservations == 1) { @Text["DescriptiveInputMinimum"] }
+        @if (State.IsUnivariateOutliers) { @Text["OutlierInputMinimum"] }
+        else if (State.MinimumGroups == 1 && State.MinimumObservations == 1) { @Text["DescriptiveInputMinimum"] }
         else { @Text.Format("GroupedInputMinimum", State.MinimumGroups, State.MinimumObservations) }
     </p>
     <button type="button" disabled="@(!HostAvailable || State.Picking || State.RequiresRecovery)" @onclick="State.ValidateAsync">Validate input (optional)</button>

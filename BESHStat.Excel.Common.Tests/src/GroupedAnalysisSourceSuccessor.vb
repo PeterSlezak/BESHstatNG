@@ -25,7 +25,17 @@ Friend NotInheritable Class GroupedAnalysisSourceSuccessor
             Require(predecessor IsNot Nothing AndAlso predecessor.SequenceEqual(historical(relative)), "Untouched source must retain its exact corrected stage")
             Return predecessor
         End If
-        Return AppendNormalityEnum(MannWhitneySourceSuccessor.Resolve(relative, UnpairedAnalysisSourceSuccessor.Resolve(relative, ValidateRegistry(ReadManifest(), AddressOf GroupedAnalysisSourceLineage.ReadSnapshot, predecessor))))
+        Return AppendOutlierEnum(AppendNormalityEnum(MannWhitneySourceSuccessor.Resolve(relative,
+            UnpairedAnalysisSourceSuccessor.Resolve(relative, ValidateRegistry(ReadManifest(), AddressOf GroupedAnalysisSourceLineage.ReadSnapshot, predecessor)))))
+    End Function
+    Friend Shared Function AppendOutlierEnum(predecessor As Byte()) As Byte()
+        Require(predecessor IsNot Nothing AndAlso Hash(predecessor) = "c2304887a8ba58a10acc2b6d22faf54dd570811ee6b43a604782ff252a7f7204",
+                "Retain exact Normality predecessor")
+        Dim prior = Encoding.UTF8.GetString(predecessor)
+        Dim successor = Encoding.UTF8.GetBytes(prior.Replace("NormalityTests = 6", "NormalityTests = 6" & vbLf & "        UnivariateOutliers = 7"))
+        Require(Hash(successor) = "98f8e9ac274719fc0a35a02ae65470f3908fe65b2292e4a677afdfdbaca026e4",
+                "Exact Univariate Outliers enum-only successor")
+        Return successor
     End Function
     Friend Shared Function AppendNormalityEnum(predecessor As Byte()) As Byte()
         Require(predecessor IsNot Nothing AndAlso Hash(predecessor) = MannWhitneySourceSuccessor.SuccessorHash, "Retain exact Mann-Whitney predecessor")

@@ -176,6 +176,10 @@ Imports System.Globalization
         Private ReadOnly _artifacts As IReadOnlyList(Of OutputArtifact)
 
         Public Sub New(artifacts As IEnumerable(Of OutputArtifact))
+            Me.New(artifacts, Nothing)
+        End Sub
+
+        Friend Sub New(artifacts As IEnumerable(Of OutputArtifact), outlierWitness As PortableOutputCodec.OutlierWitness)
             If artifacts Is Nothing Then Throw New ArgumentNullException(NameOf(artifacts))
             Dim items As New List(Of OutputArtifact)()
             Dim ids As New HashSet(Of String)(StringComparer.Ordinal)
@@ -185,7 +189,10 @@ Imports System.Globalization
                 items.Add(artifact)
             Next
             _artifacts = items.AsReadOnly()
+            Me.OutlierWitness = outlierWitness
         End Sub
+
+        Friend ReadOnly Property OutlierWitness As PortableOutputCodec.OutlierWitness
 
         Public ReadOnly Property Artifacts As IReadOnlyList(Of OutputArtifact)
             Get
@@ -244,12 +251,14 @@ Imports System.Globalization
                     OutputDiagnosticSeverity.Fault, fault.Code, fault.Message, fault.FieldPath))
                 index += 1
             Next
+            Dim outlierWitness As PortableOutputCodec.OutlierWitness = Nothing
             If source.TypedDetail IsNot Nothing Then
                 Dim anova As OneWayAnovaApplicationResult = Nothing, kw As KruskalWallisApplicationResult = Nothing
                 Dim descriptive As DescriptiveStatisticsApplicationResult = Nothing
                 Dim unpaired As UnpairedTTestApplicationResult = Nothing
                 Dim mannWhitney As MannWhitneyApplicationResult = Nothing
                 Dim normality As NormalityAnalysisResult = Nothing
+                Dim outliers As UnivariateOutliersResult = Nothing
                 If source.TypedDetail.TryGet(anova) AndAlso anova.Supplements IsNot Nothing AndAlso (includePreparedPlots OrElse anova.Supplements.HasSupplementarySelections) Then
                     items.AddRange(anova.Supplements.PlotArtifacts)
                 ElseIf source.TypedDetail.TryGet(kw) AndAlso kw.Supplements IsNot Nothing AndAlso (includePreparedPlots OrElse kw.Supplements.HasSupplementarySelections) Then
@@ -262,10 +271,14 @@ Imports System.Globalization
                     items.AddRange(mannWhitney.PlotArtifacts)
                 ElseIf source.TypedDetail.TryGet(normality) Then
                     items.AddRange(normality.PlotArtifacts)
+                ElseIf source.TypedDetail.TryGet(outliers) Then
+                    items.AddRange(outliers.PlotArtifacts)
+                    outlierWitness = PortableOutputCodec.CaptureOutlierWitness(outliers)
                 End If
             End If
             If trailingArtifacts IsNot Nothing Then items.AddRange(trailingArtifacts)
-            Dim document As New OutputDocument(items)
+            Dim document As New OutputDocument(items, outlierWitness)
+            If outlierWitness IsNot Nothing Then PortableOutputCodec.ValidateOutlierAnnotations(document)
             If items.Exists(Function(a) TypeOf a Is OutputPlotArtifact AndAlso DirectCast(a, OutputPlotArtifact).Data IsNot Nothing) AndAlso
                source.TypedDetail IsNot Nothing Then
                 Dim anova As OneWayAnovaApplicationResult = Nothing, kw As KruskalWallisApplicationResult = Nothing
@@ -273,7 +286,10 @@ Imports System.Globalization
                 Dim unpaired As UnpairedTTestApplicationResult = Nothing
                 Dim mannWhitney As MannWhitneyApplicationResult = Nothing
                 Dim normality As NormalityAnalysisResult = Nothing
-                If source.TypedDetail.TryGet(anova) OrElse source.TypedDetail.TryGet(kw) OrElse source.TypedDetail.TryGet(descriptive) OrElse source.TypedDetail.TryGet(unpaired) OrElse source.TypedDetail.TryGet(mannWhitney) OrElse source.TypedDetail.TryGet(normality) Then Return GroupedPlotTransportPolicy.Project(document)
+                Dim outliers As UnivariateOutliersResult = Nothing
+                If source.TypedDetail.TryGet(anova) OrElse source.TypedDetail.TryGet(kw) OrElse source.TypedDetail.TryGet(descriptive) OrElse
+                    source.TypedDetail.TryGet(unpaired) OrElse source.TypedDetail.TryGet(mannWhitney) OrElse
+                    source.TypedDetail.TryGet(normality) OrElse source.TypedDetail.TryGet(outliers) Then Return GroupedPlotTransportPolicy.Project(document)
             End If
             Return document
         End Function

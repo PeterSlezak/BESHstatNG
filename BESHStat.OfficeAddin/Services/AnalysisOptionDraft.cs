@@ -11,13 +11,14 @@ public abstract class AnalysisOptionDraft : IDisposable
     private bool disposed;
     public string AlphaText { get; private set; } = "";
     public string? AlphaError { get; private set; }
-    public virtual bool IsValid => !disposed && AlphaError is null;
+    protected virtual bool AlphaRequired => true;
+    public virtual bool IsValid => !disposed && (!AlphaRequired || AlphaError is null);
     public long Revision { get; private set; }
     public bool AlphaInherited { get; private set; } = true;
     private double defaultAlpha;
     public event Action? Changed;
 
-    protected AnalysisOptionDraft(double initialAlpha) { defaultAlpha = initialAlpha; SetAlpha(initialAlpha.ToString("G", CultureInfo.InvariantCulture)); AlphaInherited = true; }
+    protected AnalysisOptionDraft(double initialAlpha) { defaultAlpha = initialAlpha; ApplyAlpha(initialAlpha.ToString("G", CultureInfo.InvariantCulture)); AlphaInherited = true; }
 
     internal void FollowGlobalAlpha(double value)
     {
@@ -26,11 +27,16 @@ public abstract class AnalysisOptionDraft : IDisposable
     }
     protected void RestoreInheritedAlpha()
     {
-        SetAlpha(defaultAlpha.ToString("G", CultureInfo.InvariantCulture));
+        ApplyAlpha(defaultAlpha.ToString("G", CultureInfo.InvariantCulture));
         AlphaInherited = true;
     }
 
     public void SetAlpha(string? text)
+    {
+        if (AlphaRequired) ApplyAlpha(text);
+    }
+
+    private void ApplyAlpha(string? text)
     {
         if (disposed) return;
         var wasInherited = AlphaInherited;
@@ -47,12 +53,16 @@ public abstract class AnalysisOptionDraft : IDisposable
         Revision++; Changed?.Invoke();
     }
 
+    protected double ParsedAlpha => alpha;
     protected double ValidAlpha => IsValid ? alpha : throw new InvalidOperationException("Options draft is invalid or closed.");
     internal double ValidatedAlpha => ValidAlpha;
     protected void SetFlag(ref bool field, bool value) { if (!disposed && field != value) { field = value; Revision++; Changed?.Invoke(); } }
     protected void SetChoice<T>(ref T field, T value) { if (!disposed && !EqualityComparer<T>.Default.Equals(field, value)) { field = value; Revision++; Changed?.Invoke(); } }
     internal virtual void CaptureInput(GroupedNumericData? data) { }
     internal virtual GroupedInputConstraints InputConstraints => new();
+    internal virtual bool RequiresObservationBinding => false;
+    internal virtual SpreadsheetHeaderMode InitialInputHeader => SpreadsheetHeaderMode.Required;
+    internal virtual SpreadsheetHeaderMode ResetInputHeader => SpreadsheetHeaderMode.Required;
     internal virtual bool PreviewValues => false;
     internal virtual bool UsePortableErrors => false;
     internal virtual void InvalidateInput() => CaptureInput(null);

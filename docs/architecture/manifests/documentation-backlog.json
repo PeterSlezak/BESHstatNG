@@ -2164,8 +2164,9 @@
       "route_or_option": "evidence.original71-review",
       "source": [
         {
-          "path": "planning/BATCH_04A71_STATUS.md",
-          "symbol": "BATCH_04A71_STATUS"
+          "path": "planning/BATCH_04A72_STATUS.md",
+          "symbol": "BATCH_04A72_STATUS",
+          "line": 19
         },
         {
           "path": "planning/BESHStatNG_CrossPlatform_MasterPlan.md",
@@ -2184,12 +2185,14 @@
       "route_or_option": "evidence.historical-input-preimages",
       "source": [
         {
-          "path": "planning/BATCH_04A81_STATUS.md",
-          "symbol": "BATCH_04A81_STATUS"
+          "path": "docs/architecture/active-test-contract-review.md",
+          "symbol": "active-test-contract-review",
+          "line": 104
         },
         {
-          "path": "planning/BATCH_04A82_STATUS.md",
-          "symbol": "BATCH_04A82_STATUS"
+          "path": "planning/BATCH_04A87_STATUS.md",
+          "symbol": "BATCH_04A87_STATUS",
+          "line": 136
         }
       ],
       "actual_behavior": "81 source-only pre-edit records and original82 missing physical/EOL preimages/rawXML remain historical limitations.",

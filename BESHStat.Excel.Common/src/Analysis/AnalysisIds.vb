@@ -16,5 +16,6 @@ Option Strict On
         Public Const UnpairedTTest As String = "parametric.unpaired-t-test"
         Public Const MannWhitney As String = "nonparametric.mann-whitney"
         Public Const NormalityTests As String = "assumptions.normality-tests"
+        Public Const UnivariateOutliers As String = "assumptions.univariate-outliers"
 
     End Class

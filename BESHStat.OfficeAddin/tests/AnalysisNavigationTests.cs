@@ -20,7 +20,7 @@ public sealed class AnalysisNavigationTests
     public void CatalogContainsOnlyVerifiedCommonDescriptorsWithExactMetadataAndStableOrder()
     {
         var catalog = new AnalysisNavigationCatalog();
-        CollectionAssert.AreEquivalent(new[] { AnalysisIds.OneWayAnova, AnalysisIds.KruskalWallis, AnalysisIds.DescriptiveStatistics, AnalysisIds.UnpairedTTest, AnalysisIds.MannWhitney, AnalysisIds.NormalityTests }, catalog.All.Select(d => d.Id).ToArray());
+        CollectionAssert.AreEquivalent(new[] { AnalysisIds.OneWayAnova, AnalysisIds.KruskalWallis, AnalysisIds.DescriptiveStatistics, AnalysisIds.UnpairedTTest, AnalysisIds.MannWhitney, AnalysisIds.NormalityTests, AnalysisIds.UnivariateOutliers }, catalog.All.Select(d => d.Id).ToArray());
         foreach (var actual in catalog.All)
         {
             var expected = AnalysisCatalog.GetById(actual.Id);
@@ -83,6 +83,7 @@ public sealed class AnalysisNavigationTests
     [DataTestMethod]
     [DataRow(AnalysisIds.OneWayAnova, typeof(AnovaOptions), typeof(AnovaOptionDraft))]
     [DataRow(AnalysisIds.KruskalWallis, typeof(KruskalWallisOptions), typeof(KruskalWallisOptionDraft))]
+    [DataRow(AnalysisIds.UnivariateOutliers, typeof(UnivariateOutliersEditor), typeof(UnivariateOutliersOptionDraft))]
     public void ValidatedSchemaSelectsTypedEditor(string id, Type component, Type draft)
     {
         using var state = State();
@@ -259,7 +260,7 @@ public sealed class AnalysisNavigationTests
             CollectionAssert.AreEqual(expected.Select(m => m.DisplayName).ToArray(), group.Methods.Select(m => m.DisplayName).ToArray());
             Assert.AreEqual(group.Methods.Count, group.Methods.Select(m => m.DisplayName).Distinct(StringComparer.Ordinal).Count());
         }
-        CollectionAssert.AreEquivalent(new[] { AnalysisIds.OneWayAnova, AnalysisIds.KruskalWallis, AnalysisIds.DescriptiveStatistics, AnalysisIds.UnpairedTTest, AnalysisIds.MannWhitney, AnalysisIds.NormalityTests },
+        CollectionAssert.AreEquivalent(new[] { AnalysisIds.OneWayAnova, AnalysisIds.KruskalWallis, AnalysisIds.DescriptiveStatistics, AnalysisIds.UnpairedTTest, AnalysisIds.MannWhitney, AnalysisIds.NormalityTests, AnalysisIds.UnivariateOutliers },
             menu.Groups.SelectMany(g => g.Methods).Where(m => m.CanEdit).Select(m => m.AnalysisId).ToArray());
         var reversed = new AnalysisNavigationMenu(catalog, new(), GeneratedMethodMetadata.All.Reverse());
         CollectionAssert.AreEqual(menu.Groups.SelectMany(g => g.Methods).Select(m => m.Key).ToArray(),

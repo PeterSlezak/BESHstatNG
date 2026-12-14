@@ -2,6 +2,12 @@
 
 **Revision 2.34 · 13 December 2026 · Current progress update and new planned 07.11 — R-compatible Cox proportional hazards assumption tests.**
 
+## Status update — 14 December 2026
+
+The owner accepted 05.09, including D1–D5. Local main `5c3d23dcaf4eaf8cf6954dbea3be59d75a55287d` contains the exact accepted feature tree `eaebbc20987ddb671e6f48ea014f7bd336f04b93`. Accepted and integrated software progress is **9/31 (29.0%) in Phase 05** and **135/240 (56.3%) overall**. The accepted Debug composite remains 30,144 executions with 30,131 passes and 13 retained Common failures.
+
+The owner authorized **05.10 — Outlier tests and flagged-row annotations** for implementation. Its dependency remains 05.02 and its verification focus is agreement between outlier flags and original row identities. 05.10 remains pending review. Closed Phase 04A and planned 07.11 retain their existing dispositions. The dated Revision 2.34 narrative below records its original status. This update supplies the current acceptance, integration and sequencing figures.
+
 ## Current authoritative status — 13 December 2026
 
 This revision records the owner's acceptance of 05.08, the conditional authorization of 05.09 and the addition of exactly one future numbered batch, 07.11, at the end of Phase 07. This dated layer and the synchronized Phase 05/07 indexes supersede earlier *status, counts and sequencing statements* where they conflict. The older dated records remain historical evidence; they do not supply current authority or imply scientific, native-host or release acceptance.
@@ -531,7 +537,7 @@ Acceptance: independently reviewed semantic coverage matrix, no lost unapproved 
 
 | Phase | Batches | Status and purpose |
 |---|---:|---|
-| 05 | 31 | 8 owner-accepted; 7 integrated as evidenced; 05.09 authorized after 05.08 integration verification |
+| 05 | 31 | 9 owner-accepted and integrated; 05.10 authorized for implementation |
 | 06 | 11 | Regression and advanced categorical models |
 | 07 | 11 | Survival, clustered and mixed models; add planned 07.11 R-compatible Cox PH assumption tests |
 | 08 | 7 | Multivariate analysis |
@@ -540,7 +546,7 @@ Acceptance: independently reviewed semantic coverage matrix, no lost unapproved 
 | 11 | 19 | Cross-platform Excel custom functions |
 | 12 | 6 | Office product deployment and version lifecycle |
 | 13 | 6 | Cross-platform verification and release hardening |
-| **Total** | **112** | 8 owner-accepted; 104 future/unaccepted; 07.11 planned only |
+| **Total** | **112** | 9 owner-accepted; 103 future/unaccepted; 07.11 planned only |
 
 Use the synchronized detailed roadmap to reconcile reusable work already done in 04A rather than duplicate it. Do not jump into Office workflows or declare Mac/Online release based on Windows source migration. LibreOffice remains a future feasibility consideration only.
 
@@ -1021,7 +1027,7 @@ P=NO; N1=NO GO; N2=NO; C2=UNMET; C3=UNAPPROVED; NOT_GOLDEN;04A49_NOT_AUTHORIZED.
 
 ### Phase 05 — Low-to-medium complexity statistical workflows
 
-*Current: 05.01–05.08 owner-accepted (8/31); integration observed through 05.07. 05.08 integration remains to be verified; 05.09 is separately authorized conditional on that verification.* PHASE_04A_CLOSED_BY_OWNER supersedes the former 04A.74 sequencing prerequisite; original scientific/native unmet requirements remain historical limitations. Later batches require separate approval.
+*Current: 05.01–05.09 owner-accepted and integrated (9/31). 05.10 is authorized for implementation and separate review.* PHASE_04A_CLOSED_BY_OWNER supersedes the former 04A.74 sequencing prerequisite; original scientific/native unmet requirements remain historical limitations. Later batches require separate approval.
 
 | Batch | Objective / delivered scope | Depends on | Evidence / completion criterion | Risk |
 |---|---|---|---|---|
@@ -1033,7 +1039,7 @@ P=NO; N1=NO GO; N2=NO; C2=UNMET; C3=UNAPPROVED; NOT_GOLDEN;04A49_NOT_AUTHORIZED.
 | **05.06** **✓** | Contingency and proportions input-to-report foundation | 01.05,04.04 | Counts/levels/rates and p-value metadata → Common categorical reporting path established | Medium |
 | **05.07** **✓** | Agreement input/output protocol and neutral plot payload | 01.04,04.04 | Pairs, reliability options, result metadata → Agreement result schema ready | High |
 | **05.08** **✓** | Sample-size option/input/output framework | 03.01,04.04 | No-range scalar options and rounding contracts → Can dispatch range-free analytical requests | Medium |
-| **05.09** | Normality tests and distribution checks | 05.02 | Normality algorithms and missing values → All normality choices use shared results | Medium |
+| **05.09** **✓** | Normality tests and distribution checks | 05.02 | Normality algorithms and missing values → All normality choices use shared results | Medium |
 | **05.10** | Outlier tests and flagged-row annotations | 05.02 | Outlier flags and source row mapping → Flags and row IDs agree | Medium |
 | **05.11** | Variance, homogeneity and symmetry workflows | 05.02 | Levene/Bartlett/Fligner/symmetry fixtures → All tables/p-values match Windows | Medium |
 | **05.12** | Paired tests as a distinct workflow | 05.03 | Pairwise missing and paired t fixtures → No groupwise misalignment | Medium |

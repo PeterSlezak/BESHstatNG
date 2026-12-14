@@ -43,6 +43,8 @@ public sealed class NormalityOptionDraft(NormalityAnalysisOptions options) : Ana
     }));
 
     internal override GroupedInputConstraints InputConstraints => new(MinimumGroups: 1, MinimumObservations: 1);
+    internal override bool RequiresObservationBinding => true;
+    internal override SpreadsheetHeaderMode InitialInputHeader => SpreadsheetHeaderMode.Auto;
     internal override bool UsePortableErrors => true;
     internal override bool PreviewValues => true;
     internal override string? ValidateInput() => IsValid ? null : "options.normality-invalid";

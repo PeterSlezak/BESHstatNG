@@ -12,9 +12,39 @@ For each dataset, the null hypothesis is:
 
 **H₀:** there are no outliers in the data (under an approximately normal model).
 
-Grubbs compares the observed statistic with its critical value (strict G > Gcrit); this output does not add a p-value. Rosner retains its existing sequential critical-value policy. Evidence concerns unusually extreme observations relative to the sample.
+Grubbs compares its statistic with a critical value using strict G > Gcrit. Rosner tests a sequence of provisional removals and uses the largest significant step to decide how many values to report. Both tests compare the sample with an approximate normal model for the observations that remain.
 
 > Outlier ≠ mistake. Use the result as a signal to investigate (data entry, measurement error, rare but valid observation, mixture of populations, …).
+
+## Office task pane
+
+Open **Univariate Outliers** in the **Assumptions** category. The development editor opens with **Grubbs**, **Full Descriptive Statistics** and **Box plot** selected. Choose **Rosner** to assess up to ten outliers per group. Alpha follows the current global preference until you change it, and the active Office alpha must be between 0.001 and 0.999 inclusive. **Reset** restores the inherited alpha and initial options. **None** ignores alpha and runs the selected supplements without inferential outlier flags.
+
+Use **Grouped columns** for one or more numeric columns or **Group by ID** for row-aligned category and response ranges. In Group by ID, numeric `1` and text `1` identify separate groups even though their displayed labels match. With offset ranges, only physical rows in the overlap can contribute observations. A blank is skipped. **Ignore** skips unexpected nonnumeric observations. **Warn** admits the same numeric values and lists the skipped cells. **Error** stops validation. A date formatted as a numeric Excel serial is numeric. A literal date string is text.
+
+Choose **Validate**, **Run**, and **Inspect**. The **Outlier row annotations** table reports each group's decision and separate counts for reported rejections, confirmed rows and candidates. Candidate rows identify the group, one-based ordinal among admitted observations, raw value, available worksheet coordinates, and the stored step statistic and critical value. The ordinal starts at 1 for each group. The worksheet row and cell describe the physical response location, including gaps and offsets. For input without known cell coordinates, the ordinal identifies the observation within its group.
+
+A significant tie can leave some candidate rows ambiguous. In Rosner, a provisional removal can be confirmed even when its own step falls below its critical value, provided a later significant step puts it in the final set. Unavailable inference, no rejection and no test have distinct statuses. The standard box supplement describes Tukey outliers separately.
+
+Choose **Write** to send the prepared tables to the configured existing or new worksheet after destination checks and overwrite confirmation. The annotations are report rows. Original data cells receive no automatic formatting, comments, exclusions or value changes. Grubbs and box geometry are passive in the Office development host. Rosner produces a report and can use the separate box supplement.
+
+### Worked examples
+
+- **Gapped wide column.** Put the heading A in A8. Enter `100, 2, [blank], 2, 2, 3, 4` in A9:A15. With alpha 0.05, Grubbs gives G ≈ 2.0408284563 and critical G ≈ 1.8871451178. A9 is the one confirmed row at admitted ordinal 1. A12 remains the third admitted observation and retains its own physical row.
+- **Offset long ranges.** Use ID range C7:C19 and response range K8:K19 with **Header None**. Put an overhang label in C7. In C8:C19 alternate numeric `1` with text `1`, starting with numeric. Fill even rows K8 through K18 with `100, 2, 3, 4, 5, 6`. Fill odd rows K9 through K19 with `1, 2, 3, 4, 5, 6`. The two groups share the displayed label but have separate result identities. Only K8 is confirmed by Grubbs at alpha 0.05. C8 is a category cell.
+
+For these Rosner examples, use alpha 0.05. Each sample has 30 observations. After its first two values, enter four repeats of `[-3, -2, -1, 0, 1, 2, 3]` in the same order.
+
+| Example | First two values in input order | \(R_1\) | \(R_2\) | Confirmed values in removal order |
+|---|---:|---:|---:|---|
+| Strong extremes | 50, −40 | 4.122795 | 5.020655 | 50, −40 |
+| Masking | 8, −8.1 | 2.805098 | 3.100365 | −8.1, 8 |
+| Step-2 threshold | 7.3, −8.3 | 2.909279 | 2.917200 | −8.3, 7.3 |
+
+The critical values for steps 1 and 2 are about 2.908473 and 2.892705. Each example has ten evaluable steps and a final count of two. In the masking example the first comparison is nonsignificant, and both rows are confirmed because step 2 is significant. In the threshold example the step-2 statistic is above the corrected critical value and below the former critical value, about 2.996016.
+
+- **Rosner in a gapped wide column.** Put a header in A8 and the masking values in A9 and A11. Leave A10 blank. Put the 28 remaining values in A12:A39. Select A8:A39 with **Grouped columns** and a header. The confirmed cells are A11 (ordinal 2, step 1) and A9 (ordinal 1, step 2). A separate short group has unavailable Rosner inference and can still supply descriptive statistics.
+- **Rosner with offset long ranges.** Use ID range C7:C67 and response range K8:K67 with **Header None**. Place an overhang label in C7. Use numeric `1` in even rows and text `1` in odd rows. Put the threshold example in K8, K10 and every second row through K66. For the other group, enter responses only in K9, K11 and K13, leaving the other odd response cells blank. The confirmed cells are K10 (ordinal 2) and K8 (ordinal 1), both in the numeric-ID group. The raw category cells are in column C and the text-ID group has fewer than 15 observations.
 
 ---
 
@@ -62,6 +92,7 @@ Options:
 - **Outlier Test**
   - **Grubbs Test (single outlier)** — detects at most one outlier per dataset.
   - **Rosner Generalized ESD Test (≤ 10 outliers)** — detects multiple outliers (up to 10), using an iterative extreme-deviate procedure.
+  - **None** — produces the selected supplements without an inferential outlier test.
 
 Optional outputs:
 
@@ -108,25 +139,26 @@ The critical value is derived from Student’s t distribution:
 
 **Purpose:** detect multiple outliers by iteratively removing the currently most extreme observation and comparing an “extreme Studentized deviate” statistic to a sequence of critical values.
 
-BESHStatNG follows the standard generalized ESD structure:
+Windows, the worksheet function and the Office development editor use the same two-sided generalized ESD calculation. For each of up to ten steps \(i\), let \(m=n-i+1\) be the number of remaining observations. Compute their mean \(\bar{x}\) and sample standard deviation \(s\) with \(m-1\) degrees of freedom.
 
-1. Start with the full sample (`n` points).
-2. For iteration \(i = 1,\dots,k\) (where \(k \le 10\) in the current UI):
-   - compute mean and sd of the remaining points
-   - find the observation with largest absolute deviation from the mean
-   - record the statistic \(R_i = \max \frac{|x-\bar{x}|}{s}\)
-   - temporarily remove that observation
-3. Compute critical values \(\lambda_i\) using a t-quantile approximation (as in Rosner’s paper).
-4. Determine the number of outliers as the **largest** `i` such that \(R_i > \lambda_i\).
+\[
+ R_i = \max_j \frac{|x_j-\bar{x}|}{s}, \qquad
+ t_i = t_{1-\alpha/(2m),\,m-2}, \qquad
+ \lambda_i = \frac{(m-1)t_i}{\sqrt{m(m-2+t_i^2)}}.
+\]
 
-**Sample size limits in the add-in**
-- If \(n < 15\), the routine returns **no result** (test not performed).
-- If \(15 \le n < 25\), the add-in logs a warning that inference may be unreliable.
-- Maximum detected outliers is **10** (per UI option).
+Temporarily remove an observation at the maximum absolute deviation. Continue through the evaluable steps, including after a nonsignificant comparison. Compare each unrounded \(R_i\) with its critical value using strict \(R_i>\lambda_i\). The largest significant step \(k\) determines the count, with \(k=0\) when no evaluated step is significant. The first \(k\) provisional removals give the reported values. No per-step p-values are calculated.
+
+An eligible group has at least 15 finite observations. Interpret results for 15 to 24 observations with caution. The maximum is fixed at ten. If remaining variance is zero or the next statistic cannot be evaluated, the calculation terminates and preserves any earlier significant steps. A constant sample has unavailable inference. A sample with valid evaluations and no significant step has no rejection.
+
+Ties retain original observation identities. The calculation chooses among equal maximum deviations in admitted order to continue the sequence. Two identical extreme values can both be confirmed when they both lie in the final set. A tie across the final cutoff leaves membership ambiguous. When equally extreme observations have different values, choosing an alternative affects the remaining sample, so the tied and subsequent final candidates are marked ambiguous. Uncertainty also carries across overlapping final-step ties. The Office report distinguishes the calculated rejection count from the confirmed-row count.
+
+Earlier Windows and worksheet-function versions used the original \(n-1\) in the critical-value numerator and counted the initial consecutive significant steps. The corrected calculation can return different counts or values, particularly when one extreme masks another. The Windows report layout and the `BESH.ASM.ROSNER(data, alpha)` worksheet interface are preserved.
 
 **Reference (paper)**
 - Rosner, B. (1983). *Percentage Points for a Generalized ESD Many-Outlier Procedure*. **Technometrics**, 25(2), 165–172.  
   PDF: https://www.stat.cmu.edu/technometrics/80-89/VOL-25-02/v2502165.pdf
+- [NIST/SEMATECH e-Handbook, Generalized ESD Test for Outliers](https://www.itl.nist.gov/div898/handbook/eda/section3/eda35h3.htm)
 
 ---
 
@@ -150,6 +182,8 @@ BESHStatNG follows the standard generalized ESD structure:
 
 ![Univariate outliers output: results + optional descriptives + optional boxplot](../assets/images/002univariate_outliers/002univariate_outliers_output.png)
 
+The screenshot is a historical Windows example.
+
 ### Grubbs output (single outlier)
 
 For each dataset/group the table reports:
@@ -168,7 +202,9 @@ For each dataset/group the table reports:
 
 - **Alpha**
 - **Number of Outliers**
-- A section “**List of Outliers:**” followed by the detected outlier values (up to 10).
+- A section “**List of Outliers:**” followed by the reported values in removal order (up to 10).
+
+The Windows report and worksheet table keep their legacy zero-count display when the calculation returns no values. The Office annotations separately identify unavailable inference, no rejection and rows with ambiguous membership.
 
 ### How to interpret (mini-example)
 
@@ -210,7 +246,7 @@ Selecting existing **Grubbs** automatically requests one eligible chart per admi
 
 The corrected statistic, original report, UDF and plot use the same stored result; no chart recomputation. Acquisition preserves original admitted order and missing-row identities before descriptive/box mutations. Where the same validated acquisition supplies a physical range, original row/column and captured workbook/sheet context are retained; otherwise the label explicitly uses admitted ordinal only. No extra worksheet read, deduplication or value-based row matching. Constant/nonfinite/unrepresentable geometry is chart-only unavailable while legacy numerical/error policy is retained. Constant descriptive supplements now retain defined summaries with unavailable standardized moments/SW inference, preserving other groups; this does not create constant Grubbs inference or geometry.
 
-After destination preflight/overwrite consent/current-lease checks, owned charts are created **before** report/AutoFit/optional box, then those same identities are moved below actual extents with24-point spacing and original dimensions restored if changed. Decline creates/writes nothing. Chart-only partial faults preserve valid tables/other charts; report/box/retirement faults clean only provisional owned objects, with cleanup failure reported truthfully. Existing Rosner and nonselected routes remain unchanged. Native Excel/COM/UIA/RefEdit/F5 and browser/WASM/Mac/Online NOT_RUN by Codex, MayRunNative=False; managed records are not pixels. Owner manual retest pending.
+After destination preflight/overwrite consent/current-lease checks, owned charts are created **before** report/AutoFit/optional box, then those same identities are moved below actual extents with24-point spacing and original dimensions restored if changed. Decline creates/writes nothing. Chart-only partial faults preserve valid tables/other charts; report/box/retirement faults clean only provisional owned objects, with cleanup failure reported truthfully. Windows Rosner and None use their report-first output route. Native Excel/COM/UIA/RefEdit/F5 and browser/WASM/Mac/Online NOT_RUN by Codex, MayRunNative=False; managed records are not pixels. Owner manual retest pending.
 
 ## Chart meaning and access
 

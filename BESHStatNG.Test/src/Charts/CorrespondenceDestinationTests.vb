@@ -396,6 +396,186 @@ Public Class CorrespondenceDestinationTests
         End Try
     End Sub
 
+    <DataTestMethod>
+    <DataRow("range", AssumptionOutlierMethod.Rosner, True, True, "")>
+    <DataRow("worksheet", AssumptionOutlierMethod.Rosner, True, True, "")>
+    <DataRow("workbook", AssumptionOutlierMethod.Rosner, True, True, "")>
+    <DataRow("range", AssumptionOutlierMethod.Rosner, False, False, "")>
+    <DataRow("range", AssumptionOutlierMethod.Rosner, True, False, "")>
+    <DataRow("range", AssumptionOutlierMethod.Rosner, False, True, "")>
+    <DataRow("range", AssumptionOutlierMethod.None, False, False, "")>
+    <DataRow("range", AssumptionOutlierMethod.None, True, False, "")>
+    <DataRow("range", AssumptionOutlierMethod.None, False, True, "")>
+    <DataRow("range", AssumptionOutlierMethod.None, True, True, "")>
+    <DataRow("range", AssumptionOutlierMethod.Rosner, True, True, "preflight")>
+    <DataRow("range", AssumptionOutlierMethod.Rosner, True, True, "table")>
+    Public Sub ActualReportFirstOutlierFormWritesLegacyTablesBeforeBox(mode As String, method As AssumptionOutlierMethod,
+                                                                       descriptive As Boolean, box As Boolean, fault As String)
+        OnSta(Sub()
+                  Dim world As New DestinationWorld(probeNormality:=True) With {.Fault = fault}
+                  Dim previous = AppGlobals.app
+                  Try
+                      Assert.IsNull(previous, "This recording must use only a managed Excel interface.")
+                      AppGlobals.app = world.Application
+                      Using form As New UibyID(HelpTopic.UnivariateOutliers)
+                          form.optGrubbs.Checked = False
+                          form.optRosner.Checked = method = AssumptionOutlierMethod.Rosner
+                          form.spinBtnAlphaOutliers.Value = 0.05D
+                          form.ckDescriptive_Outliers.Checked = descriptive
+                          form.ckBoxPlot_Outliers.Checked = box
+                          form.optOutputRange.Checked = mode = "range"
+                          form.optWorksheet.Checked = mode = "worksheet"
+                          form.optWorkbook.Checked = mode = "workbook"
+                          BindRefEdit(form.RefEdit2, world.SourceBook, world.SourceSheet, "'[Source.xlsx]Source'!A8:A38")
+                          If mode = "range" Then
+                              BindOutput(form.RefEditOutput, world, "'[Output.xlsx]Output'!J2")
+                          Else
+                              form.RefEditOutput.Address = "stale disabled range"
+                              form.RefEditOutput.InputWorksheetName =
+                                  Function() As String
+                                      Throw New InvalidOperationException("The disabled destination must not be resolved.")
+                                  End Function
+                          End If
+                          Assert.IsNull(form.BeginOptionalChartRun())
+                          If fault = "" Then
+                              RunReportFirstOutliers(form, MultipleExtremeOutlierData())
+                          Else
+                              Dim failure = Assert.ThrowsException(Of InvalidOperationException)(
+                                  Sub() RunReportFirstOutliers(form, MultipleExtremeOutlierData()))
+                              Assert.AreEqual(If(fault = "preflight", "controlled destination preflight failure",
+                                                 "controlled native table failure"), failure.Message)
+                              world.NormalityEvents.Add("fault|" & failure.Message)
+                          End If
+
+                          Dim target = If(mode = "range", "Output.xlsx/output-sheet",
+                                          If(mode = "worksheet", "Source.xlsx/added-sheet", "New.xlsx/new-book-sheet"))
+                          Dim row = If(mode = "range", 2, 1)
+                          Dim column = If(mode = "range", 10, 1)
+                          Dim expected As New List(Of ResultTable)
+                          Dim values = MultipleExtremeOutlierData()
+                          expected.Add(LegacyAssumptionCharacterization.RunOutliers(values, False, method = AssumptionOutlierMethod.Rosner, 0.05D))
+                          If descriptive Then expected.Add(LegacyAssumptionCharacterization.ComputeDescriptiveStats(values))
+                          If box Then
+                              Dim legacyBox = DirectCast(Activator.CreateInstance(GetType(graphics.BoxPlot),
+                                  New Object() {values.X, values.varNames, Nothing, ""}), graphics.BoxPlot)
+                              legacyBox.Calculate()
+                              legacyBox.CalcForPlotting()
+                              expected.Add(legacyBox.wrapResults())
+                          End If
+                          Dim report As New ProcessListofResultTables(expected)
+                          Dim recorded As New List(Of String) From {
+                              If(mode = "range", "resolve|Output.xlsx/output-sheet|J2",
+                                 If(mode = "worksheet", "create|Source.xlsx/added-sheet", "create|New.xlsx")),
+                              $"preflight|{target}|{row}|{column}"}
+                          Dim tableAttempts = If(fault = "", expected.Count, If(fault = "table", 1, 0))
+                          For i = 0 To tableAttempts - 1
+                              Dim expectedTable = expected(i).ToOutputModel()
+                              recorded.Add($"table|{target}|{row}|{column}|{expectedTable.RowCount}|{expectedTable.ColumnCount}|{expectedTable.Values(0, 0)}")
+                              If fault = "" Then
+                                  CollectionAssert.AreEqual(expectedTable.Values.Cast(Of Object)().ToArray(),
+                                                            world.NormalityValues(i).Cast(Of Object)().ToArray())
+                              End If
+                              row += expectedTable.RowCount + 1
+                          Next
+                          If box AndAlso fault = "" Then recorded.Add("box|" & target)
+                          If fault = "preflight" Then recorded.Add("fault|controlled destination preflight failure")
+                          If fault = "table" Then recorded.Add("fault|controlled native table failure")
+                          CollectionAssert.AreEqual(recorded, world.NormalityEvents)
+                          Assert.AreEqual(If(fault = "", expected.Count, 0), world.NormalityValues.Count)
+                          Assert.AreEqual(If(mode = "range", 1, 0), world.OutputRangeReads)
+                          Assert.AreEqual(If(mode = "worksheet", 1, 0), world.WorksheetAdds)
+                          Assert.AreEqual(If(mode = "workbook", 1, 0), world.WorkbookAdds)
+                          Assert.AreEqual(0, world.ActiveOwnerReads)
+                          Assert.AreEqual(If(fault = "preflight", 1, (report.TotRows + expected.Count - 1) * report.TotCols),
+                                          world.PreflightCells.Count)
+                          Dim charts = world.OutputCharts.Concat(world.SourceCharts).Concat(world.NewBookCharts).ToArray()
+                          Assert.AreEqual(If(fault = "" AndAlso box, 1, 0), charts.Length)
+                          If charts.Length > 0 Then
+                              Assert.AreEqual(0, charts(0).Deletes)
+                              CollectionAssert.Contains(charts(0).Titles, "Box and Whiskers plot")
+                              Dim onePointValues = charts(0).Series.Where(Function(series) series.Y IsNot Nothing AndAlso series.Y.Length = 1).
+                                  Select(Function(series) series.Y.GetValue(0)).OfType(Of Double)().ToArray()
+                              CollectionAssert.Contains(onePointValues, -40.0R)
+                              CollectionAssert.Contains(onePointValues, 50.0R)
+                          End If
+                          Console.WriteLine($"OUTLIERS_NATIVE_FORM|{method}|{mode}|descriptive={descriptive}|box={box}|{String.Join(";", world.NormalityEvents)}")
+                      End Using
+                  Finally
+                      AppGlobals.app = previous
+                  End Try
+              End Sub)
+    End Sub
+
+    <DataTestMethod>
+    <DataRow("range", 8.0R, -8.1R)>
+    <DataRow("worksheet", 7.3R, -8.3R)>
+    <DataRow("workbook", 8.0R, -8.1R)>
+    Public Sub ActualReportFirstRosnerWritesTheCorrectedRemovalPrefix(mode As String, first As Double, second As Double)
+        OnSta(Sub()
+                  Dim world As New DestinationWorld(probeNormality:=True)
+                  Dim previous = AppGlobals.app
+                  Try
+                      Assert.IsNull(previous, "This recording must use only a managed Excel interface.")
+                      AppGlobals.app = world.Application
+                      Using form As New UibyID(HelpTopic.UnivariateOutliers)
+                          form.optGrubbs.Checked = False
+                          form.optRosner.Checked = True
+                          form.spinBtnAlphaOutliers.Value = 0.05D
+                          form.ckDescriptive_Outliers.Checked = False
+                          form.ckBoxPlot_Outliers.Checked = True
+                          form.optOutputRange.Checked = mode = "range"
+                          form.optWorksheet.Checked = mode = "worksheet"
+                          form.optWorkbook.Checked = mode = "workbook"
+                          BindRefEdit(form.RefEdit2, world.SourceBook, world.SourceSheet, "'[Source.xlsx]Source'!A8:A38")
+                          If mode = "range" Then BindOutput(form.RefEditOutput, world, "'[Output.xlsx]Output'!J2")
+                          Assert.IsNull(form.BeginOptionalChartRun())
+
+                          Dim sample = New Double() {first, second}.Concat(Enumerable.Range(0, 28).Select(Function(i) CDbl(i Mod 7 - 3))).ToArray()
+                          Dim data As New MultiGroupsUnpairedData With {.X = {sample}, .varNames = {"A"}}
+                          RunReportFirstOutliers(form, data)
+
+                          Dim result = world.NormalityValues(0)
+                          Dim outlierLabel = Enumerable.Range(0, result.GetLength(0)).
+                              Single(Function(row) Object.Equals("List of Outliers:", result(row, 1)))
+                          Assert.AreEqual(2, result(outlierLabel - 1, 1))
+                          Assert.AreEqual(second, result(outlierLabel + 1, 1))
+                          Assert.AreEqual(first, result(outlierLabel + 2, 1))
+                          Assert.IsTrue(result(outlierLabel + 3, 1) Is Nothing OrElse Object.Equals("", result(outlierLabel + 3, 1)))
+                          Assert.AreEqual(2, world.NormalityValues.Count)
+                          Dim target = If(mode = "range", "Output.xlsx/output-sheet",
+                                          If(mode = "worksheet", "Source.xlsx/added-sheet", "New.xlsx/new-book-sheet"))
+                          Dim rowAnchor = If(mode = "range", 2, 1)
+                          Dim columnAnchor = If(mode = "range", 10, 1)
+                          Assert.AreEqual($"preflight|{target}|{rowAnchor}|{columnAnchor}", world.NormalityEvents(1))
+                          StringAssert.StartsWith(world.NormalityEvents(2), $"table|{target}|{rowAnchor}|{columnAnchor}|")
+                          StringAssert.StartsWith(world.NormalityEvents(3), $"table|{target}|")
+                          Assert.AreEqual($"box|{target}", world.NormalityEvents(4))
+                          Assert.AreEqual(5, world.NormalityEvents.Count)
+                          Assert.AreEqual(0, world.ActiveOwnerReads)
+                          Dim events = String.Join(";", world.NormalityEvents)
+                          Console.WriteLine(FormattableString.Invariant($"ROSNER_CORRECTED_NATIVE|{mode}|{first},{second}|k=2|values={second},{first}|{events}"))
+                      End Using
+                  Finally
+                      AppGlobals.app = previous
+                  End Try
+              End Sub)
+    End Sub
+
+
+    Private Shared Function MultipleExtremeOutlierData() As MultiGroupsUnpairedData
+        Dim sample = New Double() {50, -40}.Concat(Enumerable.Range(0, 28).Select(Function(i) CDbl(i Mod 7 - 3))).ToArray()
+        Return New MultiGroupsUnpairedData With {.X = {sample}, .varNames = {"A"}}
+    End Function
+
+    Private Shared Sub RunReportFirstOutliers(form As UibyID, data As MultiGroupsUnpairedData)
+        Dim method = GetType(UibyID).GetMethod("RunOutliers", BindingFlags.Instance Or BindingFlags.NonPublic)
+        Try
+            method.Invoke(form, {data})
+        Catch ex As TargetInvocationException When ex.InnerException IsNot Nothing
+            ExceptionDispatchInfo.Capture(ex.InnerException).Throw()
+        End Try
+    End Sub
+
     <DataTestMethod><DataRow("range")><DataRow("worksheet")><DataRow("workbook")>
     Public Sub ActualCaDestinationHelperAndRendererKeepSelectedOwnersAndRawGeometry(mode As String)
         OnSta(Sub()

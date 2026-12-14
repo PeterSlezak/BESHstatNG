@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readdirSync, readFileSync } from 'node:fs';
+import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { readDocument, readPlot, readMcp, readDetrendedNormalPlot, readIntervals, readMetrics } from '../wwwroot/js/portableOutputContracts.mjs';
 import { readBox, readCochranPlot, readGrubbs, readKolmogorovSmirnovPlot, readHistogram, readCategoricalHistogram, readKaplanMeier, readSpcPanel, readCorrespondence, readComponents, readViolinConnections, readPairedDifferences, readFriedmanPlot } from '../wwwroot/js/portableStatisticalContracts.mjs';
@@ -50,6 +51,176 @@ for (const name of readdirSync(directory).filter(n => n.endsWith('.json')).sort(
     });
 }
 const ksText = value => Buffer.from(value, 'utf16le').toString('base64');
+const outlierDocument = () => readFileSync(directory + 'outliers-grubbs-wide.json', 'utf8');
+
+test('Outlier producer document retains flag, ordinate, typed value and gapped physical source', () => {
+    const report = readDocument(outlierDocument());
+    const plot = report.find(item => item.id === 'plot-grubbs-group-1').reference.data.grubbsPlot;
+    assert.equal(plot.result.selectedIndex, 0);
+    assert.deepEqual(plot.sources.map(source => source.worksheetRow), [9, 10, 12, 13, 14, 15]);
+    const table = report.find(item => item.id === 'table-3').table;
+    const location = table.values.findIndex(value => value.kind === 'string' && value.value === 'A9');
+    assert.ok(location >= 15);
+    assert.deepEqual(table.values[location - 8], { kind: 'int32', value: 1n });
+    assert.deepEqual(table.values[location - 7], { kind: 'double', value: 100, bits: '4059000000000000' });
+    assert.equal(table.values[location - 6].value, 'Confirmed outlier');
+});
+
+test('Outlier document rejects forged plot identities while retaining honest partial maps', () => {
+    const mutate = action => {
+        const document = JSON.parse(outlierDocument());
+        const chart = document.artifacts.find(item => item.id === ksText('plot-grubbs-group-1'));
+        const payload = JSON.parse(Buffer.from(chart.reference.data.payload, 'base64').toString('utf16le'));
+        action(chart, payload);
+        chart.reference.data.payload = ksText(JSON.stringify(payload));
+        return readDocument(JSON.stringify(document));
+    };
+    assert.throws(() => mutate(chart => { chart.id = ksText('plot-grubbs-group-2'); }), /group identity/);
+    assert.throws(() => mutate((chart, payload) => { payload.sources[0].data.groupIndex = 99; }), /Mixed Grubbs|source identity/);
+    assert.throws(() => mutate((chart, payload) => { payload.sources[0].data.observationIndex = 99; }), /source identity/);
+    assert.throws(() => mutate((chart, payload) => { payload.sources[1].data.observationIndex = 0; }), /source identity/);
+    assert.throws(() => mutate((chart, payload) => { payload.result.selectedIndex = 1; }), /stored flags/);
+    const partial = mutate((chart, payload) => { payload.sources = [payload.sources[0]]; });
+    assert.equal(partial.find(item => item.id === 'plot-grubbs-group-1').reference.data.grubbsPlot.sources.length, 1);
+});
+
+
+const annotationTitle = 'Outlier row annotations';
+const annotationWidth = 19;
+const firstCandidate = 3 * annotationWidth;
+const outlierFixture = filename => readFileSync(directory + 'outliers-' + filename + '.json', 'utf8');
+const outlierCell = (kind, data) => ({ kind, data });
+const outlierText = value => outlierCell('string', ksText(value));
+const annotationTable = root => root.artifacts.find(item => item.kind === 'table'
+    && item.table.values[0]?.data === ksText(annotationTitle)).table;
+const decodedAnnotation = output => output.find(item => item.kind === 'table'
+    && item.table.values[0]?.value === annotationTitle).table;
+function rejectAnnotationChanges(source, names, mutate) {
+    for (const name of names) {
+        const document = JSON.parse(source);
+        mutate(document, name);
+        const changed = JSON.stringify(document);
+        const capture = process.env.BESH_OUTLIER_JS_CAPTURE;
+        if (capture) {
+            mkdirSync(capture, { recursive: true });
+            writeFileSync(join(capture, name + '.json'), changed, 'utf8');
+        }
+        assert.throws(() => readDocument(changed), /[Oo]utlier|Rosner/, name);
+    }
+}
+
+test('Reviewed Grubbs annotations reject both A9-to-A12 mutations at document admission', () => {
+    const source = outlierDocument();
+    const before = decodedAnnotation(readDocument(source)).values[firstCandidate + 15];
+    assert.equal(before.value, 'A9');
+    rejectAnnotationChanges(source, ['grubbs-cell-only', 'grubbs-coherent-cell', 'grubbs-wrong-ordinal', 'grubbs-wrong-group',
+        'grubbs-wrong-statistic', 'grubbs-wrong-critical', 'grubbs-bits', 'grubbs-count', 'grubbs-missing', 'grubbs-extra',
+        'grubbs-duplicate', 'grubbs-method', 'grubbs-flag', 'grubbs-source-identity'], (root, name) => {
+        const table = annotationTable(root), values = table.values;
+        switch (name) {
+        case 'grubbs-coherent-cell': values[firstCandidate + 13] = outlierCell('int32', '12');
+            // Fall through and change the address as well.
+        case 'grubbs-cell-only': values[firstCandidate + 15] = outlierText('A12'); break;
+        case 'grubbs-wrong-ordinal': values[firstCandidate + 7] = outlierCell('int32', '99'); break;
+        case 'grubbs-wrong-group': values[firstCandidate] = outlierText('group-2'); break;
+        case 'grubbs-wrong-statistic': values[firstCandidate + 17] = outlierCell('double', '4000539DDEA4223E'); break;
+        case 'grubbs-wrong-critical': values[firstCandidate + 18] = outlierCell('double', '3FFE31BF143B024C'); break;
+        case 'grubbs-bits': values[firstCandidate + 8] = outlierCell('double', '4059000000000001'); break;
+        case 'grubbs-count': values[2 * annotationWidth + 5] = outlierCell('int32', '0'); break;
+        case 'grubbs-missing': values.splice(firstCandidate); table.rows--; break;
+        case 'grubbs-extra': case 'grubbs-duplicate':
+            values.push(...structuredClone(values.slice(firstCandidate)));
+            if (name === 'grubbs-extra') values[4 * annotationWidth + 7] = outlierCell('int32', '2');
+            table.rows++; break;
+        case 'grubbs-method': values[firstCandidate + 2] = outlierText('Rosner'); break;
+        case 'grubbs-flag': values[firstCandidate + 9] = outlierText('Candidate, not flagged'); break;
+        case 'grubbs-source-identity': values[firstCandidate + 11] = outlierText('other sheet id'); break;
+        }
+    });
+});
+
+for (const [mode, cells] of [['wide', ['A9', 'A11']], ['long', ['K8', 'K10']]]) {
+    test('Rosner ' + mode + ' Office document binds final membership, source and recorded steps', () => {
+        const source = outlierFixture('rosner-office-' + mode), root = JSON.parse(source);
+        const output = readDocument(source), data = decodedAnnotation(output).values;
+        const witness = root.outlierAnnotations.groups[0];
+        assert.equal(root.version, 3);
+        assert.equal(witness.rejected, 2);
+        assert.equal(witness.steps.length, 10);
+        assert.equal(witness.steps[0].chosen, 1);
+        assert.deepEqual([data[firstCandidate + 15].value, data[firstCandidate + annotationWidth + 15].value], cells);
+        assert.equal(data[firstCandidate + annotationWidth + 9].value, 'Confirmed outlier');
+        if (mode === 'wide') assert.ok(data[firstCandidate + annotationWidth + 17].value < data[firstCandidate + annotationWidth + 18].value);
+        assert.equal(data[firstCandidate + 2 * annotationWidth + 9].value, 'Candidate, not flagged');
+        assert.equal(root.outlierAnnotations.groups[1].decision, 'Unavailable');
+        if (mode === 'long') {
+            assert.equal(root.outlierAnnotations.groups[0].label, root.outlierAnnotations.groups[1].label);
+            assert.notEqual(root.outlierAnnotations.groups[0].id, root.outlierAnnotations.groups[1].id);
+        }
+        const variants = ['cell-only', 'coherent-wrong-cell', 'late-flag', 'method', 'missing-witness', 'unavailable-status',
+            'swap-equal-rows', 'wrong-relative', 'wrong-critical', 'source-group', 'membership', 'statistic-type'];
+        rejectAnnotationChanges(source, variants.map(name => 'rosner-' + mode + '-' + name), (doc, id) => {
+            const values = annotationTable(doc).values, group = doc.outlierAnnotations.groups[0], candidate = group.candidates[0];
+            const name = id.slice(('rosner-' + mode + '-').length);
+            switch (name) {
+            case 'cell-only': values[firstCandidate + 15] = outlierText(cells[1]); break;
+            case 'coherent-wrong-cell': {
+                const row = mode === 'wide' ? 10 : 9;
+                values[firstCandidate + 13] = outlierCell('int32', String(row));
+                values[firstCandidate + 15] = outlierText(cells[0][0] + row);
+                break;
+            }
+            case 'late-flag': values[firstCandidate + 2 * annotationWidth + 9] = outlierText('Confirmed outlier'); break;
+            case 'method': doc.outlierAnnotations.method = 'Grubbs'; break;
+            case 'missing-witness': delete doc.outlierAnnotations; doc.version = doc.artifacts.some(a => a.reference?.data) ? 2 : 1; break;
+            case 'unavailable-status': doc.outlierAnnotations.groups[1].decision = 'NoRejection'; break;
+            case 'swap-equal-rows': {
+                const rows = [];
+                for (let i = firstCandidate; i + annotationWidth <= values.length; i += annotationWidth) {
+                    if (values[i + 8].kind === 'double' && values[i + 15].kind === 'string') rows.push(i);
+                }
+                const a = rows.find(i => rows.some(j => j > i && values[i + 8].data === values[j + 8].data));
+                const b = rows.find(j => j > a && values[a + 8].data === values[j + 8].data);
+                assert.ok(Number.isInteger(a) && Number.isInteger(b), 'Actual fixture must contain equal-valued separate candidate rows');
+                const left = values.slice(a + 10, a + 16), right = values.slice(b + 10, b + 16);
+                values.splice(a + 10, 6, ...right);
+                values.splice(b + 10, 6, ...left);
+                break;
+            }
+            case 'wrong-relative': candidate.source.selectedRow += 1; break;
+            case 'wrong-critical': group.steps[0].critical = group.steps[1].critical; break;
+            case 'source-group': candidate.source.group = 1; break;
+            case 'membership': group.steps[0].candidates.push(99); break;
+            case 'statistic-type': values[firstCandidate + 17] = outlierCell('double', '7FF0000000000000'); break;
+            }
+        });
+    });
+}
+
+test('Outlier omitted geometry retains signed-zero bit identity and Rosner cutoff tie retains partial sources', () => {
+    const source = outlierFixture('grubbs-omitted-signed-zero');
+    const output = readDocument(source);
+    assert.ok(!output.some(item => item.kind === 'plot'));
+    const table = decodedAnnotation(output);
+    assert.ok(Object.is(table.values[firstCandidate + 8].value, -0));
+    assert.equal(table.values[firstCandidate + 15].kind, 'null');
+    rejectAnnotationChanges(source, ['grubbs-signed-zero'], root => {
+        annotationTable(root).values[firstCandidate + 8] = outlierCell('double', '0000000000000000');
+    });
+    const cutoff = outlierFixture('rosner-cutoff-tie');
+    const tied = decodedAnnotation(readDocument(cutoff));
+    assert.deepEqual(tied.values.slice(2 * annotationWidth + 4, 2 * annotationWidth + 7).map(cell => cell.value), [10n, 0n, 11n]);
+    assert.equal(tied.values[firstCandidate + 9].value, 'Ambiguous candidate');
+    assert.equal(tied.values[firstCandidate + 13].value, 15n);
+    assert.equal(tied.values[firstCandidate + 14].kind, 'null');
+    assert.equal(tied.values[firstCandidate + annotationWidth + 13].kind, 'null');
+    rejectAnnotationChanges(cutoff, ['rosner-cutoff-forged-flag'], root => {
+        const values = annotationTable(root).values;
+        for (let i = 2 * annotationWidth; i < values.length; i += annotationWidth) values[i + 5] = outlierCell('int32', '1');
+        values[firstCandidate + 9] = outlierText('Confirmed outlier');
+    });
+});
+
 function ksDocument(name, id, groupId, sources) {
     const payload = JSON.parse(readFileSync(directory + 'ks-' + name + '.json', 'utf8'));
     payload.plot.groupId = ksText(groupId);

@@ -23,7 +23,8 @@ Public NotInheritable Class WindowsAssumptionReportAdapter
             If options IsNot Nothing AndAlso options.Kind = AssumptionReportKind.Normality Then
                 input = WindowsKolmogorovSmirnovNormality.CaptureNormalityInput(data)
             ElseIf options IsNot Nothing AndAlso (options.Kind = AssumptionReportKind.Descriptive OrElse
-                (options.Kind = AssumptionReportKind.Outliers AndAlso options.OutlierMethod = AssumptionOutlierMethod.Grubbs)) Then
+                (options.Kind = AssumptionReportKind.Outliers AndAlso
+                 (options.OutlierMethod = AssumptionOutlierMethod.Grubbs OrElse options.OutlierMethod = AssumptionOutlierMethod.Rosner))) Then
                 input = WindowsKolmogorovSmirnovNormality.CaptureInput(data)
             Else
                 input = New AssumptionReportInput(data.X, data.varNames)

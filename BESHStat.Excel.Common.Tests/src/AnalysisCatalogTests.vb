@@ -19,12 +19,12 @@ Public Class AnalysisCatalogTests
         Assert.AreEqual("nonparametric.kruskal-wallis", AnalysisIds.KruskalWallis)
         Assert.AreEqual("descriptive.statistics", AnalysisIds.DescriptiveStatistics)
         CollectionAssert.AreEqual(New String() {AnalysisIds.OneWayAnova, AnalysisIds.KruskalWallis}, AnalysisCatalog.All.Take(2).Select(Function(d) d.Id).ToArray())
-        Assert.AreEqual(6, AnalysisCatalog.All.Count)
-        Assert.AreEqual(6, AnalysisCatalog.All.Select(Function(d) d.Id).Distinct(StringComparer.Ordinal).Count())
-        Assert.AreEqual(6, AnalysisCatalog.All.Select(Function(d) d.LegacyKind.Value).Distinct().Count())
+        Assert.AreEqual(7, AnalysisCatalog.All.Count)
+        Assert.AreEqual(7, AnalysisCatalog.All.Select(Function(d) d.Id).Distinct(StringComparer.Ordinal).Count())
+        Assert.AreEqual(7, AnalysisCatalog.All.Select(Function(d) d.LegacyKind.Value).Distinct().Count())
         AnalysisCatalog.ValidateDescriptors(AnalysisCatalog.All)
         CollectionAssert.AreEqual(
-            New String() {AnalysisIds.OneWayAnova, AnalysisIds.KruskalWallis, AnalysisIds.DescriptiveStatistics, AnalysisIds.UnpairedTTest, AnalysisIds.MannWhitney, AnalysisIds.NormalityTests},
+            New String() {AnalysisIds.OneWayAnova, AnalysisIds.KruskalWallis, AnalysisIds.DescriptiveStatistics, AnalysisIds.UnpairedTTest, AnalysisIds.MannWhitney, AnalysisIds.NormalityTests, AnalysisIds.UnivariateOutliers},
             AnalysisCatalog.All.Select(Function(d) d.Id).ToArray())
     End Sub
 
@@ -79,7 +79,8 @@ Public Class AnalysisCatalogTests
         For Each d As IAnalysisDescriptor In AnalysisCatalog.All
             Assert.AreEqual(1, d.ContractVersion)
             Assert.AreEqual(AnalysisAvailability.ImplementedInCommon, d.Availability)
-            Assert.AreEqual(If(d.Id = AnalysisIds.NormalityTests, AnalysisExecutionCost.Moderate, AnalysisExecutionCost.Low), d.EstimatedCost)
+            Assert.AreEqual(If(d.Id = AnalysisIds.NormalityTests OrElse d.Id = AnalysisIds.UnivariateOutliers,
+                               AnalysisExecutionCost.Moderate, AnalysisExecutionCost.Low), d.EstimatedCost)
             Assert.AreEqual(0, d.RequiredCapabilities.Count, "00.06 will add host-specific requirements")
             Assert.IsTrue(d.InputTypes.Contains(GetType(SpreadsheetRangeData)))
             Assert.IsTrue(d.InputTypes.Contains(GetType(GroupedNumericData)))

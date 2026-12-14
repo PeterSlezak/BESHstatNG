@@ -33,7 +33,7 @@ Friend NotInheritable Class GroupedPlotTransportPolicy
             End If
         Next
         Do
-            Dim projected As New OutputDocument(items)
+            Dim projected As New OutputDocument(items, document.OutlierWitness)
             If Not items.Any(Function(a) TypeOf a Is OutputPlotArtifact AndAlso DirectCast(a, OutputPlotArtifact).Data IsNot Nothing) Then Return projected
             Try
                 PortableOutputCodec.WriteDocument(projected)

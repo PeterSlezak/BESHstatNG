@@ -334,10 +334,10 @@ Returns `#NUM!` if fewer than 15 usable observations remain or if `alpha` is inv
 
 ### Notes
 
-Rosner's generalized ESD procedure iteratively checks for up to ten potential outliers and determines how many of the most extreme values should be flagged.
-It is intended for larger samples than Grubbs' test.
+Rosner's two-sided generalized ESD uses the remaining sample size at each step and takes the largest significant step as the outlier count.
+The returned values follow provisional removal order, up to ten. Earlier versions used the original sample size in the critical-value numerator and counted the initial consecutive significant steps, which can produce different results.
 
-For sample sizes below 25, the result can still be computed but should be interpreted with caution.
+Interpret samples of 15 to 24 with caution. A constant sample has unavailable inference and the compatibility table displays a count of zero.
 
 ### Example
 

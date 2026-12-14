@@ -304,6 +304,28 @@ Public Class AssumptionsUdfTests
         UdfAssert.IsExcelError(Udfs.AssumptionsUDFs.ROSNER(few, 0.05R), "ExcelErrorNum")
     End Sub
 
+    <DataTestMethod>
+    <DataRow(8.0R, -8.1R)>
+    <DataRow(7.3R, -8.3R)>
+    <TestCategory("UDF")>
+    Public Sub RosnerSpillUsesTheCorrectedPrefixInTheExistingShape(first As Double, second As Double)
+        Dim original = New Double() {first, second}.Concat(Enumerable.Range(0, 28).Select(Function(i) CDbl(i Mod 7 - 3)))
+        Dim argument = UdfTestData.ColUdfs({CObj("Value")}.Concat(original.Cast(Of Object)()).ToArray())
+        Dim table = UdfAssert.AsTable(Udfs.AssumptionsUDFs.ROSNER(argument, 0.05R))
+        Assert.AreEqual(6, table.GetLength(0))
+        Assert.AreEqual(2, table.GetLength(1))
+        Assert.AreEqual("Rosner Generalized ESD Test", table(0, 0))
+        Assert.AreEqual("Alpha", table(1, 0))
+        Assert.AreEqual(0.05R, table(1, 1))
+        Assert.AreEqual("Number of outliers", table(2, 0))
+        Assert.AreEqual(2, table(2, 1))
+        Assert.AreEqual("List of outliers", table(3, 0))
+        Assert.AreEqual(second, table(3, 1))
+        Assert.AreEqual(first, table(4, 1))
+        Assert.AreEqual("", table(5, 1))
+        UdfAssert.IsExcelError(Udfs.AssumptionsUDFs.ROSNER(argument, 1.0R), "ExcelErrorNum")
+    End Sub
+
 End Class
 
 <TestClass>

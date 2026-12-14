@@ -45,6 +45,8 @@ public sealed class OfficeStrings : IDisposable
     }
     public void Dispose() { disposed = true; preferences.Changed -= ApplyLanguage; Changed = null; }
     public string Format(string key, params object[] values) => string.Format(Culture, this[key], values);
+    public string AnalysisTitle(string? id, string displayName) =>
+        id == AnalysisIds.UnivariateOutliers ? this["UnivariateOutliers"] : displayName;
     public string UnexpectedCellPolicyLabel(UnexpectedNumericCellPolicy policy) => this[policy switch {
         UnexpectedNumericCellPolicy.Ignore => "UnexpectedCellsIgnore",
         UnexpectedNumericCellPolicy.Warn => "UnexpectedCellsWarn",
@@ -57,6 +59,7 @@ public sealed class OfficeStrings : IDisposable
         "options.unpaired-invalid" => "IndependentTInvalid",
         "options.mann-whitney-invalid" => "MannWhitneyInvalid",
         "options.normality-invalid" => "NormalityInvalid",
+        "options.univariate-outliers-invalid" => "OutlierInvalid",
         "options.unpaired-direction" => "IndependentTDirectionError",
         "options.descriptive-no-output" => "DescriptiveSelectOutput",
         "options.mcp-alpha-domain" => "SupplementaryAlphaInvalid",

@@ -1,7 +1,8 @@
 // Opt-in data reader. This module does not register commands or load a host/runtime.
 // Passive ESM imports share the existing statistical decoders. Their reverse
 // imports use function bindings only; no decoder runs during module loading.
-import { readBox, readCochranPlot, readKolmogorovSmirnovPlot } from './portableStatisticalContracts.mjs';
+import { readBox, readCochranPlot, readGrubbs, readKolmogorovSmirnovPlot } from './portableStatisticalContracts.mjs';
+import { validateOutlierAnnotations } from './portableOutlierAnnotations.mjs';
 const limit = 8388608;
 // Raw numeric spelling belongs to its parsed container, not to the rounded Number.
 // Weak references keep ignored future metadata from becoming a retained side graph.
@@ -134,8 +135,9 @@ function checkStructure(json) {
     return invalidNumbers;
 }
 export function readDocument(json) {
-    const root = object(json, 'beshstat.output.document', [1, 2]);
+    const root = object(json, 'beshstat.output.document', [1, 2, 3]);
     fields(root, ['artifacts']);
+    requireValue((root.version === 3) === Object.hasOwn(root, 'outlierAnnotations'), 'Outlier annotation witness requires document version three');
     requireValue(Array.isArray(root.artifacts) && root.artifacts.length <= 1024, 'Artifact limit');
     let cells = 0, metadata = 0, typedPlots = 0;
     const ids = new Set();
@@ -167,7 +169,7 @@ export function readDocument(json) {
             const reference = { key: text(a.reference.key), purpose: text(a.reference.purpose), description: text(a.reference.description) };
             requireValue(hasText(reference.key) && hasText(reference.purpose), 'Empty plot reference');
             if (Object.hasOwn(a.reference, 'data') && a.reference.data !== null) {
-                requireValue(root.version === 2, 'Typed plot data requires document version two');
+                requireValue(root.version > 1, 'Typed plot data requires a typed document version');
                 const raw = a.reference.data;
                 fields(raw, ['version', 'kind', 'payload', 'geometry', 'available', 'diagnostic', 'sources']);
                 requireValue(raw.version === 1 && typeof raw.kind === 'string' && typeof raw.available === 'boolean'
@@ -202,6 +204,23 @@ export function readDocument(json) {
                     data.cochranPlot = readCochranPlot(data.payload);
                     requireValue(data.geometryPayload === '' && data.cochranPlot.available === data.available
                         && data.cochranPlot.diagnostic === data.diagnostic, 'Inconsistent Cochran geometry state');
+                } else if (data.kind === 'grubbs') {
+                    data.grubbsPlot = readGrubbs(data.payload);
+                    const prefix = 'plot-grubbs-group-';
+                    const ordinalText = id.slice(prefix.length), ordinal = Number(ordinalText);
+                    const spec = data.grubbsPlot;
+                    requireValue(id.startsWith(prefix) && Number.isInteger(ordinal) && ordinal > 0 && ordinal <= 2147483647
+                        && String(ordinal) === ordinalText && spec.plot.key === 'grubbs:group-' + ordinalText
+                        && data.geometryPayload === '' && spec.available === data.available && spec.diagnostic === data.diagnostic
+                        && raw.sources.length === 0 && spec.result !== null, 'Inconsistent Grubbs geometry or group identity');
+                    const admitted = new Set();
+                    for (const source of spec.sources) {
+                        requireValue(source !== null && source.groupIndex === ordinal - 1
+                            && source.observationIndex >= 0 && source.observationIndex < spec.result.n
+                            && source.selectedRow >= 0 && source.selectedColumn >= 0 && source.worksheetRow >= 0 && source.worksheetColumn >= 0
+                            && !admitted.has(source.observationIndex), 'Invalid Grubbs document source identity');
+                        admitted.add(source.observationIndex);
+                    }
                 } else throw new TypeError('Unknown supplementary plot data kind');
                 const seen = new Set();
                 data.sources = raw.sources.map(source => {
@@ -227,6 +246,7 @@ export function readDocument(json) {
         throw new TypeError('Unsupported artifact');
     });
     requireValue(root.version !== 2 || typedPlots > 0, 'Document version two requires typed plot data');
+    validateOutlierAnnotations(artifacts, root.outlierAnnotations);
     return artifacts;
 }
 // Representation correspondence only: no statistical fit, interval calibration,
