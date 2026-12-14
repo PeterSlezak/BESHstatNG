@@ -180,7 +180,8 @@ Imports System.Globalization
         End Sub
 
         Friend Sub New(artifacts As IEnumerable(Of OutputArtifact), outlierWitness As PortableOutputCodec.OutlierWitness,
-                       Optional pairedWitness As PortableOutputCodec.PairedTTestWitness = Nothing)
+                       Optional pairedWitness As PortableOutputCodec.PairedTTestWitness = Nothing,
+                       Optional spearmanWitness As PortableOutputCodec.SpearmanWitness = Nothing)
             If artifacts Is Nothing Then Throw New ArgumentNullException(NameOf(artifacts))
             Dim items As New List(Of OutputArtifact)()
             Dim ids As New HashSet(Of String)(StringComparer.Ordinal)
@@ -192,10 +193,12 @@ Imports System.Globalization
             _artifacts = items.AsReadOnly()
             Me.OutlierWitness = outlierWitness
             Me.PairedWitness = pairedWitness
+            Me.Spearman = spearmanWitness
         End Sub
 
         Friend ReadOnly Property OutlierWitness As PortableOutputCodec.OutlierWitness
         Friend ReadOnly Property PairedWitness As PortableOutputCodec.PairedTTestWitness
+        Friend ReadOnly Property Spearman As PortableOutputCodec.SpearmanWitness
 
         Public ReadOnly Property Artifacts As IReadOnlyList(Of OutputArtifact)
             Get
@@ -239,11 +242,16 @@ Imports System.Globalization
                                                    trailingArtifacts As IEnumerable(Of OutputArtifact)) As OutputDocument
             If source Is Nothing Then Throw New ArgumentNullException(NameOf(source))
             Dim paired As PairedTTestAnalysisResult = Nothing
-            If source.TypedDetail IsNot Nothing Then source.TypedDetail.TryGet(paired)
+            Dim spearman As SpearmanCorrelationAnalysisResult = Nothing
+            If source.TypedDetail IsNot Nothing Then
+                source.TypedDetail.TryGet(paired)
+                source.TypedDetail.TryGet(spearman)
+            End If
             Dim items As New List(Of OutputArtifact)()
             For Each table As AnalysisTableArtifact In source.Tables
                 Dim id = If(paired IsNot Nothing AndAlso table.Index = 0, PortableOutputCodec.PairedTableId,
-                            "table-" & table.Index.ToString(CultureInfo.InvariantCulture))
+                            If(spearman IsNot Nothing AndAlso table.Index = 0, PortableOutputCodec.SpearmanTableId,
+                               "table-" & table.Index.ToString(CultureInfo.InvariantCulture)))
                 items.Add(New OutputTableArtifact(id, table.Model))
             Next
             Dim index As Integer = 0
@@ -292,7 +300,9 @@ Imports System.Globalization
             End If
             If trailingArtifacts IsNot Nothing Then items.AddRange(trailingArtifacts)
             Dim pairedWitness = If(paired Is Nothing, Nothing, PortableOutputCodec.CapturePairedTTestWitness(paired))
-            Dim document As New OutputDocument(items, outlierWitness, pairedWitness)
+            Dim spearmanWitness = If(spearman Is Nothing, Nothing, PortableOutputCodec.CaptureSpearmanWitness(spearman))
+            Dim document As New OutputDocument(items, outlierWitness, pairedWitness, spearmanWitness)
+            If spearmanWitness IsNot Nothing Then PortableOutputCodec.ValidateSpearmanOutput(document)
             If outlierWitness IsNot Nothing Then PortableOutputCodec.ValidateOutlierAnnotations(document)
             If verifySymmetry Then PortableOutputCodec.ValidateSymmetryOutput(document)
             If pairedWitness IsNot Nothing Then

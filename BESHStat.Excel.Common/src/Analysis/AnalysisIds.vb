@@ -20,5 +20,6 @@ Option Strict On
         Public Const HomogeneityOfVariance As String = "assumptions.homogeneity-of-variance"
         Public Const Symmetry As String = "assumptions.symmetry"
         Public Const PairedTTest As String = "parametric.paired-t-test"
+        Public Const SpearmanRankCorrelation As String = "nonparametric.spearman-rank-correlation"
 
     End Class

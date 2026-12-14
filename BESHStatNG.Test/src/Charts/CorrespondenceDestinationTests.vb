@@ -53,6 +53,8 @@ Public Class CorrespondenceDestinationTests
         Friend ReadOnly NormalityValues As New List(Of Object(,))
         Friend ReadOnly PreflightCells As New List(Of Tuple(Of String, Integer, Integer))
         Friend ReadOnly NativeFormats As New List(Of Tuple(Of String, Integer, Integer, String))
+        Friend ReadOnly HighlightedSpearmanCells As New List(Of Tuple(Of String, Integer, Integer))
+        Private ReadOnly spearmanOutput As New Dictionary(Of Tuple(Of String, Integer, Integer), Object)
         Friend ReadOnly PairedReportAnchors As New List(Of Double)
         Friend ReadOnly PairedChartTops As New List(Of Double)
         Friend ReadOnly ProbeNormality As Boolean
@@ -209,7 +211,7 @@ Public Class CorrespondenceDestinationTests
                         Return Done(Proxy(GetType(InteropExcel.Range), identity & "|block",
                                           New RecordedRange(first.Row, first.Column, last.Row - first.Row + 1, last.Column - first.Column + 1)))
                     End If
-                    If ChartKind = "paired" Then
+                    If ChartKind = "paired" OrElse ChartKind = "spearman" Then
                         Dim address = SpreadsheetRangeAddress.Parse(CStr(message.Args(0)))
                         If identity = "output-sheet" Then
                             Assert.AreEqual("J2:J2", address.Address)
@@ -267,6 +269,12 @@ Public Class CorrespondenceDestinationTests
             End If
             If ProbeNormality AndAlso kind Is GetType(InteropExcel.Borders) AndAlso
                 (name = "get_Item" OrElse name = "get__Default") Then Return Done(Proxy(GetType(InteropExcel.Border), identity))
+            If ChartKind = "spearman" AndAlso kind Is GetType(InteropExcel.Font) AndAlso name = "set_Color" Then
+                If Convert.ToInt32(message.Args(0), CultureInfo.InvariantCulture) = RGB(50, 255, 50) Then
+                    HighlightedSpearmanCells.Add(Tuple.Create(identity.Split("|"c)(0), rectangle.Row, rectangle.Column))
+                End If
+                Return Done(Nothing)
+            End If
             Return Tuple.Create(False, DirectCast(Nothing, Object))
         End Function
 
@@ -275,6 +283,8 @@ Public Class CorrespondenceDestinationTests
             Select Case name
                 Case "get_Row" : Return Done(rectangle.Row)
                 Case "get_Column" : Return Done(rectangle.Column)
+                Case "get_Font"
+                    If ChartKind = "spearman" Then Return Done(Proxy(GetType(InteropExcel.Font), identity, rectangle))
                 Case "get_Left"
                     If ChartKind = "paired" Then Return Done(CDbl(rectangle.Column * 54))
                 Case "get_Top"
@@ -313,7 +323,11 @@ Public Class CorrespondenceDestinationTests
                         End If
                         PreflightCells.Add(Tuple.Create(sheetIdentity, rectangle.Row, rectangle.Column))
                         If Fault = "preflight" Then Throw New InvalidOperationException("controlled destination preflight failure")
-                        If Fault = "declined" OrElse Fault = "approved" Then Return Done("managed occupied cell")
+                        If Fault = "declined" OrElse Fault = "approved" OrElse (ChartKind = "spearman" AndAlso Fault = "stale") Then Return Done("managed occupied cell")
+                    ElseIf ChartKind = "spearman" Then
+                        Dim value As Object = Nothing
+                        spearmanOutput.TryGetValue(Tuple.Create(identity.Split("|"c)(0), rectangle.Row, rectangle.Column), value)
+                        Return Done(value)
                     End If
                     Return Done(Nothing)
                 Case "set_Value", "set_Value2"
@@ -322,6 +336,13 @@ Public Class CorrespondenceDestinationTests
                     NormalityEvents.Add($"table|{Book(sheetIdentity).Name}/{sheetIdentity}|{rectangle.Row}|{rectangle.Column}|{values.GetLength(0)}|{values.GetLength(1)}|{values(0, 0)}")
                     If Fault = "table" Then Throw New InvalidOperationException("controlled native table failure")
                     NormalityValues.Add(DirectCast(values.Clone(), Object(,)))
+                    If ChartKind = "spearman" Then
+                        For row = 0 To values.GetLength(0) - 1
+                            For column = 0 To values.GetLength(1) - 1
+                                spearmanOutput(Tuple.Create(sheetIdentity, rectangle.Row + row, rectangle.Column + column)) = values(row, column)
+                            Next
+                        Next
+                    End If
                     Return Done(Nothing)
             End Select
             Return Tuple.Create(False, DirectCast(Nothing, Object))
@@ -505,6 +526,109 @@ Public Class CorrespondenceDestinationTests
                   DunnettInputFollowupTests.Capture("paired-form-" & mode & "-" & descriptive & "-" & chart & "-" & If(fault = "", "accepted", fault),
                       New System.Xml.Linq.XElement("paired-form", world.NormalityEvents.Select(Function(item) New System.Xml.Linq.XElement("native-effect", item)),
                           reader.Grid.Reads.Select(Function(item) New System.Xml.Linq.XElement("input-read", item)),
+                          world.NormalityValues.Select(Function(values) New System.Xml.Linq.XElement("table",
+                              values.Cast(Of Object)().Select(Function(value) New System.Xml.Linq.XElement("cell",
+                                  If(value Is Nothing, Nothing, New System.Xml.Linq.XAttribute("type", value.GetType().FullName)), value))))))
+              End Sub)
+    End Sub
+
+    <DataTestMethod>
+    <DataRow("range", False, "")>
+    <DataRow("range", True, "approved")>
+    <DataRow("worksheet", True, "")>
+    <DataRow("workbook", False, "")>
+    <DataRow("range", True, "declined")>
+    <DataRow("range", False, "stale")>
+    Public Sub ActualSpearmanFormUsesPhysicalPairsAndWritesToTheConsentedDestination(mode As String, descriptive As Boolean, condition As String)
+        OnSta(Sub()
+                  Dim world As New DestinationWorld(True) With {.ChartKind = "spearman", .Fault = condition}
+                  Dim input As New RefEditFormAcquisitionTests.WorksheetValues
+                  input.Put(20, 1, "Before")
+                  input.Put(20, 11, "After")
+                  Dim first As Object() = {10.0R, 20.0R, Nothing, 40.0R, 50.0R, 60.0R}
+                  Dim second As Object() = {7.0R, Nothing, 32.0R, 42.0R, 45.0R, 58.0R}
+                  For i = 0 To first.Length - 1
+                      input.Put(21 + i, 1, first(i))
+                      input.Put(21 + i, 11, second(i))
+                  Next
+                  Dim previousApp = AppGlobals.app, previousErrors = CoreServices.Errors, previousDefaults = CoreServices.AnalysisDefaults
+                  Dim errors As New RecordedFormErrors
+                  Dim consents = 0
+                  Try
+                      Assert.IsNull(previousApp, "Managed Spearman tests must not use a live Excel application.")
+                      CoreServices.Errors = errors
+                      CoreServices.AnalysisDefaults = New AnalysisDefaultsOptions(defaultAlpha:=0.05R)
+                      Using form As New UiTwoInputRefedits("Spearman Rank Correlation", CInt(HelpTopic.SpearmanRankCorrelation))
+                          Assert.IsTrue(form.ckDescriptiveStatistics.Checked)
+                          Assert.IsFalse(form.ckPairedDifferenceBoxPlot.Visible)
+                          Assert.AreEqual(0.001D, form.spinBtnAlphaGlobal.Minimum)
+                          Assert.AreEqual(0.999D, form.spinBtnAlphaGlobal.Maximum)
+                          Assert.AreEqual(0.05D, form.spinBtnAlphaGlobal.Value)
+                          form.spinBtnAlphaGlobal.Value = 0.1D
+                          form.ckFirstRow.Checked = True
+                          form.ckDescriptiveStatistics.Checked = descriptive
+                          form.optOutputRange.Checked = mode = "range"
+                          form.optWorksheet.Checked = mode = "worksheet"
+                          form.optWorkbook.Checked = mode = "workbook"
+                          form.InputOperationFactory = AddressOf input.Prepare
+                          BindRefEdit(form.RefEdit1, world.SourceBook, world.SourceSheet, "A20:A26")
+                          BindRefEdit(form.RefEdit2, world.SourceBook, world.SourceSheet, "K20:K26")
+                          If mode = "range" Then BindOutput(form.RefEditOutput, world, "J2")
+                          form.PairedOverwriteConfirmation = Function()
+                                                                consents += 1
+                                                                If condition = "stale" Then world.SourceOpen = False
+                                                                Return condition <> "declined"
+                                                            End Function
+                          AppGlobals.app = world.Application
+                          Dim handler = GetType(UiTwoInputRefedits).GetMethod("btCompute_Click", BindingFlags.NonPublic Or BindingFlags.Instance)
+                          handler.Invoke(form, {form, Global.System.EventArgs.Empty})
+                      End Using
+                  Finally
+                      AppGlobals.app = previousApp
+                      CoreServices.Errors = previousErrors
+                      CoreServices.AnalysisDefaults = previousDefaults
+                  End Try
+                  Assert.AreEqual(0, world.ActiveOwnerReads, String.Join("|", world.Events))
+                  Assert.AreEqual(If(condition = "stale", 1, 0), errors.Faults.Count,
+                                  String.Join("|", errors.Faults.Select(Function(err) err.Message)))
+                  If condition = "stale" Then Assert.AreEqual("The selected input workbook is no longer open.", errors.Faults.Single().Message)
+                  Assert.AreEqual(2, input.Reads.Count)
+                  StringAssert.Contains(input.Reads(0), "A20:A26")
+                  StringAssert.Contains(input.Reads(1), "K20:K26")
+                  Assert.AreEqual(If(condition = "", 0, 1), consents)
+                  Assert.AreEqual(If(mode = "worksheet", 1, 0), world.WorksheetAdds)
+                  Assert.AreEqual(If(mode = "workbook", 1, 0), world.WorkbookAdds)
+                  Assert.AreEqual(0, world.OutputCharts.Count + world.SourceCharts.Count + world.NewBookCharts.Count)
+                  Dim row = If(mode = "range", 2, 1), col = If(mode = "range", 10, 1)
+                  Dim destination = If(mode = "range", "output-sheet", If(mode = "worksheet", "added-sheet", "new-book-sheet"))
+                  Assert.AreEqual(Tuple.Create(destination, row, col), world.PreflightCells.First())
+                  Dim wrote = condition <> "declined" AndAlso condition <> "stale"
+                  Assert.AreEqual(If(wrote, If(descriptive, 2, 1), 0), world.NormalityValues.Count)
+                  If wrote Then
+                      Dim report = world.NormalityValues(0)
+                      Assert.AreEqual(10, report.GetLength(0))
+                      Assert.AreEqual("Spearman rank correlation coefficient", report(0, 0))
+                      Assert.AreEqual(4, report(1, 1))
+                      Assert.AreEqual(1.0R, CDbl(report(2, 1)), 0.0R)
+                      Assert.AreEqual("NE", report(3, 1))
+                      Assert.AreEqual(0.0R, CDbl(report(4, 1)), 0.0R)
+                      Assert.AreEqual(2.0R / 24.0R, CDbl(report(7, 1)), 0.000000000001R)
+                      Dim exactCell = Tuple.Create(destination, row + 7, col + 1)
+                      Assert.IsTrue(world.HighlightedSpearmanCells.Contains(exactCell),
+                                    "The executed .10 alpha highlights the exact p .0833, while the global alpha is .05.")
+                      If descriptive Then
+                          Dim description = world.NormalityValues(1)
+                          Assert.AreEqual(3, description.GetLength(1))
+                          Assert.AreEqual("Descriptive Statistics", description(0, 0))
+                          Assert.AreEqual("Before", description(1, 1))
+                          Assert.AreEqual("After", description(1, 2))
+                      End If
+                  End If
+                  DunnettInputFollowupTests.Capture("spearman-form-" & mode & "-" & descriptive & "-" & If(condition = "", "accepted", condition),
+                      New System.Xml.Linq.XElement("spearman-form",
+                          input.Reads.Select(Function(item) New System.Xml.Linq.XElement("input-read", item)),
+                          world.NormalityEvents.Select(Function(item) New System.Xml.Linq.XElement("effect", item)),
+                          world.HighlightedSpearmanCells.Select(Function(item) New System.Xml.Linq.XElement("highlight", item.ToString())),
                           world.NormalityValues.Select(Function(values) New System.Xml.Linq.XElement("table",
                               values.Cast(Of Object)().Select(Function(value) New System.Xml.Linq.XElement("cell",
                                   If(value Is Nothing, Nothing, New System.Xml.Linq.XAttribute("type", value.GetType().FullName)), value))))))

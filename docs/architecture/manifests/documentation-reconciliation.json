@@ -5394,15 +5394,20 @@
         {
           "path": "BESHstatNG/src/UI/UiTwoInputRefedits.vb",
           "symbol": "RunSpearman",
-          "line": 658
+          "line": 695
         },
         {
           "path": "BESHstatNG/src/UI/UiTwoInputRefedits.vb",
           "symbol": "PrepareAlignedInput",
           "line": 17
+        },
+        {
+          "path": "BESHStat.OfficeAddin/Services/AnalysisEditorRegistry.cs",
+          "symbol": "Register<SpearmanCorrelationAnalysisOptions",
+          "line": 39
         }
       ],
-      "actual_behavior": "Two selected inputs retain physical-row alignment and pairwise admission. Kendall is tie-adjusted tau-b, Spearman uses midrank correlation, and Theil–Sen retains Group1=responseY/Group2=predictorX. Optional full descriptives and all three existing destinations are retained.",
+      "actual_behavior": "The shared Spearman method uses average ranks of complete physical-row pairs. Office uses the paired source lease and consented table destinations. Windows retains three native destinations. Both reports optionally summarize the original measurements.",
       "docs": [
         "BESHStatNG_Help_MkDocs/docs/methods/spearman-rank-correlation.md"
       ],
@@ -5423,34 +5428,39 @@
         {
           "path": "BESHstatNG/src/UI/UiTwoInputRefedits.vb",
           "symbol": "RunSpearman",
-          "line": 658
+          "line": 695
         }
       ],
-      "actual_behavior": "The shared editable alpha control starts from Global Settings through GetDefaultAlphaDecimal. Captured alpha sets confidence100*(1-alpha)%; the interval is not always95%. Existing formulas and calibration remain unchanged.",
+      "actual_behavior": "The editable alpha inherits the global preference at entry. Captured alpha sets the approximate Fisher confidence level and p-value highlighting. Supported interval cells require at least four pairs and a nonperfect coefficient.",
       "docs": [
         "BESHStatNG_Help_MkDocs/docs/methods/spearman-rank-correlation.md"
       ],
       "status": "CORRECTED",
-      "disposition": "Describe captured editable alpha from the global preference, retaining all scientific formulas and interval methods. State exact N<=10 permutation versus N11..29 approximate legacy-row branch; preserve actual rank-correlation CI policy.",
+      "disposition": "Record captured alpha, the supported Fisher domain and independent inference availability.",
       "kind": "method_semantics"
     },
     {
       "id": "spearmanrankcorrelation-inference",
       "method_key": "SpearmanRankCorrelation",
-      "route_or_option": "Approximate interval / available exact tail policy / fitted plot",
+      "route_or_option": "Coefficient, approximate t, conditional exact and approximate Fisher availability",
       "source": [
         {
           "path": "BESHstatNG/src/UI/UiTwoInputRefedits.vb",
           "symbol": "RunSpearman",
-          "line": 658
+          "line": 695
+        },
+        {
+          "path": "BESHStat.Core/src/StatTests/Nonparametric.vb",
+          "symbol": "Public Class SpearmanRho",
+          "line": 992
         }
       ],
-      "actual_behavior": "For correlation, N<=10 uses the existing permutation branch; N=11..29 without ties in the permuted Y variable may use the original approximate AS89-style branch even under legacy Exact-row labels; otherwise those rows are NE. Kendall rank-correlation CI limits are clamped to[-1,1] by its owning calculation, unlike untruncated RxC ordinal Wald intervals. Theil–Sen retains existing slope-rank CI/tie policy and a fitted regression line rather than a confidence band.",
+      "actual_behavior": "For 2 to 10 nonconstant pairs the exact test uses inclusive labelled permutations. For 11 or more pairs exact inference is unavailable. T approximation starts at three nonconstant pairs and the Fisher interval starts at four with a nonperfect coefficient. Constant ranks make all inference unavailable.",
       "docs": [
         "BESHStatNG_Help_MkDocs/docs/methods/spearman-rank-correlation.md"
       ],
       "status": "CORRECTED",
-      "disposition": "Describe captured editable alpha from the global preference, retaining all scientific formulas and interval methods. State exact N<=10 permutation versus N11..29 approximate legacy-row branch; preserve actual rank-correlation CI policy.",
+      "disposition": "Record the elected shared correction and its Windows NE, worksheet function error and Office blank representations.",
       "kind": "method_semantics"
     },
     {
@@ -13918,7 +13928,7 @@
         "categories": [
           "Nonparametric"
         ],
-        "analysis_id": null,
+        "analysis_id": "nonparametric.spearman-rank-correlation",
         "ribbon_ids": [
           "btm4_7Spearman"
         ],

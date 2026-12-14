@@ -452,13 +452,12 @@ or an Excel error code if inputs are invalid.
 
 ### Notes
 
-The test computes Spearman's ρ from ranked data (average ranks for ties), then produces a p-value using:
-
-- Exact permutation p-values for small samples when feasible.
-- An accurate approximation for moderate sample sizes without ties.
-- A large-sample approximation based on a t-statistic for general cases.
+This function returns the primary two-sided Student t approximation applied to Spearman's ρ.
+When the rank association is perfect, the approximate p-value uses the limiting value zero.
+The worksheet function does not return the exact conditional permutation probability.
 
 Input requirements match SPEARMAN_RHO. At least 3 valid numeric pairs are required.
+If either rank vector is constant, the function returns `#NUM!`.
 
 ### Example
 
@@ -497,6 +496,7 @@ Spearman's ρ in the range [-1, 1], or an Excel error code if inputs are invalid
 
 Spearman's ρ is the Pearson correlation computed on the ranks of the data (average ranks are used for ties).
 The result measures the strength of a monotonic association between X and Y.
+If either rank vector is constant, the coefficient is undefined and the function returns `#NUM!`.
 
 Input requirements:
 

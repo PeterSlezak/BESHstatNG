@@ -58,7 +58,8 @@ class MethodsCatalogValidationTests(unittest.TestCase):
                           "UnivariateOutliers": "assumptions.univariate-outliers",
                           "HomogeneityOfVariance": "assumptions.homogeneity-of-variance",
                           "Symmetry": "assumptions.symmetry",
-                          "PairedSingleSampleTTests": "parametric.paired-t-test"}, ids)
+                          "PairedSingleSampleTTests": "parametric.paired-t-test",
+                          "SpearmanRankCorrelation": "nonparametric.spearman-rank-correlation"}, ids)
 
     def test_regression_bullet_agreement_and_multiple_category_links(self):
         methods = {m["key"]: m for m in self.original["methods"]}

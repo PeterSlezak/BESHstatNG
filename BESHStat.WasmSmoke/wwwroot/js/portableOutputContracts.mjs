@@ -4,6 +4,7 @@
 import { readBox, readCochranPlot, readGrubbs, readKolmogorovSmirnovPlot, readPairedDifferences, readSymmetryPlot } from './portableStatisticalContracts.mjs';
 import { validateOutlierAnnotations } from './portableOutlierAnnotations.mjs';
 import { validatePairedTTestOutput } from './portablePairedTTest.mjs';
+import { validateSpearmanOutput } from './portableSpearman.mjs';
 const limit = 8388608;
 // Raw numeric spelling belongs to its parsed container, not to the rounded Number.
 // Weak references keep ignored future metadata from becoming a retained side graph.
@@ -264,6 +265,8 @@ export function readDocument(json) {
     validateCochranOutput(artifacts);
     const paired = validatePairedTTestOutput(artifacts, root.pairedTTest, Object.hasOwn(root, 'outlierAnnotations'));
     if (paired !== null) Object.defineProperty(artifacts, 'pairedTTest', { value: paired });
+    const spearman = validateSpearmanOutput(artifacts, root.spearman, paired !== null || Object.hasOwn(root, 'outlierAnnotations'));
+    if (spearman !== null) Object.defineProperty(artifacts, 'spearman', { value: spearman });
     return artifacts;
 }
 

@@ -266,6 +266,12 @@
   <data name="IncludeSymmetryPlot" xml:space="preserve"><value>Zahrnúť údaje pre graf symetrie</value></data>
   <data name="AssumptionInputMinimum" xml:space="preserve"><value>Každá skupina potrebuje aspoň jedno konečné číselné pozorovanie. Výsledky uvádzajú, ktoré vybrané postupy sú pre skupiny dostupné.</value></data>
   <data name="PairedTTest" xml:space="preserve"><value>Párový t-test</value></data>
+  <data name="SpearmanRankCorrelation" xml:space="preserve"><value>Spearmanova poradová korelácia</value></data>
+  <data name="SpearmanAlpha" xml:space="preserve"><value>Alfa pre približný Fisherov interval spoľahlivosti</value></data>
+  <data name="SpearmanAlphaInvalid" xml:space="preserve"><value>Zadajte alfu od 0,001 do 0,999.</value></data>
+  <data name="SpearmanFirst" xml:space="preserve"><value>Meranie X</value></data>
+  <data name="SpearmanSecond" xml:space="preserve"><value>Meranie Y</value></data>
+  <data name="SpearmanInputHint" xml:space="preserve"><value>Merania sa párujú podľa riadka hárka. Riadok sa vylúči, ak niektoré meranie chýba alebo nie je platné.</value></data>
   <data name="PairedFirst" xml:space="preserve"><value>Rozsah prvého merania (A)</value></data>
   <data name="PairedSecond" xml:space="preserve"><value>Rozsah druhého merania (B)</value></data>
   <data name="PairedInputHint" xml:space="preserve"><value>Merania sa párujú podľa riadka hárka. Obojstranný test používa rozdiel A mínus B. Riadok sa vylúči, ak niektoré meranie chýba alebo nie je platné.</value></data>

@@ -1,13 +1,13 @@
 # Spearman Rank Correlation
 
 **Includes:** Spearman’s \(\rho\) (rank correlation), p-value / CI where applicable.  
-**Purpose:** Measure monotonic association between two variables using ranks (robust to non-normality and outliers).
+**Purpose:** Measure monotonic association between two variables using average ranks.
 
 ---
 
 ## Overview
 
-Spearman’s rank correlation (\(\rho\)) measures the strength and direction of a **monotonic** relationship between two variables. It is computed as the Pearson correlation of the **ranked** values, so it is less sensitive to outliers and non-normality than Pearson’s correlation.
+Spearman’s rank correlation (\(\rho\)) measures the strength and direction of a **monotonic** relationship between two variables. It is the Pearson correlation of their ranks. The ranks reduce the influence of the numerical magnitude of extreme values.
 
 Typical questions it answers:
 
@@ -26,6 +26,11 @@ In the screenshots, the full dataset below was used (two columns):
 Download:
 
 - [001Normality.csv](../assets/data/001normality/001Normality.csv)
+- [Worked tied and untied pairs](../assets/data/spearman-correlation/worked-pairs.csv)
+- [Python reference for both t and exact probabilities](../assets/data/spearman-correlation/reproduce.py)
+- [R reference for the t approximation and Fisher calculation](../assets/data/spearman-correlation/reproduce.R)
+
+Run the scripts alongside the worked-pair CSV. The untied example gives rho .771428571429, approximate two-sided p .072396501458 and exact two-sided p 74/720. The tied example gives rho .851851851852, approximate two-sided p .007252399085 and exact two-sided p 496/40320.
 
 ---
 
@@ -46,7 +51,7 @@ Download:
 
 Use Spearman rank correlation when:
 
-- you want an association measure that is robust to outliers,
+- you want a measure based on the order of the observations,
 - the relationship may be **non-linear but monotonic**,
 - data are ordinal, or continuous but not well-approximated by a normal distribution.
 
@@ -86,6 +91,14 @@ Options:
    - Enable **Full Descriptive Statistics**
    - Set **Alpha** for the approximate confidence interval
 4. Click **Compute**.
+
+### Office development add-in
+
+Select **Spearman Rank Correlation** and capture the two measurement columns, **X** and **Y**, on the same worksheet. The columns may be nonadjacent. When the ranges start or end at different rows, only their common physical worksheet rows can contribute. Both measurements on a row must be admitted. Set the header mode before validating the inputs.
+
+Set **Alpha** from .001 to .999. It inherits the global preference within the editor bounds until overridden. Reset restores the inherited value. With Header mode set to None, Office labels the measurements Series 1 and Series 2. The Windows report retains its existing labels from the native input reader. **Full Descriptive Statistics** is on by default and summarizes only the two original measurement vectors of the admitted pairs. Run the analysis, inspect the table destination and consent before writing the report. The workflow offers current-sheet and new-sheet table destinations.
+
+For example, place the two columns from [missing pairs](../assets/data/paired-differences/missing-pairs.csv) at A20 and K20. After the headers, rows 21, 24, 25 and 26 are used. The result is rho 1, exact two-sided p 2/24 and a limiting t-based p of zero. The Fisher interval is unavailable.
 
 ---
 
@@ -146,13 +159,9 @@ $$
 
 ### D) Exact p-value (permutation exact; when available)
 
-BESHStatNG can also report an additional p-value in the “Exact … p-value” rows:
+For 2 to 10 pairs with nonconstant ranks, the exact conditional test counts labelled permutations of one variable against the other. The directional tails include equality. The two-sided tail includes every permutation with an absolute statistic at least as large as observed. Tied observations keep their multiplicities.
 
-- for **\(n \le 10\)**, it enumerates permutations to obtain a permutation p-value;
-- for **11 ≤ n ≤ 29**, without ties in the permuted Y-rank variable, it calls the existing Best & Roberts / AS 89-style approximation. This branch is approximate even though it appears in the legacy “Exact … p-value” rows; it is not permutation-exact inference.
-
-For n ≥ 30, or when the larger-sample branch is unavailable (for example because of Y-rank ties), the legacy “Exact …” rows show **NE**. The separately reported t-approximation p-values retain their existing policy.
-> For Spearman’s correlation, exact p-values are unambiguous only when there are no ties; with ties, different software uses different valid conventions, so exact values may not match across tools.
+For 11 or more pairs, the exact result is unavailable. The older AS 89 result has been retired from these rows. The primary t-based p-values are available from three pairs with nonconstant ranks. At exact rho ±1, they use the signed t limit, including a two-sided p of zero. With two nonconstant pairs, the coefficient and exact test are available while the t results are unavailable.
 
 ### E) Approximate confidence interval at level \(1-\alpha\) (Fisher z transform)
 
@@ -166,7 +175,7 @@ $$
 \rho_{L,U} = \tanh\big(z \pm z_{1-\alpha/2}\,\mathrm{SE}(z)\big)
 $$
 
-In the current dialog, **Alpha** is user-selectable and starts from **Global Settings → Default Alpha**. Confidence is \(100(1-\alpha)\)%: an alpha of 0.05 gives an **approximate 95% CI**; another preference or selection changes that level.
+The approximate Fisher interval requires at least four pairs and a defined coefficient strictly between −1 and +1. **Alpha** starts from **Global Settings → Default Alpha**. An alpha of 0.05 gives an approximate 95% interval, and 0.10 gives an approximate 90% interval. Changing alpha does not change rho or either p-value method.
 
 ---
 
@@ -216,14 +225,15 @@ ci
 ### Why R may differ slightly from BESHStatNG
 
 - R’s exact p-values for Spearman are limited by the presence of ties; it may fall back to an asymptotic p-value.
-- BESHStatNG reports a separate “Exact … p-value” line when its exact/permutation or AS89-style computation is available.
+- BESHStatNG reports the conditional permutation tails separately when its exact test is available.
 - Confidence intervals may differ if you use a different CI method in R (many packages use alternative approaches, especially for tied data).
 
 ---
 
 ## Notes
 
-- If either variable has zero variance (all equal), \(\rho\) is reported as 0.
+- If either rank vector is constant or fewer than two pairs are available, the coefficient and all inference are unavailable. Windows uses **NE**, and Office uses blank result cells and an explanation.
+- The [worksheet functions](../udf/nonparametric.md) admit positional pairs and require at least three. They return **#NUM!** for constant ranks. `BESH.NP.SPEARMAN_P` returns the primary two-sided t-approximate probability.
 - The descriptive statistics table follows the same conventions as [Descriptive Statistics](descriptive-statistics.md) (quartiles follow the project’s standard percentile definition).
 
 ---

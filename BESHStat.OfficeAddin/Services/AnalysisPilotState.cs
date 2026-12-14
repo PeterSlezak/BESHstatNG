@@ -114,7 +114,7 @@ public sealed class AnalysisPilotState : IAsyncDisposable
             IAnalysisDescriptor registered = null!;
             return AnalysisCatalog.TryGetById(descriptor.Id, ref registered) && ReferenceEquals(registered, descriptor)
                 && draft.IsValid && descriptor.OptionsType == draft.Snapshot().GetType()
-                && descriptor.InputTypes.Contains(IsPairedTTest ? typeof(SpreadsheetPairedNumericInput) : typeof(GroupedNumericData));
+                && descriptor.InputTypes.Contains(IsPairedInput ? typeof(SpreadsheetPairedNumericInput) : typeof(GroupedNumericData));
         }
     }
     public bool CanRun => !disposed && preferenceSession?.Applying != true && !RequiresRecovery && !Picking && !Busy && Supported;
@@ -137,6 +137,8 @@ public sealed class AnalysisPilotState : IAsyncDisposable
     public bool IndependentSamples => (descriptor.Id == AnalysisIds.UnpairedTTest || IsMannWhitney) && Orientation == SpreadsheetGroupedOrientation.GroupsInColumns;
     public bool IsIndependentTTest => descriptor.Id == AnalysisIds.UnpairedTTest;
     public bool IsPairedTTest => descriptor.Id == AnalysisIds.PairedTTest;
+    public bool IsSpearman => descriptor.Id == AnalysisIds.SpearmanRankCorrelation;
+    public bool IsPairedInput => descriptor.InputTypes.Contains(typeof(SpreadsheetPairedNumericInput));
     public RangeReferenceState FirstPairedReference => CategoryReference;
     public RangeReferenceState SecondPairedReference => ValueReference;
     public bool IsMannWhitney => descriptor.Id == AnalysisIds.MannWhitney;
@@ -147,7 +149,7 @@ public sealed class AnalysisPilotState : IAsyncDisposable
         get { MannWhitneyApplicationResult? prepared = null;
             return result?.TypedDetail is { } detail && detail.TryGet(ref prepared) ? prepared!.HistogramPayload : null; }
     }
-    public string Interpretation => IsPairedTTest ? $"Paired worksheet rows; headers: {Header}" : $"{Orientation}; headers: {Header}";
+    public string Interpretation => IsPairedInput ? $"Paired worksheet rows; headers: {Header}" : $"{Orientation}; headers: {Header}";
     public event Action? Changed;
 
     public AnalysisPilotState(IAnalysisDescriptor descriptor, AnalysisOptionDraft draft, IWorkbookAdapter workbook, IPilotHost host,
@@ -228,7 +230,7 @@ public sealed class AnalysisPilotState : IAsyncDisposable
     }
     public void SetInterpretation(SpreadsheetGroupedOrientation orientation, SpreadsheetHeaderMode header)
     {
-        if (IsPairedTTest) orientation = SpreadsheetGroupedOrientation.GroupsInColumns;
+        if (IsPairedInput) orientation = SpreadsheetGroupedOrientation.GroupsInColumns;
         if (disposed || (Orientation == orientation && Header == header)) return;
         Orientation = orientation; Header = header; Invalidate();
     }
@@ -332,7 +334,7 @@ public sealed class AnalysisPilotState : IAsyncDisposable
         Preview = null; skippedObservations = []; InputRole = null; InputNotices = [];
         draft.CaptureInput(null);
         if (Picking || !Supported || !Enum.IsDefined(Orientation) || !Enum.IsDefined(Header)) { Code = "analysis.invalid-request"; return; }
-        if (IsPairedTTest)
+        if (IsPairedInput)
         {
             await AcquirePairedWithinOperationAsync(token, version);
             return;
@@ -451,7 +453,8 @@ public sealed class AnalysisPilotState : IAsyncDisposable
     private async Task AcquirePairedWithinOperationAsync(CancellationToken token, long version)
     {
         if (host is not IPairedSourceHost pairedHost) { Code = "office.unsupported-api"; return; }
-        var roleNames = new[] { "First measurement", "Second measurement" };
+        var roleNames = IsSpearman ? new[] { "Measurement X", "Measurement Y" }
+            : new[] { "First measurement", "Second measurement" };
         var inputs = new[] { FirstPairedReference, SecondPairedReference };
         var references = new SpreadsheetRangeReference[2];
         var budget = new InputAcquisitionBudget(new InputSizeLimits(), token);
@@ -503,7 +506,10 @@ public sealed class AnalysisPilotState : IAsyncDisposable
         await ReportAsync("diagnostic.stage.entered", "validation");
         if (!Accept(version, token)) return;
         IReadOnlyList<SpreadsheetValidationIssue> skipped = [];
-        var parsed = PairedTTestApplicationService.AdmitWithDiagnostics(new(snapshots[0], snapshots[1]), Header, cellPolicy, ref skipped, token);
+        var range = new SpreadsheetPairedRangeInput(snapshots[0], snapshots[1]);
+        var parsed = IsSpearman
+            ? SpearmanCorrelationApplicationService.AdmitWithDiagnostics(range, Header, cellPolicy, ref skipped, token)
+            : PairedTTestApplicationService.AdmitWithDiagnostics(range, Header, cellPolicy, ref skipped, token);
         static InputIssue Project(SpreadsheetValidationIssue issue) => new(issue.Code, issue.FieldPath,
             issue.SelectedRow, issue.SelectedColumn, issue.WorksheetRow, issue.WorksheetColumn, issue.Severity);
         skippedObservations = Array.AsReadOnly(skipped.Select(Project).ToArray());
@@ -536,16 +542,19 @@ public sealed class AnalysisPilotState : IAsyncDisposable
         { Invalidate(); Code = "options.unpaired-direction"; return; }
         await AcquireWithinOperationAsync(token, version);
         if (!Accept(version, token)) return;
-        SpreadsheetAnalysisInput? preparedInput = IsPairedTTest ? paired : grouped;
+        SpreadsheetAnalysisInput? preparedInput = IsPairedInput ? paired : grouped;
         if (!Current || Preview?.Valid != true || preparedInput is null) { ShowPreview = true; return; }
         ClearOutput(); result = null; document = null; Tables = [];
         var check = await host.CheckSourceAsync(sourceToken!, token);
         if (!Accept(version, token)) return;
         if (check?.Code != "workbook.ok") { Invalidate(); Code = Safe(check?.Code); return; }
         if (draft.ValidateInput() is { } optionError) { Code = optionError; return; }
-        var options = draft is PairedTTestOptionDraft pairedDraft
-            ? pairedDraft.SnapshotForPairedInput(Header, preferenceSession?.UnexpectedCells ?? UnexpectedNumericCellPolicy.Ignore)
-            : draft.SnapshotForInput(Orientation, Header);
+        var options = draft switch
+        {
+            PairedTTestOptionDraft pairedDraft => pairedDraft.SnapshotForPairedInput(Header, preferenceSession?.UnexpectedCells ?? UnexpectedNumericCellPolicy.Ignore),
+            SpearmanOptionDraft spearman => spearman.SnapshotForPairedInput(Header, preferenceSession?.UnexpectedCells ?? UnexpectedNumericCellPolicy.Ignore),
+            _ => draft.SnapshotForInput(Orientation, Header)
+        };
         runAlpha = options switch {
             OneWayAnovaAnalysisOptions a => a.Alpha,
             KruskalWallisAnalysisOptions k => k.Alpha,

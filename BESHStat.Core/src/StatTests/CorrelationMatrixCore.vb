@@ -2,6 +2,7 @@
 Option Strict On
 
 Imports System
+Imports System.Collections.Generic
 Imports BESHStatNG.Core.DataManagement
 
 Namespace Matrix
@@ -37,10 +38,7 @@ Namespace Matrix
                                 correlationMatrix(i, j) = Global.BESHStatNG.Core.distributions.T_2T(testStatistic, rowCount)
                             End If
                         ElseIf correlationType = "rho" Then
-                            Dim spearman As New Global.BESHStatNG.Core.nonparametric.SpearmanRho(firstVariable, secondVariable, "x", "pY")
-                            spearman.Compute()
-                            correlationMatrix(i, j) = spearman.pvalue
-                            correlationMatrix(j, i) = spearman.correlCoef
+                            ComputeSpearmanPair(firstVariable, secondVariable, correlationMatrix, i, j)
                         ElseIf correlationType = "tau" Then
                             Dim kendall As New Global.BESHStatNG.Core.nonparametric.KendallsTau(firstVariable, secondVariable, "x", "pY")
                             kendall.compute()
@@ -53,6 +51,27 @@ Namespace Matrix
 
             Return correlationMatrix
         End Function
+
+        Private Shared Sub ComputeSpearmanPair(x As Double(), y As Double(), result(,) As Double,
+                                               row As Integer, column As Integer)
+            Dim completeX As New List(Of Double)
+            Dim completeY As New List(Of Double)
+            For i As Integer = 0 To x.Length - 1
+                If Double.IsNaN(x(i)) OrElse Double.IsNaN(y(i)) Then Continue For
+                If Double.IsInfinity(x(i)) OrElse Double.IsInfinity(y(i)) Then
+                    result(row, column) = Double.NaN
+                    result(column, row) = Double.NaN
+                    Return
+                End If
+                completeX.Add(x(i))
+                completeY.Add(y(i))
+            Next
+
+            Dim spearman As New Global.BESHStatNG.Core.nonparametric.SpearmanRho(completeX.ToArray(), completeY.ToArray(), "x", "pY")
+            spearman.Compute()
+            result(row, column) = spearman.pvalue
+            result(column, row) = spearman.correlCoef
+        End Sub
 
     End Class
 

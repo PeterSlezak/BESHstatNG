@@ -19,6 +19,7 @@ Public Class ExcelDnaResultWriter
     Public wb As Workbook
     Public ws As Worksheet
     Friend Property LastSharedWriteResult As Global.BESHStatNG.Excel.Common.WriteResult
+    Friend Property PvalueHighlightAlphaOverride As Double?
     Private ReadOnly presentations As New Runtime.CompilerServices.ConditionalWeakTable(Of ResultTableOutputBlock, ResultTablePresentationIntent)
 
     Public Sub New(Optional row As Integer = 1, Optional col As Integer = 1)
@@ -26,7 +27,7 @@ Public Class ExcelDnaResultWriter
     End Sub
 
     Protected Overrides Sub WriteOutputBlock(block As ResultTableOutputBlock)
-        WriteOutputBlockCore(block, Nothing, Nothing, False)
+        WriteOutputBlockCore(block, Nothing, PvalueHighlightAlphaOverride, False)
     End Sub
 
     ''' <summary>

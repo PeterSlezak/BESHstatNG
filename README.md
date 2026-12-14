@@ -391,11 +391,11 @@ Useful links:
 
 ## Project status
 
-The **Windows Excel-DNA add-in remains the supported and distributed product**. Core/Common and the Office.js/Blazor host are the actively developed cross-platform path. The owner accepted 05.11, including its documentation packaging correction, and its reviewed source is integrated in main. The owner authorized 05.12 (Paired tests as a distinct workflow) for implementation and separate review. The Cox PH enhancement (07.11) remains planned with independent statistical verification.
+The **Windows Excel-DNA add-in remains the supported and distributed product**. Core/Common and the Office.js/Blazor host are the actively developed cross-platform path. The owner accepted 05.12 (Paired tests as a distinct workflow), and the reviewed source is integrated in main. The 05.13 shared Spearman correction and Office workflow are candidates for separate review. The Cox PH enhancement (07.11) remains planned with independent statistical verification.
 
 The 05.10 Outliers editor provides Grubbs and two-sided Rosner generalized ESD with consented reports that retain source-row identities. The shared Rosner correction can change Windows and worksheet-function results. [Univariate Outliers](BESHStatNG_Help_MkDocs/docs/methods/univariate-outliers.md)
 
-The accepted 05.11 changes add consented Office table workflows for [Homogeneity of Variance](BESHStatNG_Help_MkDocs/docs/methods/homogeneity-of-variance.md) and [Symmetry](BESHStatNG_Help_MkDocs/docs/methods/symmetry.md), with passive geometry and the existing grouped input policies. The 05.12 candidate adds [Paired T-test](BESHStatNG_Help_MkDocs/docs/methods/paired-t-tests.md), with physical-row alignment, complete-pair reports, and optional passive geometry of first-minus-second differences.
+The accepted 05.11 changes add consented Office table workflows for [Homogeneity of Variance](BESHStatNG_Help_MkDocs/docs/methods/homogeneity-of-variance.md) and [Symmetry](BESHStatNG_Help_MkDocs/docs/methods/symmetry.md), with passive geometry and the existing grouped input policies. The accepted [Paired T-test](BESHStatNG_Help_MkDocs/docs/methods/paired-t-tests.md) has physical-row alignment, complete-pair reports, and optional passive geometry of first-minus-second differences. The [Spearman candidate](BESHStatNG_Help_MkDocs/docs/methods/spearman-rank-correlation.md) uses the same paired source model and a consented table-only report.
 
 See the [development roadmap](planning/BESHStatNG_CrossPlatform_MasterPlan.md) and [verification status](#validation-and-numerical-checking). Published Windows release information is in [What's New](https://beshstat.eu/beshstatng/help/latest/whats-new/) and [Releases](https://github.com/PeterSlezak/BESHstatNG/releases).
 

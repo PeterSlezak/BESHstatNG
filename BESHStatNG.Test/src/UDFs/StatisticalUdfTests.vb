@@ -478,6 +478,33 @@ Public Class NonparametricUdfTests
         UdfAssert.IsExcelError(Udfs.NonparametricUDFs.KENDALL_P(x, y, 1.0R), "ExcelErrorNum")
     End Sub
 
+    <DataTestMethod>
+    <DataRow(True, False)>
+    <DataRow(False, True)>
+    <DataRow(True, True)>
+    <TestCategory("UDF")>
+    Public Sub SPEARMAN_returns_Num_for_constant_ranks_in_either_measurement(firstConstant As Boolean, secondConstant As Boolean)
+        Dim variable = UdfTestData.ColUdfs(1.0R, 2.0R, 3.0R, 4.0R)
+        Dim constant = UdfTestData.ColUdfs(8.0R, 8.0R, 8.0R, 8.0R)
+        Dim first = If(firstConstant, constant, variable)
+        Dim second = If(secondConstant, constant, variable)
+        UdfAssert.IsExcelError(Udfs.NonparametricUDFs.SPEARMAN_RHO(first, second), "ExcelErrorNum")
+        UdfAssert.IsExcelError(Udfs.NonparametricUDFs.SPEARMAN_P(first, second), "ExcelErrorNum")
+    End Sub
+
+    <TestMethod>
+    <TestCategory("UDF")>
+    Public Sub SPEARMAN_positional_admission_preserves_primary_t_probability_and_small_sample_error()
+        Dim first = UdfTestData.ColUdfs(1.0R, 1.0R, 101.0R, 2.0R, 3.0R, Nothing, 3.0R, 4.0R, 5.0R, 5.0R)
+        Dim second = UdfTestData.ColUdfs(2.0R, 1.0R, Nothing, 1.0R, 4.0R, -100.0R, 3.0R, 3.0R, 5.0R, 4.0R)
+        Assert.AreEqual(0.8518518518518519R, UdfAssert.AsDouble(Udfs.NonparametricUDFs.SPEARMAN_RHO(first, second)), 0.000000000001R)
+        Assert.AreEqual(0.007252399085170737R, UdfAssert.AsDouble(Udfs.NonparametricUDFs.SPEARMAN_P(first, second, 0.0001R)), 0.000000000001R)
+        Dim two = UdfTestData.ColUdfs(1.0R, 2.0R)
+        UdfAssert.IsExcelError(Udfs.NonparametricUDFs.SPEARMAN_RHO(two, two), "ExcelErrorNum")
+        UdfAssert.IsExcelError(Udfs.NonparametricUDFs.SPEARMAN_P(two, two), "ExcelErrorNum")
+        UdfAssert.IsExcelError(Udfs.NonparametricUDFs.SPEARMAN_P(first, second, 0.0R), "ExcelErrorNum")
+    End Sub
+
     <TestMethod>
     <TestCategory("UDF")>
     Public Sub KW_STAT_and_P_follow_chi_square_relationship_and_MCP_returns_table()

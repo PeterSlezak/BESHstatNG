@@ -5,6 +5,7 @@ Imports System.Collections.ObjectModel
 Imports System.Linq
 Imports System.Text
 Imports System.Globalization
+Imports System.Threading
 Imports BESHStatNG.Core.AppInfrastructure
 Imports BESHStatNG.Core.DataManagement
 Imports BESHStatNG.Core.Matrix
@@ -937,15 +938,21 @@ Namespace nonparametric
 
 
     '------------------------------------------------------------------------------
-    ' Spearman rank correlation coneficient Rho
+    ' Spearman rank correlation coefficient
     '------------------------------------------------------------------------------
+    Public Enum SpearmanUnavailableReason
+        NotComputed
+        None
+        InsufficientPairs
+        ConstantRanks
+    End Enum
+
     ''' <summary>
     ''' Computes Spearman's rank correlation coefficient (ρ), including:
     ''' <list type="bullet">
     '''   <item><description>Rank transformation of X and Y</description></item>
-    '''   <item><description>Exact permutation p-values for n ≤ 10</description></item>
-    '''   <item><description>Edgeworth-series approximation for 4 ≤ n ≤ 50 (no ties)</description></item>
-    '''   <item><description>t-distribution approximation for general n</description></item>
+    '''   <item><description>Exact conditional permutation p-values for 2 ≤ n ≤ 10</description></item>
+    '''   <item><description>t-distribution approximation for n ≥ 3</description></item>
     '''   <item><description>Fisher z-transformation confidence interval at level <c>1 - alpha</c></description></item>
     ''' </list>
     '''
@@ -960,8 +967,8 @@ Namespace nonparametric
     ''' </code>
     ''' where <c>dᵢ = rank(Xᵢ) − rank(Yᵢ)</c>.
     '''
-    ''' Exact p-values are computed by permutation enumeration.
-    ''' For larger samples or when ties are present, an approximate t-based test is used:
+    ''' Exact p-values are computed by permutation enumeration, including ties.
+    ''' The primary p-value uses the t approximation:
     ''' <code>
     ''' t = ρ √((n − 2) / (1 − ρ²))
     ''' </code>
@@ -975,9 +982,8 @@ Namespace nonparametric
     ''' External dependencies:
     ''' <list type="bullet">
     '''   <item><description><c>ComputeAvgRanks</c> — rank computation with ties</description></item>
-    '''   <item><description><c>PNorm</c> — normal CDF</description></item>
     '''   <item><description><c>T_2T</c>, <c>T_RT</c>, <c>T_CDF</c> — t-distribution functions</description></item>
-    '''   <item><description><c>Atanhhhh</c> — inverse hyperbolic tangent</description></item>
+    '''   <item><description><c>Atanh</c> — inverse hyperbolic tangent</description></item>
     '''   <item><description><c>ZCritTwoSided</c> — two-sided normal critical value</description></item>
     '''   <item><description><c>NonparametricArrayHelpers.AppendRows</c> — table formatting</description></item>
     '''   <item><description><c>ResultTable</c>, <c>TestResult</c>, <c>ConfidenceIntervalResult</c></description></item>
@@ -987,6 +993,7 @@ Namespace nonparametric
 
         ''' <summary>Stores test statistics and p-values for Spearman's ρ.</summary>
         Private Protected CorrelationResult As TestResult
+        Private _unavailableReason As SpearmanUnavailableReason
 
         ''' <summary>Input vector X.</summary>
         Private Protected X() As Double
@@ -1025,16 +1032,70 @@ Namespace nonparametric
         ''' </summary>
         ReadOnly Property correlCoef() As Double
             Get
-                Return CorrelationResult.TestStatistics1
+                Return If(CorrelationResult Is Nothing, Double.NaN, CorrelationResult.TestStatistics1)
             End Get
         End Property
 
         ''' <summary>
-        ''' Returns the two‑sided p‑value (approximate or exact).
+        ''' Returns the primary two-sided Student t approximation.
         ''' </summary>
         ReadOnly Property pvalue() As Double
             Get
-                Return CorrelationResult.Pvalue
+                Return If(CorrelationResult Is Nothing, Double.NaN, CorrelationResult.Pvalue)
+            End Get
+        End Property
+
+        Public ReadOnly Property RhoAvailable As Boolean
+            Get
+                Return IsFinite(correlCoef)
+            End Get
+        End Property
+
+        Public ReadOnly Property TAvailable As Boolean
+            Get
+                Return IsFinite(pvalue)
+            End Get
+        End Property
+
+        Public ReadOnly Property ExactAvailable As Boolean
+            Get
+                Return CorrelationResult IsNot Nothing AndAlso CorrelationResult.bExactAvailable
+            End Get
+        End Property
+
+        Public ReadOnly Property HasConfidenceInterval As Boolean
+            Get
+                Return IsFinite(ConfidenceLower) AndAlso IsFinite(ConfidenceUpper)
+            End Get
+        End Property
+
+        Public ReadOnly Property ConfidenceLower As Double
+            Get
+                Return If(correlationCI Is Nothing, Double.NaN, correlationCI.LowerLimit)
+            End Get
+        End Property
+
+        Public ReadOnly Property ConfidenceUpper As Double
+            Get
+                Return If(correlationCI Is Nothing, Double.NaN, correlationCI.UpperLimit)
+            End Get
+        End Property
+
+        Public ReadOnly Property SampleSize As Integer
+            Get
+                Return n
+            End Get
+        End Property
+
+        Public ReadOnly Property Alpha As Double
+            Get
+                Return If(correlationCI Is Nothing, Double.NaN, correlationCI.alpha)
+            End Get
+        End Property
+
+        Public ReadOnly Property UnavailableReason As SpearmanUnavailableReason
+            Get
+                Return _unavailableReason
             End Get
         End Property
 
@@ -1053,224 +1114,231 @@ Namespace nonparametric
         ''' </summary>
         ''' <returns>A list of <see cref="ResultTable"/> objects.</returns>
         Public Function wrapResults() As List(Of ResultTable)
-            Dim out = New List(Of ResultTable), t = New ResultTable, pexactOut(,) As Object
+            Return wrapResults(useBlankUnavailable:=False)
+        End Function
 
-            If Me.CorrelationResult.bExactAvailable Then
+        ''' <summary>Builds the same report with blank unavailable cells for portable output.</summary>
+        Public Function wrapResults(useBlankUnavailable As Boolean) As List(Of ResultTable)
+            If correlationCI Is Nothing Then Throw New InvalidOperationException("Compute the Spearman result before preparing the table.")
+
+            Dim out = New List(Of ResultTable), t = New ResultTable, pexactOut(,) As Object
+            Dim unavailable As Object = If(useBlankUnavailable, Nothing, "NE")
+
+            If ExactAvailable Then
                 pexactOut = {{"Exact Two sided p-value", Me.CorrelationResult.PvalueExact},
                       {"Exact Low-side p-value", Me.CorrelationResult.pValueExactLowerSide},
                       {"Exact Upper-side p-value", Me.CorrelationResult.pValueExactUpperSide}
                      }
             Else
-                pexactOut = {{"Exact Two sided p-value", "NE"}}
+                pexactOut = {{"Exact Two sided p-value", unavailable}}
             End If
 
             Dim o = {
                 {"Number of valid data pairs", Me.n},
-                {"Rho", Me.CorrelationResult.TestStatistics1},
-                {"Approximate " & Me.correlationCI.CIlabel, Me.correlationCI.strConfidenceInterval(CIformat.LL_to_UL)},
-                {"Two-sided p-value (approx.)", Me.CorrelationResult.Pvalue},
-                {"Low-side p-value (approx.)", Me.CorrelationResult.PvalueLowerSide},
-                {"Upper-sid p-value (approx.)", Me.CorrelationResult.PvalueUpperSide}
+                {"Rho", If(RhoAvailable, CObj(correlCoef), unavailable)},
+                {"Approximate Fisher " & Me.correlationCI.CIlabel,
+                    If(HasConfidenceInterval, CObj(Me.correlationCI.strConfidenceInterval(CIformat.LL_to_UL)), unavailable)},
+                {"Two-sided p-value (approx.)", If(TAvailable, CObj(Me.CorrelationResult.Pvalue), unavailable)},
+                {"Low-side p-value (approx.)", If(TAvailable, CObj(Me.CorrelationResult.PvalueLowerSide), unavailable)},
+                {"Upper-side p-value (approx.)", If(TAvailable, CObj(Me.CorrelationResult.PvalueUpperSide), unavailable)}
             }
-            t.SetBody(NonparametricArrayHelpers.AppendRows(o, pexactOut))
-            t.AddPvalueCellToFormat(4, 2)
-            t.AddPvalueCellToFormat(5, 2)
-            t.AddPvalueCellToFormat(6, 2)
-            t.AddPvalueCellToFormat(7, 2)
-            t.AddPvalueCellToFormat(8, 2)
-            t.AddPvalueCellToFormat(9, 2)
-            t.AddHeaderTopRow({"Spearman rank correlation coefficient", ""})
+            Dim body = NonparametricArrayHelpers.AppendRows(o, pexactOut)
+            t.SetBody(body)
+            If TAvailable OrElse Not useBlankUnavailable Then
+                For row As Integer = 4 To 6
+                    t.AddPvalueCellToFormat(row, 2)
+                Next
+            End If
+            If ExactAvailable OrElse Not useBlankUnavailable Then
+                For row As Integer = 7 To body.GetLength(0)
+                    t.AddPvalueCellToFormat(row, 2)
+                Next
+            End If
+            Dim note As String = If(useBlankUnavailable OrElse RhoAvailable, "", CorrelationResult.strSpecialInformation)
+            t.AddHeaderTopRow({"Spearman rank correlation coefficient", note})
             out.Add(t)
             Return out
         End Function
 
-        ''' <summary>
-        ''' Computes Spearman's rank correlation coefficient as the Pearson
-        ''' correlation of ranked variables:
-        ''' <code>
-        ''' ρ = cov(rank(X), rank(Y)) / (sd(rank(X)) sd(rank(Y)))
-        ''' </code>
-        '''
-        ''' This implementation uses centered ranks and avoids overflow for large n.
-        ''' </summary>
-        ''' <param name="xRanks">Rank-transformed X.</param>
-        ''' <param name="yRanks">Rank-transformed Y.</param>
-        ''' <returns>Spearman's ρ.</returns>
-        Private Function correlationCoefficient(xRanks As Double(), yRanks As Double()) As Double
-            'compute spearman Rho
-            Dim n As Integer = xRanks.Length
+        Private Shared Function IsFinite(value As Double) As Boolean
+            Return Not Double.IsNaN(value) AndAlso Not Double.IsInfinity(value)
+        End Function
+
+        Private Shared Function RankCorrelation(xRanks As Double(), yRanks As Double(),
+                                                ByRef tailDenominator As Double) As Double
             Dim meanX As Double = xRanks.Average()
             Dim meanY As Double = yRanks.Average()
-
-            Dim numerator As Double = 0.0
-            Dim sumSqX As Double = 0.0
-            Dim sumSqY As Double = 0.0
-
-            For i = 0 To n - 1
-                Dim dx = xRanks(i) - meanX
-                Dim dy = yRanks(i) - meanY
+            Dim numerator As Double = 0.0R
+            Dim sumSqX As Double = 0.0R
+            Dim sumSqY As Double = 0.0R
+            For i As Integer = 0 To xRanks.Length - 1
+                Dim dx As Double = xRanks(i) - meanX
+                Dim dy As Double = yRanks(i) - meanY
                 numerator += dx * dy
                 sumSqX += dx * dx
                 sumSqY += dy * dy
             Next
 
-            If sumSqX = 0 OrElse sumSqY = 0 Then Return 0.0 ' Avoid division by zero
+            If sumSqX = 0.0R OrElse sumSqY = 0.0R Then Return Double.NaN
 
-            Return numerator / Math.Sqrt(sumSqX * sumSqY)
+            Dim rho As Double = numerator / Math.Sqrt(sumSqX * sumSqY)
+            Dim innerEndpoint As Double = 0.99999999999999989R  ' Greatest binary64 value below one.
+            If Math.Abs(rho) < innerEndpoint Then
+                tailDenominator = 1.0R - rho * rho
+                Return rho
+            End If
+
+            ' At the rounding boundary, perfect midranks must be identical or reflected.
+            Dim direction As Integer = Math.Sign(numerator)
+            Dim slope As Double = numerator / sumSqX
+            Dim perfect As Boolean = True
+            Dim residualSquares As Double = 0.0R
+            For i As Integer = 0 To xRanks.Length - 1
+                Dim dx As Double = xRanks(i) - meanX
+                Dim dy As Double = yRanks(i) - meanY
+                perfect = perfect AndAlso dy = direction * dx
+                Dim residual As Double = dy - slope * dx
+                residualSquares += residual * residual
+            Next
+            If perfect Then
+                tailDenominator = 0.0R
+                Return CDbl(direction)
+            End If
+
+            ' The normalized residual sum is 1 - rho^2 and stays positive when the
+            ' quotient of the covariance and rank scales has rounded to an endpoint.
+            tailDenominator = residualSquares / sumSqY
+            If Not IsFinite(tailDenominator) OrElse tailDenominator <= 0.0R OrElse tailDenominator >= 1.0R Then
+                Throw New ArithmeticException("The residual rank variance could not be resolved.")
+            End If
+            Return direction * Math.Min(innerEndpoint, Math.Sqrt(1.0R - tailDenominator))
         End Function
 
-        ''' <summary>
-        ''' Computes Spearman's rank correlation test, including:
-        ''' <list type="bullet">
-        '''   <item><description>Rank transformation of X and Y</description></item>
-        '''   <item><description>Exact permutation p-values for n ≤ 10</description></item>
-        '''   <item><description>Edgeworth-series approximation (AS 89) for 4 ≤ n ≤ 50 without ties</description></item>
-        '''   <item><description>t-distribution approximation for general n</description></item>
-        '''   <item><description>Fisher z-transformation confidence interval at level <c>1 - alpha</c></description></item>
-        ''' </list>
-        '''
-        ''' Exact permutation test:
-        ''' <para>
-        ''' Enumerates permutations of Y (or unique permutations when ties are present),
-        ''' computes ρ for each permutation, and compares it with the observed value.
-        ''' </para>
-        '''
-        ''' Approximate p-values:
-        ''' <code>
-        ''' t = ρ √((n − 2) / (1 − ρ²))
-        ''' p = 2 * (1 − T_CDF(|t|))
-        ''' </code>
-        '''
-        ''' Confidence interval:
-        ''' <code>
-        ''' z = atanh(ρ)
-        ''' CI = tanh(z ± z_(1 − alpha/2) / √(n − 3))
-        ''' </code>
-        '''
-        ''' External dependencies:
-        ''' <list type="bullet">
-        '''   <item><description><c>ComputeAvgRanks</c></description></item>
-        '''   <item><description><c>PNorm</c></description></item>
-        '''   <item><description><c>T_2T</c>, <c>T_RT</c>, <c>T_CDF</c></description></item>
-        '''   <item><description><c>Atanhhhh</c></description></item>
-        '''   <item><description><c>ZCritTwoSided</c></description></item>
-        ''' </list>
-        ''' </summary>
-        ''' <param name="progress">Optional host-neutral progress reporter for permutation enumeration.</param>
-        ''' <param name="alpha">
-        ''' Optional two-sided significance level used for the confidence interval.
-        ''' The default is <c>0.05</c>, corresponding to a 95% confidence interval.
-        ''' </param>
-        ''' <returns>A <see cref="TestResult"/> containing ρ and p-values.</returns>
+        ''' <summary>Computes the Spearman coefficient and each supported inference method.</summary>
         Function Compute(Optional progress As IProgressReporter = Nothing, Optional alpha As Double = 0.05) As TestResult
-            Me.CorrelationResult = New TestResult
-            Me.n = Me.X.Length
-            Dim xRanks = ComputeAvgRanks(X)
-            Dim yRanks = ComputeAvgRanks(Y)
-            Dim rhoObs As Double = correlationCoefficient(xRanks, yRanks)
-            Dim hasTies As Boolean = ResamplingPermutation.HasTies(yRanks)
-
-            If n <= 10 Then
-                Dim perm = ComputeExactPermutationResult(
-                    observedStatistic:=rhoObs,
-                    permutableValues:=yRanks,
-                    statisticEvaluator:=Function(yPerm As Double()) correlationCoefficient(xRanks, yPerm),
-                    progress:=progress,
-                    alpha:=alpha,
-                    statisticLabel:="Spearman's rho")
-
-                Me.CorrelationResult.bExactAvailable = True
-                Me.CorrelationResult.PvalueExact = perm.TwoSidedPValue
-                Me.CorrelationResult.pValueExactUpperSide = perm.UpperTailPValue
-                Me.CorrelationResult.pValueExactLowerSide = perm.LowerTailPValue
-            ElseIf Not hasTies And n < 30 Then
-                Me.CorrelationResult.bExactAvailable = Me.SpearmanTailProbabilities(rhoObs)
-            End If
-
-            Me.CorrelationResult.TestStatistics1 = rhoObs
-            Dim t = rhoObs * Math.Sqrt((n - 2) / (1.0 - rhoObs * rhoObs))
-            'two-sided
-            Me.CorrelationResult.Pvalue = Global.BESHStatNG.Core.distributions.T_2T(Math.Abs(t), n - 2)
-            'upper side
-            Me.CorrelationResult.PvalueUpperSide = Global.BESHStatNG.Core.distributions.T_RT(t, n - 2)
-            'lower side
-            Me.CorrelationResult.PvalueLowerSide = Global.BESHStatNG.Core.distributions.T_CDF(t, n - 2)
-
-            Dim z As Double = Global.BESHStatNG.Core.distributions.ZCritTwoSided(alpha)
-
-            Me.correlationCI = New ConfidenceIntervalResult
-            Me.correlationCI.alpha = alpha
-            Me.correlationCI.Estimate = rhoObs
-            Dim SE As Double = Math.Sqrt(1.0 / (n - 3)) '(((1 + (AtanhRho ^ 2)) / 2) / (n - 3)) ^ 0.5 'BONETT and WRIGHT, PSYCHOMETRIKA-VOL. 65, NO. 1, 23-28, 2000
-            Me.correlationCI.LowerLimit = Math.Tanh(Atanh(rhoObs) - SE * z)
-            Me.correlationCI.UpperLimit = Math.Tanh(Atanh(rhoObs) + SE * z)
-
-            Return Me.CorrelationResult
+            Return Compute(progress, alpha, CancellationToken.None)
         End Function
 
-        '--------------
-        ' Helper functions
-        '--------------
-        ''' <summary>
-        ''' Computes approximate tail probabilities for Spearman's ρ using the
-        ''' Edgeworth-series expansion (Algorithm AS 89, Best and Roberts, 1975).
-        '''
-        ''' Valid for:
-        ''' <code>
-        ''' 4 ≤ n ≤ 50
-        ''' </code>
-        ''' and only when no ties are present.
-        '''
-        ''' External dependency:
-        ''' <c>PNorm</c> — normal CDF.
-        ''' </summary>
-        ''' <param name="rho">Observed Spearman correlation.</param>
-        ''' <returns><c>True</c> if approximation was applied; otherwise <c>False</c>.</returns>
-        Private Function SpearmanTailProbabilities(rho As Double) As Boolean
-            If n < 4 OrElse n > 50 Then Return False ' AS 89 is valid for 4 ≤ n ≤ 50
+        ''' <summary>Computes a Spearman result, observing cancellation during exact enumeration.</summary>
+        Public Function Compute(progress As IProgressReporter, alpha As Double, cancellation As CancellationToken) As TestResult
+            CorrelationResult = UnavailableResult()
+            correlationCI = Nothing
+            n = 0
+            _unavailableReason = SpearmanUnavailableReason.NotComputed
+            If X Is Nothing Then Throw New ArgumentNullException(NameOf(X))
+            If Y Is Nothing Then Throw New ArgumentNullException(NameOf(Y))
+            If X.Length <> Y.Length Then Throw New ArgumentException("Spearman requires equal-length paired vectors.")
+            If Not (alpha > 0.0R AndAlso alpha < 1.0R) Then Throw New ArgumentOutOfRangeException(NameOf(alpha))
+            cancellation.ThrowIfCancellationRequested()
 
-            Dim d As Double = (n ^ 3 - n) * (1 - rho) / 6
-            Dim Js As Double = d
-            If (Js <> 2 * (Js / 2)) Then Js += 1
-            Js = Math.Round(Js, 12)
+            For i As Integer = 0 To X.Length - 1
+                If Not IsFinite(X(i)) OrElse Not IsFinite(Y(i)) Then
+                    Throw New ArgumentException("Spearman requires finite admitted pairs.")
+                End If
+            Next
+            cancellation.ThrowIfCancellationRequested()
 
-            If d > (n * (n * n - 1) / 3) Then
-                Me.CorrelationResult.PvalueExact = 0.0
-                Me.CorrelationResult.pValueExactUpperSide = 0.0
-                Me.CorrelationResult.pValueExactLowerSide = 1.0
-                Return True
-            End If
-
-            ' Coefficients from AS 89 (Best & Roberts, 1975)
-            Dim b As Double = 1.0 / Convert.ToDouble(n)
-            Dim x As Double = (6 * (Js - 1) * b / (1 / (b * b) - 1) - 1) * Math.Sqrt(1 / b - 1)
-            Dim Y As Double = x * x
-            Dim T1 As Double = 0.2531 + 0.1745 * b
-            Dim T2 As Double = 0.1033 + 0.3932 * b
-            Dim t3 As Double = 0.0131 - 0.00046 * Y
-            Dim t4 As Double = 0.0072 - 0.0831 * b + Y * b * t3
-            Dim u As Double = x * b * (0.2274 + b * T1 + Y * (-0.0758 + b * T2 - Y * b * (0.0879 + 0.0151 * b - Y * t4)))
-            Dim PRHO As Double = u / Math.Exp(Y / 2.0) + (1.0 - Global.BESHStatNG.Core.distributions.PNorm(x)) 'Fit probability
-
-            If PRHO > 1.0 Then
-                Me.CorrelationResult.PvalueExact = 0.5
-                Me.CorrelationResult.pValueExactUpperSide = 0.5
-                Me.CorrelationResult.pValueExactLowerSide = 1.0
-            ElseIf PRHO < 0.0 Then
-                Me.CorrelationResult.PvalueExact = 0.0
-                Me.CorrelationResult.pValueExactUpperSide = 0.0
-                Me.CorrelationResult.pValueExactLowerSide = 1.0
-            ElseIf PRHO > 0.5 And PRHO < 1.0 Then 'return "smaller side" p-value (program originaly compute upper tail probability)
-                Me.CorrelationResult.PvalueExact = 2.0 * (1.0 - PRHO)
-                Me.CorrelationResult.pValueExactUpperSide = 1.0 - PRHO
-                Me.CorrelationResult.pValueExactLowerSide = PRHO
+            Dim pairs As Integer = X.Length
+            Dim result As TestResult = UnavailableResult()
+            Dim interval As New ConfidenceIntervalResult With {
+                .alpha = alpha, .Estimate = Double.NaN, .LowerLimit = Double.NaN, .UpperLimit = Double.NaN
+            }
+            Dim reason As SpearmanUnavailableReason = SpearmanUnavailableReason.None
+            If pairs < 2 Then
+                reason = SpearmanUnavailableReason.InsufficientPairs
+                result.strSpecialInformation = "At least two valid pairs are required."
             Else
-                Me.CorrelationResult.PvalueExact = 2.0 * PRHO
-                Me.CorrelationResult.pValueExactUpperSide = PRHO
-                Me.CorrelationResult.pValueExactLowerSide = 1.0 - PRHO
+                Dim xRanks As Double() = ComputeAvgRanks(X)
+                Dim yRanks As Double() = ComputeAvgRanks(Y)
+                cancellation.ThrowIfCancellationRequested()
+                Dim tailDenominator As Double
+                Dim rho As Double = RankCorrelation(xRanks, yRanks, tailDenominator)
+                If Double.IsNaN(rho) Then
+                    reason = SpearmanUnavailableReason.ConstantRanks
+                    result.strSpecialInformation = "A rank vector is constant."
+                Else
+                    result.TestStatistics1 = rho
+                    interval.Estimate = rho
+                    If pairs >= 3 Then
+                        Dim degreesOfFreedom As Integer = pairs - 2
+                        Dim t As Double = rho * Math.Sqrt(degreesOfFreedom / tailDenominator)
+                        result.DF1 = degreesOfFreedom
+                        result.Pvalue = Global.BESHStatNG.Core.distributions.T_2T(Math.Abs(t), degreesOfFreedom)
+                        result.PvalueUpperSide = Global.BESHStatNG.Core.distributions.T_RT(t, degreesOfFreedom)
+                        result.PvalueLowerSide = Global.BESHStatNG.Core.distributions.T_CDF(t, degreesOfFreedom)
+                    End If
+                    If pairs >= 4 AndAlso Math.Abs(rho) < 1.0R Then
+                        Dim center As Double = Atanh(rho)
+                        Dim z As Double = Global.BESHStatNG.Core.distributions.ZCritTwoSided(alpha)
+                        Dim radius As Double = Math.Sqrt(1.0R / (pairs - 3)) * z
+                        interval.LowerLimit = Math.Tanh(center - radius)
+                        interval.UpperLimit = Math.Tanh(center + radius)
+                    End If
+                    If pairs <= 10 Then ComputeExactTails(xRanks, yRanks, result, progress, cancellation)
+                End If
             End If
 
-            Return True
+            cancellation.ThrowIfCancellationRequested()
+            n = pairs
+            correlationCI = interval
+            _unavailableReason = reason
+            CorrelationResult = result
+            Return result
+        End Function
+
+        Private Shared Function UnavailableResult() As TestResult
+            Return New TestResult With {
+                .TestStatistics1 = Double.NaN, .DF1 = Double.NaN,
+                .Pvalue = Double.NaN, .PvalueLowerSide = Double.NaN, .PvalueUpperSide = Double.NaN,
+                .PvalueExact = Double.NaN, .pValueExactLowerSide = Double.NaN, .pValueExactUpperSide = Double.NaN
+            }
+        End Function
+
+        Private Shared Sub ComputeExactTails(xRanks As Double(), yRanks As Double(),
+                                            result As TestResult, progress As IProgressReporter,
+                                            cancellation As CancellationToken)
+            Dim pairs As Integer = xRanks.Length
+            Dim xCentered(pairs - 1), yCentered(pairs - 1) As Double
+            For i As Integer = 0 To pairs - 1
+                xCentered(i) = 2.0R * xRanks(i) - (pairs + 1)
+                yCentered(i) = 2.0R * yRanks(i) - (pairs + 1)
+            Next
+            Dim observed As Double = RankDot(xCentered, yCentered)
+            Dim expected As Long = ResamplingPermutation.ExpectedUniquePermutations(yCentered)
+            Dim progressEvery As Long = Math.Max(1L, expected \ 100L)
+            Dim lower As Long = 0L
+            Dim upper As Long = 0L
+            Dim twoSided As Long = 0L
+            Dim visited As Long = 0L
+
+            ' Each unique arrangement has the same labelled multiplicity. For
+            ' these integer-centered ranks, dot products compare exactly.
+            For Each permuted As Double() In ResamplingPermutation.EnumerateUniqueValuePermutations(yCentered)
+                Dim statistic As Double = RankDot(xCentered, permuted)
+                If statistic <= observed Then lower += 1
+                If statistic >= observed Then upper += 1
+                If Math.Abs(statistic) >= Math.Abs(observed) Then twoSided += 1
+
+                visited += 1
+                If (visited And 4095L) = 0L Then cancellation.ThrowIfCancellationRequested()
+                If progress IsNot Nothing AndAlso (visited Mod progressEvery = 0 OrElse visited = expected) Then
+                    cancellation.ThrowIfCancellationRequested()
+                    progress.Report(CInt((100L * visited) \ expected))
+                End If
+            Next
+            cancellation.ThrowIfCancellationRequested()
+            result.PvalueExact = twoSided / CDbl(visited)
+            result.pValueExactLowerSide = lower / CDbl(visited)
+            result.pValueExactUpperSide = upper / CDbl(visited)
+            result.bExactAvailable = True
+        End Sub
+
+        Private Shared Function RankDot(x As Double(), y As Double()) As Double
+            Dim dot As Double = 0.0R
+            For i As Integer = 0 To x.Length - 1
+                dot += x(i) * y(i)
+            Next
+            Return dot
         End Function
 
         Private Protected Function ComputeExactPermutationResult(observedStatistic As Double,

@@ -2,7 +2,7 @@
 @inject OfficeStrings Text
 <fieldset disabled="@State.Busy">
     <legend>Input data</legend>
-    @if (!State.IsPairedTTest)
+    @if (!State.IsPairedInput)
     {
         <label for="group-arrangement">Grouped data arrangement</label>
         <select id="group-arrangement" value="@((int)State.Orientation)" @onchange="e => Interpret(e, true)">
@@ -14,10 +14,10 @@
     <select id="group-headers" value="@((int)State.Header)" @onchange="e => Interpret(e, false)">
         <option value="0">Required</option><option value="1">None</option><option value="2">Auto — reject ambiguous</option>
     </select>
-    @if (State.IsPairedTTest)
+    @if (State.IsPairedInput)
     {
-        <RangeReferencePicker State="State.FirstPairedReference" Id="paired-first-reference" Label="@Text["PairedFirst"]" HostAvailable="HostAvailable" />
-        <RangeReferencePicker State="State.SecondPairedReference" Id="paired-second-reference" Label="@Text["PairedSecond"]" HostAvailable="HostAvailable" />
+        <RangeReferencePicker State="State.FirstPairedReference" Id="paired-first-reference" Label="@Text[State.IsSpearman ? "SpearmanFirst" : "PairedFirst"]" HostAvailable="HostAvailable" />
+        <RangeReferencePicker State="State.SecondPairedReference" Id="paired-second-reference" Label="@Text[State.IsSpearman ? "SpearmanSecond" : "PairedSecond"]" HostAvailable="HostAvailable" />
     }
     else if (State.IndependentSamples)
     {
@@ -35,7 +35,7 @@
     }
     <p>
         @if (State.Orientation == SpreadsheetGroupedOrientation.LongFormat) { @Text["LongInputHint"] <text> </text> }
-        @if (State.IsPairedTTest) { @Text["PairedInputHint"] }
+        @if (State.IsPairedInput) { @Text[State.IsSpearman ? "SpearmanInputHint" : "PairedInputHint"] }
         else if (State.IsUnivariateOutliers) { @Text["OutlierInputMinimum"] }
         else if (State.IsVarianceOrSymmetry) { @Text["AssumptionInputMinimum"] }
         else if (State.MinimumGroups == 1 && State.MinimumObservations == 1) { @Text["DescriptiveInputMinimum"] }
