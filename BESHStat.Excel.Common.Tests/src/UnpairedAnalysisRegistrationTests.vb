@@ -19,10 +19,11 @@ Public Class UnpairedAnalysisRegistrationTests
         Assert.AreEqual(GetType(UnpairedTTestAnalysisOptions), AnalysisCatalog.All(3).OptionsType)
         Assert.AreEqual(4, CInt(SpreadsheetAnalysisKind.UnpairedTTest))
         Assert.AreEqual(AnalysisIds.MannWhitney, GeneratedMethodMetadata.GetByKey("MannWhitneyTest").AnalysisId)
-        For Each key In New String() {"UnpairedTTest", "PairedSingleSampleTTests", "Histogram"}
+        Assert.AreEqual(AnalysisIds.PairedTTest, GeneratedMethodMetadata.GetByKey("PairedSingleSampleTTests").AnalysisId)
+        For Each key In New String() {"UnpairedTTest", "PairedTTest", "Histogram"}
             Assert.IsFalse(GeneratedMethodMetadata.GetByKey(key).AnalysisId IsNot Nothing)
         Next
-        Assert.ThrowsException(Of NotSupportedException)(Function() SharedAnalysisApplicationService.Run("parametric.paired-t-test", New GroupedNumericData({"A", "B"}, {New Double() {1, 2}, New Double() {2, 3}})))
+        Assert.ThrowsException(Of ArgumentException)(Function() SharedAnalysisApplicationService.Run(AnalysisIds.PairedTTest, New GroupedNumericData({"A", "B"}, {New Double() {1, 2}, New Double() {2, 3}})))
     End Sub
     <DataTestMethod> <DataRow("manifest")> <DataRow("predecessor")> <DataRow("snapshot")> <DataRow("unknown")>
     Public Sub ExactSuccessorRejectsCorruptOrUnknownSources(kind As String)

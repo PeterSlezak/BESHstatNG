@@ -22,10 +22,12 @@ Public Class AnalysisHandlerRegistryTests
     <TestMethod>
     Public Sub Registry_CoversEveryImplementedDescriptorAndBothInputShapes()
         AnalysisHandlerRegistry.ValidateRegistrations(AnalysisCatalog.All, AnalysisHandlerRegistry.All)
-        Assert.AreEqual(18, AnalysisHandlerRegistry.All.Count)
+        Assert.AreEqual(20, AnalysisHandlerRegistry.All.Count)
         Assert.AreEqual(4, AnalysisHandlerRegistry.All.Where(Function(h) h.AnalysisId = AnalysisIds.OneWayAnova OrElse h.AnalysisId = AnalysisIds.KruskalWallis).Count())
         CollectionAssert.AreEqual(New Type() {GetType(SpreadsheetRangeData), GetType(GroupedNumericData)}, AnalysisHandlerRegistry.All.Where(Function(h) h.AnalysisId = AnalysisIds.DescriptiveStatistics).Select(Function(h) h.InputType).ToArray())
-        Assert.AreEqual(9, AnalysisCatalog.All.Count)
+        Assert.AreEqual(10, AnalysisCatalog.All.Count)
+        CollectionAssert.AreEqual(New Type() {GetType(SpreadsheetPairedRangeInput), GetType(SpreadsheetPairedNumericInput)},
+            AnalysisHandlerRegistry.All.Where(Function(h) h.AnalysisId = AnalysisIds.PairedTTest).Select(Function(h) h.InputType).ToArray())
         For Each descriptor As IAnalysisDescriptor In AnalysisCatalog.All
             Dim matches As IAnalysisHandler() = AnalysisHandlerRegistry.All.
                 Where(Function(h) String.Equals(h.AnalysisId, descriptor.Id, StringComparison.Ordinal)).ToArray()
@@ -71,6 +73,13 @@ Public Class AnalysisHandlerRegistryTests
         Dim grouped As GroupedNumericData = GroupedNumericRangeParser.Parse(range)
         For Each descriptor As IAnalysisDescriptor In AnalysisCatalog.All
             Dim options As SpreadsheetAnalysisOptions = descriptor.CreateDefaultOptions()
+            If descriptor.Id = AnalysisIds.PairedTTest Then
+                Dim pairRanges = PairedRanges(range)
+                Dim fromPairedRange = SharedAnalysisApplicationService.Run(descriptor.Id, pairRanges, options)
+                Dim fromPairs = SharedAnalysisApplicationService.Run(descriptor.Id, AdmitPairs(pairRanges), options)
+                CompareResults(fromPairedRange, fromPairs, descriptor.Id)
+                Continue For
+            End If
             Dim admittedRange = If((descriptor.Id = AnalysisIds.UnpairedTTest OrElse descriptor.Id = AnalysisIds.MannWhitney), IndependentRange(range), range)
             Dim admittedGroups = If((descriptor.Id = AnalysisIds.UnpairedTTest OrElse descriptor.Id = AnalysisIds.MannWhitney), GroupedNumericRangeParser.Parse(admittedRange), grouped)
             If descriptor.Id = AnalysisIds.UnivariateOutliers OrElse descriptor.Id = AnalysisIds.HomogeneityOfVariance OrElse descriptor.Id = AnalysisIds.Symmetry Then
@@ -89,7 +98,8 @@ Public Class AnalysisHandlerRegistryTests
     Public Sub Registry_NullOptionsPreserveAnalysisSpecificDefaults()
         Dim grouped As GroupedNumericData = GroupedNumericRangeParser.Parse(BuildRange())
         For Each descriptor As IAnalysisDescriptor In AnalysisCatalog.All
-            Dim admitted = If((descriptor.Id = AnalysisIds.UnpairedTTest OrElse descriptor.Id = AnalysisIds.MannWhitney), GroupedNumericRangeParser.Parse(IndependentRange(BuildRange())), grouped)
+            Dim admitted As SpreadsheetAnalysisInput = If((descriptor.Id = AnalysisIds.UnpairedTTest OrElse descriptor.Id = AnalysisIds.MannWhitney), GroupedNumericRangeParser.Parse(IndependentRange(BuildRange())), grouped)
+            If descriptor.Id = AnalysisIds.PairedTTest Then admitted = AdmitPairs(PairedRanges(BuildRange()))
             Dim withNull As SpreadsheetAnalysisResult = SharedAnalysisApplicationService.Run(descriptor.Id, admitted)
             Dim withDefaults As SpreadsheetAnalysisResult = SharedAnalysisApplicationService.Run(descriptor.Id, admitted, descriptor.CreateDefaultOptions())
             CompareResults(withNull, withDefaults, descriptor.Id)
@@ -121,6 +131,8 @@ Public Class AnalysisHandlerRegistryTests
             Function() SharedAnalysisApplicationService.Run(AnalysisIds.KruskalWallis, grouped, New OneWayAnovaAnalysisOptions()))
         Assert.ThrowsException(Of ArgumentException)(
             Function() SharedAnalysisApplicationService.Run(New SpreadsheetAnalysisRequest(SpreadsheetAnalysisKind.OneWayAnova, grouped, New KruskalWallisAnalysisOptions())))
+        Assert.ThrowsException(Of ArgumentException)(
+            Function() SharedAnalysisApplicationService.Run(AnalysisIds.PairedTTest, grouped))
     End Sub
 
     <TestMethod>
@@ -169,7 +181,7 @@ Public Class AnalysisHandlerRegistryTests
     <TestMethod>
     Public Sub DocumentationOnlyMethodsCannotDispatch()
         Assert.AreEqual(76, GeneratedMethodMetadata.All.Count)
-        Assert.AreEqual(9, AnalysisCatalog.All.Count)
+        Assert.AreEqual(10, AnalysisCatalog.All.Count)
         Dim docsOnly As AnalysisMethodMetadata = GeneratedMethodMetadata.All.First(Function(m) m.AnalysisId Is Nothing)
         Dim grouped As GroupedNumericData = GroupedNumericRangeParser.Parse(BuildRange())
         Assert.ThrowsException(Of NotSupportedException)(
@@ -189,6 +201,22 @@ Public Class AnalysisHandlerRegistryTests
                 SpreadsheetCellValue.NumberCell(item(0)), SpreadsheetCellValue.NumberCell(item(1)), SpreadsheetCellValue.NumberCell(item(2))})
         Next
         Return data
+    End Function
+
+    Private Shared Function PairedRanges(raw As SpreadsheetRangeData) As SpreadsheetPairedRangeInput
+        Dim selected = Enumerable.Range(0, 2).Select(Function(column) New SpreadsheetRangeData With {
+            .WorkbookName = "Book", .WorkbookId = "book-1", .WorksheetId = "sheet-1", .WorksheetName = "Source",
+            .StartRow = 1, .StartColumn = column + 1, .RowCount = raw.RowCount, .ColumnCount = 1,
+            .Address = SpreadsheetRangeAddress.ColumnLetters(column + 1) & "1:" & SpreadsheetRangeAddress.ColumnLetters(column + 1) & raw.RowCount.ToString(CultureInfo.InvariantCulture),
+            .Rows = raw.Rows.Select(Function(row) New List(Of SpreadsheetCellValue) From {row(column)}).ToList()}).ToArray()
+        Return New SpreadsheetPairedRangeInput(selected(0), selected(1))
+    End Function
+
+    Private Shared Function AdmitPairs(input As SpreadsheetPairedRangeInput) As SpreadsheetPairedNumericInput
+        Dim skipped As IReadOnlyList(Of SpreadsheetValidationIssue) = Nothing
+        Dim admitted = PairedTTestApplicationService.AdmitWithDiagnostics(input, SpreadsheetHeaderMode.Required, UnexpectedNumericCellPolicy.Error, skipped)
+        Assert.IsTrue(admitted.Success)
+        Return admitted.Data
     End Function
 
     Private Shared Function ParseGroups(raw As JsonElement) As GroupedNumericData

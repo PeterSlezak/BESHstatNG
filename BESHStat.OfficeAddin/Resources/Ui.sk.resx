@@ -265,4 +265,14 @@
   <data name="SymmetryInvalid" xml:space="preserve"><value>Vyberte jeden z dostupných testov symetrie.</value></data>
   <data name="IncludeSymmetryPlot" xml:space="preserve"><value>Zahrnúť údaje pre graf symetrie</value></data>
   <data name="AssumptionInputMinimum" xml:space="preserve"><value>Každá skupina potrebuje aspoň jedno konečné číselné pozorovanie. Výsledky uvádzajú, ktoré vybrané postupy sú pre skupiny dostupné.</value></data>
+  <data name="PairedTTest" xml:space="preserve"><value>Párový t-test</value></data>
+  <data name="PairedFirst" xml:space="preserve"><value>Rozsah prvého merania (A)</value></data>
+  <data name="PairedSecond" xml:space="preserve"><value>Rozsah druhého merania (B)</value></data>
+  <data name="PairedInputHint" xml:space="preserve"><value>Merania sa párujú podľa riadka hárka. Obojstranný test používa rozdiel A mínus B. Riadok sa vylúči, ak niektoré meranie chýba alebo nie je platné.</value></data>
+  <data name="PairedDifferenceBox" xml:space="preserve"><value>Krabicový graf rozdielov</value></data>
+  <data name="PairedShape" xml:space="preserve"><value>Pre každé párové meranie vyberte jeden stĺpec.</value></data>
+  <data name="PairedAlignment" xml:space="preserve"><value>Vyberte rôzne stĺpce na tom istom hárku s prekrývajúcimi sa riadkami.</value></data>
+  <data name="PairedRawInputSummary" xml:space="preserve"><value>Prvý výber: {0} riadkov. Druhý výber: {1} riadkov.</value></data>
+  <data name="PairedInputSummary" xml:space="preserve"><value>Zhodné riadky po vynechaní hlavičiek: {0}. Úplné páry: {1}. Vylúčené páry: {2}.</value></data>
+  <data name="PairedBoxSummary" xml:space="preserve"><value>Q1 {0:G10}, medián {1:G10}, Q3 {2:G10}. Fúzy {3:G10} a {4:G10}. Odľahlé hodnoty: {5}. Nula je referenčná čiara.</value></data>
 </root>

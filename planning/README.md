@@ -4,17 +4,17 @@ The main development and migration plan is [`BESHStatNG_CrossPlatform_MasterPlan
 
 ## Current authoritative status — 14 December 2026
 
-The master plan retains **Revision 2.34** and records the owner's acceptance of 05.10 in its latest 14 December update. Actual integration was verified against local main `f90e22b4629b59b446cd1bece88b325ab303326c`.
+The master plan retains **Revision 2.34** and records the owner's acceptance of 05.11 in its latest 14 December update. Actual integration was verified against local main `aeb97309d5936128f939a8704e8d2e8880a5f34b`.
 
 | Measure | Owner-accepted software |
 |---|---:|
 | Phases 00–04 | 40/40 |
 | Phase 04A — closed by owner | 86/88 verified (97.7%) |
-| Phase 05 | 10/31 (32.3%) |
+| Phase 05 | 11/31 (35.5%) |
 | Phase 07 | 0/11 |
-| Overall | **136/240 (56.7%)** |
+| Overall | **137/240 (57.1%)** |
 
-Owner acceptance and Git integration are both evidenced through 05.10. The 05.11 implementation remains a candidate for separate review.
+Owner acceptance and Git integration are both evidenced through 05.11. The 05.12 implementation remains a candidate for separate review.
 
 Phase 04A remains permanently closed: 04A.48 is stopped incomplete and 04A.74 is administratively closed, not verified passes. Unnumbered correction/usability work does not add roadmap identities. The addition of one future Phase 07 batch changes the denominator from 239 to 240 without changing the accepted numerator.
 
@@ -27,7 +27,8 @@ Phase 04A remains permanently closed: 04A.48 is stopped incomplete and 04A.74 is
 | 05.08 | Thirteen scalar sample-size variants accepted and integrated |
 | 05.09 | Normality tests and distribution checks accepted and integrated |
 | 05.10 | Outlier tests and flagged-row annotations accepted and integrated, including the Rosner correction |
-| 05.11 | Variance, homogeneity and symmetry workflows authorized for implementation |
+| 05.11 | Variance, homogeneity and symmetry workflows accepted and integrated, including the five-file Help packaging correction |
+| 05.12 | Paired tests as a distinct workflow authorized for implementation and separate review |
 | 07.11 | **PLANNED_NOT_STARTED** — R-compatible Cox proportional hazards assumption tests; dependencies 07.02 and 07.05, after 07.10 |
 
 07.11 is a future score-information diagnostic enhancement with independent R `survival::cox.zph()` verification. It preserves current Cox fitting and unrelated outputs, and does not reopen Phase 04A or imply that all retained Cox reference comparisons are PH-related.

@@ -21,7 +21,7 @@ The screenshots use the first two columns (**A** and **B**) from:
 
 Only the first two columns are used for the paired t-test example.
 
-## Screenshots
+## Windows screenshots
 
 ### Input
 ![](../assets/images/013pairedttest/013pairedttest_input.png)
@@ -51,7 +51,7 @@ Wilcoxon signed-rank test (if available in your add-in).
 - **Data: Group 1:** first measurement (e.g., baseline).
 - **Data: Group 2:** second measurement (e.g., follow-up).
 
-**Important:** select aligned physical rows on the same worksheet and workbook. Incomplete pairs are excluded together; compacted columns are never independently zipped.
+**Important:** select two single columns from the same worksheet and workbook. Their physical rows are intersected even when the selections start or end at different rows. Unmatched and incomplete rows are excluded together. Selected-relative positions can differ for the two cells in a pair.
 
 ### Missing values
 Rows with missing / non-numeric values in either group are excluded from the analysis (only complete pairs are used).
@@ -63,6 +63,16 @@ The output reports the **Number of valid data pairs**.
 3. (Optional) Check **Full Descriptive Statistics**.
 4. Choose an output location (new worksheet / workbook / range).
 5. Click **Compute**.
+
+## Office development editor
+
+Open **Paired T-test** and capture **First measurement (A)** and **Second measurement (B)**. The result uses A − B. Set the header mode before validation. Required expects headers, None treats the selected rows as data, and Auto checks the two inputs under the paired header policy. The defaults are Required, Full Descriptive Statistics enabled, and the difference box disabled. Reset restores these independent defaults.
+
+Use **Validate → Run → Inspect → Write**. Inspect the completed-pair report and any capture warnings. The unexpected-numeric preference applies to both measurement roles. Ignore and Warn use the same pairs. Error refuses the inputs when an unexpected observation is found. A blank cell excludes its whole pair. Numeric date-formatted values remain numbers. Text dates and Excel errors follow the numeric observation policy. Re-run after changing either source or an active option.
+
+Choose a destination on the current worksheet or a named new worksheet and approve the proposed table write. Office displays the optional box as passive geometry. New workbooks and chart insertion remain Windows-only for this workflow. The Office report has the same two-sided zero-null test and has no confidence interval column. An undefined test receives an unavailable diagnostic.
+
+For the A20 and K20 missing-pair example, M2 leaves room for both tables. J2 works when Full Descriptive Statistics is off. To write to a new worksheet, choose the sheet name and inspect the plan anchored at A1.
 
 ## What it does (math and implementation details)
 
@@ -171,7 +181,7 @@ shapiro.test(d)
 ## Notes and limitations
 - The paired t-test assumes the **differences** are approximately normal; this is more important for small \(n\).
 - The test is sensitive to strong outliers in the differences.
-- Pairing is by row order—make sure Group 1 and Group 2 ranges align correctly.
+- The Windows and Office editors pair the same physical worksheet row. The worksheet function has its own positional pairing contract for its two supplied arrays.
 
 ## See also
 - [Unpaired (two sample) T tests](unpaired-two-sample-t-tests.md)
@@ -187,11 +197,13 @@ The independent **Box and Whiskers Plot of Differences** option starts **uncheck
 
 Download [the worked missing-pair CSV](../assets/data/paired-differences/missing-pairs.csv). With Before selected first and After second, complete data rows 1,4,5,6 produce differences **[3, -2, 5, 2]**, n=4, mean=2, sample SD=sqrt(26/3), t=1.358732440973515, df=3 and two-sided p approximately 0.2673. Missing rows are excluded as pairs. If the header is in worksheet row20, the admitted source rows are21,24,25,26. Swapping the inputs gives [-3,2,-5,-2], mean=-2 and the opposite t sign, with the same p-value. Moving/reversing rows preserves the actual admitted order and physical source identities, rather than matching values or duplicate labels.
 
+Use the [SciPy reproducer](../assets/data/paired-differences/reproduce-paired.py) or [R reproducer](../assets/data/paired-differences/reproduce-paired.R) with the CSV in the same folder. The missing-pair example has p=0.2673671682073266. In the offset case, A20:A25 contains `[999,888,9,13,15,20]` and K22:K27 contains `[8,14,12,17,777,666]`. With no headers, only rows 22–25 are paired. The differences are `[1,-1,3,3]` and p=0.21516994256955002. In the whole-column example below, p=0.36079102545387204. For the outlier example, differences `[1,2,3,4,50]` give p=0.27571046905793534. The outlier marker describes the difference distribution.
+
 The standard box uses the established SAS CDF quartile convention: integer n*p ranks average adjacent observations, otherwise use the next rank; median uses the ordinary middle value(s). For [3,-2,5,2], Q1=0, median=2.5, Q3=4; whiskers end at -2 and5. Tukey outliers lie strictly beyond Q1-1.5*IQR or Q3+1.5*IQR; whiskers end at the most extreme admitted values inside the fences. For [1,2,3,4,50], Q1=2, median=3, Q3=4, whiskers1 and4, and50 is an outlier. The mean marker follows the existing box style. Original measurement units and actual subtraction direction label the Y axis. Zero is enclosed and a subtle **No difference (0)** reference is a visual origin, not a confidence interval or rejection threshold.
 
 Representability is checked locally. Nonfinite differences or unsafe box/axis geometry give a plot-only diagnostic; existing inference/error policies remain. A valid constant-difference box can have coincident quartiles/whiskers. Small samples retain the existing test policy; a chart never fabricates a valid inference after an analysis failure. A failure in the original optional descriptive report is reported as an analysis/output failure, not as successful table output.
 
-After output/overwrite consent, the chart is created first, then the original report and optional descriptive table are written. The same owned chart moves24 points below the actual report extent after AutoFit, at the selected output left coordinate. Allocation/init/placement failures clean only the owned provisional shape; cleanup failure is reported separately. Valid tables survive a plot-only fault. No helper cells or new UDF are added. Existing screenshots above predate this option. Native Excel/COM/RefEdit/browser/WASM were NOT_RUN by Codex; owner manual retest is required.
+In Windows, after output/overwrite consent, the chart is created first, then the original report and optional descriptive table are written. The same owned chart moves24 points below the actual report extent after AutoFit, at the selected output left coordinate. Allocation/init/placement failures clean only the owned provisional shape; cleanup failure is reported separately. Valid tables survive a plot-only fault. No helper cells or new UDF are added. Existing screenshots above predate this option. Live Excel-DNA, genuine Office or Excel Online in Edge, and browser WASM are `NOT_RUN`. Mac is `UNOBSERVED`.
 
 ## Windows column selection — Paired columns
 

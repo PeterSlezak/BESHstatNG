@@ -103,6 +103,7 @@ export function validateProductionPlan(plan, intent) {
 export function createProductionWriter(scope = globalThis, { timeoutMs = 30000 } = {}) {
     let disposed = false, busy = false, uncertain = false, epoch = 0, source = null, prepared = null, operation = null;
     let listeners = [], pickingOutput = false;
+    const pairedWorkbookIds = new WeakMap();
     const ranges = createRangeCapture(scope, {
         begin: async output => { prepared = null; if (output && source) { await observe({ cancelled: false }, source); pickingOutput = true; } },
         end: async (output, expected) => {
@@ -200,6 +201,7 @@ export function createProductionWriter(scope = globalThis, { timeoutMs = 30000 }
         return [kind, kind === 1 ? value : 0, [2, 4].includes(kind) ? value : "", kind === 3 ? value : false, format];
     }
     async function observe(op, pinned, expected = null) {
+        if (pinned.paired) return observePaired(op, pinned);
         const parts = pinned.parts || [pinned];
         let bytes = 0;
         for (let i = 0; i < parts.length; i++) {
@@ -210,6 +212,72 @@ export function createProductionWriter(scope = globalThis, { timeoutMs = 30000 }
             part.fingerprint = fingerprint;
         }
         return pinned.fingerprint;
+    }
+    // Load both measurements of each common physical row in the same sync.
+    // The source watch guards one epoch across the bounded batches.
+    async function observePaired(op, pinned, capture = false) {
+        const parts = pinned.parts;
+        const first = Math.min(...parts.map(p => p.meta.startRow));
+        const last = Math.max(...parts.map(p => p.meta.startRow + p.meta.rowCount - 1));
+        const rows = parts.map(p => new Array(p.meta.rowCount));
+        const fingerprints = parts.map(() => []);
+        let bytes = 0;
+        for (const part of parts) {
+            checkpoint(op, pinned);
+            await ranges.checkNormalization(part.reference);
+        }
+        for (let row = first; row <= last; row += CHUNK / 2) {
+            await scope.Excel.run(async context => {
+                checkpoint(op, pinned);
+                const selection = loadSelection(context);
+                const tiles = parts.map(({ meta: m }) => {
+                    const startRow = Math.max(m.startRow, row);
+                    const endRow = Math.min(m.startRow + m.rowCount - 1, row + CHUNK / 2 - 1);
+                    if (endRow < startRow) return null;
+                    const tile = context.workbook.worksheets.getItem(m.worksheetId).getRange(
+                        area({ startRow, endRow, startColumn: m.startColumn, endColumn: m.startColumn }));
+                    tile.load("values,valueTypes,numberFormat,formulas");
+                    tile.worksheet.load("id,name");
+                    return { tile, startRow, endRow };
+                });
+                await context.sync(); checkpoint(op, pinned);
+                pinned.selection ??= meta(selection);
+                if (!equal(meta(selection), pinned.selection)) fail("user.document-changed");
+                tiles.forEach((entry, index) => {
+                    if (!entry) return;
+                    const { tile, startRow, endRow } = entry, m = parts[index].meta;
+                    if (tile.worksheet.id !== m.worksheetId || tile.worksheet.name !== m.worksheetName) fail("user.document-changed");
+                    const height = endRow - startRow + 1;
+                    for (const matrix of [tile.values, tile.valueTypes, tile.numberFormat, tile.formulas])
+                        if (!Array.isArray(matrix) || matrix.length !== height || matrix.some(cells => !Array.isArray(cells) || cells.length !== 1))
+                            fail("host.invalid-response");
+                    for (let y = 0; y < height; y++) {
+                        const raw = tile.values[y][0];
+                        const [kind, numberValue, textValue, booleanValue, numberFormat] =
+                            scalar(raw, tile.valueTypes[y][0], tile.numberFormat[y][0]);
+                        const formula = tile.formulas[y][0];
+                        if ((kind === 0 && raw !== null && raw !== "") || typeof textValue !== "string" || textValue.length > 32767 || typeof booleanValue !== "boolean" ||
+                            numberFormat.length > 32767 || (typeof formula === "string" && formula.length > 32767) ||
+                            !(formula === null || typeof formula === "string" || typeof formula === "boolean" || Number.isFinite(formula))) fail("host.invalid-response");
+                        bytes += 1024 + 2 * (textValue.length + numberFormat.length + (typeof formula === "string" ? formula.length : 0));
+                        if (bytes > 67108864) fail("input.estimated-bytes");
+                        const negativeZero = kind === 1 && Object.is(numberValue, -0);
+                        fingerprints[index].push([kind, numberValue, negativeZero, textValue, booleanValue, numberFormat, formula, Object.is(formula, -0)]);
+                        if (capture) rows[index][startRow - m.startRow + y] = [{ kind, numberValue, negativeZero, textValue, booleanValue, numberFormat, nativeErrorCode: "" }];
+                    }
+                });
+            });
+        }
+        parts.forEach((part, index) => {
+            if (fingerprints[index].length !== part.meta.rowCount) fail("host.invalid-response");
+            const fingerprint = JSON.stringify(fingerprints[index]);
+            if (!capture && fingerprint !== part.fingerprint) fail("user.document-changed");
+            if (capture) part.fingerprint = fingerprint;
+        });
+        checkpoint(op, pinned);
+        if (capture) return parts.map((part, index) => ({ metadata: { ...part.meta, address: area({
+            startRow: part.meta.startRow, endRow: part.meta.startRow + part.meta.rowCount - 1,
+            startColumn: part.meta.startColumn, endColumn: part.meta.startColumn }) }, rows: rows[index] }));
     }
     async function observeRange(op, pinned, part, expected, addBytes) {
         checkpoint(op, pinned);
@@ -294,6 +362,44 @@ export function createProductionWriter(scope = globalThis, { timeoutMs = 30000 }
             await observe(op, pinned, expected);
             checkpoint(op, pinned);
             return { code: "workbook.ok", sourceToken: pinned.token, sessionIdentity: pinned.token };
+        });
+    }
+    async function readPairedSources(sources, callback = null) {
+        return guarded(async op => {
+            await ranges.stop(); invalidate(); op.cancelled = false; op.invalidated = false;
+            ranges.retire();
+            if (scope.Office?.context?.requirements?.isSetSupported("ExcelApi", "1.17") !== true || !scope.crypto?.randomUUID) fail("office.unsupported-api");
+            if (!Array.isArray(sources) || sources.length !== 2) fail("input.invalid-reference");
+            const parts = sources.map(item => {
+                const ref = item?.reference;
+                if (!ref || ref.columnCount !== 1 || ref.addressDialect !== 1 || ref.workbookId || ref.workbookName ||
+                    !boundedText(item.handle, 256) || !integer(ref.rowCount, MAX) || !integer(ref.startRow, 1048576) ||
+                    !integer(ref.startColumn, 16384) || ref.startRow + ref.rowCount - 1 > 1048576 ||
+                    !boundedText(ref.worksheetId, 1024) || !boundedText(ref.worksheetName, 256) ||
+                    ref.address !== area({ startRow: ref.startRow, endRow: ref.startRow + ref.rowCount - 1,
+                        startColumn: ref.startColumn, endColumn: ref.startColumn })) fail("input.invalid-reference");
+                const reference = ranges.verify(item.handle, ref);
+                return { reference, meta: { ...reference.meta } };
+            });
+            const [a, b] = parts.map(part => part.meta);
+            if (a.worksheetId !== b.worksheetId || a.worksheetName !== b.worksheetName || a.startColumn === b.startColumn ||
+                Math.max(a.startRow, b.startRow) > Math.min(a.startRow + a.rowCount - 1, b.startRow + b.rowCount - 1))
+                fail("input.paired-alignment");
+            if (a.rowCount + b.rowCount > MAX) fail("input.total-cells");
+            const pinned = { epoch, document: document(), token: token(), callback, parts, meta: a, paired: true };
+            if (!pinned.document) fail("user.document-changed");
+            source = pinned;
+            try {
+                await watch(op, pinned);
+                const snapshots = await observePaired(op, pinned, true);
+                if (!pairedWorkbookIds.has(pinned.document)) pairedWorkbookIds.set(pinned.document, token());
+                return { code: "workbook.ok", sourceToken: pinned.token, sessionIdentity: pinned.token,
+                    workbookIdentity: pairedWorkbookIds.get(pinned.document), parts: snapshots };
+            } catch (error) {
+                invalidate();
+                await detach();
+                throw error;
+            }
         });
     }
     async function checkSource(id) {
@@ -474,7 +580,7 @@ export function createProductionWriter(scope = globalThis, { timeoutMs = 30000 }
         }, true);
     }
     async function dispose() { disposed = true; invalidate(); await ranges.dispose(); await detach(); }
-    return Object.freeze({ pinSource, pinSources, pinIndependentSources: (sources, callback) => pinSources(sources, callback, true), checkSource, resolveNewWorksheetName, prepareOutput, execute,
+    return Object.freeze({ pinSource, pinSources, pinIndependentSources: (sources, callback) => pinSources(sources, callback, true), readPairedSources, checkSource, resolveNewWorksheetName, prepareOutput, execute,
         resolveReference: (reference, handle) => guarded(() => ranges.resolve(reference, handle), false, true),
         captureSelection: single => guarded(() => ranges.selection(single), false, true),
         beginCapture: (owner, output, callback) => guarded(() => ranges.begin(owner, output, callback), false, true),

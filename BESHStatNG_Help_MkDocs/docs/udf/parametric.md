@@ -285,6 +285,7 @@ Returns `#NUM!` if fewer than two usable numeric pairs remain after filtering.
 This worksheet function compares two paired measurements, such as before/after values,
 left/right measurements, or matched observations from the same subjects.
 Rows are matched strictly by position.
+The paired analysis editors instead join the selected columns by physical worksheet row.
 
 The test is carried out on the within-row differences `x - y`.
 It tests whether the mean difference equals zero while accounting for the pairing structure.

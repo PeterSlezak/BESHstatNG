@@ -49,6 +49,7 @@ public sealed class CellReply
     [JsonRequired] public bool BooleanValue { get; set; }
     [JsonRequired] public string? NumberFormat { get; set; }
     [JsonRequired] public string? NativeErrorCode { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool NegativeZero { get; set; }
 }
 
 public sealed class ReadReply

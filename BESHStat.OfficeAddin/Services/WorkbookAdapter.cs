@@ -73,7 +73,7 @@ public sealed class WorkbookAdapter : IWorkbookAdapter
         copy.WorksheetId = reference.WorksheetId;
         return copy;
     }
-    private static void ValidateMetadata(RangeMetadata? metadata)
+    internal static void ValidateMetadata(RangeMetadata? metadata)
     {
         if (metadata is null || !Bounded(metadata.WorksheetId, 1024) || !Bounded(metadata.WorksheetName, 256) || metadata.Address is null || metadata.Address.Length > 40)
             throw new InvalidDataException();
@@ -81,7 +81,7 @@ public sealed class WorkbookAdapter : IWorkbookAdapter
         if (parsed.WorkbookName.Length != 0 || parsed.Address != metadata.Address || parsed.StartRow != metadata.StartRow ||
             parsed.StartColumn != metadata.StartColumn || parsed.RowCount != metadata.RowCount || parsed.ColumnCount != metadata.ColumnCount) throw new InvalidDataException();
     }
-    private static bool Bounded(string? text, int maximum) => !string.IsNullOrWhiteSpace(text) && text.Length <= maximum && !text.Any(char.IsControl);
+    internal static bool Bounded(string? text, int maximum) => !string.IsNullOrWhiteSpace(text) && text.Length <= maximum && !text.Any(char.IsControl);
     private static DocumentLifecycleSnapshot Snapshot(RangeMetadata metadata, string id) => new("", metadata.WorksheetId!, metadata.WorksheetName!,
         new OutputRectangle(metadata.StartRow, metadata.StartColumn, metadata.StartRow + metadata.RowCount - 1, metadata.StartColumn + metadata.ColumnCount - 1), contextIdentity: id);
     private static void CheckReply(ReadReply? reply)
@@ -89,7 +89,7 @@ public sealed class WorkbookAdapter : IWorkbookAdapter
         if (reply?.Code != "workbook.ok") throw new WorkbookTransportException(Safe(reply?.Code));
         try { ValidateMetadata(reply.Metadata); } catch (Exception) { throw new InvalidDataException(); }
     }
-    private static SpreadsheetCellValue CopyCell(CellReply? cell)
+    internal static SpreadsheetCellValue CopyCell(CellReply? cell)
     {
         if (cell is null || !Enum.IsDefined(cell.Kind) || !double.IsFinite(cell.NumberValue) || cell.TextValue is null ||
             cell.TextValue.Length > 32767 || cell.NumberFormat is null || cell.NumberFormat.Length > 32767 ||

@@ -80,6 +80,24 @@ Public NotInheritable Class OutputPlotData
             Return PortableOutputCodec.ReadSymmetryPlot(Payload)
         End Get
     End Property
+    Public ReadOnly Property PairedDifferences As PairedDifferencePlotData
+        Get
+            If Kind <> "paired-differences" OrElse Not TransportAvailable Then Return Nothing
+            Return PortableOutputCodec.ReadPairedDifferences(Payload)
+        End Get
+    End Property
+    Public Shared Function FromPairedDifferences(data As PairedDifferencePlotData) As OutputPlotData
+        If data Is Nothing Then Throw New ArgumentNullException(NameOf(data))
+        Dim payload = "", reason = ""
+        Try
+            payload = PortableOutputCodec.WritePairedDifferences(data)
+        Catch ex As ArgumentException When GroupedPlotTransportPolicy.IsLimitFailure(ex) OrElse
+            GroupedPlotTransportPolicy.IsOversizedTextFailure(ex, {data.Label, data.Diagnostic})
+            reason = GroupedPlotTransportPolicy.UnavailableMessage
+        End Try
+        Return New OutputPlotData("paired-differences", payload, "", data.Available, data.Diagnostic, reason = "", reason,
+                                  Nothing, Nothing, Nothing, Nothing)
+    End Function
     Public Shared Function FromSymmetry(spec As SymmetryPlotSpec) As OutputPlotData
         If spec Is Nothing Then Throw New ArgumentNullException(NameOf(spec))
         Dim payload = "", reason = ""

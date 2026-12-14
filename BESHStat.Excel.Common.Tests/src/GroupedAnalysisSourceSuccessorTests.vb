@@ -20,8 +20,18 @@ Public Class GroupedAnalysisSourceSuccessorTests
             GroupedAnalysisSourceLineage.ContractsPath, UnpairedAnalysisSourceSuccessor.Resolve(GroupedAnalysisSourceLineage.ContractsPath, current)))
         Dim outliers = GroupedAnalysisSourceSuccessor.AppendOutlierEnum(normality)
         Dim successor = GroupedAnalysisSourceSuccessor.AppendVarianceSymmetryEnums(outliers)
+        Dim paired = GroupedAnalysisSourceSuccessor.AppendPairedTTestEnum(successor)
         CollectionAssert.AreEqual(File.ReadAllBytes(Path.Combine(SpreadsheetTableReferenceFixture.SourceRoot(), GroupedAnalysisSourceLineage.ContractsPath)),
-                                  successor)
+                                  paired)
+        Const pairedMember As String = "        PairedTTest = 10" & vbLf
+        Dim pairedText = Encoding.UTF8.GetString(paired)
+        Dim pairedInsertion = pairedText.IndexOf(pairedMember, StringComparison.Ordinal)
+        Assert.IsTrue(pairedInsertion >= 0)
+        Assert.AreEqual(pairedInsertion, pairedText.LastIndexOf(pairedMember, StringComparison.Ordinal))
+        CollectionAssert.AreEqual(successor, Encoding.UTF8.GetBytes(pairedText.Remove(pairedInsertion, pairedMember.Length)))
+        Assert.ThrowsException(Of InvalidDataException)(Sub() GroupedAnalysisSourceSuccessor.AppendPairedTTestEnum(outliers))
+        Assert.ThrowsException(Of InvalidDataException)(
+            Sub() GroupedAnalysisSourceSuccessor.AppendPairedTTestEnum(successor.Concat(New Byte() {10}).ToArray()))
         Const approvedMembers As String = "        HomogeneityOfVariance = 8" & vbLf & "        Symmetry = 9" & vbLf
         Dim successorText = Encoding.UTF8.GetString(successor)
         Dim insertion = successorText.IndexOf(approvedMembers, StringComparison.Ordinal)

@@ -1594,7 +1594,7 @@
           "line": 1511
         }
       ],
-      "actual_behavior": "Two columns/ranges align by physical worksheet row and retain complete pairs. Difference is first minus second; null mean and alpha come from the paired request. Descriptives are optional; the default-off difference box uses the exact Differences vector and existing descriptive quartiles/whiskers, not a CI for the mean. Three output modes use the captured mode-first session; disabled output addresses are not read.",
+      "actual_behavior": "The two selected measurement columns intersect by physical worksheet row and retain complete pairs. The two-sided test compares the mean first-minus-second difference with zero. Full descriptives default on and the independent difference box defaults off. Windows retains three output modes. Office writes consented tables and exposes passive geometry.",
       "docs": [
         "BESHStatNG_Help_MkDocs/docs/methods/paired-t-tests.md"
       ],
@@ -2520,11 +2520,11 @@
       "source": [
         {
           "path": "BESHStat.OfficeAddin/Services/AnalysisEditorRegistry.cs",
-          "symbol": "Register<OneWayAnovaAnalysisOptions",
-          "line": 29
+          "symbol": "Register<PairedTTestAnalysisOptions",
+          "line": 38
         }
       ],
-      "actual_behavior": "This Windows method and its shared/UDF contracts do not create an Office editor. The current development registry registers only One-Way ANOVA and Kruskal-Wallis. Portable results are not proof of live Office Online or Mac execution.",
+      "actual_behavior": "The Office development registry opens the paired editor with two ordered measurement references and consented table output. The difference box is passive in Office. Genuine Office Online and Mac execution remain unobserved by the managed recordings.",
       "docs": [
         "BESHStatNG_Help_MkDocs/docs/methods/paired-t-tests.md"
       ],
@@ -13486,7 +13486,7 @@
         "categories": [
           "Parametric"
         ],
-        "analysis_id": null,
+        "analysis_id": "parametric.paired-t-test",
         "ribbon_ids": [
           "btm3_1PairedT"
         ],

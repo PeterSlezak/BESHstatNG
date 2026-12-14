@@ -552,9 +552,9 @@
                         <bt:Image size="80" resid="Icon.80" />
                       </Icon>
                       <Action xsi:type="ExecuteFunction">
-                        <FunctionName>BeshUnavailable</FunctionName>
+                        <FunctionName>BeshPairedTTest</FunctionName>
                       </Action>
-                      <Enabled>false</Enabled>
+                      <Enabled>true</Enabled>
                     </Item>
                     <Item id="Besh.btm3_2UnpairedT">
                       <Label resid="M23.Label" />
@@ -1677,7 +1677,7 @@
         <bt:String id="M21.Title" DefaultValue="Cumulative Distribution Function Plot" />
         <bt:String id="C2.Label" DefaultValue="Parametric" />
         <bt:String id="C2.Title" DefaultValue="Parametric" />
-        <bt:String id="M22.Label" DefaultValue="Paired T tests (not yet available)" />
+        <bt:String id="M22.Label" DefaultValue="Paired T tests" />
         <bt:String id="M22.Title" DefaultValue="Paired T tests" />
         <bt:String id="M23.Label" DefaultValue="Unpaired (two sample) T tests (not yet available)" />
         <bt:String id="M23.Title" DefaultValue="Unpaired (two sample) T tests" />
@@ -1845,7 +1845,7 @@
         <bt:String id="M20.Tip" DefaultValue="Not yet available in Office. The specification builder is read-only, not a fitted method." />
         <bt:String id="M21.Tip" DefaultValue="Not yet available in Office. The specification builder is read-only, not a fitted method." />
         <bt:String id="C2.Tip" DefaultValue="ANOVA, Kruskal-Wallis and Descriptive Statistics have Office editors. Other entries are disabled." />
-        <bt:String id="M22.Tip" DefaultValue="Not yet available in Office. The specification builder is read-only, not a fitted method." />
+        <bt:String id="M22.Tip" DefaultValue="Open the supported editor; no automatic calculation." />
         <bt:String id="M23.Tip" DefaultValue="Not yet available in Office. The specification builder is read-only, not a fitted method." />
         <bt:String id="M24.Tip" DefaultValue="Open the supported editor; no automatic calculation." />
         <bt:String id="M25.Tip" DefaultValue="Not yet available in Office. The specification builder is read-only, not a fitted method." />

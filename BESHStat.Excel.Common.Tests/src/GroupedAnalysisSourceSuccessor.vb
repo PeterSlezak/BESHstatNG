@@ -17,6 +17,7 @@ Friend NotInheritable Class GroupedAnalysisSourceSuccessor
     Friend Const SuccessorHash As String = "5d358a2ad7c16b6cbc8b1b472dbe72fd0ff61f2e82d9efe1607e53e39e4cbbb3"
     Private Const OutlierSuccessorHash As String = "98f8e9ac274719fc0a35a02ae65470f3908fe65b2292e4a677afdfdbaca026e4"
     Private Const VarianceSymmetrySuccessorHash As String = "b779f1e7e940089584e1e330fb4448f3a4cac8fdd1cddee2fe1b97ed6c26ea57"
+    Private Const PairedTTestSuccessorHash As String = "76b092db0fbc06a9ee1640421beba8a3a1ab08dd1643de88278adfdb2c3d10d8"
     Friend Shared Function ReadManifest() As Byte()
         Return File.ReadAllBytes(Path.Combine(SpreadsheetTableReferenceFixture.SourceRoot(), ManifestPath))
     End Function
@@ -31,7 +32,19 @@ Friend NotInheritable Class GroupedAnalysisSourceSuccessor
         Dim unpaired = UnpairedAnalysisSourceSuccessor.Resolve(relative, descriptive)
         Dim mannWhitney = MannWhitneySourceSuccessor.Resolve(relative, unpaired)
         Dim normality = AppendNormalityEnum(mannWhitney)
-        Return AppendVarianceSymmetryEnums(AppendOutlierEnum(normality))
+        Return AppendPairedTTestEnum(AppendVarianceSymmetryEnums(AppendOutlierEnum(normality)))
+    End Function
+    Friend Shared Function AppendPairedTTestEnum(predecessor As Byte()) As Byte()
+        Require(predecessor IsNot Nothing AndAlso Hash(predecessor) = VarianceSymmetrySuccessorHash,
+                "Retain exact variance and symmetry predecessor")
+        Const lastMember As String = vbLf & "        Symmetry = 9" & vbLf
+        Const enumTail As String = lastMember & "    End Enum" & vbLf
+        Dim prior = Encoding.UTF8.GetString(predecessor)
+        Dim offset = prior.IndexOf(enumTail, StringComparison.Ordinal)
+        Require(offset >= 0 AndAlso offset = prior.LastIndexOf(enumTail, StringComparison.Ordinal), "Exact spreadsheet analysis enum boundary")
+        Dim successor = Encoding.UTF8.GetBytes(prior.Insert(offset + lastMember.Length, "        PairedTTest = 10" & vbLf))
+        Require(Hash(successor) = PairedTTestSuccessorHash, "Exact paired t-test enum-only successor")
+        Return successor
     End Function
     Friend Shared Function AppendVarianceSymmetryEnums(predecessor As Byte()) As Byte()
         Require(predecessor IsNot Nothing AndAlso Hash(predecessor) = OutlierSuccessorHash,

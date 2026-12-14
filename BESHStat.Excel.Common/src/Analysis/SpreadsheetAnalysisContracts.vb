@@ -21,6 +21,7 @@ Imports System.Collections.Generic
         UnivariateOutliers = 7
         HomogeneityOfVariance = 8
         Symmetry = 9
+        PairedTTest = 10
     End Enum
 
     ''' <summary>

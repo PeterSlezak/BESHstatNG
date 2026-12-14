@@ -65,6 +65,14 @@
                     {
                         <p role="status">@Text[data.Available ? "PlotGeometryAvailable" : "PlotGeometryUnavailable"]</p>
                         <p role="status">@data.Diagnostic</p>
+                        @if (data.PairedDifferences is { Available: true } paired)
+                        {
+                            var group = paired.Series.Groups[0];
+                            var summary = group.Aggregate;
+                            <p>@Text.Format("PairedBoxSummary", summary.LQuartile, summary.Median, summary.UQuartile,
+                                summary.LQuartile - group.LowerWhiskerLength, summary.UQuartile + group.UpperWhiskerLength,
+                                summary.SmallOutliers.Length + summary.LargeOutliers.Length)</p>
+                        }
                     }
                 </details>
             }

@@ -50,6 +50,7 @@ public sealed class OfficeStrings : IDisposable
         AnalysisIds.UnivariateOutliers => this["UnivariateOutliers"],
         AnalysisIds.HomogeneityOfVariance => this["HomogeneityOfVariance"],
         AnalysisIds.Symmetry => this["Symmetry"],
+        AnalysisIds.PairedTTest => this["PairedTTest"],
         _ => displayName
     };
     public string UnexpectedCellPolicyLabel(UnexpectedNumericCellPolicy policy) => this[policy switch {
@@ -75,6 +76,8 @@ public sealed class OfficeStrings : IDisposable
         "output.consent-stale" => "StaleConsent",
         "output.mutation-uncertain" => "Uncertain",
         "input.validation-failed" => "ValidationFailed",
+        "input.paired-alignment" => "PairedAlignment",
+        "input.paired-shape" => "PairedShape",
         "input.time-budget" => "Timeout",
         "output.writing" => "Writing",
         "output.cancellation-requested" => "CancelRequested",

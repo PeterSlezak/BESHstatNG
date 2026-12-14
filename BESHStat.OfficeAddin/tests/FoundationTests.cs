@@ -38,8 +38,8 @@ public sealed class FoundationTests
         Assert.IsTrue(result.CommonPassed);
         Assert.AreEqual(AnalysisCatalog.All.Count, result.DescriptorCount);
         Assert.AreEqual(AnalysisHandlerRegistry.All.Count, result.HandlerCount);
-        Assert.AreEqual(9, result.DescriptorCount);
-        Assert.AreEqual(18, result.HandlerCount);
+        Assert.AreEqual(10, result.DescriptorCount);
+        Assert.AreEqual(20, result.HandlerCount);
         Assert.AreEqual(2, AnalysisCatalog.All.Count(d => d.Id is "anova.oneway" or "nonparametric.kruskal-wallis"));
         Assert.AreEqual(4, AnalysisHandlerRegistry.All.Count(h => h.AnalysisId is "anova.oneway" or "nonparametric.kruskal-wallis"));
         Assert.AreEqual(1, AnalysisCatalog.All.Count(d => d.Id == "descriptive.statistics"));
@@ -47,6 +47,10 @@ public sealed class FoundationTests
         Assert.AreEqual(2, descriptive.Length);
         CollectionAssert.AreEquivalent(new[] { typeof(SpreadsheetRangeData), typeof(GroupedNumericData) }, descriptive.Select(h => h.InputType).ToArray());
         Assert.IsTrue(descriptive.All(h => h.OptionsType == typeof(DescriptiveStatisticsAnalysisOptions)));
+        var paired = AnalysisHandlerRegistry.All.Where(h => h.AnalysisId == AnalysisIds.PairedTTest).ToArray();
+        CollectionAssert.AreEquivalent(new[] { typeof(SpreadsheetPairedRangeInput), typeof(SpreadsheetPairedNumericInput) },
+            paired.Select(h => h.InputType).ToArray());
+        Assert.IsTrue(paired.All(h => h.OptionsType == typeof(PairedTTestAnalysisOptions)));
         Assert.AreEqual("probe.passed", result.Code);
     }
 

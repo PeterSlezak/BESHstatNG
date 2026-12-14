@@ -78,7 +78,7 @@ public sealed class OfficeCommandTests
         Assert.AreEqual(GeneratedMethodMetadata.All.Count+6,registry.All.Count);
         Assert.AreEqual(84,GeneratedRibbonCommands.All.Count);Assert.AreEqual(12,GeneratedRibbonCommands.All.Where(r=>r.CommandId.StartsWith("method.")).Select(r=>r.Category).Distinct().Count());
         var editors=registry.All.Where(c=>c.Capability==OfficeCommandCapability.MethodEditor).Select(c=>c.AnalysisId).Order().ToArray();
-        CollectionAssert.AreEqual(new[]{AnalysisIds.OneWayAnova,AnalysisIds.KruskalWallis,AnalysisIds.DescriptiveStatistics,AnalysisIds.UnpairedTTest,AnalysisIds.MannWhitney,AnalysisIds.NormalityTests,AnalysisIds.UnivariateOutliers,AnalysisIds.HomogeneityOfVariance,AnalysisIds.Symmetry}.Order().ToArray(),editors);
+        CollectionAssert.AreEqual(new[]{AnalysisIds.OneWayAnova,AnalysisIds.KruskalWallis,AnalysisIds.DescriptiveStatistics,AnalysisIds.UnpairedTTest,AnalysisIds.MannWhitney,AnalysisIds.NormalityTests,AnalysisIds.UnivariateOutliers,AnalysisIds.HomogeneityOfVariance,AnalysisIds.Symmetry,AnalysisIds.PairedTTest}.Order().ToArray(),editors);
         foreach(var m in GeneratedMethodMetadata.All){Assert.IsTrue(registry.TryGet("method."+m.Key,out var command));Assert.IsTrue(command!.Sources.Count>0);}
         foreach(var group in GeneratedRibbonCommands.All.GroupBy(s=>s.WindowsId))Assert.AreEqual(1,group.Count());
     }
@@ -141,6 +141,61 @@ public sealed class OfficeCommandTests
         Assert.IsTrue(ui.Has("id", "output-start"), $"Normality run did not prepare writable table output. Workbook reads: {workbook.Reads}");
         Assert.AreEqual(1, workbook.Reads);
         Assert.AreEqual(0, workbook.Writes);
+    }
+
+    [DataTestMethod]
+    [DataRow("en-US", "Paired t-test", "First measurement (A) range", "Second measurement (B) range")]
+    [DataRow("sk-SK", "Párový t-test", "Rozsah prvého merania (A)", "Rozsah druhého merania (B)")]
+    public async Task RenderedPairedCommandUsesOrderedReferenceControlsAndConsentedTables(
+        string locale, string heading, string first, string second)
+    {
+        var bridge = new Bridge();
+        var sources = PairedTTestWorkflowTests.WorkedPair();
+        var workbook = new AnalysisPilotTests.Workbook(sources[0]);
+        var host = PairedTTestWorkflowTests.HostFor(sources);
+        host.Occupancy = OutputOccupancy.Occupied;
+        var storage = new Storage { Saved = PreferenceSnapshot.Defaults().ToData(), SavedForceEnglish = false };
+        await using var services = AnalysisComponentTests.Services().AddSingleton<IOfficeCommandBridge>(bridge)
+            .AddSingleton<IOfficeWorkspaceBrowser>(new Browser(locale)).AddSingleton<IOfficePreferenceStorage>(storage)
+            .AddSingleton<BESHStat.OfficeAddin.Infrastructure.IOfficeHostReadiness>(new Ready())
+            .AddSingleton<IWorkbookAdapter>(workbook).AddSingleton<IPilotHost>(host).BuildServiceProvider();
+        await using var ui = new AnalysisComponentTests.EventRenderer(services);
+        await ui.Mount<App>();
+        await ui.InitializationSettled();
+        string? command = null;
+        await ui.Dispatcher.InvokeAsync(async () => command = await bridge.Dispatch!("method.PairedSingleSampleTTests"));
+        Assert.AreEqual("command.navigated", command);
+        Assert.AreEqual(AnalysisIds.PairedTTest, ui.Attribute("id", "analysis-method", "value"));
+        Assert.AreEqual(heading, ui.Attribute("id", "selected-analysis-title", "text"));
+        Assert.AreEqual(first, ui.Attribute("for", "paired-first-reference", "text"));
+        Assert.AreEqual(second, ui.Attribute("for", "paired-second-reference", "text"));
+        Assert.IsFalse(ui.Has("id", "group-arrangement"));
+        Assert.IsFalse(ui.Has("id", "analysis-alpha"));
+        Assert.AreEqual(true, ui.Attribute("id", "paired-descriptive", "checked"));
+        Assert.AreNotEqual(true, ui.Attribute("id", "paired-difference-box", "checked"));
+        StringAssert.Contains(services.GetRequiredService<OfficeHelp>().Method(AnalysisIds.PairedTTest).Url, "route=PairedSingleSampleTTests");
+        Assert.AreEqual(0, host.PairedReads);
+        await ui.Event("id", "paired-first-reference", "oninput", new ChangeEventArgs { Value = "Input!A20:A26" });
+        await ui.Event("id", "paired-second-reference", "oninput", new ChangeEventArgs { Value = "Input!K20:K26" });
+        await ui.ClickText("Validate input (optional)");
+        Assert.IsFalse(ui.Has("id", "output-start"));
+        await ui.Change("paired-difference-box", true);
+        await ui.ClickText("Run analysis");
+        Assert.IsTrue(ui.Has("id", "output-start"));
+        Assert.IsTrue(ui.Has("class", "plot-data"));
+        await ui.Event("id", "output-start", "oninput", new ChangeEventArgs { Value = "Input!M2" });
+        await ui.ClickText("Inspect output destination");
+        Assert.AreEqual(0, workbook.Writes);
+        await ui.ClickText("No, keep existing output");
+        Assert.AreEqual(false, workbook.Consent!.Approved);
+        await ui.ClickText("Write results");
+        await ui.ClickText("Yes, overwrite inspected output");
+        Assert.AreEqual(true, workbook.Consent!.Approved);
+        Assert.AreEqual(2, workbook.Writes);
+        Assert.AreEqual(2, host.PairedReads);
+        Assert.AreEqual(0, workbook.Reads);
+        var p = workbook.Plan!.Tables[0].Cells.Single(cell => cell.IsPValue);
+        Assert.AreEqual(.2673671682073266, p.Value.NumberValue!.Value, 2e-12);
     }
 
     [DataTestMethod]
@@ -307,7 +362,7 @@ public sealed class OfficeCommandTests
         Assert.AreEqual(12,controls.Count(c=>(string?)c.Attribute(xsi+"type")=="Menu"));Assert.IsFalse(xml.Descendants(ov+"Item").Any(i=>i.Descendants(ov+"Items").Any()));
         Assert.AreEqual(1,xml.Descendants(ov+"Runtime").Count());Assert.AreEqual("long",(string?)xml.Descendants(ov+"Runtime").Single().Attribute("lifetime"));Assert.IsFalse(xml.Descendants(ov+"TaskpaneID").Any());
         foreach(var source in GeneratedRibbonCommands.All){var control=controls.Single(c=>(string?)c.Attribute("id")==source.ManifestId);var enabled=control.Element(ov+"Enabled")!.Value=="true";
-            Assert.AreEqual(source.CommandId is "method.OneWayANOVA" or "method.KruskalWallisTest" or "method.DescriptiveStatistics" or "method.NormalityTests" or "method.UnivariateOutliers" or "method.HomogeneityOfVariance" or "method.Symmetry" or "about" or "help" or "options" or "diagnostics",enabled,source.ManifestId);}
+            Assert.AreEqual(source.CommandId is "method.OneWayANOVA" or "method.KruskalWallisTest" or "method.DescriptiveStatistics" or "method.NormalityTests" or "method.UnivariateOutliers" or "method.HomogeneityOfVariance" or "method.Symmetry" or "method.PairedSingleSampleTTests" or "about" or "help" or "options" or "diagnostics",enabled,source.ManifestId);}
         var resources=xml.Descendants().Where(e=>e.Parent?.Name.LocalName is "Images" or "Urls" or "ShortStrings" or "LongStrings").Select(e=>(string?)e.Attribute("id")).ToHashSet();
         foreach(var attr in xml.Descendants().Attributes("resid")){Assert.IsTrue(resources.Contains(attr.Value),attr.Value);Assert.IsTrue(attr.Value.Length<=32);}
         foreach(var str in xml.Descendants(bt+"String"))Assert.IsTrue(((string?)str.Attribute("DefaultValue"))!.Length<=(str.Parent!.Name.LocalName=="ShortStrings"?125:250));

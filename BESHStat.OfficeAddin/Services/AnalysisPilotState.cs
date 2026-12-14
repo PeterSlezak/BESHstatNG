@@ -5,7 +5,8 @@ namespace BESHStat.OfficeAddin.Services;
 public sealed record InputIssue(string Code, string Field, int SelectedRow, int SelectedColumn, int WorksheetRow, int WorksheetColumn,
     SpreadsheetValidationSeverity Severity = SpreadsheetValidationSeverity.Error);
 public sealed record InputPreview(int Rows, int Columns, int Numbers, int Blanks, int Text, int Booleans, int Errors,
-    IReadOnlyList<int> GroupCounts, IReadOnlyList<InputIssue> Issues, bool Valid);
+    IReadOnlyList<int> GroupCounts, IReadOnlyList<InputIssue> Issues, bool Valid, PairedInputPreview? Paired = null);
+public sealed record PairedInputPreview(int FirstRows, int SecondRows, int Candidates, int Admitted, int Excluded);
 public sealed record TablePreview(string Id, int Rows, int Columns);
 
 /// <summary>One component/operation owner. Common legacy data/results are private, never shared drafts.</summary>
@@ -35,6 +36,7 @@ public sealed class AnalysisPilotState : IAsyncDisposable
     private bool writing;
     private SpreadsheetRangeData? source;
     private GroupedNumericData? grouped;
+    private SpreadsheetPairedNumericInput? paired;
     private string? sourceToken, session;
     private long sourceRevision, sourcePreferenceRevision;
     private IReadOnlyList<InputIssue> skippedObservations = [];
@@ -82,6 +84,8 @@ public sealed class AnalysisPilotState : IAsyncDisposable
         "input.invalid-selection" => $"{InputRole ?? "Input range"}: select one contiguous range. In long format select one column for each role; multiple areas cannot be used.",
         "input.long-alignment" => $"{InputRole ?? "Group/category and numeric values ranges"}: use distinct single columns on the same worksheet with overlapping worksheet rows.",
         "input.long-header-alignment" => "Category and values must start on the same worksheet row for Required/Auto headers. Align the first rows or explicitly choose None for data without headers.",
+        "input.paired-shape" => "Choose one numeric measurement column for each paired role.",
+        "input.paired-alignment" => "Choose distinct columns on the same worksheet with overlapping worksheet rows.",
         "input.empty-columns" => "The selected columns contain no used values. Choose columns with data or type a bounded input range.",
         "input.range-count" => "Whole-column verification found too many separate formula areas. Type a smaller bounded input range.",
         "output.inspecting" => "Checking sources and destination. No cells have been changed.",
@@ -109,7 +113,8 @@ public sealed class AnalysisPilotState : IAsyncDisposable
         {
             IAnalysisDescriptor registered = null!;
             return AnalysisCatalog.TryGetById(descriptor.Id, ref registered) && ReferenceEquals(registered, descriptor)
-                && draft.IsValid && descriptor.OptionsType == draft.Snapshot().GetType() && descriptor.InputTypes.Contains(typeof(GroupedNumericData));
+                && draft.IsValid && descriptor.OptionsType == draft.Snapshot().GetType()
+                && descriptor.InputTypes.Contains(IsPairedTTest ? typeof(SpreadsheetPairedNumericInput) : typeof(GroupedNumericData));
         }
     }
     public bool CanRun => !disposed && preferenceSession?.Applying != true && !RequiresRecovery && !Picking && !Busy && Supported;
@@ -131,6 +136,9 @@ public sealed class AnalysisPilotState : IAsyncDisposable
     private RangeReferenceState[] References => [InputReference, CategoryReference, ValueReference, OutputReference];
     public bool IndependentSamples => (descriptor.Id == AnalysisIds.UnpairedTTest || IsMannWhitney) && Orientation == SpreadsheetGroupedOrientation.GroupsInColumns;
     public bool IsIndependentTTest => descriptor.Id == AnalysisIds.UnpairedTTest;
+    public bool IsPairedTTest => descriptor.Id == AnalysisIds.PairedTTest;
+    public RangeReferenceState FirstPairedReference => CategoryReference;
+    public RangeReferenceState SecondPairedReference => ValueReference;
     public bool IsMannWhitney => descriptor.Id == AnalysisIds.MannWhitney;
     public bool IsUnivariateOutliers => descriptor.Id == AnalysisIds.UnivariateOutliers;
     public bool IsVarianceOrSymmetry => descriptor.Id is AnalysisIds.HomogeneityOfVariance or AnalysisIds.Symmetry;
@@ -139,7 +147,7 @@ public sealed class AnalysisPilotState : IAsyncDisposable
         get { MannWhitneyApplicationResult? prepared = null;
             return result?.TypedDetail is { } detail && detail.TryGet(ref prepared) ? prepared!.HistogramPayload : null; }
     }
-    public string Interpretation => $"{Orientation}; headers: {Header}";
+    public string Interpretation => IsPairedTTest ? $"Paired worksheet rows; headers: {Header}" : $"{Orientation}; headers: {Header}";
     public event Action? Changed;
 
     public AnalysisPilotState(IAnalysisDescriptor descriptor, AnalysisOptionDraft draft, IWorkbookAdapter workbook, IPilotHost host,
@@ -220,6 +228,7 @@ public sealed class AnalysisPilotState : IAsyncDisposable
     }
     public void SetInterpretation(SpreadsheetGroupedOrientation orientation, SpreadsheetHeaderMode header)
     {
+        if (IsPairedTTest) orientation = SpreadsheetGroupedOrientation.GroupsInColumns;
         if (disposed || (Orientation == orientation && Header == header)) return;
         Orientation = orientation; Header = header; Invalidate();
     }
@@ -235,7 +244,7 @@ public sealed class AnalysisPilotState : IAsyncDisposable
         if (disposed) return;
         if (clearChoices) draft.InvalidateInput();
         foreach (var reference in References) reference.Stop();
-        generation++; pending?.Cancel(); source = null; grouped = null; sourceToken = session = null;
+        generation++; pending?.Cancel(); source = null; grouped = null; paired = null; sourceToken = session = null;
         result = null; document = null; Tables = []; ClearOutput(); Code = RequiresRecovery ? "output.mutation-uncertain" : "input.preview-stale";
         Preview = null; skippedObservations = []; ShowPreview = false; validationRequested = false; InputRole = null; InputNotices = [];
         QueueRetirement(); Changed?.Invoke();
@@ -299,7 +308,7 @@ public sealed class AnalysisPilotState : IAsyncDisposable
     }
     private static string Safe(string? code) => code is "workbook.ok" or "host.busy" or "user.cancelled" or "user.document-changed" or
         "office.unavailable" or "office.unsupported-api" or "input.range-cells" or "input.range-count" or "input.empty-columns" or "input.invalid-selection" or "input.time-budget" or
-        "input.estimated-bytes" or "input.total-cells" or "input.invalid-reference" or "range.capture-unavailable" or "output.rejected" or "output.mutation-uncertain" or "output.target-unwritable" or
+        "input.estimated-bytes" or "input.total-cells" or "input.invalid-reference" or "input.paired-alignment" or "range.capture-unavailable" or "output.rejected" or "output.mutation-uncertain" or "output.target-unwritable" or
         "output.target-merged" or "output.target-invalid" or "output.sheet-name-collision" or "output.sheet-name-adjusted" or "output.sheet-name-unavailable" or "output.consent-stale" ? code : "host.operation-failed";
 
     public Task AcquireAsync() => Operation(async (token, version) => {
@@ -319,10 +328,15 @@ public sealed class AnalysisPilotState : IAsyncDisposable
         await ReportAsync("diagnostic.stage.entered", "acquisition");
         if (!Accept(version, token)) return;
         if (RequiresRecovery) { Code = "output.mutation-uncertain"; return; }
-        source = null; grouped = null; sourceToken = session = null; result = null; document = null; Tables = []; ClearOutput();
+        source = null; grouped = null; paired = null; sourceToken = session = null; result = null; document = null; Tables = []; ClearOutput();
         Preview = null; skippedObservations = []; InputRole = null; InputNotices = [];
         draft.CaptureInput(null);
         if (Picking || !Supported || !Enum.IsDefined(Orientation) || !Enum.IsDefined(Header)) { Code = "analysis.invalid-request"; return; }
+        if (IsPairedTTest)
+        {
+            await AcquirePairedWithinOperationAsync(token, version);
+            return;
+        }
         var longFormat = Orientation == SpreadsheetGroupedOrientation.LongFormat;
         var cellPolicy = preferenceSession?.UnexpectedCells ?? UnexpectedNumericCellPolicy.Ignore;
         var acquisitionPreferenceRevision = preferenceSession?.Revision ?? 0;
@@ -391,12 +405,7 @@ public sealed class AnalysisPilotState : IAsyncDisposable
         InputNotices = InputNotices.Concat(parsed.Notices).ToArray();
         var primary = physical[0].Snapshot;
         InputRole = null;
-        if (OutputReference.Text.Length == 0)
-        {
-            var defaultOutput = SpreadsheetRangeReference.FromAddress("J1", primary.WorksheetName).QualifiedAddress;
-            if (Destination == SpreadsheetOutputDestination.CurrentWorksheet) StartCell = defaultOutput;
-            OutputReference.SetDefault(defaultOutput);
-        }
+        SetDefaultOutput(primary);
         var valid = parsed.Valid;
         skippedObservations = parsed.SkippedObservations;
         var issues = HasSkippedWarning ? parsed.Issues.Concat(skippedObservations).ToArray() : parsed.Issues;
@@ -431,6 +440,92 @@ public sealed class AnalysisPilotState : IAsyncDisposable
         if (!multiple) InputReference.FromSnapshot(primary, pin.SourceToken, resolvedInputs[0]?.OriginalReference);
     }
 
+    private void SetDefaultOutput(SpreadsheetRangeData primary)
+    {
+        if (OutputReference.Text.Length != 0) return;
+        var defaultOutput = SpreadsheetRangeReference.FromAddress("J1", primary.WorksheetName).QualifiedAddress;
+        if (Destination == SpreadsheetOutputDestination.CurrentWorksheet) StartCell = defaultOutput;
+        OutputReference.SetDefault(defaultOutput);
+    }
+
+    private async Task AcquirePairedWithinOperationAsync(CancellationToken token, long version)
+    {
+        if (host is not IPairedSourceHost pairedHost) { Code = "office.unsupported-api"; return; }
+        var roleNames = new[] { "First measurement", "Second measurement" };
+        var inputs = new[] { FirstPairedReference, SecondPairedReference };
+        var references = new SpreadsheetRangeReference[2];
+        var budget = new InputAcquisitionBudget(new InputSizeLimits(), token);
+        for (int role = 0; role < inputs.Length; role++)
+        {
+            InputRole = roleNames[role];
+            try { references[role] = RangeReferenceState.Parse(inputs[role].Text, false); }
+            catch (ArgumentException) { Code = "input.invalid-reference"; return; }
+            if (references[role].ColumnCount != 1) { Code = "input.paired-shape"; return; }
+            if (!RangeReferenceState.WholeColumns(references[role])) budget.AddRange(references[role].RowCount, 1);
+        }
+        if (!PairedSourceRead.Aligned(references[0], references[1])) { Code = "input.paired-alignment"; return; }
+        var cellPolicy = preferenceSession?.UnexpectedCells ?? UnexpectedNumericCellPolicy.Ignore;
+        var acquisitionPreferenceRevision = preferenceSession?.Revision ?? 0;
+        await host.InvalidateAsync();
+        if (!Accept(version, token)) return;
+        var resolved = new PairedSourceReference[2];
+        budget = new InputAcquisitionBudget(new InputSizeLimits(), token);
+        for (int role = 0; role < inputs.Length; role++)
+        {
+            InputRole = roleNames[role];
+            var reply = await inputs[role].ResolveAsync(token);
+            if (!Accept(version, token)) return;
+            if (reply?.Reference is not { } effective || string.IsNullOrEmpty(reply.Handle))
+            { Code = inputs[role].Code; return; }
+            if (effective.ColumnCount != 1) { Code = "input.paired-shape"; return; }
+            budget.AddRange(effective.RowCount, 1);
+            if (reply.OriginalReference is { } original && RangeReferenceState.WholeColumns(original))
+                InputNotices = InputNotices.Append(new("input.columns-narrowed", InputRole, effective.RowCount, 0)).ToArray();
+            resolved[role] = new(effective, reply.Handle);
+        }
+        if (!PairedSourceRead.Aligned(resolved[0].Reference, resolved[1].Reference))
+        { Code = "input.paired-alignment"; return; }
+        InputRole = null;
+        var read = await pairedHost.ReadPairedSourcesAsync(resolved, token);
+        if (!Accept(version, token)) return;
+        Code = Safe(read?.Code);
+        if (read?.Code != "workbook.ok") return;
+        var snapshots = PairedSourceRead.Decode(read, resolved);
+        var primary = snapshots[0];
+        var matchingFirst = snapshots.Max(s => s.StartRow);
+        var matchingLast = snapshots.Min(s => s.StartRow + s.RowCount - 1);
+        InputNotices = InputNotices.Concat(snapshots.Select((part, role) => {
+            var overhang = part.Rows.Where((_, row) => part.StartRow + row < matchingFirst || part.StartRow + row > matchingLast).ToArray();
+            return new InputNotice("input.paired-overhang", roleNames[role], overhang.Length,
+                overhang.Count(row => row[0].Kind != SpreadsheetCellKind.Blank));
+        }).Where(notice => notice.Count != 0)).ToArray();
+        SetStage(ExecutionStage.Validation);
+        await ReportAsync("diagnostic.stage.entered", "validation");
+        if (!Accept(version, token)) return;
+        IReadOnlyList<SpreadsheetValidationIssue> skipped = [];
+        var parsed = PairedTTestApplicationService.AdmitWithDiagnostics(new(snapshots[0], snapshots[1]), Header, cellPolicy, ref skipped, token);
+        static InputIssue Project(SpreadsheetValidationIssue issue) => new(issue.Code, issue.FieldPath,
+            issue.SelectedRow, issue.SelectedColumn, issue.WorksheetRow, issue.WorksheetColumn, issue.Severity);
+        skippedObservations = Array.AsReadOnly(skipped.Select(Project).ToArray());
+        var issues = parsed.Validation.Issues.Select(Project);
+        if (HasSkippedWarning) issues = issues.Concat(skippedObservations);
+        var cells = snapshots.SelectMany(part => part.Rows).Select(row => row[0]).ToArray();
+        int Count(SpreadsheetCellKind kind) => cells.Count(cell => cell.Kind == kind);
+        var admitted = parsed.Data;
+        var provenance = admitted?.Provenance;
+        Preview = new(snapshots.Sum(part => part.RowCount), 2, Count(SpreadsheetCellKind.Number), Count(SpreadsheetCellKind.Blank),
+            Count(SpreadsheetCellKind.Text), Count(SpreadsheetCellKind.Bool), Count(SpreadsheetCellKind.CellError), [], issues.ToArray(),
+            parsed.Success, new(primary.RowCount, snapshots[1].RowCount, provenance?.CandidateRowCount ?? 0,
+                admitted?.Count ?? 0, provenance?.ExcludedPairCount ?? 0));
+        if (!parsed.Success) { Code = "input.validation-failed"; await host.InvalidateAsync(); return; }
+        var check = await host.CheckSourceAsync(read.SourceToken!, token);
+        if (!Accept(version, token)) return;
+        if (check?.Code != "workbook.ok") { Invalidate(); Code = Safe(check?.Code); return; }
+        SetDefaultOutput(primary);
+        source = primary; paired = admitted; sourceToken = read.SourceToken; session = read.SessionIdentity;
+        sourceRevision = draft.Revision; sourcePreferenceRevision = acquisitionPreferenceRevision;
+    }
+
     public Task RunAsync() => Operation(async (token, version) => {
         if (diagnosticRun is not null) await diagnosticRun.EndAsync();
         preferences = preferenceSession?.Effective ?? preferences;
@@ -441,13 +536,16 @@ public sealed class AnalysisPilotState : IAsyncDisposable
         { Invalidate(); Code = "options.unpaired-direction"; return; }
         await AcquireWithinOperationAsync(token, version);
         if (!Accept(version, token)) return;
-        if (!Current || Preview?.Valid != true || grouped is null) { ShowPreview = true; return; }
+        SpreadsheetAnalysisInput? preparedInput = IsPairedTTest ? paired : grouped;
+        if (!Current || Preview?.Valid != true || preparedInput is null) { ShowPreview = true; return; }
         ClearOutput(); result = null; document = null; Tables = [];
         var check = await host.CheckSourceAsync(sourceToken!, token);
         if (!Accept(version, token)) return;
         if (check?.Code != "workbook.ok") { Invalidate(); Code = Safe(check?.Code); return; }
         if (draft.ValidateInput() is { } optionError) { Code = optionError; return; }
-        var options = draft.SnapshotForInput(Orientation, Header);
+        var options = draft is PairedTTestOptionDraft pairedDraft
+            ? pairedDraft.SnapshotForPairedInput(Header, preferenceSession?.UnexpectedCells ?? UnexpectedNumericCellPolicy.Ignore)
+            : draft.SnapshotForInput(Orientation, Header);
         runAlpha = options switch {
             OneWayAnovaAnalysisOptions a => a.Alpha,
             KruskalWallisAnalysisOptions k => k.Alpha,
@@ -463,7 +561,7 @@ public sealed class AnalysisPilotState : IAsyncDisposable
         await ReportAsync("diagnostic.stage.entered", "analysis");
         await Task.Yield(); // Render busy before synchronous Common computation, without claiming interruptibility.
         if (!Accept(version, token)) return;
-        var computed = SharedAnalysisApplicationService.RunDocument(descriptor.Id, grouped, options, token);
+        var computed = SharedAnalysisApplicationService.RunDocument(descriptor.Id, preparedInput, options, token);
         if (!Accept(version, token)) return;
         if (draft.RequiresObservationBinding)
         {
@@ -601,7 +699,7 @@ public sealed class AnalysisPilotState : IAsyncDisposable
                 var current = await host.CheckSourceAsync(sourceToken!, token);
                 retainSource = !disposed && generation == version && !token.IsCancellationRequested && current?.Code == "workbook.ok";
             } catch (Exception) { /* The observed write outcome is retained; source continuity is unavailable. */ }
-        if (!retainSource) { source = null; grouped = null; sourceToken = session = null; }
+        if (!retainSource) { source = null; grouped = null; paired = null; sourceToken = session = null; }
         var notice = SheetNameNotice is { } n ? n with { Created = written.State == OutputWriteState.Completed } : null;
         var resolvedName = ResolvedWorksheetName;
         ClearOutput(); SheetNameNotice = notice; ResolvedWorksheetName = resolvedName;
@@ -617,6 +715,6 @@ public sealed class AnalysisPilotState : IAsyncDisposable
         QueueRetirement(); // Retire immediately, before asynchronous picker disposal can yield to a new owner.
         if (diagnosticRun is not null) await diagnosticRun.EndAsync();
         foreach (var reference in References) await reference.DisposeAsync();
-        await retirement; source = null; grouped = null; result = null; document = null; ClearOutput(); lifetime.Dispose();
+        await retirement; source = null; grouped = null; paired = null; result = null; document = null; ClearOutput(); lifetime.Dispose();
     }
 }

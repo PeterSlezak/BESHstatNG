@@ -196,9 +196,7 @@ Imports BESHStatNG.Core.nonparametric
         End Function
 
         Public Shared Function BuildPairedTTables(mat(,) As Double, names() As String) As List(Of ResultTable)
-            Dim mdl As New Global.BESHStatNG.Core.parametric.PairedTtest(mat, names)
-            mdl.compute()
-            Return mdl.wrapResults()
+            Return PairedTTestApplicationService.ComputePaired(mat, names).wrapResults()
         End Function
 
         Public Shared Function ComputeMannWhitney(first() As Double, second() As Double) As TestResult

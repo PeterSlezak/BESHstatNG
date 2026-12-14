@@ -11,6 +11,7 @@ Imports System.Threading
 Imports BESHStatNG
 Imports BESHStatNG.AppInfrastructure
 Imports BESHStatNG.Core
+Imports BESHStatNG.Core.AppInfrastructure
 Imports BESHStatNG.Core.Multivariate
 Imports BESHStatNG.Excel.Common
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
@@ -52,6 +53,8 @@ Public Class CorrespondenceDestinationTests
         Friend ReadOnly NormalityValues As New List(Of Object(,))
         Friend ReadOnly PreflightCells As New List(Of Tuple(Of String, Integer, Integer))
         Friend ReadOnly NativeFormats As New List(Of Tuple(Of String, Integer, Integer, String))
+        Friend ReadOnly PairedReportAnchors As New List(Of Double)
+        Friend ReadOnly PairedChartTops As New List(Of Double)
         Friend ReadOnly ProbeNormality As Boolean
         Friend ChartKind As String = "box"
         Friend Fault As String
@@ -72,6 +75,48 @@ Public Class CorrespondenceDestinationTests
             AddedSheet = Native(Of InteropExcel.Worksheet)("added-sheet")
             NewBookSheet = Native(Of InteropExcel.Worksheet)("new-book-sheet")
         End Sub
+
+        Friend Function PairedOperations(sourceContext As Object, address As String,
+                                         outputContext As Object) As OptionalChartCaptureOperations
+            Dim source = DirectCast(sourceContext, InteropExcel.Worksheet)
+            Assert.AreSame(SourceSheet, source)
+            Dim anchor As InteropExcel.Range = Nothing
+            Dim sourceSnapshot As Func(Of DocumentLifecycleSnapshot) =
+                Function() New DocumentLifecycleSnapshot(SourceBook.Name, source.Name, source.Name)
+            Return New OptionalChartCaptureOperations With {
+                .CreateLifecycle = Function(outputOnly) New WindowsDocumentLifecycle(),
+                .CaptureSources = Sub(lifecycle, leases, unused)
+                                      leases.Add(lifecycle.Watch(sourceSnapshot))
+                                  End Sub,
+                .SourceWorkbook = Function() source.Parent,
+                .ReadOutputAddress = Function() address,
+                .ResolveOutput = Function(selected)
+                                     Assert.AreSame(OutputBook, outputContext)
+                                     Dim sheet = WorksheetFromRefAdress(selected, DirectCast(outputContext, InteropExcel.Workbook))
+                                     anchor = sheet.Range(selected)
+                                     Return Tuple.Create(CObj(sheet.Parent), CObj(sheet))
+                                 End Function,
+                .ObserveDestination = Function(book, sheet)
+                                          Dim workbookName = DirectCast(book, InteropExcel.Workbook).Name
+                                          Dim sheetName = If(sheet Is Nothing, Nothing, DirectCast(sheet, InteropExcel.Worksheet).Name)
+                                          Return New DocumentLifecycleSnapshot(workbookName, sheetName, sheetName)
+                                      End Function,
+                .AttachInputEvents = Sub(guard) guard.AttachDetach(Sub() Return),
+                .NewWorkbookWriter = Function()
+                                         Dim book = Application.Workbooks.Add()
+                                         Return New ExcelDnaResultWriter(1, 1) With {.wb = book, .ws = DirectCast(book.Worksheets.Item(1), InteropExcel.Worksheet)}
+                                     End Function,
+                .NewWorksheetWriter = Function(book)
+                                          Dim selected = DirectCast(book, InteropExcel.Workbook)
+                                          Return New ExcelDnaResultWriter(1, 1) With {.wb = selected, .ws = DirectCast(selected.Worksheets.Add(), InteropExcel.Worksheet)}
+                                      End Function,
+                .RangeWriter = Function(book, sheet, selected)
+                                   Return New ExcelDnaResultWriter(anchor.Row, anchor.Column) With {
+                                       .wb = DirectCast(book, InteropExcel.Workbook), .ws = DirectCast(sheet, InteropExcel.Worksheet)}
+                               End Function,
+                .WriterTarget = Function(writer) Tuple.Create(CObj(writer.wb), CObj(writer.ws))
+            }
+        End Function
 
         Private Function Native(Of T As Class)(identity As String) As T
             Return DirectCast(Proxy(GetType(T), identity), T)
@@ -164,6 +209,18 @@ Public Class CorrespondenceDestinationTests
                         Return Done(Proxy(GetType(InteropExcel.Range), identity & "|block",
                                           New RecordedRange(first.Row, first.Column, last.Row - first.Row + 1, last.Column - first.Column + 1)))
                     End If
+                    If ChartKind = "paired" Then
+                        Dim address = SpreadsheetRangeAddress.Parse(CStr(message.Args(0)))
+                        If identity = "output-sheet" Then
+                            Assert.AreEqual("J2:J2", address.Address)
+                            OutputRangeReads += 1
+                            NormalityEvents.Add("resolve|Output.xlsx/output-sheet|J2")
+                        Else
+                            Assert.AreEqual("source-sheet", identity)
+                        End If
+                        Return Done(Proxy(GetType(InteropExcel.Range), identity & "|selection",
+                                          New RecordedRange(address.StartRow, address.StartColumn, address.RowCount, address.ColumnCount)))
+                    End If
                     Assert.AreEqual("output-sheet", identity)
                     OutputRangeReads += 1
                     If ProbeNormality Then
@@ -177,8 +234,27 @@ Public Class CorrespondenceDestinationTests
                 If name = "get_Shapes" Then Return Done(Proxy(GetType(InteropExcel.Shapes), identity & "-shapes"))
             End If
             If kind Is GetType(InteropExcel.Shapes) AndAlso name = "AddChart" Then
-                Dim commands As New LegacyInteropChartCommandTests.NativeCommands With {.FailAlternativeText = Fault = "chart"}
+                If ChartKind = "paired" AndAlso Fault = "allocate" Then
+                    NormalityEvents.Add("allocation-fault")
+                    Throw New InvalidOperationException("managed paired chart allocation fault")
+                End If
+                Dim commands As New LegacyInteropChartCommandTests.NativeCommands With {.FailAlternativeText = Fault = "chart" OrElse
+                    (ChartKind = "paired" AndAlso Fault = "cleanup")}
                 If ProbeNormality Then NormalityEvents.Add(ChartKind & "|" & Book(identity).Name & "/" & identity.Replace("-shapes", ""))
+                If ChartKind = "paired" Then
+                    commands.ObserveCommand = Sub(nativeKind, callInfo)
+                        If nativeKind IsNot GetType(InteropExcel.Shape) Then Return
+                        Dim command = DirectCast(callInfo.MethodBase, MethodInfo).Name
+                        If command = "set_Top" Then
+                            PairedChartTops.Add(CDbl(callInfo.Args(0)))
+                            NormalityEvents.Add("paired-position|" & PairedChartTops.Last().ToString(CultureInfo.InvariantCulture))
+                            If Fault = "move" AndAlso PairedChartTops.Count = 2 Then Throw New InvalidOperationException("managed paired move fault")
+                        ElseIf command = "Delete" Then
+                            NormalityEvents.Add("paired-delete")
+                            If Fault = "cleanup" Then Throw New InvalidOperationException("managed paired cleanup fault")
+                        End If
+                    End Sub
+                End If
                 Charts(identity).Add(commands)
                 Return Done(commands.Native(Of InteropExcel.Shape)())
             End If
@@ -199,6 +275,14 @@ Public Class CorrespondenceDestinationTests
             Select Case name
                 Case "get_Row" : Return Done(rectangle.Row)
                 Case "get_Column" : Return Done(rectangle.Column)
+                Case "get_Left"
+                    If ChartKind = "paired" Then Return Done(CDbl(rectangle.Column * 54))
+                Case "get_Top"
+                    If ChartKind = "paired" Then
+                        Dim top = CDbl(rectangle.Row * 16)
+                        If NormalityValues.Count > 0 Then PairedReportAnchors.Add(top)
+                        Return Done(top)
+                    End If
                 Case "set_NumberFormat"
                     If rectangle.Rows = 1 AndAlso rectangle.Columns = 1 Then NativeFormats.Add(
                         Tuple.Create(identity.Split("|"c)(0), rectangle.Row, rectangle.Column,
@@ -283,6 +367,149 @@ Public Class CorrespondenceDestinationTests
         Next
         Return values.Select(Function(value) BitConverter.DoubleToInt64Bits(value)).ToArray()
     End Function
+
+    Private NotInheritable Class PairedDestinationReader
+        Implements IGroupedRangeReader
+        Friend ReadOnly Grid As New DunnettInputFollowupTests.GridReader
+        Friend ReadOnly Joins As New List(Of String)
+        Public ReadOnly Property WorkbookName As String Implements IGroupedRangeReader.WorkbookName
+            Get
+                Return "Source.xlsx"
+            End Get
+        End Property
+        Public Function Read(address As String, characterColumn As Integer) As DataObj Implements IGroupedRangeReader.Read
+            Joins.Add(address)
+            Return Grid.Read(address, characterColumn)
+        End Function
+    End Class
+
+    Private NotInheritable Class RecordedFormErrors
+        Implements IErrorReporter
+        Friend ReadOnly Faults As New List(Of Exception)
+        Public Sub LogAndThrow(err As Exception, Optional bThrow As Boolean = True, Optional bShowMsg As Boolean = False,
+                               Optional context As String = Nothing) Implements IErrorReporter.LogAndThrow
+            Faults.Add(err)
+        End Sub
+    End Class
+
+    <DataTestMethod>
+    <DataRow("range", False, False, "")>
+    <DataRow("range", True, False, "")>
+    <DataRow("range", False, True, "")>
+    <DataRow("range", True, True, "approved")>
+    <DataRow("worksheet", True, True, "")>
+    <DataRow("workbook", False, True, "")>
+    <DataRow("range", True, True, "declined")>
+    <DataRow("range", False, True, "allocate")>
+    <DataRow("range", True, True, "chart")>
+    <DataRow("range", False, True, "move")>
+    <DataRow("range", False, True, "cleanup")>
+    <DataRow("range", True, True, "table")>
+    <DataRow("range", False, True, "preflight")>
+    Public Sub ActualPairedFormDispatchRetainsJoinedRowsAndChartFirstOutput(mode As String, descriptive As Boolean,
+                                                                            chart As Boolean, fault As String)
+        OnSta(Sub()
+                  Dim world As New DestinationWorld(True) With {.ChartKind = "paired", .Fault = fault}
+                  Dim reader As New PairedDestinationReader
+                  reader.Grid.Put(20, 1, "Before") : reader.Grid.Put(20, 11, "After")
+                  Dim first As Object() = {10.0, 20.0, Nothing, 40.0, 50.0, 60.0}
+                  Dim second As Object() = {7.0, Nothing, 32.0, 42.0, 45.0, 58.0}
+                  For i = 0 To first.Length - 1
+                      reader.Grid.Put(21 + i, 1, first(i)) : reader.Grid.Put(21 + i, 11, second(i))
+                  Next
+                  Dim previousApp = AppGlobals.app, previousErrors = CoreServices.Errors
+                  Dim errors As New RecordedFormErrors, notices As New List(Of Exception)
+                  Dim occupied = fault = "approved" OrElse fault = "declined"
+                  Dim consentCount = 0
+                  Try
+                      Assert.IsNull(previousApp, "No live Excel is permitted for this recording.")
+                      CoreServices.Errors = errors
+                      'The form begins detached, as in the managed refedit tests. Install the
+                      'recorder only after binding the two explicit selected owners below.
+                      Using form As New UiTwoInputRefedits("Paired T-test", CInt(HelpTopic.PairedSingleSampleTTests))
+                          Assert.IsTrue(form.ckDescriptiveStatistics.Checked)
+                          Assert.IsFalse(form.ckPairedDifferenceBoxPlot.Checked)
+                          form.ckDescriptiveStatistics.Checked = descriptive
+                          form.ckPairedDifferenceBoxPlot.Checked = chart
+                          form.optOutputRange.Checked = mode = "range"
+                          form.optWorksheet.Checked = mode = "worksheet"
+                          form.optWorkbook.Checked = mode = "workbook"
+                          form.PairedRangeReader = reader
+                          form.PairedChartOperationsFactory = AddressOf world.PairedOperations
+                          BindRefEdit(form.RefEdit1, world.SourceBook, world.SourceSheet, "A20:A26")
+                          BindRefEdit(form.RefEdit2, world.SourceBook, world.SourceSheet, "K20:K26")
+                          If mode = "range" Then BindOutput(form.RefEditOutput, world, "J2")
+                          form.PairedOverwriteConfirmation = Function()
+                                                                consentCount += 1
+                                                                world.NormalityEvents.Add("consent|" & fault)
+                                                                Return fault = "approved"
+                                                            End Function
+                          form.PairedChartNotice = Sub(exception)
+                                                      notices.Add(exception)
+                                                      world.NormalityEvents.Add("chart-only-warning")
+                                                  End Sub
+                          AppGlobals.app = world.Application
+                          Dim handler = GetType(UiTwoInputRefedits).GetMethod("btCompute_Click", BindingFlags.NonPublic Or BindingFlags.Instance)
+                          handler.Invoke(form, {form, System.EventArgs.Empty})
+                      End Using
+                  Finally
+                      AppGlobals.app = previousApp
+                      CoreServices.Errors = previousErrors
+                  End Try
+                  Console.WriteLine(String.Join(Environment.NewLine, world.NormalityEvents))
+                  Console.WriteLine(String.Join(Environment.NewLine, errors.Faults.Select(Function(err) err.ToString())))
+                  Assert.AreEqual(0, world.ActiveOwnerReads, String.Join("|", world.Events))
+                  If fault = "table" OrElse fault = "preflight" Then
+                      Assert.AreEqual(1, errors.Faults.Count)
+                      StringAssert.Contains(errors.Faults(0).Message, "controlled")
+                  Else
+                      Assert.AreEqual(0, errors.Faults.Count, String.Join(Environment.NewLine, errors.Faults.Select(Function(err) err.Message)))
+                  End If
+                  Assert.AreEqual(1, reader.Joins.Count)
+                  StringAssert.Contains(reader.Joins(0), "A20:A26")
+                  StringAssert.Contains(reader.Joins(0), "K20:K26")
+                  Assert.AreEqual(2, reader.Grid.Reads.Count)
+                  Assert.AreEqual(If(occupied, 1, 0), consentCount)
+                  Assert.AreEqual(If(mode = "worksheet", 1, 0), world.WorksheetAdds)
+                  Assert.AreEqual(If(mode = "workbook", 1, 0), world.WorkbookAdds)
+                  Dim startRow = If(mode = "range", 2, 1), startColumn = If(mode = "range", 10, 1)
+                  Dim destination = If(mode = "range", "output-sheet", If(mode = "worksheet", "added-sheet", "new-book-sheet"))
+                  Assert.AreEqual(Tuple.Create(destination, startRow, startColumn), world.PreflightCells.First())
+                  Dim wrote = fault <> "declined" AndAlso fault <> "table" AndAlso fault <> "preflight"
+                  Assert.AreEqual(If(wrote, If(descriptive, 2, 1), 0), world.NormalityValues.Count)
+                  If wrote Then
+                      Dim report = world.NormalityValues(0)
+                      Assert.AreEqual(4, report(1, 1))
+                      Assert.AreEqual(2.0R, CDbl(report(2, 1)), 0.000000000001R)
+                      Assert.AreEqual(1.3587324409735149R, CDbl(report(6, 1)), 0.000000000001R)
+                      Assert.AreEqual(0.2673671682073266R, CDbl(report(7, 1)), 0.000000000001R)
+                      Dim format = ExcelDnaResultWriter.ResolvePValueNumberFormat(Nothing, AppGlobals.PValuePresentation)
+                      Assert.IsTrue(world.NativeFormats.Contains(Tuple.Create(destination, startRow + 7, startColumn + 1, format)))
+                  End If
+                  Dim allocated = chart AndAlso fault <> "declined" AndAlso fault <> "preflight" AndAlso fault <> "allocate"
+                  Dim charts = world.OutputCharts.Concat(world.SourceCharts).Concat(world.NewBookCharts).ToArray()
+                  Assert.AreEqual(If(allocated, 1, 0), charts.Length)
+                  If allocated Then
+                      Dim firstChart = world.NormalityEvents.FindIndex(Function(item) item.StartsWith("paired|", StringComparison.Ordinal))
+                      Dim firstTable = world.NormalityEvents.FindIndex(Function(item) item.StartsWith("table|", StringComparison.Ordinal))
+                      Assert.IsTrue(firstChart >= 0 AndAlso firstTable > firstChart, String.Join("|", world.NormalityEvents))
+                      If fault = "" OrElse fault = "approved" OrElse fault = "move" Then
+                          Assert.AreEqual(2, world.PairedChartTops.Count)
+                          Assert.AreEqual(world.PairedReportAnchors.Last() + 24.0R, world.PairedChartTops.Last())
+                      End If
+                      Assert.AreEqual(If(fault = "chart" OrElse fault = "move" OrElse fault = "table", 1, 0), charts(0).Deletes)
+                      If fault = "cleanup" Then Assert.IsTrue(world.NormalityEvents.Contains("paired-delete"))
+                  End If
+                  Assert.AreEqual(If({"allocate", "chart", "move", "cleanup"}.Contains(fault), 1, 0), notices.Count)
+                  If fault = "cleanup" Then StringAssert.Contains(WindowsPairedPlotOutput.DiagnosticDetails(notices(0)), "cleanup is incomplete")
+                  DunnettInputFollowupTests.Capture("paired-form-" & mode & "-" & descriptive & "-" & chart & "-" & If(fault = "", "accepted", fault),
+                      New System.Xml.Linq.XElement("paired-form", world.NormalityEvents.Select(Function(item) New System.Xml.Linq.XElement("native-effect", item)),
+                          reader.Grid.Reads.Select(Function(item) New System.Xml.Linq.XElement("input-read", item)),
+                          world.NormalityValues.Select(Function(values) New System.Xml.Linq.XElement("table",
+                              values.Cast(Of Object)().Select(Function(value) New System.Xml.Linq.XElement("cell",
+                                  If(value Is Nothing, Nothing, New System.Xml.Linq.XAttribute("type", value.GetType().FullName)), value))))))
+              End Sub)
+    End Sub
 
     <DataTestMethod>
     <DataRow("range", True, True, "")>

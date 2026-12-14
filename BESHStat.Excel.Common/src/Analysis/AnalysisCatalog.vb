@@ -200,7 +200,19 @@ Imports System.Collections.Generic
                     GetType(SymmetryAnalysisOptions), Function() CType(New SymmetryAnalysisOptions(), SpreadsheetAnalysisOptions),
                     AnalysisOutputKinds.Tables Or AnalysisOutputKinds.TypedDetail Or AnalysisOutputKinds.ChartDocument,
                     AnalysisAvailability.ImplementedInCommon, AnalysisExecutionCost.Moderate, Array.Empty(Of String)(),
-                    SpreadsheetAnalysisKind.Symmetry)
+                    SpreadsheetAnalysisKind.Symmetry),
+                New AnalysisDescriptor(
+                    AnalysisIds.PairedTTest,
+                    GeneratedMethodMetadata.GetByAnalysisId(AnalysisIds.PairedTTest).DisplayName,
+                    GeneratedMethodMetadata.GetByAnalysisId(AnalysisIds.PairedTTest).Category,
+                    GeneratedMethodMetadata.GetByAnalysisId(AnalysisIds.PairedTTest).Description,
+                    GeneratedMethodMetadata.GetByAnalysisId(AnalysisIds.PairedTTest).HelpUrl,
+                    1, "paired-numeric.physical-columns.v1", "parametric.paired-t-test.options.v1",
+                    New Type() {GetType(SpreadsheetPairedRangeInput), GetType(SpreadsheetPairedNumericInput)},
+                    GetType(PairedTTestAnalysisOptions), Function() CType(New PairedTTestAnalysisOptions(), SpreadsheetAnalysisOptions),
+                    AnalysisOutputKinds.Tables Or AnalysisOutputKinds.TypedDetail Or AnalysisOutputKinds.ChartDocument,
+                    AnalysisAvailability.ImplementedInCommon, AnalysisExecutionCost.Low, Array.Empty(Of String)(),
+                    SpreadsheetAnalysisKind.PairedTTest)
             }
             ValidateDescriptors(entries)
             Return Array.AsReadOnly(entries)

@@ -265,4 +265,14 @@
   <data name="NormalitySd" xml:space="preserve"><value>Reference standard deviation</value></data>
   <data name="NormalityAlpha" xml:space="preserve"><value>Significance level (alpha)</value></data>
   <data name="NormalityInvalid" xml:space="preserve"><value>Enter alpha between 0 and 1 and valid settings for the selected normal reference.</value></data>
+  <data name="PairedTTest" xml:space="preserve"><value>Paired t-test</value></data>
+  <data name="PairedFirst" xml:space="preserve"><value>First measurement (A) range</value></data>
+  <data name="PairedSecond" xml:space="preserve"><value>Second measurement (B) range</value></data>
+  <data name="PairedInputHint" xml:space="preserve"><value>Measurements pair by worksheet row. The two-sided test uses A minus B. A row is excluded if either measurement is missing or not admitted.</value></data>
+  <data name="PairedDifferenceBox" xml:space="preserve"><value>Box and Whiskers Plot of Differences</value></data>
+  <data name="PairedShape" xml:space="preserve"><value>Choose one measurement column for each paired input.</value></data>
+  <data name="PairedAlignment" xml:space="preserve"><value>Choose distinct columns on the same worksheet with overlapping rows.</value></data>
+  <data name="PairedRawInputSummary" xml:space="preserve"><value>First selection: {0} rows. Second selection: {1} rows.</value></data>
+  <data name="PairedInputSummary" xml:space="preserve"><value>Matching rows after headers: {0}. Complete pairs: {1}. Excluded pairs: {2}.</value></data>
+  <data name="PairedBoxSummary" xml:space="preserve"><value>Q1 {0:G10}, median {1:G10}, Q3 {2:G10}. Whiskers {3:G10} and {4:G10}. Outliers: {5}. Zero is a reference line.</value></data>
 </root>

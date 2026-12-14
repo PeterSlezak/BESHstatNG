@@ -179,7 +179,8 @@ Imports System.Globalization
             Me.New(artifacts, Nothing)
         End Sub
 
-        Friend Sub New(artifacts As IEnumerable(Of OutputArtifact), outlierWitness As PortableOutputCodec.OutlierWitness)
+        Friend Sub New(artifacts As IEnumerable(Of OutputArtifact), outlierWitness As PortableOutputCodec.OutlierWitness,
+                       Optional pairedWitness As PortableOutputCodec.PairedTTestWitness = Nothing)
             If artifacts Is Nothing Then Throw New ArgumentNullException(NameOf(artifacts))
             Dim items As New List(Of OutputArtifact)()
             Dim ids As New HashSet(Of String)(StringComparer.Ordinal)
@@ -190,9 +191,11 @@ Imports System.Globalization
             Next
             _artifacts = items.AsReadOnly()
             Me.OutlierWitness = outlierWitness
+            Me.PairedWitness = pairedWitness
         End Sub
 
         Friend ReadOnly Property OutlierWitness As PortableOutputCodec.OutlierWitness
+        Friend ReadOnly Property PairedWitness As PortableOutputCodec.PairedTTestWitness
 
         Public ReadOnly Property Artifacts As IReadOnlyList(Of OutputArtifact)
             Get
@@ -235,9 +238,13 @@ Imports System.Globalization
         Private Shared Function CreateFromAnalysis(source As AnalysisResultDocument, includePreparedPlots As Boolean,
                                                    trailingArtifacts As IEnumerable(Of OutputArtifact)) As OutputDocument
             If source Is Nothing Then Throw New ArgumentNullException(NameOf(source))
+            Dim paired As PairedTTestAnalysisResult = Nothing
+            If source.TypedDetail IsNot Nothing Then source.TypedDetail.TryGet(paired)
             Dim items As New List(Of OutputArtifact)()
             For Each table As AnalysisTableArtifact In source.Tables
-                items.Add(New OutputTableArtifact("table-" & table.Index.ToString(CultureInfo.InvariantCulture), table.Model))
+                Dim id = If(paired IsNot Nothing AndAlso table.Index = 0, PortableOutputCodec.PairedTableId,
+                            "table-" & table.Index.ToString(CultureInfo.InvariantCulture))
+                items.Add(New OutputTableArtifact(id, table.Model))
             Next
             Dim index As Integer = 0
             For Each warning As AnalysisWarning In source.Warnings
@@ -279,12 +286,19 @@ Imports System.Globalization
                 ElseIf source.TypedDetail.TryGet(varianceOrSymmetry) Then
                     items.AddRange(varianceOrSymmetry.PlotArtifacts)
                     verifySymmetry = TypeOf varianceOrSymmetry.Options Is SymmetryAnalysisOptions
+                ElseIf paired IsNot Nothing Then
+                    items.AddRange(paired.PlotArtifacts)
                 End If
             End If
             If trailingArtifacts IsNot Nothing Then items.AddRange(trailingArtifacts)
-            Dim document As New OutputDocument(items, outlierWitness)
+            Dim pairedWitness = If(paired Is Nothing, Nothing, PortableOutputCodec.CapturePairedTTestWitness(paired))
+            Dim document As New OutputDocument(items, outlierWitness, pairedWitness)
             If outlierWitness IsNot Nothing Then PortableOutputCodec.ValidateOutlierAnnotations(document)
             If verifySymmetry Then PortableOutputCodec.ValidateSymmetryOutput(document)
+            If pairedWitness IsNot Nothing Then
+                PortableOutputCodec.ValidatePairedTTestOutput(document)
+                Return GroupedPlotTransportPolicy.Project(document)
+            End If
             If items.Exists(Function(a) TypeOf a Is OutputPlotArtifact AndAlso DirectCast(a, OutputPlotArtifact).Data IsNot Nothing) AndAlso
                source.TypedDetail IsNot Nothing Then
                 Dim anova As OneWayAnovaApplicationResult = Nothing, kw As KruskalWallisApplicationResult = Nothing

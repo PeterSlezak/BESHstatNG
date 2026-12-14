@@ -2,7 +2,13 @@
 
 **Revision 2.34 · 13 December 2026 · Current progress update and new planned 07.11 — R-compatible Cox proportional hazards assumption tests.**
 
-## Current status — 14 December 2026, following 05.10 acceptance
+## Current status — 14 December 2026, following 05.11 acceptance
+
+The owner accepted 05.11, including D1–D5 and the documentation packaging correction. Main `aeb97309d5936128f939a8704e8d2e8880a5f34b` contains the exact accepted tree `085095c8fec93d392c367a08cdd486c75967343b`. The accepted Debug census is 30,328 executions, with 30,315 passes and 13 retained Common failures. Accepted progress is **11/31 (35.5%) in Phase 05** and **137/240 (57.1%) overall**.
+
+The owner authorized **05.12 — Paired tests as a distinct workflow** with dependency 05.03 and verification of pairwise missing observations and paired t-test fixtures. Phase 04A remains closed by the owner, and 07.11 remains planned.
+
+## Earlier status — 14 December 2026, following 05.10 acceptance
 
 The owner accepted 05.10, including the conventional Rosner and annotation consistency correction. Main `f90e22b4629b59b446cd1bece88b325ab303326c` contains the exact accepted tree `e77070994c56eba04b81d642d45d0d43858480e7`. The accepted Debug census is 30,264 executions, with 30,251 passes and 13 retained Common failures. Accepted progress is **10/31 (32.3%) in Phase 05** and **136/240 (56.7%) overall**.
 
@@ -543,7 +549,7 @@ Acceptance: independently reviewed semantic coverage matrix, no lost unapproved 
 
 | Phase | Batches | Status and purpose |
 |---|---:|---|
-| 05 | 31 | 10 owner-accepted and integrated; 05.11 authorized for implementation |
+| 05 | 31 | 11 owner-accepted and integrated; 05.12 authorized for implementation |
 | 06 | 11 | Regression and advanced categorical models |
 | 07 | 11 | Survival, clustered and mixed models; add planned 07.11 R-compatible Cox PH assumption tests |
 | 08 | 7 | Multivariate analysis |
@@ -552,7 +558,7 @@ Acceptance: independently reviewed semantic coverage matrix, no lost unapproved 
 | 11 | 19 | Cross-platform Excel custom functions |
 | 12 | 6 | Office product deployment and version lifecycle |
 | 13 | 6 | Cross-platform verification and release hardening |
-| **Total** | **112** | 10 owner-accepted; 102 future/unaccepted; 07.11 planned only |
+| **Total** | **112** | 11 owner-accepted; 101 future/unaccepted; 07.11 planned only |
 
 Use the synchronized detailed roadmap to reconcile reusable work already done in 04A rather than duplicate it. Do not jump into Office workflows or declare Mac/Online release based on Windows source migration. LibreOffice remains a future feasibility consideration only.
 
@@ -1033,7 +1039,7 @@ P=NO; N1=NO GO; N2=NO; C2=UNMET; C3=UNAPPROVED; NOT_GOLDEN;04A49_NOT_AUTHORIZED.
 
 ### Phase 05 — Low-to-medium complexity statistical workflows
 
-*Current: 05.01–05.10 owner-accepted and integrated (10/31). 05.11 is authorized for implementation and separate review.* PHASE_04A_CLOSED_BY_OWNER supersedes the former 04A.74 sequencing prerequisite; original scientific/native unmet requirements remain historical limitations. Later batches require separate approval.
+*Current: 05.01–05.11 owner-accepted and integrated (11/31). 05.12 is authorized for implementation and separate review.* PHASE_04A_CLOSED_BY_OWNER supersedes the former 04A.74 sequencing prerequisite; original scientific/native unmet requirements remain historical limitations. Later batches require separate approval.
 
 | Batch | Objective / delivered scope | Depends on | Evidence / completion criterion | Risk |
 |---|---|---|---|---|

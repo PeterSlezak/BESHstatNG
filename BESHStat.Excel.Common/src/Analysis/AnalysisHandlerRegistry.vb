@@ -191,7 +191,11 @@ Imports System.Threading
                 New TypedAnalysisHandler(Of SpreadsheetRangeData, SymmetryAnalysisOptions, AssumptionAnalysisResult)(
                     AnalysisIds.Symmetry, Function(input, options, cancellation) SymmetryApplicationService.Run(input, options, cancellation), AddressOf WrapSymmetry),
                 New TypedAnalysisHandler(Of GroupedNumericData, SymmetryAnalysisOptions, AssumptionAnalysisResult)(
-                    AnalysisIds.Symmetry, Function(input, options, cancellation) SymmetryApplicationService.Run(input, options, cancellation), AddressOf WrapSymmetry)
+                    AnalysisIds.Symmetry, Function(input, options, cancellation) SymmetryApplicationService.Run(input, options, cancellation), AddressOf WrapSymmetry),
+                New TypedAnalysisHandler(Of SpreadsheetPairedRangeInput, PairedTTestAnalysisOptions, PairedTTestAnalysisResult)(
+                    AnalysisIds.PairedTTest, Function(input, options, cancellation) PairedTTestApplicationService.Run(input, options, cancellation), AddressOf WrapPaired),
+                New TypedAnalysisHandler(Of SpreadsheetPairedNumericInput, PairedTTestAnalysisOptions, PairedTTestAnalysisResult)(
+                    AnalysisIds.PairedTTest, Function(input, options, cancellation) PairedTTestApplicationService.Run(input, options, cancellation), AddressOf WrapPaired)
             }
             ValidateRegistrations(AnalysisCatalog.All, handlers)
             Return Array.AsReadOnly(handlers)
@@ -267,6 +271,11 @@ Imports System.Threading
 
         Private Shared Function WrapSymmetry(detail As AssumptionAnalysisResult) As SpreadsheetAnalysisResult
             Return WrapAssumption(detail, SpreadsheetAnalysisKind.Symmetry)
+        End Function
+
+        Private Shared Function WrapPaired(detail As PairedTTestAnalysisResult) As SpreadsheetAnalysisResult
+            Return New SpreadsheetAnalysisResult(SpreadsheetAnalysisKind.PairedTTest, detail.Tables.Select(Function(t) t.Model).ToList(),
+                New Dictionary(Of String, Double)(StringComparer.Ordinal), detail, detail.Warnings)
         End Function
 
         Private Shared Function WrapAssumption(detail As AssumptionAnalysisResult, kind As SpreadsheetAnalysisKind) As SpreadsheetAnalysisResult

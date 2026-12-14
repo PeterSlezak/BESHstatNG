@@ -43,6 +43,7 @@ Partial Public NotInheritable Class PortableOutputCodec
         ValidateOutlierAnnotations(document)
         ValidateSymmetryOutput(document)
         ValidateCochranOutput(document)
+        ValidatePairedTTestOutput(document)
         Dim outliers = SelectPortableOutlierWitness(document)
         Dim budget As New Budget(), artifacts As New List(Of WireArtifact)()
         For Each artifact In document.Artifacts
@@ -81,7 +82,7 @@ Partial Public NotInheritable Class PortableOutputCodec
         Dim version = If(outliers IsNot Nothing, 3,
             If(document.Artifacts.OfType(Of OutputPlotArtifact)().Any(Function(p) p.Data IsNot Nothing), 2, 1))
         Return Serialize(New WireDocument With {.Schema = DocumentSchema, .Version = version, .TextEncoding = TextEncoding,
-            .Artifacts = artifacts.ToArray(), .OutlierAnnotations = outliers})
+            .Artifacts = artifacts.ToArray(), .OutlierAnnotations = outliers, .PairedTTest = document.PairedWitness})
     End Function
 
     ''' <summary>Reads through the existing constructors; malformed wire throws FormatException, null API input ArgumentNullException.</summary>
@@ -126,10 +127,11 @@ Partial Public NotInheritable Class PortableOutputCodec
             End Select
         Next
         If wire.Version = 2 AndAlso Not artifacts.OfType(Of OutputPlotArtifact)().Any(Function(p) p.Data IsNot Nothing) Then Throw Invalid("Document version two requires typed plot data.")
-        Dim document As New OutputDocument(artifacts, wire.OutlierAnnotations)
+        Dim document As New OutputDocument(artifacts, wire.OutlierAnnotations, wire.PairedTTest)
         ValidateOutlierAnnotations(document)
         ValidateSymmetryOutput(document)
         ValidateCochranOutput(document)
+        ValidatePairedTTestOutput(document)
         Return document
         Catch ex As ArgumentException
             Throw New FormatException("Invalid portable output document.", ex)
@@ -180,6 +182,12 @@ Partial Public NotInheritable Class PortableOutputCodec
                 If id <> "plot-symmetry-" & plot.GroupId OrElse geometry <> "" OrElse plot.Available <> available OrElse
                     plot.Diagnostic <> diagnostic OrElse sources Is Nothing OrElse sources.Any() Then
                     Throw Invalid("Inconsistent symmetry geometry, source map or group identity.")
+                End If
+            Case "paired-differences"
+                Dim plot = ReadPairedDifferences(payload)
+                If id <> PairedPlotId OrElse geometry <> "" OrElse plot.Available <> available OrElse
+                    plot.Diagnostic <> diagnostic OrElse sources Is Nothing OrElse sources.Any() Then
+                    Throw Invalid("Inconsistent paired geometry or artifact identity.")
                 End If
             Case "grubbs"
                 Dim spec = ReadGrubbs(payload)
@@ -738,6 +746,7 @@ Partial Public NotInheritable Class PortableOutputCodec
                     Case "version" : Return "number"
                     Case "artifacts" : If owner = "document" Then Return "array:artifact"
                     Case "outlierAnnotations" : If owner = "document" Then Return "object:outlier-witness"
+                    Case "pairedTTest" : If owner = "document" Then Return "object:paired-t-witness"
                     Case "plot" : If owner = "plot-envelope" Then Return "object:scatter"
                 End Select
             Case "artifact"
@@ -792,7 +801,7 @@ Partial Public NotInheritable Class PortableOutputCodec
                     Case "color" : Return "number"
                 End Select
         End Select
-        Return OutlierMemberShape(owner, name)
+        Return If(PairedTTestMemberShape(owner, name), OutlierMemberShape(owner, name))
     End Function
 
     Private Shared Function Invalid(message As String) As ArgumentException
@@ -823,6 +832,7 @@ Partial Public NotInheritable Class PortableOutputCodec
         <DataMember(Name:="textEncoding", Order:=2, IsRequired:=True)> Public Property TextEncoding As String
         <DataMember(Name:="artifacts", Order:=3, IsRequired:=True)> Public Property Artifacts As WireArtifact()
         <DataMember(Name:="outlierAnnotations", Order:=4, EmitDefaultValue:=False)> Public Property OutlierAnnotations As OutlierWitness
+        <DataMember(Name:="pairedTTest", Order:=5, EmitDefaultValue:=False)> Public Property PairedTTest As PairedTTestWitness
     End Class
 
     <DataContract(Name:="plot-envelope", Namespace:=ContractNamespace)>
@@ -858,7 +868,7 @@ Partial Public NotInheritable Class PortableOutputCodec
     End Class
 
     <DataContract(Name:="cell", Namespace:=ContractNamespace)>
-    Private NotInheritable Class WireCell
+    Friend NotInheritable Class WireCell
         <DataMember(Name:="kind", Order:=0, IsRequired:=True)> Public Property Kind As String
         <DataMember(Name:="data", Order:=1, IsRequired:=True)> Public Property Data As String
     End Class

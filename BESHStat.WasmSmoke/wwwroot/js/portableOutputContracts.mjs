@@ -1,8 +1,9 @@
 // Opt-in data reader. This module does not register commands or load a host/runtime.
 // Passive ESM imports share the existing statistical decoders. Their reverse
 // imports use function bindings only; no decoder runs during module loading.
-import { readBox, readCochranPlot, readGrubbs, readKolmogorovSmirnovPlot, readSymmetryPlot } from './portableStatisticalContracts.mjs';
+import { readBox, readCochranPlot, readGrubbs, readKolmogorovSmirnovPlot, readPairedDifferences, readSymmetryPlot } from './portableStatisticalContracts.mjs';
 import { validateOutlierAnnotations } from './portableOutlierAnnotations.mjs';
+import { validatePairedTTestOutput } from './portablePairedTTest.mjs';
 const limit = 8388608;
 // Raw numeric spelling belongs to its parsed container, not to the rounded Number.
 // Weak references keep ignored future metadata from becoming a retained side graph.
@@ -210,6 +211,12 @@ export function readDocument(json) {
                     requireValue(id === 'plot-symmetry-' + symmetry.groupId && data.geometryPayload === ''
                         && symmetry.available === data.available && symmetry.diagnostic === data.diagnostic && raw.sources.length === 0,
                     'Inconsistent symmetry geometry, source map or group identity');
+                } else if (data.kind === 'paired-differences') {
+                    data.pairedDifferences = readPairedDifferences(data.payload);
+                    requireValue(id === 'plot-paired-differences' && data.geometryPayload === ''
+                        && data.pairedDifferences.available === data.available
+                        && data.pairedDifferences.diagnostic === data.diagnostic && raw.sources.length === 0,
+                    'Inconsistent paired geometry or artifact identity');
                 } else if (data.kind === 'grubbs') {
                     data.grubbsPlot = readGrubbs(data.payload);
                     const prefix = 'plot-grubbs-group-';
@@ -255,6 +262,8 @@ export function readDocument(json) {
     validateOutlierAnnotations(artifacts, root.outlierAnnotations);
     validateSymmetryOutput(artifacts);
     validateCochranOutput(artifacts);
+    const paired = validatePairedTTestOutput(artifacts, root.pairedTTest, Object.hasOwn(root, 'outlierAnnotations'));
+    if (paired !== null) Object.defineProperty(artifacts, 'pairedTTest', { value: paired });
     return artifacts;
 }
 

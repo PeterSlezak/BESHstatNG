@@ -113,6 +113,9 @@
     </Compile>
     <Compile Include="src\PairedRangeAcquisitionTests.vb" />
     <Compile Include="src\PairedDifferencePlotAdapterTests.vb" />
+    <Compile Include="..\BESHStat.Excel.Common.Tests\src\PortablePairedTTestTests.vb">
+      <Link>src\PortablePairedTTestTests.vb</Link>
+    </Compile>
     <Compile Include="..\BESHStat.Core.Tests\src\Graphics\PairedDifferencePlotTests.vb" />
     <Compile Include="src\RegressionInputBoundaryTests.vb" />
     <Compile Include="src\UnivariateSelectionAdapterTests.vb" />

@@ -1,0 +1,17 @@
+@implements IAnalysisOptionEditor<PairedTTestOptionDraft>
+@implements IDisposable
+@inject OfficeStrings Text
+
+<fieldset>
+    <legend>@Text["PairedTTest"]</legend>
+    <BooleanOption Id="paired-descriptive" Label="@Text["IncludeDescriptive"]" @bind-Value="Draft.IncludeDescriptive" />
+    <BooleanOption Id="paired-difference-box" Label="@Text["PairedDifferenceBox"]" @bind-Value="Draft.IncludeDifferenceBoxPlot" />
+    @if (Draft.IncludeDifferenceBoxPlot) { <p>@Text["PlotDataOnly"]</p> }
+</fieldset>
+
+@code {
+    [Parameter, EditorRequired] public PairedTTestOptionDraft Draft { get; set; } = default!;
+    protected override void OnInitialized() { Text.Changed += Refresh; Draft.Changed += Refresh; }
+    private void Refresh() => _ = InvokeAsync(StateHasChanged);
+    public void Dispose() { Text.Changed -= Refresh; Draft.Changed -= Refresh; }
+}

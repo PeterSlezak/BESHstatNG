@@ -52,6 +52,83 @@ for (const name of readdirSync(directory).filter(n => n.endsWith('.json')).sort(
 }
 const ksText = value => Buffer.from(value, 'utf16le').toString('base64');
 
+const pairedFixture = name => readFileSync(directory + 'paired-t-' + name + '.json', 'utf8');
+
+test('Paired t managed documents retain two ordered sources and missing-row exclusions with or without a box', () => {
+    for (const withPlot of [true, false]) {
+        const document = readDocument(pairedFixture(withPlot ? 'result-with-plot' : 'result-without-plot'));
+        const prepared = document.pairedTTest;
+        assert.equal(prepared.firstSource.address, 'A20:A26');
+        assert.equal(prepared.secondSource.address, 'K20:K26');
+        assert.equal(prepared.candidateCount, 6);
+        assert.deepEqual(prepared.pairs.map(pair => [pair.originalOrdinal, pair.first.worksheetRow, pair.second.worksheetRow, pair.difference]),
+            [[1, 21, 21, 3], [4, 24, 24, -2], [5, 25, 25, 5], [6, 26, 26, 2]]);
+        assert.deepEqual(prepared.excluded.map(pair => [pair.ordinal, pair.row, pair.reason]), [[2, 22, 'incomplete-pair'], [3, 23, 'incomplete-pair']]);
+        const primary = document.find(item => item.id === 'table-paired-t-test');
+        assert.deepEqual(primary.table.pvalueCells, [{ row: 7, column: 2 }]);
+        assert.ok(Math.abs(primary.table.values[15].value - 0.2673671682073266) < 1e-12);
+        const plot = document.find(item => item.id === 'plot-paired-differences');
+        assert.equal(Boolean(plot), withPlot);
+        if (plot) {
+            const geometry = plot.reference.data.pairedDifferences;
+            assert.deepEqual(geometry.sourceRows, [21, 24, 25, 26]);
+            assert.deepEqual(geometry.differences, [3, -2, 5, 2]);
+            assert.ok(geometry.axis.min <= 0 && geometry.axis.max >= 0);
+        }
+    }
+    const detached = readDocument(pairedFixture('detached-undefined'));
+    assert.equal(detached.pairedTTest.firstSource, null);
+    assert.ok(Object.is(detached.pairedTTest.pairs[0].difference, -0));
+    assert.equal(detached.find(item => item.id === 'table-paired-t-test').table.values[15].value, null);
+    assert.equal(detached.find(item => item.id === 'plot-paired-differences').reference.data.pairedDifferences.sourceRows, null);
+});
+
+test('Paired t production reader rejects forged ordered cells, table roles, and stale plot geometry', () => {
+    const base = pairedFixture('result-with-plot');
+    const mutatePlot = mutate => doc => {
+        const data = doc.artifacts.find(item => item.kind === 'plot').reference.data;
+        const nested = JSON.parse(readUtf16(data.payload));
+        mutate(nested.data);
+        data.payload = ksText(JSON.stringify(nested));
+    };
+    const cases = [
+        ['missing-witness', doc => delete doc.pairedTTest],
+        ['duplicate-pair', doc => { doc.pairedTTest.pairs[1].ordinal = 1; }],
+        ['reordered-pairs', doc => doc.pairedTTest.pairs.reverse()],
+        ['missing-pair', doc => doc.pairedTTest.pairs.splice(1, 1)],
+        ['wrong-relative-row', doc => { doc.pairedTTest.pairs[0].second.selectedRow = 4; }],
+        ['wrong-role-column', doc => { doc.pairedTTest.pairs[0].first.worksheetColumn = 11; }],
+        ['wrong-worksheet', doc => { doc.pairedTTest.secondSource.worksheetId = ksText('wrong-sheet'); }],
+        ['wrong-selection-revision', doc => { doc.pairedTTest.secondSource.revision = ksText('unrelated selection'); }],
+        ['missing-selection-address', doc => { doc.pairedTTest.firstSource.address = ''; }],
+        ['invalid-selection-dialect', doc => { doc.pairedTTest.firstSource.dialect = 0; }],
+        ['wrong-difference-sign', doc => { doc.pairedTTest.pairs[0].difference = 'C008000000000000'; }],
+        ['nonfinite-measurement', doc => { doc.pairedTTest.pairs[0].first.value = '7FF0000000000000'; }],
+        ['wrong-count', doc => { doc.pairedTTest.candidateCount = 8; }],
+        ['excluded-admitted-pair', doc => { doc.pairedTTest.excluded[0].ordinal = 1; doc.pairedTTest.excluded[0].row = 21; }],
+        ['forged-p-value', doc => { doc.artifacts[0].table.values[15].data = '3FE0000000000000'; }],
+        ['forged-p-value-cell', doc => { doc.artifacts[0].table.pvalueCells[0].row = 6; }],
+        ['missing-plot', doc => { doc.artifacts = doc.artifacts.filter(item => item.kind !== 'plot'); }],
+        ['stale-plot-rows', mutatePlot(data => { data.sourceRows[0] = 22; })],
+        ['plot-label', mutatePlot(data => { data.label = ksText('After - Before'); })],
+        ['zero-reference-not-in-axis', mutatePlot(data => { data.axis.min = '3FF0000000000000'; })],
+    ];
+    for (const [name, mutate] of cases) {
+        const wire = JSON.parse(base);
+        mutate(wire);
+        const changed = JSON.stringify(wire);
+        const capture = process.env.BESH_PAIRED_JS_CAPTURE;
+        if (capture) {
+            mkdirSync(capture, { recursive: true });
+            writeFileSync(join(capture, name + '.json'), changed, 'utf8');
+        }
+        assert.throws(() => readDocument(changed), TypeError, name);
+    }
+    const tableOnly = JSON.parse(pairedFixture('result-without-plot'));
+    delete tableOnly.pairedTTest;
+    assert.throws(() => readDocument(JSON.stringify(tableOnly)), TypeError, 'required paired witness on no-plot result');
+});
+
 const symmetryFixture = name => readFileSync(directory + 'symmetry-' + name + '.json', 'utf8');
 const readUtf16 = value => Buffer.from(value, 'base64').toString('utf16le');
 function rejectSymmetryVariants(reader, original, variants) {

@@ -49,7 +49,9 @@ Friend NotInheritable Class WindowsPairedPlotOutput
         Return box
     End Function
 
-    Friend Shared Sub Execute(session As StatisticalOutputSession, prepared As WindowsPreparedPairedTtest)
+    Friend Shared Sub Execute(session As StatisticalOutputSession, prepared As WindowsPreparedPairedTtest,
+                              Optional confirmOverwrite As Func(Of Boolean) = Nothing,
+                              Optional chartNotice As Action(Of Exception) = Nothing)
         If session Is Nothing OrElse prepared Is Nothing OrElse prepared.Plot Is Nothing Then Throw New ArgumentNullException(NameOf(prepared))
         session.EnsureCurrent()
         Dim report As New ProcessListofResultTables(prepared.Tables)
@@ -58,7 +60,9 @@ Friend NotInheritable Class WindowsPairedPlotOutput
         Dim approved As Func(Of Boolean) = Function()
             session.EnsureCurrent()
             Dim result = Not AreaCheck(writer.RowID, writer.ColID, report.TotRows + prepared.Tables.Count - 1, report.TotCols, writer.ws) OrElse
-                MsgBox("Output range not empty! Overwrite?", MsgBoxStyle.YesNo Or MsgBoxStyle.Exclamation, "Overwrite?") = vbYes
+                If(confirmOverwrite Is Nothing,
+                   MsgBox("Output range not empty! Overwrite?", MsgBoxStyle.YesNo Or MsgBoxStyle.Exclamation, "Overwrite?") = vbYes,
+                   confirmOverwrite.Invoke())
             session.EnsureCurrent() : Return result
         End Function
         Dim create As Func(Of PairedDifferencePlotData, Integer, OwnedStatisticalChart) = Function(plot, index)
@@ -82,7 +86,7 @@ Friend NotInheritable Class WindowsPairedPlotOutput
             Function(plot) plot.Diagnostic, approved, create, Sub() report.writeToSheet(writer, True),
             Function() CDbl(DirectCast(writer.ws.Cells(writer.RowID + 1, writer.ColID), InteropExcel.Range).Top),
             Function(owned, top) owned.Move(CDbl(DirectCast(writer.ws.Cells(outputRow, outputColumn), InteropExcel.Range).Left), top),
-            Sub(owned) owned.Delete(), AddressOf session.EnsureCurrent, AddressOf ChartFailure)
+            Sub(owned) owned.Delete(), AddressOf session.EnsureCurrent, If(chartNotice, New Action(Of Exception)(AddressOf ChartFailure)))
     End Sub
 
     Friend Shared Function DiagnosticDetails(failure As Exception) As String

@@ -14,6 +14,9 @@ Imports Microsoft.Office.Interop.Excel
 Public Class UiTwoInputRefedits
     Private inputContextCheck As System.Action
     Friend Property PairedRangeReader As IGroupedRangeReader
+    Friend Property PairedOverwriteConfirmation As Func(Of Boolean)
+    Friend Property PairedChartNotice As Action(Of Exception)
+    Friend Property PairedChartOperationsFactory As Func(Of Object, String, Object, OptionalChartCaptureOperations)
     Friend Property InputOperationFactory As Func(Of String(), Boolean(), Boolean, WindowsImportOperation)
     Private pairedPlotRunning As Boolean
     Private ReadOnly agreementSourceRows As New System.Runtime.CompilerServices.ConditionalWeakTable(Of TwoGroupsPairedData, Integer())
@@ -597,17 +600,18 @@ Public Class UiTwoInputRefedits
             Dim current As Func(Of Boolean) = Function() Not Me.IsDisposed AndAlso pairedPlotRunning AndAlso stamp = PairedPlotStamp() AndAlso
                 Object.ReferenceEquals(firstContext, Me.RefEdit1.ExcelWorkBook) AndAlso Object.ReferenceEquals(secondContext, Me.RefEdit2.ExcelWorkBook) AndAlso
                 (outputKind<>0 OrElse Object.ReferenceEquals(outputContext, Me.RefEditOutput.ExcelWorkBook))
-            Using session = StatisticalOutputSession.Capture(sourceSheet, outputKind, If(outputKind=0,Me.RefEditOutput.OutputAddress(),""), outputContext, current)
+            Dim outputAddress = If(outputKind = 0, Me.RefEditOutput.OutputAddress(), "")
+            Using session = If(PairedChartOperationsFactory Is Nothing,
+                StatisticalOutputSession.Capture(sourceSheet, outputKind, outputAddress, outputContext, current),
+                StatisticalOutputSession.Capture(outputKind, PairedChartOperationsFactory(sourceSheet, outputAddress, outputContext), current))
                 Dim errorText As String = "", data = Me.getData(errorText, AddressOf session.EnsureCurrent)
                 session.EnsureCurrent()
                 If errorText <> "" Then
                     MsgBox(errorText, vbExclamation) : Return
                 End If
-                Dim descriptive As Func(Of TwoGroupsPairedData, Double(), ResultTable) = Nothing
-                If Me.ckDescriptiveStatistics.Checked Then descriptive = Function(input, differences) Me.ComputeDescriptiveStatistics(input, differences)
-                Dim prepared = WindowsPairedTtest.Prepare(data, True, descriptive)
+                Dim prepared = WindowsPairedTtest.Prepare(data, True, PairedDescription())
                 session.EnsureCurrent()
-                WindowsPairedPlotOutput.Execute(session, prepared)
+                WindowsPairedPlotOutput.Execute(session, prepared, PairedOverwriteConfirmation, PairedChartNotice)
             End Using
         Finally
             pairedPlotRunning = False
@@ -616,12 +620,7 @@ Public Class UiTwoInputRefedits
 
     Private Sub RunPairedTtest(data As TwoGroupsPairedData)
         Dim WriteRes = New ExcelDnaResultWriter
-        Dim tt = New Global.BESHStatNG.Core.parametric.PairedTtest(data.X, {data.name1, data.name2})
-        tt.compute()
-        Dim res = tt.wrapResults()
-
-        'Compute descriptive statistics
-        If Me.ckDescriptiveStatistics.Checked Then res.Add(Me.ComputeDescriptiveStatistics(data, tt.Differences))
+        Dim res = WindowsPairedTtest.Prepare(data, False, PairedDescription()).Tables
 
         'Dump outputs
         WriteRes = GetResultWriter() 'pass just table from the main test output
@@ -629,13 +628,20 @@ Public Class UiTwoInputRefedits
         Dim totrows As Integer = rr.TotRows + res.Count - 1 'one blank row as a separator
         Dim totcols As Integer = rr.TotCols
         If AreaCheck(WriteRes.RowID, WriteRes.ColID, totrows, totcols, WriteRes.ws) Then
-            If MsgBox("Output range not empty! Overwrite?", vbYesNo + vbExclamation, "Overwrite?") = vbNo Then
+            If Not If(PairedOverwriteConfirmation Is Nothing,
+                      MsgBox("Output range not empty! Overwrite?", vbYesNo + vbExclamation, "Overwrite?") <> vbNo,
+                      PairedOverwriteConfirmation.Invoke()) Then
                 Exit Sub
             End If
         End If
 
         rr.writeToSheet(WriteRes, True)
     End Sub
+
+    Private Function PairedDescription() As Func(Of TwoGroupsPairedData, Double(), ResultTable)
+        If Not Me.ckDescriptiveStatistics.Checked Then Return Nothing
+        Return Function(input, differences) PairedTTestApplicationService.PrepareDescriptive(input.X, input.name1, input.name2, differences)
+    End Function
 
     Private Sub RunTheilSen(data As TwoGroupsPairedData)
         Dim WriteRes = New ExcelDnaResultWriter

@@ -19,5 +19,6 @@ Option Strict On
         Public Const UnivariateOutliers As String = "assumptions.univariate-outliers"
         Public Const HomogeneityOfVariance As String = "assumptions.homogeneity-of-variance"
         Public Const Symmetry As String = "assumptions.symmetry"
+        Public Const PairedTTest As String = "parametric.paired-t-test"
 
     End Class

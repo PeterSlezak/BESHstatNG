@@ -2,16 +2,24 @@
 @inject OfficeStrings Text
 <fieldset disabled="@State.Busy">
     <legend>Input data</legend>
-    <label for="group-arrangement">Grouped data arrangement</label>
-    <select id="group-arrangement" value="@((int)State.Orientation)" @onchange="e => Interpret(e, true)">
-        <option value="0">Groups in columns</option><option value="1">Groups in rows</option>
-        <option value="2">Long format — group/category and numeric value</option>
-    </select>
+    @if (!State.IsPairedTTest)
+    {
+        <label for="group-arrangement">Grouped data arrangement</label>
+        <select id="group-arrangement" value="@((int)State.Orientation)" @onchange="e => Interpret(e, true)">
+            <option value="0">Groups in columns</option><option value="1">Groups in rows</option>
+            <option value="2">Long format — group/category and numeric value</option>
+        </select>
+    }
     <label for="group-headers">Header mode</label>
     <select id="group-headers" value="@((int)State.Header)" @onchange="e => Interpret(e, false)">
         <option value="0">Required</option><option value="1">None</option><option value="2">Auto — reject ambiguous</option>
     </select>
-    @if (State.IndependentSamples)
+    @if (State.IsPairedTTest)
+    {
+        <RangeReferencePicker State="State.FirstPairedReference" Id="paired-first-reference" Label="@Text["PairedFirst"]" HostAvailable="HostAvailable" />
+        <RangeReferencePicker State="State.SecondPairedReference" Id="paired-second-reference" Label="@Text["PairedSecond"]" HostAvailable="HostAvailable" />
+    }
+    else if (State.IndependentSamples)
     {
         <RangeReferencePicker State="State.CategoryReference" Id="@(State.IsMannWhitney ? "sample-one-reference" : "control-reference")" Label="@Text[State.IsMannWhitney ? "MannWhitneyFirst" : "IndependentTControl"]" HostAvailable="HostAvailable" />
         <RangeReferencePicker State="State.ValueReference" Id="@(State.IsMannWhitney ? "sample-two-reference" : "experimental-reference")" Label="@Text[State.IsMannWhitney ? "MannWhitneySecond" : "IndependentTExperimental"]" HostAvailable="HostAvailable" />
@@ -27,7 +35,8 @@
     }
     <p>
         @if (State.Orientation == SpreadsheetGroupedOrientation.LongFormat) { @Text["LongInputHint"] <text> </text> }
-        @if (State.IsUnivariateOutliers) { @Text["OutlierInputMinimum"] }
+        @if (State.IsPairedTTest) { @Text["PairedInputHint"] }
+        else if (State.IsUnivariateOutliers) { @Text["OutlierInputMinimum"] }
         else if (State.IsVarianceOrSymmetry) { @Text["AssumptionInputMinimum"] }
         else if (State.MinimumGroups == 1 && State.MinimumObservations == 1) { @Text["DescriptiveInputMinimum"] }
         else { @Text.Format("GroupedInputMinimum", State.MinimumGroups, State.MinimumObservations) }

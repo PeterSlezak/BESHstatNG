@@ -3,10 +3,15 @@
 @if (Preview is { } preview)
 {
     <div role="group" aria-label="@Text["InputPreview"]">
-    <p>@Text.Format("RawInputSummary", preview.Rows, preview.Columns, preview.Numbers, preview.Blanks, preview.Text, preview.Booleans, preview.Errors)</p>
-    @if (preview.Valid)
+    @if (preview.Paired is { } paired)
     {
-        <p>@Text.Format("AdmittedInputSummary", string.Join(", ", preview.GroupCounts))</p>
+        <p>@Text.Format("PairedRawInputSummary", paired.FirstRows, paired.SecondRows)</p>
+        @if (preview.Valid) { <p>@Text.Format("PairedInputSummary", paired.Candidates, paired.Admitted, paired.Excluded)</p> }
+    }
+    else
+    {
+        <p>@Text.Format("RawInputSummary", preview.Rows, preview.Columns, preview.Numbers, preview.Blanks, preview.Text, preview.Booleans, preview.Errors)</p>
+        @if (preview.Valid) { <p>@Text.Format("AdmittedInputSummary", string.Join(", ", preview.GroupCounts))</p> }
     }
     <p>@Interpretation</p>
     @if (preview.Issues.Count > 0)

@@ -263,7 +263,7 @@ Imports System.Globalization
             Return True
         End Function
 
-        Private Shared Function ResolveHeader(input As SpreadsheetRangeData, first As SpreadsheetCellValue,
+        Friend Shared Function ResolveHeader(input As SpreadsheetRangeData, first As SpreadsheetCellValue,
                   second As SpreadsheetCellValue, mode As SpreadsheetHeaderMode,
                   policy As SpreadsheetCellPolicyOptions, firstRow As Integer, firstColumn As Integer,
                   secondRow As Integer, secondColumn As Integer,
@@ -319,7 +319,7 @@ Imports System.Globalization
             Return cell.Kind = SpreadsheetCellKind.Text AndAlso Not String.IsNullOrWhiteSpace(cell.TextValue)
         End Function
 
-        Private Shared Function LabelText(cell As SpreadsheetCellValue) As String
+        Friend Shared Function LabelText(cell As SpreadsheetCellValue) As String
             If cell Is Nothing Then Return String.Empty
             Select Case cell.Kind
                 Case SpreadsheetCellKind.Text

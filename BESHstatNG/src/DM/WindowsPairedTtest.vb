@@ -29,16 +29,11 @@ Friend NotInheritable Class WindowsPairedTtest
     Friend Shared Function Prepare(data As TwoGroupsPairedData, createPlot As Boolean,
                                    Optional descriptive As Func(Of TwoGroupsPairedData, Double(), ResultTable) = Nothing) As WindowsPreparedPairedTtest
         If data Is Nothing Then Throw New ArgumentNullException(NameOf(data))
-        Dim test As New Global.BESHStatNG.Core.parametric.PairedTtest(data.X, {data.name1, data.name2})
-        test.compute()
-        Dim differences = DirectCast(test.Differences.Clone(), Double())
-        Dim tables = test.wrapResults(), plot As PairedDifferencePlotData = Nothing
-        If createPlot Then
-            Dim evidence = WindowsPairedInputAdapter.GetPairEvidence(data)
-            Dim sourceRows As Integer() = If(evidence Is Nothing, Nothing, evidence.Pairs.Select(Function(pair) pair.First.WorksheetRow).ToArray())
-            plot = PairedDifferencePlotData.Prepare(differences, data.name1, data.name2, sourceRows)
-        End If
-        If descriptive IsNot Nothing Then tables.Add(descriptive(data, DirectCast(differences.Clone(), Double())))
-        Return New WindowsPreparedPairedTtest(tables, differences, plot)
+        Dim evidence = If(createPlot, WindowsPairedInputAdapter.GetPairEvidence(data), Nothing)
+        Dim sourceRows = If(evidence Is Nothing, Nothing, evidence.Pairs.Select(Function(pair) pair.First.WorksheetRow).ToArray())
+        Dim describe As Func(Of Double(), ResultTable) = Nothing
+        If descriptive IsNot Nothing Then describe = Function(differences) descriptive(data, differences)
+        Dim completed = PairedTTestApplicationService.PrepareLegacy(data.X, data.name1, data.name2, createPlot, sourceRows, describe)
+        Return New WindowsPreparedPairedTtest(completed.Tables, completed.Differences, completed.Plot)
     End Function
 End Class

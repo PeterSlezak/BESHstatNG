@@ -552,6 +552,7 @@ Namespace WorksheetFunctions
         ''' This worksheet function compares two <b>paired</b> measurements, such as before/after values,
         ''' left/right measurements, or matched observations from the same subjects.
         ''' Rows are matched strictly by position.
+        ''' The paired analysis editors instead join the selected columns by physical worksheet row.
         ''' </para>
         ''' <para>
         ''' The test is carried out on the within-row differences <c>x - y</c>.
