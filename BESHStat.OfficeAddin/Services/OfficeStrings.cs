@@ -56,6 +56,7 @@ public sealed class OfficeStrings : IDisposable
         "workbook.ok" => "InputValidated",
         "options.unpaired-invalid" => "IndependentTInvalid",
         "options.mann-whitney-invalid" => "MannWhitneyInvalid",
+        "options.normality-invalid" => "NormalityInvalid",
         "options.unpaired-direction" => "IndependentTDirectionError",
         "options.descriptive-no-output" => "DescriptiveSelectOutput",
         "options.mcp-alpha-domain" => "SupplementaryAlphaInvalid",

@@ -62,7 +62,7 @@ Partial Public NotInheritable Class PortableOutputCodec
                         .Purpose = EncodeText(plot.Purpose, budget), .Description = EncodeText(plot.Description, budget)}
                     If plot.Data IsNot Nothing Then
                         If Not plot.Data.TransportAvailable Then Throw Invalid("Supplementary plot data exceeds the portable transport limits.")
-                        ValidateSupplementaryPlotData(plot.Data.Kind, plot.Data.Payload, plot.Data.GeometryPayload,
+                        ValidateSupplementaryPlotData(plot.Id, plot.Data.Kind, plot.Data.Payload, plot.Data.GeometryPayload,
                             plot.Data.Available, plot.Data.Diagnostic, plot.Data.Sources)
                         item.Reference.Data = New WirePlotData With {.Version = plot.Data.Version, .Kind = plot.Data.Kind,
                             .Payload = EncodeText(plot.Data.Payload, budget), .Geometry = EncodeText(plot.Data.GeometryPayload, budget),
@@ -109,7 +109,7 @@ Partial Public NotInheritable Class PortableOutputCodec
                         If data.Version <> 1 Then Throw Invalid("Unsupported supplementary plot data version.")
                         Dim payload = DecodeText(data.Payload, budget), geometry = DecodeText(data.Geometry, budget), diagnostic = DecodeText(data.Diagnostic, budget)
                         Dim sources = RestorePlotSources(data.Sources, budget).ToArray()
-                        ValidateSupplementaryPlotData(data.Kind, payload, geometry, data.Available, diagnostic, sources)
+                        ValidateSupplementaryPlotData(id, data.Kind, payload, geometry, data.Available, diagnostic, sources)
                         artifacts.Add(New OutputPlotArtifact(id, DecodeText(item.Reference.Key, budget), DecodeText(item.Reference.Purpose, budget),
                             New OutputPlotData(data.Kind, payload, geometry, data.Available, diagnostic, sources), caption, DecodeText(item.Reference.Description, budget)))
                     End If
@@ -126,10 +126,12 @@ Partial Public NotInheritable Class PortableOutputCodec
 
     'These checks compare stored representation only. They neither fit a model nor
     'recompute an interval, decision, box statistic or axis scaling policy.
-    Private Shared Sub ValidateSupplementaryPlotData(kind As String, payload As String, geometry As String,
+    Private Shared Sub ValidateSupplementaryPlotData(id As String, kind As String, payload As String, geometry As String,
                                                       available As Boolean, diagnostic As String,
                                                       sources As IEnumerable(Of UnivariateObservationSource))
         Dim boxGroups As BoxGroupPlotData() = Nothing
+        Dim ksGroup As Integer = -1
+        Dim ksCount As Integer = 0
         Select Case kind
             Case "box"
                 Dim box = ReadBox(payload)
@@ -143,6 +145,21 @@ Partial Public NotInheritable Class PortableOutputCodec
                 If geometry <> "" OrElse represented <> available OrElse diagnostic <> expectedDiagnostic Then Throw Invalid("Invalid box geometry state.")
             Case "comparison"
                 ValidateComparisonCorrespondence(ReadMcp(payload), ReadPlot(geometry), available)
+            Case "ks"
+                Dim plot = ReadKolmogorovSmirnovPlot(payload)
+                If geometry <> "" OrElse plot.Available <> available OrElse plot.Diagnostic <> diagnostic Then Throw Invalid("Inconsistent KS geometry state.")
+                Const NormalityPrefix As String = "plot-ks-group-"
+                If id.StartsWith(NormalityPrefix, StringComparison.Ordinal) Then
+                    Dim ordinalText = id.Substring(NormalityPrefix.Length)
+                    Dim ordinal As Integer
+                    If Not Integer.TryParse(ordinalText, NumberStyles.None, CultureInfo.InvariantCulture, ordinal) OrElse ordinal < 1 OrElse
+                        ordinalText <> ordinal.ToString(CultureInfo.InvariantCulture) OrElse id <> "plot-ks-" & plot.GroupId Then
+                        Throw Invalid("Inconsistent KS plot group identity.")
+                    End If
+                    ksGroup = ordinal - 1
+                End If
+                'The nested codec checks N against the original sample, including when geometry is unavailable.
+                If plot.Statistic IsNot Nothing Then ksCount = plot.Statistic.N
             Case "cochran"
                 Dim plot = ReadCochranPlot(payload)
                 If geometry <> "" OrElse plot.Available <> available OrElse plot.Diagnostic <> diagnostic Then Throw Invalid("Inconsistent Cochran geometry state.")
@@ -159,6 +176,9 @@ Partial Public NotInheritable Class PortableOutputCodec
             'including an unavailable box's mapping, must belong to its stored data.
             If boxGroups IsNot Nothing AndAlso (source.GroupIndex >= boxGroups.Length OrElse
                 source.ObservationIndex >= boxGroups(source.GroupIndex).Aggregate.N) Then Throw Invalid("Plot source outside admitted box groups.")
+            If kind = "ks" AndAlso (source.GroupIndex <> ksGroup OrElse source.ObservationIndex >= ksCount) Then
+                Throw Invalid("Plot source outside the stored KS group or admitted sample.")
+            End If
         Next
     End Sub
 

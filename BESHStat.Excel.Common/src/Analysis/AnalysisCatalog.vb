@@ -152,7 +152,19 @@ Imports System.Collections.Generic
                     GetType(MannWhitneyOptions), Function() CType(New MannWhitneyOptions(), SpreadsheetAnalysisOptions),
                     AnalysisOutputKinds.Tables Or AnalysisOutputKinds.Metrics Or AnalysisOutputKinds.TypedDetail,
                     AnalysisAvailability.ImplementedInCommon, AnalysisExecutionCost.Low, Array.Empty(Of String)(),
-                    SpreadsheetAnalysisKind.MannWhitney)
+                    SpreadsheetAnalysisKind.MannWhitney),
+                New AnalysisDescriptor(
+                    AnalysisIds.NormalityTests,
+                    GeneratedMethodMetadata.GetByAnalysisId(AnalysisIds.NormalityTests).DisplayName,
+                    GeneratedMethodMetadata.GetByAnalysisId(AnalysisIds.NormalityTests).Category,
+                    GeneratedMethodMetadata.GetByAnalysisId(AnalysisIds.NormalityTests).Description,
+                    GeneratedMethodMetadata.GetByAnalysisId(AnalysisIds.NormalityTests).HelpUrl,
+                    1, "grouped-numeric.wide.v1", "assumptions.normality-tests.options.v1",
+                    New Type() {GetType(SpreadsheetRangeData), GetType(GroupedNumericData)},
+                    GetType(NormalityAnalysisOptions), Function() CType(New NormalityAnalysisOptions(), SpreadsheetAnalysisOptions),
+                    AnalysisOutputKinds.Tables Or AnalysisOutputKinds.TypedDetail Or AnalysisOutputKinds.ChartDocument,
+                    AnalysisAvailability.ImplementedInCommon, AnalysisExecutionCost.Moderate, Array.Empty(Of String)(),
+                    SpreadsheetAnalysisKind.NormalityTests)
             }
             ValidateDescriptors(entries)
             Return Array.AsReadOnly(entries)

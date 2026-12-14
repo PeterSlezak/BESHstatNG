@@ -1,7 +1,7 @@
 // Opt-in data reader. This module does not register commands or load a host/runtime.
 // Passive ESM imports share the existing statistical decoders. Their reverse
 // imports use function bindings only; no decoder runs during module loading.
-import { readBox, readCochranPlot } from './portableStatisticalContracts.mjs';
+import { readBox, readCochranPlot, readKolmogorovSmirnovPlot } from './portableStatisticalContracts.mjs';
 const limit = 8388608;
 // Raw numeric spelling belongs to its parsed container, not to the rounded Number.
 // Weak references keep ignored future metadata from becoming a retained side graph.
@@ -174,6 +174,7 @@ export function readDocument(json) {
                     && Array.isArray(raw.sources) && raw.sources.length <= 100000 && (metadata += raw.sources.length) <= 400000, 'Typed plot data shape/version');
                 const data = { version: raw.version, kind: raw.kind, payload: text(raw.payload), geometryPayload: text(raw.geometry),
                     available: raw.available, diagnostic: text(raw.diagnostic) };
+                let ksGroup = -1;
                 if (data.kind === 'box') {
                     data.boxPlot = readBox(data.payload);
                     const box = data.boxPlot, axis = box.axis;
@@ -186,6 +187,17 @@ export function readDocument(json) {
                     data.comparisonData = readMcp(data.payload);
                     data.scatterGeometry = readPlot(data.geometryPayload);
                     validateComparisonCorrespondence(data.comparisonData, data.scatterGeometry, data.available);
+                } else if (data.kind === 'ks') {
+                    data.ksPlot = readKolmogorovSmirnovPlot(data.payload);
+                    requireValue(data.geometryPayload === '' && data.ksPlot.available === data.available
+                        && data.ksPlot.diagnostic === data.diagnostic, 'Inconsistent KS geometry state');
+                    const prefix = 'plot-ks-group-';
+                    if (id.startsWith(prefix)) {
+                        const ordinalText = id.slice(prefix.length), ordinal = Number(ordinalText);
+                        requireValue(Number.isInteger(ordinal) && ordinal > 0 && ordinal <= 2147483647
+                            && String(ordinal) === ordinalText && id === 'plot-ks-' + data.ksPlot.groupId, 'Inconsistent KS plot group identity');
+                        ksGroup = ordinal - 1;
+                    }
                 } else if (data.kind === 'cochran') {
                     data.cochranPlot = readCochranPlot(data.payload);
                     requireValue(data.geometryPayload === '' && data.cochranPlot.available === data.available
@@ -200,6 +212,8 @@ export function readDocument(json) {
                     requireValue(!seen.has(identity), 'Ambiguous plot source identity'); seen.add(identity);
                     if (data.boxPlot) requireValue(source.group < data.boxPlot.groups.length
                         && source.observation < data.boxPlot.groups[source.group].aggregate.n, 'Plot source outside admitted box groups');
+                    if (data.ksPlot) requireValue(source.group === ksGroup && source.observation < (data.ksPlot.statistic?.n ?? 0),
+                        'Plot source outside the stored KS group or admitted sample');
                     return { groupIndex: source.group, observationIndex: source.observation,
                         selectedRow: source.selectedRow, selectedColumn: source.selectedColumn,
                         worksheetRow: source.worksheetRow, worksheetColumn: source.worksheetColumn,

@@ -68,6 +68,19 @@ Public NotInheritable Class OutputPlotData
             Return If(_cochran, PortableOutputCodec.ReadCochranPlot(Payload))
         End Get
     End Property
+    Friend Shared Function FromKolmogorovSmirnov(spec As KolmogorovSmirnovPlotSpec,
+                                                sources As IEnumerable(Of UnivariateObservationSource)) As OutputPlotData
+        Dim payload = "", reason = ""
+        Try
+            payload = PortableOutputCodec.WriteKolmogorovSmirnovPlot(spec)
+        Catch ex As ArgumentException When GroupedPlotTransportPolicy.IsLimitFailure(ex) OrElse
+            GroupedPlotTransportPolicy.IsOversizedTextFailure(ex, {spec.GroupLabel, spec.Title, spec.Diagnostic})
+            reason = GroupedPlotTransportPolicy.UnavailableMessage
+        End Try
+        Return New OutputPlotData("ks", payload, "", spec.Available, spec.Diagnostic, reason.Length = 0, reason,
+                                  Nothing, Nothing, Nothing, Nothing, sources)
+    End Function
+
     Public Shared Function FromBox(data As BoxPlotSeriesData) As OutputPlotData
         Dim axis = data.Axis
         Dim finite As Func(Of Double, Boolean) = Function(v) Not Double.IsNaN(v) AndAlso Not Double.IsInfinity(v)

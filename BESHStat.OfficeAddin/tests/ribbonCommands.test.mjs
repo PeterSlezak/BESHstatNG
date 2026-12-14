@@ -18,10 +18,10 @@ function fixture(){
     return {scope,bridge,calls,handlers,event:{completed(){done++;}},get done(){return done;},reference:{invokeMethodAsync:async(_,id)=>{calls.push(id);return 'command.navigated';}}};
 }
 test('associations install once and every event completes without Excel or storage access',async()=>{
-    const f=fixture();assert.equal(f.bridge.install(),true);f.bridge.install();assert.equal(f.handlers.size,8);
+    const f=fixture();assert.equal(f.bridge.install(),true);f.bridge.install();assert.equal(f.handlers.size,9);
     f.bridge.bind('owner',f.reference);await f.bridge.ready('owner');
-    for(const name of ['BeshAnova','BeshKruskal','BeshDescriptive','BeshAbout','BeshSettings','BeshLog','BeshHelp']) assert.equal(await f.handlers.get(name)(f.event),'command.navigated');
-    assert.equal(f.done,7);assert.ok(f.calls.includes('method.OneWayANOVA'));assert.ok(f.calls.includes('method.KruskalWallisTest'));assert.ok(f.calls.includes('method.DescriptiveStatistics'));
+    for(const name of ['BeshAnova','BeshKruskal','BeshDescriptive','BeshNormality','BeshAbout','BeshSettings','BeshLog','BeshHelp']) assert.equal(await f.handlers.get(name)(f.event),'command.navigated');
+    assert.equal(f.done,8);assert.ok(f.calls.includes('method.NormalityTests'));assert.ok(f.calls.includes('method.OneWayANOVA'));assert.ok(f.calls.includes('method.KruskalWallisTest'));assert.ok(f.calls.includes('method.DescriptiveStatistics'));
 });
 test('descriptive ribbon command opens the registered method without calculation or workbook calls',async()=>{
     const f=fixture();assert.equal(f.bridge.install(),true);f.bridge.bind('descriptive-owner',f.reference);await f.bridge.ready('descriptive-owner');

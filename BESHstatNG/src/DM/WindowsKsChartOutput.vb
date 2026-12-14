@@ -2,14 +2,64 @@ Option Strict On
 Imports System
 Imports System.Linq
 Imports System.Collections.Generic
+Imports BESHStatNG.Core
 Imports BESHStatNG.Excel.Common
 Imports Microsoft.Office.Interop.Excel
+
+''' <summary>The native Normality report-first route. The form supplies Excel boundary operations.</summary>
+Friend NotInheritable Class WindowsNormalityOutput
+    Private Sub New()
+    End Sub
+
+    Friend Shared Sub Execute(prepared As WindowsPreparedAssumptionReport, acquire As Func(Of ExcelDnaResultWriter),
+                              approve As Func(Of ExcelDnaResultWriter, Integer, Integer, Boolean),
+                              addBox As Action(Of ExcelDnaResultWriter))
+        Dim writer = acquire()
+        Dim tables = prepared.Tables
+        Dim report As New ProcessListofResultTables(tables)
+        If Not approve(writer, report.TotRows + tables.Count - 1, report.TotCols) Then Return
+        report.writeToSheet(writer, True)
+        If prepared.Box IsNot Nothing Then addBox(writer)
+    End Sub
+End Class
 
 ''' <summary>MW's accepted chart-first policy, applied to an explicitly owned KS batch.
 ''' Neither the working MW policy nor the shared Cochran report-first policy changes.</summary>
 Friend NotInheritable Class KolmogorovSmirnovChartOutput
     Private Sub New()
     End Sub
+    Friend Shared Sub Execute(Of T As Class)(guard As OptionalChartInputGuard,
+                                            prepare As Func(Of WindowsPreparedAssumptionReport),
+                                            acquire As Func(Of ExcelDnaResultWriter),
+                                            bind As Action(Of OptionalChartInputGuard, ExcelDnaResultWriter),
+                                            approve As Func(Of ExcelDnaResultWriter, Integer, Integer, Boolean),
+                                            create As Func(Of ExcelDnaResultWriter, KolmogorovSmirnovPlotSpec, Integer, T),
+                                            addBox As Func(Of ExcelDnaResultWriter, WindowsPreparedAssumptionReport, Double),
+                                            reportBottom As Func(Of ExcelDnaResultWriter, Double),
+                                            move As Func(Of ExcelDnaResultWriter, T, Double, Double),
+                                            discard As Action(Of T), failure As Action(Of Exception))
+        guard.EnsureCurrent()
+        Dim prepared = prepare(), tables = prepared.Tables
+        Dim charts = KolmogorovSmirnovChartPreparation.Prepare(prepared.Computation.KolmogorovSmirnov)
+        tables.Add(charts.StatusTable.ToLegacyTable())
+        guard.EnsureCurrent()
+        guard.FreezeInput()
+        Dim writer = acquire()
+        bind(guard, writer)
+        Dim report As New ProcessListofResultTables(tables)
+        Dim approved As Func(Of Boolean) = Function()
+            guard.EnsureCurrent()
+            Dim consent = approve(writer, report.TotRows + tables.Count - 1, report.TotCols)
+            guard.EnsureCurrent()
+            Return consent
+        End Function
+        Dim box As Func(Of Double) = Nothing
+        If prepared.Box IsNot Nothing Then box = Function() addBox(writer, prepared)
+        Execute(guard, charts, approved, Function(spec, index) create(writer, spec, index),
+                Sub() report.writeToSheet(writer, True), box, Function() reportBottom(writer),
+                Function(item, top) move(writer, item, top), discard, failure)
+    End Sub
+
     Friend Shared Sub Execute(Of T As Class)(guard As OptionalChartInputGuard,prepared As KolmogorovSmirnovPreparedCharts,approved As Func(Of Boolean),createOne As Func(Of KolmogorovSmirnovPlotSpec,Integer,T),write As System.Action,box As Func(Of Double),reportBottom As Func(Of Double),moveOne As Func(Of T,Double,Double),discardOne As Action(Of T),failure As Action(Of Exception))
         Dim wrote=False,notified=False
         Dim checkpoint As System.Action=Sub() guard?.EnsureCurrent()

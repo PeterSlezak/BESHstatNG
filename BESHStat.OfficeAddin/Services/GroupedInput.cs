@@ -19,7 +19,7 @@ internal sealed record GroupedInputResult(PhysicalInputView View, SpreadsheetRan
 /// <summary>Layout/role policy around Common's sole grouped parser, independent of method IDs.</summary>
 internal static class GroupedInput
 {
-    public static GroupedInputResult Parse(IReadOnlyList<SpreadsheetRangeData> sources, GroupedInputPolicy policy)
+    public static GroupedInputResult Parse(IReadOnlyList<SpreadsheetRangeData> sources, GroupedInputPolicy policy, bool verifyObservations = false)
     {
         if (!Enum.IsDefined(policy.Orientation) || !Enum.IsDefined(policy.Header) || !Enum.IsDefined(policy.UnexpectedCells) || policy.Constraints.MinimumGroups < 1 ||
             policy.Constraints.MinimumObservations < 1 || policy.Constraints.MaximumGroups < policy.Constraints.MinimumGroups)
@@ -35,7 +35,7 @@ internal static class GroupedInput
             ? UnexpectedNumericCellPolicy.Error : policy.UnexpectedCells);
         var parsed = ConfigurableGroupedNumericParser.Parse(input, new() {
             Orientation = policy.Orientation, Header = policy.Header, CategoryColumnIndex = 0, ValueColumnIndex = 1,
-            MinimumObservationsPerGroup = policy.Constraints.MinimumObservations,
+            MinimumObservationsPerGroup = policy.Constraints.MinimumObservations, PreserveTypedCategoryIdentity = verifyObservations,
             MinimumGroups = Math.Min(2, policy.Constraints.MinimumGroups) }, admission);
         InputIssue Project(SpreadsheetValidationIssue issue) => view.Issue(
             issue.Code, issue.FieldPath, issue.SelectedRow, issue.SelectedColumn, issue.Severity);
@@ -70,8 +70,22 @@ internal static class GroupedInput
                 if (!complete) extra.Add(view.Issue("input.incomplete-blocks", "blocks", 0, 0));
             }
         }
+        GroupedNumericData? data = null;
+        if (parsed.Data is not null)
+        {
+            try
+            {
+                if (verifyObservations)
+                    NormalityApplicationService.VerifyEvaluatedObservations(input, parsed.Data, parsed.ObservationSources, parsed);
+                var mapped = view.MapSources(parsed.ObservationSources, verifyObservations ? parsed.Data : null);
+                data = new SourcedGroupedNumericData(parsed.Data.GroupNames, parsed.Data.Groups, mapped);
+            }
+            catch (ArgumentException) when (verifyObservations)
+            {
+                extra.Add(view.Issue("input.observation-binding", "values", 0, 0));
+            }
+        }
         issues.AddRange(extra);
-        var data = parsed.Data is null ? null : new SourcedGroupedNumericData(parsed.Data.GroupNames, parsed.Data.Groups, view.MapSources(parsed.ObservationSources));
         return new(view, input, data, issues.AsReadOnly(), view.Notices, parsed.Success && extra.Count == 0,
             Array.AsReadOnly(admission.SkippedObservations.Select(Project).ToArray()));
     }

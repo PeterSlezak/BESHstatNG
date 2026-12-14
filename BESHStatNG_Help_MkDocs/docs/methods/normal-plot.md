@@ -1,5 +1,7 @@
 # Normal Plot
 
+For grouped tests and optional ECDF checks, see [Normality Tests](normality-tests.md). The Office Normality editor provides table output. The managed Q–Q preparation retains the admitted observations and source order for later rendering.
+
 **Includes:** Rank methods: Blom, Rankit, Van der Waerden, Line fits: SPSS, OLS, R-style, Optional descriptive stats.  
 **Purpose:** Create a normal probability plot to visually assess normality and identify deviations such as skewness or heavy tails.
 

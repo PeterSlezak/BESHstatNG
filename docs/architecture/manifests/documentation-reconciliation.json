@@ -13230,7 +13230,7 @@
         "categories": [
           "Assumptions"
         ],
-        "analysis_id": null,
+        "analysis_id": "assumptions.normality-tests",
         "ribbon_ids": [
           "btm1_1Normaility"
         ],

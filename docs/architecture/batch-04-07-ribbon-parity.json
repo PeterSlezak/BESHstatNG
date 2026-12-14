@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "sources": {
     "ribbonSha256": "162370cb5d317f58dac392e8b62bedd4a6817e138c3763fcf5a39e80d32021e3",
-    "catalogSha256": "6674d3638aec2d4983401eafd61fc84f13fc0342154c3557e03517540253f044"
+    "catalogSha256": "ced748eb88a2825d080564eab3bec33f8374c78018bce6a31fc340ad49c9e310"
   },
   "categories": [
     "Assumptions",
@@ -25,16 +25,16 @@
       "caption": "Normality Tests",
       "callback": "OnbtmNormalityTestsPressed",
       "catalogKey": "NormalityTests",
-      "analysisId": null,
+      "analysisId": "assumptions.normality-tests",
       "kind": "method",
       "commandId": "method.NormalityTests",
       "manifestId": "Besh.btm1_1Normaility",
       "officeGroup": "Besh.Analysis1",
-      "function": "BeshUnavailable",
+      "function": "BeshNormality",
       "destination": "analysis",
-      "available": false,
-      "capability": "not-implemented",
-      "disposition": "disabled; no execution"
+      "available": true,
+      "capability": "registered-editor/ExcelApi1.17",
+      "disposition": "editor-only; explicit Run/Write"
     },
     {
       "windowsId": "btm1_2Outliers",

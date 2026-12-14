@@ -1858,6 +1858,8 @@ Public Class UibyID
         End Select
     End Function
 
+    Friend Property NormalityOverwriteConfirmation As Func(Of Boolean)
+
     Private Sub RunNormality(data As MultiGroupsUnpairedData)
         If Me.ckKolmogorovSmirnov.Checked Then
             RunNormalityKolmogorovSmirnovNormality(data) : Return
@@ -1865,26 +1867,14 @@ Public Class UibyID
         Dim prepared = WindowsAssumptionReportAdapter.Prepare(data,
             New AssumptionReportOptions(AssumptionReportKind.Normality,
                 descriptive:=Me.ckDescriptiveStatistics.Checked, boxSummary:=Me.ckBoxPlot.Checked))
-        Dim res = prepared.Tables
-        Dim box = prepared.Box
-
-        'Dump outputs
-        Dim WriteRes = GetResultWriter() 'pass just table from the main test output
-        Dim rr = New ProcessListofResultTables(res)
-        Dim totrows As Integer = rr.TotRows + res.Count - 1 'one blank row as a separator
-        Dim totcols As Integer = rr.TotCols
-        If AreaCheck(WriteRes.RowID, WriteRes.ColID, totrows, totcols, WriteRes.ws) Then
-            If MsgBox("Output range not empty! Overwrite?", vbYesNo + vbExclamation, "Overwrite?") = vbNo Then
-                Exit Sub
-            End If
-        End If
-
-        rr.writeToSheet(WriteRes, True)
-
-        If Me.ckBoxPlot.Checked Then
-            box.SetWs = WriteRes.ws
-            box.AddBoxPlot()
-        End If
+        WindowsNormalityOutput.Execute(prepared, AddressOf GetResultWriter,
+            Function(writer, rows, columns) Not AreaCheck(writer.RowID, writer.ColID, rows, columns, writer.ws) OrElse
+                If(NormalityOverwriteConfirmation IsNot Nothing, NormalityOverwriteConfirmation.Invoke(),
+                    MsgBox("Output range not empty! Overwrite?", vbYesNo + vbExclamation, "Overwrite?") <> vbNo),
+            Sub(writer)
+                prepared.Box.SetWs = writer.ws
+                prepared.Box.AddBoxPlot()
+            End Sub)
     End Sub
 
     Private Sub RunDescStat(data As MultiGroupsUnpairedData)

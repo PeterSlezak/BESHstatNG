@@ -78,7 +78,7 @@ public sealed class OfficeCommandTests
         Assert.AreEqual(GeneratedMethodMetadata.All.Count+6,registry.All.Count);
         Assert.AreEqual(84,GeneratedRibbonCommands.All.Count);Assert.AreEqual(12,GeneratedRibbonCommands.All.Where(r=>r.CommandId.StartsWith("method.")).Select(r=>r.Category).Distinct().Count());
         var editors=registry.All.Where(c=>c.Capability==OfficeCommandCapability.MethodEditor).Select(c=>c.AnalysisId).Order().ToArray();
-        CollectionAssert.AreEqual(new[]{AnalysisIds.OneWayAnova,AnalysisIds.KruskalWallis,AnalysisIds.DescriptiveStatistics,AnalysisIds.UnpairedTTest,AnalysisIds.MannWhitney}.Order().ToArray(),editors);
+        CollectionAssert.AreEqual(new[]{AnalysisIds.OneWayAnova,AnalysisIds.KruskalWallis,AnalysisIds.DescriptiveStatistics,AnalysisIds.UnpairedTTest,AnalysisIds.MannWhitney,AnalysisIds.NormalityTests}.Order().ToArray(),editors);
         foreach(var m in GeneratedMethodMetadata.All){Assert.IsTrue(registry.TryGet("method."+m.Key,out var command));Assert.IsTrue(command!.Sources.Count>0);}
         foreach(var group in GeneratedRibbonCommands.All.GroupBy(s=>s.WindowsId))Assert.AreEqual(1,group.Count());
     }
@@ -120,6 +120,30 @@ public sealed class OfficeCommandTests
         Assert.IsTrue(services.GetRequiredService<OfficePreferenceSession>().ForceEnglish);
     }
     [TestMethod]
+    public async Task RenderedNormalityCommandShowsNativeDefaultsAndRunsThroughThePilot()
+    {
+        var bridge = new Bridge();
+        var workbook = new AnalysisPilotTests.Workbook(OfficeNumericInputTests.DirtyRange());
+        await using var services = AnalysisComponentTests.Services().AddSingleton<IOfficeCommandBridge>(bridge)
+            .AddSingleton<BESHStat.OfficeAddin.Infrastructure.IOfficeHostReadiness>(new Ready())
+            .AddSingleton<IWorkbookAdapter>(workbook).AddSingleton<IPilotHost>(new AnalysisPilotTests.Host()).BuildServiceProvider();
+        await using var ui = new AnalysisComponentTests.EventRenderer(services);
+        await ui.Mount<App>();
+        string? command = null;
+        await ui.Dispatcher.InvokeAsync(async () => command = await bridge.Dispatch!("method.NormalityTests"));
+        Assert.AreEqual("command.navigated", command);
+        Assert.AreEqual(AnalysisIds.NormalityTests, ui.Attribute("id", "analysis-method", "value"));
+        Assert.IsTrue(ui.Labelled("normality-mean"));
+        Assert.IsTrue(ui.Labelled("normality-ks-mode"));
+        Assert.AreEqual(true, ui.Attribute("id", "normality-ks-mode", "disabled"));
+        await ui.Event("id", "input-reference", "oninput", new ChangeEventArgs { Value = "'Hárok 1'!A8:C13" });
+        await ui.ClickText("Run analysis");
+        Assert.IsTrue(ui.Has("id", "output-start"), $"Normality run did not prepare writable table output. Workbook reads: {workbook.Reads}");
+        Assert.AreEqual(1, workbook.Reads);
+        Assert.AreEqual(0, workbook.Writes);
+    }
+
+    [TestMethod]
     public void ManifestResourcesDisabledItemsAndLedgerAreExact()
     {
         var root=new DirectoryInfo(AppContext.BaseDirectory);while(root is not null&&!File.Exists(Path.Combine(root.FullName,"BESHStatNG.sln")))root=root.Parent;
@@ -129,7 +153,7 @@ public sealed class OfficeCommandTests
         Assert.AreEqual(12,controls.Count(c=>(string?)c.Attribute(xsi+"type")=="Menu"));Assert.IsFalse(xml.Descendants(ov+"Item").Any(i=>i.Descendants(ov+"Items").Any()));
         Assert.AreEqual(1,xml.Descendants(ov+"Runtime").Count());Assert.AreEqual("long",(string?)xml.Descendants(ov+"Runtime").Single().Attribute("lifetime"));Assert.IsFalse(xml.Descendants(ov+"TaskpaneID").Any());
         foreach(var source in GeneratedRibbonCommands.All){var control=controls.Single(c=>(string?)c.Attribute("id")==source.ManifestId);var enabled=control.Element(ov+"Enabled")!.Value=="true";
-            Assert.AreEqual(source.CommandId is "method.OneWayANOVA" or "method.KruskalWallisTest" or "method.DescriptiveStatistics" or "about" or "help" or "options" or "diagnostics",enabled,source.ManifestId);}
+            Assert.AreEqual(source.CommandId is "method.OneWayANOVA" or "method.KruskalWallisTest" or "method.DescriptiveStatistics" or "method.NormalityTests" or "about" or "help" or "options" or "diagnostics",enabled,source.ManifestId);}
         var resources=xml.Descendants().Where(e=>e.Parent?.Name.LocalName is "Images" or "Urls" or "ShortStrings" or "LongStrings").Select(e=>(string?)e.Attribute("id")).ToHashSet();
         foreach(var attr in xml.Descendants().Attributes("resid")){Assert.IsTrue(resources.Contains(attr.Value),attr.Value);Assert.IsTrue(attr.Value.Length<=32);}
         foreach(var str in xml.Descendants(bt+"String"))Assert.IsTrue(((string?)str.Attribute("DefaultValue"))!.Length<=(str.Parent!.Name.LocalName=="ShortStrings"?125:250));

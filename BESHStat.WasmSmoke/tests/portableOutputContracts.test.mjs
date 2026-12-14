@@ -49,6 +49,49 @@ for (const name of readdirSync(directory).filter(n => n.endsWith('.json')).sort(
         }
     });
 }
+const ksText = value => Buffer.from(value, 'utf16le').toString('base64');
+function ksDocument(name, id, groupId, sources) {
+    const payload = JSON.parse(readFileSync(directory + 'ks-' + name + '.json', 'utf8'));
+    payload.plot.groupId = ksText(groupId);
+    return JSON.stringify({ schema: 'beshstat.output.document', version: 2, textEncoding: 'utf16le-base64',
+        artifacts: [{ id: ksText(id), kind: 'plot', caption: ksText('B'), table: null, diagnostic: null,
+            reference: { key: ksText('kolmogorov-smirnov'), purpose: ksText('ECDF'), description: '',
+                data: { version: 1, kind: 'ks', payload: ksText(JSON.stringify(payload)), geometry: '',
+                    available: payload.plot.available, diagnostic: payload.plot.diagnostic ?? '', sources } } }] });
+}
+function ksSource(group, observation, row = 19) {
+    return { group, observation, selectedRow: row - 10, selectedColumn: 1, worksheetRow: row, worksheetColumn: 8,
+        workbookId: ksText('book'), worksheetId: ksText('sheet'), worksheetName: ksText('Data'), address: ksText('H11:H29') };
+}
+for (const name of ['ordinary', 'refitted-ties']) {
+    test('document binds ' + name + ' KS map to the embedded group and original sample', () => {
+        const fixture = JSON.parse(readFileSync(directory + 'ks-' + name + '.json', 'utf8'));
+        const n = fixture.plot.statistic.n;
+        const read = sources => readDocument(ksDocument(name, 'plot-ks-group-2', 'group-2', sources))[0].reference.data;
+        for (const [group, index] of [[1, n], [1, 999], [0, 0], [2, 0], [999, 0]])
+            assert.throws(() => read([ksSource(group, index)]), /stored KS group or admitted sample/);
+        assert.throws(() => read([ksSource(1, -1)]), /Invalid plot source coordinates/);
+        assert.throws(() => read([ksSource(1, 0), ksSource(1, 0)]), /Ambiguous plot source identity/);
+        const source = ksSource(1, n - 1);
+        assert.deepEqual(read([]).sources, []);
+        const partial = read([source]);
+        assert.equal(partial.sources[0].worksheetRow, 19);
+        assert.equal(partial.sources[0].observationIndex, n - 1);
+        assert.deepEqual(partial.ksPlot.statistic.originalBits, fixture.plot.statistic.original);
+    });
+}
+test('document distinguishes absent KS maps and unverifiable origins from bound unavailable geometry', () => {
+    const read = (name, id, groupId, sources) => readDocument(ksDocument(name, id, groupId, sources))[0].reference.data;
+    const unavailable = read('missing', 'plot-ks-group-2', 'group-2', []);
+    assert.equal(unavailable.available, false);
+    assert.deepEqual(unavailable.sources, []);
+    assert.throws(() => read('missing', 'plot-ks-group-2', 'group-2', [ksSource(1, 0)]), /stored KS group or admitted sample/);
+    assert.throws(() => read('ordinary', 'plot-ks-group-2', 'group-1', []), /Inconsistent KS plot group identity/);
+    assert.throws(() => read('ordinary', 'plot-ks-group-02', 'group-02', []), /Inconsistent KS plot group identity/);
+    assert.deepEqual(read('ordinary', 'historical-ks-chart', 'sample', []).sources, []);
+    assert.throws(() => read('ordinary', 'historical-ks-chart', 'sample', [ksSource(1, 0)]), /stored KS group or admitted sample/);
+});
+
 test('scalar fixture retains finite IEEE values, signed zero, nonfinite tags and integer width', () => {
     const decoded = readDocument(readFileSync(directory + 'scalar-types-en-US.json', 'utf8'))[0].table.values;
     assert.equal(decoded[2].value, 'Žluťoučký 雪 "\\\n\0');

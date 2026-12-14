@@ -24,41 +24,45 @@ Partial Public Class UibyID
         Return WindowsAssumptionReportAdapter.Prepare(data,New AssumptionReportOptions(AssumptionReportKind.Normality,ReadKsOptions(),Me.ckDescriptiveStatistics.Checked,Me.ckBoxPlot.Checked,AppGlobals.DefaultAlpha))
     End Function
     Private Sub RunNormalityKolmogorovSmirnovNormality(data As MultiGroupsUnpairedData)
-        Dim guard=optionalChartRun
-        guard.EnsureCurrent()
-        Dim prepared=PrepareNormalityKolmogorovSmirnovNormality(data),tables=prepared.Tables,box=prepared.Box
-        Dim charts=KolmogorovSmirnovChartPreparation.Prepare(prepared.Computation.KolmogorovSmirnov)
-        tables.Add(charts.StatusTable.ToLegacyTable())
-        guard.EnsureCurrent() : guard.FreezeInput()
-        Dim writer=GetResultWriter()
-        BindOptionalOutput(guard,writer)
-        Dim report As New ProcessListofResultTables(tables)
-        Dim approved As Func(Of Boolean)=Function() OptionalChartConsent(guard,Function() Not AreaCheck(writer.RowID,writer.ColID,report.TotRows+tables.Count-1,report.TotCols,writer.ws) OrElse MsgBox("Output range not empty! Overwrite?",MsgBoxStyle.YesNo Or MsgBoxStyle.Exclamation,"Overwrite?")=vbYes)
-        Dim reportBottom As Func(Of Double)=Function() CDbl(DirectCast(writer.ws.Cells(writer.RowID+1,writer.ColID),Range).Top)
-        Dim boxAction As Func(Of Double)=Nothing
-        If box IsNot Nothing Then boxAction=Function()
-            Dim bottom=reportBottom()
-            box.SetWs=writer.ws
-            box.CreatedStatisticalChart=Sub(shape) bottom=Math.Max(bottom,CDbl(shape.Top)+CDbl(shape.Height))
-            Try
-                box.AddBoxPlot()
-            Finally
-                box.CreatedStatisticalChart=Nothing
-            End Try
-            Return bottom
-        End Function
-        Dim outputRow=writer.RowID,outputColumn=writer.ColID
-        Dim initialLeft As Double,nextProvisionalTop As Double
-        Dim create As Func(Of KolmogorovSmirnovPlotSpec,Integer,KolmogorovSmirnovOwnedChart)=Function(spec,index)
-            If index=0 Then
-                Dim anchor=DirectCast(writer.ws.Cells(outputRow,outputColumn),Range)
-                initialLeft=CDbl(anchor.Left) : nextProvisionalTop=CDbl(anchor.Top)
-            End If
-            Dim owned=KolmogorovSmirnovOwnedChart.Capture(CumulativeDistributionPlotExcel.AddKsChart(writer.ws,spec,initialLeft,nextProvisionalTop))
-            nextProvisionalTop+=owned.Height+24
-            Return owned
-        End Function
-        KolmogorovSmirnovChartOutput.Execute(guard,charts,approved,create,Sub() report.writeToSheet(writer,True),boxAction,reportBottom,Function(owned,top) owned.Move(CDbl(DirectCast(writer.ws.Cells(outputRow,outputColumn),Range).Left),top),Sub(owned) owned.Shape.Delete(),AddressOf KolmogorovSmirnovChartFailure)
+        Dim reportBottom As Func(Of ExcelDnaResultWriter, Double) =
+            Function(writer) CDbl(DirectCast(writer.ws.Cells(writer.RowID + 1, writer.ColID), Range).Top)
+        Dim boxAction As Func(Of ExcelDnaResultWriter, WindowsPreparedAssumptionReport, Double) =
+            Function(writer, prepared)
+                Dim box = prepared.Box
+                Dim bottom = reportBottom(writer)
+                box.SetWs = writer.ws
+                box.CreatedStatisticalChart = Sub(shape) bottom = Math.Max(bottom, CDbl(shape.Top) + CDbl(shape.Height))
+                Try
+                    box.AddBoxPlot()
+                Finally
+                    box.CreatedStatisticalChart = Nothing
+                End Try
+                Return bottom
+            End Function
+        Dim outputRow As Integer, outputColumn As Integer
+        Dim initialLeft As Double, nextProvisionalTop As Double
+        Dim create As Func(Of ExcelDnaResultWriter, KolmogorovSmirnovPlotSpec, Integer, KolmogorovSmirnovOwnedChart) =
+            Function(writer, spec, index)
+                If index = 0 Then
+                    Dim anchor = DirectCast(writer.ws.Cells(outputRow, outputColumn), Range)
+                    initialLeft = CDbl(anchor.Left) : nextProvisionalTop = CDbl(anchor.Top)
+                End If
+                Dim owned = KolmogorovSmirnovOwnedChart.Capture(CumulativeDistributionPlotExcel.AddKsChart(writer.ws, spec, initialLeft, nextProvisionalTop))
+                nextProvisionalTop += owned.Height + 24
+                Return owned
+            End Function
+        KolmogorovSmirnovChartOutput.Execute(optionalChartRun, Function() PrepareNormalityKolmogorovSmirnovNormality(data),
+            Function()
+                Dim writer = GetResultWriter()
+                outputRow = writer.RowID : outputColumn = writer.ColID
+                Return writer
+            End Function,
+            AddressOf BindOptionalOutput,
+            Function(writer, rows, columns) Not AreaCheck(writer.RowID, writer.ColID, rows, columns, writer.ws) OrElse
+                MsgBox("Output range not empty! Overwrite?", MsgBoxStyle.YesNo Or MsgBoxStyle.Exclamation, "Overwrite?") = vbYes,
+            create, boxAction, reportBottom,
+            Function(writer, owned, top) owned.Move(CDbl(DirectCast(writer.ws.Cells(outputRow, outputColumn), Range).Left), top),
+            Sub(owned) owned.Shape.Delete(), AddressOf KolmogorovSmirnovChartFailure)
     End Sub
     Private Sub KolmogorovSmirnovChartFailure(failure As Exception)
         Try

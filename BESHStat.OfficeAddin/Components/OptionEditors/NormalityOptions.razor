@@ -1,0 +1,38 @@
+@implements IAnalysisOptionEditor<NormalityOptionDraft>
+@implements IDisposable
+@inject OfficeStrings Text
+@using BESHStatNG.Excel.Common
+<fieldset>
+    <legend>@Text["NormalityTests"]</legend>
+    <p>@Text["NormalityPrimaryTests"]</p>
+    <BooleanOption Id="normality-descriptives" Label="@Text["NormalityDescriptives"]" @bind-Value="Draft.IncludeDescriptive" />
+    <BooleanOption Id="normality-box" Label="@Text["NormalityBox"]" @bind-Value="Draft.IncludeBoxPlot" />
+    <BooleanOption Id="normality-ks" Label="@Text["NormalityKs"]" @bind-Value="Draft.IncludeKs" />
+    <label for="normality-ks-mode">@Text["NormalityKsMode"]</label>
+    <select id="normality-ks-mode" disabled="@(!Draft.IncludeKs)" @bind="Draft.Mode">
+        <option value="@KolmogorovSmirnovNormalityMode.FittedNormalMonteCarlo">@Text["NormalityFitted"]</option>
+        <option value="@KolmogorovSmirnovNormalityMode.FixedNormal">@Text["NormalityFixed"]</option>
+    </select>
+    <label for="normality-replicates">@Text["NormalityReplicates"]</label>
+    <select id="normality-replicates" disabled="@(!Draft.IncludeKs || Draft.FixedMode)" @bind="Draft.Replicates">
+        <option value="9999">9999</option>
+        <option value="1999">1999</option>
+    </select>
+    <label for="normality-mean">@Text["NormalityMean"]</label>
+    <input id="normality-mean" inputmode="decimal" disabled="@(!Draft.FixedMode)"
+        value="@Draft.MeanText(Text.Culture)" @onchange="args => Draft.SetMean(args.Value?.ToString(), Text.Culture)" />
+    <label for="normality-sd">@Text["NormalitySd"]</label>
+    <input id="normality-sd" inputmode="decimal" disabled="@(!Draft.FixedMode)"
+        value="@Draft.SdText(Text.Culture)" @onchange="args => Draft.SetSd(args.Value?.ToString(), Text.Culture)" />
+    <label for="analysis-alpha">@Text["NormalityAlpha"]</label>
+    <input id="analysis-alpha" inputmode="decimal" value="@Draft.LocalAlpha(Text.Culture)"
+        @onchange="args => Draft.SetLocalAlpha(args.Value?.ToString(), Text.Culture)"
+        aria-invalid="@(Draft.AlphaError is not null ? "true" : "false")" />
+    @if (!Draft.IsValid) { <p role="alert">@Text["NormalityInvalid"]</p> }
+</fieldset>
+@code {
+    [Parameter, EditorRequired] public NormalityOptionDraft Draft { get; set; } = default!;
+    protected override void OnInitialized() { Text.Changed += Refresh; Draft.Changed += Refresh; }
+    private void Refresh() => _ = InvokeAsync(StateHasChanged);
+    public void Dispose() { Text.Changed -= Refresh; Draft.Changed -= Refresh; }
+}

@@ -34,6 +34,7 @@ Imports System.Globalization
         Public Property MinimumGroups As Integer = 2
         Public Property MaximumGroups As Integer = Integer.MaxValue
         Public Property WarnOnSkippedObservations As Boolean = False
+        Public Property PreserveTypedCategoryIdentity As Boolean = False
         Public Property CellPolicy As SpreadsheetCellPolicyOptions = New SpreadsheetCellPolicyOptions()
 
         ''' <summary>The Stage 3.04 wide-columns/header/blank-only numeric interpretation.</summary>
@@ -47,8 +48,10 @@ Imports System.Globalization
             Me.New(data, validation, Array.Empty(Of UnivariateObservationSource)())
         End Sub
 
+        Private ReadOnly _binding As GroupedObservationBinding
+
         Friend Sub New(data As GroupedNumericData, validation As SpreadsheetValidationReport,
-                       sources As IEnumerable(Of UnivariateObservationSource))
+                       sources As IEnumerable(Of UnivariateObservationSource), Optional range As SpreadsheetRangeData = Nothing)
             If validation Is Nothing Then Throw New ArgumentNullException(NameOf(validation))
             If validation.HasErrors AndAlso data IsNot Nothing Then
                 Throw New ArgumentException("An invalid parse cannot contain grouped data.", NameOf(data))
@@ -57,7 +60,15 @@ Imports System.Globalization
             Me.Validation = validation
             Me.ObservationSources = New System.Collections.ObjectModel.ReadOnlyCollection(Of UnivariateObservationSource)(
                 New List(Of UnivariateObservationSource)(sources))
+            If range IsNot Nothing Then
+                _binding = New GroupedObservationBinding(range)
+                AdmittedSnapshot = New AssumptionReportInput(data.Groups, data.GroupNames, ObservationSources)
+            End If
         End Sub
+        Friend ReadOnly Property AdmittedSnapshot As AssumptionReportInput
+        Friend Function HasObservationBinding(range As SpreadsheetRangeData) As Boolean
+            Return Success AndAlso _binding IsNot Nothing AndAlso _binding.Matches(range)
+        End Function
         Public ReadOnly Property Data As GroupedNumericData
         Public ReadOnly Property Validation As SpreadsheetValidationReport
         Public ReadOnly Property ObservationSources As IReadOnlyList(Of UnivariateObservationSource)
@@ -66,6 +77,72 @@ Imports System.Globalization
                 Return Validation.IsValid AndAlso Data IsNot Nothing
             End Get
         End Property
+    End Class
+
+    'A snapshot of the tagged cells on which the parser made its admission and role decisions.
+    Friend NotInheritable Class GroupedObservationBinding
+        Private ReadOnly _range As SpreadsheetRangeData
+        Private ReadOnly _cells As CellIdentity()()
+        Private ReadOnly _row As Integer
+        Private ReadOnly _column As Integer
+        Private ReadOnly _identity As String()
+
+        Friend Sub New(range As SpreadsheetRangeData)
+            _range = range
+            _row = range.StartRow
+            _column = range.StartColumn
+            _identity = Identity(range)
+            _cells = range.Rows.Select(Function(r) r.Select(Function(cell) New CellIdentity(cell)).ToArray()).ToArray()
+        End Sub
+
+        Friend Function Matches(range As SpreadsheetRangeData) As Boolean
+            If Not Object.ReferenceEquals(_range, range) OrElse
+                range.StartRow <> _row OrElse range.StartColumn <> _column OrElse
+                Not _identity.SequenceEqual(Identity(range), StringComparer.Ordinal) OrElse
+                range.Rows Is Nothing OrElse range.Rows.Count <> _cells.Length OrElse range.RowCount <> _cells.Length OrElse
+                range.ColumnCount <> _cells(0).Length Then Return False
+            For r = 0 To _cells.Length - 1
+                If range.Rows(r) Is Nothing OrElse range.Rows(r).Count <> _cells(r).Length Then Return False
+                For c = 0 To _cells(r).Length - 1
+                    If Not _cells(r)(c).Matches(range.Rows(r)(c)) Then Return False
+                Next
+            Next
+            Return True
+        End Function
+
+        Private Shared Function Identity(range As SpreadsheetRangeData) As String()
+            Return {range.WorkbookId, range.WorkbookName, range.WorksheetId, range.WorksheetName, range.Address,
+                    range.SelectionId, range.SelectionRevision}
+        End Function
+
+        Private Structure CellIdentity
+            Private ReadOnly _present As Boolean
+            Private ReadOnly _kind As SpreadsheetCellKind
+            Private ReadOnly _number As Long
+            Private ReadOnly _boolean As Boolean
+            Private ReadOnly _text As String
+            Private ReadOnly _format As String
+            Private ReadOnly _error As String
+
+            Friend Sub New(cell As SpreadsheetCellValue)
+                If cell Is Nothing Then Return
+                _present = True
+                _kind = cell.Kind
+                _number = BitConverter.DoubleToInt64Bits(cell.NumberValue)
+                _boolean = cell.BooleanValue
+                _text = cell.TextValue
+                _format = cell.NumberFormat
+                _error = cell.NativeErrorCode
+            End Sub
+
+            Friend Function Matches(cell As SpreadsheetCellValue) As Boolean
+                If cell Is Nothing Then Return Not _present
+                Return _present AndAlso _kind = cell.Kind AndAlso _number = BitConverter.DoubleToInt64Bits(cell.NumberValue) AndAlso
+                    _boolean = cell.BooleanValue AndAlso String.Equals(_text, cell.TextValue, StringComparison.Ordinal) AndAlso
+                    String.Equals(_format, cell.NumberFormat, StringComparison.Ordinal) AndAlso
+                    String.Equals(_error, cell.NativeErrorCode, StringComparison.Ordinal)
+            End Function
+        End Structure
     End Class
 
     ''' <summary>
@@ -126,7 +203,7 @@ Imports System.Globalization
                 dataGroups(i) = groups(i).ToArray()
             Next
             Return New SpreadsheetGroupedParseResult(New SourcedGroupedNumericData(names.ToArray(), dataGroups, sources),
-                New SpreadsheetValidationReport(issues), sources)
+                New SpreadsheetValidationReport(issues), sources, If(config.PreserveTypedCategoryIdentity, input, Nothing))
         End Function
 
         Private Shared Function Result(data As GroupedNumericData, issues As List(Of SpreadsheetValidationIssue)) As SpreadsheetGroupedParseResult
@@ -327,16 +404,22 @@ Imports System.Globalization
                         "A long-format observation requires a category.", "category", r + 1, config.CategoryColumnIndex + 1)
                     Continue For
                 End If
-                If labelKinds.ContainsKey(label) AndAlso labelKinds(label) <> kind Then
+                If Not config.PreserveTypedCategoryIdentity AndAlso labelKinds.ContainsKey(label) AndAlso labelKinds(label) <> kind Then
                     Add(issues, input, "groups.category-collision", SpreadsheetValidationSeverity.[Error],
                         "Distinct category cell types produce the same label: '" & label & "'.", "category", r + 1, config.CategoryColumnIndex + 1)
                     Continue For
                 End If
                 Dim idx As Integer = 0
-                If Not lookup.TryGetValue(label, idx) Then
+                Dim key = label
+                If config.PreserveTypedCategoryIdentity Then
+                    Dim identity = If(kind = SpreadsheetCellKind.Number,
+                        If(categoryCell.NumberValue = 0.0R, "0", categoryCell.NumberValue.ToString("R", CultureInfo.InvariantCulture)), label)
+                    key = CInt(kind).ToString(CultureInfo.InvariantCulture) & ":" & identity
+                End If
+                If Not lookup.TryGetValue(key, idx) Then
                     idx = names.Count
-                    lookup.Add(label, idx)
-                    labelKinds.Add(label, kind)
+                    lookup.Add(key, idx)
+                    If Not config.PreserveTypedCategoryIdentity Then labelKinds.Add(label, kind)
                     names.Add(label)
                     groups.Add(New List(Of Double)())
                 End If

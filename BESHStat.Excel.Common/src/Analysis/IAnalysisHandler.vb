@@ -2,6 +2,7 @@ Option Explicit On
 Option Strict On
 
 Imports System
+Imports System.Threading
 
 
 
@@ -9,6 +10,11 @@ Imports System
     ''' Non-generic, compile-time registered boundary for a single supported input shape.
     ''' No reflection, dynamic invocation, Excel objects, or host-specific dependencies.
     ''' </summary>
+    Friend Interface ICancellableAnalysisHandler
+        Function Execute(input As SpreadsheetAnalysisInput, options As SpreadsheetAnalysisOptions,
+                         cancellation As CancellationToken) As SpreadsheetAnalysisResult
+    End Interface
+
     Public Interface IAnalysisHandler
         ReadOnly Property AnalysisId As String
         ReadOnly Property InputType As Type
@@ -36,13 +42,19 @@ Imports System
     Public NotInheritable Class TypedAnalysisHandler(Of TInput As SpreadsheetAnalysisInput,
                                                      TOptions As SpreadsheetAnalysisOptions,
                                                      TDetail As Class)
-        Implements IAnalysisHandler(Of TInput, TOptions, TDetail)
+        Implements IAnalysisHandler(Of TInput, TOptions, TDetail), ICancellableAnalysisHandler
 
-        Private ReadOnly _execute As Func(Of TInput, TOptions, TDetail)
+        Private ReadOnly _execute As Func(Of TInput, TOptions, CancellationToken, TDetail)
         Private ReadOnly _wrap As Func(Of TDetail, SpreadsheetAnalysisResult)
 
         Public Sub New(analysisId As String,
                        execute As Func(Of TInput, TOptions, TDetail),
+                       wrap As Func(Of TDetail, SpreadsheetAnalysisResult))
+            Me.New(analysisId, If(execute Is Nothing, Nothing,
+                   New Func(Of TInput, TOptions, CancellationToken, TDetail)(Function(input, options, token) execute(input, options))), wrap)
+        End Sub
+
+        Friend Sub New(analysisId As String, execute As Func(Of TInput, TOptions, CancellationToken, TDetail),
                        wrap As Func(Of TDetail, SpreadsheetAnalysisResult))
             If String.IsNullOrWhiteSpace(analysisId) Then Throw New ArgumentException("Analysis ID is required.", NameOf(analysisId))
             If execute Is Nothing Then Throw New ArgumentNullException(NameOf(execute))
@@ -69,11 +81,15 @@ Imports System
         Public Function ExecuteTyped(input As TInput,
                                      options As TOptions) As TDetail Implements IAnalysisHandler(Of TInput, TOptions, TDetail).ExecuteTyped
             If input Is Nothing Then Throw New ArgumentNullException(NameOf(input))
-            Return _execute(input, options)
+            Return _execute(input, options, CancellationToken.None)
         End Function
 
         Public Function Execute(input As SpreadsheetAnalysisInput,
                                 options As SpreadsheetAnalysisOptions) As SpreadsheetAnalysisResult Implements IAnalysisHandler.Execute
+            Return Execute(input, options, CancellationToken.None)
+        End Function
+
+        Private Function Execute(input As SpreadsheetAnalysisInput, options As SpreadsheetAnalysisOptions, cancellation As CancellationToken) As SpreadsheetAnalysisResult Implements ICancellableAnalysisHandler.Execute
             If input Is Nothing Then Throw New ArgumentNullException(NameOf(input))
             If Not GetType(TInput).IsInstanceOfType(input) Then
                 Throw New ArgumentException("Expected input type " & GetType(TInput).Name & ".", NameOf(input))
@@ -84,7 +100,7 @@ Imports System
 
             Dim typedOptions As TOptions = Nothing
             If options IsNot Nothing Then typedOptions = DirectCast(options, TOptions)
-            Dim detail As TDetail = ExecuteTyped(DirectCast(input, TInput), typedOptions)
+            Dim detail As TDetail = _execute(DirectCast(input, TInput), typedOptions, cancellation)
             If detail Is Nothing Then Throw New InvalidOperationException("Handler returned no detail for " & AnalysisId & ".")
             Dim result As SpreadsheetAnalysisResult = _wrap(detail)
             If result Is Nothing Then Throw New InvalidOperationException("Handler returned no result for " & AnalysisId & ".")

@@ -18,6 +18,46 @@ Small p-values (commonly < 0.05) indicate evidence *against* normality. Large p-
 
 ---
 
+## Normality Tests in the Office task pane
+
+Choose **Normality Tests** under **Assumptions**. Choose groups in columns or aligned
+group ID and numeric value ranges. The automatic header mode retains a numeric
+first observation. One nonempty group is sufficient. Each test applies its own
+sample-size requirements to the observations admitted for that group.
+
+The three primary tests always appear. Full descriptive statistics and box plot
+data start selected, and Kolmogorov–Smirnov (KS) starts cleared. Enabling KS
+selects a refitted normal Monte Carlo reference and 9,999 replicates by default
+(1,999 is selectable). Fixed normal uses the supplied mean and positive standard
+deviation, initially 0 and 1. Alpha follows the effective global setting until
+overridden. Reset restores these choices and the inherited alpha.
+
+Excel blanks remain missing. Office uses the global [numeric observation
+preference](../global-settings.md#non-numeric-input-cells-in-office) for text,
+Boolean values and Excel errors in observation cells. A genuine number with a
+date format remains numeric. Text that resembles a date or number remains text.
+Invalid categories and structurally empty groups require correction. The report
+keeps each admitted observation tied to its group, order and original value cell.
+In an aligned ID/value selection, the value cell supplies the reported location.
+A skipped response leaves its worksheet row absent from the source map. Numeric
+and text IDs can have the same displayed label while forming separate groups.
+Direct numerical inputs may have unknown or partial worksheet locations.
+
+Review the output and use **Write results** for the current worksheet or a new
+worksheet. The Office task pane can prepare box and KS plot geometry and report
+its availability. Office chart insertion is pending Phase 10. Normal Q–Q and
+detrended Q–Q use observed values on X and normal scores or score deviations on Y.
+See [Normal Plot](normal-plot.md) for interpreting these checks. A saved KS
+plot map can contain only members of that plot's stored original sample.
+A plot with no stored sample has no worksheet locations in its portable map.
+The admitted input and available report tables remain available.
+
+The Windows dialog writes tables before adding a box plot when KS is cleared.
+With KS selected, it obtains consent and prepares owned KS charts before table
+writes, then positions completed charts relative to the report and any box
+plot. Managed recording exercises both sequences. Placement and visibility in
+a live Excel workbook remain for manual verification.
+
 ## Dialog: inputs and options
 
 ### Input tab
@@ -185,6 +225,20 @@ The four fits have small discontinuities at their joins. In particular, as \(z\)
 ```
 
 raw \(A^2\) is approximately 0.127017747738285, adjusted \(z\) is 0.132495388109499 and p is **0.980994043178381**. This does not reject normality at alpha 0.05; it does not prove normality. Use a [Q-Q plot](normal-plot.md) for practical assessment, especially in the tails.
+
+Paste the 20 values into one column. The sample mean is 0.1645 and the sample
+standard deviation is approximately 0.6986790167. The managed Common and Windows
+reports store the following values for these inputs.
+
+| Test | Statistic | p-value |
+| --- | ---: | ---: |
+| Shapiro–Wilk | 0.979484465591485 | 0.927270910891278 |
+| D’Agostino–Pearson | 0.672831580797775 | 0.714326034153888 |
+| Fitted-normal Anderson–Darling (adjusted) | 0.132495388109499 | 0.980994043178381 |
+| Fixed-normal KS, mean 0 and SD 1 | 0.160172162722971 | 0.627212710987668 |
+
+For the fixed-null KS result, D+ is 0.0968004845856104 and D− is 0.160172162722971.
+Refitted-normal KS uses its own Monte Carlo calibration for the same observations.
 
 Stephens Example E4.8.2 is a separate hypothetical summary: n=20, raw \(A^2\approx0.435\), modified \(z\approx0.454\), p approximately 0.270. It supplies no 20-observation dataset; the synthetic example above is not that book sample.
 

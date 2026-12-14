@@ -26,16 +26,25 @@ internal sealed class PhysicalInputView(IReadOnlyList<SpreadsheetRangeData> phys
             row > 0 ? FirstRow + row - 1 : 0, range.StartColumn, severity);
     }
 
-    public IReadOnlyList<UnivariateObservationSource> MapSources(IReadOnlyList<UnivariateObservationSource> sources)
+    public IReadOnlyList<UnivariateObservationSource> MapSources(IReadOnlyList<UnivariateObservationSource> sources,
+        GroupedNumericData? verified = null)
     {
         if (physical.Count == 1) return sources;
         // Common's two-column long view retains admitted group/observation ordinals.
         // Restore only the numeric observation's real source cell; never use physical rows as ordinals.
         var values = physical[1];
+        var usedRows = verified is null ? null : new HashSet<int>();
         return Array.AsReadOnly(sources.Select(source => {
             var row = FirstRow + source.SelectedRow - 1;
+            var selected = row - values.StartRow + 1;
+            if (verified is not null && (source.SelectedColumn != 2 || row < FirstRow || row > LastRow ||
+                row is < 1 or > 1048576 || values.StartColumn is < 1 or > 16384 ||
+                !usedRows!.Add(row) || values.Rows[selected - 1][0] is not { Kind: SpreadsheetCellKind.Number } cell ||
+                BitConverter.DoubleToInt64Bits(cell.NumberValue) !=
+                    BitConverter.DoubleToInt64Bits(verified.Groups[source.GroupIndex][source.ObservationIndex])))
+                throw new ArgumentException("The aligned value selection contradicts the admitted observation.");
             return new UnivariateObservationSource(source.GroupIndex, source.ObservationIndex,
-                row - values.StartRow + 1, 1, row, values.StartColumn,
+                selected, 1, row, values.StartColumn,
                 values.WorkbookId, values.WorksheetId, values.WorksheetName, values.Address);
         }).ToArray());
     }
