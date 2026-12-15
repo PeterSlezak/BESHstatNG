@@ -58,6 +58,7 @@
   <data name="ResultReady" xml:space="preserve"><value>Výsledky sú pripravené. Vyberte cieľ a zapíšte výsledky.</value></data>
   <data name="Cancelled" xml:space="preserve"><value>Operácia bola zrušená. Keď budete pripravení, spustite ju znova.</value></data>
   <data name="StaleInput" xml:space="preserve"><value>Náhľad je neaktuálny. Spustite analýzu znova; rovnaké vstupné odkazy sa načítajú a overia.</value></data>
+  <data name="CategoricalStaleInput" xml:space="preserve"><value>Vstupy sa zmenili. Pred spustením analýzy ich znova overte.</value></data>
   <data name="StaleConsent" xml:space="preserve"><value>Súhlas so zápisom vypršal. Pred novým potvrdením znova overte cieľ.</value></data>
   <data name="Uncertain" xml:space="preserve"><value>Excel mohol zmeniť bunky. Ručne skontrolujte zošit. Tento zápis neopakujte. Počkajte na dokončenie operácie Excelu, potom panel zatvorte a znova otvorte. Vrátenie zmien nie je dostupné.</value></data>
   <data name="ValidationFailed" xml:space="preserve"><value>Chyby vstupu nájdete v technických podrobnostiach. Opravte ich a spustite analýzu znova.</value></data>
@@ -312,4 +313,73 @@
   <data name="WriteBlockedOutput" xml:space="preserve"><value>Zapísať skontrolované výsledky</value></data>
   <data name="BlockedPlotImageUnavailable" xml:space="preserve"><value>Tento graf prekračuje limity obsahu obrázka v hárku.</value></data>
   <data name="BlockedPlotWriteHint" xml:space="preserve"><value>Tabuľky sa zapíšu do skontrolovaných buniek. Dostupné grafy sa vložia ako obrázky pod tabuľky. Oblasti grafov sa nesmú prekrývať so vstupom, existujúcimi grafickými objektmi ani obsadenými bunkami.</value></data>
+  <data name="CategoricalTwoByTwo" xml:space="preserve"><value>Tabuľka 2 × 2</value></data>
+  <data name="CategoricalProportions" xml:space="preserve"><value>Podiely</value></data>
+  <data name="CategoricalRxC" xml:space="preserve"><value>Kontingenčná tabuľka RxC</value></data>
+  <data name="CategoricalMantelHaenszel" xml:space="preserve"><value>Mantelov–Haenszelov test</value></data>
+  <data name="CategoricalSourceMode" xml:space="preserve"><value>Formát vstupu</value></data>
+  <data name="CategoricalEnteredCounts" xml:space="preserve"><value>Zadať početnosti</value></data>
+  <data name="CategoricalWorksheetCounts" xml:space="preserve"><value>Tabuľka početností z hárka</value></data>
+  <data name="CategoricalWorksheetPairs" xml:space="preserve"><value>Zarovnané dvojice kategórií z hárka</value></data>
+  <data name="CategoricalRowLabels" xml:space="preserve"><value>Prvý stĺpec obsahuje názvy riadkov</value></data>
+  <data name="CategoricalCountA" xml:space="preserve"><value>a (1. riadok, 1. stĺpec)</value></data>
+  <data name="CategoricalCountB" xml:space="preserve"><value>b (1. riadok, 2. stĺpec)</value></data>
+  <data name="CategoricalCountC" xml:space="preserve"><value>c (2. riadok, 1. stĺpec)</value></data>
+  <data name="CategoricalCountD" xml:space="preserve"><value>d (2. riadok, 2. stĺpec)</value></data>
+  <data name="CategoricalRiskOrientation" xml:space="preserve"><value>Riziko je početnosť v prvom riadku delená súčtom stĺpca. Pomer rizík porovnáva prvý a druhý stĺpec.</value></data>
+  <data name="CategoricalFisher" xml:space="preserve"><value>Fisherov exaktný test</value></data>
+  <data name="CategoricalPearson" xml:space="preserve"><value>Pearsonov chí-kvadrát a korekcie</value></data>
+  <data name="CategoricalNominal" xml:space="preserve"><value>Nominálna asociácia</value></data>
+  <data name="CategoricalLiddell" xml:space="preserve"><value>Párový Liddellov a McNemarov test</value></data>
+  <data name="CategoricalOddsRatio" xml:space="preserve"><value>Intervaly a graf pomeru šancí</value></data>
+  <data name="CategoricalRiskRatio" xml:space="preserve"><value>Interval a graf pomeru rizík</value></data>
+  <data name="CategoricalProportionsMode" xml:space="preserve"><value>Usporiadanie</value></data>
+  <data name="CategoricalSingleProportion" xml:space="preserve"><value>Jeden podiel</value></data>
+  <data name="CategoricalIndependentProportions" xml:space="preserve"><value>Dva nezávislé podiely</value></data>
+  <data name="CategoricalPairedProportions" xml:space="preserve"><value>Dva párové podiely</value></data>
+  <data name="CategoricalFirstTotal" xml:space="preserve"><value>Celkový počet v prvej vzorke</value></data>
+  <data name="CategoricalSecondTotal" xml:space="preserve"><value>Celkový počet v druhej vzorke</value></data>
+  <data name="CategoricalTotal" xml:space="preserve"><value>Celkový počet pozorovaní</value></data>
+  <data name="CategoricalFirstResponders" xml:space="preserve"><value>Respondenti v prvej vzorke</value></data>
+  <data name="CategoricalSecondResponders" xml:space="preserve"><value>Respondenti v druhej vzorke</value></data>
+  <data name="CategoricalResponders" xml:space="preserve"><value>Respondenti</value></data>
+  <data name="CategoricalFirstOnly" xml:space="preserve"><value>Respondenti iba v prvej podmienke</value></data>
+  <data name="CategoricalSecondOnly" xml:space="preserve"><value>Respondenti iba v druhej podmienke</value></data>
+  <data name="CategoricalBoth" xml:space="preserve"><value>Respondenti v oboch podmienkach</value></data>
+  <data name="CategoricalHypothesis" xml:space="preserve"><value>Hypotéza</value></data>
+  <data name="CategoricalSuperiority" xml:space="preserve"><value>Superiorita</value></data>
+  <data name="CategoricalNoninferiority" xml:space="preserve"><value>Noninferiorita</value></data>
+  <data name="CategoricalEquivalence" xml:space="preserve"><value>Ekvivalencia</value></data>
+  <data name="CategoricalControlTotal" xml:space="preserve"><value>Celkový počet v kontrolnej vzorke</value></data>
+  <data name="CategoricalExperimentalTotal" xml:space="preserve"><value>Celkový počet v experimentálnej vzorke</value></data>
+  <data name="CategoricalControlResponders" xml:space="preserve"><value>Respondenti v kontrolnej vzorke</value></data>
+  <data name="CategoricalExperimentalResponders" xml:space="preserve"><value>Respondenti v experimentálnej vzorke</value></data>
+  <data name="CategoricalProportionsMargin" xml:space="preserve"><value>Medza (podiel)</value></data>
+  <data name="CategoricalProportionsMarginInvalid" xml:space="preserve"><value>Zadajte medzu od 0,0001 do 0,9999.</value></data>
+  <data name="CategoricalSuperiorityHint" xml:space="preserve"><value>Rozdiel je prvá vzorka mínus druhá vzorka.</value></data>
+  <data name="CategoricalNoninferiorityHint" xml:space="preserve"><value>Hranica nulovej hypotézy je záporná hodnota medze na škále experimentálna vzorka mínus kontrolná vzorka.</value></data>
+  <data name="CategoricalEquivalenceHint" xml:space="preserve"><value>Interval ekvivalencie je od zápornej po kladnú hodnotu medze na škále experimentálna vzorka mínus kontrolná vzorka.</value></data>
+  <data name="CategoricalOneSidedAlpha" xml:space="preserve"><value>Jednostranná alfa</value></data>
+  <data name="CategoricalOneSidedAlphaInvalid" xml:space="preserve"><value>Zadajte jednostrannú alfu od 0,001 do menej ako 0,5.</value></data>
+  <data name="CategoricalPairedOrientation" xml:space="preserve"><value>Zadajte navzájom sa vylučujúce nezhodné počty. Rozdiel sa počíta ako prvá podmienka mínus druhá.</value></data>
+  <data name="CategoricalSingleNull" xml:space="preserve"><value>Exaktný obojstranný test používa pevný nulový podiel 0,5.</value></data>
+  <data name="CategoricalFirstColumn" xml:space="preserve"><value>Pozícia stĺpca pre riadkové kategórie (prvý stĺpec má číslo 1)</value></data>
+  <data name="CategoricalSecondColumn" xml:space="preserve"><value>Pozícia stĺpca pre stĺpcové kategórie</value></data>
+  <data name="CategoricalSkipIncomplete" xml:space="preserve"><value>Vynechať neúplné dvojice</value></data>
+  <data name="CategoricalIgnoreCase" xml:space="preserve"><value>Nerozlišovať veľké a malé písmená v kategóriách</value></data>
+  <data name="CategoricalExactRxC" xml:space="preserve"><value>Fisherov–Freemanov–Haltonov exaktný test</value></data>
+  <data name="CategoricalOrdinal" xml:space="preserve"><value>Ordinálna asociácia a štyri grafy intervalov</value></data>
+  <data name="CategoricalTrend" xml:space="preserve"><value>Cochranov–Armitageov test trendu</value></data>
+  <data name="CategoricalStrataLayout" xml:space="preserve"><value>Vyberte dva stĺpce početností. Každá dvojica po sebe idúcich riadkov tvorí jednu vrstvu 2 × 2.</value></data>
+  <data name="CategoricalAlphaInvalid" xml:space="preserve"><value>Zadajte alfu od 0,001 do 0,999.</value></data>
+  <data name="CategoricalColumnHeaders" xml:space="preserve"><value>Názvy stĺpcov v prvom riadku</value></data>
+  <data name="CategoricalHeadersIncluded" xml:space="preserve"><value>Sú zahrnuté</value></data>
+  <data name="CategoricalNoHeaders" xml:space="preserve"><value>Bez názvov</value></data>
+  <data name="CategoricalWorksheetRange" xml:space="preserve"><value>Rozsah kategorizovaných údajov</value></data>
+  <data name="CategoricalEnteredContext" xml:space="preserve"><value>Použijú sa početnosti zadané vyššie. Predvoleným cieľom výstupu je aktívny hárok.</value></data>
+  <data name="CategoricalValidatedCounts" xml:space="preserve"><value>Overená tabuľka početností: {0} riadkov, {1} stĺpcov, súčet {2}.</value></data>
+  <data name="CategoricalRowOrder" xml:space="preserve"><value>Poradie riadkov: {0}</value></data>
+  <data name="CategoricalColumnOrder" xml:space="preserve"><value>Poradie stĺpcov: {0}</value></data>
+  <data name="CategoricalExcludedPairs" xml:space="preserve"><value>Vynechané neúplné dvojice: {0}</value></data>
+  <data name="CategoricalValidatedStrata" xml:space="preserve"><value>Overené vrstvy: {0}</value></data>
 </root>

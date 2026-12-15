@@ -45,9 +45,9 @@ Imports BESHStatNG.Core.WorksheetCompatibility.UdfNumericPreparation
                 If res Is Nothing OrElse Not IsFinite(res.Pvalue) Then Return Nothing
 
                 Dim reportBody As Object(,) = {
-                    {"One-sided exact p-value", res.PvalueLowerSide},
+                    {"One-sided exact p-value (smaller probability-filtered tail)", res.PvalueLowerSide},
                     {"Two-sided exact p-value", res.Pvalue},
-                    {"One-sided mid-p value", res.pValueExactLowerSide},
+                    {"One-sided mid-p value (smaller probability-filtered tail)", res.pValueExactLowerSide},
                     {"Two-sided mid-p value", res.Pvalue2}
                 }
                 Return reportBody
@@ -114,50 +114,49 @@ Imports BESHStatNG.Core.WorksheetCompatibility.UdfNumericPreparation
             Dim body As Object(,) = {
                 {"Chi-square for linear trend", res.TestStatistics1},
                 {"Two-sided p-value for linear trend", res.Pvalue},
-                {"Chi-square for departure from linear trend", res.TestStatistics2},
-                {"Two-sided p-value for departure", res.Pvalue2}
+                {"Chi-square for departure from linear trend", ReportValue(res.TestStatistics2, isFinite, res.strSpecialInformation)},
+                {"Two-sided p-value for departure from linear trend", ReportValue(res.Pvalue2, isFinite, res.strSpecialInformation)}
             }
             Return body
         End Function
 
         Public Shared Function OrdinalAssociationBody(tab(,) As Integer, alphaValue As Double, isFinite As Func(Of Double, Boolean)) As Object(,)
-            Dim res = Global.BESHStatNG.Core.contingencytable.cTableORDINALassoc(tab, alphaValue)
-            If res.Item1 Is Nothing OrElse Not IsFinite(res.Item1.TestStatistics1) OrElse Not IsFinite(res.Item1.Pvalue) Then Return Nothing
-
+            Dim measures = Global.BESHStatNG.Core.contingencytable.OrdinalAssociationDetailed(tab, alphaValue).Measures
             Dim ciLabel As String = $"{(1.0R - alphaValue) * 100.0R:0.##}% CI"
-            Dim body As Object(,) = {
-                {"Kendall's tau-b", res.Item1.TestStatistics1},
-                {"Std.Err.", res.Item1.DF1},
-                {ciLabel, res.Item1.strSpecialInformation},
-                {"Two-sided p-value", res.Item1.Pvalue},
-                {"Kendall's tau-c", res.Item2.TestStatistics1},
-                {"Std.Err.", res.Item2.DF1},
-                {ciLabel, res.Item2.strSpecialInformation},
-                {"Two-sided p-value", res.Item2.Pvalue},
-                {"Goodman-Kruskal's gamma", res.Item3.TestStatistics1},
-                {"Std.Err.", res.Item3.DF1},
-                {ciLabel, res.Item3.strSpecialInformation},
-                {"Two-sided p-value", res.Item3.Pvalue},
-                {"Somers' D (columns as dependent variable)", res.Item4.TestStatistics1},
-                {"Std.Err.", res.Item4.DF1},
-                {ciLabel, res.Item4.strSpecialInformation},
-                {"Two-sided p-value", res.Item4.Pvalue}
-            }
+            Dim labels As String() = {"Kendall's tau-b", "Kendall's tau-c", "Goodman-Kruskal's gamma", "Somers' D (columns as dependent variable)"}
+            Dim body(15, 1) As Object
+            For index = 0 To measures.Count - 1
+                Dim measure = measures(index), r = index * 4
+                body(r, 0) = labels(index)
+                body(r, 1) = ReportValue(measure.Estimate, isFinite)
+                body(r + 1, 0) = "Std.Err."
+                body(r + 1, 1) = ReportValue(measure.StandardError, isFinite)
+                body(r + 2, 0) = ciLabel
+                body(r + 2, 1) = measure.LegacyInterval
+                body(r + 3, 0) = "Two-sided p-value"
+                body(r + 3, 1) = ReportValue(measure.PValue, isFinite, measure.LegacyInterval)
+            Next
             Return body
         End Function
 
         Public Shared Function MantelHaenszelBody(mat(,) As Double, alphaValue As Double, isFinite As Func(Of Double, Boolean)) As Object(,)
             Dim res = Global.BESHStatNG.Core.contingencytable.MantelHaenszel(mat, alphaValue)
-            If res.Item1 Is Nothing OrElse res.Item2 Is Nothing OrElse Not IsFinite(res.Item1.TestStatistics1) Then Return Nothing
+            If res.Item1 Is Nothing OrElse res.Item2 Is Nothing Then Return Nothing
+            Dim unavailable = If(res.Item1.strSpecialInformation, "Unavailable")
+            Dim hasInterval = isFinite(res.Item2.LowerLimit) AndAlso isFinite(res.Item2.UpperLimit)
 
             Dim body As Object(,) = {
-                {"Chi-square", res.Item1.TestStatistics1},
+                {"Chi-square", ReportValue(res.Item1.TestStatistics1, isFinite, unavailable)},
                 {"Degrees of freedom", 1},
-                {"Two-sided p-value", res.Item1.Pvalue},
-                {"Common odds ratio", res.Item2.Estimate},
-                {res.Item2.CIlabel, res.Item2.strConfidenceInterval(CIformat.LL_to_UL)}
+                {"Two-sided p-value", ReportValue(res.Item1.Pvalue, isFinite, unavailable)},
+                {"Common odds ratio", ReportValue(res.Item2.Estimate, isFinite, unavailable)},
+                {res.Item2.CIlabel, If(hasInterval, res.Item2.strConfidenceInterval(CIformat.LL_to_UL), unavailable)}
             }
             Return body
+        End Function
+
+        Private Shared Function ReportValue(value As Double, isFinite As Func(Of Double, Boolean), Optional reason As String = Nothing) As Object
+            Return If(isFinite(value), DirectCast(value, Object), If(reason, "Unavailable"))
         End Function
 
         Public Shared Function SingleProportionBody(x As Integer, n As Integer, alphaValue As Double, isFinite As Func(Of Double, Boolean)) As Object(,)

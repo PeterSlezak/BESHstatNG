@@ -80,7 +80,11 @@ Public Class ContingencyAdapterTests
         Dim report=WindowsContingencyInputAdapter.AnalyzeProportions(ProportionsMode.Independent,CType(hypothesis,IndependentProportionsHypothesis),100,45,80,52,0,0.05,0.3)
         Assert.IsTrue(report.Success)
         Assert.AreEqual(If(hypothesis=0,-0.2,0.2),CDbl(report.Tables(0).Body(6,1)),0.000000000001)
-        Assert.AreEqual(If(hypothesis=0,10,If(hypothesis=1,14,16)),report.Tables(0).Body.GetLength(0))
+        Assert.AreEqual(If(hypothesis=0,10,If(hypothesis=1,14,17)),report.Tables(0).Body.GetLength(0))
+        If hypothesis = 2 Then
+            Assert.AreEqual("Newcombe confidence interval within the margins", CStr(report.Tables(0).Body(16, 0)))
+            Assert.AreEqual("No", CStr(report.Tables(0).Body(16, 1)))
+        End If
     End Sub
 
     <TestMethod>

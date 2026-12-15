@@ -9,6 +9,22 @@ A 2x2 contingency table summarizes the joint counts of two binary variables (e.g
 If your data are **matched pairs** (paired binary outcomes on the same subjects), enable **Paired Data** to run **Liddell's exact test** (an exact McNemar-type test based on discordant pairs).
 Depending on the options you select, BESHStatNG reports tests of association (Fisher’s exact and/or Pearson chi-square), effect sizes (OR, RR, Phi/Cramér’s V), and confidence intervals.
 
+## Office review candidate
+
+Enter the four counts directly or select the two count rows and two count columns on the worksheet. For a worksheet source, explicitly indicate whether it includes column headers or a leading row-label column. Counts must be nonnegative whole numbers. Keep totals outside the selected data. Validation shows the admitted row and column order before you run the analysis.
+
+The candidate starts with entered counts of 10 in all four cells and inherits the default alpha. Set alpha to change the confidence level. Pearson uses the uncorrected independence statistic, and selecting either Pearson or nominal association produces both tables. Use **Paired Data** to interpret (b) and (c) as discordant pairs. For risk ratio, the first row is the event and the first column is the numerator group. Row or column exchanges can change the effect and its interpretation.
+
+Fisher exact and mid-p results are available through a total count of 1,000. The two-sided test includes mathematical probability ties using exact integer weights. The one-sided row uses the smaller probability-filtered tail. Pearson evaluates the upper tail directly. A zero shown for a computed tail may reflect floating-point underflow. Unavailable results carry no numeric p-value formatting.
+
+Validate, run and inspect the planned tables and images before confirming Write. Odds Ratio and Risk Ratio request their own forest images when the endpoints are finite, positive and ordered. Each eligible plot uses original ratio coordinates on a base-10 axis with a reference line at 1. Ineligible plots leave any valid tables available. Editing the input or destination invalidates earlier consent.
+
+## Worked download
+
+Save the [worked counts](../assets/data/categorical-workflows/worked-counts.csv), [Python script](../assets/data/categorical-workflows/reproduce.py) and [base R script](../assets/data/categorical-workflows/reproduce.R) together. The scripts use the `2x2,ordinary` counts `[[12,8],[5,15]]`. At alpha .05 the sample odds ratio is 4.5, the Woolf interval is [1.165634, 17.372515] and the conditional mid-p (Cornfield) interval is [1.132555, 18.284424]. The column risk ratio is 2.029412 with a Wald interval of [1.072007, 3.841869]. The uncorrected Pearson statistic is 5.012788 with p≈.02516076.
+
+The same scripts enumerate the fixed margins of `[[1,9],[11,3]]`. The observed mass is 10/7429, the inclusive displayed lower tail is 41/29716, and the probability-ordered two-sided p is 41/14858. The tie example `[[0,5],[2,9]]` gives two-sided p=1. The filtered one-sided result on `[[1,1],[1,5]]` is 12/28; its inclusive directional tails are 13/28 and 27/28.
+
 ## Example table used in screenshots
 The screenshots use the following counts:
 
@@ -78,7 +94,7 @@ Select a 2×2 range in the worksheet that contains the four **counts** (no total
 ## Options
 
 - **Fisher Exact Test**  
-  Adds Fisher’s exact test (one-sided and two-sided) and (optionally) mid-p values.
+  Adds the historical one-sided and two-sided outputs and both mid-p values in the Windows dialog.
 - **Chi2 Test**  
   Adds Pearson’s chi-squared test of independence (no continuity correction).
 - **Cramer's V, Phi, Pearson**  
@@ -114,9 +130,9 @@ The four counts \(a,b,c,d\) are echoed in the output to confirm the analyzed dat
 ### Fisher’s Exact Test
 Reports:
 
-- **one-sided p-value** (reported as the smaller of the two one-sided tails)
-- **two-sided p-value** (probability-ordering definition; see below)
-- **one-sided mid-p** and **two-sided mid-p** (if enabled)
+- **one-sided p-value** (the smaller probability-filtered tail)
+- **two-sided p-value** (probability ordering)
+- **one-sided mid-p** and **two-sided mid-p**
 
 ### Pearson’s Chi-squared Test
 Reports the Pearson chi-squared statistic (df = 1) and its two-sided p-value.
@@ -212,10 +228,12 @@ P(A=a)=\frac{\binom{n_{\cdot1}}{a}\binom{n_{\cdot2}}{n_{1\cdot}-a}}{\binom{N}{n_
 
 BESHStatNG reports:
 
-**One-sided p-value** (reported as the smaller of the two tail probabilities)
+**One-sided p-value (legacy)** selects the smaller of two filtered tails. Each tail counts the observed table and includes only tables whose probability is at most the observed probability.
 
 $$
-p_{\mathrm{one}}=\min\left\{\Pr(A\le a_{\mathrm{obs}}),\;\Pr(A\ge a_{\mathrm{obs}})\right\}.
+p_{\mathrm{one}}=\min\left\{
+\sum_{a\le a_{\mathrm{obs}},\,p(a)\le p(a_{\mathrm{obs}})}p(a),\;
+\sum_{a\ge a_{\mathrm{obs}},\,p(a)\le p(a_{\mathrm{obs}})}p(a)\right\}.
 $$
 
 **Two-sided p-value (probability ordering)** (sum probabilities of all tables with probability less than or equal to the observed table)
@@ -224,14 +242,14 @@ $$
 p_{\mathrm{two}}=\sum_{a:\,\Pr(A=a)\le \Pr\!\left(A=a_{\mathrm{obs}}\right)} \Pr(A=a).
 $$
 
-**Mid-p (optional)** (subtract half of the observed-table probability from the corresponding tail)
+**Mid-p** subtracts half the observed-table probability from the smaller filtered tail and doubles that result for the historical two-sided mid-p.
 
 $$
 p_{\mathrm{mid,one}} = p_{\mathrm{one}} - \frac{1}{2}\Pr\!\left(A=a_{\mathrm{obs}}\right),\qquad
 p_{\mathrm{mid,two}} = 2\,p_{\mathrm{mid,one}}.
 $$
 
-> Notes on differences vs. R: `fisher.test()` uses the same probability-ordering definition for the two-sided p-value. One-sided p-values in R depend on the chosen `alternative`; BESHStatNG reports the **minimum** of the two one-sided tails.
+R's directional `fisher.test(alternative=...)` uses inclusive left or right tails. The legacy filtered tail can differ from either inclusive tail. The two-sided result includes equally probable tables by comparing exact integer weights.
 
 ---
 
@@ -392,8 +410,7 @@ ft_two <- fisher.test(tab, alternative = "two.sided")  # probability ordering
 ft_less <- fisher.test(tab, alternative = "less")
 ft_greater <- fisher.test(tab, alternative = "greater")
 
-p_one  <- min(ft_less$p.value, ft_greater$p.value)     # BESHStatNG one-sided
-p_two  <- ft_two$p.value
+p_two <- ft_two$p.value
 
 # mid-p (computed by enumeration under fixed margins)
 # This matches the definition used in the help text:
@@ -411,15 +428,17 @@ avec <- amin:amax
 pA <- dhyper(avec, m1, m2, n1)
 p_obs <- dhyper(a, m1, m2, n1)
 
-# one-sided tail as minimum of tails
-p_less_enum <- sum(pA[avec <= a])
-p_great_enum <- sum(pA[avec >= a])
+# Independent legacy definition with an equality allowance for floating-point evaluation
+eligible <- pA <= p_obs * (1 + 1e-12)
+p_less_enum <- sum(pA[avec <= a & eligible])
+p_great_enum <- sum(pA[avec >= a & eligible])
 p_one_enum <- min(p_less_enum, p_great_enum)
 
 p_mid_one <- p_one_enum - 0.5 * p_obs
 p_mid_two <- 2 * p_mid_one
 
-c(p_one = p_one, p_two = p_two, mid_one = p_mid_one, mid_two = p_mid_two)
+c(inclusive_less = ft_less$p.value, inclusive_greater = ft_greater$p.value,
+  filtered_one = p_one_enum, p_two = p_two, mid_one = p_mid_one, mid_two = p_mid_two)
 
 # --- Odds ratio + CIs ---
 OR <- (a*d)/(b*c)
@@ -456,7 +475,7 @@ list(ratio = b/c, CI = ci_ratio)
 
 ### Expected differences vs. R
 
-- **One-sided Fisher p-value:** BESHStatNG reports the *minimum* of the two one-sided tails. In R, `fisher.test(..., alternative=...)` returns one specific tail.
+- **One-sided Fisher p-value:** the legacy table uses the smaller probability-filtered tail. Use R's `alternative` to obtain a specific inclusive directional tail.
 - **Mid-p:** Base R does not report mid-p by default; the code above computes it by enumeration.
 - **Conditional mid-p (Cornfield) CI:** the checked-out development interval differs from the Fisher exact equal-tail interval. Existing solver availability, limits, and historical nonpasses remain; accuracy or coverage is not established by a close example.
 

@@ -2,6 +2,7 @@
 const actions = Object.freeze({ BeshAnova:'method.OneWayANOVA', BeshKruskal:'method.KruskalWallisTest', BeshDescriptive:'method.DescriptiveStatistics', BeshNormality:'method.NormalityTests',
     BeshOutliers:'method.UnivariateOutliers', BeshHomogeneity:'method.HomogeneityOfVariance', BeshSymmetry:'method.Symmetry', BeshPairedTTest:'method.PairedSingleSampleTTests', BeshSpearman:'method.SpearmanRankCorrelation',
     BeshWilcoxon:'method.WilcoxonSignedRankTest', BeshRepeatedMeasures:'method.OneWayRepeatedMeasuresANOVA', BeshFriedman:'method.FriedmanTest',
+    BeshTwoByTwo:'method.T2x2Table', BeshProportions:'method.Proportions', BeshRxC:'method.RxCTable', BeshMantelHaenszel:'method.MantelHaenszelTest',
     BeshAbout:'about', BeshHelp:'help', BeshSettings:'options', BeshLog:'diagnostics', BeshUnavailable:'export' });
 const allowed = new Set(['analysis', ...Object.values(actions)]);
 export function createCommandBridge(scope = globalThis, now = () => Date.now()) {

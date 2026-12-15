@@ -38,7 +38,8 @@ methods:
 - key: T2x2Table
   title: 2x2 Table
   slug: 2x2-table
-  short: "**Includes:** Pearson chi-square, Fisher’s exact (two-sided, one-sided, mid-p), Odds ratio with Woolf and Conditional mid-p (Cornfield) CIs, column-based Risk ratio with log-normal/Wald CI, and McNemar / Liddell test for paired 2×2.  \nSelected OR/RR results automatically request single-table forest plots on an original-unit base-10 logarithmic axis (null=1); unavailable graphical rows retain their reports."
+  analysisId: contingency.two-by-two
+  short: "**Includes:** Pearson chi-square, Fisher’s exact (probability-ordered two-sided, filtered one-sided, mid-p), Odds ratio with Woolf and Conditional mid-p (Cornfield) CIs, column-based Risk ratio with log-normal/Wald CI, and McNemar / Liddell test for paired 2×2.  \nSelected OR/RR results automatically request single-table forest plots on an original-unit base-10 logarithmic axis (null=1); unavailable graphical rows retain their reports."
   ribbonIds:
   - btm5_12x2
   onActions:
@@ -485,7 +486,8 @@ methods:
 - key: MantelHaenszelTest
   title: Mantel-Haenszel Test
   slug: mantel-haenszel-test
-  short: "**Includes:** Mantel–Haenszel chi-square, Pooled odds ratio + confidence interval at the selected level.  \nCombine stratified 2×2 tables to estimate a pooled association while controlling for a stratification factor."
+  analysisId: contingency.mantel-haenszel
+  short: "**Includes:** Mantel–Haenszel chi-square, Pooled odds ratio + confidence interval at the selected level.  \nPool informative stratified 2×2 tables and report the exclusion of strata with empty original margins."
   ribbonIds:
   - btm5_3Mantel
   onActions:
@@ -745,7 +747,8 @@ methods:
 - key: Proportions
   title: Proportions
   slug: proportions
-  short: "**Includes:** Single proportion (estimate + CI), Two independent proportions (Superiority, Noninferiority, Equivalence) (difference + CI, Fisher exact p-values), Two paired proportions (difference + CI, Liddell/McNemar-type test).  \nWork with binomial outcomes: estimate proportions and compare proportions between groups."
+  analysisId: contingency.proportions
+  short: "**Includes:** Single proportion (Wilson interval and exact binomial test), Two independent proportions (Superiority with Fisher, Noninferiority and Equivalence with Wald tests), Two paired proportions (difference + CI, Liddell/McNemar-type test).  \nWork with binomial outcomes: estimate proportions and compare proportions between groups."
   ribbonIds:
   - btm5_4Proportions
   onActions:
@@ -773,6 +776,7 @@ methods:
 - key: RxCTable
   title: RxC Table
   slug: rxc-table
+  analysisId: contingency.rxc
   short: "**Includes:** Pearson chi-square test of independence, Nominal association (Cramer's V, Phi, contingency coefficient), Fisher–Freeman–Halton exact test (optional), Ordinal association (tau-b/tau-c, gamma, Somers’ D with columns dependent), Cochran–Armitage trend test (when applicable).  \nSelecting Ordinal Association automatically requests four coefficient CI plots from the original untruncated Wald intervals, on a shared linear scale including theoretical [-1,1] and all eligible endpoints; invalid plots retain their reports."
   ribbonIds:
   - btm5_2RxC

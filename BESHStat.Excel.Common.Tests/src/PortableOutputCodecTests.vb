@@ -14,11 +14,11 @@ Public Class PortableOutputCodecTests
     <TestMethod>
     Public Sub CompiledRuntimeRegistrationRemainsFourHandlersForTwoExistingIds()
         Dim handlers = AnalysisHandlerRegistry.All
-        Assert.AreEqual(28, handlers.Count)
+        Assert.AreEqual(36, handlers.Count)
         Dim original = handlers.Where(Function(h) h.AnalysisId = "anova.oneway" OrElse h.AnalysisId = "nonparametric.kruskal-wallis").ToArray()
         Assert.AreEqual(4, original.Length)
         CollectionAssert.AreEqual(New String() {"anova.oneway", "nonparametric.kruskal-wallis"}, original.Select(Function(h) h.AnalysisId).Distinct(StringComparer.Ordinal).OrderBy(Function(id) id, StringComparer.Ordinal).ToArray())
-        CollectionAssert.AreEqual(New String() {"anova.oneway", "anova.oneway-repeated-measures", "assumptions.homogeneity-of-variance", "assumptions.normality-tests", "assumptions.symmetry", "assumptions.univariate-outliers", "descriptive.statistics", "nonparametric.friedman", "nonparametric.kruskal-wallis", "nonparametric.mann-whitney", "nonparametric.spearman-rank-correlation", "nonparametric.wilcoxon-signed-rank", "parametric.paired-t-test", "parametric.unpaired-t-test"}, handlers.Select(Function(h) h.AnalysisId).Distinct(StringComparer.Ordinal).OrderBy(Function(id) id, StringComparer.Ordinal).ToArray())
+        CollectionAssert.AreEqual(New String() {"anova.oneway", "anova.oneway-repeated-measures", "assumptions.homogeneity-of-variance", "assumptions.normality-tests", "assumptions.symmetry", "assumptions.univariate-outliers", "contingency.mantel-haenszel", "contingency.proportions", "contingency.rxc", "contingency.two-by-two", "descriptive.statistics", "nonparametric.friedman", "nonparametric.kruskal-wallis", "nonparametric.mann-whitney", "nonparametric.spearman-rank-correlation", "nonparametric.wilcoxon-signed-rank", "parametric.paired-t-test", "parametric.unpaired-t-test"}, handlers.Select(Function(h) h.AnalysisId).Distinct(StringComparer.Ordinal).OrderBy(Function(id) id, StringComparer.Ordinal).ToArray())
         Dim descriptive = handlers.Where(Function(h) h.AnalysisId = "descriptive.statistics").ToArray()
         Assert.AreEqual(2, descriptive.Length)
         CollectionAssert.AreEqual(New Type() {GetType(GroupedNumericData), GetType(SpreadsheetRangeData)}, descriptive.Select(Function(h) h.InputType).OrderBy(Function(t) t.Name, StringComparer.Ordinal).ToArray())

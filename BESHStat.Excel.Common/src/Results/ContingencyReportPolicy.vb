@@ -96,6 +96,17 @@ Imports System.Linq
         Private Shared Function Table(title As String, body As Object(,), ParamArray pRows As Integer()) As ContingencySemanticTable
             Return New ContingencySemanticTable({title, ""}, body, pRows)
         End Function
+        Private Shared Function ProbabilityAvailable(value As Double) As Boolean
+            Return value >= 0.0R AndAlso value <= 1.0R
+        End Function
+        Private Shared Function AvailableValue(value As Double, Optional reason As String = "Unavailable") As Object
+            Return If(Double.IsNaN(value) OrElse Double.IsInfinity(value), reason, DirectCast(value, Object))
+        End Function
+        Private Shared Function Pearson(test As TestResult) As ContingencySemanticTable
+            Return Table("Pearson's Chi-squared Test", {{"Chi-Square", AvailableValue(test.TestStatistics1)},
+                {"two-sided P-value", AvailableValue(test.Pvalue, "Unavailable: effective margins leave no Pearson degrees of freedom.")}},
+                If(ProbabilityAvailable(test.Pvalue), {2}, Array.Empty(Of Integer)()))
+        End Function
         Private Shared Sub Warn(issues As List(Of SpreadsheetValidationIssue), code As String, message As String)
             issues.Add(New SpreadsheetValidationIssue(code, SpreadsheetValidationSeverity.Warning, message, "options"))
         End Sub
@@ -128,13 +139,13 @@ Imports System.Linq
                     Else
                         Dim f = Global.BESHStatNG.Core.contingencytable.FisherExact2x2(tab(0, 0), tab(0, 1), tab(1, 0), tab(1, 1))
                         tables.Add(New ContingencySemanticTable({"Fisher's Exact Test", ""},
-                            {{"one-sided P-value", f.PvalueLowerSide}, {"two-sided P-value", f.Pvalue},
-                             {"one-sided mid P-value", f.pValueExactLowerSide}, {"two-sided mid P-value", f.Pvalue2}}, pColumn:=2))
+                            {{"One-sided P-value (smaller probability-filtered tail)", f.PvalueLowerSide}, {"two-sided P-value", f.Pvalue},
+                             {"One-sided mid P-value (smaller probability-filtered tail)", f.pValueExactLowerSide}, {"two-sided mid P-value", f.Pvalue2}}, pColumn:=2))
                     End If
                 End If
                 If options.ChiSquare OrElse options.Association Then
                     Dim chi = Global.BESHStatNG.Core.contingencytable.Chi2TESTindependence(tab)
-                    tables.Add(Table("Pearson's Chi-squared Test", {{"Chi-Square", chi.Item1.TestStatistics1}, {"two-sided P-value", chi.Item1.Pvalue}}, 2))
+                    tables.Add(Pearson(chi.Item1))
                     tables.Add(Nominal(chi.Item2, chi.Item3, chi.Item4))
                 End If
                 If options.Liddell Then
@@ -182,7 +193,7 @@ Imports System.Linq
                 head(0) = "Analyzed table"
                 tables.Add(New ContingencySemanticTable(head, ObjectCounts(tab)))
                 Dim chi = Global.BESHStatNG.Core.contingencytable.Chi2TESTindependence(tab)
-                tables.Add(Table("Pearson's Chi-squared Test", {{"Chi-Square", chi.Item1.TestStatistics1}, {"two-sided P-value", chi.Item1.Pvalue}}, 2))
+                tables.Add(Pearson(chi.Item1))
                 If options.Nominal Then tables.Add(Nominal(chi.Item2, chi.Item3, chi.Item4))
                 If options.Exact Then
                     Dim p As Object
@@ -196,20 +207,42 @@ Imports System.Linq
                     Catch
                         p = ".error. not possible to compute"
                     End Try
-                    tables.Add(Table("Fisher-Freeman-Halton Exact Test", {{"two-sided P-value", p}}, 1))
+                    Dim available = TypeOf p Is Double AndAlso ProbabilityAvailable(CDbl(p))
+                    If Not available Then
+                        If TypeOf p Is Double Then p = "Unavailable: the exact engine returned no finite probability."
+                        Warn(issues, "contingency.exact-unavailable", "The Fisher–Freeman–Halton exact engine could not compute a probability for these margins within its supported workspace.")
+                    End If
+                    tables.Add(Table("Fisher-Freeman-Halton Exact Test", {{"two-sided P-value", p}},
+                        If(available, {1}, Array.Empty(Of Integer)())))
                 End If
                 If options.Ordinal Then
                     Dim detailed = Global.BESHStatNG.Core.contingencytable.OrdinalAssociationDetailed(tab, options.Alpha)
-                    Dim ordinal = detailed.ToLegacyResults()
-                    For Each measure In detailed.Measures
-                        intervals.Add(New ConfidenceIntervalSnapshot(measure.Id, measure.Label, measure.Estimate, measure.LowerLimit, measure.UpperLimit, measure.Alpha, measure.StandardError, detailed.PlotDiagnostic, detailed.PlotAvailable))
-                    Next
                     Dim ciLabel = $"{(1.0 - options.Alpha) * 100.0:0.##}% CI"
-                    tables.Add(Table("Measures of Ordinal Association", {
-                        {"Kendall's tau-b", ordinal.Item1.TestStatistics1}, {"Std.Err.", ordinal.Item1.DF1}, {ciLabel, ordinal.Item1.strSpecialInformation}, {"two-sided P-value", ordinal.Item1.Pvalue},
-                        {"Kendall's tau-c", ordinal.Item2.TestStatistics1}, {"Std.Err.", ordinal.Item2.DF1}, {ciLabel, ordinal.Item2.strSpecialInformation}, {"two-sided P-value", ordinal.Item2.Pvalue},
-                        {"Goodman-Kruskal's Gamma", ordinal.Item3.TestStatistics1}, {"Std.Err.", ordinal.Item3.DF1}, {ciLabel, ordinal.Item3.strSpecialInformation}, {"two-sided P-value", ordinal.Item3.Pvalue},
-                        {"Somers' D (columns as dependent var.)", ordinal.Item4.TestStatistics1}, {"Std.Err.", ordinal.Item4.DF1}, {ciLabel, ordinal.Item4.strSpecialInformation}, {"two-sided P-value", ordinal.Item4.Pvalue}}, 4, 8, 12, 16))
+                    Dim body(detailed.Measures.Count * 4 - 1, 1) As Object
+                    Dim pRows As New List(Of Integer)
+                    Dim r = 0
+                    For Each measure In detailed.Measures
+                        Dim available = ProbabilityAvailable(measure.PValue)
+                        Dim label = If(measure.Id = "ordinal.somers", "Somers' D (columns as dependent var.)", measure.Label)
+                        Dim interval = If(available, detailed.PlotDiagnostic, measure.LegacyInterval)
+                        intervals.Add(New ConfidenceIntervalSnapshot(measure.Id, measure.Label, measure.Estimate, measure.LowerLimit,
+                            measure.UpperLimit, measure.Alpha, measure.StandardError, interval, detailed.PlotAvailable AndAlso available))
+                        body(r, 0) = label
+                        body(r, 1) = AvailableValue(measure.Estimate)
+                        body(r + 1, 0) = "Std.Err."
+                        body(r + 1, 1) = AvailableValue(measure.StandardError)
+                        body(r + 2, 0) = ciLabel
+                        body(r + 2, 1) = measure.LegacyInterval
+                        body(r + 3, 0) = "two-sided P-value"
+                        body(r + 3, 1) = AvailableValue(measure.PValue, measure.LegacyInterval)
+                        If available Then
+                            pRows.Add(r + 4)
+                        Else
+                            Warn(issues, "contingency.ordinal-unavailable", label & ": " & measure.LegacyInterval)
+                        End If
+                        r += 4
+                    Next
+                    tables.Add(Table("Measures of Ordinal Association", body, pRows.ToArray()))
                 End If
                 If options.Trend Then
                     Dim rows = tab.GetLength(0), cols = tab.GetLength(1)
@@ -217,9 +250,15 @@ Imports System.Linq
                         Warn(issues, "contingency.trend.shape", "Cannot compute Cochran-Armitage test for linear trend because of inapropriate table dimensions.")
                     Else
                         Dim value = Global.BESHStatNG.Core.contingencytable.CochranArmitage(If(rows = 2, Transpose(tab), tab))
-                        tables.Add(Table("Cochran-Armitage Test for Linear Trend", {{"Chi2 for Linear Trend", value.TestStatistics1},
-                            {"two-sided P-value for Linear Trend", value.Pvalue}, {"Chi2 for Departure from Linear Trend", value.TestStatistics2},
-                            {"two-sided P-value for Linear Trend", value.Pvalue2}}, 2, 4))
+                        Dim available As New List(Of Integer)
+                        Dim reason = If(value.strSpecialInformation, "Unavailable")
+                        If ProbabilityAvailable(value.Pvalue) Then available.Add(2)
+                        If ProbabilityAvailable(value.Pvalue2) Then available.Add(4)
+                        tables.Add(Table("Cochran-Armitage Test for Linear Trend", {
+                            {"Chi2 for Linear Trend", AvailableValue(value.TestStatistics1, reason)},
+                            {"two-sided P-value for Linear Trend", AvailableValue(value.Pvalue, reason)},
+                            {"Chi2 for Departure from Linear Trend", AvailableValue(value.TestStatistics2, reason)},
+                            {"two-sided P-value for Departure from Linear Trend", AvailableValue(value.Pvalue2, reason)}}, available.ToArray()))
                     End If
                 End If
             Catch ex As ArgumentException

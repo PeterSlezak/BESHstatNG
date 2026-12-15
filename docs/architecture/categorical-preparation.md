@@ -1,6 +1,14 @@
 # Categorical input-to-report foundation
 
-## Categorical preparation and existing reports
+## 05.17–05.18 Office review candidate
+
+The four categorical task panes dispatch through distinct typed registrations. Worksheet counts and aligned category pairs hold an immutable physical source lease. Manually entered counts and proportions hold a workbook and active-sheet lease. They have no contributing worksheet cells. A changed input, option or worksheet retires validation and output consent. Inspect binds the actual table and image footprint before the user chooses Write.
+
+The Office count table displays its ordered labels, row and column margins, and total. Typed preparation retains the original contributor identities through the calculation and uses native consecutive row pairs for Mantel–Haenszel strata. An incomplete stratum refuses validation before any rows can be compacted. Ratio and ordinal images reuse the report owner's stored intervals. Portable effect and ordinal plots carry analysis-specific table identities, original coordinates and null references.
+
+The shared calculations compare fixed-margin 2×2 Fisher weights exactly and evaluate contingency tails directly. The FFH calculation reports the observed mass separately from the ordering tolerance. The retained network can include unequal near ties in the ordered tail. The worked fixture agrees with the reviewed R network results and differs from strict fixed-margin enumeration. A typed ordinal coefficient can remain available when its standard error precludes inference. Trend keeps original scores and uses only positive-size groups for departure. Mantel–Haenszel retains source identities and excludes empty original margins from pooled inference. The Office result preserves computed zero probabilities and omits the p-value role for unavailable results.
+
+## Integrated 05.06 preparation and reports
 
 The categorical foundation prepares immutable inputs for the existing 2x2, RxC and proportions report owners. It adds no public Office method or statistical Run/Write control. The five registered analysis IDs and ten handlers remain unchanged. The production Office builder still exposes one categorical role. A read-only engineering API can combine that current verified capture/role with an explicitly supplied second catalog column; it is not a licensed or registered analysis. Changing roles, headers, missing/case choices, worksheet/document, cancellation or disposal retires its cached preparation. It creates no destination, output plan or write consent. The Windows tools retain their existing controls and report layouts.
 

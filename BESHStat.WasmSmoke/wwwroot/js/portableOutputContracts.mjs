@@ -195,6 +195,17 @@ export function readDocument(json) {
                     data.comparisonData = readMcp(data.payload);
                     data.scatterGeometry = readPlot(data.geometryPayload);
                     validateComparisonCorrespondence(data.comparisonData, data.scatterGeometry, data.available);
+                } else if (data.kind === 'categorical-scatter') {
+                    const plot = readPlot(data.payload);
+                    data.scatterGeometry = plot;
+                    const ratio = ['odds-ratio', 'risk-ratio'].includes(plot.key);
+                    const ordinal = ['ordinal.tau-b', 'ordinal.tau-c', 'ordinal.gamma', 'ordinal.somers'].includes(plot.key);
+                    requireValue((ratio || ordinal) && id === 'plot-' + plot.key && reference.key === plot.key
+                        && data.geometryPayload === '' && plot.available === data.available
+                        && plot.diagnostic === data.diagnostic && raw.sources.length === 0, 'Inconsistent categorical plot identity or availability');
+                    if (plot.available) requireValue(plot.logarithmic === ratio && (!ordinal || (plot.xmin <= -1 && plot.xmax >= 1))
+                        && plot.series.some(line => line.dashed && line.connect && line.x.length > 1
+                            && line.x.every(value => value === (ratio ? 1 : 0))), 'Inconsistent categorical plot axis or null reference');
                 } else if (data.kind === 'ks') {
                     data.ksPlot = readKolmogorovSmirnovPlot(data.payload);
                     requireValue(data.geometryPayload === '' && data.ksPlot.available === data.available
@@ -282,7 +293,23 @@ export function readDocument(json) {
     const blockedSubjects = validateBlockedSubjects(artifacts, root.blockedSubjects,
         paired !== null || spearman !== null || wilcoxon !== null || Object.hasOwn(root, 'outlierAnnotations'));
     if (blockedSubjects !== null) Object.defineProperty(artifacts, 'blockedSubjects', { value: blockedSubjects });
+    validateCategoricalOutput(artifacts);
     return artifacts;
+}
+
+function validateCategoricalOutput(artifacts) {
+    const tables = artifacts.filter(artifact => artifact.kind === 'table');
+    const categorical = tables.filter(table => table.id.startsWith('table-contingency.'));
+    const plots = artifacts.filter(artifact => artifact.kind === 'plot' && artifact.reference.data?.kind === 'categorical-scatter');
+    if (!categorical.length && !plots.length) return;
+    requireValue(categorical.length > 0 && categorical.length === tables.length, 'Categorical output requires one typed table family');
+    const method = ['contingency.two-by-two', 'contingency.proportions', 'contingency.rxc', 'contingency.mantel-haenszel']
+        .find(id => categorical[0].id === `table-${id}-0`);
+    requireValue(method && categorical.every((table, i) => table.id === `table-${method}-${i}`), 'Invalid categorical method table identity');
+    for (const plot of plots) {
+        const owner = plot.reference.key.startsWith('ordinal.') ? 'contingency.rxc' : 'contingency.two-by-two';
+        requireValue(method === owner, 'Categorical plot belongs to a different analysis');
+    }
 }
 
 function validateSymmetryOutput(artifacts) {

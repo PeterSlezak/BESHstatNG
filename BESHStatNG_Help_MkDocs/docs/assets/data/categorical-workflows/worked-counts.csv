@@ -1,0 +1,85 @@
+workflow,example,stratum,row,column,count
+2x2,ordinary,,Event,Group 1,12
+2x2,ordinary,,Event,Group 2,8
+2x2,ordinary,,No event,Group 1,5
+2x2,ordinary,,No event,Group 2,15
+2x2,fisher-classic-reference,,Event,Group 1,1
+2x2,fisher-classic-reference,,Event,Group 2,9
+2x2,fisher-classic-reference,,No event,Group 1,11
+2x2,fisher-classic-reference,,No event,Group 2,3
+2x2,fisher-tie-reference,,Event,Group 1,0
+2x2,fisher-tie-reference,,Event,Group 2,5
+2x2,fisher-tie-reference,,No event,Group 1,2
+2x2,fisher-tie-reference,,No event,Group 2,9
+proportions,single,,Total,,20
+proportions,single,,Responders,,7
+proportions,independent,,Sample 1 total,,20
+proportions,independent,,Sample 1 responders,,12
+proportions,independent,,Sample 2 total,,20
+proportions,independent,,Sample 2 responders,,8
+proportions,paired,,Total pairs,,30
+proportions,paired,,First only,,8
+proportions,paired,,Second only,,3
+proportions,paired,,Both,,9
+rxc,ordered,,Event,Low,1
+rxc,ordered,,Event,Medium,2
+rxc,ordered,,Event,High,0
+rxc,ordered,,No event,Low,2
+rxc,ordered,,No event,Medium,0
+rxc,ordered,,No event,High,3
+mantel-haenszel,stacked,1,Event,Group 1,12
+mantel-haenszel,stacked,1,Event,Group 2,8
+mantel-haenszel,stacked,1,No event,Group 1,5
+mantel-haenszel,stacked,1,No event,Group 2,15
+mantel-haenszel,stacked,2,Event,Group 1,20
+mantel-haenszel,stacked,2,Event,Group 2,10
+mantel-haenszel,stacked,2,No event,Group 1,7
+mantel-haenszel,stacked,2,No event,Group 2,13
+mantel-haenszel,below-half,1,Event,Group 1,1
+mantel-haenszel,below-half,1,Event,Group 2,2
+mantel-haenszel,below-half,1,No event,Group 1,1
+mantel-haenszel,below-half,1,No event,Group 2,4
+2x2,fisher-filtered-tail,,Event,Group 1,1
+2x2,fisher-filtered-tail,,Event,Group 2,1
+2x2,fisher-filtered-tail,,No event,Group 1,1
+2x2,fisher-filtered-tail,,No event,Group 2,5
+proportions,noninferiority-tail,,Control N,,10000
+proportions,noninferiority-tail,,Control responders,,5000
+proportions,noninferiority-tail,,Experimental N,,10000
+proportions,noninferiority-tail,,Experimental responders,,5000
+proportions,equivalence-tail,,Control N,,10000
+proportions,equivalence-tail,,Control responders,,5050
+proportions,equivalence-tail,,Experimental N,,10000
+proportions,equivalence-tail,,Experimental responders,,5000
+proportions,equivalence-containment,,Control N,,10
+proportions,equivalence-containment,,Control responders,,0
+proportions,equivalence-containment,,Experimental N,,10
+proportions,equivalence-containment,,Experimental responders,,1
+rxc,ffh-tied,,Event,Low,0
+rxc,ffh-tied,,Event,Medium,0
+rxc,ffh-tied,,Event,High,1
+rxc,ffh-tied,,No event,Low,2
+rxc,ffh-tied,,No event,Medium,2
+rxc,ffh-tied,,No event,High,0
+rxc,empty-trend,,Event,Low,1
+rxc,empty-trend,,Event,Empty,0
+rxc,empty-trend,,Event,Medium,2
+rxc,empty-trend,,Event,High,0
+rxc,empty-trend,,No event,Low,2
+rxc,empty-trend,,No event,Empty,0
+rxc,empty-trend,,No event,Medium,0
+rxc,empty-trend,,No event,High,3
+mantel-haenszel,original-margins,1,Event,Group 1,1
+mantel-haenszel,original-margins,1,Event,Group 2,0
+mantel-haenszel,original-margins,1,No event,Group 1,0
+mantel-haenszel,original-margins,1,No event,Group 2,0
+mantel-haenszel,original-margins,2,Event,Group 1,12
+mantel-haenszel,original-margins,2,Event,Group 2,8
+mantel-haenszel,original-margins,2,No event,Group 1,5
+mantel-haenszel,original-margins,2,No event,Group 2,15
+rxc,ffh-near-tie,,Event,Low,0
+rxc,ffh-near-tie,,Event,Medium,1
+rxc,ffh-near-tie,,Event,High,1
+rxc,ffh-near-tie,,No event,Low,6000
+rxc,ffh-near-tie,,No event,Medium,3000
+rxc,ffh-near-tie,,No event,High,5996

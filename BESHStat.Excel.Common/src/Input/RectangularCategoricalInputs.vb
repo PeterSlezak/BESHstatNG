@@ -325,6 +325,7 @@ Imports System.Globalization
         Public Property MinimumRows As Integer = 2
         Public Property MinimumColumns As Integer = 2
         Public Property TreatMissingAsZero As Boolean = False
+        Friend Property AllowZeroTotal As Boolean
         Public Property IgnoreTextCase As Boolean = False
         Public Property CellPolicy As SpreadsheetCellPolicyOptions = New SpreadsheetCellPolicyOptions()
     End Class

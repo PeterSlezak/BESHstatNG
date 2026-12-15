@@ -362,7 +362,7 @@ Namespace equivalencetests
 
             Dim limit As Double = -nonInferiorityMargin
             Dim z As Double = (diff - limit) / se
-            Dim pValue As Double = 1.0 - Global.BESHStatNG.Core.distributions.PNorm(z)
+            Dim pValue As Double = ProportionNormalLowerTail(-z)
             Dim zCrit As Double = Global.BESHStatNG.Core.distributions.NormSInv(1.0 - alphaOneSided)
             Dim lowerOneSided As Double = diff - (zCrit * se)
             Dim ci As ConfidenceIntervalResult = Global.BESHStatNG.Core.contingencytable.TwoIndependentProportions(experimentalResponders,
@@ -428,9 +428,9 @@ Namespace equivalencetests
             End If
 
             Dim zLower As Double = (diff - lowerMargin) / se
-            Dim pLower As Double = 1.0 - Global.BESHStatNG.Core.distributions.PNorm(zLower)
+            Dim pLower As Double = ProportionNormalLowerTail(-zLower)
             Dim zUpper As Double = (diff - upperMargin) / se
-            Dim pUpper As Double = Global.BESHStatNG.Core.distributions.PNorm(zUpper)
+            Dim pUpper As Double = ProportionNormalLowerTail(zUpper)
             Dim tostP As Double = Math.Max(pLower, pUpper)
             Dim ci As ConfidenceIntervalResult = Global.BESHStatNG.Core.contingencytable.TwoIndependentProportions(experimentalResponders,
                                                                                             experimentalTotal,
@@ -461,8 +461,8 @@ Namespace equivalencetests
                 .SupportsEquivalence = supportsEquivalence,
                 .CiAssessment = ciAssessment,
                 .Conclusion = If(supportsEquivalence,
-                                 "Supports equivalence: the TOST components are both significant and the confidence interval lies within the equivalence margins.",
-                                 "Does not support equivalence at the requested alpha.")
+                                 "The two one-sided Wald tests support equivalence.",
+                                 "The two one-sided Wald tests do not support equivalence at the requested alpha.")
             }
         End Function
 
@@ -852,5 +852,20 @@ Namespace equivalencetests
             End If
         End Sub
 
+        Private Function ProportionNormalLowerTail(z As Double) As Double
+            If Not (z < -37.5) Then Return Global.BESHStatNG.Core.distributions.PNorm(z)
+            If z < -40.0 Then Return 0.0
+            ' Mills ratio is 1/(x + 1/(x + 2/(x + ...))). Scale before applying
+            ' Exp so the final multiplication rounds the full tail only once.
+            Dim x = -z
+            Dim fraction As Double
+            For order = 16 To 1 Step -1
+                fraction = order / (x + fraction)
+            Next
+            Const logMinNormal As Double = -708.39641853226410622
+            Const minNormal As Double = 2.2250738585072014E-308
+            Const halfLogTwoPi As Double = 0.91893853320467274178
+            Return Math.Exp(-0.5 * x * x - halfLogTwoPi - Math.Log(x + fraction) - logMinNormal) * minNormal
+        End Function
     End Module
 End Namespace

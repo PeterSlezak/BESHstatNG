@@ -32,7 +32,21 @@ Friend NotInheritable Class GroupedAnalysisSourceSuccessor
         Dim unpaired = UnpairedAnalysisSourceSuccessor.Resolve(relative, descriptive)
         Dim mannWhitney = MannWhitneySourceSuccessor.Resolve(relative, unpaired)
         Dim normality = AppendNormalityEnum(mannWhitney)
-        Return AppendBlockedEnums(AppendWilcoxonEnum(AppendSpearmanEnum(AppendPairedTTestEnum(AppendVarianceSymmetryEnums(AppendOutlierEnum(normality))))))
+        Return AppendCategoricalEnums(AppendBlockedEnums(AppendWilcoxonEnum(AppendSpearmanEnum(AppendPairedTTestEnum(AppendVarianceSymmetryEnums(AppendOutlierEnum(normality)))))))
+    End Function
+    Friend Shared Function AppendCategoricalEnums(predecessor As Byte()) As Byte()
+        Require(predecessor IsNot Nothing AndAlso Hash(predecessor) = "17ca4a17980afc17a3870902c247cd622650dcc81d13136abafaf80328b93a68",
+                "Retain exact blocked-analysis predecessor")
+        Const former As String = "        Friedman = 14" & vbLf
+        Const boundary As String = former & "    End Enum" & vbLf
+        Dim prior = Encoding.UTF8.GetString(predecessor)
+        Dim position = prior.IndexOf(boundary, StringComparison.Ordinal)
+        Require(position >= 0 AndAlso position = prior.LastIndexOf(boundary, StringComparison.Ordinal), "Exact spreadsheet analysis enum boundary")
+        Dim successor = Encoding.UTF8.GetBytes(prior.Insert(position + former.Length,
+            "        TwoByTwoTable = 15" & vbLf & "        Proportions = 16" & vbLf &
+            "        RxCTable = 17" & vbLf & "        MantelHaenszel = 18" & vbLf))
+        Require(Hash(successor) = "3d6839f624b3ebc1aa9ea99fbbdfe8048763c9d7bc2bcb5d1a1dbfd977536e19", "Exact categorical enum-only successor")
+        Return successor
     End Function
     Friend Shared Function AppendBlockedEnums(predecessor As Byte()) As Byte()
         Require(predecessor IsNot Nothing AndAlso Hash(predecessor) = "a8c10e9f4e7261b265cc12627d1a5f79c24319a8d003146582ea95cfa3f6a032",

@@ -1,6 +1,10 @@
 # Implementation notes
 
-## Categorical preparation and existing reports
+## Categorical workflow review
+
+The combined 05.17–05.18 review candidate adds the 2×2 Table, Proportions, RxC Table and Mantel–Haenszel Test task panes. Validated inputs can be run and inspected before the user consents to the table or image write. The method pages document the corrected exact definitions, tail probabilities, ordinal availability and strata eligibility.
+
+## Integrated 05.06 categorical preparation and reports
 
 The categorical foundation prepares immutable inputs for the existing 2x2, RxC and proportions report owners. It adds no public Office method or statistical Run/Write control. The five registered analysis IDs and ten handlers remain unchanged. The production Office builder still exposes one categorical role. A read-only engineering API can combine that current verified capture/role with an explicitly supplied second catalog column; it is not a licensed or registered analysis. Changing roles, headers, missing/case choices, worksheet/document, cancellation or disposal retires its cached preparation. It creates no destination, output plan or write consent. The Windows tools retain their existing controls and report layouts.
 

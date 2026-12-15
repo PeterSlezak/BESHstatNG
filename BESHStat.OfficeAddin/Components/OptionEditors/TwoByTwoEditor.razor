@@ -1,0 +1,33 @@
+@implements IAnalysisOptionEditor<TwoByTwoOptionDraft>
+@inject OfficeStrings Text
+<fieldset>
+    <legend>@Text["CategoricalTwoByTwo"]</legend>
+    <label for="two-by-two-mode">@Text["CategoricalSourceMode"]</label>
+    <select id="two-by-two-mode" value="@(Draft.WorksheetCounts ? "worksheet" : "entered")"
+            @onchange="SetSource">
+        <option value="entered">@Text["CategoricalEnteredCounts"]</option>
+        <option value="worksheet">@Text["CategoricalWorksheetCounts"]</option>
+    </select>
+    @if (Draft.WorksheetCounts)
+    { <BooleanOption Id="two-by-two-row-labels" Label="@Text["CategoricalRowLabels"]" @bind-Value="Draft.RowLabels" /> }
+    else
+    {
+        <CategoricalCountField Id="two-by-two-a" Label="@Text["CategoricalCountA"]" @bind-Value="Draft.A" />
+        <CategoricalCountField Id="two-by-two-b" Label="@Text["CategoricalCountB"]" @bind-Value="Draft.B" />
+        <CategoricalCountField Id="two-by-two-c" Label="@Text["CategoricalCountC"]" @bind-Value="Draft.C" />
+        <CategoricalCountField Id="two-by-two-d" Label="@Text["CategoricalCountD"]" @bind-Value="Draft.D" />
+    }
+    <p>@Text["CategoricalRiskOrientation"]</p>
+    <BooleanOption Id="two-by-two-fisher" Label="@Text["CategoricalFisher"]" @bind-Value="Draft.Fisher" />
+    <BooleanOption Id="two-by-two-chi-square" Label="@Text["CategoricalPearson"]" @bind-Value="Draft.ChiSquare" />
+    <BooleanOption Id="two-by-two-association" Label="@Text["CategoricalNominal"]" @bind-Value="Draft.Association" />
+    <BooleanOption Id="two-by-two-liddell" Label="@Text["CategoricalLiddell"]" @bind-Value="Draft.Liddell" />
+    <BooleanOption Id="two-by-two-or" Label="@Text["CategoricalOddsRatio"]" @bind-Value="Draft.OddsRatio" />
+    <BooleanOption Id="two-by-two-rr" Label="@Text["CategoricalRiskRatio"]" @bind-Value="Draft.RiskRatio" />
+    <CategoricalAlpha Draft="Draft" />
+</fieldset>
+
+@code {
+    [Parameter, EditorRequired] public TwoByTwoOptionDraft Draft { get; set; } = default!;
+    private void SetSource(ChangeEventArgs args) => Draft.WorksheetCounts = args.Value?.ToString() == "worksheet";
+}

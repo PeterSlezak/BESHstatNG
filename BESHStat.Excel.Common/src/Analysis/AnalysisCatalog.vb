@@ -240,10 +240,32 @@ Imports System.Collections.Generic
                 BlockedDescriptor(AnalysisIds.RepeatedMeasuresAnova, SpreadsheetAnalysisKind.RepeatedMeasuresAnova,
                     GetType(RepeatedMeasuresAnovaAnalysisOptions), Function() New RepeatedMeasuresAnovaAnalysisOptions()),
                 BlockedDescriptor(AnalysisIds.Friedman, SpreadsheetAnalysisKind.Friedman,
-                    GetType(FriedmanAnalysisOptions), Function() New FriedmanAnalysisOptions(0.05R, True, True, False, False, False))
+                    GetType(FriedmanAnalysisOptions), Function() New FriedmanAnalysisOptions(0.05R, True, True, False, False, False)),
+                CategoricalDescriptor(AnalysisIds.TwoByTwoTable, SpreadsheetAnalysisKind.TwoByTwoTable, "categorical.counts-or-pairs.v1",
+                    {GetType(SpreadsheetRangeData), GetType(PreparedContingencyInput)}, GetType(TwoByTwoAnalysisOptions),
+                    Function() New TwoByTwoAnalysisOptions(), charts:=True),
+                CategoricalDescriptor(AnalysisIds.Proportions, SpreadsheetAnalysisKind.Proportions, "categorical.entered-proportions.v1",
+                    {GetType(ProportionsRequest), GetType(PreparedProportionsInput)}, GetType(ProportionsAnalysisOptions),
+                    Function() New ProportionsAnalysisOptions(), charts:=False),
+                CategoricalDescriptor(AnalysisIds.RxCTable, SpreadsheetAnalysisKind.RxCTable, "categorical.counts-or-pairs.v1",
+                    {GetType(SpreadsheetRangeData), GetType(PreparedContingencyInput)}, GetType(RxCAnalysisOptions),
+                    Function() New RxCAnalysisOptions(), charts:=True),
+                CategoricalDescriptor(AnalysisIds.MantelHaenszel, SpreadsheetAnalysisKind.MantelHaenszel, "categorical.stacked-strata.v1",
+                    {GetType(SpreadsheetRangeData), GetType(MantelHaenszelInput)}, GetType(MantelHaenszelAnalysisOptions),
+                    Function() New MantelHaenszelAnalysisOptions(), charts:=False)
             }
             ValidateDescriptors(entries)
             Return Array.AsReadOnly(entries)
+        End Function
+
+        Private Shared Function CategoricalDescriptor(id As String, kind As SpreadsheetAnalysisKind, schema As String,
+            inputs As Type(), optionsType As Type, createOptions As Func(Of SpreadsheetAnalysisOptions), charts As Boolean) As IAnalysisDescriptor
+            Dim method = GeneratedMethodMetadata.GetByAnalysisId(id)
+            Dim outputKinds = AnalysisOutputKinds.Tables Or AnalysisOutputKinds.TypedDetail
+            If charts Then outputKinds = outputKinds Or AnalysisOutputKinds.ChartDocument
+            Return New AnalysisDescriptor(id, method.DisplayName, method.Category, method.Description, method.HelpUrl,
+                1, schema, id & ".options.v1", inputs, optionsType, createOptions, outputKinds,
+                AnalysisAvailability.ImplementedInCommon, AnalysisExecutionCost.Moderate, Array.Empty(Of String)(), kind)
         End Function
 
         Private Shared Function BlockedDescriptor(id As String, kind As SpreadsheetAnalysisKind, optionsType As Type,

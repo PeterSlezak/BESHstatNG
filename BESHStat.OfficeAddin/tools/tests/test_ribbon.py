@@ -40,11 +40,12 @@ class RibbonTests(unittest.TestCase):
             self.assertEqual(b'\x89PNG\r\n\x1a\n',raw[:8]);self.assertEqual((size,size),struct.unpack('>II',raw[16:24]));self.assertTrue(raw.endswith(b'IEND\xaeB`\x82'))
     def test_only_supported_methods_and_working_utilities_enabled(self):
         rows=ribbon.inventory()['occurrences'];active=[r for r in rows if r['available']]
-        self.assertEqual(16,len(active));self.assertFalse(next(r for r in rows if r['catalogKey']=='ExportChart')['available'])
+        self.assertEqual(20,len(active));self.assertFalse(next(r for r in rows if r['catalogKey']=='ExportChart')['available'])
         self.assertEqual({'anova.oneway','nonparametric.kruskal-wallis','descriptive.statistics','assumptions.normality-tests',
                           'assumptions.univariate-outliers','assumptions.homogeneity-of-variance','assumptions.symmetry','parametric.paired-t-test',
                           'nonparametric.wilcoxon-signed-rank','nonparametric.spearman-rank-correlation',
-                          'anova.oneway-repeated-measures','nonparametric.friedman'},
+                          'anova.oneway-repeated-measures','nonparametric.friedman',
+                          'contingency.two-by-two','contingency.proportions','contingency.rxc','contingency.mantel-haenszel'},
                          {r['analysisId'] for r in active if r['kind']=='method'})
         paired = next(r for r in active if r['analysisId']=='parametric.paired-t-test')
         self.assertEqual(('PairedSingleSampleTTests','btm3_1PairedT','BeshPairedTTest'),

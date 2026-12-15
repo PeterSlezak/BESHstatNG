@@ -47,6 +47,7 @@ Partial Public NotInheritable Class PortableOutputCodec
         ValidateSpearmanOutput(document)
         ValidateWilcoxonOutput(document)
         ValidateBlockedSubjects(document)
+        ValidateCategoricalOutput(document)
         Dim outliers = SelectPortableOutlierWitness(document)
         Dim budget As New Budget(), artifacts As New List(Of WireArtifact)()
         For Each artifact In document.Artifacts
@@ -71,7 +72,7 @@ Partial Public NotInheritable Class PortableOutputCodec
                     If plot.Data IsNot Nothing Then
                         If Not plot.Data.TransportAvailable Then Throw Invalid("Supplementary plot data exceeds the portable transport limits.")
                         ValidateSupplementaryPlotData(plot.Id, plot.Data.Kind, plot.Data.Payload, plot.Data.GeometryPayload,
-                            plot.Data.Available, plot.Data.Diagnostic, plot.Data.Sources)
+                            plot.Data.Available, plot.Data.Diagnostic, plot.Data.Sources, plot.ReferenceKey)
                         item.Reference.Data = New WirePlotData With {.Version = plot.Data.Version, .Kind = plot.Data.Kind,
                             .Payload = EncodeText(plot.Data.Payload, budget), .Geometry = EncodeText(plot.Data.GeometryPayload, budget),
                             .Available = plot.Data.Available, .Diagnostic = EncodeText(plot.Data.Diagnostic, budget),
@@ -125,8 +126,9 @@ Partial Public NotInheritable Class PortableOutputCodec
                         If data.Version <> 1 Then Throw Invalid("Unsupported supplementary plot data version.")
                         Dim payload = DecodeText(data.Payload, budget), geometry = DecodeText(data.Geometry, budget), diagnostic = DecodeText(data.Diagnostic, budget)
                         Dim sources = RestorePlotSources(data.Sources, budget).ToArray()
-                        ValidateSupplementaryPlotData(id, data.Kind, payload, geometry, data.Available, diagnostic, sources)
-                        artifacts.Add(New OutputPlotArtifact(id, DecodeText(item.Reference.Key, budget), DecodeText(item.Reference.Purpose, budget),
+                        Dim referenceKey = DecodeText(item.Reference.Key, budget)
+                        ValidateSupplementaryPlotData(id, data.Kind, payload, geometry, data.Available, diagnostic, sources, referenceKey)
+                        artifacts.Add(New OutputPlotArtifact(id, referenceKey, DecodeText(item.Reference.Purpose, budget),
                             New OutputPlotData(data.Kind, payload, geometry, data.Available, diagnostic, sources), caption, DecodeText(item.Reference.Description, budget)))
                     End If
                 Case Else
@@ -142,17 +144,42 @@ Partial Public NotInheritable Class PortableOutputCodec
         ValidateSpearmanOutput(document)
         ValidateWilcoxonOutput(document)
         ValidateBlockedSubjects(document)
+        ValidateCategoricalOutput(document)
         Return document
         Catch ex As ArgumentException
             Throw New FormatException("Invalid portable output document.", ex)
         End Try
     End Function
 
+    Private Shared Sub ValidateCategoricalOutput(document As OutputDocument)
+        Const prefix As String = "table-contingency."
+        Dim tables = document.Artifacts.OfType(Of OutputTableArtifact)().ToArray()
+        Dim categorical = tables.Where(Function(table) table.Id.StartsWith(prefix, StringComparison.Ordinal)).ToArray()
+        Dim plots = document.Artifacts.OfType(Of OutputPlotArtifact)().
+            Where(Function(plot) plot.Data IsNot Nothing AndAlso plot.Data.Kind = "categorical-scatter").ToArray()
+        If categorical.Length = 0 AndAlso plots.Length = 0 Then Return
+        If categorical.Length = 0 OrElse categorical.Length <> tables.Length Then Throw Invalid("Categorical output requires one typed table family.")
+        Dim first = categorical(0).Id
+        Dim ids = {AnalysisIds.TwoByTwoTable, AnalysisIds.Proportions, AnalysisIds.RxCTable, AnalysisIds.MantelHaenszel}
+        Dim method = ids.FirstOrDefault(Function(id) first = "table-" & id & "-0")
+        If method Is Nothing OrElse Not categorical.Select(Function(table) table.Id).
+            SequenceEqual(Enumerable.Range(0, categorical.Length).Select(Function(i) "table-" & method & "-" & i.ToString(CultureInfo.InvariantCulture))) Then
+            Throw Invalid("Invalid categorical method table identity.")
+        End If
+        For Each plot In plots
+            Dim ordinal = plot.ReferenceKey.StartsWith("ordinal.", StringComparison.Ordinal)
+            If (ordinal AndAlso method <> AnalysisIds.RxCTable) OrElse (Not ordinal AndAlso method <> AnalysisIds.TwoByTwoTable) Then
+                Throw Invalid("Categorical plot belongs to a different analysis.")
+            End If
+        Next
+    End Sub
+
     'These checks compare stored representation only. They neither fit a model nor
     'recompute an interval, decision, box statistic or axis scaling policy.
     Private Shared Sub ValidateSupplementaryPlotData(id As String, kind As String, payload As String, geometry As String,
                                                       available As Boolean, diagnostic As String,
-                                                      sources As IEnumerable(Of UnivariateObservationSource))
+                                                      sources As IEnumerable(Of UnivariateObservationSource),
+                                                      Optional referenceKey As String = Nothing)
         Dim boxGroups As BoxGroupPlotData() = Nothing
         Dim ksGroup As Integer = -1
         Dim ksCount As Integer = 0
@@ -169,6 +196,22 @@ Partial Public NotInheritable Class PortableOutputCodec
                 If geometry <> "" OrElse represented <> available OrElse diagnostic <> expectedDiagnostic Then Throw Invalid("Invalid box geometry state.")
             Case "comparison"
                 ValidateComparisonCorrespondence(ReadMcp(payload), ReadPlot(geometry), available)
+            Case "categorical-scatter"
+                Dim plot = ReadPlot(payload)
+                Dim ratio = plot.Key = "odds-ratio" OrElse plot.Key = "risk-ratio"
+                Dim ordinal = {"ordinal.tau-b", "ordinal.tau-c", "ordinal.gamma", "ordinal.somers"}.Contains(plot.Key)
+                If Not (ratio OrElse ordinal) OrElse id <> "plot-" & plot.Key OrElse referenceKey <> plot.Key OrElse
+                    geometry <> "" OrElse plot.Available <> available OrElse plot.Diagnostic <> diagnostic OrElse sources.Any() Then
+                    Throw Invalid("Inconsistent categorical plot identity or availability.")
+                End If
+                If available Then
+                    Dim reference = If(ratio, 1.0R, 0.0R)
+                    If plot.Logarithmic <> ratio OrElse (ordinal AndAlso (plot.XMinimum > -1.0R OrElse plot.XMaximum < 1.0R)) OrElse
+                        Not plot.Series.Any(Function(line) line.Dashed AndAlso line.Connect AndAlso
+                            line.XValues.Length > 1 AndAlso line.XValues.All(Function(value) value = reference)) Then
+                        Throw Invalid("Inconsistent categorical plot axis or null reference.")
+                    End If
+                End If
             Case "ks"
                 Dim plot = ReadKolmogorovSmirnovPlot(payload)
                 If geometry <> "" OrElse plot.Available <> available OrElse plot.Diagnostic <> diagnostic Then Throw Invalid("Inconsistent KS geometry state.")

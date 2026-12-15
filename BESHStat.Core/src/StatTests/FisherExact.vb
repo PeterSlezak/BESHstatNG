@@ -2,6 +2,7 @@
 Option Strict On
 
 Imports System.Math
+Imports System.Collections.Generic
 Imports BESHStatNG.Core.AppInfrastructure
 
 
@@ -32,7 +33,7 @@ Namespace contingencytable
 
         ' ==== INTERNAL WORK ARRAYS ====
         ' These correspond to arrays in fexact.c but we allocate them directly.
-        Private fact() As Double
+        Private fact As LogFactorials
         Private ico() As Integer
         Private iro() As Integer
         Private kyy() As Integer
@@ -49,6 +50,35 @@ Namespace contingencytable
         Private npoin() As Integer    ' npoins (C: ifrq[jstp4])
         Private nr() As Integer       ' NEXT pointer
         Private nl() As Integer       ' LEFT pointer (unused in our simplified logic)
+
+        Private NotInheritable Class LogFactorials
+            Private ReadOnly dense As Double()
+            Private ReadOnly cache As Dictionary(Of Integer, Double)
+            Private ReadOnly capacity As Integer
+
+            Friend Sub New(total As Integer, keyCapacity As Integer)
+                capacity = keyCapacity
+                If total < capacity Then
+                    ReDim dense(total)
+                    For k = 0 To total
+                        dense(k) = StatFunc.LogGamma(k + 1.0)
+                    Next
+                Else
+                    cache = New Dictionary(Of Integer, Double)()
+                End If
+            End Sub
+
+            Default Friend ReadOnly Property Item(k As Integer) As Double
+                Get
+                    If dense IsNot Nothing Then Return dense(k)
+                    Dim value As Double
+                    If cache.TryGetValue(k, value) Then Return value
+                    value = StatFunc.LogGamma(k + 1.0)
+                    If cache.Count < capacity Then cache.Add(k, value)
+                    Return value
+                End Get
+            End Property
+        End Class
 
         Public Sub New(table As Integer(,), Optional expect As Double = 5.0#, Optional percnt As Double = 80.0#,
                    Optional emin As Double = 1.0#, Optional mult As Integer = 30)
@@ -94,11 +124,9 @@ Namespace contingencytable
             ' =====================================================================
             ' ALLOCATE ALL WORKSPACE ARRAYS (this replaces iwork() in the C code)
             ' =====================================================================
-            ' fact(k) = log(k!) = lgamma(k+1)
-            ReDim fact(ntot)
-            For k As Integer = 0 To ntot
-                fact(k) = StatFunc.LogGamma(k + 1.0)
-            Next
+            ' The fixed network workspace also bounds memoization. Sparse tables with large
+            ' totals need only the factorials the network visits, not an array of size N.
+            fact = New LogFactorials(ntot, ldkey)
 
             ' --- row/column workspace arrays (1-based)
             ReDim ico(nco)      ' valid range 1..nco
@@ -197,7 +225,7 @@ Namespace contingencytable
         Private Sub F2xact(nrow As Integer, ncol As Integer, table As Integer(,),
                    expect As Double, percnt As Double, emin As Double,
                    ByRef prt As Double, ByRef pre As Double,
-                   fact() As Double, ico() As Integer, iro() As Integer, kyy() As Integer,
+                   fact As LogFactorials, ico() As Integer, iro() As Integer, kyy() As Integer,
                    idif() As Integer, irn() As Integer, keyArr() As Integer, ByVal ldkey As Integer,
                    ipoin() As Integer, stp() As Double, ByVal ldstp As Integer, ifrq() As Integer,
                    LP() As Double, SP() As Double, tm() As Double, key2() As Integer)
@@ -253,9 +281,9 @@ Namespace contingencytable
 
             ' ------------------------------------------------------------
             ' R / fexact.c scale:
-            '   obs = tol + sum(log(col!)) - sum(log(cell!))
+            '   obs = sum(log(col!)) - sum(log(cell!)) + ordering tolerance
             '   dro = f9xact(nro, ntot, iro) = log(ntot!) - sum(log(row!))
-            '   PObserved = exp(obs - dro)
+            '   PObserved uses the mass before the ordering tolerance.
             ' ------------------------------------------------------------
             ' sum log(cell!)
             Dim sumCell As Double = 0.0
@@ -271,14 +299,15 @@ Namespace contingencytable
                 sumCol += fact(ico(j))
             Next
 
-            Dim obs As Double = tol + sumCol - sumCell
+            Dim observedLogWeight As Double = sumCol - sumCell
+            Dim obs As Double = observedLogWeight + tol
 
             ' dro = log(ntot!) - sum log(row!)  (use oriented nro / iro(1..nro))
             Dim iro0() As Integer = Slice1B_To0B(iro, 1, nro)
             Dim dro As Double = F9xact(nro, ntot, iro0, fact)
 
             ' PObserved
-            prt = Math.Exp(obs - dro)
+            prt = Math.Min(1.0, Math.Exp(observedLogWeight - dro))
             pre = 0.0
 
             ' IMPORTANT: network starts with pastp from stp() head (0.0), so do NOT set pastp = obs here.
@@ -524,7 +553,6 @@ L90:
             ' Ensure includes observed (numerical safety)
             If pre < prt Then pre = prt
             If pre > 1.0 Then pre = 1.0
-            If prt > 1.0 Then prt = 1.0
         End Sub
 
 
@@ -536,7 +564,7 @@ L90:
         ' Longest path (LP) bound for the current subproblem.
         ' irow0(), icol0() are 0-based (length nrow/ncol).
         Private Function F3xact(nrow As Integer, irow0() As Integer, ncol As Integer, icol0() As Integer,
-                            ntot As Integer, fact() As Double, tol As Double) As Double
+                            ntot As Integer, fact As LogFactorials, tol As Double) As Double
             Const ldst As Integer = 200 ' half stack size (stack arrays are 1..2*ldst)
 
             ' C keeps these as static across calls
@@ -924,7 +952,7 @@ L200:
         ''' - Uses helper functions F8xact and F11act already defined in this class.
         ''' </summary>
         Private Function F4xact(nrow As Integer, irow() As Integer, ncol As Integer, icol() As Integer,
-                            dspt As Double, fact() As Double, tol As Double) As Double
+                            dspt As Double, fact As LogFactorials, tol As Double) As Double
             Dim i As Integer, j As Integer, k As Integer, l As Integer, m As Integer, n As Integer
             Dim ic1 As Integer, ir1 As Integer, ict As Integer, irt As Integer
             Dim istk As Integer, nco As Integer, nro As Integer
@@ -1547,7 +1575,7 @@ L70:
         ''' ir   : counts in denominator [0..n-1]
         ''' fact : table of log-factorials [0..ntot]
         ''' </summary>
-        Private Function F9xact(n As Integer, ntot As Integer, ir() As Integer, fact() As Double) As Double
+        Private Function F9xact(n As Integer, ntot As Integer, ir() As Integer, fact As LogFactorials) As Double
             Dim d As Double = fact(ntot)
             For k As Integer = 0 To n - 1
                 d -= fact(ir(k))
@@ -1571,7 +1599,7 @@ L70:
         ''' Returns True if shortest path obtained (XMIN in C code).
         ''' </summary>
         Private Function F10act(nrow As Integer, irow() As Integer, ncol As Integer, icol() As Integer,
-                            ByRef val As Double, fact() As Double, nd() As Integer, ne() As Integer, m() As Integer) As Boolean
+                            ByRef val As Double, fact As LogFactorials, nd() As Integer, ne() As Integer, m() As Integer) As Boolean
             Dim i As Integer, isSum As Integer, ix As Integer
 
             ' Initialize ND

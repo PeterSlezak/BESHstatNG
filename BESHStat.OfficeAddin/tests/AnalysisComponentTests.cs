@@ -467,8 +467,15 @@ public sealed class AnalysisComponentTests
             methods += options.Length;
             for (int i = 0; i < options.Length; i++)
             {
-                var supported = metadata[i].AnalysisId is AnalysisIds.OneWayAnova or AnalysisIds.KruskalWallis or AnalysisIds.DescriptiveStatistics or AnalysisIds.UnpairedTTest or AnalysisIds.MannWhitney or AnalysisIds.NormalityTests or AnalysisIds.UnivariateOutliers or AnalysisIds.HomogeneityOfVariance or AnalysisIds.Symmetry or AnalysisIds.PairedTTest or AnalysisIds.SpearmanRankCorrelation or AnalysisIds.WilcoxonSignedRank or AnalysisIds.RepeatedMeasuresAnova or AnalysisIds.Friedman;
-                var name = metadata[i].AnalysisId == AnalysisIds.PairedTTest ? "Paired t-test" : metadata[i].DisplayName;
+                var supported = metadata[i].AnalysisId is AnalysisIds.OneWayAnova or AnalysisIds.KruskalWallis or AnalysisIds.DescriptiveStatistics or AnalysisIds.UnpairedTTest or AnalysisIds.MannWhitney or AnalysisIds.NormalityTests or AnalysisIds.UnivariateOutliers or AnalysisIds.HomogeneityOfVariance or AnalysisIds.Symmetry or AnalysisIds.PairedTTest or AnalysisIds.SpearmanRankCorrelation or AnalysisIds.WilcoxonSignedRank or AnalysisIds.RepeatedMeasuresAnova or AnalysisIds.Friedman
+                    or AnalysisIds.TwoByTwoTable or AnalysisIds.Proportions or AnalysisIds.RxCTable or AnalysisIds.MantelHaenszel;
+                var name = metadata[i].AnalysisId switch
+                {
+                    AnalysisIds.PairedTTest => "Paired t-test",
+                    AnalysisIds.TwoByTwoTable => "2×2 Table",
+                    AnalysisIds.MantelHaenszel => "Mantel–Haenszel Test",
+                    _ => metadata[i].DisplayName
+                };
                 Assert.AreEqual(name + (supported ? "" : " — Not yet available"), options[i].Label);
                 Assert.AreEqual(!supported, options[i].Disabled);
                 if (supported) Assert.AreEqual(metadata[i].AnalysisId, options[i].Value);

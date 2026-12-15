@@ -260,7 +260,7 @@ Imports System.Globalization
                     grandTotal += count
                 Next
             Next
-            If grandTotal = 0 Then Add(issues, input, "contingency.empty", SpreadsheetValidationSeverity.[Error], "Count table has zero observations.", "counts")
+            If grandTotal = 0 AndAlso Not config.AllowZeroTotal Then Add(issues, input, "contingency.empty", SpreadsheetValidationSeverity.[Error], "Count table has zero observations.", "counts")
             If HasErrors(issues) Then Return Finish(Of SpreadsheetContingencyTableInput)(Nothing, issues)
             Return Finish(New SpreadsheetContingencyTableInput(rowLevels, columnLevels, matrix), issues)
         End Function

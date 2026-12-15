@@ -58,10 +58,16 @@ Public NotInheritable Class OutputPlotData
     End Property
     Public ReadOnly Property ScatterGeometry As StatisticalPlotSpec
         Get
+            If Kind = "categorical-scatter" Then Return If(_scatter, PortableOutputCodec.ReadPlot(Payload))
             If Kind <> "comparison" Then Return Nothing
             Return If(_scatter, PortableOutputCodec.ReadPlot(GeometryPayload))
         End Get
     End Property
+    Public Shared Function FromCategoricalPlot(spec As StatisticalPlotSpec) As OutputPlotData
+        If spec Is Nothing Then Throw New ArgumentNullException(NameOf(spec))
+        Return New OutputPlotData("categorical-scatter", PortableOutputCodec.WritePlot(spec), "",
+                                  spec.Available, spec.Diagnostic, True, "", Nothing, Nothing, spec, Nothing)
+    End Function
     Public ReadOnly Property CochranPlot As CochranVarianceSpec
         Get
             If Kind <> "cochran" Then Return Nothing

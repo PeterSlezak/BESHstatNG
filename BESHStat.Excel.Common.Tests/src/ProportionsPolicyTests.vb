@@ -15,7 +15,16 @@ Public Class ProportionsPolicyTests
     Public Sub Single_ExactLegacySnapshotAndCap(responders As Integer)
         Dim request = ProportionsInputPolicy.Validate(ProportionsMode.SingleSample, IndependentProportionsHypothesis.Superiority, 100, responders, Double.NaN, Double.NaN, Double.NaN, 0.05, Double.NaN).Data
         Dim result = ProportionsReportPolicy.Analyze(request)
-        ContingencyPolicyTests.SameTables(ContingencyLegacyCharacterization.Proportions(request), result)
+        Dim actual = CDbl(result.Tables(0).Body(4, 1))
+        Dim independent = If(responders = 50, 1.0, If(responders = 45, 0.36820161732669626, 1.5777218104420236E-30))
+        Assert.IsTrue(actual > 0.0 AndAlso Math.Abs(actual / independent - 1.0) <= 1.0E-14)
+        ' The approved exact-binomial successor changes this scalar. Retain the
+        ' original characterized render, types and roles for every other cell.
+        Dim expected = ContingencyLegacyCharacterization.Proportions(request)
+        Dim expectedBody = CopyLegacyBody(expected(0), 0)
+        expectedBody(4, 1) = actual
+        expected(0).SetBody(expectedBody)
+        ContingencyPolicyTests.SameTables(expected, result)
         Assert.AreEqual(Global.BESHStatNG.Core.contingencytable.SingleProportion(responders,100).Estimate, CDbl(result.Tables(0).Body(2,1)))
         Assert.IsTrue(CDbl(result.Tables(0).Body(4,1)) <= 1)
         If responders = 50 Then Assert.AreEqual(1.0, CDbl(result.Tables(0).Body(4,1)))
@@ -29,7 +38,17 @@ Public Class ProportionsPolicyTests
             For Each alpha In {0.05,0.1}
                 Dim request = ProportionsInputPolicy.Validate(ProportionsMode.Independent, CType(hypothesis,IndependentProportionsHypothesis), 100,45,80,52,0,alpha,0.3).Data
                 Dim result = ProportionsReportPolicy.Analyze(request)
-                ContingencyPolicyTests.SameTables(ContingencyLegacyCharacterization.Proportions(request), result)
+                Dim expected = ContingencyLegacyCharacterization.Proportions(request)
+                If hypothesis = CInt(IndependentProportionsHypothesis.Equivalence) Then
+                    ' Independent Newcombe upper endpoints are .3138108959 at
+                    ' alpha=.05 and .2899132384 at alpha=.1, at margin .3.
+                    Dim expectedBody = CopyLegacyBody(expected(0), 1)
+                    Dim last = expectedBody.GetUpperBound(0)
+                    expectedBody(last, 0) = "Newcombe confidence interval within the margins"
+                    expectedBody(last, 1) = If(alpha = 0.05, "No", "Yes")
+                    expected(0).SetBody(expectedBody)
+                End If
+                ContingencyPolicyTests.SameTables(expected, result)
                 CollectionAssert.AreEqual(New Integer() {45,52,55,28}, request.IndependentFisherTable().Cast(Of Integer)().ToArray())
                 If hypothesis = 0 Then
                     Assert.AreEqual(-0.2, CDbl(result.Tables(0).Body(6,1)),0.000000000001)
@@ -45,6 +64,45 @@ Public Class ProportionsPolicyTests
             Thread.CurrentThread.CurrentCulture = saved
         End Try
     End Sub
+
+    <TestMethod>
+    Public Sub IndependentProportionWaldCorrectionSurvivesReportsAndUdfShapes()
+        Dim noninferiority = ProportionsInputPolicy.Validate(ProportionsMode.Independent, IndependentProportionsHypothesis.Noninferiority,
+                                                           10000, 5000, 10000, 5000, 0, 0.05, 0.1).Data
+        Dim ni = ProportionsReportPolicy.Analyze(noninferiority).Tables.Single()
+        Dim niUdf = UdfContingencyPreparation.ProportionsNonInferiorityBody(5000, 10000, 5000, 10000, 0.1, 0.05)
+        Assert.AreEqual(20, niUdf.GetLength(0))
+        Assert.AreEqual(2, niUdf.GetLength(1))
+        Dim niP = CDbl(ni.Body(12, 1))
+        Assert.IsTrue(niP > 0.0 AndAlso Math.Abs(niP / 1.04424379188123E-45 - 1.0) <= 1.0E-10)
+        Assert.AreEqual(niP, CDbl(niUdf(12, 1)))
+
+        Dim equivalence = ProportionsInputPolicy.Validate(ProportionsMode.Independent, IndependentProportionsHypothesis.Equivalence,
+                                                         10, 0, 10, 1, 0, 0.05, 0.3).Data
+        Dim eq = ProportionsReportPolicy.Analyze(equivalence).Tables.Single()
+        Dim eqUdf = UdfContingencyPreparation.ProportionsEquivalenceBody(0, 10, 1, 10, -0.3, 0.3, 0.05)
+        Assert.AreEqual(23, eqUdf.GetLength(0))
+        Assert.AreEqual(2, eqUdf.GetLength(1))
+        Assert.AreEqual("The two one-sided Wald tests support equivalence.", eq.Body(15, 1))
+        Assert.AreEqual(eq.Body(15, 1), eqUdf(22, 1))
+        Assert.AreEqual("Newcombe confidence interval within the margins", eq.Body(16, 0))
+        Assert.AreEqual("No", eq.Body(16, 1))
+        Assert.AreEqual(False, CBool(eqUdf(18, 1)))
+        Assert.AreEqual(True, CBool(eqUdf(21, 1)))
+        Assert.AreEqual(0.01750749, CDbl(eq.Body(14, 1)), 1.0E-8)
+        CollectionAssert.AreEqual({12, 14, 15}, eq.ToCoreTable().ToOutputModel().PvalueCells.Select(Function(cell) cell.BodyRow).ToArray())
+    End Sub
+
+    Private Shared Function CopyLegacyBody(table As ResultTable, additionalRows As Integer) As Object(,)
+        Dim original = table.ToOutputModel()
+        Dim body(original.RowCount - original.HeaderTopRows + additionalRows - 1, original.ColumnCount - 1) As Object
+        For row = original.HeaderTopRows To original.RowCount - 1
+            For column = 0 To original.ColumnCount - 1
+                body(row - original.HeaderTopRows, column) = original.Values(row, column)
+            Next
+        Next
+        Return body
+    End Function
 
     <DataTestMethod> <DataRow(0)> <DataRow(1)> <DataRow(2)> <DataRow(3)> <DataRow(4)> <DataRow(5)> <DataRow(6)> <DataRow(7)> <DataRow(8)> <DataRow(9)> <DataRow(10)>
     Public Sub InvalidModeCountsAlphaAndMarginsProduceNoRequest(kind As Integer)

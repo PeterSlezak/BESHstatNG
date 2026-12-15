@@ -58,6 +58,7 @@
   <data name="ResultReady" xml:space="preserve"><value>Results are ready. Choose a destination and write results.</value></data>
   <data name="Cancelled" xml:space="preserve"><value>Operation cancelled. Run again when ready.</value></data>
   <data name="StaleInput" xml:space="preserve"><value>The preview is out of date. Run again to read and validate the same input references.</value></data>
+  <data name="CategoricalStaleInput" xml:space="preserve"><value>The inputs have changed. Validate again before running the analysis.</value></data>
   <data name="StaleConsent" xml:space="preserve"><value>Output consent expired. Check the destination again before confirming a new write.</value></data>
   <data name="Uncertain" xml:space="preserve"><value>Excel may have changed cells. Inspect the workbook manually. Do not retry this write. Wait for native work to finish, then close and reopen the pane. No rollback is available.</value></data>
   <data name="ValidationFailed" xml:space="preserve"><value>Open Technical details to find the input errors. Correct them and run again.</value></data>
@@ -312,4 +313,73 @@
   <data name="WriteBlockedOutput" xml:space="preserve"><value>Write inspected results</value></data>
   <data name="BlockedPlotImageUnavailable" xml:space="preserve"><value>This plot exceeds the worksheet image renderer's limits.</value></data>
   <data name="BlockedPlotWriteHint" xml:space="preserve"><value>Tables write to the inspected cells. Available plots are inserted as images below the tables. Plot regions must avoid input cells, existing drawings and occupied cells.</value></data>
+  <data name="CategoricalTwoByTwo" xml:space="preserve"><value>2×2 Table</value></data>
+  <data name="CategoricalProportions" xml:space="preserve"><value>Proportions</value></data>
+  <data name="CategoricalRxC" xml:space="preserve"><value>RxC Table</value></data>
+  <data name="CategoricalMantelHaenszel" xml:space="preserve"><value>Mantel–Haenszel Test</value></data>
+  <data name="CategoricalSourceMode" xml:space="preserve"><value>Input format</value></data>
+  <data name="CategoricalEnteredCounts" xml:space="preserve"><value>Enter counts</value></data>
+  <data name="CategoricalWorksheetCounts" xml:space="preserve"><value>Count table from worksheet</value></data>
+  <data name="CategoricalWorksheetPairs" xml:space="preserve"><value>Aligned category pairs from worksheet</value></data>
+  <data name="CategoricalRowLabels" xml:space="preserve"><value>First column contains row labels</value></data>
+  <data name="CategoricalCountA" xml:space="preserve"><value>a (row 1, column 1)</value></data>
+  <data name="CategoricalCountB" xml:space="preserve"><value>b (row 1, column 2)</value></data>
+  <data name="CategoricalCountC" xml:space="preserve"><value>c (row 2, column 1)</value></data>
+  <data name="CategoricalCountD" xml:space="preserve"><value>d (row 2, column 2)</value></data>
+  <data name="CategoricalRiskOrientation" xml:space="preserve"><value>Risk is the first row divided by its column total. The risk ratio compares column 1 with column 2.</value></data>
+  <data name="CategoricalFisher" xml:space="preserve"><value>Fisher exact results</value></data>
+  <data name="CategoricalPearson" xml:space="preserve"><value>Pearson chi-square and corrections</value></data>
+  <data name="CategoricalNominal" xml:space="preserve"><value>Nominal association</value></data>
+  <data name="CategoricalLiddell" xml:space="preserve"><value>Paired Liddell and McNemar</value></data>
+  <data name="CategoricalOddsRatio" xml:space="preserve"><value>Odds ratio intervals and plot</value></data>
+  <data name="CategoricalRiskRatio" xml:space="preserve"><value>Risk ratio interval and plot</value></data>
+  <data name="CategoricalProportionsMode" xml:space="preserve"><value>Design</value></data>
+  <data name="CategoricalSingleProportion" xml:space="preserve"><value>Single proportion</value></data>
+  <data name="CategoricalIndependentProportions" xml:space="preserve"><value>Two independent proportions</value></data>
+  <data name="CategoricalPairedProportions" xml:space="preserve"><value>Two paired proportions</value></data>
+  <data name="CategoricalFirstTotal" xml:space="preserve"><value>Total in sample 1</value></data>
+  <data name="CategoricalSecondTotal" xml:space="preserve"><value>Total in sample 2</value></data>
+  <data name="CategoricalTotal" xml:space="preserve"><value>Total observations</value></data>
+  <data name="CategoricalFirstResponders" xml:space="preserve"><value>Responders in sample 1</value></data>
+  <data name="CategoricalSecondResponders" xml:space="preserve"><value>Responders in sample 2</value></data>
+  <data name="CategoricalResponders" xml:space="preserve"><value>Responders</value></data>
+  <data name="CategoricalFirstOnly" xml:space="preserve"><value>Responders in the first condition only</value></data>
+  <data name="CategoricalSecondOnly" xml:space="preserve"><value>Responders in the second condition only</value></data>
+  <data name="CategoricalBoth" xml:space="preserve"><value>Responders in both conditions</value></data>
+  <data name="CategoricalHypothesis" xml:space="preserve"><value>Hypothesis</value></data>
+  <data name="CategoricalSuperiority" xml:space="preserve"><value>Superiority</value></data>
+  <data name="CategoricalNoninferiority" xml:space="preserve"><value>Noninferiority</value></data>
+  <data name="CategoricalEquivalence" xml:space="preserve"><value>Equivalence</value></data>
+  <data name="CategoricalControlTotal" xml:space="preserve"><value>Total in control sample</value></data>
+  <data name="CategoricalExperimentalTotal" xml:space="preserve"><value>Total in experimental sample</value></data>
+  <data name="CategoricalControlResponders" xml:space="preserve"><value>Responders in control sample</value></data>
+  <data name="CategoricalExperimentalResponders" xml:space="preserve"><value>Responders in experimental sample</value></data>
+  <data name="CategoricalProportionsMargin" xml:space="preserve"><value>Margin (proportion)</value></data>
+  <data name="CategoricalProportionsMarginInvalid" xml:space="preserve"><value>Enter a margin from 0.0001 to 0.9999.</value></data>
+  <data name="CategoricalSuperiorityHint" xml:space="preserve"><value>The difference is sample 1 minus sample 2.</value></data>
+  <data name="CategoricalNoninferiorityHint" xml:space="preserve"><value>The null boundary is −margin on the experimental-minus-control scale.</value></data>
+  <data name="CategoricalEquivalenceHint" xml:space="preserve"><value>The equivalence interval runs from −margin to +margin on the experimental-minus-control scale.</value></data>
+  <data name="CategoricalOneSidedAlpha" xml:space="preserve"><value>One-sided alpha</value></data>
+  <data name="CategoricalOneSidedAlphaInvalid" xml:space="preserve"><value>Enter a one-sided alpha from 0.001 up to, but below, 0.5.</value></data>
+  <data name="CategoricalPairedOrientation" xml:space="preserve"><value>Use exclusive discordant counts. The difference is first condition minus second condition.</value></data>
+  <data name="CategoricalSingleNull" xml:space="preserve"><value>The exact two-sided comparison uses a fixed null proportion of 0.5.</value></data>
+  <data name="CategoricalFirstColumn" xml:space="preserve"><value>Column position for row categories (first column = 1)</value></data>
+  <data name="CategoricalSecondColumn" xml:space="preserve"><value>Column position for column categories</value></data>
+  <data name="CategoricalSkipIncomplete" xml:space="preserve"><value>Skip incomplete pairs</value></data>
+  <data name="CategoricalIgnoreCase" xml:space="preserve"><value>Ignore text case in category labels</value></data>
+  <data name="CategoricalExactRxC" xml:space="preserve"><value>Fisher–Freeman–Halton exact</value></data>
+  <data name="CategoricalOrdinal" xml:space="preserve"><value>Ordinal association and four interval plots</value></data>
+  <data name="CategoricalTrend" xml:space="preserve"><value>Cochran–Armitage trend</value></data>
+  <data name="CategoricalStrataLayout" xml:space="preserve"><value>Select two count columns. Each consecutive pair of rows forms one 2×2 stratum.</value></data>
+  <data name="CategoricalAlphaInvalid" xml:space="preserve"><value>Enter alpha from 0.001 to 0.999.</value></data>
+  <data name="CategoricalColumnHeaders" xml:space="preserve"><value>Column headings in first row</value></data>
+  <data name="CategoricalHeadersIncluded" xml:space="preserve"><value>Included</value></data>
+  <data name="CategoricalNoHeaders" xml:space="preserve"><value>No headings</value></data>
+  <data name="CategoricalWorksheetRange" xml:space="preserve"><value>Categorical input range</value></data>
+  <data name="CategoricalEnteredContext" xml:space="preserve"><value>Use the entered counts above. The active worksheet is the default output destination.</value></data>
+  <data name="CategoricalValidatedCounts" xml:space="preserve"><value>Validated count table: {0} rows, {1} columns, total {2}.</value></data>
+  <data name="CategoricalRowOrder" xml:space="preserve"><value>Row order: {0}</value></data>
+  <data name="CategoricalColumnOrder" xml:space="preserve"><value>Column order: {0}</value></data>
+  <data name="CategoricalExcludedPairs" xml:space="preserve"><value>Skipped incomplete pairs: {0}</value></data>
+  <data name="CategoricalValidatedStrata" xml:space="preserve"><value>Validated strata: {0}</value></data>
 </root>

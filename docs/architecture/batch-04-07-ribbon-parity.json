@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "sources": {
     "ribbonSha256": "cc3bf8062eae48c388dcae6b2eb1592402689cfd5f211c44c0ded72112f16dcd",
-    "catalogSha256": "72ab190145276d0b8776a67caf8813c37fbc9e6d815fc7da476c108ea7cea972"
+    "catalogSha256": "94b5627361e744998470d168c5d6c932b26409166e7b63588ec31022a2964d05"
   },
   "categories": [
     "Assumptions",
@@ -637,16 +637,16 @@
       "caption": "2x2 Table",
       "callback": "Onbtm2x2Pressed",
       "catalogKey": "T2x2Table",
-      "analysisId": null,
+      "analysisId": "contingency.two-by-two",
       "kind": "method",
       "commandId": "method.T2x2Table",
       "manifestId": "Besh.btm5_12x2",
       "officeGroup": "Besh.Analysis2",
-      "function": "BeshUnavailable",
+      "function": "BeshTwoByTwo",
       "destination": "analysis",
-      "available": false,
-      "capability": "not-implemented",
-      "disposition": "disabled; no execution"
+      "available": true,
+      "capability": "registered-editor/ExcelApi1.17",
+      "disposition": "editor-only; explicit Run/Write"
     },
     {
       "windowsId": "btm5_2RxC",
@@ -654,16 +654,16 @@
       "caption": "RxC Table",
       "callback": "OnbtmRxCPressed",
       "catalogKey": "RxCTable",
-      "analysisId": null,
+      "analysisId": "contingency.rxc",
       "kind": "method",
       "commandId": "method.RxCTable",
       "manifestId": "Besh.btm5_2RxC",
       "officeGroup": "Besh.Analysis2",
-      "function": "BeshUnavailable",
+      "function": "BeshRxC",
       "destination": "analysis",
-      "available": false,
-      "capability": "not-implemented",
-      "disposition": "disabled; no execution"
+      "available": true,
+      "capability": "registered-editor/ExcelApi1.17",
+      "disposition": "editor-only; explicit Run/Write"
     },
     {
       "windowsId": "btm5_3Mantel",
@@ -671,16 +671,16 @@
       "caption": "Mantel-Haenszel Test",
       "callback": "OnbtmMantelPressed",
       "catalogKey": "MantelHaenszelTest",
-      "analysisId": null,
+      "analysisId": "contingency.mantel-haenszel",
       "kind": "method",
       "commandId": "method.MantelHaenszelTest",
       "manifestId": "Besh.btm5_3Mantel",
       "officeGroup": "Besh.Analysis2",
-      "function": "BeshUnavailable",
+      "function": "BeshMantelHaenszel",
       "destination": "analysis",
-      "available": false,
-      "capability": "not-implemented",
-      "disposition": "disabled; no execution"
+      "available": true,
+      "capability": "registered-editor/ExcelApi1.17",
+      "disposition": "editor-only; explicit Run/Write"
     },
     {
       "windowsId": "btm5_4Proportions",
@@ -688,16 +688,16 @@
       "caption": "Proportions",
       "callback": "OnbtmProportionsPressed",
       "catalogKey": "Proportions",
-      "analysisId": null,
+      "analysisId": "contingency.proportions",
       "kind": "method",
       "commandId": "method.Proportions",
       "manifestId": "Besh.btm5_4Proportions",
       "officeGroup": "Besh.Analysis2",
-      "function": "BeshUnavailable",
+      "function": "BeshProportions",
       "destination": "analysis",
-      "available": false,
-      "capability": "not-implemented",
-      "disposition": "disabled; no execution"
+      "available": true,
+      "capability": "registered-editor/ExcelApi1.17",
+      "disposition": "editor-only; explicit Run/Write"
     },
     {
       "windowsId": "btm5_5CA",

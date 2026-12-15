@@ -22,8 +22,17 @@ Public Class GroupedAnalysisSourceSuccessorTests
         Dim successor = GroupedAnalysisSourceSuccessor.AppendVarianceSymmetryEnums(outliers)
         Dim paired = GroupedAnalysisSourceSuccessor.AppendPairedTTestEnum(successor)
         Dim spearman = GroupedAnalysisSourceSuccessor.AppendSpearmanEnum(paired)
-        CollectionAssert.AreEqual(File.ReadAllBytes(Path.Combine(SpreadsheetTableReferenceFixture.SourceRoot(), GroupedAnalysisSourceLineage.ContractsPath)),
-                                  GroupedAnalysisSourceSuccessor.AppendBlockedEnums(GroupedAnalysisSourceSuccessor.AppendWilcoxonEnum(spearman)))
+        Dim blocked = GroupedAnalysisSourceSuccessor.AppendBlockedEnums(GroupedAnalysisSourceSuccessor.AppendWilcoxonEnum(spearman))
+        Dim categorical = GroupedAnalysisSourceSuccessor.AppendCategoricalEnums(blocked)
+        CollectionAssert.AreEqual(File.ReadAllBytes(Path.Combine(SpreadsheetTableReferenceFixture.SourceRoot(), GroupedAnalysisSourceLineage.ContractsPath)), categorical)
+        Const categoricalMembers As String = "        TwoByTwoTable = 15" & vbLf & "        Proportions = 16" & vbLf &
+            "        RxCTable = 17" & vbLf & "        MantelHaenszel = 18" & vbLf
+        Dim categoricalText = Encoding.UTF8.GetString(categorical)
+        Dim categoricalInsertion = categoricalText.IndexOf(categoricalMembers, StringComparison.Ordinal)
+        Assert.IsTrue(categoricalInsertion >= 0)
+        Assert.AreEqual(categoricalInsertion, categoricalText.LastIndexOf(categoricalMembers, StringComparison.Ordinal))
+        CollectionAssert.AreEqual(blocked, Encoding.UTF8.GetBytes(categoricalText.Remove(categoricalInsertion, categoricalMembers.Length)))
+        Assert.ThrowsException(Of InvalidDataException)(Sub() GroupedAnalysisSourceSuccessor.AppendCategoricalEnums(spearman))
         Const spearmanMember As String = "        SpearmanRankCorrelation = 11" & vbLf
         Dim spearmanText = Encoding.UTF8.GetString(spearman)
         Dim spearmanInsertion = spearmanText.IndexOf(spearmanMember, StringComparison.Ordinal)

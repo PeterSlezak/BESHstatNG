@@ -1,0 +1,16 @@
+@implements IDisposable
+@inject OfficeStrings Text
+<label for="categorical-alpha">@Text[Directional ? "CategoricalOneSidedAlpha" : "BlockedAlpha"]</label>
+<input id="categorical-alpha" inputmode="decimal" value="@Draft.LocalAlpha(Text.Culture)"
+       @onchange="args => Draft.SetLocalAlpha(args.Value?.ToString(), Text.Culture)"
+       aria-invalid="@(!Draft.IsValid ? "true" : "false")" />
+@if (!Draft.IsValid) { <p role="alert">@Text[Directional ? "CategoricalOneSidedAlphaInvalid" : "CategoricalAlphaInvalid"]</p> }
+else { <p>@Text[Draft.AlphaInherited ? "BlockedAlphaInherited" : "BlockedAlphaOverride"]</p> }
+
+@code {
+    [Parameter, EditorRequired] public CategoricalOptionDraft Draft { get; set; } = default!;
+    private bool Directional => Draft is ProportionsOptionDraft { Directional: true };
+    protected override void OnInitialized() { Text.Changed += Refresh; Draft.Changed += Refresh; }
+    private void Refresh() => _ = InvokeAsync(StateHasChanged);
+    public void Dispose() { Text.Changed -= Refresh; Draft.Changed -= Refresh; }
+}

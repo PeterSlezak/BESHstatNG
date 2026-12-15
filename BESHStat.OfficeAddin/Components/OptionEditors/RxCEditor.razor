@@ -1,0 +1,29 @@
+@implements IAnalysisOptionEditor<RxCOptionDraft>
+@inject OfficeStrings Text
+<fieldset>
+    <legend>@Text["CategoricalRxC"]</legend>
+    <label for="rxc-mode">@Text["CategoricalSourceMode"]</label>
+    <select id="rxc-mode" value="@(Draft.CategoryPairs ? "pairs" : "counts")"
+            @onchange="SetSource">
+        <option value="counts">@Text["CategoricalWorksheetCounts"]</option>
+        <option value="pairs">@Text["CategoricalWorksheetPairs"]</option>
+    </select>
+    @if (Draft.CategoryPairs)
+    {
+        <CategoricalCountField Id="rxc-row-column" Label="@Text["CategoricalFirstColumn"]" Minimum="1" Maximum="16384" @bind-Value="Draft.FirstColumn" />
+        <CategoricalCountField Id="rxc-column-column" Label="@Text["CategoricalSecondColumn"]" Minimum="1" Maximum="16384" @bind-Value="Draft.SecondColumn" />
+        <BooleanOption Id="rxc-skip-incomplete" Label="@Text["CategoricalSkipIncomplete"]" @bind-Value="Draft.SkipIncomplete" />
+        <BooleanOption Id="rxc-ignore-case" Label="@Text["CategoricalIgnoreCase"]" @bind-Value="Draft.IgnoreTextCase" />
+    }
+    else { <BooleanOption Id="rxc-row-labels" Label="@Text["CategoricalRowLabels"]" @bind-Value="Draft.RowLabels" /> }
+    <BooleanOption Id="rxc-nominal" Label="@Text["CategoricalNominal"]" @bind-Value="Draft.Nominal" />
+    <BooleanOption Id="rxc-exact" Label="@Text["CategoricalExactRxC"]" @bind-Value="Draft.Exact" />
+    <BooleanOption Id="rxc-ordinal" Label="@Text["CategoricalOrdinal"]" @bind-Value="Draft.Ordinal" />
+    <BooleanOption Id="rxc-trend" Label="@Text["CategoricalTrend"]" @bind-Value="Draft.Trend" />
+    <CategoricalAlpha Draft="Draft" />
+</fieldset>
+
+@code {
+    [Parameter, EditorRequired] public RxCOptionDraft Draft { get; set; } = default!;
+    private void SetSource(ChangeEventArgs args) => Draft.CategoryPairs = args.Value?.ToString() == "pairs";
+}

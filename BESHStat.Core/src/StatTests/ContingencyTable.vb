@@ -2,6 +2,7 @@
 Option Strict On
 
 Imports System.Globalization
+Imports System.Numerics
 Imports BESHStatNG.Core.AppInfrastructure
 
 Namespace contingencytable
@@ -56,6 +57,7 @@ Namespace contingencytable
             Dim a As Double, b As Double, c As Double, d As Double
             Dim SumNum As Double, SumDenom As Double, SumOR1 As Double, SumOR2 As Double, n As Double
             Dim sum1 As Double, sum2 As Double, Sum3 As Double
+            Dim eligibleStrata As Integer
             Dim z As Double = Global.BESHStatNG.Core.distributions.ZCritTwoSided(alpha)
             Dim rowsNo As Integer = data.GetLength(0)
 
@@ -63,17 +65,17 @@ Namespace contingencytable
                 CoreServices.Errors.LogAndThrow(New ArgumentException("Wrong dimension of the input table! Mantel Haenszel test"))
             End If
 
-            For i = 0 To rowsNo - 1
-                For j = 0 To 1
-                    data(i, j) = Math.Floor(data(i, j))
-                Next
-            Next
-
             For i = 1 To rowsNo Step 2
                 a = data(i - 1, 0)
                 b = data(i - 1, 1)
                 c = data(i, 0)
                 d = data(i, 1)
+                If Not ValidStratumCount(a) OrElse Not ValidStratumCount(b) OrElse
+                   Not ValidStratumCount(c) OrElse Not ValidStratumCount(d) Then
+                    Throw New ArgumentException("Stratum counts must be finite nonnegative integers.", NameOf(data))
+                End If
+                If a + b = 0 OrElse c + d = 0 OrElse a + c = 0 OrElse b + d = 0 Then Continue For
+                eligibleStrata += 1
                 If a = 0 Or b = 0 Or c = 0 Or d = 0 Then
                     a = a + 0.5 : b = b + 0.5 : c = c + 0.5 : d = d + 0.5
                 End If
@@ -88,8 +90,15 @@ Namespace contingencytable
             Next i
 
             Dim out = New TestResult
-            out.TestStatistics1 = Math.Max(0.0R, Math.Abs(SumNum) - 0.5R) ^ 2 / SumDenom
-            out.Pvalue = 1.0 - Global.BESHStatNG.Core.distributions.ChiSquareCDF(out.TestStatistics1, 1)
+            out.TestStatistics1 = If(SumDenom > 0.0, Math.Max(0.0R, Math.Abs(SumNum) - 0.5R) ^ 2 / SumDenom, Double.NaN)
+            out.Pvalue = ContingencyChiSquareTail(out.TestStatistics1, 1)
+            If eligibleStrata = 0 Then
+                out.strSpecialInformation = "There are no informative strata with four positive original margins."
+            ElseIf Double.IsInfinity(SumDenom) OrElse Double.IsNaN(out.Pvalue) Then
+                out.TestStatistics1 = Double.NaN
+                out.Pvalue = Double.NaN
+                out.strSpecialInformation = "Mantel–Haenszel inference exceeds the numeric range."
+            End If
 
             Dim ci As New ConfidenceIntervalResult
             ci.alpha = alpha
@@ -101,6 +110,13 @@ Namespace contingencytable
             Return (out, ci)
         End Function
 
+        Private Function ValidStratumCount(value As Double) As Boolean
+            Return value >= 0.0 AndAlso Not Double.IsInfinity(value) AndAlso value = Math.Truncate(value)
+        End Function
+
+        Private Function ContingencyChiSquareTail(statistic As Double, df As Integer) As Double
+            Return StatisticalSpecialFunctions.UpperIncompleteGamma(df * 0.5, statistic * 0.5)
+        End Function
 
         ''' <summary>
         ''' Computes a single proportion estimate and its confidence interval
@@ -234,14 +250,14 @@ Namespace contingencytable
         ''' <returns>
         ''' A <see cref="TestResult"/> containing:
         ''' <list type="bullet">
-        ''' <item><description><c>PvalueLowerSide</c>: one-tailed p-value (lower side).</description></item>
+        ''' <item><description><c>PvalueLowerSide</c>: smaller of the two probability-filtered tails, each including the observed table.</description></item>
         ''' <item><description><c>Pvalue</c>: two-tailed p-value.</description></item>
         ''' <item><description><c>pValueExactLowerSide</c>: mid-p one-tailed p-value.</description></item>
         ''' <item><description><c>Pvalue2</c>: mid-p two-tailed p-value.</description></item>
         ''' </list>
         ''' </returns>
         ''' <remarks>
-        ''' - Rotates the table so that the smallest cell is in the top-left position before computation.  
+        ''' - Orders fixed-margin tables by exact integer weight.
         ''' - Applies exact combinatorial probabilities for all possible tables with fixed margins.  
         ''' - Warns and aborts if the total sample size exceeds 1000 (to avoid excessive computation).  
         ''' </remarks>
@@ -256,54 +272,51 @@ Namespace contingencytable
         ''' Console.WriteLine("Mid-p two-tailed: "  result.Pvalue2)
         ''' </example>
         Public Function FisherExact2x2(a As Integer, b As Integer, c As Integer, d As Integer) As TestResult
-            Dim buffer As Integer, p As Double, out = New TestResult
-
-            Dim n As Double = a + b + c + d
+            Dim n As Long = CLng(a) + b + c + d
             If n > 1000 Then
                 CoreServices.Log("Too large sample size for exact computation.", Global.BESHStatNG.Core.AppInfrastructure.LogMsgType.Warn)
                 Return Nothing
             End If
-            Dim min As Integer = Minimum(a, b, c, d)
+            If a < 0 OrElse b < 0 OrElse c < 0 OrElse d < 0 Then Throw New ArgumentOutOfRangeException(NameOf(a), "Cell counts must be nonnegative.")
 
-            'find the min value and rotate the table until min value is in the cell (1,1) (i.e. a)
-            Do Until a = min
-                buffer = a : a = b : b = d : d = c : c = buffer
-            Loop
-            'store the current values
-            Dim AA As Integer = a
-            Dim BB As Integer = b
-            Dim CC As Integer = c
-            Dim dd As Integer = d
+            Dim firstRow = a + b
+            Dim secondRow = c + d
+            Dim firstColumn = a + c
+            Dim smallest = Math.Max(0, firstColumn - secondRow)
+            Dim largest = Math.Min(firstRow, firstColumn)
+            Dim observedWeight = ExactBinomialCoefficient(firstRow, a) * ExactBinomialCoefficient(secondRow, c)
+            Dim weight = ExactBinomialCoefficient(firstRow, smallest) * ExactBinomialCoefficient(secondRow, firstColumn - smallest)
+            Dim lower = observedWeight
+            Dim upper = observedWeight
+            For k = smallest To largest
+                If weight <= observedWeight Then
+                    If k < a Then lower += weight
+                    If k > a Then upper += weight
+                End If
+                If k < largest Then
+                    ' Both binomial factors advance together. The complete quotient is an integer.
+                    weight = BigInteger.Divide(weight * (firstRow - k) * (firstColumn - k),
+                                               CLng(k + 1) * (secondRow - firstColumn + k + 1))
+                End If
+            Next
 
-            Dim Ptreshold As Double = Combin(a + c, a) * Combin(b + d, b) / Combin(n, a + b)
-            Dim marginR As Integer = a + b
-            Dim marginC As Integer = a + c
-            Dim minMARGIN As Integer = Math.Min(marginR, marginC)
+            ' At n <= 1000 every count is below 2^1000, so conversion cannot overflow.
+            Dim denominator = CDbl(ExactBinomialCoefficient(CInt(n), firstColumn))
+            Dim smaller = BigInteger.Min(lower, upper)
+            Dim twiceMid = 2 * smaller - observedWeight
+            Return New TestResult With {
+                .PvalueLowerSide = CDbl(smaller) / denominator,
+                .Pvalue = CDbl(lower + upper - observedWeight) / denominator,
+                .pValueExactLowerSide = (CDbl(twiceMid) / denominator) * 0.5,
+                .Pvalue2 = CDbl(twiceMid) / denominator}
+        End Function
 
-            'calculate one-tail probability
-            Dim p_oneTAIL1 As Double = Ptreshold
-            Do Until a = 0
-                a = a - 1 : b = b + 1 : c = c + 1 : d = d - 1
-                p = Combin(a + c, a) * Combin(b + d, b) / Combin(n, a + b)
-                If p <= Ptreshold Then p_oneTAIL1 += p
-            Loop
-
-            'calculate 2nd tail
-            a = AA : b = BB : c = CC : d = dd
-            Dim p_oneTAIL2 As Double = Ptreshold
-            Do Until a = minMARGIN
-                a = a + 1 : b = b - 1 : c = c - 1 : d = d + 1
-                p = Combin(a + c, a) * Combin(b + d, b) / Combin(n, a + b)
-                If p <= Ptreshold Then p_oneTAIL2 += p
-            Loop
-
-            'outputs
-            out.PvalueLowerSide = Math.Min(p_oneTAIL1, p_oneTAIL2) 'one tail
-            out.Pvalue = p_oneTAIL1 + p_oneTAIL2 - Ptreshold 'two tail
-            out.pValueExactLowerSide = out.PvalueLowerSide - Ptreshold / 2.0 'mid one tail
-            out.Pvalue2 = (out.PvalueLowerSide - Ptreshold / 2.0) * 2.0 'mid two tail
-
-            Return out
+        Private Function ExactBinomialCoefficient(n As Integer, selected As Integer) As BigInteger
+            Dim count = BigInteger.One
+            For i = 1 To Math.Min(selected, n - selected)
+                count = BigInteger.Divide(count * (n - i + 1), i)
+            Next
+            Return count
         End Function
 
         ''' <summary>
@@ -556,7 +569,7 @@ Namespace contingencytable
 
             Dim out = New TestResult
             out.TestStatistics1 = chisq
-            out.Pvalue = 1.0 - Global.BESHStatNG.Core.distributions.ChiSquareCDF(chisq, df)
+            out.Pvalue = ContingencyChiSquareTail(chisq, df)
             Dim cramerv As Double = Math.Sqrt(chisq / (sum * Math.Min(nrows - 1, Ncolumns - 1)))  'Cramer V
             Dim pearson As Double = Math.Sqrt(chisq / (chisq + sum))  'Pearson Contingency Coefficient
             Dim phi As Double = Math.Sqrt(chisq / sum)  'Phi
@@ -737,56 +750,56 @@ Namespace contingencytable
         ''' Console.WriteLine("Departure p-value: "  result.Pvalue2)
         ''' </example>
         Public Function CochranArmitage(table(,) As Integer) As TestResult
-            'Sub assumes that input table have 2 columns and r rows
+            If table.GetLength(1) <> 2 Then Return Nothing
 
-            Dim n As Double 'totoal sum
-            Dim sum1 As Double, sum2 As Double, Sum3 As Double, expected As Double, r As Double 'R = sum of 1st row
-
-            Dim rowsNo As Integer = table.GetLength(0)
-            Dim columnsNo As Integer = table.GetLength(1)
-            If columnsNo <> 2 Then Return Nothing 'unexpected table dimension
-
-            Dim RowTot(rowsNo - 1) As Double, TrendScore(rowsNo - 1) As Double
-
-            'rewrite contingencyTable range to table() array
-            For i = 0 To rowsNo - 1
-                For j = 0 To 1
-                    n += table(i, j)
-                    r += table(i, 0) / 2
-                    RowTot(i) += table(i, j)
-                    TrendScore(i) = i
-                Next
+            Dim groupSizes(table.GetLength(0) - 1) As Double
+            Dim total As Double, events As Double, totalScore As Double
+            Dim groups As Integer
+            For i = 0 To groupSizes.Length - 1
+                groupSizes(i) = CDbl(table(i, 0)) + table(i, 1)
+                If groupSizes(i) = 0 Then Continue For
+                groups += 1
+                total += groupSizes(i)
+                events += table(i, 0)
+                totalScore += i * groupSizes(i)
             Next
 
-            For i = 0 To rowsNo - 1
-                sum1 += (table(i, 0) * TrendScore(i))
-                sum2 += (TrendScore(i) * (table(i, 0) + table(i, 1)))
-                Sum3 += (TrendScore(i) ^ 2 * (table(i, 0) + table(i, 1)))
+            Dim result As New TestResult With {.DF1 = 1, .DF2 = Math.Max(0, groups - 2),
+                .TestStatistics1 = Double.NaN, .TestStatistics2 = Double.NaN, .Pvalue = Double.NaN, .Pvalue2 = Double.NaN}
+            If groups < 2 OrElse events <= 0.0 OrElse events >= total Then
+                result.strSpecialInformation = "At least two positive-size groups and both response levels are required."
+                Return result
+            End If
+
+            Dim rate = events / total
+            Dim complement = (total - events) / total
+            Dim meanScore = totalScore / total
+            Dim scoreSumSquares As Double, covariance As Double
+            For i = 0 To groupSizes.Length - 1
+                If groupSizes(i) = 0 Then Continue For
+                Dim centeredScore = i - meanScore
+                scoreSumSquares += groupSizes(i) * centeredScore * centeredScore
+                covariance += centeredScore * (table(i, 0) - rate * groupSizes(i))
             Next
+            result.TestStatistics1 = covariance ^ 2 / (rate * complement * scoreSumSquares)
+            result.Pvalue = ContingencyChiSquareTail(result.TestStatistics1, 1)
+            If groups = 2 Then
+                result.strSpecialInformation = "Departure from linear trend requires three positive-size groups."
+                Return result
+            End If
 
-            Dim Chi2CochranA As Double = (n * (n * sum1 - r * sum2) ^ 2) / (r * (n - r) * (n * Sum3 - sum2 ^ 2))
-
-            'common chi2 test to calculate departure from linear trend
-            Dim Chi2Departure As Double = 0
-            For i = 0 To rowsNo - 1 'Do the chi-square sum
-                For j = 0 To 1
-                    If j = 0 Then
-                        expected = (r * RowTot(i)) / n
-                        Chi2Departure += (table(i, j) - expected) ^ 2 / expected
-                    ElseIf j = 1 Then
-                        expected = ((n - r) * RowTot(i)) / n
-                        Chi2Departure += (table(i, j) - expected) ^ 2 / expected
-                    End If
-                Next
+            ' Pearson's departure is the weighted residual sum of squares after removing the
+            ' linear component. This computes it without subtracting nearly equal statistics.
+            Dim slope = covariance / scoreSumSquares
+            Dim departure As Double
+            For i = 0 To groupSizes.Length - 1
+                If groupSizes(i) = 0 Then Continue For
+                Dim residual = (table(i, 0) - rate * groupSizes(i)) - groupSizes(i) * slope * (i - meanScore)
+                departure += residual ^ 2 / (rate * complement * groupSizes(i))
             Next
-
-            Dim out = New TestResult
-            out.TestStatistics1 = Chi2CochranA 'Cocharn Armitage test for linearity
-            out.Pvalue = 1.0 - Global.BESHStatNG.Core.distributions.ChiSquareCDF(out.TestStatistics1, 1)
-            out.TestStatistics2 = Chi2Departure - Chi2CochranA 'departure from linearity (i.e. remaininng non-linearity)
-            out.Pvalue2 = 1.0 - Global.BESHStatNG.Core.distributions.ChiSquareCDF(out.TestStatistics2, rowsNo - 2)
-
-            Return out
+            result.TestStatistics2 = departure
+            result.Pvalue2 = ContingencyChiSquareTail(departure, groups - 2)
+            Return result
         End Function
 
         ''' <summary>
@@ -837,140 +850,96 @@ Namespace contingencytable
 
         ''' <summary>The original ordinal calculation, with raw endpoints captured at the original arithmetic site.</summary>
         Public Function OrdinalAssociationDetailed(table(,) As Integer, Optional alpha As Double = 0.05) As OrdinalAssociationResult
-            Dim en1 As Double, en2 As Double, m1 As Integer, m2 As Integer, Mm As Integer
-            Dim k As Integer, L As Integer, ki As Integer, kj As Integer, li As Integer, lj As Integer, pairs As Double
-            Dim Cij As Double, Dij As Double, SumASE0 As Double
-            Dim kk As Integer, LL As Integer, lll As Integer, sum1 As Double, sum2 As Double, p As Double, q As Double
-            Dim Mpl As Double, Mmi As Double, Npl As Double, Nmi As Double, m As Double, Dm As Double, tmp As Double 'For Somers D SE
-            Dim v_sas2 As Double 'For Somers D - SAS notation
-            Dim taub = New TestResult, tauC = New TestResult, Gamma = New TestResult, SomersD = New TestResult
+            Dim rows = table.GetLength(0), columns = table.GetLength(1)
+            Dim rowTotals(rows - 1) As Long
+            Dim total As Long
+            For row = 0 To rows - 1
+                For column = 0 To columns - 1
+                    Dim count = table(row, column)
+                    If count < 0 Then Throw New ArgumentException("Ordinal cell counts must be nonnegative.", NameOf(table))
+                    rowTotals(row) += count
+                    total += count
+                Next
+            Next
+            ' Accepted counts fit Int32 in total. Pair sums fit Int64, but influence numerators
+            ' need up to the cube of that total and are formed exactly in Decimal.
+            If total > Integer.MaxValue Then Throw New ArgumentException("Total count exceeds the supported range.", NameOf(table))
 
-            Dim i As Integer = table.GetLength(0)
-            Dim j As Integer = table.GetLength(1)
-            Dim minIJ As Integer = Math.Min(i, j)
-            Dim nidot_sas(i - 1) As Double
-
-            Dim nn As Integer = i * j 'Total # of entries in contingency table
-            Dim points As Double = table(i - 1, j - 1)
-
-            For k = 0 To nn - 2                           'Loop over entries in table,
-                ki = Convert.ToInt32(RoundDown(k / j, 0)) 'decoding a row index,
-                kj = k - j * ki                           'and a column index.
-                points += table(ki, kj)
-
-                For L = k + 1 To nn - 1                       'Loop over other member of the pair,
-                    li = Convert.ToInt32(RoundDown(L / j, 0)) 'decoding its row
-                    lj = L - j * li                           'and column.
-                    m1 = li - ki
-                    m2 = lj - kj
-                    Mm = m1 * m2
-                    pairs = table(ki, kj) * table(li, lj)
-
-                    If Mm <> 0 Then                     'Not a tie.
-                        en1 += pairs
-                        en2 += pairs
-                        If Mm > 0 Then                  'Concordant, or
-                            p += pairs
-                        Else                              'discordant.
-                            q += pairs
-                        End If
-                    Else                                  'ties
-                        If m1 <> 0 Then en1 += pairs
-                        If m2 <> 0 Then en2 += pairs
-                    End If
+            Dim concordant As Long, discordant As Long, rowPairs As Long, columnPairs As Long
+            Dim cellCount = table.Length
+            For first = 0 To cellCount - 2
+                Dim row = first \ columns, column = first Mod columns
+                If table(row, column) = 0 Then Continue For
+                For second = first + 1 To cellCount - 1
+                    Dim otherRow = second \ columns, otherColumn = second Mod columns
+                    Dim pairs = CLng(table(row, column)) * table(otherRow, otherColumn)
+                    If row <> otherRow Then rowPairs += pairs
+                    If column <> otherColumn Then columnPairs += pairs
+                    If row = otherRow Then Continue For
+                    If otherColumn > column Then concordant += pairs
+                    If otherColumn < column Then discordant += pairs
                 Next
             Next
 
-            'calculate test statistics
-            taub.TestStatistics1 = (p - q) / Math.Sqrt(en1 * en2)
-            Gamma.TestStatistics1 = (p - q) / (p + q)
-            tauC.TestStatistics1 = (minIJ * (p * 2 - q * 2)) / (points ^ 2 * (minIJ - 1))
-
-            'SomersD
-            For k = 0 To i - 1
-                tmp = 0
-                For L = 0 To j - 1
-                    Mpl = 0 : Mmi = 0 : Npl = 0 : Nmi = 0
-                    tmp = tmp + table(k, L)
-
-                    For kk = 0 To i - 1
-                        For LL = 0 To j - 1
-                            If kk < k And LL < L Then
-                                Mpl += table(kk, LL)
-                            ElseIf kk < k And LL > L Then
-                                Mmi += table(kk, LL)
-                            ElseIf kk > k And LL < L Then
-                                Npl += table(kk, LL)
-                            ElseIf kk > k And LL > L Then
-                                Nmi += table(kk, LL)
+            Dim unordered = concordant - discordant
+            Dim ordered = 2L * unordered
+            Dim distinctRowPairs = 2L * rowPairs
+            Dim centeredSquares As Double, somersSquares As Double
+            For row = 0 To rows - 1
+                For column = 0 To columns - 1
+                    Dim count = table(row, column)
+                    If count = 0 Then Continue For
+                    Dim influence As Long = 0
+                    For otherRow = 0 To rows - 1
+                        If otherRow = row Then Continue For
+                        For otherColumn = 0 To columns - 1
+                            If otherColumn = column Then Continue For
+                            If (otherRow > row) = (otherColumn > column) Then
+                                influence += table(otherRow, otherColumn)
+                            Else
+                                influence -= table(otherRow, otherColumn)
                             End If
                         Next
-                    Next kk
-                    m += (table(k, L) * (Mpl + Nmi - Mmi - Npl) ^ 2)
-                Next L
-                Dm += tmp * tmp
-                nidot_sas(k) = tmp
-            Next k
-            Dim n_sas As Double = table.Sum2D()
-            SomersD.TestStatistics1 = 2.0 * (p - q) / (n_sas ^ 2 - Dm)
+                    Next
+                    Dim centered = CDbl(CDec(total) * influence - ordered) / total
+                    centeredSquares += count * centered ^ 2
+                    Dim somersInfluence = CDec(distinctRowPairs) * influence - CDec(ordered) * (total - rowTotals(row))
+                    somersSquares += count * CDbl(somersInfluence) ^ 2
+                Next
+            Next
 
-            Dim wr_sas As Double = n_sas * n_sas - Dm 'SAS notation
-
-            'calculate Cij and Dij and sums for calculation of standard errors
-            sum1 = 0 : sum2 = 0 : SumASE0 = 0
-            For k = 0 To i - 1
-                For L = 0 To j - 1
-                    For kk = 0 To k - 1
-                        For LL = 0 To L - 1
-                            sum1 += table(kk, LL)
-                        Next LL
-                        For lll = L + 1 To j - 1
-                            sum2 += table(kk, lll)
-                        Next lll
-                    Next kk
-                    For kk = k + 1 To i - 1
-                        For LL = L + 1 To j - 1
-                            sum1 += table(kk, LL)
-                        Next LL
-                        For lll = 0 To L - 1
-                            sum2 += table(kk, lll)
-                        Next lll
-                    Next kk
-                    Cij = sum1 : Dij = sum2
-                    SumASE0 += ((table(k, L) * (Cij - Dij) ^ 2))
-                    sum1 = 0 : sum2 = 0
-
-                    'Somers' D SE
-                    v_sas2 += (table(k, L) * (wr_sas * (Cij - Dij) - 2 * (p - q) * (n_sas - nidot_sas(k))) ^ 2)
-                Next L
-            Next k
-
-            'standard errors
-            Gamma.DF1 = (2.0 / (p * 2 + q * 2)) * Math.Sqrt(SumASE0 - ((1.0 / points) * (p * 2 - q * 2) ^ 2))
-            taub.DF1 = Math.Sqrt((SumASE0 - ((p * 2 - q * 2) ^ 2 / points)) / (en1 * en2))
-            tauC.DF1 = ((2 * minIJ) / ((minIJ - 1) * points ^ 2)) * Math.Sqrt((SumASE0 - ((p * 2 - q * 2) ^ 2 / points)))
-            SomersD.DF1 = (2.0 / wr_sas ^ 2) * Math.Sqrt(v_sas2)
-            'confidence interval at the selected level
-            Dim qq = Global.BESHStatNG.Core.distributions.NormSInv(1.0 - alpha / 2.0)
-            Dim taubLower = taub.TestStatistics1 - qq * taub.DF1, taubUpper = taub.TestStatistics1 + qq * taub.DF1
-            taub.strSpecialInformation = taubLower.ToString("0.#########", CultureInfo.CurrentCulture) & " to " & taubUpper.ToString("0.#########", CultureInfo.CurrentCulture)
-            Dim tauCLower = tauC.TestStatistics1 - qq * tauC.DF1, tauCUpper = tauC.TestStatistics1 + qq * tauC.DF1
-            tauC.strSpecialInformation = tauCLower.ToString("0.#########", CultureInfo.CurrentCulture) & " to " & tauCUpper.ToString("0.#########", CultureInfo.CurrentCulture)
-            Dim GammaLower = Gamma.TestStatistics1 - qq * Gamma.DF1, GammaUpper = Gamma.TestStatistics1 + qq * Gamma.DF1
-            Gamma.strSpecialInformation = GammaLower.ToString("0.#########", CultureInfo.CurrentCulture) & " to " & GammaUpper.ToString("0.#########", CultureInfo.CurrentCulture)
-            Dim SomersDLower = SomersD.TestStatistics1 - qq * SomersD.DF1, SomersDUpper = SomersD.TestStatistics1 + qq * SomersD.DF1
-            SomersD.strSpecialInformation = SomersDLower.ToString("0.#########", CultureInfo.CurrentCulture) & " to " & SomersDUpper.ToString("0.#########", CultureInfo.CurrentCulture)
-            'two-sided P-values
-            taub.Pvalue = (1.0 - Global.BESHStatNG.Core.distributions.PNorm(Math.Abs(taub.TestStatistics1 / taub.DF1))) * 2.0
-            tauC.Pvalue = (1.0 - Global.BESHStatNG.Core.distributions.PNorm(Math.Abs(tauC.TestStatistics1 / tauC.DF1))) * 2.0
-            Gamma.Pvalue = (1.0 - Global.BESHStatNG.Core.distributions.PNorm(Math.Abs(Gamma.TestStatistics1 / Gamma.DF1))) * 2.0
-            SomersD.Pvalue = (1.0 - Global.BESHStatNG.Core.distributions.PNorm(Math.Abs(SomersD.TestStatistics1 / SomersD.DF1))) * 2.0
-
+            Dim tauBDenominator = Math.Sqrt(CDbl(rowPairs) * columnPairs)
+            Dim tauCDenominator = CDbl(total) ^ 2 * (Math.Min(rows, columns) - 1)
+            Dim gammaDenominator = CDbl(concordant + discordant)
+            Dim tauCScale = 2.0 * Math.Min(rows, columns) / tauCDenominator
+            Dim commonError = Math.Sqrt(centeredSquares)
+            Dim critical = Global.BESHStatNG.Core.distributions.NormSInv(1.0 - alpha / 2.0)
             Return New OrdinalAssociationResult({
-                New OrdinalAssociationMeasure("ordinal.tau-b", "Kendall's tau-b", taub, taubLower, taubUpper, alpha),
-                New OrdinalAssociationMeasure("ordinal.tau-c", "Kendall's tau-c", tauC, tauCLower, tauCUpper, alpha),
-                New OrdinalAssociationMeasure("ordinal.gamma", "Goodman-Kruskal's Gamma", Gamma, GammaLower, GammaUpper, alpha),
-                New OrdinalAssociationMeasure("ordinal.somers", "Somers' D (columns as dependent var.)", SomersD, SomersDLower, SomersDUpper, alpha)}, en1 > 0 AndAlso en2 > 0)
+                OrdinalMeasure("ordinal.tau-b", "Kendall's tau-b", unordered / tauBDenominator, commonError / tauBDenominator, critical, alpha),
+                OrdinalMeasure("ordinal.tau-c", "Kendall's tau-c", unordered * tauCScale, commonError * tauCScale, critical, alpha),
+                OrdinalMeasure("ordinal.gamma", "Goodman-Kruskal's Gamma", unordered / gammaDenominator, commonError / gammaDenominator, critical, alpha),
+                OrdinalMeasure("ordinal.somers", "Somers' D (columns as dependent var.)", ordered / CDbl(distinctRowPairs),
+                               2.0 * Math.Sqrt(somersSquares) / CDbl(distinctRowPairs) ^ 2, critical, alpha)}, rowPairs > 0 AndAlso columnPairs > 0)
+        End Function
+
+        Private Function OrdinalMeasure(id As String, label As String, estimate As Double, standardError As Double,
+                                        critical As Double, alpha As Double) As OrdinalAssociationMeasure
+            Dim result As New TestResult With {.TestStatistics1 = estimate, .DF1 = standardError, .Pvalue = Double.NaN}
+            Dim lower = Double.NaN, upper = Double.NaN
+            If Double.IsNaN(estimate) OrElse Double.IsInfinity(estimate) Then
+                result.strSpecialInformation = "Unavailable: coefficient is undefined."
+            ElseIf standardError <= 0.0 OrElse Double.IsNaN(standardError) OrElse Double.IsInfinity(standardError) Then
+                result.strSpecialInformation = "Unavailable: a positive asymptotic standard error is required."
+            Else
+                Dim z = estimate / standardError
+                ' The two-sided standard normal tail equals Q(1/2, z^2/2).
+                result.Pvalue = StatisticalSpecialFunctions.UpperIncompleteGamma(0.5, 0.5 * z * z)
+                lower = estimate - critical * standardError
+                upper = estimate + critical * standardError
+                result.strSpecialInformation = lower.ToString("0.#########", CultureInfo.CurrentCulture) & " to " &
+                                               upper.ToString("0.#########", CultureInfo.CurrentCulture)
+            End If
+            Return New OrdinalAssociationMeasure(id, label, result, lower, upper, alpha)
         End Function
 
     End Module

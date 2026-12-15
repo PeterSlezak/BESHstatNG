@@ -8,7 +8,7 @@ namespace BESHStat.OfficeAddin.Tests;
 [TestClass]
 public sealed class AnalysisPilotTests
 {
-    internal sealed class Host : IPilotHost, IPilotPlotHost, IRangeCaptureHost, ICompositeSourceHost, IIndependentSourceHost, IPairedSourceHost, IPilotSafetyHost, IWorksheetNameHost, IWorksheetDiscoveryHost
+    internal sealed class Host : IPilotHost, IPilotPlotHost, IRangeCaptureHost, ICompositeSourceHost, IIndependentSourceHost, IPairedSourceHost, IPilotSafetyHost, IWorksheetNameHost, IWorksheetDiscoveryHost, IEnteredCategoricalSourceHost
     {
         public event Action? Invalidated;
         public event Action<string,string>? WorksheetsInvalidated;
@@ -65,10 +65,17 @@ public sealed class AnalysisPilotTests
         public string CheckCode = "workbook.ok";
         public OutputOccupancy Occupancy;
         public int Pins, Checks, Inspections;
+        public int EnteredPins;
         public TaskCompletionSource<PilotReply?>? PendingInspection;
         public TaskCompletionSource<PilotReply?>? Pending;
         public Task<PilotReply?> PinSourceAsync(SpreadsheetRangeData snapshot, CancellationToken token)
         { Pins++; Reference.WorksheetId = snapshot.WorksheetId; return Pending?.Task.WaitAsync(token) ?? Task.FromResult<PilotReply?>(new() { Code = "workbook.ok", SourceToken = $"source-{Pins}", SessionIdentity = $"session-{Pins}" }); }
+        public Task<EnteredCategoricalSourceReply?> PinEnteredCategoricalSourceAsync(CancellationToken token)
+        {
+            EnteredPins++;
+            return Task.FromResult<EnteredCategoricalSourceReply?>(new("workbook.ok", $"entered-{EnteredPins}",
+                $"entered-session-{EnteredPins}", "sheet-1", "Input"));
+        }
         public Task<PilotReply?> CheckSourceAsync(string sourceToken, CancellationToken token)
         { Checks++; return Task.FromResult<PilotReply?>(new() { Code = CheckCode }); }
         public Task<PilotReply?> PrepareOutputAsync(OfficeOutputPlan plan, WriteIntent intent, string id, CancellationToken token)

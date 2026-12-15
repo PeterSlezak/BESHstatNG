@@ -61,7 +61,7 @@ Public Class UdfPcaFactorContingencyTests
         Dim second = UdfContingencyPreparation.TrendBody(tall, 3, 2, AddressOf Finite)
         Assert.IsNotNull(first)
         CollectionAssert.AreEqual(first.Cast(Of Object)().ToArray(), second.Cast(Of Object)().ToArray())
-        Assert.AreEqual("Two-sided p-value for departure", first(3, 0))
+        Assert.AreEqual("Two-sided p-value for departure from linear trend", first(3, 0))
     End Sub
 
     <TestMethod>

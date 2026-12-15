@@ -22,6 +22,20 @@ BESHStatNG reports:
 - the **Mantel–Haenszel chi-square** statistic (df = 1) and two-sided p-value
 - the **pooled odds ratio** and its confidence interval at the selected level
 
+## Office review candidate
+
+Select two numeric columns with two consecutive rows for each stratum. Keep headers, labels and totals outside this range. Every stratum must use the same displayed order, first row `[a,b]` and second row `[c,d]`. The candidate preserves each stratum number and original worksheet row in its preview and analyzed-count table. A blank cell, incomplete row pair or invalid count prevents validation. A zero is an observed count.
+
+A stratum with an empty original row or column margin is excluded from all pooled contributions. The dialog and task pane retain its counts, worksheet position and exclusion reason. If none are informative, pooled inference is unavailable. An eligible stratum with a zero cell keeps the established +0.5 adjustment to all four cells. The separate combined-score correction clips the absolute score at the half-unit boundary.
+
+The only statistical option is alpha, inherited from the default unless you override it. Run the analysis and inspect the planned tables before confirming Write. The result has no plot. The probability uses the direct chi-square upper tail. A valid pooled odds ratio or interval remains available when its calculation supports it. A changed source, alpha or destination invalidates earlier consent.
+
+## Worked download
+
+Save the [worked counts](../assets/data/categorical-workflows/worked-counts.csv), [Python script](../assets/data/categorical-workflows/reproduce.py) and [base R script](../assets/data/categorical-workflows/reproduce.R) together. The `stacked` example uses `[[12,8],[5,15]]` followed by `[[20,10],[7,13]]`. Select the stacked rows `[[12,8],[5,15],[20,10],[7,13]]`. At alpha .05 the pooled OR is 97/24 (4.041667), the log-normal interval is [1.654595, 9.872546] and chi-square is 8.334471 with p=.003890.
+
+The `below-half` example uses a single stratum `[[1,2],[1,4]]`. The uncorrected score contribution is .25. The approved clipped correction gives chi-square 0 and p=1, with pooled OR 2. The downloads calculate the original per-stratum contributions and the pooled result.
+
 ---
 
 ## Example dataset
@@ -148,7 +162,7 @@ c_k \leftarrow c_k + 0.5,\;
 d_k \leftarrow d_k + 0.5.
 \]
 
-This avoids division-by-zero and infinite odds ratios.
+The adjustment avoids some undefined ratios in sparse strata and changes the contributions used for the test as well as the pooled estimate. An original zero margin provides no association information for the Office review candidate.
 
 ### 2) Mantel–Haenszel chi-square test
 
@@ -289,7 +303,7 @@ res$conf.int      # CI at the selected level (95% when alpha = 0.05)
 
 ### B) Apply the same zero-cell adjustment before comparing
 
-If any stratum contains a zero cell, BESHStatNG adds 0.5 to all four cells in that stratum before computing OR/CI. The code below applies the same rule:
+The analysis first omits strata with an empty original margin. It adds 0.5 to all four cells of an eligible stratum containing zero before computing the test and pooled OR/CI. The example below uses only eligible strata.
 
 ```r
 for (k in 1:K) {
@@ -312,7 +326,7 @@ chi_clipped <- max(0,abs(S)-0.5)^2/V
 - **Continuity correction:** BESHStatNG uses `[max(0,abs(S)-0.5)]^2/V`.
   R `correct=TRUE` can omit the subtraction for `0<abs(S)<0.5`, giving a positive
   uncorrected statistic there. R `correct=FALSE` is a different baseline as well.
-- **Zero cells:** if any stratum has a zero count, BESHStatNG applies a 0.5 correction to that whole stratum for OR/CI. Some R workflows do not do this automatically (or use different corrections), so OR/CI may differ in sparse tables.
+- **Zero cells:** if an eligible stratum has a zero count, BESHStatNG applies a 0.5 correction to that whole stratum for inference. Some R workflows do not do this automatically (or use different corrections), so OR/CI may differ in sparse tables.
 
 ---
 

@@ -26,6 +26,10 @@ Imports System.Collections.Generic
         WilcoxonSignedRank = 12
         RepeatedMeasuresAnova = 13
         Friedman = 14
+        TwoByTwoTable = 15
+        Proportions = 16
+        RxCTable = 17
+        MantelHaenszel = 18
     End Enum
 
     ''' <summary>

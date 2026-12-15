@@ -38,8 +38,8 @@ public sealed class FoundationTests
         Assert.IsTrue(result.CommonPassed);
         Assert.AreEqual(AnalysisCatalog.All.Count, result.DescriptorCount);
         Assert.AreEqual(AnalysisHandlerRegistry.All.Count, result.HandlerCount);
-        Assert.AreEqual(14, result.DescriptorCount);
-        Assert.AreEqual(28, result.HandlerCount);
+        Assert.AreEqual(18, result.DescriptorCount);
+        Assert.AreEqual(36, result.HandlerCount);
         Assert.AreEqual(2, AnalysisCatalog.All.Count(d => d.Id is "anova.oneway" or "nonparametric.kruskal-wallis"));
         Assert.AreEqual(4, AnalysisHandlerRegistry.All.Count(h => h.AnalysisId is "anova.oneway" or "nonparametric.kruskal-wallis"));
         Assert.AreEqual(1, AnalysisCatalog.All.Count(d => d.Id == "descriptive.statistics"));

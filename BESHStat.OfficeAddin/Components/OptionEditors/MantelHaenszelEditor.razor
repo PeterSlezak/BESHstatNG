@@ -1,0 +1,11 @@
+@implements IAnalysisOptionEditor<MantelHaenszelOptionDraft>
+@inject OfficeStrings Text
+<fieldset>
+    <legend>@Text["CategoricalMantelHaenszel"]</legend>
+    <p>@Text["CategoricalStrataLayout"]</p>
+    <CategoricalAlpha Draft="Draft" />
+</fieldset>
+
+@code {
+    [Parameter, EditorRequired] public MantelHaenszelOptionDraft Draft { get; set; } = default!;
+}

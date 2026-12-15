@@ -15,6 +15,22 @@ This tool analyzes a contingency table where each cell contains a **count** (fre
 - when categories are **ordered**, report **ordinal association** measures (tau-b, tau-c, gamma, Somers’ D),
 - for **2×K** tables with ordered columns, optionally run the **Cochran–Armitage** test for linear trend and a test for **departure from linear trend**.
 
+## Office review candidate
+
+Choose **Worksheet counts** for a rectangular frequency table. State whether the first row contains column labels or the first column contains row labels. Keep precomputed totals outside the range. Choose **Categorical pairs** when each worksheet row contributes one observation. Select distinct column positions for table rows and columns. The first admitted appearance of each typed level determines its order. Validation previews that order and the actual contributing rows. Select the incomplete-pair skip policy explicitly when both fields cannot be observed. A skipped row contributes neither half of the pair.
+
+The candidate starts in count mode with no header row, no row labels and inherited alpha. Pearson uses effective nonempty margins. The optional Fisher–Freeman–Halton test includes probability ties and reports the observed mass separately from the ordering tolerance. If the exact network cannot evaluate the table, its output is marked unavailable. An estimable ordinal coefficient remains visible when its standard error is zero or undefined. Its test and interval require a positive, finite standard error.
+
+Inspect the planned output before confirming Write. Selecting ordinal association requests up to four images for tau-b, tau-c, gamma and Somers' D, in report order. They share a linear scale that spans at least −1 to 1 and includes the untruncated eligible endpoints. Each image marks zero as the null. If an interval is unavailable, its table row remains available for inspection. Changing the selected source, options or destination invalidates earlier consent.
+
+## Worked download
+
+Save the [worked counts](../assets/data/categorical-workflows/worked-counts.csv), [Python script](../assets/data/categorical-workflows/reproduce.py) and [base R script](../assets/data/categorical-workflows/reproduce.R) together. The worked table has rows Event and No event, columns Low, Medium and High, and counts `[[1,2,0],[2,0,3]]`. Pearson chi-square is 5.155556 on 2 degrees of freedom, with p=.075943. Cramér's V and Phi are .802773. With the worksheet column order, Cochran–Armitage linear trend gives chi-square .711111 and p=.399075. Departure gives chi-square 4.444444 and p=.035015.
+
+At alpha .05 the largest upper ordinal interval endpoint is 1.257239 (gamma), so the common plot axis extends from −1 to approximately 1.257239. The scripts also enumerate the fixed margins to obtain observed mass 3/56 and the probability-ordered reference p of 1/7. For the tied boundary table `[[0,0,1],[2,2,0]]`, both the observed mass and probability-ordered p are 1/5.
+
+For `[[0,1,1],[6000,3000,5996]]`, the worked scripts strictly enumerate all six fixed-margin tables and give p = 13,492,501 / 37,487,501 (about 0.359920). BESHStatNG returns about 0.519947 because its network treats a slightly more probable table as tied with the observed table. The reported observed-table probability is about 0.160027 and excludes the ordering tolerance.
+
 ---
 
 ## Example dataset
@@ -66,7 +82,7 @@ Typical uses:
 
 Requirements / notes:
 
-- The selected range should contain **counts** (non-negative numbers).
+- In count mode the selected range should contain nonnegative whole numbers.
 - Pearson’s chi-squared test uses a large-sample approximation; if expected counts are small, the exact test may be preferred (when feasible).
 - Ordinal measures assume the **row and/or column categories are ordered** in the way they appear in the table.
 - Cochran–Armitage requires a **2×K** table and ordered columns.
@@ -157,7 +173,7 @@ Reports:
 - **Chi2 for Departure from Linear Trend** (df = \(K-2\))
 - corresponding p-value for departure
 
-A significant departure test suggests the association is not well described by a single linear trend across ordered columns.
+The departure degrees of freedom equal the number of positive-size groups minus two. Empty groups keep their original score positions and contribute no expected count. For ordered rows `[[1,2],[0,0],[2,0],[0,3]]`, trend gives χ²=.235435435435 and p=.627522498598. Departure gives χ²=4.920120120120 and p=.026545671407 at one degree of freedom.
 
 ---
 
@@ -225,7 +241,7 @@ $$
 \frac{\prod_{i=1}^{r} n_{i+}!\;\prod_{j=1}^{c} n_{+j}!}{n!\;\prod_{i=1}^{r}\prod_{j=1}^{c} n_{ij}!}
 $$
 
-The FFH p-value is obtained by summing the probabilities of all tables that are **at least as extreme** as the observed table (a common and widely used definition is *probability ordering*: include all tables with probability \(P(\text{table}) \le P(\text{observed})\)). In practice, a good implementation avoids brute-force enumeration by using a **network / dynamic-programming recursion** (Mehta–Patel style)to efficiently traverse feasible tables with fixed margins and accumulate their probabilities (typically using log-factorials to maintain numerical stability). This approach is valuable because it yields a **true exact p-value** (no large-sample \(\chi^2\) approximation), remains valid for **small counts or sparse tables**, and the network/DP recursion is usually **much faster and more stable** than naïve enumeration for moderate \(r \times c\) tables.
+Under strict probability ordering, the FFH p-value sums the probabilities of feasible tables with \(P(\text{table}) \le P(\text{observed})\). BESHStatNG uses a Mehta–Patel-style exact network for the fixed-margin distribution, without a large-sample \(\chi^2\) approximation. In finite precision, the network's ordering tolerance can treat very close unequal probabilities as tied, so its p-value can differ from strict enumeration. The reported observed-table probability is calculated separately from the tolerance.
 
 > Practical note: Exact enumeration can be expensive when margins are large. The add-in option says “Try … Exact Test” because the computation may not finish quickly for large problems.
 
@@ -597,7 +613,7 @@ chart-only diagnostic preserves the original table and any other eligible plots;
 finite endpoint or replacement coefficient is manufactured. All-unavailable results
 produce diagnostics rather than empty or fabricated plots.
 
-Constant row or column margins have no varying ordinal comparison. Their plots are unavailable even if the legacy calculation returns a finite tau-c zero/zero SE; that original table value, CI text and p-value policy remain unchanged. This chart-only availability check uses the same calculation's existing pair counts, not a replacement statistic.
+Constant row or column margins have no varying ordinal comparison. A finite coefficient, if defined, remains visible in its table. Inference and plots require an eligible coefficient and positive standard error.
 
 For each existing output destination (range, new worksheet, or new workbook), after
 input/results and overwrite consent are checked, eligible provisional charts are

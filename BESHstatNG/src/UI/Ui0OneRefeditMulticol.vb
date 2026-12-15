@@ -190,6 +190,21 @@ Public Class Ui0OneRefeditMulticol
     End Function
 
     Friend Function getDataMultipleGroups(ByRef strErr As String) As MultiGroupsPairedData
+        If Me.Tag = HelpTopic.MantelHaenszelTest Then
+            Dim parsed = AcquireMantelHaenszelInput()
+            If Not parsed.Success Then
+                strErr = parsed.Validation.Issues.First(Function(issue) issue.Severity = SpreadsheetValidationSeverity.Error).Message
+                Return Nothing
+            End If
+            Dim counts = parsed.Data.Counts.Table.Counts
+            Dim matrix(counts.Length - 1, 1) As Double
+            For r = 0 To counts.Length - 1
+                matrix(r, 0) = counts(r)(0)
+                matrix(r, 1) = counts(r)(1)
+            Next
+            Return New MultiGroupsPairedData With {
+                .X = matrix, .varNames = parsed.Data.Counts.Table.ColumnLevels.Select(Function(level) level.DisplayText).ToArray()}
+        End If
         If Me.Text <> "Skillings-Mack Test" Then
             Dim out = New MultiGroupsPairedData
             Dim columData = New DataObj
@@ -283,6 +298,10 @@ Public Class Ui0OneRefeditMulticol
                 Me.RunRxC()
                 Exit Sub
             End If
+            If Me.Tag = HelpTopic.MantelHaenszelTest Then
+                Me.RunMantelHaenszel()
+                Exit Sub
+            End If
 
             'Get Data
             If Me.Tag = HelpTopic.CorrespondenceAnalysis Then
@@ -303,8 +322,6 @@ Public Class Ui0OneRefeditMulticol
                 Me.Run1WayRmANOVA(data)
             ElseIf Me.Tag = HelpTopic.CochranSQTest Then
                 Me.RunCochran(data)
-            ElseIf Me.Tag = HelpTopic.MantelHaenszelTest Then
-                Me.RunMantelHaenszel(data)
             ElseIf Me.Tag = HelpTopic.SkillingsMackTest Then
                 Me.RunSkillingsMack()
             ElseIf Me.Tag = HelpTopic.CorrespondenceAnalysis Then
@@ -682,31 +699,20 @@ Public Class Ui0OneRefeditMulticol
         rr.writeToSheet(WriteRes, True)
     End Sub
 
-    Private Sub RunMantelHaenszel(data As MultiGroupsPairedData)
-        Dim res = New List(Of ResultTable)
-        Dim rowsNo As Integer = UBound(data.X, 1) + 1
-        'check validity of the input
-        If UBound(data.X, 2) <> 1 Or (rowsNo Mod 2 <> 0) Then
-            Global.BESHStatNG.Core.AppInfrastructure.CoreServices.Log($"Wrong dimensions of the input table. {Matrix.array2str(data.X)}", Global.BESHStatNG.Core.AppInfrastructure.LogMsgType.Warn)
-            MsgBox("Wrong dimensions of the input table.", vbOKOnly, AppGlobals.gsAPP_TITLE)
+    Friend Function AcquireMantelHaenszelInput() As SpreadsheetTypedParseResult(Of MantelHaenszelInput)
+        Dim imported As New DataObj
+        Dim operation = PrepareTableInput()
+        operation.ImportInto(0, imported)
+        Return WindowsContingencyInputAdapter.PrepareMantelHaenszel(imported)
+    End Function
+
+    Private Sub RunMantelHaenszel()
+        Dim parsed = AcquireMantelHaenszelInput()
+        If Not parsed.Success Then
+            MsgBox(parsed.Validation.Issues.First(Function(issue) issue.Severity = SpreadsheetValidationSeverity.Error).Message, vbOKOnly, AppGlobals.gsAPP_TITLE)
             Exit Sub
         End If
-
-        Dim t = New ResultTable
-        t.SetBody(Global.BESHStatNG.Core.DataManagement.ArrayUtilities.Array2intArray(data.X))
-        t.AddHeaderTopRow({"Analyzed contingency tables", ""})
-        res.Add(t)
-
-        t = New ResultTable
-        Dim alphaValue As Double = CDbl(Me.spinBtnAlphaICC.Value)
-        Dim mh = Global.BESHStatNG.Core.contingencytable.MantelHaenszel(data.X, alphaValue)
-        t.SetBody({{"Chi-square", mh.Item1.TestStatistics1},
-                    {"two-sided P-value", mh.Item1.Pvalue},
-                    {"pooled Or", mh.Item2.Estimate},
-                    {mh.Item2.CIlabel, mh.Item2.strConfidenceInterval(CIformat.LL_to_UL)}})
-        t.AddPvalueCellToFormat(2, 2)
-        t.AddHeaderTopRow({"Mantel-Haenszel test", ""})
-        res.Add(t)
+        Dim res = MantelHaenszelApplicationService.NativeTables(parsed.Data, CDbl(Me.spinBtnAlphaICC.Value))
 
         'Dump outputs
         Dim WriteRes = GetResultWriter() 'pass just table from the main test output

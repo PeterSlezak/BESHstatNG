@@ -22,10 +22,10 @@ Public Class AnalysisHandlerRegistryTests
     <TestMethod>
     Public Sub Registry_CoversEveryImplementedDescriptorAndBothInputShapes()
         AnalysisHandlerRegistry.ValidateRegistrations(AnalysisCatalog.All, AnalysisHandlerRegistry.All)
-        Assert.AreEqual(28, AnalysisHandlerRegistry.All.Count)
+        Assert.AreEqual(36, AnalysisHandlerRegistry.All.Count)
         Assert.AreEqual(4, AnalysisHandlerRegistry.All.Where(Function(h) h.AnalysisId = AnalysisIds.OneWayAnova OrElse h.AnalysisId = AnalysisIds.KruskalWallis).Count())
         CollectionAssert.AreEqual(New Type() {GetType(SpreadsheetRangeData), GetType(GroupedNumericData)}, AnalysisHandlerRegistry.All.Where(Function(h) h.AnalysisId = AnalysisIds.DescriptiveStatistics).Select(Function(h) h.InputType).ToArray())
-        Assert.AreEqual(14, AnalysisCatalog.All.Count)
+        Assert.AreEqual(18, AnalysisCatalog.All.Count)
         CollectionAssert.AreEqual(New Type() {GetType(SpreadsheetPairedRangeInput), GetType(SpreadsheetPairedNumericInput)},
             AnalysisHandlerRegistry.All.Where(Function(h) h.AnalysisId = AnalysisIds.PairedTTest).Select(Function(h) h.InputType).ToArray())
         CollectionAssert.AreEqual(New Type() {GetType(SpreadsheetPairedRangeInput), GetType(SpreadsheetPairedNumericInput)},
@@ -87,6 +87,12 @@ Public Class AnalysisHandlerRegistryTests
                     SharedAnalysisApplicationService.Run(descriptor.Id, AdmitBlocks(range), options), descriptor.Id)
                 Continue For
             End If
+            If descriptor.Id.StartsWith("contingency.", StringComparison.Ordinal) Then
+                Dim shapes = CategoricalShapes(descriptor.Id)
+                CompareResults(SharedAnalysisApplicationService.Run(descriptor.Id, shapes.Item1, options),
+                    SharedAnalysisApplicationService.Run(descriptor.Id, shapes.Item2, options), descriptor.Id)
+                Continue For
+            End If
             Dim admittedRange = If((descriptor.Id = AnalysisIds.UnpairedTTest OrElse descriptor.Id = AnalysisIds.MannWhitney), IndependentRange(range), range)
             Dim admittedGroups = If((descriptor.Id = AnalysisIds.UnpairedTTest OrElse descriptor.Id = AnalysisIds.MannWhitney), GroupedNumericRangeParser.Parse(admittedRange), grouped)
             If descriptor.Id = AnalysisIds.UnivariateOutliers OrElse descriptor.Id = AnalysisIds.HomogeneityOfVariance OrElse descriptor.Id = AnalysisIds.Symmetry Then
@@ -108,11 +114,32 @@ Public Class AnalysisHandlerRegistryTests
             Dim admitted As SpreadsheetAnalysisInput = If((descriptor.Id = AnalysisIds.UnpairedTTest OrElse descriptor.Id = AnalysisIds.MannWhitney), GroupedNumericRangeParser.Parse(IndependentRange(BuildRange())), grouped)
             If descriptor.InputTypes.Contains(GetType(SpreadsheetPairedRangeInput)) Then admitted = AdmitPairs(PairedRanges(BuildRange()))
             If descriptor.InputTypes.Contains(GetType(BlockedSubjectPreparation)) Then admitted = AdmitBlocks(BuildRange())
+            If descriptor.Id.StartsWith("contingency.", StringComparison.Ordinal) Then admitted = CategoricalShapes(descriptor.Id).Item2
             Dim withNull As SpreadsheetAnalysisResult = SharedAnalysisApplicationService.Run(descriptor.Id, admitted)
             Dim withDefaults As SpreadsheetAnalysisResult = SharedAnalysisApplicationService.Run(descriptor.Id, admitted, descriptor.CreateDefaultOptions())
             CompareResults(withNull, withDefaults, descriptor.Id)
         Next
     End Sub
+
+    Private Shared Function CategoricalShapes(id As String) As (SpreadsheetAnalysisInput, SpreadsheetAnalysisInput)
+        If id = AnalysisIds.Proportions Then
+            Dim prepared = CategoricalReportPreparation.PrepareProportions(ProportionsMode.SingleSample,
+                IndependentProportionsHypothesis.Superiority, 20, 7, 0, 0, 0, 0.05, 0.1).Data
+            Return (prepared.Request, prepared)
+        End If
+        If id = AnalysisIds.MantelHaenszel Then
+            Dim strata = ContingencyInputPolicy.NumericSnapshot({{12R, 8R}, {5R, 15R}, {15R, 5R}, {8R, 12R}})
+            Return (strata, MantelHaenszelInput.Prepare(strata).Data)
+        End If
+        Dim range As SpreadsheetRangeData
+        If id = AnalysisIds.TwoByTwoTable Then
+            range = ContingencyInputPolicy.NumericSnapshot({{12R, 8R}, {5R, 15R}})
+        Else
+            range = ContingencyInputPolicy.NumericSnapshot({{1R, 2R, 0R}, {2R, 0R, 3R}})
+        End If
+        Return (range, CategoricalInputPreparation.PrepareCounts(range,
+            New SpreadsheetContingencyCountParseOptions With {.HasColumnHeaders = False, .HasRowLabels = False}).Data)
+    End Function
 
     <TestMethod>
     Public Sub Registry_RejectsUnknownIdsWrongTypesAndNullsBeforeRunningCore()
@@ -189,7 +216,7 @@ Public Class AnalysisHandlerRegistryTests
     <TestMethod>
     Public Sub DocumentationOnlyMethodsCannotDispatch()
         Assert.AreEqual(76, GeneratedMethodMetadata.All.Count)
-        Assert.AreEqual(14, AnalysisCatalog.All.Count)
+        Assert.AreEqual(18, AnalysisCatalog.All.Count)
         Dim docsOnly As AnalysisMethodMetadata = GeneratedMethodMetadata.All.First(Function(m) m.AnalysisId Is Nothing)
         Dim grouped As GroupedNumericData = GroupedNumericRangeParser.Parse(BuildRange())
         Assert.ThrowsException(Of NotSupportedException)(

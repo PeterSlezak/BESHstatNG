@@ -12,6 +12,7 @@ Imports BESHStatNG.Core.DataManagement
 Imports BESHStatNG.Core.nonparametric
 Imports BESHStatNG.Core.parametric
 Imports BESHStatNG.Excel.Common
+Imports BESHStatNG.WorksheetFunctions
 Imports ExcelDna.Integration
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
 
@@ -165,6 +166,57 @@ Public Class WholeColumnTableFormTests
             End Using
         Next
         Assert.AreEqual(results(0), results(1))
+    End Sub
+
+    <TestMethod>
+    Public Sub MantelApplicationPreservesOffsetStrataAndRejectsAGapBeforePairing()
+        Dim grid As New Grid
+        Dim stacked As Object(,) = {{0R, 0R}, {0R, 0R}, {12R, 8R}, {5R, 15R}, {0R, 5R}, {4R, 3R}}
+        For row = 0 To stacked.GetLength(0) - 1
+            grid.Put(9 + row, 6, stacked(row, 0))
+            grid.Put(9 + row, 7, stacked(row, 1))
+        Next
+        Using form As New Ui0OneRefeditMulticol("Mantel-Haenszel", HelpTopic.MantelHaenszelTest)
+            Configure(form, grid, "F9:G14")
+            Dim input = form.AcquireMantelHaenszelInput()
+            Assert.IsTrue(input.Success)
+            Dim tables = MantelHaenszelApplicationService.NativeTables(input.Data, 0.1R)
+            Assert.AreEqual(3, tables.Count)
+            Dim eligibility = tables(2).ToOutputModel()
+            Assert.AreEqual(9, eligibility.Values(1, 1))
+            Assert.AreEqual(14, eligibility.Values(6, 1))
+            Assert.AreEqual("Excluded: original empty margin", eligibility.Values(1, 4))
+            Assert.AreEqual("Observed counts", eligibility.Values(3, 4))
+            Assert.AreEqual("Historical +0.5 correction", eligibility.Values(5, 4))
+
+            grid.Put(10, 6, Nothing)
+            grid.Put(10, 7, Nothing)
+            grid.Put(12, 6, Nothing)
+            grid.Put(12, 7, Nothing)
+            input = form.AcquireMantelHaenszelInput()
+            Assert.IsFalse(input.Success, "Four remaining physical rows cannot be paired across removed middle cells.")
+            Assert.IsTrue(input.Validation.Issues.Any(Function(issue) issue.WorksheetRow = 10))
+        End Using
+    End Sub
+
+    <TestMethod>
+    Public Sub CorrectedCategoricalWorksheetOwnersKeepSpillShapeAndUnavailableReasons()
+        Dim fisher = DirectCast(ContingencyTableUDFs.CT_FISHER_2X2(New Object(,) {{0R, 5R}, {2R, 9R}}), Object(,))
+        Assert.AreEqual(5, fisher.GetLength(0))
+        Assert.AreEqual(2, fisher.GetLength(1))
+        StringAssert.Contains(CStr(fisher(1, 0)), "smaller probability-filtered tail")
+        Dim ffh = DirectCast(ContingencyTableUDFs.CT_FFH_EXACT(New Object(,) {{0R, 0R, 1R}, {2R, 2R, 0R}}), Object(,))
+        Assert.AreEqual(3, ffh.GetLength(0))
+        Assert.AreEqual(0.2R, Convert.ToDouble(ffh(1, 1)), 1.0E-12)
+        Assert.AreEqual(0.2R, Convert.ToDouble(ffh(2, 1)), 1.0E-12)
+        Dim ordinal = DirectCast(ContingencyTableUDFs.CT_ORDINAL_ASSOC(New Object(,) {{0R, 0R, 1R}, {2R, 2R, 0R}}), Object(,))
+        Assert.AreEqual(17, ordinal.GetLength(0))
+        Assert.AreEqual(-1.0R, CDbl(ordinal(13, 1)))
+        Assert.AreEqual(0.0R, CDbl(ordinal(14, 1)))
+        StringAssert.Contains(CStr(ordinal(16, 1)), "standard error")
+        Dim mh = DirectCast(ContingencyTableUDFs.CT_MANTEL_HAENSZEL(New Object(,) {{0R, 0R}, {0R, 0R}}), Object(,))
+        Assert.AreEqual(6, mh.GetLength(0))
+        StringAssert.Contains(CStr(mh(3, 1)), "no informative strata")
     End Sub
 
     <DataTestMethod><DataRow(False)><DataRow(True)>

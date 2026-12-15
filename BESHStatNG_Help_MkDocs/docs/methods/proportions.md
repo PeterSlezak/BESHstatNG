@@ -16,7 +16,7 @@ Use **Proportions** when the outcome is binary, for example:
 - yes vs no,
 - improved vs not improved.
 
-The dialog accepts **counts**, not raw subject-level data.
+Enter counts for the selected mode. Paired analysis uses four disjoint outcomes within a single total, with the neither count calculated from the three responder counts you supply.
 
 The current version supports three analysis families:
 
@@ -29,6 +29,26 @@ For **Two Independent**, BESHStatNG now supports three hypothesis types:
 - **Superiority** — ordinary two-sided comparison of proportions
 - **Noninferiority** — test whether the experimental/test proportion is not worse than the control/reference proportion by more than a user-specified margin
 - **Equivalence** — TOST-style equivalence test using a symmetric margin around zero on the difference scale
+
+## Office review candidate
+
+The candidate starts in **Single** mode with 10 observations and 10 responders and inherits the default alpha. Enter a positive integer denominator and a responder count from zero through that denominator. For independent groups, provide a separate denominator and responder count for each group. For matched pairs, enter total pairs, first-only responders, second-only responders and responders in both conditions. Validation rejects contradictory counts and previews the admitted values.
+
+Single mode reports the Wilson interval and the two-sided exact binomial p-value against the fixed null .5. The calculation sums the symmetric binomial tail directly and supports the native dialog's count range through 10,000,000.
+
+Independent **Superiority** uses **Sample 1 minus Sample 2** and reports the Newcombe interval. Fisher and mid-p results are available through a total count of 1,000. **Noninferiority** and **Equivalence** use **Experimental minus Control** with one-sided Wald tests. Equivalence reports the larger of the two test probabilities and the Wald decision, then reports whether the separately calculated Newcombe interval is contained within the margins. Paired analysis uses **first minus second**, a paired Wilson-combination interval and exact discordant-pair inference.
+
+After you validate, run and inspect the planned tables, confirm Write into the chosen worksheet destination. A change to the input mode, counts, alpha or destination invalidates earlier consent.
+
+## Worked download
+
+Save the [worked counts](../assets/data/categorical-workflows/worked-counts.csv), [Python script](../assets/data/categorical-workflows/reproduce.py) and [base R script](../assets/data/categorical-workflows/reproduce.R) together. The scripts use alpha .05.
+
+| Input | Estimate or difference | 95% confidence interval | Additional result |
+|---|---:|---|---|
+| Single, 7 responders out of 20 | .35 | [.181192, .567146] | Exact binomial p=.263176 against .5 |
+| Independent, 12/20 followed by 8/20 | .20 | [−.101819, .456246] | Sample 1 minus Sample 2 |
+| Paired, 30 pairs, 8 first-only, 3 second-only and 9 both | .166667 | [−.050948, .360897] | 10 neither, 17 first responders, 12 second responders, exact discordant p=.2265625 |
 
 ---
 
@@ -218,19 +238,19 @@ H_0: p = 0.5
 
 Let:
 
-- control/reference sample: \(x_C\) responders out of \(n_C\)
-- experimental/test sample: \(x_E\) responders out of \(n_E\)
+- Sample 1: \(x_1\) responders out of \(n_1\)
+- Sample 2: \(x_2\) responders out of \(n_2\)
 
 The sample proportions are:
 
 \[
-\hat p_C = \frac{x_C}{n_C}, \qquad \hat p_E = \frac{x_E}{n_E}
+\hat p_1 = \frac{x_1}{n_1}, \qquad \hat p_2 = \frac{x_2}{n_2}
 \]
 
 and the reported difference is:
 
 \[
-\hat\Delta = \hat p_E - \hat p_C
+\hat\Delta = \hat p_1 - \hat p_2
 \]
 
 ### Confidence interval for the difference
@@ -240,28 +260,28 @@ BESHStatNG uses the **Newcombe/Wilson** confidence interval for the difference i
 First compute Wilson intervals for the two individual proportions:
 
 \[
-[L_C, U_C] \text{ for } p_C, \qquad [L_E, U_E] \text{ for } p_E
+[L_1, U_1] \text{ for } p_1, \qquad [L_2, U_2] \text{ for } p_2
 \]
 
 Then form the Newcombe interval for
 
 \[
-\Delta = p_E - p_C
+\Delta = p_1 - p_2
 \]
 
 as:
 
 \[
-\Delta_L = \hat\Delta - \sqrt{(\hat p_E-L_E)^2 + (U_C-\hat p_C)^2}
+\Delta_L = \hat\Delta - \sqrt{(\hat p_1-L_1)^2 + (U_2-\hat p_2)^2}
 \]
 
 \[
-\Delta_U = \hat\Delta + \sqrt{(U_E-\hat p_E)^2 + (\hat p_C-L_C)^2}
+\Delta_U = \hat\Delta + \sqrt{(U_1-\hat p_1)^2 + (\hat p_2-L_2)^2}
 \]
 
 ### Two-sided p-values
 
-BESHStatNG also reports:
+The Windows dialog also reports:
 
 - **Exact two-sided P-value**
 - **Exact Mid two-sided P-value**
@@ -270,13 +290,13 @@ from **Fisher’s exact test** applied to the corresponding 2×2 table:
 
 \[
 \begin{array}{c|cc}
- & \text{Control} & \text{Experimental}\\\hline
-\text{Success} & x_C & x_E\\
-\text{Failure} & n_C-x_C & n_E-x_E
+ & \text{Sample 1} & \text{Sample 2}\\\hline
+\text{Success} & x_1 & x_2\\
+\text{Failure} & n_1-x_1 & n_2-x_2
 \end{array}
 \]
 
-The mid-p version subtracts half the observed-table probability and is often less conservative than the ordinary exact two-sided value.
+The historical two-sided mid-p doubles the smaller probability-filtered tail after subtracting half the observed-table probability. It can differ from a mid-p calculated directly from the probability-ordered two-sided result. See the [2×2 Table method](2x2-table.md) for the filtered-tail definition and exact handling of ties.
 
 ---
 
@@ -411,7 +431,7 @@ BESHStatNG also reports the matching
 100(1-2\alpha)\%\text{ two-sided confidence interval}
 \]
 
-for the difference in proportions. Equivalence is supported if that entire interval lies inside the equivalence limits.
+for the difference in proportions, using Newcombe's Wilson-combination interval. The legacy Wald TOST decision depends on its two p-values. The Newcombe interval can cross a margin even when both Wald tests are significant. For example, with 0/10 control responders, 1/10 experimental responders, margin .30 and alpha .05, the Wald TOST p is .01750749 and the interval is [−.12656046, .34771867]. Interpret those results separately.
 
 For example, **one-sided alpha = 0.05** corresponds to a **90% two-sided confidence interval**.
 
@@ -484,7 +504,7 @@ The output table contains:
 
 Interpretation:
 
-- the **difference** is reported as **Sample 2 − Sample 1** in the updated two-independent NI/equivalence output logic, but in the ordinary superiority table the labels remain **Sample 1 / Sample 2**.
+- Superiority reports **Sample 1 − Sample 2**. The Windows NI and equivalence modes report **Experimental − Control**.
 - if you are thinking in control-vs-experimental terms, treat:
   - **Sample 1 = Control / Reference**
   - **Sample 2 = Experimental / Test**
@@ -595,18 +615,13 @@ xE <- 32; nE <- 74
 
 pC <- xC / nC
 pE <- xE / nE
-diff <- pE - pC
 
-# Newcombe / score CI for difference
-if (!requireNamespace("DescTools", quietly = TRUE)) install.packages("DescTools")
-DescTools::BinomDiffCI(xE, nE, xC, nC, method = "Newcombe")
+# Sample 1 minus Sample 2 for the superiority contrast
+diff <- pC - pE
 
-# Fisher exact p-values
-T <- matrix(c(xC, nC - xC, xE, nE - xE), nrow = 2, byrow = TRUE)
+# Probability-ordered Fisher reference, with samples in columns
+T <- rbind(c(xC, xE), c(nC - xC, nE - xE))
 fisher.test(T)$p.value
-
-if (!requireNamespace("exact2x2", quietly = TRUE)) install.packages("exact2x2")
-exact2x2::fisher.exact(T, tsmethod = "minlike", midp = TRUE)$p.value
 ```
 
 ### Two independent proportions — Noninferiority

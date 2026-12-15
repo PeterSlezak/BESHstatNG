@@ -314,6 +314,7 @@ export function createWorkbookTransport(scope = globalThis, { now = () => perfor
         getWorksheetBounds: (owner, identity, id) => worksheetCall('bounds',owner,identity,id),
         stopWorksheetDiscovery: owner => worksheets.stop(owner),
         pinSource: (snapshot, callback, handle) => pilot("pinSource", snapshot, callback, handle),
+        pinEnteredCategoricalSource: callback => pilot("pinEnteredCategoricalSource", callback),
         pinSources: (sources, callback) => pilot("pinSources", sources, callback),
         pinIndependentSources: (sources, callback) => pilot("pinIndependentSources", sources, callback),
         readPairedSources: (sources, callback) => pilot("readPairedSources", sources, callback),

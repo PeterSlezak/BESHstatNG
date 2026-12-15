@@ -24,5 +24,9 @@ Option Strict On
         Public Const WilcoxonSignedRank As String = "nonparametric.wilcoxon-signed-rank"
         Public Const RepeatedMeasuresAnova As String = "anova.oneway-repeated-measures"
         Public Const Friedman As String = "nonparametric.friedman"
+        Public Const TwoByTwoTable As String = "contingency.two-by-two"
+        Public Const Proportions As String = "contingency.proportions"
+        Public Const RxCTable As String = "contingency.rxc"
+        Public Const MantelHaenszel As String = "contingency.mantel-haenszel"
 
     End Class

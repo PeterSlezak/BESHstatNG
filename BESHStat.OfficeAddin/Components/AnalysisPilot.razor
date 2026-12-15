@@ -24,7 +24,7 @@
         {
             <p @ref="operationMessage" id="operation-message" tabindex="-1"
                aria-label="@(s.ShowPreview && s.Preview?.Valid != true ? Text["InputValidationIssues"] : null)"
-               role="@(s.RequiresRecovery || s.Fault?.Severity is BESHStatNG.Excel.Common.UserFaultSeverity.Error or BESHStatNG.Excel.Common.UserFaultSeverity.Warning || s.Code is not ("workbook.ok" or "analysis.completed" or "output.completed" or "user.cancelled" or "output.cancelled") ? "alert" : "status")">@Text.ActionMessage(s.RequiresRecovery ? "output.mutation-uncertain" : s.Code)</p>
+               role="@(s.RequiresRecovery || s.Fault?.Severity is BESHStatNG.Excel.Common.UserFaultSeverity.Error or BESHStatNG.Excel.Common.UserFaultSeverity.Warning || s.Code is not ("workbook.ok" or "analysis.completed" or "output.completed" or "user.cancelled" or "output.cancelled") ? "alert" : "status")">@Text.ActionMessage(s.RequiresRecovery ? "output.mutation-uncertain" : s.Code, s.CategoricalInputRequiresRevalidation)</p>
         }
         @if (!s.Busy && s.UnexpectedCellWarningCount > 0)
         {
@@ -39,12 +39,12 @@
                 "output.sheet-name-collision" or "output.sheet-name-unavailable" or "output.target-invalid" or "output.rejected")
             { <p>@s.Guidance</p> }
             @foreach (var notice in s.InputNotices) { <p><code>@notice.Code</code></p> }
-            @if (!s.IsBlockedInput && (s.ShowPreview || s.UnexpectedCellWarningCount > 0))
+            @if (!s.RequiresExplicitInspection && (s.ShowPreview || s.UnexpectedCellWarningCount > 0))
             { <ValidationPreview Preview="s.Preview" Interpretation="@s.Interpretation" /> }
         </details>
-        @if (s.IsBlockedInput && s.ShowPreview)
+        @if (s.RequiresExplicitInspection && s.ShowPreview)
         { <ValidationPreview Preview="s.Preview" Interpretation="@s.Interpretation" /> }
-        <p id="run-guidance">@Text[s.IsBlockedInput ? "BlockedRunHint" : "RunHint"]</p>
+        <p id="run-guidance">@Text[s.RequiresExplicitInspection ? "BlockedRunHint" : "RunHint"]</p>
         <button type="button" disabled="@(!HostAvailable || !s.CanRun)" @onclick="s.RunAsync" aria-describedby="run-guidance">Run analysis</button>
         <button type="button" disabled="@(!s.Busy)" @onclick="s.Cancel" aria-describedby="cancel-hint">Cancel operation</button>
         <span id="cancel-hint" hidden>@Text["CancelHint"]</span>
@@ -56,7 +56,7 @@
             @foreach (var table in s.ValueTables) { <PreparedTablePreview Table="table" /> }
             @foreach (var issueCode in s.WarningCodes.Take(20)) { <p>Warning: <code>@issueCode</code></p> }
             @foreach (var issueCode in s.FaultCodes.Take(20)) { <p role="alert">Fault: <code>@issueCode</code></p> }
-            @if (s.Plots.Count > 0 && !s.IsBlockedInput) { <p>@Text["PlotDataOnly"]</p> }
+            @if (s.Plots.Count > 0 && !s.RequiresExplicitInspection) { <p>@Text["PlotDataOnly"]</p> }
             @foreach (var plot in s.Plots)
             {
                 <details class="plot-data" aria-label="@plot.Description">
@@ -64,7 +64,7 @@
                     <p>@plot.Description</p>
                     @if (s.PreviewPlot(plot) is { } chart)
                     { <img src="@chart.ImageSource" alt="@chart.Caption" style="max-width: 100%; height: auto;" /> }
-                    else if (s.IsBlockedInput && plot.Data is { Available: true })
+                    else if (s.RequiresExplicitInspection && plot.Data is { Available: true })
                     { <p>@Text["BlockedPlotImageUnavailable"]</p> }
                     @if (plot.ReferenceKey == "mann-whitney-comparative-histogram" && s.HistogramPayload is not null) { <p>@Text["MannWhitneyHistogramData"]</p> }
                     @if (plot.Data is { } data)
@@ -85,7 +85,7 @@
             @if (s.Tables.Count > 0)
             {
             <OutputPicker State="s" HostAvailable="HostAvailable" />
-            @if (s.IsBlockedInput)
+            @if (s.RequiresExplicitInspection)
             {
                 <button type="button" disabled="@(!HostAvailable || !s.CanInspect)" @onclick="s.InspectAsync">@Text["InspectBlockedOutput"]</button>
                 @if (s.Inspection?.State == BESHStatNG.Excel.Common.OutputOccupancy.Empty)

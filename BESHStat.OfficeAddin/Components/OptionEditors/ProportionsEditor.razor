@@ -1,0 +1,60 @@
+@using BESHStatNG.Excel.Common
+@implements IAnalysisOptionEditor<ProportionsOptionDraft>
+@inject OfficeStrings Text
+<fieldset>
+    <legend>@Text["CategoricalProportions"]</legend>
+    <label for="proportions-mode">@Text["CategoricalProportionsMode"]</label>
+    <select id="proportions-mode" value="@((int)Draft.Mode)" @onchange="SetMode">
+        <option value="0">@Text["CategoricalSingleProportion"]</option>
+        <option value="1">@Text["CategoricalIndependentProportions"]</option>
+        <option value="2">@Text["CategoricalPairedProportions"]</option>
+    </select>
+    <CategoricalCountField Id="proportions-n1" Label="@Text[Draft.Directional ? "CategoricalControlTotal" : Draft.Mode == ProportionsMode.Independent ? "CategoricalFirstTotal" : "CategoricalTotal"]"
+                           Minimum="1" @bind-Value="Draft.Total" />
+    <CategoricalCountField Id="proportions-r1" Label="@Text[Draft.Directional ? "CategoricalControlResponders" : Draft.Mode == ProportionsMode.Paired ? "CategoricalFirstOnly" : Draft.Mode == ProportionsMode.Independent ? "CategoricalFirstResponders" : "CategoricalResponders"]"
+                           @bind-Value="Draft.Responders" />
+    @if (Draft.Mode == ProportionsMode.Independent)
+    {
+        <CategoricalCountField Id="proportions-n2" Label="@Text[Draft.Directional ? "CategoricalExperimentalTotal" : "CategoricalSecondTotal"]" Minimum="1" @bind-Value="Draft.Third" />
+        <CategoricalCountField Id="proportions-r2" Label="@Text[Draft.Directional ? "CategoricalExperimentalResponders" : "CategoricalSecondResponders"]" @bind-Value="Draft.Fourth" />
+        <label for="proportions-hypothesis">@Text["CategoricalHypothesis"]</label>
+        <select id="proportions-hypothesis" value="@((int)Draft.Hypothesis)" @onchange="SetHypothesis">
+            <option value="0">@Text["CategoricalSuperiority"]</option>
+            <option value="1">@Text["CategoricalNoninferiority"]</option>
+            <option value="2">@Text["CategoricalEquivalence"]</option>
+        </select>
+        @if (Draft.Directional)
+        {
+            <label for="proportions-margin">@Text["CategoricalProportionsMargin"]</label>
+            <input id="proportions-margin" inputmode="decimal" value="@Draft.LocalMargin(Text.Culture)"
+                   @oninput="args => Draft.SetLocalMargin(args.Value?.ToString(), Text.Culture)"
+                   aria-invalid="@(!Draft.MarginValid ? "true" : "false")" aria-describedby="proportions-margin-hint" />
+            <p id="proportions-margin-hint">@Text[Draft.Hypothesis == IndependentProportionsHypothesis.Noninferiority ? "CategoricalNoninferiorityHint" : "CategoricalEquivalenceHint"]</p>
+            @if (!Draft.MarginValid) { <p role="alert">@Text["CategoricalProportionsMarginInvalid"]</p> }
+        }
+        else { <p>@Text["CategoricalSuperiorityHint"]</p> }
+    }
+    else if (Draft.Mode == ProportionsMode.Paired)
+    {
+        <CategoricalCountField Id="proportions-second-only" Label="@Text["CategoricalSecondOnly"]" @bind-Value="Draft.Third" />
+        <CategoricalCountField Id="proportions-both" Label="@Text["CategoricalBoth"]" @bind-Value="Draft.Fourth" />
+        <p>@Text["CategoricalPairedOrientation"]</p>
+    }
+    else { <p>@Text["CategoricalSingleNull"]</p> }
+    <CategoricalAlpha Draft="Draft" />
+</fieldset>
+
+@code {
+    [Parameter, EditorRequired] public ProportionsOptionDraft Draft { get; set; } = default!;
+    private void SetMode(ChangeEventArgs args)
+    {
+        if (int.TryParse(args.Value?.ToString(), out var mode) && Enum.IsDefined((ProportionsMode)mode))
+            Draft.Mode = (ProportionsMode)mode;
+    }
+
+    private void SetHypothesis(ChangeEventArgs args)
+    {
+        if (int.TryParse(args.Value?.ToString(), out var hypothesis) && Enum.IsDefined((IndependentProportionsHypothesis)hypothesis))
+            Draft.Hypothesis = (IndependentProportionsHypothesis)hypothesis;
+    }
+}

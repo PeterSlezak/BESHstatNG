@@ -50,6 +50,15 @@ public interface IPilotHost
     Task InvalidateOutputAsync();
 }
 
+public sealed record EnteredCategoricalSourceReply(string Code, string? SourceToken, string? SessionIdentity,
+    string? WorksheetId, string? WorksheetName);
+
+/// <summary>Workbook placement lease for numeric fields entered in the task pane.</summary>
+public interface IEnteredCategoricalSourceHost
+{
+    Task<EnteredCategoricalSourceReply?> PinEnteredCategoricalSourceAsync(CancellationToken token);
+}
+
 /// <summary>Host-scoped composite lease; each member is a real physical range and resolved handle.</summary>
 public sealed record PhysicalSource(SpreadsheetRangeData Snapshot, string Handle);
 public interface ICompositeSourceHost

@@ -42,6 +42,16 @@ Public NotInheritable Class WindowsContingencyInputAdapter
     ''' Earlier import paths without that sidecar retain only their captured row IDs and unknown columns.</summary>
     Public Shared Function PrepareWorksheet(imported As DataObj, options As SpreadsheetContingencyCountParseOptions,
                                             Optional twoByTwo As Boolean = False) As SpreadsheetTypedParseResult(Of PreparedContingencyInput)
+        Return PrepareWorksheet(imported, options, twoByTwo, stackedStrata:=False)
+    End Function
+
+    Public Shared Function PrepareMantelHaenszel(imported As DataObj) As SpreadsheetTypedParseResult(Of MantelHaenszelInput)
+        Return MantelHaenszelInput.FromPreparedCounts(PrepareWorksheet(imported, MantelHaenszelInput.StackedCountOptions(),
+            twoByTwo:=False, stackedStrata:=True))
+    End Function
+
+    Private Shared Function PrepareWorksheet(imported As DataObj, options As SpreadsheetContingencyCountParseOptions,
+                                            twoByTwo As Boolean, stackedStrata As Boolean) As SpreadsheetTypedParseResult(Of PreparedContingencyInput)
         If imported Is Nothing OrElse imported.CoreTable Is Nothing Then Return CategoricalInputPreparation.PrepareCounts(Nothing, options)
         Dim physical = ExcelDnaDataImporter.GetPhysicalImportEvidence(imported.CoreTable)
         Dim table = imported.CoreTable.Clone()
@@ -77,9 +87,13 @@ Public NotInheritable Class WindowsContingencyInputAdapter
             ' Match the established native import conversion before strict exact-integer count admission.
             policy.AllowBooleanNumbers = config.CellPolicy.AllowBooleanNumbers
             policy.Errors = config.CellPolicy.Errors
-            Dim actual As New SpreadsheetContingencyCountParseOptions With {.HasColumnHeaders = config.HasColumnHeaders, .HasRowLabels = config.HasRowLabels,
-                .MinimumRows = config.MinimumRows, .MinimumColumns = config.MinimumColumns, .IgnoreTextCase = config.IgnoreTextCase,
-                .TreatMissingAsZero = config.TreatMissingAsZero, .CellPolicy = policy}
+            Dim actual = If(stackedStrata, MantelHaenszelInput.StackedCountOptions(config.HasColumnHeaders),
+                New SpreadsheetContingencyCountParseOptions With {.HasColumnHeaders = config.HasColumnHeaders, .HasRowLabels = config.HasRowLabels})
+            actual.MinimumRows = config.MinimumRows
+            actual.MinimumColumns = config.MinimumColumns
+            actual.IgnoreTextCase = config.IgnoreTextCase
+            actual.TreatMissingAsZero = config.TreatMissingAsZero
+            actual.CellPolicy = policy
             Dim prepared = CategoricalInputPreparation.PrepareTransportCounts(physical.Data, actual,
                 String.Join(",", physical.Data.Areas.Select(Function(a) a.QualifiedAddress)), physical.Validation.Issues)
             If prepared.Success AndAlso twoByTwo AndAlso (prepared.Data.Table.RowCount <> 2 OrElse prepared.Data.Table.ColumnCount <> 2) Then

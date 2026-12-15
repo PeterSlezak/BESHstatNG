@@ -20,6 +20,7 @@ Public NotInheritable Class CategoricalParsingSnapshot
             SavePolicy(pairs.CellPolicy)
         Else
             HasColumnHeaders = counts.HasColumnHeaders : HasRowLabels = counts.HasRowLabels : TreatMissingAsZero = counts.TreatMissingAsZero
+            AllowZeroTotal = counts.AllowZeroTotal
             MinimumRows = counts.MinimumRows : MinimumColumns = counts.MinimumColumns : IgnoreTextCase = counts.IgnoreTextCase
             SavePolicy(counts.CellPolicy)
         End If
@@ -38,6 +39,7 @@ Public NotInheritable Class CategoricalParsingSnapshot
     Public ReadOnly Property HasColumnHeaders As Boolean
     Public ReadOnly Property HasRowLabels As Boolean
     Public ReadOnly Property TreatMissingAsZero As Boolean
+    Friend ReadOnly Property AllowZeroTotal As Boolean
     Public ReadOnly Property MinimumRows As Integer
     Public ReadOnly Property MinimumColumns As Integer
     Public ReadOnly Property IgnoreTextCase As Boolean
@@ -90,7 +92,8 @@ Public NotInheritable Class CategoricalParsingSnapshot
     End Function
     Friend Function CountOptions() As SpreadsheetContingencyCountParseOptions
         Return New SpreadsheetContingencyCountParseOptions With {.HasColumnHeaders = HasColumnHeaders, .HasRowLabels = HasRowLabels,
-            .TreatMissingAsZero = TreatMissingAsZero, .MinimumRows = MinimumRows, .MinimumColumns = MinimumColumns, .IgnoreTextCase = IgnoreTextCase, .CellPolicy = Policy()}
+            .TreatMissingAsZero = TreatMissingAsZero, .AllowZeroTotal = AllowZeroTotal, .MinimumRows = MinimumRows,
+            .MinimumColumns = MinimumColumns, .IgnoreTextCase = IgnoreTextCase, .CellPolicy = Policy()}
     End Function
     Friend Function PairOptions() As SpreadsheetContingencyPairsParseOptions
         Return New SpreadsheetContingencyPairsParseOptions With {.Header = Header, .Missing = Missing, .FirstColumnIndex = FirstColumnIndex,

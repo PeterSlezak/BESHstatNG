@@ -35,6 +35,7 @@ Public Class OrdinalResultTests
     End Sub
     Private Shared Sub Verify(table As Integer(,), alpha As Double, expected As Long(), text As String())
         Dim before=DirectCast(table.Clone(),Integer(,)),result=Global.BESHStatNG.Core.contingencytable.OrdinalAssociationDetailed(table,alpha)
+        ApplyOrdinalSuccessor(table.GetLength(1), alpha, expected)
         Assert.AreEqual(4,result.Measures.Count)
         For index=0 To 3
             Dim value=result.Measures(index),legacy=value.ToLegacyResult()
@@ -48,6 +49,54 @@ Public Class OrdinalResultTests
         Next
         CollectionAssert.AreEqual(before,table)
     End Sub
+    ' The parent literals stay intact. These are the only independently checked successor fields.
+    Private Shared Sub ApplyOrdinalSuccessor(columns As Integer, alpha As Double, expected As Long())
+        Dim changes As (Position As Integer, PreviousBits As Long, CurrentBits As Long)()
+        If columns = 4 Then
+            If alpha = 0.05R Then
+                changes = {
+                    (1, 4587755099450884628L, 4587755099450884627L),
+                    (2, 0L, 3962180047878301999L),
+                    (7, 0L, 3962180047878301999L),
+                    (11, 4589379900991233516L, 4589379900991233515L),
+                    (12, 0L, 3962180047878301771L),
+                    (13, 4605203318148285965L, 4605203318148285966L),
+                    (17, 0L, 3991874059786158421L)}
+            Else
+                changes = {
+                    (1, 4587755099450884628L, 4587755099450884627L),
+                    (2, 0L, 3962180047878301999L),
+                    (7, 0L, 3962180047878301999L),
+                    (11, 4589379900991233516L, 4589379900991233515L),
+                    (12, 0L, 3962180047878301771L),
+                    (17, 0L, 3991874059786158421L)}
+            End If
+        Else
+            If alpha = 0.05R Then
+                changes = {
+                    (2, 4524279478470836224L, 4524279478471002964L),
+                    (7, 4524279478470836224L, 4524279478471002939L),
+                    (11, 4595371003065795636L, 4595371003065795637L),
+                    (12, 4524279478470836224L, 4524279478471002964L),
+                    (13, 4602071670853205183L, 4602071670853205182L),
+                    (14, 4607818237615529809L, 4607818237615529810L),
+                    (17, 4521752287437127680L, 4521752287437028552L)}
+            Else
+                changes = {
+                    (2, 4524279478470836224L, 4524279478471002964L),
+                    (7, 4524279478470836224L, 4524279478471002939L),
+                    (11, 4595371003065795636L, 4595371003065795637L),
+                    (12, 4524279478470836224L, 4524279478471002964L),
+                    (13, 4600161569870359169L, 4600161569870359168L),
+                    (17, 4521752287437127680L, 4521752287437028552L)}
+            End If
+        End If
+        For Each change In changes
+            Assert.AreEqual(change.PreviousBits, expected(change.Position), "Authenticated predecessor bit pattern")
+            expected(change.Position) = change.CurrentBits
+        Next
+    End Sub
+
     <TestMethod>
     Public Sub OrderedPairReferenceAndColumnsDependentSomersOrientation()
         Dim table As Integer(,)={{12,4,1,0},{3,10,4,1},{0,2,8,14}}
@@ -81,7 +130,10 @@ Public Class OrdinalResultTests
         StringAssert.Contains(result.PlotDiagnostic,"degenerate margins")
         Assert.AreEqual(0.0,result.Measures(1).Estimate)
         Assert.AreEqual(0.0,result.Measures(1).StandardError)
-        Assert.AreEqual(0.0,result.Measures(1).LowerLimit)
+        Assert.IsTrue(Double.IsNaN(result.Measures(1).LowerLimit))
+        Assert.IsTrue(Double.IsNaN(result.Measures(1).UpperLimit))
+        Assert.IsTrue(Double.IsNaN(result.Measures(1).PValue))
+        StringAssert.Contains(result.Measures(1).LegacyInterval, "positive asymptotic standard error")
         Assert.IsTrue(Double.IsNaN(result.Measures(0).Estimate))
         Assert.AreEqual(0.0,result.ToLegacyResults().Item2.TestStatistics1)
     End Sub

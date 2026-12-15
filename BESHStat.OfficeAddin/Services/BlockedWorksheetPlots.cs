@@ -34,8 +34,13 @@ internal static class BlockedWorksheetPlots
     public static IReadOnlyList<WorksheetPlot> Place(IEnumerable<OutputPlotArtifact> artifacts, OfficeOutputPlan tables)
     {
         var previews = artifacts.Select(Preview).OfType<BlockedPlotPreview>().ToArray();
-        if (previews.Length == 0) return [];
-        if (previews.Length > MaximumPlots || tables.UsedBounds is not { } tableBounds)
+        return PlacePreviews(previews, tables, MaximumPlots);
+    }
+
+    internal static IReadOnlyList<WorksheetPlot> PlacePreviews(IReadOnlyList<BlockedPlotPreview> previews, OfficeOutputPlan tables, int plotLimit)
+    {
+        if (previews.Count == 0) return [];
+        if (previews.Count > plotLimit || tables.UsedBounds is not { } tableBounds)
             throw new ArgumentException("Plot placement requires bounded table output.");
         var row = tableBounds.EndRow + 2;
         const int columns = 16;

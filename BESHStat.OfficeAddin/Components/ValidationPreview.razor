@@ -20,12 +20,25 @@
             <p>@Text.Format("BlockedExcludedRows", string.Join(", ", blocked.ExcludedWorksheetRows.Take(IssueLimit)))</p>
         }
     }
+    else if (preview.Categorical is { } categorical)
+    {
+        @if (categorical.Total.HasValue)
+        {
+            <p>@Text.Format("CategoricalValidatedCounts", categorical.Rows.Count, categorical.Columns.Count, categorical.Total.Value)</p>
+            <p>@Text.Format("CategoricalRowOrder", string.Join(", ", categorical.Rows.Take(IssueLimit)))</p>
+            <p>@Text.Format("CategoricalColumnOrder", string.Join(", ", categorical.Columns.Take(IssueLimit)))</p>
+            @if (categorical.SkippedPairs > 0) { <p>@Text.Format("CategoricalExcludedPairs", categorical.SkippedPairs)</p> }
+        }
+        @if (categorical.Strata.HasValue) { <p>@Text.Format("CategoricalValidatedStrata", categorical.Strata.Value)</p> }
+        @foreach (var rate in categorical.Rates)
+        { <p>@rate.Name: @rate.Responders / @rate.Total</p> }
+    }
     else
     {
         <p>@Text.Format("RawInputSummary", preview.Rows, preview.Columns, preview.Numbers, preview.Blanks, preview.Text, preview.Booleans, preview.Errors)</p>
         @if (preview.Valid) { <p>@Text.Format("AdmittedInputSummary", string.Join(", ", preview.GroupCounts))</p> }
     }
-    <p>@Interpretation</p>
+    @if (!string.IsNullOrEmpty(Interpretation)) { <p>@Interpretation</p> }
     @if (preview.Issues.Count > 0)
     {
         <ul aria-label="@Text["InputIssues"]">
@@ -35,7 +48,8 @@
                     ? BESHStatNG.Excel.Common.SpreadsheetRangeAddress.ColumnLetters(issue.WorksheetColumn) + issue.WorksheetRow.ToString(System.Globalization.CultureInfo.InvariantCulture)
                     : preview.Blocked is not null && issue.WorksheetRow > 0 ? Text.Format("BlockedWorksheetRow", issue.WorksheetRow) : Text["UnknownCoordinate"];
                 <li><code>@issue.Code</code> · @Text["InputSeverity" + issue.Severity] · @issue.Field ·
-                    @Text.Format("InputIssueLocation", issue.SelectedRow, issue.SelectedColumn, location)</li>
+                    @Text.Format("InputIssueLocation", issue.SelectedRow, issue.SelectedColumn, location)
+                    @if (issue.Message is { Length: > 0 } message) { <span> · @message</span> }</li>
             }
         </ul>
         @if (preview.Issues.Count > IssueLimit)

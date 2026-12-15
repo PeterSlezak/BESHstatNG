@@ -8,7 +8,7 @@ public sealed class WorkbookTransportException(string code) : Exception(code)
     public string Code { get; } = code;
 }
 
-public sealed class WorkbookTransport(IJSRuntime js, WorkbookDiagnostics? diagnostics = null) : IWorkbookTransport, IPilotHost, IPilotPlotHost, IRangeCaptureHost, ICompositeSourceHost, IIndependentSourceHost, IPairedSourceHost, IPilotSafetyHost, IWorksheetNameHost, IWorksheetDiscoveryHost
+public sealed class WorkbookTransport(IJSRuntime js, WorkbookDiagnostics? diagnostics = null) : IWorkbookTransport, IPilotHost, IPilotPlotHost, IRangeCaptureHost, ICompositeSourceHost, IIndependentSourceHost, IPairedSourceHost, IPilotSafetyHost, IWorksheetNameHost, IWorksheetDiscoveryHost, IEnteredCategoricalSourceHost
 {
     private IJSObjectReference? module, adapter;
     private readonly object gate = new();
@@ -112,6 +112,14 @@ public sealed class WorkbookTransport(IJSRuntime js, WorkbookDiagnostics? diagno
         => PinAsync(snapshot, null, token);
     public Task<PilotReply?> PinReferenceSourceAsync(SpreadsheetRangeData snapshot, string handle, CancellationToken token)
         => PinAsync(snapshot, handle, token);
+    public async Task<EnteredCategoricalSourceReply?> PinEnteredCategoricalSourceAsync(CancellationToken token)
+    {
+        activeSourceToken = null;
+        var version = ++sourceGeneration;
+        var reply = await InvokeAsync<EnteredCategoricalSourceReply>("pinEnteredCategoricalSource", token, callback ??= DotNetObjectReference.Create(this));
+        if (!disposed && version == sourceGeneration && !token.IsCancellationRequested && reply?.Code == "workbook.ok") activeSourceToken = reply.SourceToken;
+        return reply;
+    }
     public async Task<PilotReply?> PinSourcesAsync(IReadOnlyList<PhysicalSource> sources, CancellationToken token)
     {
         activeSourceToken = null;

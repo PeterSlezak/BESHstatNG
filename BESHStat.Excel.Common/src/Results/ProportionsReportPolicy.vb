@@ -6,12 +6,18 @@ Imports BESHStatNG.Core.distributions
 Imports BESHStatNG.Core.equivalencetests
 Imports System
 Imports System.Collections.Generic
+Imports System.Threading
 
 
     Public NotInheritable Class ProportionsReportPolicy
         Private Sub New()
         End Sub
         Public Shared Function Analyze(request As ProportionsRequest) As ContingencyReportResult
+            Return Analyze(request, limitBinomialWork:=False)
+        End Function
+
+        Friend Shared Function Analyze(request As ProportionsRequest, limitBinomialWork As Boolean,
+                                       Optional cancellation As CancellationToken = Nothing) As ContingencyReportResult
             Dim tables As New List(Of ContingencySemanticTable), issues As New List(Of SpreadsheetValidationIssue), metrics As New List(Of AnalysisMetricArtifact)
             If request Is Nothing Then
                 issues.Add(ContingencyInputPolicy.ErrorIssue("proportions.input", "Validated proportions request is required.", "input"))
@@ -22,9 +28,18 @@ Imports System.Collections.Generic
             Try
                 If request.Mode = ProportionsMode.SingleSample Then
                     Dim value = Global.BESHStatNG.Core.contingencytable.SingleProportion(r1, n1, alpha)
-                    Dim p = Math.Min(1.0, Global.BESHStatNG.Core.distributions.BinomDist(Math.Min(r1, n1 - r1), n1, 0.5, True) * 2.0)
+                    Dim tailCount = Math.Min(r1, n1 - r1)
+                    Dim work = CLng(tailCount) * (tailCount + 1L) \ 2L
+                    Dim p As Object = "Unavailable"
+                    If Not limitBinomialWork OrElse n1 <= 10000000 OrElse work <= 12502500L Then
+                        p = ExactOneProportionTest.PValue(r1, n1, cancellation)
+                    Else
+                        issues.Add(New SpreadsheetValidationIssue("proportions.binomial-work", SpreadsheetValidationSeverity.Warning,
+                            "The exact binomial p-value exceeds the Office computation budget. The estimate and Wilson interval are retained.", "analysis.binomial"))
+                    End If
                     tables.Add(T("Single proportion", {{"Total Number of Subjects", n1}, {"Number of Responders", r1}, {"Proportion", value.Estimate},
-                        {ciLabel, value.strConfidenceInterval(CIformat.LL_to_UL)}, {"two-sided P-value", p}}, 5))
+                        {ciLabel, value.strConfidenceInterval(CIformat.LL_to_UL)}, {"two-sided P-value", p}},
+                        If(TypeOf p Is Double, {5}, Array.Empty(Of Integer)())))
                     CI(metrics, "single", value)
                 ElseIf request.Mode = ProportionsMode.Independent Then
                     Select Case request.Hypothesis
@@ -46,15 +61,25 @@ Imports System.Collections.Generic
                                 {"Difference (Experimental - Control)", eq.DifferenceExperimentalMinusControl}, {"Lower equivalence margin", eq.LowerMargin}, {"Upper equivalence margin", eq.UpperMargin},
                                 {$"{100.0 * (1.0 - 2.0 * alpha):0.##}% CI for proportion difference", eq.EquivalentConfidenceInterval.strConfidenceInterval(CIformat.LL_to_UL)},
                                 {"Lower TOST Z statistic", eq.LowerComponentStatistic}, {"Lower TOST one-sided P-value", eq.LowerComponentPValue},
-                                {"Upper TOST Z statistic", eq.UpperComponentStatistic}, {"Upper TOST one-sided P-value", eq.UpperComponentPValue}, {"TOST P-value", eq.TostPValue}, {"Conclusion", eq.Conclusion}}, 12, 14, 15))
+                                {"Upper TOST Z statistic", eq.UpperComponentStatistic}, {"Upper TOST one-sided P-value", eq.UpperComponentPValue}, {"TOST P-value", eq.TostPValue}, {"Conclusion", eq.Conclusion},
+                                {"Newcombe confidence interval within the margins", If(eq.CiAssessment.IsConfidenceIntervalWithinMargins, "Yes", "No")}}, 12, 14, 15))
                             CI(metrics, "equivalence", eq.EquivalentConfidenceInterval)
                         Case Else
                             Dim value = Global.BESHStatNG.Core.contingencytable.TwoIndependentProportions(r1, n1, r2, n2, alpha)
                             Dim tab = request.IndependentFisherTable()
                             Dim fisher = Global.BESHStatNG.Core.contingencytable.FisherExact2x2(tab(0, 0), tab(0, 1), tab(1, 0), tab(1, 1))
+                            Dim exactP As Object = "Unavailable", midP As Object = "Unavailable"
+                            If fisher IsNot Nothing Then
+                                exactP = fisher.Pvalue
+                                midP = fisher.Pvalue2
+                            Else
+                                issues.Add(New SpreadsheetValidationIssue("proportions.fisher-unavailable", SpreadsheetValidationSeverity.Warning,
+                                    "Fisher exact and mid-p require a combined count of 1,000 or less.", "analysis.fisher"))
+                            End If
                             tables.Add(T("Two independent proportions", {{"Total Number of Subjects in Sample 1", n1}, {"Number of Responders in Sample 1", r1}, {"Proportion in Sample 1", r1 / n1},
                                 {"Total Number of Subjects in Sample 2", n2}, {"Number of Responders in Sample 2", r2}, {"Proportion in Sample 2", r2 / n2},
-                                {"Proportions Difference", value.Estimate}, {ciLabel, value.strConfidenceInterval(CIformat.LL_to_UL)}, {"Exact two-sided P-value", fisher.Pvalue}, {"Exact Mid two-sided P-value", fisher.Pvalue2}}, 9, 10))
+                                {"Proportions Difference", value.Estimate}, {ciLabel, value.strConfidenceInterval(CIformat.LL_to_UL)}, {"Exact two-sided P-value", exactP}, {"Exact Mid two-sided P-value", midP}},
+                                If(fisher Is Nothing, Array.Empty(Of Integer)(), {9, 10})))
                             CI(metrics, "independent", value)
                     End Select
                 ElseIf request.Mode = ProportionsMode.Paired Then

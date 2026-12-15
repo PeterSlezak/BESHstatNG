@@ -2,7 +2,17 @@
 
 **Revision 2.34 · 13 December 2026 · Current progress update and new planned 07.11 — R-compatible Cox proportional hazards assumption tests.**
 
-## Current status — 15 December 2026, following 05.14 acceptance
+## Current status — 15 December 2026, following 05.15–05.16 acceptance
+
+The owner accepted the repeated-measures ANOVA and Friedman workflows and their bounded corrections. Integrated main is `f7bf2cf977bc473ceff3362a81935ff74b8d08de`, tree `1580e4c9bcd17df6f6f57e6f40f749a44aa66927`. The accepted Debug census contains 30,561 passes and 13 retained Common failures. Node contains 1,945 passes. Accepted progress is **16/31 (51.6%) in Phase 05** and **142/240 (59.2%) overall**.
+
+The owner authorized combined implementation and review of **05.17 — Exact Fisher and 2x2/proportions outputs** and **05.18 — RxC and Mantel–Haenszel strata**, both depending on integrated 05.06. The two roadmap items have separate evidence and verdicts. Owner-approved corrections cover Fisher ordering, categorical tails, proportion decisions, ordinal results, trend departure and strata eligibility, subject to independent validation and final review. Acceptance of both would bring progress to **18/31** in Phase 05 and **144/240** overall. Phase 04A remains closed by the owner. 07.11 remains planned.
+
+### Documentation closure — 05.17 and 05.18
+
+Both batches are **ready for software owner review**. The owner accepted D1a–D1e and D2a–D2f. D2g is **DECLINED_BY_OWNER — RETAINED_R_COMPATIBLE_LIMITATION** after the supplied cross-version R review reproduced the retained network result for the worked FFH fixture. The observed-mass correction remains in place. The strict-enumeration discrepancy remains recorded. Accepted progress remains **16/31** in Phase 05 and **142/240** overall pending owner integration. After integration, projected progress is **18/31** and **144/240**, respectively.
+
+## Earlier status — 15 December 2026, following 05.14 acceptance
 
 The owner accepted the Wilcoxon signed-rank workflow and the independently validated D1a–D1e corrections. Local main and the recorded origin/main ref both point to `9c57ccc6b96329153a0ed32cf32f1a73589d8906`, tree `ca1b3644258bdd7884562df01c8c7060f6610e41`. This includes the accepted 05.14 tree and the owner-approved BuildDate update. The accepted Debug census is 30,519 executions, with 30,506 passes and 13 retained Common failures. Accepted progress is **14/31 (45.2%) in Phase 05** and **140/240 (58.3%) overall**.
 

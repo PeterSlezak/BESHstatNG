@@ -7,6 +7,7 @@ import { isPngImage, isWorksheetPlot, renderWorksheetPlot } from "./worksheetPlo
 // Explicit table wire v2 adds portable error descriptors displayed as quoted text.
 // Tokens prove continuity of this Office document object, never a durable workbook ID.
 const MAX = 10000, CHUNK = 2000;
+const ordinalPlotIds = ["plot-ordinal.tau-b", "plot-ordinal.tau-c", "plot-ordinal.gamma", "plot-ordinal.somers"];
 const fail = code => { throw Object.assign(new Error(code), { safeCode: code }); };
 const boundedText = (s, max = 256) => typeof s === "string" && s.length > 0 && s.length <= max && !/[\u0000-\u001f\u007f]/.test(s);
 const integer = (n, max) => Number.isSafeInteger(n) && n > 0 && n <= max;
@@ -68,7 +69,8 @@ export function validateProductionPlan(plan, intent, plots = []) {
         plan.target?.worksheetName !== intent.worksheetName || plan.target?.startRow !== intent.startRow || plan.target?.startColumn !== intent.startColumn ||
         !boundedText(intent.planIdentity) || !boundedText(intent.targetIdentity, 1024) || !boundedText(intent.workbookIdentity, 1024) ||
         !boundedText(intent.worksheetName, 31) || !Array.isArray(intent.regions) || !Array.isArray(plan.tables) || !plan.tables.length ||
-        plan.tables.length > 64 || plan.tableCount !== plan.tables.length || !Array.isArray(plots) || plots.length > 3 ||
+        plan.tables.length > 64 || plan.tableCount !== plan.tables.length || !Array.isArray(plots) || plots.length > 4 ||
+        (plots.length === 4 && !plots.every((plot, index) => plot?.artifactId === ordinalPlotIds[index])) ||
         plan.tables.length + plots.length !== intent.regions.length || (intent.guards?.length ?? 0) !== plots.length ||
         intent.reservations?.length) fail("output.rejected");
     let count = 0, bytes = 0, portableErrors = 0;
@@ -206,12 +208,30 @@ export function createProductionWriter(scope = globalThis, { timeoutMs = 30000, 
         const range = context.workbook.getSelectedRange();
         range.load("rowIndex,columnIndex,rowCount,columnCount"); range.worksheet.load("id,name"); return range;
     }
+    function loadActiveSheet(context) {
+        const sheet = context.workbook.worksheets.getActiveWorksheet();
+        sheet.load("id,name");
+        return sheet;
+    }
+    function checkEnteredWorksheet(sheet, pinned) {
+        if (sheet.id !== pinned.entered.worksheetId || sheet.name !== pinned.entered.worksheetName)
+            fail("user.document-changed");
+    }
     function scalar(value, type, format) {
         const kind = { Empty: 0, Integer: 1, Double: 1, String: 2, Boolean: 3, Error: 4 }[type];
         if (kind === undefined || typeof format !== "string" || (kind === 1 && !Number.isFinite(value))) fail("host.invalid-response");
         return [kind, kind === 1 ? value : 0, [2, 4].includes(kind) ? value : "", kind === 3 ? value : false, format];
     }
     async function observe(op, pinned, expected = null) {
+        if (pinned.entered) {
+            await scope.Excel.run(async context => {
+                checkpoint(op, pinned);
+                const sheet = loadActiveSheet(context);
+                await context.sync(); checkpoint(op, pinned);
+                checkEnteredWorksheet(sheet, pinned);
+            });
+            return;
+        }
         if (pinned.paired) return observePaired(op, pinned);
         const parts = pinned.parts || [pinned];
         let bytes = 0;
@@ -347,6 +367,33 @@ export function createProductionWriter(scope = globalThis, { timeoutMs = 30000, 
             return { code: "workbook.ok", sourceToken: pinned.token, sessionIdentity: pinned.token };
         });
     }
+    // Entered counts have no worksheet input bounds. This lease identifies their placement context.
+    async function pinEnteredCategoricalSource(callback = null) {
+        return guarded(async op => {
+            await ranges.stop(); invalidate(); op.cancelled = false; op.invalidated = false;
+            ranges.retire();
+            if (scope.Office?.context?.requirements?.isSetSupported("ExcelApi", "1.17") !== true || !scope.crypto?.randomUUID)
+                fail("office.unsupported-api");
+            const pinned = { epoch, document: document(), token: token(), callback };
+            if (!pinned.document) fail("user.document-changed");
+            source = pinned;
+            try {
+                await watch(op, pinned);
+                await scope.Excel.run(async context => {
+                    checkpoint(op, pinned);
+                    const sheet = loadActiveSheet(context);
+                    await context.sync(); checkpoint(op, pinned);
+                    if (!boundedText(sheet.id, 1024) || !boundedText(sheet.name, 31)) fail("host.invalid-response");
+                    pinned.entered = { worksheetId: sheet.id, worksheetName: sheet.name };
+                });
+                return { code: "workbook.ok", sourceToken: pinned.token, sessionIdentity: pinned.token, ...pinned.entered };
+            } catch (error) {
+                invalidate();
+                await detach();
+                throw error;
+            }
+        });
+    }
     async function pinSources(sources, callback = null, independent = false) {
         return guarded(async op => {
             await ranges.stop(); invalidate(); op.cancelled = false; op.invalidated = false;
@@ -436,10 +483,11 @@ export function createProductionWriter(scope = globalThis, { timeoutMs = 30000, 
         const readWrite = scope.Office?.DocumentMode?.ReadWrite;
         if (typeof readWrite !== "string" || document()?.mode !== readWrite) fail("output.target-unwritable");
         const book = context.workbook, sheets = book.worksheets;
-        const selected = loadSelection(context);
+        const selected = pinned.entered ? loadActiveSheet(context) : loadSelection(context);
         book.protection.load("protected"); sheets.load("items/id,items/name");
         await context.sync(); checkpoint(op, pinned);
-        if (!equal(meta(selected), pinned.selection)) fail("user.document-changed");
+        if (pinned.entered) checkEnteredWorksheet(selected, pinned);
+        else if (!equal(meta(selected), pinned.selection)) fail("user.document-changed");
         if (book.protection.protected !== false) fail("output.target-unwritable");
         const matching = sheets.items.filter(s => worksheetNameKey(s.name) === worksheetNameKey(intent.worksheetName));
         if (intent.destination === 1) {
@@ -450,7 +498,7 @@ export function createProductionWriter(scope = globalThis, { timeoutMs = 30000, 
         const match = matching.find(s => s.id === intent.worksheetIdentity);
         if (!match || match.name !== intent.worksheetName) fail("user.document-changed");
         const sheet = sheets.getItem(match.id); sheet.protection.load("protected");
-        for (const part of pinned.parts || [pinned]) {
+        for (const part of pinned.entered ? [] : pinned.parts || [pinned]) {
             const m = part.reference?.original ?? part.meta;
             const sourceBounds = { startRow: m.startRow, startColumn: m.startColumn,
                 endRow: m.startRow + m.rowCount - 1, endColumn: m.startColumn + m.columnCount - 1 };
@@ -661,7 +709,7 @@ export function createProductionWriter(scope = globalThis, { timeoutMs = 30000, 
         }, true);
     }
     async function dispose() { disposed = true; invalidate(); await ranges.dispose(); await detach(); }
-    return Object.freeze({ pinSource, pinSources, pinIndependentSources: (sources, callback) => pinSources(sources, callback, true), readPairedSources, checkSource, resolveNewWorksheetName, prepareOutput, execute,
+    return Object.freeze({ pinSource, pinEnteredCategoricalSource, pinSources, pinIndependentSources: (sources, callback) => pinSources(sources, callback, true), readPairedSources, checkSource, resolveNewWorksheetName, prepareOutput, execute,
         resolveReference: (reference, handle) => guarded(() => ranges.resolve(reference, handle), false, true),
         captureSelection: single => guarded(() => ranges.selection(single), false, true),
         beginCapture: (owner, output, callback) => guarded(() => ranges.begin(owner, output, callback), false, true),

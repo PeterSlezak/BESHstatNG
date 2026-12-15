@@ -812,9 +812,9 @@
                         <bt:Image size="80" resid="Icon.80" />
                       </Icon>
                       <Action xsi:type="ExecuteFunction">
-                        <FunctionName>BeshUnavailable</FunctionName>
+                        <FunctionName>BeshTwoByTwo</FunctionName>
                       </Action>
-                      <Enabled>false</Enabled>
+                      <Enabled>true</Enabled>
                     </Item>
                     <Item id="Besh.btm5_2RxC">
                       <Label resid="M37.Label" />
@@ -828,9 +828,9 @@
                         <bt:Image size="80" resid="Icon.80" />
                       </Icon>
                       <Action xsi:type="ExecuteFunction">
-                        <FunctionName>BeshUnavailable</FunctionName>
+                        <FunctionName>BeshRxC</FunctionName>
                       </Action>
-                      <Enabled>false</Enabled>
+                      <Enabled>true</Enabled>
                     </Item>
                     <Item id="Besh.btm5_3Mantel">
                       <Label resid="M38.Label" />
@@ -844,9 +844,9 @@
                         <bt:Image size="80" resid="Icon.80" />
                       </Icon>
                       <Action xsi:type="ExecuteFunction">
-                        <FunctionName>BeshUnavailable</FunctionName>
+                        <FunctionName>BeshMantelHaenszel</FunctionName>
                       </Action>
-                      <Enabled>false</Enabled>
+                      <Enabled>true</Enabled>
                     </Item>
                     <Item id="Besh.btm5_4Proportions">
                       <Label resid="M39.Label" />
@@ -860,9 +860,9 @@
                         <bt:Image size="80" resid="Icon.80" />
                       </Icon>
                       <Action xsi:type="ExecuteFunction">
-                        <FunctionName>BeshUnavailable</FunctionName>
+                        <FunctionName>BeshProportions</FunctionName>
                       </Action>
-                      <Enabled>false</Enabled>
+                      <Enabled>true</Enabled>
                     </Item>
                     <Item id="Besh.btm5_5CA">
                       <Label resid="M40.Label" />
@@ -1710,13 +1710,13 @@
         <bt:String id="G1.Label" DefaultValue="Analysis 2" />
         <bt:String id="C4.Label" DefaultValue="Contingency Table Analysis" />
         <bt:String id="C4.Title" DefaultValue="Contingency Table Analysis" />
-        <bt:String id="M36.Label" DefaultValue="2x2 Table (not yet available)" />
+        <bt:String id="M36.Label" DefaultValue="2x2 Table" />
         <bt:String id="M36.Title" DefaultValue="2x2 Table" />
-        <bt:String id="M37.Label" DefaultValue="RxC Table (not yet available)" />
+        <bt:String id="M37.Label" DefaultValue="RxC Table" />
         <bt:String id="M37.Title" DefaultValue="RxC Table" />
-        <bt:String id="M38.Label" DefaultValue="Mantel-Haenszel Test (not yet available)" />
+        <bt:String id="M38.Label" DefaultValue="Mantel-Haenszel Test" />
         <bt:String id="M38.Title" DefaultValue="Mantel-Haenszel Test" />
-        <bt:String id="M39.Label" DefaultValue="Proportions (not yet available)" />
+        <bt:String id="M39.Label" DefaultValue="Proportions" />
         <bt:String id="M39.Title" DefaultValue="Proportions" />
         <bt:String id="M40.Label" DefaultValue="Correspondence Analysis (not yet available)" />
         <bt:String id="M40.Title" DefaultValue="Correspondence Analysis" />
@@ -1861,10 +1861,10 @@
         <bt:String id="M34.Tip" DefaultValue="Not yet available in Office. The specification builder is read-only, not a fitted method." />
         <bt:String id="M35.Tip" DefaultValue="Not yet available in Office. The specification builder is read-only, not a fitted method." />
         <bt:String id="C4.Tip" DefaultValue="ANOVA, Kruskal-Wallis and Descriptive Statistics have Office editors. Other entries are disabled." />
-        <bt:String id="M36.Tip" DefaultValue="Not yet available in Office. The specification builder is read-only, not a fitted method." />
-        <bt:String id="M37.Tip" DefaultValue="Not yet available in Office. The specification builder is read-only, not a fitted method." />
-        <bt:String id="M38.Tip" DefaultValue="Not yet available in Office. The specification builder is read-only, not a fitted method." />
-        <bt:String id="M39.Tip" DefaultValue="Not yet available in Office. The specification builder is read-only, not a fitted method." />
+        <bt:String id="M36.Tip" DefaultValue="Open the supported editor; no automatic calculation." />
+        <bt:String id="M37.Tip" DefaultValue="Open the supported editor; no automatic calculation." />
+        <bt:String id="M38.Tip" DefaultValue="Open the supported editor; no automatic calculation." />
+        <bt:String id="M39.Tip" DefaultValue="Open the supported editor; no automatic calculation." />
         <bt:String id="M40.Tip" DefaultValue="Not yet available in Office. The specification builder is read-only, not a fitted method." />
         <bt:String id="C5.Tip" DefaultValue="ANOVA, Kruskal-Wallis and Descriptive Statistics have Office editors. Other entries are disabled." />
         <bt:String id="M41.Tip" DefaultValue="Not yet available in Office. The specification builder is read-only, not a fitted method." />

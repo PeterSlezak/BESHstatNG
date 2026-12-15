@@ -15,8 +15,8 @@ Public Class GeneratedMethodMetadataTests
     Public Sub GeneratedMethods_DescribeAllAuthoredFeatures_ButOnlyTwoHaveRuntimeIds()
         Assert.AreEqual(76, GeneratedMethodMetadata.All.Count)
         Assert.AreEqual(76, GeneratedMethodMetadata.All.Select(Function(m) m.Key).Distinct(StringComparer.Ordinal).Count())
-        Assert.AreEqual(14, GeneratedMethodMetadata.All.Where(Function(m) m.AnalysisId IsNot Nothing).Count())
-        CollectionAssert.AreEqual(New String() {AnalysisIds.OneWayAnova, AnalysisIds.KruskalWallis, AnalysisIds.DescriptiveStatistics, AnalysisIds.UnpairedTTest, AnalysisIds.MannWhitney, AnalysisIds.NormalityTests, AnalysisIds.UnivariateOutliers, AnalysisIds.HomogeneityOfVariance, AnalysisIds.Symmetry, AnalysisIds.PairedTTest, AnalysisIds.SpearmanRankCorrelation, AnalysisIds.WilcoxonSignedRank, AnalysisIds.RepeatedMeasuresAnova, AnalysisIds.Friedman}.OrderBy(Function(id) id, StringComparer.Ordinal).ToArray(), GeneratedMethodMetadata.All.Where(Function(m) m.AnalysisId IsNot Nothing).Select(Function(m) m.AnalysisId).OrderBy(Function(id) id, StringComparer.Ordinal).ToArray())
+        Assert.AreEqual(18, GeneratedMethodMetadata.All.Where(Function(m) m.AnalysisId IsNot Nothing).Count())
+        CollectionAssert.AreEqual(New String() {AnalysisIds.OneWayAnova, AnalysisIds.KruskalWallis, AnalysisIds.DescriptiveStatistics, AnalysisIds.UnpairedTTest, AnalysisIds.MannWhitney, AnalysisIds.NormalityTests, AnalysisIds.UnivariateOutliers, AnalysisIds.HomogeneityOfVariance, AnalysisIds.Symmetry, AnalysisIds.PairedTTest, AnalysisIds.SpearmanRankCorrelation, AnalysisIds.WilcoxonSignedRank, AnalysisIds.RepeatedMeasuresAnova, AnalysisIds.Friedman, AnalysisIds.TwoByTwoTable, AnalysisIds.Proportions, AnalysisIds.RxCTable, AnalysisIds.MantelHaenszel}.OrderBy(Function(id) id, StringComparer.Ordinal).ToArray(), GeneratedMethodMetadata.All.Where(Function(m) m.AnalysisId IsNot Nothing).Select(Function(m) m.AnalysisId).OrderBy(Function(id) id, StringComparer.Ordinal).ToArray())
         For Each method As AnalysisMethodMetadata In GeneratedMethodMetadata.All
             Assert.IsFalse(String.IsNullOrWhiteSpace(method.DisplayName))
             Assert.IsFalse(String.IsNullOrWhiteSpace(method.Category))
@@ -25,7 +25,7 @@ Public Class GeneratedMethodMetadataTests
             Assert.IsFalse(method.Description.Contains("**"), method.Key)
             Assert.AreSame(method, GeneratedMethodMetadata.GetByKey(method.Key))
         Next
-        Assert.AreEqual(14, AnalysisCatalog.All.Count, "Documentation-only methods must never become executable.")
+        Assert.AreEqual(18, AnalysisCatalog.All.Count, "Documentation-only methods must never become executable.")
         Assert.AreEqual("PairedSingleSampleTTests", GeneratedMethodMetadata.GetByAnalysisId(AnalysisIds.PairedTTest).Key)
         Assert.IsNull(GeneratedMethodMetadata.GetByKey("PairedTTest").AnalysisId)
     End Sub

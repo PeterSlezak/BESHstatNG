@@ -1,0 +1,12 @@
+<label for="@Id">@Label</label>
+<input id="@Id" type="number" min="@Minimum" max="@Maximum" step="1" value="@Value"
+       @oninput="args => ValueChanged.InvokeAsync(args.Value?.ToString() ?? string.Empty)" />
+
+@code {
+    [Parameter, EditorRequired] public string Id { get; set; } = "";
+    [Parameter, EditorRequired] public string Label { get; set; } = "";
+    [Parameter] public int Minimum { get; set; }
+    [Parameter] public int Maximum { get; set; } = 10000000;
+    [Parameter] public string Value { get; set; } = "";
+    [Parameter] public EventCallback<string> ValueChanged { get; set; }
+}

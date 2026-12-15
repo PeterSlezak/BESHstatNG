@@ -47,6 +47,10 @@ public sealed class OfficeStrings : IDisposable
     public string Format(string key, params object[] values) => string.Format(Culture, this[key], values);
     public string AnalysisTitle(string? id, string displayName) => id switch
     {
+        AnalysisIds.TwoByTwoTable => this["CategoricalTwoByTwo"],
+        AnalysisIds.Proportions => this["CategoricalProportions"],
+        AnalysisIds.RxCTable => this["CategoricalRxC"],
+        AnalysisIds.MantelHaenszel => this["CategoricalMantelHaenszel"],
         AnalysisIds.UnivariateOutliers => this["UnivariateOutliers"],
         AnalysisIds.HomogeneityOfVariance => this["HomogeneityOfVariance"],
         AnalysisIds.Symmetry => this["Symmetry"],
@@ -63,7 +67,9 @@ public sealed class OfficeStrings : IDisposable
         UnexpectedNumericCellPolicy.Error => "UnexpectedCellsError",
         _ => "UnexpectedCellsInvalid"
     }];
-    public string ActionMessage(string code) => this[code switch {
+    public string ActionMessage(string code) => ActionMessage(code, false);
+
+    internal string ActionMessage(string code, bool categoricalInputRequiresRevalidation) => this[code switch {
         "analysis.completed" => "ResultReady",
         "workbook.ok" => "InputValidated",
         "options.unpaired-invalid" => "IndependentTInvalid",
@@ -76,6 +82,7 @@ public sealed class OfficeStrings : IDisposable
         "options.mcp-alpha-domain" => "SupplementaryAlphaInvalid",
         "options.dunnett-control-stale" or "options.hsu-direction-invalid" => "OptionsInvalid",
         "user.cancelled" or "output.cancelled" => "Cancelled",
+        ("input.preview-stale" or "user.document-changed" or "output.consent-stale") when categoricalInputRequiresRevalidation => "CategoricalStaleInput",
         "input.preview-stale" or "user.document-changed" => "StaleInput",
         "output.consent-stale" => "StaleConsent",
         "output.mutation-uncertain" => "Uncertain",

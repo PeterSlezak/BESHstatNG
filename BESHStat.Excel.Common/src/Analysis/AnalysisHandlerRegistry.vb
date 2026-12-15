@@ -211,7 +211,26 @@ Imports System.Threading
                 New TypedAnalysisHandler(Of SpreadsheetRangeData, FriedmanAnalysisOptions, FriedmanAnalysisResult)(
                     AnalysisIds.Friedman, Function(input, options, cancellation) RunRegisteredFriedman(PrepareBlocks(input, cancellation), options, cancellation), AddressOf WrapFriedman),
                 New TypedAnalysisHandler(Of BlockedSubjectPreparation, FriedmanAnalysisOptions, FriedmanAnalysisResult)(
-                    AnalysisIds.Friedman, AddressOf RunRegisteredFriedman, AddressOf WrapFriedman)
+                    AnalysisIds.Friedman, AddressOf RunRegisteredFriedman, AddressOf WrapFriedman),
+                New TypedAnalysisHandler(Of SpreadsheetRangeData, TwoByTwoAnalysisOptions, CategoricalAnalysisResult)(
+                    AnalysisIds.TwoByTwoTable, Function(input, options, cancellation) TwoByTwoApplicationService.Run(PrepareCounts(input, cancellation), options, cancellation),
+                    Function(detail) WrapCategorical(SpreadsheetAnalysisKind.TwoByTwoTable, detail)),
+                New TypedAnalysisHandler(Of PreparedContingencyInput, TwoByTwoAnalysisOptions, CategoricalAnalysisResult)(
+                    AnalysisIds.TwoByTwoTable, AddressOf TwoByTwoApplicationService.Run, Function(detail) WrapCategorical(SpreadsheetAnalysisKind.TwoByTwoTable, detail)),
+                New TypedAnalysisHandler(Of ProportionsRequest, ProportionsAnalysisOptions, CategoricalAnalysisResult)(
+                    AnalysisIds.Proportions, AddressOf ProportionsApplicationService.RunRequest, Function(detail) WrapCategorical(SpreadsheetAnalysisKind.Proportions, detail)),
+                New TypedAnalysisHandler(Of PreparedProportionsInput, ProportionsAnalysisOptions, CategoricalAnalysisResult)(
+                    AnalysisIds.Proportions, AddressOf ProportionsApplicationService.Run, Function(detail) WrapCategorical(SpreadsheetAnalysisKind.Proportions, detail)),
+                New TypedAnalysisHandler(Of SpreadsheetRangeData, RxCAnalysisOptions, CategoricalAnalysisResult)(
+                    AnalysisIds.RxCTable, Function(input, options, cancellation) RxCApplicationService.Run(PrepareCounts(input, cancellation), options, cancellation),
+                    Function(detail) WrapCategorical(SpreadsheetAnalysisKind.RxCTable, detail)),
+                New TypedAnalysisHandler(Of PreparedContingencyInput, RxCAnalysisOptions, CategoricalAnalysisResult)(
+                    AnalysisIds.RxCTable, AddressOf RxCApplicationService.Run, Function(detail) WrapCategorical(SpreadsheetAnalysisKind.RxCTable, detail)),
+                New TypedAnalysisHandler(Of SpreadsheetRangeData, MantelHaenszelAnalysisOptions, CategoricalAnalysisResult)(
+                    AnalysisIds.MantelHaenszel, Function(input, options, cancellation) MantelHaenszelApplicationService.Run(RequirePrepared(MantelHaenszelInput.Prepare(input)), options, cancellation),
+                    Function(detail) WrapCategorical(SpreadsheetAnalysisKind.MantelHaenszel, detail)),
+                New TypedAnalysisHandler(Of MantelHaenszelInput, MantelHaenszelAnalysisOptions, CategoricalAnalysisResult)(
+                    AnalysisIds.MantelHaenszel, AddressOf MantelHaenszelApplicationService.Run, Function(detail) WrapCategorical(SpreadsheetAnalysisKind.MantelHaenszel, detail))
             }
             ValidateRegistrations(AnalysisCatalog.All, handlers)
             Return Array.AsReadOnly(handlers)
@@ -325,6 +344,21 @@ Imports System.Threading
         Private Shared Function WrapFriedman(detail As FriedmanAnalysisResult) As SpreadsheetAnalysisResult
             Return New SpreadsheetAnalysisResult(SpreadsheetAnalysisKind.Friedman,
                 detail.Tables.Select(Function(table) table.Model).ToList(),
+                New Dictionary(Of String, Double)(StringComparer.Ordinal), detail, detail.Warnings)
+        End Function
+
+        Private Shared Function PrepareCounts(input As SpreadsheetRangeData, cancellation As CancellationToken) As PreparedContingencyInput
+            Return RequirePrepared(CategoricalInputPreparation.PrepareCounts(input,
+                New SpreadsheetContingencyCountParseOptions With {.HasColumnHeaders = False, .HasRowLabels = False}, cancellation:=cancellation))
+        End Function
+
+        Private Shared Function RequirePrepared(Of T As SpreadsheetAnalysisInput)(parsed As SpreadsheetTypedParseResult(Of T)) As T
+            If Not parsed.Success Then Throw New ArgumentException(String.Join(" ", parsed.Validation.Issues.Select(Function(issue) issue.Message)))
+            Return parsed.Data
+        End Function
+
+        Private Shared Function WrapCategorical(kind As SpreadsheetAnalysisKind, detail As CategoricalAnalysisResult) As SpreadsheetAnalysisResult
+            Return New SpreadsheetAnalysisResult(kind, detail.Tables.Select(Function(table) table.Model).ToList(),
                 New Dictionary(Of String, Double)(StringComparer.Ordinal), detail, detail.Warnings)
         End Function
 

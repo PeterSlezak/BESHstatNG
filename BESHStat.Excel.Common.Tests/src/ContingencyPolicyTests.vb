@@ -18,6 +18,7 @@ Public Class ContingencyPolicyTests
         For i = 0 To before.Count - 1
             Dim a = before(i).ToOutputModel(), b = after.Tables(i).ToCoreTable().ToOutputModel()
             Dim expected = DirectCast(a.Values.Clone(), Object(,))
+            Dim expectedRoles = a.PvalueCells.ToArray()
             If CStr(expected(0, 0)) = "Odds Ratio" Then
                 'Keep the original characterization untouched. Only these accepted
                 'method/estimate labels and nonfinite presentation cells have successors.
@@ -34,6 +35,22 @@ Public Class ContingencyPolicyTests
                 Assert.IsTrue(oldLabel.EndsWith(" (Cornfield)", StringComparison.Ordinal))
                 expected(3, 0) = oldLabel.Substring(0, oldLabel.Length - " (Cornfield)".Length) & " (Conditional mid-p (Cornfield))"
             End If
+            If CStr(expected(0, 0)) = "Fisher's Exact Test" Then
+                ' D1a qualifies the two legacy smaller-tail rows; shape, exact bits and roles still match.
+                Assert.AreEqual("one-sided P-value", expected(1, 0))
+                Assert.AreEqual("one-sided mid P-value", expected(3, 0))
+                expected(1, 0) = "One-sided P-value (smaller probability-filtered tail)"
+                expected(3, 0) = "One-sided mid P-value (smaller probability-filtered tail)"
+            End If
+            If CStr(expected(0, 0)) = "Cochran-Armitage Test for Linear Trend" Then
+                ' D2e changes the incorrect caption only here; independent tests assert the new inputs and probabilities.
+                Assert.AreEqual("two-sided P-value for Linear Trend", expected(4, 0))
+                expected(4, 0) = "two-sided P-value for Departure from Linear Trend"
+            End If
+            If CStr(expected(0, 0)) = "Pearson's Chi-squared Test" AndAlso Double.IsNaN(CDbl(expected(2, 1))) Then
+                expected(2, 1) = "Unavailable: effective margins leave no Pearson degrees of freedom."
+                expectedRoles = Array.Empty(Of Global.BESHStatNG.Core.ResultTableCellAddress)()
+            End If
             CollectionAssert.AreEqual(expected.Cast(Of Object)().ToArray(), b.Values.Cast(Of Object)().ToArray(), "Table " & i.ToString())
             For r = 0 To expected.GetLength(0) - 1
                 For c = 0 To expected.GetLength(1) - 1
@@ -49,7 +66,7 @@ Public Class ContingencyPolicyTests
             Assert.AreEqual(a.TitleRows, b.TitleRows) : Assert.AreEqual(a.FooterRows, b.FooterRows)
             Assert.AreEqual(a.IsResultTable, b.IsResultTable)
             CollectionAssert.AreEqual(a.PvalueColumns.ToArray(), b.PvalueColumns.ToArray())
-            CollectionAssert.AreEqual(a.PvalueCells.ToArray(), b.PvalueCells.ToArray())
+            CollectionAssert.AreEqual(expectedRoles, b.PvalueCells.ToArray())
         Next
     End Sub
     Friend Shared Function Counts(values As Double(,)) As ContingencyCountSelection
@@ -162,7 +179,8 @@ Public Class ContingencyPolicyTests
         Dim failed = ContingencyReportPolicy.RxC(input, options, Function(tab) ThrowExact())
         Assert.IsTrue(failed.Success)
         Assert.AreEqual(".error. not possible to compute", failed.Tables(2).Body(0,1))
-        Assert.AreEqual(1, failed.Tables(2).ToCoreTable().ToOutputModel().PvalueCells(0).BodyRow)
+        Assert.AreEqual(0, failed.Tables(2).ToCoreTable().ToOutputModel().PvalueCells.Count)
+        Assert.IsTrue(failed.Validation.Issues.Any(Function(issue) issue.Code = "contingency.exact-unavailable"))
     End Sub
     Private Shared Function ThrowExact() As Double
         Throw New InvalidOperationException("Injected exact-engine failure; not a native test")

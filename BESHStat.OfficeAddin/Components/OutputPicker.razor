@@ -30,7 +30,7 @@
         <p>Writing creates exactly one sheet. If the requested name exists, the first available positive numeric suffix is used, shortening the prefix if needed. The requested base stays unchanged. Inspection never creates a sheet; the new sheet cannot be picked before creation.</p>
     }
     <p>New Workbook is unavailable: populated XLSX generation and verification in the separately opened workbook are not implemented. This remains a Phase 04 exit review follow-up.</p>
-    @if (State.IsBlockedInput)
+    @if (State.RequiresExplicitInspection)
     { <p>@Text["BlockedPlotWriteHint"]</p> }
     else
     { <p>Only exact table regions are written. Input overlap, merged/protected cells, spills, Excel tables and pivot tables reject. Auto-fit and plots are unavailable.</p> }
