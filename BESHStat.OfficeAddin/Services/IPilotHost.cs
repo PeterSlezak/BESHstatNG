@@ -2,6 +2,12 @@ using BESHStatNG.Excel.Common;
 
 namespace BESHStat.OfficeAddin.Services;
 
+public interface IPilotPlotHost
+{
+    Task<PilotReply?> PreparePlotOutputAsync(OfficeOutputPlan plan, WriteIntent intent, string sourceToken,
+        IReadOnlyList<WorksheetPlot> plots, CancellationToken token);
+}
+
 /// <summary>Private host protocol, separate from Common wire/physical workbook identities.</summary>
 public sealed class PilotReply
 {

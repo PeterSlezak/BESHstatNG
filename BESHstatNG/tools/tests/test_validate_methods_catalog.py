@@ -60,7 +60,9 @@ class MethodsCatalogValidationTests(unittest.TestCase):
                           "Symmetry": "assumptions.symmetry",
                           "PairedSingleSampleTTests": "parametric.paired-t-test",
                           "SpearmanRankCorrelation": "nonparametric.spearman-rank-correlation",
-                          "WilcoxonSignedRankTest": "nonparametric.wilcoxon-signed-rank"}, ids)
+                          "WilcoxonSignedRankTest": "nonparametric.wilcoxon-signed-rank",
+                          "OneWayRepeatedMeasuresANOVA": "anova.oneway-repeated-measures",
+                          "FriedmanTest": "nonparametric.friedman"}, ids)
 
     def test_regression_bullet_agreement_and_multiple_category_links(self):
         methods = {m["key"]: m for m in self.original["methods"]}

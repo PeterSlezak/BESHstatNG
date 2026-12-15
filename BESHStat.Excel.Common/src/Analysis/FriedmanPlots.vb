@@ -36,9 +36,13 @@ Imports BESHStatNG.Core.nonparametric
         End Sub
 
         Friend Sub New(t As FriedmanNemenyiTreatment, domain As Double)
-            id = t.Ordinal : caption = t.Label.Replace(Convert.ToChar(13), "␍"c).Replace(Convert.ToChar(10), "␊"c).Replace(Convert.ToChar(9), "␉"c) & " [" & id.ToString(CultureInfo.InvariantCulture) & "]"
+            id = t.Ordinal : caption = DisplayLabel(t.Label, id)
             rank = t.MeanRank : sum = t.SumRank : normalized = (rank - 1.0) / (domain - 1.0)
         End Sub
+        Friend Shared Function DisplayLabel(label As String, ordinal As Integer) As String
+            Return label.Replace(Convert.ToChar(13), "␍"c).Replace(Convert.ToChar(10), "␊"c).Replace(Convert.ToChar(9), "␉"c) &
+                " [" & ordinal.ToString(CultureInfo.InvariantCulture) & "]"
+        End Function
         Public ReadOnly Property Ordinal As Integer
             Get
                 Return id

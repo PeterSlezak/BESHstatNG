@@ -8,7 +8,7 @@ namespace BESHStat.OfficeAddin.Tests;
 [TestClass]
 public sealed class AnalysisPilotTests
 {
-    internal sealed class Host : IPilotHost, IRangeCaptureHost, ICompositeSourceHost, IIndependentSourceHost, IPairedSourceHost, IPilotSafetyHost, IWorksheetNameHost, IWorksheetDiscoveryHost
+    internal sealed class Host : IPilotHost, IPilotPlotHost, IRangeCaptureHost, ICompositeSourceHost, IIndependentSourceHost, IPairedSourceHost, IPilotSafetyHost, IWorksheetNameHost, IWorksheetDiscoveryHost
     {
         public event Action? Invalidated;
         public event Action<string,string>? WorksheetsInvalidated;
@@ -77,6 +77,13 @@ public sealed class AnalysisPilotTests
                 IdentityUnambiguous = true, Writable = true, ProtectedSheet = false, MergedConflict = false, CanCreateWorksheet = true,
                 WorksheetNameValid = true, NewWorksheetNameCollision = false },
             OccupiedRegionIds = Occupancy == OutputOccupancy.Occupied ? [intent.Regions[0].ArtifactId] : [], HasValues = Occupancy == OutputOccupancy.Occupied }); }
+        public IReadOnlyList<WorksheetPlot> Plots = [];
+        public Task<PilotReply?> PreparePlotOutputAsync(OfficeOutputPlan plan, WriteIntent intent, string id,
+            IReadOnlyList<WorksheetPlot> plots, CancellationToken token)
+        {
+            Plots = plots;
+            return PrepareOutputAsync(plan, intent, id, token);
+        }
         public Func<Task>? Retire;
         public WorksheetNameReply? NameReply;
         public Task<WorksheetNameReply?> ResolveNewWorksheetNameAsync(string requestedName, string sourceToken, CancellationToken token)

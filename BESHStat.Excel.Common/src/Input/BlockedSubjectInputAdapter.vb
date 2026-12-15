@@ -120,6 +120,20 @@ Public NotInheritable Class BlockedSubjectInputAdapter
     Public Shared Function PrepareWide(input As SpreadsheetRangeData, parseOptions As SpreadsheetBlockParseOptions,
                                        options As BlockedSubjectOptions, Optional rowIds As IReadOnlyList(Of Integer) = Nothing,
                                        Optional names As IReadOnlyList(Of String) = Nothing, Optional cancellation As CancellationToken = Nothing) As SpreadsheetTypedParseResult(Of BlockedSubjectPreparation)
+        Return PrepareWide(input, parseOptions, options, rowIds, names, cancellation, Nothing)
+    End Function
+
+    ''' <summary>Prepare wide complete blocks, with an explicit disposition for unexpected typed numeric cells.</summary>
+    Public Shared Function PrepareWide(input As SpreadsheetRangeData, parseOptions As SpreadsheetBlockParseOptions,
+                                       options As BlockedSubjectOptions, unexpectedCells As UnexpectedNumericCellPolicy,
+                                       Optional cancellation As CancellationToken = Nothing) As SpreadsheetTypedParseResult(Of BlockedSubjectPreparation)
+        Return PrepareWide(input, parseOptions, options, Nothing, Nothing, cancellation, New UnexpectedNumericObservationAdmission(unexpectedCells))
+    End Function
+
+    Private Shared Function PrepareWide(input As SpreadsheetRangeData, parseOptions As SpreadsheetBlockParseOptions,
+                                        options As BlockedSubjectOptions, rowIds As IReadOnlyList(Of Integer),
+                                        names As IReadOnlyList(Of String), cancellation As CancellationToken,
+                                        admission As UnexpectedNumericObservationAdmission) As SpreadsheetTypedParseResult(Of BlockedSubjectPreparation)
         Dim issues As New List(Of SpreadsheetValidationIssue)
         Try
             cancellation.ThrowIfCancellationRequested()
@@ -128,12 +142,17 @@ Public NotInheritable Class BlockedSubjectInputAdapter
             If Not [Enum].IsDefined(GetType(SpreadsheetIncompleteObservationPolicy), parseOptions.Missing) OrElse parseOptions.MinimumBlocks < 1 OrElse parseOptions.MinimumTreatments < 1 Then Throw New ArgumentException("Invalid explicit wide parsing options.")
             Dim f = Frame(input, parseOptions.Header, rowIds, issues)
             If f Is Nothing Then Return Finish(Nothing, issues)
+            Dim rejectedCells As New HashSet(Of Tuple(Of Integer, Integer))
             ' Reuse the complete-block owner, including its legacy label/header checks and whole-row exclusion.
             If options.Missing <> BlockedSubjectMissingPolicy.PreserveIncomplete Then
                 Dim old = PairedBlockInputPolicy.ParseBlocks(input, New SpreadsheetBlockParseOptions With {.Header = parseOptions.Header,
                     .Missing = If(options.Missing = BlockedSubjectMissingPolicy.Reject, SpreadsheetIncompleteObservationPolicy.Reject, SpreadsheetIncompleteObservationPolicy.Skip),
-                    .MinimumBlocks = options.MinimumBlocks, .MinimumTreatments = options.MinimumTreatments, .RequireUniqueNames = parseOptions.RequireUniqueNames, .CellPolicy = parseOptions.CellPolicy}, rowIds, names)
+                    .MinimumBlocks = options.MinimumBlocks, .MinimumTreatments = options.MinimumTreatments, .RequireUniqueNames = parseOptions.RequireUniqueNames, .CellPolicy = parseOptions.CellPolicy}, rowIds, names, admission, cancellation)
                 issues.AddRange(old.Validation.Issues)
+                If admission IsNot Nothing Then
+                    issues.AddRange(admission.SkippedObservations)
+                    rejectedCells.UnionWith(admission.SkippedObservations.Select(Function(cell) Tuple.Create(cell.SelectedRow, cell.SelectedColumn)))
+                End If
                 If Not old.Success Then Return Finish(Nothing, issues)
             End If
             If names IsNot Nothing AndAlso names.Count <> f.ColumnCount Then Throw New ArgumentException("Treatment names must cover every selected column.")
@@ -149,7 +168,8 @@ Public NotInheritable Class BlockedSubjectInputAdapter
                 For c = 0 To f.ColumnCount - 1
                     Dim source = f.Cell(r, c)
                     Try
-                        Dim response = Numeric(source, parseOptions.CellPolicy)
+                        Dim response = If(rejectedCells.Count > 0 AndAlso rejectedCells.Contains(Tuple.Create(source.SelectedRow, source.SelectedColumn)),
+                            Nothing, Numeric(source, parseOptions.CellPolicy))
                         cells.Add(New BlockedSubjectCell(r, c, cells.Count, If(response Is Nothing, BlockedResponsePresence.ObservedMissing, BlockedResponsePresence.Present), response, source, Nothing, Nothing, Nothing))
                     Catch ex As ArgumentException
                         Issue(issues, "blocked.observation", ex.Message, cell:=source)

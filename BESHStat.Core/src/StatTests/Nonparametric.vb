@@ -1639,6 +1639,41 @@ Namespace nonparametric
     ''' </list>
     ''' </summary>
     Public Class Friedman
+        Public Enum FApproximationStatus
+            Unavailable
+            Finite
+            Limit
+        End Enum
+
+        ''' <summary>Iman–Davenport F approximation and its upper-tail probability.</summary>
+        Public NotInheritable Class FApproximationResult
+            Friend Sub New(status As FApproximationStatus, statistic As Double?, upperTailProbability As Double?,
+                           numeratorDf As Double?, denominatorDf As Double?, Optional unavailableReason As String = Nothing)
+                Me.Status = status
+                Me.Statistic = statistic
+                Me.UpperTailProbability = upperTailProbability
+                Me.NumeratorDf = numeratorDf
+                Me.DenominatorDf = denominatorDf
+                Me.UnavailableReason = unavailableReason
+            End Sub
+
+            Public ReadOnly Property Status As FApproximationStatus
+            ''' <summary>Present only when the statistic is finite. Limit represents positive infinity.</summary>
+            Public ReadOnly Property Statistic As Double?
+            Public ReadOnly Property UpperTailProbability As Double?
+            Public ReadOnly Property NumeratorDf As Double?
+            Public ReadOnly Property DenominatorDf As Double?
+            Public ReadOnly Property UnavailableReason As String
+        End Class
+
+        Private completedFApproximation As FApproximationResult
+
+        Public ReadOnly Property FApproximation As FApproximationResult
+            Get
+                Return completedFApproximation
+            End Get
+        End Property
+
         ''' <summary>Data matrix: rows = blocks, columns = treatments.</summary>
         Private data(,) As Double
 
@@ -1668,6 +1703,8 @@ Namespace nonparametric
         Private computedHasTies As Boolean?
         Private computedNoDiscrimination As Boolean?
         Private computedOmnibusAvailable As Boolean?
+        Private useFriedmanInference As Boolean
+        Private hasEligibleBlocks As Boolean
 
         ''' <summary>
         ''' Sum of ascending within-block average ranks, in treatment order.
@@ -1726,17 +1763,36 @@ Namespace nonparametric
             Dim t = New ResultTable
 
             'Friedman test output -------------------------------
+            Dim displayedF As Object = "Unavailable"
+            Dim displayedFP As Object = "Unavailable"
+            Select Case completedFApproximation.Status
+                Case FApproximationStatus.Finite
+                    displayedF = completedFApproximation.Statistic.Value
+                Case FApproximationStatus.Limit
+                    displayedF = "Limit: +Infinity"
+            End Select
+            If completedFApproximation.UpperTailProbability.HasValue Then
+                displayedFP = completedFApproximation.UpperTailProbability.Value
+            End If
+            Dim displayedT1 As Object = Me.FriedmanResult.TestStatistics1
+            Dim displayedT1P As Object = Me.FriedmanResult.Pvalue
+            Dim t1Available = NumericGuards.IsFinite(Me.FriedmanResult.TestStatistics1) AndAlso
+                Me.FriedmanResult.TestStatistics1 >= 0.0R AndAlso IsFriedmanProbability(Me.FriedmanResult.Pvalue)
+            If useFriedmanInference AndAlso Not t1Available Then
+                displayedT1 = "Unavailable"
+                displayedT1P = "Unavailable"
+            End If
             Dim Fout(,) As Object = {{"Number of blocks", Me.NoBlocks},
                 {"Number of groups", Me.NoGroups},
-                {"Test statistics T1(Chi-square)", Me.FriedmanResult.TestStatistics1},
-                {"Two sided P-value", Me.FriedmanResult.Pvalue},
-                {"Test statistics T2(F)", Me.FriedmanResult.TestStatistics2},
-                {"Two sided p-value", Me.FriedmanResult.Pvalue2}
+                {"Test statistics T1(Chi-square)", displayedT1},
+                {"Two sided P-value", displayedT1P},
+                {"Test statistics T2(F)", displayedF},
+                {"Upper-tail p-value (F)", displayedFP}
                 }
 
             t.SetBody(Fout)
-            t.AddPvalueCellToFormat(4, 2)
-            t.AddPvalueCellToFormat(6, 2)
+            If Not useFriedmanInference OrElse t1Available Then t.AddPvalueCellToFormat(4, 2)
+            If completedFApproximation.UpperTailProbability.HasValue Then t.AddPvalueCellToFormat(6, 2)
             t.AddHeaderTopRow({"Friedman Test", ""})
             out.Add(t)
 
@@ -1755,20 +1811,48 @@ Namespace nonparametric
             'Multiple comparisons-------------------------------
             If Me.Conover IsNot Nothing Then
                 t = New ResultTable
-                t.SetBody(Me.Conover)
-                t.AddPvalueToFormat(4)
+                SetFriedmanComparisons(t, Me.Conover)
                 t.AddHeaderTopRow({"Conover multiple comparison test", "Mean rank diff.", "T", "Two sided P-value"})
                 out.Add(t)
             End If
             If Me.SPSS IsNot Nothing Then
                 t = New ResultTable
-                t.SetBody(Me.SPSS)
-                t.AddPvalueToFormat(4)
+                SetFriedmanComparisons(t, Me.SPSS)
                 t.AddHeaderTopRow({"Dunn's multiple comparison test", "Mean rank diff.", "Z", "Two sided P-value"})
                 out.Add(t)
             End If
 
             Return out
+        End Function
+
+        Private Sub SetFriedmanComparisons(table As ResultTable, comparisons As Object(,))
+            If Not useFriedmanInference Then
+                table.SetBody(comparisons)
+                table.AddPvalueToFormat(4)
+                Return
+            End If
+            Dim body = DirectCast(comparisons.Clone(), Object(,))
+            Dim probabilityRows As New List(Of Integer)
+            For row = 0 To body.GetLength(0) - 1
+                If Not hasEligibleBlocks Then
+                    body(row, 2) = "Unavailable"
+                    body(row, 3) = "Unavailable"
+                ElseIf IsFriedmanProbability(CDbl(body(row, 3))) Then
+                    probabilityRows.Add(row + 1)
+                End If
+            Next
+            table.SetBody(body)
+            If probabilityRows.Count > 0 AndAlso probabilityRows.Count = body.GetLength(0) Then
+                table.AddPvalueToFormat(4)
+            Else
+                For Each row In probabilityRows
+                    table.AddPvalueCellToFormat(row, 4)
+                Next
+            End If
+        End Sub
+
+        Private Shared Function IsFriedmanProbability(value As Double) As Boolean
+            Return value >= 0.0R AndAlso value <= 1.0R
         End Function
 
         ''' <summary>
@@ -1842,16 +1926,26 @@ Namespace nonparametric
                 For j = i + 1 To NoGroups - 1
                     Conover(ii, 0) = varNames(i) & " vs " & varNames(j)  'contrast name
                     Conover(ii, 1) = MeanRanks(i) * NoBlocks - MeanRanks(j) * NoBlocks
-                    Conover(ii, 2) = Math.Abs(Convert.ToDouble(Conover(ii, 1))) / CompCrit
-                    Conover(ii, 3) = Global.BESHStatNG.Core.distributions.T_2T(Convert.ToDouble(Conover(ii, 2)), (NoBlocks - 1) * (NoGroups - 1))
-
-                    'MCP according the SPSS
                     SPSS(ii, 0) = Conover(ii, 0)  'contrast name
                     SPSS(ii, 1) = Conover(ii, 1)
-                    SPSS(ii, 2) = Math.Abs(Convert.ToDouble(Conover(ii, 1)) / NoBlocks) / Math.Sqrt(SE)
-                    SPSS(ii, 3) = 2.0 * (1.0 - Global.BESHStatNG.Core.distributions.PNorm(Convert.ToDouble(SPSS(ii, 2))))
-                    SPSS(ii, 3) = Convert.ToDouble(SPSS(ii, 3)) * Ncontrast 'now it is adjusted for MC
-                    If Convert.ToDouble(SPSS(ii, 3)) > 1.0 Then SPSS(ii, 3) = 1.0
+                    If useFriedmanInference AndAlso Not hasEligibleBlocks Then
+                        Conover(ii, 2) = Double.NaN
+                        Conover(ii, 3) = Double.NaN
+                        SPSS(ii, 2) = Double.NaN
+                        SPSS(ii, 3) = Double.NaN
+                    Else
+                        Conover(ii, 2) = Math.Abs(Convert.ToDouble(Conover(ii, 1))) / CompCrit
+                        Conover(ii, 3) = Global.BESHStatNG.Core.distributions.T_2T(Convert.ToDouble(Conover(ii, 2)), (NoBlocks - 1) * (NoGroups - 1))
+
+                        Dim z = Math.Abs(Convert.ToDouble(Conover(ii, 1)) / NoBlocks) / Math.Sqrt(SE)
+                        SPSS(ii, 2) = z
+                        Dim tail = 2.0R * (1.0R - Global.BESHStatNG.Core.distributions.PNorm(z))
+                        If useFriedmanInference AndAlso tail = 0.0R AndAlso NumericGuards.IsFinite(z) Then
+                            tail = 2.0R * Global.BESHStatNG.Core.distributions.PNorm(-Math.Abs(z))
+                        End If
+                        Dim adjusted = tail * Ncontrast
+                        SPSS(ii, 3) = If(adjusted > 1.0R, 1.0R, adjusted)
+                    End If
 
                     ii += 1
                 Next
@@ -1886,6 +1980,20 @@ Namespace nonparametric
         ''' </summary>
         ''' <returns>A <see cref="TestResult"/> containing T₁, T₂, and p-values.</returns>
         Public Function compute() As TestResult
+            Return ComputeStatistics(False)
+        End Function
+
+        ''' <summary>Computes Friedman inference with complete-block eligibility and upper-tail recovery.</summary>
+        Public Function ComputeFriedman() As TestResult
+            Return ComputeStatistics(True)
+        End Function
+
+        Private Function ComputeStatistics(useFriedmanInference As Boolean) As TestResult
+            Me.useFriedmanInference = useFriedmanInference
+            Me.Conover = Nothing
+            Me.SPSS = Nothing
+            Me.pMCP = Nothing
+            Me.completedFApproximation = Nothing
             Me.computedSumRanks = Nothing
             Me.computedNemenyiNames = Nothing
             Me.computedHasTies = Nothing
@@ -1895,6 +2003,7 @@ Namespace nonparametric
             Dim MrankSUM As Double, SumRanksSQ As Double
             Dim ranksAvailable As Boolean = NoBlocks > 0 AndAlso NoGroups > 0
             Dim hasTies As Boolean = False, noDiscrimination As Boolean = True
+            Dim sameRankProfiles As Boolean = True
 
             ' Step 1: Rank treatments within each block
             Dim ranks = New Double(NoBlocks - 1, NoGroups - 1) {}
@@ -1909,6 +2018,7 @@ Namespace nonparametric
                 For j = 0 To NoGroups - 1
                     If Not distinctRanks.Add(ranked(j)) Then hasTies = True
                     If ranked(j) <> ranked(0) Then noDiscrimination = False
+                    If i > 0 AndAlso ranked(j) <> ranks(0, j) Then sameRankProfiles = False
                     ranks(i, j) = ranked(j)
                     SumRanksSQ += ranked(j) ^ 2
                 Next
@@ -1928,12 +2038,21 @@ Namespace nonparametric
             'compute test statistics
             Dim TiesC As Double = (NoBlocks * NoGroups * (NoGroups + 1) ^ 2) / 4.0
             Dim T1 As Double = (NoBlocks * (NoGroups - 1) * (MrankSUM - TiesC)) / (SumRanksSQ - TiesC)
-            Dim T2 As Double = If(NoBlocks = T1, 10 ^ 30, ((NoBlocks - 1) * T1) / (NoBlocks * (NoGroups - 1) - T1))
 
-            Me.FriedmanResult.TestStatistics1 = T1
-            Me.FriedmanResult.TestStatistics2 = T2
-            Me.FriedmanResult.Pvalue = 1.0 - Global.BESHStatNG.Core.distributions.ChiSquareCDF(T1, (NoGroups - 1))
-            Me.FriedmanResult.Pvalue2 = Global.BESHStatNG.Core.distributions.F_RT(T2, NoGroups - 1, (NoBlocks - 1) * (NoGroups - 1))
+            hasEligibleBlocks = ranksAvailable AndAlso NoBlocks >= 2 AndAlso NoGroups >= 2
+            Me.FriedmanResult.TestStatistics1 = If(useFriedmanInference AndAlso Not hasEligibleBlocks, Double.NaN, T1)
+            Me.FriedmanResult.Pvalue = If(useFriedmanInference AndAlso Not hasEligibleBlocks, Double.NaN,
+                1.0R - Global.BESHStatNG.Core.distributions.ChiSquareCDF(T1, NoGroups - 1))
+            If useFriedmanInference AndAlso hasEligibleBlocks AndAlso Me.FriedmanResult.Pvalue = 0.0R AndAlso
+                NumericGuards.IsFinite(T1) AndAlso T1 > 0.0R Then
+                Dim tail = Global.BESHStatNG.Core.StatisticalSpecialFunctions.UpperIncompleteGamma((NoGroups - 1) / 2.0R, T1 / 2.0R)
+                If IsFriedmanProbability(tail) AndAlso tail > 0.0R Then Me.FriedmanResult.Pvalue = tail
+            End If
+
+            completedFApproximation = ComputeFApproximation(T1, ranks, ranksAvailable, noDiscrimination, sameRankProfiles)
+            FriedmanResult.TestStatistics2 = If(completedFApproximation.Status = FApproximationStatus.Limit,
+                Double.PositiveInfinity, completedFApproximation.Statistic.GetValueOrDefault(Double.NaN))
+            FriedmanResult.Pvalue2 = completedFApproximation.UpperTailProbability.GetValueOrDefault(Double.NaN)
 
             If ranksAvailable Then
                 Me.computedSumRanks = CType(rankSums.Clone(), Double())
@@ -1947,6 +2066,71 @@ Namespace nonparametric
             Return Me.FriedmanResult
 
         End Function
+
+        Private Function ComputeFApproximation(q As Double, ranks As Double(,), ranksAvailable As Boolean,
+                                               noDiscrimination As Boolean, sameRankProfiles As Boolean) As FApproximationResult
+            If NoBlocks < 2 OrElse NoGroups < 2 Then
+                Return New FApproximationResult(FApproximationStatus.Unavailable, Nothing, Nothing, Nothing, Nothing,
+                    "The F approximation requires at least two blocks and two treatments.")
+            End If
+
+            Dim numeratorDf As Double = NoGroups - 1
+            Dim denominatorDf As Double = (NoBlocks - 1) * numeratorDf
+            If Not ranksAvailable Then
+                Return New FApproximationResult(FApproximationStatus.Unavailable, Nothing, Nothing, numeratorDf,
+                    denominatorDf, "The F approximation requires finite data.")
+            End If
+            If noDiscrimination Then
+                Return New FApproximationResult(FApproximationStatus.Unavailable, Nothing, Nothing, numeratorDf,
+                    denominatorDf, "All blocks are tied. There is no information for the F approximation.")
+            End If
+            If Not NumericGuards.IsFinite(q) OrElse q < 0.0 Then
+                Return New FApproximationResult(FApproximationStatus.Unavailable, Nothing, Nothing, numeratorDf,
+                    denominatorDf, "The Friedman statistic is outside the domain of the F approximation.")
+            End If
+            If sameRankProfiles Then
+                Return New FApproximationResult(FApproximationStatus.Limit, Nothing, 0.0, numeratorDf, denominatorDf)
+            End If
+
+            Dim maximumQ = NoBlocks * numeratorDf
+            Dim denominator = maximumQ - q
+            Dim statisticQ = q
+            If denominator <= 0.0 Then
+                ' Q rounded to or above its maximum, but the rank profiles differ.
+                ' Direct residual and total rank sums of squares avoid subtraction at this boundary.
+                Dim residualSquares = 0.0
+                Dim residualCompensation = 0.0
+                Dim totalSquares = 0.0
+                Dim totalCompensation = 0.0
+                Dim rankCenter = (CDbl(NoGroups) + 1.0) / 2.0
+                For i = 0 To NoBlocks - 1
+                    For j = 0 To NoGroups - 1
+                        Dim residual = ranks(i, j) - MeanRanks(j)
+                        Dim centered = ranks(i, j) - rankCenter
+                        AddRankSquare(residual, residualSquares, residualCompensation)
+                        AddRankSquare(centered, totalSquares, totalCompensation)
+                    Next
+                Next
+                denominator = maximumQ * (residualSquares / totalSquares)
+                statisticQ = maximumQ - denominator
+            End If
+
+            Dim statistic = (NoBlocks - 1) * statisticQ / denominator
+            Dim probability = Global.BESHStatNG.Core.distributions.F_RT(statistic, numeratorDf, denominatorDf)
+            If denominator <= 0.0 OrElse Not NumericGuards.IsFinite(statistic) OrElse
+                Not NumericGuards.IsFinite(probability) OrElse probability < 0.0 OrElse probability > 1.0 Then
+                Return New FApproximationResult(FApproximationStatus.Unavailable, Nothing, Nothing, numeratorDf,
+                    denominatorDf, "The F approximation could not be calculated as a finite result.")
+            End If
+            Return New FApproximationResult(FApproximationStatus.Finite, statistic, probability, numeratorDf, denominatorDf)
+        End Function
+
+        Private Shared Sub AddRankSquare(value As Double, ByRef sum As Double, ByRef compensation As Double)
+            Dim adjusted = value * value - compensation
+            Dim updated = sum + adjusted
+            compensation = (updated - sum) - adjusted
+            sum = updated
+        End Sub
 
     End Class
 

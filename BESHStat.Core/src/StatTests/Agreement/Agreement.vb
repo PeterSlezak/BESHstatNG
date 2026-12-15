@@ -979,7 +979,7 @@ Namespace Agreement
 
                 Dim vars(k - 1) As String
                 Dim anova = New Global.BESHStatNG.Core.parametric.OneWayRmANOVA(x, vars)
-                Dim atab = anova.compute()
+                Dim atab = anova.ComputeUnreplicatedMeanSquares()
 
                 ' OneWayRmANOVA table:
                 ' 0 = Between groups (columns/raters): SS, df, MS, F, p
@@ -1064,7 +1064,7 @@ Namespace Agreement
 
                 Dim vars(k - 1) As String
                 Dim anova = New Global.BESHStatNG.Core.parametric.OneWayRmANOVA(x, vars)
-                Dim atab = anova.compute()
+                Dim atab = anova.ComputeUnreplicatedMeanSquares()
 
                 ' OneWayRmANOVA table layout in your code:
                 ' 0 = Between groups (columns/raters): SS, df, MS, F, p
@@ -1156,7 +1156,7 @@ Namespace Agreement
 
                 Dim vars(k - 1) As String
                 Dim anova = New Global.BESHStatNG.Core.parametric.OneWayRmANOVA(x, vars)
-                Dim atab = anova.compute()
+                Dim atab = anova.ComputeUnreplicatedMeanSquares()
 
                 ' OneWayRmANOVA table layout in your code:
                 ' 0 = Between groups (columns/raters): SS, df, MS, F, p
@@ -1243,7 +1243,7 @@ Namespace Agreement
 
                 Dim vars(k - 1) As String
                 Dim anova = New Global.BESHStatNG.Core.parametric.OneWayRmANOVA(x, vars)
-                Dim atab = anova.compute()
+                Dim atab = anova.ComputeUnreplicatedMeanSquares()
 
                 ' OneWayRmANOVA layout:
                 ' 0 = Between groups (columns/raters): SS, df, MS, F, p
@@ -1460,7 +1460,7 @@ Namespace Agreement
                 ' Two-way ANOVA without replication (same as ICC(2,·)/ICC(3,·) in this class)
                 Dim vars(k - 1) As String
                 Dim anova = New Global.BESHStatNG.Core.parametric.OneWayRmANOVA(x, vars)
-                Dim atab = anova.compute()
+                Dim atab = anova.ComputeUnreplicatedMeanSquares()
 
                 Dim MSC As Double = Convert.ToDouble(atab(0, 2)) ' columns (raters)
                 Dim MSR As Double = Convert.ToDouble(atab(1, 2)) ' rows (targets)

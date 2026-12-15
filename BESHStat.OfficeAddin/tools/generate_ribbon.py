@@ -17,7 +17,9 @@ SUPPORTED = {'anova.oneway': 'BeshAnova', 'nonparametric.kruskal-wallis': 'BeshK
              'assumptions.homogeneity-of-variance': 'BeshHomogeneity', 'assumptions.symmetry': 'BeshSymmetry',
              'parametric.paired-t-test': 'BeshPairedTTest',
              'nonparametric.spearman-rank-correlation': 'BeshSpearman',
-             'nonparametric.wilcoxon-signed-rank': 'BeshWilcoxon'}
+             'nonparametric.wilcoxon-signed-rank': 'BeshWilcoxon',
+             'anova.oneway-repeated-measures': 'BeshRepeatedMeasures',
+             'nonparametric.friedman': 'BeshFriedman'}
 UTILITIES = {'About': ('about', 'BeshAbout'), 'Help': ('help', 'BeshHelp'), 'Settings': ('options', 'BeshSettings'),
              'ShowLog': ('diagnostics', 'BeshLog'), 'ExportChart': ('export', 'BeshUnavailable')}
 

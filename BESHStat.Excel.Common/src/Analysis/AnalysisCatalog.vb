@@ -236,10 +236,24 @@ Imports System.Collections.Generic
                     GetType(WilcoxonSignedRankAnalysisOptions), Function() CType(New WilcoxonSignedRankAnalysisOptions(), SpreadsheetAnalysisOptions),
                     AnalysisOutputKinds.Tables Or AnalysisOutputKinds.TypedDetail,
                     AnalysisAvailability.ImplementedInCommon, AnalysisExecutionCost.Moderate, Array.Empty(Of String)(),
-                    SpreadsheetAnalysisKind.WilcoxonSignedRank)
+                    SpreadsheetAnalysisKind.WilcoxonSignedRank),
+                BlockedDescriptor(AnalysisIds.RepeatedMeasuresAnova, SpreadsheetAnalysisKind.RepeatedMeasuresAnova,
+                    GetType(RepeatedMeasuresAnovaAnalysisOptions), Function() New RepeatedMeasuresAnovaAnalysisOptions()),
+                BlockedDescriptor(AnalysisIds.Friedman, SpreadsheetAnalysisKind.Friedman,
+                    GetType(FriedmanAnalysisOptions), Function() New FriedmanAnalysisOptions(0.05R, True, True, False, False, False))
             }
             ValidateDescriptors(entries)
             Return Array.AsReadOnly(entries)
+        End Function
+
+        Private Shared Function BlockedDescriptor(id As String, kind As SpreadsheetAnalysisKind, optionsType As Type,
+                                                  createOptions As Func(Of SpreadsheetAnalysisOptions)) As IAnalysisDescriptor
+            Dim method = GeneratedMethodMetadata.GetByAnalysisId(id)
+            Return New AnalysisDescriptor(id, method.DisplayName, method.Category, method.Description, method.HelpUrl,
+                1, "blocked-subject.wide.v1", id & ".options.v1",
+                New Type() {GetType(SpreadsheetRangeData), GetType(BlockedSubjectPreparation)}, optionsType, createOptions,
+                AnalysisOutputKinds.Tables Or AnalysisOutputKinds.TypedDetail Or AnalysisOutputKinds.ChartDocument,
+                AnalysisAvailability.ImplementedInCommon, AnalysisExecutionCost.Moderate, Array.Empty(Of String)(), kind)
         End Function
 
         Private Shared Function BuildIds(entries As IEnumerable(Of IAnalysisDescriptor)) As Dictionary(Of String, IAnalysisDescriptor)

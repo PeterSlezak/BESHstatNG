@@ -203,7 +203,15 @@ Imports System.Threading
                 New TypedAnalysisHandler(Of SpreadsheetPairedRangeInput, WilcoxonSignedRankAnalysisOptions, WilcoxonSignedRankAnalysisResult)(
                     AnalysisIds.WilcoxonSignedRank, Function(input, options, cancellation) WilcoxonSignedRankApplicationService.Run(input, options, cancellation), AddressOf WrapWilcoxon),
                 New TypedAnalysisHandler(Of SpreadsheetPairedNumericInput, WilcoxonSignedRankAnalysisOptions, WilcoxonSignedRankAnalysisResult)(
-                    AnalysisIds.WilcoxonSignedRank, Function(input, options, cancellation) WilcoxonSignedRankApplicationService.Run(input, options, cancellation), AddressOf WrapWilcoxon)
+                    AnalysisIds.WilcoxonSignedRank, Function(input, options, cancellation) WilcoxonSignedRankApplicationService.Run(input, options, cancellation), AddressOf WrapWilcoxon),
+                New TypedAnalysisHandler(Of SpreadsheetRangeData, RepeatedMeasuresAnovaAnalysisOptions, RepeatedMeasuresAnovaAnalysisResult)(
+                    AnalysisIds.RepeatedMeasuresAnova, Function(input, options, cancellation) RepeatedMeasuresAnovaApplicationService.Run(PrepareBlocks(input, cancellation), options, cancellation), AddressOf WrapRepeatedMeasures),
+                New TypedAnalysisHandler(Of BlockedSubjectPreparation, RepeatedMeasuresAnovaAnalysisOptions, RepeatedMeasuresAnovaAnalysisResult)(
+                    AnalysisIds.RepeatedMeasuresAnova, AddressOf RepeatedMeasuresAnovaApplicationService.Run, AddressOf WrapRepeatedMeasures),
+                New TypedAnalysisHandler(Of SpreadsheetRangeData, FriedmanAnalysisOptions, FriedmanAnalysisResult)(
+                    AnalysisIds.Friedman, Function(input, options, cancellation) RunRegisteredFriedman(PrepareBlocks(input, cancellation), options, cancellation), AddressOf WrapFriedman),
+                New TypedAnalysisHandler(Of BlockedSubjectPreparation, FriedmanAnalysisOptions, FriedmanAnalysisResult)(
+                    AnalysisIds.Friedman, AddressOf RunRegisteredFriedman, AddressOf WrapFriedman)
             }
             ValidateRegistrations(AnalysisCatalog.All, handlers)
             Return Array.AsReadOnly(handlers)
@@ -294,6 +302,36 @@ Imports System.Threading
         Private Shared Function WrapWilcoxon(detail As WilcoxonSignedRankAnalysisResult) As SpreadsheetAnalysisResult
             Return New SpreadsheetAnalysisResult(SpreadsheetAnalysisKind.WilcoxonSignedRank, detail.Tables.Select(Function(t) t.Model).ToList(),
                 New Dictionary(Of String, Double)(StringComparer.Ordinal), detail, detail.Warnings)
+        End Function
+
+        Private Shared Function PrepareBlocks(input As SpreadsheetRangeData, cancellation As Threading.CancellationToken) As BlockedSubjectPreparation
+            Dim first = input.Rows?.FirstOrDefault()
+            Dim header = If(first IsNot Nothing AndAlso first.Count > 0 AndAlso
+                first.All(Function(cell) cell IsNot Nothing AndAlso cell.Kind = SpreadsheetCellKind.Text AndAlso
+                    Not String.IsNullOrWhiteSpace(cell.TextValue)), SpreadsheetHeaderMode.Required, SpreadsheetHeaderMode.None)
+            Dim parsed = BlockedSubjectInputAdapter.PrepareWide(input,
+                New SpreadsheetBlockParseOptions With {.MinimumTreatments = 2, .Header = header},
+                New BlockedSubjectOptions(BlockedSubjectMissingPolicy.SkipIncompleteBlocks), cancellation:=cancellation)
+            If Not parsed.Success Then Throw New ArgumentException(String.Join(" ", parsed.Validation.Issues.Select(Function(issue) issue.Message)))
+            Return parsed.Data
+        End Function
+
+        Private Shared Function WrapRepeatedMeasures(detail As RepeatedMeasuresAnovaAnalysisResult) As SpreadsheetAnalysisResult
+            Return New SpreadsheetAnalysisResult(SpreadsheetAnalysisKind.RepeatedMeasuresAnova,
+                detail.Tables.Select(Function(table) table.Model).ToList(),
+                New Dictionary(Of String, Double)(StringComparer.Ordinal), detail, detail.Warnings)
+        End Function
+
+        Private Shared Function WrapFriedman(detail As FriedmanAnalysisResult) As SpreadsheetAnalysisResult
+            Return New SpreadsheetAnalysisResult(SpreadsheetAnalysisKind.Friedman,
+                detail.Tables.Select(Function(table) table.Model).ToList(),
+                New Dictionary(Of String, Double)(StringComparer.Ordinal), detail, detail.Warnings)
+        End Function
+
+        Private Shared Function RunRegisteredFriedman(input As BlockedSubjectPreparation, options As FriedmanAnalysisOptions,
+                                                      cancellation As CancellationToken) As FriedmanAnalysisResult
+            Dim selected = If(options, DirectCast(AnalysisCatalog.GetById(AnalysisIds.Friedman).CreateDefaultOptions(), FriedmanAnalysisOptions))
+            Return FriedmanApplicationService.Run(input, selected, cancellation)
         End Function
 
         Private Shared Function WrapAssumption(detail As AssumptionAnalysisResult, kind As SpreadsheetAnalysisKind) As SpreadsheetAnalysisResult

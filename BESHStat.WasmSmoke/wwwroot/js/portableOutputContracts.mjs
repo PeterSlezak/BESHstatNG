@@ -1,11 +1,12 @@
 // Opt-in data reader. This module does not register commands or load a host/runtime.
 // Passive ESM imports share the existing statistical decoders. Their reverse
 // imports use function bindings only; no decoder runs during module loading.
-import { readBox, readCochranPlot, readGrubbs, readKolmogorovSmirnovPlot, readPairedDifferences, readSymmetryPlot } from './portableStatisticalContracts.mjs';
+import { readBox, readCochranPlot, readFriedmanPlot, readGrubbs, readKolmogorovSmirnovPlot, readPairedDifferences, readSymmetryPlot } from './portableStatisticalContracts.mjs';
 import { validateOutlierAnnotations } from './portableOutlierAnnotations.mjs';
 import { validatePairedTTestOutput } from './portablePairedTTest.mjs';
 import { validateSpearmanOutput } from './portableSpearman.mjs';
 import { validateWilcoxonOutput } from './portableWilcoxon.mjs';
+import { validateBlockedSubjects, validateFriedmanGeometry } from './portableBlockedSubjects.mjs';
 const limit = 8388608;
 // Raw numeric spelling belongs to its parsed container, not to the rounded Number.
 // Weak references keep ignored future metadata from becoming a retained side graph.
@@ -140,7 +141,8 @@ function checkStructure(json) {
 export function readDocument(json) {
     const root = object(json, 'beshstat.output.document', [1, 2, 3]);
     fields(root, ['artifacts']);
-    requireValue((root.version === 3) === (Object.hasOwn(root, 'outlierAnnotations') || Object.hasOwn(root, 'wilcoxon')),
+    requireValue((root.version === 3) === (Object.hasOwn(root, 'outlierAnnotations') || Object.hasOwn(root, 'wilcoxon')
+        || Object.hasOwn(root, 'blockedSubjects')),
         'The method witness requires document version three');
     requireValue(Array.isArray(root.artifacts) && root.artifacts.length <= 1024, 'Artifact limit');
     let cells = 0, metadata = 0, typedPlots = 0;
@@ -208,6 +210,12 @@ export function readDocument(json) {
                     data.cochranPlot = readCochranPlot(data.payload);
                     requireValue(data.geometryPayload === '' && data.cochranPlot.available === data.available
                         && data.cochranPlot.diagnostic === data.diagnostic, 'Inconsistent Cochran geometry state');
+                } else if (data.kind === 'friedman') {
+                    data.friedmanPlot = readFriedmanPlot(data.payload);
+                    requireValue(['plot-friedman-mean-rank', 'plot-friedman-critical-difference'].includes(id)
+                        && reference.key === id.slice(5) && data.geometryPayload === ''
+                        && raw.sources.length === 0, 'Inconsistent Friedman geometry state');
+                    validateFriedmanGeometry(data.friedmanPlot, data.available, data.diagnostic);
                 } else if (data.kind === 'symmetry') {
                     data.symmetryPlot = readSymmetryPlot(data.payload);
                     const symmetry = data.symmetryPlot;
@@ -271,6 +279,9 @@ export function readDocument(json) {
     if (spearman !== null) Object.defineProperty(artifacts, 'spearman', { value: spearman });
     const wilcoxon = validateWilcoxonOutput(artifacts, root.wilcoxon, paired !== null || spearman !== null || Object.hasOwn(root, 'outlierAnnotations'));
     if (wilcoxon !== null) Object.defineProperty(artifacts, 'wilcoxon', { value: wilcoxon });
+    const blockedSubjects = validateBlockedSubjects(artifacts, root.blockedSubjects,
+        paired !== null || spearman !== null || wilcoxon !== null || Object.hasOwn(root, 'outlierAnnotations'));
+    if (blockedSubjects !== null) Object.defineProperty(artifacts, 'blockedSubjects', { value: blockedSubjects });
     return artifacts;
 }
 

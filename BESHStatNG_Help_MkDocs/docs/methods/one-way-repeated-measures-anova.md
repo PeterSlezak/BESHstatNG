@@ -1,6 +1,6 @@
 # One-Way Repeated-Measures ANOVA
 
-The existing native preparation now consumes the shared immutable blocked-input/report boundary under review. Wide complete-case behavior, report labels/numerics/options and native rendering remain unchanged. Long typed subjects retain per-measurement physical sources through the mapping-aware Common seam. This foundation does **not** activate this method in production Office. See [blocked/subject input contract](../implementation-notes.md#blockedsubject-preparation-boundary). Current native/Office/browser execution NOT_RUN;Mac UNOBSERVED. Historical screenshots/findings below remain historical.
+One-way repeated-measures ANOVA compares condition means across complete subjects. The review candidate includes the Windows calculation and an Office workflow with separate steps to validate the input, run the analysis, inspect the result and consent to writing. See the [blocked-subject input contract](../implementation-notes.md#blockedsubject-preparation-boundary). Live Excel-DNA, Office or Excel Online in Edge, and browser WASM are NOT_RUN for this review. Mac is UNOBSERVED. The screenshots show earlier Windows output.
 
 **Includes:** RM ANOVA, Sphericity: Mauchly test (optional), Corrections: Greenhouse–Geisser, Huynh–Feldt (optional), Post-hoc: Tukey–Kramer (optional), Descriptive stats / box plot (optional).  
 **Purpose:** Compare means across repeated conditions for the same subjects, with optional sphericity diagnostics and corrections.
@@ -37,6 +37,32 @@ In the screenshots, the following file was used (columns **A–D**):
 BESHStatNG therefore uses **complete-case subjects**: any row with a missing value in any selected column is excluded from the RM-ANOVA computations (and from the RM post-hoc tests).
 
 For this dataset, that leaves **6 complete subjects** (matching the screenshots).
+
+### Worked complete-subject example
+
+Download the [shared CSV](../assets/data/blocked-measures/worked-blocks.csv), [Python/SciPy script](../assets/data/blocked-measures/reproduce.py), and [base R script](../assets/data/blocked-measures/reproduce.R) to one folder. Run the scripts with Python or Rscript. Both calculate the ANOVA from the admitted values and use alpha .05 for the post hoc confidence intervals.
+
+On the **visits** example, select **Baseline**, **Week 4** and **Week 8** in that order. In the unchanged CSV these are C1:E9. The scenario and subject ID columns identify the example and its rows. Leave them outside the measurement selection. S03 and S06 are incomplete, so the complete subjects are S01, S02, S04, S05, S07 and S08 in physical rows 2, 3, 5, 6, 8 and 9. The [Friedman worked example](friedman-test.md#worked-complete-block-example) uses those same rows.
+
+| Independent reference | Value |
+|---|---:|
+| Condition, subject and residual SS | 27.44444, 40.27778, 41.22222 |
+| Condition, subject and residual df | 2, 5, 10 |
+| Condition F and uncorrected p | 3.328841, .07796994 |
+| Mauchly W and p | .8850851, .7833757 |
+| GG epsilon, corrected df and p | .8969295, (1.793859, 8.969295), .08624210 |
+| Raw HF epsilon, applied epsilon and corrected p | 1.366620, 1, .07796994 |
+| Baseline − Week 4, paired-difference Tukey p and 95% interval | .1235301, [−5.439262, .772595] |
+| Baseline − Week 4, pooled-error Tukey p and 95% interval | .1649196, [−5.546704, .880038] |
+
+| Additional scenario | Expected result |
+|---|---|
+| **spherical** | F=5, df=(2, 10), raw HF=5/3 and applied HF=1. The corrected p=.03125 exceeds alpha .02. Using the uncapped HF value would give p≈.01013539. |
+| **rm-tail** | F≈17702.374663 with df=(2, 46). GG and HF probabilities are approximately 1.90320373445×10⁻⁶⁰ and 4.77267225691×10⁻⁶⁵, respectively. |
+| **two-treatments** | Select only **Baseline** and **Week 4**. F=4 equals the squared paired t statistic. The uncorrected, GG and HF probabilities all equal approximately .2951672353008665. Sphericity is automatic. |
+| **additive** | Condition, subject, residual and total SS are 800, 15, 0 and 815. Residual MS is zero and F-based inference is unavailable. |
+| **mixed-tukey** | Baseline − Week 4 is −1 for every subject. The paired-difference table keeps the mean difference of −1 and leaves its statistic, p-value and confidence limits unavailable. The pooled-error comparison is estimable. |
+| **one-after-deletion** | S02 survives. The selected values and descriptions remain available. RM inference requires at least two complete subjects. |
 
 ---
 
@@ -87,13 +113,17 @@ The first row may contain column labels (A, B, C, D). BESHStatNG uses the column
 
 ### Options
 - **Full Descriptive Statistics**: adds a descriptive statistics table and Shapiro–Wilk test per column.
-- **Box and Whiskers Plot**: adds a box plot chart of the conditions.
+- **Box and Whiskers Plot**: adds a box plot of the admitted measurements for each condition.
 - **Sphericity**
   - **Mauchly’s Test of Sphericity**
   - **Greenhouse–Geisser Correction**
   - **Huynh–Feldt Correction**
 - **Multiple Comparisons**
-  - **Tukey**: produces one or both Tukey–Kramer RM post-hoc tables.
+  - **Tukey**: requests both repeated-measures Tukey–Kramer tables, the paired-difference and pooled-error analyses.
+
+The Windows dialog initially selects all six options. GG and HF can be requested independently of Mauchly's test. The dialog uses the global alpha setting and initially selects a new worksheet. The worksheet functions [BESH.PAR.RMANOVA1 and BESH.PAR.RMANOVA1_MCP](../udf/parametric.md#beshparrmanova1) use worksheet-array inputs and their documented correction, complete-case and alpha rules.
+
+The Office editor uses the same six initial selections. Select the worksheet rectangle and its header setting, then validate the range. Run the analysis and inspect the admitted-subject count, tables and any selected box plot. Choose the output sheet and confirm **Write results**. A change to the selection, header setting, method, options or alpha requires a fresh inspection before writing. Office writes to the current or a new worksheet and places optional plots as worksheet images. The Windows dialog also offers a new workbook.
 
 ### Output destination
 - Output range (current sheet)
@@ -183,7 +213,7 @@ $$
 F_{\text{Subj}} = \frac{MS_{\text{Subj}}}{MS_{\text{Error}}}
 $$
 
-p-values are computed from the right tail of the F distribution using the corresponding numerator/denominator df.
+p-values are computed from the right tail of the F distribution using the corresponding numerator and denominator df. F-based inference requires at least two complete subjects and a finite positive residual mean square. With zero or undefined residual variance, meaningful sums of squares, degrees of freedom and mean squares remain visible, and the affected F statistics and probabilities are unavailable.
 
 ---
 
@@ -191,7 +221,7 @@ p-values are computed from the right tail of the F distribution using the corres
 
 ### A) Mauchly’s test of sphericity
 
-BESHStatNG computes a (double-centered) covariance matrix, obtains its eigenvalues \(\lambda_1,\dots,\lambda_{k-1}\), then forms:
+For \(k\ge3\), form the covariance of orthonormal subject contrasts with eigenvalues \(\lambda_1,\dots,\lambda_{k-1}\). The statistic \(W\) is:
 
 $$
 W = \frac{\prod_{r=1}^{k-1}\lambda_r}{\left(\frac{1}{k-1}\sum_{r=1}^{k-1}\lambda_r\right)^{k-1}}
@@ -200,7 +230,7 @@ $$
 A small-sample correction factor:
 
 $$
-c = \frac{2(k-1)^2 + k + 2}{6(k-1)(N-1)}
+c = \frac{2q^2 + q + 2}{6q(N-1)},\qquad q=k-1
 $$
 
 Chi-square statistic:
@@ -212,10 +242,10 @@ $$
 with degrees of freedom:
 
 $$
-df_{\chi^2} = \frac{k(k-1)}{2}
+df_{\chi^2} = \frac{q(q+1)}{2}-1
 $$
 
-A small p-value indicates **violation of sphericity**.
+A small p-value is evidence against sphericity. For three conditions the Gaussian contrast-space calibration uses the small-\(W\) probability. For more than three conditions, the supported Windows route uses the R 4.5.1 second-order approximation when the contrast covariance is estimable. Two conditions give a single contrast, so sphericity is automatic. The embedded output labels Mauchly’s test inapplicable and omits its p-value. The standalone worksheet function still requires at least three conditions.
 
 ### B) Greenhouse–Geisser (GG) epsilon and corrected p-value
 
@@ -242,7 +272,7 @@ $$
 
 ### C) Huynh–Feldt (HF) epsilon and corrected p-value
 
-BESHStatNG uses \(\varepsilon_{GG}\) to compute:
+The raw Huynh–Feldt estimate uses \(\varepsilon_{GG}\):
 
 $$
 \varepsilon_{HF}
@@ -250,11 +280,11 @@ $$
 \frac{N(k-1)\varepsilon_{GG} - 2}{(k-1)\left(N - 1 - (k-1)\varepsilon_{GG}\right)}
 $$
 
-Then:
+The report distinguishes the raw HF estimate from the factor applied to the two degrees of freedom. When the estimate is defined and positive, the applied factor is capped at one:
 
 $$
-df_{\text{Cond}}^{*} = \varepsilon_{HF}\,df_{\text{Cond}},\quad
-df_{\text{Error}}^{*} = \varepsilon_{HF}\,df_{\text{Error}}
+df_{\text{Cond}}^{*} = \min(1,\varepsilon_{HF})\,df_{\text{Cond}},\quad
+df_{\text{Error}}^{*} = \min(1,\varepsilon_{HF})\,df_{\text{Error}}
 $$
 
 and
@@ -262,6 +292,8 @@ and
 $$
 p_{HF} = P\!\left(F_{df_{\text{Cond}}^{*},\,df_{\text{Error}}^{*}} \ge F_{\text{Cond}}\right)
 $$
+
+Both corrections evaluate the upper tail directly with their fractional degrees of freedom, retaining representable positive probabilities in extreme cases. With two treatments, requested corrections use an effective factor of one when the ordinary F test is defined. The raw HF estimate can still be undefined, as in the two-subject example. In designs with more than two treatments, an undefined estimate leaves its corrected inference unavailable.
 
 ---
 
@@ -333,6 +365,10 @@ $$
 $$
 
 This corresponds to the table labeled **“assuming sphericity (using single pooled variance - residual/error MS from the ANOVA table)”**.
+
+An undefined or zero standard error leaves that comparison’s statistic, p-value and confidence limits unavailable. The report retains the signed mean difference when it is estimable. Other comparisons with valid standard errors remain available.
+
+The existing studentized-range quantile method is retained. For the verified four-treatment case at df=4 and alpha=.01, five confidence-interval endpoints from R’s `qtukey` differed from SciPy’s by up to about .000064. Compare endpoints using the same quantile convention when reproducing a report at low degrees of freedom.
 
 ---
 

@@ -1,0 +1,16 @@
+@implements IAnalysisOptionEditor<RepeatedMeasuresAnovaOptionDraft>
+@inject OfficeStrings Text
+<fieldset>
+    <legend>@Text["RepeatedMeasuresAnova"]</legend>
+    <BooleanOption Id="rm-mauchly" Label="@Text["RepeatedMauchly"]" @bind-Value="Draft.Mauchly" />
+    <BooleanOption Id="rm-greenhouse-geisser" Label="@Text["RepeatedGreenhouseGeisser"]" @bind-Value="Draft.GreenhouseGeisser" />
+    <BooleanOption Id="rm-huynh-feldt" Label="@Text["RepeatedHuynhFeldt"]" @bind-Value="Draft.HuynhFeldt" />
+    <BooleanOption Id="rm-tukey" Label="@Text["RepeatedTukey"]" @bind-Value="Draft.Tukey" />
+    <BooleanOption Id="rm-descriptives" Label="@Text["NormalityDescriptives"]" @bind-Value="Draft.IncludeDescriptive" />
+    <BooleanOption Id="rm-box" Label="@Text["BlockedTreatmentBox"]" @bind-Value="Draft.IncludeBoxPlot" />
+    <BlockedSubjectAlpha Draft="Draft" />
+</fieldset>
+
+@code {
+    [Parameter, EditorRequired] public RepeatedMeasuresAnovaOptionDraft Draft { get; set; } = default!;
+}

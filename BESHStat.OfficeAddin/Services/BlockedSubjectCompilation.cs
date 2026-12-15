@@ -6,6 +6,11 @@ namespace BESHStat.OfficeAddin.Services;
 /// This does not register a statistical method, create a write plan or acquire another range.</summary>
 public static class BlockedSubjectCompilation
 {
+    public static SpreadsheetTypedParseResult<BlockedSubjectPreparation> CompileWide(
+        SpreadsheetRangeData source, SpreadsheetHeaderMode header, BlockedSubjectOptions policy,
+        UnexpectedNumericCellPolicy unexpectedCells, CancellationToken cancellation = default) =>
+        BlockedSubjectInputAdapter.PrepareWide(source, new() { Header = header }, policy, unexpectedCells, cancellation);
+
     public static SpreadsheetTypedParseResult<BlockedSubjectPreparation> Compile(
         WorksheetColumnCatalog source, SpecificationDraft draft, BlockedSubjectOptions policy,
         IReadOnlyList<SpreadsheetCategoryValue>? subjectOrder = null,

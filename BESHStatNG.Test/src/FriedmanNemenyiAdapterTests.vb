@@ -94,7 +94,12 @@ Public Class FriedmanNemenyiAdapterTests
         sequence.writeToSheet(writer, True)
         Assert.AreEqual(5, writer.Blocks.Count)
         Assert.AreEqual("Friedman Test", writer.Blocks(0).Model.Values(0, 0))
-        Assert.AreEqual("#N/A", writer.Blocks(0).Model.Values(5, 1))
+        Assert.AreEqual("Unavailable", writer.Blocks(0).Model.Values(3, 1))
+        Assert.AreEqual("Unavailable", writer.Blocks(0).Model.Values(4, 1))
+        Assert.AreEqual("Unavailable", writer.Blocks(0).Model.Values(5, 1))
+        Assert.AreEqual("Unavailable", writer.Blocks(0).Model.Values(6, 1))
+        Assert.AreEqual(0, writer.Styles(0).PvalueCells.Count)
+        Assert.AreEqual(3.0, CDbl(writer.Blocks(1).Model.Values(3, 2)))
         Assert.AreEqual(2, writer.Blocks(4).Model.ColumnCount)
     End Sub
 

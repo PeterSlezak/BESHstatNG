@@ -53,6 +53,8 @@ public sealed class OfficeStrings : IDisposable
         AnalysisIds.PairedTTest => this["PairedTTest"],
         AnalysisIds.SpearmanRankCorrelation => this["SpearmanRankCorrelation"],
         AnalysisIds.WilcoxonSignedRank => this["WilcoxonSignedRankTest"],
+        AnalysisIds.RepeatedMeasuresAnova => this["RepeatedMeasuresAnova"],
+        AnalysisIds.Friedman => this["FriedmanTest"],
         _ => displayName
     };
     public string UnexpectedCellPolicyLabel(UnexpectedNumericCellPolicy policy) => this[policy switch {
@@ -80,6 +82,7 @@ public sealed class OfficeStrings : IDisposable
         "input.validation-failed" => "ValidationFailed",
         "input.paired-alignment" => "PairedAlignment",
         "input.paired-shape" => "PairedShape",
+        "input.blocked-headers" => "BlockedHeaders",
         "input.time-budget" => "Timeout",
         "output.writing" => "Writing",
         "output.cancellation-requested" => "CancelRequested",

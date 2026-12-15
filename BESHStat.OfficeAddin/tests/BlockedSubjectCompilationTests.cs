@@ -7,6 +7,78 @@ namespace BESHStat.OfficeAddin.Tests;
 [TestClass]
 public sealed class BlockedSubjectCompilationTests
 {
+    [TestMethod]
+    public void RepeatedAnovaAndFriedmanConsumeTheSameCaptureAndKeepTheirOwnOptions()
+    {
+        var source = SpecificationBuilderTests.Source(
+            ["Baseline", "Week 4", "Week 8"],
+            [2, 5, 4], [7, 10, 5], [9, null, 8], [4, 3, 7],
+            [5, 9, 10], [null, 3, 9], [2, 7, 9], [6, 6, 8]);
+        var parsed = BlockedSubjectCompilation.CompileWide(source, SpreadsheetHeaderMode.Required,
+            new(BlockedSubjectMissingPolicy.SkipIncompleteBlocks, 2, 3), UnexpectedNumericCellPolicy.Error);
+        Assert.IsTrue(parsed.Success);
+        var prepared = parsed.Data;
+        var admittedRows = prepared.IncludedSubjects.Select(index => prepared.Cell(index, 0).Response.WorksheetRow);
+        CollectionAssert.AreEqual(new[] { 4, 5, 7, 8, 10, 11 }, admittedRows.ToArray());
+        CollectionAssert.AreEqual(new double[] { 2, 5, 4, 7, 10, 5, 4, 3, 7, 5, 9, 10, 2, 7, 9, 6, 6, 8 },
+            prepared.CompleteMatrix().Cast<double>().ToArray());
+        var rm = RepeatedMeasuresAnovaApplicationService.Run(prepared,
+            new(alpha: .1, mauchly: false, greenhouseGeisser: false, huynhFeldt: false,
+                tukey: false, includeDescriptive: false, includeBoxPlot: false));
+        var friedman = FriedmanApplicationService.Run(prepared,
+            new(alpha: .05, includeDescriptive: false, includeBoxPlot: true, criticalDifference: false, meanRank: true));
+        Assert.AreSame(prepared, rm.Input);
+        Assert.AreSame(prepared, friedman.Input);
+        Assert.AreEqual(.1, rm.Options.Alpha);
+        Assert.AreEqual(.05, friedman.Options.Alpha);
+        Assert.IsTrue(rm.Availability.Omnibus);
+        Assert.IsNull(rm.Availability.GreenhouseGeisser);
+        Assert.AreEqual(0, rm.Plots.Count);
+        Assert.IsNotNull(friedman.BoxPlot);
+        Assert.AreEqual(1, friedman.RankScenes.Count);
+        Assert.AreEqual(3.739130434782609, friedman.ChiSquare.GetValueOrDefault(), 1e-12);
+        Assert.AreEqual(2.263157894736842, friedman.FApproximation.Statistic.GetValueOrDefault(), 1e-12);
+        Assert.AreEqual(.15460466513241863, friedman.FApproximation.UpperTailProbability.GetValueOrDefault(), 1e-12);
+    }
+
+    [TestMethod]
+    public void WideCompilationKeepsTheSameCompleteRowsAndPhysicalVisits()
+    {
+        var source = SpecificationBuilderTests.Source(
+            ["Baseline", "Návšteva", "Follow-up"],
+            [-0.0, 7, 9], [null, 8, 10], [3, "8", 11],
+            [4, 9, SpreadsheetCellValue.ErrorCell("#N/A", "native-42")], [5, 10, 12]);
+        var options = new BlockedSubjectOptions(BlockedSubjectMissingPolicy.SkipIncompleteBlocks, 2, 3);
+        var parsed = BlockedSubjectCompilation.CompileWide(source, SpreadsheetHeaderMode.Required, options,
+            UnexpectedNumericCellPolicy.Warn);
+        Assert.IsTrue(parsed.Success, string.Join("\n", parsed.Validation.Issues.Select(issue => issue.Message)));
+        var prepared = parsed.Data;
+        CollectionAssert.AreEqual(new[] { "Baseline", "Návšteva", "Follow-up" }, prepared.TreatmentNames.ToArray());
+        CollectionAssert.AreEqual(new[] { 0, 4 }, prepared.IncludedSubjects.ToArray());
+        CollectionAssert.AreEqual(new[] { 1, 2, 3 }, prepared.ExcludedSubjects.ToArray());
+        CollectionAssert.AreEqual(new[] { -0.0, 7, 9, 5, 10, 12 }, prepared.CompleteMatrix().Cast<double>().ToArray());
+        Assert.AreEqual(long.MinValue, BitConverter.DoubleToInt64Bits(prepared.Cell(0, 0).Response.Value));
+        Assert.AreEqual(4, prepared.Cell(0, 0).Response.WorksheetRow);
+        Assert.AreEqual(8, prepared.Cell(4, 2).Response.WorksheetRow);
+        Assert.AreEqual(4, prepared.Cell(4, 2).Response.WorksheetColumn);
+        Assert.AreEqual(3, prepared.SourceHeaders[1].WorksheetRow);
+        Assert.AreEqual(source.SelectionRevision, prepared.SourceFrame.SelectionRevision);
+        var issue = parsed.Validation.Issues.Single(item => item.Code == "cell.not-numeric");
+        Assert.AreEqual(SpreadsheetValidationSeverity.Warning, issue.Severity);
+        Assert.AreEqual(6, issue.WorksheetRow);
+        Assert.AreEqual(3, issue.WorksheetColumn);
+        var error = parsed.Validation.Issues.Single(item => item.Code == "cell.excel-error");
+        Assert.AreEqual(7, error.WorksheetRow);
+        Assert.AreEqual(4, error.WorksheetColumn);
+        Assert.AreEqual("native-42", prepared.Cell(3, 2).ResponseSource.NativeErrorCode);
+        source.Rows[1][0].NumberValue = 99;
+        Assert.AreEqual(long.MinValue, BitConverter.DoubleToInt64Bits(prepared.CompleteMatrix()[0, 0]));
+        Assert.IsFalse(BlockedSubjectCompilation.CompileWide(source, SpreadsheetHeaderMode.Required, options,
+            UnexpectedNumericCellPolicy.Error).Success);
+        Assert.ThrowsException<OperationCanceledException>(() => BlockedSubjectCompilation.CompileWide(
+            source, SpreadsheetHeaderMode.Required, options, UnexpectedNumericCellPolicy.Warn, new(true)));
+    }
+
     private static SpreadsheetRangeData Input() => WorksheetDiscoveryTests.AtRowOne(SpecificationBuilderTests.Source(
         ["Subject", null, "Visit", null, "Response"],
         ["S2", null, "V2", null, 6], ["S1", null, "V1", null, 1],

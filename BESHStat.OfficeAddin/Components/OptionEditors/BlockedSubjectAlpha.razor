@@ -1,0 +1,15 @@
+@implements IDisposable
+@inject OfficeStrings Text
+<label for="analysis-alpha">@Text["BlockedAlpha"]</label>
+<input id="analysis-alpha" inputmode="decimal" value="@Draft.LocalAlpha(Text.Culture)"
+       @onchange="args => Draft.SetLocalAlpha(args.Value?.ToString(), Text.Culture)"
+       aria-invalid="@(!Draft.IsValid ? "true" : "false")" />
+@if (!Draft.IsValid) { <p role="alert">@Text["BlockedAlphaInvalid"]</p> }
+else { <p>@Text[Draft.AlphaInherited ? "BlockedAlphaInherited" : "BlockedAlphaOverride"]</p> }
+
+@code {
+    [Parameter, EditorRequired] public BlockedSubjectOptionDraft Draft { get; set; } = default!;
+    protected override void OnInitialized() { Text.Changed += Refresh; Draft.Changed += Refresh; }
+    private void Refresh() => _ = InvokeAsync(StateHasChanged);
+    public void Dispose() { Text.Changed -= Refresh; Draft.Changed -= Refresh; }
+}

@@ -286,4 +286,30 @@
   <data name="PairedRawInputSummary" xml:space="preserve"><value>First selection: {0} rows. Second selection: {1} rows.</value></data>
   <data name="PairedInputSummary" xml:space="preserve"><value>Matching rows after headers: {0}. Complete pairs: {1}. Excluded pairs: {2}.</value></data>
   <data name="PairedBoxSummary" xml:space="preserve"><value>Q1 {0:G10}, median {1:G10}, Q3 {2:G10}. Whiskers {3:G10} and {4:G10}. Outliers: {5}. Zero is a reference line.</value></data>
+  <data name="RepeatedMeasuresAnova" xml:space="preserve"><value>One-Way Repeated-Measures ANOVA</value></data>
+  <data name="FriedmanTest" xml:space="preserve"><value>Friedman Test</value></data>
+  <data name="BlockedAlpha" xml:space="preserve"><value>Significance level (alpha)</value></data>
+  <data name="BlockedAlphaInvalid" xml:space="preserve"><value>Enter a finite alpha greater than 0 and less than 1.</value></data>
+  <data name="BlockedAlphaInherited" xml:space="preserve"><value>Uses the global alpha.</value></data>
+  <data name="BlockedAlphaOverride" xml:space="preserve"><value>Uses the alpha entered for this analysis.</value></data>
+  <data name="RepeatedMauchly" xml:space="preserve"><value>Mauchly’s test of sphericity</value></data>
+  <data name="RepeatedGreenhouseGeisser" xml:space="preserve"><value>Greenhouse–Geisser correction</value></data>
+  <data name="RepeatedHuynhFeldt" xml:space="preserve"><value>Huynh–Feldt correction</value></data>
+  <data name="RepeatedTukey" xml:space="preserve"><value>Tukey comparisons (paired and pooled)</value></data>
+  <data name="BlockedTreatmentBox" xml:space="preserve"><value>Treatment box plots</value></data>
+  <data name="FriedmanNemenyi" xml:space="preserve"><value>Nemenyi comparisons</value></data>
+  <data name="FriedmanCriticalDifference" xml:space="preserve"><value>Critical-difference diagram</value></data>
+  <data name="FriedmanMeanRank" xml:space="preserve"><value>Mean-rank plot</value></data>
+  <data name="BlockedRange" xml:space="preserve"><value>Subject by treatment range (worksheet-qualified A1)</value></data>
+  <data name="BlockedInputHint" xml:space="preserve"><value>Choose one subject per row and one treatment per column. A missing measurement excludes its entire row. Inference requires at least two complete rows.</value></data>
+  <data name="BlockedInputSummary" xml:space="preserve"><value>{0} subject rows, {1} treatment columns, {2} complete rows admitted.</value></data>
+  <data name="BlockedExcludedRows" xml:space="preserve"><value>Excluded worksheet rows: {0}.</value></data>
+  <data name="BlockedWorksheetRow" xml:space="preserve"><value>Worksheet row {0}</value></data>
+  <data name="BlockedHeaders" xml:space="preserve"><value>Choose Required or None for treatment headers.</value></data>
+  <data name="ValidateBlockedInput" xml:space="preserve"><value>Validate input</value></data>
+  <data name="BlockedRunHint" xml:space="preserve"><value>Validate the selection before running the analysis. Inspect the destination before writing the results.</value></data>
+  <data name="InspectBlockedOutput" xml:space="preserve"><value>Inspect output destination</value></data>
+  <data name="WriteBlockedOutput" xml:space="preserve"><value>Write inspected results</value></data>
+  <data name="BlockedPlotImageUnavailable" xml:space="preserve"><value>This plot exceeds the worksheet image renderer's limits.</value></data>
+  <data name="BlockedPlotWriteHint" xml:space="preserve"><value>Tables write to the inspected cells. Available plots are inserted as images below the tables. Plot regions must avoid input cells, existing drawings and occupied cells.</value></data>
 </root>

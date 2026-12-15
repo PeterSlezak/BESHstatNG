@@ -1,6 +1,7 @@
 import { createRangeCapture } from "./rangeCapture.mjs";
 import { tablePresenter, applyPresentation, loadPresentation, presentationMatches } from "./tablePresentation.mjs";
 import { allocateWorksheetName, validWorksheetName, worksheetNameKey } from "./worksheetNames.mjs";
+import { isPngImage, isWorksheetPlot, renderWorksheetPlot } from "./worksheetPlotImages.mjs";
 
 // Production session protocol v1. Common table wire v1 remains unchanged.
 // Explicit table wire v2 adds portable error descriptors displayed as quoted text.
@@ -62,13 +63,14 @@ export function matchesNativeOutputValue(actual, value, web = false) {
     return native !== 0 && Number.isFinite(native) && actual === native;
 }
 
-export function validateProductionPlan(plan, intent) {
+export function validateProductionPlan(plan, intent, plots = []) {
     if (![1, 2].includes(plan?.schemaVersion) || !intent || ![0, 1].includes(intent.destination) || plan.target?.destination !== intent.destination ||
         plan.target?.worksheetName !== intent.worksheetName || plan.target?.startRow !== intent.startRow || plan.target?.startColumn !== intent.startColumn ||
         !boundedText(intent.planIdentity) || !boundedText(intent.targetIdentity, 1024) || !boundedText(intent.workbookIdentity, 1024) ||
         !boundedText(intent.worksheetName, 31) || !Array.isArray(intent.regions) || !Array.isArray(plan.tables) || !plan.tables.length ||
-        plan.tables.length > 64 || plan.tableCount !== plan.tables.length || plan.tables.length !== intent.regions.length ||
-        intent.guards?.length || intent.reservations?.length) fail("output.rejected");
+        plan.tables.length > 64 || plan.tableCount !== plan.tables.length || !Array.isArray(plots) || plots.length > 3 ||
+        plan.tables.length + plots.length !== intent.regions.length || (intent.guards?.length ?? 0) !== plots.length ||
+        intent.reservations?.length) fail("output.rejected");
     let count = 0, bytes = 0, portableErrors = 0;
     const ids = new Set();
     for (let i = 0; i < plan.tables.length; i++) {
@@ -98,9 +100,18 @@ export function validateProductionPlan(plan, intent) {
         }
     }
     if (plan.schemaVersion === 2 && portableErrors === 0) fail("output.rejected");
+    for (let i = 0; i < plots.length; i++) {
+        const plot = plots[i], region = intent.regions[plan.tables.length + i];
+        if (!isWorksheetPlot(plot) || !box(plot.bounds) || ids.has(plot.artifactId) ||
+            plot.bounds.endRow - plot.bounds.startRow + 1 > 84 || plot.bounds.endColumn - plot.bounds.startColumn + 1 > 16 ||
+            region.artifactId !== plot.artifactId || region.mayMutate !== true || !equal(region.bounds, plot.bounds) ||
+            !equal(intent.guards[i], plot.bounds) || plan.tables.some(table => intersects(table.bounds, plot.bounds)) ||
+            plots.slice(0, i).some(prior => intersects(prior.bounds, plot.bounds))) fail("output.rejected");
+        ids.add(plot.artifactId);
+    }
 }
 
-export function createProductionWriter(scope = globalThis, { timeoutMs = 30000 } = {}) {
+export function createProductionWriter(scope = globalThis, { timeoutMs = 30000, renderPlot = renderWorksheetPlot } = {}) {
     let disposed = false, busy = false, uncertain = false, epoch = 0, source = null, prepared = null, operation = null;
     let listeners = [], pickingOutput = false;
     const pairedWorkbookIds = new WeakMap();
@@ -153,7 +164,7 @@ export function createProductionWriter(scope = globalThis, { timeoutMs = 30000 }
                 : op.invalidated && ["user.document-changed", "user.cancelled"].includes(e.safeCode) ? "lifecycle-invalidation" : "safety-check");
             if (writing && op.completed) { traceResult(op, op.completed); return op.completed; }
             if (writing) { uncertain ||= op.mutation; const why = code(e); const result = outcome(op.mutation ? 4 : 2, op.mutation ? "output.mutation-uncertain" :
-                why.startsWith("output.") ? why : why === "user.document-changed" ? "output.consent-stale" : "output.rejected", op.mutation, [], op.required, op.approved);
+                why.startsWith("output.") ? why : why === "user.document-changed" ? "output.consent-stale" : "output.rejected", op.mutation, op.confirmed ?? [], op.required, op.approved);
                 if (op.mutation) { source = null; prepared = null; epoch++; ranges.retire(); }
                 traceResult(op, result); return result; }
             return { code: code(e) };
@@ -410,7 +421,16 @@ export function createProductionWriter(scope = globalThis, { timeoutMs = 30000 }
             return { code: "workbook.ok" };
         });
     }
-    async function inspect(context, op, pinned, plan, intent) {
+    const plotBounds = range => {
+        const { left, top, width, height } = range;
+        if (![left, top, width, height].every(Number.isFinite) || left < 0 || top < 0 || width <= 0 || height <= 0)
+            fail("output.target-invalid");
+        return { left, top, width, height };
+    };
+    const overlapsDrawing = (a, b) => a.left < b.left + b.width && b.left < a.left + a.width
+        && a.top < b.top + b.height && b.top < a.top + a.height;
+    const plotProperties = "left,top,width,height";
+    async function inspect(context, op, pinned, plan, intent, plots) {
         checkpoint(op, pinned);
         if (intent.workbookIdentity !== pinned.token) fail("user.document-changed");
         const readWrite = scope.Office?.DocumentMode?.ReadWrite;
@@ -434,16 +454,23 @@ export function createProductionWriter(scope = globalThis, { timeoutMs = 30000 }
             const m = part.reference?.original ?? part.meta;
             const sourceBounds = { startRow: m.startRow, startColumn: m.startColumn,
                 endRow: m.startRow + m.rowCount - 1, endColumn: m.startColumn + m.columnCount - 1 };
-            if (match.id === m.worksheetId && plan.tables.some(t => intersects(t.bounds, sourceBounds))) fail("output.target-invalid");
+            if (match.id === m.worksheetId && intent.regions.some(t => intersects(t.bounds, sourceBounds))) fail("output.target-invalid");
         }
-        const ranges = plan.tables.map(t => {
-            const range = sheet.getRange(area(t.bounds)); range.load("values,formulas,valueTypes,numberFormat,hasSpill");
+        const ranges = intent.regions.map((region, index) => {
+            const range = sheet.getRange(area(region.bounds)); range.load("values,formulas,valueTypes,numberFormat,hasSpill");
+            if (index >= plan.tables.length) range.load(plotProperties);
             const merged = range.getMergedAreasOrNullObject(); // OrNullObject resolves isNullObject at sync.
             const tables = range.getTables(false); tables.load("items/id");
             const pivots = range.getPivotTables(false); pivots.load("items/id");
             const formulaAreas = range.getSpecialCellsOrNullObject("Formulas");
             return { range, merged, tables, pivots, formulaAreas };
         });
+        if (plots.length) {
+            if (typeof sheet.shapes?.load !== "function" || typeof sheet.charts?.load !== "function") fail("office.unsupported-api");
+            const drawingProperties = "items/left,items/top,items/width,items/height";
+            sheet.shapes.load(drawingProperties);
+            sheet.charts.load(drawingProperties);
+        }
         await context.sync(); checkpoint(op, pinned);
         if (sheet.protection.protected !== false) fail("output.target-unwritable");
         if (ranges.some(r => r.merged.isNullObject !== true)) fail("output.target-merged");
@@ -454,11 +481,19 @@ export function createProductionWriter(scope = globalThis, { timeoutMs = 30000 }
             const values = r.valueTypes.some(row => row.some(t => t !== "Empty"));
             if (typeof ranges[i].formulaAreas.isNullObject !== "boolean") fail("output.occupancy-unverified");
             const formulas = !ranges[i].formulaAreas.isNullObject;
+            if (i >= plan.tables.length && (values || formulas)) fail("output.target-invalid");
             hasValues ||= values; hasFormulas ||= formulas;
             if (values || formulas) occupiedRegionIds.push(plan.tables[i].artifactId);
         }
+        const anchoredPlots = ranges.slice(plan.tables.length).map(item => plotBounds(item.range));
+        if (anchoredPlots.length) {
+            if (!Array.isArray(sheet.shapes.items) || !Array.isArray(sheet.charts.items)) fail("output.occupancy-unverified");
+            const drawings = [...sheet.shapes.items, ...sheet.charts.items].map(plotBounds);
+            if (anchoredPlots.some(anchor => drawings.some(drawing => overlapsDrawing(anchor, drawing)))) fail("output.target-invalid");
+        }
         return { state: occupiedRegionIds.length ? 1 : 0, occupiedRegionIds, hasValues, hasFormulas,
-            fingerprint: JSON.stringify(ranges.map(r => [r.range.values, r.range.formulas, r.range.valueTypes, r.range.numberFormat])) };
+            fingerprint: JSON.stringify(ranges.map(r => [r.range.values, r.range.formulas, r.range.valueTypes, r.range.numberFormat])),
+            ...(anchoredPlots.length ? { anchoredPlots } : {}) };
     }
     async function resolveNewWorksheetName(requestedName, id) {
         return guarded(async op => {
@@ -481,17 +516,29 @@ export function createProductionWriter(scope = globalThis, { timeoutMs = 30000 }
             });
         });
     }
-    async function prepareOutput(plan, intent, id) {
+    async function prepareOutput(plan, intent, id, plots = []) {
         return guarded(async op => {
-            prepared = null; validateProductionPlan(plan, intent);
+            prepared = null; validateProductionPlan(plan, intent, plots);
+            plots = plots.map(plot => ({ ...plot, bounds: { ...plot.bounds } }));
             const pinned = source;
             if (ranges.armed || pinned?.token !== id) fail("user.document-changed");
+            const renderedPlots = [];
+            if (plots.length && scope.Office?.context?.requirements?.isSetSupported?.("ExcelApi", "1.9") !== true)
+                fail("office.unsupported-api");
+            for (const plot of plots) {
+                let png;
+                try { png = await renderPlot(scope, plot); }
+                catch { fail("output.rejected"); }
+                checkpoint(op, pinned);
+                if (!isPngImage(png)) fail("output.rejected");
+                renderedPlots.push({ spec: plot, png });
+            }
             await observe(op, pinned);
-            const facts = await scope.Excel.run(context => inspect(context, op, pinned, plan, intent));
+            const facts = await scope.Excel.run(context => inspect(context, op, pinned, plan, intent, plots));
             const observationIdentity = token();
             const inspection = { intent, state: facts.state, observationIdentity, occupiedRegionIds: facts.occupiedRegionIds,
                 hasValues: facts.hasValues, hasFormulas: facts.hasFormulas };
-            prepared = { plan: JSON.stringify(plan), intent: JSON.stringify(intent), facts, inspection, pinned };
+            prepared = { plan: JSON.stringify(plan), intent: JSON.stringify(intent), facts, inspection, pinned, renderedPlots };
             return { code: "workbook.ok", ...inspection, facts: { workbookAvailable: true, sheetExists: intent.destination === 0,
                 identityUnambiguous: true, writable: true, protectedSheet: false, mergedConflict: false,
                 canCreateWorksheet: true, worksheetNameValid: true, newWorksheetNameCollision: false } };
@@ -507,7 +554,8 @@ export function createProductionWriter(scope = globalThis, { timeoutMs = 30000 }
     async function execute(plan, intent, consent) {
         return guarded(async op => {
             const bound = prepared; prepared = null; // Single-use, including refusals and failed attempts.
-            validateProductionPlan(plan, intent);
+            const plots = bound?.renderedPlots.map(plot => plot.spec) ?? [];
+            validateProductionPlan(plan, intent, plots);
             if (!bound || bound.plan !== JSON.stringify(plan) || bound.intent !== JSON.stringify(intent)) fail("output.consent-stale");
             checkpoint(op, bound.pinned);
             op.required = bound.facts.state === 1;
@@ -520,13 +568,23 @@ export function createProductionWriter(scope = globalThis, { timeoutMs = 30000 }
             } else if (consent) fail("output.consent-stale");
             await observe(op, bound.pinned);
             const result = await scope.Excel.run(async context => {
-                const fresh = await inspect(context, op, bound.pinned, plan, intent);
+                const fresh = await inspect(context, op, bound.pinned, plan, intent, plots);
                 if (!equal(fresh, bound.facts)) fail("output.consent-stale");
                 checkpoint(op, bound.pinned);
                 let sheet;
                 // No request to create a worksheet is ever queued during inspection.
                 if (intent.destination === 1) { trace(op, "worksheet.add.before"); op.mutation = true; sheet = context.workbook.worksheets.add(intent.worksheetName); }
                 else sheet = context.workbook.worksheets.getItem(intent.worksheetIdentity);
+                let anchors = fresh.anchoredPlots ?? [];
+                if (plots.length) {
+                    if (typeof sheet.shapes?.addImage !== "function") fail("output.rejected");
+                    if (intent.destination === 1) {
+                        const geometry = plots.map(plot => { const region = sheet.getRange(area(plot.bounds)); region.load(plotProperties); return region; });
+                        await mutationSync(context, op, "worksheet-geometry");
+                        if (op.cancelled || op.timedOut || document() !== bound.pinned.document) fail("user.cancelled");
+                        anchors = geometry.map(plotBounds);
+                    }
+                }
                 const written = [];
                 for (const table of plan.tables) {
                     const range = sheet.getRange(area(table.bounds));
@@ -541,10 +599,26 @@ export function createProductionWriter(scope = globalThis, { timeoutMs = 30000 }
                     const presentation = table.cells.map((c, i) => applyPresentation(range.getCell(c.row, c.column), styles[i]));
                     written.push({ range, presentation, styles, table });
                 }
+                const images = bound.renderedPlots.map(({ spec, png }, index) => {
+                    const { left, top, width, height } = anchors[index];
+                    const factor = Math.min(width / spec.width, height / spec.height);
+                    const expected = { left, top, width: spec.width * factor, height: spec.height * factor };
+                    const name = `BESHStat_${intent.planIdentity}_${index + 1}`;
+                    trace(op, "plot.add.before");
+                    op.mutation = true;
+                    const image = sheet.shapes.addImage(png);
+                    image.name = name;
+                    image.altTextTitle = spec.caption;
+                    image.altTextDescription = spec.description;
+                    image.lockAspectRatio = false;
+                    Object.assign(image, expected);
+                    return { image, name, spec, expected };
+                });
                 await mutationSync(context, op, "mutation"); // Cancellation cannot abort native mutation.
                 for (const w of written) { w.range.load("values,formulas,numberFormat"); w.presentation.forEach(loadPresentation);
                     w.formulaAreas = w.range.getSpecialCellsOrNullObject("Formulas"); }
                 sheet.load("id,name");
+                images.forEach(({ image }) => image.load(`${plotProperties},id,name,type,altTextTitle,altTextDescription`));
                 await mutationSync(context, op, "readback");
                 const verify = (category, test, detail = () => "") => {
                     trace(op, `verify.${category}.start`);
@@ -567,10 +641,17 @@ export function createProductionWriter(scope = globalThis, { timeoutMs = 30000 }
                     () => representation(colorMismatch.f.color));
                 for (const category of ["font-name", "font-size", "alignment", "fill", "borders"])
                     verify(category, () => cells.every(({p, s}) => presentationMatches(p, s, category, scope.Office?.context?.platform === "OfficeOnline")));
+                op.confirmed = plan.tables.map(t => t.artifactId);
+                for (const { image, name, spec, expected } of images) {
+                    verify("plot", () => boundedText(image.id, 1024) && image.type === "Image" && image.name === name &&
+                        image.altTextTitle === spec.caption && image.altTextDescription === spec.description &&
+                        Object.keys(expected).every(key => Number.isFinite(image[key]) && Math.abs(image[key] - expected[key]) <= 0.1));
+                    op.confirmed.push(spec.artifactId);
+                }
                 // A timed-out caller has already received uncertainty, even if later readback matches.
                 if (op.timedOut) fail("output.mutation-uncertain");
                 source = null; epoch++; ranges.retire();
-                op.completed = outcome(0, "output.completed", true, plan.tables.map(t => t.artifactId), op.required, op.approved);
+                op.completed = outcome(0, "output.completed", true, op.confirmed, op.required, op.approved);
                 return op.completed;
             });
             // Remove subscriptions after the native write batch settles, using their owning context.

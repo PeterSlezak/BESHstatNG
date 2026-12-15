@@ -321,7 +321,7 @@ export function createWorkbookTransport(scope = globalThis, { now = () => perfor
         captureSelection: single => pilot("captureSelection", single),
         beginCapture: (owner, output, callback) => pilot("beginCapture", owner, output, callback),
         endCapture: (owner, cancel) => pilot("endCapture", owner, cancel), checkSource: id => pilot("checkSource", id),
-        prepareOutput: (plan, intent, id) => pilot("prepareOutput", plan, intent, id),
+        prepareOutput: (plan, intent, id, plots) => pilot("prepareOutput", plan, intent, id, plots),
         resolveNewWorksheetName: (name, id) => pilot("resolveNewWorksheetName", name, id),
         invalidate: () => writer?.invalidate?.(), clearOutput: () => writer?.clearOutput?.() });
 }

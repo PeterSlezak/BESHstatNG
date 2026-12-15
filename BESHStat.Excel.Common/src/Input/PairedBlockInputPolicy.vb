@@ -135,6 +135,13 @@ Imports System.Linq
         Public Shared Function ParseBlocks(input As SpreadsheetRangeData, options As SpreadsheetBlockParseOptions,
                                            Optional rowIds As IReadOnlyList(Of Integer) = Nothing,
                                            Optional names As IReadOnlyList(Of String) = Nothing) As SpreadsheetTypedParseResult(Of SpreadsheetNumericBlocks)
+            Return ParseBlocks(input, options, rowIds, names, Nothing, Threading.CancellationToken.None)
+        End Function
+
+        Friend Shared Function ParseBlocks(input As SpreadsheetRangeData, options As SpreadsheetBlockParseOptions,
+                                           rowIds As IReadOnlyList(Of Integer), names As IReadOnlyList(Of String),
+                                           admission As UnexpectedNumericObservationAdmission,
+                                           cancellation As Threading.CancellationToken) As SpreadsheetTypedParseResult(Of SpreadsheetNumericBlocks)
             Dim issues As New List(Of SpreadsheetValidationIssue)
             If Not Shape(input, rowIds, issues) Then Return New SpreadsheetTypedParseResult(Of SpreadsheetNumericBlocks)(Nothing, New SpreadsheetValidationReport(issues))
             If options Is Nothing OrElse options.MinimumBlocks < 1 OrElse options.MinimumTreatments < 1 OrElse
@@ -160,13 +167,14 @@ Imports System.Linq
             If options.RequireUniqueNames AndAlso labels.Distinct(StringComparer.Ordinal).Count() <> labels.Count Then Issue(issues, "blocks.duplicate-name", "Treatment labels must be unique.")
             Dim blocks As New List(Of IEnumerable(Of SpreadsheetNumericObservation))
             For r = If(options.Header = SpreadsheetHeaderMode.Required, 1, 0) To input.RowCount - 1
+                cancellation.ThrowIfCancellationRequested()
                 Dim cells As New List(Of SpreadsheetNumericObservation)
                 Dim incomplete As Boolean = False
                 For c = 0 To input.ColumnCount - 1
                     Dim physicalCol = If(input.StartColumn > 0, input.StartColumn + c, 0)
                     Try
                         Dim value = SpreadsheetCellValuePolicy.Evaluate(input.Rows(r)(c), options.CellPolicy)
-                        If value.IsMissing Then
+                        If value.IsMissing OrElse (admission IsNot Nothing AndAlso admission.TrySkip(input, value, r, c)) Then
                             incomplete = True
                         ElseIf value.IsError OrElse Not value.HasNumericValue Then
                             Issue(issues, "blocks.numeric", "A permitted finite numeric value is required.", r + 1, c + 1, Physical(input, rowIds, r), physicalCol)

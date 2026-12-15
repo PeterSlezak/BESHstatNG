@@ -182,7 +182,8 @@ Imports System.Globalization
         Friend Sub New(artifacts As IEnumerable(Of OutputArtifact), outlierWitness As PortableOutputCodec.OutlierWitness,
                        Optional pairedWitness As PortableOutputCodec.PairedTTestWitness = Nothing,
                        Optional spearmanWitness As PortableOutputCodec.SpearmanWitness = Nothing,
-                       Optional wilcoxonWitness As PortableOutputCodec.WilcoxonWitness = Nothing)
+                       Optional wilcoxonWitness As PortableOutputCodec.WilcoxonWitness = Nothing,
+                       Optional blockedWitness As PortableOutputCodec.BlockedSubjectWitness = Nothing)
             If artifacts Is Nothing Then Throw New ArgumentNullException(NameOf(artifacts))
             Dim items As New List(Of OutputArtifact)()
             Dim ids As New HashSet(Of String)(StringComparer.Ordinal)
@@ -196,12 +197,14 @@ Imports System.Globalization
             Me.PairedWitness = pairedWitness
             Me.Spearman = spearmanWitness
             Me.Wilcoxon = wilcoxonWitness
+            Me.BlockedSubjects = blockedWitness
         End Sub
 
         Friend ReadOnly Property OutlierWitness As PortableOutputCodec.OutlierWitness
         Friend ReadOnly Property PairedWitness As PortableOutputCodec.PairedTTestWitness
         Friend ReadOnly Property Spearman As PortableOutputCodec.SpearmanWitness
         Friend ReadOnly Property Wilcoxon As PortableOutputCodec.WilcoxonWitness
+        Friend ReadOnly Property BlockedSubjects As PortableOutputCodec.BlockedSubjectWitness
 
         Public ReadOnly Property Artifacts As IReadOnlyList(Of OutputArtifact)
             Get
@@ -247,17 +250,22 @@ Imports System.Globalization
             Dim paired As PairedTTestAnalysisResult = Nothing
             Dim spearman As SpearmanCorrelationAnalysisResult = Nothing
             Dim wilcoxon As WilcoxonSignedRankAnalysisResult = Nothing
+            Dim repeated As RepeatedMeasuresAnovaAnalysisResult = Nothing, friedman As FriedmanAnalysisResult = Nothing
             If source.TypedDetail IsNot Nothing Then
                 source.TypedDetail.TryGet(paired)
                 source.TypedDetail.TryGet(spearman)
                 source.TypedDetail.TryGet(wilcoxon)
+                source.TypedDetail.TryGet(repeated)
+                source.TypedDetail.TryGet(friedman)
             End If
             Dim items As New List(Of OutputArtifact)()
             For Each table As AnalysisTableArtifact In source.Tables
                 Dim id = If(paired IsNot Nothing AndAlso table.Index = 0, PortableOutputCodec.PairedTableId,
                             If(spearman IsNot Nothing AndAlso table.Index = 0, PortableOutputCodec.SpearmanTableId,
                             If(wilcoxon IsNot Nothing AndAlso table.Index = 0, PortableOutputCodec.WilcoxonTableId,
-                               "table-" & table.Index.ToString(CultureInfo.InvariantCulture))))
+                            If(repeated IsNot Nothing AndAlso table.Index = 0, PortableOutputCodec.RepeatedMeasuresTableId,
+                            If(friedman IsNot Nothing AndAlso table.Index = 0, PortableOutputCodec.FriedmanTableId,
+                               "table-" & table.Index.ToString(CultureInfo.InvariantCulture))))))
                 Dim caption = If(id = PortableOutputCodec.WilcoxonTableId,
                     PortableOutputCodec.WilcoxonCaption(wilcoxon.Input.FirstName, wilcoxon.Input.SecondName), Nothing)
                 items.Add(New OutputTableArtifact(id, table.Model, caption))
@@ -304,13 +312,30 @@ Imports System.Globalization
                     verifySymmetry = TypeOf varianceOrSymmetry.Options Is SymmetryAnalysisOptions
                 ElseIf paired IsNot Nothing Then
                     items.AddRange(paired.PlotArtifacts)
+                ElseIf repeated IsNot Nothing Then
+                    items.AddRange(repeated.Plots)
+                ElseIf friedman IsNot Nothing Then
+                    If friedman.BoxPlot IsNot Nothing Then items.Add(friedman.BoxPlot)
+                    For Each scene In friedman.RankScenes
+                        Dim key = If(scene.MeanRankPlot, "friedman-mean-rank", "friedman-critical-difference")
+                        Dim caption = If(scene.MeanRankPlot, "Friedman mean ranks", "Friedman critical differences")
+                        items.Add(New OutputPlotArtifact("plot-" & key, key, caption,
+                            OutputPlotData.FromFriedman(scene.SourceSpec), caption,
+                            "Friedman ranks and Nemenyi critical-difference guides"))
+                    Next
                 End If
             End If
             If trailingArtifacts IsNot Nothing Then items.AddRange(trailingArtifacts)
             Dim pairedWitness = If(paired Is Nothing, Nothing, PortableOutputCodec.CapturePairedTTestWitness(paired))
             Dim spearmanWitness = If(spearman Is Nothing, Nothing, PortableOutputCodec.CaptureSpearmanWitness(spearman))
             Dim wilcoxonWitness = If(wilcoxon Is Nothing, Nothing, PortableOutputCodec.CaptureWilcoxonWitness(wilcoxon))
-            Dim document As New OutputDocument(items, outlierWitness, pairedWitness, spearmanWitness, wilcoxonWitness)
+            Dim blockedWitness As PortableOutputCodec.BlockedSubjectWitness = Nothing
+            If repeated IsNot Nothing Then
+                blockedWitness = PortableOutputCodec.CaptureBlockedSubjects(repeated.Input, AnalysisIds.RepeatedMeasuresAnova, repeated.Options.Alpha)
+            ElseIf friedman IsNot Nothing Then
+                blockedWitness = PortableOutputCodec.CaptureBlockedSubjects(friedman.Input, AnalysisIds.Friedman, friedman.Options.Alpha)
+            End If
+            Dim document As New OutputDocument(items, outlierWitness, pairedWitness, spearmanWitness, wilcoxonWitness, blockedWitness)
             If spearmanWitness IsNot Nothing Then PortableOutputCodec.ValidateSpearmanOutput(document)
             If outlierWitness IsNot Nothing Then PortableOutputCodec.ValidateOutlierAnnotations(document)
             If verifySymmetry Then PortableOutputCodec.ValidateSymmetryOutput(document)

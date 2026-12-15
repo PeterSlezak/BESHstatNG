@@ -432,18 +432,19 @@ Imports System.Threading
         Public Shared Function RunRepeated(matrix As Double(,), names As String(), options As RepeatedAnovaWorkflowOptions,
                                            Optional sources As SpreadsheetNumericBlocks = Nothing,
                                            Optional cancellation As CancellationToken = Nothing) As AnovaModelReportResult
-            Return RunRepeatedCore(matrix, names, options, sources, cancellation, False)
+            Return RunRepeatedCore(matrix, names, options, sources, cancellation, mapped:=False, typedProbabilities:=False)
         End Function
 
         Friend Shared Function RunMappedRepeated(input As BlockedSubjectPreparation, options As RepeatedAnovaWorkflowOptions,
-                                                  cancellation As CancellationToken) As AnovaModelReportResult
+                                                  cancellation As CancellationToken, typedProbabilities As Boolean) As AnovaModelReportResult
             cancellation.ThrowIfCancellationRequested()
-            Return RunRepeatedCore(input.CompleteMatrix(), input.TreatmentNames.ToArray(), options, input.WideSources, cancellation, input.SourceFrame IsNot Nothing OrElse input.WideSources IsNot Nothing)
+            Return RunRepeatedCore(input.CompleteMatrix(), input.TreatmentNames.ToArray(), options, input.WideSources, cancellation,
+                input.SourceFrame IsNot Nothing OrElse input.WideSources IsNot Nothing, typedProbabilities)
         End Function
 
         Private Shared Function RunRepeatedCore(matrix As Double(,), names As String(), options As RepeatedAnovaWorkflowOptions,
                                                 sources As SpreadsheetNumericBlocks, cancellation As CancellationToken,
-                                                mapped As Boolean) As AnovaModelReportResult
+                                                mapped As Boolean, typedProbabilities As Boolean) As AnovaModelReportResult
             Dim working = If(matrix Is Nothing, Nothing, DirectCast(matrix.Clone(), Double(,)))
             Dim labels = If(names Is Nothing, Nothing, DirectCast(names.Clone(), String()))
             Dim issues As New List(Of SpreadsheetValidationIssue), calls As New List(Of String), tables As New List(Of ResultTable)
@@ -460,28 +461,37 @@ Imports System.Threading
                 If Not mapped Then ValidateSources(working, sources, issues)
                 If issues.Any(Function(i) i.Severity = SpreadsheetValidationSeverity.Error) Then Throw New SpreadsheetInputValidationException(New SpreadsheetValidationReport(issues))
                 Dim model As New Global.BESHStatNG.Core.parametric.OneWayRmANOVA(working, labels)
-                calls.Add("compute") : model.compute()
+                calls.Add("compute")
+                Dim omnibus = model.compute()
+                Dim gg As TestResult = Nothing, hf As TestResult = Nothing
+                Dim paired As Object(,) = Nothing, pooled As Object(,) = Nothing
                 If options.GreenhouseGeisser Then
-                    calls.Add("GreenhouseGeisser") : model.GreenhouseGeisser()
+                    calls.Add("GreenhouseGeisser") : gg = model.GreenhouseGeisser()
                 End If
                 If options.HuynhFeldt Then
-                    calls.Add("HuyhnFeldt") : model.HuyhnFeldt()
+                    calls.Add("HuyhnFeldt") : hf = model.HuyhnFeldt()
                 End If
                 If options.Tukey Then
-                    calls.Add("TukeyKramerRM2") : model.TukeyKramerRM2(options.Alpha)
-                    calls.Add("Tukey") : model.Tukey(options.Alpha)
+                    calls.Add("TukeyKramerRM2") : paired = model.TukeyKramerRM2(options.Alpha)
+                    calls.Add("Tukey") : pooled = model.Tukey(options.Alpha)
                 End If
-                calls.Add("wrapResults") : tables.AddRange(model.wrapResults())
+                calls.Add("wrapResults")
+                tables.AddRange(If(typedProbabilities, model.WrapTypedResults(), model.wrapResults()))
+                If omnibus(0, 4) Is Nothing Then
+                    Dim reason = If(working.GetLength(0) < 2, "Repeated-measures inference requires at least two complete subjects.",
+                        "The treatment F test requires a finite statistic and positive residual mean square.")
+                    Issue(issues, "anova.repeated.omnibus-unavailable", reason, "omnibus", SpreadsheetValidationSeverity.Warning)
+                    tables(0).AddFootnote(reason)
+                Else
+                    ReportUnavailableCorrection(gg, "Greenhouse–Geisser", "greenhouse-geisser", tables(0), issues)
+                    ReportUnavailableCorrection(hf, "Huynh–Feldt", "huynh-feldt", tables(0), issues)
+                End If
+                If options.Tukey Then
+                    ReportUnavailableTukey(paired, tables(1), "difference-specific", issues)
+                    ReportUnavailableTukey(pooled, tables(2), "pooled", issues)
+                End If
                 If options.Mauchly Then
-                    calls.Add("MauchlyTest")
-                    Dim test = Global.BESHStatNG.Core.assumptions.MauchlyTest(working), table As New ResultTable
-                    If working.GetLength(1) > 3 Then
-                        table.SetBody(New Object(,) {{"Approximate Chi2 (R 4.5.1)", test.TestStatistics1}, {"Approximate p-value", test.Pvalue}})
-                    Else
-                    table.SetBody(New Object(,) {{"Chi2", test.TestStatistics1}, {"P-value", test.Pvalue}})
-                    End If
-                    table.AddHeaderTopRow({"Mauchly 's Test of Sphericity", ""})
-                    table.AddPvalueCellToFormat(2, 2) : tables.Add(table)
+                    tables.Add(RepeatedMauchlyTable(working, calls, issues))
                 End If
                 If options.Descriptive Then
                     calls.Add("Descriptive")
@@ -497,6 +507,52 @@ Imports System.Threading
                 Issue(issues, If(TypeOf ex Is OperationCanceledException, "ANOVA_CANCELLED", "ANOVA_REPEATED_FAILURE"), ex.Message, "repeated")
             End Try
             Return New AnovaModelReportResult(tables, issues, calls, working, Nothing, sources, Nothing, Nothing, failure, options IsNot Nothing AndAlso options.BoxSummary)
+        End Function
+
+        Private Shared Sub ReportUnavailableCorrection(test As TestResult, name As String, field As String,
+                                                       table As ResultTable, issues As List(Of SpreadsheetValidationIssue))
+            If test Is Nothing OrElse (test.Pvalue >= 0.0R AndAlso test.Pvalue <= 1.0R) Then Return
+            Dim reason = name & " inference is unavailable because its correction factor or probability is undefined."
+            Issue(issues, "anova.repeated." & field & "-unavailable", reason, field, SpreadsheetValidationSeverity.Warning)
+            table.AddFootnote(reason)
+        End Sub
+
+        Private Shared Sub ReportUnavailableTukey(comparisons As Object(,), table As ResultTable, variance As String,
+                                                  issues As List(Of SpreadsheetValidationIssue))
+            Dim unavailable = comparisons.GetLength(0) - table.PvalCells.Count
+            If unavailable = 0 Then Return
+            Dim reason = $"The {variance} Tukey result has {unavailable} comparisons without estimable uncertainty."
+            Issue(issues, "anova.repeated.tukey-unavailable", reason, "tukey." & variance, SpreadsheetValidationSeverity.Warning)
+            table.AddFootnote(reason)
+        End Sub
+
+        Private Shared Function RepeatedMauchlyTable(matrix As Double(,), calls As List(Of String),
+                                                     issues As List(Of SpreadsheetValidationIssue)) As ResultTable
+            Dim treatments = matrix.GetLength(1), table As New ResultTable
+            Dim test As TestResult = Nothing
+            If treatments > 2 AndAlso matrix.GetLength(0) >= 2 Then
+                calls.Add("MauchlyTest")
+                test = Global.BESHStatNG.Core.assumptions.MauchlyTest(matrix)
+            End If
+            Dim statistic As Object = Nothing, probability As Object = Nothing
+            If test IsNot Nothing AndAlso Not Double.IsNaN(test.TestStatistics1) AndAlso
+                Not Double.IsInfinity(test.TestStatistics1) AndAlso test.TestStatistics1 >= 0.0R AndAlso
+                test.Pvalue >= 0.0R AndAlso test.Pvalue <= 1.0R Then
+                statistic = test.TestStatistics1
+                probability = test.Pvalue
+            Else
+                Dim reason = If(treatments = 2, "Automatic with two treatments; Mauchly is inapplicable.",
+                    If(matrix.GetLength(0) < 2, "Mauchly's test requires at least two complete subjects.",
+                       "Mauchly's test is unavailable for this complete-subject covariance."))
+                Issue(issues, "anova.repeated.mauchly-unavailable", reason, "mauchly", SpreadsheetValidationSeverity.Warning)
+                statistic = reason
+            End If
+            Dim statisticLabel = If(treatments > 3, "Approximate Chi2 (R 4.5.1)", "Chi2")
+            Dim probabilityLabel = If(treatments > 3, "Approximate p-value", "P-value")
+            table.SetBody(New Object(,) {{statisticLabel, statistic}, {probabilityLabel, probability}})
+            table.AddHeaderTopRow({"Mauchly 's Test of Sphericity", ""})
+            If probability IsNot Nothing Then table.AddPvalueCellToFormat(2, 2)
+            Return table
         End Function
 
         Public Shared Function RunRepeated(input As SpreadsheetNumericBlocks, options As RepeatedAnovaWorkflowOptions,

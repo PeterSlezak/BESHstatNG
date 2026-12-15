@@ -46,6 +46,7 @@ Partial Public NotInheritable Class PortableOutputCodec
         ValidatePairedTTestOutput(document)
         ValidateSpearmanOutput(document)
         ValidateWilcoxonOutput(document)
+        ValidateBlockedSubjects(document)
         Dim outliers = SelectPortableOutlierWitness(document)
         Dim budget As New Budget(), artifacts As New List(Of WireArtifact)()
         For Each artifact In document.Artifacts
@@ -81,11 +82,11 @@ Partial Public NotInheritable Class PortableOutputCodec
             End Select
             artifacts.Add(item)
         Next
-        Dim version = If(outliers IsNot Nothing OrElse document.Wilcoxon IsNot Nothing, 3,
+        Dim version = If(outliers IsNot Nothing OrElse document.Wilcoxon IsNot Nothing OrElse document.BlockedSubjects IsNot Nothing, 3,
             If(document.Artifacts.OfType(Of OutputPlotArtifact)().Any(Function(p) p.Data IsNot Nothing), 2, 1))
         Return Serialize(New WireDocument With {.Schema = DocumentSchema, .Version = version, .TextEncoding = TextEncoding,
             .Artifacts = artifacts.ToArray(), .OutlierAnnotations = outliers, .PairedTTest = document.PairedWitness,
-            .Spearman = document.Spearman, .Wilcoxon = document.Wilcoxon})
+            .Spearman = document.Spearman, .Wilcoxon = document.Wilcoxon, .BlockedSubjects = document.BlockedSubjects})
     End Function
 
     ''' <summary>Reads through the existing constructors; malformed wire throws FormatException, null API input ArgumentNullException.</summary>
@@ -94,7 +95,10 @@ Partial Public NotInheritable Class PortableOutputCodec
         Try
         Dim wire = Deserialize(Of WireDocument)(json)
         If wire.Schema <> DocumentSchema OrElse wire.Version < 1 OrElse wire.Version > 3 OrElse
-            wire.TextEncoding <> TextEncoding OrElse (wire.Version = 3) <> (wire.OutlierAnnotations IsNot Nothing OrElse wire.Wilcoxon IsNot Nothing) Then Throw Invalid("Unsupported document schema, version or text encoding.")
+            wire.TextEncoding <> TextEncoding OrElse (wire.Version = 3) <>
+            (wire.OutlierAnnotations IsNot Nothing OrElse wire.Wilcoxon IsNot Nothing OrElse wire.BlockedSubjects IsNot Nothing) Then
+            Throw Invalid("Unsupported document schema, version or text encoding.")
+        End If
         If wire.OutlierAnnotations IsNot Nothing AndAlso wire.OutlierAnnotations.Method = "None" Then Throw Invalid("An outlier annotation witness requires an inference method.")
         If wire.Artifacts Is Nothing OrElse wire.Artifacts.Length > MaximumArtifacts Then Throw Invalid("Invalid artifact array.")
         Dim budget As New Budget(), artifacts As New List(Of OutputArtifact)()
@@ -130,13 +134,14 @@ Partial Public NotInheritable Class PortableOutputCodec
             End Select
         Next
         If wire.Version = 2 AndAlso Not artifacts.OfType(Of OutputPlotArtifact)().Any(Function(p) p.Data IsNot Nothing) Then Throw Invalid("Document version two requires typed plot data.")
-        Dim document As New OutputDocument(artifacts, wire.OutlierAnnotations, wire.PairedTTest, wire.Spearman, wire.Wilcoxon)
+        Dim document As New OutputDocument(artifacts, wire.OutlierAnnotations, wire.PairedTTest, wire.Spearman, wire.Wilcoxon, wire.BlockedSubjects)
         ValidateOutlierAnnotations(document)
         ValidateSymmetryOutput(document)
         ValidateCochranOutput(document)
         ValidatePairedTTestOutput(document)
         ValidateSpearmanOutput(document)
         ValidateWilcoxonOutput(document)
+        ValidateBlockedSubjects(document)
         Return document
         Catch ex As ArgumentException
             Throw New FormatException("Invalid portable output document.", ex)
@@ -182,6 +187,11 @@ Partial Public NotInheritable Class PortableOutputCodec
             Case "cochran"
                 Dim plot = ReadCochranPlot(payload)
                 If geometry <> "" OrElse plot.Available <> available OrElse plot.Diagnostic <> diagnostic Then Throw Invalid("Inconsistent Cochran geometry state.")
+            Case "friedman"
+                Dim plot = ReadFriedmanPlot(payload)
+                If (id <> "plot-friedman-mean-rank" AndAlso id <> "plot-friedman-critical-difference") OrElse
+                    geometry <> "" OrElse Not available OrElse Not plot.NativeAvailable OrElse
+                    plot.NativeDiagnostic <> diagnostic OrElse sources.Any() Then Throw Invalid("Inconsistent Friedman geometry state.")
             Case "symmetry"
                 Dim plot = ReadSymmetryPlot(payload)
                 If id <> "plot-symmetry-" & plot.GroupId OrElse geometry <> "" OrElse plot.Available <> available OrElse
@@ -808,7 +818,9 @@ Partial Public NotInheritable Class PortableOutputCodec
                     Case "color" : Return "number"
                 End Select
         End Select
-        Return If(WilcoxonMemberShape(owner, name), If(SpearmanMemberShape(owner, name), If(PairedTTestMemberShape(owner, name), OutlierMemberShape(owner, name))))
+        If owner = "document" AndAlso name = "blockedSubjects" Then Return "object:blocked-subjects"
+        Return If(BlockedMemberShape(owner, name),
+            If(WilcoxonMemberShape(owner, name), If(SpearmanMemberShape(owner, name), If(PairedTTestMemberShape(owner, name), OutlierMemberShape(owner, name)))))
     End Function
 
     Private Shared Function Invalid(message As String) As ArgumentException
@@ -842,6 +854,7 @@ Partial Public NotInheritable Class PortableOutputCodec
         <DataMember(Name:="pairedTTest", Order:=5, EmitDefaultValue:=False)> Public Property PairedTTest As PairedTTestWitness
         <DataMember(Name:="spearman", Order:=6, EmitDefaultValue:=False)> Public Property Spearman As SpearmanWitness
         <DataMember(Name:="wilcoxon", Order:=7, EmitDefaultValue:=False)> Public Property Wilcoxon As WilcoxonWitness
+        <DataMember(Name:="blockedSubjects", Order:=8, EmitDefaultValue:=False)> Public Property BlockedSubjects As BlockedSubjectWitness
     End Class
 
     <DataContract(Name:="plot-envelope", Namespace:=ContractNamespace)>

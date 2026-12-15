@@ -245,6 +245,7 @@ methods:
   categories:
   - Multivariate Analysis
 - key: FriedmanTest
+  analysisId: nonparametric.friedman
   title: Friedman Test
   slug: friedman-test
   short: "**Includes:** Friedman test, Mean Rank and Sum Rank (within-block average ranks over admitted complete blocks), Conover/Dunn and separate classical Nemenyi all-pairs comparisons (critical difference, single-step adjusted p), Critical-difference diagram and Mean-rank plot (publication-style; independent, initially unchecked; row spans are visual CD guides, not confidence intervals), Descriptive stats (optional), Box plot (optional).  \nNonparametric repeated-measures alternative to one-way RM ANOVA for ranked data across conditions."
@@ -614,6 +615,7 @@ methods:
   categories:
   - Parametric
 - key: OneWayRepeatedMeasuresANOVA
+  analysisId: anova.oneway-repeated-measures
   title: One-Way Repeated-Measures ANOVA
   slug: one-way-repeated-measures-anova
   short: "**Includes:** RM ANOVA, Sphericity: Mauchly test (optional), Corrections: Greenhouse–Geisser, Huynh–Feldt (optional), Post-hoc: Tukey (optional), Descriptive stats / box plot (optional).  \nCompare means across repeated conditions for the same subjects, with optional sphericity diagnostics and corrections."

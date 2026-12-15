@@ -78,7 +78,7 @@ public sealed class OfficeCommandTests
         Assert.AreEqual(GeneratedMethodMetadata.All.Count+6,registry.All.Count);
         Assert.AreEqual(84,GeneratedRibbonCommands.All.Count);Assert.AreEqual(12,GeneratedRibbonCommands.All.Where(r=>r.CommandId.StartsWith("method.")).Select(r=>r.Category).Distinct().Count());
         var editors=registry.All.Where(c=>c.Capability==OfficeCommandCapability.MethodEditor).Select(c=>c.AnalysisId).Order().ToArray();
-        CollectionAssert.AreEqual(new[]{AnalysisIds.OneWayAnova,AnalysisIds.KruskalWallis,AnalysisIds.DescriptiveStatistics,AnalysisIds.UnpairedTTest,AnalysisIds.MannWhitney,AnalysisIds.NormalityTests,AnalysisIds.UnivariateOutliers,AnalysisIds.HomogeneityOfVariance,AnalysisIds.Symmetry,AnalysisIds.PairedTTest,AnalysisIds.SpearmanRankCorrelation,AnalysisIds.WilcoxonSignedRank}.Order().ToArray(),editors);
+        CollectionAssert.AreEqual(new[]{AnalysisIds.OneWayAnova,AnalysisIds.KruskalWallis,AnalysisIds.DescriptiveStatistics,AnalysisIds.UnpairedTTest,AnalysisIds.MannWhitney,AnalysisIds.NormalityTests,AnalysisIds.UnivariateOutliers,AnalysisIds.HomogeneityOfVariance,AnalysisIds.Symmetry,AnalysisIds.PairedTTest,AnalysisIds.SpearmanRankCorrelation,AnalysisIds.WilcoxonSignedRank,AnalysisIds.RepeatedMeasuresAnova,AnalysisIds.Friedman}.Order().ToArray(),editors);
         foreach(var m in GeneratedMethodMetadata.All){Assert.IsTrue(registry.TryGet("method."+m.Key,out var command));Assert.IsTrue(command!.Sources.Count>0);}
         foreach(var group in GeneratedRibbonCommands.All.GroupBy(s=>s.WindowsId))Assert.AreEqual(1,group.Count());
     }
@@ -400,6 +400,62 @@ public sealed class OfficeCommandTests
             Assert.IsTrue(cells.Any(cell => cell.Value.TextValue == "Cabilio-Masaro"));
     }
 
+    [DataTestMethod]
+    [DataRow("OneWayRepeatedMeasuresANOVA", AnalysisIds.RepeatedMeasuresAnova)]
+    [DataRow("FriedmanTest", AnalysisIds.Friedman)]
+    public async Task RenderedBlockedCommandUsesItsOwnEditorAndExplicitValidationInspectionAndWrite(string key, string id)
+    {
+        var bridge = new Bridge();
+        var workbook = new AnalysisPilotTests.Workbook(BlockedSubjectWorkflowTests.Wide());
+        var host = new AnalysisPilotTests.Host();
+        await using var services = AnalysisComponentTests.Services().AddSingleton<IOfficeCommandBridge>(bridge)
+            .AddSingleton<IOfficePreferenceStorage>(new Storage { Saved = Snapshot(.1).ToData() })
+            .AddSingleton<BESHStat.OfficeAddin.Infrastructure.IOfficeHostReadiness>(new Ready())
+            .AddSingleton<IWorkbookAdapter>(workbook).AddSingleton<IPilotHost>(host).BuildServiceProvider();
+        await using var ui = new AnalysisComponentTests.EventRenderer(services);
+        await ui.Mount<App>();
+        string? command = null;
+        await ui.Dispatcher.InvokeAsync(async () => command = await bridge.Dispatch!("method." + key));
+        Assert.AreEqual("command.navigated", command);
+        Assert.AreEqual(id, ui.Attribute("id", "analysis-method", "value"));
+        StringAssert.Contains((string)ui.Attribute("id", "method-help", "href")!, $"route={key}");
+        Assert.IsFalse(ui.Has("id", "group-arrangement"));
+        Assert.AreEqual(0, workbook.Reads);
+        Assert.AreEqual("0.1", ui.Attribute("id", "analysis-alpha", "value"));
+        await ui.Event("id", "analysis-alpha", "onchange", new ChangeEventArgs { Value = "0.02" });
+        Assert.AreEqual("0.02", ui.Attribute("id", "analysis-alpha", "value"));
+        string[] enabled = id == AnalysisIds.RepeatedMeasuresAnova
+            ? new[] { "rm-mauchly", "rm-greenhouse-geisser", "rm-huynh-feldt", "rm-tukey", "rm-descriptives", "rm-box" }
+            : ["friedman-descriptives", "friedman-box"];
+        foreach (var flag in enabled)
+        {
+            Assert.AreEqual(true, ui.Attribute("id", flag, "checked"), flag);
+            await ui.Event("id", flag, "onchange", new ChangeEventArgs { Value = false });
+            Assert.AreNotEqual(true, ui.Attribute("id", flag, "checked"), flag);
+        }
+        if (id == AnalysisIds.Friedman)
+            foreach (var flag in new[] { "friedman-nemenyi", "friedman-critical-difference", "friedman-mean-rank" })
+            {
+                Assert.AreNotEqual(true, ui.Attribute("id", flag, "checked"), flag);
+                await ui.Event("id", flag, "onchange", new ChangeEventArgs { Value = true });
+                Assert.AreEqual(true, ui.Attribute("id", flag, "checked"), flag);
+            }
+        await ui.ClickText("Reset form");
+        Assert.AreEqual("0.1", ui.Attribute("id", "analysis-alpha", "value"));
+        foreach (var flag in enabled) Assert.AreEqual(true, ui.Attribute("id", flag, "checked"), flag);
+        await ui.Event("id", "input-reference", "oninput", new ChangeEventArgs { Value = "'Hárok 1'!B3:D11" });
+        await ui.ClickText("Validate input");
+        await ui.ClickText("Run analysis");
+        Assert.AreEqual(1, workbook.Reads);
+        Assert.AreEqual(0, workbook.Writes);
+        Assert.AreEqual(0, host.Inspections);
+        await ui.ClickText("Inspect output destination");
+        Assert.AreEqual(0, workbook.Writes);
+        await ui.ClickText("Write inspected results");
+        Assert.AreEqual(1, workbook.Writes);
+        Assert.AreEqual(1, host.Plots.Count);
+    }
+
     [TestMethod]
     public void ManifestResourcesDisabledItemsAndLedgerAreExact()
     {
@@ -410,7 +466,7 @@ public sealed class OfficeCommandTests
         Assert.AreEqual(12,controls.Count(c=>(string?)c.Attribute(xsi+"type")=="Menu"));Assert.IsFalse(xml.Descendants(ov+"Item").Any(i=>i.Descendants(ov+"Items").Any()));
         Assert.AreEqual(1,xml.Descendants(ov+"Runtime").Count());Assert.AreEqual("long",(string?)xml.Descendants(ov+"Runtime").Single().Attribute("lifetime"));Assert.IsFalse(xml.Descendants(ov+"TaskpaneID").Any());
         foreach(var source in GeneratedRibbonCommands.All){var control=controls.Single(c=>(string?)c.Attribute("id")==source.ManifestId);var enabled=control.Element(ov+"Enabled")!.Value=="true";
-            Assert.AreEqual(source.CommandId is "method.OneWayANOVA" or "method.KruskalWallisTest" or "method.DescriptiveStatistics" or "method.NormalityTests" or "method.UnivariateOutliers" or "method.HomogeneityOfVariance" or "method.Symmetry" or "method.PairedSingleSampleTTests" or "method.SpearmanRankCorrelation" or "method.WilcoxonSignedRankTest" or "about" or "help" or "options" or "diagnostics",enabled,source.ManifestId);}
+            Assert.AreEqual(source.CommandId is "method.OneWayANOVA" or "method.KruskalWallisTest" or "method.DescriptiveStatistics" or "method.NormalityTests" or "method.UnivariateOutliers" or "method.HomogeneityOfVariance" or "method.Symmetry" or "method.PairedSingleSampleTTests" or "method.SpearmanRankCorrelation" or "method.WilcoxonSignedRankTest" or "method.OneWayRepeatedMeasuresANOVA" or "method.FriedmanTest" or "about" or "help" or "options" or "diagnostics",enabled,source.ManifestId);}
         var resources=xml.Descendants().Where(e=>e.Parent?.Name.LocalName is "Images" or "Urls" or "ShortStrings" or "LongStrings").Select(e=>(string?)e.Attribute("id")).ToHashSet();
         foreach(var attr in xml.Descendants().Attributes("resid")){Assert.IsTrue(resources.Contains(attr.Value),attr.Value);Assert.IsTrue(attr.Value.Length<=32);}
         foreach(var str in xml.Descendants(bt+"String"))Assert.IsTrue(((string?)str.Attribute("DefaultValue"))!.Length<=(str.Parent!.Name.LocalName=="ShortStrings"?125:250));

@@ -15,7 +15,7 @@ Imports BESHStatNG.Core.nonparametric
 
         Public Shared Function Create(data As Double(,), names As String(), alpha As Double) As List(Of ResultTable)
             Dim test As New Friedman(data, names)
-            test.compute()
+            test.ComputeFriedman()
             test.MCP(alpha)
             Return test.wrapResults()
         End Function
@@ -28,12 +28,24 @@ Imports BESHStatNG.Core.nonparametric
 
         Public Shared Function Prepare(data As Double(,), names As String(), alpha As Double,
                                        Optional options As FriedmanPlotOptions = Nothing) As FriedmanPreparation
+            Return Prepare(data, names, alpha, options, includeNemenyi:=True)
+        End Function
+
+        Public Shared Function Prepare(data As Double(,), names As String(), alpha As Double,
+                                       options As FriedmanPlotOptions, includeNemenyi As Boolean) As FriedmanPreparation
             Dim test As New Friedman(data, names)
-            test.compute()
+            Dim omnibus = test.ComputeFriedman()
             test.MCP(alpha)
             Dim output = test.wrapResults()
             Dim inference = test.Nemenyi(alpha)
-            output.AddRange(FriedmanNemenyiReport.Create(inference))
-            Return New FriedmanPreparation(inference, output, If(options, New FriedmanPlotOptions()))
+            If includeNemenyi Then output.AddRange(FriedmanNemenyiReport.Create(inference))
+            Dim statistic As Double? = Nothing
+            Dim probability As Double? = Nothing
+            If Not Double.IsNaN(omnibus.TestStatistics1) AndAlso Not Double.IsInfinity(omnibus.TestStatistics1) AndAlso
+                omnibus.TestStatistics1 >= 0.0R AndAlso omnibus.Pvalue >= 0.0R AndAlso omnibus.Pvalue <= 1.0R Then
+                statistic = omnibus.TestStatistics1
+                probability = omnibus.Pvalue
+            End If
+            Return New FriedmanPreparation(inference, test.FApproximation, statistic, probability, output, If(options, New FriedmanPlotOptions()))
         End Function
     End Class

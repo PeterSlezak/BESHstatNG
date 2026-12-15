@@ -110,16 +110,93 @@ Public Class FriedmanSumRankReportAdapterTests
     End Sub
 
     <TestMethod>
+    Public Sub MissingRowsUseTheFApproximationInTheNativeReportAndPositionalUdf()
+        Dim raw As Object(,) = {{2, 2, 2}, {Nothing, 4, 6}, {1, 1, 2}, {7, Nothing, 8}, {1, 2, 2}}
+        Dim imported As New DataObj
+        imported.DataImportRawMatrix(raw, {"A", "B", "C"}, firstSourceRow:=59)
+        Dim errorText = ""
+        Dim admitted = WindowsPairedInputAdapter.SelectBlocks(imported, errorText)
+        Assert.AreEqual("", errorText)
+        CollectionAssert.AreEqual(New Integer() {59, 61, 63},
+            WindowsPairedInputAdapter.GetBlockEvidence(admitted).Blocks.Select(Function(b) b(0).WorksheetRow).ToArray())
+        Dim preparation = Ui0OneRefeditMulticol.CreateFriedmanPreparation(admitted, 0.1, New FriedmanPlotOptions())
+        Dim writer As New FriedmanSumRankRecordingWriter
+        Dim sequence As New ProcessListofResultTables(preparation.Tables.ToList())
+        sequence.writeToSheet(writer, True)
+        Assert.AreEqual(2.0, CDbl(writer.Blocks(0).Model.Values(5, 1)))
+        Assert.AreEqual(0.25, CDbl(writer.Blocks(0).Model.Values(6, 1)), 1.0E-15)
+        For Each selector In New String() {"T2", "F"}
+            Assert.AreEqual(2.0, CDbl(NonparametricUDFs.FRIEDMAN_STAT(raw, selector)))
+            Assert.AreEqual(0.25, CDbl(NonparametricUDFs.FRIEDMAN_P(raw, selector)), 1.0E-15)
+        Next
+    End Sub
+
+    <TestMethod>
+    Public Sub FStatisticUdfNeverEmitsInfinityOrNaN()
+        Dim limit As Object(,) = {{1, 2}, {3, 4}}
+        Dim unavailable As Object(,) = {{1, 1}, {3, 3}}
+        For Each selector In New String() {"T2", "F"}
+            Assert.AreEqual(ExcelDna.Integration.ExcelError.ExcelErrorNum, NonparametricUDFs.FRIEDMAN_STAT(limit, selector))
+            Assert.AreEqual(0.0, CDbl(NonparametricUDFs.FRIEDMAN_P(limit, selector)))
+            Assert.AreEqual(ExcelDna.Integration.ExcelError.ExcelErrorNum, NonparametricUDFs.FRIEDMAN_STAT(unavailable, selector))
+            Assert.AreEqual(ExcelDna.Integration.ExcelError.ExcelErrorNum, NonparametricUDFs.FRIEDMAN_P(unavailable, selector))
+        Next
+    End Sub
+
+    <TestMethod>
     Public Sub AllTiedReportKeepsUnavailableInferenceAndDefinedNumericRankSums()
         Dim tables = FriedmanReportPolicy.Create(MatrixFor("identical"), {"A", "B", "C"}, 0.05)
         Dim writer As New FriedmanSumRankRecordingWriter
         Dim sequence As New ProcessListofResultTables(tables)
         sequence.writeToSheet(writer, True)
-        Assert.AreEqual("#N/A", writer.Blocks(0).Model.Values(3, 1))
-        Assert.AreEqual("#N/A", writer.Blocks(0).Model.Values(4, 1))
+        Assert.AreEqual("Unavailable", writer.Blocks(0).Model.Values(3, 1))
+        Assert.AreEqual("Unavailable", writer.Blocks(0).Model.Values(4, 1))
+        Assert.AreEqual("Unavailable", writer.Blocks(0).Model.Values(5, 1))
+        Assert.AreEqual("Unavailable", writer.Blocks(0).Model.Values(6, 1))
+        Assert.AreEqual(0, writer.Blocks(0).Model.PvalueCells.Count)
         For row = 1 To 3
             Assert.AreEqual(2.0, CDbl(writer.Blocks(1).Model.Values(row, 1)))
             Assert.AreEqual(6.0, CDbl(writer.Blocks(1).Model.Values(row, 2)))
         Next
+    End Sub
+
+    <TestMethod>
+    Public Sub AllTiedWorksheetRetainsScalarErrorsAndLegacyMcpDisplay()
+        Dim data As Object(,) = {{1.0R, 1.0R, 1.0R}, {2.0R, 2.0R, 2.0R}, {3.0R, 3.0R, 3.0R}}
+        For Each selector In New String() {"T1", "CHI", "F"}
+            Assert.AreEqual(ExcelDna.Integration.ExcelError.ExcelErrorNum, NonparametricUDFs.FRIEDMAN_STAT(data, selector))
+            Assert.AreEqual(ExcelDna.Integration.ExcelError.ExcelErrorNum, NonparametricUDFs.FRIEDMAN_P(data, selector))
+        Next
+        Dim conover = DirectCast(NonparametricUDFs.FRIEDMAN_MCP(data, "A,B,C", "Conover"), Object(,))
+        Dim both = DirectCast(NonparametricUDFs.FRIEDMAN_MCP(data, "A,B,C", "Both"), Object(,))
+        For row As Integer = 1 To 3
+            Assert.AreEqual(Double.NaN.ToString(CultureInfo.CurrentCulture), conover(row, 3))
+            Assert.AreEqual(conover(row, 3), both(row, 3))
+        Next
+    End Sub
+
+    <TestMethod>
+    Public Sub NativeAdmissionAndWorksheetRecoverTheSamePositiveTail()
+        Dim source(39, 2) As Object
+        For row = 0 To 39
+            source(row, 0) = 1.0R
+            source(row, 1) = 2.0R
+            source(row, 2) = 3.0R
+        Next
+        Dim imported As New DataObj
+        imported.DataImportRawMatrix(source, {"A", "B", "C"}, firstSourceRow:=70)
+        Dim errorText = ""
+        Dim admitted = WindowsPairedInputAdapter.SelectBlocks(imported, errorText)
+        Assert.IsNotNull(admitted, errorText)
+        Dim prepared = Ui0OneRefeditMulticol.CreateFriedmanPreparation(admitted, 0.02R, New FriedmanPlotOptions())
+        Dim worksheetP = CDbl(NonparametricUDFs.FRIEDMAN_P(source, "T1"))
+        Assert.AreEqual(1.0R, worksheetP / 4.24835425529159E-18, 5.0E-10)
+        Assert.AreEqual(worksheetP, prepared.ChiSquareUpperTailProbability.Value)
+        Dim dunn = prepared.Tables(3).returnSelf()
+        Assert.AreEqual("A vs C", CStr(dunn(2, 0)))
+        Assert.AreEqual(-80.0R, CDbl(dunn(2, 1)))
+        Assert.AreEqual(1.0R, CDbl(dunn(2, 3)) / 1.12322921526086E-18, 5.0E-10)
+        Assert.AreEqual(0.0R, CDbl(NonparametricUDFs.FRIEDMAN_P(source, "F")))
+        Assert.AreEqual(ExcelDna.Integration.ExcelError.ExcelErrorNum, NonparametricUDFs.FRIEDMAN_STAT(source, "F"))
     End Sub
 End Class

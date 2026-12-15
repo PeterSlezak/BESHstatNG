@@ -958,6 +958,10 @@ Namespace parametric
             Private TukeyOut(,) As Object = Nothing
             Private TuekyRM2Alpha As Double = 0.05
             Private TukeyOutAlpha As Double = 0.05
+            Private pairedTukeyProbabilities As Double()
+            Private pooledTukeyProbabilities As Double()
+            Private correctionData(,) As Double
+            Private greenhouseGeisserEpsilon As Double?
 
             ''' <summary>
             ''' Initializes the repeated‑measures ANOVA model.
@@ -1001,64 +1005,90 @@ Namespace parametric
             ''' </remarks>
             ''' <returns>A list of formatted <c>ResultTable</c> objects.</returns>
             Public Function wrapResults() As List(Of ResultTable)
-                Dim out = New List(Of ResultTable)
-                Dim t = New ResultTable
-                Dim anTable = New ResultTable
+                Return WrapRepeatedResults(typedProbabilities:=False)
+            End Function
 
-                If Me.HuyhnFeldtTest Is Nothing And Me.GreenhouseGeisserTest Is Nothing Then
-                    anTable.SetBody(Me.ANOVAtable)
-                    anTable.AddPvalueToFormat(5)
-                    anTable.AddHeaderLeftRow({"Between Groups(columns)", "Between Subjects(rows)", "Residual(error)", "Total"})
-                    anTable.AddHeaderTopRow({"Source of Variation", "SS", "df", "MS", "F", "P-value"})
-                ElseIf Me.HuyhnFeldtTest IsNot Nothing And Me.GreenhouseGeisserTest IsNot Nothing Then
-                    anTable.SetBody(AppendColumns(Me.ANOVAtable,
-                                                        {{Me.GreenhouseGeisserTest.TestStatistics1, Me.GreenhouseGeisserTest.Pvalue, Me.HuyhnFeldtTest.TestStatistics1, Me.HuyhnFeldtTest.Pvalue},
-                                                         {"", "", "", ""}, {"", "", "", ""}, {"", "", "", ""}}))
-                    anTable.AddPvalueToFormat(5)
-                    anTable.AddPvalueToFormat(7)
-                    anTable.AddPvalueToFormat(9)
-                    anTable.AddHeaderLeftRow({"Between Groups(columns)", "Between Subjects(rows)", "Residual(error)", "Total"})
-                    anTable.AddHeaderTopRow({"Source of Variation", "SS", "df", "MS", "F", "P-value", "Epsilon Greenhouse - Geisser", "P-value GG", "Epsilon Huyhn-Feldt", "P-value HF"})
-                ElseIf Me.HuyhnFeldtTest IsNot Nothing Then
-                    anTable.SetBody(AppendColumns(Me.ANOVAtable,
-                                                        {{Me.HuyhnFeldtTest.TestStatistics1, Me.HuyhnFeldtTest.Pvalue},
-                                                         {"", ""}, {"", ""}, {"", ""}}))
-                    anTable.AddPvalueToFormat(5)
-                    anTable.AddPvalueToFormat(7)
-                    anTable.AddHeaderLeftRow({"Between Groups(columns)", "Between Subjects(rows)", "Residual(error)", "Total"})
-                    anTable.AddHeaderTopRow({"Source of Variation", "SS", "df", "MS", "F", "P-value", "Epsilon Huyhn-Feldt", "P-value HF"})
-                ElseIf Me.GreenhouseGeisserTest IsNot Nothing Then
-                    anTable.SetBody(AppendColumns(Me.ANOVAtable,
-                                                        {{Me.GreenhouseGeisserTest.TestStatistics1, Me.GreenhouseGeisserTest.Pvalue},
-                                                         {"", ""}, {"", ""}, {"", ""}}))
-                    anTable.AddPvalueToFormat(5)
-                    anTable.AddPvalueToFormat(7)
-                    anTable.AddHeaderLeftRow({"Between Groups(columns)", "Between Subjects(rows)", "Residual(error)", "Total"})
-                    anTable.AddHeaderTopRow({"Source of Variation", "SS", "df", "MS", "F", "P-value", "Epsilon Greenhouse - Geisser", "P-value GG"})
+            ''' <summary>Report with unrounded, numeric Tukey probabilities for typed spreadsheet hosts.</summary>
+            Public Function WrapTypedResults() As List(Of ResultTable)
+                Return WrapRepeatedResults(typedProbabilities:=True)
+            End Function
+
+            Private Function WrapRepeatedResults(typedProbabilities As Boolean) As List(Of ResultTable)
+                Dim out = New List(Of ResultTable)
+                Dim anTable = New ResultTable
+                Dim body = ANOVAtable
+                Dim headers As New List(Of String) From {"Source of Variation", "SS", "df", "MS", "F", "P-value"}
+                Dim probabilityColumns As New List(Of Integer) From {5}
+                If GreenhouseGeisserTest IsNot Nothing Then
+                    body = AppendCorrection(body, GreenhouseGeisserTest)
+                    headers.AddRange({"Epsilon Greenhouse - Geisser", "P-value GG"})
+                    probabilityColumns.Add(body.GetLength(1))
                 End If
+                If HuyhnFeldtTest IsNot Nothing Then
+                    body = AppendCorrection(body, HuyhnFeldtTest)
+                    headers.AddRange({"Raw epsilon Huynh-Feldt (applied at most 1)", "P-value HF"})
+                    probabilityColumns.Add(body.GetLength(1))
+                End If
+                anTable.SetBody(body)
+                anTable.AddHeaderLeftRow({"Between Groups(columns)", "Between Subjects(rows)", "Residual(error)", "Total"})
+                anTable.AddHeaderTopRow(headers.ToArray())
+                For Each column In probabilityColumns
+                    For row = 0 To body.GetLength(0) - 1
+                        Dim probability = body(row, column - 1)
+                        If TypeOf probability Is Double AndAlso IsProbability(CDbl(probability)) Then
+                            anTable.AddPvalueCellToFormat(row + 1, column)
+                        End If
+                    Next
+                Next
                 out.Add(anTable)
 
                 If TuekyRM2 IsNot Nothing Then
-                    t = New ResultTable
-                    t.SetBody(Me.TuekyRM2)
-                    t.AddPvalueToFormat(4)
-                    t.AddHeaderTopRow({"Tukey-Kramer multiple comparisons not assuming sphericity. Recommended", "", "", ""})
-                    t.AddHeaderTopRow({"Comparison", "Mean difference (CI)", "q", "P-value"})
-                    t.AddFootnote(BuildMcpCiFootnote(Me.TuekyRM2Alpha))
-                    out.Add(t)
+                    out.Add(WrapRepeatedTukey(TuekyRM2, pairedTukeyProbabilities, typedProbabilities, TuekyRM2Alpha,
+                        "Tukey-Kramer multiple comparisons not assuming sphericity. Recommended"))
                 End If
 
                 If TukeyOut IsNot Nothing Then
-                    t = New ResultTable
-                    t.SetBody(Me.TukeyOut)
-                    t.AddPvalueToFormat(4)
-                    t.AddHeaderTopRow({"Tukey-Kramer multiple comparisons assuming sphericity (using single pooled variance)", "", "", ""})
-                    t.AddHeaderTopRow({"Comparison", "Mean difference (CI)", "q", "P-value"})
-                    t.AddFootnote(BuildMcpCiFootnote(Me.TukeyOutAlpha))
-                    out.Add(t)
+                    out.Add(WrapRepeatedTukey(TukeyOut, pooledTukeyProbabilities, typedProbabilities, TukeyOutAlpha,
+                        "Tukey-Kramer multiple comparisons assuming sphericity (using single pooled variance)"))
                 End If
 
                 Return out
+            End Function
+
+            Private Shared Function AppendCorrection(body As Object(,), correction As TestResult) As Object(,)
+                Return AppendColumns(body, New Object(,) {
+                    {FiniteCell(correction.TestStatistics1), FiniteCell(correction.Pvalue)}, {"", ""}, {"", ""}, {"", ""}})
+            End Function
+
+            Private Shared Function WrapRepeatedTukey(body As Object(,), probabilities As Double(), typedProbabilities As Boolean,
+                                                      alpha As Double, title As String) As ResultTable
+                Dim table As New ResultTable
+                If typedProbabilities Then body = DirectCast(body.Clone(), Object(,))
+                For row = 0 To probabilities.Length - 1
+                    If Not IsProbability(probabilities(row)) Then Continue For
+                    If typedProbabilities Then body(row, 3) = probabilities(row)
+                Next
+                table.SetBody(body)
+                For row = 0 To probabilities.Length - 1
+                    If IsProbability(probabilities(row)) Then table.AddPvalueCellToFormat(row + 1, 4)
+                Next
+                table.AddHeaderTopRow({title, "", "", ""})
+                table.AddHeaderTopRow({"Comparison", "Mean difference (CI)", "q", "P-value"})
+                table.AddFootnote(BuildMcpCiFootnote(alpha))
+                Return table
+            End Function
+
+            Private Shared Function IsFinite(value As Double) As Boolean
+                Return Not Double.IsNaN(value) AndAlso Not Double.IsInfinity(value)
+            End Function
+
+            Private Shared Function IsProbability(value As Double) As Boolean
+                Return value >= 0.0R AndAlso value <= 1.0R
+            End Function
+
+            Private Shared Function FiniteCell(value As Double) As Object
+                If Not IsFinite(value) Then Return Nothing
+                Return value
             End Function
 
             ''' <summary>
@@ -1077,9 +1107,23 @@ Namespace parametric
             ''' <c>{SS, df, MS, F, p‑value}</c>.
             ''' </returns>
             Public Function compute() As Object(,)
+                Return ComputeTable(stabilizeResidual:=True)
+            End Function
+
+            ''' <summary>Mean squares for historical agreement estimators using the unreplicated ANOVA decomposition.</summary>
+            Friend Function ComputeUnreplicatedMeanSquares() As Object(,)
+                Return ComputeTable(stabilizeResidual:=False)
+            End Function
+
+            Private Function ComputeTable(stabilizeResidual As Boolean) As Object(,)
+                If NoBlocks < 1 OrElse NoGroups < 2 Then Throw New ArgumentException("Repeated ANOVA requires complete subject rows and at least two treatments.")
+                correctionData = Nothing
+                greenhouseGeisserEpsilon = Nothing
+                GreenhouseGeisserTest = Nothing : HuyhnFeldtTest = Nothing
+                TuekyRM2 = Nothing : TukeyOut = Nothing
+                pairedTukeyProbabilities = Nothing : pooledTukeyProbabilities = Nothing
 
                 Dim SStot As Double, SSb As Double, SSsub As Double
-                Dim Fb As Double, Fsub As Double
                 Dim arSMeans() As Double, arGMeans() As Double, arTemp() As Double
 
                 ReDim arSMeans(NoBlocks - 1), arGMeans(NoGroups - 1)
@@ -1111,26 +1155,62 @@ Namespace parametric
                 Next
                 SSsub = SSsub * NoGroups
                 Dim SSerr As Double = SStot - SSb - SSsub
+                ' Recover residual variation when subtracting the fitted sums of squares
+                ' can lose it. The original decomposition remains unchanged elsewhere.
+                If stabilizeResidual AndAlso DFerr > 0 AndAlso IsFinite(SStot) AndAlso
+                    SSerr <= (SStot + SSb + SSsub) * (CDbl(n) + 4.0R) * 2.2204460492503131E-16R Then
+                    SSerr = CenteredResidualSumOfSquares()
+                End If
 
                 'compute mean squares
                 Dim MSb As Double = SSb / DFb
                 Dim MSsub As Double = SSsub / DFsub
                 Dim MSerr As Double = SSerr / DFerr
 
-                'Test statistic and P-value
-                If MSerr > 0 Then Fb = MSb / MSerr
-                If MSerr > 0 Then Fsub = MSsub / MSerr
-
-                Dim Pb As Double = Global.BESHStatNG.Core.distributions.F_RT(Fb, Convert.ToDouble(DFb), Convert.ToDouble(DFerr))
-                Dim Psub As Double = Global.BESHStatNG.Core.distributions.F_RT(Fsub, Convert.ToDouble(DFsub), Convert.ToDouble(DFerr))
-
                 'output
-                ANOVAtable(0, 0) = SSb : ANOVAtable(0, 1) = DFb : ANOVAtable(0, 2) = MSb : ANOVAtable(0, 3) = Fb : ANOVAtable(0, 4) = Pb 'Between groups
-                ANOVAtable(1, 0) = SSsub : ANOVAtable(1, 1) = DFsub : ANOVAtable(1, 2) = MSsub : ANOVAtable(1, 3) = Fsub : ANOVAtable(1, 4) = Psub 'Subjects
-                ANOVAtable(2, 0) = SSerr : ANOVAtable(2, 1) = DFerr : ANOVAtable(2, 2) = MSerr 'error
-                ANOVAtable(3, 0) = SStot : ANOVAtable(3, 1) = DFtot 'Total
+                ANOVAtable(0, 0) = FiniteCell(SSb) : ANOVAtable(0, 1) = DFb : ANOVAtable(0, 2) = FiniteCell(MSb)
+                ANOVAtable(1, 0) = FiniteCell(SSsub) : ANOVAtable(1, 1) = DFsub : ANOVAtable(1, 2) = FiniteCell(MSsub)
+                ANOVAtable(2, 0) = FiniteCell(SSerr) : ANOVAtable(2, 1) = DFerr : ANOVAtable(2, 2) = FiniteCell(MSerr)
+                ANOVAtable(3, 0) = FiniteCell(SStot) : ANOVAtable(3, 1) = DFtot
+                If DFerr > 0 AndAlso IsFinite(MSerr) AndAlso MSerr > 0.0R Then
+                    SetOmnibusTest(0, MSb / MSerr, DFb, DFerr)
+                    SetOmnibusTest(1, MSsub / MSerr, DFsub, DFerr)
+                End If
 
                 Return ANOVAtable
+            End Function
+
+            Private Sub SetOmnibusTest(row As Integer, statistic As Double, numeratorDf As Integer, residualDf As Integer)
+                If Not IsFinite(statistic) OrElse statistic < 0.0R OrElse numeratorDf <= 0 Then Return
+                Dim probability = Global.BESHStatNG.Core.distributions.F_RT(statistic, numeratorDf, residualDf)
+                If Not IsProbability(probability) Then Return
+                ANOVAtable(row, 3) = statistic
+                ANOVAtable(row, 4) = probability
+            End Sub
+
+            Private Function CenteredResidualSumOfSquares() As Double
+                ' Anchoring to the first subject and visit removes additive effects
+                ' before centering, preserving small within-subject differences.
+                Dim rowMeans(NoBlocks - 1), columnMeans(NoGroups - 1) As Double
+                Dim grandMean As Double = 0.0R
+                ReDim correctionData(NoBlocks - 1, NoGroups - 1)
+                For row = 0 To NoBlocks - 1
+                    For column = 0 To NoGroups - 1
+                        Dim contrast = (data(row, column) - data(row, 0)) - (data(0, column) - data(0, 0))
+                        correctionData(row, column) = contrast
+                        rowMeans(row) += contrast / NoGroups
+                        columnMeans(column) += contrast / NoBlocks
+                        grandMean += contrast / data.Length
+                    Next
+                Next
+                Dim residual As Double = 0.0R
+                For row = 0 To NoBlocks - 1
+                    For column = 0 To NoGroups - 1
+                        Dim centered = (correctionData(row, column) - rowMeans(row)) - (columnMeans(column) - grandMean)
+                        residual += centered * centered
+                    Next
+                Next
+                Return residual
             End Function
 
             ''' <summary>
@@ -1151,31 +1231,8 @@ Namespace parametric
             ''' </remarks>
             ''' <returns>A <c>TestResult</c> containing epsilon and corrected p‑value.</returns>
             Public Function GreenhouseGeisser() As TestResult
-                Dim Num As Double, Den As Double
-                GreenhouseGeisserTest = New TestResult
-
-                Dim VarCovar(,) As Double = Global.BESHStatNG.Core.Matrix.MatrixStatisticsCore.SampleCovariance(data) 'create variance-covariance matrix
-                'double center sample var-covar matrix to estimate population var-covar matrix
-                Dim PopVarCovar(,) As Double = Global.BESHStatNG.Core.Matrix.MatrixStatisticsCore.DoubleCenter(VarCovar)
-                Dim eig = Global.BESHStatNG.Core.Matrix.MatrixStatisticsCore.EigenJk(PopVarCovar) 'calculate eigenvector and eigenvalues
-                Dim Eigenval() As Double = eig.Eigenvalues
-
-                For i = 0 To Eigenval.Length - 2
-                    Num += Eigenval(i) 'numerator
-                    Den += Eigenval(i) * Eigenval(i) 'denominator
-                Next
-                Num = Num * Num
-                Dim V As Double = Num / Den
-                Dim Epsilon As Double = V / (NoGroups - 1)
-                Dim DFb As Double = Epsilon * Convert.ToDouble(Me.ANOVAtable(0, 1))
-                Dim DFerr As Double = Epsilon * Convert.ToDouble(Me.ANOVAtable(2, 1))
-
-                'Excel Fdist truncates non-integer DF values so approximate F distribution by beta distribution.
-                Dim Pvalue As Double = 1.0R - Global.BESHStatNG.Core.distributions.F_CDF(Convert.ToDouble(Me.ANOVAtable(0, 3)), DFb, DFerr)
-
-                'output
-                Me.GreenhouseGeisserTest.Pvalue = Pvalue
-                Me.GreenhouseGeisserTest.TestStatistics1 = Epsilon
+                Dim epsilon = RepeatedGreenhouseGeisserEpsilon()
+                GreenhouseGeisserTest = CorrectedTreatmentTest(epsilon, epsilon)
                 Return GreenhouseGeisserTest
             End Function
 
@@ -1197,33 +1254,73 @@ Namespace parametric
             ''' </remarks>
             ''' <returns>A <c>TestResult</c> containing epsilon and corrected p‑value.</returns>
             Public Function HuyhnFeldt() As TestResult
-                Dim Num As Double, Den As Double
-                HuyhnFeldtTest = New TestResult
-
-                Dim VarCovar(,) As Double = Global.BESHStatNG.Core.Matrix.MatrixStatisticsCore.SampleCovariance(data) 'create variance-covariance matrix
-                'double center sample var-covar matrix to estimate population var-covar matrix
-                Dim PopVarCovar(,) As Double = Global.BESHStatNG.Core.Matrix.MatrixStatisticsCore.DoubleCenter(VarCovar)
-                Dim eig = Global.BESHStatNG.Core.Matrix.MatrixStatisticsCore.EigenJk(PopVarCovar) 'calculate eigenvector and eigenvalues
-                Dim Eigenval() As Double = eig.Eigenvalues
-
-                For i = 0 To Eigenval.Length - 2
-                    Num += Eigenval(i) 'numerator
-                    Den += Eigenval(i) * Eigenval(i) 'denominator
-                Next
-                Num = Num * Num
-
-                Dim V As Double = Num / Den
-                Dim EpsilonGG As Double = V / (NoGroups - 1)
-                Dim EpsilonHF As Double = (NoBlocks * (NoGroups - 1) * EpsilonGG - 2) / ((NoGroups - 1) * (NoBlocks - 1 - (NoGroups - 1) * EpsilonGG))
-                Dim DFb As Double = EpsilonHF * Convert.ToDouble(Me.ANOVAtable(0, 1))
-                Dim DFerr As Double = EpsilonHF * Convert.ToDouble(Me.ANOVAtable(2, 1))
-                Dim Pvalue As Double = 1.0R - Global.BESHStatNG.Core.distributions.F_CDF(Convert.ToDouble(Me.ANOVAtable(0, 3)), DFb, DFerr)
-
-                'output
-                Me.HuyhnFeldtTest.Pvalue = Pvalue
-                Me.HuyhnFeldtTest.TestStatistics1 = EpsilonHF
-
+                Dim epsilonGG = RepeatedGreenhouseGeisserEpsilon()
+                Dim contrasts = NoGroups - 1
+                Dim denominator = contrasts * (NoBlocks - 1 - contrasts * epsilonGG)
+                Dim raw = If(denominator > 0.0R, (CDbl(NoBlocks) * contrasts * epsilonGG - 2.0R) / denominator, Double.NaN)
+                Dim applied = If(NoGroups = 2 AndAlso epsilonGG = 1.0R, 1.0R,
+                    If(IsFinite(raw) AndAlso raw > 0.0R, Math.Min(1.0R, raw), Double.NaN))
+                HuyhnFeldtTest = CorrectedTreatmentTest(raw, applied)
                 Return HuyhnFeldtTest
+            End Function
+
+            Private Function RepeatedGreenhouseGeisserEpsilon() As Double
+                If ANOVAtable Is Nothing OrElse ANOVAtable(0, 3) Is Nothing Then Return Double.NaN
+                If NoGroups = 2 Then Return 1.0R
+                If greenhouseGeisserEpsilon.HasValue Then Return greenhouseGeisserEpsilon.Value
+
+                Dim covariance = Global.BESHStatNG.Core.Matrix.MatrixStatisticsCore.SampleCovariance(If(correctionData, data))
+                Dim centered = Global.BESHStatNG.Core.Matrix.MatrixStatisticsCore.DoubleCenter(covariance)
+                For Each value As Double In centered
+                    If Not IsFinite(value) Then Return Double.NaN
+                Next
+                If correctionData IsNot Nothing Then
+                    greenhouseGeisserEpsilon = ScaledContrastEpsilon(centered)
+                    Return greenhouseGeisserEpsilon.Value
+                End If
+                Dim eigenvalues = Global.BESHStatNG.Core.Matrix.MatrixStatisticsCore.EigenJk(centered).Eigenvalues
+                Dim sum As Double = 0.0R, sumSquares As Double = 0.0R
+                For i = 0 To eigenvalues.Length - 2
+                    sum += eigenvalues(i)
+                    sumSquares += eigenvalues(i) * eigenvalues(i)
+                Next
+                Dim epsilon = (sum * sum / sumSquares) / (NoGroups - 1)
+                greenhouseGeisserEpsilon = If(IsFinite(epsilon) AndAlso epsilon > 0.0R, epsilon, Double.NaN)
+                Return greenhouseGeisserEpsilon.Value
+            End Function
+
+            Private Shared Function ScaledContrastEpsilon(covariance As Double(,)) As Double
+                ' For a symmetric contrast covariance, the trace and squared
+                ' Frobenius norm equal the sum and squared sum of the eigenvalues.
+                ' Scaling before either calculation preserves small positive covariance.
+                Dim scale As Double = 0.0R
+                For Each value As Double In covariance
+                    scale = Math.Max(scale, Math.Abs(value))
+                Next
+                If scale = 0.0R Then Return Double.NaN
+
+                Dim trace As Double = 0.0R, squaredNorm As Double = 0.0R
+                Dim treatments = covariance.GetLength(0)
+                For row = 0 To treatments - 1
+                    trace += covariance(row, row) / scale
+                    For column = 0 To treatments - 1
+                        Dim normalized = covariance(row, column) / scale
+                        squaredNorm += normalized * normalized
+                    Next
+                Next
+                Dim epsilon = (trace * trace / squaredNorm) / (treatments - 1)
+                Return If(IsFinite(epsilon) AndAlso epsilon > 0.0R, epsilon, Double.NaN)
+            End Function
+
+            Private Function CorrectedTreatmentTest(rawEpsilon As Double, appliedEpsilon As Double) As TestResult
+                Dim result As New TestResult With {.TestStatistics1 = rawEpsilon, .TestStatistics2 = appliedEpsilon, .Pvalue = Double.NaN}
+                If ANOVAtable Is Nothing OrElse ANOVAtable(0, 3) Is Nothing OrElse
+                    Not IsFinite(appliedEpsilon) OrElse appliedEpsilon <= 0.0R Then Return result
+                Dim treatmentDf = appliedEpsilon * CDbl(ANOVAtable(0, 1))
+                Dim residualDf = appliedEpsilon * CDbl(ANOVAtable(2, 1))
+                Dim probability = Global.BESHStatNG.Core.distributions.F_RT(CDbl(ANOVAtable(0, 3)), treatmentDf, residualDf)
+                If IsProbability(probability) Then result.Pvalue = probability
+                Return result
             End Function
 
             ''' <summary>
@@ -1243,49 +1340,27 @@ Namespace parametric
             ''' are not sorted by effect size or p-value.
             ''' </remarks>
             Public Function TukeyKramerRM2(Optional alpha As Double = 0.05) As Object(,)
-
                 ValidateAlpha(alpha)
-                Dim iFault As Integer = 0
-                ReDim Me.TuekyRM2(((NoGroups * (NoGroups - 1)) / 2 - 1), 3)
-
-                Dim arDiffs(((NoGroups * (NoGroups - 1)) / 2 - 1), 7) As Object
+                Dim comparisonCount As Integer = NoGroups * (NoGroups - 1) \ 2
+                ReDim TuekyRM2(comparisonCount - 1, 3), pairedTukeyProbabilities(comparisonCount - 1)
                 Dim df As Integer = NoBlocks - 1
-                Dim Qcrit As Double = StudentizedCriticalForMcp(alpha, Convert.ToDouble(df), Convert.ToDouble(NoGroups))
-
-                Dim ii As Integer = 0
-                Dim arTemp(NoBlocks - 1) As Double
-
-                For i = 0 To NoGroups - 1
-                    For j = i + 1 To NoGroups - 1
-                        For jj = 0 To NoBlocks - 1
-                            arTemp(jj) = data(jj, i) - data(jj, j)
+                Dim critical = If(df > 0, StudentizedCriticalForMcp(alpha, df, NoGroups), Double.NaN)
+                Dim differences(NoBlocks - 1) As Double
+                Dim index As Integer = 0
+                For first = 0 To NoGroups - 1
+                    For second = first + 1 To NoGroups - 1
+                        For subject = 0 To NoBlocks - 1
+                            differences(subject) = data(subject, first) - data(subject, second)
                         Next
-
-                        Dim diff As Double = arTemp.Average()
-                        Dim seDiff As Double = stDev(arTemp) / Math.Sqrt(NoBlocks)
-                        Dim qStat As Double = Math.Abs(diff) / ((1.0 / Math.Sqrt(2.0)) * seDiff)
-                        Dim pVal As Double = StudentizedTailForMcp(qStat, Convert.ToDouble(df), Convert.ToDouble(NoGroups))
-                        Dim margin As Double = (Qcrit / Math.Sqrt(2.0)) * seDiff
-
-                        arDiffs(ii, 0) = qStat
-                        arDiffs(ii, 1) = diff
-                        arDiffs(ii, 3) = i
-                        arDiffs(ii, 4) = j
-                        arDiffs(ii, 5) = pVal
-                        arDiffs(ii, 6) = diff - margin
-                        arDiffs(ii, 7) = diff + margin
-                        ii += 1
+                        Dim difference = differences.Average()
+                        Dim standardError = If(df > 0, stDev(differences) / Math.Sqrt(NoBlocks), Double.NaN)
+                        Dim denominator = (1.0R / Math.Sqrt(2.0R)) * standardError
+                        Dim margin = (critical / Math.Sqrt(2.0R)) * standardError
+                        pairedTukeyProbabilities(index) = StoreTukeyComparison(TuekyRM2, index, first, second, difference, denominator, margin, df)
+                        index += 1
                     Next
                 Next
-
-                For i = 0 To ii - 1
-                    TuekyRM2(i, 0) = varNames(Convert.ToInt32(arDiffs(i, 3))) & " vs. " & varNames(Convert.ToInt32(arDiffs(i, 4)))
-                    TuekyRM2(i, 1) = Convert.ToSingle(arDiffs(i, 1)) & " (" & Convert.ToSingle(arDiffs(i, 6)) & " to " & Convert.ToSingle(arDiffs(i, 7)) & ")"
-                    TuekyRM2(i, 2) = Convert.ToString(Convert.ToSingle(arDiffs(i, 0)))
-                    TuekyRM2(i, 3) = Convert.ToString(Convert.ToSingle(arDiffs(i, 5)))
-                Next
-
-                Me.TuekyRM2Alpha = alpha
+                TuekyRM2Alpha = alpha
                 Return TuekyRM2
             End Function
 
@@ -1306,55 +1381,54 @@ Namespace parametric
             ''' are not sorted by effect size or p-value.
             ''' </remarks>
             Public Function Tukey(Optional alpha As Double = 0.05) As Object(,)
-                ' Tukey-Kramer post hoc test assuming sphericity
                 ValidateAlpha(alpha)
-                Dim out(,) As Object
-                Dim iFault As Integer = 0
-                Dim arTemp() As Double
-                Dim nContrasts As Integer = (NoGroups * (NoGroups - 1)) / 2
-                ReDim out(nContrasts - 1, 3)
-
-                Dim arMean(NoGroups - 1) As Double
-                Dim arDiffs(nContrasts - 1, 7) As Object
-                Dim MSerr As Double = Convert.ToDouble(Me.ANOVAtable(2, 2)) ' residual/error MS Convert.ToDouble(Me.ANOVAtable(1, 2))
-
-                For i = 0 To NoGroups - 1
-                    arTemp = Global.BESHStatNG.Core.DataManagement.ArrayUtilities.GetColumn(data, i)
-                    arMean(i) = arTemp.Average()
+                Dim comparisonCount As Integer = NoGroups * (NoGroups - 1) \ 2
+                ReDim TukeyOut(comparisonCount - 1, 3), pooledTukeyProbabilities(comparisonCount - 1)
+                Dim means(NoGroups - 1) As Double
+                For column = 0 To NoGroups - 1
+                    means(column) = Global.BESHStatNG.Core.DataManagement.ArrayUtilities.GetColumn(data, column).Average()
                 Next
-
-                Dim df As Integer = (NoGroups * NoBlocks) + 1 - NoGroups - NoBlocks
-                Dim Qcrit As Double = StudentizedCriticalForMcp(alpha, Convert.ToDouble(df), Convert.ToDouble(NoGroups))
-
-                Dim ii As Integer = 0
-                For i = 0 To NoGroups - 1
-                    For j = i + 1 To NoGroups - 1
-                        Dim diff As Double = arMean(i) - arMean(j)
-                        Dim qStat As Double = Math.Abs(diff) / Math.Sqrt(0.5 * MSerr * (1.0 / NoBlocks + 1.0 / NoBlocks))
-                        Dim pVal As Double = StudentizedTailForMcp(qStat, Convert.ToDouble(df), Convert.ToDouble(NoGroups))
-                        Dim margin As Double = (Qcrit / Math.Sqrt(2.0)) * Math.Sqrt(MSerr) * Math.Sqrt(1.0 / NoBlocks + 1.0 / NoBlocks)
-
-                        arDiffs(ii, 1) = diff
-                        arDiffs(ii, 2) = qStat
-                        arDiffs(ii, 3) = i
-                        arDiffs(ii, 4) = j
-                        arDiffs(ii, 5) = pVal
-                        arDiffs(ii, 6) = diff - margin
-                        arDiffs(ii, 7) = diff + margin
-                        ii += 1
+                Dim df = (NoGroups - 1) * (NoBlocks - 1)
+                Dim residualMS = If(ANOVAtable(2, 2) Is Nothing, Double.NaN, CDbl(ANOVAtable(2, 2)))
+                Dim sampleFactor = 1.0R / NoBlocks + 1.0R / NoBlocks
+                Dim denominator = Math.Sqrt(0.5R * residualMS * sampleFactor)
+                Dim critical = If(df > 0 AndAlso IsFinite(denominator) AndAlso denominator > 0.0R,
+                    StudentizedCriticalForMcp(alpha, df, NoGroups), Double.NaN)
+                Dim margin = (critical / Math.Sqrt(2.0R)) * Math.Sqrt(residualMS) * Math.Sqrt(sampleFactor)
+                Dim index As Integer = 0
+                For first = 0 To NoGroups - 1
+                    For second = first + 1 To NoGroups - 1
+                        pooledTukeyProbabilities(index) = StoreTukeyComparison(TukeyOut, index, first, second,
+                            means(first) - means(second), denominator, margin, df)
+                        index += 1
                     Next
                 Next
+                TukeyOutAlpha = alpha
+                Return TukeyOut
+            End Function
 
-                For i = 0 To ii - 1
-                    out(i, 0) = varNames(Convert.ToInt32(arDiffs(i, 3))) & " vs. " & varNames(Convert.ToInt32(arDiffs(i, 4)))
-                    out(i, 1) = Convert.ToSingle(arDiffs(i, 1)) & " (" & Convert.ToSingle(arDiffs(i, 6)) & " to " & Convert.ToSingle(arDiffs(i, 7)) & ")"
-                    out(i, 2) = Convert.ToString(Convert.ToSingle(arDiffs(i, 2)))
-                    out(i, 3) = Convert.ToString(Convert.ToSingle(arDiffs(i, 5)))
-                Next
+            Private Function StoreTukeyComparison(table As Object(,), row As Integer, first As Integer, second As Integer,
+                                                  difference As Double, denominator As Double, margin As Double,
+                                                  df As Integer) As Double
+                table(row, 0) = varNames(first) & " vs. " & varNames(second)
+                If Not IsFinite(difference) Then Return Double.NaN
+                table(row, 1) = TukeyDisplay(difference)
+                If df <= 0 OrElse Not IsFinite(denominator) OrElse denominator <= 0.0R Then Return Double.NaN
+                Dim q = Math.Abs(difference) / denominator
+                If Not IsFinite(q) Then Return Double.NaN
+                Dim probability = StudentizedTailForMcp(q, df, NoGroups)
+                table(row, 2) = TukeyDisplay(q)
+                table(row, 3) = TukeyDisplay(probability)
+                Dim lower = difference - margin, upper = difference + margin
+                If IsFinite(lower) AndAlso IsFinite(upper) Then
+                    table(row, 1) = TukeyDisplay(difference) & " (" & TukeyDisplay(lower) & " to " & TukeyDisplay(upper) & ")"
+                End If
+                Return probability
+            End Function
 
-                Me.TukeyOut = out
-                Me.TukeyOutAlpha = alpha
-                Return out
+            Private Shared Function TukeyDisplay(value As Double) As String
+                Dim rounded = Convert.ToSingle(value)
+                Return If(Single.IsInfinity(rounded), Convert.ToString(value), Convert.ToString(rounded))
             End Function
         End Class
 

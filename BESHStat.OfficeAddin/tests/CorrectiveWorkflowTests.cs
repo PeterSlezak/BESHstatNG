@@ -135,7 +135,7 @@ public sealed class CorrectiveWorkflowTests
         state.SetDestination(SpreadsheetOutputDestination.NewWorksheet, "A1", "ANOVAresults");
         host.NameReply = new() { Code = "workbook.ok", RequestedName = "ANOVAresults", ResolvedName = "ANOVAresults2", WarningCode = "output.sheet-name-adjusted" };
         state.InputReference.Edit("'Input'!A1:C4"); await state.RunAsync(); await state.InspectAsync();
-        using var services = new ServiceCollection().AddLogging().BuildServiceProvider();
+        await using var services = AnalysisComponentTests.Services().BuildServiceProvider();
         await using var renderer = new HtmlRenderer(services, services.GetRequiredService<ILoggerFactory>());
         var html = await renderer.Dispatcher.InvokeAsync(async () => (await renderer.RenderComponentAsync<OutputPicker>(
             ParameterView.FromDictionary(new Dictionary<string, object?> { ["State"] = state, ["HostAvailable"] = true }))).ToHtmlString());

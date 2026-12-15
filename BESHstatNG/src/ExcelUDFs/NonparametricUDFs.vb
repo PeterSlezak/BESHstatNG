@@ -795,12 +795,14 @@ Namespace WorksheetFunctions
                 Dim names() As String = Global.BESHStatNG.Excel.Common.UdfInferencePreparation.FriedmanGroupNames(k)
 
                 Dim test = New Friedman(mat, names)
-                Dim res = test.compute()
+                Dim res = test.ComputeFriedman()
 
                 Dim which As Integer = ParseFriedmanType(statType, defaultToT1:=True)
                 If which = 2 Then
-                    Return res.TestStatistics2
+                    If Not test.FApproximation.Statistic.HasValue Then Return ExcelError.ExcelErrorNum
+                    Return test.FApproximation.Statistic.Value
                 End If
+                If Double.IsNaN(res.TestStatistics1) OrElse Double.IsInfinity(res.TestStatistics1) Then Return ExcelError.ExcelErrorNum
                 Return res.TestStatistics1
 
             Catch
@@ -862,7 +864,7 @@ Namespace WorksheetFunctions
                 Dim names() As String = Global.BESHStatNG.Excel.Common.UdfInferencePreparation.FriedmanGroupNames(k)
 
                 Dim test = New Friedman(mat, names)
-                Dim res = test.compute()
+                Dim res = test.ComputeFriedman()
 
                 Dim which As Integer = ParseFriedmanType(pType, defaultToT1:=True)
                 If which = 2 Then
@@ -996,14 +998,14 @@ Namespace WorksheetFunctions
 
                 Select Case which
                     Case "", "DUNN", "SPSS"
-                        Return PrepareResultTableForUdf(tables(3))
+                        Return PrepareFriedmanComparisonForUdf(tables(3))
 
                     Case "CONOVER", "CON"
-                        Return PrepareResultTableForUdf(tables(2))
+                        Return PrepareFriedmanComparisonForUdf(tables(2))
 
                     Case "ALL", "BOTH"
-                        Dim stacked As Object(,) = PrepareResultTableForUdf(tables(2))
-                        stacked = Global.BESHStatNG.Excel.Common.UdfSpillPreparation.StackWithBlankRow(stacked, PrepareResultTableForUdf(tables(3)))
+                        Dim stacked = Global.BESHStatNG.Excel.Common.UdfSpillPreparation.StackWithBlankRow(
+                            PrepareFriedmanComparisonForUdf(tables(2)), PrepareFriedmanComparisonForUdf(tables(3)))
                         Return Global.BESHStatNG.Excel.Common.UdfSpillPreparation.NormalizeBlanks(stacked)
 
                     Case Else
@@ -1012,6 +1014,22 @@ Namespace WorksheetFunctions
             Catch
                 Return ExcelError.ExcelErrorValue
             End Try
+        End Function
+
+        Private Function PrepareFriedmanComparisonForUdf(table As ResultTable) As Object(,)
+            Dim spill = PrepareResultTableForUdf(table)
+            Const probabilityColumn As Integer = 3
+            ' Preserve the historical text for an undefined p-value without adding a numeric p-value role.
+            For row As Integer = 1 To spill.GetLength(0) - 1
+                Dim value = spill(row, probabilityColumn)
+                If TypeOf value Is Double Then
+                    Dim probability = CDbl(value)
+                    If Double.IsNaN(probability) OrElse Double.IsInfinity(probability) Then
+                        spill(row, probabilityColumn) = PValuePresentation.FormatForDisplay(probability, Global.BESHStatNG.AppInfrastructure.AppGlobals.PValuePresentation)
+                    End If
+                End If
+            Next
+            Return spill
         End Function
 
         ' -------------------------------------------------------------------------------------------------------------

@@ -1,6 +1,6 @@
 # Friedman Test
 
-The existing native preparation now consumes the shared immutable blocked-input/report boundary under review. Wide complete-case behavior, report labels/numerics/options and native rendering remain unchanged. Long typed subjects retain per-measurement physical sources through the mapping-aware Common seam. This foundation does **not** activate this method in production Office. See [blocked/subject input contract](../implementation-notes.md#blockedsubject-preparation-boundary). Current native/Office/browser execution NOT_RUN;Mac UNOBSERVED. Historical screenshots/findings below remain historical.
+The Friedman test compares treatment ranks within complete subjects or blocks. The review candidate includes the Windows calculation and an Office workflow with separate steps to validate the input, run the analysis, inspect the result and consent to writing. See the [blocked-subject input contract](../implementation-notes.md#blockedsubject-preparation-boundary). Live Excel-DNA, Office or Excel Online in Edge, and browser WASM are NOT_RUN for this review. Mac is UNOBSERVED. The screenshots show earlier Windows output.
 
 **Includes:** Friedman test (T1 chi-square, T2 Iman–Davenport F), Mean Rank and Sum Rank table, Conover and Dunn comparisons, separate classical Nemenyi critical difference and all-pairs table, optional CD diagram and mean-rank plot, Descriptive stats (optional), Box and Whiskers plot (optional).
 **Purpose:** Nonparametric repeated-measures alternative to one-way repeated-measures ANOVA.
@@ -70,12 +70,43 @@ the selected treatment order. Do not use the original worksheet row count as the
 denominator. Invalid native errors or nonfinite numbers can fail validation;
 they are not an instruction to impute or retain a partial block.
 
+### Worked complete-block example
+
+Download the [shared CSV](../assets/data/blocked-measures/worked-blocks.csv), [Python/SciPy script](../assets/data/blocked-measures/reproduce.py), and [base R script](../assets/data/blocked-measures/reproduce.R) to one folder. Run the scripts with Python or Rscript. The scripts use alpha .05 for the Nemenyi critical difference and explicitly match the Conover, Dunn and Nemenyi methods.
+
+On the **visits** example, select **Baseline**, **Week 4** and **Week 8** in that order. In the unchanged CSV these are C1:E9. Leave the scenario and subject ID columns outside the measurement selection. The admitted blocks are S01, S02, S04, S05, S07 and S08 in physical rows 2, 3, 5, 6, 8 and 9. These are the same six subjects as in the [repeated-measures ANOVA example](one-way-repeated-measures-anova.md#worked-complete-subject-example).
+
+| Independent reference | Value |
+|---|---:|
+| Sum ranks, in selected visit order | 8.5, 12.5, 15 |
+| Mean ranks, in selected visit order | 1.416667, 2.083333, 2.5 |
+| Tie correction | .9583333 |
+| T1 chi-square, df and upper-tail p | 3.739130, 2, .1541907 |
+| T2 F, df and upper-tail p | 2.263158, (2, 10), .1546047 |
+| Baseline − Week 8 Conover p | .06115743 |
+| Baseline − Week 8 Dunn Bonferroni-adjusted p | .18180591 |
+| Baseline − Week 8 Nemenyi adjusted p | .14553487 |
+| Nemenyi critical difference at alpha .05 | 1.353136 |
+
+The **friedman-f** example has three tie-containing blocks with rank sums 4.5, 6 and 7.5. Its T1 is 3 with p=.22313016. The Iman–Davenport calculation gives T2=2 and p=.25 with df (2, 4), matching the reviewed Debug calculation and worksheet functions. Earlier code gave a huge finite placeholder because T1 equaled the block count. The **concordant** example reaches the informative maximum. The reviewed Windows report displays **Limit: +Infinity** with a limiting F p-value of zero. In **all-tied**, the ranks remain defined and neither omnibus probability is defined. The scripts print these cases separately.
+
+| Additional scenario | T1 | Chi-square p | Baseline − Week 8 Dunn adjusted p |
+|---|---:|---:|---:|
+| **friedman-tail**, 40 concordant blocks | 80 | 4.24835425529159×10⁻¹⁸ | 1.12322921526086×10⁻¹⁸ |
+| **friedman-tail-swap**, one adjacent swap | 78.05 | 1.12630975022675×10⁻¹⁷ | 3.07171659448624×10⁻¹⁸ |
+
+The first scenario has the informative F limit and p=0 for the F approximation. In the swapped scenario, F≈1561 and its probability is positive. **One-after-deletion** retains S02 and its rank summaries. One complete block cannot support omnibus or pairwise inference.
+
 ## Steps in the add-in
 1. Open **Friedman Test**.
 2. Select the **Data** range (all groups/columns).
-3. (Optional) check **Full Descriptive Statistics** and/or **Box and Whiskers Plot**.
+3. Keep or clear **Full Descriptive Statistics** and **Box and Whiskers Plot**, both initially selected. Select **Critical-difference diagram** or **Mean-rank plot** if needed, both initially clear. Conover, Dunn and the separate Nemenyi report are part of the Windows report. The dialog uses the global alpha setting.
 4. Choose an output location (new worksheet / workbook / range).
 5. Click **Compute**.
+
+The Windows dialog initially selects a new worksheet. The worksheet functions [BESH.NP.FRIEDMAN_P and BESH.NP.FRIEDMAN_STAT](../udf/nonparametric.md#beshnpfriedman_p) use positional worksheet data and require at least two complete blocks and two treatments.
+
+In Office, select the worksheet rectangle and its header setting. Validate, run and inspect the complete-block count and results before confirming **Write results**. Conover and Dunn are included when inference is available. The **Nemenyi** report, **Critical-difference diagram** and **Mean-rank plot** are separate choices and start clear. Descriptive statistics and boxes start selected. Changing the data selection, method, options or alpha requires a fresh inspection before writing to the current or a new worksheet.
 
 ## What it does (math and implementation details)
 
@@ -138,22 +169,19 @@ the sums are **6, 5.5, 6.5**, and the means are **2, 1.8333333333333333,
 2.1666666666666665**. The totals sum to **18**. A displayed rounded mean
 multiplied by 3 may not reproduce the stored sum exactly; use the numeric cells.
 
-If every treatment is identical in every block, the within-block ranks and their
-sums remain defined, but the existing test statistics/p-values can be unavailable
-(NaN, written as `#N/A`). Rank summaries alone do not imply valid inference.
-The existing GUI and UDF minimum-block rules differ; this reporting enhancement
-does not change their validation or degenerate-input behavior.
+If every treatment is identical in every block, the within-block ranks and their sums remain defined and omnibus inference is unavailable. Friedman inference requires at least two complete blocks. With one complete block, reports can retain the descriptive values and ranks while marking the inferential results unavailable. The worksheet functions keep their insufficient-data error convention.
 
 ### Test statistic T1 (chi-square approximation)
-The Friedman chi-square statistic is:
+With average ranks for ties, compute the Friedman chi-square statistic using the tie correction \(C\):
 
 \[
-Q = \frac{12}{n\,k\,(k+1)}\sum_{j=1}^{k}R_j^2 - 3n(k+1)
+Q = \frac{\dfrac{12}{n\,k\,(k+1)}\sum_{j=1}^{k}R_j^2 - 3n(k+1)}{C},
+\qquad C=1-\frac{\sum_{\text{blocks}}\sum_{\text{ties}}(t^3-t)}{n(k^3-k)} .
 \]
 
-Under \(H_0\) (no differences between groups), \(Q\) is approximately \(\chi^2\) with \(k-1\) degrees of freedom.
+Here \(t\) is the size of each tie group. Blocks where all treatments tie still contribute ranks and the tie correction. If all blocks tie, \(C=0\) and omnibus inference is unavailable. Under \(H_0\) (no differences between groups), \(Q\) is approximately \(\chi^2\) with \(k-1\) degrees of freedom.
 
-This is reported as **Test statistics T1 (Chi-square)** and its two-sided p-value.
+This is reported as **Test statistics T1 (Chi-square)**. The p-value is the upper-tail probability, even in earlier output with a two-sided label.
 
 ### Test statistic T2 (Iman–Davenport F approximation)
 BESHStatNG also reports the Iman–Davenport correction:
@@ -162,25 +190,23 @@ BESHStatNG also reports the Iman–Davenport correction:
 F = \frac{(n-1)\,Q}{n(k-1)-Q}
 \]
 
-which is approximately \(F_{k-1,\,(k-1)(n-1)}\).
+with upper-tail p from \(F_{k-1,\,(k-1)(n-1)}\). A positive denominator gives a finite F. The informative maximum \(Q=n(k-1)\) has a mathematical limit. Complete blocks without rank discrimination cannot support this approximation.
 
 This is reported as **Test statistics T2 (F)** and its p-value.
 
-!!! note "Recommendation:"
-    - Use **T2 (F)** as the primary p-value when you have a small/moderate number of blocks.  
-    - Use **T1 (Chi-square)** mainly for comparison with textbooks/software that report only the classical statistic.
+T1 and T2 are distinct approximations. If subtracting the chi-square CDF loses a representable positive T1 probability, the Friedman calculation recovers it from the regularized upper gamma at \(((k-1)/2,Q/2)\). The ordinary positive results retain their existing calculation.
 
 ## Post-hoc multiple comparisons
 
 When the omnibus Friedman test is significant, it is common to examine which pairs of groups differ.
 
-The existing Conover and Dunn tables retain their output. The GUI also appends a separate classical Nemenyi report.
+Conover and Dunn report signed rank-sum differences in the selected treatment order. The classical Nemenyi report uses mean ranks and is separate from those comparisons.
 
 ### Dunn’s multiple comparison test (Z)
 For each pair of groups \(a,b\), using rank sums \(R_a, R_b\):
 
 \[
-Z_{ab}=\frac{R_a-R_b}{\sqrt{\frac{n\,k\,(k+1)}{6}}}
+Z_{ab}=\frac{|R_a-R_b|}{\sqrt{\frac{n\,k\,(k+1)}{6}}}
 \]
 
 Two-sided p-values are computed from the standard normal distribution and then **Bonferroni-corrected**
@@ -190,19 +216,19 @@ for the number of pairwise comparisons \(m=\frac{k(k-1)}{2}\):
 p_{\text{adj}} = \min(1,\, m \cdot p)
 \]
 
-This matches the behavior in the example output (Dunn p-values are adjusted).
+The report uses the fixed reference variance shown above for Dunn, including for blocks with ties. When subtraction loses a representable positive two-sided tail, the calculation evaluates \(2\Phi(-|Z_{ab}|)\) and applies the same Bonferroni factor and unit cap. Cochran Q keeps its previous calculation.
 
 ### Conover’s multiple comparison test (T)
-Conover’s procedure uses a pooled variance estimate derived from \(Q\):
+Conover’s procedure uses the observed residual variation of the within-block ranks. For mean rank \(\bar r_{\cdot j}=R_j/n\), let \(SS_R\) be:
 
 \[
-s^2=\frac{n(k-1)-Q}{(n-1)(k-1)}
+SS_R=\sum_{i,j}(r_{ij}-\bar r_{\cdot j})^2 .
 \]
 
 and the test statistic:
 
 \[
-T_{ab}=\frac{R_a-R_b}{\sqrt{\left(\frac{n\,k\,(k+1)}{6}\right)s^2}}
+T_{ab}=\frac{|R_a-R_b|}{\sqrt{2n\,SS_R/((n-1)(k-1))}} .
 \]
 
 Two-sided p-values are computed using a t distribution with:
@@ -223,10 +249,7 @@ order. Ordinals distinguish treatments with identical labels.
 
 This asymptotic procedure assumes independent matched blocks, complete
 unreplicated observations for all treatments, and ordinal/numeric responses.
-It requires **at least 2 admitted complete blocks and 3 treatments**. Existing
-Friedman admission is unchanged: an undersized input can still have legacy
-output followed by an unavailable Nemenyi diagnostic. Missing blocks are excluded
-as a whole before ranking; invalid/nonfinite input follows existing validation.
+It requires **at least 2 admitted complete blocks and 3 treatments**. An undersized input can retain descriptive values and rank summaries and has an unavailable Nemenyi diagnostic when the report is requested. Missing blocks are excluded as a whole before ranking. Invalid and nonfinite input follow the same capture validation as the omnibus test.
 
 Let \(b\) be admitted blocks, \(k\) treatments, \(S_i\) the unrounded Sum Rank
 and \(R_i=S_i/b\) the mean rank. The full studentized range \(Q(k,\infty)\)
@@ -356,11 +379,7 @@ filled dark points, lighter gridlines, clearer type sizes and a prominent
 The SVG illustrations below are regenerated portable schematics, not native
 Excel screenshots. Native rendering/navigation remain **NOT_RUN**.
 
-The Friedman **Options** tab has two independent, initially unchecked controls:
-**Critical-difference diagram** and **Mean-rank plot**. Either or both can be
-selected independently of descriptive statistics and box plot. Both off keeps
-the existing report and box-chart behavior. The Nemenyi tables are still
-reported regardless of these display options; there is no inference checkbox.
+The Friedman **Options** tab has two independent, initially unchecked controls, **Critical-difference diagram** and **Mean-rank plot**. Either or both can be selected independently of descriptive statistics and box plot. The Windows report includes the Nemenyi tables regardless of these display choices. Office has a separate Nemenyi report choice. Optional plots are written as worksheet images in Office.
 
 Both plots use the same stored Nemenyi result as the tables, including alpha,
 admitted blocks, unrounded mean ranks, CD and strict pair decisions. The numeric

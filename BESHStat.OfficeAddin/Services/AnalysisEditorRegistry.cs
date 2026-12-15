@@ -38,6 +38,8 @@ public sealed class AnalysisEditorRegistry
         Register<PairedTTestAnalysisOptions, PairedTTestOptionDraft, PairedTTestEditor>("parametric.paired-t-test.options.v1", o => new(o));
         Register<SpearmanCorrelationAnalysisOptions, SpearmanOptionDraft, SpearmanEditor>("nonparametric.spearman-rank-correlation.options.v1", o => new(o));
         Register<WilcoxonSignedRankAnalysisOptions, WilcoxonOptionDraft, WilcoxonEditor>("nonparametric.wilcoxon-signed-rank.options.v1", o => new(o));
+        Register<RepeatedMeasuresAnovaAnalysisOptions, RepeatedMeasuresAnovaOptionDraft, RepeatedMeasuresAnovaEditor>("anova.oneway-repeated-measures.options.v1", o => new(o));
+        Register<FriedmanAnalysisOptions, FriedmanOptionDraft, FriedmanEditor>("nonparametric.friedman.options.v1", o => new(o));
     }
     private void Register<TOptions, TDraft, TComponent>(string schema, Func<TOptions, TDraft> create)
         where TOptions : SpreadsheetAnalysisOptions where TDraft : AnalysisOptionDraft

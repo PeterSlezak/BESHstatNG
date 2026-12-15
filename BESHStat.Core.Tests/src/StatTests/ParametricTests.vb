@@ -484,6 +484,16 @@ Public Class Parametric_Tests
             Dim i = comps(k).i, j = comps(k).j
             Assert.AreEqual(names(i) & " vs. " & names(j), CStr(got(k, 0)), "Label mismatch (RM2)")
 
+            ' For C1 versus C3 every subject difference is exactly -2. Its
+            ' difference-specific sampling standard error is therefore zero.
+            If i = 0 AndAlso j = 2 Then
+                Assert.AreEqual(-2.0F, ParseSingleWithCulture(CStr(got(k, 1))))
+                Assert.IsNull(got(k, 2), "Zero-SE contrast has no q statistic (RM2)")
+                Assert.IsNull(got(k, 3), "Zero-SE contrast has no probability (RM2)")
+                Assert.IsFalse(a.wrapResults()(1).PvalCells.Any(Function(cell) cell.BodyRow = k + 1))
+                Continue For
+            End If
+
             Dim adiff As Single, alcl As Single, aucl As Single
             ParseDiffCi(CStr(got(k, 1)), adiff, alcl, aucl)
             Assert.AreEqual(CSng(comps(k).diff), adiff, TOL_SNG, "Diff mismatch (RM2)")

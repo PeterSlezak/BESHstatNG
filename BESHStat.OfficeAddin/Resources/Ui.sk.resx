@@ -286,4 +286,30 @@
   <data name="PairedRawInputSummary" xml:space="preserve"><value>Prvý výber: {0} riadkov. Druhý výber: {1} riadkov.</value></data>
   <data name="PairedInputSummary" xml:space="preserve"><value>Zhodné riadky po vynechaní hlavičiek: {0}. Úplné páry: {1}. Vylúčené páry: {2}.</value></data>
   <data name="PairedBoxSummary" xml:space="preserve"><value>Q1 {0:G10}, medián {1:G10}, Q3 {2:G10}. Fúzy {3:G10} a {4:G10}. Odľahlé hodnoty: {5}. Nula je referenčná čiara.</value></data>
+  <data name="RepeatedMeasuresAnova" xml:space="preserve"><value>Jednofaktorová ANOVA s opakovanými meraniami</value></data>
+  <data name="FriedmanTest" xml:space="preserve"><value>Friedmanov test</value></data>
+  <data name="BlockedAlpha" xml:space="preserve"><value>Hladina významnosti (alfa)</value></data>
+  <data name="BlockedAlphaInvalid" xml:space="preserve"><value>Zadajte konečnú hodnotu alfa medzi 0 a 1.</value></data>
+  <data name="BlockedAlphaInherited" xml:space="preserve"><value>Použije sa globálna hodnota alfa.</value></data>
+  <data name="BlockedAlphaOverride" xml:space="preserve"><value>Použije sa hodnota alfa zadaná pre túto analýzu.</value></data>
+  <data name="RepeatedMauchly" xml:space="preserve"><value>Mauchlyho test sféricity</value></data>
+  <data name="RepeatedGreenhouseGeisser" xml:space="preserve"><value>Greenhouseova–Geisserova korekcia</value></data>
+  <data name="RepeatedHuynhFeldt" xml:space="preserve"><value>Huynhova–Feldtova korekcia</value></data>
+  <data name="RepeatedTukey" xml:space="preserve"><value>Tukeyho porovnania (párové a so spoločnou varianciou)</value></data>
+  <data name="BlockedTreatmentBox" xml:space="preserve"><value>Krabicové grafy podmienok</value></data>
+  <data name="FriedmanNemenyi" xml:space="preserve"><value>Nemenyiho porovnania</value></data>
+  <data name="FriedmanCriticalDifference" xml:space="preserve"><value>Diagram kritického rozdielu</value></data>
+  <data name="FriedmanMeanRank" xml:space="preserve"><value>Graf priemerného poradia</value></data>
+  <data name="BlockedRange" xml:space="preserve"><value>Rozsah subjektov a podmienok (adresa A1 s názvom hárka)</value></data>
+  <data name="BlockedInputHint" xml:space="preserve"><value>Každý riadok predstavuje jeden subjekt a každý stĺpec jednu podmienku. Chýbajúce meranie vylúči celý riadok. Testovanie vyžaduje najmenej dva úplné riadky.</value></data>
+  <data name="BlockedInputSummary" xml:space="preserve"><value>Subjekty: {0}, podmienky: {1}, prijaté úplné riadky: {2}.</value></data>
+  <data name="BlockedExcludedRows" xml:space="preserve"><value>Vylúčené riadky hárka: {0}.</value></data>
+  <data name="BlockedWorksheetRow" xml:space="preserve"><value>Riadok hárka {0}</value></data>
+  <data name="BlockedHeaders" xml:space="preserve"><value>Zvoľte povinné alebo žiadne hlavičky podmienok.</value></data>
+  <data name="ValidateBlockedInput" xml:space="preserve"><value>Overiť vstup</value></data>
+  <data name="BlockedRunHint" xml:space="preserve"><value>Pred spustením analýzy overte výber. Pred zápisom výsledkov skontrolujte cieľ.</value></data>
+  <data name="InspectBlockedOutput" xml:space="preserve"><value>Skontrolovať cieľ výstupu</value></data>
+  <data name="WriteBlockedOutput" xml:space="preserve"><value>Zapísať skontrolované výsledky</value></data>
+  <data name="BlockedPlotImageUnavailable" xml:space="preserve"><value>Tento graf prekračuje limity obsahu obrázka v hárku.</value></data>
+  <data name="BlockedPlotWriteHint" xml:space="preserve"><value>Tabuľky sa zapíšu do skontrolovaných buniek. Dostupné grafy sa vložia ako obrázky pod tabuľky. Oblasti grafov sa nesmú prekrývať so vstupom, existujúcimi grafickými objektmi ani obsadenými bunkami.</value></data>
 </root>

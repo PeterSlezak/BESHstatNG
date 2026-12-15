@@ -600,9 +600,9 @@
                         <bt:Image size="80" resid="Icon.80" />
                       </Icon>
                       <Action xsi:type="ExecuteFunction">
-                        <FunctionName>BeshUnavailable</FunctionName>
+                        <FunctionName>BeshRepeatedMeasures</FunctionName>
                       </Action>
-                      <Enabled>false</Enabled>
+                      <Enabled>true</Enabled>
                     </Item>
                     <Item id="Besh.btm3_5TwoWayNested">
                       <Label resid="M26.Label" />
@@ -694,9 +694,9 @@
                         <bt:Image size="80" resid="Icon.80" />
                       </Icon>
                       <Action xsi:type="ExecuteFunction">
-                        <FunctionName>BeshUnavailable</FunctionName>
+                        <FunctionName>BeshFriedman</FunctionName>
                       </Action>
-                      <Enabled>false</Enabled>
+                      <Enabled>true</Enabled>
                     </Item>
                     <Item id="Besh.btm4_5CochranQ">
                       <Label resid="M31.Label" />
@@ -1683,7 +1683,7 @@
         <bt:String id="M23.Title" DefaultValue="Unpaired (two sample) T tests" />
         <bt:String id="M24.Label" DefaultValue="One-Way ANOVA" />
         <bt:String id="M24.Title" DefaultValue="One-Way ANOVA" />
-        <bt:String id="M25.Label" DefaultValue="One-Way Repeated-Measures ANOVA (not yet available)" />
+        <bt:String id="M25.Label" DefaultValue="One-Way Repeated-Measures ANOVA" />
         <bt:String id="M25.Title" DefaultValue="One-Way Repeated-Measures ANOVA" />
         <bt:String id="M26.Label" DefaultValue="Two-Way Nested ANOVA (not yet available)" />
         <bt:String id="M26.Title" DefaultValue="Two-Way Nested ANOVA" />
@@ -1695,7 +1695,7 @@
         <bt:String id="M28.Title" DefaultValue="Wilcoxon Signed Rank Test" />
         <bt:String id="M29.Label" DefaultValue="Kruskal-Wallis Test" />
         <bt:String id="M29.Title" DefaultValue="Kruskal-Wallis Test" />
-        <bt:String id="M30.Label" DefaultValue="Friedman Test (not yet available)" />
+        <bt:String id="M30.Label" DefaultValue="Friedman Test" />
         <bt:String id="M30.Title" DefaultValue="Friedman Test" />
         <bt:String id="M31.Label" DefaultValue="Cochran's Q Test (not yet available)" />
         <bt:String id="M31.Title" DefaultValue="Cochran's Q Test" />
@@ -1848,13 +1848,13 @@
         <bt:String id="M22.Tip" DefaultValue="Open the supported editor; no automatic calculation." />
         <bt:String id="M23.Tip" DefaultValue="Not yet available in Office. The specification builder is read-only, not a fitted method." />
         <bt:String id="M24.Tip" DefaultValue="Open the supported editor; no automatic calculation." />
-        <bt:String id="M25.Tip" DefaultValue="Not yet available in Office. The specification builder is read-only, not a fitted method." />
+        <bt:String id="M25.Tip" DefaultValue="Open the supported editor; no automatic calculation." />
         <bt:String id="M26.Tip" DefaultValue="Not yet available in Office. The specification builder is read-only, not a fitted method." />
         <bt:String id="C3.Tip" DefaultValue="ANOVA, Kruskal-Wallis and Descriptive Statistics have Office editors. Other entries are disabled." />
         <bt:String id="M27.Tip" DefaultValue="Not yet available in Office. The specification builder is read-only, not a fitted method." />
         <bt:String id="M28.Tip" DefaultValue="Open the supported editor; no automatic calculation." />
         <bt:String id="M29.Tip" DefaultValue="Open the supported editor; no automatic calculation." />
-        <bt:String id="M30.Tip" DefaultValue="Not yet available in Office. The specification builder is read-only, not a fitted method." />
+        <bt:String id="M30.Tip" DefaultValue="Open the supported editor; no automatic calculation." />
         <bt:String id="M31.Tip" DefaultValue="Not yet available in Office. The specification builder is read-only, not a fitted method." />
         <bt:String id="M32.Tip" DefaultValue="Not yet available in Office. The specification builder is read-only, not a fitted method." />
         <bt:String id="M33.Tip" DefaultValue="Open the supported editor; no automatic calculation." />

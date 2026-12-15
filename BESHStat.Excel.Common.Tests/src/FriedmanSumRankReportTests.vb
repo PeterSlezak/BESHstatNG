@@ -21,7 +21,14 @@ Public Class FriedmanSumRankReportTests
         Dim expected = Baseline(), x = MatrixFor(key)
         Dim model As New Global.BESHStatNG.Core.nonparametric.Friedman(x, {"A", "B", "C"})
         Dim result = model.compute()
-        CollectionAssert.AreEqual(expected(key & ".statistics"), New String() {Token(result.TestStatistics1), Token(result.TestStatistics2), Token(result.Pvalue), Token(result.Pvalue2)})
+        Dim statistics = expected(key & ".statistics")
+        ' The frozen predecessor fixture is unchanged. The F-only successor
+        ' withholds the spurious limit and p for nonfinite input.
+        If key = "nan" Then
+            statistics(1) = "D:FFF8000000000000"
+            statistics(3) = "D:FFF8000000000000"
+        End If
+        CollectionAssert.AreEqual(statistics, New String() {Token(result.TestStatistics1), Token(result.TestStatistics2), Token(result.Pvalue), Token(result.Pvalue2)})
         CollectionAssert.AreEqual(expected(key & ".mcp"), Tokens(model.MCP()))
         Dim tables = FriedmanReportPolicy.Create(x, {"A", "B", "C"}, 0.05)
         Assert.AreEqual(4, tables.Count)
@@ -37,10 +44,59 @@ Public Class FriedmanSumRankReportTests
                     legacy.Add(Token(cells(r, c)))
                 Next
             Next
-            CollectionAssert.AreEqual(expected(prefix & ".cells"), legacy.ToArray(), prefix)
-            Assert.AreEqual(expected(prefix & ".pcols")(0), String.Join(",", tables(index).PvalColumns))
-            Assert.AreEqual(expected(prefix & ".pcells")(0), String.Join(";", tables(index).PvalCells.Select(Function(p) p.BodyRow.ToString(CultureInfo.InvariantCulture) & "," & p.BodyColumn.ToString(CultureInfo.InvariantCulture))))
+            Dim expectedCells = expected(prefix & ".cells")
+            Dim expectedPCellRoles As String = expected(prefix & ".pcells")(0)
+            Dim expectedPColumns As String = expected(prefix & ".pcols")(0)
+            Dim ineligible = key = "one" OrElse key = "empty" OrElse key = "nan"
+            If index = 0 Then
+                expectedCells(12) = "S:Upper-tail p-value (F)"
+                If key = "identical" OrElse ineligible Then
+                    ' Unavailable F values get explicit text and lose the numeric p role.
+                    expectedCells(11) = "S:Unavailable"
+                    expectedCells(13) = "S:Unavailable"
+                    expectedPCellRoles = ""
+                End If
+                If ineligible OrElse key = "identical" Then
+                    ' Current Friedman inference requires two finite complete blocks and within-block rank information.
+                    expectedCells(7) = "S:Unavailable"
+                    expectedCells(9) = "S:Unavailable"
+                End If
+            ElseIf index >= 2 Then
+                If ineligible Then
+                    For row = 1 To rows - 1
+                        expectedCells(row * cols + 2) = "S:Unavailable"
+                        expectedCells(row * cols + 3) = "S:Unavailable"
+                    Next
+                End If
+                If ineligible OrElse (key = "identical" AndAlso index = 2) Then
+                    expectedPColumns = ""
+                End If
+            End If
+            CollectionAssert.AreEqual(expectedCells, legacy.ToArray(), prefix)
+            Assert.AreEqual(expectedPColumns, String.Join(",", tables(index).PvalColumns))
+            Assert.AreEqual(expectedPCellRoles, String.Join(";", tables(index).PvalCells.Select(Function(p) p.BodyRow.ToString(CultureInfo.InvariantCulture) & "," & p.BodyColumn.ToString(CultureInfo.InvariantCulture))))
         Next
+    End Sub
+
+    <TestMethod>
+    Public Sub FApproximationUsesTypedStatusAndOnlyAvailableProbabilityGetsAPRole()
+        Dim finite = FriedmanReportPolicy.Prepare(New Double(,) {{2, 2, 2}, {1, 1, 2}, {1, 2, 2}}, {"A", "B", "C"}, 0.1)
+        Dim limit = FriedmanReportPolicy.Prepare(New Double(,) {{1, 2, 3}, {4, 5, 6}}, {"A", "B", "C"}, 0.1)
+        Dim unavailable = FriedmanReportPolicy.Prepare(MatrixFor("identical"), {"A", "B", "C"}, 0.1)
+        Assert.AreEqual(Friedman.FApproximationStatus.Finite, finite.FApproximation.Status)
+        Assert.AreEqual(2.0, finite.FApproximation.Statistic.Value)
+        Assert.AreEqual(0.25, finite.FApproximation.UpperTailProbability.Value, 1.0E-15)
+        Assert.AreEqual(2.0, CDbl(finite.Tables(0).returnSelf()(5, 1)))
+        Assert.AreEqual(0.25, CDbl(finite.Tables(0).returnSelf()(6, 1)), 1.0E-15)
+        Assert.AreEqual(Friedman.FApproximationStatus.Limit, limit.FApproximation.Status)
+        Assert.AreEqual("Limit: +Infinity", CStr(limit.Tables(0).returnSelf()(5, 1)))
+        Assert.AreEqual(0.0, CDbl(limit.Tables(0).returnSelf()(6, 1)))
+        Assert.AreEqual(Friedman.FApproximationStatus.Unavailable, unavailable.FApproximation.Status)
+        Assert.AreEqual("Unavailable", CStr(unavailable.Tables(0).returnSelf()(5, 1)))
+        Assert.AreEqual("Unavailable", CStr(unavailable.Tables(0).returnSelf()(6, 1)))
+        Assert.IsTrue(finite.Tables(0).PvalCells.Any(Function(c) c.BodyRow = 6 AndAlso c.BodyColumn = 2))
+        Assert.IsTrue(limit.Tables(0).PvalCells.Any(Function(c) c.BodyRow = 6 AndAlso c.BodyColumn = 2))
+        Assert.IsFalse(unavailable.Tables(0).PvalCells.Any(Function(c) c.BodyRow = 6 AndAlso c.BodyColumn = 2))
     End Sub
 
     <DataTestMethod> <DataRow("")> <DataRow("sk-SK")>

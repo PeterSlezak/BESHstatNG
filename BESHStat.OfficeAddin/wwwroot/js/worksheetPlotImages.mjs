@@ -1,0 +1,71 @@
+const svgNamespace = "http://www.w3.org/2000/svg";
+const tags = new Set(["svg", "title", "desc", "text", "line", "rect", "circle", "polygon"]);
+const numeric = new Set(["x", "y", "x1", "y1", "x2", "y2", "width", "height", "cx", "cy", "r", "font-size", "stroke-width"]);
+const plain = new Set(["id", "data-source", "data-spec-version", "data-style", "data-role", "aria-label", "role"]);
+const numberText = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i;
+const number = value => numberText.test(value) && Number.isFinite(Number(value));
+const numericList = value => value.trim().split(/[ ,]+/).every(number);
+const isAllowedAttribute = (name, value) =>
+    numeric.has(name) ? number(value) :
+    plain.has(name) ? value.length <= 2048 :
+    name === "xmlns" ? value === svgNamespace :
+    name === "viewBox" || name === "points" || name === "stroke-dasharray" ? numericList(value) :
+    name === "fill" || name === "stroke" ? /^(?:none|#[a-f\d]{6})$/i.test(value) :
+    name === "font-family" ? /^[a-z\d ,'-]+$/i.test(value) :
+    name === "font-weight" ? /^(?:normal|bold)$/.test(value) :
+    name === "text-anchor" ? /^(?:start|middle|end)$/.test(value) :
+    name === "transform" ? value.startsWith("rotate(") && value.endsWith(")") && numericList(value.slice(7, -1)) :
+    name === "style" && value === "background:#ffffff";
+
+export function isWorksheetPlot(value) {
+    const text = (s, max) => typeof s === "string" && s.length > 0 && s.length <= max;
+    return value !== null && typeof value === "object" &&
+        text(value.artifactId, 256) && text(value.caption, 256) && text(value.description, 2048) &&
+        text(value.svg, 2000000) && [value.width, value.height].every(n => Number.isFinite(n) && n > 0 && n <= 6000);
+}
+
+export function isPngImage(base64) {
+    return typeof base64 === "string" && base64.length <= 4000000 && base64.length % 4 === 0 &&
+        base64.startsWith("iVBORw0KGgo") && /^[A-Za-z0-9+/]+={0,2}$/.test(base64);
+}
+
+// SVG input is produced by managed chart renderers. Only the local, static drawing vocabulary is admitted.
+export async function renderWorksheetPlot(scope, plot) {
+    if (!isWorksheetPlot(plot) || !scope.DOMParser || !scope.Image || typeof scope.document?.createElement !== "function")
+        throw new TypeError("Worksheet plot rendering is unavailable.");
+    const document = new scope.DOMParser().parseFromString(plot.svg, "image/svg+xml");
+    const root = document.documentElement;
+    const geometry = root?.getAttribute("viewBox")?.trim().split(/\s+/).map(Number);
+    if (document.doctype || root?.localName !== "svg" || root?.namespaceURI !== svgNamespace ||
+        geometry?.length !== 4 || geometry[0] !== 0 || geometry[1] !== 0 || geometry[2] !== plot.width || geometry[3] !== plot.height)
+        throw new TypeError("Worksheet plot geometry is invalid.");
+    const elements = [root, ...root.querySelectorAll("*")];
+    if (elements.length > 20000 || elements.some(element => element.namespaceURI !== svgNamespace ||
+        !tags.has(element.localName) || (element !== root && element.localName === "svg") ||
+        [...element.attributes].some(attribute => !isAllowedAttribute(attribute.name, attribute.value))))
+        throw new TypeError("Worksheet plot contains unsupported content.");
+    const image = new scope.Image();
+    const scale = Math.min(1.5, 2100 / Math.max(plot.width, plot.height));
+    const canvas = scope.document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(plot.width * scale));
+    canvas.height = Math.max(1, Math.round(plot.height * scale));
+    const context = canvas.getContext("2d");
+    if (!context) throw new TypeError("Worksheet canvas is unavailable.");
+    // Explicit intrinsic size prevents browsers from applying a default replaced-element size to a viewBox-only SVG.
+    root.setAttribute("width", plot.width.toString());
+    root.setAttribute("height", plot.height.toString());
+    const svg = new scope.XMLSerializer().serializeToString(root);
+    await new Promise((resolve, reject) => {
+        image.onload = resolve;
+        image.onerror = () => reject(new TypeError("Worksheet plot could not be decoded."));
+        image.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+    });
+    context.fillStyle = "#ffffff";
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    context.drawImage(image, 0, 0, canvas.width, canvas.height);
+    const imageData = canvas.toDataURL("image/png");
+    const prefix = "data:image/png;base64,";
+    if (!imageData.startsWith(prefix) || !isPngImage(imageData.slice(prefix.length)))
+        throw new TypeError("Worksheet plot could not be encoded.");
+    return imageData.slice(prefix.length);
+}

@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "sources": {
     "ribbonSha256": "cc3bf8062eae48c388dcae6b2eb1592402689cfd5f211c44c0ded72112f16dcd",
-    "catalogSha256": "73b79506e90f1d67fc1dc6da7b54481d34a4dad2cb58e9d5719400afbe37c7f9"
+    "catalogSha256": "72ab190145276d0b8776a67caf8813c37fbc9e6d815fc7da476c108ea7cea972"
   },
   "categories": [
     "Assumptions",
@@ -450,16 +450,16 @@
       "caption": "One-Way Repeated-Measures ANOVA",
       "callback": "Onbtm1RMANOVAPressed",
       "catalogKey": "OneWayRepeatedMeasuresANOVA",
-      "analysisId": null,
+      "analysisId": "anova.oneway-repeated-measures",
       "kind": "method",
       "commandId": "method.OneWayRepeatedMeasuresANOVA",
       "manifestId": "Besh.btm3_4OneWayRMANOVA",
       "officeGroup": "Besh.Analysis1",
-      "function": "BeshUnavailable",
+      "function": "BeshRepeatedMeasures",
       "destination": "analysis",
-      "available": false,
-      "capability": "not-implemented",
-      "disposition": "disabled; no execution"
+      "available": true,
+      "capability": "registered-editor/ExcelApi1.17",
+      "disposition": "editor-only; explicit Run/Write"
     },
     {
       "windowsId": "btm3_5TwoWayNested",
@@ -535,16 +535,16 @@
       "caption": "Friedman Test",
       "callback": "OnbtmFriedmanPressed",
       "catalogKey": "FriedmanTest",
-      "analysisId": null,
+      "analysisId": "nonparametric.friedman",
       "kind": "method",
       "commandId": "method.FriedmanTest",
       "manifestId": "Besh.btm4_4Friedman",
       "officeGroup": "Besh.Analysis1",
-      "function": "BeshUnavailable",
+      "function": "BeshFriedman",
       "destination": "analysis",
-      "available": false,
-      "capability": "not-implemented",
-      "disposition": "disabled; no execution"
+      "available": true,
+      "capability": "registered-editor/ExcelApi1.17",
+      "disposition": "editor-only; explicit Run/Write"
     },
     {
       "windowsId": "btm4_5CochranQ",

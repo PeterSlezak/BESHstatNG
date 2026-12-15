@@ -8,7 +8,7 @@ public sealed class WorkbookTransportException(string code) : Exception(code)
     public string Code { get; } = code;
 }
 
-public sealed class WorkbookTransport(IJSRuntime js, WorkbookDiagnostics? diagnostics = null) : IWorkbookTransport, IPilotHost, IRangeCaptureHost, ICompositeSourceHost, IIndependentSourceHost, IPairedSourceHost, IPilotSafetyHost, IWorksheetNameHost, IWorksheetDiscoveryHost
+public sealed class WorkbookTransport(IJSRuntime js, WorkbookDiagnostics? diagnostics = null) : IWorkbookTransport, IPilotHost, IPilotPlotHost, IRangeCaptureHost, ICompositeSourceHost, IIndependentSourceHost, IPairedSourceHost, IPilotSafetyHost, IWorksheetNameHost, IWorksheetDiscoveryHost
 {
     private IJSObjectReference? module, adapter;
     private readonly object gate = new();
@@ -161,6 +161,9 @@ public sealed class WorkbookTransport(IJSRuntime js, WorkbookDiagnostics? diagno
     }
     public Task<PilotReply?> PrepareOutputAsync(OfficeOutputPlan plan, WriteIntent intent, string sourceToken, CancellationToken token)
         => InvokeAsync<PilotReply>("prepareOutput", token, plan, intent, sourceToken);
+    public Task<PilotReply?> PreparePlotOutputAsync(OfficeOutputPlan plan, WriteIntent intent, string sourceToken,
+        IReadOnlyList<WorksheetPlot> plots, CancellationToken token)
+        => InvokeAsync<PilotReply>("prepareOutput", token, plan, intent, sourceToken, plots);
     public async Task<WorksheetNameReply?> ResolveNewWorksheetNameAsync(string requestedName, string sourceToken, CancellationToken token)
     {
         var reply = await InvokeAsync<WorksheetNameReply>("resolveNewWorksheetName", token, requestedName, sourceToken);

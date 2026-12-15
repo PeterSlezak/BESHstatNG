@@ -893,7 +893,10 @@ Public Class Ui0OneRefeditMulticol
         For rowIndex = 0 To tableBody.GetLength(0) - 1
             If String.Equals(CStr(tableBody(rowIndex, 0)), "Two-sided p-value", StringComparison.OrdinalIgnoreCase) Then
                 For columnIndex = 1 To tableBody.GetLength(1) - 1
-                    descTable.AddPvalueCellToFormat(rowIndex + 1, columnIndex + 1)
+                    Dim probability = tableBody(rowIndex, columnIndex)
+                    If TypeOf probability Is Double AndAlso CDbl(probability) >= 0.0R AndAlso CDbl(probability) <= 1.0R Then
+                        descTable.AddPvalueCellToFormat(rowIndex + 1, columnIndex + 1)
+                    End If
                 Next
             End If
         Next

@@ -1,5 +1,14 @@
 # Blocked/subject preparation and report boundary
 
+## Current review
+
+The owner accepted the 05.05 foundation. The 05.15–05.16 candidate adds `BlockedSubjectCompilation.CompileWide` for a single captured rectangle. Both method services consume the same immutable preparation and use the original visit order for the report and optional condition box plot. With the Office Ignore or Warn policy, an unexpected typed value makes its entire block incomplete. The diagnostic retains its source row and column. The Error policy refuses the input. Existing complete-block rules still govern admission and explicit header handling. The earlier `PrepareWide` and long subject/visit paths retain their defaults.
+
+The corrective candidate adds two public analysis IDs and four typed handlers, bringing the candidate catalog to fourteen IDs and twenty-eight handlers. Its managed reports carry a version-three blocked-subject witness and typed plot data. Office validates one capture, computes from that immutable preparation and binds the inspected reports and optional worksheet plot images to write consent. Source and destination checks run before workbook mutations. Live Excel-DNA, genuine Office or Excel Online in Edge, and browser WASM are NOT_RUN. Mac is UNOBSERVED.
+
+Both consumers preserve admission, order and descriptions independently of inference eligibility. Repeated-measures ANOVA keeps raw HF separate from its applied factor and uses direct upper tails for the corrected F distributions. It qualifies two-treatment sphericity as automatic and preserves meaningful differences when their standard errors are unavailable. The Friedman-specific inference path recovers representable positive T1 and Dunn tails, while the existing Cochran Q path keeps its numerical behavior. The prior 05.05 foundation record follows.
+
+## 05.05 foundation record
 
 Rejected captures use the same validated source-coordinate map as admitted observations. Early typed-cell/header diagnostics retain their parser code, severity, message and field path while selected columns and physical rows/columns follow the supplied nonadjacent capture map. Invalid maps are rejected before use; unknown physical coordinates remain zero. Global diagnostics remain unlocated. With an optional group role, explicit time/calendar visit errors identify the visit cell, while group and response errors retain their own roles. The Office catalog can refuse nonfinite cells before this bridge; that earlier refusal is preserved.
 

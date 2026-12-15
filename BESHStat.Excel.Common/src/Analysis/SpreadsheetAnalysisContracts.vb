@@ -24,6 +24,8 @@ Imports System.Collections.Generic
         PairedTTest = 10
         SpearmanRankCorrelation = 11
         WilcoxonSignedRank = 12
+        RepeatedMeasuresAnova = 13
+        Friedman = 14
     End Enum
 
     ''' <summary>

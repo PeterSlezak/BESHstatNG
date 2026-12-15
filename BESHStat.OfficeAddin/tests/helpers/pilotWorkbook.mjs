@@ -1,10 +1,10 @@
 // In-memory Office boundary only. Production writer/reader algorithms are imported unchanged by tests.
 export function pilotWorkbook() {
     const events = new Map(), sheets = new Map(), cells = new Map(), fonts = new Map();
-    const fills = new Map(), borders = new Map(), formats = new Map();
+    const fills = new Map(), borders = new Map(), formats = new Map(), images = [];
     const state = { document: { mode: "readWrite" }, selected: { row: 1, col: 1, rows: 4, cols: 3 }, sheetId: "sheet-1", sheetName: "Input",
         runs: 0, syncs: 0, mutations: 0, loads: [], merged: false, tables: false, pivots: false, protected: false, bookProtected: false,
-        hook: async () => {}, rejectCommit: false, added: 0 };
+        hook: async () => {}, rejectCommit: false, added: 0, columnWidth: 60, rowHeight: 15 };
     sheets.set(state.sheetId, { id: state.sheetId, name: state.sheetName });
     const key = (id, r, c) => `${id}:${r}:${c}`;
     function cell(id, r, c) { return cells.get(key(id, r, c)) || { value: "", type: "Empty", formula: "", format: "General" }; }
@@ -41,6 +41,16 @@ export function pilotWorkbook() {
             if (!data) throw Object.assign(new Error(), { code: "ItemNotFound" });
             const obj = { load() { check(); queue.push(() => { if (!sheets.has(data.id)) throw Object.assign(new Error(), { code: "ItemNotFound" }); obj.id = data.id; obj.name = data.name; obj.visibility=data.visibility||'Visible'; }); return obj; },
                 getUsedRangeOrNullObject(valuesOnly) {return range(data,1,1,1048576,16384).getUsedRangeOrNullObject(valuesOnly);},
+                shapes: { items: [], load() { queue.push(() => { this.items = images.filter(image => image.sheetId === data.id); }); },
+                    addImage(png) {
+                        const stored = { sheetId: data.id, png, id: `image-${images.length + 1}`, type: "Image" };
+                        const image = { load() { queue.push(() => { image.id = stored.id; image.type = state.plotReadbackMismatch ? "Line" : stored.type; }); } };
+                        queue.push(() => { images.push(stored); state.mutations++; });
+                        for (const name of ["name", "altTextTitle", "altTextDescription", "lockAspectRatio", "left", "top", "width", "height"])
+                            Object.defineProperty(image, name, { get() { return stored[name]; }, set(value) { queue.push(() => { stored[name] = value; }); } });
+                        return image;
+                    } },
+                charts: { items: [], load() {} },
                 protection: { protected: false, load() { queue.push(() => { this.protected = state.protected; }); } },
                 getRange(text) {
                     if(text===undefined)return range(data,1,1,1048576,16384);
@@ -76,6 +86,10 @@ export function pilotWorkbook() {
                     if (requested.includes("valueTypes")) obj.valueTypes = matrix(x => x.type);
                     if (requested.includes("formulas")) obj.formulas = matrix(x => x.formula);
                     if (requested.includes("hasSpill")) obj.hasSpill = state.spill || false;
+                    if (requested.includes("left")) obj.left = (col - 1) * state.columnWidth;
+                    if (requested.includes("top")) obj.top = (row - 1) * state.rowHeight;
+                    if (requested.includes("width")) obj.width = cols * state.columnWidth;
+                    if (requested.includes("height")) obj.height = rows * state.rowHeight;
                 }); return obj; },
                 getMergedAreasOrNullObject() { const o = {}; queue.push(() => { o.isNullObject = !state.merged; }); return o; },
                 getTables() { return { items: state.tables ? [{ id: "table" }] : [], load() {} }; },
@@ -145,5 +159,5 @@ export function pilotWorkbook() {
             async sync() { check(); state.syncs++; await state.hook(state.syncs); for (const fn of queue.splice(0)) fn(); } };
         try { return await callback(context); } finally { alive = false; }
     } } };
-    return { scope, state, sheets, cells, fonts, fills, borders, formats };
+    return { scope, state, sheets, cells, fonts, fills, borders, formats, images };
 }

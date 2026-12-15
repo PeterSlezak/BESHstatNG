@@ -219,12 +219,15 @@ public sealed class WorkbookAdapter : IWorkbookAdapter
         {
             if (plan is null || plan.Target.Destination != (int)intent.Destination || plan.Target.WorksheetName != intent.WorksheetName ||
                 plan.Target.StartRow != intent.StartRow || plan.Target.StartColumn != intent.StartColumn) return Rejected(intent, WriteCodes.Rejected);
-            if (plan.Tables.Count != intent.Regions.Count || plan.Tables.Where((table, index) => {
-                var region = intent.Regions[index];
-                return region.ArtifactId != table.ArtifactId || !region.MayMutate || region.Bounds is null ||
-                    region.Bounds.StartRow != table.Bounds.StartRow || region.Bounds.StartColumn != table.Bounds.StartColumn ||
-                    region.Bounds.EndRow != table.Bounds.EndRow || region.Bounds.EndColumn != table.Bounds.EndColumn;
-            }).Any()) return Rejected(intent, WriteCodes.Rejected);
+            static bool SameBounds(OutputRectangle expected, WriteRegion region) =>
+                region.MayMutate && region.Bounds is { } actual &&
+                expected.Contains(actual) && actual.Contains(expected);
+            if (plan.Tables.Count + intent.Guards.Count != intent.Regions.Count ||
+                intent.Guards.Count > BlockedWorksheetPlots.MaximumPlots || intent.Reservations.Count != 0 ||
+                plan.Tables.Where((table, index) => intent.Regions[index].ArtifactId != table.ArtifactId ||
+                    !SameBounds(table.Bounds, intent.Regions[index])).Any() ||
+                intent.Guards.Where((bounds, index) => !SameBounds(bounds, intent.Regions[plan.Tables.Count + index])).Any())
+                return Rejected(intent, WriteCodes.Rejected);
             var host = await GetCapabilitiesAsync(bound.Token);
             if (!host.Succeeded) return Rejected(intent, UserFaultCodes.HostUnavailable);
             if (intent.Destination == SpreadsheetOutputDestination.NewWorkbook) return Rejected(intent, CapabilityPreflightCodes.UnsupportedDestination);

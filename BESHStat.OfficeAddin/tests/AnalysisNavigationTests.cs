@@ -20,7 +20,7 @@ public sealed class AnalysisNavigationTests
     public void CatalogContainsOnlyVerifiedCommonDescriptorsWithExactMetadataAndStableOrder()
     {
         var catalog = new AnalysisNavigationCatalog();
-        CollectionAssert.AreEquivalent(new[] { AnalysisIds.OneWayAnova, AnalysisIds.KruskalWallis, AnalysisIds.DescriptiveStatistics, AnalysisIds.UnpairedTTest, AnalysisIds.MannWhitney, AnalysisIds.NormalityTests, AnalysisIds.UnivariateOutliers, AnalysisIds.HomogeneityOfVariance, AnalysisIds.Symmetry, AnalysisIds.PairedTTest, AnalysisIds.SpearmanRankCorrelation, AnalysisIds.WilcoxonSignedRank }, catalog.All.Select(d => d.Id).ToArray());
+        CollectionAssert.AreEquivalent(new[] { AnalysisIds.OneWayAnova, AnalysisIds.KruskalWallis, AnalysisIds.DescriptiveStatistics, AnalysisIds.UnpairedTTest, AnalysisIds.MannWhitney, AnalysisIds.NormalityTests, AnalysisIds.UnivariateOutliers, AnalysisIds.HomogeneityOfVariance, AnalysisIds.Symmetry, AnalysisIds.PairedTTest, AnalysisIds.SpearmanRankCorrelation, AnalysisIds.WilcoxonSignedRank, AnalysisIds.RepeatedMeasuresAnova, AnalysisIds.Friedman }, catalog.All.Select(d => d.Id).ToArray());
         foreach (var actual in catalog.All)
         {
             var expected = AnalysisCatalog.GetById(actual.Id);
@@ -89,6 +89,8 @@ public sealed class AnalysisNavigationTests
     [DataRow(AnalysisIds.PairedTTest, typeof(PairedTTestEditor), typeof(PairedTTestOptionDraft))]
     [DataRow(AnalysisIds.SpearmanRankCorrelation, typeof(SpearmanEditor), typeof(SpearmanOptionDraft))]
     [DataRow(AnalysisIds.WilcoxonSignedRank, typeof(WilcoxonEditor), typeof(WilcoxonOptionDraft))]
+    [DataRow(AnalysisIds.RepeatedMeasuresAnova, typeof(RepeatedMeasuresAnovaEditor), typeof(RepeatedMeasuresAnovaOptionDraft))]
+    [DataRow(AnalysisIds.Friedman, typeof(FriedmanEditor), typeof(FriedmanOptionDraft))]
     public void ValidatedSchemaSelectsTypedEditor(string id, Type component, Type draft)
     {
         using var state = State();
@@ -265,7 +267,7 @@ public sealed class AnalysisNavigationTests
             CollectionAssert.AreEqual(expected.Select(m => m.DisplayName).ToArray(), group.Methods.Select(m => m.DisplayName).ToArray());
             Assert.AreEqual(group.Methods.Count, group.Methods.Select(m => m.DisplayName).Distinct(StringComparer.Ordinal).Count());
         }
-        CollectionAssert.AreEquivalent(new[] { AnalysisIds.OneWayAnova, AnalysisIds.KruskalWallis, AnalysisIds.DescriptiveStatistics, AnalysisIds.UnpairedTTest, AnalysisIds.MannWhitney, AnalysisIds.NormalityTests, AnalysisIds.UnivariateOutliers, AnalysisIds.HomogeneityOfVariance, AnalysisIds.Symmetry, AnalysisIds.PairedTTest, AnalysisIds.SpearmanRankCorrelation, AnalysisIds.WilcoxonSignedRank },
+        CollectionAssert.AreEquivalent(new[] { AnalysisIds.OneWayAnova, AnalysisIds.KruskalWallis, AnalysisIds.DescriptiveStatistics, AnalysisIds.UnpairedTTest, AnalysisIds.MannWhitney, AnalysisIds.NormalityTests, AnalysisIds.UnivariateOutliers, AnalysisIds.HomogeneityOfVariance, AnalysisIds.Symmetry, AnalysisIds.PairedTTest, AnalysisIds.SpearmanRankCorrelation, AnalysisIds.WilcoxonSignedRank, AnalysisIds.RepeatedMeasuresAnova, AnalysisIds.Friedman },
             menu.Groups.SelectMany(g => g.Methods).Where(m => m.CanEdit).Select(m => m.AnalysisId).ToArray());
         var reversed = new AnalysisNavigationMenu(catalog, new(), GeneratedMethodMetadata.All.Reverse());
         CollectionAssert.AreEqual(menu.Groups.SelectMany(g => g.Methods).Select(m => m.Key).ToArray(),

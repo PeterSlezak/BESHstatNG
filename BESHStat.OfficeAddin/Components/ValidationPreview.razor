@@ -12,6 +12,14 @@
             <p>@Text.Format("WilcoxonDifferenceSummary", differences.Positive + differences.Negative, differences.Positive, differences.Negative, differences.Zero)</p>
         }
     }
+    else if (preview.Blocked is { } blocked)
+    {
+        <p>@Text.Format("BlockedInputSummary", blocked.Candidates, preview.Columns, blocked.Admitted)</p>
+        @if (blocked.ExcludedWorksheetRows.Count > 0)
+        {
+            <p>@Text.Format("BlockedExcludedRows", string.Join(", ", blocked.ExcludedWorksheetRows.Take(IssueLimit)))</p>
+        }
+    }
     else
     {
         <p>@Text.Format("RawInputSummary", preview.Rows, preview.Columns, preview.Numbers, preview.Blanks, preview.Text, preview.Booleans, preview.Errors)</p>
@@ -25,7 +33,7 @@
             {
                 var location = issue.WorksheetRow > 0 && issue.WorksheetColumn > 0
                     ? BESHStatNG.Excel.Common.SpreadsheetRangeAddress.ColumnLetters(issue.WorksheetColumn) + issue.WorksheetRow.ToString(System.Globalization.CultureInfo.InvariantCulture)
-                    : Text["UnknownCoordinate"];
+                    : preview.Blocked is not null && issue.WorksheetRow > 0 ? Text.Format("BlockedWorksheetRow", issue.WorksheetRow) : Text["UnknownCoordinate"];
                 <li><code>@issue.Code</code> · @Text["InputSeverity" + issue.Severity] · @issue.Field ·
                     @Text.Format("InputIssueLocation", issue.SelectedRow, issue.SelectedColumn, location)</li>
             }

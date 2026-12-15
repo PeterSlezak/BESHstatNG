@@ -68,6 +68,17 @@ Public NotInheritable Class OutputPlotData
             Return If(_cochran, PortableOutputCodec.ReadCochranPlot(Payload))
         End Get
     End Property
+    Public ReadOnly Property FriedmanPlot As FriedmanPlotSpec
+        Get
+            If Kind <> "friedman" OrElse Not TransportAvailable Then Return Nothing
+            Return PortableOutputCodec.ReadFriedmanPlot(Payload)
+        End Get
+    End Property
+    Public Shared Function FromFriedman(spec As FriedmanPlotSpec) As OutputPlotData
+        If spec Is Nothing Then Throw New ArgumentNullException(NameOf(spec))
+        Return New OutputPlotData("friedman", PortableOutputCodec.WriteFriedmanPlot(spec), "",
+                                  spec.NativeAvailable, spec.NativeDiagnostic)
+    End Function
     Public ReadOnly Property GrubbsPlot As GrubbsPlotSpec
         Get
             If Kind <> "grubbs" OrElse Not TransportAvailable Then Return Nothing

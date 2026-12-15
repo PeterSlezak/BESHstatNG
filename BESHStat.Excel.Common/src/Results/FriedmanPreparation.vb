@@ -9,8 +9,13 @@ Imports BESHStatNG.Core.nonparametric
     ''' <summary>One inference object owns the table and chart preparation for a run.</summary>
     Public NotInheritable Class FriedmanPreparation
         Private ReadOnly tableData As ResultTable()
-        Friend Sub New(inference As FriedmanNemenyiResult, tables As IEnumerable(Of ResultTable), options As FriedmanPlotOptions)
+        Friend Sub New(inference As FriedmanNemenyiResult, fApproximation As Friedman.FApproximationResult,
+                       chiSquare As Double?, chiSquareProbability As Double?,
+                       tables As IEnumerable(Of ResultTable), options As FriedmanPlotOptions)
             Me.Inference = inference : Me.Options = options
+            Me.FApproximation = fApproximation
+            Me.ChiSquare = chiSquare
+            Me.ChiSquareUpperTailProbability = chiSquareProbability
             Dim output As New List(Of ResultTable)(tables)
             If options.Any Then
                 Me.Plots = FriedmanPlotSpec.Create(inference)
@@ -24,6 +29,9 @@ Imports BESHStatNG.Core.nonparametric
             tableData = output.ToArray()
         End Sub
         Public ReadOnly Property Inference As FriedmanNemenyiResult
+        Public ReadOnly Property FApproximation As Friedman.FApproximationResult
+        Public ReadOnly Property ChiSquare As Double?
+        Public ReadOnly Property ChiSquareUpperTailProbability As Double?
         Public ReadOnly Property Options As FriedmanPlotOptions
         Public ReadOnly Property Plots As FriedmanPlotSpec
         Public ReadOnly Property Tables As ResultTable()

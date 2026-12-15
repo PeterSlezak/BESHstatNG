@@ -2,7 +2,13 @@
 
 **Revision 2.34 · 13 December 2026 · Current progress update and new planned 07.11 — R-compatible Cox proportional hazards assumption tests.**
 
-## Current status — 14 December 2026, following 05.13 acceptance
+## Current status — 15 December 2026, following 05.14 acceptance
+
+The owner accepted the Wilcoxon signed-rank workflow and the independently validated D1a–D1e corrections. Local main and the recorded origin/main ref both point to `9c57ccc6b96329153a0ed32cf32f1a73589d8906`, tree `ca1b3644258bdd7884562df01c8c7060f6610e41`. This includes the accepted 05.14 tree and the owner-approved BuildDate update. The accepted Debug census is 30,519 executions, with 30,506 passes and 13 retained Common failures. Accepted progress is **14/31 (45.2%) in Phase 05** and **140/240 (58.3%) overall**.
+
+The owner authorized the corrective continuation of **05.15 — One-way repeated-measures ANOVA** and **05.16 — Friedman blocked rank workflow** for combined implementation and review. D1a–D1d cover RM ANOVA corrections and eligibility. D2a–D2b cover Friedman tails and block eligibility. The earlier approved Friedman F-approximation correction stays in scope. Both retain dependency 05.05 and separate scientific and workflow verification. The held candidate recorded 30,531 passing managed executions and 13 retained Common failures. Acceptance of both methods would bring progress to **16/31** in Phase 05 and **142/240** overall. Phase 04A remains closed by the owner. 07.11 remains planned.
+
+## Earlier status — 14 December 2026, following 05.13 acceptance
 
 The owner accepted 05.13, including D1a–D1d and D2–D5. Main `0bc126376d2c64c3effe04e7004c6149aadd9384`, tree `e8d9af33c3d1f1d1cb3a85a4a9f7446c03e26c87`, combines the accepted 05.13 source with the two approved What's New commits. The accepted Debug census is 30,445 executions, with 30,432 passes and 13 retained Common failures. Accepted progress is **13/31 (41.9%) in Phase 05** and **139/240 (57.9%) overall**.
 
@@ -561,7 +567,7 @@ Acceptance: independently reviewed semantic coverage matrix, no lost unapproved 
 
 | Phase | Batches | Status and purpose |
 |---|---:|---|
-| 05 | 31 | 13 owner-accepted and integrated; 05.14 correction and workflow authorized |
+| 05 | 31 | 14 owner-accepted and integrated. 05.15 and 05.16 authorized for combined implementation and review. |
 | 06 | 11 | Regression and advanced categorical models |
 | 07 | 11 | Survival, clustered and mixed models; add planned 07.11 R-compatible Cox PH assumption tests |
 | 08 | 7 | Multivariate analysis |
@@ -1051,7 +1057,7 @@ P=NO; N1=NO GO; N2=NO; C2=UNMET; C3=UNAPPROVED; NOT_GOLDEN;04A49_NOT_AUTHORIZED.
 
 ### Phase 05 — Low-to-medium complexity statistical workflows
 
-*Current: 05.01–05.13 owner-accepted and integrated (13/31). The 05.14 correction and workflow are authorized for implementation and separate review.* PHASE_04A_CLOSED_BY_OWNER supersedes the former 04A.74 sequencing prerequisite; original scientific/native unmet requirements remain historical limitations. Later batches require separate approval.
+*Current progress is 14/31. The owner accepted and integrated 05.01–05.14 and authorized combined implementation and review of 05.15 and 05.16.* PHASE_04A_CLOSED_BY_OWNER supersedes the former 04A.74 sequencing prerequisite. Original scientific and native unmet requirements remain historical limitations. Later batches require separate approval.
 
 | Batch | Objective / delivered scope | Depends on | Evidence / completion criterion | Risk |
 |---|---|---|---|---|

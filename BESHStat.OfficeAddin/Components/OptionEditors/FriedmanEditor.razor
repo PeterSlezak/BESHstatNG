@@ -1,0 +1,15 @@
+@implements IAnalysisOptionEditor<FriedmanOptionDraft>
+@inject OfficeStrings Text
+<fieldset>
+    <legend>@Text["FriedmanTest"]</legend>
+    <BooleanOption Id="friedman-nemenyi" Label="@Text["FriedmanNemenyi"]" @bind-Value="Draft.IncludeNemenyi" />
+    <BooleanOption Id="friedman-critical-difference" Label="@Text["FriedmanCriticalDifference"]" @bind-Value="Draft.CriticalDifference" />
+    <BooleanOption Id="friedman-mean-rank" Label="@Text["FriedmanMeanRank"]" @bind-Value="Draft.MeanRank" />
+    <BooleanOption Id="friedman-descriptives" Label="@Text["NormalityDescriptives"]" @bind-Value="Draft.IncludeDescriptive" />
+    <BooleanOption Id="friedman-box" Label="@Text["BlockedTreatmentBox"]" @bind-Value="Draft.IncludeBoxPlot" />
+    <BlockedSubjectAlpha Draft="Draft" />
+</fieldset>
+
+@code {
+    [Parameter, EditorRequired] public FriedmanOptionDraft Draft { get; set; } = default!;
+}
