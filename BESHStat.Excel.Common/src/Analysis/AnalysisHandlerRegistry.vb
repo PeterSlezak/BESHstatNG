@@ -199,7 +199,11 @@ Imports System.Threading
                 New TypedAnalysisHandler(Of SpreadsheetPairedRangeInput, SpearmanCorrelationAnalysisOptions, SpearmanCorrelationAnalysisResult)(
                     AnalysisIds.SpearmanRankCorrelation, Function(input, options, cancellation) SpearmanCorrelationApplicationService.Run(input, options, cancellation), AddressOf WrapSpearman),
                 New TypedAnalysisHandler(Of SpreadsheetPairedNumericInput, SpearmanCorrelationAnalysisOptions, SpearmanCorrelationAnalysisResult)(
-                    AnalysisIds.SpearmanRankCorrelation, Function(input, options, cancellation) SpearmanCorrelationApplicationService.Run(input, options, cancellation), AddressOf WrapSpearman)
+                    AnalysisIds.SpearmanRankCorrelation, Function(input, options, cancellation) SpearmanCorrelationApplicationService.Run(input, options, cancellation), AddressOf WrapSpearman),
+                New TypedAnalysisHandler(Of SpreadsheetPairedRangeInput, WilcoxonSignedRankAnalysisOptions, WilcoxonSignedRankAnalysisResult)(
+                    AnalysisIds.WilcoxonSignedRank, Function(input, options, cancellation) WilcoxonSignedRankApplicationService.Run(input, options, cancellation), AddressOf WrapWilcoxon),
+                New TypedAnalysisHandler(Of SpreadsheetPairedNumericInput, WilcoxonSignedRankAnalysisOptions, WilcoxonSignedRankAnalysisResult)(
+                    AnalysisIds.WilcoxonSignedRank, Function(input, options, cancellation) WilcoxonSignedRankApplicationService.Run(input, options, cancellation), AddressOf WrapWilcoxon)
             }
             ValidateRegistrations(AnalysisCatalog.All, handlers)
             Return Array.AsReadOnly(handlers)
@@ -284,6 +288,11 @@ Imports System.Threading
 
         Private Shared Function WrapSpearman(detail As SpearmanCorrelationAnalysisResult) As SpreadsheetAnalysisResult
             Return New SpreadsheetAnalysisResult(SpreadsheetAnalysisKind.SpearmanRankCorrelation, detail.Tables.Select(Function(t) t.Model).ToList(),
+                New Dictionary(Of String, Double)(StringComparer.Ordinal), detail, detail.Warnings)
+        End Function
+
+        Private Shared Function WrapWilcoxon(detail As WilcoxonSignedRankAnalysisResult) As SpreadsheetAnalysisResult
+            Return New SpreadsheetAnalysisResult(SpreadsheetAnalysisKind.WilcoxonSignedRank, detail.Tables.Select(Function(t) t.Model).ToList(),
                 New Dictionary(Of String, Double)(StringComparer.Ordinal), detail, detail.Warnings)
         End Function
 

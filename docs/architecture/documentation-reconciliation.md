@@ -1,5 +1,7 @@
 # Source-to-documentation reconciliation
 
+The Wilcoxon signed-rank candidate uses the two Common paired input forms and one shared report. The Office editor validates a watched paired range and binds its tables to a version 3 method witness. The Windows dialog uses its existing paired acquisition and destination adapter. The worksheet functions retain positional inputs and their existing error precedence. The Help page documents both host conventions, signed continuity adjustment, qualified all-zero behavior, shift interval availability, and bounded Walsh preparation. It supplies a worked CSV with R and Python reproduction. Live Excel-DNA, genuine Office/Excel Online in Edge and browser WASM are NOT_RUN. Mac is UNOBSERVED. [Wilcoxon signed-rank Help](../../BESHStatNG_Help_MkDocs/docs/methods/wilcoxon-signed-rank-test.md)
+
 The maintained [Help implementation guide](../../BESHStatNG_Help_MkDocs/docs/implementation-status.md) separates current Windows behavior, portable contracts, the three development Office analyses and unconfirmed native/platform observations. The machine-readable [reconciliation inventory](manifests/documentation-reconciliation.json) and [remaining backlog](manifests/documentation-backlog.json) use stable method, route, option and export identities. An inventory MATCH means the stated contract was checked against its cited source/evidence, not scientific or native certification.
 
 ## Authorities and descriptive changes

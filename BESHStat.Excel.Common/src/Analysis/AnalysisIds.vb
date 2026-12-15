@@ -21,5 +21,6 @@ Option Strict On
         Public Const Symmetry As String = "assumptions.symmetry"
         Public Const PairedTTest As String = "parametric.paired-t-test"
         Public Const SpearmanRankCorrelation As String = "nonparametric.spearman-rank-correlation"
+        Public Const WilcoxonSignedRank As String = "nonparametric.wilcoxon-signed-rank"
 
     End Class

@@ -1338,7 +1338,7 @@
         {
           "path": "BESHStat.Core/src/StatTests/Nonparametric.vb",
           "symbol": "Public Class Friedman",
-          "line": 1948
+          "line": 1641
         }
       ],
       "actual_behavior": "Complete paired blocks produce midranks and the same treatment order, sum ranks and mean ranks. The report retains T1 chi-square, T2 Iman-Davenport, Conover/Dunn and separate Nemenyi CD/all-pairs output. Alpha is global; descriptives/box and independent CD/mean-rank plots retain their controls, with both rank plots initially off. Maximal nonrejected groups may overlap and are not transitive equivalence. CD is a critical difference in ranks, not an individual CI; ties and decision uncertainty follow the stored result.",
@@ -1405,7 +1405,7 @@
         {
           "path": "BESHStat.Core/src/StatTests/Nonparametric.vb",
           "symbol": "Public Class KruskallWalis",
-          "line": 1706
+          "line": 1399
         }
       ],
       "actual_behavior": "Independent wide/long groups use midranks and report raw and tie-corrected H/p. Dunn-Bonferroni, homogeneity, descriptives and box options are distinct. The shared typed group contract also has a limited Office development alpha/Dunn editor, which does not imply Windows plot/control parity or a native Dunn forest chart.",
@@ -1529,7 +1529,7 @@
         {
           "path": "BESHStat.Core/src/StatTests/Nonparametric.vb",
           "symbol": "Public Function SkillingsMack",
-          "line": 2707
+          "line": 2400
         }
       ],
       "actual_behavior": "The incomplete paired-block table retains missing entries for Core ranking and covariance construction rather than using Friedman complete-case admission. Standardized centered scores, covariance/generalized-inverse statistic and chi-square reference retain current meaning; the analyzed table identifies admitted data. No Nemenyi or new chart option is added.",
@@ -1713,17 +1713,17 @@
           "line": 14
         },
         {
-          "path": "BESHStat.Core/src/StatTests/Nonparametric.vb",
+          "path": "BESHStat.Core/src/StatTests/WilcoxonSignedRank.vb",
           "symbol": "Public Class WilcoxonTest",
-          "line": 533
+          "line": 53
         }
       ],
-      "actual_behavior": "The same physical paired acquisition supplies first-minus-second differences. Zero handling, absolute midranks, tie/continuity normal approximation and tie-aware exact dynamic programming retain their existing contracts. Sign test, HL shift/CI and descriptives are optional. The paired-t difference-box option is not activated for Wilcoxon; alpha follows paired options rather than a new fixed 95% level.",
+      "actual_behavior": "Physical paired acquisition supplies ordered first-minus-second differences. The normal continuity correction moves toward the null mean. The tie-aware exact sign distribution uses nonzero differences. Full Walsh shift and the separately available interval use selected alpha. Sign Test and descriptives are optional and initially enabled. Native and Office Wilcoxon reports write tables.",
       "docs": [
         "BESHStatNG_Help_MkDocs/docs/methods/wilcoxon-signed-rank-test.md"
       ],
       "status": "MATCH",
-      "disposition": "Source-to-current-page reconciliation; retain current implementation, no scientific/host behavior change.",
+      "disposition": "05.14 owner-authorized statistical correction and workflow candidate.",
       "kind": "method_semantics"
     },
     {
@@ -1737,12 +1737,12 @@
           "line": 14
         }
       ],
-      "actual_behavior": "The current catalog and source route to this method page and assigned Windows form. Source/options/result meanings were inspected; documentation corrections do not change or scientifically accept the implementation.",
+      "actual_behavior": "The Windows Ribbon and Office editor use the same method Help route. The Windows form retains its native destination choices and the Office editor requires consent before writing the inspected tables.",
       "docs": [
         "BESHStatNG_Help_MkDocs/docs/methods/wilcoxon-signed-rank-test.md"
       ],
       "status": "MATCH",
-      "disposition": "Source-to-current-page reconciliation; retain current implementation, no scientific/host behavior change.",
+      "disposition": "Windows callback and Help identity retained. Office registration added for owner review.",
       "kind": "method_semantics"
     },
     {
@@ -1756,12 +1756,12 @@
           "line": 14
         }
       ],
-      "actual_behavior": "Existing examples, reference code and screenshots remain historical references. They are not new native Excel, layout or screen-reader observations. Only the named independent arithmetic checks were performed; no R/package/browser/Office host was run.",
+      "actual_behavior": "Historical Windows screenshots retain their provenance. The downloadable examples are reproduced with R and Python from the clean tracked Help source and matched to independent reference calculations. Managed native recordings and the Office writer replay have separate evidence.",
       "docs": [
         "BESHStatNG_Help_MkDocs/docs/methods/wilcoxon-signed-rank-test.md"
       ],
       "status": "OPEN_EVIDENCE",
-      "disposition": "OWNER_PENDING / NOT_RUN for native/screenshots; retain historical images with explicit provenance/limits. No fake recapture or whole71ZIP/rawcensus acceptance claim.",
+      "disposition": "Live Excel-DNA, genuine Office in Edge and browser WASM are NOT_RUN. Mac is UNOBSERVED.",
       "kind": "method_semantics"
     },
     {
@@ -2558,16 +2558,16 @@
       "source": [
         {
           "path": "BESHStat.OfficeAddin/Services/AnalysisEditorRegistry.cs",
-          "symbol": "Register<OneWayAnovaAnalysisOptions",
-          "line": 29
+          "symbol": "Register<WilcoxonSignedRankAnalysisOptions",
+          "line": 40
         }
       ],
-      "actual_behavior": "This Windows method and its shared/UDF contracts do not create an Office editor. The current development registry registers only One-Way ANOVA and Kruskal-Wallis. Portable results are not proof of live Office Online or Mac execution.",
+      "actual_behavior": "The production Office registry opens the Wilcoxon paired editor and invokes the shared table result through two typed handlers. The version 3 method witness attaches ordered pair roles and result provenance. The active source lease checks current workbook origin.",
       "docs": [
         "BESHStatNG_Help_MkDocs/docs/methods/wilcoxon-signed-rank-test.md"
       ],
       "status": "MATCH",
-      "disposition": "Source-to-current-page reconciliation; retain current implementation, no scientific/host behavior change.",
+      "disposition": "Office workflow candidate. Live Office and Mac execution remain owner retests.",
       "kind": "method_semantics"
     },
     {
@@ -5452,7 +5452,7 @@
         {
           "path": "BESHStat.Core/src/StatTests/Nonparametric.vb",
           "symbol": "Public Class SpearmanRho",
-          "line": 992
+          "line": 579
         }
       ],
       "actual_behavior": "For 2 to 10 nonconstant pairs the exact test uses inclusive labelled permutations. For 11 or more pairs exact inference is unavailable. T approximation starts at three nonconstant pairs and the Fisher interval starts at four with a nonperfect coefficient. Constant ranks make all inference unavailable.",
@@ -14324,7 +14324,7 @@
         "categories": [
           "Nonparametric"
         ],
-        "analysis_id": null,
+        "analysis_id": "nonparametric.wilcoxon-signed-rank",
         "ribbon_ids": [
           "btm4_2Wilcoxon"
         ],

@@ -3,7 +3,7 @@ using BESHStatNG.Excel.Common;
 
 namespace BESHStat.OfficeAddin.Services;
 
-public sealed class SpearmanOptionDraft(SpearmanCorrelationAnalysisOptions options) : AnalysisOptionDraft(options.Alpha)
+public sealed class SpearmanOptionDraft(SpearmanCorrelationAnalysisOptions options) : AnalysisOptionDraft(options.Alpha), IPairedOptionDraft
 {
     private bool descriptive = options.IncludeDescriptive;
 
@@ -32,6 +32,14 @@ public sealed class SpearmanOptionDraft(SpearmanCorrelationAnalysisOptions optio
 
     internal SpearmanCorrelationAnalysisOptions SnapshotForPairedInput(SpreadsheetHeaderMode header, UnexpectedNumericCellPolicy unexpectedCells) =>
         new(ValidAlpha, IncludeDescriptive, header, unexpectedCells);
+
+    SpreadsheetTypedParseResult<SpreadsheetPairedNumericInput> IPairedOptionDraft.Admit(
+        SpreadsheetPairedRangeInput input, SpreadsheetHeaderMode header, UnexpectedNumericCellPolicy cells,
+        ref IReadOnlyList<SpreadsheetValidationIssue> skipped, CancellationToken token) =>
+        SpearmanCorrelationApplicationService.AdmitWithDiagnostics(input, header, cells, ref skipped, token);
+
+    SpreadsheetAnalysisOptions IPairedOptionDraft.SnapshotForPairedInput(SpreadsheetHeaderMode header, UnexpectedNumericCellPolicy cells) =>
+        SnapshotForPairedInput(header, cells);
 
     public override SpreadsheetAnalysisOptions Snapshot() => SnapshotForPairedInput(options.Header, options.UnexpectedCells);
 

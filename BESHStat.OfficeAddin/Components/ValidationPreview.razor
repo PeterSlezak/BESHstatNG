@@ -7,6 +7,10 @@
     {
         <p>@Text.Format("PairedRawInputSummary", paired.FirstRows, paired.SecondRows)</p>
         @if (preview.Valid) { <p>@Text.Format("PairedInputSummary", paired.Candidates, paired.Admitted, paired.Excluded)</p> }
+        @if (paired.Wilcoxon is { } differences)
+        {
+            <p>@Text.Format("WilcoxonDifferenceSummary", differences.Positive + differences.Negative, differences.Positive, differences.Negative, differences.Zero)</p>
+        }
     }
     else
     {

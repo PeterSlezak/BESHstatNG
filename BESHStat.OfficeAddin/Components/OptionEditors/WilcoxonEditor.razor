@@ -1,0 +1,19 @@
+@implements IAnalysisOptionEditor<WilcoxonOptionDraft>
+@implements IDisposable
+@inject OfficeStrings Text
+<fieldset>
+    <legend>@Text["WilcoxonSignedRankTest"]</legend>
+    <BooleanOption Id="wilcoxon-sign-test" Label="@Text["WilcoxonSignTest"]" @bind-Value="Draft.IncludeSignTest" />
+    <BooleanOption Id="wilcoxon-descriptives" Label="@Text["NormalityDescriptives"]" @bind-Value="Draft.IncludeDescriptive" />
+    <label for="analysis-alpha">@Text["WilcoxonAlpha"]</label>
+    <input id="analysis-alpha" inputmode="decimal" value="@Draft.LocalAlpha(Text.Culture)"
+        @onchange="args => Draft.SetLocalAlpha(args.Value?.ToString(), Text.Culture)"
+        aria-invalid="@(!Draft.IsValid ? "true" : "false")" />
+    @if (!Draft.IsValid) { <p role="alert">@Text["SpearmanAlphaInvalid"]</p> }
+</fieldset>
+@code {
+    [Parameter, EditorRequired] public WilcoxonOptionDraft Draft { get; set; } = default!;
+    protected override void OnInitialized() { Text.Changed += Refresh; Draft.Changed += Refresh; }
+    private void Refresh() => _ = InvokeAsync(StateHasChanged);
+    public void Dispose() { Text.Changed -= Refresh; Draft.Changed -= Refresh; }
+}

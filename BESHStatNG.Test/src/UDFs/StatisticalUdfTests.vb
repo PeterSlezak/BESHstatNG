@@ -460,6 +460,55 @@ Public Class NonparametricUdfTests
 
     <TestMethod>
     <TestCategory("UDF")>
+    Public Sub WilcoxonUdfsReflectTheNormalStatisticAndKeepEveryExactAlias()
+        Dim first = UdfTestData.ColUdfs(11.0R, 12.0R, 13.0R, 14.0R, 15.0R, 16.0R)
+        Dim second = UdfTestData.ColUdfs(10.0R, 10.0R, 10.0R, 10.0R, 10.0R, 10.0R)
+        Dim forward = UdfAssert.AsDouble(Udfs.NonparametricUDFs.WILCOX_P_NORM(first, second))
+        Assert.AreEqual(0.036031686218234R, forward, 0.000000000001R)
+        Assert.AreEqual(forward, UdfAssert.AsDouble(Udfs.NonparametricUDFs.WILCOX_P_NORM(second, first)), 0.0R)
+        For Each side In {"two", "two-sided", "twosided", "2"}
+            Assert.AreEqual(2.0R / 64.0R, UdfAssert.AsDouble(Udfs.NonparametricUDFs.WILCOX_P_EXACT(first, second, side)), 0.0R)
+            Assert.AreEqual(2.0R / 64.0R, UdfAssert.AsDouble(Udfs.NonparametricUDFs.WILCOX_P_EXACT(second, first, side)), 0.0R)
+        Next
+        For Each side In {"lower", "less", "left", "l"}
+            Assert.AreEqual(1.0R, UdfAssert.AsDouble(Udfs.NonparametricUDFs.WILCOX_P_EXACT(first, second, side)), 0.0R)
+            Assert.AreEqual(1.0R / 64.0R, UdfAssert.AsDouble(Udfs.NonparametricUDFs.WILCOX_P_EXACT(second, first, side)), 0.0R)
+        Next
+        For Each side In {"upper", "greater", "right", "u"}
+            Assert.AreEqual(1.0R / 64.0R, UdfAssert.AsDouble(Udfs.NonparametricUDFs.WILCOX_P_EXACT(first, second, side)), 0.0R)
+            Assert.AreEqual(1.0R, UdfAssert.AsDouble(Udfs.NonparametricUDFs.WILCOX_P_EXACT(second, first, side)), 0.0R)
+        Next
+        Assert.AreEqual(1.0R, UdfAssert.AsDouble(Udfs.NonparametricUDFs.WILCOX_P_NORM(UdfTestData.ColUdfs(1.0R, -1.0R, 2.0R, -2.0R),
+                                                                                 UdfTestData.ColUdfs(0.0R, 0.0R, 0.0R, 0.0R))), 0.0R)
+    End Sub
+
+    <TestMethod>
+    <TestCategory("UDF")>
+    Public Sub WilcoxonUdfErrorOrderAndExactBoundaryPreserveThePositionalContract()
+        Dim equal = UdfTestData.ColUdfs(3.0R, 4.0R, 5.0R)
+        Assert.AreEqual(1.0R, UdfAssert.AsDouble(Udfs.NonparametricUDFs.WILCOX_P_NORM(equal, equal)), 0.0R)
+        UdfAssert.IsExcelError(Udfs.NonparametricUDFs.WILCOX_P_EXACT(equal, equal, "invalid"), "ExcelErrorNum")
+        UdfAssert.IsExcelError(Udfs.NonparametricUDFs.WILCOX_P_EXACT(equal, New Object(,) {{3.0R, 4.0R}}, "invalid"), "ExcelErrorValue")
+        UdfAssert.IsExcelError(Udfs.NonparametricUDFs.WILCOX_P_NORM(UdfTestData.ColUdfs("header"), UdfTestData.ColUdfs(2.0R)), "ExcelErrorNum")
+        UdfAssert.IsExcelError(Udfs.NonparametricUDFs.WILCOX_P_EXACT(UdfTestData.ColUdfs("header"), UdfTestData.ColUdfs(2.0R), "upper"), "ExcelErrorNum")
+        Dim firstOverflow = UdfTestData.ColUdfs(1.0E308), secondOverflow = UdfTestData.ColUdfs(-1.0E308)
+        UdfAssert.IsExcelError(Udfs.NonparametricUDFs.WILCOX_P_NORM(firstOverflow, secondOverflow), "ExcelErrorNum")
+        UdfAssert.IsExcelError(Udfs.NonparametricUDFs.WILCOX_P_EXACT(firstOverflow, secondOverflow, "upper"), "ExcelErrorNum")
+
+        Dim first(60, 0) As Object, second(60, 0) As Object
+        For row As Integer = 0 To 59
+            first(row, 0) = CDbl(row + 1)
+            second(row, 0) = 0.0R
+        Next
+        first(60, 0) = 0.0R
+        second(60, 0) = BitConverter.Int64BitsToDouble(Long.MinValue)
+        Assert.AreEqual(8.6736173798840355E-19R, UdfAssert.AsDouble(Udfs.NonparametricUDFs.WILCOX_P_EXACT(first, second, "upper")), 1.0E-30R)
+        first(60, 0) = 1.0E-14R
+        UdfAssert.IsExcelError(Udfs.NonparametricUDFs.WILCOX_P_EXACT(first, second, "invalid"), "ExcelErrorNum")
+    End Sub
+
+    <TestMethod>
+    <TestCategory("UDF")>
     Public Sub SPEARMAN_and_KENDALL_return_perfect_monotone_association_and_validate_alpha()
         Dim x As Object(,) = StatisticalUdfTestData.CorrelationX()
         Dim y As Object(,) = StatisticalUdfTestData.CorrelationYPerfect()

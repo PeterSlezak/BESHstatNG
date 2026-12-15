@@ -59,7 +59,8 @@ class MethodsCatalogValidationTests(unittest.TestCase):
                           "HomogeneityOfVariance": "assumptions.homogeneity-of-variance",
                           "Symmetry": "assumptions.symmetry",
                           "PairedSingleSampleTTests": "parametric.paired-t-test",
-                          "SpearmanRankCorrelation": "nonparametric.spearman-rank-correlation"}, ids)
+                          "SpearmanRankCorrelation": "nonparametric.spearman-rank-correlation",
+                          "WilcoxonSignedRankTest": "nonparametric.wilcoxon-signed-rank"}, ids)
 
     def test_regression_bullet_agreement_and_multiple_category_links(self):
         methods = {m["key"]: m for m in self.original["methods"]}

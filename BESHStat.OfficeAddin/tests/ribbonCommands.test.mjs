@@ -18,7 +18,7 @@ function fixture(){
     return {scope,bridge,calls,handlers,event:{completed(){done++;}},get done(){return done;},reference:{invokeMethodAsync:async(_,id)=>{calls.push(id);return 'command.navigated';}}};
 }
 test('associations install once and every event completes without Excel or storage access',async()=>{
-    const f=fixture();assert.equal(f.bridge.install(),true);f.bridge.install();assert.equal(f.handlers.size,14);
+    const f=fixture();assert.equal(f.bridge.install(),true);f.bridge.install();assert.equal(f.handlers.size,15);
     f.bridge.bind('owner',f.reference);await f.bridge.ready('owner');
     for(const name of ['BeshAnova','BeshKruskal','BeshDescriptive','BeshNormality','BeshAbout','BeshSettings','BeshLog','BeshHelp']) assert.equal(await f.handlers.get(name)(f.event),'command.navigated');
     assert.equal(f.done,8);assert.ok(f.calls.includes('method.NormalityTests'));assert.ok(f.calls.includes('method.OneWayANOVA'));assert.ok(f.calls.includes('method.KruskalWallisTest'));assert.ok(f.calls.includes('method.DescriptiveStatistics'));
@@ -65,6 +65,15 @@ test('Spearman ribbon command opens the paired rank editor without workbook acce
     await f.bridge.ready('spearman-owner');
     assert.equal(await f.handlers.get('BeshSpearman')(f.event), 'command.navigated');
     assert.deepEqual(f.calls, ['show', 'method.SpearmanRankCorrelation']);
+    assert.equal(f.done, 1);
+});
+test('Wilcoxon ribbon command opens the signed-rank editor without workbook access', async () => {
+    const f = fixture();
+    assert.equal(f.bridge.install(), true);
+    f.bridge.bind('wilcoxon-owner', f.reference);
+    await f.bridge.ready('wilcoxon-owner');
+    assert.equal(await f.handlers.get('BeshWilcoxon')(f.event), 'command.navigated');
+    assert.deepEqual(f.calls, ['show', 'method.WilcoxonSignedRankTest']);
     assert.equal(f.done, 1);
 });
 test('cold commands collapse to latest bounded intent and are consumed once',async()=>{

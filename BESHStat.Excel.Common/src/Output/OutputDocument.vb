@@ -181,7 +181,8 @@ Imports System.Globalization
 
         Friend Sub New(artifacts As IEnumerable(Of OutputArtifact), outlierWitness As PortableOutputCodec.OutlierWitness,
                        Optional pairedWitness As PortableOutputCodec.PairedTTestWitness = Nothing,
-                       Optional spearmanWitness As PortableOutputCodec.SpearmanWitness = Nothing)
+                       Optional spearmanWitness As PortableOutputCodec.SpearmanWitness = Nothing,
+                       Optional wilcoxonWitness As PortableOutputCodec.WilcoxonWitness = Nothing)
             If artifacts Is Nothing Then Throw New ArgumentNullException(NameOf(artifacts))
             Dim items As New List(Of OutputArtifact)()
             Dim ids As New HashSet(Of String)(StringComparer.Ordinal)
@@ -194,11 +195,13 @@ Imports System.Globalization
             Me.OutlierWitness = outlierWitness
             Me.PairedWitness = pairedWitness
             Me.Spearman = spearmanWitness
+            Me.Wilcoxon = wilcoxonWitness
         End Sub
 
         Friend ReadOnly Property OutlierWitness As PortableOutputCodec.OutlierWitness
         Friend ReadOnly Property PairedWitness As PortableOutputCodec.PairedTTestWitness
         Friend ReadOnly Property Spearman As PortableOutputCodec.SpearmanWitness
+        Friend ReadOnly Property Wilcoxon As PortableOutputCodec.WilcoxonWitness
 
         Public ReadOnly Property Artifacts As IReadOnlyList(Of OutputArtifact)
             Get
@@ -243,16 +246,21 @@ Imports System.Globalization
             If source Is Nothing Then Throw New ArgumentNullException(NameOf(source))
             Dim paired As PairedTTestAnalysisResult = Nothing
             Dim spearman As SpearmanCorrelationAnalysisResult = Nothing
+            Dim wilcoxon As WilcoxonSignedRankAnalysisResult = Nothing
             If source.TypedDetail IsNot Nothing Then
                 source.TypedDetail.TryGet(paired)
                 source.TypedDetail.TryGet(spearman)
+                source.TypedDetail.TryGet(wilcoxon)
             End If
             Dim items As New List(Of OutputArtifact)()
             For Each table As AnalysisTableArtifact In source.Tables
                 Dim id = If(paired IsNot Nothing AndAlso table.Index = 0, PortableOutputCodec.PairedTableId,
                             If(spearman IsNot Nothing AndAlso table.Index = 0, PortableOutputCodec.SpearmanTableId,
-                               "table-" & table.Index.ToString(CultureInfo.InvariantCulture)))
-                items.Add(New OutputTableArtifact(id, table.Model))
+                            If(wilcoxon IsNot Nothing AndAlso table.Index = 0, PortableOutputCodec.WilcoxonTableId,
+                               "table-" & table.Index.ToString(CultureInfo.InvariantCulture))))
+                Dim caption = If(id = PortableOutputCodec.WilcoxonTableId,
+                    PortableOutputCodec.WilcoxonCaption(wilcoxon.Input.FirstName, wilcoxon.Input.SecondName), Nothing)
+                items.Add(New OutputTableArtifact(id, table.Model, caption))
             Next
             Dim index As Integer = 0
             For Each warning As AnalysisWarning In source.Warnings
@@ -301,7 +309,8 @@ Imports System.Globalization
             If trailingArtifacts IsNot Nothing Then items.AddRange(trailingArtifacts)
             Dim pairedWitness = If(paired Is Nothing, Nothing, PortableOutputCodec.CapturePairedTTestWitness(paired))
             Dim spearmanWitness = If(spearman Is Nothing, Nothing, PortableOutputCodec.CaptureSpearmanWitness(spearman))
-            Dim document As New OutputDocument(items, outlierWitness, pairedWitness, spearmanWitness)
+            Dim wilcoxonWitness = If(wilcoxon Is Nothing, Nothing, PortableOutputCodec.CaptureWilcoxonWitness(wilcoxon))
+            Dim document As New OutputDocument(items, outlierWitness, pairedWitness, spearmanWitness, wilcoxonWitness)
             If spearmanWitness IsNot Nothing Then PortableOutputCodec.ValidateSpearmanOutput(document)
             If outlierWitness IsNot Nothing Then PortableOutputCodec.ValidateOutlierAnnotations(document)
             If verifySymmetry Then PortableOutputCodec.ValidateSymmetryOutput(document)

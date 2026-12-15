@@ -23,6 +23,7 @@ Imports System.Collections.Generic
         Symmetry = 9
         PairedTTest = 10
         SpearmanRankCorrelation = 11
+        WilcoxonSignedRank = 12
     End Enum
 
     ''' <summary>

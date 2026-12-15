@@ -27,7 +27,8 @@ The supported and distributed product remains the [Windows Excel-DNA add-in](../
 | Kruskal–Wallis (`nonparametric.kruskal-wallis`) | Dunn and grouped supplementary outputs on. |
 | Descriptive Statistics (`descriptive.statistics`) | All statistics and box data on. |
 | Independent two-sample t-test (`parametric.unpaired-t-test`) | Superiority/ordinary two-sided, Welch, descriptive and box outputs on; no default NI/equivalence margin. |
-| Spearman rank correlation (`nonparametric.spearman-rank-correlation`, candidate) | Two measurements paired by physical row, inherited alpha with explicit override, original-variable descriptives on, and consented table writes. |
+| Spearman rank correlation (`nonparametric.spearman-rank-correlation`) | Two measurements paired by physical row, inherited alpha with explicit override, original-variable descriptives on, and consented table writes. |
+| Wilcoxon signed-rank (`nonparametric.wilcoxon-signed-rank`, candidate) | Ordered complete pairs, inherited alpha with explicit override, Sign Test and descriptives on, and consented table writes. |
 | Mann–Whitney (`nonparametric.mann-whitney`) | Shift estimate, descriptive and box outputs on, with the automatic Freedman–Diaconis comparative histogram payload. |
 
 Effective alpha follows the global preference unless explicitly overridden. Eligibility checks may suppress an ineligible optional result without silently substituting another statistical method. Use method Help for exact options and inference.

@@ -5,6 +5,7 @@ import { readBox, readCochranPlot, readGrubbs, readKolmogorovSmirnovPlot, readPa
 import { validateOutlierAnnotations } from './portableOutlierAnnotations.mjs';
 import { validatePairedTTestOutput } from './portablePairedTTest.mjs';
 import { validateSpearmanOutput } from './portableSpearman.mjs';
+import { validateWilcoxonOutput } from './portableWilcoxon.mjs';
 const limit = 8388608;
 // Raw numeric spelling belongs to its parsed container, not to the rounded Number.
 // Weak references keep ignored future metadata from becoming a retained side graph.
@@ -139,7 +140,8 @@ function checkStructure(json) {
 export function readDocument(json) {
     const root = object(json, 'beshstat.output.document', [1, 2, 3]);
     fields(root, ['artifacts']);
-    requireValue((root.version === 3) === Object.hasOwn(root, 'outlierAnnotations'), 'Outlier annotation witness requires document version three');
+    requireValue((root.version === 3) === (Object.hasOwn(root, 'outlierAnnotations') || Object.hasOwn(root, 'wilcoxon')),
+        'The method witness requires document version three');
     requireValue(Array.isArray(root.artifacts) && root.artifacts.length <= 1024, 'Artifact limit');
     let cells = 0, metadata = 0, typedPlots = 0;
     const ids = new Set();
@@ -267,6 +269,8 @@ export function readDocument(json) {
     if (paired !== null) Object.defineProperty(artifacts, 'pairedTTest', { value: paired });
     const spearman = validateSpearmanOutput(artifacts, root.spearman, paired !== null || Object.hasOwn(root, 'outlierAnnotations'));
     if (spearman !== null) Object.defineProperty(artifacts, 'spearman', { value: spearman });
+    const wilcoxon = validateWilcoxonOutput(artifacts, root.wilcoxon, paired !== null || spearman !== null || Object.hasOwn(root, 'outlierAnnotations'));
+    if (wilcoxon !== null) Object.defineProperty(artifacts, 'wilcoxon', { value: wilcoxon });
     return artifacts;
 }
 

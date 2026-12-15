@@ -310,6 +310,8 @@ Public Class UiTwoInputRefedits
             ElseIf Me.Tag = HelpTopic.CohensKappa Then
                 Me.RunCohensKappa()
             End If
+        Catch ex As OperationCanceledException When Me.Tag = HelpTopic.WilcoxonSignedRankTest
+            If Not Me.IsDisposed Then Me.progressBarExactCalc.Value = Me.progressBarExactCalc.Minimum
         Catch ex As Exception
             CoreServices.Errors.LogAndThrow(ex, False, True)
         Finally
@@ -714,33 +716,91 @@ Public Class UiTwoInputRefedits
     End Sub
 
     Private Sub RunWilcoxon(data As TwoGroupsPairedData)
-        Dim WriteRes = New ExcelDnaResultWriter
-        Dim alphaValue As Double = CDbl(Me.spinBtnAlphaGlobal.Value)
-
-        'Compute test
-        Dim Wilcoxon = New Global.BESHStatNG.Core.nonparametric.WilcoxonTest(data.X, data.name1, data.name2)
-        Wilcoxon.Compute(New AppInfrastructure.WinFormsProgressReporter(Me.progressBarExactCalc))
-        Wilcoxon.ComputeShift(alphaValue)
-        If Me.ckSignTest.Checked Then Wilcoxon.signTest()
-
-        Dim res = Wilcoxon.wrapResults()
-
-        'Compute descriptive statistics
-        If Me.ckDescriptiveStatistics.Checked Then res.Add(Me.ComputeDescriptiveStatistics(data, Wilcoxon.Differences))
-
-        'Dump outputs
-        WriteRes = GetResultWriter() 'pass just table from the main test output
-        Dim rr = New ProcessListofResultTables(res)
-        Dim totrows As Integer = rr.TotRows + res.Count - 1 'one blank row as a separator
-        Dim totcols As Integer = rr.TotCols
-        If AreaCheck(WriteRes.RowID, WriteRes.ColID, totrows, totcols, WriteRes.ws) Then
-            If MsgBox("Output range not empty! Overwrite?", vbYesNo + vbExclamation, "Overwrite?") = vbNo Then
-                Exit Sub
-            End If
+        Dim options As New WilcoxonSignedRankAnalysisOptions(CDbl(Me.spinBtnAlphaGlobal.Value), Me.ckSignTest.Checked, Me.ckDescriptiveStatistics.Checked)
+        Dim selectRange = Me.optOutputRange.Checked, newWorkbook = Me.optWorkbook.Checked
+        Dim outputGeneration = Me.RefEditOutput.InputGeneration, outputWorkbookGeneration = Me.RefEditOutput.WorkbookGeneration
+        Dim outputAddress = If(selectRange, Me.RefEditOutput.OutputAddress(), Nothing)
+        Dim verify As System.Action = Sub()
+                                          If Me.IsDisposed OrElse options.Alpha <> CDbl(Me.spinBtnAlphaGlobal.Value) OrElse
+                                             options.IncludeSignTest <> Me.ckSignTest.Checked OrElse options.IncludeDescriptive <> Me.ckDescriptiveStatistics.Checked OrElse
+                                             selectRange <> Me.optOutputRange.Checked OrElse newWorkbook <> Me.optWorkbook.Checked Then
+                                              Throw New OperationCanceledException("The Wilcoxon options or output destination changed.")
+                                          End If
+                                          inputContextCheck?.Invoke()
+                                          If selectRange AndAlso (Me.RefEditOutput.InputGeneration <> outputGeneration OrElse
+                                             Me.RefEditOutput.WorkbookGeneration <> outputWorkbookGeneration OrElse
+                                             Not String.Equals(outputAddress, Me.RefEditOutput.OutputAddress(), StringComparison.Ordinal)) Then
+                                              Throw New ArgumentException("The selected Wilcoxon output range changed.")
+                                          End If
+                                      End Sub
+        Dim progress As New WilcoxonFormProgress(New AppInfrastructure.WinFormsProgressReporter(Me.progressBarExactCalc), verify)
+        Dim tables = WilcoxonSignedRankApplicationService.PrepareLegacy(WindowsPairedInputAdapter.GetPairEvidence(data), options, progress)
+        Dim report As New ProcessListofResultTables(tables)
+        Dim rows As Integer = report.TotRows + tables.Count - 1
+        Dim columns As Integer = report.TotCols
+        verify()
+        Dim source = Me.RefEdit1.ExcelWorkBook
+        If Me.optWorksheet.Checked AndAlso (source.ReadOnly OrElse source.ProtectStructure) Then
+            Throw New InvalidOperationException("The selected workbook cannot accept a new worksheet.")
         End If
-
-        rr.writeToSheet(WriteRes, True)
+        Dim writer = GetResultWriter()
+        writer.PvalueHighlightAlphaOverride = options.Alpha
+        VerifyWilcoxonOutput(writer, rows, columns, selectRange)
+        If AreaCheck(writer.RowID, writer.ColID, rows, columns, writer.ws) Then
+            If Not If(PairedOverwriteConfirmation Is Nothing,
+                      MsgBox("Output range not empty! Overwrite?", vbYesNo + vbExclamation, "Overwrite?") <> vbNo,
+                      PairedOverwriteConfirmation.Invoke()) Then Return
+            verify()
+            VerifyWilcoxonOutput(writer, rows, columns, selectRange)
+        End If
+        report.writeToSheet(writer, True)
     End Sub
+
+    Private Sub VerifyWilcoxonOutput(writer As ExcelDnaResultWriter, rows As Integer, columns As Integer, explicitRange As Boolean)
+        Dim book = writer.wb, sheet = writer.ws
+        If book.ReadOnly OrElse sheet.ProtectContents Then Throw New InvalidOperationException("The selected Wilcoxon destination is protected or read-only.")
+        Dim lastRow As Integer = writer.RowID + rows - 1, lastColumn As Integer = writer.ColID + columns - 1
+        If lastRow > sheet.Rows.Count OrElse lastColumn > sheet.Columns.Count Then
+            Throw New ArgumentException("The Wilcoxon report does not fit in the output worksheet.")
+        End If
+        If Not explicitRange Then Return
+        Dim resolved = Me.RefEditOutput.ResolveOutputRange()
+        If Not Object.ReferenceEquals(resolved.Worksheet, sheet) OrElse resolved.Row <> writer.RowID OrElse resolved.Column <> writer.ColID Then
+            Throw New ArgumentException("The selected Wilcoxon output range changed.")
+        End If
+        If Object.ReferenceEquals(book, Me.RefEdit1.ExcelWorkBook) Then
+            Dim output As New OutputRectangle(writer.RowID, writer.ColID, lastRow, lastColumn)
+            For Each reference In {Me.RefEdit1, Me.RefEdit2}
+                Dim selected = WindowsInputRanges.Columns(reference.InputAddress()).Single()
+                If String.Equals(selected.WorksheetName, sheet.Name, StringComparison.OrdinalIgnoreCase) AndAlso
+                   output.Intersects(New OutputRectangle(selected.StartRow, selected.StartColumn, selected.EndRow, selected.EndColumn)) Then
+                    Throw New ArgumentException("The Wilcoxon report overlaps a selected input range.")
+                End If
+            Next
+        End If
+        Dim merged As Object = sheet.Range(sheet.Cells(writer.RowID, writer.ColID), sheet.Cells(lastRow, lastColumn)).MergeCells
+        If Not TypeOf merged Is Boolean OrElse CBool(merged) Then
+            Throw New ArgumentException("The Wilcoxon report intersects merged output cells.")
+        End If
+    End Sub
+
+    Private NotInheritable Class WilcoxonFormProgress
+        Implements IProgressReporter
+
+        Private ReadOnly reporter As IProgressReporter
+        Private ReadOnly verify As System.Action
+
+        Friend Sub New(reporter As IProgressReporter, verify As System.Action)
+            Me.reporter = reporter
+            Me.verify = verify
+        End Sub
+
+        Public Sub Report(percent As Integer, Optional message As String = Nothing) Implements IProgressReporter.Report
+            verify()
+            reporter.Report(percent, message)
+            verify()
+        End Sub
+    End Class
 
     Private Function checkInputs() As Boolean
         Dim bOut As Boolean

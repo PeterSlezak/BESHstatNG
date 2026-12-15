@@ -2,7 +2,13 @@
 
 **Revision 2.34 · 13 December 2026 · Current progress update and new planned 07.11 — R-compatible Cox proportional hazards assumption tests.**
 
-## Current status — 14 December 2026, following 05.12 acceptance
+## Current status — 14 December 2026, following 05.13 acceptance
+
+The owner accepted 05.13, including D1a–D1d and D2–D5. Main `0bc126376d2c64c3effe04e7004c6149aadd9384`, tree `e8d9af33c3d1f1d1cb3a85a4a9f7446c03e26c87`, combines the accepted 05.13 source with the two approved What's New commits. The accepted Debug census is 30,445 executions, with 30,432 passes and 13 retained Common failures. Accepted progress is **13/31 (41.9%) in Phase 05** and **139/240 (57.9%) overall**.
+
+The owner authorized **05.14 — Wilcoxon signed-rank workflow**, including independently validated D1a–D1e corrections. Dependency 05.04 and the signed-rank parity verification remain in force. Phase 04A remains closed by the owner. 07.11 remains planned. Acceptance and subsequent implementation authorization are separate owner decisions.
+
+## Earlier status — 14 December 2026, following 05.12 acceptance
 
 The owner accepted 05.12 D1–D5. Main `032228625c41a209b82cdc72767e20a32042938c` contains the exact accepted tree `16201530ee463aea23ec35933bbeef4b45db8ab3`. The accepted Debug census is 30,391 executions, with 30,378 passes and 13 retained Common failures. Accepted progress is **12/31 (38.7%) in Phase 05** and **138/240 (57.5%) overall**.
 
@@ -555,7 +561,7 @@ Acceptance: independently reviewed semantic coverage matrix, no lost unapproved 
 
 | Phase | Batches | Status and purpose |
 |---|---:|---|
-| 05 | 31 | 12 owner-accepted and integrated; 05.13 correction and workflow authorized |
+| 05 | 31 | 13 owner-accepted and integrated; 05.14 correction and workflow authorized |
 | 06 | 11 | Regression and advanced categorical models |
 | 07 | 11 | Survival, clustered and mixed models; add planned 07.11 R-compatible Cox PH assumption tests |
 | 08 | 7 | Multivariate analysis |
@@ -1045,7 +1051,7 @@ P=NO; N1=NO GO; N2=NO; C2=UNMET; C3=UNAPPROVED; NOT_GOLDEN;04A49_NOT_AUTHORIZED.
 
 ### Phase 05 — Low-to-medium complexity statistical workflows
 
-*Current: 05.01–05.12 owner-accepted and integrated (12/31). The 05.13 correction and workflow are authorized for implementation and separate review.* PHASE_04A_CLOSED_BY_OWNER supersedes the former 04A.74 sequencing prerequisite; original scientific/native unmet requirements remain historical limitations. Later batches require separate approval.
+*Current: 05.01–05.13 owner-accepted and integrated (13/31). The 05.14 correction and workflow are authorized for implementation and separate review.* PHASE_04A_CLOSED_BY_OWNER supersedes the former 04A.74 sequencing prerequisite; original scientific/native unmet requirements remain historical limitations. Later batches require separate approval.
 
 | Batch | Objective / delivered scope | Depends on | Evidence / completion criterion | Risk |
 |---|---|---|---|---|

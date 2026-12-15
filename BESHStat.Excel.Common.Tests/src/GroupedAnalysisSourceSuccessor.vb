@@ -32,7 +32,19 @@ Friend NotInheritable Class GroupedAnalysisSourceSuccessor
         Dim unpaired = UnpairedAnalysisSourceSuccessor.Resolve(relative, descriptive)
         Dim mannWhitney = MannWhitneySourceSuccessor.Resolve(relative, unpaired)
         Dim normality = AppendNormalityEnum(mannWhitney)
-        Return AppendSpearmanEnum(AppendPairedTTestEnum(AppendVarianceSymmetryEnums(AppendOutlierEnum(normality))))
+        Return AppendWilcoxonEnum(AppendSpearmanEnum(AppendPairedTTestEnum(AppendVarianceSymmetryEnums(AppendOutlierEnum(normality)))))
+    End Function
+    Friend Shared Function AppendWilcoxonEnum(predecessor As Byte()) As Byte()
+        Require(predecessor IsNot Nothing AndAlso Hash(predecessor) = "850435c254a522bfaf1483522e0481181461b8df9b86a3eb067670c1a8b376c4",
+                "Retain exact Spearman predecessor")
+        Const lastMember As String = vbLf & "        SpearmanRankCorrelation = 11" & vbLf
+        Const enumTail As String = lastMember & "    End Enum" & vbLf
+        Dim prior = Encoding.UTF8.GetString(predecessor)
+        Dim offset = prior.IndexOf(enumTail, StringComparison.Ordinal)
+        Require(offset >= 0 AndAlso offset = prior.LastIndexOf(enumTail, StringComparison.Ordinal), "Exact spreadsheet analysis enum boundary")
+        Dim successor = Encoding.UTF8.GetBytes(prior.Insert(offset + lastMember.Length, "        WilcoxonSignedRank = 12" & vbLf))
+        Require(Hash(successor) = "a8c10e9f4e7261b265cc12627d1a5f79c24319a8d003146582ea95cfa3f6a032", "Exact Wilcoxon enum-only successor")
+        Return successor
     End Function
     Friend Shared Function AppendSpearmanEnum(predecessor As Byte()) As Byte()
         Require(predecessor IsNot Nothing AndAlso Hash(predecessor) = PairedTTestSuccessorHash,

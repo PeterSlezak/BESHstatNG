@@ -54,7 +54,8 @@ Public Class CorrespondenceDestinationTests
         Friend ReadOnly PreflightCells As New List(Of Tuple(Of String, Integer, Integer))
         Friend ReadOnly NativeFormats As New List(Of Tuple(Of String, Integer, Integer, String))
         Friend ReadOnly HighlightedSpearmanCells As New List(Of Tuple(Of String, Integer, Integer))
-        Private ReadOnly spearmanOutput As New Dictionary(Of Tuple(Of String, Integer, Integer), Object)
+        Friend ReadOnly HighlightedWilcoxonCells As New List(Of Tuple(Of String, Integer, Integer))
+        Private ReadOnly recordedTableCells As New Dictionary(Of Tuple(Of String, Integer, Integer), Object)
         Friend ReadOnly PairedReportAnchors As New List(Of Double)
         Friend ReadOnly PairedChartTops As New List(Of Double)
         Friend ReadOnly ProbeNormality As Boolean
@@ -181,6 +182,7 @@ Public Class CorrespondenceDestinationTests
                 If name = "get_Application" Then Return Done(Application)
                 If name = "get_Worksheets" Then Return Done(Proxy(method.ReturnType, identity & "-worksheets"))
                 If name = "get_Charts" Then Return Done(Proxy(method.ReturnType, identity & "-charts"))
+                If ChartKind = "wilcoxon" AndAlso (name = "get_ReadOnly" OrElse name = "get_ProtectStructure") Then Return Done(False)
             End If
             If kind.FullName = "Microsoft.Office.Interop.Excel.Sheets" Then
                 If name = "Add" Then
@@ -201,6 +203,7 @@ Public Class CorrespondenceDestinationTests
                 If name = "get_Parent" Then Return Done(Book(identity))
                 If name = "get_Columns" Then Return Done(Proxy(GetType(InteropExcel.Range), identity & "-columns"))
                 If name = "get_Rows" Then Return Done(Proxy(GetType(InteropExcel.Range), identity & "-rows"))
+                If ChartKind = "wilcoxon" AndAlso name = "get_ProtectContents" Then Return Done(Fault = "protected")
                 If ProbeNormality AndAlso name = "get_Cells" Then
                     Return Done(Proxy(GetType(InteropExcel.Range), identity & "|cells", New RecordedRange(1, 1)))
                 End If
@@ -211,7 +214,7 @@ Public Class CorrespondenceDestinationTests
                         Return Done(Proxy(GetType(InteropExcel.Range), identity & "|block",
                                           New RecordedRange(first.Row, first.Column, last.Row - first.Row + 1, last.Column - first.Column + 1)))
                     End If
-                    If ChartKind = "paired" OrElse ChartKind = "spearman" Then
+                    If ChartKind = "paired" OrElse ChartKind = "spearman" OrElse ChartKind = "wilcoxon" Then
                         Dim address = SpreadsheetRangeAddress.Parse(CStr(message.Args(0)))
                         If identity = "output-sheet" Then
                             Assert.AreEqual("J2:J2", address.Address)
@@ -269,9 +272,10 @@ Public Class CorrespondenceDestinationTests
             End If
             If ProbeNormality AndAlso kind Is GetType(InteropExcel.Borders) AndAlso
                 (name = "get_Item" OrElse name = "get__Default") Then Return Done(Proxy(GetType(InteropExcel.Border), identity))
-            If ChartKind = "spearman" AndAlso kind Is GetType(InteropExcel.Font) AndAlso name = "set_Color" Then
+            If (ChartKind = "spearman" OrElse ChartKind = "wilcoxon") AndAlso kind Is GetType(InteropExcel.Font) AndAlso name = "set_Color" Then
                 If Convert.ToInt32(message.Args(0), CultureInfo.InvariantCulture) = RGB(50, 255, 50) Then
-                    HighlightedSpearmanCells.Add(Tuple.Create(identity.Split("|"c)(0), rectangle.Row, rectangle.Column))
+                    Dim highlights = If(ChartKind = "spearman", HighlightedSpearmanCells, HighlightedWilcoxonCells)
+                    highlights.Add(Tuple.Create(identity.Split("|"c)(0), rectangle.Row, rectangle.Column))
                 End If
                 Return Done(Nothing)
             End If
@@ -284,7 +288,9 @@ Public Class CorrespondenceDestinationTests
                 Case "get_Row" : Return Done(rectangle.Row)
                 Case "get_Column" : Return Done(rectangle.Column)
                 Case "get_Font"
-                    If ChartKind = "spearman" Then Return Done(Proxy(GetType(InteropExcel.Font), identity, rectangle))
+                    If ChartKind = "spearman" OrElse ChartKind = "wilcoxon" Then Return Done(Proxy(GetType(InteropExcel.Font), identity, rectangle))
+                Case "get_MergeCells"
+                    If ChartKind = "wilcoxon" Then Return Done(Fault = "merged")
                 Case "get_Left"
                     If ChartKind = "paired" Then Return Done(CDbl(rectangle.Column * 54))
                 Case "get_Top"
@@ -324,9 +330,10 @@ Public Class CorrespondenceDestinationTests
                         PreflightCells.Add(Tuple.Create(sheetIdentity, rectangle.Row, rectangle.Column))
                         If Fault = "preflight" Then Throw New InvalidOperationException("controlled destination preflight failure")
                         If Fault = "declined" OrElse Fault = "approved" OrElse (ChartKind = "spearman" AndAlso Fault = "stale") Then Return Done("managed occupied cell")
-                    ElseIf ChartKind = "spearman" Then
+                        If ChartKind = "wilcoxon" AndAlso {"stale-source", "stale-target", "cancel"}.Contains(Fault) Then Return Done("managed occupied cell")
+                    ElseIf ChartKind = "spearman" OrElse ChartKind = "wilcoxon" Then
                         Dim value As Object = Nothing
-                        spearmanOutput.TryGetValue(Tuple.Create(identity.Split("|"c)(0), rectangle.Row, rectangle.Column), value)
+                        recordedTableCells.TryGetValue(Tuple.Create(identity.Split("|"c)(0), rectangle.Row, rectangle.Column), value)
                         Return Done(value)
                     End If
                     Return Done(Nothing)
@@ -335,11 +342,14 @@ Public Class CorrespondenceDestinationTests
                     Dim sheetIdentity = identity.Split("|"c)(0)
                     NormalityEvents.Add($"table|{Book(sheetIdentity).Name}/{sheetIdentity}|{rectangle.Row}|{rectangle.Column}|{values.GetLength(0)}|{values.GetLength(1)}|{values(0, 0)}")
                     If Fault = "table" Then Throw New InvalidOperationException("controlled native table failure")
+                    If ChartKind = "wilcoxon" AndAlso Fault = "partial" AndAlso NormalityValues.Count = 1 Then
+                        Throw New InvalidOperationException("controlled later Wilcoxon table failure")
+                    End If
                     NormalityValues.Add(DirectCast(values.Clone(), Object(,)))
-                    If ChartKind = "spearman" Then
+                    If ChartKind = "spearman" OrElse ChartKind = "wilcoxon" Then
                         For row = 0 To values.GetLength(0) - 1
                             For column = 0 To values.GetLength(1) - 1
-                                spearmanOutput(Tuple.Create(sheetIdentity, rectangle.Row + row, rectangle.Column + column)) = values(row, column)
+                                recordedTableCells(Tuple.Create(sheetIdentity, rectangle.Row + row, rectangle.Column + column)) = values(row, column)
                             Next
                         Next
                     End If
@@ -632,6 +642,157 @@ Public Class CorrespondenceDestinationTests
                           world.NormalityValues.Select(Function(values) New System.Xml.Linq.XElement("table",
                               values.Cast(Of Object)().Select(Function(value) New System.Xml.Linq.XElement("cell",
                                   If(value Is Nothing, Nothing, New System.Xml.Linq.XAttribute("type", value.GetType().FullName)), value))))))
+              End Sub)
+    End Sub
+
+    <DataTestMethod>
+    <DataRow("range", True, True, "")>
+    <DataRow("worksheet", True, False, "")>
+    <DataRow("workbook", False, True, "")>
+    <DataRow("range", False, False, "missing-pairs")>
+    <DataRow("range", True, False, "selected-alpha")>
+    <DataRow("range", True, True, "declined")>
+    <DataRow("range", True, True, "approved")>
+    <DataRow("range", True, False, "protected")>
+    <DataRow("range", True, False, "merged")>
+    <DataRow("range", True, False, "overlap-first")>
+    <DataRow("range", True, False, "overlap-second")>
+    <DataRow("range", True, True, "stale-source")>
+    <DataRow("range", True, True, "stale-target")>
+    <DataRow("range", True, True, "cancel")>
+    <DataRow("range", True, True, "preflight")>
+    <DataRow("range", True, True, "table")>
+    <DataRow("range", True, True, "partial")>
+    Public Sub ActualWilcoxonFormRecordsJoinedRowsProgressAndTableOnlyConsent(mode As String, includeSign As Boolean,
+                                                                             descriptive As Boolean, condition As String)
+        OnSta(Sub()
+                  Dim world As New DestinationWorld(True) With {.ChartKind = "wilcoxon", .Fault = condition}
+                  Dim reader As New PairedDestinationReader
+                  reader.Grid.Put(20, 1, "Before") : reader.Grid.Put(20, 11, "After")
+                  Dim missing = condition = "missing-pairs"
+                  Dim first As Object() = If(missing, New Object() {10.0R, 20.0R, Nothing, 40.0R, 50.0R, 60.0R}, New Object() {11.0R, 12.0R, 13.0R, 14.0R, 15.0R, 16.0R})
+                  Dim second As Object() = If(missing, New Object() {7.0R, Nothing, 32.0R, 42.0R, 45.0R, 58.0R}, New Object() {10.0R, 10.0R, 10.0R, 10.0R, 10.0R, 10.0R})
+                  For index = 0 To first.Length - 1
+                      reader.Grid.Put(21 + index, 1, first(index)) : reader.Grid.Put(21 + index, 11, second(index))
+                  Next
+                  Dim previousApp = AppGlobals.app, previousErrors = CoreServices.Errors, previousDefaults = CoreServices.AnalysisDefaults
+                  Dim errors As New RecordedFormErrors
+                  Dim consents = 0, progress = -1
+                  Dim outputRow = If(mode = "range", 2, 1), outputColumn = If(mode = "range", 10, 1)
+                  Dim destination = If(mode = "range", "output-sheet", If(mode = "worksheet", "added-sheet", "new-book-sheet"))
+                  Try
+                      Assert.IsNull(previousApp, "This recording must not use a live Excel application.")
+                      CoreServices.Errors = errors
+                      CoreServices.AnalysisDefaults = New AnalysisDefaultsOptions(defaultAlpha:=0.05R)
+                      Using form As New UiTwoInputRefedits("Wilcoxon Signed Rank Test", CInt(HelpTopic.WilcoxonSignedRankTest))
+                          Assert.IsTrue(form.ckSignTest.Checked)
+                          Assert.IsTrue(form.ckDescriptiveStatistics.Checked)
+                          Assert.IsTrue(form.optWorksheet.Checked)
+                          Assert.IsFalse(form.ckPairedDifferenceBoxPlot.Enabled)
+                          Assert.AreEqual(0.001D, form.spinBtnAlphaGlobal.Minimum)
+                          Assert.AreEqual(0.999D, form.spinBtnAlphaGlobal.Maximum)
+                          Assert.AreEqual(0.05D, form.spinBtnAlphaGlobal.Value)
+                          If condition = "selected-alpha" Then form.spinBtnAlphaGlobal.Value = 0.02D
+                          form.ckSignTest.Checked = includeSign
+                          form.ckDescriptiveStatistics.Checked = descriptive
+                          form.optOutputRange.Checked = mode = "range"
+                          form.optWorksheet.Checked = mode = "worksheet"
+                          form.optWorkbook.Checked = mode = "workbook"
+                          form.PairedRangeReader = reader
+                          BindRefEdit(form.RefEdit1, world.SourceBook, world.SourceSheet, "A20:A26")
+                          BindRefEdit(form.RefEdit2, world.SourceBook, world.SourceSheet, "K20:K26")
+                          If condition = "overlap-first" OrElse condition = "overlap-second" Then
+                              BindRefEdit(form.RefEditOutput, world.SourceBook, world.SourceSheet, If(condition = "overlap-first", "A20", "K20"))
+                          ElseIf mode = "range" Then
+                              BindOutput(form.RefEditOutput, world, "J2")
+                          End If
+                          form.PairedOverwriteConfirmation = Function()
+                                                                consents += 1
+                                                                If condition = "stale-source" Then world.SourceOpen = False
+                                                                If condition = "stale-target" Then form.RefEditOutput.txtAddress.Text = "J3"
+                                                                If condition = "cancel" Then form.spinBtnAlphaGlobal.Value = 0.11D
+                                                                Return condition <> "declined"
+                                                            End Function
+                          AppGlobals.app = world.Application
+                          Dim handler = GetType(UiTwoInputRefedits).GetMethod("btCompute_Click", BindingFlags.NonPublic Or BindingFlags.Instance)
+                          handler.Invoke(form, {form, Global.System.EventArgs.Empty})
+                          progress = form.progressBarExactCalc.Value
+                      End Using
+                  Finally
+                      AppGlobals.app = previousApp
+                      CoreServices.Errors = previousErrors
+                      CoreServices.AnalysisDefaults = previousDefaults
+                  End Try
+
+                  Assert.AreEqual(1, reader.Joins.Count)
+                  StringAssert.Contains(reader.Joins(0), "A20:A26")
+                  StringAssert.Contains(reader.Joins(0), "K20:K26")
+                  Assert.AreEqual(2, reader.Grid.Reads.Count)
+                  Assert.AreEqual(If(condition = "cancel", 0, 100), progress)
+                  Assert.AreEqual(0, world.OutputCharts.Count + world.SourceCharts.Count + world.NewBookCharts.Count)
+                  Assert.AreEqual(If(mode = "worksheet", 1, 0), world.WorksheetAdds)
+                  Assert.AreEqual(If(mode = "workbook", 1, 0), world.WorkbookAdds)
+                  Dim expectedConsent = {"declined", "approved", "stale-source", "stale-target", "cancel"}.Contains(condition)
+                  Assert.AreEqual(If(expectedConsent, 1, 0), consents)
+                  Dim failed = {"protected", "merged", "overlap-first", "overlap-second", "stale-source", "stale-target", "preflight", "table", "partial"}.Contains(condition)
+                  Assert.AreEqual(If(failed, 1, 0), errors.Faults.Count, String.Join(Environment.NewLine, errors.Faults.Select(Function(err) err.ToString())))
+                  Dim refused = failed OrElse condition = "declined" OrElse condition = "cancel"
+                  If refused Then
+                      Assert.AreEqual(If(condition = "partial", 1, 0), world.NormalityValues.Count)
+                  Else
+                      Assert.AreEqual(2 + If(includeSign, 1, 0) + If(descriptive, 1, 0), world.NormalityValues.Count)
+                      Dim report = world.NormalityValues(0)
+                      Assert.AreEqual("Wilcoxon Signed Rank Test", report(0, 0))
+                      Assert.AreEqual(If(missing, 4, 6), report(1, 1))
+                      Assert.AreEqual(If(missing, 4, 6), report(2, 1))
+                      Assert.AreEqual(If(missing, 8.5R, 21.0R), CDbl(report(3, 1)), 0.0R)
+                      Assert.AreEqual(If(missing, 0.269294136719737R, 0.036031686218234R), CDbl(report(5, 1)), 0.000000000001R)
+                      Assert.AreEqual("Hodges-Lehmann estimate of shift", world.NormalityValues(1)(0, 0))
+                      If includeSign Then
+                          Dim sign = world.NormalityValues(2)
+                          Assert.AreEqual("Sign Test", sign(0, 0))
+                          Assert.AreEqual(0.03125R, CDbl(sign(3, 1)), 0.000000000000001R)
+                      End If
+                      If descriptive Then
+                          Dim description = world.NormalityValues.Last()
+                          Assert.AreEqual(4, description.GetLength(1))
+                          Assert.AreEqual("Difference: Before - After", description(1, 3))
+                          Assert.IsNull(description(18, 2), "A constant second measurement has no Shapiro–Wilk p-value.")
+                          Assert.AreEqual("Unavailable descriptive or Shapiro–Wilk values are blank.", description(19, 0))
+                      End If
+                      Dim approximate = Tuple.Create(destination, outputRow + 5, outputColumn + 1)
+                      Dim upper = Tuple.Create(destination, outputRow + 8, outputColumn + 1)
+                      Assert.AreEqual(Not missing AndAlso condition <> "selected-alpha", world.HighlightedWilcoxonCells.Contains(approximate))
+                      If Not missing Then Assert.IsTrue(world.HighlightedWilcoxonCells.Contains(upper))
+                      If condition = "selected-alpha" Then StringAssert.Contains(CStr(world.NormalityValues(1)(2, 0)), "98%")
+                  End If
+                  DunnettInputFollowupTests.Capture("wilcoxon-form-" & mode & "-" & includeSign & "-" & descriptive & "-" & If(condition = "", "accepted", condition),
+                      New System.Xml.Linq.XElement("wilcoxon-form",
+                          New System.Xml.Linq.XAttribute("progress", progress), New System.Xml.Linq.XAttribute("consents", consents),
+                          New System.Xml.Linq.XAttribute("selected-alpha", If(condition = "selected-alpha", 0.02R, 0.05R)),
+                          reader.Grid.Reads.Select(Function(item) New System.Xml.Linq.XElement("input-read", item)),
+                          world.NormalityEvents.Select(Function(item) New System.Xml.Linq.XElement("effect", item)),
+                          world.PreflightCells.Select(Function(item) New System.Xml.Linq.XElement("preflight",
+                              New System.Xml.Linq.XAttribute("sheet", item.Item1), New System.Xml.Linq.XAttribute("row", item.Item2),
+                              New System.Xml.Linq.XAttribute("column", item.Item3))),
+                          world.NativeFormats.Select(Function(item) New System.Xml.Linq.XElement("format",
+                              New System.Xml.Linq.XAttribute("sheet", item.Item1), New System.Xml.Linq.XAttribute("row", item.Item2),
+                              New System.Xml.Linq.XAttribute("column", item.Item3), item.Item4)),
+                          world.HighlightedWilcoxonCells.Select(Function(item) New System.Xml.Linq.XElement("highlight", item.ToString())),
+                          world.NormalityValues.Select(Function(values, tableIndex) New System.Xml.Linq.XElement("table",
+                              New System.Xml.Linq.XAttribute("index", tableIndex), New System.Xml.Linq.XAttribute("rows", values.GetLength(0)),
+                              New System.Xml.Linq.XAttribute("columns", values.GetLength(1)),
+                              Enumerable.Range(0, values.Length).Select(Function(index)
+                                  Dim row = index \ values.GetLength(1), column = index Mod values.GetLength(1)
+                                  Dim value = values(row, column)
+                                  Return New System.Xml.Linq.XElement("cell",
+                                      New System.Xml.Linq.XAttribute("row", row), New System.Xml.Linq.XAttribute("column", column),
+                                      New System.Xml.Linq.XAttribute("type", If(value Is Nothing, "blank", value.GetType().FullName)),
+                                      If(TypeOf value Is Double,
+                                         New System.Xml.Linq.XAttribute("bits", BitConverter.DoubleToInt64Bits(CDbl(value)).ToString("x16", CultureInfo.InvariantCulture)),
+                                         Nothing), value)
+                              End Function))),
+                          errors.Faults.Select(Function(item) New System.Xml.Linq.XElement("failure", item.ToString()))))
               End Sub)
     End Sub
 
