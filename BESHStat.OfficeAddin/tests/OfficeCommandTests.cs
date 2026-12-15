@@ -80,7 +80,8 @@ public sealed class OfficeCommandTests
         var editors=registry.All.Where(c=>c.Capability==OfficeCommandCapability.MethodEditor).Select(c=>c.AnalysisId).Order().ToArray();
         CollectionAssert.AreEqual(new[]{AnalysisIds.OneWayAnova,AnalysisIds.KruskalWallis,AnalysisIds.DescriptiveStatistics,AnalysisIds.UnpairedTTest,AnalysisIds.MannWhitney,AnalysisIds.NormalityTests,AnalysisIds.UnivariateOutliers,AnalysisIds.HomogeneityOfVariance,AnalysisIds.Symmetry,AnalysisIds.PairedTTest,AnalysisIds.SpearmanRankCorrelation,AnalysisIds.WilcoxonSignedRank,AnalysisIds.RepeatedMeasuresAnova,AnalysisIds.Friedman,
             AnalysisIds.TwoByTwoTable,AnalysisIds.Proportions,AnalysisIds.RxCTable,AnalysisIds.MantelHaenszel,
-            AnalysisIds.PassingBablok,AnalysisIds.Icc}.Order().ToArray(),editors);
+            AnalysisIds.PassingBablok,AnalysisIds.Icc,AnalysisIds.SampleSizePairedTTest,AnalysisIds.SampleSizeUnpairedTTest,
+            AnalysisIds.SampleSizeSingleProportion,AnalysisIds.SampleSizeIndependentProportions}.Order().ToArray(),editors);
         foreach(var m in GeneratedMethodMetadata.All){Assert.IsTrue(registry.TryGet("method."+m.Key,out var command));Assert.IsTrue(command!.Sources.Count>0);}
         foreach(var group in GeneratedRibbonCommands.All.GroupBy(s=>s.WindowsId))Assert.AreEqual(1,group.Count());
     }
@@ -470,7 +471,9 @@ public sealed class OfficeCommandTests
         foreach(var source in GeneratedRibbonCommands.All){var control=controls.Single(c=>(string?)c.Attribute("id")==source.ManifestId);var enabled=control.Element(ov+"Enabled")!.Value=="true";
             Assert.AreEqual(source.CommandId is "method.OneWayANOVA" or "method.KruskalWallisTest" or "method.DescriptiveStatistics" or "method.NormalityTests" or "method.UnivariateOutliers" or "method.HomogeneityOfVariance" or "method.Symmetry" or "method.PairedSingleSampleTTests" or "method.SpearmanRankCorrelation" or "method.WilcoxonSignedRankTest" or "method.OneWayRepeatedMeasuresANOVA" or "method.FriedmanTest"
                 or "method.T2x2Table" or "method.RxCTable" or "method.MantelHaenszelTest" or "method.Proportions"
-                or "method.PassingBablokRegression" or "method.IntraclassCorrelationCoefficients" or "about" or "help" or "options" or "diagnostics",enabled,source.ManifestId);}
+                or "method.PassingBablokRegression" or "method.IntraclassCorrelationCoefficients"
+                or "method.PairedTTest" or "method.UnpairedTTest" or "method.SingleProportion" or "method.IndependentProportions"
+                or "about" or "help" or "options" or "diagnostics",enabled,source.ManifestId);}
         var resources=xml.Descendants().Where(e=>e.Parent?.Name.LocalName is "Images" or "Urls" or "ShortStrings" or "LongStrings").Select(e=>(string?)e.Attribute("id")).ToHashSet();
         foreach(var attr in xml.Descendants().Attributes("resid")){Assert.IsTrue(resources.Contains(attr.Value),attr.Value);Assert.IsTrue(attr.Value.Length<=32);}
         foreach(var str in xml.Descendants(bt+"String"))Assert.IsTrue(((string?)str.Attribute("DefaultValue"))!.Length<=(str.Parent!.Name.LocalName=="ShortStrings"?125:250));

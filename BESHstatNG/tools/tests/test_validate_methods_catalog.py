@@ -66,7 +66,11 @@ class MethodsCatalogValidationTests(unittest.TestCase):
                           "Proportions": "contingency.proportions", "RxCTable": "contingency.rxc",
                           "MantelHaenszelTest": "contingency.mantel-haenszel",
                           "PassingBablokRegression": "agreement.passing-bablok",
-                          "IntraclassCorrelationCoefficients": "agreement.icc"}, ids)
+                          "IntraclassCorrelationCoefficients": "agreement.icc",
+                          "PairedTTest": "sample-size.paired-t-test",
+                          "UnpairedTTest": "sample-size.unpaired-t-test",
+                          "SingleProportion": "sample-size.single-proportion",
+                          "IndependentProportions": "sample-size.independent-proportions"}, ids)
 
     def test_regression_bullet_agreement_and_multiple_category_links(self):
         methods = {m["key"]: m for m in self.original["methods"]}

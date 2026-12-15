@@ -261,9 +261,11 @@ Public Class SampleSizeScalarFrameworkTests
         tinyAllocation.SetValue("diff", 1.0E100R)
         tinyAllocation.SetValue("kappaSuperiority", 1.0E-100R)
         Dim request = tinyAllocation.Compile(0.05R).Request
-        Dim compatibility = SampleSizePlanningPolicy.Calculate(LegacyRequest(request))
-        Assert.AreEqual(0, DirectCast(compatibility.CoreResult, UnpairedTTestSampleSizeResult).NumberOfControls)
-        Assert.IsFalse(SampleSizeScalarExecution.Prepare(request).Success)
+        ' No representable experimental count can enroll even one control at this ratio.
+        Assert.ThrowsException(Of OverflowException)(Sub() SampleSizePlanningPolicy.Calculate(LegacyRequest(request)))
+        Dim invalidAllocation = SampleSizeScalarExecution.Prepare(request)
+        Assert.IsFalse(invalidAllocation.Success)
+        Assert.AreEqual("planning.overflow", invalidAllocation.Validation.Issues(0).Code)
         Dim enormous As New SampleSizeScalarDraft(SampleSizePlanningMethod.PairedTTest)
         enormous.SetValue("diff", Double.Epsilon)
         Dim overflow = SampleSizeScalarExecution.Prepare(enormous.Compile(0.05R).Request)

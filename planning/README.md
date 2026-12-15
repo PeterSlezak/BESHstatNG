@@ -4,11 +4,11 @@ The main development and migration plan is [`BESHStatNG_CrossPlatform_MasterPlan
 
 ## Current authoritative status — 15 December 2026
 
-Integrated main `1c1d4ad7972af1ccf2245237f17ce8dfcfd91ed7` matches the owner-reviewed 05.17–05.18 closure tree `35d264263925096cb04c2216d1df7550a55e4cdb`. The FFH ordering limitation remains recorded. The accepted totals are **18/31 (58.1%) in Phase 05** and **144/240 (60.0%) overall**.
+Integrated main `29a9e46bfc4131fff7b762b5c6661e628599c8e4` matches the owner-reviewed 05.19–05.20 closure tree `ce7047265be1fb60ef37fa4020bc500a52fb3421`. The FFH ordering limitation remains recorded. Accepted progress is **20/31 (64.5%) in Phase 05** and **146/240 (60.8%) overall**.
 
-Passing–Bablok and ICC are in combined development for 05.19 and 05.20 with separate scientific verdicts. Both depend on 05.07. Acceptance of both would produce 20/31 and 146/240. Phase 04A remains closed and Phase 07.11 remains planned.
+The four Office sample-size calculators and five advanced internal adapters are in combined review as 05.21 and 05.22. Both depend on 05.08. Public Office activation for the advanced variants remains with 05.27 and 05.28. Acceptance of both batches would produce 22/31 and 148/240. Phase 04A remains closed and 07.11 remains planned.
 
-The owner authorized six bounded corrections for Passing–Bablok and ICC. Their implementation and independent validation belong to the combined corrective candidate. Accepted progress remains 18/31 in Phase 05 and 144/240 overall.
+The owner approved bounded t sizing corrections after the held candidate exposed skipped refinement and unstable critical values at very large degrees of freedom. The corrected search checks estimability and the strict criterion before reporting a count. Combined integration awaits final software owner review. Proportion sizing and advanced adapter availability retain their reviewed scope.
 
 ## Previous authoritative status — 15 December 2026
 

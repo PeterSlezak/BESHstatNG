@@ -46,4 +46,4 @@ See the [Help implementation notes](../../BESHStatNG_Help_MkDocs/docs/implementa
 
 ## Scalar sample-size preparation
 
-The range-free sample-size schema binds role names, types, presence and effective preferences to one validated request. Execution uses the existing planning dispatcher once and detaches tables, typed fields and native text before exposure. The production Office engineering state has a preference and draft lifecycle without a worksheet dependency. [Scalar contracts and examples](../../BESHStatNG_Help_MkDocs/docs/implementation-notes.md#range-free-sample-size-planning).
+The range-free sample-size schema binds role names, types, presence and effective preferences to one validated request. Execution uses the existing planning dispatcher once and detaches tables, typed fields and native text before exposure. Four Office calculators share this path, and advanced variants retain an internal execution seam. [Scalar execution and future activation](sample-size-scalar-execution.md) · [Scalar contracts and examples](../../BESHStatNG_Help_MkDocs/docs/implementation-notes.md#range-free-sample-size-planning).

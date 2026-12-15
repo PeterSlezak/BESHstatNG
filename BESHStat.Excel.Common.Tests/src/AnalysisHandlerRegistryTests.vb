@@ -22,10 +22,10 @@ Public Class AnalysisHandlerRegistryTests
     <TestMethod>
     Public Sub Registry_CoversEveryImplementedDescriptorAndBothInputShapes()
         AnalysisHandlerRegistry.ValidateRegistrations(AnalysisCatalog.All, AnalysisHandlerRegistry.All)
-        Assert.AreEqual(40, AnalysisHandlerRegistry.All.Count)
+        Assert.AreEqual(48, AnalysisHandlerRegistry.All.Count)
         Assert.AreEqual(4, AnalysisHandlerRegistry.All.Where(Function(h) h.AnalysisId = AnalysisIds.OneWayAnova OrElse h.AnalysisId = AnalysisIds.KruskalWallis).Count())
         CollectionAssert.AreEqual(New Type() {GetType(SpreadsheetRangeData), GetType(GroupedNumericData)}, AnalysisHandlerRegistry.All.Where(Function(h) h.AnalysisId = AnalysisIds.DescriptiveStatistics).Select(Function(h) h.InputType).ToArray())
-        Assert.AreEqual(20, AnalysisCatalog.All.Count)
+        Assert.AreEqual(24, AnalysisCatalog.All.Count)
         CollectionAssert.AreEqual(New Type() {GetType(SpreadsheetPairedRangeInput), GetType(SpreadsheetPairedNumericInput)},
             AnalysisHandlerRegistry.All.Where(Function(h) h.AnalysisId = AnalysisIds.PairedTTest).Select(Function(h) h.InputType).ToArray())
         CollectionAssert.AreEqual(New Type() {GetType(SpreadsheetPairedRangeInput), GetType(SpreadsheetPairedNumericInput)},
@@ -87,6 +87,12 @@ Public Class AnalysisHandlerRegistryTests
                     SharedAnalysisApplicationService.Run(descriptor.Id, AdmitBlocks(range), options), descriptor.Id)
                 Continue For
             End If
+            If descriptor.Id.StartsWith("sample-size.", StringComparison.Ordinal) Then
+                Dim shapes = SampleSizeShapes(descriptor.Id)
+                CompareResults(SharedAnalysisApplicationService.Run(descriptor.Id, shapes.Item1, options),
+                    SharedAnalysisApplicationService.Run(descriptor.Id, shapes.Item2, options), descriptor.Id)
+                Continue For
+            End If
             If descriptor.Id.StartsWith("agreement.", StringComparison.Ordinal) Then
                 Dim agreement = AgreementShapes(descriptor.Id)
                 CompareResults(SharedAnalysisApplicationService.Run(descriptor.Id, agreement.Item1, options),
@@ -122,11 +128,25 @@ Public Class AnalysisHandlerRegistryTests
             If descriptor.InputTypes.Contains(GetType(BlockedSubjectPreparation)) Then admitted = AdmitBlocks(BuildRange())
             If descriptor.Id.StartsWith("contingency.", StringComparison.Ordinal) Then admitted = CategoricalShapes(descriptor.Id).Item2
             If descriptor.Id.StartsWith("agreement.", StringComparison.Ordinal) Then admitted = AgreementShapes(descriptor.Id).Item2
+            If descriptor.Id.StartsWith("sample-size.", StringComparison.Ordinal) Then admitted = SampleSizeShapes(descriptor.Id).Item2
             Dim withNull As SpreadsheetAnalysisResult = SharedAnalysisApplicationService.Run(descriptor.Id, admitted)
             Dim withDefaults As SpreadsheetAnalysisResult = SharedAnalysisApplicationService.Run(descriptor.Id, admitted, descriptor.CreateDefaultOptions())
             CompareResults(withNull, withDefaults, descriptor.Id)
         Next
     End Sub
+
+    Private Shared Function SampleSizeShapes(id As String) As (SpreadsheetAnalysisInput, SpreadsheetAnalysisInput)
+        Dim method As SampleSizePlanningMethod
+        Select Case id
+            Case AnalysisIds.SampleSizePairedTTest : method = SampleSizePlanningMethod.PairedTTest
+            Case AnalysisIds.SampleSizeUnpairedTTest : method = SampleSizePlanningMethod.UnpairedTTest
+            Case AnalysisIds.SampleSizeSingleProportion : method = SampleSizePlanningMethod.SingleProportion
+            Case AnalysisIds.SampleSizeIndependentProportions : method = SampleSizePlanningMethod.IndependentProportions
+            Case Else : Throw New ArgumentOutOfRangeException(NameOf(id))
+        End Select
+        Dim draft As New SampleSizeScalarDraft(method)
+        Return (New SampleSizeAnalysisInput(method, draft.Values, 0.05R), draft.Compile(0.05R).Request)
+    End Function
 
     Private Shared Function AgreementShapes(id As String) As (SpreadsheetAnalysisInput, SpreadsheetAnalysisInput)
         If id = AnalysisIds.PassingBablok Then
@@ -235,7 +255,7 @@ Public Class AnalysisHandlerRegistryTests
     <TestMethod>
     Public Sub DocumentationOnlyMethodsCannotDispatch()
         Assert.AreEqual(76, GeneratedMethodMetadata.All.Count)
-        Assert.AreEqual(20, AnalysisCatalog.All.Count)
+        Assert.AreEqual(24, AnalysisCatalog.All.Count)
         Dim docsOnly As AnalysisMethodMetadata = GeneratedMethodMetadata.All.First(Function(m) m.AnalysisId Is Nothing)
         Dim grouped As GroupedNumericData = GroupedNumericRangeParser.Parse(BuildRange())
         Assert.ThrowsException(Of NotSupportedException)(

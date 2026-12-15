@@ -348,6 +348,7 @@ methods:
 - key: IndependentProportions
   title: Sample Size – Independent Proportions
   slug: sample-size-independent-proportions
+  analysisId: sample-size.independent-proportions
   short: "**Includes:** Sample size for two independent proportions with Superiority, Noninferiority, and Equivalence modes.  \nEstimate sample sizes for comparing two independent proportions (with optional group-size ratio κ)."
   ribbonIds:
   - btn9_4IndProp
@@ -705,6 +706,7 @@ methods:
 - key: PairedTTest
   title: Sample Size – Paired T-test
   slug: sample-size-paired-t-test
+  analysisId: sample-size.paired-t-test
   short: "**Includes:** Sample size for paired t-test (iterative t critical values).  \nEstimate required number of pairs for a paired t-test given effect size, SD, α and power."
   ribbonIds:
   - btn9_1PairedT
@@ -833,6 +835,7 @@ methods:
 - key: SingleProportion
   title: Sample Size – Single Proportion
   slug: sample-size-single-proportion
+  analysisId: sample-size.single-proportion
   short: "**Includes:** Sample size for a single proportion test.  \nEstimate required sample size for testing a single proportion against a null value."
   ribbonIds:
   - btn9_3SingleProp
@@ -949,6 +952,7 @@ methods:
 - key: UnpairedTTest
   title: Sample Size – Unpaired T-test
   slug: sample-size-unpaired-t-test
+  analysisId: sample-size.unpaired-t-test
   short: "**Includes:** Sample size planning for an unpaired two-sample t-test in Superiority, Noninferiority, and Equivalence modes.  \nEstimate required sample sizes per group for a two-sample t-test given effect size, SD, α and power."
   ribbonIds:
   - btn9_2UnPairedT

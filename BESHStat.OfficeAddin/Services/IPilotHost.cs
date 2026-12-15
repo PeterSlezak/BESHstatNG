@@ -59,6 +59,15 @@ public interface IEnteredCategoricalSourceHost
     Task<EnteredCategoricalSourceReply?> PinEnteredCategoricalSourceAsync(CancellationToken token);
 }
 
+public sealed record ScalarWorkbookReply(string Code, string? DocumentIdentity);
+
+/// <summary>Range-free document continuity and output placement for a scalar execution.</summary>
+public interface IScalarPlacementHost
+{
+    Task<ScalarWorkbookReply?> GetScalarWorkbookContextAsync(CancellationToken token);
+    Task<EnteredCategoricalSourceReply?> PinScalarPlacementAsync(string documentIdentity, CancellationToken token);
+}
+
 /// <summary>Host-scoped composite lease; each member is a real physical range and resolved handle.</summary>
 public sealed record PhysicalSource(SpreadsheetRangeData Snapshot, string Handle);
 public interface ICompositeSourceHost

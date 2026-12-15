@@ -37,6 +37,34 @@ Public NotInheritable Class SampleSizeScalarField
     Public ReadOnly Property Kind As SampleSizeScalarKind
     Public ReadOnly Property Domain As SampleSizeScalarDomain
     Public ReadOnly Property Units As String
+    Public ReadOnly Property Label As String
+        Get
+            Select Case Role
+                Case "diff", "expectedDifference" : Return "Planned difference"
+                Case "sd", "sdSuperiority" : Return "Standard deviation"
+                Case "prop" : Return "Planned proportion"
+                Case "H0Prop" : Return "Null proportion"
+                Case "controlProp" : Return "Planned control proportion"
+                Case "experimentalProp" : Return "Planned experimental proportion"
+                Case "kappa", "kappaSuperiority" : Return "Control / experimental allocation ratio"
+                Case "marginAbsolute" : Return "Absolute margin"
+                Case "hazardRatio" : Return "Hazard ratio"
+                Case "hazardRatioPerUnit" : Return "Hazard ratio per unit"
+                Case "controlEventProportion" : Return "Planned control event proportion"
+                Case "experimentalEventProportion" : Return "Planned experimental event proportion"
+                Case "overallEventProportion" : Return "Overall event proportion"
+                Case "covariateSd" : Return "Covariate standard deviation"
+                Case "rSquaredWithOtherCovariates" : Return "R squared with other covariates"
+                Case "nullIcc" : Return "Null ICC"
+                Case "alternativeIcc" : Return "Alternative ICC"
+                Case "observationsPerSubjectValue" : Return "Measurements per subject"
+                Case "sdDifference" : Return "Standard deviation of paired differences"
+                Case "desiredHalfWidth" : Return "Desired confidence interval half-width"
+                Case "loaMultiplier" : Return "Limits of agreement SD multiplier"
+                Case Else : Return Role
+            End Select
+        End Get
+    End Property
     Public ReadOnly Property [Optional] As Boolean
     Public ReadOnly Property Required As Boolean
         Get
@@ -56,12 +84,25 @@ Public NotInheritable Class SampleSizeScalarSchema
             Dim kind = If(role = "observationsPerSubjectValue", SampleSizeScalarKind.ExactInteger, SampleSizeScalarKind.FiniteDouble)
             Dim value As Object = defaults(index)
             If kind = SampleSizeScalarKind.ExactInteger Then value = CInt(defaults(index))
-            Return New SampleSizeScalarField(role, value, kind, DomainFor(role), UnitsFor(role),
+            Dim units = If(role = "marginAbsolute" AndAlso Description.Family = SampleSizeFamily.IndependentProportions,
+                           "Fraction", UnitsFor(role))
+            Return New SampleSizeScalarField(role, value, kind, DomainFor(role), units,
                 role = "rSquaredWithOtherCovariates" OrElse role = "overallEventProportion")
         End Function).ToArray())
     End Sub
 
     Public ReadOnly Property Method As SampleSizePlanningMethod
+    Public ReadOnly Property VariantKey As String
+        Get
+            Return Description.MethodName
+        End Get
+    End Property
+    ''' <summary>Ordered, typed result identities resolved before numerical execution.</summary>
+    Public ReadOnly Property ResultFields As IReadOnlyList(Of SampleSizeResultFieldDescriptor)
+        Get
+            Return SampleSizeResultFields.Describe(Method)
+        End Get
+    End Property
     Public ReadOnly Property Description As SampleSizeMethodDescription
     Public ReadOnly Property Fields As IReadOnlyList(Of SampleSizeScalarField)
     Public ReadOnly Property NoWorksheetInput As Boolean = True
@@ -99,9 +140,9 @@ Public NotInheritable Class SampleSizeScalarSchema
         Get
             Select Case Description.Family
                 Case SampleSizeFamily.PairedT
-                    Return "Normal initial ceiling; existing t-quantile refinement with strict n > critical and 1001-loop limit."
+                    Return "First estimable complete-pair count satisfying the strict Student t criterion; at least two pairs."
                 Case SampleSizeFamily.UnpairedT
-                    Return "Experimental count uses normal initial ceiling and existing t refinement; controls use floor(experimental * kappa). TOST retains per-arm component maxima."
+                    Return "First estimable experimental count satisfying the strict Student t criterion; controls use floor(experimental * kappa). TOST retains per-arm component maxima."
                 Case SampleSizeFamily.IndependentProportions
                     If Description.Hypothesis = SampleSizeHypothesis.Superiority Then Return "Experimental counts use ceiling; control counts use floor(experimental * kappa), separately for corrected and uncorrected approximations."
                     Return "Margin-based experimental and control counts use ceiling. Upper TOST swaps groups and reciprocates allocation before mapping back; final counts are component maxima."

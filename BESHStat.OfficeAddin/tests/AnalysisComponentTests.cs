@@ -18,6 +18,39 @@ namespace BESHStat.OfficeAddin.Tests;
 public sealed class AnalysisComponentTests
 {
     [TestMethod]
+    public async Task ScalarPanelValidatesAndWritesInABlankWorkbookWithoutShowingARangePicker()
+    {
+        var workbook = new AnalysisPilotTests.Workbook(new SpreadsheetRangeData());
+        var host = new SampleSizeOfficeWorkflowTests.ScalarHost();
+        await using var services = Services().AddSingleton<IWorkbookAdapter>(workbook).AddSingleton<IPilotHost>(host)
+            .AddSingleton<IOfficeHostReadiness>(new Ready(HostState.Excel)).BuildServiceProvider();
+        await using var renderer = new EventRenderer(services);
+        await renderer.Mount<App>();
+        await renderer.Choose(AnalysisIds.SampleSizePairedTTest);
+        Assert.IsFalse(renderer.Has("id", "input-reference"));
+        Assert.IsFalse(renderer.Has("text", "Select range"));
+        foreach (var id in new[] { "sizing-diff", "sizing-sd", "sizing-alpha", "sizing-beta" })
+            Assert.IsTrue(renderer.Labelled(id), id);
+        Assert.AreEqual(true, renderer.Attribute("text", "Calculate sample size", "disabled"));
+        await renderer.Event("id", "sizing-diff", "oninput", new ChangeEventArgs { Value = "" });
+        await renderer.ClickText("Validate parameters");
+        StringAssert.Contains((string)renderer.Attribute("id", "sizing-validation-issues", "text")!, "Enter a value for this parameter.");
+        Assert.AreEqual(0, host.ContextReads);
+        await renderer.ClickText("Reset planning parameters");
+        await renderer.ClickText("Validate parameters");
+        await renderer.ClickText("Calculate sample size");
+        Assert.IsTrue(renderer.Has("text", "Sample-size planning table"));
+        Assert.IsFalse(renderer.Has("text", "Write inspected results"));
+        Assert.AreEqual(0, host.Placements);
+        await renderer.ClickText("Inspect output destination");
+        Assert.AreEqual(0, workbook.Reads);
+        Assert.AreEqual(0, workbook.Writes);
+        await renderer.ClickText("Write inspected results");
+        Assert.AreEqual(1, workbook.Writes);
+        Assert.AreEqual(0, workbook.Reads);
+    }
+
+    [TestMethod]
     public async Task SpecificationPreviewIsOptInAccessibleAndLocalEditingDoesNotReadOrWrite()
     {
         var workbook = new AnalysisPilotTests.Workbook(WorksheetDiscoveryTests.AtRowOne(SpecificationBuilderTests.Model()));
@@ -469,12 +502,18 @@ public sealed class AnalysisComponentTests
             {
                 var supported = metadata[i].AnalysisId is AnalysisIds.OneWayAnova or AnalysisIds.KruskalWallis or AnalysisIds.DescriptiveStatistics or AnalysisIds.UnpairedTTest or AnalysisIds.MannWhitney or AnalysisIds.NormalityTests or AnalysisIds.UnivariateOutliers or AnalysisIds.HomogeneityOfVariance or AnalysisIds.Symmetry or AnalysisIds.PairedTTest or AnalysisIds.SpearmanRankCorrelation or AnalysisIds.WilcoxonSignedRank or AnalysisIds.RepeatedMeasuresAnova or AnalysisIds.Friedman
                     or AnalysisIds.TwoByTwoTable or AnalysisIds.Proportions or AnalysisIds.RxCTable or AnalysisIds.MantelHaenszel
-                    or AnalysisIds.PassingBablok or AnalysisIds.Icc;
+                    or AnalysisIds.PassingBablok or AnalysisIds.Icc or AnalysisIds.SampleSizePairedTTest
+                    or AnalysisIds.SampleSizeUnpairedTTest or AnalysisIds.SampleSizeSingleProportion
+                    or AnalysisIds.SampleSizeIndependentProportions;
                 var name = metadata[i].AnalysisId switch
                 {
                     AnalysisIds.PairedTTest => "Paired t-test",
                     AnalysisIds.TwoByTwoTable => "2×2 Table",
                     AnalysisIds.MantelHaenszel => "Mantel–Haenszel Test",
+                    AnalysisIds.SampleSizePairedTTest => "Paired t-test sample size",
+                    AnalysisIds.SampleSizeUnpairedTTest => "Unpaired t-test sample size",
+                    AnalysisIds.SampleSizeSingleProportion => "Single proportion sample size",
+                    AnalysisIds.SampleSizeIndependentProportions => "Independent proportions sample size",
                     _ => metadata[i].DisplayName
                 };
                 Assert.AreEqual(name + (supported ? "" : " — Not yet available"), options[i].Label);

@@ -32,6 +32,10 @@ Imports System.Collections.Generic
         MantelHaenszel = 18
         PassingBablok = 19
         Icc = 20
+        SampleSizePairedTTest = 21
+        SampleSizeUnpairedTTest = 22
+        SampleSizeSingleProportion = 23
+        SampleSizeIndependentProportions = 24
     End Enum
 
     ''' <summary>

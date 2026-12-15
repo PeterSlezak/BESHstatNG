@@ -315,6 +315,8 @@ export function createWorkbookTransport(scope = globalThis, { now = () => perfor
         stopWorksheetDiscovery: owner => worksheets.stop(owner),
         pinSource: (snapshot, callback, handle) => pilot("pinSource", snapshot, callback, handle),
         pinEnteredCategoricalSource: callback => pilot("pinEnteredCategoricalSource", callback),
+        scalarWorkbookContext: () => pilot("scalarWorkbookContext"),
+        pinScalarPlacement: (expectedDocument, callback) => pilot("pinScalarPlacement", expectedDocument, callback),
         pinSources: (sources, callback) => pilot("pinSources", sources, callback),
         pinIndependentSources: (sources, callback) => pilot("pinIndependentSources", sources, callback),
         readPairedSources: (sources, callback) => pilot("readPairedSources", sources, callback),

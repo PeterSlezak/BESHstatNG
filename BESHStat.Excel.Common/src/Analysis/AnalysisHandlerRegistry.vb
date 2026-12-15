@@ -238,7 +238,31 @@ Imports System.Threading
                 New TypedAnalysisHandler(Of SpreadsheetRangeData, IccAnalysisOptions, IccAnalysisResult)(
                     AnalysisIds.Icc, AddressOf IccApplicationService.RunRange, AddressOf WrapIcc),
                 New TypedAnalysisHandler(Of PreparedAgreementIcc, IccAnalysisOptions, IccAnalysisResult)(
-                    AnalysisIds.Icc, AddressOf IccApplicationService.Run, AddressOf WrapIcc)
+                    AnalysisIds.Icc, AddressOf IccApplicationService.Run, AddressOf WrapIcc),
+                New TypedAnalysisHandler(Of SampleSizeAnalysisInput, SampleSizeAnalysisOptions, SampleSizePreparedResult)(
+                    AnalysisIds.SampleSizePairedTTest, Function(input, options, cancellation) SampleSizeApplicationService.Run(input, SampleSizeFamily.PairedT, cancellation),
+                    Function(detail) WrapSampleSize(SpreadsheetAnalysisKind.SampleSizePairedTTest, detail)),
+                New TypedAnalysisHandler(Of SampleSizeScalarRequest, SampleSizeAnalysisOptions, SampleSizePreparedResult)(
+                    AnalysisIds.SampleSizePairedTTest, Function(input, options, cancellation) SampleSizeApplicationService.Run(input, SampleSizeFamily.PairedT, cancellation),
+                    Function(detail) WrapSampleSize(SpreadsheetAnalysisKind.SampleSizePairedTTest, detail)),
+                New TypedAnalysisHandler(Of SampleSizeAnalysisInput, SampleSizeAnalysisOptions, SampleSizePreparedResult)(
+                    AnalysisIds.SampleSizeUnpairedTTest, Function(input, options, cancellation) SampleSizeApplicationService.Run(input, SampleSizeFamily.UnpairedT, cancellation),
+                    Function(detail) WrapSampleSize(SpreadsheetAnalysisKind.SampleSizeUnpairedTTest, detail)),
+                New TypedAnalysisHandler(Of SampleSizeScalarRequest, SampleSizeAnalysisOptions, SampleSizePreparedResult)(
+                    AnalysisIds.SampleSizeUnpairedTTest, Function(input, options, cancellation) SampleSizeApplicationService.Run(input, SampleSizeFamily.UnpairedT, cancellation),
+                    Function(detail) WrapSampleSize(SpreadsheetAnalysisKind.SampleSizeUnpairedTTest, detail)),
+                New TypedAnalysisHandler(Of SampleSizeAnalysisInput, SampleSizeAnalysisOptions, SampleSizePreparedResult)(
+                    AnalysisIds.SampleSizeSingleProportion, Function(input, options, cancellation) SampleSizeApplicationService.Run(input, SampleSizeFamily.SingleProportion, cancellation),
+                    Function(detail) WrapSampleSize(SpreadsheetAnalysisKind.SampleSizeSingleProportion, detail)),
+                New TypedAnalysisHandler(Of SampleSizeScalarRequest, SampleSizeAnalysisOptions, SampleSizePreparedResult)(
+                    AnalysisIds.SampleSizeSingleProportion, Function(input, options, cancellation) SampleSizeApplicationService.Run(input, SampleSizeFamily.SingleProportion, cancellation),
+                    Function(detail) WrapSampleSize(SpreadsheetAnalysisKind.SampleSizeSingleProportion, detail)),
+                New TypedAnalysisHandler(Of SampleSizeAnalysisInput, SampleSizeAnalysisOptions, SampleSizePreparedResult)(
+                    AnalysisIds.SampleSizeIndependentProportions, Function(input, options, cancellation) SampleSizeApplicationService.Run(input, SampleSizeFamily.IndependentProportions, cancellation),
+                    Function(detail) WrapSampleSize(SpreadsheetAnalysisKind.SampleSizeIndependentProportions, detail)),
+                New TypedAnalysisHandler(Of SampleSizeScalarRequest, SampleSizeAnalysisOptions, SampleSizePreparedResult)(
+                    AnalysisIds.SampleSizeIndependentProportions, Function(input, options, cancellation) SampleSizeApplicationService.Run(input, SampleSizeFamily.IndependentProportions, cancellation),
+                    Function(detail) WrapSampleSize(SpreadsheetAnalysisKind.SampleSizeIndependentProportions, detail))
             }
             ValidateRegistrations(AnalysisCatalog.All, handlers)
             Return Array.AsReadOnly(handlers)
@@ -369,6 +393,11 @@ Imports System.Threading
             Return New SpreadsheetAnalysisResult(SpreadsheetAnalysisKind.PassingBablok,
                 detail.Tables.Select(Function(table) table.Model).ToList(),
                 New Dictionary(Of String, Double)(StringComparer.Ordinal), detail, detail.Warnings)
+        End Function
+
+        Private Shared Function WrapSampleSize(kind As SpreadsheetAnalysisKind, detail As SampleSizePreparedResult) As SpreadsheetAnalysisResult
+            Return New SpreadsheetAnalysisResult(kind, SampleSizeTables.Build(detail),
+                New Dictionary(Of String, Double)(StringComparer.Ordinal), detail)
         End Function
 
         Private Shared Function WrapIcc(detail As IccAnalysisResult) As SpreadsheetAnalysisResult

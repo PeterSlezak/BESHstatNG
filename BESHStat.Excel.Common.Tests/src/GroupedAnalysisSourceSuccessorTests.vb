@@ -25,7 +25,17 @@ Public Class GroupedAnalysisSourceSuccessorTests
         Dim blocked = GroupedAnalysisSourceSuccessor.AppendBlockedEnums(GroupedAnalysisSourceSuccessor.AppendWilcoxonEnum(spearman))
         Dim categorical = GroupedAnalysisSourceSuccessor.AppendCategoricalEnums(blocked)
         Dim agreement = GroupedAnalysisSourceSuccessor.AppendAgreementEnums(categorical)
-        CollectionAssert.AreEqual(File.ReadAllBytes(Path.Combine(SpreadsheetTableReferenceFixture.SourceRoot(), GroupedAnalysisSourceLineage.ContractsPath)), agreement)
+        Dim sizing = GroupedAnalysisSourceSuccessor.AppendSampleSizeEnums(agreement)
+        CollectionAssert.AreEqual(File.ReadAllBytes(Path.Combine(SpreadsheetTableReferenceFixture.SourceRoot(), GroupedAnalysisSourceLineage.ContractsPath)), sizing)
+        Const sizingMembers As String = "        SampleSizePairedTTest = 21" & vbLf & "        SampleSizeUnpairedTTest = 22" & vbLf &
+            "        SampleSizeSingleProportion = 23" & vbLf & "        SampleSizeIndependentProportions = 24" & vbLf
+        Dim sizingText = Encoding.UTF8.GetString(sizing)
+        Dim sizingInsertion = sizingText.IndexOf(sizingMembers, StringComparison.Ordinal)
+        Assert.IsTrue(sizingInsertion >= 0)
+        Assert.AreEqual(sizingInsertion, sizingText.LastIndexOf(sizingMembers, StringComparison.Ordinal))
+        CollectionAssert.AreEqual(agreement, Encoding.UTF8.GetBytes(sizingText.Remove(sizingInsertion, sizingMembers.Length)))
+        Assert.ThrowsException(Of InvalidDataException)(Sub() GroupedAnalysisSourceSuccessor.AppendSampleSizeEnums(categorical))
+        Assert.ThrowsException(Of InvalidDataException)(Sub() GroupedAnalysisSourceSuccessor.AppendSampleSizeEnums(agreement.Concat(New Byte() {10}).ToArray()))
         Const agreementMembers As String = "        PassingBablok = 19" & vbLf & "        Icc = 20" & vbLf
         Dim agreementText = Encoding.UTF8.GetString(agreement)
         Dim agreementInsertion = agreementText.IndexOf(agreementMembers, StringComparison.Ordinal)

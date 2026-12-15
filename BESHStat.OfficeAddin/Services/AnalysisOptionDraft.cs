@@ -56,8 +56,9 @@ public abstract class AnalysisOptionDraft : IDisposable
     protected double ParsedAlpha => alpha;
     protected double ValidAlpha => IsValid ? alpha : throw new InvalidOperationException("Options draft is invalid or closed.");
     internal double ValidatedAlpha => ValidAlpha;
-    protected void SetFlag(ref bool field, bool value) { if (!disposed && field != value) { field = value; Revision++; Changed?.Invoke(); } }
-    protected void SetChoice<T>(ref T field, T value) { if (!disposed && !EqualityComparer<T>.Default.Equals(field, value)) { field = value; Revision++; Changed?.Invoke(); } }
+    protected void SetFlag(ref bool field, bool value) { if (!disposed && field != value) { field = value; NotifyChanged(); } }
+    protected void SetChoice<T>(ref T field, T value) { if (!disposed && !EqualityComparer<T>.Default.Equals(field, value)) { field = value; NotifyChanged(); } }
+    protected void NotifyChanged() { if (!disposed) { Revision++; Changed?.Invoke(); } }
     internal virtual void CaptureInput(GroupedNumericData? data) { }
     internal virtual GroupedInputConstraints InputConstraints => new();
     internal virtual bool RequiresObservationBinding => false;

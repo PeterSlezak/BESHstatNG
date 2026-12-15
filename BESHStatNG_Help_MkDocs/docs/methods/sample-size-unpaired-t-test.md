@@ -162,20 +162,20 @@ SE(\bar x_C - \bar x_E) = \sigma \sqrt{\frac{1}{n_C} + \frac{1}{n_E}}
 = \sigma \sqrt{\frac{1 + 1/\kappa}{n_E}}
 \\]
 
-The add-in first computes a normal-approximation starting value:
+A normal-approximation starting guide is:
 
 \\[
 \hat n_{E,0} = \left\lceil (1+1/\kappa)
 \left(\frac{\sigma\,(z_{1-\alpha/2}+z_{1-\beta})}{d}\right)^2 \right\rceil
 \\]
 
-It then refines this with t critical values using the implied pooled degrees of freedom:
+The Student t criterion uses the allocation ratio in the implied pooled degrees of freedom:
 
-- \\(df = n_C + n_E - 2\\)
+- \\(df = n_E(1+\kappa) - 2\\)
 - \\(t_{1-\alpha/2, df}\\)
 - \\(t_{1-\beta, df}\\)
 
-and increases \\(n_E\\) until:
+The add-in finds the first eligible integer \\(n_E\\) satisfying the strict inequality:
 
 \\[
  n_E > (1+1/\kappa)
@@ -187,6 +187,8 @@ The reported control size is:
 \\[
  n_C = \lfloor \kappa n_E \rfloor
 \\]
+
+The integer allocation must include both arms and support estimation of the common variance. The implied degrees of freedom in the criterion use the entered ratio before rounding the control count. The refinement applies even when the normal starting value is one. An enrollment that exceeds the supported integer range or cannot be determined numerically returns an error.
 
 ### 2) Noninferiority calculation
 
@@ -228,7 +230,7 @@ It then runs the unpaired t-test planner twice:
 
 using the same SD, allocation ratio, beta, and a two-sided equivalent alpha of \\(2\alpha_{one-sided}\\).
 
-The final reported sample size is the **larger** of the two requirements. The add-in also reports:
+The final reported sample size is the **per-arm maximum** of the two requirements. The target power applies separately to each component. The add-in also reports:
 
 - **Lower-bound requirement**
 - **Upper-bound requirement**
@@ -384,8 +386,25 @@ For unequal allocation, use the same logic but replace `power.t.test()` with a c
 - [Home](../index.md)
 
 
-## Range-free scalar preparation
+## Office calculator
 
-Allocation kappa is control divided by experimental. The existing superiority and margin-based t owners refine the experimental count and floor its control allocation. Difference 5, SD 10 and kappa 0.65 give 52 controls and 81 experimental subjects at alpha 0.05 and beta 0.2. NI and equivalence use the existing one-sided alpha conversion. Equivalence retains both component counts and their per-arm maxima.
+Choose **Superiority**, **Noninferiority** or **Equivalence** and enter scalar planning values without selecting a range. Reset restores the defaults for the active mode. Enter experimental minus control in the same measurement units as the positive common SD. For the margin modes, enter a positive magnitude. Noninferiority uses its negative as the lower margin. Equivalence uses its negative and positive as the two bounds.
 
-The managed foundation uses the existing numerical owner. Public Office sample-size editors and writing await their method-specific batches. [Shared scalar contracts](../implementation-notes.md#range-free-sample-size-planning).
+The calculator starts with the alpha preference and target power 0.80. Beta equals one minus power. Superiority uses two-sided alpha. The two margin modes use one-sided alpha below 0.5. Equivalence applies the requested power separately to each component, then reports both component counts and their per-arm maxima. It does not report joint TOST power.
+
+The allocation ratio is control divided by experimental. Totals sum the displayed arm counts. The following examples use alpha 0.05 and target power 0.80.
+
+| Design | Inputs | Controls | Experimental |
+|---|---|---:|---:|
+| Superiority | Difference 5, SD 10, ratio 1 | 64 | 64 |
+| Superiority | Difference 5, SD 1, ratio 1 | 3 | 3 |
+| Superiority | Difference 5, SD 1, ratio 2 | 4 | 2 |
+| Noninferiority | Expected difference 0, margin 5, SD 1, ratio 1 | 2 | 2 |
+| Equivalence | Expected difference 0, margin 5, SD 1, ratio 1 | 2 | 2 |
+| Superiority at large degrees of freedom | Difference 0.000121, SD 1, ratio 1 | 1,072,178,095 | 1,072,178,095 |
+
+For equivalence, both components in the example give 2 per arm. With SD 10, the corresponding margin designs give 51 per arm. The large-count example illustrates the integer crossing in the formula. Its total is 2,144,356,190, and the criterion at the selected count has $df = 2{,}144{,}356{,}188$.
+
+Select **Validate**, then **Run**, and inspect the results before explicitly consenting to a worksheet write. The Windows dialog uses **Compute** and **Save**. Both use the same Student t criterion as the worksheet function.
+
+Download the [worked inputs and counts](../assets/data/sample-size-worked/worked-sizing.csv), the [R script](../assets/data/sample-size-worked/reproduce.R), or the [Python script](../assets/data/sample-size-worked/reproduce.py). Keep the CSV beside the selected script and run it to check the examples.

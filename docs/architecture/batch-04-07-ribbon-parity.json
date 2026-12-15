@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "sources": {
     "ribbonSha256": "cc3bf8062eae48c388dcae6b2eb1592402689cfd5f211c44c0ded72112f16dcd",
-    "catalogSha256": "9489a48982f94041fb0ba2983e39e17cf709c125881ee6759dd4dc5f578fd49b"
+    "catalogSha256": "7eb89653364f835cc5494c5e466f831c993b69fd6caa3881e859d00070adfc30"
   },
   "categories": [
     "Assumptions",
@@ -1079,16 +1079,16 @@
       "caption": "Paired T-test",
       "callback": "OnbtmSampleSizePairedTPressed",
       "catalogKey": "PairedTTest",
-      "analysisId": null,
+      "analysisId": "sample-size.paired-t-test",
       "kind": "method",
       "commandId": "method.PairedTTest",
       "manifestId": "Besh.btn9_1PairedT",
       "officeGroup": "Besh.Analysis3",
-      "function": "BeshUnavailable",
+      "function": "BeshSampleSizePairedTTest",
       "destination": "analysis",
-      "available": false,
-      "capability": "not-implemented",
-      "disposition": "disabled; no execution"
+      "available": true,
+      "capability": "registered-editor/ExcelApi1.17",
+      "disposition": "editor-only; explicit Run/Write"
     },
     {
       "windowsId": "btn9_2UnPairedT",
@@ -1096,16 +1096,16 @@
       "caption": "Unpaired T-test",
       "callback": "OnbtmSampleSizeUnPairedTPressed",
       "catalogKey": "UnpairedTTest",
-      "analysisId": null,
+      "analysisId": "sample-size.unpaired-t-test",
       "kind": "method",
       "commandId": "method.UnpairedTTest",
       "manifestId": "Besh.btn9_2UnPairedT",
       "officeGroup": "Besh.Analysis3",
-      "function": "BeshUnavailable",
+      "function": "BeshSampleSizeUnpairedTTest",
       "destination": "analysis",
-      "available": false,
-      "capability": "not-implemented",
-      "disposition": "disabled; no execution"
+      "available": true,
+      "capability": "registered-editor/ExcelApi1.17",
+      "disposition": "editor-only; explicit Run/Write"
     },
     {
       "windowsId": "btn9_3SingleProp",
@@ -1113,16 +1113,16 @@
       "caption": "Single Proportion",
       "callback": "OnbtmSinglePropPressed",
       "catalogKey": "SingleProportion",
-      "analysisId": null,
+      "analysisId": "sample-size.single-proportion",
       "kind": "method",
       "commandId": "method.SingleProportion",
       "manifestId": "Besh.btn9_3SingleProp",
       "officeGroup": "Besh.Analysis3",
-      "function": "BeshUnavailable",
+      "function": "BeshSampleSizeSingleProportion",
       "destination": "analysis",
-      "available": false,
-      "capability": "not-implemented",
-      "disposition": "disabled; no execution"
+      "available": true,
+      "capability": "registered-editor/ExcelApi1.17",
+      "disposition": "editor-only; explicit Run/Write"
     },
     {
       "windowsId": "btn9_4IndProp",
@@ -1130,16 +1130,16 @@
       "caption": "Independent Proportions",
       "callback": "OnbtmIndPropPressed",
       "catalogKey": "IndependentProportions",
-      "analysisId": null,
+      "analysisId": "sample-size.independent-proportions",
       "kind": "method",
       "commandId": "method.IndependentProportions",
       "manifestId": "Besh.btn9_4IndProp",
       "officeGroup": "Besh.Analysis3",
-      "function": "BeshUnavailable",
+      "function": "BeshSampleSizeIndependentProportions",
       "destination": "analysis",
-      "available": false,
-      "capability": "not-implemented",
-      "disposition": "disabled; no execution"
+      "available": true,
+      "capability": "registered-editor/ExcelApi1.17",
+      "disposition": "editor-only; explicit Run/Write"
     },
     {
       "windowsId": "btn9_5logrank",

@@ -46,7 +46,13 @@ public sealed class AnalysisEditorRegistry
         Register<MantelHaenszelAnalysisOptions, MantelHaenszelOptionDraft, MantelHaenszelEditor>("contingency.mantel-haenszel.options.v1", o => new(o));
         Register<PassingBablokAnalysisOptions, PassingBablokOptionDraft, PassingBablokEditor>("agreement.passing-bablok.options.v1", o => new(o));
         Register<IccAnalysisOptions, IccOptionDraft, IccEditor>("agreement.icc.options.v1", o => new(o));
+        RegisterSampleSize("sample-size.paired-t-test.options.v1", SampleSizeFamily.PairedT);
+        RegisterSampleSize("sample-size.unpaired-t-test.options.v1", SampleSizeFamily.UnpairedT);
+        RegisterSampleSize("sample-size.single-proportion.options.v1", SampleSizeFamily.SingleProportion);
+        RegisterSampleSize("sample-size.independent-proportions.options.v1", SampleSizeFamily.IndependentProportions);
     }
+    private void RegisterSampleSize(string schema, SampleSizeFamily family) =>
+        Register<SampleSizeAnalysisOptions, SampleSizeOptionDraft, SampleSizeEditor>(schema, _ => new(family));
     private void Register<TOptions, TDraft, TComponent>(string schema, Func<TOptions, TDraft> create)
         where TOptions : SpreadsheetAnalysisOptions where TDraft : AnalysisOptionDraft
         where TComponent : IAnalysisOptionEditor<TDraft> =>

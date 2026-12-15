@@ -258,10 +258,20 @@ Imports System.Collections.Generic
                     Function() New PassingBablokAnalysisOptions(), charts:=True),
                 PreparedDescriptor(AnalysisIds.Icc, SpreadsheetAnalysisKind.Icc, "agreement.subject-rater.v1",
                     {GetType(SpreadsheetRangeData), GetType(PreparedAgreementIcc)}, GetType(IccAnalysisOptions),
-                    Function() New IccAnalysisOptions(), charts:=False)
+                    Function() New IccAnalysisOptions(), charts:=False),
+                SampleSizeDescriptor(AnalysisIds.SampleSizePairedTTest, SpreadsheetAnalysisKind.SampleSizePairedTTest),
+                SampleSizeDescriptor(AnalysisIds.SampleSizeUnpairedTTest, SpreadsheetAnalysisKind.SampleSizeUnpairedTTest),
+                SampleSizeDescriptor(AnalysisIds.SampleSizeSingleProportion, SpreadsheetAnalysisKind.SampleSizeSingleProportion),
+                SampleSizeDescriptor(AnalysisIds.SampleSizeIndependentProportions, SpreadsheetAnalysisKind.SampleSizeIndependentProportions)
             }
             ValidateDescriptors(entries)
             Return Array.AsReadOnly(entries)
+        End Function
+
+        Private Shared Function SampleSizeDescriptor(id As String, kind As SpreadsheetAnalysisKind) As IAnalysisDescriptor
+            Return PreparedDescriptor(id, kind, "sample-size.scalar.v1",
+                {GetType(SampleSizeAnalysisInput), GetType(SampleSizeScalarRequest)}, GetType(SampleSizeAnalysisOptions),
+                Function() New SampleSizeAnalysisOptions(), charts:=False)
         End Function
 
         Private Shared Function PreparedDescriptor(id As String, kind As SpreadsheetAnalysisKind, schema As String,

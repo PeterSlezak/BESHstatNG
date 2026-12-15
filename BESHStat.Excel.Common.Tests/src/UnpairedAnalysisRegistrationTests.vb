@@ -20,9 +20,9 @@ Public Class UnpairedAnalysisRegistrationTests
         Assert.AreEqual(4, CInt(SpreadsheetAnalysisKind.UnpairedTTest))
         Assert.AreEqual(AnalysisIds.MannWhitney, GeneratedMethodMetadata.GetByKey("MannWhitneyTest").AnalysisId)
         Assert.AreEqual(AnalysisIds.PairedTTest, GeneratedMethodMetadata.GetByKey("PairedSingleSampleTTests").AnalysisId)
-        For Each key In New String() {"UnpairedTTest", "PairedTTest", "Histogram"}
-            Assert.IsFalse(GeneratedMethodMetadata.GetByKey(key).AnalysisId IsNot Nothing)
-        Next
+        Assert.AreEqual(AnalysisIds.SampleSizeUnpairedTTest, GeneratedMethodMetadata.GetByKey("UnpairedTTest").AnalysisId)
+        Assert.AreEqual(AnalysisIds.SampleSizePairedTTest, GeneratedMethodMetadata.GetByKey("PairedTTest").AnalysisId)
+        Assert.IsNull(GeneratedMethodMetadata.GetByKey("Histogram").AnalysisId)
         Assert.ThrowsException(Of ArgumentException)(Function() SharedAnalysisApplicationService.Run(AnalysisIds.PairedTTest, New GroupedNumericData({"A", "B"}, {New Double() {1, 2}, New Double() {2, 3}})))
     End Sub
     <DataTestMethod> <DataRow("manifest")> <DataRow("predecessor")> <DataRow("snapshot")> <DataRow("unknown")>

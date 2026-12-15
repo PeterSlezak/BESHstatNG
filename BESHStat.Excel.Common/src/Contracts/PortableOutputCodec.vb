@@ -49,6 +49,7 @@ Partial Public NotInheritable Class PortableOutputCodec
         ValidateBlockedSubjects(document)
         ValidateCategoricalOutput(document)
         ValidateAgreementOutput(document)
+        ValidateSampleSizeOutput(document)
         Dim outliers = SelectPortableOutlierWitness(document)
         Dim budget As New Budget(), artifacts As New List(Of WireArtifact)()
         For Each artifact In document.Artifacts
@@ -147,6 +148,7 @@ Partial Public NotInheritable Class PortableOutputCodec
         ValidateBlockedSubjects(document)
         ValidateCategoricalOutput(document)
         ValidateAgreementOutput(document)
+        ValidateSampleSizeOutput(document)
         Return document
         Catch ex As ArgumentException
             Throw New FormatException("Invalid portable output document.", ex)

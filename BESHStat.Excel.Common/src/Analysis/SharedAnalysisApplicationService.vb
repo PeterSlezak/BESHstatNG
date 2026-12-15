@@ -56,6 +56,10 @@ Imports System.Threading
             Catch ex As NotSupportedException
                 Return AnalysisResultDocument.Failure(safeId,
                     New AnalysisFault(AnalysisFaultCodes.UnsupportedAnalysis, "The requested analysis is not supported.", "analysisId"))
+            Catch ex As SpreadsheetInputValidationException When (TypeOf input Is SampleSizeAnalysisInput OrElse
+                    TypeOf input Is SampleSizeScalarRequest) AndAlso ex.Report.Issues.Count > 0
+                Dim issue = ex.Report.Issues(0)
+                Return AnalysisResultDocument.Failure(safeId, New AnalysisFault(issue.Code, issue.Message, issue.FieldPath))
             Catch ex As ArgumentException
                 Return AnalysisResultDocument.Failure(safeId,
                     New AnalysisFault(AnalysisFaultCodes.InvalidRequest, "The analysis request contains invalid inputs or options.", "request"))

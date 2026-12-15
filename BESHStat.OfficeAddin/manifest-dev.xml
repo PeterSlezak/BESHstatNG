@@ -1292,9 +1292,9 @@
                         <bt:Image size="80" resid="Icon.80" />
                       </Icon>
                       <Action xsi:type="ExecuteFunction">
-                        <FunctionName>BeshUnavailable</FunctionName>
+                        <FunctionName>BeshSampleSizePairedTTest</FunctionName>
                       </Action>
-                      <Enabled>false</Enabled>
+                      <Enabled>true</Enabled>
                     </Item>
                     <Item id="Besh.btn9_2UnPairedT">
                       <Label resid="M63.Label" />
@@ -1308,9 +1308,9 @@
                         <bt:Image size="80" resid="Icon.80" />
                       </Icon>
                       <Action xsi:type="ExecuteFunction">
-                        <FunctionName>BeshUnavailable</FunctionName>
+                        <FunctionName>BeshSampleSizeUnpairedTTest</FunctionName>
                       </Action>
-                      <Enabled>false</Enabled>
+                      <Enabled>true</Enabled>
                     </Item>
                     <Item id="Besh.btn9_3SingleProp">
                       <Label resid="M64.Label" />
@@ -1324,9 +1324,9 @@
                         <bt:Image size="80" resid="Icon.80" />
                       </Icon>
                       <Action xsi:type="ExecuteFunction">
-                        <FunctionName>BeshUnavailable</FunctionName>
+                        <FunctionName>BeshSampleSizeSingleProportion</FunctionName>
                       </Action>
-                      <Enabled>false</Enabled>
+                      <Enabled>true</Enabled>
                     </Item>
                     <Item id="Besh.btn9_4IndProp">
                       <Label resid="M65.Label" />
@@ -1340,9 +1340,9 @@
                         <bt:Image size="80" resid="Icon.80" />
                       </Icon>
                       <Action xsi:type="ExecuteFunction">
-                        <FunctionName>BeshUnavailable</FunctionName>
+                        <FunctionName>BeshSampleSizeIndependentProportions</FunctionName>
                       </Action>
-                      <Enabled>false</Enabled>
+                      <Enabled>true</Enabled>
                     </Item>
                     <Item id="Besh.btn9_5logrank">
                       <Label resid="M66.Label" />
@@ -1771,13 +1771,13 @@
         <bt:String id="G2.Label" DefaultValue="Analysis 3" />
         <bt:String id="C8.Label" DefaultValue="Sample Size" />
         <bt:String id="C8.Title" DefaultValue="Sample Size" />
-        <bt:String id="M62.Label" DefaultValue="Paired T-test (not yet available)" />
+        <bt:String id="M62.Label" DefaultValue="Paired T-test" />
         <bt:String id="M62.Title" DefaultValue="Paired T-test" />
-        <bt:String id="M63.Label" DefaultValue="Unpaired T-test (not yet available)" />
+        <bt:String id="M63.Label" DefaultValue="Unpaired T-test" />
         <bt:String id="M63.Title" DefaultValue="Unpaired T-test" />
-        <bt:String id="M64.Label" DefaultValue="Single Proportion (not yet available)" />
+        <bt:String id="M64.Label" DefaultValue="Single Proportion" />
         <bt:String id="M64.Title" DefaultValue="Single Proportion" />
-        <bt:String id="M65.Label" DefaultValue="Independent Proportions (not yet available)" />
+        <bt:String id="M65.Label" DefaultValue="Independent Proportions" />
         <bt:String id="M65.Title" DefaultValue="Independent Proportions" />
         <bt:String id="M66.Label" DefaultValue="Log-rank Test (not yet available)" />
         <bt:String id="M66.Title" DefaultValue="Log-rank Test" />
@@ -1891,10 +1891,10 @@
         <bt:String id="M60.Tip" DefaultValue="Not yet available in Office. The specification builder is read-only, not a fitted method." />
         <bt:String id="M61.Tip" DefaultValue="Not yet available in Office. The specification builder is read-only, not a fitted method." />
         <bt:String id="C8.Tip" DefaultValue="ANOVA, Kruskal-Wallis and Descriptive Statistics have Office editors. Other entries are disabled." />
-        <bt:String id="M62.Tip" DefaultValue="Not yet available in Office. The specification builder is read-only, not a fitted method." />
-        <bt:String id="M63.Tip" DefaultValue="Not yet available in Office. The specification builder is read-only, not a fitted method." />
-        <bt:String id="M64.Tip" DefaultValue="Not yet available in Office. The specification builder is read-only, not a fitted method." />
-        <bt:String id="M65.Tip" DefaultValue="Not yet available in Office. The specification builder is read-only, not a fitted method." />
+        <bt:String id="M62.Tip" DefaultValue="Open the supported editor; no automatic calculation." />
+        <bt:String id="M63.Tip" DefaultValue="Open the supported editor; no automatic calculation." />
+        <bt:String id="M64.Tip" DefaultValue="Open the supported editor; no automatic calculation." />
+        <bt:String id="M65.Tip" DefaultValue="Open the supported editor; no automatic calculation." />
         <bt:String id="M66.Tip" DefaultValue="Not yet available in Office. The specification builder is read-only, not a fitted method." />
         <bt:String id="M67.Tip" DefaultValue="Not yet available in Office. The specification builder is read-only, not a fitted method." />
         <bt:String id="M68.Tip" DefaultValue="Not yet available in Office. The specification builder is read-only, not a fitted method." />

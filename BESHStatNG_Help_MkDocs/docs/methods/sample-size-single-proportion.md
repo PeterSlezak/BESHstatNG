@@ -146,8 +146,12 @@ n_single_prop_addin(p = 0.2, p0 = 0.15, alpha = 0.01, beta = 0.1)
 - [Home](../index.md)
 
 
-## Range-free scalar preparation
+## Office calculator
 
-The new scalar admission requires both proportions strictly between zero and one and distinct for superiority. The existing approximation uses anticipated-proportion variance and rounds the required count upward. Planning 0.5 against 0.4 at alpha 0.05 and beta 0.2 gives 197 subjects. Existing UDF endpoint handling keeps its original contract.
+Enter the anticipated alternative proportion and the null proportion as distinct fractions strictly between zero and one. For example, enter 0.40 for 40%. A worksheet selection is unnecessary. The calculator starts with the current two-sided alpha preference and target power 0.80. Beta equals one minus power.
 
-The managed foundation uses the existing numerical owner. Public Office sample-size editors and writing await their method-specific batches. [Shared scalar contracts](../implementation-notes.md#range-free-sample-size-planning).
+The normal planning approximation uses the anticipated-proportion variance and rounds the required count upward to whole subjects. Planning 0.50 against 0.40 with alpha 0.05 and power 0.80 gives **197 subjects**. Near a probability boundary or with a very small count, the normal approximation can be poor. The historical worksheet function retains its own endpoint handling.
+
+Select **Validate**, then **Run**, and inspect the result before explicitly consenting to write it to the worksheet.
+
+Download the [worked inputs and counts](../assets/data/sample-size-worked/worked-sizing.csv), the [R script](../assets/data/sample-size-worked/reproduce.R), or the [Python script](../assets/data/sample-size-worked/reproduce.py). Keep the CSV beside the selected script and run it to check the examples.

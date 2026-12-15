@@ -254,36 +254,34 @@ BESH.SSIZE.TTEST_PAIRED:
     Use this function for matched or repeated-measures designs where each subject contributes a pair of observations,
     such as before/after measurements or measurements from matched units.
 
-    The calculation assumes a two-sided hypothesis test and refines the required size using the t distribution.
-    The result is the number of complete pairs, not the number of individual observations.
+    This function uses the two-sided Student t planning criterion. It returns the first eligible count of complete pairs that satisfies the strict criterion at its own degrees of freedom. The search applies even when the normal starting estimate is one. A paired t design requires at least two complete pairs.
 
-    The managed scalar framework uses the same numerical planning owners and preserves the UDF-specific admission and optional controls. Beta is type-II error and target power is 1 minus beta where applicable. Counts retain their original per-arm rounding convention. See [scalar planning contracts](../implementation-notes.md#range-free-sample-size-planning).
+    Beta is type-II error. Enter 0.20 for a target power of 0.80. See the [paired t-test Office calculator and worked calculation](../methods/sample-size-paired-t-test.md#office-calculator).
 BESH.SSIZE.TTEST_UNPAIRED:
   remarks: |
     This function extends the original two-sided superiority planning workflow by optionally supporting
     non-inferiority and symmetric equivalence planning through the same worksheet function.
-    Existing formulas that omit `hypothesisType` and `margin` continue to work as before.
+    Formulas that omit `hypothesisType` and `margin` select superiority mode.
 
-    For equivalence, the returned table includes separate results for the lower and upper TOST components,
-    plus the final group sizes determined by the driving bound.
+    For equivalence, the table includes the lower and upper TOST component results and their per-arm maxima. The target power applies to each component. The function does not calculate joint equivalence power. The planned allocation ratio is control divided by experimental.
 
-    The managed scalar framework uses the same numerical planning owners and preserves the UDF-specific admission and optional controls. Beta is type-II error and target power is 1 minus beta where applicable. Counts retain their original per-arm rounding convention. See [scalar planning contracts](../implementation-notes.md#range-free-sample-size-planning).
+    The strict Student t criterion uses the implied degrees of freedom nExperimental times (1 plus the ratio) minus 2. The reported control count is the floor of the ratio times the experimental count. The search checks eligible designs even when the normal starting estimate is one. Counts beyond the supported numerical range return a worksheet error. See the [unpaired t-test Office calculator and worked calculation](../methods/sample-size-unpaired-t-test.md#office-calculator).
 BESH.SSIZE.PROP_SINGLE:
   remarks: |
     Use this function when the primary analysis compares a single population proportion
     against a prespecified reference value.
 
-    The calculation uses a normal approximation and rounds the result up to the next whole subject.
+    The normal approximation uses the anticipated-proportion variance and rounds the result up to the next whole subject.
     When the anticipated proportion is very close to the null proportion, the required sample size can become very large.
 
-    The managed scalar framework uses the same numerical planning owners and preserves the UDF-specific admission and optional controls. Beta is type-II error and target power is 1 minus beta where applicable. Counts retain their original per-arm rounding convention. See [scalar planning contracts](../implementation-notes.md#range-free-sample-size-planning).
+    The Office calculator uses the same approximation and requires both proportions strictly between zero and one. Beta is type-II error. See the [single-proportion Office calculator and worked calculation](../methods/sample-size-single-proportion.md#office-calculator).
 BESH.SSIZE.PROP_INDEP:
   remarks: |
     Existing formulas that omit `hypothesisType` and `margin` continue to use the original superiority calculation.
 
-    The function returns both uncorrected and corrected/Fisher-style recommendations because the required sample size depends on the intended test framework.
+    The result labeled “Corrected chi-square / Fisher exact” is a continuity-corrected approximation. The function does not calculate exact Fisher power. Equivalence uses separate component power targets and reports per-arm maxima. The allocation ratio is control divided by experimental.
 
-    The managed scalar framework uses the same numerical planning owners and preserves the UDF-specific admission and optional controls. Beta is type-II error and target power is 1 minus beta where applicable. Counts retain their original per-arm rounding convention. See [scalar planning contracts](../implementation-notes.md#range-free-sample-size-planning).
+    Beta is type-II error. The Office calculator identifies the continuity correction and reports totals based on the displayed arm counts. See the [independent-proportions Office calculator and worked calculation](../methods/sample-size-independent-proportions.md#office-calculator).
 BESH.SSIZE.LOGRANK:
   remarks: |
     Use this function when planning a two-group time-to-event study analyzed with a log-rank test.

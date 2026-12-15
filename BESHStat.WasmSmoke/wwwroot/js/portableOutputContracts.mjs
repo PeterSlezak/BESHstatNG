@@ -311,7 +311,146 @@ export function readDocument(json) {
     if (blockedSubjects !== null) Object.defineProperty(artifacts, 'blockedSubjects', { value: blockedSubjects });
     validateCategoricalOutput(artifacts);
     validateAgreementOutput(artifacts);
+    validateSampleSizeOutput(artifacts);
     return artifacts;
+}
+
+function validateSampleSizeOutput(artifacts) {
+    if (!artifacts.some(artifact => artifact.id.startsWith('table-sample-size.'))) return;
+    requireValue(artifacts.length === 2 && artifacts.every(({ kind }) => kind === 'table'),
+        'Sample size output requires its two tables');
+    const [inputs, results] = artifacts.map(item => item.table);
+    requireValue([inputs, results].every(t => t.columns === 3 && !t.pvalueColumns.length && !t.pvalueCells.length)
+        && inputs.rows >= 4 && results.rows >= 3, 'Unexpected scalar planning table shape or probability roles');
+    const at = (table, row, column) => table.values[row * table.columns + column]?.value;
+    const rowMatches = (table, row, label, value, unit) =>
+        at(table, row, 0) === label && at(table, row, 1) === value && at(table, row, 2) === unit;
+    const variant = at(inputs, 1, 1);
+    const families = new Map([
+        ['PairedTTest', 'paired-t-test'],
+        ['UnpairedTTest', 'unpaired-t-test'], ['NonInferiorityUnpairedTTest', 'unpaired-t-test'],
+        ['EquivalenceUnpairedTTest', 'unpaired-t-test'],
+        ['SingleProportion', 'single-proportion'],
+        ['IndependentProportions', 'independent-proportions'],
+        ['NonInferiorityIndependentProportions', 'independent-proportions'],
+        ['EquivalenceIndependentProportions', 'independent-proportions']
+    ]);
+    const family = families.get(variant);
+    requireValue(family && artifacts.every(({ id }, index) => id === `table-sample-size.${family}-${index}`),
+        'The sizing tables disagree on their public family or variant');
+    requireValue(rowMatches(inputs, 0, 'Parameter', 'Value', 'Unit') && rowMatches(results, 0, 'Result', 'Value', 'Unit')
+        && rowMatches(inputs, 1, 'Variant', variant, 'Planning method') && rowMatches(results, 1, 'Variant', variant, 'Planning method'),
+        'Invalid sizing table headings');
+    const equivalence = variant.startsWith('Equivalence');
+    const oneSided = equivalence || variant.startsWith('NonInferiority');
+    const alpha = at(inputs, 2, 1), power = at(inputs, 3, 1);
+    const inBounds = value => Number.isFinite(value) && value >= .001 && value <= .999;
+    requireValue(inBounds(alpha) && inBounds(power)
+        && (family !== 'unpaired-t-test' || !oneSided || alpha < .5)
+        && rowMatches(inputs, 2, 'Alpha', alpha, oneSided ? 'One-sided' : 'Two-sided')
+        && rowMatches(inputs, 3, equivalence ? 'Target power per component' : 'Target power', power, 'Probability'),
+        'Invalid alpha or target-power row');
+    const positive = n => n > 0;
+    const openUnit = n => n > 0 && n < 1;
+    const measurement = 'Measurement scale';
+    const difference = ['Planned experimental minus control difference', measurement, n => oneSided || n !== 0];
+    const margin = ['Absolute margin', measurement, positive];
+    const ratio = ['Control / experimental allocation ratio', 'Control / experimental allocation ratio', positive];
+    const sd = ['Standard deviation', measurement, positive];
+    let fields;
+    if (family === 'paired-t-test') fields = [['Expected mean paired difference', measurement, n => n !== 0],
+        ['Standard deviation of paired differences', measurement, positive]];
+    if (family === 'unpaired-t-test') fields = oneSided ? [difference, margin, sd, ratio] : [difference, sd, ratio];
+    if (family === 'single-proportion') fields = [['Planned proportion', 'Fraction', openUnit], ['Null proportion', 'Fraction', openUnit]];
+    if (family === 'independent-proportions') {
+        fields = [['Planned control proportion', 'Fraction', openUnit], ['Planned experimental proportion', 'Fraction', openUnit]];
+        if (oneSided) fields.push(['Absolute margin', 'Fraction', positive]);
+        fields.push(ratio);
+    }
+    requireValue(inputs.rows === fields.length + 4 && fields.every(([label, unit, accepts], index) => {
+        const value = at(inputs, index + 4, 1);
+        return Number.isFinite(value) && accepts(value) && rowMatches(inputs, index + 4, label, value, unit);
+    }), 'Invalid sizing parameter name, unit or value');
+    const first = at(inputs, 4, 1), second = at(inputs, 5, 1);
+    if (family === 'single-proportion') requireValue(first !== second, 'Planned and null proportions must differ');
+    if (family === 'unpaired-t-test' && oneSided) {
+        requireValue(first > -second && (!equivalence || first < second), 'Expected difference must lie inside the selected t margin');
+    }
+    if (family === 'independent-proportions') {
+        const distance = second - first;
+        const margin = at(inputs, 6, 1);
+        requireValue(oneSided ? distance > -margin && openUnit(first - margin)
+            && (!equivalence || (distance < margin && openUnit(second - margin))) : distance !== 0,
+            'Invalid expected proportion difference or selected margin');
+    }
+
+    let row = 2;
+    const count = (label, unit) => {
+        const value = at(results, row, 1);
+        requireValue(typeof value === 'bigint' && value > 0n && rowMatches(results, row, label, value, unit), 'Invalid sizing count or unit');
+        row++;
+        return value;
+    };
+    const counts = (prefix = '') => [
+        count(prefix ? `${prefix} · control subjects` : 'Required control subjects', 'Control subjects'),
+        count(prefix ? `${prefix} · experimental subjects` : 'Required experimental subjects', 'Experimental subjects')
+    ];
+    const definedT = ([control, experimental]) => {
+        const allocation = at(inputs, inputs.rows - 1, 1);
+        const total = control + experimental;
+        requireValue(total > 2n && total <= 2147483647n
+            && Number(control) === Math.floor(Number(experimental) * allocation),
+        'Unpaired t sizing requires an estimable design and the reported control allocation');
+    };
+    const maximum = (lower, upper, final) => requireValue(final.every((value, i) =>
+        value === (lower[i] >= upper[i] ? lower[i] : upper[i])), 'Equivalence counts must retain the larger component for each arm');
+    let totals = [];
+    let expectedBound;
+    if (family === 'paired-t-test') requireValue(count('Required complete pairs', 'Pairs') >= 2n, 'Paired t sizing requires positive degrees of freedom');
+    if (family === 'single-proportion') count('Required subjects', 'Subjects');
+    if (family === 'unpaired-t-test') {
+        let lower, upper;
+        if (equivalence) {
+            lower = counts('Lower bound');
+            upper = counts('Upper bound');
+            definedT(lower);
+            definedT(upper);
+        }
+        const arms = counts();
+        definedT(arms);
+        if (equivalence) {
+            maximum(lower, upper, arms);
+            expectedBound = arms.every((value, i) => value === lower[i]) ? 'Lower bound' : 'Upper bound';
+        }
+        totals = [['Required total', arms]];
+    }
+    if (family === 'independent-proportions') {
+        let lowerPlain, lowerCorrected, upperPlain, upperCorrected;
+        if (equivalence) {
+            lowerPlain = counts('Lower bound · Without continuity correction');
+            lowerCorrected = counts('Lower bound · With continuity correction');
+            upperPlain = counts('Upper bound · Without continuity correction');
+            upperCorrected = counts('Upper bound · With continuity correction');
+        }
+        const plain = counts('Without continuity correction');
+        const corrected = counts('With continuity correction');
+        if (equivalence) {
+            maximum(lowerPlain, upperPlain, plain);
+            maximum(lowerCorrected, upperCorrected, corrected);
+            expectedBound = lowerCorrected[0] + lowerCorrected[1] >= upperCorrected[0] + upperCorrected[1]
+                ? 'Lower bound' : 'Upper bound';
+        }
+        totals = [['Total without continuity correction', plain], ['Total with continuity correction', corrected]];
+    }
+    if (equivalence) {
+        requireValue(rowMatches(results, row, 'Driving bound', expectedBound, 'Component'),
+            'Invalid equivalence component');
+        row++;
+    }
+    for (const [label, [control, experimental]] of totals) {
+        requireValue(count(label, 'Subjects') === control + experimental, 'Sizing total disagrees with the reported integer allocation');
+    }
+    requireValue(row === results.rows, 'Unexpected sizing result rows');
 }
 
 function validateAgreementOutput(artifacts) {

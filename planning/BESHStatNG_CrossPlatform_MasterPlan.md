@@ -4,11 +4,11 @@
 
 ## Current status — 15 December 2026, following 05.17–05.18 integration
 
-Integrated main `1c1d4ad7972af1ccf2245237f17ce8dfcfd91ed7` matches the reviewed categorical closure tree `35d264263925096cb04c2216d1df7550a55e4cdb`. The owner-accepted progress is **18/31 (58.1%) in Phase 05** and **144/240 (60.0%) overall**. D2g remains declined with the retained R-compatible limitation.
+Integrated main `29a9e46bfc4131fff7b762b5c6661e628599c8e4` matches the owner-reviewed Passing–Bablok and ICC tree `ce7047265be1fb60ef37fa4020bc500a52fb3421`. Owner-accepted progress is **20/31 (64.5%) in Phase 05** and **146/240 (60.8%) overall**. D2g remains declined with the retained R-compatible limitation.
 
-The owner authorized combined development of 05.19 Passing–Bablok and 05.20 ICC, both depending on 05.07. Their scientific checks and dispositions remain separate. The projection after acceptance of both is **20/31** in Phase 05 and **146/240** overall. Phase 04A remains closed and 07.11 remains planned.
+The owner authorized combined development of **05.21** (four Office sample-size families) and **05.22** (shared scalar schema and advanced execution adapters), both depending on 05.08. Their evidence and dispositions remain separate. The five advanced variants retain their existing native and worksheet availability, with public Office activation reserved for 05.27 and 05.28. If the owner accepts both batches, progress reaches **22/31** in Phase 05 and **148/240** overall. Phase 04A remains closed and 07.11 remains planned.
 
-The owner authorized six bounded corrections for Passing–Bablok and ICC. Their implementation and independent validation belong to the combined corrective candidate. Accepted progress remains 18/31 in Phase 05 and 144/240 overall.
+Independent verification of the held 05.21 candidate reproduced skipped refinement at small starting counts and an unstable t critical value at very large degrees of freedom. The owner approved bounded corrections to the shared t sizing calculation and its integer search. The corrective candidate carries the same calculation through Windows, worksheet and Office use. The proportion sizing methods and five advanced adapters retain their scope. Combined integration remains subject to verification and final software owner review.
 
 ## Earlier status
 

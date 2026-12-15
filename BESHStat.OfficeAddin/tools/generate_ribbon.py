@@ -22,7 +22,11 @@ SUPPORTED = {'anova.oneway': 'BeshAnova', 'nonparametric.kruskal-wallis': 'BeshK
              'nonparametric.friedman': 'BeshFriedman',
              'contingency.two-by-two': 'BeshTwoByTwo', 'contingency.proportions': 'BeshProportions',
              'contingency.rxc': 'BeshRxC', 'contingency.mantel-haenszel': 'BeshMantelHaenszel',
-             'agreement.passing-bablok': 'BeshPassingBablok', 'agreement.icc': 'BeshIcc'}
+             'agreement.passing-bablok': 'BeshPassingBablok', 'agreement.icc': 'BeshIcc',
+             'sample-size.paired-t-test': 'BeshSampleSizePairedTTest',
+             'sample-size.unpaired-t-test': 'BeshSampleSizeUnpairedTTest',
+             'sample-size.single-proportion': 'BeshSampleSizeSingleProportion',
+             'sample-size.independent-proportions': 'BeshSampleSizeIndependentProportions',}
 UTILITIES = {'About': ('about', 'BeshAbout'), 'Help': ('help', 'BeshHelp'), 'Settings': ('options', 'BeshSettings'),
              'ShowLog': ('diagnostics', 'BeshLog'), 'ExportChart': ('export', 'BeshUnavailable')}
 

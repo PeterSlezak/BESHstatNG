@@ -80,7 +80,7 @@ The tool reports:
 - **Inputs:** the values you entered (δ, σd, α, β)
 - **Est. Number of Pairs:** the required number of complete pairs (n)
 
-This n is the planned number of paired observations that should achieve the requested power for detecting δ using a two-sided paired t-test.
+This n is an estimated number of complete pairs under the two-sided planning approximation. It is not a calculation of the power achieved at that count.
 
 ---
 
@@ -113,23 +113,23 @@ where d̄ is the sample mean of differences and sd is the sample SD of differenc
 
 ## Method (what BESHStatNG computes)
 
-### 1) Initial normal-approximation estimate
-The tool first computes a starting estimate using standard normal quantiles:
+### 1) Normal-approximation reference
+Standard normal quantiles give the continuous reference estimate:
 
 $$
 n0 = ( (z1−α/2 + z1−β) σd / δ )²
 $$
 
-and rounds up to the next integer.
+Rounding this estimate up gives a starting guide for the count.
 
-### 2) Iterative t-quantile refinement
-Because the paired t-test uses a t distribution with df = n − 1, the tool then increases n until the following implicit t-based criterion is satisfied:
+### 2) Student t criterion
+The tool finds the first integer count with at least two pairs that satisfies the following strict inequality. Each candidate uses its own degrees of freedom, $n - 1$.
 
 $$
 n > ( (t1−α/2, n−1 + t1−β, n−1) σd / δ )²
 $$
 
-It returns the smallest integer n that meets the criterion.
+The refinement applies even when the normal estimate rounds to one. A single pair gives zero degrees of freedom for the planned test. The calculation reports an error when the count exceeds the supported integer range or the required numerical comparison cannot be determined. [NIST analysis of paired observations](https://www.itl.nist.gov/div898/handbook/prc/section3/prc311.htm)
 
 Equivalently, using a standardized effect size (Cohen’s dz) for paired differences:
 
@@ -146,6 +146,8 @@ the required n grows like 1/dz².
 1) δ = 5, σd = 10, α = 0.05, β = 0.20 → **Est. Number of Pairs = 34**
 
 2) δ = 2, σd = 10, α = 0.01, β = 0.10 → **Est. Number of Pairs = 375**
+
+At α = 0.05 and target power 0.80, difference 1 and SD 0.01 give **2 pairs**. Difference 5 and SD 1 give **3 pairs**. For the latter design the right-hand side is about 7.93277 at two pairs and 1.15061 at three pairs.
 
 ---
 
@@ -208,8 +210,10 @@ pwr.t.test(d = dz2, sig.level = 0.01, power = 0.90, type = "paired")
 - [Home](../index.md)
 
 
-## Range-free scalar preparation
+## Office calculator
 
-The shared scalar request takes a finite nonzero expected difference and a positive SD. Beta is the type-II error probability. For difference 5, SD 10, alpha 0.05 and beta 0.2, the existing normal approximation followed by t-quantile refinement gives 34 pairs. Its stopping rule is the existing strict count comparison. It does not report achieved power for this approximation.
+Enter planning values directly. A worksheet selection is unnecessary. Enter a finite nonzero expected mean difference and the positive SD of the **paired differences** in the same measurement units. The calculator starts with the current alpha preference and target power 0.80. Enter power as a fraction. The corresponding beta is one minus power.
 
-The managed foundation uses the existing numerical owner. Public Office sample-size editors and writing await their method-specific batches. [Shared scalar contracts](../implementation-notes.md#range-free-sample-size-planning).
+Select **Validate**, then **Run**, and inspect the result before explicitly consenting to write it to the worksheet. The count is in complete pairs. Difference 5, SD 10, alpha 0.05 and power 0.80 give **34 pairs**. Office, Windows and the worksheet function use the same Student t criterion.
+
+Download the [worked inputs and counts](../assets/data/sample-size-worked/worked-sizing.csv), the [R script](../assets/data/sample-size-worked/reproduce.R), or the [Python script](../assets/data/sample-size-worked/reproduce.py). Keep the CSV beside the selected script and run it to check the examples.

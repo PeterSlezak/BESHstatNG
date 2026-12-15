@@ -8,7 +8,7 @@ public sealed class WorkbookTransportException(string code) : Exception(code)
     public string Code { get; } = code;
 }
 
-public sealed class WorkbookTransport(IJSRuntime js, WorkbookDiagnostics? diagnostics = null) : IWorkbookTransport, IPilotHost, IPilotPlotHost, IRangeCaptureHost, ICompositeSourceHost, IIndependentSourceHost, IPairedSourceHost, IAgreementSourceHost, IPilotSafetyHost, IWorksheetNameHost, IWorksheetDiscoveryHost, IEnteredCategoricalSourceHost
+public sealed class WorkbookTransport(IJSRuntime js, WorkbookDiagnostics? diagnostics = null) : IWorkbookTransport, IPilotHost, IPilotPlotHost, IRangeCaptureHost, ICompositeSourceHost, IIndependentSourceHost, IPairedSourceHost, IAgreementSourceHost, IPilotSafetyHost, IWorksheetNameHost, IWorksheetDiscoveryHost, IEnteredCategoricalSourceHost, IScalarPlacementHost
 {
     private IJSObjectReference? module, adapter;
     private readonly object gate = new();
@@ -112,11 +112,20 @@ public sealed class WorkbookTransport(IJSRuntime js, WorkbookDiagnostics? diagno
         => PinAsync(snapshot, null, token);
     public Task<PilotReply?> PinReferenceSourceAsync(SpreadsheetRangeData snapshot, string handle, CancellationToken token)
         => PinAsync(snapshot, handle, token);
-    public async Task<EnteredCategoricalSourceReply?> PinEnteredCategoricalSourceAsync(CancellationToken token)
+    public Task<EnteredCategoricalSourceReply?> PinEnteredCategoricalSourceAsync(CancellationToken token)
+        => PinEnteredPlacementAsync("pinEnteredCategoricalSource", token);
+    public Task<ScalarWorkbookReply?> GetScalarWorkbookContextAsync(CancellationToken token)
+        => InvokeAsync<ScalarWorkbookReply>("scalarWorkbookContext", token);
+    public Task<EnteredCategoricalSourceReply?> PinScalarPlacementAsync(string documentIdentity, CancellationToken token)
+        => PinEnteredPlacementAsync("pinScalarPlacement", token, documentIdentity);
+    private async Task<EnteredCategoricalSourceReply?> PinEnteredPlacementAsync(string operation, CancellationToken token, string? documentIdentity = null)
     {
         activeSourceToken = null;
         var version = ++sourceGeneration;
-        var reply = await InvokeAsync<EnteredCategoricalSourceReply>("pinEnteredCategoricalSource", token, callback ??= DotNetObjectReference.Create(this));
+        var receiver = callback ??= DotNetObjectReference.Create(this);
+        var reply = await (documentIdentity is null
+            ? InvokeAsync<EnteredCategoricalSourceReply>(operation, token, receiver)
+            : InvokeAsync<EnteredCategoricalSourceReply>(operation, token, documentIdentity, receiver));
         if (!disposed && version == sourceGeneration && !token.IsCancellationRequested && reply?.Code == "workbook.ok") activeSourceToken = reply.SourceToken;
         return reply;
     }

@@ -116,7 +116,7 @@ export function validateProductionPlan(plan, intent, plots = []) {
 export function createProductionWriter(scope = globalThis, { timeoutMs = 30000, renderPlot = renderWorksheetPlot } = {}) {
     let disposed = false, busy = false, uncertain = false, epoch = 0, source = null, prepared = null, operation = null;
     let listeners = [], pickingOutput = false;
-    const pairedWorkbookIds = new WeakMap();
+    const workbookIdentities = new WeakMap();
     const ranges = createRangeCapture(scope, {
         begin: async output => { prepared = null; if (output && source) { await observe({ cancelled: false }, source); pickingOutput = true; } },
         end: async (output, expected) => {
@@ -135,6 +135,11 @@ export function createProductionWriter(scope = globalThis, { timeoutMs = 30000, 
         abort: async () => { pickingOutput = false; invalidate(); }
     });
     const document = () => scope.Office?.context?.document;
+    function workbookIdentity(current) {
+        if (!current || typeof current !== "object" || !scope.crypto?.randomUUID) fail("user.document-changed");
+        if (!workbookIdentities.has(current)) workbookIdentities.set(current, token());
+        return workbookIdentities.get(current);
+    }
     const token = () => scope.crypto.randomUUID();
     function invalidate() { pickingOutput = false; epoch++; source = null; prepared = null; if (operation) { operation.cancelled = true; operation.invalidated = true; } }
     function checkpoint(op, pinned = source) {
@@ -190,9 +195,10 @@ export function createProductionWriter(scope = globalThis, { timeoutMs = 30000, 
                 // Own mutations cannot turn an observed completion into a cancellation.
                 if (!operation?.mutation) try { void pinned.callback?.invokeMethodAsync("SourceInvalidated", pinned.token).catch(() => {}); } catch { /* Disposed callback. */ }
             } };
-            const selectionChanged = () => { if (pickingOutput) { prepared = null; return; } changed(); };
+            const selectionChanged = () => { if (pinned.scalarPlacement) return; if (pickingOutput) { prepared = null; return; } changed(); };
             const events = [[sheets.onChanged, changed], [sheets.onSelectionChanged, selectionChanged], [sheets.onNameChanged, changed], [sheets.onDeleted, changed],
-                [sheets.onAdded, changed], [sheets.onActivated, selectionChanged], [sheets.onProtectionChanged, changed], [sheets.onFormatChanged, changed], [context.workbook.onActivated, changed]];
+                [sheets.onAdded, changed], [sheets.onActivated, pinned.scalarPlacement ? changed : selectionChanged],
+                [sheets.onProtectionChanged, changed], [sheets.onFormatChanged, changed], [context.workbook.onActivated, changed]];
             for (const [event, handler] of events) {
                 if (typeof event?.add !== "function") fail("office.unsupported-api");
                 listeners.push(event.add(handler));
@@ -372,14 +378,20 @@ export function createProductionWriter(scope = globalThis, { timeoutMs = 30000, 
             return { code: "workbook.ok", sourceToken: pinned.token, sessionIdentity: pinned.token };
         });
     }
-    // Entered counts have no worksheet input bounds. This lease identifies their placement context.
-    async function pinEnteredCategoricalSource(callback = null) {
+    // Checks document-object continuity without opening an Excel batch or reading a range.
+    async function scalarWorkbookContext() {
+        return guarded(() => ({ code: "workbook.ok", documentIdentity: workbookIdentity(document()) }));
+    }
+    // Entered values have no input bounds. A scalar result binds this placement only when inspecting output.
+    async function pinEnteredPlacement(callback, expectedDocument = null) {
         return guarded(async op => {
+            const current = expectedDocument === null ? null : document();
+            if (expectedDocument !== null && workbookIdentity(current) !== expectedDocument) fail("user.document-changed");
             await ranges.stop(); invalidate(); op.cancelled = false; op.invalidated = false;
             ranges.retire();
             if (scope.Office?.context?.requirements?.isSetSupported("ExcelApi", "1.17") !== true || !scope.crypto?.randomUUID)
                 fail("office.unsupported-api");
-            const pinned = { epoch, document: document(), token: token(), callback };
+            const pinned = { epoch, document: current ?? document(), token: token(), callback, scalarPlacement: expectedDocument !== null };
             if (!pinned.document) fail("user.document-changed");
             source = pinned;
             try {
@@ -459,9 +471,8 @@ export function createProductionWriter(scope = globalThis, { timeoutMs = 30000, 
             try {
                 await watch(op, pinned);
                 const snapshots = await observePaired(op, pinned, true);
-                if (!pairedWorkbookIds.has(pinned.document)) pairedWorkbookIds.set(pinned.document, token());
                 return { code: "workbook.ok", sourceToken: pinned.token, sessionIdentity: pinned.token,
-                    workbookIdentity: pairedWorkbookIds.get(pinned.document), parts: snapshots };
+                    workbookIdentity: workbookIdentity(pinned.document), parts: snapshots };
             } catch (error) {
                 invalidate();
                 await detach();
@@ -718,7 +729,11 @@ export function createProductionWriter(scope = globalThis, { timeoutMs = 30000, 
         }, true);
     }
     async function dispose() { disposed = true; invalidate(); await ranges.dispose(); await detach(); }
-    return Object.freeze({ pinSource, pinEnteredCategoricalSource, pinSources, pinIndependentSources: (sources, callback) => pinSources(sources, callback, true),
+    return Object.freeze({ pinSource,
+        pinEnteredCategoricalSource: callback => pinEnteredPlacement(callback),
+        scalarWorkbookContext,
+        pinScalarPlacement: (expectedDocument, callback) => pinEnteredPlacement(callback, expectedDocument),
+        pinSources, pinIndependentSources: (sources, callback) => pinSources(sources, callback, true),
         readPairedSources: (sources, callback = null) => readPhysicalSources(sources, callback, "pair"),
         readAgreementSources: (sources, paired, callback = null) => readPhysicalSources(sources, callback, paired === true ? "agreement-pairs" : "icc"),
         checkSource, resolveNewWorksheetName, prepareOutput, execute,

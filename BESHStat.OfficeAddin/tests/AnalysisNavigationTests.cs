@@ -22,7 +22,8 @@ public sealed class AnalysisNavigationTests
         var catalog = new AnalysisNavigationCatalog();
         CollectionAssert.AreEquivalent(new[] { AnalysisIds.OneWayAnova, AnalysisIds.KruskalWallis, AnalysisIds.DescriptiveStatistics, AnalysisIds.UnpairedTTest, AnalysisIds.MannWhitney, AnalysisIds.NormalityTests, AnalysisIds.UnivariateOutliers, AnalysisIds.HomogeneityOfVariance, AnalysisIds.Symmetry, AnalysisIds.PairedTTest, AnalysisIds.SpearmanRankCorrelation, AnalysisIds.WilcoxonSignedRank, AnalysisIds.RepeatedMeasuresAnova, AnalysisIds.Friedman,
             AnalysisIds.TwoByTwoTable, AnalysisIds.Proportions, AnalysisIds.RxCTable, AnalysisIds.MantelHaenszel,
-            AnalysisIds.PassingBablok, AnalysisIds.Icc }, catalog.All.Select(d => d.Id).ToArray());
+            AnalysisIds.PassingBablok, AnalysisIds.Icc, AnalysisIds.SampleSizePairedTTest, AnalysisIds.SampleSizeUnpairedTTest,
+            AnalysisIds.SampleSizeSingleProportion, AnalysisIds.SampleSizeIndependentProportions }, catalog.All.Select(d => d.Id).ToArray());
         foreach (var actual in catalog.All)
         {
             var expected = AnalysisCatalog.GetById(actual.Id);
@@ -95,6 +96,10 @@ public sealed class AnalysisNavigationTests
     [DataRow(AnalysisIds.Friedman, typeof(FriedmanEditor), typeof(FriedmanOptionDraft))]
     [DataRow(AnalysisIds.PassingBablok, typeof(PassingBablokEditor), typeof(PassingBablokOptionDraft))]
     [DataRow(AnalysisIds.Icc, typeof(IccEditor), typeof(IccOptionDraft))]
+    [DataRow(AnalysisIds.SampleSizePairedTTest, typeof(SampleSizeEditor), typeof(SampleSizeOptionDraft))]
+    [DataRow(AnalysisIds.SampleSizeUnpairedTTest, typeof(SampleSizeEditor), typeof(SampleSizeOptionDraft))]
+    [DataRow(AnalysisIds.SampleSizeSingleProportion, typeof(SampleSizeEditor), typeof(SampleSizeOptionDraft))]
+    [DataRow(AnalysisIds.SampleSizeIndependentProportions, typeof(SampleSizeEditor), typeof(SampleSizeOptionDraft))]
     public void ValidatedSchemaSelectsTypedEditor(string id, Type component, Type draft)
     {
         using var state = State();
@@ -273,7 +278,8 @@ public sealed class AnalysisNavigationTests
         }
         CollectionAssert.AreEquivalent(new[] { AnalysisIds.OneWayAnova, AnalysisIds.KruskalWallis, AnalysisIds.DescriptiveStatistics, AnalysisIds.UnpairedTTest, AnalysisIds.MannWhitney, AnalysisIds.NormalityTests, AnalysisIds.UnivariateOutliers, AnalysisIds.HomogeneityOfVariance, AnalysisIds.Symmetry, AnalysisIds.PairedTTest, AnalysisIds.SpearmanRankCorrelation, AnalysisIds.WilcoxonSignedRank, AnalysisIds.RepeatedMeasuresAnova, AnalysisIds.Friedman,
             AnalysisIds.TwoByTwoTable, AnalysisIds.Proportions, AnalysisIds.RxCTable, AnalysisIds.MantelHaenszel,
-            AnalysisIds.PassingBablok, AnalysisIds.Icc },
+            AnalysisIds.PassingBablok, AnalysisIds.Icc, AnalysisIds.SampleSizePairedTTest, AnalysisIds.SampleSizeUnpairedTTest,
+            AnalysisIds.SampleSizeSingleProportion, AnalysisIds.SampleSizeIndependentProportions },
             menu.Groups.SelectMany(g => g.Methods).Where(m => m.CanEdit).Select(m => m.AnalysisId).ToArray());
         var reversed = new AnalysisNavigationMenu(catalog, new(), GeneratedMethodMetadata.All.Reverse());
         CollectionAssert.AreEqual(menu.Groups.SelectMany(g => g.Methods).Select(m => m.Key).ToArray(),

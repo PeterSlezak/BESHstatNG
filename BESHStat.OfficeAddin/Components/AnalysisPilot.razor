@@ -8,7 +8,23 @@
 @if (state is { } s)
 {
     <div class="analysis-pilot" aria-busy="@s.Busy.ToString().ToLowerInvariant()">
-        <RangePicker State="s" HostAvailable="HostAvailable" />
+        @if (s.IsScalarInput)
+        {
+            <button id="sizing-validate" type="button" disabled="@(!HostAvailable || s.Busy)" @onclick="s.ValidateAsync">@Text["SizingValidate"]</button>
+            @if (s.ScalarIssues.Count > 0)
+            {
+                <ul id="sizing-validation-issues" role="alert" class="option-error">
+                    @foreach (var issue in s.ScalarIssues)
+                    {
+                        <li>@SizingFieldLabel(issue.FieldPath) — @(issue.Code == "planning.scalar-entry" ? Text[issue.Message] : issue.Message)</li>
+                    }
+                </ul>
+            }
+        }
+        else
+        {
+            <RangePicker State="s" HostAvailable="HostAvailable" />
+        }
         @foreach (var notice in s.InputNotices)
         {
             <p role="@(notice.Populated > 0 ? "alert" : "status")" class="@(notice.Populated > 0 ? "option-error" : "option-hint")">@notice.Message</p>
@@ -17,14 +33,14 @@
         {
             <div role="status" aria-label="@Text["Progress"]">
                 <progress aria-label="@Text["Progress"]"></progress>
-                @Text[s.NativeWriteSubmitted ? "Writing" : s.Stage switch { BESHStatNG.Excel.Common.ExecutionStage.Analysis => "Calculating", BESHStatNG.Excel.Common.ExecutionStage.Output => "Inspecting", BESHStatNG.Excel.Common.ExecutionStage.Confirmation => "Confirming", _ => "Acquiring" }]
+                @Text[s.NativeWriteSubmitted ? "Writing" : s.Stage switch { BESHStatNG.Excel.Common.ExecutionStage.Analysis => "Calculating", BESHStatNG.Excel.Common.ExecutionStage.Output => "Inspecting", BESHStatNG.Excel.Common.ExecutionStage.Confirmation => "Confirming", _ => s.IsScalarInput ? "SizingValidating" : "Acquiring" }]
             </div>
         }
         else if (s.Code is not ("input.not-acquired" or "output.occupancy-occupied" or "output.confirmation-required"))
         {
             <p @ref="operationMessage" id="operation-message" tabindex="-1"
-               aria-label="@(s.ShowPreview && s.Preview?.Valid != true ? Text["InputValidationIssues"] : null)"
-               role="@(s.RequiresRecovery || s.Fault?.Severity is BESHStatNG.Excel.Common.UserFaultSeverity.Error or BESHStatNG.Excel.Common.UserFaultSeverity.Warning || s.Code is not ("workbook.ok" or "analysis.completed" or "output.completed" or "user.cancelled" or "output.cancelled") ? "alert" : "status")">@Text.ActionMessage(s.RequiresRecovery ? "output.mutation-uncertain" : s.Code, s.CategoricalInputRequiresRevalidation)</p>
+               aria-label="@(HasValidationIssues(s) ? Text["InputValidationIssues"] : null)"
+               role="@(s.RequiresRecovery || s.Fault?.Severity is BESHStatNG.Excel.Common.UserFaultSeverity.Error or BESHStatNG.Excel.Common.UserFaultSeverity.Warning || s.Code is not ("workbook.ok" or "analysis.completed" or "output.completed" or "user.cancelled" or "output.cancelled") ? "alert" : "status")">@(s.IsScalarInput && !s.RequiresRecovery && s.Code is ("input.preview-stale" or "user.document-changed") ? Text["SizingStale"] : Text.ActionMessage(s.RequiresRecovery ? "output.mutation-uncertain" : s.Code, s.CategoricalInputRequiresRevalidation))</p>
         }
         @if (!s.Busy && s.UnexpectedCellWarningCount > 0)
         {
@@ -42,18 +58,21 @@
             @if (!s.RequiresExplicitInspection && (s.ShowPreview || s.UnexpectedCellWarningCount > 0))
             { <ValidationPreview Preview="s.Preview" Interpretation="@s.Interpretation" /> }
         </details>
-        @if (s.RequiresExplicitInspection && s.ShowPreview)
+        @if (s.RequiresExplicitInspection && s.ShowPreview && !s.IsScalarInput)
         { <ValidationPreview Preview="s.Preview" Interpretation="@s.Interpretation" /> }
-        <p id="run-guidance">@Text[s.RequiresExplicitInspection ? "BlockedRunHint" : "RunHint"]</p>
-        <button type="button" disabled="@(!HostAvailable || !s.CanRun)" @onclick="s.RunAsync" aria-describedby="run-guidance">Run analysis</button>
+        <p id="run-guidance">@Text[s.IsScalarInput ? "SizingRunHint" : s.RequiresExplicitInspection ? "BlockedRunHint" : "RunHint"]</p>
+        <button type="button" disabled="@(!HostAvailable || !s.CanRun)" @onclick="s.RunAsync" aria-describedby="run-guidance">@(s.IsScalarInput ? Text["SizingRun"] : "Run analysis")</button>
         <button type="button" disabled="@(!s.Busy)" @onclick="s.Cancel" aria-describedby="cancel-hint">Cancel operation</button>
         <span id="cancel-hint" hidden>@Text["CancelHint"]</span>
         @if (s.PreparedDocument is not null)
         {
             <h4>Read-only result preview</h4>
-            <ul>@foreach (var t in s.Tables.Take(64)) { <li>@t.Id: @t.Rows rows × @t.Columns columns</li> }</ul>
-            <dl>@foreach (var metric in s.Metrics.Take(12)) { <dt>@metric.Name</dt><dd>@metric.Value.ToString("G10", System.Globalization.CultureInfo.InvariantCulture)</dd> }</dl>
-            @foreach (var table in s.ValueTables) { <PreparedTablePreview Table="table" /> }
+            @if (!s.IsScalarInput)
+            {
+                <ul>@foreach (var t in s.Tables.Take(64)) { <li>@t.Id: @t.Rows rows × @t.Columns columns</li> }</ul>
+                <dl>@foreach (var metric in s.Metrics.Take(12)) { <dt>@metric.Name</dt><dd>@metric.Value.ToString("G10", System.Globalization.CultureInfo.InvariantCulture)</dd> }</dl>
+            }
+            @foreach (var table in s.ValueTables) { <PreparedTablePreview Table="table" Caption="@(s.IsScalarInput ? Text["SizingResultTable"] : null)" /> }
             @foreach (var issueCode in s.WarningCodes.Take(20)) { <p>Warning: <code>@issueCode</code></p> }
             @foreach (var issueCode in s.FaultCodes.Take(20)) { <p role="alert">Fault: <code>@issueCode</code></p> }
             @if (s.Plots.Count > 0 && !s.RequiresExplicitInspection) { <p>@Text["PlotDataOnly"]</p> }
@@ -135,6 +154,14 @@
     private ElementReference operationMessage;
     private InputPreview? focusedPreview;
     private string? focusedCode;
+    private static bool HasValidationIssues(AnalysisPilotState state) => state.IsScalarInput
+        ? state.ScalarIssues.Count > 0 : state.ShowPreview && state.Preview?.Valid != true;
+    private string SizingFieldLabel(string path) => path switch {
+        "alpha" => Text["SizingAlpha"],
+        "beta" => Text["SizingBeta"],
+        _ when Draft is SampleSizeOptionDraft sizing && path.StartsWith("inputs.", StringComparison.Ordinal) => Text[sizing.FieldLabel(path[7..])],
+        _ => Text["SizingParameters"]
+    };
     protected override void OnInitialized() { state = new(Descriptor, Draft, Workbook, Host, preferenceSession: Preferences, diagnostics: Diagnostics); state.Changed += Refresh; Text.Changed += Refresh; readiness = ReadinessGeneration; previousHostAvailable = HostAvailable; }
     protected override void OnParametersSet()
     {
@@ -144,8 +171,8 @@
     }
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (state is not { Busy: false, ShowPreview: true } s || s.Preview is { Valid: true } ||
-            (ReferenceEquals(focusedPreview, s.Preview) && focusedCode == s.Code)) return;
+        if (state is not { Busy: false, ShowPreview: true } s || !HasValidationIssues(s) ||
+            (!s.IsScalarInput && ReferenceEquals(focusedPreview, s.Preview) && focusedCode == s.Code)) return;
         focusedPreview = s.Preview;
         focusedCode = s.Code;
         try { await operationMessage.FocusAsync(); } catch (InvalidOperationException) { }

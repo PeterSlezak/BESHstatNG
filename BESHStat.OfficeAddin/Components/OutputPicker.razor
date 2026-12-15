@@ -7,7 +7,13 @@
         <option value="0">Existing worksheet</option><option value="1">New worksheet</option>
         <option value="2" disabled>New workbook — unavailable</option>
     </select>
-    @if (State.Destination == SpreadsheetOutputDestination.CurrentWorksheet)
+    @if (State.Destination == SpreadsheetOutputDestination.CurrentWorksheet && State.IsScalarInput)
+    {
+        <label for="output-start">@Text["SizingOutputCell"]</label>
+        <input id="output-start" value="@State.StartCell" @oninput="e => Change(State.Destination, e.Value as string ?? string.Empty, State.NewSheetName)" />
+        <p class="option-hint">@Text["SizingOutputHint"]</p>
+    }
+    else if (State.Destination == SpreadsheetOutputDestination.CurrentWorksheet)
     {
         <RangeReferencePicker State="State.OutputReference" Id="output-start" Label="Output start cell (worksheet-qualified A1)" PickLabel="Pick output cell" SingleCell="true" HostAvailable="HostAvailable" />
         <p>The input worksheet is the default. Pick output cell explicitly permits selection movement and rechecks the unchanged source at Finish; ordinary selection changes invalidate the input. Capturing a rectangle is rejected.</p>

@@ -5,8 +5,8 @@
     var model = Table.Model;
 }
 <div class="prepared-table-preview">
-    <table aria-label="@Text["DescriptiveRawPreview"]" data-prepared-table="@Table.Id">
-        <caption>@Text["DescriptiveRawPreview"]</caption>
+    <table aria-label="@(Caption ?? Text["DescriptiveRawPreview"])" data-prepared-table="@Table.Id">
+        <caption>@(Caption ?? Text["DescriptiveRawPreview"])</caption>
         <tbody>
             @for (var row = 0; row < Math.Min(model.RowCount, 32); row++)
             {
@@ -25,6 +25,7 @@
 </div>
 @code {
     [Parameter, EditorRequired] public OutputTableArtifact Table { get; set; } = default!;
+    [Parameter] public string? Caption { get; set; }
     private static string Display(object? value) => value switch {
         null => "", double number => number.ToString("G17", CultureInfo.InvariantCulture),
         float number => number.ToString("G9", CultureInfo.InvariantCulture),

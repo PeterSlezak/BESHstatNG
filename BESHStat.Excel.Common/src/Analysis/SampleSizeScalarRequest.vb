@@ -45,6 +45,8 @@ End Class
 
 ''' <summary>Validated immutable range-free scalar intent. Worksheet admission preferences do not apply.</summary>
 Public NotInheritable Class SampleSizeScalarRequest
+    Inherits SpreadsheetAnalysisInput
+
     Private Sub New(schema As SampleSizeScalarSchema, values As IEnumerable(Of SampleSizeScalarValue), alpha As Double,
                     alphaDefaulted As Boolean, beta As Double?, betaDefaulted As Boolean, effectiveDefaultAlpha As Double?)
         Me.Schema = schema

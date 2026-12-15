@@ -371,10 +371,13 @@ Namespace SampleSizeCalc
                                                              alphaOneSided As Double,
                                                              beta As Double) As UnpairedTTestSampleSizeResult
 
+            ValidateFinite(expectedDifference, NameOf(expectedDifference))
+            ValidateFinite(nonInferiorityMargin, NameOf(nonInferiorityMargin))
             Dim distanceToMargin As Double = expectedDifference - nonInferiorityMargin
             If distanceToMargin <= 0.0 Then
                 Throw New ArgumentOutOfRangeException(NameOf(expectedDifference), "Expected difference must lie on the favorable side of the non-inferiority margin.")
             End If
+            If Not IsFinite(distanceToMargin) Then Throw New OverflowException("The difference from the non-inferiority margin exceeds the numeric range.")
 
             Return SampleSizeCalculator.CalculateUnpairedTTest(distanceToMargin,
                                                                sd,
@@ -401,6 +404,9 @@ Namespace SampleSizeCalc
                                                           alphaOneSided As Double,
                                                           beta As Double) As EquivalenceUnpairedTTestSampleSizeResult
 
+            ValidateFinite(expectedDifference, NameOf(expectedDifference))
+            ValidateFinite(lowerMargin, NameOf(lowerMargin))
+            ValidateFinite(upperMargin, NameOf(upperMargin))
             If lowerMargin >= upperMargin Then
                 Throw New ArgumentOutOfRangeException(NameOf(lowerMargin), "Lower equivalence margin must be less than upper equivalence margin.")
             End If
@@ -417,6 +423,7 @@ Namespace SampleSizeCalc
                                                      beta)
 
             Dim upperDistanceToMargin As Double = upperMargin - expectedDifference
+            If Not IsFinite(upperDistanceToMargin) Then Throw New OverflowException("The difference from the upper equivalence margin exceeds the numeric range.")
             Dim upperResult As UnpairedTTestSampleSizeResult =
                 SampleSizeCalculator.CalculateUnpairedTTest(upperDistanceToMargin,
                                                            sd,
@@ -674,27 +681,11 @@ Namespace SampleSizeCalc
         ''' <remarks>
         ''' The calculation starts from a normal-approximation estimate and then iteratively
         ''' refines the required sample size using the t distribution.
-        ''' The caller is expected to supply valid, non-degenerate inputs.
+        ''' The first estimable count that meets the strict t criterion is returned.
         ''' </remarks>
         Public Function CalculatePairedTTest(diff As Double, sd As Double, alpha As Double, beta As Double) As PairedTTestSampleSizeResult
-            Dim crit As Double
-
-            Dim nEst As Double = (sd * (Global.BESHStatNG.Core.distributions.NormSInv(1.0 - alpha / 2.0) + Global.BESHStatNG.Core.distributions.NormSInv(1.0 - beta)) / diff) ^ 2
-            nEst = StatFunc.RoundUp(nEst, 0)
-
-            Dim n As Integer = Convert.ToInt32(Math.Floor(nEst))
-
-            If n > 1 Then
-                For i = 0 To 1000
-                    crit = (Global.BESHStatNG.Core.distributions.T_Inv(alpha / 2, n - 1) + Global.BESHStatNG.Core.distributions.T_Inv(beta, n - 1)) ^ 2 / (diff / sd) ^ 2
-                    If n > crit Then Exit For
-                    n += 1
-                Next
-            End If
-
-            Dim result As New PairedTTestSampleSizeResult
-            result.NumberOfPairs = n
-            Return result
+            Dim count = TSampleSizeSearch.FirstPairedCount(diff, sd, alpha, beta)
+            Return New PairedTTestSampleSizeResult With {.NumberOfPairs = count}
         End Function
 
         ''' <summary>
@@ -725,25 +716,11 @@ Namespace SampleSizeCalc
         ''' The number of controls is derived from the final experimental count and <paramref name="kappa"/>.
         ''' </remarks>
         Public Function CalculateUnpairedTTest(diff As Double, sd As Double, kappa As Double, alpha As Double, beta As Double) As UnpairedTTestSampleSizeResult
-            Dim crit As Double
-
-            Dim nEst As Double = (1.0 + 1.0 / kappa) * (sd * (Global.BESHStatNG.Core.distributions.NormSInv(1.0 - alpha / 2.0) + Global.BESHStatNG.Core.distributions.NormSInv(1.0 - beta)) / diff) ^ 2
-            nEst = StatFunc.RoundUp(nEst, 0)
-
-            Dim nExperimental As Integer = Convert.ToInt32(Math.Floor(nEst))
-
-            If nExperimental > 1 Then
-                For i = 0 To 1000
-                    crit = (1 + 1 / kappa) * (Global.BESHStatNG.Core.distributions.T_Inv(alpha / 2, nExperimental * (kappa + 1) - 2) + Global.BESHStatNG.Core.distributions.T_Inv(beta, nExperimental * (kappa + 1) - 2)) ^ 2 / (diff / sd) ^ 2
-                    If nExperimental > crit Then Exit For
-                    nExperimental += 1
-                Next
-            End If
-
-            Dim result As New UnpairedTTestSampleSizeResult
-            result.NumberOfControls = Convert.ToInt32(Math.Floor(nExperimental * kappa))
-            result.NumberOfExperimental = nExperimental
-            Return result
+            Dim experimental = TSampleSizeSearch.FirstExperimentalCount(diff, sd, kappa, alpha, beta)
+            Return New UnpairedTTestSampleSizeResult With {
+                .NumberOfControls = CInt(TSampleSizeSearch.ControlCount(experimental, kappa)),
+                .NumberOfExperimental = experimental
+            }
         End Function
 
         ''' <summary>

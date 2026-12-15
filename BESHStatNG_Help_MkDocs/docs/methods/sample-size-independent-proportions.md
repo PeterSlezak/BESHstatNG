@@ -419,8 +419,14 @@ For equivalence with symmetric bounds \([-\Delta, +\Delta]\), compute both bound
 - [Home](../index.md)
 
 
-## Range-free scalar preparation
+## Office calculator
 
-Control and experimental proportions are distinct named roles. Superiority floors control allocations, while the margin-based owners ceil them. For control 0.5, experimental 0.4 and kappa 0.65, the existing uncorrected counts are 319 controls and 491 experimental subjects, with corrected counts 336 and 517. Upper equivalence transforms the component by swapping groups and taking the reciprocal ratio, then maps the counts back. The reported corrected planning label does not certify an exact Fisher-power calculation.
+Choose **Superiority**, **Noninferiority** or **Equivalence**. Enter the control and experimental proportions as fractions between zero and one, excluding the endpoints. Enter the positive allocation ratio as control divided by experimental. For example, enter 1.5 to plan for three controls for every two experimental subjects. Enter the margin as a positive fraction on the experimental-minus-control scale. A margin magnitude of 0.10 represents 10 percentage points. Reset restores the defaults for the active mode.
 
-The managed foundation uses the existing numerical owner. Public Office sample-size editors and writing await their method-specific batches. [Shared scalar contracts](../implementation-notes.md#range-free-sample-size-planning).
+The calculator starts with the alpha preference and target power 0.80. Beta equals one minus power. Superiority uses two-sided alpha, and margin modes use one-sided alpha. Equivalence reports separately calculated components and their per-arm maxima. Its power input is the component target. The continuity-corrected row uses the planned difference and allocation in the normal approximation. The calculator does not compute exact Fisher or joint TOST power. [Fleiss, Levin and Paik’s sample-size chapter](https://onlinelibrary.wiley.com/doi/10.1002/0471445428.ch4)
+
+Superiority rounds experimental counts up and control counts down. The margin calculations round both counts up. The upper equivalence component swaps the proportions and uses the reciprocal allocation ratio, then maps the counts back. Each total sums its displayed control and experimental counts. With control 0.50, experimental 0.40, equal allocation, alpha 0.05 and power 0.80, superiority gives **388 per arm** uncorrected and **408 per arm** continuity corrected. With both anticipated rates 0.40 and a margin of 0.10 at the same allocation, alpha and power, the noninferiority and equivalence final estimates are **287 per arm** uncorrected and **307 per arm** continuity corrected.
+
+Select **Validate**, then **Run**, and inspect the results before explicitly consenting to a worksheet write. A worksheet selection is unnecessary.
+
+Download the [worked inputs and counts](../assets/data/sample-size-worked/worked-sizing.csv), the [R script](../assets/data/sample-size-worked/reproduce.R), or the [Python script](../assets/data/sample-size-worked/reproduce.py). Keep the CSV beside the selected script and run it to check the examples.

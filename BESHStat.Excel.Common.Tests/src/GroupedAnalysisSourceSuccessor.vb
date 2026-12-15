@@ -32,7 +32,22 @@ Friend NotInheritable Class GroupedAnalysisSourceSuccessor
         Dim unpaired = UnpairedAnalysisSourceSuccessor.Resolve(relative, descriptive)
         Dim mannWhitney = MannWhitneySourceSuccessor.Resolve(relative, unpaired)
         Dim normality = AppendNormalityEnum(mannWhitney)
-        Return AppendAgreementEnums(AppendCategoricalEnums(AppendBlockedEnums(AppendWilcoxonEnum(AppendSpearmanEnum(AppendPairedTTestEnum(AppendVarianceSymmetryEnums(AppendOutlierEnum(normality))))))))
+        Dim agreement = AppendAgreementEnums(AppendCategoricalEnums(AppendBlockedEnums(AppendWilcoxonEnum(AppendSpearmanEnum(AppendPairedTTestEnum(AppendVarianceSymmetryEnums(AppendOutlierEnum(normality))))))))
+        Return AppendSampleSizeEnums(agreement)
+    End Function
+    Friend Shared Function AppendSampleSizeEnums(predecessor As Byte()) As Byte()
+        Require(predecessor IsNot Nothing AndAlso Hash(predecessor) = "45618b9a39d1763a8754f88eb40872fd74b07841ce94aec183e786303b33f858",
+                "Retain exact agreement analysis predecessor")
+        Const former As String = "        Icc = 20" & vbLf
+        Const boundary As String = former & "    End Enum" & vbLf
+        Dim prior = Encoding.UTF8.GetString(predecessor)
+        Dim position = prior.IndexOf(boundary, StringComparison.Ordinal)
+        Require(position >= 0 AndAlso position = prior.LastIndexOf(boundary, StringComparison.Ordinal), "Exact spreadsheet analysis enum boundary")
+        Dim successor = Encoding.UTF8.GetBytes(prior.Insert(position + former.Length,
+            "        SampleSizePairedTTest = 21" & vbLf & "        SampleSizeUnpairedTTest = 22" & vbLf &
+            "        SampleSizeSingleProportion = 23" & vbLf & "        SampleSizeIndependentProportions = 24" & vbLf))
+        Require(Hash(successor) = "5d1ba8a487da9b2adfcf7fc6ac33600e622b4726806dbaff859e64ee79640d97", "Exact sample size enum-only successor")
+        Return successor
     End Function
     Friend Shared Function AppendAgreementEnums(predecessor As Byte()) As Byte()
         Require(predecessor IsNot Nothing AndAlso Hash(predecessor) = "3d6839f624b3ebc1aa9ea99fbbdfe8048763c9d7bc2bcb5d1a1dbfd977536e19",

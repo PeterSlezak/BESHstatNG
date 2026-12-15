@@ -405,4 +405,44 @@
   <data name="IccThreeSingle" xml:space="preserve"><value>ICC(3,1) — Dvojfaktorový zmiešaný model, konzistentnosť, jednotlivé meranie</value></data>
   <data name="IccThreeAverage" xml:space="preserve"><value>ICC(3,k) — Dvojfaktorový zmiešaný model, konzistentnosť, priemer meraní</value></data>
   <data name="IccRepeatability" xml:space="preserve"><value>Koeficient opakovateľnosti a chyba merania</value></data>
+  <data name="SizingPairedT" xml:space="preserve"><value>Veľkosť vzorky pre párový t-test</value></data>
+  <data name="SizingUnpairedT" xml:space="preserve"><value>Veľkosť vzorky pre nepárový t-test</value></data>
+  <data name="SizingSingleProportion" xml:space="preserve"><value>Veľkosť vzorky pre jeden podiel</value></data>
+  <data name="SizingIndependentProportions" xml:space="preserve"><value>Veľkosť vzorky pre nezávislé podiely</value></data>
+  <data name="SizingHypothesis" xml:space="preserve"><value>Hypotéza plánovania</value></data>
+  <data name="SizingSuperiority" xml:space="preserve"><value>Superiorita</value></data>
+  <data name="SizingNoninferiority" xml:space="preserve"><value>Noninferiorita</value></data>
+  <data name="SizingEquivalence" xml:space="preserve"><value>Ekvivalencia</value></data>
+  <data name="SizingNumberHint" xml:space="preserve"><value>Desatinný oddeľovač je {0}. Nepoužívajte oddeľovač tisícov. Podiely a medze pre rozdiel podielov zadajte ako zlomkové hodnoty.</value></data>
+  <data name="SizingDifference" xml:space="preserve"><value>Očakávaný rozdiel priemerov (experimentálna mínus kontrolná skupina)</value></data>
+  <data name="SizingPairedDifference" xml:space="preserve"><value>Očakávaný párový rozdiel (jednotky merania)</value></data>
+  <data name="SizingPairedSd" xml:space="preserve"><value>Smerodajná odchýlka párových rozdielov (jednotky merania)</value></data>
+  <data name="SizingSharedSd" xml:space="preserve"><value>Spoločná smerodajná odchýlka oboch skupín (jednotky merania)</value></data>
+  <data name="SizingKappa" xml:space="preserve"><value>Alokačný pomer (kontrolná ÷ experimentálna skupina)</value></data>
+  <data name="SizingControlProportion" xml:space="preserve"><value>Plánovaný podiel v kontrolnej skupine (zlomková hodnota)</value></data>
+  <data name="SizingExperimentalProportion" xml:space="preserve"><value>Plánovaný podiel v experimentálnej skupine (zlomková hodnota)</value></data>
+  <data name="SizingPlannedProportion" xml:space="preserve"><value>Plánovaný podiel (zlomková hodnota)</value></data>
+  <data name="SizingNullProportion" xml:space="preserve"><value>Podiel pri nulovej hypotéze (zlomková hodnota)</value></data>
+  <data name="SizingFractionMargin" xml:space="preserve"><value>Absolútna medza na škále rozdielu (zlomková hodnota)</value></data>
+  <data name="SizingMargin" xml:space="preserve"><value>Absolútna medza na škále rozdielu (jednotky merania)</value></data>
+  <data name="SizingAlpha" xml:space="preserve"><value>Alfa</value></data>
+  <data name="SizingOneSidedAlpha" xml:space="preserve"><value>Jednostranná alfa</value></data>
+  <data name="SizingEquivalenceAlpha" xml:space="preserve"><value>Jednostranná alfa pre každý test ekvivalencie</value></data>
+  <data name="SizingTwoSidedAlpha" xml:space="preserve"><value>Obojstranná alfa</value></data>
+  <data name="SizingBeta" xml:space="preserve"><value>Chyba druhého druhu (beta)</value></data>
+  <data name="SizingTargetPower" xml:space="preserve"><value>Cieľová sila {0:P1}</value></data>
+  <data name="SizingGlobalAlpha" xml:space="preserve"><value>Použiť globálnu alfu</value></data>
+  <data name="SizingReset" xml:space="preserve"><value>Obnoviť parametre plánovania</value></data>
+  <data name="SizingRequired" xml:space="preserve"><value>Zadajte hodnotu tohto parametra.</value></data>
+  <data name="SizingFiniteNumber" xml:space="preserve"><value>Zadajte konečné číslo v zobrazenom desatinnom formáte.</value></data>
+  <data name="SizingProbabilityRange" xml:space="preserve"><value>Zadajte hodnotu od 0,001 do 0,999 v zobrazenom desatinnom formáte.</value></data>
+  <data name="SizingValidate" xml:space="preserve"><value>Overiť parametre</value></data>
+  <data name="SizingValidating" xml:space="preserve"><value>Overujú sa parametre plánovania</value></data>
+  <data name="SizingRun" xml:space="preserve"><value>Vypočítať veľkosť vzorky</value></data>
+  <data name="SizingRunHint" xml:space="preserve"><value>Pred výpočtom overte parametre plánovania.</value></data>
+  <data name="SizingStale" xml:space="preserve"><value>Opäť overte aktuálne parametre plánovania.</value></data>
+  <data name="SizingParameters" xml:space="preserve"><value>Parametre plánovania</value></data>
+  <data name="SizingOutputCell" xml:space="preserve"><value>Počiatočná bunka výstupu (A1)</value></data>
+  <data name="SizingOutputHint" xml:space="preserve"><value>Pri bunke bez názvu hárka sa používa aktívny hárok. Ak chcete použiť iný hárok, uveďte jeho názov.</value></data>
+  <data name="SizingResultTable" xml:space="preserve"><value>Tabuľka plánovania veľkosti vzorky</value></data>
 </root>

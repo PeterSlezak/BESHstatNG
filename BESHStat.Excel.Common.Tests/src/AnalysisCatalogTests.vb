@@ -20,12 +20,12 @@ Public Class AnalysisCatalogTests
         Assert.AreEqual("descriptive.statistics", AnalysisIds.DescriptiveStatistics)
         Assert.AreEqual("parametric.paired-t-test", AnalysisIds.PairedTTest)
         CollectionAssert.AreEqual(New String() {AnalysisIds.OneWayAnova, AnalysisIds.KruskalWallis}, AnalysisCatalog.All.Take(2).Select(Function(d) d.Id).ToArray())
-        Assert.AreEqual(20, AnalysisCatalog.All.Count)
-        Assert.AreEqual(20, AnalysisCatalog.All.Select(Function(d) d.Id).Distinct(StringComparer.Ordinal).Count())
-        Assert.AreEqual(20, AnalysisCatalog.All.Select(Function(d) d.LegacyKind.Value).Distinct().Count())
+        Assert.AreEqual(24, AnalysisCatalog.All.Count)
+        Assert.AreEqual(24, AnalysisCatalog.All.Select(Function(d) d.Id).Distinct(StringComparer.Ordinal).Count())
+        Assert.AreEqual(24, AnalysisCatalog.All.Select(Function(d) d.LegacyKind.Value).Distinct().Count())
         AnalysisCatalog.ValidateDescriptors(AnalysisCatalog.All)
         CollectionAssert.AreEqual(
-            New String() {AnalysisIds.OneWayAnova, AnalysisIds.KruskalWallis, AnalysisIds.DescriptiveStatistics, AnalysisIds.UnpairedTTest, AnalysisIds.MannWhitney, AnalysisIds.NormalityTests, AnalysisIds.UnivariateOutliers, AnalysisIds.HomogeneityOfVariance, AnalysisIds.Symmetry, AnalysisIds.PairedTTest, AnalysisIds.SpearmanRankCorrelation, AnalysisIds.WilcoxonSignedRank, AnalysisIds.RepeatedMeasuresAnova, AnalysisIds.Friedman, AnalysisIds.TwoByTwoTable, AnalysisIds.Proportions, AnalysisIds.RxCTable, AnalysisIds.MantelHaenszel, AnalysisIds.PassingBablok, AnalysisIds.Icc},
+            New String() {AnalysisIds.OneWayAnova, AnalysisIds.KruskalWallis, AnalysisIds.DescriptiveStatistics, AnalysisIds.UnpairedTTest, AnalysisIds.MannWhitney, AnalysisIds.NormalityTests, AnalysisIds.UnivariateOutliers, AnalysisIds.HomogeneityOfVariance, AnalysisIds.Symmetry, AnalysisIds.PairedTTest, AnalysisIds.SpearmanRankCorrelation, AnalysisIds.WilcoxonSignedRank, AnalysisIds.RepeatedMeasuresAnova, AnalysisIds.Friedman, AnalysisIds.TwoByTwoTable, AnalysisIds.Proportions, AnalysisIds.RxCTable, AnalysisIds.MantelHaenszel, AnalysisIds.PassingBablok, AnalysisIds.Icc, AnalysisIds.SampleSizePairedTTest, AnalysisIds.SampleSizeUnpairedTTest, AnalysisIds.SampleSizeSingleProportion, AnalysisIds.SampleSizeIndependentProportions},
             AnalysisCatalog.All.Select(Function(d) d.Id).ToArray())
     End Sub
 
@@ -45,6 +45,10 @@ Public Class AnalysisCatalogTests
         Assert.AreEqual(18, CInt(SpreadsheetAnalysisKind.MantelHaenszel))
         Assert.AreEqual(19, CInt(SpreadsheetAnalysisKind.PassingBablok))
         Assert.AreEqual(20, CInt(SpreadsheetAnalysisKind.Icc))
+        Assert.AreEqual(21, CInt(SpreadsheetAnalysisKind.SampleSizePairedTTest))
+        Assert.AreEqual(22, CInt(SpreadsheetAnalysisKind.SampleSizeUnpairedTTest))
+        Assert.AreEqual(23, CInt(SpreadsheetAnalysisKind.SampleSizeSingleProportion))
+        Assert.AreEqual(24, CInt(SpreadsheetAnalysisKind.SampleSizeIndependentProportions))
 
         For Each descriptor As IAnalysisDescriptor In AnalysisCatalog.All
             Assert.IsTrue(descriptor.LegacyKind.HasValue)
@@ -93,7 +97,7 @@ Public Class AnalysisCatalogTests
             Dim categorical = d.Id.StartsWith("contingency.", StringComparison.Ordinal)
             Assert.AreEqual(1, d.ContractVersion)
             Assert.AreEqual(AnalysisAvailability.ImplementedInCommon, d.Availability)
-            Assert.AreEqual(If(blocked OrElse categorical OrElse d.Id.StartsWith("agreement.", StringComparison.Ordinal) OrElse d.Id = AnalysisIds.NormalityTests OrElse d.Id = AnalysisIds.UnivariateOutliers OrElse d.Id = AnalysisIds.HomogeneityOfVariance OrElse d.Id = AnalysisIds.Symmetry OrElse d.Id = AnalysisIds.SpearmanRankCorrelation OrElse d.Id = AnalysisIds.WilcoxonSignedRank,
+            Assert.AreEqual(If(blocked OrElse categorical OrElse d.Id.StartsWith("sample-size.", StringComparison.Ordinal) OrElse d.Id.StartsWith("agreement.", StringComparison.Ordinal) OrElse d.Id = AnalysisIds.NormalityTests OrElse d.Id = AnalysisIds.UnivariateOutliers OrElse d.Id = AnalysisIds.HomogeneityOfVariance OrElse d.Id = AnalysisIds.Symmetry OrElse d.Id = AnalysisIds.SpearmanRankCorrelation OrElse d.Id = AnalysisIds.WilcoxonSignedRank,
                                AnalysisExecutionCost.Moderate, AnalysisExecutionCost.Low), d.EstimatedCost)
             Assert.AreEqual(0, d.RequiredCapabilities.Count, "00.06 will add host-specific requirements")
             If d.Id = AnalysisIds.PairedTTest OrElse d.Id = AnalysisIds.SpearmanRankCorrelation OrElse d.Id = AnalysisIds.WilcoxonSignedRank Then
@@ -106,6 +110,11 @@ Public Class AnalysisCatalogTests
                 CollectionAssert.AreEqual(New Type() {GetType(SpreadsheetRangeData), GetType(BlockedSubjectPreparation)}, d.InputTypes.ToArray())
                 Assert.AreEqual("blocked-subject.wide.v1", d.InputSchemaId)
                 Assert.AreEqual(d.Id & ".options.v1", d.OptionsSchemaId)
+            ElseIf d.Id.StartsWith("sample-size.", StringComparison.Ordinal) Then
+                CollectionAssert.AreEqual(New Type() {GetType(SampleSizeAnalysisInput), GetType(SampleSizeScalarRequest)}, d.InputTypes.ToArray())
+                Assert.AreEqual("sample-size.scalar.v1", d.InputSchemaId)
+                Assert.AreEqual(d.Id & ".options.v1", d.OptionsSchemaId)
+                Assert.AreEqual(GetType(SampleSizeAnalysisOptions), d.OptionsType)
             ElseIf d.Id.StartsWith("agreement.", StringComparison.Ordinal) Then
                 Dim expected = If(d.Id = AnalysisIds.PassingBablok, GetType(PreparedAgreementPairs), GetType(PreparedAgreementIcc))
                 CollectionAssert.AreEqual(New Type() {GetType(SpreadsheetRangeData), expected}, d.InputTypes.ToArray())

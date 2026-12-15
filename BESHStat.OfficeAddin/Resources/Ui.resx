@@ -405,4 +405,44 @@
   <data name="IccThreeSingle" xml:space="preserve"><value>ICC(3,1) — Two-way mixed, consistency, single measurement</value></data>
   <data name="IccThreeAverage" xml:space="preserve"><value>ICC(3,k) — Two-way mixed, consistency, average measurement</value></data>
   <data name="IccRepeatability" xml:space="preserve"><value>Repeatability coefficient and measurement error</value></data>
+  <data name="SizingPairedT" xml:space="preserve"><value>Paired t-test sample size</value></data>
+  <data name="SizingUnpairedT" xml:space="preserve"><value>Unpaired t-test sample size</value></data>
+  <data name="SizingSingleProportion" xml:space="preserve"><value>Single proportion sample size</value></data>
+  <data name="SizingIndependentProportions" xml:space="preserve"><value>Independent proportions sample size</value></data>
+  <data name="SizingHypothesis" xml:space="preserve"><value>Planning hypothesis</value></data>
+  <data name="SizingSuperiority" xml:space="preserve"><value>Superiority</value></data>
+  <data name="SizingNoninferiority" xml:space="preserve"><value>Noninferiority</value></data>
+  <data name="SizingEquivalence" xml:space="preserve"><value>Equivalence</value></data>
+  <data name="SizingNumberHint" xml:space="preserve"><value>Use {0} as the decimal separator and omit grouping. Enter proportions and probability margins as fractions.</value></data>
+  <data name="SizingDifference" xml:space="preserve"><value>Expected mean difference (experimental minus control)</value></data>
+  <data name="SizingPairedDifference" xml:space="preserve"><value>Expected paired difference (measurement units)</value></data>
+  <data name="SizingPairedSd" xml:space="preserve"><value>SD of paired differences (measurement units)</value></data>
+  <data name="SizingSharedSd" xml:space="preserve"><value>Common SD in both arms (measurement units)</value></data>
+  <data name="SizingKappa" xml:space="preserve"><value>Allocation ratio (controls ÷ experimental subjects)</value></data>
+  <data name="SizingControlProportion" xml:space="preserve"><value>Planned control proportion (fraction)</value></data>
+  <data name="SizingExperimentalProportion" xml:space="preserve"><value>Planned experimental proportion (fraction)</value></data>
+  <data name="SizingPlannedProportion" xml:space="preserve"><value>Planned proportion (fraction)</value></data>
+  <data name="SizingNullProportion" xml:space="preserve"><value>Null proportion (fraction)</value></data>
+  <data name="SizingFractionMargin" xml:space="preserve"><value>Absolute margin on the difference scale (fraction)</value></data>
+  <data name="SizingMargin" xml:space="preserve"><value>Absolute margin on the difference scale (measurement units)</value></data>
+  <data name="SizingAlpha" xml:space="preserve"><value>Alpha</value></data>
+  <data name="SizingOneSidedAlpha" xml:space="preserve"><value>One-sided alpha</value></data>
+  <data name="SizingEquivalenceAlpha" xml:space="preserve"><value>One-sided alpha for each equivalence test</value></data>
+  <data name="SizingTwoSidedAlpha" xml:space="preserve"><value>Two-sided alpha</value></data>
+  <data name="SizingBeta" xml:space="preserve"><value>Type II error (beta)</value></data>
+  <data name="SizingTargetPower" xml:space="preserve"><value>Target power {0:P1}</value></data>
+  <data name="SizingGlobalAlpha" xml:space="preserve"><value>Use global alpha</value></data>
+  <data name="SizingReset" xml:space="preserve"><value>Reset planning parameters</value></data>
+  <data name="SizingRequired" xml:space="preserve"><value>Enter a value for this parameter.</value></data>
+  <data name="SizingFiniteNumber" xml:space="preserve"><value>Enter a finite number in the displayed decimal format.</value></data>
+  <data name="SizingProbabilityRange" xml:space="preserve"><value>Enter a value from 0.001 through 0.999 in the displayed decimal format.</value></data>
+  <data name="SizingValidate" xml:space="preserve"><value>Validate parameters</value></data>
+  <data name="SizingValidating" xml:space="preserve"><value>Validating planning parameters</value></data>
+  <data name="SizingRun" xml:space="preserve"><value>Calculate sample size</value></data>
+  <data name="SizingRunHint" xml:space="preserve"><value>Validate the planning parameters before calculating.</value></data>
+  <data name="SizingStale" xml:space="preserve"><value>Validate the current planning parameters again.</value></data>
+  <data name="SizingParameters" xml:space="preserve"><value>Planning parameters</value></data>
+  <data name="SizingOutputCell" xml:space="preserve"><value>Output start cell (A1)</value></data>
+  <data name="SizingOutputHint" xml:space="preserve"><value>Inspection uses the active worksheet for an unqualified cell. Include a worksheet name to target another sheet.</value></data>
+  <data name="SizingResultTable" xml:space="preserve"><value>Sample-size planning table</value></data>
 </root>

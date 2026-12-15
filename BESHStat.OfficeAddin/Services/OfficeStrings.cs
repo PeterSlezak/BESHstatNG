@@ -59,6 +59,10 @@ public sealed class OfficeStrings : IDisposable
         AnalysisIds.WilcoxonSignedRank => this["WilcoxonSignedRankTest"],
         AnalysisIds.RepeatedMeasuresAnova => this["RepeatedMeasuresAnova"],
         AnalysisIds.Friedman => this["FriedmanTest"],
+        AnalysisIds.SampleSizePairedTTest => this["SizingPairedT"],
+        AnalysisIds.SampleSizeUnpairedTTest => this["SizingUnpairedT"],
+        AnalysisIds.SampleSizeSingleProportion => this["SizingSingleProportion"],
+        AnalysisIds.SampleSizeIndependentProportions => this["SizingIndependentProportions"],
         _ => displayName
     };
     public string UnexpectedCellPolicyLabel(UnexpectedNumericCellPolicy policy) => this[policy switch {
