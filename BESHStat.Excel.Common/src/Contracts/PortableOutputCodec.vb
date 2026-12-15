@@ -48,6 +48,7 @@ Partial Public NotInheritable Class PortableOutputCodec
         ValidateWilcoxonOutput(document)
         ValidateBlockedSubjects(document)
         ValidateCategoricalOutput(document)
+        ValidateAgreementOutput(document)
         Dim outliers = SelectPortableOutlierWitness(document)
         Dim budget As New Budget(), artifacts As New List(Of WireArtifact)()
         For Each artifact In document.Artifacts
@@ -145,6 +146,7 @@ Partial Public NotInheritable Class PortableOutputCodec
         ValidateWilcoxonOutput(document)
         ValidateBlockedSubjects(document)
         ValidateCategoricalOutput(document)
+        ValidateAgreementOutput(document)
         Return document
         Catch ex As ArgumentException
             Throw New FormatException("Invalid portable output document.", ex)
@@ -174,6 +176,97 @@ Partial Public NotInheritable Class PortableOutputCodec
         Next
     End Sub
 
+    Private Shared Sub ValidateAgreementOutput(document As OutputDocument)
+        Const prefix As String = "table-agreement."
+        Dim tables = document.Artifacts.OfType(Of OutputTableArtifact)().ToArray()
+        Dim agreement = tables.Where(Function(table) table.Id.StartsWith(prefix, StringComparison.Ordinal)).ToArray()
+        Dim plots = document.Artifacts.OfType(Of OutputPlotArtifact)().
+            Where(Function(plot) plot.ReferenceKey = "passing-bablok-fit" OrElse
+                (plot.Data IsNot Nothing AndAlso plot.Data.Kind = "agreement-scatter")).ToArray()
+        If agreement.Length = 0 AndAlso plots.Length = 0 Then Return
+        If agreement.Length = 0 OrElse agreement.Length <> tables.Length Then Throw Invalid("Agreement output requires one typed table family.")
+        Dim method = {AnalysisIds.PassingBablok, AnalysisIds.Icc}.
+            FirstOrDefault(Function(id) agreement(0).Id = "table-" & id & "-0")
+        If method Is Nothing OrElse Not agreement.Select(Function(table) table.Id).
+            SequenceEqual(Enumerable.Range(0, agreement.Length).Select(Function(i) "table-" & method & "-" & i.ToString(CultureInfo.InvariantCulture))) Then
+            Throw Invalid("Invalid agreement method table identity.")
+        End If
+        For Each table In agreement
+            If table.Model.PvalueColumns.Count <> 0 OrElse table.Model.PvalueCells.Count <> 0 Then Throw Invalid("Agreement estimates and intervals are not p-values.")
+            For Each value As Object In table.Model.Values
+                If (TypeOf value Is Double OrElse TypeOf value Is Single) AndAlso
+                    (Double.IsNaN(CDbl(value)) OrElse Double.IsInfinity(CDbl(value))) Then
+                    Throw Invalid("Agreement output requires finite measurements and interval limits.")
+                End If
+            Next
+        Next
+        If plots.Length > 1 OrElse (plots.Length = 1 AndAlso (method <> AnalysisIds.PassingBablok OrElse
+            plots(0).Data Is Nothing OrElse plots(0).Data.Kind <> "agreement-scatter")) OrElse
+            document.Artifacts.OfType(Of OutputPlotArtifact)().Count() <> plots.Length Then
+            Throw Invalid("Plot does not belong to this agreement method.")
+        End If
+        If method = AnalysisIds.PassingBablok Then
+            If agreement.Length < 2 OrElse agreement.Length > 3 Then Throw Invalid("Missing Passing-Bablok coefficient table.")
+            Dim coefficients = agreement(1).Model.Values
+            If coefficients.GetLength(0) <> If(agreement.Length = 3, 5, 4) OrElse coefficients.GetLength(1) <> 6 OrElse
+                Not Object.Equals(coefficients(2, 0), "Slope") OrElse Not Object.Equals(coefficients(3, 0), "Intercept") Then
+                Throw Invalid("Invalid Passing-Bablok coefficient rows.")
+            End If
+            ValidateAgreementInterval(coefficients, 2, 5, allowUnbounded:=True)
+            ValidateAgreementInterval(coefficients, 3, 5, allowUnbounded:=True)
+            If plots.Length = 1 AndAlso plots(0).Data.Available Then
+                Dim information = agreement(0).Model.Values
+                Dim spec = plots(0).Data.ScatterGeometry
+                If information.GetLength(0) <> 4 OrElse information.GetLength(1) <> 2 OrElse
+                    Not Object.Equals(information(1, 1), spec.YAxisTitle) OrElse Not Object.Equals(information(2, 1), spec.XAxisTitle) OrElse
+                    Not Object.Equals(information(3, 1), spec.Series(0).XValues.Length) OrElse
+                    Not TypeOf coefficients(2, 1) Is Double OrElse Not TypeOf coefficients(3, 1) Is Double Then
+                    Throw Invalid("Passing-Bablok plot contradicts the stored fit or observation roles.")
+                End If
+                Dim fitted = spec.Series(1), x = fitted.XValues
+                Dim expected = ChartReferenceSeries.Affine(x(0), x(1), CDbl(coefficients(3, 1)), CDbl(coefficients(2, 1)))
+                If x(0) <> spec.Series(0).XValues.Min() OrElse x(1) <> spec.Series(0).XValues.Max() OrElse
+                    Not fitted.YValues.SequenceEqual(expected.YValues) Then Throw Invalid("Passing-Bablok lines contradict the stored fit.")
+            End If
+        Else
+            If agreement.Length <> 1 Then Throw Invalid("Invalid ICC table family.")
+            Dim values = agreement(0).Model.Values
+            If values.GetLength(1) <> 5 OrElse (values.GetLength(0) <> 2 AndAlso values.GetLength(0) <> 4) OrElse
+                Not Object.Equals(values(0, 0), "Intraclass correlation coefficient") OrElse
+                Not TypeOf values(1, 0) Is String OrElse Not DirectCast(values(1, 0), String).StartsWith("ICC(", StringComparison.Ordinal) Then
+                Throw Invalid("Invalid ICC coefficient rows.")
+            End If
+            ValidateAgreementInterval(values, 1, 4)
+            If values.GetLength(0) = 4 Then
+                If Not Object.Equals(values(2, 0), "Repeatability coefficient") OrElse
+                    Not Object.Equals(values(3, 0), "SEM (standard error of measurement)") OrElse
+                    values(3, 2) IsNot Nothing OrElse values(3, 3) IsNot Nothing Then Throw Invalid("Invalid ICC supplement rows.")
+                ValidateAgreementInterval(values, 2, 4)
+            End If
+        End If
+    End Sub
+
+    Private Shared Sub ValidateAgreementInterval(values As Object(,), row As Integer, status As Integer,
+                                                 Optional allowUnbounded As Boolean = False)
+        Dim point = values(row, 1), lower = values(row, 2), upper = values(row, 3), reason = TryCast(values(row, status), String)
+        If point IsNot Nothing AndAlso Not TypeOf point Is Double Then Throw Invalid("Invalid agreement estimate type.")
+        Dim unboundedAbove = reason = PassingBablokApplicationService.UpperUnboundedStatus
+        Dim unboundedBelow = reason = PassingBablokApplicationService.LowerUnboundedStatus
+        If unboundedAbove OrElse unboundedBelow Then
+            If Not allowUnbounded OrElse Not TypeOf point Is Double OrElse
+                Not ((unboundedAbove AndAlso TypeOf lower Is Double AndAlso upper Is Nothing) OrElse
+                     (unboundedBelow AndAlso lower Is Nothing AndAlso TypeOf upper Is Double)) Then
+                Throw Invalid("Invalid agreement confidence limits.")
+            End If
+            Return
+        End If
+        If lower Is Nothing AndAlso upper Is Nothing Then
+            If String.IsNullOrWhiteSpace(reason) Then Throw Invalid("Missing reason for an unavailable agreement interval.")
+        ElseIf Not TypeOf point Is Double OrElse Not TypeOf lower Is Double OrElse Not TypeOf upper Is Double OrElse CDbl(lower) > CDbl(upper) Then
+            Throw Invalid("Invalid agreement confidence limits.")
+        End If
+    End Sub
+
     'These checks compare stored representation only. They neither fit a model nor
     'recompute an interval, decision, box statistic or axis scaling policy.
     Private Shared Sub ValidateSupplementaryPlotData(id As String, kind As String, payload As String, geometry As String,
@@ -196,6 +289,24 @@ Partial Public NotInheritable Class PortableOutputCodec
                 If geometry <> "" OrElse represented <> available OrElse diagnostic <> expectedDiagnostic Then Throw Invalid("Invalid box geometry state.")
             Case "comparison"
                 ValidateComparisonCorrespondence(ReadMcp(payload), ReadPlot(geometry), available)
+            Case "agreement-scatter"
+                Dim plot = ReadPlot(payload)
+                If plot.Key <> "passing-bablok-fit" OrElse id <> "plot-passing-bablok-fit" OrElse referenceKey <> plot.Key OrElse
+                    geometry <> "" OrElse plot.Available <> available OrElse plot.Diagnostic <> diagnostic OrElse sources.Any() Then
+                    Throw Invalid("Inconsistent Passing-Bablok plot identity or availability.")
+                End If
+                If available Then
+                    If plot.Logarithmic OrElse plot.Series.Count <> 3 Then Throw Invalid("Invalid Passing-Bablok axes or series.")
+                    Dim observations = plot.Series(0), fitted = plot.Series(1), identity = plot.Series(2)
+                    If Not observations.Markers OrElse observations.Connect OrElse observations.Labels.Length <> observations.XValues.Length OrElse
+                        observations.Labels.Distinct(StringComparer.Ordinal).Count() <> observations.Labels.Length OrElse
+                        observations.Labels.Any(Function(label) String.IsNullOrWhiteSpace(label)) OrElse
+                        fitted.Markers OrElse Not fitted.Connect OrElse fitted.XValues.Length <> 2 OrElse
+                        identity.Markers OrElse Not identity.Connect OrElse Not identity.Dashed OrElse identity.XValues.Length <> 2 OrElse
+                        Not fitted.XValues.SequenceEqual(identity.XValues) OrElse Not identity.XValues.SequenceEqual(identity.YValues) Then
+                        Throw Invalid("Invalid Passing-Bablok observation, fit or identity series.")
+                    End If
+                End If
             Case "categorical-scatter"
                 Dim plot = ReadPlot(payload)
                 Dim ratio = plot.Key = "odds-ratio" OrElse plot.Key = "risk-ratio"

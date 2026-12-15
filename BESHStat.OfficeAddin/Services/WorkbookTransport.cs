@@ -8,7 +8,7 @@ public sealed class WorkbookTransportException(string code) : Exception(code)
     public string Code { get; } = code;
 }
 
-public sealed class WorkbookTransport(IJSRuntime js, WorkbookDiagnostics? diagnostics = null) : IWorkbookTransport, IPilotHost, IPilotPlotHost, IRangeCaptureHost, ICompositeSourceHost, IIndependentSourceHost, IPairedSourceHost, IPilotSafetyHost, IWorksheetNameHost, IWorksheetDiscoveryHost, IEnteredCategoricalSourceHost
+public sealed class WorkbookTransport(IJSRuntime js, WorkbookDiagnostics? diagnostics = null) : IWorkbookTransport, IPilotHost, IPilotPlotHost, IRangeCaptureHost, ICompositeSourceHost, IIndependentSourceHost, IPairedSourceHost, IAgreementSourceHost, IPilotSafetyHost, IWorksheetNameHost, IWorksheetDiscoveryHost, IEnteredCategoricalSourceHost
 {
     private IJSObjectReference? module, adapter;
     private readonly object gate = new();
@@ -136,11 +136,21 @@ public sealed class WorkbookTransport(IJSRuntime js, WorkbookDiagnostics? diagno
         if (!disposed && version == sourceGeneration && !token.IsCancellationRequested && reply?.Code == "workbook.ok") activeSourceToken = reply.SourceToken;
         return reply;
     }
-    public async Task<PairedSourceReply?> ReadPairedSourcesAsync(IReadOnlyList<PairedSourceReference> sources, CancellationToken token)
+    public Task<PairedSourceReply?> ReadPairedSourcesAsync(IReadOnlyList<PairedSourceReference> sources, CancellationToken token) =>
+        ReadPhysicalSourcesAsync("readPairedSources", sources, token);
+
+    public Task<PairedSourceReply?> ReadAgreementSourcesAsync(IReadOnlyList<PairedSourceReference> sources, bool paired, CancellationToken token) =>
+        ReadPhysicalSourcesAsync("readAgreementSources", sources, token, paired);
+
+    private async Task<PairedSourceReply?> ReadPhysicalSourcesAsync(string operation,
+        IReadOnlyList<PairedSourceReference> sources, CancellationToken token, bool? agreementPairs = null)
     {
         activeSourceToken = null;
         var version = ++sourceGeneration;
-        var reply = await InvokeAsync<PairedSourceReply>("readPairedSources", token, sources, callback ??= DotNetObjectReference.Create(this));
+        var receiver = callback ??= DotNetObjectReference.Create(this);
+        var reply = await (agreementPairs.HasValue
+            ? InvokeAsync<PairedSourceReply>(operation, token, sources, agreementPairs.Value, receiver)
+            : InvokeAsync<PairedSourceReply>(operation, token, sources, receiver));
         if (!disposed && version == sourceGeneration && !token.IsCancellationRequested && reply?.Code == "workbook.ok") activeSourceToken = reply.SourceToken;
         return reply;
     }

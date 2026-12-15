@@ -21,6 +21,27 @@ Imports BESHStatNG.Core
                 Return t
         End Function
 
+        Public Shared Function BuildPassingBablokCoefficients(slope As ConfidenceIntervalResult, intercept As ConfidenceIntervalResult,
+                                                             title As String) As ResultTable
+            Dim table As New ResultTable
+            Dim values(1, 3) As Object
+            Dim intervals = {slope, intercept}
+            For row = 0 To intervals.Length - 1
+                Dim raw = intervals(row)
+                Dim interval As New AgreementInterval(String.Empty, raw, False)
+                Dim reason = PassingBablokApplicationService.IntervalStatus(interval)
+                values(row, 0) = interval.Estimate
+                values(row, 1) = If(reason, Global.BESHStatNG.Core.Agreement.Agreement.FormatAgreementLimitPair(raw))
+                If reason Is Nothing OrElse reason = PassingBablokApplicationService.UpperUnboundedStatus Then values(row, 2) = interval.Lower
+                If reason Is Nothing OrElse reason = PassingBablokApplicationService.LowerUnboundedStatus Then values(row, 3) = interval.Upper
+            Next
+            table.AddTitle(title)
+            table.AddHeaderLeftRow({"Slope", "Intercept"})
+            table.AddHeaderTopRow({"Estimate", slope.CIlabel, "Lower", "Upper"})
+            table.SetBody(values)
+            Return table
+        End Function
+
         Public Shared Function BuildBlandAltmanStatistics(res As Global.BESHStatNG.Core.Agreement.BlandAltmanResult) As ResultTable
                 Dim t As New ResultTable
                 t.AddTitle("Bland–Altman Statistics")
@@ -37,14 +58,16 @@ Imports BESHStatNG.Core
         End Function
 
         Public Shared Function BuildRepeatability(rc As ConfidenceIntervalResult, title As String) As ResultTable
-                Dim t As New ResultTable
-                t.SetBody(New Object(,) {
-                        {"Repeatability coefficient", rc.Estimate},
-                        {rc.CIlabel, rc.strConfidenceInterval(CIformat.LL_to_UL)},
-                        {"SEM (standard error of measurement)", rc.StdErr}
-                    })
-                t.AddHeaderTopRow({title, ""})
-                Return t
+            Dim result As New AgreementInterval("Repeatability coefficient", rc, True)
+            Dim table As New ResultTable
+            table.SetBody(New Object(,) {
+                {result.Name, If(result.Estimate.HasValue, CObj(result.Estimate), "Unavailable")},
+                {rc.CIlabel, If(result.IntervalAvailable AndAlso result.Lower.Value <= result.Upper.Value,
+                                Global.BESHStatNG.Core.Agreement.Agreement.FormatAgreementLimitPair(rc), "Confidence interval unavailable")},
+                {"SEM (standard error of measurement)", If(result.StandardError.HasValue, CObj(result.StandardError), "Unavailable")}
+            })
+            table.AddHeaderTopRow({title, ""})
+            Return table
         End Function
 
         ''' <summary>Fitted typed model; host option conversion and its ordering remain at the caller.</summary>

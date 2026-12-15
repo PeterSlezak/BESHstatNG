@@ -8,7 +8,7 @@ namespace BESHStat.OfficeAddin.Tests;
 [TestClass]
 public sealed class AnalysisPilotTests
 {
-    internal sealed class Host : IPilotHost, IPilotPlotHost, IRangeCaptureHost, ICompositeSourceHost, IIndependentSourceHost, IPairedSourceHost, IPilotSafetyHost, IWorksheetNameHost, IWorksheetDiscoveryHost, IEnteredCategoricalSourceHost
+    internal sealed class Host : IPilotHost, IPilotPlotHost, IRangeCaptureHost, ICompositeSourceHost, IIndependentSourceHost, IPairedSourceHost, IAgreementSourceHost, IPilotSafetyHost, IWorksheetNameHost, IWorksheetDiscoveryHost, IEnteredCategoricalSourceHost
     {
         public event Action? Invalidated;
         public event Action<string,string>? WorksheetsInvalidated;
@@ -60,6 +60,13 @@ public sealed class AnalysisPilotTests
         {
             PairedReads++;
             return PairedRead?.Invoke(sources, token) ?? Task.FromResult<PairedSourceReply?>(new() { Code = "office.unsupported-api" });
+        }
+        public int AgreementReads;
+        public Func<IReadOnlyList<PairedSourceReference>, bool, CancellationToken, Task<PairedSourceReply?>>? AgreementRead;
+        public Task<PairedSourceReply?> ReadAgreementSourcesAsync(IReadOnlyList<PairedSourceReference> sources, bool paired, CancellationToken token)
+        {
+            AgreementReads++;
+            return AgreementRead?.Invoke(sources, paired, token) ?? Task.FromResult<PairedSourceReply?>(new() { Code = "office.unsupported-api" });
         }
         public void ChangeDocument() => Invalidated?.Invoke();
         public string CheckCode = "workbook.ok";

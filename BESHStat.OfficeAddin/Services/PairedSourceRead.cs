@@ -9,6 +9,12 @@ public interface IPairedSourceHost
     Task<PairedSourceReply?> ReadPairedSourcesAsync(IReadOnlyList<PairedSourceReference> sources, CancellationToken token);
 }
 
+/// <summary>One checked source read for all Passing–Bablok roles or the ICC rater rectangle.</summary>
+public interface IAgreementSourceHost
+{
+    Task<PairedSourceReply?> ReadAgreementSourcesAsync(IReadOnlyList<PairedSourceReference> sources, bool paired, CancellationToken token);
+}
+
 public sealed record PairedSourceReference(SpreadsheetRangeReference Reference, string Handle);
 
 public sealed class PairedSourceReply
@@ -39,25 +45,26 @@ internal static class PairedSourceRead
     {
         if (!WorkbookAdapter.Bounded(reply.SourceToken, 1024) ||
             !WorkbookAdapter.Bounded(reply.SessionIdentity, 1024) ||
-            !WorkbookAdapter.Bounded(reply.WorkbookIdentity, 1024) || reply.Parts is not { Count: 2 })
-            throw new InvalidDataException("A verified paired source lease is required.");
-        var parsed = new SpreadsheetRangeData[2];
+            !WorkbookAdapter.Bounded(reply.WorkbookIdentity, 1024) || reply.Parts is not { } parts || parts.Count != expected.Count)
+            throw new InvalidDataException("A verified physical source lease is required.");
+        var parsed = new SpreadsheetRangeData[expected.Count];
         for (int role = 0; role < parsed.Length; role++)
         {
-            var part = reply.Parts[role];
+            var part = parts[role];
             var reference = expected[role].Reference;
             if (part?.Rows is not { } rows) throw new InvalidDataException("The read did not return source rows.");
             WorkbookAdapter.ValidateMetadata(part.Metadata);
             var metadata = part.Metadata!;
             if (metadata.WorksheetId != reference.WorksheetId || metadata.WorksheetName != reference.WorksheetName ||
-                metadata.Address != reference.Address || metadata.RowCount != reference.RowCount || metadata.ColumnCount != 1 ||
-                rows.Count != metadata.RowCount || rows.Any(row => row is not { Count: 1 }))
+                metadata.Address != reference.Address || metadata.StartRow != reference.StartRow || metadata.StartColumn != reference.StartColumn ||
+                metadata.RowCount != reference.RowCount || metadata.ColumnCount != reference.ColumnCount ||
+                rows.Count != metadata.RowCount || rows.Any(row => row is null || row.Count != reference.ColumnCount))
                 throw new InvalidDataException("The read did not return the resolved physical source.");
             parsed[role] = new SpreadsheetRangeData {
                 WorkbookId = reply.WorkbookIdentity!, SelectionRevision = reply.SourceToken!,
                 WorksheetId = metadata.WorksheetId!, WorksheetName = metadata.WorksheetName!, Address = metadata.Address!,
-                StartRow = metadata.StartRow, StartColumn = metadata.StartColumn, RowCount = metadata.RowCount, ColumnCount = 1,
-                Rows = rows.Select(row => new List<SpreadsheetCellValue> { Copy(row[0]) }).ToList()
+                StartRow = metadata.StartRow, StartColumn = metadata.StartColumn, RowCount = metadata.RowCount, ColumnCount = metadata.ColumnCount,
+                Rows = rows.Select(row => row.Select(Copy).ToList()).ToList()
             };
         }
         return parsed;

@@ -382,4 +382,27 @@
   <data name="CategoricalColumnOrder" xml:space="preserve"><value>Column order: {0}</value></data>
   <data name="CategoricalExcludedPairs" xml:space="preserve"><value>Skipped incomplete pairs: {0}</value></data>
   <data name="CategoricalValidatedStrata" xml:space="preserve"><value>Validated strata: {0}</value></data>
+  <data name="AgreementReferenceMethod" xml:space="preserve"><value>Reference method (X)</value></data>
+  <data name="AgreementTestMethod" xml:space="preserve"><value>Test method (Y)</value></data>
+  <data name="AgreementOptionalGroup" xml:space="preserve"><value>Group column (optional)</value></data>
+  <data name="PassingBablokInputHint" xml:space="preserve"><value>Choose distinct columns on the same worksheet. A group column fits the regression using pairs from different groups.</value></data>
+  <data name="PassingBablokConfidence" xml:space="preserve"><value>Slope and intercept use 95% confidence intervals.</value></data>
+  <data name="PassingBablokClassical" xml:space="preserve"><value>Classical fit.</value></data>
+  <data name="PassingBablokGrouped" xml:space="preserve"><value>Grouped fit using cross-group pairs.</value></data>
+  <data name="AgreementPairs" xml:space="preserve"><value>Admitted {0} of {1} paired rows.</value></data>
+  <data name="AgreementSubjects" xml:space="preserve"><value>Admitted {0} of {1} subject rows.</value></data>
+  <data name="AgreementRoleOrder" xml:space="preserve"><value>Column order in the analysis is {0}.</value></data>
+  <data name="IccInputRange" xml:space="preserve"><value>Subject-by-rater range</value></data>
+  <data name="IccInputHint" xml:space="preserve"><value>Select one rectangle with subjects in rows and raters in columns.</value></data>
+  <data name="IccOneWayHint" xml:space="preserve"><value>One-way design allows unequal numbers of measurements.</value></data>
+  <data name="IccTwoWayHint" xml:space="preserve"><value>Two-way design uses subjects measured by all selected raters.</value></data>
+  <data name="IccOptions" xml:space="preserve"><value>ICC settings</value></data>
+  <data name="IccEstimator" xml:space="preserve"><value>ICC form</value></data>
+  <data name="IccOneSingle" xml:space="preserve"><value>ICC(1,1) — One-way random, single measurement</value></data>
+  <data name="IccOneAverage" xml:space="preserve"><value>ICC(1,k) — One-way random, average measurement</value></data>
+  <data name="IccTwoSingle" xml:space="preserve"><value>ICC(2,1) — Two-way random, absolute agreement, single measurement</value></data>
+  <data name="IccTwoAverage" xml:space="preserve"><value>ICC(2,k) — Two-way random, absolute agreement, average measurement</value></data>
+  <data name="IccThreeSingle" xml:space="preserve"><value>ICC(3,1) — Two-way mixed, consistency, single measurement</value></data>
+  <data name="IccThreeAverage" xml:space="preserve"><value>ICC(3,k) — Two-way mixed, consistency, average measurement</value></data>
+  <data name="IccRepeatability" xml:space="preserve"><value>Repeatability coefficient and measurement error</value></data>
 </root>

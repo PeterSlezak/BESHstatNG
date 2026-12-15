@@ -1434,9 +1434,9 @@
                         <bt:Image size="80" resid="Icon.80" />
                       </Icon>
                       <Action xsi:type="ExecuteFunction">
-                        <FunctionName>BeshUnavailable</FunctionName>
+                        <FunctionName>BeshPassingBablok</FunctionName>
                       </Action>
-                      <Enabled>false</Enabled>
+                      <Enabled>true</Enabled>
                     </Item>
                     <Item id="Besh.btn10_2Deming">
                       <Label resid="M71.Label" />
@@ -1514,9 +1514,9 @@
                         <bt:Image size="80" resid="Icon.80" />
                       </Icon>
                       <Action xsi:type="ExecuteFunction">
-                        <FunctionName>BeshUnavailable</FunctionName>
+                        <FunctionName>BeshIcc</FunctionName>
                       </Action>
-                      <Enabled>false</Enabled>
+                      <Enabled>true</Enabled>
                     </Item>
                   </Items>
                 </Control>
@@ -1789,7 +1789,7 @@
         <bt:String id="M69.Title" DefaultValue="Agreement (Bland-Altman)" />
         <bt:String id="C9.Label" DefaultValue="Agreement" />
         <bt:String id="C9.Title" DefaultValue="Agreement" />
-        <bt:String id="M70.Label" DefaultValue="Passing-Bablok Regression (not yet available)" />
+        <bt:String id="M70.Label" DefaultValue="Passing-Bablok Regression" />
         <bt:String id="M70.Title" DefaultValue="Passing-Bablok Regression" />
         <bt:String id="M71.Label" DefaultValue="Deming Regression (not yet available)" />
         <bt:String id="M71.Title" DefaultValue="Deming Regression" />
@@ -1799,7 +1799,7 @@
         <bt:String id="M73.Title" DefaultValue="Lin's Concordance Correlation Coefficient" />
         <bt:String id="M74.Label" DefaultValue="Cohen's / Weighted Kappa (not yet available)" />
         <bt:String id="M74.Title" DefaultValue="Cohen's / Weighted Kappa" />
-        <bt:String id="M75.Label" DefaultValue="Intraclass Correlation Coefficients (not yet available)" />
+        <bt:String id="M75.Label" DefaultValue="Intraclass Correlation Coefficients" />
         <bt:String id="M75.Title" DefaultValue="Intraclass Correlation Coefficients" />
         <bt:String id="C10.Label" DefaultValue="Causal Inference" />
         <bt:String id="C10.Title" DefaultValue="Causal Inference" />
@@ -1900,12 +1900,12 @@
         <bt:String id="M68.Tip" DefaultValue="Not yet available in Office. The specification builder is read-only, not a fitted method." />
         <bt:String id="M69.Tip" DefaultValue="Not yet available in Office. The specification builder is read-only, not a fitted method." />
         <bt:String id="C9.Tip" DefaultValue="ANOVA, Kruskal-Wallis and Descriptive Statistics have Office editors. Other entries are disabled." />
-        <bt:String id="M70.Tip" DefaultValue="Not yet available in Office. The specification builder is read-only, not a fitted method." />
+        <bt:String id="M70.Tip" DefaultValue="Open the supported editor; no automatic calculation." />
         <bt:String id="M71.Tip" DefaultValue="Not yet available in Office. The specification builder is read-only, not a fitted method." />
         <bt:String id="M72.Tip" DefaultValue="Not yet available in Office. The specification builder is read-only, not a fitted method." />
         <bt:String id="M73.Tip" DefaultValue="Not yet available in Office. The specification builder is read-only, not a fitted method." />
         <bt:String id="M74.Tip" DefaultValue="Not yet available in Office. The specification builder is read-only, not a fitted method." />
-        <bt:String id="M75.Tip" DefaultValue="Not yet available in Office. The specification builder is read-only, not a fitted method." />
+        <bt:String id="M75.Tip" DefaultValue="Open the supported editor; no automatic calculation." />
         <bt:String id="C10.Tip" DefaultValue="ANOVA, Kruskal-Wallis and Descriptive Statistics have Office editors. Other entries are disabled." />
         <bt:String id="M76.Tip" DefaultValue="Not yet available in Office. The specification builder is read-only, not a fitted method." />
         <bt:String id="C11.Tip" DefaultValue="ANOVA, Kruskal-Wallis and Descriptive Statistics have Office editors. Other entries are disabled." />

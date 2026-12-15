@@ -1170,6 +1170,89 @@ Public Class UdfPreparationAdapterTests
     End Sub
 
     <TestMethod>
+    Public Sub PassingBablokWorksheetKeepsSmallFitAndItsUnboundedAndCorrectedEndpoints()
+        Dim tiny = DirectCast(AgreementMethodUDFs.PASSINGBABLOK_COEF(New Object(,) {{1R}, {2R}}, New Object(,) {{5R}, {7R}}), Object(,))
+        Assert.AreEqual(4, tiny.GetLength(0))
+        Assert.AreEqual(5, tiny.GetLength(1))
+        Assert.AreEqual(2R, CDbl(tiny(2, 1)), 1.0E-12)
+        Assert.AreEqual(3R, CDbl(tiny(3, 1)), 1.0E-12)
+        Assert.AreEqual(String.Empty, tiny(2, 3))
+        Assert.AreEqual(String.Empty, tiny(2, 4))
+        StringAssert.Contains(CStr(tiny(2, 2)), "unavailable")
+
+        Dim y As Object(,) = {{2R}, {5R}, {5R}, {8R}, {7R}, {10R}, {9R}, {13R}}
+        Dim negative = DirectCast(AgreementMethodUDFs.PASSINGBABLOK_COEF(
+            New Object(,) {{-19R}, {-18R}, {-17R}, {-16R}, {-15R}, {-14R}, {-13R}, {-12R}}, y), Object(,))
+        Assert.AreEqual(707R / 24R, CDbl(negative(3, 1)), 1.0E-12)
+        Assert.AreEqual(22.5R, CDbl(negative(3, 3)), 1.0E-12)
+        Assert.AreEqual(38.5R, CDbl(negative(3, 4)), 1.0E-12)
+
+        Dim vertical = DirectCast(AgreementMethodUDFs.PASSINGBABLOK_COEF(
+            New Object(,) {{1R}, {1R}, {1R}, {1R}, {2R}, {3R}, {4R}, {5R}},
+            New Object(,) {{3R}, {4R}, {5R}, {6R}, {6R}, {8R}, {10R}, {12R}}), Object(,))
+        Assert.AreEqual(1.5R, CDbl(vertical(2, 3)), 1.0E-12)
+        Assert.AreEqual(String.Empty, vertical(2, 4))
+        StringAssert.Contains(CStr(vertical(2, 2)), "upper confidence limit is unbounded")
+        Assert.AreEqual(String.Empty, vertical(3, 3))
+        Assert.AreEqual(3.5R, CDbl(vertical(3, 4)), 1.0E-12)
+        StringAssert.Contains(CStr(vertical(3, 2)), "lower confidence limit is unbounded")
+    End Sub
+
+    <TestMethod>
+    Public Sub IccWorksheetPreservesSpillSizesAndIndependentEstimateAndSupplementStates()
+        Dim pole As Object(,) = {{0R, 0R}, {1R, -1R}, {0R, 2R}, {0R, 0R}}
+        Assert.AreEqual(-5R, CDbl(AgreementMethodUDFs.ICC_VALUE(pole, "ICC2K")), 1.0E-12)
+        Dim fit = DirectCast(AgreementMethodUDFs.ICC_FIT(pole, "ICC2K", includeRepeatability:=True), Object(,))
+        Assert.AreEqual(6, fit.GetLength(0))
+        Assert.AreEqual(2, fit.GetLength(1))
+        Assert.AreEqual(-5R, CDbl(fit(1, 1)), 1.0E-12)
+        StringAssert.Contains(CStr(fit(2, 1)), "Unavailable")
+        Assert.AreEqual(2.26317146815234R, CDbl(fit(3, 1)), 1.0E-10)
+        Assert.IsInstanceOfType(fit(5, 1), GetType(Double))
+
+        Dim inadmissible As Object(,) = {{0R, 1R}, {1R, 0R}}
+        Assert.AreEqual(ExcelError.ExcelErrorNum, AgreementMethodUDFs.ICC_VALUE(inadmissible, "ICC2K"))
+        Dim withSupplement = DirectCast(AgreementMethodUDFs.ICC_FIT(inadmissible, "ICC2K", includeRepeatability:=True), Object(,))
+        Assert.AreEqual(6, withSupplement.GetLength(0))
+        Assert.AreEqual(2, withSupplement.GetLength(1))
+        StringAssert.Contains(CStr(withSupplement(1, 1)), "Unavailable")
+        Assert.IsInstanceOfType(withSupplement(3, 1), GetType(Double))
+
+        Dim additive As Object(,) = {{1R, 2R, 5R}, {2R, 3R, 6R}, {4R, 5R, 8R}, {8R, 9R, 12R}}
+        Dim rc = DirectCast(AgreementMethodUDFs.ICC_RC(additive, "ICC31"), Object(,))
+        Assert.AreEqual(4, rc.GetLength(0))
+        Assert.AreEqual(2, rc.GetLength(1))
+        Assert.AreEqual(0R, CDbl(rc(1, 1)), 0R)
+        Assert.AreEqual(0R, CDbl(rc(3, 1)), 0R)
+    End Sub
+
+    <TestMethod>
+    Public Sub IccWorksheetKeepsTinyPositiveRepeatabilityLimitsVisible()
+        Dim balanced As Double(,) = {{2R, 5R, 4R}, {7R, 10R, 5R}, {4R, 3R, 7R}, {5R, 9R, 10R}, {2R, 7R, 9R}, {6R, 6R, 8R}}
+        Dim scale = Math.Pow(2.0R, -300.0R)
+        Dim tiny(5, 2) As Object
+        For row = 0 To 5
+            For column = 0 To 2
+                tiny(row, column) = balanced(row, column) * scale
+            Next
+        Next
+        Dim fit = DirectCast(AgreementMethodUDFs.ICC_FIT(tiny, "ICC31", includeRepeatability:=True), Object(,))
+        Dim rc = DirectCast(AgreementMethodUDFs.ICC_RC(tiny, "ICC31"), Object(,))
+        Assert.AreEqual(6, fit.GetLength(0))
+        Assert.AreEqual(2, fit.GetLength(1))
+        Assert.AreEqual(4, rc.GetLength(0))
+        Assert.AreEqual(2, rc.GetLength(1))
+        Assert.AreEqual(5.62767215043963R, CDbl(fit(3, 1)) / scale, 1.0E-10R)
+        Assert.AreEqual(CDbl(fit(3, 1)), CDbl(rc(1, 1)), 0R)
+        Assert.AreEqual(2.03032564437881R, CDbl(rc(3, 1)) / scale, 1.0E-10R)
+        Assert.AreEqual(fit(4, 1), rc(2, 1))
+        Dim limits = CStr(rc(2, 1)).Split(New String() {" to "}, StringSplitOptions.None)
+        Assert.AreEqual(2, limits.Length)
+        Assert.AreEqual(3.932150450476R, Double.Parse(limits(0), CultureInfo.CurrentCulture) / scale, 1.0E-6R)
+        Assert.AreEqual(9.87619065065036R, Double.Parse(limits(1), CultureInfo.CurrentCulture) / scale, 1.0E-6R)
+    End Sub
+
+    <TestMethod>
     Public Sub ClassificationKeepsRowVectorsHeadersAndMissingErrors()
         Dim y As Object(,) = {{"Y", 0.0R, 1.0R, 1.0R, 0.0R}}
         Dim p As Object(,) = {{"P", 0.2R, 0.5R, 0.8R, 0.4R}}

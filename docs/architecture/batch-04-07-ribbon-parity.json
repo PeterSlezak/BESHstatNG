@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "sources": {
     "ribbonSha256": "cc3bf8062eae48c388dcae6b2eb1592402689cfd5f211c44c0ded72112f16dcd",
-    "catalogSha256": "94b5627361e744998470d168c5d6c932b26409166e7b63588ec31022a2964d05"
+    "catalogSha256": "9489a48982f94041fb0ba2983e39e17cf709c125881ee6759dd4dc5f578fd49b"
   },
   "categories": [
     "Assumptions",
@@ -1215,16 +1215,16 @@
       "caption": "Passing-Bablok Regression",
       "callback": "OnbtmPassingBablok",
       "catalogKey": "PassingBablokRegression",
-      "analysisId": null,
+      "analysisId": "agreement.passing-bablok",
       "kind": "method",
       "commandId": "method.PassingBablokRegression",
       "manifestId": "Besh.btn10_1PassingBablok",
       "officeGroup": "Besh.Analysis3",
-      "function": "BeshUnavailable",
+      "function": "BeshPassingBablok",
       "destination": "analysis",
-      "available": false,
-      "capability": "not-implemented",
-      "disposition": "disabled; no execution"
+      "available": true,
+      "capability": "registered-editor/ExcelApi1.17",
+      "disposition": "editor-only; explicit Run/Write"
     },
     {
       "windowsId": "btn10_2Deming",
@@ -1300,16 +1300,16 @@
       "caption": "Intraclass Correlation Coefficients",
       "callback": "OnbtmIcc",
       "catalogKey": "IntraclassCorrelationCoefficients",
-      "analysisId": null,
+      "analysisId": "agreement.icc",
       "kind": "method",
       "commandId": "method.IntraclassCorrelationCoefficients",
       "manifestId": "Besh.btn10_6icc",
       "officeGroup": "Besh.Analysis3",
-      "function": "BeshUnavailable",
+      "function": "BeshIcc",
       "destination": "analysis",
-      "available": false,
-      "capability": "not-implemented",
-      "disposition": "disabled; no execution"
+      "available": true,
+      "capability": "registered-editor/ExcelApi1.17",
+      "disposition": "editor-only; explicit Run/Write"
     },
     {
       "windowsId": "btmCausal_PSM",

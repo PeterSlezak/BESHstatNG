@@ -28,5 +28,7 @@ Option Strict On
         Public Const Proportions As String = "contingency.proportions"
         Public Const RxCTable As String = "contingency.rxc"
         Public Const MantelHaenszel As String = "contingency.mantel-haenszel"
+        Public Const PassingBablok As String = "agreement.passing-bablok"
+        Public Const Icc As String = "agreement.icc"
 
     End Class

@@ -1062,7 +1062,8 @@ methods:
 - key: PassingBablokRegression
   title: Passing–Bablok Regression
   slug: passing-bablok-regression
-  short: "**Includes:** Classical or grouped Passing-Bablok method-comparison regression, stored slope/intercept intervals and fitted/identity references. The Windows dialog retains fixed 95% coefficient intervals and has no alpha control. Intervals containing intercept 0 and slope 1 do not establish equivalence or practical interchangeability; grouped intervals retain the existing block-model qualification."
+  analysisId: agreement.passing-bablok
+  short: "**Includes:** Classical or grouped Passing-Bablok method-comparison regression, stored slope/intercept intervals and fitted/identity references. The Windows dialog retains fixed 95% coefficient intervals and has no alpha control. Intervals containing intercept 0 and slope 1 do not establish equivalence or practical interchangeability; grouped intervals retain the existing block-model qualification. Vertical pairs have one rank direction, and unsupported or unbounded limits are labeled."
   ribbonIds:
   - btn10_1PassingBablok
   onActions:
@@ -1132,7 +1133,8 @@ methods:
 - key: IntraclassCorrelationCoefficients
   title: Intraclass Correlation Coefficients
   slug: intraclass-correlation-coefficients
-  short: "**Includes:** ICC(1,1), ICC(1,k), ICC(2,1), ICC(2,k), ICC(3,1), ICC(3,k) with confidence intervals.  \nQuantify reliability/agreement of measurements across raters/replicates using standard ICC families."
+  analysisId: agreement.icc
+  short: "**Includes:** ICC(1,1), ICC(1,k), ICC(2,1), ICC(2,k), ICC(3,1), ICC(3,k) with confidence intervals.  \nQuantify reliability/agreement of measurements across raters/replicates using standard ICC families. Centered moments preserve small residual variation. Coefficients and intervals have separate denominator checks."
   ribbonIds:
   - btn10_6icc
   onActions:

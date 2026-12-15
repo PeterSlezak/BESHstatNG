@@ -36,6 +36,29 @@ This dataset is from Shrout & Fleiss (1979). Use the **judges** columns as the i
 
 ---
 
+## Office worksheet workflow
+
+Select a rectangle with subjects in rows and measurement columns in rater order. Use the header setting to identify the rater names. The two-way models use only complete subject rows over the same selected raters. One-way models can retain unequal numbers of replicates across subjects if the within-subject component can be estimated. Validation reports included and excluded subjects. An entirely unobserved selected rater must be removed from the selection.
+
+The initial model is ICC(1,1), with repeatability and SEM selected. Choose the form that matches how individual or average measurements will be used. The confidence level follows the active alpha unless you override it for ICC. Validate, run and inspect the prepared tables before confirming the worksheet write.
+
+### Worked balanced comparison
+
+Download [the six-subject rater matrix](../assets/data/agreement-worked/icc.csv), [the Passing–Bablok data used by the same scripts](../assets/data/agreement-worked/passing-bablok.csv), and the [R](../assets/data/agreement-worked/reproduce.R) or [Python](../assets/data/agreement-worked/reproduce.py) reproduction. Keep the four files adjacent. For alpha .05 the ANOVA mean squares are 145/18 for subjects, 247/18 for raters, 103/18 for one-way within-subject error, and 371/90 for two-way residual error.
+
+| Form | Estimate | 95% limits |
+|---|---:|---:|
+| ICC(1,1) | 14/117 | [−.270224, .731785] |
+| ICC(1,k) | 42/145 | [−1.764047, .891127] |
+| ICC(2,1) | 118/633 | [−.148572, .741331] |
+| ICC(2,k) | 354/869 | [−.634150, .895810] |
+| ICC(3,1) | 118/489 | [−.218860, .799130] |
+| ICC(3,k) | 354/725 | [−1.167707, .922690] |
+
+Negative estimates and negative lower limits can be meaningful, including average-measure limits below −1. The conditional two-way absolute-agreement interval holds the observed rater term fixed when transforming the F limits. Other ICC references may use a different interval. The point estimate requires a positive denominator. If the denominator is zero or changes sign anywhere in the F interval, report the ICC interval as unavailable. A supported point, repeatability coefficient, and standard error of measurement are evaluated separately.
+
+The worked scripts include the matrix with rows (0,0), (1,−1), (0,2), (0,0). ICC(2,k) is −5 and the conditional 95% interval reaches across the pole. They also check a translated matrix with a small two-way residual. Its residual mean square is 1/13510798882111488 and its ICC(3,1) repeatability coefficient is about 2.38463862556 × 10⁻⁸. The calculation centers the analysis of variance and retains this small positive residual. For an exactly additive design with an estimable zero error variance, repeatability and its variance-based limits can be zero. The F-based interval for the ICC itself can still be unavailable.
+
 ## Screenshots
 
 ### Input screen

@@ -318,6 +318,7 @@ export function createWorkbookTransport(scope = globalThis, { now = () => perfor
         pinSources: (sources, callback) => pilot("pinSources", sources, callback),
         pinIndependentSources: (sources, callback) => pilot("pinIndependentSources", sources, callback),
         readPairedSources: (sources, callback) => pilot("readPairedSources", sources, callback),
+        readAgreementSources: (sources, paired, callback) => pilot("readAgreementSources", sources, paired, callback),
         resolveReference: (reference, handle) => pilot("resolveReference", reference, handle),
         captureSelection: single => pilot("captureSelection", single),
         beginCapture: (owner, output, callback) => pilot("beginCapture", owner, output, callback),

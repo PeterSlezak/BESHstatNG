@@ -24,7 +24,15 @@ Public Class GroupedAnalysisSourceSuccessorTests
         Dim spearman = GroupedAnalysisSourceSuccessor.AppendSpearmanEnum(paired)
         Dim blocked = GroupedAnalysisSourceSuccessor.AppendBlockedEnums(GroupedAnalysisSourceSuccessor.AppendWilcoxonEnum(spearman))
         Dim categorical = GroupedAnalysisSourceSuccessor.AppendCategoricalEnums(blocked)
-        CollectionAssert.AreEqual(File.ReadAllBytes(Path.Combine(SpreadsheetTableReferenceFixture.SourceRoot(), GroupedAnalysisSourceLineage.ContractsPath)), categorical)
+        Dim agreement = GroupedAnalysisSourceSuccessor.AppendAgreementEnums(categorical)
+        CollectionAssert.AreEqual(File.ReadAllBytes(Path.Combine(SpreadsheetTableReferenceFixture.SourceRoot(), GroupedAnalysisSourceLineage.ContractsPath)), agreement)
+        Const agreementMembers As String = "        PassingBablok = 19" & vbLf & "        Icc = 20" & vbLf
+        Dim agreementText = Encoding.UTF8.GetString(agreement)
+        Dim agreementInsertion = agreementText.IndexOf(agreementMembers, StringComparison.Ordinal)
+        Assert.IsTrue(agreementInsertion >= 0)
+        Assert.AreEqual(agreementInsertion, agreementText.LastIndexOf(agreementMembers, StringComparison.Ordinal))
+        CollectionAssert.AreEqual(categorical, Encoding.UTF8.GetBytes(agreementText.Remove(agreementInsertion, agreementMembers.Length)))
+        Assert.ThrowsException(Of InvalidDataException)(Sub() GroupedAnalysisSourceSuccessor.AppendAgreementEnums(blocked))
         Const categoricalMembers As String = "        TwoByTwoTable = 15" & vbLf & "        Proportions = 16" & vbLf &
             "        RxCTable = 17" & vbLf & "        MantelHaenszel = 18" & vbLf
         Dim categoricalText = Encoding.UTF8.GetString(categorical)

@@ -18,7 +18,7 @@ function fixture(){
     return {scope,bridge,calls,handlers,event:{completed(){done++;}},get done(){return done;},reference:{invokeMethodAsync:async(_,id)=>{calls.push(id);return 'command.navigated';}}};
 }
 test('associations install once and every event completes without Excel or storage access',async()=>{
-    const f=fixture();assert.equal(f.bridge.install(),true);f.bridge.install();assert.equal(f.handlers.size,21);
+    const f=fixture();assert.equal(f.bridge.install(),true);f.bridge.install();assert.equal(f.handlers.size,23);
     f.bridge.bind('owner',f.reference);await f.bridge.ready('owner');
     for(const name of ['BeshAnova','BeshKruskal','BeshDescriptive','BeshNormality','BeshAbout','BeshSettings','BeshLog','BeshHelp']) assert.equal(await f.handlers.get(name)(f.event),'command.navigated');
     assert.equal(f.done,8);assert.ok(f.calls.includes('method.NormalityTests'));assert.ok(f.calls.includes('method.OneWayANOVA'));assert.ok(f.calls.includes('method.KruskalWallisTest'));assert.ok(f.calls.includes('method.DescriptiveStatistics'));
@@ -86,6 +86,17 @@ test(`${method} ribbon command opens the blocked editor without workbook access`
     assert.deepEqual(f.calls, ['show', 'method.' + method]);
     assert.equal(f.done, 1);
 });
+for (const [action, method] of [['BeshPassingBablok', 'PassingBablokRegression'], ['BeshIcc', 'IntraclassCorrelationCoefficients']]) {
+    test(`${method} ribbon command opens the agreement editor without workbook access`, async () => {
+        const f = fixture();
+        assert.equal(f.bridge.install(), true);
+        f.bridge.bind('agreement-owner', f.reference);
+        await f.bridge.ready('agreement-owner');
+        assert.equal(await f.handlers.get(action)(f.event), 'command.navigated');
+        assert.deepEqual(f.calls, ['show', 'method.' + method]);
+        assert.equal(f.done, 1);
+    });
+}
 test('cold commands collapse to latest bounded intent and are consumed once',async()=>{
     const f=fixture();assert.equal(await f.bridge.invoke('options',f.event),'command.pending');await f.bridge.invoke('about',f.event);
     f.bridge.bind('owner',f.reference);await f.bridge.ready('owner');await f.bridge.ready('owner');

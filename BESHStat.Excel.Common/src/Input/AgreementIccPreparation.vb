@@ -102,6 +102,22 @@ Public NotInheritable Class AgreementIccPreparation
                                     Optional unexpected As UnexpectedNumericCellPolicy = UnexpectedNumericCellPolicy.Error,
                                     Optional cellPolicy As SpreadsheetCellPolicyOptions = Nothing,
                                     Optional cancellation As CancellationToken = Nothing) As SpreadsheetTypedParseResult(Of PreparedAgreementIcc)
+        Return Prepare(frame, raters, oneWay, header, missing, subjectColumn, unexpected, cellPolicy, cancellation, False)
+    End Function
+
+    ''' <summary>Preserves the selected rater identities and admits native one-way or two-way subject rows.</summary>
+    Public Shared Function PrepareWorksheet(frame As SpreadsheetTransportFrame, raters As IReadOnlyList(Of Integer), oneWay As Boolean,
+                                             header As SpreadsheetHeaderMode, unexpected As UnexpectedNumericCellPolicy,
+                                             Optional cellPolicy As SpreadsheetCellPolicyOptions = Nothing,
+                                             Optional cancellation As CancellationToken = Nothing) As SpreadsheetTypedParseResult(Of PreparedAgreementIcc)
+        Return Prepare(frame, raters, oneWay, header, SpreadsheetIncompleteObservationPolicy.Skip, Nothing, unexpected,
+                       cellPolicy, cancellation, True)
+    End Function
+
+    Private Shared Function Prepare(frame As SpreadsheetTransportFrame, raters As IReadOnlyList(Of Integer), oneWay As Boolean,
+                                    header As SpreadsheetHeaderMode, missing As SpreadsheetIncompleteObservationPolicy,
+                                    subjectColumn As Integer?, unexpected As UnexpectedNumericCellPolicy, cellPolicy As SpreadsheetCellPolicyOptions,
+                                    cancellation As CancellationToken, worksheet As Boolean) As SpreadsheetTypedParseResult(Of PreparedAgreementIcc)
         cancellation.ThrowIfCancellationRequested()
         If frame Is Nothing OrElse raters Is Nothing Then Return Refuse("icc.capture", "A verified selection and explicit rater roles are required.")
         If (header <> SpreadsheetHeaderMode.None AndAlso header <> SpreadsheetHeaderMode.Required) OrElse
@@ -138,6 +154,7 @@ Public NotInheritable Class AgreementIccPreparation
         Dim subjects As New List(Of AgreementIccSubject)
         Dim keys As New HashSet(Of String)(StringComparer.Ordinal)
         Dim minimumAttained As Integer = 0
+        Dim observedRaters(raterColumns.Length - 1) As Boolean
         For row = If(header = SpreadsheetHeaderMode.Required, 1, 0) To raw.RowCount - 1
             cancellation.ThrowIfCancellationRequested()
             Dim key As AgreementCell = Nothing
@@ -164,13 +181,31 @@ Public NotInheritable Class AgreementIccPreparation
             Next
             Dim count = cells.Where(Function(cell) cell.Value IsNot Nothing).Count()
             Dim included = If(oneWay, count > 0, count = raterColumns.Length)
-            If firstMissing >= 0 AndAlso (missing = SpreadsheetIncompleteObservationPolicy.Reject OrElse (oneWay AndAlso Not included)) Then
+            If firstMissing >= 0 AndAlso (missing = SpreadsheetIncompleteObservationPolicy.Reject OrElse (oneWay AndAlso Not included AndAlso Not worksheet)) Then
                 issues.Add(CellIssue(frame, If(count = 0, "icc.empty-subject", "icc.incomplete-subject"),
                     "The ICC subject does not meet the active missing-measurement policy.", row, firstMissing))
             End If
+            If worksheet AndAlso Not included Then
+                Dim excluded = CellIssue(frame, "icc.subject-skipped",
+                    If(count = 0, "This subject has no admitted measurements.", "This subject lacks a measurement in the common two-way rater set."),
+                    row, firstMissing)
+                issues.Add(New SpreadsheetValidationIssue(excluded.Code, SpreadsheetValidationSeverity.Warning, excluded.Message,
+                    excluded.FieldPath, excluded.SelectedRow, excluded.SelectedColumn, excluded.WorksheetRow, excluded.WorksheetColumn))
+            End If
+            For index = 0 To cells.Count - 1
+                observedRaters(index) = observedRaters(index) OrElse cells(index).Value IsNot Nothing
+            Next
             subjects.Add(New AgreementIccSubject(row + 1, key, cells, included))
             If included Then minimumAttained += 1
         Next
+        If worksheet Then
+            For index = 0 To observedRaters.Length - 1
+                If Not observedRaters(index) Then
+                    issues.Add(CellIssue(frame, "icc.unobserved-rater", "This selected rater has no admitted numeric measurements.",
+                        0, raterColumns(index)))
+                End If
+            Next
+        End If
         If minimumAttained < 2 Then issues.Add(AgreementPairPreparation.Problem("icc.too-few-subjects", "At least two admitted subjects are required."))
         Dim skipped = admission.SkippedObservations.Select(Function(issue) AgreementPairPreparation.MapIssue(frame, issue)).ToArray()
         If unexpected = UnexpectedNumericCellPolicy.Warn AndAlso skipped.Length > 0 Then

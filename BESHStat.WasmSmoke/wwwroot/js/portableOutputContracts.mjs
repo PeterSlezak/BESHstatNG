@@ -195,6 +195,22 @@ export function readDocument(json) {
                     data.comparisonData = readMcp(data.payload);
                     data.scatterGeometry = readPlot(data.geometryPayload);
                     validateComparisonCorrespondence(data.comparisonData, data.scatterGeometry, data.available);
+                } else if (data.kind === 'agreement-scatter') {
+                    const plot = readPlot(data.payload);
+                    data.scatterGeometry = plot;
+                    requireValue(plot.key === 'passing-bablok-fit' && id === 'plot-passing-bablok-fit' && reference.key === plot.key
+                        && data.geometryPayload === '' && plot.available === data.available
+                        && plot.diagnostic === data.diagnostic && raw.sources.length === 0, 'Inconsistent Passing-Bablok plot identity or availability');
+                    if (plot.available) {
+                        requireValue(!plot.logarithmic && plot.series.length === 3, 'Invalid Passing-Bablok axes or series');
+                        const [observations, fitted, identity] = plot.series;
+                        requireValue(observations.markers && !observations.connect && observations.labels.length === observations.x.length
+                            && new Set(observations.labels).size === observations.labels.length && observations.labels.every(label => label?.trim())
+                            && !fitted.markers && fitted.connect && fitted.x.length === 2
+                            && !identity.markers && identity.connect && identity.dashed && identity.x.length === 2
+                            && fitted.x.every((x, i) => x === identity.x[i] && x === identity.y[i]),
+                            'Invalid Passing-Bablok observation, fit or identity series');
+                    }
                 } else if (data.kind === 'categorical-scatter') {
                     const plot = readPlot(data.payload);
                     data.scatterGeometry = plot;
@@ -294,7 +310,82 @@ export function readDocument(json) {
         paired !== null || spearman !== null || wilcoxon !== null || Object.hasOwn(root, 'outlierAnnotations'));
     if (blockedSubjects !== null) Object.defineProperty(artifacts, 'blockedSubjects', { value: blockedSubjects });
     validateCategoricalOutput(artifacts);
+    validateAgreementOutput(artifacts);
     return artifacts;
+}
+
+function validateAgreementOutput(artifacts) {
+    const tables = artifacts.filter(artifact => artifact.kind === 'table');
+    const agreement = tables.filter(table => table.id.startsWith('table-agreement.'));
+    const plots = artifacts.filter(artifact => artifact.kind === 'plot');
+    const agreementPlots = plots.filter(plot => plot.reference.key === 'passing-bablok-fit'
+        || plot.reference.data?.kind === 'agreement-scatter');
+    if (!agreement.length && !agreementPlots.length) return;
+    requireValue(agreement.length === tables.length && agreement.length > 0, 'Agreement output requires one typed table family');
+    const method = ['agreement.icc', 'agreement.passing-bablok'].find(id => agreement[0].id === `table-${id}-0`);
+    requireValue(method && agreement.every((table, i) => table.id === `table-${method}-${i}`), 'Invalid agreement method table identity');
+    requireValue(agreement.every(({ table }) => !table.pvalueColumns.length && !table.pvalueCells.length
+        && table.values.every(cell => !['double', 'single'].includes(cell.kind) || Number.isFinite(cell.value))),
+        'Agreement output requires finite measurements and interval limits without p-value roles');
+    requireValue(plots.length === agreementPlots.length && agreementPlots.length <= 1
+        && (!agreementPlots.length || (method === 'agreement.passing-bablok' && agreementPlots[0].reference.data?.kind === 'agreement-scatter')),
+        'Plot does not belong to this agreement method');
+
+    const at = (table, row, col) => table.values[row * table.columns + col];
+    const value = (table, row, col) => at(table, row, col)?.value;
+    if (method === 'agreement.passing-bablok') {
+        requireValue(agreement.length === 2 || agreement.length === 3, 'Missing Passing-Bablok coefficient table');
+        const coefficients = agreement[1].table;
+        requireValue(coefficients.rows === agreement.length + 2 && coefficients.columns === 6
+            && value(coefficients, 2, 0) === 'Slope' && value(coefficients, 3, 0) === 'Intercept', 'Invalid Passing-Bablok coefficient rows');
+        validateAgreementInterval(coefficients, 2, 5, true);
+        validateAgreementInterval(coefficients, 3, 5, true);
+        const plot = agreementPlots[0]?.reference.data?.scatterGeometry;
+        if (plot?.available) {
+            const info = agreement[0].table, [observations, fit] = plot.series;
+            const slope = value(coefficients, 2, 1), intercept = value(coefficients, 3, 1);
+            requireValue(info.rows === 4 && info.columns === 2 && value(info, 1, 1) === plot.yTitle
+                && value(info, 2, 1) === plot.xTitle && at(info, 3, 1).kind === 'int32'
+                && value(info, 3, 1) === BigInt(observations.x.length)
+                && Number.isFinite(slope) && Number.isFinite(intercept), 'Passing-Bablok plot contradicts the stored fit or observation roles');
+            requireValue(fit.x[0] === Math.min(...observations.x) && fit.x[1] === Math.max(...observations.x)
+                && fit.x.every((x, i) => fit.y[i] === intercept + slope * x), 'Passing-Bablok lines contradict the stored fit');
+        }
+    } else {
+        requireValue(agreement.length === 1, 'Invalid ICC table family');
+        const table = agreement[0].table;
+        requireValue(table.columns === 5 && [2, 4].includes(table.rows)
+            && value(table, 0, 0) === 'Intraclass correlation coefficient' && typeof value(table, 1, 0) === 'string'
+            && value(table, 1, 0).startsWith('ICC('), 'Invalid ICC coefficient rows');
+        validateAgreementInterval(table, 1, 4);
+        if (table.rows === 4) {
+            requireValue(value(table, 2, 0) === 'Repeatability coefficient'
+                && value(table, 3, 0) === 'SEM (standard error of measurement)'
+                && at(table, 3, 2).kind === 'null' && at(table, 3, 3).kind === 'null', 'Invalid ICC supplement rows');
+            validateAgreementInterval(table, 2, 4);
+        }
+    }
+
+    function validateAgreementInterval(table, row, status, allowUnbounded = false) {
+        const point = at(table, row, 1), lower = at(table, row, 2), upper = at(table, row, 3);
+        requireValue(point.kind === 'double' || point.kind === 'null', 'Invalid agreement estimate type');
+        const reason = value(table, row, status);
+        const unboundedAbove = reason === 'The upper confidence limit is unbounded.';
+        const unboundedBelow = reason === 'The lower confidence limit is unbounded.';
+        if (unboundedAbove || unboundedBelow) {
+            requireValue(allowUnbounded && point.kind === 'double' && (
+                (unboundedAbove && lower.kind === 'double' && upper.kind === 'null')
+                || (unboundedBelow && lower.kind === 'null' && upper.kind === 'double')
+            ), 'Invalid agreement confidence limits');
+            return;
+        }
+        if (lower.kind === 'null' && upper.kind === 'null') {
+            requireValue(at(table, row, status).kind === 'string' && value(table, row, status).trim(), 'Missing reason for an unavailable agreement interval');
+        } else {
+            requireValue(point.kind === 'double' && lower.kind === 'double' && upper.kind === 'double'
+                && lower.value <= upper.value, 'Invalid agreement confidence limits');
+        }
+    }
 }
 
 function validateCategoricalOutput(artifacts) {

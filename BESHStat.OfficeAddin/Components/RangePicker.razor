@@ -12,15 +12,27 @@
     }
     @if (!State.IsCategoricalInput || State.CategoricalHeadersAvailable)
     {
-        <label for="group-headers">@(State.IsCategoricalInput ? Text["CategoricalColumnHeaders"] : "Header mode")</label>
+        <label for="group-headers">@(State.IsCategoricalInput || State.IsAgreementInput ? Text["CategoricalColumnHeaders"] : "Header mode")</label>
         <select id="group-headers" value="@((int)State.Header)" @onchange="e => Interpret(e, false)">
-            <option value="0">@(State.IsCategoricalInput ? Text["CategoricalHeadersIncluded"] : "Required")</option>
-            <option value="1">@(State.IsCategoricalInput ? Text["CategoricalNoHeaders"] : "None")</option>
+            <option value="0">@(State.IsCategoricalInput || State.IsAgreementInput ? Text["CategoricalHeadersIncluded"] : "Required")</option>
+            <option value="1">@(State.IsCategoricalInput || State.IsAgreementInput ? Text["CategoricalNoHeaders"] : "None")</option>
             @if (!State.RequiresExplicitInspection) { <option value="2">Auto — reject ambiguous</option> }
         </select>
     }
     @if (State.EnteredCategoricalInput)
     { <p>@Text["CategoricalEnteredContext"]</p> }
+    else if (State.IsPassingBablok)
+    {
+        <RangeReferencePicker State="State.FirstPairedReference" Id="agreement-reference-method" Label="@Text["AgreementReferenceMethod"]" HostAvailable="HostAvailable" />
+        <RangeReferencePicker State="State.SecondPairedReference" Id="agreement-test-method" Label="@Text["AgreementTestMethod"]" HostAvailable="HostAvailable" />
+        <RangeReferencePicker State="State.InputReference" Id="agreement-optional-group" Label="@Text["AgreementOptionalGroup"]" HostAvailable="HostAvailable" />
+        <p>@Text["PassingBablokInputHint"]</p>
+    }
+    else if (State.IsAgreementInput)
+    {
+        <RangeReferencePicker State="State.InputReference" Id="agreement-rater-range" Label="@Text["IccInputRange"]" HostAvailable="HostAvailable" />
+        <p>@Text["IccInputHint"]</p>
+    }
     else if (State.IsPairedInput)
     {
         <RangeReferencePicker State="State.FirstPairedReference" Id="paired-first-reference" Label="@Text[State.IsSpearman ? "SpearmanFirst" : "PairedFirst"]" HostAvailable="HostAvailable" />
@@ -40,7 +52,7 @@
     {
         <RangeReferencePicker State="State.InputReference" Id="input-reference" Label="@(State.IsCategoricalInput ? Text["CategoricalWorksheetRange"] : State.IsBlockedInput ? Text["BlockedRange"] : "Input range (worksheet-qualified A1)")" HostAvailable="HostAvailable" />
     }
-    @if (!State.IsCategoricalInput)
+    @if (!State.IsCategoricalInput && !State.IsAgreementInput)
     {
         <p>
             @if (State.Orientation == SpreadsheetGroupedOrientation.LongFormat) { @Text["LongInputHint"] <text> </text> }

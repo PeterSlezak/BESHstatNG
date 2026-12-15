@@ -468,7 +468,8 @@ public sealed class AnalysisComponentTests
             for (int i = 0; i < options.Length; i++)
             {
                 var supported = metadata[i].AnalysisId is AnalysisIds.OneWayAnova or AnalysisIds.KruskalWallis or AnalysisIds.DescriptiveStatistics or AnalysisIds.UnpairedTTest or AnalysisIds.MannWhitney or AnalysisIds.NormalityTests or AnalysisIds.UnivariateOutliers or AnalysisIds.HomogeneityOfVariance or AnalysisIds.Symmetry or AnalysisIds.PairedTTest or AnalysisIds.SpearmanRankCorrelation or AnalysisIds.WilcoxonSignedRank or AnalysisIds.RepeatedMeasuresAnova or AnalysisIds.Friedman
-                    or AnalysisIds.TwoByTwoTable or AnalysisIds.Proportions or AnalysisIds.RxCTable or AnalysisIds.MantelHaenszel;
+                    or AnalysisIds.TwoByTwoTable or AnalysisIds.Proportions or AnalysisIds.RxCTable or AnalysisIds.MantelHaenszel
+                    or AnalysisIds.PassingBablok or AnalysisIds.Icc;
                 var name = metadata[i].AnalysisId switch
                 {
                     AnalysisIds.PairedTTest => "Paired t-test",

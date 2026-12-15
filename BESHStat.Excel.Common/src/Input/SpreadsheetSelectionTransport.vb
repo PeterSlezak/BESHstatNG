@@ -165,7 +165,9 @@ Imports System.Linq
                     Catch ex As SpreadsheetInputValidationException
                         Return New SpreadsheetTypedParseResult(Of SpreadsheetTransportFrame)(Nothing, ex.Report)
                     End Try
-                    If area.StartRow <= 0 OrElse area.StartColumn <= 0 OrElse String.IsNullOrWhiteSpace(area.WorkbookName) OrElse String.IsNullOrWhiteSpace(area.WorksheetName) Then
+                    If area.StartRow <= 0 OrElse area.StartColumn <= 0 OrElse
+                        (String.IsNullOrWhiteSpace(area.WorkbookName) AndAlso String.IsNullOrWhiteSpace(area.WorkbookId)) OrElse
+                        String.IsNullOrWhiteSpace(area.WorksheetName) Then
                         Add(issues, "transport.identity", "A physical join requires captured workbook, worksheet and positive coordinates.", "ranges", area)
                     End If
                 End If

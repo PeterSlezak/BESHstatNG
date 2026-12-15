@@ -4,6 +4,14 @@ The main development and migration plan is [`BESHStatNG_CrossPlatform_MasterPlan
 
 ## Current authoritative status — 15 December 2026
 
+Integrated main `1c1d4ad7972af1ccf2245237f17ce8dfcfd91ed7` matches the owner-reviewed 05.17–05.18 closure tree `35d264263925096cb04c2216d1df7550a55e4cdb`. The FFH ordering limitation remains recorded. The accepted totals are **18/31 (58.1%) in Phase 05** and **144/240 (60.0%) overall**.
+
+Passing–Bablok and ICC are in combined development for 05.19 and 05.20 with separate scientific verdicts. Both depend on 05.07. Acceptance of both would produce 20/31 and 146/240. Phase 04A remains closed and Phase 07.11 remains planned.
+
+The owner authorized six bounded corrections for Passing–Bablok and ICC. Their implementation and independent validation belong to the combined corrective candidate. Accepted progress remains 18/31 in Phase 05 and 144/240 overall.
+
+## Previous authoritative status — 15 December 2026
+
 The master plan retains **Revision 2.34** and records the owner's acceptance of 05.15 and 05.16. Integrated main `f7bf2cf977bc473ceff3362a81935ff74b8d08de` matches the exact accepted tree `1580e4c9bcd17df6f6f57e6f40f749a44aa66927`.
 
 | Measure | Owner-accepted software |

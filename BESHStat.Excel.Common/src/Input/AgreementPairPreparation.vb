@@ -246,7 +246,7 @@ Public NotInheritable Class PreparedAgreementPairs
     Public ReadOnly Property IsNumeric As Boolean
     Public ReadOnly Property ReferenceName As String
     Public ReadOnly Property TestName As String
-    Friend ReadOnly Property KeyName As String
+    Public ReadOnly Property KeyName As String
     Public ReadOnly Property HasHeader As Boolean
     Public ReadOnly Property Missing As SpreadsheetIncompleteObservationPolicy
     Public ReadOnly Property UnexpectedCells As UnexpectedNumericCellPolicy
@@ -318,10 +318,20 @@ Public NotInheritable Class AgreementPairPreparation
         Return Prepare(frame, roles, header, missing, False, UnexpectedNumericCellPolicy.Error, cellPolicy, cancellation)
     End Function
 
+    ''' <summary>Passing–Bablok uses complete physical rows across both measurements and the optional group.</summary>
+    Public Shared Function PreparePassingBablok(frame As SpreadsheetTransportFrame, roles As AgreementPairRoles,
+                                                header As SpreadsheetHeaderMode, unexpected As UnexpectedNumericCellPolicy,
+                                                Optional cellPolicy As SpreadsheetCellPolicyOptions = Nothing,
+                                                Optional cancellation As CancellationToken = Nothing) As SpreadsheetTypedParseResult(Of PreparedAgreementPairs)
+        Return Prepare(frame, roles, header, SpreadsheetIncompleteObservationPolicy.Skip, True, unexpected, cellPolicy, cancellation,
+                       skipMissingKey:=True)
+    End Function
+
     Private Shared Function Prepare(frame As SpreadsheetTransportFrame, roles As AgreementPairRoles,
                                     header As SpreadsheetHeaderMode, missing As SpreadsheetIncompleteObservationPolicy,
                                     numeric As Boolean, unexpected As UnexpectedNumericCellPolicy, cellPolicy As SpreadsheetCellPolicyOptions,
-                                    cancellation As CancellationToken) As SpreadsheetTypedParseResult(Of PreparedAgreementPairs)
+                                    cancellation As CancellationToken,
+                                    Optional skipMissingKey As Boolean = False) As SpreadsheetTypedParseResult(Of PreparedAgreementPairs)
         cancellation.ThrowIfCancellationRequested()
         Dim issues As New List(Of SpreadsheetValidationIssue)
         If frame Is Nothing OrElse roles Is Nothing Then Return Refuse("agreement.capture", "A verified selection and explicit agreement roles are required.")
@@ -393,16 +403,26 @@ Public NotInheritable Class AgreementPairPreparation
             cancellation.ThrowIfCancellationRequested()
             Dim values As (Reference As Object, Test As Object) = (Nothing, Nothing)
             Dim keep = admitted.TryGetValue(row, values)
-            Dim key = ReadAuxiliary(frame, raw, row, roles.KeyColumn,
-                keep OrElse HasCell(raw.Rows(row)(roles.ReferenceColumn)) OrElse HasCell(raw.Rows(row)(roles.TestColumn)), False, issues)
+            Dim missingKey = skipMissingKey AndAlso roles.KeyColumn.HasValue AndAlso IsMissingKey(raw.Rows(row)(roles.KeyColumn.Value))
+            If keep AndAlso missingKey Then
+                keep = False
+                issues.Add(MapIssue(frame, New SpreadsheetValidationIssue("agreement.group-missing", SpreadsheetValidationSeverity.Warning,
+                    "The matched worksheet row was excluded because its selected group cell is missing.", "roles.key", row + 1, roles.KeyColumn.Value + 1)))
+            End If
+            Dim requireKey = keep OrElse (Not skipMissingKey AndAlso
+                (HasCell(raw.Rows(row)(roles.ReferenceColumn)) OrElse HasCell(raw.Rows(row)(roles.TestColumn))))
+            Dim key = ReadAuxiliary(frame, raw, row, roles.KeyColumn, requireKey, False, issues)
             Dim xSd = ReadAuxiliary(frame, raw, row, roles.ReferenceSdColumn, keep, True, issues)
             Dim ySd = ReadAuxiliary(frame, raw, row, roles.TestSdColumn, keep, True, issues)
-            Dim reason = If(keep, Nothing, If(skipByRow.Contains(row), "unexpected-observation", "incomplete-pair"))
+            Dim reason = If(keep, Nothing, If(missingKey, "missing-group", If(skipByRow.Contains(row), "unexpected-observation", "incomplete-pair")))
             records.Add(New AgreementPairRecord(row + 1, If(keep, CType(pairIndex, Integer?), Nothing),
                 SourceCell(frame, raw, row, roles.ReferenceColumn, values.Reference),
                 SourceCell(frame, raw, row, roles.TestColumn, values.Test), key, xSd, ySd, reason))
             If keep Then pairIndex += 1
         Next
+        If skipMissingKey AndAlso pairIndex < 2 Then
+            issues.Add(Problem("agreement.too-few", "At least two complete measurement rows with their selected group values are required."))
+        End If
         Dim skipped = admission.SkippedObservations.Select(Function(issue) MapIssue(frame, issue)).ToArray()
         If unexpected = UnexpectedNumericCellPolicy.Warn AndAlso skipped.Length > 0 Then
             issues.Add(New SpreadsheetValidationIssue("agreement.observations-skipped", SpreadsheetValidationSeverity.Warning,
@@ -410,8 +430,10 @@ Public NotInheritable Class AgreementPairPreparation
         End If
         Dim report As New SpreadsheetValidationReport(issues)
         If report.HasErrors Then Return New SpreadsheetTypedParseResult(Of PreparedAgreementPairs)(Nothing, report)
+        Dim keyName = If(skipMissingKey AndAlso roles.KeyColumn.HasValue,
+            If(hasHeader, raw.Rows(0)(roles.KeyColumn.Value).TextValue, "Group"), Nothing)
         Return New SpreadsheetTypedParseResult(Of PreparedAgreementPairs)(New PreparedAgreementPairs(frame, roles, numeric, firstName, secondName,
-                    hasHeader, missing, unexpected, records, report, skipped), report)
+                    hasHeader, missing, unexpected, records, report, skipped, keyName:=keyName), report)
     End Function
 
     Public Shared Function FromNumericArrays(reference As Double(), test As Double(), referenceName As String, testName As String,
@@ -500,6 +522,11 @@ Public NotInheritable Class AgreementPairPreparation
 
     Private Shared Function HasCell(value As SpreadsheetCellValue) As Boolean
         Return value IsNot Nothing AndAlso value.Kind <> SpreadsheetCellKind.Blank
+    End Function
+
+    Private Shared Function IsMissingKey(value As SpreadsheetCellValue) As Boolean
+        Return value Is Nothing OrElse value.Kind = SpreadsheetCellKind.Blank OrElse value.Kind = SpreadsheetCellKind.CellError OrElse
+            (value.Kind = SpreadsheetCellKind.Text AndAlso String.IsNullOrWhiteSpace(value.TextValue))
     End Function
 
     Private Shared Function ReadAuxiliary(frame As SpreadsheetTransportFrame, raw As SpreadsheetRangeData, row As Integer,

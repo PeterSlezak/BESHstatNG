@@ -162,7 +162,7 @@ Namespace WorksheetFunctions
                     fit = mdl.GroupedBlockPassingBablok()
                 End If
 
-                Return PrepareResultTableForUdf(Global.BESHStatNG.Excel.Common.UdfAgreementReportPreparation.BuildRegressionCoefficients(fit.SlopeCI, fit.InterceptCI, "Passing–Bablok Coefficients"))
+                Return PrepareResultTableForUdf(Global.BESHStatNG.Excel.Common.UdfAgreementReportPreparation.BuildPassingBablokCoefficients(fit.SlopeCI, fit.InterceptCI, "Passing–Bablok Coefficients"))
             Catch ex As Exception
                 Return LoggedUdfError("BESH.AGREE.PASSINGBABLOK_COEF", ex, ExcelError.ExcelErrorValue)
             End Try

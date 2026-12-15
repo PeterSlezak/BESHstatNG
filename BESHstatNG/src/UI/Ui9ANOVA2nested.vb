@@ -286,7 +286,10 @@ Public Class Ui9ANOVA2nested
                 If Not AreaCheck(writer.RowID, writer.ColID, rows, cols, writer.ws) Then Return True
                 Return MsgBox("Output range not empty! Overwrite?", vbYesNo + vbExclamation, "Overwrite?") <> vbNo
             End Function,
-            Sub() AddPreparedPlot(If(captured Is Nothing, AgreementPlotPayload.FromFitted(pb), captured.Plot), writer.ws))
+            Sub()
+                Dim plot = If(captured Is Nothing, AgreementPlotPayload.FromFitted(pb), captured.Plot)
+                If plot.Availability = AgreementPlotAvailability.Available Then AddPreparedPlot(plot, writer.ws)
+            End Sub)
     End Sub
 
     Friend Shared Sub WritePassingBablokOutput(tables As List(Of ResultTable), writer As ExcelDnaResultWriter,

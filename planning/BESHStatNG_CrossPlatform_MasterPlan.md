@@ -2,6 +2,16 @@
 
 **Revision 2.34 · 13 December 2026 · Current progress update and new planned 07.11 — R-compatible Cox proportional hazards assumption tests.**
 
+## Current status — 15 December 2026, following 05.17–05.18 integration
+
+Integrated main `1c1d4ad7972af1ccf2245237f17ce8dfcfd91ed7` matches the reviewed categorical closure tree `35d264263925096cb04c2216d1df7550a55e4cdb`. The owner-accepted progress is **18/31 (58.1%) in Phase 05** and **144/240 (60.0%) overall**. D2g remains declined with the retained R-compatible limitation.
+
+The owner authorized combined development of 05.19 Passing–Bablok and 05.20 ICC, both depending on 05.07. Their scientific checks and dispositions remain separate. The projection after acceptance of both is **20/31** in Phase 05 and **146/240** overall. Phase 04A remains closed and 07.11 remains planned.
+
+The owner authorized six bounded corrections for Passing–Bablok and ICC. Their implementation and independent validation belong to the combined corrective candidate. Accepted progress remains 18/31 in Phase 05 and 144/240 overall.
+
+## Earlier status
+
 ## Current status — 15 December 2026, following 05.15–05.16 acceptance
 
 The owner accepted the repeated-measures ANOVA and Friedman workflows and their bounded corrections. Integrated main is `f7bf2cf977bc473ceff3362a81935ff74b8d08de`, tree `1580e4c9bcd17df6f6f57e6f40f749a44aa66927`. The accepted Debug census contains 30,561 passes and 13 retained Common failures. Node contains 1,945 passes. Accepted progress is **16/31 (51.6%) in Phase 05** and **142/240 (59.2%) overall**.

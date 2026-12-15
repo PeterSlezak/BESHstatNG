@@ -10,6 +10,37 @@ Namespace Agreement
 
     Public Module Agreement
 
+        Private Function IsFiniteAgreementValue(value As Double) As Boolean
+            Return Not Double.IsNaN(value) AndAlso Not Double.IsInfinity(value)
+        End Function
+
+        Private Function AgreementReportNumber(value As Double) As Object
+            Return If(IsFiniteAgreementValue(value), CObj(value), "Unavailable for this design")
+        End Function
+
+        Private Function AgreementReportInterval(result As ConfidenceIntervalResult) As String
+            If Double.IsNaN(result.LowerLimit) OrElse Double.IsNaN(result.UpperLimit) OrElse
+                result.LowerLimit > result.UpperLimit Then Return "Unavailable for this confidence interval and design"
+            If Double.IsNegativeInfinity(result.LowerLimit) AndAlso Double.IsPositiveInfinity(result.UpperLimit) Then Return "Unbounded at both ends"
+            If Double.IsNegativeInfinity(result.LowerLimit) Then Return $"Unbounded below to {result.UpperLimit:G7}"
+            If Double.IsPositiveInfinity(result.UpperLimit) Then Return $"{result.LowerLimit:G7} to unbounded above"
+            If Not IsFiniteAgreementValue(result.LowerLimit) OrElse Not IsFiniteAgreementValue(result.UpperLimit) Then Return "Unavailable for this confidence interval and design"
+            Return FormatAgreementLimitPair(result)
+        End Function
+
+        Friend Function FormatAgreementLimitPair(result As ConfidenceIntervalResult) As String
+            If NeedsDoubleLimitText(result.LowerLimit) OrElse NeedsDoubleLimitText(result.UpperLimit) Then
+                Return $"{result.LowerLimit:G7} to {result.UpperLimit:G7}"
+            End If
+            Return result.strConfidenceInterval(CIformat.LL_to_UL)
+        End Function
+
+        Private Function NeedsDoubleLimitText(value As Double) As Boolean
+            Const smallestNormalSingle As Double = 1.1754943508222875E-38R
+            Dim magnitude = Math.Abs(value)
+            Return magnitude > Single.MaxValue OrElse (magnitude > 0.0R AndAlso magnitude < smallestNormalSingle)
+        End Function
+
         ''' <summary>
         ''' Passing–Bablok regression with asymptotic confidence intervals for slope and intercept.
         ''' </summary>
@@ -45,7 +76,7 @@ Namespace Agreement
         '''   </item>
         '''   <item>
         '''     <description>
-        '''       Pairs with <c>xᵢ=xⱼ</c> but <c>yᵢ≠yⱼ</c> contribute slopes of <c>±∞</c>, preserving the ordering information.
+        '''       Pairs with <c>xᵢ=xⱼ</c> but <c>yᵢ≠yⱼ</c> contribute one vertical slope of <c>+∞</c> irrespective of row order.
         '''     </description>
         '''   </item>
         '''   <item>
@@ -103,10 +134,11 @@ Namespace Agreement
         ''' </para>
         '''
         ''' <para>
-        ''' The intercept CI is constructed by recomputing the median residual term at the CI endpoints:
+        ''' Where X has one sign, the median residual is monotone and can be evaluated at the slope endpoints.
         ''' </para>
         ''' <para>
-        ''' <c>a_L = median( yᵢ − b_U xᵢ )</c>, and <c>a_U = median( yᵢ − b_L xᵢ )</c>.
+        ''' For nonnegative X, the upper slope gives the lower intercept limit. For nonpositive X the order is reversed.
+        ''' Mixed-sign X requires a separate confidence construction, so nondegenerate limits are unavailable.
         ''' </para>
         '''
         ''' <h3>Interpretation in method comparison</h3>
@@ -145,16 +177,10 @@ Namespace Agreement
             Private y As Double()
 
             Private groups As Object() = Nothing
-            Private pInterceptCI As New ConfidenceIntervalResult
-            Private pSlopeCI As New ConfidenceIntervalResult
             Private pCompletedFit As CompletedFit
             Private pVarX As String
             Private pVarY As String
             Private pVarGrp As String = String.Empty
-            Private pNoGroups As Integer
-            Private pMinGroupSize As Integer
-            Private pMaxGroupSize As Integer
-            Private pMeanGroupSize As Double
 
             ''' <summary>
             ''' Two-sided significance level used to construct the reported confidence intervals.
@@ -187,25 +213,11 @@ Namespace Agreement
                 Me.ValidateXY(x, y)
                 If dataGroups IsNot Nothing Then
                     If groups.Length <> x.Length Then Throw New ArgumentException("groups must have the same length as x and y.", NameOf(groups))
-                    'get gourps information
-                    Me.GetGroupCounts(Me.groups)
                 End If
             End Sub
 
-            Private Sub GetGroupCounts(arr() As Object)
-                Dim gg = arr.GroupBy(Function(x) x)
-                Dim counts = gg.Select(Function(g) g.Count()).ToList()
-                If counts.Count = 0 Then CoreServices.Errors.LogAndThrow(New InvalidOperationException("No groups found"))
-
-                Me.pNoGroups = counts.Count
-                Me.pMinGroupSize = counts.Min()
-                Me.pMaxGroupSize = counts.Max()
-                Me.pMeanGroupSize = counts.Average(Function(c) Convert.ToDouble(c))
-            End Sub
-
             Public Function wrapResults() As List(Of ResultTable)
-                Return BuildTables(Me.pVarX, Me.pVarY, Me.x.Length, Me.pInterceptCI, Me.pSlopeCI,
-                    Me.groups IsNot Nothing, Me.pVarGrp, Me.pNoGroups, Me.pMinGroupSize, Me.pMaxGroupSize, Me.pMeanGroupSize)
+                Return GetCompletedFit().Tables()
             End Function
 
             Private Shared Function BuildTables(referenceName As String, testName As String, sampleSize As Integer,
@@ -223,8 +235,8 @@ Namespace Agreement
 
                 t = New ResultTable
                 t.AddTitle("Passing-Bablok")
-                t.SetBody({{slope.Estimate, slope.strConfidenceInterval(CIformat.LL_to_UL), "Proportional differences"},
-                           {intercept.Estimate, intercept.strConfidenceInterval(CIformat.LL_to_UL), "Systematic differences"}})
+                t.SetBody({{AgreementReportNumber(slope.Estimate), AgreementReportInterval(slope), "Proportional differences"},
+                           {AgreementReportNumber(intercept.Estimate), AgreementReportInterval(intercept), "Systematic differences"}})
                 t.AddHeaderLeftRow({"Slope", "Intercept"})
                 t.AddHeaderTopRow({"Estimate", slope.CIlabel, "Meaning"})
                 If showGroups Then t.AddFootnote($"Group var = {groupName}")
@@ -264,88 +276,13 @@ Namespace Agreement
             ''' </para>
             ''' <list type="bullet">
             '''   <item><description>Slopes are stored in a list and sorted; complexity is <c>O(n² log n)</c> in this straightforward implementation.</description></item>
-            '''   <item><description><c>±Infinity</c> slopes can occur when <c>xᵢ=xⱼ</c>; these influence the order statistic-based median.</description></item>
+            '''   <item><description>Equal X values at distinct points contribute vertical slopes, ordered above the finite slopes.</description></item>
             '''   <item><description>The CI index calculations use banker's rounding to match NumPy’s default rounding behavior.</description></item>
             ''' </list>
             ''' </remarks>
             Public Function PassingBablokCI() As (InterceptCI As ConfidenceIntervalResult, SlopeCI As ConfidenceIntervalResult)
                 pCompletedFit = Nothing
-                Dim x = DirectCast(Me.x.Clone(), Double())
-                Dim y = DirectCast(Me.y.Clone(), Double())
-                Dim fitAlpha = Me.alpha
-                Dim slopes As List(Of Double) = BuildSlopes(x, y, groups:=Nothing, useGroups:=False)
-                If slopes Is Nothing OrElse slopes.Count = 0 Then Throw New InvalidOperationException("No valid pairwise slopes could be computed.")
-
-                slopes.Sort()
-                Dim S() As Double = slopes.ToArray()
-                Dim N As Integer = S.Length
-
-                ' K = number of slopes < -1
-                Dim K As Integer = 0
-                For i As Integer = 0 To N - 1
-                    If S(i) < -1.0 Then
-                        K += 1
-                    End If
-                Next
-
-                ' Shifted median slope 
-                Dim b As Double
-                If (N Mod 2) <> 0 Then
-                    ' odd: idx = (N+1)/2 + K  (1-based), then -1 for 0-based
-                    Dim idx0 As Integer = ((N + 1) \ 2) + K - 1
-                    b = S(idx0)
-                Else
-                    ' even: idx = N/2 + K (1-based), then -1 for 0-based; average idx and idx+1
-                    Dim idx0 As Integer = (N \ 2) + K - 1
-                    b = 0.5 * (S(idx0) + S(idx0 + 1))
-                End If
-
-                ' a = median(y - b*x)
-                Dim a As Double = MedianOfResiduals(y, x, b)
-
-                ' w = z_{1 - alpha/2}
-                Dim q As Double = 1.0 - (fitAlpha / 2.0)
-                Dim w As Double = Global.BESHStatNG.Core.distributions.NormSInv(q)
-
-                ' sigma = sqrt(n(n-1)(2n+5)/18)
-                Dim nObs As Integer = x.Length
-                Dim sigma As Double = Math.Sqrt((nObs * (nObs - 1.0) * (2.0 * nObs + 5.0)) / 18.0)
-
-                Dim Cgamma As Double = w * sigma
-
-                ' M1 = round((N - Cgamma)/2), M2 = N - M1 + 1    (pb.py / numpy.round uses bankers rounding)
-                Dim M1 As Double = Math.Round((N - Cgamma) / 2.0, 0, MidpointRounding.ToEven)
-                Dim M2 As Double = N - M1 + 1.0
-
-                ' Indices for CI bounds (pb.py: S[int(M1)+K-1], S[int(M2)+K-1])
-                Dim idxL As Integer = Convert.ToInt32(Math.Truncate(M1)) + K - 1
-                Dim idxU As Integer = Convert.ToInt32(Math.Truncate(M2)) + K - 1
-
-                If idxL < 0 OrElse idxL >= N OrElse idxU < 0 OrElse idxU >= N Then
-                    Throw New InvalidOperationException("Computed CI indices are out of range. Check inputs / alpha.")
-                End If
-
-                Dim bL As Double = S(idxL)
-                Dim bU As Double = S(idxU)
-
-                ' a_L = median(y - b_U*x), a_U = median(y - b_L*x)
-                Dim aL As Double = MedianOfResiduals(y, x, bU)
-                Dim aU As Double = MedianOfResiduals(y, x, bL)
-
-                Me.pInterceptCI = New ConfidenceIntervalResult With {
-                    .Estimate = a,
-                    .alpha = fitAlpha,
-                    .LowerLimit = aL,
-                    .UpperLimit = aU}
-
-                Me.pSlopeCI = New ConfidenceIntervalResult With {
-                    .Estimate = b,
-                    .alpha = fitAlpha,
-                    .LowerLimit = bL,
-                    .UpperLimit = bU}
-
-                pCompletedFit = New CompletedFit(x, y, pVarX, pVarY, Nothing, Nothing, pInterceptCI, pSlopeCI)
-                Return (Me.pInterceptCI, Me.pSlopeCI)
+                Return Fit(Nothing)
             End Function
 
             ''' <summary>
@@ -383,110 +320,92 @@ Namespace Agreement
             ''' </remarks>
             Public Function GroupedBlockPassingBablok() As (InterceptCI As ConfidenceIntervalResult, SlopeCI As ConfidenceIntervalResult)
                 pCompletedFit = Nothing
+                If groups Is Nothing Then Throw New ArgumentNullException(NameOf(groups))
+                Return Fit(DirectCast(groups.Clone(), Object()))
+            End Function
 
-                If Me.groups Is Nothing Then Throw New ArgumentNullException(NameOf(Me.groups))
-                Dim x = DirectCast(Me.x.Clone(), Double())
-                Dim y = DirectCast(Me.y.Clone(), Double())
-                Dim groups = DirectCast(Me.groups.Clone(), Object())
-                Dim fitAlpha = Me.alpha
-                Dim slopes As List(Of Double) = BuildSlopes(x, y, groups, useGroups:=True)
-                If slopes.Count = 0 Then Throw New InvalidOperationException("No valid cross-group pairwise slopes could be computed.")
+            Private Function Fit(fitGroups As Object()) As (InterceptCI As ConfidenceIntervalResult, SlopeCI As ConfidenceIntervalResult)
+                Dim fitX = DirectCast(x.Clone(), Double())
+                Dim fitY = DirectCast(y.Clone(), Double())
+                Dim fitAlpha = alpha
+                If Not (fitAlpha > 0.0R AndAlso fitAlpha < 1.0R) Then Throw New ArgumentOutOfRangeException(NameOf(alpha))
+                Dim grouped = fitGroups IsNot Nothing
+                Dim slopes = BuildSlopes(fitX, fitY, fitGroups, useGroups:=grouped)
+                Dim count = slopes.Count
+                If count = 0 Then Throw New InvalidOperationException(If(grouped,
+                    "No valid cross-group pairwise slopes could be computed.", "No valid pairwise slopes could be computed."))
 
                 slopes.Sort()
-                Dim S() As Double = slopes.ToArray()
-                Dim N As Integer = S.Length
+                Dim shift = 0
+                While shift < count AndAlso slopes(shift) < -1.0R
+                    shift += 1
+                End While
 
-                Dim K As Integer = 0
-                For i As Integer = 0 To N - 1
-                    If S(i) < -1.0 Then
-                        K += 1
+                ' Preserve the classical raw ranks (one-based in the reference), without wrapping.
+                Dim middleLower = (CLng(count) - 1L) \ 2L + shift
+                Dim middleUpper = CLng(count) \ 2L + shift
+                If middleUpper >= count OrElse Not IsFiniteAgreementValue(slopes(CInt(middleUpper))) Then
+                    Throw New InvalidOperationException("The shifted median does not identify a finite Passing-Bablok slope.")
+                End If
+                Dim slope = AgreementMidpoint(slopes(CInt(middleLower)), slopes(CInt(middleUpper)))
+                Dim intercept = MedianOfResiduals(fitY, fitX, slope)
+                If Not IsFiniteAgreementValue(intercept) Then
+                    Throw New InvalidOperationException("The fit does not identify a finite Passing-Bablok intercept.")
+                End If
+
+                Dim groupCounts As Integer() = If(grouped, fitGroups.GroupBy(Function(key) key).Select(Function(group) group.Count()).ToArray(), Nothing)
+                Dim variance = RankVarianceTerm(fitX.Length)
+                If grouped Then variance -= groupCounts.Sum(Function(size) RankVarianceTerm(size))
+                Dim width = Global.BESHStatNG.Core.distributions.NormSInv(1.0R - fitAlpha / 2.0R) * Math.Sqrt(Math.Max(0.0R, variance) / 18.0R)
+
+                ' Confidence ranks can be out of range even when both median ranks exist.
+                Dim firstRank = Math.Round((count - width) / 2.0R, MidpointRounding.ToEven)
+                Dim lowerIndex = firstRank + shift - 1.0R
+                Dim upperIndex = count - firstRank + shift
+                Dim slopeLower = Double.NaN, slopeUpper = Double.NaN
+                Dim interceptLower = Double.NaN, interceptUpper = Double.NaN
+                If lowerIndex >= 0.0R AndAlso upperIndex >= lowerIndex AndAlso upperIndex < count Then
+                    slopeLower = slopes(CInt(lowerIndex))
+                    slopeUpper = slopes(CInt(upperIndex))
+                    Dim nonnegativeX = fitX.All(Function(value) value >= 0.0R)
+                    Dim nonpositiveX = fitX.All(Function(value) value <= 0.0R)
+                    ' A median of affine residuals is monotone when all X values have the same sign.
+                    ' Mixed-sign residuals may cross inside the slope interval. Keep the point in that case.
+                    If nonnegativeX OrElse nonpositiveX OrElse slopeLower = slopeUpper Then
+                        interceptLower = MedianOfResiduals(fitY, fitX, If(nonpositiveX, slopeLower, slopeUpper))
+                        interceptUpper = MedianOfResiduals(fitY, fitX, If(nonpositiveX, slopeUpper, slopeLower))
                     End If
-                Next
-
-                Dim b As Double
-                If (N Mod 2) <> 0 Then
-                    Dim idx0 As Integer = ((N + 1) \ 2) + K - 1
-                    b = S(idx0)
-                Else
-                    Dim idx0 As Integer = (N \ 2) + K - 1
-                    b = 0.5 * (S(idx0) + S(idx0 + 1))
                 End If
 
-                Dim a As Double = MedianOfResiduals(y, x, b)
+                Dim interceptInterval As New ConfidenceIntervalResult With {
+                    .Estimate = intercept, .alpha = fitAlpha, .LowerLimit = interceptLower, .UpperLimit = interceptUpper}
+                Dim slopeInterval As New ConfidenceIntervalResult With {
+                    .Estimate = slope, .alpha = fitAlpha, .LowerLimit = slopeLower, .UpperLimit = slopeUpper}
+                pCompletedFit = New CompletedFit(fitX, fitY, pVarX, pVarY, fitGroups, If(grouped, pVarGrp, Nothing),
+                    interceptInterval, slopeInterval, groupCounts)
+                Return (interceptInterval, slopeInterval)
+            End Function
 
-                Dim q As Double = 1.0 - (fitAlpha / 2.0)
-                Dim w As Double = Global.BESHStatNG.Core.distributions.NormSInv(q)
+            Private Shared Function RankVarianceTerm(count As Integer) As Double
+                ' The grouped approximation subtracts the same term for every removed within-group block.
+                Return count * (count - 1.0R) * (2.0R * count + 5.0R)
+            End Function
 
-                ' --- Grouped (Block) Passing–Bablok: variance correction for C~ (conservative) ---
-                ' Baumdicker & Hölker (2020), Eq. (7):
-                '   V[C~] = (1/18) * ( n(n-1)(2n+5) - Σ_k p_k(p_k-1)(2p_k+5) )
-                ' This is exact for non-overlapping groups on the x-axis and conservative when groups overlap.
-
-                Dim nObs As Integer = x.Length
-
-                ' group sizes p_k
-                Dim groupCounts As Integer() = groups.GroupBy(Function(g) g).Select(Function(grp) grp.Count()).ToArray()
-
-                Dim sumWithin As Double = 0.0
-                For Each pk As Integer In groupCounts
-                    sumWithin += pk * (pk - 1.0) * (2.0 * pk + 5.0)
-                Next
-
-                Dim varC As Double = (nObs * (nObs - 1.0) * (2.0 * nObs + 5.0) - sumWithin) / 18.0
-
-                ' guard against tiny negative values due to floating point rounding
-                If varC < 0.0 Then varC = 0.0
-
-                Dim sigma As Double = Math.Sqrt(varC)
-                ' -------------------------------------------------------------------------------
-
-
-                Dim Cgamma As Double = w * sigma
-                Dim M1 As Double = Math.Round((N - Cgamma) / 2.0, 0, MidpointRounding.ToEven)
-                Dim M2 As Double = N - M1 + 1.0
-
-                Dim idxL As Integer = Convert.ToInt32(Math.Truncate(M1)) + K - 1
-                Dim idxU As Integer = Convert.ToInt32(Math.Truncate(M2)) + K - 1
-
-                If idxL < 0 OrElse idxL >= N OrElse idxU < 0 OrElse idxU >= N Then
-                    Throw New InvalidOperationException("Computed CI indices are out of range. Check inputs / alpha.")
-                End If
-
-                Dim bL As Double = S(idxL)
-                Dim bU As Double = S(idxU)
-
-                Dim aL As Double = MedianOfResiduals(y, x, bU)
-                Dim aU As Double = MedianOfResiduals(y, x, bL)
-
-                Me.pInterceptCI = New ConfidenceIntervalResult With {
-                    .Estimate = a,
-                    .alpha = fitAlpha,
-                    .LowerLimit = aL,
-                    .UpperLimit = aU}
-
-                Me.pSlopeCI = New ConfidenceIntervalResult With {
-                    .Estimate = b,
-                    .alpha = fitAlpha,
-                    .LowerLimit = bL,
-                    .UpperLimit = bU}
-
-                pCompletedFit = New CompletedFit(x, y, pVarX, pVarY, groups, pVarGrp, pInterceptCI, pSlopeCI, groupCounts)
-                Return (Me.pInterceptCI, Me.pSlopeCI)
+            Private Shared Function AgreementMidpoint(lower As Double, upper As Double) As Double
+                If Double.IsInfinity(lower) OrElse Double.IsInfinity(upper) Then Return lower + upper
+                Dim sum = lower + upper
+                If Double.IsInfinity(sum) Then Return lower * 0.5R + upper * 0.5R
+                Return sum * 0.5R
             End Function
 
             Friend Function GetPlotData() As PassingBablokPlotData
-                If Me.pInterceptCI Is Nothing OrElse Me.pSlopeCI Is Nothing Then Me.PassingBablokCI()
-                Return CopyPlotData()
+                Return GetCompletedFit().PlotData()
             End Function
 
             Friend Function GetCompletedFit() As CompletedFit
                 Dim completed = pCompletedFit
                 If completed Is Nothing Then Throw New InvalidOperationException("Passing-Bablok has not completed.")
                 Return completed
-            End Function
-
-            Private Function CopyPlotData() As PassingBablokPlotData
-                Return BuildPlotData(Me.x, Me.y, Me.pVarX, Me.pVarY, Me.pInterceptCI.Estimate, Me.pSlopeCI.Estimate)
             End Function
 
             Private Shared Function BuildPlotData(x As Double(), y As Double(), referenceName As String, testName As String,
@@ -599,7 +518,7 @@ Namespace Agreement
             ''' If <c>False</c>, includes all pairs <c>i&lt;j</c>.
             ''' </param>
             ''' <returns>
-            ''' A list of slopes <c>sᵢⱼ</c> for eligible pairs, including <c>±Infinity</c> for <c>x</c>-ties, excluding
+            ''' A list of slopes <c>sᵢⱼ</c> for eligible pairs, including <c>+Infinity</c> for <c>x</c>-ties, excluding
             ''' identical points and excluding slopes exactly equal to <c>−1</c>.
             ''' </returns>
             ''' <remarks>
@@ -610,8 +529,7 @@ Namespace Agreement
             ''' <c>sᵢⱼ = (yᵢ − yⱼ) / (xᵢ − xⱼ)</c>.
             ''' </para>
             ''' <para>
-            ''' If <c>xᵢ = xⱼ</c> and <c>yᵢ ≠ yⱼ</c>, the slope is represented as <c>+∞</c> if <c>yᵢ &gt; yⱼ</c>,
-            ''' else <c>−∞</c>. This preserves ordering information when sorting the slopes.
+            ''' If <c>xᵢ = xⱼ</c> and <c>yᵢ ≠ yⱼ</c>, the unoriented vertical line is represented as <c>+∞</c>.
             ''' </para>
             ''' <para>
             ''' Slopes exactly equal to <c>−1</c> are excluded to match the classic Passing–Bablok algorithmic specification.
@@ -620,7 +538,13 @@ Namespace Agreement
             Private Function BuildSlopes(x As Double(), y As Double(),
                                      groups As Object(), useGroups As Boolean) As List(Of Double)
 
-                Dim S As New List(Of Double)(capacity:=Math.Max(16, x.Length * (x.Length - 1) \ 2))
+                If x.Any(Function(value) Not IsFiniteAgreementValue(value)) OrElse
+                   y.Any(Function(value) Not IsFiniteAgreementValue(value)) Then
+                    Throw New ArgumentException("Passing-Bablok requires finite measurement pairs.")
+                End If
+                Dim pairProduct = CLng(x.Length) * (x.Length - 1L)
+                If pairProduct > Integer.MaxValue Then Throw New ArgumentException("The pairwise slope budget exceeds the owning Passing-Bablok capacity.")
+                Dim S As New List(Of Double)(capacity:=Math.Max(16, CInt(pairProduct \ 2L)))
                 Dim n As Integer = x.Length
                 For i As Integer = 0 To n - 2
                     For j As Integer = i + 1 To n - 1
@@ -641,17 +565,20 @@ Namespace Agreement
                             Continue For
                         End If
 
-                        ' Avoid division by zero: x ties become ±Infinity depending on y order (pb.py)
+                        ' The vertical line has one orientation modulo pi, above finite slopes.
                         If xi = xj Then
-                            If yi > yj Then
-                                S.Add(Double.PositiveInfinity)
-                            Else
-                                S.Add(Double.NegativeInfinity)
-                            End If
+                            S.Add(Double.PositiveInfinity)
                             Continue For
                         End If
-
-                        Dim gradient As Double = (yi - yj) / (xi - xj)
+                        Dim dx = xi - xj, dy = yi - yj
+                        If Double.IsInfinity(dx) OrElse Double.IsInfinity(dy) Then
+                            dx = xi * 0.5R - xj * 0.5R
+                            dy = yi * 0.5R - yj * 0.5R
+                        End If
+                        Dim gradient As Double = dy / dx
+                        If Not IsFiniteAgreementValue(gradient) Then
+                            Throw New InvalidOperationException("A nonvertical Passing-Bablok slope cannot be represented.")
+                        End If
 
                         ' Ignore gradient exactly equal to -1 (pb.py)
                         If gradient = -1.0 Then
@@ -679,7 +606,8 @@ Namespace Agreement
                 Dim n As Integer = y.Length
                 Dim r(n - 1) As Double
                 For i As Integer = 0 To n - 1
-                    r(i) = y(i) - b * x(i)
+                    ' For an infinite slope endpoint a zero X keeps its finite residual limit.
+                    r(i) = If(x(i) = 0.0R, y(i), y(i) - b * x(i))
                 Next
                 Return MedianCopy(r)
             End Function
@@ -710,7 +638,7 @@ Namespace Agreement
                     Return tmp(n \ 2)
                 Else
                     Dim j As Integer = n \ 2
-                    Return 0.5 * (tmp(j - 1) + tmp(j))
+                    Return AgreementMidpoint(tmp(j - 1), tmp(j))
                 End If
             End Function
 
@@ -826,7 +754,7 @@ Namespace Agreement
             ''' </para>
             '''
             ''' <para>
-            ''' The method computes a one-way ANOVA using <c>parametric.OneWayANOVA</c> to obtain mean squares:
+            ''' The method computes a one-way ANOVA using ICC-specific centered one-way moments to obtain mean squares:
             ''' <c>MSB</c> (between targets) and <c>MSW</c> (within targets/error).
             ''' </para>
             '''
@@ -846,27 +774,9 @@ Namespace Agreement
             ''' </para>
             ''' </remarks>
             Public Function ICC11(x()() As Double, Optional alpha As Double = 0.05) As ConfidenceIntervalResult
-                Dim vars(x.Length - 1) As String
-                Dim anova = New Global.BESHStatNG.Core.parametric.OneWayANOVA(x, vars)
-                Dim atab = anova.compute()
-
-                Dim MSb As Double = Convert.ToDouble(atab(0, 2))
-                Dim MSw As Double = Convert.ToDouble(atab(1, 2))
-                Dim F As Double = Convert.ToDouble(atab(0, 3))
-                Dim df1 As Integer = atab(0, 1)
-                Dim df2 As Integer = atab(1, 1)
-                Dim n0 As Double = EffectiveGroupSizeN0_ICC11(x)
-                Dim ICC As Double = (F - 1) / (F + (n0 - 1))
-
-                Dim out As New ConfidenceIntervalResult
-                out.Estimate = ICC
-                out.alpha = alpha
-                Dim Fl As Double = F / Global.BESHStatNG.Core.distributions.F_Inv(1.0 - alpha / 2.0, df1, df2)
-                Dim Fu As Double = F * Global.BESHStatNG.Core.distributions.F_Inv(1.0 - alpha / 2.0, df2, df1)
-                out.LowerLimit = (Fl - 1) / (Fl + (n0 - 1))
-                out.UpperLimit = (Fu - 1) / (Fu + (n0 - 1))
-
-                Return out
+                pRepeatabilityCoefficient = Nothing
+                Dim moments = ComputeOneWay(x)
+                Return Coefficient(moments, (moments.EffectiveSize - 1.0R) * moments.Residual, alpha)
             End Function
 
             ''' <summary>
@@ -904,26 +814,9 @@ Namespace Agreement
             ''' </para>
             ''' </remarks>
             Public Function ICC1k(x()() As Double, Optional alpha As Double = 0.05) As ConfidenceIntervalResult
-                Dim vars(x.Length - 1) As String
-                Dim anova = New Global.BESHStatNG.Core.parametric.OneWayANOVA(x, vars)
-                Dim atab = anova.compute()
-
-                Dim MSb As Double = Convert.ToDouble(atab(0, 2))
-                Dim MSw As Double = Convert.ToDouble(atab(1, 2))
-                Dim ICC As Double = (MSb - MSw) / MSb
-                Dim out As New ConfidenceIntervalResult
-                out.Estimate = ICC
-                out.alpha = alpha
-                Dim icc11 = Me.ICC11(x, alpha)
-
-                Dim L1 As Double = icc11.LowerLimit
-                Dim U1 As Double = icc11.UpperLimit
-                Dim n0 As Double = EffectiveGroupSizeN0_ICC11(x)
-
-                out.LowerLimit = (n0 * L1) / (1 + (n0 - 1) * L1)
-                out.UpperLimit = (n0 * U1) / (1 + (n0 - 1) * U1)
-
-                Return out
+                pRepeatabilityCoefficient = Nothing
+                Dim moments = ComputeOneWay(x)
+                Return Coefficient(moments, 0.0R, alpha)
             End Function
 
             ''' <summary>
@@ -948,7 +841,7 @@ Namespace Agreement
             ''' </para>
             '''
             ''' <para>
-            ''' Mean squares are obtained using <c>parametric.OneWayRmANOVA</c>, interpreted as a two-way ANOVA without replication:
+            ''' Mean squares are obtained using ICC-specific centered two-way moments, interpreted as a two-way ANOVA without replication:
             ''' </para>
             ''' <list type="bullet">
             '''   <item><description><c>MSR</c>: mean square for rows/targets.</description></item>
@@ -968,52 +861,9 @@ Namespace Agreement
             ''' </para>
             ''' </remarks>
             Public Function ICC21(x(,) As Double, Optional alpha As Double = 0.05) As ConfidenceIntervalResult
-
-                ' x: rows = targets/subjects, columns = raters/judges (balanced, complete)
-
-                Dim n As Integer = x.GetLength(0) ' number of targets
-                Dim k As Integer = x.GetLength(1) ' number of raters
-
-                If n < 2 Then CoreServices.Errors.LogAndThrow(New ArgumentException("ICC(2,1) requires at least 2 targets (rows)."))
-                If k < 2 Then CoreServices.Errors.LogAndThrow(New ArgumentException("ICC(2,1) requires at least 2 raters (columns)."))
-
-                Dim vars(k - 1) As String
-                Dim anova = New Global.BESHStatNG.Core.parametric.OneWayRmANOVA(x, vars)
-                Dim atab = anova.ComputeUnreplicatedMeanSquares()
-
-                ' OneWayRmANOVA table:
-                ' 0 = Between groups (columns/raters): SS, df, MS, F, p
-                ' 1 = Subjects (rows/targets):         SS, df, MS, F, p
-                ' 2 = Error:                           SS, df, MS
-                Dim MSC As Double = Convert.ToDouble(atab(0, 2)) ' columns (raters)
-                Dim MSR As Double = Convert.ToDouble(atab(1, 2)) ' rows (targets)
-                Dim MSE As Double = Convert.ToDouble(atab(2, 2)) ' residual
-
-                Dim dfR As Integer = Convert.ToInt32(atab(1, 1)) ' n - 1
-                Dim dfE As Integer = Convert.ToInt32(atab(2, 1)) ' (n - 1)(k - 1)
-
-                If MSE <= 0 Then CoreServices.Errors.LogAndThrow(New ArgumentException("MSE <= 0; ICC(2,1) is undefined (check data)."))
-
-                ' ICC(2,1): two-way random, absolute agreement, single measure
-                ' ICC = (MSR - MSE) / (MSR + (k-1)MSE + k*(MSC - MSE)/n)
-                Dim ICC As Double = (MSR - MSE) / (MSR + (k - 1) * MSE + (k * (MSC - MSE) / n))
-
-                ' For CI we transform the CI for F = MSR/MSE while holding the extra term fixed.
-                Dim Fobs As Double = MSR / MSE
-                Dim c As Double = (k * (MSC - MSE)) / (n * MSE) ' dimensionless extra term in denominator
-
-                Dim out As New ConfidenceIntervalResult
-                out.Estimate = ICC
-                out.alpha = alpha
-
-                ' NOTE: This assumes distributions.F_Inv(p, df1, df2) returns the LOWER-tail quantile: P(F <= x) = p.
-                Dim Fl As Double = Fobs / Global.BESHStatNG.Core.distributions.F_Inv(1.0 - alpha / 2.0, dfR, dfE)
-                Dim Fu As Double = Fobs * Global.BESHStatNG.Core.distributions.F_Inv(1.0 - alpha / 2.0, dfE, dfR)
-
-                out.LowerLimit = (Fl - 1.0) / (Fl + (k - 1.0) + c)
-                out.UpperLimit = (Fu - 1.0) / (Fu + (k - 1.0) + c)
-
-                Return out
+                pRepeatabilityCoefficient = Nothing
+                Dim moments = ComputeTwoWay(x)
+                Return Coefficient(moments, (moments.Raters - 1.0R) * moments.Residual + moments.Raters * ((moments.Rater - moments.Residual) / moments.Subjects), alpha)
             End Function
 
             ''' <summary>
@@ -1038,7 +888,7 @@ Namespace Agreement
             ''' </para>
             '''
             ''' <para>
-            ''' Mean squares are obtained using <c>parametric.OneWayRmANOVA</c> (two-way ANOVA without replication),
+            ''' Mean squares are obtained using ICC-specific centered two-way moments (two-way ANOVA without replication),
             ''' giving <c>MSR</c>, <c>MSC</c>, and <c>MSE</c>.
             ''' </para>
             '''
@@ -1053,58 +903,9 @@ Namespace Agreement
             ''' </para>
             ''' </remarks>
             Public Function ICC2k(x(,) As Double, Optional alpha As Double = 0.05) As ConfidenceIntervalResult
-                ' ICC(2,k): two-way random effects, absolute agreement, average of k raters
-                ' x: rows = targets/subjects, columns = raters/judges (balanced & complete)
-
-                Dim n As Integer = x.GetLength(0) ' targets
-                Dim k As Integer = x.GetLength(1) ' raters
-
-                If n < 2 Then CoreServices.Errors.LogAndThrow(New ArgumentException("ICC(2,k) requires at least 2 targets (rows)."))
-                If k < 2 Then CoreServices.Errors.LogAndThrow(New ArgumentException("ICC(2,k) requires at least 2 raters (columns)."))
-
-                Dim vars(k - 1) As String
-                Dim anova = New Global.BESHStatNG.Core.parametric.OneWayRmANOVA(x, vars)
-                Dim atab = anova.ComputeUnreplicatedMeanSquares()
-
-                ' OneWayRmANOVA table layout in your code:
-                ' 0 = Between groups (columns/raters): SS, df, MS, F, p
-                ' 1 = Subjects (rows/targets):         SS, df, MS, F, p
-                ' 2 = Error:                           SS, df, MS
-                Dim MSC As Double = Convert.ToDouble(atab(0, 2)) ' columns (raters)
-                Dim MSR As Double = Convert.ToDouble(atab(1, 2)) ' rows (targets)
-                Dim MSE As Double = Convert.ToDouble(atab(2, 2)) ' residual
-
-                Dim dfR As Integer = Convert.ToInt32(atab(1, 1)) ' n - 1
-                Dim dfE As Integer = Convert.ToInt32(atab(2, 1)) ' (n - 1)(k - 1)
-
-                If MSE <= 0 Then CoreServices.Errors.LogAndThrow(New ArgumentException("MSE <= 0; ICC(2,k) is undefined (check data)."))
-
-                ' ICC(2,k) formula (absolute agreement, average measures):  ICC(2,k) = (MSR - MSE) / (MSR + (MSC - MSE)/n)
-                Dim ICC As Double = (MSR - MSE) / (MSR + (MSC - MSE) / n)
-
-                ' CI via F-based bounds on F = MSR/MSE, then transform.
-                ' Write ICC(2,k) in terms of F and c:
-                ' F = MSR/MSE
-                ' c = (MSC - MSE)/(n*MSE)
-                ' ICC = (F - 1) / (F + c)
-                Dim Fobs As Double = MSR / MSE
-                Dim c As Double = (MSC - MSE) / (n * MSE)
-
-                Dim out As New ConfidenceIntervalResult
-                out.Estimate = ICC
-                out.alpha = alpha
-
-                ' NOTE: This assumes distributions.F_Inv(p, df1, df2) returns the LOWER-tail quantile:  P(F <= x) = p.
-                Dim q1 As Double = Global.BESHStatNG.Core.distributions.F_Inv(1.0 - alpha / 2.0, dfR, dfE)
-                Dim q2 As Double = Global.BESHStatNG.Core.distributions.F_Inv(1.0 - alpha / 2.0, dfE, dfR)
-
-                Dim Fl As Double = Fobs / q1
-                Dim Fu As Double = Fobs * q2
-
-                out.LowerLimit = (Fl - 1.0) / (Fl + c)
-                out.UpperLimit = (Fu - 1.0) / (Fu + c)
-
-                Return out
+                pRepeatabilityCoefficient = Nothing
+                Dim moments = ComputeTwoWay(x)
+                Return Coefficient(moments, (moments.Rater - moments.Residual) / moments.Subjects, alpha)
             End Function
 
             ''' <summary>
@@ -1130,7 +931,7 @@ Namespace Agreement
             ''' </para>
             '''
             ''' <para>
-            ''' Mean squares are obtained using <c>parametric.OneWayRmANOVA</c> and interpreted as:
+            ''' Mean squares are obtained using ICC-specific centered two-way moments and interpreted as:
             ''' <c>MSR</c> (rows/targets) and <c>MSE</c> (residual).
             ''' </para>
             '''
@@ -1145,52 +946,9 @@ Namespace Agreement
             ''' </para>
             ''' </remarks>
             Public Function ICC31(x(,) As Double, Optional alpha As Double = 0.05) As ConfidenceIntervalResult
-                ' ICC(3,1): two-way mixed effects, consistency, single measure
-                ' x: rows = targets/subjects, columns = raters/judges (balanced & complete)
-
-                Dim n As Integer = x.GetLength(0) ' number of targets
-                Dim k As Integer = x.GetLength(1) ' number of raters
-
-                If n < 2 Then CoreServices.Errors.LogAndThrow(New ArgumentException("ICC(3,1) requires at least 2 targets (rows)."))
-                If k < 2 Then CoreServices.Errors.LogAndThrow(New ArgumentException("ICC(3,1) requires at least 2 raters (columns)."))
-
-                Dim vars(k - 1) As String
-                Dim anova = New Global.BESHStatNG.Core.parametric.OneWayRmANOVA(x, vars)
-                Dim atab = anova.ComputeUnreplicatedMeanSquares()
-
-                ' OneWayRmANOVA table layout in your code:
-                ' 0 = Between groups (columns/raters): SS, df, MS, F, p
-                ' 1 = Subjects (rows/targets):         SS, df, MS, F, p
-                ' 2 = Error:                           SS, df, MS
-                Dim MSR As Double = Convert.ToDouble(atab(1, 2)) ' rows (targets)
-                Dim MSE As Double = Convert.ToDouble(atab(2, 2)) ' residual (interaction + error)
-
-                Dim dfR As Integer = Convert.ToInt32(atab(1, 1)) ' n - 1
-                Dim dfE As Integer = Convert.ToInt32(atab(2, 1)) ' (n - 1)(k - 1)
-
-                If MSE <= 0 Then CoreServices.Errors.LogAndThrow(New ArgumentException("MSE <= 0; ICC(3,1) is undefined (check data)."))
-
-                ' ICC(3,1) point estimate:
-                ' ICC(3,1) = (MSR - MSE) / (MSR + (k - 1)MSE)
-                Dim ICC As Double = (MSR - MSE) / (MSR + (k - 1) * MSE)
-
-                Dim out As New ConfidenceIntervalResult With {
-                    .Estimate = ICC,
-                    .alpha = alpha}
-
-                ' F-based CI via F = MSR/MSE (assumes distributions.F_Inv is LOWER-tail quantile)
-                Dim Fobs As Double = MSR / MSE
-
-                Dim q1 As Double = Global.BESHStatNG.Core.distributions.F_Inv(1.0 - alpha / 2.0, dfR, dfE)
-                Dim q2 As Double = Global.BESHStatNG.Core.distributions.F_Inv(1.0 - alpha / 2.0, dfE, dfR)
-
-                Dim Fl As Double = Fobs / q1
-                Dim Fu As Double = Fobs * q2
-
-                out.LowerLimit = (Fl - 1.0) / (Fl + (k - 1.0))
-                out.UpperLimit = (Fu - 1.0) / (Fu + (k - 1.0))
-
-                Return out
+                pRepeatabilityCoefficient = Nothing
+                Dim moments = ComputeTwoWay(x)
+                Return Coefficient(moments, (moments.Raters - 1.0R) * moments.Residual, alpha)
             End Function
 
             ''' <summary>
@@ -1215,7 +973,7 @@ Namespace Agreement
             ''' </para>
             '''
             ''' <para>
-            ''' Mean squares are obtained using <c>parametric.OneWayRmANOVA</c>.
+            ''' Mean squares are obtained using ICC-specific centered two-way moments.
             ''' Point estimate:
             ''' <c>ICC(3,k) = (MSR - MSE) / MSR</c>,
             ''' which is equivalent to transforming ICC(3,1) to the average-measures scale.
@@ -1232,54 +990,9 @@ Namespace Agreement
             ''' </para>
             ''' </remarks>
             Public Function ICC3k(x(,) As Double, Optional alpha As Double = 0.05) As ConfidenceIntervalResult
-                ' ICC(3,k): two-way mixed effects, consistency, average of k raters
-                ' x: rows = targets/subjects, columns = raters/judges (balanced & complete)
-
-                Dim n As Integer = x.GetLength(0) ' number of targets
-                Dim k As Integer = x.GetLength(1) ' number of raters
-
-                If n < 2 Then CoreServices.Errors.LogAndThrow(New ArgumentException("ICC(3,k) requires at least 2 targets (rows)."))
-                If k < 2 Then CoreServices.Errors.LogAndThrow(New ArgumentException("ICC(3,k) requires at least 2 raters (columns)."))
-
-                Dim vars(k - 1) As String
-                Dim anova = New Global.BESHStatNG.Core.parametric.OneWayRmANOVA(x, vars)
-                Dim atab = anova.ComputeUnreplicatedMeanSquares()
-
-                ' OneWayRmANOVA layout:
-                ' 0 = Between groups (columns/raters): SS, df, MS, F, p
-                ' 1 = Subjects (rows/targets):         SS, df, MS, F, p
-                ' 2 = Error:                           SS, df, MS
-                Dim MSR As Double = Convert.ToDouble(atab(1, 2)) ' rows (targets)
-                Dim MSE As Double = Convert.ToDouble(atab(2, 2)) ' residual (interaction + error)
-
-                Dim dfR As Integer = Convert.ToInt32(atab(1, 1)) ' n - 1
-                Dim dfE As Integer = Convert.ToInt32(atab(2, 1)) ' (n - 1)(k - 1)
-
-                If MSE <= 0 Then CoreServices.Errors.LogAndThrow(New ArgumentException("MSE <= 0; ICC(3,k) is undefined (check data)."))
-                If MSR <= 0 Then CoreServices.Errors.LogAndThrow(New ArgumentException("MSR <= 0; ICC(3,k) is undefined (check data)."))
-
-                ' ICC(3,k) point estimate:
-                ' ICC(3,k) = (MSR - MSE) / MSR
-                Dim ICC As Double = (MSR - MSE) / MSR
-
-                Dim out As New ConfidenceIntervalResult With {
-                    .Estimate = ICC,
-                    .alpha = alpha}
-
-                ' CI via F = MSR/MSE (assumes distributions.F_Inv is LOWER-tail quantile: P(F <= x) = p)
-                Dim Fobs As Double = MSR / MSE
-
-                Dim q1 As Double = Global.BESHStatNG.Core.distributions.F_Inv(1.0 - alpha / 2.0, dfR, dfE)
-                Dim q2 As Double = Global.BESHStatNG.Core.distributions.F_Inv(1.0 - alpha / 2.0, dfE, dfR)
-
-                Dim Fl As Double = Fobs / q1
-                Dim Fu As Double = Fobs * q2
-
-                ' Since ICC(3,k) = 1 - 1/F, transform bounds directly:
-                out.LowerLimit = (Fl - 1.0) / Fl
-                out.UpperLimit = (Fu - 1.0) / Fu
-
-                Return out
+                pRepeatabilityCoefficient = Nothing
+                Dim moments = ComputeTwoWay(x)
+                Return Coefficient(moments, 0.0R, alpha)
             End Function
 
 
@@ -1288,14 +1001,14 @@ Namespace Agreement
                 Dim t = New ResultTable
 
                 If pRepeatabilityCoefficient Is Nothing Then
-                    t.SetBody({{$"{type}", ic.Estimate},
-                              {ic.CIlabel, ic.strConfidenceInterval(CIformat.LL_to_UL)}})
+                    t.SetBody({{$"{type}", AgreementReportNumber(ic.Estimate)},
+                              {ic.CIlabel, AgreementReportInterval(ic)}})
                 Else
-                    t.SetBody({{$"{type}", ic.Estimate},
-                               {ic.CIlabel, ic.strConfidenceInterval(CIformat.LL_to_UL)},
-                               {$"Repeatability Coefficient (for alpha = {pRepeatabilityCoefficient.alpha})", pRepeatabilityCoefficient.Estimate},
-                               {pRepeatabilityCoefficient.CIlabel, pRepeatabilityCoefficient.strConfidenceInterval(CIformat.LL_to_UL)},
-                               {"SEM (standard error of measurement)", pRepeatabilityCoefficient.StdErr}})
+                    t.SetBody({{$"{type}", AgreementReportNumber(ic.Estimate)},
+                               {ic.CIlabel, AgreementReportInterval(ic)},
+                               {$"Repeatability Coefficient (for alpha = {pRepeatabilityCoefficient.alpha})", AgreementReportNumber(pRepeatabilityCoefficient.Estimate)},
+                               {pRepeatabilityCoefficient.CIlabel, AgreementReportInterval(pRepeatabilityCoefficient)},
+                               {"SEM (standard error of measurement)", AgreementReportNumber(pRepeatabilityCoefficient.StdErr)}})
                 End If
 
                 t.AddHeaderTopRow({"Intraclass correlation coefficient", ""})
@@ -1304,41 +1017,280 @@ Namespace Agreement
                 Return out
             End Function
 
-            ''' <summary>
-            ''' Computes the effective group size n0 used in some one-way ICC(1,·) formulas for unbalanced designs.
-            ''' </summary>
-            ''' <param name="x">
-            ''' Jagged array grouped by target/subject; each <c>x(i)</c> contains measurements for target i.
-            ''' </param>
-            ''' <returns>
-            ''' Effective group size n0 defined as:
-            ''' <c>n0 = (1/(g-1)) * (n - (Σ n_i^2)/n)</c>,
-            ''' where g is the number of targets/groups and n is the total number of observations.
-            ''' </returns>
-            ''' <remarks>
-            ''' <para>
-            ''' For balanced data (all n_i equal), n0 equals the common group size.
-            ''' </para>
-            ''' <para>
-            ''' n0 is used to adjust ICC(1,1) formulas to accommodate unequal group sizes.
-            ''' </para>
-            ''' </remarks>
-            Private Shared Function EffectiveGroupSizeN0_ICC11(x()() As Double) As Double
-                Dim k As Integer = x.Length
-                If k < 2 Then CoreServices.Errors.LogAndThrow(New ArgumentException("At least two groups are required."))
+            ' These are mean squares in common normalized units. ICC ratios need no rescaling.
+            ' RC converts the standard deviation back to measurement units after taking the square root.
+            Private Structure IccMoments
+                Friend Target As Double
+                Friend Rater As Double
+                Friend Residual As Double
+                Friend RaterSd As Double
+                Friend ResidualSd As Double
+                Friend TargetDf As Double
+                Friend RaterDf As Double
+                Friend ResidualDf As Double
+                Friend Subjects As Integer
+                Friend Raters As Integer
+                Friend EffectiveSize As Double
+                Friend Scale As Double
+            End Structure
 
-                Dim n As Integer = 0
-                Dim sumNiSq As Double = 0.0
+            Private Structure MomentSquares
+                Private scale As Double
+                Private squares As MomentSum
 
-                For i As Integer = 0 To k - 1
-                    Dim ni As Integer = x(i).Length
-                    If ni = 0 Then CoreServices.Errors.LogAndThrow(New ArgumentException($"Group {i} is empty."))
+                Friend Sub Add(value As Double)
+                    Dim magnitude = Math.Abs(value)
+                    If magnitude = 0.0R Then Return
+                    If magnitude > scale Then
+                        Dim ratio = scale / magnitude
+                        Dim preserved = squares.Value * ratio * ratio
+                        squares = New MomentSum
+                        squares.Add(preserved)
+                        scale = magnitude
+                    End If
+                    Dim normalized = magnitude / scale
+                    squares.Add(normalized * normalized)
+                End Sub
 
-                    n += ni
-                    sumNiSq += ni * ni
+                Friend Function RootMeanSquare(df As Double, Optional weight As Double = 1.0R) As Double
+                    Return scale * Math.Sqrt(squares.Value * weight / df)
+                End Function
+
+                Friend Function MeanSquare(df As Double, Optional weight As Double = 1.0R) As Double
+                    Return (scale * scale) * (squares.Value * weight / df)
+                End Function
+            End Structure
+
+            Private Structure MomentSum
+                Private running As Double
+                Private correction As Double
+
+                Friend Sub Add(value As Double)
+                    Dim nextSum = running + value
+                    If Math.Abs(running) >= Math.Abs(value) Then
+                        correction += (running - nextSum) + value
+                    Else
+                        correction += (value - nextSum) + running
+                    End If
+                    running = nextSum
+                End Sub
+
+                Friend ReadOnly Property Value As Double
+                    Get
+                        Return running + correction
+                    End Get
+                End Property
+            End Structure
+
+            Private Shared Function ComputeOneWay(x As Double()()) As IccMoments
+                If x Is Nothing Then Throw New ArgumentNullException(NameOf(x))
+                If x.Length < 2 Then Throw New ArgumentException("At least two targets are required.", NameOf(x))
+                Dim maximum = 0.0R, count = 0L
+                Dim sizeProducts As New MomentSum
+                For Each group In x
+                    If group Is Nothing OrElse group.Length = 0 Then Throw New ArgumentException("Each target requires observations.", NameOf(x))
+                    sizeProducts.Add(CDbl(count) * group.Length)
+                    count += group.Length
+                    For Each value In group
+                        maximum = Math.Max(maximum, MeasurementMagnitude(value))
+                    Next
+                Next
+                If count <= x.Length Then Throw New ArgumentException("At least one within-target degree of freedom is required.", NameOf(x))
+                Dim scale = MomentScale(maximum), anchor = x(0)(0) / scale
+                Dim means(x.Length - 1) As Double
+                Dim meanSum As New MomentSum, within As New MomentSquares
+                For i = 0 To x.Length - 1
+                    Dim groupOrigin = x(i)(0) / scale
+                    Dim localSum As New MomentSum
+                    For Each value In x(i)
+                        localSum.Add(value / scale - groupOrigin)
+                    Next
+                    Dim localMean = localSum.Value / x(i).Length
+                    means(i) = (groupOrigin - anchor) + localMean
+                    meanSum.Add(means(i) * x(i).Length)
+                    For Each value In x(i)
+                        Dim centered = (value / scale - groupOrigin) - localMean
+                        within.Add(centered)
+                    Next
+                Next
+                Dim grandMean = meanSum.Value / count
+                Dim target As New MomentSum
+                For i = 0 To x.Length - 1
+                    Dim centered = means(i) - grandMean
+                    target.Add(x(i).Length * centered * centered)
+                Next
+                ' n^2 - sum(n_i^2) = 2*sum_{i<j}(n_i*n_j); the prefix products avoid cancellation and Int32 overflow.
+                Dim residualSd = within.RootMeanSquare(count - x.Length)
+                Return New IccMoments With {
+                    .Target = target.Value / (x.Length - 1), .Residual = within.MeanSquare(count - x.Length), .ResidualSd = residualSd,
+                    .TargetDf = x.Length - 1, .ResidualDf = count - x.Length,
+                    .Subjects = x.Length, .EffectiveSize = (2.0R * sizeProducts.Value / count) / (x.Length - 1), .Scale = scale}
+            End Function
+
+            Private Shared Function ComputeTwoWay(x As Double(,)) As IccMoments
+                If x Is Nothing Then Throw New ArgumentNullException(NameOf(x))
+                Dim n = x.GetLength(0), k = x.GetLength(1)
+                If n < 2 OrElse k < 2 Then Throw New ArgumentException("At least two targets and raters are required.", NameOf(x))
+                Dim maximum = 0.0R
+                For Each value As Double In x
+                    maximum = Math.Max(maximum, MeasurementMagnitude(value))
+                Next
+                Dim scale = MomentScale(maximum)
+                Dim columnOrigin(k - 1) As Double, rowOrigin(n - 1) As Double
+                For j = 0 To k - 1
+                    columnOrigin(j) = x(0, j) / scale
+                Next
+                For i = 0 To n - 1
+                    rowOrigin(i) = x(i, 0) / scale
                 Next
 
-                Return (n - sumNiSq / n) / (k - 1)
+                Dim targetMeans(n - 1) As Double, contrastRowMeans(n - 1) As Double
+                Dim raterSums(k - 1) As MomentSum, contrastColumnSums(k - 1) As MomentSum
+                Dim grandTarget As New MomentSum, grandContrast As New MomentSum
+                For i = 0 To n - 1
+                    Dim rowTarget As New MomentSum, rowContrast As New MomentSum
+                    For j = 0 To k - 1
+                        Dim value = x(i, j) / scale
+                        Dim targetDifference = value - columnOrigin(j)
+                        Dim contrast = InteractionContrast(value, rowOrigin(i), columnOrigin(j), columnOrigin(0))
+                        rowTarget.Add(targetDifference)
+                        raterSums(j).Add(value - rowOrigin(i))
+                        rowContrast.Add(contrast)
+                        contrastColumnSums(j).Add(contrast)
+                    Next
+                    targetMeans(i) = rowTarget.Value / k
+                    contrastRowMeans(i) = rowContrast.Value / k
+                    grandTarget.Add(targetMeans(i))
+                    grandContrast.Add(contrastRowMeans(i))
+                Next
+                Dim contrastMean = grandContrast.Value / n, targetMean = grandTarget.Value / n
+                Dim raterMean As New MomentSum
+                Dim raterMeans(k - 1) As Double, columnContrast(k - 1) As Double
+                For j = 0 To k - 1
+                    raterMeans(j) = raterSums(j).Value / n
+                    raterMean.Add(raterMeans(j))
+                    columnContrast(j) = contrastColumnSums(j).Value / n - contrastMean
+                Next
+                Dim grandRater = raterMean.Value / k
+                Dim target As New MomentSum, rater As New MomentSquares, errorSum As New MomentSquares
+                For j = 0 To k - 1
+                    Dim centered = raterMeans(j) - grandRater
+                    rater.Add(centered)
+                Next
+                For i = 0 To n - 1
+                    Dim centered = targetMeans(i) - targetMean
+                    target.Add(centered * centered)
+                    For j = 0 To k - 1
+                        ' Remove the additive row and column terms before centering. This keeps small
+                        ' interactions when the original data have a large common origin or a strong rater effect.
+                        Dim contrast = InteractionContrast(x(i, j) / scale, rowOrigin(i), columnOrigin(j), columnOrigin(0))
+                        Dim residual = (contrast - contrastRowMeans(i)) - columnContrast(j)
+                        errorSum.Add(residual)
+                    Next
+                Next
+                Dim dfError = CDbl(n - 1) * (k - 1)
+                Dim raterSd = rater.RootMeanSquare(k - 1, n)
+                Dim residualSd = errorSum.RootMeanSquare(dfError)
+                Return New IccMoments With {
+                    .Target = target.Value * k / (n - 1), .Rater = rater.MeanSquare(k - 1, n), .RaterSd = raterSd,
+                    .Residual = errorSum.MeanSquare(dfError), .ResidualSd = residualSd,
+                    .TargetDf = n - 1, .RaterDf = k - 1, .ResidualDf = dfError,
+                    .Subjects = n, .Raters = k, .Scale = scale}
+            End Function
+
+            Private Shared Function InteractionContrast(value As Double, rowOrigin As Double, columnOrigin As Double,
+                                                        corner As Double) As Double
+                ' Summing all four terms together retains small contributions that would
+                ' otherwise disappear in a rounded subtraction against a distant target.
+                Dim contrast As New MomentSum
+                contrast.Add(value)
+                contrast.Add(-rowOrigin)
+                contrast.Add(-columnOrigin)
+                contrast.Add(corner)
+                Return contrast.Value
+            End Function
+
+            Private Shared Function MeasurementMagnitude(value As Double) As Double
+                If Not IsFiniteAgreementValue(value) Then Throw New ArgumentException("ICC requires finite observations.")
+                Return Math.Abs(value)
+            End Function
+
+            Private Shared Function MomentScale(maximum As Double) As Double
+                If maximum = 0.0R Then Return 1.0R
+                ' An exact power-of-two normalization bounds products without rounding ordinary binary64 data.
+                Dim exponent = BitConverter.DoubleToInt64Bits(maximum) And &H7FF0000000000000L
+                Return BitConverter.Int64BitsToDouble(If(exponent = 0L, &H10000000000000L, exponent))
+            End Function
+
+            Private Shared Function TransformIcc(target As Double, residual As Double, offset As Double) As Double
+                Dim denominator = target + offset
+                If denominator <= 0.0R Then Return Double.NaN
+                Dim result = (target - residual) / denominator
+                Return If(IsFiniteAgreementValue(result), result, Double.NaN)
+            End Function
+
+            Private Shared Function IntervalQuantile(tail As Double, df1 As Double, df2 As Double) As Double
+                ' F(2,2) has exact closed-form survival 1/(1+x), including the alpha=.5 pole fixture.
+                If df1 = 2.0R AndAlso df2 = 2.0R Then Return (1.0R - tail) / tail
+                Return Global.BESHStatNG.Core.distributions.F_Inv(1.0R - tail, df1, df2)
+            End Function
+
+            Private Shared Function Coefficient(moments As IccMoments, offset As Double, alpha As Double) As ConfidenceIntervalResult
+                CheckIccAlpha(alpha)
+                Dim point = TransformIcc(moments.Target, moments.Residual, offset)
+                Dim result As New ConfidenceIntervalResult With {
+                    .Estimate = point, .LowerLimit = Double.NaN, .UpperLimit = Double.NaN, .alpha = alpha}
+                ' A zero error moment can support a point estimate, but the F pivot is then degenerate.
+                If Double.IsNaN(point) OrElse moments.ResidualSd = 0.0R Then Return result
+                Dim tail = alpha / 2.0R
+                Dim lowerQuantile = IntervalQuantile(tail, moments.TargetDf, moments.ResidualDf)
+                Dim upperQuantile = IntervalQuantile(tail, moments.ResidualDf, moments.TargetDf)
+                Dim lowerTarget = moments.Target / lowerQuantile, upperTarget = moments.Target * upperQuantile
+                If offset < 0.0R Then
+                    ' F pivots are monotone. Compare the lower endpoint to the pole in probability space
+                    ' as well, so a rounded inverse quantile does not admit a singular endpoint.
+                    Dim boundary = moments.Target / -offset
+                    Dim boundaryTail = If(moments.TargetDf = 2.0R AndAlso moments.ResidualDf = 2.0R,
+                        1.0R / (1.0R + boundary),
+                        Global.BESHStatNG.Core.distributions.F_RT(boundary, moments.TargetDf, moments.ResidualDf))
+                    If Not (boundaryTail < tail) Then Return result
+                End If
+                Dim lower = TransformIcc(lowerTarget, moments.Residual, offset)
+                Dim upper = TransformIcc(upperTarget, moments.Residual, offset)
+                If lower <= upper Then
+                    result.LowerLimit = lower
+                    result.UpperLimit = upper
+                End If
+                Return result
+            End Function
+
+            Private Shared Sub CheckIccAlpha(alpha As Double)
+                If Not (alpha > 0.0R AndAlso alpha < 1.0R) Then Throw New ArgumentOutOfRangeException(NameOf(alpha))
+            End Sub
+
+            Private Shared Function Repeatability(singleSd As Double, scale As Double, repeats As Double,
+                                                  df As Double, alpha As Double) As ConfidenceIntervalResult
+                CheckIccAlpha(alpha)
+                Dim factor = Math.Sqrt(2.0R) * Global.BESHStatNG.Core.distributions.NormSInv(1.0R - alpha / 2.0R)
+                Dim sem = singleSd / Math.Sqrt(repeats) * scale
+                Dim rc = factor * sem
+                Dim result As New ConfidenceIntervalResult With {
+                    .Estimate = If(IsFiniteAgreementValue(rc), rc, Double.NaN),
+                    .StdErr = If(IsFiniteAgreementValue(sem), sem, Double.NaN),
+                    .LowerLimit = Double.NaN, .UpperLimit = Double.NaN, .alpha = alpha}
+                If singleSd = 0.0R AndAlso df > 0.0R Then
+                    result.LowerLimit = 0.0R
+                    result.UpperLimit = 0.0R
+                ElseIf IsFiniteAgreementValue(rc) AndAlso df > 0.0R Then
+                    Dim chiUpper = Global.BESHStatNG.Core.distributions.ChiSquareInv(1.0R - alpha / 2.0R, df)
+                    Dim chiLower = Global.BESHStatNG.Core.distributions.ChiSquareInv(alpha / 2.0R, df)
+                    Dim lower = rc * Math.Sqrt(df / chiUpper), upper = rc * Math.Sqrt(df / chiLower)
+                    If IsFiniteAgreementValue(lower) AndAlso IsFiniteAgreementValue(upper) AndAlso lower <= upper Then
+                        result.LowerLimit = lower
+                        result.UpperLimit = upper
+                    End If
+                End If
+                Return result
             End Function
 
             ''' <summary>
@@ -1365,51 +1317,10 @@ Namespace Agreement
             ''' </param>
             Public Function RepeatabilityCoefficient_OneWay(x()() As Double, averageMeasures As Boolean,
                                                             Optional alpha As Double = 0.05) As ConfidenceIntervalResult
-
-                If x Is Nothing OrElse x.Length < 2 Then CoreServices.Errors.LogAndThrow(New ArgumentException("At least 2 targets/groups are required."))
-
-                Dim vars(x.Length - 1) As String
-                Dim anova = New Global.BESHStatNG.Core.parametric.OneWayANOVA(x, vars)
-                Dim atab = anova.compute()
-
-                Dim msw As Double = Convert.ToDouble(atab(1, 2))   ' within/error MS
-                Dim dfw As Integer = Convert.ToInt32(atab(1, 1))  ' within df = n_tot - g
-
-                If dfw <= 0 Then CoreServices.Errors.LogAndThrow(New ArgumentException("Invalid within degrees of freedom."))
-                If msw < 0 Then CoreServices.Errors.LogAndThrow(New ArgumentException("MSw < 0 is invalid."))
-
-                ' Effective k used for average-measures ICC(1,k)
-                Dim kEff As Double = 1.0
-                If averageMeasures Then
-                    kEff = EffectiveGroupSizeN0_ICC11(x)
-                    If kEff <= 0 Then CoreServices.Errors.LogAndThrow(New ArgumentException("Effective group size n0 <= 0 is invalid."))
-                End If
-
-                ' For average-measures: Var(mean) = MSW / kEff
-                Dim varUsed As Double = msw / kEff
-                If varUsed <= 0 Then CoreServices.Errors.LogAndThrow(New ArgumentException("Computed variance <= 0; cannot compute SEM/RC."))
-
-                Dim sem As Double = Math.Sqrt(varUsed)
-                Dim z As Double = Global.BESHStatNG.Core.distributions.NormSInv(1.0 - alpha / 2.0)
-                Dim rc As Double = z * Math.Sqrt(2.0) * sem
-
-                ' CI for MSW via chi-square on variance, then apply the same /kEff scaling
-                Dim chiUpper As Double = Global.BESHStatNG.Core.distributions.ChiSquareInv(1.0 - alpha / 2.0, dfw)
-                Dim chiLower As Double = Global.BESHStatNG.Core.distributions.ChiSquareInv(alpha / 2.0, dfw)
-
-                Dim mswL As Double = (dfw * msw) / chiUpper
-                Dim mswU As Double = (dfw * msw) / chiLower
-
-                Dim semL As Double = Math.Sqrt(mswL / kEff)
-                Dim semU As Double = Math.Sqrt(mswU / kEff)
-
-                pRepeatabilityCoefficient = New ConfidenceIntervalResult With {
-                    .Estimate = rc,
-                    .LowerLimit = z * Math.Sqrt(2.0) * semL,
-                    .UpperLimit = z * Math.Sqrt(2.0) * semU,
-                    .StdErr = sem,   ' SEM (within-target SD for the selected unit)
-                    .alpha = alpha}
-
+                pRepeatabilityCoefficient = Nothing
+                Dim moments = ComputeOneWay(x)
+                pRepeatabilityCoefficient = Repeatability(moments.ResidualSd, moments.Scale,
+                    If(averageMeasures, moments.EffectiveSize, 1.0R), moments.ResidualDf, alpha)
                 Return pRepeatabilityCoefficient
             End Function
 
@@ -1449,95 +1360,23 @@ Namespace Agreement
                                                             includeRaterVariance As Boolean,
                                                             averageMeasures As Boolean,
                                                             Optional alpha As Double = 0.05) As ConfidenceIntervalResult
-
-                If x Is Nothing Then CoreServices.Errors.LogAndThrow(New ArgumentNullException(NameOf(x)))
-
-                Dim n As Integer = x.GetLength(0) ' targets
-                Dim k As Integer = x.GetLength(1) ' raters
-                If n < 2 Then CoreServices.Errors.LogAndThrow(New ArgumentException("At least 2 targets (rows) are required."))
-                If k < 2 Then CoreServices.Errors.LogAndThrow(New ArgumentException("At least 2 raters (columns) are required."))
-
-                ' Two-way ANOVA without replication (same as ICC(2,·)/ICC(3,·) in this class)
-                Dim vars(k - 1) As String
-                Dim anova = New Global.BESHStatNG.Core.parametric.OneWayRmANOVA(x, vars)
-                Dim atab = anova.ComputeUnreplicatedMeanSquares()
-
-                Dim MSC As Double = Convert.ToDouble(atab(0, 2)) ' columns (raters)
-                Dim MSR As Double = Convert.ToDouble(atab(1, 2)) ' rows (targets)
-                Dim MSE As Double = Convert.ToDouble(atab(2, 2)) ' residual (interaction + error)
-
-                Dim dfC As Integer = Convert.ToInt32(atab(0, 1)) ' k - 1
-                Dim dfE As Integer = Convert.ToInt32(atab(2, 1)) ' (n - 1)(k - 1)
-
-                If dfE <= 0 Then CoreServices.Errors.LogAndThrow(New ArgumentException("Invalid residual degrees of freedom."))
-                If MSE <= 0 Then CoreServices.Errors.LogAndThrow(New ArgumentException("MSE <= 0; repeatability/SEM is undefined."))
-
-                ' Variance components (classical two-way random/mixed decomposition)
-                ' σ_e^2 estimated by MSE
-                Dim sigmaE2 As Double = MSE
-
-                ' σ_r^2 estimated by (MSC - MSE)/n, truncated at 0 (can be negative in finite samples)
-                Dim sigmaR2 As Double = 0.0
-                If includeRaterVariance Then
-                    sigmaR2 = (MSC - MSE) / n
-                    If sigmaR2 < 0.0 Then sigmaR2 = 0.0
+                pRepeatabilityCoefficient = Nothing
+                Dim moments = ComputeTwoWay(x)
+                Dim singleSd = moments.ResidualSd
+                Dim df = moments.ResidualDf
+                If includeRaterVariance AndAlso moments.RaterSd > moments.ResidualSd Then
+                    Dim ratio = moments.ResidualSd / moments.RaterSd
+                    Dim sdRatio = Math.Sqrt(ratio * ratio + (1.0R - ratio) * (1.0R + ratio) / moments.Subjects)
+                    singleSd = moments.RaterSd * sdRatio
+                    ' Scale-free Satterthwaite calculation, retaining the existing no-covariance convention.
+                    Dim residualShare = (ratio / sdRatio) ^ 2
+                    Dim raterTerm = ((1.0R / sdRatio) ^ 2) / moments.Subjects
+                    Dim residualTerm = residualShare / moments.Subjects
+                    df = 1.0R / (residualShare * residualShare / moments.ResidualDf +
+                        raterTerm * raterTerm / moments.RaterDf + residualTerm * residualTerm / moments.ResidualDf)
                 End If
-
-                ' Measurement error variance for a single score or average of k raters
-                Dim varSingle As Double = sigmaE2 + sigmaR2
-                Dim varUsed As Double = If(averageMeasures, varSingle / k, varSingle)
-
-                If varUsed <= 0 Then CoreServices.Errors.LogAndThrow(New ArgumentException("Computed variance <= 0; cannot compute SEM/RC."))
-
-                ' SEM and RC
-                Dim sem As Double = Math.Sqrt(varUsed)
-                Dim z As Double = Global.BESHStatNG.Core.distributions.NormSInv(1.0 - alpha / 2.0)
-                Dim rc As Double = z * Math.Sqrt(2.0) * sem
-
-                ' --- Confidence interval for RC ---
-                ' Use chi-square CI for variance with an effective df (Satterthwaite approximation).
-                ' For consistency (sigmaR2 = 0): df_eff = dfE (exact chi-square CI for σ_e^2).
-                ' For agreement: approximate df_eff using Var(MSE) and Var((MSC-MSE)/n); assumes independence (approx).
-                Dim varVarSingle As Double
-
-                If (Not includeRaterVariance) OrElse sigmaR2 = 0.0 Then
-                    ' Exact variance CI based on MSE only
-                    varVarSingle = 2.0 * sigmaE2 * sigmaE2 / dfE
-                Else
-                    ' Approximate variance of sigmaR2 = (MSC - MSE)/n:
-                    ' Var(MSC) ≈ 2*MSC^2/dfC, Var(MSE) ≈ 2*MSE^2/dfE
-                    Dim varMSC As Double = 2.0 * MSC * MSC / Math.Max(dfC, 1)
-                    Dim varMSE As Double = 2.0 * MSE * MSE / dfE
-                    Dim varSigmaR2 As Double = (varMSC + varMSE) / (n * n)
-
-                    ' Var(sigmaE2 + sigmaR2) ≈ Var(MSE) + Var(sigmaR2)  (cov neglected)
-                    varVarSingle = varMSE + varSigmaR2
-                End If
-
-                ' Satterthwaite df for varSingle
-                Dim dfEff As Double = 2.0 * varSingle * varSingle / Math.Max(varVarSingle, 1.0E-30)
-
-                ' CI on varSingle using chi-square with dfEff
-                Dim chiUpper As Double = Global.BESHStatNG.Core.distributions.ChiSquareInv(1.0 - alpha / 2.0, dfEff)
-                Dim chiLower As Double = Global.BESHStatNG.Core.distributions.ChiSquareInv(alpha / 2.0, dfEff)
-
-                Dim varSingleL As Double = (dfEff * varSingle) / chiUpper
-                Dim varSingleU As Double = (dfEff * varSingle) / chiLower
-
-                ' Apply average-measures scaling if needed
-                Dim varUsedL As Double = If(averageMeasures, varSingleL / k, varSingleL)
-                Dim varUsedU As Double = If(averageMeasures, varSingleU / k, varSingleU)
-
-                Dim rcL As Double = z * Math.Sqrt(2.0) * Math.Sqrt(varUsedL)
-                Dim rcU As Double = z * Math.Sqrt(2.0) * Math.Sqrt(varUsedU)
-
-                pRepeatabilityCoefficient = New ConfidenceIntervalResult With {
-                    .Estimate = rc,
-                    .LowerLimit = rcL,
-                    .UpperLimit = rcU,
-                    .StdErr = sem,
-                    .alpha = alpha}
-
+                pRepeatabilityCoefficient = Repeatability(singleSd, moments.Scale,
+                    If(averageMeasures, CDbl(moments.Raters), 1.0R), df, alpha)
                 Return pRepeatabilityCoefficient
             End Function
         End Class

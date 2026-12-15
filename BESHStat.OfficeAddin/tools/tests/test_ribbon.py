@@ -40,12 +40,12 @@ class RibbonTests(unittest.TestCase):
             self.assertEqual(b'\x89PNG\r\n\x1a\n',raw[:8]);self.assertEqual((size,size),struct.unpack('>II',raw[16:24]));self.assertTrue(raw.endswith(b'IEND\xaeB`\x82'))
     def test_only_supported_methods_and_working_utilities_enabled(self):
         rows=ribbon.inventory()['occurrences'];active=[r for r in rows if r['available']]
-        self.assertEqual(20,len(active));self.assertFalse(next(r for r in rows if r['catalogKey']=='ExportChart')['available'])
+        self.assertEqual(22,len(active));self.assertFalse(next(r for r in rows if r['catalogKey']=='ExportChart')['available'])
         self.assertEqual({'anova.oneway','nonparametric.kruskal-wallis','descriptive.statistics','assumptions.normality-tests',
                           'assumptions.univariate-outliers','assumptions.homogeneity-of-variance','assumptions.symmetry','parametric.paired-t-test',
                           'nonparametric.wilcoxon-signed-rank','nonparametric.spearman-rank-correlation',
                           'anova.oneway-repeated-measures','nonparametric.friedman',
-                          'contingency.two-by-two','contingency.proportions','contingency.rxc','contingency.mantel-haenszel'},
+                          'contingency.two-by-two','contingency.proportions','contingency.rxc','contingency.mantel-haenszel','agreement.passing-bablok','agreement.icc'},
                          {r['analysisId'] for r in active if r['kind']=='method'})
         paired = next(r for r in active if r['analysisId']=='parametric.paired-t-test')
         self.assertEqual(('PairedSingleSampleTTests','btm3_1PairedT','BeshPairedTTest'),
@@ -59,6 +59,12 @@ class RibbonTests(unittest.TestCase):
         friedman = next(r for r in active if r['analysisId']=='nonparametric.friedman')
         self.assertEqual(('FriedmanTest','btm4_4Friedman','BeshFriedman'),
                          (friedman['catalogKey'],friedman['windowsId'],friedman['function']))
+        passing_bablok = next(r for r in active if r['analysisId']=='agreement.passing-bablok')
+        self.assertEqual(('PassingBablokRegression','btn10_1PassingBablok','BeshPassingBablok'),
+                         (passing_bablok['catalogKey'],passing_bablok['windowsId'],passing_bablok['function']))
+        icc = next(r for r in active if r['analysisId']=='agreement.icc')
+        self.assertEqual(('IntraclassCorrelationCoefficients','btn10_6icc','BeshIcc'),
+                         (icc['catalogKey'],icc['windowsId'],icc['function']))
     def test_checked_in_ledger_matches_actual_source_hashes(self):
         expected=json.loads((ribbon.ROOT/'docs/architecture/batch-04-07-ribbon-parity.json').read_text(encoding='utf-8'))
         self.assertEqual(ribbon.inventory(),expected)

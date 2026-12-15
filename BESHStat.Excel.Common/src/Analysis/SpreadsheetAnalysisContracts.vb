@@ -30,6 +30,8 @@ Imports System.Collections.Generic
         Proportions = 16
         RxCTable = 17
         MantelHaenszel = 18
+        PassingBablok = 19
+        Icc = 20
     End Enum
 
     ''' <summary>

@@ -44,6 +44,8 @@ public sealed class AnalysisEditorRegistry
         Register<ProportionsAnalysisOptions, ProportionsOptionDraft, ProportionsEditor>("contingency.proportions.options.v1", o => new(o));
         Register<RxCAnalysisOptions, RxCOptionDraft, RxCEditor>("contingency.rxc.options.v1", o => new(o));
         Register<MantelHaenszelAnalysisOptions, MantelHaenszelOptionDraft, MantelHaenszelEditor>("contingency.mantel-haenszel.options.v1", o => new(o));
+        Register<PassingBablokAnalysisOptions, PassingBablokOptionDraft, PassingBablokEditor>("agreement.passing-bablok.options.v1", o => new(o));
+        Register<IccAnalysisOptions, IccOptionDraft, IccEditor>("agreement.icc.options.v1", o => new(o));
     }
     private void Register<TOptions, TDraft, TComponent>(string schema, Func<TOptions, TDraft> create)
         where TOptions : SpreadsheetAnalysisOptions where TDraft : AnalysisOptionDraft

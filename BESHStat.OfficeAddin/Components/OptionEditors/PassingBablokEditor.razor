@@ -1,0 +1,7 @@
+@implements IAnalysisOptionEditor<PassingBablokOptionDraft>
+@inject OfficeStrings Text
+<p>@Text["PassingBablokConfidence"]</p>
+
+@code {
+    [Parameter, EditorRequired] public PassingBablokOptionDraft Draft { get; set; } = default!;
+}

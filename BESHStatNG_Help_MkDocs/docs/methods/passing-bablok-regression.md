@@ -39,6 +39,25 @@ Download the example dataset used here: [101passingbablok.csv](../assets/data/10
 
 Grouped analysis excludes within-patient slopes and uses the existing block variance correction for its intervals. That correction is exact under its non-overlapping-group condition and conservative when groups overlap in the implemented reference model; it is not a guarantee of valid inference for every repeated-measures design.
 
+## Office worksheet workflow
+
+Select **Reference method (X)** and **Test method (Y)** in that order. Select **Group** to use cross-group slopes. The selections must be single columns on the same worksheet. Validation matches the selected roles by physical worksheet row and lists excluded rows. A grouped fit also requires a usable group on every admitted row and at least two groups. Select the header setting to match the first row of each range.
+
+The workflow uses 95% coefficient intervals, including when a different global confidence level is set. Run the validated selection, inspect the coefficients and source-matched chart, then confirm the worksheet destination. The scatterplot shows the paired measurements, the completed fit and the identity line. Coefficient intervals are reported in the table. They are separate from prediction limits.
+
+### Worked grouped and classical comparison
+
+Download [the paired measurements](../assets/data/agreement-worked/passing-bablok.csv), [the ICC data used by the same scripts](../assets/data/agreement-worked/icc.csv), and the [R](../assets/data/agreement-worked/reproduce.R) or [Python](../assets/data/agreement-worked/reproduce.py) reproduction. Keep the four files adjacent. Include the group column to compare the grouped fit to a classical fit on the same ten pairs.
+
+| Fit | Slope | 95% slope limits |
+|---|---:|---:|
+| Classical | 3.2678571429 | [1.5, 6.5] |
+| Grouped | 3 | [1, 5.25] |
+
+Exact duplicates and slopes equal to −1 are excluded. Equal X with different Y contributes a vertical pair at the upper end of the slope ranks, in either row order. Some inputs support a finite line but give insufficient confidence ranks, or an unbounded interval. The report keeps the identified point estimate and any usable bound.
+
+The worked scripts also cover the negative-X pair set X = −19 through −12 and Y = 2, 5, 5, 8, 7, 10, 9, 13. Its intercept is 707/24 with 95% limits [22.5, 38.5]. For X = 1, 1, 1, 1, 2, 3, 4, 5 and Y = 3, 4, 5, 6, 6, 8, 10, 12, the slope is 2 with lower limit 1.5 and no finite upper limit. The intercept is 2 with upper limit 3.5 and no finite lower limit. Reversing the rows preserves these results.
+
 ## Screenshots
 
 ### Input screen
@@ -145,7 +164,7 @@ $$
 Slopes are then handled as follows:
 
 - **Identical points** \((x_i=x_j \ \text{and}\ y_i=y_j)\) are discarded.
-- If **\(x_i=x_j\)** but **\(y_i \neq y_j\)**, the slope is treated as **\(+\infty\)** when \(y_i>y_j\) and **\(-\infty\)** otherwise.
+- If **\(x_i=x_j\)** but **\(y_i \neq y_j\)**, the pair ranks above all finite slopes as a single unoriented vertical line, independently of row order.
 - Slopes **exactly equal to \(-1\)** are discarded (Passing–Bablok convention).
 
 To implement the **shifted slope ordering**, an offset is applied:
@@ -157,6 +176,8 @@ $$
 \# denotes the number of elements in a set. The slope estimate \(\hat{\beta}\) is the **shifted median** of the ordered slopes.
 
 ### Estimation of the Intercept
+
+The shifted median must identify a finite slope within the ranked list. If all retained slopes fall below −1, for example, the fitted line is unavailable. A finite fit can still be reported when its confidence ranks lie outside the list.
 
 \[
 \hat{\alpha} = \text{median}\{y_i - \hat{\beta} x_i\}
@@ -210,7 +231,7 @@ $$
 - **Discard invalid / uninformative slopes**
 
    - Slopes from the same group (within-group repeated measurements are excluded)
-   - Slopes with identical measurements (e.g., \(x_{i,k} = x_{j,l}\))
+   - Identical pairs with both measurements equal. Equal X and unequal Y still contribute a vertical pair.
    - Slopes equal to \(-1\) (excluded by the original Passing–Bablok convention)
 
 - **Apply Passing–Bablok offset**
@@ -340,6 +361,8 @@ $$
 \alpha_U = \text{median}\{y - \beta_L x\}
 $$
 
+For nonpositive X the median residual is nondecreasing. Evaluate the lower slope at the lower intercept limit and the upper slope at the upper intercept limit. Zero X contributes the same residual at either bound. For a slope interval with distinct bounds and both positive and negative X, median residuals can change order inside the interval. Report the intercept estimate with an unavailable interval in this case. A single finite supported slope endpoint shared by both bounds gives a single median residual. Separate intercept and slope intervals do not establish equivalence.
+
 ---
 
 ## Interpretation of Results
@@ -397,7 +420,7 @@ The chart keeps its prepared paired data and fitted/identity references. Named v
 
 ## Agreement preparation
 
-Select the reference method as X and the test method as Y. Grouped fitting uses the supplied group IDs and retains cross-group slope selection. The fitted and unity lines use the stored coefficients and actual observation span. The Windows chart accompanies the native report. The shared Office engineering preparation provides the selected pair identities without adding an agreement command.
+Select the reference method as X and the test method as Y. Grouped fitting uses the supplied group IDs and retains cross-group slope selection. The fitted and unity lines use the stored coefficients and actual observation span. The Windows chart accompanies the native report. Office uses the checked pair identities from the same prepared agreement analysis.
 
 The coefficient table and fitted line share the same completed fit. The report retains the fit’s confidence level and identifies the ordinary or grouped mode even when both modes give the same coefficient estimates.
 

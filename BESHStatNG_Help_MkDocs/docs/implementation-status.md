@@ -1,5 +1,7 @@
 # Current implementation and evidence limits
 
+**Passing–Bablok and ICC development candidate.** The Office workflows use checked worksheet captures and require consent before writes. The Passing–Bablok chart uses the completed fit and its admitted observations. ICC provides the six model choices, with optional repeatability and SEM. The corrective candidate gives vertical pairs an invariant rank, qualifies unsupported confidence limits, and uses centered ICC-specific moments and checked denominator domains. The candidate is pending software owner review. Live Excel-DNA, genuine Office or Excel Online in Edge and browser WASM are NOT_RUN. Mac is UNOBSERVED. See [Passing–Bablok](methods/passing-bablok-regression.md) and [ICC](methods/intraclass-correlation-coefficients.md).
+
 **05.09 Normality Tests accepted and integrated.** The owner accepted D1–D5, and local main contains the accepted implementation. The editor prepares results from grouped columns or aligned ID/value ranges and supports consented worksheet table writes. Box and KS charts have passive geometry and status. Native and live Office chart execution remain pending. See [Normality Tests](methods/normality-tests.md).
 
 **05.10 Univariate Outliers accepted and integrated.** The Office development editor prepares Grubbs, Rosner and supplements-only reports from grouped columns or aligned ID/value ranges. Rosner uses the shared two-sided generalized ESD calculation with the remaining sample size and the largest significant step. This intentionally changes some Windows and worksheet-function results. The annotation table distinguishes reported rejections, confirmed rows and ambiguous candidates and retains available source coordinates. See [Univariate Outliers](methods/univariate-outliers.md).
@@ -233,9 +235,9 @@ local main integration on 9 December 2026. This status update does not rerun
 the census, activate another Office handler, or certify native loading.
 Existing scientific, stopped48, historical-evidence and release limits remain.
 
-## Agreement foundation under review
+## Agreement foundation at 05.07
 
-The agreement protocol prepares detached numeric pairs, wide ICC designs and categorical ratings. Existing Core fits produce typed estimates and tables. Passing–Bablok, Deming, Lin CCC and Bland–Altman also produce managed plot geometry used by the existing Windows chart adapter. The Office specification builder has a read-only engineering preparation path over a checked capture and its effective observation policy. Public Office agreement commands and Office chart rendering remain unavailable. See the [agreement implementation notes](implementation-notes.md#agreement-input-and-result-foundation).
+The 05.07 agreement protocol prepares detached numeric pairs, wide ICC designs and categorical ratings. Existing Core fits produce typed estimates and tables. Passing–Bablok, Deming, Lin CCC and Bland–Altman also produce managed plot geometry used by the Windows chart adapter. The Office work in that batch provided read-only engineering preparation over a checked capture. The Passing–Bablok and ICC workflows described above extend that foundation. See the [agreement implementation notes](implementation-notes.md#agreement-input-and-result-foundation).
 
 
 The managed range-free sample-size foundation covers all 13 existing planning variants. Office provides read-only engineering preparation. Public sample-size editors and writing await the later method-specific batches.

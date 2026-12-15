@@ -260,10 +260,13 @@ Public Class Agreement_Tests
         {5, 5, 5, 5}
     }
 
-        Assert.ThrowsException(Of ArgumentException)(Sub() icc.ICC21(x))
-        Assert.ThrowsException(Of ArgumentException)(Sub() icc.ICC2k(x))
-        Assert.ThrowsException(Of ArgumentException)(Sub() icc.ICC31(x))
-        Assert.ThrowsException(Of ArgumentException)(Sub() icc.ICC3k(x))
+        ' Retain the historical test identity. Zero target and error variance now
+        ' qualify the coefficient independently of the repeatability report.
+        For Each result In {icc.ICC21(x), icc.ICC2k(x), icc.ICC31(x), icc.ICC3k(x)}
+            Assert.IsTrue(Double.IsNaN(result.Estimate))
+            Assert.IsTrue(Double.IsNaN(result.LowerLimit))
+            Assert.IsTrue(Double.IsNaN(result.UpperLimit))
+        Next
     End Sub
 
     <TestMethod>

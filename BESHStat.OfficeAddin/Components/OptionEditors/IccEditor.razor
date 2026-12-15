@@ -1,0 +1,34 @@
+@using BESHStatNG.Excel.Common
+@implements IAnalysisOptionEditor<IccOptionDraft>
+@implements IDisposable
+@inject OfficeStrings Text
+<fieldset>
+    <legend>@Text["IccOptions"]</legend>
+    <label for="icc-estimator">@Text["IccEstimator"]</label>
+    <select id="icc-estimator" value="@Draft.Choice" @onchange="OnChoice">
+        <option value="@IccEstimatorChoice.OneOne">@Text["IccOneSingle"]</option>
+        <option value="@IccEstimatorChoice.OneAverage">@Text["IccOneAverage"]</option>
+        <option value="@IccEstimatorChoice.TwoOne">@Text["IccTwoSingle"]</option>
+        <option value="@IccEstimatorChoice.TwoAverage">@Text["IccTwoAverage"]</option>
+        <option value="@IccEstimatorChoice.ThreeOne">@Text["IccThreeSingle"]</option>
+        <option value="@IccEstimatorChoice.ThreeAverage">@Text["IccThreeAverage"]</option>
+    </select>
+    <BooleanOption Id="icc-repeatability" Label="@Text["IccRepeatability"]" @bind-Value="Draft.Repeatability" />
+    <label for="icc-alpha">@Text["BlockedAlpha"]</label>
+    <input id="icc-alpha" inputmode="decimal" value="@Draft.LocalAlpha(Text.Culture)"
+           @onchange="args => Draft.SetLocalAlpha(args.Value?.ToString(), Text.Culture)"
+           aria-invalid="@(!Draft.IsValid ? "true" : "false")" />
+    @if (!Draft.IsValid) { <p role="alert">@Text["CategoricalAlphaInvalid"]</p> }
+    else { <p>@Text[Draft.AlphaInherited ? "BlockedAlphaInherited" : "BlockedAlphaOverride"]</p> }
+</fieldset>
+
+@code {
+    [Parameter, EditorRequired] public IccOptionDraft Draft { get; set; } = default!;
+    protected override void OnInitialized() { Text.Changed += Refresh; Draft.Changed += Refresh; }
+    private void OnChoice(ChangeEventArgs args)
+    {
+        if (Enum.TryParse<IccEstimatorChoice>(args.Value?.ToString(), out var choice)) Draft.Choice = choice;
+    }
+    private void Refresh() => _ = InvokeAsync(StateHasChanged);
+    public void Dispose() { Text.Changed -= Refresh; Draft.Changed -= Refresh; }
+}

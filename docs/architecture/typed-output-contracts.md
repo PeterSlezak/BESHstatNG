@@ -26,6 +26,20 @@ choose a profile explicitly. No runtime handler or Office command is added.
 | `beshstat.plot.grubbs` | `GrubbsPlotSpec` | 1 | Stored result, observation provenance and scatter payload |
 | `beshstat.plot.cochran` | `CochranVarianceSpec` | 1 | Stored variance inference, scale, captions and availability |
 
+### Agreement worksheet documents
+
+The agreement workflows use the existing typed output document and scatter
+profiles. Passing–Bablok binds the recorded fit and identity lines to the two
+reported coefficients and the ordered observation series. The X bounds follow
+the native scaling policy. The Office renderer supplies explicit Y bounds
+around the captured series. ICC transports estimates, confidence limits,
+repeatability and SEM as typed table values. Unavailable limits have blank cells and a reason. A Passing–Bablok unbounded limit uses a directional status with the other finite limit retained. An ICC pole can make its interval unavailable while the ICC point, repeatability or SEM remain available. Neither workflow assigns p-value roles to these values.
+
+The paired series retains worksheet row and column labels. Source freshness,
+active range identity and write permission come from the captured workbook
+lease. A detached document check can corroborate stored table and geometry
+fields. The check does not refit either method.
+
 The profile ID is independent of CLR names and assemblies. Every envelope contains
 `schema`, integer `version`, and `textEncoding: "utf16le-base64"`. Unsupported
 profiles/versions, missing required fields, invalid unions/shapes, duplicate keys,

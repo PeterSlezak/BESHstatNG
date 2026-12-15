@@ -1,0 +1,370 @@
+using System.Text.Json;
+using BESHStat.OfficeAddin.Services;
+using BESHStatNG.Excel.Common;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+
+namespace BESHStat.OfficeAddin.Tests;
+
+[TestClass]
+public sealed class AgreementWorkflowTests
+{
+    [DataTestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    public async Task PassingBablokUsesOneCheckedFitAndWritesAfterExplicitInspection(bool grouped)
+    {
+        var sources = PassingBablokRanges(grouped);
+        var descriptor = AnalysisCatalog.GetById(AnalysisIds.PassingBablok);
+        using var draft = (PassingBablokOptionDraft)new AnalysisEditorRegistry().Create(descriptor)!.Draft;
+        draft.FollowGlobalAlpha(.20);
+        Assert.AreEqual(.05, draft.ValidatedAlpha);
+        var host = SourceHost(sources, paired: true);
+        var workbook = new AnalysisPilotTests.Workbook(sources[0]);
+        await using var state = new AnalysisPilotState(descriptor, draft, workbook, host);
+        SetReferences(state, sources, paired: true);
+        Assert.IsFalse(state.CanRun);
+        await state.RunAsync();
+        Assert.AreEqual(0, host.AgreementReads);
+        await state.ValidateAsync();
+        Assert.IsTrue(state.CanRun, state.Code);
+        var admitted = (PreparedAgreementPairs)state.PreparedAgreementInput!;
+        Assert.AreEqual("X", admitted.ReferenceName);
+        Assert.AreEqual("Y", admitted.TestName);
+        Assert.AreEqual(grouped ? "Group" : null, admitted.KeyName);
+        CollectionAssert.AreEqual(Enumerable.Range(22, 8).ToArray(),
+            admitted.Pairs.Select(pair => pair.Reference.Origin.WorksheetRow).ToArray());
+        Assert.AreEqual(9, admitted.Pairs[0].Test.Origin.WorksheetColumn);
+        Assert.AreEqual("verified-Office-workbook", admitted.Pairs[0].Test.Origin.WorkbookId);
+        if (grouped) Assert.AreEqual(5, admitted.Pairs[0].Key.Origin.WorksheetColumn);
+        await state.RunAsync();
+        Assert.AreEqual("analysis.completed", state.Code);
+        Assert.AreSame(admitted, state.PreparedAgreementInput);
+        Assert.AreEqual(0, workbook.Reads);
+        Assert.AreEqual(1, host.AgreementReads);
+
+        var fit = state.Plots.Single();
+        var geometry = fit.Data!.ScatterGeometry;
+        Assert.AreEqual("passing-bablok-fit", geometry.Key);
+        Assert.AreEqual("X", geometry.XAxisTitle);
+        Assert.AreEqual("Y", geometry.YAxisTitle);
+        CollectionAssert.AreEqual(Enumerable.Range(1, 8).Select(value => (double)value).ToArray(), geometry.Series[0].XValues.ToArray());
+        CollectionAssert.AreEqual(Enumerable.Range(1, 8).Select(value => 2d * value + 3d).ToArray(), geometry.Series[0].YValues.ToArray());
+        Assert.IsTrue(geometry.Series[1].XValues.Zip(geometry.Series[1].YValues, (x, y) => y == 2 * x + 3).All(valid => valid));
+        CollectionAssert.AreEqual(geometry.Series[2].XValues.ToArray(), geometry.Series[2].YValues.ToArray());
+        Assert.IsTrue(state.PreviewPlot(fit)?.Svg.Contains("<circle", StringComparison.Ordinal) == true);
+        var wire = CheckDocument(state);
+        await WriteAfterInspect(state, workbook);
+        Assert.AreEqual(1, host.Plots.Count);
+        Assert.AreEqual(fit.Id, host.Plots.Single().ArtifactId);
+        Assert.AreEqual(2d, FindResult(workbook.Plan!, "Slope").Value.NumberValue!.Value, 1E-12);
+        Assert.AreEqual(3d, FindResult(workbook.Plan!, "Intercept").Value.NumberValue!.Value, 1E-12);
+        Assert.AreEqual(grouped ? 3 : 2, workbook.Plan!.Tables.Count);
+        Capture(grouped ? "passing-bablok-grouped" : "passing-bablok-classical", sources, wire, workbook, host.Plots);
+    }
+
+    [DataTestMethod]
+    [DataRow(IccEstimatorChoice.OneOne, 14d / 117d)]
+    [DataRow(IccEstimatorChoice.OneAverage, 42d / 145d)]
+    [DataRow(IccEstimatorChoice.TwoOne, 118d / 633d)]
+    [DataRow(IccEstimatorChoice.TwoAverage, 354d / 869d)]
+    [DataRow(IccEstimatorChoice.ThreeOne, 118d / 489d)]
+    [DataRow(IccEstimatorChoice.ThreeAverage, 354d / 725d)]
+    public async Task IccSelectorsBindTheSameOrderedRatersAndTheirOwnModel(IccEstimatorChoice choice, double expected)
+    {
+        var source = IccSource();
+        var descriptor = AnalysisCatalog.GetById(AnalysisIds.Icc);
+        using var draft = (IccOptionDraft)new AnalysisEditorRegistry().Create(descriptor)!.Draft;
+        Assert.AreEqual(IccEstimatorChoice.OneOne, draft.Choice);
+        Assert.IsTrue(draft.Repeatability);
+        draft.Choice = choice;
+        draft.FollowGlobalAlpha(.07);
+        draft.SetAlpha(".10");
+        Assert.AreEqual(.10, draft.ValidatedAlpha);
+        Assert.IsFalse(draft.AlphaInherited);
+        draft.Repeatability = (int)choice % 2 == 0;
+        var host = SourceHost([source], paired: false);
+        var workbook = new AnalysisPilotTests.Workbook(source);
+        await using var state = new AnalysisPilotState(descriptor, draft, workbook, host);
+        SetReferences(state, [source], paired: false);
+        await state.ValidateAsync();
+        Assert.IsTrue(state.CanRun, state.Code);
+        var admitted = (PreparedAgreementIcc)state.PreparedAgreementInput!;
+        Assert.AreEqual(draft.OneWay, admitted.OneWay);
+        CollectionAssert.AreEqual(new[] { "A", "B", "C" }, admitted.Raters.ToArray());
+        CollectionAssert.AreEqual(Enumerable.Range(18, 6).ToArray(),
+            admitted.AdmittedSubjects.Select(subject => subject.Measurements[2].Origin.WorksheetRow).ToArray());
+        Assert.AreEqual(6, admitted.AdmittedSubjects[0].Measurements[2].Origin.WorksheetColumn);
+        await state.RunAsync();
+        Assert.AreEqual("analysis.completed", state.Code);
+        Assert.AreEqual(0, state.Plots.Count);
+        Assert.AreEqual(1, host.AgreementReads);
+        var wire = CheckDocument(state);
+        await WriteAfterInspect(state, workbook);
+        var cells = workbook.Plan!.Tables.Single().Cells;
+        Assert.IsTrue(cells.Any(cell => cell.Value.NumberValue is double actual && Math.Abs(actual - expected) < 1E-12));
+        Assert.AreEqual(draft.Repeatability,
+            cells.Any(cell => cell.Value.TextValue?.Contains("SEM", StringComparison.Ordinal) == true));
+        Assert.AreEqual(0, host.Plots.Count);
+        Capture("icc-" + choice, [source], wire, workbook, host.Plots);
+        draft.Reset();
+        Assert.AreEqual(IccEstimatorChoice.OneOne, draft.Choice);
+        Assert.AreEqual(.07, draft.ValidatedAlpha);
+        Assert.IsTrue(draft.AlphaInherited && draft.Repeatability);
+        Assert.IsFalse(state.Current || state.CanWrite);
+    }
+
+    [DataTestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    public async Task CorrectedPassingBablokWritesLimitsAndUnboundedReasonFromOneFit(bool vertical)
+    {
+        var sources = vertical
+            ? new[] { Range(21, 1, ["X"], [1], [1], [1], [1], [2], [3], [4], [5]),
+                      Range(21, 9, ["Y"], [3], [4], [5], [6], [6], [8], [10], [12]) }
+            : new[] { Range(21, 1, ["X"], [-19], [-18], [-17], [-16], [-15], [-14], [-13], [-12]),
+                      Range(21, 9, ["Y"], [2], [5], [5], [8], [7], [10], [9], [13]) };
+        var descriptor = AnalysisCatalog.GetById(AnalysisIds.PassingBablok);
+        using var draft = new PassingBablokOptionDraft(new());
+        var host = SourceHost(sources, paired: true);
+        var workbook = new AnalysisPilotTests.Workbook(sources[0]);
+        await using var state = new AnalysisPilotState(descriptor, draft, workbook, host);
+        SetReferences(state, sources, paired: true);
+        await state.ValidateAsync();
+        await state.RunAsync();
+        Assert.AreEqual("analysis.completed", state.Code);
+        var wire = CheckDocument(state);
+        await WriteAfterInspect(state, workbook);
+        Assert.AreEqual(1, host.AgreementReads);
+        Assert.AreEqual(1, host.Plots.Count);
+        var plan = workbook.Plan!;
+        if (vertical)
+        {
+            Assert.AreEqual(2d, FindResult(plan, "Slope").Value.NumberValue!.Value, 1E-12);
+            Assert.AreEqual(1.5d, FindResult(plan, "Slope", 2).Value.NumberValue!.Value, 1E-12);
+            Assert.IsNull(FindResult(plan, "Slope", 3).Value.NumberValue);
+            Assert.AreEqual("The upper confidence limit is unbounded.", FindResult(plan, "Slope", 5).Value.TextValue);
+            Assert.IsNull(FindResult(plan, "Intercept", 2).Value.NumberValue);
+            Assert.AreEqual(3.5d, FindResult(plan, "Intercept", 3).Value.NumberValue!.Value, 1E-12);
+            Assert.AreEqual("The lower confidence limit is unbounded.", FindResult(plan, "Intercept", 5).Value.TextValue);
+        }
+        else
+        {
+            Assert.AreEqual(707d / 24d, FindResult(plan, "Intercept").Value.NumberValue!.Value, 1E-12);
+            Assert.AreEqual(22.5d, FindResult(plan, "Intercept", 2).Value.NumberValue!.Value, 1E-12);
+            Assert.AreEqual(38.5d, FindResult(plan, "Intercept", 3).Value.NumberValue!.Value, 1E-12);
+        }
+        Capture(vertical ? "passing-bablok-vertical-unbounded" : "passing-bablok-negative-domain", sources, wire, workbook, host.Plots);
+    }
+
+    [DataTestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    public async Task CorrectedIccWritesIndependentCoefficientLimitsAndRepeatability(bool exactZero)
+    {
+        var source = exactZero
+            ? Range(17, 4, ["A", "B", "C"], [1, 2, 5], [2, 3, 6], [4, 5, 8], [8, 9, 12])
+            : Range(17, 4, ["A", "B"], [0, 0], [1, -1], [0, 2], [0, 0]);
+        var descriptor = AnalysisCatalog.GetById(AnalysisIds.Icc);
+        using var draft = new IccOptionDraft(new(exactZero ? IccEstimatorChoice.ThreeOne : IccEstimatorChoice.TwoAverage));
+        var host = SourceHost([source], paired: false);
+        var workbook = new AnalysisPilotTests.Workbook(source);
+        await using var state = new AnalysisPilotState(descriptor, draft, workbook, host);
+        SetReferences(state, [source], paired: false);
+        await state.ValidateAsync();
+        await state.RunAsync();
+        Assert.AreEqual("analysis.completed", state.Code);
+        var wire = CheckDocument(state);
+        await WriteAfterInspect(state, workbook);
+        Assert.AreEqual(0, host.Plots.Count);
+        var plan = workbook.Plan!;
+        var estimate = exactZero ? "ICC(3,1)" : "ICC(2,2)";
+        Assert.AreEqual(exactZero ? 1d : -5d, FindResult(plan, estimate).Value.NumberValue!.Value, 1E-12);
+        Assert.IsNull(FindResult(plan, estimate, 2).Value.NumberValue);
+        Assert.IsNull(FindResult(plan, estimate, 3).Value.NumberValue);
+        StringAssert.Contains(FindResult(plan, estimate, 4).Value.TextValue, "confidence interval is unavailable");
+        Assert.AreEqual(exactZero ? 0d : 2.26317146815234d,
+            FindResult(plan, "Repeatability coefficient").Value.NumberValue!.Value, 1E-10);
+        if (exactZero)
+        {
+            Assert.AreEqual(0d, FindResult(plan, "Repeatability coefficient", 2).Value.NumberValue!.Value);
+            Assert.AreEqual(0d, FindResult(plan, "Repeatability coefficient", 3).Value.NumberValue!.Value);
+            Assert.AreEqual(0d, FindResult(plan, "SEM (standard error of measurement)").Value.NumberValue!.Value);
+        }
+        Capture(exactZero ? "icc-zero-residual" : "icc-pole", [source], wire, workbook, host.Plots);
+    }
+
+    [DataTestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    public async Task AgreementRejectsSourceChangesAfterInspection(bool paired)
+    {
+        var sources = paired ? PassingBablokRanges(true) : [IccSource()];
+        var descriptor = AnalysisCatalog.GetById(paired ? AnalysisIds.PassingBablok : AnalysisIds.Icc);
+        using var draft = new AnalysisEditorRegistry().Create(descriptor)!.Draft;
+        var host = SourceHost(sources, paired);
+        var workbook = new AnalysisPilotTests.Workbook(sources[0]);
+        await using var state = new AnalysisPilotState(descriptor, draft, workbook, host);
+        SetReferences(state, sources, paired);
+        await state.ValidateAsync();
+        await state.RunAsync();
+        await state.InspectAsync();
+        Assert.IsTrue(state.CanWrite, state.Code);
+        host.CheckCode = "user.document-changed";
+        await state.WriteResultsAsync();
+        Assert.AreEqual(0, workbook.Writes);
+        Assert.IsFalse(state.CanWrite || state.Current);
+    }
+
+    [TestMethod]
+    public void MissingGroupAndEmptySubjectRetainTheirOriginalRows()
+    {
+        var groupedSources = PassingBablokRanges(true);
+        groupedSources[2].Rows[24 - groupedSources[2].StartRow][0] = new();
+        var pb = AgreementCompilation.Compile(groupedSources,
+            new PassingBablokOptionDraft(new()), SpreadsheetHeaderMode.Required, UnexpectedNumericCellPolicy.Error, default);
+        Assert.IsTrue(pb.Input is PreparedAgreementPairs);
+        CollectionAssert.AreEqual(new[] { 24 }, pb.Preview!.ExcludedWorksheetRows.ToArray());
+        Assert.IsTrue(pb.Issues.Any(issue => issue.Code == "agreement.group-missing" && issue.WorksheetColumn == 5));
+
+        var source = IccSource();
+        source.Rows[2] = [new(), new(), new()];
+        source.Rows[4][1] = new();
+        using var draft = new IccOptionDraft(new(IccEstimatorChoice.OneOne, .05, true));
+        var oneWay = AgreementCompilation.Compile([source], draft, SpreadsheetHeaderMode.Required, UnexpectedNumericCellPolicy.Error, default);
+        Assert.AreEqual(5, ((PreparedAgreementIcc)oneWay.Input!).AdmittedSubjects.Count);
+        CollectionAssert.AreEqual(new[] { 19 }, oneWay.Preview!.ExcludedWorksheetRows.ToArray());
+        draft.Choice = IccEstimatorChoice.ThreeOne;
+        var twoWay = AgreementCompilation.Compile([source], draft, SpreadsheetHeaderMode.Required, UnexpectedNumericCellPolicy.Error, default);
+        Assert.AreEqual(4, ((PreparedAgreementIcc)twoWay.Input!).AdmittedSubjects.Count);
+        CollectionAssert.AreEqual(new[] { 19, 21 }, twoWay.Preview!.ExcludedWorksheetRows.ToArray());
+        foreach (var row in source.Rows.Skip(1)) row[1] = new();
+        var noRater = AgreementCompilation.Compile([source], draft, SpreadsheetHeaderMode.Required, UnexpectedNumericCellPolicy.Error, default);
+        Assert.IsNull(noRater.Input);
+        Assert.IsTrue(noRater.Issues.Any(issue => issue.Code == "icc.unobserved-rater" && issue.WorksheetColumn == 5));
+    }
+
+    [TestMethod]
+    public void PhysicalJoinRequiresMatchingVerifiedWorkbookIdentitiesWhenNamesAreUnavailable()
+    {
+        var ranges = PassingBablokRanges(false);
+        SpreadsheetTypedParseResult<SpreadsheetTransportFrame> Join() => SpreadsheetSelectionTransport.JoinColumns(
+            new() { Ranges = ranges.ToList() }, SpreadsheetAreaAlignment.PhysicalIntersection);
+        Assert.IsTrue(Join().Success);
+        ranges[1].WorkbookId = "other-workbook";
+        Assert.IsFalse(Join().Success);
+        ranges[0].WorkbookId = ranges[1].WorkbookId = "";
+        Assert.IsFalse(Join().Success);
+    }
+
+    private static async Task WriteAfterInspect(AnalysisPilotState state, AnalysisPilotTests.Workbook workbook)
+    {
+        await state.WriteResultsAsync();
+        Assert.AreEqual(0, workbook.Writes);
+        await state.InspectAsync();
+        Assert.IsTrue(state.CanWrite, state.Code);
+        Assert.AreEqual(0, workbook.Writes);
+        await state.WriteResultsAsync();
+        Assert.AreEqual(OutputWriteState.Completed, state.WriteOutcome!.State);
+        Assert.AreEqual(1, workbook.Writes);
+        await state.WriteResultsAsync();
+        Assert.AreEqual(1, workbook.Writes);
+    }
+
+    private static OfficeOutputCell FindResult(OfficeOutputPlan plan, string label, int offset = 1)
+    {
+        var table = plan.Tables.Single(item => item.Cells.Any(cell => cell.Value.TextValue == label));
+        var caption = table.Cells.Single(cell => cell.Value.TextValue == label);
+        return table.Cells.Single(cell => cell.Row == caption.Row && cell.Column == caption.Column + offset);
+    }
+
+    private static string CheckDocument(AnalysisPilotState state)
+    {
+        var wire = PortableOutputCodec.WriteDocument(state.PreparedDocument!);
+        Assert.AreEqual(wire, PortableOutputCodec.WriteDocument(PortableOutputCodec.ReadDocument(wire)));
+        return wire;
+    }
+
+    private static void SetReferences(AnalysisPilotState state, SpreadsheetRangeData[] sources, bool paired)
+    {
+        var address = sources.Select(source => SpreadsheetRangeReference.FromAddress(source.Address, source.WorksheetName).QualifiedAddress).ToArray();
+        if (paired)
+        {
+            state.FirstPairedReference.Edit(address[0]);
+            state.SecondPairedReference.Edit(address[1]);
+            if (address.Length == 3) state.InputReference.Edit(address[2]);
+        }
+        else state.InputReference.Edit(address[0]);
+    }
+
+    private static AnalysisPilotTests.Host SourceHost(SpreadsheetRangeData[] sources, bool paired) => new()
+    {
+        AgreementRead = (selected, isPaired, _) =>
+        {
+            Assert.AreEqual(paired, isPaired);
+            CollectionAssert.AreEqual(sources.Select(source => source.Address).ToArray(),
+                selected.Select(part => part.Reference.Address).ToArray());
+            return Task.FromResult<PairedSourceReply?>(new()
+            {
+                Code = "workbook.ok", SessionIdentity = "session", SourceToken = "source",
+                WorkbookIdentity = "verified-Office-workbook",
+                Parts = sources.Select(source => new PairedSourcePart
+                {
+                    Metadata = new() { WorksheetId = source.WorksheetId, WorksheetName = source.WorksheetName,
+                        Address = source.Address, StartRow = source.StartRow, StartColumn = source.StartColumn,
+                        RowCount = source.RowCount, ColumnCount = source.ColumnCount },
+                    Rows = source.Rows.Select(row => row.Select(cell => new CellReply
+                    {
+                        Kind = cell.Kind, TextValue = cell.TextValue, NumberValue = cell.NumberValue,
+                        BooleanValue = cell.BooleanValue, NumberFormat = cell.NumberFormat, NativeErrorCode = cell.NativeErrorCode
+                    }).ToList()).ToList()
+                }).ToList()
+            });
+        }
+    };
+
+    private static SpreadsheetRangeData[] PassingBablokRanges(bool grouped)
+    {
+        var x = Range(20, 1, [999], ["X"], [1], [2], [3], [4], [5], [6], [7], [8]);
+        var y = Range(21, 9, ["Y"], [5], [7], [9], [11], [13], [15], [17], [19], [999]);
+        var groups = Range(19, 5, ["Unused"], ["Unused"], ["Group"], ["L"], ["M"], ["H"], ["L"], ["M"], ["H"], ["L"], ["M"]);
+        return grouped ? [x, y, groups] : [x, y];
+    }
+
+    private static SpreadsheetRangeData IccSource() =>
+        Range(17, 4, ["A", "B", "C"], [2, 5, 4], [7, 10, 5], [4, 3, 7], [5, 9, 10], [2, 7, 9], [6, 6, 8]);
+
+    private static SpreadsheetRangeData Range(int row, int column, params object?[][] rows)
+    {
+        var width = rows[0].Length;
+        var first = SpreadsheetRangeAddress.ColumnLetters(column);
+        var last = SpreadsheetRangeAddress.ColumnLetters(column + width - 1);
+        return new()
+        {
+            WorksheetName = "Input", WorksheetId = "sheet-1", WorkbookId = "verified-Office-workbook",
+            SelectionRevision = "source", StartRow = row, StartColumn = column, RowCount = rows.Length, ColumnCount = width,
+            Address = $"{first}{row}:{last}{row + rows.Length - 1}",
+            Rows = rows.Select(line => line.Select(value => value switch {
+                string text => new SpreadsheetCellValue { Kind = SpreadsheetCellKind.Text, TextValue = text },
+                int integer => new SpreadsheetCellValue { Kind = SpreadsheetCellKind.Number, NumberValue = integer },
+                _ => new SpreadsheetCellValue()
+            }).ToList()).ToList()
+        };
+    }
+
+    private static void Capture(string id, SpreadsheetRangeData[] sources, string document,
+        AnalysisPilotTests.Workbook workbook, IReadOnlyList<WorksheetPlot> plots)
+    {
+        if (Environment.GetEnvironmentVariable("BESHSTAT_AGREEMENT_JS_CAPTURES") is { Length: > 0 } reciprocal)
+        {
+            var accepted = File.ReadAllText(Path.Combine(reciprocal, id + "-js-accepted.json"));
+            var rejected = File.ReadAllText(Path.Combine(reciprocal, id + "-js-rejected.json"));
+            Assert.AreEqual(document, PortableOutputCodec.WriteDocument(PortableOutputCodec.ReadDocument(accepted)));
+            Assert.ThrowsException<FormatException>(() => PortableOutputCodec.ReadDocument(rejected));
+        }
+        if (Environment.GetEnvironmentVariable("BESHSTAT_AGREEMENT_MANAGED_CAPTURES") is not { Length: > 0 } directory) return;
+        Directory.CreateDirectory(directory);
+        File.WriteAllText(Path.Combine(directory, id + "-workflow.json"),
+            JsonSerializer.Serialize(new { sources, document, plan = workbook.Plan, intent = workbook.Intent, plots },
+                new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase }));
+    }
+}

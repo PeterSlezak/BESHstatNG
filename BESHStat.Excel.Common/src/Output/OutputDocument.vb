@@ -252,6 +252,7 @@ Imports System.Globalization
             Dim wilcoxon As WilcoxonSignedRankAnalysisResult = Nothing
             Dim repeated As RepeatedMeasuresAnovaAnalysisResult = Nothing, friedman As FriedmanAnalysisResult = Nothing
             Dim categorical As CategoricalAnalysisResult = Nothing
+            Dim pb As PassingBablokAnalysisResult = Nothing, icc As IccAnalysisResult = Nothing
             If source.TypedDetail IsNot Nothing Then
                 source.TypedDetail.TryGet(paired)
                 source.TypedDetail.TryGet(spearman)
@@ -259,6 +260,8 @@ Imports System.Globalization
                 source.TypedDetail.TryGet(repeated)
                 source.TypedDetail.TryGet(friedman)
                 source.TypedDetail.TryGet(categorical)
+                source.TypedDetail.TryGet(pb)
+                source.TypedDetail.TryGet(icc)
             End If
             Dim items As New List(Of OutputArtifact)()
             For Each table As AnalysisTableArtifact In source.Tables
@@ -267,7 +270,7 @@ Imports System.Globalization
                             If(wilcoxon IsNot Nothing AndAlso table.Index = 0, PortableOutputCodec.WilcoxonTableId,
                             If(repeated IsNot Nothing AndAlso table.Index = 0, PortableOutputCodec.RepeatedMeasuresTableId,
                             If(friedman IsNot Nothing AndAlso table.Index = 0, PortableOutputCodec.FriedmanTableId,
-                               "table-" & If(categorical Is Nothing, "", source.AnalysisId & "-") &
+                               "table-" & If(categorical IsNot Nothing OrElse pb IsNot Nothing OrElse icc IsNot Nothing, source.AnalysisId & "-", "") &
                                table.Index.ToString(CultureInfo.InvariantCulture))))))
                 Dim caption = If(id = PortableOutputCodec.WilcoxonTableId,
                     PortableOutputCodec.WilcoxonCaption(wilcoxon.Input.FirstName, wilcoxon.Input.SecondName), Nothing)
@@ -315,6 +318,8 @@ Imports System.Globalization
                     verifySymmetry = TypeOf varianceOrSymmetry.Options Is SymmetryAnalysisOptions
                 ElseIf source.TypedDetail.TryGet(categorical) Then
                     items.AddRange(categorical.Plots)
+                ElseIf pb IsNot Nothing AndAlso pb.PlotArtifact IsNot Nothing Then
+                    items.Add(pb.PlotArtifact)
                 ElseIf paired IsNot Nothing Then
                     items.AddRange(paired.PlotArtifacts)
                 ElseIf repeated IsNot Nothing Then

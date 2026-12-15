@@ -22,10 +22,10 @@ Public Class AnalysisHandlerRegistryTests
     <TestMethod>
     Public Sub Registry_CoversEveryImplementedDescriptorAndBothInputShapes()
         AnalysisHandlerRegistry.ValidateRegistrations(AnalysisCatalog.All, AnalysisHandlerRegistry.All)
-        Assert.AreEqual(36, AnalysisHandlerRegistry.All.Count)
+        Assert.AreEqual(40, AnalysisHandlerRegistry.All.Count)
         Assert.AreEqual(4, AnalysisHandlerRegistry.All.Where(Function(h) h.AnalysisId = AnalysisIds.OneWayAnova OrElse h.AnalysisId = AnalysisIds.KruskalWallis).Count())
         CollectionAssert.AreEqual(New Type() {GetType(SpreadsheetRangeData), GetType(GroupedNumericData)}, AnalysisHandlerRegistry.All.Where(Function(h) h.AnalysisId = AnalysisIds.DescriptiveStatistics).Select(Function(h) h.InputType).ToArray())
-        Assert.AreEqual(18, AnalysisCatalog.All.Count)
+        Assert.AreEqual(20, AnalysisCatalog.All.Count)
         CollectionAssert.AreEqual(New Type() {GetType(SpreadsheetPairedRangeInput), GetType(SpreadsheetPairedNumericInput)},
             AnalysisHandlerRegistry.All.Where(Function(h) h.AnalysisId = AnalysisIds.PairedTTest).Select(Function(h) h.InputType).ToArray())
         CollectionAssert.AreEqual(New Type() {GetType(SpreadsheetPairedRangeInput), GetType(SpreadsheetPairedNumericInput)},
@@ -87,6 +87,12 @@ Public Class AnalysisHandlerRegistryTests
                     SharedAnalysisApplicationService.Run(descriptor.Id, AdmitBlocks(range), options), descriptor.Id)
                 Continue For
             End If
+            If descriptor.Id.StartsWith("agreement.", StringComparison.Ordinal) Then
+                Dim agreement = AgreementShapes(descriptor.Id)
+                CompareResults(SharedAnalysisApplicationService.Run(descriptor.Id, agreement.Item1, options),
+                    SharedAnalysisApplicationService.Run(descriptor.Id, agreement.Item2, options), descriptor.Id)
+                Continue For
+            End If
             If descriptor.Id.StartsWith("contingency.", StringComparison.Ordinal) Then
                 Dim shapes = CategoricalShapes(descriptor.Id)
                 CompareResults(SharedAnalysisApplicationService.Run(descriptor.Id, shapes.Item1, options),
@@ -115,11 +121,24 @@ Public Class AnalysisHandlerRegistryTests
             If descriptor.InputTypes.Contains(GetType(SpreadsheetPairedRangeInput)) Then admitted = AdmitPairs(PairedRanges(BuildRange()))
             If descriptor.InputTypes.Contains(GetType(BlockedSubjectPreparation)) Then admitted = AdmitBlocks(BuildRange())
             If descriptor.Id.StartsWith("contingency.", StringComparison.Ordinal) Then admitted = CategoricalShapes(descriptor.Id).Item2
+            If descriptor.Id.StartsWith("agreement.", StringComparison.Ordinal) Then admitted = AgreementShapes(descriptor.Id).Item2
             Dim withNull As SpreadsheetAnalysisResult = SharedAnalysisApplicationService.Run(descriptor.Id, admitted)
             Dim withDefaults As SpreadsheetAnalysisResult = SharedAnalysisApplicationService.Run(descriptor.Id, admitted, descriptor.CreateDefaultOptions())
             CompareResults(withNull, withDefaults, descriptor.Id)
         Next
     End Sub
+
+    Private Shared Function AgreementShapes(id As String) As (SpreadsheetAnalysisInput, SpreadsheetAnalysisInput)
+        If id = AnalysisIds.PassingBablok Then
+            Dim data = ContingencyInputPolicy.NumericSnapshot({{1R, 5R}, {2R, 7R}, {3R, 9R}, {4R, 11R}, {5R, 13R}, {6R, 15R}, {7R, 17R}, {8R, 19R}})
+            Dim frame = SpreadsheetSelectionTransport.Capture(data).Data
+            Return (data, AgreementPairPreparation.PreparePassingBablok(frame, New AgreementPairRoles(0, 1),
+                SpreadsheetHeaderMode.None, UnexpectedNumericCellPolicy.Warn).Data)
+        End If
+        Dim range = ContingencyInputPolicy.NumericSnapshot({{2R, 5R, 4R}, {7R, 10R, 5R}, {4R, 3R, 7R}, {5R, 9R, 10R}, {2R, 7R, 9R}, {6R, 6R, 8R}})
+        Return (range, AgreementIccPreparation.PrepareWorksheet(SpreadsheetSelectionTransport.Capture(range).Data, {0, 1, 2},
+            True, SpreadsheetHeaderMode.None, UnexpectedNumericCellPolicy.Warn).Data)
+    End Function
 
     Private Shared Function CategoricalShapes(id As String) As (SpreadsheetAnalysisInput, SpreadsheetAnalysisInput)
         If id = AnalysisIds.Proportions Then
@@ -216,7 +235,7 @@ Public Class AnalysisHandlerRegistryTests
     <TestMethod>
     Public Sub DocumentationOnlyMethodsCannotDispatch()
         Assert.AreEqual(76, GeneratedMethodMetadata.All.Count)
-        Assert.AreEqual(18, AnalysisCatalog.All.Count)
+        Assert.AreEqual(20, AnalysisCatalog.All.Count)
         Dim docsOnly As AnalysisMethodMetadata = GeneratedMethodMetadata.All.First(Function(m) m.AnalysisId Is Nothing)
         Dim grouped As GroupedNumericData = GroupedNumericRangeParser.Parse(BuildRange())
         Assert.ThrowsException(Of NotSupportedException)(

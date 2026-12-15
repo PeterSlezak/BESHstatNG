@@ -15,6 +15,8 @@ Public NotInheritable Class AgreementInterval
         Estimate = Finite(value.Estimate)
         Lower = Finite(value.LowerLimit)
         Upper = Finite(value.UpperLimit)
+        LowerUnbounded = Double.IsNegativeInfinity(value.LowerLimit)
+        UpperUnbounded = Double.IsPositiveInfinity(value.UpperLimit)
         If hasStandardError Then StandardError = Finite(value.StdErr)
         Alpha = value.alpha
     End Sub
@@ -23,6 +25,8 @@ Public NotInheritable Class AgreementInterval
     Public ReadOnly Property Estimate As Double?
     Public ReadOnly Property Lower As Double?
     Public ReadOnly Property Upper As Double?
+    Public ReadOnly Property LowerUnbounded As Boolean
+    Public ReadOnly Property UpperUnbounded As Boolean
     Public ReadOnly Property StandardError As Double?
     Public ReadOnly Property Alpha As Double?
     Public ReadOnly Property IntervalAvailable As Boolean

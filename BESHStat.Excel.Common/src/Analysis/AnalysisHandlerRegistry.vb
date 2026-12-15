@@ -230,7 +230,15 @@ Imports System.Threading
                     AnalysisIds.MantelHaenszel, Function(input, options, cancellation) MantelHaenszelApplicationService.Run(RequirePrepared(MantelHaenszelInput.Prepare(input)), options, cancellation),
                     Function(detail) WrapCategorical(SpreadsheetAnalysisKind.MantelHaenszel, detail)),
                 New TypedAnalysisHandler(Of MantelHaenszelInput, MantelHaenszelAnalysisOptions, CategoricalAnalysisResult)(
-                    AnalysisIds.MantelHaenszel, AddressOf MantelHaenszelApplicationService.Run, Function(detail) WrapCategorical(SpreadsheetAnalysisKind.MantelHaenszel, detail))
+                    AnalysisIds.MantelHaenszel, AddressOf MantelHaenszelApplicationService.Run, Function(detail) WrapCategorical(SpreadsheetAnalysisKind.MantelHaenszel, detail)),
+                New TypedAnalysisHandler(Of SpreadsheetRangeData, PassingBablokAnalysisOptions, PassingBablokAnalysisResult)(
+                    AnalysisIds.PassingBablok, AddressOf PassingBablokApplicationService.RunRange, AddressOf WrapPassingBablok),
+                New TypedAnalysisHandler(Of PreparedAgreementPairs, PassingBablokAnalysisOptions, PassingBablokAnalysisResult)(
+                    AnalysisIds.PassingBablok, AddressOf PassingBablokApplicationService.Run, AddressOf WrapPassingBablok),
+                New TypedAnalysisHandler(Of SpreadsheetRangeData, IccAnalysisOptions, IccAnalysisResult)(
+                    AnalysisIds.Icc, AddressOf IccApplicationService.RunRange, AddressOf WrapIcc),
+                New TypedAnalysisHandler(Of PreparedAgreementIcc, IccAnalysisOptions, IccAnalysisResult)(
+                    AnalysisIds.Icc, AddressOf IccApplicationService.Run, AddressOf WrapIcc)
             }
             ValidateRegistrations(AnalysisCatalog.All, handlers)
             Return Array.AsReadOnly(handlers)
@@ -355,6 +363,18 @@ Imports System.Threading
         Private Shared Function RequirePrepared(Of T As SpreadsheetAnalysisInput)(parsed As SpreadsheetTypedParseResult(Of T)) As T
             If Not parsed.Success Then Throw New ArgumentException(String.Join(" ", parsed.Validation.Issues.Select(Function(issue) issue.Message)))
             Return parsed.Data
+        End Function
+
+        Private Shared Function WrapPassingBablok(detail As PassingBablokAnalysisResult) As SpreadsheetAnalysisResult
+            Return New SpreadsheetAnalysisResult(SpreadsheetAnalysisKind.PassingBablok,
+                detail.Tables.Select(Function(table) table.Model).ToList(),
+                New Dictionary(Of String, Double)(StringComparer.Ordinal), detail, detail.Warnings)
+        End Function
+
+        Private Shared Function WrapIcc(detail As IccAnalysisResult) As SpreadsheetAnalysisResult
+            Return New SpreadsheetAnalysisResult(SpreadsheetAnalysisKind.Icc,
+                detail.Tables.Select(Function(table) table.Model).ToList(),
+                New Dictionary(Of String, Double)(StringComparer.Ordinal), detail, detail.Warnings)
         End Function
 
         Private Shared Function WrapCategorical(kind As SpreadsheetAnalysisKind, detail As CategoricalAnalysisResult) As SpreadsheetAnalysisResult
