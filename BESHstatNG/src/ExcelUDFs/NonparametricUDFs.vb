@@ -186,31 +186,27 @@ Namespace WorksheetFunctions
         ''' </summary>
         ''' <param name="x">
         ''' First set of paired observations (a single-column Excel range).
-        ''' Values are paired by row with <paramref name="y"/>.
+        ''' Worksheet value arrays are paired by position with <paramref name="y"/>, even when the worksheet row numbers differ.
         ''' Rows where either cell is non-numeric (empty, text, logical, error) are ignored.
         ''' </param>
         ''' <param name="y">
         ''' Second set of paired observations (a single-column Excel range).
-        ''' Values are paired by row with <paramref name="x"/>.
+        ''' Worksheet value arrays are paired by position with <paramref name="x"/>.
         ''' Rows where either cell is non-numeric (empty, text, logical, error) are ignored.
         ''' </param>
         ''' <returns>
         ''' Two-sided p-value based on the continuity-corrected, tie-corrected normal approximation.
         ''' Returns <c>#VALUE!</c> if either input is not a single column or if the input ranges have different row counts.
-        ''' Returns <c>#NUM!</c> if there are insufficient usable pairs.
+        ''' When both arguments are passed as raw Excel references, their worksheet and row bounds must also match.
+        ''' Returns <c>#NUM!</c> if there are no usable pairs or a subtraction overflows.
+        ''' With at least one usable pair and every difference exactly zero, the value 1 is the historical no-information convention.
         ''' </returns>
         ''' <remarks>
         ''' <para>
-        ''' The Wilcoxon signed-rank test compares two <b>paired</b> samples (e.g., before/after measurements on the same subjects).
-        ''' It tests whether the median of the paired differences (<c>x - y</c>) is zero without assuming normality.
-        ''' </para>
-        ''' <para>
-        ''' The test forms paired differences, discards zero differences, ranks the absolute differences (averaging tied ranks),
-        ''' and computes <c>W</c>, the sum of ranks for positive differences. This function returns a two-sided p-value
-        ''' using a normal approximation with tie correction and a continuity correction.
-        ''' </para>
-        ''' <para>
-        ''' For small samples, you may prefer the exact p-value returned by <see cref="WILCOX_P_EXACT"/>.
+        ''' The Wilcoxon signed-rank test evaluates whether the distribution of paired differences (<c>x - y</c>) is symmetric about zero.
+        ''' The test removes exact zeros, ranks the absolute differences using average ranks for ties, and sums the positive ranks.
+        ''' The continuity correction moves the rank sum toward the null mean by up to 0.5, so swapping the arguments preserves the two-sided p-value.
+        ''' <c>BESH.NP.WILCOX_P_EXACT</c> exposes the sign-assignment p-values for eligible small samples.
         ''' </para>
         ''' </remarks>
         ''' <example>
@@ -239,46 +235,44 @@ Namespace WorksheetFunctions
 
             Dim res As TestResult = Global.BESHStatNG.Excel.Common.UdfInferencePreparation.ComputeWilcoxon(pairs)
 
-            Dim p As Double = res.Pvalue
-            Return ClampProb(p)
+            Return WilcoxonProbabilityOrNum(res.Pvalue)
         End Function
 
         ''' <summary>
-        ''' Wilcoxon signed-rank test — exact p-value (paired samples; available only for up to 60 non-zero differences).
+        ''' Wilcoxon signed-rank test — exact p-value for 1 to 60 nonzero paired differences.
         ''' </summary>
         ''' <param name="x">
         ''' First set of paired observations (a single-column Excel range).
-        ''' Values are paired by row with <paramref name="y"/>.
+        ''' Worksheet value arrays are paired by position with <paramref name="y"/>, even when the worksheet row numbers differ.
         ''' Rows where either cell is non-numeric (empty, text, logical, error) are ignored.
         ''' </param>
         ''' <param name="y">
         ''' Second set of paired observations (a single-column Excel range).
-        ''' Values are paired by row with <paramref name="x"/>.
+        ''' Worksheet value arrays are paired by position with <paramref name="x"/>.
         ''' Rows where either cell is non-numeric (empty, text, logical, error) are ignored.
         ''' </param>
         ''' <param name="side">
-        ''' Specifies which exact p-value to return:
+        ''' Select the exact p-value using one of these aliases.
         ''' <list type="bullet">
-        ''' <item><description><c>"two"</c> / <c>"two-sided"</c> / <c>"2"</c> — two-sided exact p-value</description></item>
-        ''' <item><description><c>"lower"</c> / <c>"less"</c> — lower-tail exact p-value</description></item>
-        ''' <item><description><c>"upper"</c> / <c>"greater"</c> — upper-tail exact p-value</description></item>
+        ''' <item><description><c>"two"</c> / <c>"two-sided"</c> / <c>"twosided"</c> / <c>"2"</c> — two-sided exact p-value</description></item>
+        ''' <item><description><c>"lower"</c> / <c>"less"</c> / <c>"left"</c> / <c>"l"</c> — lower-tail exact p-value</description></item>
+        ''' <item><description><c>"upper"</c> / <c>"greater"</c> / <c>"right"</c> / <c>"u"</c> — upper-tail exact p-value</description></item>
         ''' </list>
-        ''' Lower-tail corresponds to unusually small <c>W</c> (more negative differences), upper-tail to unusually large <c>W</c>.
+        ''' The lower tail corresponds to unusually small positive-rank sums. The upper tail corresponds to unusually large positive-rank sums.
         ''' </param>
         ''' <returns>
         ''' Exact p-value requested by <paramref name="side"/> when exact computation is available.
-        ''' Returns <c>#VALUE!</c> if either input is not a single column, if the input ranges have different row counts,
-        ''' or if <paramref name="side"/> is not recognized.
-        ''' Returns <c>#NUM!</c> if there are insufficient usable pairs or if the exact p-value is not available.
+        ''' Returns <c>#VALUE!</c> if either input is not a single column, if the input ranges have different row counts, or if <paramref name="side"/> is not recognized.
+        ''' When both arguments are passed as raw Excel references, their worksheet and row bounds must also match.
+        ''' Returns <c>#NUM!</c> if the exact p-value is unavailable, including no usable pairs, all-zero differences, more than 60 nonzero differences, or a difference that overflows.
+        ''' Exact availability is checked before interpreting <paramref name="side"/>.
         ''' </returns>
         ''' <remarks>
         ''' <para>
-        ''' This worksheet function computes an <b>exact</b> p-value for the Wilcoxon signed-rank statistic by constructing
-        ''' the exact sampling distribution via dynamic programming. Exact p-values are most useful for small samples.
-        ''' </para>
-        ''' <para>
-        ''' Exact computation is performed only when the number of <b>non-zero</b> paired differences is at most 60.
-        ''' If there are more non-zero differences, the function returns <c>#NUM!</c>. In that case use <see cref="WILCOX_P_NORM"/>.
+        ''' The function counts equally likely labelled sign assignments to average ranks of the nonzero absolute differences (<c>x - y</c>).
+        ''' Both directional tails include the observed rank sum. The two-sided tail includes every rank sum at least as far from the null mean.
+        ''' Swapping <paramref name="x"/> and <paramref name="y"/> exchanges the directional tails.
+        ''' See [the Wilcoxon workflow](../methods/wilcoxon-signed-rank-test.md) for worked examples.
         ''' </para>
         ''' </remarks>
         ''' <example>
@@ -317,14 +311,19 @@ Namespace WorksheetFunctions
             Dim which As String = If(side, "").Trim().ToLowerInvariant()
             Select Case which
                 Case "two", "two-sided", "twosided", "2"
-                    Return ClampProb(res.PvalueExact)
+                    Return WilcoxonProbabilityOrNum(res.PvalueExact)
                 Case "lower", "less", "left", "l"
-                    Return ClampProb(res.pValueExactLowerSide)
+                    Return WilcoxonProbabilityOrNum(res.pValueExactLowerSide)
                 Case "upper", "greater", "right", "u"
-                    Return ClampProb(res.pValueExactUpperSide)
+                    Return WilcoxonProbabilityOrNum(res.pValueExactUpperSide)
                 Case Else
                     Return ExcelError.ExcelErrorValue
             End Select
+        End Function
+
+        Private Function WilcoxonProbabilityOrNum(value As Double) As Object
+            If Global.BESHStatNG.Core.WorksheetCompatibility.UdfNumericPreparation.IsValidProbability(value) Then Return value
+            Return ExcelError.ExcelErrorNum
         End Function
 
         ' -------------------------------------------------------------------------------------------------------------

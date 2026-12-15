@@ -45,6 +45,7 @@ Partial Public NotInheritable Class PortableOutputCodec
         ValidateCochranOutput(document)
         ValidatePairedTTestOutput(document)
         ValidateSpearmanOutput(document)
+        ValidateWilcoxonOutput(document)
         Dim outliers = SelectPortableOutlierWitness(document)
         Dim budget As New Budget(), artifacts As New List(Of WireArtifact)()
         For Each artifact In document.Artifacts
@@ -80,11 +81,11 @@ Partial Public NotInheritable Class PortableOutputCodec
             End Select
             artifacts.Add(item)
         Next
-        Dim version = If(outliers IsNot Nothing, 3,
+        Dim version = If(outliers IsNot Nothing OrElse document.Wilcoxon IsNot Nothing, 3,
             If(document.Artifacts.OfType(Of OutputPlotArtifact)().Any(Function(p) p.Data IsNot Nothing), 2, 1))
         Return Serialize(New WireDocument With {.Schema = DocumentSchema, .Version = version, .TextEncoding = TextEncoding,
             .Artifacts = artifacts.ToArray(), .OutlierAnnotations = outliers, .PairedTTest = document.PairedWitness,
-            .Spearman = document.Spearman})
+            .Spearman = document.Spearman, .Wilcoxon = document.Wilcoxon})
     End Function
 
     ''' <summary>Reads through the existing constructors; malformed wire throws FormatException, null API input ArgumentNullException.</summary>
@@ -93,7 +94,7 @@ Partial Public NotInheritable Class PortableOutputCodec
         Try
         Dim wire = Deserialize(Of WireDocument)(json)
         If wire.Schema <> DocumentSchema OrElse wire.Version < 1 OrElse wire.Version > 3 OrElse
-            wire.TextEncoding <> TextEncoding OrElse (wire.Version = 3) <> (wire.OutlierAnnotations IsNot Nothing) Then Throw Invalid("Unsupported document schema, version or text encoding.")
+            wire.TextEncoding <> TextEncoding OrElse (wire.Version = 3) <> (wire.OutlierAnnotations IsNot Nothing OrElse wire.Wilcoxon IsNot Nothing) Then Throw Invalid("Unsupported document schema, version or text encoding.")
         If wire.OutlierAnnotations IsNot Nothing AndAlso wire.OutlierAnnotations.Method = "None" Then Throw Invalid("An outlier annotation witness requires an inference method.")
         If wire.Artifacts Is Nothing OrElse wire.Artifacts.Length > MaximumArtifacts Then Throw Invalid("Invalid artifact array.")
         Dim budget As New Budget(), artifacts As New List(Of OutputArtifact)()
@@ -129,12 +130,13 @@ Partial Public NotInheritable Class PortableOutputCodec
             End Select
         Next
         If wire.Version = 2 AndAlso Not artifacts.OfType(Of OutputPlotArtifact)().Any(Function(p) p.Data IsNot Nothing) Then Throw Invalid("Document version two requires typed plot data.")
-        Dim document As New OutputDocument(artifacts, wire.OutlierAnnotations, wire.PairedTTest, wire.Spearman)
+        Dim document As New OutputDocument(artifacts, wire.OutlierAnnotations, wire.PairedTTest, wire.Spearman, wire.Wilcoxon)
         ValidateOutlierAnnotations(document)
         ValidateSymmetryOutput(document)
         ValidateCochranOutput(document)
         ValidatePairedTTestOutput(document)
         ValidateSpearmanOutput(document)
+        ValidateWilcoxonOutput(document)
         Return document
         Catch ex As ArgumentException
             Throw New FormatException("Invalid portable output document.", ex)
@@ -751,6 +753,7 @@ Partial Public NotInheritable Class PortableOutputCodec
                     Case "outlierAnnotations" : If owner = "document" Then Return "object:outlier-witness"
                     Case "pairedTTest" : If owner = "document" Then Return "object:paired-t-witness"
                     Case "spearman" : If owner = "document" Then Return "object:spearman-witness"
+                    Case "wilcoxon" : If owner = "document" Then Return "object:wilcoxon-witness"
                     Case "plot" : If owner = "plot-envelope" Then Return "object:scatter"
                 End Select
             Case "artifact"
@@ -805,7 +808,7 @@ Partial Public NotInheritable Class PortableOutputCodec
                     Case "color" : Return "number"
                 End Select
         End Select
-        Return If(SpearmanMemberShape(owner, name), If(PairedTTestMemberShape(owner, name), OutlierMemberShape(owner, name)))
+        Return If(WilcoxonMemberShape(owner, name), If(SpearmanMemberShape(owner, name), If(PairedTTestMemberShape(owner, name), OutlierMemberShape(owner, name))))
     End Function
 
     Private Shared Function Invalid(message As String) As ArgumentException
@@ -838,6 +841,7 @@ Partial Public NotInheritable Class PortableOutputCodec
         <DataMember(Name:="outlierAnnotations", Order:=4, EmitDefaultValue:=False)> Public Property OutlierAnnotations As OutlierWitness
         <DataMember(Name:="pairedTTest", Order:=5, EmitDefaultValue:=False)> Public Property PairedTTest As PairedTTestWitness
         <DataMember(Name:="spearman", Order:=6, EmitDefaultValue:=False)> Public Property Spearman As SpearmanWitness
+        <DataMember(Name:="wilcoxon", Order:=7, EmitDefaultValue:=False)> Public Property Wilcoxon As WilcoxonWitness
     End Class
 
     <DataContract(Name:="plot-envelope", Namespace:=ContractNamespace)>

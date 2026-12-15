@@ -662,9 +662,9 @@
                         <bt:Image size="80" resid="Icon.80" />
                       </Icon>
                       <Action xsi:type="ExecuteFunction">
-                        <FunctionName>BeshUnavailable</FunctionName>
+                        <FunctionName>BeshWilcoxon</FunctionName>
                       </Action>
-                      <Enabled>false</Enabled>
+                      <Enabled>true</Enabled>
                     </Item>
                     <Item id="Besh.btm4_3KruskallWalis">
                       <Label resid="M29.Label" />
@@ -1691,7 +1691,7 @@
         <bt:String id="C3.Title" DefaultValue="Nonparametric" />
         <bt:String id="M27.Label" DefaultValue="Mann-Whitney Test (not yet available)" />
         <bt:String id="M27.Title" DefaultValue="Mann-Whitney Test" />
-        <bt:String id="M28.Label" DefaultValue="Wilcoxon Signed Rank Test (not yet available)" />
+        <bt:String id="M28.Label" DefaultValue="Wilcoxon Signed Rank Test" />
         <bt:String id="M28.Title" DefaultValue="Wilcoxon Signed Rank Test" />
         <bt:String id="M29.Label" DefaultValue="Kruskal-Wallis Test" />
         <bt:String id="M29.Title" DefaultValue="Kruskal-Wallis Test" />
@@ -1852,7 +1852,7 @@
         <bt:String id="M26.Tip" DefaultValue="Not yet available in Office. The specification builder is read-only, not a fitted method." />
         <bt:String id="C3.Tip" DefaultValue="ANOVA, Kruskal-Wallis and Descriptive Statistics have Office editors. Other entries are disabled." />
         <bt:String id="M27.Tip" DefaultValue="Not yet available in Office. The specification builder is read-only, not a fitted method." />
-        <bt:String id="M28.Tip" DefaultValue="Not yet available in Office. The specification builder is read-only, not a fitted method." />
+        <bt:String id="M28.Tip" DefaultValue="Open the supported editor; no automatic calculation." />
         <bt:String id="M29.Tip" DefaultValue="Open the supported editor; no automatic calculation." />
         <bt:String id="M30.Tip" DefaultValue="Not yet available in Office. The specification builder is read-only, not a fitted method." />
         <bt:String id="M31.Tip" DefaultValue="Not yet available in Office. The specification builder is read-only, not a fitted method." />

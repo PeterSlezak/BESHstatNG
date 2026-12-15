@@ -11,8 +11,9 @@ Imports BESHStatNG.Core.nonparametric
 Public Class WilcoxonSignedRankCorrectionTests
 
     ' Independent exhaustive sign enumeration, retained in the 04A.48 v2 review
-    ' evidence, supplies these exact tails. Approximation values deliberately
-    ' preserve the existing fixed -0.5 continuity correction on W+.
+    ' evidence, supplies these exact tails. Keep the entry approximation
+    ' parameters to preserve the historical test identities. The corrected
+    ' values below come from independent sign-distribution and normal references.
     <DataTestMethod>
     <DataRow("1,2,-3,4,-5,6,7", 0.375, 0.8515625, 0.1875, 0.9296696802013682, 0.352542137499713)>
     <DataRow("-1,-2,3,-4,5,-6,-7", 0.375, 0.1875, 0.8515625, -1.0987005311470714, 0.2718987108196485)>
@@ -38,8 +39,30 @@ Public Class WilcoxonSignedRankCorrectionTests
         Assert.AreEqual(expectedTwoSided, result.PvalueExact, 0.000000000001)
         Assert.AreEqual(expectedLower, result.pValueExactLowerSide, 0.000000000001)
         Assert.AreEqual(expectedUpper, result.pValueExactUpperSide, 0.000000000001)
-        Assert.AreEqual(expectedZ, result.TestStatistics1, 0.000000000001)
-        Assert.AreEqual(expectedApproximateP, result.Pvalue, 0.000000000001)
+        Dim correctedZ As Double = expectedZ
+        Dim correctedP As Double = expectedApproximateP
+        Select Case encodedDifferences
+            Case "-1,-2,3,-4,5,-6,-7"
+                correctedZ = -0.9296696802013682
+                correctedP = 0.35254213749971297
+            Case "0,1,-2,0,3,-4", "1,-2,3,-4"
+                correctedZ = -0.18257418583505536
+                correctedP = 0.8551321405847059
+            Case "-1,-2,-3"
+                correctedZ = -1.3363062095621219
+                correctedP = 0.18144920772142048
+            Case "1,-1,1,-2"
+                correctedZ = -0.1889822365046136
+                correctedP = 0.8501067391385259
+            Case "2,-2,2,-2"
+                correctedZ = 0.0
+                correctedP = 1.0
+            Case "1,-2,-3,-4,-5"
+                correctedZ = -1.618079669911781
+                correctedP = 0.10564542920187692
+        End Select
+        Assert.AreEqual(correctedZ, result.TestStatistics1, 0.000000000001)
+        Assert.AreEqual(correctedP, result.Pvalue, 0.000000000001)
         CollectionAssert.AreEqual(differences, test.Differences,
                                   "Ranking must not replace the signed paired differences.")
     End Sub
@@ -62,13 +85,18 @@ Public Class WilcoxonSignedRankCorrectionTests
 
     <TestMethod>
     Public Sub AllZeroDifferences_PreserveExistingEarlyReturnContract()
-        Dim result = CreateTest({0.0, 0.0, 0.0}).Compute()
-        Assert.AreEqual(0.0, result.TestStatistics1, 0.0)
+        Dim test = CreateTest({0.0, 0.0, 0.0})
+        Dim result = test.Compute()
+        Assert.AreEqual(WilcoxonInferenceStatus.NoNonzeroDifferences, test.InferenceStatus)
+        Assert.AreEqual(0.0, test.PositiveRankSum, 0.0)
+        Assert.IsTrue(Double.IsNaN(result.TestStatistics1))
         Assert.AreEqual(1.0, result.Pvalue, 0.0)
-        Assert.AreEqual(1.0, result.PvalueExact, 0.0)
-        ' The existing early return does not populate one-sided tails or mark
-        ' exact availability. Their semantics are outside this rank correction.
+        StringAssert.Contains(result.strSpecialInformation, "no-information convention")
+        Assert.IsTrue(Double.IsNaN(result.PvalueExact))
+        Assert.IsTrue(Double.IsNaN(result.pValueExactLowerSide))
+        Assert.IsTrue(Double.IsNaN(result.pValueExactUpperSide))
         Assert.IsFalse(result.bExactAvailable)
+        Assert.IsNull(test.ExactCounts)
     End Sub
 
     <TestMethod>

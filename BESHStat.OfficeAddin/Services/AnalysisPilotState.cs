@@ -6,7 +6,11 @@ public sealed record InputIssue(string Code, string Field, int SelectedRow, int 
     SpreadsheetValidationSeverity Severity = SpreadsheetValidationSeverity.Error);
 public sealed record InputPreview(int Rows, int Columns, int Numbers, int Blanks, int Text, int Booleans, int Errors,
     IReadOnlyList<int> GroupCounts, IReadOnlyList<InputIssue> Issues, bool Valid, PairedInputPreview? Paired = null);
-public sealed record PairedInputPreview(int FirstRows, int SecondRows, int Candidates, int Admitted, int Excluded);
+public sealed record PairedInputPreview(int FirstRows, int SecondRows, int Candidates, int Admitted, int Excluded)
+{
+    public WilcoxonDifferencePreview? Wilcoxon { get; init; }
+}
+public sealed record WilcoxonDifferencePreview(int Positive, int Negative, int Zero);
 public sealed record TablePreview(string Id, int Rows, int Columns);
 
 /// <summary>One component/operation owner. Common legacy data/results are private, never shared drafts.</summary>
@@ -138,6 +142,7 @@ public sealed class AnalysisPilotState : IAsyncDisposable
     public bool IsIndependentTTest => descriptor.Id == AnalysisIds.UnpairedTTest;
     public bool IsPairedTTest => descriptor.Id == AnalysisIds.PairedTTest;
     public bool IsSpearman => descriptor.Id == AnalysisIds.SpearmanRankCorrelation;
+    public bool IsWilcoxon => draft is WilcoxonOptionDraft;
     public bool IsPairedInput => descriptor.InputTypes.Contains(typeof(SpreadsheetPairedNumericInput));
     public RangeReferenceState FirstPairedReference => CategoryReference;
     public RangeReferenceState SecondPairedReference => ValueReference;
@@ -453,6 +458,7 @@ public sealed class AnalysisPilotState : IAsyncDisposable
     private async Task AcquirePairedWithinOperationAsync(CancellationToken token, long version)
     {
         if (host is not IPairedSourceHost pairedHost) { Code = "office.unsupported-api"; return; }
+        if (draft is not IPairedOptionDraft pairedDraft) { Code = "analysis.invalid-request"; return; }
         var roleNames = IsSpearman ? new[] { "Measurement X", "Measurement Y" }
             : new[] { "First measurement", "Second measurement" };
         var inputs = new[] { FirstPairedReference, SecondPairedReference };
@@ -507,9 +513,7 @@ public sealed class AnalysisPilotState : IAsyncDisposable
         if (!Accept(version, token)) return;
         IReadOnlyList<SpreadsheetValidationIssue> skipped = [];
         var range = new SpreadsheetPairedRangeInput(snapshots[0], snapshots[1]);
-        var parsed = IsSpearman
-            ? SpearmanCorrelationApplicationService.AdmitWithDiagnostics(range, Header, cellPolicy, ref skipped, token)
-            : PairedTTestApplicationService.AdmitWithDiagnostics(range, Header, cellPolicy, ref skipped, token);
+        var parsed = pairedDraft.Admit(range, Header, cellPolicy, ref skipped, token);
         static InputIssue Project(SpreadsheetValidationIssue issue) => new(issue.Code, issue.FieldPath,
             issue.SelectedRow, issue.SelectedColumn, issue.WorksheetRow, issue.WorksheetColumn, issue.Severity);
         skippedObservations = Array.AsReadOnly(skipped.Select(Project).ToArray());
@@ -519,10 +523,17 @@ public sealed class AnalysisPilotState : IAsyncDisposable
         int Count(SpreadsheetCellKind kind) => cells.Count(cell => cell.Kind == kind);
         var admitted = parsed.Data;
         var provenance = admitted?.Provenance;
+        WilcoxonDifferencePreview? wilcoxon = null;
+        if (IsWilcoxon && admitted is not null)
+        {
+            var positive = admitted.Pairs.Count(pair => pair.First.Value > pair.Second.Value);
+            var negative = admitted.Pairs.Count(pair => pair.First.Value < pair.Second.Value);
+            wilcoxon = new(positive, negative, admitted.Count - positive - negative);
+        }
         Preview = new(snapshots.Sum(part => part.RowCount), 2, Count(SpreadsheetCellKind.Number), Count(SpreadsheetCellKind.Blank),
             Count(SpreadsheetCellKind.Text), Count(SpreadsheetCellKind.Bool), Count(SpreadsheetCellKind.CellError), [], issues.ToArray(),
             parsed.Success, new(primary.RowCount, snapshots[1].RowCount, provenance?.CandidateRowCount ?? 0,
-                admitted?.Count ?? 0, provenance?.ExcludedPairCount ?? 0));
+                admitted?.Count ?? 0, provenance?.ExcludedPairCount ?? 0) { Wilcoxon = wilcoxon });
         if (!parsed.Success) { Code = "input.validation-failed"; await host.InvalidateAsync(); return; }
         var check = await host.CheckSourceAsync(read.SourceToken!, token);
         if (!Accept(version, token)) return;
@@ -551,8 +562,7 @@ public sealed class AnalysisPilotState : IAsyncDisposable
         if (draft.ValidateInput() is { } optionError) { Code = optionError; return; }
         var options = draft switch
         {
-            PairedTTestOptionDraft pairedDraft => pairedDraft.SnapshotForPairedInput(Header, preferenceSession?.UnexpectedCells ?? UnexpectedNumericCellPolicy.Ignore),
-            SpearmanOptionDraft spearman => spearman.SnapshotForPairedInput(Header, preferenceSession?.UnexpectedCells ?? UnexpectedNumericCellPolicy.Ignore),
+            IPairedOptionDraft pairedDraft => pairedDraft.SnapshotForPairedInput(Header, preferenceSession?.UnexpectedCells ?? UnexpectedNumericCellPolicy.Ignore),
             _ => draft.SnapshotForInput(Orientation, Header)
         };
         runAlpha = options switch {

@@ -272,6 +272,11 @@
   <data name="SpearmanFirst" xml:space="preserve"><value>Measurement X</value></data>
   <data name="SpearmanSecond" xml:space="preserve"><value>Measurement Y</value></data>
   <data name="SpearmanInputHint" xml:space="preserve"><value>Measurements pair by worksheet row. A row is excluded if either measurement is missing or not admitted.</value></data>
+  <data name="WilcoxonSignedRankTest" xml:space="preserve"><value>Wilcoxon Signed Rank Test</value></data>
+  <data name="WilcoxonAlpha" xml:space="preserve"><value>Alpha for the shift confidence interval and p-value formatting</value></data>
+  <data name="WilcoxonSignTest" xml:space="preserve"><value>Sign Test</value></data>
+  <data name="WilcoxonInputHint" xml:space="preserve"><value>Measurements pair by worksheet row. The difference is the first measurement minus the second. Both measurements must be numeric to admit the pair.</value></data>
+  <data name="WilcoxonDifferenceSummary" xml:space="preserve"><value>Nonzero differences: {0} ({1} positive, {2} negative). Zero differences: {3}.</value></data>
   <data name="PairedFirst" xml:space="preserve"><value>First measurement (A) range</value></data>
   <data name="PairedSecond" xml:space="preserve"><value>Second measurement (B) range</value></data>
   <data name="PairedInputHint" xml:space="preserve"><value>Measurements pair by worksheet row. The two-sided test uses A minus B. A row is excluded if either measurement is missing or not admitted.</value></data>

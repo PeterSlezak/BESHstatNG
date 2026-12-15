@@ -272,6 +272,11 @@
   <data name="SpearmanFirst" xml:space="preserve"><value>Meranie X</value></data>
   <data name="SpearmanSecond" xml:space="preserve"><value>Meranie Y</value></data>
   <data name="SpearmanInputHint" xml:space="preserve"><value>Merania sa párujú podľa riadka hárka. Riadok sa vylúči, ak niektoré meranie chýba alebo nie je platné.</value></data>
+  <data name="WilcoxonSignedRankTest" xml:space="preserve"><value>Wilcoxonov párový test</value></data>
+  <data name="WilcoxonAlpha" xml:space="preserve"><value>Alfa pre interval spoľahlivosti posunu a formátovanie p-hodnôt</value></data>
+  <data name="WilcoxonSignTest" xml:space="preserve"><value>Znamienkový test</value></data>
+  <data name="WilcoxonInputHint" xml:space="preserve"><value>Merania sa párujú podľa riadka hárka. Rozdiel je prvé meranie mínus druhé. Obe merania v páre musia byť číselné.</value></data>
+  <data name="WilcoxonDifferenceSummary" xml:space="preserve"><value>Nenulové rozdiely: {0} ({1} kladných, {2} záporných). Nulové rozdiely: {3}.</value></data>
   <data name="PairedFirst" xml:space="preserve"><value>Rozsah prvého merania (A)</value></data>
   <data name="PairedSecond" xml:space="preserve"><value>Rozsah druhého merania (B)</value></data>
   <data name="PairedInputHint" xml:space="preserve"><value>Merania sa párujú podľa riadka hárka. Obojstranný test používa rozdiel A mínus B. Riadok sa vylúči, ak niektoré meranie chýba alebo nie je platné.</value></data>

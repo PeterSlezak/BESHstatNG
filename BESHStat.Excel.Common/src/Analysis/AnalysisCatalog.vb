@@ -224,7 +224,19 @@ Imports System.Collections.Generic
                     GetType(SpearmanCorrelationAnalysisOptions), Function() CType(New SpearmanCorrelationAnalysisOptions(), SpreadsheetAnalysisOptions),
                     AnalysisOutputKinds.Tables Or AnalysisOutputKinds.TypedDetail,
                     AnalysisAvailability.ImplementedInCommon, AnalysisExecutionCost.Moderate, Array.Empty(Of String)(),
-                    SpreadsheetAnalysisKind.SpearmanRankCorrelation)
+                    SpreadsheetAnalysisKind.SpearmanRankCorrelation),
+                New AnalysisDescriptor(
+                    AnalysisIds.WilcoxonSignedRank,
+                    GeneratedMethodMetadata.GetByAnalysisId(AnalysisIds.WilcoxonSignedRank).DisplayName,
+                    GeneratedMethodMetadata.GetByAnalysisId(AnalysisIds.WilcoxonSignedRank).Category,
+                    GeneratedMethodMetadata.GetByAnalysisId(AnalysisIds.WilcoxonSignedRank).Description,
+                    GeneratedMethodMetadata.GetByAnalysisId(AnalysisIds.WilcoxonSignedRank).HelpUrl,
+                    1, "paired-numeric.physical-columns.v1", "nonparametric.wilcoxon-signed-rank.options.v1",
+                    New Type() {GetType(SpreadsheetPairedRangeInput), GetType(SpreadsheetPairedNumericInput)},
+                    GetType(WilcoxonSignedRankAnalysisOptions), Function() CType(New WilcoxonSignedRankAnalysisOptions(), SpreadsheetAnalysisOptions),
+                    AnalysisOutputKinds.Tables Or AnalysisOutputKinds.TypedDetail,
+                    AnalysisAvailability.ImplementedInCommon, AnalysisExecutionCost.Moderate, Array.Empty(Of String)(),
+                    SpreadsheetAnalysisKind.WilcoxonSignedRank)
             }
             ValidateDescriptors(entries)
             Return Array.AsReadOnly(entries)

@@ -23,7 +23,7 @@ Public Class GroupedAnalysisSourceSuccessorTests
         Dim paired = GroupedAnalysisSourceSuccessor.AppendPairedTTestEnum(successor)
         Dim spearman = GroupedAnalysisSourceSuccessor.AppendSpearmanEnum(paired)
         CollectionAssert.AreEqual(File.ReadAllBytes(Path.Combine(SpreadsheetTableReferenceFixture.SourceRoot(), GroupedAnalysisSourceLineage.ContractsPath)),
-                                  spearman)
+                                  GroupedAnalysisSourceSuccessor.AppendWilcoxonEnum(spearman))
         Const spearmanMember As String = "        SpearmanRankCorrelation = 11" & vbLf
         Dim spearmanText = Encoding.UTF8.GetString(spearman)
         Dim spearmanInsertion = spearmanText.IndexOf(spearmanMember, StringComparison.Ordinal)

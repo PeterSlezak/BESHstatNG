@@ -515,7 +515,7 @@ Input requirements:
 
 ## BESH.NP.WILCOX_P_EXACT
 
-Wilcoxon signed-rank test — exact p-value (paired samples; available only for up to 60 non-zero differences).
+Wilcoxon signed-rank test — exact p-value for 1 to 60 nonzero paired differences.
 
 **Function wizard:** Wilcoxon signed-rank test: exact p-value (paired samples; up to 60 non-zero diffs). side: two/lower/upper.
 
@@ -526,33 +526,33 @@ Wilcoxon signed-rank test — exact p-value (paired samples; available only for 
 ### Parameters
 
 - **x** — First set of paired observations (a single-column Excel range).
-Values are paired by row with `y`.
+Worksheet value arrays are paired by position with `y`, even when the worksheet row numbers differ.
 Rows where either cell is non-numeric (empty, text, logical, error) are ignored.
 - **y** — Second set of paired observations (a single-column Excel range).
-Values are paired by row with `x`.
+Worksheet value arrays are paired by position with `x`.
 Rows where either cell is non-numeric (empty, text, logical, error) are ignored.
-- **side** — Specifies which exact p-value to return:
+- **side** — Select the exact p-value using one of these aliases.
 
-- `"two"` / `"two-sided"` / `"2"` — two-sided exact p-value
-- `"lower"` / `"less"` — lower-tail exact p-value
-- `"upper"` / `"greater"` — upper-tail exact p-value
+- `"two"` / `"two-sided"` / `"twosided"` / `"2"` — two-sided exact p-value
+- `"lower"` / `"less"` / `"left"` / `"l"` — lower-tail exact p-value
+- `"upper"` / `"greater"` / `"right"` / `"u"` — upper-tail exact p-value
 
-Lower-tail corresponds to unusually small `W` (more negative differences), upper-tail to unusually large `W`.
+The lower tail corresponds to unusually small positive-rank sums. The upper tail corresponds to unusually large positive-rank sums.
 
 ### Returns
 
 Exact p-value requested by `side` when exact computation is available.
-Returns `#VALUE!` if either input is not a single column, if the input ranges have different row counts,
-or if `side` is not recognized.
-Returns `#NUM!` if there are insufficient usable pairs or if the exact p-value is not available.
+Returns `#VALUE!` if either input is not a single column, if the input ranges have different row counts, or if `side` is not recognized.
+When both arguments are passed as raw Excel references, their worksheet and row bounds must also match.
+Returns `#NUM!` if the exact p-value is unavailable, including no usable pairs, all-zero differences, more than 60 nonzero differences, or a difference that overflows.
+Exact availability is checked before interpreting `side`.
 
 ### Notes
 
-This worksheet function computes an exact p-value for the Wilcoxon signed-rank statistic by constructing
-the exact sampling distribution via dynamic programming. Exact p-values are most useful for small samples.
-
-Exact computation is performed only when the number of non-zero paired differences is at most 60.
-If there are more non-zero differences, the function returns `#NUM!`. In that case use WILCOX_P_NORM.
+The function counts equally likely labelled sign assignments to average ranks of the nonzero absolute differences (`x - y`).
+Both directional tails include the observed rank sum. The two-sided tail includes every rank sum at least as far from the null mean.
+Swapping `x` and `y` exchanges the directional tails.
+See [the Wilcoxon workflow](../methods/wilcoxon-signed-rank-test.md) for worked examples.
 
 ### Example
 
@@ -576,28 +576,26 @@ Wilcoxon signed-rank test — two-sided p-value using the normal approximation (
 ### Parameters
 
 - **x** — First set of paired observations (a single-column Excel range).
-Values are paired by row with `y`.
+Worksheet value arrays are paired by position with `y`, even when the worksheet row numbers differ.
 Rows where either cell is non-numeric (empty, text, logical, error) are ignored.
 - **y** — Second set of paired observations (a single-column Excel range).
-Values are paired by row with `x`.
+Worksheet value arrays are paired by position with `x`.
 Rows where either cell is non-numeric (empty, text, logical, error) are ignored.
 
 ### Returns
 
 Two-sided p-value based on the continuity-corrected, tie-corrected normal approximation.
 Returns `#VALUE!` if either input is not a single column or if the input ranges have different row counts.
-Returns `#NUM!` if there are insufficient usable pairs.
+When both arguments are passed as raw Excel references, their worksheet and row bounds must also match.
+Returns `#NUM!` if there are no usable pairs or a subtraction overflows.
+With at least one usable pair and every difference exactly zero, the value 1 is the historical no-information convention.
 
 ### Notes
 
-The Wilcoxon signed-rank test compares two paired samples (e.g., before/after measurements on the same subjects).
-It tests whether the median of the paired differences (`x - y`) is zero without assuming normality.
-
-The test forms paired differences, discards zero differences, ranks the absolute differences (averaging tied ranks),
-and computes `W`, the sum of ranks for positive differences. This function returns a two-sided p-value
-using a normal approximation with tie correction and a continuity correction.
-
-For small samples, you may prefer the exact p-value returned by WILCOX_P_EXACT.
+The Wilcoxon signed-rank test evaluates whether the distribution of paired differences (`x - y`) is symmetric about zero.
+The test removes exact zeros, ranks the absolute differences using average ranks for ties, and sums the positive ranks.
+The continuity correction moves the rank sum toward the null mean by up to 0.5, so swapping the arguments preserves the two-sided p-value.
+`BESH.NP.WILCOX_P_EXACT` exposes the sign-assignment p-values for eligible small samples.
 
 ### Example
 

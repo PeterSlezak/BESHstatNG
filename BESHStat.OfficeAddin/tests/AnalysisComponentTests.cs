@@ -467,7 +467,7 @@ public sealed class AnalysisComponentTests
             methods += options.Length;
             for (int i = 0; i < options.Length; i++)
             {
-                var supported = metadata[i].AnalysisId is AnalysisIds.OneWayAnova or AnalysisIds.KruskalWallis or AnalysisIds.DescriptiveStatistics or AnalysisIds.UnpairedTTest or AnalysisIds.MannWhitney or AnalysisIds.NormalityTests or AnalysisIds.UnivariateOutliers or AnalysisIds.HomogeneityOfVariance or AnalysisIds.Symmetry or AnalysisIds.PairedTTest or AnalysisIds.SpearmanRankCorrelation;
+                var supported = metadata[i].AnalysisId is AnalysisIds.OneWayAnova or AnalysisIds.KruskalWallis or AnalysisIds.DescriptiveStatistics or AnalysisIds.UnpairedTTest or AnalysisIds.MannWhitney or AnalysisIds.NormalityTests or AnalysisIds.UnivariateOutliers or AnalysisIds.HomogeneityOfVariance or AnalysisIds.Symmetry or AnalysisIds.PairedTTest or AnalysisIds.SpearmanRankCorrelation or AnalysisIds.WilcoxonSignedRank;
                 var name = metadata[i].AnalysisId == AnalysisIds.PairedTTest ? "Paired t-test" : metadata[i].DisplayName;
                 Assert.AreEqual(name + (supported ? "" : " — Not yet available"), options[i].Label);
                 Assert.AreEqual(!supported, options[i].Disabled);
